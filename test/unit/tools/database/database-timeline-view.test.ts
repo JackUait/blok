@@ -2484,6 +2484,30 @@ describe('DatabaseTimelineView', () => {
       expect(handlers.moveRow).toHaveBeenCalledWith({ rowId: 'r1', afterRowId: 'r2', beforeRowId: null, groupKey: '', fromGroupKey: '' });
     });
 
+    // Notion (dnd lab, db-timeline-row-reorder): a 4px line across the whole row, and a copy of the bar follows
+    // the pointer; the bar itself keeps its ink.
+    it('marks the drop with a line across the row and carries a copy of the bar', () => {
+      const { root } = mount();
+
+      layOutRows(root);
+      rect(root, 0, 80, 2000, 400);
+      pointer('pointerdown', handle(root, 'r1'), 5, 110);
+      pointer('pointermove', document, 5, 100 + 36 + 30);
+      const line = document.querySelector<HTMLElement>('[data-blok-database-drop-line]');
+      const ghost = root.querySelector<HTMLElement>('[data-blok-database-timeline-row-ghost]');
+
+      expect(line?.style.height).toBe('4px');
+      expect(line?.style.width).toBe('2000px');
+      expect(line?.style.top).toBe(`${100 + 72 - 2}px`);
+      expect(ghost).not.toBeNull();
+      expect(ghost?.hasAttribute('data-row-id')).toBe(false);
+      expect(ghost?.querySelector('button')).toBeNull();
+      pointer('pointerup', document, 5, 100 + 36 + 30);
+
+      expect(document.querySelector('[data-blok-database-drop-line]')).toBeNull();
+      expect(root.querySelector('[data-blok-database-timeline-row-ghost]')).toBeNull();
+    });
+
     it('has no row handles in a sorted view', () => {
       const { root } = mount({ view: timelineView({ sorts: [{ propertyId: 'p-due', direction: 'asc' }] }) });
 

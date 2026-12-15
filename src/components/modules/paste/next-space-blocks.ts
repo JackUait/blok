@@ -21,17 +21,18 @@
  * which the two-pass `BlokDataHandler` builder turns into a nested block tree.
  */
 
-import { COLOR_PRESETS } from '../../shared/color-presets';
+import { COLOR_PRESETS, colorVarName } from '../../shared/color-presets';
+import {
+  DATE_MENTION_ATTR,
+  DATE_MENTION_FORMAT_ATTR,
+  DATE_MENTION_TIME_FORMAT_ATTR,
+  storedDateLabel,
+} from '../../../shared/date-mention';
+import { EQUATION_SOURCE_ATTR } from '../../../shared/equation-mark';
+import { safeHref } from '../../../shared/sanitize-url';
 import { DEFAULT_EMOJI } from '../../../tools/callout/constants';
 import { DEFAULT_LANGUAGE, LANGUAGES } from '../../../tools/code/constants';
-import { matchEmbedService } from '../../../tools/link/registry';
-
-// NOTE: notion-blocks-v3 also uses `colorVarName` for its inline <mark> colour
-// styling. buildin's captured clipboard carries no inline colour marks (every
-// enhancer is `{}`), so the plain-text mapping does not need it — wire it in
-// alongside the TODO(inline-marks) work in `segmentsToHtml` once formatted
-// content is captured. (Block-level callout colours ARE handled, via
-// `normalizeBuildinColor` below.)
+import { EMBED_SERVICES, matchEmbedService } from '../../../tools/link/registry';
 
 export { NEXT_SPACE_MIMES } from './constants';
 
@@ -77,6 +78,12 @@ export function parseNextSpaceBlocks(json: string): NextSpaceParsedBlock[] | nul
     return null;
   }
 
+  const cells = parseCellRecords(parsed as Record<string, unknown>);
+
+  if (cells !== null) {
+    return cells;
+  }
+
   const envelope = decodeEnvelope(parsed as Record<string, unknown>);
 
   if (envelope === null) {
@@ -88,26 +95,42 @@ export function parseNextSpaceBlocks(json: string): NextSpaceParsedBlock[] | nul
   const visited = new Set<string>();
 
   /**
-   * Depth-first emit in document order. `parentId` is the uuid of the nearest
-   * EMITTED ancestor (null at the top).
+   * Depth-first emit in document order. `parentId` is the id of the nearest
+   * EMITTED ancestor (null at the top). `prefix` makes the ids of blocks shown
+   * through a synced reference unique: one source can be shown more than once.
    */
-  const walk = (id: string, parentId: string | null): void => {
-    if (visited.has(id)) {
-      return;
-    }
-
+  const walk = (id: string, parentId: string | null, prefix = '', refs: ReadonlySet<string> = new Set()): void => {
+    const key = `${prefix}${id}`;
     const node = byId.get(id);
 
-    if (node === undefined) {
+    // References to shared sources can fan out exponentially; stop at a size no real copy reaches.
+    if (visited.has(key) || node === undefined || visited.size >= MAX_PASTED_NODES) {
       return;
     }
 
-    visited.add(id);
+    visited.add(key);
+
+    // Blok has no synced block: a synced wrapper (31) gives way to its children,
+    // and a reference (32) shows its source's children when the copy carries them.
+    if (node.type === SYNCED_BLOCK || node.type === SYNCED_REFERENCE) {
+      const source = node.type === SYNCED_REFERENCE ? byId.get(refUuid(node)) : node;
+      const childPrefix = node.type === SYNCED_REFERENCE ? `${key}>` : prefix;
+
+      // A reference inside its own source would repeat forever.
+      if (node.type === SYNCED_REFERENCE && refs.has(id)) {
+        return;
+      }
+      const childRefs = node.type === SYNCED_REFERENCE ? new Set([...refs, id]) : refs;
+
+      (source?.subNodes ?? []).forEach((childId) => walk(childId, parentId, childPrefix, childRefs));
+
+      return;
+    }
 
     // Tables expand into a grid block plus one paragraph block per cell, and
     // consume their `type 28` row children — handle them before the leaf map.
     if (node.type === 27) {
-      expandTable(node, parentId, byId, visited, result);
+      expandTable(node, parentId, byId, visited, result, prefix);
 
       return;
     }
@@ -119,7 +142,7 @@ export function parseNextSpaceBlocks(json: string): NextSpaceParsedBlock[] | nul
       return;
     }
 
-    const block: NextSpaceParsedBlock = { id, tool: mapped.tool, data: mapped.data };
+    const block: NextSpaceParsedBlock = { id: key, tool: mapped.tool, data: mapped.data };
 
     if (parentId !== null) {
       block.parentId = parentId;
@@ -135,18 +158,113 @@ export function parseNextSpaceBlocks(json: string): NextSpaceParsedBlock[] | nul
       const body = segmentsToHtml((node.data ?? {}).segments);
 
       if (body.length > 0) {
-        result.push({ id: `${id}:callout-body`, tool: 'paragraph', data: { text: body }, parentId: id });
+        result.push({ id: `${key}:callout-body`, tool: 'paragraph', data: { text: body }, parentId: key });
       }
     }
 
     const children = Array.isArray(node.subNodes) ? node.subNodes : [];
 
-    children.forEach((childId) => walk(childId, id));
+    children.forEach((childId) => walk(childId, key, prefix, refs));
   };
 
   topLevelOrder.forEach((id) => walk(id, null));
 
   return result;
+}
+
+const SYNCED_BLOCK = 31;
+const SYNCED_REFERENCE = 32;
+// Far above any real copy; a larger payload is hostile or broken.
+const MAX_PASTED_NODES = 5000;
+const MAX_PASTED_CELLS = 10_000;
+
+/** The uuid a synced reference points at, or '' when it has none. */
+function refUuid(node: NextSpaceNode): string {
+  const ref = node.data?.ref;
+
+  return isPlainObject(ref) && typeof ref.uuid === 'string' ? ref.uuid : '';
+}
+
+/**
+ * A copy of table cells (`text/next-space-cells`: `{ records: [{ cells: [segments, …] }] }`).
+ * One cell is its text as a paragraph; more become a table without headings.
+ * `null` when the payload is not this shape.
+ */
+function parseCellRecords(parsed: Record<string, unknown>): NextSpaceParsedBlock[] | null {
+  if (!Array.isArray(parsed.records)) {
+    return null;
+  }
+
+  const rows = parsed.records.filter(isPlainObject).map((record) => (Array.isArray(record.cells) ? (record.cells as unknown[]) : []));
+
+  if (rows.length === 0 || rows.every((row) => row.length === 0)) {
+    return null;
+  }
+
+  if (rows.length === 1 && rows[0].length === 1) {
+    return [{ id: 'cells', tool: 'paragraph', data: { text: segmentsToHtml(rows[0][0]) } }];
+  }
+
+  const width = rows.reduce((max, row) => Math.max(max, row.length), 0);
+
+  if (rows.length * width > MAX_PASTED_CELLS) {
+    return null;
+  }
+  const cells: NextSpaceParsedBlock[] = [];
+  const content = rows.map((row, r) => Array.from({ length: width }, (_, c) => {
+    const id = `cells:${r}:${c}`;
+
+    cells.push({ id, tool: 'paragraph', data: { text: segmentsToHtml(row[c]) }, parentId: 'cells' });
+
+    return { blocks: [id] };
+  }));
+
+  return [{ id: 'cells', tool: 'table', data: { withHeadings: false, withHeadingColumn: false, content } }, ...cells];
+}
+
+/**
+ * Inline HTML for a buildin text-range copy, `{ content: { items } }` under
+ * `text/next-space-content`, or `null` for any other payload.
+ * Not wired in yet: a range must merge into the caret's block, which
+ * {@link parseNextSpaceBlocks} cannot do, so the paste engine owns that call.
+ */
+export function parseNextSpaceRange(json: string): string | null {
+  const parsed = safeJsonParse(json);
+  const content = isPlainObject(parsed) ? parsed.content : undefined;
+
+  return isPlainObject(content) && Array.isArray(content.items) ? rangeItemsHtml(content.items) : null;
+}
+
+/** Range items as inline HTML: text runs go through the segment path, elements wrap their own items. */
+function rangeItemsHtml(items: unknown[]): string {
+  return items.filter(isPlainObject).map((item) => {
+    if (item.type === 'text') {
+      const format = isPlainObject(item.format) ? item.format : {};
+
+      return segmentHtml({
+        type: 0,
+        text: typeof item.content === 'string' ? item.content : '',
+        enhancer: { ...format, textColor: format.color },
+      });
+    }
+
+    const props = isPlainObject(item.props) ? item.props : {};
+    const inner = isPlainObject(item.content) && Array.isArray(item.content.items) ? rangeItemsHtml(item.content.items) : '';
+
+    switch (item.tag) {
+      case 'inline-equation':
+        return segmentHtml({ type: SEGMENT_EQUATION, text: typeof props.text === 'string' ? props.text : '' });
+      case 'code':
+        return inner.length > 0 ? `<code>${inner}</code>` : '';
+      case 'link': {
+        const href = typeof props.url === 'string' ? safeHref(props.url.trim()) : null;
+
+        return href !== null && href.length > 0 && inner.length > 0 ? `<a href="${escapeAttr(href)}">${inner}</a>` : inner;
+      }
+      default:
+        return inner;
+    }
+  }).join('');
 }
 
 /**
@@ -214,9 +332,10 @@ function expandTable(
   parentId: string | null,
   byId: Map<string, NextSpaceNode>,
   visited: Set<string>,
-  result: NextSpaceParsedBlock[]
+  result: NextSpaceParsedBlock[],
+  prefix: string
 ): void {
-  const tableId = table.uuid;
+  const tableId = `${prefix}${table.uuid}`;
   const data = table.data ?? {};
   const format = isPlainObject(data.format) ? data.format : {};
   const rowIds = (Array.isArray(table.subNodes) ? table.subNodes : []).filter(
@@ -224,18 +343,25 @@ function expandTable(
   );
   const columnOrder = resolveColumnOrder(format.tableBlockColumnOrder, rowIds, byId);
   const cells: NextSpaceParsedBlock[] = [];
-  const content: { blocks: string[] }[][] = rowIds.map((rowId) => {
-    visited.add(rowId);
+  const merges = mergedCells(format.tableBlockRanges, rowIds, columnOrder);
+  const content: TableCell[][] = rowIds.map((rowId, row) => {
+    visited.add(`${prefix}${rowId}`);
 
     const rowData = byId.get(rowId)?.data ?? {};
     const collectionProperties = isPlainObject(rowData.collectionProperties) ? rowData.collectionProperties : {};
 
-    return columnOrder.map((columnId) => {
-      const cellId = `${rowId}:${columnId}`;
+    return columnOrder.map((columnId, column) => {
+      const merge = merges.get(`${row},${column}`);
+
+      if (merge !== undefined && 'mergedInto' in merge) {
+        return { blocks: [], mergedInto: merge.mergedInto };
+      }
+
+      const cellId = `${prefix}${rowId}:${columnId}`;
 
       cells.push({ id: cellId, tool: 'paragraph', data: { text: segmentsToHtml(collectionProperties[columnId]) }, parentId: tableId });
 
-      return { blocks: [cellId] };
+      return { blocks: [cellId], ...merge };
     });
   });
 
@@ -255,6 +381,56 @@ function expandTable(
 
   result.push(tableBlock);
   cells.forEach((cell) => result.push(cell));
+}
+
+interface TableCell {
+  blocks: string[];
+  colspan?: number;
+  rowspan?: number;
+  mergedInto?: [number, number];
+}
+
+type CellMerge = { colspan?: number; rowspan?: number } | { mergedInto: [number, number] };
+
+/**
+ * Cell merges from buildin's `tableBlockRanges` (`{ start: [rowId, columnId], end: [...] }`),
+ * keyed by `"row,column"`: the top-left cell gets the spans, every other cell
+ * in the range points at it. A range naming an unknown row or column is skipped.
+ */
+function mergedCells(ranges: unknown, rowIds: string[], columnOrder: string[]): Map<string, CellMerge> {
+  const merges = new Map<string, CellMerge>();
+  const at = (point: unknown): [number, number] | null => {
+    const ids: unknown[] = Array.isArray(point) ? point : [];
+    const row = rowIds.indexOf(String(ids[0]));
+    const column = columnOrder.indexOf(String(ids[1]));
+
+    return row < 0 || column < 0 ? null : [row, column];
+  };
+
+  (Array.isArray(ranges) ? ranges : []).filter(isPlainObject).forEach((range) => {
+    const start = at(range.start);
+    const end = at(range.end);
+
+    if (start === null || end === null) {
+      return;
+    }
+
+    const [top, bottom] = [Math.min(start[0], end[0]), Math.max(start[0], end[0])];
+    const [left, right] = [Math.min(start[1], end[1]), Math.max(start[1], end[1])];
+
+    const span = (from: number, to: number): number[] => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+
+    span(top, bottom).forEach((row) => span(left, right).forEach((column) => {
+      merges.set(`${row},${column}`, { mergedInto: [top, left] });
+    }));
+
+    merges.set(`${top},${left}`, {
+      ...(right > left ? { colspan: right - left + 1 } : {}),
+      ...(bottom > top ? { rowspan: bottom - top + 1 } : {}),
+    });
+  });
+
+  return merges;
 }
 
 /**
@@ -278,8 +454,31 @@ function resolveColumnOrder(order: unknown, rowIds: string[], byId: Map<string, 
   return [];
 }
 
+/** Node types whose Blok tool takes a block text and background color. Quote has none yet (Q21). */
+const COLOURED_TYPES = new Set([1, 3, 4, 5, 6, 7, 38]);
+
 /** Map one buildin node to a Blok tool + data, or `null` to skip (table rows). */
 function mapNode(node: NextSpaceNode): Mapped | null {
+  const mapped = mapNodeType(node);
+
+  if (mapped === null || !COLOURED_TYPES.has(node.type)) {
+    return mapped;
+  }
+
+  const textColor = normalizeBuildinColor(node.textColor);
+  const backgroundColor = normalizeBuildinColor(node.backgroundColor);
+
+  return {
+    tool: mapped.tool,
+    data: {
+      ...mapped.data,
+      ...(textColor !== null ? { textColor } : {}),
+      ...(backgroundColor !== null ? { backgroundColor } : {}),
+    },
+  };
+}
+
+function mapNodeType(node: NextSpaceNode): Mapped | null {
   const data = node.data ?? {};
   const text = segmentsToHtml(data.segments);
 
@@ -291,7 +490,7 @@ function mapNode(node: NextSpaceNode): Mapped | null {
     case 4:
       return { tool: 'list', data: { text, style: 'unordered' } };
     case 5:
-      return { tool: 'list', data: { text, style: 'ordered' } };
+      return { tool: 'list', data: { text, style: 'ordered', ...listStart(data.format) } };
     case 7:
       return { tool: 'header', data: { text, level: data.level } };
     case 38:
@@ -307,7 +506,8 @@ function mapNode(node: NextSpaceNode): Mapped | null {
     case 25:
       return {
         tool: 'code',
-        data: { code: plainText(data.segments), language: mapLanguageName(languageOf(data.format)), lineNumbers: false },
+        // No lineNumbers: the code tool then applies its own default, as for a block made in Blok.
+        data: { code: plainText(data.segments), language: mapLanguageName(languageOf(data.format)) },
       };
     case 23:
       return { tool: 'code', data: { code: plainText(data.segments), language: 'latex', lineNumbers: false } };
@@ -319,9 +519,14 @@ function mapNode(node: NextSpaceNode): Mapped | null {
       return { tool: 'column', data: typeof ratio === 'number' && ratio !== 1 ? { widthRatio: ratio } : {} };
     }
     case 14:
+    case 8:
       return mapMedia(node, data, text);
     case 21:
       return mapEmbedOrBookmark(data, text);
+    case 26:
+      return mapLinkedMedia(data, text);
+    case 20:
+      return mapLinkedEmbed(data, text);
     case 28:
       // Consumed by `expandTable`; a stray row should never surface as a block.
       return null;
@@ -338,13 +543,35 @@ function mapNode(node: NextSpaceNode): Mapped | null {
  * no `text` field is emitted here (the callout tool would silently discard it).
  */
 function mapCallout(node: NextSpaceNode, data: Record<string, unknown>): Mapped {
-  const icon = isPlainObject(data.icon) ? data.icon : {};
-  const emoji = typeof icon.value === 'string' && icon.value.length > 0 ? icon.value : DEFAULT_EMOJI;
+  const emoji = calloutEmoji(data.icon);
 
   return {
     tool: 'callout',
     data: { emoji, textColor: normalizeBuildinColor(node.textColor), backgroundColor: normalizeBuildinColor(node.backgroundColor) },
   };
+}
+
+/**
+ * A callout's emoji. A built-in, linked or uploaded picture is not an emoji,
+ * and `{}` means the user removed the icon: both give no emoji.
+ */
+function calloutEmoji(icon: unknown): string {
+  if (!isPlainObject(icon)) {
+    return DEFAULT_EMOJI;
+  }
+
+  if (icon.type !== 'emoji') {
+    return '';
+  }
+
+  return typeof icon.value === 'string' && icon.value.length > 0 ? icon.value : DEFAULT_EMOJI;
+}
+
+/** A numbered item's own start number, from `format.listStartIndex`. */
+function listStart(format: unknown): { start?: number } {
+  const start = isPlainObject(format) ? format.listStartIndex : undefined;
+
+  return typeof start === 'number' && Number.isInteger(start) && start > 0 ? { start } : {};
 }
 
 /** The set of colour preset names Blok recognises (its callout/marker palette). */
@@ -391,18 +618,11 @@ function mapMedia(node: NextSpaceNode, data: Record<string, unknown>, text: stri
   const display = typeof data.display === 'string' ? data.display : 'file';
 
   if (display === 'image') {
-    const imageData: Record<string, unknown> = { url };
-    const alignment = gravityAlignment(data.format);
-
-    if (alignment !== null) {
-      imageData.alignment = alignment;
-    }
-
-    return { tool: 'image', data: imageData };
+    return { tool: 'image', data: { ...imageOptions(url, data), ...captionOf(data) } };
   }
 
   if (display === 'video') {
-    return { tool: 'video', data: { url } };
+    return { tool: 'video', data: { url, ...captionOf(data) } };
   }
 
   if (display === 'audio') {
@@ -423,7 +643,83 @@ function mapMedia(node: NextSpaceNode, data: Record<string, unknown>, text: stri
     fileData.fileName = fileName;
   }
 
-  return { tool: 'file', data: fileData };
+  if (typeof data.size === 'number' && data.size > 0) {
+    fileData.size = data.size;
+  }
+
+  return { tool: 'file', data: { ...fileData, ...captionOf(data) } };
+}
+
+/**
+ * Map a buildin media-by-link node (type 26): the file lives at `data.link`,
+ * not on buildin's CDN, so its URL is kept as it is.
+ */
+function mapLinkedMedia(data: Record<string, unknown>, text: string, display: unknown = data.display): Mapped {
+  const url = firstHttpUrl(data.link);
+
+  if (url === null) {
+    return { tool: 'paragraph', data: { text } };
+  }
+
+  const caption = captionOf(data);
+
+  switch (display) {
+    case 'image':
+      return { tool: 'image', data: { ...imageOptions(url, data), ...caption } };
+    case 'video':
+      return { tool: 'video', data: { url, ...caption } };
+    case 'audio':
+      return { tool: 'audio', data: { url, ...caption } };
+    default:
+      return { tool: 'file', data: { url, ...caption } };
+  }
+}
+
+/** buildin embeds of a plain file: they become the matching media block. */
+const MEDIA_EMBED_TYPES = new Set(['image', 'video', 'audio', 'file']);
+
+/** Map a buildin embed (type 20) to a Blok embed, or a bookmark when no embed service knows the URL. */
+function mapLinkedEmbed(data: Record<string, unknown>, text: string): Mapped {
+  if (typeof data.embedType === 'string' && MEDIA_EMBED_TYPES.has(data.embedType)) {
+    return mapLinkedMedia(data, text, data.embedType);
+  }
+
+  const url = firstHttpUrl(data.link);
+
+  if (url === null) {
+    return { tool: 'paragraph', data: { text } };
+  }
+
+  const embed = resolveEmbed(url);
+
+  return embed === null
+    ? { tool: 'bookmark', data: { url } }
+    : { tool: embed.tool, data: { ...embed.data, ...captionOf(data) } };
+}
+
+/** An image's url plus the alignment and border buildin keeps in `data.format`. */
+function imageOptions(url: string, data: Record<string, unknown>): Record<string, unknown> {
+  const format = isPlainObject(data.format) ? data.format : {};
+  const alignment = gravityAlignment(format);
+
+  return {
+    url,
+    ...(alignment !== null ? { alignment } : {}),
+    ...(format.addImageBorder === true ? { frame: 'border' } : {}),
+  };
+}
+
+/** The plain-text caption and, when buildin hides it, `captionVisible: false`. */
+function captionOf(data: Record<string, unknown>): Record<string, unknown> {
+  const caption = plainText(data.caption);
+
+  if (caption.length === 0) {
+    return {};
+  }
+
+  const format = isPlainObject(data.format) ? data.format : {};
+
+  return format.isShowCaption === false ? { caption, captionVisible: false } : { caption };
 }
 
 /**
@@ -471,9 +767,15 @@ function mapEmbedOrBookmark(data: Record<string, unknown>, text: string): Mapped
 
   const bookmark: Record<string, unknown> = { url };
   const title = plainText(data.linkInfo);
+  const icon = isPlainObject(data.icon) ? data.icon : {};
+  const favicon = icon.type === 'http' && typeof icon.value === 'string' ? firstHttpUrl(icon.value) : null;
 
   if (title.length > 0) {
     bookmark.title = title;
+  }
+
+  if (favicon !== null) {
+    bookmark.favicon = favicon;
   }
 
   return { tool: 'bookmark', data: bookmark };
@@ -487,7 +789,20 @@ function resolveEmbed(url: string): Mapped | null {
     return null;
   }
 
-  return { tool: 'embed', data: { service: match.service, source: url, embed: match.embedUrl, kind: match.kind } };
+  const { width, height } = EMBED_SERVICES[match.service] ?? {};
+
+  return {
+    tool: 'embed',
+    data: {
+      service: match.service,
+      source: url,
+      embed: match.embedUrl,
+      kind: match.kind,
+      // The registry size, as an embed made in Blok gets it.
+      ...(width !== undefined ? { width } : {}),
+      ...(height !== undefined ? { height } : {}),
+    },
+  };
 }
 
 /** Pre-built lower-cased language-name → language-id lookup for code blocks. */
@@ -510,32 +825,138 @@ function safeJsonParse(json: string): unknown {
 /**
  * Convert a buildin `segments` array into Blok inline HTML.
  *
- * The captured fixture has NO inline formatting — every `segment.enhancer` is
- * `{}` — so this currently joins the HTML-escaped `text` of each segment, which
- * is correct and lossless for plain text.
- *
  * Soft line breaks (Shift+Enter) are carried as literal `\n` characters in the
  * segment text. A raw newline collapses to a single space when assigned as
- * innerHTML, so each is converted to a `<br>` — otherwise multi-line text
- * flattens onto one line on paste. (Code blocks keep their real newlines: they
- * read segment text via {@link plainText}, not this function.)
- *
- * EXTENSION POINT: inline marks (bold / italic / link / colour) live in
- * `segment.enhancer`; to render them, branch here on the enhancer's keys and
- * wrap the escaped text accordingly (mirroring notion-blocks-v3's `segmentHtml`).
- * TODO(inline-marks): the enhancer key vocabulary is unknown until a FORMATTED
- * buildin clipboard is captured — do NOT guess the key names.
+ * innerHTML, so each is converted to a `<br>`. (Code blocks keep their real
+ * newlines: they read segment text via {@link plainText}, not this function.)
  */
 function segmentsToHtml(segments: unknown): string {
   if (!Array.isArray(segments)) {
     return '';
   }
 
-  return newlinesToBr(
-    segments
-      .map((segment) => (isPlainObject(segment) && typeof segment.text === 'string' ? escapeHtml(segment.text) : ''))
-      .join('')
+  return segments.map((segment) => (isPlainObject(segment) ? segmentHtml(segment) : '')).join('');
+}
+
+/** Segment `type` values that carry something other than plain text. */
+const SEGMENT_LINK = 3;
+const SEGMENT_DATE = 1;
+const SEGMENT_DATETIME = 6;
+const SEGMENT_EQUATION = 8;
+
+/** `enhancer` flags and their tags, innermost first. */
+const ENHANCER_TAGS: Array<[string, string]> = [
+  ['code', 'code'],
+  ['lineThrough', 's'],
+  ['underline', 'u'],
+  ['italic', 'i'],
+  ['bold', 'b'],
+];
+
+/** One buildin segment as Blok inline HTML: its content, then its `enhancer` marks. */
+function segmentHtml(segment: Record<string, unknown>): string {
+  const text = typeof segment.text === 'string' ? segment.text : '';
+  const enhancer = isPlainObject(segment.enhancer) ? segment.enhancer : {};
+  const content = segmentContent(segment, text);
+
+  if (content.length === 0) {
+    return content;
+  }
+
+  const marked = ENHANCER_TAGS.reduce(
+    (html, [key, tag]) => (enhancer[key] === true ? `<${tag}>${html}</${tag}>` : html),
+    content
   );
+  const style = markStyle(enhancer.textColor, enhancer.backgroundColor);
+
+  const colored = style.length > 0 ? `<mark style="${style}">${marked}</mark>` : marked;
+  const href = segment.type === SEGMENT_LINK && typeof segment.url === 'string' ? safeHref(segment.url.trim()) : null;
+
+  return href !== null && href.length > 0 ? `<a href="${escapeAttr(href)}">${colored}</a>` : colored;
+}
+
+/** The inner HTML a segment shows: an equation, a date mention, or its escaped text. */
+function segmentContent(segment: Record<string, unknown>, text: string): string {
+  if (segment.type === SEGMENT_EQUATION) {
+    return text.length > 0 ? `<span ${EQUATION_SOURCE_ATTR}="${escapeAttr(text)}"></span>` : '';
+  }
+
+  if (segment.type === SEGMENT_DATE || segment.type === SEGMENT_DATETIME) {
+    return dateMention(segment);
+  }
+
+  return newlinesToBr(escapeHtml(text));
+}
+
+/** The `<mark>` style for buildin text and background color names; only Blok presets survive. */
+function markStyle(textColor: unknown, backgroundColor: unknown): string {
+  const text = normalizeBuildinColor(textColor);
+  const background = normalizeBuildinColor(backgroundColor);
+  const parts: string[] = [];
+
+  if (text !== null) {
+    parts.push(`color: ${colorVarName(text, 'text')}`);
+  }
+
+  if (background !== null) {
+    parts.push(`background-color: ${colorVarName(background, 'bg')}`);
+  }
+
+  return parts.join('; ');
+}
+
+/** buildin date formats Blok's date picker also offers. Any other format, `YYYY/MM/DD` among them, sets no attribute. */
+const DATE_FORMATS: Record<string, string> = {
+  'DD/MM/YYYY': 'day_month_year',
+  'MM/DD/YYYY': 'month_day_year',
+  relative: 'relative',
+};
+const TIME_FORMATS: Record<string, string> = { 'H:mm': '24_hour', 'h:mm A': '12_hour' };
+
+/** A buildin date (type 1) or date-and-time (type 6) segment as Blok's date mention, or '' when it names no real day. */
+function dateMention(segment: Record<string, unknown>): string {
+  const withTime = segment.type === SEGMENT_DATETIME;
+  const start = datePart(segment.startDate, withTime ? segment.startTime : undefined);
+  const end = datePart(segment.endDate, withTime ? segment.endTime : undefined);
+
+  if (start === null) {
+    return '';
+  }
+
+  const value = end === null ? start : `${start}/${end}`;
+  const label = storedDateLabel(value);
+
+  if (label === null) {
+    return '';
+  }
+
+  const dateFormat = typeof segment.dateFormat === 'string' ? DATE_FORMATS[segment.dateFormat] : undefined;
+  const timeFormat = withTime && typeof segment.timeFormat === 'string' ? TIME_FORMATS[segment.timeFormat] : undefined;
+  const attrs = [
+    `${DATE_MENTION_ATTR}="${value}"`,
+    ...(dateFormat !== undefined ? [`${DATE_MENTION_FORMAT_ATTR}="${dateFormat}"`] : []),
+    ...(timeFormat !== undefined ? [`${DATE_MENTION_TIME_FORMAT_ATTR}="${timeFormat}"`] : []),
+  ];
+
+  return `<time ${attrs.join(' ')}>${escapeHtml(label)}</time>`;
+}
+
+/** buildin `YYYY/MM/DD` (+ `HH:mm`) as Blok's `YYYY-MM-DD[THH:mm]`, or `null`. */
+function datePart(date: unknown, time: unknown): string | null {
+  const day = typeof date === 'string' ? /^(\d{4})\/(\d{2})\/(\d{2})$/.exec(date) : null;
+
+  if (day === null) {
+    return null;
+  }
+
+  const key = `${day[1]}-${day[2]}-${day[3]}`;
+
+  return typeof time === 'string' && /^\d{2}:\d{2}$/.test(time) ? `${key}T${time}` : key;
+}
+
+/** Escape a string for use inside a double-quoted HTML attribute. */
+function escapeAttr(text: string): string {
+  return escapeHtml(text).replace(/"/g, '&quot;');
 }
 
 /**

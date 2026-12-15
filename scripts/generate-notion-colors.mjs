@@ -135,7 +135,8 @@ const differs = (contrast, normal) => contrast !== null && contrast !== normal;
  */
 /**
  * config.style.nativeSelection stamps data-blok-native-selection on the editor (UI.make). preflight.css then skips
- * its ::selection repaint, and this points the fake-background highlight's token at the browser's own Highlight.
+ * its ::selection repaint, and this points the text selection token at the browser's own Highlight. The fake
+ * selection a menu keeps stays Notion's gray (--blok-gray-fill-soft-overlay).
  * It must come after every rule above: they all have zero specificity, so the last one wins.
  */
 const NATIVE_SELECTION = [

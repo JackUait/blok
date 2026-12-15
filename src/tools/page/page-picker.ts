@@ -8,6 +8,7 @@ import { PopoverEvent } from '../../../types/utils/popover/popover-event';
 import { PAGE_DRAFT_BADGE_CLASSES, PAGE_ICON_CLASSES, PAGE_PATH_CLASSES, PAGE_PATH_SEPARATOR } from './constants';
 import { pageIconNode } from './icon-node';
 import { readIcon } from './page-values';
+import { personAvatar } from '../../components/ui/person-avatar';
 import type { PageSearchResult } from './types';
 
 const listboxIds = { next: 0 };
@@ -67,10 +68,24 @@ export interface PagePickerDate {
   detail?: string;
 }
 
+/** A person the People section offers. `you` marks the current user, `guest` adds the badge. */
+export interface PagePickerPerson {
+  id: string;
+  name: string;
+  avatarUrl?: string;
+  you?: boolean;
+  guest?: boolean;
+}
+
 /** Options for {@link PagePicker.open}. */
 export interface PagePickerOptions {
   /** Adds a Date section above the pages. `rows` gets each query; `onPick` gets the chosen row's key. */
   dates?: { label: string; rows: (query: string) => PagePickerDate[]; onPick: (key: string) => void };
+  /**
+   * Adds a People section after the days, as Notion orders them. `you` is the
+   * "{name} (You)" template, `guest` the badge text.
+   */
+  people?: { label: string; you: string; guest: string; rows: (query: string) => PagePickerPerson[]; onPick: (id: string) => void };
   /**
    * Gives the picker its own search field, for when nothing is typed in the
    * text. Each typed query starts a search and reaches `onQuery`; answer it with `setResults`.
@@ -187,6 +202,7 @@ export class PagePicker {
   private onChoose: ((pageId: string) => Promise<void>) | null = null;
   private newPage: PagePickerNewPage | null = null;
   private dates: PagePickerOptions['dates'] | null = null;
+  private people: PagePickerOptions['people'] | null = null;
   /** Section headers show only in the inline menu, not under a search field. */
   private sectioned = false;
   private heading: string | null = null;
@@ -264,6 +280,7 @@ export class PagePicker {
     this.showAll = options.showAll ?? false;
     this.newPage = options.searchField === undefined ? options.newPage ?? null : null;
     this.dates = options.searchField === undefined ? options.dates ?? null : null;
+    this.people = options.searchField === undefined ? options.people ?? null : null;
     this.tree = options.searchField === undefined ? null : options.tree ?? null;
     this.content = document.createElement('div');
     const look = options.popover;
@@ -453,6 +470,7 @@ export class PagePicker {
     this.holding = false;
     this.newPage = null;
     this.dates = null;
+    this.people = null;
     this.heading = null;
     this.sections = null;
     this.highlightIdle = true;
@@ -626,6 +644,9 @@ export class PagePicker {
     if (this.dates !== null && this.dates !== undefined) {
       this.appendDates(this.dates, rows, add);
     }
+    if (this.people !== null && this.people !== undefined) {
+      this.appendPeople(this.people, rows, add);
+    }
     if (this.sectioned && (visible.length > 0 || this.loading)) {
       rows.push(...this.buildGroupStart(rows.length > 0, 'link', this.heading ?? this.t('toolNames.pageLink')));
     }
@@ -705,6 +726,69 @@ export class PagePicker {
         },
       });
     });
+  }
+
+  private appendPeople(people: NonNullable<PagePickerOptions['people']>, rows: HTMLElement[], add: (entry: Entry) => void): void {
+    const found = people.rows(this.query);
+
+    if (found.length === 0) {
+      return;
+    }
+    rows.push(...this.buildGroupStart(rows.length > 0, 'people', people.label));
+    found.forEach((person) => {
+      const element = this.buildPersonOption(person, people);
+
+      add({
+        key: `person:${person.id}`,
+        element,
+        title: person.name,
+        run: () => {
+          // A pick is not a close: onClose stays silent.
+          this.onClose = null;
+          this.close();
+          people.onPick(person.id);
+        },
+      });
+    });
+  }
+
+  /** Notion's row: a 20px avatar, the name, a dim "(You)" or a Guest badge. */
+  private buildPersonOption(person: PagePickerPerson, people: NonNullable<PagePickerOptions['people']>): HTMLElement {
+    const { option, body } = this.buildRow('page-picker-person', personAvatar(person, 20));
+    const line = document.createElement('span');
+
+    line.className = 'truncate leading-5';
+    line.setAttribute('data-blok-page-picker-line', '');
+    if (person.you === true && people.you.includes('{name}')) {
+      people.you.split('{name}').forEach((part, index) => {
+        if (index > 0) {
+          line.append(person.name);
+        }
+        if (part.trim() !== '') {
+          const mark = document.createElement('span');
+
+          mark.className = 'text-text-soft';
+          mark.setAttribute('data-blok-person-you', '');
+          mark.textContent = part;
+          line.append(mark);
+        }
+      });
+    } else {
+      line.append(person.name);
+    }
+    if (person.guest === true) {
+      const badge = document.createElement('span');
+
+      badge.setAttribute('data-blok-person-guest', '');
+      // Notion: 6px after the name, 0.8px under the line's top, 11px medium, yellow ink on a yellow wash.
+      // Top-aligned and nudged: a middle-aligned badge stretches the line and the 28px row.
+      badge.className = 'ml-1.5 inline-block align-top relative top-[0.8px] rounded-(--blok-radius-control-sm) px-1 py-0.5 text-[11px] leading-[14.3px] font-medium text-(--blok-yellow-text-accent) bg-(--blok-yellow-fill-soft-overlay)';
+      badge.textContent = people.guest;
+      line.append(badge);
+    }
+    body.append(line);
+
+    return option;
   }
 
   private appendNewPageSection(newPage: PagePickerNewPage, rows: HTMLElement[], add: (entry: Entry) => void): void {
@@ -805,6 +889,13 @@ export class PagePicker {
   }
 
   /** Renders, keeping the highlight on the same row (or on `key`) while rows above it come and go. */
+  /** Draws the rows again, for sections whose rows arrived late (people), keeping the highlight. */
+  public refresh(): void {
+    if (this.opened) {
+      this.renderKeepingActive();
+    }
+  }
+
   private renderKeepingActive(key = this.entries[this.activeIndex]?.key): void {
     this.render();
     const at = key === undefined ? -1 : this.entries.findIndex((entry) => entry.key === key);
@@ -821,7 +912,7 @@ export class PagePicker {
   }
 
   /** A labeled group's start: its label, and a line above it when rows come before (menu gap rule 5). */
-  private buildGroupStart(afterRows: boolean, name: 'link' | 'new' | 'workspace', text: string): HTMLElement[] {
+  private buildGroupStart(afterRows: boolean, name: 'link' | 'new' | 'workspace' | 'people', text: string): HTMLElement[] {
     const header = this.buildHeader(name, text, afterRows);
 
     if (!afterRows) {
@@ -840,7 +931,7 @@ export class PagePicker {
     return [separator, header];
   }
 
-  private buildHeader(name: 'date' | 'link' | 'new' | 'workspace', text: string, afterLine = false): HTMLElement {
+  private buildHeader(name: 'date' | 'link' | 'new' | 'workspace' | 'people', text: string, afterLine = false): HTMLElement {
     const header = document.createElement('div');
 
     header.setAttribute('role', 'presentation');

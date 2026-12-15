@@ -2911,6 +2911,8 @@ export type BlokMessageKey =
   | 'tools.page.editIcon'
   | 'tools.page.mentionAddPageIn'
   | 'tools.page.mentionAddSubPage'
+  | 'tools.page.mentionGuest'
+  | 'tools.page.mentionLocalTime'
   | 'tools.page.mentionNewPageIn'
   | 'tools.page.mentionNewSection'
   | 'tools.page.mentionNewSubPage'

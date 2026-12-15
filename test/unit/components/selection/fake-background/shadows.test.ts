@@ -88,15 +88,10 @@ describe('FakeBackgroundShadows', () => {
 
       const boxShadow = wrapper.style.boxShadow;
 
-      expect(boxShadow).toContain('var(--blok-blue-fill-text-selection-overlay');
+      expect(boxShadow).toContain('var(--blok-gray-fill-soft-overlay');
     });
 
-    it('sources the highlight from the native-selection token so it matches the user selection exactly', () => {
-      // Regression: the fake background (shown while focus is in a Link/Equation
-      // menu input) used a faint hardcoded rgba(0, 0, 0, 0.08), which read as "no
-      // highlight". It must come from --blok-blue-fill-text-selection-overlay — the SAME token
-      // the native ::selection uses — so the highlight is exactly the colour the
-      // user already sees and can never drift back to an invisible literal.
+    it('paints the fake selection gray, not the blue of the native selection (Notion, USER 2026-12-15)', () => {
       const parent = createParentWithLineHeight('24px');
       const wrapper = createSpan();
 
@@ -108,8 +103,9 @@ describe('FakeBackgroundShadows', () => {
 
       const boxShadow = wrapper.style.boxShadow;
 
-      expect(boxShadow).toContain('var(--blok-blue-fill-text-selection-overlay');
-      expect(boxShadow).not.toContain('rgba(0, 0, 0, 0.08)');
+      expect(boxShadow).toContain('var(--blok-gray-fill-soft-overlay');
+      expect(boxShadow).not.toContain('--blok-blue-fill-text-selection-overlay');
+      expect(boxShadow).not.toContain('35, 131, 226');
     });
 
     it('uses 1.2x fontSize when lineHeight is "normal"', () => {
@@ -212,8 +208,8 @@ describe('FakeBackgroundShadows', () => {
       expect(span2.style.boxShadow).toBeDefined();
 
       // Verify the shadows contain the expected color and inset
-      expect(span1.style.boxShadow).toContain('var(--blok-blue-fill-text-selection-overlay');
-      expect(span2.style.boxShadow).toContain('var(--blok-blue-fill-text-selection-overlay');
+      expect(span1.style.boxShadow).toContain('var(--blok-gray-fill-soft-overlay');
+      expect(span2.style.boxShadow).toContain('var(--blok-gray-fill-soft-overlay');
     });
 
     it('applies multi-line box shadow-sm to each span', () => {
@@ -359,7 +355,7 @@ describe('FakeBackgroundShadows', () => {
   });
 
   describe('box shadow-sm values', () => {
-    it('uses the --blok-selection token for the background color', () => {
+    it('uses the --blok-gray-fill-soft-overlay token for the background color', () => {
       const parent = createParentWithLineHeight('24px');
       const wrapper = createSpan();
 
@@ -369,7 +365,7 @@ describe('FakeBackgroundShadows', () => {
 
       FakeBackgroundShadows.applyBoxShadowToWrapper(wrapper);
 
-      expect(wrapper.style.boxShadow).toContain('var(--blok-blue-fill-text-selection-overlay');
+      expect(wrapper.style.boxShadow).toContain('var(--blok-gray-fill-soft-overlay');
     });
 
     it('creates inset shadow-sm for background effect', () => {

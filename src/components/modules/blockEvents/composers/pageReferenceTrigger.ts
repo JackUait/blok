@@ -1,8 +1,9 @@
 import { PAGE_REFERENCE_ATTR, PAGE_REFERENCE_FALLBACK } from '../../../../shared/page-reference';
 import { DATE_MENTION_ATTR, parseDateKey, storedDateLabel } from '../../../../shared/date-mention';
+import { PERSON_MENTION_ATTR } from '../../../../shared/person-mention';
 import { matchDateQuery, shownDateLabel } from '../../../../shared/date-mention-labels';
 import { DATA_ATTR } from '../../../constants/data-attributes';
-import type { PagePicker, PagePickerDate, PagePickerNewPage } from '../../../../tools/page/page-picker';
+import type { PagePicker, PagePickerDate, PagePickerNewPage, PagePickerPerson } from '../../../../tools/page/page-picker';
 import { createdId } from '../../../../tools/page/page-values';
 import type { PageConfig, PageSearchResult } from '../../../../tools/page/types';
 import type { Block } from '../../../block';
@@ -25,6 +26,9 @@ interface ActiveQuery {
   end: number;
   text: string;
 }
+
+/** People rows shown at most, like the pages before "N more results". */
+const MAX_PEOPLE = 6;
 
 const findQuery = (text: string): { start: number; query: string; text: string } | null => {
   const match = /(?:^|[\s([{])(@|\[\[)([^\n@\[\]]*)$/.exec(text);
@@ -109,8 +113,19 @@ export class PageReferenceTrigger extends BlockEventComposer {
     const before = (input.textContent ?? '').slice(0, end);
     const query = findQuery(before);
 
-    // Without a page search, "@" offers only days, so it opens only when one matches.
-    if (query === null || (page?.search === undefined && this.dateRows(query.query).length === 0)) {
+    if (query === null) {
+      this.close();
+
+      return false;
+    }
+
+    const people = this.Blok.PersonMentions;
+    // The list may be slow or down: "@" never waits for it.
+    const peoplePending = people.enabled && people.known === null;
+
+    // Without a page search, "@" offers only days and people, so it opens only when one may match.
+    if (page?.search === undefined && this.dateRows(query.query).length === 0 &&
+      !peoplePending && this.personRows(query.query).length === 0) {
       this.close();
 
       return false;
@@ -144,6 +159,15 @@ export class PageReferenceTrigger extends BlockEventComposer {
           rows: (typed) => this.dateRows(typed),
           onPick: (key) => this.insertDate(key),
         },
+        ...(people.enabled ? {
+          people: {
+            label: this.Blok.I18n.t('tools.database.commentMentionPeople'),
+            you: this.Blok.I18n.t('tools.database.personYou'),
+            guest: this.Blok.I18n.t('tools.page.mentionGuest'),
+            rows: (typed: string) => this.personRows(typed),
+            onPick: (id: string) => this.insertPerson(id),
+          },
+        } : {}),
         popover: { width: `min(${menuWidthPx('at-menu', this.Blok.I18n.getLocale())}, calc(100vw - 32px))` },
         onClose: () => this.handlePickerClosed(picker),
         onActiveTitle: (title) => {
@@ -151,6 +175,9 @@ export class PageReferenceTrigger extends BlockEventComposer {
           this.paintPillHint();
         },
       });
+      if (peoplePending) {
+        this.awaitPeople(picker);
+      }
     }
 
     this.active = { block, input, start: query.start, end, text: query.text };
@@ -202,6 +229,15 @@ export class PageReferenceTrigger extends BlockEventComposer {
     }
 
     return token === this.searchToken ? this.handleInput(event) : false;
+  }
+
+  /** Asks for the people once per menu; the rows join the open menu when they arrive. */
+  private awaitPeople(picker: PagePicker): void {
+    this.Blok.PersonMentions.load().then(() => {
+      if (this.picker === picker) {
+        picker.refresh();
+      }
+    }, () => undefined);
   }
 
   public handleKeydown(event: KeyboardEvent): boolean {
@@ -277,6 +313,39 @@ export class PageReferenceTrigger extends BlockEventComposer {
       label: shownDateLabel(key, now, locale, this.Blok.I18n.t.bind(this.Blok.I18n)),
       detail: query.trim() === '' ? undefined : format.format(parseDateKey(key) ?? now),
     }));
+  }
+
+  /** The people a query names, by name or email, the current user first. */
+  private personRows(query: string): PagePickerPerson[] {
+    const people = this.Blok.PersonMentions;
+    const typed = query.trim().toLowerCase();
+    const me = people.me();
+    const found = (people.known ?? []).filter((person) => typed === '' ||
+      person.name.toLowerCase().includes(typed) || (person.email?.toLowerCase().includes(typed) ?? false));
+    const ordered = [...found.filter((person) => person.id === me), ...found.filter((person) => person.id !== me)];
+
+    return ordered.slice(0, MAX_PEOPLE).map((person) => ({
+      id: person.id,
+      name: person.name,
+      ...(person.avatarUrl === undefined ? {} : { avatarUrl: person.avatarUrl }),
+      ...(person.id === me ? { you: true } : {}),
+      ...(person.guest === true ? { guest: true } : {}),
+    }));
+  }
+
+  private insertPerson(id: string): void {
+    const active = this.active;
+    const person = this.Blok.PersonMentions.known?.find((candidate) => candidate.id === id);
+
+    if (active === null || person === undefined) {
+      return;
+    }
+    const chip = document.createElement('span');
+
+    chip.setAttribute(PERSON_MENTION_ATTR, id);
+    chip.textContent = `@${person.name}`;
+    // Non-breaking, as for a date: a plain space at the line's end collapses.
+    this.insertInline(active, chip, '\u00a0');
   }
 
   private insertDate(key: string): void {

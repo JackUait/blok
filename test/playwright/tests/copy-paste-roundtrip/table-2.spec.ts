@@ -6,6 +6,7 @@ import { expect, gotoTestPage, test } from '../helpers/shared-page';
 import type { Clip, SavedBlock } from './table-helpers';
 import {
   canonDoc,
+  cellOf,
   canonRegion,
   canonTable,
   createEditor,
@@ -24,6 +25,8 @@ import {
   saveRaw,
   selectCellRange,
   selectedIds,
+  slotPoint,
+  tableLocator,
   tableShape,
   tables,
 } from './table-helpers';
@@ -191,6 +194,49 @@ test.describe('table round trips: colspan, nested cell blocks, discriminators', 
     expect.soft(await layoutProblems(page)).toEqual([]);
     expect.soft(tableShape(t1)).toEqual({ rows: 3, cols: [3, 3, 3] });
     expect.soft(canonRegion(after, pasted, 0, 0, 1, 1)).toEqual(source);
+  });
+
+  test('C6b a drag pressed beside a toggle child line in a cell selects cells, never the whole table', async ({ page }) => {
+    await createEditor(page, [...mixedTable('t1'), para('tgt', '')]);
+    // The press lands on the child line's holder, off its text; the first hover is on the table's own cell box.
+    const points = await cellOf(page, 't1', 1, 0).evaluate((cell) => {
+      const r = cell.getBoundingClientRect();
+      const owner = (x: number, y: number): Element | null | undefined => document.elementFromPoint(x, y)?.closest('[data-blok-id]');
+      const find = (ok: (x: number, y: number) => boolean): { x: number; y: number } | null => {
+        for (let y = r.bottom - 2; y > r.top; y -= 1) {
+          for (let x = r.right - 4; x > r.left; x -= 4) {
+            if (ok(x, y)) {
+              return { x, y };
+            }
+          }
+        }
+
+        return null;
+      };
+
+      return {
+        press: find((x, y) => owner(x, y)?.getAttribute('data-blok-id') === 't1tc' && document.elementFromPoint(x, y)?.closest('[contenteditable]') === null),
+        table: find((x, y) => owner(x, y)?.getAttribute('data-blok-id') === 't1'),
+      };
+    });
+    const end = await slotPoint(page, 't1', 2, 1);
+
+    expect(points.press, 'a point on the child holder, off its text').not.toBeNull();
+    expect(points.table, 'a table-owned point in the cell').not.toBeNull();
+    await page.mouse.move(points.press?.x ?? 0, points.press?.y ?? 0);
+    await page.mouse.down();
+    await page.mouse.move(points.table?.x ?? 0, points.table?.y ?? 0, { steps: 2 });
+    await page.mouse.move(end.x, end.y, { steps: 8 });
+    await page.mouse.up();
+
+    await expect(tableLocator(page, 't1').locator('[data-blok-table-cell-selected]')).toHaveCount(4);
+    expect(await selectedIds(page)).not.toContain('t1');
+    await fireClipboard(page, 'cut');
+    const after = await saveRaw(page);
+
+    expect(tables(after).map(t => t.id)).toEqual(['t1']);
+    expect(after.some(b => b.id === 'tgt')).toBe(true);
+    expect(JSON.stringify(after)).toContain('wide');
   });
 
   test('W8b whole table x-blok with caret in another table cell: t2 untouched, pasted table placed after t2 at top level', async ({ page }) => {

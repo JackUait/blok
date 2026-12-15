@@ -189,6 +189,7 @@ export function buildCodeDOM(options: BuildCodeDOMOptions): CodeDOMRefs {
   const wrapper = document.createElement('div');
   wrapper.className = WRAPPER_STYLES;
   wrapper.setAttribute(DATA_ATTR.tool, 'code');
+  wrapper.setAttribute(DATA_ATTR.frameSpans, '');
 
   // Tab row: [tab: language | filename] [breadcrumb] [controls]
   const tabRow = document.createElement('div');

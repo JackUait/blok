@@ -282,13 +282,17 @@ describe('replace-insert — the DOC drops the replaced slot', () => {
       blocks: [{ id: 'p1', type: 'paragraph', data: { text: 'Existing paragraph' } }],
     });
     const blockManager = capturedBlockManager;
+    const yjs = capturedYjs;
 
-    if (blockManager === undefined) {
-      throw new Error('BlockManager was not captured');
+    if (blockManager === undefined || yjs === undefined) {
+      throw new Error('BlockManager or YjsManager was not captured');
     }
 
     const scaffold = blockManager.insertDefaultBlockAtIndex(1, true, false, true);
 
+    // The toolbar holds the step while the toolbox is open (ToolboxEvent.Opened
+    // to Closed). Without the hold, a pick in a later API call is a new step.
+    yjs.holdCapture();
     await flush();
     await sleepPastCaptureWindow();
 
@@ -301,6 +305,7 @@ describe('replace-insert — the DOC drops the replaced slot', () => {
       true
     ).id;
 
+    yjs.releaseCapture();
     await flush();
 
     expect(docIds()).not.toContain(scaffold.id);

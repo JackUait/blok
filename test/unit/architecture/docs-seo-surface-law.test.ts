@@ -35,6 +35,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { ARTICLES } from '../../../docs/src/articles';
 import { MODULE_ORDER } from '../../../docs/src/components/api/api-nav';
 import {
   DOCUMENTED_TOOL_ROUTE_PATHS,
@@ -63,6 +64,17 @@ const SITEMAP_EXEMPT_ROUTES: Record<string, string> = {
   '/404':
     'GitHub Pages serves the error page from the site root as 404.html. A sitemap entry would ' +
     'advertise a URL whose only job is to answer for URLs that do not exist.',
+  '/presets':
+    'Old address that client-side redirects to /docs/presets and canonicalises onto it, ' +
+    'so listing it would tell Google to index a URL that disavows itself.',
+  '/server':
+    'Old address that client-side redirects to /docs/server and canonicalises onto it, ' +
+    'so listing it would tell Google to index a URL that disavows itself.',
+};
+
+/** Each `:param` route stands for these concrete paths. */
+const DYNAMIC_ROUTES: Record<string, string[]> = {
+  '/articles/:slug': ARTICLES.map(({ meta }) => `/articles/${meta.slug}`),
 };
 
 /** Every locale tree is a real addressable URL set, so each is held to the copy rules. */
@@ -80,8 +92,11 @@ const declaredRoutePaths = (): string[] => {
 
   for (const raw of declared) {
     // `docs/*` is a splat whose own landing page is `/docs`; `*` is the 404.
+    const path = `/${raw.replace(/\/\*$/, '')}`;
+
     if (raw === '*') paths.add('/404');
-    else paths.add(`/${raw.replace(/\/\*$/, '')}`);
+    else if (path.includes(':')) (DYNAMIC_ROUTES[path] ?? [path]).forEach((p) => paths.add(p));
+    else paths.add(path);
   }
 
   return [...paths];

@@ -1,0 +1,7 @@
+{
+  "note": "Values the paste lab privacy scan may keep: public sample data, not a person's or workspace's own.",
+  "values": [
+    { "value": "Gargron@mastodon.social", "reason": "public Mastodon founder handle in a link preview of a public post" },
+    { "value": "1a256c91e62bbd5380789f0e70521a8f", "reason": "public Spreaker CDN image name in an embed preview" }
+  ]
+}

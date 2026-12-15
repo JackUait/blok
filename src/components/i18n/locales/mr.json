@@ -325,6 +325,8 @@
   "tools.page.mentionNewPageIn": "नवीन “{query}” पृष्ठ यामध्ये…",
   "tools.page.mentionAddSubPage": "नवीन उपपृष्ठ जोडा",
   "tools.page.mentionAddPageIn": "नवीन पृष्ठ यामध्ये जोडा…",
+  "tools.page.mentionGuest": "अतिथी",
+  "tools.page.mentionLocalTime": "स्थानिक वेळ {time}",
   "tools.page.moreResults_one": "आणखी {count} परिणाम",
   "tools.page.moreResults_other": "आणखी {count} परिणाम",
   "tools.page.searching": "शोधत आहे…",

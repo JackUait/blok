@@ -305,6 +305,8 @@
   "tools.page.mentionNewPageIn": "Uusi sivu ”{query}” kohteeseen…",
   "tools.page.mentionAddSubPage": "Lisää uusi alasivu",
   "tools.page.mentionAddPageIn": "Lisää uusi sivu kohteeseen…",
+  "tools.page.mentionGuest": "Vieras",
+  "tools.page.mentionLocalTime": "{time} paikallista aikaa",
   "tools.page.moreResults_one": "Vielä {count} tulos",
   "tools.page.moreResults_other": "Vielä {count} tulosta",
   "tools.page.searching": "Haetaan…",

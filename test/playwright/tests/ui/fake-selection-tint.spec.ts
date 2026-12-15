@@ -10,9 +10,10 @@ declare global {
 }
 
 /**
- * The fake selection (a menu input has focus) must look exactly like the native one.
- * Both are translucent, so a fake line that overlaps its neighbour, or two spans that
- * overlap, shows as a darker seam. Checked on pixels against a shot with nothing selected.
+ * The fake selection (a menu input has focus) is Notion's gray, not the native blue
+ * (USER 2026-12-15). It covers the same text as the native one. Both are translucent,
+ * so a fake line that overlaps its neighbour, or two spans that overlap, shows as a
+ * darker seam. Checked on pixels against a shot with nothing selected.
  */
 
 const HOLDER_ID = 'blok';
@@ -29,7 +30,7 @@ const shot = async (page: Page): Promise<string> => {
 };
 
 /** Pixels carrying the tint once and twice, against the bare shot. */
-const tinted = (page: Page, bare: string, painted: string): Promise<Counts> => page.evaluate(async ({ a, b, tolerance }) => {
+const tinted = (page: Page, bare: string, painted: string, token: string): Promise<Counts> => page.evaluate(async ({ a, b, tolerance, color }) => {
   const decode = async (image: string): Promise<ImageData> => {
     const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${image}`)).blob());
     const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
@@ -41,7 +42,7 @@ const tinted = (page: Page, bare: string, painted: string): Promise<Counts> => p
   };
   const probe = document.createElement('div');
 
-  probe.style.backgroundColor = 'var(--blok-blue-fill-text-selection-overlay)';
+  probe.style.backgroundColor = `var(${color})`;
   document.querySelector('[data-blok-interface]')?.appendChild(probe);
   const [ r, g, bl, alpha = 1 ] = (getComputedStyle(probe).backgroundColor.match(/[\d.]+/g) ?? []).map(Number);
 
@@ -56,8 +57,16 @@ const tinted = (page: Page, bare: string, painted: string): Promise<Counts> => p
     const before = Array.from(base.data.slice(i, i + 3));
     const after = Array.from(seen.data.slice(i, i + 3));
 
-    // Only bare paper: a glyph's own edge is not a tint.
-    if (!near(before, paper)) {
+    // Only bare paper, away from glyphs in either shot: wrapped text can move a glyph
+    // edge by a pixel, and a light glyph edge on dark paper can match a doubled gray tint.
+    const pixel = i / 4;
+    const x = pixel % base.width;
+    const neighbours = [ pixel - 1, pixel + 1, pixel - base.width, pixel + base.width ]
+      .filter((n) => n >= 0 && n < base.width * base.height && (n !== pixel - 1 || x > 0) && (n !== pixel + 1 || x < base.width - 1));
+    const isPaper = (rgb: number[]): boolean => near(rgb, paper) || near(rgb, tint(paper)) || near(rgb, tint(tint(paper)));
+    const nearGlyph = neighbours.some((n) => !isPaper(Array.from(base.data.slice(n * 4, n * 4 + 3))) || !isPaper(Array.from(seen.data.slice(n * 4, n * 4 + 3))));
+
+    if (!near(before, paper) || nearGlyph) {
       continue;
     }
     if (near(after, tint(before))) {
@@ -68,9 +77,9 @@ const tinted = (page: Page, bare: string, painted: string): Promise<Counts> => p
   }
 
   return counts;
-}, { a: bare, b: painted, tolerance: TOLERANCE });
+}, { a: bare, b: painted, tolerance: TOLERANCE, color: token });
 
-test.describe('the fake text selection looks like the native one', () => {
+test.describe('the fake text selection is gray over the same text', () => {
   test.beforeAll(() => {
     ensureBlokBundleBuilt();
   });
@@ -81,7 +90,7 @@ test.describe('the fake text selection looks like the native one', () => {
   });
 
   for (const scheme of [ 'light', 'dark' ] as const) {
-    test(`same tint, no darker seams between lines or spans (${scheme})`, async ({ page }) => {
+    test(`gray tint, no darker seams between lines or spans (${scheme})`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme });
       await page.evaluate(async ({ holder, text }) => {
         const host = document.createElement('div');
@@ -115,18 +124,21 @@ test.describe('the fake text selection looks like the native one', () => {
       const bare = await shot(page);
 
       await select();
-      const native = await tinted(page, bare, await shot(page));
+      const native = await tinted(page, bare, await shot(page), '--blok-blue-fill-text-selection-overlay');
 
       await page.evaluate(() => {
         window.blokInstance?.selection.setFakeBackground();
         window.getSelection()?.removeAllRanges();
       });
-      const fake = await tinted(page, bare, await shot(page));
+      const painted = await shot(page);
+      const fake = await tinted(page, bare, painted, '--blok-gray-fill-soft-overlay');
+      const blue = await tinted(page, bare, painted, '--blok-blue-fill-text-selection-overlay');
 
+      expect(blue.once).toBeLessThan(native.once / 20);
       expect(native.once).toBeGreaterThan(1000);
       expect(fake.twice).toBe(0);
       // The same area, give or take the ends of the lines.
-      expect(Math.abs(fake.once - native.once) / native.once).toBeLessThan(0.08);
+      expect(Math.abs(fake.once - native.once) / native.once, JSON.stringify({ native, fake })).toBeLessThan(0.08);
     });
   }
 });

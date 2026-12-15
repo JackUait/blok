@@ -10,8 +10,9 @@ const IMAGE_URL = '/test/playwright/fixtures/image/shot.png';
 const MISSING_IMAGE_URL = '/test/playwright/fixtures/image/missing-on-purpose.png';
 const PDF = join(process.cwd(), 'test/playwright/fixtures/pdf/three-pages.pdf');
 
-const mount = async (page: Page, blocks: Block[], tools: Tools = {}, width = 650): Promise<void> => {
-  await page.evaluate(async ({ input, wanted, maxWidth }) => {
+/** `people`: the host's people for person mentions; functions cannot cross into the page, so the list does. */
+const mount = async (page: Page, blocks: Block[], tools: Tools = {}, width = 650, people?: unknown[]): Promise<void> => {
+  await page.evaluate(async ({ input, wanted, maxWidth, directory }) => {
     const win = window as unknown as Record<string, unknown> & {
       Blok: new (config: unknown) => { isReady: Promise<void>; destroy?: () => Promise<void> | void };
       blokInstance?: { isReady: Promise<void>; destroy?: () => Promise<void> | void };
@@ -50,9 +51,14 @@ const mount = async (page: Page, blocks: Block[], tools: Tools = {}, width = 650
         tools[name] = { class: from.startsWith('tools:') ? bundle[from.slice(6)] : win[from.slice(4)] };
       }
     }
-    win.blokInstance = new win.Blok({ holder, tools, data: { blocks: input } });
+    win.blokInstance = new win.Blok({
+      holder,
+      tools,
+      data: { blocks: input },
+      ...(directory === null ? {} : { people: { list: () => directory } }),
+    });
     await win.blokInstance.isReady;
-  }, { input: blocks, wanted: tools, maxWidth: width });
+  }, { input: blocks, wanted: tools, maxWidth: width, directory: people ?? null });
 };
 
 const DATABASE_TOOLS: Tools = { database: 'win:BlokDatabase', 'database-row': 'win:BlokDatabaseRow' };
@@ -239,6 +245,20 @@ export const surfaces: { id: string; title: string; group: string; source: strin
       await page.getByText('June 14, 2030').hover();
 
       return page.getByTestId('date-mention-card');
+    },
+  },
+  {
+    id: 'person-mention-card',
+    title: 'Person chip → hover card',
+    group: 'Floating cards and toolbars',
+    source: ['src/components/ui/person-mention-card.ts'],
+    open: async (page) => {
+      await mount(page, [{ type: 'paragraph', data: { text: 'Ask <span data-blok-person="u-ada">@Ada Lovelace</span>' } }], {}, 650, [
+        { id: 'u-ada', name: 'Ada Lovelace', role: 'Member', email: 'ada@example.com', timeZone: 'UTC' },
+      ]);
+      await page.getByText('@Ada Lovelace').hover();
+
+      return page.getByTestId('person-mention-card');
     },
   },
   {

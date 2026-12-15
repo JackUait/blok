@@ -12,6 +12,11 @@
 
   position: relative;
 }
+/* On the text edge, like every frame: the selection plate's corner counts on it. */
+[data-blok-tool="video"] {
+  padding-inline: var(--blok-frame-inset);
+}
+
 [data-blok-tool="video"][data-align="left"]   { text-align: left; }
 [data-blok-tool="video"][data-align="center"] { text-align: center; }
 [data-blok-tool="video"][data-align="right"]  { text-align: right; }

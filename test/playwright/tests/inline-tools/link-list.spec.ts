@@ -68,7 +68,8 @@ const openLinkField = async (page: Page, text: string): Promise<Locator> => {
 
   await expect(input).toBeVisible();
   // The menu scales in: measure nothing until the field has its full height.
-  await expect.poll(async () => (await input.boundingBox())?.height).toBe(28);
+  // Rounded to 1/64px, Chrome's layout step: Firefox reports 28.0000019 at a fractional y.
+  await expect.poll(async () => Math.round(((await input.boundingBox())?.height ?? 0) * 64) / 64).toBe(28);
 
   return input;
 };
@@ -273,7 +274,8 @@ test.describe('link field: recent links as a list', () => {
     await expect(input).toBeFocused();
 
     // The card scales in: measure nothing until the field has its full height.
-    await expect.poll(async () => (await input.boundingBox())?.height).toBe(28);
+    // Rounded to 1/64px, Chrome's layout step: Firefox reports 28.0000019 at a fractional y.
+  await expect.poll(async () => Math.round(((await input.boundingBox())?.height ?? 0) * 64) / 64).toBe(28);
 
     // The same 12px field place as the card the toolbar button opens.
     const [popover, field] = [await box(page.locator('[data-blok-popover-container]', { has: input }).last()), await box(input)];

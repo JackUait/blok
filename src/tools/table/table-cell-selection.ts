@@ -398,6 +398,8 @@ export class TableCellSelection {
   private anchorCell: CellCoord | null = null;
   private extentCell: CellCoord | null = null;
   private isSelecting = false;
+  /** The text selection in the grid when the press began, if any. */
+  private pressSelection: Range | null = null;
   /** Read once per pointer drag: past which side the pointer reaches the last column. */
   private dragAxis: InlineAxis = inlineAxis('ltr');
   private hasSelection = false;
@@ -609,17 +611,36 @@ export class TableCellSelection {
     /**
      * A held press on selected text starts a text drag, as outside tables. The
      * press is not a cell gesture any more, so end it now: its drag flag would
-     * drop the moved text's Yjs writes.
+     * drop the moved text's Yjs writes. Only a selection that stood at the
+     * press counts: Chrome also starts a drag when the text this same gesture
+     * selected (lines of one cell) covers the press point.
      */
-    const text = window.getSelection();
-
-    if (!this.isSelecting && text !== null && !text.isCollapsed && this.grid.contains(text.anchorNode)) {
+    if (!this.isSelecting && this.isSameAsPressSelection()) {
       this.handlePointerCancel();
 
       return;
     }
 
     e.preventDefault();
+  }
+
+  private selectedTextInGrid(): Range | null {
+    const text = window.getSelection();
+
+    if (text === null || text.isCollapsed || text.rangeCount === 0 || !this.grid.contains(text.anchorNode)) {
+      return null;
+    }
+
+    return text.getRangeAt(0).cloneRange();
+  }
+
+  private isSameAsPressSelection(): boolean {
+    const now = this.selectedTextInGrid();
+    const then = this.pressSelection;
+
+    return now !== null && then !== null &&
+      now.startContainer === then.startContainer && now.startOffset === then.startOffset &&
+      now.endContainer === then.endContainer && now.endOffset === then.endOffset;
   }
 
   private handlePointerDown(e: PointerEvent): void {
@@ -665,6 +686,7 @@ export class TableCellSelection {
     }
 
     this.anchorCell = cell;
+    this.pressSelection = this.selectedTextInGrid();
 
     if (!clickedSameCell) {
       /**
@@ -822,6 +844,7 @@ export class TableCellSelection {
     this.isSelecting = false;
     this.anchorCell = null;
     this.extentCell = null;
+    this.pressSelection = null;
   }
 
   /**

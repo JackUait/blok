@@ -984,30 +984,31 @@ describe('PageLayoutBuilder', () => {
       drawer.destroy();
     });
 
-    // research/10 §4: with labels off there is no label to grab, so the pin itself drags.
-    it('drags a label-less pin before another', () => {
+    // Notion: a pin on the canvas does not drag; the Heading menu's pinned list reorders, rows following the pointer.
+    it('reorders pins in the Heading menu\'s pinned list, not on the canvas', () => {
       const { drawer, options } = customize({
-        schema: schemaWith({ pageLayoutPropertyLabels: false, pageLayoutPlacements: [{ id: 'p-status', place: 'heading' }, { id: 'p-due', place: 'heading' }] }),
+        schema: schemaWith({ pageLayoutPlacements: [{ id: 'p-status', place: 'heading' }, { id: 'p-due', place: 'heading' }] }),
       });
-      const pins = [...builder().querySelectorAll<HTMLElement>('[data-blok-database-drawer-pin]')];
-      const boxes = new Map<Element, { left: number; right: number }>(pins.map((el, i) => [el, { left: i * 100, right: i * 100 + 100 }]));
+      const pin = builder().querySelector<HTMLElement>('[data-blok-database-drawer-pin]');
 
-      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function rect(this: Element) {
-        const { left, right } = boxes.get(this) ?? { left: 0, right: 0 };
-        const box = { top: 0, bottom: 30, left, right, width: right - left, height: 30 };
-
-        return { ...box, x: left, y: 0, toJSON: () => box };
-      });
-      expect(canvasPins()).toEqual(['p-status', 'p-due']);
-      pins[1]?.dispatchEvent(new MouseEvent('pointerdown', { button: 0, clientX: 150, clientY: 10, bubbles: true, cancelable: true }));
+      pin?.dispatchEvent(new MouseEvent('pointerdown', { button: 0, clientX: 150, clientY: 10, bubbles: true, cancelable: true }));
       document.dispatchEvent(new MouseEvent('pointermove', { clientX: 10, clientY: 10, bubbles: true }));
       document.dispatchEvent(new MouseEvent('pointerup', { clientX: 10, clientY: 10, bubbles: true }));
-      // The click a browser sends after the drag; the builder swallows it.
-      moduleCard('heading').click();
+      expect(canvasPins()).toEqual(['p-status', 'p-due']);
+
+      headingMenuButton().click();
+      const rows = [...(headingMenu()?.querySelectorAll<HTMLElement>('[data-blok-database-layout-pin-list="pinned"] [data-blok-database-layout-pin-row]') ?? [])];
+
+      rows.forEach((row, i) => vi.spyOn(row, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, i * 29, 290, 28)));
+      rows[1]?.querySelector('[data-blok-database-layout-pin-handle]')
+        ?.dispatchEvent(new PointerEvent('pointerdown', { button: 0, clientY: 43, bubbles: true, cancelable: true }));
+      document.dispatchEvent(new PointerEvent('pointermove', { clientY: 10, bubbles: true }));
+      expect(rows[1]?.style.transform).toBe('translateY(-29px)');
+      expect(rows[0]?.style.transform).toBe('translateY(29px)');
+      document.dispatchEvent(new PointerEvent('pointerup', { clientY: 10, bubbles: true }));
 
       expect(canvasPins()).toEqual(['p-due', 'p-status']);
       builder().querySelector<HTMLElement>('[data-blok-database-layout-apply]')?.click();
-
       const edit = vi.mocked(options.onPageLayoutChange)?.mock.calls.at(-1)?.[0];
 
       expect(edit?.(pageLayoutOf(options.schema[0]))?.placements).toEqual([{ id: 'p-due', place: 'heading' }, { id: 'p-status', place: 'heading' }]);
@@ -1375,6 +1376,29 @@ describe('PageLayoutBuilder', () => {
       drawer.destroy();
     });
 
+    // Notion (dnd lab, db-layout-module-move): the card fades in place and a copy of it follows the pointer.
+    it('carries a copy of a dragged module with the pointer and fades the card in place', () => {
+      const { drawer } = customize({ schema: [...schemaWith({ pageLayoutPlacements: [{ id: 'p-due', place: 'page' }] })] });
+      const card = propertyCard('p-due');
+      const handle = card.querySelector<HTMLElement>('[data-blok-database-layout-module-handle]');
+
+      handle?.dispatchEvent(new PointerEvent('pointerdown', { button: 0, clientX: 10, clientY: 10, bubbles: true, cancelable: true }));
+      document.dispatchEvent(new PointerEvent('pointermove', { clientX: 10, clientY: 16, bubbles: true }));
+      expect(card.hasAttribute('data-dragging')).toBe(false);
+      document.dispatchEvent(new PointerEvent('pointermove', { clientX: 10, clientY: 60, bubbles: true }));
+      const ghost = builder().querySelector<HTMLElement>('[data-blok-database-ghost="layout-module"]');
+
+      expect(card.hasAttribute('data-dragging')).toBe(true);
+      expect(builder().hasAttribute('data-dragging')).toBe(true);
+      expect(ghost?.style.top).toBe('50px');
+      expect(ghost?.getAttribute('aria-hidden')).toBe('true');
+      document.dispatchEvent(new PointerEvent('pointerup', { clientX: 10, clientY: 60, bubbles: true }));
+
+      expect(builder().querySelector('[data-blok-database-ghost]')).toBeNull();
+      expect(builder().hasAttribute('data-dragging')).toBe(false);
+      drawer.destroy();
+    });
+
     it('moves a module to the panel and back, and removes it, from its ••• menu', () => {
       const { drawer, options } = customize({ schema: [...schemaWith({ pageLayoutPlacements: [{ id: 'p-due', place: 'page' }] }), OWNER] });
 
@@ -1670,7 +1694,9 @@ describe('PageLayoutBuilder', () => {
       handle?.dispatchEvent(new MouseEvent('pointerdown', { button: 0, clientX: 10, clientY: 70, bubbles: true, cancelable: true }));
       document.dispatchEvent(new MouseEvent('pointermove', { clientX: 10, clientY: 160, bubbles: true }));
 
-      expect(menu.querySelector('[data-blok-database-drop-line]')).not.toBeNull();
+      // Notion's sortable list: the row follows the pointer past the section header, with no drop line.
+      expect(menu.querySelector('[data-blok-database-drop-line]')).toBeNull();
+      expect(handle?.closest<HTMLElement>('[data-blok-database-layout-group-row]')?.style.transform).toBe('translateY(90px)');
       document.dispatchEvent(new MouseEvent('pointerup', { clientX: 10, clientY: 160, bubbles: true }));
 
       expect(canvasSections()).toEqual([['Planning', ['p-due']], ['Later', ['p-status']]]);

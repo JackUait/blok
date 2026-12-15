@@ -335,6 +335,8 @@
   "tools.page.mentionNewPageIn": "新頁面「{query}」，新增至…",
   "tools.page.mentionAddSubPage": "新增子頁面",
   "tools.page.mentionAddPageIn": "新增頁面至…",
+  "tools.page.mentionGuest": "訪客",
+  "tools.page.mentionLocalTime": "當地時間 {time}",
   "tools.page.moreResults_one": "還有 {count} 個結果",
   "tools.page.moreResults_other": "還有 {count} 個結果",
   "tools.page.searching": "搜尋中…",

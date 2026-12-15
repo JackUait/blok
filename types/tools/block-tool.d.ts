@@ -593,8 +593,10 @@ export interface BlockToolConstructable extends BaseToolConstructable {
    * the Tool's own styles to read. A content wrapper does not inherit its
    * parent's value, so nested blocks keep their own.
    *
-   * The block selection fill does not read it: every selected block gets the
-   * same flat `--blok-radius-selection` corner (4px), whatever its frame.
+   * While the frame spans the column, mark the Tool's root with
+   * `data-blok-frame-spans` (`DATA_ATTR.frameSpans`). The selection plate then
+   * shares the frame's centre: its corner is this radius plus the gap between
+   * plate and frame. Without the mark the plate's corner is 4px.
    *
    * @example
    * class Card {

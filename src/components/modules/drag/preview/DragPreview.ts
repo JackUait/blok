@@ -5,7 +5,7 @@
 import type { Block } from '../../../block';
 import { Dom as $ } from '../../../dom';
 import { twMerge } from '../../../utils/tw';
-import { DRAG_CONFIG, PREVIEW_STYLES } from '../utils/drag.constants';
+import { PREVIEW_STYLES } from '../utils/drag.constants';
 
 /** The selection plate and flash draw from these marks (main.css); a copy keeps them, so the ghost would show a plate. */
 const PLATE_MARKS = ['data-blok-plate', 'data-blok-plate-cover', 'data-blok-flash'];
@@ -18,6 +18,19 @@ const stripPlateMarks = (clone: HTMLElement): void => {
 
 export class DragPreview {
   private element: HTMLElement | null = null;
+  /** Pointer position inside the grabbed block, so the ghost keeps that spot under the pointer (Notion). */
+  private grabX = 0;
+  private grabY = 0;
+
+  /**
+   * Remember where in the block the pointer grabbed it.
+   * @param x - pointer X minus the block's left
+   * @param y - pointer Y minus the block's top
+   */
+  setGrabOffset(x: number, y: number): void {
+    this.grabX = x;
+    this.grabY = y;
+  }
 
   /**
    * Create a single-block preview element
@@ -193,8 +206,8 @@ export class DragPreview {
       return;
     }
 
-    this.element.style.left = `${clientX + DRAG_CONFIG.previewOffsetX}px`;
-    this.element.style.top = `${clientY + DRAG_CONFIG.previewOffsetY}px`;
+    this.element.style.left = `${clientX - this.grabX}px`;
+    this.element.style.top = `${clientY - this.grabY}px`;
   }
 
   /**

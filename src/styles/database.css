@@ -36,8 +36,8 @@
   padding-top: var(--blok-space-2);
   padding-bottom: var(--blok-gap-database-board-below);
   margin-inline: calc(-1 * var(--_blok-database-bleed-start, 0px)) calc(-1 * var(--_blok-database-bleed-end, 0px));
-  padding-inline-start: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--_blok-database-bleed-start, 0px));
-  padding-inline-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--_blok-database-bleed-end, 0px));
+  padding-inline-start: calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset)) + var(--_blok-database-bleed-start, 0px));
+  padding-inline-end: calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1))) + var(--_blok-database-bleed-end, 0px));
 
   /* No scrollbar-gutter: it only reserves a vertical lane, which this
      horizontal scroller never needs, and in RTL Chromium it shifts the first
@@ -164,16 +164,12 @@
 }
 
 /**
- * During drag the source card stays in place with Notion's drag fill.
+ * During drag the source card stays in place with its column's card tint, as Notion's does
+ * (research/live-db-views-1.md: 0.047 blue in a blue column, 0.031 in a gray one). The cursor is
+ * not forced: Notion shows whatever the pointer is over.
  */
-/* notion-motion.md Round 40 §2: the cursor reads `grabbing` while a card is held. */
-[data-blok-database-dragging],
-[data-blok-database-dragging] * {
-  cursor: grabbing;
-}
-
 [data-blok-database-card][data-blok-database-drag-source] {
-  background-color: var(--_blok-card-drag-fill, var(--_blok-group-card-hover, hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 2.5) / alpha)));
+  background-color: var(--_blok-group-card-hover, hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 2.5) / alpha));
 }
 
 /* Notion's ghost (carddrag-mid.png) carries the drag fill and the ✎⋯ pill; the card's gap margin would make it 48 tall. */
@@ -212,9 +208,7 @@
   transition: transform 200ms ease;
 }
 
-[data-blok-database-column-sliding] {
-  background-color: var(--_blok-group-tint, var(--blok-fill-soft-overlay));
-}
+/* A slid header carries no strip of its own: the column it now sits on shows through, as in Notion. */
 
 /**
  * The drop line lives on document.body, outside the editor's token scope.
@@ -1893,10 +1887,6 @@
   }
 }
 
-[data-blok-database-drawer-prop-row][data-dragging] {
-  opacity: 0.5;
-}
-
 /* A row's glyph is 20px and a pin's is 16px (research/09 §8 L83-84). */
 [data-blok-database-drawer-prop-icon] svg {
   flex-shrink: 0;
@@ -2121,8 +2111,8 @@ button[data-blok-database-board-lane-count]:hover {
 
 /* Database Title */
 [data-blok-database-title] {
-  padding-inline-start: max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5)));
-  padding-inline-end: max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5)));
+  padding-inline-start: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset));
+  padding-inline-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1)));
 }
 
 [data-blok-database-title][data-placeholder]::before {
@@ -2136,7 +2126,7 @@ button[data-blok-database-board-lane-count]:hover {
   gap: var(--blok-border-width-hairline);
   /* listview.png: 10px from the pill to row 1, which the list's 4px padding and the row margin make up; gallery cards start 20px under. */
   padding: var(--blok-space-1) 0 var(--blok-space-1);
-  padding-inline-start: max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5)));
+  padding-inline-start: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset));
 }
 
 /* Notion's title stays put when tabs appear (side-by-side-v1 X2): the row keeps 40px, and the pills start 9px under it. */
@@ -2155,8 +2145,8 @@ button[data-blok-database-board-lane-count]:hover {
 /* Single-view mode: move centering offset to the row, strip it from the title
    so the + button sits exactly 4px after the title text */
 [data-blok-database-title-row][data-single-view] {
-  padding-inline-start: max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5)));
-  padding-inline-end: max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5)));
+  padding-inline-start: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset));
+  padding-inline-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1)));
   /* Notion's one-view title row is 40px, and the header starts right under it. */
   min-height: 40px;
   margin-bottom: 0;
@@ -2174,12 +2164,15 @@ button[data-blok-database-board-lane-count]:hover {
    A nested inline database goes back to centred: the factors inherit. */
 [data-blok-content-align="left"] [data-blok-database-page] { --_blok-database-lead: 0; --_blok-database-trail: 1; }
 [data-blok-content-align="right"] [data-blok-database-page] { --_blok-database-lead: 1; --_blok-database-trail: 0; }
-[data-blok-database-page] [data-blok-database-wrapper]:not([data-blok-database-page]) { --_blok-database-lead: 0.5; --_blok-database-trail: 0.5; }
+[data-blok-database-page] [data-blok-database-wrapper]:not([data-blok-database-page]) { --_blok-database-lead: 0.5; --_blok-database-trail: 0.5; --_blok-database-end: var(--blok-space-1); }
+/* An inline database is Notion's 708 block: it ends 4px short of the text column (the --_blok-database-end
+   fallback). A full-page one shares its page title's column, so it ends with the title's text. */
+[data-blok-database-page] { --_blok-database-end: 0px; }
 
 /* A full-page database's description (notion-motion.md Round 15 C): 14px/21px, under the title, in its column. */
 [data-blok-database-description] {
   padding-block: var(--blok-space-0-75) var(--blok-space-1);
-  padding-inline-start: max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5)));
+  padding-inline-start: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset));
   color: var(--blok-text);
   font-size: 14px;
   line-height: 21px;
@@ -2224,7 +2217,7 @@ button[data-blok-database-board-lane-count]:hover {
 }
 
 [data-blok-database-title-row]:not([data-single-view]) > [data-blok-database-title-more] {
-  margin-inline: var(--blok-space-1) max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5)));
+  margin-inline: var(--blok-space-1) calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1)));
 }
 
 /* While edited it stays one line and scrolls sideways to the caret (Round 8b). */
@@ -2309,7 +2302,7 @@ button[data-blok-database-board-lane-count]:hover {
 [data-blok-database-title-row] > [data-blok-database-table-selection-bar],
 [data-blok-database-title-row] > [data-blok-database-table-selection-bar-leaving] {
   inset-block: 0;
-  inset-inline-start: max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5) - 8px));
+  inset-inline-start: max(0px, calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset) - 8px));
   margin-block: 0 auto;
 }
 
@@ -2983,6 +2976,12 @@ button[data-blok-database-board-lane-count]:hover {
   display: none;
 }
 
+/* Notion's inline toolbar ends as far inside the database as the database ends inside the text
+   column (4, the --_blok-database-end fallback); a full-page one ends with the title's text. */
+[data-blok-database-title-row][data-single-view] > [data-blok-database-view-toolbar] {
+  margin-inline-end: var(--_blok-database-end, var(--blok-space-1));
+}
+
 [data-blok-database-view-bar][data-blok-database-fold-new] > [data-blok-database-view-toolbar] > [data-blok-database-new],
 [data-blok-database-title-row][data-single-view] > [data-blok-database-view-toolbar][data-blok-database-fold-new] > [data-blok-database-new] {
   display: none;
@@ -3219,10 +3218,6 @@ button[data-blok-database-board-lane-count]:hover {
   transition: background-color 120ms ease;
 }
 
-[data-blok-database-tab-overflow-item][data-dragging] {
-  opacity: 0.5;
-}
-
 /* Round 74 §3: a 16px check 4 before the ••• box. Row ink on no fill: selected states are never blue. */
 [data-blok-database-tab-overflow-check] {
   display: inline-flex;
@@ -3342,10 +3337,12 @@ button[data-blok-database-board-lane-count]:hover {
   width: 80px;
 }
 
-/* The dragged tab itself follows the pointer, over the tabs it passes (notion-motion.md Round 14). */
+/* The dragged tab itself follows the pointer, over the tabs it passes (notion-motion.md Round 14). Notion (dnd lab,
+   db-view-tab-reorder) presses its fill from 0.05 to 0.10: the hover fill's press step. */
 [data-blok-database-tab-bar][data-dragging] [data-blok-database-tab][data-blok-database-tab-drag-source] {
   position: relative;
   z-index: 1;
+  background-color: rgb(from var(--blok-fill-hover-overlay) r g b / calc(alpha * (1 + var(--blok-hover-mult))));
   transition: background-color 100ms ease-in-out;
 }
 
@@ -3386,8 +3383,8 @@ button[data-blok-database-board-lane-count]:hover {
   padding-block-start: var(--blok-space-1);
   /* The New page text ends 4px above the list's padding. */
   padding-block-end: calc(var(--blok-gap-database-list-below) - var(--blok-space-1));
-  padding-inline-start: max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5)));
-  padding-inline-end: max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5)));
+  padding-inline-start: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset));
+  padding-inline-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1)));
 }
 
 /**
@@ -3884,6 +3881,11 @@ button[data-blok-database-board-lane-count]:hover {
 /* notion-motion.md Round 52 §1: Notion's cursor stays default while a list row drags. */
 [data-blok-database-list][data-blok-database-list-row-dragging] * {
   cursor: default;
+}
+
+/* Notion keeps the dragged row's 0.06 gray fill. */
+[data-blok-database-list-row][data-blok-database-drag-source] {
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /* notion-motion.md Round 64 §6: "+ New page" to the next label is 31.5. The list is flex, so no margin collapse. */
@@ -4486,9 +4488,20 @@ button[data-blok-database-board-lane-count]:hover {
   touch-action: none;
 }
 
-[data-blok-database-layout-module][data-dragging],
-[data-blok-database-drawer-pin][data-dragging] {
-  opacity: 0.5;
+/* Notion: a dragged module fades in place to 0.18 on a 1.25 blue ring; its copy follows on a light blue ring.
+   A drag source, not a selected state. */
+[data-blok-database-layout-module][data-dragging] {
+  box-shadow: var(--blok-blue-line-accent) 0 0 0 1.25px, var(--blok-blue-line-accent) 0 0 0 1.25px inset;
+  opacity: 0.18;
+}
+
+[data-blok-database-ghost="layout-module"] {
+  box-shadow: var(--blok-blue-line-strong) 0 0 0 1.25px, var(--blok-blue-line-strong) 0 0 0 1.25px inset;
+}
+
+[data-blok-database-layout-builder][data-dragging],
+[data-blok-database-layout-builder][data-dragging] * {
+  cursor: grabbing;
 }
 
 /* research/10 §8 L46: a 32px round "+". Notion fills it blue; it marks the active canvas, so it is neutral (Q6). */
@@ -4609,6 +4622,30 @@ button[data-blok-database-board-lane-count]:hover {
   font-size: 14px;
 }
 
+/* A pinned row's ⋮⋮ sits over its type glyph and shows on hover, as the peek's property rows do, so the label keeps
+   its place beside the unpinned rows. */
+[data-blok-database-layout-pin-row]:has(> [data-blok-database-layout-pin-handle]) {
+  position: relative;
+}
+
+/* Over the glyph: menu glyph svgs are positioned, so the grip needs a layer of its own to take the press. */
+[data-blok-database-layout-pin-handle] {
+  position: absolute;
+  z-index: 1;
+  inset-inline-start: var(--blok-space-2);
+  opacity: 0;
+}
+
+[data-blok-database-layout-pin-row]:hover > [data-blok-database-layout-pin-handle],
+[data-blok-database-layout-pin-row][data-dragging] > [data-blok-database-layout-pin-handle] {
+  opacity: 1;
+}
+
+[data-blok-database-layout-pin-row]:hover > [data-blok-database-layout-pin-handle] + [data-blok-database-layout-pin-icon],
+[data-blok-database-layout-pin-row][data-dragging] > [data-blok-database-layout-pin-handle] + [data-blok-database-layout-pin-icon] {
+  opacity: 0;
+}
+
 [data-blok-database-layout-pin-row][hidden],
 [data-blok-database-layout-group-row][hidden] {
   display: none;
@@ -4678,26 +4715,25 @@ button[data-blok-database-board-lane-count]:hover {
 }
 
 [data-blok-database-layout-group-handle],
+[data-blok-database-layout-pin-handle],
 [data-blok-database-layout-section-handle] {
   display: inline-flex;
   flex-shrink: 0;
   color: var(--blok-icon-faint);
 }
 
-/* research/10 §3: a property row drags by its ⠿, with the pointer only. */
-[data-blok-database-layout-group-handle] {
+/* research/10 §3: a property row drags by its ⠿, with the pointer only. A pinned row too (Notion's Heading menu). */
+[data-blok-database-layout-group-handle],
+[data-blok-database-layout-pin-handle] {
   cursor: grab;
   touch-action: none;
 }
 
 [data-blok-database-layout-group-handle] svg,
+[data-blok-database-layout-pin-handle] svg,
 [data-blok-database-layout-section-handle] svg {
   inline-size: 16px;
   block-size: 16px;
-}
-
-[data-blok-database-layout-group-row][data-dragging] {
-  opacity: 0.5;
 }
 
 /* A name that opens the row's moves reads as plain text. */
@@ -8505,16 +8541,6 @@ textarea[data-blok-database-cell-input] {
   padding: 0 var(--blok-menu-plate-inset) var(--blok-menu-plate-inset);
 }
 
-/* notion-motion.md Round 56 §7: the dragged row follows the pointer over the others, which slide aside. No drop line. */
-[data-blok-database-option-reordering] [data-blok-database-select-option] {
-  transition: transform 200ms ease;
-}
-
-[data-blok-database-option-reordering] [data-blok-database-select-option][data-dragging] {
-  position: relative;
-  z-index: 1;
-  transition: none;
-}
 
 [data-blok-database-option-panel] {
   display: flex;
@@ -9005,7 +9031,6 @@ textarea[data-blok-database-cell-input] {
   [data-blok-popover][data-blok-popover-custom-class~='blok-database-edit-property'] [data-blok-item-name="numberFormat"] [data-blok-popover-item-icon-chevron-right] svg,
   [data-blok-popover][data-blok-popover-custom-class~='blok-database-edit-property'] [data-blok-item-name="dateFormat"] [data-blok-popover-item-icon-chevron-right] svg,
   [data-blok-database-options-add-row],
-  [data-blok-database-option-reordering] [data-blok-database-select-option],
   [data-blok-database-switch-track],
   [data-blok-database-switch-track] > span {
     transition: none;
@@ -9349,12 +9374,19 @@ textarea[data-blok-database-cell-input] {
    it bleeds left by the shortfall so the gutter is not clipped; the columns stay put. */
 [data-blok-database-table-scroller] {
   overflow-x: auto;
-  margin-inline-start: calc(-1 * max(0px, var(--blok-database-table-row-gutter) - max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5)))) - var(--_blok-database-bleed-start, 0px));
+  margin-inline-start: calc(-1 * max(0px, var(--blok-database-table-row-gutter) - calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset))) - var(--_blok-database-bleed-start, 0px));
   margin-inline-end: calc(-1 * var(--_blok-database-bleed-end, 0px));
-  padding-inline-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--_blok-database-bleed-end, 0px));
-  padding-inline-start: calc(max(var(--blok-database-table-row-gutter), calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--_blok-database-bleed-start, 0px));
+  padding-inline-end: calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1))) + var(--_blok-database-bleed-end, 0px));
+  padding-inline-start: calc(max(var(--blok-database-table-row-gutter), calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset))) + var(--_blok-database-bleed-start, 0px));
   /* notion-motion.md Round 11: the next block starts 12px under the last row. */
   padding-block-end: var(--blok-space-3);
+}
+
+/* A part spans the stretched block. Its plate is Notion's halo: 6px before the database's text,
+   and 2px inside the database's end (the part rule's inset). The 2px at the start take back that inset. */
+[data-blok-component="database"] [data-blok-plate-part]::after {
+  --_blok-plate-part-start: calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset)) - 2px - var(--_blok-plate-overhang) - var(--blok-frame-inset));
+  --_blok-plate-part-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1)));
 }
 
 /* The selection plate (main.css, plate parts) ends at the last row, as Notion's: the room above stays bare. */
@@ -9365,8 +9397,8 @@ textarea[data-blok-database-cell-input] {
 /* It clips too, so it bleeds the same way. The list's
    narrower gutter fits in the table's, and so does the form's gap "+". */
 [data-blok-database-board-container]:has(> [data-blok-database-table], > [data-blok-database-list], > [data-blok-database-form]) {
-  margin-inline-start: calc(-1 * max(0px, var(--blok-database-table-row-gutter) - max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5)))) - var(--_blok-database-bleed-start, 0px));
-  padding-inline-start: calc(max(0px, var(--blok-database-table-row-gutter) - max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5)))) + var(--_blok-database-bleed-start, 0px));
+  margin-inline-start: calc(-1 * max(0px, var(--blok-database-table-row-gutter) - calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset))) - var(--_blok-database-bleed-start, 0px));
+  padding-inline-start: calc(max(0px, var(--blok-database-table-row-gutter) - calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset))) + var(--_blok-database-bleed-start, 0px));
 }
 
 [data-blok-database-table-grid] {
@@ -9410,7 +9442,8 @@ textarea[data-blok-database-cell-input] {
   font-size: 14px;
   line-height: 16.8px;
   font-weight: 400;
-  cursor: pointer;
+  /* Notion: a header shows grab at rest; it can be dragged to reorder. */
+  cursor: grab;
   background-color: var(--blok-fill-page);
   /* The opaque fill hides the row's own line, so each header cell draws it. */
   box-shadow: inset 0 -1px 0 var(--blok-line-soft-overlay);
@@ -9850,17 +9883,37 @@ textarea[data-blok-database-cell-input] {
   box-shadow: inset 0 0 0 2px var(--blok-blue-line-accent), var(--_blok-database-frozen-shadow);
 }
 
-/* Selection is gray (D3). A cell keeps a ring only on the anchor; the
-   rest of a range gets the fill alone (research/08). */
+/* Notion's cell selection (code-catalog §43): every cell in the range takes the 0.07 fill, the start
+   cell a 2px ring with corner 2, and a range of several cells a 1px box with corner 2 around it. */
 [data-blok-database-table-cell][aria-selected="true"] {
-  background-image: linear-gradient(var(--blok-fill-strong-overlay), var(--blok-fill-strong-overlay));
+  background-image: linear-gradient(var(--blok-blue-fill-cell-selection-overlay), var(--blok-blue-fill-cell-selection-overlay));
+  /* The fill handle hangs half outside the cell's corner, as Notion's does. Text still ends in an ellipsis. */
+  overflow: clip;
+  overflow-clip-margin: var(--blok-space-1-25);
 }
 
 [data-blok-database-table-cell][data-blok-database-table-cell-anchor] {
-  /* The ring is drawn on the square grid cell, so it keeps the cell's square corner (corner rule 9). */
-  border-radius: 0;
+  border-radius: var(--blok-radius-cell-selection);
   box-shadow: inset 0 0 0 2px var(--blok-blue-line-accent);
 }
+
+/* The range box: each cell on the range's edge draws its own sides (database-table-grid.ts paintRangeEdge). */
+[data-blok-database-table-cell][data-blok-database-table-range-edge]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border: 0 solid var(--blok-blue-line-accent);
+}
+
+[data-blok-database-table-cell][data-blok-database-table-range-edge~="top"]::after { border-block-start-width: 1px; }
+[data-blok-database-table-cell][data-blok-database-table-range-edge~="bottom"]::after { border-block-end-width: 1px; }
+[data-blok-database-table-cell][data-blok-database-table-range-edge~="start"]::after { border-inline-start-width: 1px; }
+[data-blok-database-table-cell][data-blok-database-table-range-edge~="end"]::after { border-inline-end-width: 1px; }
+[data-blok-database-table-range-edge~="top"][data-blok-database-table-range-edge~="start"]::after { border-start-start-radius: var(--blok-radius-cell-selection); }
+[data-blok-database-table-range-edge~="top"][data-blok-database-table-range-edge~="end"]::after { border-start-end-radius: var(--blok-radius-cell-selection); }
+[data-blok-database-table-range-edge~="bottom"][data-blok-database-table-range-edge~="start"]::after { border-end-start-radius: var(--blok-radius-cell-selection); }
+[data-blok-database-table-range-edge~="bottom"][data-blok-database-table-range-edge~="end"]::after { border-end-end-radius: var(--blok-radius-cell-selection); }
 
 /* ─── OPEN button on the title cell ─── */
 
@@ -10750,7 +10803,8 @@ a[data-blok-database-comment-mention-chip] {
   padding: 0;
   padding-inline: var(--blok-space-2);
   border: none;
-  border-radius: var(--blok-radius-control);
+  /* Corner rule 2 inside a tab, as the breadcrumb does. */
+  border-radius: min(var(--blok-radius-control), var(--blok-radius-in-tab-framed, var(--blok-radius-control)));
   background: transparent;
   color: var(--blok-text-faint);
   font-size: 14px;
@@ -11217,8 +11271,11 @@ button[data-blok-database-table-group-count]:hover {
 }
 
 /* Notion's column ghost is only the pressed fill, with no shadow: rgb(232,232,231) on white, and the next
-   header shows through it (notion-live/coldrag-mid.png). */
+   header shows through it (notion-live/coldrag-mid.png). It takes the pointer, as Notion's lifted header
+   does, so the cursor over it reads `pointer`; the drag tracks positions, not what is under the pointer. */
 [data-blok-database-table-column-ghost] {
+  pointer-events: auto;
+  cursor: pointer;
   align-items: center;
   opacity: 1;
   color: var(--blok-text-soft);
@@ -11253,6 +11310,8 @@ button[data-blok-database-table-group-count]:hover {
 [data-blok-database-table-drop-line] {
   inset-inline: 0;
   height: 4px;
+  /* Notion's notch: a 2x4 cap in the page colour just before the line's start. */
+  box-shadow: -2px 0 0 0 var(--blok-fill-page);
 }
 
 [data-blok-database-table-drop-line][data-visible] {
@@ -11265,7 +11324,7 @@ button[data-blok-database-table-group-count]:hover {
 [data-blok-database-table-selection-bar-leaving] {
   position: absolute;
   inset-block-start: 2px;
-  inset-inline-start: max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5)));
+  inset-inline-start: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset));
   z-index: 5;
   display: inline-flex;
   align-items: center;
@@ -11298,13 +11357,13 @@ button[data-blok-database-table-group-count]:hover {
 [data-blok-database-view-bar] > [data-blok-database-table-selection-bar],
 [data-blok-database-view-bar] > [data-blok-database-table-selection-bar-leaving] {
   inset-block: 0;
-  inset-inline-start: calc(max(0px, (100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5)) - 8px);
+  inset-inline-start: calc(max(0px, (100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5)) + var(--blok-frame-inset) - 8px);
   margin-block: 0 auto;
 }
 
 [data-blok-database-page] > [data-blok-database-view-bar] > [data-blok-database-table-selection-bar],
 [data-blok-database-page] > [data-blok-database-view-bar] > [data-blok-database-table-selection-bar-leaving] {
-  inset-inline-start: calc(max(0px, (100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5)) - 10px);
+  inset-inline-start: calc(max(0px, (100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5)) + var(--blok-frame-inset) - 10px);
 }
 
 /* notion-motion.md Round 14: the table bar fades in. The board and list bars are unmeasured. */
@@ -11413,8 +11472,23 @@ button[data-blok-database-table-group-count]:hover {
   background-image: none;
 }
 
-/* A redraw re-creates the card: only the landed animation fades the halo in. */
+/* Notion shows no card hover pill or hint under a running drag box. Toggled once per box, not per move. */
+[data-blok-database-boxing] [data-blok-database-card] {
+  pointer-events: none;
+}
+
+/* Notion: a selected list row takes the selection plate, 2px in (688x26 on a 692x30 row). */
+[data-blok-database-list-row][data-blok-database-row-selected] {
+  background-image: linear-gradient(var(--blok-blue-fill-selection-overlay), var(--blok-blue-fill-selection-overlay));
+  background-size: calc(100% - 4px) calc(100% - 4px);
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+/* Notion: a box-selected card takes the selection plate, 2px in, the card's corner. Blue by the highlight rules.
+   A redraw re-creates the card: only the landed animation fades the halo in. */
 [data-blok-database-card][data-blok-database-row-selected]::after {
+  background-color: var(--blok-blue-fill-selection-overlay);
   opacity: 1;
   transition: none;
 }
@@ -11439,7 +11513,7 @@ button[data-blok-database-table-group-count]:hover {
 /* Round 64 §1: a List row or Gallery card an undo brings back fades its pick in.
    Their pick is a background, not ::after, so the tint itself fades. */
 :is([data-blok-database-list-row], [data-blok-database-gallery-card])[data-blok-database-row-landed] {
-  --_blok-database-landed-tint: var(--blok-fill-strong-overlay);
+  --_blok-database-landed-tint: var(--_blok-pick-tint, var(--blok-fill-strong-overlay));
   background-image: linear-gradient(var(--_blok-database-landed-tint), var(--_blok-database-landed-tint));
   animation: blok-database-landed-tint 200ms ease;
 }
@@ -11458,8 +11532,16 @@ button[data-blok-database-table-group-count]:hover {
 
 @keyframes blok-database-leaving-tint {
   from {
-    --_blok-database-landed-tint: var(--blok-fill-strong-overlay);
+    --_blok-database-landed-tint: var(--_blok-pick-tint, var(--blok-fill-strong-overlay));
   }
+}
+
+/* A list row's pick is the blue selection plate, 2px in, while it fades too. */
+[data-blok-database-list-row]:is([data-blok-database-row-landed], [data-blok-database-row-leaving]) {
+  --_blok-pick-tint: var(--blok-blue-fill-selection-overlay);
+  background-size: calc(100% - 4px) calc(100% - 4px);
+  background-position: center;
+  background-repeat: no-repeat;
 }
 
 /* Round 66 §3: redo unpicks a calendar card, its halo fading out. */
@@ -11506,17 +11588,15 @@ button[data-blok-database-table-group-count]:hover {
   white-space: nowrap;
 }
 
-/* Fill handle: a 9×9 white circle with a 2px ring at the range's bottom-end corner (research/08). */
+/* Fill handle: a 9×9 white circle with a 2px ring, centred on the ring's bottom-end corner (Notion, highlight-lab db-cell-drag-select). */
 [data-blok-database-table-fill-handle] {
   position: absolute;
-  /* The cell clips overflow, so the handle sits just inside its corner. */
-  inset-block-end: 0;
-  inset-inline-end: 0;
-  z-index: 2;
+  inset-block-end: -4.5px;
+  inset-inline-end: -4.5px;
+  z-index: 3;
   box-sizing: border-box;
   width: 9px;
   height: 9px;
-  /* The selected cell's gray ring, not Notion's blue (D3). */
   border: 2px solid var(--blok-blue-line-accent);
   border-radius: 50%;
   background-color: var(--blok-fill-page);
@@ -11576,9 +11656,10 @@ button[data-blok-database-table-group-count]:hover {
   margin-inline-start: auto;
 }
 
-/* Notion's New ends at the text column in a page-wide editor (notion-motion.md Round 32 §3 Table). A margin, so the tab bar's start inset keeps the full width as its base. */
+/* Notion's New ends at the text column in a page-wide editor (notion-motion.md Round 32 §3 Table); inline, 4 inside
+   the database's end, as in the one-view title row. A margin, so the tab bar's start inset keeps the full width as its base. */
 [data-blok-database-view-bar] > [data-blok-database-view-toolbar] {
-  margin-inline-end: max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5)));
+  margin-inline-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + 2 * var(--_blok-database-end, var(--blok-space-1)));
 }
 
 /* The search field and its × sit flush on their neighbours (notion-motion.md Round 101 §1 #8), and so does "No date (N)" (Round 102 §1 #9). */
@@ -11882,9 +11963,9 @@ button[data-blok-database-table-group-count]:hover {
   gap: var(--blok-space-2);
   min-block-size: 45px;
   margin-block-start: var(--blok-space-1);
-  margin-inline: max(0px, calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) - var(--blok-space-2))) max(0px, calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) - var(--blok-space-2)));
+  margin-inline: max(0px, calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset)) - var(--blok-space-2))) max(0px, calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1))) - var(--blok-space-2)));
   padding-block-start: var(--blok-space-1);
-  padding-inline-start: min(var(--blok-space-2), max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))));
+  padding-inline-start: min(var(--blok-space-2), calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset)));
   border-block-start: 1px solid var(--blok-line-soft-overlay);
 }
 
@@ -12644,7 +12725,7 @@ button[data-blok-database-table-group-count]:hover {
   block-size: 21px;
   align-items: center;
   justify-content: center;
-  margin-inline-start: max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5)));
+  margin-inline-start: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset));
   margin-inline-end: var(--blok-space-2);
   border-radius: var(--blok-radius-control);
 }
@@ -14045,10 +14126,6 @@ button[data-blok-database-table-group-count]:hover {
   margin-block-start: var(--blok-menu-row-gap);
 }
 
-[data-blok-database-panel-list-item][data-dragging] {
-  z-index: 1;
-}
-
 [data-blok-database-panel-list-item] > :last-child {
   flex: 1 1 auto;
   min-width: 0;
@@ -14955,28 +15032,6 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   padding-inline: var(--blok-space-2-25) var(--blok-space-2-5);
 }
 
-/* r52-n-sort-rule-drag.raw, Round 92 §3: a row the drag passes slides over 200ms ease, on the sort, property and
-   group lists. From top: auto it would jump. */
-[data-blok-database-panel-page="sort"] [data-blok-database-panel-list-item],
-[data-blok-database-panel-page="properties"] [data-blok-database-panel-list-item],
-[data-blok-database-panel-page="group"] [data-blok-database-panel-list-item] {
-  top: 0;
-}
-
-[data-blok-database-panel-page="sort"] [data-blok-database-panel-list-item]:not([data-dragging]),
-[data-blok-database-panel-page="properties"] [data-blok-database-panel-list-item]:not([data-dragging]),
-[data-blok-database-panel-page="group"] [data-blok-database-panel-list-item]:not([data-dragging]) {
-  transition: top 200ms ease;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  [data-blok-database-panel-page="sort"] [data-blok-database-panel-list-item]:not([data-dragging]),
-  [data-blok-database-panel-page="properties"] [data-blok-database-panel-list-item]:not([data-dragging]),
-  [data-blok-database-panel-page="group"] [data-blok-database-panel-list-item]:not([data-dragging]) {
-    transition: none;
-  }
-}
-
 [data-blok-database-panel-page="sort"] [data-blok-database-panel-handle] {
   margin-inline-end: var(--blok-space-2-25);
   color: var(--blok-icon-soft);
@@ -15093,8 +15148,8 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   gap: var(--blok-space-4);
   padding-block: var(--blok-space-4) var(--blok-space-1);
   /* Cards keep to the text column, as the toolbar does (side-by-side-4 #2, notion-motion.md Round 41 Part B). */
-  padding-inline-start: max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5)));
-  padding-inline-end: max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5)));
+  padding-inline-start: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset));
+  padding-inline-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1)));
 }
 
 [data-blok-database-gallery][data-card-size="small"] {
@@ -15457,8 +15512,8 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   flex-direction: column;
   /* No bottom padding: Notion's next block starts its own space at the last week's edge. */
   /* The grid and its nav keep to the text column, as the toolbar does (side-by-side-4 #2, notion-motion.md Round 41 Part B). */
-  padding-inline-start: max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5)));
-  padding-inline-end: max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5)));
+  padding-inline-start: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset));
+  padding-inline-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1)));
 }
 
 [data-blok-database-calendar-toolbar] {
@@ -15626,19 +15681,9 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   outline: 2px solid var(--blok-blue-line-focus);
 }
 
+/* Notion: a drop day takes the selection plate's blue, and its tint is gone at the drop. */
 [data-blok-database-calendar-day][data-drop] {
   background-color: var(--blok-blue-fill-selection-overlay);
-}
-
-/* notion-motion.md Round 40 §3: the drop day's tint fades out. Notion's is blue; Blok's stays gray. */
-[data-blok-database-calendar-day][data-drop-leaving] {
-  animation: blok-database-calendar-drop-out 200ms ease;
-}
-
-@keyframes blok-database-calendar-drop-out {
-  from {
-    background-color: var(--blok-blue-fill-selection-overlay);
-  }
 }
 
 /* notion-motion.md Round 32 §3 Calendar: a number is its text, 10px in ("2" ends at 726.4). */
@@ -15800,6 +15845,11 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   background-color: hsl(from var(--blok-calendar-item-fill) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha);
 }
 
+/* Notion: an event being resized drops its hover fill. */
+[data-blok-database-calendar]:is([data-dragging="start"], [data-dragging="end"]) [data-blok-database-calendar-event][data-dragging] {
+  background-color: var(--blok-calendar-item-fill);
+}
+
 [data-blok-database-calendar-ghost] {
   position: absolute;
   z-index: 3;
@@ -15819,6 +15869,17 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   color: var(--blok-text);
   opacity: 0.4;
   pointer-events: none;
+}
+
+/* Notion: a "No date" row is carried as the row itself, on the row hover fill. */
+[data-blok-database-calendar-ghost="row"] {
+  flex-wrap: nowrap;
+  gap: var(--blok-space-1-5);
+  padding: 0 var(--blok-space-1-5);
+  box-shadow: none;
+  background-color: var(--blok-fill-hover-overlay);
+  color: var(--blok-text);
+  opacity: 1;
 }
 
 /* A bar cut by the week edge runs flush into the next row. */
@@ -15901,19 +15962,20 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 }
 
 /* findings C01: 12px, centred on the edge. */
+/* Notion (dnd lab, db-calendar-event-resize-edge): col-resize from 8px inside the edge to 2px outside it. */
 [data-blok-database-calendar-resize] {
   position: absolute;
   inset-block: 0;
-  inline-size: 12px;
+  inline-size: 10px;
   cursor: col-resize;
 }
 
 [data-blok-database-calendar-resize="start"] {
-  inset-inline-start: -6px;
+  inset-inline-start: -2px;
 }
 
 [data-blok-database-calendar-resize="end"] {
-  inset-inline-end: -6px;
+  inset-inline-end: -2px;
 }
 
 /* notion-motion.md Round 40 §3: `default` over the day while an event is held. */
@@ -15931,10 +15993,6 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   [data-blok-database-calendar-day-number],
   [data-blok-database-calendar-event] {
     transition: none;
-  }
-
-  [data-blok-database-calendar-day][data-drop-leaving] {
-    animation: none;
   }
 }
 
@@ -15981,8 +16039,8 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   padding-block-start: var(--blok-space-3-25);
   /* The toolbar keeps to the text column; the grid below stays as wide as the view (side-by-side-4 #2).
      « starts 6 before the column (notion-motion.md Round 46 B). */
-  padding-inline-start: max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5) - var(--blok-space-1-5)));
-  padding-inline-end: max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5)));
+  padding-inline-start: max(0px, calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset) - var(--blok-space-1-5)));
+  padding-inline-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1)));
 }
 
 /* notion-motion.md Round 105 §1 #6: with no title row the zoom sits 46.5 under the tabs' top, not 50.5. Full page unread. */
@@ -16015,7 +16073,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 
 /* notion-motion.md Round 41 Part B: with the panel shut, a page-wide editor's timeline spans the column plus 8px each side. Round 6: open, it is full-bleed. */
 [data-blok-database-timeline]:not(:has(> [data-blok-database-timeline-toolbar] > [data-blok-database-timeline-table-toggle][aria-pressed="true"])) {
-  margin-inline: max(0px, calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) - var(--blok-space-2))) max(0px, calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) - var(--blok-space-2)));
+  margin-inline: max(0px, calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset)) - var(--blok-space-2))) max(0px, calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1))) - var(--blok-space-2)));
 }
 
 [data-blok-database-timeline-toolbar-spacer] {
@@ -16052,11 +16110,11 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 /* The toolbar's padding, in cqi so it resolves here (the view is the container). Keep in step with its padding.
    The toggle is always first and Next always last; named so the :has() stays cheap. */
 [data-blok-database-timeline-toolbar]:not(:has(> [data-blok-database-timeline-table-toggle][aria-pressed="true"])) > :where([data-blok-database-timeline-table-toggle]):first-child::before {
-  inset-inline-start: calc(-1 * max(0px, calc((100cqi - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5) - var(--blok-space-1-5))));
+  inset-inline-start: calc(-1 * max(0px, calc(max(0px, calc((100cqi - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset) - var(--blok-space-1-5))));
 }
 
 [data-blok-database-timeline-toolbar]:not(:has(> [data-blok-database-timeline-table-toggle][aria-pressed="true"])) > :where([data-blok-database-timeline-next]):last-child::before {
-  inset-inline-end: calc(-1 * max(0px, calc((100cqi - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))));
+  inset-inline-end: calc(-1 * calc(max(0px, calc((100cqi - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1))));
 }
 
 /* notion-motion.md Round 76 §5: two fades soften what scrolls behind the toolbar, always drawn. One leaves the month's
@@ -16223,7 +16281,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 [data-blok-database-timeline-new-lane] [data-blok-database-timeline-new] {
   margin-block-start: 0;
   position: sticky;
-  inset-inline-start: max(0px, calc((100cqi - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5)));
+  inset-inline-start: calc(max(0px, calc((100cqi - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset));
   gap: var(--blok-space-1-5);
   block-size: 36px;
   padding: 0;
@@ -16714,14 +16772,6 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   font-weight: 400;
 }
 
-[data-blok-database-timeline-row][data-drop="before"] {
-  box-shadow: var(--blok-blue-line-drop) 0 2px 0 0 inset;
-}
-
-[data-blok-database-timeline-row][data-drop="after"] {
-  box-shadow: var(--blok-blue-line-drop) 0 -2px 0 0 inset;
-}
-
 [data-blok-database-timeline-row-edge],
 [data-blok-database-timeline-row-end] {
   position: sticky;
@@ -16890,6 +16940,18 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   opacity: 0.4;
 }
 
+/* Notion keeps the source at full ink while a row moves (a copy follows) or a dependency is drawn. */
+[data-blok-database-timeline]:is([data-dragging="row"], [data-dragging="link"]) [data-blok-database-timeline-bar][data-dragging] {
+  opacity: 1;
+}
+
+[data-blok-database-timeline-row-ghost] {
+  position: fixed;
+  z-index: 50;
+  margin: 0;
+  pointer-events: none;
+}
+
 /* findings C15: a resized bar stays opaque, with the gray selected halo and a dark marker on the moving edge. */
 [data-blok-database-timeline]:is([data-dragging="start"], [data-dragging="end"]) [data-blok-database-timeline-bar][data-dragging] {
   opacity: 1;
@@ -16910,9 +16972,9 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   background-color: var(--blok-icon);
 }
 
-/* Each handle sits 6px out and 2px in: the marker straddles the edge. */
+/* Each handle sits 4px out and 2px in: the marker straddles the edge. */
 [data-blok-database-timeline-resize="start"]::after {
-  inset-inline-start: 4px;
+  inset-inline-start: 2px;
 }
 
 [data-blok-database-timeline-resize="end"]::after {
@@ -16983,6 +17045,24 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 }
 
 [data-blok-database-timeline-units] > [data-range-edge] {
+  color: var(--blok-text);
+}
+
+/* Notion (dnd lab live probe): a day label inks its weekday and number apart. The bar's live start and end
+   days are one step brighter than the rest. */
+[data-blok-database-timeline-units] > * [data-blok-database-timeline-weekday] {
+  color: var(--blok-text-faint);
+}
+
+[data-blok-database-timeline-units] > * [data-blok-database-timeline-day-number] {
+  color: var(--blok-text-soft);
+}
+
+[data-blok-database-timeline-units] > [data-range-edge] [data-blok-database-timeline-weekday] {
+  color: var(--blok-text-soft);
+}
+
+[data-blok-database-timeline-units] > [data-range-edge] [data-blok-database-timeline-day-number] {
   color: var(--blok-text);
 }
 
@@ -17086,20 +17166,20 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   white-space: nowrap;
 }
 
-/* research/23 §3b: 2px inside the bar edge, 6px outside. */
+/* Notion (dnd lab, db-timeline-bar-resize-edge): 2px inside the bar edge, 4px outside. */
 [data-blok-database-timeline-resize] {
   position: absolute;
   inset-block: 0;
-  inline-size: 8px;
+  inline-size: 6px;
   cursor: col-resize;
 }
 
 [data-blok-database-timeline-resize="start"] {
-  inset-inline-start: -6px;
+  inset-inline-start: -4px;
 }
 
 [data-blok-database-timeline-resize="end"] {
-  inset-inline-end: -6px;
+  inset-inline-end: -4px;
 }
 
 [data-blok-database-timeline-new] {
@@ -17112,9 +17192,16 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   cursor: grabbing;
 }
 
+/* Notion keeps col-resize under the pointer for the whole resize, the bar included. */
 [data-blok-database-timeline][data-dragging="start"],
-[data-blok-database-timeline][data-dragging="end"] {
-  cursor: ew-resize;
+[data-blok-database-timeline][data-dragging="end"],
+[data-blok-database-timeline]:is([data-dragging="start"], [data-dragging="end"]) [data-blok-database-timeline-bar][data-dragging],
+[data-blok-database-timeline]:is([data-dragging="start"], [data-dragging="end"]) [data-blok-database-timeline-bar][data-dragging] * {
+  cursor: col-resize;
+}
+
+[data-blok-database-timeline][data-dragging="row"] :is([data-blok-database-timeline-row-handle], [data-blok-database-timeline-table-row-handle]) {
+  cursor: grabbing;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -17781,11 +17868,6 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 [data-blok-database-file-grip] svg {
   width: 20px;
   height: 20px;
-}
-
-/* The dragged row draws over the rows it passes. */
-[data-blok-database-file-row][data-dragging] {
-  z-index: 1;
 }
 
 [data-blok-database-files-editor][data-layout="table"] [data-blok-database-file-row],
@@ -20116,8 +20198,26 @@ button[data-blok-database-feed-reaction]:hover,
   color: var(--blok-icon-faint);
 }
 
+/* Notion: the bar a dependency would link to takes the row hover fill, no ring. */
 [data-blok-database-timeline-bar][data-link-target] {
-  box-shadow: var(--blok-shadow-outline-sm), 0 0 0 2px var(--blok-line-accent);
+  background-image: linear-gradient(var(--blok-fill-hover-overlay), var(--blok-fill-hover-overlay));
+}
+
+/* The live curve from the source bar's end to the pointer. */
+[data-blok-database-timeline-link-preview] {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+[data-blok-database-timeline-link-preview] path {
+  fill: none;
+  stroke: var(--blok-orange-icon-accent);
+  stroke-width: 1.5;
 }
 
 [data-blok-database-timeline][data-dragging="link"] {
@@ -20260,8 +20360,8 @@ button[data-blok-database-feed-reaction]:hover,
 /* notion-motion.md Round 52 §2: Notion's map is 684x400 at the column start, 8 short of the 692 column, 14 under the toolbar. */
 [data-blok-database-map] {
   padding-block-start: var(--blok-space-2);
-  padding-inline-start: max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5)));
-  padding-inline-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-space-2));
+  padding-inline-start: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset));
+  padding-inline-end: calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1))) + var(--blok-space-2));
 }
 
 [data-blok-database-form] form {
@@ -20319,6 +20419,22 @@ button[data-blok-database-feed-reaction]:hover,
 /* Round 31 §1: the ring grows to 1.25 out and in. Gray, not Notion's blue. The "+" above is not the card. */
 [data-blok-database-form-question]:has(> [data-blok-database-form-question-header]):hover:not(:has([data-blok-database-form-gap]:hover)) {
   box-shadow: var(--blok-line-strong) 0 0 0 1.25px, var(--blok-line-strong) 0 0 0 1.25px inset;
+}
+
+/* Notion: a dragged card fades in place to 0.18 with a 1.25 blue ring, out and in. It is a drag source, not a
+   selected state. */
+[data-blok-database-form-question][data-blok-database-drag-source]:has(> [data-blok-database-form-question-header]),
+[data-blok-database-form-question][data-blok-database-drag-source]:has(> [data-blok-database-form-question-header]):hover:not(:has([data-blok-database-form-gap]:hover)) {
+  box-shadow: var(--blok-blue-line-accent) 0 0 0 1.25px, var(--blok-blue-line-accent) 0 0 0 1.25px inset;
+  opacity: 0.18;
+  transition: none;
+}
+
+/* Notion: the copy that follows the pointer is the whole card on a light blue ring. */
+[data-blok-database-ghost] > [data-blok-database-form-question]:has(> [data-blok-database-form-question-header]) {
+  background-color: var(--blok-fill-page);
+  box-shadow: var(--blok-blue-line-strong) 0 0 0 1.25px, var(--blok-blue-line-strong) 0 0 0 1.25px inset;
+  transition: none;
 }
 
 /* notion-motion.md Round 31 §1: the form's title and description, in the 600 column. */
@@ -20541,22 +20657,14 @@ button[data-blok-database-feed-reaction]:hover,
   background: var(--blok-fill-hover-overlay);
 }
 
-/* notion-motion.md Round 77 §4 "Option drag": passed form option rows slide 0.2s ease; the dragged row has no fill and lands at once.
-   Kept above the last reduced-motion block, which must stay last. */
-[data-blok-database-option-reordering] [data-blok-database-form-option] {
-  transition: transform 200ms ease;
-}
-
-[data-blok-database-option-reordering] [data-blok-database-form-option][data-dragging] {
-  z-index: 1;
+/* notion-motion.md Round 77 §4 "Option drag": a form option row has no fill while dragged. */
+[data-blok-database-form-option][data-blok-list-reorder-row][data-dragging] {
   background-color: transparent;
-  transition: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
   [data-blok-database-new] > button,
-  [data-blok-database-subitem-toggle] svg,
-  [data-blok-database-option-reordering] [data-blok-database-form-option] {
+  [data-blok-database-subitem-toggle] svg {
     transition: none;
   }
 
@@ -21701,7 +21809,7 @@ button[data-blok-database-feed-reaction]:hover,
   gap: var(--blok-space-3);
   padding-block: var(--blok-space-3);
   /* The widgets start under the title and end under ⚙, as the tab bar does. */
-  padding-inline-start: max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5)));
+  padding-inline-start: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset));
 }
 
 [data-blok-database-dashboard-row] {

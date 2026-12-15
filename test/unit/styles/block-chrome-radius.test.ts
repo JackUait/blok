@@ -101,8 +101,9 @@ describe('marks and handles inside blocks', () => {
     expect(radiusOf(read('src/styles/columns.css'), '[data-blok-column-resizer]::before')).toBe('var(--blok-radius-pill)');
   });
 
-  it('the 28px toggle arrow uses the control role', () => {
-    expect(roundedTokens(ARROW_STYLES)).toEqual(['rounded-(--blok-radius-control)']);
+  // Inside a tab it takes the frame's nested corner (rule 2), set by tabs.css.
+  it('the 28px toggle arrow uses the control role, or the tab\'s nested corner inside a tab', () => {
+    expect(roundedTokens(ARROW_STYLES)).toEqual(['rounded-(--blok-radius-in-tab,var(--blok-radius-control))']);
   });
 });
 
@@ -117,12 +118,15 @@ describe('code block header', () => {
     expect(roundedTokens(TAB_STYLES)).toEqual(['rounded-t-(--blok-radius-block)']);
   });
 
+  it('the language button follows the card corner', () => {
+    expect(roundedTokens(LANGUAGE_BUTTON_STYLES)).toEqual([INNER_OR_CONTROL]);
+  });
+
   it.each([
-    ['language button', LANGUAGE_BUTTON_STYLES],
     ['copy button', HEADER_BUTTON_STYLES],
     ['copy button beside the view-mode track', HEADER_BUTTON_MATCHED_STYLES],
-  ])('the %s follows the card corner', (_name, classes) => {
-    expect(roundedTokens(classes)).toEqual([INNER_OR_CONTROL]);
+  ])('the %s follows the card corner, or the tab\'s nested corner inside a tab', (_name, classes) => {
+    expect(roundedTokens(classes)).toEqual(['rounded-(--blok-radius-in-tab,var(--blok-radius-inner,var(--blok-radius-control)))']);
   });
 
   it('the view-mode track is a 34px control that publishes its own inner radius', () => {

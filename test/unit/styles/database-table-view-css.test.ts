@@ -90,14 +90,15 @@ describe('database table view styles', () => {
     expect(ruleBody('[data-blok-database-table-resize]')).toMatch(/width:\s*5px/);
   });
 
-  it('paints a selected cell and row gray, never with the focus ring', () => {
+  it('paints selected cells with Notion\'s cell fill and ring, the row gray, never with the focus ring', () => {
     const selected = ruleBody('[data-blok-database-table-cell][aria-selected="true"]');
     const anchor = ruleBody('[data-blok-database-table-cell][data-blok-database-table-cell-anchor]');
     // The halo's fill sits on the base rule, so it can fade out too (notion-motion.md Round 16 §2).
     const row = ruleBody('[data-blok-database-table-row]::after');
 
-    expect(selected).toContain('var(--blok-fill-strong-overlay)');
+    expect(selected).toContain('var(--blok-blue-fill-cell-selection-overlay)');
     expect(anchor).toContain('var(--blok-blue-line-accent)');
+    expect(anchor).toContain('var(--blok-radius-cell-selection)');
     expect(row).toContain('var(--blok-fill-strong-overlay)');
     expect(ruleBody('[data-blok-database-table-row][aria-selected="true"]::after')).toContain('opacity: 1');
     expect(`${selected}${anchor}${row}`).not.toContain('focus-ring');

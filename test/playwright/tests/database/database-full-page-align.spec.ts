@@ -80,6 +80,14 @@ const left = async (page: Page, selector: string): Promise<number> => {
   return box.x;
 };
 
+/** The title's text edges: its box less its inline padding (the text sits 2px into the column, like a paragraph's). */
+const titleText = async (page: Page): Promise<{ left: number; right: number }> => page.locator(TITLE).first().evaluate((title) => {
+  const box = title.getBoundingClientRect();
+  const style = getComputedStyle(title);
+
+  return { left: box.left + parseFloat(style.paddingInlineStart), right: box.right - parseFloat(style.paddingInlineEnd) };
+});
+
 const right = async (page: Page, selector: string): Promise<number> => {
   const box = await page.locator(selector).first().boundingBox();
 
@@ -102,7 +110,7 @@ test.describe('Database — a full-page database shares the page title column', 
     test(`tabs and table start at the title text in a wide host, contentAlign ${align}`, async ({ page }) => {
       await create(page, { fullPage: true, align, width: 1242 });
 
-      const title = await left(page, TITLE);
+      const title = (await titleText(page)).left;
 
       expect(Math.abs(await left(page, FIRST_TAB) - title)).toBeLessThanOrEqual(1);
       expect(Math.abs(await left(page, FIRST_HEADER) - title)).toBeLessThanOrEqual(1);
@@ -112,7 +120,7 @@ test.describe('Database — a full-page database shares the page title column', 
   test('tabs end at the title column end in a wide host, contentAlign right', async ({ page }) => {
     await create(page, { fullPage: true, align: 'right', width: 1242 });
 
-    const titleEnd = await right(page, TITLE);
+    const titleEnd = (await titleText(page)).right;
     const toolbarEnd = await right(page, `${BLOK_INTERFACE_SELECTOR} [data-blok-database-view-toolbar]`);
 
     expect(Math.abs(toolbarEnd - titleEnd)).toBeLessThanOrEqual(1);
@@ -124,11 +132,11 @@ test.describe('Database — a full-page database shares the page title column', 
 
       const tab = await left(page, FIRST_TAB);
 
-      // Centred: equal room on both sides of the 692px column inside the block.
+      // Centred: equal room on both sides of the 692px column inside the block; the tabs sit on its text, 2px in.
       const block = await page.locator(`${BLOK_INTERFACE_SELECTOR} [data-blok-database-wrapper]`).boundingBox();
 
       if (block === null) throw new Error('no database');
-      expect(Math.abs(tab - (block.x + (block.width - 692) / 2))).toBeLessThanOrEqual(1);
+      expect(Math.abs(tab - (block.x + (block.width - 692) / 2 + 2))).toBeLessThanOrEqual(1);
     });
   }
 });

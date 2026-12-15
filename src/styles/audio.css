@@ -17,6 +17,8 @@
    set inline by waveform.ts; the declarations here supply non-zero defaults
    that read correctly before JS runs. */
 [data-blok-tool="audio"] {
+  /* On the text edge, like every frame: the selection plate's corner counts on it. */
+  padding-inline: var(--blok-frame-inset);
   --blok-audio-cover-size: 44px;
   --blok-audio-gap: var(--blok-space-3-5);
   --blok-audio-pad: var(--blok-space-3-5);

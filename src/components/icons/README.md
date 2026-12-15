@@ -89,7 +89,7 @@ clotted. About 50 drawings also filled less of the box than their neighbours.
 | Sheet | x 4.5, y 3, 11 × 14, radius 2, with a folded corner (`M11 3v2.5a2 2 0 0 0 2 2h2.5`). Every page and every file, as in Notion. Its content sits under the fold: a page has two equal lines (y 11.75 and 14.25, x 7.25–12.75), a Word file three. An empty page is the bare sheet, an alias of `IconFile` |
 | Inner content | Inside a panel: x 5.5–14.5, y 7–13. Small inner rects use radius 1.5 |
 | Chevron | 3.5-unit arms at 90°, e.g. `M8.25 6.5 11.75 10l-3.5 3.5`; rotate or mirror the same skeleton |
-| Disclosure triangle | The toggle's arrow: 6.5 wide and 8.5 tall, tip at (13.75, 10); 5.25 by 7 with its tip at (11, 8) on the 16 canvas. Filled; an empty toggle removes the fill with CSS, so fill and stroke are both `currentColor` |
+| Disclosure triangle | The toggle's arrow, Notion's caret: on the 16 canvas corners 7.111 wide and 8.292 tall, tip at (11.937, 8), so the ink is 8.361 by 9.541. The 20 is the same shape 1.25 times larger, tip at (15.077, 10). Filled; an empty toggle removes the fill with CSS, so fill and stroke are both `currentColor` |
 | Arrow | 13-unit shaft (x 3.5–16.5) with a 3.5-unit 90° head. Short arrows: an 8-unit shaft. The small arrow, used next to the small close, has an 11-unit shaft (y 4.5–15.5) and a 9-wide head with 4.5-unit arms. The timeline's small arrows are the exception: a 12.5-unit shaft and 5.5-unit head, so they still read in a 14 × 12 px box |
 | Plus, cross | Plus and minus 13 long (3.5–16.5); cross 11 per axis (4.5–15.5). The small close, used next to the small arrows, is 9 per axis (5.5–14.5) |
 | Dots | Accent dot radius 1. Radius 1.25 when the dots are the whole icon (more menu, block grip). The table's grip and cell-menu dots are 1.0625, 4 apart, as in the reference |
@@ -217,7 +217,7 @@ together:
   and `PAGE_LOCK_ICON` equals `IconLock20`. The Go server embeds them, so rebuild
   its runtime bundle and the documents fixture after a change.
 - `src/styles/field.css` draws `IconSearch20` as a mask; `src/styles/checklist.css`
-  draws `IconCheck20` at half size.
+  draws `IconCheck16` at its own size.
 - `src/components/utils/volume-icon.ts` rebuilds the two wave arcs of
   `IconPlayerVolume20`; keep them as two absolute arcs.
 - `src/components/modules/assistant/skill-icons.ts` names each shape of the

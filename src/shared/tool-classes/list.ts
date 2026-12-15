@@ -77,31 +77,36 @@ export const LIST_CONTENT_CLASSES: readonly string[] = ['flex-1', 'min-w-0'];
  * rather than `leading-normal` (which would resolve to a theme token a host can
  * redefine).
  */
-export const LIST_CHECKLIST_CONTENT_CLASSES: readonly string[] = ['flex-1', 'leading-[1.5]'];
+// min-h keeps an empty read-only to-do one line tall: it has no caret line box of its own.
+export const LIST_CHECKLIST_CONTENT_CLASSES: readonly string[] = ['flex-1', 'leading-[1.5]', 'min-h-[1.5em]'];
 
 /**
- * Applied to a CHECKED checklist item's content. The view omitted these, so
- * completed items rendered as plain text instead of struck-through and faded.
+ * Applied to a CHECKED checklist item's content. 0.7 in both themes, as in
+ * Notion; the strike's half-strength ink is in `src/styles/checklist.css`.
  */
-export const LIST_CHECKED_CLASSES: readonly string[] = ['line-through', 'opacity-60'];
+export const LIST_CHECKED_CLASSES: readonly string[] = ['line-through', 'opacity-70'];
 
 /**
- * A checklist item's checkbox.
+ * A checklist item's checkbox: Notion's 16px box.
  *
- * The top margin CENTRES the fixed 20px (`h-5` = 1.25rem) box on the first line
+ * The box is 16px, as in Notion. It sits 4px in from the text edge: the row
+ * starts 2px before that edge, then `ps-0.5` and `ms-1`.
+ *
+ * The top margin CENTRES the fixed 16px (`h-4` = 1rem) box on the first line
  * box of the item's text, whose height is `1.5em` ({@link
  * LIST_CHECKLIST_CONTENT_CLASSES}). It must stay a formula: a hardcoded offset
  * only centres at one font size, and the row's font size is host-settable —
  * the list tool's `itemSize` config writes it inline on this very row, and any
  * ambient font-size the editor inherits changes it too. At 16px the formula
- * still resolves to the historical 2px.
+ * resolves to 4px.
  */
 export const LIST_CHECKBOX_CLASSES: readonly string[] = [
-  'mt-[calc((1.5em_-_1.25rem)/2)]',
-  'w-5',
-  // 20 + 10: the text starts 30px in, like every list item's in Notion.
+  'mt-[calc((1.5em_-_1rem)/2)]',
+  'ms-1',
+  'w-4',
+  // 2 + 4 + 16 + 10 from the row: the text starts 30px in, like every list item's in Notion.
   'me-2.5',
-  'h-5',
+  'h-4',
   'cursor-pointer',
   'accent-current',
 ];

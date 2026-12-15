@@ -73,7 +73,7 @@ describe('DatabaseColumnDrag', () => {
     expect(onDrop).toHaveBeenCalledWith({ optionId: 'opt-0', beforeOptionId: null, afterOptionId: 'opt-2' });
   });
 
-  it('does not start drag below 10px horizontal threshold', () => {
+  it('does not start drag at 5px of horizontal movement', () => {
     drag.beginTracking('opt-0', 50, 50);
 
     // Move only 5px horizontally — below threshold

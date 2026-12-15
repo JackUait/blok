@@ -291,11 +291,28 @@ test.describe('dependencies', () => {
     await page.clock.setFixedTime(new Date('2026-10-09T12:00:00'));
     await mount(page, blocks());
     await expect(page.locator('[data-blok-database-timeline-arrow][data-from="a"][data-to="b"]')).toHaveCount(1);
-    // Week zoom is 180px a day, so Ship opens past the chart's end.
-    await page.locator('[data-blok-database-timeline-scroller]').evaluate((el) => el.scrollBy({ left: 360 }));
+    // Week zoom is 180px a day, so Ship opens past the chart's end. Its start then sits 16px inside
+    // the chart's end, measured, so the case does not hang on the column's width.
+    const scroller = page.locator('[data-blok-database-timeline-scroller]');
 
-    await bar(page, 'b').hover();
+    await scroller.evaluate((el) => el.scrollBy({ left: 360 }));
+    await expect.poll(() => scroller.evaluate((el) => {
+      const ship = el.querySelector('[data-blok-database-timeline-bar][data-row-id="c"]');
+      const shift = ship === null ? 0 : ship.getBoundingClientRect().left - (el.getBoundingClientRect().right - 16);
+
+      el.scrollBy({ left: shift, behavior: 'instant' });
+
+      return Math.round(shift);
+    })).toBe(0);
+
+    // The mouse, not hover(): hover() scrolls Build fully into view, which slides Ship back out.
+    const build = await bar(page, 'b').boundingBox();
+
+    if (build === null) throw new Error('no Build bar');
+    await page.mouse.move(build.x + build.width - 20, build.y + build.height / 2);
     const handle = bar(page, 'b').locator('[data-blok-database-timeline-link-handle]');
+
+    await expect(handle).toHaveCSS('opacity', '1');
     const from = await handle.boundingBox();
     const to = await bar(page, 'c').boundingBox();
 

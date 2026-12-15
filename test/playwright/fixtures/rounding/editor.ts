@@ -127,8 +127,8 @@ export const surfaces: { id: string; title: string; group: string; source: strin
     title: 'Block menu → Duplicate',
     group: 'Block menus',
     source: ['src/components/modules/toolbar/blockSettings.ts'],
-    // Only a block with content (a database's rows) gets the submenu.
-    open: (page) => toolSubmenu(page, DATABASE, (p) => p.locator('[data-blok-tool="database"]').first(), 'Duplicate'),
+    // Only a block with content (a database's rows) gets the submenu. Hover the title: a row hides the block's ⋮⋮ (05eb928d12).
+    open: (page) => toolSubmenu(page, DATABASE, (p) => p.locator('[data-blok-database-title]').first(), 'Duplicate'),
   },
   {
     id: 'video-alignment',

@@ -6,6 +6,8 @@ import { readNormalCss } from './helpers/read-main-css';
 /**
  * Notion's selection blues, the same in light and dark (measured 2026-12-15):
  * block plate and lasso 0.14, text selection 0.28.
+ * The fake selection a menu keeps is Notion's gray (USER 2026-12-15):
+ * gray.background.secondaryTranslucent, #2a1c0012 light and #ffffeb1a dark.
  */
 
 const css = readNormalCss();
@@ -40,5 +42,14 @@ describe('selection colours follow Notion in both themes', () => {
 
   it('paints the native colour when the host asks for it', () => {
     expect(css).toMatch(/:where\(\[data-blok-native-selection\]\)\s*\{\s*--blok-blue-fill-text-selection-overlay:\s*Highlight;/);
+  });
+
+  it('paints the fake selection Notion gray, light and dark', () => {
+    const values = declarations('--blok-gray-fill-soft-overlay');
+    const shadows = readFileSync(resolve(__dirname, '../../../src/components/selection/fake-background/shadows.ts'), 'utf8');
+
+    expect(values[0]).toBe('#2a1c0012');
+    expect(new Set(values)).toEqual(new Set(['#2a1c0012', '#ffffeb1a']));
+    expect(shadows).toContain('var(--blok-gray-fill-soft-overlay');
   });
 });

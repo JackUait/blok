@@ -222,7 +222,7 @@ describe('parseNextSpaceBlocks — segment text', () => {
     );
 
     expect(out).toStrictEqual([
-      { id: 'c', tool: 'code', data: { code: 'a', language: 'yaml', lineNumbers: false } },
+      { id: 'c', tool: 'code', data: { code: 'a', language: 'yaml' } },
     ]);
   });
 });

@@ -4,7 +4,7 @@ import { readFile } from 'fs/promises';
 import { describe, expect, it } from 'vitest';
 
 import { ALL_STATIC_CLASSES, classesFor } from '../../../src/shared/tool-classes';
-import { headerClasses } from '../../../src/shared/tool-classes/header';
+import { HEADER_READ_ONLY_TOGGLE_CLASS, headerClasses } from '../../../src/shared/tool-classes/header';
 import {
   LIST_CHECKBOX_CLASSES,
   LIST_CHECKED_CLASSES,
@@ -62,8 +62,8 @@ describe('shared tool classes', () => {
     });
 
     it('reserves arrow room only for toggleable headings', () => {
-      expect(headerClasses(2, true)).toContain('ps-8');
-      expect(headerClasses(2, false)).not.toContain('ps-8');
+      expect(headerClasses(2, true)).toContain('ps-7');
+      expect(headerClasses(2, false)).not.toContain('ps-7');
     });
 
     it.skipIf(isInstrumented())('is the single source for the tool level config', async () => {
@@ -169,8 +169,18 @@ describe('shared tool classes', () => {
       expect(LIST_CHECKLIST_CONTENT_CLASSES).toContain('leading-[1.5]');
     });
 
-    it('exposes the checked-item styling', () => {
-      expect(LIST_CHECKED_CLASSES).toEqual(['line-through', 'opacity-60']);
+    it('keeps an empty to-do one line tall when it cannot be edited, as Notion does', () => {
+      expect(LIST_CHECKLIST_CONTENT_CLASSES).toContain('min-h-[1.5em]');
+    });
+
+    it('fades a checked item to 0.7, as Notion does in both themes', () => {
+      expect(LIST_CHECKED_CLASSES).toEqual(['line-through', 'opacity-70']);
+    });
+
+    it('draws a 16px box, 4px past the paragraph edge, with the text still 30px in', () => {
+      expect(LIST_CHECKBOX_CLASSES).toEqual(expect.arrayContaining(['w-4', 'h-4', 'ms-1', 'me-2.5']));
+      expect(LIST_CHECKBOX_CLASSES).not.toContain('w-5');
+      expect(LIST_CHECKBOX_CLASSES).not.toContain('h-5');
     });
 
     /**
@@ -183,10 +193,11 @@ describe('shared tool classes', () => {
     it('centres the checkbox with a formula, not an offset tuned for one font size', () => {
       const topMargin = LIST_CHECKBOX_CLASSES.find(cls => cls.startsWith('mt-'));
 
-      expect(topMargin).toBe('mt-[calc((1.5em_-_1.25rem)/2)]');
-      /** 1.5em is the content cell's line box; 1.25rem is the checkbox's own h-5. */
+      expect(topMargin).toBe('mt-[calc((1.5em_-_1rem)/2)]');
+      /** 1.5em is the content cell's line box; 1rem is the checkbox's own h-4 (Notion's 16px box). */
       expect(LIST_CHECKLIST_CONTENT_CLASSES).toContain('leading-[1.5]');
-      expect(LIST_CHECKBOX_CLASSES).toContain('h-5');
+      expect(LIST_CHECKBOX_CLASSES).toContain('h-4');
+      expect(LIST_CHECKBOX_CLASSES).toContain('w-4');
     });
 
     it('is the single source for the tool indent constants', async () => {
@@ -275,7 +286,8 @@ describe('shared tool classes', () => {
 
     it('dispatches data-dependent tools through their factory', () => {
       expect(classesFor('header', { level: 2 })).toEqual(headerClasses(2));
-      expect(classesFor('header', { level: 2, isToggleable: true })).toEqual(headerClasses(2, true));
+      // A view is read-only, where a toggle heading shows the pointer.
+      expect(classesFor('header', { level: 2, isToggleable: true })).toEqual([...headerClasses(2, true), HEADER_READ_ONLY_TOGGLE_CLASS]);
       expect(classesFor('quote', { size: 'large' })).toEqual(quoteClasses('large'));
     });
 

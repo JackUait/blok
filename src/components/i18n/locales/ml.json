@@ -325,6 +325,8 @@
   "tools.page.mentionNewPageIn": "പുതിയ “{query}” പേജ് ഇതിൽ…",
   "tools.page.mentionAddSubPage": "പുതിയ ഉപപേജ് ചേർക്കുക",
   "tools.page.mentionAddPageIn": "പുതിയ പേജ് ഇതിൽ ചേർക്കുക…",
+  "tools.page.mentionGuest": "അതിഥി",
+  "tools.page.mentionLocalTime": "പ്രാദേശിക സമയം {time}",
   "tools.page.moreResults_one": "{count} ഫലം കൂടി",
   "tools.page.moreResults_other": "{count} ഫലങ്ങൾ കൂടി",
   "tools.page.searching": "തിരയുന്നു…",

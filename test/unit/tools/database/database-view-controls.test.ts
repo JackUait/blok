@@ -969,6 +969,34 @@ describe('DatabaseViewControls', () => {
     expect(q('database-filter-popover')).not.toBeNull();
   });
 
+  // Notion (dnd lab, db-filter-bar-pill-reorder): a filter pill drags sideways; the others slide, and the drop is personal.
+  it('reorders filter pills by dragging one sideways', () => {
+    const { controls, saved } = setup();
+
+    saved.view = { ...saved.view, filters: [{ id: 'f1', propertyId: 'title', operator: 'contains', value: 'a' }, { id: 'f2', propertyId: 'num', operator: 'greater_than', value: 5 }] };
+    controls.refresh();
+    const pill = (id: string): HTMLElement => {
+      const el = q(`database-filter-pill-${id}`);
+
+      if (el === null) throw new Error(`no pill ${id}`);
+
+      return el;
+    };
+
+    vi.spyOn(pill('f1'), 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 156, 28));
+    vi.spyOn(pill('f2'), 'getBoundingClientRect').mockReturnValue(new DOMRect(162, 0, 156, 28));
+    pill('f1').dispatchEvent(new PointerEvent('pointerdown', { clientX: 78, clientY: 14, button: 0, bubbles: true, cancelable: true }));
+    document.dispatchEvent(new PointerEvent('pointermove', { clientX: 84, clientY: 14 }));
+    expect(pill('f1').style.transform).toBe('');
+    document.dispatchEvent(new PointerEvent('pointermove', { clientX: 170, clientY: 14 }));
+    expect(pill('f1').style.transform).toBe('translateX(92px)');
+    expect(pill('f2').style.transform).toBe('translateX(-162px)');
+    document.dispatchEvent(new PointerEvent('pointerup', { clientX: 170, clientY: 14 }));
+
+    expect(controls.effective(saved.view).filters.map((f) => f.id)).toEqual(['f2', 'f1']);
+    expect(saved.view.filters.map((f) => f.id)).toEqual(['f1', 'f2']);
+  });
+
   it('keeps a filter personal until Save for everyone', () => {
     const { controls, host, saved } = setup();
     const anchor = document.createElement('button');
@@ -2592,6 +2620,26 @@ describe('DatabaseViewControls', () => {
 
       return env;
     };
+
+    // A drag is a personal sort edit like any other (D4): the shown order changes, and Save for everyone writes it.
+    it('keeps a dragged sort order as a personal edit, and Save for everyone saves it', () => {
+      const env = setup();
+
+      env.saved.view = { ...env.saved.view, sorts: [{ id: 's1', propertyId: 'num', direction: 'asc' }, { id: 's2', propertyId: 'title', direction: 'asc' }] };
+      env.controls.refresh();
+      click('database-sort-pill');
+      const rows = [...document.querySelectorAll<HTMLElement>('[data-blok-testid="database-sorts-list"] [data-blok-database-panel-list-item]')];
+
+      rows.forEach((row, index) => vi.spyOn(row, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 100 + index * 40, 290, 32)));
+      q('database-sorts-list-handle-s1')?.dispatchEvent(new PointerEvent('pointerdown', { clientY: 116, button: 0, bubbles: true, cancelable: true }));
+      document.dispatchEvent(new PointerEvent('pointermove', { clientY: 170, bubbles: true }));
+      document.dispatchEvent(new PointerEvent('pointerup', { clientY: 170, bubbles: true }));
+
+      expect(env.controls.effective(env.saved.view).sorts.map((s) => s.id)).toEqual(['s2', 's1']);
+      expect(env.saved.view.sorts.map((s) => s.id)).toEqual(['s1', 's2']);
+      click('database-view-save');
+      expect(env.saved.view.sorts.map((s) => s.id)).toEqual(['s2', 's1']);
+    });
 
     it('opens under the sort chip with no title, sized to its content', () => {
       withSort();

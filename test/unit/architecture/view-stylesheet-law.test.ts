@@ -202,7 +202,11 @@ describe('view baseline stylesheet law', () => {
 
       root.walkRules((rule) => {
         if (rule.selector.includes('data-blok-contrast')) {
-          rule.each(node => node.type === 'decl' && contrast.push(node.prop));
+          rule.each((node) => {
+            if (node.type === 'decl') {
+              contrast.push(node.prop);
+            }
+          });
         }
       });
       root.walkDecls((decl) => {

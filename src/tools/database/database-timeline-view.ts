@@ -1,5 +1,7 @@
+import { DATA_ATTR } from '../../components/constants/data-attributes';
 import type { I18n } from '../../../types';
 import type { DatabaseViewRenderer } from './database-view-renderer';
+import { DatabaseDropLine } from './database-drop-line';
 import { fileChipIcon, pageIconElement, rowPageGlyph, showsPageIcon } from './page-icon';
 import { propertyTypeMeta } from './database-property-types';
 import type { DatabaseRow, DatabaseViewConfig, PropertyDefinition, SelectOption, TimelineZoom } from './types';
@@ -230,6 +232,8 @@ interface LinkDrag {
   startX: number;
   startY: number;
   active: boolean;
+  /** The live curve from the source bar's end to the pointer. */
+  preview?: SVGSVGElement;
 }
 
 interface RowDrag {
@@ -240,6 +244,9 @@ interface RowDrag {
   startY: number;
   active: boolean;
   target: { row: HTMLElement; side: 'before' | 'after' } | null;
+  line?: DatabaseDropLine;
+  /** A copy of the row's bar that follows the pointer. */
+  ghost?: { el: HTMLElement; top: number } | null;
 }
 
 /**
@@ -604,6 +611,7 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
     const line = document.createElement('div');
 
     line.setAttribute('data-blok-database-timeline-table-row', '');
+    line.setAttribute(DATA_ATTR.ownControls, '');
     line.setAttribute('data-row-id', row.id);
     line.setAttribute('data-group-key', groupKey);
     if (this.canEdit) {
@@ -1718,6 +1726,10 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
       drag.active = true;
       this.root?.setAttribute('data-dragging', drag.kind === 'bar' ? drag.mode : drag.kind);
       this.partsOf(drag.rowId).forEach((el) => el.setAttribute('data-dragging', ''));
+      if (drag.kind === 'row') {
+        drag.line = new DatabaseDropLine(this.root ?? undefined);
+        drag.ghost = this.rowGhost(drag.rowId);
+      }
     }
 
     if (drag.kind === 'bar') {
@@ -1729,12 +1741,62 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
     }
     if (drag.kind === 'link') {
       this.setLinkTarget(this.linkTargetAt(event.clientX, event.clientY, drag.rowId));
+      drag.preview = this.drawLinkPreview(drag.rowId, drag.preview, event.clientX, event.clientY);
 
       return;
     }
 
+    if (drag.ghost !== undefined && drag.ghost !== null) {
+      drag.ghost.el.style.top = `${drag.ghost.top + event.clientY - drag.startY}px`;
+    }
     this.setRowTarget(this.rowTargetAt(drag, event.clientY));
   };
+
+  /** Notion: a curve from the source bar's end to the pointer while a dependency is drawn. */
+  private drawLinkPreview(rowId: string, drawn: SVGSVGElement | undefined, x: number, y: number): SVGSVGElement | undefined {
+    const bar = this.rowsOf('[data-blok-database-timeline-bar]').find((el) => el.getAttribute('data-row-id') === rowId);
+
+    if (bar === undefined) return drawn;
+    const box = bar.getBoundingClientRect();
+    const rtl = getComputedStyle(bar).direction === 'rtl';
+    const x0 = rtl ? box.left : box.right;
+    const y0 = box.top + box.height / 2;
+    const bend = Math.max(24, Math.abs(x - x0) / 2) * (rtl ? -1 : 1);
+
+    const svg = drawn ?? document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+
+    if (drawn === undefined) {
+      svg.setAttribute('data-blok-database-timeline-link-preview', '');
+      svg.setAttribute('aria-hidden', 'true');
+      svg.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'path'));
+      (this.root ?? document.body).appendChild(svg);
+    }
+    svg.firstElementChild?.setAttribute('d', `M ${x0} ${y0} C ${x0 + bend} ${y0}, ${x - bend} ${y}, ${x} ${y}`);
+
+    return svg;
+  }
+
+  /** A copy of the dragged row's bar, kept where it was and moved with the pointer. */
+  private rowGhost(rowId: string): RowDrag['ghost'] {
+    const bar = this.rowsOf('[data-blok-database-timeline-bar]').find((el) => el.getAttribute('data-row-id') === rowId);
+
+    if (bar === undefined || this.root === null) return null;
+    const box = bar.getBoundingClientRect();
+    const el = bar.cloneNode(true) as HTMLElement;
+
+    el.removeAttribute('data-dragging');
+    // Keeps the bar's look; without a row id no bar lookup finds it.
+    el.removeAttribute('data-row-id');
+    el.querySelectorAll('button, [data-blok-database-timeline-link-handle], [data-blok-database-timeline-resize]').forEach((child) => child.remove());
+    el.setAttribute('data-blok-database-timeline-row-ghost', '');
+    el.setAttribute('aria-hidden', 'true');
+    el.querySelectorAll('[id]').forEach((child) => child.removeAttribute('id'));
+    el.inert = true;
+    Object.assign(el.style, { position: 'fixed', left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px`, transform: 'none' });
+    this.root.appendChild(el);
+
+    return { el, top: box.top };
+  }
 
   private partsOf(rowId: string): HTMLElement[] {
     return this.rowsOf('[data-blok-database-timeline-bar], [data-blok-database-timeline-row]')
@@ -1982,6 +2044,17 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
     drag.target?.row.removeAttribute('data-drop');
     drag.target = target;
     target?.row.setAttribute('data-drop', target.side);
+    // Notion: a 4px line across the whole row (panel and chart); the line draws its own notch.
+    const root = this.root?.getBoundingClientRect();
+
+    if (target === null || root === undefined) {
+      drag.line?.hide();
+
+      return;
+    }
+    const box = target.row.getBoundingClientRect();
+
+    drag.line?.showHorizontal({ left: root.left, width: root.width, centerY: target.side === 'before' ? box.top : box.bottom, slot: target });
   }
 
   /** The other bar under the pointer while a link is drawn. */
@@ -2097,9 +2170,12 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
       this.partsOf(drag.rowId).forEach((el) => el.removeAttribute('data-dragging'));
       if (drag.kind === 'link') {
         this.setLinkTarget(null);
+        drag.preview?.remove();
       }
       if (drag.kind === 'row') {
         drag.target?.row.removeAttribute('data-drop');
+        drag.line?.destroy();
+        drag.ghost?.el.remove();
       }
       this.clearDragMarks();
     }

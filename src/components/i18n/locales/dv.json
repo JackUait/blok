@@ -305,6 +305,8 @@
   "tools.page.mentionNewPageIn": "އައު ޞަފްޙާ “{query}” މިތާ…",
   "tools.page.mentionAddSubPage": "އައު ސަބް ޞަފްޙާއެއް އިތުރުކުރޭ",
   "tools.page.mentionAddPageIn": "އައު ޞަފްޙާއެއް އިތުރުކުރޭ މިތާ…",
+  "tools.page.mentionGuest": "މެހެމާނު",
+  "tools.page.mentionLocalTime": "{time} ސަރަހައްދީ ވަގުތު",
   "tools.page.moreResults_one": "އިތުރު {count} ނަތީޖާ",
   "tools.page.moreResults_other": "އިތުރު {count} ނަތީޖާ",
   "tools.page.searching": "ހޯދަނީ…",

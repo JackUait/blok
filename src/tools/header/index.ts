@@ -26,8 +26,9 @@ import { findOwn } from '../../components/utils/own-element';
 import { getPlaceholderClasses, setupPlaceholder } from '../../components/utils/placeholder';
 import { twMerge } from '../../components/utils/tw';
 import { stripFakeBackgroundElements } from '../../components/utils/html';
-import { HEADER_BASE_CLASSES, HEADER_LEVEL_CLASSES } from '../../shared/tool-classes/header';
+import { HEADER_BASE_CLASSES, HEADER_LEVEL_CLASSES, HEADER_READ_ONLY_TOGGLE_CLASS, HEADER_TOGGLEABLE_INDENT_CLASS } from '../../shared/tool-classes/header';
 import { applyBlockColor, buildBlockColorTunes, type BlockColorData } from '../../components/shared/block-color';
+import { PASTE_FILL_ATTR, readPasteFill } from '../../components/modules/paste/paste-fill';
 import { normalizeHeadingAnchor } from '../../shared/heading-anchor';
 import { BODY_PLACEHOLDER_STYLES, TOGGLE_ATTR } from '../toggle/constants';
 import { buildArrow } from '../toggle/dom-builder';
@@ -524,7 +525,7 @@ export class Header implements BlockTool {
     const wasReadOnly = this.readOnly;
 
     this.readOnly = state;
-    this._element.classList.toggle('cursor-pointer', state && this._data.isToggleable === true);
+    this._element.classList.toggle(HEADER_READ_ONLY_TOGGLE_CLASS, state && this._data.isToggleable === true);
 
     if (state) {
       this._element.contentEditable = 'false';
@@ -844,7 +845,7 @@ export class Header implements BlockTool {
       }
 
       this._element.setAttribute(TOGGLE_ATTR.toggleOpen, String(this._isOpen));
-      this._element.className = twMerge(baseStyles(), this.currentLevel.styles, getPlaceholderClasses('always'), 'ps-8');
+      this._element.className = twMerge(baseStyles(), this.currentLevel.styles, getPlaceholderClasses('always'), HEADER_TOGGLEABLE_INDENT_CLASS);
 
       if (!this._wrapper) {
         /**
@@ -878,7 +879,7 @@ export class Header implements BlockTool {
     }
 
     // The className writes above drop it.
-    this._element.classList.toggle('cursor-pointer', this.readOnly && this._data.isToggleable === true);
+    this._element.classList.toggle(HEADER_READ_ONLY_TOGGLE_CLASS, this.readOnly && this._data.isToggleable === true);
 
     /**
      * Re-derive the anchor id: the element may have just been rebuilt (level
@@ -929,7 +930,7 @@ export class Header implements BlockTool {
      * When isToggleable, add start padding to leave room for the arrow (which lives
      * in the wrapper div as a sibling, not inside this element).
      */
-    tag.className = twMerge(baseStyles(), this.currentLevel.styles, getPlaceholderClasses('always'), this._data.isToggleable ? 'ps-8' : '');
+    tag.className = twMerge(baseStyles(), this.currentLevel.styles, getPlaceholderClasses('always'), this._data.isToggleable ? HEADER_TOGGLEABLE_INDENT_CLASS : '');
 
     /**
      * Apply inline styles for custom overrides (dynamic values from config)
@@ -984,7 +985,7 @@ export class Header implements BlockTool {
     }
 
     tag.addEventListener('click', this.handleTitleClick);
-    tag.classList.toggle('cursor-pointer', this.readOnly && this._data.isToggleable === true);
+    tag.classList.toggle(HEADER_READ_ONLY_TOGGLE_CLASS, this.readOnly && this._data.isToggleable === true);
 
     /**
      * Apply Notion-style block-level text/background color (stored as preset
@@ -1000,7 +1001,7 @@ export class Header implements BlockTool {
    * Build the arrow element for toggle heading.
    *
    * The arrow is absolutely positioned within the header row, sitting in the area
-   * on the inline-start side of the heading text (which has ps-8 padding). This keeps the arrow
+   * on the inline-start side of the heading text (which has HEADER_TOGGLEABLE_INDENT_CLASS padding). This keeps the arrow
    * completely outside the heading's contenteditable scope, allowing Chrome to
    * place a cursor and insert text without interference.
    *
@@ -1022,10 +1023,7 @@ export class Header implements BlockTool {
    */
   private buildArrow(): HTMLElement {
     const textSizeClass = this.currentLevel.styles.match(/\btext-(?:xs|sm|base|lg|xl|\dxl)\b/)?.[0] ?? '';
-    // Triangle step nearest to the heading text: xl is 20 px, anything larger is 24 px.
-    const largeIconSize = textSizeClass === 'text-xl' ? 20 : 24;
-    const iconSize = /^text-(?:xl|\dxl)$/.test(textSizeClass) ? largeIconSize : 16;
-    const arrow = buildArrow(this._isOpen, () => this.toggleOpen(), { tooltip: createArrowTooltip(), iconSize }, {
+    const arrow = buildArrow(this._isOpen, () => this.toggleOpen(), { tooltip: createArrowTooltip() }, {
       collapse: this.api.i18n.t('tools.toggle.ariaLabelCollapse'),
       expand: this.api.i18n.t('tools.toggle.ariaLabelExpand'),
     });
@@ -1038,7 +1036,7 @@ export class Header implements BlockTool {
   /**
    * Build the wrapper div that contains the arrow and heading as siblings.
    * The wrapper has relative positioning so the absolutely-positioned arrow
-   * is anchored to it. The heading occupies the full width with ps-8 padding.
+   * is anchored to it. The heading occupies the full width with HEADER_TOGGLEABLE_INDENT_CLASS padding.
    *
    * @returns The wrapper element (with arrow and heading already appended)
    */
@@ -1058,7 +1056,7 @@ export class Header implements BlockTool {
     wrapper.appendChild(headerRow);
 
     const bodyPlaceholder = document.createElement('div');
-    // ms-6.5 + px-1.5 = 32px matches the heading's start padding so body aligns with the title text start.
+    // ms-6.5 + px-1.5 = 32px lines the body up with the children container (ps-8).
     bodyPlaceholder.className = twMerge(BODY_PLACEHOLDER_STYLES, 'ms-6.5');
     bodyPlaceholder.setAttribute(TOGGLE_ATTR.toggleBodyPlaceholder, '');
     bodyPlaceholder.setAttribute(DATA_ATTR.chrome, '');
@@ -1074,7 +1072,6 @@ export class Header implements BlockTool {
     wrapper.appendChild(bodyPlaceholder);
 
     const childContainer = document.createElement('div');
-    // ps-8 (32px) matches the heading's start padding so children align with the title text start.
     childContainer.className = 'ps-8';
     childContainer.setAttribute(TOGGLE_ATTR.toggleChildren, '');
     childContainer.setAttribute(DATA_ATTR.nestedBlocks, '');
@@ -1446,11 +1443,13 @@ export class Header implements BlockTool {
     const level = tagToLevel[content.tagName] ?? this.defaultLevel.number;
 
     const anchor = normalizeHeadingAnchor(content.getAttribute('id'));
+    const backgroundColor = readPasteFill(content);
 
     this.data = {
       level,
       text: content.innerHTML,
       ...(anchor !== undefined ? { anchor } : {}),
+      ...(backgroundColor !== undefined ? { backgroundColor } : {}),
       // A toggle heading is created toggleable before onPaste (pasted <details><summary><hN>).
       ...(this._data.isToggleable === true ? { isToggleable: true } : {}),
     };
@@ -1471,12 +1470,12 @@ export class Header implements BlockTool {
        * registry — exactly as they were.
        */
       tags: [
-        { H1: { id: true } },
-        { H2: { id: true } },
-        { H3: { id: true } },
-        { H4: { id: true } },
-        { H5: { id: true } },
-        { H6: { id: true } },
+        { H1: { id: true, [PASTE_FILL_ATTR]: true } },
+        { H2: { id: true, [PASTE_FILL_ATTR]: true } },
+        { H3: { id: true, [PASTE_FILL_ATTR]: true } },
+        { H4: { id: true, [PASTE_FILL_ATTR]: true } },
+        { H5: { id: true, [PASTE_FILL_ATTR]: true } },
+        { H6: { id: true, [PASTE_FILL_ATTR]: true } },
       ],
     };
   }

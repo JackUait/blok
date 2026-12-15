@@ -37,7 +37,10 @@ export class ToggleSpringLoader {
       if (this.currentBlock) {
         this.currentBlock.holder.removeAttribute(SPRING_LOADING_ATTR);
         this.currentBlock.call('expand');
-        flashBlock(this.currentBlock.holder);
+        // The drop-into fill already marks the toggle; a flash would stack a second plate on it.
+        if (this.currentBlock.holder.getAttribute('data-drop-indicator') !== 'into') {
+          flashBlock(this.currentBlock.holder);
+        }
         this.currentBlock = null;
       }
     }, SPRING_LOAD_DELAY_MS);

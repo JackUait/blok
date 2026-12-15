@@ -8,8 +8,8 @@ import * as constantsModule from '../../../../../../src/components/modules/drag/
 describe('drag.constants', () => {
   describe('DRAG_CONFIG', () => {
     it('should have correct default values', () => {
-      expect(constantsModule.DRAG_CONFIG.previewOffsetX).toBe(10);
-      expect(constantsModule.DRAG_CONFIG.previewOffsetY).toBe(0);
+      expect(constantsModule.DRAG_CONFIG).not.toHaveProperty('previewOffsetX');
+      expect(constantsModule.DRAG_CONFIG).not.toHaveProperty('previewOffsetY');
       expect(constantsModule.DRAG_CONFIG.dragThreshold).toBe(5);
       expect(constantsModule.DRAG_CONFIG.autoScrollZone).toBe(50);
       expect(constantsModule.DRAG_CONFIG.autoScrollSpeed).toBe(10);

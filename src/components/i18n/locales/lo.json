@@ -325,6 +325,8 @@
   "tools.page.mentionNewPageIn": "ໜ້າໃໝ່ “{query}” ໃນ…",
   "tools.page.mentionAddSubPage": "ເພີ່ມໜ້າຍ່ອຍໃໝ່",
   "tools.page.mentionAddPageIn": "ເພີ່ມໜ້າໃໝ່ໃນ…",
+  "tools.page.mentionGuest": "ແຂກ",
+  "tools.page.mentionLocalTime": "ເວລາທ້ອງຖິ່ນ {time}",
   "tools.page.moreResults_one": "ອີກ {count} ຜົນລັບ",
   "tools.page.moreResults_other": "ອີກ {count} ຜົນລັບ",
   "tools.page.searching": "ກຳລັງຄົ້ນຫາ…",

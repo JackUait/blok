@@ -51,6 +51,7 @@ export const USE_BLOK_CONFIG_KEYS = [
   'scrollToBlock',
   'user',
   'resolveUser',
+  'people',
   'notifierPosition',
   'notifier',
   'width',

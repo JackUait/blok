@@ -1,5 +1,6 @@
 import { IconDatabase20, IconCross16, IconPlus16, IconMinus16 } from '../../../components/icons';
 import type { PropertyDefinition, PropertyValue, RelationValue } from '../types';
+import { startListReorder } from '../../../components/utils/list-reorder';
 import { relationIdsOf } from '../relation-values';
 import { pagePlaceholderIcon } from '../page-icon';
 import { CellPopover, coverMinWidth } from './cell-popover';
@@ -329,6 +330,27 @@ class RelationEditor implements CellEditorHandle {
     if (opened !== true) release();
   }
 
+  private startReorder(event: PointerEvent, source: HTMLElement): void {
+    const rows = [...this.list.querySelectorAll<HTMLElement>('[data-blok-database-relation-option][aria-selected="true"]')];
+
+    startListReorder(event, {
+      rows,
+      source,
+      onDrop: (index) => {
+        const id = source.getAttribute('data-blok-database-relation-option') ?? '';
+        const shown = rows.filter((row) => row !== source).map((row) => row.getAttribute('data-blok-database-relation-option') ?? '');
+        const rest = this.selected.filter((other) => other !== id);
+        // A search can hide linked pages: place it among the shown ones and keep the hidden ones where they were.
+        const beforeId = shown[index];
+        const at = beforeId === undefined ? rest.indexOf(shown.at(-1) ?? '') + 1 : rest.indexOf(beforeId);
+
+        this.selected = [...rest.slice(0, at), id, ...rest.slice(at)];
+        this.ctx.onCommit(this.selected.map((id) => ({ id })));
+        this.renderList();
+      },
+    });
+  }
+
   private renderList(): void {
     const rows = this.rows();
     const linked = rows.filter((row) => this.selected.includes(row.id)).length;
@@ -371,6 +393,10 @@ class RelationEditor implements CellEditorHandle {
         this.search.setAttribute('aria-activedescendant', row.id);
       }
       row.addEventListener('click', () => this.toggle(candidate.id));
+      // Notion: the linked pages drag into a new order, as a sortable list.
+      if (this.heading !== null && chosen && this.selected.length > 1) {
+        row.addEventListener('pointerdown', (event) => this.startReorder(event, row));
+      }
 
       return row;
     });

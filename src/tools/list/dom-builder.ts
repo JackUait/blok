@@ -179,6 +179,9 @@ export const buildListItem = (context: DOMBuilderContext): BuildResult => {
   };
 };
 
+/** Private custom property `src/styles/checklist.css` reads for the box line and checked fill. */
+const CHECKLIST_INK = '--_blok-checklist-ink';
+
 /**
  * Text color on the text; the fill on the row, so it covers the marker or checkbox as in Notion.
  * The text color stays off the row: clearing it there would wipe the itemColor config.
@@ -189,7 +192,27 @@ export const buildListItem = (context: DOMBuilderContext): BuildResult => {
  */
 export const applyListItemColor = (row: HTMLElement, content: HTMLElement, data: ListItemData): void => {
   applyBlockColor(content, data, { shape: 'line', fill: row });
+
+  const checkbox = row.querySelector<HTMLInputElement>(':scope > input[type="checkbox"]');
+
+  if (checkbox === null) {
+    return;
+  }
+
+  // A coloured to-do draws its box in the text colour, as in Notion; the row's colour is the itemColor config.
+  const ink = content.style.color || row.style.color;
+
+  if (checkbox.style.getPropertyValue(CHECKLIST_INK) === ink) {
+    return;
+  }
+
+  if (ink) {
+    checkbox.style.setProperty(CHECKLIST_INK, ink);
+  } else {
+    checkbox.style.removeProperty(CHECKLIST_INK);
+  }
 };
+
 
 /**
  * Build the outer wrapper element.
@@ -309,7 +332,7 @@ export const buildChecklistContent = (context: DOMBuilderContext): HTMLElement =
     LIST_CHECKLIST_CONTENT_CLASSES,
     'outline-hidden',
     data.checked ? LIST_CHECKED_CLASSES : '',
-    ...getPlaceholderClasses('always')
+    ...getPlaceholderClasses('focus')
   );
   content.setAttribute('data-blok-testid', LIST_TEST_IDS.checklistContent);
   content.setAttribute('data-checked', String(data.checked));

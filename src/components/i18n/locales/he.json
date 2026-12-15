@@ -305,6 +305,8 @@
   "tools.page.mentionNewPageIn": "דף חדש „{query}” בתוך…",
   "tools.page.mentionAddSubPage": "הוספת דף משנה חדש",
   "tools.page.mentionAddPageIn": "הוספת דף חדש בתוך…",
+  "tools.page.mentionGuest": "אורח",
+  "tools.page.mentionLocalTime": "{time} שעון מקומי",
   "tools.page.moreResults_one": "עוד {count} תוצאה",
   "tools.page.moreResults_two": "עוד {count} תוצאות",
   "tools.page.moreResults_other": "עוד {count} תוצאות",

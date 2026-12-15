@@ -1,5 +1,6 @@
 /**
- * Playground page for the highlight rules: selection plate, lasso, text selection, hover, drag and drop, jumps.
+ * Playground page for the highlight rules: selection plate, its corners and parts, the text column, lasso,
+ * text selection, hover, drag and drop, database cell selection, jumps.
  * Every specimen is a real Blok editor. Colors, corners and plate edges are read back from the page,
  * so the page shows whatever the stylesheet does today.
  */
@@ -24,24 +25,39 @@ export interface HighlightGalleryHandle {
 
 export const HIGHLIGHT_SECTIONS = [
   'Selection plate',
+  'Plate corners',
+  'Text column',
+  'Picture plates',
+  'Plate parts',
+  'Page link plate',
   'Lasso',
   'Text selection',
   'Hover',
+  'Only the innermost controls',
   'Drag and drop',
+  'Database cell selection',
   'Jump to a block',
   'Notion reference',
   'Tokens',
 ] as const;
 
+type SectionTitle = typeof HIGHLIGHT_SECTIONS[number];
+
 export const HIGHLIGHT_TOKENS = [
   '--blok-blue-fill-selection-overlay',
   '--blok-blue-fill-text-selection-overlay',
+  '--blok-gray-fill-soft-overlay',
   '--blok-fill-selection-inactive-overlay',
   '--blok-radius-selection',
   '--blok-fill-hover-overlay',
   '--blok-blue-line-drop',
   '--blok-line-strong',
   '--blok-dnd-drop-indicator-thickness',
+  '--blok-blue-fill-hover-overlay',
+  '--blok-dnd-drop-indicator-overhang',
+  '--blok-dnd-drop-indicator-side-offset',
+  '--blok-frame-inset',
+  '--blok-radius-cell-selection',
 ];
 
 /** Notion's looks for highlights Blok does not draw yet. Measured 2026-12-15. */
@@ -53,10 +69,7 @@ export const NOTION_REFERENCE: Array<{ what: string; look: string; color?: strin
   { what: 'Find, every match', look: 'rgba(255, 205, 56, 0.4), dark #444137', color: 'rgba(255, 205, 56, 0.4)' },
   { what: 'Find, current match', look: 'rgba(255, 205, 56, 0.9), black text, 2px outline, corner 4', color: 'rgba(255, 205, 56, 0.9)' },
   { what: 'Simple table cell or range', look: '2px ring rgb(39, 131, 222), corner 2, no fill', color: 'rgb(39, 131, 222)' },
-  { what: 'Database cell range', look: 'fill 0.07, 2px inset ring, 9px round handle', color: 'rgba(35, 131, 226, 0.07)' },
-  { what: 'Drop into a block', look: 'rgba(35, 131, 226, 0.14) over the whole block, square', color: 'rgba(35, 131, 226, 0.14)' },
   { what: 'Page mention, hovered', look: 'rgba(148, 148, 148, 0.15) and a 3px spread', color: 'rgba(148, 148, 148, 0.15)' },
-  { what: 'Fake selection while a menu field has focus', look: 'gray rgba(42, 28, 0, 0.07), padding 2.5px 0. Blok keeps the native look', color: 'rgba(42, 28, 0, 0.07)' },
 ];
 
 export const formatPx = (px: number): string => String(Math.round(px * 100) / 100);
@@ -229,12 +242,195 @@ const HOVER_BLOCKS: OutputBlockData[] = [
 const DRAG_BLOCKS: OutputBlockData[] = [
   p('d1', 'The drop line sits under this block.'),
   p('d2', 'The next block.'),
-  li('d3', 'unordered', 'A list drop line starts at the text'),
+  li('d3', 'unordered', 'A list drop line starts at the marker'),
   li('d4', 'unordered', 'The next bullet'),
-  p('d5', 'A side line marks a column drop.'),
+  p('d5', 'A side bar marks a column drop.'),
+  { id: 'd7', type: 'toggle', data: { text: 'An empty toggle takes a drop with the fill alone', isOpen: true } },
   { id: 'd6', type: 'callout', data: { emoji: '📌' }, content: ['d6a'] },
-  p('d6a', 'The container a drop lands in takes a tint.', 'd6'),
+  p('d6a', 'The container a side drop lands in takes a tint.', 'd6'),
 ];
+
+const SAMPLE_PNG = '/samples/soundhelix-song-1-cover.png';
+
+const CORNER_BLOCKS: OutputBlockData[] = [
+  { id: 'c1', type: 'callout', data: { emoji: '💡' }, content: ['c1a'] },
+  p('c1a', 'A callout: its card is the frame.', 'c1'),
+  { id: 'c2', type: 'code', data: { code: 'const corner = frame + gap;', language: 'javascript' } },
+  { id: 'c3', type: 'image', data: { url: SAMPLE_PNG, caption: '', size: 'full' } },
+  { id: 'c4', type: 'tabs', data: {}, content: ['c4t'] },
+  { id: 'c4t', type: 'tab', data: { title: 'A tab' }, parent: 'c4', content: ['c4p'] },
+  p('c4p', 'A line inside the tab.', 'c4t'),
+  { id: 'c5', type: 'table', data: { withHeadings: true, content: [['Plate', 'Corner'], ['A table', 'Its grid']] } },
+  p('c6', 'A paragraph has no frame.'),
+  { id: 'c7', type: 'bookmark', data: { url: 'https://github.com/jackuait/blok', title: 'Blok', description: 'A bookmark keeps the flat corner.', domain: 'github.com' } },
+  { id: 'c8', type: 'audio', data: { url: '/samples/soundhelix-song-1.mp3', title: 'SoundHelix Song 1', artist: 'SoundHelix' } },
+];
+
+const CORNER_IDS = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8'];
+
+const PICTURE_BLOCKS: OutputBlockData[] = [
+  { id: 'pp1', type: 'image', data: { url: SAMPLE_PNG, caption: 'A narrow picture', size: 'sm' } },
+  { id: 'pp2', type: 'video', data: { url: '/samples/sintel.mp4', caption: 'A narrow video', width: 50 } },
+];
+
+/** A database with a table view: rows, columns and an id prefix of its own. */
+const database = (id: string, columns: string[], rows: string[][]): OutputBlockData[] => [
+  {
+    id,
+    type: 'database',
+    data: {
+      title: 'Tasks',
+      schema: columns.map((name, index) => ({ id: `${id}-c${index}`, name, type: index === 0 ? 'title' : 'text', position: `a${index}` })),
+      views: [{ id: `${id}-v`, name: 'Table', type: 'table', position: 'a0', sorts: [], filters: [], visibleProperties: [] }],
+      activeViewId: `${id}-v`,
+    },
+    content: rows.map((_, index) => `${id}-r${index}`),
+  },
+  ...rows.map((cells, index): OutputBlockData => ({
+    id: `${id}-r${index}`,
+    type: 'database-row',
+    parent: id,
+    data: { position: `a${index}`, properties: Object.fromEntries(cells.map((text, column) => [`${id}-c${column}`, text])) },
+  })),
+];
+
+const PAGE_LINK_BLOCKS: OutputBlockData[] = [
+  p('pl0', 'The line above the link.'),
+  { id: 'pl1', type: 'page-link', data: { pageId: 'hl-1' } },
+  p('pl2', 'The line below it.'),
+];
+
+/** Every ⋮⋮ a block or a part inside it can show. */
+const HANDLES: Array<{ selector: string; name: string }> = [
+  { selector: '[data-blok-testid="settings-toggler"]', name: 'the block\'s' },
+  { selector: '[data-blok-database-table-row-handle]', name: 'the row\'s' },
+  { selector: '[data-blok-database-list-row-handle]', name: 'the row\'s' },
+];
+
+const px = (value: string): number => parseFloat(value) || 0;
+
+type Cell = string | number;
+
+/** A two-or-more column readout table; numbers are shown as px values. */
+const fillTable = (table: HTMLTableElement, head: string[], rows: Cell[][]): void => {
+  const top = el('tr');
+
+  top.append(...head.map((label) => el('th', undefined, label)));
+  table.replaceChildren(top, ...rows.map((row) => {
+    const line = el('tr');
+
+    line.append(...row.map((value, index) => el('td', index === 0 ? undefined : 'gg-num', typeof value === 'number' ? formatPx(value) : value)));
+
+    return line;
+  }));
+};
+
+const readoutTable = (label: string): HTMLTableElement => {
+  const table = el('table', 'gg-table hg-table');
+
+  table.setAttribute('aria-label', label);
+
+  return table;
+};
+
+const width = (box: Box): number => box.right - box.left;
+
+const height = (box: Box): number => box.bottom - box.top;
+
+const asBox = (rect: DOMRect): Box => ({ left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom });
+
+interface PlateRead { part: HTMLElement | null; box: Box; corner: number }
+
+const PART_SELECTOR = [
+  `:scope > [${DATA_ATTR.plateParts}] > [${DATA_ATTR.platePart}]`,
+  `:scope > [${DATA_ATTR.plateParts}] > [${DATA_ATTR.plateParts}] > [${DATA_ATTR.platePart}]`,
+].join(', ');
+
+/** A selected block's plates as drawn: one ::after over its content, or one per plate part. */
+export const platesOf = (holder: HTMLElement): PlateRead[] => {
+  const content = contentOf(holder);
+  const parts = [...content.querySelectorAll<HTMLElement>(PART_SELECTOR)].filter((part) => part.getBoundingClientRect().height > 0);
+  const hosts = parts.length > 0 ? parts : [content];
+
+  return hosts.flatMap((host) => {
+    const after = getComputedStyle(host, '::after');
+
+    if (after.content === 'none' || after.display === 'none' || isClear(after.backgroundColor)) {
+      return [];
+    }
+    const rect = host.getBoundingClientRect();
+
+    return [{
+      part: parts.length > 0 ? host : null,
+      box: { left: rect.left + px(after.left), top: rect.top + px(after.top), right: rect.right - px(after.right), bottom: rect.bottom - px(after.bottom) },
+      corner: px(after.borderTopLeftRadius),
+    }];
+  });
+};
+
+const MEDIA = ['IMG', 'VIDEO', 'IFRAME', 'CANVAS', 'PICTURE'];
+
+/** Drawn on screen: a picture, a fill, a line, a shadow, or a rounded clip around a picture. */
+const isDrawn = (node: Element, style: CSSStyleDeclaration): boolean => MEDIA.includes(node.tagName)
+  || !isClear(style.backgroundColor)
+  || (px(style.borderTopWidth) > 0 && !isClear(style.borderTopColor))
+  || style.boxShadow !== 'none'
+  || (style.overflow !== 'visible' && node.querySelector('img, video, iframe, canvas, picture') !== null);
+
+/**
+ * A block's frame: the widest drawn box with a corner in it that spans the plate, both sides within
+ * `reach` of the plate's sides. Child blocks are left out.
+ */
+export const frameIn = (root: HTMLElement, holder: HTMLElement, plate: Box, reach: number): { box: Box; corner: number } | null => [...root.querySelectorAll('*')]
+  .flatMap((node) => {
+    const style = getComputedStyle(node);
+    // The widest corner: an open-top frame (tabs) rounds only its bottom.
+    const corner = Math.max(px(style.borderTopLeftRadius), px(style.borderTopRightRadius), px(style.borderBottomRightRadius), px(style.borderBottomLeftRadius));
+    const rect = node.getBoundingClientRect();
+    const spans = [rect.left - plate.left, plate.right - rect.right].every((gap) => gap >= -0.5 && gap <= reach);
+
+    return node.closest(holderSelector) !== holder || corner <= 0 || rect.height < 16 || !spans || style.visibility === 'hidden' || !isDrawn(node, style)
+      ? []
+      : [{ box: asBox(rect), corner }];
+  })
+  .reduce<{ box: Box; corner: number } | null>((best, frame) => (best === null || width(frame.box) > width(best.box) ? frame : best), null);
+
+/** Where an absolute pseudo-element of a holder sits, with its transform. */
+const pseudoBox = (holder: HTMLElement, pseudo: '::before' | '::after'): Box | null => {
+  const style = getComputedStyle(holder, pseudo);
+
+  if (style.content === 'none' || style.display === 'none') {
+    return null;
+  }
+  const rect = holder.getBoundingClientRect();
+  const shift = style.transform === 'none' || style.transform === '' ? { m41: 0, m42: 0 } : new DOMMatrix(style.transform);
+  const left = rect.left + px(style.left) + shift.m41;
+  const top = rect.top + px(style.top) + shift.m42;
+
+  return { left, top, right: left + px(style.width), bottom: top + px(style.height) };
+};
+
+/** Shown to the eye: laid out, not hidden and not faded out. */
+const isShown = (node: Element): boolean => node.getBoundingClientRect().width > 0
+  && (typeof node.checkVisibility !== 'function' || node.checkVisibility({ opacityProperty: true, visibilityProperty: true }));
+
+const center = (node: Element): { x: number; y: number } => {
+  const rect = node.getBoundingClientRect();
+
+  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+};
+
+const pointer = (target: EventTarget, type: string, at: { x: number; y: number }): void => {
+  target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, clientX: at.x, clientY: at.y, button: 0, buttons: type === 'pointerup' ? 0 : 1, pointerType: 'mouse', isPrimary: true }));
+};
+
+/** A range drag across database cells, the way a pointer does it: the grid reads the cell under each move. */
+const dragCells = (from: HTMLElement, to: HTMLElement): void => {
+  from.scrollIntoView({ block: 'center' });
+  pointer(from, 'pointerdown', center(from));
+  pointer(document, 'pointermove', center(to));
+  pointer(document, 'pointerup', center(to));
+};
 
 const JUMP_BLOCKS: OutputBlockData[] = [
   p('j1', 'A link to a block scrolls to it and selects it.'),
@@ -242,7 +438,7 @@ const JUMP_BLOCKS: OutputBlockData[] = [
   p('j3', 'This is the block the button jumps to.'),
 ];
 
-const section = (root: HTMLElement, title: string, text: string): HTMLElement => {
+const section = (root: HTMLElement, title: SectionTitle, text: string): HTMLElement => {
   const node = el('section', 'gg-section');
   const heading = el('h2', 'gg-title', title);
 
@@ -418,8 +614,8 @@ export const renderHighlightGallery = ({ container, mount }: { container: HTMLEl
     return { stage, ready: mount(stage, blocks, { readOnly }) };
   };
 
-  // 1. Selection plate.
-  const plate = section(root, HIGHLIGHT_SECTIONS[0], 'A selected block shows one translucent plate over its whole tile, 2px in from the top and bottom and 4px past its text column. A list item sits 1px in next to another list item. A selected container shows one plate; its children show none. The marks read the plate\'s edges; the table lists top and bottom against the block, left and right against the text column.');
+  // Selection plate.
+  const plate = section(root, 'Selection plate', 'A selected block shows one translucent plate over it: a little in from the block\'s top and bottom, and past its content box on each side. A list item sits closer in next to another list item. A selected container shows one plate; its children show none. The marks read the plate\'s edges; the table lists top and bottom against the block, left and right against the content box.');
   const plateBar = el('div', 'hg-bar');
   const plateReadout = el('p', 'hg-readout');
   const plateTable = el('table', 'gg-table hg-table');
@@ -461,8 +657,172 @@ export const renderHighlightGallery = ({ container, mount }: { container: HTMLEl
     new ResizeObserver(() => requestAnimationFrame(redrawPlates)).observe(plateSpecimen.stage);
   });
 
-  // 2. Lasso.
-  const lassoSection = section(root, HIGHLIGHT_SECTIONS[1], 'Drag from the margin beside the blocks above. The rectangle takes the plate\'s color, square corners and a 1px clear border. It sits over the plates, so where they overlap the tint doubles.');
+  /** A section whose button selects its specimen and whose table reads it back once the plate has faded in. */
+  const measured = (title: SectionTitle, text: string, blocks: OutputBlockData[], options: {
+    label: string;
+    table: string;
+    head: string[];
+    select: (stage: HTMLElement, editor: HighlightEditor) => void;
+    read: (stage: HTMLElement) => Cell[][];
+    readOnly?: boolean;
+  }): { node: HTMLElement; stage: HTMLElement; ready: Promise<HighlightEditor>; redraw: () => void } => {
+    const node = section(root, title, text);
+    const bar = el('div', 'hg-bar');
+    const table = readoutTable(options.table);
+    const specimen = stageFor(node, blocks, options.readOnly ?? true);
+    const redraw = (): void => fillTable(table, options.head, options.read(specimen.stage));
+
+    bar.append(button(options.label, () => {
+      void specimen.ready.then((editor) => {
+        options.select(specimen.stage, editor);
+        setTimeout(redraw, 400);
+      });
+    }));
+    node.insertBefore(bar, specimen.stage);
+    node.append(table);
+    refreshers.push(redraw);
+    // A selection made any way (a button, a lasso, a click) is read once its plate has faded in.
+    new MutationObserver(() => setTimeout(redraw, 400)).observe(specimen.stage, { subtree: true, attributeFilter: [DATA_ATTR.selected, 'aria-selected'] });
+
+    return { node, ...specimen, redraw };
+  };
+  // The block box reaches this far past the content box on each side.
+  const dropOverhang = (): number => px(getComputedStyle(root).getPropertyValue('--blok-dnd-drop-indicator-overhang'));
+  const selectOne = (id: string) => (_stage: HTMLElement, editor: HighlightEditor): void => editor.blocks.scrollToBlock?.(id, { select: true });
+
+  // Plate corners: a plate over a rounded frame shares the frame's centre.
+  measured('Plate corners', 'Over a rounded frame the plate shares the frame\'s centre: its corner is the frame\'s corner plus the gap between them. A table\'s plate is its grid, so it is square. A block with no frame, a bookmark and an audio player keep the flat plate corner. Every value is read from the page.', CORNER_BLOCKS, {
+    label: 'Select all',
+    table: 'Plate corners',
+    head: ['Block', 'Frame corner', 'Gap', 'Plate corner'],
+    select: (stage) => selectAll(stage),
+    read: (stage) => CORNER_IDS.flatMap((id) => {
+      const holder = holderOf(stage, id);
+      const read = holder === null ? undefined : platesOf(holder)[0];
+
+      if (holder === null || read === undefined) {
+        return [];
+      }
+      const frame = frameIn(read.part ?? contentOf(holder), holder, read.box, 2 * dropOverhang());
+
+      return [[holder.getAttribute('data-blok-component') ?? id, frame === null ? 'none' : frame.corner, frame === null ? '—' : frame.box.left - read.box.left, read.corner]];
+    }),
+  });
+
+  // The text column. Editable: the ⋮⋮ handle shows only in an editor that can be edited.
+  const column = measured('Text column', 'The text sits a little inside the content box, as in Notion\'s block. The block box is the content box plus the drop overhang on each side; the plate is the block box a little in, so it reaches past the text on both sides. Select the line for the plate; hover it for the ⋮⋮ handle.', [p('tc1', 'Hover this line, or select it with the button.')], {
+    label: 'Select the line',
+    table: 'Text column',
+    head: ['Measure', 'px'],
+    readOnly: false,
+    select: selectOne('tc1'),
+    read: (stage) => {
+      const holder = holderOf(stage, 'tc1');
+
+      if (holder === null) {
+        return [];
+      }
+      const content = contentOf(holder);
+      const line = content.querySelector<HTMLElement>('[contenteditable]:not([data-blok-mutation-free])') ?? content;
+      const box = asBox(content.getBoundingClientRect());
+      const lineBox = line.getBoundingClientRect();
+      const lineStyle = getComputedStyle(line);
+      const text = { left: lineBox.left + px(lineStyle.paddingLeft) + px(lineStyle.borderLeftWidth), right: lineBox.right - px(lineStyle.paddingRight) - px(lineStyle.borderRightWidth) };
+      const block = { left: box.left - dropOverhang(), right: box.right + dropOverhang() };
+      const plateBox = holder.getAttribute(DATA_ATTR.selected) === 'true' ? platesOf(holder)[0]?.box : undefined;
+      const handle = stage.querySelector(HANDLES[0].selector);
+      const handleBox = handle !== null && isShown(handle) ? handle.getBoundingClientRect() : null;
+      const dash = (value: number | undefined): Cell => value ?? '—';
+
+      return [
+        ['Block box width', block.right - block.left],
+        ['Content box width', width(box)],
+        ['Text column width', text.right - text.left],
+        ['Text into the content box', text.left - box.left],
+        ['Text into the block box', text.left - block.left],
+        ['Plate width', dash(plateBox === undefined ? undefined : width(plateBox))],
+        ['Plate past the text', dash(plateBox === undefined ? undefined : text.left - plateBox.left)],
+        ['Plate inside the block box', dash(plateBox === undefined ? undefined : plateBox.left - block.left)],
+        ['⋮⋮ handle before the text', dash(handleBox === null ? undefined : text.left - handleBox.right)],
+      ];
+    },
+  });
+
+  // The handle fades in on hover: read it after the fade.
+  column.stage.addEventListener('mouseover', () => setTimeout(column.redraw, 300));
+
+  // Picture plates hug the picture at any width.
+  measured('Picture plates', 'A picture or a player shows its plate over the picture and its caption, not over the row: the gap out on every side, and the frame\'s corner plus the gap. A narrow one keeps a narrow plate.', PICTURE_BLOCKS, {
+    label: 'Select both',
+    table: 'Picture plates',
+    head: ['Block', 'Block width', 'Plate width', 'Left', 'Right', 'Top', 'Bottom', 'Frame corner', 'Plate corner'],
+    select: (stage) => selectAll(stage),
+    read: (stage) => PICTURE_BLOCKS.flatMap(({ id = '' }) => {
+      const holder = holderOf(stage, id);
+      const read = holder === null ? undefined : platesOf(holder)[0];
+
+      if (holder === null || read === undefined || read.part === null) {
+        return [];
+      }
+      const part = read.part.getBoundingClientRect();
+      const frame = frameIn(read.part, holder, read.box, 2 * dropOverhang());
+
+      return [[
+        holder.getAttribute('data-blok-component') ?? id,
+        contentOf(holder).getBoundingClientRect().width,
+        width(read.box),
+        part.left - read.box.left,
+        read.box.right - part.right,
+        part.top - read.box.top,
+        read.box.bottom - part.bottom,
+        frame === null ? 'none' : frame.corner,
+        read.corner,
+      ]];
+    }),
+  });
+
+  // Plate parts: one plate per part.
+  measured('Plate parts', 'A block made of separate parts shows one plate per part, and none over the whole block. A database shows one on its title row and one on its view, as in Notion.', database('pd', ['Name', 'Notes'], [['Row one', 'A note'], ['Row two', '']]), {
+    label: 'Select the database',
+    table: 'Plate parts',
+    head: ['Part', 'Width', 'Height', 'Corner', 'Gap above'],
+    select: selectOne('pd'),
+    read: (stage) => {
+      const holder = holderOf(stage, 'pd');
+      const plates = holder === null || holder.getAttribute(DATA_ATTR.selected) !== 'true' ? [] : platesOf(holder);
+
+      return plates.map((read, index) => [`Part ${index + 1}`, width(read.box), height(read.box), read.corner, index === 0 ? '—' : read.box.top - plates[index - 1].box.bottom]);
+    },
+  });
+
+  // Page link plate.
+  measured('Page link plate', 'A page link\'s plate is its row with a ring around it, not the whole block.', PAGE_LINK_BLOCKS, {
+    label: 'Select the link',
+    table: 'Page link plate',
+    head: ['Measure', 'px'],
+    select: selectOne('pl1'),
+    read: (stage) => {
+      const holder = holderOf(stage, 'pl1');
+      const row = holder === null ? null : contentOf(holder).querySelector('a');
+      const read = holder === null || holder.getAttribute(DATA_ATTR.selected) !== 'true' ? undefined : platesOf(holder)[0];
+
+      if (row === null || read === undefined) {
+        return [];
+      }
+      const box = row.getBoundingClientRect();
+
+      return [
+        ['Row height', box.height],
+        ['Ring top', box.top - read.box.top],
+        ['Ring right', read.box.right - box.right],
+        ['Ring bottom', read.box.bottom - box.bottom],
+        ['Ring left', box.left - read.box.left],
+      ];
+    },
+  });
+
+  // Lasso.
+  const lassoSection = section(root, 'Lasso', 'Drag from the margin beside the blocks of the first section. The rectangle takes the plate\'s color, square corners and a clear border. It sits over the plates, so where they overlap the tint doubles.');
   const lassoReadout = el('div', 'hg-swatches');
 
   lassoSection.append(lassoReadout);
@@ -479,8 +839,8 @@ export const renderHighlightGallery = ({ container, mount }: { container: HTMLEl
 
   refreshers.push(readLasso);
 
-  // 3. Text selection.
-  const textSection = section(root, HIGHLIGHT_SECTIONS[2], 'Selected text takes a translucent blue and keeps its own color. While a menu has the focus, a fake selection keeps the same look.');
+  // Text selection.
+  const textSection = section(root, 'Text selection', 'Selected text takes a translucent blue and keeps its own color. While a menu has the focus, the text keeps a gray fake selection instead, as in Notion. Both colors are read from the page.');
   const textBar = el('div', 'hg-bar');
   const textReadout = el('div', 'hg-swatches');
   const textSpecimen = stageFor(textSection, [p('t1', 'Select a word in this line to see the text selection.')]);
@@ -504,12 +864,13 @@ export const renderHighlightGallery = ({ container, mount }: { container: HTMLEl
     const line = textSpecimen.stage.querySelector(`[${DATA_ATTR.elementContent}]`);
     const fake = textSpecimen.stage.querySelector(`[${DATA_ATTR.fakeBackground}]`);
     const native = line === null ? '' : getComputedStyle(line, '::selection').backgroundColor;
-    const chips = [swatch(native, `Native selection ${native}`)];
+    const chips = [swatch(native, `Text selection (--blok-blue-fill-text-selection-overlay) ${native}`)];
 
     if (fake !== null) {
-      const color = getComputedStyle(fake).backgroundColor;
+      // The fake selection paints with an inset box-shadow, not a background.
+      const color = /rgba?\([^)]*\)/.exec(getComputedStyle(fake).boxShadow)?.[0] ?? 'none';
 
-      chips.push(swatch(color, `Fake selection ${color}`));
+      chips.push(swatch(color, `Fake selection (--blok-gray-fill-soft-overlay) ${color}`));
     }
     textReadout.replaceChildren(...chips);
   };
@@ -539,8 +900,8 @@ export const renderHighlightGallery = ({ container, mount }: { container: HTMLEl
   textSection.append(textReadout);
   refreshers.push(readText);
 
-  // 4. Hover. Editable: a read-only to-do box takes no hover.
-  const hover = section(root, HIGHLIGHT_SECTIONS[3], 'No block ever takes a hover fill. A part that acts like a row or a button does: a page link, a file row, a bookmark card, a contents row, a breadcrumb crumb, the toggle arrow and an empty to-do box. A page mention takes its own gray. Hover them below.');
+  // Hover. Editable: a read-only to-do box takes no hover.
+  const hover = section(root, 'Hover', 'No block ever takes a hover fill. A part that acts like a row or a button does: a page link, a file row, a bookmark card, a contents row, a breadcrumb crumb, the toggle arrow and an empty to-do box. A page mention takes its own gray. Hover them below.');
   const hoverReadout = el('div', 'hg-swatches');
 
   stageFor(hover, HOVER_BLOCKS, false);
@@ -551,14 +912,30 @@ export const renderHighlightGallery = ({ container, mount }: { container: HTMLEl
     hoverReadout.replaceChildren(swatch(fill, `Row hover fill ${fill}`));
   });
 
-  // 5. Drag and drop, drawn still with the attributes the drag controller sets.
-  const drag = section(root, HIGHLIGHT_SECTIONS[4], 'The drop line is 4px, in the gap just outside the block, with a notch in the page color where a list line starts. A side line marks a column drop. The container a drop lands in takes a light tint. The ghost is a clone of each dragged block, see-through, with no shadow.');
+  // Only the innermost controls show. Editable: a read-only editor shows no + or ⋮⋮.
+  const innermost = section(root, 'Only the innermost controls', 'Hovering a part that shows its own + and ⋮⋮, such as a database row, hides the outer block\'s. Only one set ever shows. Nested blocks in a container share one toolbar, so they show one set too. Hover a row below.');
+  const innermostReadout = el('p', 'hg-readout');
+  const innermostSpecimen = stageFor(innermost, database('ic', ['Name'], [['Hover this row']]), false);
+  const readHandles = (): void => {
+    const shown = HANDLES.flatMap(({ selector, name }) => [...innermostSpecimen.stage.querySelectorAll(selector)].filter(isShown).map(() => name));
+
+    innermostReadout.textContent = `${shown.length} ⋮⋮ showing${shown.length === 0 ? '' : `: ${shown.join(', ')}`}.`;
+  };
+
+  innermostReadout.setAttribute('role', 'status');
+  innermost.append(innermostReadout);
+  innermostSpecimen.stage.addEventListener('mouseover', () => setTimeout(readHandles, 300));
+  refreshers.push(readHandles);
+
+  // Drag and drop, drawn still with the attributes the drag controller sets.
+  const drag = section(root, 'Drag and drop', 'Every drop paint spans the block box: the content box plus the drop overhang on each side. The drop line sits just outside the block, with a notch in the page color at its start. The side bar for a column drop is as tall as the block, its outer edge out past the block box. A drop into an empty toggle fills its block box, square, and draws nothing else. A side drop tints its container. The ghost is a see-through clone.');
   const dragReadout = el('div', 'hg-swatches');
+  const dragTable = readoutTable('Drop paint');
   const dragSpecimen = stageFor(drag, DRAG_BLOCKS);
   const ghostSlot = el('div', 'hg-ghost-slot');
   const tint = new DropParentTint();
 
-  drag.append(dragReadout, ghostSlot);
+  drag.append(dragReadout, dragTable, ghostSlot);
   const indicate = (id: string, edge: string, lead = false): void => {
     const holder = holderOf(dragSpecimen.stage, id);
 
@@ -575,19 +952,82 @@ export const renderHighlightGallery = ({ container, mount }: { container: HTMLEl
       holder.setAttribute('data-drop-indicator-lead', '');
     }
   };
+  /** The drop line, side bar and drop-into fill, measured against the block box. */
+  const readDrops = (): Cell[][] => {
+    const overhang = dropOverhang();
+    const blockBox = (holder: HTMLElement): Box => {
+      const box = asBox(contentOf(holder).getBoundingClientRect());
+
+      return { ...box, left: box.left - overhang, right: box.right + overhang };
+    };
+    const [lineHolder, barHolder, intoHolder] = ['d1', 'd5', 'd7'].map((id) => holderOf(dragSpecimen.stage, id));
+    const rows: Cell[][] = [];
+
+    if (lineHolder !== null) {
+      const line = pseudoBox(lineHolder, '::before');
+      const notch = /(-?[\d.]+)px/.exec(getComputedStyle(lineHolder, '::before').boxShadow);
+
+      if (line !== null) {
+        rows.push(
+          ['Drop line width', width(line)],
+          ['Its block box width (line)', width(blockBox(lineHolder))],
+          ['Drop line thickness', height(line)],
+          ['Drop line notch', Math.abs(px(notch?.[1] ?? ''))],
+          ['Drop line below the block', line.top - lineHolder.getBoundingClientRect().bottom]
+        );
+      }
+    }
+    if (barHolder !== null) {
+      const bar = pseudoBox(barHolder, '::before');
+
+      if (bar !== null) {
+        rows.push(
+          ['Side bar height', height(bar)],
+          ['Its block height (bar)', barHolder.getBoundingClientRect().height],
+          ['Side bar width', width(bar)],
+          ['Side bar out of the block box', blockBox(barHolder).left - bar.left]
+        );
+      }
+    }
+    if (intoHolder !== null) {
+      const fill = pseudoBox(intoHolder, '::before');
+      const box = blockBox(intoHolder);
+      const others = pseudoBox(intoHolder, '::after') === null && !intoHolder.hasAttribute('data-drop-indicator-lead');
+
+      if (fill !== null) {
+        rows.push(
+          ['Drop-into fill width', width(fill)],
+          ['Its block box width (fill)', width(box)],
+          ['Drop-into fill height', height(fill)],
+          ['Its block height (fill)', intoHolder.getBoundingClientRect().height],
+          ['Drop-into fill corner', px(getComputedStyle(intoHolder, '::before').borderTopLeftRadius)],
+          ['Drop-into other paint', others ? 'none' : 'some']
+        );
+      }
+    }
+
+    return rows;
+  };
   const drawDrag = (): void => {
     indicate('d1', 'bottom');
     indicate('d3', 'bottom', true);
     indicate('d5', 'left');
+    indicate('d7', 'into');
     tint.show(holderOf(dragSpecimen.stage, 'd6'));
+    fillTable(dragTable, ['Measure', 'px'], readDrops());
     const line = holderOf(dragSpecimen.stage, 'd1');
     const lineStyle = line === null ? null : getComputedStyle(line, '::before');
     const parent = holderOf(dragSpecimen.stage, 'd6');
     const parentStyle = parent === null ? null : getComputedStyle(parent, '::after');
+    const into = holderOf(dragSpecimen.stage, 'd7');
+    const intoStyle = into === null ? null : getComputedStyle(into, '::before');
     const chips: HTMLElement[] = [];
 
     if (lineStyle !== null) {
-      chips.push(swatch(lineStyle.backgroundColor, `Drop line ${lineStyle.backgroundColor}, ${lineStyle.height} thick`));
+      chips.push(swatch(lineStyle.backgroundColor, `Drop line ${lineStyle.backgroundColor}`));
+    }
+    if (intoStyle !== null) {
+      chips.push(swatch(intoStyle.backgroundColor, `Drop-into fill ${intoStyle.backgroundColor}`));
     }
     if (parentStyle !== null) {
       chips.push(swatch(parentStyle.backgroundColor, `Container tint ${parentStyle.backgroundColor}, corner ${parentStyle.borderTopLeftRadius}`));
@@ -614,8 +1054,58 @@ export const renderHighlightGallery = ({ container, mount }: { container: HTMLEl
   void dragSpecimen.ready.then(() => requestAnimationFrame(drawDrag));
   refreshers.push(drawDrag);
 
-  // 6. Jump to a block.
-  const jump = section(root, HIGHLIGHT_SECTIONS[5], 'A link to a block scrolls to it and selects it: the plate fades in and stays. A jump that does not select shows the plate for a moment. Undo and redo never flash.');
+  // Database cell selection. Editable: a read-only grid takes no range.
+  // One row: the fill handle shows only on a one-row range.
+  const cellIds = { from: ['cs-r0', 'cs-c1'], to: ['cs-r0', 'cs-c2'] };
+  const cellOf = (stage: HTMLElement, [row, column]: string[]): HTMLElement | null => stage.querySelector<HTMLElement>(`[data-blok-database-table-row][data-row-id="${row}"] [role="gridcell"][data-property-id="${column}"]`);
+
+  measured('Database cell selection', 'A drag across database cells selects them as in Notion: every cell takes a light blue fill, the start cell a ring with a small corner, the range a thin box, and a round handle sits on the range\'s corner.', database('cs', ['Name', 'Notes', 'More'], [['Row one', 'one', 'a'], ['Row two', 'two', 'b']]), {
+    label: 'Select cells',
+    table: 'Cell selection',
+    head: ['Measure', 'Value'],
+    readOnly: false,
+    select: (stage) => {
+      const from = cellOf(stage, cellIds.from);
+      const to = cellOf(stage, cellIds.to);
+
+      if (from !== null && to !== null) {
+        dragCells(from, to);
+      }
+    },
+    read: (stage) => {
+      const start = cellOf(stage, cellIds.from);
+      const end = cellOf(stage, cellIds.to);
+      const handle = stage.querySelector('[data-blok-database-table-fill-handle]');
+
+      if (start === null || end === null || handle === null || start.getAttribute('aria-selected') !== 'true') {
+        return [];
+      }
+      const style = getComputedStyle(start);
+      const range = getComputedStyle(start, '::after');
+      const ring = /(-?[\d.]+)px\s+(-?[\d.]+)px\s+(-?[\d.]+)px\s+(-?[\d.]+)px/.exec(style.boxShadow);
+      const dot = handle.getBoundingClientRect();
+      const endBox = end.getBoundingClientRect();
+      const endStyle = getComputedStyle(end);
+      // The ring's corner: the cell's grid line is outside it.
+      const corner = { right: endBox.right - px(endStyle.borderRightWidth), bottom: endBox.bottom - px(endStyle.borderBottomWidth) };
+      const dotStyle = getComputedStyle(handle);
+
+      return [
+        ['Cell fill', /rgba?\([^)]*\)/.exec(style.backgroundImage)?.[0] ?? 'none'],
+        ['Start cell ring', px(ring?.[4] ?? '')],
+        ['Start cell corner', px(style.borderTopLeftRadius)],
+        ['Range box line', px(range.borderTopWidth)],
+        ['Range box corner', px(range.borderTopLeftRadius)],
+        ['Handle width', dot.width],
+        ['Handle height', dot.height],
+        ['Handle corner', dotStyle.borderTopLeftRadius],
+        ['Handle off the range corner', Math.hypot(dot.left + dot.width / 2 - corner.right, dot.top + dot.height / 2 - corner.bottom)],
+      ];
+    },
+  });
+
+  // Jump to a block.
+  const jump = section(root, 'Jump to a block', 'A link to a block scrolls to it and selects it: the plate fades in and stays. A jump that does not select shows the plate for a moment. Undo and redo never flash.');
   const jumpBar = el('div', 'hg-bar');
   const jumpReadout = el('p', 'hg-readout');
   const jumpSpecimen = stageFor(jump, JUMP_BLOCKS);
@@ -652,8 +1142,8 @@ export const renderHighlightGallery = ({ container, mount }: { container: HTMLEl
   jump.insertBefore(jumpBar, jumpSpecimen.stage);
   jump.append(jumpReadout);
 
-  // 7. Notion reference.
-  const reference = section(root, HIGHLIGHT_SECTIONS[6], 'Notion reference: highlights Blok does not draw yet, as Notion draws them.');
+  // Notion reference.
+  const reference = section(root, 'Notion reference', 'Notion reference: highlights Blok does not draw yet, as Notion draws them.');
   const referenceTable = el('table', 'gg-table hg-table');
   const referenceHead = el('tr');
 
@@ -669,8 +1159,8 @@ export const renderHighlightGallery = ({ container, mount }: { container: HTMLEl
   }
   reference.append(referenceTable);
 
-  // 8. Tokens.
-  const tokens = section(root, HIGHLIGHT_SECTIONS[7], 'Every highlight value, read from Blok\'s stylesheets. Now is the value on this page in its current theme.');
+  // Tokens.
+  const tokens = section(root, 'Tokens', 'Every highlight value, read from Blok\'s stylesheets. Now is the value on this page in its current theme.');
   const tokenTable = el('table', 'gg-table hg-table');
 
   tokens.append(tokenTable);

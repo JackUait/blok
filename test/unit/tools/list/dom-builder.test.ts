@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { PLACEHOLDER_CLASSES, PLACEHOLDER_FOCUS_ONLY_CLASSES } from '../../../../src/components/utils/placeholder';
 import {
   buildListItem,
   buildWrapper,
@@ -192,6 +193,17 @@ describe('dom-builder', () => {
   });
 
   describe('buildChecklistContent', () => {
+    it('shows an empty to-do placeholder only while it is focused, as Notion does', () => {
+      const context = createContext({
+        data: { text: '', style: 'checklist', checked: false, depth: 0 },
+      });
+
+      const text = buildChecklistContent(context).querySelector<HTMLElement>('[data-blok-testid="list-checklist-content"]');
+
+      expect(text?.className.split(' ')).toEqual(expect.arrayContaining(PLACEHOLDER_FOCUS_ONLY_CLASSES));
+      expect(PLACEHOLDER_CLASSES.filter(cls => !PLACEHOLDER_FOCUS_ONLY_CLASSES.includes(cls)).some(cls => text?.classList.contains(cls))).toBe(false);
+    });
+
     it('creates checkbox input', () => {
       const context = createContext({
         data: { text: '', style: 'checklist', checked: false, depth: 0 },

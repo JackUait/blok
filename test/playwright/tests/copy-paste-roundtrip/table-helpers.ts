@@ -376,7 +376,9 @@ export const rectangleSelectBlock = async (page: Page, blockId: string): Promise
   const editor = await box(page.locator(`#${HOLDER_ID}`), 'editor');
   const target = await box(tableLocator(page, blockId), 'block');
 
-  await page.mouse.move(editor.x - 20, target.y - 4);
+  // Start inside the block's own top: holders touch (block-gaps.css), so a
+  // start above it would take the block above too.
+  await page.mouse.move(editor.x - 20, target.y + 4);
   await page.mouse.down();
   await page.mouse.move(editor.x + 60, target.y + target.height - 10, { steps: 15 });
   await page.mouse.up();

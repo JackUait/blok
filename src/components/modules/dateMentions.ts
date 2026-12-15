@@ -12,6 +12,8 @@ import { applyDateDisplayChange, formatDateDisplay, HOUR_CYCLES } from '../../to
 import type { CellEditorHandle } from '../../tools/database/cells/types';
 import { loadSheet } from '../utils/lazy-styles';
 import { DateMentionCard } from '../ui/date-mention-card';
+import { PERSON_MENTION_ATTR } from '../../shared/person-mention';
+import { PERSON_CHIP_SELECTOR } from './personMentions';
 
 /** A chip with no Date format shows the relative one: Notion's "@today" stores `relative`. */
 const displayOf = (chip: Element): DateDisplay => ({
@@ -35,7 +37,13 @@ export class DateMentions extends Module {
   private observer: MutationObserver | null = null;
   private picker: CellEditorHandle | null = null;
 
-  private readonly card = new DateMentionCard((chip) => this.text(chip, { ...displayOf(chip), dateFormat: 'full' }));
+  // Notion's card shows the form the chip does not: the full date under a
+  // relative label, the relative day under any other format.
+  private readonly card = new DateMentionCard((chip) => {
+    const display = displayOf(chip);
+
+    return this.text(chip, { ...display, dateFormat: display.dateFormat === 'relative' ? 'full' : 'relative' });
+  });
 
   public prepare(): void {
     const wrapper = this.Blok.UI.nodes.wrapper;
@@ -45,7 +53,7 @@ export class DateMentions extends Module {
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: [DATE_MENTION_ATTR, ...Object.values(DISPLAY_ATTRS)],
+      attributeFilter: [DATE_MENTION_ATTR, PERSON_MENTION_ATTR, ...Object.values(DISPLAY_ATTRS)],
     });
     this.sync();
     this.listeners.on(wrapper, 'mouseover', (event: Event) => {
@@ -105,13 +113,21 @@ export class DateMentions extends Module {
       return;
     }
     const wrapper = this.Blok.UI.nodes.wrapper;
+    const people: HTMLElement[] = [];
 
-    for (const chip of wrapper.querySelectorAll<HTMLElement>(`time[${DATE_MENTION_ATTR}]`)) {
+    // One scan for both kinds of chip: this observer runs on every keystroke.
+    for (const chip of wrapper.querySelectorAll<HTMLElement>(`time[${DATE_MENTION_ATTR}], ${PERSON_CHIP_SELECTOR}`)) {
       // A nested editor paints its own.
-      if (chip.closest(`[${DATA_ATTR.editor}]`) === wrapper) {
+      if (chip.closest(`[${DATA_ATTR.editor}]`) !== wrapper) {
+        continue;
+      }
+      if (chip.tagName === 'TIME') {
         this.paint(chip, this.text(chip, displayOf(chip)) ?? chip.getAttribute(DATE_MENTION_ATTR) ?? '');
+      } else {
+        people.push(chip);
       }
     }
+    this.Blok.PersonMentions.paint(people);
   }
 
   private paint(painted: HTMLElement, label: string): void {

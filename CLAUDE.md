@@ -193,7 +193,9 @@ The law applies to **tags and downstream parsing too**, not just attributes:
 - **Flat children** (`data-blok-depth`): a selected parent and its children are one plate. The pieces meet with square corners, and each spans the parent's column. Delete and copy take the children too, so Escape or the handle on a parent paints them.
 - A table's plate is the grid a user sees. A line in a table cell keeps its own box.
 - **Plate parts**: a block made of separate parts marks its tool root `data-blok-plate-parts` and each part `data-blok-plate-part` (one level of nesting allowed). Core then draws one plate per part, 2px inside it, and none over the whole block. The database uses it: one plate on its title row and one on its view, as in Notion.
-- Colour `--blok-blue-fill-selection-overlay`, `rgba(35,131,226,0.14)` in both themes. Corner: a flat 4.
+- Colour `--blok-blue-fill-selection-overlay`, `rgba(35,131,226,0.14)` in both themes. Corner: corner rule 7.
+- **Framed tools**: a tool with a rounded frame declares `static frameRadius` and marks its root `data-blok-frame-spans` while the frame spans the column. A frame sits on the text edge, `--blok-frame-inset` inside the content box.
+- **Pictures and players** (image, video, embed; USER, 2026-12-15): the plate covers the picture with its caption, not the row: the frame plus 6 on every side. `hugPlate` (`src/components/utils/plate-hug.ts`) makes that box a hugging plate part (`data-blok-plate-hug`). A tool that keeps the flat 4 over its card marks its root `data-blok-plate-flat`.
 - **Motion**: fades in 200ms ease and out 200ms ease. A deselected block's content keeps `data-blok-plate="out"` for the fade, then drops it, so idle blocks have no layer. Reduced motion: no fade.
 - The marks come from `src/components/utils/block-neighbors.ts` (`data-blok-plate-*`, `data-blok-precedes`). Never pair holders with `+` or `~`.
 - `test/unit/architecture/selected-paint-own-block-law.test.ts` scans every stylesheet and TS class string.
@@ -242,10 +244,14 @@ Every highlight on a block is one of these kinds, measured from Notion (USER, 20
 1. **Selection plate**: says "this block is selected". One blue plate over the block. Box, colour and motion are in the Block selection paint law above.
 2. **Flash**: says "look here" when a jump does not select. It is the plate, shown for 750ms (`flashBlock`). A jump that selects (a link to a block, `scrollToBlock`) shows only the selection. Undo shows nothing.
 3. **Lasso rectangle**: the plate's colour, a 1px clear border, square corners, drawn over the plates. The gutter hides while it runs.
-4. **Text selection**: `--blok-selection-inline`, `rgba(35,131,226,0.28)` in both themes. The fake selection a menu keeps is the same colour.
+4. **Text selection**: `--blok-blue-fill-text-selection-overlay`, `rgba(35,131,226,0.28)` in both themes. The fake selection a menu keeps is gray (USER 2026-12-15): Notion's `--blok-gray-fill-soft-overlay`, `rgba(42,28,0,0.07)` light and `rgba(255,255,235,0.1)` dark.
 5. **Hover**: see Hover below. A block never takes a hover paint; only its row-like parts do.
-6. **Drag**: the ghost is a clone at 0.4. The dragged blocks stay in place at full ink, with their plates hidden. The drop line is 4px of `rgba(35,131,226,0.43)` with a 2px notch in the page colour at its start. A drop into a block fills it with the plate's colour, square. After a drop the moved blocks are selected.
-7. **Rules for kinds Blok does not draw yet**, so a new feature starts from them: comments are yellow `rgb(255,203,0)` (rest 0.12 fill + 2px underline at 0.35; hovered or open 0.24 + solid underline; resolved nothing). A synced block shows a 2px `#f3ddcb` (dark `#53361f`) border, corner 6, only while the caret is in it. A table cell range is a 2px blue ring, corner 2, no fill.
+6. **Drag** (USER, 2026-12-15): as in Notion. The ghost is a clone at 0.4 that keeps the spot it was grabbed at under the pointer, with no offset; Blok's "+N" children badge stays. The dragged blocks stay in place at full ink, with their plates hidden. Every drop paint spans the block box: the content box plus 6px on each side.
+   - The drop line is 4px of `--blok-blue-line-drop` (`rgba(35,131,226,0.43)`), the block box wide, just outside the holder's top or bottom edge, with a 2px notch in the page colour at its start.
+   - The side bar is 4px wide, its outer edge 8px out of the block box, as tall as the holder (or the column row).
+   - A drop into a block (an empty toggle of any kind, open or closed, or an empty tab) fills the block box with the plate's colour (`--blok-blue-fill-selection-overlay`), square, and draws nothing else: no line, no side bar, no tint. The top of a toggle's title still drops above it.
+   - A side drop tints its container (`--blok-blue-fill-hover-overlay`), as Blok always did. After a drop the moved blocks are selected.
+7. **Rules for kinds Blok does not draw yet**, so a new feature starts from them: comments are yellow `rgb(255,203,0)` (rest 0.12 fill + 2px underline at 0.35; hovered or open 0.24 + solid underline; resolved nothing). A synced block shows a 2px `#f3ddcb` (dark `#53361f`) border, corner 6, only while the caret is in it. A database table cell range is Notion's (research/live-db-views-1.md): each cell in the range takes the 0.07 blue fill (`--blok-blue-fill-cell-selection-overlay`), the anchor cell an inset 2px ring (`--blok-blue-line-accent`; Notion measured `rgb(39,131,222) 0 0 0 2px inset`) with corner 2, and a range of several cells a 1px box. The fill handle is ringed in the same blue. Box-selected board cards and a selected list row take the `--blok-blue-fill-selection-overlay` plate, 2px in.
 
 - Every value lives in a token in `src/styles/colors.css`. Never write a highlight colour by hand.
 - Notion's numbers and the evidence: `~/Packages/.blok-undo/highlight-lab/rules.md`. The playground's Design System → Highlights page shows each kind live.
@@ -257,6 +263,7 @@ A block never takes a hover fill, shadow or outline (Notion). Hovering a block s
 - A part that acts like a row or button takes `--blok-fill-hover-overlay`: a page or page-link row, a file row, a contents row, a breadcrumb crumb, the toggle arrow, an unchecked to-do box.
 - A page mention takes `--blok-fill-mention-hover-overlay` plus a 3px spread of it. Date mentions, equations, inline code, list markers and plain links take no fill.
 - No focus ring on a block. An empty line shows its placeholder only while focused.
+- Only the innermost block's controls show; an outer block's + and ⋮⋮ hide while a part inside shows its own (USER 2026-12-15). A part with its own + and ⋮⋮ carries `data-blok-own-controls` (`DATA_ATTR.ownControls`); `gutter-controls-innermost-law.spec.ts` hovers each case.
 - `test/playwright/tests/ui/hover-paint-law.spec.ts` hovers every tool. `test/unit/architecture/hover-paint-coverage-law.test.ts` fails when a block tool is missing from its registry (`test/playwright/fixtures/hover-paint-fixtures.ts`).
 - Kept on purpose: the toggle arrow tints when the pointer is anywhere on the title row (USER, 2026-08-19), and the spacer's dashed outline (exempt in the law).
 
@@ -322,7 +329,7 @@ The space between blocks follows Notion (USER, 2026-12-11), measured pair by pai
    - Under a paragraph or toggle heading a first child never closes up, even a list item.
    - A list item pairs with its tree neighbour: the sibling above it, or its parent if it is the first child. Not with the last line of that sibling's children.
    - A column list nests like any other child (USER, 2026-12-14). Under a paragraph or list item it starts one indent step in and keeps its 46px gutter. Its own blocks keep their own spaces.
-6. **Side to side.** List text starts 30px in, and each nested level adds 32. A numbered item keeps its text at 30 whatever its number: 10. and 100. hang out to the left (USER, 2026-12-14). Toggle children start 2px past the title text. The quote bar sits on the text edge, with the text 22px past it. A callout's card starts on the text edge (USER, 2026-12-14). A callout's text starts 45px in; its emoji is 16.8px, in a 20x26 box 16.59px in. A picture is 704px wide. A paragraph's child starts 30px in per level (USER, 2026-12-14), set by `--blok-block-indent-step`. Dragging sideways steps by the same indent the block will land at (USER, 2026-12-14).
+6. **Side to side.** The text column is 8px into Notion's 720 block and 704 wide, as in Notion (USER, 2026-12-15): the content box is 708 (`--max-width-content`) and text sits 2px inside it. The ⋮⋮ handle ends 18px before the text. List text starts 30px in, and each nested level adds 32. A numbered item keeps its text at 30 whatever its number: 10. and 100. hang out to the left (USER, 2026-12-14). Toggle children start 2px past the title text. The quote bar sits on the text edge, with the text 22px past it. A callout's card starts on the text edge (USER, 2026-12-14). A callout's text starts 45px in; its emoji is 16.8px, in a 20x26 box 16.59px in. A picture is 704px wide. A paragraph's child starts 30px in per level (USER, 2026-12-14), set by `--blok-block-indent-step`. Dragging sideways steps by the same indent the block will land at (USER, 2026-12-14).
 7. **Captions.** An empty caption takes no room until the caption button opens it. Caption text sits 7.5px under the picture.
    - Video, audio, embed and file captions follow Notion too (USER, 2026-12-14). The caption's line starts 5.95px under the frame or card. The audio caption sits under the card, not inside it.
    - From the caption's line to the next paragraph's line: video 22.255, audio and embed 22.45, file 14.45.
@@ -345,7 +352,7 @@ Every rounded thing in Blok, now and in future, takes its corner from these rule
 4. **Fields are 7** at any height (a 6 fill inside a 1px line).
 5. **Pills stay pills**: chips, status labels, switches, avatars, colour dots. A button is never a pill; it takes rule 3.
 6. **Blocks are 10** (code, bookmark, callout, board cards, media). The tabs block frame is 16.
-7. **The selected-block tint is a flat 4**, whatever the block's own frame.
+7. **The selection plate shares a centre with the block's frame** (USER, 2026-12-15). Over a rounded frame (card, picture, player), the plate's corner is the frame's corner plus the gap between them, 6: a 10 frame gets 16, the tabs' 16 gets 22. A picture or player's plate hugs it at any width, so its corner is always frame + 6. A table's plate is its grid, so 0. Every other plate is 4. Bookmark and audio keep 4, as in Notion (USER, 2026-12-15).
 8. **Checkboxes are 1.5.**
 9. **Like parts share one corner.** Repeated parts of the same kind and size in one card (tiles, tabs, a row's buttons) all take the smallest corner any of them gets, so a grid never rounds its edge tiles differently.
 

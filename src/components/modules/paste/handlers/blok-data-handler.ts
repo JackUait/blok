@@ -457,7 +457,11 @@ export class BlokDataHandler extends BasePasteHandler implements PasteHandler {
   private withResolvedTool(entry: BlokClipboardBlock): BlokClipboardBlock {
     const { Tools } = this.Blok;
     const isStub = entry.tool === Tools.stubTool;
-    const payload = entry.data as { type?: unknown; data?: unknown } | undefined;
+    const raw = entry.data as { type?: unknown; data?: unknown; savedData?: unknown } | undefined;
+    // A stub copied before any save still holds its own data: the block sits in savedData.
+    const payload = isStub && typeof raw?.savedData === 'object' && raw.savedData !== null
+      ? raw.savedData as { type?: unknown; data?: unknown }
+      : raw;
 
     if (isStub && (typeof payload?.type !== 'string' || typeof payload.data !== 'object' || payload.data === null)) {
       return entry;

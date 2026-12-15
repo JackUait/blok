@@ -234,7 +234,7 @@ describe('parseNotionBlocksV3', () => {
       );
 
       expect(out).toEqual([
-        { id: 'c', tool: 'code', data: { code: 'const x = 1;', language: 'javascript', lineNumbers: false } },
+        { id: 'c', tool: 'code', data: { code: 'const x = 1;', language: 'javascript' } },
       ]);
     });
 
@@ -311,10 +311,10 @@ describe('parseNotionBlocksV3', () => {
       expect(out?.[0].data).toEqual({ emoji: '⚠️', textColor: 'blue', backgroundColor: null });
     });
 
-    it('defaults the emoji and leaves colours null when format is absent', () => {
+    it('shows no icon and leaves colours null when format is absent', () => {
       const out = parseNotionBlocksV3(v3(value('cl', 'callout', { properties: title(['x']) })));
 
-      expect(out?.[0].data).toEqual({ emoji: '💡', textColor: null, backgroundColor: null });
+      expect(out?.[0].data).toEqual({ emoji: '', textColor: null, backgroundColor: null });
     });
 
     it('treats default_background as no colour', () => {
@@ -327,7 +327,7 @@ describe('parseNotionBlocksV3', () => {
 
     it('clamps a callout colour outside Blok\'s preset palette to null', () => {
       const out = parseNotionBlocksV3(
-        v3(value('cl', 'callout', { properties: title(['x']), format: { page_icon: '💡', block_color: 'teal_background' } }))
+        v3(value('cl', 'callout', { properties: title(['x']), format: { page_icon: '💡', block_color: 'cyan_background' } }))
       );
 
       expect(out?.[0].data).toEqual({ emoji: '💡', textColor: null, backgroundColor: null });
@@ -402,12 +402,12 @@ describe('parseNotionBlocksV3', () => {
   });
 
   describe('inline equation & page mention (phase 5)', () => {
-    it('renders an inline equation as inline code carrying the LaTeX', () => {
+    it('renders an inline equation as Blok\'s equation mark carrying the LaTeX', () => {
       const out = parseNotionBlocksV3(
         v3(value('a', 'text', { properties: title(['x is '], ['⁍', [['e', 'x^2']]]) }))
       );
 
-      expect(out?.[0].data.text).toBe('x is <code>x^2</code>');
+      expect(out?.[0].data.text).toBe('x is <span data-latex="x^2"></span>');
     });
 
     it('escapes HTML-special characters inside the equation LaTeX', () => {
@@ -415,7 +415,7 @@ describe('parseNotionBlocksV3', () => {
         v3(value('a', 'text', { properties: title(['⁍', [['e', 'a < b & c']]]) }))
       );
 
-      expect(out?.[0].data.text).toBe('<code>a &lt; b &amp; c</code>');
+      expect(out?.[0].data.text).toBe('<span data-latex="a &lt; b &amp; c"></span>');
     });
 
     it('still applies formatting marks around an inline equation', () => {
@@ -423,7 +423,7 @@ describe('parseNotionBlocksV3', () => {
         v3(value('a', 'text', { properties: title(['⁍', [['e', 'x^2'], ['b']]]) }))
       );
 
-      expect(out?.[0].data.text).toBe('<b><code>x^2</code></b>');
+      expect(out?.[0].data.text).toBe('<b><span data-latex="x^2"></span></b>');
     });
 
     it('keeps the page ID instead of a title or URL when the page is in the payload', () => {
@@ -696,7 +696,7 @@ describe('parseNotionBlocksV3', () => {
         v3Tree(
           value('tb', 'table', {
             content: ['r1', 'r2'],
-            format: { table_block_column_order: ['A', 'B'], table_block_row_header: true },
+            format: { table_block_column_order: ['A', 'B'], table_block_column_header: true },
           }),
           value('r1', 'table_row', { properties: { A: [['H1']], B: [['H2']] }, parent_id: 'tb' }),
           value('r2', 'table_row', { properties: { A: [['a']], B: [['b']] }, parent_id: 'tb' })
@@ -993,12 +993,12 @@ describe('parseNotionBlocksV3', () => {
   });
 
   describe('inline date & user mention (phase 6)', () => {
-    it('renders an inline date mention as plain text without leaking the placeholder glyph', () => {
+    it('renders an inline date as Blok\'s date mention without leaking the placeholder glyph', () => {
       const out = parseNotionBlocksV3(
         v3(value('a', 'text', { properties: title(['due '], ['‣', [['d', { type: 'date', start_date: '2026-06-22' }]]]) }))
       );
 
-      expect(out?.[0].data.text).toBe('due 2026-06-22');
+      expect(out?.[0].data.text).toBe('due <time data-blok-date="2026-06-22">June 22, 2026</time>');
     });
 
     it('renders a date range with start/end and times', () => {
@@ -1013,7 +1013,9 @@ describe('parseNotionBlocksV3', () => {
         )
       );
 
-      expect(out?.[0].data.text).toBe('2026-06-22 09:00 → 2026-06-23 17:00');
+      expect(out?.[0].data.text).toBe(
+        '<time data-blok-date="2026-06-22T09:00/2026-06-23T17:00">June 22, 2026 09:00 → June 23, 2026 17:00</time>'
+      );
     });
 
     it('still applies formatting marks around an inline date', () => {
@@ -1021,7 +1023,7 @@ describe('parseNotionBlocksV3', () => {
         v3(value('a', 'text', { properties: title(['‣', [['d', { type: 'date', start_date: '2026-06-22' }], ['b']]]) }))
       );
 
-      expect(out?.[0].data.text).toBe('<b>2026-06-22</b>');
+      expect(out?.[0].data.text).toBe('<b><time data-blok-date="2026-06-22">June 22, 2026</time></b>');
     });
 
     it('drops a malformed date mention (non-object / missing arg) without leaking the glyph', () => {
@@ -1092,7 +1094,7 @@ describe('parseNotionBlocksV3', () => {
   });
 
   describe('media alignment / caption / crop (phase 6)', () => {
-    it('preserves left/right image alignment but omits the center default', () => {
+    it('preserves the image alignment Notion names, center too', () => {
       const left = parseNotionBlocksV3(
         v3(value('im', 'image', { properties: { source: [['https://x.test/i.png']] }, format: { block_alignment: 'left' } }))
       );
@@ -1101,10 +1103,10 @@ describe('parseNotionBlocksV3', () => {
       );
 
       expect(left).toEqual([{ id: 'im', tool: 'image', data: { url: 'https://x.test/i.png', alignment: 'left' } }]);
-      expect(center).toEqual([{ id: 'im', tool: 'image', data: { url: 'https://x.test/i.png' } }]);
+      expect(center).toEqual([{ id: 'im', tool: 'image', data: { url: 'https://x.test/i.png', alignment: 'center' } }]);
     });
 
-    it('preserves image caption (visible) and alt text', () => {
+    it('preserves image caption and alt text', () => {
       const out = parseNotionBlocksV3(
         v3(
           value('im', 'image', {
@@ -1117,7 +1119,7 @@ describe('parseNotionBlocksV3', () => {
         {
           id: 'im',
           tool: 'image',
-          data: { url: 'https://x.test/i.png', caption: 'a caption', captionVisible: true, alt: 'alt words' },
+          data: { url: 'https://x.test/i.png', caption: 'a caption', alt: 'alt words' },
         },
       ]);
     });
@@ -1174,7 +1176,7 @@ describe('parseNotionBlocksV3', () => {
       );
 
       expect(out).toEqual([
-        { id: 'v', tool: 'video', data: { url: 'https://cdn.test/clip.mp4', alignment: 'right', caption: 'clip cap', captionVisible: true } },
+        { id: 'v', tool: 'video', data: { url: 'https://cdn.test/clip.mp4', alignment: 'right', caption: 'clip cap' } },
       ]);
     });
 
@@ -1184,7 +1186,7 @@ describe('parseNotionBlocksV3', () => {
       );
 
       expect(out).toEqual([
-        { id: 'f', tool: 'file', data: { url: 'https://x.test/doc.pdf', fileName: 'doc.pdf', caption: 'the doc', captionVisible: true } },
+        { id: 'f', tool: 'file', data: { url: 'https://x.test/doc.pdf', fileName: 'doc.pdf', caption: 'the doc' } },
       ]);
     });
   });

@@ -305,6 +305,8 @@
   "tools.page.mentionNewPageIn": "يېڭى بەت «{query}» نى قوشۇش ئورنى…",
   "tools.page.mentionAddSubPage": "يېڭى تارماق بەت قوشۇش",
   "tools.page.mentionAddPageIn": "يېڭى بەت قوشۇش ئورنى…",
+  "tools.page.mentionGuest": "مېھمان",
+  "tools.page.mentionLocalTime": "{time} يەرلىك ۋاقىت",
   "tools.page.moreResults_one": "يەنە {count} نەتىجە",
   "tools.page.moreResults_other": "يەنە {count} نەتىجە",
   "tools.page.searching": "ئىزدەۋاتىدۇ…",

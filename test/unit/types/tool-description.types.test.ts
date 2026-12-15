@@ -161,6 +161,7 @@ describe('published tool description types', () => {
         ownedByTool: boolean;
         layout: boolean;
         deletedWithParent: boolean;
+        deletedWithParentWhen?: Record<string, unknown>;
         annotation?: boolean;
       };
       selfPlacesChildren: boolean;
@@ -207,6 +208,7 @@ describe('published tool description types', () => {
       isLayout: boolean;
       isAnnotation?: boolean;
       deletesChildren: boolean;
+      deletesChildrenWhen?: Record<string, unknown>;
       selfPlacesChildren: boolean;
       restrictedInTableCell: boolean;
       conversion: { import?: string; export?: string };

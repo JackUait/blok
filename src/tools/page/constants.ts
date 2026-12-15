@@ -19,7 +19,7 @@ export const PAGE_WRAPPER_CLASSES = SHARED_WRAPPER_CLASSES.join(' ');
  */
 export const PAGE_LINK_CLASSES = [
   ...SHARED_LINK_CLASSES,
-  'rounded-(--blok-radius-control) select-none',
+  'rounded-(--blok-radius-in-tab,var(--blok-radius-control)) select-none',
   'transition-colors duration-120 ease-out motion-reduce:transition-none',
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-line-focus',
 ].join(' ');

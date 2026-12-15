@@ -33,7 +33,7 @@ import { ComputedProperties } from './computed-properties';
 import { openFormulaEditor } from './database-formula-editor';
 import type { FormulaEditorHandle } from './database-formula-editor';
 import type { DatabaseSource } from './computed-properties';
-import { addRelated as addRelatedIds, relationEdit, relationIdsOf, removeRelated as removeRelatedIds } from './relation-values';
+import { addRelated as addRelatedIds, relationEdit, relationIdsOf, removeRelated as removeRelatedIds, reorderedRelation } from './relation-values';
 import { agentMessageOf, askConfirmations, needsConfirmation, runButtonActions } from './database-button';
 import { buttonHasError } from './database-button-menu';
 import { dueRun, isTemplateData, nextRun } from './templates';
@@ -906,8 +906,8 @@ export class DatabaseTool implements BlockTool {
   private calendarFocusDay: string | undefined;
   /** The range shown before the calendar redraws into a new one: its digits fade from their old ink. */
   private calendarInkFrom: string | undefined;
-  /** The day a calendar move just landed on, for the next draw only. */
-  private calendarDropDay: string | undefined;
+  /** The next calendar draw follows a drop. */
+  private calendarAfterDrop = false;
   /** Per timeline view: the centre day, for when local storage is blocked. */
   private readonly timelineCenters = new Map<string, string>();
   /** Per timeline view: whether the last draw showed the table, so the next draw knows it was toggled. */
@@ -4538,12 +4538,15 @@ export class DatabaseTool implements BlockTool {
   }
 
   private applyPageLayout(edit: PageLayoutOp | null, visibility: ReadonlyMap<string, PageVisibility> | undefined, tabs: LayoutTabsDraft | undefined): void {
+    const born = this.layoutSession?.born === true;
+
+    this.layoutSession = null;
     const taken = tabs === undefined ? [] : this.takeMadeTabs(tabs.made);
     // Reset discards the tabs made now (research/11 §1), outside its step, so Undo cannot bring them back.
     const subtrees = tabs?.reset === true ? [] : taken;
 
     if (taken.length === 0) {
-      this.writePageLayout(edit, visibility, tabs, subtrees);
+      this.writePageLayout(edit, visibility, tabs, subtrees, born);
 
       return;
     }
@@ -4556,7 +4559,7 @@ export class DatabaseTool implements BlockTool {
 
         return;
       }
-      this.writePageLayout(edit, visibility, tabs, subtrees);
+      this.writePageLayout(edit, visibility, tabs, subtrees, born);
     };
 
     run();
@@ -4566,7 +4569,8 @@ export class DatabaseTool implements BlockTool {
     edit: PageLayoutOp | null,
     visibility: ReadonlyMap<string, PageVisibility> | undefined,
     tabs: LayoutTabsDraft | undefined,
-    subtrees: Array<Array<{ id: string; name: string; parentId: string | null; data: BlockToolData }>>
+    subtrees: Array<Array<{ id: string; name: string; parentId: string | null; data: BlockToolData }>>,
+    born: boolean
   ): void {
     const block = this.layoutTabsBlock();
     const tabsId = tabs?.reset === true ? undefined : block?.id;
@@ -4601,6 +4605,9 @@ export class DatabaseTool implements BlockTool {
       }
       if (tabs?.reset === true && block !== undefined) this.removeBlock(block.id);
     });
+    // After the step, as Discard does: the step never held the lists, so its undo
+    // cannot leave them behind as a trace the document did not have.
+    if (born && this.model.unbearPageLayout()) this.block.dispatchChange({ derived: true });
     this.mountRows();
     // A peer's tabs block may have won while this draft was open.
     this.queueMergeLayoutTabs();
@@ -7291,11 +7298,10 @@ export class DatabaseTool implements BlockTool {
       : resolveWeekStart(locale);
     const focusDay = this.calendarFocusDay;
     const inkFrom = this.calendarInkFrom;
-    const dropDay = this.calendarDropDay;
+    const afterDrop = this.calendarAfterDrop;
 
     this.calendarFocusDay = undefined;
     this.calendarInkFrom = undefined;
-    this.calendarDropDay = undefined;
     this.view = new DatabaseCalendarView({
       readOnly: this.readOnly,
       i18n: this.api.i18n,
@@ -7313,7 +7319,7 @@ export class DatabaseTool implements BlockTool {
       ...this.calendarLever(this.dataId, viewConfig.id),
       ...(focusDay !== undefined ? { focusDay } : {}),
       ...(inkFrom !== undefined ? { inkFrom } : {}),
-      ...(dropDay !== undefined ? { dropDay } : {}),
+      ...(afterDrop ? { afterDrop } : {}),
       handlers: {
         openRow: (rowId) => this.handleRowClick(rowId),
         ...(this.readOnly || dateId === undefined ? {} : {
@@ -7329,9 +7335,9 @@ export class DatabaseTool implements BlockTool {
         setDate: (rowId, value, landedOn) => {
           if (dateId !== undefined) {
             this.commitTableCell(rowId, dateId, value);
-            this.calendarDropDay = landedOn;
+            this.calendarAfterDrop = landedOn !== undefined;
             this.rerenderView({ keepDrawer: true });
-            this.calendarDropDay = undefined;
+            this.calendarAfterDrop = false;
             if (landedOn !== undefined) {
               this.landRow(rowId);
               this.focusLandedItem(rowId, landedOn);
@@ -7921,6 +7927,18 @@ export class DatabaseTool implements BlockTool {
     return this.templates.map((t) => ({ id: t.id, title: typeof t.properties[titleId] === 'string' ? String(t.properties[titleId]) : '' }));
   }
 
+  /** A template dragged in the New ▾ menu takes a position between its new neighbours. */
+  private reorderTemplate(id: string, beforeId: string | null): void {
+    const others = this.templates.filter((template) => template.id !== id);
+    const at = beforeId === null ? others.length : others.findIndex((template) => template.id === beforeId);
+
+    if (at === -1) return;
+    const key = DatabaseModel.positionBetween(others[at - 1]?.position ?? null, others[at]?.position ?? null);
+
+    this.moveRowBlock(id, key);
+    void this.sync.syncMoveRow({ rowId: id, position: key });
+  }
+
   private openTemplateMenu(anchor: HTMLElement): void {
     this.showGroupPopover(anchor, templateMenuItems({
       i18n: this.api.i18n,
@@ -7936,6 +7954,7 @@ export class DatabaseTool implements BlockTool {
       duplicate: (id) => this.duplicateTemplate(id),
       remove: (id) => this.deleteTemplate(id),
       repeatHost: (id) => this.templateRepeatHost(id, anchor),
+      ...(this.readOnly ? {} : { reorder: (id: string, beforeId: string | null) => this.reorderTemplate(id, beforeId) }),
       // After the New menu has closed: it is still being activated now.
       openRepeat: (id) => queueMicrotask(() => this.showTemplateRepeat(anchor, this.templateRepeatHost(id, anchor))),
     }), anchor, {
@@ -10335,14 +10354,31 @@ export class DatabaseTool implements BlockTool {
     const gallery = context === undefined && this.view instanceof DatabaseGalleryView;
 
     if (gallery) this.selectRows([rowId]);
-    if (groupBy !== undefined && groupKey !== fromGroupKey) {
-      this.cardDragFromOptionId = fromGroupKey;
-      const value = this.droppedGroupValue(groupBy, rowId, groupKey, view);
+    // Several checked rows land together, in table order, as one undo step.
+    const carried = result.rowIds ?? [rowId];
+    const move = (): void => {
+      carried.reduce<string | null>((after, id) => {
+        const row = this.model.getRow(id);
+        const inGroup = carried.length > 1
+          ? groupBy === undefined || row === undefined
+            || this.model.groupKeysOf(groupBy, { statusBy: view?.groupByStatus, settings: view?.groupSettings })(row).includes(groupKey)
+          : groupKey === fromGroupKey;
 
-      this.updateRowBlock(rowId, { [groupBy]: value });
-      this.sync.syncUpdateRow({ rowId, properties: { [groupBy]: value } });
-    }
-    this.placeRow(view, rowId, afterRowId, beforeRowId, context?.owner);
+        if (groupBy !== undefined && !inGroup) {
+          this.cardDragFromOptionId = fromGroupKey;
+          const value = this.droppedGroupValue(groupBy, id, groupKey, view);
+
+          this.updateRowBlock(id, { [groupBy]: value });
+          this.sync.syncUpdateRow({ rowId: id, properties: { [groupBy]: value } });
+        }
+        this.placeRow(view, id, after, beforeRowId, context?.owner);
+
+        return id;
+      }, afterRowId);
+    };
+
+    if (carried.length > 1 && this.api.blocks.transact !== undefined) this.api.blocks.transact(move);
+    else move();
     if (context === undefined) this.rerenderView({ keepDrawer: true });
     else context.redraw();
     if (gallery) {
@@ -12106,15 +12142,29 @@ export class DatabaseTool implements BlockTool {
       return;
     }
 
-    const value = this.droppedGroupValue(groupByPropId, rowId, toOptionId);
-    const changes: Record<string, PropertyValue> = { [groupByPropId]: value, ...subChange };
-
-    // Picked before the write, so the step records it and its undo picks the card again.
-    this.selectRows([rowId]);
-    this.placeRow(viewConfig, rowId, afterRowId, beforeRowId, this, {
-      write: () => this.updateRowBlock(rowId, changes),
-      sync: () => this.sync.syncUpdateRow({ rowId, properties: changes }),
+    // Several box-selected cards land together, in board order, as one undo step.
+    const carried = result.rowIds ?? [rowId];
+    const changesOf = (id: string): Record<string, PropertyValue> => ({
+      [groupByPropId]: this.droppedGroupValue(groupByPropId, id, toOptionId),
+      ...(subGroupBy !== undefined && toSubGroup !== undefined ? { [subGroupBy]: this.droppedSubGroupValue(subGroupBy, id, toSubGroup) } : {}),
     });
+    const move = (): void => {
+      carried.reduce<string | null>((after, id) => {
+        const changes = changesOf(id);
+
+        this.placeRow(viewConfig, id, after, beforeRowId, this, {
+          write: () => this.updateRowBlock(id, changes),
+          sync: () => this.sync.syncUpdateRow({ rowId: id, properties: changes }),
+        });
+
+        return id;
+      }, afterRowId);
+    };
+
+    // Picked before the write, so the step records it and its undo picks the cards again.
+    this.selectRows(carried);
+    if (carried.length > 1 && this.api.blocks.transact !== undefined) this.api.blocks.transact(move);
+    else move();
     this.rerenderView();
     this.landRow(rowId);
     if (focusCard) this.focusLandedItem(rowId);
@@ -13426,8 +13476,20 @@ export class DatabaseTool implements BlockTool {
     const settings = property?.relation;
 
     if (property === undefined || row === undefined || settings === undefined) return;
+    const stored = relationIdsOf(row.properties[propertyId]);
+    const reordered = reorderedRelation(stored, input);
+
+    // A drag in the picker only reorders the linked pages: nothing links or unlinks.
+    if (reordered !== null) {
+      const value = reordered.map((id) => ({ id }));
+
+      this.updateRowBlock(rowId, { [propertyId]: value });
+      this.sync.syncUpdateRow({ rowId, properties: { [propertyId]: value } });
+
+      return;
+    }
     const edit = relationEdit(
-      relationIdsOf(row.properties[propertyId]), relationIdsOf(row.computed?.[propertyId] ?? row.properties[propertyId]), input, settings.limit,
+      stored, relationIdsOf(row.computed?.[propertyId] ?? row.properties[propertyId]), input, settings.limit,
     );
 
     if (edit === null) return;

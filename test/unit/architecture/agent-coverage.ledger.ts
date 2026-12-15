@@ -213,6 +213,8 @@ const REVIEW_ROWS: Record<CapabilityId, Coverage> = {
   'color:paragraph/backgroundColor': fld('paragraph.backgroundColor'),
   'color:header/textColor': fld('header.textColor'),
   'color:header/backgroundColor': fld('header.backgroundColor'),
+  'color:list/textColor': fld('list.textColor'),
+  'color:list/backgroundColor': fld('list.backgroundColor'),
   'color:page/textColor': fld('page.textColor'),
   'color:page/backgroundColor': fld('page.backgroundColor'),
   'color:table-of-contents/textColor': fld('table_of_contents.textColor'),

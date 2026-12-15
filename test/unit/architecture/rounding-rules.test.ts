@@ -81,6 +81,11 @@ describe('expectedRadius', () => {
     expect(expectedRadius(box(height, 3, { width: 600, role: 'block-fill' }), null).expected).toBe(3);
   });
 
+  // CLAUDE.md highlight rule 7 and 5791ddf913: a picked table cell's ring has corner 2 at any height.
+  it.each([28, 38, 76])('gives a %ipx picked table cell a flat 2', (height) => {
+    expect(expectedRadius(box(height, 2, { width: 200, role: 'cell-selection' }), null).expected).toBe(2);
+  });
+
   it('leaves a mark that touches the next one alone', () => {
     expect(expectedRadius({ ...box(21, 0, { role: 'mark' }), radii: [4, 0, 0, 4] }, null).expected).toBeNull();
   });

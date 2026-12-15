@@ -84,7 +84,7 @@ describe('page title css', () => {
 
     // notion-motion.md Round 99 #9: Notion's title text starts at the tab box x.
     it('puts the title text in line with the tabs', () => {
-      expect(body('[data-blok-page-header][data-blok-page-full-database] [data-blok-page-title]')).toMatch(/padding-inline: 0/);
+      expect(body('[data-blok-page-header][data-blok-page-full-database] [data-blok-page-title]')).toMatch(/padding-inline: var\(--blok-frame-inset\)/);
     });
 
     // notion-motion.md Round 99 #6: the description sits right under the title, the tabs 16 under it.

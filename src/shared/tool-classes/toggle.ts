@@ -34,6 +34,9 @@ export const TOGGLE_CONTENT_CLASSES: readonly string[] = [
   'min-w-0',
 ];
 
+/** A read-only title opens on click, so it shows a pointer. A view is always read-only. */
+export const TOGGLE_READ_ONLY_TITLE_CLASS = 'cursor-pointer';
+
 /** Indent on the container holding a toggle's child blocks. */
 /** Children start 2px past the title text (30px), as in Notion. */
 export const TOGGLE_CHILDREN_CLASSES: readonly string[] = ['ps-8'];

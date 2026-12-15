@@ -54,7 +54,9 @@ export const mountExact = async (
 
     holder.id = 'blok';
     document.body.appendChild(holder);
-    const blok = new window.Blok({ holder: 'blok', ...extra, data: { blocks: list } });
+    // A function cannot cross into the page, so `people` comes as the list itself.
+    const people = Array.isArray(extra.people) ? { people: { list: () => extra.people } } : {};
+    const blok = new window.Blok({ holder: 'blok', ...extra, ...people, data: { blocks: list } });
 
     window.blokInstance = blok;
     await blok.isReady;
@@ -70,6 +72,10 @@ export const snapshotExact = (page: Page): Promise<ExactSnapshot> => page.evalua
     'data-blok-selected', 'data-blok-focused', 'data-blok-hovered', 'data-blok-stretched-hover',
     'data-blok-caret', 'data-blok-drop-target', 'data-blok-dragging', 'data-blok-cross-block-selected',
     'data-blok-navigation-focused', 'data-blok-toolbar-target',
+    // Selection plate paint, as in the unit harness (test/unit/undo-audit/helpers/exactness.ts):
+    // set only while a block or its plate root is selected or fading, and undo may keep a selection.
+    'data-blok-plate-leaving', 'data-blok-plate-join', 'data-blok-plate-cover', 'data-blok-plate-reach',
+    'data-blok-plate-indent', 'data-blok-plate-bottom',
   ]);
   const strip = (value: unknown): unknown => {
     if (Array.isArray(value)) {

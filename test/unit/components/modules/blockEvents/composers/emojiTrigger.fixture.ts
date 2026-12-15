@@ -49,6 +49,12 @@ export const createBlokModules = (block: Block): BlokModules => ({
     t: (key: string): string => key,
     getLocale: (): string => 'en',
   } as unknown as BlokModules['I18n'],
+  PersonMentions: {
+    enabled: false,
+    known: null,
+    load: vi.fn(() => Promise.resolve([])),
+    me: () => undefined,
+  } as unknown as BlokModules['PersonMentions'],
 } as unknown as BlokModules);
 
 /** Put the caret at `offset` inside the block's single text node. */

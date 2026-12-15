@@ -4,7 +4,7 @@
  * so this function may not use imports, closures or helpers defined outside it.
  */
 
-export type RoundRole = 'card' | 'inline-card' | 'dialog' | 'tabs' | 'selection' | 'row' | 'field' | 'checkbox' | 'mark' | 'block-fill' | 'other';
+export type RoundRole = 'card' | 'inline-card' | 'dialog' | 'tabs' | 'selection' | 'row' | 'field' | 'checkbox' | 'mark' | 'block-fill' | 'cell-selection' | 'other';
 
 export interface RoundBox {
   /** Border-box size in CSS px. */
@@ -85,6 +85,10 @@ export const expectedRadius = (box: RoundBox, parent: RoundParent | null): Round
     // A block's background fill (USER, 2026-12-14): less round than Notion's 6, whatever its height.
     own = 3;
     why = 'block fill';
+  } else if (box.role === 'cell-selection') {
+    // A picked table cell's ring: corner 2 at any height (CLAUDE.md highlight rule 7, 5791ddf913).
+    own = 2;
+    why = 'cell selection';
   } else if (h <= 20) {
     own = 4;
     why = `${h}px tall`;

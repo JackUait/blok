@@ -305,6 +305,8 @@
   "tools.page.mentionNewPageIn": "Нова сторінка «{query}» у…",
   "tools.page.mentionAddSubPage": "Додати вкладену сторінку",
   "tools.page.mentionAddPageIn": "Додати сторінку в…",
+  "tools.page.mentionGuest": "Гість",
+  "tools.page.mentionLocalTime": "{time} за місцевим часом",
   "tools.page.moreResults_one": "Ще {count} результат",
   "tools.page.moreResults_few": "Ще {count} результати",
   "tools.page.moreResults_many": "Ще {count} результатів",

@@ -205,7 +205,7 @@ const drag = async (name: string, y: number): Promise<void> => {
   });
   const handle = row(name)?.querySelector('[data-blok-database-tab-overflow-handle]');
 
-  handle?.dispatchEvent(new PointerEvent('pointerdown', { button: 0, bubbles: true, clientY: 0 }));
+  handle?.dispatchEvent(new PointerEvent('pointerdown', { button: 0, bubbles: true, clientY: rows().indexOf(row(name) as HTMLElement) * ROW + ROW / 2 }));
   document.dispatchEvent(new PointerEvent('pointermove', { clientY: y }));
   document.dispatchEvent(new PointerEvent('pointerup', { clientY: y }));
   await quiet();

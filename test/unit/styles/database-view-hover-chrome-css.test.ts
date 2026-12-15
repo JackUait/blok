@@ -450,15 +450,20 @@ describe('form builder question card (research/21 §1k)', () => {
     expect(themed('--blok-icon-soft')).toEqual(['rgb(142, 139, 134)', 'rgb(173, 169, 163)', 'rgb(173, 169, 163)']);
   });
 
-  // Round 77 §4 "Option drag": passed rows slide transform 0.2s ease; the dragged row has no fill and does not slide.
-  it('slides the passed option rows and keeps the dragged row unfilled', () => {
-    const rows = ruleBody('[data-blok-database-option-reordering] [data-blok-database-form-option]');
-    const dragged = ruleBody('[data-blok-database-option-reordering] [data-blok-database-form-option][data-dragging]');
+  // Notion (dnd lab, db-form-question-reorder): the dragged card fades in place to 0.18 on a 1.25 blue ring; the copy
+  // that follows keeps full ink on a light blue ring.
+  it('fades a dragged form card in place on a blue ring, and rings its copy light blue', () => {
+    const source = ruleBody('[data-blok-database-form-question][data-blok-database-drag-source]:has(> [data-blok-database-form-question-header])');
 
-    expect(rows).toContain('transition: transform 200ms ease');
-    expect(dragged).toContain('background-color: transparent');
-    expect(dragged).toContain('transition: none');
-    expect(dragged).toContain('z-index: 1');
+    expect(source).toContain('opacity: 0.18');
+    expect(source).toContain('box-shadow: var(--blok-blue-line-accent) 0 0 0 1.25px, var(--blok-blue-line-accent) 0 0 0 1.25px inset');
+    expect(ruleBody('[data-blok-database-ghost] > [data-blok-database-form-question]:has(> [data-blok-database-form-question-header])'))
+      .toContain('box-shadow: var(--blok-blue-line-strong) 0 0 0 1.25px');
+  });
+
+  // Round 77 §4 "Option drag": passed rows slide with every sortable list; the dragged form option row has no fill.
+  it('keeps the dragged form option row unfilled', () => {
+    expect(ruleBody('[data-blok-database-form-option][data-blok-list-reorder-row][data-dragging]')).toContain('background-color: transparent');
   });
 
   // Round 77 §4 "Respondents": the label is 16px text 12 after the 18 box.

@@ -892,6 +892,8 @@ export const surfaces: Surface[] = [
     open: async (page) => {
       const rows = [{ 'p-title': 'Long', 'p-due': '2025-06-01/2026-12-05' }, { 'p-title': 'Short', 'p-due': '2026-12-03/2026-12-06' }];
 
+      // The timeline opens on today: pin it next to the bars, or they scroll out of view as the date moves on.
+      await page.clock.setFixedTime(new Date(2026, 11, 4, 12));
       await mount(page, database(views({ type: 'timeline', name: 'Timeline', timelineBy: 'p-due' }), rows, RICH));
       const bar = page.locator('[data-blok-database-timeline-bar]').last();
 

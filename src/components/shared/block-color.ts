@@ -15,7 +15,7 @@ import { DATA_ATTR } from '../constants/data-attributes';
 import { IconPaintRoller20 } from '../icons';
 import { createColorPicker, formatSwatchLabel, getActivePresets } from './color-picker';
 import { lazyColorPicker } from './lazy-color-picker';
-import { COLOR_PRESETS, COLOR_PRESETS_DARK, colorVarName } from './color-presets';
+import { COLOR_PRESETS, COLOR_PRESETS_DARK, blockFillVar, colorVarName } from './color-presets';
 
 export { BLOCK_COLOR_SANITIZE } from '../../shared/block-color-sanitize';
 
@@ -77,7 +77,7 @@ export const applyBlockColor = (element: HTMLElement, data: BlockColorData, opti
     return;
   }
 
-  target.style.setProperty('background-color', colorVarName(backgroundColor, 'bg'));
+  target.style.setProperty('background-color', blockFillVar(backgroundColor));
 
   if (shape === 'own') {
     return;
@@ -160,7 +160,7 @@ export const getBlockColorToolboxEntries = (i18n: I18n): BlockColorToolboxEntry[
       name: `block-color-${axis.mode}-${preset.name}`,
       title: formatSwatchLabel(i18n, axis.labelKey, preset.name),
       englishTitle: formatSwatchLabel(english, axis.labelKey, preset.name),
-      icon: swatch(colorVarName(preset.name, axis.mode), axis.field === 'backgroundColor'),
+      icon: swatch(axis.mode === 'bg' ? blockFillVar(preset.name) : colorVarName(preset.name, 'text'), axis.field === 'backgroundColor'),
       field: axis.field,
       value: preset.name,
       searchTerms: ['color', axis.keyword, preset.name],
@@ -221,6 +221,7 @@ export const buildBlockColorTunes = (options: BlockColorTuneOptions): MenuConfig
       textColor: cssFor(data.textColor, 'text'),
       backgroundColor: cssFor(data.backgroundColor, 'bg'),
     },
+    bgSwatch: blockFillVar,
     onColorSelect: (color, modeKey) => {
       const field = modeKey as keyof BlockColorData;
 

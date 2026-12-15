@@ -504,14 +504,14 @@ describe('Paragraph Tool - Custom Configurations', () => {
   });
 
   describe('spacing (Notion alignment)', () => {
-    it('uses 1px top margin (mt-px) to match Notion .notion-text margin: 1px 0', () => {
+    // The block's space lives in the holder's padding (block-gaps.css), so a root margin would add to it.
+    it('puts no vertical margin on its root', () => {
       const options = createParagraphOptions({ text: 'Test' });
       const paragraph = new Paragraph(options);
       const element = paragraph.render();
       const classes = element.className.split(/\s+/);
 
-      expect(classes).toContain('mt-px');
-      expect(classes).not.toContain('mt-[2px]');
+      expect(classes.filter((name) => /^(mt|mb|my)-/.test(name))).toEqual([]);
     });
   });
 
@@ -546,7 +546,7 @@ describe('Paragraph Tool - Custom Configurations', () => {
     });
 
     it('has correct paste config', () => {
-      expect(Paragraph.pasteConfig).toEqual({ tags: ['P'] });
+      expect(Paragraph.pasteConfig).toEqual({ tags: [{ P: { 'data-blok-paste-fill': true } }] });
     });
 
     it('keeps the existing block-level and image whitelist in the text sanitize config', () => {
@@ -751,7 +751,7 @@ describe('Paragraph Tool - Custom Configurations', () => {
       const paragraph = new Paragraph(options);
       const element = paragraph.render();
 
-      expect(element.style.backgroundColor).toBe('var(--blok-blue-fill-soft-overlay)');
+      expect(element.style.backgroundColor).toBe('var(--blok-blue-fill-soft)');
     });
 
     it('applies text color as a shared CSS var on render', () => {
@@ -840,7 +840,7 @@ describe('Paragraph Tool - Custom Configurations', () => {
 
       (picker.querySelector('[data-blok-testid="block-color-swatch-backgroundColor-blue"]') as HTMLElement).click();
 
-      expect(element.style.backgroundColor).toBe('var(--blok-blue-fill-soft-overlay)');
+      expect(element.style.backgroundColor).toBe('var(--blok-blue-fill-soft)');
       expect(paragraph.save(element).backgroundColor).toBe('blue');
       expect(block.dispatchChange).toHaveBeenCalled();
     });

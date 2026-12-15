@@ -325,6 +325,8 @@
   "tools.page.mentionNewPageIn": "Шинэ хуудас «{query}» байрлуулах…",
   "tools.page.mentionAddSubPage": "Шинэ дэд хуудас нэмэх",
   "tools.page.mentionAddPageIn": "Шинэ хуудас байрлуулах…",
+  "tools.page.mentionGuest": "Зочин",
+  "tools.page.mentionLocalTime": "Орон нутгийн цаг {time}",
   "tools.page.moreResults_one": "Өөр {count} илэрц",
   "tools.page.moreResults_other": "Өөр {count} илэрц",
   "tools.page.searching": "Хайж байна…",

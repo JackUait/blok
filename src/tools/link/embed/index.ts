@@ -55,6 +55,7 @@ import { renderEmbedPreview } from './preview';
 import { DEFAULT_HEIGHT, DEFAULT_WIDTH, clampRatioHeight, embedFrameSize } from './frame-size';
 import { overrideStatic } from '../../../components/utils/override-static';
 import type { LazySheet } from '../../../components/utils/lazy-styles';
+import { hugPlate } from '../../../components/utils/plate-hug';
 
 export interface EmbedData extends BlockToolData {
   service: string;
@@ -505,6 +506,7 @@ export class Embed implements BlockTool {
     }
 
     this.detachResizers();
+    hugPlate(this.root, null);
 
     const { mode, service } = this.embedRender();
 
@@ -533,6 +535,7 @@ export class Embed implements BlockTool {
     const figure = this.buildIframeFigure();
 
     this.root.replaceChildren(figure);
+    hugPlate(this.root, figure);
 
     const caption = this.buildCaption();
 

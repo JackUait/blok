@@ -285,6 +285,114 @@ describe('PageReferenceTrigger', () => {
     });
   });
 
+  describe('people', () => {
+    const withPeople = (text: string, pages = true): { block: Block; trigger: PageReferenceTrigger } => {
+      const { block, modules } = setup(text);
+      const known = [
+        { id: 'u2', name: 'Bob Stone', guest: true },
+        { id: 'u1', name: 'Ada King', email: 'ada@example.com', avatarUrl: 'https://example.com/a.png' },
+      ];
+      const people = { enabled: true, known: null as typeof known | null, me: () => 'u1', load: vi.fn(() => {
+        people.known = known;
+
+        return Promise.resolve(known);
+      }) };
+      const trigger = new PageReferenceTrigger({
+        ...modules,
+        PersonMentions: people,
+        ...(pages ? {} : { Tools: { blockTools: new Map() } }),
+      } as unknown as BlokModules);
+
+      return { block, trigger };
+    };
+    const rowTexts = (): Array<string | null> => Array.from(document.querySelectorAll('[data-blok-testid="page-picker-person"]')).map((row) => row.textContent);
+
+    it('lists people for a bare "@", the current user first, and inserts the picked one as a chip', async () => {
+      const { block, trigger } = withPeople('Ask @');
+
+      current = trigger;
+      await trigger.handleInput(inputEvent(block.currentInput as HTMLElement));
+
+      expect(document.querySelector('[data-blok-page-picker-section="people"]')?.textContent).toBe('tools.database.commentMentionPeople');
+      expect(rowTexts()).toEqual(['Ada King', 'Bob Stonetools.page.mentionGuest']);
+
+      (document.querySelectorAll<HTMLElement>('[data-blok-testid="page-picker-person"]')[1]).dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+      expect(block.currentInput?.innerHTML).toBe('Ask <span data-blok-person="u2">@Bob Stone</span>&nbsp;');
+      expect(block.dispatchChange).toHaveBeenCalledOnce();
+      expect(trigger.opened).toBe(false);
+    });
+
+    it('matches a name or an email, ignoring case', async () => {
+      const { block, trigger } = withPeople('@STON');
+
+      current = trigger;
+      await trigger.handleInput(inputEvent(block.currentInput as HTMLElement));
+      expect(rowTexts()).toEqual(['Bob Stonetools.page.mentionGuest']);
+
+      trigger.close();
+      const byEmail = withPeople('@example');
+
+      current = byEmail.trigger;
+      await byEmail.trigger.handleInput(inputEvent(byEmail.block.currentInput as HTMLElement));
+      expect(rowTexts()).toEqual(['Ada King']);
+    });
+
+    it.each([
+      ['throws', (): Promise<never> => Promise.reject(new Error('down'))],
+      ['never answers', (): Promise<never> => new Promise<never>(() => undefined)],
+    ])('opens with Today at once when the people list %s, and asks for it once', async (_name, failing) => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(2026, 11, 12, 10, 0));
+      const { block, modules } = setup('@');
+      const load = vi.fn(failing);
+      const trigger = new PageReferenceTrigger({
+        ...modules,
+        Tools: { blockTools: new Map() },
+        PersonMentions: { enabled: true, known: null, me: () => undefined, load },
+      } as unknown as BlokModules);
+
+      current = trigger;
+      await trigger.handleInput(inputEvent(block.currentInput as HTMLElement));
+      await Promise.resolve();
+
+      expect(trigger.opened).toBe(true);
+      expect(Array.from(document.querySelectorAll('[role="option"]')).map((row) => row.textContent)).toEqual(['Today']);
+      expect(load).toHaveBeenCalledTimes(1);
+      vi.useRealTimers();
+    });
+
+    it('adds the people once the list arrives, while the same "@" is open', async () => {
+      const { block, modules } = setup('@bo');
+      const known = [{ id: 'u2', name: 'Bob Stone' }];
+      const arrived: { resolve: () => void } = { resolve: () => undefined };
+      const people = { enabled: true, known: null as typeof known | null, me: () => undefined, load: vi.fn(() => new Promise<typeof known>((resolve) => {
+        arrived.resolve = () => {
+          people.known = known;
+          resolve(known);
+        };
+      })) };
+      const trigger = new PageReferenceTrigger({ ...modules, PersonMentions: people } as unknown as BlokModules);
+
+      current = trigger;
+      await trigger.handleInput(inputEvent(block.currentInput as HTMLElement));
+      expect(rowTexts()).toEqual([]);
+
+      arrived.resolve();
+      await vi.waitFor(() => expect(rowTexts()).toEqual(['Bob Stone']));
+    });
+
+    it('opens for people when the host has no page search', async () => {
+      const { block, trigger } = withPeople('@bob', false);
+
+      current = trigger;
+      await trigger.handleInput(inputEvent(block.currentInput as HTMLElement));
+
+      expect(trigger.opened).toBe(true);
+      expect(rowTexts()).toEqual(['Bob Stonetools.page.mentionGuest']);
+    });
+  });
+
   it('uses the localized page fallback for an untitled search result', async () => {
     const { block, search, trigger } = setup('@road');
 

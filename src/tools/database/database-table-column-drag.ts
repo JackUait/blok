@@ -2,7 +2,8 @@ import { copyGhostContext, mountGhost } from './copy-ghost-radius';
 import { disarm, swallowClickAfterCancel, swallowReleaseClick } from './drag-click-guard';
 import type { TableState } from './database-table-grid';
 
-const THRESHOLD = 5;
+/** Notion's column reorder starts at 6px. */
+const THRESHOLD = 6;
 
 export interface TableColumnDragOptions {
   grid: HTMLElement;
@@ -13,10 +14,11 @@ export interface TableColumnDragOptions {
 
 /**
  * Column reorder by dragging a header left or right, Notion's model
- * (notion-motion.md "Column header drag"): a pressed-fill copy of the header
- * follows the pointer, its slot stays empty, and the headers between it and
- * the pointer slide aside. Body cells stay put until the drop. A press that
- * never moves stays a click, which opens the header menu.
+ * (notion-motion.md "Column header drag", research/live-db-views-1.md): a
+ * pressed-fill copy of the header moves only sideways and stays inside the
+ * header row. Its slot stays empty, and a neighbour slides aside once the
+ * copy has travelled that neighbour's full width. Body cells stay put until
+ * the drop. A press that never moves stays a click, which opens the header menu.
  */
 export class DatabaseTableColumnDrag {
   private readonly grid: HTMLElement;
@@ -74,11 +76,28 @@ export class DatabaseTableColumnDrag {
       this.start(press.header);
     }
     event.preventDefault();
-    if (this.ghost !== null) {
-      this.ghost.style.left = `${event.clientX - press.offsetX}px`;
-    }
-    this.track(event.clientX);
+    this.track(this.place(event.clientX - press.offsetX));
   };
+
+  /** Puts the copy at `left`, kept inside the header row, and returns where it went. */
+  private place(left: number): number {
+    const source = this.slots.find((slot) => slot.el === this.press?.header);
+    const first = this.slots[0]?.rect;
+    const last = this.slots.at(-1)?.rect;
+
+    if (source === undefined || first === undefined || last === undefined) {
+      return left;
+    }
+    const start = Math.min(first.left, last.left);
+    const end = Math.max(first.right, last.right) - source.rect.width;
+    const clamped = Math.min(Math.max(left, start), end);
+
+    if (this.ghost !== null) {
+      this.ghost.style.left = `${clamped}px`;
+    }
+
+    return clamped;
+  }
 
   private start(header: HTMLElement): void {
     const rect = header.getBoundingClientRect();
@@ -104,18 +123,25 @@ export class DatabaseTableColumnDrag {
     this.state.busy = true;
   }
 
-  private track(clientX: number): void {
+  /** `left` is the copy's left edge. A neighbour swaps once the copy has travelled its whole width. */
+  private track(left: number): void {
     const source = this.press?.header;
     const sourceIndex = this.slots.findIndex((slot) => slot.el === source);
     const others = this.slots.filter((slot) => slot.el !== source);
     const rtl = getComputedStyle(this.grid).direction === 'rtl';
-    const found = others.findIndex(({ rect }) => {
-      const mid = rect.left + rect.width / 2;
-
-      return rtl ? clientX > mid : clientX < mid;
-    });
-    const target = found === -1 ? others.length : found;
     const width = this.slots[sourceIndex]?.rect.width ?? 0;
+    const origin = this.slots[sourceIndex]?.rect.left ?? left;
+    // Travel toward the end of the row; in RTL the end is on the left.
+    const travel = (left - origin) * (rtl ? -1 : 1);
+    // How many neighbours on one side the copy has fully travelled past.
+    const passed = (step: number): number => {
+      const side = step > 0 ? this.slots.slice(sourceIndex + 1) : this.slots.slice(0, sourceIndex).reverse();
+      const widths = side.map((slot) => slot.rect.width);
+      const reached = widths.findIndex((_, i) => widths.slice(0, i + 1).reduce((sum, w) => sum + w, 0) > Math.abs(travel));
+
+      return reached === -1 ? widths.length : reached;
+    };
+    const target = travel >= 0 ? sourceIndex + passed(1) : sourceIndex - passed(-1);
 
     this.beforeId = others[target]?.el.getAttribute('data-property-id') ?? null;
     others.forEach(({ el }, index) => {

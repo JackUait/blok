@@ -305,6 +305,8 @@
   "tools.page.mentionNewPageIn": "Нова страница „{query}“ в…",
   "tools.page.mentionAddSubPage": "Добавяне на нова подстраница",
   "tools.page.mentionAddPageIn": "Добавяне на нова страница в…",
+  "tools.page.mentionGuest": "Гост",
+  "tools.page.mentionLocalTime": "{time} местно време",
   "tools.page.moreResults_one": "Още {count} резултат",
   "tools.page.moreResults_other": "Още {count} резултата",
   "tools.page.searching": "Търсене…",

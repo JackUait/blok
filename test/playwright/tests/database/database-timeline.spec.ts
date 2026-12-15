@@ -266,10 +266,10 @@ test.describe('timeline', () => {
     test('a right-edge resize snaps the same way and reads the new end', async ({ page }) => {
       const box = await mountHours(page);
 
-      // research/23 §3b: the handle reaches 6px outside the bar.
-      await page.mouse.move(box.x + box.width + 4, box.y);
+      // Notion (dnd lab, db-timeline-bar-resize-edge): the handle reaches 4px outside the bar.
+      await page.mouse.move(box.x + box.width + 3, box.y);
       await page.mouse.down();
-      await page.mouse.move(box.x + box.width + 4 + 14 * PER_MINUTE, box.y, { steps: 5 });
+      await page.mouse.move(box.x + box.width + 3 + 14 * PER_MINUTE, box.y, { steps: 5 });
       await expect(readout(page, 'end')).toHaveText('Oct 9, 4:15 AM');
       // notion-motion.md Round 51 §4: the box starts 10 right of the dragged end edge.
       const edge = await bar(page, 'r1').boundingBox();

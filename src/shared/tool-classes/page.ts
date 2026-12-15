@@ -4,9 +4,8 @@
  * cursor stay in the tool's constants: a static view has no interaction.
  */
 
-/** On the block root. */
-/** Notion's icon starts 2px past the text edge. */
-export const PAGE_WRAPPER_CLASSES: readonly string[] = ['ps-0.5'];
+/** On the block root. Notion's row fills the column, so the root adds nothing. */
+export const PAGE_WRAPPER_CLASSES: readonly string[] = [];
 
 /**
  * The card row. The `!` matters: the card is an `<a>` inside the block holder,
@@ -21,7 +20,9 @@ export const PAGE_LINK_CLASSES: readonly string[] = [
   'items-center',
   'gap-1.5',
   'min-h-7',
-  'px-0.5',
+  // Notion's icon starts 2px past the text edge, which is 2px into the column.
+  'ps-1',
+  'pe-0.5',
   'no-underline!',
 ];
 

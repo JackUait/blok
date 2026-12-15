@@ -35,6 +35,7 @@ export function preprocessAiChatHtml(html: string): string {
   if (source === 'chatgpt') {
     removeCitationMarkers(wrapper);
     flattenEditorCodeBlocks(wrapper);
+    readLabelledCodeBlocks(wrapper);
   } else {
     rewriteGeminiCodeBlocks(wrapper);
     removeElements(wrapper, GEMINI_CHROME_SELECTOR);
@@ -55,9 +56,11 @@ export function preprocessAiChatHtml(html: string): string {
  * ChatGPT stamps every rendered node with the character range it occupies in
  * the source markdown, so a `data-start`+`data-end` pair identifies it even
  * when the selection starts mid-answer and excludes the `.markdown` wrapper.
+ * Its "Copy response" button writes neither; there a code block is
+ * `<pre><code data-code-language>`.
  * Gemini is an Angular app whose response tree is addressed by node path.
  */
-const CHATGPT_SIGNATURE_SELECTOR = '[data-start][data-end], [data-math-source], .markdown-new-styling';
+const CHATGPT_SIGNATURE_SELECTOR = '[data-start][data-end], [data-math-source], .markdown-new-styling, pre > code[data-code-language]';
 const GEMINI_SIGNATURE_SELECTOR = '[data-path-to-node], response-element, code-block, table-block';
 
 /** Interactive chrome Gemini sweeps into the selection alongside the answer. */
@@ -187,6 +190,29 @@ function flattenEditorCodeBlocks(wrapper: HTMLElement): void {
     }
 
     setCodeContent(outer, inner.textContent ?? '');
+  });
+}
+
+/**
+ * ChatGPT's "Copy response" button writes a code block as a label line holding
+ * the language, then `<pre><code data-code-language>`. The language goes onto
+ * the `<pre>` and the label line is dropped, or it lands as a stray paragraph.
+ */
+function readLabelledCodeBlocks(wrapper: HTMLElement): void {
+  wrapper.querySelectorAll('pre').forEach((pre) => {
+    const language = pre.querySelector(':scope > code[data-code-language]')?.getAttribute('data-code-language')?.trim() ?? '';
+
+    if (language === '') {
+      return;
+    }
+
+    pre.setAttribute(CODE_LANGUAGE_ATTR, language.toLowerCase());
+    const label = pre.previousElementSibling;
+
+    if (label !== null && (label.textContent ?? '').trim().toLowerCase() === language.toLowerCase()) {
+      label.remove();
+    }
+    setCodeContent(pre, pre.textContent ?? '');
   });
 }
 

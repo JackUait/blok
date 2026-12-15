@@ -1,4 +1,5 @@
 import { describeVideo } from '../../shared/tool-descriptions/video';
+import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { linkClipboardHtml } from '../../shared/clipboard-html';
 import { MEDIA_ACTION_HANDLERS } from '../../shared/tool-actions/media';
 import { videoSanitize } from '../../shared/tool-descriptions/sanitize/blocks';
@@ -57,7 +58,7 @@ import { overrideStatic } from '../../components/utils/override-static';
 import { whenNearViewport } from '../../components/utils/near-viewport';
 import type { LazySheet } from '../../components/utils/lazy-styles';
 import { menuWidthPx } from '../../components/utils/popover/menu-width';
-import { DATA_ATTR } from '../../components/constants/data-attributes';
+import { hugPlate } from '../../components/utils/plate-hug';
 
 type ToolState = 'EMPTY' | 'LOADING' | 'RENDERED' | 'ERROR';
 
@@ -181,6 +182,11 @@ export class VideoTool implements BlockTool {
    */
   public static get sanitize(): SanitizerConfig {
     return videoSanitize();
+  }
+
+  /** Notion: a click beside a narrow picture selects the block. */
+  public static get selectsOnClick(): boolean {
+    return true;
   }
 
   public static get isReadOnlySupported(): boolean {
@@ -756,12 +762,19 @@ export class VideoTool implements BlockTool {
   }
 
   private renderState(): void {
+    this.paintState();
+    // The picture or card keeps its own press; only the room beside it selects the block.
+    for (const part of Array.from(this.root?.children ?? [])) part.setAttribute(DATA_ATTR.ownClick, '');
+  }
+
+  private paintState(): void {
     if (!this.root) return;
     this.detachResize();
     this.stopNearWatch();
     this.controlsHandle?.destroy();
     this.controlsHandle = null;
     this.root.replaceChildren();
+    hugPlate(this.root, null);
     this.uploadingEl = null;
     this.syncRootAttributes();
 
@@ -778,6 +791,7 @@ export class VideoTool implements BlockTool {
       return;
     }
     this.renderRendered();
+    hugPlate(this.root, this.root.querySelector<HTMLElement>(':scope > .blok-video-inner'));
     if (this.converting !== null) this.showConverting(this.converting);
   }
 

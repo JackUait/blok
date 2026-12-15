@@ -1,4 +1,5 @@
 import type { Block } from '../../../block';
+import { DATA_ATTR } from '../../../constants/data-attributes';
 import { BlockHovered } from '../../../events/BlockHovered';
 import { throttle } from '../../../utils';
 import { resolveHoveredBlockWrapper } from '../hovered-block-resolution';
@@ -146,6 +147,18 @@ export class BlockHoverController extends Controller {
        * stands down entirely while the pointer is over it.
        */
       if ((event.target as Element | null)?.closest('[data-blok-testid="toolbar"]')) {
+        return;
+      }
+
+      /**
+       * A part that shows its own + and ⋮⋮ (a database row) owns the gutter while
+       * the pointer is on it: the block's toolbar hides, so only one set shows.
+       */
+      const ownControls = (event.target as Element | null)?.closest(`[${DATA_ATTR.ownControls}]`);
+
+      if (ownControls && closestBlockWrapper?.contains(ownControls) === true) {
+        this.releaseHover();
+
         return;
       }
 
@@ -507,7 +520,7 @@ export class BlockHoverController extends Controller {
       return;
     }
 
-    Toolbar.close();
+    Toolbar.closeOnHoverLeave();
   }
 
   /**

@@ -1239,7 +1239,7 @@ export class CrossBlockSelection extends Module {
     const anchor = BlockManager.resolveToSelectableBlock(this.firstSelectedBlock ?? anchorBlock);
     const target = BlockManager.resolveToSelectableBlock(targetBlock);
 
-    if (anchor === target) {
+    if (anchor === target || this.inSameSelfPlacingParent(this.firstSelectedBlock ?? anchorBlock, targetBlock)) {
       return;
     }
 
@@ -1463,6 +1463,30 @@ export class CrossBlockSelection extends Module {
   }
 
   /**
+   * Whether `target` is, or sits in, the table or database that holds
+   * `anchor`. Such a drag belongs to that block's own cell selection.
+   * A line nested deeper in a cell (a toggle's child) does not resolve to the
+   * table, so without this the drag would select the whole table.
+   * @param anchor - block the gesture started in
+   * @param target - block the pointer is over
+   */
+  private inSameSelfPlacingParent(anchor: Block, target: Block): boolean {
+    const { BlockManager } = this.Blok;
+    const parentOf = (block: Block): Block | undefined =>
+      block.parentId === null ? undefined : BlockManager.getBlockById(block.parentId);
+    const ownerOf = (block: Block | undefined, seen: Set<Block>): Block | undefined => {
+      if (block === undefined || seen.has(block)) {
+        return undefined;
+      }
+
+      return SELF_PLACING_PARENTS.has(block.name) ? block : ownerOf(parentOf(block), seen.add(block));
+    };
+    const owner = ownerOf(parentOf(anchor), new Set());
+
+    return owner !== undefined && ownerOf(target, new Set()) === owner;
+  }
+
+  /**
    * Whether a drag between these two blocks should read as a TEXT selection
    * rather than a block-level one.
    *
@@ -1585,7 +1609,7 @@ export class CrossBlockSelection extends Module {
     const relatedBlock = BlockManager.resolveToSelectableBlock(rawRelatedBlock);
     const targetBlock = BlockManager.resolveToSelectableBlock(rawTargetBlock);
 
-    if (targetBlock === relatedBlock) {
+    if (targetBlock === relatedBlock || this.inSameSelfPlacingParent(this.firstSelectedBlock ?? rawRelatedBlock, rawTargetBlock)) {
       /**
        * Both blocks live inside the same root container (e.g. a table).
        * Each child block is its own contenteditable, so the browser cannot

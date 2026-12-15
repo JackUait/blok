@@ -2,18 +2,10 @@
   Global @keyframes for Blok UI animations.
 
   Keyframes live in the animation-name namespace and do not participate in
-  the cascade. Grouped here so their call sites (checklist pop, block
+  the cascade. Grouped here so their call sites (block
   flash, emoji picker, callout emoji swap, property popover, image
   shimmer/retry) stay lean.
 */
-
-@keyframes blok-checkbox-pop {
-  0%   { transform: scale(1); }
-  35%  { transform: scale(1.18); }
-  65%  { transform: scale(0.9); }
-  82%  { transform: scale(1.07); }
-  100% { transform: scale(1); }
-}
 
 /* In 200ms, on to 750ms, out 200ms: FLASH_MS in flash-block.ts. */
 @keyframes blok-flash {

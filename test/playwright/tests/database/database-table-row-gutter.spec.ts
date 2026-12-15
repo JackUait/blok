@@ -127,7 +127,7 @@ const gutterReach = (page: Page, layout: Layout, id: string): Promise<Array<{ co
     });
   }, { rowSelector: `${LAYOUTS[layout].row}[data-row-id="${id}"]`, selectors: LAYOUTS[layout].gutter });
 
-/** Where the first column starts, and where the database title starts. */
+/** Where the first column starts, and where the database title's text starts. */
 const columnAndTitleLeft = (page: Page, layout: Layout): Promise<{ column: number; title: number }> =>
   page.evaluate((first) => {
     const cell = document.querySelector(first);
@@ -136,12 +136,14 @@ const columnAndTitleLeft = (page: Page, layout: Layout): Promise<{ column: numbe
     const block = cell.closest('[data-blok-element-content]');
 
     if (block === null) throw new Error('no block');
-    const max = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--max-width-content')) || 720;
-    const blockBox = block.getBoundingClientRect();
+    const title = block.querySelector('[data-blok-database-title]');
+
+    if (title === null) throw new Error('no title');
 
     return {
       column: Math.round(cell.getBoundingClientRect().left),
-      title: Math.round(blockBox.left + Math.max(0, (blockBox.width - max) / 2)),
+      // The title's text: its box past its start padding (the text column, block gap rule 6).
+      title: Math.round(title.getBoundingClientRect().left + Number.parseFloat(getComputedStyle(title).paddingInlineStart)),
     };
   }, LAYOUTS[layout].first);
 

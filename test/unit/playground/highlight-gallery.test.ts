@@ -98,4 +98,64 @@ describe('Highlights page', () => {
 
     expect([...types]).toEqual(expect.arrayContaining(['paragraph', 'header', 'list', 'callout', 'code', 'image', 'table', 'toggle']));
   });
+
+  it('gives every new highlight rule its own section, specimen and readout table', () => {
+    const container = document.createElement('div');
+    const mount = vi.fn<MountHighlightEditor>(() => Promise.resolve(editor));
+
+    document.body.append(container);
+    renderHighlightGallery({ container, mount });
+
+    const sectionOf = (title: string): HTMLElement | null => container.querySelector<HTMLElement>(`section[aria-labelledby="${[...container.querySelectorAll('h2')].find((node) => node.textContent === title)?.id ?? ''}"]`);
+    const typesIn = (title: string): string[] => {
+      const stage = sectionOf(title)?.querySelector('.gg-stage') ?? null;
+      const call = mount.mock.calls.find(([holder]) => holder === stage);
+
+      return (call?.[1] ?? []).map((block) => block.type);
+    };
+    const tableIn = (title: string): string | null => sectionOf(title)?.querySelector('table')?.getAttribute('aria-label') ?? null;
+
+    expect(typesIn('Plate corners')).toEqual(expect.arrayContaining(['callout', 'code', 'image', 'tabs', 'table', 'paragraph', 'bookmark', 'audio']));
+    expect(tableIn('Plate corners')).toBe('Plate corners');
+    expect(typesIn('Text column')).toEqual(['paragraph']);
+    expect(tableIn('Text column')).toBe('Text column');
+    expect(typesIn('Picture plates')).toEqual(['image', 'video']);
+    expect(tableIn('Picture plates')).toBe('Picture plates');
+    expect(typesIn('Plate parts')).toContain('database');
+    expect(tableIn('Plate parts')).toBe('Plate parts');
+    expect(typesIn('Page link plate')).toContain('page-link');
+    expect(tableIn('Page link plate')).toBe('Page link plate');
+    expect(typesIn('Drag and drop')).toContain('toggle');
+    expect(tableIn('Drag and drop')).toBe('Drop paint');
+    expect(typesIn('Database cell selection')).toContain('database');
+    expect(tableIn('Database cell selection')).toBe('Cell selection');
+    expect(typesIn('Only the innermost controls')).toContain('database');
+    expect(sectionOf('Only the innermost controls')?.querySelector('[role="status"]')).not.toBeNull();
+  });
+
+  it('mounts the specimens a user must hover or press as editable editors', () => {
+    const container = document.createElement('div');
+    const mount = vi.fn<MountHighlightEditor>(() => Promise.resolve(editor));
+
+    document.body.append(container);
+    renderHighlightGallery({ container, mount });
+
+    const editable = mount.mock.calls.filter(([, , options]) => options?.readOnly === false).map(([, blocks]) => blocks[0]?.id);
+
+    // The text column (its handle shows on hover), the cell grid (read-only takes no range) and the innermost rows.
+    expect(editable).toEqual(expect.arrayContaining(['tc1', 'cs', 'ic']));
+  });
+
+  it('no longer lists highlights Blok now draws in the Notion reference', () => {
+    const container = document.createElement('div');
+
+    document.body.append(container);
+    renderHighlightGallery({ container, mount: () => Promise.resolve(editor) });
+
+    const reference = [...container.querySelectorAll('section')].find((node) => node.querySelector('h2')?.textContent === 'Notion reference');
+
+    expect(reference?.textContent).not.toContain('Database cell range');
+    expect(reference?.textContent).not.toContain('Drop into a block');
+    expect(reference?.textContent).not.toContain('Fake selection');
+  });
 });

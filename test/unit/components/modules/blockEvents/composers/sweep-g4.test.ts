@@ -828,7 +828,7 @@ describe('sweep G4: turn into, duplicate, delete and API ops on containers', () 
       const b = booted;
 
       const { after } = await expectExactUndo(b, () => {
-        api(b).insert('paragraph', { text: 'new' }, undefined, api(b).getBlockIndex('tbl') + 1, false, false, 'n');
+        api(b).insert('paragraph', { text: 'new' }, undefined, Number(api(b).getBlockIndex('tbl')) + 1, false, false, 'n');
       });
 
       expect(ids(after.saved)).toEqual(['tbl', 'c1', 'c2', 'c3', 'c4', 'n', 'x']);
@@ -842,7 +842,7 @@ describe('sweep G4: turn into, duplicate, delete and API ops on containers', () 
       const b = booted;
 
       const { after } = await expectExactUndo(b, () => {
-        api(b).insert('paragraph', { text: 'new' }, undefined, api(b).getBlockIndex('db') + 1, false, false, 'n');
+        api(b).insert('paragraph', { text: 'new' }, undefined, Number(api(b).getBlockIndex('db')) + 1, false, false, 'n');
       });
 
       expect(ids(after.saved)).toEqual(['db', 'row1', 'rb', 'row2', 'n', 'x']);

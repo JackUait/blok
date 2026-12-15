@@ -11,31 +11,43 @@
  * Any statement other than a single `const` throws, so a new shape cannot be
  * split wrong in silence. An export that is a second name for another export
  * (`export const IconRowGrip20 = IconMenu20`) imports that export's module.
- * A local helper (a shared part, a builder such as chevron()) is a module of its
- * own too, imported by each icon and helper that names it, so its code is not
- * repeated in every chunk and the helpers it calls come with it.
+ * An icon drawn with shared parts and builders such as chevron() ships as the
+ * finished string: the build runs the file once and writes each string export
+ * as a literal. A `${chevron(...)}` or `${PART}` left in dist makes a consumer's
+ * esbuild keep that icon even when nothing uses it, as the template could run
+ * code (bundle-outputs.test.ts). A function export gets a copy of the helpers
+ * it reaches instead.
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
+import ts from 'typescript';
 import { parseAst } from 'vite';
 
 const PREFIX = '\0blok-icon:';
-const PART = '\0blok-icon-part:';
 
 export default function splitIconsPlugin(iconsFile, coreEntry) {
   const target = path.resolve(iconsFile);
   const entry = path.resolve(coreEntry);
   const srcDir = path.dirname(entry) + path.sep;
-  // name -> TS source of that one export, importing the local helpers it names
+  // name -> TS source of that one export, with the local helpers it reaches
   let modules = new Map();
-  // helper name -> TS source of that one helper's module
-  let parts = new Map();
   // module id -> icon names its source mentions
   const mentions = new Map();
   let coreIcons = null;
 
+  const evaluate = (code) => {
+    const js = ts.transpileModule(code, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+    const module = { exports: {} };
+
+    vm.runInNewContext(js, { module, exports: module.exports });
+
+    return module.exports;
+  };
+
   const split = (code) => {
     const program = parseAst(code, { lang: 'ts' });
+    const values = evaluate(code);
     const helpers = new Map();
     const exports = new Map();
     // export name -> the export it is a second name for
@@ -58,16 +70,36 @@ export default function splitIconsPlugin(iconsFile, coreEntry) {
       }
     }
 
-    const importsOf = (text, self) => [...helpers.keys()]
-      .filter((helper) => helper !== self && new RegExp(`\\b${helper}\\b`).test(text))
-      .map((helper) => `import { ${helper} } from ${JSON.stringify(PART + helper)};`);
+    const names = (text) => [...helpers.keys()].filter((helper) => new RegExp(`\\b${helper}\\b`).test(text));
+    // Source order, so a helper comes after the helpers it calls.
+    const reached = (text) => {
+      const found = new Set();
+      const stack = names(text);
 
-    parts = new Map([...helpers].map(([name, text]) => [name, [...importsOf(text, name), `export ${text}`].join('\n')]));
+      while (stack.length > 0) {
+        const helper = stack.pop();
+
+        if (!found.has(helper)) {
+          found.add(helper);
+          stack.push(...names(helpers.get(helper)));
+        }
+      }
+
+      return [...helpers].filter(([helper]) => found.has(helper)).map(([, helperText]) => helperText);
+    };
+
     modules = new Map([...exports].map(([name, text]) => {
       // An alias names another export, which lives in its own module.
       const target = exports.has(aliases.get(name)) ? [`import { ${aliases.get(name)} } from ${JSON.stringify(PREFIX + aliases.get(name))};`] : [];
 
-      return [name, [...target, ...importsOf(text, null), text].join('\n')];
+      if (target.length > 0) {
+        return [name, [...target, text].join('\n')];
+      }
+      if (typeof values[name] === 'string') {
+        return [name, `export const ${name} = ${JSON.stringify(values[name])};`];
+      }
+
+      return [name, [...reached(text), text].join('\n')];
     }));
 
     return [...modules.keys()].map((name) => `export { ${name} } from ${JSON.stringify(PREFIX + name)};`).join('\n');
@@ -138,18 +170,9 @@ export default function splitIconsPlugin(iconsFile, coreEntry) {
       return { ...options, codeSplitting: { ...base, groups: [...(base.groups ?? []), iconGroup] } };
     },
     resolveId(id) {
-      return id.startsWith(PREFIX) || id.startsWith(PART) ? id : null;
+      return id.startsWith(PREFIX) ? id : null;
     },
     load(id) {
-      if (id.startsWith(PART)) {
-        const part = parts.get(id.slice(PART.length));
-
-        if (part === undefined) {
-          throw new Error(`blok:split-icons: ${id} requested before ${target} was read`);
-        }
-
-        return { code: part, map: null, moduleType: 'ts' };
-      }
       if (!id.startsWith(PREFIX)) {
         return null;
       }

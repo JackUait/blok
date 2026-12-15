@@ -303,7 +303,7 @@ describe('parseNextSpaceBlocks', () => {
         )
       );
 
-      expect(out).toEqual([{ id: 'c', tool: 'code', data: { code: 'foo: bar', language: 'yaml', lineNumbers: false } }]);
+      expect(out).toEqual([{ id: 'c', tool: 'code', data: { code: 'foo: bar', language: 'yaml' } }]);
     });
 
     it('falls back to "plain text" for an unknown language and does not escape code', () => {
@@ -311,7 +311,7 @@ describe('parseNextSpaceBlocks', () => {
         envelope(node('c', 25, { data: { ...segments('a < b && c'), format: { language: 'Brainfuck' } } }))
       );
 
-      expect(out).toEqual([{ id: 'c', tool: 'code', data: { code: 'a < b && c', language: 'plain text', lineNumbers: false } }]);
+      expect(out).toEqual([{ id: 'c', tool: 'code', data: { code: 'a < b && c', language: 'plain text' } }]);
     });
 
     it('maps an equation (type 23) to a latex code block', () => {
@@ -650,6 +650,32 @@ describe('parseNextSpaceBlocks', () => {
       toggleHeadings.forEach((h) => {
         expect(out.some((b) => b.parentId === h.id && b.tool === 'paragraph')).toBe(true);
       });
+    });
+  });
+
+  describe('hostile payloads stay bounded', () => {
+    it('does not blow up when synced references point at shared sources many times over', () => {
+      // Level i holds two references to level i+1: 2^LEVELS paths to the last leaf.
+      const LEVELS = 30;
+      const nodes: Node[] = [];
+
+      for (let i = 0; i < LEVELS; i += 1) {
+        nodes.push(node(`s${i}`, 31, { subNodes: [`r${i}a`, `r${i}b`] }));
+        nodes.push(node(`r${i}a`, 32, { data: { ref: { uuid: `s${i + 1}` } } }));
+        nodes.push(node(`r${i}b`, 32, { data: { ref: { uuid: `s${i + 1}` } } }));
+      }
+      nodes.push(node(`s${LEVELS}`, 31, { subNodes: ['leaf'] }), node('leaf', 1, { data: segments('x') }));
+
+      const out = parseNextSpaceBlocks(tree(...nodes)) ?? [];
+
+      expect(out.length).toBeLessThanOrEqual(5000);
+    });
+
+    it('refuses a copied cell grid too big to build', () => {
+      const wide = Array.from({ length: 200_000 }, () => [{ text: 'x', type: 0, enhancer: {} }]);
+      const records = [{ cells: wide }, ...Array.from({ length: 999 }, () => ({ cells: [[{ text: 'y', type: 0, enhancer: {} }]] }))];
+
+      expect(parseNextSpaceBlocks(JSON.stringify({ records }))).toBeNull();
     });
   });
 });

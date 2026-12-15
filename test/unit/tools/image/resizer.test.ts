@@ -263,6 +263,43 @@ describe('attachResizeHandle', () => {
     detach();
   });
 
+  // The figure's width percent is of the container's content box, so its inline padding is not room to resize into.
+  it('measures percents against the container less its inline padding', () => {
+    const parent = document.createElement('div');
+    const figure = document.createElement('div');
+    parent.appendChild(figure);
+    parent.style.paddingLeft = '50px';
+    parent.style.paddingRight = '50px';
+    document.body.appendChild(parent);
+    Object.defineProperty(parent, 'getBoundingClientRect', {
+      value: () => makeRect(1000, 0),
+    });
+    Object.defineProperty(figure, 'getBoundingClientRect', {
+      value: () => makeRect(450, 275),
+    });
+    const handle = document.createElement('div');
+    figure.appendChild(handle);
+    handle.setPointerCapture = (): void => undefined;
+    handle.releasePointerCapture = (): void => undefined;
+
+    const updates: number[] = [];
+    const detach = attachResizeHandle({
+      handle,
+      figure,
+      container: parent,
+      edge: 'right',
+      onPreview: (p) => updates.push(p),
+      onCommit: () => undefined,
+    });
+
+    handle.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 725, bubbles: true }));
+    handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 725, bubbles: true }));
+
+    expect(updates[0]).toBe(50);
+    detach();
+    parent.remove();
+  });
+
   it('toggles data-resize-blocked on the figure while pinned at the floor, clears on release', () => {
     const parent = document.createElement('div');
     const figure = document.createElement('div');

@@ -13,6 +13,7 @@ import type { TagConfig } from '../../types/configs/sanitizer-config';
 import { ANNOTATION_ATTR, ANNOTATION_SUBTITLE_ATTR } from './annotation-mark';
 import { EQUATION_SOURCE_ATTR } from './equation-mark';
 import { preserveDateMention } from './date-mention';
+import { isPersonMention, preservePersonMention } from './person-mention';
 import { preservePageReferenceAnchor } from './page-reference';
 
 /**
@@ -90,6 +91,10 @@ export const preserveEquationSpan = (node: Element): { [attr: string]: boolean |
  * @returns attribute config for a kept span, else `false` to drop the tag
  */
 export const preserveInlineSpan = (node: Element): { [attr: string]: boolean | string } | false => {
+  if (isPersonMention(node)) {
+    return preservePersonMention(node);
+  }
+
   const text = node.getAttribute(ANNOTATION_ATTR);
 
   // Empty, not blank: the servers apply the same test and have no JS trim().
@@ -106,8 +111,8 @@ export const preserveInlineSpan = (node: Element): { [attr: string]: boolean | s
 
 /**
  * A `span` rule for a pipeline that does not use {@link INLINE_TEXT_SANITIZE}
- * (the paste passes): an annotation span is kept whatever the tools say, and
- * any other span follows the rule the tools gave.
+ * (the paste passes): an annotation span and a person mention are kept
+ * whatever the tools say, and any other span follows the rule the tools gave.
  * @param ordinaryRule - the span rule the pipeline would otherwise apply
  */
 export const protectAnnotationSpan = (
@@ -115,7 +120,7 @@ export const protectAnnotationSpan = (
 ): ((node: Element) => TagConfig) => (node) => {
   const text = node.getAttribute(ANNOTATION_ATTR);
 
-  if (text !== null && text !== '') {
+  if ((text !== null && text !== '') || isPersonMention(node)) {
     return preserveInlineSpan(node);
   }
 

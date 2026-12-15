@@ -128,16 +128,16 @@ internal static class SyncEndpoint
         };
       }
 
+      var time = context.RequestServices.GetRequiredService<TimeProvider>();
       var member = new SyncSocketMember(
           accepted.CanWrite,
           acceptsControlFrames: accepted.SubProtocol is not null,
           maxQueuedBytes: (long)OutboundQueueFactor * options.CollabMaxMessageBytes,
-          new SyncInboundBudget(
-              options,
-              context.RequestServices.GetRequiredService<TimeProvider>()),
+          new SyncInboundBudget(options, time),
           actorId: accepted.ActorId,
           protocolSource: accepted.ProtocolSource,
-          recheckAccess: recheckAccess);
+          recheckAccess: recheckAccess,
+          time: time);
       CollabJoinResult join;
 
       // Join before the upgrade: a draining server can still answer 503,

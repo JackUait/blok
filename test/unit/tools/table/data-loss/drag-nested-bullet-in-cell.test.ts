@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OutputBlockData, OutputData } from '../../../../../types';
-import { boot, reflectContentEditable, settle, viewTable, type Booted } from './roundtrip-harness';
+import { boot, reflectContentEditable, saveOrThrow, settle, viewTable, type Booted } from './roundtrip-harness';
 
 const doc = (): OutputData => ({
   blocks: [
@@ -17,17 +17,21 @@ interface Internal {
   module: {
     blockManager: { getBlockById: (id: string) => unknown };
     // onMouseUp calls handleDrop with the detected target and edge.
-    dragManager: { lazyInit: () => void; handleDrop: (source: unknown, sources: unknown[], target: unknown, edge: 'top' | 'bottom') => void };
+    dragManager: {
+      lazyInit: () => void;
+      handleDrop: (source: unknown, sources: unknown[], target: unknown, edge: 'top' | 'bottom', clientX?: number) => void;
+    };
   };
 }
 
-const dropBelow = async (booted: Booted, sourceId: string, targetId: string): Promise<void> => {
+/** With no clientX the item keeps its level; clientX 0 is the cell's inline start (jsdom rects are 0). */
+const dropBelow = async (booted: Booted, sourceId: string, targetId: string, clientX?: number): Promise<void> => {
   const { blockManager, dragManager } = (booted.editor as unknown as Internal).module;
 
   dragManager.lazyInit();
   const source = blockManager.getBlockById(sourceId);
 
-  dragManager.handleDrop(source, [source], blockManager.getBlockById(targetId), 'bottom');
+  dragManager.handleDrop(source, [source], blockManager.getBlockById(targetId), 'bottom', clientX);
   await settle();
 };
 
@@ -50,6 +54,31 @@ describe('dragging a nested bullet below another line of its cell', () => {
     booted = await boot(doc(), { dataModel: 'hierarchical', detached });
 
     await dropBelow(booted, 'l2', 'l4');
+
+    // It keeps its level, so it nests under the item above it (e9623e7ae9).
+    const parentOfNested = (output: OutputData): unknown => output.blocks.find((b) => b.id === 'l2')?.parent;
+    const saved = await saveOrThrow(booted.editor);
+
+    expect(viewTable(saved)?.grid[1][0].texts).toEqual(['list:One', 'list:Four']);
+    expect(parentOfNested(saved)).toBe('l4');
+
+    await booted.editor.readOnly.toggle(true);
+    await settle();
+    await booted.editor.readOnly.toggle(false);
+    await settle();
+
+    const output = await saveOrThrow(booted.editor);
+    const view = viewTable(output);
+
+    expect(view?.rootTexts).toEqual(['paragraph:After']);
+    expect(view?.grid[1][0].texts).toEqual(['list:One', 'list:Four']);
+    expect(parentOfNested(output)).toBe('l4');
+  });
+
+  it.each([{ name: 'attached', detached: false }, { name: 'detached', detached: true }])('keeps it in that cell when dropped to the cell top level ($name)', async ({ detached }) => {
+    booted = await boot(doc(), { dataModel: 'hierarchical', detached });
+
+    await dropBelow(booted, 'l2', 'l4', 0);
 
     expect(viewTable(await booted.editor.save())?.grid[1][0].texts).toEqual(['list:One', 'list:Four', 'list:Nested']);
 

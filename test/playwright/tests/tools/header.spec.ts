@@ -373,7 +373,7 @@ test.describe('header Tool', () => {
       });
       await openBlockTunesViaToolbar(page);
 
-      const convertToOption = page.getByTestId('popover-item').filter({ hasText: 'Turn into' });
+      const convertToOption = page.getByTestId('block-tunes-popover').getByTestId('popover-item').filter({ hasText: 'Turn into' });
 
       await expect(convertToOption).toBeVisible();
     });
@@ -385,7 +385,7 @@ test.describe('header Tool', () => {
       });
       await openBlockTunesViaToolbar(page);
 
-      const convertToOption = page.getByTestId('popover-item').filter({ hasText: 'Turn into' });
+      const convertToOption = page.getByTestId('block-tunes-popover').getByTestId('popover-item').filter({ hasText: 'Turn into' });
 
       await convertToOption.dispatchEvent('mouseover');
 

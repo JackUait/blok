@@ -5,7 +5,7 @@
  *   1. the checkbox control's `checked` + `data-state` (checked|unchecked)
  *   2. the content element's `data-checked` attribute — dark-mode CSS keys
  *      `opacity: 0.45` muting off `[data-checked="true"]` (src/styles/checklist.css)
- *   3. the content element's strike-through classes (`line-through opacity-60`)
+ *   3. the content element's strike-through classes (`line-through opacity-70`)
  *
  * Before the fix, `data-checked` was stamped ONCE at build time and never
  * updated by (a) the pointer/change-event toggle, (b) the Cmd/Ctrl+Enter
@@ -64,7 +64,7 @@ const expectCheckedDom = (checkbox: HTMLInputElement, content: HTMLElement): voi
   expect(checkbox.getAttribute('data-state')).toBe('checked');
   expect(content.getAttribute('data-checked')).toBe('true');
   expect(content.classList.contains('line-through')).toBe(true);
-  expect(content.classList.contains('opacity-60')).toBe(true);
+  expect(content.classList.contains('opacity-70')).toBe(true);
 };
 
 const expectUncheckedDom = (checkbox: HTMLInputElement, content: HTMLElement): void => {
@@ -72,7 +72,7 @@ const expectUncheckedDom = (checkbox: HTMLInputElement, content: HTMLElement): v
   expect(checkbox.getAttribute('data-state')).toBe('unchecked');
   expect(content.getAttribute('data-checked')).toBe('false');
   expect(content.classList.contains('line-through')).toBe(false);
-  expect(content.classList.contains('opacity-60')).toBe(false);
+  expect(content.classList.contains('opacity-70')).toBe(false);
 };
 
 beforeEach(() => {

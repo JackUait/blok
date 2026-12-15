@@ -50,6 +50,7 @@ internal sealed class SyncSocketMember : ICollabMember
       new UnboundedChannelOptions { SingleReader = true, SingleWriter = false });
   private readonly long maxQueuedBytes;
   private readonly TimeSpan closeGrace;
+  private readonly TimeProvider time;
   private readonly SyncInboundBudget? inbound;
   private readonly Func<CancellationToken, ValueTask<bool>>? recheckAccess;
   private long queuedBytes;
@@ -63,7 +64,8 @@ internal sealed class SyncSocketMember : ICollabMember
       TimeSpan? closeGrace = null,
       string? actorId = null,
       CollabOperationSource protocolSource = CollabOperationSource.ClientV1,
-      Func<CancellationToken, ValueTask<bool>>? recheckAccess = null)
+      Func<CancellationToken, ValueTask<bool>>? recheckAccess = null,
+      TimeProvider? time = null)
   {
     CanWrite = canWrite;
     AcceptsControlFrames = acceptsControlFrames;
@@ -73,6 +75,7 @@ internal sealed class SyncSocketMember : ICollabMember
     ActorId = actorId;
     ProtocolSource = protocolSource;
     this.recheckAccess = recheckAccess;
+    this.time = time ?? TimeProvider.System;
   }
 
   public bool CanWrite { get; }
@@ -208,7 +211,7 @@ internal sealed class SyncSocketMember : ICollabMember
   {
     try
     {
-      await Task.Delay(closeGrace < FaultCloseGrace ? closeGrace : FaultCloseGrace, requestAborted);
+      await Task.Delay(closeGrace < FaultCloseGrace ? closeGrace : FaultCloseGrace, time, requestAborted);
     }
     catch (OperationCanceledException)
     {

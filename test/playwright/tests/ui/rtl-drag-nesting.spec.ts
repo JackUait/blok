@@ -185,9 +185,10 @@ const childParagraphIndicator = async (
     throw new Error('no handle box');
   }
 
-  // 30px in from the editor's inline start, or 10px in from its inline end.
+  // 40px in from the editor's inline start, past the child's 30px indent, or
+  // 10px in from its inline end.
   const fromLeft = (direction === 'ltr') === (side === 'start');
-  const x = fromLeft ? geometry.left + (side === 'start' ? 30 : 10) : geometry.right - (side === 'start' ? 30 : 10);
+  const x = fromLeft ? geometry.left + (side === 'start' ? 40 : 10) : geometry.right - (side === 'start' ? 40 : 10);
 
   await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2);
   await page.mouse.down();

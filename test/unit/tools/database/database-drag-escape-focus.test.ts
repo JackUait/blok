@@ -159,6 +159,24 @@ describe('a database drag cancelled with Escape while a block has focus', () => 
     drag.destroy();
   });
 
+  // research/live-db-views-1.md, db-table-row-escape: Notion's Escape also drops the row selection.
+  it('table row: Escape also clears the row selection', () => {
+    const grid = stack('data-blok-database-table-row', ['a', 'b', 'c'], 'y');
+    const handle = document.createElement('div');
+    const onCancel = vi.fn();
+
+    handle.setAttribute('data-blok-database-table-row-handle', '');
+    grid.firstElementChild?.appendChild(handle);
+    const drag = new DatabaseTableRowDrag({ grid, state: createTableState(), onDrop: vi.fn(), onCancel });
+
+    pointer('pointerdown', 0, 0, handle);
+    pointer('pointermove', 0, 100);
+    pressEscape();
+
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    drag.destroy();
+  });
+
   it('table column: cancels, moves nothing and keeps the editor out of navigation mode', () => {
     const onDrop = vi.fn();
     const grid = stack('data-blok-database-table-column-header', ['a', 'b', 'c'], 'x');

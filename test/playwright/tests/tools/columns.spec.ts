@@ -1242,8 +1242,8 @@ test.describe('Columns tool', () => {
     await page.mouse.up();
 
     expect(indicator.edge).toBe('left');
-    // The bar also runs 8px past the row's top and bottom, like Notion's.
-    expect(Math.abs(indicator.beforeHeight - (rowHeight + 16))).toBeLessThan(8);
+    // As tall as the row, no overhang, like Notion's (56eeb6fdd5, USER 2026-12-15).
+    expect(Math.abs(indicator.beforeHeight - rowHeight)).toBeLessThan(8);
   });
 
   test('dropping a block on the inter-column gutter inserts a new column between the two columns', async ({ page }) => {

@@ -88,6 +88,8 @@ export interface ColorPickerOptions {
    * fall back to null (Default active).
    */
   initialActiveColors?: Record<string, string | null>;
+  /** What a background tile shows for a preset, when it differs from the color the pick returns (block fills). */
+  bgSwatch?: (presetName: string) => string;
 }
 
 /**
@@ -202,7 +204,7 @@ function recordRecentColor(entry: RecentColorEntry): void {
  * tiles over two columns of named colors.
  */
 export function createColorPicker(options: ColorPickerOptions): ColorPickerHandle {
-  const { i18n, modes, testIdPrefix, onColorSelect, initialActiveColors } = options;
+  const { i18n, modes, testIdPrefix, onColorSelect, initialActiveColors, bgSwatch } = options;
   const state = {
     activeColors: Object.fromEntries(
       modes.map((m) => [m.key, initialActiveColors?.[m.key] ?? null])
@@ -281,7 +283,7 @@ export function createColorPicker(options: ColorPickerOptions): ColorPickerHandl
       return;
     }
 
-    style.backgroundColor = preset?.bg ?? SWATCH_NEUTRAL_BG;
+    style.backgroundColor = preset === null ? SWATCH_NEUTRAL_BG : bgSwatch?.(preset.name) ?? preset.bg;
     // The pale fills need an edge to read on the popover; Notion edges each in its hue's translucent border.
     style.boxShadow = `inset 0 0 0 1px var(--blok-${preset?.name ?? 'gray'}-line-overlay)`;
   };

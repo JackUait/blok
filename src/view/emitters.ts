@@ -39,7 +39,13 @@ import {
   PAGE_TITLE_CLASSES,
   PAGE_TITLE_MUTED_CLASSES,
 } from '../shared/tool-classes/page';
-import { TOGGLE_CHILDREN_CLASSES, TOGGLE_CONTENT_CLASSES, TOGGLE_HEADER_ROW_CLASSES } from '../shared/tool-classes/toggle';
+import { QUOTE_CHILDREN_CLASSES } from '../shared/tool-classes/quote';
+import {
+  TOGGLE_CHILDREN_CLASSES,
+  TOGGLE_CONTENT_CLASSES,
+  TOGGLE_HEADER_ROW_CLASSES,
+  TOGGLE_READ_ONLY_TITLE_CLASS,
+} from '../shared/tool-classes/toggle';
 import type { PageInfo } from '../../types/tools/page';
 import type { ViewBlock } from './document-model';
 import type { TocEntry } from './outline';
@@ -597,7 +603,13 @@ export const builtinEmitters: Record<string, Emitter> = {
     const caption = str(block.data, 'caption');
     const cite = caption === '' ? '' : `<cite>${env.inline(caption)}</cite>`;
 
-    return trail(`<blockquote>${env.inline(block.data.text)}${cite}</blockquote>`, block, env);
+    const children = childrenOnly(block, env);
+    // The editor mounts the lines inside the blockquote, behind the bar. block-gaps.css keys their gaps on the slot.
+    const body = env.classesEnabled
+      ? `<div${env.classList(QUOTE_CHILDREN_CLASSES)} data-blok-nested-blocks>${children}</div>`
+      : children;
+
+    return `<blockquote>${env.inline(block.data.text)}${cite}${body}</blockquote>`;
   },
 
   code: (block, env) => {
@@ -680,7 +692,7 @@ export const builtinEmitters: Record<string, Emitter> = {
   },
 
   toggle: (block, env) => {
-    const summary = `<summary${env.classList([...TOGGLE_HEADER_ROW_CLASSES, ...TOGGLE_CONTENT_CLASSES])}>${env.inline(block.data.text)}</summary>`;
+    const summary = `<summary${env.classList([...TOGGLE_HEADER_ROW_CLASSES, ...TOGGLE_CONTENT_CLASSES, TOGGLE_READ_ONLY_TITLE_CLASS])}>${env.inline(block.data.text)}</summary>`;
     const children = childrenOnly(block, env);
     const body = env.classesEnabled
       ? `<div${env.classList(TOGGLE_CHILDREN_CLASSES)}${CHILDREN_CONTAINER_ATTR}>${children}</div>`

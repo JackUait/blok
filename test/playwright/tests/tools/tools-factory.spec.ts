@@ -58,6 +58,7 @@ const apiMethodsStub: ToolApiMethods = {
   readOnly: {} as ToolApiMethods['readOnly'],
   ui: {} as ToolApiMethods['ui'],
   theme: {} as ToolApiMethods['theme'],
+  contrast: {} as ToolApiMethods['contrast'],
   viewState: {} as ToolApiMethods['viewState'],
   agent: {
     tools: () => Promise.resolve([]),

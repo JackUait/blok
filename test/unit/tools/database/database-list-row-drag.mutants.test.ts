@@ -305,7 +305,7 @@ describe('DatabaseListRowDrag — mutation coverage', () => {
   describe('lifecycle', () => {
     it('tears the previous gesture down when tracking restarts', () => {
       drag.beginTracking('row-0', 0, 0);
-      move(60);
+      move(61);
 
       expect(ghostCount()).toBe(1);
       expect(readDropMarks(wrapper)).toEqual({
@@ -473,9 +473,9 @@ describe('DatabaseListRowDrag — mutation coverage', () => {
       expect(onDrop).not.toHaveBeenCalled();
     });
 
-    it('does not start a drag at exactly 10px of movement', () => {
+    it('does not start a drag at exactly 6px of movement', () => {
       drag.beginTracking('row-0', 0, 0);
-      move(10);
+      move(6);
 
       expect(ghostCount()).toBe(0);
       expect(readDropMarks(wrapper)).toEqual({
@@ -485,7 +485,7 @@ describe('DatabaseListRowDrag — mutation coverage', () => {
         'row-3': '',
       });
 
-      up(10);
+      up(6);
 
       expect(onDrop).not.toHaveBeenCalled();
     });
@@ -634,7 +634,7 @@ describe('DatabaseListRowDrag — mutation coverage', () => {
   describe('keyboard', () => {
     it('cancels on Escape only', () => {
       drag.beginTracking('row-0', 0, 0);
-      move(60);
+      move(61);
       pressKey('a');
 
       expect(ghostCount()).toBe(1);
@@ -728,10 +728,10 @@ describe('DatabaseListRowDrag — mutation coverage', () => {
       });
     });
 
-    it('needs the pointer strictly past a midpoint to drop before that row', () => {
-      // 60 is exactly row-1's midpoint.
+    it('needs the pointer past a row\'s flip point (49% walking down) to drop after it', () => {
+      // row-1 spans 40 to 80, so its flip point walking down is 59.6.
       drag.beginTracking('row-0', 0, 0);
-      move(60);
+      move(61);
 
       expect(readDropMarks(wrapper)).toEqual({
         'row-0': '',
@@ -740,7 +740,7 @@ describe('DatabaseListRowDrag — mutation coverage', () => {
         'row-3': '',
       });
 
-      up(60);
+      up(61);
 
       expect(onDrop).toHaveBeenCalledTimes(1);
       expect(onDrop).toHaveBeenCalledWith({

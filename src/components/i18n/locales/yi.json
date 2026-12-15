@@ -305,6 +305,8 @@
   "tools.page.mentionNewPageIn": "נײַער בלאַט „{query}“ אין…",
   "tools.page.mentionAddSubPage": "צולייגן אַ נײַעם אונטערבלאַט",
   "tools.page.mentionAddPageIn": "צולייגן אַ נײַעם בלאַט אין…",
+  "tools.page.mentionGuest": "גאַסט",
+  "tools.page.mentionLocalTime": "{time} לאקאַלע צייט",
   "tools.page.moreResults_one": "נאָך {count} רעזולטאַט",
   "tools.page.moreResults_other": "נאָך {count} רעזולטאַטן",
   "tools.page.searching": "זוכט…",

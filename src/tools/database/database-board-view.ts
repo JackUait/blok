@@ -292,6 +292,8 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
       // Fixed, in client coordinates: the board area scrolls sideways and is not positioned.
       Object.assign(box.el.style, { position: 'fixed', zIndex: '2', pointerEvents: 'none', backgroundColor: 'var(--blok-blue-fill-selection-overlay)' });
       this.root?.appendChild(box.el);
+      // Cards under the box take no hover: Notion shows no pill or hint while it runs.
+      this.root?.setAttribute('data-blok-database-boxing', '');
     }
 
     const band = {
@@ -316,6 +318,7 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
 
   private readonly endBox = (): void => {
     this.box?.el?.remove();
+    this.root?.removeAttribute('data-blok-database-boxing');
     this.box = null;
     document.removeEventListener('pointermove', this.onBoxMove);
     document.removeEventListener('pointerup', this.endBox);

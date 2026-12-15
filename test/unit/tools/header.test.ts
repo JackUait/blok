@@ -437,13 +437,13 @@ describe('Header Tool - Custom Configurations', () => {
       });
 
       it.each([
-        [1, 24, '[&>svg]:size-6', '0 0 20 20'],
-        [2, 24, '[&>svg]:size-6', '0 0 20 20'],
-        [3, 20, '[&>svg]:size-5', '0 0 20 20'],
+        [1, 16, '[&>svg]:size-4', '0 0 16 16'],
+        [2, 16, '[&>svg]:size-4', '0 0 16 16'],
+        [3, 16, '[&>svg]:size-4', '0 0 16 16'],
         [4, 16, '[&>svg]:size-4', '0 0 16 16'],
         [5, 16, '[&>svg]:size-4', '0 0 16 16'],
         [6, 16, '[&>svg]:size-4', '0 0 16 16'],
-      ])('shows the level %i triangle at a fixed %i px with the matching drawing', (level, _size, sizeClass, viewBox) => {
+      ])('shows the level %i triangle at %i px, the same as a toggle, as in Notion', (level, _size, sizeClass, viewBox) => {
         const options = createHeaderOptions({ text: 'Toggle Heading', level, isToggleable: true });
         const element = new Header(options).render();
         const arrow = element.querySelector(`[${TOGGLE_ATTR.toggleArrow}]`);
@@ -654,26 +654,26 @@ describe('Header Tool - Custom Configurations', () => {
         expect(element.innerHTML).toContain('<b>Bold</b> toggle heading');
       });
 
-      it('applies ps-8 padding to heading element when isToggleable is true', () => {
+      it('applies ps-7 padding to heading element when isToggleable is true', () => {
         const options = createHeaderOptions({ text: 'Toggle Heading', level: 2, isToggleable: true });
         const header = new Header(options);
         const wrapper = header.render();
         const heading = wrapper.querySelector('h2') as HTMLElement;
 
         expect(heading).not.toBeNull();
-        expect(heading.classList.contains('ps-8')).toBe(true);
-        expect(heading.classList.contains('ps-7')).toBe(false);
+        expect(heading.classList.contains('ps-7')).toBe(true);
+        expect(heading.classList.contains('ps-8')).toBe(false);
       });
 
-      it('does not apply ps-8 padding to heading element when isToggleable is false', () => {
+      it('does not apply ps-7 padding to heading element when isToggleable is false', () => {
         const options = createHeaderOptions({ text: 'Normal Heading', level: 2, isToggleable: false });
         const header = new Header(options);
         const element = header.render();
 
-        expect(element.classList.contains('ps-8')).toBe(false);
+        expect(element.classList.contains('ps-7')).toBe(false);
       });
 
-      it('applies ps-8 to children container so body aligns with heading text start', () => {
+      it('applies ps-8 to the children container', () => {
         const options = createHeaderOptions({ text: 'Toggle Heading', level: 2, isToggleable: true });
         const header = new Header(options);
         const wrapper = header.render();
@@ -1561,7 +1561,7 @@ describe('Header Tool - block-level color (D1)', () => {
     const header = new Header(options);
     const element = header.render();
 
-    expect(element.style.backgroundColor).toBe('var(--blok-blue-fill-soft-overlay)');
+    expect(element.style.backgroundColor).toBe('var(--blok-blue-fill-soft)');
   });
 
   it('persists textColor and backgroundColor in save()', () => {

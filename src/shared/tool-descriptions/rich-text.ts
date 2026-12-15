@@ -88,6 +88,7 @@ export const RICH_TEXT_PRIMER = [
   `highlight alone is stored as background "${DEFAULT_HIGHLIGHT_BACKGROUND}"; with a background, as that background. color and background take a preset: ${PRESET_NAMES}. Hex, rgb and hsl are stored as the nearest preset. A CSS colour name is lowercased and kept, and so is var(--name). Other syntaxes (oklch, lab, hwb, color()) are dropped, as are a transparent colour and a white or dark-grey page background.`,
   `A link needs href. With no target or rel it gets target "${DEFAULT_LINK_TARGET}" and rel "${DEFAULT_LINK_REL}"; an "#anchor" href gets target "${SAME_PAGE_LINK_TARGET}". A target or rel you give is kept, but in the editor a host link config replaces both.`,
   'Embeds: { equation: { expression } } is inline LaTeX; { page: { id } } mentions a page: id is the pageId in a page block\'s data, not the block id.',
+  'A person mention is { html: \'<span data-blok-person="ID">@Name</span>\' }: ID is the person\'s id in the host\'s people.',
   // UNSET_ALL and UNSET_TAGS in agent/rich-text-ops.ts: importing them drags the sanitizers into the headless snapshot.
   'text.format with unset ["*"] clears every mark; "tag:*" clears every custom mark.',
   'markdown.insert cannot write underline, sup, sub, highlight or colours: insert the text, then use text.format.',

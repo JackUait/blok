@@ -2,7 +2,8 @@ import type { AutoScroll } from '../../components/modules/drag/utils/AutoScroll'
 import { mountGhost } from './copy-ghost-radius';
 import { createDatabaseAutoScroll, listAutoScrollSpeed } from './database-auto-scroll';
 
-const DRAG_THRESHOLD = 10;
+/** Notion's drags start once the pointer is more than 6px away. */
+const DRAG_THRESHOLD = 6;
 const LINE = 4;
 const CARD = '[data-blok-database-form-question]';
 
@@ -93,7 +94,10 @@ export class DatabaseFormQuestionDrag {
     if (id !== null && drop !== null && !drop.adjacent) this.onDrop(id, drop.beforeId);
   };
 
-  /** notion-motion.md Round 53 (b): a copy of the card at 0.18, no shadow, keeping the grab offset. */
+  /**
+   * Notion: a full copy of the card follows the pointer with the grab offset, on a light blue ring
+   * (database.css); the card itself fades in place.
+   */
   private createGhost(card: HTMLElement): HTMLElement {
     const box = card.getBoundingClientRect();
     const ghost = document.createElement('div');
@@ -108,13 +112,12 @@ export class DatabaseFormQuestionDrag {
     });
     copy.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
     ghost.appendChild(copy);
-    ghost.setAttribute('data-blok-database-ghost', '');
+    ghost.setAttribute('data-blok-database-ghost', 'form-question');
     ghost.setAttribute('aria-hidden', 'true');
     ghost.inert = true;
     Object.assign(ghost.style, {
       position: 'fixed',
       pointerEvents: 'none',
-      opacity: '0.18',
       zIndex: '50',
       width: `${box.width}px`,
       height: `${box.height}px`,

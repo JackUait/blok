@@ -371,12 +371,15 @@ describe('DatabaseCalendarView', () => {
         pointer('pointerdown', start, 650, 180);
         pointer('pointermove', document, 400, 200);
         expect(band(root)).not.toBeNull();
+        // The day "+" hides under the band, as in Notion.
+        expect(root.getAttribute('data-dragging')).toBe('lasso');
         pointer('pointermove', document, 150, 240);
         pointer('pointerup', document, 150, 240);
         start.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 
         expect([...(lassoRows.mock.lastCall?.[0] ?? [])].sort()).toEqual(['r1', 'r2']);
         expect(band(root)).toBeNull();
+        expect(root.hasAttribute('data-dragging')).toBe(false);
         expect(handlers.addRow).not.toHaveBeenCalled();
         expect(handlers.openRow).not.toHaveBeenCalled();
         expect(handlers.setDate).not.toHaveBeenCalled();
@@ -918,20 +921,39 @@ describe('DatabaseCalendarView', () => {
       expect(day(root, '2026-10-14').hasAttribute('data-drop')).toBe(false);
     });
 
-    // notion-motion.md Round 40 §3: the drop day's tint fades out on the redrawn month.
-    it('marks the day a move landed on so its tint fades out once', () => {
-      const { root } = mount({ dropDay: '2026-10-09' });
+    // Notion: the day the event is picked up from takes no tint; only a day it moves onto does.
+    it('does not tint the day the event is picked up from', () => {
+      const { root } = mount();
 
-      expect(day(root, '2026-10-09').hasAttribute('data-drop-leaving')).toBe(true);
-      expect(root.querySelectorAll('[data-drop-leaving]')).toHaveLength(1);
+      layOut(root);
+      pointer('pointerdown', events(root, 'r1')[0], 550, 110);
+      pointer('pointermove', document, 560, 112);
+      expect(root.getAttribute('data-dragging')).toBe('move');
+      expect(root.querySelector('[data-drop]')).toBeNull();
+      pointer('pointermove', document, 350, 210);
+      expect(day(root, '2026-10-14').hasAttribute('data-drop')).toBe(true);
+      pointer('pointerup', document, 350, 210);
+    });
 
-      // The landed event's own animation ends inside the cell; it must not cut the tint short.
-      events(root, 'r1')[0]?.dispatchEvent(new Event('animationend', { bubbles: true }));
-      expect(day(root, '2026-10-09').hasAttribute('data-drop-leaving')).toBe(true);
+    it('waits for more than 6px before a move starts', () => {
+      const { root } = mount();
 
-      day(root, '2026-10-09').dispatchEvent(new Event('animationend'));
+      layOut(root);
+      pointer('pointerdown', events(root, 'r1')[0], 550, 110);
+      pointer('pointermove', document, 556, 110);
+      expect(root.hasAttribute('data-dragging')).toBe(false);
+      pointer('pointermove', document, 557, 110);
+      expect(root.getAttribute('data-dragging')).toBe('move');
+      pointer('pointerup', document, 557, 110);
+    });
 
-      expect(day(root, '2026-10-09').hasAttribute('data-drop-leaving')).toBe(false);
+    // Notion shows no day "+" under the pointer right after a drop; it comes back once the pointer moves.
+    it('keeps the day "+" hidden after a drop until the pointer moves', () => {
+      const { root } = mount({ afterDrop: true });
+
+      expect(root.getAttribute('data-dragging')).toBe('drop');
+      root.dispatchEvent(new PointerEvent('pointermove', { bubbles: true }));
+      expect(root.hasAttribute('data-dragging')).toBe(false);
     });
 
     it('keeps Cmd+Z from the editor while an event is dragged', () => {
@@ -1183,7 +1205,10 @@ describe('DatabaseCalendarView', () => {
       pointer('pointermove', document, 350, 210);
       expect(panel()).toBeNull();
       expect(day(root, '2026-10-14').getAttribute('data-drop')).toBe('');
+      // Notion carries a copy of the row with the pointer.
+      expect(root.querySelector('[data-blok-database-calendar-ghost="row"]')?.textContent).toContain('Someday');
       pointer('pointerup', document, 350, 210);
+      expect(root.querySelector('[data-blok-database-calendar-ghost]')).toBeNull();
 
       expect(handlers.setDate).toHaveBeenCalledWith('r3', '2026-10-14');
       expect(handlers.openRow).not.toHaveBeenCalled();

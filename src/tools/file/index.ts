@@ -26,6 +26,7 @@ import { renderCaptionRow, renderFileCard } from './ui';
 import { mountCardObject, type CardUnit } from './card';
 import { Uploader } from './uploader';
 import { FileToolError } from './errors';
+import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { uploadErrorMessage } from '../../components/utils/upload-error-message';
 import { uploadErrorLines, type UploadErrorLineKeys, type UploadErrorLines } from '../../components/utils/upload-error-lines';
 import { resolveUploadError } from '../../components/utils/media-upload-error';
@@ -609,6 +610,7 @@ export class FileTool implements BlockTool {
     this.cardTeardown = null;
     this.root.innerHTML = '';
     this.uploadingEl = null;
+    this.root.toggleAttribute(DATA_ATTR.frameSpans, this.state === 'RENDERED');
 
     if (this.state === 'EMPTY') {
       this.root.appendChild(this.buildEmpty());

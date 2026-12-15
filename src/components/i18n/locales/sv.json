@@ -305,6 +305,8 @@
   "tools.page.mentionNewPageIn": "Ny sida ”{query}” i…",
   "tools.page.mentionAddSubPage": "Lägg till ny undersida",
   "tools.page.mentionAddPageIn": "Lägg till ny sida i…",
+  "tools.page.mentionGuest": "Gäst",
+  "tools.page.mentionLocalTime": "{time} lokal tid",
   "tools.page.moreResults_one": "{count} resultat till",
   "tools.page.moreResults_other": "{count} resultat till",
   "tools.page.searching": "Söker…",

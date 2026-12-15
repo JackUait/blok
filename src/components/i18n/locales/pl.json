@@ -305,6 +305,8 @@
   "tools.page.mentionNewPageIn": "Nowa strona „{query}” w…",
   "tools.page.mentionAddSubPage": "Dodaj nową podstronę",
   "tools.page.mentionAddPageIn": "Dodaj nową stronę w…",
+  "tools.page.mentionGuest": "Gość",
+  "tools.page.mentionLocalTime": "{time} czasu lokalnego",
   "tools.page.moreResults_one": "Jeszcze {count} wynik",
   "tools.page.moreResults_few": "Jeszcze {count} wyniki",
   "tools.page.moreResults_many": "Jeszcze {count} wyników",

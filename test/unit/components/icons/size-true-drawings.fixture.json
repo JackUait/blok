@@ -936,8 +936,8 @@
   "d16": "<circle cx=\"6\" cy=\"3.2\" r=\"1.2\" fill=\"currentColor\"/><circle cx=\"10\" cy=\"3.2\" r=\"1.2\" fill=\"currentColor\"/><circle cx=\"6\" cy=\"8\" r=\"1.2\" fill=\"currentColor\"/><circle cx=\"10\" cy=\"8\" r=\"1.2\" fill=\"currentColor\"/><circle cx=\"6\" cy=\"12.8\" r=\"1.2\" fill=\"currentColor\"/><circle cx=\"10\" cy=\"12.8\" r=\"1.2\" fill=\"currentColor\"/>"
  },
  "Disclosure": {
-  "d20": "<path d=\"M7.25 5.75L13.75 10L7.25 14.25Z\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",
-  "d16": "<path d=\"M5.75 4.5L11 8L5.75 11.5Z\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+  "d20": "<path d=\"M5.877 4.662L15.077 10L5.877 15.338Z\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",
+  "d16": "<path d=\"M4.826 3.854L11.937 8L4.826 12.146Z\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
  },
  "Breadcrumb": {
   "d20": "<path d=\"M6.5 3H11l4.5 4.5V15a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M11 3v2.5a2 2 0 0 0 2 2h2.5\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M8.5 9.75v5M11.5 9.75v5M7 11h6M7 13.5h6\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",

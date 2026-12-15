@@ -1,7 +1,8 @@
 import { getElementDirection, inlineStartOffset } from '../../components/utils/direction';
 import { mountGhost } from './copy-ghost-radius';
 
-const DRAG_THRESHOLD = 10;
+/** Notion's group reorder starts at 6px of travel (strictly more than 5). */
+const DRAG_THRESHOLD = 5;
 
 /** A header's slot: its column, or a sub-grouped board's head (lane columns have no header). Slots never move. */
 const SLOT_SELECTOR = '[data-blok-database-column]:not([data-sub-group]), [data-blok-database-board-column-head]';
@@ -249,7 +250,7 @@ export class DatabaseColumnDrag {
       } else {
         header.style.transform = `translateX(${dx}px)`;
       }
-      // A moved header carries its own tint over the column it now sits on.
+      // Marks a moved header; it paints no strip of its own (database.css).
       header.toggleAttribute(SLIDING, dx !== 0);
     });
   }

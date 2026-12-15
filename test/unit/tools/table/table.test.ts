@@ -4978,13 +4978,12 @@ describe('Table Tool', () => {
       document.body.appendChild(element);
       table.rendered();
 
-      expect(element.classList.contains('mb-7')).toBe(false);
+      expect(element.classList.contains('after:absolute')).toBe(false);
       // The full-screen button is absolute in read-only too.
       expect(element.classList.contains('relative')).toBe(true);
 
       table.setReadOnly(false);
 
-      expect(element.classList.contains('mb-7')).toBe(true);
       expect(element.classList.contains('after:absolute')).toBe(true);
       expect(element.classList.contains('relative')).toBe(true);
 
@@ -5002,11 +5001,10 @@ describe('Table Tool', () => {
       document.body.appendChild(element);
       table.rendered();
 
-      expect(element.classList.contains('mb-7')).toBe(true);
+      expect(element.classList.contains('after:absolute')).toBe(true);
 
       table.setReadOnly(true);
 
-      expect(element.classList.contains('mb-7')).toBe(false);
       expect(element.classList.contains('after:absolute')).toBe(false);
       // The full-screen button is absolute in read-only too.
       expect(element.classList.contains('relative')).toBe(true);

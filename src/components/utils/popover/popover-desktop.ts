@@ -162,6 +162,8 @@ export type PopoverDesktopParams = PopoverParams & {
   asideStayMargin?: number;
   /** With `placeLeftOfAnchor`: with no room on `asideSide` but room on the other, open there. */
   asideFlip?: boolean;
+  /** With `placeLeftOfAnchor`: the top sits this far below the anchor's top instead of centred on it. */
+  asideTopOffset?: number;
 };
 
 export class PopoverDesktop extends PopoverAbstract {
@@ -400,6 +402,8 @@ export class PopoverDesktop extends PopoverAbstract {
 
   private asideFlip: boolean | undefined;
 
+  private asideTopOffset: number | undefined;
+
   /**
    * Updates the element whose left edge is used for horizontal positioning.
    * @param element - new element to align against, or undefined to fall back to trigger
@@ -472,6 +476,7 @@ export class PopoverDesktop extends PopoverAbstract {
     this.coverVerticalMargin = params.coverVerticalMargin;
     this.asideStayMargin = params.asideStayMargin;
     this.asideFlip = params.asideFlip;
+    this.asideTopOffset = params.asideTopOffset;
 
     if (params.trigger) {
       this.trigger = params.trigger;
@@ -1077,6 +1082,7 @@ export class PopoverDesktop extends PopoverAbstract {
       viewportMargin: this.viewportMargin,
       asideStayMargin: this.asideStayMargin,
       asideFlip: this.asideFlip,
+      asideTopOffset: this.asideTopOffset,
       cover: this.cover,
       coverFlipOffset: this.coverFlipOffset,
       coverStayAbove: this.coverAbove,
@@ -1173,7 +1179,7 @@ export class PopoverDesktop extends PopoverAbstract {
     action.setAttribute('data-blok-testid', 'popover-footer-action');
     label.className = 'me-auto whitespace-nowrap text-[13px] font-normal leading-5';
     label.textContent = params.label;
-    shortcut.className = 'ms-auto ps-4 text-xs leading-5 text-(--blok-text-faint)';
+    shortcut.className = 'ms-auto ps-4 text-xs leading-5 text-text-soft';
     shortcut.setAttribute('aria-hidden', 'true');
     shortcut.textContent = params.shortcut;
 

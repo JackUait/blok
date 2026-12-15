@@ -305,6 +305,8 @@
   "tools.page.mentionNewPageIn": "Nová stránka „{query}“ v…",
   "tools.page.mentionAddSubPage": "Pridať novú podstránku",
   "tools.page.mentionAddPageIn": "Pridať novú stránku do…",
+  "tools.page.mentionGuest": "Hosť",
+  "tools.page.mentionLocalTime": "{time} miestneho času",
   "tools.page.moreResults_one": "Ďalší {count} výsledok",
   "tools.page.moreResults_few": "Ďalšie {count} výsledky",
   "tools.page.moreResults_many": "Ďalšieho {count} výsledku",

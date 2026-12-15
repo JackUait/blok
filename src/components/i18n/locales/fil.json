@@ -305,6 +305,8 @@
   "tools.page.mentionNewPageIn": "Bagong pahina na “{query}” sa…",
   "tools.page.mentionAddSubPage": "Magdagdag ng sub-pahina",
   "tools.page.mentionAddPageIn": "Magdagdag ng pahina sa…",
+  "tools.page.mentionGuest": "Bisita",
+  "tools.page.mentionLocalTime": "{time} lokal na oras",
   "tools.page.moreResults_one": "{count} pang resulta",
   "tools.page.moreResults_other": "{count} pang resulta",
   "tools.page.searching": "Naghahanap…",

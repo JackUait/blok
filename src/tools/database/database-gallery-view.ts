@@ -82,7 +82,8 @@ const CARD_ACTIONS = '[data-blok-database-card-actions]';
 const CELL_LINK = 'a[data-blok-database-cell-link]';
 
 /** Pixels the pointer must travel before a press becomes a drag. */
-const DRAG_THRESHOLD = 4;
+/** Notion starts a card drag once the pointer is more than 6px away. */
+const DRAG_THRESHOLD = 6;
 
 interface DragState {
   card: HTMLElement;
@@ -650,7 +651,7 @@ export class DatabaseGalleryView implements DatabaseViewRenderer {
     }
 
     if (!drag.active) {
-      if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < DRAG_THRESHOLD) {
+      if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) <= DRAG_THRESHOLD) {
         return;
       }
       drag.active = true;

@@ -239,8 +239,11 @@ test.describe('Database — a long title stays one line', () => {
       return width;
     });
 
+    // The title's box starts on the column; its text sits its start padding further in (block gap rule 6).
+    const padStart = await page.locator(TITLE).evaluate((el) => Number.parseFloat(getComputedStyle(el).paddingInlineStart));
+
     expect(placeholder).toBeGreaterThan(100);
-    expect(box?.width).toBeCloseTo(placeholder, 0);
+    expect((box?.width ?? 0) - padStart).toBeCloseTo(placeholder, 0);
     expect(box?.height).toBeCloseTo(31.2, 0);
     expect((more?.x ?? 0) - ((box?.x ?? 0) + (box?.width ?? 0))).toBeCloseTo(4, 0);
   });

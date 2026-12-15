@@ -344,16 +344,27 @@ describe('DragPreview', () => {
   });
 
   describe('updatePosition', () => {
-    it('should update preview position with offset', () => {
+    it('keeps the grabbed spot of the block under the pointer', () => {
       const contentElement = document.createElement('div');
       dragPreview.createSingle(contentElement, false);
+      dragPreview.setGrabOffset(30, 12);
 
       dragPreview.updatePosition(100, 200);
 
       const preview = dragPreview.getElement();
 
-      // Default offsets: previewOffsetX: 10, previewOffsetY: 0
-      expect(preview?.style.left).toBe('110px');
+      expect(preview?.style.left).toBe('70px');
+      expect(preview?.style.top).toBe('188px');
+    });
+
+    it('puts the ghost at the pointer when no grab offset is set', () => {
+      dragPreview.createSingle(document.createElement('div'), false);
+
+      dragPreview.updatePosition(100, 200);
+
+      const preview = dragPreview.getElement();
+
+      expect(preview?.style.left).toBe('100px');
       expect(preview?.style.top).toBe('200px');
     });
 
@@ -495,7 +506,7 @@ describe('DragPreview', () => {
 
       // Update position
       dragPreview.updatePosition(50, 100);
-      expect(preview.style.left).toBe('60px');
+      expect(preview.style.left).toBe('50px');
       expect(preview.style.top).toBe('100px');
 
       // Show

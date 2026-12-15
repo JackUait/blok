@@ -314,12 +314,14 @@ test.describe('block background fill', () => {
     const four = await fillAround(page, await lineOf(page, '4'));
     const isThree = (radius: number): boolean => Math.abs(radius - three.topLeftRadius) < Math.abs(radius - four.topLeftRadius);
     const pageTextEdge = (await lineOf(page, 'plain')).textLeft;
+    // The to-do box sits 4px in from the text edge, as Notion's (e20a89d5fc, USER 2026-12-15).
+    const markerInset = (id: string): number => (id === 'todo' ? 4 : 0);
 
     for (const id of [...LIST_KINDS.map(([kind]) => kind), 'child']) {
       const line = await lineOf(page, id);
       const fill = await fillAround(page, line);
 
-      expectNear(fill.left, line.markerLeft - 2, `${id} left of the marker`);
+      expectNear(fill.left, line.markerLeft - markerInset(id) - 2, `${id} left of the marker`);
       // The paragraph's right edge, as Notion's. Blok's list text column runs to that edge, 2px past Notion's.
       expectNear(fill.right, line.blockRight, `${id} right`);
       expectNear(line.top - fill.top, 2, `${id} above`);
@@ -333,8 +335,8 @@ test.describe('block background fill', () => {
     }
     await expect(page.locator('[data-blok-id="todo"] [role="listitem"]')).toHaveCSS('border-top-left-radius', '3px');
     for (const [id] of LIST_KINDS) {
-      // A top-level marker starts on the page's text edge, so the fill starts 2px left of it.
-      expectNear((await lineOf(page, id)).markerLeft, pageTextEdge, `${id} marker on the text edge`);
+      // A top-level marker starts on the page's text edge, so the fill starts 2px left of that edge.
+      expectNear((await lineOf(page, id)).markerLeft, pageTextEdge + markerInset(id), `${id} marker on the text edge`);
     }
     const parent = await lineOf(page, 'parent');
     const child = await lineOf(page, 'child');

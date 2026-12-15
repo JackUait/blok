@@ -305,6 +305,8 @@
   "tools.page.mentionNewPageIn": "ახალი გვერდი „{query}“ — სად…",
   "tools.page.mentionAddSubPage": "ახალი ქვეგვერდის დამატება",
   "tools.page.mentionAddPageIn": "გვერდის დამატება — სად…",
+  "tools.page.mentionGuest": "სტუმარი",
+  "tools.page.mentionLocalTime": "ადგილობრივი დრო {time}",
   "tools.page.moreResults_one": "კიდევ {count} შედეგი",
   "tools.page.moreResults_other": "კიდევ {count} შედეგი",
   "tools.page.searching": "ძიება…",

@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { DatabaseCardDrag } from '../../../../src/tools/database/database-card-drag';
 import type { CardDragResult } from '../../../../src/tools/database/database-card-drag';
 
-const DRAG_THRESHOLD = 10;
+const DRAG_THRESHOLD = 6;
 const COLUMN_LEFT = 100;
 const COLUMN_WIDTH = 200;
 const COLUMN_HEIGHT = 400;
@@ -425,7 +425,8 @@ describe('database card drag mutants', () => {
       const board = buildBoard(TWO_COLUMNS);
 
       startDrag(board);
-      document.dispatchEvent(pointer('pointermove', 350, 80));
+      // Past b1's flip point (66% of the card, y 89.6), so the line sits under it.
+      document.dispatchEvent(pointer('pointermove', 350, 95));
 
       expect(lineBox()).toEqual({
         left: `${COLUMN_LEFT + COLUMN_WIDTH + CARD_INSET}px`,
@@ -517,11 +518,12 @@ describe('database card drag mutants', () => {
       expect(board.onDrop).not.toHaveBeenCalled();
     });
 
-    it('treats a card midpoint as belonging to the card above it', () => {
+    it('treats a pointer past a card\'s flip point (66%) as below that card', () => {
       const board = buildBoard(TWO_COLUMNS);
 
-      startDrag(board, 170, 140);
-      document.dispatchEvent(pointer('pointerup', 170, 140));
+      // a2 spans 110 to 170: its flip point walking down is 149.6.
+      startDrag(board, 170, 151);
+      document.dispatchEvent(pointer('pointerup', 170, 151));
 
       expect(board.onDrop).toHaveBeenCalledWith({
         rowId: 'a1',
@@ -534,8 +536,8 @@ describe('database card drag mutants', () => {
     it('gives a column its own left edge', () => {
       const board = buildBoard(TWO_COLUMNS);
 
-      startDrag(board, COLUMN_LEFT, 200);
-      document.dispatchEvent(pointer('pointerup', COLUMN_LEFT, 200));
+      startDrag(board, COLUMN_LEFT, 215);
+      document.dispatchEvent(pointer('pointerup', COLUMN_LEFT, 215));
 
       expect(board.onDrop).toHaveBeenCalledWith({
         rowId: 'a1',
@@ -548,8 +550,8 @@ describe('database card drag mutants', () => {
     it('gives a column its own right edge', () => {
       const board = buildBoard(TWO_COLUMNS);
 
-      startDrag(board, COLUMN_LEFT + COLUMN_WIDTH, 200);
-      document.dispatchEvent(pointer('pointerup', COLUMN_LEFT + COLUMN_WIDTH, 200));
+      startDrag(board, COLUMN_LEFT + COLUMN_WIDTH, 215);
+      document.dispatchEvent(pointer('pointerup', COLUMN_LEFT + COLUMN_WIDTH, 215));
 
       expect(board.onDrop).toHaveBeenCalledWith({
         rowId: 'a1',

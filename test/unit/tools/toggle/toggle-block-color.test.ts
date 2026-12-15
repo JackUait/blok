@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { API } from '../../../../types';
 import { ToggleItem } from '../../../../src/tools/toggle';
 import type { ToggleItemData } from '../../../../src/tools/toggle/types';
-import { colorVarName } from '../../../../src/components/shared/color-presets';
+import { blockFillVar, colorVarName } from '../../../../src/components/shared/color-presets';
 import { TOGGLE_ATTR } from '../../../../src/tools/toggle/constants';
 import { createMemoryViewState } from '../../../helpers/view-state';
 
@@ -74,7 +74,7 @@ describe('toggle block colour', () => {
 
     expect(title.style.getPropertyValue('color')).toBe(colorVarName('red', 'text'));
     expect(title.style.getPropertyValue('background-color')).toBe('');
-    expect(row?.style.getPropertyValue('background-color')).toBe(colorVarName('blue', 'bg'));
+    expect(row?.style.getPropertyValue('background-color')).toBe(blockFillVar('blue'));
     expect(row?.getAttribute('data-blok-block-fill')).toBe('line');
   });
 

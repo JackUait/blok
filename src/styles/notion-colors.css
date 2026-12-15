@@ -429,6 +429,7 @@
   --blok-embed-block-resizer-inner-bg: #0f0f0f99;
   --blok-calendar-event-hover-fill: #37352f05;
   --blok-blue-fill-button: #1e6ec3;
+  --blok-blue-fill-cell-selection-overlay: #2383e212;
   --blok-blue-fill-selection-overlay: #2383e224;
   --blok-blue-fill-switch: #2383e2;
   --blok-blue-fill-text-selection-overlay: #2383e247;
@@ -914,6 +915,7 @@
     --blok-embed-block-resizer-inner-bg: #0f0f0f99;
     --blok-calendar-event-hover-fill: #37352f05;
     --blok-blue-fill-button: #1e6ec3;
+    --blok-blue-fill-cell-selection-overlay: #2383e212;
     --blok-blue-fill-selection-overlay: #2383e224;
     --blok-blue-fill-switch: #2783de;
     --blok-blue-fill-text-selection-overlay: #2383e247;
@@ -1399,6 +1401,7 @@
   --blok-embed-block-resizer-inner-bg: #0f0f0f99;
   --blok-calendar-event-hover-fill: #37352f05;
   --blok-blue-fill-button: #1e6ec3;
+  --blok-blue-fill-cell-selection-overlay: #2383e212;
   --blok-blue-fill-selection-overlay: #2383e224;
   --blok-blue-fill-switch: #2783de;
   --blok-blue-fill-text-selection-overlay: #2383e247;
@@ -1823,6 +1826,7 @@
   --blok-switcher-toggle-desktop-track-bg: #b6b1a27d;
   --blok-switcher-toggle-desktop-track-bg-variant: #f4f2ef5a;
   --blok-blue-fill-button: #195ea7;
+  --blok-blue-fill-cell-selection-overlay: #3c9bff15;
   --blok-blue-fill-selection-overlay: #2383e236;
   --blok-blue-fill-switch: #004684;
   --blok-blue-fill-text-selection-overlay: #2383e26b;
@@ -2222,6 +2226,7 @@
     --blok-switcher-toggle-desktop-track-bg: #b6b1a27d;
     --blok-switcher-toggle-desktop-track-bg-variant: #f4f2ef5a;
     --blok-blue-fill-button: #195ea7;
+    --blok-blue-fill-cell-selection-overlay: #3c9bff15;
     --blok-blue-fill-selection-overlay: #2383e236;
     --blok-blue-fill-switch: #004684;
     --blok-blue-fill-text-selection-overlay: #2383e26b;
@@ -2622,6 +2627,7 @@
     --blok-switcher-toggle-desktop-track-bg: #b6b1a27d;
     --blok-switcher-toggle-desktop-track-bg-variant: #f4f2ef5a;
     --blok-blue-fill-button: #195ea7;
+    --blok-blue-fill-cell-selection-overlay: #3c9bff15;
     --blok-blue-fill-selection-overlay: #2383e236;
     --blok-blue-fill-switch: #004684;
     --blok-blue-fill-text-selection-overlay: #2383e26b;
@@ -3022,6 +3028,7 @@
     --blok-switcher-toggle-desktop-track-bg: #b6b1a27d;
     --blok-switcher-toggle-desktop-track-bg-variant: #f4f2ef5a;
     --blok-blue-fill-button: #195ea7;
+    --blok-blue-fill-cell-selection-overlay: #3c9bff15;
     --blok-blue-fill-selection-overlay: #2383e236;
     --blok-blue-fill-switch: #004684;
     --blok-blue-fill-text-selection-overlay: #2383e26b;
@@ -3433,6 +3440,7 @@
   --blok-embed-block-resizer-inner-bg: #030303c2;
   --blok-calendar-event-hover-fill: #24221b06;
   --blok-blue-fill-button: #195ea7;
+  --blok-blue-fill-cell-selection-overlay: #006bc517;
   --blok-blue-fill-selection-overlay: #2383e236;
   --blok-blue-fill-switch: #195ea7;
   --blok-blue-fill-text-selection-overlay: #2383e26b;
@@ -3846,6 +3854,7 @@
     --blok-embed-block-resizer-inner-bg: #030303c2;
     --blok-calendar-event-hover-fill: #24221b06;
     --blok-blue-fill-button: #195ea7;
+    --blok-blue-fill-cell-selection-overlay: #006bc517;
     --blok-blue-fill-selection-overlay: #2383e236;
     --blok-blue-fill-switch: #195ea7;
     --blok-blue-fill-text-selection-overlay: #2383e26b;
@@ -4260,6 +4269,7 @@
     --blok-embed-block-resizer-inner-bg: #030303c2;
     --blok-calendar-event-hover-fill: #24221b06;
     --blok-blue-fill-button: #195ea7;
+    --blok-blue-fill-cell-selection-overlay: #006bc517;
     --blok-blue-fill-selection-overlay: #2383e236;
     --blok-blue-fill-switch: #195ea7;
     --blok-blue-fill-text-selection-overlay: #2383e26b;
@@ -4674,6 +4684,7 @@
     --blok-embed-block-resizer-inner-bg: #030303c2;
     --blok-calendar-event-hover-fill: #24221b06;
     --blok-blue-fill-button: #195ea7;
+    --blok-blue-fill-cell-selection-overlay: #006bc517;
     --blok-blue-fill-selection-overlay: #2383e236;
     --blok-blue-fill-switch: #195ea7;
     --blok-blue-fill-text-selection-overlay: #2383e26b;
@@ -5137,6 +5148,7 @@
   --blok-embed-block-resizer-inner-bg: #0f0f0f99;
   --blok-calendar-event-hover-fill: #37352f05;
   --blok-blue-fill-button: #1e6ec3;
+  --blok-blue-fill-cell-selection-overlay: #2383e212;
   --blok-blue-fill-selection-overlay: #2383e224;
   --blok-blue-fill-switch: #2383e2;
   --blok-blue-fill-text-selection-overlay: #2383e247;
@@ -5557,6 +5569,7 @@
   --blok-switcher-toggle-desktop-track-bg: #b6b1a27d;
   --blok-switcher-toggle-desktop-track-bg-variant: #f4f2ef5a;
   --blok-blue-fill-button: #195ea7;
+  --blok-blue-fill-cell-selection-overlay: #3c9bff15;
   --blok-blue-fill-selection-overlay: #2383e236;
   --blok-blue-fill-switch: #004684;
   --blok-blue-fill-text-selection-overlay: #2383e26b;
@@ -5954,6 +5967,7 @@
     --blok-switcher-toggle-desktop-track-bg: #b6b1a27d;
     --blok-switcher-toggle-desktop-track-bg-variant: #f4f2ef5a;
     --blok-blue-fill-button: #195ea7;
+    --blok-blue-fill-cell-selection-overlay: #3c9bff15;
     --blok-blue-fill-selection-overlay: #2383e236;
     --blok-blue-fill-switch: #004684;
     --blok-blue-fill-text-selection-overlay: #2383e26b;
@@ -6413,6 +6427,7 @@
   --blok-embed-block-resizer-inner-bg: #0f0f0f99;
   --blok-calendar-event-hover-fill: #37352f05;
   --blok-blue-fill-button: #1e6ec3;
+  --blok-blue-fill-cell-selection-overlay: #2383e212;
   --blok-blue-fill-selection-overlay: #2383e224;
   --blok-blue-fill-switch: #2783de;
   --blok-blue-fill-text-selection-overlay: #2383e247;
@@ -6845,6 +6860,7 @@
   --blok-embed-block-resizer-inner-bg: #030303c2;
   --blok-calendar-event-hover-fill: #24221b06;
   --blok-blue-fill-button: #195ea7;
+  --blok-blue-fill-cell-selection-overlay: #006bc517;
   --blok-blue-fill-selection-overlay: #2383e236;
   --blok-blue-fill-switch: #195ea7;
   --blok-blue-fill-text-selection-overlay: #2383e26b;
@@ -7256,6 +7272,7 @@
     --blok-embed-block-resizer-inner-bg: #030303c2;
     --blok-calendar-event-hover-fill: #24221b06;
     --blok-blue-fill-button: #195ea7;
+    --blok-blue-fill-cell-selection-overlay: #006bc517;
     --blok-blue-fill-selection-overlay: #2383e236;
     --blok-blue-fill-switch: #195ea7;
     --blok-blue-fill-text-selection-overlay: #2383e26b;

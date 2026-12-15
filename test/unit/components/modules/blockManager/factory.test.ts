@@ -40,6 +40,7 @@ const createMockAPIMethods = (): APIInterface => ({
     isSyncingFromYjs: false,
     isPointerDragActive: false,
     isApplyingRemoteChange: false,
+    isRenderingDocument: false,
     clear: vi.fn().mockResolvedValue(undefined),
     render: vi.fn().mockResolvedValue(undefined),
     renderFromHTML: vi.fn().mockResolvedValue(undefined),
@@ -183,6 +184,8 @@ const createMockAPIMethods = (): APIInterface => ({
     track: vi.fn(() => ({ get: vi.fn(), set: vi.fn() })),
     latestStep: vi.fn(() => undefined),
     undoStep: vi.fn(() => false),
+    beginDraft: vi.fn<APIInterface['history']['beginDraft']>(),
+    discardDraft: vi.fn<APIInterface['history']['discardDraft']>(),
   },
   ui: {
     isMobile: false,
@@ -192,6 +195,7 @@ const createMockAPIMethods = (): APIInterface => ({
     },
   },
   theme: {} as APIInterface['theme'],
+  contrast: {} as APIInterface['contrast'],
   viewState: {} as APIInterface['viewState'],
   agent: {
     tools: () => Promise.resolve([]),

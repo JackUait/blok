@@ -67,6 +67,8 @@ export class DragController extends Module {
   private springLoader: ToggleSpringLoader = new ToggleSpringLoader();
   /** The named drop zone (a tab pill) that is the current drop target. */
   private dropZone: HTMLElement | null = null;
+  /** Whether the current target takes the drop into itself (an empty toggle). */
+  private dropsIntoTarget = false;
   private readonly parentTint = new DropParentTint();
   /** The dragged blocks hold a locked one: no target is offered. */
   private carriesLock = false;
@@ -325,11 +327,19 @@ export class DragController extends Module {
       b => b.parentId === null || !sourceIds.has(b.parentId)
     );
 
-    if (previewBlocks.length > 1 && hierarchyDescendants.length === 0) {
+    const isStacked = previewBlocks.length > 1 && hierarchyDescendants.length === 0;
+
+    if (isStacked) {
       this.preview.createMulti(previewBlocks);
     } else {
       this.preview.createSingle(contentElement, block.stretched, block);
     }
+
+    // A stacked ghost starts at the first block, so measure the grab from it.
+    const ghostTop = isStacked ? previewBlocks[0].holder.querySelector('[data-blok-element-content]') : null;
+    const grabbed = (ghostTop ?? contentElement).getBoundingClientRect();
+
+    this.preview.setGrabOffset(e.clientX - grabbed.left, e.clientY - grabbed.top);
 
     // Initially hide preview
     this.preview.hide();
@@ -525,7 +535,7 @@ export class DragController extends Module {
       dropTarget.edge === 'top' || dropTarget.edge === 'bottom'
         ? dropTarget.edge
         : null;
-    const appendInto = dropTarget.zone !== undefined;
+    const appendInto = dropTarget.zone !== undefined || dropTarget.into === true;
     const hasValidMoveDestination = hasLiveParticipants && (
       verticalEdge !== null
         ? isDuplicate
@@ -561,7 +571,10 @@ export class DragController extends Module {
     }
 
     // Show drop indicator. A drop into an empty container fills it, as Notion's drop onto a block does.
-    const dropsInto = dropTarget.edge === 'bottom' && dropTarget.parentId === dropTarget.block.id && hasOwnDropIntoZone(dropTarget.block);
+    const dropsInto = dropTarget.into === true
+      || (dropTarget.edge === 'bottom' && dropTarget.parentId === dropTarget.block.id && hasOwnDropIntoZone(dropTarget.block));
+
+    this.dropsIntoTarget = dropTarget.into === true;
 
     dropTarget.block.holder.setAttribute('data-drop-indicator', dropsInto ? 'into' : dropTarget.edge);
     dropTarget.block.holder.style.setProperty('--drop-indicator-depth', String(dropTarget.depth));
@@ -587,11 +600,16 @@ export class DragController extends Module {
     // ...and keep it clear of the container's border and icon.
     this.fitSideBarToRoom(dropTarget.block, dropTarget.edge);
 
-    this.parentTint.show(verticalEdge === null
-      ? this.sideDropParentHolder(dropTarget.block)
-      : this.tintedParentHolder(dropTarget.block, verticalEdge, sourceBlocks));
+    // A drop into a block shows its fill alone, as Notion's "Onto" drop does.
+    if (dropsInto) {
+      this.parentTint.show(null);
+    } else {
+      this.parentTint.show(verticalEdge === null
+        ? this.sideDropParentHolder(dropTarget.block)
+        : this.tintedParentHolder(dropTarget.block, verticalEdge, sourceBlocks));
+    }
 
-    this.announceDropPosition(dropTarget.block, dropTarget.edge, sourceBlocks, isDuplicate, false);
+    this.announceDropPosition(dropTarget.block, dropTarget.edge, sourceBlocks, isDuplicate, appendInto);
   }
 
   /**
@@ -707,6 +725,7 @@ export class DragController extends Module {
   private clearDropZone(): void {
     this.dropZone?.removeAttribute(DATA_ATTR.dropIntoActive);
     this.dropZone = null;
+    this.dropsIntoTarget = false;
   }
 
   /**
@@ -743,7 +762,6 @@ export class DragController extends Module {
     if (edge === 'top' || edge === 'bottom') {
       this.applyBlockDepthStep(block, holderRect, contentRect);
       this.applyListItemTextOffsets(block, holderRect, depth);
-      this.applyGapShift(block, holderRect, edge);
     }
   }
 
@@ -763,32 +781,6 @@ export class DragController extends Module {
     }
 
     block.holder.style.setProperty('--drop-indicator-step', `${this.sourceIndentStep}px`);
-  }
-
-  /**
-   * Moves a top/bottom line into the middle of the gap between the block and
-   * its neighbor holder, as Notion does, instead of on the block's edge.
-   * No shift when there is no neighbor holder in the same container.
-   */
-  private applyGapShift(block: Block, holderRect: DOMRect, edge: 'top' | 'bottom'): void {
-    const neighbor = edge === 'bottom' ? block.holder.nextElementSibling : block.holder.previousElementSibling;
-
-    if (!(neighbor instanceof HTMLElement) || !neighbor.hasAttribute(DATA_ATTR.element)) {
-      return;
-    }
-
-    const neighborRect = neighbor.getBoundingClientRect();
-
-    // A hidden neighbor (a closed toggle's child) has an empty box at 0,0.
-    if (neighborRect.height === 0) {
-      return;
-    }
-
-    const gap = edge === 'bottom' ? neighborRect.top - holderRect.bottom : holderRect.top - neighborRect.bottom;
-
-    if (gap > 0) {
-      block.holder.style.setProperty('--drop-line-gap-shift', `${gap / 2}px`);
-    }
   }
 
   /**
@@ -972,7 +964,6 @@ export class DragController extends Module {
     block.holder.style.removeProperty('--drop-indicator-side-right');
     block.holder.style.removeProperty('--drop-indicator-side-top');
     block.holder.style.removeProperty('--drop-indicator-side-bottom');
-    block.holder.style.removeProperty('--drop-line-gap-shift');
     block.holder.style.removeProperty('--drop-indicator-step');
     block.holder.removeAttribute('data-drop-indicator-lead');
   }
@@ -1006,7 +997,7 @@ export class DragController extends Module {
     }
 
     // Read before cleanup clears it; the duplicate path resolves after an await.
-    const appendInto = this.dropZone !== null;
+    const appendInto = this.dropZone !== null || this.dropsIntoTarget;
 
     this.stateMachine.drop();
 

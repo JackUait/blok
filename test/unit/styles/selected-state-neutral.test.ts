@@ -10,7 +10,10 @@ import { resolveColor, THEMES, type NotionTheme } from './helpers/notion-color';
 
 const css = readMainCss();
 
-/** The keyboard cursor fill counts as selected too: Notion paints it gray. */
+/**
+ * The keyboard cursor fill counts as selected too: Notion paints it gray.
+ * A database cell selection is not here: it is a selection, blue like the block plate (highlight rule 7, USER 2026-12-15).
+ */
 const SELECTED_FILLS = ['--blok-fill-strong-overlay', '--blok-fill-hover-overlay', '--blok-fill-selection-inactive-overlay', '--blok-line-strong-overlay', '--blok-line-accent'];
 
 /** Selected ink: primary text and icon ink. */

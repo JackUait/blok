@@ -305,6 +305,8 @@
   "tools.page.mentionNewPageIn": "Nieuwe pagina ‘{query}’ in…",
   "tools.page.mentionAddSubPage": "Nieuwe subpagina toevoegen",
   "tools.page.mentionAddPageIn": "Nieuwe pagina toevoegen in…",
+  "tools.page.mentionGuest": "Gast",
+  "tools.page.mentionLocalTime": "{time} lokale tijd",
   "tools.page.moreResults_one": "Nog {count} resultaat",
   "tools.page.moreResults_other": "Nog {count} resultaten",
   "tools.page.searching": "Zoeken…",

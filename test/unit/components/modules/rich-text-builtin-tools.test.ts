@@ -111,8 +111,8 @@ describe('built-in tools — rich text segments', { timeout: 60_000 }, () => {
       withHeadings: false,
       withHeadingColumn: false,
       stretched: false,
+      // No initialColWidth: none is stored, and jsdom measures 0px columns, which stay unset.
       content: [[{ blocks: ['c1'], id: 'k1', rowId: 'r1' }, { blocks: ['c2'], id: 'k2', rowId: 'r1' }]],
-      initialColWidth: 0,
     });
   });
 

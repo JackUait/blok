@@ -667,6 +667,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
 
           if (selection?.kind !== 'rows' || !selection.rowIds.includes(rowId)) this.grid?.selectRows([rowId]);
         },
+        onCancel: () => this.grid?.selectRows([]),
         onDrop: (result) => {
           if (this.options.view.sorts.length > 0) {
             this.handlers?.sortedRowDrop(result);
@@ -1253,6 +1254,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
 
     rowEl.setAttribute('role', 'row');
     rowEl.setAttribute('data-blok-database-table-row', '');
+    rowEl.setAttribute(DATA_ATTR.ownControls, '');
     rowEl.setAttribute('data-row-id', row.id);
     rowEl.setAttribute('data-group-key', groupKey);
     rowEl.setAttribute('aria-selected', 'false');
@@ -2205,6 +2207,12 @@ export class DatabaseTableView implements DatabaseViewRenderer {
 
     if (run !== null) {
       this.options.autofill?.run(rowId, closest('[role="gridcell"]')?.getAttribute('data-property-id') ?? '');
+
+      return;
+    }
+    // highlight-lab db-cell-click-empty: a click on the row's empty end selects the row, as in Notion.
+    if (closest('[data-blok-database-table-filler]') !== null) {
+      this.grid?.selectRows([rowId]);
 
       return;
     }

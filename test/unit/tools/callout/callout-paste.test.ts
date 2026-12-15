@@ -54,7 +54,7 @@ describe('CalloutTool — paste support', () => {
   });
 
   describe('pasteConfig', () => {
-    it('includes ASIDE tag with style attribute', async () => {
+    it('includes ASIDE tag with style and pasted icon attributes', async () => {
       const { CalloutTool } = await import('../../../../src/tools/callout');
 
       const config = CalloutTool.pasteConfig;
@@ -62,7 +62,7 @@ describe('CalloutTool — paste support', () => {
       expect(config).toBeDefined();
       expect(config).not.toBe(false);
       expect((config as { tags: unknown[] }).tags).toEqual(
-        expect.arrayContaining([{ ASIDE: { style: true } }])
+        expect.arrayContaining([{ ASIDE: { style: true, 'data-blok-callout-emoji': true } }])
       );
     });
   });

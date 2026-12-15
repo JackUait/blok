@@ -67,16 +67,16 @@ export interface DatabaseCalendarViewOptions {
   cellContext?: Partial<CellContext>;
   /** A day to focus once drawn: keyboard navigation that crossed into a new range. */
   focusDay?: string;
+  /** Drawn right after a drop: the day "+" stays hidden until the pointer moves, as in Notion. */
+  afterDrop?: boolean;
   /** The anchor shown before this draw. Days in both months start at their old ink and fade to the new one. */
   inkFrom?: string;
-  /** The day a move just landed on: its drop tint fades out once. */
-  dropDay?: string;
   commentBadges?: CommentBadges;
   /** The host's "Manage in Calendar" (`config.calendar`), a toolbar button. Read-only keeps it. */
   manageInCalendar?: { label: string; onClick: () => void };
 }
 
-const DRAG_THRESHOLD = 4;
+const DRAG_THRESHOLD = 6;
 
 /** `place`: a row dragged out of the "No date" list. */
 type DragMode = 'move' | 'start' | 'end' | 'place';
@@ -178,6 +178,10 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
     root.addEventListener('dblclick', this.onDoubleClick);
     root.addEventListener('keydown', this.onKeyDown);
     root.addEventListener('pointerdown', this.onPointerDown);
+    if (this.options.afterDrop === true) {
+      root.setAttribute('data-dragging', 'drop');
+      root.addEventListener('pointermove', () => root.removeAttribute('data-dragging'), { once: true });
+    }
 
     if (root.querySelector('[data-ink-from]') !== null) {
       // The tool attaches the view after createView returns. Reading the style
@@ -390,18 +394,6 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
       }
       if (this.range === 'month' && !dayIso.startsWith(month)) {
         cell.setAttribute('data-outside', '');
-      }
-      if (dayIso === this.options.dropDay) {
-        cell.setAttribute('data-drop-leaving', '');
-        // The landed event's halo animation ends inside this cell too.
-        const settle = (event: Event): void => {
-          if (event.target === cell) {
-            cell.removeAttribute('data-drop-leaving');
-            cell.removeEventListener('animationend', settle);
-          }
-        };
-
-        cell.addEventListener('animationend', settle);
       }
       const before = this.inkBefore.get(dayIso);
 
@@ -891,6 +883,8 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
       box.el.setAttribute('data-blok-database-calendar-lasso', '');
       box.el.setAttribute('aria-hidden', 'true');
       grid.appendChild(box.el);
+      // Hides the day "+" under the band, as Notion does.
+      this.root?.setAttribute('data-dragging', 'lasso');
     }
 
     const band = {
@@ -922,6 +916,7 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
 
     this.box?.el?.remove();
     this.box = null;
+    if (this.root?.getAttribute('data-dragging') === 'lasso') this.root.removeAttribute('data-dragging');
     document.removeEventListener('pointermove', this.onBoxMove);
     document.removeEventListener('pointerup', this.endBox);
     document.removeEventListener('pointercancel', this.endBox);
@@ -974,12 +969,19 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
     }
 
     if (!drag.active) {
-      if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < DRAG_THRESHOLD) {
+      if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) <= DRAG_THRESHOLD) {
         return;
       }
       drag.active = true;
       this.root?.setAttribute('data-dragging', drag.mode);
       this.eventParts(drag.rowId).forEach((el) => el.setAttribute('data-dragging', ''));
+      // Notion: a "No date" row carries a copy of itself to the day.
+      if (drag.mode === 'place') {
+        const carried = this.createRowGhost(drag.rowId, drag.startX, drag.startY);
+
+        drag.ghost = carried?.ghost ?? null;
+        drag.grabOffset = carried?.grabOffset ?? drag.grabOffset;
+      }
       this.noDatePanel?.close();
       this.noDatePanel = null;
       if (drag.mode === 'move') {
@@ -1004,10 +1006,32 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
       }
       drag.overDay = over;
     }
-    if (over !== null) {
+    // Notion tints a day only once the event leaves the day it was picked up from.
+    if (over !== null && over !== drag.grabDay) {
       this.dayCell(over)?.setAttribute('data-drop', '');
     }
   };
+
+  /** A copy of the pressed "No date" row, kept under the pointer where it was grabbed. */
+  private createRowGhost(rowId: string, startX: number, startY: number): { ghost: HTMLElement; grabOffset: { x: number; y: number } } | null {
+    const source = document.querySelector<HTMLElement>(`[data-blok-database-no-date-row][data-row-id="${CSS.escape(rowId)}"]`);
+    const grid = this.root?.querySelector('[data-blok-database-calendar-grid]');
+
+    if (source === null || grid === null || grid === undefined) {
+      return null;
+    }
+    const box = source.getBoundingClientRect();
+    const ghost = document.createElement('div');
+
+    ghost.setAttribute('data-blok-database-calendar-ghost', 'row');
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.style.width = `${box.width}px`;
+    ghost.style.height = `${box.height}px`;
+    ghost.append(...[...source.childNodes].map((node) => node.cloneNode(true)));
+    grid.appendChild(ghost);
+
+    return { ghost, grabOffset: { x: startX - box.left, y: startY - box.top } };
+  }
 
   /** A faded copy of the event that follows the pointer unsnapped (Notion's move). */
   private createGhost(rowId: string): HTMLElement | null {

@@ -41,11 +41,12 @@
      list drop line starts, so an indented line reads as a full-width rule. */
   --blok-dnd-drop-indicator-thickness: 4px;
   --blok-dnd-drop-indicator-thickness-vertical: 4px;
-  /* How far the line runs past the block's content box, on every end. */
-  --blok-dnd-drop-indicator-overhang: 8px;
+  /* Notion's block box, which the drop line and the drop-into fill span: the
+     text column plus 8px on each side. The text sits 2px inside the content box. */
+  --blok-dnd-drop-indicator-overhang: 6px;
   /* Side bar centre, out from the content edge. Notion: 4px wide, its outer
-     edge 8px out of the 720px block box (= Blok's content box). */
-  --blok-dnd-drop-indicator-side-offset: 6px;
+     edge 8px out of the block box, which is 6px out of the content box. */
+  --blok-dnd-drop-indicator-side-offset: 12px;
   /* How far the drop-parent tint runs past the container's box. */
   --blok-dnd-drop-parent-bleed: 6px;
 
@@ -88,12 +89,19 @@
   --blok-radius-control: var(--blok-radius-6);
   --blok-radius-control-sm: var(--blok-radius-4);
   --blok-radius-mark: var(--blok-radius-2);
+  /* A database cell's selection ring and range box: Notion's 2. */
+  --blok-radius-cell-selection: var(--blok-radius-2);
   /* Every checkbox: Notion's 1.5, off the scale. */
   --blok-radius-checkbox: 0.09375rem;
   /* A block's background fill: 3, off the scale. Notion's is 6; the user wants it less round (USER, 2026-12-14). */
   --blok-radius-block-fill: 0.1875rem;
-  /* The selected-block tint: a flat 4 on every block, whatever the block's own frame. */
+  /* The selection plate on a block with no rounded frame. Over a frame that spans the
+     column, the plate takes the frame's corner plus the gap (main.css). */
   --blok-radius-selection: var(--blok-radius-4);
+  /* The plate reaches this far past the content box. A frame, like text, sits
+     --blok-frame-inset inside it. The two make the gap between plate and frame. */
+  --_blok-plate-overhang: var(--blok-space-1);
+  --blok-frame-inset: var(--blok-block-padding-inline, var(--blok-space-0-5));
   --blok-radius-floor: var(--blok-radius-4);
   /* Below the scale on purpose: chevron and caret stroke ends. */
   --blok-radius-notch: 0.09375rem;

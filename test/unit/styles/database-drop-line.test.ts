@@ -8,7 +8,7 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { resolveColor, resolveThemed } from './helpers/notion-color';
+import { resolveThemed } from './helpers/notion-color';
 
 const read = (file: string): string => readFileSync(resolve(__dirname, '../../../src/styles', file), 'utf8')
   .replace(/\/\*[\s\S]*?\*\//g, '')
@@ -46,10 +46,11 @@ describe('database drop line css', () => {
     expect(ruleBody(database, '[data-blok-database-column-ghost] [data-blok-database-column-actions]')).toContain('opacity: 1');
   });
 
-  it('hides the dragged header in its slot and slides the others over 200ms ease, each on its own tint', () => {
+  // research/live-db-views-1.md, db-board-column-reorder: a slid header carries no tinted strip of its own.
+  it('hides the dragged header in its slot and slides the others over 200ms ease, with no strip of their own', () => {
     expect(ruleBody(database, '[data-blok-database-drag-source] > [data-blok-database-column-header]')).toContain('visibility: hidden');
     expect(ruleBody(database, '[data-blok-database-column-reordering] [data-blok-database-column-header]')).toContain('transition: transform 200ms ease');
-    expect(ruleBody(database, '[data-blok-database-column-sliding]')).toContain('background-color: var(--_blok-group-tint, var(--blok-fill-soft-overlay))');
+    expect(ruleBody(database, '[data-blok-database-column-sliding]')).not.toContain('background');
     expect(database).toMatch(/@media \(prefers-reduced-motion: reduce\) \{[^@]*\[data-blok-database-column-reordering\] \[data-blok-database-column-header\][^{]*\{ transition: none;/);
   });
 
@@ -57,25 +58,25 @@ describe('database drop line css', () => {
     expect(database).not.toContain('[data-blok-database-column-ghost][data-fit-image]');
   });
 
-  // notion-motion.md "Board": the dragged card turns rgba(55,53,47,0.06) in light.
-  it('fills the card being dragged with the neutral drag fill', () => {
+  // research/live-db-views-1.md: while it drags, the source card takes its own column's card tint.
+  it('fills the card being dragged with its column\'s card tint', () => {
     expect(ruleBody(database, '[data-blok-database-card][data-blok-database-drag-source]'))
-      .toContain('background-color: var(--_blok-card-drag-fill, var(--_blok-group-card-hover, hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 2.5) / alpha)))');
-    expect(resolveColor('var(--blok-fill-strong-overlay)', 'light')).toBe('rgba(42, 28, 0, 0.071)');
-    // Light sets the drag fill; both dark blocks reset it, so a dragged card keeps its hover fill there.
+      .toContain('background-color: var(--_blok-group-card-hover, hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 2.5) / alpha))');
+    // The ghost keeps the drag fill: light sets it; both dark blocks reset it.
     const colors = readFileSync(resolve(__dirname, '../../../src/styles/colors.css'), 'utf8');
 
     expect([...colors.matchAll(/--_blok-card-drag-fill:\s*([^;]+);/g)].map((m) => m[1])).toEqual(['var(--blok-fill-strong-overlay)', 'initial', 'initial']);
   });
 
-  // notion-motion.md Round 12 "Board selection" and Round 40 §2: the halo sits 2px inside the card. Notion's is blue; Blok's is the gray token.
-  it('draws a selected card as the gray halo 2px in, not a whole-card fill', () => {
+  // notion-motion.md Round 12 "Board selection" and Round 40 §2: the halo sits 2px inside the card, in the selection blue.
+  it('draws a selected card as the selection halo 2px in, not a whole-card fill', () => {
     expect(ruleBody(database, '[data-blok-database-card][data-blok-database-row-selected]')).toContain('background-image: none');
     expect(ruleBody(database, '[data-blok-database-card][data-blok-database-row-selected]::after')).toContain('opacity: 1');
     // A redraw re-creates a selected card; only a drop may fade its halo in.
     expect(ruleBody(database, '[data-blok-database-card][data-blok-database-row-selected]::after')).toContain('transition: none');
     expect(ruleBody(database, '[data-blok-database-card]::after')).toContain('inset: var(--blok-space-0-5)');
     expect(ruleBody(database, '[data-blok-database-card]::after')).toContain('background-color: var(--blok-fill-strong-overlay)');
+    expect(ruleBody(database, '[data-blok-database-card][data-blok-database-row-selected]::after')).toContain('background-color: var(--blok-blue-fill-selection-overlay)');
   });
 
   // notion-motion.md Round 40 §2–3: the dropped card or event's halo fades 0→1 over 200ms ease.
@@ -102,7 +103,10 @@ describe('database drop line css', () => {
     const body = ruleBody(database, landed);
 
     expect(database).toMatch(/@property --_blok-database-landed-tint \{ syntax: '<color>'; inherits: false; initial-value: transparent; \}/);
-    expect(body).toContain('--_blok-database-landed-tint: var(--blok-fill-strong-overlay)');
+    // A list row's pick is the blue plate (--_blok-pick-tint); a gallery card's stays gray.
+    expect(body).toContain('--_blok-database-landed-tint: var(--_blok-pick-tint, var(--blok-fill-strong-overlay))');
+    expect(ruleBody(database, '[data-blok-database-list-row]:is([data-blok-database-row-landed], [data-blok-database-row-leaving])'))
+      .toContain('--_blok-pick-tint: var(--blok-blue-fill-selection-overlay)');
     expect(body).toContain('background-image: linear-gradient(var(--_blok-database-landed-tint), var(--_blok-database-landed-tint))');
     expect(body).toContain('animation: blok-database-landed-tint 200ms ease');
     expect(database).toMatch(/@keyframes blok-database-landed-tint \{ from \{ --_blok-database-landed-tint: transparent; \} \}/);
@@ -119,7 +123,7 @@ describe('database drop line css', () => {
 
     expect(body).toContain('background-image: linear-gradient(var(--_blok-database-landed-tint), var(--_blok-database-landed-tint))');
     expect(body).toContain('animation: blok-database-leaving-tint 200ms ease');
-    expect(database).toMatch(/@keyframes blok-database-leaving-tint \{ from \{ --_blok-database-landed-tint: var\(--blok-fill-strong-overlay\); \} \}/);
+    expect(database).toMatch(/@keyframes blok-database-leaving-tint \{ from \{ --_blok-database-landed-tint: var\(--_blok-pick-tint, var\(--blok-fill-strong-overlay\)\); \} \}/);
     const off = database.lastIndexOf(`${leaving} { animation: none; }`);
 
     expect(off).toBeGreaterThan(database.indexOf(`${leaving} {`));
@@ -140,8 +144,8 @@ describe('database drop line css', () => {
     expect(database.lastIndexOf('@media (prefers-reduced-motion: reduce)', off)).toBeGreaterThan(database.indexOf(`${leaving} {`));
   });
 
-  // notion-motion.md Round 40 §2: the cursor while a card is held reads `grabbing`.
-  it('shows the grabbing cursor over the board while a card is dragged', () => {
-    expect(database).toMatch(/\[data-blok-database-dragging\], \[data-blok-database-dragging\] \* \{ cursor: grabbing; \}/);
+  // research/live-db-views-1.md: Notion shows the cursor of whatever is under the pointer while a card is held.
+  it('does not force a cursor over the board while a card is dragged', () => {
+    expect(database).not.toMatch(/\[data-blok-database-dragging\] \* \{ cursor:/);
   });
 });

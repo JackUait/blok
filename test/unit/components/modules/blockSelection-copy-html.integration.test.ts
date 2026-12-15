@@ -468,6 +468,20 @@ describe('copy of dividers and containers as text/html', () => {
     expect(shape(await copyAllAsHtml(instance))).toEqual(['<aside><p>Inside</p></aside>']);
   });
 
+  it('writes a quote\'s children inside its blockquote, after its text', async () => {
+    const instance = await createEditor([
+      { id: 'q', type: 'quote', data: { text: 'A <i>quote</i>' }, content: ['c', 'l'] },
+      { id: 'c', type: 'paragraph', data: { text: 'Inside' }, parent: 'q' },
+      { id: 'l', type: 'list', data: { text: 'item', style: 'unordered' }, parent: 'q' },
+      { id: 'after', type: 'paragraph', data: { text: 'After' } },
+    ]);
+
+    expect(shape(await copyAllAsHtml(instance))).toEqual([
+      '<blockquote>A <i>quote</i><p>Inside</p><ul><li>item</li></ul></blockquote>',
+      '<p>After</p>',
+    ]);
+  });
+
   it('writes a toggle inside a callout inside the aside', async () => {
     const instance = await createEditor([
       { id: 'k', type: 'callout', data: { emoji: '💡' }, content: ['t'] },

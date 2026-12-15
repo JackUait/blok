@@ -296,6 +296,7 @@ export class Bookmark implements BlockTool {
     const before = this.root.getBoundingClientRect().height;
 
     this.root.replaceChildren(this.buildStateElement());
+    this.root.toggleAttribute(DATA_ATTR.plateFlat, this.state === 'RENDERED');
     glideHeight(this.root, before);
   }
 

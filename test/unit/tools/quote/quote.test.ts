@@ -183,8 +183,7 @@ describe('Quote Tool', () => {
     it('returns text and size from the rendered element', async () => {
       const { Quote } = await import('../../../../src/tools/quote');
       const tool = new Quote(createQuoteOptions({ text: 'Saved text', size: 'large' }));
-      const el = textOf(tool.render());
-      const data = tool.save(el);
+      const data = tool.save(tool.render());
 
       expect(data.text).toBe('Saved text');
       expect(data.size).toBe('large');
@@ -193,10 +192,11 @@ describe('Quote Tool', () => {
     it('saves current innerHTML as text', async () => {
       const { Quote } = await import('../../../../src/tools/quote');
       const tool = new Quote(createQuoteOptions({ text: '' }));
-      const el = textOf(tool.render());
+      const root = tool.render();
+      const el = textOf(root);
 
       el.innerHTML = 'Modified content';
-      const data = tool.save(el);
+      const data = tool.save(root);
 
       expect(data.text).toBe('Modified content');
     });
@@ -204,8 +204,7 @@ describe('Quote Tool', () => {
     it('defaults size to default', async () => {
       const { Quote } = await import('../../../../src/tools/quote');
       const tool = new Quote(createQuoteOptions());
-      const el = textOf(tool.render());
-      const data = tool.save(el);
+      const data = tool.save(tool.render());
 
       expect(data.size).toBe('default');
     });

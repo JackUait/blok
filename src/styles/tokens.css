@@ -13,7 +13,8 @@
   --spacing-block-padding-vertical: 0.4em;
 
   /* Max-width */
-  --max-width-content: 720px;
+  /* Notion's text column: 708 at 6px into its 720 block, text 2px further in (USER, 2026-12-15). */
+  --max-width-content: 708px;
 
   /* Font family */
   --font-mono: var(--blok-font-mono, 'JetBrains Mono', 'Fira Code', ui-monospace, Menlo, Monaco, 'Courier New', monospace);

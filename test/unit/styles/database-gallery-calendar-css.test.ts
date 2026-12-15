@@ -348,21 +348,27 @@ describe('database gallery and calendar styles', () => {
     expect(ruleBody('[data-blok-database-gallery-card][data-dragging] [data-blok-database-card-actions]')).toContain('opacity: 0');
   });
 
-  it('paints a drop target gray, never blue (D3)', () => {
-    const drop = ruleBody('[data-blok-database-calendar-day][data-drop]');
-
-    expect(drop).toContain('var(--blok-blue-fill-selection-overlay)');
-    expect(drop).not.toMatch(/focus-ring|rgb\(39,\s*131,\s*222\)/);
+  // Notion: a drop day takes the selection plate's blue (rgba(35,131,226,0.14)), as a drop into a block does
+  // (CLAUDE.md highlight rules §6). It is a drop target, not a selected state, and it is gone at the drop.
+  it('paints a drop day with the selection plate colour and leaves no tint to fade after the drop', () => {
+    expect(ruleBody('[data-blok-database-calendar-day][data-drop]')).toContain('background-color: var(--blok-blue-fill-selection-overlay)');
+    expect(css).not.toContain('data-drop-leaving');
+    expect(css).not.toContain('blok-database-calendar-drop-out');
   });
 
-  // notion-motion.md Round 40 §3: the drop day's tint fades out over 200ms ease; reduced motion drops it at once.
-  it('fades a drop day\'s tint out over 200ms ease', () => {
-    expect(ruleBody('[data-blok-database-calendar-day][data-drop-leaving]')).toContain('animation: blok-database-calendar-drop-out 200ms ease');
-    expect(css).toMatch(/@keyframes blok-database-calendar-drop-out\s*\{\s*from\s*\{\s*background-color: var\(--blok-blue-fill-selection-overlay\);\s*\}\s*\}/);
-    const off = /@media \(prefers-reduced-motion: reduce\) \{[^@]*\[data-blok-database-calendar-day\]\[data-drop-leaving\][^{]*\{\s*animation: none;/.exec(css);
+  // Notion (dnd lab, db-calendar-event-resize-edge): the grab zone runs 8px in to 2px out; a resized event drops its hover fill.
+  it('sizes the resize zone and drops the hover fill while resizing', () => {
+    expect(ruleBody('[data-blok-database-calendar-resize]')).toContain('inline-size: 10px');
+    expect(ruleBody('[data-blok-database-calendar-resize="end"]')).toContain('inset-inline-end: -2px');
+    expect(ruleBody('[data-blok-database-calendar]:is([data-dragging="start"], [data-dragging="end"]) [data-blok-database-calendar-event][data-dragging]'))
+      .toContain('background-color: var(--blok-calendar-item-fill)');
+  });
 
-    // Same specificity: the off switch must come later in the file to win.
-    expect(off?.index ?? -1).toBeGreaterThan(css.search(/\[data-blok-database-calendar-day\]\[data-drop-leaving\] \{\s*animation: blok/));
+  it('carries a "No date" row as a row on the hover fill', () => {
+    const row = ruleBody('[data-blok-database-calendar-ghost="row"]');
+
+    expect(row).toContain('background-color: var(--blok-fill-hover-overlay)');
+    expect(row).toContain('opacity: 1');
   });
 
   // notion-motion.md Round 40 §3: the cursor over the day while an event is held reads `default`.
@@ -596,8 +602,8 @@ describe('calendar day digits and weekday row (Round 32)', () => {
 });
 
 describe('content inset (side-by-side-4 #2)', () => {
-  const lead = 'max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5)))';
-  const trail = 'max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5)))';
+  const lead = 'calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset))';
+  const trail = 'calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1)))';
 
   // notion-motion.md Round 41 Part B Gallery: in a page-wide editor Notion's grid is the 692 text column (2 cards of 338).
   it('keeps gallery cards in the text column, like the toolbar', () => {

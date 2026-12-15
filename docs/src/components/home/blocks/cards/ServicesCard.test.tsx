@@ -327,3 +327,256 @@ describe('ServicesCard', () => {
     host.remove();
   });
 });
+
+interface Run {
+  el: Element;
+  keyframes: Keyframe[] | PropertyIndexedKeyframes | null;
+  options: KeyframeAnimationOptions | number | undefined;
+  finish: () => void;
+  cancel: () => void;
+}
+
+// jsdom has no Web Animations API, so the card lands every change at once there. This stands one in.
+const animations = (): Run[] => {
+  const runs: Run[] = [];
+
+  Object.defineProperty(Element.prototype, 'animate', {
+    configurable: true,
+    writable: true,
+    value(this: Element, keyframes: Run['keyframes'], options: Run['options']) {
+      let finish = (): void => {};
+      const finished = new Promise<void>((resolve) => {
+        finish = resolve;
+      });
+      const run: Run = { el: this, keyframes, options, finish, cancel: vi.fn() };
+
+      runs.push(run);
+
+      return { finished, cancel: run.cancel };
+    },
+  });
+  Object.defineProperty(Element.prototype, 'getAnimations', {
+    configurable: true,
+    writable: true,
+    value(this: Element) {
+      return runs.filter((run) => run.el === this);
+    },
+  });
+
+  return runs;
+};
+
+const runsOn = (runs: Run[], el: Element | null): Run[] => runs.filter((run) => run.el === el);
+const durationOf = (run: Run): number | undefined => (typeof run.options === 'object' ? run.options.duration : run.options);
+
+describe('ServicesCard with motion', () => {
+  let runs: Run[];
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    runs = animations();
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(Element.prototype, 'animate');
+    Reflect.deleteProperty(Element.prototype, 'getAnimations');
+    vi.restoreAllMocks();
+  });
+
+  it('rolls the big number: the old one slides out and goes once its slide ends', async () => {
+    const { container } = renderCard();
+    const old = container.querySelector('.ec-n');
+
+    fireEvent.click(kindButton(/^Video/));
+
+    const numbers = [...container.querySelectorAll('.ec-num .ec-n')];
+
+    expect(numbers).toHaveLength(2);
+    expect(numbers[1]).toHaveTextContent(String(countOf('video')));
+    expect(runsOn(runs, old)).toHaveLength(1);
+    expect(runsOn(runs, numbers[1])).toHaveLength(1);
+
+    runsOn(runs, old)[0].finish();
+
+    await waitFor(() => expect(container.querySelectorAll('.ec-num .ec-n')).toHaveLength(1));
+    expect(container.querySelector('.ec-num .ec-n')).toHaveTextContent(String(countOf('video')));
+  });
+
+  it('flies the icons of other kinds back into their box and puts them away when they land', async () => {
+    const { container } = renderCard();
+    const figma = screen.getByRole('button', { name: 'Figma' });
+
+    fireEvent.click(kindButton(/^Video/));
+
+    // Still on the wall while it flies, but no longer reachable.
+    expect(figma).not.toHaveClass('off');
+    expect(figma).toHaveAttribute('data-leaving', '1');
+    expect(figma).toHaveAttribute('tabindex', '-1');
+    expect(figma.style.pointerEvents).toBe('none');
+
+    const flight = runsOn(runs, figma);
+
+    expect(flight).toHaveLength(1);
+    expect(durationOf(flight[0])).toBe(330);
+
+    await waitFor(() => expect(figma).toHaveClass('off'), { timeout: 3000 });
+    expect(figma).not.toHaveAttribute('data-leaving');
+    expect(figma.style.pointerEvents).toBe('');
+    expect(flight[0].cancel).toHaveBeenCalled();
+    expect(shownTiles(container).every((tile) => tile.dataset.k === 'video')).toBe(true);
+  });
+
+  it('flies the icons of a kind out of its box when they come back', async () => {
+    renderCard();
+    const figma = screen.getByRole('button', { name: 'Figma' });
+
+    fireEvent.click(kindButton(/^Video/));
+    await waitFor(() => expect(figma).toHaveClass('off'), { timeout: 3000 });
+
+    const before = runsOn(runs, figma).length;
+
+    fireEvent.click(kindButton(/^All/));
+
+    expect(figma).not.toHaveClass('off');
+    expect(figma).toHaveAttribute('tabindex', '0');
+
+    const flight = runsOn(runs, figma).slice(before);
+
+    expect(flight).toHaveLength(1);
+    expect(durationOf(flight[0])).toBe(620);
+    expect(Array.isArray(flight[0].keyframes) ? flight[0].keyframes[0].opacity : undefined).toBe(0);
+  });
+
+  it('a second kind pressed mid-flight keeps the icons the first one sent away', async () => {
+    const { container } = renderCard();
+    const figma = screen.getByRole('button', { name: 'Figma' });
+
+    fireEvent.click(kindButton(/^Video/));
+    fireEvent.click(kindButton(/^All/));
+
+    // The new layout settles the old flight at once, so the first put-away never fires on it.
+    expect(figma).not.toHaveAttribute('data-leaving');
+    expect(figma).not.toHaveClass('off');
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    expect(figma).not.toHaveClass('off');
+    expect(shownTiles(container)).toHaveLength(TOTAL);
+  });
+
+  it('flies the pressed icon into the sheet and shows its tile again once it lands', async () => {
+    const { container } = renderCard();
+    const sheet = sheetOf(container);
+    const youtube = screen.getByRole('button', { name: 'YouTube' });
+
+    fireEvent.click(youtube);
+
+    expect(sheet).toHaveClass('on');
+    expect(youtube).toHaveClass('gone');
+    expect(runsOn(runs, sheet.querySelector('.es-g')).map(durationOf)).toEqual([680]);
+    expect(runsOn(runs, sheet.querySelector('.es-bg i')).map(durationOf)).toEqual([680]);
+
+    await waitFor(() => expect(youtube).not.toHaveClass('gone'), { timeout: 3000 });
+  });
+
+  it('pours the next color from under the arrow and drains the one before', async () => {
+    const { container } = renderCard();
+    const sheet = sheetOf(container);
+    const tiles = shownTiles(container);
+
+    fireEvent.click(tiles[0]);
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Next service' }));
+
+    expect(sheet).toHaveClass('sw');
+    await waitFor(() => expect(sheet.querySelector('.es-nm')).toHaveTextContent(tiles[1].dataset.n ?? ''));
+    expect(sheet).not.toHaveClass('sw');
+
+    const colors = [...sheet.querySelectorAll('.es-bg i')];
+
+    expect(colors).toHaveLength(2);
+    // The icon slides in from the side of the pressed arrow.
+    expect(runsOn(runs, sheet.querySelector('.es-g')).at(-1)?.keyframes).toEqual({ transform: ['translateX(34px)', 'none'], opacity: [0, 1] });
+
+    runsOn(runs, colors[1])[0].finish();
+    await waitFor(() => expect(sheet.querySelectorAll('.es-bg i')).toHaveLength(1));
+    expect(sheet.querySelector('.es-bg i')).toBe(colors[1]);
+  });
+
+  it('only the last of two quick arrow presses pours its color', async () => {
+    const { container } = renderCard();
+    const sheet = sheetOf(container);
+    const tiles = shownTiles(container);
+
+    fireEvent.click(tiles[0]);
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Next service' }));
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Next service' }));
+
+    await waitFor(() => expect(sheet.querySelector('.es-nm')).toHaveTextContent(tiles[2].dataset.n ?? ''));
+    expect(sheet.querySelectorAll('.es-bg i')).toHaveLength(2);
+    expect(sheet.querySelector('.es-nav i')).toHaveTextContent(`3 of ${TOTAL}`);
+  });
+
+  it('pours the color back into the icon before the sheet closes', async () => {
+    const { container } = renderCard();
+    const sheet = sheetOf(container);
+    const youtube = screen.getByRole('button', { name: 'YouTube' });
+
+    fireEvent.click(youtube);
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
+
+    expect(youtube).toHaveFocus();
+    expect(sheet).toHaveClass('on', 'sw');
+    expect(youtube).toHaveClass('gone');
+
+    const color = sheet.querySelector('.es-bg i');
+    const back = runsOn(runs, color).at(-1);
+
+    expect(back && durationOf(back)).toBe(400);
+    back?.finish();
+
+    await waitFor(() => expect(sheet).not.toHaveClass('on'));
+    expect(sheet).not.toHaveClass('sw');
+    expect(youtube).not.toHaveClass('gone');
+    expect(sheet.querySelectorAll('.es-bg i')).toHaveLength(0);
+  });
+
+  it('a service opened while the last one closes keeps its sheet', async () => {
+    const { container } = renderCard();
+    const sheet = sheetOf(container);
+    const youtube = screen.getByRole('button', { name: 'YouTube' });
+
+    fireEvent.click(youtube);
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
+
+    const back = runsOn(runs, sheet.querySelector('.es-bg i')).at(-1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Vimeo' }));
+    back?.finish();
+    await Promise.resolve();
+
+    await waitFor(() => expect(youtube).not.toHaveClass('gone'));
+    expect(sheet).toHaveClass('on');
+    expect(sheet.querySelector('.es-nm')).toHaveTextContent('Vimeo');
+  });
+
+  it('keeps every change still when the reader asks for less motion', () => {
+    vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
+      matches: query === '(prefers-reduced-motion: reduce)',
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+
+    const { container } = renderCard();
+
+    fireEvent.click(kindButton(/^Video/));
+    fireEvent.click(screen.getByRole('button', { name: 'YouTube' }));
+
+    expect(runs).toHaveLength(0);
+    expect(screen.getByRole('button', { name: 'Figma', hidden: true })).toHaveClass('off');
+    expect(container.querySelectorAll('.ec-num .ec-n')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'YouTube', hidden: true })).not.toHaveClass('gone');
+  });
+});

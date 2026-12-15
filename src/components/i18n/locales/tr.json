@@ -305,6 +305,8 @@
   "tools.page.mentionNewPageIn": "Yeni “{query}” sayfasını şuraya ekle…",
   "tools.page.mentionAddSubPage": "Yeni alt sayfa ekle",
   "tools.page.mentionAddPageIn": "Yeni sayfayı şuraya ekle…",
+  "tools.page.mentionGuest": "Misafir",
+  "tools.page.mentionLocalTime": "Yerel saatle {time}",
   "tools.page.moreResults_one": "{count} sonuç daha",
   "tools.page.moreResults_other": "{count} sonuç daha",
   "tools.page.searching": "Aranıyor…",

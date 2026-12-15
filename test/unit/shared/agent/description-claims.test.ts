@@ -113,6 +113,24 @@ describe('what the model is told about page mentions is true', () => {
   });
 });
 
+describe('what the model is told about person mentions is true', () => {
+  it('says a person mention is a data-blok-person span, and that markup is kept', async () => {
+    expect(RICH_TEXT_PRIMER).toContain('<span data-blok-person="ID">@Name</span>');
+
+    const session = openJsonSession({ blocks: [{ id: 'p', type: 'paragraph', data: { text: [{ text: 'Ask ' }] } }] });
+    const html = '<span data-blok-person="u1">@Ada</span>';
+
+    try {
+      const result = await session.execute({ commands: [{ name: 'text.insert', args: { id: 'p', at: 4, text: [{ embed: { html } }] } }] });
+
+      expect(result).toMatchObject({ ok: true });
+      expect(await textOf(session, 'p')).toEqual([{ text: 'Ask ' }, { embed: { html } }]);
+    } finally {
+      await session.close();
+    }
+  });
+});
+
 describe('what the model is told about block.convert is true', () => {
   it('says a heading turned into a toggle heading nests the blocks after it, and it does', async () => {
     expect(BUILT_IN_BLOCK_DESCRIPTIONS.header().guidance).toMatch(/turning it on nests the blocks after it/);

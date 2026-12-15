@@ -219,7 +219,10 @@ describe('production readiness gates', () => {
     const docs = read('.github/workflows/deploy-docs.yml');
     const mirror = read('.github/workflows/mirror.yml');
 
-    expect(docs).toContain('cancel-in-progress: true');
+    // A run after a red CI skips every job, so it must not cancel a dispatched deploy.
+    expect(docs).toContain(
+      "cancel-in-progress: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}"
+    );
     expect(docs).toContain('github.event.workflow_run.head_sha == github.sha');
     expect(mirror).toContain('github.event.workflow_run.head_sha == github.sha');
   });

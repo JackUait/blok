@@ -1,3 +1,4 @@
+import { startListReorder } from '../../components/utils/list-reorder';
 import type { PopoverItemParams } from '@/types/utils/popover/popover-item';
 import { nanoid } from 'nanoid';
 import { menuWidth } from '../../components/utils/popover/menu-width';
@@ -1355,6 +1356,33 @@ export class DatabaseViewControls {
     this.matchObserver.observe(root, { childList: true, subtree: true, characterData: true });
   }
 
+  /**
+   * Notion: a simple filter pill drags sideways among the other simple pills, which slide aside. The drop is a
+   * personal edit, like every filter change.
+   */
+  private startPillDrag(event: PointerEvent, filterId: string, pill: HTMLElement): void {
+    const rows = [...this.filterBar.querySelectorAll<HTMLElement>('[data-filter-id]')];
+
+    startListReorder(event, {
+      rows,
+      source: pill,
+      axis: 'x',
+      onDrop: (index) => {
+        const view = this.view();
+
+        if (view === undefined) return;
+        const filters = withEntryIds(view.filters);
+        const moving = filters.find((f) => f.id === filterId);
+        const others = rows.filter((row) => row !== pill).map((row) => row.getAttribute('data-filter-id'));
+        const beforeId = others[index] ?? null;
+        const rest = filters.filter((f) => f.id !== filterId);
+        const at = beforeId === null ? rest.length : rest.findIndex((f) => f.id === beforeId);
+
+        if (moving !== undefined) this.updatePersonal({ filters: [...rest.slice(0, at), moving, ...rest.slice(at)] });
+      },
+    });
+  }
+
   private renderFilterBar(view: DatabaseViewConfig): void {
     const schema = this.host.schema();
     const t = (key: string, vars?: Record<string, string | number>): string => this.host.i18n.t(key, vars);
@@ -1399,6 +1427,9 @@ export class DatabaseViewControls {
       pill.setAttribute('data-filter-id', filter.id);
       pill.toggleAttribute('data-active', value !== '');
       pill.addEventListener('click', () => this.openPill(filter.id, pill));
+      if (!this.host.locked() && !this.host.readOnly()) {
+        pill.addEventListener('pointerdown', (event) => this.startPillDrag(event, filter.id, pill));
+      }
       pills.push(pill);
     }
     const personal = this.personal.has(view.id);

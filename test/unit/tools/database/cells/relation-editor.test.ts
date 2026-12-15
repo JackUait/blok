@@ -164,6 +164,28 @@ describe('relation editor', () => {
         expect(labels()).toEqual(['# 1 selected', 'r2', '# tools.database.relationSelectMore', 'r1', 'r3']);
       });
 
+      // Notion (dnd lab, db-relation-value-reorder): the linked pages drag into a new order; the others slide aside.
+      it('reorders the linked pages by dragging one', () => {
+        const onCommit = vi.fn();
+
+        openCellEditor(relation(), [{ id: 'r1' }, { id: 'r2' }], makeAnchor(), makeEditorContext({
+          relationCandidates: () => candidates, relationScope: () => 'Tasks', coverCell: true, onCommit,
+        }));
+        const [first, second] = options();
+
+        vi.spyOn(first, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 100, 300, 28));
+        vi.spyOn(second, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 132, 300, 28));
+        first.dispatchEvent(new PointerEvent('pointerdown', { clientY: 114, button: 0, bubbles: true, cancelable: true }));
+        document.dispatchEvent(new PointerEvent('pointermove', { clientY: 140 }));
+        expect(second.style.transform).toBe('translateY(-32px)');
+        document.dispatchEvent(new PointerEvent('pointerup', { clientY: 140 }));
+        first.click();
+
+        expect(onCommit).toHaveBeenCalledTimes(1);
+        expect(onCommit).toHaveBeenLastCalledWith([{ id: 'r2' }, { id: 'r1' }]);
+        expect(options().slice(0, 2).map((o) => o.getAttribute('data-blok-database-relation-option'))).toEqual(['r2', 'r1']);
+      });
+
       it('highlights the first linked page on open', () => {
         openLinked();
 

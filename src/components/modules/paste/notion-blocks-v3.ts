@@ -21,10 +21,12 @@
  */
 
 import { COLOR_PRESETS, colorVarName } from '../../shared/color-presets';
-import { DEFAULT_EMOJI } from '../../../tools/callout/constants';
 import { DEFAULT_LANGUAGE, LANGUAGES } from '../../../tools/code/constants';
-import { matchEmbedService } from '../../../tools/link/registry';
+import { EMBED_SERVICES, matchEmbedService } from '../../../tools/link/registry';
+import { DEFAULT_HEIGHT, DEFAULT_WIDTH } from '../../../tools/link/embed/frame-size';
 import { PAGE_REFERENCE_ATTR, PAGE_REFERENCE_FALLBACK } from '../../../shared/page-reference';
+import { DATE_MENTION_ATTR, DATE_MENTION_FORMAT_ATTR, storedDateLabel } from '../../../shared/date-mention';
+import { EQUATION_SOURCE_ATTR } from '../../../shared/equation-mark';
 
 export { NOTION_BLOCKS_V3_MIME } from './constants';
 
@@ -210,27 +212,33 @@ function expandTable(
     (rowId): rowId is string => typeof rowId === 'string'
   );
   const columnOrder = resolveColumnOrder(format.table_block_column_order, rowIds, byId);
+  const columnFormat = isPlainObject(format.table_block_column_format) ? format.table_block_column_format : {};
   const cells: NotionParsedBlock[] = [];
-  const content: { blocks: string[] }[][] = rowIds.map((rowId) => {
+  const content: Record<string, unknown>[][] = rowIds.map((rowId) => {
     visited.add(rowId);
 
-    const rowProperties = byId.get(rowId)?.properties ?? {};
+    const row = byId.get(rowId);
+    const rowProperties = row?.properties ?? {};
+    const rowColor = cellColorFields(row?.format?.block_color);
 
     return columnOrder.map((columnId) => {
       const cellId = `${rowId}:${columnId}`;
+      const column = columnFormat[columnId];
 
       cells.push({ id: cellId, tool: 'paragraph', data: { text: richText(rowProperties[columnId], byId) }, parentId: tableId });
 
-      return { blocks: [cellId] };
+      // Where a colored row and a colored column cross, Notion shows the column's color.
+      return { blocks: [cellId], ...rowColor, ...cellColorFields(isPlainObject(column) ? column.color : undefined) };
     });
   });
 
+  // Notion's `column_header` is the header ROW and `row_header` the header COLUMN.
   const tableBlock: NotionParsedBlock = {
     id: tableId,
     tool: 'table',
     data: {
-      withHeadings: format.table_block_row_header === true,
-      withHeadingColumn: format.table_block_column_header === true,
+      withHeadings: format.table_block_column_header === true,
+      withHeadingColumn: format.table_block_row_header === true,
       content,
     },
   };
@@ -241,6 +249,18 @@ function expandTable(
 
   result.push(tableBlock);
   cells.forEach((cell) => result.push(cell));
+}
+
+/** A Notion color as a table cell's `color` / `textColor`: the hex Blok's cell color picker writes (Q13c). */
+function cellColorFields(token: unknown): Record<string, string> {
+  const colour = parseNotionColour(token);
+  const preset = colour === null ? undefined : COLOR_PRESETS.find((candidate) => candidate.name === colour.name);
+
+  if (colour === null || preset === undefined) {
+    return {};
+  }
+
+  return colour.mode === 'bg' ? { color: preset.bg } : { textColor: preset.text };
 }
 
 /**
@@ -282,37 +302,34 @@ function mapValue(
 
   switch (value.type) {
     case 'text':
-      return { tool: 'paragraph', data: { text } };
+      return { tool: 'paragraph', data: { text, ...blockColorFields(value.format) } };
     case 'header':
       return mapHeader(text, 1, value.format);
     case 'sub_header':
       return mapHeader(text, 2, value.format);
     case 'sub_sub_header':
       return mapHeader(text, 3, value.format);
+    case 'header_4':
+      return mapHeader(text, 4, value.format);
     case 'quote':
       return { tool: 'quote', data: value.format?.quote_size === 'large' ? { text, size: 'large' } : { text } };
     case 'divider':
       return { tool: 'divider', data: {} };
     case 'code':
-      return {
-        tool: 'code',
-        data: { code: plainText(props.title), language: mapLanguage(props.language), lineNumbers: false },
-      };
+      // lineNumbers is left to the code tool's default, as a code block made in Blok has.
+      return { tool: 'code', data: { code: plainText(props.title), language: mapLanguage(props.language) } };
     case 'to_do':
-      return { tool: 'list', data: { text, style: 'checklist', checked: isChecked(props.checked) } };
+      return { tool: 'list', data: { text, style: 'checklist', checked: isChecked(props.checked), ...blockColorFields(value.format) } };
     case 'bulleted_list':
-      return { tool: 'list', data: { text, style: 'unordered' } };
+      return { tool: 'list', data: { text, style: 'unordered', ...blockColorFields(value.format) } };
     case 'numbered_list':
-      return { tool: 'list', data: { text, style: 'ordered' } };
+      return { tool: 'list', data: { text, style: 'ordered', ...blockColorFields(value.format) } };
     case 'toggle':
-      return { tool: 'toggle', data: { text } };
+      return { tool: 'toggle', data: { text, ...blockColorFields(value.format) } };
     case 'column_list':
       return { tool: 'column_list', data: {} };
-    case 'column': {
-      const ratio = value.format?.column_ratio;
-
-      return { tool: 'column', data: typeof ratio === 'number' && ratio !== 1 ? { widthRatio: ratio } : {} };
-    }
+    case 'column':
+      return { tool: 'column', data: columnWidth(value, byId) };
     case 'table_row':
       // Consumed by `expandTable`; a stray row should never surface as a block.
       return null;
@@ -349,7 +366,8 @@ function mapValue(
       return mapEmbedOrBookmark(props, value.format ?? {}, text);
     case 'callout': {
       const format = value.format ?? {};
-      const emoji = typeof format.page_icon === 'string' && format.page_icon.length > 0 ? format.page_icon : DEFAULT_EMOJI;
+      // No icon, or a Notion icon path (not an emoji): the callout shows none.
+      const emoji = typeof format.page_icon === 'string' && !format.page_icon.includes('/') ? format.page_icon : '';
       const { textColor, backgroundColor } = parseBlockColor(format.block_color);
 
       // No inline `text`: Blok's callout stores its body in CHILD blocks, so the
@@ -535,16 +553,16 @@ function mapMediaFile(
   return { tool: 'file', data };
 }
 
-/** A left/right block alignment (the default `center` is omitted), else `null`. */
-function mediaAlignment(value: unknown): 'left' | 'right' | null {
-  return value === 'left' || value === 'right' ? value : null;
+/** The block alignment Notion names, else `null`. */
+function mediaAlignment(value: unknown): 'left' | 'center' | 'right' | null {
+  return value === 'left' || value === 'center' || value === 'right' ? value : null;
 }
 
-/** A visible plain-text caption as block-data fields, or `{}` when absent. */
+/** A plain-text caption as block-data fields, or `{}` when absent. */
 function captionFields(caption: unknown): Record<string, unknown> {
   const text = plainText(caption);
 
-  return text.length > 0 ? { caption: text, captionVisible: true } : {};
+  return text.length > 0 ? { caption: text } : {};
 }
 
 /**
@@ -592,7 +610,7 @@ function mapVideo(props: Record<string, unknown>, format: Record<string, unknown
     return attachmentFallback(id, props, text);
   }
 
-  const embed = resolveEmbed(url);
+  const embed = resolveEmbed(url, props, format);
 
   if (embed !== null) {
     return embed;
@@ -621,16 +639,49 @@ function mapEmbedOrBookmark(props: Record<string, unknown>, format: Record<strin
     return { tool: 'paragraph', data: { text } };
   }
 
-  return resolveEmbed(url) ?? { tool: 'bookmark', data: { url } };
+  return resolveEmbed(url, props, format) ?? { tool: 'bookmark', data: { url } };
 }
 
 /** Map a Notion heading to a Blok header, preserving its toggleable state. */
 function mapHeader(text: string, level: number, format: Record<string, unknown> | undefined): Mapped {
   // Notion's clipboard record-map carries only whether a heading is toggleable,
   // not its per-instance collapsed state, so toggle headings default to open.
-  return format?.toggleable === true
-    ? { tool: 'header', data: { text, level, isToggleable: true } }
-    : { tool: 'header', data: { text, level } };
+  return {
+    tool: 'header',
+    data: { text, level, ...(format?.toggleable === true ? { isToggleable: true } : {}), ...blockColorFields(format) },
+  };
+}
+
+/** A block's Notion color as Blok's `textColor` / `backgroundColor`, only the one that is set. */
+function blockColorFields(format: Record<string, unknown> | undefined): Record<string, string> {
+  const { textColor, backgroundColor } = parseBlockColor(format?.block_color);
+
+  return {
+    ...(textColor !== null ? { textColor } : {}),
+    ...(backgroundColor !== null ? { backgroundColor } : {}),
+  };
+}
+
+/**
+ * Notion stores each column's share of the row (0.5, 0.5). Blok's `widthRatio`
+ * is a flex weight, so equal shares mean no ratio at all.
+ */
+function columnWidth(value: NotionValue, byId: Map<string, NotionValue>): Record<string, number> {
+  const ratio = value.format?.column_ratio;
+
+  if (typeof ratio !== 'number') {
+    return {};
+  }
+  const parent = typeof value.parent_id === 'string' ? byId.get(value.parent_id) : undefined;
+  const siblings = (Array.isArray(parent?.content) ? parent.content : [])
+    .map((id) => byId.get(String(id))?.format?.column_ratio)
+    .filter((sibling): sibling is number => typeof sibling === 'number');
+
+  if (siblings.length > 0) {
+    return siblings.every((sibling) => Math.abs(sibling - siblings[0]) < 1e-6) ? {} : { widthRatio: ratio };
+  }
+
+  return ratio !== 1 ? { widthRatio: ratio } : {};
 }
 
 /**
@@ -654,18 +705,33 @@ function mapAudio(props: Record<string, unknown>, format: Record<string, unknown
     data.fileName = fileName;
   }
 
-  return { tool: 'audio', data };
+  return { tool: 'audio', data: { ...data, ...captionFields(props.caption) } };
 }
 
-/** Resolve a URL against the embed registry into Blok embed data, or `null`. */
-function resolveEmbed(url: string): Mapped | null {
+/** Resolve a URL against the embed registry into Blok embed data, with the block's alignment and caption, or `null`. */
+function resolveEmbed(url: string, props: Record<string, unknown>, format: Record<string, unknown>): Mapped | null {
   const match = matchEmbedService(url);
 
   if (match === null) {
     return null;
   }
+  const alignment = mediaAlignment(format.block_alignment);
+  const service = EMBED_SERVICES[match.service];
 
-  return { tool: 'embed', data: { service: match.service, source: url, embed: match.embedUrl, kind: match.kind } };
+  // The size the embed tool gives a pasted link to the same service.
+  return {
+    tool: 'embed',
+    data: {
+      service: match.service,
+      source: url,
+      embed: match.embedUrl,
+      kind: match.kind,
+      width: service?.width ?? DEFAULT_WIDTH,
+      height: service?.height ?? DEFAULT_HEIGHT,
+      ...(alignment !== null ? { alignment } : {}),
+      ...captionFields(props.caption),
+    },
+  };
 }
 
 /** First candidate that resolves to an http(s) URL (string or rich-text array). */
@@ -687,8 +753,8 @@ function isChecked(checked: unknown): boolean {
   return Array.isArray(checked) && Array.isArray(checked[0]) && checked[0][0] === 'Yes';
 }
 
-/** Pre-built lower-cased display-name → language-id lookup for code blocks. */
-const LANGUAGE_BY_NAME = new Map(LANGUAGES.map((l) => [l.name.toLowerCase(), l.id]));
+/** Pre-built lower-cased display-name → language-id lookup for code blocks, plus Notion names Blok spells differently. */
+const LANGUAGE_BY_NAME = new Map([...LANGUAGES.map((l): [string, string] => [l.name.toLowerCase(), l.id]), ['docker', 'dockerfile']]);
 
 /** Map a Notion `language` property (`[["JavaScript"]]`) to a Blok language id. */
 function mapLanguage(language: unknown): string {
@@ -699,13 +765,29 @@ function mapLanguage(language: unknown): string {
   return LANGUAGE_BY_NAME.get(language[0][0].toLowerCase()) ?? DEFAULT_LANGUAGE;
 }
 
-/** Concatenate a rich-text array into raw plain text (no escaping, no markup). */
+/** Concatenate a rich-text array into raw plain text (no escaping, no markup). An equation is its LaTeX. */
 function plainText(title: unknown): string {
   if (!Array.isArray(title)) {
     return '';
   }
 
-  return title.map((seg) => (Array.isArray(seg) && typeof seg[0] === 'string' ? seg[0] : '')).join('');
+  return title.map((seg) => {
+    if (!Array.isArray(seg)) {
+      return '';
+    }
+    const latex = Array.isArray(seg[1]) ? flagArg(seg[1], 'e') : null;
+
+    if (latex !== null) {
+      return latex;
+    }
+
+    return typeof seg[0] === 'string' ? seg[0] : '';
+  }).join('');
+}
+
+/** A Notion rich-text array (`[[text, flags], …]`) as Blok inline HTML. */
+export function notionRichTextToHtml(segments: unknown): string {
+  return richText(segments);
 }
 
 function richText(title: unknown, byId?: Map<string, NotionValue>): string {
@@ -728,7 +810,7 @@ function segmentHtml(segment: unknown, byId?: Map<string, NotionValue>): string 
   // Colour flags ('h') collapse into ONE <mark>; content flags replace the
   // placeholder glyph: 'e' equation, 'p' page mention, 'd' date, 'u' user
   // mention. Every other flag wraps the resulting content from the inside out.
-  const contentFlags = ['e', 'p', 'd', 'u'];
+  const contentFlags = ['e', 'p', 'd', 'u', 'lm'];
   const isColour = (a: unknown): boolean => Array.isArray(a) && a[0] === 'h';
   const isContent = (a: unknown): boolean => Array.isArray(a) && contentFlags.includes(a[0] as string);
   const inner = annotations
@@ -744,7 +826,7 @@ function segmentContent(raw: string, annotations: unknown[], byId?: Map<string, 
   const latex = flagArg(annotations, 'e');
 
   if (latex !== null) {
-    return `<code>${escapeHtml(latex)}</code>`;
+    return `<span ${EQUATION_SOURCE_ATTR}="${escapeAttr(latex)}"></span>`;
   }
 
   const pageId = flagArg(annotations, 'p');
@@ -756,7 +838,13 @@ function segmentContent(raw: string, annotations: unknown[], byId?: Map<string, 
   const date = dateArg(annotations);
 
   if (date !== null) {
-    return escapeHtml(formatNotionDate(date));
+    return dateMention(date);
+  }
+
+  const linkMention = linkMentionHtml(annotations);
+
+  if (linkMention !== null) {
+    return linkMention;
   }
 
   // A user mention ('u'), or a malformed date mention ('d' with a missing /
@@ -789,15 +877,53 @@ function hasFlag(annotations: unknown[], flag: string): boolean {
   return annotations.some((annotation) => Array.isArray(annotation) && annotation[0] === flag);
 }
 
-/** The object argument of an inline date (`'d'`) annotation, or `null`. */
-function dateArg(annotations: unknown[]): Record<string, unknown> | null {
+/** The object argument of an inline date (`'d'`) or link mention (`'lm'`) annotation, or `null`. */
+function dateArg(annotations: unknown[], flag = 'd'): Record<string, unknown> | null {
   for (const annotation of annotations) {
-    if (Array.isArray(annotation) && annotation[0] === 'd' && isPlainObject(annotation[1])) {
+    if (Array.isArray(annotation) && annotation[0] === flag && isPlainObject(annotation[1])) {
       return annotation[1];
     }
   }
 
   return null;
+}
+
+/** A link mention (`'lm'`) as a link carrying the page title, or `null`. */
+function linkMentionHtml(annotations: unknown[]): string | null {
+  const mention = dateArg(annotations, 'lm');
+  const href = safeHref(mention?.href);
+
+  if (mention === null || href === null) {
+    return null;
+  }
+  const label = typeof mention.title === 'string' && mention.title.trim() !== '' ? mention.title : href;
+
+  return `<a href="${escapeAttr(href)}">${escapeHtml(label)}</a>`;
+}
+
+/**
+ * A Notion date as Blok's date mention. Only a format Blok also has is kept;
+ * Notion's time zone is the browser's, not a choice, so it is dropped.
+ * Falls back to plain text when the date is not one Blok can store.
+ */
+function dateMention(date: Record<string, unknown>): string {
+  const part = (dateKey: string, timeKey: string): string => {
+    const day = typeof date[dateKey] === 'string' ? date[dateKey] : '';
+    const time = typeof date[timeKey] === 'string' ? date[timeKey] : '';
+
+    return day.length > 0 && time.length > 0 ? `${day}T${time}` : day;
+  };
+  const start = part('start_date', 'start_time');
+  const end = part('end_date', 'end_time');
+  const stored = end.length > 0 ? `${start}/${end}` : start;
+  const label = storedDateLabel(stored);
+
+  if (label === null) {
+    return escapeHtml(formatNotionDate(date));
+  }
+  const format = date.date_format === 'relative' ? ` ${DATE_MENTION_FORMAT_ATTR}="relative"` : '';
+
+  return `<time ${DATE_MENTION_ATTR}="${stored}"${format}>${escapeHtml(label)}</time>`;
 }
 
 /** Whether a value is a non-null, non-array object. */
@@ -899,7 +1025,12 @@ function parseNotionColour(token: unknown): NotionColour | null {
     : { mode: 'text', name: token };
 
   // `default` / `default_background` mean "no tint" — surface as no colour.
-  return colour.name === 'default' ? null : colour;
+  if (colour.name === 'default') {
+    return null;
+  }
+
+  // Notion's green is named `teal` in its data.
+  return colour.name === 'teal' ? { ...colour, name: 'green' } : colour;
 }
 
 /** Build a `<mark>` style string from one or more Notion colour flags. */

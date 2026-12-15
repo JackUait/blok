@@ -68,7 +68,7 @@ const typeOf = (saved: unknown[], id: string): string | undefined =>
 const isHidden = (root: HTMLElement, id: string): boolean => {
   const holder = holderOf(root, id);
 
-  return holder.classList.contains('hidden') || holder.hidden || holder.closest('.hidden, [hidden]') !== null;
+  return holder.classList.contains('hidden') || holder.hasAttribute('hidden') || holder.closest('.hidden, [hidden]') !== null;
 };
 
 const openState = (root: HTMLElement, id: string): string | null =>

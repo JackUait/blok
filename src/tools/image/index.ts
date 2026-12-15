@@ -1,4 +1,5 @@
 import { describeImage } from '../../shared/tool-descriptions/image';
+import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { BLOK_HOSTED_IMAGE_ATTR, imageClipboardHtml } from '../../shared/clipboard-html';
 import { IMAGE_ACTION_HANDLERS } from '../../shared/tool-actions/image';
 import { isSafeImageUrl } from '../../shared/url-policy';
@@ -82,6 +83,7 @@ import { overrideStatic } from '../../components/utils/override-static';
 import type { LazySheet } from '../../components/utils/lazy-styles';
 import { createSafeObjectUrl } from '../../shared/safe-object-url';
 import { menuWidthPx } from '../../components/utils/popover/menu-width';
+import { hugPlate } from '../../components/utils/plate-hug';
 
 type ToolState = 'EMPTY' | 'LOADING' | 'RENDERED' | 'ERROR';
 
@@ -365,6 +367,11 @@ export class ImageTool implements BlockTool {
     return imageSanitize();
   }
 
+  /** Notion: a click beside a narrow picture selects the block. */
+  public static get selectsOnClick(): boolean {
+    return true;
+  }
+
   public static get isReadOnlySupported(): boolean {
     return true;
   }
@@ -405,6 +412,9 @@ export class ImageTool implements BlockTool {
       const node = (event as HTMLPasteEvent).detail.data;
       const src = node?.getAttribute?.('src') ?? '';
       if (!src) return;
+      // `alt` must stay whitelisted in pasteConfig, or the sanitizer strips it first.
+      const alt = node.getAttribute('alt')?.trim() ?? '';
+      if (alt !== '') this.data.alt = alt;
       const copiedFromBlok = node.hasAttribute(BLOK_HOSTED_IMAGE_ATTR);
       // The host decides when it can. Any page can forge the mark, so it is only a hint then.
       const upload = this.uploader.decidePastedUrl(src, { source: 'html', copiedFromBlok });
@@ -1336,9 +1346,16 @@ export class ImageTool implements BlockTool {
   }
 
   private renderState(): void {
+    this.paintState();
+    // The picture or card keeps its own press; only the room beside it selects the block.
+    for (const part of Array.from(this.root?.children ?? [])) part.setAttribute(DATA_ATTR.ownClick, '');
+  }
+
+  private paintState(): void {
     if (!this.root) return;
     this.detachResize();
     this.root.replaceChildren();
+    hugPlate(this.root, null);
     // Any other state (replace, a new upload…) ends the retry; left on, its
     // CSS would hide that state's DOM.
     if (this.state !== 'RENDERED') this.mending = false;
@@ -1358,6 +1375,7 @@ export class ImageTool implements BlockTool {
     }
 
     this.renderRendered();
+    hugPlate(this.root, this.root.querySelector<HTMLElement>(':scope > .blok-image-inner'));
   }
 
   private renderEmpty(): void {

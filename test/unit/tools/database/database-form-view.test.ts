@@ -1081,8 +1081,9 @@ describe('DatabaseFormView drag to reorder questions', () => {
     expect(zones()).toHaveLength(0);
   });
 
-  // notion-motion.md Round 53 (b): a copy of the card at 0.18 follows the pointer with the grab offset.
-  it('moves a faint copy of the card with the pointer and drops it on release', () => {
+  // Notion (dnd lab, db-form-question-reorder): a full copy of the card follows the pointer with the grab offset;
+  // the card itself fades in place.
+  it('moves a copy of the card with the pointer, fades the card, and drops it on release', () => {
     const { root } = setup();
     const agree = question(root, 'agree');
     const name = agree?.querySelector<HTMLInputElement>('[data-blok-database-form-question-name]');
@@ -1095,7 +1096,8 @@ describe('DatabaseFormView drag to reorder questions', () => {
     const copy = ghost?.querySelector<HTMLElement>('[data-blok-database-form-question]');
 
     expect(ghost?.style.position).toBe('fixed');
-    expect(ghost?.style.opacity).toBe('0.18');
+    expect(ghost?.style.opacity).toBe('');
+    expect(agree.hasAttribute('data-blok-database-drag-source')).toBe(true);
     expect(ghost?.style.pointerEvents).toBe('none');
     expect(ghost?.style.left).toBe('585px');
     // Pressed 8 below the card's top (592).

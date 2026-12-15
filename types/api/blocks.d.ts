@@ -142,6 +142,13 @@ export interface Blocks {
   readonly isApplyingRemoteChange: boolean;
 
   /**
+   * Returns true while the editor draws a loaded document. `isSyncingFromYjs`
+   * is true then too, so a tool's `rendered()` can read this to tell a load
+   * from an undo, redo or peer replay.
+   */
+  readonly isRenderingDocument: boolean;
+
+  /**
    * Remove all blocks from Blok zone
    */
   clear(): Promise<void>;

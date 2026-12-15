@@ -144,6 +144,16 @@ describe('ToggleSpringLoader', () => {
     expect(block.holder.hasAttribute('data-blok-flash')).toBe(true);
   });
 
+  it('does not flash a toggle that shows the drop-into fill', () => {
+    const block = makeBlock(true, false);
+
+    block.holder.setAttribute('data-drop-indicator', 'into');
+    springLoader.update(block);
+    vi.advanceTimersByTime(500);
+    expect(block.call).toHaveBeenCalledWith('expand');
+    expect(block.holder.hasAttribute('data-blok-flash')).toBe(false);
+  });
+
   it('clears the flash when it is over', () => {
     const block = makeBlock(true, false);
     springLoader.update(block);

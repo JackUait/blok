@@ -235,7 +235,10 @@ export function attachResizeHandle(opts: AttachResizeHandleOptions): () => void 
     state.active = true;
     state.startX = event.clientX;
     state.startWidth = opts.figure.getBoundingClientRect().width;
-    state.containerWidth = opts.container.getBoundingClientRect().width;
+    // The figure's percent width is of the container's content box, so its inline padding is not room.
+    const pad = getComputedStyle(opts.container);
+    state.containerWidth = opts.container.getBoundingClientRect().width
+      - (parseFloat(pad.paddingLeft) || 0) - (parseFloat(pad.paddingRight) || 0);
     state.lastPercent = undefined;
     state.minWidthPx = typeof opts.minWidthPx === 'function' ? opts.minWidthPx() : opts.minWidthPx;
     opts.handle.setPointerCapture(event.pointerId);

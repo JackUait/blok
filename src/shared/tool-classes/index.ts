@@ -32,7 +32,7 @@
 import { CALLOUT_CHILDREN_CLASSES, CALLOUT_WRAPPER_CLASSES } from './callout';
 import { CODE_AREA_CLASSES, CODE_CAPTIONED_AREA_CLASSES, CODE_CARD_CLASSES, CODE_FILENAME_CLASSES, CODE_HEADER_CLASSES, CODE_WRAPPER_CLASSES } from './code';
 import { DIVIDER_RULE_CLASSES, DIVIDER_WRAPPER_CLASSES } from './divider';
-import { HEADER_LEVEL_CLASSES, headerClasses } from './header';
+import { HEADER_LEVEL_CLASSES, HEADER_READ_ONLY_TOGGLE_CLASS, headerClasses } from './header';
 import {
   LIST_CHECKBOX_CLASSES,
   LIST_CHECKLIST_ROW_CLASSES,
@@ -49,12 +49,13 @@ import {
   PAGE_WRAPPER_CLASSES,
 } from './page';
 import { PARAGRAPH_CLASSES } from './paragraph';
-import { quoteClasses } from './quote';
+import { QUOTE_CHILDREN_CLASSES, quoteClasses } from './quote';
 import { SPACER_WRAPPER_CLASSES } from './spacer';
 import {
   TOGGLE_CHILDREN_CLASSES,
   TOGGLE_CONTENT_CLASSES,
   TOGGLE_HEADER_ROW_CLASSES,
+  TOGGLE_READ_ONLY_TITLE_CLASS,
   TOGGLE_WRAPPER_CLASSES,
 } from './toggle';
 
@@ -82,7 +83,10 @@ const STATIC_BY_TOOL: Record<string, readonly string[]> = {
  * a viewer must never throw on a malformed block.
  */
 const FACTORY_BY_TOOL: Record<string, (data: Record<string, unknown>) => readonly string[]> = {
-  header: (data) => headerClasses(num(data, 'level', 1), bool(data, 'isToggleable')),
+  // A view is read-only, where a toggle heading shows the pointer.
+  header: (data) => bool(data, 'isToggleable')
+    ? [...headerClasses(num(data, 'level', 1), true), HEADER_READ_ONLY_TOGGLE_CLASS]
+    : headerClasses(num(data, 'level', 1), false),
   quote: (data) => quoteClasses(str(data, 'size') === 'large' ? 'large' : 'default'),
 };
 
@@ -158,6 +162,9 @@ export const ALL_STATIC_CLASSES: readonly string[] = [
     ...TOGGLE_CONTENT_CLASSES,
     ...TOGGLE_HEADER_ROW_CLASSES,
     ...TOGGLE_CHILDREN_CLASSES,
+    TOGGLE_READ_ONLY_TITLE_CLASS,
+    HEADER_READ_ONLY_TOGGLE_CLASS,
+    ...QUOTE_CHILDREN_CLASSES,
     ...CODE_CARD_CLASSES,
     ...CODE_AREA_CLASSES,
     ...CODE_HEADER_CLASSES,

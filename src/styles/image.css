@@ -2,11 +2,11 @@
 /* =================================================
    Image block tool
    ================================================= */
-/* Notion draws a picture 704px wide in its 720px column, starting on the text edge.
+/* Notion draws a picture across its text column (704px), on the text edge.
    No vertical margin: block-gaps.css keeps the space around the block. */
 [data-blok-tool="image"] {
-  --_blok-image-inset-start: 2px;
-  --_blok-image-inset-end: 14px;
+  --_blok-image-inset-start: var(--blok-frame-inset);
+  --_blok-image-inset-end: var(--blok-frame-inset);
   /* the caption, measured against Notion (see the caption rule) */
   --_blok-image-caption-over: 6.075px;
   --_blok-image-caption-under: 5.919px;
@@ -47,6 +47,8 @@
   transition: box-shadow 150ms ease;
 }
 [data-blok-tool="image"][data-rounded="off"] .blok-image-inner img { border-radius: 0; }
+/* A square picture: its selection plate (main.css, plate hug) shares a square frame's centre. */
+[data-blok-tool="image"][data-rounded="off"] { --blok-radius-frame: 0; }
 /* A crop wrapper is the visible frame; the scaled img inside it overflows. */
 [data-blok-tool="image"] .blok-image-crop { border-radius: var(--blok-radius-block); }
 [data-blok-tool="image"][data-rounded="off"] .blok-image-crop { border-radius: 0; }
@@ -275,6 +277,9 @@
 }
 [data-blok-tool="image"] [data-role="resize-handle"][data-edge="left"]  { left: var(--blok-space-2); }
 [data-blok-tool="image"] [data-role="resize-handle"][data-edge="right"] { right: var(--blok-space-2); }
+/* In a table cell the table's full-screen button sits at the cell's top end:
+   the right handle steps clear of it, where it can be clicked. */
+[data-blok-table-cell-blocks] [data-blok-tool="image"] [data-role="resize-handle"][data-edge="right"] { right: calc(var(--blok-space-2) + var(--blok-space-3)); }
 [data-blok-tool="image"] .blok-image-inner:hover [data-role="resize-handle"],
 [data-blok-selected="true"] > [data-blok-element-content] > [data-blok-tool="image"] [data-role="resize-handle"],
 [data-blok-tool="image"][data-alt-open="true"] [data-role="resize-handle"],

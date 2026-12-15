@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, it, expect, vi } from 'vitest';
 import {
   applyBlockColor,
@@ -45,7 +47,34 @@ describe('block-color foundation', () => {
       applyBlockColor(el, { textColor: 'red', backgroundColor: 'blue' });
 
       expect(el.style.color).toBe('var(--blok-red-text-soft)');
-      expect(el.style.backgroundColor).toBe('var(--blok-blue-fill-soft-overlay)');
+      expect(el.style.backgroundColor).toBe('var(--blok-blue-fill-soft)');
+    });
+
+    it('fills a block with Notion\'s block fill tokens, measured live (USER 2026-12-15)', () => {
+      const notion: Record<string, [string, string]> = {
+        gray: ['#f0efed', '#383836'],
+        brown: ['#f5ede9', '#45362d'],
+        orange: ['#fbebde', '#53361f'],
+        yellow: ['#f9f3dc', '#504425'],
+        green: ['#e8f1ec', '#263d30'],
+        blue: ['#e5f2fc', '#233850'],
+        purple: ['#f3ebf9', '#3c2d47'],
+        pink: ['#fae9f1', '#4e2b3c'],
+        red: ['#fce9e7', '#502c29'],
+      };
+      const sheet = readFileSync(resolve(__dirname, '../../../../src/styles/notion-colors.css'), 'utf8');
+
+      Object.entries(notion).forEach(([name, [light, dark]]) => {
+        const el = document.createElement('div');
+
+        applyBlockColor(el, { backgroundColor: name });
+
+        const values = [...sheet.matchAll(new RegExp(`--blok-${name}-fill-soft:\\s*([^;]+);`, 'g'))].map((match) => match[1]);
+
+        expect(el.style.backgroundColor).toBe(`var(--blok-${name}-fill-soft)`);
+        expect(values[0]).toBe(light);
+        expect(values).toContain(dark);
+      });
     });
 
     it('clears styles when the field is absent (idempotent)', () => {
@@ -85,7 +114,7 @@ describe('block-color foundation', () => {
       expect(el.style.color).toBe('var(--blok-red-text-soft)');
       expect(el.style.backgroundColor).toBe('');
       expect(el.hasAttribute('data-blok-block-fill')).toBe(false);
-      expect(row.style.backgroundColor).toBe('var(--blok-blue-fill-soft-overlay)');
+      expect(row.style.backgroundColor).toBe('var(--blok-blue-fill-soft)');
       expect(row.getAttribute('data-blok-block-fill')).toBe('line');
     });
 
@@ -115,7 +144,7 @@ describe('block-color foundation', () => {
 
       applyBlockColor(el, { backgroundColor: 'blue' }, { shape: 'own' });
 
-      expect(el.style.backgroundColor).toBe('var(--blok-blue-fill-soft-overlay)');
+      expect(el.style.backgroundColor).toBe('var(--blok-blue-fill-soft)');
       expect(el.hasAttribute('data-blok-block-fill')).toBe(false);
     });
   });
@@ -170,6 +199,13 @@ describe('block-color foundation', () => {
       // background unset → its Default is active
       expect(bgDefault?.getAttribute('aria-pressed')).toBe('true');
       expect(bgDefault?.lastElementChild).not.toHaveAttribute('hidden');
+    });
+
+    it('shows each background swatch in the fill the block will get', () => {
+      const picker = pickerElement(buildBlockColorTunes({ data: {}, i18n, onPick: vi.fn() }));
+      const tile = picker.querySelector('[data-blok-testid="block-color-swatch-backgroundColor-blue"] [data-blok-testid="block-color-tile"]');
+
+      expect((tile as HTMLElement | null)?.style.backgroundColor).toBe('var(--blok-blue-fill-soft)');
     });
 
     it('calls onPick with the field + preset name, and undefined for Default', () => {

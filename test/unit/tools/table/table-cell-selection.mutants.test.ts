@@ -1598,6 +1598,35 @@ describe('TableCellSelection — mutation gaps', () => {
       window.getSelection()?.removeAllRanges();
     });
 
+    it('keeps the cell press when the text was selected by this same drag', () => {
+      grid = createGrid(2, 2);
+      selection = makeSelection();
+      const input = addBlockInput(cellAt(grid, 0, 0));
+      const text = document.createTextNode('alpha bravo');
+
+      input.appendChild(text);
+      window.getSelection()?.removeAllRanges();
+
+      sendPointer('pointerdown', input);
+
+      // The drag selects lines in the cell; Chrome then reads the press point as on a selection.
+      const range = document.createRange();
+
+      range.setStart(text, 0);
+      range.setEnd(text, 5);
+      window.getSelection()?.addRange(range);
+      const drag = new Event('dragstart', { bubbles: true, cancelable: true });
+
+      input.dispatchEvent(drag);
+
+      expect(drag.defaultPrevented).toBe(true);
+      pointerTarget = cellAt(grid, 1, 1);
+      sendPointer('pointermove', document);
+      sendPointer('pointerup', document);
+      expect(grid.querySelectorAll('[data-blok-table-cell-selected]')).toHaveLength(4);
+      window.getSelection()?.removeAllRanges();
+    });
+
     it('hands pointercancel the same cleanup as pointerup', () => {
       grid = createGrid(3, 3);
       const onPointerDragActiveChange = vi.fn();

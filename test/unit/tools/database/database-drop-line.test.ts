@@ -222,4 +222,20 @@ describe('DatabaseDropLine colour', () => {
 
     expect(line()?.style.backgroundColor).toBe('rgb(1, 2, 3)');
   });
+
+  // Notion's database lines carry a 2x4 notch in the page colour at their start (research/live-db-views-1.md).
+  it('cuts a 2px notch in the page colour at the start of a horizontal line', () => {
+    const board = document.createElement('div');
+
+    board.style.setProperty('--blok-fill-page', 'rgb(9, 8, 7)');
+    document.body.appendChild(board);
+    const drop = new DatabaseDropLine(board);
+
+    drop.showHorizontal({ left: 0, centerY: 10, width: 10 });
+    // jsdom serializes the shadow colour first.
+    expect(line()?.style.boxShadow).toBe('rgb(9, 8, 7) -2px 0px');
+
+    drop.showVertical({ centerX: 10, top: 0, height: 10 });
+    expect(line()?.style.boxShadow).toBe('');
+  });
 });

@@ -16,6 +16,7 @@ import type {
   SanitizerConfig,
 } from '../../../types';
 import type { MenuConfig } from '../../../types/tools/menu-config';
+import { DATA_ATTR } from '../../components/constants/data-attributes';
 import type { AudioAlignment, AudioConfig, AudioData } from '../../../types/tools/audio';
 import {
   IconAlignCenter20,
@@ -666,6 +667,7 @@ export class AudioTool implements BlockTool {
     this.root.replaceChildren();
     this.uploadingEl = null;
     this.syncRootAttributes();
+    this.root.toggleAttribute(DATA_ATTR.plateFlat, this.state === 'RENDERED');
 
     if (this.state === 'EMPTY') {
       this.renderEmpty();

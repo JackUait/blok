@@ -47,6 +47,7 @@ import { getListSanitizeConfig, getListPasteConfig, getListConversionConfig } fr
 import { getToolboxConfig } from './style-config';
 import type { ListItemStyle, ListItemConfig, ListItemData } from './types';
 import { overrideStatic } from '../../components/utils/override-static';
+import { readPasteFill } from '../../components/modules/paste/paste-fill';
 
 /** A moved() event that may carry the neighbours of an index move core no longer makes. */
 type IndexMoveEvent = MoveEvent & { [INDEX_MOVE_NEIGHBOURS]?: IndexMoveNeighbours; [REPARENT_IN_PLACE]?: true; [REPLAYED_ORDER]?: true };
@@ -167,7 +168,10 @@ export class ListItem implements BlockTool {
     if (this.readOnly) {
       return;
     }
-    this.placeholderCleanup = setupPlaceholder(element, this.placeholder);
+    // A to-do shows its placeholder only while focused, as in Notion; the CSS classes come from buildChecklistContent.
+    this.placeholderCleanup = this._data.style === 'checklist'
+      ? setupPlaceholder(element, this.placeholder, 'data-blok-placeholder-active', 'focus')
+      : setupPlaceholder(element, this.placeholder);
   }
 
   public render(): HTMLElement {
@@ -843,6 +847,7 @@ export class ListItem implements BlockTool {
     const { text, checked } = extractPastedContent(data);
     const depth = extractDepthFromPastedContent(data);
     const start = extractStartFromPastedContent(data);
+    const backgroundColor = readPasteFill(data);
 
     this._data = {
       text,
@@ -850,6 +855,7 @@ export class ListItem implements BlockTool {
       checked,
       depth,
       ...(start === undefined ? {} : { start }),
+      ...(backgroundColor === undefined ? {} : { backgroundColor }),
     };
 
     this.syncMarkerManager();

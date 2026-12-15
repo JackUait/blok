@@ -363,7 +363,7 @@
     .pg-ds-tab__icon svg { width: 16px; height: 16px; display: block; }
     .pg-ds-tab:hover { background: var(--pg-tab-hover); }
     .pg-ds-tab[aria-selected="true"] { background: var(--pg-tab-on); color: var(--pg-tab-on-ink); }
-    html[data-pg-modality="keyboard"] .pg-ds-tab:focus-visible { outline: 2px solid var(--pg-tile-ring); outline-offset: -2px; }
+    html[data-pg-modality="keyboard"] :where([data-blok-focus-mark]):focus-visible:not(:not(.pg-ds-tab)) { outline: 2px solid var(--pg-tile-ring); outline-offset: -2px; }
     @media (prefers-reduced-motion: reduce) {
       .pg-ds-tab { transition: none; }
     }
@@ -2105,6 +2105,21 @@
      * The id is derived from `?name=` so two tabs opened under different names
      * attribute their edits to different people.
      */
+    /** The people "@" can mention: the playground user first, then a guest and two teammates. */
+    function playgroundPeople() {
+      const me = userConfig();
+
+      return {
+        list: () => [
+          { id: me.id, name: me.name, role: 'Workspace Owner', timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone },
+          { id: 'u-ada', name: 'Ada Lovelace', role: 'Member', email: 'ada@example.com', timeZone: 'Europe/London' },
+          { id: 'u-alan', name: 'Alan Turing', role: 'Member', email: 'alan@example.com', timeZone: 'America/New_York' },
+          { id: 'u-grace', name: 'Grace Hopper', role: 'Guest', guest: true, email: 'grace@example.com', timeZone: 'Asia/Tokyo' },
+        ],
+        open: (id) => console.log('open person', id),
+      };
+    }
+
     function userConfig() {
       const params = new URLSearchParams(window.location.search);
       const name = params.get('name')?.trim();
@@ -2301,6 +2316,7 @@
         toolbarPosition: state.toolbarPosition,
         hideToolbar: state.hideToolbar,
         user: userConfig(),
+        people: playgroundPeople(),
         ...(DEV_AI_URL !== null && { agent: { assistant: { model: playgroundModel(DEV_AI_URL), tools: playgroundWebTools(DEV_AI_URL), name: 'Claude' } } }),
         // Destroying an editor clears the theme attribute on <html>, so every
         // rebuild must say which theme the page is in (setDarkMode's rule).

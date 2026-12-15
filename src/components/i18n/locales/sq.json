@@ -305,6 +305,8 @@
   "tools.page.mentionNewPageIn": "Faqe e re «{query}» në…",
   "tools.page.mentionAddSubPage": "Shto nënfaqe të re",
   "tools.page.mentionAddPageIn": "Shto faqe të re në…",
+  "tools.page.mentionGuest": "Mysafir",
+  "tools.page.mentionLocalTime": "{time} ora lokale",
   "tools.page.moreResults_one": "Edhe {count} rezultat",
   "tools.page.moreResults_other": "Edhe {count} rezultate",
   "tools.page.searching": "Po kërkohet…",

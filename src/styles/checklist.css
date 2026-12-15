@@ -10,20 +10,20 @@
   -webkit-appearance: none;
   flex-shrink: 0;
   border-radius: var(--blok-radius-checkbox);
-  border: 2px solid var(--blok-icon);
+  /* --_blok-checklist-ink is the item's text colour, set inline by the list tool. */
+  border: 1.5px solid var(--_blok-checklist-ink, var(--blok-icon));
   background-color: transparent;
-  box-shadow: inset 0 1px 2px rgb(from var(--blok-shadow-color) r g b / 0.08);
-  transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+  /* Notion's only motion here: the fill fades. The tick, line and strike switch at once. */
+  transition: background-color 200ms ease-out;
 }
 
 [data-blok-interface] [data-list-style="checklist"] input[type="checkbox"]:checked {
-  background-color: var(--blok-blue-fill-accent);
-  border-color: var(--blok-blue-fill-accent);
-  box-shadow: none;
-  animation: blok-checkbox-pop 280ms linear;
-  /* IconCheck20 at 1/2 scale; double the scaled stroke to keep the 10px tick readable. */
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 10 10' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1.75 5.25l2 2 4.5-4.5' stroke='white' stroke-width='1.25' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E");
-  background-size: 10px 10px;
+  background-color: var(--_blok-checklist-ink, var(--blok-blue-icon-accent));
+  border-color: transparent;
+  /* Notion's tick, not IconCheck16: a 1.75 line drawn 14px wide (USER 2026-12-15). */
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M3.63 8.29 7.13 12.37 12.37 3.63' stroke='white' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E");
+  background-origin: border-box;
+  background-size: 14px 14px;
   background-position: center;
   background-repeat: no-repeat;
 }
@@ -33,15 +33,13 @@
   background-color: var(--blok-fill-row-hover-overlay);
 }
 
-[data-blok-interface] [data-list-style="checklist"] input[type="checkbox"]:disabled:not(:checked) {
-  opacity: 0.5;
+/* Notion presses at 2x its base alpha, hover at 1.5x: one third more than the hover. */
+[data-blok-interface] [data-list-style="checklist"] input[type="checkbox"]:not(:disabled):not(:checked):active {
+  background-color: rgb(from var(--blok-fill-row-hover-overlay) r g b / calc(alpha * (1 + var(--blok-hover-mult, 1) / 3)));
 }
 
-[data-blok-interface] [data-list-style="checklist"] input[type="checkbox"]:disabled:checked {
-  background-color: var(--blok-fill-accent-soft);
-  border-color: var(--blok-fill-accent-soft);
-  box-shadow: none;
-  animation: none;
+[data-blok-interface] [data-list-style="checklist"] input[type="checkbox"]:disabled {
+  cursor: default;
 }
 
 /*
@@ -53,15 +51,9 @@
   outline-offset: 2px;
 }
 
-/* Dark mode: more muted checked text so completed items feel visually "done" */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-blok-theme="light"]) [data-blok-interface] [data-list-style="checklist"] [data-checked="true"] {
-    opacity: 0.45;
-  }
-}
-
-[data-blok-theme="dark"] [data-blok-interface] [data-list-style="checklist"] [data-checked="true"] {
-  opacity: 0.45;
+/* Notion's strike is the text ink at half strength. */
+[data-list-style="checklist"] [data-checked="true"] {
+  text-decoration-color: color-mix(in srgb, currentColor 50%, transparent);
 }
 
 /*

@@ -2,6 +2,7 @@ import { DATA_ATTR } from '../../../../../constants/data-attributes';
 import { IconChevronRight16, IconDotsHorizontal16 } from '../../../../../icons';
 import { makeShortcutHtml, shortcutToAriaKeyshortcuts, shortcutToReadable } from '../../../../key-icon';
 import { log } from '../../../../logger';
+import { startListReorder } from '../../../../list-reorder';
 import { onHover } from '../../../../tooltip';
 import { twMerge } from '../../../../tw';
 import { PopoverItem } from '../popover-item';
@@ -247,6 +248,32 @@ export class PopoverItemDefault extends PopoverItem {
 
 
   /**
+   * Notion's sortable list (startListReorder): the row drags among the rows of its group in the same list.
+   * The click a release makes is swallowed, so a drag never activates the row.
+   */
+  private makeSortable(root: HTMLElement, sortable: NonNullable<PopoverItemDefaultParams['sortable']>): void {
+    root.setAttribute(DATA_ATTR.popoverItemSortable, sortable.group);
+    root.addEventListener('pointerdown', (event) => {
+      const rows = [...(root.parentElement?.children ?? [])]
+        .filter((el): el is HTMLElement => el instanceof HTMLElement && !el.hidden && el.getAttribute(DATA_ATTR.popoverItemSortable) === sortable.group);
+
+      startListReorder(event, {
+        rows,
+        source: root,
+        onDrop: (index) => {
+          const others = rows.filter((row) => row !== root);
+          const before = others[index];
+
+          // The list shows the new order at once; the menu need not redraw.
+          if (before !== undefined) before.before(root);
+          else others.at(-1)?.after(root);
+          sortable.onMove(before?.getAttribute('data-blok-item-name') ?? null);
+        },
+      });
+    });
+  }
+
+  /**
    * Creates the root container element
    * @param params - item construction params
    * @param renderParams - popover item render params
@@ -277,6 +304,9 @@ export class PopoverItemDefault extends PopoverItem {
       Object.entries(params.dataset).forEach(([key, value]) => {
         root.setAttribute(`data-${key}`, value);
       });
+    }
+    if (params.sortable !== undefined) {
+      this.makeSortable(root, params.sortable);
     }
     if (params.isDisabled) {
       root.setAttribute(DATA_ATTR.disabled, 'true');

@@ -305,6 +305,8 @@
   "tools.page.mentionNewPageIn": "نوې پاڼه «{query}» په…",
   "tools.page.mentionAddSubPage": "نوې فرعي پاڼه ورزیاته کړئ",
   "tools.page.mentionAddPageIn": "نوې پاڼه ورزیاته کړئ په…",
+  "tools.page.mentionGuest": "مېلمه",
+  "tools.page.mentionLocalTime": "{time} سیمه ییز وخت",
   "tools.page.moreResults_one": "{count} نوره پایله",
   "tools.page.moreResults_other": "{count} نورې پایلې",
   "tools.page.searching": "لټون روان دی…",

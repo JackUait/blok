@@ -305,6 +305,8 @@
   "tools.page.mentionNewPageIn": "Nova stran »{query}« v…",
   "tools.page.mentionAddSubPage": "Dodaj novo podstran",
   "tools.page.mentionAddPageIn": "Dodaj novo stran v…",
+  "tools.page.mentionGuest": "Gost",
+  "tools.page.mentionLocalTime": "{time} po lokalnem času",
   "tools.page.moreResults_one": "Še {count} rezultat",
   "tools.page.moreResults_two": "Še {count} rezultata",
   "tools.page.moreResults_few": "Še {count} rezultati",

@@ -18,6 +18,7 @@ import { parseUntrustedHtml } from '../../../utils/inert-html';
 import { PAGE_REFERENCE_ATTR, PAGE_REFERENCE_FALLBACK, preservePageReferenceAnchor } from '../../../../shared/page-reference';
 import { pastedPageMentions } from '../pasted-page-id';
 import { protectAnnotationSpan } from '../../../../shared/inline-text-sanitize';
+import { preserveDateMention } from '../../../../shared/date-mention';
 import { extractDepthFromPastedContent } from '../../../../tools/list/paste-handler';
 import { listParentIndices } from '../list-nesting';
 
@@ -46,6 +47,9 @@ interface ExpandedNodeEntry {
  */
 export class HtmlHandler extends BasePasteHandler implements PasteHandler {
   private readonly linkConfig?: BlokConfig['link'];
+
+  /** A quote's child blocks, set aside so the quote passes below leave them alone. */
+  private readonly quoteBodies = new WeakMap<HTMLElement, HTMLElement>();
 
   constructor(
     Blok: BlokModules,
@@ -150,6 +154,9 @@ export class HtmlHandler extends BasePasteHandler implements PasteHandler {
     // CONNECTED nodes) is a no-op here — ensureStrongElement swaps in place.
     wrapper.querySelectorAll('b').forEach(bold => ensureStrongElement(bold));
 
+    // Runs before the two quote passes below, which would flatten the children.
+    this.setAsideQuoteChildren(wrapper);
+
     // Quote is a leaf tool: its onPaste stores innerHTML as inline rich text
     // and its sanitizer strips list tags — a list left inside a <blockquote>
     // would silently flatten on save. Split lists out first, then stamp them.
@@ -251,7 +258,7 @@ export class HtmlHandler extends BasePasteHandler implements PasteHandler {
       const toolTags = this.buildToolTags(tool);
 
       const structuralSanitizeConfig = this.sanitizerBuilder.getStructuralTagsConfig(content);
-      const customConfig: SanitizerConfig = { a: preservePageReferenceAnchor, ...structuralSanitizeConfig, ...toolTags, ...tool.baseSanitizeConfig, span: protectAnnotationSpan(tool.baseSanitizeConfig.span), br: {} };
+      const customConfig: SanitizerConfig = { a: preservePageReferenceAnchor, ...structuralSanitizeConfig, ...toolTags, ...tool.baseSanitizeConfig, span: protectAnnotationSpan(tool.baseSanitizeConfig.span), time: preserveDateMention, br: {} };
       const sanitizedContent = this.sanitizeContent(content, customConfig);
 
       if (!sanitizedContent) {
@@ -436,11 +443,16 @@ export class HtmlHandler extends BasePasteHandler implements PasteHandler {
     const { node } = entry;
     const tag = node.nodeType === Node.ELEMENT_NODE ? (node as HTMLElement).tagName : '';
 
-    if (tag !== 'DETAILS' && tag !== 'ASIDE') {
+    const quoteBody = tag === 'BLOCKQUOTE' ? this.quoteBodies.get(node as HTMLElement) : undefined;
+
+    if (tag !== 'DETAILS' && tag !== 'ASIDE' && quoteBody === undefined) {
       expandedNodes.push(entry);
 
       return;
     }
+
+    // The quote's onPaste stores its innerHTML, so the children must leave it.
+    quoteBody?.remove();
 
     const parentExpandedIndex = expandedNodes.length;
     const heading = tag === 'DETAILS' ? this.toggleHeadingOf(node as HTMLElement) : null;
@@ -452,8 +464,8 @@ export class HtmlHandler extends BasePasteHandler implements PasteHandler {
 
     // ASIDE: loose inline runs become paragraphs (split at <br>), so text
     // nodes and marks are not dropped or turned into blocks of their own.
-    const children: ExpandedNodeEntry[] = tag === 'ASIDE'
-      ? this.collectCellContentEntries(node as HTMLElement)
+    const children: ExpandedNodeEntry[] = tag === 'ASIDE' || quoteBody !== undefined
+      ? this.collectCellContentEntries(quoteBody ?? node as HTMLElement)
       : Array.from((node as HTMLElement).children)
         .filter((child) => child.tagName !== 'SUMMARY')
         .map((child) => ({ node: child }));
@@ -551,6 +563,32 @@ export class HtmlHandler extends BasePasteHandler implements PasteHandler {
     flushInlineRun();
 
     return entries;
+  }
+
+  /**
+   * Blok writes a quote with children as its text, then the child blocks:
+   * `<blockquote>text<p>child</p></blockquote>`. Move those blocks into a body
+   * the quote passes do not see, so they paste back as the quote's children.
+   * A quote whose text is in paragraphs (Notion, Google Docs) stays one quote.
+   *
+   * @param wrapper - detached element holding the pasted document
+   */
+  private setAsideQuoteChildren(wrapper: HTMLElement): void {
+    wrapper.querySelectorAll('blockquote').forEach((quote) => {
+      const nodes = Array.from(quote.childNodes);
+      const firstBlock = nodes.findIndex((node) => dom$.isElement(node) && !this.isInlineNode(node));
+      const hasLeadText = nodes.slice(0, Math.max(firstBlock, 0)).some((node) => (node.textContent ?? '').trim() !== '');
+
+      if (firstBlock <= 0 || !hasLeadText) {
+        return;
+      }
+
+      const body = dom$.make('div');
+
+      body.append(...nodes.slice(firstBlock));
+      quote.appendChild(body);
+      this.quoteBodies.set(quote, body);
+    });
   }
 
   /**
@@ -754,11 +792,11 @@ export class HtmlHandler extends BasePasteHandler implements PasteHandler {
 
     const isSubstitutable = tags.includes(element.tagName);
 
-    // DETAILS and ASIDE are container-type substitutable elements. Always return
+    // DETAILS, ASIDE and a quote with children are container-type substitutable elements. Always return
     // them as atomic blocks so the tool's onPaste receives the full element
     // (including children), rather than having them split into flat blocks when
     // the paragraph tool's <p> registration triggers containsAnotherToolTags = true.
-    if (isSubstitutable && (element.tagName === 'DETAILS' || element.tagName === 'ASIDE')) {
+    if (isSubstitutable && (element.tagName === 'DETAILS' || element.tagName === 'ASIDE' || this.quoteBodies.has(element))) {
       return [...nodes, destNode, element];
     }
 

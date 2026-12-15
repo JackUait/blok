@@ -1161,6 +1161,16 @@ describe('BlokDataHandler — tools the pasting editor does not have', () => {
     expect(inserted).toEqual([expect.objectContaining({ tool: 'toggle', data: { text: 'Toggle' } })]);
   });
 
+  it('unwraps a copied stub that was never saved, whose data is still the stub\'s own', async () => {
+    const { handler, inserted } = setup(['paragraph', 'toggle']);
+
+    await handler.handle(JSON.stringify([
+      { id: 't', tool: 'stub', data: { savedData: { id: 't', type: 'toggle', data: { text: 'Toggle', isOpen: true } }, title: 'Toggle' } },
+    ]), { canReplaceCurrentBlock: false });
+
+    expect(inserted).toEqual([expect.objectContaining({ tool: 'toggle', data: { text: 'Toggle', isOpen: true } })]);
+  });
+
   it('pastes a copied stub whose tool is still missing as one stub, not a stub of a stub', async () => {
     const { handler, inserted } = setup(['paragraph']);
 

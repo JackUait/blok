@@ -111,6 +111,15 @@ export const VOLATILE_ATTRS = new Set([
   'data-blok-navigation-focused',
   // The holder the block toolbar rides on: pointer state.
   'data-blok-toolbar-target',
+  // Selection plate paint (block-neighbors.ts markPlates): set only while a block or its
+  // plate root is selected or fading out. Undo may keep a selection, and the 200ms fade
+  // races settle(). plate-bottom copies the plate root's value on a joined child.
+  'data-blok-plate-leaving',
+  'data-blok-plate-join',
+  'data-blok-plate-cover',
+  'data-blok-plate-reach',
+  'data-blok-plate-indent',
+  'data-blok-plate-bottom',
 ]);
 
 export const ALL_TOOLS: BlokConfig['tools'] = {
@@ -180,6 +189,8 @@ const domSnapshot = (root: HTMLElement): unknown[] => {
     const copy = content.cloneNode(true) as HTMLElement;
 
     copy.querySelectorAll('[data-blok-id]').forEach(nested => nested.remove());
+    // A cleared row pick's bar fades out for 200ms, inert and aria-hidden (database-table-view.ts).
+    copy.querySelectorAll('[data-blok-database-table-selection-bar-leaving]').forEach(bar => bar.remove());
     const live = Array.from(content.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea'))
       .filter(field => field.closest('[data-blok-id]') === content.closest('[data-blok-id]'));
 

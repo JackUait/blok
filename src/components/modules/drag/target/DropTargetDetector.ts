@@ -11,7 +11,8 @@ import { deepestLegalStructuralDepth } from '../utils/structuralParent';
 import { blockHasContent } from '../utils/blockHasContent';
 import { isChildToolAllowed } from '../../../utils/child-tools';
 import { isBlockReadOnly } from '../../../utils/read-only-blocks';
-import { areSourceRootsChildrenOf, findNamedDropIntoZone, hasOwnDropIntoZone, isOpenToggleBlock } from '../utils/toggleState';
+import { areSourceRootsChildrenOf, findNamedDropIntoZone, hasOwnDropIntoZone, isOpenToggleBlock, isToggleBlock } from '../utils/toggleState';
+import { findOwn } from '../../../utils/own-element';
 import { resolveTargetDepth, selectPointerDepth } from '../../../../tools/list/depth-validator';
 import { INDENT_PER_LEVEL } from '../../../../tools/list/constants';
 
@@ -23,6 +24,9 @@ export interface DropTarget {
   /** Set when a named drop-into zone (a tab pill) took the drop: the dragged
    *  blocks go to the END of `block`'s children, and the zone shows the indicator. */
   zone?: HTMLElement;
+  /** Set when the drop goes INTO `block` (an empty toggle): it is appended to
+   *  `block`'s children and the block shows the drop-into fill, no line. */
+  into?: boolean;
 }
 
 export interface ContentRect {
@@ -305,6 +309,14 @@ export class DropTargetDetector {
     // hover normalizes to the previous sibling — a hidden tab.
     if (hasOwnDropIntoZone(resolved.block)) {
       return this.dropIntoTarget(resolved.block, sourceBlock);
+    }
+
+    // An empty toggle takes the drop into itself, as Notion's "Onto" drop does,
+    // before the side zones get a chance to make a column.
+    const emptyToggleTarget = this.emptyToggleIntoTarget(resolved.block, clientY, sourceBlock);
+
+    if (emptyToggleTarget !== null) {
+      return emptyToggleTarget;
     }
 
     // A vertical drop in the EMPTY space below a column's content — the dead
@@ -1136,6 +1148,39 @@ export class DropTargetDetector {
     }
 
     return { block: owner, edge: 'bottom', depth: 0, parentId: owner.id };
+  }
+
+  /**
+   * The drop into an empty toggle (list or heading, open or closed), or null.
+   * The top of the title row keeps the drop above the toggle, and so does the
+   * bottom of a closed one: there a drop below it is still a sibling.
+   * @param block - the block under the pointer
+   * @param clientY - pointer Y
+   * @param sourceBlock - the primary dragged block
+   */
+  private emptyToggleIntoTarget(block: Block, clientY: number, sourceBlock: Block): DropTarget | null {
+    if (!isToggleBlock(block) || this.blockManager.blocks.some(candidate => candidate.parentId === block.id)) {
+      return null;
+    }
+
+    const title = findOwn(block.holder, '[contenteditable]');
+
+    if (!(title instanceof HTMLElement)) {
+      return null;
+    }
+
+    const titleRect = title.getBoundingClientRect();
+    const edgeBand = titleRect.height * (1 - DRAG_CONFIG.sideBandRatio) / 2;
+    const belowTop = clientY >= titleRect.top + edgeBand;
+    const aboveBottom = isOpenToggleBlock(block) || clientY <= titleRect.bottom - edgeBand;
+
+    if (!belowTop || !aboveBottom) {
+      return null;
+    }
+
+    const target = this.dropIntoTarget(block, sourceBlock);
+
+    return target === null ? null : { ...target, into: true };
   }
 
   /**

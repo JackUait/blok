@@ -50,6 +50,20 @@ describe('template menu', () => {
   });
 
   // research/33 §3.8, research/30 X1 (31-tpl-list.png): with templates, no description line and no rule under the header.
+  // Notion (dnd lab, db-template-reorder): the templates drag into a new order among themselves.
+  it('makes each template row sortable among the templates and reports where it lands', () => {
+    const reorder = vi.fn();
+    const items = templateMenuItems(host({ reorder }));
+    const sortable = (name: string) => (items.find((item) => 'name' in item && item.name === name) as { sortable?: { group: string; onMove: (before: string | null) => void } } | undefined)?.sortable;
+
+    expect(sortable('template-t1')?.group).toBe(sortable('template-t2')?.group);
+    expect(sortable('template-empty')).toBeUndefined();
+    sortable('template-t1')?.onMove(null);
+    sortable('template-t2')?.onMove('template-t1');
+
+    expect(reorder.mock.calls).toEqual([['t1', null], ['t2', 't1']]);
+  });
+
   it('heads the menu with "Templates for <database>", then the templates, "Empty" and "New template"', () => {
     const items = templateMenuItems(host({ databaseName: () => 'Tasks' })) as Item[];
 

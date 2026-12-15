@@ -389,13 +389,13 @@ describe('parseNotionBlocksV3 — block type mapping', () => {
     );
   });
 
-  it('uses the default emoji when a callout carries an empty icon', () => {
+  it('keeps a callout with an empty icon iconless', () => {
     const json = siblings(
       value('co', 'callout', { ...titleProps('Note'), format: { page_icon: '', block_color: 'gray_background' } })
     );
 
     expect(parseNotionBlocksV3(json)).toStrictEqual([
-      { id: 'co', tool: 'callout', data: { emoji: '💡', textColor: null, backgroundColor: 'gray' } },
+      { id: 'co', tool: 'callout', data: { emoji: '', textColor: null, backgroundColor: 'gray' } },
       { id: 'co:callout-body', tool: 'paragraph', data: { text: 'Note' }, parentId: 'co' },
     ]);
   });
@@ -715,7 +715,7 @@ describe('parseNotionBlocksV3 — code blocks', () => {
     const json = siblings(value('cd', 'code', titleProps('x = 1')));
 
     expect(parseNotionBlocksV3(json)).toStrictEqual([
-      { id: 'cd', tool: 'code', data: { code: 'x = 1', language: 'plain text', lineNumbers: false } },
+      { id: 'cd', tool: 'code', data: { code: 'x = 1', language: 'plain text' } },
     ]);
   });
 
@@ -723,7 +723,7 @@ describe('parseNotionBlocksV3 — code blocks', () => {
     const json = siblings(value('cd', 'code', { properties: { title: [['x = 1']], language: [[42]] } }));
 
     expect(parseNotionBlocksV3(json)).toStrictEqual([
-      { id: 'cd', tool: 'code', data: { code: 'x = 1', language: 'plain text', lineNumbers: false } },
+      { id: 'cd', tool: 'code', data: { code: 'x = 1', language: 'plain text' } },
     ]);
   });
 
@@ -731,7 +731,7 @@ describe('parseNotionBlocksV3 — code blocks', () => {
     const json = siblings(value('cd', 'code', { properties: { title: ['loose', [42], ['real']] } }));
 
     expect(parseNotionBlocksV3(json)).toStrictEqual([
-      { id: 'cd', tool: 'code', data: { code: 'real', language: 'plain text', lineNumbers: false } },
+      { id: 'cd', tool: 'code', data: { code: 'real', language: 'plain text' } },
     ]);
   });
 });
@@ -788,11 +788,11 @@ describe('parseNotionBlocksV3 — inline rich text', () => {
   });
 
   it('keeps scanning past a date flag with a null argument', () => {
-    expect(paragraphText([['x', [['d', null], ['d', { start_date: '2026-01-02' }]]]])).toBe('2026-01-02');
+    expect(paragraphText([['x', [['d', null], ['d', { start_date: '2026-01-02' }]]]])).toBe('<time data-blok-date="2026-01-02">January 2, 2026</time>');
   });
 
   it('drops a date half that has a time but no day', () => {
-    expect(paragraphText([['x', [['d', { start_date: '2026-01-01', end_time: '10:00' }]]]])).toBe('2026-01-01');
+    expect(paragraphText([['x', [['d', { start_date: '2026-01-01', end_time: '10:00' }]]]])).toBe('<time data-blok-date="2026-01-01">January 1, 2026</time>');
   });
 
   it('ignores an empty colour token', () => {

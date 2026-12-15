@@ -391,7 +391,7 @@ test.describe('form view, research/19 §3', () => {
     await mount(page, blocks({ type: 'table' }), 'forms');
 
     await page.getByRole('button', { name: 'Add view' }).click();
-    await page.getByText('Form', { exact: true }).click();
+    await page.getByRole('button', { name: 'Form', exact: true }).click();
     const prompt = page.getByRole('dialog', { name: 'Auto-create form questions based on existing properties?' });
 
     await expect(prompt).toBeVisible();

@@ -107,6 +107,18 @@ describe('live date mentions', () => {
       expect(card()).toBeNull();
     });
 
+    it('shows the relative day when the chip already shows the full date, as Notion does', async () => {
+      await open(`Due <time data-blok-date="2026-12-12" data-blok-date-format="full">December 12, 2026</time>`);
+      vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'], now: new Date(2026, 11, 12, 10, 0) });
+      const chip = chips()[0];
+
+      expect(chip.textContent).toBe('December 12, 2026');
+      hover(chip);
+      vi.advanceTimersByTime(450);
+
+      expect(card()?.textContent?.trim()).toBe('Today');
+    });
+
     it('hides when the chip is pressed', async () => {
       const chip = await openWithTimers();
 

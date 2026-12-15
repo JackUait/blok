@@ -16,6 +16,8 @@ const RealMutationObserver = globalThis.MutationObserver;
 
 let liveObservers: MutationObserver[] = [];
 let observerCallbacks: MutationCallback[] = [];
+/** Observers a module makes when it loads (caret/inline-removal.ts), not the tool. */
+let moduleObservers: MutationObserver[] = [];
 
 /**
  * Records every observer the source creates and keeps its callback, so a test
@@ -39,7 +41,8 @@ const recordObservers = (): void => {
 };
 
 const disconnectObservers = (): void => {
-  liveObservers.forEach((observer) => observer.disconnect());
+  [...moduleObservers, ...liveObservers].forEach((observer) => observer.disconnect());
+  moduleObservers = [];
   liveObservers = [];
   observerCallbacks = [];
 };
@@ -89,6 +92,10 @@ const loadFreshBold = async (): Promise<FreshBold> => {
 
   const boldModule = await import('../../../../src/components/inline-tools/inline-tool-bold');
   const managerModule = await import('../../../../src/components/inline-tools/services/inline-tool-event-manager');
+
+  // Keep the counts and callback indexes to what the tool itself builds.
+  moduleObservers.push(...liveObservers.splice(0));
+  observerCallbacks = [];
 
   return {
     Bold: boldModule.BoldInlineTool,

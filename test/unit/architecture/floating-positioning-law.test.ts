@@ -105,6 +105,7 @@ const ROOT_MOUNT_CLASSIFICATIONS: Record<string, string> = {
   'components/utils/tooltip.ts': 'Dismiss-on-scroll fixed surface registered in ROOT_SURFACE_CONTRACTS.',
   'tools/page/hover-preview.ts': 'Shared-placement page preview card registered in ROOT_SURFACE_CONTRACTS.',
   'components/ui/date-mention-card.ts': 'Shared-placement date chip hover card registered in ROOT_SURFACE_CONTRACTS.',
+  'components/ui/person-mention-card.ts': 'Tracked fixed root surface registered in ROOT_SURFACE_CONTRACTS: above the chip, which the shared placement cannot do.',
   'tools/page/index.ts': 'Mount owner for the tracked emoji-picker root surface (Edit icon).',
   'tools/audio/cover-picker.ts': 'Shared anchored root surface registered in ROOT_SURFACE_CONTRACTS.',
   'components/modules/pageTitle/cover-control.ts': 'Shared anchored root surface (the page cover picker) registered in ROOT_SURFACE_CONTRACTS.',
@@ -156,6 +157,7 @@ const MANUAL_POSITION_CLASSIFICATIONS: Record<string, string> = {
   'components/modules/toolbar/index.ts': 'Editor-owned toolbar wrapper uses locally resolved offsets supplied by the toolbar positioner.',
   'components/modules/toolbar/positioning.ts': 'Toolbar geometry is converted into offsets local to the editor-owned wrapper.',
   'components/utils/link-hover-card.ts': 'Fixed top-layer hover card continuously tracks its live anchor and viewport bounds.',
+  'components/ui/person-mention-card.ts': 'Fixed top-layer hover card above its chip, end edges lined up, kept inside the window and tracked.',
   'components/utils/notifier/draw.ts': 'Toast exit ghosts subtract the card rect from each part rect and write offsets inside the card; they fade out and are removed.',
   'components/utils/notifier/dust.ts': 'Each frame the dust canvas subtracts the moving notifier wrapper rect from the closing card rect taken at close, so it stays where the card was; it is removed when the dust settles.',
   'components/utils/popover/anchored-position.ts': 'Shared coordinate-space engine and the only approved root anchored style writer.',
@@ -217,6 +219,7 @@ const DYNAMIC_STYLE_ACCESS_CLASSIFICATIONS: Record<string, string> = {
   'tools/table/table-bleed.ts': 'Writes two named custom properties, how far the editor runs past the table on each side; tables.css turns them into the scroller\'s margins and padding, never a coordinate.',
   'tools/tabs/motion.ts': 'Writes the open tab backdrop\'s start and size inside its strip, as inset-inline-start and width or inset-block-start and height, picked by the way the strip runs; values are the pill\'s own offsets, never viewport coordinates.',
   'tools/table/table-selection-tint.ts': 'Writes four named custom properties, the selection tint\'s insets inside its own block\'s content box; main.css reads them on the selection layer, which is not a floating element.',
+  'tools/list/dom-builder.ts': 'Writes the item\'s text colour into --_blok-checklist-ink on the to-do box; checklist.css paints the box line and checked fill with it, never a coordinate.',
   'tools/database/copy-ghost-radius.ts': 'Copies the board and column custom properties a drag ghost names (preview height, group tint/ring/accent) from its source onto the ghost; none set coordinates.',
 };
 
@@ -264,6 +267,7 @@ const ROOT_SURFACE_CONTRACTS: Record<string, SurfaceContract> = {
   'tools/image/alt-popover.ts': 'tracked-manual',
   'tools/page/hover-preview.ts': 'shared',
   'components/ui/date-mention-card.ts': 'shared',
+  'components/ui/person-mention-card.ts': 'tracked-manual',
   'components/breadcrumbs/page-menu.ts': 'shared',
 };
 
@@ -307,6 +311,7 @@ const TRACKED_VIRTUAL_POSITION_CLASSIFICATIONS: Record<string, string> = {
   'tools/database/index.ts': 'A board or gallery card\'s ⋯ menu opens at the click point: the point tracks the card.',
   'tools/link/paste-menu/controller.ts': 'Link-end rectangles track the inserted link block holder while open.',
   'tools/table/table-cell-selection.ts': 'The cell menu opens with its corner on the pill centre: the point tracks the grid.',
+  'tools/table/table-row-col-popover.ts': 'The row menu sits beside the grip\'s open box, which the grip grows into with a transition: the box tracks the grip\'s parent.',
   'tools/page/page-picker.ts': 'The `at` option passes the caller\'s corner and its live element through: the database Move to picker tracks the row it opened from.',
 };
 

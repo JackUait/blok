@@ -100,6 +100,8 @@ export const DATA_ATTR = {
   keyboardNavigated: 'data-blok-keyboard-navigated',
   /** Block is selected */
   selected: 'data-blok-selected',
+  /** On a part of a `selectsOnClick` block that handles its own press (a picture), so a press on it never selects the block */
+  ownClick: 'data-blok-own-click',
   /** On the element painting a block's background color: "block" (a padded text tool) or "line" (the element is its text line). Shapes the fill. */
   blockFill: 'data-blok-block-fill',
   /** On a block's spotlight target while it is being pointed out (Show in the failed-image notice) */
@@ -110,6 +112,11 @@ export const DATA_ATTR = {
   spotlightFocus: 'data-blok-spotlight-focus',
   /** Block is stretched */
   stretched: 'data-blok-stretched',
+  /**
+   * On a tool's root: its rounded frame spans the column, so the selection plate
+   * shares a centre with it (main.css). The tool also declares `frameRadius`.
+   */
+  frameSpans: 'data-blok-frame-spans',
   /** Editor or element is empty */
   empty: 'data-blok-empty',
   /** Sides ("start", "end" or both) where a mark's background fill touches another fill. Never saved. */
@@ -226,6 +233,10 @@ export const DATA_ATTR = {
    *  inside the toolbar. Public styling hook — the side it docks to is driven
    *  from the wrapper's `data-blok-toolbar-position`. */
   toolbarActions: 'data-blok-toolbar-actions',
+  /** On the toolbar content: flips between "a" and "b" to fade the gutter in again on each new block. */
+  gutterFade: 'data-blok-gutter-fade',
+  /** On a copy of the gutter that fades out where the gutter just was. */
+  toolbarGhost: 'data-blok-toolbar-ghost',
   /** On a tool's sideways scroller, a direct child of its tool root: the + and
    *  drag handles ride its scroll while the toolbar is open on the block. */
   toolbarScroller: 'data-blok-toolbar-scroller',
@@ -344,6 +355,8 @@ export const DATA_ATTR = {
   popoverItemDestructivePart: 'data-blok-popover-item-destructive-part',
   /** Item is active/selected */
   popoverItemActive: 'data-blok-popover-item-active',
+  /** A sortable row's group; rows that share it drag among each other. */
+  popoverItemSortable: 'data-blok-popover-item-sortable',
   /** Item's child menu is currently open — keeps the trigger looking selected */
   popoverItemChildrenOpen: 'data-blok-popover-item-children-open',
   /** Confirmation state */
@@ -536,8 +549,18 @@ export const DATA_ATTR = {
    *  carry this mark too, so its own children can be parts: one level only.
    *  Public authoring hook. */
   plateParts: 'data-blok-plate-parts',
+  /** A part inside a block that shows its own + and ⋮⋮ (a database row). While
+   *  the pointer is on it, the block toolbar hides, so only the innermost set of
+   *  controls shows, as in Notion. Public authoring hook. */
+  ownControls: 'data-blok-own-controls',
   /** A direct child of a `plateParts` element that gets its own plate. */
   platePart: 'data-blok-plate-part',
+  /** On a `platePart`: the part is a framed picture or player (with its caption).
+   *  Its plate hugs it, 6px out, with the corner of its frame (`frameRadius`) plus 6. */
+  plateHug: 'data-blok-plate-hug',
+  /** On a tool root: keep the flat 4 plate corner over the tool's rounded frame,
+   *  as Notion does for a bookmark and an audio player (USER, 2026-12-15). */
+  plateFlat: 'data-blok-plate-flat',
   /** Marks a subtree whose items the tool selects itself (cards, events).
    *  A Shift-click inside it is not a block range. A lasso from the page
    *  margin that crosses only this block and reaches the subtree fires a

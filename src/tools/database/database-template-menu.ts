@@ -32,6 +32,8 @@ export interface TemplateMenuHost {
   repeatHost?: (templateId: string) => TemplateRepeatHost;
   /** Opens a repeating template's schedule. */
   openRepeat?: (templateId: string) => void;
+  /** Moves a template before another, or to the end with null. Without it the rows do not drag. */
+  reorder?: (templateId: string, beforeId: string | null) => void;
 }
 
 /** What the template banner's "Duplicate every…" menu asks of the database tool. */
@@ -715,6 +717,13 @@ export const templateMenuItems = (host: TemplateMenuHost): PopoverItemParams[] =
       // research/33 §3.8: a click makes a row; research/30 X1: "…" opens the rest on click.
       closeOnActivate: true,
       onActivate: () => host.newFromTemplate(id),
+      // Notion (dnd lab, db-template-reorder): the templates drag into a new order.
+      ...(host.reorder === undefined ? {} : {
+        sortable: {
+          group: 'templates',
+          onMove: (beforeName: string | null) => host.reorder?.(id, beforeName === null ? null : beforeName.replace(/^template-/, '')),
+        },
+      }),
       // research/35 §1.8: the header menu's 28px rows. No New page row: the row makes one.
       children: {
         moreButton: { label: t('templateMore') },

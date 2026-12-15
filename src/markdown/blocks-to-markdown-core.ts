@@ -481,6 +481,7 @@ const PLAIN_TEXT_LANGUAGE = 'plain text';
 const CONTAINER_TOOLS = new Set([
   'table',
   'callout',
+  'quote',
   'toggle',
   /** Legacy alias of `toggle`; `column_list`'s is `columns`. Both still arrive from imports. */
   'toggleList',
@@ -1567,7 +1568,8 @@ const blockMarkdownBody = (block: SerializableBlock, context: SerializationConte
       }
 
       const attribution = caption === '' ? '' : `— ${caption}`;
-      const body = [text, attribution].filter((part) => part !== '').join('\n\n');
+      // The children sit inside the quote, as the editor shows them.
+      const body = [text, attribution, childrenToMarkdown(block, context)].filter((part) => part !== '').join('\n\n');
 
       /**
        * EVERY line carries the marker: a `<br>` in the quote reaches here as a

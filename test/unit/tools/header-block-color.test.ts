@@ -75,7 +75,7 @@ describe('Header Tool - block-level color survives level change', () => {
 
     expect(heading).not.toBeNull();
     expect(heading.style.color).toBe('var(--blok-red-text-soft)');
-    expect(heading.style.backgroundColor).toBe('var(--blok-blue-fill-soft-overlay)');
+    expect(heading.style.backgroundColor).toBe('var(--blok-blue-fill-soft)');
 
     document.body.innerHTML = '';
   });

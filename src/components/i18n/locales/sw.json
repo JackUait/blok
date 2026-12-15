@@ -305,6 +305,8 @@
   "tools.page.mentionNewPageIn": "Ukurasa mpya “{query}” ndani ya…",
   "tools.page.mentionAddSubPage": "Ongeza ukurasa mdogo mpya",
   "tools.page.mentionAddPageIn": "Ongeza ukurasa mpya ndani ya…",
+  "tools.page.mentionGuest": "Mgeni",
+  "tools.page.mentionLocalTime": "{time} saa za hapa",
   "tools.page.moreResults_one": "Tokeo {count} zaidi",
   "tools.page.moreResults_other": "Matokeo {count} zaidi",
   "tools.page.searching": "Inatafuta…",

@@ -9,6 +9,15 @@
   "hcDark": "#195ea7"
  },
  {
+  "name": "--blok-blue-fill-cell-selection-overlay",
+  "replaces": "",
+  "reason": "Database table cell range fill (Highlight rules, kind 7): Notion measured rgba(35, 131, 226, 0.07) in both themes (code-catalog §43, USER 2026-12-15). Notion's --blok-blue-fill-hover-overlay is 0.118 in dark. High contrast keeps the values the contrast rule gave it before the rename. Replaces --blok-database-table-cell-fill.",
+  "light": "#2383e212",
+  "dark": "#2383e212",
+  "hcLight": "#3c9bff15",
+  "hcDark": "#006bc517"
+ },
+ {
   "name": "--blok-blue-fill-selection-overlay",
   "replaces": "--blok-selection",
   "reason": "Block selection plate (Block selection paint law): one blue at 0.14 in both themes.",
@@ -29,7 +38,7 @@
  {
   "name": "--blok-blue-fill-text-selection-overlay",
   "replaces": "--blok-selection-inline",
-  "reason": "Text selection and the fake selection a menu keeps (Highlight rules, kind 4).",
+  "reason": "Text selection (Highlight rules, kind 4). The fake selection a menu keeps is Notion's gray, --blok-gray-fill-soft-overlay.",
   "light": "#2383e247",
   "dark": "#2383e247",
   "hcLight": "#2383e26b",
@@ -261,7 +270,7 @@
  {
   "name": "--blok-shadow-feed-card",
   "replaces": "--blok-database-feed-card-shadow",
-  "reason": "A feed card at rest, measured on Notion's feed (research/08, research/21 \u00a71j); no Notion token holds it.",
+  "reason": "A feed card at rest, measured on Notion's feed (research/08, research/21 §1j); no Notion token holds it.",
   "light": "0px 12px 32px 0px #00000005, 0px 0px 0px 1px #0000000d",
   "dark": "inset 0px 0px 0px 1px #ffffff0d",
   "hcLight": "0px 12px 32px 0px #00000005, 0px 0px 0px 1px #0000000d",
@@ -270,7 +279,7 @@
  {
   "name": "--blok-shadow-feed-card-hover",
   "replaces": "--blok-database-feed-card-hover-shadow",
-  "reason": "A hovered feed card, measured (research/21 \u00a71j): the ring and lift darken; no Notion token holds it.",
+  "reason": "A hovered feed card, measured (research/21 §1j): the ring and lift darken; no Notion token holds it.",
   "light": "0px 12px 32px 0px #00000008, 0px 0px 0px 1px #00000016",
   "dark": "inset 0px 0px 0px 1px #ffffff1a",
   "hcLight": "0px 12px 32px 0px #00000008, 0px 0px 0px 1px #00000016",

@@ -14,7 +14,7 @@ interface TestEditor {
   isReady: Promise<unknown>;
   save: () => Promise<OutputData>;
   destroy: () => void;
-  history: { undo: () => void; redo: () => void; canUndo: () => boolean };
+  history: { undo: () => void; redo: () => void; canUndo: () => boolean; canRedo: () => boolean };
 }
 
 const quiet = async (): Promise<void> => {
@@ -197,6 +197,38 @@ describe('row page layout through the database tool', () => {
     expect((await editorSchema()).find((property) => property.id === 'due')?.pageVisibility).toBeUndefined();
     expect(await savedTitle()).toMatchObject({ pageLayoutPlacements: [], pageLayoutSections: [] });
     expect(editor?.history.canUndo()).toBe(false);
+  });
+
+  // Discard takes the empty lists back (fbd3394a70), so Apply must too, or undo leaves them behind.
+  it('undoes a first Apply that places nothing back to the document before the session', async () => {
+    const saved = async (): Promise<unknown> => JSON.parse(JSON.stringify((await editor?.save())?.blocks ?? [],
+      (key, value: unknown) => (key === 'lastEditedAt' || key === 'lastEditedBy' || key === 'lastEditedWith' ? undefined : value)));
+
+    await make(doc());
+    await openRow('r1');
+    await click(q('[data-blok-database-drawer-customize]'));
+    await click(b('[data-blok-database-layout-cancel]'));
+    await quiet();
+    const before = await saved();
+
+    await click(q('[data-blok-database-drawer-customize]'));
+    await click(b('[data-blok-database-layout-module="group"] [data-blok-database-layout-module-menu]'));
+    await click(document.querySelector('[data-blok-testid="database-layout-eye-due"]'));
+    await click(document.querySelector('[data-blok-testid="database-layout-visibility-hidden"]'));
+    await click(b('[data-blok-database-layout-apply]'));
+    await quiet();
+    const after = await saved();
+
+    expect(after).not.toEqual(before);
+    editor?.history.undo();
+    await quiet();
+
+    expect(await saved(), 'undo').toEqual(before);
+    expect(editor?.history.canUndo()).toBe(false);
+    editor?.history.redo();
+    await quiet();
+
+    expect(await saved(), 'redo').toEqual(after);
   });
 
   it('drops eye visibility edits on Discard', async () => {

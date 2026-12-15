@@ -13,7 +13,7 @@ import type { CellContext } from './cells';
 import { IconPlayerPlay20, IconPlus16, IconDotsHorizontal16, IconPencilLine16, IconExpandDiagonal16, IconPeekCenter16, IconPeekSide16 } from '../../components/icons';
 import { startInlineRename } from '../../components/utils/inline-rename';
 import { onHover } from '../../components/utils/tooltip';
-import { KEYBOARD_OWNER_EDGE_EVENT } from '../../components/constants/data-attributes';
+import { DATA_ATTR, KEYBOARD_OWNER_EDGE_EVENT } from '../../components/constants/data-attributes';
 import { propertyHint } from './property-hint';
 import { PROPERTY_TYPE_META } from './database-property-types';
 import { syncCommentBadge } from './database-comment-badge';
@@ -704,6 +704,7 @@ export class DatabaseListView implements DatabaseViewRenderer {
     const title = (row.properties[this.titlePropertyId] as string) ?? '';
 
     rowEl.setAttribute('data-blok-database-list-row', '');
+    rowEl.setAttribute(DATA_ATTR.ownControls, '');
     rowEl.setAttribute('data-row-id', row.id);
     rowEl.setAttribute('role', 'listitem');
     rowEl.setAttribute('tabindex', '-1');

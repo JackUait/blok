@@ -149,6 +149,9 @@ const CELL_BUTTON = '[data-blok-database-table-open], [data-blok-database-table-
 /** Mod+Enter, the way the checklist uses it. Grid keys treat Meta and Control alike. */
 const CELL_BUTTON_KEYS = 'Meta+Enter Control+Enter';
 
+/** How far a press moves before it is a drag, not a click that opens the editor. */
+const DRAG_SLOP = 4;
+
 /** A press here belongs to a control, a handle or a text field, not to a range drag. */
 const RANGE_START_BLOCKERS = 'button, a, input, textarea, select, [contenteditable]:not([contenteditable="false"]), [data-blok-database-table-fill-handle]';
 
@@ -625,6 +628,10 @@ export class DatabaseTableGrid {
     const inRange = new Set(this.rangeRefs().map((ref) => `${ref.rowId}\u0000${ref.propertyId}`));
     const anchor = selection?.kind === 'cell' ? selection.anchor : null;
     const selectedRows = new Set(selection?.kind === 'rows' ? selection.rowIds : []);
+    // A range of several cells gets Notion's 1px box: each cell on its edge draws its own sides.
+    const bounds = inRange.size > 1 ? this.bounds() : null;
+    const rowIndex = new Map(this.rowIds().map((id, index) => [id, index]));
+    const colIndex = new Map(this.columnIds().map((id, index) => [id, index]));
 
     for (const rowEl of this.root.querySelectorAll<HTMLElement>('[data-blok-database-table-row]')) {
       const rowId = rowEl.getAttribute('data-row-id') ?? '';
@@ -640,6 +647,7 @@ export class DatabaseTableGrid {
 
         cellEl.setAttribute('aria-selected', selected ? 'true' : 'false');
         cellEl.toggleAttribute('data-blok-database-table-cell-anchor', isAnchor);
+        this.paintRangeEdge(cellEl, selected ? bounds : null, rowIndex.get(rowId) ?? -1, colIndex.get(propertyId) ?? -1);
         cellEl.tabIndex = isAnchor ? 0 : -1;
         this.paintCellButton(cellEl, isAnchor && inRange.size === 1);
       }
@@ -654,6 +662,20 @@ export class DatabaseTableGrid {
       this.root.removeAttribute('aria-activedescendant');
     }
     this.callbacks.selectionChanged();
+  }
+
+  /** Which sides of the range box this cell draws: top, bottom, start, end. */
+  private paintRangeEdge(cellEl: HTMLElement, bounds: { r0: number; r1: number; c0: number; c1: number } | null, r: number, c: number): void {
+    const edges = bounds === null
+      ? ''
+      : [r === bounds.r0 ? 'top' : '', r === bounds.r1 ? 'bottom' : '', c === bounds.c0 ? 'start' : '', c === bounds.c1 ? 'end' : ''].filter(Boolean).join(' ');
+    const attribute = 'data-blok-database-table-range-edge';
+
+    if (edges === '') {
+      cellEl.removeAttribute(attribute);
+    } else if (cellEl.getAttribute(attribute) !== edges) {
+      cellEl.setAttribute(attribute, edges);
+    }
   }
 
   private paintCellButton(cellEl: HTMLElement, selected: boolean): void {
@@ -965,8 +987,11 @@ export class DatabaseTableGrid {
     document.removeEventListener('pointercancel', this.handleFillCancel);
   }
 
-  /** A press on a cell. It becomes a range drag once the pointer reaches another cell. */
-  private rangeDrag: { anchor: CellRef; focus: CellRef; dragging: boolean } | null = null;
+  /**
+   * A press on a cell. It becomes a range drag once the pointer reaches another cell, or moves
+   * DRAG_SLOP px inside the first one: Notion then selects that cell and opens no editor.
+   */
+  private rangeDrag: { anchor: CellRef; focus: CellRef; dragging: boolean; x: number; y: number } | null = null;
 
   private readonly handleRangeStart = (event: PointerEvent): void => {
     const target = event.target instanceof Element ? event.target : null;
@@ -977,7 +1002,7 @@ export class DatabaseTableGrid {
       return;
     }
     this.stopRangeDrag();
-    this.rangeDrag = { anchor: ref, focus: ref, dragging: false };
+    this.rangeDrag = { anchor: ref, focus: ref, dragging: false, x: event.clientX, y: event.clientY };
     document.addEventListener('pointermove', this.handleRangeMove);
     document.addEventListener('pointerup', this.handleRangeEnd);
     document.addEventListener('pointercancel', this.handleRangeCancel);
@@ -994,7 +1019,12 @@ export class DatabaseTableGrid {
     }
     const ref = this.cellRefOf(document.elementFromPoint(event.clientX, event.clientY));
 
-    if (drag === null || ref === null || sameRef(ref, drag.focus)) {
+    if (drag === null || ref === null) {
+      return;
+    }
+    const moved = Math.hypot(event.clientX - drag.x, event.clientY - drag.y) >= DRAG_SLOP;
+
+    if (sameRef(ref, drag.focus) && (drag.dragging || !moved)) {
       return;
     }
     if (!drag.dragging) {

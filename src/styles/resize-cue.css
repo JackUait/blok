@@ -6,7 +6,8 @@
 :is([data-blok-tool="image"], [data-blok-tool="video"], [data-blok-tool="embed"]) [data-role="resize-handle"] {
   position: absolute;
   top: 0;
-  z-index: 2;
+  /* Notion's side and bottom strips sit at 1, under a toolbar or tag at 2. */
+  z-index: 1;
   width: 15px;
   cursor: col-resize;
   touch-action: none;
@@ -52,7 +53,7 @@
 [data-blok-tool="embed"] [data-role="resize-handle"][data-edge="corner"] {
   top: auto;
   bottom: 3px;
-  z-index: 3;
+  z-index: 2;
   width: 20px;
   height: 20px;
 }

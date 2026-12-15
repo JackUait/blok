@@ -11,8 +11,6 @@
   --_blok-video-caption-under: 6.13px;
 
   position: relative;
-  /* Notion draws media 704px wide in its 720px column: 8px each side. */
-  padding-inline: var(--blok-space-2);
 }
 /* On the text edge, like every frame: the selection plate's corner counts on it. */
 [data-blok-tool="video"] {
@@ -167,20 +165,23 @@
 /* Unlike Notion's full-height strip, the video's strip is only as tall as its pill, so it
    never lies over a control. --blok-video-frame-h comes from controls.ts; the figure's
    own height includes the caption. */
-[data-blok-tool="video"] [data-role="resize-handle"] {
+/* .blok-video-inner outranks the shared strip rule in resize-cue.css, which comes later. */
+[data-blok-tool="video"] .blok-video-inner [data-role="resize-handle"] {
   --blok-video-handle-frame: var(--blok-video-frame-h, 100%);
-  --blok-video-handle-h: min(48px, calc(var(--blok-video-handle-frame) / 2), calc(var(--blok-video-handle-frame) - var(--blok-video-keep-top) - var(--blok-video-keep-bottom)));
-  /* Centred on the frame, unless a control is in the way. */
+  /* 1.15 leaves room for a strip grown on hover (the old pill's scale), so it still fits the free space. */
+  --blok-video-handle-h: min(48px, calc(var(--blok-video-handle-frame) / 2), calc((var(--blok-video-handle-frame) - var(--blok-video-keep-top) - var(--blok-video-keep-bottom)) / 1.15));
+  /* Centred on the frame, unless a control is in the way: then as near as the free space allows. */
   top: clamp(
-    var(--blok-video-keep-top),
-    calc(var(--blok-video-handle-frame) / 2 - var(--blok-video-handle-h) / 2),
-    calc(var(--blok-video-handle-frame) - var(--blok-video-keep-bottom) - var(--blok-video-handle-h))
+    calc(var(--blok-video-keep-top) + var(--blok-video-handle-h) * 0.575),
+    calc(var(--blok-video-handle-frame) / 2),
+    calc(var(--blok-video-handle-frame) - var(--blok-video-keep-bottom) - var(--blok-video-handle-h) * 0.575)
   );
   height: var(--blok-video-handle-h);
+  transform: translateY(-50%);
   /* 12, not Notion's 15: the capsule's corner buttons start 12px in. */
   width: var(--blok-space-3);
 }
-[data-blok-tool="video"] [data-role="resize-handle"]::after {
+[data-blok-tool="video"] .blok-video-inner [data-role="resize-handle"]::after {
   max-height: none;
 }
 [data-blok-tool="video"] .blok-video-inner:hover [data-role="resize-handle"],

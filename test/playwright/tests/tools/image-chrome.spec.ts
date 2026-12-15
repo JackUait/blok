@@ -207,8 +207,7 @@ test('an image in a table cell keeps its toolbar and handles inside the cell, wh
   expect(hit).toBe('more');
 
   const handle = await box(imageBlock(page).locator('[data-role="resize-handle"][data-edge="right"]'), 'right handle');
-  // The strip's inner quarter: the table's fullscreen toggle sits at the first row's end, over its outer edge.
-  const handleHit = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.getAttribute('data-role'), { x: handle.x + handle.width / 4, y: handle.y + handle.height / 2 });
+  const handleHit = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.getAttribute('data-role'), { x: handle.x + handle.width / 2, y: handle.y + handle.height / 2 });
 
   expect(handleHit).toBe('resize-handle');
 });

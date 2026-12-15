@@ -274,12 +274,12 @@
 [data-blok-tool="image"] [data-role="resize-handle"] {
   height: var(--blok-image-media-height, 100%);
 }
-/* In a table cell the table's full-screen button sits at the cell's top end:
-   the right strip steps clear of it, where it can be clicked. */
-[data-blok-table-cell-blocks] [data-blok-tool="image"] [data-role="resize-handle"][data-edge="right"] { right: var(--blok-space-3); }
 [data-blok-tool="image"] .blok-image-inner[data-full-width] [data-role="resize-handle"]:not([data-edge="bottom"]) {
   height: var(--blok-image-crop-height);
 }
+/* In a table cell the table's full-screen button sits at the first row's end:
+   the right strip steps clear of it, where it can be clicked (main's 20px). */
+[data-blok-table-cell-blocks] [data-blok-tool="image"] [data-role="resize-handle"][data-edge="right"] { right: calc(var(--blok-space-3) + var(--blok-space-2)); }
 /* Hidden, not removed: tone-sampler reads every handle's box. */
 [data-blok-tool="image"] .blok-image-inner:not([data-full-width]) [data-role="resize-handle"][data-edge="bottom"] {
   visibility: hidden;

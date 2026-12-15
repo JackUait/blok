@@ -253,7 +253,7 @@ test.describe('Breadcrumbs, outside the editor', () => {
     await gotoTestPage(page);
   });
 
-  test('a page scroll closes the open cards', async ({ page }) => {
+  test('the page holds still while a card is open, and scrolls again once it closes', async ({ page }) => {
     await page.evaluate(() => {
       const win = window as unknown as { BlokBreadcrumbs: new (options: unknown) => unknown };
       const holder = document.createElement('div');
@@ -272,10 +272,17 @@ test.describe('Breadcrumbs, outside the editor', () => {
     const menus = page.locator('[data-blok-page-menu]');
 
     await expect(menus).toHaveCount(1);
+    await page.mouse.wheel(0, 400);
+    await page.keyboard.press('PageDown');
+
+    await expect(menus).toHaveCount(1);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
     await page.mouse.move(600, 600);
+    await expect(menus).toHaveCount(0);
     await page.mouse.wheel(0, 400);
 
-    await expect(menus).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   });
 
   test('a database page lists its views under "Views" and opens the picked one', async ({ page }) => {

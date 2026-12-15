@@ -1084,6 +1084,30 @@ describe('CrossBlockSelection', () => {
         expect(cell.selected).toBe(false);
         expect(secondCell.selected).toBe(false);
       });
+
+      it('does not select the table when a drag from a toggle child in a cell reaches the table', () => {
+        const toggle = createBlockStub({ id: 'cell-toggle', name: 'toggle', parentId: 'table' });
+        const toggleChild = createBlockStub({ id: 'cell-toggle-child', parentId: 'cell-toggle' });
+
+        table.holder.appendChild(toggle.holder);
+        toggle.holder.appendChild(toggleChild.holder);
+        blocks.push(toggle, toggleChild);
+
+        setPrivate(crossBlockSelection, 'firstSelectedBlock', toggleChild);
+        setPrivate(crossBlockSelection, 'lastSelectedBlock', toggleChild);
+
+        const event = {
+          relatedTarget: null,
+          target: table.holder,
+          buttons: 1,
+        } as unknown as MouseEvent;
+
+        accessPrivate<(event: MouseEvent) => void>(crossBlockSelection, 'onMouseOver')(event);
+
+        expect(table.selected).toBe(false);
+        expect(toggle.selected).toBe(false);
+        expect(toggleChild.selected).toBe(false);
+      });
     });
   });
 });

@@ -423,7 +423,9 @@ describe('computeHeightResult', () => {
   it('pins at the global floor and reports the clamp', () => {
     expect(
       computeHeightResult({ startHeight: 480, startY: 1000, currentY: 0 })
-    ).toEqual({ heightPx: 96, clampedToMin: true });
+    ).toEqual({ heightPx: MIN_HEIGHT_PX, clampedToMin: true });
+    // Notion's embed height floor.
+    expect(MIN_HEIGHT_PX).toBe(96);
   });
 
   it('raises the floor to a per-source minimum', () => {

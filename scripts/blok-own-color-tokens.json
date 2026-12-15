@@ -378,6 +378,15 @@
   "hcDark": "#e5ffa6"
  },
  {
+  "name": "--blok-text-on-button",
+  "replaces": "--blok-database-date-today-text",
+  "reason": "White text on a filled day dot or button: Notion paints a literal white in every theme (measured on the date picker).",
+  "light": "#ffffff",
+  "dark": "#ffffff",
+  "hcLight": "#ffffff",
+  "hcDark": "#ffffff"
+ },
+ {
   "name": "--blok-yellow-text-deep",
   "replaces": "--blok-color-yellow-text-on-fill",
   "reason": "Text on a filled yellow callout or table cell (Callout deep ink decision).",

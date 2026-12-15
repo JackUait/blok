@@ -422,6 +422,7 @@
   --color-text-off-overlay: var(--blok-text-off-overlay);
   --color-text-on-accent: var(--blok-text-on-accent);
   --color-text-on-accent-soft: var(--blok-text-on-accent-soft);
+  --color-text-on-button: var(--blok-text-on-button);
   --color-text-soft: var(--blok-text-soft);
   --color-timeline-darker-fill: var(--blok-timeline-darker-fill);
   --color-timeline-fill: var(--blok-timeline-fill);

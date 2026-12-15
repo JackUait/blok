@@ -140,7 +140,7 @@
 }
 [data-blok-page-title]:empty::before {
   content: attr(data-placeholder);
-  color: var(--blok-text-off-overlay);
+  color: var(--blok-page-title-placeholder-text-color);
   pointer-events: none;
 }
 

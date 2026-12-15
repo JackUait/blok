@@ -8880,7 +8880,7 @@ textarea[data-blok-database-cell-input] {
 [data-blok-database-date-day][data-today] {
   position: relative;
   isolation: isolate;
-  color: var(--blok-white);
+  color: var(--blok-text-on-button);
 }
 
 [data-blok-database-date-day][data-today]::after {
@@ -8906,7 +8906,7 @@ textarea[data-blok-database-cell-input] {
 }
 
 [data-blok-database-date-day][data-today][aria-selected="true"] {
-  color: var(--blok-white);
+  color: var(--blok-text-on-button);
 }
 
 [data-blok-database-date-options] {
@@ -10118,7 +10118,7 @@ textarea[data-blok-database-cell-input] {
   border: none;
   border-radius: var(--blok-radius-control);
   background: transparent;
-  color: var(--blok-text-soft);
+  color: var(--blok-icon-soft);
   cursor: pointer;
   transition: background-color 0.1s ease-in-out;
 }

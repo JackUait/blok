@@ -470,6 +470,7 @@
   --blok-text-formula-operator: #937043;
   --blok-text-formula-punctuation: #9e9e9e;
   --blok-text-formula-string: #789d37;
+  --blok-text-on-button: #ffffff;
   --blok-yellow-text-deep: #6c5100;
 }
 
@@ -943,6 +944,7 @@
     --blok-text-formula-operator: #f5b83d;
     --blok-text-formula-punctuation: #f0efed;
     --blok-text-formula-string: #bde052;
+    --blok-text-on-button: #ffffff;
     --blok-yellow-text-deep: #d8ba76;
   }
 }
@@ -1416,6 +1418,7 @@
   --blok-text-formula-operator: #f5b83d;
   --blok-text-formula-punctuation: #f0efed;
   --blok-text-formula-string: #bde052;
+  --blok-text-on-button: #ffffff;
   --blok-yellow-text-deep: #d8ba76;
 }
 
@@ -5102,6 +5105,7 @@
   --blok-text-formula-operator: #937043;
   --blok-text-formula-punctuation: #9e9e9e;
   --blok-text-formula-string: #789d37;
+  --blok-text-on-button: #ffffff;
   --blok-yellow-text-deep: #6c5100;
 }
 
@@ -6356,6 +6360,7 @@
   --blok-text-formula-operator: #f5b83d;
   --blok-text-formula-punctuation: #f0efed;
   --blok-text-formula-string: #bde052;
+  --blok-text-on-button: #ffffff;
   --blok-yellow-text-deep: #d8ba76;
 }
 

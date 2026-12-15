@@ -13,7 +13,8 @@ export interface CalloutColorStyle {
 }
 
 /** A callout fill is Notion's solid block fill in that color, not the marker's see-through one. */
-export const calloutFill = (name: string): string => hueToken(name, 'fill-soft');
+// Notion fills a gray callout with gray's page fill, every other color with its soft fill (measured).
+export const calloutFill = (name: string): string => hueToken(name, name === 'gray' ? 'fill-page' : 'fill-soft');
 
 /** On a fill, text takes the callout's deeper ink; with no fill it keeps the marker color. */
 const calloutInk = (textColor: string, backgroundColor: string | null): string =>

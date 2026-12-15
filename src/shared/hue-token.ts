@@ -6,6 +6,7 @@ export const HUE_ROLES = [
   'text-deep',
   'icon-accent',
   'fill-soft',
+  'fill-page',
   'fill-raised',
   'fill-page-overlay',
   'fill-soft-overlay',

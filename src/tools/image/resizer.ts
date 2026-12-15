@@ -3,8 +3,8 @@ import type { ImageAlignment } from '../../../types/tools/image';
 export type ResizeEdge = 'left' | 'right';
 
 /**
- * Notion snaps its block box, which is the media plus 8px of padding each side,
- * so the media itself lands 16px under each step.
+ * Notion rounds the dragged media width to a step, takes that as its block box
+ * (the media plus 8px each side), so the media lands 16px under each step.
  */
 const BLOCK_PAD_PX = 16;
 const SNAP_STEP_PX = 48;
@@ -34,6 +34,8 @@ export interface ComputeWidthInput {
   alignFrac?: number;
   /** Smallest media width in pixels, before snapping. Defaults to DEFAULT_MIN_WIDTH_PX. */
   minWidthPx?: number;
+  /** False: follow the pointer, only clamped. Defaults to true. */
+  snap?: boolean;
 }
 
 export interface WidthResult {
@@ -46,7 +48,14 @@ export interface WidthResult {
   clampedToMin: boolean;
 }
 
-const stepFor = (blockWidth: number): number => blockWidth < SMALL_SNAP_BELOW_PX ? SMALL_SNAP_STEP_PX : SNAP_STEP_PX;
+const stepFor = (width: number): number => width < SMALL_SNAP_BELOW_PX ? SMALL_SNAP_STEP_PX : SNAP_STEP_PX;
+
+/** Notion: round the width to its step, which gives the block box; the media is 16px less. */
+const snapWidth = (width: number): number => {
+  const step = stepFor(width);
+
+  return Math.round(width / step) * step - BLOCK_PAD_PX;
+};
 
 /**
  * Pointer follows the dragged edge; width grows around the alignment anchor.
@@ -64,16 +73,16 @@ export function computeWidthResult(input: ComputeWidthInput): WidthResult {
   const deltaX = input.currentX - input.startX;
   const signedDelta = multiplier * (input.edge === 'right' ? deltaX : -deltaX);
   const raw = input.startWidth + signedDelta;
-  const floor = input.minWidthPx ?? DEFAULT_MIN_WIDTH_PX;
-  const block = Math.max(raw, floor) + BLOCK_PAD_PX;
-  const step = stepFor(block);
-  const snapped = Math.round(block / step) * step - BLOCK_PAD_PX;
-  const full = raw >= input.containerWidth - step;
-  const width = full ? input.containerWidth : Math.min(snapped, input.containerWidth);
+  // Notion's floors are block boxes, so the media floor gets the padding back first.
+  const floor = (input.minWidthPx ?? DEFAULT_MIN_WIDTH_PX) + BLOCK_PAD_PX;
+  const held = Math.max(raw, floor);
+  const full = raw >= input.containerWidth - stepFor(held);
+  const free = input.snap === false ? Math.max(raw, snapWidth(floor)) : snapWidth(held);
+  const width = full ? input.containerWidth : Math.min(free, input.containerWidth);
 
   return {
     percent: Math.round((width / input.containerWidth) * 10000) / 100,
-    clampedToMin: raw < floor,
+    clampedToMin: raw < floor - BLOCK_PAD_PX,
   };
 }
 
@@ -97,6 +106,8 @@ export interface AttachResizeHandleOptions {
    * known once the element is mounted.
    */
   minWidthPx?: number | (() => number | undefined);
+  /** 'release': follow the pointer freely and snap once on release, as Notion's embeds do. Defaults to 'live'. */
+  snap?: 'live' | 'release';
   /** Runs on pointerdown, before any preview. */
   onStart?(): void;
   onPreview(percent: number): void;
@@ -109,6 +120,7 @@ interface DragState {
   startWidth: number;
   containerWidth: number;
   lastPercent: number | undefined;
+  lastX: number;
   minWidthPx: number | undefined;
 }
 
@@ -220,6 +232,7 @@ export function attachResizeHandle(opts: AttachResizeHandleOptions): () => void 
     startWidth: 0,
     containerWidth: 0,
     lastPercent: undefined,
+    lastX: 0,
     minWidthPx: undefined,
   };
 
@@ -240,18 +253,22 @@ export function attachResizeHandle(opts: AttachResizeHandleOptions): () => void 
     opts.onStart?.();
   };
 
+  const widthAt = (currentX: number, snap: boolean): WidthResult => computeWidthResult({
+    edge: opts.edge,
+    containerWidth: state.containerWidth,
+    startWidth: state.startWidth,
+    startX: state.startX,
+    currentX,
+    alignFrac,
+    minWidthPx: state.minWidthPx,
+    snap,
+  });
+
   const onMove = (event: PointerEvent): void => {
     if (!state.active) return;
-    const result = computeWidthResult({
-      edge: opts.edge,
-      containerWidth: state.containerWidth,
-      startWidth: state.startWidth,
-      startX: state.startX,
-      currentX: event.clientX,
-      alignFrac,
-      minWidthPx: state.minWidthPx,
-    });
+    const result = widthAt(event.clientX, opts.snap !== 'release');
     state.lastPercent = result.percent;
+    state.lastX = event.clientX;
     if (result.clampedToMin) {
       opts.figure.setAttribute(RESIZE_BLOCKED_ATTR, 'true');
     } else {
@@ -265,7 +282,12 @@ export function attachResizeHandle(opts: AttachResizeHandleOptions): () => void 
     state.active = false;
     opts.figure.removeAttribute(RESIZE_BLOCKED_ATTR);
     opts.handle.releasePointerCapture(event.pointerId);
-    if (state.lastPercent !== undefined) opts.onCommit(state.lastPercent);
+    if (state.lastPercent === undefined) return;
+    if (opts.snap === 'release') {
+      state.lastPercent = widthAt(state.lastX, true).percent;
+      opts.onPreview(state.lastPercent);
+    }
+    opts.onCommit(state.lastPercent);
   };
 
   opts.handle.addEventListener('pointerdown', onDown);

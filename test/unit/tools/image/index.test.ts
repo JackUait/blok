@@ -931,7 +931,7 @@ describe('ImageTool — resize', () => {
     handle.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 1000, bubbles: true }));
     handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 700, bubbles: true }));
     handle.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 700, bubbles: true }));
-    expect(tool.save().width).toBe(41.6);
+    expect(tool.save().width).toBe(36.8);
     expect(block.dispatchChange).toHaveBeenCalled();
   });
 

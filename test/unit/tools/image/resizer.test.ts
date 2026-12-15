@@ -28,14 +28,22 @@ describe('computeWidthResult', () => {
     expect(notionDrag(1000 - 37.5)).toBe(608);
     expect(notionDrag(1000 - 75)).toBe(560);
     expect(notionDrag(1000 - 112.5)).toBe(464);
+    expect(notionDrag(1000 - 150)).toBe(368);
   });
 
-  it('snaps in 12px steps while the block box is under 144px', () => {
+  it('snaps in 12px steps while the width is under 144px', () => {
     const result = computeWidthResult({
       edge: 'right', containerWidth: 1000, startWidth: 200, startX: 0, currentX: -100, alignFrac: 0,
     });
 
-    expect(px(result.percent, 1000)).toBe(104);
+    expect(px(result.percent, 1000)).toBe(80);
+  });
+
+  it('follows the pointer unsnapped when asked, still above the snapped floor', () => {
+    const base = { edge: 'right' as const, containerWidth: 1000, startWidth: 704, startX: 0, alignFrac: 0, snap: false };
+
+    expect(computeWidthResult({ ...base, currentX: -75 }).percent).toBe(62.9);
+    expect(px(computeWidthResult({ ...base, currentX: -2000, minWidthPx: 230 }).percent, 1000)).toBe(224);
   });
 
   it('stops an image at Notion\'s 36px block box (20px picture) by default', () => {
@@ -534,6 +542,38 @@ describe('alignmentFraction', () => {
   });
   it('maps right to 1', () => {
     expect(alignmentFraction('right')).toBe(1);
+  });
+});
+
+describe('snap on release', () => {
+  it('previews the free width and commits the snapped one', () => {
+    const parent = document.createElement('div');
+    const figure = document.createElement('div');
+    const handle = document.createElement('div');
+    parent.appendChild(figure);
+    figure.appendChild(handle);
+    const rect = (width: number): DOMRect => ({ left: 0, right: width, width, top: 0, bottom: 100, height: 100, x: 0, y: 0, toJSON: () => ({}) });
+    Object.defineProperty(parent, 'getBoundingClientRect', { value: () => rect(1000) });
+    Object.defineProperty(figure, 'getBoundingClientRect', { value: () => rect(704) });
+    handle.setPointerCapture = (): void => undefined;
+    handle.releasePointerCapture = (): void => undefined;
+    const previews: number[] = [];
+    let committed: number | undefined;
+    const detach = attachResizeHandle({
+      handle, figure, container: parent, edge: 'right', alignment: 'left', snap: 'release',
+      onPreview: (p) => previews.push(p), onCommit: (p) => { committed = p; },
+    });
+
+    handle.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 0, bubbles: true }));
+    handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: -75, bubbles: true }));
+
+    expect(previews.at(-1)).toBe(62.9);
+
+    handle.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: -75, bubbles: true }));
+
+    expect(committed).toBe(60.8);
+    expect(previews.at(-1)).toBe(60.8);
+    detach();
   });
 });
 

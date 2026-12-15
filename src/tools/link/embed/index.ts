@@ -1180,6 +1180,8 @@ export class Embed implements BlockTool {
       edge,
       alignment: this.data.alignment ?? 'center',
       minWidthPx: embedMinWidthPx(this.data.service, registryEntry(this.data.service)?.type),
+      // Notion: an embed follows the pointer and snaps once it is let go.
+      snap: 'release',
       // Notion hides the + and drag handle while an embed is resized.
       onStart: () => this.api.toolbar.close(),
       onPreview: (percent) => {

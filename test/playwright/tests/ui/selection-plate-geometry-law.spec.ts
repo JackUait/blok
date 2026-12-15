@@ -439,6 +439,7 @@ test.describe('the selection plate has Notion\'s box', () => {
 
   // Notion (alias and page, top level): block 40 tall, halo 36 tall, the 28px row 4px inside the halo.
   // Read from the row, not page x: the text column may move, the row's ring of 4 may not.
+  // The left side is left out: Blok's row starts 2px into the text column, Notion's on it.
   test('a page row\'s plate is its row with 4px around it, for a page and a link to page', async ({ page }) => {
     const rows: OutputData['blocks'] = [
       { id: 'before', type: 'paragraph', data: { text: 'Before' } },

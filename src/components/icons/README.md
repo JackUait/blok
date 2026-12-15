@@ -225,6 +225,9 @@ together:
 - `src/styles/assistant.css` hides `IconCheck20` with a dash at least as long as
   its stroke.
 - `src/tools/file/ui.ts` splits `IconDownload20` at its tray (`M3.5 13`).
+- `src/tools/page-link/index.ts` cuts the link arrow out of the page icon with
+  `IconArrowDiagonalSmall16` itself, its `stroke-width="1.25"` swapped for a wider line.
+  Keep that attribute written once, as is.
 - `IconPaintRoller20`'s first `rect` is the colour chip the marker tool fills.
 - `IconTrash20` keeps `data-blok-icon-lid` and `IconEmojiDice20` keeps its
   `data-blok-dice-*` hooks for their animations.

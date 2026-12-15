@@ -34,8 +34,8 @@ describe('page title css', () => {
       return css.slice(at, css.indexOf('}', at));
     };
 
-    it('is 143 tall and has no motion of its own', () => {
-      expect(rule('[data-blok-page-cover]')).toMatch(/block-size:\s*143px/);
+    it('is 280 tall, as a Notion page cover, and has no motion of its own', () => {
+      expect(rule('[data-blok-page-cover]')).toMatch(/block-size:\s*280px/);
       expect(rule('[data-blok-page-cover]')).not.toMatch(/transition|animation/);
     });
 

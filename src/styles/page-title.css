@@ -167,12 +167,13 @@
   [data-blok-page-icon] { --blok-page-icon-box: 60px; --blok-page-icon-glyph: 50px; }
 }
 
-/* Page cover (TitleConfig.cover). Notion: the full frame width, 143 tall,
+/* Page cover (TitleConfig.cover). Notion: the full frame width, 280 tall (a page cover;
+   a database peek's is 143.4),
    under the top bar, no motion when it comes or goes. The strip cancels the
    header's gutter padding so it spans the whole header. */
 [data-blok-page-cover] {
   position: relative;
-  block-size: 143px;
+  block-size: 280px;
   margin-inline: calc(var(--blok-editor-gutter-start, 0px) * -1) calc(var(--blok-editor-gutter-end, 0px) * -1);
   margin-block-end: var(--blok-space-2);
   overflow: hidden;

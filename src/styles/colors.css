@@ -20,7 +20,6 @@
 
   /* Tokens extracted from TS files */
   --_blok-search-input-bg: var(--blok-gray-fill-page-overlay);
-  --_blok-search-input-border: var(--blok-line-overlay);
   /* notion-motion.md "Board": a dragged card takes this neutral fill in light; dark resets it, so the card keeps its hover fill. */
   --_blok-card-drag-fill: var(--blok-fill-strong-overlay);
   /* Round 78 §3: a respondent's checkbox ring is the strong line in light; dark is unmeasured and keeps the builder's soft line. */
@@ -196,7 +195,6 @@
   :where(:root:not([data-blok-theme="light"]) [data-blok-top-layer]:not([data-blok-interface] *)) {
     --_blok-bg-light: var(--blok-fill-soft);
     --_blok-search-input-bg: var(--blok-gray-fill-page-overlay);
-    --_blok-search-input-border: var(--blok-line-overlay);
     --_blok-card-drag-fill: initial;
     --_blok-form-answer-ring: var(--blok-line-soft-overlay);
     --_blok-tab-hover: var(--blok-gray-fill-soft-overlay);
@@ -215,7 +213,6 @@
 :where([data-blok-theme="dark"] [data-blok-top-layer]:not([data-blok-interface] *)) {
   --_blok-bg-light: var(--blok-fill-soft);
   --_blok-search-input-bg: var(--blok-gray-fill-page-overlay);
-  --_blok-search-input-border: var(--blok-line-overlay);
   --_blok-card-drag-fill: initial;
   --_blok-form-answer-ring: var(--blok-line-soft-overlay);
   --_blok-tab-hover: var(--blok-gray-fill-soft-overlay);

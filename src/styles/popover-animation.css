@@ -140,8 +140,6 @@
 @media (min-width: 651px) {
   [data-blok-popover][data-blok-testid='block-tunes-popover'] > [data-blok-popover-container][data-blok-testid='popover-container'],
   [data-blok-popover][data-blok-testid='block-tunes-popover'] [data-blok-nested='true'] > [data-blok-popover-container][data-blok-testid='popover-container'] {
-    /* Every row takes the soft label ink. */
-
     > [data-blok-testid='popover-search-field'] {
       background-color: var(--blok-fill-soft-overlay);
       font-size: 14px;

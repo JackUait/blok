@@ -1741,7 +1741,7 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
     }
     if (drag.kind === 'link') {
       this.setLinkTarget(this.linkTargetAt(event.clientX, event.clientY, drag.rowId));
-      this.drawLinkPreview(drag, event.clientX, event.clientY);
+      drag.preview = this.drawLinkPreview(drag.rowId, drag.preview, event.clientX, event.clientY);
 
       return;
     }
@@ -1753,26 +1753,27 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
   };
 
   /** Notion: a curve from the source bar's end to the pointer while a dependency is drawn. */
-  private drawLinkPreview(drag: LinkDrag, x: number, y: number): void {
-    const bar = this.rowsOf('[data-blok-database-timeline-bar]').find((el) => el.getAttribute('data-row-id') === drag.rowId);
+  private drawLinkPreview(rowId: string, drawn: SVGSVGElement | undefined, x: number, y: number): SVGSVGElement | undefined {
+    const bar = this.rowsOf('[data-blok-database-timeline-bar]').find((el) => el.getAttribute('data-row-id') === rowId);
 
-    if (bar === undefined) return;
+    if (bar === undefined) return drawn;
     const box = bar.getBoundingClientRect();
     const rtl = getComputedStyle(bar).direction === 'rtl';
     const x0 = rtl ? box.left : box.right;
     const y0 = box.top + box.height / 2;
     const bend = Math.max(24, Math.abs(x - x0) / 2) * (rtl ? -1 : 1);
 
-    if (drag.preview === undefined) {
-      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    const svg = drawn ?? document.createElementNS('http://www.w3.org/2000/svg', 'svg');
 
+    if (drawn === undefined) {
       svg.setAttribute('data-blok-database-timeline-link-preview', '');
       svg.setAttribute('aria-hidden', 'true');
       svg.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'path'));
       (this.root ?? document.body).appendChild(svg);
-      drag.preview = svg;
     }
-    drag.preview.firstElementChild?.setAttribute('d', `M ${x0} ${y0} C ${x0 + bend} ${y0}, ${x - bend} ${y}, ${x} ${y}`);
+    svg.firstElementChild?.setAttribute('d', `M ${x0} ${y0} C ${x0 + bend} ${y0}, ${x - bend} ${y}, ${x} ${y}`);
+
+    return svg;
   }
 
   /** A copy of the dragged row's bar, kept where it was and moved with the pointer. */

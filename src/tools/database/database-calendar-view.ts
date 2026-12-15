@@ -977,7 +977,10 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
       this.eventParts(drag.rowId).forEach((el) => el.setAttribute('data-dragging', ''));
       // Notion: a "No date" row carries a copy of itself to the day.
       if (drag.mode === 'place') {
-        drag.ghost = this.createRowGhost(drag);
+        const carried = this.createRowGhost(drag.rowId, drag.startX, drag.startY);
+
+        drag.ghost = carried?.ghost ?? null;
+        drag.grabOffset = carried?.grabOffset ?? drag.grabOffset;
       }
       this.noDatePanel?.close();
       this.noDatePanel = null;
@@ -1010,8 +1013,8 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
   };
 
   /** A copy of the pressed "No date" row, kept under the pointer where it was grabbed. */
-  private createRowGhost(drag: DragState): HTMLElement | null {
-    const source = document.querySelector<HTMLElement>(`[data-blok-database-no-date-row][data-row-id="${CSS.escape(drag.rowId)}"]`);
+  private createRowGhost(rowId: string, startX: number, startY: number): { ghost: HTMLElement; grabOffset: { x: number; y: number } } | null {
+    const source = document.querySelector<HTMLElement>(`[data-blok-database-no-date-row][data-row-id="${CSS.escape(rowId)}"]`);
     const grid = this.root?.querySelector('[data-blok-database-calendar-grid]');
 
     if (source === null || grid === null || grid === undefined) {
@@ -1020,7 +1023,6 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
     const box = source.getBoundingClientRect();
     const ghost = document.createElement('div');
 
-    drag.grabOffset = { x: drag.startX - box.left, y: drag.startY - box.top };
     ghost.setAttribute('data-blok-database-calendar-ghost', 'row');
     ghost.setAttribute('aria-hidden', 'true');
     ghost.style.width = `${box.width}px`;
@@ -1028,7 +1030,7 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
     ghost.append(...[...source.childNodes].map((node) => node.cloneNode(true)));
     grid.appendChild(ghost);
 
-    return ghost;
+    return { ghost, grabOffset: { x: startX - box.left, y: startY - box.top } };
   }
 
   /** A faded copy of the event that follows the pointer unsnapped (Notion's move). */

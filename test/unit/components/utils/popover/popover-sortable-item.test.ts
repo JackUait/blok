@@ -21,9 +21,9 @@ describe('Popover: sortable items', () => {
   const popovers: PopoverDesktop[] = [];
   const open = (): void => {
     const items: PopoverItemParams[] = [
-      { title: 'A', name: 'a', onActivate, sortable: { group: 't', onMove: (before) => onMove('a', before) } },
-      { title: 'B', name: 'b', onActivate, sortable: { group: 't', onMove: (before) => onMove('b', before) } },
-      { title: 'C', name: 'c', onActivate, sortable: { group: 't', onMove: (before) => onMove('c', before) } },
+      { title: 'A', name: 'a', onActivate, sortable: { group: 't', onMove: (before) => { onMove('a', before); } } },
+      { title: 'B', name: 'b', onActivate, sortable: { group: 't', onMove: (before) => { onMove('b', before); } } },
+      { title: 'C', name: 'c', onActivate, sortable: { group: 't', onMove: (before) => { onMove('c', before); } } },
       { title: 'New', name: 'new', onActivate },
     ];
     const popover = new PopoverDesktop({ items });

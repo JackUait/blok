@@ -10706,6 +10706,11 @@ textarea[data-blok-database-cell-input] {
   padding-block-end: var(--blok-space-3);
 }
 
+/* The selection plate (main.css, plate parts) ends at the last row, as Notion's: the room above stays bare. */
+[data-blok-database-table]::after {
+  --_blok-plate-part-bottom: var(--blok-space-3);
+}
+
 /* It clips too, so it bleeds the same way. The list's
    narrower gutter fits in the table's, and so does the form's gap "+". */
 [data-blok-database-board-container]:has(> [data-blok-database-table], > [data-blok-database-list], > [data-blok-database-form]) {

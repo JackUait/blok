@@ -20,6 +20,8 @@ declare global {
  * - a selected parent and its flat children are one plate: the pieces meet, square there,
  *   and every piece spans the parent's column;
  * - a table's plate is the grid a user sees, unless it is a piece of a joined plate;
+ * - a block whose tool root marks its parts (data-blok-plate-parts) shows one plate per part, each 2px
+ *   inside the part's own box, and no plate over the whole block (Notion's database: title, then view);
  * - nothing clips the plate.
  * Every expected number comes from holder and content rects, never from the CSS that draws the plate.
  */
@@ -234,6 +236,46 @@ const readPlates = (page: Page): Promise<Plate[]> => page.evaluate(({ overhang, 
     return clipped;
   };
 
+  /** The box a part's plate sits 2px inside. A database table ends at its last row: Notion leaves the room under it bare. */
+  const partBox = (part: HTMLElement): DOMRect => {
+    const r = part.getBoundingClientRect();
+    const grid = part.querySelector('[data-blok-database-table-grid]');
+    const bottom = grid === null ? r.bottom : grid.getBoundingClientRect().bottom;
+
+    return new DOMRect(r.left, r.top, r.width, bottom - r.top);
+  };
+
+  /** One plate per shown part, or a problem when the block still paints itself whole. */
+  const partPlates = (holder: HTMLElement, content: HTMLElement, root: Element): Plate[] => {
+    const id = holder.getAttribute('data-blok-id') ?? '';
+    const own = getComputedStyle(content, '::after');
+    const slab: Plate[] = own.content === 'none' || own.display === 'none' ? [] : [ {
+      id, tool: toolOf(holder), join: null,
+      plate: { top: NaN, bottom: NaN, left: NaN, right: NaN }, expected: { top: 0, bottom: 0, left: 0, right: 0 }, radius: [], clippedBy: [ 'one plate over the whole block' ],
+    } ];
+    const parts = Array.from(root.querySelectorAll<HTMLElement>(':scope > [data-blok-plate-part], :scope > [data-blok-plate-parts] > [data-blok-plate-part]'))
+      .filter((part) => part.getBoundingClientRect().height > 0);
+
+    return [ ...slab, ...parts.map((part, index) => {
+      const after = getComputedStyle(part, '::after');
+      const r = part.getBoundingClientRect();
+      const box = partBox(part);
+      const drawn = after.content !== 'none' && after.display !== 'none';
+
+      return {
+        id: `${id}#${index}`,
+        tool: toolOf(holder),
+        join: null,
+        plate: drawn
+          ? { top: r.top + px(after.top), bottom: r.bottom - px(after.bottom), left: r.left + px(after.left), right: r.right - px(after.right) }
+          : { top: NaN, bottom: NaN, left: NaN, right: NaN },
+        expected: { top: box.top + 2, bottom: box.bottom - 2, left: box.left + 2, right: box.right - 2 },
+        radius: [ after.borderTopLeftRadius, after.borderTopRightRadius, after.borderBottomRightRadius, after.borderBottomLeftRadius ],
+        clippedBy: drawn ? [] : [ 'no plate' ],
+      };
+    }) ];
+  };
+
   const holders = Array.from(document.querySelectorAll<HTMLElement>('#blok [data-blok-element]'))
     .filter((holder) => holder.matches(PAINTED) && holder.parentElement?.closest(PAINTED) === null && holder.closest('[data-blok-table-cell-blocks]') === null);
 
@@ -242,6 +284,12 @@ const readPlates = (page: Page): Promise<Plate[]> => page.evaluate(({ overhang, 
 
     if (content === null) {
       return [];
+    }
+    const partsRoot = content.querySelector(':scope > [data-blok-plate-parts]');
+
+    // A piece of a joined plate spans the parent's column like any other piece.
+    if (partsRoot !== null && !holder.hasAttribute('data-blok-plate-join')) {
+      return partPlates(holder, content, partsRoot);
     }
     const after = getComputedStyle(content, '::after');
 
@@ -413,6 +461,41 @@ test.describe('the selection plate has Notion\'s box', () => {
     expect(plates.map((plate) => plate.id)).toEqual([ 'p', 'c', 'g', 'l' ]);
     expect(wrongBoxes(plates)).toEqual([]);
     expect(brokenJoins(plates)).toEqual([]);
+  });
+
+  // Notion (highlight-lab notion-live.md §1): a selected inline database draws a 704x36 halo on its title row
+  // and a 704x107 one on its table, 4px apart, corner 4; its rows get none. Blok's parts are its own width.
+  test('a selected database shows one plate on its title row and one on its view, as in Notion', async ({ page }) => {
+    await mount(page, [
+      { id: 'above', type: 'paragraph', data: { text: 'Tail paragraph.' } },
+      { id: 'db', type: 'database', data: {
+        title: '',
+        schema: [ { id: 'db-name', name: 'Name', type: 'title', position: 'a0' } ],
+        views: [ { id: 'db-v', name: 'Table', type: 'table', position: 'a0', sorts: [], filters: [], visibleProperties: [] } ],
+        activeViewId: 'db-v',
+      }, content: [ 'db-r1' ] },
+      { id: 'db-r1', type: 'database-row', parent: 'db', data: { position: 'a0', properties: { 'db-name': 'Row 1' } } },
+      { id: 'below', type: 'paragraph', data: { text: 'After' } },
+    ]);
+    // As in Notion's shot: the ⋮⋮ handle selects the block, Escape closes its menu.
+    await page.locator('[data-blok-id="db"] [data-blok-database-title-row]').hover();
+    await page.getByTestId('settings-toggler').click();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-blok-id="db"]')).toHaveAttribute('data-blok-selected', 'true');
+
+    const plates = await readPlates(page);
+
+    expect(plates.map((plate) => plate.id)).toEqual([ 'db#0', 'db#1' ]);
+    expect(wrongBoxes(plates)).toEqual([]);
+
+    const [ title, body ] = plates.map((plate) => plate.plate);
+
+    expect(title.bottom - title.top).toBeCloseTo(36, 0);
+    expect(body.bottom - body.top).toBeCloseTo(107, 0);
+    expect(body.top - title.bottom).toBeCloseTo(4, 1);
+    expect(title.left).toBeCloseTo(body.left, 1);
+    expect(title.right).toBeCloseTo(body.right, 1);
+    expect(plates.map((plate) => plate.radius)).toEqual([ [ '4px', '4px', '4px', '4px' ], [ '4px', '4px', '4px', '4px' ] ]);
   });
 
   test('the plate fades in and out over 200ms, and not under reduced motion', async ({ page }) => {

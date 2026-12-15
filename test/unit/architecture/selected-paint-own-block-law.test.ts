@@ -36,7 +36,8 @@ const isSelectedHolder = (node: Node): boolean => node.type === 'attribute' && n
 const isPlateContent = (node: Node): boolean => node.type === 'attribute' && (node.attribute === 'data-blok-plate' || node.attribute === 'data-blok-plate-cover' || node.attribute === 'data-blok-flash');
 const isSelectedContent = (node: Node): boolean => (node.type === 'class' && node.value === 'bg-selection') || isPlateContent(node);
 const isContent = (node: Node): boolean => node.type === 'attribute' && node.attribute === 'data-blok-element-content';
-const isToolRoot = (node: Node): boolean => node.type === 'attribute' && (node.attribute === 'data-blok-tool' || node.attribute === 'data-list-style');
+/** A plate-parts mark sits only on a tool root (DATA_ATTR.plateParts). */
+const isToolRoot = (node: Node): boolean => node.type === 'attribute' && (node.attribute === 'data-blok-tool' || node.attribute === 'data-list-style' || node.attribute === 'data-blok-plate-parts');
 
 const WRAPPERS = new Set([ ':is', ':where', ':matches' ]);
 
@@ -240,6 +241,8 @@ describe('selected-state CSS styles only the selected block', () => {
     expect(check('[data-blok-selected="true"] > [data-blok-element-content]:has(> [data-list-style])')).toBeNull();
     expect(check('[data-blok-selected="true"] > [data-blok-element-content] > [data-list-style] [role="listitem"]')).toBeNull();
     expect(check('[data-blok-element-content].bg-selection > [data-blok-tool="image"] .blok-image-inner')).toBeNull();
+    expect(check('[data-blok-element-content][data-blok-plate] > [data-blok-plate-parts] > [data-blok-plate-part]')).toBeNull();
+    expect(check('[data-blok-element-content][data-blok-plate] [data-blok-plate-parts] > [data-blok-plate-part]')).not.toBeNull();
     expect(check('[data-blok-dragging-multi="true"] [data-blok-selected="true"]')).toBeNull();
     expect(check('[data-blok-table-cell] [data-blok-selected="true"]:has(+ [data-blok-selected="true"]) > [data-blok-element-content]')).toBeNull();
   });

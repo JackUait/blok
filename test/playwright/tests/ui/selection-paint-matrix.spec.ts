@@ -134,10 +134,28 @@ const shootAll = async (page: Page, ids: string[]): Promise<Shot> => {
   const layout = await page.evaluate((list) => ({
     pageWidth: document.documentElement.scrollWidth,
     boxes: list.flatMap((id) => {
+      const holder = document.querySelector(`[data-blok-id="${id}"]`);
       const content = document.querySelector(`[data-blok-id="${id}"] > [data-blok-element-content]`);
       const own = content?.getBoundingClientRect();
       const after = content === null || content === undefined ? null : getComputedStyle(content, '::after');
       const px = (value: string): number => parseFloat(value) || 0;
+      const plateOf = (el: Element): DOMRect | null => {
+        const box = el.getBoundingClientRect();
+        const style = getComputedStyle(el, '::after');
+
+        return style.content === 'none' || style.display === 'none'
+          ? null
+          : new DOMRect(box.left + px(style.left), box.top + px(style.top), box.width - px(style.left) - px(style.right), box.height - px(style.top) - px(style.bottom));
+      };
+      // A block with plate parts (a database's title and view) is sampled on each part's plate.
+      const parts = holder?.hasAttribute('data-blok-plate-join') === true
+        ? []
+        : Array.from(content?.querySelectorAll(':scope > [data-blok-plate-parts] > [data-blok-plate-part], :scope > [data-blok-plate-parts] > [data-blok-plate-parts] > [data-blok-plate-part]') ?? []);
+      const partPlates = parts.map(plateOf).filter((rect): rect is DOMRect => rect !== null && rect.width >= 4 && rect.height >= 4);
+
+      if (partPlates.length > 0) {
+        return partPlates.map((rect, index) => ({ id: `${id}#${index}`, x: rect.left + window.scrollX, y: rect.top + window.scrollY, width: rect.width, height: rect.height }));
+      }
       const rect = own !== undefined && after !== null && after.content !== 'none' && after.display !== 'none'
         ? new DOMRect(own.left + px(after.left), own.top + px(after.top), own.width - px(after.left) - px(after.right), own.height - px(after.top) - px(after.bottom))
         : own;
@@ -216,7 +234,7 @@ const underSelection = (page: Page, ids: string[]): Promise<string[]> => page.ev
 }), ids);
 
 /** Blocks whose pixels do not show exactly one tint, with the counts that say why. */
-const failures = (counts: Record<string, Counts>, painted: string[]): string[] => Object.entries(counts).filter(([ id ]) => painted.includes(id)).flatMap(([ id, c ]) => {
+const failures = (counts: Record<string, Counts>, painted: string[]): string[] => Object.entries(counts).filter(([ id ]) => painted.includes(id.split('#')[0])).flatMap(([ id, c ]) => {
   const total = c.ok + c.untinted + c.double + c.other;
   const sound = c.ok / total >= MIN_TINTED_SHARE && (c.untinted + c.double) / total <= MAX_WRONG_SHARE;
 

@@ -528,6 +528,14 @@ export const DATA_ATTR = {
    *  and link-click navigation stand down inside it. For a link the tool opens
    *  and previews itself (the page block). Public authoring hook. */
   linkOwner: 'data-blok-link-owner',
+  /** On a tool root: a selected or flashed block draws no plate over its whole
+   *  box. Instead each direct child marked `platePart` gets its own plate, 2px
+   *  inside the part (a database's title row and its view). A part may move
+   *  its plate's edges with `--_blok-plate-part-top/-bottom/-start/-end` on
+   *  its `::after` (main.css). Public authoring hook. */
+  plateParts: 'data-blok-plate-parts',
+  /** A direct child of a `plateParts` tool root that gets its own plate. */
+  platePart: 'data-blok-plate-part',
   /** Marks a subtree whose items the tool selects itself (cards, events).
    *  A Shift-click inside it is not a block range. A lasso from the page
    *  margin that crosses only this block and reaches the subtree fires a

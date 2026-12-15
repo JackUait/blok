@@ -2512,6 +2512,8 @@ export class DatabaseTool implements BlockTool {
     wrapper.toggleAttribute('data-blok-database-page', this.fullPage);
     wrapper.style.display = 'flex';
     wrapper.style.flexDirection = 'column';
+    // Notion's halo: one plate on the title row and one on the view, not one over the block.
+    wrapper.setAttribute(DATA_ATTR.plateParts, '');
     this.element = wrapper;
     this.loadPeople();
 
@@ -2547,6 +2549,7 @@ export class DatabaseTool implements BlockTool {
 
     const titleRow = document.createElement('div');
     titleRow.setAttribute('data-blok-database-title-row', '');
+    titleRow.setAttribute(DATA_ATTR.platePart, '');
     titleRow.appendChild(titleEl);
     // The title shrinks inside the row, so typing does not resize it.
     titleRow.addEventListener('input', () => {
@@ -2563,6 +2566,8 @@ export class DatabaseTool implements BlockTool {
     const viewBar = document.createElement('div');
 
     viewBar.setAttribute('data-blok-database-view-bar', '');
+    viewBar.setAttribute(DATA_ATTR.platePart, '');
+    this.controls.filterBar.setAttribute(DATA_ATTR.platePart, '');
     // Chrome: its fold rewrites tabs on every resize. View edits made here dispatch their own change.
     viewBar.setAttribute(DATA_ATTR.mutationFree, 'true');
     viewBar.append(this.tabBar.render(), this.controls.toolbar);
@@ -2581,6 +2586,8 @@ export class DatabaseTool implements BlockTool {
 
     const boardContainer = document.createElement('div');
     boardContainer.setAttribute('data-blok-database-board-container', '');
+    // Its view gets the plate: the container hangs into the editor's gutters.
+    boardContainer.setAttribute(DATA_ATTR.plateParts, '');
     // Every view's own buttons (calendar nav, board column menus, feed actions) take Enter as a click.
     boardContainer.setAttribute(DATA_ATTR.keyboardOwner, '');
     boardContainer.style.position = 'relative';
@@ -5995,6 +6002,14 @@ export class DatabaseTool implements BlockTool {
   // ---------------------------------------------------------------------------
 
   private renderActiveView(): HTMLDivElement {
+    const view = this.buildActiveView();
+
+    view.setAttribute(DATA_ATTR.platePart, '');
+
+    return view;
+  }
+
+  private buildActiveView(): HTMLDivElement {
     this.paintLinkedTitle();
     this.element?.toggleAttribute('data-blok-database-unlinked', this.linkPicker);
     if (this.linkPicker) {

@@ -144,6 +144,15 @@
   "hcDark": "#000000"
  },
  {
+  "name": "--blok-gray-fill-callout",
+  "replaces": "--blok-callout-gray-bg",
+  "reason": "A gray callout: Notion fills it with gray's primary fill in light and its secondary fill in dark (measured), so no one Notion token holds both.",
+  "light": "#f9f8f7",
+  "dark": "#383836",
+  "hcLight": "#f9f8f7",
+  "hcDark": "#383836"
+ },
+ {
   "name": "--blok-gray-text-deep",
   "replaces": "--blok-color-gray-text-on-fill",
   "reason": "Text on a filled gray callout or table cell (Callout deep ink decision).",
@@ -252,7 +261,7 @@
  {
   "name": "--blok-shadow-feed-card",
   "replaces": "--blok-database-feed-card-shadow",
-  "reason": "A feed card at rest, measured on Notion's feed (research/08, research/21 §1j); no Notion token holds it.",
+  "reason": "A feed card at rest, measured on Notion's feed (research/08, research/21 \u00a71j); no Notion token holds it.",
   "light": "0px 12px 32px 0px #00000005, 0px 0px 0px 1px #0000000d",
   "dark": "inset 0px 0px 0px 1px #ffffff0d",
   "hcLight": "0px 12px 32px 0px #00000005, 0px 0px 0px 1px #0000000d",
@@ -261,7 +270,7 @@
  {
   "name": "--blok-shadow-feed-card-hover",
   "replaces": "--blok-database-feed-card-hover-shadow",
-  "reason": "A hovered feed card, measured (research/21 §1j): the ring and lift darken; no Notion token holds it.",
+  "reason": "A hovered feed card, measured (research/21 \u00a71j): the ring and lift darken; no Notion token holds it.",
   "light": "0px 12px 32px 0px #00000008, 0px 0px 0px 1px #00000016",
   "dark": "inset 0px 0px 0px 1px #ffffff1a",
   "hcLight": "0px 12px 32px 0px #00000008, 0px 0px 0px 1px #00000016",

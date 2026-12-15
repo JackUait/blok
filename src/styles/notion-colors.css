@@ -444,6 +444,7 @@
   --blok-fill-row-hover-overlay: #211b170d;
   --blok-fill-selection-inactive-overlay: #37352f29;
   --blok-fill-stage: #000000;
+  --blok-gray-fill-callout: #f9f8f7;
   --blok-gray-text-deep: #565553;
   --blok-green-text-deep: #346048;
   --blok-icon-find: #8d8b86;
@@ -928,6 +929,7 @@
     --blok-fill-row-hover-overlay: #ffffff0e;
     --blok-fill-selection-inactive-overlay: #ffffff29;
     --blok-fill-stage: #000000;
+    --blok-gray-fill-callout: #383836;
     --blok-gray-text-deep: #bebebe;
     --blok-green-text-deep: #91ceab;
     --blok-icon-find: #8d8b86;
@@ -1412,6 +1414,7 @@
   --blok-fill-row-hover-overlay: #ffffff0e;
   --blok-fill-selection-inactive-overlay: #ffffff29;
   --blok-fill-stage: #000000;
+  --blok-gray-fill-callout: #383836;
   --blok-gray-text-deep: #bebebe;
   --blok-green-text-deep: #91ceab;
   --blok-icon-find: #8d8b86;
@@ -5149,6 +5152,7 @@
   --blok-fill-row-hover-overlay: #211b170d;
   --blok-fill-selection-inactive-overlay: #37352f29;
   --blok-fill-stage: #000000;
+  --blok-gray-fill-callout: #f9f8f7;
   --blok-gray-text-deep: #565553;
   --blok-green-text-deep: #346048;
   --blok-icon-find: #8d8b86;
@@ -6424,6 +6428,7 @@
   --blok-fill-row-hover-overlay: #ffffff0e;
   --blok-fill-selection-inactive-overlay: #ffffff29;
   --blok-fill-stage: #000000;
+  --blok-gray-fill-callout: #383836;
   --blok-gray-text-deep: #bebebe;
   --blok-green-text-deep: #91ceab;
   --blok-icon-find: #8d8b86;

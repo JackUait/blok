@@ -124,6 +124,7 @@
   --color-frozen-column-divider-shadow-fill-filtered: var(--blok-frozen-column-divider-shadow-fill-filtered);
   --color-gray-fill-accent: var(--blok-gray-fill-accent);
   --color-gray-fill-accent-soft: var(--blok-gray-fill-accent-soft);
+  --color-gray-fill-callout: var(--blok-gray-fill-callout);
   --color-gray-fill-hover-overlay: var(--blok-gray-fill-hover-overlay);
   --color-gray-fill-page: var(--blok-gray-fill-page);
   --color-gray-fill-page-overlay: var(--blok-gray-fill-page-overlay);

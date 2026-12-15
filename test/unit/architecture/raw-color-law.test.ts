@@ -26,6 +26,8 @@ const tracked = (...globs: string[]): string[] => execFileSync('git', ['ls-files
 const TOKEN_SHEETS: Record<string, string> = {
   'src/styles/colors.css': 'the --blok-* color tokens',
   'src/styles/notion-colors.css': 'generated Notion color tokens',
+  'src/styles/colors-contrast.css': 'generated high-contrast values of the colors.css tokens',
+  'src/styles/database-contrast.css': 'generated high-contrast values of the database.css palette tokens',
   'src/styles/tokens.css': 'Tailwind @theme tokens',
 };
 

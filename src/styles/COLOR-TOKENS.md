@@ -86,8 +86,10 @@ Notion ships all 755 as plain hex values. No token refers to another.
 
 ### High contrast
 
-- 384 tokens have high contrast values (`hcLight`, `hcDark`); 355 of them differ from the normal light value. The other 371 have none in Notion: mostly palette steps, pills and app components.
-- A token with no high contrast value keeps its normal value in high contrast (unverified: depends on how the token sheet is generated).
+- Every token has a high contrast value, in light and dark. A token takes Notion's own value where Notion has one (384 tokens). The other 371 get one from the contrast rule (`scripts/lib/contrast-rule.mjs`). For some, the rule keeps the normal value, such as a page fill.
+- `hcSource` in `scripts/design-tokens.json` says where each value came from: `notion` or `derived`. `scripts/notion-colors.json` keeps only Notion's values, so a derived value never feeds the rule.
+- Blok's own palette colors (`colors.css`, `database.css`) get theirs from the same rule. `scripts/generate-contrast-tokens.mjs` writes them to `colors-contrast.css` and `database-contrast.css`. Each sheet loads right after the sheet it overrides. A `var()` token follows its target.
+- Icons stay solid, and focus rings stay blue. For a token the map does not cover, or maps to the wrong job, `LIKE` in that script names the Notion token to follow.
 - The switch is the `data-blok-contrast` attribute on `<html>`: `"high"` or `"normal"`.
 - With no attribute, Blok follows `@media (prefers-contrast: more)`.
 - The config key is `contrast?: 'auto' | 'high' | 'normal'` (default `'auto'`). It works like `data-blok-theme`.
@@ -267,4 +269,5 @@ Small text must keep a 4.5:1 contrast with its fill, even where Notion's token i
 ## Tests
 
 - `test/unit/architecture/design-token-uses-law.test.ts`: every token in `scripts/design-tokens.json` has a use, and the measured jobs stay in it.
+- `test/unit/styles/contrast-tokens.test.ts`: every palette color in `colors.css` and `database.css` has a high contrast value in light and dark, icons stay solid, and every theme and contrast state resolves to the right value.
 - `test/unit/architecture/raw-color-law.test.ts`: no new raw color in CSS declarations or Tailwind `[...]` classes outside the token sheets (`colors.css`, `notion-colors.css`, `tokens.css`). Today's literals are a budget per file that only goes down. A new token sheet must be added to its `TOKEN_SHEETS`.

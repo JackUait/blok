@@ -16,6 +16,8 @@ const HOLDER_ID = 'blok';
 const PARAGRAPHS = 200;
 /** Styles one block select or clear may cost. */
 const SELECT_BUDGET = 60;
+/** Styles a hover onto the next block may cost: the gutter and its fade (about 48), plus the copy that fades out (about 36). */
+const GUTTER_BUDGET = 100;
 
 /**
  * A `+`/`~` rule whose subject has no tag, class, id or attribute makes Chrome
@@ -223,5 +225,32 @@ test.describe('Block selection plate', () => {
     });
 
     expect(container).toBeLessThan(SELECT_BUDGET);
+  });
+});
+
+test.describe('Gutter', () => {
+  test('hovering the next block restyles the gutter and its fading copy, not the page', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const elements = await mount(page);
+    await page.locator('[data-blok-id="p101"]').scrollIntoViewIfNeeded();
+    const line = async (id: string): Promise<{ x: number; y: number }> => {
+      const box = await page.locator(`[data-blok-id="${id}"] [contenteditable="true"]`).first().boundingBox();
+
+      return { x: (box?.x ?? 0) + 20, y: (box?.y ?? 0) + (box?.height ?? 0) / 2 };
+    };
+    const first = await line('p100');
+    const next = await line('p101');
+
+    await page.mouse.move(first.x, first.y);
+    await expect(page.getByTestId('settings-toggler')).toBeVisible();
+    await settle(page);
+
+    const styled = await countStyled(page, async () => {
+      await page.mouse.move(next.x, next.y);
+      await expect(page.locator('[data-blok-id="p101"] [data-blok-toolbar]')).not.toHaveCount(0);
+      await settle(page);
+    });
+
+    expect(styled, `of ${elements}`).toBeLessThan(GUTTER_BUDGET);
   });
 });

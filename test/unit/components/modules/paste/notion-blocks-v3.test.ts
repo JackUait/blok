@@ -270,6 +270,28 @@ describe('parseNotionBlocksV3', () => {
       expect(out).toEqual([{ id: 't', tool: 'list', data: { text: '', style: 'checklist', checked: false } }]);
     });
 
+    it('maps a to_do\'s task assignees and due date', () => {
+      const out = parseNotionBlocksV3(v3(value('t', 'to_do', {
+        properties: {
+          ...title(['ship']),
+          'notion://tasks/assign_property': [['‣', [['u', 'user-1']]], [',', []], ['‣', [['u', 'user-2']]]],
+          'notion://tasks/due_date_property': [['‣', [['d', { type: 'date', start_date: '2026-12-24' }]]]],
+        },
+      })));
+
+      expect(out).toEqual([{ id: 't', tool: 'list', data: {
+        text: 'ship', style: 'checklist', checked: false, assignees: [{ id: 'user-1' }, { id: 'user-2' }], due: '2026-12-24',
+      } }]);
+    });
+
+    it('ignores malformed task properties', () => {
+      const out = parseNotionBlocksV3(v3(value('t', 'to_do', {
+        properties: { 'notion://tasks/assign_property': 'x', 'notion://tasks/due_date_property': [['‣', [['d', { start_date: 5 }]]]] },
+      })));
+
+      expect(out).toEqual([{ id: 't', tool: 'list', data: { text: '', style: 'checklist', checked: false } }]);
+    });
+
     it('maps bulleted_list to an unordered list item', () => {
       const out = parseNotionBlocksV3(v3(value('b', 'bulleted_list', { properties: title(['item']) })));
 

@@ -67,6 +67,25 @@ interface Mapped {
  * to the HTML path). Unregistered page tools fall back to Notion links; an
  * unregistered table of contents is dropped.
  */
+/** The annotations of every "‣" segment of a Notion property: `[["‣", [["u", id]]], …]`. */
+const mentionAnnotations = (property: unknown): unknown[][] =>
+  (Array.isArray(property) ? property : []).flatMap((segment: unknown) =>
+    (Array.isArray(segment) && Array.isArray(segment[1]) ? segment[1].filter((mark: unknown): mark is unknown[] => Array.isArray(mark)) : []));
+
+/** A Notion to-do's task assignees and due date, kept on its own properties. */
+const taskFields = (props: Record<string, unknown>): { assignees?: Array<{ id: string }>; due?: string } => {
+  const ids = mentionAnnotations(props['notion://tasks/assign_property'])
+    .flatMap((mark) => (mark[0] === 'u' && typeof mark[1] === 'string' ? [mark[1]] : []));
+  const date = mentionAnnotations(props['notion://tasks/due_date_property']).find((mark) => mark[0] === 'd')?.[1];
+  // Only the start day is kept: a range end or a time is not measured in Notion's to-do (unverified).
+  const due = typeof date === 'object' && date !== null && 'start_date' in date && typeof date.start_date === 'string' ? date.start_date : undefined;
+
+  return {
+    ...(ids.length > 0 ? { assignees: [...new Set(ids)].map((id) => ({ id })) } : {}),
+    ...(due === undefined ? {} : { due }),
+  };
+};
+
 export function parseNotionBlocksV3(
   json: string,
   hasTool?: (tool: NotionHostTool) => boolean
@@ -319,7 +338,7 @@ function mapValue(
       // lineNumbers is left to the code tool's default, as a code block made in Blok has.
       return { tool: 'code', data: { code: plainText(props.title), language: mapLanguage(props.language) } };
     case 'to_do':
-      return { tool: 'list', data: { text, style: 'checklist', checked: isChecked(props.checked), ...blockColorFields(value.format) } };
+      return { tool: 'list', data: { text, style: 'checklist', checked: isChecked(props.checked), ...blockColorFields(value.format), ...taskFields(props) } };
     case 'bulleted_list':
       return { tool: 'list', data: { text, style: 'unordered', ...blockColorFields(value.format) } };
     case 'numbered_list':

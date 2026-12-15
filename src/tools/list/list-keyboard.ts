@@ -90,6 +90,8 @@ export const handleEnter = async (
       // Notion parity (m-9): a new to-do is always UNCHECKED, even when split
       // from a checked item — only text/depth carry over.
       ...(data.style === 'checklist' ? { checked: false } : {}),
+      // As in Notion, the new to-do keeps the assignees but not the due date.
+      ...(data.style === 'checklist' && data.assignees !== undefined ? { assignees: data.assignees.map(({ id }) => ({ id })) } : {}),
       depth: data.depth,
     }, undefined, currentBlockIndex + 1, true);
 
@@ -108,6 +110,8 @@ export const handleEnter = async (
       // Notion parity (m-9): a new to-do is always UNCHECKED, even when split
       // from a checked item — only text/depth carry over.
       ...(data.style === 'checklist' ? { checked: false } : {}),
+      // As in Notion, the new to-do keeps the assignees but not the due date.
+      ...(data.style === 'checklist' && data.assignees !== undefined ? { assignees: data.assignees.map(({ id }) => ({ id })) } : {}),
       depth: data.depth,
     },
     currentBlockIndex + 1

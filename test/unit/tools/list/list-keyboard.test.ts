@@ -597,6 +597,45 @@ describe('handleEnter — new to-do is unchecked even when split from a checked 
 });
 
 /**
+ * Notion's Enter at the end of an assigned to-do gives a new to-do with the same
+ * assignee and no due date (04-empty-assigned-focused.png in the to-do lab).
+ */
+describe('handleEnter — a new to-do keeps the assignees, not the due date', () => {
+  it('passes the assignees to the new item', async () => {
+    const newBlockHolder = document.createElement('div');
+    const splitBlock = vi.fn().mockReturnValue({ id: 'new', holder: newBlockHolder });
+    const api = {
+      blocks: { getBlockIndex: () => 0, getCurrentBlockIndex: () => 0, splitBlock },
+      caret: { setToBlock: vi.fn(), updateLastCaretAfterPosition: vi.fn() },
+    } as unknown as KeyboardContext['api'];
+    const contentEl = document.createElement('div');
+
+    contentEl.contentEditable = 'true';
+    contentEl.textContent = 'task';
+    document.body.appendChild(contentEl);
+    const range = document.createRange();
+
+    range.selectNodeContents(contentEl);
+    range.collapse(false);
+    window.getSelection()?.removeAllRanges();
+    window.getSelection()?.addRange(range);
+    const element = document.createElement('div');
+
+    element.appendChild(contentEl);
+    const data: ListItemData = { text: 'task', style: 'checklist', checked: false, assignees: [{ id: 'u1' }], due: '2026-12-24' };
+
+    await handleEnter({ api, blockId: 'current', data, element, getContentElement: () => contentEl, syncContentFromDOM: vi.fn(), getDepth: () => 0 });
+
+    const newData = splitBlock.mock.calls[0]?.[3] as ListItemData;
+
+    expect(newData.assignees).toEqual([{ id: 'u1' }]);
+    expect(newData.assignees).not.toBe(data.assignees);
+    expect(newData).not.toHaveProperty('due');
+    contentEl.remove();
+  });
+});
+
+/**
  * Notion parity (m-11): Cmd/Ctrl+Enter toggles a to-do's checkbox IN PLACE — it
  * flips data.checked, syncs the checkbox + strike-through, persists, and does NOT
  * create a new item. Non-checklist styles are ignored (caller falls back to Enter).

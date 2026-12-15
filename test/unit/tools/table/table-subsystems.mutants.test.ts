@@ -266,6 +266,7 @@ interface MockCellSelection {
   selectRow: Mock;
   selectColumn: Mock;
   getSelectedRange: Mock;
+  clearActiveSelection: Mock;
 }
 
 interface MockResize {

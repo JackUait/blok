@@ -15,7 +15,6 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { Mock } from 'vitest';
 import { TableCornerDrag } from '../../../../src/tools/table/table-corner-drag';
 import type { TableCornerDragOptions } from '../../../../src/tools/table/table-corner-drag';
-import { COLUMN_HOLD_FIRST_STEP_MS, COLUMN_HOLD_STEP_MS } from '../../../../src/tools/table/table-scroll-port';
 import type { I18n } from '../../../../types/api';
 
 const mockShowTooltip = vi.fn();
@@ -43,7 +42,6 @@ const CELL_ROW_ATTR = 'data-blok-table-cell-row';
 const CELL_SPAN_ATTR = 'data-blok-table-cell-span';
 
 /** Mirrors the module's own constants; a drift here silently voids the boundary tests. */
-const CORNER_OFFSET = 16;
 const VIEWPORT_BAND = 24;
 const VIEWPORT_HEIGHT = 300;
 const LOWER_BAND_EDGE = VIEWPORT_HEIGHT - VIEWPORT_BAND;
@@ -244,18 +242,6 @@ const installGeometry = (
     return rectOf(0, 0, 0, 0);
   };
 };
-
-/** Where syncPosition must land the handle, computed the way the module does. */
-const expectedLeft = (geo: Geometry, view?: ScrollView): string => {
-  const scrolled = view?.scrollLeft() ?? 0;
-  const right = gridRight(geo) - scrolled;
-  const visible = view === undefined ? right : Math.min(right, geo.left + view.width);
-
-  return `${visible - (geo.left - scrolled - WRAPPER_INSET_X) - CORNER_OFFSET}px`;
-};
-
-const expectedTop = (geo: Geometry): string =>
-  `${gridBottom(geo) - (geo.top - WRAPPER_INSET_Y) - CORNER_OFFSET}px`;
 
 const DRAG_HINT_KEY = 'tools.table.dragToAddRemoveRowsColumns';
 
@@ -1216,11 +1202,11 @@ describe('TableCornerDrag — surviving-mutant coverage', () => {
         added: options.onAddColumn.mock.calls.length };
     };
 
-    it('adds nothing before the first wait is over, so a drag released just past the edge adds nothing', () => {
+    it('adds nothing more while the pointer is held past the edge (Notion)', () => {
       const { options, frames, added } = holdPastEnd();
 
       frames.step(1000);
-      frames.step(1000 + COLUMN_HOLD_FIRST_STEP_MS - 1);
+      frames.step(4000);
 
       expect(options.onAddColumn).toHaveBeenCalledTimes(added);
     });
@@ -1271,9 +1257,6 @@ describe('TableCornerDrag — surviving-mutant coverage', () => {
         geo,
         scrollBy };
     };
-
-    /** Rows that put the grid's bottom exactly `at` in client coordinates. */
-    const rowsEndingAt = (at: number, top = 120): number[] => [40, 24, 56, at - top - 120];
 
     it('does not arm while the corner stays well above the band', () => {
       const frames = captureFrames();

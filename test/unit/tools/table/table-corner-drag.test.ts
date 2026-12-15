@@ -487,12 +487,6 @@ describe('TableCornerDrag', () => {
   });
 
   describe('drag to remove', () => {
-    /** Last column is 300px wide (user-resized): corner at (500, 60). */
-    const wideLastColumn = (): Geometry => ({ left: 0,
-      top: 0,
-      colWidths: [100, 100, 300],
-      rowHeights: [30, 30] });
-
     it('removes rows by their real heights rather than a frozen step', () => {
       const options = createDefaultOptions(wrapper, grid);
       // A wrapped last row is taller than the one above it: corner at (300, 120).

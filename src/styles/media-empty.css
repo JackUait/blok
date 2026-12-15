@@ -31,12 +31,11 @@
   border-color: var(--blok-focus-ring);
   box-shadow: 0 0 0 2px var(--blok-focus-ring);
 }
-/* Notion's one cue for a file over an image placeholder: the selection plate. */
+/* Notion's one cue for a file over an image placeholder: the plate's colour, square (highlight rule 6). */
 .blok-media-empty__card[data-blok-drop-plate]::after {
   content: '';
   position: absolute;
   inset: -1px;
-  border-radius: inherit;
   background: var(--blok-selection);
   pointer-events: none;
 }

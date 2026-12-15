@@ -115,7 +115,7 @@ public sealed class BlokAgentRoomTests
   }
 
   [Fact]
-  public async Task DeletingAToggleKeepsItsChildInTheSlot()
+  public async Task DeletingAToggleTakesItsChild()
   {
     var (executor, rooms) = Create(operations);
 
@@ -123,9 +123,7 @@ public sealed class BlokAgentRoomTests
 
     Assert.True(JsonNode.Parse(execution.ResultJson)!["ok"]!.GetValue<bool>(), execution.ResultJson);
     var blocks = (await StateAsync(rooms))["blocks"]!.AsArray();
-    Assert.Equal(["p", "k"], blocks.Select(b => b!["id"]!.GetValue<string>()));
-    Assert.Null(blocks[1]!["parent"]);
-    Assert.Equal("agent-cs", blocks[1]!["lastEditedBy"]!.GetValue<string>());
+    Assert.Equal(["p"], blocks.Select(b => b!["id"]!.GetValue<string>()));
   }
 
   [Fact]

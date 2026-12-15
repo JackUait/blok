@@ -115,8 +115,8 @@ export const generate = () => {
   }
   scen('room-failed-batch-writes-nothing', ROOM_SEED, [room(b([c('block.delete', { id: 'p' }), c('block.delete', { id: 'missing' })]),
     { ok: false, code: 'BLOCK_NOT_FOUND', committed: 0, blocksUnchanged: true, revision: '' })]);
-  scen('room-delete-toggle-keeps-child', ROOM_SEED, [room(b([c('block.delete', { id: 't' })]),
-    { ok: true, state: { '/blocks': { length: 2 }, '/blocks/1/id': 'k', '/blocks/1/parent': { absent: true }, '/blocks/1/lastEditedBy': 'agent-cs' } })]);
+  scen('room-delete-toggle-takes-its-child', ROOM_SEED, [room(b([c('block.delete', { id: 't' })]),
+    { ok: true, state: { '/blocks': { length: 1 }, '/blocks/0/id': 'p' } })]);
   scen('room-without-journal', ROOM_SEED, [
     room(setTitle('Plain'), { ok: true, revision: '', state: { '/title': 'Plain' } }),
     room({ ...setTitle('No'), expectRevision: 'abc:1' }, { ok: false, code: 'INVALID_ARGS', revision: '', state: { '/title': 'Plain' },

@@ -23,6 +23,19 @@ export const showFullWidth = (figure: HTMLElement, on: boolean, height: number |
   }
 };
 
+/**
+ * Draws a picture dragged `over` px past its column, as Notion does on the way to
+ * full width: centred on the column where the page allows, cropped like a full-width one.
+ */
+export const showOverColumn = (figure: HTMLElement, root: HTMLElement, over: number, height: number | undefined): void => {
+  const sides = reach(root) ?? { start: 0, end: 0 };
+  const left = Math.min(over / 2 + Math.max(0, over / 2 - sides.end), sides.start);
+  const right = Math.min(over - left, sides.end);
+
+  showFullWidth(figure, true, height);
+  figure.style.margin = `0 -${right}px 0 -${left}px`;
+};
+
 /** The editor a top-level block sits in; null inside another block, which clips it. */
 const editorOf = (root: HTMLElement): HTMLElement | null => {
   const editor = root.closest(`[${DATA_ATTR.element}]`)?.parentElement ?? null;

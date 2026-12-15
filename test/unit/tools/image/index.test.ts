@@ -3727,6 +3727,29 @@ describe('ImageTool — full width', () => {
     expect(tool.save()).toMatchObject({ fullWidth: true });
   });
 
+  it('grows past the column while dragged short of the page, then lands back in the column', () => {
+    const { tool, figure } = mount({ width: 100 });
+    Object.defineProperty(figure, 'getBoundingClientRect', { value: () => rect(148, 704) });
+    const handle = figure.querySelector<HTMLElement>('[data-role="resize-handle"][data-edge="right"]');
+    if (!handle) throw new Error('handle missing');
+    handle.setPointerCapture = (): void => undefined;
+    handle.releasePointerCapture = (): void => undefined;
+
+    // Centred: 50px makes 804, 100 past the column and short of the 984 page.
+    handle.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 500, bubbles: true }));
+    handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 550, bubbles: true }));
+
+    expect(figure.hasAttribute('data-full-width')).toBe(true);
+    expect(figure.style.marginLeft).toBe('-50px');
+    expect(figure.style.marginRight).toBe('-50px');
+
+    handle.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 550, bubbles: true }));
+
+    expect(figure.hasAttribute('data-full-width')).toBe(false);
+    expect(figure.style.width).toBe('100%');
+    expect(tool.save().fullWidth).toBeUndefined();
+  });
+
   it('leaves full width when dragged in, and drops its height', () => {
     const { tool, figure } = mount({ fullWidth: true, fullWidthHeight: 400 });
     Object.defineProperty(figure, 'getBoundingClientRect', { value: () => rect(8, 984) });

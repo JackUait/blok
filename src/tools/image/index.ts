@@ -51,7 +51,7 @@ import { pickDisplayMaxSize } from '../../components/utils/max-size';
 import { renderErrorState, startSending } from './error-state';
 import { ImageError } from './errors';
 import { attachHeightResizeHandle, attachResizeHandle, type ResizeEdge } from './resizer';
-import { FULL_WIDTH_HEIGHT_PX, FULL_WIDTH_MAX_HEIGHT_PX, FULL_WIDTH_MIN_HEIGHT_PX, pageWidthPx, showFullWidth, watchFullWidth } from './full-width';
+import { FULL_WIDTH_HEIGHT_PX, FULL_WIDTH_MAX_HEIGHT_PX, FULL_WIDTH_MIN_HEIGHT_PX, pageWidthPx, showFullWidth, showOverColumn, watchFullWidth } from './full-width';
 import { resizeFloorPx } from './resize-floor';
 import { widthForAspectChange } from './crop-math';
 import { readGeometry, geometryFields, orientedSize } from './geometry';
@@ -1681,13 +1681,20 @@ export class ImageTool implements BlockTool {
           this.api.toolbar.close();
           this.watchFullWidth();
         },
-        onPreview: (percent, bleed) => {
-          showFullWidth(figure, bleed, this.data.fullWidthHeight);
-          figure.style.setProperty('width', bleed ? '' : `${percent}%`);
+        onPreview: (percent, bleed, over) => {
+          if (over > 0 && root !== null) {
+            showOverColumn(figure, root, over, this.data.fullWidthHeight);
+          } else {
+            showFullWidth(figure, bleed, this.data.fullWidthHeight);
+          }
+          figure.style.setProperty('width', bleed || over > 0 ? '' : `${percent}%`);
           this.root?.setAttribute('data-resizing', 'true');
         },
         onCommit: (percent, bleed) => {
           endDrag();
+          // A release short of the page width lands back in the column.
+          showFullWidth(figure, bleed, this.data.fullWidthHeight);
+          figure.style.setProperty('width', bleed ? '' : `${percent}%`);
           if (bleed) {
             this.data.fullWidth = true;
           } else {

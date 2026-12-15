@@ -50,6 +50,8 @@ export interface WidthResult {
   clampedToMin: boolean;
   /** True when the media takes the page width, past its column. */
   bleed: boolean;
+  /** Px a drag reaches past the column toward the page, short of full width. Live only: a release there lands in the column. */
+  over: number;
 }
 
 const stepFor = (width: number): number => width < SMALL_SNAP_BELOW_PX ? SMALL_SNAP_STEP_PX : SNAP_STEP_PX;
@@ -70,7 +72,7 @@ const snapWidth = (width: number): number => {
  * within one step of the container the media takes the full width.
  */
 export function computeWidthResult(input: ComputeWidthInput): WidthResult {
-  if (input.containerWidth <= 0) return { percent: 100, clampedToMin: true, bleed: false };
+  if (input.containerWidth <= 0) return { percent: 100, clampedToMin: true, bleed: false, over: 0 };
   const frac = input.alignFrac ?? 0;
   const denom = input.edge === 'right' ? 1 - frac : frac;
   const multiplier = denom === 0 ? 1 : 1 / denom;
@@ -87,11 +89,16 @@ export function computeWidthResult(input: ComputeWidthInput): WidthResult {
   // Notion: within one step of the page width, the media takes all of it.
   const bleed = input.bleedWidth !== undefined && input.bleedWidth > input.containerWidth
     && raw >= input.bleedWidth - stepFor(raw);
+  // Notion lets the picture grow past the column, unsnapped, before it takes the page.
+  const over = !bleed && input.bleedWidth !== undefined && input.bleedWidth > input.containerWidth && raw > input.containerWidth
+    ? Math.round((Math.min(raw, input.bleedWidth) - input.containerWidth) * 100) / 100
+    : 0;
 
   return {
     percent: bleed ? 100 : Math.round((width / input.containerWidth) * 10000) / 100,
     clampedToMin: raw < floor - BLOCK_PAD_PX,
     bleed,
+    over,
   };
 }
 
@@ -121,7 +128,8 @@ export interface AttachResizeHandleOptions {
   snap?: 'live' | 'release';
   /** Runs on pointerdown, before any preview. */
   onStart?(): void;
-  onPreview(percent: number, bleed: boolean): void;
+  /** `over`: px past the column while dragged toward the page (see WidthResult). */
+  onPreview(percent: number, bleed: boolean, over: number): void;
   onCommit(percent: number, bleed: boolean): void;
 }
 
@@ -292,7 +300,7 @@ export function attachResizeHandle(opts: AttachResizeHandleOptions): () => void 
     } else {
       opts.figure.removeAttribute(RESIZE_BLOCKED_ATTR);
     }
-    opts.onPreview(result.percent, result.bleed);
+    opts.onPreview(result.percent, result.bleed, result.over);
   };
 
   const onUp = (event: PointerEvent): void => {
@@ -306,7 +314,7 @@ export function attachResizeHandle(opts: AttachResizeHandleOptions): () => void 
 
       state.lastPercent = snapped.percent;
       state.lastBleed = snapped.bleed;
-      opts.onPreview(state.lastPercent, state.lastBleed);
+      opts.onPreview(state.lastPercent, state.lastBleed, 0);
     }
     opts.onCommit(state.lastPercent, state.lastBleed);
   };

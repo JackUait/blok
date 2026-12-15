@@ -653,11 +653,15 @@ describe('full width', () => {
   const base = { edge: 'right' as const, containerWidth: 704, startWidth: 704, startX: 0, alignFrac: 0.5, bleedWidth: 914 };
 
   it('fills the page width within one step of it, as Notion does', () => {
-    expect(computeWidthResult({ ...base, currentX: 90 })).toEqual({ percent: 100, clampedToMin: false, bleed: true });
+    expect(computeWidthResult({ ...base, currentX: 90 })).toEqual({ percent: 100, clampedToMin: false, bleed: true, over: 0 });
   });
 
-  it('stays in the column short of that step', () => {
-    expect(computeWidthResult({ ...base, currentX: 50 })).toEqual({ percent: 100, clampedToMin: false, bleed: false });
+  it('grows past the column toward the page while dragged, as Notion\'s 887-wide frame', () => {
+    expect(computeWidthResult({ ...base, currentX: 50 })).toEqual({ percent: 100, clampedToMin: false, bleed: false, over: 100 });
+  });
+
+  it('never grows past the column without a page width', () => {
+    expect(computeWidthResult({ ...base, bleedWidth: undefined, currentX: 50 }).over).toBe(0);
   });
 
   it('leaves the page width when dragged in by more than a step', () => {

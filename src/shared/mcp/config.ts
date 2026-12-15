@@ -224,7 +224,8 @@ export const parseMcpArgs = (
   const ticketUrl = flag(argv, '--ticket-url') ?? env.BLOK_TICKET_URL;
   const auth = parseAuth(argv, authKind);
   const tickets = parseTickets(ticketUrl, env);
-  const mediaOriginsFlag = flag(argv, '--media-origins');
+  // An empty flag counts as not given, so it never drops a policy set in the env var.
+  const mediaOriginsFlag = flag(argv, '--media-origins')?.trim() || undefined;
   const mediaOrigins = mediaOriginsFlag === undefined
     ? parseMediaOrigins('BLOK_MCP_MEDIA_ORIGINS', env.BLOK_MCP_MEDIA_ORIGINS)
     : parseMediaOrigins('--media-origins', mediaOriginsFlag);

@@ -398,6 +398,13 @@ describe('parseMcpArgs', () => {
       expect(parseMcpArgs([], { BLOK_MCP_MEDIA_ORIGINS: '' }).options).not.toHaveProperty('mediaOrigins');
     });
 
+    it('takes an empty flag as not given, so BLOK_MCP_MEDIA_ORIGINS still applies', () => {
+      const env = { BLOK_MCP_MEDIA_ORIGINS: 'https://env.example' };
+
+      expect(parseMcpArgs(['--media-origins', ''], env).options.mediaOrigins).toEqual(['https://env.example']);
+      expect(parseMcpArgs(['--media-origins', ' '], env).options.mediaOrigins).toEqual(['https://env.example']);
+    });
+
     it.each([
       ['https://cdn.example.com/images'],
       ['https://cdn.example.com?x=1'],

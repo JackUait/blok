@@ -34,12 +34,24 @@ export const CHUNKS = [
 /** @param {{ name: string }} chunk */
 export const sheetPath = (chunk) => `src/styles/high-contrast/${chunk.name}.css`;
 
+/** The file stage's paper and its inks, by the Notion job each does. */
+const PAPER_INKS = [
+  [/-paper$/, 'light', '--blok-fill-page'],
+  [/-paper-edge$/, 'light', '--blok-line'],
+  [/-ink-1$/, 'light', '--blok-text'],
+  [/-ink-(2|mid)$/, 'light', '--blok-text-soft'],
+  [/-ink-3$/, 'light', '--blok-text-faint'],
+  [/-metal$/, 'light', '--blok-icon-soft'],
+];
+
 /**
  * Where a rule with no theme of its own sits, which says how its colors shift:
  * - `light` / `dark`: a surface that looks the same in both page themes. One twin, made with that theme's shift.
  * - `page`: it follows the page. A light twin for the light theme and a dark twin for the dark one.
- * `tokens` names tokens in the rule that sit on another surface.
- * @type {Array<{ file: string, selector: string | RegExp, surface: 'light' | 'dark' | 'page', tokens?: Array<[RegExp, 'light' | 'dark' | 'page']>, why: string }>}
+ * `tokens` names tokens in the rule that sit on another surface, and may name the Notion
+ * token whose change they follow when blok-token-map.json maps them to an unrelated one.
+ * An entry for a themed rule sets only the shift and the Notion token, never its theme guard.
+ * @type {Array<{ file: string, selector: string | RegExp, surface: 'light' | 'dark' | 'page', tokens?: Array<[RegExp, 'light' | 'dark' | 'page', string?]>, why: string }>}
  */
 export const SURFACES = [
   {
@@ -67,7 +79,13 @@ export const SURFACES = [
   },
   {
     file: 'src/tools/image/darkroom/darkroom.css', selector: '.blok-darkroom-veil, .blok-darkroom', surface: 'dark',
-    why: 'The darkroom is dark in every host theme (its own comment says so).',
+    tokens: [
+      [/-done-bg$/, 'light', '--blok-fill-page'],
+      [/-done-ink$/, 'light', '--blok-text'],
+      // One Notion token for both, so hover stays lighter than rest.
+      [/-scroll(-hover)?$/, 'dark', '--blok-text-soft'],
+    ],
+    why: 'The darkroom is dark in every host theme (its own comment says so). Done is a white button with black ink.',
   },
   {
     file: 'src/tools/image/darkroom/markup-panel.css', selector: '.blok-darkroom__markup', surface: 'dark',
@@ -99,8 +117,16 @@ export const SURFACES = [
   },
   {
     file: 'src/styles/file.css', selector: '[data-blok-tool="file"] .blok-file-stage', surface: 'light',
-    tokens: [[/^--blok-file-(frame|on-frame|glass|glare|badge-wash|chip|ed-)/, 'dark']],
+    tokens: [[/^--blok-file-(frame|on-frame|glass|glare|badge-wash|chip|ed-)/, 'dark'], ...PAPER_INKS],
     why: 'The stage draws a paper sheet (light in both themes) and a device frame and code editor (dark in both).',
+  },
+  {
+    file: 'src/styles/file.css', selector: '[data-blok-theme="dark"] [data-blok-tool="file"] .blok-file-stage', surface: 'light', tokens: PAPER_INKS,
+    why: 'In the dark theme the sheet is warm off-white paper, still a light surface.',
+  },
+  {
+    file: 'src/styles/file.css', selector: ':root:not([data-blok-theme="light"]) [data-blok-tool="file"] .blok-file-stage', surface: 'light', tokens: PAPER_INKS,
+    why: 'In the dark theme the sheet is warm off-white paper, still a light surface.',
   },
   {
     file: 'src/styles/file.css', selector: /^\[data-blok-tool="file"\] \.blok-file-tab \[data-lang="[a-z]+"\]$/, surface: 'dark',
@@ -243,7 +269,7 @@ const findSurface = (file, selector) => SURFACES.find((surface) => surface.file 
 
 /**
  * Every component color token declaration of a chunk.
- * @typedef {{ file: string, rule: import('postcss').Rule, selector: string, media: string[], prop: string, value: string, important: boolean, context: 'light' | 'dark' | null, kind: 'context' | 'guarded' | 'surface', surface: 'light' | 'dark' | 'page' | null, surfaceKey: string | null }} Entry
+ * @typedef {{ file: string, rule: import('postcss').Rule, selector: string, media: string[], prop: string, value: string, important: boolean, context: 'light' | 'dark' | null, kind: 'context' | 'guarded' | 'surface', surface: 'light' | 'dark' | 'page' | null, like: string, surfaceKey: string | null }} Entry
  * @param {{ entry: string }} chunk
  * @returns {Entry[]}
  */
@@ -265,24 +291,30 @@ export const inventory = (chunk) => {
   const darkCores = found.filter((entry) => entry.context === 'dark').map((entry) => ({ prop: entry.prop, items: coreItems(entry.selector) }));
 
   return found.map((entry) => {
-    if (entry.context !== null) return { ...entry, kind: 'context', surface: null, surfaceKey: null };
+    const surface = findSurface(entry.file, entry.selector);
+    const token = surface?.tokens?.find(([pattern]) => pattern.test(entry.prop));
+    const listed = {
+      surface: token?.[1] ?? surface?.surface ?? null,
+      like: token?.[2] ?? entry.prop,
+      surfaceKey: surface ? `${surface.file} ${surface.selector}` : null,
+    };
+
+    if (entry.context !== null) return { ...entry, kind: 'context', ...listed };
 
     const items = coreItems(entry.selector);
     const overridden = darkCores.some((dark) => dark.prop === entry.prop && dark.items.some((item) => items.includes(item)));
 
-    if (overridden) return { ...entry, kind: 'guarded', surface: null, surfaceKey: null };
-
-    const surface = findSurface(entry.file, entry.selector);
-    const own = surface?.tokens?.find(([pattern]) => pattern.test(entry.prop))?.[1];
-
-    return { ...entry, kind: 'surface', surface: own ?? surface?.surface ?? null, surfaceKey: surface ? `${surface.file} ${surface.selector}` : null };
+    return { ...entry, kind: overridden ? 'guarded' : 'surface', ...listed };
   });
 };
 
 /** [conditions, engine theme] pairs an entry's twins need. */
 const plansOf = (entry) => {
-  if (entry.kind === 'context') return [['any', entry.context]];
-  if (entry.kind === 'guarded') return [['light', 'light']];
+  // A listed surface sets the shift of a themed rule too: light paper stays light paper in the dark theme.
+  const fixed = entry.surface === 'light' || entry.surface === 'dark' ? entry.surface : null;
+
+  if (entry.kind === 'context') return [['any', fixed ?? entry.context]];
+  if (entry.kind === 'guarded') return [['light', fixed ?? 'light']];
   if (entry.surface === 'page') return [['light', 'light'], ['dark', 'dark']];
   if (entry.surface === null) throw new Error(`${entry.file} ${entry.selector}: add it to SURFACES`);
 
@@ -311,7 +343,7 @@ const loadEngine = () => createContrastRule(
 let engine = null;
 
 const shift = (entry, theme) => {
-  const value = engine.value(entry.value, { theme, like: entry.prop });
+  const value = engine.value(entry.value, { theme, like: entry.like });
 
   return NEUTRAL.has(entry.prop) ? neutral(value) : value;
 };
@@ -326,15 +358,18 @@ const NEUTRAL = new Set(['--blok-icon-active-bg', '--blok-popover-icon-active-bg
 const toLinear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 const fromLinear = (c) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
 
-const neutral = (css) => css.replace(/#([0-9a-f]{6})([0-9a-f]{2})?\b/gi, (_match, rgb, alpha = '') => {
+const neutral = (css) => longHex(css).replace(/#([0-9a-f]{6})([0-9a-f]{2})?\b/gi, (_match, rgb, alpha = '') => {
   const [r, g, b] = [0, 2, 4].map((i) => toLinear(parseInt(rgb.slice(i, i + 2), 16) / 255));
   const gray = Math.round(fromLinear(0.2126 * r + 0.7152 * g + 0.0722 * b) * 255).toString(16).padStart(2, '0');
 
   return `#${gray}${gray}${gray}${alpha}`;
 });
 
+/** #abc and #abcd as #aabbcc and #aabbccdd. */
+const longHex = (css) => css.replace(/#([0-9a-f]{3,4})\b/gi, (_match, short) => `#${[...short].map((c) => c + c).join('')}`);
+
 /** The engine writes hex; style tests and the originals read rgb()/rgba(). */
-const asRgb = (css) => css.replace(/#([0-9a-f]{6})([0-9a-f]{2})?\b/gi, (_match, rgb, alpha) => {
+const asRgb = (css) => longHex(css).replace(/#([0-9a-f]{6})([0-9a-f]{2})?\b/gi, (_match, rgb, alpha) => {
   const [r, g, b] = [0, 2, 4].map((i) => parseInt(rgb.slice(i, i + 2), 16));
 
   return alpha === undefined ? `rgb(${r}, ${g}, ${b})` : `rgba(${r}, ${g}, ${b}, ${Number((parseInt(alpha, 16) / 255).toFixed(3))})`;

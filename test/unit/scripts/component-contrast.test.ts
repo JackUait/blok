@@ -328,3 +328,87 @@ describe('component contrast cascade', () => {
     expect(computed(css, { theme: 'dark', contrast: 'high', scheme: 'dark', more: false }, html, '[data-blok-popover]', prop)).not.toBe('rgb(240, 239, 237)');
   });
 });
+
+const luminance = (color: string): number => {
+  const [r, g, b] = (parseColor(color) ?? [0, 0, 0, 1]).slice(0, 3).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+/** A see-through ink laid over its solid surface. */
+const over = (ink: string, surface: string): string => {
+  const [r, g, b, a] = parseColor(ink) ?? [0, 0, 0, 1];
+  const [sr, sg, sb] = parseColor(surface) ?? [0, 0, 0, 1];
+  const mix = (top: number, under: number): number => Math.round((top * a + under * (1 - a)) * 255);
+
+  return `rgb(${mix(r, sr)}, ${mix(g, sg)}, ${mix(b, sb)})`;
+};
+
+const ratio = (ink: string, surface: string): number => {
+  const [x, y] = [luminance(over(ink, surface)), luminance(surface)].sort((p, q) => q - p);
+
+  return (x + 0.05) / (y + 0.05);
+};
+
+describe('component contrast pairs', () => {
+  const media = buildSheet(chunkNamed('media'));
+  const main = buildSheet(chunkNamed('main'));
+  const sources: Record<string, string> = {
+    darkroom: `${read('src/tools/image/darkroom/darkroom.css')}\n${media}`,
+    file: `${read('src/styles/file.css')}\n${media}`,
+    image: `${read('src/styles/image.css')}\n${media}`,
+    audio: `${read('src/styles/audio.css')}\n${media}`,
+    toast: `${read('src/styles/notifier-card.css')}\n${main}`,
+  };
+  const html = [
+    '<div class="blok-darkroom" id="darkroom"></div>',
+    '<div data-blok-tool="file"><div class="blok-file-stage" id="file"></div></div><div class="blok-file-preview-docx" id="docx"></div>',
+    '<div class="blok-image-inner"><div data-tone="paper" id="paper"></div><div data-tone="graphite" id="graphite"></div></div>',
+    '<div class="blok-audio-cover-picker" data-surface="ink-well" id="well"></div>',
+    '<div data-blok-interface="notifier"><div data-blok-toast-clear id="clear"></div><div data-blok-toast="card" id="card"></div><div data-blok-toast="compact" id="compact"></div></div>',
+  ].join('');
+  const pairs: Array<[string, string, string, string]> = [
+    ['darkroom', '#darkroom', '--blok-darkroom-done-ink', '--blok-darkroom-done-bg'],
+    ['darkroom', '#darkroom', '--blok-darkroom-ink', '--blok-darkroom-paper'],
+    ['darkroom', '#darkroom', '--blok-darkroom-ink-muted', '--blok-darkroom-paper'],
+    ['darkroom', '#darkroom', '--blok-darkroom-soft', '--blok-darkroom-paper'],
+    ['darkroom', '#darkroom', '--blok-darkroom-ink', '--blok-darkroom-bg-center'],
+    ['file', '#file', '--blok-file-ed-ink', '--blok-file-ed-bg'],
+    ['file', '#file', '--blok-file-ink-1', '--blok-file-paper'],
+    ['file', '#file', '--blok-file-ink-mid', '--blok-file-paper'],
+    ['file', '#docx', '--blok-docx-ink', '--blok-docx-paper'],
+    ['image', '#paper', '--blok-overlay-fg-strong', '--blok-overlay-surface'],
+    ['image', '#paper', '--blok-overlay-fg', '--blok-overlay-surface'],
+    ['image', '#graphite', '--blok-overlay-fg-strong', '--blok-overlay-surface'],
+    ['image', '#graphite', '--blok-overlay-fg', '--blok-overlay-surface'],
+    ['audio', '#well', '--blok-audio-well-ink', '--blok-audio-well-paper'],
+    ['toast', '#clear', '--blok-toast-clear-ink', '--blok-toast-clear-bg'],
+    ['toast', '#clear', '--blok-toast-clear-ink-muted', '--blok-toast-clear-bg'],
+    ['toast', '#card', '--blok-toast-ink-on-light', '--blok-toast-ink'],
+    ['toast', '#compact', '--blok-toast-compact-ink', '--blok-toast-compact-bg'],
+  ];
+  const themes: Array<'light' | 'dark'> = ['light', 'dark'];
+
+  it.each(pairs)('%s %s: %s on %s reads at least as well in high contrast', (source, query, ink, surface) => {
+    const worse = themes.filter((theme) => {
+      const at = (contrast: 'high' | 'normal', prop: string): string => computed(sources[source], { theme, contrast, scheme: theme, more: false }, html, query, prop);
+
+      return ratio(at('high', ink), at('high', surface)) < ratio(at('normal', ink), at('normal', surface)) - 0.01;
+    });
+
+    expect(worse).toEqual([]);
+  });
+
+  it.each([
+    ['darkroom', '#darkroom', '--blok-darkroom-scroll', '--blok-darkroom-scroll-hover', '--blok-darkroom-paper'],
+    ['darkroom', '#darkroom', '--blok-darkroom-row', '--blok-darkroom-row-on', '--blok-darkroom-paper'],
+  ])('%s %s: %s to %s moves the same way in high contrast', (source, query, rest, hover, surface) => {
+    const step = (contrast: 'high' | 'normal'): number => {
+      const at = (prop: string): string => computed(sources[source], { theme: 'light', contrast, scheme: 'light', more: false }, html, query, prop);
+
+      return Math.sign(luminance(over(at(hover), at(surface))) - luminance(over(at(rest), at(surface))));
+    };
+
+    expect(step('high')).toBe(step('normal'));
+  });
+});

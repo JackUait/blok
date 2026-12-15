@@ -165,13 +165,13 @@
 }
 [data-blok-interface='notifier'] [data-blok-toast='compact']:where(:root[data-blok-contrast="high"] *) {
   --blok-toast-compact-bg: rgb(44, 44, 43);
-  --blok-toast-compact-ink: #fff;
+  --blok-toast-compact-ink: rgb(255, 255, 255);
   --blok-toast-compact-action-hover: rgba(15, 10, 7, 0.063);
 }
 @media (prefers-contrast: more) {
   [data-blok-interface='notifier'] [data-blok-toast='compact']:where(:root:not([data-blok-contrast="normal"]) *) {
     --blok-toast-compact-bg: rgb(44, 44, 43);
-    --blok-toast-compact-ink: #fff;
+    --blok-toast-compact-ink: rgb(255, 255, 255);
     --blok-toast-compact-action-hover: rgba(15, 10, 7, 0.063);
   }
 }

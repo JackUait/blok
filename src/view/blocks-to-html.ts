@@ -33,6 +33,17 @@ import type { PageInfo } from '../../types/tools/page';
 import { isPagePointer } from '../shared/page-pointer';
 
 /**
+ * A mark color saved before the token rename names a token no sheet defines.
+ * Upgrade it in a mark's style only, as the editor's migrateMarkColors does: text that
+ * quotes an old name stays as written.
+ *
+ * @param html - inline HTML as saved
+ */
+const upgradeMarkColors = (html: string): string =>
+  html.replace(/(<mark\b[^>]*?\sstyle=)(?:"([^"]*)"|'([^']*)')/gi, (_whole, head: string, double?: string, single?: string) =>
+    (double === undefined ? `${head}'${upgradeLegacyColorVars(single ?? '')}'` : `${head}"${upgradeLegacyColorVars(double)}"`));
+
+/**
  * Services handed to a custom block renderer so it composes safely with the
  * sanitization contract and the rest of the document.
  */
@@ -443,8 +454,7 @@ export const createHtmlRenderer = (model: DocumentModel, options: BlocksToHtmlOp
 
   const env: EmitterEnv = {
     inline: (value) => {
-      // A mark color saved before the token rename names a token no sheet defines; the editor upgrades it on render too.
-      const sanitized = sanitizeHtmlFragment(typeof value === 'string' ? upgradeLegacyColorVars(value) : '', inlineConfig, inlineUrlTransform);
+      const sanitized = sanitizeHtmlFragment(typeof value === 'string' ? upgradeMarkColors(value) : '', inlineConfig, inlineUrlTransform);
 
       if (directionEnabled && sanitized.includes(EQUATION_SOURCE_ATTR)) {
         return applyInlineRenderers(sanitized, mathPinningRenderers);

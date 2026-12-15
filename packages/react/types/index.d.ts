@@ -27,6 +27,7 @@ export { getDirection, normalizeLocale } from '@bloklabs/core/locales';
  *   are compared by content, so a re-created literal is a no-op)
  * - `autofocus` — calls `editor.focus()` when changed to true
  * - `theme` — calls `editor.theme.set(value)`
+ * - `contrast` — calls `editor.contrast.set(value)`
  * - `width` — calls `editor.width.set(value)`
  * - `placeholder` — calls `editor.placeholder.set(value)`
  * - `style.tokens` — calls `editor.tokens.set(value)` (deep-equal–deduped;

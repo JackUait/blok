@@ -28,7 +28,7 @@
   --blok-database-column-green-accent: rgb(0, 58, 28);
   --blok-database-column-purple-ring: rgba(225, 0, 255, 0.078);
   --blok-database-column-pink-bg: rgba(229, 168, 178, 0.086);
-  --blok-database-column-pink-ring: rgba(223, 0, 0, 0.086);
+  --blok-database-column-pink-ring: rgba(109, 0, 52, 0.788);
   --blok-database-column-red-card-hover-bg: rgba(241, 8, 7, 0.043);
   --blok-database-column-blue-card-hover-bg: rgba(0, 120, 200, 0.047);
   --blok-database-column-brown-card-hover-bg: rgba(103, 53, 3, 0.035);
@@ -86,7 +86,7 @@
   --blok-database-tpl-gallery-bg: rgb(249, 248, 247);
   --blok-database-tpl-gallery-card-bg: rgba(66, 35, 3, 0.03);
   --blok-database-confirm-destructive-text: rgb(139, 42, 37);
-  --blok-database-confirm-destructive-border: rgba(39, 4, 0, 0.165);
+  --blok-database-confirm-destructive-border: rgb(141, 8, 0);
   --blok-database-confirm-destructive-fill: rgb(123, 7, 11);
   --blok-database-confirm-destructive-fill-text: #fff;
   --blok-database-confirm-choice-ring: rgb(172, 51, 41);
@@ -186,7 +186,7 @@
     --blok-database-column-green-accent: rgb(0, 58, 28);
     --blok-database-column-purple-ring: rgba(225, 0, 255, 0.078);
     --blok-database-column-pink-bg: rgba(229, 168, 178, 0.086);
-    --blok-database-column-pink-ring: rgba(223, 0, 0, 0.086);
+    --blok-database-column-pink-ring: rgba(109, 0, 52, 0.788);
     --blok-database-column-red-card-hover-bg: rgba(241, 8, 7, 0.043);
     --blok-database-column-blue-card-hover-bg: rgba(0, 120, 200, 0.047);
     --blok-database-column-brown-card-hover-bg: rgba(103, 53, 3, 0.035);
@@ -244,7 +244,7 @@
     --blok-database-tpl-gallery-bg: rgb(249, 248, 247);
     --blok-database-tpl-gallery-card-bg: rgba(66, 35, 3, 0.03);
     --blok-database-confirm-destructive-text: rgb(139, 42, 37);
-    --blok-database-confirm-destructive-border: rgba(39, 4, 0, 0.165);
+    --blok-database-confirm-destructive-border: rgb(141, 8, 0);
     --blok-database-confirm-destructive-fill: rgb(123, 7, 11);
     --blok-database-confirm-destructive-fill-text: #fff;
     --blok-database-confirm-choice-ring: rgb(172, 51, 41);
@@ -345,7 +345,7 @@
     --blok-database-column-green-accent: rgb(0, 58, 28);
     --blok-database-column-purple-ring: rgba(225, 0, 255, 0.078);
     --blok-database-column-pink-bg: rgba(229, 168, 178, 0.086);
-    --blok-database-column-pink-ring: rgba(223, 0, 0, 0.086);
+    --blok-database-column-pink-ring: rgba(109, 0, 52, 0.788);
     --blok-database-column-red-card-hover-bg: rgba(241, 8, 7, 0.043);
     --blok-database-column-blue-card-hover-bg: rgba(0, 120, 200, 0.047);
     --blok-database-column-brown-card-hover-bg: rgba(103, 53, 3, 0.035);
@@ -403,7 +403,7 @@
     --blok-database-tpl-gallery-bg: rgb(249, 248, 247);
     --blok-database-tpl-gallery-card-bg: rgba(66, 35, 3, 0.03);
     --blok-database-confirm-destructive-text: rgb(139, 42, 37);
-    --blok-database-confirm-destructive-border: rgba(39, 4, 0, 0.165);
+    --blok-database-confirm-destructive-border: rgb(141, 8, 0);
     --blok-database-confirm-destructive-fill: rgb(123, 7, 11);
     --blok-database-confirm-destructive-fill-text: #fff;
     --blok-database-confirm-choice-ring: rgb(172, 51, 41);
@@ -504,7 +504,7 @@
     --blok-database-column-green-accent: rgb(0, 58, 28);
     --blok-database-column-purple-ring: rgba(225, 0, 255, 0.078);
     --blok-database-column-pink-bg: rgba(229, 168, 178, 0.086);
-    --blok-database-column-pink-ring: rgba(223, 0, 0, 0.086);
+    --blok-database-column-pink-ring: rgba(109, 0, 52, 0.788);
     --blok-database-column-red-card-hover-bg: rgba(241, 8, 7, 0.043);
     --blok-database-column-blue-card-hover-bg: rgba(0, 120, 200, 0.047);
     --blok-database-column-brown-card-hover-bg: rgba(103, 53, 3, 0.035);
@@ -562,7 +562,7 @@
     --blok-database-tpl-gallery-bg: rgb(249, 248, 247);
     --blok-database-tpl-gallery-card-bg: rgba(66, 35, 3, 0.03);
     --blok-database-confirm-destructive-text: rgb(139, 42, 37);
-    --blok-database-confirm-destructive-border: rgba(39, 4, 0, 0.165);
+    --blok-database-confirm-destructive-border: rgb(141, 8, 0);
     --blok-database-confirm-destructive-fill: rgb(123, 7, 11);
     --blok-database-confirm-destructive-fill-text: #fff;
     --blok-database-confirm-choice-ring: rgb(172, 51, 41);
@@ -663,7 +663,7 @@
     --blok-database-column-green-accent: rgb(0, 102, 58);
     --blok-database-column-purple-ring: rgba(255, 157, 255, 0.165);
     --blok-database-column-pink-bg: rgba(124, 58, 80, 0.161);
-    --blok-database-column-pink-ring: rgba(255, 86, 255, 0.165);
+    --blok-database-column-pink-ring: rgba(255, 179, 212, 0.886);
     --blok-database-column-red-card-hover-bg: rgb(84, 36, 34);
     --blok-database-column-blue-card-hover-bg: rgb(24, 53, 84);
     --blok-database-column-brown-card-hover-bg: rgb(73, 52, 39);
@@ -718,7 +718,7 @@
     --blok-database-tpl-gallery-bg: rgb(25, 25, 25);
     --blok-database-tpl-gallery-card-bg: rgba(255, 255, 255, 0.03);
     --blok-database-confirm-destructive-text: rgb(236, 142, 131);
-    --blok-database-confirm-destructive-border: rgba(255, 245, 240, 0.239);
+    --blok-database-confirm-destructive-border: rgb(255, 166, 155);
     --blok-database-confirm-destructive-fill: rgb(128, 31, 27);
     --blok-database-confirm-destructive-fill-text: #fff;
     --blok-database-confirm-choice-ring: rgb(172, 51, 41);
@@ -812,9 +812,9 @@
     --blok-database-option-orange-ring: rgba(255, 235, 218, 0.996);
     --blok-database-option-yellow-ring: rgba(255, 253, 205, 0.239);
     --blok-database-option-green-ring: rgba(0, 255, 123, 0.157);
-    --blok-database-option-blue-ring: rgba(237, 255, 255, 0.239);
+    --blok-database-option-blue-ring: rgb(134, 188, 254);
     --blok-database-option-purple-ring: rgba(255, 162, 255, 0.2);
-    --blok-database-option-pink-ring: rgba(255, 245, 255, 0.231);
+    --blok-database-option-pink-ring: rgb(255, 179, 211);
     --blok-database-option-red-ring: rgb(249, 225, 221);
     --blok-database-card-bg: rgb(32, 32, 32);
     --blok-database-toolbar-expand-ink: rgb(212, 211, 207);
@@ -858,7 +858,7 @@
     --blok-database-column-green-accent: rgb(0, 102, 58);
     --blok-database-column-purple-ring: rgba(255, 157, 255, 0.165);
     --blok-database-column-pink-bg: rgba(124, 58, 80, 0.161);
-    --blok-database-column-pink-ring: rgba(255, 86, 255, 0.165);
+    --blok-database-column-pink-ring: rgba(255, 179, 212, 0.886);
     --blok-database-column-red-card-hover-bg: rgb(84, 36, 34);
     --blok-database-column-blue-card-hover-bg: rgb(24, 53, 84);
     --blok-database-column-brown-card-hover-bg: rgb(73, 52, 39);
@@ -913,7 +913,7 @@
     --blok-database-tpl-gallery-bg: rgb(25, 25, 25);
     --blok-database-tpl-gallery-card-bg: rgba(255, 255, 255, 0.03);
     --blok-database-confirm-destructive-text: rgb(236, 142, 131);
-    --blok-database-confirm-destructive-border: rgba(255, 245, 240, 0.239);
+    --blok-database-confirm-destructive-border: rgb(255, 166, 155);
     --blok-database-confirm-destructive-fill: rgb(128, 31, 27);
     --blok-database-confirm-destructive-fill-text: #fff;
     --blok-database-confirm-choice-ring: rgb(172, 51, 41);
@@ -1007,9 +1007,9 @@
     --blok-database-option-orange-ring: rgba(255, 235, 218, 0.996);
     --blok-database-option-yellow-ring: rgba(255, 253, 205, 0.239);
     --blok-database-option-green-ring: rgba(0, 255, 123, 0.157);
-    --blok-database-option-blue-ring: rgba(237, 255, 255, 0.239);
+    --blok-database-option-blue-ring: rgb(134, 188, 254);
     --blok-database-option-purple-ring: rgba(255, 162, 255, 0.2);
-    --blok-database-option-pink-ring: rgba(255, 245, 255, 0.231);
+    --blok-database-option-pink-ring: rgb(255, 179, 211);
     --blok-database-option-red-ring: rgb(249, 225, 221);
     --blok-database-card-bg: rgb(32, 32, 32);
     --blok-database-toolbar-expand-ink: rgb(212, 211, 207);
@@ -1052,7 +1052,7 @@
   --blok-database-column-green-accent: rgb(0, 102, 58);
   --blok-database-column-purple-ring: rgba(255, 157, 255, 0.165);
   --blok-database-column-pink-bg: rgba(124, 58, 80, 0.161);
-  --blok-database-column-pink-ring: rgba(255, 86, 255, 0.165);
+  --blok-database-column-pink-ring: rgba(255, 179, 212, 0.886);
   --blok-database-column-red-card-hover-bg: rgb(84, 36, 34);
   --blok-database-column-blue-card-hover-bg: rgb(24, 53, 84);
   --blok-database-column-brown-card-hover-bg: rgb(73, 52, 39);
@@ -1107,7 +1107,7 @@
   --blok-database-tpl-gallery-bg: rgb(25, 25, 25);
   --blok-database-tpl-gallery-card-bg: rgba(255, 255, 255, 0.03);
   --blok-database-confirm-destructive-text: rgb(236, 142, 131);
-  --blok-database-confirm-destructive-border: rgba(255, 245, 240, 0.239);
+  --blok-database-confirm-destructive-border: rgb(255, 166, 155);
   --blok-database-confirm-destructive-fill: rgb(128, 31, 27);
   --blok-database-confirm-destructive-fill-text: #fff;
   --blok-database-confirm-choice-ring: rgb(172, 51, 41);
@@ -1201,9 +1201,9 @@
   --blok-database-option-orange-ring: rgba(255, 235, 218, 0.996);
   --blok-database-option-yellow-ring: rgba(255, 253, 205, 0.239);
   --blok-database-option-green-ring: rgba(0, 255, 123, 0.157);
-  --blok-database-option-blue-ring: rgba(237, 255, 255, 0.239);
+  --blok-database-option-blue-ring: rgb(134, 188, 254);
   --blok-database-option-purple-ring: rgba(255, 162, 255, 0.2);
-  --blok-database-option-pink-ring: rgba(255, 245, 255, 0.231);
+  --blok-database-option-pink-ring: rgb(255, 179, 211);
   --blok-database-option-red-ring: rgb(249, 225, 221);
   --blok-database-card-bg: rgb(32, 32, 32);
   --blok-database-toolbar-expand-ink: rgb(212, 211, 207);
@@ -1246,7 +1246,7 @@
     --blok-database-column-green-accent: rgb(0, 102, 58);
     --blok-database-column-purple-ring: rgba(255, 157, 255, 0.165);
     --blok-database-column-pink-bg: rgba(124, 58, 80, 0.161);
-    --blok-database-column-pink-ring: rgba(255, 86, 255, 0.165);
+    --blok-database-column-pink-ring: rgba(255, 179, 212, 0.886);
     --blok-database-column-red-card-hover-bg: rgb(84, 36, 34);
     --blok-database-column-blue-card-hover-bg: rgb(24, 53, 84);
     --blok-database-column-brown-card-hover-bg: rgb(73, 52, 39);
@@ -1301,7 +1301,7 @@
     --blok-database-tpl-gallery-bg: rgb(25, 25, 25);
     --blok-database-tpl-gallery-card-bg: rgba(255, 255, 255, 0.03);
     --blok-database-confirm-destructive-text: rgb(236, 142, 131);
-    --blok-database-confirm-destructive-border: rgba(255, 245, 240, 0.239);
+    --blok-database-confirm-destructive-border: rgb(255, 166, 155);
     --blok-database-confirm-destructive-fill: rgb(128, 31, 27);
     --blok-database-confirm-destructive-fill-text: #fff;
     --blok-database-confirm-choice-ring: rgb(172, 51, 41);
@@ -1395,9 +1395,9 @@
     --blok-database-option-orange-ring: rgba(255, 235, 218, 0.996);
     --blok-database-option-yellow-ring: rgba(255, 253, 205, 0.239);
     --blok-database-option-green-ring: rgba(0, 255, 123, 0.157);
-    --blok-database-option-blue-ring: rgba(237, 255, 255, 0.239);
+    --blok-database-option-blue-ring: rgb(134, 188, 254);
     --blok-database-option-purple-ring: rgba(255, 162, 255, 0.2);
-    --blok-database-option-pink-ring: rgba(255, 245, 255, 0.231);
+    --blok-database-option-pink-ring: rgb(255, 179, 211);
     --blok-database-option-red-ring: rgb(249, 225, 221);
     --blok-database-card-bg: rgb(32, 32, 32);
     --blok-database-toolbar-expand-ink: rgb(212, 211, 207);

@@ -116,6 +116,34 @@ describe('icon tokens', () => {
   });
 });
 
+describe('standing decisions hold in high contrast', () => {
+  const sheet = read('src/styles/colors-contrast.css');
+  const values = (token: string): number[][] => [...sheet.matchAll(new RegExp(`${token}:\\s*([^;]+);`, 'g'))]
+    .flatMap(([, value]) => {
+      const rgba = parseColor(value.trim());
+
+      // The native selection opt-out's Highlight is no color to judge.
+      return rgba === null ? [] : [rgba.slice(0, 3).map(channel => Math.round(channel * 255))];
+    });
+
+  it('keeps the block controls a neutral gray', () => {
+    const controls = values('--blok-block-control');
+
+    expect(controls.length).toBeGreaterThan(0);
+    controls.forEach(rgb => expect(Math.max(...rgb) - Math.min(...rgb)).toBeLessThanOrEqual(12));
+  });
+
+  it.each(['--blok-selection', '--blok-selection-inline', '--blok-focus-ring'])('keeps %s blue', (token) => {
+    const blues = values(token);
+
+    expect(blues.length).toBeGreaterThan(0);
+    blues.forEach(([r, g, b]) => {
+      expect(b).toBeGreaterThan(r + 60);
+      expect(b).toBeGreaterThan(g);
+    });
+  });
+});
+
 describe('loading order', () => {
   it('loads the eager contrast sheet right after the palette', () => {
     expect(read('src/styles/main.css')).toMatch(/@import '\.\/colors\.css';\s*@import '\.\/notion-colors\.css';\s*@import '\.\/colors-contrast\.css';/);

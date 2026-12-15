@@ -270,4 +270,4 @@ Small text must keep a 4.5:1 contrast with its fill, even where Notion's token i
 
 - `test/unit/architecture/design-token-uses-law.test.ts`: every token in `scripts/design-tokens.json` has a use, and the measured jobs stay in it.
 - `test/unit/styles/contrast-tokens.test.ts`: every palette color in `colors.css` and `database.css` has a high contrast value in light and dark, icons stay solid, and every theme and contrast state resolves to the right value.
-- `test/unit/architecture/raw-color-law.test.ts`: no new raw color in CSS declarations or Tailwind `[...]` classes outside the token sheets (`colors.css`, `notion-colors.css`, `tokens.css`). Today's literals are a budget per file that only goes down. A new token sheet must be added to its `TOKEN_SHEETS`.
+- `test/unit/architecture/raw-color-law.test.ts`: no new raw color in CSS declarations or Tailwind `[...]` classes outside the token sheets (`colors.css`, `notion-colors.css`, `tokens.css`, and the generated `colors-contrast.css` and `database-contrast.css`). Today's literals are a budget per file that only goes down. A new token sheet must be added to its `TOKEN_SHEETS`.

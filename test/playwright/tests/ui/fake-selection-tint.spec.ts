@@ -57,8 +57,16 @@ const tinted = (page: Page, bare: string, painted: string, token: string): Promi
     const before = Array.from(base.data.slice(i, i + 3));
     const after = Array.from(seen.data.slice(i, i + 3));
 
-    // Only bare paper: a glyph's own edge is not a tint.
-    if (!near(before, paper)) {
+    // Only bare paper, away from glyphs in either shot: wrapped text can move a glyph
+    // edge by a pixel, and a light glyph edge on dark paper can match a doubled gray tint.
+    const pixel = i / 4;
+    const x = pixel % base.width;
+    const neighbours = [ pixel - 1, pixel + 1, pixel - base.width, pixel + base.width ]
+      .filter((n) => n >= 0 && n < base.width * base.height && (n !== pixel - 1 || x > 0) && (n !== pixel + 1 || x < base.width - 1));
+    const isPaper = (rgb: number[]): boolean => near(rgb, paper) || near(rgb, tint(paper)) || near(rgb, tint(tint(paper)));
+    const nearGlyph = neighbours.some((n) => !isPaper(Array.from(base.data.slice(n * 4, n * 4 + 3))) || !isPaper(Array.from(seen.data.slice(n * 4, n * 4 + 3))));
+
+    if (!near(before, paper) || nearGlyph) {
       continue;
     }
     if (near(after, tint(before))) {

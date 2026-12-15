@@ -4,8 +4,6 @@ import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import postcss from 'postcss';
 
-import { IconCheck16 } from '../../../src/components/icons';
-
 const read = (file: string): string => readFileSync(resolve(__dirname, '../../../src/styles', file), 'utf8');
 const css = postcss.parse(read('checklist.css'));
 const box = '[data-blok-interface] [data-list-style="checklist"] input[type="checkbox"]';
@@ -65,7 +63,7 @@ describe('checklist box, measured from Notion', () => {
     vi.restoreAllMocks();
   });
 
-  it('draws the tick with IconCheck16 at full size and the family 1.25 line', () => {
+  it('draws the tick at Notion\'s weight and place: a 1.75 line, 14px at the box centre (USER 2026-12-15)', () => {
     const dataUrl = checkedValue('background-image').match(/data:image\/svg\+xml,([^"]+)/)?.[1];
 
     if (dataUrl === undefined) {
@@ -74,14 +72,23 @@ describe('checklist box, measured from Notion', () => {
 
     const tickSvg = svgOf(decodeURIComponent(dataUrl));
     const tickPath = pathOf(tickSvg);
-    const familyPath = pathOf(svgOf(IconCheck16));
+    // Centre line of Notion's checkmarkFillSmall: its two end caps and its corner join.
+    const notionPoints = [[3.63, 8.29], [7.13, 12.37], [12.37, 3.63]];
+    const points = (tickPath.getAttribute('d') ?? '').match(/-?\d*\.?\d+/g)?.map(Number) ?? [];
 
     expect(tickSvg.getAttribute('viewBox')).toBe('0 0 16 16');
-    expect(tickPath.getAttribute('d')).toBe(familyPath.getAttribute('d'));
-    expect(tickPath.getAttribute('stroke-width')).toBe(familyPath.getAttribute('stroke-width'));
+    expect(points).toHaveLength(6);
+    notionPoints.forEach(([x, y], index) => {
+      expect(points[index * 2]).toBeCloseTo(x, 1);
+      expect(points[index * 2 + 1]).toBeCloseTo(y, 1);
+    });
+    expect(tickPath.getAttribute('stroke-width')).toBe('1.75');
+    expect(tickPath.getAttribute('stroke-linecap')).toBe('round');
+    expect(tickPath.getAttribute('stroke-linejoin')).toBe('round');
     expect(tickPath.getAttribute('stroke')).toBe('white');
     expect(tickPath.getAttribute('fill')).toBe('none');
-    expect(checkedValue('background-size')).toBe('16px 16px');
+    expect(checkedValue('background-size')).toBe('14px 14px');
+    expect(checkedValue('background-position')).toBe('center');
     expect(checkedValue('background-origin')).toBe('border-box');
   });
 

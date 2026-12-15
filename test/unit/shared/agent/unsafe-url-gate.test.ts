@@ -193,6 +193,26 @@ describe('script URLs an agent writes into block data', () => {
       ]);
     });
 
+    it('refuses a url property that comes back with a script URL in a stored cell', () => {
+      const withText: Record<string, Stored> = {
+        db: { ...blocks.db, data: { schema: SCHEMA.filter(property => property.id !== 'x') }, content: ['r2'] },
+        r2: { ...blocks.r2, data: { properties: { t: 'Two', x: 'javascript:x' } } },
+      };
+      const schema = [...SCHEMA.filter(property => property.id !== 'x'), { id: 'x', name: 'Note', type: 'url', position: 'a3' }];
+
+      expect(unsafeUrlProblems({ op: 'setData', id: 'db', patch: { schema } }, 0, id => withText[id])).toEqual([
+        expect.objectContaining({ details: expect.objectContaining({ reason: 'unsafe-url', blockId: 'r2', propertyId: 'x' }) }),
+      ]);
+    });
+
+    it('does not let a stored file URL vouch for the same URL in a url cell', () => {
+      const blob = 'blob:https://app.example/1';
+      const withBlob: Record<string, Stored> = { ...blocks, r2: { ...blocks.r2, data: { properties: { t: 'Two', f: [{ id: '1', name: 'a', url: blob }] } } } };
+
+      expect(unsafeUrlProblems({ op: 'setData', id: 'r2', patch: { properties: { t: 'Two', f: [{ id: '1', name: 'a', url: blob }], u: blob } } }, 0, id => withBlob[id]))
+        .toEqual([expect.objectContaining({ details: expect.objectContaining({ field: 'properties.u', url: blob }) })]);
+    });
+
     it('lets a schema change that keeps a url property url through, legacy cells and all', () => {
       const withRows: Record<string, Stored> = { ...blocks, db: { ...blocks.db, content: ['r1', 'r2'] } };
 

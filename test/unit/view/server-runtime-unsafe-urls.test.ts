@@ -151,6 +151,22 @@ describe('server runtime: a property that becomes a url property', () => {
     expect(response).toMatchObject({ result: { ok: false, error: { code: 'DATA_REJECTED', details: { reason: 'unsafe-url', blockId: 'r1' } } } });
   });
 
+  it('refuses to bring a text property back as url through deletedProperties', async () => {
+    const response: unknown = JSON.parse(await invoke('agentExecute', JSON.stringify({
+      mcp: MCP,
+      document: withNotes({ r1: 'hi' }),
+      actor: defaultAgentActor('alice', 'Desktop'),
+      batch: { commands: [
+        { name: 'database.setRowValues', args: { id: 'db', rowId: 'r1', values: { x: 'javascript:alert(1)//2' } } },
+        { name: 'database.deleteProperty', args: { id: 'db', propertyId: 'x' } },
+        { name: 'block.update', args: { id: 'db', data: { deletedProperties: { x: { id: 'x', name: 'Note', type: 'url', position: 'a1', deletedAt: 1 } } } } },
+        { name: 'database.restoreProperty', args: { id: 'db', propertyId: 'x' } },
+      ] },
+    })));
+
+    expect(response).toMatchObject({ result: { ok: false, error: { code: 'FIELD_NOT_WRITABLE', commandIndex: 2, details: { field: 'deletedProperties' } } } });
+  });
+
   it('converts cells that hold http URLs or plain text', async () => {
     expect(await execute(withNotes({ r1: 'https://ok.example', r2: 'just words' }), toUrl)).toMatchObject({ result: { ok: true } });
   });

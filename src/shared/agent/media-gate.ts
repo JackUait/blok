@@ -213,19 +213,19 @@ export const mediaProblems = (
 });
 
 /**
- * URLs the edit's block holds now that the edit may keep without counting as new. A data change keeps
- * what the same field held: a row's cells can move or copy within `properties`. A convert keeps what
- * any URL field of the old type held, never other text.
+ * Whether the edit's block already held a URL, so the edit may keep it without it counting as new.
+ * A data change keeps what the same field held for the same sink: a row's cells can move or copy within
+ * `properties`, but a file cell's blob: URL does not vouch for a link. A convert keeps what any URL
+ * field of the old type held, never other text.
  */
-const heldUrls = (edit: Edit, blockOf: BlockOf): ((field: string) => ReadonlySet<string>) => {
+const heldBy = (edit: Edit, blockOf: BlockOf): ((found: FoundUrl) => boolean) => {
   const stored = edit.op === 'setData' || edit.op === 'replaceType' ? blockOf(edit.id) : undefined;
   const old = stored === undefined ? [] : fieldUrls({
     fields: fieldsOf(stored.type), data: stored.data, blockId: undefined, html: false,
     urlCells: urlCellsOf(stored.type, parentOf(stored, blockOf)),
   });
-  const all = new Set(old.map(found => found.url));
 
-  return name => edit.op === 'replaceType' ? all : new Set(old.filter(found => found.field === name).map(found => found.url));
+  return found => old.some(each => each.url === found.url && (edit.op === 'replaceType' || (each.field === found.field && each.sink === found.sink)));
 };
 
 const typesById = (schema: unknown): Map<string, unknown> => new Map(Array.isArray(schema)
@@ -233,8 +233,9 @@ const typesById = (schema: unknown): Map<string, unknown> => new Map(Array.isArr
   : []);
 
 /**
- * A database property changed to `url` makes its rows' stored values links. Changing the type writes
- * no row when the value stays a string, so the rows are checked here, before the schema lands.
+ * A property that becomes `url` (a type change, or a deleted one restored as url) makes its rows'
+ * stored values links, and no row is written. So the rows are checked here, before the schema lands.
+ * A brand-new property has no cells, so it never refuses.
  */
 const retypedCellProblems = (edit: Edit, commandIndex: number, blockOf: BlockOf): AgentError[] => {
   const database = edit.op === 'setData' && Object.hasOwn(edit.patch, 'schema') ? blockOf(edit.id) : undefined;
@@ -244,7 +245,7 @@ const retypedCellProblems = (edit: Edit, commandIndex: number, blockOf: BlockOf)
   }
   const before = typesById(database.data.schema);
   const retyped = [...typesById(edit.patch.schema)]
-    .filter(([id, type]) => type === 'url' && before.has(id) && before.get(id) !== 'url')
+    .filter(([id, type]) => type === 'url' && before.get(id) !== 'url')
     .map(([id]) => id);
 
   return (database.content ?? []).flatMap((rowId) => {
@@ -276,12 +277,12 @@ export const unsafeUrlProblems = (
   blockOf: BlockOf,
   copied: ReadonlySet<string> = new Set()
 ): AgentError[] => {
-  const held = heldUrls(edit, blockOf);
+  const held = heldBy(edit, blockOf);
 
   return [...retypedCellProblems(edit, commandIndex, blockOf), ...writtenData(edit, blockOf)
     .filter(written => edit.op !== 'insert' || written.blockId === undefined || !copied.has(written.blockId))
     .flatMap(written => fieldUrls(written)
-      .filter(found => isUnsafe(found.url, found.sink) && !held(found.field).has(found.url))
+      .filter(found => isUnsafe(found.url, found.sink) && !held(found))
       .map(({ path, url }) => failure('DATA_REJECTED', `${subject(written.blockId)} sets ${path} to ${url}, a script-capable URL. Blok never stores one there: use an http(s) URL.`, {
         commandIndex, path: `/commands/${commandIndex}`,
         details: { ...(written.blockId !== undefined && { blockId: written.blockId }), reason: 'unsafe-url', field: path, url },

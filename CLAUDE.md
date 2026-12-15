@@ -325,6 +325,7 @@ The space between blocks follows Notion (USER, 2026-12-11), measured pair by pai
    - The 6px sits inside the parent's box. A quote bar or callout card grows by it; the gap after the container stays the same.
    - Under a list item or a toggle, a list item or toggle child closes up like rule 3 (11px). A page link first child sits 10px closer. A last child that is a list item, toggle or page link adds nothing.
    - A page link first child (or the page link right under a callout's line) sits 0.3px lower than the rules above put it. Its parent is then as tall as with a toggle first child, as in Notion (USER, 2026-12-14).
+   - A page link that closes a toggle, toggle heading, callout or quote keeps Notion's smaller space below (USER-directed Notion parity, 2026-12-16). Under a paragraph or list item it keeps the full space.
    - Under a paragraph or toggle heading a first child never closes up, even a list item.
    - A list item pairs with its tree neighbour: the sibling above it, or its parent if it is the first child. Not with the last line of that sibling's children.
    - A column list nests like any other child (USER, 2026-12-14). Under a paragraph or list item it starts one indent step in and keeps its 46px gutter. Its own blocks keep their own spaces.

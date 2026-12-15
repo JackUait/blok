@@ -251,6 +251,13 @@
   --_blok-gap-bottom: calc(var(--blok-gap-page-link-below) - 0.015625px);
 }
 
+/* Notion (gap2 edge pages): a page link that closes a toggle, toggle heading, callout or quote
+   leaves it as tall as a toggle child would. Measured, it keeps 0.28125px less below (18/64,
+   Chrome's layout steps). Under a paragraph or list item Notion's later nest pages keep the full space. */
+:is([data-blok-component="page"], [data-blok-component="page-link"])[data-blok-ends-parent="nested"] {
+  --_blok-gap-bottom: calc(var(--blok-gap-page-link-below) - 0.015625px - 0.28125px);
+}
+
 /* Only with columns in it: an empty column list draws nothing and takes no room. */
 [data-blok-component="column_list"]:has([data-blok-column] [data-blok-element]) {
   --_blok-gap-top: var(--blok-gap-columns-padding);

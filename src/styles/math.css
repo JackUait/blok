@@ -197,7 +197,8 @@
 [data-blok-math-alert] {
   padding: var(--_blok-math-editor-pad-block) var(--_blok-math-editor-pad-inline);
   box-shadow: 0 -1px 0 var(--blok-line-soft-overlay);
-  color: var(--blok-math-error-text);
+  /* The token for errors. Notion writes rgba(235, 87, 87, 0.8) by hand. */
+  color: var(--blok-red-text-accent);
   font-size: 12px;
   line-height: 18px;
 }

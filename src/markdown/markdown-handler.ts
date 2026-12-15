@@ -15,6 +15,12 @@ import type { InternalMarkdownImportConfig } from './types';
 import { pastedPageId, pastedPageMentions, type PastedPageLink } from '../components/modules/paste/pasted-page-id';
 
 /**
+ * Whether `$$` math pastes as a Block equation: only when the editor has one.
+ * @param tools - the editor's tools; a bare test editor may have none
+ */
+const hasMathTool = (tools: BlokModules['Tools'] | undefined): boolean => tools?.blockTools.has('math') === true;
+
+/**
  * Patterns that indicate text is likely Markdown rather than plain text.
  * Each must be unlikely to appear in normal prose.
  */
@@ -278,7 +284,7 @@ export class MarkdownHandler extends BasePasteHandler implements PasteHandler {
 
       // A line break the user pasted is one they can see; keep it. HTML text:
       // an inline paste below writes it into the DOM.
-      const config: InternalMarkdownImportConfig = { softBreaks: true, htmlText: true, mathBlock: this.Blok.Tools.blockTools.has('math') };
+      const config: InternalMarkdownImportConfig = { softBreaks: true, htmlText: true, mathBlock: hasMathTool(this.Blok.Tools) };
       const links: PastedPageLink[] = [];
       const collect: InternalMarkdownImportConfig = {
         ...config,

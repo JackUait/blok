@@ -39,9 +39,6 @@
   --blok-gap-callout-below: 8px;
   --blok-gap-code-above: 8px;
   --blok-gap-code-below: 8px;
-  /* block equation: to its card */
-  --blok-gap-math-above: 8px;
-  --blok-gap-math-below: 8px;
   --blok-gap-divider-above: 6px;
   --blok-gap-divider-below: 6px;
   --blok-gap-table-above: 16px;
@@ -150,12 +147,9 @@
   --_blok-gap-bottom: var(--blok-gap-callout-below);
 }
 
+/* A block equation keeps a code block's 8 and 8 to its card (Notion). One rule: the view sheet has a byte budget. */
+[data-blok-component="code"],
 [data-blok-component="math"] {
-  --_blok-gap-top: var(--blok-gap-math-above);
-  --_blok-gap-bottom: var(--blok-gap-math-below);
-}
-
-[data-blok-component="code"] {
   --_blok-gap-top: var(--blok-gap-code-above);
   --_blok-gap-bottom: var(--blok-gap-code-below);
 }

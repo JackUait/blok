@@ -26,7 +26,13 @@ type Counts = { once: number; twice: number };
 const shot = async (page: Page): Promise<string> => {
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
 
-  return (await page.locator(`#${HOLDER_ID} [contenteditable]`).first().screenshot({ caret: 'hide', animations: 'disabled' })).toString('base64');
+  // The inline toolbar opens on the selection, on its own timing, and covers some of the
+  // selected lines in one shot but not the other. Count the text, not the toolbar.
+  return (await page.locator(`#${HOLDER_ID} [contenteditable]`).first().screenshot({
+    caret: 'hide',
+    animations: 'disabled',
+    style: '[data-blok-testid="inline-toolbar"], [data-blok-popover] { visibility: hidden !important; }',
+  })).toString('base64');
 };
 
 /** Pixels carrying the tint once and twice, against the bare shot. */

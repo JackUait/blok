@@ -25,6 +25,12 @@ const tracked = (...globs: string[]): string[] => execFileSync('git', ['ls-files
 /** Where the color values themselves live. Each says why it may hold literals. */
 const TOKEN_SHEETS: Record<string, string> = {
   'src/styles/colors.css': 'the --blok-* color tokens',
+  'src/styles/high-contrast/askai.css': 'generated high-contrast twins of component color tokens',
+  'src/styles/high-contrast/block-preview.css': 'generated high-contrast twins of component color tokens',
+  'src/styles/high-contrast/database.css': 'generated high-contrast twins of component color tokens',
+  'src/styles/high-contrast/main.css': 'generated high-contrast twins of component color tokens',
+  'src/styles/high-contrast/media.css': 'generated high-contrast twins of component color tokens',
+  'src/styles/high-contrast/presence.css': 'generated high-contrast twins of component color tokens',
   'src/styles/notion-colors.css': 'generated Notion color tokens',
   'src/styles/colors-contrast.css': 'generated high-contrast values of the colors.css tokens',
   'src/styles/database-contrast.css': 'generated high-contrast values of the database.css palette tokens',

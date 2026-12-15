@@ -231,6 +231,10 @@ export const DATA_ATTR = {
    *  inside the toolbar. Public styling hook — the side it docks to is driven
    *  from the wrapper's `data-blok-toolbar-position`. */
   toolbarActions: 'data-blok-toolbar-actions',
+  /** On the toolbar content: flips between "a" and "b" to fade the gutter in again on each new block. */
+  gutterFade: 'data-blok-gutter-fade',
+  /** On a copy of the gutter that fades out where the gutter just was. */
+  toolbarGhost: 'data-blok-toolbar-ghost',
   /** On a tool's sideways scroller, a direct child of its tool root: the + and
    *  drag handles ride its scroll while the toolbar is open on the block. */
   toolbarScroller: 'data-blok-toolbar-scroller',

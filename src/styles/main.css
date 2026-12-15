@@ -566,6 +566,40 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   scroll-timeline: --blok-toolbar-ride inline;
 }
 
+/* Notion fades the gutter in over 200ms ease-out, again on each new block, and the old one out where it was.
+   Two names, so a flip of the attribute restarts the fade without a layout read. On the content, not the
+   actions: the actions' own animation slot rides a sideways scroller. */
+[data-blok-gutter-fade="a"] {
+  animation: blok-gutter-in-a 200ms ease-out;
+}
+
+[data-blok-gutter-fade="b"] {
+  animation: blok-gutter-in-b 200ms ease-out;
+}
+
+@keyframes blok-gutter-in-a {
+  from { opacity: 0; }
+}
+
+@keyframes blok-gutter-in-b {
+  from { opacity: 0; }
+}
+
+[data-blok-toolbar-ghost] {
+  pointer-events: none;
+  animation: blok-gutter-out 200ms ease-out forwards;
+}
+
+@keyframes blok-gutter-out {
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-blok-gutter-fade] {
+    animation: none;
+  }
+}
+
 @keyframes blok-toolbar-ride {
   to { translate: -100000px 0; }
 }

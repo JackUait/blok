@@ -29,6 +29,9 @@ import { SettingsTogglerHandler } from './settings-toggler';
 import { getToolbarStyles } from './styles';
 import type { ToolbarNodes } from './types';
 
+/** The ghost's fade is 200ms; this removes it even if animationend never comes. */
+const GHOST_LIFETIME = 300;
+
 /**
  *
  *«Toolbar» is the node that moves up/down over current block
@@ -708,6 +711,12 @@ export class Toolbar extends Module<ToolbarNodes> {
       return;
     }
 
+    const movedBlock = !this.gutterShown || this.hoveredBlock !== targetBlock;
+
+    if (this.hoveredBlock !== targetBlock) {
+      this.leaveGhost();
+    }
+
     /** Clean up draggable on previous block if any */
     if (this.hoveredBlock && this.hoveredBlock !== targetBlock) {
       this.hoveredBlock.cleanupDraggable();
@@ -837,6 +846,10 @@ export class Toolbar extends Module<ToolbarNodes> {
     }
 
     this.open();
+
+    if (movedBlock) {
+      this.fadeGutterIn();
+    }
 
     /**
      * For blocks with interactive elements at the left edge (toggle arrows,
@@ -1073,6 +1086,15 @@ export class Toolbar extends Module<ToolbarNodes> {
     if (blockContentElement) {
       this.syncContentToBlock(targetBlockHolder, blockContentElement);
     }
+  }
+
+  /**
+   * Close the Toolbar as the pointer leaves the blocks: the gutter fades out where it was, as in Notion.
+   * Other closes (typing, selection, menus) stay instant.
+   */
+  public closeOnHoverLeave(): void {
+    this.leaveGhost();
+    this.close();
   }
 
   /**
@@ -1481,6 +1503,72 @@ export class Toolbar extends Module<ToolbarNodes> {
        */
       this.Blok.UI.nodes.wrapper.appendChild(this.nodes.wrapper);
     }
+  }
+
+  /** The + and ⋮⋮ are on screen. */
+  private get gutterShown(): boolean {
+    return this.opened && this.nodes.actions?.hasAttribute('data-blok-opened') === true;
+  }
+
+  /** Fades the gutter in again. Flipping between two animations restarts it without a layout read. */
+  private fadeGutterIn(): void {
+    const content = this.nodes.content;
+
+    if (!content) {
+      return;
+    }
+    content.setAttribute(DATA_ATTR.gutterFade, content.getAttribute(DATA_ATTR.gutterFade) === 'a' ? 'b' : 'a');
+  }
+
+  /**
+   * Notion fades the old gutter out where it was while the new one fades in.
+   * The copy sits beside the toolbar in the old holder, so it needs no layout read.
+   */
+  private leaveGhost(): void {
+    const { wrapper, content, actions, plusButton, settingsToggler } = this.nodes;
+
+    if (!this.gutterShown || !wrapper?.parentElement || !content || !actions
+      || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true) {
+      return;
+    }
+
+    const ghost = wrapper.cloneNode(false);
+    const ghostContent = content.cloneNode(false);
+    const ghostActions = actions.cloneNode(false);
+
+    if (!(ghost instanceof HTMLElement) || !(ghostContent instanceof HTMLElement)) {
+      return;
+    }
+    [plusButton, settingsToggler].forEach((button) => {
+      if (button) {
+        ghostActions.appendChild(button.cloneNode(true));
+      }
+    });
+    ghostContent.removeAttribute(DATA_ATTR.gutterFade);
+    ghostContent.appendChild(ghostActions);
+    ghost.appendChild(ghostContent);
+
+    // The copy must not be found as the real controls: by tests, by drag code, or by assistive tech.
+    // It keeps DATA_ATTR.toolbar: observers skip mutations under it, so the copy is not a content edit.
+    const stripped: string[] = [DATA_ATTR.testid, DATA_ATTR.settingsToggler, DATA_ATTR.dragHandle, 'id', 'role', 'tabindex'];
+
+    [ghost, ...Array.from(ghost.querySelectorAll('*'))].forEach((element) => {
+      Array.from(element.attributes).forEach(({ name }) => {
+        if (stripped.includes(name) || name.startsWith('aria-')) {
+          element.removeAttribute(name);
+        }
+      });
+    });
+    ghost.setAttribute(DATA_ATTR.toolbarGhost, '');
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.inert = true;
+    wrapper.before(ghost);
+
+    const remove = (): void => ghost.remove();
+
+    ghost.addEventListener('animationend', remove, { once: true });
+    // animationend never comes if the holder leaves the page first.
+    setTimeout(remove, GHOST_LIFETIME);
   }
 
   /**

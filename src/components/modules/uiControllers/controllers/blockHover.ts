@@ -520,7 +520,7 @@ export class BlockHoverController extends Controller {
       return;
     }
 
-    Toolbar.close();
+    Toolbar.closeOnHoverLeave();
   }
 
   /**

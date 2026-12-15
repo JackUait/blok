@@ -311,13 +311,23 @@ test.describe('Blok\'s own map', () => {
     const errors: string[] = [];
 
     page.on('pageerror', (error) => errors.push(error.message));
+    // The page is shared with the file's next tests: put WebGL back after.
     await page.evaluate(() => {
+      const w = window as unknown as { realGetContext?: unknown };
+
+      w.realGetContext = HTMLCanvasElement.prototype.getContext;
       HTMLCanvasElement.prototype.getContext = () => null;
     });
-    await mount(page, blocks({ type: 'map' }));
+    try {
+      await mount(page, blocks({ type: 'map' }));
 
-    await expect(page.locator('[data-blok-database-map-empty="no-webgl"]')).toHaveText('This browser can\'t show maps.');
-    expect(errors).toEqual([]);
+      await expect(page.locator('[data-blok-database-map-empty="no-webgl"]')).toHaveText('This browser can\'t show maps.');
+      expect(errors).toEqual([]);
+    } finally {
+      await page.evaluate(() => {
+        HTMLCanvasElement.prototype.getContext = (window as unknown as { realGetContext: typeof HTMLCanvasElement.prototype.getContext }).realGetContext;
+      });
+    }
   });
 });
 

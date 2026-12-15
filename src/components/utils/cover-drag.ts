@@ -4,6 +4,17 @@ export interface CoverDragStart {
   height: number;
 }
 
+/** The height `object-fit: cover` draws the image at; the cover's own height until the image loads. */
+export const shownImageHeight = (img: HTMLImageElement, cover: HTMLElement): number => {
+  const box = cover.getBoundingClientRect();
+
+  if (img.naturalWidth === 0 || img.naturalHeight === 0) {
+    return box.height;
+  }
+
+  return img.naturalHeight * Math.max(box.width / img.naturalWidth, box.height / img.naturalHeight);
+};
+
 /**
  * Follows a vertical cover drag on `surface`. Dragging down shows more of the
  * image's top, so it lowers the position. The position given to `move` is

@@ -4,7 +4,7 @@ import { safeImageSrc } from '../../../shared/sanitize-url';
 import { COVER_GALLERY } from '../../../shared/page-cover';
 import { registerLayer } from '../../utils/dismissable-layer';
 import { promoteToTopLayer, removeFromTopLayer } from '../../utils/top-layer';
-import { trackCoverDrag } from '../../utils/cover-drag';
+import { shownImageHeight, trackCoverDrag } from '../../utils/cover-drag';
 import { positionAnchored, createPositionTracker } from '../../utils/popover/anchored-position';
 import type { PageCover } from '../../../../types/tools/page';
 
@@ -411,14 +411,22 @@ export const createCoverControl = (header: HTMLElement, host: CoverControlHost):
     redraw();
   };
 
+  // Notion moves the image at the pointer's speed, so a drag spans the drawn image, not the strip.
+  const drawnHeight = (): number => {
+    const image = art();
+
+    return image instanceof HTMLImageElement ? shownImageHeight(image, strip) : strip.getBoundingClientRect().height;
+  };
+
   const stopDragging = trackCoverDrag(strip, {
     start: (event) => state.draft === null || controls.contains(event.target as Node)
       ? null
-      : { position: state.draft, height: strip.getBoundingClientRect().height },
+      : { position: state.draft, height: drawnHeight() },
     move: (position) => {
       if (state.draft === null) {
         return;
       }
+      // Saved covers hold a whole number (PageCover type, all three servers check it).
       state.draft = Math.round(position);
       paintPosition(state.draft);
     },

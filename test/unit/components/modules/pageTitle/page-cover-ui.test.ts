@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 import Blok from '../../../../../src/blok';
 import { DATA_ATTR } from '../../../../../src/components/constants/data-attributes';
@@ -210,6 +212,39 @@ describe('page cover UI', () => {
 
       expect(editor.title.cover.get()).toEqual({ ...IMAGE, position: 50 });
       expect(strip()?.querySelector(`[${DATA_ATTR.pageCoverHint}]`)).toBeNull();
+    });
+
+    it('moves at the speed of the drawn image, as in Notion', async () => {
+      const editor = await boot({}, { ...DOC, cover: IMAGE });
+      const image = strip()?.querySelector('img');
+
+      if (!image) {
+        throw new Error('no cover image');
+      }
+      // 1600x900 drawn into 800 wide is 450 tall: 10px is 2.22%. Saved covers keep whole numbers.
+      Object.defineProperty(image, 'naturalWidth', { value: 1600 });
+      Object.defineProperty(image, 'naturalHeight', { value: 900 });
+      byTestId('page-cover-reposition').click();
+      drag(10);
+      byTestId('page-cover-save-position').click();
+
+      expect(editor.title.cover.get()).toEqual({ ...IMAGE, position: 28 });
+    });
+
+    it('shows the ns-resize cursor while repositioning', () => {
+      const css = readFileSync(resolve(__dirname, '../../../../../src/styles/page-title.css'), 'utf8');
+
+      expect(css).toMatch(/\[data-blok-page-cover\]\[data-blok-page-cover-repositioning\] \{ cursor: ns-resize; \}/);
+    });
+
+    it('draws the hint as Notion does: 180 wide, 4 corners, 0.3em 1.5em', () => {
+      const css = readFileSync(resolve(__dirname, '../../../../../src/styles/page-title.css'), 'utf8');
+      const rule = /\[data-blok-page-cover-hint\] \{([^}]*)\}/.exec(css)?.[1] ?? '';
+
+      expect(rule).toContain('inline-size: 180px;');
+      expect(rule).toContain('padding: 0.3em 1.5em;');
+      expect(rule).toContain('border-radius: var(--blok-radius-control-sm);');
+      expect(rule).toContain('text-align: center;');
     });
 
     it('Cancel keeps the saved position', async () => {

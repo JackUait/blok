@@ -29,7 +29,7 @@ import { fileChipIcon } from './page-icon';
 import { openCoverPicker, validateCoverFile } from '../audio/cover-picker';
 import { downloadImage } from '../image/download';
 import { loadSheet } from '../../components/utils/lazy-styles';
-import { trackCoverDrag } from '../../components/utils/cover-drag';
+import { shownImageHeight, trackCoverDrag } from '../../components/utils/cover-drag';
 import type { CoverPickerHandle } from '../audio/cover-picker';
 import { safeHref, safeImageSrc } from '../../components/utils/sanitize-url';
 import { isEscapeConsumed, markEscapeConsumed } from '../../components/utils/consumed-escape';
@@ -136,17 +136,6 @@ const afterSlide = (drawer: HTMLElement, done: () => void): (() => void) => {
 };
 
 const PILL_FADE_FALLBACK_MS = 250;
-
-/** The height `object-fit: cover` draws the image at; the cover's own height until the image loads. */
-const shownImageHeight = (img: HTMLImageElement, cover: HTMLElement): number => {
-  const box = cover.getBoundingClientRect();
-
-  if (img.naturalWidth === 0 || img.naturalHeight === 0) {
-    return box.height;
-  }
-
-  return img.naturalHeight * Math.max(box.width / img.naturalWidth, box.height / img.naturalHeight);
-};
 
 /** The mode button joined with the margin box of the rule before it (after it in RTL: the union covers both). */
 const modeGroupRect = (button: HTMLElement): DOMRect => {

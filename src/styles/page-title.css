@@ -186,7 +186,7 @@
   object-fit: cover;
   user-select: none;
 }
-[data-blok-page-cover][data-blok-page-cover-repositioning] { cursor: move; }
+[data-blok-page-cover][data-blok-page-cover-repositioning] { cursor: ns-resize; }
 /* An unknown id keeps the strip's plain fill. */
 [data-blok-page-cover-id="red"] { background: linear-gradient(120deg, var(--blok-red-fill-strong), var(--blok-red-fill-accent)); }
 [data-blok-page-cover-id="orange"] { background: linear-gradient(120deg, var(--blok-orange-fill-strong), var(--blok-orange-fill-accent-soft)); }
@@ -246,12 +246,15 @@
   inset-block-start: 50%;
   inset-inline-start: 50%;
   translate: -50% -50%;
-  padding-block: var(--blok-space-1);
-  padding-inline: var(--blok-space-2);
-  border-radius: var(--blok-radius-control);
+  /* Notion's label: 180 wide, centred text. */
+  inline-size: 180px;
+  box-sizing: border-box;
+  padding: 0.3em 1.5em;
+  border-radius: var(--blok-radius-control-sm);
   background: var(--blok-popup-overlay-fill);
   color: var(--blok-text-on-accent);
   font-size: 12px;
+  text-align: center;
   pointer-events: none;
 }
 

@@ -22187,7 +22187,7 @@ a[data-blok-database-comment-mention-chip] {
   padding: 0;
   padding-inline: var(--blok-space-2);
   border: none;
-  border-radius: var(--blok-radius-control);
+  border-radius: min(var(--blok-radius-control), var(--blok-radius-in-tab, var(--blok-radius-control)));
   background: transparent;
   color: var(--blok-database-table-muted-text);
   font-size: 14px;
@@ -44067,7 +44067,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   min-width: 0;
   padding-block: var(--blok-space-5);
   padding-inline: var(--blok-space-6);
-  --blok-radius-in-tab: max(var(--blok-radius-floor), calc(var(--blok-radius-tabs) - var(--blok-border-width-hairline) - var(--blok-space-6)));
+  --blok-radius-in-tab: initial;
 }
 
 [data-blok-tab-empty] {

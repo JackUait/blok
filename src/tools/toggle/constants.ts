@@ -88,7 +88,7 @@ export const TOGGLE_WRAPPER_STYLES = [...TOGGLE_HEADER_ROW_CLASSES, 'group/toggl
  *
  * An empty toggle keeps the same ink and loses only the triangle's fill.
  */
-export const ARROW_STYLES = 'flex-shrink-0 w-7 h-7 me-0.5 mt-[calc(0.75em_-_14px)] mb-[calc(0.75em_-_14px)] flex items-center justify-center cursor-pointer select-none rounded-(--blok-radius-control) can-hover:hover:bg-item-hover-bg can-hover:group-hover/toggle-row:bg-item-hover-bg transition-colors duration-200 ease-in-out focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:outline-none in-data-[blok-toggle-empty=true]:[&_path]:fill-none';
+export const ARROW_STYLES = 'flex-shrink-0 w-7 h-7 me-0.5 mt-[calc(0.75em_-_14px)] mb-[calc(0.75em_-_14px)] flex items-center justify-center cursor-pointer select-none rounded-(--blok-radius-in-tab,var(--blok-radius-control)) can-hover:hover:bg-item-hover-bg can-hover:group-hover/toggle-row:bg-item-hover-bg transition-colors duration-200 ease-in-out focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:outline-none in-data-[blok-toggle-empty=true]:[&_path]:fill-none';
 
 export type ArrowIconSize = 16 | 20 | 24;
 

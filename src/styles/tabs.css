@@ -413,7 +413,7 @@
   border-radius: var(--blok-radius-tabs);
   background-color: var(--blok-tabs-sheet);
   /* Corner rule 2: a control at the panel's edge takes the frame's inner corner less the padding.
-     A breadcrumb's crumbs read it. */
+     Controls a child block draws at that edge read it (toggle arrow, page link, code header, table New page, crumbs). */
   --blok-radius-in-tab: max(var(--blok-radius-floor), calc(var(--blok-radius-tabs) - var(--blok-border-width-hairline) - var(--blok-space-3) + var(--blok-tabs-paragraph-inset)));
   /* The corner under the first tab rounds and squares in step with the open tab. */
   transition: border-start-start-radius var(--blok-tabs-slide) var(--blok-tabs-settle);
@@ -426,7 +426,8 @@
   padding-block: var(--blok-space-5);
   padding-inline: var(--blok-space-6);
 
-  --blok-radius-in-tab: max(var(--blok-radius-floor), calc(var(--blok-radius-tabs) - var(--blok-border-width-hairline) - var(--blok-space-6)));
+  /* 24px in is past the frame's 15 corner, so controls keep their own corner (rule 2). */
+  --blok-radius-in-tab: initial;
 }
 
 /* The hint stands in for the first block, so it takes the box of the empty

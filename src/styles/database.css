@@ -12099,7 +12099,8 @@ a[data-blok-database-comment-mention-chip] {
   padding: 0;
   padding-inline: var(--blok-space-2);
   border: none;
-  border-radius: var(--blok-radius-control);
+  /* Corner rule 2 inside a tab, as the breadcrumb does. */
+  border-radius: min(var(--blok-radius-control), var(--blok-radius-in-tab, var(--blok-radius-control)));
   background: transparent;
   color: var(--blok-database-table-muted-text);
   font-size: 14px;

@@ -41,6 +41,7 @@ export function preprocessGoogleDocsHtml(html: string, { keepTables = false }: {
     // Before promoteImages: the checkbox is an <img> it would lift out of the item.
     convertChecklistCheckboxes(wrapper);
     stampBlockFills(wrapper);
+    rebaseListLevels(wrapper);
   }
 
   convertGoogleDocsStyles(wrapper, isGoogleDocs);
@@ -274,6 +275,36 @@ function stampBlockFills(wrapper: HTMLElement): void {
     }
   }
 }
+
+/**
+ * A list copied from inside Docs keeps its levels (`aria-level="2"`), as if
+ * the user had built it at the top: the shallowest pasted level moves to 1,
+ * and an item never sits more than one level below the item before it in the
+ * same run of lists (a run starting at level 2 has no item to nest under).
+ */
+function rebaseListLevels(wrapper: HTMLElement): void {
+  const items = Array.from(wrapper.querySelectorAll('li[aria-level]')).filter((item) => item.closest('td, th') === null);
+  const levels = items.map((item) => Number(item.getAttribute('aria-level')));
+
+  if (levels.length === 0 || levels.some((level) => !Number.isInteger(level) || level < 1)) {
+    return;
+  }
+  const shift = Math.min(...levels) - 1;
+  const run = { top: null as Element | null, level: 0 };
+
+  items.forEach((item, i) => {
+    const top = findTopLevelAncestor(item, wrapper);
+    const continuesRun = top === run.top || (run.top !== null && run.top.nextElementSibling === top);
+    const level = Math.min(levels[i] - shift, (continuesRun ? run.level : 0) + 1);
+
+    run.top = top;
+    run.level = level;
+    if (level !== levels[i]) {
+      item.setAttribute('aria-level', String(level));
+    }
+  });
+}
+
 
 /** A link to a heading or bookmark inside a Docs document. */
 const DOC_INTERNAL_LINK = /^https:\/\/docs\.google\.com\/document\/d\/[^/?#]+[^#]*#(?:heading|bookmark)=/i;

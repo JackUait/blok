@@ -4538,12 +4538,15 @@ export class DatabaseTool implements BlockTool {
   }
 
   private applyPageLayout(edit: PageLayoutOp | null, visibility: ReadonlyMap<string, PageVisibility> | undefined, tabs: LayoutTabsDraft | undefined): void {
+    const born = this.layoutSession?.born === true;
+
+    this.layoutSession = null;
     const taken = tabs === undefined ? [] : this.takeMadeTabs(tabs.made);
     // Reset discards the tabs made now (research/11 §1), outside its step, so Undo cannot bring them back.
     const subtrees = tabs?.reset === true ? [] : taken;
 
     if (taken.length === 0) {
-      this.writePageLayout(edit, visibility, tabs, subtrees);
+      this.writePageLayout(edit, visibility, tabs, subtrees, born);
 
       return;
     }
@@ -4556,7 +4559,7 @@ export class DatabaseTool implements BlockTool {
 
         return;
       }
-      this.writePageLayout(edit, visibility, tabs, subtrees);
+      this.writePageLayout(edit, visibility, tabs, subtrees, born);
     };
 
     run();
@@ -4566,7 +4569,8 @@ export class DatabaseTool implements BlockTool {
     edit: PageLayoutOp | null,
     visibility: ReadonlyMap<string, PageVisibility> | undefined,
     tabs: LayoutTabsDraft | undefined,
-    subtrees: Array<Array<{ id: string; name: string; parentId: string | null; data: BlockToolData }>>
+    subtrees: Array<Array<{ id: string; name: string; parentId: string | null; data: BlockToolData }>>,
+    born: boolean
   ): void {
     const block = this.layoutTabsBlock();
     const tabsId = tabs?.reset === true ? undefined : block?.id;
@@ -4601,6 +4605,9 @@ export class DatabaseTool implements BlockTool {
       }
       if (tabs?.reset === true && block !== undefined) this.removeBlock(block.id);
     });
+    // After the step, as Discard does: the step never held the lists, so its undo
+    // cannot leave them behind as a trace the document did not have.
+    if (born && this.model.unbearPageLayout()) this.block.dispatchChange({ derived: true });
     this.mountRows();
     // A peer's tabs block may have won while this draft was open.
     this.queueMergeLayoutTabs();

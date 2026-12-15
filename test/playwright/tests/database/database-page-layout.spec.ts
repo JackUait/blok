@@ -310,8 +310,8 @@ test.describe('row page layout', () => {
     expect((await savedTitle(page))?.pageLayoutPlacements).toEqual([{ id: 'p-due', place: 'panel' }]);
   });
 
-  // research/09 §8 L83: in the builder a pin drags by its label.
-  test('drags a pin before another', async ({ page }) => {
+  // Notion (dnd lab, db-layout-heading-pin-move): a pin on the canvas does not drag; the Heading menu's pinned list reorders.
+  test('reorders pins in the Heading menu, not on the canvas', async ({ page }) => {
     await mount(page, blocks({ pageLayoutPlacements: [{ id: 'p-due', place: 'heading' }, { id: 'p-owner', place: 'heading' }] }));
     await openRow(page, 'r1');
     await peek(page).hover();
@@ -320,9 +320,27 @@ test.describe('row page layout', () => {
     const due = await dialog.getByText('Due', { exact: true }).boundingBox();
     const owner = await dialog.getByText('Owner', { exact: true }).boundingBox();
 
+    const pinOrder = (): Promise<Array<string | null>> => dialog.locator('[data-blok-database-drawer-pins] [data-blok-database-drawer-prop-value]')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('data-property-id')));
+    // The pins settle after the builder opens; read them once they stop moving.
+    await expect.poll(pinOrder).toEqual(['p-due', 'p-owner']);
+    const before = await pinOrder();
+
     if (due === null || owner === null) throw new Error('missing drag geometry');
     await drag(page, { x: owner.x + owner.width / 2, y: owner.y + owner.height / 2 }, { x: due.x + 2, y: due.y + due.height / 2 });
-    await expect(page.getByTestId('database-layout-heading-menu')).toHaveCount(0);
+    expect(await pinOrder()).toEqual(before);
+
+    await headingModule(page).getByRole('button', { name: 'Action menu for module' }).click();
+    const menu = page.getByTestId('database-layout-heading-menu');
+    const ownerRow = menu.locator('[data-blok-database-layout-pin-list="pinned"] [data-blok-database-layout-pin-row][data-property-id="p-owner"]');
+    const dueRow = await menu.locator('[data-blok-database-layout-pin-list="pinned"] [data-blok-database-layout-pin-row][data-property-id="p-due"]').boundingBox();
+
+    await ownerRow.hover();
+    const grip = await ownerRow.locator('[data-blok-database-layout-pin-handle]').boundingBox();
+
+    if (grip === null || dueRow === null) throw new Error('missing drag geometry');
+    await drag(page, { x: grip.x + grip.width / 2, y: grip.y + grip.height / 2 }, { x: grip.x + grip.width / 2, y: dueRow.y + 4 });
+    await page.keyboard.press('Escape');
     await dialog.getByRole('button', { name: 'Apply to all pages' }).click();
 
     expect((await savedTitle(page))?.pageLayoutPlacements).toEqual([{ id: 'p-owner', place: 'heading' }, { id: 'p-due', place: 'heading' }]);

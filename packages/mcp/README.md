@@ -240,7 +240,12 @@ An agent can upload a file with `image.uploadFile`, `video.uploadFile`, `audio.u
 - A block that would load a URL from elsewhere fails with `DATA_REJECTED`, reason `media-url`. This covers images, video, audio, files, bookmark previews, row covers and file cells, and `src`, `srcset`, `poster` and CSS `url()` in inline HTML.
 - Copying a file by URL (`image.setSource` with `uploads.uploader.uploadByUrl`) is refused the same way, before your uploader fetches it.
 - `data:`, `blob:` and relative URLs are not checked. A URL that cannot be parsed is refused.
+- A scheme-relative URL, like `//cdn.example.com/a.png`, counts as `https:`.
+- Inline HTML is read only where it renders as HTML. Typed text in a paragraph is not read as HTML, and neither is a code block, unless it is Mermaid.
+- The check cannot read some HTML, such as a CSS escape or `image-set()` in a style. It refuses that HTML, with `details.url` set to `blok:html-the-media-check-cannot-read`.
+- So this check is stricter than the editor's `allowMediaUrl`, which lets such HTML through.
 - Without it, or with an empty list, every URL loads.
+- An empty `--media-origins` counts as not given, so `BLOK_MCP_MEDIA_ORIGINS` still applies.
 
 ## Locked databases
 

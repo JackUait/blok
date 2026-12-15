@@ -43,7 +43,7 @@ The crate's rules are the workspace's, in `packages/server/rust/README.md`. One 
 | `handle_idle_ms`, `max_handles_per_principal` | Handle limits. Defaults: 600000 ms and 8. |
 | `principal` | The caller's name with stdio and no auth. Default `"local"`. |
 | `comments` | Turns the comment commands on or off. |
-| `media_origins` | Where agent-written media may load from: origins (`https://cdn.example.com`) or schemes (`https:`), as `--media-origins` (env `BLOK_MCP_MEDIA_ORIGINS`). A URL elsewhere fails with `DATA_REJECTED`, reason `media-url`. `None` or empty: every URL loads. |
+| `media_origins` | Where agent-written media may load from: origins (`https://cdn.example.com`) or schemes (`https:`), as `--media-origins` (env `BLOK_MCP_MEDIA_ORIGINS`). A URL elsewhere fails with `DATA_REJECTED`, reason `media-url`. A scheme-relative `//host` counts as https. Inline HTML the check cannot read is refused, with `details.url` set to `blok:html-the-media-check-cannot-read`; this is stricter than the editor's `allowMediaUrl`. `None` or empty: every URL loads. |
 
 `Hooks` holds what Node takes as functions:
 

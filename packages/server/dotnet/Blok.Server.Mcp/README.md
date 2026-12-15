@@ -38,6 +38,8 @@ app.Run();
 - Without `Authorize`, a registered `IBlokAuthorization` decides. With neither, startup fails. Set `AllowEveryCallerEveryDocument` to let every caller reach every document. A server with only `TicketUrl` and no document source needs neither: the ticket route decides.
 - `MapBlokMcp` takes a path, `/mcp` by default.
 - `MediaOrigins` limits where agent-written media may load from, as `blok-mcp --media-origins`. Each entry is an origin, like `https://cdn.example.com`, or a scheme, like `https:`. A block that would load a URL from elsewhere fails with `DATA_REJECTED`, reason `media-url`. An entry with a path, query, fragment or user name fails at startup. Unset or empty, every URL loads.
+  - A scheme-relative `//host` counts as https.
+  - Inline HTML the check cannot read is refused, with `details.url` set to `blok:html-the-media-check-cannot-read`. This is stricter than the editor's `allowMediaUrl`.
 
 To run the server on its own instead, use the `Blok.Mcp` tool.
 

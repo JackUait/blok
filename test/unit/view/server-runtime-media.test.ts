@@ -74,6 +74,18 @@ describe('mediaOrigins on HTML that renders', () => {
       .toMatchObject(refusedWith(EVIL));
   });
 
+  it('refuses HTML it cannot read, and names the sentinel as the URL', async () => {
+    const html = '<img src="https://cdn.example.com/x.png" style="background: image-set(\'https://cdn.example.com/y.png\' 1x)">';
+
+    expect(await run([{ name: 'block.insert', args: { type: 'paragraph', data: { text: [{ embed: { html } }] } } }]))
+      .toMatchObject(refusedWith('blok:html-the-media-check-cannot-read'));
+  });
+
+  it('takes a scheme-relative URL as https', async () => {
+    expect(await run([{ name: 'block.insert', args: { type: 'image', data: { url: '//cdn.example.com/a.png' } } }])).toMatchObject({ ok: true });
+    expect(await run([{ name: 'block.insert', args: { type: 'image', data: { url: '//evil.example/a.png' } } }])).toMatchObject(refusedWith('//evil.example/a.png'));
+  });
+
   it('refuses an image in a table cell', async () => {
     expect(await run([{ name: 'table.create', args: { rows: 1, cols: 1, cells: [[[{ embed: { html: `<img src="${EVIL}">` } }]]] } }]))
       .toMatchObject(refusedWith(EVIL));

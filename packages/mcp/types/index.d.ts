@@ -99,7 +99,10 @@ export interface BlokMcpOptions {
    * Where agent-written media may load from: origins like `https://cdn.example.com`, or schemes
    * like `https:` for any host on that scheme. Elsewhere, an image, video, file or inline HTML
    * URL is refused with `DATA_REJECTED` (reason `media-url`), and copying a file by URL never
-   * fetches it. `data:`, `blob:` and relative URLs are not checked. Absent or empty: every URL loads.
+   * fetches it. `data:`, `blob:` and relative URLs are not checked. A scheme-relative `//host`
+   * counts as https. Inline HTML the check cannot read is refused, with `details.url` set to
+   * `blok:html-the-media-check-cannot-read`. That makes it stricter than the editor's
+   * `allowMediaUrl`. Absent or empty: every URL loads.
    */
   mediaOrigins?: string[];
 }

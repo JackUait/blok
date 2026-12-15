@@ -45,7 +45,8 @@ log.Fatal(http.ListenAndServe("127.0.0.1:3001", handler))
   - To tell the agent something, return a `*blokmcp.UploadError` (wrapped is fine). The agent sees its `AgentMessage`: `&blokmcp.UploadError{Err: err, AgentMessage: "The storage is full."}`.
 - `MediaOrigins` (flag `--media-origins`, env `BLOK_MCP_MEDIA_ORIGINS`) limits where agent-written media may load from. Give origins (`https://cdn.example.com`) or schemes (`https:`).
   - A block or inline HTML that would load a URL from elsewhere fails with `DATA_REJECTED`, reason `media-url`. Copying a file by URL from elsewhere is refused before your uploader is asked.
-  - `data:`, `blob:` and relative URLs are not checked. Empty or unset: every URL loads.
+  - `data:`, `blob:` and relative URLs are not checked. A scheme-relative `//host` counts as https. Empty or unset: every URL loads.
+  - Inline HTML the check cannot read is refused, with `details.url` set to `blok:html-the-media-check-cannot-read`. This is stricter than the editor's `allowMediaUrl`.
 - Set `Rooms` to `AgentExecutor()` of a `blokserver.Server` with collaboration on. Live handles then open on that process's own rooms.
 
 ## On your own MCP server

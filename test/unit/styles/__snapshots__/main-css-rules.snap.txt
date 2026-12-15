@@ -9719,6 +9719,10 @@
   text-decoration-color: color-mix(in srgb, currentColor 50%, transparent);
 }
 
+[data-list-style="checklist"] [data-checked="true"]:is(:empty, [data-empty="true"]):not(:focus)::before {
+  content: "\00a0";
+}
+
 [data-list-style="checklist"] {
   font-size: var(--blok-checklist-font-size, var(--blok-list-font-size, inherit));
 }

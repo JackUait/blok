@@ -63,9 +63,13 @@ export const HOVER_FIXTURES: HoverFixture[] = [
       { id, type: 'list', data: { text: 'A to-do', style: 'checklist', checked: false } },
       { id: `${id}-done`, type: 'list', data: { text: 'A done to-do', style: 'checklist', checked: true } },
       { id: `${id}-bullet`, type: 'list', data: { text: 'A bulleted item', style: 'unordered' } },
+      { id: `${id}-due`, type: 'list', data: { text: 'A dated to-do', style: 'checklist', due: '2026-12-24' } },
     ],
     parts: [
       { name: 'unchecked box', hover: 'input[type="checkbox"]', paint: 'fill' },
+      // The to-do's assignee and due date box: a set value is a button, the box itself takes no paint.
+      { name: 'due date', block: '-due', hover: '[data-blok-todo-due]', paint: 'fill' },
+      { name: 'assignee and due date box', hover: '[data-blok-todo-box]', paint: 'none' },
       // Blue stays for links and focus rings (CLAUDE.md), so a checked box shows no hover ring.
       { name: 'checked box', block: '-done', hover: 'input[type="checkbox"]', paint: 'none' },
     ],

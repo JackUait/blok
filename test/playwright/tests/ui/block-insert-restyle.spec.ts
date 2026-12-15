@@ -254,3 +254,42 @@ test.describe('Gutter', () => {
     expect(styled, `of ${elements}`).toBeLessThan(GUTTER_BUDGET);
   });
 });
+
+/** Styles showing a to-do's Add buttons may cost: the box, its buttons and their icons, and the gutter's move (measured 36 to 64). */
+const TODO_BOX_BUDGET = 100;
+
+test.describe('To-do box', () => {
+  test('moving into a to-do\'s assignee and due date box restyles its buttons, not the page', async ({ page }) => {
+    await page.evaluate(async ({ holder }) => {
+      if (window.blokInstance) {
+        await window.blokInstance.destroy?.();
+        window.blokInstance = undefined;
+      }
+      document.getElementById(holder)?.remove();
+      const container = document.createElement('div');
+
+      container.id = holder;
+      document.body.appendChild(container);
+      const blocks = Array.from({ length: 200 }, (_, index) => ({ id: `t${index}`, type: 'list', data: { text: `To-do ${index}`, style: 'checklist' } }));
+      const blok = new window.Blok({ holder, data: { blocks }, people: { list: () => [] } });
+
+      window.blokInstance = blok;
+      await blok.isReady;
+    }, { holder: HOLDER_ID });
+    const elements = await page.evaluate(() => document.querySelectorAll('*').length);
+    const text = page.locator('[data-blok-id="t100"] [contenteditable="true"]');
+    const box = page.locator('[data-blok-id="t100"] [data-blok-todo-box]');
+
+    await text.scrollIntoViewIfNeeded();
+    await text.hover();
+    await settle(page);
+
+    const styled = await countStyled(page, async () => {
+      await box.hover();
+      await expect(box.getByRole('button', { name: 'Add due date' })).toBeVisible();
+      await settle(page);
+    });
+
+    expect(styled, `of ${elements}`).toBeLessThan(TODO_BOX_BUDGET);
+  });
+});

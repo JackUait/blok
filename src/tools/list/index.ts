@@ -48,6 +48,7 @@ import { getToolboxConfig } from './style-config';
 import type { ListItemStyle, ListItemConfig, ListItemData } from './types';
 import { overrideStatic } from '../../components/utils/override-static';
 import { readPasteFill } from '../../components/modules/paste/paste-fill';
+import { todoMetaFields, type TodoAssignee } from '../../shared/todo-meta';
 
 /** A moved() event that may carry the neighbours of an index move core no longer makes. */
 type IndexMoveEvent = MoveEvent & { [INDEX_MOVE_NEIGHBOURS]?: IndexMoveNeighbours; [REPARENT_IN_PLACE]?: true; [REPLAYED_ORDER]?: true };
@@ -805,6 +806,24 @@ export class ListItem implements BlockTool {
         this.block?.dispatchChange();
       },
     });
+  }
+
+  /**
+   * Sets a to-do's assignees or due date; core calls it from the box's pickers and "@".
+   * A key left out stays, `null` or `[]` clears it. The caller dispatches the change.
+   */
+  public setTodoMeta(params: { assignees?: TodoAssignee[]; addAssignee?: string; due?: string | null }): void {
+    if (this._data.style !== 'checklist') {
+      return;
+    }
+    const current = this._data.assignees ?? [];
+    const assignees = params.addAssignee === undefined
+      ? params.assignees ?? current
+      : [...current, { id: params.addAssignee }];
+    const due = params.due === undefined ? this._data.due : params.due;
+    const { assignees: _assignees, due: _due, ...rest } = this._data;
+
+    this._data = { ...rest, ...todoMetaFields('checklist', assignees, due) };
   }
 
   public merge(data: ListItemData): void {

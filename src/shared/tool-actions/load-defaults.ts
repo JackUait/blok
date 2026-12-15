@@ -1,4 +1,5 @@
 import type { DatabaseSavedAutomations } from '../database/types';
+import { todoMetaFields } from '../todo-meta';
 
 /*
  * Values a tool fills on load and saves. The tool and its ToolRuntime.normalize both read
@@ -56,7 +57,7 @@ export const LOAD_DEFAULT_FILLS: ReadonlySet<(data: Record<string, unknown>) => 
 ]);
 
 export const normalizeList = (data: Record<string, unknown>): Record<string, unknown> => {
-  const { checked, start, ...rest } = data;
+  const { checked, start, assignees, due, ...rest } = data;
 
-  return { ...rest, ...listItemSavedFlags(rest.style, checked, start) };
+  return { ...rest, ...listItemSavedFlags(rest.style, checked, start), ...todoMetaFields(rest.style, assignees, due) };
 };

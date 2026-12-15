@@ -15,6 +15,12 @@ export const LIST_DATA = {
     depth: { type: 'integer', minimum: 1, description: 'Nesting level. Omitted at root.' },
     textColor: { type: 'string', description: 'Text color preset name, e.g. "red".' },
     backgroundColor: { type: 'string', description: 'Background color preset name.' },
+    assignees: {
+      type: 'array',
+      description: 'A to-do\'s assignees, by person id. Only kept for style "checklist".',
+      items: { type: 'object', required: ['id'], additionalProperties: false, properties: { id: { type: 'string', minLength: 1 } } },
+    },
+    due: { type: 'string', description: 'A to-do\'s due date, "YYYY-MM-DD". Only kept for style "checklist".' },
   },
 };
 

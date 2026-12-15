@@ -4,6 +4,7 @@
  * Extracted from ListItem for better organization.
  */
 
+import { todoMetaFields } from '../../shared/todo-meta';
 import type { ListItemConfig, ListItemData, ListItemStyle } from './types';
 
 /**
@@ -175,6 +176,7 @@ export const normalizeListItemData = (
       ...(start !== undefined ? { start } : {}),
       ...(typeof data.textColor === 'string' ? { textColor: data.textColor } : {}),
       ...(typeof data.backgroundColor === 'string' ? { backgroundColor: data.backgroundColor } : {}),
+      ...todoMetaFields(style, data.assignees, data.due),
     };
   }
 

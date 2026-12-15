@@ -4,6 +4,7 @@
 
 import type { BlockToolData } from '../../../types';
 import type { BlockColorData } from '../../components/shared/block-color';
+import type { TodoAssignee } from '../../shared/todo-meta';
 
 /**
  * List item styles
@@ -24,6 +25,10 @@ export interface ListItemData extends BlockToolData, BlockColorData {
   start?: number;
   /** Nesting depth level (0 = root, 1 = first indent, etc.) */
   depth?: number;
+  /** A to-do's assignees. Only a checklist item keeps them. */
+  assignees?: TodoAssignee[];
+  /** A to-do's due date, as the date picker stores it: "2026-12-24". Only a checklist item keeps it. */
+  due?: string;
 }
 
 /**

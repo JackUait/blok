@@ -146,7 +146,7 @@ const savedData: Record<string, Record<string, unknown>> = {
   })(),
 
   list: ((): Record<string, unknown> => {
-    const tool = new List(options({ text: 'Item', style: 'checklist', checked: true, start: 3, depth: 2, textColor: 'red', backgroundColor: 'blue' }));
+    const tool = new List(options({ text: 'Item', style: 'checklist', checked: true, start: 3, depth: 2, textColor: 'red', backgroundColor: 'blue', assignees: [{ id: 'u1' }], due: '2026-12-24' }));
 
     tool.render();
 

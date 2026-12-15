@@ -22,6 +22,10 @@ export interface ListData extends BlockToolData {
   start?: number;
   /** Nesting depth level (0 = root, 1 = first indent, etc.) */
   depth?: number;
+  /** A to-do's assignees, by person id (`people` in the editor config). Only a checklist item keeps them. */
+  assignees?: Array<{ id: string }>;
+  /** A to-do's due date, as the date picker stores it: "2026-12-24". Only a checklist item keeps it. */
+  due?: string;
 }
 
 /**
@@ -39,6 +43,10 @@ export interface ListToolData extends BlockToolData {
   start?: number;
   /** Nesting depth level (0 = root, 1 = first indent, etc.) */
   depth?: number;
+  /** A to-do's assignees, by person id (`people` in the editor config). Only a checklist item keeps them. */
+  assignees?: Array<{ id: string }>;
+  /** A to-do's due date, as the date picker stores it: "2026-12-24". Only a checklist item keeps it. */
+  due?: string;
 }
 
 /**

@@ -6,6 +6,7 @@
 
 import { stripFakeBackgroundElements } from '../../components/utils';
 import { listItemSavedFlags } from '../../shared/tool-actions/load-defaults';
+import { todoMetaFields } from '../../shared/todo-meta';
 
 import { applyChecklistCheckedState, buildListItem } from './dom-builder';
 import type { ListItemStyle, ListItemData } from './types';
@@ -100,6 +101,7 @@ export const saveListItem = (
     ...listItemSavedFlags(data.style, data.checked, data.start),
     ...(data.textColor ? { textColor: data.textColor } : {}),
     ...(data.backgroundColor ? { backgroundColor: data.backgroundColor } : {}),
+    ...todoMetaFields(data.style, data.assignees, data.due),
   };
 
   const effectiveDepth = depth ?? data.depth ?? 0;
@@ -144,9 +146,11 @@ export const setListItemData = (
   // Handle depth explicitly: if depth is not in newData, it means 0 (default)
   const depthOrDefault = 'depth' in newData ? newData.depth : 0;
 
+  const { assignees, due, ...rest } = newData;
   const updatedData: ListItemData = {
-    ...newData,
+    ...rest,
     depth: depthOrDefault,
+    ...todoMetaFields(newStyle, assignees, due),
   };
 
   // Update text content

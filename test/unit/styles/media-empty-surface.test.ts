@@ -185,3 +185,13 @@ describe('cover picker: the popover is the surface (CSS)', () => {
     expect(decl('.blok-audio-cover-picker[data-surface="ink-well"]', 'width')).toBe('max-content');
   });
 });
+
+describe('media empty state and a text drag', () => {
+  it('keeps its own words out of a text selection passing over it, as Notion does', () => {
+    expect(decl('.blok-media-empty', 'user-select')).toBe('none');
+  });
+
+  it('still lets the link field select its own text', () => {
+    expect(decl('.blok-media-empty input', 'user-select')).toBe('text');
+  });
+});

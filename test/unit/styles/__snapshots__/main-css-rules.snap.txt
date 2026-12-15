@@ -33699,6 +33699,11 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   container-type: inline-size;
   color: var(--blok-text-secondary);
   font-family: var(--blok-font-family, var(--blok-font-sans));
+  user-select: none;
+}
+
+.blok-media-empty input {
+  user-select: text;
 }
 
 .blok-media-empty__card {

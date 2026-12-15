@@ -10,7 +10,10 @@
   container-type: inline-size;
   color: var(--blok-text-secondary);
   font-family: var(--blok-font-family, var(--blok-font-sans));
+  /* Chrome, not content: a text drag passing over it selects none of its words (Notion). */
+  user-select: none;
 }
+.blok-media-empty input { user-select: text; }
 
 .blok-media-empty__card {
   position: relative;

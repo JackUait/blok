@@ -112,6 +112,7 @@
   "tools.header.toggleHeading5": "收合標題 5",
   "tools.header.toggleHeading6": "收合標題 6",
   "tools.list.placeholder": "清單",
+  "tools.list.todoPlaceholder": "輸入 @ 以指派或新增截止日期",
   "tools.paragraph.placeholder": "輸入內容，或按 / 選擇工具",
   "tools.paragraph.placeholderAi": "按「空白鍵」使用 AI，或按「/」使用指令",
   "tools.toggle.placeholder": "收合區塊",

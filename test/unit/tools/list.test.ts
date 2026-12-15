@@ -779,6 +779,26 @@ describe('List Tool - setReadOnly', () => {
     expect(checkbox.disabled).toBe(false);
   });
 
+  it('gives a to-do Notion\'s placeholder and keeps "List" for bullets', () => {
+    const todo = new List(createListOptions({ text: '', style: 'checklist' })).render();
+    const bullet = new List(createListOptions({ text: '', style: 'unordered' })).render();
+
+    expect(todo.querySelector('[data-blok-testid="list-checklist-content"]')?.getAttribute('data-blok-placeholder-active'))
+      .toBe('Type @ to assign or add a due date');
+    expect(bullet.querySelector('[data-blok-testid="list-content-container"]')?.getAttribute('data-placeholder')).toBe('List');
+  });
+
+  it('keeps a to-do\'s placeholder focus-only after leaving read-only', () => {
+    const list = new List(createListOptions({ text: '', style: 'checklist' }));
+    const content = list.render().querySelector('[data-blok-testid="list-checklist-content"]') as HTMLElement;
+
+    list.setReadOnly(true);
+    list.setReadOnly(false);
+
+    expect(content.hasAttribute('data-placeholder')).toBe(false);
+    expect(content.getAttribute('data-blok-placeholder-active')).toBe('Type @ to assign or add a due date');
+  });
+
   it('removes placeholder attribute when entering readonly', () => {
     const options = createListOptions({ text: '', style: 'unordered' });
     const list = new List(options);

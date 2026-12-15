@@ -120,6 +120,7 @@
   "tools.header.toggleHeading5": "Nagłówek zwijany 5",
   "tools.header.toggleHeading6": "Nagłówek zwijany 6",
   "tools.list.placeholder": "Lista",
+  "tools.list.todoPlaceholder": "Wpisz @, aby przypisać lub dodać termin",
   "tools.paragraph.placeholder": "Napisz coś lub naciśnij /, aby wybrać narzędzie",
   "tools.paragraph.placeholderAi": "Naciśnij „spację”, aby użyć AI, lub „/”, aby wyświetlić polecenia",
   "tools.toggle.placeholder": "Blok zwijany",

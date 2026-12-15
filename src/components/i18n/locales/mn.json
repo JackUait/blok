@@ -120,6 +120,7 @@
   "tools.header.toggleHeading5": "Эвхдэг гарчиг 5",
   "tools.header.toggleHeading6": "Эвхдэг гарчиг 6",
   "tools.list.placeholder": "Жагсаалт",
+  "tools.list.todoPlaceholder": "Хариуцагч оноох эсвэл эцсийн хугацаа нэмэхийн тулд @ бичнэ үү",
   "tools.paragraph.placeholder": "Ямар нэг зүйл бичнэ үү эсвэл хэрэгсэл сонгохын тулд / товчийг дарна уу",
   "tools.paragraph.placeholderAi": "AI-д «зай», командад «/» товчийг дарна уу",
   "tools.toggle.placeholder": "Эвхмэл",

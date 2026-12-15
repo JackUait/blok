@@ -108,6 +108,7 @@
   "tools.header.toggleHeading5": "Toggle na pamagat 5",
   "tools.header.toggleHeading6": "Toggle na pamagat 6",
   "tools.list.placeholder": "Listahan",
+  "tools.list.todoPlaceholder": "I-type ang @ para mag-assign o magdagdag ng due date",
   "tools.paragraph.placeholder": "Sumulat ng kahit ano o pindutin ang / para pumili ng tool",
   "tools.paragraph.placeholderAi": "Pindutin ang “space” para sa AI o “/” para sa mga command",
   "tools.toggle.placeholder": "Toggle",

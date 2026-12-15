@@ -120,6 +120,7 @@
   "tools.header.toggleHeading5": "Sutraukiama antraštė 5",
   "tools.header.toggleHeading6": "Sutraukiama antraštė 6",
   "tools.list.placeholder": "Sąrašas",
+  "tools.list.todoPlaceholder": "Įveskite @, kad priskirtumėte arba pridėtumėte terminą",
   "blockSettings.delete": "Ištrinti",
   "blockSettings.duplicate": "Dubliuoti",
   "blockSettings.duplicateWithContent": "Dubliuoti su turiniu",

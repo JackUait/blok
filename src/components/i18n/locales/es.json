@@ -120,6 +120,7 @@
   "tools.header.toggleHeading5": "Encabezado desplegable 5",
   "tools.header.toggleHeading6": "Encabezado desplegable 6",
   "tools.list.placeholder": "Lista",
+  "tools.list.todoPlaceholder": "Escribe @ para asignar o añadir una fecha límite",
   "tools.paragraph.placeholder": "Escribe algo o pulsa / para elegir una herramienta",
   "tools.paragraph.placeholderAi": "Pulsa «espacio» para la IA o «/» para comandos",
   "tools.toggle.placeholder": "Desplegable",

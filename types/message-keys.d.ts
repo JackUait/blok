@@ -2900,6 +2900,7 @@ export type BlokMessageKey =
   | 'tools.linkPaste.mention'
   | 'tools.linkPaste.plain'
   | 'tools.list.placeholder'
+  | 'tools.list.todoPlaceholder'
   | 'tools.marker.background'
   | 'tools.marker.default'
   | 'tools.marker.textColor'

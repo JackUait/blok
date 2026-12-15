@@ -108,6 +108,7 @@
   "tools.header.toggleHeading5": "ຫົວຂໍ້ພັບ 5",
   "tools.header.toggleHeading6": "ຫົວຂໍ້ພັບ 6",
   "tools.list.placeholder": "ລາຍການ",
+  "tools.list.todoPlaceholder": "ພິມ @ ເພື່ອມອບໝາຍ ຫຼື ເພີ່ມວັນຄົບກຳນົດ",
   "blockSettings.delete": "ລຶບ",
   "blockSettings.duplicate": "ເຮັດສຳເນົາ",
   "blockSettings.duplicateWithContent": "ເຮັດສຳເນົາພ້ອມເນື້ອຫາ",

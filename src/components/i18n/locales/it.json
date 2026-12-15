@@ -120,6 +120,7 @@
   "tools.header.toggleHeading5": "Titolo a scomparsa 5",
   "tools.header.toggleHeading6": "Titolo a scomparsa 6",
   "tools.list.placeholder": "Elenco",
+  "tools.list.todoPlaceholder": "Digita @ per assegnare o aggiungere una scadenza",
   "tools.paragraph.placeholder": "Scrivi qualcosa o premi / per selezionare uno strumento",
   "tools.paragraph.placeholderAi": "Premi «spazio» per l’IA o «/» per i comandi",
   "tools.toggle.placeholder": "Elenco a scomparsa",

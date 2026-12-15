@@ -22,7 +22,7 @@ import {
   setListItemData,
   mergeListItemData,
 } from './block-operations';
-import { PLACEHOLDER_KEY, TOOL_NAME } from './constants';
+import { PLACEHOLDER_KEY, TODO_PLACEHOLDER_KEY, TOOL_NAME } from './constants';
 import { getContentOffset } from './content-offset';
 import { applyChecklistCheckedState, applyListItemColor } from './dom-builder';
 import { parseHTML } from './content-operations';
@@ -161,7 +161,7 @@ export class ListItem implements BlockTool {
   }
 
   private get placeholder(): string {
-    return this.api.i18n.t(PLACEHOLDER_KEY);
+    return this.api.i18n.t(this._data.style === 'checklist' ? TODO_PLACEHOLDER_KEY : PLACEHOLDER_KEY);
   }
 
   private setupItemPlaceholder(element: HTMLElement): void {
@@ -261,7 +261,7 @@ export class ListItem implements BlockTool {
       }
 
       if (content) {
-        this.placeholderCleanup = setupPlaceholder(content, this.placeholder);
+        this.setupItemPlaceholder(content);
       }
     }
   }

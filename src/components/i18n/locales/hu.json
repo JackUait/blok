@@ -120,6 +120,7 @@
   "tools.header.toggleHeading5": "Összecsukható címsor 5",
   "tools.header.toggleHeading6": "Összecsukható címsor 6",
   "tools.list.placeholder": "Lista",
+  "tools.list.todoPlaceholder": "Írjon @-ot a hozzárendeléshez vagy határidő hozzáadásához",
   "tools.paragraph.placeholder": "Írjon valamit, vagy nyomja meg a / billentyűt egy eszköz kiválasztásához",
   "tools.paragraph.placeholderAi": "Nyomja meg a „szóköz” billentyűt az MI-hez, vagy a „/” billentyűt a parancsokhoz",
   "tools.toggle.placeholder": "Összecsukható lista",

@@ -120,6 +120,7 @@
   "tools.header.toggleHeading5": "Vikbar rubrik 5",
   "tools.header.toggleHeading6": "Vikbar rubrik 6",
   "tools.list.placeholder": "Lista",
+  "tools.list.todoPlaceholder": "Skriv @ för att tilldela eller lägga till ett förfallodatum",
   "tools.paragraph.placeholder": "Skriv något eller tryck / för att välja ett verktyg",
   "tools.paragraph.placeholderAi": "Tryck på ”blanksteg” för AI eller ”/” för kommandon",
   "tools.toggle.placeholder": "Vikbar lista",

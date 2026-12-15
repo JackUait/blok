@@ -120,6 +120,7 @@
   "tools.header.toggleHeading5": "Склопиви наслов 5",
   "tools.header.toggleHeading6": "Склопиви наслов 6",
   "tools.list.placeholder": "Листа",
+  "tools.list.todoPlaceholder": "Унесите @ да доделите или додате рок",
   "tools.paragraph.placeholder": "Напишите нешто или притисните / да бисте изабрали алатку",
   "tools.paragraph.placeholderAi": "Притисните „размак“ за ВИ или „/“ за команде",
   "tools.toggle.placeholder": "Склопива листа",

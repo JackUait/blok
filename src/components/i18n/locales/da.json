@@ -120,6 +120,7 @@
   "tools.header.toggleHeading5": "Sammenklappelig overskrift 5",
   "tools.header.toggleHeading6": "Sammenklappelig overskrift 6",
   "tools.list.placeholder": "Liste",
+  "tools.list.todoPlaceholder": "Skriv @ for at tildele eller tilføje en forfaldsdato",
   "tools.paragraph.placeholder": "Skriv noget, eller tryk på / for at vælge et værktøj",
   "tools.paragraph.placeholderAi": "Tryk på »mellemrum« for AI eller »/« for kommandoer",
   "tools.toggle.placeholder": "Sammenklappelig liste",

@@ -120,6 +120,7 @@
   "tools.header.toggleHeading5": "يىغىلما ماۋزۇ 5",
   "tools.header.toggleHeading6": "يىغىلما ماۋزۇ 6",
   "tools.list.placeholder": "تىزىملىك",
+  "tools.list.todoPlaceholder": "تەقسىملەش ياكى ئاخىرقى مۆھلەت قوشۇش ئۈچۈن @ نى يېزىڭ",
   "tools.paragraph.placeholder": "بىر نەرسە يېزىڭ ياكى / نى بېسىپ قورال تاللاڭ",
   "tools.paragraph.placeholderAi": "AI ئۈچۈن «بوشلۇق» نى، بۇيرۇقلار ئۈچۈن «/» نى بېسىڭ",
   "tools.toggle.placeholder": "يىغىلما",

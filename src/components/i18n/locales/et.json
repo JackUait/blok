@@ -120,6 +120,7 @@
   "tools.header.toggleHeading5": "Avatav pealkiri 5",
   "tools.header.toggleHeading6": "Avatav pealkiri 6",
   "tools.list.placeholder": "Loend",
+  "tools.list.todoPlaceholder": "Sisesta @, et määrata täitja või lisada tähtaeg",
   "tools.paragraph.placeholder": "Kirjuta midagi või vajuta tööriista valimiseks klahvi /",
   "tools.paragraph.placeholderAi": "Vajuta tehisintellekti jaoks „tühikut“ või käskude jaoks „/“",
   "tools.toggle.placeholder": "Avatav",

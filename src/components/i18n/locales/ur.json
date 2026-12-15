@@ -120,6 +120,7 @@
   "tools.header.toggleHeading5": "ٹوگل عنوان 5",
   "tools.header.toggleHeading6": "ٹوگل عنوان 6",
   "tools.list.placeholder": "فہرست",
+  "tools.list.todoPlaceholder": "تفویض کرنے یا آخری تاریخ شامل کرنے کے لیے @ ٹائپ کریں",
   "blockSettings.delete": "حذف کریں",
   "blockSettings.duplicate": "نقل بنائیں",
   "blockSettings.duplicateWithContent": "مواد کے ساتھ نقل بنائیں",

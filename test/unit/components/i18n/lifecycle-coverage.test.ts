@@ -307,7 +307,7 @@ const getLifecycle = (): ReturnType<typeof deriveLifecycle> => {
 };
 
 describe('current English catalog lifecycle coverage', () => {
-  it('rebuilds a disjoint 2274 + 143 + 633 + 13 closure for all 3063 keys', () => {
+  it('rebuilds a disjoint 2275 + 143 + 633 + 13 closure for all 3064 keys', () => {
     const { lifecycle } = getLifecycle();
     const counts = Object.fromEntries(
       ([
@@ -321,7 +321,7 @@ describe('current English catalog lifecycle coverage', () => {
       ])
     );
 
-    expect(lifecycle.size).toBe(3063);
+    expect(lifecycle.size).toBe(3064);
     expect(counts).toEqual({
       // tools.callout.editIcon moved finite-dynamic -> executable-literal when
       // the callout emoji button stopped being named by the emoji glyph and
@@ -614,7 +614,8 @@ describe('current English catalog lifecycle coverage', () => {
       // +4: the breadcrumb's name, preview caption, "…" label and loading label, by literal.
       // +1: the breadcrumb navigator's Views section label, by literal.
       // +2: the "@" menu's Guest badge and the person card's local time (tools.page.mentionGuest, mentionLocalTime), by literal.
-      'executable-literal': 2274,
+      // +1: a to-do's placeholder (tools.list.todoPlaceholder), by literal.
+      'executable-literal': 2275,
       // +10: the tabs block calls its 9 tools.tabs.* keys and toolbox.preview.tabs by literal.
       // toolNames.page moved here from finite-dynamic when the page-reference picker called it directly.
       // -5: tools.video.back/on/off/speedDecrease/speedIncrease left i18nLabel

@@ -12,7 +12,8 @@ namespace Blok.Server.AspNetCore.Tests.Collab;
 /// A frame RFC 6455 refuses is closed 1002 by the runtime's WebSocket. Its
 /// close frame only reaches Kestrel's output pipe, and the transport writes
 /// it to the wire later. Real Kestrel, with every write held back, so that
-/// gap is always wide.
+/// gap is always wide. The server's timers wait for the test, so its grace
+/// never runs out before the slow wire has written the close.
 /// </summary>
 public sealed class SyncProtocolFaultCloseTests
 {
@@ -21,9 +22,14 @@ public sealed class SyncProtocolFaultCloseTests
   [Fact]
   public async Task APingOver125BytesIsClosed1002BehindASlowWire()
   {
+    var clock = new HeldTimers();
     await using var app = await SyncApp.StartAsync(
-        services: services => services.Configure<KestrelServerOptions>(kestrel =>
-            kestrel.ConfigureEndpointDefaults(listen => listen.Use(DelayWrites))),
+        services: services =>
+        {
+          services.AddSingleton<TimeProvider>(clock);
+          services.Configure<KestrelServerOptions>(kestrel =>
+              kestrel.ConfigureEndpointDefaults(listen => listen.Use(DelayWrites)));
+        },
         kestrel: true);
     var server = new Uri(app.App.Urls.Single());
     using var peer = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
@@ -36,6 +42,10 @@ public sealed class SyncProtocolFaultCloseTests
     await peer.SendAsync(ping.ToArray());
 
     Assert.Equal(1002, await CloseStatusAsync(peer));
+
+    // The grace, not the peer, ends the faulted socket.
+    clock.Release();
+    await EndsAsync(peer);
   }
 
   /// <summary>A close the member sends itself crosses the same slow wire, so the test above can pass.</summary>
@@ -171,6 +181,22 @@ public sealed class SyncProtocolFaultCloseTests
     }
   }
 
+  /// <summary>Waits for the stream to end or reset; past the deadline it throws.</summary>
+  private static async Task EndsAsync(Socket peer)
+  {
+    var buffer = new byte[4096];
+
+    try
+    {
+      while (await peer.ReceiveAsync(buffer, Deadline.Token()) > 0)
+      {
+      }
+    }
+    catch (SocketException)
+    {
+    }
+  }
+
   /// <summary>Walks unmasked server frames; every frame here is under 126 bytes.</summary>
   private static int? CloseStatusIn(List<byte> bytes)
   {
@@ -195,6 +221,94 @@ public sealed class SyncProtocolFaultCloseTests
     }
 
     return null;
+  }
+
+  /// <summary>Reads the system clock, but starts no timer until <see cref="Release"/>.</summary>
+  private sealed class HeldTimers : TimeProvider
+  {
+    private readonly Lock guard = new();
+    private readonly List<HeldTimer> timers = [];
+    private bool released;
+
+    public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+    {
+      var timer = new HeldTimer(callback, state, dueTime, period);
+
+      lock (guard)
+      {
+        if (!released)
+        {
+          timers.Add(timer);
+
+          return timer;
+        }
+      }
+
+      timer.Start();
+
+      return timer;
+    }
+
+    internal void Release()
+    {
+      HeldTimer[] held;
+
+      lock (guard)
+      {
+        released = true;
+        held = [.. timers];
+      }
+
+      foreach (var timer in held)
+      {
+        timer.Start();
+      }
+    }
+  }
+
+  private sealed class HeldTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period) : ITimer
+  {
+    private readonly Lock guard = new();
+    private ITimer? running;
+    private bool disposed;
+
+    internal void Start()
+    {
+      lock (guard)
+      {
+        if (!disposed && running is null)
+        {
+          running = TimeProvider.System.CreateTimer(callback, state, dueTime, period);
+        }
+      }
+    }
+
+    public bool Change(TimeSpan due, TimeSpan every)
+    {
+      lock (guard)
+      {
+        dueTime = due;
+        period = every;
+
+        return running?.Change(due, every) ?? !disposed;
+      }
+    }
+
+    public void Dispose()
+    {
+      lock (guard)
+      {
+        disposed = true;
+        running?.Dispose();
+      }
+    }
+
+    public ValueTask DisposeAsync()
+    {
+      Dispose();
+
+      return ValueTask.CompletedTask;
+    }
   }
 
   private sealed class DuplexPipe(PipeReader input, PipeWriter output) : IDuplexPipe

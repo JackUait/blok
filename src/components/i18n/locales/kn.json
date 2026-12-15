@@ -325,6 +325,8 @@
   "tools.page.mentionNewPageIn": "ಹೊಸ “{query}” ಪುಟ ಇದರಲ್ಲಿ…",
   "tools.page.mentionAddSubPage": "ಹೊಸ ಉಪಪುಟ ಸೇರಿಸಿ",
   "tools.page.mentionAddPageIn": "ಹೊಸ ಪುಟವನ್ನು ಇದರಲ್ಲಿ ಸೇರಿಸಿ…",
+  "tools.page.mentionGuest": "ಅತಿಥಿ",
+  "tools.page.mentionLocalTime": "ಸ್ಥಳೀಯ ಸಮಯ {time}",
   "tools.page.moreResults_one": "ಇನ್ನೂ {count} ಫಲಿತಾಂಶ",
   "tools.page.moreResults_other": "ಇನ್ನೂ {count} ಫಲಿತಾಂಶಗಳು",
   "tools.page.searching": "ಹುಡುಕಲಾಗುತ್ತಿದೆ…",

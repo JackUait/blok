@@ -305,6 +305,8 @@
   "tools.page.mentionNewPageIn": "Nueva página «{query}» en…",
   "tools.page.mentionAddSubPage": "Añadir nueva subpágina",
   "tools.page.mentionAddPageIn": "Añadir nueva página en…",
+  "tools.page.mentionGuest": "Invitado",
+  "tools.page.mentionLocalTime": "{time} hora local",
   "tools.page.moreResults_one": "{count} resultado más",
   "tools.page.moreResults_many": "{count} de resultados más",
   "tools.page.moreResults_other": "{count} resultados más",

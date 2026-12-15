@@ -44,6 +44,7 @@ export const BLOK_EDITOR_CONFIG_KEYS = [
   'scrollToBlock',
   'user',
   'resolveUser',
+  'people',
   'notifierPosition',
   'notifier',
   'width',

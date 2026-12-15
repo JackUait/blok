@@ -325,6 +325,8 @@
   "tools.page.mentionNewPageIn": "စာမျက်နှာအသစ် “{query}” ကို ထည့်မည့်နေရာ…",
   "tools.page.mentionAddSubPage": "စာမျက်နှာခွဲအသစ် ထည့်ပါ",
   "tools.page.mentionAddPageIn": "စာမျက်နှာအသစ် ထည့်မည့်နေရာ…",
+  "tools.page.mentionGuest": "ဧည့်သည်",
+  "tools.page.mentionLocalTime": "ဒေသစံတော်ချိန် {time}",
   "tools.page.moreResults_one": "နောက်ထပ် ရလဒ် {count} ခု",
   "tools.page.moreResults_other": "နောက်ထပ် ရလဒ် {count} ခု",
   "tools.page.searching": "ရှာနေသည်…",

@@ -8,6 +8,7 @@ import {I18nConfig} from './i18n-config';
 import { BlockMutationEvent } from '../events/block';
 import type { BlockMigrations } from '../migrate';
 import type { UserInfo } from './user-info';
+import type { MentionPeople } from './people';
 import type { BlokUploader } from './uploader';
 import type { ManifestOverrides } from '../tool-manifest';
 import type { AgentAssistantConfig } from '../api/agent';
@@ -1435,6 +1436,14 @@ export interface BlokMountOptions {
      */
     versionHistory?: AgentVersionHistory;
   };
+
+  /**
+   * The people "@" can mention in text. With it, the "@" menu gets a People
+   * section; a picked person becomes a chip that shows the current name, a
+   * profile card on hover, and calls `open` on a click. Without it, "@"
+   * offers no people.
+   */
+  people?: MentionPeople;
 
   /**
    * Resolves a user ID to display information.

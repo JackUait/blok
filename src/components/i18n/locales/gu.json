@@ -305,6 +305,8 @@
   "tools.page.mentionNewPageIn": "નવું “{query}” પૃષ્ઠ આમાં…",
   "tools.page.mentionAddSubPage": "નવું પેટા-પૃષ્ઠ ઉમેરો",
   "tools.page.mentionAddPageIn": "નવું પૃષ્ઠ આમાં ઉમેરો…",
+  "tools.page.mentionGuest": "અતિથિ",
+  "tools.page.mentionLocalTime": "સ્થાનિક સમય {time}",
   "tools.page.moreResults_one": "{count} વધુ પરિણામ",
   "tools.page.moreResults_other": "{count} વધુ પરિણામો",
   "tools.page.searching": "શોધી રહ્યાં છીએ…",

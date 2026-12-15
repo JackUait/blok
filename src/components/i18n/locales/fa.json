@@ -305,6 +305,8 @@
   "tools.page.mentionNewPageIn": "صفحه جدید «{query}» در…",
   "tools.page.mentionAddSubPage": "افزودن زیرصفحه جدید",
   "tools.page.mentionAddPageIn": "افزودن صفحه جدید در…",
+  "tools.page.mentionGuest": "مهمان",
+  "tools.page.mentionLocalTime": "{time} به وقت محلی",
   "tools.page.moreResults_one": "{count} نتیجه دیگر",
   "tools.page.moreResults_other": "{count} نتیجه دیگر",
   "tools.page.searching": "در حال جستجو…",

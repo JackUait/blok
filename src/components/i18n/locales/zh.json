@@ -305,6 +305,8 @@
   "tools.page.mentionNewPageIn": "新页面“{query}”，添加到…",
   "tools.page.mentionAddSubPage": "添加新子页面",
   "tools.page.mentionAddPageIn": "添加新页面到…",
+  "tools.page.mentionGuest": "访客",
+  "tools.page.mentionLocalTime": "当地时间 {time}",
   "tools.page.moreResults_one": "还有 {count} 个结果",
   "tools.page.moreResults_other": "还有 {count} 个结果",
   "tools.page.searching": "正在搜索…",

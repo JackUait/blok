@@ -44,12 +44,13 @@ export const HOVER_FIXTURES: HoverFixture[] = [
       id,
       type: 'paragraph',
       data: {
-        text: 'See <a data-blok-page-id="roadmap">Roadmap</a> on <time data-blok-date="2026-12-12">December 12, 2026</time>, <span data-latex="x^2">x^2</span>, <code>code</code> and <a href="https://example.com/">a link</a> end',
+        text: 'See <a data-blok-page-id="roadmap">Roadmap</a> on <time data-blok-date="2026-12-12">December 12, 2026</time> with <span data-blok-person="u-ada">@Ada</span>, <span data-latex="x^2">x^2</span>, <code>code</code> and <a href="https://example.com/">a link</a> end',
       },
     }],
     parts: [
       { name: 'page mention', hover: 'a[data-blok-page-id]', paint: 'mention' },
       { name: 'date mention', hover: 'time[data-blok-date]', paint: 'none' },
+      { name: 'person mention', hover: 'span[data-blok-person]', paint: 'none' },
       { name: 'inline equation', hover: 'span[data-latex]', paint: 'none' },
       { name: 'inline code', hover: 'code', paint: 'none' },
       { name: 'plain link', hover: 'a[href^="https"]', paint: 'none' },

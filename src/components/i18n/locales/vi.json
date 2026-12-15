@@ -305,6 +305,8 @@
   "tools.page.mentionNewPageIn": "Trang mới “{query}” trong…",
   "tools.page.mentionAddSubPage": "Thêm trang con mới",
   "tools.page.mentionAddPageIn": "Thêm trang mới vào…",
+  "tools.page.mentionGuest": "Khách",
+  "tools.page.mentionLocalTime": "{time} giờ địa phương",
   "tools.page.moreResults_one": "Thêm {count} kết quả",
   "tools.page.moreResults_other": "Thêm {count} kết quả",
   "tools.page.searching": "Đang tìm…",

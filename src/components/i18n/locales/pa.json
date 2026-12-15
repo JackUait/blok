@@ -305,6 +305,8 @@
   "tools.page.mentionNewPageIn": "ਨਵਾਂ “{query}” ਪੰਨਾ ਇਸ ਵਿੱਚ…",
   "tools.page.mentionAddSubPage": "ਨਵਾਂ ਉਪ-ਪੰਨਾ ਸ਼ਾਮਲ ਕਰੋ",
   "tools.page.mentionAddPageIn": "ਨਵਾਂ ਪੰਨਾ ਇਸ ਵਿੱਚ ਸ਼ਾਮਲ ਕਰੋ…",
+  "tools.page.mentionGuest": "ਮਹਿਮਾਨ",
+  "tools.page.mentionLocalTime": "ਸਥਾਨਕ ਸਮਾਂ {time}",
   "tools.page.moreResults_one": "{count} ਹੋਰ ਨਤੀਜਾ",
   "tools.page.moreResults_other": "{count} ਹੋਰ ਨਤੀਜੇ",
   "tools.page.searching": "ਖੋਜ ਜਾਰੀ ਹੈ…",

@@ -305,6 +305,8 @@
   "tools.page.mentionNewPageIn": "కొత్త “{query}” పేజీ దీనిలో…",
   "tools.page.mentionAddSubPage": "కొత్త ఉప పేజీని జోడించండి",
   "tools.page.mentionAddPageIn": "కొత్త పేజీని దీనిలో జోడించండి…",
+  "tools.page.mentionGuest": "అతిథి",
+  "tools.page.mentionLocalTime": "స్థానిక సమయం {time}",
   "tools.page.moreResults_one": "మరో {count} ఫలితం",
   "tools.page.moreResults_other": "మరో {count} ఫలితాలు",
   "tools.page.searching": "వెతుకుతోంది…",

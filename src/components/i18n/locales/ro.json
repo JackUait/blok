@@ -305,6 +305,8 @@
   "tools.page.mentionNewPageIn": "Pagină nouă „{query}” în…",
   "tools.page.mentionAddSubPage": "Adaugă o subpagină nouă",
   "tools.page.mentionAddPageIn": "Adaugă o pagină nouă în…",
+  "tools.page.mentionGuest": "Invitat",
+  "tools.page.mentionLocalTime": "{time} ora locală",
   "tools.page.moreResults_one": "Încă {count} rezultat",
   "tools.page.moreResults_few": "Încă {count} rezultate",
   "tools.page.moreResults_other": "Încă {count} de rezultate",

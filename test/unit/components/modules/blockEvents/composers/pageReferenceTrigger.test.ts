@@ -285,6 +285,70 @@ describe('PageReferenceTrigger', () => {
     });
   });
 
+  describe('people', () => {
+    const withPeople = (text: string, pages = true): { block: Block; trigger: PageReferenceTrigger } => {
+      const { block, modules } = setup(text);
+      const known = [
+        { id: 'u2', name: 'Bob Stone', guest: true },
+        { id: 'u1', name: 'Ada King', email: 'ada@example.com', avatarUrl: 'https://example.com/a.png' },
+      ];
+      const people = { enabled: true, known: null as typeof known | null, me: () => 'u1', load: vi.fn(() => {
+        people.known = known;
+
+        return Promise.resolve(known);
+      }) };
+      const trigger = new PageReferenceTrigger({
+        ...modules,
+        PersonMentions: people,
+        ...(pages ? {} : { Tools: { blockTools: new Map() } }),
+      } as unknown as BlokModules);
+
+      return { block, trigger };
+    };
+    const rowTexts = (): Array<string | null> => Array.from(document.querySelectorAll('[data-blok-testid="page-picker-person"]')).map((row) => row.textContent);
+
+    it('lists people for a bare "@", the current user first, and inserts the picked one as a chip', async () => {
+      const { block, trigger } = withPeople('Ask @');
+
+      current = trigger;
+      await trigger.handleInput(inputEvent(block.currentInput as HTMLElement));
+
+      expect(document.querySelector('[data-blok-page-picker-section="people"]')?.textContent).toBe('tools.database.commentMentionPeople');
+      expect(rowTexts()).toEqual(['Ada King', 'Bob Stonetools.page.mentionGuest']);
+
+      (document.querySelectorAll<HTMLElement>('[data-blok-testid="page-picker-person"]')[1]).dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+      expect(block.currentInput?.innerHTML).toBe('Ask <span data-blok-person="u2">@Bob Stone</span>&nbsp;');
+      expect(block.dispatchChange).toHaveBeenCalledOnce();
+      expect(trigger.opened).toBe(false);
+    });
+
+    it('matches a name or an email, ignoring case', async () => {
+      const { block, trigger } = withPeople('@STON');
+
+      current = trigger;
+      await trigger.handleInput(inputEvent(block.currentInput as HTMLElement));
+      expect(rowTexts()).toEqual(['Bob Stonetools.page.mentionGuest']);
+
+      trigger.close();
+      const byEmail = withPeople('@example');
+
+      current = byEmail.trigger;
+      await byEmail.trigger.handleInput(inputEvent(byEmail.block.currentInput as HTMLElement));
+      expect(rowTexts()).toEqual(['Ada King']);
+    });
+
+    it('opens for people when the host has no page search', async () => {
+      const { block, trigger } = withPeople('@bob', false);
+
+      current = trigger;
+      await trigger.handleInput(inputEvent(block.currentInput as HTMLElement));
+
+      expect(trigger.opened).toBe(true);
+      expect(rowTexts()).toEqual(['Bob Stonetools.page.mentionGuest']);
+    });
+  });
+
   it('uses the localized page fallback for an untitled search result', async () => {
     const { block, search, trigger } = setup('@road');
 

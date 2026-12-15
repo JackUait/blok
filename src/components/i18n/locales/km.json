@@ -305,6 +305,8 @@
   "tools.page.mentionNewPageIn": "ទំព័រថ្មី «{query}» នៅក្នុង…",
   "tools.page.mentionAddSubPage": "បន្ថែមទំព័ររងថ្មី",
   "tools.page.mentionAddPageIn": "បន្ថែមទំព័រថ្មីនៅក្នុង…",
+  "tools.page.mentionGuest": "ភ្ញៀវ",
+  "tools.page.mentionLocalTime": "ម៉ោងក្នុងស្រុក {time}",
   "tools.page.moreResults_one": "លទ្ធផល {count} ទៀត",
   "tools.page.moreResults_other": "លទ្ធផល {count} ទៀត",
   "tools.page.searching": "កំពុងស្វែងរក…",

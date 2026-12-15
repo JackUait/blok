@@ -327,6 +327,8 @@
   "tools.page.mentionNewPageIn": "Jauna lapa “{query}” šeit…",
   "tools.page.mentionAddSubPage": "Pievienot jaunu apakšlapu",
   "tools.page.mentionAddPageIn": "Pievienot jaunu lapu šeit…",
+  "tools.page.mentionGuest": "Viesis",
+  "tools.page.mentionLocalTime": "{time} vietējais laiks",
   "tools.page.moreResults_zero": "Vēl {count} rezultātu",
   "tools.page.moreResults_one": "Vēl {count} rezultāts",
   "tools.page.moreResults_other": "Vēl {count} rezultāti",

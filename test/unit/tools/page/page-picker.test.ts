@@ -875,6 +875,69 @@ describe('PagePicker sections', () => {
     });
   });
 
+  describe('People section', () => {
+    const rows = options;
+    const people = (onPerson: (id: string) => void): NonNullable<Parameters<PagePicker['open']>[3]>['people'] => ({
+      label: 'People',
+      you: '{name} (You)',
+      guest: 'Guest',
+      rows: () => [
+        { id: 'u1', name: 'Ada', you: true, avatarUrl: 'https://example.com/ada.png' },
+        { id: 'u2', name: 'Bob', guest: true },
+      ],
+      onPick: onPerson,
+    });
+    const dates: NonNullable<Parameters<PagePicker['open']>[3]>['dates'] = {
+      label: 'Date',
+      rows: () => [{ key: '2026-12-12', label: 'Today' }],
+      onPick: vi.fn(),
+    };
+
+    it('lists people between the days and the pages, as Notion does, and picks one', () => {
+      const onPerson = vi.fn<(id: string) => void>();
+
+      picker.open('', anchor, onPick, { dates, people: people(onPerson) });
+      picker.startSearch('');
+      picker.setResults([{ pageId: 'p1', title: 'Topics' }]);
+
+      const sections = [...document.querySelectorAll('[data-blok-page-picker-section]')].map((node) => node.getAttribute('data-blok-page-picker-section'));
+
+      expect(sections).toEqual(['date', 'people', 'link']);
+      expect(rows().map((row) => row.textContent)).toEqual(['Today', 'Ada (You)', 'BobGuest', 'Topics']);
+
+      picker.handleKeydown(new KeyboardEvent('keydown', { key: 'ArrowDown', cancelable: true }));
+      picker.handleKeydown(new KeyboardEvent('keydown', { key: 'ArrowDown', cancelable: true }));
+      picker.handleKeydown(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
+
+      expect(onPerson).toHaveBeenCalledExactlyOnceWith('u2');
+      expect(onPick).not.toHaveBeenCalled();
+      expect(picker.opened).toBe(false);
+    });
+
+    it('shows a photo or the first letter in a round 20px avatar, and dims "(You)"', () => {
+      picker.open('', anchor, onPick, { people: people(vi.fn()) });
+      picker.startSearch('');
+      picker.setResults([]);
+
+      const [ada, bob] = rows();
+      const photo = ada?.querySelector('img');
+
+      expect(photo?.getAttribute('src')).toBe('https://example.com/ada.png');
+      expect(bob?.querySelector('[data-blok-person-initial]')?.getAttribute('data-blok-person-initial')).toBe('B');
+      expect(ada?.querySelector('[data-blok-person-you]')?.textContent).toBe(' (You)');
+      expect(ada?.querySelector('[data-blok-person-you]')?.className).toContain('text-text-secondary');
+      expect(bob?.querySelector('[data-blok-person-guest]')?.textContent).toBe('Guest');
+    });
+
+    it('leaves the section out when nobody matches', () => {
+      picker.open('zz', anchor, onPick, { people: { ...people(vi.fn()), rows: () => [] } });
+      picker.startSearch('zz');
+      picker.setResults([]);
+
+      expect(document.querySelector('[data-blok-page-picker-section="people"]')).toBeNull();
+    });
+  });
+
   describe('New page section', () => {
     let onSubPage: ReturnType<typeof vi.fn<(query: string) => Promise<void> | void>>;
     let onPageIn: ReturnType<typeof vi.fn<(query: string) => void>>;

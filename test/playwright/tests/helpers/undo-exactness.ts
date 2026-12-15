@@ -54,7 +54,9 @@ export const mountExact = async (
 
     holder.id = 'blok';
     document.body.appendChild(holder);
-    const blok = new window.Blok({ holder: 'blok', ...extra, data: { blocks: list } });
+    // A function cannot cross into the page, so `people` comes as the list itself.
+    const people = Array.isArray(extra.people) ? { people: { list: () => extra.people } } : {};
+    const blok = new window.Blok({ holder: 'blok', ...extra, ...people, data: { blocks: list } });
 
     window.blokInstance = blok;
     await blok.isReady;

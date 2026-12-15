@@ -728,6 +728,13 @@ const editor = new Blok(config);`,
           "Resolves the `lastEditedBy` user id Blok shows in the block settings footer. It may return synchronously or asynchronously. Return null for an unknown user, and Blok falls back to the name that user published to the collaborative room, or to the date alone.\n\nBlok asks at most once per id: it keeps both an answer and an \"I don't know this one\" for the editor's lifetime. A callback that throws or rejects is absorbed rather than breaking the menu, and because that is not an answer, the id is asked about again later.\n\nWiring this callback also means an unauthenticated name from the room is never shown while the lookup is still running.\n\nThe id arrives trimmed and stripped of NUL. One longer than 128 characters is refused rather than passed on.",
       },
       {
+        option: "people",
+        type: "MentionPeople",
+        default: "undefined",
+        description:
+          "The people \"@\" can mention in text, as in Notion. It is `{ list(), me?(), open?(id) }`.\n\n- `list` returns everyone the menu may offer, as `{ id, name, avatarUrl?, email?, role?, guest?, timeZone? }`. Blok asks once per editor and matches the typed text against the name and the email.\n- The \"@\" menu shows a People section after the dates. Your own row reads \"(You)\": the id comes from `me`, or `user.id` without it. A `guest` gets a Guest badge.\n- A picked person becomes a chip, saved as `<span data-blok-person=\"id\">@Name</span>`. It shows the name `list` gives now, and copies and exports as `@Name`.\n- Hovering the chip shows a profile card with the avatar, `role` and the local time in `timeZone`. Someone else's card has an Email button when `email` is set.\n- A click on the chip calls `open(id)`. Open the person's profile there.\n\nThe same object fits the database's `people` option.",
+      },
+      {
         option: "notifierPosition",
         type: "NotifierPosition",
         default: "'bottom-center'",

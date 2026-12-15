@@ -325,6 +325,8 @@
   "tools.page.mentionNewPageIn": "새 페이지 “{query}” 추가 위치…",
   "tools.page.mentionAddSubPage": "새 하위 페이지 추가",
   "tools.page.mentionAddPageIn": "새 페이지 추가 위치…",
+  "tools.page.mentionGuest": "게스트",
+  "tools.page.mentionLocalTime": "현지 시간 {time}",
   "tools.page.moreResults_one": "결과 {count}개 더 보기",
   "tools.page.moreResults_other": "결과 {count}개 더 보기",
   "tools.page.searching": "검색 중…",

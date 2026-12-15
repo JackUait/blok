@@ -305,6 +305,8 @@
   "tools.page.mentionNewPageIn": "หน้าใหม่ “{query}” ใน…",
   "tools.page.mentionAddSubPage": "เพิ่มหน้าย่อยใหม่",
   "tools.page.mentionAddPageIn": "เพิ่มหน้าใหม่ใน…",
+  "tools.page.mentionGuest": "แขก",
+  "tools.page.mentionLocalTime": "เวลาท้องถิ่น {time}",
   "tools.page.moreResults_one": "อีก {count} ผลลัพธ์",
   "tools.page.moreResults_other": "อีก {count} ผลลัพธ์",
   "tools.page.searching": "กำลังค้นหา…",

@@ -305,6 +305,8 @@
   "tools.page.mentionNewPageIn": "Νέα σελίδα «{query}» σε…",
   "tools.page.mentionAddSubPage": "Προσθήκη νέας υποσελίδας",
   "tools.page.mentionAddPageIn": "Προσθήκη νέας σελίδας σε…",
+  "tools.page.mentionGuest": "Επισκέπτης",
+  "tools.page.mentionLocalTime": "{time} τοπική ώρα",
   "tools.page.moreResults_one": "{count} ακόμη αποτέλεσμα",
   "tools.page.moreResults_other": "{count} ακόμη αποτελέσματα",
   "tools.page.searching": "Αναζήτηση…",

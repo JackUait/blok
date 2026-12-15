@@ -253,6 +253,21 @@ test.describe('undo exactness, new gestures part B (Chromium)', () => {
       expect(textOf(after.saved, 'c1')).not.toContain('@today');
     });
 
+    test(`NEWB-3b picking a person in the "@" menu turns the query into a chip, one step back to the query (${ctx})`, async ({ page }) => {
+      await mountExact(page, CONTAINERS[ctx]([P('c1', 'Ask')]), { people: [{ id: 'u-ada', name: 'Ada Lovelace' }] });
+      await caretAtEnd(page, 'c1');
+      await page.keyboard.type(' @ada');
+      await expect(page.getByRole('option', { name: /Ada Lovelace/ })).toBeVisible();
+      await pause(page);
+      const { before, after } = await expectExactUndoE2E(page, async () => {
+        await page.keyboard.press('Enter');
+        await expect(editable(page, 'c1').locator('[data-blok-person="u-ada"]')).toHaveCount(1);
+      }, { freshLoad: false });
+
+      expect(textOf(before.saved, 'c1')).toContain('@ada');
+      expect(textOf(after.saved, 'c1')).toContain('data-blok-person=\\"u-ada\\"');
+    });
+
     test(`NEWB-4 typing "@today" and Enter undoes in two steps: the chip, then the typing (${ctx})`, async ({ page }) => {
       await mountExact(page, CONTAINERS[ctx]([P('c1', 'Due')]));
       const key = todayKey();

@@ -305,6 +305,8 @@
   "tools.page.mentionNewPageIn": "نیا صفحہ “{query}” اس میں…",
   "tools.page.mentionAddSubPage": "نیا ذیلی صفحہ شامل کریں",
   "tools.page.mentionAddPageIn": "نیا صفحہ اس میں شامل کریں…",
+  "tools.page.mentionGuest": "مہمان",
+  "tools.page.mentionLocalTime": "{time} مقامی وقت",
   "tools.page.moreResults_one": "{count} مزید نتیجہ",
   "tools.page.moreResults_other": "{count} مزید نتائج",
   "tools.page.searching": "تلاش جاری ہے…",

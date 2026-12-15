@@ -305,6 +305,8 @@
   "tools.page.mentionNewPageIn": "Նոր էջ «{query}»՝ տեղադրել…",
   "tools.page.mentionAddSubPage": "Ավելացնել նոր ենթաէջ",
   "tools.page.mentionAddPageIn": "Ավելացնել նոր էջ՝ տեղադրել…",
+  "tools.page.mentionGuest": "Հյուր",
+  "tools.page.mentionLocalTime": "Տեղական ժամանակով {time}",
   "tools.page.moreResults_one": "Եվս {count} արդյունք",
   "tools.page.moreResults_other": "Եվս {count} արդյունք",
   "tools.page.searching": "Որոնում…",

@@ -325,6 +325,8 @@
   "tools.page.mentionNewPageIn": "Halaman baharu “{query}” dalam…",
   "tools.page.mentionAddSubPage": "Tambah subhalaman baharu",
   "tools.page.mentionAddPageIn": "Tambah halaman baharu dalam…",
+  "tools.page.mentionGuest": "Tetamu",
+  "tools.page.mentionLocalTime": "{time} waktu tempatan",
   "tools.page.moreResults_one": "{count} lagi hasil",
   "tools.page.moreResults_other": "{count} lagi hasil",
   "tools.page.searching": "Mencari…",

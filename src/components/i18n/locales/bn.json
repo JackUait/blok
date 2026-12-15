@@ -305,6 +305,8 @@
   "tools.page.mentionNewPageIn": "নতুন “{query}” পৃষ্ঠা এতে…",
   "tools.page.mentionAddSubPage": "নতুন উপপৃষ্ঠা যোগ করুন",
   "tools.page.mentionAddPageIn": "নতুন পৃষ্ঠা এতে যোগ করুন…",
+  "tools.page.mentionGuest": "অতিথি",
+  "tools.page.mentionLocalTime": "স্থানীয় সময় {time}",
   "tools.page.moreResults_one": "আরও {count}টি ফলাফল",
   "tools.page.moreResults_other": "আরও {count}টি ফলাফল",
   "tools.page.searching": "খোঁজা হচ্ছে…",

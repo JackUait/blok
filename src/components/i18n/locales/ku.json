@@ -325,6 +325,8 @@
   "tools.page.mentionNewPageIn": "پەڕەی نوێی «{query}» لە…",
   "tools.page.mentionAddSubPage": "زیادکردنی پەڕەی لاوەکیی نوێ",
   "tools.page.mentionAddPageIn": "زیادکردنی پەڕەی نوێ لە…",
+  "tools.page.mentionGuest": "Mêvan",
+  "tools.page.mentionLocalTime": "{time} dema herêmî",
   "tools.page.moreResults_one": "{count} ئەنجامی تر",
   "tools.page.moreResults_other": "{count} ئەنجامی تر",
   "tools.page.searching": "گەڕان…",

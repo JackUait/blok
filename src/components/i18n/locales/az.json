@@ -305,6 +305,8 @@
   "tools.page.mentionNewPageIn": "Yeni «{query}» səhifəsini buraya əlavə et…",
   "tools.page.mentionAddSubPage": "Yeni alt səhifə əlavə et",
   "tools.page.mentionAddPageIn": "Yeni səhifəni buraya əlavə et…",
+  "tools.page.mentionGuest": "Qonaq",
+  "tools.page.mentionLocalTime": "Yerli vaxtla {time}",
   "tools.page.moreResults_one": "Daha {count} nəticə",
   "tools.page.moreResults_other": "Daha {count} nəticə",
   "tools.page.searching": "Axtarılır…",

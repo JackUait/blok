@@ -305,6 +305,8 @@
   "tools.page.mentionNewPageIn": "Ny side «{query}» i…",
   "tools.page.mentionAddSubPage": "Legg til ny underside",
   "tools.page.mentionAddPageIn": "Legg til ny side i…",
+  "tools.page.mentionGuest": "Gjest",
+  "tools.page.mentionLocalTime": "{time} lokal tid",
   "tools.page.moreResults_one": "{count} resultat til",
   "tools.page.moreResults_other": "{count} resultater til",
   "tools.page.searching": "Søker…",

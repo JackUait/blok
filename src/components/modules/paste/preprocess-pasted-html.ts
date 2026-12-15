@@ -1,4 +1,5 @@
 import { preprocessGoogleDocsHtml } from './google-docs-preprocessor';
+import { dropCellLabelIcons } from './cell-label-icons-preprocessor';
 import { preprocessNotionHtml } from './notion-preprocessor';
 import { preprocessAiChatHtml } from './ai-chat-preprocessor';
 import { recoverGfmToggles } from './gfm-toggle-recovery';
@@ -24,6 +25,7 @@ export const preprocessPastedHtml = (html: string, options: { keepTables?: boole
   // hoistPastedTableCaptions on the whole document: the Excel pass reads <head> styles.
   // Excel and Word passes before the Docs pass: it turns cell <p>s into <br> lines.
   // restorePresetMarkColors last: it must also see the marks the Docs pass makes.
+  // dropCellLabelIcons before the Docs pass: it reads the cell <p>s that pass turns into <br> lines.
   restorePresetMarkColors(protectPastedCellBlocks(preprocessDivLines(recoverGfmToggles(preprocessNotionHtml(preprocessAiChatHtml(
-    preprocessGoogleDocsHtml(preprocessTableCellFormatting(preprocessWordLists(preprocessExcelClassStyles(hoistPastedTableCaptions(stampPastedTableDirection(html))))), options)
+    preprocessGoogleDocsHtml(dropCellLabelIcons(preprocessTableCellFormatting(preprocessWordLists(preprocessExcelClassStyles(hoistPastedTableCaptions(stampPastedTableDirection(html)))))), options)
   ))))));

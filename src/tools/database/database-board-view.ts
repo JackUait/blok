@@ -20,7 +20,7 @@ import { onPropertyHover } from './property-hint';
 import { PROPERTY_TYPE_META } from './database-property-types';
 import { syncCommentBadge } from './database-comment-badge';
 import type { CommentBadges } from './database-comment-badge';
-import { hueToken } from '../../shared/hue-token';
+import { columnAccent, hueToken } from '../../shared/hue-token';
 
 interface DatabaseBoardViewOptions {
   readOnly: boolean;
@@ -786,17 +786,19 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
 
     // notion-motion.md Round 42 §1: ⋯ and + take the option's dot ink; a group with no colour takes the plain accent.
     if (colorColumns) {
-      el.style.setProperty('--_blok-group-glyph', hueToken(c ?? 'default', 'icon-accent'));
+      // A default column's glyphs are Notion's accent text gray, rgb(95, 94, 89), not its paler accent icon gray.
+      el.style.setProperty('--_blok-group-glyph', c === undefined || c === 'default' ? 'var(--blok-text-accent)' : hueToken(c, 'icon-accent'));
     }
 
     // "Color columns" off: columns and cards drop the hue, pills keep it.
     if (c !== undefined && colorColumns) {
 
-      el.style.setProperty('--_blok-group-tint', hueToken(c, 'fill-page-overlay'));
+      // Notion tints a default column with the soft fill; a hue's page fill.
+      el.style.setProperty('--_blok-group-tint', hueToken(c, c === 'default' ? 'fill-soft-overlay' : 'fill-page-overlay'));
       el.style.setProperty('--_blok-group-ring', hueToken(c, 'line-soft-overlay'));
-      el.style.setProperty('--_blok-group-accent', hueToken(c, 'text-accent'));
+      el.style.setProperty('--_blok-group-accent', columnAccent(c));
       el.style.setProperty('--_blok-group-card', hueToken(c, 'fill-raised'));
-      el.style.setProperty('--_blok-group-card-hover', `hsl(from ${hueToken(c, 'fill-raised')} h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha)`);
+      el.style.setProperty('--_blok-group-card-hover', `hsl(from ${hueToken(c, 'fill-raised')} h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 2.5) / alpha)`);
       el.style.setProperty('--_blok-group-add-hover', hueToken(c, 'fill-hover-overlay'));
       el.setAttribute('data-color', c);
     }

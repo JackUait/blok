@@ -155,13 +155,13 @@
 }
 
 [data-blok-database-card][data-blok-database-drag-source] {
-  background-color: var(--blok-fill-strong-overlay, var(--_blok-group-card-hover, hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 2.5) / alpha)));
+  background-color: var(--_blok-card-drag-fill, var(--_blok-group-card-hover, hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 2.5) / alpha)));
 }
 
 /* Notion's ghost (carddrag-mid.png) carries the drag fill and the ✎⋯ pill; the card's gap margin would make it 48 tall. */
 [data-blok-database-ghost] > [data-blok-database-card] {
   margin: 0;
-  background-color: var(--blok-fill-strong-overlay, var(--_blok-group-card-hover, hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 2.5) / alpha)));
+  background-color: var(--_blok-card-drag-fill, var(--_blok-group-card-hover, hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 2.5) / alpha)));
 }
 
 [data-blok-database-ghost] > [data-blok-database-card] [data-blok-database-card-actions] {
@@ -313,7 +313,7 @@
 }
 
 [data-blok-database-card-title-input]::placeholder {
-  color: var(--blok-text-off-overlay);
+  color: var(--blok-text-soft);
 }
 
 /* The blank page glyph before a title being edited (feel findings B09),
@@ -651,7 +651,7 @@
 
 /* Notion's light gray fails AA on the white card; the secondary ink passes. */
 [data-blok-database-card-title][data-placeholder] {
-  color: var(--blok-text-off-overlay);
+  color: var(--blok-text-soft);
   font-style: normal;
 }
 
@@ -1920,7 +1920,7 @@
 /* contenteditable + :empty out-rank the placeholder utilities' class + :empty + focus. */
 [data-blok-database-drawer-editor] [contenteditable][data-placeholder]:empty::before,
 [data-blok-database-drawer-editor] [contenteditable][data-blok-placeholder-active]:empty::before {
-  color: var(--blok-text-off-overlay, var(--blok-text-off-overlay));
+  color: var(--blok-text-off-overlay);
 }
 
 /* The row holder is the page body here, not the nested editor: no toolbar gutter to make room for. */
@@ -2341,7 +2341,7 @@ button[data-blok-database-board-lane-count]:hover {
 }
 
 [data-blok-database-tab]:hover {
-  background-color: var(--blok-fill-row-hover-overlay);
+  background-color: var(--_blok-tab-hover);
 }
 
 /* "Display as" (research/03 §1.2). Icon only keeps the name for screen readers. */
@@ -3479,7 +3479,7 @@ button[data-blok-database-board-lane-count]:hover {
 
 :where(:root:not([data-blok-modality="pointer"])) :where([data-blok-focus-mark]):focus-visible:not(:not([data-blok-database-list-row])) {
   background-color: var(--blok-fill-row-hover-overlay);
-  box-shadow: 0 0 0 2px var(--blok-fill-page), 0 0 0 4px var(--blok-blue-line-focus, var(--blok-blue-line-focus)), 0 0 0 6px var(--blok-fill-page);
+  box-shadow: 0 0 0 2px var(--blok-fill-page), 0 0 0 4px var(--blok-blue-line-focus), 0 0 0 6px var(--blok-fill-page);
 }
 
 :where(:root:not([data-blok-modality="pointer"])) :where([data-blok-focus-mark]):focus-visible:not(:not([data-blok-database-list-row-property][data-editable])) {
@@ -3511,7 +3511,7 @@ button[data-blok-database-board-lane-count]:hover {
 }
 
 [data-blok-database-list-row-title][data-placeholder] {
-  color: var(--blok-text-off-overlay);
+  color: var(--blok-text-faint);
 }
 
 /* Notion's white "Edit" pencil right after the title, on hover: a 16px pencilLine (notion-motion.md Round 26 §4)
@@ -3596,7 +3596,7 @@ button[data-blok-database-board-lane-count]:hover {
 }
 
 [data-blok-database-list-title-input]::placeholder {
-  color: var(--blok-text-off-overlay);
+  color: var(--blok-text-faint);
 }
 
 [data-blok-database-list-row][data-editing] [data-blok-database-list-row-edit] {
@@ -3609,7 +3609,7 @@ button[data-blok-database-board-lane-count]:hover {
   flex-shrink: 0;
   width: 20px;
   margin-inline-end: var(--blok-space-1);
-  color: var(--blok-icon-faint, var(--blok-icon-faint));
+  color: var(--blok-icon-faint);
 }
 
 /* sweep9a/pixel-scans.txt: Notion's glyph ink starts 8px into the row, its title 31px. */
@@ -4316,7 +4316,7 @@ button[data-blok-database-board-lane-count]:hover {
 @media (hover: hover) {
   [data-blok-database-layout-apply]:hover,
   [data-blok-database-layout-more-save]:hover {
-    background-color: hsl(from var(--blok-blue-fill-button) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha);
+    background-color: hsl(from var(--blok-blue-fill-button) h s calc(l + min(var(--blok-hover-dir) * var(--blok-hover-mult) * 5, 2.5)) / alpha);
   }
 }
 
@@ -4836,7 +4836,7 @@ button[data-blok-database-layout-pin-name]:focus-visible {
 
 /* research/09 §1: an untitled page shows the grey "New page" placeholder. */
 [data-blok-database-layout-canvas-title][data-placeholder] {
-  color: var(--blok-text-off-overlay);
+  color: var(--blok-text-faint);
 }
 
 [data-blok-database-layout-canvas-content],
@@ -6010,18 +6010,18 @@ button[data-blok-database-layout-pin-name]:focus-visible {
 
 [data-blok-database-confirm-action][data-destructive] {
   color: var(--blok-red-text-destructive);
-  border-color: var(--blok-red-line-accent);
+  border-color: var(--blok-red-line-overlay);
 }
 
 /* Delete view, Discard, Reset. Notion's own red fails AA under the label, so the fill is Blok's AA red. */
 [data-blok-database-confirm-action][data-destructive]:hover {
-  background-color: var(--blok-red-fill-soft-overlay);
+  background-color: var(--blok-red-fill-hover-overlay);
 }
 
 [data-blok-database-confirm-action][data-destructive][data-filled] {
   border-color: transparent;
-  background-color: var(--blok-fill-page-overlay);
-  color: var(--blok-red-text-destructive);
+  background-color: var(--blok-red-fill-destructive);
+  color: var(--blok-red-text-on-accent);
 }
 
 /* Form auto-create prompt (research/19 §3a): a blue button over a plain text one. */
@@ -6132,7 +6132,7 @@ button[data-blok-database-layout-pin-name]:focus-visible {
 }
 
 [data-blok-database-confirm-dialog][data-small] [data-blok-database-confirm-action][data-destructive][data-filled] {
-  color: var(--blok-red-text-destructive);
+  color: var(--blok-text-on-button);
 }
 
 /* Hairlines run past the 20px panel padding to the box edges (research/35 §1.7). */
@@ -6854,7 +6854,8 @@ td[data-blok-database-csv-preview-cell] > [data-blok-database-csv-icon] {
   height: 16px;
   border-radius: var(--blok-radius-checkbox);
   border: 1px solid var(--blok-line-strong-overlay);
-  color: var(--blok-icon-on-accent);
+  /* Notion draws the check in a literal white in every theme. */
+  color: var(--blok-text-on-button);
   transition: background-color 0.2s ease-out;
 }
 
@@ -7005,7 +7006,7 @@ td[data-blok-database-csv-preview-cell] > [data-blok-database-csv-icon] {
 [data-blok-database-number-bar][data-color="gray"], [data-blok-database-number-ring][data-color="gray"] { --_blok-database-number-ink: var(--blok-gray-icon-accent); }
 [data-blok-database-number-bar][data-color="brown"], [data-blok-database-number-ring][data-color="brown"] { --_blok-database-number-ink: var(--blok-brown-icon-accent); }
 [data-blok-database-number-bar][data-color="orange"], [data-blok-database-number-ring][data-color="orange"] { --_blok-database-number-ink: var(--blok-orange-icon-accent); }
-[data-blok-database-number-bar][data-color="yellow"], [data-blok-database-number-ring][data-color="yellow"] { --_blok-database-number-ink: var(--blok-yellow-icon-accent); }
+[data-blok-database-number-bar][data-color="yellow"], [data-blok-database-number-ring][data-color="yellow"] { --_blok-database-number-ink: var(--blok-yellow-icon-gauge); }
 [data-blok-database-number-bar][data-color="green"], [data-blok-database-number-ring][data-color="green"] { --_blok-database-number-ink: var(--blok-green-icon-accent); }
 [data-blok-database-number-bar][data-color="blue"], [data-blok-database-number-ring][data-color="blue"] { --_blok-database-number-ink: var(--blok-blue-icon-accent); }
 [data-blok-database-number-bar][data-color="purple"], [data-blok-database-number-ring][data-color="purple"] { --_blok-database-number-ink: var(--blok-purple-icon-accent); }
@@ -7506,8 +7507,9 @@ textarea[data-blok-database-property-description][data-blok-field] {
 }
 
 @media (hover: hover) {
+  /* Notion shows no fill on a hovered value. */
   [data-blok-database-drawer-prop-value][role="button"]:hover {
-    background-color: var(--blok-fill-row-hover-overlay);
+    background-color: var(--blok-fill-page-overlay);
   }
 
   /* research/22 §3: a filled url, email or phone value has no hover fill. */
@@ -7558,6 +7560,7 @@ textarea[data-blok-database-property-description][data-blok-field] {
    toolbar row to the window bottom. database-panel.ts sets the panel's height. */
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-docked-page'] > [data-blok-popover-container] {
   --max-height: none;
+  --_blok-popover-shadow: none;
   border: 0;
   border-inline-start: 1px solid var(--blok-line);
   border-radius: 0;
@@ -8271,9 +8274,10 @@ textarea[data-blok-database-cell-input] {
   min-width: 0;
 }
 
+/* Notion inks the current option's check in main text, the unselected row's ink. */
 [data-blok-database-select-option-check] {
   display: inline-flex;
-  color: var(--blok-icon);
+  color: var(--blok-text);
 }
 
 [data-blok-database-select-option-check] svg,
@@ -8591,16 +8595,16 @@ textarea[data-blok-database-cell-input] {
 }
 
 /* notion-spec-2 §11: Notion rings a swatch with its own colour; Default takes Gray's. */
-[data-blok-database-option-swatch][data-color="default"] { box-shadow: inset 0 0 0 1px var(--blok-line-overlay, var(--blok-line-overlay)); }
-[data-blok-database-option-swatch][data-color="gray"] { box-shadow: inset 0 0 0 1px var(--blok-gray-line-overlay, var(--blok-gray-line-overlay)); }
-[data-blok-database-option-swatch][data-color="brown"] { box-shadow: inset 0 0 0 1px var(--blok-brown-line-overlay, var(--blok-brown-line-overlay)); }
-[data-blok-database-option-swatch][data-color="orange"] { box-shadow: inset 0 0 0 1px var(--blok-orange-line-overlay, var(--blok-orange-line-overlay)); }
-[data-blok-database-option-swatch][data-color="yellow"] { box-shadow: inset 0 0 0 1px var(--blok-yellow-line-overlay, var(--blok-yellow-line-overlay)); }
-[data-blok-database-option-swatch][data-color="green"] { box-shadow: inset 0 0 0 1px var(--blok-green-line-overlay, var(--blok-green-line-overlay)); }
-[data-blok-database-option-swatch][data-color="blue"] { box-shadow: inset 0 0 0 1px var(--blok-blue-line-overlay, var(--blok-blue-line-overlay)); }
-[data-blok-database-option-swatch][data-color="purple"] { box-shadow: inset 0 0 0 1px var(--blok-purple-line-overlay, var(--blok-purple-line-overlay)); }
-[data-blok-database-option-swatch][data-color="pink"] { box-shadow: inset 0 0 0 1px var(--blok-pink-line-overlay, var(--blok-pink-line-overlay)); }
-[data-blok-database-option-swatch][data-color="red"] { box-shadow: inset 0 0 0 1px var(--blok-red-line-overlay, var(--blok-red-line-overlay)); }
+[data-blok-database-option-swatch][data-color="default"] { box-shadow: inset 0 0 0 1px var(--blok-line-overlay); }
+[data-blok-database-option-swatch][data-color="gray"] { box-shadow: inset 0 0 0 1px var(--blok-gray-line-overlay); }
+[data-blok-database-option-swatch][data-color="brown"] { box-shadow: inset 0 0 0 1px var(--blok-brown-line-overlay); }
+[data-blok-database-option-swatch][data-color="orange"] { box-shadow: inset 0 0 0 1px var(--blok-orange-line-overlay); }
+[data-blok-database-option-swatch][data-color="yellow"] { box-shadow: inset 0 0 0 1px var(--blok-yellow-line-overlay); }
+[data-blok-database-option-swatch][data-color="green"] { box-shadow: inset 0 0 0 1px var(--blok-green-line-overlay); }
+[data-blok-database-option-swatch][data-color="blue"] { box-shadow: inset 0 0 0 1px var(--blok-blue-line-overlay); }
+[data-blok-database-option-swatch][data-color="purple"] { box-shadow: inset 0 0 0 1px var(--blok-purple-line-overlay); }
+[data-blok-database-option-swatch][data-color="pink"] { box-shadow: inset 0 0 0 1px var(--blok-pink-line-overlay); }
+[data-blok-database-option-swatch][data-color="red"] { box-shadow: inset 0 0 0 1px var(--blok-red-line-overlay); }
 
 /* notion-motion.md Round 26 "Option ⋯ menu", Round 55 §4: the select editor's option menu is its own popover; its width
    is in the menu width table. Field 28 tall at +12/+12, Delete at +52, Default at +125.9, colour rows 28 tall at +4, pitch 29,
@@ -9287,7 +9291,7 @@ textarea[data-blok-database-cell-input] {
 [data-blok-database-cell="date"][data-reminder] {
   display: inline;
   white-space: nowrap;
-  color: var(--blok-blue-text-accent);
+  color: var(--blok-blue-text-reminder);
 }
 
 [data-blok-database-date-reminder] {
@@ -14467,7 +14471,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 }
 
 [data-blok-database-panel-row][data-blok-database-color-new]:hover:not(:disabled) {
-  background-color: hsl(from var(--blok-blue-fill-button) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha);
+  background-color: hsl(from var(--blok-blue-fill-button) h s calc(l + min(var(--blok-hover-dir) * var(--blok-hover-mult) * 5, 2.5)) / alpha);
 }
 
 [data-blok-database-panel-row][data-blok-database-color-new] [data-blok-database-panel-icon] {
@@ -15130,8 +15134,9 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   background-color: hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha);
 }
 
+/* Measured rgba(33, 27, 23, 0.051): the row hover, not the card's (notion-motion.md Round 24). */
 [data-blok-database-gallery-new]:hover {
-  background-color: hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-gallery-card]:active {
@@ -15156,7 +15161,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 
 /* notion-motion.md Round 54 §6: the copy keeps the hover buttons and a 0.06 fill; the held card shows no buttons. */
 [data-blok-database-ghost] > [data-blok-database-gallery-card] {
-  background-color: var(--blok-fill-strong-overlay, hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha));
+  background-color: var(--_blok-card-drag-fill, hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha));
 }
 
 [data-blok-database-ghost] > [data-blok-database-gallery-card] [data-blok-database-card-actions] {
@@ -15363,7 +15368,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   justify-content: center;
   gap: var(--blok-space-1-5);
   background-color: transparent;
-  box-shadow: 0 0 0 1px var(--blok-line-soft-overlay);
+  box-shadow: 0 0 0 1px var(--blok-gray-fill-soft-overlay);
   color: var(--blok-icon-faint);
   font-size: 15px;
   transition: background-color 20ms ease-in;
@@ -15676,7 +15681,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   padding: 0;
   border: none;
   border-radius: var(--blok-radius-control);
-  background-color: var(--blok-fill-raised);
+  background-color: var(--blok-white-button-fill);
   box-shadow: var(--blok-shadow-outline-lg);
   color: var(--blok-icon-soft);
   cursor: pointer;
@@ -15736,8 +15741,9 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   transition: background-color 0.02s ease-in, opacity 0.2s ease;
 }
 
+/* Notion's stored event hover: rgba(84, 72, 49, 0.08) in light, rgb(55, 55, 55) in dark. */
 [data-blok-database-calendar-event]:hover {
-  background-color: hsl(from var(--blok-calendar-item-fill) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha);
+  background-color: var(--blok-calendar-item-hover-fill);
 }
 
 /* research/35 §1.4: the fill stays; a halo 1px inside the card. Notion's halo is blue, so the gray selected token. */
@@ -16566,7 +16572,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   font-size: 12px;
   font-weight: 500;
   line-height: 18px;
-  color: var(--blok-red-text-accent);
+  color: var(--blok-red-text-now);
 }
 
 [data-blok-database-timeline-day-period] {
@@ -16636,7 +16642,8 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   position: absolute;
   inset-block: 0;
   inline-size: 1px;
-  background-color: var(--blok-red-fill-accent);
+  /* Notion draws the line in the red border accent (--c-redBorAccPri). */
+  background-color: var(--blok-red-line-accent);
 }
 
 /* findings C21: a 7px dot where the line meets the header. Round 65 §4: over a bar (z-index 1) that starts today. */
@@ -17836,7 +17843,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   margin: 0;
   border: none;
   border-radius: var(--blok-radius-surface);
-  background-color: var(--blok-popover-fill, var(--blok-popover-fill));
+  background-color: var(--blok-popover-fill);
   box-shadow: var(--blok-shadow-outline-lg);
   color: var(--blok-text);
   font-size: 14px;
@@ -17910,7 +17917,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   padding: 0;
   border: none;
   border-radius: var(--blok-radius-surface);
-  background-color: var(--blok-popover-fill, var(--blok-popover-fill));
+  background-color: var(--blok-popover-fill);
   box-shadow: var(--blok-shadow-outline-lg);
   color: var(--blok-text);
   font-size: 14px;
@@ -17996,7 +18003,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 @media (hover: hover) {
   [data-blok-database-files-panel] [data-blok-database-files-upload]:hover,
   [data-blok-database-files-panel] [data-blok-database-files-link-submit]:hover {
-    background-color: hsl(from var(--blok-blue-fill-button) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha);
+    background-color: hsl(from var(--blok-blue-fill-button) h s calc(l + min(var(--blok-hover-dir) * var(--blok-hover-mult) * 5, 2.5)) / alpha);
   }
 }
 
@@ -18986,11 +18993,11 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   padding: var(--blok-space-4);
   border-radius: var(--blok-radius-block);
   background-color: var(--blok-fill-raised);
-  box-shadow: var(--blok-shadow-outline-diffuse);
+  box-shadow: var(--blok-shadow-feed-card);
 }
 
 [data-blok-database-feed-card]:hover {
-  box-shadow: var(--blok-shadow-outline-diffuse);
+  box-shadow: var(--blok-shadow-feed-card-hover);
 }
 
 /* notion-motion.md Round 32 §3 Feed (notion-live/r32-b-feed-geom.raw): avatar, name 8 after it, time 6 after the name, all centred. */
@@ -19090,7 +19097,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   border-radius: var(--blok-radius-control);
   --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-control) - var(--blok-border-width-hairline) - var(--blok-space-0-5)));
   background-color: var(--blok-button-group-fill);
-  box-shadow: var(--blok-shadow-base-md);
+  box-shadow: var(--blok-shadow-feed-pill);
   opacity: 0;
   pointer-events: none;
   /* notion-motion.md Round 23 §4: in and out. */
@@ -19403,7 +19410,7 @@ button[data-blok-database-feed-reaction]:hover,
   border-radius: var(--blok-radius-control);
   background-color: var(--blok-fill-accent);
   color: var(--blok-text-on-accent);
-  box-shadow: var(--blok-shadow-base-md);
+  box-shadow: var(--blok-shadow-feed-more);
   font: inherit;
   font-size: 12px;
   line-height: 16.8px;
@@ -19593,12 +19600,13 @@ button[data-blok-database-feed-reaction]:hover,
   transition: background 0.02s ease-in;
 }
 
+/* Text keeps 4.5:1: the hover function, but a dark hover lightens at most 2.5, or the white words fail. */
 [data-blok-database-new] > button:hover {
-  background-color: hsl(from var(--blok-blue-fill-button) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha);
+  background-color: hsl(from var(--blok-blue-fill-button) h s calc(l + min(var(--blok-hover-dir) * var(--blok-hover-mult) * 5, 2.5)) / alpha);
 }
 
 [data-blok-database-new] > button:active {
-  background-color: hsl(from var(--blok-blue-fill-button) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 10) / alpha);
+  background-color: hsl(from var(--blok-blue-fill-button) h s calc(l + min(var(--blok-hover-dir) * var(--blok-hover-mult) * 10, 2.5)) / alpha);
 }
 
 [data-blok-database-new] > button:first-child {
@@ -19626,12 +19634,12 @@ button[data-blok-database-feed-reaction]:hover,
 }
 
 [data-blok-database-view-toolbar] > [data-blok-database-toolbar-share-form]:hover {
-  background-color: hsl(from var(--blok-blue-fill-button) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha);
+  background-color: hsl(from var(--blok-blue-fill-button) h s calc(l + min(var(--blok-hover-dir) * var(--blok-hover-mult) * 5, 2.5)) / alpha);
 }
 
 /* After the hover rule; `> button:active` would paint the gray pressed fill on a key press. */
 [data-blok-database-view-toolbar] > [data-blok-database-toolbar-share-form]:active {
-  background-color: hsl(from var(--blok-blue-fill-button) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 10) / alpha);
+  background-color: hsl(from var(--blok-blue-fill-button) h s calc(l + min(var(--blok-hover-dir) * var(--blok-hover-mult) * 10, 2.5)) / alpha);
 }
 
 /* notion-motion.md Round 41 Part B (r41-n-empty-form.png): "Preview" is a 94x28 button, 1px border
@@ -20948,7 +20956,7 @@ button[data-blok-database-feed-reaction]:hover,
   border-radius: var(--blok-radius-checkbox);
   /* Round 77 §4: the page colour, rgb(25,25,25) in dark, not the 32 card fill. */
   background-color: var(--blok-fill-page);
-  box-shadow: 0 0 0 1.5px var(--blok-line-strong-overlay, var(--blok-line-soft-overlay));
+  box-shadow: 0 0 0 1.5px var(--_blok-form-mark-ring, var(--blok-line-soft-overlay));
 }
 
 [data-blok-database-form-option] input[type="radio"] {
@@ -21030,6 +21038,7 @@ button[data-blok-database-feed-reaction]:hover,
 
 /* Round 77 §4 "Respondents": the label is 16px text 12 after the box. */
 [data-blok-database-form-checkbox-answer] {
+  --_blok-form-mark-ring: var(--_blok-form-answer-ring);
   display: flex;
   align-items: center;
   gap: var(--blok-space-3);

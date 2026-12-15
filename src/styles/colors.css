@@ -21,6 +21,12 @@
   /* Tokens extracted from TS files */
   --_blok-search-input-bg: var(--blok-gray-fill-page-overlay);
   --_blok-search-input-border: var(--blok-line-overlay);
+  /* notion-motion.md "Board": a dragged card takes this neutral fill in light; dark resets it, so the card keeps its hover fill. */
+  --_blok-card-drag-fill: var(--blok-fill-strong-overlay);
+  /* Round 78 §3: a respondent's checkbox ring is the strong line in light; dark is unmeasured and keeps the builder's soft line. */
+  --_blok-form-answer-ring: var(--blok-line-strong-overlay);
+  /* A hovered database view tab: the row hover in light, Notion's gray soft fill in dark (measured rgba(255, 255, 235, 0.1)). */
+  --_blok-tab-hover: var(--blok-fill-row-hover-overlay);
 
   /* Page-colored ring around an idle grip, so it reads as cut out of the line. */
   --_blok-table-grip-outline: var(--blok-fill-raised);
@@ -191,6 +197,9 @@
     --_blok-bg-light: var(--blok-fill-soft);
     --_blok-search-input-bg: var(--blok-gray-fill-page-overlay);
     --_blok-search-input-border: var(--blok-line-overlay);
+    --_blok-card-drag-fill: initial;
+    --_blok-form-answer-ring: var(--blok-line-soft-overlay);
+    --_blok-tab-hover: var(--blok-gray-fill-soft-overlay);
 
     /* Table */
     --_blok-table-grip-outline: var(--blok-fill-raised);
@@ -207,6 +216,9 @@
   --_blok-bg-light: var(--blok-fill-soft);
   --_blok-search-input-bg: var(--blok-gray-fill-page-overlay);
   --_blok-search-input-border: var(--blok-line-overlay);
+  --_blok-card-drag-fill: initial;
+  --_blok-form-answer-ring: var(--blok-line-soft-overlay);
+  --_blok-tab-hover: var(--blok-gray-fill-soft-overlay);
 
   /* Table */
   --_blok-table-grip-outline: var(--blok-fill-raised);
@@ -214,19 +226,3 @@
   /* Surface tokens (code blocks, secondary containers) */
 
 }
-
-/* ─── Native selection opt-out ──────────────────────── */
-/*
- * config.style.nativeSelection stamps data-blok-native-selection on the
- * editor wrapper (UI.make). preflight.css skips its ::selection repaint for
- * such editors; this block keeps the fake-background highlight — which reads
- * the SAME --blok-blue-fill-text-selection-overlay token via inline style (see
- * selection/fake-background/shadows.ts) — consistent by re-pointing the token
- * at the UA's native Highlight system color.
- *
- * MUST stay after BOTH dark-theme palette blocks above: every palette block
- * is zero-specificity on purpose (see the light-theme comment), so
- * Blok-internal resolution is by source order — declared any earlier, the
- * dark palettes would win in dark mode and paint the fake-background
- * highlight Blok-blue under the opt-out.
- */

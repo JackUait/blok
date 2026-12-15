@@ -99,6 +99,15 @@
   "hcDark": "#222221df"
  },
  {
+  "name": "--blok-fill-face-paper",
+  "replaces": "--blok-presence-paper",
+  "reason": "The paper under a nameless peer's face drawing: the drawings fill with white, so the wash under them is white in every theme.",
+  "light": "#ffffff",
+  "dark": "#ffffff",
+  "hcLight": "#ffffff",
+  "hcDark": "#ffffff"
+ },
+ {
   "name": "--blok-fill-mention-hover-overlay",
   "replaces": "--blok-mention-hover-bg",
   "reason": "A page mention's hover plate: Notion paints this literal gray, the same in every theme (measured).",
@@ -106,15 +115,6 @@
   "dark": "#94949426",
   "hcLight": "#94949426",
   "hcDark": "#94949426"
- },
- {
-  "name": "--blok-fill-presence-paper",
-  "replaces": "--blok-presence-paper",
-  "reason": "The paper under a nameless peer's face drawing: the drawings fill with white, so the wash under them is white in every theme.",
-  "light": "#ffffff",
-  "dark": "#ffffff",
-  "hcLight": "#ffffff",
-  "hcDark": "#ffffff"
  },
  {
   "name": "--blok-fill-row-hover-overlay",

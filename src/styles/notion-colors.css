@@ -439,8 +439,8 @@
   --blok-blue-text-reminder: #2377d3;
   --blok-brown-text-deep: #704b3a;
   --blok-fill-code: #fbfaf9;
+  --blok-fill-face-paper: #ffffff;
   --blok-fill-mention-hover-overlay: #94949426;
-  --blok-fill-presence-paper: #ffffff;
   --blok-fill-row-hover-overlay: #211b170d;
   --blok-fill-selection-inactive-overlay: #37352f29;
   --blok-fill-stage: #000000;
@@ -923,8 +923,8 @@
     --blok-blue-text-reminder: #2989e8;
     --blok-brown-text-deep: #dcb4a0;
     --blok-fill-code: #222221;
+    --blok-fill-face-paper: #ffffff;
     --blok-fill-mention-hover-overlay: #94949426;
-    --blok-fill-presence-paper: #ffffff;
     --blok-fill-row-hover-overlay: #ffffff0e;
     --blok-fill-selection-inactive-overlay: #ffffff29;
     --blok-fill-stage: #000000;
@@ -1407,8 +1407,8 @@
   --blok-blue-text-reminder: #2989e8;
   --blok-brown-text-deep: #dcb4a0;
   --blok-fill-code: #222221;
+  --blok-fill-face-paper: #ffffff;
   --blok-fill-mention-hover-overlay: #94949426;
-  --blok-fill-presence-paper: #ffffff;
   --blok-fill-row-hover-overlay: #ffffff0e;
   --blok-fill-selection-inactive-overlay: #ffffff29;
   --blok-fill-stage: #000000;
@@ -5144,8 +5144,8 @@
   --blok-blue-text-reminder: #2377d3;
   --blok-brown-text-deep: #704b3a;
   --blok-fill-code: #fbfaf9;
+  --blok-fill-face-paper: #ffffff;
   --blok-fill-mention-hover-overlay: #94949426;
-  --blok-fill-presence-paper: #ffffff;
   --blok-fill-row-hover-overlay: #211b170d;
   --blok-fill-selection-inactive-overlay: #37352f29;
   --blok-fill-stage: #000000;
@@ -6419,8 +6419,8 @@
   --blok-blue-text-reminder: #2989e8;
   --blok-brown-text-deep: #dcb4a0;
   --blok-fill-code: #222221;
+  --blok-fill-face-paper: #ffffff;
   --blok-fill-mention-hover-overlay: #94949426;
-  --blok-fill-presence-paper: #ffffff;
   --blok-fill-row-hover-overlay: #ffffff0e;
   --blok-fill-selection-inactive-overlay: #ffffff29;
   --blok-fill-stage: #000000;

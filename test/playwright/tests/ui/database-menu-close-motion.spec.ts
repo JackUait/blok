@@ -80,7 +80,7 @@ interface CloseSample {
   inTopLayer: boolean;
   open: boolean;
   focusInMenu: boolean;
-  pointerEvents: string;
+  inert: boolean;
 }
 
 declare global {
@@ -120,7 +120,7 @@ const armSample = (page: Page, type: 'keydown' | 'click'): Promise<void> => page
         inTopLayer: root?.hasAttribute('data-blok-top-layer') === true && root.isConnected,
         open: root?.matches(':popover-open') === true,
         focusInMenu: root?.contains(document.activeElement) === true,
-        pointerEvents: container === null || container === undefined ? '' : getComputedStyle(container).pointerEvents,
+        inert: root?.inert === true,
       };
   }, { once: true });
 }, { menu: MENU, eventType: type });
@@ -153,7 +153,7 @@ const expectNotionClose = (sample: CloseSample): void => {
   // Still painted in the top layer while it fades, but no longer open or hit-testable.
   expect(sample.inTopLayer).toBe(true);
   expect(sample.open).toBe(false);
-  expect(sample.pointerEvents).toBe('none');
+  expect(sample.inert).toBe(true);
   expect(sample.focusInMenu).toBe(false);
 };
 

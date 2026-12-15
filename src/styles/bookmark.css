@@ -23,6 +23,11 @@
   over ANY picture, even a pure white one. bookmark-contrast.test.ts reads
   them from this rule and fails under 4.5:1.
 */
+/* On the text edge, like every frame: the selection plate's corner counts on it. */
+[data-blok-tool="bookmark"] {
+  padding-inline: var(--blok-frame-inset);
+}
+
 [data-blok-tool="bookmark"] .blok-bookmark {
   --bookmark-scale: var(--blok-bookmark-title-font-size, 18px);
   --bookmark-sign: var(--_blok-inline-sign, 1);

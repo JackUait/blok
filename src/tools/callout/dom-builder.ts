@@ -44,6 +44,7 @@ export function buildCalloutDOM(options: BuildCalloutDOMOptions): CalloutDOMRefs
   const wrapper = document.createElement('div');
   wrapper.className = WRAPPER_STYLES;
   wrapper.setAttribute(DATA_ATTR.tool, 'callout');
+  wrapper.setAttribute(DATA_ATTR.frameSpans, '');
 
   // Emoji button — the emoji itself lives in an inner "face" span so the swap
   // animation can move it independently of the button (and of the knock-out ghost)

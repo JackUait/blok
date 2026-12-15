@@ -9,6 +9,8 @@
 */
 
 [data-blok-tool="file"] {
+  /* On the text edge, like every frame: the selection plate's corner counts on it. */
+  padding-inline: var(--blok-frame-inset);
   --file-tile-size: 40px;
   --file-action-size: 32px;
 }

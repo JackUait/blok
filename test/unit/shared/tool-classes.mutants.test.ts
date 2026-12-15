@@ -99,7 +99,7 @@ describe('shared tool classes mutants', () => {
     });
 
     it('gives the wrapper only the block layout, and the card the box', () => {
-      expect(CODE_WRAPPER_CLASSES).toStrictEqual(['flex', 'flex-col']);
+      expect(CODE_WRAPPER_CLASSES).toStrictEqual(['flex', 'flex-col', 'mx-(--blok-frame-inset)']);
       expect(CODE_CARD_CLASSES).toStrictEqual([
         'flex',
         'flex-col',

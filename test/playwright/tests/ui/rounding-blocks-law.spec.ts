@@ -117,14 +117,15 @@ test('every tool, everywhere, follows the corner rules', async ({ page }) => {
   expect(breaks).toEqual({});
 });
 
-test('a selected block is tinted with a flat 4 corner', async ({ page }) => {
+// A framed block's plate shares its frame's centre: selection-plate-geometry-law.spec.ts checks that.
+test('a selected block with no frame is tinted with a flat 4 corner', async ({ page }) => {
   await mount(page, documentBlocks());
   await page.locator('[data-blok-id="top-paragraph"] [data-blok-element-content]').click();
   for (let press = 0; press < 4; press++) {
     await page.keyboard.press('ControlOrMeta+a');
   }
   await expect(page.locator('[data-blok-selected="true"]').first()).toBeAttached();
-  const corners = await page.evaluate(() => Array.from(document.querySelectorAll('[data-blok-selected="true"] > [data-blok-element-content]'))
+  const corners = await page.evaluate(() => Array.from(document.querySelectorAll('[data-blok-selected="true"]:not([data-blok-component="table"]) > [data-blok-element-content]:not(:has(> [data-blok-frame-spans]))'))
     .map((el) => ({ id: el.parentElement?.getAttribute('data-blok-id') ?? '?', radius: getComputedStyle(el, '::after').borderTopLeftRadius }))
     .filter((c) => c.radius !== '4px'));
 

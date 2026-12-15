@@ -31,6 +31,8 @@ export const CODE_AREA_CLASSES: readonly string[] = [
 export const CODE_WRAPPER_CLASSES: readonly string[] = [
   'flex',
   'flex-col',
+  // On the text edge, like every frame: the selection plate's corner counts on it.
+  'mx-(--blok-frame-inset)',
 ];
 
 /** The box around the code: border, radius, background and corner clipping. */

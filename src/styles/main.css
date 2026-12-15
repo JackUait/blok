@@ -849,7 +849,7 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
  * --_blok-gap-top/bottom to reach past the content box to the holder's edges.
  * Where the holder below pulls up over this one (a negative margin from its
  * data-blok-follows mark), each plate stops at the middle of the overlap: the seam.
- * The flat corner is CLAUDE.md corner rule 7, set here so it lasts through the fade-out.
+ * The corner is CLAUDE.md corner rule 7, set here so it lasts through the fade-out.
  */
 [data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover])::after,
 [data-blok-element-content][data-blok-flash]::after {
@@ -870,17 +870,27 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   /* Past the seam only when joined: the space a last child adds after its parents
      (data-blok-nest-out) belongs to the parents' plate. */
   bottom: calc(var(--_blok-plate-bottom) - var(--_blok-gap-bottom, 0px) + max(0px, var(--_blok-plate-pull-bottom) - var(--_blok-plate-nest)) + var(--_blok-plate-seam) * min(0px, var(--_blok-plate-pull-bottom) - var(--_blok-plate-nest)));
-  inset-inline-start: calc(-4px - var(--_blok-plate-reach) + var(--_blok-plate-indent));
-  inset-inline-end: -4px;
+  inset-inline-start: calc(0px - var(--blok-plate-overhang) - var(--_blok-plate-reach) + var(--_blok-plate-indent));
+  inset-inline-end: calc(0px - var(--blok-plate-overhang));
   z-index: 2147483647;
   border-radius:
-    calc(var(--blok-radius-selection) * var(--_blok-plate-round-top))
-    calc(var(--blok-radius-selection) * var(--_blok-plate-round-top))
-    calc(var(--blok-radius-selection) * var(--_blok-plate-round-bottom))
-    calc(var(--blok-radius-selection) * var(--_blok-plate-round-bottom));
+    calc(var(--blok-plate-radius, var(--blok-radius-selection)) * var(--_blok-plate-round-top))
+    calc(var(--blok-plate-radius, var(--blok-radius-selection)) * var(--_blok-plate-round-top))
+    calc(var(--blok-plate-radius, var(--blok-radius-selection)) * var(--_blok-plate-round-bottom))
+    calc(var(--blok-plate-radius, var(--blok-radius-selection)) * var(--_blok-plate-round-bottom));
   background-color: var(--blok-selection);
   pointer-events: none;
   animation: blok-plate-in 200ms ease;
+}
+
+/*
+ * Over a rounded frame that spans the column (the tool marks its root, and declares
+ * frameRadius), the plate shares the frame's centre: the frame's corner plus the gap,
+ * which is the overhang plus the frame's inset. A piece of a joined plate spans its
+ * parent's column, so the frame is not at its corners.
+ */
+:not([data-blok-plate-join]) > [data-blok-element-content]:has(> [data-blok-frame-spans]):is([data-blok-plate], [data-blok-plate-cover], [data-blok-flash])::after {
+  --blok-plate-radius: calc(var(--blok-radius-frame) + var(--blok-plate-overhang) + var(--blok-frame-inset));
 }
 
 [data-blok-element-content]:is([data-blok-plate="out"], [data-blok-plate-cover="out"])::after {
@@ -1120,6 +1130,9 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   --_blok-selection-right: inherit;
   --_blok-selection-bottom: inherit;
   --_blok-selection-left: inherit;
+
+  /* On the grid itself: no gap, so the grid's own corner. */
+  --blok-plate-radius: var(--blok-radius-frame);
 
   inset: var(--_blok-selection-top, 0px) var(--_blok-selection-right, 0px) var(--_blok-selection-bottom, 0px) var(--_blok-selection-left, 0px);
 }

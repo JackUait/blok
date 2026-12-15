@@ -446,8 +446,13 @@
   --blok-radius-checkbox: 0.09375rem;
   /* A block's background fill: 3, off the scale. Notion's is 6; the user wants it less round (USER, 2026-12-14). */
   --blok-radius-block-fill: 0.1875rem;
-  /* The selected-block tint: a flat 4 on every block, whatever the block's own frame. */
+  /* The selection plate on a block with no rounded frame. Over a frame that spans the
+     column, the plate takes the frame's corner plus the gap (main.css). */
   --blok-radius-selection: var(--blok-radius-4);
+  /* The plate reaches this far past the content box. A frame, like text, sits
+     --blok-frame-inset inside it. The two make the gap between plate and frame. */
+  --blok-plate-overhang: var(--blok-space-1);
+  --blok-frame-inset: var(--blok-block-padding-inline, var(--blok-space-0-5));
   --blok-radius-floor: var(--blok-radius-4);
   /* Below the scale on purpose: chevron and caret stroke ends. */
   --blok-radius-notch: 0.09375rem;

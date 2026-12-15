@@ -1,7 +1,7 @@
 /**
  * A tool declares `static frameRadius` and core writes it on the content
- * wrapper as `--blok-radius-frame`. The selection layer (main.css `::after`)
- * does not read it: it inherits the wrapper's selected radius, a flat 4.
+ * wrapper as `--blok-radius-frame`. The selection plate (main.css `::after`)
+ * adds the plate gap to it while the tool marks its frame as spanning the column.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -82,7 +82,7 @@ describe('block frame radius and the selection layer', () => {
     expect(contentOf(block).style.getPropertyValue('--blok-radius-frame')).toBe('');
   });
 
-  it('rounds the selection layer a flat 4 on a framed block, keeping the frame through select and unselect', () => {
+  it('keeps the frame radius on the content wrapper through select and unselect', () => {
     const block = makeBlock(makeTool({ frameRadius: 'var(--blok-radius-block)' }));
     const content = contentOf(block);
 

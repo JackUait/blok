@@ -58,6 +58,7 @@ import { overrideStatic } from '../../components/utils/override-static';
 import { whenNearViewport } from '../../components/utils/near-viewport';
 import type { LazySheet } from '../../components/utils/lazy-styles';
 import { menuWidthPx } from '../../components/utils/popover/menu-width';
+import { watchFrameSpan } from '../../components/utils/frame-span';
 
 type ToolState = 'EMPTY' | 'LOADING' | 'RENDERED' | 'ERROR';
 
@@ -788,6 +789,8 @@ export class VideoTool implements BlockTool {
       return;
     }
     this.renderRendered();
+    const media = this.root.querySelector<HTMLElement>('[data-role="video-media"]');
+    if (media !== null) this.resizeDetach.push(watchFrameSpan(this.root, media));
     if (this.converting !== null) this.showConverting(this.converting);
   }
 

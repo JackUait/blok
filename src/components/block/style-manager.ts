@@ -19,8 +19,7 @@ export class StyleManager {
      */
     wrapper: BLOCK_WRAPPER_CLASSES.join(' '),
     content: BLOCK_CONTENT_CLASSES.join(' '),
-    /** The selection tint (main.css) takes this radius: a flat 4 on every block, whatever its frame. */
-    contentSelected: 'rounded-(--blok-radius-selection) **:[[contenteditable]]:select-none',
+        contentSelected: 'rounded-(--blok-radius-selection) **:[[contenteditable]]:select-none',
     contentStretched: 'max-w-none',
   };
 

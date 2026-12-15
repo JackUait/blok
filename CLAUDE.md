@@ -193,7 +193,8 @@ The law applies to **tags and downstream parsing too**, not just attributes:
 - **Flat children** (`data-blok-depth`): a selected parent and its children are one plate. The pieces meet with square corners, and each spans the parent's column. Delete and copy take the children too, so Escape or the handle on a parent paints them.
 - A table's plate is the grid a user sees. A line in a table cell keeps its own box.
 - **Plate parts**: a block made of separate parts marks its tool root `data-blok-plate-parts` and each part `data-blok-plate-part` (one level of nesting allowed). Core then draws one plate per part, 2px inside it, and none over the whole block. The database uses it: one plate on its title row and one on its view, as in Notion.
-- Colour `--blok-selection`, `rgba(35,131,226,0.14)` in both themes. Corner: a flat 4.
+- Colour `--blok-selection`, `rgba(35,131,226,0.14)` in both themes. Corner: corner rule 7.
+- **Framed tools**: a tool with a rounded frame declares `static frameRadius` and marks its root `data-blok-frame-spans` while the frame spans the column. A frame whose width follows its media uses `watchFrameSpan` (`src/components/utils/frame-span.ts`). A frame sits on the text edge, `--blok-frame-inset` inside the content box.
 - **Motion**: fades in 200ms ease and out 200ms ease. A deselected block's content keeps `data-blok-plate="out"` for the fade, then drops it, so idle blocks have no layer. Reduced motion: no fade.
 - The marks come from `src/components/utils/block-neighbors.ts` (`data-blok-plate-*`, `data-blok-precedes`). Never pair holders with `+` or `~`.
 - `test/unit/architecture/selected-paint-own-block-law.test.ts` scans every stylesheet and TS class string.
@@ -348,7 +349,7 @@ Every rounded thing in Blok, now and in future, takes its corner from these rule
 4. **Fields are 7** at any height (a 6 fill inside a 1px line).
 5. **Pills stay pills**: chips, status labels, switches, avatars, colour dots. A button is never a pill; it takes rule 3.
 6. **Blocks are 10** (code, bookmark, callout, board cards, media). The tabs block frame is 16.
-7. **The selected-block tint is a flat 4**, whatever the block's own frame.
+7. **The selection plate shares a centre with the block's frame** (USER, 2026-12-15). Over a rounded frame (card, picture, player) that spans the column, the plate's corner is the frame's corner plus the gap between them, 6: a 10 frame gets 16, the tabs' 16 gets 22. A table's plate is its grid, so 0. Every other plate is 4. Notion draws its bookmark and audio plates at 4; Blok does not copy that.
 8. **Checkboxes are 1.5.**
 9. **Like parts share one corner.** Repeated parts of the same kind and size in one card (tiles, tabs, a row's buttons) all take the smallest corner any of them gets, so a grid never rounds its edge tiles differently.
 

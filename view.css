@@ -58,7 +58,7 @@
   --ease-out: cubic-bezier(0, 0, 0.2, 1);
   --default-transition-duration: 150ms;
   --default-transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-  --max-width-content: 720px;
+  --max-width-content: 708px;
 }
 @layer utilities {
   .relative {
@@ -66,6 +66,9 @@
   }
   .m-0 {
     margin: 0px;
+  }
+  .mx-\(--blok-frame-inset\) {
+    margin-inline: var(--blok-frame-inset);
   }
   .mx-\[var\(--blok-block-padding-inline\,2px\)\] {
     margin-inline: var(--blok-block-padding-inline,2px);
@@ -823,6 +826,8 @@
   --blok-radius-checkbox: 0.09375rem;
   --blok-radius-block-fill: 0.1875rem;
   --blok-radius-selection: var(--blok-radius-4);
+  --blok-plate-overhang: var(--blok-space-1);
+  --blok-frame-inset: var(--blok-block-padding-inline, var(--blok-space-0-5));
   --blok-radius-floor: var(--blok-radius-4);
   --blok-radius-notch: 0.09375rem;
   --blok-radius-table: var(--blok-radius-0);
@@ -1760,6 +1765,9 @@
 [data-list-style="checklist"] {
   --_blok-list-pad: var(--blok-checklist-padding-start, var(--blok-list-padding-start, 0px));
 }
+:not([data-blok-plate-join]) > [data-blok-element-content]:has(> [data-blok-frame-spans]):is([data-blok-plate], [data-blok-plate-cover], [data-blok-flash])::after {
+  --blok-plate-radius: calc(var(--blok-radius-frame) + var(--blok-plate-overhang) + var(--blok-frame-inset));
+}
 [data-blok-component="header"] > [data-blok-element-content] {
   display: flow-root;
 }
@@ -1820,10 +1828,6 @@
 :where([data-blok-tool="header"])[data-blok-heading-level="6"] {
   font-size: var(--blok-heading-6-font-size, 0.875rem);
   margin-top: var(--blok-heading-margin-top, 0px);
-}
-[data-blok-tool="file"] {
-  --file-tile-size: 40px;
-  --file-action-size: 32px;
 }
 [data-blok-columns] {
   --blok-column-gutter: min(46px, 4vw);

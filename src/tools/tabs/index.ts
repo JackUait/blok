@@ -132,6 +132,7 @@ export class TabsTool implements BlockTool, TabsHandle {
     const root = document.createElement('div');
 
     root.setAttribute(TABS_ATTR.root, '');
+    root.setAttribute(DATA_ATTR.frameSpans, '');
     root.setAttribute(DATA_ATTR.testid, 'tabs');
     tabRegistry.setContainer(root, this);
 
@@ -552,6 +553,10 @@ export class TabsTool implements BlockTool, TabsHandle {
 
   public static get isReadOnlySupported(): boolean {
     return true;
+  }
+
+  public static get frameRadius(): string {
+    return 'var(--blok-radius-tabs)';
   }
 
   /** The children ARE the tabs: a user gesture must never adopt another block. */

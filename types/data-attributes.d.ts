@@ -105,6 +105,11 @@ export const DATA_ATTR: {
   readonly spotlightFocus: 'data-blok-spotlight-focus';
   /** Block is stretched */
   readonly stretched: 'data-blok-stretched';
+  /**
+   * On a tool's root: its rounded frame spans the column, so the selection plate
+   * shares a centre with it (main.css). The tool also declares `frameRadius`.
+   */
+  readonly frameSpans: 'data-blok-frame-spans';
   /** Editor or element is empty */
   readonly empty: 'data-blok-empty';
   /** Sides ("start", "end" or both) where a mark's background fill touches another fill. Never saved. */

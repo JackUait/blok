@@ -22,6 +22,9 @@ declare global {
  * - a table's plate is the grid a user sees, unless it is a piece of a joined plate;
  * - a block whose tool root marks its parts (data-blok-plate-parts) shows one plate per part, each 2px
  *   inside the part's own box, and no plate over the whole block (Notion's database: title, then view);
+ * - the corner: a rounded frame that spans the plate's width shares its centre with the plate,
+ *   so the plate's corner is the frame's corner plus the gap between them; a table's plate is
+ *   its grid, so 0; every other plate 4;
  * - nothing clips the plate.
  * Every expected number comes from holder and content rects, never from the CSS that draws the plate.
  */
@@ -31,6 +34,7 @@ const EMBED_ROUTE = 'https://codepen.io/**';
 const TOLERANCE = 0.5;
 const OVERHANG = 4;
 const LIST_KINDS = [ 'list', 'toggle' ];
+const FLAT_CORNER = 4;
 
 /** A parent whose children are flat holders beside it, not inside it. */
 const flatParent = (tool: string, type: string, data: Record<string, unknown>): ContainerFixture => ({
@@ -125,6 +129,9 @@ const selectAll = async (page: Page): Promise<void> => {
   expect(await page.locator('[data-blok-selected="true"]').count()).toBe(total);
 };
 
+/** Tools that draw a rounded frame in some state. A new framed tool belongs here. */
+const FRAMED_TOOLS = [ 'callout', 'code', 'image', 'file', 'audio', 'video', 'tabs', 'embed', 'bookmark' ];
+
 type Plate = {
   id: string;
   tool: string;
@@ -132,6 +139,8 @@ type Plate = {
   plate: { top: number; bottom: number; left: number; right: number };
   expected: { top: number; bottom: number; left: number; right: number };
   radius: string[];
+  /** The corner the rule wants, and the frame it came from. */
+  corner: { expected: number; why: string };
   clippedBy: string[];
 };
 
@@ -139,7 +148,7 @@ type Plate = {
  * Every painted plate that is not under another painted block, with the box the rules expect.
  * A piece of a joined plate expects the parent's column; its top and bottom are checked as seams.
  */
-const readPlates = (page: Page): Promise<Plate[]> => page.evaluate(({ overhang, listKinds }) => {
+const readPlates = (page: Page): Promise<Plate[]> => page.evaluate(({ overhang, listKinds, flatCorner }) => {
   const PAINTED = '[data-blok-selected="true"], [data-blok-plate-leaving], [data-blok-plate-cover]';
   const isHolder = (el: Element | null): el is HTMLElement => el instanceof HTMLElement && el.matches('[data-blok-element]');
   const contentOf = (holder: Element): HTMLElement | null => holder.querySelector(':scope > [data-blok-element-content]');
@@ -245,6 +254,48 @@ const readPlates = (page: Page): Promise<Plate[]> => page.evaluate(({ overhang, 
     return clipped;
   };
 
+  const MEDIA = [ 'IMG', 'VIDEO', 'IFRAME', 'CANVAS', 'PICTURE' ];
+  const opaque = (color: string): boolean => color !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(color);
+
+  /** Drawn on screen: a fill, a line, a shadow, or a picture. Hover plates and bare boxes are not frames. */
+  const visible = (el: Element, style: CSSStyleDeclaration): boolean => MEDIA.includes(el.tagName)
+    || opaque(style.backgroundColor)
+    || (px(style.borderTopWidth) > 0 && opaque(style.borderTopColor))
+    || style.boxShadow !== 'none'
+    // A rounded clip around a picture or a frame of another page draws the picture's corner.
+    || (style.overflow !== 'visible' && el.querySelector(MEDIA.join(',').toLowerCase()) !== null);
+
+  /**
+   * The block's own rounded frame that spans the plate's width: the widest drawn element with a
+   * corner, both sides within two overhangs of the plate's sides. Null when there is none.
+   */
+  const frameOf = (holder: HTMLElement, content: HTMLElement, plate: DOMRect): { radius: number; left: number; right: number; name: string } | null => {
+    let best: { radius: number; left: number; right: number; name: string; width: number } | null = null;
+
+    for (const el of Array.from(content.querySelectorAll('*'))) {
+      if (el.closest('[data-blok-element]') !== holder) {
+        continue;
+      }
+      const style = getComputedStyle(el);
+      const radius = Math.max(px(style.borderTopLeftRadius), px(style.borderTopRightRadius), px(style.borderBottomRightRadius), px(style.borderBottomLeftRadius));
+      const box = el.getBoundingClientRect();
+      const left = box.left - plate.left;
+      const right = plate.right - box.right;
+
+      if (radius <= 0 || box.height < 16 || style.visibility === 'hidden' || !visible(el, style)) {
+        continue;
+      }
+      if (left < -0.5 || right < -0.5 || left > 2 * overhang || right > 2 * overhang) {
+        continue;
+      }
+      if (best === null || box.width > best.width) {
+        best = { radius, left, right, name: el.tagName.toLowerCase(), width: box.width };
+      }
+    }
+
+    return best;
+  };
+
   /** The box a part's plate sits 2px inside. A database table ends at its last row: Notion leaves the room under it bare. */
   const partBox = (part: HTMLElement): DOMRect => {
     const r = part.getBoundingClientRect();
@@ -260,7 +311,7 @@ const readPlates = (page: Page): Promise<Plate[]> => page.evaluate(({ overhang, 
     const own = getComputedStyle(content, '::after');
     const slab: Plate[] = own.content === 'none' || own.display === 'none' ? [] : [ {
       id, tool: toolOf(holder), join: null,
-      plate: { top: NaN, bottom: NaN, left: NaN, right: NaN }, expected: { top: 0, bottom: 0, left: 0, right: 0 }, radius: [], clippedBy: [ 'one plate over the whole block' ],
+      plate: { top: NaN, bottom: NaN, left: NaN, right: NaN }, expected: { top: 0, bottom: 0, left: 0, right: 0 }, radius: [], corner: { expected: NaN, why: '' }, clippedBy: [ 'one plate over the whole block' ],
     } ];
     const parts = Array.from(root.querySelectorAll<HTMLElement>(':scope > [data-blok-plate-part], :scope > [data-blok-plate-parts] > [data-blok-plate-part]'))
       .filter((part) => part.getBoundingClientRect().height > 0);
@@ -280,6 +331,7 @@ const readPlates = (page: Page): Promise<Plate[]> => page.evaluate(({ overhang, 
           : { top: NaN, bottom: NaN, left: NaN, right: NaN },
         expected: { top: box.top + 2, bottom: box.bottom - 2, left: box.left + 2, right: box.right - 2 },
         radius: [ after.borderTopLeftRadius, after.borderTopRightRadius, after.borderBottomRightRadius, after.borderBottomLeftRadius ],
+        corner: { expected: flatCorner, why: 'a part' },
         clippedBy: drawn ? [] : [ 'no plate' ],
       };
     }) ];
@@ -305,7 +357,7 @@ const readPlates = (page: Page): Promise<Plate[]> => page.evaluate(({ overhang, 
     if (after.content === 'none' || after.display === 'none') {
       return [ {
         id: holder.getAttribute('data-blok-id') ?? '', tool: toolOf(holder), join: null,
-        plate: { top: NaN, bottom: NaN, left: NaN, right: NaN }, expected: { top: 0, bottom: 0, left: 0, right: 0 }, radius: [], clippedBy: [ 'no plate' ],
+        plate: { top: NaN, bottom: NaN, left: NaN, right: NaN }, expected: { top: 0, bottom: 0, left: 0, right: 0 }, radius: [], corner: { expected: NaN, why: '' }, clippedBy: [ 'no plate' ],
       } ];
     }
     const c = content.getBoundingClientRect();
@@ -338,17 +390,34 @@ const readPlates = (page: Page): Promise<Plate[]> => page.evaluate(({ overhang, 
         right: column.right + overhang,
       };
 
+    // A piece of a joined plate spans the parent's column, so no frame of its own sits at its corners.
+    const frame = grid !== null || join !== null ? null : frameOf(holder, content, plate);
+    const corner = ((): { expected: number; why: string } => {
+      if (grid !== null) {
+        return { expected: 0, why: 'the grid' };
+      }
+      if (frame === null) {
+        return { expected: flatCorner, why: 'no frame' };
+      }
+      if (Math.abs(frame.left - frame.right) > 0.5) {
+        return { expected: NaN, why: `${frame.name} off centre: ${frame.left.toFixed(2)} left, ${frame.right.toFixed(2)} right` };
+      }
+
+      return { expected: frame.radius + frame.left, why: `${frame.name} ${frame.radius} + gap ${frame.left.toFixed(2)}` };
+    })();
+
     return [ {
       id: holder.getAttribute('data-blok-id') ?? '',
       tool: toolOf(holder),
       join,
+      corner,
       plate: { top: plate.top, bottom: plate.bottom, left: plate.left, right: plate.right },
       expected,
       radius: [ after.borderTopLeftRadius, after.borderTopRightRadius, after.borderBottomRightRadius, after.borderBottomLeftRadius ],
       clippedBy: ancestorsClipping(content, plate),
     } ];
   });
-}, { overhang: OVERHANG, listKinds: LIST_KINDS });
+}, { overhang: OVERHANG, listKinds: LIST_KINDS, flatCorner: FLAT_CORNER });
 
 const off = (a: number, b: number): boolean => !(Math.abs(a - b) <= TOLERANCE);
 
@@ -359,6 +428,19 @@ const wrongBoxes = (plates: Plate[]): string[] => plates.flatMap(({ id, plate, e
   return sides.length === 0 && clippedBy.length === 0
     ? []
     : [ `${id}: ${sides.map((side) => `${side} ${plate[side].toFixed(2)} != ${expected[side].toFixed(2)}`).join(', ')} ${clippedBy.join(' ')}`.trim() ];
+});
+
+/**
+ * Plates whose outer corners are not the rule's corner. Seams of a joined plate are square
+ * (brokenJoins checks them), so only a corner the plate draws round is compared.
+ */
+const wrongCorners = (plates: Plate[]): string[] => plates.flatMap(({ id, join, radius, corner }) => {
+  const drawn = radius.map((value) => parseFloat(value)).filter((value) => value > 0);
+  // A middle piece of a joined plate is square all round.
+  const squareWhole = drawn.length === 0 && join === null && corner.expected !== 0;
+  const bad = squareWhole || drawn.some((value) => off(value, corner.expected));
+
+  return bad ? [ `${id}: ${radius.join(' ')} != ${corner.expected} (${corner.why})` ] : [];
 });
 
 /** The plates of a joined family must meet edge to edge and keep square corners there. */
@@ -404,6 +486,44 @@ test.describe('the selection plate has Notion\'s box', () => {
     expect(plates.length).toBeGreaterThan(60);
     expect(wrongBoxes(plates)).toEqual([]);
     expect(brokenJoins(plates)).toEqual([]);
+    expect(wrongCorners(plates)).toEqual([]);
+  });
+
+  test('a framed block in every container shares a centre with its frame', async ({ page }) => {
+    test.setTimeout(180_000);
+    const framed = LEAF_FIXTURES.filter((leaf) => FRAMED_TOOLS.includes(leaf.tool));
+    const problems: string[] = [];
+    let checked = 0;
+
+    for (const container of CONTAINER_FIXTURES) {
+      const prefix = `in-${container.tool}`;
+      const parentId = container.childParentId(prefix);
+      const leaves = framed.filter((leaf) => !(container.tool === 'tab' && leaf.tool === 'tabs'));
+      const lead = { id: `${prefix}-lead`, type: 'paragraph', data: { text: 'The first line' }, parent: parentId };
+      const children = [ lead, ...leaves.map((leaf) => leaf.blocks(parentId, `${prefix}-${leaf.tool}`)).flat() ];
+      const childIds = children.filter((block) => block.parent === parentId).map((block) => block.id ?? '');
+      const ids = leaves.map((leaf) => `${prefix}-${leaf.tool}`);
+
+      await gotoTestPage(page);
+      await page.route(EMBED_ROUTE, (route) => route.fulfill({ contentType: 'text/html', body: '<body style="margin:0"></body>' }));
+      await mount(page, [ ...container.blocks(prefix, childIds), ...children ]);
+
+      // Shift+Down walks the selection over the container's children, one block each.
+      await page.locator(`[data-blok-id="${lead.id}"] [contenteditable="true"]`).click();
+      await page.keyboard.press('Escape');
+      for (let step = 0; step < ids.length; step++) {
+        await page.keyboard.press('Shift+ArrowDown');
+      }
+      await expect(page.locator(`[data-blok-id="${ids.at(-1)}"]`)).toHaveAttribute('data-blok-selected', 'true');
+
+      const plates = (await readPlates(page)).filter((plate) => ids.includes(plate.id));
+
+      checked += plates.length;
+      problems.push(...wrongCorners(plates), ...wrongBoxes(plates));
+    }
+
+    expect(checked).toBeGreaterThan(40);
+    expect(problems).toEqual([]);
   });
 
   test('list items sit 2px apart and paragraphs 4px apart, as in Notion', async ({ page }) => {

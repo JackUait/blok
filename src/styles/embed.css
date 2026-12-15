@@ -9,6 +9,8 @@
    is unchanged: 0.5rem = 8px). */
 /* block-gaps.css keeps the space around the block; the token adds to it. */
 [data-blok-tool="embed"] {
+  /* On the text edge, like every frame: the selection plate's corner counts on it. */
+  padding-inline: var(--blok-frame-inset);
   /* the caption, measured against Notion (see the caption rule) */
   --_blok-embed-caption-over: 5.95px;
   --_blok-embed-caption-under: 6.45px;

@@ -6,6 +6,10 @@
  * Keep the normalizer and invariants in step with it, or jsdom and Chromium
  * verdicts drift apart.
  */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { brotliDecompressSync } from 'node:zlib';
+
 import Blok from '../../../../../../src/blok';
 import * as Tools from '../../../../../../src/tools';
 
@@ -707,6 +711,12 @@ export const pasteCase = async (testCase: PasteLabCase): Promise<{ diffs: Diff[]
 
   return { diffs: diffTrees(expectedTree, pasted.tree), invariants };
 };
+
+/** Every case of one source, from test/fixtures/paste-lab/<source>.json.br (scripts/paste-lab-fixtures.mjs). */
+export const loadCorpus = (source: string): PasteLabCase[] =>
+  JSON.parse(
+    brotliDecompressSync(readFileSync(resolve(__dirname, '../../../../../fixtures/paste-lab', `${source}.json.br`))).toString('utf8')
+  ) as PasteLabCase[];
 
 /** Loads lazy chunks (tools, converters) once, so the first measured case is not a cold one. */
 export const warmUp = async (): Promise<void> => {

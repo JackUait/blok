@@ -71,6 +71,19 @@ export default defineConfig({
       },
       {
         extends: true,
+        test: {
+          // Real app clipboards pasted through the full paste path (paste lab).
+          // About 0.4s a case, so it runs apart from `unit`, one chunk file per
+          // 100 cases: jsdom keeps about 8MB per pasted case.
+          name: 'paste-lab',
+          globals: true,
+          environment: 'jsdom',
+          include: ['test/paste-lab/**/*.test.ts'],
+          setupFiles: ['test/unit/vitest.setup.ts']
+        },
+      },
+      {
+        extends: true,
         // Angular compiler for the adapter unit tests. NOTE: the plugin runs in
         // JIT mode under vitest (`jit = isTest`), and the signal-based
         // input()/output()/model()/viewChild() APIs are AOT-only — the JIT

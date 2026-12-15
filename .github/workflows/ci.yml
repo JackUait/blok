@@ -646,6 +646,22 @@ jobs:
           include-hidden-files: true
           retention-days: 1
 
+  # Real app clipboards (Notion, Google Docs, ...) pasted through the full
+  # paste path. About 0.4s a case, so they run here, not in Unit Tests.
+  paste-lab-tests:
+    name: Paste Lab Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js and Dependencies
+        uses: ./.github/actions/setup-node-deps
+
+      - name: Run paste lab tests
+        run: yarn vitest run --project=paste-lab --reporter=default
+
   workspace-unit-tests:
     name: Workspace Unit Tests
     needs: [build]

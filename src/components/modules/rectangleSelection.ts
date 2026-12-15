@@ -206,6 +206,20 @@ export class RectangleSelection extends Module {
   }
 
   /**
+   * Notion starts a lasso in the gap between the page title and the first
+   * block, which here lies above the redactor.
+   */
+  private isInTitleGap(pointerY: number, editorRect: DOMRect): boolean {
+    const title = this.Blok.PageTitle?.titleElement;
+
+    if (!title) {
+      return false;
+    }
+
+    return pointerY > title.getBoundingClientRect().bottom && pointerY < editorRect.top;
+  }
+
+  /**
    * Init rect params
    * @param {number} pageX - X coord of mouse
    * @param {number} pageY - Y coord of mouse
@@ -226,7 +240,7 @@ export class RectangleSelection extends Module {
     // Check if pointer is within editor's vertical bounds
     const withinEditorVertically = pointerY >= editorRect.top && pointerY <= editorRect.bottom;
 
-    if (!withinEditorVertically) {
+    if (!withinEditorVertically && !this.isInTitleGap(pointerY, editorRect)) {
       return;
     }
 

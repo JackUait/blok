@@ -45,6 +45,10 @@ export function preprocessGoogleDocsHtml(html: string, { keepTables = false }: {
 
   convertGoogleDocsStyles(wrapper, isGoogleDocs);
 
+  if (isGoogleDocs) {
+    unwrapDocInternalLinks(wrapper);
+  }
+
   if (isGoogleDocs && !keepTables) {
     unwrapLayoutSingleColumnTables(wrapper);
   }
@@ -271,6 +275,37 @@ function stampBlockFills(wrapper: HTMLElement): void {
   }
 }
 
+/** A link to a heading or bookmark inside a Docs document. */
+const DOC_INTERNAL_LINK = /^https:\/\/docs\.google\.com\/document\/d\/[^/?#]+[^#]*#(?:heading|bookmark)=/i;
+
+/**
+ * Keep only the text of links to a Docs document's own headings and
+ * bookmarks: their target is not in Blok. Runs after the style pass, which
+ * already dropped the link's own color and underline.
+ *
+ * A contents or captions entry is such a link with a tab and a page number
+ * (or "content not found") after it. Pages mean nothing in Blok, so the tab
+ * and what follows it go too.
+ */
+function unwrapDocInternalLinks(wrapper: HTMLElement): void {
+  for (const anchor of Array.from(wrapper.querySelectorAll('a[href]'))) {
+    if (!DOC_INTERNAL_LINK.test(anchor.getAttribute('href') ?? '')) {
+      continue;
+    }
+    const tab = anchor.querySelector('.Apple-tab-span');
+    const last = anchor.lastChild;
+
+    if (tab !== null && last !== null) {
+      const pageRef = anchor.ownerDocument.createRange();
+
+      pageRef.setStartBefore(tab);
+      pageRef.setEndAfter(last);
+      pageRef.deleteContents();
+    }
+    anchor.replaceWith(...Array.from(anchor.childNodes));
+  }
+}
+
 /**
  * Determine the background-color style declaration for a Google Docs element.
  *
@@ -289,6 +324,9 @@ function resolveBackgroundStyle(hasBgColor: boolean, hasColor: boolean, mappedBg
 
   return '';
 }
+
+/** The blue Docs paints every link with; any other color on link text is the user's. */
+const isDocsLinkColor = (color: string): boolean => color.trim().toLowerCase() === '#1155cc';
 
 /**
  * Whether an element's text is entirely a link's text.
@@ -453,20 +491,24 @@ function buildMarkWrapper(
  *
  * @returns replacement HTML string, or `null` if the span should be left as-is
  */
-const HEADING_TAGS = new Set(['H1', 'H2', 'H3', 'H4', 'H5', 'H6']);
+const HEADING_SELECTOR = 'h1, h2, h3, h4, h5, h6';
 
-function hasHeadingAncestor(node: Element): boolean {
-  const parent = node.parentElement;
+const BOLD_WEIGHT = /font-weight\s*:\s*(700|bold)/i;
 
-  if (parent === null) {
-    return false;
-  }
+/**
+ * Docs headings whose text runs are not all bold. In those, a bold run is
+ * the user's bold; in a heading bold all through, it is the heading's weight.
+ * Read before any span is replaced.
+ */
+function headingsWithBoldRuns(wrapper: HTMLElement): Set<Element> {
+  const headings = Array.from(wrapper.querySelectorAll(HEADING_SELECTOR)).filter((heading) => {
+    const runs = Array.from(heading.querySelectorAll('span[style]')).filter((run) => (run.textContent ?? '').trim() !== '');
+    const bold = runs.filter((run) => BOLD_WEIGHT.test(run.getAttribute('style') ?? ''));
 
-  if (HEADING_TAGS.has(parent.tagName)) {
-    return true;
-  }
+    return bold.length > 0 && bold.length < runs.length;
+  });
 
-  return hasHeadingAncestor(parent);
+  return new Set(headings);
 }
 
 const SCRIPT_TAGS: Record<string, string | undefined> = { super: 'sup', sub: 'sub' };
@@ -498,15 +540,27 @@ function readBackgroundColor(style: string): string | undefined {
   return isSafeCssColor(color) && color.toLowerCase() !== 'currentcolor' ? color : undefined;
 }
 
-export function convertSpanToSemanticHtml(span: Element, isGoogleDocs: boolean): string | null {
+interface SpanContext {
+  /** Headings whose bold runs are the user's bold (see headingsWithBoldRuns). */
+  boldRunHeadings?: ReadonlySet<Element>;
+  /** Keep a color on link text unless it is Docs' own link blue. Off: drop every link color. */
+  keepUserLinkColor?: boolean;
+}
+
+export function convertSpanToSemanticHtml(
+  span: Element,
+  isGoogleDocs: boolean,
+  { boldRunHeadings = new Set(), keepUserLinkColor = false }: SpanContext = {}
+): string | null {
   const style = span.getAttribute('style') ?? '';
+  const heading = span.closest(HEADING_SELECTOR);
   /**
    * Headings are already rendered bold. A span with font-weight:700 inside a
    * heading is the default weight Google Docs writes — treating it as bold
    * would wrap the text in `<b>`, producing `<strong>` in saved data and
    * visibly doubling the weight.
    */
-  const isBold = /font-weight\s*:\s*(700|bold)/i.test(style) && !hasHeadingAncestor(span);
+  const isBold = BOLD_WEIGHT.test(style) && (heading === null || boldRunHeadings.has(heading));
   const isItalic = /font-style\s*:\s*italic/i.test(style);
 
   const colorMatch = /(?<![a-z-])color\s*:\s*([^;]+)/i.exec(style);
@@ -519,7 +573,7 @@ export function convertSpanToSemanticHtml(span: Element, isGoogleDocs: boolean):
    * color instead of an explicit <mark> — pasted links always use the default
    * link color regardless of the source's color.
    */
-  const isLinkColor = color !== undefined && isLinkContent(span);
+  const isLinkColor = color !== undefined && isLinkContent(span) && (!keepUserLinkColor || isDocsLinkColor(color));
 
   const hasColor = !isLinkColor && (isGoogleDocs
     ? color !== undefined && !isNearBlackText(color)
@@ -569,8 +623,14 @@ export function convertSpanToSemanticHtml(span: Element, isGoogleDocs: boolean):
  * Color and bold/italic can combine: a bold red span becomes `<b><mark style="color: red;">text</mark></b>`.
  */
 function convertGoogleDocsStyles(wrapper: HTMLElement, isGoogleDocs: boolean): void {
-  for (const span of Array.from(wrapper.querySelectorAll('span[style]'))) {
-    const replacement = convertSpanToSemanticHtml(span, isGoogleDocs);
+  const spans = Array.from(wrapper.querySelectorAll('span[style]'));
+  const boldRunHeadings = isGoogleDocs ? headingsWithBoldRuns(wrapper) : new Set<Element>();
+
+  // Docs nests a sup/sub run in its styled run. Inner runs go first: an outer
+  // run is replaced by a copy parsed from its HTML, so an inner run still in
+  // the list would be converted in a detached tree.
+  for (const span of isGoogleDocs ? spans.reverse() : spans) {
+    const replacement = convertSpanToSemanticHtml(span, isGoogleDocs, { boldRunHeadings, keepUserLinkColor: isGoogleDocs });
 
     if (replacement !== null) {
       // Range anchored in span's own (inert) document: a live range parses the

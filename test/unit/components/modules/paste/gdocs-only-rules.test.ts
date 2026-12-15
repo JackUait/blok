@@ -51,4 +51,11 @@ describe('Google Docs only rules stay off for other sources', () => {
 
     expect(out.querySelector('[data-blok-paste-fill]')).toBeNull();
   });
+
+  it('keeps a link to a Docs heading', () => {
+    const href = 'https://docs.google.com/document/d/abc123/edit?tab=t.0#heading=h.q6tcjv7ccf79';
+    const out = parse(preprocessGoogleDocsHtml(`<p><a href="${href}">Section</a></p>`));
+
+    expect(out.querySelector('a')?.getAttribute('href')).toBe(href);
+  });
 });

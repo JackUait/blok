@@ -1069,9 +1069,8 @@ describe('preprocessGoogleDocsHtml', () => {
       expect(result).toContain('Link text');
     });
 
-    it('drops a non-blue link color too — every link uses the default color', () => {
-      // The link color from the source is irrelevant: a red link must still
-      // paste with Blok's default link color, not a red <mark>.
+    it('keeps a color the user put on Docs link text, mapped to its preset', () => {
+      // Docs paints links #1155cc; any other color on link text is the user's.
       const html = gdocs([
         '<a href="https://example.com" style="text-decoration:none;">',
         '<span style="color:#ff0000;">Red link</span>',
@@ -1080,8 +1079,8 @@ describe('preprocessGoogleDocsHtml', () => {
 
       const result = preprocessGoogleDocsHtml(html);
 
-      expect(hasTextColorMark(result)).toBe(false);
-      expect(result).not.toContain('#d44c47');
+      expect(hasTextColorMark(result)).toBe(true);
+      expect(result).toContain('color: #d44c47');
       expect(result).toContain('Red link');
     });
 

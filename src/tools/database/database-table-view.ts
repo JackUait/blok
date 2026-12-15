@@ -2208,6 +2208,12 @@ export class DatabaseTableView implements DatabaseViewRenderer {
 
       return;
     }
+    // highlight-lab db-cell-click-empty: a click on the row's empty end selects the row, as in Notion.
+    if (closest('[data-blok-database-table-filler]') !== null) {
+      this.grid?.selectRows([rowId]);
+
+      return;
+    }
     const cellEl = closest('[role="gridcell"]');
     const propertyId = cellEl?.getAttribute('data-property-id');
 

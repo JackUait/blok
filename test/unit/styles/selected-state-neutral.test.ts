@@ -9,8 +9,11 @@ import { readMainCss } from './helpers/read-main-css';
 
 const css = readMainCss();
 
-/** The keyboard cursor fill counts as selected too: Notion paints it gray. */
-const SELECTED_FILLS = ['--blok-icon-active-bg', '--blok-popover-icon-active-bg', '--blok-item-focus-bg', '--blok-item-focus-shadow', '--blok-database-card-border-active', '--blok-database-table-cell-ring', '--blok-selection-inactive'];
+/**
+ * The keyboard cursor fill counts as selected too: Notion paints it gray.
+ * A database cell selection is not here: it is a selection, blue like the block plate (highlight rule 7, USER 2026-12-15).
+ */
+const SELECTED_FILLS = ['--blok-icon-active-bg', '--blok-popover-icon-active-bg', '--blok-item-focus-bg', '--blok-item-focus-shadow', '--blok-database-card-border-active', '--blok-selection-inactive'];
 
 const declarations = (token: string, source = css): string[] =>
   [...source.matchAll(new RegExp(`${token}:\\s*([^;]+);`, 'g'))].map(match => match[1].trim());

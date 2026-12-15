@@ -198,8 +198,8 @@ describe('select editor head (research/08:306)', () => {
   });
 });
 
-describe('fill handle (D3)', () => {
-  it('rings in the gray anchor ink, never the blue focus ring', () => {
+describe('fill handle', () => {
+  it('rings in the cell selection ink, never the focus ring', () => {
     const body = ruleBody('[data-blok-database-table-fill-handle]');
 
     expect(body).toContain('border: 2px solid var(--blok-database-table-cell-ring)');

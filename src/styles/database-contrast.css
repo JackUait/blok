@@ -68,7 +68,7 @@
   --blok-database-ai-prompt-placeholder: rgba(0, 0, 0, 0.286);
   --blok-database-table-open-shadow: rgba(25, 25, 25, 0.027) 0 8px 12px, rgba(25, 25, 25, 0.027) 0 2px 6px, rgba(8, 4, 0, 0.529) 0 0 0 1px;
   --blok-database-table-open-hover-bg: rgb(245, 245, 245);
-  --blok-database-table-cell-ring: rgba(0, 0, 0, 0.349);
+  --blok-database-table-cell-fill: rgba(60, 155, 255, 0.082);
   --blok-database-table-drop-line: rgb(7, 40, 73);
   --blok-database-table-resize: rgba(60, 155, 255, 0.933);
   --blok-database-column-gray-accent: rgb(51, 48, 43);
@@ -226,7 +226,7 @@
     --blok-database-ai-prompt-placeholder: rgba(0, 0, 0, 0.286);
     --blok-database-table-open-shadow: rgba(25, 25, 25, 0.027) 0 8px 12px, rgba(25, 25, 25, 0.027) 0 2px 6px, rgba(8, 4, 0, 0.529) 0 0 0 1px;
     --blok-database-table-open-hover-bg: rgb(245, 245, 245);
-    --blok-database-table-cell-ring: rgba(0, 0, 0, 0.349);
+    --blok-database-table-cell-fill: rgba(60, 155, 255, 0.082);
     --blok-database-table-drop-line: rgb(7, 40, 73);
     --blok-database-table-resize: rgba(60, 155, 255, 0.933);
     --blok-database-column-gray-accent: rgb(51, 48, 43);
@@ -385,7 +385,7 @@
     --blok-database-ai-prompt-placeholder: rgba(0, 0, 0, 0.286);
     --blok-database-table-open-shadow: rgba(25, 25, 25, 0.027) 0 8px 12px, rgba(25, 25, 25, 0.027) 0 2px 6px, rgba(8, 4, 0, 0.529) 0 0 0 1px;
     --blok-database-table-open-hover-bg: rgb(245, 245, 245);
-    --blok-database-table-cell-ring: rgba(0, 0, 0, 0.349);
+    --blok-database-table-cell-fill: rgba(60, 155, 255, 0.082);
     --blok-database-table-drop-line: rgb(7, 40, 73);
     --blok-database-table-resize: rgba(60, 155, 255, 0.933);
     --blok-database-column-gray-accent: rgb(51, 48, 43);
@@ -544,7 +544,7 @@
     --blok-database-ai-prompt-placeholder: rgba(0, 0, 0, 0.286);
     --blok-database-table-open-shadow: rgba(25, 25, 25, 0.027) 0 8px 12px, rgba(25, 25, 25, 0.027) 0 2px 6px, rgba(8, 4, 0, 0.529) 0 0 0 1px;
     --blok-database-table-open-hover-bg: rgb(245, 245, 245);
-    --blok-database-table-cell-ring: rgba(0, 0, 0, 0.349);
+    --blok-database-table-cell-fill: rgba(60, 155, 255, 0.082);
     --blok-database-table-drop-line: rgb(7, 40, 73);
     --blok-database-table-resize: rgba(60, 155, 255, 0.933);
     --blok-database-column-gray-accent: rgb(51, 48, 43);
@@ -707,7 +707,7 @@
     --blok-database-table-open-hover-bg: rgb(41, 41, 41);
     --blok-database-table-open-button-shadow: inset 0 0 0 2px rgb(194, 194, 194), rgb(248, 248, 246) 0 0 0 1px, rgba(25, 25, 25, 0.08) 0 4px 12px -2px;
     --blok-database-table-selection-shadow: rgb(248, 248, 246) 0 0 0 1px, rgba(25, 25, 25, 0.08) 0 4px 12px -2px;
-    --blok-database-table-cell-ring: rgb(255, 255, 255);
+    --blok-database-table-cell-fill: rgba(0, 107, 197, 0.09);
     --blok-database-table-drop-line: rgb(187, 202, 219);
     --blok-database-table-resize: rgb(0, 107, 197);
     --blok-database-column-yellow-accent: rgb(136, 98, 0);
@@ -902,7 +902,7 @@
     --blok-database-table-open-hover-bg: rgb(41, 41, 41);
     --blok-database-table-open-button-shadow: inset 0 0 0 2px rgb(194, 194, 194), rgb(248, 248, 246) 0 0 0 1px, rgba(25, 25, 25, 0.08) 0 4px 12px -2px;
     --blok-database-table-selection-shadow: rgb(248, 248, 246) 0 0 0 1px, rgba(25, 25, 25, 0.08) 0 4px 12px -2px;
-    --blok-database-table-cell-ring: rgb(255, 255, 255);
+    --blok-database-table-cell-fill: rgba(0, 107, 197, 0.09);
     --blok-database-table-drop-line: rgb(187, 202, 219);
     --blok-database-table-resize: rgb(0, 107, 197);
     --blok-database-column-yellow-accent: rgb(136, 98, 0);
@@ -1096,7 +1096,7 @@
   --blok-database-table-open-hover-bg: rgb(41, 41, 41);
   --blok-database-table-open-button-shadow: inset 0 0 0 2px rgb(194, 194, 194), rgb(248, 248, 246) 0 0 0 1px, rgba(25, 25, 25, 0.08) 0 4px 12px -2px;
   --blok-database-table-selection-shadow: rgb(248, 248, 246) 0 0 0 1px, rgba(25, 25, 25, 0.08) 0 4px 12px -2px;
-  --blok-database-table-cell-ring: rgb(255, 255, 255);
+  --blok-database-table-cell-fill: rgba(0, 107, 197, 0.09);
   --blok-database-table-drop-line: rgb(187, 202, 219);
   --blok-database-table-resize: rgb(0, 107, 197);
   --blok-database-column-yellow-accent: rgb(136, 98, 0);
@@ -1290,7 +1290,7 @@
     --blok-database-table-open-hover-bg: rgb(41, 41, 41);
     --blok-database-table-open-button-shadow: inset 0 0 0 2px rgb(194, 194, 194), rgb(248, 248, 246) 0 0 0 1px, rgba(25, 25, 25, 0.08) 0 4px 12px -2px;
     --blok-database-table-selection-shadow: rgb(248, 248, 246) 0 0 0 1px, rgba(25, 25, 25, 0.08) 0 4px 12px -2px;
-    --blok-database-table-cell-ring: rgb(255, 255, 255);
+    --blok-database-table-cell-fill: rgba(0, 107, 197, 0.09);
     --blok-database-table-drop-line: rgb(187, 202, 219);
     --blok-database-table-resize: rgb(0, 107, 197);
     --blok-database-column-yellow-accent: rgb(136, 98, 0);

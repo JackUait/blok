@@ -238,8 +238,9 @@
   --blok-database-table-open-hover-bg: rgb(245, 245, 245);
   --blok-database-table-open-button-shadow: var(--blok-database-table-open-shadow);
   --blok-database-table-selection-shadow: var(--blok-database-table-open-shadow);
-  /* Selection is gray (D3), not Notion's blue. */
-  --blok-database-table-cell-ring: rgba(55, 53, 47, 0.35);
+  /* Cell selection is Notion's (code-catalog §43, USER 2026-12-15): the same in both themes. */
+  --blok-database-table-cell-ring: var(--blok-blue-line-accent);
+  --blok-database-table-cell-fill: rgba(35, 131, 226, 0.07);
   --blok-database-table-drop-line: rgba(35, 131, 226, 0.43);
   --blok-database-table-resize: rgba(35, 131, 226, 0.8);
   /* Board group colors (research/08). Only these hues were measured; the rest
@@ -692,7 +693,8 @@
     --blok-database-menu-row-ring-gap: var(--blok-database-popover-bg);
     --blok-database-menu-row-ring-halo: var(--blok-database-popover-bg);
     --blok-database-popover-shadow: var(--blok-shadow-outline-lg);
-    --blok-database-table-cell-ring: rgba(255, 255, 255, 0.35);
+    --blok-database-table-cell-ring: var(--blok-blue-line-accent);
+    --blok-database-table-cell-fill: rgba(35, 131, 226, 0.07);
     --blok-database-table-drop-line: rgba(35, 131, 226, 0.43);
     --blok-database-table-resize: rgba(35, 131, 226, 0.8);
     /* Measured in dark: default, yellow, pink (research/08), blue and green (research/21 §1f), brown and the blue
@@ -1094,7 +1096,8 @@
   --blok-database-menu-row-ring-gap: var(--blok-database-popover-bg);
   --blok-database-menu-row-ring-halo: var(--blok-database-popover-bg);
   --blok-database-popover-shadow: var(--blok-shadow-outline-lg);
-  --blok-database-table-cell-ring: rgba(255, 255, 255, 0.35);
+  --blok-database-table-cell-ring: var(--blok-blue-line-accent);
+  --blok-database-table-cell-fill: rgba(35, 131, 226, 0.07);
   --blok-database-table-drop-line: rgba(35, 131, 226, 0.43);
   --blok-database-table-resize: rgba(35, 131, 226, 0.8);
   /* Measured in dark: default, yellow, pink (research/08), blue and green (research/21 §1f), brown and the blue
@@ -11199,17 +11202,37 @@ textarea[data-blok-database-cell-input] {
   box-shadow: inset 0 0 0 2px var(--blok-database-table-cell-ring), var(--blok-database-frozen-shadow);
 }
 
-/* Selection is gray (D3). A cell keeps a ring only on the anchor; the
-   rest of a range gets the fill alone (research/08). */
+/* Notion's cell selection (code-catalog §43): every cell in the range takes the 0.07 fill, the start
+   cell a 2px ring with corner 2, and a range of several cells a 1px box with corner 2 around it. */
 [data-blok-database-table-cell][aria-selected="true"] {
-  background-image: linear-gradient(var(--blok-icon-active-bg), var(--blok-icon-active-bg));
+  background-image: linear-gradient(var(--blok-database-table-cell-fill), var(--blok-database-table-cell-fill));
+  /* The fill handle hangs half outside the cell's corner, as Notion's does. Text still ends in an ellipsis. */
+  overflow: clip;
+  overflow-clip-margin: var(--blok-space-1-25);
 }
 
 [data-blok-database-table-cell][data-blok-database-table-cell-anchor] {
-  /* The ring is drawn on the square grid cell, so it keeps the cell's square corner (corner rule 9). */
-  border-radius: 0;
+  border-radius: var(--blok-radius-cell-selection);
   box-shadow: inset 0 0 0 2px var(--blok-database-table-cell-ring);
 }
+
+/* The range box: each cell on the range's edge draws its own sides (database-table-grid.ts paintRangeEdge). */
+[data-blok-database-table-cell][data-blok-database-table-range-edge]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border: 0 solid var(--blok-database-table-cell-ring);
+}
+
+[data-blok-database-table-cell][data-blok-database-table-range-edge~="top"]::after { border-block-start-width: 1px; }
+[data-blok-database-table-cell][data-blok-database-table-range-edge~="bottom"]::after { border-block-end-width: 1px; }
+[data-blok-database-table-cell][data-blok-database-table-range-edge~="start"]::after { border-inline-start-width: 1px; }
+[data-blok-database-table-cell][data-blok-database-table-range-edge~="end"]::after { border-inline-end-width: 1px; }
+[data-blok-database-table-range-edge~="top"][data-blok-database-table-range-edge~="start"]::after { border-start-start-radius: var(--blok-radius-cell-selection); }
+[data-blok-database-table-range-edge~="top"][data-blok-database-table-range-edge~="end"]::after { border-start-end-radius: var(--blok-radius-cell-selection); }
+[data-blok-database-table-range-edge~="bottom"][data-blok-database-table-range-edge~="start"]::after { border-end-start-radius: var(--blok-radius-cell-selection); }
+[data-blok-database-table-range-edge~="bottom"][data-blok-database-table-range-edge~="end"]::after { border-end-end-radius: var(--blok-radius-cell-selection); }
 
 /* ─── OPEN button on the title cell ─── */
 
@@ -12856,17 +12879,15 @@ button[data-blok-database-table-group-count]:hover {
   white-space: nowrap;
 }
 
-/* Fill handle: a 9×9 white circle with a 2px ring at the range's bottom-end corner (research/08). */
+/* Fill handle: a 9×9 white circle with a 2px ring, centred on the ring's bottom-end corner (Notion, highlight-lab db-cell-drag-select). */
 [data-blok-database-table-fill-handle] {
   position: absolute;
-  /* The cell clips overflow, so the handle sits just inside its corner. */
-  inset-block-end: 0;
-  inset-inline-end: 0;
-  z-index: 2;
+  inset-block-end: -4.5px;
+  inset-inline-end: -4.5px;
+  z-index: 3;
   box-sizing: border-box;
   width: 9px;
   height: 9px;
-  /* The selected cell's gray ring, not Notion's blue (D3). */
   border: 2px solid var(--blok-database-table-cell-ring);
   border-radius: 50%;
   background-color: var(--blok-database-fill-handle-bg);

@@ -3576,12 +3576,12 @@
   "hcDark": "rgb(212, 211, 207)"
  },
  {
-  "name": "--blok-database-table-cell-ring",
+  "name": "--blok-database-table-cell-fill",
   "path": "database.css",
-  "light": "rgba(55, 53, 47, 0.35)",
-  "dark": "rgba(255, 255, 255, 0.35)",
-  "hcLight": "rgba(0, 0, 0, 0.349)",
-  "hcDark": "rgb(255, 255, 255)"
+  "light": "rgba(35, 131, 226, 0.07)",
+  "dark": "rgba(35, 131, 226, 0.07)",
+  "hcLight": "rgba(60, 155, 255, 0.082)",
+  "hcDark": "rgba(0, 107, 197, 0.09)"
  },
  {
   "name": "--blok-database-table-drop-line",

@@ -425,7 +425,7 @@ describe('database card drag mutants', () => {
       const board = buildBoard(TWO_COLUMNS);
 
       startDrag(board);
-      // Past b1's flip point (68% of the card, y 90.8), so the line sits under it.
+      // Past b1's flip point (66% of the card, y 89.6), so the line sits under it.
       document.dispatchEvent(pointer('pointermove', 350, 95));
 
       expect(lineBox()).toEqual({
@@ -518,10 +518,10 @@ describe('database card drag mutants', () => {
       expect(board.onDrop).not.toHaveBeenCalled();
     });
 
-    it('treats a pointer past a card\'s flip point (68%) as below that card', () => {
+    it('treats a pointer past a card\'s flip point (66%) as below that card', () => {
       const board = buildBoard(TWO_COLUMNS);
 
-      // a2 spans 110 to 170: its flip point walking down is 150.8.
+      // a2 spans 110 to 170: its flip point walking down is 149.6.
       startDrag(board, 170, 151);
       document.dispatchEvent(pointer('pointerup', 170, 151));
 

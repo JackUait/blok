@@ -8,10 +8,10 @@ import { swallowClickAfterCancel } from './drag-click-guard';
 const DRAG_THRESHOLD = 6;
 
 /**
- * Notion's slot flip on a 30px list row (research/live-db-views-1.md, db-list-row-flip-grab-offset):
- * 15.3 walking down, 13.3 walking back up, wherever the row was grabbed.
+ * Notion's slot flip on a 30px list row (research/live-db-views-1.md, db-list-row-flip-grab-offset,
+ * walked skipping fading lines): 14.8 walking down, 13.3 walking back up, wherever the row was grabbed.
  */
-const FLIP_DOWN = 0.51;
+const FLIP_DOWN = 0.49;
 const FLIP_UP = 0.443;
 
 export interface ListRowDragResult {

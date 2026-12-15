@@ -728,8 +728,8 @@ describe('DatabaseListRowDrag — mutation coverage', () => {
       });
     });
 
-    it('needs the pointer past a row\'s flip point (51% walking down) to drop after it', () => {
-      // row-1 spans 40 to 80, so its flip point walking down is 60.4.
+    it('needs the pointer past a row\'s flip point (49% walking down) to drop after it', () => {
+      // row-1 spans 40 to 80, so its flip point walking down is 59.6.
       drag.beginTracking('row-0', 0, 0);
       move(61);
 

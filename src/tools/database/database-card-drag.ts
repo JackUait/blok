@@ -8,12 +8,12 @@ import { swallowClickAfterCancel, swallowReleaseClick } from './drag-click-guard
 const DRAG_THRESHOLD = 6;
 
 /**
- * Notion's slot flip on a board card (research/live-db-views-1.md, db-board-card-flip-grab-offset):
- * the line moves below a card at 68% of it walking down and comes back at 65% walking up,
- * wherever the card was grabbed.
+ * Notion's slot flip on a board card (research/live-db-views-1.md, db-board-card-flip-grab-offset,
+ * walked skipping fading lines): the line moves below a card at 66% of it walking down and comes back
+ * at 64% walking up, wherever the card was grabbed.
  */
-const FLIP_DOWN = 0.68;
-const FLIP_UP = 0.65;
+const FLIP_DOWN = 0.66;
+const FLIP_UP = 0.64;
 
 /** Half the 8px gap between cards, so the line sits in the gap. */
 const HALF_GAP = 4;

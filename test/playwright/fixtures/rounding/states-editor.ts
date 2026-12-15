@@ -686,7 +686,7 @@ export const surfaces: Surface[] = [
         { id: 'tg', type: 'toggle', data: { text: 'Closed toggle' } },
         { id: 'p1', type: 'paragraph', data: { text: 'Drag me' } },
       ]);
-      // The flash leaves 950ms after the toggle opens; a paused clock holds it.
+      // A paused clock holds the spring-open state still.
       await page.clock.install();
       await page.clock.pauseAt(new Date(Date.now() + 60000));
       await page.getByText('Drag me').hover();
@@ -702,7 +702,8 @@ export const surfaces: Surface[] = [
       await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 });
       await page.locator('[data-blok-spring-loading]').waitFor({ state: 'attached' });
       await page.clock.runFor(600);
-      await page.locator('[data-blok-flash]').waitFor({ state: 'attached' });
+      // Under the drop-into fill the toggle opens with no flash (6343ad7874).
+      await page.locator('[data-blok-id="tg"] [data-blok-toggle-arrow][aria-expanded="true"]').first().waitFor({ state: 'attached' });
 
       return content(page, 'tg');
     },

@@ -1,5 +1,6 @@
 import { preprocessGoogleDocsHtml } from './google-docs-preprocessor';
 import { dropCellLabelIcons } from './cell-label-icons-preprocessor';
+import { trimLineEdgeWhitespace } from './edge-whitespace-preprocessor';
 import { preprocessNotionHtml } from './notion-preprocessor';
 import { preprocessAiChatHtml } from './ai-chat-preprocessor';
 import { preprocessRenderedMarkdown } from './rendered-markdown-preprocessor';
@@ -27,6 +28,7 @@ export const preprocessPastedHtml = (html: string, options: { keepTables?: boole
   // Excel and Word passes before the Docs pass: it turns cell <p>s into <br> lines.
   // restorePresetMarkColors last: it must also see the marks the Docs pass makes.
   // dropCellLabelIcons before the Docs pass: it reads the cell <p>s that pass turns into <br> lines.
+  // trimLineEdgeWhitespace before the Docs pass too: it reads the white-space styles that pass drops.
   restorePresetMarkColors(protectPastedCellBlocks(preprocessDivLines(recoverGfmToggles(preprocessNotionHtml(preprocessRenderedMarkdown(preprocessAiChatHtml(
-    preprocessGoogleDocsHtml(dropCellLabelIcons(preprocessTableCellFormatting(preprocessWordLists(preprocessExcelClassStyles(hoistPastedTableCaptions(stampPastedTableDirection(html)))))), options)
+    preprocessGoogleDocsHtml(trimLineEdgeWhitespace(dropCellLabelIcons(preprocessTableCellFormatting(preprocessWordLists(preprocessExcelClassStyles(hoistPastedTableCaptions(stampPastedTableDirection(html))))))), options)
   )))))));

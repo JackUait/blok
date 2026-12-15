@@ -7,6 +7,14 @@ import { swallowClickAfterCancel, swallowReleaseClick } from './drag-click-guard
 /** Notion starts a card drag once the pointer is more than 6px away. */
 const DRAG_THRESHOLD = 6;
 
+/**
+ * Notion's slot flip on a board card (research/live-db-views-1.md, db-board-card-flip-grab-offset):
+ * the line moves below a card at 68% of it walking down and comes back at 65% walking up,
+ * wherever the card was grabbed.
+ */
+const FLIP_DOWN = 0.68;
+const FLIP_UP = 0.65;
+
 /** Half the 8px gap between cards, so the line sits in the gap. */
 const HALF_GAP = 4;
 
@@ -46,6 +54,8 @@ export class DatabaseCardDrag {
   private autoScroll: AutoScroll | null = null;
   private pageAutoScroll: AutoScroll | null = null;
   private lastPointer: PointerEvent | null = null;
+  /** The card the pointer last passed, so the flip back up waits for FLIP_UP. */
+  private passed: HTMLElement | null = null;
 
   private readonly boundPointerMove: (e: PointerEvent) => void;
   private readonly boundPointerUp: (e: PointerEvent) => void;
@@ -93,6 +103,7 @@ export class DatabaseCardDrag {
     this.pageAutoScroll?.destroy();
     this.pageAutoScroll = null;
     this.lastPointer = null;
+    this.passed = null;
 
     this.ghostEl?.remove();
     this.ghostEl = null;
@@ -306,12 +317,15 @@ export class DatabaseCardDrag {
 
     for (const card of cards) {
       const rect = card.getBoundingClientRect();
-      const midY = rect.top + rect.height / 2;
+      const flip = rect.top + rect.height * (card === this.passed ? FLIP_UP : FLIP_DOWN);
 
-      if (clientY < midY) {
+      if (clientY < flip) {
+        this.passed = cards[cards.indexOf(card) - 1] ?? null;
+
         return { beforeEl: card };
       }
     }
+    this.passed = cards.at(-1) ?? null;
 
     return { beforeEl: null };
   }

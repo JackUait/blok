@@ -7,6 +7,13 @@ import { swallowClickAfterCancel } from './drag-click-guard';
 /** Notion starts a row drag once the pointer is more than 6px away. */
 const DRAG_THRESHOLD = 6;
 
+/**
+ * Notion's slot flip on a 30px list row (research/live-db-views-1.md, db-list-row-flip-grab-offset):
+ * 15.3 walking down, 13.3 walking back up, wherever the row was grabbed.
+ */
+const FLIP_DOWN = 0.51;
+const FLIP_UP = 0.443;
+
 export interface ListRowDragResult {
   rowId: string;
   beforeRowId: string | null;
@@ -39,6 +46,8 @@ export class DatabaseListRowDrag {
   private readonly dropLine: DatabaseDropLine;
   private autoScroll: AutoScroll | null = null;
   private lastPointer: PointerEvent | null = null;
+  /** The row the pointer last passed, so the flip back up waits for FLIP_UP. */
+  private passed: HTMLElement | null = null;
 
   private readonly boundPointerMove: (e: PointerEvent) => void;
   private readonly boundPointerUp: (e: PointerEvent) => void;
@@ -83,6 +92,7 @@ export class DatabaseListRowDrag {
     this.autoScroll?.destroy();
     this.autoScroll = null;
     this.lastPointer = null;
+    this.passed = null;
 
     this.ghostEl?.remove();
     this.ghostEl = null;
@@ -249,12 +259,15 @@ export class DatabaseListRowDrag {
 
     for (const row of rows) {
       const rect = row.getBoundingClientRect();
-      const midY = rect.top + rect.height / 2;
+      const flip = rect.top + rect.height * (row === this.passed ? FLIP_UP : FLIP_DOWN);
 
-      if (clientY < midY) {
+      if (clientY < flip) {
+        this.passed = rows[rows.indexOf(row) - 1] ?? null;
+
         return { beforeEl: row };
       }
     }
+    this.passed = rows.at(-1) ?? null;
 
     return { beforeEl: null };
   }

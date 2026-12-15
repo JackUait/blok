@@ -411,6 +411,9 @@ export class ImageTool implements BlockTool {
       const node = (event as HTMLPasteEvent).detail.data;
       const src = node?.getAttribute?.('src') ?? '';
       if (!src) return;
+      // `alt` must stay whitelisted in pasteConfig, or the sanitizer strips it first.
+      const alt = node.getAttribute('alt')?.trim() ?? '';
+      if (alt !== '') this.data.alt = alt;
       const copiedFromBlok = node.hasAttribute(BLOK_HOSTED_IMAGE_ATTR);
       // The host decides when it can. Any page can forge the mark, so it is only a hint then.
       const upload = this.uploader.decidePastedUrl(src, { source: 'html', copiedFromBlok });

@@ -935,6 +935,15 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   --_blok-plate-bottom: 0px;
 }
 
+/* A page row (a sub-page or a link to page): Notion's halo is its 28px row with 4px around it.
+   The holder's spaces are not even around the row, so the plate reads the gap, not the holder.
+   max() keeps a neighbour's seam: the plate never reaches past the middle of an overlap.
+   Before the join rules, so a joined piece still meets its neighbour. */
+:is([data-blok-component="page"], [data-blok-component="page-link"]) {
+  --_blok-plate-top: max(0px, var(--_blok-gap-top) - 4px - var(--_blok-plate-pull-top));
+  --_blok-plate-bottom: max(0px, var(--_blok-gap-bottom) - 4px - var(--_blok-plate-pull-bottom));
+}
+
 /* Half of each overlap. The margins themselves live in block-gaps.css (rule 3 and Nesting). */
 [data-blok-follows="list"] {
   --_blok-plate-pull-top: calc((var(--blok-gap-list-above) + var(--blok-gap-list-below) - var(--blok-gap-list-row)) / 2);
@@ -952,7 +961,7 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   --_blok-plate-pull-top: calc(var(--blok-gap-nested) / 2);
 }
 
-[data-blok-component="page"][data-blok-follows="parent"] {
+:is([data-blok-component="page"], [data-blok-component="page-link"])[data-blok-follows="parent"] {
   --_blok-plate-pull-top: calc((var(--blok-gap-nested) - var(--_blok-gap-page-link-first-child)) / 2);
 }
 

@@ -54,6 +54,20 @@ describe('watchBlockNeighbors', () => {
     expect([...root.children].map((el) => el.getAttribute('data-blok-follows'))).toEqual([null, 'page', null]);
   });
 
+  // Notion draws a link to page (alias) with the same row as a sub-page.
+  it('treats a link to page as a page row: it closes up to its neighbour and its parent the same way', () => {
+    root.append(
+      holder('page-link', 'a'), holder('page-link', 'b'), holder('page', 'c'), holder('page-link', 'd'),
+      holder('list', 'm'), holder('page-link', 'mc', 1),
+      holder('paragraph', 'p'), holder('page-link', 'pc', 1)
+    );
+    stop = watchBlockNeighbors(root);
+
+    expect(follows(root)).toEqual([null, 'page', 'page', 'page', null, 'parent-list', null, 'parent']);
+    expect(closes(root)).toEqual(['', '', '', '', '', '', '', '1']);
+    expect(root.querySelector('[data-blok-id="p"]')?.getAttribute('data-blok-precedes')).toBe('parent-page');
+  });
+
   it('marks the item after a toggle whose last child is a list item', () => {
     const toggle = holder('toggle', 't');
     const children = document.createElement('div');

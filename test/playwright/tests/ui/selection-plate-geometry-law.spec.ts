@@ -82,8 +82,8 @@ const documentBlocks = (): OutputData['blocks'] => {
   return blocks;
 };
 
-const mount = async (page: Page, blocks: OutputData['blocks']): Promise<void> => {
-  await page.evaluate(async ({ holder, data }) => {
+const mount = async (page: Page, blocks: OutputData['blocks'], { pageLink = false } = {}): Promise<void> => {
+  await page.evaluate(async ({ holder, data, withPageLink }) => {
     const host = document.createElement('div');
 
     host.id = holder;
@@ -91,11 +91,20 @@ const mount = async (page: Page, blocks: OutputData['blocks']): Promise<void> =>
     host.style.margin = '40px auto';
     document.body.appendChild(host);
 
-    const blok = new window.Blok({ holder, data: { blocks: data } });
+    // test.html leaves page-link out of the default tools. A variable keeps tsc from resolving the built bundle.
+    const toolsUrl = '/dist/tools.mjs?_v=1';
+    const pageConfig = { resolve: () => ({ title: 'A linked page' }), open: () => undefined };
+    const tools = withPageLink
+      ? {
+        page: { class: window.defaultBlockTools.page.class, config: pageConfig },
+        'page-link': { class: (await import(toolsUrl) as { PageLink: unknown }).PageLink, config: pageConfig },
+      }
+      : undefined;
+    const blok = new window.Blok({ holder, data: { blocks: data }, ...(tools === undefined ? {} : { tools }) });
 
     window.blokInstance = blok;
     await blok.isReady;
-  }, { holder: HOLDER_ID, data: blocks });
+  }, { holder: HOLDER_ID, data: blocks, withPageLink: pageLink });
   await openFixtureToggles(page, { blocks });
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
 };
@@ -316,11 +325,15 @@ const readPlates = (page: Page): Promise<Plate[]> => page.evaluate(({ overhang, 
     const joinedBottom = join === 'start' || join === 'middle';
     // A table alone fits its grid; as a piece of a joined plate it spans the column like the rest.
     const grid = toolOf(holder) === 'table' && join === null ? tableGrid(content) : null;
+    // A page row's plate is its 28px row with 4px around it (Notion), up to the middle of an overlap.
+    const pageRow = [ 'page', 'page-link' ].includes(toolOf(holder)) ? content.querySelector('a')?.getBoundingClientRect() ?? null : null;
+    const top = h.top + overlapTop / 2 + (joinedTop ? 0 : inset(holder, treeSibling(holder, 'previousElementSibling')));
+    const bottom = h.bottom - overlapBottom / 2 - (joinedBottom ? 0 : inset(root, treeSibling(root, 'nextElementSibling')));
     const expected = grid !== null
       ? { top: grid.top, bottom: grid.bottom, left: grid.left, right: grid.right }
       : {
-        top: h.top + overlapTop / 2 + (joinedTop ? 0 : inset(holder, treeSibling(holder, 'previousElementSibling'))),
-        bottom: h.bottom - overlapBottom / 2 - (joinedBottom ? 0 : inset(root, treeSibling(root, 'nextElementSibling'))),
+        top: pageRow !== null && !joinedTop ? Math.max(pageRow.top - overhang, h.top + overlapTop / 2) : top,
+        bottom: pageRow !== null && !joinedBottom ? Math.min(pageRow.bottom + overhang, h.bottom - overlapBottom / 2) : bottom,
         left: column.left - overhang,
         right: column.right + overhang,
       };
@@ -422,6 +435,58 @@ test.describe('the selection plate has Notion\'s box', () => {
     });
 
     expect(textLeft - plate.plate.left).toBeCloseTo(6, 0);
+  });
+
+  // Notion (alias and page, top level): block 40 tall, halo 36 tall, the 28px row 4px inside the halo.
+  // Read from the row, not page x: the text column may move, the row's ring of 4 may not.
+  test('a page row\'s plate is its row with 4px around it, for a page and a link to page', async ({ page }) => {
+    const rows: OutputData['blocks'] = [
+      { id: 'before', type: 'paragraph', data: { text: 'Before' } },
+      { id: 'link', type: 'page-link', data: { pageId: 'linked' } },
+      { id: 'mid', type: 'paragraph', data: { text: 'Between' } },
+      { id: 'sub', type: 'page', data: { pageId: 'linked' } },
+      { id: 'tog', type: 'toggle', data: { text: 'A toggle', isOpen: true }, content: [ 'tog-link' ] },
+      { id: 'tog-link', type: 'page-link', data: { pageId: 'linked' }, parent: 'tog' },
+      { id: 'call', type: 'callout', data: { text: 'A callout' }, content: [ 'call-link' ] },
+      { id: 'call-link', type: 'page-link', data: { pageId: 'linked' }, parent: 'call' },
+      { id: 'after', type: 'paragraph', data: { text: 'After' } },
+    ];
+    const ids = [ 'link', 'sub', 'tog-link', 'call-link' ];
+
+    await mount(page, rows, { pageLink: true });
+    await expect(page.locator('[data-blok-id="link"]')).toHaveAttribute('data-blok-component', 'page-link');
+
+    const rings: string[] = [];
+
+    // One at a time: a block inside a selected container shows no plate of its own.
+    for (const id of ids) {
+      const holder = page.locator(`[data-blok-id="${id}"]`);
+
+      await page.evaluate((blockId) => window.blokInstance?.blocks.scrollToBlock?.(blockId, { select: true }), id);
+      await expect(holder).toHaveAttribute('data-blok-selected', 'true');
+      rings.push(`${id}: ${await holder.evaluate((el) => {
+        const content = el.querySelector(':scope > [data-blok-element-content]');
+        const row = content?.querySelector('a');
+
+        if (!(content instanceof HTMLElement) || !(row instanceof HTMLElement)) {
+          return 'no row';
+        }
+        const after = getComputedStyle(content, '::after');
+        const c = content.getBoundingClientRect();
+        const r = row.getBoundingClientRect();
+        const px = (value: string): number => parseFloat(value) || 0;
+        const sides = [ r.top - (c.top + px(after.top)), (c.bottom - px(after.bottom)) - r.bottom, (c.right - px(after.right)) - r.right ];
+
+        return `${el.getAttribute('data-blok-component')} row ${r.height.toFixed(1)} ring ${sides.map((side) => (Math.abs(side - 4) <= 0.5 ? '4' : side.toFixed(2))).join(' ')}`;
+      })}`);
+    }
+
+    expect(rings).toEqual([
+      'link: page-link row 28.0 ring 4 4 4',
+      'sub: page row 28.0 ring 4 4 4',
+      'tog-link: page-link row 28.0 ring 4 4 4',
+      'call-link: page-link row 28.0 ring 4 4 4',
+    ]);
   });
 
   test('a nested list item alone starts its plate at its own row, as in Notion', async ({ page }) => {

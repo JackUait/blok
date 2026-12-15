@@ -22,6 +22,8 @@
 import { findOwn } from './own-element';
 
 const LIST_LIKE = new Set(['list', 'toggle']);
+// A link to page draws the sub-page's row (Notion: one row, its arrow aside), so it spaces the same.
+const PAGE_ROWS = new Set(['page', 'page-link']);
 const HOLDER = '[data-blok-element]';
 // A table cell keeps its own look (tables.css): its blocks are never marked.
 const BLOCK_LIST = '[data-blok-redactor], [data-blok-nested-blocks]:not([data-blok-table-cell-blocks])';
@@ -61,7 +63,7 @@ const lastChild = (holder: Element): Element | null => {
 const addsSpaceAfter = (parent: Element, last: Element): boolean => {
   const tool = toolOf(last);
 
-  return !(LIST_LIKE.has(toolOf(parent) ?? '') && tool !== null && (LIST_LIKE.has(tool) || tool === 'page'));
+  return !(LIST_LIKE.has(toolOf(parent) ?? '') && tool !== null && (LIST_LIKE.has(tool) || PAGE_ROWS.has(tool)));
 };
 
 const siblingMark = (tool: string, above: Element): string | null => {
@@ -74,7 +76,7 @@ const siblingMark = (tool: string, above: Element): string | null => {
     return 'list';
   }
 
-  return tool === 'page' && aboveTool === 'page' ? 'page' : null;
+  return PAGE_ROWS.has(tool) && PAGE_ROWS.has(aboveTool ?? '') ? 'page' : null;
 };
 
 const childMark = (tool: string, parent: Element): string => {
@@ -85,7 +87,7 @@ const childMark = (tool: string, parent: Element): string => {
     return 'list';
   }
 
-  return tool === 'page' ? 'parent-list' : 'parent';
+  return PAGE_ROWS.has(tool) ? 'parent-list' : 'parent';
 };
 
 const markOf = (tool: string | null, sibling: Element | undefined, parent: Element | undefined): string | null => {
@@ -231,7 +233,7 @@ const markPlates = (list: Element, holders: HTMLElement[], levels: number[], mar
     const next = marks[index + 1] ?? null;
 
     put(holder, PLATE_BOTTOM, join === 'end' ? bottoms[rootOf[index]] : bottoms[index]);
-    put(holder, PRECEDES, next === 'parent' && toolOf(holders[index + 1]) === 'page' ? 'parent-page' : next);
+    put(holder, PRECEDES, next === 'parent' && PAGE_ROWS.has(toolOf(holders[index + 1]) ?? '') ? 'parent-page' : next);
     put(holder, PLATE_JOIN, join);
     const cover = covered ? stateOf[index] : null;
 

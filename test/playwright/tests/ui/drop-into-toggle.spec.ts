@@ -6,7 +6,8 @@ import { expect, gotoTestPage, test } from '../helpers/shared-page';
 /*
  * A drop into an empty toggle, as in Notion's "Onto" drop: a square fill over
  * the whole toggle (rgba(35, 131, 226, 0.14)) and nothing else. No drop line,
- * no side bar, no list lead-in, no container tint. It holds for the toggle list
+ * no side bar, no list lead-in, no container tint, and no flash when a
+ * closed toggle springs open under the pointer. It holds for the toggle list
  * item and for toggle headings 1, 2 and 3, closed or open, and from the left
  * part of the block too, where a side (new column) drop would otherwise win.
  */
@@ -16,6 +17,7 @@ const INTO_BG = 'rgba(35, 131, 226, 0.14)';
 
 declare global {
   interface Window {
+    flashesSeen?: number;
     blokInstance?: Blok;
     Blok: new (...args: unknown[]) => Blok;
   }
@@ -68,6 +70,15 @@ const box = async (page: Page, selector: string): Promise<{ x: number; y: number
   return rect;
 };
 
+/** Counts every flash from now on: one lasts 950ms, so a later read could miss it. */
+const watchFlashes = async (page: Page): Promise<void> => page.evaluate(() => {
+  window.flashesSeen = 0;
+  new MutationObserver((records) => {
+    window.flashesSeen = (window.flashesSeen ?? 0)
+      + records.filter(record => record.target instanceof Element && record.target.hasAttribute('data-blok-flash')).length;
+  }).observe(document.body, { attributes: true, attributeFilter: ['data-blok-flash'], subtree: true });
+});
+
 const startDrag = async (page: Page): Promise<void> => {
   const source = await box(page, '[data-blok-id="src"] [data-blok-element-content]');
 
@@ -92,7 +103,7 @@ const hoverToggle = async (page: Page, fx: number): Promise<void> => {
 };
 
 /** What the drag paints: every indicator, lead-in and tint on the page, and the fill's look. */
-const paint = async (page: Page): Promise<{ indicators: string[]; leads: number; tints: number; background: string; radius: string }> =>
+const paint = async (page: Page): Promise<{ indicators: string[]; leads: number; tints: number; flashes: number; background: string; radius: string }> =>
   page.evaluate(() => {
     const indicators = Array.from(document.querySelectorAll('[data-drop-indicator]'))
       .map(el => `${el.getAttribute('data-blok-id') ?? el.tagName}:${el.getAttribute('data-drop-indicator') ?? ''}`);
@@ -103,12 +114,13 @@ const paint = async (page: Page): Promise<{ indicators: string[]; leads: number;
       indicators,
       leads: document.querySelectorAll('[data-drop-indicator-lead]').length,
       tints: document.querySelectorAll('[data-blok-drop-parent]').length,
+      flashes: window.flashesSeen ?? 0,
       background: before?.backgroundColor ?? '',
       radius: before?.borderTopLeftRadius ?? '',
     };
   });
 
-const FILL_ONLY = { indicators: ['t:into'], leads: 0, tints: 0, background: INTO_BG, radius: '0px' };
+const FILL_ONLY = { indicators: ['t:into'], leads: 0, tints: 0, flashes: 0, background: INTO_BG, radius: '0px' };
 
 test.describe('drop into an empty toggle', () => {
   test.beforeAll(async () => {
@@ -124,6 +136,7 @@ test.describe('drop into an empty toggle', () => {
     for (const isOpen of [false, true]) {
       test(`an empty ${isOpen ? 'open' : 'closed'} ${kind} shows only the fill, and the drop lands inside`, async ({ page }) => {
         await createBlok(page, toggleOf(kind, isOpen));
+        await watchFlashes(page);
         await startDrag(page);
         // A quarter across: inside the side (new column) zone of other blocks.
         await hoverToggle(page, 0.25);

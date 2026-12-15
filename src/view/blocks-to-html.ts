@@ -7,6 +7,7 @@
  * ./sanitize, and the pure `INLINE_TEXT_SANITIZE` map). Never import the
  * `src/components/utils` barrel, editor modules, or tool classes.
  */
+import { upgradeLegacyColorVars } from '../shared/color-presets';
 import { INLINE_TEXT_SANITIZE } from '../shared/inline-text-sanitize';
 import type { BlokViewSchema } from '../shared/sanitize-schema';
 import { BLOCK_CONTENT_CLASSES, BLOCK_WRAPPER_CLASSES } from '../shared/block-scaffolding';
@@ -442,7 +443,8 @@ export const createHtmlRenderer = (model: DocumentModel, options: BlocksToHtmlOp
 
   const env: EmitterEnv = {
     inline: (value) => {
-      const sanitized = sanitizeHtmlFragment(typeof value === 'string' ? value : '', inlineConfig, inlineUrlTransform);
+      // A mark color saved before the token rename names a token no sheet defines; the editor upgrades it on render too.
+      const sanitized = sanitizeHtmlFragment(typeof value === 'string' ? upgradeLegacyColorVars(value) : '', inlineConfig, inlineUrlTransform);
 
       if (directionEnabled && sanitized.includes(EQUATION_SOURCE_ATTR)) {
         return applyInlineRenderers(sanitized, mathPinningRenderers);

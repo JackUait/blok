@@ -12,6 +12,7 @@
  * PURITY CONTRACT: only pure imports (src/shared/*, src/view/*). Never import
  * the `src/components/utils` barrel, editor modules, or tool classes.
  */
+import { upgradeLegacyColorVars } from '../shared/color-presets';
 import { isSafeCssColor } from '../shared/css-color';
 import { GENERIC_IFRAME_SANDBOX, registryIframeSandbox } from '../shared/embed-frame';
 import { EMBED_SERVICES, matchEmbedService } from '../shared/embed-registry';
@@ -411,13 +412,16 @@ const tableCellStyle = (cell: unknown, env: EmitterEnv): string => {
   }
 
   const rules: string[] = [];
+  // A color saved before the token rename names a token no sheet defines; the table upgrades it on load too.
+  const color = typeof cell.color === 'string' ? upgradeLegacyColorVars(cell.color) : cell.color;
+  const textColor = typeof cell.textColor === 'string' ? upgradeLegacyColorVars(cell.textColor) : cell.textColor;
 
-  if (isSafeCssColor(cell.color)) {
-    rules.push(`background-color:${cell.color}`);
+  if (isSafeCssColor(color)) {
+    rules.push(`background-color:${color}`);
   }
 
-  if (isSafeCssColor(cell.textColor)) {
-    rules.push(`color:${cell.textColor}`);
+  if (isSafeCssColor(textColor)) {
+    rules.push(`color:${textColor}`);
   }
 
   const [vertical = '', horizontal = '', extra] = typeof cell.placement === 'string' ? cell.placement.split('-') : [];

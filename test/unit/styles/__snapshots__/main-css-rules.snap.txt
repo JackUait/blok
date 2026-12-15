@@ -13078,14 +13078,6 @@ span[data-blok-slash-search] {
   transition: opacity 200ms ease;
 }
 
-[data-blok-database-drop-line][data-notch] {
-  box-shadow: -2px 0 0 0 var(--blok-bg-primary);
-}
-
-[dir="rtl"] [data-blok-database-drop-line][data-notch], [data-blok-database-drop-line][data-notch][dir="rtl"] {
-  box-shadow: 2px 0 0 0 var(--blok-bg-primary);
-}
-
 [data-blok-database-card-actions] {
   position: absolute;
   top: 8px;

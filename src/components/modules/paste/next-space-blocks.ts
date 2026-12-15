@@ -308,7 +308,8 @@ function mapNode(node: NextSpaceNode): Mapped | null {
     case 25:
       return {
         tool: 'code',
-        data: { code: plainText(data.segments), language: mapLanguageName(languageOf(data.format)), lineNumbers: false },
+        // No lineNumbers: the code tool then applies its own default, as for a block made in Blok.
+        data: { code: plainText(data.segments), language: mapLanguageName(languageOf(data.format)) },
       };
     case 23:
       return { tool: 'code', data: { code: plainText(data.segments), language: 'latex', lineNumbers: false } };

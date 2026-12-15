@@ -303,7 +303,7 @@ describe('parseNextSpaceBlocks', () => {
         )
       );
 
-      expect(out).toEqual([{ id: 'c', tool: 'code', data: { code: 'foo: bar', language: 'yaml', lineNumbers: false } }]);
+      expect(out).toEqual([{ id: 'c', tool: 'code', data: { code: 'foo: bar', language: 'yaml' } }]);
     });
 
     it('falls back to "plain text" for an unknown language and does not escape code', () => {
@@ -311,7 +311,7 @@ describe('parseNextSpaceBlocks', () => {
         envelope(node('c', 25, { data: { ...segments('a < b && c'), format: { language: 'Brainfuck' } } }))
       );
 
-      expect(out).toEqual([{ id: 'c', tool: 'code', data: { code: 'a < b && c', language: 'plain text', lineNumbers: false } }]);
+      expect(out).toEqual([{ id: 'c', tool: 'code', data: { code: 'a < b && c', language: 'plain text' } }]);
     });
 
     it('maps an equation (type 23) to a latex code block', () => {

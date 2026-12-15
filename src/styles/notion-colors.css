@@ -12,7 +12,7 @@
   --blok-blue-text-faint: #83abe1;
   --blok-blue-text-off: #9dc0ea;
   --blok-blue-text-accent: #2783de;
-  --blok-blue-text-on-accent: #f3f9fd;
+  --blok-blue-text-on-accent: #ffffff;
   --blok-blue-text-on-accent-soft: #b6d4f3;
   --blok-blue-text-off-overlay: #005bc862;
   --blok-blue-icon: #264a72;
@@ -315,8 +315,8 @@
   --blok-yellow-fill-hover-overlay: #eba30019;
   --blok-yellow-fill-hover: #fdf6e6;
   --blok-text: #2c2c2b;
-  --blok-text-soft: #7d7a75;
-  --blok-text-faint: #a19e99;
+  --blok-text-soft: #6b6a65;
+  --blok-text-faint: #73726e;
   --blok-text-off: #bcbab6;
   --blok-text-accent: #5f5e59;
   --blok-text-on-accent: #f0efed;
@@ -428,6 +428,23 @@
   --blok-switcher-toggle-desktop-track-bg-variant: #cecdca4d;
   --blok-embed-block-resizer-inner-bg: #0f0f0f99;
   --blok-calendar-event-hover-fill: #37352f05;
+  --blok-blue-fill-selection-overlay: #2383e224;
+  --blok-blue-fill-text-selection-overlay: #2383e247;
+  --blok-fill-selection-inactive-overlay: #37352f29;
+  --blok-blue-line-focus: #2383e2;
+  --blok-blue-fill-switch: #2383e2;
+  --blok-red-text-destructive: #c93636;
+  --blok-blue-text-link: #1b6fc2;
+  --blok-icon-find: #8d8b86;
+  --blok-gray-text-deep: #565553;
+  --blok-brown-text-deep: #704b3a;
+  --blok-orange-text-deep: #824100;
+  --blok-yellow-text-deep: #6c5100;
+  --blok-green-text-deep: #346048;
+  --blok-blue-text-deep: #275b79;
+  --blok-purple-text-deep: #64467b;
+  --blok-pink-text-deep: #85335e;
+  --blok-red-text-deep: #8f302d;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -442,7 +459,7 @@
     --blok-blue-text-faint: #355f8b;
     --blok-blue-text-off: #264a72;
     --blok-blue-text-accent: #2783de;
-    --blok-blue-text-on-accent: #f3f9fd;
+    --blok-blue-text-on-accent: #ffffff;
     --blok-blue-text-on-accent-soft: #b6d4f3;
     --blok-blue-text-off-overlay: #3b98ff62;
     --blok-blue-icon: #e5f2fc;
@@ -746,7 +763,7 @@
     --blok-yellow-fill-hover: #2d2b20;
     --blok-text: #f0efed;
     --blok-text-soft: #ada9a3;
-    --blok-text-faint: #7d7a75;
+    --blok-text-faint: #9b9a97;
     --blok-text-off: #5f5e59;
     --blok-text-accent: #bcbab6;
     --blok-text-on-accent: #f0efed;
@@ -858,6 +875,23 @@
     --blok-switcher-toggle-desktop-track-bg-variant: #caccce4d;
     --blok-embed-block-resizer-inner-bg: #0f0f0f99;
     --blok-calendar-event-hover-fill: #37352f05;
+    --blok-blue-fill-selection-overlay: #2383e224;
+    --blok-blue-fill-text-selection-overlay: #2383e247;
+    --blok-fill-selection-inactive-overlay: #ffffff29;
+    --blok-blue-line-focus: #4c9fff;
+    --blok-blue-fill-switch: #e4e4e7;
+    --blok-red-text-destructive: #fb5d5d;
+    --blok-blue-text-link: #529cca;
+    --blok-icon-find: #8d8b86;
+    --blok-gray-text-deep: #bebebe;
+    --blok-brown-text-deep: #dcb4a0;
+    --blok-orange-text-deep: #edaf7e;
+    --blok-yellow-text-deep: #d8ba76;
+    --blok-green-text-deep: #91ceab;
+    --blok-blue-text-deep: #93c5e8;
+    --blok-purple-text-deep: #ceafeb;
+    --blok-pink-text-deep: #f99dc7;
+    --blok-red-text-deep: #ffa099;
   }
 }
 
@@ -872,7 +906,7 @@
   --blok-blue-text-faint: #355f8b;
   --blok-blue-text-off: #264a72;
   --blok-blue-text-accent: #2783de;
-  --blok-blue-text-on-accent: #f3f9fd;
+  --blok-blue-text-on-accent: #ffffff;
   --blok-blue-text-on-accent-soft: #b6d4f3;
   --blok-blue-text-off-overlay: #3b98ff62;
   --blok-blue-icon: #e5f2fc;
@@ -1176,7 +1210,7 @@
   --blok-yellow-fill-hover: #2d2b20;
   --blok-text: #f0efed;
   --blok-text-soft: #ada9a3;
-  --blok-text-faint: #7d7a75;
+  --blok-text-faint: #9b9a97;
   --blok-text-off: #5f5e59;
   --blok-text-accent: #bcbab6;
   --blok-text-on-accent: #f0efed;
@@ -1288,6 +1322,23 @@
   --blok-switcher-toggle-desktop-track-bg-variant: #caccce4d;
   --blok-embed-block-resizer-inner-bg: #0f0f0f99;
   --blok-calendar-event-hover-fill: #37352f05;
+  --blok-blue-fill-selection-overlay: #2383e224;
+  --blok-blue-fill-text-selection-overlay: #2383e247;
+  --blok-fill-selection-inactive-overlay: #ffffff29;
+  --blok-blue-line-focus: #4c9fff;
+  --blok-blue-fill-switch: #e4e4e7;
+  --blok-red-text-destructive: #fb5d5d;
+  --blok-blue-text-link: #529cca;
+  --blok-icon-find: #8d8b86;
+  --blok-gray-text-deep: #bebebe;
+  --blok-brown-text-deep: #dcb4a0;
+  --blok-orange-text-deep: #edaf7e;
+  --blok-yellow-text-deep: #d8ba76;
+  --blok-green-text-deep: #91ceab;
+  --blok-blue-text-deep: #93c5e8;
+  --blok-purple-text-deep: #ceafeb;
+  --blok-pink-text-deep: #f99dc7;
+  --blok-red-text-deep: #ffa099;
 }
 
 /* High contrast: data-blok-contrast="high", or no attribute and the OS asks for more contrast. */
@@ -1657,6 +1708,22 @@
   --blok-switcher-button-teack-bg: #b6b1a25e;
   --blok-switcher-toggle-desktop-track-bg: #b6b1a27d;
   --blok-switcher-toggle-desktop-track-bg-variant: #f4f2ef5a;
+  --blok-blue-fill-selection-overlay: #2383e236;
+  --blok-blue-fill-text-selection-overlay: #2383e26b;
+  --blok-blue-line-focus: #0f5faa;
+  --blok-blue-fill-switch: #004684;
+  --blok-red-text-destructive: #9a0014;
+  --blok-blue-text-link: #034c8d;
+  --blok-icon-find: #605d58;
+  --blok-gray-text-deep: #191917;
+  --blok-brown-text-deep: #2d0e01;
+  --blok-orange-text-deep: #733900;
+  --blok-yellow-text-deep: #644a00;
+  --blok-green-text-deep: #001f10;
+  --blok-blue-text-deep: #001b2b;
+  --blok-purple-text-deep: #250637;
+  --blok-pink-text-deep: #76164d;
+  --blok-red-text-deep: #370002;
 }
 
 @media (prefers-contrast: more) {
@@ -2025,6 +2092,22 @@
     --blok-switcher-button-teack-bg: #b6b1a25e;
     --blok-switcher-toggle-desktop-track-bg: #b6b1a27d;
     --blok-switcher-toggle-desktop-track-bg-variant: #f4f2ef5a;
+    --blok-blue-fill-selection-overlay: #2383e236;
+    --blok-blue-fill-text-selection-overlay: #2383e26b;
+    --blok-blue-line-focus: #0f5faa;
+    --blok-blue-fill-switch: #004684;
+    --blok-red-text-destructive: #9a0014;
+    --blok-blue-text-link: #034c8d;
+    --blok-icon-find: #605d58;
+    --blok-gray-text-deep: #191917;
+    --blok-brown-text-deep: #2d0e01;
+    --blok-orange-text-deep: #733900;
+    --blok-yellow-text-deep: #644a00;
+    --blok-green-text-deep: #001f10;
+    --blok-blue-text-deep: #001b2b;
+    --blok-purple-text-deep: #250637;
+    --blok-pink-text-deep: #76164d;
+    --blok-red-text-deep: #370002;
   }
 }
 
@@ -2394,6 +2477,22 @@
     --blok-switcher-button-teack-bg: #b6b1a25e;
     --blok-switcher-toggle-desktop-track-bg: #b6b1a27d;
     --blok-switcher-toggle-desktop-track-bg-variant: #f4f2ef5a;
+    --blok-blue-fill-selection-overlay: #2383e236;
+    --blok-blue-fill-text-selection-overlay: #2383e26b;
+    --blok-blue-line-focus: #0f5faa;
+    --blok-blue-fill-switch: #004684;
+    --blok-red-text-destructive: #9a0014;
+    --blok-blue-text-link: #034c8d;
+    --blok-icon-find: #605d58;
+    --blok-gray-text-deep: #191917;
+    --blok-brown-text-deep: #2d0e01;
+    --blok-orange-text-deep: #733900;
+    --blok-yellow-text-deep: #644a00;
+    --blok-green-text-deep: #001f10;
+    --blok-blue-text-deep: #001b2b;
+    --blok-purple-text-deep: #250637;
+    --blok-pink-text-deep: #76164d;
+    --blok-red-text-deep: #370002;
   }
 }
 
@@ -2763,6 +2862,22 @@
     --blok-switcher-button-teack-bg: #b6b1a25e;
     --blok-switcher-toggle-desktop-track-bg: #b6b1a27d;
     --blok-switcher-toggle-desktop-track-bg-variant: #f4f2ef5a;
+    --blok-blue-fill-selection-overlay: #2383e236;
+    --blok-blue-fill-text-selection-overlay: #2383e26b;
+    --blok-blue-line-focus: #0f5faa;
+    --blok-blue-fill-switch: #004684;
+    --blok-red-text-destructive: #9a0014;
+    --blok-blue-text-link: #034c8d;
+    --blok-icon-find: #605d58;
+    --blok-gray-text-deep: #191917;
+    --blok-brown-text-deep: #2d0e01;
+    --blok-orange-text-deep: #733900;
+    --blok-yellow-text-deep: #644a00;
+    --blok-green-text-deep: #001f10;
+    --blok-blue-text-deep: #001b2b;
+    --blok-purple-text-deep: #250637;
+    --blok-pink-text-deep: #76164d;
+    --blok-red-text-deep: #370002;
   }
 }
 
@@ -3143,6 +3258,22 @@
   --blok-switcher-toggle-desktop-track-bg-variant: #b6b9bc5d;
   --blok-embed-block-resizer-inner-bg: #030303c2;
   --blok-calendar-event-hover-fill: #24221b06;
+  --blok-blue-fill-selection-overlay: #2383e236;
+  --blok-blue-fill-text-selection-overlay: #2383e26b;
+  --blok-blue-line-focus: #97c6ff;
+  --blok-blue-fill-switch: #a1a1a3;
+  --blok-red-text-destructive: #ff8f89;
+  --blok-blue-text-link: #7fc1ec;
+  --blok-icon-find: #e0ded9;
+  --blok-gray-text-deep: #fcfcfc;
+  --blok-brown-text-deep: #fffbf9;
+  --blok-orange-text-deep: #eeb07f;
+  --blok-yellow-text-deep: #dcbe79;
+  --blok-green-text-deep: #f4fff8;
+  --blok-blue-text-deep: #f9fdff;
+  --blok-purple-text-deep: #fdfbff;
+  --blok-pink-text-deep: #f79bc5;
+  --blok-red-text-deep: #fffbfa;
 }
 
 @media (prefers-contrast: more) {
@@ -3523,6 +3654,22 @@
     --blok-switcher-toggle-desktop-track-bg-variant: #b6b9bc5d;
     --blok-embed-block-resizer-inner-bg: #030303c2;
     --blok-calendar-event-hover-fill: #24221b06;
+    --blok-blue-fill-selection-overlay: #2383e236;
+    --blok-blue-fill-text-selection-overlay: #2383e26b;
+    --blok-blue-line-focus: #97c6ff;
+    --blok-blue-fill-switch: #a1a1a3;
+    --blok-red-text-destructive: #ff8f89;
+    --blok-blue-text-link: #7fc1ec;
+    --blok-icon-find: #e0ded9;
+    --blok-gray-text-deep: #fcfcfc;
+    --blok-brown-text-deep: #fffbf9;
+    --blok-orange-text-deep: #eeb07f;
+    --blok-yellow-text-deep: #dcbe79;
+    --blok-green-text-deep: #f4fff8;
+    --blok-blue-text-deep: #f9fdff;
+    --blok-purple-text-deep: #fdfbff;
+    --blok-pink-text-deep: #f79bc5;
+    --blok-red-text-deep: #fffbfa;
   }
 }
 
@@ -3904,6 +4051,22 @@
     --blok-switcher-toggle-desktop-track-bg-variant: #b6b9bc5d;
     --blok-embed-block-resizer-inner-bg: #030303c2;
     --blok-calendar-event-hover-fill: #24221b06;
+    --blok-blue-fill-selection-overlay: #2383e236;
+    --blok-blue-fill-text-selection-overlay: #2383e26b;
+    --blok-blue-line-focus: #97c6ff;
+    --blok-blue-fill-switch: #a1a1a3;
+    --blok-red-text-destructive: #ff8f89;
+    --blok-blue-text-link: #7fc1ec;
+    --blok-icon-find: #e0ded9;
+    --blok-gray-text-deep: #fcfcfc;
+    --blok-brown-text-deep: #fffbf9;
+    --blok-orange-text-deep: #eeb07f;
+    --blok-yellow-text-deep: #dcbe79;
+    --blok-green-text-deep: #f4fff8;
+    --blok-blue-text-deep: #f9fdff;
+    --blok-purple-text-deep: #fdfbff;
+    --blok-pink-text-deep: #f79bc5;
+    --blok-red-text-deep: #fffbfa;
   }
 }
 
@@ -4285,5 +4448,21 @@
     --blok-switcher-toggle-desktop-track-bg-variant: #b6b9bc5d;
     --blok-embed-block-resizer-inner-bg: #030303c2;
     --blok-calendar-event-hover-fill: #24221b06;
+    --blok-blue-fill-selection-overlay: #2383e236;
+    --blok-blue-fill-text-selection-overlay: #2383e26b;
+    --blok-blue-line-focus: #97c6ff;
+    --blok-blue-fill-switch: #a1a1a3;
+    --blok-red-text-destructive: #ff8f89;
+    --blok-blue-text-link: #7fc1ec;
+    --blok-icon-find: #e0ded9;
+    --blok-gray-text-deep: #fcfcfc;
+    --blok-brown-text-deep: #fffbf9;
+    --blok-orange-text-deep: #eeb07f;
+    --blok-yellow-text-deep: #dcbe79;
+    --blok-green-text-deep: #f4fff8;
+    --blok-blue-text-deep: #f9fdff;
+    --blok-purple-text-deep: #fdfbff;
+    --blok-pink-text-deep: #f79bc5;
+    --blok-red-text-deep: #fffbfa;
   }
 }

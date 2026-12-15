@@ -47,6 +47,56 @@ export const fillContrast = (colors) => {
     : { ...color, hcSource: 'notion' }));
 };
 
+/**
+ * Blok's standing decisions that change a Notion role token's value for its
+ * whole job (scripts/notion-color-overrides.json). Notion's value stays in the
+ * manifest so the difference is never hidden.
+ */
+export const applyOverrides = (colors, overrides) => {
+  const known = new Set(colors.map((color) => color.name));
+  const unknown = Object.keys(overrides).filter((name) => !known.has(name));
+
+  if (unknown.length > 0) throw new Error(`override for a token Notion does not have: ${unknown.join(', ')}`);
+
+  return colors.map((color) => {
+    const override = overrides[color.name];
+
+    if (override === undefined) return color;
+
+    return {
+      ...color,
+      light: override.light ?? color.light,
+      dark: override.dark ?? color.dark,
+      hcLight: override.hcLight ?? color.hcLight,
+      hcDark: override.hcDark ?? color.hcDark,
+      override: { reason: override.reason, notion: { light: color.light, dark: color.dark } },
+    };
+  });
+};
+
+/**
+ * Blok-own tokens (scripts/blok-own-color-tokens.json): jobs Notion has no token
+ * for. A missing high-contrast value comes from the contrast rule, which learns
+ * only from Notion's own pairs.
+ */
+export const buildOwnTokens = (own, notionColors) => {
+  const contrast = createContrastRule(notionColors);
+  const derive = (normal, theme, name) => contrast.value(normal, { theme, like: name });
+
+  return own.map((token) => {
+    const given = token.hcLight !== undefined && token.hcDark !== undefined;
+
+    return {
+      name: token.name,
+      light: token.light,
+      dark: token.dark,
+      hcLight: token.hcLight ?? derive(token.light, 'light', token.name),
+      hcDark: token.hcDark ?? derive(token.dark, 'dark', token.name),
+      hcSource: given ? 'blok' : 'derived',
+    };
+  });
+};
+
 const differs = (contrast, normal) => contrast !== null && contrast !== normal;
 
 /**
@@ -121,12 +171,16 @@ export const buildManifest = (colors, mapped, uses, tiers) => colors.map((color)
   hcLight: color.hcLight,
   hcDark: color.hcDark,
   hcSource: color.hcSource,
+  ...(color.override ? { override: color.override } : {}),
   mappedBlok: [...(mapped.get(color.name) ?? [])].filter((name) => name !== color.name).sort(),
   use: uses[color.name] ?? null,
 }));
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const colors = fillContrast(JSON.parse(readFileSync(resolve(root, 'scripts/notion-colors.json'), 'utf8')));
+  const raw = JSON.parse(readFileSync(resolve(root, 'scripts/notion-colors.json'), 'utf8'));
+  const overrides = JSON.parse(readFileSync(resolve(root, 'scripts/notion-color-overrides.json'), 'utf8'));
+  const colors = applyOverrides(fillContrast(raw), overrides);
+  const own = buildOwnTokens(JSON.parse(readFileSync(resolve(root, 'scripts/blok-own-color-tokens.json'), 'utf8')), raw);
   const usesPath = resolve(root, 'scripts/design-token-uses.json');
   const uses = existsSync(usesPath) ? JSON.parse(readFileSync(usesPath, 'utf8')) : {};
   const mapped = findMappedBlok(sourceFiles(resolve(root, 'src')).filter((file) => !file.endsWith('notion-colors.css')));
@@ -135,7 +189,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const shipped = colors.filter((color) => tiers[color.name].tier === 'blok');
   const shown = colors.filter((color) => tiers[color.name].tier !== 'dropped');
 
-  writeFileSync(resolve(root, 'src/styles/notion-colors.css'), buildCss(shipped));
+  writeFileSync(resolve(root, 'src/styles/notion-colors.css'), buildCss([...shipped, ...own]));
   writeFileSync(resolve(root, 'scripts/design-tokens.json'), `${JSON.stringify(buildManifest(shown, mapped, uses, tiers), null, 1)}\n`);
-  console.log(`wrote ${shipped.length} tokens to CSS, ${shown.length} to the manifest`);
+  console.log(`wrote ${shipped.length} Notion + ${own.length} Blok-own tokens to CSS, ${shown.length} to the manifest`);
 }

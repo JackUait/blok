@@ -113,11 +113,18 @@
   "group": "Blue",
   "class": "base",
   "tier": "blok",
-  "light": "#f3f9fd",
-  "dark": "#f3f9fd",
+  "light": "#ffffff",
+  "dark": "#ffffff",
   "hcLight": "#fff",
   "hcDark": "#fff",
   "hcSource": "notion",
+  "override": {
+   "reason": "Text on a blue button stays white (contrast floor).",
+   "notion": {
+    "light": "#f3f9fd",
+    "dark": "#f3f9fd"
+   }
+  },
   "mappedBlok": [],
   "use": "Text on a solid blue accent fill. (by role; seen live)"
  },
@@ -4764,11 +4771,18 @@
   "group": "Text",
   "class": "standalone",
   "tier": "blok",
-  "light": "#7d7a75",
+  "light": "#6b6a65",
   "dark": "#ada9a3",
   "hcLight": "#5f5e59",
   "hcDark": "#d4d3cf",
   "hcSource": "notion",
+  "override": {
+   "reason": "Warm grays (USER 2026-12-01), and Notion's #7d7a75 is 4.3:1 on white, under the 4.5:1 floor.",
+   "notion": {
+    "light": "#7d7a75",
+    "dark": "#ada9a3"
+   }
+  },
   "mappedBlok": [],
   "use": "Supporting text: descriptions, sidebar labels, text beside an icon. In Blok, supporting text uses --blok-text-secondary (#6b6a65 warm gray, user decision)."
  },
@@ -4779,11 +4793,18 @@
   "group": "Text",
   "class": "standalone",
   "tier": "blok",
-  "light": "#a19e99",
-  "dark": "#7d7a75",
+  "light": "#73726e",
+  "dark": "#9b9a97",
   "hcLight": "#5f5e59",
   "hcDark": "#d4d3cf",
   "hcSource": "notion",
+  "override": {
+   "reason": "Text keeps 4.5:1 contrast: Notion's #a19e99 is 2.6:1 on white and #7d7a75 is 4.1:1 on its dark page.",
+   "notion": {
+    "light": "#a19e99",
+    "dark": "#7d7a75"
+   }
+  },
   "mappedBlok": [
    "--blok-popover-search-suffix-text",
    "--blok-text-tertiary"

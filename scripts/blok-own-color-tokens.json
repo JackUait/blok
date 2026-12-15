@@ -1,0 +1,155 @@
+[
+ {
+  "name": "--blok-blue-fill-selection-overlay",
+  "replaces": "--blok-selection",
+  "reason": "Block selection plate (Block selection paint law): one blue at 0.14 in both themes.",
+  "light": "#2383e224",
+  "dark": "#2383e224",
+  "hcLight": "#2383e236",
+  "hcDark": "#2383e236"
+ },
+ {
+  "name": "--blok-blue-fill-text-selection-overlay",
+  "replaces": "--blok-selection-inline",
+  "reason": "Text selection and the fake selection a menu keeps (Highlight rules, kind 4).",
+  "light": "#2383e247",
+  "dark": "#2383e247",
+  "hcLight": "#2383e26b",
+  "hcDark": "#2383e26b"
+ },
+ {
+  "name": "--blok-fill-selection-inactive-overlay",
+  "replaces": "--blok-selection-inactive",
+  "reason": "Selection while the editor is not focused.",
+  "light": "#37352f29",
+  "dark": "#ffffff29",
+  "hcLight": "#37352f29",
+  "hcDark": "#ffffff29"
+ },
+ {
+  "name": "--blok-blue-line-focus",
+  "replaces": "--blok-focus-ring",
+  "reason": "Keyboard focus ring (Field focus ring decision).",
+  "light": "#2383e2",
+  "dark": "#4c9fff",
+  "hcLight": "#0f5faa",
+  "hcDark": "#97c6ff"
+ },
+ {
+  "name": "--blok-blue-fill-switch",
+  "replaces": "--blok-toggle-on-bg",
+  "reason": "A switch that is on stays blue (USER decision).",
+  "light": "#2383e2",
+  "dark": "#e4e4e7",
+  "hcLight": "#004684",
+  "hcDark": "#a1a1a3"
+ },
+ {
+  "name": "--blok-red-text-destructive",
+  "replaces": "--blok-item-destructive-text",
+  "reason": "Destructive menu text keeps 4.5:1 contrast; Notion red text accent is 3.3:1.",
+  "light": "#c93636",
+  "dark": "#fb5d5d",
+  "hcLight": "#9a0014",
+  "hcDark": "#ff8f89"
+ },
+ {
+  "name": "--blok-blue-text-link",
+  "replaces": "--blok-link",
+  "reason": "Links are blue (USER decision); Notion draws links in main text.",
+  "light": "#1b6fc2",
+  "dark": "#529cca",
+  "hcLight": "#034c8d",
+  "hcDark": "#7fc1ec"
+ },
+ {
+  "name": "--blok-icon-find",
+  "replaces": "--blok-find-icon",
+  "reason": "Find bar icons: one solid gray in both themes (USER decision).",
+  "light": "#8d8b86",
+  "dark": "#8d8b86",
+  "hcLight": "#605d58",
+  "hcDark": "#e0ded9"
+ },
+ {
+  "name": "--blok-gray-text-deep",
+  "replaces": "--blok-color-gray-text-on-fill",
+  "reason": "Text on a filled gray callout or table cell (Callout deep ink decision).",
+  "light": "#565553",
+  "dark": "#bebebe",
+  "hcLight": "#191917",
+  "hcDark": "#fcfcfc"
+ },
+ {
+  "name": "--blok-brown-text-deep",
+  "replaces": "--blok-color-brown-text-on-fill",
+  "reason": "Text on a filled brown callout or table cell (Callout deep ink decision).",
+  "light": "#704b3a",
+  "dark": "#dcb4a0",
+  "hcLight": "#2d0e01",
+  "hcDark": "#fffbf9"
+ },
+ {
+  "name": "--blok-orange-text-deep",
+  "replaces": "--blok-color-orange-text-on-fill",
+  "reason": "Text on a filled orange callout or table cell (Callout deep ink decision).",
+  "light": "#824100",
+  "dark": "#edaf7e",
+  "hcLight": "#733900",
+  "hcDark": "#eeb07f"
+ },
+ {
+  "name": "--blok-yellow-text-deep",
+  "replaces": "--blok-color-yellow-text-on-fill",
+  "reason": "Text on a filled yellow callout or table cell (Callout deep ink decision).",
+  "light": "#6c5100",
+  "dark": "#d8ba76",
+  "hcLight": "#644a00",
+  "hcDark": "#dcbe79"
+ },
+ {
+  "name": "--blok-green-text-deep",
+  "replaces": "--blok-color-green-text-on-fill",
+  "reason": "Text on a filled green callout or table cell (Callout deep ink decision).",
+  "light": "#346048",
+  "dark": "#91ceab",
+  "hcLight": "#001f10",
+  "hcDark": "#f4fff8"
+ },
+ {
+  "name": "--blok-blue-text-deep",
+  "replaces": "--blok-color-blue-text-on-fill",
+  "reason": "Text on a filled blue callout or table cell (Callout deep ink decision).",
+  "light": "#275b79",
+  "dark": "#93c5e8",
+  "hcLight": "#001b2b",
+  "hcDark": "#f9fdff"
+ },
+ {
+  "name": "--blok-purple-text-deep",
+  "replaces": "--blok-color-purple-text-on-fill",
+  "reason": "Text on a filled purple callout or table cell (Callout deep ink decision).",
+  "light": "#64467b",
+  "dark": "#ceafeb",
+  "hcLight": "#250637",
+  "hcDark": "#fdfbff"
+ },
+ {
+  "name": "--blok-pink-text-deep",
+  "replaces": "--blok-color-pink-text-on-fill",
+  "reason": "Text on a filled pink callout or table cell (Callout deep ink decision).",
+  "light": "#85335e",
+  "dark": "#f99dc7",
+  "hcLight": "#76164d",
+  "hcDark": "#f79bc5"
+ },
+ {
+  "name": "--blok-red-text-deep",
+  "replaces": "--blok-color-red-text-on-fill",
+  "reason": "Text on a filled red callout or table cell (Callout deep ink decision).",
+  "light": "#8f302d",
+  "dark": "#ffa099",
+  "hcLight": "#370002",
+  "hcDark": "#fffbfa"
+ }
+]

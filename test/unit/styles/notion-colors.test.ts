@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path';
 import postcss from 'postcss';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TOOLTIP_MUTED_INK } from '../../../src/components/modules/toolbar/tooltip';
-import { buildCss, buildManifest, fillContrast, findMappedBlok } from '../../../scripts/generate-notion-colors.mjs';
+import { applyOverrides, buildCss, buildManifest, buildOwnTokens, fillContrast, findMappedBlok } from '../../../scripts/generate-notion-colors.mjs';
 import { readMainCss } from './helpers/read-main-css';
 
 /**
@@ -27,7 +27,8 @@ interface FilledColor extends NotionColor {
 const root = resolve(__dirname, '../../..');
 const read = (path: string): string => readFileSync(resolve(root, path), 'utf8');
 const RAW: NotionColor[] = JSON.parse(read('scripts/notion-colors.json'));
-const COLORS: FilledColor[] = fillContrast(RAW);
+const COLORS: FilledColor[] = applyOverrides(fillContrast(RAW), JSON.parse(read('scripts/notion-color-overrides.json')));
+const OWN: FilledColor[] = buildOwnTokens(JSON.parse(read('scripts/blok-own-color-tokens.json')), RAW);
 // USER 2026-12-15: Blok ships the tokens it uses or may need; the rest are dropped.
 const TIERS: Record<string, { tier: 'blok' | 'dropped'; why: string }> = JSON.parse(read('scripts/notion-token-tiers.json'));
 const SHIPPED = COLORS.filter(color => TIERS[color.name]?.tier === 'blok');
@@ -127,7 +128,7 @@ describe('which Notion tokens Blok ships', () => {
   it('declares only the shipped tokens in CSS', () => {
     const declared = [...new Set([...SHEET.matchAll(/^\s*(--blok-[\w-]+):/gm)].map(([, name]) => name))].filter(name => !name.startsWith('--blok-hover-'));
 
-    expect(declared.sort()).toEqual(SHIPPED.map(color => color.name).sort());
+    expect(declared.sort()).toEqual([...SHIPPED, ...OWN].map(color => color.name).sort());
     expect(SHIPPED).toHaveLength(423);
   });
 
@@ -173,7 +174,7 @@ describe('Notion color tokens', () => {
   });
 
   it('is the generator output', () => {
-    expect(buildCss(SHIPPED)).toBe(SHEET);
+    expect(buildCss([...SHIPPED, ...OWN])).toBe(SHEET);
   });
 
   it('gives every token a high-contrast value: Notion\'s own, else derived by the contrast rule', () => {
@@ -271,7 +272,7 @@ describe('design token manifest', () => {
 
   it('lists every token with the contract fields', () => {
     expect(manifest).toHaveLength(423);
-    manifest.forEach(entry => expect(Object.keys(entry)).toEqual(['name', 'path', 'notion', 'group', 'class', 'tier', 'light', 'dark', 'hcLight', 'hcDark', 'hcSource', 'mappedBlok', 'use']));
+    manifest.forEach(entry => expect(Object.keys(entry).filter(key => key !== 'override')).toEqual(['name', 'path', 'notion', 'group', 'class', 'tier', 'light', 'dark', 'hcLight', 'hcDark', 'hcSource', 'mappedBlok', 'use']));
   });
 
   it('is the generator output, with the Blok tokens that follow each one', () => {

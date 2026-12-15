@@ -15,10 +15,12 @@ import { revealBottom } from './table-scroll-port';
 const ADD_ROW_ATTR = 'data-blok-table-add-row';
 const ADD_COL_ATTR = 'data-blok-table-add-col';
 const HIDE_DELAY_MS = 150;
-/** Space between the grid and each add bar. The bar overhangs the tool root's 20px end padding by 2px. */
-const ADD_BAR_GAP = 6;
+/** Space between the grid and each add bar (Notion). The bar overhangs the tool root's 20px end padding by 3px. */
+const ADD_BAR_GAP = 9;
 /** The add bars' hit area across the bar. */
 const ADD_BAR_HIT = 32;
+/** Notion's bar: 14px thick, 9px off the grid. */
+const ADD_BAR_THICKNESS = 14;
 const ADD_BAR_OFFSET = `-${ADD_BAR_HIT + ADD_BAR_GAP}px`;
 /** The thumb under a wide table (table-scroll-thumb.ts). While it is held, the bars stay hidden. */
 const HELD_THUMB_SELECTOR = ':scope > [data-blok-table-thumb-rail] > [data-blok-dragging]';
@@ -259,7 +261,7 @@ export class TableAddControls {
     const room = span.scrollEnd - span.gridEnd;
     const endOutOfView = room < -1;
     // With room for it, the bar keeps its gap and its hit area narrows to end at the
-    // scroller's end: the 16px bar is drawn at the hit area's start, so it still fits.
+    // scroller's end: the 14px bar is drawn at the hit area's start, so it still fits.
     // Without (the text column reaches the editor's end), it hangs past, as on a nested table.
     const width = !endOutOfView && room >= ADD_BAR_HIT ? Math.min(ADD_BAR_HIT, room - ADD_BAR_GAP) : ADD_BAR_HIT;
 
@@ -878,7 +880,7 @@ export class TableAddControls {
 
     visual.className = twMerge(VISUAL_CLASSES);
     visual.style.width = '100%';
-    visual.style.height = '16px';
+    visual.style.height = `${ADD_BAR_THICKNESS}px`;
 
     this.appendIcon(visual);
     btn.appendChild(visual);
@@ -910,7 +912,7 @@ export class TableAddControls {
     const visual = document.createElement('div');
 
     visual.className = twMerge(VISUAL_CLASSES);
-    visual.style.width = '16px';
+    visual.style.width = `${ADD_BAR_THICKNESS}px`;
     visual.style.height = '100%';
 
     this.appendIcon(visual);

@@ -307,9 +307,9 @@ describe('TableAddControls drag follows the live grid', () => {
     pointer(btn, 'pointerdown', 'col', 190);
     pointer(btn, 'pointermove', 'col', 280);
 
-    expect(before).toBe('186px');
+    expect(before).toBe('189px');
     // 90px of travel is one column under Notion's 30px + 120px rule.
-    expect(btn.style.left).toBe('231px');
+    expect(btn.style.left).toBe('234px');
   });
 
   it('shows the size readout after the button has moved', () => {
@@ -333,7 +333,7 @@ describe('TableAddControls drag follows the live grid', () => {
     pointer(btn, 'pointerdown', 'col', 190);
     pointer(btn, 'pointermove', 'col', 240);
 
-    expect(leftAtReadout.at(-1)).toBe('231px');
+    expect(leftAtReadout.at(-1)).toBe('234px');
   });
 
   it('opens the drag before the first column is added', () => {

@@ -179,7 +179,7 @@ describe('TableAddControls', () => {
 
       const addColBtn = wrapper.querySelector(`[${ADD_COL_ATTR}]`) as HTMLElement;
 
-      expect(addColBtn.style.right).toBe('-38px');
+      expect(addColBtn.style.right).toBe('-41px');
     });
 
     it('add-row button contains a plus SVG icon', () => {
@@ -1945,7 +1945,7 @@ describe('TableAddControls', () => {
       const addColBtn = wrapper.querySelector(`[${ADD_COL_ATTR}]`) as HTMLElement;
 
       // paddingRight (20) - 38 = -18px → button left edge is 6px right of grid right edge
-      expect(addColBtn.style.right).toBe('-18px');
+      expect(addColBtn.style.right).toBe('-21px');
 
       spy.mockRestore();
     });
@@ -1979,7 +1979,7 @@ describe('TableAddControls', () => {
       const addColBtn = wrapper.querySelector(`[${ADD_COL_ATTR}]`) as HTMLElement;
 
       // paddingRight (0) - 38 = -38px → button left edge is 6px right of grid right edge
-      expect(addColBtn.style.right).toBe('-38px');
+      expect(addColBtn.style.right).toBe('-41px');
 
       spy.mockRestore();
     });
@@ -2013,7 +2013,7 @@ describe('TableAddControls', () => {
       const addColBtn = wrapper.querySelector(`[${ADD_COL_ATTR}]`) as HTMLElement;
 
       // paddingRight (20) - 38 = -18px → button left edge is 6px right of grid right edge
-      expect(addColBtn.style.right).toBe('-18px');
+      expect(addColBtn.style.right).toBe('-21px');
 
       spy.mockRestore();
     });
@@ -2043,7 +2043,7 @@ describe('TableAddControls', () => {
       const addColBtn = wrapper.querySelector(`[${ADD_COL_ATTR}]`) as HTMLElement;
 
       // visibleWidth (200) + 6 = 206px → button left edge is 6px right of grid right edge
-      expect(addColBtn.style.left).toBe('206px');
+      expect(addColBtn.style.left).toBe('209px');
     });
   });
 
@@ -2224,9 +2224,9 @@ describe('TableAddControls', () => {
       const addColBtn = wrapper.querySelector(`[${ADD_COL_ATTR}]`) as HTMLElement;
 
       // add-row button uses a fixed bottom offset
-      expect(addRowBtn.style.bottom).toBe('-38px');
+      expect(addRowBtn.style.bottom).toBe('-41px');
       // add-col button right = paddingRight - 38; with no padding in jsdom: 0 - 38 = -38px
-      expect(addColBtn.style.right).toBe('-38px');
+      expect(addColBtn.style.right).toBe('-41px');
 
       // Both hit areas should be the same size in their respective axis
       expect(addRowBtn.style.height).toBe('32px');
@@ -2257,7 +2257,7 @@ describe('TableAddControls', () => {
       const addColBtn = wrapper.querySelector(`[${ADD_COL_ATTR}]`) as HTMLElement;
 
       // paddingRight (0) - 38 = -38px → button left edge is 6px right of grid right edge
-      expect(addColBtn.style.right).toBe('-38px');
+      expect(addColBtn.style.right).toBe('-41px');
       expect(addColBtn.style.width).toBe('32px');
 
       spy.mockRestore();

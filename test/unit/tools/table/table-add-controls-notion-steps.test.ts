@@ -157,3 +157,23 @@ describe('TableAddControls, Notion steps', () => {
     controls.destroy();
   });
 });
+
+describe('TableAddControls, Notion bar size', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  it('draws each bar 14px thick, 9px off the table', () => {
+    const { wrapper, controls } = setup();
+    const row = bar(wrapper, 'row');
+    const col = bar(wrapper, 'col');
+
+    expect((row.firstElementChild as HTMLElement).style.height).toBe('14px');
+    expect((col.firstElementChild as HTMLElement).style.width).toBe('14px');
+    // 32px hit area + 9px gap below the grid.
+    expect(row.style.bottom).toBe('-41px');
+    expect(col.style.right).toBe('-41px');
+
+    controls.destroy();
+  });
+});

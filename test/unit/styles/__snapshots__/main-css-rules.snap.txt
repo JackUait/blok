@@ -9982,6 +9982,23 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   scroll-timeline: --blok-toolbar-ride inline;
 }
 
+[data-blok-gutter-fade="a"] {
+  animation: blok-gutter-in-a 200ms ease-out;
+}
+
+[data-blok-gutter-fade="b"] {
+  animation: blok-gutter-in-b 200ms ease-out;
+}
+
+[data-blok-toolbar-ghost] {
+  pointer-events: none;
+  animation: blok-gutter-out 200ms ease-out forwards;
+}
+
+[@media (prefers-reduced-motion: reduce)] [data-blok-gutter-fade] {
+  animation: none;
+}
+
 [@supports (animation-timeline: --blok-toolbar-ride)] [data-blok-toolbar-actions][data-blok-toolbar-riding] {
   animation: blok-toolbar-ride linear both;
   animation-timeline: --blok-toolbar-ride;

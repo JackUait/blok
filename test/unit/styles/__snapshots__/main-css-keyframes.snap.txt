@@ -370,6 +370,18 @@
   100% { opacity: 0 }
 }
 
+@keyframes blok-gutter-in-a {
+  from { opacity: 0 }
+}
+
+@keyframes blok-gutter-in-b {
+  from { opacity: 0 }
+}
+
+@keyframes blok-gutter-out {
+  to { opacity: 0 }
+}
+
 @keyframes blok-image-develop {
   from { opacity: 0; filter: blur(16px) grayscale(1) brightness(1.25) }
   55% { opacity: 1; filter: blur(3px) grayscale(0.4) brightness(1.08) }

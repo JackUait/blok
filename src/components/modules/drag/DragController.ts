@@ -67,6 +67,8 @@ export class DragController extends Module {
   private springLoader: ToggleSpringLoader = new ToggleSpringLoader();
   /** The named drop zone (a tab pill) that is the current drop target. */
   private dropZone: HTMLElement | null = null;
+  /** Whether the current target takes the drop into itself (an empty toggle). */
+  private dropsIntoTarget = false;
   private readonly parentTint = new DropParentTint();
   /** The dragged blocks hold a locked one: no target is offered. */
   private carriesLock = false;
@@ -525,7 +527,7 @@ export class DragController extends Module {
       dropTarget.edge === 'top' || dropTarget.edge === 'bottom'
         ? dropTarget.edge
         : null;
-    const appendInto = dropTarget.zone !== undefined;
+    const appendInto = dropTarget.zone !== undefined || dropTarget.into === true;
     const hasValidMoveDestination = hasLiveParticipants && (
       verticalEdge !== null
         ? isDuplicate
@@ -561,7 +563,10 @@ export class DragController extends Module {
     }
 
     // Show drop indicator. A drop into an empty container fills it, as Notion's drop onto a block does.
-    const dropsInto = dropTarget.edge === 'bottom' && dropTarget.parentId === dropTarget.block.id && hasOwnDropIntoZone(dropTarget.block);
+    const dropsInto = dropTarget.into === true
+      || (dropTarget.edge === 'bottom' && dropTarget.parentId === dropTarget.block.id && hasOwnDropIntoZone(dropTarget.block));
+
+    this.dropsIntoTarget = dropTarget.into === true;
 
     dropTarget.block.holder.setAttribute('data-drop-indicator', dropsInto ? 'into' : dropTarget.edge);
     dropTarget.block.holder.style.setProperty('--drop-indicator-depth', String(dropTarget.depth));
@@ -587,11 +592,16 @@ export class DragController extends Module {
     // ...and keep it clear of the container's border and icon.
     this.fitSideBarToRoom(dropTarget.block, dropTarget.edge);
 
-    this.parentTint.show(verticalEdge === null
-      ? this.sideDropParentHolder(dropTarget.block)
-      : this.tintedParentHolder(dropTarget.block, verticalEdge, sourceBlocks));
+    // A drop into a block shows its fill alone, as Notion's "Onto" drop does.
+    if (dropsInto) {
+      this.parentTint.show(null);
+    } else {
+      this.parentTint.show(verticalEdge === null
+        ? this.sideDropParentHolder(dropTarget.block)
+        : this.tintedParentHolder(dropTarget.block, verticalEdge, sourceBlocks));
+    }
 
-    this.announceDropPosition(dropTarget.block, dropTarget.edge, sourceBlocks, isDuplicate, false);
+    this.announceDropPosition(dropTarget.block, dropTarget.edge, sourceBlocks, isDuplicate, appendInto);
   }
 
   /**
@@ -707,6 +717,7 @@ export class DragController extends Module {
   private clearDropZone(): void {
     this.dropZone?.removeAttribute(DATA_ATTR.dropIntoActive);
     this.dropZone = null;
+    this.dropsIntoTarget = false;
   }
 
   /**
@@ -1006,7 +1017,7 @@ export class DragController extends Module {
     }
 
     // Read before cleanup clears it; the duplicate path resolves after an await.
-    const appendInto = this.dropZone !== null;
+    const appendInto = this.dropZone !== null || this.dropsIntoTarget;
 
     this.stateMachine.drop();
 

@@ -9,7 +9,7 @@ import { resolve } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { applyOverrides, buildCss, buildOwnTokens } from '../../../scripts/generate-notion-colors.mjs';
+import { applyOverrides, buildCss, buildOwnTokens, buildThemeCss } from '../../../scripts/generate-notion-colors.mjs';
 
 const ROOT = resolve(__dirname, '../../..');
 const read = (file: string): string => readFileSync(resolve(ROOT, file), 'utf8');
@@ -123,5 +123,26 @@ describe('Blok-own color tokens', () => {
 
   it('keeps the generator output in step', () => {
     expect(typeof buildCss).toBe('function');
+  });
+});
+
+describe('Tailwind color keys', () => {
+  it('gives every token a Tailwind key named after it', () => {
+    const css = buildThemeCss(['--blok-text', '--blok-blue-fill-accent']);
+
+    expect(css).toContain('@theme inline {');
+    expect(css).toContain('--color-text: var(--blok-text);');
+    expect(css).toContain('--color-blue-fill-accent: var(--blok-blue-fill-accent);');
+  });
+
+  it('leaves the names Tailwind owns alone, so bg-white stays white', () => {
+    expect(buildThemeCss(['--blok-white', '--blok-black'])).not.toMatch(/--color-(white|black):/);
+  });
+
+  it('is the generator output', () => {
+    const own = JSON.parse(read('scripts/blok-own-color-tokens.json')) as Array<{ name: string }>;
+    const shipped = (JSON.parse(read('scripts/design-tokens.json')) as Array<{ name: string; tier: string }>).filter((token) => token.tier === 'blok');
+
+    expect(read('src/styles/color-theme.css')).toBe(buildThemeCss([...shipped, ...own].map((token) => token.name)));
   });
 });

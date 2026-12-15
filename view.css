@@ -1969,8 +1969,8 @@
   --_blok-gap-bottom: calc(var(--blok-gap-breadcrumb-below) - 5.095px);
 }
 :is([data-blok-component="page"], [data-blok-component="page-link"]) {
-  --_blok-gap-top: calc(var(--blok-gap-page-link-above) - 3.1px);
-  --_blok-gap-bottom: var(--blok-gap-page-link-below);
+  --_blok-gap-top: calc(var(--blok-gap-page-link-above) - 3.1px + 0.015625px);
+  --_blok-gap-bottom: calc(var(--blok-gap-page-link-below) - 0.015625px);
 }
 [data-blok-component="column_list"]:has([data-blok-column] [data-blok-element]) {
   --_blok-gap-top: var(--blok-gap-columns-padding);

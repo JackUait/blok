@@ -546,7 +546,7 @@ describe('Paragraph Tool - Custom Configurations', () => {
     });
 
     it('has correct paste config', () => {
-      expect(Paragraph.pasteConfig).toEqual({ tags: ['P'] });
+      expect(Paragraph.pasteConfig).toEqual({ tags: [{ P: { 'data-blok-paste-fill': true } }] });
     });
 
     it('keeps the existing block-level and image whitelist in the text sanitize config', () => {

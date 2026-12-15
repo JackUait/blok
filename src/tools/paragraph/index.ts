@@ -23,6 +23,7 @@ import type { MenuConfig } from '../../../types/tools';
 import { DATA_ATTR } from '../../components/constants';
 import { IconText20 } from '../../components/icons';
 import { applyBlockColor, buildBlockColorTunes, type BlockColorData } from '../../components/shared/block-color';
+import { PASTE_FILL_ATTR, readPasteFill } from '../../components/modules/paste/paste-fill';
 import { stripFakeBackgroundElements } from '../../components/utils';
 import { getPlaceholderClasses, isContentEmpty, setupPlaceholder } from '../../components/utils/placeholder';
 import { twMerge } from '../../components/utils/tw';
@@ -459,15 +460,18 @@ export class Paragraph implements BlockTool {
     }
 
     const content = detail.data as HTMLElement;
+    const backgroundColor = readPasteFill(content);
 
     const data: ParagraphData = {
       text: content.innerHTML,
+      ...(backgroundColor !== undefined ? { backgroundColor } : {}),
     };
 
     this._data = data;
 
     if (this._element) {
       this._element.innerHTML = this._data.text || '';
+      applyBlockColor(this._element, this._data);
     }
   }
 
@@ -513,7 +517,8 @@ export class Paragraph implements BlockTool {
    */
   public static get pasteConfig(): PasteConfig {
     return {
-      tags: ['P'],
+      // The fill stamp must be kept here, or the sanitizer strips it before onPaste.
+      tags: [{ P: { [PASTE_FILL_ATTR]: true } }],
     };
   }
 

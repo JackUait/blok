@@ -39,4 +39,16 @@ describe('Google Docs only rules stay off for other sources', () => {
 
     expect(out.querySelector('li')?.innerHTML).toBe('<span style="text-decoration:line-through">Done</span>');
   });
+
+  it('does not stamp a fill from a web page paragraph background', () => {
+    const out = parse(preprocessGoogleDocsHtml('<p style="background-color:#ff0000">Shaded</p><h2 style="background-color:#ff0000">H</h2>'));
+
+    expect(out.querySelector('[data-blok-paste-fill]')).toBeNull();
+  });
+
+  it('drops a fill stamp the source wrote itself', () => {
+    const out = parse(preprocessGoogleDocsHtml('<p data-blok-paste-fill="red">Forged</p>'));
+
+    expect(out.querySelector('[data-blok-paste-fill]')).toBeNull();
+  });
 });

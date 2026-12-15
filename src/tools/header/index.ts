@@ -28,6 +28,7 @@ import { twMerge } from '../../components/utils/tw';
 import { stripFakeBackgroundElements } from '../../components/utils/html';
 import { HEADER_BASE_CLASSES, HEADER_LEVEL_CLASSES, HEADER_READ_ONLY_TOGGLE_CLASS, HEADER_TOGGLEABLE_INDENT_CLASS } from '../../shared/tool-classes/header';
 import { applyBlockColor, buildBlockColorTunes, type BlockColorData } from '../../components/shared/block-color';
+import { PASTE_FILL_ATTR, readPasteFill } from '../../components/modules/paste/paste-fill';
 import { normalizeHeadingAnchor } from '../../shared/heading-anchor';
 import { BODY_PLACEHOLDER_STYLES, TOGGLE_ATTR } from '../toggle/constants';
 import { buildArrow } from '../toggle/dom-builder';
@@ -1442,11 +1443,13 @@ export class Header implements BlockTool {
     const level = tagToLevel[content.tagName] ?? this.defaultLevel.number;
 
     const anchor = normalizeHeadingAnchor(content.getAttribute('id'));
+    const backgroundColor = readPasteFill(content);
 
     this.data = {
       level,
       text: content.innerHTML,
       ...(anchor !== undefined ? { anchor } : {}),
+      ...(backgroundColor !== undefined ? { backgroundColor } : {}),
       // A toggle heading is created toggleable before onPaste (pasted <details><summary><hN>).
       ...(this._data.isToggleable === true ? { isToggleable: true } : {}),
     };
@@ -1467,12 +1470,12 @@ export class Header implements BlockTool {
        * registry — exactly as they were.
        */
       tags: [
-        { H1: { id: true } },
-        { H2: { id: true } },
-        { H3: { id: true } },
-        { H4: { id: true } },
-        { H5: { id: true } },
-        { H6: { id: true } },
+        { H1: { id: true, [PASTE_FILL_ATTR]: true } },
+        { H2: { id: true, [PASTE_FILL_ATTR]: true } },
+        { H3: { id: true, [PASTE_FILL_ATTR]: true } },
+        { H4: { id: true, [PASTE_FILL_ATTR]: true } },
+        { H5: { id: true, [PASTE_FILL_ATTR]: true } },
+        { H6: { id: true, [PASTE_FILL_ATTR]: true } },
       ],
     };
   }

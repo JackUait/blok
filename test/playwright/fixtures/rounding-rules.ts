@@ -86,7 +86,7 @@ export const expectedRadius = (box: RoundBox, parent: RoundParent | null): Round
     own = 3;
     why = 'block fill';
   } else if (box.role === 'cell-selection') {
-    // A picked table cell's ring: corner 2 at any height (CLAUDE.md highlight rule 7, 5791ddf913).
+    // A picked table cell's ring, database or simple table: corner 2 at any height (CLAUDE.md highlight rule 7, 5791ddf913, b7ff6785a7).
     own = 2;
     why = 'cell selection';
   } else if (h <= 20) {

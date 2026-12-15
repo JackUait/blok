@@ -128,7 +128,7 @@ export const checkRounding = (card: Element, options: RoundOptions): RoundBreak[
     if (el.matches('[data-blok-block-fill]')) {
       return 'block-fill';
     }
-    if (el.matches('[data-blok-database-table-cell-anchor], [data-blok-database-table-range-edge]')) {
+    if (el.matches('[data-blok-database-table-cell-anchor], [data-blok-database-table-range-edge], [data-blok-table-selection-overlay]')) {
       return 'cell-selection';
     }
     // A toolbox preview draws its checkboxes as plain spans.
@@ -247,6 +247,31 @@ export const checkRounding = (card: Element, options: RoundOptions): RoundBreak[
 
     return seen === null ? null : Math.min(seen, expected);
   };
+  /**
+   * Rule 7: the selection plate that hugs a picture or player shares the frame's centre,
+   * so its corner is the frame's corner plus the gap between them.
+   */
+  const huggedPlate = (el: Element, plate: { width: number }): RoundVerdict | null => {
+    if (!el.matches('[data-blok-plate-hug]')) {
+      return null;
+    }
+    let frame = { width: 0, radius: 0 };
+
+    for (const inner of Array.from(el.querySelectorAll('*'))) {
+      const box = inner.getBoundingClientRect();
+      const radius = radiiOf(inner)[0];
+
+      if (radius > 0 && box.height >= 16 && visible(inner) && box.width > frame.width) {
+        frame = { width: box.width, radius };
+      }
+    }
+    if (frame.width === 0) {
+      return null;
+    }
+    const gap = (plate.width - frame.width) / 2;
+
+    return { expected: Math.round((frame.radius + gap) * 100) / 100, why: `hugged frame ${frame.radius} + gap ${gap}` };
+  };
   /** Records a break for each painted pseudo-element plate on `el` whose corner disagrees with the rules. */
   const judgePlates = (el: Element, role: RoundRole, rect: DOMRect, parent: RoundParent | null, want: number | null): void => {
     // A plate drawn on a pseudo-element is judged on its own box, with its host's role.
@@ -256,6 +281,16 @@ export const checkRounding = (card: Element, options: RoundOptions): RoundBreak[
       const plate = pseudoBox(el, part);
 
       if (plate === null) {
+        continue;
+      }
+      const hugged = part === '::after' ? huggedPlate(el, plate) : null;
+
+      if (hugged !== null) {
+        const got = Math.max(...plate.radii);
+
+        if (hugged.expected !== null && Math.abs(got - hugged.expected) > 0.5) {
+          breaks.push({ what: `${name(el)}${part}`, size: `${Math.round(plate.width)}×${Math.round(plate.height)}`, got: Math.round(got * 100) / 100, want: hugged.expected, why: hugged.why });
+        }
         continue;
       }
       const plateVerdict = rule({ ...plate, pseudo: 0, role: plateRole }, parent);

@@ -391,19 +391,21 @@ const dropVideoPlayerTokens = (root) => {
 };
 
 /**
- * notion-colors.css declares all 755 Notion tokens, with high-contrast blocks.
- * A view reads only a few, so keep a Notion token only when something kept in
- * the sheet reads it, directly or through another token.
+ * notion-colors.css declares all 755 Notion tokens, with high-contrast blocks,
+ * and colors-contrast.css a high-contrast value for every Blok palette color.
+ * A view reads only a few, so keep a Notion token, or any high-contrast value,
+ * only when something kept in the sheet reads it, directly or through another token.
  * @param root - the pruned postcss root
  */
 const dropUnreadNotionTokens = (root) => {
   const notion = new Set(JSON.parse(readFileSync(resolve(REPO_ROOT, 'scripts/design-tokens.json'), 'utf-8')).map((token) => token.name));
+  const droppable = (decl) => notion.has(decl.prop) || (decl.parent?.selector ?? '').includes('data-blok-contrast');
   const reads = (value) => [...value.matchAll(/var\((--blok-[\w-]+)/g)].map(([, name]) => name);
   const declared = new Map();
   const read = new Set();
 
   root.walkDecls((decl) => {
-    if (notion.has(decl.prop)) {
+    if (droppable(decl)) {
       declared.set(decl.prop, [...(declared.get(decl.prop) ?? []), decl.value]);
     } else {
       reads(decl.value).forEach((name) => read.add(name));
@@ -422,7 +424,7 @@ const dropUnreadNotionTokens = (root) => {
   }
 
   root.walkDecls((decl) => {
-    if (!notion.has(decl.prop) || read.has(decl.prop)) {
+    if (!droppable(decl) || read.has(decl.prop)) {
       return;
     }
 

@@ -1,3 +1,4 @@
 /* Loaded by src/components/utils/lazy-styles.ts. The @tailwind line makes Tailwind compile and optimize this file as it does main.css. */
 @import '../database.css';
+@import '../database-contrast.css';
 @tailwind utilities source(none);

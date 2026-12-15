@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
-import { readMainCss } from './helpers/read-main-css';
+import { readNormalCss } from './helpers/read-main-css';
 
-const css = readMainCss();
+const css = readNormalCss();
 
 const declarations = (token: string): string[] =>
   [...css.matchAll(new RegExp(`${token}:\\s*([^;]+);`, 'g'))].map(match => match[1].trim());

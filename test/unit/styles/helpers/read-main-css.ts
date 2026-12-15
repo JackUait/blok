@@ -80,3 +80,15 @@ export function readMainCss(): string {
   cached = withLazySheets(inline(STYLES_ENTRY, seen), (filePath) => inline(filePath, seen));
   return cached;
 }
+
+/**
+ * readMainCss() without the generated high-contrast sheets, for tests that pin
+ * a token's normal value. Their high-contrast values are checked in
+ * contrast-tokens.test.ts.
+ */
+export function readNormalCss(): string {
+  return ['colors-contrast.css', 'database-contrast.css'].reduce(
+    (css, name) => css.replace(readFileSync(resolve(dirname(STYLES_ENTRY), name), 'utf-8'), ''),
+    readMainCss(),
+  );
+}

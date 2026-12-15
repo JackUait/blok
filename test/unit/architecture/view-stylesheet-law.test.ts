@@ -2,6 +2,7 @@ import { execFileSync } from 'child_process';
 import { readFileSync, existsSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import postcss from 'postcss';
 import { describe, expect, it } from 'vitest';
 
 import { BLOCK_CONTENT_CLASSES, BLOCK_WRAPPER_CLASSES } from '../../../src/shared/block-scaffolding';
@@ -66,8 +67,12 @@ const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '../../..');
  * Raised to 82,000 (2026-12-15, pending the owner's sign-off): the 13 Notion
  * color tokens a view reads, with their high-contrast values. The generator
  * drops every Notion token the view does not read. Measured 80,321 bytes.
+ *
+ * Raised to 92,000 (2026-12-15, pending the owner's sign-off): a high-contrast
+ * value for every token, derived where Notion has none (Notion tokens and Blok's
+ * palette). The generator drops each one the view does not read. Measured 90,991 bytes.
  */
-const VIEW_CSS_BYTE_BUDGET = 82_000;
+const VIEW_CSS_BYTE_BUDGET = 92_000;
 
 const readManifest = (): Record<string, unknown> =>
   JSON.parse(readFileSync(join(repoRoot, 'package.json'), 'utf-8')) as Record<string, unknown>;
@@ -181,15 +186,31 @@ describe('view baseline stylesheet law', () => {
       while (queue.length > 0) {
         const name = queue.pop() ?? '';
 
-        for (const next of (declared.get(name) ?? []).flatMap(reads)) {
-          if (!read.has(next)) {
-            read.add(next);
-            queue.push(next);
-          }
-        }
+        const unseen = (declared.get(name) ?? []).flatMap(reads).filter(next => !read.has(next));
+
+        unseen.forEach(next => read.add(next));
+        queue.push(...unseen);
       }
 
       expect([...declared.keys()].filter((name) => notion.has(name) && !read.has(name))).toEqual([]);
+    });
+
+    it('declares no high-contrast value that nothing in the sheet reads', () => {
+      const root = postcss.parse(readFileSync(join(repoRoot, 'view.css'), 'utf8'));
+      const reads = new Set<string>();
+      const contrast: string[] = [];
+
+      root.walkRules((rule) => {
+        if (rule.selector.includes('data-blok-contrast')) {
+          rule.each(node => node.type === 'decl' && contrast.push(node.prop));
+        }
+      });
+      root.walkDecls((decl) => {
+        [...decl.value.matchAll(/var\((--blok-[\w-]+)/g)].forEach(([, name]) => reads.add(name));
+      });
+
+      expect(contrast.length).toBeGreaterThan(0);
+      expect([...new Set(contrast.filter((name) => !reads.has(name)))]).toEqual([]);
     });
 
     it('stays within the byte budget', () => {

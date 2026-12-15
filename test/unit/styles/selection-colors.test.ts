@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { readMainCss } from './helpers/read-main-css';
+import { readNormalCss } from './helpers/read-main-css';
 
 /**
  * Notion's selection blues, the same in light and dark (measured 2026-12-15):
  * block plate and lasso 0.14, text selection 0.28.
  */
 
-const css = readMainCss();
+const css = readNormalCss();
 
 const declarations = (token: string): string[] =>
   [...css.matchAll(new RegExp(`${token}:\\s*([^;]+);`, 'g'))].map((match) => match[1].trim());

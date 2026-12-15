@@ -1474,6 +1474,197 @@
     --blok-embed-block-resizer-inner-bg: #030303c2;
   }
 }
+:where(:root[data-blok-theme="light"][data-blok-contrast="high"] [data-blok-interface]), :where(:root[data-blok-theme="light"][data-blok-contrast="high"] [data-blok-popover]), :where(:root[data-blok-theme="light"][data-blok-contrast="high"] [data-blok-top-layer]:not([data-blok-interface] *)) {
+  --blok-selection: rgba(37, 146, 252, 0.153);
+  --blok-selection-inline: rgba(39, 154, 255, 0.325);
+  --blok-bg-light: #eff2f5;
+  --blok-gray-text: #4f4e4a;
+  --blok-active-icon: #0041a1;
+  --blok-link: #034c8d;
+  --blok-text-primary: black;
+  --blok-text-secondary: #302f2b;
+  --blok-database-card-bg: #ffffff;
+  --blok-database-card-bg-hover: #fefefc;
+  --blok-database-card-border: rgba(0, 0, 0, 0.455);
+  --blok-checklist-border: rgba(0, 0, 0, 0.28);
+  --blok-checklist-shadow: rgba(0, 0, 0, 0.278);
+  --blok-checklist-readonly-fill: #667488;
+  --blok-border-secondary: rgba(0, 0, 0, 0.09);
+  --blok-code-bg: #fbfaf9;
+  --blok-color-accent: #0f5faa;
+  --blok-inline-code-bg: rgba(142, 137, 126, 0.149);
+  --blok-inline-code-text: #960000;
+  --blok-find-primary-bg: #005db7;
+}
+@media (prefers-contrast: more) {
+  :where(:root[data-blok-theme="light"]:not([data-blok-contrast="normal"]) [data-blok-interface]), :where(:root[data-blok-theme="light"]:not([data-blok-contrast="normal"]) [data-blok-popover]), :where(:root[data-blok-theme="light"]:not([data-blok-contrast="normal"]) [data-blok-top-layer]:not([data-blok-interface] *)) {
+    --blok-selection: rgba(37, 146, 252, 0.153);
+    --blok-selection-inline: rgba(39, 154, 255, 0.325);
+    --blok-bg-light: #eff2f5;
+    --blok-gray-text: #4f4e4a;
+    --blok-active-icon: #0041a1;
+    --blok-link: #034c8d;
+    --blok-text-primary: black;
+    --blok-text-secondary: #302f2b;
+    --blok-database-card-bg: #ffffff;
+    --blok-database-card-bg-hover: #fefefc;
+    --blok-database-card-border: rgba(0, 0, 0, 0.455);
+    --blok-checklist-border: rgba(0, 0, 0, 0.28);
+    --blok-checklist-shadow: rgba(0, 0, 0, 0.278);
+    --blok-checklist-readonly-fill: #667488;
+    --blok-border-secondary: rgba(0, 0, 0, 0.09);
+    --blok-code-bg: #fbfaf9;
+    --blok-color-accent: #0f5faa;
+    --blok-inline-code-bg: rgba(142, 137, 126, 0.149);
+    --blok-inline-code-text: #960000;
+    --blok-find-primary-bg: #005db7;
+  }
+}
+@media (prefers-color-scheme: light) {
+  :where(:root:not([data-blok-theme="dark"])[data-blok-contrast="high"] [data-blok-interface]), :where(:root:not([data-blok-theme="dark"])[data-blok-contrast="high"] [data-blok-popover]), :where(:root:not([data-blok-theme="dark"])[data-blok-contrast="high"] [data-blok-top-layer]:not([data-blok-interface] *)) {
+    --blok-selection: rgba(37, 146, 252, 0.153);
+    --blok-selection-inline: rgba(39, 154, 255, 0.325);
+    --blok-bg-light: #eff2f5;
+    --blok-gray-text: #4f4e4a;
+    --blok-active-icon: #0041a1;
+    --blok-link: #034c8d;
+    --blok-text-primary: black;
+    --blok-text-secondary: #302f2b;
+    --blok-database-card-bg: #ffffff;
+    --blok-database-card-bg-hover: #fefefc;
+    --blok-database-card-border: rgba(0, 0, 0, 0.455);
+    --blok-checklist-border: rgba(0, 0, 0, 0.28);
+    --blok-checklist-shadow: rgba(0, 0, 0, 0.278);
+    --blok-checklist-readonly-fill: #667488;
+    --blok-border-secondary: rgba(0, 0, 0, 0.09);
+    --blok-code-bg: #fbfaf9;
+    --blok-color-accent: #0f5faa;
+    --blok-inline-code-bg: rgba(142, 137, 126, 0.149);
+    --blok-inline-code-text: #960000;
+    --blok-find-primary-bg: #005db7;
+  }
+}
+@media (prefers-color-scheme: light) and (prefers-contrast: more) {
+  :where(:root:not([data-blok-theme="dark"]):not([data-blok-contrast="normal"]) [data-blok-interface]), :where(:root:not([data-blok-theme="dark"]):not([data-blok-contrast="normal"]) [data-blok-popover]), :where(:root:not([data-blok-theme="dark"]):not([data-blok-contrast="normal"]) [data-blok-top-layer]:not([data-blok-interface] *)) {
+    --blok-selection: rgba(37, 146, 252, 0.153);
+    --blok-selection-inline: rgba(39, 154, 255, 0.325);
+    --blok-bg-light: #eff2f5;
+    --blok-gray-text: #4f4e4a;
+    --blok-active-icon: #0041a1;
+    --blok-link: #034c8d;
+    --blok-text-primary: black;
+    --blok-text-secondary: #302f2b;
+    --blok-database-card-bg: #ffffff;
+    --blok-database-card-bg-hover: #fefefc;
+    --blok-database-card-border: rgba(0, 0, 0, 0.455);
+    --blok-checklist-border: rgba(0, 0, 0, 0.28);
+    --blok-checklist-shadow: rgba(0, 0, 0, 0.278);
+    --blok-checklist-readonly-fill: #667488;
+    --blok-border-secondary: rgba(0, 0, 0, 0.09);
+    --blok-code-bg: #fbfaf9;
+    --blok-color-accent: #0f5faa;
+    --blok-inline-code-bg: rgba(142, 137, 126, 0.149);
+    --blok-inline-code-text: #960000;
+    --blok-find-primary-bg: #005db7;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  :where(:root:not([data-blok-theme="light"])[data-blok-contrast="high"] [data-blok-interface]), :where(:root:not([data-blok-theme="light"])[data-blok-contrast="high"] [data-blok-popover]), :where(:root:not([data-blok-theme="light"])[data-blok-contrast="high"] [data-blok-top-layer]:not([data-blok-interface] *)) {
+    --blok-selection: rgba(0, 103, 224, 0.176);
+    --blok-selection-inline: rgba(0, 103, 223, 0.353);
+    --blok-bg-light: rgba(255, 255, 255, 0.08);
+    --blok-gray-text: #ccc7c1;
+    --blok-active-icon: #005d8a;
+    --blok-link: #7fc1ec;
+    --blok-text-primary: #f5f3ef;
+    --blok-text-secondary: #fffaf4;
+    --blok-database-card-bg: #2d2d2c;
+    --blok-database-card-bg-hover: #353534;
+    --blok-database-card-border: rgba(255, 255, 255, 0.518);
+    --blok-checklist-border: rgba(255, 255, 255, 0.22);
+    --blok-checklist-shadow: rgba(0, 0, 0, 0.3);
+    --blok-checklist-readonly-fill: #405776;
+    --blok-border-secondary: rgba(255, 255, 255, 0.08);
+    --blok-code-bg: #222221df;
+    --blok-color-accent: #7cc6ff;
+    --blok-inline-code-bg: rgba(135, 131, 120, 0.15);
+    --blok-inline-code-text: #ffe4df;
+    --blok-find-primary-bg: #89d1ff;
+  }
+}
+@media (prefers-color-scheme: dark) and (prefers-contrast: more) {
+  :where(:root:not([data-blok-theme="light"]):not([data-blok-contrast="normal"]) [data-blok-interface]), :where(:root:not([data-blok-theme="light"]):not([data-blok-contrast="normal"]) [data-blok-popover]), :where(:root:not([data-blok-theme="light"]):not([data-blok-contrast="normal"]) [data-blok-top-layer]:not([data-blok-interface] *)) {
+    --blok-selection: rgba(0, 103, 224, 0.176);
+    --blok-selection-inline: rgba(0, 103, 223, 0.353);
+    --blok-bg-light: rgba(255, 255, 255, 0.08);
+    --blok-gray-text: #ccc7c1;
+    --blok-active-icon: #005d8a;
+    --blok-link: #7fc1ec;
+    --blok-text-primary: #f5f3ef;
+    --blok-text-secondary: #fffaf4;
+    --blok-database-card-bg: #2d2d2c;
+    --blok-database-card-bg-hover: #353534;
+    --blok-database-card-border: rgba(255, 255, 255, 0.518);
+    --blok-checklist-border: rgba(255, 255, 255, 0.22);
+    --blok-checklist-shadow: rgba(0, 0, 0, 0.3);
+    --blok-checklist-readonly-fill: #405776;
+    --blok-border-secondary: rgba(255, 255, 255, 0.08);
+    --blok-code-bg: #222221df;
+    --blok-color-accent: #7cc6ff;
+    --blok-inline-code-bg: rgba(135, 131, 120, 0.15);
+    --blok-inline-code-text: #ffe4df;
+    --blok-find-primary-bg: #89d1ff;
+  }
+}
+:where(:root[data-blok-theme="dark"][data-blok-contrast="high"] [data-blok-interface]), :where(:root[data-blok-theme="dark"][data-blok-contrast="high"] [data-blok-popover]), :where(:root[data-blok-theme="dark"][data-blok-contrast="high"] [data-blok-top-layer]:not([data-blok-interface] *)) {
+  --blok-selection: rgba(0, 103, 224, 0.176);
+  --blok-selection-inline: rgba(0, 103, 223, 0.353);
+  --blok-bg-light: rgba(255, 255, 255, 0.08);
+  --blok-gray-text: #ccc7c1;
+  --blok-active-icon: #005d8a;
+  --blok-link: #7fc1ec;
+  --blok-text-primary: #f5f3ef;
+  --blok-text-secondary: #fffaf4;
+  --blok-database-card-bg: #2d2d2c;
+  --blok-database-card-bg-hover: #353534;
+  --blok-database-card-border: rgba(255, 255, 255, 0.518);
+  --blok-checklist-border: rgba(255, 255, 255, 0.22);
+  --blok-checklist-shadow: rgba(0, 0, 0, 0.3);
+  --blok-checklist-readonly-fill: #405776;
+  --blok-border-secondary: rgba(255, 255, 255, 0.08);
+  --blok-code-bg: #222221df;
+  --blok-color-accent: #7cc6ff;
+  --blok-inline-code-bg: rgba(135, 131, 120, 0.15);
+  --blok-inline-code-text: #ffe4df;
+  --blok-find-primary-bg: #89d1ff;
+}
+@media (prefers-contrast: more) {
+  :where(:root[data-blok-theme="dark"]:not([data-blok-contrast="normal"]) [data-blok-interface]), :where(:root[data-blok-theme="dark"]:not([data-blok-contrast="normal"]) [data-blok-popover]), :where(:root[data-blok-theme="dark"]:not([data-blok-contrast="normal"]) [data-blok-top-layer]:not([data-blok-interface] *)) {
+    --blok-selection: rgba(0, 103, 224, 0.176);
+    --blok-selection-inline: rgba(0, 103, 223, 0.353);
+    --blok-bg-light: rgba(255, 255, 255, 0.08);
+    --blok-gray-text: #ccc7c1;
+    --blok-active-icon: #005d8a;
+    --blok-link: #7fc1ec;
+    --blok-text-primary: #f5f3ef;
+    --blok-text-secondary: #fffaf4;
+    --blok-database-card-bg: #2d2d2c;
+    --blok-database-card-bg-hover: #353534;
+    --blok-database-card-border: rgba(255, 255, 255, 0.518);
+    --blok-checklist-border: rgba(255, 255, 255, 0.22);
+    --blok-checklist-shadow: rgba(0, 0, 0, 0.3);
+    --blok-checklist-readonly-fill: #405776;
+    --blok-border-secondary: rgba(255, 255, 255, 0.08);
+    --blok-code-bg: #222221df;
+    --blok-color-accent: #7cc6ff;
+    --blok-inline-code-bg: rgba(135, 131, 120, 0.15);
+    --blok-inline-code-text: #ffe4df;
+    --blok-find-primary-bg: #89d1ff;
+  }
+}
+:where([data-blok-native-selection]) {
+  --blok-selection-inline: Highlight;
+}
 [data-blok-interface] [data-list-style="checklist"] input[type="checkbox"] {
   appearance: none;
   -webkit-appearance: none;

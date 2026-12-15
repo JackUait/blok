@@ -111,6 +111,7 @@
 @import './tokens.css';
 @import './colors.css';
 @import './notion-colors.css';
+@import './colors-contrast.css';
 
 @import './checklist.css';
 

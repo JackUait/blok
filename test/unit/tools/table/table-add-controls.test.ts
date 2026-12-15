@@ -1355,7 +1355,7 @@ describe('TableAddControls', () => {
 
       expect(mockShow).toHaveBeenCalledWith(
         addRowBtn,
-        '2\u00D73',
+        '2 \u00D7 3',
         expect.objectContaining({ placement: 'bottom', marginTop: -16 }),
       );
     });
@@ -1395,7 +1395,7 @@ describe('TableAddControls', () => {
 
       expect(mockShow).toHaveBeenCalledWith(
         addColBtn,
-        '2\u00D73',
+        '2 \u00D7 3',
         expect.objectContaining({ placement: 'bottom' }),
       );
     });

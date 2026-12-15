@@ -1,2 +1,2 @@
-export { COLOR_PRESETS, COLOR_PRESETS_DARK, colorVarName } from '../../shared/color-presets';
+export { BLOCK_FILLS, COLOR_PRESETS, COLOR_PRESETS_DARK, blockFillVar, colorVarName } from '../../shared/color-presets';
 export type { ColorPreset } from '../../shared/color-presets';

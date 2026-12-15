@@ -751,7 +751,7 @@ describe('Paragraph Tool - Custom Configurations', () => {
       const paragraph = new Paragraph(options);
       const element = paragraph.render();
 
-      expect(element.style.backgroundColor).toBe('var(--blok-color-blue-bg)');
+      expect(element.style.backgroundColor).toBe('var(--blok-blue-fill-soft)');
     });
 
     it('applies text color as a shared CSS var on render', () => {
@@ -840,7 +840,7 @@ describe('Paragraph Tool - Custom Configurations', () => {
 
       (picker.querySelector('[data-blok-testid="block-color-swatch-backgroundColor-blue"]') as HTMLElement).click();
 
-      expect(element.style.backgroundColor).toBe('var(--blok-color-blue-bg)');
+      expect(element.style.backgroundColor).toBe('var(--blok-blue-fill-soft)');
       expect(paragraph.save(element).backgroundColor).toBe('blue');
       expect(block.dispatchChange).toHaveBeenCalled();
     });

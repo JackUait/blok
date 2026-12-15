@@ -51,3 +51,25 @@ export const COLOR_PRESETS_DARK: ColorPreset[] = [
 export function colorVarName(name: string, mode: 'text' | 'bg'): string {
   return `var(--blok-color-${name}-${mode})`;
 }
+
+/** Light values of the block fill tokens: copied HTML carries these, since other apps cannot read the tokens. */
+export const BLOCK_FILLS: Record<string, string> = {
+  gray: '#f0efed',
+  brown: '#f5ede9',
+  orange: '#fbebde',
+  yellow: '#f9f3dc',
+  green: '#e8f1ec',
+  blue: '#e5f2fc',
+  purple: '#f3ebf9',
+  pink: '#fae9f1',
+  red: '#fce9e7',
+};
+
+/**
+ * The fill a block background paints: Notion's block fill token. It differs from the
+ * preset `bg`, which inline highlights and table cells keep.
+ * @param name - The color preset name (e.g. 'blue')
+ */
+export function blockFillVar(name: string): string {
+  return `var(--blok-${name}-fill-soft)`;
+}

@@ -1561,7 +1561,7 @@ describe('Header Tool - block-level color (D1)', () => {
     const header = new Header(options);
     const element = header.render();
 
-    expect(element.style.backgroundColor).toBe('var(--blok-color-blue-bg)');
+    expect(element.style.backgroundColor).toBe('var(--blok-blue-fill-soft)');
   });
 
   it('persists textColor and backgroundColor in save()', () => {

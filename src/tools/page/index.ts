@@ -25,7 +25,7 @@ import {
   IconTable20,
 } from '../../components/icons';
 import { buildBlockColorTunes, type BlockColorData } from '../../components/shared/block-color';
-import { COLOR_PRESETS, colorVarName } from '../../components/shared/color-presets';
+import { COLOR_PRESETS, blockFillVar, colorVarName } from '../../components/shared/color-presets';
 import { getUserOS } from '../../components/utils/browser';
 import { startInlineRename } from '../../components/utils/inline-rename';
 import { beautifyShortcut } from '../../components/utils/string';
@@ -917,7 +917,7 @@ export class PageTool implements BlockTool {
       link.style.setProperty('color', colorVarName(textColor, 'text'), 'important');
     }
     if (backgroundColor !== undefined) {
-      link.style.setProperty('background-color', colorVarName(backgroundColor, 'bg'));
+      link.style.setProperty('background-color', blockFillVar(backgroundColor));
     }
   }
 

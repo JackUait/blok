@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { API } from '../../../../types';
 import { ListItem } from '../../../../src/tools/list';
 import type { ListItemData, ListItemStyle } from '../../../../src/tools/list/types';
-import { colorVarName } from '../../../../src/components/shared/color-presets';
+import { blockFillVar, colorVarName } from '../../../../src/components/shared/color-presets';
 
 const createApi = (): API => ({
   i18n: { t: (key: string) => key, has: () => false },
@@ -90,7 +90,7 @@ describe('list item block colour', () => {
     const element = createItem({ style, textColor: 'red', backgroundColor: 'blue' }).render();
     const row = rowOf(element);
 
-    expect(row.style.getPropertyValue('background-color')).toBe(colorVarName('blue', 'bg'));
+    expect(row.style.getPropertyValue('background-color')).toBe(blockFillVar('blue'));
     expect(row.getAttribute('data-blok-block-fill')).toBe('line');
     expect(textOf(element).style.getPropertyValue('color')).toBe(colorVarName('red', 'text'));
   });

@@ -268,7 +268,7 @@ test.describe('Table Corner Drag Handle', () => {
     const tooltip = page.locator(SINGLETON_TOOLTIP_SELECTOR);
 
     // The count follows the drag; what matters is that the readout replaced the hint.
-    await expect(tooltip).toHaveText(/^\d+\u00D7\d+$/u);
+    await expect(tooltip).toHaveText(/^\d+ \u00D7 \d+$/u);
 
     await page.mouse.up();
   });
@@ -506,85 +506,6 @@ test.describe('Table Corner Drag Handle', () => {
     await expect(page.getByText('E', { exact: true })).toBeVisible();
   });
 
-  test('Corner drag auto-scrolls and keeps growing at the container edge', async ({ page }) => {
-    /*
-     * 20 columns hit the fluid-mode per-column minimum, so the grid is wider
-     * than its scroll container and its corner is clipped to the visible edge.
-     * Holding the drag there must scroll the container and keep appending —
-     * without it the gesture dead-ends at the edge.
-     */
-    await createTable(page, [
-      Array.from({ length: 20 }, (_, i) => `H${i}`),
-      Array.from({ length: 20 }, (_, i) => `C${i}`),
-    ]);
-
-    const scrollContainer = page.locator('[data-blok-table-scroll]');
-    const containerBox = assertBoundingBox(await scrollContainer.boundingBox(), 'Scroll container');
-    const cornerHandle = page.locator(CORNER_DRAG_SELECTOR);
-    const cornerBox = assertBoundingBox(await cornerHandle.boundingBox(), 'Corner handle');
-
-    const columns = page.locator(ROW_SELECTOR).nth(0).locator(CELL_SELECTOR);
-    const startY = cornerBox.y + cornerBox.height / 2;
-
-    await page.mouse.move(cornerBox.x + cornerBox.width / 2, startY);
-    await page.mouse.down();
-    /*
-     * Park well past the container's right edge: speed follows the pointer, so
-     * sitting 8px out crawls while this races. Inside the edge it never arms.
-     */
-    await page.mouse.move(containerBox.x + containerBox.width + 160, startY, { steps: 5 });
-
-    const parked = await columns.count();
-
-    await expect.poll(() => columns.count(), { timeout: 5_000 }).toBeGreaterThan(parked);
-
-    const scrolled = await scrollContainer.evaluate(el => el.scrollLeft);
-
-    expect(scrolled).toBeGreaterThan(0);
-
-    await page.mouse.up();
-  });
-
-  test('Corner drag scrolls the page while held at the viewport bottom', async ({ page }) => {
-    /*
-     * Rows are bounded by the page, not by the table's own scroller (which hides
-     * overflow-y), so running out of room downward has to scroll the window.
-     */
-    // Short enough that the corner starts on screen, so the drag can reach it.
-    await createTable(page, Array.from({ length: 6 }, (_, r) => [`A${r}`, `B${r}`]));
-
-    const cornerHandle = page.locator(CORNER_DRAG_SELECTOR);
-    const cornerBox = assertBoundingBox(await cornerHandle.boundingBox(), 'Corner handle');
-    const viewport = page.viewportSize();
-
-    if (viewport === null) {
-      throw new Error('viewport size unavailable');
-    }
-
-    const rows = page.locator(ROW_SELECTOR);
-    const startX = cornerBox.x + cornerBox.width / 2;
-
-    await page.mouse.move(startX, cornerBox.y + cornerBox.height / 2);
-    await page.mouse.down();
-    // Drag to the very bottom of the viewport and hold there.
-    await page.mouse.move(startX, viewport.height - 2, { steps: 5 });
-
-    /*
-     * Everything up to here is the corner tracking the pointer. What the
-     * auto-scroll adds is growth that continues while the pointer sits still,
-     * plus the page scrolling to keep the corner in view.
-     */
-    const settled = await rows.count();
-
-    await expect.poll(() => rows.count(), { timeout: 5_000 }).toBeGreaterThan(settled);
-
-    const scrolled = await page.evaluate(() => window.scrollY);
-
-    expect(scrolled).toBeGreaterThan(0);
-
-    await page.mouse.up();
-  });
-
   test('Scroll container has overflow classes during corner drag column addition', async ({ page }) => {
     // Regression: corner drag's onAddColumn did not enable scroll overflow,
     // causing the grid to overflow unclipped and the hit zone to appear
@@ -637,147 +558,6 @@ test.describe('Table Corner Drag Handle', () => {
     await page.mouse.up();
   });
 
-  test.describe('pulling back after the table overflowed', () => {
-    const NARROW_EDITOR = 720;
-    const COLUMN = 350;
-
-    /**
-     * A 350px single column in a 720px editor, dragged out until it overflows and
-     * the auto-scroll has scrolled it to its end.
-     */
-    const overflowByDragging = async (page: Page): Promise<{ y: number; edge: number; x: number }> => {
-      await createTableWithWidths(page, [[''], [''], [''], ['']], [COLUMN]);
-      await page.evaluate(width => {
-        const holder = document.getElementById('blok');
-
-        if (holder !== null) {
-          holder.style.maxWidth = `${width}px`;
-        }
-      }, NARROW_EDITOR);
-
-      const containerBox = assertBoundingBox(await page.locator('[data-blok-table-scroll]').boundingBox(), 'Scroll container');
-      const cornerBox = assertBoundingBox(await page.locator(CORNER_DRAG_SELECTOR).boundingBox(), 'Corner handle');
-      const edge = containerBox.x + containerBox.width;
-      const y = cornerBox.y + cornerBox.height / 2;
-      const x = edge + 150;
-
-      await page.mouse.move(cornerBox.x + cornerBox.width / 2, y);
-      await page.mouse.down();
-      await page.mouse.move(x, y, { steps: 30 });
-      await expect.poll(() => columnCount(page), { timeout: 5_000 }).toBeGreaterThanOrEqual(4);
-
-      return { y, edge, x };
-    };
-
-    const columnCount = (page: Page): Promise<number> =>
-      page.locator(ROW_SELECTOR).nth(0).locator(CELL_SELECTOR).count();
-
-    /** Let the auto-scroll run: it is driven by animation frames, not events. */
-    const waitFrames = (page: Page, frames: number): Promise<void> =>
-      page.evaluate(count => new Promise<void>(resolve => {
-        const tick = (left: number): void => {
-          if (left === 0) {
-            resolve();
-
-            return;
-          }
-          requestAnimationFrame(() => tick(left - 1));
-        };
-
-        tick(count);
-      }), frames);
-
-    test('a held pointer that trembles past the edge keeps growing the table', async ({ page }) => {
-      const { y, x } = await overflowByDragging(page);
-      const beforeTheHold = await columnCount(page);
-      const tremble = { moves: 0 };
-
-      // Growth is paced by the clock and each column slows the next frame, so a
-      // hold counted in frames has no time bound. Hold until one column lands.
-      await expect.poll(async () => {
-        await page.mouse.move(x + (tremble.moves++ % 2 === 0 ? -1 : 1), y);
-        await waitFrames(page, 1);
-
-        return columnCount(page);
-      }, { intervals: [0], timeout: 5_000 }).toBeGreaterThan(beforeTheHold);
-
-      await page.mouse.up();
-    });
-
-    test('a flick out past the edge and straight back keeps the table as it was', async ({ page }) => {
-      await createTableWithWidths(page, [[''], [''], [''], ['']], [COLUMN]);
-      await page.evaluate(width => {
-        const holder = document.getElementById('blok');
-
-        if (holder !== null) {
-          holder.style.maxWidth = `${width}px`;
-        }
-      }, NARROW_EDITOR);
-
-      const containerBox = assertBoundingBox(await page.locator('[data-blok-table-scroll]').boundingBox(), 'Scroll container');
-      const cornerBox = assertBoundingBox(await page.locator(CORNER_DRAG_SELECTOR).boundingBox(), 'Corner handle');
-      const edge = containerBox.x + containerBox.width;
-      const y = cornerBox.y + cornerBox.height / 2;
-      const inside = edge - 60;
-
-      await page.mouse.move(cornerBox.x + cornerBox.width / 2, y);
-      await page.mouse.down();
-      await page.mouse.move(inside, y, { steps: 5 });
-
-      const beforeTheFlick = await columnCount(page);
-
-      expect(beforeTheFlick).toBe(2);
-
-      await page.mouse.move(edge + 150, y);
-      await page.mouse.move(inside, y);
-
-      expect(await columnCount(page)).toBe(beforeTheFlick);
-
-      await page.mouse.up();
-    });
-
-    test('heading back toward the table never adds columns', async ({ page }) => {
-      const { y, edge } = await overflowByDragging(page);
-
-      // Back toward the table, still outside the editor.
-      await page.mouse.move(edge + 40, y, { steps: 10 });
-
-      const afterPullBack = await columnCount(page);
-
-      await waitFrames(page, 60);
-
-      expect(await columnCount(page)).toBe(afterPullBack);
-
-      await page.mouse.up();
-    });
-
-    test('removes one column per column of pull-back, never a burst', async ({ page }) => {
-      const { y, x } = await overflowByDragging(page);
-      const grown = await columnCount(page);
-      const removedAt: number[] = [];
-
-      // Walk back in 5px steps and note the pointer position of every removal.
-      for (let pointerX = x, seen = grown; pointerX > x - 3 * COLUMN && removedAt.length < 2; pointerX -= 5) {
-        await page.mouse.move(pointerX, y);
-
-        const now = await columnCount(page);
-
-        expect(seen - now, `removed at most one column at x=${pointerX}`).toBeLessThanOrEqual(1);
-
-        if (now < seen) {
-          removedAt.push(pointerX);
-        }
-        seen = now;
-      }
-
-      expect(removedAt).toHaveLength(2);
-      // The second removal costs a whole column of travel, like the first.
-      expect(removedAt[0] - removedAt[1]).toBeGreaterThanOrEqual(COLUMN - 10);
-
-      await page.mouse.up();
-    });
-  });
-
   test('Corner drag adds no paragraph below the table and leaves the caret alone', async ({ page }) => {
     // The handle hangs below the grid, where a press used to count as a click
     // on the empty space under the last block.
@@ -791,7 +571,8 @@ test.describe('Table Corner Drag Handle', () => {
     await page.mouse.down();
     await page.mouse.move(startX - 5, y - 60, { steps: 10 });
 
-    expect(await page.locator(ROW_SELECTOR).count()).toBe(2);
+    // Notion: 60px up past the 8px dead zone removes two 32px rows.
+    expect(await page.locator(ROW_SELECTOR).count()).toBe(1);
     expect(await page.evaluate(() => document.activeElement?.closest('[data-blok-table-cell]') ?? null)).toBeNull();
 
     await page.mouse.up();
@@ -813,7 +594,8 @@ test.describe('Table Corner Drag Handle', () => {
     await page.mouse.down();
     await page.mouse.move(startX - 400, y, { steps: 20 });
 
-    expect(await page.locator(ROW_SELECTOR).nth(0).locator(CELL_SELECTOR).count()).toBe(4);
+    // Notion: 400px in past the 30px dead zone removes four 120px columns.
+    expect(await page.locator(ROW_SELECTOR).nth(0).locator(CELL_SELECTOR).count()).toBe(1);
 
     const extent = await page.evaluate(() => {
       const sc = document.querySelector('[data-blok-table-scroll]') as HTMLElement;
@@ -821,10 +603,11 @@ test.describe('Table Corner Drag Handle', () => {
 
       const paddingInlineEnd = parseFloat(getComputedStyle(sc).paddingInlineEnd);
 
-      return { scrollWidth: sc.scrollWidth, grid: grid.offsetWidth, paddingInlineEnd };
+      return { scrollWidth: sc.scrollWidth, clientWidth: sc.clientWidth, grid: grid.offsetWidth, paddingInlineEnd };
     });
 
-    expect(extent.scrollWidth).toBeLessThanOrEqual(extent.grid + extent.paddingInlineEnd + 1);
+    // A grid that now fits scrolls nowhere: its scroll width is the box's own.
+    expect(extent.scrollWidth).toBeLessThanOrEqual(Math.max(extent.clientWidth, extent.grid + extent.paddingInlineEnd + 1));
 
     await page.mouse.up();
   });

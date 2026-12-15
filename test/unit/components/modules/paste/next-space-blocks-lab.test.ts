@@ -126,3 +126,30 @@ describe('parseNextSpaceBlocks: media, embeds and bookmarks', () => {
     expect(bookmark.data).toEqual({ url: 'https://example.com/', title: 'Example Domain', favicon: 'https://example.com/favicon.ico' });
   });
 });
+
+describe('parseNextSpaceBlocks: synced blocks', () => {
+  const subTree = (...nodes: Node[]): string => JSON.stringify({
+    blocks: [{ id: nodes[0].uuid, subTree: Object.fromEntries(nodes.map((n) => [String(n.uuid), n])) }],
+    pageId: PAGE,
+    fromType: 'copy',
+  });
+
+  it('drops a synced wrapper (type 31) and keeps its children where it stood', () => {
+    const out = parseNextSpaceBlocks(subTree(
+      node('w', 31, { subNodes: ['c'] }),
+      node('c', 1, { parentId: 'w', data: { segments: [plain('inside')] } }),
+    ));
+
+    expect(out).toEqual([{ id: 'c', tool: 'paragraph', data: { text: 'inside' } }]);
+  });
+
+  it('shows the source children of a synced reference (type 32)', () => {
+    const out = parseNextSpaceBlocks(subTree(
+      node('r', 32, { data: { ref: { uuid: 'w' } } }),
+      node('w', 31, { parentId: 'elsewhere', subNodes: ['c'] }),
+      node('c', 1, { parentId: 'w', data: { segments: [plain('in synced')] } }),
+    ));
+
+    expect(out).toEqual([{ id: 'c', tool: 'paragraph', data: { text: 'in synced' } }]);
+  });
+});

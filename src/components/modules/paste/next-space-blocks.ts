@@ -105,6 +105,16 @@ export function parseNextSpaceBlocks(json: string): NextSpaceParsedBlock[] | nul
 
     visited.add(id);
 
+    // Blok has no synced block: a synced wrapper (31) gives way to its children,
+    // and a reference (32) shows its source's children when the copy carries them.
+    if (node.type === SYNCED_BLOCK || node.type === SYNCED_REFERENCE) {
+      const source = node.type === SYNCED_REFERENCE ? byId.get(refUuid(node)) : node;
+
+      (source?.subNodes ?? []).forEach((childId) => walk(childId, parentId));
+
+      return;
+    }
+
     // Tables expand into a grid block plus one paragraph block per cell, and
     // consume their `type 28` row children — handle them before the leaf map.
     if (node.type === 27) {
@@ -148,6 +158,16 @@ export function parseNextSpaceBlocks(json: string): NextSpaceParsedBlock[] | nul
   topLevelOrder.forEach((id) => walk(id, null));
 
   return result;
+}
+
+const SYNCED_BLOCK = 31;
+const SYNCED_REFERENCE = 32;
+
+/** The uuid a synced reference points at, or '' when it has none. */
+function refUuid(node: NextSpaceNode): string {
+  const ref = node.data?.ref;
+
+  return isPlainObject(ref) && typeof ref.uuid === 'string' ? ref.uuid : '';
 }
 
 /**

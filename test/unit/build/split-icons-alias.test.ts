@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import splitIconsPlugin from '../../../scripts/vite-plugin-split-icons.mjs';
 
 const PREFIX = '\0blok-icon:';
-const PART = '\0blok-icon-part:';
 
 /** Splits one icons source and returns the virtual module of one export. */
 const moduleOf = (dir: string, source: string, name: string): string => {
@@ -18,25 +17,6 @@ const moduleOf = (dir: string, source: string, name: string): string => {
   plugin.buildStart();
 
   const loaded: unknown = plugin.load(PREFIX + name);
-
-  if (typeof loaded !== 'object' || loaded === null || !('code' in loaded) || typeof loaded.code !== 'string') {
-    throw new Error(`no module for ${name}`);
-  }
-
-  return loaded.code;
-};
-
-/** Splits one icons source and returns the virtual module of one shared helper. */
-const partOf = (dir: string, source: string, name: string): string => {
-  const file = join(dir, 'icons.ts');
-
-  writeFileSync(file, source);
-
-  const plugin = splitIconsPlugin(file, join(dir, 'blok.ts'));
-
-  plugin.buildStart();
-
-  const loaded: unknown = plugin.load(PART + name);
 
   if (typeof loaded !== 'object' || loaded === null || !('code' in loaded) || typeof loaded.code !== 'string') {
     throw new Error(`no module for ${name}`);
@@ -66,22 +46,24 @@ describe('split-icons build plugin', () => {
     expect(code).toContain('export const IconRowGrip20 = IconMenu20;');
   });
 
-  // Builders such as chevron() are shared by many icons. Copying one into every icon's module would repeat its code in
-  // every chunk, and a helper that another helper calls would be missing.
-  it('imports a shared helper from its own module instead of copying it', () => {
-    const source = "const num = (v: number): string => String(v);\nconst chevron = (x: number): string => `M${num(x)}`;\nexport const IconA20 = `${chevron(1)}`;\n";
+  // A consumer's esbuild keeps `${chevron(1)}` in a template even when nothing uses the icon, since the call could
+  // return an object whose toString runs code. So an icon ships as the string the builders make, with no call left.
+  it('writes an icon drawn with builders as its finished string', () => {
+    const source = "const num = (v: number): string => String(v);\nconst chevron = (x: number): string => `M${num(x)}`;\nexport const IconA20 = `<path d=\"${chevron(1)}\"/>`;\n";
     const icon = moduleOf(dir, source, 'IconA20');
 
-    expect(icon).toContain(`import { chevron } from ${JSON.stringify(`${PART}chevron`)};`);
-    expect(icon).not.toContain('const chevron');
+    expect(icon).toBe('export const IconA20 = "<path d=\\"M1\\"/>";');
   });
 
-  it('gives a helper the helpers it calls', () => {
-    const source = "const num = (v: number): string => String(v);\nconst chevron = (x: number): string => `M${num(x)}`;\nexport const IconA20 = `${chevron(1)}`;\n";
-    const helper = partOf(dir, source, 'chevron');
+  it('copies the helpers a function export reaches, in source order', () => {
+    const source = "const num = (v: number): string => String(v);\nconst PANEL = '<rect/>';\nconst chevron = (x: number): string => `M${num(x)}`;\nexport const buildIconA = (n: number): string => `${chevron(n)}`;\n";
+    const icon = moduleOf(dir, source, 'buildIconA');
 
-    expect(helper).toContain(`import { num } from ${JSON.stringify(`${PART}num`)};`);
-    expect(helper).toContain('export const chevron');
+    expect(icon).not.toContain('import');
+    expect(icon).not.toContain('PANEL');
+    expect(icon.indexOf('const num')).toBeGreaterThanOrEqual(0);
+    expect(icon.indexOf('const num')).toBeLessThan(icon.indexOf('const chevron'));
+    expect(icon.indexOf('const chevron')).toBeLessThan(icon.indexOf('export const buildIconA'));
   });
 
   it('does not import an icon whose name is only part of another name', () => {

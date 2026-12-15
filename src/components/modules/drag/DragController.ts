@@ -327,11 +327,19 @@ export class DragController extends Module {
       b => b.parentId === null || !sourceIds.has(b.parentId)
     );
 
-    if (previewBlocks.length > 1 && hierarchyDescendants.length === 0) {
+    const isStacked = previewBlocks.length > 1 && hierarchyDescendants.length === 0;
+
+    if (isStacked) {
       this.preview.createMulti(previewBlocks);
     } else {
       this.preview.createSingle(contentElement, block.stretched, block);
     }
+
+    // A stacked ghost starts at the first block, so measure the grab from it.
+    const ghostTop = isStacked ? previewBlocks[0].holder.querySelector('[data-blok-element-content]') : null;
+    const grabbed = (ghostTop ?? contentElement).getBoundingClientRect();
+
+    this.preview.setGrabOffset(e.clientX - grabbed.left, e.clientY - grabbed.top);
 
     // Initially hide preview
     this.preview.hide();

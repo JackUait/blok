@@ -2,8 +2,6 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 import type { Block } from '../../../../../../src/components/block';
 import { DragPreview } from '../../../../../../src/components/modules/drag/preview/DragPreview';
-import type * as DragConstantsModule from '../../../../../../src/components/modules/drag/utils/drag.constants';
-import { DRAG_CONFIG } from '../../../../../../src/components/modules/drag/utils/drag.constants';
 
 /**
  * Mutants proven equivalent, with the argument for each:
@@ -19,19 +17,7 @@ import { DRAG_CONFIG } from '../../../../../../src/components/modules/drag/utils
  * Two things make the remaining mutants visible. jsdom has no layout, so every rect the
  * preview measures is stubbed; and the CSSOM drops an invalid declaration, so a
  * mutant that computes NaN leaves the style at `''` rather than writing garbage.
- *
- * The real `previewOffsetY` is 0, which would make `clientY + offset` and
- * `clientY - offset` indistinguishable. The constants module is a dependency,
- * so the offset is mocked to a non-zero value and the sign becomes observable.
  */
-vi.mock('../../../../../../src/components/modules/drag/utils/drag.constants', async (importOriginal) => {
-  const actual = await importOriginal<typeof DragConstantsModule>();
-
-  return {
-    ...actual,
-    DRAG_CONFIG: { ...actual.DRAG_CONFIG, previewOffsetY: 7 },
-  };
-});
 
 const classTokens = (element: HTMLElement): string[] =>
   element.className.split(/\s+/).filter((token) => token !== '').sort();
@@ -266,8 +252,9 @@ describe('DragPreview — recorded mutants', () => {
   });
 
   describe('updatePosition', () => {
-    it('offsets the ghost away from the cursor on both axes', () => {
+    it('moves the ghost back by the grab offset on both axes', () => {
       dragPreview.createSingle(document.createElement('div'), false);
+      dragPreview.setGrabOffset(-40, 7);
       dragPreview.updatePosition(100, 200);
 
       const element = dragPreview.getElement();
@@ -276,8 +263,8 @@ describe('DragPreview — recorded mutants', () => {
         throw new Error('expected a preview element');
       }
 
-      expect(element.style.left).toBe(`${100 + DRAG_CONFIG.previewOffsetX}px`);
-      expect(element.style.top).toBe(`${200 + DRAG_CONFIG.previewOffsetY}px`);
+      expect(element.style.left).toBe('140px');
+      expect(element.style.top).toBe('193px');
     });
   });
 });

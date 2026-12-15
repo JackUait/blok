@@ -3,9 +3,6 @@
  */
 
 export const DRAG_CONFIG = {
-  /** Offset from cursor to preview element */
-  previewOffsetX: 10,
-  previewOffsetY: 0,
   /** Minimum distance to start drag (prevents accidental drags) */
   dragThreshold: 5,
   /** Auto-scroll configuration */

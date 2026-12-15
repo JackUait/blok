@@ -136,6 +136,21 @@ test.describe('drag highlights', () => {
     await page.mouse.up();
   });
 
+  // Notion moves the ghost by the pointer's travel (translate3d(x - grabX, y - grabY)),
+  // so it starts on top of the block and keeps the spot it was grabbed at.
+  test('the ghost keeps the spot it was grabbed at, with no offset', async ({ page }) => {
+    const before = await contentBox(page, 'p2');
+
+    await startDrag(page, 'p2');
+
+    const ghost = await page.getByTestId('drag-preview').boundingBox();
+
+    expect(ghost?.x).toBeCloseTo(before.x + 20, 0);
+    expect(ghost?.y).toBeCloseTo(before.y + 20, 0);
+
+    await page.mouse.up();
+  });
+
   test('a ghost copied from selected blocks carries no plate', async ({ page }) => {
     await selectFirstTwo(page);
     await startDrag(page, 'p1');

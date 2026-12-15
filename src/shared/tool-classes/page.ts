@@ -11,14 +11,14 @@ export const PAGE_WRAPPER_CLASSES: readonly string[] = [];
  * The card row. The `!` matters: the card is an `<a>` inside the block holder,
  * whose `[&_a]:underline` (a class plus a type selector) outranks a plain
  * utility on the anchor. A child cannot cancel an ancestor's underline, so it
- * has to be removed here.
+ * has to be removed here. Notion's row (module 538053): a 24px icon box, 4px, then the title.
  */
 export const PAGE_LINK_CLASSES: readonly string[] = [
   'flex',
   'w-full',
   'min-w-0',
   'items-center',
-  'gap-1.5',
+  'gap-1',
   'min-h-7',
   // Notion's icon starts 2px past the text edge, which is 2px into the column.
   'ps-1',
@@ -37,11 +37,12 @@ export const PAGE_ICON_CLASSES: readonly string[] = [
   'inline-flex',
   'items-center',
   'justify-center',
-  'size-5',
+  // A 20 drawing shown at 24, the nearest true size to Notion's 19.8px-tall sheet.
+  'size-6',
   'text-[1.1em]',
   'leading-none',
-  'text-text-secondary',
-  '[&>svg]:size-5',
+  'text-(--blok-icon-soft)',
+  '[&>svg]:size-6',
   '[&>img]:size-[1.125rem]',
   '[&>img]:object-cover',
   '[&>img]:rounded-(--blok-radius-control-sm)',
@@ -56,7 +57,8 @@ export const PAGE_TITLE_CLASSES: readonly string[] = [
   'min-w-0',
   'truncate',
   'font-medium',
-  'leading-normal',
+  // Notion's title line: it sets how far the underline sits under the text.
+  'leading-[1.3]',
   'border-b',
   '[border-bottom-style:solid]',
   '[border-color:var(--blok-border-primary)]',
@@ -116,7 +118,7 @@ export const PAGE_REFERENCE_ICON_CLASSES: readonly string[] = [
   // Equal margins keep it where align-middle puts it.
   '-my-[0.6em]',
   'leading-none',
-  'text-text-secondary',
+  'text-(--blok-icon-soft)',
   // Only with an emoji: an empty ::before would become the box's baseline.
   '[&[data-blok-emoji]]:before:content-[attr(data-blok-emoji)]',
   'before:text-[1.05em]',
@@ -132,17 +134,20 @@ export const PAGE_REFERENCE_ICON_CLASSES: readonly string[] = [
   '[--blok-page-reference-cut:linear-gradient(#000_0_0)_exclude,linear-gradient(#000_0_0)_100%_100%/46%_46%_no-repeat]',
 ];
 
-/** The arrow badge on the icon's corner: it says "link to a page". */
+/**
+ * The arrow badge on the icon's corner: it says "link to a page". Notion's 16px arrow. Its offsets
+ * put the arrow's ink where Notion's mention has it: its right end 15.5px past the sheet's left
+ * edge, its foot 15.5px under the text's cap top. pageReferences.ts cuts the same spot out of the
+ * glyph. Physical, like the cut and the arrow glyph, which do not mirror in RTL.
+ */
 export const PAGE_REFERENCE_ARROW_CLASSES: readonly string[] = [
   'absolute',
-  // Physical, like the mask cut and the arrow glyph, which do not mirror in RTL.
-  'right-0',
-  'bottom-0',
+  '-right-[3.75px]',
+  '-bottom-[3px]',
   'inline-flex',
-  'size-[0.48em]',
-  'text-text-primary',
-  '[&>svg]:size-full',
-  '[&>svg_path]:[stroke-width:3]',
+  'size-4',
+  'text-(--blok-icon)',
+  '[&>svg]:size-4',
 ];
 
 export const PAGE_REFERENCE_TITLE_CLASSES: readonly string[] = [

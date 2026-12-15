@@ -1,6 +1,9 @@
-import { IconPage20 } from '../../components/icons';
+import { IconPage20, IconPageEmpty20 } from '../../components/icons';
 import { safeImageSrc } from '../../components/utils/sanitize-url';
 import type { PageIcon } from './types';
+
+/** Notion's default page icon: the bare sheet for a page with no content, the lined sheet otherwise. */
+export const pageGlyph = (empty: boolean | undefined): string => (empty === true ? IconPageEmpty20 : IconPage20);
 
 /** The icon's content: an emoji, a safe image, or the glyph (the page glyph by default). */
 export const pageIconNode = (icon: PageIcon | undefined, fallback: string = IconPage20): Node => {

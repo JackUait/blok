@@ -7,7 +7,7 @@ import { sanitizeBlocks } from '../../../../src/components/utils/sanitizer';
 import { convertBlockDataToString } from '../../../../src/components/utils/blocks';
 import type { API, BlockOrigin, BlockToolConstructorOptions } from '../../../../types';
 import { log } from '../../../../src/components/utils/logger';
-import { IconTable20 } from '../../../../src/components/icons';
+import { IconPage20, IconPageEmpty20, IconTable20 } from '../../../../src/components/icons';
 import type * as Logger from '../../../../src/components/utils/logger';
 
 vi.mock('../../../../src/components/utils/logger', async (importOriginal) => ({
@@ -106,6 +106,27 @@ describe('Page tool', () => {
       expect(root.getAttribute('data-blok-mutation-free')).toBe('true');
       expect(anchorOf(root).getAttribute('href')).toBe('/pages/p1');
       expect(titleOf(root).textContent).toBe('Roadmap');
+    });
+
+    // Notion's row icon picks pageEmpty for a page with no content, page (with two lines) otherwise.
+    it('draws the bare sheet for an empty page and the lined sheet otherwise', async () => {
+      const drawing = (markup: string): string | null => {
+        const holder = document.createElement('div');
+
+        holder.innerHTML = markup;
+
+        return holder.querySelector('svg')?.outerHTML ?? null;
+      };
+      const glyphOf = async (empty: boolean | undefined): Promise<string | null> => {
+        const tool = new PageTool(createOptions({ config: { resolve: () => ({ title: 'Roadmap', ...(empty === undefined ? {} : { empty }) }) } }));
+        const root = await renderResolved(tool);
+
+        return root.querySelector('a svg')?.outerHTML ?? null;
+      };
+
+      expect(await glyphOf(true)).toBe(drawing(IconPageEmpty20));
+      expect(await glyphOf(false)).toBe(drawing(IconPage20));
+      expect(await glyphOf(undefined)).toBe(drawing(IconPage20));
     });
 
     // Notion marks only a link to page with the arrow; a sub-page's own row has none.

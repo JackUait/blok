@@ -48,6 +48,7 @@ import {
   PAGE_TITLE_MUTED_CLASSES,
   PAGE_WRAPPER_CLASSES,
 } from './constants';
+import { pageGlyph } from './icon-node';
 import { PageHoverPreview, pageIconNode, previewLines, type PageHoverContent, type PagePreviewLine } from './hover-preview';
 import { appendDraftBadge } from './draft-badge';
 import { renderPagePreview } from './preview';
@@ -931,7 +932,7 @@ export class PageTool implements BlockTool {
     if (this.state === 'no-access') {
       slot.innerHTML = IconLock20;
     } else {
-      slot.replaceChildren(pageIconNode(this.isNavigable ? readIcon(this.info?.icon) : undefined, this.data.kind === 'database' ? IconTable20 : IconPage20));
+      slot.replaceChildren(pageIconNode(this.isNavigable ? readIcon(this.info?.icon) : undefined, this.data.kind === 'database' ? IconTable20 : pageGlyph(this.isNavigable ? this.info?.empty : undefined)));
     }
 
     return slot;

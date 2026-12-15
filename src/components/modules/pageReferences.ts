@@ -1,5 +1,6 @@
 import type { PageConfig, PageIcon, PageInfo } from '../../tools/page/types';
-import { pageIconNode } from '../../tools/page/icon-node';
+import { pageGlyph, pageIconNode } from '../../tools/page/icon-node';
+import { buildLinkArrow, linkArrowCut } from '../../tools/page/link-arrow';
 import { PAGE_REFERENCE_ATTR } from '../../shared/page-reference';
 import {
   PAGE_REFERENCE_ARROW_CLASSES,
@@ -10,7 +11,6 @@ import {
   PAGE_REFERENCE_TITLE_CLASSES,
 } from '../../shared/tool-classes/page';
 import { PAGE_REFERENCE_DRAFT_CLASSES, PAGE_REFERENCE_HOVER_CLASSES } from '../../tools/page/constants';
-import { IconArrowDiagonal20 } from '../icons';
 import { Module } from '../__module';
 import { DATA_ATTR } from '../constants/data-attributes';
 import { safeHref } from '../utils/sanitize-url';
@@ -47,19 +47,13 @@ const dropBlankText = (root: HTMLElement): void => {
   texts.filter((node) => node.textContent?.trim() === '').forEach((node) => node.parentNode?.removeChild(node));
 };
 
-const buildArrow = (): HTMLElement => {
-  const arrow = document.createElement('span');
+const buildArrow = (): HTMLElement => buildLinkArrow(PAGE_REFERENCE_ARROW_CLASSES.join(' '), 'page-reference-arrow');
 
-  arrow.className = PAGE_REFERENCE_ARROW_CLASSES.join(' ');
-  arrow.setAttribute(DATA_ATTR.testid, 'page-reference-arrow');
-  // A trusted constant from the icon module, not user input.
-  arrow.innerHTML = IconArrowDiagonal20;
+/** Where PAGE_REFERENCE_ARROW_CLASSES puts the arrow: 3.75px past the icon box, 3px below it. */
+const ARROW_CUT = linkArrowCut(3.75, 3);
 
-  return arrow;
-};
-
-const paintIcon = (slot: HTMLElement, icon: PageIcon | undefined): void => {
-  const key = iconKey(icon);
+const paintIcon = (slot: HTMLElement, icon: PageIcon | undefined, empty: boolean | undefined): void => {
+  const key = `${iconKey(icon)}${empty === true ? ':empty' : ''}`;
 
   if (iconKeys.get(slot) === key) {
     return;
@@ -75,7 +69,7 @@ const paintIcon = (slot: HTMLElement, icon: PageIcon | undefined): void => {
   }
 
   slot.removeAttribute(EMOJI_ATTR);
-  slot.replaceChildren(pageIconNode(icon), buildArrow());
+  slot.replaceChildren(pageIconNode(icon, pageGlyph(empty)), buildArrow());
   dropBlankText(slot);
 };
 
@@ -265,7 +259,7 @@ export class PageReferences extends Module {
 
     const { icon, label } = this.parts(anchor);
 
-    paintIcon(icon, allowed && info.icon !== undefined ? info.icon : undefined);
+    paintIcon(icon, allowed && info.icon !== undefined ? info.icon : undefined, allowed ? info.empty : undefined);
     if (label.textContent !== title) {
       label.textContent = title;
     }
@@ -333,6 +327,7 @@ export class PageReferences extends Module {
     const newLabel = document.createElement('span');
 
     newIcon.className = PAGE_REFERENCE_ICON_CLASSES.join(' ');
+    newIcon.style.setProperty('--blok-page-reference-cut', ARROW_CUT);
     newIcon.setAttribute(DATA_ATTR.testid, ICON_TESTID);
     newIcon.setAttribute('aria-hidden', 'true');
     newLabel.className = PAGE_REFERENCE_TITLE_CLASSES.join(' ');

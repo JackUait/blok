@@ -64,6 +64,8 @@ export interface PageInfo {
   path?: string[];
   /** `'draft'` shows a "Draft" badge on the block. */
   status?: 'draft' | 'published';
+  /** True when the page has no content: its default icon is the bare sheet, without lines. */
+  empty?: boolean;
 }
 
 /** A page the host offers for an inline reference. */

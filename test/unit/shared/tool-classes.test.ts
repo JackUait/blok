@@ -251,8 +251,9 @@ describe('shared tool classes', () => {
       expect(tool.PAGE_TITLE_MUTED_CLASSES).toBe(PAGE_TITLE_MUTED_CLASSES.join(' '));
     });
 
-    it('shows a drawn page icon at 20 px, never a size in between', () => {
-      expect(PAGE_ICON_CLASSES).toContain('[&>svg]:size-5');
+    // Notion's sheet is 19.8px tall in its 22px box; Blok's 20 drawing at 24 is the nearest true size.
+    it('shows a drawn page icon at 24 px, never a size in between', () => {
+      expect(PAGE_ICON_CLASSES).toContain('[&>svg]:size-6');
       expect(PAGE_ICON_CLASSES.filter((name) => name.startsWith('[&>svg]:size-'))).toHaveLength(1);
     });
 

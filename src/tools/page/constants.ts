@@ -51,24 +51,24 @@ export const PAGE_LINK_GLYPH_CLASSES = [
   'size-full',
   'items-center',
   'justify-center',
-  '[&>svg]:size-5',
+  '[&>svg]:size-6',
   '[&>img]:size-[1.125rem]',
   '[&>img]:object-cover',
   '[&>img]:rounded-(--blok-radius-control-sm)',
 ].join(' ');
 
 /**
- * Notion's arrow (measured on its alias row): 2px past the icon box's right edge, 1px past its
- * bottom, in primary ink. Physical, like the cut in the glyph, which does not mirror in RTL.
+ * Notion's arrow (module 321825): its 16px box 2px past the icon box's right and bottom edges,
+ * in Notion's primary icon ink. Physical, like the cut in the glyph, which does not mirror in RTL.
  */
 export const PAGE_LINK_ARROW_CLASSES = [
   'absolute',
   '-right-0.5',
-  '-bottom-px',
+  '-bottom-0.5',
   'inline-flex',
   'size-4',
   'pointer-events-none',
-  'text-text-primary',
+  'text-(--blok-icon)',
   '[&>svg]:size-4',
 ].join(' ');
 

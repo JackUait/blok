@@ -241,9 +241,10 @@
   --_blok-gap-bottom: calc(var(--blok-gap-breadcrumb-below) - 5.095px);
 }
 
+/* The gap law reads the 24px icon box, 2px inside the 28px row at each end. */
 :is([data-blok-component="page"], [data-blok-component="page-link"]) {
-  --_blok-gap-top: calc(var(--blok-gap-page-link-above) - 1.886px);
-  --_blok-gap-bottom: calc(var(--blok-gap-page-link-below) - 1.5px);
+  --_blok-gap-top: calc(var(--blok-gap-page-link-above) - 2.386px);
+  --_blok-gap-bottom: calc(var(--blok-gap-page-link-below) - 2px);
 }
 
 /* Only with columns in it: an empty column list draws nothing and takes no room. */
@@ -349,7 +350,7 @@
 [data-blok-component="header"] > [data-blok-element-content] > * > [data-blok-toggle-children] > :is([data-blok-component="page"], [data-blok-component="page-link"]):first-child,
 [data-blok-component="callout"] > [data-blok-element-content] > [data-blok-tool] > [data-blok-toggle-children] > :is([data-blok-component="page"], [data-blok-component="page-link"]):is(:first-child, :nth-child(2)),
 [data-blok-component="quote"] > [data-blok-element-content] > [data-blok-tool="quote"] > [data-blok-nested-blocks] > :is([data-blok-component="page"], [data-blok-component="page-link"]):first-child {
-  --_blok-gap-top: calc(var(--blok-gap-page-link-above) - 1.886px + var(--_blok-gap-page-link-first-child));
+  --_blok-gap-top: calc(var(--blok-gap-page-link-above) - 2.386px + var(--_blok-gap-page-link-first-child));
 }
 
 /* A toggle or page link last in a toggle does not add the 6px. Its margin folds

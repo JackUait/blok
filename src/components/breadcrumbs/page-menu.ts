@@ -1,6 +1,7 @@
 import { DATA_ATTR } from '../constants/data-attributes';
 import { IconArrowTurnDownRight16, IconChevronRight16, IconPage20 } from '../icons';
 import { safeHref } from '../utils/sanitize-url';
+import { ScrollThumb } from '../utils/scroll-thumb';
 import { createPositionTracker, positionFixedAnchored, type PositionTracker } from '../utils/popover/anchored-position';
 import { promoteToTopLayer, removeFromTopLayer } from '../utils/top-layer';
 import { pageIconNode } from '../../tools/page/icon-node';
@@ -46,6 +47,17 @@ export interface PageMenuOptions {
   onClose?: () => void;
 }
 
+/** Whether a wheel on `target` scrolls a card's body: it is in one and the body has room that way. */
+const scrollsInCard = (target: EventTarget | null, deltaY: number): boolean => {
+  const body = target instanceof Element ? target.closest<HTMLElement>('[data-blok-page-menu-body]') : null;
+
+  if (body === null || deltaY === 0) {
+    return false;
+  }
+
+  return deltaY > 0 ? body.scrollTop + body.clientHeight < body.scrollHeight : body.scrollTop > 0;
+};
+
 /** Keys that scroll the page when focus is on no control. */
 const SCROLL_KEYS = new Set([' ', 'PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown']);
 
@@ -90,6 +102,9 @@ export class PageMenu {
   private readonly entries = new WeakMap<HTMLElement, PageMenuRow>();
   private closed = false;
   private tracker: PositionTracker | null = null;
+  /** Scrolls the label and rows once the card meets its 70vh cap. */
+  private readonly body: HTMLElement;
+  private readonly thumb: ScrollThumb;
 
   constructor(options: PageMenuOptions) {
     this.options = options;
@@ -102,10 +117,15 @@ export class PageMenu {
     this.element.setAttribute(DATA_ATTR.keyboardOwner, '');
     this.list.setAttribute('data-blok-page-menu-list', '');
     this.element.addEventListener('keydown', this.onKeydown);
+    this.body = document.createElement('div');
+    this.body.setAttribute('data-blok-page-menu-body', '');
     if (options.label !== undefined) {
-      this.element.append(this.buildLabel(options.label));
+      this.body.append(this.buildLabel(options.label));
     }
-    this.element.append(this.list);
+    this.body.append(this.list);
+    this.element.append(this.body);
+    // The native bar would run into the card's round corners.
+    this.thumb = new ScrollThumb({ host: this.element, scroller: this.body });
   }
 
   /** Whether the card is still on screen. */
@@ -121,7 +141,7 @@ export class PageMenu {
     this.tracker.attach();
     // The page holds still while a card is open; the card would drift off its crumb.
     document.addEventListener('wheel', this.onWheel, { capture: true, passive: false });
-    document.addEventListener('touchmove', this.onWheel, { capture: true, passive: false });
+    document.addEventListener('touchmove', this.onTouchMove, { capture: true, passive: false });
     document.addEventListener('keydown', this.onScrollKey, true);
 
     const { rows } = this.options;
@@ -175,10 +195,11 @@ export class PageMenu {
     }
     this.closed = true;
     document.removeEventListener('wheel', this.onWheel, true);
-    document.removeEventListener('touchmove', this.onWheel, true);
+    document.removeEventListener('touchmove', this.onTouchMove, true);
     document.removeEventListener('keydown', this.onScrollKey, true);
     this.tracker?.detach();
     this.tracker = null;
+    this.thumb.destroy();
     removeFromTopLayer(this.element);
     this.element.remove();
     if (restoreFocus) {
@@ -187,9 +208,18 @@ export class PageMenu {
     this.options.onClose?.();
   }
 
-  /** The card has no scroller of its own, so nothing scrolls while it is open. */
-  private readonly onWheel = (event: Event): void => {
-    event.preventDefault();
+  /** Only a card's body may scroll, and never on into the page. */
+  private readonly onWheel = (event: WheelEvent): void => {
+    if (!scrollsInCard(event.target, event.deltaY)) {
+      event.preventDefault();
+    }
+  };
+
+  /** A body's `overscroll-behavior` keeps a touch scroll from reaching the page. */
+  private readonly onTouchMove = (event: TouchEvent): void => {
+    if (!(event.target instanceof Element && event.target.closest('[data-blok-page-menu-body]') !== null)) {
+      event.preventDefault();
+    }
   };
 
   /** A scroll key with focus on the page itself, not in a field or a card. */

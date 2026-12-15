@@ -285,6 +285,46 @@ test.describe('Breadcrumbs, outside the editor', () => {
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   });
 
+  test('a long list stops at 70% of the window, as in Notion, and scrolls inside the card', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.evaluate(() => {
+      const win = window as unknown as { BlokBreadcrumbs: new (options: unknown) => unknown };
+      const holder = document.createElement('div');
+      const many = Array.from({ length: 60 }, (_, i) => ({ pageId: `p${i}`, title: `Page ${i}` }));
+
+      holder.setAttribute('data-blok-testid', 'tall-bar');
+      holder.style.cssText = 'margin:20px 42px';
+      document.body.prepend(holder);
+      document.body.style.minHeight = '3000px';
+      new win.BlokBreadcrumbs({
+        holder,
+        trail: [{ pageId: 'p0', title: 'Page 0' }, { pageId: 'leaf', title: 'Leaf' }],
+        pages: { children: async () => many },
+      });
+    });
+    await page.getByTestId('tall-bar').locator('[data-blok-crumb]').first().hover();
+    const card = page.locator('[data-blok-page-menu]');
+
+    await expect(card).toHaveCount(1);
+    const more = card.getByRole('menuitem', { name: /more/ });
+
+    if (await more.count() > 0) {
+      await more.click();
+    }
+    await expect.poll(async () => (await card.boundingBox())?.height).toBeCloseTo(630, 0);
+
+    const box = await card.boundingBox();
+
+    if (box === null) {
+      throw new Error('no card box');
+    }
+    await page.mouse.move(box.x + 100, box.y + 300);
+    await page.mouse.wheel(0, 300);
+
+    await expect.poll(() => card.locator('[data-blok-page-menu-body]').evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
+
   test('a database page lists its views under "Views" and opens the picked one', async ({ page }) => {
     await page.evaluate(() => {
       const win = window as unknown as { BlokBreadcrumbs: new (options: unknown) => unknown; opened: Array<[string, string | undefined]> };

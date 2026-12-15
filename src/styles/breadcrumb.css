@@ -145,9 +145,13 @@
   position: fixed;
   z-index: var(--blok-z-popover);
   box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
   width: 240px;
+  /* Notion's cap. Past it the body scrolls, label and all. */
+  max-height: 70vh;
   margin: 0;
-  padding: var(--blok-menu-plate-inset);
+  padding: 0;
   border: 0;
   border-radius: var(--blok-radius-surface);
   background: var(--blok-popover-bg);
@@ -157,6 +161,14 @@
   line-height: 1.2;
 
   --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-menu-plate-inset)));
+}
+
+[data-blok-page-menu-body] {
+  min-height: 0;
+  padding: var(--blok-menu-plate-inset);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: inherit;
 }
 
 /* Rows sit 1px apart. A gap, not a sibling rule: "N more" re-renders the list. */
@@ -171,7 +183,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  /* The card's padding is above the label; nothing is between it and the first row. */
+  /* The body's padding is above the label; nothing is between it and the first row. */
   padding: calc(var(--blok-menu-label-top) - var(--blok-menu-plate-inset)) calc(var(--blok-menu-edge) - var(--blok-menu-plate-inset)) var(--blok-menu-label-gap);
   color: var(--blok-text-secondary);
   font-size: 0.75rem;

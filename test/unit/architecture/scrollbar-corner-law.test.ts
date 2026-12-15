@@ -42,6 +42,7 @@ const DARKROOM = 'src/tools/image/darkroom';
 
 /** Verdicts come from reading the CSS and the DOM-building code, not from a browser. */
 const SCROLL_AREAS: Record<string, Verdict> = {
+  'src/styles/breadcrumb.css :: [data-blok-page-menu-body]': thumb('ScrollThumb in components/breadcrumbs/page-menu.ts'),
   'src/styles/assistant.css :: [data-blok-assistant-reply]': clear('a 44px head above and a 44px row below, against a 12px card'),
   'src/styles/assistant.css :: [data-blok-assistant-reply] pre': broken('x bar along its own 10px bottom corners'),
 

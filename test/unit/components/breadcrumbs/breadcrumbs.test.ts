@@ -135,7 +135,7 @@ describe('Breadcrumbs', () => {
     crumbs.destroy();
   });
 
-  it('holds the page still while a card is open, even over the card', async () => {
+  it('holds the page still while a card is open; a tall card scrolls its own body', async () => {
     const crumbs = new Breadcrumbs({ holder, trail: [page('Home'), page('Plans')], pages: { children } });
     const wheel = (target: EventTarget, deltaY: number): boolean =>
       target.dispatchEvent(new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true }));
@@ -144,6 +144,20 @@ describe('Breadcrumbs', () => {
     await settle(120);
     expect(wheel(document.body, 100)).toBe(false);
     expect(wheel(menus()[0], 100)).toBe(false);
+
+    // Notion caps the card at 70vh; past that its body scrolls, and only it.
+    const body = menus()[0].querySelector<HTMLElement>('[data-blok-page-menu-body]');
+
+    if (body === null) {
+      throw new Error('no body');
+    }
+
+    expect(body.hasAttribute('data-blok-thumb-scroller')).toBe(true);
+    Object.defineProperty(body, 'scrollHeight', { value: 900, configurable: true });
+    Object.defineProperty(body, 'clientHeight', { value: 630, configurable: true });
+
+    expect(wheel(body.querySelector('[data-blok-page-menu-row]') ?? body, 100)).toBe(true);
+    expect(wheel(body, -100)).toBe(false);
 
     document.dispatchEvent(new Event('scroll'));
 

@@ -794,11 +794,15 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
     if (c !== undefined && colorColumns) {
 
       // Notion tints a default column with the soft fill; a hue's page fill.
-      el.style.setProperty('--_blok-group-tint', hueToken(c, c === 'default' ? 'fill-soft-overlay' : 'fill-page-overlay'));
+      const tint = hueToken(c, c === 'default' ? 'fill-soft-overlay' : 'fill-page-overlay');
+
+      el.style.setProperty('--_blok-group-tint', tint);
       el.style.setProperty('--_blok-group-ring', hueToken(c, 'line-soft-overlay'));
       el.style.setProperty('--_blok-group-accent', columnAccent(c));
       el.style.setProperty('--_blok-group-card', hueToken(c, 'fill-raised'));
-      el.style.setProperty('--_blok-group-card-hover', `hsl(from ${hueToken(c, 'fill-raised')} h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 2.5) / alpha)`);
+      // database.css picks one per theme: Notion's light card hovers to the column tint, a dark one 2.5 lighter.
+      el.style.setProperty('--_blok-group-card-hover-light', tint);
+      el.style.setProperty('--_blok-group-card-hover-dark', `hsl(from ${hueToken(c, 'fill-raised')} h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 2.5) / alpha)`);
       el.style.setProperty('--_blok-group-add-hover', hueToken(c, 'fill-hover-overlay'));
       el.setAttribute('data-color', c);
     }

@@ -119,6 +119,24 @@
   background-color: var(--_blok-group-card-hover, hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 2.5) / alpha));
 }
 
+/* notion-motion.md "Round 6": a coloured card hovers to its column's tint in light and 2.5 lighter in dark.
+   A plain column hovers to Notion's warm 3% wash in light; board-view.ts sets both values on a coloured one. */
+[data-blok-database-column] {
+  --_blok-group-card-hover-light: var(--blok-fill-soft-overlay);
+  --_blok-group-card-hover-dark: hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 2.5) / alpha);
+  --_blok-group-card-hover: var(--_blok-group-card-hover-light);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-blok-theme="light"]) [data-blok-database-column] {
+    --_blok-group-card-hover: var(--_blok-group-card-hover-dark);
+  }
+}
+
+[data-blok-theme="dark"] [data-blok-database-column] {
+  --_blok-group-card-hover: var(--_blok-group-card-hover-dark);
+}
+
 /* notion-motion.md Round 23 §3: while its ⋯ menu is open the card is white and picked, 2px in. Notion's pick is blue; the no-blue law makes it gray. */
 [data-blok-database-card]::after {
   content: '';
@@ -15368,7 +15386,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   justify-content: center;
   gap: var(--blok-space-1-5);
   background-color: transparent;
-  box-shadow: 0 0 0 1px var(--blok-gray-fill-soft-overlay);
+  box-shadow: 0 0 0 1px var(--blok-line-soft-overlay);
   color: var(--blok-icon-faint);
   font-size: 15px;
   transition: background-color 20ms ease-in;
@@ -16617,7 +16635,8 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   block-size: 22px;
   border-radius: var(--blok-radius-pill);
   background-color: var(--blok-red-fill-accent);
-  color: var(--blok-white);
+  /* Unmeasured on the timeline: keeps the white it had before the rename. */
+  color: var(--blok-text-on-button);
   font-size: 12px;
   line-height: 22px;
   font-weight: 500;

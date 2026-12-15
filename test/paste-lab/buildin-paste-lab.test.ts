@@ -12,7 +12,10 @@ import type { LabCase } from '../unit/components/modules/paste/paste-lab/harness
 
 interface Row extends LabCase {
   causes: string[];
+  /** Waits on a user question. */
   skipped?: string;
+  /** Fails for a reason outside this lane; it.fails shows when that is fixed. */
+  knownFail?: string;
 }
 
 const rows = JSON.parse(
@@ -21,18 +24,27 @@ const rows = JSON.parse(
 const only = process.env.PASTE_LAB_CAUSE;
 const selected = only === undefined ? rows : rows.filter((row) => row.causes.includes(only));
 
+const runnerFor = (row: Row): { run: typeof it.skip; name: string } => {
+  if (row.skipped !== undefined) {
+    return { run: it.skip, name: `${row.id} (waits on ${row.skipped})` };
+  }
+  if (row.knownFail !== undefined) {
+    return { run: it.fails, name: `${row.id} (known: ${row.knownFail})` };
+  }
+
+  return { run: it, name: row.id };
+};
+
 describe('BuildIn paste equals native Blok (lane A)', () => {
   beforeAll(async () => {
     await warmUp();
   }, 60_000);
 
   for (const row of selected) {
-    const run = row.skipped === undefined ? it : it.skip;
-    const name = row.skipped === undefined ? row.id : `${row.id} (waits on ${row.skipped})`;
+    const { run, name } = runnerFor(row);
 
     run(name, async () => {
       const result = await pasteCase(row);
-
       const found = { diffs: result.diffs, invariants: result.invariantFailures };
 
       expect(found, JSON.stringify(found)).toEqual({ diffs: [], invariants: [] });

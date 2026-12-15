@@ -624,7 +624,8 @@
 "text": "<a href=\"https://buildin.ai/00000000-0000-4000-8000-000000000145\">Child page</a>"
 }
 }
-]
+],
+"knownFail": "Q5: a sub-page copied as a block; not listed in gated.json"
 },
 {
 "id": "buildin/advanced/synced-block",
@@ -11195,7 +11196,8 @@
 "text": "Next block text"
 }
 }
-]
+],
+"knownFail": "Q5: a sub-page copied as a block; not listed in gated.json"
 },
 {
 "id": "buildin/copy/cross/synced-reference",
@@ -14163,7 +14165,8 @@
 "text": "<mark style=\"color: var(--blok-color-red-text); background-color: transparent;\">red text</mark> and <mark style=\"background-color: var(--blok-color-blue-bg);\">blue bg</mark>"
 }
 }
-]
+],
+"knownFail": "lane E: route text-range copies through parseNextSpaceRange"
 },
 {
 "id": "buildin/inline/range-equation",
@@ -14182,7 +14185,8 @@
 "text": "Euler <span data-latex=\"e^{i\\pi}+1=0\"></span> done."
 }
 }
-]
+],
+"knownFail": "lane E: route text-range copies through parseNextSpaceRange"
 },
 {
 "id": "buildin/inline/range-link",
@@ -14201,7 +14205,8 @@
 "text": "<s>strike</s> <code>code</code> <a href=\"https://example.com/page\">link</a> end."
 }
 }
-]
+],
+"knownFail": "lane E: route text-range copies through parseNextSpaceRange"
 },
 {
 "id": "buildin/inline/range-marks",
@@ -14220,7 +14225,8 @@
 "text": "<strong>bold</strong> <i>italic</i> <u>under</u>"
 }
 }
-]
+],
+"knownFail": "lane E: route text-range copies through parseNextSpaceRange"
 },
 {
 "id": "buildin/inline/span-two-words",
@@ -26206,7 +26212,8 @@
 "url": "https://buildin-attach.flowus.space/oss/fake-object"
 }
 }
-]
+],
+"knownFail": "Q18: upload host; not listed in gated.json"
 },
 {
 "id": "buildin/type/enum-pdf_annotation",

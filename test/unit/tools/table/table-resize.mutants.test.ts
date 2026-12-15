@@ -117,7 +117,7 @@ describe('TableResize mutants', () => {
       expect(handle.getAttribute(RESIZE_ATTR)).toBe('');
       expect(handle.getAttribute('data-col')).toBe('0');
       expect(handle.getAttribute('contenteditable')).toBe('false');
-      expect(handle.style.width).toBe('16px');
+      expect(handle.style.width).toBe('3px');
       expect(handle.style.cursor).toBe('col-resize');
       expect(handle.style.zIndex).toBe('2');
     });

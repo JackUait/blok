@@ -34,11 +34,11 @@ const resetBlok = async (page: Page): Promise<void> => {
   }, { holder: HOLDER_ID });
 };
 
-const createTable2x2 = async (page: Page): Promise<void> => {
+const createTable2x2 = async (page: Page, direction: 'ltr' | 'rtl' = 'ltr'): Promise<void> => {
   await resetBlok(page);
   await page.waitForFunction(() => typeof window.Blok === 'function');
 
-  await page.evaluate(async ({ holder }) => {
+  await page.evaluate(async ({ holder, dir }) => {
     const data: OutputData = {
       blocks: [
         {
@@ -56,12 +56,13 @@ const createTable2x2 = async (page: Page): Promise<void> => {
       holder,
       data,
       tools: { table: { class: tableClass } },
+      i18n: { direction: dir },
     };
     const blok = new window.Blok(blokConfig);
 
     window.blokInstance = blok;
     await blok.isReady;
-  }, { holder: HOLDER_ID });
+  }, { holder: HOLDER_ID, dir: direction });
 };
 
 /**
@@ -230,6 +231,62 @@ test.describe('Table grip menu — color, duplicate, clear', () => {
     expect(content[0][0].color).toBeTruthy();
     expect(content[0][1].color).toBeTruthy();
   });
+});
+
+/** The open menu's card box, read once its opening motion has ended. */
+const openMenuBox = async (page: Page): Promise<{ x: number; y: number; width: number; height: number }> => {
+  const card = page.locator('[data-blok-popover-opened] [data-blok-popover-container]:visible').last();
+
+  await expect(card).toBeVisible();
+
+  return card.evaluate(async (el) => {
+    const host = el.closest('[data-blok-popover-opened]') ?? el;
+
+    await Promise.all(host.getAnimations({ subtree: true }).map(async animation => animation.finished.catch(() => undefined)));
+    const rect = el.getBoundingClientRect();
+
+    return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+  });
+};
+
+// Notion's row menu, from the user's 2x screenshot: grip right edge 147, card left 152; grip top 100, card top 103.
+const ROW_MENU_GAP = 2.5;
+const ROW_MENU_TOP = 1.5;
+
+test.describe('Table row grip menu placement', () => {
+  test.beforeAll(() => {
+    ensureBlokBundleBuilt();
+  });
+
+  test.beforeEach(async ({ page }) => {
+    await gotoTestPage(page);
+    await page.waitForFunction(() => typeof window.Blok === 'function');
+  });
+
+  test.afterEach(async ({ page }) => {
+    await resetBlok(page);
+  });
+
+  for (const direction of ['ltr', 'rtl'] as const) {
+    test(`${direction}: the row menu opens beside the grip toward the row, top level with the grip`, async ({ page }) => {
+      await createTable2x2(page, direction);
+      await openRowGripMenu(page, 1);
+
+      const menu = await openMenuBox(page);
+      const grip = await page.locator(`[${ROW_GRIP_ATTR}="1"]`).evaluate(el => {
+        const rect = el.getBoundingClientRect();
+
+        return { left: rect.left, right: rect.right, top: rect.top };
+      });
+
+      // The edge that faces the grip.
+      const menuEdge = direction === 'ltr' ? menu.x : menu.x + menu.width;
+      const expectedEdge = direction === 'ltr' ? grip.right + ROW_MENU_GAP : grip.left - ROW_MENU_GAP;
+
+      expect(Math.abs(menuEdge - expectedEdge)).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(menu.y - (grip.top + ROW_MENU_TOP))).toBeLessThanOrEqual(0.5);
+    });
+  }
 });
 
 /**

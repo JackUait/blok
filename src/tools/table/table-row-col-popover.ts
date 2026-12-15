@@ -13,10 +13,12 @@ import {
 } from '../../components/icons';
 import { MODIFIER_KEY } from '../../components/constants';
 import { PopoverDesktop, PopoverItemType } from '../../components/utils/popover';
+import type { PopoverDesktopParams } from '../../components/utils/popover/popover-desktop';
+import { getElementDirection } from '../../components/utils/direction';
 
 import { createCellColorPicker } from './table-cell-color-picker';
 import type { CellColorMode } from './table-cell-color-picker';
-import { sizeGrip } from './table-grip-visuals';
+import { GRIP_HOVER_LENGTH, GRIP_HOVER_SIZE, sizeGrip } from './table-grip-visuals';
 import { createHeadingToggle } from './table-heading-toggle';
 import type { RowColAction } from './table-row-col-controls';
 
@@ -260,6 +262,32 @@ export const buildRowMenuItems = (rowIndex: number, options: PopoverMenuOptions,
   return [...headingItems, ...baseItems, ...deleteItems];
 };
 
+// Notion's row menu, from the user's 2x screenshot: 2.5px past the grip, its top 1.5px under the grip's top.
+const ROW_MENU_GAP = 2.5;
+const ROW_MENU_TOP = 1.5;
+
+/**
+ * Beside the row grip, over the row, top level with the grip; on the other side only when that one has no room.
+ * The grip grows to its open size with a transition, so the menu is placed on the open box, not the live one.
+ * The box keeps the grip's centre.
+ */
+const rowMenuPlacement = (grip: HTMLElement): Pick<PopoverDesktopParams, 'placeLeftOfAnchor' | 'asideSide' | 'asideFlip' | 'asideTopOffset' | 'offset' | 'viewportMargin' | 'position' | 'positionContext'> => {
+  const rect = grip.getBoundingClientRect();
+  const centerX = rect.left + rect.width / 2;
+  const centerY = rect.top + rect.height / 2;
+
+  return {
+    position: new DOMRect(centerX - GRIP_HOVER_SIZE / 2, centerY - GRIP_HOVER_LENGTH / 2, GRIP_HOVER_SIZE, GRIP_HOVER_LENGTH),
+    positionContext: grip.parentElement ?? grip,
+    placeLeftOfAnchor: true,
+    asideSide: getElementDirection(grip) === 'rtl' ? 'left' : 'right',
+    asideFlip: true,
+    asideTopOffset: ROW_MENU_TOP,
+    offset: ROW_MENU_GAP,
+    viewportMargin: 12,
+  };
+};
+
 /**
  * Create a popover anchored to the given grip and prepare it for display.
  * Returns the new state. The caller must call `popover.show()` after
@@ -294,6 +322,7 @@ export const createGripPopover = (
     trigger: grip,
     flippable: true,
     searchable: true,
+    ...(type === 'row' ? rowMenuPlacement(grip) : {}),
     class: 'blok-table-menu',
     width: menuWidthPx(type === 'col' ? 'table-column-menu' : 'table-row-menu', menuOptions.i18n.getLocale?.()),
     messages: {

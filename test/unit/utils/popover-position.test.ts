@@ -533,6 +533,35 @@ describe('resolvePosition', () => {
       });
     });
 
+    // The table row grip's menu: beside the grip, its top 1.5px under the grip's top (user's Notion screenshot).
+    describe('asideTopOffset', () => {
+      const input = (gripTop: number, windowHeight: number): Parameters<typeof resolvePosition>[0] => ({
+        anchor: rect({ top: gripTop, bottom: gripTop + 20, left: 60, right: 73.5 }),
+        popoverSize: { width: 265, height: 300 },
+        scopeBounds: rect({ top: 0, bottom: windowHeight, left: 0, right: 1000 }),
+        viewportSize: { width: 1000, height: windowHeight },
+        scrollOffset: { x: 0, y: 40 },
+        offset: 2.5,
+        placeLeftOfAnchor: true,
+        asideSide: 'right',
+        viewportMargin: 12,
+        asideTopOffset: 1.5,
+      });
+
+      it('puts the top that far under the anchor top instead of centring on it', () => {
+        const result = resolvePosition(input(100, 800));
+
+        expect(result.top).toBeCloseTo(40 + 101.5);
+        expect(result.left).toBeCloseTo(76);
+      });
+
+      it('still slides up to stay inside the window', () => {
+        const result = resolvePosition(input(600, 800));
+
+        expect(result.top).toBeCloseTo(40 + 800 - 12 - 300);
+      });
+    });
+
     describe("asideSide: 'right' (toolbarPosition: 'right')", () => {
       it('places the popover to the right of the anchor, vertically centered', () => {
         const result = resolvePosition({

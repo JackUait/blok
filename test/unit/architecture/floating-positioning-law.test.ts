@@ -307,6 +307,7 @@ const TRACKED_VIRTUAL_POSITION_CLASSIFICATIONS: Record<string, string> = {
   'tools/database/index.ts': 'A board or gallery card\'s ⋯ menu opens at the click point: the point tracks the card.',
   'tools/link/paste-menu/controller.ts': 'Link-end rectangles track the inserted link block holder while open.',
   'tools/table/table-cell-selection.ts': 'The cell menu opens with its corner on the pill centre: the point tracks the grid.',
+  'tools/table/table-row-col-popover.ts': 'The row menu sits beside the grip\'s open box, which the grip grows into with a transition: the box tracks the grip\'s parent.',
   'tools/page/page-picker.ts': 'The `at` option passes the caller\'s corner and its live element through: the database Move to picker tracks the row it opened from.',
 };
 

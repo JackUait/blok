@@ -62,6 +62,11 @@ export interface PositionInput {
    */
   asideFlip?: boolean;
   /**
+   * With `placeLeftOfAnchor`: the popover's top sits this far below the
+   * anchor's top instead of being centred on it. Unset: centred.
+   */
+  asideTopOffset?: number;
+  /**
    * When true, the popover's start corner sits on the anchor's start corner
    * and slides only as far as needed to stay inside the viewport/scope.
    */
@@ -127,6 +132,7 @@ export function resolvePosition(input: PositionInput): ResolvedPosition {
     viewportMargin = 0,
     asideStayMargin,
     asideFlip = false,
+    asideTopOffset,
     direction = 'ltr',
     cover = false,
     coverFlipOffset,
@@ -174,7 +180,9 @@ export function resolvePosition(input: PositionInput): ResolvedPosition {
     // Centered on the anchor; when precise centering would overflow the
     // top/bottom boundary, shift vertically just enough to fit. When the
     // popover is taller than the available window, pin it to the top floor.
-    const desiredTop = anchorCenterInDocCoords - popoverSize.height / 2;
+    const desiredTop = asideTopOffset === undefined
+      ? anchorCenterInDocCoords - popoverSize.height / 2
+      : anchor.top + asideTopOffset + scrollOffset.y;
     const top = maxTop < topFloor
       ? topFloor
       : Math.max(topFloor, Math.min(desiredTop, maxTop));

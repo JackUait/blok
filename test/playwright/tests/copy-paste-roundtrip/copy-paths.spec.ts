@@ -983,8 +983,9 @@ test.describe('new copy paths', () => {
 
       expect.soft(pasted.map(b => b.type)).toEqual(['paragraph']);
       const srcText = (srcData?.text ?? []) as Array<{ text?: string }>;
-      // Markdown (CommonMark) drops the spaces that end a paragraph.
-      const expected = flavor === 'plain-only' && srcText.at(-1)?.text?.trim() === ''
+      // Without Blok's own data the space that ends the line is dropped: Markdown
+      // (CommonMark) drops it, and so does HTML paste, as a browser hides it (3e24a3d98f).
+      const expected = flavor !== 'full' && srcText.at(-1)?.text?.trim() === ''
         ? { ...srcData, text: srcText.slice(0, -1) }
         : srcData;
 

@@ -181,12 +181,12 @@ test.describe('Drag-to-Reorder Rows and Columns', () => {
     const row1Cell = getCell(page, 1, 0);
     const row1Box = assertBoundingBox(await row1Cell.boundingBox(), 'Row 1 cell');
 
-    // Drag row 0 grip down past row 1
+    // Drag row 0 grip into row 1: moving down drops after the row under the pointer (Notion)
     await page.mouse.move(gripBox.x + gripBox.width / 2, gripBox.y + gripBox.height / 2);
     await page.mouse.down();
     await page.mouse.move(
       gripBox.x + gripBox.width / 2,
-      row1Box.y + row1Box.height + 10,
+      row1Box.y + row1Box.height / 2,
       { steps: 10 }
     );
     await page.mouse.up();

@@ -36,6 +36,7 @@ import { createArrowTooltip, isTitleToggleClick, renderToggleItem, updateArrowSt
 import { handleToggleEnter, handleToggleBackspace } from './toggle-keyboard';
 import type { ToggleItemData, ToggleItemConfig } from './types';
 import { overrideStatic } from '../../components/utils/override-static';
+import { TOGGLE_READ_ONLY_TITLE_CLASS } from '../../shared/tool-classes/toggle';
 
 export class ToggleItem implements BlockTool {
   public static get describe(): typeof describeToggle {
@@ -158,7 +159,7 @@ export class ToggleItem implements BlockTool {
     this.followPersonalOpen();
 
     this._contentElement.addEventListener('click', this.handleTitleClick);
-    this._contentElement.classList.toggle('cursor-pointer', this.readOnly);
+    this._contentElement.classList.toggle(TOGGLE_READ_ONLY_TITLE_CLASS, this.readOnly);
 
     if (!this.readOnly) {
       this.wireEditableListeners();
@@ -333,7 +334,7 @@ export class ToggleItem implements BlockTool {
     // Toggle contentEditable on the content element
     if (this._contentElement) {
       this._contentElement.contentEditable = state ? 'false' : 'true';
-      this._contentElement.classList.toggle('cursor-pointer', state);
+      this._contentElement.classList.toggle(TOGGLE_READ_ONLY_TITLE_CLASS, state);
     }
 
     if (state) {

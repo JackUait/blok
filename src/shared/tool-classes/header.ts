@@ -50,6 +50,9 @@ export const HEADER_TOGGLEABLE_INDENT_CLASS = 'ps-8';
  * @param level - heading level; anything outside 1-6 falls back to level 1
  * @param isToggleable - whether the heading renders a disclosure arrow
  */
+/** A read-only toggle heading opens on click, so it shows a pointer. */
+export const HEADER_READ_ONLY_TOGGLE_CLASS = 'cursor-pointer';
+
 export const headerClasses = (level: number, isToggleable = false): readonly string[] => [
   ...HEADER_BASE_CLASSES,
   ...(HEADER_LEVEL_CLASSES[level] ?? HEADER_LEVEL_CLASSES[1]),

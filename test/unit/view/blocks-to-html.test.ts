@@ -246,6 +246,27 @@ describe('blocksToHtml', () => {
       expect(blocksToHtml(doc([{ type: 'quote', data: { text: 'Wise', caption: 'Author' } }])))
         .toBe('<blockquote>Wise<cite>Author</cite></blockquote>');
     });
+
+    it('renders its children inside the blockquote, behind the bar, as the editor does', () => {
+      const html = blocksToHtml(doc([
+        { id: 'q', type: 'quote', data: { text: 'Wise' } },
+        { id: 'c', type: 'paragraph', parent: 'q', data: { text: 'Inside' } },
+        { id: 'after', type: 'paragraph', data: { text: 'After' } },
+      ]));
+
+      expect(html).toBe('<blockquote>Wise<p>Inside</p></blockquote><p>After</p>');
+    });
+
+    it('puts its children in the slot the editor mounts them in when classes are on', () => {
+      const html = blocksToHtml(doc([
+        { id: 'q', type: 'quote', data: { text: 'Wise' } },
+        { id: 'c', type: 'paragraph', parent: 'q', data: { text: 'Inside' } },
+      ]), { classes: true });
+
+      const quote = /<blockquote[^>]*>Wise<div class="ms-\[-2px\]" data-blok-nested-blocks>(.*)<\/div><\/blockquote>/.exec(html);
+
+      expect(quote?.[1]).toContain('Inside');
+    });
   });
 
   describe('code', () => {
@@ -1690,6 +1711,19 @@ describe('blocksToHtml', () => {
       expect(html).toContain('<details><summary><h2 class=');
       /** The details wrapper itself must carry no heading typography. */
       expect(html).not.toMatch(/<details[^>]*class=/);
+    });
+
+    // A view is read-only, where a toggle's title opens on click and shows a pointer.
+    it('gives a toggleable header and a toggle title the read-only pointer', () => {
+      const heading = blocksToHtml(doc([{ type: 'header', data: { text: 'T', level: 2, isToggleable: true } }]), { classes: true });
+      const plain = blocksToHtml(doc([{ type: 'header', data: { text: 'T', level: 2 } }]), { classes: true });
+      const toggle = blocksToHtml(doc([{ type: 'toggle', data: { text: 'T' } }]), { classes: true });
+
+      const classOf = (html: string, tag: string): string[] => (new RegExp(`<${tag} class="([^"]*)"`).exec(html)?.[1] ?? '').split(' ');
+
+      expect(classOf(heading, 'h2')).toContain('cursor-pointer');
+      expect(classOf(plain, 'h2')).not.toContain('cursor-pointer');
+      expect(classOf(toggle, 'summary')).toContain('cursor-pointer');
     });
 
     /**

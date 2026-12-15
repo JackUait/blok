@@ -4,7 +4,7 @@ import { readFile } from 'fs/promises';
 import { describe, expect, it } from 'vitest';
 
 import { ALL_STATIC_CLASSES, classesFor } from '../../../src/shared/tool-classes';
-import { headerClasses } from '../../../src/shared/tool-classes/header';
+import { HEADER_READ_ONLY_TOGGLE_CLASS, headerClasses } from '../../../src/shared/tool-classes/header';
 import {
   LIST_CHECKBOX_CLASSES,
   LIST_CHECKED_CLASSES,
@@ -275,7 +275,8 @@ describe('shared tool classes', () => {
 
     it('dispatches data-dependent tools through their factory', () => {
       expect(classesFor('header', { level: 2 })).toEqual(headerClasses(2));
-      expect(classesFor('header', { level: 2, isToggleable: true })).toEqual(headerClasses(2, true));
+      // A view is read-only, where a toggle heading shows the pointer.
+      expect(classesFor('header', { level: 2, isToggleable: true })).toEqual([...headerClasses(2, true), HEADER_READ_ONLY_TOGGLE_CLASS]);
       expect(classesFor('quote', { size: 'large' })).toEqual(quoteClasses('large'));
     });
 

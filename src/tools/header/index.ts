@@ -26,7 +26,7 @@ import { findOwn } from '../../components/utils/own-element';
 import { getPlaceholderClasses, setupPlaceholder } from '../../components/utils/placeholder';
 import { twMerge } from '../../components/utils/tw';
 import { stripFakeBackgroundElements } from '../../components/utils/html';
-import { HEADER_BASE_CLASSES, HEADER_LEVEL_CLASSES } from '../../shared/tool-classes/header';
+import { HEADER_BASE_CLASSES, HEADER_LEVEL_CLASSES, HEADER_READ_ONLY_TOGGLE_CLASS } from '../../shared/tool-classes/header';
 import { applyBlockColor, buildBlockColorTunes, type BlockColorData } from '../../components/shared/block-color';
 import { normalizeHeadingAnchor } from '../../shared/heading-anchor';
 import { BODY_PLACEHOLDER_STYLES, TOGGLE_ATTR } from '../toggle/constants';
@@ -524,7 +524,7 @@ export class Header implements BlockTool {
     const wasReadOnly = this.readOnly;
 
     this.readOnly = state;
-    this._element.classList.toggle('cursor-pointer', state && this._data.isToggleable === true);
+    this._element.classList.toggle(HEADER_READ_ONLY_TOGGLE_CLASS, state && this._data.isToggleable === true);
 
     if (state) {
       this._element.contentEditable = 'false';
@@ -878,7 +878,7 @@ export class Header implements BlockTool {
     }
 
     // The className writes above drop it.
-    this._element.classList.toggle('cursor-pointer', this.readOnly && this._data.isToggleable === true);
+    this._element.classList.toggle(HEADER_READ_ONLY_TOGGLE_CLASS, this.readOnly && this._data.isToggleable === true);
 
     /**
      * Re-derive the anchor id: the element may have just been rebuilt (level
@@ -984,7 +984,7 @@ export class Header implements BlockTool {
     }
 
     tag.addEventListener('click', this.handleTitleClick);
-    tag.classList.toggle('cursor-pointer', this.readOnly && this._data.isToggleable === true);
+    tag.classList.toggle(HEADER_READ_ONLY_TOGGLE_CLASS, this.readOnly && this._data.isToggleable === true);
 
     /**
      * Apply Notion-style block-level text/background color (stored as preset

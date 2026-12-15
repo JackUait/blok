@@ -19,7 +19,7 @@ import { renderQuotePreview } from './preview';
 import { stripFakeBackgroundElements } from '../../components/utils';
 import { getPlaceholderClasses, isContentEmpty, setupPlaceholder } from '../../components/utils/placeholder';
 import { twMerge } from '../../components/utils/tw';
-import { quoteClasses } from '../../shared/tool-classes/quote';
+import { QUOTE_CHILDREN_CLASSES, quoteClasses } from '../../shared/tool-classes/quote';
 import { overrideStatic } from '../../components/utils/override-static';
 import { menuWidthPx } from '../../components/utils/popover/menu-width';
 import { mountChildBlocks, withSlotlessDescendants } from '../nested-blocks';
@@ -39,16 +39,6 @@ const DEFAULT_PLACEHOLDER = 'tools.quote.placeholder';
  * contenteditable host and has no static counterpart.
  */
 const EDIT_CLASSES = ['outline-hidden'];
-
-/**
- * The slot core mounts the quote's nested lines into (resolveHomeSlot). It sits
- * inside the blockquote, so the bar runs on beside the lines; it steps back the
- * 2px a line keeps inside its holder, so their text starts on the quote's text
- * edge. Its top edge is in block-gaps.css.
- */
-const CHILDREN_CLASSES = [
-  'ms-[-2px]',
-];
 
 export class Quote implements BlockTool {
   public static get 'blok.runtimePartsOwner'(): string {
@@ -132,7 +122,8 @@ export class Quote implements BlockTool {
     root.className = twMerge(quoteClasses(this._data.size === 'large' ? 'large' : 'default'));
     root.setAttribute(DATA_ATTR.tool, 'quote');
     this._element = this.drawText();
-    children.className = CHILDREN_CLASSES.join(' ');
+    // The slot core mounts nested lines into (resolveHomeSlot); its top edge is in block-gaps.css.
+    children.className = QUOTE_CHILDREN_CLASSES.join(' ');
     children.setAttribute(DATA_ATTR.nestedBlocks, '');
     // Nested lines' own edits are not edits of the quote.
     children.setAttribute('data-blok-mutation-free', 'true');

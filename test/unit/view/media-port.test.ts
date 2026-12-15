@@ -193,6 +193,53 @@ describe('mediaOriginsPort', () => {
         expect(refused(html)).toBe(true);
       });
 
+      it.each([
+        ['an iframe srcdoc', '<iframe srcdoc="<p>hi</p>"></iframe>'],
+        ['a url( in an attribute it cannot read', '<svg><rect mask="url(https://cdn.example.com/a b"></rect></svg>'],
+      ])('refuses %s', (_label, html) => {
+        expect(refused(html)).toBe(true);
+      });
+
+      it.each([
+        ['fill', '<svg><rect fill="url(https://evil.example/p.svg#g)"></rect></svg>'],
+        ['filter in upper case', '<svg><path filter="URL(\'https://evil.example/f.svg#f\')"></path></svg>'],
+        ['an entity-encoded url(', '<svg><rect clip-path="&#x75;rl(https://evil.example/c.svg#c)"></rect></svg>'],
+        ['marker-start', '<svg><path marker-start="url(https://evil.example/m.svg#m)"></path></svg>'],
+        ['cursor on any element', '<div cursor="url(https://evil.example/c.cur)">x</div>'],
+      ])('checks the url( in %s', (_label, html) => {
+        const strict = portFor(['https://cdn.example.com']);
+
+        expect(strict.urlsInHtml(html).some(url => !strict.allows(url))).toBe(true);
+      });
+
+      it('lets a url( in an attribute point inside the page', () => {
+        const strict = portFor(['https://cdn.example.com']);
+
+        expect(strict.urlsInHtml('<svg><rect fill="url(#g)"></rect></svg>')).toEqual(['#g']);
+        expect(strict.allows('#g')).toBe(true);
+      });
+
+      it.each([
+        ['a url( in an animation value', '<svg><animate attributeName="fill" to="url(https://cdn.example.com/x.svg#a)"></animate></svg>'],
+        ['a url( in animation values', '<svg><animate attributeName="fill" values="red;URL(#a)"></animate></svg>'],
+        ['an animated filter', '<svg><animate attributeName="filter" to="none"></animate></svg>'],
+        ['an animateColor on mask', '<svg><animateColor attributeName="mask" to="red"></animateColor></svg>'],
+        ['a set with no attributeName', '<svg><set to="x"></set></svg>'],
+      ])('refuses %s', (_label, html) => {
+        expect(refused(html)).toBe(true);
+      });
+
+      it('lets safe animations through', () => {
+        const html = [
+          '<svg><animate attributeName="opacity" from="0" to="1"></animate>',
+          '<animateTransform attributeName="transform" type="rotate" values="0;360"></animateTransform>',
+          '<animate attributeName="fill" values="red;blue"></animate>',
+          '<animateMotion path="M0,0 L10,10"></animateMotion></svg>',
+        ].join('');
+
+        expect(refused(html)).toBe(false);
+      });
+
       it('reads the URLs an animation would set', () => {
         const strict = portFor(['https://cdn.example.com']);
 

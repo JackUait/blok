@@ -16,8 +16,12 @@ const LOADING_ATTRIBUTES = new Set(['src', 'poster', 'data', 'background']);
 // The parser reads these as text, but a browser with scripting off (or another parser) may read markup.
 const RAW_TEXT = new Set(['noscript', 'noembed', 'noframes', 'xmp', 'iframe']);
 // Lower case: the parser gives SVG names in camel case (animateMotion).
-const ANIMATIONS = new Set(['set', 'animate', 'animatemotion', 'animatetransform']);
-const URL_ATTRIBUTES = new Set(['href', 'xlink:href', 'src']);
+const ANIMATIONS = new Set(['set', 'animate', 'animatemotion', 'animatetransform', 'animatecolor']);
+// What an animation may change. Anything else (href, filter, mask, cursor) can make it load.
+const SAFE_ANIMATION_TARGETS = new Set([
+  'opacity', 'fill-opacity', 'stroke-opacity', 'transform', 'x', 'y', 'cx', 'cy', 'r', 'rx', 'ry',
+  'width', 'height', 'stroke-width', 'offset', 'points', 'd', 'fill', 'stroke', 'color', 'stop-color',
+]);
 
 /**
  * Stands for HTML whose loads this port cannot list. It is not an http(s) URL, so `allows` must
@@ -164,14 +168,43 @@ const textOf = (element: HtmlElement): string | null =>
 const animationUrls = (element: HtmlElement): string[] => {
   const attribute = (name: string): string | undefined => element.attrs.find(attr => attr.name.toLowerCase() === name)?.value;
   const target = attribute('attributename')?.trim().toLowerCase();
+  // animateMotion moves along a path and names no attribute.
+  const safeTarget = target === undefined
+    ? element.tagName.toLowerCase() === 'animatemotion'
+    : SAFE_ANIMATION_TARGETS.has(target);
+  const values = [attribute('from'), attribute('to'), attribute('by'), ...(attribute('values') ?? '').split(';')]
+    .flatMap(value => value === undefined || value.trim() === '' ? [] : [value.trim()]);
 
-  if (target !== undefined && URL_ATTRIBUTES.has(target)) {
+  // A color may be a url( to a paint server.
+  if (!safeTarget || values.some(value => value.toLowerCase().includes('url('))) {
     return [UNREADABLE];
   }
-  const values = (attribute('values') ?? '').split(';');
 
-  return [attribute('from'), attribute('to'), attribute('by'), ...values]
-    .flatMap(value => value === undefined || value.trim() === '' ? [] : [value.trim()]);
+  return values;
+};
+
+/** What one attribute loads, by its name. */
+const attributeUrls = (tag: string, name: string, value: string): string[] => {
+  if (name === 'srcset' || name === 'imagesrcset') {
+    return srcsetUrls(value);
+  }
+  if (name === 'style') {
+    return cssUrls(value);
+  }
+  // HTML this port never parses.
+  if (name === 'srcdoc') {
+    return [UNREADABLE];
+  }
+  if (name === 'href' || name === 'xlink:href') {
+    if (HREF_LOADS.has(tag)) {
+      return [value];
+    }
+
+    // <base href> moves every relative URL to another server.
+    return tag === 'base' ? [UNREADABLE] : [];
+  }
+
+  return LOADING_ATTRIBUTES.has(name) ? [value] : [];
 };
 
 const elementUrls = (element: HtmlElement): string[] => {
@@ -179,24 +212,12 @@ const elementUrls = (element: HtmlElement): string[] => {
   // The parser moves `xlink:href` to name `href` with prefix `xlink`.
   const fromAttributes = element.attrs.flatMap((attr) => {
     const name = attr.name.toLowerCase();
+    // SVG fill, filter, mask, clip-path, marker-* and cursor load a url( too.
+    const fromUrlValue = name !== 'style' && attr.value.toLowerCase().includes('url(') ? cssUrls(attr.value) : [];
 
-    if (name === 'srcset' || name === 'imagesrcset') {
-      return srcsetUrls(attr.value);
-    }
-    if (name === 'style') {
-      return cssUrls(attr.value);
-    }
-    if (name === 'href' || name === 'xlink:href') {
-      if (HREF_LOADS.has(tag)) {
-        return [attr.value];
-      }
-
-      // <base href> moves every relative URL to another server.
-      return tag === 'base' ? [UNREADABLE] : [];
-    }
-
-    return LOADING_ATTRIBUTES.has(name) ? [attr.value] : [];
+    return [...attributeUrls(tag, name, attr.value), ...fromUrlValue];
   });
+
   const fromTag = ((): string[] => {
     const text = tag === 'style' || RAW_TEXT.has(tag) ? textOf(element) : '';
 

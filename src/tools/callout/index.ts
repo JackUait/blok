@@ -25,6 +25,7 @@ import { mountChildBlocks, withSlotlessDescendants } from '../nested-blocks';
 import { createColorPicker, type ColorPickerHandle } from '../../components/shared/color-picker';
 import { colorVarName } from '../../components/shared/color-presets';
 import { mapToNearestPresetName } from '../../components/utils/color-mapping';
+import { CALLOUT_EMOJI_ATTR } from '../../components/modules/paste/callout-emoji-attr';
 import { EmojiPicker, prefetchEmojiPickerData } from './emoji-picker';
 import { chooseLanding, playLanding, type Landing } from './emoji-landing';
 import { IconCallout20, IconEmojiSmile20, IconPaintRoller20 } from '../../components/icons';
@@ -415,7 +416,24 @@ export class CalloutTool implements BlockTool {
       }
     }
 
+    const emoji = content.getAttribute(CALLOUT_EMOJI_ATTR);
+
+    if (emoji !== null && emoji !== '') {
+      this.showPastedEmoji(emoji);
+    }
+
     this.applyColors();
+  }
+
+  /** A pasted icon is not a pick: no landing, and it is not remembered. */
+  private showPastedEmoji(native: string): void {
+    this._data.emoji = native;
+
+    if (this._dom === null) {
+      return;
+    }
+    this._dom.emojiFace.textContent = native;
+    this._dom.emojiButton.setAttribute('aria-label', calloutEmojiButtonLabel(native, this.api.i18n.t(ADD_EMOJI_KEY), this.api.i18n.t(EDIT_ICON_KEY)));
   }
 
   public renderSettings(): MenuConfig {
@@ -745,7 +763,7 @@ export class CalloutTool implements BlockTool {
 
   public static get pasteConfig(): PasteConfig {
     return {
-      tags: [{ ASIDE: { style: true } }],
+      tags: [{ ASIDE: { style: true, [CALLOUT_EMOJI_ATTR]: true } }],
     };
   }
 

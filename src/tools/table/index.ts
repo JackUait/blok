@@ -1074,9 +1074,13 @@ export class Table implements BlockTool {
     // A table rendered hidden (inside a collapsed toggle) measures 0px columns.
     // That is no width: a new column built from it gets 0px, which normalize
     // rejects, dropping every width. Leave it unset and measure again next time.
-    // A stored value is the document's and is kept as it is. An undo or redo
-    // draws what the document holds: no width it lacks.
-    if (this.model.initialColWidth === undefined && !this.api.blocks.isSyncingFromYjs) {
+    // A stored value is the document's and is kept as it is. Only a load and a
+    // new empty table measure one. A paste, an insert with content, an undo or
+    // a redo draws the data it got: a width added here would make the copy
+    // differ from its source. A load runs inside the sync window too.
+    const measures = this.api.blocks.isRenderingDocument || (this.isNewTable && !this.api.blocks.isSyncingFromYjs);
+
+    if (this.model.initialColWidth === undefined && measures) {
       const widths = this.model.colWidths ?? readPixelWidths(gridEl);
       const measured = widths.length > 0 ? computeInitialColWidth(widths) : 0;
 

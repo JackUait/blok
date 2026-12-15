@@ -477,7 +477,15 @@ export class BlockManager extends Module {
   private readonly editsAwaitingFlush = new Set<string>();
 
   /** True while `insertMany` renders a document; see `normalizeRenderedBlocks`. */
-  private isRenderingDocument = false;
+  private isRenderingDocumentNow = false;
+
+  /**
+   * Whether the blocks being drawn now come from a document load, not an
+   * undo, redo or peer replay. Tools read it in `rendered()`.
+   */
+  public get isRenderingDocument(): boolean {
+    return this.isRenderingDocumentNow;
+  }
 
   private readonly createdHere = new Set<string>();
 
@@ -517,7 +525,7 @@ export class BlockManager extends Module {
     // only gets the keys its document record lacks. A peer's block is left to
     // its author (see `BlockYjsSync.isMaterializingFromPeer`).
     this.eventsDispatcher.on(BlockRendered, ({ blockId }) => {
-      const skip = this.isRenderingDocument || this.Blok.ReadOnly.isEnabled;
+      const skip = this.isRenderingDocumentNow || this.Blok.ReadOnly.isEnabled;
       const block = skip ? undefined : this.getBlockById(blockId);
 
       if (block === undefined) {
@@ -908,7 +916,7 @@ export class BlockManager extends Module {
     // Both would create 'local' origin transactions that pollute the undo stack.
     const isDocumentRender = skipYjsSync || yjsSync === 'replace';
 
-    this.isRenderingDocument = isDocumentRender;
+    this.isRenderingDocumentNow = isDocumentRender;
 
     try {
       this.yjsSync.withAtomicOperation(() => {
@@ -922,7 +930,7 @@ export class BlockManager extends Module {
         }
       }, { extendThroughRAF: isDocumentRender });
     } finally {
-      this.isRenderingDocument = false;
+      this.isRenderingDocumentNow = false;
     }
 
     this.placeUnderExistingParents(underExistingParents);

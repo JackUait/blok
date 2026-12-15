@@ -80,3 +80,21 @@ test.describe('delete a table inside a toggle', () => {
     });
   });
 });
+
+test.describe('a table loaded where it shows', () => {
+  test('keeps the column width it measured, as a paste or a new table does', async ({ page }) => {
+    await mountExact(page, [
+      {
+        id: 'tbl',
+        type: 'table',
+        data: { withHeadings: false, withHeadingColumn: false, content: ids.map(row => row.map(id => ({ blocks: [id] }))) },
+        content: ids.flat(),
+      },
+      ...ids.flat().map(id => P(id, id, 'tbl')),
+    ] as never);
+
+    const saved = await page.evaluate(async () => (await window.blokInstance?.save())?.blocks.find(b => b.id === 'tbl')?.data);
+
+    expect(saved?.initialColWidth).toBeGreaterThan(0);
+  });
+});

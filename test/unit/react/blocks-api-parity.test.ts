@@ -39,6 +39,10 @@ const CORE_TO_REACT: Record<keyof Blocks, Classification> = {
     kind: 'internal',
     reason: 'tells a container tool a peer\'s block from its own during a sync window; not app code',
   },
+  isRenderingDocument: {
+    kind: 'internal',
+    reason: 'tells a tool\'s rendered() a document load from a replay; not app code',
+  },
   clear: { kind: 'exposed' },
   render: { kind: 'exposed' },
   renderFromHTML: { kind: 'exposed' },

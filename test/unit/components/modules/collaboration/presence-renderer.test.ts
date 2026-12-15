@@ -28,7 +28,7 @@ import {
 } from '../../../../../src/components/modules/collaboration/presence-renderer';
 import { clean } from '../../../../../src/components/utils/sanitizer';
 
-const PRESENCE_COLOR = '--blok-presence-color';
+const PRESENCE_COLOR = '--_blok-presence-color';
 const INITIALS_ATTR = 'data-blok-presence-initials';
 const GLYPH_ATTR = 'data-blok-presence-glyph';
 
@@ -429,7 +429,7 @@ describe('presence renderer', () => {
 
     it.each([
       'red; background: url(javascript:alert(1))',
-      '#fff);--blok-presence-color:url(x',
+      '#fff);--_blok-presence-color:url(x',
       'url(https://evil.test/pixel.png)',
       '#12345',
       'javascript:alert(1)',

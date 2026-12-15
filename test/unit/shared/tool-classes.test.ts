@@ -209,7 +209,7 @@ describe('shared tool classes', () => {
 
     it('overrides the holder link colour and underline with important utilities', () => {
       expect(PAGE_LINK_CLASSES).toContain('no-underline!');
-      expect(PAGE_LINK_INK_CLASSES).toEqual(['text-text-primary!']);
+      expect(PAGE_LINK_INK_CLASSES).toEqual(['text-text!']);
     });
 
     it('never paints the card as a blue link', () => {
@@ -219,7 +219,7 @@ describe('shared tool classes', () => {
     });
 
     it('keeps the soft underline on the title', () => {
-      expect(PAGE_TITLE_CLASSES).toEqual(expect.arrayContaining(['border-b', '[border-color:var(--blok-border-primary)]']));
+      expect(PAGE_TITLE_CLASSES).toEqual(expect.arrayContaining(['border-b', '[border-color:var(--blok-line-overlay)]']));
     });
 
     it('reaches the generated stylesheet input', () => {
@@ -260,7 +260,7 @@ describe('shared tool classes', () => {
     it('keeps a missing page muted in the editor, not link blue', async () => {
       const tool = await import('../../../src/tools/page/constants');
 
-      expect(tool.PAGE_LINK_DISABLED_CLASSES.split(' ')).toContain('text-text-secondary!');
+      expect(tool.PAGE_LINK_DISABLED_CLASSES.split(' ')).toContain('text-text-soft!');
     });
   });
 

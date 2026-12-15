@@ -12,7 +12,9 @@ import {
   type MountHighlightEditor,
 } from '../../../src/playground/highlight-gallery';
 
-const COLORS_CSS = readFileSync(resolve(__dirname, '../../../src/styles/colors.css'), 'utf8');
+const TOKEN_SHEETS = ['colors.css', 'notion-colors.css']
+  .map((name) => readFileSync(resolve(__dirname, '../../../src/styles', name), 'utf8'))
+  .join('\n');
 
 const sheetOf = (css: string): CSSStyleSheet => {
   const style = document.createElement('style');
@@ -58,8 +60,8 @@ describe('Highlights page', () => {
     expect(themeValues('--blok-x', [sheet])).toEqual({ light: '1px', dark: null });
   });
 
-  it('lists only tokens colors.css declares', () => {
-    expect(HIGHLIGHT_TOKENS.filter((token) => !COLORS_CSS.includes(`${token}:`))).toEqual([]);
+  it('lists only tokens the color sheets declare', () => {
+    expect(HIGHLIGHT_TOKENS.filter((token) => !TOKEN_SHEETS.includes(`${token}:`))).toEqual([]);
   });
 
   it('shows a heading for every highlight kind, a selection specimen, and the Notion reference', () => {

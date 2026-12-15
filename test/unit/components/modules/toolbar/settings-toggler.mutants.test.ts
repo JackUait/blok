@@ -146,12 +146,12 @@ describe('SettingsTogglerHandler — recorded mutants', () => {
       const element = handler.make(emptyNodes());
       const tokens = classTokens(element);
 
-      expect(tokens).toContain('text-(--blok-toolbar-icon)');
+      expect(tokens).toContain('text-(--blok-icon-faint)');
       expect(tokens).toContain('[&_svg]:h-5');
       expect(tokens).toContain('[&_svg]:w-5');
-      expect(tokens).toContain('can-hover:hover:bg-(--blok-toolbar-hover-bg)');
+      expect(tokens).toContain('can-hover:hover:bg-(--blok-fill-row-hover-overlay)');
       expect(tokens).toContain('group-data-[blok-toolbox-opened=true]:hidden');
-      expect(tokens).toContain('group-data-[blok-block-settings-opened=true]:bg-(--blok-toolbar-hover-bg)');
+      expect(tokens).toContain('group-data-[blok-block-settings-opened=true]:bg-(--blok-fill-hover-overlay)');
       expect(tokens).toContain('mobile:shadow-overlay-pane');
       expect(tokens).toContain('mobile:w-toolbox-btn-mobile');
     });

@@ -8,9 +8,9 @@ import type { I18n } from '../../../../types/api';
 import * as tooltipModule from '../../../../src/components/utils/tooltip';
 
 const RECENT_KEY = 'blok-recent-colors';
-const NEUTRAL_BG = 'var(--blok-swatch-neutral-bg)';
-const TEXT_PRIMARY = 'var(--blok-text-primary)';
-const POPOVER_BG = 'var(--blok-popover-bg)';
+const NEUTRAL_BG = 'var(--blok-fill-strong)';
+const TEXT_PRIMARY = 'var(--blok-text)';
+const POPOVER_BG = 'var(--blok-popover-fill)';
 
 const TRANSLATIONS: Record<string, string> = {
   'tools.marker.default': 'Default',
@@ -124,7 +124,7 @@ const classesOf = (el: Element): string[] => el.className.split(' ').sort();
 
 const classes = (...parts: string[]): string[] => parts.join(' ').split(' ').sort();
 
-const FOCUS_RING = 'ring-inset focus-visible:ring-2 focus-visible:ring-focus-ring';
+const FOCUS_RING = 'ring-inset focus-visible:ring-2 focus-visible:ring-blue-line-focus';
 
 const storedRecents = (): unknown => JSON.parse(localStorage.getItem(RECENT_KEY) ?? 'null');
 
@@ -230,7 +230,7 @@ describe('color-picker mutant kills', () => {
       expect(tileOf(element, 'test-swatch-bg-default').style.backgroundColor).toBe(NEUTRAL_BG);
     });
 
-    it('uses the text-primary variable as the default text tile color', () => {
+    it('uses the main text variable as the default text tile color', () => {
       const { element } = createColorPicker(createOptions());
 
       expect(tileOf(element, 'test-swatch-text-default').style.color).toBe(TEXT_PRIMARY);
@@ -269,7 +269,7 @@ describe('color-picker mutant kills', () => {
       expect(section.getAttribute('role')).toBe('group');
       expect(titleId).toMatch(/^blok-color-picker-.+-title-0$/);
       expect(byTestId(element, 'test-section-bg').getAttribute('aria-labelledby')).toMatch(/^blok-color-picker-.+-title-1$/);
-      expect(title?.className).toBe('text-xs font-medium text-text-secondary px-2');
+      expect(title?.className).toBe('text-xs font-medium text-text-soft px-2');
       expect(title?.textContent).toBe('Text');
     });
 
@@ -290,7 +290,7 @@ describe('color-picker mutant kills', () => {
       expect(classesOf(row)).toStrictEqual(classes(
         'flex h-7 w-full items-center gap-2 px-2 text-left',
         'rounded-(--blok-radius-control) cursor-pointer border-none outline-hidden bg-transparent',
-        'hover:bg-item-hover-bg active:bg-swatch-ring-hover',
+        'hover:bg-fill-hover-overlay active:bg-[rgb(from_var(--blok-fill-hover-overlay)_r_g_b_/_calc(alpha_*_(1_+_0.5_*_var(--blok-hover-mult)_*_2)))]',
         FOCUS_RING,
         'transition-colors duration-150 motion-reduce:transition-none'
       ));
@@ -301,8 +301,8 @@ describe('color-picker mutant kills', () => {
         'text-[13px] leading-none font-semibold',
         "before:content-['A']"
       ));
-      expect(name.className).toBe('min-w-0 flex-1 truncate text-sm font-normal text-text-primary');
-      expect(check.className).toBe('flex size-4 shrink-0 text-text-primary [&>svg]:size-full');
+      expect(name.className).toBe('min-w-0 flex-1 truncate text-sm font-normal text-text');
+      expect(check.className).toBe('flex size-4 shrink-0 text-icon [&>svg]:size-full');
     });
 
     it('stacks the rows of each column', () => {
@@ -398,7 +398,7 @@ describe('color-picker mutant kills', () => {
 
       const firstColumn = [...byTestId(element, 'test-section-text').classList];
 
-      expect(firstColumn).toEqual(expect.arrayContaining(['relative', 'after:w-px', 'after:bg-popover-border', 'after:-end-[4.5px]']));
+      expect(firstColumn).toEqual(expect.arrayContaining(['relative', 'after:w-px', 'after:bg-line-soft-overlay', 'after:-end-[4.5px]']));
       expect(byTestId(element, 'test-section-bg').classList.contains('after:w-px')).toBe(false);
     });
 
@@ -530,9 +530,9 @@ describe('color-picker mutant kills', () => {
       expect(section.className).toBe('flex min-w-0 flex-col gap-(--blok-menu-row-gap) mobile:gap-1');
       // Recents lead the panel and span both columns.
       expect(element.firstElementChild?.contains(section)).toBe(true);
-      expect(element.firstElementChild?.className).toBe("col-span-2 not-mobile:after:block not-mobile:after:h-px not-mobile:after:mx-2 not-mobile:after:mt-(--blok-menu-group-line) not-mobile:after:bg-popover-border/60 not-mobile:after:content-['']");
+      expect(element.firstElementChild?.className).toBe("col-span-2 not-mobile:after:block not-mobile:after:h-px not-mobile:after:mx-2 not-mobile:after:mt-(--blok-menu-group-line) not-mobile:after:bg-line-soft-overlay not-mobile:after:content-['']");
       expect(section.children[0].textContent).toBe('Recently used');
-      expect(section.children[0].className).toBe('text-xs font-medium text-text-secondary px-2');
+      expect(section.children[0].className).toBe('text-xs font-medium text-text-soft px-2');
       expect(byTestId(element, 'test-swatch-recent-text-red').parentElement?.className).toBe('flex gap-[calc((100%-14rem)/7)] px-2');
     });
 
@@ -595,7 +595,7 @@ describe('color-picker mutant kills', () => {
         'rounded-(--blok-radius-control) cursor-pointer border-none outline-hidden bg-transparent',
         "before:absolute before:inset-y-0 before:-inset-x-0.75 before:content-['']",
         'before:rounded-(--blok-radius-control) before:transition-colors before:duration-150',
-        'hover:before:bg-item-hover-bg active:before:bg-swatch-ring-hover motion-reduce:before:transition-none',
+        'hover:before:bg-fill-hover-overlay active:before:bg-[rgb(from_var(--blok-fill-hover-overlay)_r_g_b_/_calc(alpha_*_(1_+_0.5_*_var(--blok-hover-mult)_*_2)))] motion-reduce:before:transition-none',
         FOCUS_RING
       ));
       expect(classesOf(tileOf(element, 'test-swatch-recent-text-red'))).toStrictEqual(classes(

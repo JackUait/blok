@@ -55,13 +55,13 @@ describe('PopoverDesktop footer', () => {
     expect(el.closest('[data-blok-popover-container]')).not.toBeNull();
   });
 
-  it('sets "Close menu" in regular weight and "esc" in tertiary ink', () => {
+  it('sets "Close menu" in regular weight and "esc" in faint ink', () => {
     const [label, shortcut] = Array.from(footer().children);
 
     expect(label.classList.contains('font-normal')).toBe(true);
     expect(label.classList.contains('font-medium')).toBe(false);
-    expect(shortcut.classList.contains('text-(--blok-text-tertiary)')).toBe(true);
-    expect(shortcut.classList.contains('text-text-secondary')).toBe(false);
+    expect(shortcut.classList.contains('text-(--blok-text-faint)')).toBe(true);
+    expect(shortcut.classList.contains('text-text-soft')).toBe(false);
   });
 
   it('is reached by ArrowUp from the first row, and ArrowUp from it goes to the last row', () => {
@@ -172,10 +172,10 @@ describe('PopoverDesktop footer', () => {
     const row = popover.getElement().querySelector<HTMLElement>('[data-blok-item-name="alpha"]');
 
     expect(footer().hasAttribute('aria-describedby')).toBe(false);
-    expect(classes).toContain('data-[blok-focused="true"]:bg-item-focus-bg');
-    expect(classes).toContain('can-hover:hover:bg-item-hover-bg');
-    expect(classes).toContain('text-popover-item-label');
-    expect(row?.className).toContain('data-[blok-focused="true"]:bg-item-focus-bg');
+    expect(classes).toContain('data-[blok-focused="true"]:bg-fill-row-hover-overlay');
+    expect(classes).toContain('can-hover:hover:bg-fill-row-hover-overlay');
+    expect(classes).toContain('text-text');
+    expect(row?.className).toContain('data-[blok-focused="true"]:bg-fill-row-hover-overlay');
     expect(footer().className).not.toMatch(/blue|accent|link/);
   });
 });

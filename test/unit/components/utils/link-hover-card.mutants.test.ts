@@ -649,8 +649,8 @@ describe('LinkHoverCard mutants', () => {
     const ACTION_BUTTON_BASE = [
       'appearance-none border-0 bg-transparent m-0 p-0 box-border font-[inherit] cursor-pointer',
       'inline-flex items-center justify-center h-6 rounded-(--blok-radius-inner,var(--blok-radius-control)) select-none',
-      'text-gray-text transition-colors',
-      'can-hover:hover:bg-item-hover-bg can-hover:hover:text-text-primary',
+      'text-text transition-colors',
+      'can-hover:hover:bg-fill-row-hover-overlay can-hover:hover:text-text',
     ].join(' ');
 
     const shown = (): HTMLElement => {
@@ -683,16 +683,16 @@ describe('LinkHoverCard mutants', () => {
       expect(wrapper.className).toBe([
         'fixed z-overlay top-0 left-0',
         'flex items-center',
-        'bg-popover-bg rounded-(--blok-radius-surface)',
+        'bg-popover-fill rounded-(--blok-radius-surface)',
         'shadow-[0_1px_2px_rgba(13,20,33,0.04),0_8px_22px_-8px_rgba(13,20,33,0.12)]',
-        'text-sm leading-none text-text-primary',
+        'text-sm leading-none text-text',
         'opacity-0 -translate-y-px transition-[opacity,transform] duration-150 ease-out',
         'data-[state=open]:opacity-100 data-[state=open]:translate-y-0',
         'mobile:hidden',
       ].join(' '));
       expect(wrapper.style.borderWidth).toBe('var(--blok-border-width-hairline)');
       expect(wrapper.style.borderStyle).toBe('solid');
-      expect(wrapper.style.borderColor).toBe('var(--blok-popover-border, rgba(13, 20, 33, 0.12))');
+      expect(wrapper.style.borderColor).toBe('var(--blok-line-soft-overlay, rgba(13, 20, 33, 0.12))');
       expect(wrapper.style.paddingTop).toBe('var(--blok-space-1)');
       expect(wrapper.style.paddingBottom).toBe('var(--blok-space-1)');
       expect(wrapper.style.paddingLeft).toBe('var(--blok-space-3)');
@@ -712,14 +712,14 @@ describe('LinkHoverCard mutants', () => {
       const copy = wrapper.querySelector<HTMLButtonElement>('[data-blok-testid="link-hover-card-copy"]');
       const edit = wrapper.querySelector<HTMLButtonElement>('[data-blok-testid="link-hover-card-edit"]');
 
-      expect(globe?.className).toBe('shrink-0 flex items-center mr-2 text-gray-text [&>svg]:size-4');
+      expect(globe?.className).toBe('shrink-0 flex items-center mr-2 text-icon-soft [&>svg]:size-4');
       expect(globe?.innerHTML).toBe(asDomHtml(IconGlobe16));
       expect(url?.type).toBe('button');
       expect(url?.className).toBe([
         'appearance-none border-0 bg-transparent m-0 p-0 font-[inherit] cursor-pointer',
-        'min-w-0 max-w-[280px] truncate text-left text-gray-text',
+        'min-w-0 max-w-[280px] truncate text-left text-text-soft',
         'leading-normal',
-        'underline-offset-2 can-hover:hover:underline can-hover:hover:text-text-primary',
+        'underline-offset-2 can-hover:hover:underline can-hover:hover:text-text',
       ].join(' '));
       expect(copy?.type).toBe('button');
       expect(copy?.parentElement?.className).toBe('flex items-center shrink-0 gap-0.5 ms-2');

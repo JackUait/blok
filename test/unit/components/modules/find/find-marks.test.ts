@@ -237,9 +237,9 @@ describe('FindMarks', () => {
   it('takes the match colours from the editor, since it lives outside it', () => {
     const editor = document.createElement('div');
 
-    editor.style.setProperty('--blok-find-match-bg', 'rgba(1, 2, 3, 0.4)');
-    editor.style.setProperty('--blok-find-match-active-bg', 'rgb(4, 5, 6)');
-    editor.style.setProperty('--blok-find-match-seam', 'rgb(7, 8, 9)');
+    editor.style.setProperty('--blok-find-highlight-match-unselected-fill', 'rgba(1, 2, 3, 0.4)');
+    editor.style.setProperty('--blok-find-highlight-match-selected-fill', 'rgb(4, 5, 6)');
+    editor.style.setProperty('--blok-yellow-line-accent', 'rgb(7, 8, 9)');
     document.body.appendChild(editor);
     const marks = new FindMarks(container, editor);
 
@@ -247,9 +247,9 @@ describe('FindMarks', () => {
 
     const root = container.querySelector<HTMLElement>('[data-blok-testid="find-marks"]');
 
-    expect(root?.style.getPropertyValue('--blok-find-match-bg')).toBe('rgba(1, 2, 3, 0.4)');
-    expect(root?.style.getPropertyValue('--blok-find-match-active-bg')).toBe('rgb(4, 5, 6)');
-    expect(root?.style.getPropertyValue('--blok-find-match-seam')).toBe('rgb(7, 8, 9)');
+    expect(root?.style.getPropertyValue('--blok-find-highlight-match-unselected-fill')).toBe('rgba(1, 2, 3, 0.4)');
+    expect(root?.style.getPropertyValue('--blok-find-highlight-match-selected-fill')).toBe('rgb(4, 5, 6)');
+    expect(root?.style.getPropertyValue('--blok-yellow-line-accent')).toBe('rgb(7, 8, 9)');
     expect(root?.getAttribute('aria-hidden')).toBe('true');
     expect(root?.style.pointerEvents).toBe('none');
 

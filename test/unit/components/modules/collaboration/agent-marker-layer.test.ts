@@ -87,7 +87,7 @@ describe('agent marker layer', () => {
       expect(element.textContent).toBe('');
       expect(element.children).toHaveLength(0);
       expect(element.hasAttribute('tabindex')).toBe(false);
-      expect(element.style.getPropertyValue('--blok-presence-color')).toBe('#0b6e99');
+      expect(element.style.getPropertyValue('--_blok-presence-color')).toBe('#0b6e99');
     });
     expect(content.outerHTML).toBe(contentBefore);
     expect(content.parentElement).toBe(holder);
@@ -147,8 +147,8 @@ describe('agent marker layer', () => {
     expect(flag.getAttribute('data-blok-agent-marker-label')).toBe('<Other>');
     expect(query(holder, '[data-blok-agent-marker]')).toBe(outline);
     expect(query(holder, '[data-blok-agent-marker-label]')).toBe(flag);
-    expect(outline.style.getPropertyValue('--blok-presence-color')).toBe('#aa7733');
-    expect(flag.style.getPropertyValue('--blok-presence-color')).toBe('#aa7733');
+    expect(outline.style.getPropertyValue('--_blok-presence-color')).toBe('#aa7733');
+    expect(flag.style.getPropertyValue('--_blok-presence-color')).toBe('#aa7733');
     expect(flag.textContent).toBe('');
     vi.advanceTimersByTime(500);
     expect(flag.hasAttribute('data-blok-agent-marker-shown')).toBe(false);

@@ -363,13 +363,13 @@ describe('parseNotionBlocksV3', () => {
         v3(value('a', 'text', { properties: title(['hi', [['h', 'orange_background']]]) }))
       );
 
-      expect(out?.[0].data.text).toBe('<mark style="background-color: var(--blok-color-orange-bg)">hi</mark>');
+      expect(out?.[0].data.text).toBe('<mark style="background-color: var(--blok-orange-fill-soft-overlay)">hi</mark>');
     });
 
     it('maps a text-colour mark to a styled <mark>', () => {
       const out = parseNotionBlocksV3(v3(value('a', 'text', { properties: title(['hi', [['h', 'blue']]]) })));
 
-      expect(out?.[0].data.text).toBe('<mark style="color: var(--blok-color-blue-text)">hi</mark>');
+      expect(out?.[0].data.text).toBe('<mark style="color: var(--blok-blue-text-soft)">hi</mark>');
     });
 
     it('collapses text + background colour into a single <mark>', () => {
@@ -378,7 +378,7 @@ describe('parseNotionBlocksV3', () => {
       );
 
       expect(out?.[0].data.text).toBe(
-        '<mark style="color: var(--blok-color-orange-text); background-color: var(--blok-color-orange-bg)">hi</mark>'
+        '<mark style="color: var(--blok-orange-text-soft); background-color: var(--blok-orange-fill-soft-overlay)">hi</mark>'
       );
     });
 
@@ -397,7 +397,7 @@ describe('parseNotionBlocksV3', () => {
         v3(value('a', 'text', { properties: title(['hi', [['b'], ['h', 'blue']]]) }))
       );
 
-      expect(out?.[0].data.text).toBe('<mark style="color: var(--blok-color-blue-text)"><b>hi</b></mark>');
+      expect(out?.[0].data.text).toBe('<mark style="color: var(--blok-blue-text-soft)"><b>hi</b></mark>');
     });
   });
 

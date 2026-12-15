@@ -269,7 +269,7 @@ describe('PopoverAbstract — mutation coverage', () => {
     it('gives the container its shadow token and test id', () => {
       const nodes = makePopover({ items: twoItems() }).testNodes;
 
-      expect(nodes.popoverContainer.style.boxShadow).toBe('var(--blok-popover-box-shadow)');
+      expect(nodes.popoverContainer.style.boxShadow).toBe('var(--_blok-popover-shadow, var(--blok-shadow-outline-lg))');
       expect(nodes.popoverContainer.dataset.blokTestid).toBe('popover-container');
     });
 
@@ -278,7 +278,7 @@ describe('PopoverAbstract — mutation coverage', () => {
 
       expect(nodes.nothingFoundMessage.classList.contains('hidden')).toBe(true);
       expect(nodes.nothingFoundMessage.classList.contains('cursor-default')).toBe(true);
-      expect(nodes.nothingFoundMessage.classList.contains('text-gray-text')).toBe(true);
+      expect(nodes.nothingFoundMessage.classList.contains('text-text-soft')).toBe(true);
       expect(nodes.nothingFoundMessage.dataset.blokTestid).toBe('popover-nothing-found');
       expect(nodes.popoverContainer.contains(nodes.nothingFoundMessage)).toBe(true);
     });

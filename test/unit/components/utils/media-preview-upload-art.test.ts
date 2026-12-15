@@ -130,7 +130,7 @@ describe('upload animations (CSS)', () => {
     expect(decl(uploading('image', 'veil'), 'transform')).toBe('scaleY(calc(1 - var(--p)))');
     expect(decl((s) => s === `[data-blok-media-preview="image"] ${part('veil')}`, 'transform-origin')).toBe('50% 100%');
     expect(decl(uploading('image', 'scan'), 'transform')).toBe('translateY(calc(var(--p) * 69px))');
-    expect(decl((s) => s === part('scan'), 'fill')).toBe('var(--blok-color-accent)');
+    expect(decl((s) => s === part('scan'), 'fill')).toBe('var(--blok-blue-icon-accent)');
     expect(decl(uploading('image', 'scene'), 'opacity')).toBe('1');
   });
 
@@ -147,13 +147,13 @@ describe('upload animations (CSS)', () => {
   it('audio: bars are drawn from dots, and stop breathing', () => {
     expect(decl(uploading('audio', 'bar'), 'transform')).toBe('scaleY(calc(0.1 + var(--lit) * 0.9))');
     expect(decl(uploading('audio', 'bar'), 'animation')).toBe('none');
-    expect(decl(uploading('audio', 'bar'), 'fill')).toContain('var(--blok-color-accent)');
+    expect(decl(uploading('audio', 'bar'), 'fill')).toContain('var(--blok-blue-icon-accent)');
   });
 
   it('file: the text steps aside, the pieces fill in, and the sheets stay where they are', () => {
     expect(decl(uploading('file', 'line--write'), 'transform')).toBe('none');
     expect(decl(uploading('file', 'chunk'), 'transform')).toBe('scale(calc(0.45 + var(--lit) * 0.55))');
-    expect(decl(uploading('file', 'chunk'), 'fill')).toContain('var(--blok-color-accent)');
+    expect(decl(uploading('file', 'chunk'), 'fill')).toContain('var(--blok-blue-icon-accent)');
     expect(decl(uploading('file', 'chunks'), 'opacity')).toContain('var(--p)');
     expect(decl(uploading('file', 'page-text'), 'opacity')).toContain('var(--p)');
     expect(decl((s) => s.includes('[data-uploading]') && /sheet--(back|mid)/.test(s), 'transform')).toBe('');

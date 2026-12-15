@@ -298,7 +298,7 @@ describe('UI module — mutants', () => {
         'z-1',
         'data-[blok-dragging=true]:cursor-grabbing',
         '[&_svg]:max-h-full',
-        '[&_::selection]:bg-selection-inline',
+        '[&_::selection]:bg-blue-fill-text-selection-overlay',
         PLACEHOLDER_CLASS_A,
         PLACEHOLDER_CLASS_B,
       ]) {
@@ -347,7 +347,7 @@ describe('UI module — mutants', () => {
       expect(wrapper.getAttribute('data-blok-toolbar-hidden')).toBe('');
       expect(wrapper.getAttribute('data-blok-native-selection')).toBe('');
       // nativeSelection opt-out removes the ::selection utility from the class list
-      expect(wrapper.classList.contains('[&_::selection]:bg-selection-inline')).toBe(false);
+      expect(wrapper.classList.contains('[&_::selection]:bg-blue-fill-text-selection-overlay')).toBe(false);
       expect(wrapper.className).not.toContain('Stryker was here');
     });
 

@@ -61,7 +61,7 @@ describe('brand mark as an app icon tile', () => {
     await vi.waitFor(() => expect(mark?.querySelector('[data-brand="youtube"]')).not.toBeNull());
 
     expect(mark?.getAttribute('data-brand-tone')).toBe('dark');
-    expect(mark?.style.getPropertyValue('--blok-brand-mark-color')).toBe('#FF0000');
+    expect(mark?.style.getPropertyValue('--_blok-brand-mark-color')).toBe('#FF0000');
   });
 
   it('leaves a full-colour mark element without a tile', async () => {

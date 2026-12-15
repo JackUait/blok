@@ -601,11 +601,11 @@ describe('PopoverItemDefault — setFocused / toggleHidden', () => {
 
     item.setFocused(true);
     expect(root.getAttribute(DATA_ATTR.focused)).toBe('true');
-    expect(root.classList.contains('bg-item-focus-bg!')).toBe(true);
+    expect(root.classList.contains('bg-fill-hover-overlay!')).toBe(true);
 
     item.setFocused(false);
     expect(root.hasAttribute(DATA_ATTR.focused)).toBe(false);
-    expect(root.classList.contains('bg-item-focus-bg!')).toBe(false);
+    expect(root.classList.contains('bg-fill-hover-overlay!')).toBe(false);
   });
 
   it('applies and removes the hidden attribute and collapse classes', () => {
@@ -731,7 +731,7 @@ describe('PopoverItemDefault — confirmation flow', () => {
     expect(item.isConfirmationStateEnabled).toBe(true);
     expect(item.confirmationTitle).toBe('Sure about it?');
     expect(root.getAttribute(DATA_ATTR.popoverItemConfirmation)).toBe('true');
-    expect(root.classList.contains('bg-item-confirm-bg!')).toBe(true);
+    expect(root.classList.contains('bg-red-fill-button!')).toBe(true);
     expect(root.classList.contains('text-white!')).toBe(true);
     expect(el(root, 'popover-item-title').textContent).toBe('Sure about it?');
     expect(el(root, 'popover-item-icon').innerHTML).toContain('data-icon="beta"');
@@ -744,7 +744,7 @@ describe('PopoverItemDefault — confirmation flow', () => {
     expect(item.isConfirmationStateEnabled).toBe(false);
     expect(item.confirmationTitle).toBeUndefined();
     expect(root.hasAttribute(DATA_ATTR.popoverItemConfirmation)).toBe(false);
-    expect(root.classList.contains('bg-item-confirm-bg!')).toBe(false);
+    expect(root.classList.contains('bg-red-fill-button!')).toBe(false);
     expect(el(root, 'popover-item-title').textContent).toBe('Delete page');
     expect(el(root, 'popover-item-icon').innerHTML).toContain('data-icon="alpha"');
     // The restore must CLEAR the confirmation markup first — a prepended

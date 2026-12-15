@@ -16,7 +16,7 @@ import { UI } from '../../../../../src/components/modules/ui';
 import type { BlokConfig } from '../../../../../types';
 
 const NATIVE_SELECTION_ATTR = 'data-blok-native-selection';
-const SELECTION_UTILITY_CLASS = '[&_::selection]:bg-selection-inline';
+const SELECTION_UTILITY_CLASS = '[&_::selection]:bg-blue-fill-text-selection-overlay';
 
 const makeWrapper = (configOverrides: Partial<BlokConfig> = {}): HTMLElement => {
   const holder = document.createElement('div');

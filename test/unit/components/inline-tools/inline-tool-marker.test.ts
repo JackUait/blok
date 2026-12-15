@@ -137,7 +137,7 @@ describe('MarkerInlineTool', () => {
       const mark = container.querySelector('mark');
 
       expect(mark).not.toBeNull();
-      expect(mark?.style.color).toBe('var(--blok-color-red-text)');
+      expect(mark?.style.color).toBe('var(--blok-red-text-soft)');
       expect(mark?.textContent).toBe('hello');
     });
 
@@ -199,7 +199,7 @@ describe('MarkerInlineTool', () => {
       const updatedMark = container.querySelector('mark');
 
       expect(updatedMark).not.toBeNull();
-      expect(updatedMark?.style.color).toBe('var(--blok-color-green-text)');
+      expect(updatedMark?.style.color).toBe('var(--blok-green-text-soft)');
       expect(updatedMark?.style.backgroundColor).toBe('transparent');
     });
 
@@ -231,7 +231,7 @@ describe('MarkerInlineTool', () => {
       const mark = container.querySelector('mark');
 
       expect(mark).not.toBeNull();
-      expect(mark?.style.backgroundColor).toBe('var(--blok-color-orange-bg)');
+      expect(mark?.style.backgroundColor).toBe('var(--blok-orange-fill-soft-overlay)');
     });
 
     it('sets transparent bg on nested marks that keep text color when applying new background', () => {
@@ -296,7 +296,7 @@ describe('MarkerInlineTool', () => {
       const outerMark = container.querySelector('mark');
 
       expect(outerMark).not.toBeNull();
-      expect(outerMark?.style.color).toBe('var(--blok-color-blue-text)');
+      expect(outerMark?.style.color).toBe('var(--blok-blue-text-soft)');
     });
 
     it('only colors the selected portion when selection is a subset of an existing mark', () => {
@@ -334,7 +334,7 @@ describe('MarkerInlineTool', () => {
       expect(marks[0].style.color).toBe('rgb(212, 76, 71)');
       expect(marks[0].style.backgroundColor).toBe('transparent');
       expect(marks[1].textContent).toBe('World');
-      expect(marks[1].style.color).toBe('var(--blok-color-green-text)');
+      expect(marks[1].style.color).toBe('var(--blok-green-text-soft)');
       expect(marks[1].style.backgroundColor).toBe('transparent');
     });
 
@@ -370,7 +370,7 @@ describe('MarkerInlineTool', () => {
       // "Hello" with new color, " World" with original color
       expect(marks.length).toBe(2);
       expect(marks[0].textContent).toBe('Hello');
-      expect(marks[0].style.backgroundColor).toBe('var(--blok-color-blue-bg)');
+      expect(marks[0].style.backgroundColor).toBe('var(--blok-blue-fill-soft-overlay)');
       expect(marks[1].textContent).toBe(' World');
       expect(marks[1].style.backgroundColor).toBe('rgb(251, 236, 221)');
     });
@@ -727,7 +727,7 @@ describe('MarkerInlineTool', () => {
       );
 
       expect(swatch).not.toBeNull();
-      expect(swatch?.querySelector<HTMLElement>('span')?.style.backgroundColor).toBe('var(--blok-popover-bg)');
+      expect(swatch?.querySelector<HTMLElement>('span')?.style.backgroundColor).toBe('var(--blok-popover-fill)');
     });
 
     it('renders background-mode tiles with their preset background color', () => {
@@ -797,7 +797,7 @@ describe('MarkerInlineTool', () => {
       expect(updatedMark).not.toBeNull();
       expect(container.querySelectorAll('mark').length).toBe(1);
       expect(updatedMark?.style.color).toBe('rgb(212, 76, 71)');
-      expect(updatedMark?.style.backgroundColor).toBe('var(--blok-color-blue-bg)');
+      expect(updatedMark?.style.backgroundColor).toBe('var(--blok-blue-fill-soft-overlay)');
     });
 
     it('applies text color to text that already has background color', () => {
@@ -816,7 +816,7 @@ describe('MarkerInlineTool', () => {
 
       expect(updatedMark).not.toBeNull();
       expect(container.querySelectorAll('mark').length).toBe(1);
-      expect(updatedMark?.style.color).toBe('var(--blok-color-green-text)');
+      expect(updatedMark?.style.color).toBe('var(--blok-green-text-soft)');
       expect(updatedMark?.style.backgroundColor).toBe('rgb(251, 236, 221)');
     });
 
@@ -835,7 +835,7 @@ describe('MarkerInlineTool', () => {
       const updatedMark = container.querySelector('mark');
 
       expect(updatedMark).not.toBeNull();
-      expect(updatedMark?.style.color).toBe('var(--blok-color-blue-text)');
+      expect(updatedMark?.style.color).toBe('var(--blok-blue-text-soft)');
       expect(updatedMark?.style.backgroundColor).toBe('rgb(251, 236, 221)');
     });
 
@@ -855,7 +855,7 @@ describe('MarkerInlineTool', () => {
 
       expect(updatedMark).not.toBeNull();
       expect(updatedMark?.style.color).toBe('rgb(212, 76, 71)');
-      expect(updatedMark?.style.backgroundColor).toBe('var(--blok-color-purple-bg)');
+      expect(updatedMark?.style.backgroundColor).toBe('var(--blok-purple-fill-soft-overlay)');
     });
 
     it('preserves background color when splitting mark with new text color on partial selection', () => {
@@ -881,7 +881,7 @@ describe('MarkerInlineTool', () => {
 
       // "World" gets new text color, keeps original background
       expect(marks[1].textContent).toBe('World');
-      expect(marks[1].style.color).toBe('var(--blok-color-green-text)');
+      expect(marks[1].style.color).toBe('var(--blok-green-text-soft)');
       expect(marks[1].style.backgroundColor).toBe('rgb(251, 236, 221)');
     });
 
@@ -909,7 +909,7 @@ describe('MarkerInlineTool', () => {
       // "World" keeps original text color, gets new background
       expect(marks[1].textContent).toBe('World');
       expect(marks[1].style.color).toBe('rgb(212, 76, 71)');
-      expect(marks[1].style.backgroundColor).toBe('var(--blok-color-blue-bg)');
+      expect(marks[1].style.backgroundColor).toBe('var(--blok-blue-fill-soft-overlay)');
     });
 
     it('splits into three segments preserving both styles on before and after portions', () => {
@@ -936,7 +936,7 @@ describe('MarkerInlineTool', () => {
 
       // "World" — new text color, original background
       expect(marks[1].textContent).toBe('World');
-      expect(marks[1].style.color).toBe('var(--blok-color-green-text)');
+      expect(marks[1].style.color).toBe('var(--blok-green-text-soft)');
       expect(marks[1].style.backgroundColor).toBe('rgb(251, 236, 221)');
 
       // " End" — original styles
@@ -983,7 +983,7 @@ describe('MarkerInlineTool', () => {
       const mark = container.querySelector('mark');
 
       expect(mark).not.toBeNull();
-      expect(mark?.style.color).toBe('var(--blok-color-red-text)');
+      expect(mark?.style.color).toBe('var(--blok-red-text-soft)');
       expect(mark?.style.backgroundColor).toBe('transparent');
 
       // Now remove text color — mark should be fully unwrapped
@@ -1122,7 +1122,7 @@ describe('MarkerInlineTool', () => {
       // selection ("He" and "ld") preserves its original mark color
       const allMarks = container.querySelectorAll('mark');
       const greenMark = Array.from(allMarks).find(
-        (m) => m.style.color === 'var(--blok-color-green-text)'
+        (m) => m.style.color === 'var(--blok-green-text-soft)'
       );
 
       expect(greenMark).not.toBeUndefined();
@@ -1201,8 +1201,8 @@ describe('MarkerInlineTool', () => {
 
       expect(finalMark).not.toBeNull();
       expect(container.querySelectorAll('mark').length).toBe(1);
-      expect(finalMark?.style.color).toBe('var(--blok-color-red-text)');
-      expect(finalMark?.style.backgroundColor).toBe('var(--blok-color-blue-bg)');
+      expect(finalMark?.style.color).toBe('var(--blok-red-text-soft)');
+      expect(finalMark?.style.backgroundColor).toBe('var(--blok-blue-fill-soft-overlay)');
       expect(finalMark?.textContent).toBe('hello');
     });
 
@@ -1233,8 +1233,8 @@ describe('MarkerInlineTool', () => {
 
       expect(finalMark).not.toBeNull();
       expect(container.querySelectorAll('mark').length).toBe(1);
-      expect(finalMark?.style.color).toBe('var(--blok-color-purple-text)');
-      expect(finalMark?.style.backgroundColor).toBe('var(--blok-color-red-bg)');
+      expect(finalMark?.style.color).toBe('var(--blok-purple-text-soft)');
+      expect(finalMark?.style.backgroundColor).toBe('var(--blok-red-fill-soft-overlay)');
       expect(finalMark?.textContent).toBe('hello');
     });
 
@@ -1319,7 +1319,7 @@ describe('MarkerInlineTool', () => {
 
         const yellowTextSwatch = pickerEl.querySelector<HTMLElement>('[data-blok-testid="marker-swatch-color-yellow"]');
 
-        expect(yellowTextSwatch?.querySelector<HTMLElement>('span')?.style.backgroundColor).toBe('var(--blok-popover-bg)');
+        expect(yellowTextSwatch?.querySelector<HTMLElement>('span')?.style.backgroundColor).toBe('var(--blok-popover-fill)');
       } finally {
         document.body.removeChild(pickerEl);
       }
@@ -1378,7 +1378,7 @@ describe('MarkerInlineTool', () => {
 
       const mark = container.querySelector('mark') as HTMLElement;
 
-      expect(mark.style.getPropertyValue('color')).toBe('var(--blok-color-red-text)');
+      expect(mark.style.getPropertyValue('color')).toBe('var(--blok-red-text-soft)');
     });
 
     it('stores CSS var for background color', () => {
@@ -1398,7 +1398,7 @@ describe('MarkerInlineTool', () => {
 
       const mark = container.querySelector('mark') as HTMLElement;
 
-      expect(mark.style.getPropertyValue('background-color')).toBe('var(--blok-color-red-bg)');
+      expect(mark.style.getPropertyValue('background-color')).toBe('var(--blok-red-fill-soft-overlay)');
     });
 
     it('falls back to raw value when hex is not parseable', () => {
@@ -1421,14 +1421,14 @@ describe('MarkerInlineTool', () => {
       // #ff0000 maps to 'red' so it WILL get a CSS var — use an actually unmappable value
       // The fallback path can be tested by mocking mapToNearestPresetName returning null,
       // but since we can't easily do that here, just verify the happy path works
-      expect(mark.style.getPropertyValue('color')).toBe('var(--blok-color-red-text)');
+      expect(mark.style.getPropertyValue('color')).toBe('var(--blok-red-text-soft)');
     });
   });
 
   describe('detectSelectionColor — resolves CSS vars via getComputedStyle', () => {
     it('passes resolved hex (not raw CSS var string) to picker setActiveColor', () => {
       // Simulate a migrated mark whose inline style is a CSS var
-      container.innerHTML = '<mark style="color:var(--blok-color-red-text); background-color:transparent">hello</mark>';
+      container.innerHTML = '<mark style="color:var(--blok-red-text-soft); background-color:transparent">hello</mark>';
       const mark = container.querySelector('mark') as HTMLElement;
       const textNode = mark.firstChild as Text;
 
@@ -1467,7 +1467,7 @@ describe('MarkerInlineTool', () => {
 
       config.children.onOpen();
 
-      // Before the fix: setActiveColor is called with 'var(--blok-color-red-text)' → assertion fails
+      // Before the fix: setActiveColor is called with 'var(--blok-red-text-soft)' → assertion fails
       // After the fix: getComputedStyle resolves the var, setActiveColor receives 'rgb(212, 76, 71)'
       expect(setActiveColorSpy).toHaveBeenCalledWith('rgb(212, 76, 71)', 'color');
     });
@@ -1476,7 +1476,7 @@ describe('MarkerInlineTool', () => {
       // Background-only mark: no explicit color, only background-color set via CSS var.
       // The regression: getComputedStyle('color') returns the inherited text color (truthy)
       // so the function incorrectly returns the inherited text color instead of the bg color.
-      container.innerHTML = '<mark style="background-color:var(--blok-color-red-bg)">hello</mark>';
+      container.innerHTML = '<mark style="background-color:var(--blok-red-fill-soft-overlay)">hello</mark>';
       const mark = container.querySelector('mark') as HTMLElement;
       const textNode = mark.firstChild as Text;
 
@@ -1532,7 +1532,7 @@ describe('MarkerInlineTool', () => {
     it('highlights both text and background swatches when mark has both colors applied', () => {
       // Mark with both text and background colors — both should be active in the picker.
       // The regression: detectSelectionColor() returned only text (preferred), making bg look "gone".
-      container.innerHTML = '<mark style="color:var(--blok-color-red-text); background-color:var(--blok-color-orange-bg)">hello</mark>';
+      container.innerHTML = '<mark style="color:var(--blok-red-text-soft); background-color:var(--blok-orange-fill-soft-overlay)">hello</mark>';
       const mark = container.querySelector('mark') as HTMLElement;
       const textNode = mark.firstChild as Text;
 
@@ -1752,7 +1752,7 @@ describe('MarkerInlineTool', () => {
       const rect = markerBtn.querySelector<SVGRectElement>('svg rect');
 
       expect(markerBtn.style.backgroundColor).toBe('');
-      expect(rect?.style.fill).toBe('var(--blok-swatch-neutral-bg)');
+      expect(rect?.style.fill).toBe('var(--blok-fill-strong)');
     });
 
     it('fills the roller head with the neutral swatch after clicking a text color swatch', () => {
@@ -1768,7 +1768,7 @@ describe('MarkerInlineTool', () => {
 
       const rect = markerBtn.querySelector<SVGRectElement>('svg rect');
 
-      expect(rect?.style.fill).toBe('var(--blok-swatch-neutral-bg)');
+      expect(rect?.style.fill).toBe('var(--blok-fill-strong)');
       expect(markerBtn.style.backgroundColor).toBe('');
     });
   });

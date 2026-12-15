@@ -63,7 +63,7 @@ describe('core icon size wiring', () => {
     const text = source('shared/color-picker.ts');
 
     expect(assigns(text, 'check')).toEqual(['IconCheck16']);
-    expect(text).toContain("'flex size-4 shrink-0 text-text-primary [&>svg]:size-full'");
+    expect(text).toContain("'flex size-4 shrink-0 text-icon [&>svg]:size-full'");
   });
 
   it('the Ask AI toggle is the 16 chevron at 16px', () => {

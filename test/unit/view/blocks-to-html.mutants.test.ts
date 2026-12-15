@@ -57,7 +57,7 @@ const doc = (blocks: OutputBlockData[]): OutputData => ({ blocks });
 
 /** The core's holder → content scaffolding, emitted only under `classes`. */
 const holderOpen = (type: string): string => `<div data-blok-element data-blok-component="${type}" class="relative opacity-100 first:mt-0 last:mb-0 `
-  + '[&amp;_a]:cursor-pointer [&amp;_a]:underline [&amp;_a]:text-link [&amp;_b]:font-bold [&amp;_i]:italic">'
+  + '[&amp;_a]:cursor-pointer [&amp;_a]:underline [&amp;_a]:text-blue-text-link [&amp;_b]:font-bold [&amp;_i]:italic">'
   + '<div data-blok-element-content class="relative mx-auto transition-colors duration-150 ease-out max-w-blok-content">';
 
 /**
@@ -111,7 +111,7 @@ describe('blocksToHtml — output-exact renderer contracts', () => {
 
       expect(html).toBe(scaffolded('divider', 
         '<div class="py-1.5 px-0.5 leading-[1px]">'
-        + '<hr class="border-t border-(--blok-border-primary) border-b-0 border-l-0 border-r-0"></div>'
+        + '<hr class="border-t border-(--blok-line-overlay) border-b-0 border-l-0 border-r-0"></div>'
       ));
     });
 

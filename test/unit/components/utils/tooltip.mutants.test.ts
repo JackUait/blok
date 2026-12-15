@@ -147,7 +147,7 @@ describe('Tooltip utility — mutation coverage', () => {
         'z-overlay',
         'top-0',
         'left-0',
-        'bg-tooltip-bg',
+        'bg-fill-accent',
         'opacity-0',
         'data-[blok-tooltip-surface]:bg-transparent',
         'data-[blok-tooltip-surface]:shadow-none',
@@ -162,7 +162,7 @@ describe('Tooltip utility — mutation coverage', () => {
       expect(Array.from(content?.classList ?? [])).toEqual([
         'px-[8px]',
         'py-[5px]',
-        'text-tooltip-font',
+        'text-text-on-accent',
         'text-xs',
         'text-center',
         'leading-[16.8px]',

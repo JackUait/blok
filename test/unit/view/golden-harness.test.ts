@@ -26,9 +26,9 @@
  * - class, data- and aria- attributes and other editor scaffolding are stripped;
  *   semantic attributes (href, target, rel, style, src, alt, colspan, …) are
  *   kept and compared.
- * - Marker colors: the editor canonicalizes raw rgb() colors to
- *   `var(--blok-color-*)` tokens on render, so fixtures store the canonical
- *   token form (what a real save produces).
+ * - Marker colors: the editor canonicalizes raw rgb() colors and the old
+ *   `var(--blok-color-*)` names to today's preset tokens on render. The
+ *   paragraph fixture stores the old form, so the view must upgrade it too.
  *
  * Tools compared: paragraph, header (incl. toggleable), quote, code, divider,
  * list (unordered/nested/ordered/checklist), callout, toggle,
@@ -465,7 +465,7 @@ const EDIT_CHROME_CLASSES = new Set<string>([
   'flex-1',
   'min-w-0',
   /** Caret colour: a static render has no caret. */
-  'caret-text-primary',
+  'caret-text',
   /**
    * The editor hides a closed toggle's children with `hidden`; the view uses a
    * `<details>` without `open`, which hides them natively. Same outcome, and
@@ -741,8 +741,8 @@ describe('golden harness: view renderer vs live editor', () => {
     ]);
 
     /** The colored mark must survive on BOTH sides (guards against a vacuous both-stripped pass). */
-    expect(redactor.querySelector('mark')?.getAttribute('style')).toContain('--blok-color-red-bg');
-    expect(viewRoot.querySelector('mark')?.getAttribute('style')).toContain('--blok-color-red-bg');
+    expect(redactor.querySelector('mark')?.getAttribute('style')).toContain('--blok-red-fill-soft-overlay');
+    expect(viewRoot.querySelector('mark')?.getAttribute('style')).toContain('--blok-red-fill-soft-overlay');
   }, 60_000);
 
   it('header: levels render with matching inline content', async () => {
@@ -968,7 +968,7 @@ describe('golden harness: sanitize composition end-to-end', () => {
     expect(view).toBe(editor);
 
     /** Both sides kept the mark with ONLY the color style (position: fixed stripped). */
-    expect(editor).toContain('<mark style="background-color: var(--blok-color-red-bg)">');
+    expect(editor).toContain('<mark style="background-color: var(--blok-red-fill-soft-overlay)">');
     /** Neither side let the payloads through. */
     for (const fragment of [editor, view]) {
       expect(fragment).not.toContain('onerror');

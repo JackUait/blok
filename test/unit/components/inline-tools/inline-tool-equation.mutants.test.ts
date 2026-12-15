@@ -428,7 +428,7 @@ describe('the popover markup', () => {
       // `input.type` reads back as 'text' even when the IDL is set to '', so the
       // content attribute is the only witness that 'text' was actually written.
       expect(input.getAttribute('type')).toBe('text');
-      expect(input.className).toBe('flex-1 min-w-0 m-0 p-0 font-mono text-sm leading-[22px] text-text-primary bg-transparent border-0 outline-hidden appearance-none placeholder:text-gray-text');
+      expect(input.className).toBe('flex-1 min-w-0 m-0 p-0 font-mono text-sm leading-[22px] text-text bg-transparent border-0 outline-hidden appearance-none placeholder:text-text-off-overlay');
       expect(preview.className).toBe('sr-only');
       expect(preview.getAttribute('data-blok-equation-preview')).toBe('');
     });

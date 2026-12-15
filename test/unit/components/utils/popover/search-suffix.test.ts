@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { PopoverDesktop } from '../../../../../src/components/utils/popover/popover-desktop';
 import { resolveThemed } from '../../../styles/helpers/notion-color';
@@ -133,24 +131,18 @@ describe('popover search tie-break', () => {
 });
 
 describe('the "· Database" suffix ink (research/28 §1b light, research/30 B4 dark)', () => {
-  const colors = readFileSync(resolve(__dirname, '../../../../../src/styles/colors.css'), 'utf-8');
-
-  it('paints the suffix with its own token', () => {
+  it('paints the suffix with the faint text token', () => {
     const popover = new PopoverDesktop({ searchable: true, items: [item({ title: 'Table view', name: 'tableView', searchSuffix: 'Database' })] });
 
-    expect(suffixOf(popover, 'tableView')?.className).toContain('[color:var(--blok-popover-search-suffix-text)]');
+    expect(suffixOf(popover, 'tableView')?.className).toContain('[color:var(--blok-text-faint)]');
   });
 
-  it('is rgb(161, 158, 153) in light and rgb(125, 122, 117) in both dark blocks', () => {
-    const values = [...colors.matchAll(/--blok-popover-search-suffix-text:\s*([^;]+);/g)].map((match) => match[1]);
-
-    expect(resolveThemed(values)).toEqual([ 'rgb(161, 158, 153)', 'rgb(125, 122, 117)', 'rgb(125, 122, 117)' ]);
+  it('is rgb(112, 111, 108) in light and rgb(155, 154, 151) in both dark blocks', () => {
+    expect(resolveThemed(Array(3).fill('var(--blok-text-faint)'))).toEqual([ 'rgb(112, 111, 108)', 'rgb(155, 154, 151)', 'rgb(155, 154, 151)' ]);
   });
 });
 
 describe('the "/" row text in Notion\'s size and dark ink (research/28 §1b, research/30 B4)', () => {
-  const colors = readFileSync(resolve(__dirname, '../../../../../src/styles/colors.css'), 'utf-8');
-  const popoverCss = readFileSync(resolve(__dirname, '../../../../../src/styles/popover-animation.css'), 'utf-8');
 
   it('sets the suffix in 14px', () => {
     const popover = new PopoverDesktop({ searchable: true, items: [item({ title: 'Table view', name: 'tableView', searchSuffix: 'Database' })] });
@@ -159,26 +151,21 @@ describe('the "/" row text in Notion\'s size and dark ink (research/28 §1b, res
     expect(suffixOf(popover, 'tableView')?.className).not.toContain('text-[13px]');
   });
 
-  it('paints a row label with its own token, rgb(240, 239, 237) in both dark blocks', () => {
+  it('paints a row label with the main text token, rgb(240, 239, 237) in both dark blocks', () => {
     const popover = new PopoverDesktop({ items: [item({ title: 'Text', name: 'text' })] });
     const classes = row(popover, 'text')?.className.split(' ') ?? [];
-    const values = [...popoverCss.matchAll(/--blok-popover-item-label-text:\s*([^;]+);/g)].map((match) => match[1]);
 
-    expect(classes).toContain('text-popover-item-label');
-    expect(classes).not.toContain('text-text-primary');
-    // The third is the block menu's quiet look, which sets its own label ink.
-    expect(values).toEqual([ 'rgb(240, 239, 237)', 'rgb(240, 239, 237)', 'var(--blok-block-menu-label)' ]);
-    // Light has no value of its own, so it follows --blok-text-primary where the host sets it.
-    expect(colors).toContain('--color-popover-item-label: var(--blok-popover-item-label-text, var(--blok-text-primary));');
+    expect(classes).toContain('text-text');
+    expect(resolveThemed(Array(3).fill('var(--blok-text)'))).toEqual([ 'rgb(44, 44, 43)', 'rgb(240, 239, 237)', 'rgb(240, 239, 237)' ]);
   });
 
   it('gives a selected row the same ink as an unselected one, on the gray fill', () => {
     const popover = new PopoverDesktop({ items: [item({ title: 'Text', name: 'text', isActive: true })] });
     const classes = row(popover, 'text')?.className.split(' ') ?? [];
 
-    expect(classes).toContain('data-blok-popover-item-active:text-popover-item-label');
-    expect(classes).not.toContain('data-blok-popover-item-active:text-icon-active-text');
-    expect(classes).toContain('data-blok-popover-item-active:bg-icon-active-bg');
+    expect(classes).toContain('text-text');
+    expect(classes).toContain('data-blok-popover-item-active:text-text');
+    expect(classes).toContain('data-blok-popover-item-active:bg-fill-hover-overlay');
   });
 
   it('still turns a destructive row red and a disabled row gray', () => {
@@ -191,8 +178,8 @@ describe('the "/" row text in Notion\'s size and dark ink (research/28 §1b, res
     const destructive = row(popover, 'delete')?.className.split(' ') ?? [];
     const disabled = row(popover, 'off')?.className.split(' ') ?? [];
 
-    expect(destructive).toContain('[&[data-blok-popover-item-destructive][data-blok-focused="true"]]:text-item-destructive-text');
-    expect(disabled).toContain('text-text-secondary');
-    expect(disabled).not.toContain('text-popover-item-label');
+    expect(destructive).toContain('[&[data-blok-popover-item-destructive][data-blok-focused="true"]]:text-red-text-destructive');
+    expect(disabled).toContain('text-text-off');
+    expect(disabled).not.toContain('text-text');
   });
 });

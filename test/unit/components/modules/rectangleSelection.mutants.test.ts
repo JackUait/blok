@@ -705,7 +705,7 @@ describe('RectangleSelection — surviving mutants', () => {
       expect([ ...h.overlayRectangle.classList ]).toEqual([
         'absolute',
         'pointer-events-none',
-        'bg-selection-highlight',
+        'bg-blue-fill-selection-overlay',
         'border',
         'border-transparent',
       ]);

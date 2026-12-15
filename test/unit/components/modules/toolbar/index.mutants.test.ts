@@ -2506,7 +2506,7 @@ describe('Toolbar callout adaptation', () => {
     h.toolbar.moveAndOpen(child);
 
     const wrapper = h.intern.nodes.wrapper;
-    expect(wrapper?.style.getPropertyValue('--blok-bg-light')).toContain('rgb(9, 9, 9)');
+    expect(wrapper?.style.getPropertyValue('--_blok-bg-light')).toContain('rgb(9, 9, 9)');
   });
 
   it('drops the background variable when the parent callout paints no background', () => {
@@ -2519,7 +2519,7 @@ describe('Toolbar callout adaptation', () => {
     h.toolbar.moveAndOpen(child);
 
     const wrapper = h.intern.nodes.wrapper;
-    expect(wrapper?.style.getPropertyValue('--blok-bg-light')).toBe('');
+    expect(wrapper?.style.getPropertyValue('--_blok-bg-light')).toBe('');
   });
 
   it('drops the background variable when the callout plugin content is unreadable', () => {
@@ -2534,7 +2534,7 @@ describe('Toolbar callout adaptation', () => {
     expect(() => h.toolbar.moveAndOpen(child)).not.toThrow();
 
     const wrapper = h.intern.nodes.wrapper;
-    expect(wrapper?.style.getPropertyValue('--blok-bg-light')).toBe('');
+    expect(wrapper?.style.getPropertyValue('--_blok-bg-light')).toBe('');
   });
 
   it('keeps the background variable off a plain block', () => {
@@ -2544,7 +2544,7 @@ describe('Toolbar callout adaptation', () => {
     h.toolbar.moveAndOpen(blockA);
 
     const wrapper = h.intern.nodes.wrapper;
-    expect(wrapper?.style.getPropertyValue('--blok-bg-light')).toBe('');
+    expect(wrapper?.style.getPropertyValue('--_blok-bg-light')).toBe('');
   });
 
   it('hides both buttons over the emoji of a callout first child', () => {

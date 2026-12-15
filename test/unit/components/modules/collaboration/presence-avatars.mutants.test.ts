@@ -33,7 +33,7 @@ const FACE_ATTR = 'data-blok-presence-face';
 const OVERFLOW_ATTR = 'data-blok-presence-face-overflow';
 const INITIALS_ATTR = 'data-blok-presence-initials';
 const GLYPH_ATTR = 'data-blok-presence-glyph';
-const COLOR_PROPERTY = '--blok-presence-color';
+const COLOR_PROPERTY = '--_blok-presence-color';
 
 const COLOR = '#0b6e99';
 

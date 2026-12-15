@@ -1,6 +1,6 @@
 /**
  * Invariant: pasted clipboard payloads must NOT introduce a spurious gray
- * background (`var(--blok-color-gray-bg)`) onto every block.
+ * background (`var(--blok-gray-fill-soft-overlay)`) onto every block.
  *
  * Regression target: when the page background-color (white in light mode,
  * near-black in dark mode) leaks through the paste pipeline as a
@@ -14,7 +14,7 @@
  * clipboard payloads (Google Docs, browser native contenteditable in
  * light + dark mode, already-bad HTML, Notion). Any payload that did not
  * carry an explicit gray-toned highlight in its source must produce
- * block content free of `var(--blok-color-gray-bg)` after `migrateMarkColors`.
+ * block content free of `var(--blok-gray-fill-soft-overlay)` after `migrateMarkColors`.
  *
  * As a positive control, a payload with a genuine gray highlight
  * (`background-color: #f1f1ef`) MUST be preserved as gray.
@@ -319,7 +319,7 @@ const fixtures: Array<{ name: string; html: string; allowGrayBg: boolean }> = [
   {
     /**
      * POSITIVE CONTROL — explicit gray highlight that the user actually
-     * picked. This MUST survive as `var(--blok-color-gray-bg)`.
+     * picked. This MUST survive as `var(--blok-gray-fill-soft-overlay)`.
      */
     name: 'Genuine gray highlight (positive control)',
     html: '<p>before <mark style="background-color: #f1f1ef;">user-picked gray</mark> after</p>',
@@ -346,9 +346,9 @@ describe('paste invariant: no spurious gray background', () => {
       /**
        * Positive control — when the source HTML carried an explicit
        * gray-toned highlight, the migration MUST emit
-       * `var(--blok-color-gray-bg)` on the surviving <mark>.
+       * `var(--blok-gray-fill-soft-overlay)` on the surviving <mark>.
        */
-      expect(container.innerHTML).toContain('--blok-color-gray-bg');
+      expect(container.innerHTML).toContain('--blok-gray-fill-soft-overlay');
 
       const marks = container.querySelectorAll('mark');
 
@@ -366,7 +366,7 @@ describe('paste invariant: no spurious gray background', () => {
        * anywhere. If it does, a default page background leaked through
        * the pipeline and got mapped onto the achromatic gray preset.
        */
-      expect(container.innerHTML).not.toContain('--blok-color-gray-bg');
+      expect(container.innerHTML).not.toMatch(/--blok-(color-gray-bg|gray-fill)/);
 
       /**
        * Defensive secondary check — even if a future migration uses a

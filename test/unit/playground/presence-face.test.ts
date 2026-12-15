@@ -66,7 +66,7 @@ describe('playground presence face', () => {
   it('hands a nameless participant colour to the stylesheet, which washes the face with it', () => {
     const face = buildPresenceFace(participant({ color: '#6940a5' }));
 
-    expect(face.style.getPropertyValue('--blok-presence-color')).toBe('#6940a5');
+    expect(face.style.getPropertyValue('--_blok-presence-color')).toBe('#6940a5');
     // An inline background would beat the wash presence.css paints.
     expect(face.style.background).toBe('');
   });

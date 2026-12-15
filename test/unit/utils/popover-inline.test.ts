@@ -205,7 +205,7 @@ describe('PopoverInline', () => {
 
       const container = popover.getElement().querySelector<HTMLElement>(`[${DATA_ATTR.popoverContainer}]`);
 
-      expect(container?.style.boxShadow).toBe('var(--blok-inline-toolbar-shadow)');
+      expect(container?.style.boxShadow).toBe('var(--blok-shadow-outline-lg)');
       expect(container?.className).not.toMatch(/(^|\s)rounded/);
       expect(container?.className).toContain('px-(--blok-space-2)');
       expect(container?.className).toContain('pt-(--blok-space-1-5)');
@@ -236,7 +236,7 @@ describe('PopoverInline', () => {
       const chevron = convert?.querySelector('[data-blok-testid="popover-item-chevron-right"]');
 
       expect(title?.className).not.toContain('font-medium');
-      expect(chevron?.className).toContain('text-text-secondary');
+      expect(chevron?.className).toContain('text-icon-soft');
     });
 
     it('restores the fixed icon box on the current-block icon, with no chip behind it', () => {
@@ -283,7 +283,7 @@ describe('PopoverInline', () => {
       expect(chevron?.className).toContain('transition-transform');
       expect(chevron?.className).toContain('can-hover:group-hover/convert:translate-x-0.5');
       expect(chevron?.className).toContain('group-data-[blok-popover-item-children-open]/convert:translate-x-0.5');
-      expect(chevron?.className).toContain('group-data-[blok-popover-item-children-open]/convert:text-text-primary');
+      expect(chevron?.className).toContain('group-data-[blok-popover-item-children-open]/convert:text-icon');
     });
 
     it('points the convert chevron sideways, toward the submenu beside the card', () => {

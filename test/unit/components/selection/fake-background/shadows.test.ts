@@ -88,13 +88,13 @@ describe('FakeBackgroundShadows', () => {
 
       const boxShadow = wrapper.style.boxShadow;
 
-      expect(boxShadow).toContain('var(--blok-selection-inline');
+      expect(boxShadow).toContain('var(--blok-blue-fill-text-selection-overlay');
     });
 
     it('sources the highlight from the native-selection token so it matches the user selection exactly', () => {
       // Regression: the fake background (shown while focus is in a Link/Equation
       // menu input) used a faint hardcoded rgba(0, 0, 0, 0.08), which read as "no
-      // highlight". It must come from --blok-selection-inline — the SAME token
+      // highlight". It must come from --blok-blue-fill-text-selection-overlay — the SAME token
       // the native ::selection uses — so the highlight is exactly the colour the
       // user already sees and can never drift back to an invisible literal.
       const parent = createParentWithLineHeight('24px');
@@ -108,7 +108,7 @@ describe('FakeBackgroundShadows', () => {
 
       const boxShadow = wrapper.style.boxShadow;
 
-      expect(boxShadow).toContain('var(--blok-selection-inline');
+      expect(boxShadow).toContain('var(--blok-blue-fill-text-selection-overlay');
       expect(boxShadow).not.toContain('rgba(0, 0, 0, 0.08)');
     });
 
@@ -212,8 +212,8 @@ describe('FakeBackgroundShadows', () => {
       expect(span2.style.boxShadow).toBeDefined();
 
       // Verify the shadows contain the expected color and inset
-      expect(span1.style.boxShadow).toContain('var(--blok-selection-inline');
-      expect(span2.style.boxShadow).toContain('var(--blok-selection-inline');
+      expect(span1.style.boxShadow).toContain('var(--blok-blue-fill-text-selection-overlay');
+      expect(span2.style.boxShadow).toContain('var(--blok-blue-fill-text-selection-overlay');
     });
 
     it('applies multi-line box shadow-sm to each span', () => {
@@ -369,7 +369,7 @@ describe('FakeBackgroundShadows', () => {
 
       FakeBackgroundShadows.applyBoxShadowToWrapper(wrapper);
 
-      expect(wrapper.style.boxShadow).toContain('var(--blok-selection-inline');
+      expect(wrapper.style.boxShadow).toContain('var(--blok-blue-fill-text-selection-overlay');
     });
 
     it('creates inset shadow-sm for background effect', () => {

@@ -1095,9 +1095,9 @@ describe('LinkInlineTool — mutation coverage', () => {
       typeUrl(harness, 'exa');
 
       expect(harness.suggestionIcon.className).toBe(`${restingIconClass} opacity-50`);
-      expect(harness.suggestionUrl.className).toMatch(/text-gray-text$/);
+      expect(harness.suggestionUrl.className).toMatch(/text-text-soft$/);
       expect(harness.suggestionRow.tabIndex).toBe(-1);
-      expect(harness.suggestionRow.className.split(' ')).not.toContain('bg-item-hover-bg');
+      expect(harness.suggestionRow.className.split(' ')).not.toContain('bg-fill-hover-overlay');
     });
 
     it('brightens and lights the row once complete', () => {
@@ -1107,9 +1107,9 @@ describe('LinkInlineTool — mutation coverage', () => {
       typeUrl(harness, 'https://example.com');
 
       expect(harness.suggestionIcon.className).toBe(restingIconClass);
-      expect(harness.suggestionUrl.className).toMatch(/text-text-primary$/);
+      expect(harness.suggestionUrl.className).toMatch(/text-text$/);
       expect(harness.suggestionRow.tabIndex).toBe(0);
-      expect(harness.suggestionRow.className.split(' ')).toContain('bg-item-hover-bg');
+      expect(harness.suggestionRow.className.split(' ')).toContain('bg-fill-hover-overlay');
     });
 
     it('hides the row when the field is emptied', () => {
@@ -1236,7 +1236,7 @@ describe('LinkInlineTool — mutation coverage', () => {
 
       const row = harness.error.children[0];
 
-      expect(row.children[0].className).toContain('text-[var(--blok-color-danger)]');
+      expect(row.children[0].className).toContain('text-[var(--blok-red-icon-accent)]');
       expect(row.children[0].className).toContain('shrink-0');
       expect(row.children[0].getAttribute('aria-hidden')).toBe('true');
     });

@@ -25,7 +25,7 @@ import { HINT_DELAY, destroy as destroyTooltip } from '../../../../../src/compon
 const GUTTER_ATTR = 'data-blok-presence-gutter';
 const FACE_ATTR = 'data-blok-presence-face';
 const INITIALS_ATTR = 'data-blok-presence-initials';
-const COLOR_PROPERTY = '--blok-presence-color';
+const COLOR_PROPERTY = '--_blok-presence-color';
 
 interface Harness {
   layer: AvatarLayer;

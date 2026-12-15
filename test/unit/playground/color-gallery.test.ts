@@ -92,15 +92,16 @@ describe('Colors page', () => {
     expect(shadow?.style.boxShadow).toContain('rgb(56, 56, 54) 0px 0px 0px 1px');
   });
 
-  it('shows Blok tokens with their high-contrast values in a High contrast group', () => {
-    const contrast: DesignToken[] = [{ name: '--blok-test-ink', path: 'colors.css', notion: '', group: 'High contrast', class: 'blok', tier: 'blok', light: '#787774', dark: '#9b9a97', hcLight: '#5d5c58', hcDark: '#b9b8b4', mappedBlok: [], use: null }];
+  it('shows Blok-own tokens with their high-contrast values in a Blok group', () => {
+    const own: DesignToken[] = [{ name: '--blok-test-ink', path: 'colors.css', notion: '', group: 'Other', class: 'blok', tier: 'blok', light: '#787774', dark: '#9b9a97', hcLight: '#5d5c58', hcDark: '#b9b8b4', mappedBlok: [], use: null }];
 
-    renderColorGallery({ container, tokens: manifest, ramps, contrast });
+    renderColorGallery({ container, tokens: manifest, ramps, own });
 
-    const group = container.querySelector<HTMLElement>('[data-group="High contrast"]');
+    const group = container.querySelector<HTMLElement>('[data-group="Blok"]');
 
     expect(group?.querySelector('[data-token="--blok-test-ink"] [data-theme-swatch="hcLight"]')?.textContent).toContain('#5d5c58');
-    expect(group?.querySelector('h2')?.textContent).toContain('High contrast');
+    expect(group?.querySelector('h2')?.textContent).toContain('Blok');
+    expect(container.querySelector('[data-group="Other"] [data-token="--blok-test-ink"]')).toBeNull();
   });
 
   it('reads the alpha of rgba() values, and writes no Notion name when there is none', () => {
@@ -109,9 +110,9 @@ describe('Colors page', () => {
     expect(isShadow('rgba(15, 15, 14, 0.06)')).toBe(false);
     expect(isShadow('0 1px 2px rgba(15, 15, 14, 0.06)')).toBe(true);
 
-    const contrast: DesignToken[] = [{ name: '--blok-test-fill', path: 'colors.css', notion: '', group: 'High contrast', class: 'blok', tier: 'blok', light: 'rgba(15, 15, 14, 0.06)', dark: null, hcLight: null, hcDark: null, mappedBlok: [], use: null }];
+    const own: DesignToken[] = [{ name: '--blok-test-fill', path: 'colors.css', notion: '', group: 'Blok', class: 'blok', tier: 'blok', light: 'rgba(15, 15, 14, 0.06)', dark: null, hcLight: null, hcDark: null, mappedBlok: [], use: null }];
 
-    renderColorGallery({ container, tokens: manifest, ramps, contrast });
+    renderColorGallery({ container, tokens: manifest, ramps, own });
     const row = container.querySelector('[data-token="--blok-test-fill"]');
 
     expect(row?.textContent).toContain('colors.css');

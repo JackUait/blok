@@ -26,7 +26,7 @@ const IDLE_ATTR = 'data-blok-presence-caret-idle';
 const LABEL_ATTR = 'data-blok-presence-caret-label';
 const SHOWN_ATTR = 'data-blok-presence-caret-shown';
 const SELECTION_ATTR = 'data-blok-presence-selection';
-const COLOR_PROPERTY = '--blok-presence-color';
+const COLOR_PROPERTY = '--_blok-presence-color';
 
 interface Harness {
   layer: CaretLayer;

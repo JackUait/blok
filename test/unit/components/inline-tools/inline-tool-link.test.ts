@@ -980,7 +980,7 @@ describe('LinkInlineTool', () => {
 
       const classes = itemWrapper.querySelector('[data-link-suggestion-row]')?.className.split(' ') ?? [];
 
-      expect(classes.includes('bg-item-hover-bg')).toBe(lit);
+      expect(classes.includes('bg-fill-hover-overlay')).toBe(lit);
     });
 
     it('marks a section link with the contents sign and says where it leads', () => {
@@ -1242,16 +1242,16 @@ describe('LinkInlineTool', () => {
       const classes = button.className.split(' ');
       const iconClasses = button.querySelector('span')?.className.split(' ') ?? [];
 
-      expect([...classes, ...iconClasses].filter((c) => c.includes('red-'))).toEqual([]);
+      expect([...classes, ...iconClasses].filter((c) => c.includes('red-') && !c.endsWith('red-text-destructive'))).toEqual([]);
       expect(classes).toEqual(expect.arrayContaining([
-        'can-hover:hover:bg-item-destructive-hover-bg',
-        'can-hover:hover:text-item-destructive-text',
-        'focus-visible:bg-item-destructive-hover-bg',
-        'focus-visible:text-item-destructive-text',
+        'can-hover:hover:bg-fill-row-hover-overlay',
+        'can-hover:hover:text-red-text-destructive',
+        'focus-visible:bg-fill-hover-overlay',
+        'focus-visible:text-red-text-destructive',
       ]));
       expect(iconClasses).toEqual(expect.arrayContaining([
-        'can-hover:group-hover/remove:text-item-destructive-text',
-        'in-focus-visible:text-item-destructive-text',
+        'can-hover:group-hover/remove:text-red-text-destructive',
+        'in-focus-visible:text-red-text-destructive',
       ]));
     });
 

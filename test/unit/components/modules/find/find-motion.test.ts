@@ -690,7 +690,7 @@ describe('hop', () => {
     expect(chip?.getAttribute('data-blok-find-hop-text')).toBe('this');
     expect(chip?.style.getPropertyValue('--blok-find-hop-land-family')).toBe('monospace');
     expect(chip?.style.getPropertyValue('--blok-find-hop-land-weight')).toBe('500');
-    expect(chip?.style.getPropertyValue('--blok-find-hop-land-color')).toBe('rgb(1, 2, 3)');
+    expect(chip?.style.getPropertyValue('--_blok-find-hop-land-color')).toBe('rgb(1, 2, 3)');
     expect(Array.isArray(landing?.[0]) ? landing[0].at(-1)?.opacity : undefined).toBe(1);
     expect(Array.isArray(leaving?.[0]) ? leaving[0].at(-1)?.color : undefined).toBe('transparent');
   });
@@ -733,10 +733,10 @@ describe('hop hand-off styles', () => {
     expect(layer).toContain('content: attr(data-blok-find-hop-text)');
     expect(layer).toContain('var(--blok-find-hop-land-family)');
     expect(layer).toContain('var(--blok-find-hop-land-weight)');
-    expect(layer).toContain('var(--blok-find-hop-land-color)');
+    expect(layer).toContain('var(--_blok-find-hop-land-color)');
   });
 
   it('selects the field\'s text in the chip\'s tint, so the tint carries on after landing', () => {
-    expect(rule('[data-blok-find-field] > input::selection')).toContain('background: var(--blok-selection-inline)');
+    expect(rule('[data-blok-find-field] > input::selection')).toContain('background: var(--blok-blue-fill-text-selection-overlay)');
   });
 });

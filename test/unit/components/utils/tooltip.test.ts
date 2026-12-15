@@ -1096,7 +1096,7 @@ describe('Tooltip utility', () => {
       showReadout(target, 'x', { placement: 'top', bare: true });
 
       expect(content?.className).not.toMatch(/px-|py-|text-center|leading-|w-max|max-w-/);
-      expect(content?.className).toMatch(/text-tooltip-font/);
+      expect(content?.className).toMatch(/text-text-on-accent/);
     });
 
     it('places the bubble against the anchor it is given, not the trigger', () => {
@@ -1117,12 +1117,12 @@ describe('Tooltip utility', () => {
 
       expect(wrapper.hasAttribute('data-blok-tooltip-surface')).toBe(true);
       expect(wrapper.className).toMatch(/data-\[blok-tooltip-surface\]:bg-transparent/);
-      expect(content?.className).not.toMatch(/text-tooltip-font|px-|py-/);
+      expect(content?.className).not.toMatch(/text-text-on-accent|px-|py-/);
 
       showReadout(target, 'x', { placement: 'bottom' });
 
       expect(wrapper.hasAttribute('data-blok-tooltip-surface')).toBe(false);
-      expect(content?.className).toMatch(/text-tooltip-font/);
+      expect(content?.className).toMatch(/text-text-on-accent/);
     });
 
     it('the next plain hint is centred, 10px off, with the default padding again', () => {

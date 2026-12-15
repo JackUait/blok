@@ -3113,7 +3113,7 @@ describe('Toolbox', () => {
   });
 
   describe('setCalloutBackground', () => {
-    it('sets --blok-search-input-bg on popover element when color is provided', () => {
+    it('sets --_blok-search-input-bg on popover element when color is provided', () => {
       const popoverEl = document.createElement('div');
 
       mockPopoverInstance.getElement.mockReturnValue(popoverEl);
@@ -3127,13 +3127,13 @@ describe('Toolbox', () => {
 
       toolbox.setCalloutBackground('var(--blok-color-brown-bg)');
 
-      expect(popoverEl.style.getPropertyValue('--blok-search-input-bg')).toBe('light-dark(color-mix(in srgb, var(--blok-color-brown-bg) 70%, white), color-mix(in srgb, var(--blok-color-brown-bg) 85%, white))');
+      expect(popoverEl.style.getPropertyValue('--_blok-search-input-bg')).toBe('light-dark(color-mix(in srgb, var(--blok-color-brown-bg) 70%, white), color-mix(in srgb, var(--blok-color-brown-bg) 85%, white))');
     });
 
     it('removes overrides from popover element when color is null', () => {
       const popoverEl = document.createElement('div');
 
-      popoverEl.style.setProperty('--blok-search-input-bg', 'var(--blok-color-brown-bg)');
+      popoverEl.style.setProperty('--_blok-search-input-bg', 'var(--blok-color-brown-bg)');
 
       mockPopoverInstance.getElement.mockReturnValue(popoverEl);
 
@@ -3146,7 +3146,7 @@ describe('Toolbox', () => {
 
       toolbox.setCalloutBackground(null);
 
-      expect(popoverEl.style.getPropertyValue('--blok-search-input-bg')).toBe('');
+      expect(popoverEl.style.getPropertyValue('--_blok-search-input-bg')).toBe('');
     });
   });
 
@@ -3403,8 +3403,8 @@ describe('Toolbox', () => {
       const items = lastPopoverItems.value as Array<{ element?: HTMLElement }>;
       const header = items[0].element;
 
-      expect(header?.classList.contains('text-menu-section-label')).toBe(true);
-      expect(header?.classList.contains('text-gray-text')).toBe(false);
+      expect(header?.classList.contains('text-text-soft')).toBe(true);
+      expect(header?.classList.contains('text-text')).toBe(false);
       expect(header?.classList.contains('pb-2')).toBe(true);
     });
 

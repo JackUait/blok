@@ -280,7 +280,7 @@ describe('presence stylesheet', () => {
       // A translucent mix, so two peers overlapping still read as two people
       // and the text underneath stays legible.
       expect(STYLESHEET).toMatch(
-        /\[data-blok-presence-selection\][^{]*\{[^}]*color-mix\([^)]*var\(--blok-presence-color\)/
+        /\[data-blok-presence-selection\][^{]*\{[^}]*color-mix\([^)]*var\(--_blok-presence-color\)/
       );
     });
 
@@ -345,7 +345,7 @@ describe('agent marker and agent face styles', () => {
     expect(computed.pointerEvents).toBe('none');
     expect(computed.userSelect).toBe('none');
     expect(rule).toContain('inset: 0');
-    expect(rule).toContain('var(--blok-presence-color)');
+    expect(rule).toContain('var(--_blok-presence-color)');
     expect(rule).not.toMatch(/background(?:-color)?:/);
   });
 

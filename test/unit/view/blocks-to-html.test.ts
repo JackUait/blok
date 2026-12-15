@@ -283,7 +283,7 @@ describe('blocksToHtml', () => {
       const html = blocksToHtml(doc([{ type: 'code', data: { code: 'x', filename: '<b>a</b>.ts' } }]), { classes: true });
 
       expect(html).toContain(`<div class="${CODE_WRAPPER_CLASSES.join(' ')}"><div class="${CODE_CARD_CLASSES.join(' ')}"><div class="${header}"><span class="${name}">&lt;b&gt;a&lt;/b&gt;.ts</span></div><pre class="`);
-      expect(html).toMatch(/<pre class="[^"]*\bborder-t border-border-secondary"/);
+      expect(html).toMatch(/<pre class="[^"]*\bborder-t border-line-code"/);
     });
 
     it('under classes, boxes the code in a card inside a plain block root, as the editor does', () => {
@@ -1150,7 +1150,7 @@ describe('blocksToHtml', () => {
     });
 
     /**
-     * Inside the holder, `[&_a]:text-link` and `[&_a]:underline` would paint the
+     * Inside the holder, `[&_a]:text-blue-text-link` and `[&_a]:underline` would paint the
      * card as a blue underlined link. The card carries the editor's neutral ink.
      */
     describe('with classes', () => {
@@ -1629,7 +1629,7 @@ describe('blocksToHtml', () => {
        */
       expect(html).toBe(
         '<div data-blok-element data-blok-component="paragraph" class="relative opacity-100 first:mt-0 last:mb-0 '
-        + '[&amp;_a]:cursor-pointer [&amp;_a]:underline [&amp;_a]:text-link [&amp;_b]:font-bold [&amp;_i]:italic">'
+        + '[&amp;_a]:cursor-pointer [&amp;_a]:underline [&amp;_a]:text-blue-text-link [&amp;_b]:font-bold [&amp;_i]:italic">'
         + '<div data-blok-element-content class="relative mx-auto transition-colors duration-150 ease-out max-w-blok-content">'
         + '<p class="blok-block text-[length:var(--blok-paragraph-font-size,inherit)] leading-[1.5] [&amp;&gt;p:first-of-type]:mt-0 [&amp;&gt;p:last-of-type]:mb-0">Hi</p>'
         + '</div></div>'
@@ -1659,7 +1659,7 @@ describe('blocksToHtml', () => {
       const holder = nodes[0];
       const holderClass = 'tag' in holder ? holder.attrs.class : '';
 
-      expect(holderClass).toContain('[&_a]:text-link');
+      expect(holderClass).toContain('[&_a]:text-blue-text-link');
 
       const content = 'tag' in holder ? holder.children[0] : undefined;
       const paragraph = content !== undefined && 'tag' in content ? content.children[0] : undefined;

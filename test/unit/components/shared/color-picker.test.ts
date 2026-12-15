@@ -181,9 +181,9 @@ describe('createColorPicker', () => {
     const defaultTile = getTile(element, 'test-swatch-text-default');
 
     expect(tile.style.color).toBe(cssValue('color', COLOR_PRESETS[0].text));
-    expect(tile.style.backgroundColor).toBe('var(--blok-popover-bg)');
-    expect(defaultTile.style.color).toBe('var(--blok-text-primary)');
-    expect(defaultTile.style.backgroundColor).toBe('var(--blok-popover-bg)');
+    expect(tile.style.backgroundColor).toBe('var(--blok-popover-fill)');
+    expect(defaultTile.style.color).toBe('var(--blok-text)');
+    expect(defaultTile.style.backgroundColor).toBe('var(--blok-popover-fill)');
   });
 
   it('bg-mode tiles show the preset background color', () => {
@@ -193,7 +193,7 @@ describe('createColorPicker', () => {
 
     expect(tile.style.backgroundColor).toBe(cssValue('background-color', COLOR_PRESETS[0].bg));
     expect(tile.style.color).toBe('');
-    expect(defaultTile.style.backgroundColor).toBe('var(--blok-swatch-neutral-bg)');
+    expect(defaultTile.style.backgroundColor).toBe('var(--blok-fill-strong)');
   });
 
   it('keeps the paint on the tile, not on the row button', () => {

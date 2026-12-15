@@ -105,15 +105,15 @@ describe('shared tool classes mutants', () => {
         'flex-col',
         'rounded-(--blok-radius-block)',
         'border',
-        'border-border-secondary',
-        'bg-code-bg',
+        'border-line-code',
+        'bg-fill-code',
         'overflow-hidden',
       ]);
     });
 
     it('separates the view caption from the code with a hairline on the code edge', () => {
       expect(CODE_HEADER_CLASSES).toContain('py-3');
-      expect(CODE_CAPTIONED_AREA_CLASSES).toStrictEqual(['border-t', 'border-border-secondary']);
+      expect(CODE_CAPTIONED_AREA_CLASSES).toStrictEqual(['border-t', 'border-line-code']);
     });
 
     it('sets the filename in the code font so it reads as a path', () => {
@@ -147,12 +147,12 @@ describe('shared tool classes mutants', () => {
     it('draws only a top border, and names the theme variable directly', () => {
       expect(DIVIDER_RULE_CLASSES).toStrictEqual([
         'border-t',
-        'border-(--blok-border-primary)',
+        'border-(--blok-line-overlay)',
         'border-b-0',
         'border-l-0',
         'border-r-0',
       ]);
-      expect(DIVIDER_RULE_CLASSES).not.toContain('border-border-primary');
+      expect(DIVIDER_RULE_CLASSES).not.toContain('border-line-overlay');
     });
   });
 

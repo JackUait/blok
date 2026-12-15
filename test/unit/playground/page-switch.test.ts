@@ -163,7 +163,7 @@ describe('flashArrivalRow', () => {
     expect(animate).toHaveBeenCalledTimes(1);
     const [keyframes] = animate.mock.calls[0] as [Array<Record<string, string>>];
 
-    expect(keyframes[0].backgroundColor).toBe('var(--blok-item-hover-bg)');
+    expect(keyframes[0].backgroundColor).toBe('var(--blok-fill-hover-overlay)');
     expect(keyframes[keyframes.length - 1].backgroundColor).toBe('transparent');
   });
 

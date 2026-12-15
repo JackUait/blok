@@ -245,7 +245,7 @@ describe('MarkerInlineTool — mutation targets', () => {
 
       expect(lastColor).toStrictEqual({
         mode: 'background-color',
-        value: 'var(--blok-color-yellow-bg)',
+        value: 'var(--blok-yellow-fill-soft-overlay)',
       });
     });
   });
@@ -293,21 +293,21 @@ describe('MarkerInlineTool — mutation targets', () => {
       const mark = requireElement(container.querySelector('mark'));
 
       expect(mark.style.getPropertyValue('color')).toBe('red');
-      expect(mark.style.getPropertyValue('color')).not.toBe('var(--blok-color-null-text)');
+      expect(mark.style.getPropertyValue('color')).not.toBe('var(--blok-null-text-soft)');
     });
 
     it('passes an already-var() value through unchanged', () => {
       container.innerHTML = 'already a var';
       select(requireNode(container.firstChild), 0, 7);
 
-      tool.applyColor('color', 'var(--blok-color-red-text)');
+      tool.applyColor('color', 'var(--blok-red-text-soft)');
 
       const mark = requireElement(container.querySelector('mark'));
 
       // Equivalence note: dropping the `startsWith('var(')` early return still
       // yields the same string, because mapToNearestPresetName returns null for
       // any value parseColor cannot read and the fallback returns the input.
-      expect(mark.style.getPropertyValue('color')).toBe('var(--blok-color-red-text)');
+      expect(mark.style.getPropertyValue('color')).toBe('var(--blok-red-text-soft)');
     });
 
     it('gives a text-coloured mark an explicit transparent background', () => {
@@ -644,7 +644,7 @@ describe('MarkerInlineTool — mutation targets', () => {
 
       clickSwatch('marker-swatch-background-color-red');
 
-      expect(markerBtn.style.getPropertyValue('color')).toBe('var(--blok-text-primary)');
+      expect(markerBtn.style.getPropertyValue('color')).toBe('var(--blok-text)');
       // The colour itself is clipped to the rounded square via the SVG rect.
       expect(requireElement(markerBtn.querySelector<SVGRectElement>('svg rect')).style.fill).toBe(RED_BG_RGB);
       expect(markerBtn.style.getPropertyValue('background-color')).toBe('');
@@ -658,7 +658,7 @@ describe('MarkerInlineTool — mutation targets', () => {
 
       expect(markerBtn.style.getPropertyValue('color')).toBe(RED_TEXT_RGB);
       expect(requireElement(markerBtn.querySelector<SVGRectElement>('svg rect')).style.fill).toBe(
-        'var(--blok-swatch-neutral-bg)'
+        'var(--blok-fill-strong)'
       );
       expect(markerBtn.style.getPropertyValue('background-color')).toBe('');
     });

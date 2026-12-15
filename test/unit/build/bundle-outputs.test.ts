@@ -1100,7 +1100,7 @@ describe('lazy stylesheets stay out of the startup closure', () => {
     database: '[data-blok-database-wrapper]{color:',
     'block-preview': '[data-blok-interface=block-preview]{',
     presence: '[data-blok-presence-caret]{',
-    media: '.blok-darkroom{--blok-darkroom-bg-center:',
+    media: '.blok-darkroom{--blok-darkroom-stroke:',
     askai: '[data-blok-assistant],[data-blok-assistant][data-blok-top-layer][popover]{',
   }
   // The media sheet's later parts each replace their own marker (see lazy-styles.ts).

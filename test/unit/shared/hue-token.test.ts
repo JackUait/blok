@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { HUE_ROLES, hueToken } from '../../../src/shared/hue-token';
+import { columnAccent, HUE_ROLES, hueToken } from '../../../src/shared/hue-token';
 
 const SHEET = readFileSync(resolve(__dirname, '../../../src/styles/notion-colors.css'), 'utf8');
 const PRESETS = ['gray', 'brown', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink', 'red'];
@@ -26,7 +26,21 @@ describe('hueToken', () => {
 
   it('uses gray\'s own names where Notion has no plain gray token', () => {
     expect(hueToken('gray', 'text')).toBe('var(--blok-gray-text-main)');
-    expect(hueToken('gray', 'line-soft-overlay')).toBe('var(--blok-gray-line-overlay)');
+  });
+
+  // research/35 §1.1: a gray column and card ring in Notion's gray secondary border, an exact copy of the neutral one.
+  it('rings gray in the neutral soft line, not gray\'s primary border', () => {
+    expect(hueToken('gray', 'line-soft-overlay')).toBe('var(--blok-line-soft-overlay)');
+    expect(SHEET).not.toContain('--blok-gray-line-soft-overlay:');
+  });
+
+  // Text keeps 4.5:1: a hue's accent ink fails on its own tint in light, so a column takes the tag ink.
+  it('gives a board column an ink that keeps 4.5:1 on its tint', () => {
+    expect(columnAccent('blue')).toBe('var(--blok-blue-text)');
+    expect(columnAccent('yellow')).toBe('var(--blok-yellow-text)');
+    // Measured gray count rgb(110, 107, 102); the warm gray soft ink is nearest.
+    expect(columnAccent('gray')).toBe('var(--blok-text-soft)');
+    expect(columnAccent('default')).toBe('var(--blok-text-accent)');
   });
 
   it.each(PAIRS)('%s %s is a declared token', (color, role) => {

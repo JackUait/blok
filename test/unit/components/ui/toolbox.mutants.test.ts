@@ -1041,12 +1041,12 @@ describe('Toolbox — surviving-mutant coverage', () => {
     it('clears both search-input overrides when the callout background is dropped', () => {
       const { toolbox } = buildToolbox();
 
-      popoverElement().style.setProperty('--blok-search-input-bg', 'red');
-      popoverElement().style.setProperty('--blok-search-input-border', '1px solid red');
+      popoverElement().style.setProperty('--_blok-search-input-bg', 'red');
+      popoverElement().style.setProperty('--_blok-search-input-border', '1px solid red');
       toolbox.setCalloutBackground(null);
 
-      expect(popoverElement().style.getPropertyValue('--blok-search-input-bg')).toBe('');
-      expect(popoverElement().style.getPropertyValue('--blok-search-input-border')).toBe('');
+      expect(popoverElement().style.getPropertyValue('--_blok-search-input-bg')).toBe('');
+      expect(popoverElement().style.getPropertyValue('--_blok-search-input-border')).toBe('');
     });
   });
 

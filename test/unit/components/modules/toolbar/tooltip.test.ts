@@ -78,7 +78,7 @@ describe('createTooltipContent', () => {
     const span = line.children[0] as HTMLElement;
     expect(span.tagName).toBe('SPAN');
     expect(span).toHaveTextContent('First');
-    expect(span.style.color).toBe('var(--blok-tooltip-font)');
+    expect(span.style.color).toBe('var(--blok-text-on-accent)');
     expect(span.style.fontWeight).toBe('500');
 
     // The rest of the text is a text node
@@ -103,7 +103,7 @@ describe('createTooltipContent', () => {
       const line = result.children[i] as HTMLElement;
       expect(line.children).toHaveLength(1);
       const span = line.children[0] as HTMLElement;
-      expect(span.style.color).toBe('var(--blok-tooltip-font)');
+      expect(span.style.color).toBe('var(--blok-text-on-accent)');
     }
   });
 
@@ -145,7 +145,7 @@ describe('createTooltipContent', () => {
       const span = line.children[0] as HTMLElement;
       expect(span.tagName).toBe('SPAN');
       expect(span).toHaveTextContent('Click');
-      expect(span.style.color).toBe('var(--blok-tooltip-font)');
+      expect(span.style.color).toBe('var(--blok-text-on-accent)');
     expect(span.style.fontWeight).toBe('500');
 
       const textNode = line.childNodes[1] as Text;
@@ -170,10 +170,10 @@ describe('createTooltipContent', () => {
       expect(spans).toHaveLength(2);
       expect(spans[0].tagName).toBe('SPAN');
       expect(spans[0]).toHaveTextContent('Click');
-      expect(spans[0].style.color).toBe('var(--blok-tooltip-font)');
+      expect(spans[0].style.color).toBe('var(--blok-text-on-accent)');
       expect(spans[1].tagName).toBe('SPAN');
       expect(spans[1]).toHaveTextContent('⌘/');
-      expect(spans[1].style.color).toBe('var(--blok-tooltip-font)');
+      expect(spans[1].style.color).toBe('var(--blok-text-on-accent)');
 
       // Text nodes in between
       const childNodes = Array.from(line.childNodes);
@@ -223,7 +223,7 @@ describe('createTooltipContent', () => {
       const firstLine = result.children[0] as HTMLElement;
       const firstSpan = firstLine.children[0] as HTMLElement;
       expect(firstSpan).toHaveTextContent('Drag');
-      expect(firstSpan.style.color).toBe('var(--blok-tooltip-font)');
+      expect(firstSpan.style.color).toBe('var(--blok-text-on-accent)');
 
       // Second line: segment-based (two highlighted spans)
       const secondLine = result.children[1] as HTMLElement;

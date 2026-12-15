@@ -3,17 +3,24 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { TEXT_ON_FILL_INKS } from '../../../src/shared/text-on-fill';
 
-const css = readFileSync(resolve(__dirname, '../../../src/styles/colors.css'), 'utf8');
+interface OwnToken { name: string; light: string; dark: string }
 
-const values = (token: string): string[] =>
-  [...css.matchAll(new RegExp(`${token}:\\s*([^;]+);`, 'g'))].map((match) => match[1].trim().toLowerCase());
+const ownTokens = JSON.parse(
+  readFileSync(resolve(__dirname, '../../../scripts/blok-own-color-tokens.json'), 'utf8')
+) as OwnToken[];
+
+const values = (token: string): string[] => {
+  const entry = ownTokens.find(({ name }) => name === token);
+
+  return entry === undefined ? [] : [entry.light.toLowerCase(), entry.dark.toLowerCase()];
+};
 
 beforeEach(() => vi.clearAllMocks());
 afterEach(() => vi.restoreAllMocks());
 
 describe('TEXT_ON_FILL_INKS', () => {
-  it.each(Object.keys(TEXT_ON_FILL_INKS))('%s matches the colors.css tokens in light and dark', (name) => {
-    const [light, dark] = values(`--blok-color-${name}-text-on-fill`);
+  it.each(Object.keys(TEXT_ON_FILL_INKS))('%s matches the --blok-<name>-text-deep own token in light and dark', (name) => {
+    const [light, dark] = values(`--blok-${name}-text-deep`);
 
     expect(TEXT_ON_FILL_INKS[name]).toEqual({ light, dark });
   });

@@ -193,7 +193,7 @@ describe('PlusButtonHandler — mutation coverage', () => {
       const plusButton = handler.make(emptyNodes());
 
       expect(plusButton.className.split(' ')).toEqual([
-        'text-(--blok-toolbar-icon)',
+        'text-(--blok-icon-faint)',
         'cursor-pointer',
         'w-6',
         'h-6',
@@ -208,12 +208,12 @@ describe('PlusButtonHandler — mutation coverage', () => {
         'shrink-0',
         '[&_svg]:h-5',
         '[&_svg]:w-5',
-        'can-hover:hover:bg-(--blok-toolbar-hover-bg)',
+        'can-hover:hover:bg-(--blok-fill-row-hover-overlay)',
         'group-data-[blok-toolbox-opened=true]:hidden',
         'group-data-[blok-block-settings-opened=true]:hidden',
-        'mobile:bg-popover-bg',
+        'mobile:bg-popover-fill',
         'mobile:border',
-        'mobile:border-mobile-border',
+        'mobile:border-line',
         'mobile:shadow-overlay-pane',
         'mobile:z-2',
         'mobile:w-toolbox-btn-mobile',

@@ -579,7 +579,7 @@ describe('Toolbar — callout background color override on control buttons', () 
     });
   }
 
-  it('overrides --blok-bg-light on wrapper when inside callout with background color', () => {
+  it('overrides --_blok-bg-light on wrapper when inside callout with background color', () => {
     const callout = createCalloutBlockWithColors({
       id: 'callout-1',
       contentIds: ['child-1', 'child-2'],
@@ -613,12 +613,12 @@ describe('Toolbar — callout background color override on control buttons', () 
 
     toolbar.moveAndOpen(child);
 
-    expect(wrapper.style.getPropertyValue('--blok-bg-light')).toBe('light-dark(color-mix(in srgb, var(--blok-color-brown-bg) 70%, white), color-mix(in srgb, var(--blok-color-brown-bg) 85%, white))');
+    expect(wrapper.style.getPropertyValue('--_blok-bg-light')).toBe('light-dark(color-mix(in srgb, var(--blok-color-brown-bg) 70%, white), color-mix(in srgb, var(--blok-color-brown-bg) 85%, white))');
 
     document.body.removeChild(callout.holder);
   });
 
-  it('does NOT override --blok-bg-light when callout has no background color', () => {
+  it('does NOT override --_blok-bg-light when callout has no background color', () => {
     const callout = createCalloutBlockWithColors({
       id: 'callout-1',
       contentIds: ['child-1', 'child-2'],
@@ -652,12 +652,12 @@ describe('Toolbar — callout background color override on control buttons', () 
 
     toolbar.moveAndOpen(child);
 
-    expect(wrapper.style.getPropertyValue('--blok-bg-light')).toBe('');
+    expect(wrapper.style.getPropertyValue('--_blok-bg-light')).toBe('');
 
     document.body.removeChild(callout.holder);
   });
 
-  it('clears --blok-bg-light override when moving from callout child to regular block', () => {
+  it('clears --_blok-bg-light override when moving from callout child to regular block', () => {
     const callout = createCalloutBlockWithColors({
       id: 'callout-1',
       contentIds: ['child-1', 'child-2'],
@@ -699,17 +699,17 @@ describe('Toolbar — callout background color override on control buttons', () 
 
     // Move to callout child — variable should be overridden
     toolbar.moveAndOpen(child);
-    expect(wrapper.style.getPropertyValue('--blok-bg-light')).toBe('light-dark(color-mix(in srgb, var(--blok-color-blue-bg) 70%, white), color-mix(in srgb, var(--blok-color-blue-bg) 85%, white))');
+    expect(wrapper.style.getPropertyValue('--_blok-bg-light')).toBe('light-dark(color-mix(in srgb, var(--blok-color-blue-bg) 70%, white), color-mix(in srgb, var(--blok-color-blue-bg) 85%, white))');
 
     // Move to regular block — variable override should be cleared
     toolbar.moveAndOpen(regularBlock);
-    expect(wrapper.style.getPropertyValue('--blok-bg-light')).toBe('');
+    expect(wrapper.style.getPropertyValue('--_blok-bg-light')).toBe('');
 
     document.body.removeChild(callout.holder);
     document.body.removeChild(regularHolder);
   });
 
-  it('does NOT override --blok-bg-light when target IS the callout block itself', () => {
+  it('does NOT override --_blok-bg-light when target IS the callout block itself', () => {
     const callout = createCalloutBlockWithColors({
       id: 'callout-1',
       contentIds: ['child-1'],
@@ -733,7 +733,7 @@ describe('Toolbar — callout background color override on control buttons', () 
 
     result.toolbar.moveAndOpen(callout);
 
-    expect(result.wrapper.style.getPropertyValue('--blok-bg-light')).toBe('');
+    expect(result.wrapper.style.getPropertyValue('--_blok-bg-light')).toBe('');
 
     document.body.removeChild(callout.holder);
   });

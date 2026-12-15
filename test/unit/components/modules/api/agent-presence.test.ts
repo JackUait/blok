@@ -182,7 +182,7 @@ describe('agent presence — test 5', () => {
     const flag = holder.querySelector<HTMLElement>('[data-blok-agent-marker-label]');
 
     expect(flag?.getAttribute('data-blok-agent-marker-label')).toBe('x'.repeat(32));
-    expect(flag?.style.getPropertyValue('--blok-presence-color')).toBe(agentColorFor('bot'));
+    expect(flag?.style.getPropertyValue('--_blok-presence-color')).toBe(agentColorFor('bot'));
     presence.stop();
   });
 

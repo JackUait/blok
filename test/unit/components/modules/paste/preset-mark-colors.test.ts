@@ -31,14 +31,14 @@ describe('pasted preset mark colours', () => {
   });
 
   it.each([
-    ['light text preset as hex', 'color: #d44c47', 'color: var(--blok-color-red-text); background-color: transparent;'],
-    ['light text preset as rgb()', 'color: rgb(212, 76, 71); background-color: transparent', 'color: var(--blok-color-red-text); background-color: transparent;'],
-    ['light bg preset as hex', 'background-color: #fbf3db', 'background-color: var(--blok-color-yellow-bg);'],
-    ['light bg preset as rgb()', 'background-color: rgb(251, 243, 219)', 'background-color: var(--blok-color-yellow-bg);'],
-    ['dark text preset', 'color: #dd5e5a', 'color: var(--blok-color-red-text); background-color: transparent;'],
-    ['dark bg preset', 'background-color: rgb(84, 64, 18)', 'background-color: var(--blok-color-yellow-bg);'],
-    ['text and bg presets', 'color: #337ea9; background-color: #edf3ec', 'color: var(--blok-color-blue-text); background-color: var(--blok-color-green-bg);'],
-    ['inherited text colour on a bg mark', 'color: inherit; background-color: rgb(251, 243, 219)', 'background-color: var(--blok-color-yellow-bg);'],
+    ['light text preset as hex', 'color: #d44c47', 'color: var(--blok-red-text-soft); background-color: transparent;'],
+    ['light text preset as rgb()', 'color: rgb(212, 76, 71); background-color: transparent', 'color: var(--blok-red-text-soft); background-color: transparent;'],
+    ['light bg preset as hex', 'background-color: #fbf3db', 'background-color: var(--blok-yellow-fill-soft-overlay);'],
+    ['light bg preset as rgb()', 'background-color: rgb(251, 243, 219)', 'background-color: var(--blok-yellow-fill-soft-overlay);'],
+    ['dark text preset', 'color: #dd5e5a', 'color: var(--blok-red-text-soft); background-color: transparent;'],
+    ['dark bg preset', 'background-color: rgb(84, 64, 18)', 'background-color: var(--blok-yellow-fill-soft-overlay);'],
+    ['text and bg presets', 'color: #337ea9; background-color: #edf3ec', 'color: var(--blok-blue-text-soft); background-color: var(--blok-green-fill-soft-overlay);'],
+    ['inherited text colour on a bg mark', 'color: inherit; background-color: rgb(251, 243, 219)', 'background-color: var(--blok-yellow-fill-soft-overlay);'],
     ['currentcolor text with transparent filler', 'color: currentcolor; background-color: transparent', ''],
   ])('%s', (_name, input, expected) => {
     expect(pasteMark(input)).toBe(expected);

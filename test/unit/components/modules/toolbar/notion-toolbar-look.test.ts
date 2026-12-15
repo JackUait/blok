@@ -7,6 +7,8 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { IconBlockAdd20, IconBlockHandle20 } from '../../../../../src/components/icons';
+import { resolveColor } from '../../../styles/helpers/notion-color';
+import type { NotionTheme } from '../../../styles/helpers/notion-color';
 
 const root = resolve(__dirname, '../../../../..');
 const read = (path: string): string => readFileSync(resolve(root, path), 'utf8');
@@ -19,14 +21,6 @@ const parse = (markup: string): SVGSVGElement => {
   }
 
   return svg;
-};
-
-/** The value of a custom property in the first rule block that matches `selectorStart`. */
-const tokenIn = (css: string, selectorStart: string, token: string): string | undefined => {
-  const start = css.indexOf(selectorStart);
-  const block = css.slice(start, css.indexOf('\n}', start));
-
-  return new RegExp(`${token}:\\s*([^;]+);`).exec(block)?.[1].trim();
 };
 
 describe('Notion block toolbar look', () => {
@@ -60,26 +54,24 @@ describe('Notion block toolbar look', () => {
     expect(text).toContain(box);
     expect(text).toContain('[&_svg]:h-5 [&_svg]:w-5');
     expect(text).toContain(`${rounded} `);
-    expect(text).toContain('text-(--blok-toolbar-icon)');
-    expect(text).toContain('can-hover:hover:bg-(--blok-toolbar-hover-bg)');
+    expect(text).toContain('text-(--blok-icon-faint)');
+    expect(text).toContain('can-hover:hover:bg-(--blok-fill-row-hover-overlay)');
     expect(text).toContain('transition-[background] duration-[20ms] ease-[ease-in]');
     expect(text).not.toContain('stroke-width:1.0417px');
   });
 
   it('the open handle wears the hover fill', () => {
     expect(read('src/components/modules/toolbar/settings-toggler.ts'))
-      .toContain('group-data-[blok-block-settings-opened=true]:bg-(--blok-toolbar-hover-bg)');
+      .toContain('group-data-[blok-block-settings-opened=true]:bg-(--blok-fill-hover-overlay)');
   });
 
-  it.each([
-    ['light', ':where([data-blok-top-layer]:not([data-blok-interface] *)) {', '#ada9a3', '#211b170d'],
-    ['dark (system)', '@media (prefers-color-scheme: dark)', '#7d7a75', '#ffffff0e'],
-    ['dark (explicit)', ':where([data-blok-theme="dark"] [data-blok-interface])', '#7d7a75', '#ffffff0e'],
-  ])('%s theme uses Notion ink and hover fill', (_theme, selector, ink, fill) => {
-    const css = read('src/styles/colors.css');
-
-    expect(tokenIn(css, selector, '--blok-toolbar-icon')).toBe(ink);
-    expect(tokenIn(css, selector, '--blok-toolbar-hover-bg')).toBe(fill);
+  it.each<[NotionTheme, string, string]>([
+    ['light', 'rgb(173, 169, 163)', 'rgba(33, 27, 23, 0.051)'],
+    ['system-dark', 'rgb(125, 122, 117)', 'rgba(255, 255, 255, 0.055)'],
+    ['dark', 'rgb(125, 122, 117)', 'rgba(255, 255, 255, 0.055)'],
+  ])('%s theme uses Notion ink and hover fill', (theme, ink, fill) => {
+    expect(resolveColor('var(--blok-icon-faint)', theme)).toBe(ink);
+    expect(resolveColor('var(--blok-fill-row-hover-overlay)', theme)).toBe(fill);
   });
 
   it('hints read word for word like Notion\'s', () => {

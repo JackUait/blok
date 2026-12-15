@@ -1551,7 +1551,7 @@ describe('Toolbar — public surface', () => {
 
       h.toolbar.moveAndOpen(child);
 
-      expect(h.wrapper.style.getPropertyValue('--blok-bg-light')).toBe(
+      expect(h.wrapper.style.getPropertyValue('--_blok-bg-light')).toBe(
         'light-dark(color-mix(in srgb, rgb(10, 20, 30) 70%, white), color-mix(in srgb, rgb(10, 20, 30) 85%, white))'
       );
     });
@@ -1567,28 +1567,28 @@ describe('Toolbar — public surface', () => {
 
       const h = createHarness({ blocks: [callout] });
 
-      h.wrapper.style.setProperty('--blok-bg-light', 'stale');
+      h.wrapper.style.setProperty('--_blok-bg-light', 'stale');
       h.toolbar.moveAndOpen(callout);
 
-      expect(h.wrapper.style.getPropertyValue('--blok-bg-light')).toBe('');
+      expect(h.wrapper.style.getPropertyValue('--_blok-bg-light')).toBe('');
     });
 
     it('drops the tint for the callout first child', () => {
       const { h, child } = calloutFixture({ background: 'rgb(10, 20, 30)' });
 
-      h.wrapper.style.setProperty('--blok-bg-light', 'stale');
+      h.wrapper.style.setProperty('--_blok-bg-light', 'stale');
       h.toolbar.moveAndOpen(child);
 
-      expect(h.wrapper.style.getPropertyValue('--blok-bg-light')).toBe('');
+      expect(h.wrapper.style.getPropertyValue('--_blok-bg-light')).toBe('');
     });
 
     it('drops the tint for a callout with no background of its own', () => {
       const { h, child } = calloutFixture({ childId: 'child-2' });
 
-      h.wrapper.style.setProperty('--blok-bg-light', 'stale');
+      h.wrapper.style.setProperty('--_blok-bg-light', 'stale');
       h.toolbar.moveAndOpen(child);
 
-      expect(h.wrapper.style.getPropertyValue('--blok-bg-light')).toBe('');
+      expect(h.wrapper.style.getPropertyValue('--_blok-bg-light')).toBe('');
     });
 
     it('drops the tint when the parent is not a callout', () => {
@@ -1598,10 +1598,10 @@ describe('Toolbar — public surface', () => {
         background: 'rgb(10, 20, 30)',
       });
 
-      h.wrapper.style.setProperty('--blok-bg-light', 'stale');
+      h.wrapper.style.setProperty('--_blok-bg-light', 'stale');
       h.toolbar.moveAndOpen(child);
 
-      expect(h.wrapper.style.getPropertyValue('--blok-bg-light')).toBe('');
+      expect(h.wrapper.style.getPropertyValue('--_blok-bg-light')).toBe('');
     });
 
     it('drops the tint when the parent block is gone', () => {
@@ -1611,10 +1611,10 @@ describe('Toolbar — public surface', () => {
         background: 'rgb(10, 20, 30)',
       });
 
-      h.wrapper.style.setProperty('--blok-bg-light', 'stale');
+      h.wrapper.style.setProperty('--_blok-bg-light', 'stale');
       h.toolbar.moveAndOpen(child);
 
-      expect(h.wrapper.style.getPropertyValue('--blok-bg-light')).toBe('');
+      expect(h.wrapper.style.getPropertyValue('--_blok-bg-light')).toBe('');
     });
   });
 

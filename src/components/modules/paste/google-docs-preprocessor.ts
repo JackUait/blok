@@ -33,6 +33,11 @@ export function preprocessGoogleDocsHtml(html: string, { keepTables = false }: {
 
   const isGoogleDocs = unwrapGoogleDocsContent(wrapper);
 
+  if (isGoogleDocs) {
+    // Before promoteImages: the checkbox is an <img> it would lift out of the item.
+    convertChecklistCheckboxes(wrapper);
+  }
+
   convertGoogleDocsStyles(wrapper, isGoogleDocs);
 
   if (isGoogleDocs && !keepTables) {
@@ -218,6 +223,32 @@ function unwrapGoogleDocsContent(wrapper: HTMLElement): boolean {
 
   return true;
 }
+
+/**
+ * Give each Docs checklist item a checkbox input, the form the list tool reads
+ * a checklist and its checked state from. It replaces the checkbox picture; a
+ * range that ends inside an item copies no picture at all.
+ */
+function convertChecklistCheckboxes(wrapper: HTMLElement): void {
+  for (const item of Array.from(wrapper.querySelectorAll('li[role="checkbox"]'))) {
+    const picture = Array.from(item.children).find((child) => child.tagName === 'IMG');
+    const input = item.ownerDocument.createElement('input');
+
+    input.setAttribute('type', 'checkbox');
+    if (item.getAttribute('aria-checked') === 'true') {
+      input.setAttribute('checked', '');
+    }
+    if (picture === undefined) {
+      item.prepend(input);
+    } else {
+      picture.replaceWith(input);
+    }
+  }
+}
+
+/** Docs strikes a checked item's text itself; that line-through is not a mark. */
+const isCheckedChecklistText = (node: Element): boolean =>
+  node.closest('li[role="checkbox"][aria-checked="true"]') !== null;
 
 /**
  * Determine the background-color style declaration for a Google Docs element.
@@ -485,7 +516,7 @@ export function convertSpanToSemanticHtml(span: Element, isGoogleDocs: boolean):
   const verticalAlign = isGoogleDocs ? /vertical-align\s*:\s*([^;]+)/i.exec(style)?.[1]?.trim() ?? '' : '';
   // Docs underlines every link; that underline is the link style, not a mark.
   const isUnderline = /underline/i.test(decoration) && !isLinkContent(span);
-  const isStrike = /line-through/i.test(decoration);
+  const isStrike = /line-through/i.test(decoration) && !isCheckedChecklistText(span);
   const scriptTag = SCRIPT_TAGS[verticalAlign.toLowerCase()];
 
   if (!isBold && !isItalic && !hasColor && !hasBgColor && !isUnderline && !isStrike && scriptTag === undefined) {

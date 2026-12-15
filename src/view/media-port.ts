@@ -14,6 +14,9 @@ type MediaPort = NonNullable<AgentPorts['media']>;
 // href loads only on these; on <a> it is a link.
 const HREF_LOADS = new Set(['image', 'use', 'feimage', 'link']);
 const LOADING_ATTRIBUTES = new Set(['src', 'poster', 'data', 'background']);
+// SVG presentation attributes that take a url(). cursor loads on any element.
+const URL_VALUE_ATTRIBUTES = new Set(['fill', 'stroke', 'filter', 'mask', 'clip-path', 'marker', 'marker-start', 'marker-mid', 'marker-end', 'cursor']);
+const ANIMATION_VALUES = new Set(['from', 'to', 'by', 'values']);
 // The parser reads these as text, but a browser with scripting off (or another parser) may read markup.
 const RAW_TEXT = new Set(['noscript', 'noembed', 'noframes', 'xmp', 'iframe']);
 // Lower case: the parser gives SVG names in camel case (animateMotion).
@@ -170,17 +173,32 @@ const attributeUrls = (tag: string, name: string, value: string): string[] => {
   return LOADING_ATTRIBUTES.has(name) ? [value] : [];
 };
 
+/**
+ * Whether the browser reads this attribute as a URL or CSS that may load. Other attributes
+ * (an <a> href, a title) load nothing, so a backslash or url( in them is just text.
+ */
+const isLoadAttribute = (tag: string, name: string): boolean =>
+  LOADING_ATTRIBUTES.has(name)
+  || URL_VALUE_ATTRIBUTES.has(name)
+  || name === 'srcset' || name === 'imagesrcset'
+  || ((name === 'href' || name === 'xlink:href') && (HREF_LOADS.has(tag) || tag === 'base'))
+  || (ANIMATIONS.has(tag) && ANIMATION_VALUES.has(name));
+
 const elementUrls = (element: HtmlElement): string[] => {
   const tag = element.tagName.toLowerCase();
   // The parser moves `xlink:href` to name `href` with prefix `xlink`.
   const fromAttributes = element.attrs.flatMap((attr) => {
     const name = attr.name.toLowerCase();
-    // SVG fill, filter, mask, clip-path, marker-* and cursor load a url( too. A CSS escape
-    // (u\72l) hides the url( from this check. The parser has already turned NUL into U+FFFD.
-    if (name !== 'style' && attr.value.includes('\\')) {
+
+    if (name === 'style' || !isLoadAttribute(tag, name)) {
+      return attributeUrls(tag, name, attr.value);
+    }
+    // A CSS escape (u\72l) hides a url( from this check, and a URL parser reads \ as /.
+    // The parser has already turned NUL into U+FFFD.
+    if (attr.value.includes('\\')) {
       return [UNREADABLE];
     }
-    const fromUrlValue = name !== 'style' && attr.value.toLowerCase().includes('url(') ? cssUrls(attr.value) : [];
+    const fromUrlValue = attr.value.toLowerCase().includes('url(') ? cssUrls(attr.value) : [];
 
     return [...attributeUrls(tag, name, attr.value), ...fromUrlValue];
   });

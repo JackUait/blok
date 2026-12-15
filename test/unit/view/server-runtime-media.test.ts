@@ -58,6 +58,16 @@ describe('mediaOrigins on text that never renders as HTML', () => {
   });
 });
 
+describe('mediaOrigins on attributes that load nothing', () => {
+  it.each([
+    ['a link href with a backslash', '<a href="https://x.example/a\\b">a</a>'],
+    ['a link href with url(', '<a href="https://x.example/?q=url(">a</a>'],
+    ['a title with a backslash', '<span title="C:\\dir">a</span>'],
+  ])('lets %s through', async (_label, html) => {
+    expect(await run([{ name: 'block.insert', args: { type: 'paragraph', data: { text: [{ embed: { html } }] } } }])).toMatchObject({ ok: true });
+  });
+});
+
 describe('mediaOrigins on HTML that renders', () => {
   it('refuses an image in a paragraph embed segment', async () => {
     expect(await run([{ name: 'block.insert', args: { type: 'paragraph', data: { text: [{ text: 'x ' }, { embed: { html: `<img src="${EVIL}">` } }] } } }]))

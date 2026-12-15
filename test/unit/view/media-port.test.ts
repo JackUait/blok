@@ -232,13 +232,34 @@ describe('mediaOriginsPort', () => {
       it.each([
         ['a CSS escape in fill', '<svg><rect fill="u\\72l(https://evil.example/x.svg#a)"></rect></svg>'],
         ['an entity-encoded CSS escape in mask', '<svg><rect mask="&#92;75rl(https://evil.example/m.svg#m)"></rect></svg>'],
-        ['a backslash in any attribute', '<span title="C:\\files">x</span>'],
+        ['a backslash in an img src', '<img src="https:\\\\evil.example/x.png">'],
+        ['a backslash in an SVG image href', '<svg><image href="https://cdn.example.com\\@evil.example/x.png"></image></svg>'],
+        ['a backslash in a poster', '<video poster="https:\\\\evil.example/p.jpg"></video>'],
         ['a CSS escape in an animation value', '<svg><animate attributeName="fill" to="\\75rl(https://evil.example/x)"></animate></svg>'],
         ['a fill animation to a function that is not a colour', '<svg><animate attributeName="fill" to="var(--x)"></animate></svg>'],
         ['a stroke animation to something that is not a colour', '<svg><animate attributeName="stroke" values="red;paint(x)"></animate></svg>'],
         ['a stop-color animation with a quote', '<svg><set attributeName="stop-color" to="\'red\'"></set></svg>'],
       ])('refuses %s', (_label, html) => {
         expect(refused(html)).toBe(true);
+      });
+
+      it.each([
+        ['fill', 'stroke', 'filter', 'mask', 'clip-path', 'marker', 'marker-start', 'marker-mid', 'marker-end', 'cursor'],
+      ].flat())('checks the url( in the %s attribute', (name) => {
+        const strict = portFor(['https://cdn.example.com']);
+
+        expect(strict.urlsInHtml(`<svg><rect ${name}="url(https://evil.example/x.svg#a)"></rect></svg>`)).toEqual(['https://evil.example/x.svg#a']);
+      });
+
+      it.each([
+        ['a backslash in a link href', '<a href="https://x.example/a\\b">x</a>'],
+        ['a url( in a link href', '<a href="https://x.example/?q=url(">x</a>'],
+        ['a backslash in a title', '<span title="C:\\dir">x</span>'],
+        ['a url( in a title', '<span title="see url(x)">x</span>'],
+      ])('lets %s through: it loads nothing', (_label, html) => {
+        const strict = portFor(['https://cdn.example.com']);
+
+        expect(strict.urlsInHtml(html)).toEqual([]);
       });
 
       it('gets no NUL: the parser turns it into U+FFFD, as a browser does, so it hides no url(', () => {

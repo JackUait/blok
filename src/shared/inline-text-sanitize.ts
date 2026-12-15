@@ -13,6 +13,7 @@ import type { TagConfig } from '../../types/configs/sanitizer-config';
 import { ANNOTATION_ATTR, ANNOTATION_SUBTITLE_ATTR } from './annotation-mark';
 import { EQUATION_SOURCE_ATTR } from './equation-mark';
 import { preserveDateMention } from './date-mention';
+import { isPersonMention, preservePersonMention } from './person-mention';
 import { preservePageReferenceAnchor } from './page-reference';
 
 /**
@@ -90,6 +91,10 @@ export const preserveEquationSpan = (node: Element): { [attr: string]: boolean |
  * @returns attribute config for a kept span, else `false` to drop the tag
  */
 export const preserveInlineSpan = (node: Element): { [attr: string]: boolean | string } | false => {
+  if (isPersonMention(node)) {
+    return preservePersonMention(node);
+  }
+
   const text = node.getAttribute(ANNOTATION_ATTR);
 
   // Empty, not blank: the servers apply the same test and have no JS trim().

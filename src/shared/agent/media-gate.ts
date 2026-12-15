@@ -67,6 +67,7 @@ interface StoredBlock {
   type: string;
   data: Record<string, unknown>;
   parent?: string | null;
+  content?: readonly string[];
 }
 
 type BlockOf = (id: string) => StoredBlock | undefined;
@@ -227,6 +228,42 @@ const heldUrls = (edit: Edit, blockOf: BlockOf): ((field: string) => ReadonlySet
   return name => edit.op === 'replaceType' ? all : new Set(old.filter(found => found.field === name).map(found => found.url));
 };
 
+const typesById = (schema: unknown): Map<string, unknown> => new Map(Array.isArray(schema)
+  ? schema.flatMap((property: unknown): Array<[string, unknown]> => isRecord(property) && typeof property.id === 'string' ? [[property.id, property.type]] : [])
+  : []);
+
+/**
+ * A database property changed to `url` makes its rows' stored values links. Changing the type writes
+ * no row when the value stays a string, so the rows are checked here, before the schema lands.
+ */
+const retypedCellProblems = (edit: Edit, commandIndex: number, blockOf: BlockOf): AgentError[] => {
+  const database = edit.op === 'setData' && Object.hasOwn(edit.patch, 'schema') ? blockOf(edit.id) : undefined;
+
+  if (edit.op !== 'setData' || database?.type !== 'database') {
+    return [];
+  }
+  const before = typesById(database.data.schema);
+  const retyped = [...typesById(edit.patch.schema)]
+    .filter(([id, type]) => type === 'url' && before.has(id) && before.get(id) !== 'url')
+    .map(([id]) => id);
+
+  return (database.content ?? []).flatMap((rowId) => {
+    const row = blockOf(rowId);
+    const properties = row?.type === 'database-row' ? row.data.properties : undefined;
+
+    return retyped.flatMap((propertyId) => {
+      const value = isRecord(properties) ? properties[propertyId] : undefined;
+
+      return typeof value === 'string' && isUnsafe(value, 'href')
+        ? [failure('DATA_REJECTED', `Changing property ${propertyId} to url would make row "${rowId}" link to ${value}, a script-capable URL. Clear that cell first, or keep the type.`, {
+          commandIndex, path: `/commands/${commandIndex}`,
+          details: { blockId: rowId, reason: 'unsafe-url', field: `properties.${propertyId}`, propertyId, url: value },
+        }).error]
+        : [];
+    });
+  });
+};
+
 /**
  * The refusals for script-capable URLs an edit writes into a URL field, on every host.
  * Inline HTML is left out: the sanitizer already cleans it.
@@ -241,12 +278,12 @@ export const unsafeUrlProblems = (
 ): AgentError[] => {
   const held = heldUrls(edit, blockOf);
 
-  return writtenData(edit, blockOf)
+  return [...retypedCellProblems(edit, commandIndex, blockOf), ...writtenData(edit, blockOf)
     .filter(written => edit.op !== 'insert' || written.blockId === undefined || !copied.has(written.blockId))
     .flatMap(written => fieldUrls(written)
       .filter(found => isUnsafe(found.url, found.sink) && !held(found.field).has(found.url))
       .map(({ path, url }) => failure('DATA_REJECTED', `${subject(written.blockId)} sets ${path} to ${url}, a script-capable URL. Blok never stores one there: use an http(s) URL.`, {
         commandIndex, path: `/commands/${commandIndex}`,
         details: { ...(written.blockId !== undefined && { blockId: written.blockId }), reason: 'unsafe-url', field: path, url },
-      }).error));
+      }).error))];
 };

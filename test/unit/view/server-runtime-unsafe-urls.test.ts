@@ -112,3 +112,46 @@ describe('server runtime: a document that already holds script URLs', () => {
     expect(JSON.stringify(response.document)).not.toContain(url);
   });
 });
+
+describe('server runtime: a property that becomes a url property', () => {
+  const withNotes = (notes: Record<string, string>): Record<string, unknown> => ({ blocks: [
+    { id: 'db', type: 'database', content: Object.keys(notes), data: {
+      schema: [{ id: 't', name: 'Name', type: 'title', position: 'a0' }, { id: 'x', name: 'Note', type: 'text', position: 'a1' }],
+      views: [{ id: 'v1', name: 'Table', type: 'table', position: 'a0', sorts: [], filters: [] }],
+      activeViewId: 'v1',
+    } },
+    ...Object.entries(notes).map(([id, note], index) => ({
+      id, type: 'database-row', parent: 'db', data: { properties: { t: id, x: note }, position: `a${index}` },
+    })),
+  ] });
+  const toUrl = { name: 'database.changePropertyType', args: { id: 'db', propertyId: 'x', type: 'url' } };
+
+  it('refuses when a cell would become a script URL, and names each row', async () => {
+    const response = await execute(withNotes({ r1: 'javascript:alert(1)', r2: 'https://ok.example', r3: 'vbscript:x' }), toUrl);
+
+    expect(response).toMatchObject({
+      result: { ok: false, error: {
+        code: 'DATA_REJECTED',
+        details: { reason: 'unsafe-url', blockId: 'r1', propertyId: 'x', url: 'javascript:alert(1)' },
+        // A later problem keeps only its code and message.
+        others: [{ code: 'DATA_REJECTED', message: expect.stringContaining('"r3"') }],
+      } },
+    });
+    expect(JSON.stringify(response.document)).not.toContain('"type":"url"');
+  });
+
+  it('refuses a script URL written as text earlier in the same batch', async () => {
+    const response: unknown = JSON.parse(await invoke('agentExecute', JSON.stringify({
+      mcp: MCP,
+      document: withNotes({ r1: 'hi' }),
+      actor: defaultAgentActor('alice', 'Desktop'),
+      batch: { commands: [{ name: 'database.setRowValues', args: { id: 'db', rowId: 'r1', values: { x: 'javascript:alert(1)' } } }, toUrl] },
+    })));
+
+    expect(response).toMatchObject({ result: { ok: false, error: { code: 'DATA_REJECTED', details: { reason: 'unsafe-url', blockId: 'r1' } } } });
+  });
+
+  it('converts cells that hold http URLs or plain text', async () => {
+    expect(await execute(withNotes({ r1: 'https://ok.example', r2: 'just words' }), toUrl)).toMatchObject({ result: { ok: true } });
+  });
+});

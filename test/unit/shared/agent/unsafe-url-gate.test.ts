@@ -140,12 +140,13 @@ describe('script URLs an agent writes into block data', () => {
       { id: 'x', name: 'Note', type: 'text', position: 'a3' },
     ];
     const LEGACY = { t: 'One', f: [{ id: '1', name: 'a', url: 'javascript:legacy' }], u: 'javascript:oldlink' };
-    const blocks: Record<string, { type: string; data: Record<string, unknown>; parent: string | null }> = {
+    type Stored = { type: string; data: Record<string, unknown>; parent: string | null; content?: string[] };
+    const blocks: Record<string, Stored> = {
       db: { type: 'database', data: { schema: SCHEMA }, parent: null },
       r1: { type: 'database-row', data: { properties: LEGACY, position: 'a0' }, parent: 'db' },
       r2: { type: 'database-row', data: { properties: { t: 'Two' }, position: 'a1' }, parent: 'db' },
     };
-    const blockOf = (id: string): typeof blocks[string] | undefined => blocks[id];
+    const blockOf = (id: string): Stored | undefined => blocks[id];
     const setRow = (id: string, properties: Record<string, unknown>): ReturnType<typeof unsafeUrlProblems> =>
       unsafeUrlProblems({ op: 'setData', id, patch: { properties } }, 0, blockOf);
 
@@ -181,6 +182,21 @@ describe('script URLs an agent writes into block data', () => {
       }, 0, blockOf);
 
       expect(problems).toEqual([expect.objectContaining({ details: expect.objectContaining({ blockId: 'r3', url: 'vbscript:x' }) })]);
+    });
+
+    it('refuses a type change that turns a stored text cell into a script URL', () => {
+      const withText: Record<string, Stored> = { ...blocks, db: { ...blocks.db, content: ['r1', 'r2'] }, r2: { ...blocks.r2, data: { properties: { t: 'Two', x: 'javascript:x' } } } };
+      const schema = SCHEMA.map(property => property.id === 'x' ? { ...property, type: 'url' } : property);
+
+      expect(unsafeUrlProblems({ op: 'setData', id: 'db', patch: { schema } }, 0, id => withText[id])).toEqual([
+        expect.objectContaining({ details: expect.objectContaining({ reason: 'unsafe-url', blockId: 'r2', propertyId: 'x', url: 'javascript:x' }) }),
+      ]);
+    });
+
+    it('lets a schema change that keeps a url property url through, legacy cells and all', () => {
+      const withRows: Record<string, Stored> = { ...blocks, db: { ...blocks.db, content: ['r1', 'r2'] } };
+
+      expect(unsafeUrlProblems({ op: 'setData', id: 'db', patch: { schema: SCHEMA } }, 0, id => withRows[id])).toEqual([]);
     });
 
     it('refuses a convert that turns text into a URL field', () => {

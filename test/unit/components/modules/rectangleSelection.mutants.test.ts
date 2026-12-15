@@ -62,10 +62,12 @@ const stubRect = (element: HTMLElement, box: Box, shiftY: () => number = () => 0
  * Auto-scroll starts at 0.5 px per ms. The harness fakes `Date`, and a
  * re-queued setTimeout(0) ticks once per fake ms, so 20 ms scroll 10 px.
  */
-const titleOf = (box: Box): HTMLElement => {
-  const title = document.createElement('div');
+const titleOf = (box: Box, regions: HitRegion[]): HTMLElement => {
+  const title = document.createElement('h1');
 
   stubRect(title, box);
+  document.body.appendChild(title);
+  regions.push({ box, element: title });
 
   return title;
 };
@@ -490,7 +492,7 @@ const createHarness = (options: HarnessOptions = {}): Harness => {
       disableHoverForCooldown: vi.fn(),
       resetBlockHoverState: vi.fn(),
     },
-    PageTitle: options.title === undefined ? undefined : { titleElement: titleOf(options.title) },
+    PageTitle: options.title === undefined ? undefined : { titleElement: titleOf(options.title, hitRegions) },
     Toolbar: toolbar,
     BlockSelection: blockSelection,
     BlockManager: blockManager,
@@ -855,10 +857,18 @@ describe('RectangleSelection — surviving mutants', () => {
       expect(h.rect.isRectActivated()).toBe(true);
     });
 
+    it('arms beside the page title, in the page margin', () => {
+      const h = createHarness({ title: { left: 300, top: 20, right: 900, bottom: 100 } });
+
+      h.rect.startSelection(950 + SCROLL_X, 90 + SCROLL_Y);
+
+      expect(h.rect.isRectActivated()).toBe(true);
+    });
+
     it('does not arm on the page title itself', () => {
       const h = createHarness({ title: { left: 300, top: 20, right: 900, bottom: 70 } });
 
-      h.rect.startSelection(250 + SCROLL_X, 50 + SCROLL_Y);
+      h.rect.startSelection(400 + SCROLL_X, 50 + SCROLL_Y);
 
       expect(h.rect.isRectActivated()).toBe(false);
     });

@@ -206,17 +206,19 @@ export class RectangleSelection extends Module {
   }
 
   /**
-   * Notion starts a lasso in the gap between the page title and the first
-   * block, which here lies above the redactor.
+   * Notion starts a lasso from the empty page beside and under the title,
+   * which here lies above the redactor. Never from the title itself.
    */
-  private isInTitleGap(pointerY: number, editorRect: DOMRect): boolean {
+  private isInTitleGap(pointerX: number, pointerY: number, editorRect: DOMRect): boolean {
     const title = this.Blok.PageTitle?.titleElement;
 
-    if (!title) {
+    if (!title || pointerY < title.getBoundingClientRect().top || pointerY >= editorRect.top) {
       return false;
     }
 
-    return pointerY > title.getBoundingClientRect().bottom && pointerY < editorRect.top;
+    const under = document.elementFromPoint(pointerX, pointerY);
+
+    return under !== null && !title.contains(under) && under.closest('button, a, input, textarea, [contenteditable="true"]') === null;
   }
 
   /**
@@ -240,7 +242,7 @@ export class RectangleSelection extends Module {
     // Check if pointer is within editor's vertical bounds
     const withinEditorVertically = pointerY >= editorRect.top && pointerY <= editorRect.bottom;
 
-    if (!withinEditorVertically && !this.isInTitleGap(pointerY, editorRect)) {
+    if (!withinEditorVertically && !this.isInTitleGap(pageX - this.getScrollLeft(), pointerY, editorRect)) {
       return;
     }
 

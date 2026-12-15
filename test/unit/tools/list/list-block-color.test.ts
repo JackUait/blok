@@ -145,7 +145,7 @@ describe('list item block colour', () => {
     const text = textOf(element);
 
     expect(text.getAttribute('data-blok-placeholder-visible')).toBe('focus');
-    expect(text.getAttribute('data-blok-placeholder-active')).toBe('tools.list.placeholder');
+    expect(text.getAttribute('data-blok-placeholder-active')).toBe('tools.list.todoPlaceholder');
   });
 
   it('keeps the always-on placeholder on bulleted items', () => {

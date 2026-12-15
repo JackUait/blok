@@ -9,6 +9,7 @@ import {
 } from '../../../../src/components/tools/base';
 import type { API as ApiModule } from '../../../../src/components/modules/api';
 import { BlockToolAdapter } from '../../../../src/components/tools/block';
+import { TODO_PEOPLE } from '../../../../src/shared/todo-meta';
 
 type ToolAdapterOptions = {
   name: string;
@@ -317,6 +318,17 @@ describe('ToolsFactory', () => {
      * The wrapped API spreads the base API and overrides i18n.
      */
     expect(instantiatedOptions?.api).not.toBe(apiStub.methods);
+  });
+
+  it.each([
+    [{ people: { list: () => [] } }, true],
+    [{}, false],
+  ])('tells a tool whether the editor has people to assign (%o)', (overrides, expected) => {
+    const { factory } = createFactory({ blockTool: createToolConfig() }, overrides);
+
+    factory.get('blockTool');
+
+    expect((blockAdapterMockControl.instances[0].options.api as Record<symbol, unknown>)[TODO_PEOPLE]).toBe(expected);
   });
 
   describe('updateConfig', () => {

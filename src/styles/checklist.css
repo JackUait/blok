@@ -78,3 +78,29 @@
 [data-list-style="checklist"] {
   font-size: var(--blok-checklist-font-size, var(--blok-list-font-size, inherit));
 }
+
+/*
+  A to-do's Add assignee and Add due date buttons (src/tools/list/todo-box.ts)
+  show only while the pointer is in their box, as in Notion: they snap to full
+  width and fade in over 200ms, and hide at once.
+*/
+[data-blok-todo-add] {
+  display: none;
+}
+
+[data-blok-todo-box]:hover [data-blok-todo-add] {
+  display: flex;
+  animation: blok-todo-add-in 200ms ease-in;
+}
+
+@keyframes blok-todo-add-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-blok-todo-box]:hover [data-blok-todo-add] {
+    animation: none;
+  }
+}

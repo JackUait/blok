@@ -1,9 +1,16 @@
 import { safeImageSrc } from '../utils/sanitize-url';
 
-/** Notion's avatar sizes: 20 in a menu row, 56 on the profile card. */
-export type PersonAvatarSize = 20 | 56;
+/** Notion's avatar sizes: 18 on a to-do, 20 in a menu row, 56 on the profile card. */
+export type PersonAvatarSize = 18 | 20 | 56;
+
+const BOX_CLASSES: Record<PersonAvatarSize, string> = {
+  18: 'size-[18px]',
+  20: 'size-5',
+  56: 'size-14',
+};
 
 const LETTER_CLASSES: Record<PersonAvatarSize, string> = {
+  18: 'text-[10px] leading-[18px]',
   20: 'text-[11px] leading-5',
   56: 'text-[24.5px] leading-[56px]',
 };
@@ -16,7 +23,7 @@ const LETTER_CLASSES: Record<PersonAvatarSize, string> = {
  */
 export const personAvatar = (person: { name: string; avatarUrl?: string }, size: PersonAvatarSize): HTMLElement => {
   const src = person.avatarUrl === undefined ? null : safeImageSrc(person.avatarUrl);
-  const box = `${size === 20 ? 'size-5' : 'size-14'} flex-none rounded-full`;
+  const box = `${BOX_CLASSES[size]} flex-none rounded-full`;
 
   if (src !== null) {
     const img = document.createElement('img');

@@ -14,6 +14,7 @@ import { loadSheet } from '../utils/lazy-styles';
 import { DateMentionCard } from '../ui/date-mention-card';
 import { PERSON_MENTION_ATTR } from '../../shared/person-mention';
 import { PERSON_CHIP_SELECTOR } from './personMentions';
+import { TODO_ASSIGNEE_SELECTOR } from './todoMeta';
 
 /** A chip with no Date format shows the relative one: Notion's "@today" stores `relative`. */
 const displayOf = (chip: Element): DateDisplay => ({
@@ -53,7 +54,7 @@ export class DateMentions extends Module {
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: [DATE_MENTION_ATTR, PERSON_MENTION_ATTR, ...Object.values(DISPLAY_ATTRS)],
+      attributeFilter: [DATE_MENTION_ATTR, PERSON_MENTION_ATTR, 'data-blok-todo-assignee', ...Object.values(DISPLAY_ATTRS)],
     });
     this.sync();
     this.listeners.on(wrapper, 'mouseover', (event: Event) => {
@@ -114,20 +115,24 @@ export class DateMentions extends Module {
     }
     const wrapper = this.Blok.UI.nodes.wrapper;
     const people: HTMLElement[] = [];
+    const assignees: HTMLElement[] = [];
 
-    // One scan for both kinds of chip: this observer runs on every keystroke.
-    for (const chip of wrapper.querySelectorAll<HTMLElement>(`time[${DATE_MENTION_ATTR}], ${PERSON_CHIP_SELECTOR}`)) {
+    // One scan for every kind of chip, and a to-do's assignees: this observer runs on every keystroke.
+    for (const chip of wrapper.querySelectorAll<HTMLElement>(`time[${DATE_MENTION_ATTR}], ${PERSON_CHIP_SELECTOR}, ${TODO_ASSIGNEE_SELECTOR}`)) {
       // A nested editor paints its own.
       if (chip.closest(`[${DATA_ATTR.editor}]`) !== wrapper) {
         continue;
       }
       if (chip.tagName === 'TIME') {
         this.paint(chip, this.text(chip, displayOf(chip)) ?? chip.getAttribute(DATE_MENTION_ATTR) ?? '');
+      } else if (chip.tagName === 'BUTTON') {
+        assignees.push(chip);
       } else {
         people.push(chip);
       }
     }
     this.Blok.PersonMentions.paint(people);
+    this.Blok.TodoMeta.paint(assignees);
   }
 
   private paint(painted: HTMLElement, label: string): void {

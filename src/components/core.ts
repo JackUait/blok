@@ -464,6 +464,7 @@ export class Core {
       'PageReferences',
       'PersonMentions',
       'DateMentions',
+      'TodoMeta',
       'PageTitle',
     ];
 

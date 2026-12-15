@@ -4,7 +4,7 @@
  * Extracted from ListItem to reduce file size.
  */
 
-import { applyChecklistCheckedState, buildListItem } from './dom-builder';
+import { applyChecklistCheckedState, buildListItem, type DOMBuilderContext } from './dom-builder';
 import type { ListItemData } from './types';
 
 /**
@@ -17,6 +17,7 @@ export interface RenderContext {
   itemColor: string | undefined;
   itemSize: string | undefined;
   markerDepth?: number;
+  todo?: DOMBuilderContext['todo'];
   setupItemPlaceholder: (element: HTMLElement) => void;
   onCheckboxChange: (checked: boolean, content: HTMLElement | null) => void;
   keydownHandler: ((event: KeyboardEvent) => void) | undefined;
@@ -36,6 +37,7 @@ export const renderListItem = (context: RenderContext): HTMLElement => {
     itemSize,
     markerDepth,
     keydownHandler,
+    todo: context.todo,
   });
 
   // Setup placeholders on content elements

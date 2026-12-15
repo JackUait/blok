@@ -8,7 +8,7 @@ import { stripFakeBackgroundElements } from '../../components/utils';
 import { listItemSavedFlags } from '../../shared/tool-actions/load-defaults';
 import { todoMetaFields } from '../../shared/todo-meta';
 
-import { applyChecklistCheckedState, buildListItem } from './dom-builder';
+import { applyChecklistCheckedState, buildListItem, type DOMBuilderContext } from './dom-builder';
 import type { ListItemStyle, ListItemData } from './types';
 
 /**
@@ -21,6 +21,7 @@ export interface RerenderContext {
   itemColor: string | undefined;
   itemSize: string | undefined;
   markerDepth?: number;
+  todo?: DOMBuilderContext['todo'];
   element: HTMLElement | null;
   setupItemPlaceholder: (element: HTMLElement) => void;
   onCheckboxChange: (checked: boolean, content: HTMLElement | null) => void;
@@ -46,6 +47,7 @@ export const rerenderListItem = (context: RerenderContext): HTMLElement | null =
     itemSize,
     markerDepth,
     keydownHandler,
+    todo: context.todo,
   });
 
   // Setup placeholders on content elements

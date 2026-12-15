@@ -48,7 +48,9 @@ import { getToolboxConfig } from './style-config';
 import type { ListItemStyle, ListItemConfig, ListItemData } from './types';
 import { overrideStatic } from '../../components/utils/override-static';
 import { readPasteFill } from '../../components/modules/paste/paste-fill';
-import { todoMetaFields, type TodoAssignee } from '../../shared/todo-meta';
+import { TODO_PEOPLE, todoMetaFields, type TodoAssignee } from '../../shared/todo-meta';
+import { paintTodoBox } from './todo-box';
+import { editorLocale } from '../database/cells/date-format';
 
 /** A moved() event that may carry the neighbours of an index move core no longer makes. */
 type IndexMoveEvent = MoveEvent & { [INDEX_MOVE_NEIGHBOURS]?: IndexMoveNeighbours; [REPARENT_IN_PLACE]?: true; [REPLAYED_ORDER]?: true };
@@ -161,6 +163,28 @@ export class ListItem implements BlockTool {
     return this._settings.itemSize;
   }
 
+  /** What a to-do's box needs; a non-checklist item gets none and has no box. */
+  private get todoContext(): { t: API['i18n']['t']; locale: string; people: boolean } | undefined {
+    if (this._data.style !== 'checklist') {
+      return undefined;
+    }
+
+    return {
+      t: (key, vars) => this.api.i18n.t(key, vars),
+      locale: editorLocale(this.api.i18n),
+      people: (this.api as unknown as Record<symbol, unknown>)[TODO_PEOPLE] === true,
+    };
+  }
+
+  private paintTodoBox(): void {
+    const box = this._element?.querySelector<HTMLElement>('[data-blok-todo-box]');
+    const ctx = this.todoContext;
+
+    if (box !== null && box !== undefined && ctx !== undefined) {
+      paintTodoBox(box, this._data, { ...ctx, readOnly: this.readOnly });
+    }
+  }
+
   private get placeholder(): string {
     return this.api.i18n.t(this._data.style === 'checklist' ? TODO_PLACEHOLDER_KEY : PLACEHOLDER_KEY);
   }
@@ -202,6 +226,7 @@ export class ListItem implements BlockTool {
       itemColor: this.itemColor,
       itemSize: this.itemSize,
       markerDepth,
+      todo: this.todoContext,
       setupItemPlaceholder: this.setupItemPlaceholder.bind(this),
       // DOM sync (checkbox state, data-checked, strike-through) is handled by
       // applyChecklistCheckedState in the change listener — only track the data.
@@ -245,6 +270,8 @@ export class ListItem implements BlockTool {
       });
       this.wiredCheckbox = checkbox;
     }
+
+    this.paintTodoBox();
 
     // Toggle keydown handler and placeholder
     if (state) {
@@ -732,6 +759,7 @@ export class ListItem implements BlockTool {
       itemColor: this.itemColor,
       itemSize: this.itemSize,
       markerDepth: this.markerCalculator.getVisualDepth(blockIndex, depth),
+      todo: this.todoContext,
       element: this._element,
       setupItemPlaceholder: this.setupItemPlaceholder.bind(this),
       // DOM sync (checkbox state, data-checked, strike-through) is handled by
@@ -782,6 +810,7 @@ export class ListItem implements BlockTool {
     this._data = result.newData;
     if (result.inPlace) {
       this.paintColor();
+      this.paintTodoBox();
     }
 
     return result.inPlace;
@@ -824,6 +853,7 @@ export class ListItem implements BlockTool {
     const { assignees: _assignees, due: _due, ...rest } = this._data;
 
     this._data = { ...rest, ...todoMetaFields('checklist', assignees, due) };
+    this.paintTodoBox();
   }
 
   public merge(data: ListItemData): void {

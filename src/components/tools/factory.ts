@@ -7,6 +7,7 @@ import { InternalInlineToolSettings, InternalTuneSettings } from './base';
 import { BlockToolAdapter } from './block';
 import { InlineToolAdapter } from './inline';
 import { BlockTuneAdapter } from './tune';
+import { TODO_PEOPLE } from '../../shared/todo-meta';
 
 const isInlineToolClass = (constructable: ToolConstructable): constructable is InlineToolConstructable =>
   Boolean(Reflect.get(constructable, InternalInlineToolSettings.IsInline));
@@ -183,6 +184,7 @@ export class ToolsFactory {
     return {
       ...baseApi,
       i18n: namespacedI18n,
+      [TODO_PEOPLE]: this.blokConfig.people !== undefined,
     };
   }
 }

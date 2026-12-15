@@ -39,6 +39,7 @@ import { ModificationsObserver } from './modificationsObserver';
 import { Paste } from './paste';
 import { PageReferences } from './pageReferences';
 import { DateMentions } from './dateMentions';
+import { TodoMeta } from './todoMeta';
 import { PersonMentions } from './personMentions';
 import { PageTitle } from './pageTitle';
 import { ReadOnly } from './readonly';
@@ -112,6 +113,7 @@ export const Modules = {
   PageReferences,
   DateMentions,
   PersonMentions,
+  TodoMeta,
   ReadOnly,
   RectangleSelection,
   Renderer,

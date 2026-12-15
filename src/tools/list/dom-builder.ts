@@ -24,6 +24,7 @@ import {
   LIST_CHECKLIST_CONTENT_CLASSES,
   LIST_CONTENT_CLASSES,
 } from '../../shared/tool-classes/list';
+import { createTodoBox, paintTodoBox, type TodoBoxContext } from './todo-box';
 import type { ListItemData, ListItemStyle } from './types';
 
 /**
@@ -125,6 +126,8 @@ export interface DOMBuilderContext {
   keydownHandler?: ((event: KeyboardEvent) => void) | null;
   /** Visual depth for marker display (overrides data.depth for marker only) */
   markerDepth?: number;
+  /** A to-do's assignee and due date box. Without it a to-do has no box. */
+  todo?: Omit<TodoBoxContext, 'readOnly'>;
 }
 
 /**
@@ -349,7 +352,23 @@ export const buildChecklistContent = (context: DOMBuilderContext): HTMLElement =
   setPlaceholder(content, placeholder);
 
   wrapper.appendChild(checkbox);
-  wrapper.appendChild(content);
+
+  if (context.todo === undefined) {
+    wrapper.appendChild(content);
+
+    return wrapper;
+  }
+
+  // The box floats at the end of the first line. The body is a flex item, so it
+  // holds the float, and the text's first line wraps around it.
+  const body = document.createElement('div');
+  const box = createTodoBox();
+
+  body.className = 'flex-1';
+  body.setAttribute('data-blok-todo-body', '');
+  paintTodoBox(box, data, { ...context.todo, readOnly });
+  body.append(box, content);
+  wrapper.appendChild(body);
 
   return wrapper;
 };

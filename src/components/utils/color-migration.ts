@@ -1,4 +1,4 @@
-import { colorVarName } from '../shared/color-presets';
+import { colorVarName, upgradeLegacyColorVars } from '../shared/color-presets';
 import { mapToNearestPresetName } from './color-mapping';
 import { isDefaultDarkBackground, isDefaultWhiteBackground } from './default-page-colors';
 
@@ -14,8 +14,8 @@ const PROP_MODE: Record<Prop, 'text' | 'bg'> = {
  * Scan all <mark> elements inside container and replace raw hex color/background-color
  * inline style values with their corresponding CSS custom property references.
  *
- * Safe to call multiple times — already-migrated var() values and 'transparent' are
- * left unchanged.
+ * Preset tokens saved before the color token rename (`var(--blok-color-<name>-text)`)
+ * are rewritten to today's names. Safe to call multiple times.
  *
  * @param container - Root element to search within (e.g. the editor redactor node)
  */
@@ -24,7 +24,16 @@ export function migrateMarkColors(container: Element): void {
     for (const prop of PROPS) {
       const value = el.style.getPropertyValue(prop);
 
-      if (!value || value === 'transparent' || value.startsWith('var(')) {
+      if (!value || value === 'transparent') {
+        continue;
+      }
+
+      if (value.startsWith('var(')) {
+        const upgraded = upgradeLegacyColorVars(value);
+
+        if (upgraded !== value) {
+          el.style.setProperty(prop, upgraded);
+        }
         continue;
       }
 

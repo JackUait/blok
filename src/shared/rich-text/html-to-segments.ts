@@ -1,4 +1,4 @@
-import { COLOR_PRESETS } from '../color-presets';
+import { parsePresetColorVar } from '../color-presets';
 import { PAGE_REFERENCE_ATTR } from '../page-reference';
 import { DATE_MENTION_ATTR } from '../date-mention';
 import { EQUATION_SOURCE_ATTR } from '../equation-mark';
@@ -24,8 +24,6 @@ export const OPAQUE_TAGS = new Set([
   'input', 'video', 'audio', 'iframe', 'svg', 'math', 'canvas', 'object', 'embed', 'picture', 'wbr', 'source', 'track',
 ]);
 
-const PRESET_VAR = /^var\(--blok-color-([a-z]+)-(text|bg)\)$/;
-const PRESET_NAMES = new Set(COLOR_PRESETS.map(preset => preset.name));
 
 /** Fixed key order: it keeps saved output stable, and the echo check compares it. */
 const MARK_ORDER: Array<keyof RichTextMarks> = [
@@ -37,9 +35,9 @@ const readColor = (value: string | undefined, mode: 'text' | 'bg'): string | und
     return undefined;
   }
 
-  const preset = PRESET_VAR.exec(value);
+  const preset = parsePresetColorVar(value);
 
-  return preset !== null && preset[2] === mode && PRESET_NAMES.has(preset[1]) ? preset[1] : value;
+  return preset !== null && preset.mode === mode ? preset.name : value;
 };
 
 const parseStyle = (style: string): Record<string, string> => Object.fromEntries(

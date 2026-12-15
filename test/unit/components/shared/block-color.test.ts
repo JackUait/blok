@@ -44,8 +44,8 @@ describe('block-color foundation', () => {
 
       applyBlockColor(el, { textColor: 'red', backgroundColor: 'blue' });
 
-      expect(el.style.color).toBe('var(--blok-color-red-text)');
-      expect(el.style.backgroundColor).toBe('var(--blok-color-blue-bg)');
+      expect(el.style.color).toBe('var(--blok-red-text-soft)');
+      expect(el.style.backgroundColor).toBe('var(--blok-blue-fill-soft-overlay)');
     });
 
     it('clears styles when the field is absent (idempotent)', () => {
@@ -82,10 +82,10 @@ describe('block-color foundation', () => {
 
       applyBlockColor(el, { textColor: 'red', backgroundColor: 'blue' }, { shape: 'line', fill: row });
 
-      expect(el.style.color).toBe('var(--blok-color-red-text)');
+      expect(el.style.color).toBe('var(--blok-red-text-soft)');
       expect(el.style.backgroundColor).toBe('');
       expect(el.hasAttribute('data-blok-block-fill')).toBe(false);
-      expect(row.style.backgroundColor).toBe('var(--blok-color-blue-bg)');
+      expect(row.style.backgroundColor).toBe('var(--blok-blue-fill-soft-overlay)');
       expect(row.getAttribute('data-blok-block-fill')).toBe('line');
     });
 
@@ -115,7 +115,7 @@ describe('block-color foundation', () => {
 
       applyBlockColor(el, { backgroundColor: 'blue' }, { shape: 'own' });
 
-      expect(el.style.backgroundColor).toBe('var(--blok-color-blue-bg)');
+      expect(el.style.backgroundColor).toBe('var(--blok-blue-fill-soft-overlay)');
       expect(el.hasAttribute('data-blok-block-fill')).toBe(false);
     });
   });

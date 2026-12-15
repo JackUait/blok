@@ -1,8 +1,8 @@
-import { COLOR_PRESETS, COLOR_PRESETS_DARK } from './color-presets';
+import { COLOR_PRESETS, COLOR_PRESETS_DARK, parsePresetColorVar } from './color-presets';
 
 /**
  * Deeper inks for text on a fill, by preset name. Must equal the
- * --blok-color-<name>-text-on-fill tokens in colors.css (test/unit/shared/text-on-fill.test.ts).
+ * --blok-<name>-text-deep tokens in scripts/blok-own-color-tokens.json (test/unit/shared/text-on-fill.test.ts).
  */
 export const TEXT_ON_FILL_INKS: Record<string, { light: string; dark: string }> = {
   gray: { light: '#565553', dark: '#bebebe' },
@@ -18,11 +18,13 @@ export const TEXT_ON_FILL_INKS: Record<string, { light: string; dark: string }> 
 
 const textPresetName = (textColor: string): string | null => {
   const value = textColor.trim().toLowerCase();
-  const preset = [...COLOR_PRESETS, ...COLOR_PRESETS_DARK].find(
-    ({ name, text }) => text === value || `var(--blok-color-${name}-text)` === value
-  );
+  const token = parsePresetColorVar(value);
 
-  return preset?.name ?? null;
+  if (token !== null) {
+    return token.mode === 'text' ? token.name : null;
+  }
+
+  return [...COLOR_PRESETS, ...COLOR_PRESETS_DARK].find(({ text }) => text === value)?.name ?? null;
 };
 
 /**
@@ -54,5 +56,5 @@ export const cellTextColor = (textColor: string | null | undefined, fill: string
     return TEXT_ON_FILL_INKS[name].dark;
   }
 
-  return `var(--blok-color-${name}-text-on-fill)`;
+  return `var(--blok-${name}-text-deep)`;
 };

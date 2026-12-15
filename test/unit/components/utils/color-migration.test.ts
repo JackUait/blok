@@ -12,21 +12,21 @@ describe('migrateMarkColors', () => {
     container.innerHTML = '<mark style="color:#d44c47; background-color:transparent">text</mark>';
     migrateMarkColors(container);
     const mark = container.querySelector('mark') as HTMLElement;
-    expect(mark.style.getPropertyValue('color')).toBe('var(--blok-color-red-text)');
+    expect(mark.style.getPropertyValue('color')).toBe('var(--blok-red-text-soft)');
   });
 
   it('remaps dark-preset hex color to CSS var', () => {
     container.innerHTML = '<mark style="color:#df5452; background-color:transparent">text</mark>';
     migrateMarkColors(container);
     const mark = container.querySelector('mark') as HTMLElement;
-    expect(mark.style.getPropertyValue('color')).toBe('var(--blok-color-red-text)');
+    expect(mark.style.getPropertyValue('color')).toBe('var(--blok-red-text-soft)');
   });
 
   it('remaps hex background-color to CSS var', () => {
     container.innerHTML = '<mark style="background-color:#fdebec">text</mark>';
     migrateMarkColors(container);
     const mark = container.querySelector('mark') as HTMLElement;
-    expect(mark.style.getPropertyValue('background-color')).toBe('var(--blok-color-red-bg)');
+    expect(mark.style.getPropertyValue('background-color')).toBe('var(--blok-red-fill-soft-overlay)');
   });
 
   it('leaves transparent background-color unchanged', () => {
@@ -37,10 +37,10 @@ describe('migrateMarkColors', () => {
   });
 
   it('skips already-migrated CSS var values (idempotent)', () => {
-    container.innerHTML = '<mark style="color:var(--blok-color-red-text); background-color:transparent">text</mark>';
+    container.innerHTML = '<mark style="color:var(--blok-red-text-soft); background-color:transparent">text</mark>';
     migrateMarkColors(container);
     const mark = container.querySelector('mark') as HTMLElement;
-    expect(mark.style.getPropertyValue('color')).toBe('var(--blok-color-red-text)');
+    expect(mark.style.getPropertyValue('color')).toBe('var(--blok-red-text-soft)');
   });
 
   it('leaves unparseable hex values unchanged', () => {
@@ -56,8 +56,8 @@ describe('migrateMarkColors', () => {
     container.innerHTML = '<mark style="color:#d44c47; background-color:#fdebec">text</mark>';
     migrateMarkColors(container);
     const mark = container.querySelector('mark') as HTMLElement;
-    expect(mark.style.getPropertyValue('color')).toBe('var(--blok-color-red-text)');
-    expect(mark.style.getPropertyValue('background-color')).toBe('var(--blok-color-red-bg)');
+    expect(mark.style.getPropertyValue('color')).toBe('var(--blok-red-text-soft)');
+    expect(mark.style.getPropertyValue('background-color')).toBe('var(--blok-red-fill-soft-overlay)');
   });
 
   it('handles multiple marks in container', () => {
@@ -67,8 +67,8 @@ describe('migrateMarkColors', () => {
     ].join('');
     migrateMarkColors(container);
     const marks = container.querySelectorAll<HTMLElement>('mark');
-    expect(marks[0].style.getPropertyValue('color')).toBe('var(--blok-color-red-text)');
-    expect(marks[1].style.getPropertyValue('color')).toBe('var(--blok-color-blue-text)');
+    expect(marks[0].style.getPropertyValue('color')).toBe('var(--blok-red-text-soft)');
+    expect(marks[1].style.getPropertyValue('color')).toBe('var(--blok-blue-text-soft)');
   });
 
   it('does nothing when container has no marks', () => {
@@ -97,6 +97,6 @@ describe('migrateMarkColors', () => {
     migrateMarkColors(container);
     const mark = container.querySelector('mark') as HTMLElement;
 
-    expect(mark.style.getPropertyValue('background-color')).toBe('var(--blok-color-yellow-bg)');
+    expect(mark.style.getPropertyValue('background-color')).toBe('var(--blok-yellow-fill-soft-overlay)');
   });
 });

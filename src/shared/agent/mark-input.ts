@@ -1,4 +1,4 @@
-import { COLOR_PRESETS } from '../color-presets';
+import { COLOR_PRESETS, parsePresetColorVar } from '../color-presets';
 import { nearestPresetName, parseAnyCssColor } from '../color-mapping';
 import { isSafeCssColor } from '../css-color';
 import { isDefaultDarkBackground, isDefaultWhiteBackground } from '../default-page-colors';
@@ -16,7 +16,6 @@ export const DEFAULT_HIGHLIGHT_BACKGROUND = 'yellow';
 export type LinkResolver = (link: RichTextLink) => RichTextLink;
 
 const PRESETS: ReadonlySet<string> = new Set(COLOR_PRESETS.map(preset => preset.name));
-const PRESET_VAR = /^var\(--blok-color-([a-z]+)-(text|bg)\)$/;
 
 type ColorMode = 'text' | 'bg';
 
@@ -52,13 +51,13 @@ const snapColor = (value: string, mode: ColorMode): { value?: string; note?: str
   const raw = value.trim();
   // CSS colour keywords ignore case; the browser serializes them in lower case.
   const lower = raw.toLowerCase();
-  const preset = PRESET_VAR.exec(raw);
+  const preset = parsePresetColorVar(raw);
 
   if (PRESETS.has(lower)) {
     return { value: lower };
   }
-  if (preset !== null && preset[2] === mode && PRESETS.has(preset[1])) {
-    return { value: preset[1] };
+  if (preset !== null && preset.mode === mode) {
+    return { value: preset.name };
   }
   if (!isSafeCssColor(raw)) {
     return { note: `"${value}" was dropped: Blok reads a preset name, hex, rgb, hsl, a CSS colour name or var(--name).` };
@@ -95,13 +94,13 @@ export const BLOCK_COLOR_FIELDS = { textColor: 'text', backgroundColor: 'bg' } a
 export const snapBlockColor = (value: string, mode: ColorMode): { value?: string; note?: string } => {
   const raw = value.trim();
   const lower = raw.toLowerCase();
-  const preset = PRESET_VAR.exec(raw);
+  const preset = parsePresetColorVar(raw);
 
   if (PRESETS.has(lower)) {
     return { value: lower };
   }
-  if (preset !== null && preset[2] === mode && PRESETS.has(preset[1])) {
-    return { value: preset[1] };
+  if (preset !== null && preset.mode === mode) {
+    return { value: preset.name };
   }
 
   const rgb = isSafeCssColor(raw) && !isFullyTransparent(raw) ? parseAnyCssColor(raw) : null;

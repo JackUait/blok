@@ -21,6 +21,7 @@ import { clean, sanitizeBlocks } from '../../components/utils/sanitizer';
 import { INLINE_TEXT_SANITIZE } from '../../components/shared/inline-content-sanitize';
 import { PAGE_REFERENCE_ATTR, mayHoldPageReference, preservePageReferenceAnchor } from '../../shared/page-reference';
 import { resolvePresetColorVars, resolvePresetColors } from '../../components/shared/resolve-preset-colors';
+import { presetColorVars } from '../../components/shared/color-presets';
 import { parseUntrustedDocument, parseUntrustedHtml } from '../../components/utils/inert-html';
 import { trimTrailingBreaks } from '../../components/utils/trailing-breaks';
 import { splitTsv } from '../../components/utils/tsv';
@@ -392,7 +393,7 @@ function renderCellBlocksHtml(cellBlocks: ClipboardBlockData[]): string {
  * @param html - the cell's rendered content
  */
 function resolveCellContentColors(html: string): string {
-  if (!html.includes('var(--blok-color-')) {
+  if (presetColorVars(html).length === 0) {
     return html;
   }
 

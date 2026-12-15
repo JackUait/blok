@@ -30,7 +30,7 @@ describe('segmentsToHtml', () => {
 
   it('maps preset colours to Blok tokens and keeps raw colours', () => {
     expect(segmentsToHtml([{ text: 'x', marks: { color: 'red', background: '#ffeeaa' } }]))
-      .toBe('<mark style="color: var(--blok-color-red-text); background-color: #ffeeaa;">x</mark>');
+      .toBe('<mark style="color: var(--blok-red-text-soft); background-color: #ffeeaa;">x</mark>');
   });
 
   it('writes a bare mark for highlight', () => {

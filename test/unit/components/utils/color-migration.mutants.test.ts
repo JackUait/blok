@@ -19,7 +19,8 @@ vi.mock('../../../../src/components/utils/default-page-colors', () => ({
   isDefaultDarkBackground: (value: string): boolean => deps.darks.has(value),
 }));
 
-vi.mock('../../../../src/components/shared/color-presets', () => ({
+vi.mock('../../../../src/components/shared/color-presets', async (importOriginal) => ({
+  upgradeLegacyColorVars: (await importOriginal<typeof import('../../../../src/components/shared/color-presets')>()).upgradeLegacyColorVars,
   colorVarName: (name: string, mode: string): string => `var(--mapped-${name}-${mode})`,
 }));
 

@@ -2,18 +2,16 @@
  * Other apps cannot resolve Blok's color tokens, so copied HTML carries the
  * light preset literal instead.
  */
-import { COLOR_PRESETS } from './color-presets';
-
-const PRESET_COLOR_VAR = /var\(--blok-color-([a-z]+)-(text|bg)\)/g;
+import { COLOR_PRESETS, presetColorVars } from './color-presets';
 
 /**
- * Swap every `var(--blok-color-<name>-(text|bg))` in a CSS string for the
- * light preset literal. Unknown names are left as they are.
+ * Swap every preset color token in a CSS string (today's name or the one saved
+ * before the rename) for the light preset literal. Unknown names are left as they are.
  * @param css - a style attribute value
  */
 export const resolvePresetColorVars = (css: string): string =>
-  css.replace(PRESET_COLOR_VAR, (match, name: string, mode: 'text' | 'bg') =>
-    COLOR_PRESETS.find((preset) => preset.name === name)?.[mode] ?? match);
+  presetColorVars(css).reduce((out, { whole, name, mode }) =>
+    out.replace(whole, COLOR_PRESETS.find((preset) => preset.name === name)?.[mode] ?? whole), css);
 
 /**
  * Resolve the color tokens in every `style` attribute under `root`.

@@ -74,6 +74,23 @@ describe('table cell copy resolves Blok color tokens for other apps', () => {
   });
 });
 
+describe('table cell copy resolves today\'s preset color tokens too', () => {
+  it('writes the light preset literal for the renamed tokens', () => {
+    const html = buildClipboardHtml(serializeCellsToClipboard([{
+      row: 0,
+      col: 0,
+      color: 'var(--blok-red-fill-soft-overlay)',
+      textColor: 'var(--blok-blue-text-soft)',
+      blocks: [{ tool: 'paragraph', data: { text: '<mark style="color: var(--blok-green-text-soft);">m</mark>' } }],
+    }]));
+    const cell = new DOMParser().parseFromString(html, 'text/html').querySelector('td');
+
+    expect(cell?.querySelector('mark')?.getAttribute('style')).toContain('#448361');
+    expect(cell?.getAttribute('style')).toContain('background-color: #fdebec');
+    expect(cell?.outerHTML).not.toContain('var(--blok-');
+  });
+});
+
 describe('table cell clipboard with a tool sanitize config', () => {
   const pasteText = (text: string, config: SanitizerConfig): unknown => {
     const html = buildClipboardHtml(serializeCellsToClipboard([

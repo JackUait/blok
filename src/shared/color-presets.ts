@@ -42,12 +42,65 @@ export const COLOR_PRESETS_DARK: ColorPreset[] = [
 ];
 
 /**
- * Construct a CSS custom property reference for a named preset color.
+ * The CSS token for a preset color: Notion's colored text and see-through fill.
  *
  * @param name - The color preset name (e.g. 'red', 'blue')
  * @param mode - 'text' for foreground, 'bg' for background
- * @returns CSS var reference, e.g. `var(--blok-color-red-text)`
+ * @returns CSS var reference, e.g. `var(--blok-red-text-soft)`
  */
 export function colorVarName(name: string, mode: 'text' | 'bg'): string {
-  return `var(--blok-color-${name}-${mode})`;
+  return `var(--blok-${name}-${mode === 'text' ? 'text-soft' : 'fill-soft-overlay'})`;
+}
+
+const PRESET_NAMES: ReadonlySet<string> = new Set(COLOR_PRESETS.map(preset => preset.name));
+
+/**
+ * A preset color token, new or as saved before the color token rename
+ * (`var(--blok-color-<name>-text|bg)`). Saved documents still hold the old form.
+ */
+const PRESET_VAR = /var\(--blok-(?:color-([a-z]+)-(text|bg)|([a-z]+)-(text-soft|fill-soft-overlay))\)/g;
+
+const toPreset = (match: RegExpExecArray | RegExpMatchArray): { name: string; mode: 'text' | 'bg' } | null => {
+  const name = match[1] ?? match[3];
+  const mode = match[2] === 'text' || match[4] === 'text-soft' ? 'text' : 'bg';
+
+  return PRESET_NAMES.has(name) ? { name, mode } : null;
+};
+
+/**
+ * Read a whole `var(...)` value as a preset color.
+ *
+ * @param value - a CSS color value
+ * @returns the preset name and mode, or null when it is not a preset token
+ */
+export function parsePresetColorVar(value: string): { name: string; mode: 'text' | 'bg' } | null {
+  const match = new RegExp(`^${PRESET_VAR.source}$`).exec(value.trim());
+
+  return match === null ? null : toPreset(match);
+}
+
+/**
+ * Rewrite the preset tokens saved before the rename to today's names.
+ *
+ * @param css - a style attribute value
+ */
+export function upgradeLegacyColorVars(css: string): string {
+  return css.replace(PRESET_VAR, (whole, ...groups: string[]) => {
+    const preset = groups[0] === undefined ? null : toPreset([whole, ...groups.slice(0, 4)]);
+
+    return preset === null ? whole : colorVarName(preset.name, preset.mode);
+  });
+}
+
+/**
+ * Every preset token in a CSS string, new or old.
+ *
+ * @param css - a style attribute value
+ */
+export function presetColorVars(css: string): Array<{ whole: string; name: string; mode: 'text' | 'bg' }> {
+  return [...css.matchAll(PRESET_VAR)].flatMap((match) => {
+    const preset = toPreset(match);
+
+    return preset === null ? [] : [{ whole: match[0], ...preset }];
+  });
 }

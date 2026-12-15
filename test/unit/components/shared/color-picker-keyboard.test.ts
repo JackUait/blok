@@ -126,7 +126,7 @@ describe('native keyboard in color submenus', () => {
     const mark = getByRole(editor, 'mark');
 
     expect(mark?.textContent).toBe('Selected words');
-    expect(mark?.style.backgroundColor).toBe('var(--blok-color-red-bg)');
+    expect(mark?.style.backgroundColor).toBe('var(--blok-red-fill-soft-overlay)');
   });
 
   it('dismisses the native marker submenu with Escape without closing its trigger-less inline toolbar', async () => {

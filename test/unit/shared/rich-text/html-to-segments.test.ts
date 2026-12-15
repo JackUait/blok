@@ -57,6 +57,13 @@ describe.each(readers)('htmlToSegments (%s)', (_name, read) => {
       .toEqual([{ text: 'x', marks: { color: 'red', background: '#fbecdd' } }]);
   });
 
+  it('reads the preset color names written before the token rename', () => {
+    expect(read('<mark style="color: var(--blok-red-text-soft); background-color: var(--blok-blue-fill-soft-overlay);">x</mark>'))
+      .toEqual([{ text: 'x', marks: { color: 'red', background: 'blue' } }]);
+    expect(read('<mark style="color: var(--blok-color-red-text); background-color: var(--blok-color-blue-bg);">x</mark>'))
+      .toEqual([{ text: 'x', marks: { color: 'red', background: 'blue' } }]);
+  });
+
   it('drops a transparent background', () => {
     expect(read('<mark style="color: var(--blok-color-red-text); background-color: transparent;">x</mark>'))
       .toEqual([{ text: 'x', marks: { color: 'red' } }]);

@@ -74,15 +74,15 @@ describe('COLOR_PRESETS_DARK', () => {
 
 describe('colorVarName', () => {
   it('returns CSS var for text mode', () => {
-    expect(colorVarName('red', 'text')).toBe('var(--blok-color-red-text)');
+    expect(colorVarName('red', 'text')).toBe('var(--blok-red-text-soft)');
   });
 
   it('returns CSS var for bg mode', () => {
-    expect(colorVarName('blue', 'bg')).toBe('var(--blok-color-blue-bg)');
+    expect(colorVarName('blue', 'bg')).toBe('var(--blok-blue-fill-soft-overlay)');
   });
 
   it('handles all color names', () => {
-    expect(colorVarName('gray', 'text')).toBe('var(--blok-color-gray-text)');
-    expect(colorVarName('blue', 'bg')).toBe('var(--blok-color-blue-bg)');
+    expect(colorVarName('gray', 'text')).toBe('var(--blok-gray-text-soft)');
+    expect(colorVarName('blue', 'bg')).toBe('var(--blok-blue-fill-soft-overlay)');
   });
 });

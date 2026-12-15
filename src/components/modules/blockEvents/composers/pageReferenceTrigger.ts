@@ -18,6 +18,10 @@ import { loadPagePickerKit } from './load-page-picker-kit';
 import type * as PagePickerKit from './page-picker-kit';
 import { logLabeled } from '../../../utils/logger';
 import { menuWidthPx } from '../../../utils/popover/menu-width';
+import { TODO_KEYS } from '../../../../tools/list/constants';
+
+/** A to-do draws its assignee and due date box (src/tools/list/todo-box.ts). */
+const isTodo = (block: Block): boolean => block.name === 'list' && block.holder.querySelector('[data-blok-todo-box]') !== null;
 
 interface ActiveQuery {
   block: Block;
@@ -187,18 +191,22 @@ export class PageReferenceTrigger extends BlockEventComposer {
       );
 
       this.picker = picker;
+      const todo = isTodo(block);
+
       picker.open(query.query, input, (pageId) => {
         void this.commit(pageId);
       }, {
         newPage: page === undefined ? undefined : this.newPageActions(page),
         dates: {
           label: this.Blok.I18n.t('tools.database.propertyTypeDate'),
+          ...(todo ? { hint: this.Blok.I18n.t(TODO_KEYS.setDueDate) } : {}),
           rows: (typed) => this.dateRows(typed),
           onPick: (key) => this.insertDate(key),
         },
         ...(people.enabled ? {
           people: {
             label: this.Blok.I18n.t('tools.database.commentMentionPeople'),
+            ...(todo ? { hint: this.Blok.I18n.t(TODO_KEYS.setAssignee) } : {}),
             you: this.Blok.I18n.t('tools.database.personYou'),
             guest: this.Blok.I18n.t('tools.page.mentionGuest'),
             rows: (typed: string) => this.personRows(typed),
@@ -389,7 +397,7 @@ export class PageReferenceTrigger extends BlockEventComposer {
     chip.setAttribute(PERSON_MENTION_ATTR, id);
     chip.textContent = `@${person.name}`;
     // Non-breaking, as for a date: a plain space at the line's end collapses.
-    this.insertInline(active, chip, '\u00a0');
+    this.insertInline(active, chip, '\u00a0', { addAssignee: id });
   }
 
   private insertDate(key: string): void {
@@ -403,7 +411,7 @@ export class PageReferenceTrigger extends BlockEventComposer {
     chip.setAttribute(DATE_MENTION_ATTR, key);
     chip.textContent = storedDateLabel(key) ?? key;
     // Non-breaking, as the browser types it: a plain space at the line's end collapses and the next key eats it.
-    this.insertInline(active, chip, '\u00a0');
+    this.insertInline(active, chip, '\u00a0', { due: key });
   }
 
   private get pageConfig(): PageConfig | undefined {
@@ -617,8 +625,11 @@ export class PageReferenceTrigger extends BlockEventComposer {
   }
 
   /** Replaces "@query" with `node`, puts the caret after it and closes the menu. */
-  /** @param trailing - text put after `node`, with the caret after it */
-  private insertInline(active: ActiveQuery, node: HTMLElement, trailing = ''): void {
+  /**
+   * @param trailing - text put after `node`, with the caret after it
+   * @param todo - in a to-do, also set its due date or add its assignee, in the same undo step, as Notion does
+   */
+  private insertInline(active: ActiveQuery, node: HTMLElement, trailing = '', todo?: Record<string, string>): void {
     const { input, block, start, end } = active;
     const selection = window.getSelection();
 
@@ -659,6 +670,9 @@ export class PageReferenceTrigger extends BlockEventComposer {
     after.collapse(true);
     selection.removeAllRanges();
     selection.addRange(after);
+    if (todo !== undefined && isTodo(block)) {
+      block.call('setTodoMeta', todo);
+    }
     block.dispatchChange();
     this.Blok.YjsManager.stopCapturing();
     this.close();

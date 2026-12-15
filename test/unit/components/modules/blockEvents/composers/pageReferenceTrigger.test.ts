@@ -285,6 +285,77 @@ describe('PageReferenceTrigger', () => {
     });
   });
 
+  describe('in a to-do', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(2026, 11, 12, 0, 30));
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    const inTodo = (text: string): { block: Block; trigger: PageReferenceTrigger; call: ReturnType<typeof vi.fn> } => {
+      const { block, modules } = setup(text);
+      const known = [{ id: 'u1', name: 'Ada King' }];
+      const people = { enabled: true, known, me: () => undefined, load: vi.fn(() => Promise.resolve(known)) };
+      const call = vi.fn();
+      const box = document.createElement('div');
+
+      box.setAttribute('data-blok-todo-box', '');
+      block.holder.prepend(box);
+      Object.assign(block, { name: 'list', call });
+
+      return { block, trigger: new PageReferenceTrigger({ ...modules, PersonMentions: people, Tools: { blockTools: new Map() } } as unknown as BlokModules), call };
+    };
+    const hint = (section: string): string | null | undefined =>
+      document.querySelector(`[data-blok-page-picker-section="${section}"] [data-blok-page-picker-section-hint]`)?.textContent;
+
+    it('hints that a date sets the due date and a person the assignee', async () => {
+      const { block, trigger } = inTodo('Ship @');
+
+      current = trigger;
+      await trigger.handleInput(inputEvent(block.currentInput as HTMLElement));
+
+      expect(hint('date')).toBe('tools.page.mentionSetDueDate');
+      expect(hint('people')).toBe('tools.page.mentionSetAssignee');
+    });
+
+    it('a picked date is inserted and set as the due date, in one change', async () => {
+      const { block, trigger, call } = inTodo('Ship @today');
+
+      current = trigger;
+      await trigger.handleInput(inputEvent(block.currentInput as HTMLElement));
+      trigger.handleKeydown(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
+
+      expect(call).toHaveBeenCalledWith('setTodoMeta', { due: '2026-12-12' });
+      expect(block.currentInput?.querySelector('time[data-blok-date="2026-12-12"]')).not.toBeNull();
+      expect(block.dispatchChange).toHaveBeenCalledOnce();
+      expect(call.mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(block.dispatchChange).mock.invocationCallOrder[0]);
+    });
+
+    it('a picked person is inserted and added as an assignee, in one change', async () => {
+      const { block, trigger, call } = inTodo('Ship @ada');
+
+      current = trigger;
+      await trigger.handleInput(inputEvent(block.currentInput as HTMLElement));
+      document.querySelector<HTMLElement>('[data-blok-testid="page-picker-person"]')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+      expect(call).toHaveBeenCalledWith('setTodoMeta', { addAssignee: 'u1' });
+      expect(block.dispatchChange).toHaveBeenCalledOnce();
+    });
+
+    it('outside a to-do there is no hint and no tool call', async () => {
+      const { block, modules } = setup('Ship @');
+      const trigger = new PageReferenceTrigger({ ...modules, Tools: { blockTools: new Map() } } as unknown as BlokModules);
+
+      current = trigger;
+      await trigger.handleInput(inputEvent(block.currentInput as HTMLElement));
+
+      expect(document.querySelector('[data-blok-page-picker-section-hint]')).toBeNull();
+    });
+  });
+
   describe('people', () => {
     const withPeople = (text: string, pages = true): { block: Block; trigger: PageReferenceTrigger } => {
       const { block, modules } = setup(text);

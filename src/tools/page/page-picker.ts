@@ -80,12 +80,12 @@ export interface PagePickerPerson {
 /** Options for {@link PagePicker.open}. */
 export interface PagePickerOptions {
   /** Adds a Date section above the pages. `rows` gets each query; `onPick` gets the chosen row's key. */
-  dates?: { label: string; rows: (query: string) => PagePickerDate[]; onPick: (key: string) => void };
+  dates?: { label: string; hint?: string; rows: (query: string) => PagePickerDate[]; onPick: (key: string) => void };
   /**
    * Adds a People section after the days, as Notion orders them. `you` is the
    * "{name} (You)" template, `guest` the badge text.
    */
-  people?: { label: string; you: string; guest: string; rows: (query: string) => PagePickerPerson[]; onPick: (id: string) => void };
+  people?: { label: string; hint?: string; you: string; guest: string; rows: (query: string) => PagePickerPerson[]; onPick: (id: string) => void };
   /**
    * Gives the picker its own search field, for when nothing is typed in the
    * text. Each typed query starts a search and reaches `onQuery`; answer it with `setResults`.
@@ -701,7 +701,7 @@ export class PagePicker {
     if (days.length === 0) {
       return;
     }
-    rows.push(this.buildHeader('date', dates.label));
+    rows.push(this.buildHeader('date', dates.label, false, dates.hint));
     days.forEach((day) => {
       const element = this.buildActionOption('page-picker-date', IconCalendar20, day.label);
       if (day.detail !== undefined) {
@@ -734,7 +734,7 @@ export class PagePicker {
     if (found.length === 0) {
       return;
     }
-    rows.push(...this.buildGroupStart(rows.length > 0, 'people', people.label));
+    rows.push(...this.buildGroupStart(rows.length > 0, 'people', people.label, people.hint));
     found.forEach((person) => {
       const element = this.buildPersonOption(person, people);
 
@@ -912,8 +912,8 @@ export class PagePicker {
   }
 
   /** A labeled group's start: its label, and a line above it when rows come before (menu gap rule 5). */
-  private buildGroupStart(afterRows: boolean, name: 'link' | 'new' | 'workspace' | 'people', text: string): HTMLElement[] {
-    const header = this.buildHeader(name, text, afterRows);
+  private buildGroupStart(afterRows: boolean, name: 'link' | 'new' | 'workspace' | 'people', text: string, hint?: string): HTMLElement[] {
+    const header = this.buildHeader(name, text, afterRows, hint);
 
     if (!afterRows) {
       return [header];
@@ -931,7 +931,8 @@ export class PagePicker {
     return [separator, header];
   }
 
-  private buildHeader(name: 'date' | 'link' | 'new' | 'workspace' | 'people', text: string, afterLine = false): HTMLElement {
+  /** @param hint - what a pick also does, on the header's right, as Notion's "Set due date" in a to-do */
+  private buildHeader(name: 'date' | 'link' | 'new' | 'workspace' | 'people', text: string, afterLine = false, hint?: string): HTMLElement {
     const header = document.createElement('div');
 
     header.setAttribute('role', 'presentation');
@@ -939,6 +940,14 @@ export class PagePicker {
     header.setAttribute(DATA_ATTR.menuLabel, afterLine ? 'after-line' : '');
     header.className = 'flex items-center gap-1.5 px-2 pt-2 pb-1 text-xs font-medium text-text-soft cursor-default select-none';
     header.textContent = text;
+    if (hint !== undefined) {
+      const note = document.createElement('span');
+
+      note.setAttribute('data-blok-page-picker-section-hint', '');
+      note.className = 'ms-auto font-normal';
+      note.textContent = hint;
+      header.append(note);
+    }
     if (name === 'link' && this.loading) {
       const spinner = document.createElement('span');
 

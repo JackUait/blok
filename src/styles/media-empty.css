@@ -31,6 +31,15 @@
   border-color: var(--blok-focus-ring);
   box-shadow: 0 0 0 2px var(--blok-focus-ring);
 }
+/* Notion's one cue for a file over an image placeholder: the selection plate. */
+.blok-media-empty__card[data-blok-drop-plate]::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background: var(--blok-selection);
+  pointer-events: none;
+}
 .blok-media-empty__card.is-dragover {
   border-color: var(--blok-color-accent);
   background: color-mix(in srgb, var(--blok-color-accent) 6%, var(--blok-bg-secondary));

@@ -70,6 +70,13 @@ export interface MediaEmptyStateOptions {
   hideTitle?: boolean;
   /** A link-only block puts the caret in its field as it appears. Pass `false` to leave the caret alone. */
   autoFocus?: boolean;
+  /**
+   * What a file dragged over the card shows. Notion shows one cue only:
+   * - `'card'` (default): the card restyles and says "Drop to add".
+   * - `'plate'`: a selection-colored plate over the card; the block's insert line stays off.
+   * - `'line'`: nothing on the card; the editor's insert line is the cue.
+   */
+  dropCue?: 'card' | 'plate' | 'line';
 }
 
 /** Re-exported from the public type so the renderer and tools share one source. */
@@ -382,7 +389,17 @@ export function renderMediaEmptyState(opts: MediaEmptyStateOptions): MediaEmptyS
 
   if (input) {
     const isUploadMode = (): boolean => card.getAttribute('data-mode') === 'upload';
+    const cue = opts.dropCue ?? 'card';
+
+    if (cue !== 'card') {
+      // Paste's insert line reads this: a plate card takes no line.
+      card.setAttribute('data-blok-drop-cue', cue);
+    }
     const setDragover = (on: boolean): void => {
+      if (cue === 'plate') {
+        card.toggleAttribute('data-blok-drop-plate', on);
+      }
+      if (cue !== 'card') return;
       card.classList.toggle('is-dragover', on);
       title.textContent = on ? labels.dropToUpload : labels.add;
       hintText.textContent = on ? labels.dropAnywhere : restHint;

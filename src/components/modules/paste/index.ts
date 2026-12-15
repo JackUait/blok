@@ -469,7 +469,8 @@ export class Paste extends Module {
     const target = event.target instanceof Element ? event.target : null;
     const blockHolder = target?.closest('[data-blok-element]');
 
-    if (!(blockHolder instanceof HTMLElement)) {
+    // A placeholder that draws its own plate is the only cue, as in Notion.
+    if (!(blockHolder instanceof HTMLElement) || target?.closest('[data-blok-drop-cue="plate"]')) {
       this.clearDropIndicator();
 
       return;

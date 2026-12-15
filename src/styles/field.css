@@ -37,7 +37,6 @@
     border-color: var(--blok-red-line-accent);
   }
 
-  /* The public placeholder token; its default tracks --blok-text-secondary. */
   &::placeholder,
   > input::placeholder {
     color: var(--blok-text-off-overlay);

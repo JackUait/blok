@@ -204,7 +204,7 @@
 }
 
 /* A nameless peer: an ink drawing on a pale wash of their colour. A host
-   face sets --blok-presence-color; an inline background would beat the wash. */
+   face sets --_blok-presence-color; an inline background would beat the wash. */
 [data-blok-presence-glyph] {
   background: color-mix(in oklab, var(--_blok-presence-color) 24%, var(--blok-fill-page, #fff));
 }

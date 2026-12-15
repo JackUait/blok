@@ -1915,8 +1915,7 @@
 }
 
 /*
- * feel/findings-rowpage R26: Notion's body placeholder is warm gray; this is its AA step.
- * A host's --blok-placeholder-color still wins; declaring that token here would shadow it.
+ * feel/findings-rowpage R26: Notion's body placeholder.
  */
 /* contenteditable + :empty out-rank the placeholder utilities' class + :empty + focus. */
 [data-blok-database-drawer-editor] [contenteditable][data-placeholder]:empty::before,
@@ -7534,7 +7533,7 @@ textarea[data-blok-database-property-description][data-blok-field] {
 }
 
 /* Editors. The box is research/22 §4: radius 6px, Notion's menu shadow, no padding.
-   The container's inline box-shadow reads --blok-popover-box-shadow, so it is re-set here. */
+   The container's inline box-shadow is re-set here. */
 [data-blok-popover-custom-class~='blok-database-cell-editor'] [data-blok-popover-container] {
   --max-height: calc(100dvh - 2 * var(--blok-space-3));
   border-radius: var(--blok-radius-surface);
@@ -13591,7 +13590,7 @@ button[data-blok-database-table-group-count]:hover {
 }
 
 /* Every boxed text field shows Notion's focus ring, however focus came: 2px of
-   --blok-focus-ring inside the box (field.css). A bordered box paints its border
+   --blok-blue-line-focus inside the box (field.css). A bordered box paints its border
    plus a 1px inset; a borderless one paints a 2px inset. Never an outer halo. */
 :is([data-blok-database-panel-input], [data-blok-database-autofill-instructions]):focus {
   box-shadow: inset 0 0 0 2px var(--blok-blue-line-focus);

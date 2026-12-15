@@ -397,7 +397,7 @@
   }
 
   /* Define the text-selection highlight inside Blok boundaries as a single
-     design token (--blok-selection-inline) instead of leaving it to the
+     design token (--blok-blue-fill-text-selection-overlay) instead of leaving it to the
      unpredictable per-browser default. This is the one source of truth for the
      selection colour: the fake-background highlight (shown while a Link/Equation
      menu input holds focus) reads the SAME token, so opening a menu never changes

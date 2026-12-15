@@ -151,10 +151,8 @@
       is re-asserted with matching specificity (mirrors the image-lightbox /
       file-preview precedent).
    2. The UA `[popover]` rule paints `background: Canvas` (white) and the reset
-      does NOT clear it. The media-empty card uses --blok-bg-secondary, which in
-      the dark theme is a translucent white overlay meant to sit on a dark parent;
-      over the white canvas it reads white. Painting the dialog with the solid
-      --blok-bg-primary surface gives that overlay the dark backdrop it expects.
+      does NOT clear it. Painting the dialog with the solid --blok-popover-fill
+      gives its see-through parts the backdrop they expect.
    Width stays a plain length (not a --blok-space token) per the proven pattern;
    the other surface tokens resolve fine on the promoted element (colors +
    spacing are bridged to [data-blok-top-layer]). The base rule covers the

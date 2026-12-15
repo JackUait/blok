@@ -928,7 +928,7 @@ const BLOK_COLOR_NAMES = new Set(COLOR_PRESETS.map((preset) => preset.name));
 /**
  * Map a Notion `block_color` to callout `{ textColor, backgroundColor }` names.
  * Names outside Blok's preset palette collapse to `null`: the callout tool
- * builds `var(--blok-color-<name>-…)` from the name verbatim, so an unrecognised
+ * builds `var(--blok-<name>-…)` from the name verbatim, so an unrecognised
  * name yields an undefined custom property that silently drops the colour AND
  * the callout's border. Notion's palette already aligns with Blok's, so this is
  * a safety clamp rather than a remap.

@@ -439,7 +439,7 @@ export function createColorPicker(options: ColorPickerOptions): ColorPickerHandl
       const row = existing instanceof HTMLButtonElement ? existing : createRow(mode, preset?.name ?? null);
       const [tile, , check] = Array.from(row.children);
       const swatchColor = preset?.[mode.presetField] ?? null;
-      // Callers may name the color as its token, var(--blok-color-<name>-<mode>), not as a hex.
+      // Callers may name the color as its token (colorVarName), not as a hex.
       const isActive = swatchColor === null || preset === null
         ? activeColor === null
         : activeColor !== null && (colorsEqual(swatchColor, activeColor) || activeColor === colorVarName(preset.name, mode.presetField));

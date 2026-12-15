@@ -197,8 +197,6 @@
 
     /* Surface tokens (code blocks, secondary containers) */
 
-    /* File tool — Notion-style neutral chrome; progress fill uses the blue
-       accent (--blok-color-accent). No standalone file accent token. */
   }
 }
 
@@ -215,8 +213,6 @@
 
   /* Surface tokens (code blocks, secondary containers) */
 
-  /* File tool — Notion-style neutral chrome; progress fill uses the blue
-     accent (--blok-color-accent). No standalone file accent token. */
 }
 
 /* ─── Native selection opt-out ──────────────────────── */
@@ -224,7 +220,7 @@
  * config.style.nativeSelection stamps data-blok-native-selection on the
  * editor wrapper (UI.make). preflight.css skips its ::selection repaint for
  * such editors; this block keeps the fake-background highlight — which reads
- * the SAME --blok-selection-inline token via inline style (see
+ * the SAME --blok-blue-fill-text-selection-overlay token via inline style (see
  * selection/fake-background/shadows.ts) — consistent by re-pointing the token
  * at the UA's native Highlight system color.
  *

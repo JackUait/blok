@@ -2,8 +2,7 @@
 
 /*
   Photos and video frames are not page chrome: they keep their colours in both
-  themes, so they are mixed from the hue tokens with --blok-text-on-dark and
-  --blok-overlay-dark, which barely move between themes.
+  themes, so they are mixed from tokens that barely move between themes.
 */
 
 /* ─── Image ─────────────────────────────────────────── */

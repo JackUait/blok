@@ -47,8 +47,7 @@
   transition: opacity 120ms ease-out, transform 120ms ease-out;
 }
 
-/* Keep chrome unlayered so host resets cannot erase it. The @theme inline
-   color alias does not exist at runtime; use --blok-popover-bg instead.
+/* Keep chrome unlayered so host resets cannot erase it.
    The only source of the card radius. --blok-radius-inner must subtract the
    padding the card really has (popover.const.ts). */
 [data-blok-popover-container] {

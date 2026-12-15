@@ -619,9 +619,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  /* Secondary, not tertiary: --blok-text-tertiary measures 2.53:1 light /
-     3.29:1 dark and is a decorative tier (glyphs, disabled chrome). This is
-     body text. */
+  /* Supporting text, not quiet text: this is body text. */
   color: var(--blok-text-soft);
 }
 

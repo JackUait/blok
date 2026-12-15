@@ -2500,7 +2500,8 @@ describe('DatabaseTimelineView', () => {
       expect(line?.style.width).toBe('2000px');
       expect(line?.style.top).toBe(`${100 + 72 - 2}px`);
       expect(ghost).not.toBeNull();
-      expect(ghost?.hasAttribute('data-blok-database-timeline-bar')).toBe(false);
+      expect(ghost?.hasAttribute('data-row-id')).toBe(false);
+      expect(ghost?.querySelector('button')).toBeNull();
       pointer('pointerup', document, 5, 100 + 36 + 30);
 
       expect(document.querySelector('[data-blok-database-drop-line]')).toBeNull();

@@ -1784,12 +1784,14 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
     const el = bar.cloneNode(true) as HTMLElement;
 
     el.removeAttribute('data-dragging');
-    el.removeAttribute('data-blok-database-timeline-bar');
+    // Keeps the bar's look; without a row id no bar lookup finds it.
+    el.removeAttribute('data-row-id');
+    el.querySelectorAll('button, [data-blok-database-timeline-link-handle], [data-blok-database-timeline-resize]').forEach((child) => child.remove());
     el.setAttribute('data-blok-database-timeline-row-ghost', '');
     el.setAttribute('aria-hidden', 'true');
     el.querySelectorAll('[id]').forEach((child) => child.removeAttribute('id'));
     el.inert = true;
-    Object.assign(el.style, { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px`, transform: 'none' });
+    Object.assign(el.style, { position: 'fixed', left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px`, transform: 'none' });
     this.root.appendChild(el);
 
     return { el, top: box.top };

@@ -32,7 +32,7 @@ describe('BODY_PLACEHOLDER_STYLES', () => {
   });
 
   it('highlights its own box on hover, not the indent under the arrow', () => {
-    expect(BODY_PLACEHOLDER_STYLES).toContain('can-hover:hover:bg-item-hover-bg');
+    expect(BODY_PLACEHOLDER_STYLES).toContain('can-hover:hover:bg-fill-row-hover-overlay');
     expect(BODY_PLACEHOLDER_STYLES).toContain('rounded-(--blok-radius-control)');
   });
 

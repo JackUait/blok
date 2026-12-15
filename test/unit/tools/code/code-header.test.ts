@@ -74,7 +74,7 @@ describe('code block header', () => {
       const CodeTool = await loadTool();
       const el = new CodeTool(createOptions({ language: 'plain text' })).render();
 
-      expect(query(el, 'code-language-dot')?.style.backgroundColor).toBe('var(--blok-gray-text)');
+      expect(query(el, 'code-language-dot')?.style.backgroundColor).toBe('var(--blok-icon-soft)');
     });
 
     it('repaints when the language changes through setData', async () => {
@@ -446,8 +446,8 @@ describe('code block header', () => {
     it('marks the current line the neutral way: gray band and primary-ink number, never blue', async () => {
       const { ACTIVE_LINE_STYLES, GUTTER_LINE_STYLES } = await import('../../../../src/tools/code/constants');
 
-      expect(ACTIVE_LINE_STYLES).toContain('var(--blok-item-hover-bg)');
-      expect(GUTTER_LINE_STYLES).toContain('data-[active=true]:text-text-primary');
+      expect(ACTIVE_LINE_STYLES).toContain('var(--blok-fill-hover-overlay)');
+      expect(GUTTER_LINE_STYLES).toContain('data-[active=true]:text-text');
       expect(`${ACTIVE_LINE_STYLES} ${GUTTER_LINE_STYLES}`).not.toMatch(/blue|accent|link|focus-ring/);
     });
 

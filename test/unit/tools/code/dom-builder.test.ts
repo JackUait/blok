@@ -177,7 +177,7 @@ describe('buildCodeDOM', () => {
     // No affordances of a button: no pointer cursor, no hover background,
     // no focus stop, and the text stays selectable like any other text.
     expect(languageButton.className).not.toContain('cursor-pointer');
-    expect(languageButton.className).not.toContain('hover:bg-item-hover-bg');
+    expect(languageButton.className).not.toContain('hover:bg-fill-row-hover-overlay');
     expect(languageButton.className).not.toContain('select-none');
     expect(languageButton.tabIndex).toBe(-1);
   });
@@ -490,12 +490,12 @@ describe('buildCodeDOM', () => {
       const { WRAPPER_STYLES, CARD_STYLES } = await import('../../../../src/tools/code/constants');
 
       expect(CARD_STYLES).toContain('border');
-      expect(CARD_STYLES).toContain('border-border-secondary');
-      expect(CARD_STYLES).toContain('bg-code-bg');
+      expect(CARD_STYLES).toContain('border-line-code');
+      expect(CARD_STYLES).toContain('bg-fill-code');
       expect(CARD_STYLES).toContain('rounded-(--blok-radius-block)');
       expect(CARD_STYLES).toContain('overflow-hidden');
       expect(WRAPPER_STYLES).not.toContain('border');
-      expect(WRAPPER_STYLES).not.toContain('bg-code-bg');
+      expect(WRAPPER_STYLES).not.toContain('bg-fill-code');
     });
 
     it('squares the card corner under the tab', async () => {

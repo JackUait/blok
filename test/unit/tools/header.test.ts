@@ -694,7 +694,7 @@ describe('Header Tool - Custom Configurations', () => {
         expect(bodyPlaceholder.classList.contains('px-1.5')).toBe(true);
         expect(bodyPlaceholder.classList.contains('ps-8')).toBe(false);
         expect(bodyPlaceholder.classList.contains('ms-5.5')).toBe(false);
-        expect(bodyPlaceholder.classList.contains('can-hover:hover:bg-item-hover-bg')).toBe(true);
+        expect(bodyPlaceholder.classList.contains('can-hover:hover:bg-fill-row-hover-overlay')).toBe(true);
       });
     });
 
@@ -1553,7 +1553,7 @@ describe('Header Tool - block-level color (D1)', () => {
     const header = new Header(options);
     const element = header.render();
 
-    expect(element.style.color).toBe('var(--blok-color-red-text)');
+    expect(element.style.color).toBe('var(--blok-red-text-soft)');
   });
 
   it('applies backgroundColor as a CSS var on render', () => {
@@ -1561,7 +1561,7 @@ describe('Header Tool - block-level color (D1)', () => {
     const header = new Header(options);
     const element = header.render();
 
-    expect(element.style.backgroundColor).toBe('var(--blok-color-blue-bg)');
+    expect(element.style.backgroundColor).toBe('var(--blok-blue-fill-soft-overlay)');
   });
 
   it('persists textColor and backgroundColor in save()', () => {
@@ -1610,7 +1610,7 @@ describe('Header Tool - block-level color (D1)', () => {
 
     redSwatch.click();
 
-    expect(element.style.color).toBe('var(--blok-color-red-text)');
+    expect(element.style.color).toBe('var(--blok-red-text-soft)');
     expect(header.save(element).textColor).toBe('red');
   });
 });

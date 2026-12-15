@@ -308,7 +308,7 @@ describe('TableCellSelection', () => {
 
       const overlay = grid.querySelector(`[${OVERLAY_ATTR}]`) as HTMLElement;
 
-      expect(overlay.style.border).toBe('2px solid var(--blok-table-accent)');
+      expect(overlay.style.border).toBe('2px solid var(--blok-blue-line-accent)');
     });
 
     it('overlay has pointer-events: none', () => {
@@ -677,7 +677,7 @@ describe('TableCellSelection', () => {
 
       const pill = grid.querySelector(`[${PILL_ATTR}]`) as HTMLElement;
 
-      expect(pill.style.outline).toContain('var(--blok-table-grip-outline');
+      expect(pill.style.outline).toContain('var(--_blok-table-grip-outline');
     });
 
     it('removes pill on click-away clear', () => {

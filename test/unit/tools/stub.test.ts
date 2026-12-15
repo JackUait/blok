@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import type { MockInstance } from 'vitest';
 import type { API, BlockAPI } from '@/types';
@@ -102,8 +100,8 @@ describe('Stub tool', () => {
 
     expect(element.querySelector('svg')).toBeNull();
     expect(classes).toContain('border-dashed');
-    expect(classes).toContain('border-(--blok-border-strong)');
-    expect(element.className).toContain('var(--blok-stub-hatch)');
+    expect(classes).toContain('border-(--blok-line-strong)');
+    expect(element.className).toContain('var(--blok-fill-strong-overlay)');
     expect(classes).toContain('items-center');
   });
 
@@ -125,12 +123,6 @@ describe('Stub tool', () => {
     expect(titleEl?.parentElement).toBe(element);
     expect(infoEl?.parentElement).toBe(element);
     expect(infoEl?.querySelector('[data-blok-stub-subtitle]')).not.toBeNull();
-  });
-
-  it('declares the hatch colour for light and both dark palettes', () => {
-    const css = readFileSync(resolve(__dirname, '../../../src/styles/colors.css'), 'utf8');
-
-    expect(css.match(/--blok-stub-hatch:/g)).toHaveLength(3);
   });
 
   it('falls back to translated error title when data title is missing', () => {

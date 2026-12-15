@@ -596,8 +596,8 @@ describe('Page tool', () => {
       const anchor = anchorOf(root);
 
       expect(anchor.getAttribute('data-blok-page-state')).toBe('missing');
-      expect(anchor.className).not.toContain('text-text-primary');
-      expect(anchor.className).not.toMatch(/(^|\s)can-hover:hover:bg-item-hover-bg(\s|$)/);
+      expect(anchor.className).not.toMatch(/(^|\s)text-text!?(\s|$)/);
+      expect(anchor.className).not.toMatch(/(^|\s)can-hover:hover:bg-fill-row-hover-overlay(\s|$)/);
       expect(anchor.hasAttribute('href')).toBe(false);
       expect(anchor.getAttribute('aria-disabled')).toBe('true');
       expect(titleOf(root).textContent).toBe('tools.page.missing');

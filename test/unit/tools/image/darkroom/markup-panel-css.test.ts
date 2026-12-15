@@ -47,16 +47,17 @@ describe('markup-panel.css', () => {
     vi.restoreAllMocks();
   });
 
-  it('re-declares light ink for the dark panel, whatever the host theme', () => {
-    const rule = body(css, '.blok-darkroom__markup');
+  it('takes light ink from the dark theme scope, not its own copies, whatever the host theme', () => {
+    const ts = readFileSync(resolve(__dirname, '../../../../../src/tools/image/darkroom/markup-panel.ts'), 'utf8');
 
-    expect(rule).toMatch(/--blok-icon-active-bg:\s*var\(--blok-darkroom-row-on\)/);
-    expect(rule).toMatch(/--blok-text-primary:\s*var\(--blok-darkroom-ink\)/);
-    expect(rule).toMatch(/--blok-icon-active-text:\s*var\(--blok-text-primary\)/);
+    expect(ts).toMatch(/root\.setAttribute\(DATA_ATTR\.themeScope, 'dark'\)/);
+    // The picker is a top-layer popover outside the panel, so it needs its own scope.
+    expect(ts).toMatch(/content\.setAttribute\(DATA_ATTR\.themeScope, 'dark'\)/);
+    expect(body(css, '.blok-darkroom__markup')).not.toMatch(/--blok-(?:icon|text)[a-z-]*:/);
   });
 
   it('the shape picker is a two-column glass grid', () => {
-    expect(body(css, '.blok-darkroom__markup-shapes')).toMatch(/background:\s*var\(--blok-darkroom-pill-bg\)/);
+    expect(body(css, '.blok-darkroom__markup-shapes')).toMatch(/background:\s*var\(--blok-embed-placeholder-fill\)/);
     expect(body(css, '.blok-darkroom__markup-shape-grid')).toMatch(/grid-template-columns:\s*repeat\(2,/);
   });
 
@@ -86,19 +87,19 @@ describe('markup-panel.css', () => {
   ])('%s paints the neutral active fill and primary ink', (selector) => {
     const rule = body(css, selector);
 
-    expect(rule).toMatch(/background:\s*var\(--blok-icon-active-bg\)/);
-    expect(rule).toMatch(/color:\s*var\(--blok-icon-active-text\)/);
+    expect(rule).toMatch(/background:\s*var\(--blok-line\)/);
+    expect(rule).toMatch(/color:\s*var\(--blok-icon\)/);
   });
 
   it('the checked tool takes primary ink on the neutral puck', () => {
-    expect(body(css, '.blok-darkroom__markup-tool[aria-checked="true"]')).toMatch(/color:\s*var\(--blok-icon-active-text\)/);
-    expect(body(css, '.blok-darkroom__markup-puck')).toMatch(/background:\s*var\(--blok-icon-active-bg\)/);
+    expect(body(css, '.blok-darkroom__markup-tool[aria-checked="true"]')).toMatch(/color:\s*var\(--blok-icon\)/);
+    expect(body(css, '.blok-darkroom__markup-puck')).toMatch(/background:\s*var\(--blok-line\)/);
   });
 
   it('paints the keyboard ring from the focus-ring token only', () => {
     const rule = body(css, '.blok-darkroom__markup button:focus-visible');
 
-    expect(rule).toMatch(/outline:\s*2px solid var\(--blok-focus-ring\)/);
+    expect(rule).toMatch(/outline:\s*2px solid var\(--blok-blue-line-focus\)/);
     expect(css).not.toContain(':focus-within');
     expect(css).not.toMatch(/:focus(?!-visible)/);
   });
@@ -108,7 +109,7 @@ describe('markup-panel.css', () => {
   });
 
   it('draws the shape tiles in the current ink, at the current width, filled when Fill is on', () => {
-    expect(body(css, '.blok-darkroom__markup-shape[data-ink] svg')).toMatch(/color:\s*var\(--blok-markup-color\)/);
+    expect(body(css, '.blok-darkroom__markup-shape[data-ink] svg')).toMatch(/color:\s*var\(--_blok-markup-color\)/);
     expect(body(css, '.blok-darkroom__markup-shape[data-ink] svg > *')).toMatch(/stroke-width:\s*var\(--blok-markup-shape-stroke\)/);
     ['0', '1', '2'].forEach((n) => {
       expect(body(css, `.blok-darkroom__markup-shapes[data-size="${n}"]`)).toMatch(/--blok-markup-shape-stroke:/);
@@ -118,7 +119,7 @@ describe('markup-panel.css', () => {
   });
 
   it('keeps the checked shape tile a neutral fill, the glyph in the user\'s ink, never blue', () => {
-    expect(body(css, '.blok-darkroom__markup-shape[aria-checked="true"]')).toMatch(/background:\s*var\(--blok-icon-active-bg\)/);
+    expect(body(css, '.blok-darkroom__markup-shape[aria-checked="true"]')).toMatch(/background:\s*var\(--blok-line\)/);
     expect(body(css, '.blok-darkroom__markup-shape[data-ink] svg')).not.toMatch(BLUE);
   });
 

@@ -263,9 +263,9 @@ describe('DatabaseBoardView — mutation coverage', () => {
         dotBackground: dot.style.backgroundColor,
         countColor: count.style.color,
       }).toStrictEqual({
-        pillBackground: 'var(--blok-database-option-blue-bg)',
-        pillColor: 'var(--blok-database-option-blue-text)',
-        dotBackground: 'var(--blok-color-blue-text)',
+        pillBackground: 'var(--blok-blue-fill-strong-overlay)',
+        pillColor: 'var(--blok-blue-text)',
+        dotBackground: 'var(--blok-blue-icon-accent)',
         countColor: '',
       });
     });

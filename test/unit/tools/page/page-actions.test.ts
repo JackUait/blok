@@ -172,8 +172,8 @@ describe('Page tool actions', () => {
       const { tool, root } = await mount(allHooks(), { pageId: 'p1', textColor: 'red', backgroundColor: 'blue' });
 
       expect(tool.save()).toEqual({ pageId: 'p1', textColor: 'red', backgroundColor: 'blue' });
-      expect(linkOf(root).style.getPropertyValue('color')).toBe('var(--blok-color-red-text)');
-      expect(linkOf(root).style.getPropertyValue('background-color')).toBe('var(--blok-color-blue-bg)');
+      expect(linkOf(root).style.getPropertyValue('color')).toBe('var(--blok-red-text-soft)');
+      expect(linkOf(root).style.getPropertyValue('background-color')).toBe('var(--blok-blue-fill-soft-overlay)');
     });
 
     it('keeps the color when undo or a peer replaces the data', async () => {
@@ -182,7 +182,7 @@ describe('Page tool actions', () => {
       tool.setData({ pageId: 'p1', backgroundColor: 'green' });
 
       expect(tool.save()).toEqual({ pageId: 'p1', backgroundColor: 'green' });
-      expect(linkOf(root).style.getPropertyValue('background-color')).toBe('var(--blok-color-green-bg)');
+      expect(linkOf(root).style.getPropertyValue('background-color')).toBe('var(--blok-green-fill-soft-overlay)');
     });
 
     it('keeps the color through the load sanitizer', () => {

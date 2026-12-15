@@ -253,7 +253,7 @@ describe('spacer alignment guide', () => {
       const { columns } = buildColumns([120]);
 
       vi.spyOn(window, 'getComputedStyle').mockReturnValue({
-        getPropertyValue: (prop: string) => (prop === '--blok-color-accent' ? ' #2383e2 ' : ''),
+        getPropertyValue: (prop: string) => (prop === '--blok-blue-line-accent' ? ' #2383e2 ' : ''),
       } as unknown as CSSStyleDeclaration);
 
       const guide = new AlignmentGuide();

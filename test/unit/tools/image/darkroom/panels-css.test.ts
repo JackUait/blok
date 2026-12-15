@@ -28,6 +28,16 @@ const SELECTED = [
 ];
 const HEX = /^#[0-9a-f]{6}$/i;
 const token = (name: string): string => new RegExp(`${name}:\\s*([^;]+);`).exec(full)?.[1].trim() ?? '';
+const notionColors = read('src/styles/notion-colors.css');
+/** A token's value in the dark theme scope the darkroom wears. */
+const darkValue = (name: string): string => {
+  const start = notionColors.indexOf(':where([data-blok-theme-scope="dark"]) {');
+  const block = notionColors.slice(start, notionColors.indexOf('}', start));
+
+  return new RegExp(`${name}:\\s*([^;]+);`).exec(block)?.[1].trim() ?? '';
+};
+/** The token a rule's background reads. */
+const backgroundToken = (rule: string): string => /background:\s*var\((--blok-[a-z0-9-]+)\)/.exec(rule)?.[1] ?? '';
 
 describe('darkroom.css panels', () => {
   beforeEach(() => {
@@ -45,24 +55,20 @@ describe('darkroom.css panels', () => {
   it.each(SELECTED)('%s is neutral: a lighter row and full ink, never blue', (selector) => {
     const rule = body(section, selector);
 
-    expect(rule).toMatch(/background:\s*var\(--blok-darkroom-row-on\)/);
-    expect(rule).toMatch(/color:\s*var\(--blok-darkroom-ink\)/);
+    expect(rule).toMatch(/background:\s*var\(--blok-line-overlay\)/);
+    expect(rule).toMatch(/color:\s*var\(--blok-text\)/);
     expect(rule).not.toMatch(BLUE);
   });
 
-  it('the panel re-declares light ink and the scroll thumb colours for its dark paper, whatever the host theme', () => {
-    const rule = body(full, '.blok-darkroom__studio');
-
-    expect(rule).toMatch(/--blok-icon-active-bg:\s*var\(--blok-darkroom-row-on\)/);
-    expect(token('--blok-darkroom-row-on')).toMatch(/^rgba\(255, 255, 255, 0?\.\d+\)$/);
-    expect(rule).toMatch(/--blok-text-primary:\s*var\(--blok-darkroom-ink\)/);
-    expect(rule).toMatch(/--blok-icon-active-text:\s*var\(--blok-text-primary\)/);
-    expect(rule).toMatch(/--blok-popover-border:\s*var\(--blok-darkroom-scroll\)/);
-    expect(rule).toMatch(/--blok-gray-text:\s*var\(--blok-darkroom-scroll-hover\)/);
+  it('the panel takes its ink and scroll thumb colours from the dark theme scope, not its own copies', () => {
+    expect(read('src/tools/image/darkroom/index.ts')).toMatch(/backdrop\.setAttribute\(DATA_ATTR\.themeScope, 'dark'\)/);
+    expect(body(full, '.blok-darkroom__studio')).not.toMatch(/--blok-[a-z-]+:/);
+    // Light ink on the dark paper.
+    expect(darkValue('--blok-text')).toBe('#f0efed');
   });
 
   it('nothing but the focus ring is blue', () => {
-    expect(section.replace(/outline:\s*2px solid var\(--blok-focus-ring\);/g, '')).not.toMatch(BLUE);
+    expect(section.replace(/outline:\s*2px solid var\(--blok-blue-line-focus\);/g, '')).not.toMatch(BLUE);
   });
 
   it('the slider track owns touch so a drag never scrolls the page', () => {
@@ -70,10 +76,11 @@ describe('darkroom.css panels', () => {
   });
 
   it('the rail and the notch are solid colours, so the notch never shows the rail through it', () => {
-    expect(token('--blok-darkroom-rail')).toMatch(HEX);
-    expect(token('--blok-darkroom-notch')).toMatch(HEX);
-    expect(body(section, '.blok-darkroom__dial-track::before')).toMatch(/background:\s*var\(--blok-darkroom-rail\)/);
-    expect(body(section, '.blok-darkroom__dial-zero')).toMatch(/background:\s*var\(--blok-darkroom-notch\)/);
+    const rail = backgroundToken(body(section, '.blok-darkroom__dial-track::before'));
+    const notch = backgroundToken(body(section, '.blok-darkroom__dial-zero'));
+
+    expect(darkValue(rail)).toMatch(HEX);
+    expect(darkValue(notch)).toMatch(HEX);
   });
 
   it('beside the notch the fill ends flat, so the two meet edge to edge', () => {
@@ -131,7 +138,7 @@ describe('darkroom.css panels', () => {
 
   it('keyboard focus is visible on every new control', () => {
     ['.blok-darkroom__tab:focus-visible', '.blok-darkroom__filter:focus-visible', '.blok-darkroom__dial:focus-visible .blok-darkroom__dial-thumb']
-      .forEach((selector) => expect(body(section, selector)).toMatch(/outline:\s*2px solid var\(--blok-focus-ring\)/));
+      .forEach((selector) => expect(body(section, selector)).toMatch(/outline:\s*2px solid var\(--blok-blue-line-focus\)/));
     // The ring is drawn on the thumb, so the slider itself has none.
     expect(body(section, '.blok-darkroom__dial')).toMatch(/outline:\s*none/);
   });

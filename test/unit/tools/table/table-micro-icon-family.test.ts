@@ -113,10 +113,10 @@ describe('table micro icons in the Blok Line family', () => {
     expect(grip.style[dimension]).toBe('15px');
     expect(svg).toHaveClass('opacity-100');
     // Only the thin idle pill wears the page-colored ring.
-    expect(grip.style.getPropertyValue('--blok-table-grip-outline')).toBe('transparent');
+    expect(grip.style.getPropertyValue('--_blok-table-grip-outline')).toBe('transparent');
     grip.dispatchEvent(new MouseEvent('mouseleave'));
     expect(grip.style[dimension]).toBe('2px');
-    expect(grip.style.getPropertyValue('--blok-table-grip-outline')).toBe('');
+    expect(grip.style.getPropertyValue('--_blok-table-grip-outline')).toBe('');
     expect(svg).toHaveClass('opacity-0');
   });
 
@@ -145,11 +145,11 @@ describe('table micro icons in the Blok Line family', () => {
     expect(pill.style.width).toBe('12px');
     expect(pill.style.height).toBe('18px');
     expect(svg).toHaveClass('opacity-100');
-    expect(pill.style.getPropertyValue('--blok-table-grip-outline')).toBe('transparent');
+    expect(pill.style.getPropertyValue('--_blok-table-grip-outline')).toBe('transparent');
     pill.dispatchEvent(new MouseEvent('mouseleave'));
     expect(pill.style.width).toBe('2px');
     expect(pill.style.height).toBe('8px');
-    expect(pill.style.getPropertyValue('--blok-table-grip-outline')).toBe('');
+    expect(pill.style.getPropertyValue('--_blok-table-grip-outline')).toBe('');
     expect(svg).toHaveClass('opacity-0');
     expect(selection.getSelectedRange()).toStrictEqual({ minRow: 0, maxRow: 0, minCol: 0, maxCol: 1 });
   });

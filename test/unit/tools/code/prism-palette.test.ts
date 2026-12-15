@@ -4,22 +4,33 @@ import { describe, it, expect } from 'vitest';
 import { LIGHT_RULES, DARK_RULES } from '../../../../src/tools/code/prism-applier';
 import { ACTIVE_LINE_STYLES } from '../../../../src/tools/code/constants';
 
-const COLORS_CSS = readFileSync(resolve(__dirname, '../../../../src/styles/colors.css'), 'utf8');
+const NOTION_CSS = readFileSync(resolve(__dirname, '../../../../src/styles/notion-colors.css'), 'utf8');
 
-/** Every `--blok-code-bg` declaration in colors.css: the light root first, then the dark theme blocks. */
+/** The first three top-level blocks: light, dark by system, dark by `data-blok-theme`. */
+const themeBlocks = (): string[] => NOTION_CSS.split('\n}\n').slice(0, 3);
+
+const declared = (block: string, token: string): string | undefined =>
+  new RegExp(`${token}:\\s*(#[0-9a-f]{6,8})\\s*;`, 'i').exec(block)?.[1];
+
+/** The `--blok-fill-code` surface of each theme block that declares a solid one. */
 const codeSurfaces = (): string[] =>
-  Array.from(COLORS_CSS.matchAll(/--blok-code-bg:\s*(#[0-9a-f]{6})\s*;/gi), (m) => m[1]);
+  themeBlocks().map((block) => declared(block, '--blok-fill-code')).filter((hex): hex is string => hex !== undefined && hex.length === 7);
 
-/** Every `--blok-item-hover-bg` rgba in colors.css, in the same theme order as the surfaces. */
+/** Each theme block's `--blok-fill-hover-overlay` as rgba. */
 const hoverTints = (): Array<[number, number, number, number]> =>
-  Array.from(COLORS_CSS.matchAll(/--blok-item-hover-bg:\s*rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)/g), (m) => [Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4])]);
+  themeBlocks().map((block) => {
+    const hex = declared(block, '--blok-fill-hover-overlay') ?? '';
+    const at = (i: number): number => parseInt(hex.slice(i, i + 2), 16);
+
+    return [at(1), at(3), at(5), hex.length === 9 ? at(7) / 255 : 1];
+  });
 
 /** The active-line band's share of the hover tint, read from its class. */
 const bandShare = (): number => {
-  const match = /var\(--blok-item-hover-bg\)_(\d+)%/.exec(ACTIVE_LINE_STYLES);
+  const match = /var\(--blok-fill-hover-overlay\)_(\d+)%/.exec(ACTIVE_LINE_STYLES);
 
   if (!match) {
-    throw new Error('active-line band no longer mixes --blok-item-hover-bg');
+    throw new Error('active-line band no longer mixes --blok-fill-hover-overlay');
   }
 
   return Number(match[1]) / 100;
@@ -49,12 +60,12 @@ const contrast = (a: string, b: string): number => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
-/** `color: var(--blok-code-<role>, #hex)` pairs in one theme's rules. */
+/** `color: var(--blok-text-code-<role>, #hex)` pairs in one theme's rules. */
 const tokenColors = (rules: string): Array<{ role: string; hex: string }> =>
-  Array.from(rules.matchAll(/color:\s*var\(--blok-code-([a-z-]+),\s*(#[0-9a-f]{6})\)/gi), (m) => ({ role: m[1], hex: m[2] }));
+  Array.from(rules.matchAll(/color:\s*var\(--blok-text-code-([a-z-]+),\s*(#[0-9a-f]{6})\)/gi), (m) => ({ role: m[1], hex: m[2] }));
 
 describe('code syntax palette', () => {
-  it('paints every token through a host-overridable --blok-code-* hook', () => {
+  it('paints every token through a host-overridable --blok-text-code-* hook', () => {
     const bareHex = (rules: string): string[] => Array.from(rules.matchAll(/color:\s*(#[0-9a-f]{3,8})\s*;/gi), (m) => m[1]);
 
     expect(bareHex(LIGHT_RULES)).toStrictEqual([]);
@@ -82,8 +93,8 @@ describe('code syntax palette', () => {
   });
 
   it('keeps every dark token at WCAG AA on the dark code surface and under the active-line band', () => {
-    const [, dark] = codeSurfaces();
-    const band = underBand(dark, hoverTints()[1]);
+    const [, , dark] = codeSurfaces();
+    const band = underBand(dark, hoverTints()[2]);
     const failing = tokenColors(DARK_RULES).filter((t) => contrast(t.hex, dark) < 4.5 || contrast(t.hex, band) < 4.5);
 
     expect(failing).toStrictEqual([]);

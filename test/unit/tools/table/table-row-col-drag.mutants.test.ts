@@ -585,7 +585,7 @@ describe('TableRowColDrag mutation coverage', () => {
       const indicator = getIndicator(grid);
 
       expect(indicator.style.position).toBe('absolute');
-      expect(indicator.style.backgroundColor).toBe('var(--blok-table-accent)');
+      expect(indicator.style.backgroundColor).toBe('var(--blok-blue-fill-accent)');
       expect(indicator.style.borderRadius).toBe('var(--blok-radius-pill)');
       expect(indicator.style.zIndex).toBe('5');
       expect(indicator.style.pointerEvents).toBe('none');
@@ -782,7 +782,7 @@ describe('TableRowColDrag mutation coverage', () => {
     it('tints the dragged cells with the table drag colour token', () => {
       const grid = createGrid();
 
-      grid.style.setProperty('--blok-table-drag-source-bg', 'rgb(1, 2, 3)');
+      grid.style.setProperty('--blok-fill-hover', 'rgb(1, 2, 3)');
       drag = new TableRowColDrag({ grid, onAction: vi.fn() });
       void drag.beginTracking('row', 1, 250, 170);
       move(250, 205);

@@ -181,7 +181,7 @@ describe('buildLanguagePickerItems', () => {
     const element = first.type === PopoverItemType.Html ? first.element : null;
 
     expect(first.type === PopoverItemType.Html && first.isSticky).toBe(true);
-    expect(element?.className).toMatch(/\bbg-popover-bg\b/);
+    expect(element?.className).toMatch(/\bbg-popover-fill\b/);
     expect(element?.getAttribute('role')).toBe('presentation');
     expect(element?.getAttribute('data-blok-testid')).toBe('code-language-section');
   });

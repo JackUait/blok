@@ -203,7 +203,7 @@ describe('DatabaseBoardView', () => {
       const dot = pill?.querySelector<HTMLElement>('[data-blok-database-column-dot]');
 
       expect(pill?.hasAttribute('data-status')).toBe(true);
-      expect(dot?.style.backgroundColor).toBe('var(--blok-database-status-dot-blue)');
+      expect(dot?.style.backgroundColor).toBe('var(--blok-blue-icon-accent)');
       expect(pill?.querySelector('[data-blok-database-column-title]')?.textContent).toBe('In progress');
     });
 
@@ -211,8 +211,8 @@ describe('DatabaseBoardView', () => {
       const board = statusView([makeOption({ id: 'ns', label: 'Not started' })]);
       const pill = pillOf(board, 'ns');
 
-      expect(pill?.style.backgroundColor).toBe('var(--blok-database-option-gray-bg)');
-      expect(pill?.querySelector<HTMLElement>('[data-blok-database-column-dot]')?.style.backgroundColor).toBe('var(--blok-database-status-dot-gray)');
+      expect(pill?.style.backgroundColor).toBe('var(--blok-gray-fill-strong-overlay)');
+      expect(pill?.querySelector<HTMLElement>('[data-blok-database-column-dot]')?.style.backgroundColor).toBe('var(--blok-gray-icon-accent)');
       expect(board.querySelector('[data-blok-database-column][data-option-id="ns"]')?.hasAttribute('data-color')).toBe(false);
     });
 
@@ -231,10 +231,10 @@ describe('DatabaseBoardView', () => {
       }).createView();
       const off = statusView([makeOption({ id: 'ip', color: 'blue' })], { groupSettings: { colorColumns: false } });
 
-      expect(glyph(status, 'ip')).toBe('var(--blok-database-column-blue-glyph, var(--blok-database-status-dot-blue))');
-      expect(glyph(status, 'ns')).toBe('var(--blok-database-column-accent)');
-      expect(glyph(status, NO_VALUE_GROUP_KEY)).toBe('var(--blok-database-column-accent)');
-      expect(glyph(select, 'y')).toBe('var(--blok-database-column-yellow-glyph, var(--blok-database-status-dot-yellow))');
+      expect(glyph(status, 'ip')).toBe('var(--blok-blue-icon-accent)');
+      expect(glyph(status, 'ns')).toBe('var(--blok-text-accent)');
+      expect(glyph(status, NO_VALUE_GROUP_KEY)).toBe('var(--blok-text-accent)');
+      expect(glyph(select, 'y')).toBe('var(--blok-yellow-icon-accent)');
       expect(glyph(off, 'ip')).toBe('');
       expect(status.querySelector('[data-blok-database-column-actions]')?.hasAttribute('data-status')).toBe(false);
     });
@@ -264,7 +264,7 @@ describe('DatabaseBoardView', () => {
       }).createView();
 
       expect(board.querySelector('[data-blok-database-column][data-option-id="ns"]')?.hasAttribute('data-color')).toBe(false);
-      expect(pillOf(board, 'ns')?.style.backgroundColor).toBe('var(--blok-database-option-gray-bg)');
+      expect(pillOf(board, 'ns')?.style.backgroundColor).toBe('var(--blok-gray-fill-strong-overlay)');
     });
 
     it('keeps the select pill for status groups and for select boards', () => {
@@ -593,20 +593,14 @@ describe('DatabaseBoardView', () => {
 
       const column = board.querySelector('[data-blok-database-column]') as HTMLElement;
 
-      expect(column.style.getPropertyValue('--_blok-group-tint'))
-        .toBe('var(--blok-database-column-green-bg, color-mix(in srgb, var(--blok-database-option-green-bg) 22%, transparent))');
-      expect(column.style.getPropertyValue('--_blok-group-ring'))
-        .toBe('var(--blok-database-column-green-ring, color-mix(in srgb, var(--blok-database-option-green-bg) 49%, transparent))');
-      expect(column.style.getPropertyValue('--_blok-group-accent'))
-        .toBe('var(--blok-database-column-green-accent, var(--blok-database-option-green-text))');
-      // Dark Notion tints the card in a colored column (research/21 §1f); unmeasured hues keep the plain card.
-      expect(column.style.getPropertyValue('--_blok-group-card'))
-        .toBe('var(--blok-database-column-green-card-bg, var(--blok-database-card-bg))');
+      expect(column.style.getPropertyValue('--_blok-group-tint')).toBe('var(--blok-green-fill-page-overlay)');
+      expect(column.style.getPropertyValue('--_blok-group-ring')).toBe('var(--blok-green-line-soft-overlay)');
+      expect(column.style.getPropertyValue('--_blok-group-accent')).toBe('var(--blok-green-text)');
+      expect(column.style.getPropertyValue('--_blok-group-card')).toBe('var(--blok-green-fill-raised)');
+      // The card hover is the hover function on the card's own fill.
       expect(column.style.getPropertyValue('--_blok-group-card-hover'))
-        .toBe('var(--blok-database-column-green-card-hover-bg, var(--blok-database-card-bg-hover))');
-      // research/36 §1: "+ New page" hovers to the card fill only where measured; other hues keep the list hover.
-      expect(column.style.getPropertyValue('--_blok-group-add-hover'))
-        .toBe('var(--blok-database-column-green-add-hover-bg, var(--blok-database-add-hover-bg))');
+        .toBe('hsl(from var(--blok-green-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 2.5) / alpha)');
+      expect(column.style.getPropertyValue('--_blok-group-add-hover')).toBe('var(--blok-green-fill-hover-overlay)');
       expect(column.style.backgroundColor).toBe('');
     });
 
@@ -656,8 +650,8 @@ describe('DatabaseBoardView', () => {
       const view = new DatabaseBoardView({ readOnly: false, i18n, options, getRows: () => [], titlePropertyId: 'title' });
       const pill = view.createView().querySelector('[data-blok-database-column-pill]') as HTMLElement;
 
-      expect(pill.style.backgroundColor).toBe('var(--blok-database-option-yellow-bg)');
-      expect(pill.style.color).toBe('var(--blok-database-option-yellow-text)');
+      expect(pill.style.backgroundColor).toBe('var(--blok-yellow-fill-strong-overlay)');
+      expect(pill.style.color).toBe('var(--blok-yellow-text)');
     });
 
     it('makes each column 276px wide', () => {
@@ -758,7 +752,7 @@ describe('DatabaseBoardView', () => {
       const dot = board.querySelector('[data-blok-database-column-dot]') as HTMLElement;
 
       expect(dot).not.toBeNull();
-      expect(dot.style.backgroundColor).toBe('var(--blok-color-blue-text)');
+      expect(dot.style.backgroundColor).toBe('var(--blok-blue-icon-accent)');
     });
 
     it('does not render dot when color is undefined', () => {

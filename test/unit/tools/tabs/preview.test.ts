@@ -43,8 +43,8 @@ describe('tabs toolbox preview', () => {
   it('marks the active tab with neutral selected tokens, never blue', () => {
     const active = rulesFor(still).find((rule) => rule[0].includes("[data-tab='active']"));
 
-    expect(active?.[1]).toContain('var(--blok-icon-active-bg)');
-    expect(active?.[1]).toContain('var(--blok-icon-active-text)');
+    expect(active?.[1]).toContain('var(--blok-fill-strong-overlay)');
+    expect(active?.[1]).toContain('var(--blok-text)');
     expect(active?.[1]).not.toMatch(/blue|#[0-9a-f]{3,6}|rgb\(/i);
   });
 

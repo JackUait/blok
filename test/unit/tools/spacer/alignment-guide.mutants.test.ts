@@ -44,7 +44,7 @@ const accentStyle = (value: string): CSSStyleDeclaration => {
 
   Object.defineProperty(declaration, 'getPropertyValue', {
     configurable: true,
-    value: (property: string): string => (property === '--blok-color-accent' ? value : ''),
+    value: (property: string): string => (property === '--blok-blue-line-accent' ? value : ''),
   });
 
   return declaration;

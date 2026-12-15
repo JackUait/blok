@@ -235,7 +235,7 @@ describe('preview scroll haze mutants', () => {
 
       const { body } = mount([scroller]);
 
-      expect(body.style.getPropertyValue('--blok-haze-color')).toBe('rgb(12, 34, 56)');
+      expect(body.style.getPropertyValue('--_blok-haze-color')).toBe('rgb(12, 34, 56)');
     });
 
     it('leaves the haze colour alone when the surface reports no colour', () => {
@@ -371,7 +371,7 @@ describe('preview scroll haze mutants', () => {
     it('tracks the surface even when it is transparent', () => {
       const { body } = mount([view({ scrollTop: 10, scrollHeight: 300, clientHeight: 100 })]);
 
-      expect(body.style.getPropertyValue('--blok-haze-color')).toBe('rgba(0, 0, 0, 0)');
+      expect(body.style.getPropertyValue('--_blok-haze-color')).toBe('rgba(0, 0, 0, 0)');
     });
   });
 

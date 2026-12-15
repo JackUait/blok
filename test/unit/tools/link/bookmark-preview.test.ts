@@ -24,7 +24,7 @@ describe('bookmark toolbox preview', () => {
 
   it('fades the cover into a dark card and sets the text in white, like the real card', () => {
     expect(ruleFor('cover')).toContain('mask-image: linear-gradient(');
-    expect(ruleFor('card')).toContain('color: var(--blok-text-on-dark);');
+    expect(ruleFor('card')).toContain('color: var(--blok-text-on-accent);');
     expect(ruleFor('card')).not.toContain('border:');
   });
 

@@ -78,6 +78,8 @@ const boot = async (blocks: OutputBlockData[]): Promise<TestEditor> => {
 };
 
 const RED = '<mark style="color: var(--blok-color-red-text);">Red</mark>';
+/** The old preset token in RED is saved under its new name. */
+const RED_SAVED = '<mark style="color: var(--blok-red-text-soft);">Red</mark>';
 
 /**
  * 2x2 grid. [0][0]: open toggle + child paragraph (with a tune).
@@ -168,7 +170,7 @@ const expectConsistentTree = (out: OutputData): void => {
 const TOGGLE_TREE: Node[] = [{
   type: 'toggle',
   data: { text: 'Toggle' },
-  children: [{ type: 'paragraph', data: { text: RED }, tunes: { marker: { mark: 'kid' } }, children: [] }],
+  children: [{ type: 'paragraph', data: { text: RED_SAVED }, tunes: { marker: { mark: 'kid' } }, children: [] }],
 }];
 
 const CHECKLIST_TREE: Node[] = [{
@@ -365,7 +367,7 @@ describe('fill and duplicate keep nested blocks in cells', () => {
     await flush();
     const out = savedAsHtml(await instance.save());
 
-    expect(out.blocks.find(b => b.id === 'k')?.data).toMatchObject({ text: RED });
+    expect(out.blocks.find(b => b.id === 'k')?.data).toMatchObject({ text: RED_SAVED });
     expect(out.blocks.find(b => b.id === copyChildId)?.data).toMatchObject({ text: 'Changed' });
   }, 30_000);
 });

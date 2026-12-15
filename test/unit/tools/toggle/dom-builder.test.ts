@@ -426,7 +426,7 @@ describe('Toggle DOM Builder', () => {
         const result = buildToggleItem(context);
 
         expect(result.arrowElement.className).toContain('in-data-[blok-toggle-empty=true]:[&_path]:fill-none');
-        expect(result.arrowElement.className).not.toContain('text-gray-text');
+        expect(result.arrowElement.className).not.toMatch(/(^|\s)(in-data-\[blok-toggle-empty=true\]:)?text-text-(soft|off-overlay|faint)(\s|$)/);
       });
 
       it('draws the triangle filled and stroked in the text ink', () => {
@@ -490,7 +490,7 @@ describe('Toggle DOM Builder', () => {
     it('reveals the hover pill when the pointer is anywhere over the title row', () => {
       const arrow = buildArrow(false, vi.fn());
 
-      expect(arrow.className).toContain('can-hover:group-hover/toggle-row:bg-item-hover-bg');
+      expect(arrow.className).toContain('can-hover:group-hover/toggle-row:bg-fill-hover-overlay');
     });
 
     it('marks the header row as the hover group for the arrow reveal', () => {

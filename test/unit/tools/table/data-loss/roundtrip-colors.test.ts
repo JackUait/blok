@@ -5,6 +5,9 @@ import { boot, viewTable, type Booted } from './roundtrip-harness';
 /** Valid CSS colours a stored document (hand-written, imported, older client) may carry. */
 const COLOURS = ['red', 'rgb(1 2 3)', 'rgb(1 2 3 / 50%)', 'hsl(10 20% 30%)', 'var(--blok-color-red-bg)', '#FBECDD'];
 
+/** An old preset token is saved under its new name. */
+const SAVED_AS: Record<string, string> = { 'var(--blok-color-red-bg)': 'var(--blok-red-fill-soft-overlay)' };
+
 describe('stored cell colours survive load → save', () => {
   let booted: Booted | null = null;
 
@@ -25,8 +28,9 @@ describe('stored cell colours survive load → save', () => {
         ] as OutputBlockData[],
       });
       const cell = viewTable(await booted.editor.save())?.grid[0][0];
+      const saved = SAVED_AS[colour] ?? colour;
 
-      expect({ color: cell?.color, textColor: cell?.textColor }).toEqual({ color: colour, textColor: colour });
+      expect({ color: cell?.color, textColor: cell?.textColor }).toEqual({ color: saved, textColor: saved });
     });
   }
 });

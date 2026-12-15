@@ -13,7 +13,7 @@ import {
 import { TableModel } from '../../../../src/tools/table/table-model';
 import type { CellContent } from '../../../../src/tools/table/types';
 
-const BORDER = '1px solid var(--blok-table-border)';
+const BORDER = '1px solid var(--blok-line)';
 
 /** Narrow a nullable DOM lookup without `!`, naming the fixture part that is missing. */
 const must = <T>(value: T | null | undefined, what: string): T => {

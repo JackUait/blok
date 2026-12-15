@@ -1101,7 +1101,7 @@ describe('TableRowColControls — geometry and grip state', () => {
       controls = new TableRowColControls(baseOptions(grid, 2, 2));
 
       expect(gripsIn(grid, GRIP_COL_ATTR)[0].style.outline)
-        .toBe('2px solid var(--blok-table-grip-outline, transparent)');
+        .toBe('2px solid var(--_blok-table-grip-outline, transparent)');
     });
 
     it('returns a revealed column grip to its pill height on the vertical axis', () => {

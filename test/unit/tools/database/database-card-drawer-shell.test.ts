@@ -308,8 +308,8 @@ describe('DatabaseCardDrawer shell', () => {
 
       expect(base).toContain('transform: translateX(100%)');
       expect(base).toContain('transition: transform 200ms ease');
-      expect(base).toContain('background-color: var(--blok-database-peek-bg)');
-      expect(base).toContain('box-shadow: var(--blok-database-peek-shadow)');
+      expect(base).toContain('background-color: var(--blok-fill-raised)');
+      expect(base).toContain('box-shadow: var(--blok-shadow-outline-md)');
       expect(rule('[dir="rtl"] [data-blok-database-drawer-shell]')).toContain('transform: translateX(-100%)');
       expect(rule('[data-blok-database-drawer-shell][data-open]')).toContain('transform: none');
       // The full page hides the wrapper's other children; the empty panel is its sibling.

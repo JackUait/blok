@@ -2412,7 +2412,7 @@ describe('TableCellSelection — mutation gaps', () => {
       expect(overlay?.style.pointerEvents).toBe('none');
       expect(overlay?.style.boxSizing).toBe('border-box');
       expect(overlay?.style.borderRadius).toBe('');
-      expect(overlay?.style.border).toBe('2px solid var(--blok-table-accent)');
+      expect(overlay?.style.border).toBe('2px solid var(--blok-blue-line-accent)');
       expect(pill?.getAttribute('data-blok-table-cell-menu')).toBe('');
       expect(pill?.getAttribute('contenteditable')).toBe('false');
       expect(pill?.style.pointerEvents).toBe('auto');

@@ -241,8 +241,8 @@ describe('markup panel', () => {
       expect(swatch(YELLOW).getAttribute('aria-checked')).toBe('true');
       expect(swatch(RED).getAttribute('aria-checked')).toBe('false');
       expect(swatch(YELLOW).querySelector('svg')).not.toBeNull();
-      expect(swatch(YELLOW).style.getPropertyValue('--blok-markup-swatch-ink')).toBe(contrastInk(YELLOW));
-      expect(swatch(BLUE).style.getPropertyValue('--blok-markup-swatch')).toBe(BLUE);
+      expect(swatch(YELLOW).style.getPropertyValue('--_blok-markup-swatch-ink')).toBe(contrastInk(YELLOW));
+      expect(swatch(BLUE).style.getPropertyValue('--_blok-markup-swatch')).toBe(BLUE);
     });
 
     it('renders three labelled sizes painted in the current colour', () => {
@@ -252,8 +252,8 @@ describe('markup panel', () => {
       expect(sizes.map((s) => s.getAttribute('data-size'))).toEqual(['0', '1', '2']);
       expect(sizes.map((s) => s.getAttribute('aria-label'))).toEqual(['Thin', 'Medium', 'Thick']);
       expect(size(2).getAttribute('aria-checked')).toBe('true');
-      expect(panel.el.style.getPropertyValue('--blok-markup-color')).toBe(GREEN);
-      expect(panel.el.style.getPropertyValue('--blok-markup-ink')).toBe(contrastInk(GREEN));
+      expect(panel.el.style.getPropertyValue('--_blok-markup-color')).toBe(GREEN);
+      expect(panel.el.style.getPropertyValue('--_blok-markup-ink')).toBe(contrastInk(GREEN));
     });
 
     it('renders text styles with an Aa preview each', () => {
@@ -335,7 +335,7 @@ describe('markup panel', () => {
 
       expect(onChange).toHaveBeenCalledWith({ ...DEFAULT_MARKUP_STATE, color: GREEN }, 'color');
       expect(swatch(GREEN).getAttribute('aria-checked')).toBe('true');
-      expect(panel.el.style.getPropertyValue('--blok-markup-color')).toBe(GREEN);
+      expect(panel.el.style.getPropertyValue('--_blok-markup-color')).toBe(GREEN);
     });
 
     it('reports a size pick', () => {
@@ -471,7 +471,7 @@ describe('markup panel', () => {
       make({ color: GREEN, size: 2, fill: true });
       tool('shapes').click();
 
-      expect(picker()?.style.getPropertyValue('--blok-markup-color')).toBe(GREEN);
+      expect(picker()?.style.getPropertyValue('--_blok-markup-color')).toBe(GREEN);
       expect(picker()?.getAttribute('data-size')).toBe('2');
       expect(picker()?.hasAttribute('data-fill')).toBe(true);
       expect(SHAPE_GRID.filter((s) => shapeItem(s).hasAttribute('data-fillable')))
@@ -497,7 +497,7 @@ describe('markup panel', () => {
       tool('shapes').click();
       panel.set({ ...DEFAULT_MARKUP_STATE, tool: 'pen', color: BLUE, size: 2, fill: true });
 
-      expect(picker()?.style.getPropertyValue('--blok-markup-color')).toBe(BLUE);
+      expect(picker()?.style.getPropertyValue('--_blok-markup-color')).toBe(BLUE);
       expect(picker()?.getAttribute('data-size')).toBe('2');
       expect(picker()?.hasAttribute('data-fill')).toBe(true);
     });
@@ -640,7 +640,7 @@ describe('markup panel', () => {
       expect(size(2).getAttribute('aria-checked')).toBe('true');
       expect(textStyle('plain').getAttribute('aria-checked')).toBe('true');
       expect(q('markup-fill').getAttribute('aria-pressed')).toBe('true');
-      expect(panel.el.style.getPropertyValue('--blok-markup-color')).toBe(BLUE);
+      expect(panel.el.style.getPropertyValue('--_blok-markup-color')).toBe(BLUE);
     });
   });
 

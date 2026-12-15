@@ -142,7 +142,7 @@ describe('DatabaseView', () => {
 
       const column = board.querySelector('[data-blok-database-column]') as HTMLElement;
 
-      expect(column.style.backgroundColor).toBe('var(--blok-color-green-bg)');
+      expect(column.style.backgroundColor).toBe('var(--blok-green-fill-page-overlay)');
     });
 
     it('does not apply column color when color is undefined', () => {
@@ -232,7 +232,7 @@ describe('DatabaseView', () => {
       const dot = board.querySelector('[data-blok-database-column-dot]') as HTMLElement;
 
       expect(dot).not.toBeNull();
-      expect(dot.style.backgroundColor).toBe('var(--blok-color-blue-text)');
+      expect(dot.style.backgroundColor).toBe('var(--blok-blue-icon-accent)');
     });
 
     it('does not render dot when color is undefined', () => {

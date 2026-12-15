@@ -116,8 +116,8 @@ describe('markup-panel.css: the tray', () => {
     });
 
     it('paints tips in the tool ink and rims dark ink', () => {
-      expect(body(`${M}-art-ink`)).toMatch(/fill:\s*var\(--blok-markup-tool-ink\)/);
-      expect(body(`${M}-instrument[data-ink-dark] ${M}-art-ink`)).toMatch(/stroke:\s*var\(--blok-markup-rim\)/);
+      expect(body(`${M}-art-ink`)).toMatch(/fill:\s*var\(--_blok-markup-tool-ink\)/);
+      expect(body(`${M}-instrument[data-ink-dark] ${M}-art-ink`)).toMatch(/stroke:\s*var\(--blok-icon-faint\)/);
     });
   });
 
@@ -161,7 +161,7 @@ describe('markup-panel.css: the tray', () => {
     it('draw the ring in primary ink, never blue', () => {
       const ring = body(`${M}-ring`);
 
-      expect(ring).toMatch(/box-shadow:\s*inset 0 0 0 1\.5px var\(--blok-darkroom-ink\)/);
+      expect(ring).toMatch(/box-shadow:\s*inset 0 0 0 1\.5px var\(--blok-icon\)/);
       expect(ring).not.toMatch(/focus|link|blue|#0a84ff/i);
     });
 
@@ -204,8 +204,8 @@ describe('markup-panel.css: the tray', () => {
 
   describe('the width row', () => {
     it('draws the sizes in the current ink, and the eraser sizes in the pen ink', () => {
-      expect(body(`${M}-sizes`)).toMatch(/color:\s*var\(--blok-markup-color\)/);
-      expect(body(`${M}-sizes[data-kind="eraser"]`)).toMatch(/color:\s*var\(--blok-markup-pen-color\)/);
+      expect(body(`${M}-sizes`)).toMatch(/color:\s*var\(--_blok-markup-color\)/);
+      expect(body(`${M}-sizes[data-kind="eraser"]`)).toMatch(/color:\s*var\(--_blok-markup-pen-color\)/);
     });
 
     it('draws every size in that ink, picked or not', () => {

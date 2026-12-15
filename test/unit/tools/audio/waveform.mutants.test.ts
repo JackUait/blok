@@ -214,8 +214,8 @@ beforeEach(() => {
   recorder = createRecorder();
   painted.frames.length = 0;
   cssVars = {
-    '--blok-audio-bar-played': `  ${INK}  `,
-    '--blok-audio-ridge-fill': `  ${FILL}  `,
+    '--blok-icon': `  ${INK}  `,
+    '--blok-fill-page': `  ${FILL}  `,
   };
 
   vi.stubGlobal('devicePixelRatio', DPR);
@@ -439,10 +439,9 @@ describe('attachWaveform first paint', () => {
 
   it('strokes in the played ink and fills in the ridge fill, both trimmed', () => {
     cssVars = {
-      '--blok-audio-bar-played': ' rgb(1, 2, 3) ',
-      '--blok-audio-ridge-fill': ' rgb(4, 5, 6) ',
-      '--blok-audio-bar': ' rgb(7, 8, 9) ',
-      '--blok-audio-bar-head': ' rgb(7, 8, 9) ',
+      '--blok-icon': ' rgb(1, 2, 3) ',
+      '--blok-fill-page': ' rgb(4, 5, 6) ',
+      '--blok-line-strong-overlay': ' rgb(7, 8, 9) ',
     };
     attach({ duration: DURATION, currentTime: CURRENT });
 

@@ -108,16 +108,16 @@ describe('markup panel: the tray', () => {
     it('paints the pen red and the highlighter yellow whichever tool is held', () => {
       make({ tool: 'select' });
 
-      expect(tool('pen').style.getPropertyValue('--blok-markup-tool-ink')).toBe(RED);
-      expect(tool('highlighter').style.getPropertyValue('--blok-markup-tool-ink')).toBe(YELLOW);
+      expect(tool('pen').style.getPropertyValue('--_blok-markup-tool-ink')).toBe(RED);
+      expect(tool('highlighter').style.getPropertyValue('--_blok-markup-tool-ink')).toBe(YELLOW);
     });
 
     it('repaints only the held tool when a colour is picked', () => {
       make({ tool: 'pen' });
       swatch(BLUE).click();
 
-      expect(tool('pen').style.getPropertyValue('--blok-markup-tool-ink')).toBe(BLUE);
-      expect(tool('highlighter').style.getPropertyValue('--blok-markup-tool-ink')).toBe(YELLOW);
+      expect(tool('pen').style.getPropertyValue('--_blok-markup-tool-ink')).toBe(BLUE);
+      expect(tool('highlighter').style.getPropertyValue('--_blok-markup-tool-ink')).toBe(YELLOW);
     });
 
     it('keeps the pen blue after the user moves to another tool', () => {
@@ -125,7 +125,7 @@ describe('markup panel: the tray', () => {
       swatch(BLUE).click();
       tool('highlighter').click();
 
-      expect(tool('pen').style.getPropertyValue('--blok-markup-tool-ink')).toBe(BLUE);
+      expect(tool('pen').style.getPropertyValue('--_blok-markup-tool-ink')).toBe(BLUE);
     });
 
     it('flags black ink, so the tip gets a light rim on the dark tray', () => {
@@ -335,7 +335,7 @@ describe('markup panel: the tray', () => {
       swatch(BLUE).click();
       tool('eraser').click();
 
-      expect(panel.el.style.getPropertyValue('--blok-markup-pen-color')).toBe(BLUE);
+      expect(panel.el.style.getPropertyValue('--_blok-markup-pen-color')).toBe(BLUE);
     });
 
     it('stands still without motion: no cell wipes', () => {

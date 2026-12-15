@@ -132,7 +132,7 @@ describe('applyCellColors — text on a cell color', () => {
   });
 
   it('a cell color that follows the theme gets the ink that follows the theme', () => {
-    expect(paint({ color: 'var(--blok-color-orange-bg)', textColor: '#c14c8a' }).style.color).toBe('var(--blok-color-pink-text-on-fill)');
+    expect(paint({ color: 'var(--blok-color-orange-bg)', textColor: '#c14c8a' }).style.color).toBe('var(--blok-pink-text-deep)');
   });
 
   it('with no cell color the text keeps the saved color', () => {

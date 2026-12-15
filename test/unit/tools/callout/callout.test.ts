@@ -408,7 +408,7 @@ describe('CalloutTool', () => {
 
       blueBgSwatch!.click();
 
-      expect(wrapper.style.backgroundColor).toBe('var(--blok-callout-blue-bg)');
+      expect(wrapper.style.backgroundColor).toBe('var(--blok-blue-fill-soft)');
       expect(wrapper.style.border).toBe('1px solid transparent');
     });
 
@@ -431,7 +431,7 @@ describe('CalloutTool', () => {
       expect(options.api.toolbar.toggleBlockSettings).toHaveBeenCalledWith(false);
     });
 
-    it('sets --blok-search-input-bg to color-mix variant when background color is applied', async () => {
+    it('sets --_blok-search-input-bg to color-mix variant when background color is applied', async () => {
       const { CalloutTool } = await import('../../../../src/tools/callout');
       const tool = new CalloutTool(createOptions());
       const wrapper = tool.render();
@@ -445,15 +445,15 @@ describe('CalloutTool', () => {
         '[data-blok-testid="callout-color-swatch-background-color-blue"]'
       )!.click();
 
-      expect(wrapper.style.getPropertyValue('--blok-search-input-bg')).toBe('light-dark(color-mix(in srgb, var(--blok-callout-blue-bg) 70%, white), color-mix(in srgb, var(--blok-callout-blue-bg) 85%, white))');
+      expect(wrapper.style.getPropertyValue('--_blok-search-input-bg')).toBe('light-dark(color-mix(in srgb, var(--blok-blue-fill-soft) 70%, white), color-mix(in srgb, var(--blok-blue-fill-soft) 85%, white))');
     });
 
-    it('removes --blok-search-input-bg when background color is cleared', async () => {
+    it('removes --_blok-search-input-bg when background color is cleared', async () => {
       const { CalloutTool } = await import('../../../../src/tools/callout');
       const tool = new CalloutTool(createOptions({ backgroundColor: 'blue' }));
       const wrapper = tool.render();
 
-      expect(wrapper.style.getPropertyValue('--blok-search-input-bg')).toBe('light-dark(color-mix(in srgb, var(--blok-callout-blue-bg) 70%, white), color-mix(in srgb, var(--blok-callout-blue-bg) 85%, white))');
+      expect(wrapper.style.getPropertyValue('--_blok-search-input-bg')).toBe('light-dark(color-mix(in srgb, var(--blok-blue-fill-soft) 70%, white), color-mix(in srgb, var(--blok-blue-fill-soft) 85%, white))');
 
       const settings = tool.renderSettings() as Array<{
         children: { items: Array<{ element: HTMLElement }> };
@@ -464,7 +464,7 @@ describe('CalloutTool', () => {
         '[data-blok-testid="callout-color-swatch-background-color-default"]'
       )!.click();
 
-      expect(wrapper.style.getPropertyValue('--blok-search-input-bg')).toBe('');
+      expect(wrapper.style.getPropertyValue('--_blok-search-input-bg')).toBe('');
     });
 
     it('clicking a text swatch applies text color to wrapper', async () => {
@@ -482,7 +482,7 @@ describe('CalloutTool', () => {
 
       blueTextSwatch!.click();
 
-      expect(wrapper.style.color).toBe('var(--blok-color-blue-text)');
+      expect(wrapper.style.color).toBe('var(--blok-blue-text-soft)');
     });
 
     it('text on a filled callout uses the deep callout ink', async () => {
@@ -490,7 +490,7 @@ describe('CalloutTool', () => {
       const tool = new CalloutTool(createOptions({ textColor: 'pink', backgroundColor: 'orange' }));
       const wrapper = tool.render();
 
-      expect(wrapper.style.color).toBe('var(--blok-color-pink-text-on-fill)');
+      expect(wrapper.style.color).toBe('var(--blok-pink-text-deep)');
     });
 
     it('text switches back to the marker color when the fill is removed', async () => {
@@ -507,7 +507,7 @@ describe('CalloutTool', () => {
         '[data-blok-testid="callout-color-swatch-background-color-default"]'
       )?.click();
 
-      expect(wrapper.style.color).toBe('var(--blok-color-pink-text)');
+      expect(wrapper.style.color).toBe('var(--blok-pink-text-soft)');
     });
 
     it('clicking default background swatch removes bg and adds border', async () => {
@@ -526,7 +526,7 @@ describe('CalloutTool', () => {
       defaultBgSwatch!.click();
 
       expect(wrapper.style.backgroundColor).toBe('');
-      expect(wrapper.style.border).toBe('1px solid var(--blok-callout-default-border)');
+      expect(wrapper.style.border).toBe('1px solid var(--blok-line-overlay)');
     });
 
     it('save reflects picker selections', async () => {

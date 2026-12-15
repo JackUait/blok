@@ -675,7 +675,7 @@ describe('title header page icons through the real editor', () => {
     const rule = css.match(/\[data-blok-database-property-menu-switch\]\s*\{([^}]*)\}/)?.[1];
 
     expect(rule).toMatch(/background:\s*transparent\s*;/);
-    expect(rule).toMatch(/color:\s*var\(--blok-database-ink\)\s*;/);
+    expect(rule).toMatch(/color:\s*var\(--blok-text\)\s*;/);
     expect(css).not.toMatch(/\[data-blok-database-property-menu-switch\][^{,]*\[aria-checked/);
     expect(css).not.toContain('[data-blok-item-name="database-show-page-icon"]');
   });

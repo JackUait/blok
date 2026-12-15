@@ -215,7 +215,7 @@ describe('DatabaseDropLine colour', () => {
   it('copies the colour token the board resolves, since the line sits outside the editor', () => {
     const board = document.createElement('div');
 
-    board.style.setProperty('--blok-database-drop-line', 'rgb(1, 2, 3)');
+    board.style.setProperty('--blok-blue-line-drop', 'rgb(1, 2, 3)');
     document.body.appendChild(board);
 
     new DatabaseDropLine(board).showHorizontal({ left: 0, centerY: 10, width: 10 });

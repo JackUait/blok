@@ -1506,13 +1506,13 @@ describe('CodeTool', () => {
       tool.setReadOnly(true);
 
       expect(langBtn.className).not.toContain('cursor-pointer');
-      expect(langBtn.className).not.toContain('hover:bg-item-hover-bg');
+      expect(langBtn.className).not.toContain('hover:bg-fill-row-hover-overlay');
       expect(langBtn.tabIndex).toBe(-1);
 
       tool.setReadOnly(false);
 
       expect(langBtn.className).toContain('cursor-pointer');
-      expect(langBtn.className).toContain('hover:bg-item-hover-bg');
+      expect(langBtn.className).toContain('hover:bg-fill-row-hover-overlay');
       expect(langBtn.tabIndex).toBe(0);
     });
 

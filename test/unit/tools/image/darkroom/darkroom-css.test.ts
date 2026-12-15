@@ -33,6 +33,16 @@ const phone = PHONE.exec(css)?.[1] ?? '';
 const desktop = css.replace(PHONE, '');
 const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'), css.indexOf('/* Panels:'));
 const BLUE = /#(?:3b82f6|2563eb|1d4ed8|0a84ff|007aff|4a90e2)|\bblue\b|--blok-(?:link|focus)/i;
+const notionColors = readFileSync(resolve(__dirname, '../../../../../src/styles/notion-colors.css'), 'utf8');
+/** A token's value in the dark theme scope the darkroom wears. */
+const darkValue = (name: string): string => {
+  const start = notionColors.indexOf(':where([data-blok-theme-scope="dark"]) {');
+  const block = notionColors.slice(start, notionColors.indexOf('}', start));
+
+  return new RegExp(`${name}:\\s*([^;]+);`).exec(block)?.[1].trim() ?? '';
+};
+const darkroomTs = readFileSync(resolve(__dirname, '../../../../../src/tools/image/darkroom/index.ts'), 'utf8');
+const motionTs = readFileSync(resolve(__dirname, '../../../../../src/tools/image/darkroom/motion.ts'), 'utf8');
 
 describe('darkroom.css', () => {
   beforeEach(() => {
@@ -46,26 +56,22 @@ describe('darkroom.css', () => {
   it('the selected shape tile is neutral: a lighter row and full ink, never blue', () => {
     const selected = rule('.blok-darkroom__shape[data-active="true"]');
 
-    expect(selected).toMatch(/background:\s*var\(--blok-darkroom-row-on\);/);
-    expect(selected).toMatch(/color:\s*var\(--blok-darkroom-ink\);/);
+    expect(selected).toMatch(/background:\s*var\(--blok-line-overlay\);/);
+    expect(selected).toMatch(/color:\s*var\(--blok-text\);/);
     expect(selected).not.toMatch(BLUE);
   });
 
-  it('a selected state inside the panel reads light-on-dark whatever the host theme', () => {
-    const scope = rule('.blok-darkroom__studio');
-
-    expect(scope).toMatch(/--blok-icon-active-bg:\s*var\(--blok-darkroom-row-on\);/);
-    expect(rule('.blok-darkroom')).toMatch(/--blok-darkroom-row-on:\s*rgba\(255, 255, 255, 0?\.\d+\);/);
-    // Ink must be re-declared under the dark scope, or it keeps the host's black.
-    expect(scope).toMatch(/--blok-text-primary:\s*var\(--blok-darkroom-ink\);/);
-    expect(scope).toMatch(/--blok-icon-active-text:\s*var\(--blok-text-primary\);/);
-    expect(rule('.blok-darkroom')).toMatch(/--blok-darkroom-ink:\s*#fff;/);
-    expect(scope).not.toMatch(BLUE);
+  it('the darkroom and its veil wear the dark theme scope, whatever the host theme', () => {
+    expect(darkroomTs).toMatch(/backdrop\.setAttribute\(DATA_ATTR\.themeScope, 'dark'\)/);
+    expect(motionTs).toMatch(/veil\.setAttribute\(DATA_ATTR\.themeScope, 'dark'\)/);
+    // The scope repaints the tokens; the studio must not pin its own copies.
+    expect(rule('.blok-darkroom__studio')).not.toMatch(/--blok-[a-z-]+:/);
+    expect(rule('.blok-darkroom__studio')).not.toMatch(BLUE);
   });
 
   it('the panel is cut from dark paper in every host theme', () => {
-    expect(bodyOf('.blok-darkroom__studio', desktop)).toMatch(/background:\s*var\(--blok-darkroom-paper\);/);
-    expect(rule('.blok-darkroom')).toMatch(/--blok-darkroom-paper:\s*#252525;/);
+    expect(bodyOf('.blok-darkroom__studio', desktop)).toMatch(/background:\s*var\(--blok-popover-fill\);/);
+    expect(darkValue('--blok-popover-fill')).toBe('#252525');
   });
 
   it('the studio panel is a fixed-width card on the end side, so it flips in a right-to-left page', () => {
@@ -99,11 +105,11 @@ describe('darkroom.css', () => {
 
     expect(line).toMatch(/(?:^|[\s;])height:\s*1px;/);
     expect(line).toMatch(/margin:\s*0 var\(--blok-menu-edge\) var\(--blok-menu-line-clear\);/);
-    expect(line).toMatch(/background:\s*var\(--blok-darkroom-paper-line\);/);
+    expect(line).toMatch(/background:\s*var\(--blok-line-soft\);/);
   });
 
   it('an icon button is drawn in full ink', () => {
-    expect(bodyOf('.blok-darkroom__btn--icon')).toMatch(/(?:^|[\s;])color:\s*var\(--blok-darkroom-ink\);/);
+    expect(bodyOf('.blok-darkroom__btn--icon')).toMatch(/(?:^|[\s;])color:\s*var\(--blok-icon\);/);
   });
 
   it.each([
@@ -130,14 +136,14 @@ describe('darkroom.css', () => {
     expect(bodyOf('.blok-darkroom__compare-tag')).toMatch(/transition:\s*opacity /);
   });
 
-  it('Done is white on black, not blue', () => {
+  it('Done is light ink on the dark page, not blue', () => {
     const done = rule('.blok-darkroom__btn--primary');
 
     expect(done).not.toMatch(BLUE);
-    expect(done).toMatch(/background:\s*var\(--blok-darkroom-done-bg\)/);
-    expect(done).toMatch(/color:\s*var\(--blok-darkroom-done-ink\)/);
-    expect(rule('.blok-darkroom')).toMatch(/--blok-darkroom-done-bg:\s*#fff;/);
-    expect(rule('.blok-darkroom')).toMatch(/--blok-darkroom-done-ink:\s*#000;/);
+    expect(done).toMatch(/background:\s*var\(--blok-icon\)/);
+    expect(done).toMatch(/color:\s*var\(--blok-fill-page\)/);
+    expect(darkValue('--blok-icon')).toBe('#e6e5e3');
+    expect(darkValue('--blok-fill-page')).toBe('#191919');
   });
 
   it('the frame radius comes from the morph channel', () => {
@@ -177,8 +183,8 @@ describe('darkroom.css', () => {
     expect(veil).toMatch(/pointer-events:\s*none/);
     expect(veil).not.toMatch(/border-radius/);
     expect(veil).not.toMatch(BLUE);
-    // The palette the gradient reads must reach the veil too.
-    expect(css).toMatch(/\.blok-darkroom-veil,\s*\.blok-darkroom \{\s*--blok-darkroom-bg-center/);
+    // The tokens the gradient reads must resolve dark on the veil too.
+    expect(motionTs).toMatch(/veil\.setAttribute\(DATA_ATTR\.themeScope, 'dark'\)/);
   });
 
   it('the promoted veil and clone outrank the top-layer reset that would shrink them', () => {
@@ -257,8 +263,8 @@ describe('darkroom.css', () => {
       const [outline, mask] = layers(offCrop('.blok-darkroom__frame'));
 
       expect(outline).toBe('0 0 0 0 transparent');
-      expect(mask).toBe('0 0 0 9999px var(--blok-darkroom-bg-edge)');
-      expect(rule('.blok-darkroom')).toMatch(/--blok-darkroom-bg-edge:\s*#[0-9a-f]{6};/);
+      expect(mask).toBe('0 0 0 9999px var(--blok-fill-stage)');
+      expect(darkValue('--blok-fill-stage')).toMatch(/^#[0-9a-f]{6}$/);
     });
 
     it('the stage stops offering a grab cursor', () => {
@@ -275,7 +281,7 @@ describe('darkroom.css', () => {
 
   it('keyboard focus shows a ring on the buttons, the shape tiles, the stage and the compare grip', () => {
     ['.blok-darkroom__btn:focus-visible', '.blok-darkroom__shape:focus-visible', '.blok-darkroom__stage:focus-visible', '.blok-darkroom__compare-grip:focus-visible']
-      .forEach((selector) => expect(bodyOf(selector)).toMatch(/outline:\s*2px solid var\(--blok-focus-ring\)/));
+      .forEach((selector) => expect(bodyOf(selector)).toMatch(/outline:\s*2px solid var\(--blok-blue-line-focus\)/));
   });
 
   it('every rule that moves is stilled for reduced motion', () => {

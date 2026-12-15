@@ -172,10 +172,9 @@ describe('attachWaveform', () => {
     const handle = attachWaveform({ mount, media, peaks: new Array<number>(40).fill(0.5) });
     const canvas = mount.querySelector<HTMLCanvasElement>('[data-role="audio-waveform-canvas"]');
     if (!canvas) throw new Error('canvas was not mounted');
-    canvas.style.setProperty('--blok-audio-bar-played', 'rgb(1, 2, 3)');
-    canvas.style.setProperty('--blok-audio-ridge-fill', 'rgb(4, 5, 6)');
-    canvas.style.setProperty('--blok-audio-bar', 'rgb(255, 0, 0)');
-    canvas.style.setProperty('--blok-audio-bar-head', 'rgb(0, 0, 255)');
+    canvas.style.setProperty('--blok-icon', 'rgb(1, 2, 3)');
+    canvas.style.setProperty('--blok-fill-page', 'rgb(4, 5, 6)');
+    canvas.style.setProperty('--blok-line-strong-overlay', 'rgb(255, 0, 0)');
     canvas.getBoundingClientRect = (): DOMRect =>
       ({ left: 0, width: 200, top: 0, height: 40, right: 200, bottom: 40, x: 0, y: 0, toJSON: () => ({}) });
     media.currentTime = 20;

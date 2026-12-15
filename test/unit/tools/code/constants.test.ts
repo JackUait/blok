@@ -158,7 +158,7 @@ describe('Code Block Constants', () => {
     });
 
     it('CODE_AREA_STYLES pins caret color so it does not take on syntax token colors', () => {
-      expect(CODE_AREA_STYLES).toContain('caret-text-primary');
+      expect(CODE_AREA_STYLES.split(' ')).toContain('caret-text');
     });
   });
 

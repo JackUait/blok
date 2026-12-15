@@ -230,7 +230,7 @@ describe('SpacerTool', () => {
       const el = tool.render();
 
       expect(el.className).toContain('hover:outline-dashed');
-      expect(el.className).toContain('hover:outline-(--blok-color-accent)');
+      expect(el.className).toContain('hover:outline-(--blok-blue-line-accent)');
     });
 
     it('grip zones advertise dragging: resize cursor + accent pill on direct hover', async () => {
@@ -240,7 +240,7 @@ describe('SpacerTool', () => {
 
       for (const grip of getGrips(el)) {
         expect(grip.className).toContain('cursor-ns-resize');
-        expect(grip.className).toContain('after:bg-(--blok-color-accent)');
+        expect(grip.className).toContain('after:bg-(--blok-blue-fill-accent)');
         expect(grip.className).toContain('hover:after:w-14');
       }
     });
@@ -253,7 +253,7 @@ describe('SpacerTool', () => {
       for (const grip of getGrips(el)) {
         expect(grip.className).toContain('after:h-2.5');
         expect(grip.className).toContain('after:border-2');
-        expect(grip.className).toContain('after:border-popover-bg');
+        expect(grip.className).toContain('after:border-fill-page');
         expect(grip.className).toContain('after:shadow-sm');
       }
       // Centered ON the dashed line: each pill shifts half out of its edge.
@@ -748,7 +748,7 @@ describe('SpacerTool', () => {
       const el = tool.render();
 
       expect(el.className).not.toContain('hover:outline-dashed');
-      expect(el.className).not.toContain('hover:outline-(--blok-color-accent)');
+      expect(el.className).not.toContain('hover:outline-(--blok-blue-line-accent)');
     });
 
     it('setReadOnly toggles the hover outline together with the grips', async () => {
@@ -760,11 +760,11 @@ describe('SpacerTool', () => {
 
       tool.setReadOnly(true);
       expect(el.className).not.toContain('hover:outline-dashed');
-      expect(el.className).not.toContain('hover:outline-(--blok-color-accent)');
+      expect(el.className).not.toContain('hover:outline-(--blok-blue-line-accent)');
 
       tool.setReadOnly(false);
       expect(el.className).toContain('hover:outline-dashed');
-      expect(el.className).toContain('hover:outline-(--blok-color-accent)');
+      expect(el.className).toContain('hover:outline-(--blok-blue-line-accent)');
     });
 
     it('renders no grips in read-only mode', async () => {

@@ -1059,7 +1059,7 @@ describe('DatabaseFormView drag to reorder questions', () => {
     const agree = question(root, 'agree');
 
     if (agree === null) throw new Error('no card');
-    root.style.setProperty('--blok-database-drop-line', 'rgb(1, 2, 3)');
+    root.style.setProperty('--blok-blue-line-drop', 'rgb(1, 2, 3)');
     root.style.setProperty('--blok-radius-pill', '9999px');
     press(agree, 600);
     moveTo(250);

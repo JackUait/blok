@@ -27,7 +27,7 @@ describe('markup-editor.css', () => {
 
     expect(rule).toMatch(/position:\s*absolute/);
     expect(rule).toMatch(/pointer-events:\s*none/);
-    expect(rule).toMatch(/border:\s*1px\s+(solid|dashed)\s+var\(--blok-markup-box-ink\)/);
+    expect(rule).toMatch(/border:\s*1px\s+(solid|dashed)\s+var\(--blok-icon\)/);
     expect(rule).not.toMatch(/blue|#0a84ff|rgb\(\s*0,\s*1[0-9]{2},\s*255/i);
   });
 });

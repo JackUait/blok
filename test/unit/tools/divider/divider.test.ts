@@ -85,7 +85,7 @@ describe('DividerTool', () => {
       // `--color-border-primary` in the theme so it compiled to ZERO CSS — the
       // assertion was green while the rule had no border colour. See
       // test/unit/styles/tailwind-class-emits-law.test.ts.
-      expect(hr.className).toContain('border-(--blok-border-primary)');
+      expect(hr.className).toContain('border-(--blok-line-overlay)');
     });
   });
 

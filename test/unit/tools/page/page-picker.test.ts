@@ -279,7 +279,7 @@ describe('PagePicker', () => {
     expect(options[1]?.style.outline).toBe('');
     picker.handleKeydown(new KeyboardEvent('keydown', { key: 'ArrowDown', cancelable: true }));
     expect(options[0]?.style.outline).toBe('');
-    expect(options[1]?.style.outline).toContain('var(--blok-focus-ring)');
+    expect(options[1]?.style.outline).toContain('var(--blok-blue-line-focus)');
   });
 
   it('does not give the highlighted row a blue fill or different ink', () => {
@@ -433,7 +433,7 @@ describe('PagePicker', () => {
 
     expect(options[0]?.getAttribute('data-blok-page-status')).toBe('draft');
     expect(badge?.textContent).toBe('Draft');
-    expect(badge?.className).toContain('bg-(--blok-color-gray-bg)');
+    expect(badge?.className).toContain('bg-(--blok-gray-fill-strong-overlay)');
     expect(options[1]?.hasAttribute('data-blok-page-status')).toBe(false);
     expect(options[1]?.querySelector('[data-blok-testid="page-draft-badge"]')).toBeNull();
   });
@@ -720,7 +720,7 @@ describe('PagePicker sections', () => {
     picker.setResults(pages(7));
 
     options().forEach((option) => {
-      expect(option.className.split(' ')).toContain('aria-selected:bg-item-focus-bg');
+      expect(option.className.split(' ')).toContain('aria-selected:bg-fill-row-hover-overlay');
       // A hover fill would shade a second row after the keyboard moves on.
       expect(option.className).not.toContain('hover:bg-');
       expect(option.className).not.toMatch(/blue|primary-bg|accent/);

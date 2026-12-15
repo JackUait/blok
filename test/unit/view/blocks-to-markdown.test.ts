@@ -465,6 +465,17 @@ describe('blocksToMarkdown (view)', () => {
       expect(md).toBe('> [!CALLOUT]\n> \n> First\n> \n> Second');
     });
 
+    it('keeps a quote\'s children inside the quote, after its text', () => {
+      const md = blocksToMarkdown(doc([
+        { id: 'q', type: 'quote', data: { text: 'Said' }, content: ['p1', 'l1'] },
+        { id: 'p1', type: 'paragraph', data: { text: 'Child' }, parent: 'q' },
+        { id: 'l1', type: 'list', data: { text: 'item', style: 'unordered' }, parent: 'q' },
+        { id: 'after', type: 'paragraph', data: { text: 'After' } },
+      ]));
+
+      expect(md).toBe('> Said\n>\n> Child\n>\n> - item\n\nAfter');
+    });
+
     it('renders a toggle as a bold summary followed by its body', () => {
       const md = blocksToMarkdown(doc([
         { id: 'tg1', type: 'toggle', data: { text: 'Details' } },

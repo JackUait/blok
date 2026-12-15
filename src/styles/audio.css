@@ -298,7 +298,7 @@
   padding: var(--blok-space-3-5) var(--blok-space-3-5) var(--blok-space-4);
 }
 .blok-audio-cover-picker .blok-media-empty__card.is-dragover {
-  background: color-mix(in srgb, var(--blok-blue-fill-selection-overlay) 6%, var(--blok-blue-fill-selection-overlay));
+  background: color-mix(in srgb, var(--blok-blue-fill-accent) 6%, var(--blok-fill-page));
 }
 .blok-audio-cover-picker .blok-media-empty__title { font-size: 14px; }
 .blok-audio-cover-picker .blok-media-empty__hint { font-size: 13px; }

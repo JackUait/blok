@@ -33,7 +33,7 @@
 }
 .blok-media-empty__card.is-dragover {
   border-color: var(--blok-blue-line-accent);
-  background: color-mix(in srgb, var(--blok-blue-fill-selection-overlay) 6%, var(--blok-blue-fill-selection-overlay));
+  background: color-mix(in srgb, var(--blok-blue-fill-accent) 6%, var(--blok-embed-placeholder-fill));
 }
 /* in the row layout the drawing is a little smaller than on its own */
 .blok-media-empty__card > .blok-media-preview svg { width: 168px; }

@@ -1,4 +1,5 @@
 import { describeImage } from '../../shared/tool-descriptions/image';
+import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { BLOK_HOSTED_IMAGE_ATTR, imageClipboardHtml } from '../../shared/clipboard-html';
 import { IMAGE_ACTION_HANDLERS } from '../../shared/tool-actions/image';
 import { isSafeImageUrl } from '../../shared/url-policy';
@@ -363,6 +364,11 @@ export class ImageTool implements BlockTool {
    */
   public static get sanitize(): SanitizerConfig {
     return imageSanitize();
+  }
+
+  /** Notion: a click beside a narrow picture selects the block. */
+  public static get selectsOnClick(): boolean {
+    return true;
   }
 
   public static get isReadOnlySupported(): boolean {
@@ -1336,6 +1342,12 @@ export class ImageTool implements BlockTool {
   }
 
   private renderState(): void {
+    this.paintState();
+    // The picture or card keeps its own press; only the room beside it selects the block.
+    for (const part of Array.from(this.root?.children ?? [])) part.setAttribute(DATA_ATTR.ownClick, '');
+  }
+
+  private paintState(): void {
     if (!this.root) return;
     this.detachResize();
     this.root.replaceChildren();

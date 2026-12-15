@@ -93,6 +93,8 @@ export const DATA_ATTR: {
   readonly keyboardNavigated: 'data-blok-keyboard-navigated';
   /** Block is selected */
   readonly selected: 'data-blok-selected';
+  /** On a part of a `selectsOnClick` block that handles its own press (a picture), so a press on it never selects the block */
+  readonly ownClick: 'data-blok-own-click';
   /** On the element painting a block's background color: "block" (a padded text tool) or "line" (the element is its text line). Shapes the fill. */
   readonly blockFill: 'data-blok-block-fill';
   /** On a block's spotlight target while it is being pointed out (Show in the failed-image notice) */

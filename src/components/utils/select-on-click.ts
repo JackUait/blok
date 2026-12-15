@@ -1,7 +1,8 @@
 import type { Block } from '../block';
+import { DATA_ATTR } from '../constants/data-attributes';
 
 /** A press on one of these inside a block is the control's own, never a block select. */
-const OWN_CLICK = 'a, button, input, textarea, select, label, [role="button"], [role="link"], [contenteditable="true"]';
+const OWN_CLICK = `a, button, input, textarea, select, label, [role="button"], [role="link"], [contenteditable="true"], [${DATA_ATTR.ownClick}]`;
 
 /**
  * The block a press selects by itself: one whose tool declares `selectsOnClick`,

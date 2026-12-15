@@ -1,4 +1,5 @@
 import { describeVideo } from '../../shared/tool-descriptions/video';
+import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { linkClipboardHtml } from '../../shared/clipboard-html';
 import { MEDIA_ACTION_HANDLERS } from '../../shared/tool-actions/media';
 import { videoSanitize } from '../../shared/tool-descriptions/sanitize/blocks';
@@ -180,6 +181,11 @@ export class VideoTool implements BlockTool {
    */
   public static get sanitize(): SanitizerConfig {
     return videoSanitize();
+  }
+
+  /** Notion: a click beside a narrow picture selects the block. */
+  public static get selectsOnClick(): boolean {
+    return true;
   }
 
   public static get isReadOnlySupported(): boolean {
@@ -754,6 +760,12 @@ export class VideoTool implements BlockTool {
   }
 
   private renderState(): void {
+    this.paintState();
+    // The picture or card keeps its own press; only the room beside it selects the block.
+    for (const part of Array.from(this.root?.children ?? [])) part.setAttribute(DATA_ATTR.ownClick, '');
+  }
+
+  private paintState(): void {
     if (!this.root) return;
     this.detachResize();
     this.stopNearWatch();

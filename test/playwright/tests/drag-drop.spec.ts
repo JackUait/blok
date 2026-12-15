@@ -95,14 +95,26 @@ const performDragDrop = async (
    * adjacent block. A small fraction (e.g. 0.25) stays unambiguously in the top
    * half while landing on the block's own content. No effect on 'bottom' drops.
    */
-  topInsetFraction?: number
+  topInsetFraction?: number,
+  /**
+   * Optional fraction of the target's height to probe for a 'bottom' drop
+   * instead of 1px from the bottom edge. Two list items overlap by 10px
+   * (block-gaps.css), so the bottom edge of a list item lies under the next
+   * holder; aim inside the target's own part. That part is in the side-drop
+   * band, so the pointer goes to the middle of the content, between the
+   * side-drop zones, not the middle of the full-width holder.
+   */
+  bottomFraction?: number
 ): Promise<void> => {
   const sourceBox = await getBoundingBox(sourceLocator);
   const targetBox = await getBoundingBox(targetLocator);
+  const contentBox = bottomFraction === undefined
+    ? targetBox
+    : await getBoundingBox(targetLocator.locator('[data-blok-element-content]').first());
 
   const sourceX = sourceBox.x + sourceBox.width / 2;
   const sourceY = sourceBox.y + sourceBox.height / 2;
-  const targetX = targetBox.x + targetBox.width / 2;
+  const targetX = contentBox.x + contentBox.width / 2;
   /**
    * For edge detection:
    * For 'top', we position just 1px from the top edge to ensure unambiguous edge detection
@@ -111,7 +123,7 @@ const performDragDrop = async (
    */
   const targetY = targetVerticalPosition === 'top'
     ? targetBox.y + (topInsetFraction !== undefined ? targetBox.height * topInsetFraction : 1)
-    : targetBox.y + targetBox.height - 1; // Very close to the bottom edge
+    : targetBox.y + (bottomFraction !== undefined ? targetBox.height * bottomFraction : targetBox.height - 1);
 
   /**
    * Perform pointer-based drag using Playwright's mouse API.
@@ -1579,10 +1591,11 @@ test.describe('drag and drop', () => {
 
       await expect(settingsButton).toBeVisible();
 
-      // Drop at the bottom edge of "Deep A1" — the end of the nested sub-list.
+      // Drop on the lower half of "Deep A1" — the end of the nested sub-list.
+      // Its last 10px lie under "Second", the dragged block.
       const targetBlock = page.getByTestId('block-wrapper').filter({ hasText: 'Deep A1' });
 
-      await performDragDrop(page, settingsButton, targetBlock, 'bottom');
+      await performDragDrop(page, settingsButton, targetBlock, 'bottom', undefined, 0.6);
 
       const savedData = await page.evaluate(() => window.blokInstance?.save());
 
@@ -1624,10 +1637,11 @@ test.describe('drag and drop', () => {
 
       await expect(settingsButton).toBeVisible();
 
-      // Drop at the bottom edge of "Second" — the end of the nested sub-list.
+      // Drop on the lower half of "Second" — the end of the nested sub-list.
+      // Its last 10px lie under "Third", the dragged block.
       const targetBlock = page.getByTestId('block-wrapper').filter({ hasText: 'Second' });
 
-      await performDragDrop(page, settingsButton, targetBlock, 'bottom');
+      await performDragDrop(page, settingsButton, targetBlock, 'bottom', undefined, 0.6);
 
       const savedData = await page.evaluate(() => window.blokInstance?.save());
 

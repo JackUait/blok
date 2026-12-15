@@ -107,10 +107,12 @@ test.describe('drop indicator stability', () => {
     await expect(settings).toBeVisible();
 
     const settingsBox = await settings.boundingBox();
+    const above = page.getByTestId('block-wrapper').filter({ hasText: 'An ordered list item' }).first();
     const target = page.getByTestId('block-wrapper').filter({ hasText: 'A second ordered list item' }).first();
+    const aboveBox = await above.boundingBox();
     const targetBox = await target.boundingBox();
 
-    if (!settingsBox || !targetBox) {
+    if (!settingsBox || !aboveBox || !targetBox) {
       throw new Error('missing bounding box');
     }
 
@@ -119,9 +121,10 @@ test.describe('drop indicator stability', () => {
 
     // Park on the seam BETWEEN two blocks — exactly where the drop line is
     // painted, so this is the position a user naturally hovers when aiming at
-    // that line.
+    // that line. Two list items overlap by 10px (block-gaps.css); the seam is
+    // the middle of that overlap.
     const x = targetBox.x + 40;
-    const y = targetBox.y - 1;
+    const y = Math.round((aboveBox.y + aboveBox.height + targetBox.y) / 2);
 
     await page.mouse.move(x, y, { steps: 15 });
 

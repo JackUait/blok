@@ -99,6 +99,8 @@ export const GRIP_CAPSULE_CLASSES = [
   'select-none',
   'border-solid',
   'bg-clip-padding',
+  // The grip is placed with translate(-50%, -50%), so its top-left corner is its centre point.
+  'origin-top-left',
   'transition-[opacity,scale,background-color,width,height]',
   'duration-100',
   'ease-in-out',

@@ -42,6 +42,11 @@ describe('table grip, Notion measurements', () => {
     expect(GRIP_ACTIVE_CLASSES).toContain('scale-100');
   });
 
+  it('grows in about its own centre, so a 70% grip still sits on its line', () => {
+    // translate(-50%, -50%) moves the box's top-left corner onto the centre point.
+    expect(GRIP_CAPSULE_CLASSES).toContain('origin-top-left');
+  });
+
   it('draws the hover border as a border, not an inset ring', () => {
     expect(tablesCss).not.toMatch(/\[data-blok-table-grip\]\.bg-gray-200 \{[^}]*box-shadow/);
     expect(tablesCss).toMatch(/\[data-blok-table-grip\]\.bg-gray-200 \{[^}]*border-color: var\(--blok-table-grip-hover-border\)/);

@@ -451,7 +451,7 @@
   --blok-radius-selection: var(--blok-radius-4);
   /* The plate reaches this far past the content box. A frame, like text, sits
      --blok-frame-inset inside it. The two make the gap between plate and frame. */
-  --blok-plate-overhang: var(--blok-space-1);
+  --_blok-plate-overhang: var(--blok-space-1);
   --blok-frame-inset: var(--blok-block-padding-inline, var(--blok-space-0-5));
   --blok-radius-floor: var(--blok-radius-4);
   /* Below the scale on purpose: chevron and caret stroke ends. */

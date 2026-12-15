@@ -10721,7 +10721,7 @@ textarea[data-blok-database-cell-input] {
 /* A part spans the stretched block. Its plate is Notion's halo: 6px before the database's text,
    and 2px inside the database's end (the part rule's inset). The 2px at the start take back that inset. */
 [data-blok-component="database"] [data-blok-plate-part]::after {
-  --_blok-plate-part-start: calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset)) - 2px - var(--blok-plate-overhang) - var(--blok-frame-inset));
+  --_blok-plate-part-start: calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset)) - 2px - var(--_blok-plate-overhang) - var(--blok-frame-inset));
   --_blok-plate-part-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1)));
 }
 

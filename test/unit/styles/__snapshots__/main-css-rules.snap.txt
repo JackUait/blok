@@ -2813,7 +2813,7 @@
   --blok-radius-checkbox: 0.09375rem;
   --blok-radius-block-fill: 0.1875rem;
   --blok-radius-selection: var(--blok-radius-4);
-  --blok-plate-overhang: var(--blok-space-1);
+  --_blok-plate-overhang: var(--blok-space-1);
   --blok-frame-inset: var(--blok-block-padding-inline, var(--blok-space-0-5));
   --blok-radius-floor: var(--blok-radius-4);
   --blok-radius-notch: 0.09375rem;
@@ -10118,8 +10118,8 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   position: absolute;
   top: calc(var(--_blok-plate-top) + var(--_blok-plate-pull-top) - var(--_blok-gap-top, 0px));
   bottom: calc(var(--_blok-plate-bottom) - var(--_blok-gap-bottom, 0px) + max(0px, var(--_blok-plate-pull-bottom) - var(--_blok-plate-nest)) + var(--_blok-plate-seam) * min(0px, var(--_blok-plate-pull-bottom) - var(--_blok-plate-nest)));
-  inset-inline-start: calc(0px - var(--blok-plate-overhang) - var(--_blok-plate-reach) + var(--_blok-plate-indent));
-  inset-inline-end: calc(0px - var(--blok-plate-overhang));
+  inset-inline-start: calc(0px - var(--_blok-plate-overhang) - var(--_blok-plate-reach) + var(--_blok-plate-indent));
+  inset-inline-end: calc(0px - var(--_blok-plate-overhang));
   z-index: 2147483647;
   border-radius: calc(var(--_blok-plate-radius, var(--blok-radius-selection)) * var(--_blok-plate-round-top)) calc(var(--_blok-plate-radius, var(--blok-radius-selection)) * var(--_blok-plate-round-top)) calc(var(--_blok-plate-radius, var(--blok-radius-selection)) * var(--_blok-plate-round-bottom)) calc(var(--_blok-plate-radius, var(--blok-radius-selection)) * var(--_blok-plate-round-bottom));
   background-color: var(--blok-selection);
@@ -10128,7 +10128,7 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 }
 
 :not([data-blok-plate-join]) > [data-blok-element-content]:has(> [data-blok-frame-spans]):is([data-blok-plate], [data-blok-plate-cover], [data-blok-flash])::after {
-  --_blok-plate-radius: calc(var(--blok-radius-frame) + var(--blok-plate-overhang) + var(--blok-frame-inset));
+  --_blok-plate-radius: calc(var(--blok-radius-frame) + var(--_blok-plate-overhang) + var(--blok-frame-inset));
 }
 
 [data-blok-element-content]:is([data-blok-plate="out"], [data-blok-plate-cover="out"])::after {
@@ -10361,11 +10361,11 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 }
 
 [data-blok-plate-parts] > [data-blok-plate-hug]::after {
-  --_blok-plate-part-top: calc(-2px - var(--blok-plate-overhang) - var(--blok-frame-inset));
-  --_blok-plate-part-bottom: calc(-2px - var(--blok-plate-overhang) - var(--blok-frame-inset));
-  --_blok-plate-part-start: calc(-2px - var(--blok-plate-overhang) - var(--blok-frame-inset));
-  --_blok-plate-part-end: calc(-2px - var(--blok-plate-overhang) - var(--blok-frame-inset));
-  --_blok-plate-part-radius: calc(var(--blok-radius-frame) + var(--blok-plate-overhang) + var(--blok-frame-inset));
+  --_blok-plate-part-top: calc(-2px - var(--_blok-plate-overhang) - var(--blok-frame-inset));
+  --_blok-plate-part-bottom: calc(-2px - var(--_blok-plate-overhang) - var(--blok-frame-inset));
+  --_blok-plate-part-start: calc(-2px - var(--_blok-plate-overhang) - var(--blok-frame-inset));
+  --_blok-plate-part-end: calc(-2px - var(--_blok-plate-overhang) - var(--blok-frame-inset));
+  --_blok-plate-part-radius: calc(var(--blok-radius-frame) + var(--_blok-plate-overhang) + var(--blok-frame-inset));
 }
 
 [data-blok-element-content][data-blok-plate="out"] > [data-blok-plate-parts] > [data-blok-plate-part]::after, [data-blok-element-content][data-blok-plate="out"] > [data-blok-plate-parts] > [data-blok-plate-parts] > [data-blok-plate-part]::after {
@@ -21007,7 +21007,7 @@ textarea[data-blok-database-cell-input] {
 }
 
 [data-blok-component="database"] [data-blok-plate-part]::after {
-  --_blok-plate-part-start: calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset)) - 2px - var(--blok-plate-overhang) - var(--blok-frame-inset));
+  --_blok-plate-part-start: calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset)) - 2px - var(--_blok-plate-overhang) - var(--blok-frame-inset));
   --_blok-plate-part-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1)));
 }
 
@@ -34706,10 +34706,6 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   padding-inline: var(--_blok-image-inset-start) var(--_blok-image-inset-end);
 }
 
-[data-blok-table-cell-blocks] [data-blok-tool="image"] {
-  --_blok-image-inset-end: var(--blok-space-3-5);
-}
-
 [data-blok-tool="image"][data-align="left"] {
   text-align: left;
 }
@@ -35025,6 +35021,10 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 
 [data-blok-tool="image"] [data-role="resize-handle"][data-edge="right"] {
   right: var(--blok-space-2);
+}
+
+[data-blok-table-cell-blocks] [data-blok-tool="image"] [data-role="resize-handle"][data-edge="right"] {
+  right: calc(var(--blok-space-2) + var(--blok-space-3));
 }
 
 [data-blok-tool="image"] .blok-image-inner:hover [data-role="resize-handle"], [data-blok-selected="true"] > [data-blok-element-content] > [data-blok-tool="image"] [data-role="resize-handle"], [data-blok-tool="image"][data-alt-open="true"] [data-role="resize-handle"], [data-blok-tool="image"][data-settings-open="true"] [data-role="resize-handle"], [data-blok-tool="image"][data-align-open="true"] [data-role="resize-handle"], [data-blok-tool="image"][data-resizing="true"] [data-role="resize-handle"] {

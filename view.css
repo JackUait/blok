@@ -242,8 +242,8 @@
   .ps-0\.5 {
     padding-inline-start: calc(var(--spacing) * 0.5);
   }
-  .ps-7 {
-    padding-inline-start: calc(var(--spacing) * 7);
+  .ps-1 {
+    padding-inline-start: var(--spacing);
   }
   .ps-7 {
     padding-inline-start: calc(var(--spacing) * 7);
@@ -256,6 +256,9 @@
   }
   .ps-\[var\(--_blok-list-pad\,0px\)\] {
     padding-inline-start: var(--_blok-list-pad,0px);
+  }
+  .pe-0\.5 {
+    padding-inline-end: calc(var(--spacing) * 0.5);
   }
   .pe-\[0\.9em\] {
     padding-inline-end: 0.9em;
@@ -829,7 +832,6 @@
   --blok-radius-checkbox: 0.09375rem;
   --blok-radius-block-fill: 0.1875rem;
   --blok-radius-selection: var(--blok-radius-4);
-  --blok-plate-overhang: var(--blok-space-1);
   --blok-frame-inset: var(--blok-block-padding-inline, var(--blok-space-0-5));
   --blok-radius-floor: var(--blok-radius-4);
   --blok-radius-notch: 0.09375rem;
@@ -1784,9 +1786,6 @@
   syntax: '<color>';
   inherits: true;
   initial-value: transparent;
-}
-[data-blok-table-cell-blocks] [data-blok-tool="image"] {
-  --_blok-image-inset-end: var(--blok-space-3-5);
 }
 @property --blok-image-mend-angle {
   syntax: '<angle>';

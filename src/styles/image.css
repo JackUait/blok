@@ -14,11 +14,6 @@
   position: relative;
   padding-inline: var(--_blok-image-inset-start) var(--_blok-image-inset-end);
 }
-/* In a table cell the table's full-screen button sits at the cell's top end:
-   this inset keeps the right resize handle clear of it, where it can be clicked. */
-[data-blok-table-cell-blocks] [data-blok-tool="image"] {
-  --_blok-image-inset-end: var(--blok-space-3-5);
-}
 [data-blok-tool="image"][data-align="left"]   { text-align: left; }
 [data-blok-tool="image"][data-align="center"] { text-align: center; }
 [data-blok-tool="image"][data-align="right"]  { text-align: right; }
@@ -313,6 +308,9 @@
 }
 [data-blok-tool="image"] [data-role="resize-handle"][data-edge="left"]  { left: var(--blok-space-2); }
 [data-blok-tool="image"] [data-role="resize-handle"][data-edge="right"] { right: var(--blok-space-2); }
+/* In a table cell the table's full-screen button sits at the cell's top end:
+   the right handle steps clear of it, where it can be clicked. */
+[data-blok-table-cell-blocks] [data-blok-tool="image"] [data-role="resize-handle"][data-edge="right"] { right: calc(var(--blok-space-2) + var(--blok-space-3)); }
 [data-blok-tool="image"] .blok-image-inner:hover [data-role="resize-handle"],
 [data-blok-selected="true"] > [data-blok-element-content] > [data-blok-tool="image"] [data-role="resize-handle"],
 [data-blok-tool="image"][data-alt-open="true"] [data-role="resize-handle"],

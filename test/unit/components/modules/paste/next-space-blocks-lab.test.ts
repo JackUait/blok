@@ -150,7 +150,7 @@ describe('parseNextSpaceBlocks: synced blocks', () => {
       node('c', 1, { parentId: 'w', data: { segments: [plain('in synced')] } }),
     ));
 
-    expect(out).toEqual([{ id: 'c', tool: 'paragraph', data: { text: 'in synced' } }]);
+    expect(out).toEqual([{ id: 'r>c', tool: 'paragraph', data: { text: 'in synced' } }]);
   });
 });
 
@@ -232,5 +232,22 @@ describe('parseNextSpaceBlocks: copied table cells', () => {
       [{ blocks: ['cells:1:0'] }, { blocks: ['cells:1:1'] }],
     ] } });
     expect(out.slice(1).map((block) => block.data.text)).toEqual(['Ann', '<b>Lead</b>', 'Bob', 'Dev']);
+  });
+});
+
+describe('parseNextSpaceBlocks: one synced source shown twice', () => {
+  it('shows the source children once per reference, with their own ids', () => {
+    const source = node('w', 31, { parentId: 'elsewhere', subNodes: ['c'] });
+    const child = node('c', 1, { parentId: 'w', data: { segments: [plain('in synced')] } });
+    const ref = (uuid: string): Node => node(uuid, 32, { data: { ref: { uuid: 'w' } } });
+    const out = parseNextSpaceBlocks(JSON.stringify({
+      blocks: [
+        { id: 'r1', subTree: { r1: ref('r1'), w: source, c: child } },
+        { id: 'r2', subTree: { r2: ref('r2'), w: source, c: child } },
+      ],
+      pageId: PAGE,
+    })) ?? [];
+
+    expect(out.map((block) => [block.id, block.data.text])).toEqual([['r1>c', 'in synced'], ['r2>c', 'in synced']]);
   });
 });

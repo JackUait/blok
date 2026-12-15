@@ -95,28 +95,32 @@ export function parseNextSpaceBlocks(json: string): NextSpaceParsedBlock[] | nul
   const visited = new Set<string>();
 
   /**
-   * Depth-first emit in document order. `parentId` is the uuid of the nearest
-   * EMITTED ancestor (null at the top).
+   * Depth-first emit in document order. `parentId` is the id of the nearest
+   * EMITTED ancestor (null at the top). `prefix` makes the ids of blocks shown
+   * through a synced reference unique: one source can be shown more than once.
    */
-  const walk = (id: string, parentId: string | null): void => {
-    if (visited.has(id)) {
-      return;
-    }
-
+  const walk = (id: string, parentId: string | null, prefix = ''): void => {
+    const key = `${prefix}${id}`;
     const node = byId.get(id);
 
-    if (node === undefined) {
+    if (visited.has(key) || node === undefined) {
       return;
     }
 
-    visited.add(id);
+    visited.add(key);
 
     // Blok has no synced block: a synced wrapper (31) gives way to its children,
     // and a reference (32) shows its source's children when the copy carries them.
     if (node.type === SYNCED_BLOCK || node.type === SYNCED_REFERENCE) {
       const source = node.type === SYNCED_REFERENCE ? byId.get(refUuid(node)) : node;
+      const childPrefix = node.type === SYNCED_REFERENCE ? `${key}>` : prefix;
 
-      (source?.subNodes ?? []).forEach((childId) => walk(childId, parentId));
+      // A reference inside its own source would repeat forever.
+      if (node.type === SYNCED_REFERENCE && prefix.includes(`${id}>`)) {
+        return;
+      }
+
+      (source?.subNodes ?? []).forEach((childId) => walk(childId, parentId, childPrefix));
 
       return;
     }
@@ -124,7 +128,7 @@ export function parseNextSpaceBlocks(json: string): NextSpaceParsedBlock[] | nul
     // Tables expand into a grid block plus one paragraph block per cell, and
     // consume their `type 28` row children — handle them before the leaf map.
     if (node.type === 27) {
-      expandTable(node, parentId, byId, visited, result);
+      expandTable(node, parentId, byId, visited, result, prefix);
 
       return;
     }
@@ -136,7 +140,7 @@ export function parseNextSpaceBlocks(json: string): NextSpaceParsedBlock[] | nul
       return;
     }
 
-    const block: NextSpaceParsedBlock = { id, tool: mapped.tool, data: mapped.data };
+    const block: NextSpaceParsedBlock = { id: key, tool: mapped.tool, data: mapped.data };
 
     if (parentId !== null) {
       block.parentId = parentId;
@@ -152,13 +156,13 @@ export function parseNextSpaceBlocks(json: string): NextSpaceParsedBlock[] | nul
       const body = segmentsToHtml((node.data ?? {}).segments);
 
       if (body.length > 0) {
-        result.push({ id: `${id}:callout-body`, tool: 'paragraph', data: { text: body }, parentId: id });
+        result.push({ id: `${key}:callout-body`, tool: 'paragraph', data: { text: body }, parentId: key });
       }
     }
 
     const children = Array.isArray(node.subNodes) ? node.subNodes : [];
 
-    children.forEach((childId) => walk(childId, id));
+    children.forEach((childId) => walk(childId, key, prefix));
   };
 
   topLevelOrder.forEach((id) => walk(id, null));
@@ -319,9 +323,10 @@ function expandTable(
   parentId: string | null,
   byId: Map<string, NextSpaceNode>,
   visited: Set<string>,
-  result: NextSpaceParsedBlock[]
+  result: NextSpaceParsedBlock[],
+  prefix: string
 ): void {
-  const tableId = table.uuid;
+  const tableId = `${prefix}${table.uuid}`;
   const data = table.data ?? {};
   const format = isPlainObject(data.format) ? data.format : {};
   const rowIds = (Array.isArray(table.subNodes) ? table.subNodes : []).filter(
@@ -331,7 +336,7 @@ function expandTable(
   const cells: NextSpaceParsedBlock[] = [];
   const merges = mergedCells(format.tableBlockRanges, rowIds, columnOrder);
   const content: TableCell[][] = rowIds.map((rowId, row) => {
-    visited.add(rowId);
+    visited.add(`${prefix}${rowId}`);
 
     const rowData = byId.get(rowId)?.data ?? {};
     const collectionProperties = isPlainObject(rowData.collectionProperties) ? rowData.collectionProperties : {};
@@ -343,7 +348,7 @@ function expandTable(
         return { blocks: [], mergedInto: merge.mergedInto };
       }
 
-      const cellId = `${rowId}:${columnId}`;
+      const cellId = `${prefix}${rowId}:${columnId}`;
 
       cells.push({ id: cellId, tool: 'paragraph', data: { text: segmentsToHtml(collectionProperties[columnId]) }, parentId: tableId });
 

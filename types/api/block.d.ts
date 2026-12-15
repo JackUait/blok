@@ -192,6 +192,13 @@ export interface BlockAPI {
   dispatchChange(options?: { derived?: boolean; from?: readonly string[]; edit?: boolean }): void;
 
   /**
+   * Select this block alone, as Escape does from its text: the arrow keys move
+   * on from it and Enter calls the tool's `onNavigationEnter`. A tool calls it
+   * when its own editor closes and the block should keep the focus.
+   */
+  select?(): void;
+
+  /**
    * Tool could specify several entries to be displayed at the Toolbox (for example, "Heading 1", "Heading 2", "Heading 3")
    * This method returns the entry that is related to the Block (depended on the Block data)
    */

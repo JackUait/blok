@@ -230,6 +230,13 @@ const buildSurface = (block: Block, api: ApiModules): BlockAPIInterface => {
     },
 
     /**
+     * Select this block alone, as Escape does from its text: arrows and Enter act on it.
+     */
+    select(): void {
+      api.selectBlock(block);
+    },
+
+    /**
      * Tool could specify several entries to be displayed at the Toolbox (for example, "Heading 1", "Heading 2", "Heading 3")
      * This method returns the entry that is related to the Block (depended on the Block data)
      */

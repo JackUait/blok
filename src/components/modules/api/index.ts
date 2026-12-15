@@ -8,6 +8,7 @@
 import type { API as APIInterfaces } from '../../../../types';
 import type { BlockToolData } from '../../../../types/tools';
 import type { BlockToolAdapter } from '../../tools/block';
+import type { Block } from '../../block';
 import { Module } from '../../__module';
 import { richTextInputToHtml } from '../../utils/rich-text-input';
 
@@ -47,6 +48,14 @@ export class API extends Module {
    */
   public beginBlockChange(): void {
     this.Blok.YjsManager.beginApiCall();
+  }
+
+  /**
+   * Make a block the only selected one.
+   * @param block - the block to select
+   */
+  public selectBlock(block: Block): void {
+    this.Blok.BlockSelection.selectInNavigationMode(block);
   }
 
   /**

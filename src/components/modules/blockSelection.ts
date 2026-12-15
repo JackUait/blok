@@ -1607,6 +1607,22 @@ export class BlockSelection extends Module {
   }
 
   /**
+   * Select one block in navigation mode, as Escape does from its text: arrows
+   * move from it and Enter reaches its tool's `onNavigationEnter`.
+   * @param block - the block to select
+   */
+  public selectInNavigationMode(block: Block): void {
+    const index = this.Blok.BlockManager.blocks.indexOf(block);
+
+    if (index < 0) {
+      return;
+    }
+    this.clearSelection();
+    this._navigationModeEnabled = true;
+    this.setNavigationFocus(index);
+  }
+
+  /**
    * Disables navigation mode and optionally focuses the block for editing
    * @param {boolean} focusForEditing - if true, set caret to the focused block
    * @param announceExit - false when the caller enters navigation mode again at once

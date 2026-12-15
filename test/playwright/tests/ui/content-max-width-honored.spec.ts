@@ -29,6 +29,8 @@ const HOLDER_WIDTH = 1400;
 const NARROW_CAP = 500;
 // Notion's 708 column (CLAUDE.md block gap rule 6).
 const DEFAULT_CAP = 708;
+// The database's text sits this far into the column, like a paragraph's (block gap rule 6).
+const TEXT_INSET = 2;
 
 declare global {
   interface Window {
@@ -171,8 +173,8 @@ test('database centring follows --blok-content-max-width, not the private defaul
 
   const { padding, basis } = await measureBoardCentring(page);
 
-  const expectedNarrow = Math.max(0, (basis - NARROW_CAP) / 2);
-  const expectedDefault = Math.max(0, (basis - DEFAULT_CAP) / 2);
+  const expectedNarrow = Math.max(0, (basis - NARROW_CAP) / 2) + TEXT_INSET;
+  const expectedDefault = Math.max(0, (basis - DEFAULT_CAP) / 2) + TEXT_INSET;
 
   // Guard that the two caps are actually distinguishable at this holder width,
   // so a trivially-zero padding cannot pass this test.
@@ -188,7 +190,7 @@ test('database centring still uses the 708px default when no token is set', asyn
 
   const { padding, basis } = await measureBoardCentring(page);
 
-  const expectedDefault = Math.max(0, (basis - DEFAULT_CAP) / 2);
+  const expectedDefault = Math.max(0, (basis - DEFAULT_CAP) / 2) + TEXT_INSET;
 
   expect(expectedDefault).toBeGreaterThan(50);
   expect(padding).toBeGreaterThan(0);

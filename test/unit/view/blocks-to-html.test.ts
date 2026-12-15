@@ -1211,7 +1211,7 @@ describe('blocksToHtml', () => {
         return { root, card, icon, title };
       };
 
-      const classesOf = (el: El): string[] => (el.attrs.class ?? '').split(' ');
+      const classesOf = (el: El): string[] => (el.attrs.class ?? '').split(' ').filter(Boolean);
 
       it('paints an authorized link in neutral ink with no text underline', () => {
         const { card } = render({ pageId: 'p1' }, { title: 'T' });

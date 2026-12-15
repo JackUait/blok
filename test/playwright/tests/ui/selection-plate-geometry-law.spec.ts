@@ -562,7 +562,6 @@ test.describe('the selection plate has Notion\'s box', () => {
 
   // Notion (alias and page, top level): block 40 tall, halo 36 tall, the 28px row 4px inside the halo.
   // Read from the row, not page x: the text column may move, the row's ring of 4 may not.
-  // The left side is left out: Blok's row starts 2px into the text column, Notion's on it.
   test('a page row\'s plate is its row with 4px around it, for a page and a link to page', async ({ page }) => {
     const rows: OutputData['blocks'] = [
       { id: 'before', type: 'paragraph', data: { text: 'Before' } },
@@ -599,17 +598,17 @@ test.describe('the selection plate has Notion\'s box', () => {
         const c = content.getBoundingClientRect();
         const r = row.getBoundingClientRect();
         const px = (value: string): number => parseFloat(value) || 0;
-        const sides = [ r.top - (c.top + px(after.top)), (c.bottom - px(after.bottom)) - r.bottom, (c.right - px(after.right)) - r.right ];
+        const sides = [ r.top - (c.top + px(after.top)), (c.bottom - px(after.bottom)) - r.bottom, (c.right - px(after.right)) - r.right, r.left - (c.left + px(after.left)) ];
 
         return `${el.getAttribute('data-blok-component')} row ${r.height.toFixed(1)} ring ${sides.map((side) => (Math.abs(side - 4) <= 0.5 ? '4' : side.toFixed(2))).join(' ')}`;
       })}`);
     }
 
     expect(rings).toEqual([
-      'link: page-link row 28.0 ring 4 4 4',
-      'sub: page row 28.0 ring 4 4 4',
-      'tog-link: page-link row 28.0 ring 4 4 4',
-      'call-link: page-link row 28.0 ring 4 4 4',
+      'link: page-link row 28.0 ring 4 4 4 4',
+      'sub: page row 28.0 ring 4 4 4 4',
+      'tog-link: page-link row 28.0 ring 4 4 4 4',
+      'call-link: page-link row 28.0 ring 4 4 4 4',
     ]);
   });
 
@@ -644,7 +643,7 @@ test.describe('the selection plate has Notion\'s box', () => {
   test('a database\'s part plates keep to the column in a wide editor', async ({ page }) => {
     const database = LEAF_FIXTURES.find((leaf) => leaf.tool === 'database')?.blocks(null, 'db') ?? [];
 
-    await mount(page, database, WIDE_HOST);
+    await mount(page, database, { width: WIDE_HOST });
     await selectAll(page);
 
     const holder = await page.locator('[data-blok-id="db"]').boundingBox();

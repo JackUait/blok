@@ -53,7 +53,7 @@ describe('page-link static output', () => {
       pageInfo: () => ({ title: 'Roadmap' }),
     });
 
-    expect(html).toContain('class="ps-0.5"');
+    expect(html).toMatch(/class="[^"]*\bps-1 pe-0\.5\b/);
   });
 
   it('routes a derived URL through the page-link transform policy', () => {

@@ -52,6 +52,8 @@ export const PAGE_LINK_GLYPH_CLASSES = [
   'items-center',
   'justify-center',
   '[&>svg]:size-6',
+  // The page sheet's one size exception, as on PAGE_ICON_CLASSES.
+  '[&>[data-blok-page-sheet]]:size-[19.8px]',
   '[&>img]:size-[1.125rem]',
   '[&>img]:object-cover',
   '[&>img]:rounded-(--blok-radius-control-sm)',

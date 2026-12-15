@@ -51,6 +51,7 @@ const mount = async (page: Page, blocks: OutputData['blocks']): Promise<void> =>
 };
 
 interface RowLook {
+  holder: number[];
   rowLeftInContent: number;
   rowHeight: number;
   icon: number[];
@@ -82,7 +83,11 @@ const lookOf = (page: Page, id: string): Promise<RowLook> => page.locator(`[data
   const titleStyle = getComputedStyle(title);
   const glyph = icon.querySelector('svg');
 
+  const h = holder.getBoundingClientRect();
+
   return {
+    // Notion's block: 40 tall, its row 6 from the top and 6 from the bottom.
+    holder: [ Math.round(h.height * 10) / 10, Math.round((r.top - h.top) * 10) / 10, Math.round((h.bottom - r.bottom) * 10) / 10 ],
     rowLeftInContent: Math.round((r.left - content.getBoundingClientRect().left) * 10) / 10,
     rowHeight: Math.round(r.height * 10) / 10,
     icon: box(icon),
@@ -110,6 +115,7 @@ test.describe('a page row looks like Notion\'s', () => {
   test('sub-page and link to page rows: box, icon, title and ink', async ({ page }) => {
     await mount(page, [
       { id: 'sub', type: 'page', data: { pageId: 'full' } },
+      { id: 'gap', type: 'paragraph', data: { text: 'Between' } },
       { id: 'link', type: 'page-link', data: { pageId: 'full' } },
     ]);
     await expect(page.locator('[data-blok-id="link"] [data-blok-testid="page-title"]')).toHaveText('A page with content');
@@ -117,6 +123,7 @@ test.describe('a page row looks like Notion\'s', () => {
     const sub = await lookOf(page, 'sub');
     const link = await lookOf(page, 'link');
     const shared = {
+      holder: [ 40, 6, 6 ],
       rowLeftInContent: 0,
       rowHeight: 28,
       icon: [ 2, 2, 24, 24 ],

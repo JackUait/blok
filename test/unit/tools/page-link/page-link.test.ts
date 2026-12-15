@@ -224,7 +224,12 @@ describe('PageLink', () => {
       link.rendered();
       await flush();
 
-      expect(root.querySelector('a svg')?.outerHTML).toBe(drawing(IconPageEmpty20));
+      const sheet = root.querySelector('a svg');
+      const expected = document.createElement('div');
+
+      expected.innerHTML = IconPageEmpty20;
+      expect(sheet?.innerHTML.trim()).toBe(expected.querySelector('svg')?.innerHTML.trim());
+      expect(sheet?.getAttribute('viewBox')).toBe('3.875 2.375 12.25 15.25');
       expect(root.querySelector('[data-blok-testid="page-link-arrow"]')).not.toBeNull();
     });
 

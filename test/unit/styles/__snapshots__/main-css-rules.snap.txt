@@ -44531,8 +44531,8 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 }
 
 :is([data-blok-component="page"], [data-blok-component="page-link"]) {
-  --_blok-gap-top: calc(var(--blok-gap-page-link-above) - 2.386px);
-  --_blok-gap-bottom: calc(var(--blok-gap-page-link-below) - 2px);
+  --_blok-gap-top: calc(var(--blok-gap-page-link-above) - 3.1px);
+  --_blok-gap-bottom: var(--blok-gap-page-link-below);
 }
 
 [data-blok-component="column_list"]:has([data-blok-column] [data-blok-element]) {
@@ -44612,7 +44612,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 }
 
 [data-blok-component="toggle"] > [data-blok-element-content] > [data-blok-tool] > [data-blok-toggle-children] > :is([data-blok-component="page"], [data-blok-component="page-link"]):first-child, [data-blok-component="header"] > [data-blok-element-content] > * > [data-blok-toggle-children] > :is([data-blok-component="page"], [data-blok-component="page-link"]):first-child, [data-blok-component="callout"] > [data-blok-element-content] > [data-blok-tool] > [data-blok-toggle-children] > :is([data-blok-component="page"], [data-blok-component="page-link"]):is(:first-child, :nth-child(2)), [data-blok-component="quote"] > [data-blok-element-content] > [data-blok-tool="quote"] > [data-blok-nested-blocks] > :is([data-blok-component="page"], [data-blok-component="page-link"]):first-child {
-  --_blok-gap-top: calc(var(--blok-gap-page-link-above) - 2.386px + var(--_blok-gap-page-link-first-child));
+  --_blok-gap-top: calc(var(--blok-gap-page-link-above) - 3.1px + var(--_blok-gap-page-link-first-child));
 }
 
 [data-blok-component="toggle"] > [data-blok-element-content] > [data-blok-tool] > [data-blok-toggle-children] > :is([data-blok-component="toggle"], [data-blok-component="page"], [data-blok-component="page-link"]):last-child {

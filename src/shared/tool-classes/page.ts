@@ -20,8 +20,8 @@ export const PAGE_LINK_CLASSES: readonly string[] = [
   'items-center',
   'gap-1',
   'min-h-7',
-  // Notion's icon starts 2px past the text edge, which is 2px into the column.
-  'ps-1',
+  // Notion's 24px icon box sits 2px into the row, so its 19.8px sheet starts 4.1px in.
+  'ps-0.5',
   'pe-0.5',
   'no-underline!',
 ];
@@ -37,12 +37,14 @@ export const PAGE_ICON_CLASSES: readonly string[] = [
   'inline-flex',
   'items-center',
   'justify-center',
-  // A 20 drawing shown at 24, the nearest true size to Notion's 19.8px-tall sheet.
   'size-6',
   'text-[1.1em]',
   'leading-none',
   'text-(--blok-icon-soft)',
+  // The icon README's one size exception (USER, 2026-12-16): Notion's page sheet, fitted to its
+  // ink (icon-node.ts), fills a 19.8px box centred in the 24px icon box.
   '[&>svg]:size-6',
+  '[&>[data-blok-page-sheet]]:size-[19.8px]',
   '[&>img]:size-[1.125rem]',
   '[&>img]:object-cover',
   '[&>img]:rounded-(--blok-radius-control-sm)',
@@ -129,21 +131,26 @@ export const PAGE_REFERENCE_ICON_CLASSES: readonly string[] = [
   // The badge corner is cut out of the glyph, not painted over it, so it
   // works on any background (callout, block color, selection, hover).
   '[&>svg:first-child]:[mask:var(--blok-page-reference-cut)]',
+  // The page sheet's size exception (icon-node.ts): Notion's mention sheet is 15.25px tall. Its
+  // svg is smaller than the slot, so it takes its own cut (pageReferences.ts).
+  '[&>[data-blok-page-sheet]]:size-[15.25px]',
+  '[&>svg[data-blok-page-sheet]:first-child]:[mask:var(--_blok-page-sheet-cut)]',
   '[&>img]:[mask:var(--blok-page-reference-cut)]',
   'before:[mask:var(--blok-page-reference-cut)]',
   '[--blok-page-reference-cut:linear-gradient(#000_0_0)_exclude,linear-gradient(#000_0_0)_100%_100%/46%_46%_no-repeat]',
 ];
 
 /**
- * The arrow badge on the icon's corner: it says "link to a page". Notion's 16px arrow. Its offsets
- * put the arrow's ink where Notion's mention has it: its right end 15.5px past the sheet's left
- * edge, its foot 15.5px under the text's cap top. pageReferences.ts cuts the same spot out of the
- * glyph. Physical, like the cut and the arrow glyph, which do not mirror in RTL.
+ * The arrow badge on the icon's corner: it says "link to a page". Notion's 16px arrow. Measured on
+ * Notion's mention at 16px text, its ink starts 7.3px right of the sheet's left edge and 8.2px
+ * under its top. With the 15.25px sheet centred in the 19.2px slot, that puts the arrow's box
+ * 3.4px past the slot on the right and 3.65px below it. pageReferences.ts cuts the same spot out
+ * of the glyph. Physical, like the cut and the arrow glyph, which do not mirror in RTL.
  */
 export const PAGE_REFERENCE_ARROW_CLASSES: readonly string[] = [
   'absolute',
-  '-right-[3.75px]',
-  '-bottom-[3px]',
+  '-right-[3.4px]',
+  '-bottom-[3.65px]',
   'inline-flex',
   'size-4',
   'text-(--blok-icon)',

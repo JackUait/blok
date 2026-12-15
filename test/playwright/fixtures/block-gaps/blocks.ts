@@ -52,7 +52,8 @@ export const kindBlocks = (kind: GapKind, id: string, parent: string | undefined
     case 'IMG': return [block('image', { url: GAP_IMAGE })];
     case 'BM': return [block('bookmark', { url: 'https://example.com', title: 'Example Domain', description: 'This domain is for use in documentation examples without needing permission.', domain: 'example.com' })];
     case 'TOC': return [block('table_of_contents', {})];
-    case 'PG': return [block('page', { pageId: 'gap-lab', cache: { title: 'Gap lab 2' } })];
+    // Notion's "page link" pages hold a link to page (alias), not a sub-page: its arrow sets the row's foot.
+    case 'PG': return [block('page-link', { pageId: 'gap-lab' })];
     case 'COL': return [
       block('column_list', {}, [`${id}a`, `${id}b`]),
       { id: `${id}a`, type: 'column', data: {}, parent: id, content: [`${id}ap`] },

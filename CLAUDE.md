@@ -482,6 +482,7 @@ All icons live in `src/components/icons/index.ts` as exported SVG string constan
 **Size-true rules (USER, 2026-11-30).** An icon looks the same weight and size as its neighbours everywhere. The README's "Size-true rules" section is the contract. In short:
 
 - An icon is shown at 16, 20 or 24 px only. Never set a size in between in CSS.
+- One exception (USER, 2026-12-16): the page icon on page rows, page links and mentions fills its box like Notion's.
 - The line is 1.25 px at every size. Never scale a drawing to another size.
 - A 16 px icon has its own drawing on a 16-unit canvas: at most three features, strokes at least 1.5 clear apart.
 - A full-size drawing fills its box, sits on the centre, shares its family's frame, and stays inside the ink budget.

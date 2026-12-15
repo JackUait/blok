@@ -87,8 +87,8 @@ test.describe('Page mention', () => {
     expect(text).toEqual([{ text: 'See' }, { embed: { page: { id: 'roadmap' } } }, { text: ' ' }]);
   });
 
-  // Notion's mention (lab shot, 2x): the arrow is a 16px drawing, its ink 8.75 across, in icon ink,
-  // ending 15.5px right of the sheet's left edge and 15.5px under the title's top.
+  // Notion's mention (lab shot, 2x): a 16px arrow in icon ink, its ink 7.5px right of the sheet's
+  // left edge and 8.5px under its top.
   test('the link arrow is Notion\'s 16px arrow, in place on the icon', async ({ page }) => {
     await pasteIntoParagraph(page);
     await page.locator('[data-blok-item-name="paste-menu-mention"]').click();
@@ -98,7 +98,7 @@ test.describe('Page mention', () => {
 
     await expect(arrow).toBeVisible();
 
-    const box = await arrow.locator('svg').boundingBox();
+    const box = await arrow.boundingBox();
     const icon = await mention.getByTestId('page-reference-icon').boundingBox();
 
     expect(box).not.toBeNull();
@@ -108,8 +108,9 @@ test.describe('Page mention', () => {
     }
     expect([ box.width, box.height ]).toEqual([ 16, 16 ]);
     // The arrow's box overhangs the icon box where Notion's ink lands.
-    expect(Math.round((box.x + box.width - (icon.x + icon.width)) * 100) / 100).toBe(3.75);
-    expect(Math.round((box.y + box.height - (icon.y + icon.height)) * 100) / 100).toBe(3);
+    // Within Chrome's 1/64px layout step.
+    expect(box.x + box.width - (icon.x + icon.width)).toBeCloseTo(3.4, 1);
+    expect(box.y + box.height - (icon.y + icon.height)).toBeCloseTo(3.65, 1);
     await expect(arrow).toHaveCSS('color', 'rgb(56, 56, 54)');
   });
 

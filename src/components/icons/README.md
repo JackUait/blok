@@ -25,6 +25,7 @@ every menu and at every size. Seven rules make that hold.
 1. **Three sizes.** An icon is shown at 16, 20 or 24 px and nothing else. Use
    16 for dense rows, chips and small toolbars, 20 for menus and toolbars, 24
    for large empty states. Never set a size in between in CSS.
+   One exception (USER, 2026-12-16): the page icon on page rows, page links and mentions fills its box like Notion's (`pageGlyph` in `src/tools/page/icon-node.ts`).
 2. **One line weight.** The line is 1.25 px at every size. A drawing is never
    scaled to another size, because scaling changes the weight of the line.
 3. **A 16 px icon has its own drawing.** It is drawn on a 16-unit canvas with

@@ -50,7 +50,10 @@ const mount = async (page: Page, blocks: OutputData['blocks']): Promise<void> =>
 
     host.id = 'blok';
     document.body.appendChild(host);
-    const blok = new window.Blok({ holder: 'blok', data: { blocks: data } });
+    // test.html leaves page-link out of the default tools. A variable keeps tsc from resolving the built bundle.
+    const toolsUrl = '/dist/tools.mjs?_v=1';
+    const { PageLink } = (await import(toolsUrl)) as { PageLink: unknown };
+    const blok = new window.Blok({ holder: 'blok', data: { blocks: data }, tools: { 'page-link': { class: PageLink } } });
 
     window.blokInstance = blok;
     await blok.isReady;
@@ -93,7 +96,7 @@ for (const context of CONTEXTS) {
 }
 
 /** Tools in the pair matrix above: their fixtures here carry captions and children the matrix leaves out. */
-const MATRIX_TOOLS = new Set(['paragraph', 'header', 'list', 'toggle', 'quote', 'callout', 'code', 'divider', 'table', 'image', 'bookmark', 'table_of_contents', 'page', 'column_list']);
+const MATRIX_TOOLS = new Set(['paragraph', 'header', 'list', 'toggle', 'quote', 'callout', 'code', 'divider', 'table', 'image', 'bookmark', 'table_of_contents', 'page-link', 'column_list']);
 
 /** The spacer fixture's height, which is its whole space. */
 const SPACER_HEIGHT = 40;

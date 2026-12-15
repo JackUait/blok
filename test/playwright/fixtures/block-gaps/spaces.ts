@@ -29,7 +29,9 @@ export const BLOCK_SPACES: Record<string, BlockSpaces> = {
   table_of_contents: { above: 14.5, below: 15.4, source: 'measured' },
   // Notion (2026-12-14), to the crumbs' 19.2px line box: 20.298 under a paragraph's line, 20.502 over the next.
   breadcrumb: { above: 12.298, below: 12.502, source: 'measured' },
-  page: { above: 9.1, below: 6, source: 'measured' },
+  // Notion measured a link to page; its pairs are in the matrix (a paragraph's line to it: 16.702).
+  // A sub-page is the same 40px block (notion-live), but with no arrow its foot is the title box's, 3.1px higher.
+  page: { above: 8.702, below: 9.1, source: 'assumed', reason: 'Notion\'s sub-page block is 40 tall like its link to page; with no arrow its foot is the title box, 3.1px above the row\'s.' },
   video: { above: 8, below: 8, source: 'measured' },
   audio: { above: 8, below: 8, source: 'measured' },
   file: { above: 9, below: 9, source: 'measured' },

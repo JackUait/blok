@@ -49,8 +49,11 @@ const dropBlankText = (root: HTMLElement): void => {
 
 const buildArrow = (): HTMLElement => buildLinkArrow(PAGE_REFERENCE_ARROW_CLASSES.join(' '), 'page-reference-arrow');
 
-/** Where PAGE_REFERENCE_ARROW_CLASSES puts the arrow: 3.75px past the icon box, 3px below it. */
-const ARROW_CUT = linkArrowCut(3.75, 3);
+/** Where PAGE_REFERENCE_ARROW_CLASSES puts the arrow: 3.4px past the slot, 3.65px below it. */
+const ARROW_CUT = linkArrowCut(3.4, 3.65);
+
+/** The same spot, measured from the 15.25px page sheet centred in the 19.2px slot. */
+const SHEET_CUT = linkArrowCut(5.375, 5.625);
 
 const paintIcon = (slot: HTMLElement, icon: PageIcon | undefined, empty: boolean | undefined): void => {
   const key = `${iconKey(icon)}${empty === true ? ':empty' : ''}`;
@@ -328,6 +331,7 @@ export class PageReferences extends Module {
 
     newIcon.className = PAGE_REFERENCE_ICON_CLASSES.join(' ');
     newIcon.style.setProperty('--blok-page-reference-cut', ARROW_CUT);
+    newIcon.style.setProperty('--_blok-page-sheet-cut', SHEET_CUT);
     newIcon.setAttribute(DATA_ATTR.testid, ICON_TESTID);
     newIcon.setAttribute('aria-hidden', 'true');
     newLabel.className = PAGE_REFERENCE_TITLE_CLASSES.join(' ');

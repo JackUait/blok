@@ -251,8 +251,10 @@ describe('shared tool classes', () => {
       expect(tool.PAGE_TITLE_MUTED_CLASSES).toBe(PAGE_TITLE_MUTED_CLASSES.join(' '));
     });
 
-    // Notion's sheet is 19.8px tall in its 22px box; Blok's 20 drawing at 24 is the nearest true size.
-    it('shows a drawn page icon at 24 px, never a size in between', () => {
+    // The icon README's one exception (USER, 2026-12-16): Notion's page sheet is 19.8px in its
+    // 24px icon box, so this svg alone takes a size between the true sizes.
+    it('shows the page sheet at Notion\'s 19.8px, its one named size exception', () => {
+      expect(PAGE_ICON_CLASSES).toContain('[&>[data-blok-page-sheet]]:size-[19.8px]');
       expect(PAGE_ICON_CLASSES).toContain('[&>svg]:size-6');
       expect(PAGE_ICON_CLASSES.filter((name) => name.startsWith('[&>svg]:size-'))).toHaveLength(1);
     });

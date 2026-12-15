@@ -71,6 +71,8 @@ export class PlanState {
   public readonly batchRefs = new Set<string>();
   /** Explicit ids the batch's block.insert specs give new blocks. */
   public readonly batchIds = new Set<string>();
+  /** Ids of blocks built by copyStored: their data is a copy of stored blocks, not agent input. */
+  public readonly copiedIds = new Set<string>();
   public lastRange?: TextRangeRef;
   /** While a comment action of this block runs: the comment blocks under it resolve. Every other path refuses them. */
   private annotationScope: string | null = null;

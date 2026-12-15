@@ -126,12 +126,12 @@ export const validateWrites = (state: PlanState, snapshot: DocSnapshot): void =>
       case 'setTunes':
         break;
     }
-    const unsafe = unsafeUrlProblems(edit, commandIndex, id => replay.get(id));
+    const unsafe = unsafeUrlProblems(edit, commandIndex, id => replay.get(id), state.copiedIds);
 
     unsafe.forEach(add);
     // A script URL is refused once, not again by the host's hook.
     if (unsafe.length === 0) {
-      mediaProblems(state.ctx.ports.media, edit, commandIndex, id => replay.get(id)?.type).forEach(add);
+      mediaProblems(state.ctx.ports.media, edit, commandIndex, id => replay.get(id)).forEach(add);
     }
     applyEdits(replay, [edit], null);
   }

@@ -132,6 +132,82 @@ describe('script URLs an agent writes into block data', () => {
     expect(added).toEqual([expect.objectContaining({ details: expect.objectContaining({ url: 'javascript:new', field: 'source' }) })]);
   });
 
+  describe('only values the edit brings in count', () => {
+    const SCHEMA = [
+      { id: 't', name: 'Name', type: 'title', position: 'a0' },
+      { id: 'f', name: 'Files', type: 'files', position: 'a1' },
+      { id: 'u', name: 'Link', type: 'url', position: 'a2' },
+      { id: 'x', name: 'Note', type: 'text', position: 'a3' },
+    ];
+    const LEGACY = { t: 'One', f: [{ id: '1', name: 'a', url: 'javascript:legacy' }], u: 'javascript:oldlink' };
+    const blocks: Record<string, { type: string; data: Record<string, unknown>; parent: string | null }> = {
+      db: { type: 'database', data: { schema: SCHEMA }, parent: null },
+      r1: { type: 'database-row', data: { properties: LEGACY, position: 'a0' }, parent: 'db' },
+      r2: { type: 'database-row', data: { properties: { t: 'Two' }, position: 'a1' }, parent: 'db' },
+    };
+    const blockOf = (id: string): typeof blocks[string] | undefined => blocks[id];
+    const setRow = (id: string, properties: Record<string, unknown>): ReturnType<typeof unsafeUrlProblems> =>
+      unsafeUrlProblems({ op: 'setData', id, patch: { properties } }, 0, blockOf);
+
+    it.each<[string, Record<string, unknown>]>([
+      ['a renamed title', { ...LEGACY, t: 'Renamed' }],
+      ['another cell', { ...LEGACY, x: 'hi' }],
+      ['the stored file cell copied to a new cell', { ...LEGACY, f2: LEGACY.f }],
+      ['the cells under other property ids', { t2: 'One', f2: LEGACY.f }],
+    ])('lets a row that already holds script URLs keep them with %s', (_label, properties) => {
+      expect(setRow('r1', properties)).toEqual([]);
+    });
+
+    it('refuses a new file URL next to a stored one, and names only the new one', () => {
+      expect(setRow('r1', { ...LEGACY, f: [...LEGACY.f, { id: '2', name: 'b', url: 'javascript:new' }] })).toEqual([
+        expect.objectContaining({ details: expect.objectContaining({ reason: 'unsafe-url', url: 'javascript:new', blockId: 'r1' }) }),
+      ]);
+    });
+
+    it('refuses a script URL in a url property cell', () => {
+      expect(setRow('r2', { t: 'Two', u: 'javascript:alert(1)' })).toEqual([
+        expect.objectContaining({ code: 'DATA_REJECTED', details: expect.objectContaining({ reason: 'unsafe-url', url: 'javascript:alert(1)', field: 'properties.u' }) }),
+      ]);
+    });
+
+    it('lets an http URL and a plain text cell that looks like a script URL through', () => {
+      expect(setRow('r2', { t: 'Two', u: 'https://site.example', x: 'javascript:just text' })).toEqual([]);
+    });
+
+    it('refuses a script URL in the url cell of a new row', () => {
+      const problems = unsafeUrlProblems({
+        op: 'insert', parentId: 'db', afterId: null,
+        block: { id: 'r3', type: 'database-row', data: { properties: { u: 'vbscript:x' }, position: 'a2' }, children: [] },
+      }, 0, blockOf);
+
+      expect(problems).toEqual([expect.objectContaining({ details: expect.objectContaining({ blockId: 'r3', url: 'vbscript:x' }) })]);
+    });
+
+    it('refuses a convert that turns text into a URL field', () => {
+      const old = { type: 'paragraph', data: { text: 'javascript:alert(1)' } };
+
+      expect(unsafeUrlProblems({ op: 'replaceType', id: 'b', type: 'bookmark', data: { url: 'javascript:alert(1)' } }, 0, () => old)).toEqual([
+        expect.objectContaining({ details: expect.objectContaining({ url: 'javascript:alert(1)', field: 'url' }) }),
+      ]);
+    });
+  });
+
+  describe('copies of stored blocks', () => {
+    const legacy: OutputData = { blocks: [
+      { id: 'bm', type: 'bookmark', data: { url: 'javascript:legacy' } },
+      { id: 'tg', type: 'toggle', data: { text: [{ text: 'T' }] }, content: ['im'] },
+      { id: 'im', type: 'image', parent: 'tg', data: { url: 'javascript:legacy' } },
+    ] };
+
+    it.each(['bm', 'tg'])('lets block.duplicate copy %s with the URL it already holds', (id) => {
+      expect(() => planOn(legacy, [{ name: 'block.duplicate', args: { id } }], { tools })).not.toThrow();
+    });
+
+    it('still refuses a new block that writes the same URL as a stored one', () => {
+      expect(() => planOn(legacy, [insert('bookmark', { url: 'javascript:legacy' })], { tools })).toThrow(AgentFailure);
+    });
+  });
+
   it('lists every refused URL in one failure', () => {
     const error = refusal([insert('image', { url: 'javascript:a' }), insert('bookmark', { url: 'javascript:b' })]);
 

@@ -62,36 +62,63 @@ const htmlUrls = (value: unknown, media: MediaPort): string[] => {
   return isRecord(value) ? Object.values(value).flatMap(inner => htmlUrls(inner, media)) : [];
 };
 
+/** A block as the document holds it. `parent` finds a row's database, whose schema says which cells hold URLs. */
+interface StoredBlock {
+  type: string;
+  data: Record<string, unknown>;
+  parent?: string | null;
+}
+
+type BlockOf = (id: string) => StoredBlock | undefined;
+
 /** Data an edit writes, one entry per block. Only the edit's own values: a setData patch, not the whole block. */
 interface Written {
   fields: Readonly<Record<string, UrlField>>;
   data: Record<string, unknown>;
   blockId: string | undefined;
   html: boolean;
+  /** Row cells of a `url` property: bare strings, so nestedUrls misses them. */
+  urlCells: readonly string[];
 }
 
 const fieldsOf = (type: string | undefined): Readonly<Record<string, UrlField>> =>
   type === undefined ? {} : URL_FIELDS[type] ?? {};
 
-const writtenData = (edit: Edit, typeOf: (id: string) => string | undefined): Written[] => {
-  const block = (type: string | undefined, data: Record<string, unknown>, blockId: string): Written =>
-    ({ fields: fieldsOf(type), data, blockId, html: true });
+const urlCellsOf = (type: string | undefined, parent: StoredBlock | undefined): string[] => {
+  const schema = parent?.data.schema;
+
+  if (type !== 'database-row' || !Array.isArray(schema)) {
+    return [];
+  }
+
+  return schema.flatMap((property: unknown) => isRecord(property) && property.type === 'url' && typeof property.id === 'string' ? [property.id] : []);
+};
+
+const parentOf = (block: StoredBlock | undefined, blockOf: BlockOf): StoredBlock | undefined =>
+  typeof block?.parent === 'string' ? blockOf(block.parent) : undefined;
+
+const writtenData = (edit: Edit, blockOf: BlockOf): Written[] => {
+  const block = (type: string | undefined, data: Record<string, unknown>, blockId: string, parent: StoredBlock | undefined): Written =>
+    ({ fields: fieldsOf(type), data, blockId, html: true, urlCells: urlCellsOf(type, parent) });
 
   switch (edit.op) {
     case 'insert': {
-      const walk = (planned: typeof edit.block): Written[] =>
-        [block(planned.type, planned.data, planned.id), ...planned.children.flatMap(walk)];
+      const walk = (planned: typeof edit.block, parent: StoredBlock | undefined): Written[] =>
+        [block(planned.type, planned.data, planned.id, parent), ...planned.children.flatMap(child => walk(child, planned))];
 
-      return walk(edit.block);
+      return walk(edit.block, edit.parentId === null ? undefined : blockOf(edit.parentId));
     }
     case 'replaceType':
-      return [block(edit.type, edit.data, edit.id)];
-    case 'setData':
-      return [block(typeOf(edit.id), edit.patch, edit.id)];
+      return [block(edit.type, edit.data, edit.id, parentOf(blockOf(edit.id), blockOf))];
+    case 'setData': {
+      const stored = blockOf(edit.id);
+
+      return [block(stored?.type, edit.patch, edit.id, parentOf(stored, blockOf))];
+    }
     case 'setRichText':
-      return [block(undefined, { [edit.field]: edit.value }, edit.id)];
+      return [block(undefined, { [edit.field]: edit.value }, edit.id, undefined)];
     case 'setPageField':
-      return [{ fields: PAGE_FIELDS, data: { [edit.key]: edit.value }, blockId: undefined, html: false }];
+      return [{ fields: PAGE_FIELDS, data: { [edit.key]: edit.value }, blockId: undefined, html: false, urlCells: [] }];
     case 'move':
     case 'remove':
     case 'setTunes':
@@ -99,25 +126,32 @@ const writtenData = (edit: Edit, typeOf: (id: string) => string | undefined): Wr
   }
 };
 
-const fieldUrls = (written: Written): Array<{ field: string; url: string } & UrlField> =>
-  Object.entries(written.fields).flatMap(([name, how]) => {
-    const value = written.data[name];
-    const urls = typeof value === 'string' ? [value] : nestedUrls(value);
+/** `field` is the data key, `path` names the spot for a person: a row cell is `properties.<id>`. */
+type FoundUrl = { field: string; path: string; url: string } & UrlField;
 
-    return urls.map(url => ({ field: name, url, ...how }));
-  });
+const fieldUrls = (written: Written): FoundUrl[] => {
+  const properties = written.data.properties;
+  const cells = isRecord(properties)
+    ? written.urlCells.flatMap((id): FoundUrl[] => {
+      const value = properties[id];
+
+      return typeof value === 'string' ? [{ field: 'properties', path: `properties.${id}`, url: value, ...field('href', false) }] : [];
+    })
+    : [];
+
+  return [
+    ...Object.entries(written.fields).flatMap(([name, how]) => {
+      const value = written.data[name];
+      const urls = typeof value === 'string' ? [value] : nestedUrls(value);
+
+      return urls.map(url => ({ field: name, path: name, url, ...how }));
+    }),
+    ...cells,
+  ];
+};
 
 const isUnsafe = (url: string, sink: Sink): boolean =>
   sink === 'img' ? hasUnsafeImageUrl(url) : hasUnsafeUrlProtocol(url, sink);
-
-/** Every string at any depth. */
-const strings = (value: unknown): string[] => {
-  if (typeof value === 'string') {
-    return [value];
-  }
-
-  return Array.isArray(value) || isRecord(value) ? Object.values(value).flatMap(strings) : [];
-};
 
 const subject = (blockId: string | undefined): string => blockId === undefined ? 'This command' : `Block "${blockId}"`;
 
@@ -161,14 +195,14 @@ export const guardedServices = (
 /**
  * The refusals for media URLs an edit writes that the host's hook refuses. Without a hook
  * (MCP, the store, the server runtimes) nothing is checked.
- * `typeOf` reads a block's type in the document as the batch has changed it so far.
+ * `blockOf` reads a block in the document as the batch has changed it so far.
  */
 export const mediaProblems = (
   media: MediaPort | undefined,
   edit: Edit,
   commandIndex: number,
-  typeOf: (id: string) => string | undefined
-): AgentError[] => media === undefined ? [] : writtenData(edit, typeOf).flatMap(written => {
+  blockOf: BlockOf
+): AgentError[] => media === undefined ? [] : writtenData(edit, blockOf).flatMap(written => {
   const urls = [
     ...fieldUrls(written).filter(found => found.loads).map(found => found.url),
     ...written.html ? htmlUrls(written.data, media) : [],
@@ -178,21 +212,41 @@ export const mediaProblems = (
 });
 
 /**
+ * URLs the edit's block holds now that the edit may keep without counting as new. A data change keeps
+ * what the same field held: a row's cells can move or copy within `properties`. A convert keeps what
+ * any URL field of the old type held, never other text.
+ */
+const heldUrls = (edit: Edit, blockOf: BlockOf): ((field: string) => ReadonlySet<string>) => {
+  const stored = edit.op === 'setData' || edit.op === 'replaceType' ? blockOf(edit.id) : undefined;
+  const old = stored === undefined ? [] : fieldUrls({
+    fields: fieldsOf(stored.type), data: stored.data, blockId: undefined, html: false,
+    urlCells: urlCellsOf(stored.type, parentOf(stored, blockOf)),
+  });
+  const all = new Set(old.map(found => found.url));
+
+  return name => edit.op === 'replaceType' ? all : new Set(old.filter(found => found.field === name).map(found => found.url));
+};
+
+/**
  * The refusals for script-capable URLs an edit writes into a URL field, on every host.
  * Inline HTML is left out: the sanitizer already cleans it.
- * A URL a convert carries over from the block's own data is not the agent's, so it stays.
+ * Only new values count: a URL the block already held, or a block copied from stored ones
+ * (`copied`, see PlanState.copiedIds), is not the agent's.
  */
 export const unsafeUrlProblems = (
   edit: Edit,
   commandIndex: number,
-  blockOf: (id: string) => { type: string; data: Record<string, unknown> } | undefined
+  blockOf: BlockOf,
+  copied: ReadonlySet<string> = new Set()
 ): AgentError[] => {
-  const carried = new Set(edit.op === 'replaceType' ? strings(blockOf(edit.id)?.data) : []);
+  const held = heldUrls(edit, blockOf);
 
-  return writtenData(edit, id => blockOf(id)?.type).flatMap(written => fieldUrls(written)
-    .filter(found => isUnsafe(found.url, found.sink) && !carried.has(found.url))
-    .map(({ field: name, url }) => failure('DATA_REJECTED', `${subject(written.blockId)} sets ${name} to ${url}, a script-capable URL. Blok never stores one there: use an http(s) URL.`, {
-      commandIndex, path: `/commands/${commandIndex}`,
-      details: { ...(written.blockId !== undefined && { blockId: written.blockId }), reason: 'unsafe-url', field: name, url },
-    }).error));
+  return writtenData(edit, blockOf)
+    .filter(written => edit.op !== 'insert' || written.blockId === undefined || !copied.has(written.blockId))
+    .flatMap(written => fieldUrls(written)
+      .filter(found => isUnsafe(found.url, found.sink) && !held(found.field).has(found.url))
+      .map(({ path, url }) => failure('DATA_REJECTED', `${subject(written.blockId)} sets ${path} to ${url}, a script-capable URL. Blok never stores one there: use an http(s) URL.`, {
+        commandIndex, path: `/commands/${commandIndex}`,
+        details: { ...(written.blockId !== undefined && { blockId: written.blockId }), reason: 'unsafe-url', field: path, url },
+      }).error));
 };

@@ -382,6 +382,9 @@ const buildBlock = (
 
   const id = state.newBlockId(spec.id, `${path}/id`);
 
+  if (state.copying) {
+    state.copiedIds.add(id);
+  }
   refuseOthersReactions(state, Object.keys(spec.data ?? {}), `${path}/data`);
   const given = spec.data === undefined ? tool.entry.defaultData ?? {} : withRequiredDefaults(tool, spec.data, (field, value) => {
     state.warn('CORRECTED', `Required field "${field}" was missing, so it got its default ${JSON.stringify(value)}.`, { blockId: id, field });

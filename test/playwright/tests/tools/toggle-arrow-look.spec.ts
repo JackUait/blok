@@ -125,7 +125,11 @@ test.describe('Toggle arrow look', () => {
 
       await arrow(page, id).click();
       await expect(arrow(page, id)).toHaveAttribute('aria-expanded', 'true');
-      await expect.poll(async () => (await ink(page, id)).dy).toBeCloseTo(NOTION_INK.towardTip, 1);
+      // The svg turns in a 200ms transition. dy nears its end value before the
+      // turn ends, so wait for the turn itself, or the width is read mid-turn.
+      await arrow(page, id).evaluate(async (pill) => {
+        await Promise.all((pill.querySelector('svg')?.getAnimations() ?? []).map(async (turn) => turn.finished));
+      });
 
       const open = await ink(page, id);
 

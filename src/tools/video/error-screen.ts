@@ -17,6 +17,8 @@ const POINTER_REACH = 110;
 const STILL_TICKS = 240;
 
 const BAR_FALLBACKS = ['#c0c0c0', '#c0c000', '#00c0c0', '#00c000', '#c000c0', '#c00000', '#0000c0'];
+/** The test pattern's hues, in bar order: each bar reads its hue's accent icon token. */
+const BAR_HUES = ['gray', 'yellow', 'teal', 'green', 'purple', 'red', 'blue'];
 const BLACK = '#131313';
 const BOTTOM_ROW = ['#00214c', '#ffffff', '#32006a', BLACK, '#090909', '#1d1d1d'];
 const GLITCH_INKS = ['#ff00c8', '#00ff9d', '#1b00ff'];
@@ -92,7 +94,7 @@ export function mountErrorScreen(canvas: HTMLCanvasElement, host: HTMLElement): 
     const ctx = canvas.getContext('2d');
     const style = getComputedStyle(canvas);
     const bars = BAR_FALLBACKS.map((fallback, i) =>
-      style.getPropertyValue(`--blok-fill-accent-soft`).trim() || fallback);
+      style.getPropertyValue(`--blok-${BAR_HUES[i]}-icon-accent`).trim() || fallback);
 
     if (!ctx || !paintBars(source, bars)) return false;
 

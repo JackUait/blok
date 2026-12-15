@@ -108,15 +108,15 @@ describe('table micro icons in the Blok Line family', () => {
     }
 
     expect(svg).toHaveClass('pointer-events-none', 'opacity-0', 'text-gray-400');
-    expect(grip.style[dimension]).toBe('2px');
+    expect(grip.style[dimension]).toBe('6px');
     grip.dispatchEvent(new MouseEvent('mouseenter'));
-    expect(grip.style[dimension]).toBe('15px');
+    expect(grip.style[dimension]).toBe('14px');
     expect(svg).toHaveClass('opacity-100');
-    // Only the thin idle pill wears the page-colored ring.
-    expect(grip.style.getPropertyValue('--blok-table-grip-outline')).toBe('transparent');
+    // The idle pill wears a 2px ring, the open handle a 1px border.
+    expect(grip.style.borderWidth).toBe('1px');
     grip.dispatchEvent(new MouseEvent('mouseleave'));
-    expect(grip.style[dimension]).toBe('2px');
-    expect(grip.style.getPropertyValue('--blok-table-grip-outline')).toBe('');
+    expect(grip.style[dimension]).toBe('6px');
+    expect(grip.style.borderWidth).toBe('2px');
     expect(svg).toHaveClass('opacity-0');
   });
 

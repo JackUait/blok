@@ -1357,11 +1357,9 @@ test.describe('table tool', () => {
 
       await expect(colGrip).toBeVisible();
 
-      const colBox = await colGrip.boundingBox();
-
-      // Column pill: 14px wide x 2px tall (GRIP_PILL_LENGTH x GRIP_PILL_THICKNESS)
-      expect(colBox?.width).toBe(14);
-      expect(colBox?.height).toBe(2);
+      // Column pill: 18px wide x 6px tall, its 2px ring inside the box (Notion). Polled: it grows in from 70%.
+      await expect.poll(async () => (await colGrip.boundingBox())?.width).toBe(18);
+      expect((await colGrip.boundingBox())?.height).toBe(6);
     });
 
     test('row pill has vertical capsule dimensions', async ({ page }) => {
@@ -1378,11 +1376,9 @@ test.describe('table tool', () => {
 
       await expect(rowGrip).toBeVisible();
 
-      const rowBox = await rowGrip.boundingBox();
-
-      // Row pill: 2px wide x 14px tall
-      expect(rowBox?.width).toBe(2);
-      expect(rowBox?.height).toBe(14);
+      // Row pill: 6px wide x 18px tall. Polled: it grows in from 70%.
+      await expect.poll(async () => (await rowGrip.boundingBox())?.height).toBe(18);
+      expect((await rowGrip.boundingBox())?.width).toBe(6);
     });
 
     test('grips not present in readOnly mode', async ({ page }) => {

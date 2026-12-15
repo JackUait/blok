@@ -206,7 +206,7 @@ describe('table card look', () => {
     it('paints idle, hovered and active grips from the tokens in every theme', () => {
       expect(ruleBody('[data-blok-table-grip]:not(.bg-gray-200):not(.bg-blue-500)')).toMatch(/background-color:\s*var\(--blok-table-grip-bg\)/);
       expect(ruleBody('[data-blok-table-grip].bg-gray-200')).toMatch(/background-color:\s*var\(--blok-table-grip-hover-bg\)/);
-      expect(ruleBody('[data-blok-table-grip].bg-gray-200')).toMatch(/box-shadow:\s*inset 0 0 0 1px var\(--blok-table-grip-hover-border\)/);
+      expect(ruleBody('[data-blok-table-grip].bg-gray-200')).toMatch(/border-color:\s*var\(--blok-table-grip-hover-border\)/);
       expect(ruleBody('[data-blok-table-grip]:not(.bg-blue-500) svg')).toMatch(/color:\s*var\(--blok-table-grip-dot\)/);
       expect(ruleBody('[data-blok-table-grip].bg-blue-500')).toMatch(/background-color:\s*var\(--blok-table-accent\)/);
       expect(ruleBody('[data-blok-table-selection-pill]')).toMatch(/background-color:\s*var\(--blok-table-accent\)/);

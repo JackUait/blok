@@ -575,8 +575,8 @@ describe('TableRowColControls', () => {
       const grip = colGrips[0];
 
       // Idle: a 14×2 pill
-      expect(grip.style.width).toBe('14px');
-      expect(grip.style.height).toBe('2px');
+      expect(grip.style.width).toBe('18px');
+      expect(grip.style.height).toBe('6px');
       // Uses translate for centering, not scale transforms
       expect(grip.style.transform).toBe('translate(-50%, -50%)');
     });
@@ -599,8 +599,8 @@ describe('TableRowColControls', () => {
       const grip = rowGrips[0];
 
       // Idle: a 2×14 pill
-      expect(grip.style.width).toBe('2px');
-      expect(grip.style.height).toBe('14px');
+      expect(grip.style.width).toBe('6px');
+      expect(grip.style.height).toBe('18px');
       expect(grip.style.transform).toBe('translate(-50%, -50%)');
     });
 
@@ -623,9 +623,9 @@ describe('TableRowColControls', () => {
 
       simulateMouseEnter(grip);
 
-      expect(grip.style.height).toBe('15px');
+      expect(grip.style.height).toBe('14px');
       // Width stays constant
-      expect(grip.style.width).toBe('24px');
+      expect(grip.style.width).toBe('22px');
       // Transform stays as translate, no scale
       expect(grip.style.transform).toBe('translate(-50%, -50%)');
     });
@@ -650,7 +650,7 @@ describe('TableRowColControls', () => {
       simulateMouseEnter(grip);
       simulateMouseLeave(grip);
 
-      expect(grip.style.height).toBe('2px');
+      expect(grip.style.height).toBe('6px');
     });
 
     it('row grip expands width on mouseenter', () => {
@@ -672,8 +672,8 @@ describe('TableRowColControls', () => {
 
       simulateMouseEnter(grip);
 
-      expect(grip.style.width).toBe('15px');
-      expect(grip.style.height).toBe('24px');
+      expect(grip.style.width).toBe('14px');
+      expect(grip.style.height).toBe('22px');
       expect(grip.style.transform).toBe('translate(-50%, -50%)');
     });
 
@@ -697,7 +697,7 @@ describe('TableRowColControls', () => {
       simulateMouseEnter(grip);
       simulateMouseLeave(grip);
 
-      expect(grip.style.width).toBe('2px');
+      expect(grip.style.width).toBe('6px');
     });
 
     it('grip retains bg-gray-300 after expand then collapse so pill stays visible', () => {
@@ -722,16 +722,16 @@ describe('TableRowColControls', () => {
 
       simulateMouseOver(cell);
       expect(isGripVisible(grip)).toBe(true);
-      expect(grip.style.height).toBe('2px');
+      expect(grip.style.height).toBe('6px');
 
       simulateMouseEnter(grip);
-      expect(grip.style.height).toBe('15px');
+      expect(grip.style.height).toBe('14px');
 
       simulateMouseLeave(grip);
-      expect(grip.style.height).toBe('2px');
+      expect(grip.style.height).toBe('6px');
     });
 
-    it('column grip grows to 24px long on hover and back to 14px on leave', () => {
+    it('column grip grows to 22px long on hover and back to 18px on leave', () => {
       grid = createGrid(2, 2);
       controls = new TableRowColControls({
         grid,
@@ -748,16 +748,16 @@ describe('TableRowColControls', () => {
       const colGrips = grid.querySelectorAll<HTMLElement>(`[${GRIP_COL_ATTR}]`);
       const grip = colGrips[0];
 
-      expect(grip.style.width).toBe('14px');
+      expect(grip.style.width).toBe('18px');
 
       simulateMouseEnter(grip);
-      expect(grip.style.width).toBe('24px');
+      expect(grip.style.width).toBe('22px');
 
       simulateMouseLeave(grip);
-      expect(grip.style.width).toBe('14px');
+      expect(grip.style.width).toBe('18px');
     });
 
-    it('row grip grows to 24px long on hover and back to 14px on leave', () => {
+    it('row grip grows to 22px long on hover and back to 18px on leave', () => {
       grid = createGrid(2, 2);
       controls = new TableRowColControls({
         grid,
@@ -774,13 +774,13 @@ describe('TableRowColControls', () => {
       const rowGrips = grid.querySelectorAll<HTMLElement>(`[${GRIP_ROW_ATTR}]`);
       const grip = rowGrips[0];
 
-      expect(grip.style.height).toBe('14px');
+      expect(grip.style.height).toBe('18px');
 
       simulateMouseEnter(grip);
-      expect(grip.style.height).toBe('24px');
+      expect(grip.style.height).toBe('22px');
 
       simulateMouseLeave(grip);
-      expect(grip.style.height).toBe('14px');
+      expect(grip.style.height).toBe('18px');
     });
   });
 
@@ -1087,7 +1087,7 @@ describe('TableRowColControls', () => {
   });
 
   describe('grip stays expanded while popover is open', () => {
-    it('column grip remains at expanded size (15px height) while popover is open', async () => {
+    it('column grip remains at expanded size (14px height) while popover is open', async () => {
       grid = createGrid(2, 2);
       controls = new TableRowColControls({
         grid,
@@ -1117,9 +1117,9 @@ describe('TableRowColControls', () => {
         expect(document.querySelector('[data-blok-popover-opened]')).not.toBeNull();
       });
 
-      // Grip should be expanded (15px height) while popover is open
-      expect(grip.style.height).toBe('15px');
-      expect(grip.style.width).toBe('24px');
+      // Grip should be expanded (14px height) while popover is open
+      expect(grip.style.height).toBe('14px');
+      expect(grip.style.width).toBe('22px');
     });
 
     it('clicking the open grip again keeps the same menu open instead of rebuilding it', async () => {
@@ -1157,7 +1157,7 @@ describe('TableRowColControls', () => {
       expect(firstMenu?.isConnected).toBe(true);
     });
 
-    it('row grip remains at expanded size (15px width) while popover is open', async () => {
+    it('row grip remains at expanded size (14px width) while popover is open', async () => {
       grid = createGrid(2, 2);
       controls = new TableRowColControls({
         grid,
@@ -1187,9 +1187,9 @@ describe('TableRowColControls', () => {
         expect(document.querySelector('[data-blok-popover-opened]')).not.toBeNull();
       });
 
-      // Grip should be expanded (15px width) while popover is open
-      expect(grip.style.width).toBe('15px');
-      expect(grip.style.height).toBe('24px');
+      // Grip should be expanded (14px width) while popover is open
+      expect(grip.style.width).toBe('14px');
+      expect(grip.style.height).toBe('22px');
     });
 
     it('grip with popover stays visible when setGripsDisplay(false) is called', async () => {

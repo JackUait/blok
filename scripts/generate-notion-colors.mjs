@@ -21,6 +21,7 @@ export const OS_DARK = '(prefers-color-scheme: dark)';
 export const OS_LIGHT = '(prefers-color-scheme: light)';
 export const OS_MORE = '(prefers-contrast: more)';
 export const DARK_SCOPE = '[data-blok-theme-scope="dark"]';
+export const LIGHT_SCOPE = '[data-blok-theme-scope="light"]';
 
 /** One rule: every scope under an ancestor condition, optionally inside a media query. */
 export const rule = (prefix, media, declarations) => {
@@ -136,7 +137,10 @@ export const buildCss = (colors) => {
     rule(`:root${THEME_DARK}${CONTRAST_AUTO} `, OS_MORE, hcDark),
     rule(`:root:not(${THEME_LIGHT})${CONTRAST_HIGH} `, OS_DARK, hcDark),
     rule(`:root:not(${THEME_LIGHT})${CONTRAST_AUTO} `, `${OS_DARK} and ${OS_MORE}`, hcDark),
-    '/* A subtree marked data-blok-theme-scope="dark" stays dark in every page theme. Last, so it wins on its own element. */\n',
+    '/* A subtree marked data-blok-theme-scope="dark" or "light" keeps that theme on any page. Last, so it wins on its own element. */\n',
+    scoped(`:where(${LIGHT_SCOPE})`, null, light.filter((line) => !line.startsWith('--blok-hover-mult'))),
+    scoped(`:where(:root${CONTRAST_HIGH} ${LIGHT_SCOPE})`, null, hcLight),
+    scoped(`:where(:root${CONTRAST_AUTO} ${LIGHT_SCOPE})`, OS_MORE, hcLight),
     scoped(`:where(${DARK_SCOPE})`, null, dark),
     scoped(`:where(:root${CONTRAST_HIGH} ${DARK_SCOPE})`, null, hcDark),
     scoped(`:where(:root${CONTRAST_AUTO} ${DARK_SCOPE})`, OS_MORE, hcDark),

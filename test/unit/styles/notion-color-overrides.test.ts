@@ -85,6 +85,15 @@ describe('dark theme scope', () => {
     });
   });
 
+  it('gives a subtree marked light the light values, and the light high contrast values under high contrast', () => {
+    const light = after('[data-blok-theme-scope="light"])');
+    const [normal] = light.filter((block) => !block.includes('contrast'));
+
+    expect(normal).toContain('--blok-text: #2c2c2b;');
+    expect(normal).toContain('--blok-hover-dir: -1;');
+    light.filter((block) => block.includes('contrast')).forEach((block) => expect(block).toContain('--blok-text: #202020;'));
+  });
+
   it('comes after every page theme rule, so it wins on the same element', () => {
     const firstScoped = sheet.indexOf('[data-blok-theme-scope="dark"]');
     const lastTheme = sheet.lastIndexOf(':root:not([data-blok-theme="light"]):not([data-blok-contrast="normal"])');

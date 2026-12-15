@@ -1,5 +1,14 @@
 [
  {
+  "name": "--blok-blue-fill-button",
+  "replaces": "",
+  "reason": "Filled blue button that holds white text, 4.5:1 floor (R11); values of --blok-database-new-bg. Replaces --blok-database-new-bg.",
+  "light": "#1e6ec3",
+  "dark": "#1e6ec3",
+  "hcLight": "#064b8e",
+  "hcDark": "#064b8e"
+ },
+ {
   "name": "--blok-blue-fill-selection-overlay",
   "replaces": "--blok-selection",
   "reason": "Block selection plate (Block selection paint law): one blue at 0.14 in both themes.",
@@ -7,6 +16,15 @@
   "dark": "#2383e224",
   "hcLight": "#2383e236",
   "hcDark": "#2383e236"
+ },
+ {
+  "name": "--blok-blue-fill-switch",
+  "replaces": "--blok-toggle-on-bg",
+  "reason": "A switch that is on stays blue in every theme (USER decision).",
+  "light": "#2383e2",
+  "dark": "#2783de",
+  "hcLight": "#004684",
+  "hcDark": "#195ea7"
  },
  {
   "name": "--blok-blue-fill-text-selection-overlay",
@@ -18,13 +36,13 @@
   "hcDark": "#2383e26b"
  },
  {
-  "name": "--blok-fill-selection-inactive-overlay",
-  "replaces": "--blok-selection-inactive",
-  "reason": "Selection while the editor is not focused.",
-  "light": "#37352f29",
-  "dark": "#ffffff29",
-  "hcLight": "#37352f29",
-  "hcDark": "#ffffff29"
+  "name": "--blok-blue-line-drop",
+  "replaces": "",
+  "reason": "Drag drop line, highlight rule 6 (R9). Replaces --blok-dnd-drop-indicator-bg.",
+  "light": "#2383e26e",
+  "dark": "#2383e26e",
+  "hcLight": "#3c9bff80",
+  "hcDark": "#006bc58b"
  },
  {
   "name": "--blok-blue-line-focus",
@@ -36,22 +54,13 @@
   "hcDark": "#97c6ff"
  },
  {
-  "name": "--blok-blue-fill-switch",
-  "replaces": "--blok-toggle-on-bg",
-  "reason": "A switch that is on stays blue (USER decision).",
-  "light": "#2383e2",
-  "dark": "#e4e4e7",
-  "hcLight": "#004684",
-  "hcDark": "#a1a1a3"
- },
- {
-  "name": "--blok-red-text-destructive",
-  "replaces": "--blok-item-destructive-text",
-  "reason": "Destructive menu text keeps 4.5:1 contrast; Notion red text accent is 3.3:1.",
-  "light": "#c93636",
-  "dark": "#fb5d5d",
-  "hcLight": "#9a0014",
-  "hcDark": "#ff8f89"
+  "name": "--blok-blue-text-deep",
+  "replaces": "--blok-color-blue-text-on-fill",
+  "reason": "Text on a filled blue callout or table cell (Callout deep ink decision).",
+  "light": "#275b79",
+  "dark": "#93c5e8",
+  "hcLight": "#001b2b",
+  "hcDark": "#f9fdff"
  },
  {
   "name": "--blok-blue-text-link",
@@ -63,13 +72,40 @@
   "hcDark": "#7fc1ec"
  },
  {
-  "name": "--blok-icon-find",
-  "replaces": "--blok-find-icon",
-  "reason": "Find bar icons: one solid gray in both themes (USER decision).",
-  "light": "#8d8b86",
-  "dark": "#8d8b86",
-  "hcLight": "#605d58",
-  "hcDark": "#e0ded9"
+  "name": "--blok-brown-text-deep",
+  "replaces": "--blok-color-brown-text-on-fill",
+  "reason": "Text on a filled brown callout or table cell (Callout deep ink decision).",
+  "light": "#704b3a",
+  "dark": "#dcb4a0",
+  "hcLight": "#2d0e01",
+  "hcDark": "#fffbf9"
+ },
+ {
+  "name": "--blok-fill-code",
+  "replaces": "",
+  "reason": "Code card fill stays (R10). Replaces --blok-code-bg.",
+  "light": "#fbfaf9",
+  "dark": "#222221",
+  "hcLight": "#fbfaf9",
+  "hcDark": "#222221df"
+ },
+ {
+  "name": "--blok-fill-selection-inactive-overlay",
+  "replaces": "--blok-selection-inactive",
+  "reason": "Selection while the editor is not focused.",
+  "light": "#37352f29",
+  "dark": "#ffffff29",
+  "hcLight": "#37352f29",
+  "hcDark": "#ffffff29"
+ },
+ {
+  "name": "--blok-fill-stage",
+  "replaces": "--blok-video-stage, --blok-darkroom-bg-edge, --blok-darkroom-thumb-bg",
+  "reason": "R7: video stage black in every state (also the darkroom stage edge and filter thumb backdrop)",
+  "light": "#000000",
+  "dark": "#000000",
+  "hcLight": "#000000",
+  "hcDark": "#000000"
  },
  {
   "name": "--blok-gray-text-deep",
@@ -81,13 +117,31 @@
   "hcDark": "#fcfcfc"
  },
  {
-  "name": "--blok-brown-text-deep",
-  "replaces": "--blok-color-brown-text-on-fill",
-  "reason": "Text on a filled brown callout or table cell (Callout deep ink decision).",
-  "light": "#704b3a",
-  "dark": "#dcb4a0",
-  "hcLight": "#2d0e01",
-  "hcDark": "#fffbf9"
+  "name": "--blok-green-text-deep",
+  "replaces": "--blok-color-green-text-on-fill",
+  "reason": "Text on a filled green callout or table cell (Callout deep ink decision).",
+  "light": "#346048",
+  "dark": "#91ceab",
+  "hcLight": "#001f10",
+  "hcDark": "#f4fff8"
+ },
+ {
+  "name": "--blok-icon-find",
+  "replaces": "--blok-find-icon",
+  "reason": "Find bar icons: one solid gray in both themes (USER decision).",
+  "light": "#8d8b86",
+  "dark": "#8d8b86",
+  "hcLight": "#605d58",
+  "hcDark": "#e0ded9"
+ },
+ {
+  "name": "--blok-line-code",
+  "replaces": "",
+  "reason": "Code card border stays (R10); the code card reads border-border-secondary. Replaces --blok-border-secondary.",
+  "light": "#37352f17",
+  "dark": "#ffffff14",
+  "hcLight": "#00000017",
+  "hcDark": "#ffffff65"
  },
  {
   "name": "--blok-orange-text-deep",
@@ -99,31 +153,13 @@
   "hcDark": "#eeb07f"
  },
  {
-  "name": "--blok-yellow-text-deep",
-  "replaces": "--blok-color-yellow-text-on-fill",
-  "reason": "Text on a filled yellow callout or table cell (Callout deep ink decision).",
-  "light": "#6c5100",
-  "dark": "#d8ba76",
-  "hcLight": "#644a00",
-  "hcDark": "#dcbe79"
- },
- {
-  "name": "--blok-green-text-deep",
-  "replaces": "--blok-color-green-text-on-fill",
-  "reason": "Text on a filled green callout or table cell (Callout deep ink decision).",
-  "light": "#346048",
-  "dark": "#91ceab",
-  "hcLight": "#001f10",
-  "hcDark": "#f4fff8"
- },
- {
-  "name": "--blok-blue-text-deep",
-  "replaces": "--blok-color-blue-text-on-fill",
-  "reason": "Text on a filled blue callout or table cell (Callout deep ink decision).",
-  "light": "#275b79",
-  "dark": "#93c5e8",
-  "hcLight": "#001b2b",
-  "hcDark": "#f9fdff"
+  "name": "--blok-pink-text-deep",
+  "replaces": "--blok-color-pink-text-on-fill",
+  "reason": "Text on a filled pink callout or table cell (Callout deep ink decision).",
+  "light": "#85335e",
+  "dark": "#f99dc7",
+  "hcLight": "#76164d",
+  "hcDark": "#f79bc5"
  },
  {
   "name": "--blok-purple-text-deep",
@@ -135,15 +171,6 @@
   "hcDark": "#fdfbff"
  },
  {
-  "name": "--blok-pink-text-deep",
-  "replaces": "--blok-color-pink-text-on-fill",
-  "reason": "Text on a filled pink callout or table cell (Callout deep ink decision).",
-  "light": "#85335e",
-  "dark": "#f99dc7",
-  "hcLight": "#76164d",
-  "hcDark": "#f79bc5"
- },
- {
   "name": "--blok-red-text-deep",
   "replaces": "--blok-color-red-text-on-fill",
   "reason": "Text on a filled red callout or table cell (Callout deep ink decision).",
@@ -151,5 +178,194 @@
   "dark": "#ffa099",
   "hcLight": "#370002",
   "hcDark": "#fffbfa"
+ },
+ {
+  "name": "--blok-red-text-destructive",
+  "replaces": "--blok-item-destructive-text",
+  "reason": "Destructive menu text keeps 4.5:1 contrast; Notion red text accent is 3.3:1.",
+  "light": "#c93636",
+  "dark": "#fb5d5d",
+  "hcLight": "#9a0014",
+  "hcDark": "#ff8f89"
+ },
+ {
+  "name": "--blok-text-code-builtin",
+  "replaces": "--blok-code-builtin",
+  "reason": "Code card syntax ink \"builtin\" (R10, code card stays). Never declared before: value = prism-applier.ts fallback; no high contrast value existed, so hc = normal.",
+  "light": "#c0266f",
+  "dark": "#f590b8",
+  "hcLight": "#c0266f",
+  "hcDark": "#f590b8"
+ },
+ {
+  "name": "--blok-text-code-comment",
+  "replaces": "--blok-code-comment",
+  "reason": "Code card syntax ink \"comment\" (R10, code card stays). Never declared before: value = prism-applier.ts fallback; no high contrast value existed, so hc = normal.",
+  "light": "#6b6760",
+  "dark": "#9a968f",
+  "hcLight": "#6b6760",
+  "hcDark": "#9a968f"
+ },
+ {
+  "name": "--blok-text-code-function",
+  "replaces": "--blok-code-function",
+  "reason": "Code card syntax ink \"function\" (R10, code card stays). Never declared before: value = prism-applier.ts fallback; no high contrast value existed, so hc = normal.",
+  "light": "#2e5fd3",
+  "dark": "#8db4ff",
+  "hcLight": "#2e5fd3",
+  "hcDark": "#8db4ff"
+ },
+ {
+  "name": "--blok-text-code-keyword",
+  "replaces": "--blok-code-keyword",
+  "reason": "Code card syntax ink \"keyword\" (R10, code card stays). Never declared before: value = prism-applier.ts fallback; no high contrast value existed, so hc = normal.",
+  "light": "#7f35ec",
+  "dark": "#c6a8ff",
+  "hcLight": "#7f35ec",
+  "hcDark": "#c6a8ff"
+ },
+ {
+  "name": "--blok-text-code-mermaid-id",
+  "replaces": "--blok-code-mermaid-id",
+  "reason": "Code card syntax ink \"mermaid-id\" (R10, code card stays). Never declared before: value = prism-applier.ts fallback; no high contrast value existed, so hc = normal.",
+  "light": "#8a5d01",
+  "dark": "#e4bf7a",
+  "hcLight": "#8a5d01",
+  "hcDark": "#e4bf7a"
+ },
+ {
+  "name": "--blok-text-code-mermaid-label",
+  "replaces": "--blok-code-mermaid-label",
+  "reason": "Code card syntax ink \"mermaid-label\" (R10, code card stays). Never declared before: value = prism-applier.ts fallback; no high contrast value existed, so hc = normal.",
+  "light": "#417a40",
+  "dark": "#97c279",
+  "hcLight": "#417a40",
+  "hcDark": "#97c279"
+ },
+ {
+  "name": "--blok-text-code-mermaid-node",
+  "replaces": "--blok-code-mermaid-node",
+  "reason": "Code card syntax ink \"mermaid-node\" (R10, code card stays). Never declared before: value = prism-applier.ts fallback; no high contrast value existed, so hc = normal.",
+  "light": "#0369a1",
+  "dark": "#56b5c2",
+  "hcLight": "#0369a1",
+  "hcDark": "#56b5c2"
+ },
+ {
+  "name": "--blok-text-code-number",
+  "replaces": "--blok-code-number",
+  "reason": "Code card syntax ink \"number\" (R10, code card stays). Never declared before: value = prism-applier.ts fallback; no high contrast value existed, so hc = normal.",
+  "light": "#b25000",
+  "dark": "#f2b56b",
+  "hcLight": "#b25000",
+  "hcDark": "#f2b56b"
+ },
+ {
+  "name": "--blok-text-code-plain",
+  "replaces": "--blok-code-plain",
+  "reason": "Code card syntax ink \"plain\" (R10, code card stays). Never declared before: value = prism-applier.ts fallback; no high contrast value existed, so hc = normal.",
+  "light": "#37352f",
+  "dark": "#e6e3de",
+  "hcLight": "#37352f",
+  "hcDark": "#e6e3de"
+ },
+ {
+  "name": "--blok-text-code-property",
+  "replaces": "--blok-code-property",
+  "reason": "Code card syntax ink \"property\" (R10, code card stays). Never declared before: value = prism-applier.ts fallback; no high contrast value existed, so hc = normal.",
+  "light": "#a8481b",
+  "dark": "#f5a882",
+  "hcLight": "#a8481b",
+  "hcDark": "#f5a882"
+ },
+ {
+  "name": "--blok-text-code-punctuation",
+  "replaces": "--blok-code-punctuation",
+  "reason": "Code card syntax ink \"punctuation\" (R10, code card stays). Never declared before: value = prism-applier.ts fallback; no high contrast value existed, so hc = normal.",
+  "light": "#5c5852",
+  "dark": "#b9b5ae",
+  "hcLight": "#5c5852",
+  "hcDark": "#b9b5ae"
+ },
+ {
+  "name": "--blok-text-code-string",
+  "replaces": "--blok-code-string",
+  "reason": "Code card syntax ink \"string\" (R10, code card stays). Never declared before: value = prism-applier.ts fallback; no high contrast value existed, so hc = normal.",
+  "light": "#0b7263",
+  "dark": "#7fd4bf",
+  "hcLight": "#0b7263",
+  "hcDark": "#7fd4bf"
+ },
+ {
+  "name": "--blok-text-find-match",
+  "replaces": "--blok-find-match-active-text",
+  "reason": "Dark text on the find bar's yellow current match, in every theme.",
+  "light": "#1f1a00",
+  "dark": "#1f1a00",
+  "hcLight": "#120e00",
+  "hcDark": "#544c1b"
+ },
+ {
+  "name": "--blok-text-formula-function",
+  "replaces": "--blok-database-formula-function",
+  "reason": "R10: formula syntax ink, role function",
+  "light": "#cf5e71",
+  "dark": "#ecec93",
+  "hcLight": "#a3394e",
+  "hcDark": "#ecedbf"
+ },
+ {
+  "name": "--blok-text-formula-keyword",
+  "replaces": "--blok-database-formula-keyword",
+  "reason": "R10: formula syntax ink, role keyword",
+  "light": "#3d7caa",
+  "dark": "#f0efed",
+  "hcLight": "#003859",
+  "hcDark": "#f9f8f7"
+ },
+ {
+  "name": "--blok-text-formula-number",
+  "replaces": "--blok-database-formula-number",
+  "reason": "R10: formula syntax ink, role number",
+  "light": "#8c1a54",
+  "dark": "#d1949e",
+  "hcLight": "#2d0016",
+  "hcDark": "#ffd9de"
+ },
+ {
+  "name": "--blok-text-formula-operator",
+  "replaces": "--blok-database-formula-operator",
+  "reason": "R10: formula syntax ink, role operator",
+  "light": "#937043",
+  "dark": "#f5b83d",
+  "hcLight": "#60431b",
+  "hcDark": "#ffffff"
+ },
+ {
+  "name": "--blok-text-formula-punctuation",
+  "replaces": "--blok-database-formula-punctuation",
+  "reason": "R10: formula syntax ink, role punctuation",
+  "light": "#9e9e9e",
+  "dark": "#f0efed",
+  "hcLight": "#9e9e9e",
+  "hcDark": "#ffffff"
+ },
+ {
+  "name": "--blok-text-formula-string",
+  "replaces": "--blok-database-formula-string",
+  "reason": "R10: formula syntax ink, role string",
+  "light": "#789d37",
+  "dark": "#bde052",
+  "hcLight": "#466300",
+  "hcDark": "#e5ffa6"
+ },
+ {
+  "name": "--blok-yellow-text-deep",
+  "replaces": "--blok-color-yellow-text-on-fill",
+  "reason": "Text on a filled yellow callout or table cell (Callout deep ink decision).",
+  "light": "#6c5100",
+  "dark": "#d8ba76",
+  "hcLight": "#644a00",
+  "hcDark": "#dcbe79"
  }
 ]

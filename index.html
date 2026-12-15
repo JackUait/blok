@@ -762,6 +762,9 @@
     .cg-controls { position: sticky; top: calc(var(--pg-header-height, 80px) + 12px); z-index: 2; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px 0; background: var(--pg-sheet); }
     .cg-field { font: inherit; font-size: 14px; height: 32px; padding: 0 8px; border: 1px solid var(--pg-line-strong); border-radius: 7px; background: transparent; color: inherit; }
     input.cg-field { width: 240px; }
+    select.cg-field { padding: 0 30px 0 10px; background: transparent var(--pg-select-caret) no-repeat right 8px center; background-size: 16px 16px; -webkit-appearance: none; appearance: none; cursor: pointer; }
+    select.cg-field:hover { border-color: var(--pg-ink); }
+    .dark-mode select.cg-field { background-image: var(--pg-select-caret-dark); }
     .cg-count { font-size: 13px; color: var(--pg-muted); font-variant-numeric: tabular-nums; }
     .cg-columns { flex-basis: 100%; display: grid; grid-template-columns: minmax(0, 1fr) repeat(4, 128px); gap: 4px; font-size: 12px; font-weight: 500; color: var(--pg-muted); padding: 8px 0; border-bottom: 1px solid var(--pg-line-strong); }
     .cg-columns__theme { text-align: center; }
@@ -771,7 +774,6 @@
     .cg-row__about { min-width: 0; }
     .cg-row__name { font-family: 'PT Mono', ui-monospace, monospace; font-size: 12px; color: var(--pg-ink); word-break: break-all; }
     .cg-row__meta { font-size: 12px; color: var(--pg-muted); margin-top: 2px; word-break: break-word; }
-    .cg-row__tier { color: var(--pg-ink, inherit); font-weight: 500; }
     .cg-row__blok { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
     .cg-row__use { font-size: 13px; line-height: 1.4; margin: 4px 0 0; }
     .cg-row__swatches { display: grid; grid-template-columns: repeat(4, 128px); gap: 4px; }

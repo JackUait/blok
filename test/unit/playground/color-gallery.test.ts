@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import tokens from '../../../scripts/design-tokens.json';
@@ -90,21 +92,6 @@ describe('Colors page', () => {
     expect(shadow?.style.boxShadow).toContain('rgb(56, 56, 54) 0px 0px 0px 1px');
   });
 
-  it('marks the tokens that live only on this page, and filters by where a token lives', () => {
-    renderColorGallery({ container, tokens: manifest, ramps });
-    const onlyHere = manifest.filter((token) => token.tier === 'playground');
-    const where = control(container, 'Where', HTMLSelectElement);
-
-    expect(onlyHere.length).toBeGreaterThan(0);
-    expect(container.querySelector(`[data-token="${onlyHere[0].name}"]`)?.textContent).toContain('Not in Blok CSS');
-    expect(container.querySelector('[data-token="--blok-text"]')?.textContent).not.toContain('Not in Blok CSS');
-
-    setInput(where, 'playground');
-    expect(visible(container)).toHaveLength(onlyHere.length);
-    setInput(where, 'blok');
-    expect(visible(container)).toHaveLength(manifest.length - onlyHere.length);
-  });
-
   it('labels a high-contrast value that equals the normal one "same as normal"', () => {
     const missing = manifest.find((token) => token.hcLight === token.light && token.hcDark === token.dark && token.light !== null && token.dark !== null && !isShadow(token.light));
 
@@ -177,5 +164,15 @@ describe('color value helpers', () => {
   it('tells a shadow from a color', () => {
     expect(isShadow('0 2px 4px #0f0f0f1a')).toBe(true);
     expect(isShadow('#2383e2')).toBe(false);
+  });
+
+  it('draws its dropdowns like the playground settings select, with the shared caret', () => {
+    const html = readFileSync(resolve(__dirname, '../../../index.html'), 'utf8');
+    const rule = html.slice(html.indexOf('select.cg-field {'), html.indexOf('}', html.indexOf('select.cg-field {')));
+
+    expect(rule).toContain('appearance: none');
+    expect(rule).toContain('var(--pg-select-caret)');
+    expect(rule).toMatch(/padding: 0 \d+px 0 \d+px/);
+    expect(html).toContain('.dark-mode select.cg-field');
   });
 });

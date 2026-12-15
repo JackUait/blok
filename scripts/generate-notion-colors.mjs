@@ -107,7 +107,7 @@ export const findMappedBlok = (files) => {
 
 /**
  * The manifest other tools read: every token with its values, the Blok tokens wired to it and its use text.
- * `tier` says where it lives: `blok` is in Blok's CSS, `playground` only on the design-system page.
+ * `tier` is always `blok`: dropped tokens are left out (scripts/notion-token-tiers.json).
  */
 export const buildManifest = (colors, mapped, uses, tiers) => colors.map((color) => ({
   name: color.name,
@@ -130,7 +130,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const usesPath = resolve(root, 'scripts/design-token-uses.json');
   const uses = existsSync(usesPath) ? JSON.parse(readFileSync(usesPath, 'utf8')) : {};
   const mapped = findMappedBlok(sourceFiles(resolve(root, 'src')).filter((file) => !file.endsWith('notion-colors.css')));
-  // USER 2026-12-15: CSS carries only what Blok uses or may need; the old palette and duplicates are gone.
+  // USER 2026-12-15: Blok carries only what it uses or may need; the rest is dropped.
   const tiers = JSON.parse(readFileSync(resolve(root, 'scripts/notion-token-tiers.json'), 'utf8'));
   const shipped = colors.filter((color) => tiers[color.name].tier === 'blok');
   const shown = colors.filter((color) => tiers[color.name].tier !== 'dropped');

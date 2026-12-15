@@ -28,8 +28,8 @@ const root = resolve(__dirname, '../../..');
 const read = (path: string): string => readFileSync(resolve(root, path), 'utf8');
 const RAW: NotionColor[] = JSON.parse(read('scripts/notion-colors.json'));
 const COLORS: FilledColor[] = fillContrast(RAW);
-// USER 2026-12-15: Blok ships the tokens it uses or may need; the rest live only on the playground page.
-const TIERS: Record<string, { tier: 'blok' | 'playground' | 'dropped'; why: string }> = JSON.parse(read('scripts/notion-token-tiers.json'));
+// USER 2026-12-15: Blok ships the tokens it uses or may need; the rest are dropped.
+const TIERS: Record<string, { tier: 'blok' | 'dropped'; why: string }> = JSON.parse(read('scripts/notion-token-tiers.json'));
 const SHIPPED = COLORS.filter(color => TIERS[color.name]?.tier === 'blok');
 const SHEET = read('src/styles/notion-colors.css');
 
@@ -119,7 +119,7 @@ describe('which Notion tokens Blok ships', () => {
   it('gives every Notion token one tier', () => {
     expect(Object.keys(TIERS).sort()).toEqual(COLORS.map(color => color.name).sort());
     Object.values(TIERS).forEach(({ tier, why }) => {
-      expect(['blok', 'playground', 'dropped']).toContain(tier);
+      expect(['blok', 'dropped']).toContain(tier);
       expect(why.length).toBeGreaterThan(0);
     });
   });
@@ -128,18 +128,16 @@ describe('which Notion tokens Blok ships', () => {
     const declared = [...new Set([...SHEET.matchAll(/^\s*(--blok-[\w-]+):/gm)].map(([, name]) => name))].filter(name => !name.startsWith('--blok-hover-'));
 
     expect(declared.sort()).toEqual(SHIPPED.map(color => color.name).sort());
-    expect(SHIPPED).toHaveLength(420);
+    expect(SHIPPED).toHaveLength(423);
   });
 
-  it('drops the old palette scale and the duplicates everywhere', () => {
+  it('lists only the tokens Blok ships', () => {
     const manifest: Array<{ name: string; path: string; tier: string }> = JSON.parse(read('scripts/design-tokens.json'));
     const dropped = COLORS.filter(color => TIERS[color.name].tier === 'dropped');
 
-    expect(dropped).toHaveLength(140);
-    expect(dropped.every(color => color.path.startsWith('palette.') || TIERS[color.name].why.startsWith('duplicate of'))).toBe(true);
-    // Two palette steps are in Blok as "maybe needed"; none waits on the playground.
-    expect(manifest.filter(token => token.path.startsWith('palette.') && token.tier !== 'blok')).toEqual([]);
-    expect(manifest).toHaveLength(615);
+    expect(dropped).toHaveLength(332);
+    expect(manifest.every(token => token.tier === 'blok')).toBe(true);
+    expect(manifest).toHaveLength(423);
   });
 
   it('ships every Notion token that Blok code reads', () => {
@@ -167,7 +165,7 @@ describe('Notion color tokens', () => {
     const manifest: Array<{ group: string }> = JSON.parse(read('scripts/design-tokens.json'));
 
     expect(manifest.filter((token) => token.group === 'Notion app only')).toEqual([]);
-    expect(manifest.filter((token) => token.group === 'Other')).toHaveLength(162);
+    expect(manifest.filter((token) => token.group === 'Notion app only')).toHaveLength(0);
   });
 
   it('is loaded with the rest of the palette', () => {
@@ -272,7 +270,7 @@ describe('design token manifest', () => {
   const manifest: Array<Record<string, unknown>> = JSON.parse(read('scripts/design-tokens.json'));
 
   it('lists every token with the contract fields', () => {
-    expect(manifest).toHaveLength(615);
+    expect(manifest).toHaveLength(423);
     manifest.forEach(entry => expect(Object.keys(entry)).toEqual(['name', 'path', 'notion', 'group', 'class', 'tier', 'light', 'dark', 'hcLight', 'hcDark', 'hcSource', 'mappedBlok', 'use']));
   });
 

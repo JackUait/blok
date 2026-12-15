@@ -580,8 +580,8 @@
   "why": "maybe: colors (unassigned role)"
  },
  "--blok-blue-icon-soft": {
-  "tier": "playground",
-  "why": "not needed: colors (app-only role)"
+  "tier": "dropped",
+  "why": "not needed, removed: colors (app-only role)"
  },
  "--blok-blue-icon-faint": {
   "tier": "blok",
@@ -596,8 +596,8 @@
   "why": "used by Blok"
  },
  "--blok-blue-icon-on-accent": {
-  "tier": "playground",
-  "why": "not needed: colors (app-only role)"
+  "tier": "dropped",
+  "why": "not needed, removed: colors (app-only role)"
  },
  "--blok-blue-icon-on-accent-soft": {
   "tier": "blok",
@@ -632,12 +632,12 @@
   "why": "used by Blok"
  },
  "--blok-blue-line-strong-overlay": {
-  "tier": "playground",
-  "why": "not needed: colors (app-only role)"
+  "tier": "dropped",
+  "why": "not needed, removed: colors (app-only role)"
  },
  "--blok-blue-fill-page": {
-  "tier": "playground",
-  "why": "not needed: colors (app-only role)"
+  "tier": "blok",
+  "why": "measured Notion job in COLOR-TOKENS.md; the same role is in Blok for every other color"
  },
  "--blok-blue-fill-soft": {
   "tier": "blok",
@@ -664,8 +664,8 @@
   "why": "used by Blok"
  },
  "--blok-blue-fill-soft-overlay": {
-  "tier": "playground",
-  "why": "not needed: colors (app-only role)"
+  "tier": "blok",
+  "why": "measured Notion job in COLOR-TOKENS.md; the same role is in Blok for every other color"
  },
  "--blok-blue-fill-strong-overlay": {
   "tier": "blok",
@@ -852,8 +852,8 @@
   "why": "maybe: database select/status tags"
  },
  "--blok-gray-icon-soft": {
-  "tier": "playground",
-  "why": "not needed: colors (app-only role)"
+  "tier": "dropped",
+  "why": "not needed, removed: colors (app-only role)"
  },
  "--blok-gray-icon-faint": {
   "tier": "blok",
@@ -916,8 +916,8 @@
   "why": "needed now: text & block colors / callout"
  },
  "--blok-gray-fill-strong": {
-  "tier": "playground",
-  "why": "not needed: colors (app-only role)"
+  "tier": "dropped",
+  "why": "not needed, removed: colors (app-only role)"
  },
  "--blok-gray-fill-raised": {
   "tier": "blok",
@@ -1532,8 +1532,8 @@
   "why": "maybe: colors (unassigned role)"
  },
  "--blok-red-icon-soft": {
-  "tier": "playground",
-  "why": "not needed: colors (app-only role)"
+  "tier": "dropped",
+  "why": "not needed, removed: colors (app-only role)"
  },
  "--blok-red-icon-faint": {
   "tier": "blok",
@@ -1588,8 +1588,8 @@
   "why": "maybe: colors (unassigned role)"
  },
  "--blok-red-fill-page": {
-  "tier": "playground",
-  "why": "not needed: colors (app-only role)"
+  "tier": "blok",
+  "why": "measured Notion job in COLOR-TOKENS.md; the same role is in Blok for every other color"
  },
  "--blok-red-fill-soft": {
   "tier": "blok",
@@ -1640,76 +1640,76 @@
   "why": "maybe: text & block colors"
  },
  "--blok-teal-text-faint": {
-  "tier": "playground",
-  "why": "not needed: colors (teal)"
+  "tier": "dropped",
+  "why": "not needed, removed: colors (teal)"
  },
  "--blok-teal-text-off": {
-  "tier": "playground",
-  "why": "not needed: colors (teal)"
+  "tier": "dropped",
+  "why": "not needed, removed: colors (teal)"
  },
  "--blok-teal-text-accent": {
   "tier": "blok",
   "why": "maybe: database board columns"
  },
  "--blok-teal-text-on-accent": {
-  "tier": "playground",
-  "why": "not needed: colors (teal)"
+  "tier": "dropped",
+  "why": "not needed, removed: colors (teal)"
  },
  "--blok-teal-text-on-accent-soft": {
-  "tier": "playground",
-  "why": "not needed: colors (teal)"
+  "tier": "dropped",
+  "why": "not needed, removed: colors (teal)"
  },
  "--blok-teal-text-off-overlay": {
-  "tier": "playground",
-  "why": "not needed: colors (teal)"
+  "tier": "dropped",
+  "why": "not needed, removed: colors (teal)"
  },
  "--blok-teal-icon": {
-  "tier": "playground",
-  "why": "not needed: colors (teal)"
+  "tier": "dropped",
+  "why": "not needed, removed: colors (teal)"
  },
  "--blok-teal-icon-soft": {
-  "tier": "playground",
-  "why": "not needed: colors (teal)"
+  "tier": "dropped",
+  "why": "not needed, removed: colors (teal)"
  },
  "--blok-teal-icon-faint": {
-  "tier": "playground",
-  "why": "not needed: colors (teal)"
+  "tier": "dropped",
+  "why": "not needed, removed: colors (teal)"
  },
  "--blok-teal-icon-off": {
-  "tier": "playground",
-  "why": "not needed: colors (teal)"
+  "tier": "dropped",
+  "why": "not needed, removed: colors (teal)"
  },
  "--blok-teal-icon-accent": {
   "tier": "blok",
   "why": "maybe: database number bar/ring"
  },
  "--blok-teal-icon-on-accent": {
-  "tier": "playground",
-  "why": "not needed: colors (teal)"
+  "tier": "dropped",
+  "why": "not needed, removed: colors (teal)"
  },
  "--blok-teal-icon-on-accent-soft": {
-  "tier": "playground",
-  "why": "not needed: colors (teal)"
+  "tier": "dropped",
+  "why": "not needed, removed: colors (teal)"
  },
  "--blok-teal-line": {
-  "tier": "playground",
-  "why": "not needed: colors (teal)"
+  "tier": "dropped",
+  "why": "not needed, removed: colors (teal)"
  },
  "--blok-teal-line-soft": {
-  "tier": "playground",
-  "why": "not needed: colors (teal)"
+  "tier": "dropped",
+  "why": "not needed, removed: colors (teal)"
  },
  "--blok-teal-line-on-accent": {
-  "tier": "playground",
-  "why": "not needed: colors (teal)"
+  "tier": "dropped",
+  "why": "not needed, removed: colors (teal)"
  },
  "--blok-teal-line-accent": {
-  "tier": "playground",
-  "why": "not needed: colors (teal)"
+  "tier": "dropped",
+  "why": "not needed, removed: colors (teal)"
  },
  "--blok-teal-line-strong": {
-  "tier": "playground",
-  "why": "not needed: colors (teal)"
+  "tier": "dropped",
+  "why": "not needed, removed: colors (teal)"
  },
  "--blok-teal-line-overlay": {
   "tier": "blok",
@@ -1720,20 +1720,20 @@
   "why": "maybe: database board columns"
  },
  "--blok-teal-line-strong-overlay": {
-  "tier": "playground",
-  "why": "not needed: colors (teal)"
+  "tier": "dropped",
+  "why": "not needed, removed: colors (teal)"
  },
  "--blok-teal-fill-page": {
-  "tier": "playground",
-  "why": "not needed: colors (teal)"
+  "tier": "dropped",
+  "why": "not needed, removed: colors (teal)"
  },
  "--blok-teal-fill-soft": {
   "tier": "blok",
   "why": "maybe: text & block colors / callout"
  },
  "--blok-teal-fill-strong": {
-  "tier": "playground",
-  "why": "not needed: colors (teal)"
+  "tier": "dropped",
+  "why": "not needed, removed: colors (teal)"
  },
  "--blok-teal-fill-raised": {
   "tier": "blok",
@@ -1744,28 +1744,28 @@
   "why": "maybe: database status dots"
  },
  "--blok-teal-fill-accent-soft": {
-  "tier": "playground",
-  "why": "not needed: colors (teal)"
+  "tier": "dropped",
+  "why": "not needed, removed: colors (teal)"
  },
  "--blok-teal-fill-page-overlay": {
   "tier": "blok",
   "why": "maybe: database board columns"
  },
  "--blok-teal-fill-soft-overlay": {
-  "tier": "playground",
-  "why": "not needed: colors (teal)"
+  "tier": "dropped",
+  "why": "not needed, removed: colors (teal)"
  },
  "--blok-teal-fill-strong-overlay": {
   "tier": "blok",
   "why": "maybe: database select/status tags"
  },
  "--blok-teal-fill-hover-overlay": {
-  "tier": "playground",
-  "why": "not needed: colors (teal)"
+  "tier": "dropped",
+  "why": "not needed, removed: colors (teal)"
  },
  "--blok-teal-fill-hover": {
-  "tier": "playground",
-  "why": "not needed: colors (teal)"
+  "tier": "dropped",
+  "why": "not needed, removed: colors (teal)"
  },
  "--blok-yellow-text": {
   "tier": "blok",
@@ -1804,8 +1804,8 @@
   "why": "maybe: colors (unassigned role)"
  },
  "--blok-yellow-icon-soft": {
-  "tier": "playground",
-  "why": "not needed: colors (app-only role)"
+  "tier": "dropped",
+  "why": "not needed, removed: colors (app-only role)"
  },
  "--blok-yellow-icon-faint": {
   "tier": "blok",
@@ -2040,8 +2040,8 @@
   "why": "used by Blok"
  },
  "--blok-primary-black": {
-  "tier": "playground",
-  "why": "not needed: app buttons"
+  "tier": "dropped",
+  "why": "not needed, removed: app buttons"
  },
  "--blok-page-title-placeholder-text-color": {
   "tier": "blok",
@@ -2068,16 +2068,16 @@
   "why": "maybe: emoji"
  },
  "--blok-sidebar-secondary-color": {
-  "tier": "playground",
-  "why": "not needed: workspace sidebar"
+  "tier": "dropped",
+  "why": "not needed, removed: workspace sidebar"
  },
  "--blok-sidebar-item-selected-fill": {
-  "tier": "playground",
-  "why": "not needed: workspace sidebar"
+  "tier": "dropped",
+  "why": "not needed, removed: workspace sidebar"
  },
  "--blok-sidebar-secondary-fill": {
-  "tier": "playground",
-  "why": "not needed: workspace sidebar"
+  "tier": "dropped",
+  "why": "not needed, removed: workspace sidebar"
  },
  "--blok-content-fill-clear": {
   "tier": "blok",
@@ -2104,8 +2104,8 @@
   "why": "used by Blok"
  },
  "--blok-popover-wax-paper-fill": {
-  "tier": "playground",
-  "why": "not needed: search modal"
+  "tier": "dropped",
+  "why": "not needed, removed: search modal"
  },
  "--blok-board-item-default-fill": {
   "tier": "blok",
@@ -2120,20 +2120,20 @@
   "why": "used by Blok"
  },
  "--blok-beige-banner-fill": {
-  "tier": "playground",
-  "why": "not needed: app banners"
+  "tier": "dropped",
+  "why": "not needed, removed: app banners"
  },
  "--blok-dark-banner-fill": {
-  "tier": "playground",
-  "why": "not needed: app banners"
+  "tier": "dropped",
+  "why": "not needed, removed: app banners"
  },
  "--blok-keyboard-done-bar-fill": {
-  "tier": "playground",
-  "why": "not needed: native mobile app"
+  "tier": "dropped",
+  "why": "not needed, removed: native mobile app"
  },
  "--blok-keyboard-action-bar-fill": {
-  "tier": "playground",
-  "why": "not needed: native mobile app"
+  "tier": "dropped",
+  "why": "not needed, removed: native mobile app"
  },
  "--blok-ui-user-avatar-inner-outline": {
   "tier": "blok",
@@ -2272,108 +2272,108 @@
   "why": "used by Blok"
  },
  "--blok-topbar-favorite": {
-  "tier": "playground",
-  "why": "not needed: app top bar"
+  "tier": "dropped",
+  "why": "not needed, removed: app top bar"
  },
  "--blok-home-empty-state-preview-join-button-fill": {
-  "tier": "playground",
-  "why": "not needed: home"
+  "tier": "dropped",
+  "why": "not needed, removed: home"
  },
  "--blok-home-empty-state-preview-calendar-indicator": {
-  "tier": "playground",
-  "why": "not needed: home"
+  "tier": "dropped",
+  "why": "not needed, removed: home"
  },
  "--blok-home-scroll-button-fill-base": {
   "tier": "dropped",
   "why": "duplicate of --blok-popover-fill"
  },
  "--blok-home-scroll-button-fill-pressed": {
-  "tier": "playground",
-  "why": "not needed: home"
+  "tier": "dropped",
+  "why": "not needed, removed: home"
  },
  "--blok-home-tile-fill": {
-  "tier": "playground",
-  "why": "not needed: home"
+  "tier": "dropped",
+  "why": "not needed, removed: home"
  },
  "--blok-home-cards-cover-photo-base": {
-  "tier": "playground",
-  "why": "not needed: home"
+  "tier": "dropped",
+  "why": "not needed, removed: home"
  },
  "--blok-home-cards-fill-base": {
-  "tier": "playground",
-  "why": "not needed: home"
+  "tier": "dropped",
+  "why": "not needed, removed: home"
  },
  "--blok-home-cards-fill-hovered": {
-  "tier": "playground",
-  "why": "not needed: home"
+  "tier": "dropped",
+  "why": "not needed, removed: home"
  },
  "--blok-home-cards-fill-pressed": {
-  "tier": "playground",
-  "why": "not needed: home"
+  "tier": "dropped",
+  "why": "not needed, removed: home"
  },
  "--blok-home-cards-template-card-fill-base": {
-  "tier": "playground",
-  "why": "not needed: home"
+  "tier": "dropped",
+  "why": "not needed, removed: home"
  },
  "--blok-home-cards-template-card-fill-hovered": {
-  "tier": "playground",
-  "why": "not needed: home"
+  "tier": "dropped",
+  "why": "not needed, removed: home"
  },
  "--blok-home-cards-template-card-fill-pressed": {
-  "tier": "playground",
-  "why": "not needed: home"
+  "tier": "dropped",
+  "why": "not needed, removed: home"
  },
  "--blok-personal-home-fill-phone": {
-  "tier": "playground",
-  "why": "not needed: home"
+  "tier": "dropped",
+  "why": "not needed, removed: home"
  },
  "--blok-sites-page-preview-windows-chrome-bar": {
-  "tier": "playground",
-  "why": "not needed: sites / publishing"
+  "tier": "dropped",
+  "why": "not needed, removed: sites / publishing"
  },
  "--blok-seo-preview-title": {
-  "tier": "playground",
-  "why": "not needed: sites / publishing"
+  "tier": "dropped",
+  "why": "not needed, removed: sites / publishing"
  },
  "--blok-sites-builder-fill": {
-  "tier": "playground",
-  "why": "not needed: sites / publishing"
+  "tier": "dropped",
+  "why": "not needed, removed: sites / publishing"
  },
  "--blok-sites-instruction-step": {
-  "tier": "playground",
-  "why": "not needed: sites / publishing"
+  "tier": "dropped",
+  "why": "not needed, removed: sites / publishing"
  },
  "--blok-select-light-gray-30": {
-  "tier": "playground",
-  "why": "not needed: settings"
+  "tier": "dropped",
+  "why": "not needed, removed: settings"
  },
  "--blok-select-light-gray-50": {
-  "tier": "playground",
-  "why": "not needed: settings"
+  "tier": "dropped",
+  "why": "not needed, removed: settings"
  },
  "--blok-select-light-gray-100": {
-  "tier": "playground",
-  "why": "not needed: settings"
+  "tier": "dropped",
+  "why": "not needed, removed: settings"
  },
  "--blok-select-light-gray-200": {
-  "tier": "playground",
-  "why": "not needed: settings"
+  "tier": "dropped",
+  "why": "not needed, removed: settings"
  },
  "--blok-select-light-gray-300": {
-  "tier": "playground",
-  "why": "not needed: settings"
+  "tier": "dropped",
+  "why": "not needed, removed: settings"
  },
  "--blok-select-light-gray-400": {
-  "tier": "playground",
-  "why": "not needed: settings"
+  "tier": "dropped",
+  "why": "not needed, removed: settings"
  },
  "--blok-select-light-gray-500": {
-  "tier": "playground",
-  "why": "not needed: settings"
+  "tier": "dropped",
+  "why": "not needed, removed: settings"
  },
  "--blok-select-light-gray-700": {
-  "tier": "playground",
-  "why": "not needed: settings"
+  "tier": "dropped",
+  "why": "not needed, removed: settings"
  },
  "--blok-equation-temporary-placeholder-fill": {
   "tier": "blok",
@@ -2388,464 +2388,464 @@
   "why": "needed now: find in page"
  },
  "--blok-marketplace-star-default": {
-  "tier": "playground",
-  "why": "not needed: marketplace"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace"
  },
  "--blok-marketplace-star-selected": {
-  "tier": "playground",
-  "why": "not needed: marketplace"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace"
  },
  "--blok-pill-yellow-fill": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-blue-fill": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-red-fill": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-white-fill": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-yellow-line": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-blue-line": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-red-line": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-white-line": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-yellow-icon": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-blue-icon": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-red-icon": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-white-icon": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-yellow-outline": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-blue-outline": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-red-outline": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-white-outline": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-yellow-fill-hover": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-blue-fill-hover": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-red-fill-hover": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-white-fill-hover": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-yellow-line-hover": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-blue-line-hover": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-red-line-hover": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-white-line-hover": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-yellow-text-hover": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-blue-text-hover": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-red-text-hover": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-white-text-hover": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-yellow-fill-pressed": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-blue-fill-pressed": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-red-fill-pressed": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-white-fill-pressed": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-yellow-line-pressed": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-blue-line-pressed": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-red-line-pressed": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-white-line-pressed": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-yellow-fill-selected": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-blue-fill-selected": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-red-fill-selected": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-white-fill-selected": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-yellow-line-selected": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-blue-line-selected": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-red-line-selected": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-white-line-selected": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-yellow-fill-selected-hover": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-blue-fill-selected-hover": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-red-fill-selected-hover": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-white-fill-selected-hover": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-yellow-line-selected-hover": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-blue-line-selected-hover": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-red-line-selected-hover": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-white-line-selected-hover": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-yellow-fill-selected-pressed": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-blue-fill-selected-pressed": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-red-fill-selected-pressed": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-white-fill-selected-pressed": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-yellow-line-selected-pressed": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-blue-line-selected-pressed": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-red-line-selected-pressed": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-pill-white-line-selected-pressed": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-topic-red-text-hover": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-topic-yellow-text-hover": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-topic-blue-text-hover": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-topic-white-text-hover": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-topic-red-text-pressed": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-topic-yellow-text-pressed": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-topic-blue-text-pressed": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-topic-white-text-pressed": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-topic-red-text-dropdown-view-all": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-topic-yellow-text-dropdown-view-all": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-topic-blue-text-dropdown-view-all": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-topic-white-text-dropdown-view-all": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-editorial-illustration-red": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-editorial-illustration-yellow": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-editorial-illustration-blue": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-editorial-illustration-white": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-editorial-red-icon": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-editorial-yellow-icon": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-editorial-blue-icon": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-editorial-white-icon": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-editorial-red-line": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-editorial-yellow-line": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-editorial-blue-line": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-editorial-white-line": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-editorial-red-line-hover": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-editorial-yellow-line-hover": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-editorial-blue-line-hover": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-editorial-white-line-hover": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-editorial-red-line-pressed": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-editorial-yellow-line-pressed": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-editorial-blue-line-pressed": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-editorial-white-line-pressed": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-editorial-red-fill": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-editorial-yellow-fill": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-editorial-blue-fill": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-editorial-white-fill": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-editorial-red-fill-hover": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-editorial-yellow-fill-hover": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-editorial-blue-fill-hover": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-editorial-white-fill-hover": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-editorial-red-fill-pressed": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-editorial-yellow-fill-pressed": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-editorial-blue-fill-pressed": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-editorial-white-fill-pressed": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-editorial-red-illustration": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-editorial-yellow-illustration": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-editorial-blue-illustration": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-marketplace-editorial-white-illustration": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-creator-profile-in-review-text": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-creator-profile-in-review-hover-text": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-creator-profile-in-review-fill": {
-  "tier": "playground",
-  "why": "not needed: marketplace / templates"
+  "tier": "dropped",
+  "why": "not needed, removed: marketplace / templates"
  },
  "--blok-shadow-color": {
   "tier": "blok",
   "why": "maybe: shadows"
  },
  "--blok-bottom-action-bar-shadow": {
-  "tier": "playground",
-  "why": "not needed: native mobile app"
+  "tier": "dropped",
+  "why": "not needed, removed: native mobile app"
  },
  "--blok-button-box-shadow": {
   "tier": "blok",
@@ -2868,32 +2868,32 @@
   "why": "needed now: focus rings"
  },
  "--blok-topbar-android-shadow": {
-  "tier": "playground",
-  "why": "not needed: native mobile app"
+  "tier": "dropped",
+  "why": "not needed, removed: native mobile app"
  },
  "--blok-topbar-android-shadow-collapsed": {
-  "tier": "playground",
-  "why": "not needed: native mobile app"
+  "tier": "dropped",
+  "why": "not needed, removed: native mobile app"
  },
  "--blok-home-scroll-button-shadow": {
-  "tier": "playground",
-  "why": "not needed: home"
+  "tier": "dropped",
+  "why": "not needed, removed: home"
  },
  "--blok-home-shadow-card-base": {
-  "tier": "playground",
-  "why": "not needed: home"
+  "tier": "dropped",
+  "why": "not needed, removed: home"
  },
  "--blok-home-shadow-card-hovered": {
-  "tier": "playground",
-  "why": "not needed: home"
+  "tier": "dropped",
+  "why": "not needed, removed: home"
  },
  "--blok-home-shadow-template-card-base": {
-  "tier": "playground",
-  "why": "not needed: home"
+  "tier": "dropped",
+  "why": "not needed, removed: home"
  },
  "--blok-home-shadow-template-card-hovered": {
-  "tier": "playground",
-  "why": "not needed: home"
+  "tier": "dropped",
+  "why": "not needed, removed: home"
  },
  "--blok-focused-shadow": {
   "tier": "blok",
@@ -2952,24 +2952,24 @@
   "why": "maybe: shadows"
  },
  "--blok-ai-chat-button-unselected": {
-  "tier": "playground",
-  "why": "not needed: AI chat app"
+  "tier": "dropped",
+  "why": "not needed, removed: AI chat app"
  },
  "--blok-ai-chat-button-unselected-hover": {
-  "tier": "playground",
-  "why": "not needed: AI chat app"
+  "tier": "dropped",
+  "why": "not needed, removed: AI chat app"
  },
  "--blok-ai-chat-button-selected": {
-  "tier": "playground",
-  "why": "not needed: AI chat app"
+  "tier": "dropped",
+  "why": "not needed, removed: AI chat app"
  },
  "--blok-ai-chat-button-selected-hover": {
-  "tier": "playground",
-  "why": "not needed: AI chat app"
+  "tier": "dropped",
+  "why": "not needed, removed: AI chat app"
  },
  "--blok-ai-chat-button-pressed": {
-  "tier": "playground",
-  "why": "not needed: AI chat app"
+  "tier": "dropped",
+  "why": "not needed, removed: AI chat app"
  },
  "--blok-state-hover": {
   "tier": "blok",
@@ -2980,12 +2980,12 @@
   "why": "maybe: hover/press"
  },
  "--blok-glass-page": {
-  "tier": "playground",
-  "why": "not needed: app glass surfaces"
+  "tier": "dropped",
+  "why": "not needed, removed: app glass surfaces"
  },
  "--blok-glass-wash": {
-  "tier": "playground",
-  "why": "not needed: app glass surfaces"
+  "tier": "dropped",
+  "why": "not needed, removed: app glass surfaces"
  },
  "--blok-popup-overlay-fill": {
   "tier": "blok",

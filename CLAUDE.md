@@ -210,7 +210,7 @@ The law applies to **tags and downstream parsing too**, not just attributes:
 - Only comment where logic isn't self-evident
 
 ### Color tokens
-Every color comes from a token. Blok uses Notion's system: 420 of Notion's 755 tokens are in Blok's CSS, each with light, dark and high contrast values. 195 more live only on the playground's Colors page; the tier of each is in `scripts/notion-token-tiers.json`.
+Every color comes from a token. Blok uses Notion's system: 423 of Notion's 755 tokens, each with light, dark and high contrast values. The tier of each, with the reason, is in `scripts/notion-token-tiers.json`.
 
 - Names read `--blok-[color]-[part]-[strength]-[state]-[overlay]`. Pick by job: find the job in `src/styles/COLOR-TOKENS.md`, take its token. A colored part takes the same role in its color.
 - Never write a raw color outside the token sheets. `test/unit/architecture/raw-color-law.test.ts` fails on a new hex, `rgb()`, `hsl()` or `oklch()` in a CSS declaration or a Tailwind `[...]` class. Its per-file budget only goes down. A new token sheet goes in its `TOKEN_SHEETS`.

@@ -784,8 +784,8 @@
   --blok-dnd-drop-indicator-lead-bg: #dcdcda;
   --blok-dnd-drop-indicator-thickness: 4px;
   --blok-dnd-drop-indicator-thickness-vertical: 4px;
-  --blok-dnd-drop-indicator-overhang: 8px;
-  --blok-dnd-drop-indicator-side-offset: 6px;
+  --blok-dnd-drop-indicator-overhang: 6px;
+  --blok-dnd-drop-indicator-side-offset: 12px;
   --blok-dnd-drop-parent-bg: rgba(35, 131, 226, 0.07);
   --blok-dnd-drop-into-bg: rgba(35, 131, 226, 0.14);
   --blok-dnd-drop-parent-bleed: 6px;

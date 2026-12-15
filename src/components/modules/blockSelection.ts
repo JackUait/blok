@@ -97,6 +97,7 @@ const BLOCK_HOLDER_SELECTOR = `[${DATA_ATTR.element}]`;
 
 const HEADER_TOOL_NAME = 'header';
 const DIVIDER_TOOL_NAME = 'divider';
+const QUOTE_TOOL_NAME = 'quote';
 const TAB_TOOL_NAME = 'tab';
 
 /** Top-level tags that already make their own block in the copied HTML. */
@@ -669,7 +670,7 @@ export class BlockSelection extends Module {
      * a single nested list per depth. Non-list blocks keep the sanitize path.
      */
     const htmlBlocks = this.withoutTableCellBlocks(copiedBlocks);
-    // Each copied toggle, toggle heading and callout writes its children inside its own element.
+    // Each copied toggle, toggle heading, callout and quote writes its children inside its own element.
     const containerOf = this.clipboardContainerResolver(htmlBlocks.filter((block) => !links.has(block)));
     const segments = this.groupBlocksForClipboard(htmlBlocks, (a, b) => containerOf(a) === containerOf(b));
     const bodies = new Map<string, HTMLElement>();
@@ -986,6 +987,7 @@ export class BlockSelection extends Module {
   private isClipboardContainer(block: Block): boolean {
     return block.name === TOGGLE_TOOL_NAME
       || block.name === CALLOUT_TOOL_NAME
+      || (block.name === QUOTE_TOOL_NAME && block.contentIds.length > 0)
       || (block.name === HEADER_TOOL_NAME && block.preservedData.isToggleable === true);
   }
 
@@ -1011,7 +1013,8 @@ export class BlockSelection extends Module {
   }
 
   /**
-   * Write a toggle or toggle heading as `<details>` and a callout as `<aside>`.
+   * Write a toggle or toggle heading as `<details>`, a callout as `<aside>`,
+   * and a quote with children as `<blockquote>` with its text first.
    * The callout's emoji is left out: the html has no place for it.
    * @param block - the container block
    * @param target - the element receiving it
@@ -1024,6 +1027,15 @@ export class BlockSelection extends Module {
     }
 
     const data = parts?.get(block)?.data ?? block.preservedData;
+
+    // Paste reads the text before the first child block as the quote's own text.
+    if (block.name === QUOTE_TOOL_NAME) {
+      const quote = $.make('blockquote');
+
+      quote.innerHTML = clean(typeof data.text === 'string' ? data.text : '', this.sanitizerConfig);
+
+      return target.appendChild(quote);
+    }
     const details = $.make('details');
     const summary = $.make('summary');
     const text = clean(typeof data.text === 'string' ? data.text : '', this.sanitizerConfig);

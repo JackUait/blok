@@ -44,13 +44,15 @@ interface PasteMocks {
 interface ToolCall {
   tool: string;
   html: string;
+  /** Index of the call that made this block's parent, or null at the top. */
+  parent: number | null;
 }
 
 const pasteHtml = async (html: string): Promise<ToolCall[]> => {
   const mocks: PasteMocks = {
     BlockManager: {
       currentBlock: { tool: { isDefault: true }, isEmpty: true },
-      paste: vi.fn().mockReturnValue({ id: 'block-id' }),
+      paste: vi.fn((): { id: string } => ({ id: `block-${mocks.BlockManager.paste.mock.calls.length - 1}` })),
       insert: vi.fn(),
       setCurrentBlockByChildNode: vi.fn(),
       setBlockParent: vi.fn(),
@@ -100,9 +102,15 @@ const pasteHtml = async (html: string): Promise<ToolCall[]> => {
   await paste.prepare();
   await paste.processText(html, true);
 
-  return mocks.BlockManager.paste.mock.calls.map(([tool, event]) => ({
+  const parents = new Map(mocks.BlockManager.setBlockParent.mock.calls.map(([block, parentId]) => [
+    (block as { id: string }).id,
+    typeof parentId === 'string' ? Number(parentId.replace('block-', '')) : null,
+  ]));
+
+  return mocks.BlockManager.paste.mock.calls.map(([tool, event], index) => ({
     tool: typeof tool === 'string' ? tool : (tool as { name: string }).name,
     html: ((event as CustomEvent).detail as { data: HTMLElement }).data.outerHTML,
+    parent: parents.get(`block-${index}`) ?? null,
   }));
 };
 
@@ -176,5 +184,41 @@ describe('paste: lists inside blockquotes are split out instead of flattened', (
     const levels = listCalls.map((call) => /aria-level="(\d)"/.exec(call.html)?.[1]);
 
     expect(levels).toEqual(['1', '2']);
+  });
+});
+
+describe('paste: a blockquote whose text comes before its blocks keeps them as its children', () => {
+  // Blok copies a quote with nested lines as `<blockquote>text<p>child</p></blockquote>`.
+  it('makes the blocks after the quote text children of the quote', async () => {
+    const calls = await pasteHtml(
+      '<blockquote>A quote<p>Child</p><ul><li>item</li></ul></blockquote><p>After</p>'
+    );
+
+    expect(calls.map((call) => [call.tool, call.parent])).toEqual([
+      ['quote', null],
+      ['paragraph', 0],
+      ['list', 0],
+      ['paragraph', null],
+    ]);
+    expect(calls[0].html).toBe('<blockquote>A quote</blockquote>');
+    expect(calls[1].html).toContain('Child');
+    expect(calls[2].html).toContain('item');
+  });
+
+  it('nests a quote child of a quote child under it', async () => {
+    const calls = await pasteHtml('<blockquote>Outer<blockquote>Inner<p>Deep</p></blockquote></blockquote>');
+
+    expect(calls.map((call) => [call.tool, call.parent])).toEqual([
+      ['quote', null],
+      ['quote', 0],
+      ['paragraph', 1],
+    ]);
+    expect(calls[1].html).toBe('<blockquote>Inner</blockquote>');
+  });
+
+  it('still joins a quote whose text is all in paragraphs into one quote', async () => {
+    const calls = await pasteHtml('<blockquote><p>first</p><p>second</p></blockquote>');
+
+    expect(calls.map((call) => [call.tool, call.parent])).toEqual([['quote', null]]);
   });
 });

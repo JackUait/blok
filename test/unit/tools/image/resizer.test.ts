@@ -188,7 +188,8 @@ describe('attachResizeHandle', () => {
     handle.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 725, bubbles: true }));
     handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 725, bubbles: true }));
 
-    expect(updates[0]).toBe(50);
+    // 450 snaps to Notion's 416 (432 - 16): of the 900 content box, not the 1000 box.
+    expect(updates[0]).toBe(46.22);
     detach();
     parent.remove();
   });

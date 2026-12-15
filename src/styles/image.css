@@ -280,8 +280,9 @@
 [data-blok-tool="image"] .blok-image-inner[data-full-width] [data-role="resize-handle"]:not([data-edge="bottom"]) {
   height: var(--blok-image-crop-height);
 }
+/* Hidden, not removed: tone-sampler reads every handle's box. */
 [data-blok-tool="image"] .blok-image-inner:not([data-full-width]) [data-role="resize-handle"][data-edge="bottom"] {
-  display: none;
+  visibility: hidden;
 }
 [data-blok-tool="image"] .blok-image-inner:hover [data-role="resize-handle"],
 [data-blok-selected="true"] > [data-blok-element-content] > [data-blok-tool="image"] [data-role="resize-handle"],

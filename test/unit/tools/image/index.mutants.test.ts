@@ -2476,12 +2476,12 @@ const minWidthOf = (opts: ResizeOptions): number | undefined =>
   (typeof opts.minWidthPx === 'function' ? opts.minWidthPx() : opts.minWidthPx);
 
 describe('ImageTool — resize handles', () => {
-  it('hangs one handle on each side of the figure', () => {
+  it('hangs one handle on each side of the figure, and the full-width bottom one', () => {
     const tool = new ImageTool(createOptions({ url: 'u' }));
     const root = tool.render();
     const handles = [...root.querySelectorAll('[data-role="resize-handle"]')];
 
-    expect(handles.map((h) => h.getAttribute('data-edge'))).toStrictEqual(['left', 'right']);
+    expect(handles.map((h) => h.getAttribute('data-edge'))).toStrictEqual(['left', 'right', 'bottom']);
     expect(handles.every((h) => h.parentElement === root.querySelector('.blok-image-inner'))).toBe(true);
   });
 

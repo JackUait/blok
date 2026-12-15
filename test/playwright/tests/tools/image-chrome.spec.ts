@@ -270,7 +270,7 @@ test('dragging a handle past the column makes the picture page wide, cropped 320
 
   await page.mouse.move(handle.x + handle.width / 2, y);
   await page.mouse.down();
-  await page.mouse.move(editor.x + editor.width + 200, y, { steps: 8 });
+  await page.mouse.move(editor.x + editor.width - 4, y, { steps: 8 });
   await page.mouse.up();
 
   const wide = await box(figure(page), 'figure');

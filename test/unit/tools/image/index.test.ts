@@ -3712,6 +3712,8 @@ describe('ImageTool — full width', () => {
     expect(figure.hasAttribute('data-full-width')).toBe(true);
     expect(figure.style.getPropertyValue('--blok-image-crop-height')).toBe('320px');
     expect(figure.style.width).toBe('');
+    // renderImage's inline zero margin would pin it in the column.
+    expect(figure.style.margin).toBe('');
   });
 
   it('goes full width when dragged within a step of the page width, and saves it', () => {

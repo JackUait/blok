@@ -1,8 +1,8 @@
 import { DATA_ATTR } from '../../components/constants/data-attributes';
-import { getElementDirection } from '../../components/utils/direction';
 
-const BLEED_START = '--_blok-image-bleed-start';
-const BLEED_END = '--_blok-image-bleed-end';
+// Physical sides: the figure's margin is written left/right, which holds in RTL too.
+const BLEED_START = '--_blok-image-bleed-left';
+const BLEED_END = '--_blok-image-bleed-right';
 /** Notion keeps a full-width picture 8px in from the page's edges. */
 const PAGE_INSET_PX = 8;
 
@@ -14,6 +14,8 @@ export const FULL_WIDTH_MAX_HEIGHT_PX = 930;
 /** Marks a figure as full width (image.css draws it) and sets its crop height. */
 export const showFullWidth = (figure: HTMLElement, on: boolean, height: number | undefined): void => {
   figure.toggleAttribute('data-full-width', on);
+  // renderImage zeroes the margin inline; image.css draws the full-width one.
+  figure.style.margin = on ? '' : '0';
   if (on) {
     figure.style.setProperty('--blok-image-crop-height', `${height ?? FULL_WIDTH_HEIGHT_PX}px`);
   } else {
@@ -28,7 +30,7 @@ const editorOf = (root: HTMLElement): HTMLElement | null => {
   return editor instanceof HTMLElement && editor.hasAttribute(DATA_ATTR.redactor) ? editor : null;
 };
 
-/** How far a full-width picture reaches past the tool root's content box, on each inline side. */
+/** How far a full-width picture reaches past the tool root's content box: start is the left side, end the right. */
 const reach = (root: HTMLElement): { start: number; end: number } | null => {
   const editor = editorOf(root);
 
@@ -40,9 +42,7 @@ const reach = (root: HTMLElement): { start: number; end: number } | null => {
   const page = editor.getBoundingClientRect();
   const left = box.left + (parseFloat(style.paddingLeft) || 0) - page.left - PAGE_INSET_PX;
   const right = page.right - box.right + (parseFloat(style.paddingRight) || 0) - PAGE_INSET_PX;
-  const [start, end] = getElementDirection(root) === 'rtl' ? [right, left] : [left, right];
-
-  return { start: Math.max(0, start), end: Math.max(0, end) };
+  return { start: Math.max(0, left), end: Math.max(0, right) };
 };
 
 /** The width a full-width picture takes, or undefined where it cannot leave its column. */

@@ -274,7 +274,7 @@ test('dragging a handle past the column makes the picture page wide, cropped 320
   await page.mouse.up();
 
   const wide = await box(figure(page), 'figure');
-  const picture = await box(figure(page).locator('img'), 'picture');
+  const picture = await box(figure(page).locator('[data-blok-block-context-menu]').first(), 'picture');
 
   expect(wide.width).toBeGreaterThan(column.width);
   // Notion keeps the picture 8px in from the page's edges.

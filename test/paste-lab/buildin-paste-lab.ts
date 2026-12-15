@@ -9,7 +9,7 @@ import { resolve } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { pasteCase, warmUp } from '../unit/components/modules/paste/paste-lab/harness';
-import type { LabCase } from '../unit/components/modules/paste/paste-lab/harness';
+import type { PasteLabCase as LabCase } from '../unit/components/modules/paste/paste-lab/harness';
 
 interface Row extends LabCase {
   causes: string[];
@@ -49,7 +49,7 @@ export const describeChunk = (chunk: number): void => describe(`BuildIn paste eq
 
     run(name, async () => {
       const result = await pasteCase(row);
-      const found = { diffs: result.diffs, invariants: result.invariantFailures };
+      const found = { diffs: result.diffs, invariants: result.invariants };
 
       expect(found, JSON.stringify(found)).toEqual({ diffs: [], invariants: [] });
     }, 30_000);

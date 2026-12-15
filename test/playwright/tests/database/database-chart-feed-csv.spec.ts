@@ -428,12 +428,13 @@ test.describe('feed view', () => {
     test('fades the selected database block\'s tint in over 200ms', async ({ page }) => {
       await openMenu(page);
       await expect(holder(page)).toHaveAttribute('data-blok-selected', 'true');
+      // A database draws one plate per part (title row, view), so each part fades.
       const fades = await holder(page).evaluate((el) => el.getAnimations({ subtree: true })
         .filter((animation) => (animation.effect as KeyframeEffect | null)?.pseudoElement === '::after'
-          && (animation.effect as KeyframeEffect | null)?.target?.parentElement === el)
+          && (animation.effect as KeyframeEffect | null)?.target?.hasAttribute('data-blok-plate-part') === true)
         .map((animation) => animation.effect?.getTiming().duration));
 
-      expect(fades).toEqual([200]);
+      expect(fades).toEqual([200, 200]);
     });
 
     // Round 67 and Round 68: Lock rebuilds the open menu as the locked one, which has no Lock row.

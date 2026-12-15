@@ -59,6 +59,40 @@ describe('Notion color overrides', () => {
   });
 });
 
+describe('dark theme scope', () => {
+  const sheet = buildCss([
+    { name: '--blok-text', light: '#2c2c2b', dark: '#f0efed', hcLight: '#202020', hcDark: '#f9f8f7' },
+    { name: '--blok-fill-page', light: '#fff', dark: '#191919', hcLight: '#fff', hcDark: '#191919' },
+  ]);
+  const blocks = sheet.split('}\n');
+  const after = (marker: string): string[] => blocks.filter((block) => block.includes(marker));
+
+  it('gives a subtree marked dark the dark values in every page theme', () => {
+    const [normal] = after('[data-blok-theme-scope="dark"])').filter((block) => !block.includes('contrast'));
+
+    expect(normal).toContain('--blok-text: #f0efed;');
+    expect(normal).toContain('--blok-fill-page: #191919;');
+    expect(normal).toContain('--blok-hover-dir: 1;');
+  });
+
+  it('gives it the dark high contrast values under high contrast, and only where they differ', () => {
+    const contrast = after('[data-blok-theme-scope="dark"])').filter((block) => block.includes('contrast'));
+
+    expect(contrast.length).toBeGreaterThan(0);
+    contrast.forEach((block) => {
+      expect(block).toContain('--blok-text: #f9f8f7;');
+      expect(block).not.toContain('--blok-fill-page:');
+    });
+  });
+
+  it('comes after every page theme rule, so it wins on the same element', () => {
+    const firstScoped = sheet.indexOf('[data-blok-theme-scope="dark"]');
+    const lastTheme = sheet.lastIndexOf(':root:not([data-blok-theme="light"]):not([data-blok-contrast="normal"])');
+
+    expect(firstScoped).toBeGreaterThan(lastTheme);
+  });
+});
+
 describe('Blok-own color tokens', () => {
   it('gives each one a high contrast value, derived when none is given', () => {
     const [token] = buildOwnTokens([{ name: '--blok-blue-line-focus', reason: 'focus ring', light: '#2383e2', dark: '#4c9fff' }], [base('--blok-blue-line-accent', '#2783de', '#2783de')]);

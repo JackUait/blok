@@ -212,7 +212,8 @@ describe('Notion color tokens', () => {
     const hcLight = SHIPPED.filter(color => color.hcLight !== null && color.hcLight !== color.light).length;
     const hcDark = SHIPPED.filter(color => color.hcDark !== null && color.hcDark !== color.dark).length;
 
-    expect(declarations('--blok-text', SHEET)).toHaveLength(3 + 4 * 2);
+    // 3 theme blocks, 4 high contrast pairs, then the dark scope: normal and 2 high contrast.
+    expect(declarations('--blok-text', SHEET)).toHaveLength(3 + 4 * 2 + 3);
     expect(hcLight).toBeGreaterThan(0);
     expect(hcDark).toBeGreaterThan(0);
   });

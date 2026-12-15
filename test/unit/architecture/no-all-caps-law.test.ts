@@ -147,7 +147,7 @@ describe('no all-caps law', () => {
 /** Words that are written in capitals in their own language. */
 const ACRONYMS = new Set([
   // Latin script.
-  'ABD', 'ABŞ', 'ACL', 'AI', 'AMER', 'APAC', 'API', 'AS', 'ASCII', 'ASP', 'ASV', 'AVIF', 'AWS', 'BCP', 'BUJ',
+  'ABD', 'ABŞ', 'ACL', 'AI', 'AMER', 'APAC', 'API', 'ARIA', 'AS', 'ASCII', 'ASP', 'ASV', 'AVIF', 'AWS', 'BCP', 'BUJ',
   'C0', 'C1', 'CCITT', 'CDN', 'CJK', 'CMD', 'CMYK', 'CN', 'COOP', 'CORS', 'CRDT', 'CSP', 'CSS', 'CSV',
   'DEL', 'DELETE', 'DFS', 'DI', 'DIY', 'DNS', 'DOM', 'DTO', 'DUK', 'EAE', 'EMEA', 'ESC', 'F10', 'F2', 'F3',
   'FAQ', 'FFFD', 'FR', 'GCS', 'GET', 'GFM', 'GIF', 'GTM', 'GYIK', 'H1', 'H5', 'H6', 'HEX', 'HMAC', 'HOC',

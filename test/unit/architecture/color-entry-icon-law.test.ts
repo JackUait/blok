@@ -31,6 +31,7 @@ const SITES: Record<string, Site> = {
   'src/tools/table/table-cell-color-picker.ts': { inherits: 'wraps the picker element; the two table menus build the entry' },
   'src/tools/paragraph/index.ts': { inherits: 'buildBlockColorTunes builds the entry' },
   'src/tools/header/index.ts': { inherits: 'buildBlockColorTunes builds the entry' },
+  'src/tools/list/index.ts': { inherits: 'buildBlockColorTunes builds the entry' },
   'src/tools/toggle/index.ts': { inherits: 'buildBlockColorTunes builds the entry' },
   'src/tools/page/index.ts': { inherits: 'buildBlockColorTunes builds the entry' },
   'src/tools/table-of-contents/index.ts': { inherits: 'buildBlockColorTunes builds the entry' },

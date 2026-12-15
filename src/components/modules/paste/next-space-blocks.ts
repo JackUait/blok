@@ -21,17 +21,18 @@
  * which the two-pass `BlokDataHandler` builder turns into a nested block tree.
  */
 
-import { COLOR_PRESETS } from '../../shared/color-presets';
+import { COLOR_PRESETS, colorVarName } from '../../shared/color-presets';
+import {
+  DATE_MENTION_ATTR,
+  DATE_MENTION_FORMAT_ATTR,
+  DATE_MENTION_TIME_FORMAT_ATTR,
+  storedDateLabel,
+} from '../../../shared/date-mention';
+import { EQUATION_SOURCE_ATTR } from '../../../shared/equation-mark';
+import { safeHref } from '../../../shared/sanitize-url';
 import { DEFAULT_EMOJI } from '../../../tools/callout/constants';
 import { DEFAULT_LANGUAGE, LANGUAGES } from '../../../tools/code/constants';
 import { matchEmbedService } from '../../../tools/link/registry';
-
-// NOTE: notion-blocks-v3 also uses `colorVarName` for its inline <mark> colour
-// styling. buildin's captured clipboard carries no inline colour marks (every
-// enhancer is `{}`), so the plain-text mapping does not need it — wire it in
-// alongside the TODO(inline-marks) work in `segmentsToHtml` once formatted
-// content is captured. (Block-level callout colours ARE handled, via
-// `normalizeBuildinColor` below.)
 
 export { NEXT_SPACE_MIMES } from './constants';
 
@@ -510,32 +511,139 @@ function safeJsonParse(json: string): unknown {
 /**
  * Convert a buildin `segments` array into Blok inline HTML.
  *
- * The captured fixture has NO inline formatting — every `segment.enhancer` is
- * `{}` — so this currently joins the HTML-escaped `text` of each segment, which
- * is correct and lossless for plain text.
- *
  * Soft line breaks (Shift+Enter) are carried as literal `\n` characters in the
  * segment text. A raw newline collapses to a single space when assigned as
- * innerHTML, so each is converted to a `<br>` — otherwise multi-line text
- * flattens onto one line on paste. (Code blocks keep their real newlines: they
- * read segment text via {@link plainText}, not this function.)
- *
- * EXTENSION POINT: inline marks (bold / italic / link / colour) live in
- * `segment.enhancer`; to render them, branch here on the enhancer's keys and
- * wrap the escaped text accordingly (mirroring notion-blocks-v3's `segmentHtml`).
- * TODO(inline-marks): the enhancer key vocabulary is unknown until a FORMATTED
- * buildin clipboard is captured — do NOT guess the key names.
+ * innerHTML, so each is converted to a `<br>`. (Code blocks keep their real
+ * newlines: they read segment text via {@link plainText}, not this function.)
  */
 function segmentsToHtml(segments: unknown): string {
   if (!Array.isArray(segments)) {
     return '';
   }
 
-  return newlinesToBr(
-    segments
-      .map((segment) => (isPlainObject(segment) && typeof segment.text === 'string' ? escapeHtml(segment.text) : ''))
-      .join('')
+  return segments.map((segment) => (isPlainObject(segment) ? segmentHtml(segment) : '')).join('');
+}
+
+/** Segment `type` values that carry something other than plain text. */
+const SEGMENT_LINK = 3;
+const SEGMENT_DATE = 1;
+const SEGMENT_DATETIME = 6;
+const SEGMENT_EQUATION = 8;
+
+/** `enhancer` flags and their tags, innermost first. */
+const ENHANCER_TAGS: Array<[string, string]> = [
+  ['code', 'code'],
+  ['lineThrough', 's'],
+  ['underline', 'u'],
+  ['italic', 'i'],
+  ['bold', 'b'],
+];
+
+/** One buildin segment as Blok inline HTML: its content, then its `enhancer` marks. */
+function segmentHtml(segment: Record<string, unknown>): string {
+  const text = typeof segment.text === 'string' ? segment.text : '';
+  const enhancer = isPlainObject(segment.enhancer) ? segment.enhancer : {};
+  const content = segmentContent(segment, text);
+
+  // The lab's expected trees keep an equation unmarked, whatever BuildIn put on it.
+  if (content.length === 0 || segment.type === SEGMENT_EQUATION) {
+    return content;
+  }
+
+  const marked = ENHANCER_TAGS.reduce(
+    (html, [key, tag]) => (enhancer[key] === true ? `<${tag}>${html}</${tag}>` : html),
+    content
   );
+  const style = markStyle(enhancer.textColor, enhancer.backgroundColor);
+
+  const coloured = style.length > 0 ? `<mark style="${style}">${marked}</mark>` : marked;
+  const href = segment.type === SEGMENT_LINK && typeof segment.url === 'string' ? safeHref(segment.url.trim()) : null;
+
+  return href !== null && href.length > 0 ? `<a href="${escapeAttr(href)}">${coloured}</a>` : coloured;
+}
+
+/** The inner HTML a segment shows: an equation, a date mention, or its escaped text. */
+function segmentContent(segment: Record<string, unknown>, text: string): string {
+  if (segment.type === SEGMENT_EQUATION) {
+    return text.length > 0 ? `<span ${EQUATION_SOURCE_ATTR}="${escapeAttr(text)}"></span>` : '';
+  }
+
+  if (segment.type === SEGMENT_DATE || segment.type === SEGMENT_DATETIME) {
+    return dateMention(segment);
+  }
+
+  return newlinesToBr(escapeHtml(text));
+}
+
+/** The `<mark>` style for buildin text and background colour names; only Blok presets survive. */
+function markStyle(textColor: unknown, backgroundColor: unknown): string {
+  const text = normalizeBuildinColor(textColor);
+  const background = normalizeBuildinColor(backgroundColor);
+  const parts: string[] = [];
+
+  if (text !== null) {
+    parts.push(`color: ${colorVarName(text, 'text')}`);
+  }
+
+  if (background !== null) {
+    parts.push(`background-color: ${colorVarName(background, 'bg')}`);
+  }
+
+  return parts.join('; ');
+}
+
+/** buildin date formats Blok's date picker also offers. `YYYY/MM/DD` and `LL` are buildin's defaults. */
+const DATE_FORMATS: Record<string, string> = {
+  'DD/MM/YYYY': 'day_month_year',
+  'MM/DD/YYYY': 'month_day_year',
+  relative: 'relative',
+};
+const TIME_FORMATS: Record<string, string> = { 'H:mm': '24_hour', 'h:mm A': '12_hour' };
+
+/** A buildin date (type 1) or date-and-time (type 6) segment as Blok's date mention, or '' when it names no real day. */
+function dateMention(segment: Record<string, unknown>): string {
+  const withTime = segment.type === SEGMENT_DATETIME;
+  const start = datePart(segment.startDate, withTime ? segment.startTime : undefined);
+  const end = datePart(segment.endDate, withTime ? segment.endTime : undefined);
+
+  if (start === null) {
+    return '';
+  }
+
+  const value = end === null ? start : `${start}/${end}`;
+  const label = storedDateLabel(value);
+
+  if (label === null) {
+    return '';
+  }
+
+  const dateFormat = typeof segment.dateFormat === 'string' ? DATE_FORMATS[segment.dateFormat] : undefined;
+  const timeFormat = withTime && typeof segment.timeFormat === 'string' ? TIME_FORMATS[segment.timeFormat] : undefined;
+  const attrs = [
+    `${DATE_MENTION_ATTR}="${value}"`,
+    ...(dateFormat !== undefined ? [`${DATE_MENTION_FORMAT_ATTR}="${dateFormat}"`] : []),
+    ...(timeFormat !== undefined ? [`${DATE_MENTION_TIME_FORMAT_ATTR}="${timeFormat}"`] : []),
+  ];
+
+  return `<time ${attrs.join(' ')}>${escapeHtml(label)}</time>`;
+}
+
+/** buildin `YYYY/MM/DD` (+ `HH:mm`) as Blok's `YYYY-MM-DD[THH:mm]`, or `null`. */
+function datePart(date: unknown, time: unknown): string | null {
+  const day = typeof date === 'string' ? /^(\d{4})\/(\d{2})\/(\d{2})$/.exec(date) : null;
+
+  if (day === null) {
+    return null;
+  }
+
+  const key = `${day[1]}-${day[2]}-${day[3]}`;
+
+  return typeof time === 'string' && /^\d{2}:\d{2}$/.test(time) ? `${key}T${time}` : key;
+}
+
+/** Escape a string for use inside a double-quoted HTML attribute. */
+function escapeAttr(text: string): string {
+  return escapeHtml(text).replace(/"/g, '&quot;');
 }
 
 /**

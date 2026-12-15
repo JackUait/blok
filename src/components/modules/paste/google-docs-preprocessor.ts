@@ -13,6 +13,7 @@ import { trimTrailingBreaks } from '../../utils/trailing-breaks';
 import { isSpacerParagraph } from '../../utils/spacer-paragraph';
 import { ownPastedCells, ownPastedRows } from '../../../tools/table/table-cell-paste';
 import { isSafeCssColor } from '../../../shared/css-color';
+import { docsFillName, PASTE_FILL_ATTR } from './paste-fill';
 
 /**
  * Pre-process Google Docs clipboard HTML before sanitization.
@@ -31,11 +32,15 @@ import { isSafeCssColor } from '../../../shared/css-color';
 export function preprocessGoogleDocsHtml(html: string, { keepTables = false }: { keepTables?: boolean } = {}): string {
   const wrapper = parseUntrustedHtml(html);
 
+  // A fill stamp is ours to write: any other source's copy of it is dropped.
+  wrapper.querySelectorAll(`[${PASTE_FILL_ATTR}]`).forEach((el) => el.removeAttribute(PASTE_FILL_ATTR));
+
   const isGoogleDocs = unwrapGoogleDocsContent(wrapper);
 
   if (isGoogleDocs) {
     // Before promoteImages: the checkbox is an <img> it would lift out of the item.
     convertChecklistCheckboxes(wrapper);
+    stampBlockFills(wrapper);
   }
 
   convertGoogleDocsStyles(wrapper, isGoogleDocs);
@@ -249,6 +254,22 @@ function convertChecklistCheckboxes(wrapper: HTMLElement): void {
 /** Docs strikes a checked item's text itself; that line-through is not a mark. */
 const isCheckedChecklistText = (node: Element): boolean =>
   node.closest('li[role="checkbox"][aria-checked="true"]') !== null;
+
+/**
+ * Stamp each shaded paragraph or heading with its preset fill. A list item's
+ * shading sits on the `<p>` inside it, but the list tool receives the `<li>`.
+ * Table cells keep their own color handling.
+ */
+function stampBlockFills(wrapper: HTMLElement): void {
+  for (const block of Array.from(wrapper.querySelectorAll('p, h1, h2, h3, h4, h5, h6'))) {
+    const color = readBackgroundColor(block.getAttribute('style') ?? '');
+    const name = color === undefined || block.closest('td, th') !== null ? null : docsFillName(color);
+
+    if (name !== null) {
+      (block.closest('li') ?? block).setAttribute(PASTE_FILL_ATTR, name);
+    }
+  }
+}
 
 /**
  * Determine the background-color style declaration for a Google Docs element.

@@ -8,6 +8,7 @@ import { listSanitize } from '../../shared/tool-descriptions/sanitize/blocks';
 import type { ConversionConfig, PasteConfig, ToolSanitizerConfig } from '../../../types';
 
 import type { ListItemData } from './types';
+import { PASTE_FILL_ATTR } from '../../components/modules/paste/paste-fill';
 
 export const getListSanitizeConfig = (): ToolSanitizerConfig => listSanitize();
 
@@ -38,6 +39,8 @@ export const getListPasteConfig = (): PasteConfig => ({
         'data-list-style': true,
         // Allow data-list-start so a detached first <li> keeps its <ol start>
         'data-list-start': true,
+        // Allow the Google Docs fill stamp (a preset name) so the item keeps its shading
+        [PASTE_FILL_ATTR]: true,
       },
     },
     {

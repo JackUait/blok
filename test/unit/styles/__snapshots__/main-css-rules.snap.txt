@@ -49232,6 +49232,11 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   display: none;
 }
 
+[data-blok-element][data-blok-ai-consumed] {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
 [data-blok-element][data-blok-ai-rewriting] [data-blok-element-content] [contenteditable]:not([contenteditable="false"]) {
   visibility: hidden;
 }

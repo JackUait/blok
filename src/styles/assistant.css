@@ -881,6 +881,12 @@
   display: none;
 }
 
+/* Its space between blocks (block-gaps.css) goes too, or the run's end moves the page by it. */
+[data-blok-element][data-blok-ai-consumed] {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
 /*
   A block being rewritten: its text fields hide but keep their box, so nothing
   moves; live-preview.ts draws the new text over them. Markers, checkboxes and

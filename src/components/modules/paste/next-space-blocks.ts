@@ -845,8 +845,7 @@ function segmentHtml(segment: Record<string, unknown>): string {
   const enhancer = isPlainObject(segment.enhancer) ? segment.enhancer : {};
   const content = segmentContent(segment, text);
 
-  // The lab's expected trees keep an equation unmarked, whatever BuildIn put on it.
-  if (content.length === 0 || segment.type === SEGMENT_EQUATION) {
+  if (content.length === 0) {
     return content;
   }
 
@@ -892,7 +891,7 @@ function markStyle(textColor: unknown, backgroundColor: unknown): string {
   return parts.join('; ');
 }
 
-/** buildin date formats Blok's date picker also offers. `YYYY/MM/DD` and `LL` are buildin's defaults. */
+/** buildin date formats Blok's date picker also offers. Any other format, `YYYY/MM/DD` among them, sets no attribute. */
 const DATE_FORMATS: Record<string, string> = {
   'DD/MM/YYYY': 'day_month_year',
   'MM/DD/YYYY': 'month_day_year',

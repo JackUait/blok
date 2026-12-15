@@ -2,6 +2,7 @@
  * Lane A of the paste lab: real BuildIn clipboard captures, pasted through the
  * full paste path, must save exactly what building the same content in Blok saves.
  * Rows come from `fixtures/paste-lab/A.json`; a row with `skipped` waits on a user question.
+ * The rows run in chunk files: one worker running every row runs out of heap.
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -24,6 +25,8 @@ const rows = JSON.parse(
 const only = process.env.PASTE_LAB_CAUSE;
 const selected = only === undefined ? rows : rows.filter((row) => row.causes.includes(only));
 
+export const CHUNKS = 4;
+
 const runnerFor = (row: Row): { run: typeof it.skip; name: string } => {
   if (row.skipped !== undefined) {
     return { run: it.skip, name: `${row.id} (waits on ${row.skipped})` };
@@ -35,12 +38,13 @@ const runnerFor = (row: Row): { run: typeof it.skip; name: string } => {
   return { run: it, name: row.id };
 };
 
-describe('BuildIn paste equals native Blok (lane A)', () => {
+/** Runs every CHUNKS-th row, starting at `chunk`. */
+export const describeChunk = (chunk: number): void => describe(`BuildIn paste equals native Blok (lane A, chunk ${chunk})`, () => {
   beforeAll(async () => {
     await warmUp();
   }, 60_000);
 
-  for (const row of selected) {
+  for (const row of selected.filter((_, i) => i % CHUNKS === chunk)) {
     const { run, name } = runnerFor(row);
 
     run(name, async () => {

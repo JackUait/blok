@@ -2570,7 +2570,7 @@
 {
 "tool": "list",
 "data": {
-"text": "Text <span data-latex=\"e^{i\\pi}+1=0\"></span> end",
+"text": "Text <mark style=\"background-color: var(--blok-color-yellow-bg);\"><span data-latex=\"e^{i\\pi}+1=0\"></span></mark> end",
 "style": "unordered"
 }
 }
@@ -2659,7 +2659,7 @@
 {
 "tool": "list",
 "data": {
-"text": "Text <span data-latex=\"e^{i\\pi}+1=0\"></span> end",
+"text": "Text <strong><span data-latex=\"e^{i\\pi}+1=0\"></span></strong> end",
 "style": "unordered"
 }
 }
@@ -2748,7 +2748,7 @@
 {
 "tool": "list",
 "data": {
-"text": "Text <span data-latex=\"e^{i\\pi}+1=0\"></span> end",
+"text": "Text <code><span data-latex=\"e^{i\\pi}+1=0\"></span></code> end",
 "style": "unordered"
 }
 }
@@ -2854,7 +2854,7 @@
 {
 "tool": "paragraph",
 "data": {
-"text": "Text <span data-latex=\"e^{i\\pi}+1=0\"></span> end"
+"text": "Text <mark style=\"background-color: var(--blok-color-yellow-bg);\"><span data-latex=\"e^{i\\pi}+1=0\"></span></mark> end"
 }
 }
 ]
@@ -2979,7 +2979,7 @@
 {
 "tool": "paragraph",
 "data": {
-"text": "Text <span data-latex=\"e^{i\\pi}+1=0\"></span> end"
+"text": "Text <strong><span data-latex=\"e^{i\\pi}+1=0\"></span></strong> end"
 }
 }
 ]
@@ -3104,7 +3104,7 @@
 {
 "tool": "paragraph",
 "data": {
-"text": "Text <span data-latex=\"e^{i\\pi}+1=0\"></span> end"
+"text": "Text <code><span data-latex=\"e^{i\\pi}+1=0\"></span></code> end"
 }
 }
 ]
@@ -3247,7 +3247,7 @@
 {
 "tool": "paragraph",
 "data": {
-"text": "Text <span data-latex=\"e^{i\\pi}+1=0\"></span> end"
+"text": "Text <mark style=\"background-color: var(--blok-color-yellow-bg);\"><span data-latex=\"e^{i\\pi}+1=0\"></span></mark> end"
 }
 }
 ]
@@ -3436,7 +3436,7 @@
 {
 "tool": "paragraph",
 "data": {
-"text": "Text <span data-latex=\"e^{i\\pi}+1=0\"></span> end"
+"text": "Text <strong><span data-latex=\"e^{i\\pi}+1=0\"></span></strong> end"
 }
 }
 ]
@@ -3625,7 +3625,7 @@
 {
 "tool": "paragraph",
 "data": {
-"text": "Text <span data-latex=\"e^{i\\pi}+1=0\"></span> end"
+"text": "Text <code><span data-latex=\"e^{i\\pi}+1=0\"></span></code> end"
 }
 }
 ]
@@ -3779,7 +3779,7 @@
 {
 "tool": "header",
 "data": {
-"text": "Text <span data-latex=\"e^{i\\pi}+1=0\"></span> end",
+"text": "Text <mark style=\"background-color: var(--blok-color-yellow-bg);\"><span data-latex=\"e^{i\\pi}+1=0\"></span></mark> end",
 "level": 1
 }
 }
@@ -3868,7 +3868,7 @@
 {
 "tool": "header",
 "data": {
-"text": "Text <span data-latex=\"e^{i\\pi}+1=0\"></span> end",
+"text": "Text <strong><span data-latex=\"e^{i\\pi}+1=0\"></span></strong> end",
 "level": 1
 }
 }
@@ -3957,7 +3957,7 @@
 {
 "tool": "header",
 "data": {
-"text": "Text <span data-latex=\"e^{i\\pi}+1=0\"></span> end",
+"text": "Text <code><span data-latex=\"e^{i\\pi}+1=0\"></span></code> end",
 "level": 1
 }
 }
@@ -4046,7 +4046,7 @@
 {
 "tool": "list",
 "data": {
-"text": "Text <span data-latex=\"e^{i\\pi}+1=0\"></span> end",
+"text": "Text <mark style=\"background-color: var(--blok-color-yellow-bg);\"><span data-latex=\"e^{i\\pi}+1=0\"></span></mark> end",
 "style": "ordered"
 }
 }
@@ -4135,7 +4135,7 @@
 {
 "tool": "list",
 "data": {
-"text": "Text <span data-latex=\"e^{i\\pi}+1=0\"></span> end",
+"text": "Text <strong><span data-latex=\"e^{i\\pi}+1=0\"></span></strong> end",
 "style": "ordered"
 }
 }
@@ -4224,7 +4224,7 @@
 {
 "tool": "list",
 "data": {
-"text": "Text <span data-latex=\"e^{i\\pi}+1=0\"></span> end",
+"text": "Text <code><span data-latex=\"e^{i\\pi}+1=0\"></span></code> end",
 "style": "ordered"
 }
 }
@@ -4332,7 +4332,7 @@
 {
 "tool": "paragraph",
 "data": {
-"text": "Text <span data-latex=\"e^{i\\pi}+1=0\"></span> end"
+"text": "Text <mark style=\"background-color: var(--blok-color-yellow-bg);\"><span data-latex=\"e^{i\\pi}+1=0\"></span></mark> end"
 }
 }
 ]
@@ -4417,7 +4417,7 @@
 {
 "tool": "paragraph",
 "data": {
-"text": "Text <span data-latex=\"e^{i\\pi}+1=0\"></span> end"
+"text": "Text <strong><span data-latex=\"e^{i\\pi}+1=0\"></span></strong> end"
 }
 }
 ]
@@ -4502,7 +4502,7 @@
 {
 "tool": "paragraph",
 "data": {
-"text": "Text <span data-latex=\"e^{i\\pi}+1=0\"></span> end"
+"text": "Text <code><span data-latex=\"e^{i\\pi}+1=0\"></span></code> end"
 }
 }
 ]
@@ -4587,7 +4587,7 @@
 {
 "tool": "quote",
 "data": {
-"text": "Text <span data-latex=\"e^{i\\pi}+1=0\"></span> end"
+"text": "Text <mark style=\"background-color: var(--blok-color-yellow-bg);\"><span data-latex=\"e^{i\\pi}+1=0\"></span></mark> end"
 }
 }
 ]
@@ -4672,7 +4672,7 @@
 {
 "tool": "quote",
 "data": {
-"text": "Text <span data-latex=\"e^{i\\pi}+1=0\"></span> end"
+"text": "Text <strong><span data-latex=\"e^{i\\pi}+1=0\"></span></strong> end"
 }
 }
 ]
@@ -4757,7 +4757,7 @@
 {
 "tool": "quote",
 "data": {
-"text": "Text <span data-latex=\"e^{i\\pi}+1=0\"></span> end"
+"text": "Text <code><span data-latex=\"e^{i\\pi}+1=0\"></span></code> end"
 }
 }
 ]
@@ -4853,7 +4853,7 @@
 "withHeadingColumn": false,
 "content": [
 [
-"Text <span data-latex=\"e^{i\\pi}+1=0\"></span> end",
+"Text <mark style=\"background-color: var(--blok-color-yellow-bg);\"><span data-latex=\"e^{i\\pi}+1=0\"></span></mark> end",
 "B1"
 ]
 ]
@@ -4966,7 +4966,7 @@
 "withHeadingColumn": false,
 "content": [
 [
-"Text <span data-latex=\"e^{i\\pi}+1=0\"></span> end",
+"Text <strong><span data-latex=\"e^{i\\pi}+1=0\"></span></strong> end",
 "B1"
 ]
 ]
@@ -5079,7 +5079,7 @@
 "withHeadingColumn": false,
 "content": [
 [
-"Text <span data-latex=\"e^{i\\pi}+1=0\"></span> end",
+"Text <code><span data-latex=\"e^{i\\pi}+1=0\"></span></code> end",
 "B1"
 ]
 ]
@@ -5183,7 +5183,7 @@
 {
 "tool": "list",
 "data": {
-"text": "Text <span data-latex=\"e^{i\\pi}+1=0\"></span> end",
+"text": "Text <mark style=\"background-color: var(--blok-color-yellow-bg);\"><span data-latex=\"e^{i\\pi}+1=0\"></span></mark> end",
 "style": "checklist",
 "checked": true
 }
@@ -5276,7 +5276,7 @@
 {
 "tool": "list",
 "data": {
-"text": "Text <span data-latex=\"e^{i\\pi}+1=0\"></span> end",
+"text": "Text <strong><span data-latex=\"e^{i\\pi}+1=0\"></span></strong> end",
 "style": "checklist",
 "checked": true
 }
@@ -5369,7 +5369,7 @@
 {
 "tool": "list",
 "data": {
-"text": "Text <span data-latex=\"e^{i\\pi}+1=0\"></span> end",
+"text": "Text <code><span data-latex=\"e^{i\\pi}+1=0\"></span></code> end",
 "style": "checklist",
 "checked": true
 }
@@ -5462,7 +5462,7 @@
 {
 "tool": "list",
 "data": {
-"text": "Text <span data-latex=\"e^{i\\pi}+1=0\"></span> end",
+"text": "Text <mark style=\"background-color: var(--blok-color-yellow-bg);\"><span data-latex=\"e^{i\\pi}+1=0\"></span></mark> end",
 "style": "checklist",
 "checked": false
 }
@@ -5555,7 +5555,7 @@
 {
 "tool": "list",
 "data": {
-"text": "Text <span data-latex=\"e^{i\\pi}+1=0\"></span> end",
+"text": "Text <strong><span data-latex=\"e^{i\\pi}+1=0\"></span></strong> end",
 "style": "checklist",
 "checked": false
 }
@@ -5648,7 +5648,7 @@
 {
 "tool": "list",
 "data": {
-"text": "Text <span data-latex=\"e^{i\\pi}+1=0\"></span> end",
+"text": "Text <code><span data-latex=\"e^{i\\pi}+1=0\"></span></code> end",
 "style": "checklist",
 "checked": false
 }
@@ -5741,7 +5741,7 @@
 {
 "tool": "header",
 "data": {
-"text": "Text <span data-latex=\"e^{i\\pi}+1=0\"></span> end",
+"text": "Text <mark style=\"background-color: var(--blok-color-yellow-bg);\"><span data-latex=\"e^{i\\pi}+1=0\"></span></mark> end",
 "level": 1,
 "isToggleable": true
 }
@@ -5834,7 +5834,7 @@
 {
 "tool": "header",
 "data": {
-"text": "Text <span data-latex=\"e^{i\\pi}+1=0\"></span> end",
+"text": "Text <strong><span data-latex=\"e^{i\\pi}+1=0\"></span></strong> end",
 "level": 1,
 "isToggleable": true
 }
@@ -5927,7 +5927,7 @@
 {
 "tool": "header",
 "data": {
-"text": "Text <span data-latex=\"e^{i\\pi}+1=0\"></span> end",
+"text": "Text <code><span data-latex=\"e^{i\\pi}+1=0\"></span></code> end",
 "level": 1,
 "isToggleable": true
 }
@@ -6018,7 +6018,7 @@
 {
 "tool": "toggle",
 "data": {
-"text": "Text <span data-latex=\"e^{i\\pi}+1=0\"></span> end"
+"text": "Text <mark style=\"background-color: var(--blok-color-yellow-bg);\"><span data-latex=\"e^{i\\pi}+1=0\"></span></mark> end"
 }
 }
 ]
@@ -6103,7 +6103,7 @@
 {
 "tool": "toggle",
 "data": {
-"text": "Text <span data-latex=\"e^{i\\pi}+1=0\"></span> end"
+"text": "Text <strong><span data-latex=\"e^{i\\pi}+1=0\"></span></strong> end"
 }
 }
 ]
@@ -6188,7 +6188,7 @@
 {
 "tool": "toggle",
 "data": {
-"text": "Text <span data-latex=\"e^{i\\pi}+1=0\"></span> end"
+"text": "Text <code><span data-latex=\"e^{i\\pi}+1=0\"></span></code> end"
 }
 }
 ]

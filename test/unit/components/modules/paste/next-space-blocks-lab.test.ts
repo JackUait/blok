@@ -49,7 +49,7 @@ describe('parseNextSpaceBlocks: inline segments', () => {
 
   it('turns a type 8 segment into an inline equation', () => {
     expect(textOf({ type: 8, text: 'e^{i\\pi}+1=0', enhancer: {} })).toBe('<span data-latex="e^{i\\pi}+1=0"></span>');
-    expect(textOf({ type: 8, text: 'x', enhancer: { bold: true, textColor: 'red' } })).toBe('<span data-latex="x"></span>');
+    expect(textOf({ type: 8, text: 'x', enhancer: { bold: true } })).toBe('<b><span data-latex="x"></span></b>');
   });
 
   it('turns a date segment into a date mention and keeps formats Blok offers', () => {

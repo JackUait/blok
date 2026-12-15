@@ -33,7 +33,7 @@ import { ComputedProperties } from './computed-properties';
 import { openFormulaEditor } from './database-formula-editor';
 import type { FormulaEditorHandle } from './database-formula-editor';
 import type { DatabaseSource } from './computed-properties';
-import { addRelated as addRelatedIds, relationEdit, relationIdsOf, removeRelated as removeRelatedIds } from './relation-values';
+import { addRelated as addRelatedIds, relationEdit, relationIdsOf, removeRelated as removeRelatedIds, reorderedRelation } from './relation-values';
 import { agentMessageOf, askConfirmations, needsConfirmation, runButtonActions } from './database-button';
 import { buttonHasError } from './database-button-menu';
 import { dueRun, isTemplateData, nextRun } from './templates';
@@ -13463,8 +13463,20 @@ export class DatabaseTool implements BlockTool {
     const settings = property?.relation;
 
     if (property === undefined || row === undefined || settings === undefined) return;
+    const stored = relationIdsOf(row.properties[propertyId]);
+    const reordered = reorderedRelation(stored, input);
+
+    // A drag in the picker only reorders the linked pages: nothing links or unlinks.
+    if (reordered !== null) {
+      const value = reordered.map((id) => ({ id }));
+
+      this.updateRowBlock(rowId, { [propertyId]: value });
+      this.sync.syncUpdateRow({ rowId, properties: { [propertyId]: value } });
+
+      return;
+    }
     const edit = relationEdit(
-      relationIdsOf(row.properties[propertyId]), relationIdsOf(row.computed?.[propertyId] ?? row.properties[propertyId]), input, settings.limit,
+      stored, relationIdsOf(row.computed?.[propertyId] ?? row.properties[propertyId]), input, settings.limit,
     );
 
     if (edit === null) return;

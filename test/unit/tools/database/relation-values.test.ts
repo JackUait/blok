@@ -3,6 +3,7 @@ import {
   addRelated,
   relationIdsOf,
   removeRelated,
+  reorderedRelation,
   withoutMissing,
 } from '../../../../src/tools/database/relation-values';
 
@@ -44,5 +45,18 @@ describe('relation values', () => {
 
   it('leaves out rows that no longer exist', () => {
     expect(withoutMissing([{ id: 'r1' }, { id: 'gone' }], new Set(['r1']))).toEqual(['r1']);
+  });
+});
+
+// Notion (dnd lab, db-relation-value-reorder): the linked pages drag into a new order, and the cell keeps it.
+describe('reorderedRelation', () => {
+  it('returns the new order when only the order changed', () => {
+    expect(reorderedRelation(['a', 'b', 'c'], [{ id: 'b' }, { id: 'c' }, { id: 'a' }])).toEqual(['b', 'c', 'a']);
+  });
+
+  it('returns null when the order is the same or the pages differ', () => {
+    expect(reorderedRelation(['a', 'b'], [{ id: 'a' }, { id: 'b' }])).toBeNull();
+    expect(reorderedRelation(['a', 'b'], [{ id: 'b' }])).toBeNull();
+    expect(reorderedRelation(['a', 'b'], [{ id: 'b' }, { id: 'a' }, { id: 'c' }])).toBeNull();
   });
 });

@@ -67,3 +67,11 @@ export const relationEdit = (
     removed,
   };
 };
+
+/** The new order when `input` holds exactly the stored pages in another order; else null. */
+export const reorderedRelation = (stored: readonly string[], input: unknown): string[] | null => {
+  const next = relationIdsOf(input);
+  const same = next.length === stored.length && next.every((id) => stored.includes(id));
+
+  return same && next.some((id, index) => id !== stored[index]) ? next : null;
+};

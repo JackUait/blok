@@ -214,7 +214,7 @@ describe('form builder question card (research/21 §1k)', () => {
     const body = ruleBody(card);
 
     expect(body).toContain('background-color: var(--blok-fill-page)');
-    expect(body).toContain('box-shadow: var(--blok-blue-line-accent) 0 0 0 0, var(--blok-blue-line-accent) 0 0 0 0.5px inset');
+    expect(body).toContain('box-shadow: var(--blok-blue-line-strong) 0 0 0 0, var(--blok-blue-line-strong) 0 0 0 0.5px inset');
     expect(body).toContain('border-radius: var(--blok-radius-block)');
     expect(body).toContain('padding: var(--blok-space-3)');
     // notion-motion.md Round 65 §4: the title sits 22 under the card top (Round 31's 144 pitch: 120-tall cards).

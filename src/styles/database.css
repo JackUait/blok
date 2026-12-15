@@ -11746,7 +11746,7 @@ button[data-blok-database-table-group-count]:hover {
 
 [data-blok-database-toolbar-expand] svg {
   transform: scaleX(-1);
-  color: var(--blok-icon-soft, currentColor);
+  color: var(--blok-icon-faint, currentColor);
 }
 
 [dir="rtl"] [data-blok-database-toolbar-expand] svg {
@@ -12561,17 +12561,17 @@ button[data-blok-database-table-group-count]:hover {
 
 [data-blok-database-starter-tile="green"] {
   background-color: var(--blok-green-fill-soft);
-  color: var(--blok-green-text-soft);
+  color: var(--blok-green-icon-accent);
 }
 
 [data-blok-database-starter-tile="blue"] {
   background-color: var(--blok-blue-fill-soft);
-  color: var(--blok-blue-text-soft);
+  color: var(--blok-blue-icon-accent);
 }
 
 [data-blok-database-starter-tile="gray"] {
   background-color: var(--blok-fill-strong);
-  color: var(--blok-gray-text-main);
+  color: var(--blok-gray-icon);
 }
 
 [data-blok-database-starter-tile="red"],
@@ -16181,7 +16181,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 
 /* Round 114 §1 #9: the closed » is an icon, so it takes Notion's icon ink, not the AA text step. 3.4:1 passes the 3:1 icon bar. */
 [data-blok-database-timeline-toolbar] [data-blok-database-timeline-table-toggle]:not([aria-pressed="true"]) {
-  color: var(--blok-icon-faint);
+  color: var(--blok-icon-soft);
 }
 
 /* research/26 §4d: bordered, 6px gap, label weight 500. The calendar's is the same 167x24 (research/21 §1h). */
@@ -16455,7 +16455,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 /* r9-timeline-dark: the open « is 125 in dark. The token is dark-only, so light keeps the button's ink. */
 [data-blok-database-timeline-toolbar] [data-blok-database-timeline-table-toggle][aria-pressed="true"] svg {
   transform: scaleX(-1);
-  color: var(--blok-icon-soft, currentColor);
+  color: var(--blok-icon-faint, currentColor);
 }
 
 [dir="rtl"] [data-blok-database-timeline-toolbar] [data-blok-database-timeline-table-toggle][aria-pressed="true"] svg {
@@ -20311,7 +20311,7 @@ button[data-blok-database-feed-reaction]:hover,
   padding-block-start: 22px;
   border-radius: var(--blok-radius-block);
   background-color: var(--blok-fill-page);
-  box-shadow: var(--blok-blue-line-accent) 0 0 0 0, var(--blok-blue-line-accent) 0 0 0 0.5px inset;
+  box-shadow: var(--blok-blue-line-strong) 0 0 0 0, var(--blok-blue-line-strong) 0 0 0 0.5px inset;
   transition: box-shadow 0.3s;
   position: relative;
 }

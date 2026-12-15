@@ -495,8 +495,8 @@ describe('timeline in dark (research/21 §1i)', () => {
   it('inks the open panel\'s « like the toolbar «, 125 in dark', () => {
     const svg = ruleBody('[data-blok-database-timeline-toolbar] [data-blok-database-timeline-table-toggle][aria-pressed="true"] svg');
 
-    expect(svg).toContain('color: var(--blok-icon-soft, currentColor)');
-    expect(darkResolved('--blok-icon-soft')).toEqual(['rgb(125, 122, 117)', 'rgb(125, 122, 117)']);
+    expect(svg).toContain('color: var(--blok-icon-faint, currentColor)');
+    expect(darkResolved('--blok-icon-faint')).toEqual(['rgb(125, 122, 117)', 'rgb(125, 122, 117)']);
   });
 
   // notion-motion.md r9-timeline-dark: the panel row's pageEmpty icon is fill rgb(125, 122, 117).

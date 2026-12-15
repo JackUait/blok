@@ -44223,6 +44223,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   border-radius: var(--blok-radius-tabs);
   background-color: var(--blok-tabs-sheet);
   --blok-radius-in-tab: max(var(--blok-radius-floor), calc(var(--blok-radius-tabs) - var(--blok-border-width-hairline) - var(--blok-space-3) + var(--blok-tabs-paragraph-inset)));
+  --blok-radius-in-tab-text: max(var(--blok-radius-floor), calc(var(--blok-radius-tabs) - var(--blok-border-width-hairline) - var(--blok-space-3)));
   --blok-radius-in-tab-framed: max(var(--blok-radius-floor), calc(var(--blok-radius-tabs) - var(--blok-border-width-hairline) - var(--blok-space-3) + var(--blok-tabs-paragraph-inset) - var(--blok-frame-inset)));
   transition: border-start-start-radius var(--blok-tabs-slide) var(--blok-tabs-settle);
 }
@@ -44233,6 +44234,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   padding-block: var(--blok-space-5);
   padding-inline: var(--blok-space-6);
   --blok-radius-in-tab: initial;
+  --blok-radius-in-tab-text: initial;
   --blok-radius-in-tab-framed: initial;
 }
 

@@ -77,7 +77,7 @@ Token-scale oddity: colors.css:331-332 sets --blok-radius-xs 0.25rem (4px) but -
 | src/tools/code/constants.ts:103 | rounded-lg | 8 | Code view-mode segmented container | p-0.5 border | container |
 | src/tools/code/constants.ts:104 | rounded | 4 | Code view-mode button | p-1 | control |
 | src/tools/code/constants.ts:105 | rounded | 4 | Code view-mode button (active) | p-1 | control |
-| src/tools/toggle/constants.ts:95 | rounded | 4 | Toggle block arrow button | w-7 h-7 (28px) | control |
+| src/tools/toggle/constants.ts:95 | rounded | 4 | Toggle block arrow button | w-6 h-6 (24px) | control |
 | src/tools/callout/emoji-picker/index.ts:484 | rounded-xl | 12 | Emoji picker panel | w-[400px] | container |
 | src/tools/callout/emoji-picker/index.ts:539 | rounded-lg | 8 | Skin-tone toggle button | w-[28px] h-[28px] | control |
 | src/tools/callout/emoji-picker/index.ts:559 | rounded-lg | 8 | Random-emoji button | w-[34px] h-[34px] | control |

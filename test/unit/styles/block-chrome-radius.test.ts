@@ -102,8 +102,8 @@ describe('marks and handles inside blocks', () => {
   });
 
   // Inside a tab it takes the frame's nested corner (rule 2), set by tabs.css.
-  it('the 28px toggle arrow uses the control role, or the tab\'s nested corner inside a tab', () => {
-    expect(roundedTokens(ARROW_STYLES)).toEqual(['rounded-(--blok-radius-in-tab,var(--blok-radius-control))']);
+  it('the 24px toggle arrow uses the control role, or the tab\'s nested corner inside a tab', () => {
+    expect(roundedTokens(ARROW_STYLES)).toEqual(['rounded-(--blok-radius-in-tab-text,var(--blok-radius-control))']);
   });
 });
 

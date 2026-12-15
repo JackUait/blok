@@ -596,7 +596,7 @@ describe('Header Tool - Custom Configurations', () => {
         expect(arrow.className).toContain('text-2xl');
       });
 
-      it('gives the arrow a fixed 28px square container that does not scale with heading level', () => {
+      it('gives the arrow a fixed 24px square container that does not scale with heading level', () => {
         const level1 = new Header(createHeaderOptions({ text: 'A', level: 1, isToggleable: true })).render();
         const level6 = new Header(createHeaderOptions({ text: 'B', level: 6, isToggleable: true })).render();
         const arrow1 = level1.querySelector(`[${TOGGLE_ATTR.toggleArrow}]`) as HTMLElement;
@@ -604,8 +604,8 @@ describe('Header Tool - Custom Configurations', () => {
 
         for (const arrow of [arrow1, arrow6]) {
           // Fixed pixel square — never an em-based height that would grow with the heading.
-          expect(arrow.className).toContain('h-7');
-          expect(arrow.className).toContain('w-7');
+          expect(arrow.className.split(' ')).toContain('h-6');
+          expect(arrow.className.split(' ')).toContain('w-6');
           expect(arrow.className).not.toContain('h-[1.3em]');
         }
       });

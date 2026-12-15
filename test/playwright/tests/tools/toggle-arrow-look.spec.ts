@@ -22,6 +22,7 @@ const DATA: OutputData = {
     { id: 'empty-heading', type: 'header', data: { text: 'Empty heading', level: 2, isToggleable: true } },
     { id: 'heading-1', type: 'header', data: { text: 'Heading 1', level: 1, isToggleable: true } },
     { id: 'heading-3', type: 'header', data: { text: 'Heading 3', level: 3, isToggleable: true } },
+    { id: 'plain', type: 'paragraph', data: { text: 'Plain text' } },
   ],
 };
 
@@ -161,6 +162,46 @@ test.describe('Toggle arrow look', () => {
       }, LINE);
 
       expect(measured).toBeCloseTo(gap, 1);
+    });
+  }
+
+  // Notion, 2026-12-16, toggle list and toggle headings 1-4: the arrow's hover
+  // box is 24 x 24, starts on the text edge and is centred on the title's first line.
+  for (const id of ['full', 'full-heading', 'heading-1', 'heading-3']) {
+    test(`${id}: the arrow's hover box is Notion's 24 px square on the text edge`, async ({ page }) => {
+      await createBlok(page, false);
+
+      const measured = await page.evaluate((blockId) => {
+        const holder = document.querySelector(`[data-blok-id="${blockId}"]`);
+        const pill = holder?.querySelector('[data-blok-toggle-arrow]');
+        const title = holder?.querySelector('[data-blok-toggle-content], h1, h2, h3, h4, h5, h6');
+        const plain = document.querySelector('[data-blok-id="plain"] [contenteditable="true"]');
+
+        if (!pill || !title || !plain) {
+          throw new Error('Missing arrow, title or plain paragraph');
+        }
+
+        const range = document.createRange();
+
+        range.selectNodeContents(plain);
+
+        const textEdge = range.getClientRects()[0].left;
+        const style = getComputedStyle(title);
+        const lineCentre = title.getBoundingClientRect().top + parseFloat(style.paddingTop) + parseFloat(style.lineHeight) / 2;
+        const box = pill.getBoundingClientRect();
+
+        return {
+          width: box.width,
+          height: box.height,
+          left: box.left - textEdge,
+          centre: box.top + box.height / 2 - lineCentre,
+        };
+      }, id);
+
+      expect(measured.width).toBeCloseTo(24, 1);
+      expect(measured.height).toBeCloseTo(24, 1);
+      expect(measured.left).toBeCloseTo(0, 1);
+      expect(Math.abs(measured.centre)).toBeLessThan(0.6);
     });
   }
 

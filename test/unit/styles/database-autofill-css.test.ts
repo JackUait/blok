@@ -21,7 +21,7 @@ describe('AI Autofill setup css', () => {
   it('marks the selected tab with primary ink and no fill (no-blue law)', () => {
     const selected = rulesFor('[data-blok-database-autofill-tab][aria-selected="true"]').join(' ');
 
-    expect(selected).toContain('color: var(--blok-database-ink)');
+    expect(selected).toContain('color: var(--blok-text)');
     expect(selected).not.toMatch(/background/);
     expect(rulesFor('[data-blok-database-autofill-tab]').join(' ')).toContain('background: transparent');
   });
@@ -32,7 +32,7 @@ describe('AI Autofill setup css', () => {
 
     expect(backdrop).toContain('inset: 0');
     // Beats the data-blok-popover reset's transparent background.
-    expect(backdrop).toContain('background-color: var(--blok-database-confirm-backdrop)');
+    expect(backdrop).toContain('background-color: var(--blok-modal-underlay-fill)');
   });
 
   it('wraps the footer row instead of wrapping button labels', () => {
@@ -87,8 +87,8 @@ describe('AI Autofill setup css', () => {
       ...rulesFor('[data-blok-database-table-autofill-open]'),
     ].join(' ');
 
-    expect(buttons).toContain('color: var(--blok-database-ink-secondary)');
-    expect(rulesFor('[data-blok-database-table-autofill-thinking]').join(' ')).toContain('color: var(--blok-database-ink-secondary)');
+    expect(buttons).toContain('color: var(--blok-text-soft)');
+    expect(rulesFor('[data-blok-database-table-autofill-thinking]').join(' ')).toContain('color: var(--blok-text-soft)');
     expect(buttons).not.toMatch(/blue|--blok-link|--blok-focus/);
   });
 });

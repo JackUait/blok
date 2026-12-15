@@ -8,6 +8,8 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { resolveColor, resolveThemed } from './helpers/notion-color';
+
 const read = (file: string): string => readFileSync(resolve(__dirname, '../../../src/styles', file), 'utf8')
   .replace(/\/\*[\s\S]*?\*\//g, '')
   .replace(/\s+/g, ' ');
@@ -23,15 +25,14 @@ const ruleBody = (css: string, selector: string): string => {
 
 describe('database drop line css', () => {
   it('shares the table view measured drop-line token, light and dark', () => {
-    expect(database).toContain('--blok-database-drop-line: var(--blok-database-table-drop-line);');
-    expect([ ...database.matchAll(/--blok-database-table-drop-line: ([^;]+);/g) ].map((m) => m[1].trim()))
-      .toEqual(['rgba(35, 131, 226, 0.43)', 'rgba(35, 131, 226, 0.43)', 'rgba(35, 131, 226, 0.43)']);
+    // 0x6e / 255 = 0.43
+    expect(resolveThemed(Array(3).fill('var(--blok-blue-line-drop)'))).toEqual(Array(3).fill('rgba(35, 131, 226, 0.431)'));
   });
 
   it('paints the line with the token and fades its opacity over 200ms', () => {
     const body = ruleBody(database, '[data-blok-database-drop-line]');
 
-    expect(body).toContain('background-color: var(--blok-database-drop-line, rgba(35, 131, 226, 0.43))');
+    expect(body).toContain('background-color: var(--blok-blue-line-drop, rgba(35, 131, 226, 0.43))');
     expect(body).toContain('transition: opacity 200ms');
   });
 
@@ -40,7 +41,7 @@ describe('database drop line css', () => {
     const ghost = ruleBody(database, '[data-blok-database-column-ghost]');
 
     expect(ghost).toContain('box-sizing: border-box');
-    expect(ghost).toContain('background: linear-gradient(var(--_blok-group-tint, var(--blok-database-column-bg)), var(--_blok-group-tint, var(--blok-database-column-bg))), var(--blok-bg-primary)');
+    expect(ghost).toContain('background: linear-gradient(var(--_blok-group-tint, var(--blok-fill-soft-overlay)), var(--_blok-group-tint, var(--blok-fill-soft-overlay))), var(--blok-fill-page)');
     expect(ghost).not.toMatch(/opacity|box-shadow/);
     expect(ruleBody(database, '[data-blok-database-column-ghost] [data-blok-database-column-actions]')).toContain('opacity: 1');
   });
@@ -48,7 +49,7 @@ describe('database drop line css', () => {
   it('hides the dragged header in its slot and slides the others over 200ms ease, each on its own tint', () => {
     expect(ruleBody(database, '[data-blok-database-drag-source] > [data-blok-database-column-header]')).toContain('visibility: hidden');
     expect(ruleBody(database, '[data-blok-database-column-reordering] [data-blok-database-column-header]')).toContain('transition: transform 200ms ease');
-    expect(ruleBody(database, '[data-blok-database-column-sliding]')).toContain('background-color: var(--_blok-group-tint, var(--blok-database-column-bg))');
+    expect(ruleBody(database, '[data-blok-database-column-sliding]')).toContain('background-color: var(--_blok-group-tint, var(--blok-fill-soft-overlay))');
     expect(database).toMatch(/@media \(prefers-reduced-motion: reduce\) \{[^@]*\[data-blok-database-column-reordering\] \[data-blok-database-column-header\][^{]*\{ transition: none;/);
   });
 
@@ -56,12 +57,15 @@ describe('database drop line css', () => {
     expect(database).not.toContain('[data-blok-database-column-ghost][data-fit-image]');
   });
 
-  // notion-motion.md "Board": the dragged card turns rgba(55,53,47,0.06) in light. Dark is unmeasured, so it keeps the hover.
-  it('fills the card being dragged with the neutral drag fill in light, the hover fill in dark', () => {
+  // notion-motion.md "Board": the dragged card turns rgba(55,53,47,0.06) in light.
+  it('fills the card being dragged with the neutral drag fill', () => {
     expect(ruleBody(database, '[data-blok-database-card][data-blok-database-drag-source]'))
-      .toContain('background-color: var(--blok-database-card-drag-source-bg, var(--_blok-group-card-hover, var(--blok-database-card-bg-hover)))');
-    expect([ ...database.matchAll(/--blok-database-card-drag-source-bg: ([^;]+);/g) ].map((m) => m[1].trim()))
-      .toEqual(['rgba(55, 53, 47, 0.06)', 'initial', 'initial']);
+      .toContain('background-color: var(--_blok-card-drag-fill, var(--_blok-group-card-hover, hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 2.5) / alpha)))');
+    expect(resolveColor('var(--blok-fill-strong-overlay)', 'light')).toBe('rgba(42, 28, 0, 0.071)');
+    // Light sets the drag fill; both dark blocks reset it, so a dragged card keeps its hover fill there.
+    const colors = readFileSync(resolve(__dirname, '../../../src/styles/colors.css'), 'utf8');
+
+    expect([...colors.matchAll(/--_blok-card-drag-fill:\s*([^;]+);/g)].map((m) => m[1])).toEqual(['var(--blok-fill-strong-overlay)', 'initial', 'initial']);
   });
 
   // notion-motion.md Round 12 "Board selection" and Round 40 §2: the halo sits 2px inside the card. Notion's is blue; Blok's is the gray token.
@@ -71,7 +75,7 @@ describe('database drop line css', () => {
     // A redraw re-creates a selected card; only a drop may fade its halo in.
     expect(ruleBody(database, '[data-blok-database-card][data-blok-database-row-selected]::after')).toContain('transition: none');
     expect(ruleBody(database, '[data-blok-database-card]::after')).toContain('inset: var(--blok-space-0-5)');
-    expect(ruleBody(database, '[data-blok-database-card]::after')).toContain('background-color: var(--blok-icon-active-bg)');
+    expect(ruleBody(database, '[data-blok-database-card]::after')).toContain('background-color: var(--blok-fill-strong-overlay)');
   });
 
   // notion-motion.md Round 40 §2–3: the dropped card or event's halo fades 0→1 over 200ms ease.
@@ -97,11 +101,11 @@ describe('database drop line css', () => {
     const landed = ':is([data-blok-database-list-row], [data-blok-database-gallery-card])[data-blok-database-row-landed]';
     const body = ruleBody(database, landed);
 
-    expect(database).toMatch(/@property --blok-database-landed-tint \{ syntax: '<color>'; inherits: false; initial-value: transparent; \}/);
-    expect(body).toContain('--blok-database-landed-tint: var(--blok-icon-active-bg)');
-    expect(body).toContain('background-image: linear-gradient(var(--blok-database-landed-tint), var(--blok-database-landed-tint))');
+    expect(database).toMatch(/@property --_blok-database-landed-tint \{ syntax: '<color>'; inherits: false; initial-value: transparent; \}/);
+    expect(body).toContain('--_blok-database-landed-tint: var(--blok-fill-strong-overlay)');
+    expect(body).toContain('background-image: linear-gradient(var(--_blok-database-landed-tint), var(--_blok-database-landed-tint))');
     expect(body).toContain('animation: blok-database-landed-tint 200ms ease');
-    expect(database).toMatch(/@keyframes blok-database-landed-tint \{ from \{ --blok-database-landed-tint: transparent; \} \}/);
+    expect(database).toMatch(/@keyframes blok-database-landed-tint \{ from \{ --_blok-database-landed-tint: transparent; \} \}/);
     const off = database.lastIndexOf(`${landed} { animation: none; }`);
 
     expect(off).toBeGreaterThan(database.indexOf(`${landed} {`));
@@ -113,9 +117,9 @@ describe('database drop line css', () => {
     const leaving = ':is([data-blok-database-list-row], [data-blok-database-gallery-card])[data-blok-database-row-leaving]';
     const body = ruleBody(database, leaving);
 
-    expect(body).toContain('background-image: linear-gradient(var(--blok-database-landed-tint), var(--blok-database-landed-tint))');
+    expect(body).toContain('background-image: linear-gradient(var(--_blok-database-landed-tint), var(--_blok-database-landed-tint))');
     expect(body).toContain('animation: blok-database-leaving-tint 200ms ease');
-    expect(database).toMatch(/@keyframes blok-database-leaving-tint \{ from \{ --blok-database-landed-tint: var\(--blok-icon-active-bg\); \} \}/);
+    expect(database).toMatch(/@keyframes blok-database-leaving-tint \{ from \{ --_blok-database-landed-tint: var\(--blok-fill-strong-overlay\); \} \}/);
     const off = database.lastIndexOf(`${leaving} { animation: none; }`);
 
     expect(off).toBeGreaterThan(database.indexOf(`${leaving} {`));
@@ -128,7 +132,7 @@ describe('database drop line css', () => {
     const body = ruleBody(database, leaving);
 
     expect(body).toContain('animation: blok-database-leaving 200ms ease forwards');
-    expect(ruleBody(database, '[data-blok-database-calendar-event][data-blok-database-row-selected]::after, [data-blok-database-calendar-event][data-blok-database-row-leaving]::after')).toContain('background-color: var(--blok-icon-active-bg)');
+    expect(ruleBody(database, '[data-blok-database-calendar-event][data-blok-database-row-selected]::after, [data-blok-database-calendar-event][data-blok-database-row-leaving]::after')).toContain('background-color: var(--blok-fill-strong-overlay)');
     expect(database).toMatch(/@keyframes blok-database-leaving \{ to \{ opacity: 0; \} \}/);
     const off = database.lastIndexOf(`${leaving} { animation: none; opacity: 0; }`);
 

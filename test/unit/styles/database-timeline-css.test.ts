@@ -1,6 +1,6 @@
 /**
- * Timeline look: measured Notion values (research/07, research/08), tokens kept
- * out of colors.css, logical properties and reduced motion. jsdom has no CSS,
+ * Timeline look: measured Notion values (research/07, research/08), logical
+ * properties and reduced motion. jsdom has no CSS,
  * so these read the authored source.
  */
 import { readFileSync } from 'node:fs';
@@ -11,7 +11,6 @@ import { describe, expect, it } from 'vitest';
 import { normalizeColor, resolveColor, resolveThemed, type NotionTheme } from './helpers/notion-color';
 
 const css = readFileSync(resolve(__dirname, '../../../src/styles/database.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-const colors = readFileSync(resolve(__dirname, '../../../src/styles/colors.css'), 'utf8');
 
 /** Body of every rule whose selector list holds `selector`, joined. */
 const ruleBody = (selector: string): string =>
@@ -20,9 +19,8 @@ const ruleBody = (selector: string): string =>
     .map((match) => match[2] ?? '')
     .join(';');
 
-/** The token's light value (the first declaration), with a Notion token reference resolved. */
-const lightResolved = (name: string): string =>
-  resolveColor((css.match(new RegExp(`${name}:\\s*([^;]+);`))?.[1] ?? '').trim(), 'light');
+/** A token's light value, from notion-colors.css. */
+const lightResolved = (name: string): string => resolveColor(`var(${name})`, 'light');
 
 const DARK_THEMES: NotionTheme[] = ['system-dark', 'dark'];
 
@@ -33,51 +31,83 @@ const colorByte = (color: string): string => {
   return rgba === null ? color : `${rgba[1]}, ${rgba[2]}, ${rgba[3]}, ${Math.round(Number(rgba[4] ?? 1) * 255)}`;
 };
 
-/** The media-query dark value, then the theme-attribute copy, each resolved in its theme. */
-const darkResolved = (name: string): string[] =>
-  Array.from(css.matchAll(new RegExp(`${name}:\\s*([^;]+);`, 'g')))
-    .map((m) => (m[1] ?? '').trim())
-    .slice(1)
-    .map((value, index) => resolveColor(value, DARK_THEMES[index] ?? 'dark'));
+/** A token's value in the system dark and forced dark blocks. */
+const darkResolved = (name: string): string[] => DARK_THEMES.map((theme) => resolveColor(`var(${name})`, theme));
+
+/** A shadow token's raw value per theme: light, system dark, forced dark. */
+const shadowValues = (name: string): string[] => {
+  const sheet = readFileSync(resolve(__dirname, '../../../src/styles/notion-colors.css'), 'utf8');
+  const media = sheet.indexOf('@media (prefers-color-scheme: dark)');
+  const forced = sheet.indexOf(':where([data-blok-theme="dark"]');
+  const contrast = sheet.indexOf(':where(:root[data-blok-theme="light"][data-blok-contrast="high"]');
+
+  return [sheet.slice(0, media), sheet.slice(media, forced), sheet.slice(forced, contrast)]
+    .map((block) => block.match(new RegExp(`${name}:\\s*([^;]+);`))?.[1].trim() ?? '');
+};
+
+/** Shadow layers as `x y blur spread | color bytes`, so `0px` and `0`, hex and rgba compare equal. */
+const shadowLayers = (shadow: string): string[] =>
+  shadow.split(/,(?![^(]*\))/).map((layer) => {
+    const color = layer.match(/rgba?\([^)]+\)|#[0-9a-f]+/i)?.[0] ?? '';
+    const lengths = layer.replace(color, '').trim().split(/\s+/).map((length) => length.replace(/^0px$/, '0'));
+
+    return `${[...lengths, '0', '0', '0', '0'].slice(0, 4).join(' ')} | ${colorByte(color)}`;
+  });
+
+const luminance = (color: string): number => {
+  const [r, g, b] = (normalizeColor(color).match(/[\d.]+/g) ?? []).slice(0, 3).map((value) => {
+    const c = Number(value) / 255;
+
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+const contrast = (a: string, b: string): number => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+
+  return (hi + 0.05) / (lo + 0.05);
+};
+
+/** Light, system dark and forced dark values of a token. */
+const themed = (name: string): string[] => resolveThemed([`var(${name})`, `var(${name})`, `var(${name})`]);
 
 const timelineStart = css.indexOf('[data-blok-database-timeline] {');
 const timelineCss = css.slice(timelineStart, css.indexOf('[data-blok-database-card]:focus-visible', timelineStart));
 
-const TOKENS = [
-  '--blok-database-timeline-bar-bg',
-  '--blok-database-timeline-bar-shadow',
-  '--blok-database-timeline-grid-line',
-  '--blok-database-timeline-header-line',
-  '--blok-database-timeline-weekend-bg',
-  '--blok-database-timeline-muted-text',
-  '--blok-database-timeline-text',
-  '--blok-database-timeline-control-text',
-  '--blok-database-timeline-arrow-bg',
-  '--blok-database-timeline-arrow-icon',
-  '--blok-database-timeline-arrow-hover-bg',
-  '--blok-database-timeline-canvas-bg',
-  '--blok-database-timeline-panel-bg',
-  '--blok-database-timeline-panel-shadow',
-  '--blok-database-timeline-header-text',
-  '--blok-database-timeline-fade-end',
+/** Each part, the property it paints and the token it reads. */
+const PAINTS: Array<[string, string, string]> = [
+  ['[data-blok-database-timeline-bar]', 'background-color', '--blok-popover-fill'],
+  ['[data-blok-database-timeline-bar]', 'box-shadow', '--blok-shadow-outline-sm'],
+  ['[data-blok-database-timeline-tick-line]', 'background-color', '--blok-line-soft-overlay'],
+  ['[data-blok-database-timeline-header]', 'box-shadow', '--blok-line'],
+  ['[data-blok-database-timeline-weekend]', 'background-color', '--blok-timeline-darker-fill'],
+  ['[data-blok-database-timeline-empty]', 'color', '--blok-text-faint'],
+  ['[data-blok-database-timeline]', 'color', '--blok-text'],
+  ['[data-blok-database-timeline-row-handle]', 'color', '--blok-icon-soft'],
+  ['[data-blok-database-timeline-offscreen]', 'background-color', '--blok-gray-fill-accent'],
+  ['[data-blok-database-timeline-offscreen]', 'color', '--blok-gray-icon-on-accent'],
+  ['[data-blok-database-timeline-scroller]', 'background', '--blok-timeline-fill'],
+  ['[data-blok-database-timeline-table]', 'background-color', '--blok-fill-page'],
+  ['[data-blok-database-timeline-table]', 'box-shadow', '--blok-shadow-base-sm'],
+  ['[data-blok-database-timeline-table-header]', 'color', '--blok-text-soft'],
 ];
 
 describe('database timeline styles', () => {
-  it.each(TOKENS)('%s is defined for light, system dark and forced dark, and not in colors.css', (token) => {
-    expect(css.match(new RegExp(`${token}:`, 'g'))?.length ?? 0).toBeGreaterThanOrEqual(3);
-    expect(colors).not.toContain(`${token}:`);
+  it.each(PAINTS)('%s paints %s from %s', (selector, property, token) => {
+    expect(ruleBody(selector)).toMatch(new RegExp(`(?:^|[;\\s])${property}: [^;]*var\\(${token}\\)`));
   });
 
   it('uses the measured light values', () => {
-    expect(css).toContain('--blok-database-timeline-bar-shadow: rgba(0, 0, 0, 0.04) 0 2px 4px 0, rgba(42, 28, 0, 0.07) 0 0 0 1px;');
-    expect(lightResolved('--blok-database-timeline-weekend-bg')).toBe('rgb(247, 247, 247)');
-    expect(css).toContain('--blok-database-timeline-arrow-bg: rgb(142, 139, 134);');
-    expect(css).toContain('--blok-database-timeline-arrow-hover-bg: rgb(56, 56, 54);');
+    expect(shadowLayers(shadowValues('--blok-shadow-outline-sm')[0])).toEqual(shadowLayers('rgba(0, 0, 0, 0.04) 0 2px 4px 0, rgba(42, 28, 0, 0.07) 0 0 0 1px'));
+    expect(lightResolved('--blok-timeline-darker-fill')).toBe('rgb(247, 247, 247)');
+    expect(lightResolved('--blok-gray-fill-accent')).toBe('rgb(142, 139, 134)');
   });
 
   // research/26 §4d: the off-screen chip darkens on hover.
   it('fills the off-screen chip on hover and sizes its icon 16x16', () => {
-    expect(ruleBody('[data-blok-database-timeline-offscreen]:hover')).toContain('background-color: var(--blok-database-timeline-arrow-hover-bg)');
+    expect(ruleBody('[data-blok-database-timeline-offscreen]:hover')).toContain('background-color: hsl(from var(--blok-gray-fill-accent) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha)');
     expect(ruleBody('[data-blok-database-timeline-offscreen] svg')).toMatch(/inline-size:\s*16px/);
     expect(ruleBody('[data-blok-database-timeline-offscreen] svg')).toMatch(/block-size:\s*16px/);
   });
@@ -95,7 +125,7 @@ describe('database timeline styles', () => {
     expect(ruleBody('[data-blok-database-timeline-row]')).toMatch(/block-size:\s*36px/);
     expect(ruleBody('[data-blok-database-timeline-bar]')).toMatch(/block-size:\s*34px/);
     expect(ruleBody('[data-blok-database-timeline-bar]')).toContain('border-radius: var(--blok-radius-control)');
-    expect(ruleBody('[data-blok-database-timeline-bar]')).toContain('box-shadow: var(--blok-database-timeline-bar-shadow)');
+    expect(ruleBody('[data-blok-database-timeline-bar]')).toContain('box-shadow: var(--blok-shadow-outline-sm)');
     expect(ruleBody('[data-blok-database-timeline-bar-title]')).toMatch(/font-size:\s*14px/);
     expect(ruleBody('[data-blok-database-timeline-bar-title]')).toMatch(/font-weight:\s*500/);
   });
@@ -127,10 +157,10 @@ describe('database timeline styles', () => {
 
   // motion-r6-timelinepanel.json: the panel is a white card with a soft shadow, over the chart, under the toolbar.
   it('draws the table panel as a card above the chart and below the toolbar', () => {
-    expect(lightResolved('--blok-database-timeline-panel-bg')).toBe('rgb(255, 255, 255)');
-    expect(css).toContain('--blok-database-timeline-panel-shadow: rgba(25, 25, 25, 0.027) 0 4px 12px 0, rgba(25, 25, 25, 0.02) 0 1px 2px 0');
-    expect(ruleBody('[data-blok-database-timeline-table]')).toContain('background-color: var(--blok-database-timeline-panel-bg)');
-    expect(ruleBody('[data-blok-database-timeline-table]')).toContain('box-shadow: var(--blok-database-timeline-panel-shadow)');
+    expect(lightResolved('--blok-fill-page')).toBe('rgb(255, 255, 255)');
+    expect(shadowLayers(shadowValues('--blok-shadow-base-sm')[0])).toEqual(shadowLayers('rgba(25, 25, 25, 0.027) 0 4px 12px 0, rgba(25, 25, 25, 0.02) 0 1px 2px 0'));
+    expect(ruleBody('[data-blok-database-timeline-table]')).toContain('background-color: var(--blok-fill-page)');
+    expect(ruleBody('[data-blok-database-timeline-table]')).toContain('box-shadow: var(--blok-shadow-base-sm)');
   });
 
   // timeline.png (Alpha row): the "←" chip starts 8px into the chart, before the row handle.
@@ -143,8 +173,9 @@ describe('database timeline styles', () => {
 
   it('draws the measured today marker and off-screen arrow', () => {
     expect(ruleBody('[data-blok-database-timeline-today-dot]')).toMatch(/inline-size:\s*22px/);
-    expect(ruleBody('[data-blok-database-timeline-today-dot]')).toContain('background-color: var(--blok-database-today)');
+    expect(ruleBody('[data-blok-database-timeline-today-dot]')).toContain('background-color: var(--blok-red-fill-accent)');
     expect(ruleBody('[data-blok-database-timeline-today-line]')).toMatch(/inline-size:\s*1px/);
+    expect(ruleBody('[data-blok-database-timeline-today-line]')).toContain('background-color: var(--blok-red-line-accent)');
     expect(ruleBody('[data-blok-database-timeline-offscreen]')).toMatch(/inline-size:\s*16px/);
     expect(ruleBody('[data-blok-database-timeline-offscreen]')).toContain('border-radius: var(--blok-radius-control-sm)');
   });
@@ -175,10 +206,10 @@ describe('database timeline styles', () => {
   // findings C19/C20 (r26 §4d, r33 §4.6): no line under the toolbar; a near-white canvas with a bottom line.
   it('draws no line under the toolbar, and fills the canvas with a line under it', () => {
     expect(ruleBody('[data-blok-database-timeline-body]')).not.toContain('border-block-start');
-    expect(ruleBody('[data-blok-database-timeline-scroller]')).toContain('var(--blok-database-timeline-canvas-bg) 0)');
-    expect(ruleBody('[data-blok-database-timeline-scroller]')).toContain('border-block-end: 1px solid var(--blok-database-calendar-border)');
-    expect(lightResolved('--blok-database-timeline-canvas-bg')).toBe('rgb(253, 253, 253)');
-    expect(darkResolved('--blok-database-timeline-canvas-bg')).toEqual(['rgb(25, 25, 25)', 'rgb(25, 25, 25)']);
+    expect(ruleBody('[data-blok-database-timeline-scroller]')).toContain('var(--blok-timeline-fill) 0)');
+    expect(ruleBody('[data-blok-database-timeline-scroller]')).toContain('border-block-end: 1px solid var(--blok-line)');
+    expect(lightResolved('--blok-timeline-fill')).toBe('rgb(253, 253, 253)');
+    expect(darkResolved('--blok-timeline-fill')).toEqual(['rgb(25, 25, 25)', 'rgb(25, 25, 25)']);
   });
 
   // findings C21: a 7px red dot where the today line meets the header.
@@ -187,7 +218,7 @@ describe('database timeline styles', () => {
 
     expect(dot).toMatch(/inline-size:\s*7px/);
     expect(dot).toMatch(/block-size:\s*7px/);
-    expect(dot).toContain('background-color: var(--blok-database-today)');
+    expect(dot).toContain('background-color: var(--blok-red-fill-accent)');
     // notion-motion.md Round 65 §4: Notion's dot paints over a bar that starts today; bars are z-index 1.
     expect(dot).toContain('z-index: 2');
   });
@@ -337,7 +368,7 @@ describe('database timeline styles', () => {
     expect(pill).toMatch(/font-size:\s*12px/);
     expect(pill).toMatch(/font-weight:\s*400/);
     expect(pill).toMatch(/line-height:\s*22px/);
-    expect(pill).toMatch(/color:\s*var\(--blok-database-timeline-text\)/);
+    expect(pill).toMatch(/color:\s*var\(--blok-text\)/);
     expect(pill).toMatch(/white-space:\s*nowrap/);
     // Same specificity as the mid-drag rule, so it must come after it.
     expect(css.indexOf(`${selector} {`)).toBeGreaterThan(drag);
@@ -378,7 +409,7 @@ describe('database timeline styles', () => {
     expect(halo).toContain('inset: 2px');
     expect(halo).toContain('border-radius: var(--blok-radius-control)');
     expect(halo).toContain('pointer-events: none');
-    expect(halo).toContain('background-color: var(--blok-icon-active-bg)');
+    expect(halo).toContain('background-color: var(--blok-fill-strong-overlay)');
   });
 
   // notion-motion.md Round 50 §2, Round 51 §5: a cleared pick fades its halo out over 200ms ease (Escape or a click outside).
@@ -401,11 +432,11 @@ describe('database timeline styles', () => {
     expect(layer).toContain('z-index: -1');
     expect(layer).toContain('pointer-events: none');
     expect(layer).toMatch(/transition:\s*background-color 20ms ease-in/);
-    expect(ruleBody('[data-blok-database-timeline-bar]:hover::before')).toContain('background-color: var(--blok-database-table-header-hover-bg)');
+    expect(ruleBody('[data-blok-database-timeline-bar]:hover::before')).toContain('background-color: var(--blok-fill-row-hover-overlay)');
     expect(ruleBody('[data-blok-database-timeline-bar]:hover')).not.toContain('background-image');
-    expect(lightResolved('--blok-database-hover-bg')).toBe('rgba(33, 27, 23, 0.051)');
-    expect(darkValues('--blok-database-table-header-hover-bg')).toEqual(['rgba(255, 255, 255, 0.055)', 'rgba(255, 255, 255, 0.055)']);
-    expect(css).toContain('--blok-database-timeline-bar-bg: #ffffff;');
+    expect(lightResolved('--blok-fill-hover-overlay')).toBe('rgba(33, 27, 23, 0.051)');
+    expect(darkResolved('--blok-fill-hover-overlay')).toEqual(['rgba(255, 255, 255, 0.055)', 'rgba(255, 255, 255, 0.055)']);
+    expect(lightResolved('--blok-popover-fill')).toBe('rgb(255, 255, 255)');
   });
 
   // notion-motion.md Round 92 §4: Notion's fill is the bar's A, 100% wide with 6px sides, so an 11 bar's fill is 12 and spills 1px.
@@ -430,59 +461,59 @@ describe('database timeline styles', () => {
   });
 });
 
-/** The token's value in the media-query dark block, then the theme-attribute copy. */
-const darkValues = (name: string): string[] =>
-  Array.from(css.matchAll(new RegExp(`${name}:\\s*([^;]+);`, 'g'))).map((m) => (m[1] ?? '').trim()).slice(1);
-
 describe('timeline in dark (research/21 §1i)', () => {
-  it.each([
-    // Notion's rgb(125, 122, 117) fails AA in dark; the tertiary ink is the AA step rgb(143, 140, 135).
-    ['--blok-database-timeline-muted-text', 'var(--blok-database-ink-tertiary)'],
-    ['--blok-database-timeline-bar-bg', 'rgb(37, 37, 37)'],
-    ['--blok-database-timeline-bar-shadow', 'rgb(56, 56, 54) 0 0 0 1px, rgba(25, 25, 25, 0.08) 0 4px 12px -2px'],
-    ['--blok-database-timeline-arrow-bg', 'rgb(173, 169, 163)'],
-    ['--blok-database-timeline-arrow-hover-bg', 'rgb(230, 229, 227)'],
-  ])('%s is %s in both dark blocks', (token, value) => {
-    expect(darkValues(token)).toEqual([value, value]);
+  // Notion's rgb(125, 122, 117) fails AA in dark; the faint ink is an AA step.
+  it('inks muted text at AA on the dark canvas', () => {
+    darkResolved('--blok-text-faint').forEach((ink) => expect(contrast(ink, 'rgb(25, 25, 25)')).toBeGreaterThanOrEqual(4.5));
   });
 
   it.each([
-    ['--blok-database-timeline-header-line', 'rgb(56, 56, 54)'],
-    ['--blok-database-timeline-weekend-bg', 'rgba(255, 255, 255, 0.03)'],
+    ['--blok-popover-fill', 'rgb(37, 37, 37)'],
+    ['--blok-gray-fill-accent', 'rgb(173, 169, 163)'],
+    ['--blok-line', 'rgb(56, 56, 54)'],
+    ['--blok-timeline-darker-fill', 'rgba(255, 255, 255, 0.03)'],
   ])('%s is %s in both dark blocks', (token, value) => {
     expect(darkResolved(token).map(colorByte)).toEqual([colorByte(value), colorByte(value)]);
   });
 
+  it('draws a dark bar with its measured ring and shadow', () => {
+    shadowValues('--blok-shadow-outline-sm').slice(1).forEach((shadow) =>
+      expect(shadowLayers(shadow)).toEqual(shadowLayers('rgb(56, 56, 54) 0 0 0 1px, rgba(25, 25, 25, 0.08) 0 4px 12px -2px')));
+  });
+
   // r9-timeline-dark.raw: the panel shadow and the "Name" header ink.
   it('draws the dark panel with Notion\'s dark shadow and a brighter "Name" header', () => {
-    expect(darkValues('--blok-database-timeline-panel-shadow')).toEqual(['rgba(25, 25, 25, 0.08) 0 2px 4px 0', 'rgba(25, 25, 25, 0.08) 0 2px 4px 0']);
-    expect(darkValues('--blok-database-timeline-header-text')).toEqual(['rgb(173, 169, 163)', 'rgb(173, 169, 163)']);
-    expect(ruleBody('[data-blok-database-timeline-table-header]')).toContain('color: var(--blok-database-timeline-header-text)');
+    shadowValues('--blok-shadow-base-sm').slice(1).forEach((shadow) =>
+      expect(shadowLayers(shadow)).toEqual(shadowLayers('rgba(25, 25, 25, 0.08) 0 2px 4px 0')));
+    expect(darkResolved('--blok-text-soft')).toEqual(['rgb(173, 169, 163)', 'rgb(173, 169, 163)']);
+    expect(ruleBody('[data-blok-database-timeline-table-header]')).toContain('color: var(--blok-text-soft)');
   });
 
-  // notion-motion.md r9-timeline-dark: the open panel's « is fill rgb(125, 122, 117). Light keeps the button's ink.
-  it('inks the open panel\'s « like the toolbar «, 125 in dark only', () => {
-    expect(ruleBody('[data-blok-database-timeline-toolbar] [data-blok-database-timeline-table-toggle][aria-pressed="true"] svg'))
-      .toContain('color: var(--blok-database-toolbar-expand-ink, currentColor)');
-    expect(Array.from(css.matchAll(/--blok-database-toolbar-expand-ink:\s*([^;]+);/g)).map((m) => (m[1] ?? '').trim()))
-      .toEqual(['rgb(125, 122, 117)', 'rgb(125, 122, 117)']);
+  // notion-motion.md r9-timeline-dark: the open panel's « is fill rgb(125, 122, 117).
+  it('inks the open panel\'s « like the toolbar «, 125 in dark', () => {
+    const svg = ruleBody('[data-blok-database-timeline-toolbar] [data-blok-database-timeline-table-toggle][aria-pressed="true"] svg');
+
+    expect(svg).toContain('color: var(--blok-icon-soft, currentColor)');
+    expect(darkResolved('--blok-icon-soft')).toEqual(['rgb(125, 122, 117)', 'rgb(125, 122, 117)']);
   });
 
-  // notion-motion.md r9-timeline-dark: the panel row's pageEmpty icon is fill rgb(125, 122, 117). Light stays 142.
+  // notion-motion.md r9-timeline-dark: the panel row's pageEmpty icon is fill rgb(125, 122, 117).
   it('inks the panel row\'s page icon 125 in dark, like the table title icon', () => {
-    expect(css).toMatch(/\[data-blok-database-timeline-table-title\] > :is\(\[data-blok-database-page-icon\], \[data-blok-database-page-icon-placeholder\]\) \{[^}]*color: var\(--blok-database-table-title-icon\);/);
-    expect(css).toContain('--blok-database-table-title-icon: var(--blok-database-table-header-icon);');
-    expect(darkValues('--blok-database-table-title-icon')).toEqual(['rgb(125, 122, 117)', 'rgb(125, 122, 117)']);
+    expect(css).toMatch(/\[data-blok-database-timeline-table-title\] > :is\(\[data-blok-database-page-icon\], \[data-blok-database-page-icon-placeholder\]\) \{[^}]*color: var\(--blok-icon-faint\);/);
+    expect(darkResolved('--blok-icon-faint')).toEqual(['rgb(125, 122, 117)', 'rgb(125, 122, 117)']);
   });
 
-  // The dark icon ink is unmeasured. White on the measured chip is 2.3:1, under the 3:1 icon minimum; page ink is 7.5:1.
-  it('draws the off-screen arrow in page ink on the light chip, so it stays readable', () => {
-    expect(darkValues('--blok-database-timeline-arrow-icon')).toEqual(['rgb(25, 25, 25)', 'rgb(25, 25, 25)']);
+  // The dark icon ink is unmeasured; the arrow must reach the 3:1 icon minimum on its chip.
+  it('draws the off-screen arrow readable on its chip in every theme', () => {
+    const chip = themed('--blok-gray-fill-accent');
+
+    themed('--blok-gray-icon-on-accent').forEach((ink, i) => expect(contrast(ink, chip[i])).toBeGreaterThanOrEqual(3));
   });
 
   it('keeps the today chip digit white in dark', () => {
-    expect(ruleBody('[data-blok-database-timeline-today-dot]')).toContain('color: var(--blok-database-calendar-today-text)');
-    expect(darkValues('--blok-database-calendar-today-text')).toEqual(['#ffffff', '#ffffff']);
+    const digit = ruleBody('[data-blok-database-timeline-today-dot]').match(/(?:^|[;\s])color: ([^;]+)/)?.[1].trim() ?? '';
+
+    expect(resolveThemed([digit, digit, digit])).toEqual(Array(3).fill('rgb(255, 255, 255)'));
   });
 });
 
@@ -532,7 +563,7 @@ describe('edge readout offset (Round 49 B9)', () => {
   it('draws the readout as a light 22-tall box, 7 below the bar top', () => {
     const body = ruleBody('[data-blok-database-timeline-edge-readout]');
 
-    expect(body).toContain('background-color: var(--blok-database-timeline-canvas-bg)');
+    expect(body).toContain('background-color: var(--blok-timeline-fill)');
     expect(body).toContain('padding: var(--blok-space-1)');
     expect(body).toContain('line-height: 14px');
     expect(body).toContain('border-radius: var(--blok-radius-control)');
@@ -565,7 +596,7 @@ describe('"+ New" lane (Round 24)', () => {
     expect(body).toMatch(/padding:\s*0/);
     expect(body).not.toMatch(/inline-size:\s*197px/);
     expect(ruleBody(`${label}:hover`)).toMatch(/background-color:\s*transparent/);
-    expect(ruleBody(`${label} svg`)).toMatch(/color:\s*var\(--blok-database-timeline-control-text\)/);
+    expect(ruleBody(`${label} svg`)).toMatch(/color:\s*var\(--blok-icon-soft\)/);
   });
 
   it('hides the label while the lane is hovered', () => {
@@ -583,7 +614,7 @@ describe('"+ New" lane (Round 24)', () => {
 
     expect(ghost).toMatch(/block-size:\s*34px/);
     expect(ghost).toMatch(/border-radius:\s*var\(--blok-radius-control\)/);
-    expect(ghost).toMatch(/background-color:\s*var\(--blok-database-add-hover-bg\)/);
+    expect(ghost).toMatch(/background-color:\s*var\(--blok-fill-hover-overlay\)/);
     expect(ghost).toMatch(/opacity:\s*0/);
     expect(ghost).toMatch(/transition:\s*opacity 0\.2s ease-out/);
     expect(ruleBody('[data-blok-database-timeline-new-lane]:hover [data-blok-database-timeline-new-ghost][data-day]')).toMatch(/opacity:\s*1/);
@@ -638,14 +669,12 @@ describe('Hours zoom now label (Round 34)', () => {
     expect(text).toContain('font-weight: 500');
     expect(text).toContain('line-height: 18px');
     expect(text).toContain('padding-inline-end: var(--blok-space-0-75)');
-    expect(text).toContain('color: var(--blok-database-timeline-now-text)');
+    expect(text).toContain('color: var(--blok-red-text-now)');
   });
 
   // 5.55:1 on rgb(253, 253, 253); 6.79:1 on rgb(25, 25, 25).
-  it('takes the AA reds in light and both darks, outside colors.css', () => {
-    expect(css).toContain('--blok-database-timeline-now-text: #b93a35;');
-    expect(darkValues('--blok-database-timeline-now-text')).toEqual(['#ea8480', '#ea8480']);
-    expect(colors).not.toContain('--blok-database-timeline-now-text:');
+  it('takes the AA reds in light and both darks', () => {
+    expect(themed('--blok-red-text-now')).toEqual(['rgb(185, 58, 53)', 'rgb(234, 132, 128)', 'rgb(234, 132, 128)']);
   });
 });
 
@@ -658,14 +687,13 @@ describe('Hours zoom 15-minute lines and day period (Round 35)', () => {
     expect(body).toContain('position: absolute');
     expect(body).toContain('inset-block: 0');
     expect(body).toContain('inline-size: 1px');
-    expect(body).toContain('background-color: var(--blok-database-timeline-grid-line)');
+    expect(body).toContain('background-color: var(--blok-line-soft-overlay)');
   });
 
   // Notion's lighter rgb(161, 158, 154) is 2.6:1 on the canvas; tick text keeps Blok's AA ink (user-approved).
   it('inks the day period with its own token, held at the tick ink', () => {
-    expect(ruleBody('[data-blok-database-timeline-day-period]')).toContain('color: var(--blok-database-timeline-period-text)');
-    expect(css).toContain('--blok-database-timeline-period-text: var(--blok-database-timeline-muted-text);');
-    expect(colors).not.toContain('--blok-database-timeline-period-text:');
+    expect(ruleBody('[data-blok-database-timeline-day-period]')).toContain('color: var(--blok-text-faint)');
+    expect(ruleBody('[data-blok-database-timeline-units] > *')).toContain('color: var(--blok-text-faint)');
   });
 
   describe('notion-motion.md Round 46 B', () => {
@@ -742,8 +770,8 @@ describe('Hours zoom 15-minute lines and day period (Round 35)', () => {
     // r79-n-tl-nav.raw: Notion's Month ⌄ is ink 142,139,134, as ‹ › are. The label keeps its AA text ink.
     // notion-motion.md Round 81 dark (r81-n-tl-month-dark.raw): in dark the ⌄ stays 142 while ‹ › go 173.
     it('inks the zoom chevron 142, 139, 134 in light and dark, not like its label', () => {
-      expect(ruleBody('[data-blok-database-timeline-toolbar] [data-blok-database-timeline-zoom] svg')).toContain('color: var(--blok-database-timeline-zoom-chevron)');
-      expect(resolveThemed([...css.matchAll(/--blok-database-timeline-zoom-chevron:\s*([^;]+);/g)].map((m) => m[1].trim()))).toEqual(Array(3).fill('rgb(142, 139, 134)'));
+      expect(ruleBody('[data-blok-database-timeline-toolbar] [data-blok-database-timeline-zoom] svg')).toContain('color: var(--blok-gray-icon-accent)');
+      expect(themed('--blok-gray-icon-accent')).toEqual(Array(3).fill('rgb(142, 139, 134)'));
     });
 
     it('draws ‹ and › at 24 in their 24 buttons, like the calendar', () => {
@@ -781,7 +809,7 @@ describe('timeline group labels share the toolbar row (Round 47 A2)', () => {
     const scroller = ruleBody('[data-blok-database-timeline-scroller]');
 
     expect(scroller).toContain('margin-block-start: calc(-1 * var(--blok-database-timeline-header-band))');
-    expect(scroller).toContain('background: linear-gradient(transparent calc(var(--blok-database-timeline-header-band) + var(--blok-database-timeline-header-block)), var(--blok-database-timeline-canvas-bg) 0)');
+    expect(scroller).toContain('background: linear-gradient(transparent calc(var(--blok-database-timeline-header-band) + var(--blok-database-timeline-header-block)), var(--blok-timeline-fill) 0)');
   });
 
   it('puts the group row in the band, over the day row', () => {
@@ -810,7 +838,7 @@ describe('timeline group labels share the toolbar row (Round 47 A2)', () => {
     expect(body).toContain('position: absolute');
     expect(body).toContain('inset-block: 0');
     expect(body).toContain('inline-size: 1px');
-    expect(body).toContain('background-color: var(--blok-database-timeline-grid-line)');
+    expect(body).toContain('background-color: var(--blok-line-soft-overlay)');
   });
 
   it('puts the today dot on the day line under the band', () => {
@@ -838,7 +866,7 @@ describe('timeline toolbar controls hide the group labels under them', () => {
     expect(backing).toContain('inset: 0');
     expect(backing).not.toContain('--blok-space-0-5');
     expect(backing).toContain('z-index: -1');
-    expect(backing).toContain('background-color: var(--blok-bg-primary)');
+    expect(backing).toContain('background-color: var(--blok-fill-page)');
   });
 
   it('covers the 4px gap after a control, so each group is one box', () => {
@@ -942,7 +970,7 @@ describe('timeline Week and Bi-week weekday letters (Round 48 A4)', () => {
       expect(body).toContain('inset-block-start: -4.8px');
       expect(body).toContain('inline-size: 30px');
       expect(body).toContain('block-size: 30px');
-      expect(body).toContain('background-image: linear-gradient(90deg, var(--blok-bg-primary) 20%, var(--blok-database-timeline-fade-end) 100%)');
+      expect(body).toContain('background-image: linear-gradient(90deg, var(--blok-fill-page) 20%, var(--blok-content-fill-clear) 100%)');
     });
 
     it('fades 30x29 off the controls box\'s start, 3px above them (317.2 vs 320)', () => {
@@ -952,12 +980,12 @@ describe('timeline Week and Bi-week weekday letters (Round 48 A4)', () => {
       expect(body).toContain('inset-block-start: -2.8px');
       expect(body).toContain('inline-size: 30px');
       expect(body).toContain('block-size: 29px');
-      expect(body).toContain('background-image: linear-gradient(-90deg, var(--blok-bg-primary) 20%, var(--blok-database-timeline-fade-end) 100%)');
+      expect(body).toContain('background-image: linear-gradient(-90deg, var(--blok-fill-page) 20%, var(--blok-content-fill-clear) 100%)');
     });
 
     it('ends on the measured clear colour in light and dark', () => {
-      expect(lightResolved('--blok-database-timeline-fade-end')).toBe('rgba(255, 255, 255, 0)');
-      expect(darkResolved('--blok-database-timeline-fade-end')).toEqual(['rgba(241, 241, 239, 0)', 'rgba(241, 241, 239, 0)']);
+      expect(lightResolved('--blok-content-fill-clear')).toBe('rgba(255, 255, 255, 0)');
+      expect(darkResolved('--blok-content-fill-clear')).toEqual(['rgba(241, 241, 239, 0)', 'rgba(241, 241, 239, 0)']);
     });
 
     it('mirrors both fades in RTL', () => {
@@ -992,7 +1020,7 @@ describe('timeline Week and Bi-week weekday letters (Round 48 A4)', () => {
 
   // notion-motion.md Round 71 §3 "Escape on an empty draft": the untitled bar reads "New page" in primary ink.
   it('draws an untitled bar\'s "New page" in primary ink', () => {
-    expect(ruleBody('[data-blok-database-timeline-bar-title]:empty::before')).toContain('color: var(--blok-database-timeline-text)');
+    expect(ruleBody('[data-blok-database-timeline-bar-title]:empty::before')).toContain('color: var(--blok-text-off-overlay)');
   });
   // notion-motion.md Round 76 §6 "grouped by Status, table hidden": the group header row is 32 (lanes start 32 under it),
   // and the view ends 12 under the last group's "+ New".

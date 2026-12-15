@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
+import { resolveThemed } from './helpers/notion-color';
 
 const read = (file: string): string => readFileSync(resolve(__dirname, '../../../src/styles', file), 'utf-8');
 const tables = read('tables.css');
@@ -87,7 +88,7 @@ describe('wide table scroll hints', () => {
       expect(body).toMatch(/top:\s*5px;/);
       expect(body).toMatch(/height:\s*4px;/);
       expect(body).toMatch(/opacity:\s*1;/);
-      expect(body).toMatch(/background:\s*var\(--blok-table-thumb\);/);
+      expect(body).toMatch(/background:\s*var\(--blok-line-strong-overlay\);/);
     });
 
     it('thickens to 6px and darkens under the pointer and while dragged', () => {
@@ -95,7 +96,8 @@ describe('wide table scroll hints', () => {
 
       expect(body).toMatch(/top:\s*4px;/);
       expect(body).toMatch(/height:\s*6px;/);
-      expect(body).toMatch(/background:\s*var\(--blok-table-thumb-active\);/);
+      // The press step of the hover function: alpha x2.
+      expect(body).toContain('background: rgb(from var(--blok-line-strong-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));');
       expect(ruleBody(tables, `${THUMB}[data-blok-dragging]`)).toBe(body);
     });
 
@@ -128,16 +130,10 @@ describe('wide table scroll hints', () => {
   });
 
   describe('thumb colours', () => {
-    const count = (needle: string): number => colors.split(needle).length - 1;
-
-    it('are a soft ink at rest and a stronger one when active, in light', () => {
-      expect(colors).toContain('--blok-table-thumb: rgba(55, 53, 47, 0.22);');
-      expect(colors).toContain('--blok-table-thumb-active: rgba(55, 53, 47, 0.42);');
-    });
-
-    it('are set for both dark entry points', () => {
-      expect(count('--blok-table-thumb: rgba(255, 255, 255, 0.22);')).toBe(2);
-      expect(count('--blok-table-thumb-active: rgba(255, 255, 255, 0.42);')).toBe(2);
+    it('are a soft see-through ink at rest in light and both darks', () => {
+      resolveThemed(Array(3).fill('var(--blok-line-strong-overlay)')).forEach((color) => {
+        expect(color).toMatch(/^rgba\(/);
+      });
     });
   });
 });

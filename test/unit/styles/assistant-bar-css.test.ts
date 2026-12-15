@@ -36,7 +36,7 @@ const channels = (paint: string): [number, number, number] | null => {
     return named[paint];
   }
 
-  const hex = paint.match(/^#([\da-f]{3}|[\da-f]{6})$/i)?.[1];
+  const hex = paint.match(/^#([\da-f]{3}|[\da-f]{6})(?:[\da-f]{2})?$/i)?.[1];
 
   if (hex !== undefined) {
     const full = hex.length === 3 ? [...hex].map((digit) => digit + digit).join('') : hex;
@@ -108,8 +108,8 @@ describe('Ask AI bar colours', () => {
   });
 
   it('send is ink when ready and a gray fill while the field is empty', () => {
-    expect(bodyOf('[data-blok-assistant-send]::after')).toMatch(/background:\s*var\(--blok-text-primary\)/);
-    expect(bodyOf('[data-blok-assistant-send]:disabled::after')).toMatch(/background:\s*var\(--blok-border-subtle\)/);
+    expect(bodyOf('[data-blok-assistant-send]::after')).toMatch(/background:\s*var\(--blok-text\)/);
+    expect(bodyOf('[data-blok-assistant-send]:disabled::after')).toMatch(/background:\s*var\(--blok-line-soft\)/);
   });
 
   it.each(['send', 'stop', 'keep'])('the %s ink is a layer of its own under the glyph', (name) => {
@@ -161,7 +161,7 @@ describe('Ask AI bar colours', () => {
     expect(bodyOf('[data-blok-assistant]')).toMatch(/--_blok-assistant-dot:\s*26px/);
     expect(bodyOf('[data-blok-assistant-undo]')).toMatch(/border-radius:\s*50%/);
     expect(bodyOf('[data-blok-assistant-keep]')).toMatch(/border-radius:\s*calc\(var\(--blok-radius-control\) \+ var\(--blok-space-0-5\)\)/);
-    expect(bodyOf('[data-blok-assistant-keep]::after')).toMatch(/background:\s*var\(--blok-text-primary\)/);
+    expect(bodyOf('[data-blok-assistant-keep]::after')).toMatch(/background:\s*var\(--blok-text\)/);
   });
 
   it('the two stay level with the first line of the answer', () => {
@@ -256,7 +256,7 @@ describe('Ask AI bar colours', () => {
       // His body and eyes keep their ink.
       expect(bodyOf(`[data-blok-assistant-icon] [data-blok-character="${state}"]`), state).toBe('');
     });
-    expect(walk.replace(/\s+/g, ' ').trim()).toBe('0%, 100% { color: var(--blok-ai-hue-1); } 25% { color: var(--blok-ai-hue-2); } 50% { color: var(--blok-ai-hue-3); } 75% { color: var(--blok-ai-hue-4); }');
+    expect(walk.replace(/\s+/g, ' ').trim()).toBe('0%, 100% { color: var(--blok-pink-text-accent); } 25% { color: var(--blok-orange-icon-soft); } 50% { color: var(--blok-green-icon-soft); } 75% { color: var(--blok-purple-text-accent); }');
   });
 
   it('his doodle changes colour only while he works, and never for people who asked for less motion', () => {
@@ -282,7 +282,7 @@ describe('Ask AI bar colours', () => {
     const fieldCss = readFileSync(resolve(__dirname, '../../../src/styles/field.css'), 'utf8');
 
     // field.css paints the focus ring with this variable; the bar's field makes it see-through.
-    expect(fieldCss).toMatch(/box-shadow:\s*inset 0 0 0 1px var\(--_blok-field-ring, var\(--blok-focus-ring\)\)/);
+    expect(fieldCss).toMatch(/box-shadow:\s*inset 0 0 0 1px var\(--_blok-field-ring, var\(--blok-blue-line-focus\)\)/);
     expect(bodyOf('[data-blok-assistant] [data-blok-assistant-field] textarea[data-blok-field]')).toMatch(/--_blok-field-ring:\s*transparent/);
   });
 
@@ -291,7 +291,7 @@ describe('Ask AI bar colours', () => {
     expect(bodyOf('[data-blok-assistant-dots]')).toMatch(/white-space:\s*nowrap/);
     expect(bodyOf('[data-blok-assistant-dot]')).toMatch(/display:\s*inline-block/);
     expect(bodyOf('[data-blok-assistant-dot]::before')).toMatch(/content:\s*['"]\.['"]/);
-    expect(bodyOf('[data-blok-assistant-dot]::before')).toMatch(/color:\s*var\(--blok-text-tertiary\)/);
+    expect(bodyOf('[data-blok-assistant-dot]::before')).toMatch(/color:\s*var\(--blok-text-faint\)/);
   });
 
   it('the dots lift in turn: 1.4s a wave, 0.16s apart, a quarter of a letter high, and land once', () => {
@@ -305,7 +305,7 @@ describe('Ask AI bar colours', () => {
 
   it('the dots stand still for people who asked for less motion, in the still line\'s ink', () => {
     expect(ASSISTANT_CSS).toMatch(/@media \(prefers-reduced-motion: no-preference\)\s*\{\s*\[data-blok-assistant-dot\]\s*\{\s*animation/);
-    expect(reducedRule('[data-blok-assistant-dot]::before')).toMatch(/color:\s*var\(--blok-text-secondary\)/);
+    expect(reducedRule('[data-blok-assistant-dot]::before')).toMatch(/color:\s*var\(--blok-text-soft\)/);
   });
 
   it('the "…" itself stays in the line for screen readers, hidden from the eye', () => {
@@ -369,7 +369,7 @@ describe('Ask AI bar colours', () => {
     const glyph = bodyOf('[data-blok-assistant-stop-glyph]');
 
     expect(bodyOf('[data-blok-assistant-stop]')).toMatch(/border-radius:\s*50%/);
-    expect(bodyOf('[data-blok-assistant-stop]::after')).toMatch(/background:\s*var\(--blok-text-primary\)/);
+    expect(bodyOf('[data-blok-assistant-stop]::after')).toMatch(/background:\s*var\(--blok-text\)/);
     expect(bodyOf('[data-blok-assistant-stop]::before')).toBe('');
     // The square is a drawing (assistant-bar.ts), 10px a side; the sheet gives it no corner of its own.
     expect(glyph).toMatch(/width:\s*10px/);

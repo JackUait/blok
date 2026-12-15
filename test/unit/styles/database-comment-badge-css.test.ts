@@ -24,7 +24,7 @@ describe('database comment badge css', () => {
     const badge = rulesFor('[data-blok-database-comment-badge]');
 
     expect(badge).toContain('background: transparent');
-    expect(badge).toContain('color: var(--blok-database-comment-badge-text)');
+    expect(badge).toContain('color: var(--blok-text)');
     expect(badge).toContain('font-size: 12px');
     expect(badge).toContain('font-weight: 400');
   });
@@ -38,16 +38,15 @@ describe('database comment badge css', () => {
 
   // research/21 §1o: count and icon ink, light then the two dark blocks.
   it('inks the count and the icon as measured in light and dark', () => {
-    const tokenValues = (name: string): string[] =>
-      [ ...database.matchAll(new RegExp(`${name}: ([^;]+);`, 'g')) ].map((m) => m[1].trim());
+    const themed = (value: string): string[] => resolveThemed([value, value, value]);
 
-    expect(rulesFor('[data-blok-database-comment-badge] svg')).toContain('color: var(--blok-database-comment-badge-icon)');
-    expect(resolveThemed(tokenValues('--blok-database-comment-badge-text'))).toEqual(['rgb(44, 44, 43)', 'rgb(240, 239, 237)', 'rgb(240, 239, 237)']);
-    expect(resolveThemed(tokenValues('--blok-database-comment-badge-icon'))).toEqual(['rgb(142, 139, 134)', 'rgb(173, 169, 163)', 'rgb(173, 169, 163)']);
+    expect(rulesFor('[data-blok-database-comment-badge] svg')).toContain('color: var(--blok-icon-soft)');
+    expect(themed('var(--blok-text)')).toEqual(['rgb(44, 44, 43)', 'rgb(240, 239, 237)', 'rgb(240, 239, 237)']);
+    expect(themed('var(--blok-icon-soft)')).toEqual(['rgb(142, 139, 134)', 'rgb(173, 169, 163)', 'rgb(173, 169, 163)']);
   });
 
   it('hovers with the neutral item fill, never blue', () => {
-    expect(rulesFor('[data-blok-database-comment-badge]:hover')).toContain('background-color: var(--blok-database-hover-bg)');
+    expect(rulesFor('[data-blok-database-comment-badge]:hover')).toContain('background-color: var(--blok-fill-row-hover-overlay)');
   });
 
   // The list title hugs its text inside the growing title box, so the badge follows the text.

@@ -35,7 +35,7 @@ describe('embed idle deck', () => {
     const settled = (lead + 6) % 100;
     const block = new RegExp(`(?:^|[\\s,}])${settled}%[^{]*\\{([^}]*)\\}`).exec(keyframes('blok-embed-deck-tone'))?.[1] ?? '';
 
-    expect(block).toContain(`--blok-color-${tone}-text`);
+    expect(block).toContain(`--blok-${tone}-text-soft`);
   });
 
   it('shuffles only for people who have not asked for less motion', () => {

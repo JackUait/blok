@@ -60,7 +60,12 @@ describe('Ask AI menu CSS', () => {
   });
 
   it('keeps the AI colours where the menu can read them', () => {
-    expect(bodyOf('[data-blok-ask-ai]')).toMatch(/--blok-ai-hue-1:/);
+    const notion = readFileSync(resolve(__dirname, '../../../src/styles/notion-colors.css'), 'utf8');
+    const light = notion.match(/^([^{]+)\{([^}]*)\}/m);
+
+    // The menu is a popover: the tokens must be declared on popovers, not only inside the editor.
+    expect(light?.[1]).toContain(':where([data-blok-popover])');
+    expect(light?.[2]).toMatch(/--blok-pink-text-accent:/);
   });
 
   it('opens with no light along the rule and no shine on the label', () => {

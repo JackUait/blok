@@ -29,7 +29,7 @@ describe('rollup setup menu look', () => {
 
     expect(body).toMatch(/font-size:\s*12px/);
     expect(body).toMatch(/font-weight:\s*500/);
-    expect(body).toMatch(/color:\s*var\(--blok-database-ink-secondary\)/);
+    expect(body).toMatch(/color:\s*var\(--blok-text-soft\)/);
     expect(body).toMatch(/padding-inline:\s*var\(--blok-menu-plate-pad\)/);
     expect(body).not.toMatch(/padding-block|padding:/);
   });

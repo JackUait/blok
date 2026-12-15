@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { resolveColor } from './helpers/notion-color';
+import { readMainCss } from './helpers/read-main-css';
 
 const css = readFileSync(resolve(__dirname, '../../../src/styles/database.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const colors = readFileSync(resolve(__dirname, '../../../src/styles/colors.css'), 'utf8');
@@ -18,31 +19,26 @@ const exactRule = (selector: string): string =>
   Array.from(css.matchAll(/([^{}]+)\{([^{}]*)\}/g)).filter((match) => (match[1] ?? '').trim() === selector).at(-1)?.[2] ?? '';
 
 /** Everything from the table view's first rule on. */
-/** A token's first (light) value, resolved through notion-colors.css. */
-const lightColor = (name: string): string =>
-  resolveColor(new RegExp(`${name}:\\s*([^;]+);`).exec(css)?.[1].trim() ?? '', 'light');
-
 const tableCss = css.slice(css.indexOf('[data-blok-database-table] {'));
 
-const TOKENS = [
-  '--blok-database-number-track',
-  '--blok-database-number-default',
-  '--blok-database-table-border',
-  '--blok-database-table-header-text',
-  '--blok-database-table-header-icon',
-  '--blok-database-table-cell-text',
-  '--blok-database-table-muted-text',
-  '--blok-database-table-calc-value',
-  '--blok-database-table-cell-ring',
-  '--blok-database-table-drop-line',
-  '--blok-database-table-resize',
-];
+/** Every `--blok-*` custom property the whole stylesheet declares. */
+const declared = new Set(Array.from(readMainCss().matchAll(/(--blok-[\w-]+)\s*:/g), (match) => match[1]));
+
+/** A see-through color painted over an opaque one, as `rgb(...)`. */
+const over = (top: string, base: string): string => {
+  const [r, g, b, a = 1] = (top.match(/[\d.]+/g) ?? []).map(Number);
+  const under = (base.match(/[\d.]+/g) ?? []).map(Number);
+
+  return `rgb(${[r, g, b].map((channel, i) => Math.round(channel * a + under[i] * (1 - a))).join(', ')})`;
+};
 
 describe('database table view styles', () => {
-  it.each(TOKENS)('%s is defined in database.css for light, system dark and forced dark, and not in colors.css', (token) => {
-    expect(css.match(new RegExp(`${token}:`, 'g'))?.length ?? 0).toBeGreaterThanOrEqual(3);
-    // colors.css feeds view.css, which has a byte budget.
-    expect(colors).not.toContain(`${token}:`);
+  // A token read with no fallback must be declared; one with a fallback may be set inline by the view.
+  it('every token the table reads is declared', () => {
+    const read = [...new Set(Array.from(tableCss.matchAll(/var\((--blok-[\w-]+)\)/g), (match) => match[1]))];
+
+    expect(read.length).toBeGreaterThan(10);
+    expect(read.filter((token) => !declared.has(token))).toEqual([]);
   });
 
   // notion-spec-2 §7: the cell holding a gauge is a flex row, number first, the gauge 8px after, at the cell's end.
@@ -66,11 +62,12 @@ describe('database table view styles', () => {
     expect(bar).toMatch(/flex:\s*0 1 160px/);
     expect(bar).toMatch(/min-inline-size:\s*48px/);
     expect(bar).toMatch(/block-size:\s*4px/);
-    expect(bar).toMatch(/background:\s*var\(--blok-database-number-track\)/);
-    expect(ruleBody('[data-blok-database-number-bar]::before')).toMatch(/background:\s*var\(--blok-database-number-ink\)/);
+    expect(bar).toMatch(/background:\s*var\(--blok-gray-fill-soft-overlay\)/);
+    expect(ruleBody('[data-blok-database-number-bar]::before')).toMatch(/background:\s*var\(--_blok-database-number-ink\)/);
+    expect(css).toMatch(/--_blok-database-number-ink: var\(--blok-icon\);/);
     expect(exactRule('[data-blok-database-number-ring]')).toMatch(/inline-size:\s*21px/);
-    expect(ruleBody('[data-blok-database-number-ring-track]')).toMatch(/stroke:\s*var\(--blok-database-number-track\)/);
-    expect(ruleBody('[data-blok-database-number-ring-arc]')).toMatch(/stroke:\s*var\(--blok-database-number-ink\)/);
+    expect(ruleBody('[data-blok-database-number-ring-track]')).toMatch(/stroke:\s*var\(--blok-gray-fill-soft-overlay\)/);
+    expect(ruleBody('[data-blok-database-number-ring-arc]')).toMatch(/stroke:\s*var\(--_blok-database-number-ink\)/);
   });
 
   // notion-spec-2 §21.1, §22.4: in an unwrapped table only the Title ends in "…"; Text, Number, Date and URL are cut at the edge.
@@ -99,9 +96,9 @@ describe('database table view styles', () => {
     // The halo's fill sits on the base rule, so it can fade out too (notion-motion.md Round 16 §2).
     const row = ruleBody('[data-blok-database-table-row]::after');
 
-    expect(selected).toContain('var(--blok-icon-active-bg)');
-    expect(anchor).toContain('var(--blok-database-table-cell-ring)');
-    expect(row).toContain('var(--blok-icon-active-bg)');
+    expect(selected).toContain('var(--blok-fill-strong-overlay)');
+    expect(anchor).toContain('var(--blok-blue-line-accent)');
+    expect(row).toContain('var(--blok-fill-strong-overlay)');
     expect(ruleBody('[data-blok-database-table-row][aria-selected="true"]::after')).toContain('opacity: 1');
     expect(`${selected}${anchor}${row}`).not.toContain('focus-ring');
   });
@@ -135,7 +132,7 @@ describe('database table view styles', () => {
 
     expect(ghost).toContain('opacity: 1');
     expect(ghost).toContain('background-color: transparent');
-    expect(ghost).toContain('background-image: linear-gradient(var(--blok-database-pressed-bg), var(--blok-database-pressed-bg))');
+    expect(ghost).toContain('background-image: linear-gradient(rgb(from var(--blok-fill-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2))), rgb(from var(--blok-fill-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2))))');
     expect(ghost).toContain('box-shadow: none');
     expect(exactRule('[data-blok-database-table-column-header][data-dragging]')).toContain('visibility: hidden');
     expect(exactRule('[data-blok-database-table-grid][data-column-dragging] [data-blok-database-table-column-header]')).toContain('transform 200ms ease');
@@ -175,7 +172,7 @@ describe('database table view styles', () => {
   it('marks a checked row checkbox with primary ink on a gray fill', () => {
     const checked = ruleBody('[data-blok-database-table-row-checkbox][aria-checked="true"]');
 
-    expect(checked).toContain('var(--blok-icon-active-bg)');
+    expect(checked).toContain('var(--blok-fill-strong-overlay)');
     expect(checked).not.toMatch(/rgb\(39,\s*131,\s*222\)|#2783de|focus-ring/i);
   });
 
@@ -196,7 +193,7 @@ describe('database table view styles', () => {
       expect(box).toMatch(/transition:[^;]*background-color 200ms ease-out/);
       expect(exactRule(ROW_HOVER)).toMatch(/opacity:\s*0\.7/);
       expect(ruleBody(`${BOX}:hover`)).toMatch(/opacity:\s*1/);
-      expect(ruleBody(`${BOX}:hover`)).toContain('background-color: var(--blok-database-checkbox-hover-bg)');
+      expect(ruleBody(`${BOX}:hover`)).toContain('background-color: var(--blok-fill-row-hover-overlay)');
     });
 
     it('rounds the row and header checkboxes 1.5px, the checkbox radius role', () => {
@@ -261,19 +258,18 @@ describe('database table view styles', () => {
     expect(inner).toContain('z-index: -1');
     expect(inner).toContain('border-radius: var(--blok-radius-control-sm)');
     expect(inner).toContain('transition: background-color 20ms ease-in');
-    expect(exactRule('[data-blok-database-table-open]:not([data-compact]):hover::before')).toContain('background-color: var(--blok-database-table-open-hover-bg)');
+    expect(exactRule('[data-blok-database-table-open]:not([data-compact]):hover::before')).toContain('background-color: var(--blok-fill-row-hover-overlay)');
     expect(exactRule('[data-blok-database-table-open]:not([data-compact]):hover')).toBe('');
   });
 
   // notion-motion.md Round 105 §1 #3 (r105-n-opill-dark-hover.png): dark hover paints the inner box 41.
   it('paints the dark OPEN pill hover 41, not the menu tint over its 37 box', () => {
-    expect(css.match(/--blok-database-table-open-hover-bg: rgb\(41, 41, 41\);/g)).toHaveLength(2);
+    expect(over(resolveColor('var(--blok-fill-hover-overlay)', 'dark'), 'rgb(37, 37, 37)')).toBe('rgb(41, 41, 41)');
   });
 
   // notion-motion.md Round 105 §1 #3 (r105-n-opill-light-hover.png): light hover paints the inner box 245.
   it('paints the light OPEN pill hover 245', () => {
-    expect(css.match(/--blok-database-table-open-hover-bg: rgb\(245, 245, 245\);/g)).toHaveLength(1);
-    expect(css).not.toContain('--blok-database-table-open-hover-bg: var(--blok-database-table-header-hover-bg);');
+    expect(over(resolveColor('var(--blok-fill-hover-overlay)', 'light'), 'rgb(255, 255, 255)')).toBe('rgb(245, 245, 245)');
   });
 
   it('draws the OPEN and CLOSE glyph at 20px, over its 15.25px slot', () => {
@@ -301,7 +297,7 @@ describe('database table view styles', () => {
     expect(box).toMatch(/width:\s*22px/);
     expect(box).toMatch(/height:\s*22px/);
     expect(box).toContain('margin-inline: calc(-1 * var(--blok-space-0-5)) var(--blok-space-0-75)');
-    expect(ruleBody('[data-blok-database-table-cell] > [data-blok-database-page-icon-placeholder]')).toContain('var(--blok-database-table-title-icon)');
+    expect(ruleBody('[data-blok-database-table-cell] > [data-blok-database-page-icon-placeholder]')).toContain('var(--blok-icon-faint)');
     expect(ruleBody('[data-blok-database-page-icon-placeholder] svg')).toMatch(/width:\s*20px/);
   });
 
@@ -342,7 +338,7 @@ describe('database table view styles', () => {
 
     expect(lines.length).toBeGreaterThan(0);
     expect(lines.join(',')).not.toContain('[data-blok-database-table-column-header]');
-    expect(ruleBody('[data-blok-database-table-column-header]')).toMatch(/box-shadow:\s*inset 0 -1px 0 var\(--blok-database-table-border\)/);
+    expect(ruleBody('[data-blok-database-table-column-header]')).toMatch(/box-shadow:\s*inset 0 -1px 0 var\(--blok-line-soft-overlay\)/);
   });
 
 
@@ -352,7 +348,7 @@ describe('database table view styles', () => {
     expect(labelled).toMatch(/width:\s*auto/);
     expect(labelled).toContain('padding-inline: var(--blok-space-1-5)');
     expect(labelled).toContain('gap: var(--blok-space-1-5)');
-    expect(labelled).toContain('color: var(--blok-database-table-header-text)');
+    expect(labelled).toContain('color: var(--blok-text-soft)');
     expect(labelled).toMatch(/font-size:\s*14px/);
     expect(labelled).toMatch(/line-height:\s*16.8px/);
   });
@@ -362,8 +358,8 @@ describe('database table view styles', () => {
     const cell = ruleBody('[data-blok-database-table-blank-cell]');
 
     expect(cell).toMatch(/min-height:\s*37px/);
-    expect(cell).toContain('border-block-end: 1px solid var(--blok-database-table-border)');
-    expect(ruleBody('[data-blok-database-table-blank-row] > [data-blok-database-table-filler]')).toContain('border-block-end: 1px solid var(--blok-database-table-border)');
+    expect(cell).toContain('border-block-end: 1px solid var(--blok-line-soft-overlay)');
+    expect(ruleBody('[data-blok-database-table-blank-row] > [data-blok-database-table-filler]')).toContain('border-block-end: 1px solid var(--blok-line-soft-overlay)');
     expect(ruleBody('[data-blok-database-table-grid][data-vertical-lines="true"] [data-blok-database-table-blank-cell]')).toContain('border-inline-end');
   });
 
@@ -455,9 +451,9 @@ describe('database table checkbox hover', () => {
   it('an unchecked box in a hovered cell takes the measured fill', () => {
     const body = ruleBody('[data-blok-database-table-cell][data-type="checkbox"]:hover [data-blok-database-checkbox]:not([data-state="checked"])');
 
-    expect(body).toMatch(/background-color:\s*var\(--blok-database-checkbox-hover-bg\)/);
+    expect(body).toMatch(/background-color:\s*var\(--blok-fill-row-hover-overlay\)/);
     expect(body).not.toMatch(/border/);
-    expect(css).toMatch(/--blok-database-checkbox-hover-bg:\s*rgba\(66, 35, 3, 0\.047\)/);
+    expect(resolveColor('var(--blok-fill-hover-overlay)', 'light')).toBe('rgba(66, 35, 3, 0.047)');
   });
 });
 
@@ -466,7 +462,7 @@ describe('database table checkbox hover', () => {
 describe('database table calculation footer', () => {
   // notion-motion.md Round 11 (r11-gap-withcalc.raw): a real 1px border-top, so the cells keep 35px under it.
   it('rules a 1px border over the row in the table border colour', () => {
-    expect(ruleBody('[data-blok-database-table-footer]')).toMatch(/border-top:\s*1px solid var\(--blok-database-table-border\)/);
+    expect(ruleBody('[data-blok-database-table-footer]')).toMatch(/border-top:\s*1px solid var\(--blok-line-soft-overlay\)/);
     expect(ruleBody('[data-blok-database-table-footer]')).not.toMatch(/box-shadow/);
   });
 
@@ -481,7 +477,7 @@ describe('database table calculation footer', () => {
     expect(ruleBody('[data-blok-database-table-calc]')).toMatch(/cursor:\s*default/);
     expect(ruleBody('button[data-blok-database-table-calc]')).toMatch(/cursor:\s*pointer/);
     expect(ruleBody('[data-blok-database-table-calc-box]:hover')).toBe('');
-    expect(ruleBody('button[data-blok-database-table-calc] > [data-blok-database-table-calc-box]:hover')).toMatch(/background-color:\s*var\(--blok-database-table-header-hover-bg\)/);
+    expect(ruleBody('button[data-blok-database-table-calc] > [data-blok-database-table-calc-box]:hover')).toMatch(/background-color:\s*var\(--blok-fill-row-hover-overlay\)/);
   });
 
   // notion-motion.md Round 11 "Gap below New page": the next block starts 12px under the table's last row.
@@ -502,7 +498,7 @@ describe('database table calculation footer', () => {
   // notion-motion.md Round 10 (r10-calc-hover-numcell.raw, r10-calc-hover-numbtn.raw, r10-calc-hover-textbtn.raw):
   // the pointer in the cell but off the button leaves it clear; only the pointer on the button fills it.
   it('fills the button only while the pointer is on it, not anywhere in its cell', () => {
-    expect(ruleBody('button[data-blok-database-table-calc] > [data-blok-database-table-calc-box]:hover')).toMatch(/background-color:\s*var\(--blok-database-table-header-hover-bg\)/);
+    expect(ruleBody('button[data-blok-database-table-calc] > [data-blok-database-table-calc-box]:hover')).toMatch(/background-color:\s*var\(--blok-fill-row-hover-overlay\)/);
     expect(ruleBody('[data-blok-database-table-calc]:hover > [data-blok-database-table-calc-box]')).toBe('');
   });
 
@@ -529,7 +525,7 @@ describe('database table calculation footer', () => {
     const hover = exactRule('[data-blok-database-table-edit-filters]:hover');
     const bordered = css.indexOf('[data-blok-database-table-empty] [data-blok-database-table-add-row] {\n  display: inline-flex');
 
-    expect(hover).toMatch(/background-color:\s*var\(--blok-database-hover-bg\)/);
+    expect(hover).toMatch(/background-color:\s*var\(--blok-fill-row-hover-overlay\)/);
     expect(css.indexOf('[data-blok-database-table-edit-filters]:hover')).toBeGreaterThan(bordered);
     expect(ruleBody('[data-blok-database-table-edit-filters]')).toMatch(/transition:\s*background-color 20ms ease-in/);
   });
@@ -539,7 +535,7 @@ describe('database table calculation footer', () => {
     const selector = '[data-blok-database-table-empty] [data-blok-database-table-add-row]:hover';
     const bordered = css.indexOf('[data-blok-database-table-empty] [data-blok-database-table-add-row] {\n  display: inline-flex');
 
-    expect(exactRule(selector)).toMatch(/background-color:\s*var\(--blok-database-hover-bg\)/);
+    expect(exactRule(selector)).toMatch(/background-color:\s*var\(--blok-fill-row-hover-overlay\)/);
     expect(css.indexOf(selector)).toBeGreaterThan(bordered);
   });
 
@@ -548,7 +544,7 @@ describe('database table calculation footer', () => {
     const selector = '[data-blok-database-table-clear-search]:hover';
     const bordered = css.indexOf('[data-blok-database-table-empty] [data-blok-database-table-add-row] {\n  display: inline-flex');
 
-    expect(exactRule(selector)).toMatch(/background-color:\s*var\(--blok-database-hover-bg\)/);
+    expect(exactRule(selector)).toMatch(/background-color:\s*var\(--blok-fill-row-hover-overlay\)/);
     expect(css.indexOf(selector)).toBeGreaterThan(bordered);
   });
 
@@ -618,10 +614,10 @@ describe('database table calculation footer', () => {
       expect(count).toMatch(/font-size:\s*14px/);
       expect(count).toMatch(/line-height:\s*16\.8px/);
       expect(count).toMatch(/font-weight:\s*500/);
-      expect(count).toMatch(/color:\s*var\(--blok-database-table-muted-text\)/);
+      expect(count).toMatch(/color:\s*var\(--blok-text-faint\)/);
       expect(count).toMatch(/transition:\s*background 100ms ease-in-out/);
       expect(count).not.toMatch(/margin/);
-      expect(ruleBody('button[data-blok-database-table-group-count]:hover')).toMatch(/background-color:\s*var\(--blok-database-hover-bg\)/);
+      expect(ruleBody('button[data-blok-database-table-group-count]:hover')).toMatch(/background-color:\s*var\(--blok-fill-row-hover-overlay\)/);
       expect(ruleBody('button[data-blok-database-table-group-count]')).toMatch(/cursor:\s*pointer/);
       expect(ruleBody('[data-blok-database-table-group-count] + [data-blok-database-table-group-actions]')).toMatch(/margin-inline-start:\s*0/);
     });
@@ -633,19 +629,19 @@ describe('database table frozen edge', () => {
   it('draws a 1px line after the last frozen column in the control border, rgb(230,229,227) on white', () => {
     const edge = ruleBody('[data-blok-database-table-grid] [data-frozen][data-frozen-edge]');
 
-    expect(edge).toMatch(/border-inline-end:\s*1px solid var\(--blok-database-table-control-border\)/);
-    expect(lightColor('--blok-database-table-control-border')).toBe('rgba(28, 19, 1, 0.11)');
+    expect(edge).toMatch(/border-inline-end:\s*1px solid var\(--blok-line-overlay\)/);
+    expect(resolveColor('var(--blok-line-overlay)', 'light')).toBe('rgba(28, 19, 1, 0.11)');
   });
 
   // notion-motion.md Round 29 §5: the shadow fades in and out, opacity 0↔1 over 200ms ease.
   // Only its strength moves, so the anchor ring and the header line still snap.
   it('casts a 3px shadow while scrolled, fading its strength in and out over 200ms ease', () => {
     const shadow = ruleBody('[data-blok-database-table-scroller] [data-frozen-edge]');
-    const steps = /--blok-database-frozen-shadow:\s*1px 0 0 [^;]*?calc\(30% \* var\(--blok-database-frozen-shadow-on\)\)[^;]*?2px 0 0 [^;]*?calc\(50% \* var\(--blok-database-frozen-shadow-on\)\)[^;]*?3px 0 0 [^;]*?calc\(30% \* var\(--blok-database-frozen-shadow-on\)\)/;
+    const steps = /--_blok-database-frozen-shadow:\s*1px 0 0 [^;]*?calc\(30% \* var\(--blok-database-frozen-shadow-on\)\)[^;]*?2px 0 0 [^;]*?calc\(50% \* var\(--blok-database-frozen-shadow-on\)\)[^;]*?3px 0 0 [^;]*?calc\(30% \* var\(--blok-database-frozen-shadow-on\)\)/;
 
     expect(css).toMatch(/@property --blok-database-frozen-shadow-on\s*\{\s*syntax: '<number>';\s*inherits: false;\s*initial-value: 0;/);
     expect(shadow).toMatch(steps);
-    expect(shadow).toMatch(/box-shadow:\s*var\(--blok-database-frozen-shadow\)/);
+    expect(shadow).toMatch(/box-shadow:\s*var\(--_blok-database-frozen-shadow\)/);
     expect(shadow).toMatch(/transition:\s*--blok-database-frozen-shadow-on 200ms ease(;|$)/);
     expect(ruleBody('[data-blok-database-table-scroller][data-frozen-shadow] [data-frozen-edge]')).toMatch(/--blok-database-frozen-shadow-on:\s*1(;|$)/);
     expect(ruleBody('[data-blok-database-table-scroller][data-scrolled] [data-frozen-edge]')).toBe('');
@@ -655,10 +651,10 @@ describe('database table frozen edge', () => {
   it('keeps the header line, its hover tint and the anchor ring under the shadow', () => {
     const header = ruleBody('[data-blok-database-table-scroller] [data-blok-database-table-column-header][data-frozen-edge]');
 
-    expect(header).toMatch(/box-shadow:\s*inset 0 -1px 0 var\(--blok-database-table-border\),\s*var\(--blok-database-frozen-shadow\)/);
-    expect(header).toMatch(/transition:\s*background-color 20ms ease-in, --blok-database-header-tint 20ms ease-in, --blok-database-frozen-shadow-on 200ms ease/);
+    expect(header).toMatch(/box-shadow:\s*inset 0 -1px 0 var\(--blok-line-soft-overlay\),\s*var\(--_blok-database-frozen-shadow\)/);
+    expect(header).toMatch(/transition:\s*background-color 20ms ease-in, --_blok-database-header-tint 20ms ease-in, --blok-database-frozen-shadow-on 200ms ease/);
     expect(ruleBody('[data-blok-database-table-scroller] [data-blok-database-table-cell-anchor][data-frozen-edge]'))
-      .toMatch(/box-shadow:\s*inset 0 0 0 2px var\(--blok-database-table-cell-ring\),\s*var\(--blok-database-frozen-shadow\)/);
+      .toMatch(/box-shadow:\s*inset 0 0 0 2px var\(--blok-blue-line-accent\),\s*var\(--_blok-database-frozen-shadow\)/);
   });
 
   // notion-motion.md Round 46 §A: Notion's frozen block sticks 30px in from the scroller (x 300), and nothing
@@ -686,29 +682,27 @@ describe('database table frozen edge', () => {
     const more = ruleBody('[data-blok-database-table-load-more]');
     const dots = ruleBody('[data-blok-database-table-load-limit-menu]');
 
-    expect(css.match(/--blok-database-table-load-more-hover-bg:/g)?.length).toBe(3);
-    expect(lightColor('--blok-database-table-load-more-hover-bg')).toBe('rgba(55, 53, 47, 0.024)');
-    expect(colors).not.toContain('--blok-database-table-load-more-hover-bg:');
+    expect(resolveColor('var(--blok-fill-hover-overlay)', 'light')).toBe('rgba(55, 53, 47, 0.024)');
     expect(line).toMatch(/display:\s*flex/);
     expect(line).toMatch(/align-self:\s*stretch/);
     expect(line).toMatch(/min-height:\s*37px/);
     expect(line).toMatch(/position:\s*relative/);
     expect(line).toMatch(/transition:\s*background-color 20ms ease-in/);
-    expect(ruleBody('[data-blok-database-table-load-more-row]:hover')).toMatch(/background-color:\s*var\(--blok-database-table-load-more-hover-bg\)/);
+    expect(ruleBody('[data-blok-database-table-load-more-row]:hover')).toMatch(/background-color:\s*var\(--blok-fill-row-hover-overlay\)/);
     expect(more).not.toMatch(/align-self:\s*flex-start/);
     expect(more).toMatch(/gap:\s*var\(--blok-space-2\)/);
     expect(more).toMatch(/background:\s*transparent/);
-    expect(more).toMatch(/color:\s*var\(--blok-database-table-muted-text\)/);
+    expect(more).toMatch(/color:\s*var\(--blok-text-faint\)/);
     // The whole row is the button: its overlay covers the row, under the ⋯.
     expect(ruleBody('[data-blok-database-table-load-more]::after')).toMatch(/inset:\s*0/);
-    expect(ruleBody('[data-blok-database-table-load-more] > span')).toMatch(/color:\s*var\(--blok-database-table-gutter-icon\)/);
+    expect(ruleBody('[data-blok-database-table-load-more] > span')).toMatch(/color:\s*var\(--blok-icon-faint\)/);
     expect(ruleBody('[data-blok-database-table-load-more] svg')).toMatch(/width:\s*16px/);
     expect(dots).toMatch(/width:\s*24px/);
     expect(dots).toMatch(/height:\s*24px/);
     expect(dots).toMatch(/margin-inline-start:\s*var\(--blok-space-3\)/);
     expect(dots).toMatch(/z-index:\s*1/);
-    expect(dots).toMatch(/color:\s*var\(--blok-database-table-header-icon\)/);
-    expect(ruleBody('[data-blok-database-table-load-limit-menu]:hover')).toMatch(/background-color:\s*var\(--blok-database-table-header-hover-bg\)/);
+    expect(dots).toMatch(/color:\s*var\(--blok-icon-soft\)/);
+    expect(ruleBody('[data-blok-database-table-load-limit-menu]:hover')).toMatch(/background-color:\s*var\(--blok-fill-row-hover-overlay\)/);
     expect(ruleBody('[data-blok-database-table-load-more-row]:hover')).not.toBe('');
   });
 });

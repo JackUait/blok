@@ -1,5 +1,5 @@
 /**
- * Every keyboard focus ring in Blok is one blue, read from `--blok-focus-ring`.
+ * Every keyboard focus ring in Blok is one blue, read from `--blok-blue-line-focus`.
  * A ring painted from any other color (gray ink, white, the UA default) makes
  * focus look like a different state per surface.
  *
@@ -40,10 +40,10 @@ const EXEMPT_SELECTORS: Array<{ pattern: RegExp; reason: string }> = [
   { pattern: /\.blok-media-empty__input--bare:focus-visible/, reason: 'Clears the field look; paints no ring.' },
 ];
 
-describe('focus rings read --blok-focus-ring', () => {
-  it('defines a blue --blok-focus-ring in every theme', () => {
+describe('focus rings read --blok-blue-line-focus', () => {
+  it('defines a blue --blok-blue-line-focus in every theme', () => {
     const css = readMainCss();
-    const values = [ ...css.matchAll(/--blok-focus-ring:\s*([^;]+);/g) ].map(match => match[1].trim());
+    const values = [ ...css.matchAll(/--blok-blue-line-focus:\s*([^;]+);/g) ].map(match => match[1].trim());
 
     expect(values.length).toBeGreaterThanOrEqual(3);
     values.forEach((value) => {
@@ -63,9 +63,9 @@ describe('focus rings read --blok-focus-ring', () => {
 
   it('every CSS focus ring under src uses the token', () => {
     // A surface token that defaults to the shared ring counts as the ring.
-    const aliases = [ ...readMainCss().matchAll(/(--blok-[\w-]+):\s*var\(--blok-focus-ring\);/g) ].map(match => match[1]);
+    const aliases = [ ...readMainCss().matchAll(/(--blok-[\w-]+):\s*var\(--blok-blue-line-focus\);/g) ].map(match => match[1]);
     const usesRing = (value: string): boolean =>
-      value.includes('var(--blok-focus-ring)') || aliases.some(alias => value.includes(`var(${alias})`));
+      value.includes('var(--blok-blue-line-focus)') || aliases.some(alias => value.includes(`var(${alias})`));
     // Playground chrome has its own palette outside Blok roots.
     const offenders = walk(SRC_ROOT, [ '.css' ])
       .filter((file) => !file.includes(`${sep}playground${sep}`))
@@ -91,7 +91,7 @@ describe('focus rings read --blok-focus-ring', () => {
       const source = readFileSync(file, 'utf-8');
 
       return [ ...source.matchAll(/focus-visible:(ring|outline)-([\w/[\]().-]+)/g) ]
-        .filter(([ , , value ]) => !/^(\d+|offset-\d+|none|hidden|focus-ring)$/.test(value))
+        .filter(([ , , value ]) => !/^(\d+|offset-\d+|none|hidden|blue-line-focus)$/.test(value))
         .map(([ match ]) => `${relative(REPO_ROOT, file)}: ${match}`);
     });
 

@@ -51,8 +51,8 @@ describe('Image control size tiers (src/styles/image.css)', () => {
     expect(body).not.toBeNull();
     expect(body).toContain('width: 3px');
     expect(body).toContain('height: 32px');
-    // Inverted against the cards: a paper area gets dark ink, a graphite one light ink.
-    expect(body).toContain('background: var(--blok-overlay-fg)');
+    // Inverted against the cards: tone-sampler.ts puts a paper area in the light scope (dark ink), a graphite one in the dark scope (light ink).
+    expect(body).toContain('background: var(--blok-text-soft)');
     expect(findRuleBody('[data-blok-tool="image"] [data-role="resize-handle"][data-edge="left"]')).toContain('left: var(--blok-space-2)');
     expect(findRuleBody('[data-blok-tool="image"] [data-role="resize-handle"][data-edge="right"]')).toContain('right: var(--blok-space-2)');
   });
@@ -90,7 +90,7 @@ const mainCss = readFileSync(resolve(__dirname, '../../../src/styles/main.css'),
 
 describe('image toolbar (one bar)', () => {
   it('the toolbar itself is the card; groups have none', () => {
-    expect(mainCss).toMatch(/\.blok-image-toolbar \{[^}]*background: var\(--blok-overlay-surface\)/);
+    expect(mainCss).toMatch(/\.blok-image-toolbar \{[^}]*background: var\(--blok-popover-fill\)/);
     expect(findRuleBody('[data-blok-tool="image"] .blok-image-toolbar__island')).not.toContain('background');
     expect(css).not.toContain('.blok-image-toolbar::after');
     expect(css).not.toContain('.blok-image-toolbar__island::after');
@@ -162,9 +162,9 @@ describe('alt hint and pill width', () => {
   it('the alt tag is painted from the overlay tokens, so data-tone repaints it', () => {
     const body = findRuleBody('[data-blok-tool="image"] .blok-image-alt-pill');
 
-    expect(body).toContain('background: var(--blok-overlay-surface)');
-    expect(body).toContain('color: var(--blok-overlay-fg-strong)');
-    expect(findRuleBody('[data-blok-tool="image"] .blok-image-alt-pill__text')).toContain('color: var(--blok-overlay-fg)');
+    expect(body).toContain('background: var(--blok-popover-fill)');
+    expect(body).toContain('color: var(--blok-text)');
+    expect(findRuleBody('[data-blok-tool="image"] .blok-image-alt-pill__text')).toContain('color: var(--blok-text-soft)');
     expect(findRuleBody('[data-blok-tool="image"] .blok-image-alt-pill__text')).not.toContain('text-overflow');
     expect(findRuleBody('[data-blok-tool="image"] .blok-image-alt-pill__label')).not.toMatch(/text-transform|letter-spacing/);
     expect(css).not.toContain('blok-image-alt-pill__mark');

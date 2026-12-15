@@ -21,7 +21,7 @@ describe('page title css', () => {
   });
 
   it('paints the open picker state neutral, not blue', () => {
-    expect(css).toMatch(/\[aria-expanded="true"\][^{]*\{[^}]*var\(--blok-item-hover-bg\)/);
+    expect(css).toMatch(/\[aria-expanded="true"\][^{]*\{[^}]*var\(--blok-fill-row-hover-overlay\)/);
   });
 
   // notion-motion.md Round 15 C.

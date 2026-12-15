@@ -8,6 +8,8 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { resolveColor } from './helpers/notion-color';
+
 const css = readFileSync(resolve(__dirname, '../../../src/styles/database.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 
 const ruleBody = (selector: string): string =>
@@ -15,6 +17,24 @@ const ruleBody = (selector: string): string =>
     .filter((match) => (match[1] ?? '').split(/,(?![^(]*\))/).map((part) => part.trim()).includes(selector))
     .map((match) => match[2] ?? '')
     .join(';');
+
+const channels = (value: string): number[] => (resolveColor(value, 'light').match(/[\d.]+/g) ?? []).map(Number);
+
+const luminance = (rgb: number[]): number => {
+  const [r, g, b] = rgb.map((c) => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4));
+
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+/** Light contrast of an ink, see-through allowed, on the white card (--blok-fill-raised). */
+const contrastOnCard = (ink: string): number => {
+  const [r, g, b, a = 1] = channels(ink);
+  const card = channels('var(--blok-fill-raised)');
+  const painted = [r, g, b].map((c, i) => c * a + card[i] * (1 - a));
+  const [hi, lo] = [luminance(painted), luminance(card)].sort((x, y) => y - x);
+
+  return (hi + 0.05) / (lo + 0.05);
+};
 
 describe('database board card and calendar "No date" styles', () => {
   // research/03: compact cards set their properties inline (card_property_width_mode inline); List keeps one per line.
@@ -31,10 +51,10 @@ describe('database board card and calendar "No date" styles', () => {
     const tile = ruleBody('[data-blok-database-card-layout-tile]');
 
     expect(picked).not.toMatch(/blue|focus-ring|#2383e2|rgb\(35, 131, 226\)/i);
-    expect(picked).toMatch(/--blok-database-ink\)/);
+    expect(picked).toMatch(/--blok-text\)/);
     expect(picked).not.toMatch(/background/);
     expect(picked).not.toMatch(/(^|;)\s*color:/);
-    expect(tile).toMatch(/color:\s*var\(--blok-database-ink(-secondary)?\)/);
+    expect(tile).toMatch(/color:\s*var\(--blok-text(-soft)?\)/);
   });
 
   it('draws card properties as the measured 12px rows', () => {
@@ -146,14 +166,17 @@ describe('database board card and calendar "No date" styles', () => {
 
   // feel findings B09: Notion's "Add …" rows are rgb(161,158,153), under AA; the nearest passing ink is the secondary gray.
   it('draws the "Add …" rows of an edited card in the secondary ink with a 16px glyph', () => {
-    expect(ruleBody('[data-blok-database-card-property][data-ghost]')).toMatch(/color:\s*var\(--blok-database-ink-secondary\)/);
+    expect(ruleBody('[data-blok-database-card-property][data-ghost]')).toMatch(/color:\s*var\(--blok-text-soft\)/);
     expect(ruleBody('[data-blok-database-card-property][data-ghost] svg')).toMatch(/inline-size:\s*16px/);
   });
 
   // The card is white again (B10), and the placeholder's light gray is 2.4:1 there; the secondary ink passes AA (user decision 2026-10-21).
   it('draws the card title placeholders in an ink that passes AA', () => {
-    expect(ruleBody('[data-blok-database-card-title][data-placeholder]')).toMatch(/color:\s*var\(--blok-database-ink-secondary\)/);
-    expect(ruleBody('[data-blok-database-card-title-input]::placeholder')).toMatch(/color:\s*var\(--blok-database-ink-secondary\)/);
+    for (const selector of ['[data-blok-database-card-title][data-placeholder]', '[data-blok-database-card-title-input]::placeholder']) {
+      const ink = ruleBody(selector).match(/color:\s*(var\(--blok-[\w-]+\))/)?.[1] ?? '';
+
+      expect(contrastOnCard(ink), `${selector}: ${ink}`).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it('wraps a property only when its wrap setting is on', () => {
@@ -187,7 +210,7 @@ describe('database board card and calendar "No date" styles', () => {
   });
 
   it('rings a card only for keyboard focus', () => {
-    expect(ruleBody('[data-blok-database-card]:focus-visible')).toContain('outline: 2px solid var(--blok-focus-ring)');
+    expect(ruleBody('[data-blok-database-card]:focus-visible')).toContain('outline: 2px solid var(--blok-blue-line-focus)');
     expect(css).not.toMatch(/\[data-blok-database-card\]:focus\s*\{/);
   });
 
@@ -209,7 +232,7 @@ describe('database board card and calendar "No date" styles', () => {
     expect(body).toMatch(/width:\s*24px/);
     expect(body).toMatch(/height:\s*24px/);
     expect(body).toMatch(/background:\s*transparent/);
-    expect(ruleBody('[data-blok-database-board-lane-toggle]:hover')).toContain('var(--blok-database-table-header-hover-bg)');
+    expect(ruleBody('[data-blok-database-board-lane-toggle]:hover')).toContain('var(--blok-fill-row-hover-overlay)');
     expect(ruleBody('[data-blok-database-board-lane-toggle] svg')).toMatch(/transition:\s*transform 200ms ease-out/);
     expect(ruleBody('[data-blok-database-board-lane][data-collapsed] [data-blok-database-board-lane-toggle] svg')).toMatch(/rotate\(-90deg\)/);
     expect(ruleBody('[dir="rtl"] [data-blok-database-board-lane][data-collapsed] [data-blok-database-board-lane-toggle] svg')).toMatch(/rotate\(90deg\)/);
@@ -256,7 +279,7 @@ describe('database board card and calendar "No date" styles', () => {
     const clone = ruleBody('[data-blok-database-ghost] > [data-blok-database-card]');
 
     expect(clone).toMatch(/margin:\s*0/);
-    expect(clone).toContain('background-color: var(--blok-database-card-drag-source-bg, var(--_blok-group-card-hover, var(--blok-database-card-bg-hover)))');
+    expect(clone).toContain('background-color: var(--_blok-card-drag-fill, var(--_blok-group-card-hover, hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 2.5) / alpha)))');
     expect(ruleBody('[data-blok-database-ghost] > [data-blok-database-card] [data-blok-database-card-actions]')).toMatch(/opacity:\s*1/);
   });
 
@@ -265,7 +288,7 @@ describe('database board card and calendar "No date" styles', () => {
 
     expect(body).toMatch(/block-size:\s*28px/);
     // Words in icon gray: Notion's 142,139,134 is 3.39:1 on white, so the light AA step.
-    expect(body).toContain('color: var(--blok-database-ink-secondary)');
+    expect(body).toContain('color: var(--blok-text-soft)');
   });
 });
 

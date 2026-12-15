@@ -138,13 +138,13 @@ describe("Add view is Notion's tile grid (V04)", () => {
   it('a tile label is the lighter rgb(73,72,70) ink, 4px in from each side (notion-motion.md Round 9 and Round 15 §A)', () => {
     const label = rule('[data-blok-database-view-option-label]');
 
-    expect(label).toMatch(/color: var\(--blok-database-option-gray-text\)/);
+    expect(label).toMatch(/color: var\(--blok-gray-text-main\)/);
     expect(label).toMatch(/padding: 0 var\(--blok-space-1\)/);
   });
 
   it('a tile fills over 20ms ease-in on hover and doubles the fill when pressed (notion-motion.md Round 15 §A)', () => {
     expect(rule('[data-blok-database-view-option]')).toMatch(/transition: background-color 20ms ease-in;/);
-    expect(rule('[data-blok-database-view-option]:active')).toMatch(/background-color: var\(--blok-database-pressed-bg\)/);
+    expect(rule('[data-blok-database-view-option]:active')).toContain('background-color: rgb(from var(--blok-fill-row-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)))');
   });
 
   it('the heading is 12px 500 in sentence case', () => {
@@ -201,7 +201,7 @@ describe('tab row sizes (V26, V32, V33)', () => {
     const plus = rule('[data-blok-database-tab-bar] > [data-blok-database-add-view]');
 
     expect(plus).toMatch(/border-radius: var\(--blok-radius-pill\)/);
-    expect(plus).toMatch(/color: var\(--blok-database-table-header-icon\)/);
+    expect(plus).toMatch(/color: var\(--blok-icon-soft\)/);
     expect(plus).toMatch(/transition: background-color 100ms ease-in-out, opacity 200ms ease/);
   });
 
@@ -306,8 +306,8 @@ describe('a narrow view bar folds like Notion (notion-spec-2 §26.1)', () => {
   it('"Table ⌄" wears the current tab\'s fill and ink', () => {
     const body = rule('[data-blok-database-tab-compact]');
 
-    expect(body).toMatch(/background-color: var\(--blok-database-tab-bg-active\)/);
-    expect(body).toMatch(/color: var\(--blok-database-tab-text-active\)/);
+    expect(body).toMatch(/background-color: var\(--blok-fill-hover-overlay\)/);
+    expect(body).toMatch(/color: var\(--blok-text\)/);
     expect(body).toMatch(/border-radius: var\(--blok-radius-pill\)/);
   });
 });

@@ -3,11 +3,20 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const css = readFileSync(resolve(__dirname, '../../../src/styles/colors.css'), 'utf-8');
-const TOKENS = ['--blok-image-handle-shadow'];
+const imageCss = readFileSync(resolve(__dirname, '../../../src/styles/image.css'), 'utf-8');
+const notion = readFileSync(resolve(__dirname, '../../../src/styles/notion-colors.css'), 'utf-8');
+const sampler = readFileSync(resolve(__dirname, '../../../src/tools/image/tone-sampler.ts'), 'utf-8');
+
+/** The body of the first top-level block whose selector is exactly `selector`. */
+const block = (selector: string): string =>
+  notion.slice(notion.indexOf(`${selector} {`)).match(/\{([^}]*)\}/)?.[1] ?? '';
+
+const value = (body: string, token: string): string | undefined =>
+  body.match(new RegExp(`${token}:\\s*([^;]+);`))?.[1].trim();
 
 describe('image chrome tokens', () => {
-  it.each(TOKENS)('%s is defined for light, system-dark and forced-dark', (token) => {
-    expect(css.split(`${token}:`).length - 1).toBe(3);
+  it('lifts the resize handles with the shared small shadow', () => {
+    expect(imageCss).toMatch(/\[data-role="resize-handle"\] \{[^}]*box-shadow: var\(--blok-shadow-base-sm\)/);
   });
 
   it('has no ring or size-label tokens: the picture has neither', () => {
@@ -15,33 +24,26 @@ describe('image chrome tokens', () => {
   });
 });
 
-const imageCss = readFileSync(resolve(__dirname, '../../../src/styles/image.css'), 'utf-8');
-const toneRule = (tone: string): string | undefined =>
-  imageCss.match(new RegExp(`\\.blok-image-inner \\[data-tone="${tone}"\\] \\{([^}]*)\\}`))?.[1];
-
 describe('paper and graphite tones', () => {
   it('add no root tokens: view.css keeps every root token, and a view has no chrome', () => {
     expect(css).not.toMatch(/--blok-image-(?:paper|graphite)-/);
     expect(css).not.toContain('--blok-image-handle-ink');
   });
 
-  it('are keyed under a class, so the view stylesheet prunes them', () => {
-    expect(imageCss).not.toMatch(/(^|[\s,])\[data-blok-tool="image"\] \[data-tone=/m);
-    expect(toneRule('paper')).toBeDefined();
-    expect(toneRule('graphite')).toBeDefined();
+  it('put a paper area in the light scope and a graphite one in the dark scope', () => {
+    expect(sampler).toContain("el.setAttribute(DATA_ATTR.themeScope, tone === 'paper' ? 'light' : 'dark');");
   });
 
   it('the cards are #ffffff and #252525, matching PAPER and GRAPHITE in tone.ts', () => {
-    expect(toneRule('paper')).toContain('--blok-overlay-surface: #ffffff');
-    expect(toneRule('graphite')).toContain('--blok-overlay-surface: #252525');
+    expect(value(block(':where([data-blok-theme-scope="light"])'), '--blok-popover-fill')).toBe('#fff');
+    expect(value(block(':where([data-blok-theme-scope="dark"])'), '--blok-popover-fill')).toBe('#252525');
   });
 
-  it.each(['paper', 'graphite'])('data-tone="%s" repaints every overlay token, none of them blue', (tone) => {
-    const rule = toneRule(tone) ?? '';
+  it.each(['light', 'dark'])('the %s scope paints the controls in a gray ink, none of them blue', (scope) => {
+    const ink = value(block(`:where([data-blok-theme-scope="${scope}"])`), '--blok-text-soft') ?? '';
+    const [r, g, b] = [1, 3, 5].map((at) => parseInt(ink.slice(at, at + 2), 16));
 
-    for (const token of ['surface', 'ring', 'fg', 'fg-strong', 'fg-hover', 'divider']) {
-      expect(rule).toMatch(new RegExp(`--blok-overlay-${token}:`));
-    }
-    expect(rule).not.toMatch(/accent|#2383e2|blue/i);
+    expect(ink).toMatch(/^#[0-9a-f]{6}$/);
+    expect(b - Math.max(r, g)).toBeLessThanOrEqual(0);
   });
 });

@@ -794,6 +794,15 @@ describe('blocksToHtml', () => {
       expect(html).toBe('<table><tbody><tr><td>A</td><td>B</td><td>C</td><td>D</td><td>E</td></tr></tbody></table>');
     });
 
+    it('upgrades an old preset color in a mark, and leaves text that quotes the old name alone', () => {
+      const html = blocksToHtml(doc([
+        { type: 'paragraph', data: { text: '<mark style="background-color: var(--blok-color-red-bg);">red</mark> var(--blok-color-red-bg) <code>var(--blok-color-red-bg)</code>' } },
+      ]));
+
+      expect(html).toMatch(/<mark style="background-color: var\(--blok-red-fill-soft-overlay\);?">red<\/mark>/);
+      expect(html).toContain(' var(--blok-color-red-bg) <code>var(--blok-color-red-bg)</code>');
+    });
+
     it('paints modern, named and token cell colours the table model keeps', () => {
       const content = [[
         { blocks: [], text: 'A', color: 'var(--blok-color-red-bg)', textColor: 'red' },
@@ -804,7 +813,8 @@ describe('blocksToHtml', () => {
 
       expect(html).toBe(
         '<table><tbody><tr>'
-        + '<td style="background-color:var(--blok-color-red-bg);color:red">A</td>'
+        // A color saved before the token rename renders as today's token: no sheet defines the old name.
+        + '<td style="background-color:var(--blok-red-fill-soft-overlay);color:red">A</td>'
         + '<td style="background-color:rgb(1 2 3 / 50%);color:hsl(10 20% 30%)">B</td>'
         + '</tr></tbody></table>'
       );

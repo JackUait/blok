@@ -9,12 +9,12 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { resolveColor } from './helpers/notion-color';
+
 const database = readFileSync(resolve(__dirname, '../../../src/styles/database.css'), 'utf8')
   .replace(/\/\*[\s\S]*?\*\//g, '')
   .replace(/\s+/g, ' ');
 
-const tokenValues = (name: string): string[] =>
-  [...database.matchAll(new RegExp(`${name}: ([^;]+);`, 'g'))].map((m) => m[1].trim());
 
 const channel = (v: number): number => {
   const s = v / 255;
@@ -29,24 +29,38 @@ const contrast = (a: number[], b: number[]): number => {
 };
 const rgb = (value: string): number[] => (value.match(/\d+/g) ?? []).slice(0, 3).map(Number);
 
+/** A color as painted over `page`: a see-through ink shows the page through it. */
+const over = (value: string, page: number[]): number[] => {
+  const [r, g, b, a = 1] = (value.match(/[\d.]+/g) ?? []).map(Number);
+
+  return [r, g, b].map((c, i) => c * a + page[i] * (1 - a));
+};
+
+
+/** A Notion token's raw values in notion-colors.css: light, system dark, forced dark. */
+const NOTION_SHEET = readFileSync(resolve(__dirname, '../../../src/styles/notion-colors.css'), 'utf8');
+const notionValues = (name: string): string[] =>
+  [ ...NOTION_SHEET.matchAll(new RegExp(`${name}: ([^;]+);`, 'g')) ].slice(0, 3).map((m) => m[1].trim());
+
 describe('database title placeholder ink', () => {
   it('paints the placeholder with its own token', () => {
-    expect(database).toMatch(/\[data-blok-database-title\]\[data-placeholder\]::before \{[^}]*color: var\(--blok-database-title-placeholder\)/);
+    expect(database).toMatch(/\[data-blok-database-title\]\[data-placeholder\]::before \{[^}]*color: var\(--blok-text-faint\)/);
   });
 
   it('is a warm gray that passes large-text AA on the light page and the dark pages', () => {
-    const [light, ...dark] = tokenValues('--blok-database-title-placeholder');
+    const [light, ...dark] = notionValues('--blok-text-faint').map((value, theme) => resolveColor(value, theme === 0 ? 'light' : 'dark'));
 
     expect(dark).toHaveLength(2);
     // Notion's value fails; the light step must not.
     expect(contrast([225, 225, 224], [255, 255, 255])).toBeLessThan(3);
-    expect(contrast(rgb(light), [255, 255, 255])).toBeGreaterThanOrEqual(3);
+    expect(contrast(over(light, [255, 255, 255]), [255, 255, 255])).toBeGreaterThanOrEqual(3);
     // Warm: more red than blue, like Notion's rgb(55, 53, 47) ink.
     expect(rgb(light)[0]).toBeGreaterThan(rgb(light)[2]);
     for (const value of dark) {
       expect(rgb(value)[0]).toBeGreaterThan(rgb(value)[2]);
-      expect(contrast(rgb(value), [29, 29, 28])).toBeGreaterThanOrEqual(3);
-      expect(contrast(rgb(value), [25, 25, 25])).toBeGreaterThanOrEqual(3);
+      for (const page of [[29, 29, 28], [25, 25, 25]]) {
+        expect(contrast(over(value, page), page)).toBeGreaterThanOrEqual(3);
+      }
     }
   });
 });

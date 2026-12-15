@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { resolveColor } from './helpers/notion-color';
+import { resolveThemed } from './helpers/notion-color';
 
 const database = readFileSync(resolve(__dirname, '../../../src/styles/database.css'), 'utf8')
   .replace(/\/\*[\s\S]*?\*\//g, '')
@@ -21,6 +21,12 @@ const rulesFor = (selector: string): string =>
 const tokenValues = (name: string): string[] =>
   [ ...database.matchAll(new RegExp(`${name}: ([^;]+);`, 'g')) ].map((m) => m[1].trim());
 
+
+/** A Notion token's raw values in notion-colors.css: light, system dark, forced dark. */
+const NOTION_SHEET = readFileSync(resolve(__dirname, '../../../src/styles/notion-colors.css'), 'utf8');
+const notionValues = (name: string): string[] =>
+  [ ...NOTION_SHEET.matchAll(new RegExp(`${name}: ([^;]+);`, 'g')) ].slice(0, 3).map((m) => m[1].trim());
+
 describe('database date reminder css', () => {
   // The base cell is a wrapping flex box: in a narrow card or timeline column the alarm
   // would drop to its own line, or the date would split and clip.
@@ -29,15 +35,31 @@ describe('database date reminder css', () => {
 
     expect(date).toContain('display: inline');
     expect(date).toContain('white-space: nowrap');
-    expect(date).toContain('color: var(--blok-database-reminder-text)');
+    expect(date).toContain('color: var(--blok-blue-text-reminder)');
   });
 
-  // Notion measured rgb(39, 131, 222) in both themes (research/26 §4f); Blok uses its AA steps,
-  // light rgb(35, 119, 211) and dark rgb(41, 137, 232), not the global accent #2383e2.
-  it('paints the date in its own database token, not the global accent', () => {
-    const values = [ ...database.matchAll(/--blok-database-reminder-text:\s*([^;]+);/g) ].map((m) => m[1].trim());
+  // Notion measured rgb(39, 131, 222) in both themes (research/26 §4f). It is text, so it must read at 4.5:1
+  // on the page: Blok used the AA steps rgb(35, 119, 211) light and rgb(41, 137, 232) dark.
+  it('paints the date in an accent blue that reads at 4.5:1 on the page', () => {
+    const luminance = (rgb: string): number => {
+      const [r, g, b] = (rgb.match(/\d+/g) ?? []).slice(0, 3).map((v) => {
+        const c = Number(v) / 255;
 
-    expect(values).toEqual(['rgb(35, 119, 211)', 'rgb(41, 137, 232)', 'rgb(41, 137, 232)']);
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (a: string, b: string): number => {
+      const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+
+      return (hi + 0.05) / (lo + 0.05);
+    };
+    const [ink, darkInk] = resolveThemed(Array(3).fill('var(--blok-blue-text-reminder)'));
+    const [page, darkPage] = resolveThemed(Array(3).fill('var(--blok-fill-page)'));
+
+    expect(contrast(ink, page)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(darkInk, darkPage)).toBeGreaterThanOrEqual(4.5);
   });
 
   // research/23 §1: the search stays put while the list scrolls; two-line rows.
@@ -49,8 +71,8 @@ describe('database date reminder css', () => {
     expect(rulesFor('[data-blok-database-date-setting-menu="timeZone"][data-blok-top-layer][popover]')).not.toContain('overflow-y');
     expect(rulesFor('[data-blok-database-date-zone-search][data-blok-field]')).toContain('font-size: 14px');
     expect(rulesFor('[data-blok-database-date-zone-heading]')).toContain('font-weight: 500');
-    expect(rulesFor('[data-blok-database-date-zone-offset]')).toContain('color: var(--blok-database-ink-secondary)');
-    expect(rulesFor('[data-blok-database-date-setting-option][data-active]')).toContain('background-color: var(--blok-database-hover-bg)');
+    expect(rulesFor('[data-blok-database-date-zone-offset]')).toContain('color: var(--blok-text-soft)');
+    expect(rulesFor('[data-blok-database-date-setting-option][data-active]')).toContain('background-color: var(--blok-fill-row-hover-overlay)');
   });
 
   // Menu geometry: the search sits 12 in from the menu's top and sides, its text 6 inside it.
@@ -97,7 +119,7 @@ describe('database date reminder css', () => {
   // research/23 §1: a 16px check in primary ink at the row's end; the checked row has no fill.
   it('the checked option shows a 16px primary-ink check and no fill', () => {
     expect(rulesFor('[data-blok-database-date-remind-check] > svg')).toContain('width: 16px');
-    expect(rulesFor('[data-blok-database-date-remind-check]')).toContain('color: var(--blok-database-ink)');
+    expect(rulesFor('[data-blok-database-date-remind-check]')).toContain('color: var(--blok-text)');
     expect(rulesFor('[data-blok-database-date-remind-check]')).toContain('margin-inline-start: auto');
     expect(database).not.toMatch(/\[data-blok-database-date-(setting|remind)-option\]\[aria-(checked|selected)="true"\]/);
   });
@@ -108,17 +130,16 @@ describe('database date reminder css', () => {
     const footer = rulesFor('[data-blok-database-date-help-footer]');
     const link = rulesFor('[data-blok-database-date-help]');
 
-    expect(footer).toContain('border-top: 1px solid var(--blok-database-table-border)');
+    expect(footer).toContain('border-top: 1px solid var(--blok-line-soft-overlay)');
     expect(footer).toContain('padding-top: var(--blok-space-1)');
     expect(link).toContain('min-height: 28px');
-    expect(link).toContain('color: var(--blok-database-date-help-text)');
+    expect(link).toContain('color: var(--blok-text-soft)');
     expect(link).toContain('text-decoration: none');
-    expect(rulesFor('[data-blok-database-date-help] svg')).toContain('color: var(--blok-database-calendar-nav-icon)');
-    // research/35 §8 dark: Notion's rgb(125, 122, 117) is 3.59:1 on the 37,37,37 picker.
-    // rgb(155, 152, 147) is the nearest warm grey that passes 4.5:1 on the hovered row too (4.53:1).
-    expect(tokenValues('--blok-database-date-help-text'))
-      .toEqual(['var(--blok-database-table-header-text)', 'rgb(155, 152, 147)', 'rgb(155, 152, 147)']);
-    expect(rulesFor('[data-blok-database-date-help]:hover')).toContain('background-color: var(--blok-database-date-today-hover-bg)');
+    expect(rulesFor('[data-blok-database-date-help] svg')).toContain('color: var(--blok-icon-soft)');
+    // research/35 §8 dark: Notion's rgb(125, 122, 117) is 3.59:1 on the 37,37,37 picker; the soft ink is lighter.
+    expect(resolveThemed(notionValues('--blok-text-soft')))
+      .toEqual(['rgb(107, 106, 101)', 'rgb(173, 169, 163)', 'rgb(173, 169, 163)']);
+    expect(rulesFor('[data-blok-database-date-help]:hover')).toContain('background-color: var(--blok-fill-row-hover-overlay)');
   });
 
   // research/26 §2: 322x32, centred, 8px under Map CSV headers, 14px, rgb(142, 139, 134), gap 6px.
@@ -129,16 +150,16 @@ describe('database date reminder css', () => {
     expect(link).toContain('height: 32px');
     expect(link).toContain('margin-top: var(--blok-space-2)');
     expect(link).toContain('gap: var(--blok-space-1-5)');
-    expect(link).toContain('color: var(--blok-database-csv-help-text)');
+    expect(link).toContain('color: var(--blok-text-faint)');
     expect(link).toContain('text-decoration: none');
-    expect(rulesFor('[data-blok-database-csv-help] svg')).toContain('color: var(--blok-database-csv-help-icon)');
+    expect(rulesFor('[data-blok-database-csv-help] svg')).toContain('color: var(--blok-gray-icon-accent)');
   });
 
   // research/35 §8 dark: text and glyph rgb(142, 139, 134), 4.80:1 on the 32,32,32 dialog but 4.10:1 on
   // the hovered row. The text steps to rgb(150, 147, 142) (4.55:1 hovered); the glyph needs only 3:1.
   it('"Learn about imports" keeps Notion\'s gray glyph in both themes and an AA label in dark', () => {
-    expect(tokenValues('--blok-database-csv-help-text'))
-      .toEqual(['rgb(142, 139, 134)', 'rgb(150, 147, 142)', 'rgb(150, 147, 142)']);
-    expect(tokenValues('--blok-database-csv-help-icon').map((value) => resolveColor(value, 'light'))).toEqual(['rgb(142, 139, 134)']);
+    expect(resolveThemed(notionValues('--blok-text-faint')))
+      .toEqual(['rgb(112, 111, 108)', 'rgb(155, 154, 151)', 'rgb(155, 154, 151)']);
+    expect(resolveThemed(notionValues('--blok-gray-icon-accent'))).toEqual(Array(3).fill('rgb(142, 139, 134)'));
   });
 });

@@ -45,7 +45,7 @@ const U = '.blok-image-uploading';
 
 describe('media uploading state: the same surface as the empty state (CSS)', () => {
   it('is one soft surface with the empty state\'s fill, radius and padding', () => {
-    expect(decl(`${U}__card`, 'background')).toBe('var(--blok-bg-secondary)');
+    expect(decl(`${U}__card`, 'background')).toBe('var(--blok-embed-placeholder-fill)');
     expect(decl(`${U}__card`, 'border')).toBe('1px solid transparent');
     expect(decl(`${U}__card`, 'border-radius')).toBe('var(--blok-radius-block)');
     expect(decl(`${U}__card`, 'padding')).toBe('var(--blok-space-5) var(--blok-space-6)');
@@ -62,9 +62,9 @@ describe('media uploading state: the same surface as the empty state (CSS)', () 
   it('sets the status as the title and the file line like the sentence', () => {
     expect(decl(`${U}__label`, 'font-size')).toBe('16px');
     expect(decl(`${U}__label`, 'font-weight')).toBe('650');
-    expect(decl(`${U}__label`, 'color')).toBe('var(--blok-text-primary)');
+    expect(decl(`${U}__label`, 'color')).toBe('var(--blok-text)');
     expect(decl(`${U}__filename`, 'font-size')).toBe('13.5px');
-    expect(decl(`${U}__filename`, 'color')).toBe('var(--blok-text-secondary)');
+    expect(decl(`${U}__filename`, 'color')).toBe('var(--blok-text-soft)');
     expect(decl(`${U}__sub`, 'font-size')).toBe('13.5px');
     expect(decl(`${U}__sub`, 'text-transform')).toBeUndefined();
   });
@@ -86,8 +86,8 @@ describe('media uploading state: the same surface as the empty state (CSS)', () 
 
   it('shows a thin ink bar, also when the drawing is there', () => {
     expect(decl(`${U}__bar`, 'height')).toBe('2px');
-    expect(decl(`${U}__bar`, 'background')).toBe('var(--blok-border-primary)');
-    expect(decl(`${U}__bar-fill`, 'background')).toBe('var(--blok-text-primary)');
+    expect(decl(`${U}__bar`, 'background')).toBe('var(--blok-line-strong-overlay)');
+    expect(decl(`${U}__bar-fill`, 'background')).toBe('var(--blok-icon)');
     expect(selectors().filter((s) => s.includes('[data-preview]') && s.includes(`${U}__bar`))).toEqual([]);
     expect(selectors().filter((s) => s.includes(`${U}__bar-fill::after`))).toEqual([]);
   });

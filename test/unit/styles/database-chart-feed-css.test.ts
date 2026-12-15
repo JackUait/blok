@@ -1,6 +1,6 @@
 /**
  * Chart and feed look: the feed's measured Notion values (research/08), the
- * chart's validated palette, tokens kept out of colors.css, keyboard-only
+ * chart's palette from the Notion accent tokens, keyboard-only
  * rings and reduced motion. jsdom has no CSS, so these read the source.
  */
 import { readFileSync } from 'node:fs';
@@ -8,10 +8,10 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { resolveThemed } from './helpers/notion-color';
+import { normalizeColor, resolveColor, resolveThemed } from './helpers/notion-color';
 
 const css = readFileSync(resolve(__dirname, '../../../src/styles/database.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-const colors = readFileSync(resolve(__dirname, '../../../src/styles/colors.css'), 'utf8');
+const notion = readFileSync(resolve(__dirname, '../../../src/styles/notion-colors.css'), 'utf8');
 const chartSource = readFileSync(resolve(__dirname, '../../../src/tools/database/database-chart-view.ts'), 'utf8');
 
 const ruleBody = (selector: string): string =>
@@ -21,33 +21,38 @@ const ruleBody = (selector: string): string =>
     .join(';');
 
 const HUES = ['blue', 'orange', 'teal', 'yellow', 'pink', 'green', 'purple', 'red', 'gray'];
-const TOKENS = [
-  ...HUES.map((hue) => `--blok-database-chart-${hue}`),
-  '--blok-database-feed-card-bg',
-  '--blok-database-feed-card-shadow',
-  '--blok-database-feed-fade',
-  '--blok-database-feed-see-more-shadow',
-];
+/** A Notion token's light, system dark and forced dark declarations, as written in notion-colors.css. */
+const notionValues = (name: string): string[] =>
+  Array.from(notion.matchAll(new RegExp(`${name}:\\s*([^;]+);`, 'g'))).slice(0, 3).map((m) => (m[1] ?? '').trim());
+
+/** A `var(...)` in light, system dark and forced dark. */
+const themed = (reference: string): string[] => resolveThemed([reference, reference, reference]);
 
 describe('database chart and feed styles', () => {
-  it.each(TOKENS)('%s is defined for light, system dark and forced dark, and not in colors.css', (token) => {
-    expect(css.match(new RegExp(`${token}:`, 'g'))?.length ?? 0).toBe(3);
-    expect(colors).not.toContain(`${token}:`);
+  it.each(HUES)('the chart paints %s with its Notion accent token, set in every theme', (hue) => {
+    expect(chartSource).toContain('const hueVar = (hue: string): string => `var(--blok-${hue}-icon-accent, ${HUE_FALLBACK[hue]})`;');
+    expect(notionValues(`--blok-${hue}-icon-accent`)).toHaveLength(3);
   });
 
   it.each(HUES)('the %s chart fallback in the renderer matches the light token', (hue) => {
-    const light = new RegExp(`--blok-database-chart-${hue}:\\s*(#[0-9a-f]{6})`).exec(css)?.[1];
-    const fallback = new RegExp(`${hue}: '(#[0-9a-f]{6})'`).exec(chartSource)?.[1];
+    const fallback = new RegExp(`${hue}: '(#[0-9a-f]{6})'`).exec(chartSource)?.[1] ?? '';
 
-    expect(fallback).toBe(light);
+    expect(normalizeColor(fallback)).toBe(resolveColor(`var(--blok-${hue}-icon-accent)`, 'light'));
+  });
+
+  it.each(['fill-page', 'text', 'text-soft', 'line-soft-overlay'])('the chart\'s --blok-%s fallback matches the light token', (token) => {
+    const fallback = new RegExp(`var\\(--blok-${token}, ([^)]+\\)?)\\)`).exec(chartSource)?.[1] ?? '';
+
+    expect(normalizeColor(fallback)).toBe(resolveColor(`var(--blok-${token})`, 'light'));
   });
 
   it('uses the measured feed card: 692 wide, 16px padding, block radius, two-layer shadow, 26px title', () => {
     expect(ruleBody('[data-blok-database-feed-card]')).toMatch(/max-inline-size:\s*692px/);
     expect(ruleBody('[data-blok-database-feed-card]')).toContain('padding: var(--blok-space-4)');
     expect(ruleBody('[data-blok-database-feed-card]')).toContain('border-radius: var(--blok-radius-block)');
-    expect(ruleBody('[data-blok-database-feed-card]')).toContain('box-shadow: var(--blok-database-feed-card-shadow)');
-    expect(css).toMatch(/--blok-database-feed-card-shadow:\s*rgba\(0, 0, 0, 0\.02\) 0 12px 32px, rgba\(0, 0, 0, 0\.05\) 0 0 0 1px/);
+    expect(ruleBody('[data-blok-database-feed-card]')).toContain('box-shadow: var(--blok-shadow-feed-card)');
+    // Measured: rgba(0, 0, 0, 0.02) 0 12px 32px, rgba(0, 0, 0, 0.05) 0 0 0 1px
+    expect(notionValues('--blok-shadow-feed-card')[0]).toBe('0px 12px 32px 0px #00000005, 0px 0px 0px 1px #0000000d');
     expect(ruleBody('[data-blok-database-feed-title]')).toMatch(/font-size:\s*26px/);
     expect(ruleBody('[data-blok-database-feed-title]')).toMatch(/font-weight:\s*600/);
     expect(ruleBody('[data-blok-database-feed-author]')).toMatch(/font-weight:\s*500/);
@@ -114,7 +119,7 @@ describe('database chart and feed styles', () => {
     const edited = ruleBody('[data-blok-database-feed-edited]');
 
     expect(edited).toMatch(/font-size:\s*12px/);
-    expect(edited).toContain('color: var(--blok-database-table-muted-text)');
+    expect(edited).toContain('color: var(--blok-text-faint)');
     expect(edited).toContain('margin-inline-start: calc(var(--blok-space-0-75) * -1)');
     for (const part of ['title', 'head']) {
       expect(ruleBody(`[data-blok-database-feed-card]:not(:has(> [data-blok-database-feed-byline])) > [data-blok-database-feed-${part}]`))
@@ -236,8 +241,8 @@ describe('database chart and feed styles', () => {
     expect(fade).toContain('z-index: 1');
     expect(fade).toContain('justify-content: center');
     expect(fade).toContain('align-items: flex-start');
-    expect(fade).toContain('background: var(--blok-database-feed-fade) top / 100% 30px no-repeat');
-    expect(css).toMatch(/--blok-database-feed-fade:\s*linear-gradient\(rgba\(255, 255, 255, 0\) 0, rgb\(255, 255, 255\) 30px\)/);
+    expect(fade).toContain('background: linear-gradient(rgb(from var(--blok-fill-raised) r g b / 0) 0, var(--blok-fill-raised) 30px) top / 100% 30px no-repeat');
+    expect(themed('var(--blok-fill-raised)')[0]).toBe('rgb(255, 255, 255)');
     const chip = ruleBody('[data-blok-database-feed-see-more]');
 
     expect(chip).not.toContain('position: absolute');
@@ -247,10 +252,11 @@ describe('database chart and feed styles', () => {
     expect(chip).toContain('font-size: 12px');
     expect(chip).toContain('line-height: 16.8px');
     expect(chip).toContain('border-radius: var(--blok-radius-control)');
-    expect(chip).toContain('background-color: var(--blok-tooltip-bg)');
-    expect(chip).toContain('color: var(--blok-tooltip-font)');
-    expect(chip).toContain('box-shadow: var(--blok-database-feed-see-more-shadow)');
-    expect(css).toMatch(/--blok-database-feed-see-more-shadow:\s*rgba\(0, 0, 0, 0\.08\) 0 4px 12px -2px, rgba\(255, 255, 255, 0\.05\) 0 0 0 1px inset;/);
+    expect(chip).toContain('background-color: var(--blok-fill-accent)');
+    expect(chip).toContain('color: var(--blok-text-on-accent)');
+    expect(chip).toContain('box-shadow: var(--blok-shadow-feed-more)');
+    // Measured: rgba(0, 0, 0, 0.08) 0 4px 12px -2px, rgba(255, 255, 255, 0.05) 0 0 0 1px inset
+    expect(notionValues('--blok-shadow-feed-more')[0]).toBe('0px 4px 12px -2px #00000014, inset 0px 0px 0px 1px #ffffff0d');
     expect(ruleBody('[data-blok-database-feed-see-more] svg')).toContain('inline-size: 16px');
   });
 
@@ -273,7 +279,7 @@ describe('database chart and feed styles', () => {
   it('marks a turned-off legend entry with muted ink, never a fill', () => {
     const off = ruleBody('[data-blok-database-chart-legend-entry][aria-pressed="false"]');
 
-    expect(off).toContain('color: var(--blok-database-table-muted-text)');
+    expect(off).toContain('color: var(--blok-text-faint)');
     expect(off).not.toMatch(/background/);
   });
 
@@ -288,27 +294,21 @@ describe('database chart and feed styles', () => {
   });
 });
 
-/** The token's value in the media-query dark block, then the theme-attribute copy. */
-const allValues = (name: string): string[] =>
-  Array.from(css.matchAll(new RegExp(`${name}:\\s*([^;]+);`, 'g'))).map((m) => (m[1] ?? '').trim());
-
-const darkValues = (name: string): string[] => allValues(name).slice(1);
-
 describe('feed in dark (research/21 §1j)', () => {
-  it('--blok-database-feed-card-shadow is rgba(255, 255, 255, 0.05) 0 0 0 1px inset in both dark blocks', () => {
-    const value = 'rgba(255, 255, 255, 0.05) 0 0 0 1px inset';
-
-    expect(darkValues('--blok-database-feed-card-shadow')).toEqual([value, value]);
+  it('the feed card shadow is rgba(255, 255, 255, 0.05) 0 0 0 1px inset in both dark blocks', () => {
+    expect(ruleBody('[data-blok-database-feed-card]')).toContain('box-shadow: var(--blok-shadow-feed-card)');
+    expect(notionValues('--blok-shadow-feed-card').slice(1)).toEqual(Array(2).fill('inset 0px 0px 0px 1px #ffffff0d'));
   });
 
   it.each([
-    ['--blok-database-feed-card-bg', 'rgb(32, 32, 32)'],
-    ['--blok-database-feed-reaction-bg', 'rgb(32, 32, 32)'],
-  ])('%s is %s in both dark blocks', (token, value) => {
-    expect(resolveThemed(allValues(token)).slice(1)).toEqual([value, value]);
+    ['[data-blok-database-feed-card]', 'var(--blok-fill-raised)'],
+    ['[data-blok-database-feed-reaction]', 'var(--blok-fill-soft)'],
+  ])('%s is rgb(32, 32, 32) in both dark blocks', (selector, token) => {
+    expect(ruleBody(selector)).toContain(`background-color: ${token}`);
+    expect(themed(token).slice(1)).toEqual(['rgb(32, 32, 32)', 'rgb(32, 32, 32)']);
   });
 
   it('sets the time stamp in tertiary ink, measured rgb(161, 158, 153) light and rgb(125, 122, 117) dark', () => {
-    expect(ruleBody('[data-blok-database-feed-time]')).toContain('color: var(--blok-database-table-muted-text)');
+    expect(ruleBody('[data-blok-database-feed-time]')).toContain('color: var(--blok-text-faint)');
   });
 });

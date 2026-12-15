@@ -30,19 +30,6 @@ function findMatchingBrace(source: string, openIdx: number): number {
   return -1;
 }
 
-/** Body of the first brace block whose declarations contain `needle`. */
-function blockContaining(needle: string): string {
-  for (let i = 0; i < css.length; i++) {
-    if (css[i] !== '{') continue;
-    const close = findMatchingBrace(css, i);
-    if (close === -1) continue;
-    const body = css.slice(i + 1, close);
-    if (body.includes(needle)) return body;
-    i = close;
-  }
-  throw new Error(`no palette block contains: ${needle}`);
-}
-
 /** Map of `--token` → value for every custom property declared in `body`. */
 function tokenMap(body: string): Map<string, string> {
   const map = new Map<string, string>();
@@ -84,16 +71,9 @@ const notionDark = tokenMap(notion.slice(
   notion.indexOf(':where([data-blok-theme="dark"]'),
 ));
 
-/** Swaps each `var(--blok-...)` that notion-colors.css declares for its value in that theme. */
-const deref = (palette: Map<string, string>, notionTokens: Map<string, string>): Map<string, string> =>
-  new Map([...palette].map(([name, value]) => [
-    name,
-    value.replace(/var\((--blok-[\w-]+)\)/g, (match: string, token: string) => notionTokens.get(token) ?? match),
-  ]));
-
-// Light anchors on a light-only value; the first dark block is the system dark one.
-const light = deref(tokenMap(blockContaining('--blok-stub-hatch: rgba(55, 53, 47, 0.07)')), notionLight);
-const dark = deref(tokenMap(blockContaining('--blok-gray-text: #a39e98')), notionDark);
+// Every color token lives in notion-colors.css: the first block is light, the next the system dark one.
+const light = notionLight;
+const dark = notionDark;
 
 function declLine(body: string, prop: string): string {
   const m = new RegExp(`\\b${prop}\\s*:[^;]+;`).exec(body);
@@ -173,7 +153,8 @@ describe('image overlay toolbar shadow', () => {
   const layers = (shadow: string | undefined): Array<{ blur: number; alpha: number }> =>
     (shadow ?? '').split(/,(?![^(]*\))/).map((layer) => {
       const blur = Number(/^\s*-?\d+(?:px)?\s+-?\d+(?:px)?\s+(\d+)px/.exec(layer)?.[1] ?? Number.NaN);
-      const alpha = Number(/rgba\([^)]*,\s*([\d.]+)\)/.exec(layer)?.[1] ?? Number.NaN);
+      const hex = /#[0-9a-f]{6}([0-9a-f]{2})\b/i.exec(layer)?.[1];
+      const alpha = hex === undefined ? Number(/rgba\([^)]*,\s*([\d.]+)\)/.exec(layer)?.[1] ?? Number.NaN) : parseInt(hex, 16) / 255;
 
       return { blur, alpha };
     });
@@ -182,7 +163,7 @@ describe('image overlay toolbar shadow', () => {
     ['light', light, 0.12],
     ['dark', dark, 0.4],
   ])('stays soft in %s theme, so it does not spill onto the next island', (_name, tokens, maxAlpha) => {
-    const shadow = layers(tokens.get('--blok-image-shadow-toolbar'));
+    const shadow = layers(tokens.get(varName(declLine(imageToolbarRule(), 'box-shadow').replace(/var\(--blok-line-soft-overlay\)/, ''))));
 
     expect(shadow.length).toBeGreaterThan(0);
     shadow.forEach(({ blur, alpha }) => {

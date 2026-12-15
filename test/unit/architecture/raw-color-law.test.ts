@@ -25,15 +25,7 @@ const tracked = (...globs: string[]): string[] => execFileSync('git', ['ls-files
 /** Where the color values themselves live. Each says why it may hold literals. */
 const TOKEN_SHEETS: Record<string, string> = {
   'src/styles/colors.css': 'the --blok-* color tokens',
-  'src/styles/high-contrast/askai.css': 'generated high-contrast twins of component color tokens',
-  'src/styles/high-contrast/block-preview.css': 'generated high-contrast twins of component color tokens',
-  'src/styles/high-contrast/database.css': 'generated high-contrast twins of component color tokens',
-  'src/styles/high-contrast/main.css': 'generated high-contrast twins of component color tokens',
-  'src/styles/high-contrast/media.css': 'generated high-contrast twins of component color tokens',
-  'src/styles/high-contrast/presence.css': 'generated high-contrast twins of component color tokens',
   'src/styles/notion-colors.css': 'generated Notion color tokens',
-  'src/styles/colors-contrast.css': 'generated high-contrast values of the colors.css tokens',
-  'src/styles/database-contrast.css': 'generated high-contrast values of the database.css palette tokens',
   'src/styles/tokens.css': 'Tailwind @theme tokens',
 };
 
@@ -43,33 +35,24 @@ const RAW_COLOR_BUDGET: Record<string, number> = {
   'src/playground/history-panels.css': 18,
   'src/playground/page-tree.css': 6,
   'src/playground/playground.css': 12,
-  'src/styles/ask-ai-menu.css': 4,
-  'src/styles/assistant.css': 6,
-  'src/styles/audio.css': 8,
-  'src/styles/block-preview.css': 5,
+  'src/styles/assistant.css': 2,
   'src/styles/bookmark.css': 13,
-  'src/styles/database.css': 575,
+  'src/styles/database.css': 8,
   'src/styles/embed.css': 1,
   'src/styles/emoji-picker.css': 1,
-  'src/styles/file.css': 64,
+  'src/styles/file.css': 25,
   'src/styles/find.css': 3,
   'src/styles/highlight-fallback.css': 3,
-  'src/styles/image.css': 16,
   'src/styles/link-picker.css': 2,
   'src/styles/media-empty.css': 6,
-  'src/styles/notifier-card.css': 44,
-  'src/styles/page-title.css': 22,
-  'src/styles/popover-animation.css': 2,
-  'src/styles/presence.css': 3,
+  'src/styles/notifier-card.css': 5,
   'src/tools/image/alt-popover.css': 3,
-  'src/tools/image/darkroom/darkroom.css': 33,
-  'src/tools/image/darkroom/markup-editor.css': 6,
-  'src/tools/image/darkroom/markup-panel.css': 25,
   'src/components/utils/notifier/draw.ts': 7,
   'src/components/utils/notifier/dust.ts': 1,
 };
 
-const RAW = /(?<![\w&-])#[0-9a-fA-F]{3,8}(?![\w-])|\b(?:rgba?|hsla?|oklch|oklab)\((?!\s*from\b)/g;
+/** `_` is a space in a Tailwind class, so `rgb(from_var(--x)...)` is a relative color too. */
+const RAW = /(?<![\w&-])#[0-9a-fA-F]{3,8}(?![\w-])|\b(?:rgba?|hsla?|oklch|oklab)\((?![\s_]*from[\s_])/g;
 
 /** `url(...)`, quoted or not: a color drawn inside an image is not a CSS color. */
 const URL = /url\(\s*(['"])[\s\S]*?\1\s*\)|url\([^)'"]*\)/g;

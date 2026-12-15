@@ -24,7 +24,7 @@ describe('starter Customize picks are neutral', () => {
 
     expect(body).not.toMatch(/background/);
     expect(body).not.toMatch(/(^|[\s;{])color:/);
-    expect(body).toMatch(/box-shadow:[^;]*var\(--blok-database-ink\)/);
+    expect(body).toMatch(/box-shadow:[^;]*var\(--blok-text\)/);
   });
 });
 
@@ -36,17 +36,18 @@ describe('the database icon a template gives (research/27:42)', () => {
     expect(body).toMatch(/block-size:\s*21px/);
     expect(body).toContain('border-radius: var(--blok-radius-control)');
     for (const tint of ['green', 'blue', 'gray']) {
-      const tinted = rule(`[data-blok-database-icon="${tint}"]`);
+      const paint = (selector: string): string[] =>
+        [...rule(selector).matchAll(/(?:^|[\s;{])(background-color|color):\s*([^;]+)/g)].map((match) => `${match[1]}: ${match[2].trim()}`);
 
-      expect(tinted).toContain(`var(--blok-database-starter-tile-${tint}-bg)`);
-      expect(tinted).toContain(`var(--blok-database-starter-tile-${tint}-ink)`);
+      expect(paint(`[data-blok-database-icon="${tint}"]`)).toHaveLength(2);
+      expect(paint(`[data-blok-database-icon="${tint}"]`)).toEqual(paint(`[data-blok-database-starter-tile="${tint}"]`));
     }
   });
 
   it('the template menu\'s "Default" reads in secondary ink, no fill', () => {
     const body = rule('[data-blok-database-template-default]');
 
-    expect(body).toContain('var(--blok-database-ink-secondary)');
+    expect(body).toContain('var(--blok-text-soft)');
     expect(body).not.toMatch(/background/);
   });
 });

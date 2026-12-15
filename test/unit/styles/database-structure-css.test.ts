@@ -9,8 +9,9 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { resolveColor, resolveThemed } from './helpers/notion-color';
+
 const css = readFileSync(resolve(__dirname, '../../../src/styles/database.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-const colors = readFileSync(resolve(__dirname, '../../../src/styles/colors.css'), 'utf8');
 
 const ruleBody = (selector: string): string =>
   Array.from(css.matchAll(/([^{}]+)\{([^{}]*)\}/g))
@@ -18,24 +19,24 @@ const ruleBody = (selector: string): string =>
     .map((match) => match[2] ?? '')
     .join(';');
 
-const TOKENS = [
-  '--blok-database-new-bg',
-  '--blok-database-new-hover-bg',
-  '--blok-database-new-text',
-  '--blok-database-new-divider',
-  '--blok-database-dependency-line',
-  '--blok-database-dependency-conflict',
+/** Each part, the property it paints and the token it reads. */
+const PAINTS: Array<[string, string, string]> = [
+  ['[data-blok-database-new] > button', 'background-color', '--blok-blue-fill-button'],
+  ['[data-blok-database-new] > button', 'color', '--blok-blue-text-on-accent'],
+  ['[data-blok-database-new] > button:last-child', 'box-shadow', '--blok-line-overlay'],
+  ['[data-blok-database-timeline-arrow]', '--_blok-database-arrow-ink', '--blok-line-accent'],
+  ['[data-blok-database-timeline-arrow][data-conflict]', '--_blok-database-arrow-ink', '--blok-red-line-accent'],
 ];
 
 describe('database structure styles', () => {
-  it.each(TOKENS)('%s is defined for light, system dark and forced dark, and not in colors.css', (token) => {
-    expect(css.match(new RegExp(`${token}:`, 'g'))?.length ?? 0).toBeGreaterThanOrEqual(3);
-    expect(colors).not.toContain(`${token}:`);
+  it.each(PAINTS)('%s paints %s from %s, a token set in every theme', (selector, property, token) => {
+    expect(ruleBody(selector)).toMatch(new RegExp(`${property}: [^;]*var\\(${token}\\)`));
+    expect(resolveThemed([`var(${token})`, `var(${token})`, `var(${token})`])).toHaveLength(3);
   });
 
   it('paints "New" as Notion\'s blue split button, darkened to pass AA for its words', () => {
-    expect(css).toContain('--blok-database-new-bg: rgb(30, 110, 195);');
-    expect(css).toContain('--blok-database-new-text: rgb(243, 249, 253);');
+    expect(resolveColor('var(--blok-blue-fill-button)', 'light')).toBe('rgb(30, 110, 195)');
+    expect(resolveColor('var(--blok-blue-text-on-accent)', 'light')).toBe('rgb(255, 255, 255)');
     expect(ruleBody('[data-blok-database-new] > button')).toMatch(/height:\s*28px/);
     expect(ruleBody('[data-blok-database-new] > button:first-child')).toMatch(/border-start-end-radius:\s*0/);
   });
@@ -59,7 +60,7 @@ describe('database structure styles', () => {
     for (const part of ['out', 'cross', 'in', 'head']) {
       expect(ruleBody(`[data-blok-database-timeline-arrow-part="${part}"]`), part).not.toBe('');
     }
-    expect(ruleBody('[data-blok-database-timeline-arrow][data-conflict]')).toContain('--blok-database-dependency-conflict');
+    expect(ruleBody('[data-blok-database-timeline-arrow][data-conflict]')).toContain('--_blok-database-arrow-ink: var(--blok-red-line-accent)');
   });
 
   it('puts the link handle past the bar end, never over the resize zone', () => {
@@ -68,15 +69,15 @@ describe('database structure styles', () => {
 
   it('styles the banner\'s "Duplicate every…" button and the list\'s ↻ in neutral ink, never blue', () => {
     expect(ruleBody('[data-blok-database-template-repeat]')).toContain('cursor: pointer');
-    expect(ruleBody('[data-blok-database-template-repeat]:hover')).toContain('--blok-database-hover-bg');
-    expect(ruleBody('[data-blok-database-template-repeat-icon]')).toContain('--blok-database-ink-secondary');
+    expect(ruleBody('[data-blok-database-template-repeat]:hover')).toContain('background-color: var(--blok-fill-row-hover-overlay)');
+    expect(ruleBody('[data-blok-database-template-repeat-icon]')).toContain('color: var(--blok-icon-soft)');
   });
 
   it('puts a cadence row\'s value at its right end, in secondary ink (shot 61: "At  Around midnight ›")', () => {
     expect(ruleBody('[data-blok-popover-item-title]:has(> [data-blok-database-template-cadence-setting])')).toContain('flex: 1');
     expect(ruleBody('[data-blok-database-template-cadence-setting]')).toContain('justify-content: space-between');
-    expect(ruleBody('[data-blok-database-template-cadence-value]')).toContain('--blok-database-ink-secondary');
-    expect(ruleBody('[data-blok-database-template-cadence-zone-offset]')).toContain('--blok-database-ink-secondary');
+    expect(ruleBody('[data-blok-database-template-cadence-value]')).toContain('color: var(--blok-text-soft)');
+    expect(ruleBody('[data-blok-database-template-cadence-zone-offset]')).toContain('color: var(--blok-text-soft)');
   });
 
   it('lays out Edit cadence as measured: a panel that fills its card, 28px round day chips with 12px text, a chevron on the banner button', () => {

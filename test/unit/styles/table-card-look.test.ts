@@ -63,13 +63,13 @@ describe('table card look', () => {
   it('sets heading text in the cell ink at medium weight', () => {
     const body = ruleBody('[data-blok-table-heading-col]');
 
-    expect(body).toMatch(/color:\s*var\(--blok-table-text\)/);
+    expect(body).toMatch(/color:\s*var\(--blok-text\)/);
     expect(body).toMatch(/font-weight:\s*500/);
   });
 
   it('sets cell text in the warm near-black ink', () => {
-    expect(ruleBody('[data-blok-table-cell]')).toMatch(/color:\s*var\(--blok-table-text\)/);
-    expect(colors).toMatch(/--blok-table-text:\s*#2c2c2b;/);
+    expect(ruleBody('[data-blok-table-cell]')).toMatch(/color:\s*var\(--blok-text\)/);
+    expect(resolveColor('var(--blok-text)', 'light')).toBe('rgb(44, 44, 43)');
   });
 
   // An empty paragraph is one 21px line, so a plain row is 1 + 6 + 21 + 7 = 35px.
@@ -99,9 +99,10 @@ describe('table card look', () => {
   });
 
   it('draws grid lines in the warm light gray', () => {
-    const border = /--blok-table-border:\s*([^;]+);/.exec(colors)?.[1].trim() ?? '';
+    const core = readFileSync(resolve(__dirname, '../../../src/tools/table/table-core.ts'), 'utf-8');
 
-    expect(resolveColor(border, 'light')).toBe('rgb(230, 229, 227)');
+    expect(core).toContain('const BORDER_STYLE = `${BORDER_WIDTH}px solid var(--blok-line)`;');
+    expect(resolveColor('var(--blok-line)', 'light')).toBe('rgb(230, 229, 227)');
   });
 
   describe('toolbox preview matches the real table', () => {
@@ -110,13 +111,13 @@ describe('table card look', () => {
     it('sets the heading in the cell ink at medium weight, with no darker line under it', () => {
       const body = ruleBody(heading);
 
-      expect(body).toMatch(/color:\s*var\(--blok-table-text\)/);
+      expect(body).toMatch(/color:\s*var\(--blok-text\)/);
       expect(body).toMatch(/font-weight:\s*500/);
       expect(body).not.toMatch(/border-bottom-color/);
     });
 
     it('sets body cells in the cell ink', () => {
-      expect(ruleBody("[data-blok-interface='block-preview'] [data-blok-preview='table'] [data-cell]")).toMatch(/color:\s*var\(--blok-table-text\)/);
+      expect(ruleBody("[data-blok-interface='block-preview'] [data-blok-preview='table'] [data-cell]")).toMatch(/color:\s*var\(--blok-text\)/);
     });
   });
 
@@ -151,7 +152,7 @@ describe('table card look', () => {
 
     it('keeps regular 14px labels in the table ink and takes its spacing from the shared menu geometry', () => {
       expect(ruleBody(MENU) ?? '').not.toMatch(/--_blok-table-menu-/);
-      expect(ruleBody(`${MENU} :is([data-blok-popover-item-title], [data-blok-table-heading-toggle] > span)`)).toMatch(/font-size:\s*14px[\s\S]*font-weight:\s*400[\s\S]*color:\s*var\(--blok-table-text\)/);
+      expect(ruleBody(`${MENU} :is([data-blok-popover-item-title], [data-blok-table-heading-toggle] > span)`)).toMatch(/font-size:\s*14px[\s\S]*font-weight:\s*400[\s\S]*color:\s*var\(--blok-text\)/);
     });
 
     it('gives the Header column switch row the menu row geometry', () => {
@@ -172,49 +173,40 @@ describe('table card look', () => {
   });
 
   describe('add bars', () => {
-    it.each([
-      ['--blok-table-add-pill-border', '#ededeb'],
-      ['--blok-table-add-pill-bg-hover', '#f7f7f7'],
-    ])('the light theme sets %s to %s', (token, value) => {
-      expect(colors).toMatch(new RegExp(`${escape(token)}:\\s*${value};`));
+    it('outlines the bars in the soft line, #f0efed in light', () => {
+      expect(resolveColor('var(--blok-line-soft)', 'light')).toBe('rgb(240, 239, 237)');
     });
 
     it('paints the bars from the tokens in every theme', () => {
       const bar = ':is([data-blok-table-add-row], [data-blok-table-add-col]) .border-gray-300';
 
-      expect(ruleBody(bar)).toMatch(/border-color:\s*var\(--blok-table-add-pill-border\)/);
-      expect(ruleBody(`:is([data-blok-table-add-row], [data-blok-table-add-col]):hover .border-gray-300`)).toMatch(/background-color:\s*var\(--blok-table-add-pill-bg-hover\)/);
+      expect(ruleBody(bar)).toMatch(/border-color:\s*var\(--blok-line-soft\)/);
+      expect(ruleBody(`:is([data-blok-table-add-row], [data-blok-table-add-col]):hover .border-gray-300`)).toContain('background-color: hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha);');
     });
   });
 
   describe('handles', () => {
     it.each([
-      ['--blok-table-grip-bg', '#ada9a3'],
-      ['--blok-table-grip-hover-bg', '#ffffff'],
-      ['--blok-table-grip-hover-border', '#e6e5e3'],
-      ['--blok-table-grip-dot', '#ada9a3'],
-      ['--blok-table-grip-outline', '#ffffff'],
-      ['--blok-table-accent', '#2883de'],
-    ])('the light theme sets %s to %s', (token, value) => {
-      expect(colors).toMatch(new RegExp(`${escape(token)}:\\s*${value};`));
-    });
-
-    it('the dark theme keeps the old blue for selections', () => {
-      expect(colors.match(/--blok-table-accent:\s*#3b82f6;/g)).toHaveLength(2);
+      ['--blok-icon-faint', 'rgb(173, 169, 163)'],
+      ['--blok-fill-raised', 'rgb(255, 255, 255)'],
+      ['--blok-line', 'rgb(230, 229, 227)'],
+      ['--blok-blue-line-accent', 'rgb(39, 131, 222)'],
+    ])('the light theme paints %s as %s', (token, value) => {
+      expect(resolveColor(`var(${token})`, 'light')).toBe(value);
     });
 
     it('paints idle, hovered and active grips from the tokens in every theme', () => {
-      expect(ruleBody('[data-blok-table-grip]:not(.bg-gray-200):not(.bg-blue-500)')).toMatch(/background-color:\s*var\(--blok-table-grip-bg\)/);
-      expect(ruleBody('[data-blok-table-grip].bg-gray-200')).toMatch(/background-color:\s*var\(--blok-table-grip-hover-bg\)/);
-      expect(ruleBody('[data-blok-table-grip].bg-gray-200')).toMatch(/box-shadow:\s*inset 0 0 0 1px var\(--blok-table-grip-hover-border\)/);
-      expect(ruleBody('[data-blok-table-grip]:not(.bg-blue-500) svg')).toMatch(/color:\s*var\(--blok-table-grip-dot\)/);
-      expect(ruleBody('[data-blok-table-grip].bg-blue-500')).toMatch(/background-color:\s*var\(--blok-table-accent\)/);
-      expect(ruleBody('[data-blok-table-selection-pill]')).toMatch(/background-color:\s*var\(--blok-table-accent\)/);
+      expect(ruleBody('[data-blok-table-grip]:not(.bg-gray-200):not(.bg-blue-500)')).toMatch(/background-color:\s*var\(--blok-icon-faint\)/);
+      expect(ruleBody('[data-blok-table-grip].bg-gray-200')).toMatch(/background-color:\s*var\(--blok-fill-raised\)/);
+      expect(ruleBody('[data-blok-table-grip].bg-gray-200')).toMatch(/box-shadow:\s*inset 0 0 0 1px var\(--blok-line\)/);
+      expect(ruleBody('[data-blok-table-grip]:not(.bg-blue-500) svg')).toMatch(/color:\s*var\(--blok-icon-faint\)/);
+      expect(ruleBody('[data-blok-table-grip].bg-blue-500')).toMatch(/background-color:\s*var\(--blok-blue-line-accent\)/);
+      expect(ruleBody('[data-blok-table-selection-pill]')).toMatch(/background-color:\s*var\(--blok-blue-line-accent\)/);
     });
   });
 
   it('fills the heading row with the warm light gray', () => {
-    expect(colors).toMatch(/--blok-table-heading-bg:\s*var\(--blok-table-header-row-column-fill\);/);
+    expect(ruleBody('[data-blok-table-heading-col]')).toMatch(/background-color:\s*var\(--blok-table-header-row-column-fill\)/);
     expect(notionLight).toMatch(/--blok-table-header-row-column-fill:\s*#f7f6f3;/);
   });
 });

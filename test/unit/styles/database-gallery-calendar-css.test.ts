@@ -1,6 +1,6 @@
 /**
  * Gallery and calendar look: measured Notion values (research/07, research/08),
- * tokens kept out of colors.css, logical properties and reduced motion.
+ * tokens that resolve, logical properties and reduced motion.
  * jsdom has no CSS, so these read the authored source.
  */
 import { readFileSync } from 'node:fs';
@@ -8,10 +8,10 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { normalizeColor, resolveColor, type NotionTheme } from './helpers/notion-color';
+import { normalizeColor, resolveColor, resolveThemed, type NotionTheme } from './helpers/notion-color';
+import { readMainCss } from './helpers/read-main-css';
 
 const css = readFileSync(resolve(__dirname, '../../../src/styles/database.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-const colors = readFileSync(resolve(__dirname, '../../../src/styles/colors.css'), 'utf8');
 
 /** Body of every rule whose selector list holds `selector`, joined. */
 const ruleBody = (selector: string): string =>
@@ -25,44 +25,27 @@ const section = (start: string, end: string): string => css.slice(css.indexOf(st
 const galleryCss = section('[data-blok-database-gallery] {', '/* ─── Calendar ─── */');
 const calendarCss = css.slice(css.indexOf('[data-blok-database-calendar] {'));
 
-const TOKENS = [
-  '--blok-database-gallery-card-bg',
-  '--blok-database-gallery-card-shadow',
-  '--blok-database-gallery-card-hover-bg',
-  '--blok-database-gallery-preview-bg',
-  '--blok-database-gallery-preview-border',
-  '--blok-database-gallery-new-ring',
-  '--blok-database-gallery-preview-text',
-  '--blok-database-gallery-title-text',
-  '--blok-database-gallery-muted-text',
-  '--blok-database-calendar-border',
-  '--blok-database-calendar-weekend-bg',
-  '--blok-database-calendar-muted-text',
-  '--blok-database-calendar-day-text',
-  '--blok-database-calendar-nav-icon',
-  '--blok-database-calendar-event-bg',
-  '--blok-database-calendar-event-shadow',
-  '--blok-database-calendar-event-hover-bg',
-  '--blok-database-calendar-add-bg',
-  '--blok-database-calendar-today-text',
-];
+/** Every `--blok-*` custom property the whole stylesheet declares. */
+const declared = new Set(Array.from(readMainCss().matchAll(/(--blok-[\w-]+)\s*:/g), (match) => match[1]));
+
+/** A `var(...)` in light, system dark and forced dark, resolved through notion-colors.css. */
+const themed = (reference: string): string[] => resolveThemed([reference, reference, reference]);
 
 describe('database gallery and calendar styles', () => {
-  it.each(TOKENS)('%s is defined for light, system dark and forced dark, and not in colors.css', (token) => {
-    expect(css.match(new RegExp(`${token}:`, 'g'))?.length ?? 0).toBeGreaterThanOrEqual(3);
-    expect(colors).not.toContain(`${token}:`);
+  // A token read with no fallback must be declared; one with a fallback may be set inline by the view.
+  it.each([['gallery', galleryCss], ['calendar', calendarCss]])('every token the %s reads is declared', (_name, source) => {
+    const read = [...new Set(Array.from(source.matchAll(/var\((--blok-[\w-]+)\)/g), (match) => match[1]))];
+
+    expect(read.length).toBeGreaterThan(10);
+    expect(read.filter((token) => !declared.has(token))).toEqual([]);
   });
 
   // notion-motion.md Round 24 Gallery (motion-r24-gal-newhover.json): the "+ New page" tile hovers to
   // oklab(0.2278 0.0068 0.0100 / 0.051) = rgba(33,27,23,0.051), not the card's 0.04. Dark was not read.
-  it('fills a hovered "+ New page" tile with its own measured hover, not the card hover', () => {
-    expect(ruleBody('[data-blok-database-gallery-new]:hover')).toContain('background-color: var(--blok-database-gallery-new-hover-bg)');
-    expect(ruleBody('[data-blok-database-gallery-card]:hover')).toContain('background-color: var(--blok-database-gallery-card-hover-bg)');
-    expect(Array.from(css.matchAll(/--blok-database-gallery-new-hover-bg:\s*([^;]+);/g), (match) => match[1].trim())).toEqual([
-      'rgba(33, 27, 23, 0.051)',
-      'var(--blok-database-gallery-card-hover-bg)',
-      'var(--blok-database-gallery-card-hover-bg)',
-    ]);
+  it('fills a hovered "+ New page" tile with the measured row hover, not the card hover', () => {
+    expect(ruleBody('[data-blok-database-gallery-new]:hover')).toContain('background-color: var(--blok-fill-row-hover-overlay)');
+    expect(themed('var(--blok-fill-row-hover-overlay)')[0]).toBe('rgba(33, 27, 23, 0.051)');
+    expect(ruleBody('[data-blok-database-gallery-card]:hover')).toContain('background-color: hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha)');
   });
 
   it('uses the measured gallery grid gap and title type', () => {
@@ -123,16 +106,16 @@ describe('database gallery and calendar styles', () => {
   it('draws the "+ New page" tile with the card ring', () => {
     const tile = ruleBody('[data-blok-database-gallery-new]');
 
-    expect(tile).toContain('box-shadow: 0 0 0 1px var(--blok-database-gallery-new-ring)');
+    expect(tile).toContain('box-shadow: 0 0 0 1px var(--blok-line-soft-overlay)');
     expect(tile).toContain('font-size: 15px');
     expect(tile).not.toContain('min-height: 80px');
   });
 
   // notion-motion.md Round 75 §3: the tile ring is rgba(42,28,0,0.07) in light (the cover line) and rgba(255,255,235,0.1) in dark, where the cover line has none.
   it('rings the "+ New page" tile in dark too', () => {
-    const values = Array.from(css.matchAll(/--blok-database-gallery-new-ring:\s*([^;]+);/g), (match) => match[1].trim());
-
-    expect(values).toEqual(['var(--blok-database-gallery-preview-border)', 'rgba(255, 255, 235, 0.1)', 'rgba(255, 255, 235, 0.1)']);
+    expect(ruleBody('[data-blok-database-gallery-new]')).toContain('box-shadow: 0 0 0 1px var(--blok-line-soft-overlay)');
+    expect(themed('var(--blok-line-soft-overlay)').map((color) => colorByte(color)))
+      .toEqual(['rgba(42, 28, 0, 0.07)', 'rgba(255, 255, 235, 0.1)', 'rgba(255, 255, 235, 0.1)'].map((color) => colorByte(color)));
   });
 
   // notion-motion.md Round 70 §3 "Gallery New page tile": glyph 16×16, words 6px after it.
@@ -166,7 +149,7 @@ describe('database gallery and calendar styles', () => {
     expect(ruleBody('[data-blok-database-calendar]')).toContain('container: blok-calendar / inline-size');
     expect(ruleBody('[data-blok-database-calendar-event]')).toMatch(/min-block-size:\s*28px/);
     expect(ruleBody('[data-blok-database-calendar-event-title]')).toMatch(/font-weight:\s*600/);
-    expect(ruleBody('[data-blok-database-calendar-day][data-today] [data-blok-database-calendar-day-number]')).toContain('var(--blok-database-today)');
+    expect(ruleBody('[data-blok-database-calendar-day][data-today] [data-blok-database-calendar-day-number]')).toContain('var(--blok-red-fill-accent)');
   });
 
   // notion-motion.md Round 87 §1 #10 (r87-n-week-light.raw): today's circle is 24 with no padding, so a two-digit day stays 24 wide.
@@ -288,8 +271,8 @@ describe('database gallery and calendar styles', () => {
     const fromOut = '[data-blok-database-calendar-day][data-ink-from="outside"] [data-blok-database-calendar-day-number]';
 
     expect(ruleBody('[data-blok-database-calendar-day-number]')).toMatch(/transition:\s*color 0\.1s ease-out/);
-    expect(ruleBody(fromIn)).toMatch(/color:\s*var\(--blok-database-calendar-day-text\)/);
-    expect(ruleBody(fromOut)).toMatch(/color:\s*var\(--blok-database-calendar-muted-text\)/);
+    expect(ruleBody(fromIn)).toMatch(/color:\s*var\(--blok-text\)/);
+    expect(ruleBody(fromOut)).toMatch(/color:\s*var\(--blok-text-faint\)/);
     expect(css.indexOf(fromIn)).toBeGreaterThan(css.indexOf(outside));
   });
 
@@ -301,8 +284,8 @@ describe('database gallery and calendar styles', () => {
     expect(add).toMatch(/inset-inline-start:\s*6px/);
     expect(add).toMatch(/inline-size:\s*24px/);
     expect(add).toMatch(/block-size:\s*24px/);
-    expect(add).toMatch(/background-color:\s*var\(--blok-database-calendar-add-bg\)/);
-    expect(add).toMatch(/box-shadow:\s*var\(--blok-database-popover-shadow\)/);
+    expect(add).toMatch(/background-color:\s*var\(--blok-white-button-fill\)/);
+    expect(add).toMatch(/box-shadow:\s*var\(--blok-shadow-outline-lg\)/);
     expect(ruleBody('[data-blok-database-calendar-add] svg')).toMatch(/inline-size:\s*20px/);
 
     const inner = ruleBody('[data-blok-database-calendar-add]::before');
@@ -321,7 +304,7 @@ describe('database gallery and calendar styles', () => {
     const hover = ruleBody('[data-blok-database-calendar-add]:hover::before');
 
     expect(ruleBody('[data-blok-database-calendar-add]:hover')).not.toMatch(/background/);
-    expect(hover).toMatch(/background-color:\s*var\(--blok-database-table-header-hover-bg\)/);
+    expect(hover).toMatch(/background-color:\s*var\(--blok-fill-row-hover-overlay\)/);
   });
 
   it('shows and hides the day "+" at once, with no fade (notion-motion.md, Round 51 D)', () => {
@@ -347,7 +330,7 @@ describe('database gallery and calendar styles', () => {
   it('keeps a held gallery card solid and draws no drop line on the card itself', () => {
     const held = ruleBody('[data-blok-database-gallery-card][data-dragging]');
 
-    expect(held).toContain('background-color: var(--blok-database-gallery-card-hover-bg)');
+    expect(held).toContain('background-color: hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha)');
     expect(held).not.toContain('opacity');
     expect(css).not.toContain('[data-blok-database-gallery-card][data-drop]');
   });
@@ -359,7 +342,7 @@ describe('database gallery and calendar styles', () => {
 
   // notion-motion.md Round 54 §6: the moving copy keeps the hover state (buttons, 0.06 fill); the held card hides its buttons.
   it('shows the hover buttons and the drag fill on the gallery ghost, and hides the held card\'s buttons', () => {
-    expect(ruleBody('[data-blok-database-ghost] > [data-blok-database-gallery-card]')).toContain('background-color: var(--blok-database-card-drag-source-bg, var(--blok-database-gallery-card-hover-bg))');
+    expect(ruleBody('[data-blok-database-ghost] > [data-blok-database-gallery-card]')).toContain('background-color: var(--_blok-card-drag-fill, hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha))');
     expect(ruleBody('[data-blok-database-ghost] > [data-blok-database-gallery-card] [data-blok-database-card-actions]')).toContain('opacity: 1');
     expect(ruleBody('[data-blok-database-gallery-card][data-dragging] [data-blok-database-card-actions]')).toContain('opacity: 0');
   });
@@ -367,14 +350,14 @@ describe('database gallery and calendar styles', () => {
   it('paints a drop target gray, never blue (D3)', () => {
     const drop = ruleBody('[data-blok-database-calendar-day][data-drop]');
 
-    expect(drop).toContain('var(--blok-icon-active-bg)');
+    expect(drop).toContain('var(--blok-blue-fill-selection-overlay)');
     expect(drop).not.toMatch(/focus-ring|rgb\(39,\s*131,\s*222\)/);
   });
 
   // notion-motion.md Round 40 §3: the drop day's tint fades out over 200ms ease; reduced motion drops it at once.
-  it('fades a drop day\'s gray tint out over 200ms ease', () => {
+  it('fades a drop day\'s tint out over 200ms ease', () => {
     expect(ruleBody('[data-blok-database-calendar-day][data-drop-leaving]')).toContain('animation: blok-database-calendar-drop-out 200ms ease');
-    expect(css).toMatch(/@keyframes blok-database-calendar-drop-out\s*\{\s*from\s*\{\s*background-color: var\(--blok-icon-active-bg\);\s*\}\s*\}/);
+    expect(css).toMatch(/@keyframes blok-database-calendar-drop-out\s*\{\s*from\s*\{\s*background-color: var\(--blok-blue-fill-selection-overlay\);\s*\}\s*\}/);
     const off = /@media \(prefers-reduced-motion: reduce\) \{[^@]*\[data-blok-database-calendar-day\]\[data-drop-leaving\][^{]*\{\s*animation: none;/.exec(css);
 
     // Same specificity: the off switch must come later in the file to win.
@@ -390,7 +373,7 @@ describe('database gallery and calendar styles', () => {
   it('paints a picked calendar event with the shared gray selected token', () => {
     const picked = ruleBody('[data-blok-database-row-selected]');
 
-    expect(picked).toContain('var(--blok-icon-active-bg)');
+    expect(picked).toContain('var(--blok-fill-strong-overlay)');
     expect(ruleBody('[data-blok-database-calendar-event]')).toContain('border-radius: var(--blok-radius-control)');
   });
 
@@ -408,24 +391,27 @@ describe('database gallery and calendar styles', () => {
     expect(ruleBody('[data-blok-database-calendar-event][data-continues-before]::after')).toContain('border-start-start-radius: 0');
     expect(ruleBody('[data-blok-database-calendar-event][data-continues-after]::after')).toContain('border-end-end-radius: 0');
     expect(halo).toContain('pointer-events: none');
-    expect(halo).toContain('background-color: var(--blok-icon-active-bg)');
+    expect(halo).toContain('background-color: var(--blok-fill-strong-overlay)');
   });
 
   // research/35 §1.4: rest white, hover rgba(84, 72, 49, 0.08) over the cell.
-  it('hovers an event to the measured light fill', () => {
-    expect(ruleBody('[data-blok-database-calendar-event]:hover')).toContain('background-color: var(--blok-database-calendar-event-hover-bg)');
-    expect(css).toContain('--blok-database-calendar-event-bg: #ffffff;');
-    expect(css).toContain('--blok-database-calendar-event-hover-bg: rgba(84, 72, 49, 0.08);');
+  it('hovers an event with Notion\'s stored event hover fill, white at rest', () => {
+    expect(ruleBody('[data-blok-database-calendar-event]')).toContain('background-color: var(--blok-calendar-item-fill)');
+    expect(ruleBody('[data-blok-database-calendar-event]:hover')).toContain('background-color: var(--blok-calendar-item-hover-fill)');
+    // Measured rgba(84, 72, 49, 0.08) in light and rgb(55, 55, 55) in dark.
+    expect(themed('var(--blok-calendar-item-hover-fill)').map((color) => colorByte(color)))
+      .toEqual(['rgba(84, 72, 49, 0.08)', 'rgb(55, 55, 55)', 'rgb(55, 55, 55)'].map((color) => colorByte(color)));
+    expect(themed('var(--blok-calendar-item-fill)')[0]).toBe('rgb(255, 255, 255)');
   });
 
   // research/35 §18: 16px icon, bordered with the control border (dark rgba(255, 255, 235, 0.1)), day ink.
   it('draws "Manage in Calendar" with a 16px icon and the control border', () => {
     const manage = '[data-blok-database-calendar-nav] [data-blok-database-calendar-manage-calendar]';
 
-    expect(ruleBody(manage)).toContain('border: 1px solid var(--blok-database-table-control-border)');
+    expect(ruleBody(manage)).toContain('border: 1px solid var(--blok-line-overlay)');
     expect(ruleBody(`${manage} svg`)).toContain('inline-size: 16px');
     expect(ruleBody(`${manage} svg`)).toContain('block-size: 16px');
-    expect(ruleBody('[data-blok-database-calendar-nav] button')).toContain('color: var(--blok-database-calendar-day-text)');
+    expect(ruleBody('[data-blok-database-calendar-nav] button')).toContain('color: var(--blok-text)');
   });
 
   it('lets an event title shrink so its comment badge stays in the card', () => {
@@ -453,8 +439,8 @@ describe('database gallery and calendar styles', () => {
 
   it('gives no ring on a plain focus, only on keyboard focus', () => {
     expect(`${galleryCss}${calendarCss}`).not.toMatch(/:focus(?![-\w])/);
-    expect(ruleBody('[data-blok-database-gallery-card]:focus-visible')).toContain('var(--blok-focus-ring)');
-    expect(ruleBody('[data-blok-database-calendar-day]:focus-visible')).toContain('var(--blok-focus-ring)');
+    expect(ruleBody('[data-blok-database-gallery-card]:focus-visible')).toContain('var(--blok-blue-line-focus)');
+    expect(ruleBody('[data-blok-database-calendar-day]:focus-visible')).toContain('var(--blok-blue-line-focus)');
   });
 
   // The "Manage in Calendar" icon sits in the nav too; only the arrows flip in RTL.
@@ -472,19 +458,12 @@ describe('database gallery and calendar styles', () => {
 
 describe('gallery drop into an empty group', () => {
   it('rings the empty grid with the drop line color (Notion unmeasured)', () => {
-    expect(ruleBody('[data-blok-database-gallery-grid][data-drop="inside"]')).toContain('var(--blok-database-table-drop-line)');
+    expect(ruleBody('[data-blok-database-gallery-grid][data-drop="inside"]')).toContain('var(--blok-blue-line-drop)');
   });
 });
 
 /** The token's value in the media-query dark block, then the theme-attribute copy. */
-const darkValues = (name: string): string[] =>
-  Array.from(css.matchAll(new RegExp(`${name}:\\s*([^;]+);`, 'g'))).map((m) => (m[1] ?? '').trim()).slice(1);
-
 const DARK_THEMES: NotionTheme[] = ['system-dark', 'dark'];
-
-/** The dark values with any Notion token reference resolved per theme. */
-const darkResolved = (name: string): string[] =>
-  darkValues(name).map((value, index) => resolveColor(value, DARK_THEMES[index] ?? 'dark'));
 
 const notion = readFileSync(resolve(__dirname, '../../../src/styles/notion-colors.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const forcedDarkStart = notion.indexOf(':where([data-blok-theme="dark"]');
@@ -520,39 +499,56 @@ const canonical = (value: string): string =>
     return [colorByte(color), ...lengths].join(' ');
   }).join(', ');
 
-const darkCanonical = (name: string): string[] =>
-  darkValues(name).map((value, index) => canonical(resolveRaw(value, DARK_THEMES[index] ?? 'dark')));
-
 describe('gallery and calendar in dark (research/21 §1g, §1h)', () => {
+  /** A rule's `prop` reads `var(token)`, and the token paints `value` in both dark blocks. */
   it.each([
-    ['--blok-database-gallery-card-shadow', 'rgba(25, 25, 25, 0.08) 0 2px 4px, rgba(255, 255, 243, 0.082) 0 0 0 1px'],
-    ['--blok-database-gallery-preview-border', 'transparent'],
-    // Notion's rgb(125, 122, 117) fails AA in dark; the tertiary ink is the AA step rgb(143, 140, 135).
-    ['--blok-database-calendar-muted-text', 'var(--blok-database-ink-tertiary)'],
-    ['--blok-database-calendar-event-bg', 'rgb(47, 47, 47)'],
-    ['--blok-database-calendar-event-hover-bg', 'rgb(55, 55, 55)'],
+    ['[data-blok-database-gallery-card]', 'box-shadow', '--blok-shadow-base-sm', 'rgba(25, 25, 25, 0.08) 0 2px 4px, rgba(255, 255, 243, 0.082) 0 0 0 1px'],
+    ['[data-blok-database-gallery-preview]', 'border-block-end', '--blok-line-soft-overlay', 'transparent'],
+    ['[data-blok-database-calendar-event]', 'background-color', '--blok-calendar-item-fill', 'rgb(47, 47, 47)'],
     // notion-motion.md Round 76 §7 (r76-b-calendar-dayplus.raw): Notion's dark day "+" is rgb(37, 37, 37), darker than an event.
-    ['--blok-database-calendar-add-bg', 'rgb(37, 37, 37)'],
-  ])('%s is %s in both dark blocks', (token, value) => {
-    expect(darkValues(token)).toEqual([value, value]);
+    ['[data-blok-database-calendar-add]', 'background-color', '--blok-white-button-fill', 'rgb(37, 37, 37)'],
+    ['[data-blok-database-gallery-card]', 'background-color', '--blok-board-item-default-fill', 'rgba(255, 255, 255, 0.055)'],
+    ['[data-blok-database-calendar-day]', 'border-block-end', '--blok-line', 'rgb(56, 56, 54)'],
+    ['[data-blok-database-calendar-day][data-weekend]', 'background-color', '--blok-fill-soft', 'rgb(32, 32, 32)'],
+    ['[data-blok-database-calendar-nav] [data-blok-database-calendar-prev]', 'color', '--blok-icon-soft', 'rgb(173, 169, 163)'],
+    ['[data-blok-database-gallery-preview]', 'background-color', '--blok-fill-soft-overlay', 'rgba(252, 252, 252, 0.03)'],
+    ['[data-blok-database-calendar-event]', 'box-shadow', '--blok-shadow-outline-sm', 'rgb(56, 56, 54) 0 0 0 1px, rgba(25, 25, 25, 0.08) 0 2px 4px'],
+  ])('%s %s reads %s, %s in both dark blocks', (selector, prop, token, value) => {
+    expect(ruleBody(selector)).toMatch(new RegExp(`${prop}:[^;]*var\\(${token}\\)`));
+    // `transparent` is no rgb(), so it compares as a clear color.
+    const expected = canonical(value === 'transparent' ? 'rgba(0, 0, 0, 0)' : value);
+    const painted = DARK_THEMES.map((theme) => canonical(resolveRaw(`var(${token})`, theme)).replace(/^\d+, \d+, \d+, 0$/, '0, 0, 0, 0'));
+
+    expect(painted).toEqual([expected, expected]);
   });
 
-  it.each([
-    ['--blok-database-gallery-card-bg', 'rgba(255, 255, 255, 0.055)'],
-    ['--blok-database-gallery-card-hover-bg', 'rgb(47, 47, 47)'],
-    ['--blok-database-calendar-border', 'rgb(56, 56, 54)'],
-    ['--blok-database-calendar-weekend-bg', 'rgb(32, 32, 32)'],
-    ['--blok-database-calendar-nav-icon', 'rgb(173, 169, 163)'],
-    ['--blok-database-gallery-preview-bg', 'rgba(252, 252, 252, 0.03)'],
-    ['--blok-database-calendar-event-shadow', 'rgb(56, 56, 54) 0 0 0 1px, rgba(25, 25, 25, 0.08) 0 2px 4px'],
-  ])('%s is %s in both dark blocks', (token, value) => {
-    expect(darkCanonical(token)).toEqual([canonical(value), canonical(value)]);
+  // Notion's rgb(125, 122, 117) fails AA in dark; the muted day ink must pass on the dark page.
+  it('keeps a muted day number at AA in dark', () => {
+    expect(ruleBody('[data-blok-database-calendar-day][data-outside] [data-blok-database-calendar-day-number]')).toContain('color: var(--blok-text-faint)');
+    const luminance = (color: string): number => {
+      const [r, g, b] = (color.match(/\d+/g) ?? []).slice(0, 3).map((c) => Number(c) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+
+    DARK_THEMES.forEach((theme) => {
+      const ink = luminance(resolveColor('var(--blok-text-faint)', theme));
+      const page = luminance(resolveColor('var(--blok-fill-page)', theme));
+
+      expect((ink + 0.05) / (page + 0.05)).toBeGreaterThanOrEqual(4.5);
+    });
   });
 
   // Divergence: Notion's dark today digit computes black on red (its white var does not resolve). Blok keeps it white.
-  it('keeps the today digit white on red in dark, as in light', () => {
-    expect(darkValues('--blok-database-calendar-today-text')).toEqual(['#ffffff', '#ffffff']);
-    expect(darkResolved('--blok-database-today')).toEqual(['rgb(229, 100, 88)', 'rgb(229, 100, 88)']);
+  // Notion paints the digit --c-whi, which is black in dark (token-usage-lab database/rows.json, "today number text").
+  it('paints the today digit in Notion\'s white token, black on red in dark', () => {
+    const today = ruleBody('[data-blok-database-calendar-day][data-today] [data-blok-database-calendar-day-number]');
+    const ink = today.match(/(?:^|;)\s*color:\s*([^;]+)/)?.[1].trim() ?? '';
+
+    expect(today).toContain('background-color: var(--blok-red-fill-accent)');
+    expect(ink).toBe('var(--blok-white)');
+    expect(DARK_THEMES.map((theme) => resolveColor(ink, theme))).toEqual(['rgb(0, 0, 0)', 'rgb(0, 0, 0)']);
+    expect(DARK_THEMES.map((theme) => resolveColor('var(--blok-red-fill-accent)', theme))).toEqual(['rgb(229, 100, 88)', 'rgb(229, 100, 88)']);
   });
 
   it('notion-spec-2 §19.17: a card file chip is 20 tall, at most 200 wide, text 12/20 cut with "…", in a 28px row with 4px padding', () => {
@@ -579,7 +575,7 @@ describe('calendar day digits and weekday row (Round 32)', () => {
   // notion-motion.md Round 79 §5 "Calendar": the left line starts at the grid top (y 374), under the weekday row's line.
   it('runs the left line down the weeks only, with the weekday row kept on their columns', () => {
     expect(ruleBody('[data-blok-database-calendar-grid]')).not.toContain('border-inline-start');
-    expect(ruleBody('[data-blok-database-calendar-week]')).toContain('border-inline-start: 1px solid var(--blok-database-calendar-border)');
+    expect(ruleBody('[data-blok-database-calendar-week]')).toContain('border-inline-start: 1px solid var(--blok-line)');
     expect(ruleBody('[data-blok-database-calendar-weekdays]')).toContain('margin-inline-start: var(--blok-border-width-hairline)');
   });
 
@@ -624,7 +620,7 @@ describe('Round 45 gallery, calendar and settings panel', () => {
     const body = ruleBody('[data-blok-database-gallery-preview][data-preview="content"]');
 
     expect(body).toMatch(/padding:\s*var\(--blok-space-4\) var\(--blok-space-4\) 0/);
-    expect(body).toMatch(/color:\s*color-mix\(in srgb, var\(--blok-database-gallery-title-text\) 80%, transparent\)/);
+    expect(body).toMatch(/color:\s*color-mix\(in srgb, var\(--blok-text\) 80%, transparent\)/);
   });
 
   // r45-n-cal.raw: a week with 5 events on one day is 204 tall (322.2 → 526.2), the last pill ends at 519.2: 7 under it, border included.
@@ -662,7 +658,7 @@ describe('Round 45 gallery, calendar and settings panel', () => {
     expect(tile).toMatch(/line-height:\s*16\.5px/);
     expect(tile).toMatch(/border-radius:\s*var\(--blok-radius-control\)/);
     expect(tile).toMatch(/border:\s*none/);
-    expect(tile).toMatch(/box-shadow:\s*var\(--blok-database-layout-tile-ring\) 0 0 0 1px inset/);
+    expect(tile).toMatch(/box-shadow:\s*var\(--blok-line\) 0 0 0 1px inset/);
     expect(ruleBody('[data-blok-database-layout-tile-glyph]')).toMatch(/margin-block-start:\s*var\(--blok-space-1\)/);
     expect(ruleBody('[data-blok-database-layout-tiles]')).toMatch(/margin-block-start:\s*var\(--blok-space-2-75\)/);
   });
@@ -676,9 +672,8 @@ describe('Round 45 gallery, calendar and settings panel', () => {
 
   // Round 90 §1 #8: light ring rgb(230,229,227) (r89-n-layout.raw); dark rgb(56,56,54) already matched Blok's ring.
   it('rings Layout tiles with Notion\'s light ring and keeps the dark one', () => {
-    const values = [...css.matchAll(/--blok-database-layout-tile-ring:\s*([^;]+);/g)].map((m) => m[1].trim());
-
-    expect(values).toEqual(['rgb(230, 229, 227)', 'rgba(255, 255, 243, 0.082)', 'rgba(255, 255, 243, 0.082)']);
+    expect(ruleBody('[data-blok-database-layout-tile]')).toContain('box-shadow: var(--blok-line) 0 0 0 1px inset');
+    expect(themed('var(--blok-line)')).toEqual(['rgb(230, 229, 227)', 'rgb(56, 56, 54)', 'rgb(56, 56, 54)']);
   });
 
   // Round 90 §2 (r90-n-dark-layout.raw): label text at + 35.5, Blok + 35. §3: hover is `background 0.02s ease-in`.
@@ -719,9 +714,7 @@ describe('Round 60 small look gaps', () => {
   });
 
   it('fills the cover group divider rgb(240, 239, 237)', () => {
-    const light = css.match(/--blok-database-feed-actions-border:\s*([^;]+);/)?.[1] ?? '';
-
-    expect(ruleBody('[data-blok-database-drawer-cover-controls] > button + button::before')).toContain('background: var(--blok-database-feed-actions-border)');
-    expect(resolveColor(light.trim(), 'light')).toBe('rgb(240, 239, 237)');
+    expect(ruleBody('[data-blok-database-drawer-cover-controls] > button + button::before')).toContain('background: var(--blok-line-soft)');
+    expect(resolveColor('var(--blok-line-soft)', 'light')).toBe('rgb(240, 239, 237)');
   });
 });

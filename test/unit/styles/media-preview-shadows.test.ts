@@ -47,6 +47,6 @@ describe('media preview shadows (CSS)', () => {
   });
 
   it('colors every shadow with the themeable shadow token', () => {
-    expect(declsFor((s) => s.includes('blok-media-preview'), 'flood-color')).toContain('var(--blok-media-preview-shadow)');
+    expect(declsFor((s) => s.includes('blok-media-preview'), 'flood-color')).toContain('var(--blok-shadow-color)');
   });
 });

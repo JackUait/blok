@@ -10,7 +10,6 @@ import { resolveColor, resolveThemed } from './helpers/notion-color';
 
 const strip = (css: string): string => css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ');
 const database = strip(readFileSync(resolve(__dirname, '../../../src/styles/database.css'), 'utf8'));
-const colors = strip(readFileSync(resolve(__dirname, '../../../src/styles/colors.css'), 'utf8'));
 
 /** Table cell and form pickers; the row page's value editor keeps its own measurements. */
 const TABLE = "[data-blok-popover-custom-class~='blok-database-cell-editor']:not([data-blok-popover-custom-class~='blok-database-value-editor'])";
@@ -42,20 +41,20 @@ describe('cell editor CSS', () => {
     // `formula-editor.png` (pixels): list pane 228 wide, rows 28 tall, a rgb(230,229,227) line before the help.
     it('splits the list and its help, 228px for the list', () => {
       expect(declared('[data-blok-database-formula-panes]', 'grid-template-columns')).toEqual(['228px minmax(0, 1fr)']);
-      expect(declared('[data-blok-database-formula-help]', 'border-inline-start')).toEqual(['1px solid var(--blok-database-tpl-border)']);
+      expect(declared('[data-blok-database-formula-help]', 'border-inline-start')).toEqual(['1px solid var(--blok-line)']);
       expect(declared('[data-blok-database-formula-reference-item]', 'min-height')).toEqual(['var(--blok-menu-row)']);
     });
 
     // `formula-editor.png` (pixels): "Type: number" is a 20-tall chip, the preview sits between two lines.
     it('draws the type as a 20px chip and fences the preview with lines', () => {
       expect(declared('[data-blok-database-formula-type]', 'height')).toEqual(['20px']);
-      expect(declared('[data-blok-database-formula-preview-area]', 'border-block')).toEqual(['1px solid var(--blok-database-page-divider)']);
+      expect(declared('[data-blok-database-formula-preview-area]', 'border-block')).toEqual(['1px solid var(--blok-line-soft-overlay)']);
     });
 
     // `formula-editor.png` (pixels): the "# Number" token is 18 tall on rgb(224,222,218).
     it('draws a property token as an 18px chip', () => {
       expect(declared('[data-blok-database-formula-token]', 'height')).toEqual(['18px']);
-      expect(declared('[data-blok-database-formula-token]', 'background-color')).toEqual(['var(--blok-database-formula-token-bg)']);
+      expect(declared('[data-blok-database-formula-token]', 'background-color')).toEqual(['var(--blok-fill-strong)']);
     });
 
     it('shows "Your formula" style placeholder text while the box is empty', () => {
@@ -65,7 +64,7 @@ describe('cell editor CSS', () => {
     // `30-formula-empty.png`: "Your formula" is sans and warm grey; Blok takes the AA step of that grey.
     it('writes the placeholder in the sans font and the warm tertiary ink', () => {
       expect(declared('[data-blok-database-formula-input]:empty::before', 'font-family')).toEqual(['var(--blok-font-family, var(--blok-font-sans))']);
-      expect(declared('[data-blok-database-formula-input]:empty::before', 'color')).toEqual(['var(--blok-database-ink-tertiary)']);
+      expect(declared('[data-blok-database-formula-input]:empty::before', 'color')).toEqual(['var(--blok-text-off-overlay)']);
       expect(declared('[data-blok-database-formula-input]:empty::before', 'font-size')).toEqual(['14px']);
     });
 
@@ -74,7 +73,7 @@ describe('cell editor CSS', () => {
       expect(declared('[data-blok-database-formula-help-example]', 'grid-template-columns')).toEqual(['minmax(0, 1fr) auto']);
       expect(declared('[data-blok-database-formula-help-copy]', 'grid-column')).toEqual(['2']);
       expect(declared('[data-blok-database-formula-help-copy]', 'grid-row')).toEqual(['1 / span 2']);
-      expect(declared('[data-blok-database-formula-help-copy]:hover', 'background-color')).toEqual(['var(--blok-database-hover-bg)']);
+      expect(declared('[data-blok-database-formula-help-copy]:hover', 'background-color')).toEqual(['var(--blok-fill-row-hover-overlay)']);
     });
 
     // `32-formula-typed.png` (pixels): two-line boxes 47 tall, one-line 30.5 (`30-formula-empty.png`), 4 apart,
@@ -83,10 +82,10 @@ describe('cell editor CSS', () => {
       expect(declared('[data-blok-database-formula-help-examples]', 'gap')).toEqual(['var(--blok-space-1)']);
       expect(declared('[data-blok-database-formula-help-example]', 'padding')).toEqual(['var(--blok-space-1-5)']);
       expect(declared('[data-blok-database-formula-help-example]', 'line-height')).toEqual(['16.5px']);
-      expect(declared('[data-blok-database-formula-help-example]', 'border')).toEqual(['1px solid var(--blok-database-formula-example-border)']);
+      expect(declared('[data-blok-database-formula-help-example]', 'border')).toEqual(['1px solid var(--blok-line-soft)']);
       expect(declared('[data-blok-database-formula-help-example] [data-blok-database-formula-token]', 'height')).toEqual(['16.5px']);
       expect(declared('[data-blok-database-formula-help-example] [data-blok-database-formula-token]', 'vertical-align')).toEqual(['top']);
-      expect(resolveThemed(themed('--blok-database-formula-example-border'))[0]).toBe('rgb(240, 239, 237)');
+      expect(resolveColor('var(--blok-line-soft)', 'light')).toBe('rgb(240, 239, 237)');
       // Notion's copy button is 22x22 (formula-typed.txt) and does not make a one-line box taller than 30.5.
       expect(declared('[data-blok-database-formula-help-copy]', 'width')).toEqual(['22px']);
       expect(declared('[data-blok-database-formula-help-copy]', 'margin-block')).toEqual(['calc(-1 * var(--blok-space-0-75))']);
@@ -96,45 +95,43 @@ describe('cell editor CSS', () => {
     // function (1017,602) rgb(207,94,113), paren (1062,596) rgb(158,158,158).
     it('paints each syntax kind from its token, in the box and in the examples', () => {
       for (const kind of ['number', 'string', 'operator', 'function', 'punctuation']) {
-        expect(declared(`[data-blok-database-formula-input]::highlight(blok-formula-${kind})`, 'color')).toEqual([`var(--blok-database-formula-${kind})`]);
-        expect(declared(`[data-blok-database-formula-syntax="${kind}"]`, 'color')).toEqual([`var(--blok-database-formula-${kind})`]);
+        expect(declared(`[data-blok-database-formula-input]::highlight(blok-formula-${kind})`, 'color')).toEqual([`var(--blok-text-formula-${kind})`]);
+        expect(declared(`[data-blok-database-formula-syntax="${kind}"]`, 'color')).toEqual([`var(--blok-text-formula-${kind})`]);
       }
-      expect(database).toContain('--blok-database-formula-number: rgb(140, 26, 84);');
-      expect(database).toContain('--blok-database-formula-operator: rgb(147, 112, 67);');
-      expect(database).toContain('--blok-database-formula-function: rgb(207, 94, 113);');
-      expect(database).toContain('--blok-database-formula-punctuation: rgb(158, 158, 158);');
+      expect(resolveColor('var(--blok-text-formula-number)', 'light')).toBe('rgb(140, 26, 84)');
+      expect(resolveColor('var(--blok-text-formula-operator)', 'light')).toBe('rgb(147, 112, 67)');
+      expect(resolveColor('var(--blok-text-formula-function)', 'light')).toBe('rgb(207, 94, 113)');
+      expect(resolveColor('var(--blok-text-formula-punctuation)', 'light')).toBe('rgb(158, 158, 158)');
       // `40-help-Text.png` (pixels, glyph cores of "b" and "red").
-      expect(database).toContain('--blok-database-formula-string: rgb(120, 157, 55);');
+      expect(resolveColor('var(--blok-text-formula-string)', 'light')).toBe('rgb(120, 157, 55)');
     });
 
-    /** The token's value in light, then in each of the two dark blocks (system dark, forced dark). */
-    const themed = (token: string): string[] =>
-      [...database.matchAll(new RegExp(`${escape(token)}: ([^;]+);`, 'g'))].map((m) => m[1].trim());
+    /** A token's light, system dark and forced dark colors. */
+    const themed = (token: string): string[] => resolveThemed(Array(3).fill(`var(${token})`));
 
     // notion-spec-2 §26.5 (`dark-formula.txt`, `dark-help-*.txt`).
-    it('takes Notion\'s dark syntax colours, example border, ↩ ink and a pill-less chip', () => {
-      expect(themed('--blok-database-formula-operator').slice(1)).toEqual(['rgb(245, 184, 61)', 'rgb(245, 184, 61)']);
-      expect(themed('--blok-database-formula-number').slice(1)).toEqual(['rgb(209, 148, 158)', 'rgb(209, 148, 158)']);
-      expect(themed('--blok-database-formula-function').slice(1)).toEqual(['rgb(236, 236, 147)', 'rgb(236, 236, 147)']);
-      expect(themed('--blok-database-formula-string').slice(1)).toEqual(['rgb(189, 224, 82)', 'rgb(189, 224, 82)']);
-      expect(themed('--blok-database-formula-punctuation').slice(1)).toEqual(['rgb(240, 239, 237)', 'rgb(240, 239, 237)']);
-      expect(resolveThemed(themed('--blok-database-formula-example-border'))).toEqual(['rgb(240, 239, 237)', 'rgb(44, 44, 43)', 'rgb(44, 44, 43)']);
-      expect(themed('--blok-database-formula-return-ink').slice(1)).toEqual(['var(--blok-database-ink-secondary)', 'var(--blok-database-ink-secondary)']);
-      expect(themed('--blok-database-formula-token-bg').slice(1)).toEqual(['transparent', 'transparent']);
+    it('takes Notion\'s dark syntax colours, example border and ↩ ink', () => {
+      expect(themed('--blok-text-formula-operator').slice(1)).toEqual(['rgb(245, 184, 61)', 'rgb(245, 184, 61)']);
+      expect(themed('--blok-text-formula-number').slice(1)).toEqual(['rgb(209, 148, 158)', 'rgb(209, 148, 158)']);
+      expect(themed('--blok-text-formula-function').slice(1)).toEqual(['rgb(236, 236, 147)', 'rgb(236, 236, 147)']);
+      expect(themed('--blok-text-formula-string').slice(1)).toEqual(['rgb(189, 224, 82)', 'rgb(189, 224, 82)']);
+      expect(themed('--blok-text-formula-punctuation').slice(1)).toEqual(['rgb(240, 239, 237)', 'rgb(240, 239, 237)']);
+      expect(themed('--blok-line-soft')).toEqual(['rgb(240, 239, 237)', 'rgb(44, 44, 43)', 'rgb(44, 44, 43)']);
+      expect(themed('--blok-icon-soft').slice(1)).toEqual(['rgb(173, 169, 163)', 'rgb(173, 169, 163)']);
     });
 
     // `40-help-Checkbox.png` (pixels): `not` and `and` keep a plateau of rgb(61,124,170) on their stems.
     // Notion has no dark shot of a keyword, so dark keeps the plain ink until one is measured.
     it('paints keywords blue in light, plain ink in dark', () => {
-      expect(declared('[data-blok-database-formula-input]::highlight(blok-formula-keyword)', 'color')).toEqual(['var(--blok-database-formula-keyword)']);
-      expect(declared('[data-blok-database-formula-syntax="keyword"]', 'color')).toEqual(['var(--blok-database-formula-keyword)']);
-      expect(themed('--blok-database-formula-keyword')).toEqual(['rgb(61, 124, 170)', 'var(--blok-database-ink)', 'var(--blok-database-ink)']);
+      expect(declared('[data-blok-database-formula-input]::highlight(blok-formula-keyword)', 'color')).toEqual(['var(--blok-text-formula-keyword)']);
+      expect(declared('[data-blok-database-formula-syntax="keyword"]', 'color')).toEqual(['var(--blok-text-formula-keyword)']);
+      expect(themed('--blok-text-formula-keyword')).toEqual(['rgb(61, 124, 170)', 'rgb(240, 239, 237)', 'rgb(240, 239, 237)']);
     });
 
     // Light: `31-formula-open.png` (pixels) rgb(240,239,237) on the white box. Dark: notion-spec-2 §26.5.
     it('fills the Type tag with Notion\'s tag colour in light and dark', () => {
-      expect(declared('[data-blok-database-formula-type]', 'background')).toEqual(['var(--blok-database-formula-type-bg)']);
-      expect(themed('--blok-database-formula-type-bg')).toEqual(['rgb(240, 239, 237)', 'rgba(255, 255, 235, 0.1)', 'rgba(255, 255, 235, 0.1)']);
+      expect(declared('[data-blok-database-formula-type]', 'background')).toEqual(['var(--blok-fill-strong)']);
+      expect(themed('--blok-fill-strong')).toEqual(['rgb(240, 239, 237)', 'rgb(56, 56, 54)', 'rgb(56, 56, 54)']);
     });
 
     // `32-formula-typed.png` (pixels): the ↩ ink is 12x8 at x 963-974, darkest rgb(141,139,134) (964,517), only on the highlighted row.
@@ -144,13 +141,13 @@ describe('cell editor CSS', () => {
       expect(declared('[data-blok-database-formula-reference-return]', 'margin-inline')).toEqual([]);
       expect(declared('[data-blok-database-formula-reference-return]', 'margin-inline-start')).toEqual(['auto']);
       expect(declared('[data-blok-database-formula-reference-item][aria-selected="true"] > [data-blok-database-formula-reference-return]', 'visibility')).toEqual(['visible']);
-      expect(declared('[data-blok-database-formula-reference-return]', 'color')).toEqual(['var(--blok-database-formula-return-ink)']);
-      expect(database).toContain('--blok-database-formula-return-ink: rgb(141, 139, 134);');
+      expect(declared('[data-blok-database-formula-reference-return]', 'color')).toEqual(['var(--blok-icon-soft)']);
+      expect(resolveColor('var(--blok-icon-soft)', 'light')).toBe('rgb(142, 139, 134)');
     });
 
     it('highlights the active row gray, never blue', () => {
       expect(declared('[data-blok-database-formula-reference-item][aria-selected="true"]', 'background-color'))
-        .toEqual(['var(--blok-database-hover-bg)']);
+        .toEqual(['var(--blok-fill-row-hover-overlay)']);
     });
 
     it('puts the title first and the close × at the row end', () => {
@@ -176,7 +173,7 @@ describe('cell editor CSS', () => {
   it('underlines a page title in the table relation picker like the cell chip', () => {
     const TITLE = '[data-blok-database-relation-editor] [data-blok-database-relation-head] ~ [role="listbox"] [data-blok-database-relation-option-title]';
 
-    expect(declared(TITLE, 'background-image')).toEqual(['linear-gradient(var(--blok-database-cell-link-underline), var(--blok-database-cell-link-underline))']);
+    expect(declared(TITLE, 'background-image')).toEqual(['linear-gradient(var(--blok-line-overlay), var(--blok-line-overlay))']);
     expect(declared(TITLE, 'background-size')).toEqual(['100% 1px']);
     expect(declared(TITLE, 'background-position')).toEqual(['0 100%']);
     expect(declared(TITLE, 'background-repeat')).toEqual(['no-repeat']);
@@ -197,7 +194,7 @@ describe('cell editor CSS', () => {
       expect(declared(TOGGLE, 'height')).toEqual(['24px']);
       expect(declared(TOGGLE, 'margin-inline-start')).toEqual(['auto']);
       expect(declared(TOGGLE, 'border-radius')).toEqual(['var(--blok-radius-control-sm)']);
-      expect(declared(TOGGLE, 'background-color')).toEqual(['var(--blok-database-popover-bg)']);
+      expect(declared(TOGGLE, 'background-color')).toEqual(['var(--blok-popover-fill)']);
       expect(declared(TOGGLE, 'visibility')).toEqual(['hidden']);
       expect(declared(`${PICKER} [data-blok-database-relation-option][data-active] > [data-blok-database-relation-toggle]`, 'visibility')).toEqual(['visible']);
       expect(declared(`${TOGGLE} svg`, 'width')).toEqual(['16px']);
@@ -220,7 +217,7 @@ describe('cell editor CSS', () => {
     it('draws the icon box 20x20 with a 20px grey glyph', () => {
       expect(declared(ICON, 'width')).toEqual(['20px']);
       expect(declared(ICON, 'height')).toEqual(['20px']);
-      expect(declared(ICON, 'color')).toEqual(['var(--blok-database-table-header-icon)']);
+      expect(declared(ICON, 'color')).toEqual(['var(--blok-icon-soft)']);
       expect(declared(`${ICON} svg`, 'width')).toEqual(['20px']);
       expect(declared(`${ICON} svg`, 'height')).toEqual(['20px']);
     });
@@ -228,7 +225,7 @@ describe('cell editor CSS', () => {
     it('sets the title 500 with a 1px underline line', () => {
       expect(declared(TITLE, 'font-weight')).toEqual(['500']);
       expect(declared(TITLE, 'line-height')).toEqual(['16.8px']);
-      expect(declared(TITLE, 'background-image')).toEqual(['linear-gradient(var(--blok-database-cell-link-underline), var(--blok-database-cell-link-underline))']);
+      expect(declared(TITLE, 'background-image')).toEqual(['linear-gradient(var(--blok-line-overlay), var(--blok-line-overlay))']);
       expect(declared(TITLE, 'background-size')).toEqual(['100% 1px']);
     });
 
@@ -266,26 +263,26 @@ describe('cell editor CSS', () => {
   // The photo has no ring. The letter avatar's ring is a token: none in light, Notion's faint inner ring in dark (§23.3).
   it('rings only the letter avatar, through a token', () => {
     expect(declared('[data-blok-database-person-avatar]', 'box-shadow')).toEqual([]);
-    expect(declared('[data-blok-database-person-initial]', 'box-shadow')).toEqual(['var(--blok-database-person-initial-shadow)']);
+    expect(declared('[data-blok-database-person-initial]', 'box-shadow')).toEqual(['inset 0 0 0 1px var(--blok-ui-user-avatar-inner-outline)']);
   });
 
   it('a selected option row has no fill of its own and keeps the unselected ink', () => {
     expect(declared('[data-blok-database-select-option][aria-selected="true"]', 'background-color')).toEqual([]);
     expect(declared('[data-blok-database-select-option][aria-selected="true"]', 'color')).toEqual([]);
-    expect(declared('[data-blok-database-select-option]', 'color')).toEqual(['var(--blok-database-ink)']);
-    expect(declared('[data-blok-database-select-option-check]', 'color')).toEqual(['var(--blok-icon-active-text)']);
+    expect(declared('[data-blok-database-select-option]', 'color')).toEqual(['var(--blok-text)']);
+    expect(declared('[data-blok-database-select-option-check]', 'color')).toEqual(['var(--blok-text)']);
   });
 
   it('a related row picked in the relation editor has no fill and keeps the unselected ink', () => {
     expect(declared('[data-blok-database-relation-option][aria-selected="true"]', 'background-color')).toEqual([]);
-    expect(declared('[data-blok-database-relation-option][aria-selected="true"]', 'color')).toEqual(['var(--blok-database-ink)']);
-    expect(declared('[data-blok-database-relation-option]', 'color')).toEqual(['var(--blok-database-ink)']);
-    expect(declared('[data-blok-database-relation-option][aria-selected="true"]::after', 'color')).toEqual(['var(--blok-database-ink)']);
+    expect(declared('[data-blok-database-relation-option][aria-selected="true"]', 'color')).toEqual(['var(--blok-text)']);
+    expect(declared('[data-blok-database-relation-option]', 'color')).toEqual(['var(--blok-text)']);
+    expect(declared('[data-blok-database-relation-option][aria-selected="true"]::after', 'color')).toEqual(['var(--blok-text)']);
   });
 
   it('the picked day is a gray fill with primary ink, never blue', () => {
-    expect(declared('[data-blok-database-date-day][aria-selected="true"]', 'background-color')).toEqual(['var(--blok-icon-active-bg)']);
-    expect(declared('[data-blok-database-date-day][aria-selected="true"]', 'color')).toEqual(['var(--blok-icon-active-text)']);
+    expect(declared('[data-blok-database-date-day][aria-selected="true"]', 'background-color')).toEqual(['var(--blok-fill-strong-overlay)']);
+    expect(declared('[data-blok-database-date-day][aria-selected="true"]', 'color')).toEqual(['var(--blok-icon)']);
   });
 
   it('pills are 20px with the small control radius, as measured in Notion', () => {
@@ -295,28 +292,24 @@ describe('cell editor CSS', () => {
   });
 
   it.each(['default', 'gray', 'brown', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink', 'red'])(
-    'defines the %s option tokens in the light and both dark blocks',
+    'paints the %s option from its Notion fill and ink in every theme',
     (color) => {
-      expect([...database.matchAll(new RegExp(`--blok-database-option-${color}-bg:`, 'g'))]).toHaveLength(3);
-      expect([...database.matchAll(new RegExp(`--blok-database-option-${color}-text:`, 'g'))]).toHaveLength(3);
+      const hue = color === 'default' ? '' : `${color}-`;
+      const ink = color === 'gray' ? '--blok-gray-text-main' : `--blok-${hue}text`;
+
+      expect(resolveThemed(Array(3).fill(`var(--blok-${hue}fill-strong-overlay)`))).toHaveLength(3);
+      expect(resolveThemed(Array(3).fill(`var(${ink})`))).toHaveLength(3);
     }
   );
 
-  it.each(['checkbox-border', 'checkbox-check', 'today'])('defines --blok-database-%s in the light and both dark blocks', (token) => {
-    expect([...database.matchAll(new RegExp(`--blok-database-${token}:`, 'g'))]).toHaveLength(3);
+  it('rings the checkbox and marks today from their Notion tokens', () => {
+    expect(declared('[data-blok-database-checkbox]', 'color')).toContain('var(--blok-text-on-button)');
+    expect(declared('[data-blok-database-date-day][data-today]::after', 'background-color')).toEqual(['var(--blok-red-fill-accent)']);
   });
 
   it('uses the measured light values for a measured color', () => {
-    const light = (name: string): string => resolveColor(database.match(new RegExp(`${name}: ([^;]+);`))?.[1] ?? '', 'light');
-
-    expect(light('--blok-database-option-blue-bg')).toBe('rgba(0, 118, 217, 0.204)');
-    expect(light('--blok-database-option-blue-text')).toBe('rgb(38, 74, 114)');
-  });
-
-  // view.css copies every token in colors.css and has a byte budget. The view
-  // renders a database bare, so these stay in database.css, which it skips.
-  it('keeps the cell tokens out of colors.css', () => {
-    expect(colors).not.toMatch(/--blok-database-(?:option-|checkbox-|today)/);
+    expect(resolveColor('var(--blok-blue-fill-strong-overlay)', 'light')).toBe('rgba(0, 118, 217, 0.204)');
+    expect(resolveColor('var(--blok-blue-text)', 'light')).toBe('rgb(38, 74, 114)');
   });
 
   it('drops every editor transition under reduced motion', () => {
@@ -394,10 +387,10 @@ describe('cell editor CSS', () => {
       expect(declared(ROW, 'font-size')).toEqual(['14px']);
       expect(declared(ROW, 'line-height')).toEqual(['16.8px']);
       expect(declared(ROW, 'font-weight')).toEqual(['400']);
-      expect(declared(ROW, 'color')).toEqual(['var(--blok-database-ink)']);
+      expect(declared(ROW, 'color')).toEqual(['var(--blok-text)']);
       expect(declared(ROW, 'border-radius')).toEqual(['var(--blok-radius-control)']);
       expect(declared(ROW, 'transition')).toEqual(['background-color 0.02s ease-in', 'none']);
-      expect(database).toMatch(/@media \(hover: hover\) \{ \[data-blok-database-options-add-row\]:hover \{ background-color: var\(--blok-database-hover-bg\); \}/);
+      expect(database).toMatch(/@media \(hover: hover\) \{ \[data-blok-database-options-add-row\]:hover \{ background-color: var\(--blok-fill-row-hover-overlay\); \}/);
     });
   });
 
@@ -443,7 +436,6 @@ describe('cell editor CSS', () => {
 
     it('is a floating card with the menu shadow and no padding of its own', () => {
       expect(declared(BOX, 'border-radius')).toEqual(['var(--blok-radius-surface)']);
-      expect(declared(BOX, '--blok-popover-box-shadow')).toEqual(['var(--blok-database-cell-editor-shadow)']);
       expect(declared(BOX, 'padding')).toEqual(['0']);
       expect(declared(ITEMS, 'padding')).toEqual(['0']);
       expect(declared(`${ITEMS} > [data-blok-popover-item-html]`, 'margin')).toEqual(['0']);
@@ -453,14 +445,10 @@ describe('cell editor CSS', () => {
       expect(declared(BOX, '--max-height')).toEqual(['calc(100dvh - 2 * var(--blok-space-3))']);
     });
 
-    it('takes the light menu shadow, and the dark database menu shadow in both dark blocks', () => {
-      const values = [...database.matchAll(/--blok-database-cell-editor-shadow: ?([^;]+);/g)].map((m) => m[1].trim());
+    it('takes the menu shadow every popover card draws', () => {
+      const popover = readFileSync(resolve(__dirname, '../../../src/components/utils/popover/popover-abstract.ts'), 'utf8');
 
-      expect(values).toEqual([
-        'var(--blok-inline-toolbar-shadow)',
-        'var(--blok-database-popover-shadow)',
-        'var(--blok-database-popover-shadow)',
-      ]);
+      expect(popover).toContain("popoverContainer.style.boxShadow = 'var(--_blok-popover-shadow, var(--blok-shadow-outline-lg))'");
     });
 
     it('pads every input 8px 9px on a 21px line, 39px tall at least', () => {
@@ -632,14 +620,14 @@ describe('cell editor CSS', () => {
       expect(declared(HEADING, 'line-height')).toEqual(['normal']);
       expect(declared(`${HEADING}:not(:first-child)`, 'margin-top')).toEqual(['calc(var(--blok-menu-group-line) - var(--blok-menu-row-gap))']);
       expect(declared(`${HEADING}:not(:first-child)`, 'padding-top')).toEqual(['var(--blok-menu-line-label)']);
-      expect(declared(`${HEADING}:not(:first-child)`, 'border-top')).toEqual(['var(--blok-border-width-hairline) solid var(--blok-database-table-border)']);
+      expect(declared(`${HEADING}:not(:first-child)`, 'border-top')).toEqual(['var(--blok-border-width-hairline) solid var(--blok-line-soft-overlay)']);
     });
 
     it('ends with an "Edit property" row like the options: 28px, 4px in, primary ink, its own inset divider', () => {
       expect(declared(FOOTER, 'width')).toEqual(['calc(100% - var(--blok-space-2))']);
       expect(declared(FOOTER, 'margin')).toEqual(['var(--blok-space-1-25) var(--blok-space-1) var(--blok-space-1)']);
       expect(declared(FOOTER, 'border-radius')).toEqual(['var(--blok-radius-control)']);
-      expect(declared(FOOTER, 'color')).toEqual(['var(--blok-database-ink)']);
+      expect(declared(FOOTER, 'color')).toEqual(['var(--blok-text)']);
       expect(declared(`${FOOTER}::before`, 'inset-inline')).toEqual(['var(--blok-space-2)']);
       // The label starts 40px into the box: 4 + 8 + a 20px icon + 8. The icon is one size in every picker.
       expect(declared('[data-blok-database-select-edit-property] svg', 'width')).toEqual(['20px']);
@@ -772,7 +760,7 @@ describe('cell editor CSS', () => {
       // Menu gap rule 5: every later group starts with a line 9 under the last row, its label 12 under the line, 9 over its row.
       expect(declared(LATER, 'margin')).toEqual(['calc(var(--blok-menu-group-line) - var(--blok-menu-row-gap)) var(--blok-menu-plate-pad) 0']);
       expect(declared(LATER, 'padding')).toEqual(['var(--blok-menu-line-label) 0 calc(var(--blok-menu-label-gap) - var(--blok-menu-row-gap))']);
-      expect(declared(LATER, 'border-top')).toEqual(['var(--blok-border-width-hairline) solid var(--blok-database-table-border)']);
+      expect(declared(LATER, 'border-top')).toEqual(['var(--blok-border-width-hairline) solid var(--blok-line-soft-overlay)']);
     });
 
     // Menu geometry: the Status handle box on 12, the chip on 40, the menu's own 4 under the last row.
@@ -789,7 +777,7 @@ describe('cell editor CSS', () => {
       expect(declared('[data-blok-database-option-default]', 'line-height')).toEqual(['16.8px']);
       expect(declared('[data-blok-database-option-default]', 'text-transform')).toEqual([]);
       expect(declared('[data-blok-database-option-default]', 'align-self')).toEqual(['center']);
-      expect(declared('[data-blok-database-option-default]', 'color')).toEqual(['var(--blok-database-ink-secondary)']);
+      expect(declared('[data-blok-database-option-default]', 'color')).toEqual(['var(--blok-text-soft)']);
     });
   });
 
@@ -902,7 +890,7 @@ describe('cell editor CSS', () => {
         expect(declared(CHEVRON, 'height')).toEqual(['20px']);
         expect(declared(CHEVRON, 'margin-inline-end')).toEqual(['var(--blok-space-0-75)']);
         expect(declared(CHEVRON, 'border-radius')).toEqual(['var(--blok-radius-control-sm)']);
-        expect(declared(CHEVRON, 'color')).toEqual(['var(--blok-database-table-header-icon)']);
+        expect(declared(CHEVRON, 'color')).toEqual(['var(--blok-icon-soft)']);
         // notion-motion.md Round 65 §3: IconChevronRight20 at 20 paints Notion's 4.5 x 8 open chevron.
         expect(declared(`${CHEVRON} svg`, 'width')).toEqual(['20px']);
         expect(declared(`${TREE_ROW} [data-blok-page-picker-icon]`, 'width')).toEqual(['16px']);
@@ -935,7 +923,7 @@ describe('cell editor CSS', () => {
       expect(declared('[data-blok-database-relation-search-bar]', 'min-height')).toEqual(['var(--blok-menu-field)']);
       expect(declared('[data-blok-database-relation-search-bar]', 'margin')).toEqual(['var(--blok-menu-edge) var(--blok-menu-edge) 0']);
       expect(declared('[data-blok-database-relation-search-bar]', 'padding-inline')).toEqual(['calc(var(--blok-menu-field-pad) + var(--blok-border-width-hairline))']);
-      expect(declared('[data-blok-database-relation-search-bar]', 'background-color')).toEqual(['var(--blok-database-panel-input-bg)']);
+      expect(declared('[data-blok-database-relation-search-bar]', 'background-color')).toEqual(['var(--blok-fill-soft-overlay)']);
       expect(declared('[data-blok-database-relation-search-bar]', 'box-shadow')).toEqual([]);
       expect(declared(`${REL} [data-blok-database-relation-search-bar] [data-blok-database-relation-search]`, 'padding')).toEqual(['0']);
     });
@@ -974,10 +962,10 @@ describe('cell editor CSS', () => {
     it('highlights a page row and the create row with Notion\'s two fills and radii', () => {
       const LIST = `${REL} [data-blok-database-relation-head] ~ [role="listbox"]`;
 
-      expect(declared(`${LIST} [data-blok-database-relation-option][data-active]`, 'background-color')).toEqual(['var(--blok-database-add-hover-bg)']);
-      expect(colors).toContain('--blok-database-add-hover-bg: rgba(55, 53, 47, 0.06)');
+      expect(declared(`${LIST} [data-blok-database-relation-option][data-active]`, 'background-color')).toEqual(['var(--blok-fill-hover-overlay)']);
+      expect(resolveColor('var(--blok-fill-hover-overlay)', 'light')).toBe('rgba(33, 27, 23, 0.051)');
       expect(declared(`${LIST} [data-blok-database-relation-option]`, 'border-radius')).toEqual(['var(--blok-radius-control)']);
-      expect(declared('[data-blok-database-relation-create][data-active]', 'background-color')).toEqual(['var(--blok-database-hover-bg)']);
+      expect(declared('[data-blok-database-relation-create][data-active]', 'background-color')).toEqual(['var(--blok-fill-hover-overlay)']);
       expect(declared('[data-blok-database-relation-create]', 'border-radius')).toEqual(['var(--blok-radius-control)']);
     });
   });
@@ -1063,7 +1051,7 @@ describe('cell editor CSS', () => {
 
       expect(declared(line, 'height')).toEqual(['var(--blok-border-width-hairline)']);
       expect(declared(line, 'margin')).toEqual(['var(--blok-menu-line-clear) var(--blok-space-2)']);
-      expect(declared(line, 'background-color')).toEqual(['var(--blok-database-confirm-divider)']);
+      expect(declared(line, 'background-color')).toEqual(['var(--blok-line-soft-overlay)']);
     });
 
     it('draws the grip as a 20x24 box with its ⋮⋮ in the add row\'s icon ink', () => {
@@ -1071,7 +1059,7 @@ describe('cell editor CSS', () => {
 
       expect(declared(grip, 'width')).toEqual(['20px']);
       expect(declared(grip, 'height')).toEqual(['24px']);
-      expect(declared(grip, 'color')).toEqual(['var(--blok-database-table-header-icon)']);
+      expect(declared(grip, 'color')).toEqual(['var(--blok-icon-soft)']);
       expect(declared(grip, 'cursor')).toEqual(['grab']);
     });
   });
@@ -1101,7 +1089,7 @@ describe('cell editor CSS', () => {
 
     // notion-motion.md Round 81 §2 (r81-n-tb-view_settings.raw): the glyphs paint rgb(56, 56, 54); dark 230 (r81-n-ca-view_settings-dark.raw).
     it('paint View settings glyphs 20px in the strong glyph grey, and leave the creation panel alone', () => {
-      expect(declared(OWN, 'color')).toEqual(['var(--blok-database-peek-glyph-strong)']);
+      expect(declared(OWN, 'color')).toEqual(['var(--blok-icon)']);
       expect(declared(`${OWN} svg`, 'width')).toEqual(['20px']);
       expect(declared('[data-blok-database-panel][data-docked] [data-blok-database-panel-icon]', 'color')).toEqual([]);
     });
@@ -1273,9 +1261,9 @@ describe('cell editor CSS', () => {
     });
 
     it('has the page background, a 1px start border, no shadow and square corners', () => {
-      expect(declared(BOX, 'background-color')).toEqual(['var(--blok-bg-primary)']);
-      expect(declared(BOX, 'border-inline-start')).toEqual(['1px solid var(--blok-database-drawer-border)']);
-      expect(declared(BOX, '--blok-popover-box-shadow')).toEqual(['none']);
+      expect(declared(BOX, 'background-color')).toEqual(['var(--blok-fill-page)']);
+      expect(declared(BOX, 'border-inline-start')).toEqual(['1px solid var(--blok-line)']);
+      expect(declared(BOX, '--_blok-popover-shadow')).toEqual(['none']);
       expect(declared(BOX, 'border-radius')).toEqual(['0']);
     });
   });
@@ -1287,11 +1275,9 @@ describe('cell editor CSS', () => {
     const REMOVE = '[data-blok-database-cell-editor] [data-blok-database-select-chip-remove]';
 
     it('fills on hover as Notion', () => {
-      expect(declared(`${REMOVE}:hover`, 'background-color')).toEqual(['var(--blok-database-hover-bg)']);
+      expect(declared(`${REMOVE}:hover`, 'background-color')).toEqual(['var(--blok-fill-row-hover-overlay)']);
       expect(declared(REMOVE, 'transition')).toEqual(['background-color 100ms ease-in-out']);
-      const hover = /--blok-database-hover-bg: ([^;]+);/.exec(database)?.[1] ?? '';
-
-      expect(resolveColor(hover.trim(), 'light')).toBe('rgba(33, 27, 23, 0.051)');
+      expect(resolveColor('var(--blok-fill-row-hover-overlay)', 'light')).toBe('rgba(33, 27, 23, 0.051)');
     });
   });
 

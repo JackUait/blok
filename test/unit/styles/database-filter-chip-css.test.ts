@@ -31,8 +31,8 @@ describe('filter rule popover header', () => {
 describe('status filter rows', () => {
   it('draws a group row in weight 500 and its group colour, at AA', () => {
     expect(declared('[data-blok-database-filter-status-group]', 'font-weight')).toEqual(['500']);
-    expect(declared('[data-blok-database-filter-status-group][data-color="green"]', 'color')).toEqual(['var(--blok-database-option-green-text)']);
-    expect(declared('[data-blok-database-filter-status-group][data-color="gray"]', 'color')).toEqual(['var(--blok-database-option-gray-text)']);
+    expect(declared('[data-blok-database-filter-status-group][data-color="green"]', 'color')).toEqual(['var(--blok-green-text)']);
+    expect(declared('[data-blok-database-filter-status-group][data-color="gray"]', 'color')).toEqual(['var(--blok-gray-text-main)']);
   });
 
   // notion-motion.md Round 38 §1 (r38-pm-chips.raw) and Round 20 §1: 260×244, rows from +30 with a pitch of 29.
@@ -68,7 +68,7 @@ describe('advanced filter popover', () => {
 
   // notion-motion.md Round 20 §2: an empty value reads in secondary ink. AA rule: Blok's token, not Notion's lighter rgb(125,122,117).
   it('paints an empty rule value in secondary ink', () => {
-    expect(declared('[data-blok-database-filter-rule] > [data-blok-database-filter-rule-button][data-blok-database-filter-placeholder]', 'color')).toEqual(['var(--blok-database-ink-secondary)']);
+    expect(declared('[data-blok-database-filter-rule] > [data-blok-database-filter-rule-button][data-blok-database-filter-placeholder]', 'color')).toEqual(['var(--blok-text-soft)']);
   });
 
   // notion-motion.md Round 19 §1 (r19-adv-group.raw): no border, fill rgba(66,35,3,0.03), radius 6, padding 8px 8px 0, gap 8.
@@ -76,7 +76,7 @@ describe('advanced filter popover', () => {
     const group = '[data-blok-database-filter-group]';
 
     expect(declared(group, 'border')).toEqual(['none']);
-    expect(declared(group, 'background-color')).toEqual(['var(--blok-database-column-bg)']);
+    expect(declared(group, 'background-color')).toEqual(['var(--blok-fill-soft-overlay)']);
     // A 120px box takes the large corner.
     expect(declared(group, 'border-radius')).toEqual(['var(--blok-radius-control-lg)']);
     expect(declared(group, 'padding')).toEqual(['var(--blok-space-2) var(--blok-space-2) var(--blok-space-1)']);
@@ -85,7 +85,7 @@ describe('advanced filter popover', () => {
 
   // notion-motion.md Round 83 §5 (r83-n-af-group-box.raw): border 0, a 1px ring rgba(42,28,0,0.07) drawn as a shadow.
   it('rings a filter group box with a 1px shadow, not a border', () => {
-    expect(declared('[data-blok-database-filter-group]', 'box-shadow')).toEqual(['0 0 0 1px var(--blok-database-table-border)']);
+    expect(declared('[data-blok-database-filter-group]', 'box-shadow')).toEqual(['0 0 0 1px var(--blok-line-soft-overlay)']);
   });
 
   // notion-motion.md Round 83 §5 (r83-n-af-one.raw) and Round 25 §3 (r25-addrule-btn.raw): the plus is 20×20 at +8.
@@ -213,7 +213,7 @@ describe('database chip chevron', () => {
   // label, so the lighter icon tone (the gutter icon token) is used, not the AA text ink.
   it('paints a rule button chevron in the light icon tone', () => {
     expect(declared('[data-blok-database-filter-rule] > [data-blok-database-filter-rule-button] > [data-blok-database-chip-chevron]', 'color'))
-      .toEqual(['var(--blok-database-table-gutter-icon)']);
+      .toEqual(['var(--blok-icon-faint)']);
   });
 });
 
@@ -221,13 +221,13 @@ describe('database chip chevron', () => {
 describe('sort and rule control chevrons', () => {
   it('paints the sort row chevrons in the light icon tone', () => {
     expect(declared('[data-blok-database-sort-row] > [data-blok-database-panel-row] > [data-blok-database-chip-chevron]', 'color'))
-      .toEqual(['var(--blok-database-table-gutter-icon)']);
+      .toEqual(['var(--blok-icon-faint)']);
   });
 
   it('gives And/Or an 8px gap, its own width and the light chevron', () => {
     expect(declared('[data-blok-database-filter-conjunction]', 'gap')).toEqual(['var(--blok-space-2)']);
     expect(declared('[data-blok-database-filter-conjunction] > [data-blok-database-chip-chevron]', 'color'))
-      .toEqual(['var(--blok-database-table-gutter-icon)']);
+      .toEqual(['var(--blok-icon-faint)']);
     expect(database).not.toContain('min-width: 61px');
   });
 
@@ -243,7 +243,7 @@ describe('sort and rule control chevrons', () => {
   // notion-motion.md Round 83 §5 (r83-n-af-one.raw): "Where" is 14/400 in the dark ink 44,44,43.
   it('writes "Where" in 14px dark ink', () => {
     expect(declared('[data-blok-database-filter-where]', 'font-size')).toEqual(['14px']);
-    expect(declared('[data-blok-database-filter-where]', 'color')).toEqual(['var(--blok-database-ink)']);
+    expect(declared('[data-blok-database-filter-where]', 'color')).toEqual(['var(--blok-text)']);
   });
 
   // Text 125,122,117 fails AA (4.27:1), so it takes Blok's AA step of that ink.
@@ -252,9 +252,9 @@ describe('sort and rule control chevrons', () => {
 
     expect(declared(chevron, 'width')).toEqual(['14px']);
     expect(declared(chevron, 'height')).toEqual(['14px']);
-    expect(declared(chevron, 'color')).toEqual(['var(--blok-database-table-header-icon)']);
+    expect(declared(chevron, 'color')).toEqual(['var(--blok-icon-soft)']);
     expect(declared(chevron, 'margin-inline-start')).toEqual(['calc(-1 * var(--blok-space-0-5))']);
-    expect(declared('[data-blok-database-filter-add-rule]', 'color')).toEqual(['var(--blok-database-ink-secondary)']);
+    expect(declared('[data-blok-database-filter-add-rule]', 'color')).toEqual(['var(--blok-text-soft)']);
     // The label stops at its text, so the chevron follows it rather than the row's end.
     expect(declared('[data-blok-database-filter-add-rule] > [data-blok-database-panel-label]', 'flex')).toEqual(['0 1 auto']);
   });
@@ -325,9 +325,7 @@ describe('active chip hover and open fill', () => {
   const states = '[data-blok-database-filter-pill][data-active]:is(:hover, [data-popover-open])';
 
   it('steps the gray fill up on hover and while open', () => {
-    expect(declared(states, 'background-color')).toEqual(['var(--blok-database-chip-active-hover-bg)']);
-    expect(database).toMatch(/--blok-database-chip-active-hover-bg: rgba\(55, 53, 47, 0\.15\);/);
-    expect(database).toMatch(/--blok-database-chip-active-hover-bg: rgba\(255, 255, 255, 0\.135\);/);
+    expect(declared(states, 'background-color')).toEqual(['rgb(from var(--blok-fill-strong-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult))))']);
   });
 
   it('eases the fill in over 20ms', () => {
@@ -373,7 +371,7 @@ describe('property and group list drag', () => {
 
   // Round 8c (motion-r8c-hidegroup.json): the handle is rgb(142,139,134), the pin's ink.
   it('inks the group handle like the pin', () => {
-    expect(declared('[data-blok-database-panel-page="group"] [data-blok-database-panel-handle]', 'color')).toEqual(['var(--blok-database-table-header-icon)']);
+    expect(declared('[data-blok-database-panel-page="group"] [data-blok-database-panel-handle]', 'color')).toEqual(['var(--blok-icon-soft)']);
   });
 
   it('keeps a fixed row\'s handle as an unseen spacer', () => {
@@ -390,9 +388,7 @@ describe('filter token ×', () => {
     expect(declared(REMOVE, 'width')).toEqual(['18px']);
     expect(declared(REMOVE, 'height')).toEqual(['18px']);
     expect(declared(REMOVE, 'transition')).toEqual(['background-color 100ms ease-in-out']);
-    expect(declared(`${REMOVE}:hover`, 'background-color')).toEqual(['var(--blok-database-hover-bg)']);
-    const hover = /--blok-database-hover-bg: ([^;]+);/.exec(database)?.[1].trim() ?? '';
-
-    expect(resolveColor(hover, 'light')).toBe('rgba(33, 27, 23, 0.051)');
+    expect(declared(`${REMOVE}:hover`, 'background-color')).toEqual(['var(--blok-fill-row-hover-overlay)']);
+    expect(resolveColor('var(--blok-fill-hover-overlay)', 'light')).toBe('rgba(33, 27, 23, 0.051)');
   });
 });

@@ -22,6 +22,12 @@ const ruleBody = (selector: string): string => {
   return match?.[1] ?? '';
 };
 
+
+/** A Notion token's raw values in notion-colors.css: light, system dark, forced dark. */
+const NOTION_SHEET = readFileSync(resolve(__dirname, '../../../src/styles/notion-colors.css'), 'utf8');
+const notionValues = (name: string): string[] =>
+  [ ...NOTION_SHEET.matchAll(new RegExp(`${name}: ([^;]+);`, 'g')) ].slice(0, 3).map((m) => m[1].trim());
+
 describe('database Round 41 small chevrons', () => {
   // Keyline's chevron is 8.25 x 4.75 units of ink; 24px draws it 9.9 x 5.7 (Notion 12 x 6.5).
   it('draws the peek row steps at Notion size', () => {
@@ -54,20 +60,20 @@ describe('database Round 41 small chevrons', () => {
 });
 
 describe('database Round 41 menu icon inks', () => {
-  // Light: Notion's type picker icons are rgb(142, 139, 134). Dark keeps the measured rgb(230, 229, 227) (recon r21 §1m).
-  it('draws the type picker icons gray in light and keeps the bright dark ink', () => {
-    expect(ruleBody('[data-blok-database-property-type-option-icon]')).toContain('color: var(--blok-database-type-icon)');
-    expect(tokenValues('--blok-database-type-icon')).toEqual([
-      'var(--blok-database-table-header-icon)',
-      'var(--blok-database-glyph)',
-      'var(--blok-database-glyph)',
+  // Dark keeps the measured rgb(230, 229, 227) (recon r21 §1m).
+  it('draws the type picker icons in the strong ink, bright in dark', () => {
+    expect(ruleBody('[data-blok-database-property-type-option-icon]')).toContain('color: var(--blok-icon)');
+    expect(notionValues('--blok-icon').map((value, theme) => resolveColor(value, theme === 0 ? 'light' : 'dark'))).toEqual([
+      'rgb(56, 56, 54)',
+      'rgb(230, 229, 227)',
+      'rgb(230, 229, 227)',
     ]);
   });
 
   // Notion's filter and sort picker icons are rgb(56, 56, 54) (Round 41; Round 42 §3).
   it('draws the filter and sort picker icons in the strong ink', () => {
-    expect(ruleBody('[data-blok-database-picker-list="filter"] [data-blok-database-panel-icon], [data-blok-database-picker-list="sort"] [data-blok-database-panel-icon]')).toContain('color: var(--blok-database-peek-glyph-strong)');
-    expect(resolveColor(tokenValues('--blok-database-peek-glyph-strong')[0], 'light')).toBe('rgb(56, 56, 54)');
+    expect(ruleBody('[data-blok-database-picker-list="filter"] [data-blok-database-panel-icon], [data-blok-database-picker-list="sort"] [data-blok-database-panel-icon]')).toContain('color: var(--blok-icon)');
+    expect(resolveColor(notionValues('--blok-icon')[0], 'light')).toBe('rgb(56, 56, 54)');
   });
 
   // notion-motion.md Round 110 §1 #6 (r110-n-sortpicker-end.raw): the sort picker's surface is its one scroller,
@@ -89,10 +95,10 @@ describe('database Round 41 header ⋯', () => {
 
     expect(body).toContain('width: 28px');
     expect(body).toContain('height: 28px');
-    expect(body).toContain('color: var(--blok-database-table-header-icon)');
+    expect(body).toContain('color: var(--blok-icon-soft)');
     expect(ruleBody('[data-blok-database-table-property-visibility]')).toContain('margin-inline-start: 0');
     expect(ruleBody('[data-blok-database-table-add-property]:hover, [data-blok-database-table-property-visibility]:hover'))
-      .toContain('background-color: var(--blok-database-table-header-hover-bg)');
+      .toContain('background-color: var(--blok-fill-row-hover-overlay)');
   });
 
   // Notion's dots read 12 x 3 of ink, area 15.1; IconDotsHorizontal20 at 20px reads 13 x 3, area 15.0.
@@ -108,6 +114,6 @@ describe('database Round 41 type picker AI line', () => {
 
     expect(body).toContain('height: 1px');
     expect(body).toContain('margin: var(--blok-menu-line-clear) var(--blok-menu-plate-pad)');
-    expect(body).toContain('background-color: var(--blok-database-table-border)');
+    expect(body).toContain('background-color: var(--blok-line-soft-overlay)');
   });
 });

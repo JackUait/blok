@@ -24,19 +24,19 @@ describe('Preflight CSS', () => {
 });
 
 describe('Theme tokens', () => {
-  it('defines --blok-bg-secondary in the light theme', () => {
-    expect(css).toContain('--blok-bg-secondary');
+  it('defines the soft fill --blok-fill-soft in the light theme', () => {
+    expect(css).toMatch(/--blok-fill-soft:\s*#/);
   });
 
-  it('defines --blok-border-secondary in the light theme', () => {
-    expect(css).toContain('--blok-border-secondary');
+  it('defines the soft line --blok-line-soft in the light theme', () => {
+    expect(css).toMatch(/--blok-line-soft:\s*#/);
   });
 
-  it('maps bg-secondary to the Tailwind @theme inline block', () => {
-    expect(css).toContain('--color-bg-secondary');
+  it('maps fill-soft to the Tailwind @theme inline block', () => {
+    expect(css).toContain('--color-fill-soft: var(--blok-fill-soft);');
   });
 
-  it('maps border-secondary to the Tailwind @theme inline block', () => {
-    expect(css).toContain('--color-border-secondary');
+  it('maps line-soft to the Tailwind @theme inline block', () => {
+    expect(css).toContain('--color-line-soft: var(--blok-line-soft);');
   });
 });

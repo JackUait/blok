@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { readNormalCss } from './helpers/read-main-css';
 
@@ -13,23 +15,30 @@ const declarations = (token: string): string[] =>
 
 describe('selection colours follow Notion in both themes', () => {
   it('paints the block plate at 0.14 in every theme', () => {
-    const values = declarations('--blok-selection');
+    const values = declarations('--blok-blue-fill-selection-overlay');
 
     expect(values.length).toBeGreaterThanOrEqual(3);
-    expect(new Set(values)).toEqual(new Set(['rgba(35, 131, 226, 0.14)']));
+    // 0x24 / 255 = 0.14
+    expect(new Set(values)).toEqual(new Set(['#2383e224']));
   });
 
   it('paints the lasso with the plate colour', () => {
-    const values = declarations('--blok-selection-highlight');
+    const lasso = readFileSync(resolve(__dirname, '../../../src/components/modules/rectangleSelection.ts'), 'utf8');
 
-    expect(values.length).toBeGreaterThanOrEqual(1);
-    expect(new Set(values)).toEqual(new Set(['var(--blok-selection)']));
+    expect(lasso).toContain('bg-blue-fill-selection-overlay');
+    expect(declarations('--color-blue-fill-selection-overlay')).toEqual(['var(--blok-blue-fill-selection-overlay)']);
   });
 
-  it('paints text selection at 0.28 in every theme, unless the host asks for the native colour', () => {
-    const values = declarations('--blok-selection-inline').filter((value) => value !== 'Highlight');
+  it('paints text selection at 0.28 in every theme', () => {
+    // The native-selection opt-out's Highlight is the host's color, not a theme's.
+    const values = declarations('--blok-blue-fill-text-selection-overlay').filter((value) => value !== 'Highlight');
 
     expect(values.length).toBeGreaterThanOrEqual(3);
-    expect(new Set(values)).toEqual(new Set(['rgba(35, 131, 226, 0.28)']));
+    // 0x47 / 255 = 0.28
+    expect(new Set(values)).toEqual(new Set(['#2383e247']));
+  });
+
+  it('paints the native colour when the host asks for it', () => {
+    expect(css).toMatch(/:where\(\[data-blok-native-selection\]\)\s*\{\s*--blok-blue-fill-text-selection-overlay:\s*Highlight;/);
   });
 });

@@ -2,6 +2,7 @@
  * Database surfaces take Notion's measured colours (USER 2026-10-21; audit in
  * docs/plans/2026-10-09-database-notion-parity/34-colour-audit-2026-10-21.md).
  * Text that fails WCAG AA at Notion's value keeps the nearest passing step.
+ * Each part reads a token from src/styles/notion-colors.css; these resolve it.
  * jsdom has no CSS, so these read the source; the computed look is checked in a built page.
  */
 import { readFileSync } from 'node:fs';
@@ -10,6 +11,7 @@ import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TOOLTIP_MUTED_INK } from '../../../src/components/modules/toolbar/tooltip';
+import { columnAccent, HUE_ROLES, hueToken, type HueRole } from '../../../src/shared/hue-token';
 
 import { normalizeColor, resolveColor, type NotionTheme } from './helpers/notion-color';
 
@@ -18,120 +20,85 @@ const read = (file: string): string => readFileSync(resolve(__dirname, '../../..
   .replace(/\s+/g, ' ');
 
 const database = read('database.css');
-const colors = read('colors.css');
 const tokens = read('tokens.css');
-
-/** The light token block, the prefers-color-scheme dark block and the data-blok-theme dark block. */
-const blocks = (css: string): [string, string, string] => {
-  const light = css.match(/:where\(\[data-blok-interface\]\), :where\(\[data-blok-popover\]\), :where\(\[data-blok-top-layer\]:not\(\[data-blok-interface\] \*\)\) \{([^}]*)\}/);
-  const media = css.match(/:where\(:root:not\(\[data-blok-theme="light"\]\) \[data-blok-top-layer\]:not\(\[data-blok-interface\] \*\)\) \{([^}]*)\}/);
-  const attr = css.match(/:where\(\[data-blok-theme="dark"\] \[data-blok-top-layer\]:not\(\[data-blok-interface\] \*\)\) \{([^}]*)\}/);
-
-  if (light === null || media === null || attr === null) {
-    throw new Error('token blocks not found');
-  }
-
-  return [light[1], media[1], attr[1]];
-};
-
-const [dbLight, dbMedia, dbAttr] = blocks(database);
-const [colorsLight, colorsMedia, colorsAttr] = blocks(colors);
-const [notionLight, notionMedia, notionAttr] = blocks(read('notion-colors.css'));
+const notion = readFileSync(resolve(__dirname, '../../../src/styles/notion-colors.css'), 'utf8');
+const boardView = readFileSync(resolve(__dirname, '../../../src/tools/database/database-board-view.ts'), 'utf8');
 
 const value = (block: string, name: string): string | undefined =>
   block.match(new RegExp(`${name}: ([^;]+);`))?.[1].trim();
 
-/** A token's light value and its value in both dark blocks (dark falls back to light when unset). */
-const themed = (name: string): { light: string | undefined; dark: string | undefined; attr: string | undefined } => {
-  const light = value(dbLight, name);
-
-  return { light, dark: value(dbMedia, name) ?? light, attr: value(dbAttr, name) ?? light };
-};
-
-/** Rules outside the three token blocks. */
-const rules = database
-  .replace(/:where\(\[data-blok-interface\]\), :where\(\[data-blok-popover\]\), :where\(\[data-blok-top-layer\]\) \{[^}]*\}/, '')
-  .replace(/:where\(:root:not\(\[data-blok-theme="light"\]\) \[data-blok-interface\]\), :where\(:root:not\(\[data-blok-theme="light"\]\) \[data-blok-popover\]\), :where\(:root:not\(\[data-blok-theme="light"\]\) \[data-blok-top-layer\]\) \{[^}]*\}/, '')
-  .replace(/:where\(\[data-blok-theme="dark"\] \[data-blok-interface\]\), :where\(\[data-blok-theme="dark"\] \[data-blok-popover\]\), :where\(\[data-blok-theme="dark"\] \[data-blok-top-layer\]:not\(\[data-blok-interface\] \*\)\) \{[^}]*\}/, '');
-
 const ruleBody = (selector: string): string =>
-  [ ...rules.matchAll(/(?<=^|[{}])\s*([^{}@]+?)\s*\{([^{}]*)\}/g) ]
+  [ ...database.matchAll(/(?<=^|[{}])\s*([^{}@]+?)\s*\{([^{}]*)\}/g) ]
     .filter((rule) => rule[1].split(/,(?![^(]*\))/).map((part) => part.trim()).includes(selector))
     .map((rule) => rule[2])
     .join(';');
 
 type Theme = 'light' | 'media' | 'attr';
 
-const THEMES: Record<Theme, string[]> = {
-  light: [colorsLight, notionLight],
-  media: [colorsMedia, notionMedia],
-  attr: [colorsAttr, notionAttr],
-};
-
-const DB_BLOCKS: Record<Theme, string> = { light: dbLight, media: dbMedia, attr: dbAttr };
-const NOTION_BLOCKS: Record<Theme, string> = { light: notionLight, media: notionMedia, attr: notionAttr };
 const NOTION_THEME: Record<Theme, NotionTheme> = { light: 'light', media: 'system-dark', attr: 'dark' };
 
-/** A database token's raw value in one theme, following database var()s. An unset dark token keeps its light value. */
-const dbRaw = (theme: Theme, name: string): string => {
-  const found = value(DB_BLOCKS[theme], name) ?? value(dbLight, name);
+/** notion-colors.css theme blocks: light, system dark, forced dark. */
+const NOTION_BLOCKS: Record<Theme, string> = (() => {
+  const media = notion.indexOf('@media (prefers-color-scheme: dark)');
+  const forced = notion.indexOf(':where([data-blok-theme="dark"]');
+  const contrast = notion.indexOf(':where(:root[data-blok-theme="light"][data-blok-contrast="high"]');
+
+  return { light: notion.slice(0, media), media: notion.slice(media, forced), attr: notion.slice(forced, contrast) };
+})();
+
+/** A token's colour in one theme. */
+const color = (theme: Theme, name: string): string => resolveColor(`var(${name})`, NOTION_THEME[theme]);
+
+/** A token's colour in light, system dark and forced dark. */
+const themed = (name: string): { light: string; dark: string; attr: string } =>
+  ({ light: color('light', name), dark: color('media', name), attr: color('attr', name) });
+
+/** A shadow token's raw value in one theme. */
+const shadow = (theme: Theme, name: string): string => {
+  const found = value(NOTION_BLOCKS[theme], name);
 
   if (found === undefined) {
-    throw new Error(`${name} is not declared in database.css`);
-  }
-
-  const ref = found.match(/^var\((--blok-database-[\w-]+)\)$/);
-
-  return ref === null ? found : dbRaw(theme, ref[1]);
-};
-
-/** A database token's colour in one theme, resolved through notion-colors.css. */
-const dbColor = (theme: Theme, name: string): string => resolveColor(dbRaw(theme, name), NOTION_THEME[theme]);
-
-const themedColor = (name: string): { light: string; dark: string; attr: string } =>
-  ({ light: dbColor('light', name), dark: dbColor('media', name), attr: dbColor('attr', name) });
-
-/** A database shadow token in one theme, with a Notion shadow token looked up in notion-colors.css. */
-const dbShadow = (theme: Theme, name: string): string => {
-  const raw = dbRaw(theme, name);
-  const ref = raw.match(/^var\((--blok-[\w-]+)\)$/);
-
-  if (ref === null) {
-    return raw;
-  }
-
-  const found = value(NOTION_BLOCKS[theme], ref[1]);
-
-  if (found === undefined) {
-    throw new Error(`${ref[1]} is not declared in notion-colors.css`);
+    throw new Error(`${name} is not declared in notion-colors.css`);
   }
 
   return found;
 };
 
-/** A token's colour in one theme, following var() into notion-colors.css. An unset dark token keeps its light value. */
-const resolved = (theme: Theme, name: string): string => {
-  const found = [...THEMES[theme], ...THEMES.light]
-    .map((block) => value(block, name))
-    .find((v) => v !== undefined);
+/** The first token a declaration reads. */
+const tokenIn = (body: string, property: string): string =>
+  body.match(new RegExp(`(?:^|[;\\s])${property}: [^;]*?var\\((--blok-[\\w-]+)`))?.[1] ?? '';
 
-  if (found === undefined) {
-    throw new Error(`${name} is not declared`);
-  }
+/** The token board-view.ts gives a coloured column's channel, e.g. `--_blok-group-accent` -> `text-accent`. */
+const groupRole = (channel: string): string => {
+  // The tint is computed once into `tint`, which the light card hover reuses.
+  const set = channel === 'tint' ? 'const tint = ' : `'--_blok-group-${channel}', `;
 
-  const ref = found.match(/^var\((--[\w-]+)\)$/);
-
-  if (ref !== null) {
-    return resolved(theme, ref[1]);
-  }
-
-  const hex = found.match(/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
-
-  return hex === null ? found : `rgb(${hex.slice(1).map((h) => parseInt(h, 16)).join(', ')})`;
+  return boardView.match(new RegExp(`${set}hueToken\\(c, (?:c === 'default' \\? '[\\w-]+' : )?'([\\w-]+)'\\)`))?.[1] ?? '';
 };
 
+const asRole = (role: string): HueRole => {
+  const found = HUE_ROLES.find((candidate) => candidate === role);
+
+  if (found === undefined) {
+    throw new Error(`board-view.ts sets no hue role "${role}"`);
+  }
+
+  return found;
+};
+
+/** The token a coloured column paints a channel with; the accent comes from columnAccent. */
+const groupToken = (hue: string, channel: string): string =>
+  (channel === 'accent' ? columnAccent(hue) : hueToken(hue, asRole(groupRole(channel)))).slice(4, -1);
+
+/** The lightness step board-view.ts gives a coloured card's hover. */
+const groupHoverStep = (): number => Number(boardView.match(/'--_blok-group-card-hover-dark', `hsl\(from \$\{hueToken\(c, 'fill-raised'\)\} h s calc\(l \+ var\(--blok-hover-dir\) \* var\(--blok-hover-mult\) \* ([\d.]+)\)/)?.[1]);
+
+/** The lightness step a rule's `hsl(from var(--x) ... * N)` hover takes. */
+const ruleStep = (body: string, property: string): number =>
+  Number(body.match(new RegExp(`${property}: [^;]*calc\\(l \\+ var\\(--blok-hover-dir\\) \\* var\\(--blok-hover-mult\\) \\* ([\\d.]+)\\)`))?.[1]);
+
 const channels = (css: string): number[] => {
-  const match = css.match(/rgba?\(([^)]+)\)/);
+  const match = normalizeColor(css).match(/rgba?\(([^)]+)\)/);
 
   if (match === null) {
     throw new Error(`not an rgb colour: ${css}`);
@@ -141,24 +108,24 @@ const channels = (css: string): number[] => {
 };
 
 /** A colour as 8-bit channels. Notion's hex tokens cannot hold 0.03 exactly, so 0.031 and 0.03 are one byte. */
-const bytes = (color: string): string => {
-  const [r, g, b, a = 1] = channels(normalizeColor(color));
+const bytes = (css: string): string => {
+  const [r, g, b, a = 1] = channels(css);
 
   return `${r}, ${g}, ${b}, ${Math.round(a * 255)}`;
 };
 
 /** Shadow layers in order, as `x y blur spread | colour bytes`. */
-const shadowLayers = (shadow: string): string[] =>
-  shadow.split(/,(?![^(]*\))/).map((layer) => {
-    const color = layer.match(/rgba?\([^)]+\)|#[0-9a-f]+/i)?.[0];
+const shadowLayers = (layers: string): string[] =>
+  layers.split(/,(?![^(]*\))/).map((layer) => {
+    const found = layer.match(/rgba?\([^)]+\)|#[0-9a-f]+/i)?.[0];
 
-    if (color === undefined) {
+    if (found === undefined) {
       throw new Error(`no colour in shadow layer: ${layer}`);
     }
 
-    const lengths = layer.replace(color, '').trim().split(/\s+/).map((length) => (length === '0px' ? '0' : length));
+    const lengths = layer.replace(found, '').trim().split(/\s+/).map((length) => (length === '0px' ? '0' : length));
 
-    return `${[...lengths, '0', '0', '0', '0'].slice(0, 4).join(' ')} | ${bytes(color)}`;
+    return `${[...lengths, '0', '0', '0', '0'].slice(0, 4).join(' ')} | ${bytes(found)}`;
   });
 
 const linear = (c: number): number => {
@@ -183,8 +150,33 @@ const contrast = (ink: string, surface: number[]): number => {
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 };
 
+/** `hsl(from <rgb> h s calc(l + step))`, as the browser computes it. */
+const shiftLightness = ([r, g, b]: number[], step: number): number[] => {
+  const [rn, gn, bn] = [r, g, b].map((c) => c / 255);
+  const max = Math.max(rn, gn, bn);
+  const min = Math.min(rn, gn, bn);
+  const l = (max + min) / 2;
+  const d = max - min;
+  const sat = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  const hue = d === 0 ? 0 : max === rn ? ((gn - bn) / d + 6) % 6 : max === gn ? (bn - rn) / d + 2 : (rn - gn) / d + 4;
+  const nl = Math.min(1, Math.max(0, l + step / 100));
+  const c = (1 - Math.abs(2 * nl - 1)) * sat;
+  const x = c * (1 - Math.abs((hue % 2) - 1));
+  const m = nl - c / 2;
+  const [r1, g1, b1] = [[c, x, 0], [x, c, 0], [0, c, x], [0, x, c], [x, 0, c], [c, 0, x]][Math.floor(hue) % 6];
+
+  return [r1, g1, b1].map((v) => Math.round((v + m) * 255));
+};
+
+/** A token's hover: `step` lightness points toward contrast (darker in light, lighter in dark). */
+const hovered = (theme: Theme, name: string, step: number): number[] =>
+  shiftLightness(channels(color(theme, name)), theme === 'light' ? -step : step);
+
+/** Each channel within 1 of the measured colour. */
+const near = (actual: number[], measured: number[]): boolean => actual.every((c, i) => Math.abs(c - measured[i]) <= 1);
+
 const WHITE = [255, 255, 255];
-/** Blok's dark page #191919, and #1d1d1c, which hosts can keep by setting --blok-bg-primary. Inks must pass on both. */
+/** Blok's dark page #191919, and #1d1d1c, which hosts can keep by setting their own page fill. Inks must pass on both. */
 const DARK_PAGES = [[25, 25, 25], [29, 29, 28]];
 const LIGHT_HOVER = over([33, 27, 23, 0.051], WHITE);
 const DARK_PAGE = [25, 25, 25];
@@ -195,13 +187,17 @@ beforeEach(() => vi.clearAllMocks());
 afterEach(() => vi.restoreAllMocks());
 
 describe('tooltips take Notion\'s look in both themes (research/26 §5, research/31 §1)', () => {
+  const tooltip = readFileSync(resolve(__dirname, '../../../src/components/utils/tooltip.ts'), 'utf8');
+
   it.each<[string, Theme]>([
     ['light', 'light'],
     ['dark (media)', 'media'],
     ['dark (attribute)', 'attr'],
   ])('%s: bg rgb(44, 44, 43), ink rgb(240, 239, 237)', (_label, theme) => {
-    expect(resolved(theme, '--blok-tooltip-bg')).toBe('rgb(44, 44, 43)');
-    expect(resolved(theme, '--blok-tooltip-font')).toBe('rgb(240, 239, 237)');
+    expect(tooltip).toContain('bg-fill-accent');
+    expect(tooltip).toContain('text-text-on-accent');
+    expect(color(theme, '--blok-fill-accent')).toBe('rgb(44, 44, 43)');
+    expect(color(theme, '--blok-text-on-accent')).toBe('rgb(240, 239, 237)');
   });
 
   it('the tooltip shadow is Notion\'s soft drop plus a 5% inner ring', () => {
@@ -209,23 +205,27 @@ describe('tooltips take Notion\'s look in both themes (research/26 §5, research
   });
 
   it('a hint\'s highlighted word uses the tooltip ink, and the lightbox shortcut the second-line ink', () => {
-    const tooltip = readFileSync(resolve(__dirname, '../../../src/components/modules/toolbar/tooltip.ts'), 'utf8');
+    const hint = readFileSync(resolve(__dirname, '../../../src/components/modules/toolbar/tooltip.ts'), 'utf8');
+    const ui = readFileSync(resolve(__dirname, '../../../src/tools/image/ui.ts'), 'utf8');
 
-    expect(tooltip).toContain("span.style.color = 'var(--blok-tooltip-font)';");
-    expect(value(colorsLight, '--blok-image-lightbox-shortcut-fg')).toBe('rgb(173, 169, 163)');
+    expect(hint).toContain("span.style.color = 'var(--blok-text-on-accent)';");
+    // The lightbox tooltip is kept dark, so its soft ink is the dark one.
+    expect(read('image.css')).toContain('.blok-image-lightbox-tooltip__shortcut { color: var(--blok-text-soft);');
+    expect(ui).toContain("root.setAttribute(DATA_ATTR.themeScope, 'dark');");
+    expect(color('attr', '--blok-text-soft')).toBe('rgb(173, 169, 163)');
   });
 
   it('the toolbox preview card, Notion\'s slash-menu hint, writes in the tooltip ink', () => {
     const preview = read('block-preview.css');
 
-    expect(preview).toContain("[data-blok-interface='block-preview'] [data-blok-preview-card] { padding: var(--blok-preview-card-pad); border-radius: var(--blok-radius-surface); background: var(--blok-tooltip-bg); color: var(--blok-tooltip-font);");
+    expect(preview).toContain("[data-blok-interface='block-preview'] [data-blok-preview-card] { padding: var(--blok-preview-card-pad); border-radius: var(--blok-radius-surface); background: var(--blok-fill-accent); color: var(--blok-text-on-accent);");
   });
 
   it('a hint\'s second line is Notion\'s inverse secondary ink', () => {
     expect(TOOLTIP_MUTED_INK).toBe('var(--blok-text-on-accent-soft)');
 
     for (const theme of ['light', 'media', 'attr'] as const) {
-      const ink = resolved(theme, '--blok-text-on-accent-soft');
+      const ink = color(theme, '--blok-text-on-accent-soft');
 
       expect(ink).toBe('rgb(173, 169, 163)');
       expect(contrast(ink, [44, 44, 43])).toBeGreaterThanOrEqual(4.5);
@@ -235,251 +235,185 @@ describe('tooltips take Notion\'s look in both themes (research/26 §5, research
 
 describe('database inks', () => {
   it('primary ink is Notion\'s in both themes', () => {
-    expect(themedColor('--blok-database-ink')).toEqual({ light: 'rgb(44, 44, 43)', dark: 'rgb(240, 239, 237)', attr: 'rgb(240, 239, 237)' });
+    expect(themed('--blok-text')).toEqual({ light: 'rgb(44, 44, 43)', dark: 'rgb(240, 239, 237)', attr: 'rgb(240, 239, 237)' });
   });
 
   it('secondary ink: Notion\'s 125,122,117 is 4.27:1 in light, so the AA step; dark is Notion\'s', () => {
     expect(contrast('rgb(125, 122, 117)', WHITE)).toBeLessThan(4.5);
-    expect(themed('--blok-database-ink-secondary')).toEqual({ light: 'rgb(114, 111, 106)', dark: 'rgb(173, 169, 163)', attr: 'rgb(173, 169, 163)' });
+    expect(themed('--blok-text-soft')).toEqual({ light: 'rgb(107, 106, 101)', dark: 'rgb(173, 169, 163)', attr: 'rgb(173, 169, 163)' });
   });
 
   it('tertiary ink fails AA at Notion\'s value in both themes, so both take the AA step', () => {
     expect(contrast('rgb(161, 158, 153)', WHITE)).toBeLessThan(4.5);
     expect(contrast('rgb(125, 122, 117)', DARK_PAGE)).toBeLessThan(4.5);
-    expect(themed('--blok-database-ink-tertiary')).toEqual({ light: 'rgb(114, 111, 106)', dark: 'rgb(143, 140, 135)', attr: 'rgb(143, 140, 135)' });
+    expect(themed('--blok-text-faint')).toEqual({ light: 'rgb(112, 111, 108)', dark: 'rgb(155, 154, 151)', attr: 'rgb(155, 154, 151)' });
   });
 
   it('every step passes AA on the worst surface it sits on', () => {
-    expect(contrast('rgb(114, 111, 106)', LIGHT_HOVER)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('rgb(143, 140, 135)', DARK_CARD_HOVER)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('rgb(143, 140, 135)', DARK_MENU)).toBeGreaterThanOrEqual(4.5);
+    for (const name of ['--blok-text-soft', '--blok-text-faint']) {
+      expect(contrast(color('light', name), LIGHT_HOVER)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(color('media', name), DARK_CARD_HOVER)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(color('media', name), DARK_MENU)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it('hover fill is Notion\'s 0.051 in light and 0.055 white in dark', () => {
-    expect(themedColor('--blok-database-hover-bg')).toEqual({ light: 'rgba(33, 27, 23, 0.051)', dark: 'rgba(255, 255, 255, 0.055)', attr: 'rgba(255, 255, 255, 0.055)' });
+    expect(themed('--blok-fill-hover-overlay')).toEqual({ light: 'rgba(33, 27, 23, 0.051)', dark: 'rgba(255, 255, 255, 0.055)', attr: 'rgba(255, 255, 255, 0.055)' });
   });
 
-  it('the database title is inked inline in the database ink, not the core primary (black)', () => {
+  it('the database title is inked inline in the primary ink', () => {
     const tool = readFileSync(resolve(__dirname, '../../../src/tools/database/index.ts'), 'utf8');
 
-    expect(tool).toContain("titleEl.style.color = 'var(--blok-database-ink)';");
-    expect(tool).not.toContain('var(--blok-text-primary)');
+    expect(tool).toContain("titleEl.style.color = 'var(--blok-text)';");
   });
 
-  it('the database root paints its text in the database ink, so cards, list rows and titles inherit it', () => {
-    expect(ruleBody('[data-blok-database-wrapper]')).toContain('color: var(--blok-database-ink)');
-  });
-
-  it.each([
-    '--blok-text-primary',
-    '--blok-text-secondary',
-    '--blok-text-tertiary',
-    '--blok-item-hover-bg',
-    '--blok-popover-border',
-    '--blok-accent',
-    '--blok-text-on-dark',
-    '--blok-toggle-on-bg',
-    '--blok-border-primary',
-    '--blok-bg-hover',
-  ])('no database rule paints with the core %s (it is not Notion\'s value)', (token) => {
-    expect(database).not.toMatch(new RegExp(`var\\(${token}[,)]`));
+  it('the database root paints its text in the primary ink, so cards, list rows and titles inherit it', () => {
+    expect(ruleBody('[data-blok-database-wrapper]')).toContain('color: var(--blok-text)');
   });
 });
 
-describe('database menus built on the shared popover (research/08:267, research/21 §1a)', () => {
-  const MENU = "[data-blok-popover][data-blok-popover-custom-class~='blok-database-menu']";
-
-  it('re-set the core popover tokens to Notion\'s menu shadow, inks and hover fill', () => {
-    const body = ruleBody(MENU);
-
-    expect(body).toContain('--blok-popover-box-shadow: var(--blok-database-cell-editor-shadow)');
-    expect(body).toContain('--blok-text-primary: var(--blok-database-ink)');
-    expect(body).toContain('--blok-text-secondary: var(--blok-database-ink-secondary)');
-    expect(body).toContain('--blok-icon-active-text: var(--blok-database-ink)');
-  });
-
-  // A literal per theme: the selected-state law rejects a token that aliases an alias.
-  it('re-set the hover fill to Notion\'s, light and both dark shapes', () => {
-    const dark = /\[data-blok-theme="dark"\] \[data-blok-popover\]\[data-blok-popover-custom-class~='blok-database-menu'\][^{]*\{([^}]*)\}/;
-    const media = /:root:not\(\[data-blok-theme="light"\]\) \[data-blok-popover\]\[data-blok-popover-custom-class~='blok-database-menu'\][^{]*\{([^}]*)\}/;
-
-    expect(ruleBody(MENU)).toContain('--blok-item-hover-bg: rgba(33, 27, 23, 0.051)');
-    expect(rules.match(media)?.[1]).toContain('--blok-item-hover-bg: rgba(255, 255, 255, 0.055)');
-    expect(rules.match(dark)?.[1]).toContain('--blok-item-hover-bg: rgba(255, 255, 255, 0.055)');
-  });
-});
-
-describe('text tokens that held a failing Notion value take the AA step', () => {
+describe('text that held a failing Notion value takes the AA step', () => {
   it.each([
-    ['--blok-database-table-header-text', '--blok-database-ink-secondary'],
-    ['--blok-database-table-calc-value', '--blok-database-ink-secondary'],
-    ['--blok-database-tab-text', '--blok-database-ink-secondary'],
-    ['--blok-database-peek-label', '--blok-database-ink-secondary'],
-    ['--blok-database-gallery-preview-text', '--blok-database-ink-secondary'],
-    ['--blok-database-table-muted-text', '--blok-database-ink-tertiary'],
-    ['--blok-database-calendar-muted-text', '--blok-database-ink-tertiary'],
-    ['--blok-database-timeline-muted-text', '--blok-database-ink-tertiary'],
-    ['--blok-database-gallery-muted-text', '--blok-database-ink-tertiary'],
-  ])('light %s takes the AA step %s', (name, step) => {
-    expect(themed(name).light).toBe(`var(${step})`);
-  });
-
-  it.each([
-    '--blok-database-table-muted-text',
-    '--blok-database-calendar-muted-text',
-    '--blok-database-timeline-muted-text',
-    '--blok-database-gallery-muted-text',
-    '--blok-database-cell-empty-text',
-    '--blok-database-filter-add-text',
-    '--blok-database-panel-value-text',
-  ])('%s takes the dark tertiary step', (name) => {
-    const { dark, attr } = themed(name);
-
-    expect(dark).toBe('var(--blok-database-ink-tertiary)');
-    expect(attr).toBe('var(--blok-database-ink-tertiary)');
+    ['[data-blok-database-table-column-header]', '--blok-text-soft'],
+    ['[data-blok-database-place-card] [data-blok-database-place-card-address]', '--blok-text-soft'],
+    ['[data-blok-database-layout-section-empty]', '--blok-text-faint'],
+    ['[data-blok-database-timeline-empty]', '--blok-text-faint'],
+    ['[data-blok-database-drawer-prop-placeholder]', '--blok-text-faint'],
+  ])('%s takes the AA step %s', (selector, step) => {
+    expect(tokenIn(ruleBody(selector), 'color')).toBe(step);
   });
 
   // notion-spec-2 §21.9: calendar card values are 12/18 ink. calendar-card.png: the email, date and phone glyphs are rgb(44, 44, 43).
-  it('calendar event values take the database ink', () => {
-    expect(ruleBody('[data-blok-database-calendar-event-property]')).toContain('color: var(--blok-database-ink)');
-    expect(themed('--blok-database-calendar-event-muted-text')).toEqual({ light: undefined, dark: undefined, attr: undefined });
+  it('calendar event values take the primary ink', () => {
+    expect(ruleBody('[data-blok-database-calendar-event-property]')).toContain('color: var(--blok-text)');
   });
 
   it('the form respondent chip takes Notion\'s dark fill (research/36 §13); light is unmeasured', () => {
-    expect(themed('--blok-database-form-respondent-bg')).toEqual({ light: 'var(--blok-database-column-bg)', dark: 'rgba(255, 255, 255, 0.03)', attr: 'rgba(255, 255, 255, 0.03)' });
-    expect(ruleBody('[data-blok-database-form-respondent]')).toContain('background-color: var(--blok-database-form-respondent-bg)');
-    expect(ruleBody('[data-blok-database-form-anonymous]')).toContain('background-color: var(--blok-database-column-bg)');
+    expect(ruleBody('[data-blok-database-form-respondent]')).toContain('background-color: var(--blok-fill-soft-overlay)');
+    expect(ruleBody('[data-blok-database-form-anonymous]')).toContain('background-color: var(--blok-fill-soft-overlay)');
+    for (const theme of ['media', 'attr'] as const) {
+      expect(near(over(channels(color(theme, '--blok-fill-soft-overlay')), DARK_PAGE), over([255, 255, 255, 0.03], DARK_PAGE))).toBe(true);
+    }
   });
 
-  it('reminder dates keep Notion\'s blue hue at the nearest passing step', () => {
+  it('reminder dates keep Notion\'s blue hue at a passing step', () => {
+    const ink = tokenIn(ruleBody('[data-blok-database-cell="date"][data-reminder]'), 'color');
+
     expect(contrast('rgb(39, 131, 222)', WHITE)).toBeLessThan(4.5);
-    expect(themed('--blok-database-reminder-text')).toEqual({ light: 'rgb(35, 119, 211)', dark: 'rgb(41, 137, 232)', attr: 'rgb(41, 137, 232)' });
-    expect(contrast('rgb(35, 119, 211)', WHITE)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('rgb(41, 137, 232)', [32, 32, 32])).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(color('light', ink), WHITE)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(color('media', ink), [32, 32, 32])).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('the destructive outline button keeps Notion\'s red hue at the nearest passing step in light', () => {
+  it('the destructive outline button keeps a red at a passing step in light', () => {
     expect(contrast('rgb(229, 100, 88)', WHITE)).toBeLessThan(4.5);
-    expect(themed('--blok-database-confirm-destructive-text').light).toBe('rgb(182, 79, 70)');
-    expect(contrast('rgb(182, 79, 70)', LIGHT_HOVER)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('rgb(229, 100, 88)', DARK_MENU)).toBeGreaterThanOrEqual(4.5);
-  });
-
-  it('dark unselected structure tile labels take the step (Notion\'s 90,90,90 is 2.5:1)', () => {
-    expect(themed('--blok-database-builder-tile-text').dark).toBe('var(--blok-database-ink-tertiary)');
+    expect(contrast(color('light', '--blok-red-text-destructive'), LIGHT_HOVER)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(color('media', '--blok-red-text-destructive'), DARK_MENU)).toBeGreaterThanOrEqual(4.5);
   });
 });
 
 describe('fills and lines that differed from Notion', () => {
-  it('hover fills are Notion\'s 0.051 in light', () => {
-    for (const name of ['--blok-database-table-header-hover-bg', '--blok-database-tab-bg-hover', '--blok-database-card-menu-hover-bg', '--blok-database-popover-hover']) {
-      expect(dbColor('light', name)).toBe('rgba(33, 27, 23, 0.051)');
+  it('hover fills are Notion\'s 0.051 in light and 0.055 in dark', () => {
+    for (const selector of ['[data-blok-database-view-toolbar] > button:hover', '[data-blok-database-place-view] [data-blok-database-place-clear]:hover']) {
+      expect(tokenIn(ruleBody(selector), 'background-color')).toBe('--blok-fill-row-hover-overlay');
     }
-    expect(dbColor('media', '--blok-database-popover-hover')).toBe('rgba(255, 255, 255, 0.055)');
-    expect(dbColor('attr', '--blok-database-popover-hover')).toBe('rgba(255, 255, 255, 0.055)');
+    expect(color('light', '--blok-fill-row-hover-overlay')).toBe('rgba(33, 27, 23, 0.051)');
+    expect(color('attr', '--blok-fill-row-hover-overlay')).toBe('rgba(255, 255, 255, 0.055)');
   });
 
   it('a checked checkbox is Notion\'s blue in both themes (research/07:75, 07:223)', () => {
-    expect(themedColor('--blok-database-checkbox-checked-bg')).toEqual({ light: 'rgb(39, 131, 222)', dark: 'rgb(39, 131, 222)', attr: 'rgb(39, 131, 222)' });
-    expect(ruleBody('[data-blok-database-checkbox][data-state="checked"]')).toContain('background-color: var(--blok-database-checkbox-checked-bg)');
+    expect(ruleBody('[data-blok-database-checkbox][data-state="checked"]')).toContain('background-color: var(--blok-blue-fill-accent)');
+    expect(themed('--blok-blue-fill-accent')).toEqual({ light: 'rgb(39, 131, 222)', dark: 'rgb(39, 131, 222)', attr: 'rgb(39, 131, 222)' });
   });
 
   it('a switch that is on is Notion\'s blue (research/08:109)', () => {
-    expect(themed('--blok-database-switch-on-bg').light).toBe('rgb(39, 131, 222)');
+    expect(color('light', '--blok-blue-fill-switch')).toBe('rgb(39, 131, 222)');
+  });
+
+  it('board: coloured columns take their tint and card ring from the hue\'s page overlay and soft line', () => {
+    expect(groupRole('tint')).toBe('fill-page-overlay');
+    expect(groupRole('ring')).toBe('line-soft-overlay');
   });
 
   it('board: light blue and green columns use the measured tint and card ring (research/21 §1f)', () => {
-    expect(dbColor('light', '--blok-database-column-blue-bg')).toBe('rgba(0, 128, 213, 0.047)');
-    expect(dbColor('light', '--blok-database-column-blue-ring')).toBe('rgba(0, 124, 215, 0.094)');
-    expect(dbColor('light', '--blok-database-column-green-bg')).toBe('rgba(3, 87, 31, 0.035)');
-    expect(dbColor('light', '--blok-database-column-green-ring')).toBe('rgba(0, 100, 45, 0.09)');
+    expect(bytes(color('light', groupToken('blue', 'tint')))).toBe(bytes('rgba(0, 128, 213, 0.047)'));
+    expect(bytes(color('light', groupToken('blue', 'ring')))).toBe(bytes('rgba(0, 124, 215, 0.094)'));
+    expect(bytes(color('light', groupToken('green', 'tint')))).toBe(bytes('rgba(3, 87, 31, 0.035)'));
+    expect(bytes(color('light', groupToken('green', 'ring')))).toBe(bytes('rgba(0, 100, 45, 0.09)'));
   });
 
-  it('board: Notion\'s blue and green counts fail AA on their light tint, so they keep the pill text', () => {
+  it('board: Notion\'s blue and green counts fail AA on their light tint', () => {
     expect(contrast('rgb(39, 131, 222)', over([0, 128, 213, 0.047], WHITE))).toBeLessThan(4.5);
     expect(contrast('rgb(70, 161, 113)', over([3, 87, 31, 0.035], WHITE))).toBeLessThan(4.5);
   });
 
-  // findings-board B21: the nearest AA step of Notion's hue, on the tint and under both hover fills ("+ New page", count, header buttons).
-  it('board: the blue and green counts are Notion\'s hue darkened to the nearest AA step', () => {
-    const blueTint = over([0, 128, 213, 0.047], WHITE);
-    const greenTint = over([3, 87, 31, 0.035], WHITE);
-    const fills = (tint: number[]): number[][] =>
-      [tint, over([55, 53, 47, 0.06], tint), over([33, 27, 23, 0.051], tint)];
+  // findings-board B21: an AA step of Notion's hue, on the tint and under both hover fills ("+ New page", count, header buttons).
+  it.each(['blue', 'green'])('board: the %s count passes AA on its light tint and under both hover fills', (hue) => {
+    const tint = over(channels(color('light', groupToken(hue, 'tint'))), WHITE);
+    const fills = [tint, over([55, 53, 47, 0.06], tint), over([33, 27, 23, 0.051], tint)];
+    const ink = color('light', groupToken(hue, 'accent'));
 
-    expect(value(dbLight, '--blok-database-column-blue-accent')).toBe('rgb(33, 109, 185)');
-    expect(value(dbLight, '--blok-database-column-green-accent')).toBe('rgb(52, 120, 85)');
-    fills(blueTint).forEach((fill) => expect(contrast('rgb(33, 109, 185)', fill)).toBeGreaterThanOrEqual(4.5));
-    fills(greenTint).forEach((fill) => expect(contrast('rgb(52, 120, 85)', fill)).toBeGreaterThanOrEqual(4.5));
-    // One step lighter fails under a hover fill, so these are the nearest.
-    expect(contrast('rgb(34, 110, 187)', fills(blueTint)[1])).toBeLessThan(4.5);
-    expect(contrast('rgb(53, 122, 86)', fills(greenTint)[1])).toBeLessThan(4.5);
+    fills.forEach((fill) => expect(contrast(ink, fill), `${hue} ${ink}`).toBeGreaterThanOrEqual(4.5));
   });
 
   it('board: the default column looks like the plain (gray) column (research/08:72, 08:345, 08:347)', () => {
-    expect(value(dbLight, '--blok-database-column-default-bg')).toBe('var(--blok-database-column-bg)');
-    expect(value(dbLight, '--blok-database-column-default-ring')).toBe('var(--blok-database-card-ring)');
-    expect(value(dbLight, '--blok-database-column-default-accent')).toBe('var(--blok-database-column-accent)');
+    expect(ruleBody('[data-blok-database-column]')).toContain('background-color: var(--_blok-group-tint, var(--blok-fill-soft-overlay))');
+    expect(ruleBody('[data-blok-database-column-count]')).toContain('color: var(--_blok-group-accent, var(--blok-text-accent))');
+    expect(database).toContain('var(--_blok-group-ring, var(--blok-line-soft-overlay)) 0 0 0 1px');
   });
 
   it('board: a hovered light card takes Notion\'s 3% warm wash (research/07:134)', () => {
-    expect(value(dbLight, '--blok-database-card-bg-hover')).toBe('rgba(54, 29, 2, 0.031)');
+    // A plain column's card hovers to the soft fill in light (database.css, --_blok-group-card-hover-light).
+    expect(database).toContain('--_blok-group-card-hover-light: var(--blok-fill-soft-overlay)');
+    expect(near(over(channels(color('light', '--blok-fill-soft-overlay')), WHITE), over([54, 29, 2, 0.031], WHITE))).toBe(true);
   });
 
   it('menus: the tab overflow list uses Notion\'s menu shadow in light', () => {
-    expect(shadowLayers(dbShadow('light', '--blok-database-popover-shadow')))
+    expect(shadowLayers(shadow('light', '--blok-shadow-outline-lg')))
       .toEqual(shadowLayers('rgba(25, 25, 25, 0.05) 0 20px 24px, rgba(25, 25, 25, 0.027) 0 5px 8px, rgba(42, 28, 0, 0.07) 0 0 0 1px'));
   });
 
   it('menus: a field inside a panel is Notion\'s warm 3% fill in light (research/26 §4a)', () => {
-    expect(bytes(dbColor('light', '--blok-database-panel-input-bg'))).toBe(bytes('rgba(66, 35, 3, 0.03)'));
+    expect(bytes(color('light', '--blok-fill-soft-overlay'))).toBe(bytes('rgba(66, 35, 3, 0.03)'));
   });
 
   it('menus: the dark select editor head is Notion\'s 3% white (research/22 §4)', () => {
-    expect(themed('--blok-database-select-head-bg').dark).toBe('rgba(255, 255, 255, 0.03)');
-    expect(themed('--blok-database-select-head-bg').attr).toBe('rgba(255, 255, 255, 0.03)');
+    expect(bytes(color('media', '--blok-token-input-menu-item-fill'))).toBe(bytes('rgba(255, 255, 255, 0.03)'));
+    expect(bytes(color('attr', '--blok-token-input-menu-item-fill'))).toBe(bytes('rgba(255, 255, 255, 0.03)'));
   });
 
   it('dialogs: dark is the raised 32 surface with Notion\'s dialog shadow (research/26 §5a)', () => {
-    const shadow = 'rgb(56, 56, 54) 0 0 0 1px, rgba(25, 25, 25, 0.64) 0 24px 48px, rgba(25, 25, 25, 0.56) 0 4px 12px';
+    const dialog = 'rgb(56, 56, 54) 0 0 0 1px, rgba(25, 25, 25, 0.64) 0 24px 48px, rgba(25, 25, 25, 0.56) 0 4px 12px';
 
-    expect(dbColor('media', '--blok-database-confirm-bg')).toBe('rgb(32, 32, 32)');
-    expect(dbColor('attr', '--blok-database-confirm-bg')).toBe('rgb(32, 32, 32)');
-    expect(shadowLayers(dbShadow('media', '--blok-database-confirm-shadow'))).toEqual(shadowLayers(shadow));
-    expect(shadowLayers(dbShadow('attr', '--blok-database-confirm-shadow'))).toEqual(shadowLayers(shadow));
+    expect(color('media', '--blok-fill-raised')).toBe('rgb(32, 32, 32)');
+    expect(color('attr', '--blok-fill-raised')).toBe('rgb(32, 32, 32)');
+    expect(shadowLayers(shadow('media', '--blok-shadow-outline-scrim'))).toEqual(shadowLayers(dialog));
+    expect(shadowLayers(shadow('attr', '--blok-shadow-outline-scrim'))).toEqual(shadowLayers(dialog));
   });
 
-  it('templates: "More templates" cards use Notion\'s light border (research/26 §2)', () => {
-    expect(value(dbLight, '--blok-database-tpl-border')).toBe('rgb(230, 229, 227)');
-  });
-
-  it('form: the light answer field ring is Notion\'s (research/21 §1k)', () => {
-    expect(dbColor('light', '--blok-database-form-answer-border')).toBe('rgb(240, 239, 237)');
-  });
-
-  it('peek: the light title is Notion\'s primary ink (research/26 §1e)', () => {
-    expect(value(dbLight, '--blok-database-peek-title')).toBe('var(--blok-database-ink)');
+  it('templates and form answers use Notion\'s light lines (research/26 §2, research/21 §1k)', () => {
+    expect(color('light', '--blok-line')).toBe('rgb(230, 229, 227)');
+    expect(color('light', '--blok-line-soft')).toBe('rgb(240, 239, 237)');
   });
 
   // Both need the toolbar prefix: the toolbar's own `button` rule is more specific and painted them in primary ink.
   it('calendar prev / next chevrons are Notion\'s icon gray (research/07:171)', () => {
-    expect(ruleBody('[data-blok-database-calendar-nav] [data-blok-database-calendar-prev]')).toContain('color: var(--blok-database-calendar-nav-icon)');
+    expect(ruleBody('[data-blok-database-calendar-nav] [data-blok-database-calendar-prev]')).toContain('color: var(--blok-icon-soft)');
   });
 
   it('"Edit filters" and "No date (N)" are icon-gray words, so light takes the AA step (research/08:239, 21:139)', () => {
-    expect(ruleBody('[data-blok-database-table-edit-filters]')).toContain('color: var(--blok-database-ink-secondary)');
-    expect(ruleBody('[data-blok-database-view-toolbar] [data-blok-database-no-date-button]')).toContain('color: var(--blok-database-ink-secondary)');
+    expect(ruleBody('[data-blok-database-table-edit-filters]')).toContain('color: var(--blok-text-soft)');
+    expect(ruleBody('[data-blok-database-view-toolbar] [data-blok-database-no-date-button]')).toContain('color: var(--blok-text-soft)');
   });
 
   it('timeline zoom, "+ New" and "Show table" labels are icon-gray text at the AA step (research/07:195)', () => {
-    expect(ruleBody('[data-blok-database-timeline-toolbar] [data-blok-database-timeline-zoom]')).toContain('color: var(--blok-database-ink-secondary)');
+    expect(ruleBody('[data-blok-database-timeline-toolbar] [data-blok-database-timeline-zoom]')).toContain('color: var(--blok-text-soft)');
   });
 
   // notion-motion.md Round 114 §1 #9 (r114-n-tl-closedpanel-ink.raw): the closed » is an icon, not text, so no AA step.
   it('the closed timeline » takes Notion\'s icon ink: 142 in light, 173 in dark', () => {
     expect(ruleBody('[data-blok-database-timeline-toolbar] [data-blok-database-timeline-table-toggle]:not([aria-pressed="true"])'))
-      .toContain('color: var(--blok-database-timeline-closed-toggle-ink)');
-    expect(themed('--blok-database-timeline-closed-toggle-ink')).toEqual({ light: 'rgb(142, 139, 134)', dark: 'rgb(173, 169, 163)', attr: 'rgb(173, 169, 163)' });
+      .toContain('color: var(--blok-icon-faint)');
+    expect(themed('--blok-icon-faint')).toEqual({ light: 'rgb(142, 139, 134)', dark: 'rgb(173, 169, 163)', attr: 'rgb(173, 169, 163)' });
     // WCAG 1.4.11: an icon needs 3:1.
     expect(contrast('rgb(142, 139, 134)', WHITE)).toBeGreaterThanOrEqual(3);
   });
@@ -487,8 +421,8 @@ describe('fills and lines that differed from Notion', () => {
 
 describe('pass 2: research/33 §4 colour dump', () => {
   const both = (name: string, dark: string): void => {
-    expect(bytes(dbColor('media', name))).toBe(bytes(dark));
-    expect(bytes(dbColor('attr', name))).toBe(bytes(dark));
+    expect(bytes(color('media', name))).toBe(bytes(dark));
+    expect(bytes(color('attr', name))).toBe(bytes(dark));
   };
 
   it.each([
@@ -496,60 +430,53 @@ describe('pass 2: research/33 §4 colour dump', () => {
     ['purple', 'rgba(98, 3, 161, 0.03)', 'rgba(102, 0, 178, 0.08)', 'rgba(196, 101, 253, 0.05)', 'rgba(201, 122, 255, 0.165)'],
     ['pink', 'rgba(161, 3, 66, 0.03)', 'rgba(197, 0, 93, 0.086)', 'rgba(255, 78, 149, 0.055)', 'rgba(255, 104, 171, 0.165)'],
     ['red', 'rgba(199, 3, 3, 0.035)', 'rgba(223, 22, 0, 0.094)', 'rgba(251, 107, 107, 0.047)', 'rgba(255, 106, 94, 0.173)'],
-  ])('board: the %s column takes Notion\'s tint and card ring in both themes', (color, lightBg, lightRing, darkBg, darkRing) => {
-    expect(bytes(dbColor('light', `--blok-database-column-${color}-bg`))).toBe(bytes(lightBg));
-    expect(bytes(dbColor('light', `--blok-database-column-${color}-ring`))).toBe(bytes(lightRing));
-    both(`--blok-database-column-${color}-bg`, darkBg);
-    both(`--blok-database-column-${color}-ring`, darkRing);
+  ])('board: the %s column takes Notion\'s tint and card ring in both themes', (hue, lightBg, lightRing, darkBg, darkRing) => {
+    expect(bytes(color('light', groupToken(hue, 'tint')))).toBe(bytes(lightBg));
+    expect(bytes(color('light', groupToken(hue, 'ring')))).toBe(bytes(lightRing));
+    both(groupToken(hue, 'tint'), darkBg);
+    both(groupToken(hue, 'ring'), darkRing);
   });
 
-  it('board: the light brown card ring is Notion\'s', () => {
-    expect(dbColor('light', '--blok-database-column-brown-ring')).toBe('rgba(139, 46, 0, 0.086)');
-    both('--blok-database-column-brown-ring', 'rgba(255, 174, 122, 0.133)');
+  it('board: the brown card ring is Notion\'s', () => {
+    expect(color('light', groupToken('brown', 'ring'))).toBe('rgba(139, 46, 0, 0.086)');
+    both(groupToken('brown', 'ring'), 'rgba(255, 174, 122, 0.133)');
   });
 
   // Worst surfaces: the hovered count (tint and the 0.055 hover over each dark page) and, where measured,
   // the hovered "+ New" row, which takes the hovered card's fill (research/36 §11).
   const DARK_ADD_HOVER = (tint: number[]): number[][] => DARK_PAGES.map((page) => over([255, 255, 255, 0.055], over(tint, page)));
   const DARK_ROW_HOVER: Record<string, number[]> = { red: [73, 44, 42] };
-  const darkSurfaces = (color: string, tint: number[]): number[][] => [...DARK_ADD_HOVER(tint), ...(color in DARK_ROW_HOVER ? [DARK_ROW_HOVER[color]] : [])];
+  const darkSurfaces = (hue: string, tint: number[]): number[][] => [...DARK_ADD_HOVER(tint), ...(hue in DARK_ROW_HOVER ? [DARK_ROW_HOVER[hue]] : [])];
   const passesAll = (ink: string, surfaces: number[][]): boolean => surfaces.every((surface) => contrast(ink, surface) >= 4.5);
 
   it.each([
-    ['orange', [213, 128, 59], [186, 72, 3, 0.043], [254, 139, 71, 0.043], 'rgb(214, 129, 60)'],
-    ['purple', [181, 119, 214], [98, 3, 161, 0.03], [196, 101, 253, 0.05], 'rgb(186, 124, 219)'],
-    ['red', [229, 100, 88], [199, 3, 3, 0.035], [251, 107, 107, 0.047], 'rgb(245, 116, 104)'],
-    ['blue', [39, 131, 222], [0, 128, 213, 0.047], [41, 139, 253, 0.063], 'rgb(62, 154, 245)'],
-    ['green', [70, 161, 113], [3, 87, 31, 0.035], [83, 255, 140, 0.035], 'rgb(77, 168, 120)'],
-    ['brown', [182, 137, 101], [115, 59, 3, 0.035], [253, 158, 101, 0.05], 'rgb(187, 142, 106)'],
-    ['pink', [219, 105, 153], [161, 3, 66, 0.03], [255, 78, 149, 0.055], 'rgb(226, 112, 160)'],
-  ])('board: Notion\'s %s dot ink fails AA as a count in both themes, so dark takes the nearest step', (color, dot, lightTint, darkTint, step) => {
-    const ink = `rgb(${dot.join(', ')})`;
-    const lightAccent = value(dbLight, `--blok-database-column-${color}-accent`);
-
-    expect(contrast(ink, over(lightTint, WHITE))).toBeLessThan(4.5);
-    // Blue and green take the nearest light step (findings-board B21, tested above); the rest keep the pill text.
-    const LIGHT_STEP: Record<string, string> = { blue: 'rgb(33, 109, 185)', green: 'rgb(52, 120, 85)' };
-
-    expect(lightAccent === undefined || lightAccent === (LIGHT_STEP[color] ?? `var(--blok-database-option-${color}-text)`)).toBe(true);
-    expect(passesAll(ink, darkSurfaces(color, darkTint))).toBe(false);
-    both(`--blok-database-column-${color}-accent`, step);
-    expect(passesAll(step, darkSurfaces(color, darkTint))).toBe(true);
-    // Nearest: one channel step darker fails.
-    expect(passesAll(`rgb(${channels(step).map((c) => c - 1).join(', ')})`, darkSurfaces(color, darkTint))).toBe(false);
+    ['orange', [213, 128, 59], [254, 139, 71, 0.043]],
+    ['purple', [181, 119, 214], [196, 101, 253, 0.05]],
+    ['red', [229, 100, 88], [251, 107, 107, 0.047]],
+    ['blue', [39, 131, 222], [41, 139, 253, 0.063]],
+    ['green', [70, 161, 113], [83, 255, 140, 0.035]],
+    ['brown', [182, 137, 101], [253, 158, 101, 0.05]],
+    ['pink', [219, 105, 153], [255, 78, 149, 0.055]],
+  ])('board: Notion\'s %s dot ink fails AA as a dark count, so the count takes a passing step', (hue, dot, darkTint) => {
+    expect(passesAll(`rgb(${dot.join(', ')})`, darkSurfaces(hue, darkTint))).toBe(false);
+    for (const theme of ['media', 'attr'] as const) {
+      expect(passesAll(color(theme, groupToken(hue, 'accent')), darkSurfaces(hue, darkTint))).toBe(true);
+    }
   });
 
   it('board: dark cards in yellow and red columns take Notion\'s tinted card', () => {
-    both('--blok-database-column-yellow-card-bg', 'rgb(55, 51, 37)');
-    both('--blok-database-column-red-card-bg', 'rgb(65, 39, 37)');
-    both('--blok-database-column-yellow-card-hover-bg', 'rgb(63, 58, 42)');
-    both('--blok-database-column-red-card-hover-bg', 'rgb(73, 44, 42)');
+    expect(groupRole('card')).toBe('fill-raised');
+    both('--blok-yellow-fill-raised', 'rgb(55, 51, 37)');
+    both('--blok-red-fill-raised', 'rgb(65, 39, 37)');
+    expect(hovered('media', '--blok-yellow-fill-raised', groupHoverStep())).toEqual([63, 58, 42]);
+    expect(hovered('media', '--blok-red-fill-raised', groupHoverStep())).toEqual([73, 44, 42]);
   });
 
   it('board: a light red card hovers to Notion\'s red wash (research/36 §1.1)', () => {
-    expect(value(dbLight, '--blok-database-column-red-card-hover-bg')).toBe('rgba(186, 3, 3, 0.035)');
-    expect(dbColor('light', '--blok-database-column-red-bg')).toBe('rgba(199, 3, 3, 0.035)');
-    both('--blok-database-column-red-bg', 'rgba(251, 107, 107, 0.047)');
+    // A light card hovers to its column's tint (board-view.ts sets --_blok-group-card-hover-light to it).
+    expect(near(over(channels(color('light', groupToken('red', 'tint'))), WHITE), over([186, 3, 3, 0.035], WHITE))).toBe(true);
+    expect(color('light', groupToken('red', 'tint'))).toBe('rgba(199, 3, 3, 0.035)');
+    both(groupToken('red', 'tint'), 'rgba(251, 107, 107, 0.047)');
   });
 
   it.each([
@@ -559,22 +486,32 @@ describe('pass 2: research/33 §4 colour dump', () => {
     ['purple', 'rgb(181, 119, 214)'],
     ['pink', 'rgb(219, 105, 153)'],
     ['red', 'rgb(229, 100, 88)'],
-  ])('status: the %s dot is Notion\'s, the same in both themes', (color, dot) => {
-    expect(themedColor(`--blok-database-status-dot-${color}`)).toEqual({ light: dot, dark: dot, attr: dot });
-    expect(ruleBody(`[data-blok-database-option-pill][data-status-group][data-color="${color}"]::before`)).toContain(`background-color: var(--blok-database-status-dot-${color})`);
+  ])('status: the %s dot is Notion\'s, the same in both themes', (hue, dot) => {
+    const token = tokenIn(ruleBody(`[data-blok-database-option-pill][data-status-group][data-color="${hue}"]::before`), 'background-color');
+
+    expect(token).toBe(`--blok-${hue}-icon-accent`);
+    expect(themed(token)).toEqual({ light: dot, dark: dot, attr: dot });
   });
 
-  it('pressed: header cells and toolbar icons darken to Notion\'s pressed fill', () => {
-    expect(themed('--blok-database-pressed-bg')).toEqual({ light: 'rgba(33, 27, 23, 0.102)', dark: 'rgba(255, 255, 255, 0.11)', attr: 'rgba(255, 255, 255, 0.11)' });
-    expect(ruleBody('[data-blok-database-table-column-header]:active')).toContain('--blok-database-header-tint: var(--blok-database-pressed-bg)');
-    expect(ruleBody('[data-blok-database-view-toolbar] > button:active')).toContain('background-color: var(--blok-database-pressed-bg)');
+  it('pressed: header cells and toolbar icons darken to Notion\'s pressed fill, twice the hover', () => {
+    const pressed = (theme: Theme): string => {
+      const [r, g, b, a] = channels(color(theme, '--blok-fill-hover-overlay'));
+
+      return bytes(`rgba(${r}, ${g}, ${b}, ${a * 2})`);
+    };
+
+    expect([pressed('light'), pressed('media'), pressed('attr')]).toEqual(['rgba(33, 27, 23, 0.102)', 'rgba(255, 255, 255, 0.11)', 'rgba(255, 255, 255, 0.11)'].map(bytes));
+    expect(ruleBody('[data-blok-database-table-column-header]:active')).toContain('--_blok-database-header-tint: rgb(from var(--blok-fill-row-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)))');
+    expect(ruleBody('[data-blok-database-view-toolbar] > button:active')).toContain('background-color: rgb(from var(--blok-fill-row-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)))');
   });
 
   it('pressed: a gallery card takes Notion\'s pressed fill', () => {
-    const active = themedColor('--blok-database-gallery-card-active-bg');
+    const body = ruleBody('[data-blok-database-gallery-card]:active');
+    const step = ruleStep(body, 'background-color');
 
-    expect([active.light, active.dark, active.attr].map(bytes)).toEqual(['rgba(55, 53, 47, 0.06)', 'rgb(37, 37, 37)', 'rgb(37, 37, 37)'].map(bytes));
-    expect(ruleBody('[data-blok-database-gallery-card]:active')).toContain('background-color: var(--blok-database-gallery-card-active-bg)');
+    expect(body).toContain('background-color: hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 10) / alpha)');
+    expect(near(hovered('light', '--blok-fill-raised', step), over([55, 53, 47, 0.06], WHITE))).toBe(true);
+    expect(hovered('media', '--blok-fill-raised', step)).toEqual([37, 37, 37]);
   });
 
   it('calendar: the dark today digit is Notion\'s black, which passes AA where white does not', () => {
@@ -582,29 +519,31 @@ describe('pass 2: research/33 §4 colour dump', () => {
 
     expect(contrast('rgb(255, 255, 255)', today)).toBeLessThan(4.5);
     expect(contrast('rgb(0, 0, 0)', today)).toBeGreaterThanOrEqual(4.5);
-    expect(themed('--blok-database-calendar-day-today-text')).toEqual({ light: '#ffffff', dark: 'rgb(0, 0, 0)', attr: 'rgb(0, 0, 0)' });
-    expect(ruleBody('[data-blok-database-calendar-day][data-today] [data-blok-database-calendar-day-number]')).toContain('color: var(--blok-database-calendar-day-today-text)');
+    expect(themed('--blok-white')).toEqual({ light: 'rgb(255, 255, 255)', dark: 'rgb(0, 0, 0)', attr: 'rgb(0, 0, 0)' });
+    expect(ruleBody('[data-blok-database-calendar-day][data-today] [data-blok-database-calendar-day-number]')).toContain('color: var(--blok-white)');
   });
 
   it('row page: the line under the properties is Notion\'s divider', () => {
-    expect(themed('--blok-database-page-divider')).toEqual({ light: 'rgba(55, 53, 47, 0.09)', dark: 'rgba(255, 255, 255, 0.094)', attr: 'rgba(255, 255, 255, 0.094)' });
-    expect(ruleBody('[data-blok-database-drawer] hr')).toContain('border-top: 1px solid var(--blok-database-page-divider)');
+    expect(ruleBody('[data-blok-database-drawer] hr')).toContain('border-top: 1px solid var(--blok-line-soft-overlay)');
+    const line = themed('--blok-line-soft-overlay');
+
+    expect([line.light, line.dark, line.attr].map(bytes)).toEqual(['rgba(55, 53, 47, 0.09)', 'rgba(255, 255, 255, 0.094)', 'rgba(255, 255, 255, 0.094)'].map(bytes));
   });
 
   // Notion rings the picked tile in blue (research/33 §3.2); the no-blue law keeps Blok's ink ring.
   it('card layout: the picked tile has an ink ring, not blue, and an ink label', () => {
     const picked = ruleBody('[data-blok-database-card-layout-tile][aria-pressed="true"] [data-blok-database-card-layout-drawing]');
 
-    expect(picked).toContain('outline: 2px solid var(--blok-database-ink)');
-    expect(picked).not.toMatch(/39, 131, 222|35, 131, 226|focus-ring/);
-    expect(ruleBody('[data-blok-database-card-layout-tile][aria-pressed="true"]')).toContain('color: var(--blok-database-ink)');
+    expect(picked).toContain('outline: 2px solid var(--blok-text)');
+    expect(picked).not.toMatch(/39, 131, 222|35, 131, 226|focus|blue/);
+    expect(ruleBody('[data-blok-database-card-layout-tile][aria-pressed="true"]')).toContain('color: var(--blok-text)');
   });
 });
 
 describe('round 13: research/35 §1.1-§1.3, §1.8', () => {
   const both = (name: string, dark: string): void => {
-    expect(bytes(dbColor('media', name))).toBe(bytes(dark));
-    expect(bytes(dbColor('attr', name))).toBe(bytes(dark));
+    expect(bytes(color('media', name))).toBe(bytes(dark));
+    expect(bytes(color('attr', name))).toBe(bytes(dark));
   };
   const LIGHT_TINT = over([66, 35, 3, 0.03], WHITE);
   const DARK_TINTS = DARK_PAGES.map((page) => over([252, 252, 252, 0.03], page));
@@ -613,97 +552,101 @@ describe('round 13: research/35 §1.1-§1.3, §1.8', () => {
   // research/36 §11: a hovered gray "+ New" row is the hovered card, 50,50,49.
   const DARK_SURFACES = [...DARK_TINTS.map((tint) => over([255, 255, 255, 0.055], tint)), [50, 50, 49]];
   const passes = (ink: string, surfaces: number[][]): boolean => surfaces.every((s) => contrast(ink, s) >= 4.5);
-  const shift = (ink: string, by: number): string => `rgb(${channels(ink).map((c) => c + by).join(', ')})`;
 
   it('board: a gray column keeps the plain tint and ring', () => {
-    expect(value(dbLight, '--blok-database-column-gray-bg')).toBe('var(--blok-database-column-bg)');
-    expect(value(dbLight, '--blok-database-column-gray-ring')).toBe('var(--blok-database-card-ring)');
+    expect(themed(groupToken('gray', 'tint'))).toEqual(themed('--blok-fill-soft-overlay'));
+    expect(themed(groupToken('gray', 'ring'))).toEqual(themed('--blok-line-soft-overlay'));
   });
 
-  it('board: Notion\'s gray count 142,139,134 fails AA in both themes, so each takes the nearest passing step', () => {
+  it('board: Notion\'s gray count 142,139,134 fails AA in both themes, so the count takes a passing step', () => {
     expect(passes('rgb(142, 139, 134)', LIGHT_SURFACES)).toBe(false);
     expect(passes('rgb(142, 139, 134)', DARK_SURFACES)).toBe(false);
-
-    const light = value(dbLight, '--blok-database-column-gray-accent') ?? '';
-
-    expect(light).toBe('rgb(110, 107, 102)');
-    expect(passes(light, LIGHT_SURFACES)).toBe(true);
-    expect(passes(shift(light, 1), LIGHT_SURFACES)).toBe(false);
-    both('--blok-database-column-gray-accent', 'rgb(156, 153, 148)');
-    expect(passes('rgb(156, 153, 148)', DARK_SURFACES)).toBe(true);
-    expect(passes('rgb(155, 152, 147)', DARK_SURFACES)).toBe(false);
+    expect(passes(color('light', groupToken('gray', 'accent')), LIGHT_SURFACES)).toBe(true);
+    expect(passes(color('media', groupToken('gray', 'accent')), DARK_SURFACES)).toBe(true);
   });
 
   it('board: the default column keeps Notion\'s 95,94,89 / 188,186,182 count', () => {
-    expect(value(dbLight, '--blok-database-column-default-accent')).toBe('var(--blok-database-column-accent)');
-    expect(themedColor('--blok-database-column-accent')).toEqual({ light: 'rgb(95, 94, 89)', dark: 'rgb(188, 186, 182)', attr: 'rgb(188, 186, 182)' });
+    expect(themed('--blok-text-accent')).toEqual({ light: 'rgb(95, 94, 89)', dark: 'rgb(188, 186, 182)', attr: 'rgb(188, 186, 182)' });
   });
 
   it('board: dark gray cards are 44,44,43 and hover to 50,50,49; light gray cards stay white', () => {
-    both('--blok-database-column-gray-card-bg', 'rgb(44, 44, 43)');
-    both('--blok-database-column-gray-card-hover-bg', 'rgb(50, 50, 49)');
-    expect(value(dbLight, '--blok-database-column-gray-card-bg')).toBeUndefined();
-    expect(value(dbLight, '--blok-database-column-gray-card-hover-bg')).toBeUndefined();
+    both('--blok-gray-fill-raised', 'rgb(44, 44, 43)');
+    expect(hovered('media', '--blok-gray-fill-raised', groupHoverStep())).toEqual([50, 50, 49]);
+    expect(color('light', '--blok-gray-fill-raised')).toBe('rgb(255, 255, 255)');
   });
 
   it('board: default cards are white / 32 and hover to Notion\'s translucent wash / 38', () => {
-    expect(themed('--blok-database-card-bg-hover')).toEqual({ light: 'rgba(54, 29, 2, 0.031)', dark: 'rgb(38, 38, 38)', attr: 'rgb(38, 38, 38)' });
-    both('--blok-database-card-bg', 'rgb(32, 32, 32)');
+    const step = ruleStep(ruleBody('[data-blok-database-card]:hover'), 'background-color');
+
+    expect(themed('--blok-fill-raised')).toEqual({ light: 'rgb(255, 255, 255)', dark: 'rgb(32, 32, 32)', attr: 'rgb(32, 32, 32)' });
+    // A plain column's card hovers to the soft fill in light (database.css, --_blok-group-card-hover-light).
+    expect(database).toContain('--_blok-group-card-hover-light: var(--blok-fill-soft-overlay)');
+    expect(near(over(channels(color('light', '--blok-fill-soft-overlay')), WHITE), over([54, 29, 2, 0.031], WHITE))).toBe(true);
+    expect(hovered('media', '--blok-fill-raised', step)).toEqual([38, 38, 38]);
   });
 
   it('board: a yellow card hovers to Notion\'s yellow wash in light and 63,58,42 in dark', () => {
-    expect(value(dbLight, '--blok-database-column-yellow-card-hover-bg')).toBe('rgba(194, 164, 0, 0.063)');
-    both('--blok-database-column-yellow-card-hover-bg', 'rgb(63, 58, 42)');
+    expect(near(over(channels(color('light', groupToken('yellow', 'tint'))), WHITE), over([194, 164, 0, 0.063], WHITE))).toBe(true);
+    expect(hovered('media', '--blok-yellow-fill-raised', groupHoverStep())).toEqual([63, 58, 42]);
   });
 
   it('board: a picked card keeps its column\'s hover fill', () => {
-    expect(ruleBody('[data-blok-database-card-active]')).toContain('background-color: var(--_blok-group-card-hover, var(--blok-database-card-bg-hover))');
+    expect(ruleBody('[data-blok-database-card-active]')).toContain('background-color: var(--_blok-group-card-hover, hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 2.5) / alpha))');
   });
 
   it('toolbar: Filter and Sort hover to 0.051 / 0.055 and press to double', () => {
-    expect(ruleBody('[data-blok-database-view-toolbar] > button:hover')).toContain('background-color: var(--blok-database-table-header-hover-bg)');
-    expect(themed('--blok-database-table-header-hover-bg')).toEqual({ light: 'var(--blok-database-hover-bg)', dark: 'rgba(255, 255, 255, 0.055)', attr: 'rgba(255, 255, 255, 0.055)' });
-    expect(dbColor('light', '--blok-database-hover-bg')).toBe('rgba(33, 27, 23, 0.051)');
-    expect(ruleBody('[data-blok-database-view-toolbar] > button:active')).toContain('background-color: var(--blok-database-pressed-bg)');
+    expect(ruleBody('[data-blok-database-view-toolbar] > button:hover')).toContain('background-color: var(--blok-fill-row-hover-overlay)');
+    expect(themed('--blok-fill-hover-overlay')).toEqual({ light: 'rgba(33, 27, 23, 0.051)', dark: 'rgba(255, 255, 255, 0.055)', attr: 'rgba(255, 255, 255, 0.055)' });
+    expect(ruleBody('[data-blok-database-view-toolbar] > button:active')).toContain('background-color: rgb(from var(--blok-fill-row-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)))');
   });
 
   // Notion's blue fails AA under its words (rest 3.67, light hover 4.37, dark hover 3.15, dark pressed 2.73).
-  // Blok keeps the AA steps and Notion's direction: light darkens on hover and press, dark lightens.
+  // Blok keeps an AA step and Notion's direction: light darkens on hover and press, dark lightens.
   it('toolbar: "New" and its chevron darken on hover and press in light, lighten in dark, all AA', () => {
-    const text = themed('--blok-database-new-text').light ?? '';
-    const states = (theme: 'light' | 'dark'): number[] => ['--blok-database-new-bg', '--blok-database-new-hover-bg', '--blok-database-new-active-bg']
-      .map((name) => themed(name)[theme] ?? '')
-      .map((css) => {
-        expect(contrast(text, channels(css))).toBeGreaterThanOrEqual(4.5);
+    const button = ruleBody('[data-blok-database-new] > button');
+    const text = color('light', tokenIn(button, 'color'));
+    const fill = tokenIn(button, 'background-color');
+    // The hover function with a cap: a dark hover lightens at most the second number.
+    const cappedStep = (state: string): [number, number] => {
+      const match = ruleBody(`[data-blok-database-new] > button:${state}`)
+        .match(/calc\(l \+ min\(var\(--blok-hover-dir\) \* var\(--blok-hover-mult\) \* ([\d.]+), ([\d.]+)\)\)/);
 
-        return luminance(channels(css));
+      return [Number(match?.[1]), Number(match?.[2])];
+    };
+    const step = (theme: Theme, [own, cap]: [number, number]): number => (theme === 'light' ? own : Math.min(own, cap));
+    const [hoverStep, pressStep] = [cappedStep('hover'), cappedStep('active')];
+    const states = (theme: Theme): number[] => [channels(color(theme, fill)), hovered(theme, fill, step(theme, hoverStep)), hovered(theme, fill, step(theme, pressStep))]
+      .map((rgb) => {
+        expect(contrast(text, rgb)).toBeGreaterThanOrEqual(4.5);
+
+        return luminance(rgb);
       });
 
-    expect(contrast(text, [31, 118, 204])).toBeLessThan(4.5);
-    expect(themed('--blok-database-new-active-bg')).toEqual({ light: 'rgb(21, 85, 153)', dark: 'rgb(36, 115, 201)', attr: 'rgb(36, 115, 201)' });
+    // Notion's own words, rgb(243, 249, 253), on its blue.
+    expect(contrast('rgb(243, 249, 253)', [31, 118, 204])).toBeLessThan(4.5);
 
     const [lightRest, lightHover, lightPressed] = states('light');
-    const [darkRest, darkHover, darkPressed] = states('dark');
+    const [darkRest, darkHover, darkPressed] = states('media');
 
     expect(lightHover).toBeLessThan(lightRest);
     expect(lightPressed).toBeLessThan(lightHover);
     expect(darkHover).toBeGreaterThan(darkRest);
     expect(darkPressed).toBeGreaterThanOrEqual(darkHover);
-    expect(ruleBody('[data-blok-database-new] > button:active')).toContain('background-color: var(--blok-database-new-active-bg)');
+    expect(ruleBody('[data-blok-database-new] > button:active')).toContain('background-color: hsl(from var(--blok-blue-fill-button) h s calc(l + min(var(--blok-hover-dir) * var(--blok-hover-mult) * 10, 2.5)) / alpha)');
   });
 
   const MORE = "[data-blok-popover][data-blok-popover-custom-class~='blok-database-menu'] [data-blok-popover-item-more]";
 
   it('template "…": Notion\'s icon gray glyph (a non-text 3:1 icon), the menu hover fill, double when pressed', () => {
-    expect(ruleBody(MORE)).toContain('color: var(--blok-database-table-header-icon)');
-    expect(themed('--blok-database-table-header-icon')).toEqual({ light: 'rgb(142, 139, 134)', dark: 'rgb(173, 169, 163)', attr: 'rgb(173, 169, 163)' });
+    expect(ruleBody(MORE)).toContain('color: var(--blok-icon-soft)');
+    expect(themed('--blok-icon-soft')).toEqual({ light: 'rgb(142, 139, 134)', dark: 'rgb(173, 169, 163)', attr: 'rgb(173, 169, 163)' });
     expect(contrast('rgb(142, 139, 134)', WHITE)).toBeGreaterThanOrEqual(3);
-    expect(ruleBody(`${MORE}:active`)).toContain('background-color: var(--blok-database-pressed-bg)');
+    expect(ruleBody(`${MORE}:active`)).toContain('background-color: rgb(from var(--blok-fill-row-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)))');
   });
 
   it('template "…": keeps its hover fill while its submenu is open', () => {
     expect(ruleBody("[data-blok-popover][data-blok-popover-custom-class~='blok-database-menu'] [aria-expanded=\"true\"] > [data-blok-popover-item-more]"))
-      .toContain('background-color: var(--blok-database-hover-bg)');
+      .toContain('background-color: var(--blok-fill-hover-overlay)');
   });
 
   // The shared menu rule sizes the rows (CLAUDE.md "Menu geometry mantra"); a fork here would win over it.
@@ -718,8 +661,8 @@ describe('round 13: research/35 §1.1-§1.3, §1.8', () => {
   it('"New template" is gray: secondary text, gray plus', () => {
     const ADD = "[data-blok-database-template-menu] [data-blok-item-name='template-add']";
 
-    expect(ruleBody(ADD)).toContain('color: var(--blok-database-ink-secondary)');
-    expect(ruleBody(`${ADD} [data-blok-popover-item-icon]`)).toContain('color: var(--blok-database-table-header-icon)');
+    expect(ruleBody(ADD)).toContain('color: var(--blok-text-soft)');
+    expect(ruleBody(`${ADD} [data-blok-popover-item-icon]`)).toContain('color: var(--blok-icon-soft)');
   });
 
   // r27-newchev-anat.raw: the text is 14px 400 on a 16.8 line.
@@ -736,23 +679,25 @@ describe('research/35 §9 and 36 §7: the place editor after a pick', () => {
   const LINK = '[data-blok-database-place-view-map] + [data-blok-database-place-google-maps]';
 
   it('"Open in Google Maps" sits on white with a raised shadow in light, and on 25,25,25 in dark', () => {
-    expect(themedColor('--blok-database-place-map-link-bg')).toEqual({ light: 'rgb(255, 255, 255)', dark: 'rgb(25, 25, 25)', attr: 'rgb(25, 25, 25)' });
-    expect(ruleBody(LINK)).toContain('background-color: var(--blok-database-place-map-link-bg)');
-    expect(ruleBody(LINK)).toContain('box-shadow: var(--blok-database-place-map-link-shadow)');
+    expect(themed('--blok-fill-page')).toEqual({ light: 'rgb(255, 255, 255)', dark: 'rgb(25, 25, 25)', attr: 'rgb(25, 25, 25)' });
+    expect(ruleBody(LINK)).toContain('background-color: var(--blok-fill-page)');
+    expect(ruleBody(LINK)).toContain('box-shadow: var(--blok-shadow-outline-md)');
     // research/37 §4.2: in dark a 1px ring and a soft drop.
-    expect(themed('--blok-database-place-map-link-shadow')).toEqual({
-      light: 'rgba(25, 25, 25, 0.027) 0 8px 12px, rgba(25, 25, 25, 0.027) 0 2px 6px, rgba(42, 28, 0, 0.07) 0 0 0 1px',
-      dark: 'rgb(56, 56, 54) 0 0 0 1px, rgba(25, 25, 25, 0.08) 0 4px 12px -2px',
-      attr: 'rgb(56, 56, 54) 0 0 0 1px, rgba(25, 25, 25, 0.08) 0 4px 12px -2px',
-    });
+    expect(shadowLayers(shadow('light', '--blok-shadow-outline-md'))).toEqual(shadowLayers('rgba(25, 25, 25, 0.027) 0 8px 12px, rgba(25, 25, 25, 0.027) 0 2px 6px, rgba(42, 28, 0, 0.07) 0 0 0 1px'));
+    for (const theme of ['media', 'attr'] as const) {
+      expect(shadowLayers(shadow(theme, '--blok-shadow-outline-md'))).toEqual(shadowLayers('rgb(56, 56, 54) 0 0 0 1px, rgba(25, 25, 25, 0.08) 0 4px 12px -2px'));
+    }
   });
 
   it('"Open in Google Maps" draws its glyph 142,139,134 and hovers to 244,243,243 in light', () => {
-    expect(ruleBody(`${LINK} svg`)).toContain('color: var(--blok-database-place-map-link-icon)');
-    expect(ruleBody(`${LINK}:hover`)).toContain('background-color: var(--blok-database-place-map-link-hover-bg)');
+    expect(ruleBody(`${LINK} svg`)).toContain('color: var(--blok-icon-soft)');
+    expect(ruleBody(`${LINK}:hover`)).toContain('background-color: hsl(from var(--blok-fill-page) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha)');
     // research/37 §4.2: dark glyph 173,169,163; hover lightens 25 to 38.
-    expect(themedColor('--blok-database-place-map-link-icon')).toEqual({ light: 'rgb(142, 139, 134)', dark: 'rgb(173, 169, 163)', attr: 'rgb(173, 169, 163)' });
-    expect(themedColor('--blok-database-place-map-link-hover-bg')).toEqual({ light: 'rgb(244, 243, 243)', dark: 'rgb(38, 38, 38)', attr: 'rgb(38, 38, 38)' });
+    const step = ruleStep(ruleBody(`${LINK}:hover`), 'background-color');
+
+    expect(themed('--blok-icon-soft')).toEqual({ light: 'rgb(142, 139, 134)', dark: 'rgb(173, 169, 163)', attr: 'rgb(173, 169, 163)' });
+    expect(near(hovered('light', '--blok-fill-page', step), [244, 243, 243])).toBe(true);
+    expect(hovered('media', '--blok-fill-page', step)).toEqual([38, 38, 38]);
     // A glyph needs 3:1, at rest and on hover, in both themes.
     expect(contrast('rgb(142, 139, 134)', [244, 243, 243])).toBeGreaterThanOrEqual(3);
     expect(contrast('rgb(173, 169, 163)', [25, 25, 25])).toBeGreaterThanOrEqual(3);
@@ -768,8 +713,8 @@ describe('research/35 §9 and 36 §7: the place editor after a pick', () => {
   it('notion-spec-2 §19.18: the place sits in a 37px bar on 249,248,247 with 6px top corners and 4px padding', () => {
     const BAR = '[data-blok-database-place-view] > [data-blok-database-place-head]';
 
-    expect(dbColor('light', '--blok-database-place-view-head-bg')).toBe('rgb(249, 248, 247)');
-    expect(ruleBody(BAR)).toContain('background-color: var(--blok-database-place-view-head-bg)');
+    expect(color('light', '--blok-fill-soft')).toBe('rgb(249, 248, 247)');
+    expect(ruleBody(BAR)).toContain('background-color: var(--blok-fill-soft)');
     expect(ruleBody(BAR)).toContain('block-size: 37px');
     expect(ruleBody(BAR)).toContain('padding: var(--blok-space-1)');
     expect(ruleBody(BAR)).toContain('border-start-start-radius: var(--blok-radius-control)');
@@ -783,8 +728,8 @@ describe('research/35 §9 and 36 §7: the place editor after a pick', () => {
     expect(ruleBody(CHIP)).toContain('line-height: 14.4px');
     expect(ruleBody(CHIP)).toContain('padding: 0 var(--blok-space-1-5)');
     expect(ruleBody(CHIP)).toContain('max-inline-size: 198px');
-    expect(ruleBody(CHIP)).toContain('background-color: var(--blok-database-hover-bg)');
-    expect(dbColor('light', '--blok-database-hover-bg')).toBe('rgba(33, 27, 23, 0.051)');
+    expect(ruleBody(CHIP)).toContain('background-color: var(--blok-fill-hover-overlay)');
+    expect(color('light', '--blok-fill-hover-overlay')).toBe('rgba(33, 27, 23, 0.051)');
     expect(ruleBody('[data-blok-database-place-view] [data-blok-database-place-name]')).toContain('text-overflow: ellipsis');
   });
 
@@ -796,10 +741,10 @@ describe('research/35 §9 and 36 §7: the place editor after a pick', () => {
   it('notion-spec-2 §19.18: the hover card is a white menu surface with floating-card corners and the menu shadow', () => {
     const CARD = '[data-blok-database-place-card]';
 
-    expect(ruleBody(CARD)).toContain('background-color: var(--blok-database-popover-bg)');
+    expect(ruleBody(CARD)).toContain('background-color: var(--blok-popover-fill)');
     expect(ruleBody(CARD)).toContain('border-radius: var(--blok-radius-surface)');
-    expect(ruleBody(CARD)).toContain('box-shadow: var(--blok-database-popover-shadow)');
-    expect(shadowLayers(dbShadow('light', '--blok-database-popover-shadow')))
+    expect(ruleBody(CARD)).toContain('box-shadow: var(--blok-shadow-outline-lg)');
+    expect(shadowLayers(shadow('light', '--blok-shadow-outline-lg')))
       .toEqual(shadowLayers('rgba(25, 25, 25, 0.05) 0 20px 24px, rgba(25, 25, 25, 0.027) 0 5px 8px, rgba(42, 28, 0, 0.07) 0 0 0 1px'));
   });
 
@@ -813,7 +758,7 @@ describe('research/35 §9 and 36 §7: the place editor after a pick', () => {
     expect(ruleBody(`${CARD} [data-blok-database-place-card-name]`)).toContain('font-size: 14px');
     expect(ruleBody(`${CARD} [data-blok-database-place-card-name]`)).toContain('line-height: 20px');
     expect(ruleBody(`${CARD} [data-blok-database-place-card-name]`)).toContain('font-weight: 600');
-    expect(ruleBody(`${CARD} [data-blok-database-place-card-address]`)).toContain('color: var(--blok-database-ink-secondary)');
+    expect(ruleBody(`${CARD} [data-blok-database-place-card-address]`)).toContain('color: var(--blok-text-soft)');
     expect(ruleBody(`${CARD} [data-blok-database-place-card-map]`)).toContain('block-size: 168px');
     expect(ruleBody(`${CARD} [data-blok-database-place-card-map]`)).toContain('margin-block-start: var(--blok-space-2)');
     expect(ruleBody(`${CARD} [data-blok-database-place-card-map]`)).toContain('border-radius: var(--blok-radius-control-lg)');
@@ -827,8 +772,8 @@ describe('research/35 §9 and 36 §7: the place editor after a pick', () => {
     expect(ruleBody(CARD)).toContain('padding: var(--blok-space-3-5) var(--blok-space-3)');
     expect(ruleBody(CARD)).toContain('gap: var(--blok-space-3)');
     expect(ruleBody(CARD)).toContain('border-radius: var(--blok-radius-surface)');
-    expect(ruleBody(CARD)).toContain('background-color: var(--blok-database-popover-bg)');
-    expect(ruleBody(CARD)).toContain('box-shadow: var(--blok-database-popover-shadow)');
+    expect(ruleBody(CARD)).toContain('background-color: var(--blok-popover-fill)');
+    expect(ruleBody(CARD)).toContain('box-shadow: var(--blok-shadow-outline-lg)');
     expect(ruleBody(`${CARD} [data-blok-database-person-card-avatar]`)).toContain('inline-size: 56px');
     expect(ruleBody(`${CARD} [data-blok-database-person-card-avatar]`)).toContain('block-size: 56px');
     expect(ruleBody(`${CARD} [data-blok-database-person-card-avatar]`)).toContain('border-radius: 50%');
@@ -838,10 +783,10 @@ describe('research/35 §9 and 36 §7: the place editor after a pick', () => {
   });
 
   it('the × takes Notion\'s icon grey: 142,139,134 light, 173,169,163 dark', () => {
-    expect(ruleBody('[data-blok-database-place-view] [data-blok-database-place-clear]')).toContain('color: var(--blok-database-table-header-icon)');
-    expect(themed('--blok-database-table-header-icon')).toEqual({ light: 'rgb(142, 139, 134)', dark: 'rgb(173, 169, 163)', attr: 'rgb(173, 169, 163)' });
+    expect(ruleBody('[data-blok-database-place-view] [data-blok-database-place-clear]')).toContain('color: var(--blok-icon-soft)');
+    expect(themed('--blok-icon-soft')).toEqual({ light: 'rgb(142, 139, 134)', dark: 'rgb(173, 169, 163)', attr: 'rgb(173, 169, 163)' });
     expect(contrast('rgb(142, 139, 134)', LIGHT_HOVER)).toBeGreaterThanOrEqual(3);
-    expect(ruleBody('[data-blok-database-place-view] [data-blok-database-place-clear]:hover')).toContain('background-color: var(--blok-database-hover-bg)');
+    expect(ruleBody('[data-blok-database-place-view] [data-blok-database-place-clear]:hover')).toContain('background-color: var(--blok-fill-row-hover-overlay)');
   });
 });
 
@@ -861,14 +806,15 @@ describe('colour swatch ring', () => {
     red: 'rgba(255, 104, 92, 0.24)',
   };
 
-  it.each(Object.keys(DARK_RING))('rings %s in its own colour, light and dark', (color) => {
-    const lightRing = color === 'default' ? 'gray' : color;
+  it.each(Object.keys(DARK_RING))('rings %s in its own colour, light and dark', (hue) => {
+    const ring = tokenIn(ruleBody(`[data-blok-database-option-swatch][data-color="${hue}"]`), 'box-shadow');
+    const fill = tokenIn(ruleBody(`[data-blok-database-option-swatch][data-color="${hue === 'default' ? 'gray' : hue}"]`), 'background-color');
 
-    expect(ruleBody(`[data-blok-database-option-swatch][data-color="${color}"]`))
-      .toContain(`box-shadow: inset 0 0 0 1px var(--blok-database-option-${color}-ring, var(--blok-database-option-${lightRing}-bg))`);
-    expect(value(dbLight, `--blok-database-option-${color}-ring`)).toBeUndefined();
-    expect(value(dbMedia, `--blok-database-option-${color}-ring`)).toBe(DARK_RING[color]);
-    expect(value(dbAttr, `--blok-database-option-${color}-ring`)).toBe(DARK_RING[color]);
+    expect(ring).toMatch(/-line-overlay$/);
+    // Light: the ring is the swatch's own fill.
+    expect(color('light', ring)).toBe(color('light', fill));
+    expect(bytes(color('media', ring))).toBe(bytes(DARK_RING[hue]));
+    expect(bytes(color('attr', ring))).toBe(bytes(DARK_RING[hue]));
   });
 });
 
@@ -878,6 +824,6 @@ describe('the Color dropdown button', () => {
     "[data-blok-popover][data-blok-popover-custom-class~='blok-database-row-page-menu'] [data-blok-popover-item][data-blok-item-name=\"color\"][data-blok-popover-item-children-open] [data-blok-popover-item-dropdown-button]",
     "[data-blok-popover][data-blok-popover-custom-class~='blok-database-header-menu'] [data-blok-popover][data-blok-nested] [data-blok-popover-item][data-blok-item-name=\"color\"][data-blok-popover-item-children-open] [data-blok-popover-item-dropdown-button]",
   ])('fills with the database hover fill while open: %s', (selector) => {
-    expect(ruleBody(selector)).toContain('background-color: var(--blok-database-hover-bg)');
+    expect(ruleBody(selector)).toContain('background-color: var(--blok-fill-row-hover-overlay)');
   });
 });

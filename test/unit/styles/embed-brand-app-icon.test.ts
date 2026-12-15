@@ -11,13 +11,13 @@ const rule = (selector: string): string => {
 
 describe('embed window logo as an app icon', () => {
   it('fills the tile with the brand colour stamped on the mark', () => {
-    expect(rule('.blok-embed-window__brand [data-brand-tone]')).toMatch(/background:\s*var\(--blok-brand-mark-color,/);
+    expect(rule('.blok-embed-window__brand [data-brand-tone]')).toMatch(/background:\s*var\(--_blok-brand-mark-color,/);
   });
 
   it('draws the mark white on a brand tile, dark on a light one, and paper on an ink one', () => {
-    expect(rule('.blok-embed-window__brand [data-brand-tone] svg path')).toMatch(/fill:\s*var\(--blok-text-on-dark\)/);
-    expect(rule(".blok-embed-window__brand [data-brand-tone='light'] svg path")).toMatch(/fill:\s*var\(--blok-dark\)/);
-    expect(rule(".blok-embed-window__brand [data-brand-tone='ink'] svg path")).toMatch(/fill:\s*var\(--blok-bg-primary\)/);
+    expect(rule('.blok-embed-window__brand [data-brand-tone] svg path')).toMatch(/fill:\s*var\(--blok-icon-on-accent\)/);
+    expect(rule(".blok-embed-window__brand [data-brand-tone='light'] svg path")).toMatch(/fill:\s*var\(--blok-fill-accent\)/);
+    expect(rule(".blok-embed-window__brand [data-brand-tone='ink'] svg path")).toMatch(/fill:\s*var\(--blok-fill-page\)/);
   });
 
   // The page's top right corner is folded away (FLAP in media-preview-art.ts ends at y=36),
@@ -34,6 +34,6 @@ describe('embed window logo as an app icon', () => {
 
   it('drops the plain white tile under a brand tile, and keeps it for full-colour artwork', () => {
     expect(rule('.blok-embed-window__brand:has([data-brand-tone])')).toMatch(/background:\s*none/);
-    expect(rule('.blok-embed-window__brand')).toMatch(/background:\s*var\(--blok-bg-primary\)/);
+    expect(rule('.blok-embed-window__brand')).toMatch(/background:\s*var\(--blok-fill-page\)/);
   });
 });

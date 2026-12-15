@@ -112,7 +112,7 @@ describe('CSS Top Layer reset (src/styles/main.css)', () => {
      */
     it('light-theme scope includes [data-blok-top-layer] so promoted elements inherit tokens', () => {
       expect(css).toMatch(
-        /:where\(\[data-blok-interface\]\)[\s\S]*?:where\(\[data-blok-popover\]\)[\s\S]*?:where\(\[data-blok-top-layer\]:not\(\[data-blok-interface\] \*\)\)\s*\{[\s\S]*?--blok-image-lightbox-backdrop/
+        /:where\(\[data-blok-interface\]\)[\s\S]*?:where\(\[data-blok-popover\]\)[\s\S]*?:where\(\[data-blok-top-layer\]:not\(\[data-blok-interface\] \*\)\)\s*\{[^}]*?--blok-text:/
       );
     });
 

@@ -21,23 +21,23 @@ describe('template gallery card tints', () => {
   it('names each card tint once, as a variable', () => {
     for (const tint of TINTS) {
       expect(ruleBody(`[data-blok-database-tpl-gallery-card][data-tint="${tint}"]`), tint)
-        .toContain(`--blok-database-tpl-card-tint: var(--blok-database-starter-tile-${tint}-ink)`);
+        .toContain(`--_blok-database-tpl-card-tint: ${tint === 'gray' ? 'var(--blok-gray-text-main)' : `var(--blok-${tint}-text-soft)`}`);
     }
   });
 
   it('draws a tinted border, a light tinted fill and dark tinted ink', () => {
     const card = ruleBody('[data-blok-database-tpl-gallery-card][data-tint]');
 
-    expect(card).toMatch(/border-color: color-mix\(in srgb, var\(--blok-database-tpl-card-tint\)/);
-    expect(card).toMatch(/background-color: color-mix\(in srgb, var\(--blok-database-tpl-card-tint\)/);
-    expect(card).toMatch(/color: color-mix\(in srgb, var\(--blok-database-tpl-card-tint\)/);
+    expect(card).toMatch(/border-color: color-mix\(in srgb, var\(--_blok-database-tpl-card-tint\)/);
+    expect(card).toMatch(/background-color: color-mix\(in srgb, var\(--_blok-database-tpl-card-tint\)/);
+    expect(card).toMatch(/color: color-mix\(in srgb, var\(--_blok-database-tpl-card-tint\)/);
   });
 
   it('keeps the tinted border on hover and deepens the fill', () => {
     const hover = ruleBody('[data-blok-database-tpl-gallery-card][data-tint]:hover');
 
-    expect(hover).toMatch(/border-color: color-mix\(in srgb, var\(--blok-database-tpl-card-tint\)/);
-    expect(hover).toMatch(/background-color: color-mix\(in srgb, var\(--blok-database-tpl-card-tint\)/);
+    expect(hover).toMatch(/border-color: color-mix\(in srgb, var\(--_blok-database-tpl-card-tint\)/);
+    expect(hover).toMatch(/background-color: color-mix\(in srgb, var\(--_blok-database-tpl-card-tint\)/);
   });
 
   it('writes the description in the card ink, not gray', () => {
@@ -46,6 +46,6 @@ describe('template gallery card tints', () => {
 
   it('colours the preview title glyph with the tint (N07)', () => {
     expect(ruleBody('[data-blok-database-tpl-gallery-thumb-title] [data-blok-database-tpl-gallery-glyph]'))
-      .toContain('color: var(--blok-database-tpl-card-tint');
+      .toContain('color: var(--_blok-database-tpl-card-tint');
   });
 });

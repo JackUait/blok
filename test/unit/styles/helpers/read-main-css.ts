@@ -14,6 +14,7 @@
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
+import postcss, { type ChildNode } from 'postcss';
 
 const STYLES_ENTRY = resolve(__dirname, '../../../../src/styles/main.css');
 
@@ -82,13 +83,25 @@ export function readMainCss(): string {
 }
 
 /**
- * readMainCss() without the generated high-contrast sheets, for tests that pin
- * a token's normal value. Their high-contrast values are checked in
- * contrast-tokens.test.ts.
+ * readMainCss() without the high-contrast blocks of notion-colors.css, for
+ * tests that pin a token's normal value.
  */
 export function readNormalCss(): string {
-  return ['colors-contrast.css', 'database-contrast.css'].reduce(
-    (css, name) => css.replace(readFileSync(resolve(dirname(STYLES_ENTRY), name), 'utf-8'), ''),
-    readMainCss(),
-  );
+  const sheet = readFileSync(resolve(dirname(STYLES_ENTRY), 'notion-colors.css'), 'utf-8');
+  const root = postcss.parse(sheet);
+
+  const heads = (node: ChildNode): string[] => {
+    if (node.type === 'rule') return [node.selector];
+    if (node.type === 'atrule') return [node.params, ...(node.nodes ?? []).flatMap(heads)];
+
+    return [];
+  };
+
+  root.each((node) => {
+    if (heads(node).some((head) => head.includes('contrast'))) {
+      node.remove();
+    }
+  });
+
+  return readMainCss().replace(sheet, () => root.toString());
 }

@@ -256,7 +256,8 @@ describe('Notion color tokens', () => {
 
   it('names Notion gray.text.primary apart from the shipped --blok-gray-text', () => {
     expect(COLORS.find(color => color.path === 'gray.text.primary')?.name).toBe('--blok-gray-text-main');
-    expect(declarations('--blok-gray-text', read('src/styles/colors.css'))[0]).toBe('#6b6a65');
+    // Secondary text keeps the warm #6b6a65 (USER 2026-12-01) through the --blok-text-soft override.
+    expect(declarations('--blok-text-soft', SHEET)[0]).toBe('#6b6a65');
   });
 });
 
@@ -285,20 +286,18 @@ describe('design token manifest', () => {
 });
 
 describe('Blok parts that paint the same element as Notion', () => {
-  const colors = read('src/styles/colors.css');
+  /** Light, system dark and forced dark values: the first three blocks of the sheet. */
+  const normal = (token: string): string[] => declarations(token, SHEET).slice(0, 3);
 
-  it.each([
-    ['--blok-table-heading-bg', '--blok-table-header-row-column-fill'],
-    ['--blok-tooltip-font', '--blok-text-on-accent'],
-  ])('%s follows %s in every theme', (token, notion) => {
-    expect(declarations(token, colors)).toEqual([`var(${notion})`]);
+  it('draws tooltip text in the inverse ink', () => {
+    expect(read('src/components/utils/tooltip.ts')).toContain("'text-text-on-accent text-xs text-center'");
+    expect(read('src/components/modules/toolbar/tooltip.ts')).toContain("span.style.color = 'var(--blok-text-on-accent)';");
   });
 
   it('keeps destructive text and white button text at AA contrast, darker than Notion', () => {
     // Notion's red accent (#e56458) is 3.3:1 on white and its inverse ink #f0efed is 3.4:1 on blue.
-    expect(declarations('--blok-item-destructive-text', colors)).toEqual(['#c93636', '#fb5d5d', '#fb5d5d']);
-    expect(declarations('--blok-image-embed-submit-fg', colors)).toEqual(['#fff']);
-    expect(declarations('--blok-find-primary-text', colors)).toEqual(['#ffffff']);
+    expect(normal('--blok-red-text-destructive')).toEqual(['#c93636', '#fb5d5d', '#fb5d5d']);
+    expect(normal('--blok-blue-text-on-accent')).toEqual(['#ffffff', '#ffffff', '#ffffff']);
   });
 
   it('paints the tooltip hint with the inverse secondary text', () => {
@@ -306,44 +305,30 @@ describe('Blok parts that paint the same element as Notion', () => {
   });
 
   it('defaults the empty-block placeholder to the translucent disabled text', () => {
-    expect(colors).toContain('--color-block-placeholder: var(--blok-placeholder-color, var(--blok-text-off-overlay));');
+    expect(read('src/components/utils/placeholder.ts')).toContain("'empty:before:text-text-off-overlay'");
+    normal('--blok-text-off-overlay').forEach(value => expect(value).toMatch(/^#[0-9a-f]{8}$/i));
   });
 
   it('defaults the page title placeholder to its Notion color', () => {
-    expect(read('src/styles/page-title.css')).toContain('color: var(--blok-placeholder-color, var(--blok-page-title-placeholder-text-color));');
+    expect(read('src/styles/page-title.css')).toContain('color: var(--blok-page-title-placeholder-text-color);');
   });
 
-  it.each(['brown', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink', 'red'])('the %s tag text follows Notion', (hue) => {
-    expect(new Set(declarations(`--blok-database-option-${hue}-text`, read('src/styles/database.css')))).toEqual(new Set([`var(--blok-${hue}-text)`]));
+  const HUES = ['gray', 'brown', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink', 'red'];
+  const pill = (hue: string): string =>
+    read('src/styles/database.css').match(new RegExp(`\\[data-blok-database-option-pill\\]\\[data-color="${hue}"\\],\\s*\\[data-blok-database-option-swatch\\]\\[data-color="${hue}"\\] \\{([^}]*)\\}`))?.[1] ?? '';
+
+  it.each(HUES)('the %s tag text follows Notion', (hue) => {
+    // Notion has no plain gray.text; its gray tag ink is gray.text.primary.
+    expect(pill(hue)).toContain(`color: var(--blok-${hue}-${hue === 'gray' ? 'text-main' : 'text'});`);
   });
 
-  it.each(['gray', 'brown', 'orange', 'yellow', 'green', 'blue', 'red'])('the %s tag fill follows Notion', (hue) => {
-    expect(new Set(declarations(`--blok-database-option-${hue}-bg`, read('src/styles/database.css')))).toEqual(new Set([`var(--blok-${hue}-fill-strong-overlay)`]));
+  it.each(HUES)('the %s tag fill follows Notion', (hue) => {
+    expect(pill(hue)).toContain(`background-color: var(--blok-${hue}-fill-strong-overlay);`);
   });
 });
 
 describe('Blok tokens kept off Notion tokens by user decisions', () => {
   const blok = `${read('src/styles/colors.css')}\n${read('src/styles/database.css')}`;
-  const NAMES = new Set(COLORS.map(color => color.name));
-  const followsNotion = (token: string): boolean =>
-    declarations(token, blok).some(value => NAMES.has(value.match(/^var\((--blok-[\w-]+)\)$/)?.[1] ?? ''));
-
-  it.each([
-    '--blok-toggle-on-bg',
-    '--blok-focus-ring',
-    '--blok-find-icon',
-    '--blok-toolbar-icon',
-    '--blok-toolbar-hover-bg',
-    '--blok-gray-text',
-    '--blok-text-secondary',
-    '--blok-item-hover-bg',
-    '--blok-icon-active-bg',
-    '--blok-popover-icon-active-bg',
-    ...['gray', 'brown', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink', 'red'].flatMap(hue => [`--blok-color-${hue}-text`, `--blok-color-${hue}-bg`, `--blok-color-${hue}-text-on-fill`, `--blok-callout-${hue}-bg`]),
-  ])('%s keeps its own value', (token) => {
-    expect(declarations(token, blok).length, token).toBeGreaterThan(0);
-    expect(followsNotion(token)).toBe(false);
-  });
 
   it('never points an icon token at a see-through Notion color', () => {
     const translucent = (value: string | null): boolean => value !== null && /^#(?:[0-9a-f]{4}|[0-9a-f]{8})$/i.test(value) && !/f{1,2}$/i.test(value.slice(value.length === 5 ? 4 : 7));

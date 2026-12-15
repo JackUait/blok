@@ -8,6 +8,8 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { resolveColor } from './helpers/notion-color';
+
 const database = readFileSync(resolve(__dirname, '../../../src/styles/database.css'), 'utf8')
   .replace(/\/\*[\s\S]*?\*\//g, '')
   .replace(/\s+/g, ' ');
@@ -111,19 +113,19 @@ describe('table column header hover', () => {
   // research/08:263, 21:71, 33:658: Notion's header takes a 0.051 fill on hover; notion-motion.md
   // "Popovers": it fades in over 20ms ease-in. A gradient cannot transition, so its colour is a typed property.
   it('registers the tint as a colour, so it can transition', () => {
-    expect(database).toMatch(/@property --blok-database-header-tint \{ syntax: '<color>'; inherits: false; initial-value: transparent; \}/);
+    expect(database).toMatch(/@property --_blok-database-header-tint \{ syntax: '<color>'; inherits: false; initial-value: transparent; \}/);
   });
 
   it('paints the tint over its opaque fill and fades it over 20ms ease-in', () => {
     const rest = body(outsideReducedMotion, HEADER);
 
-    expect(rest).toContain('background-image: linear-gradient(var(--blok-database-header-tint), var(--blok-database-header-tint))');
-    expect(rest).toMatch(/transition: [^;]*--blok-database-header-tint 20ms ease-in/);
+    expect(rest).toContain('background-image: linear-gradient(var(--_blok-database-header-tint), var(--_blok-database-header-tint))');
+    expect(rest).toMatch(/transition: [^;]*--_blok-database-header-tint 20ms ease-in/);
   });
 
   it('takes the hover fill on hover and the pressed fill when pressed', () => {
-    expect(body(outsideReducedMotion, `${HEADER}:hover`)).toContain('--blok-database-header-tint: var(--blok-database-table-header-hover-bg)');
-    expect(body(outsideReducedMotion, `${HEADER}:active`)).toContain('--blok-database-header-tint: var(--blok-database-pressed-bg)');
+    expect(body(outsideReducedMotion, `${HEADER}:hover`)).toContain('--_blok-database-header-tint: var(--blok-fill-row-hover-overlay)');
+    expect(body(outsideReducedMotion, `${HEADER}:active`)).toContain('--_blok-database-header-tint: rgb(from var(--blok-fill-row-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)))');
   });
 
   it('does not fade under reduced motion', () => {
@@ -165,9 +167,9 @@ describe('view tab switch', () => {
 
   it('starts from the old tab painted active and the new tab blank', () => {
     expect(body(outsideReducedMotion, '[data-blok-database-tab][data-blok-database-tab-was-active]'))
-      .toContain('background-color: var(--blok-database-tab-bg-active)');
+      .toContain('background-color: var(--blok-fill-hover-overlay)');
     expect(body(outsideReducedMotion, '[data-blok-database-tab][data-active][data-blok-database-tab-activating]'))
-      .toContain('background-color: var(--blok-database-tab-bg)');
+      .toContain('background-color: var(--blok-fill-page-overlay)');
   });
 
   it('does not fade under reduced motion', () => {
@@ -233,7 +235,7 @@ describe('side peek', () => {
   it('darkens the OPEN button while it is pressed, then drops back to the hover fill (notion-motion.md "Side peek")', () => {
     const pressed = body(outsideReducedMotion, '[data-blok-database-table-open]:not([data-compact]):active::before');
 
-    expect(pressed).toContain('background-color: var(--blok-database-pressed-bg)');
+    expect(pressed).toContain('background-color: rgb(from var(--blok-fill-row-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)))');
   });
 
   // notion-motion.md Round 6: Notion's "~70ms" lag was a busy main thread, not a delay.
@@ -341,16 +343,16 @@ describe('database Locked button', () => {
     expect(rest).toContain('transition: background-color 0.02s ease-in');
     expect(lastBody(database, `${LOCK} svg`)).toContain('width: 20px');
     expect(lastBody(database, `${LOCK} svg`)).toContain('height: 20px');
-    expect(lastBody(database, `${LOCK} svg`)).toContain('color: var(--blok-database-table-header-icon)');
+    expect(lastBody(database, `${LOCK} svg`)).toContain('color: var(--blok-icon-soft)');
   });
 
   it('fills on hover and while its menu is open', () => {
-    expect(lastBody(database, `${LOCK}:hover`)).toContain('background-color: var(--blok-database-hover-bg)');
-    expect(lastBody(database, `${LOCK}[data-popover-open]`)).toContain('background-color: var(--blok-database-hover-bg)');
+    expect(lastBody(database, `${LOCK}:hover`)).toContain('background-color: var(--blok-fill-row-hover-overlay)');
+    expect(lastBody(database, `${LOCK}[data-popover-open]`)).toContain('background-color: var(--blok-fill-row-hover-overlay)');
   });
 
   it('draws Re-lock, glyph and text, in the link blue', () => {
-    expect(lastBody(database, `${LOCK}[data-blok-database-relock]`)).toContain('color: var(--blok-link)');
+    expect(lastBody(database, `${LOCK}[data-blok-database-relock]`)).toContain('color: var(--blok-blue-text-link)');
     expect(lastBody(database, `${LOCK}[data-blok-database-relock] svg`)).toContain('color: inherit');
   });
 });
@@ -386,12 +388,12 @@ describe('minimized database toolbar', () => {
   });
 
   // notion-motion.md Round 109 §1 #4 (r109-n-expand-ink-dark.raw): Notion's dark « paints rgb(125, 122, 117).
-  // Light is unread, so it keeps the button's ink: the token is set in the two dark blocks only.
-  it('paints « in rgb(125, 122, 117) in dark, and keeps the button ink in light', () => {
-    const values = [ ...database.matchAll(/--blok-database-toolbar-expand-ink:\s*([^;]+);/g) ].map((match) => match[1]);
+  it('paints « in rgb(125, 122, 117) in dark', () => {
+    const ink = body(database, `${EXPAND} svg`).match(/(?:^|;)\s*color:\s*var\((--blok-[\w-]+)/)?.[1] ?? '';
 
-    expect(values).toEqual([ 'rgb(125, 122, 117)', 'rgb(125, 122, 117)' ]);
-    expect(body(database, `${EXPAND} svg`)).toContain('color: var(--blok-database-toolbar-expand-ink, currentColor)');
+    expect(ink).not.toBe('');
+    expect(resolveColor(`var(${ink})`, 'system-dark')).toBe('rgb(125, 122, 117)');
+    expect(resolveColor(`var(${ink})`, 'dark')).toBe('rgb(125, 122, 117)');
   });
 
   // notion-motion.md Round 104 §1 #2: in a view bar, once the pointer has left «, it shows only while the pointer is

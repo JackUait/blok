@@ -41,9 +41,9 @@ describe('video island controls', () => {
   it('makes the centre play a paper disc at every size', () => {
     const center = block(`${T} .blok-video-controls__center`);
 
-    expect(center).toContain('background: var(--blok-popover-bg)');
-    expect(center).toContain('color: var(--blok-block-menu-label)');
-    expect(center).toContain('box-shadow: var(--blok-video-paper-shadow)');
+    expect(center).toContain('background: var(--blok-popover-fill)');
+    expect(center).toContain('color: var(--blok-icon)');
+    expect(center).toContain('box-shadow: var(--blok-shadow-outline-lg)');
     expect(center).not.toContain('backdrop-filter');
   });
 
@@ -59,11 +59,6 @@ describe('video island controls', () => {
   it('hides the scrubber knob until the scrubber is hovered or focused', () => {
     expect(block(`${T} .blok-video-controls__seek::-webkit-slider-thumb`)).toContain('transform: scale(0)');
     expect(css).toMatch(/\.blok-video-controls__seek-wrap:hover \.blok-video-controls__seek::-webkit-slider-thumb[^{]*\{[^}]*transform: scale\(1\)/);
-  });
-
-  it('defines every island token once in the palette', () => {
-    ['--blok-video-island-bg', '--blok-video-island-play-bg', '--blok-video-island-play-fg', '--blok-video-island-shadow']
-      .forEach((token) => expect(colors).toMatch(new RegExp(`${token}:`)));
   });
 
   it('keeps the island out of a resting player: only hover or keyboard focus shows it', () => {

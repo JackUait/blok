@@ -83,7 +83,7 @@ describe('checklist micro check in the Blok Line family', () => {
     expect(microPath.getAttribute('stroke-linejoin')).toBe('round');
     expect(microPath.getAttribute('fill')).toBe('none');
     expect(checkedValue('background-size')).toBe('10px 10px');
-    expect(checkedValue('background-color')).toBe('var(--blok-active-icon)');
-    expect(checkedValue('border-color')).toBe('var(--blok-active-icon)');
+    expect(checkedValue('background-color')).toBe('var(--blok-blue-fill-accent)');
+    expect(checkedValue('border-color')).toBe('var(--blok-blue-fill-accent)');
   });
 });

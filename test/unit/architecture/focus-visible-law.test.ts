@@ -224,12 +224,12 @@ const EXEMPT_FOCUS_SELECTORS: FocusExemption[] = [
   },
   {
     file: 'src/components/utils/notifier/draw.ts',
-    match: 'focus:border-focus-ring',
+    match: 'focus:border-blue-line-focus',
     reason: "Text input: a boxed field paints Notion's 2px blue focus ring however it was focused (user rule, 2026-11-20).",
   },
   {
     file: 'src/components/utils/notifier/draw.ts',
-    match: 'focus:shadow-[inset_0_0_0_1px_var(--blok-focus-ring)]',
+    match: 'focus:shadow-[inset_0_0_0_1px_var(--blok-blue-line-focus)]',
     reason: "Text input: a boxed field paints Notion's 2px blue focus ring however it was focused (user rule, 2026-11-20).",
   },
   {

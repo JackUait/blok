@@ -6,9 +6,14 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { resolveColor, resolveThemed } from './helpers/notion-color';
+
 const strip = (css: string): string => css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ');
 const database = strip(readFileSync(resolve(__dirname, '../../../src/styles/database.css'), 'utf8'));
 const colors = strip(readFileSync(resolve(__dirname, '../../../src/styles/colors.css'), 'utf8'));
+
+/** A token's light, system dark and forced dark values, resolved through notion-colors.css. */
+const themed = (name: string): string[] => resolveThemed([`var(${name})`, `var(${name})`, `var(${name})`]);
 
 const escape = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -121,7 +126,7 @@ describe('add property menu (T12)', () => {
     expect(declared(help, 'margin-inline-start')).toEqual(['auto']);
     expect(declared(help, 'opacity')).toEqual(['0']);
     expect(declared(help, 'transition')).toEqual(['opacity 200ms ease-in-out']);
-    expect(declared(help, 'color')).toEqual(['var(--blok-database-peek-label-icon)']);
+    expect(declared(help, 'color')).toEqual(['var(--blok-icon-soft)']);
     expect(declared(`${help} svg`, 'width')).toEqual(['16px']);
     expect(declared(`[data-blok-database-property-type-option]:hover > ${help}`, 'opacity')).toEqual(['1']);
   });
@@ -140,7 +145,7 @@ describe('add property menu (T12)', () => {
     expect(declared(rule, 'grid-column')).toEqual(['1 / -1']);
     expect(declared(rule, 'height')).toEqual(['1px']);
     expect(declared(rule, 'margin')).toEqual(['calc(var(--blok-menu-line-clear) - var(--blok-menu-row-gap)) var(--blok-menu-plate-pad)']);
-    expect(declared(rule, 'background-color')).toEqual(['var(--blok-database-table-border)']);
+    expect(declared(rule, 'background-color')).toEqual(['var(--blok-line-soft-overlay)']);
   });
 
   it('has 28px rows of 14px text with 20px glyphs and a sentence-case label', () => {
@@ -204,7 +209,7 @@ describe('add property menu (T12)', () => {
 
   // notion-spec-2 §18.5: the row the arrows are on takes the hover fill, never blue.
   it('fills the arrow-highlighted type like a hovered one', () => {
-    expect(declared('[data-blok-database-property-type-option-active]', 'background-color')).toEqual(['var(--blok-database-popover-hover)']);
+    expect(declared('[data-blok-database-property-type-option-active]', 'background-color')).toEqual(['var(--blok-fill-row-hover-overlay)']);
   });
 
   // notion-spec-2 §18.5, research/08 Motion: opacity and scale 0.96 → 1 over 200ms ease, from the top-left corner.
@@ -222,7 +227,7 @@ describe('add property menu (T12)', () => {
 
   // notion-spec-2 §17.9: Notion's section label is its gray rgb(125,122,117), not a blue-gray. It fails AA, so it takes Blok's passing gray.
   it('draws the section labels in the database gray', () => {
-    expect(declared('[data-blok-database-property-type-heading]', 'color')).toEqual(['var(--blok-database-ink-secondary)']);
+    expect(declared('[data-blok-database-property-type-heading]', 'color')).toEqual(['var(--blok-text-soft)']);
   });
 
   // Notion keeps the gray glyph on hover; only the row gets a fill. No blue (selected/hover law).
@@ -240,7 +245,7 @@ describe('add property menu (T12)', () => {
 describe('row menu (T15)', () => {
   it('ends with a 12px gray "Last edited" footer', () => {
     expect(declared('[data-blok-database-row-menu-footer]', 'font-size')).toEqual(['12px']);
-    expect(declared('[data-blok-database-row-menu-footer]', 'color')).toEqual(['var(--blok-database-ink-secondary)']);
+    expect(declared('[data-blok-database-row-menu-footer]', 'color')).toEqual(['var(--blok-text-soft)']);
   });
 });
 
@@ -281,7 +286,7 @@ describe('status cell popover (T17)', () => {
   it('separates its groups with a divider line', () => {
     const rule = '[data-blok-database-select-list] > [data-blok-database-status-group-heading]:not(:first-child)';
 
-    expect(declared(rule, 'border-top')).toEqual(['1px solid var(--blok-database-drawer-border)']);
+    expect(declared(rule, 'border-top')).toEqual(['1px solid var(--blok-line)']);
   });
 });
 
@@ -325,7 +330,7 @@ describe('selection bar (T13)', () => {
 
 describe('filter property list (T27)', () => {
   it('paints the highlighted option with the row hover fill', () => {
-    expect(declared('[data-blok-database-panel-row][data-active]', 'background-color')).toEqual(['var(--blok-database-table-header-hover-bg)']);
+    expect(declared('[data-blok-database-panel-row][data-active]', 'background-color')).toEqual(['var(--blok-fill-row-hover-overlay)']);
   });
 });
 
@@ -384,14 +389,14 @@ describe('row page property menu (research parity row 9)', () => {
       expect(declared(color, 'margin-inline')).toEqual([inset]);
       // Notion's value is a button 8px in from the row's 16px padding: the chevron ends 24 in.
       expect(declared(color, 'padding-inline')).toEqual(['var(--blok-space-4) var(--blok-space-6)']);
-      expect(declared(color, 'background-color')).toEqual(['var(--blok-database-gauge-box-bg)']);
+      expect(declared(color, 'background-color')).toEqual(['var(--blok-fill-soft-overlay)']);
       // Popover rows clip their overflow, which hid the ::before (the box's top 12px and its radius).
       expect(declared(color, 'overflow')).toEqual(['visible']);
       expect(declared(`${color}::before`, 'block-size')).toEqual(['var(--blok-space-3)']);
-      expect(declared(`${color}::before`, 'background-color')).toEqual(['var(--blok-database-gauge-box-bg)']);
+      expect(declared(`${color}::before`, 'background-color')).toEqual(['var(--blok-fill-soft-overlay)']);
       expect(declared(divide, 'margin-inline')).toEqual([inset]);
       expect(declared(divide, 'padding-block')).toEqual(['var(--blok-space-2) 0']);
-      expect(declared(divide, 'background-color')).toEqual(['var(--blok-database-gauge-box-bg)']);
+      expect(declared(divide, 'background-color')).toEqual(['var(--blok-fill-soft-overlay)']);
       expect(declared(divide, 'contain')).toEqual(['inline-size']);
       expect(declared(`${divide} > [data-blok-database-property-menu-field]`, 'padding')).toEqual(['0 var(--blok-space-4)']);
       expect(declared(`${divide} > [data-blok-database-property-menu-field]`, 'gap')).toEqual(['var(--blok-space-4)']);
@@ -399,7 +404,7 @@ describe('row page property menu (research parity row 9)', () => {
       expect(declared(`${divide} [data-blok-field]`, 'inline-size')).toEqual(['110px']);
       expect(declared(`${divide} [data-blok-field]`, 'margin-inline-start')).toEqual(['auto']);
     }
-    expect(database).toContain('--blok-database-gauge-box-bg: rgba(84, 72, 49, 0.04);');
+    expect(resolveColor('var(--blok-fill-soft-overlay)', 'light')).toBe('rgba(84, 72, 49, 0.04)');
   });
 
   // notion-spec-2 §2, §9, §10: Show number closes the box: 8px under Divide by, 12px above the box's end,
@@ -414,7 +419,7 @@ describe('row page property menu (research parity row 9)', () => {
       expect(declared(show, 'padding-block')).toEqual(['var(--blok-space-2) var(--blok-space-3)']);
       expect(declared(show, 'border-end-start-radius')).toEqual(['var(--blok-radius-control)']);
       expect(declared(show, 'border-end-end-radius')).toEqual(['var(--blok-radius-control)']);
-      expect(declared(show, 'background-color')).toEqual(['var(--blok-database-gauge-box-bg)']);
+      expect(declared(show, 'background-color')).toEqual(['var(--blok-fill-soft-overlay)']);
       expect(declared(`${menu} [data-blok-popover-item-html][data-blok-item-name="divideBy"]`, 'border-end-start-radius')).toEqual([]);
       expect(declared(`${show} > ${row}`, 'padding')).toEqual(['0 var(--blok-space-4)']);
     }
@@ -453,17 +458,15 @@ describe('row page property menu (research parity row 9)', () => {
 });
 
 describe('database submenus (notion-spec-2 §11)', () => {
-  const MENU = "[data-blok-popover][data-blok-popover-custom-class~='blok-database-menu']";
-  const NESTED = `${MENU} [data-blok-popover]`;
   const SUB = `${HEADER} [data-blok-popover][data-blok-nested]`;
 
-  // A submenu is its own top-layer root, and colors.css resets --blok-text-primary to black there.
+  // A submenu is its own top-layer root; the Notion tokens are declared on every popover root, so it keeps the inks.
   it('keeps the database inks and hover fill in a submenu', () => {
-    expect(declared(NESTED, '--blok-text-primary')).toEqual(['var(--blok-database-ink)']);
-    expect(declared(NESTED, '--blok-text-secondary')).toEqual(['var(--blok-database-ink-secondary)']);
-    expect(declared(NESTED, '--blok-icon-active-text')).toEqual(['var(--blok-database-ink)']);
-    expect(declared(NESTED, '--blok-item-hover-bg')).toEqual(['rgba(33, 27, 23, 0.051)']);
-    expect(declared(`[data-blok-theme="dark"] ${NESTED}`, '--blok-item-hover-bg')).toEqual(['rgba(255, 255, 255, 0.055)']);
+    const notion = strip(readFileSync(resolve(__dirname, '../../../src/styles/notion-colors.css'), 'utf8'));
+
+    expect(notion.indexOf(':where([data-blok-popover]) {')).toBeLessThan(notion.indexOf('--blok-text:'));
+    expect(themed('--blok-text')[0]).toBe('rgb(44, 44, 43)');
+    expect(themed('--blok-fill-hover-overlay')).toEqual(['rgba(33, 27, 23, 0.051)', 'rgba(255, 255, 255, 0.055)', 'rgba(255, 255, 255, 0.055)']);
   });
 
   // notion-spec-2 §11, §12: the column header menu, its submenus, the peek's "•••" and peek mode menus
@@ -489,7 +492,7 @@ describe('layout reset row (notion-spec-2 §11)', () => {
 
   // Notion's glyph ink is its strong glyph grey, rgb(56,56,54).
   it('inks the glyph in the strong glyph grey', () => {
-    expect(declared(`${RESET} [data-blok-popover-item-icon]`, 'color')).toEqual(['var(--blok-database-peek-glyph-strong)']);
+    expect(declared(`${RESET} [data-blok-popover-item-icon]`, 'color')).toEqual(['var(--blok-icon)']);
   });
 
   it('reads 14/20 regular on both lines', () => {
@@ -558,7 +561,7 @@ describe('calculation Count list 99+ row', () => {
     expect(declared(`${CALC} [data-blok-item-name$='calc-cap-counts'][data-blok-popover-item-active]:not(:hover, [data-blok-focused='true'])`, 'background-color')).toEqual(['transparent']);
     // notion-motion.md Round 29 §1: the load limit's current row shows only its check, no fill.
     expect(declared(`${CALC} [data-blok-item-name^='database-load-limit-'][data-blok-popover-item-active]:not(:hover, [data-blok-focused='true'])`, 'background-color')).toEqual(['transparent']);
-    expect(declared(`${ON} [data-blok-database-switch-track]`, 'background-color')).toEqual(['var(--blok-database-switch-on-bg)']);
+    expect(declared(`${ON} [data-blok-database-switch-track]`, 'background-color')).toEqual(['var(--blok-blue-fill-switch)']);
     expect(declared(`${ON} [data-blok-database-switch-track] > span`, 'transform')).toEqual(['translateX(12px)']);
   });
 });
@@ -672,7 +675,7 @@ describe('header "+" type picker (Round 44)', () => {
 
   // magnifyingGlassSmall fill rgb(142, 139, 134), not the label's ink.
   it('draws the search glyph in the type icon gray', () => {
-    expect(declared('[data-blok-database-property-type-search]', 'color')).toEqual(['var(--blok-database-type-icon)']);
+    expect(declared('[data-blok-database-property-type-search]', 'color')).toEqual(['var(--blok-icon)']);
   });
 
   // The field goes 2 under where the first cell was (138.9 → 140.9), and the cells 4 under it: a 34px shift.
@@ -686,7 +689,7 @@ describe('Change type list and the property menu glyph (Round 44)', () => {
   // The list's type masks are rgb(56, 56, 54).
   it('draws the Change type glyphs in the strong glyph ink', () => {
     expect(declared("[data-blok-popover][data-blok-popover-custom-class~='blok-database-change-type'] [data-blok-popover-item-icon]", 'color'))
-      .toEqual(['var(--blok-database-peek-glyph-strong)']);
+      .toEqual(['var(--blok-icon)']);
   });
 
   // "Change icon" 28×28 holds a 16 type glyph.
@@ -712,14 +715,14 @@ describe('header "+" Select icon (Round 44)', () => {
     const SLOT = '[data-blok-database-table-add-property][data-blok-database-property-type-slot]';
 
     expect(declared(SLOT, 'width')).toEqual(['378px']);
-    expect(declared(SLOT, 'background-color')).toEqual(['var(--blok-database-table-header-hover-bg)']);
+    expect(declared(SLOT, 'background-color')).toEqual(['var(--blok-fill-hover-overlay)']);
   });
 
   it('draws Select icon as a 24 borderless box with a 20 glyph in the type icon gray', () => {
     expect(declared(ICON, 'width')).toEqual(['24px']);
     expect(declared(ICON, 'height')).toEqual(['24px']);
     expect(declared(ICON, 'border')).toEqual(['none']);
-    expect(declared(ICON, 'color')).toEqual(['var(--blok-database-type-icon)']);
+    expect(declared(ICON, 'color')).toEqual(['var(--blok-icon)']);
     expect(declared(`${ICON} svg`, 'width')).toEqual(['20px']);
   });
 });
@@ -745,12 +748,12 @@ describe('database block menu', () => {
 });
 
 describe('the Unlock menu (Round 69)', () => {
-  const LOCK = "[data-blok-popover][data-blok-popover-custom-class~='blok-database-lock-menu']";
-
   // Round 70 §2 (r70-n-lockpop.raw): its first row is filled color(srgb .129 .106 .090 / .051). Dark is unmeasured.
   it('fills the keyboard row with Notion\'s lighter tint, and keeps the dark default', () => {
-    expect(declared(LOCK, '--blok-item-focus-bg')).toEqual(['rgba(33, 27, 23, 0.051)']);
-    expect(declared(`[data-blok-theme="dark"] ${LOCK}`, '--blok-item-focus-bg')).toEqual(['rgba(255, 255, 255, 0.055)']);
+    const item = readFileSync(resolve(__dirname, '../../../src/components/utils/popover/components/popover-item/popover-item-default/popover-item-default.const.ts'), 'utf8');
+
+    expect(item).toContain('data-[blok-focused="true"]:bg-fill-row-hover-overlay');
+    expect(themed('--blok-fill-hover-overlay')).toEqual(['rgba(33, 27, 23, 0.051)', 'rgba(255, 255, 255, 0.055)', 'rgba(255, 255, 255, 0.055)']);
   });
 });
 
@@ -783,7 +786,7 @@ describe('Calculate menu chevrons (Round 81)', () => {
 
   it('draws the chevron 16px in a 16px slot, in the header icon grey', () => {
     expect(declared(`${CALC} [data-blok-popover-item-icon-chevron-right]`, 'width')).toEqual(['16px']);
-    expect(declared(`${CALC} [data-blok-popover-item-icon-chevron-right]`, 'color')).toEqual(['var(--blok-database-table-header-icon)']);
+    expect(declared(`${CALC} [data-blok-popover-item-icon-chevron-right]`, 'color')).toEqual(['var(--blok-icon-soft)']);
     expect(declared(`${CALC} [data-blok-popover-item-icon-chevron-right] svg`, 'width')).toEqual(['16px']);
     expect(declared(`${CALC} [data-blok-popover-item-icon-chevron-right] svg`, 'height')).toEqual(['16px']);
   });
@@ -795,7 +798,7 @@ describe('card menu glyph ink (Round 81)', () => {
   it('paints the card menu\'s own row glyphs in the strong glyph grey', () => {
     const OWN = "[data-blok-popover][data-blok-popover-custom-class~='blok-database-card-menu'] > [data-blok-popover-container] > [data-blok-popover-items] > [data-blok-popover-item]:not([data-blok-popover-item-destructive]) > [data-blok-popover-item-icon]:not([data-blok-popover-item-icon-chevron-right])";
 
-    expect(declared(OWN, 'color')).toEqual(['var(--blok-database-peek-glyph-strong)']);
+    expect(declared(OWN, 'color')).toEqual(['var(--blok-icon)']);
   });
 });
 
@@ -806,7 +809,7 @@ describe('card menu chevrons (Round 82)', () => {
 
   it('draws the chevron 16px in a 16px slot, in the header icon grey', () => {
     expect(declared(`${CARD} [data-blok-popover-item-icon-chevron-right]`, 'width')).toEqual(['16px']);
-    expect(declared(`${CARD} [data-blok-popover-item-icon-chevron-right]`, 'color')).toEqual(['var(--blok-database-table-header-icon)']);
+    expect(declared(`${CARD} [data-blok-popover-item-icon-chevron-right]`, 'color')).toEqual(['var(--blok-icon-soft)']);
     expect(declared(`${CARD} [data-blok-popover-item-icon-chevron-right] svg`, 'width')).toEqual(['16px']);
     expect(declared(`${CARD} [data-blok-popover-item-icon-chevron-right] svg`, 'height')).toEqual(['16px']);
   });
@@ -837,10 +840,9 @@ describe('Edit property list after Escape on a submenu (Round 94)', () => {
 // Only while it also holds the cursor: an arrow key moves the cursor but leaves DOM focus behind.
 describe('database menu row with keyboard focus (Round 115)', () => {
   const ROW = ":root:not([data-blok-modality=\"pointer\"]) [data-blok-popover][data-blok-popover-custom-class*='blok-database-'] :where([data-blok-focus-mark]):focus-visible:not(:not([data-blok-popover-item][data-blok-focused='true']))";
-  const LIGHT = ':where([data-blok-popover])';
 
   it('paints the blue ring 2px outside the row, over a 2px gap', () => {
-    expect(declared(ROW, 'box-shadow')).toEqual(['0 0 0 2px var(--blok-database-menu-row-ring-gap), 0 0 0 4px var(--blok-focus-ring), 0 0 0 6px var(--blok-database-menu-row-ring-halo)']);
+    expect(declared(ROW, 'box-shadow')).toEqual(['0 0 0 2px var(--blok-popover-fill), 0 0 0 4px var(--blok-blue-line-focus), 0 0 0 6px var(--blok-popover-fill)']);
   });
 
   it('hides the shared inset cursor outline under the ring', () => {
@@ -848,8 +850,8 @@ describe('database menu row with keyboard focus (Round 115)', () => {
   });
 
   it('takes Notion\'s light gap and halo', () => {
-    expect(declared(LIGHT, '--blok-database-menu-row-ring-gap')).toEqual(['rgb(248, 248, 247)']);
-    expect(declared(LIGHT, '--blok-database-menu-row-ring-halo')).toEqual(['rgba(255, 255, 255, 0.25)']);
+    // The gap and the halo are the menu's own fill.
+    expect(themed('--blok-popover-fill')[0]).toBe('rgb(248, 248, 247)');
   });
 
   // The list scrolls with no side padding, so it would clip the ring's sides. It widens into the card's 4px padding
@@ -871,35 +873,27 @@ describe('database menu row with keyboard focus (Round 115)', () => {
 });
 
 // notion-motion.md L322, L489, L9789: Notion's menu separators are 1px rgba(42,28,0,0.07) in every database menu.
-// Dark is unmeasured, so it keeps the shared line: popover-border (0.14 white) at 60%.
+// Dark is unmeasured: the same Notion token.
 describe('database menu separators', () => {
   const LINE = "[data-blok-popover][data-blok-popover-custom-class~='blok-database-menu'] [data-blok-popover-item-separator-line]";
-  const token = (): string[] => [...database.matchAll(/--blok-database-menu-separator: ([^;]+);/g)].map((m) => m[1]);
 
   it('draws the line in Notion\'s rule colour', () => {
-    expect(declared(LINE, 'background-color')).toEqual(['var(--blok-database-menu-separator)']);
-    expect(token()[0]).toBe('rgba(42, 28, 0, 0.07)');
+    expect(declared(LINE, 'background-color')).toEqual(['var(--blok-line-soft-overlay)']);
+    expect(themed('--blok-line-soft-overlay')[0]).toBe('rgba(42, 28, 0, 0.071)');
   });
 
-  it('keeps the shared line under both dark switches', () => {
-    expect(token().slice(1)).toEqual([
-      'color-mix(in oklab, rgba(255, 255, 255, 0.14) 60%, transparent)',
-      'color-mix(in oklab, rgba(255, 255, 255, 0.14) 60%, transparent)',
-    ]);
-    expect(colors).toContain('--blok-popover-border: rgba(255, 255, 255, 0.14)');
+  it('takes the same token under both dark switches', () => {
+    expect(themed('--blok-line-soft-overlay').slice(1)).toEqual(['rgba(255, 255, 243, 0.082)', 'rgba(255, 255, 243, 0.082)']);
   });
 });
 
 // notion-motion.md L1218, L3523: the keyboard row takes the hover fill, 0.051. Dark: 0.055 (L8617, L10747).
 describe('database menu keyboard row', () => {
-  const MENU = "[data-blok-popover][data-blok-popover-custom-class~='blok-database-menu']";
-
   it('fills the keyboard row like the hover row, light', () => {
-    expect(declared(MENU, '--blok-item-focus-bg')).toEqual(['rgba(33, 27, 23, 0.051)']);
+    expect(themed('--blok-fill-hover-overlay')[0]).toBe('rgba(33, 27, 23, 0.051)');
   });
 
   it('fills it with Notion\'s dark hover, under both dark switches', () => {
-    expect(declared(`:root:not([data-blok-theme="light"]) ${MENU}`, '--blok-item-focus-bg')).toEqual(['rgba(255, 255, 255, 0.055)']);
-    expect(declared(`[data-blok-theme="dark"] ${MENU}`, '--blok-item-focus-bg')).toEqual(['rgba(255, 255, 255, 0.055)']);
+    expect(themed('--blok-fill-hover-overlay').slice(1)).toEqual(['rgba(255, 255, 255, 0.055)', 'rgba(255, 255, 255, 0.055)']);
   });
 });

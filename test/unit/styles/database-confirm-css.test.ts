@@ -23,9 +23,6 @@ const ruleBody = (css: string, selector: string): string => {
   return match?.[1] ?? '';
 };
 
-const tokenValues = (name: string): string[] =>
-  [ ...database.matchAll(new RegExp(`${name}: ([^;]+);`, 'g')) ].map((m) => m[1].trim());
-
 /** A color with its alpha as the byte CSS stores: Notion's 8-digit hex can't hold 0.1, so 0.1 and #…1a compare equal. */
 const byteColor = (color: string): string => {
   const [r, g, b, a = '1'] = normalizeColor(color).match(/[\d.]+/g) ?? [];
@@ -54,10 +51,19 @@ const shadowLayers = (value: string, theme: number): string[] => {
   });
 };
 
+
+/** A Notion token's raw values in notion-colors.css: light, system dark, forced dark. */
+const NOTION_SHEET = readFileSync(resolve(__dirname, '../../../src/styles/notion-colors.css'), 'utf8');
+const notionValues = (name: string): string[] =>
+  [ ...NOTION_SHEET.matchAll(new RegExp(`${name}: ([^;]+);`, 'g')) ].slice(0, 3).map((m) => m[1].trim());
+
+/** A token's light, system dark and forced dark colors. */
+const paints = (name: string): string[] => resolveThemed(Array(3).fill(`var(${name})`));
+
 describe('database confirm dialog css', () => {
   it('dims the page behind with the measured backdrop', () => {
-    expect(ruleBody(database, '[data-blok-database-confirm]')).toContain('background-color: var(--blok-database-confirm-backdrop)');
-    expect(resolveColor(tokenValues('--blok-database-confirm-backdrop')[0], 'light')).toBe('rgba(15, 15, 15, 0.6)');
+    expect(ruleBody(database, '[data-blok-database-confirm]')).toContain('background-color: var(--blok-modal-underlay-fill)');
+    expect(resolveColor(notionValues('--blok-modal-underlay-fill')[0], 'light')).toBe('rgba(15, 15, 15, 0.6)');
   });
 
   it('draws a 324px panel with 20px padding, the dialog radius and the three-layer shadow', () => {
@@ -66,8 +72,8 @@ describe('database confirm dialog css', () => {
     expect(body).toContain('width: 324px');
     expect(body).toContain('padding: 20px');
     expect(body).toContain('border-radius: var(--blok-radius-dialog)');
-    expect(body).toContain('box-shadow: var(--blok-database-confirm-shadow)');
-    expect(shadowLayers(tokenValues('--blok-database-confirm-shadow')[0], 0))
+    expect(body).toContain('box-shadow: var(--blok-shadow-outline-scrim)');
+    expect(shadowLayers(notionValues('--blok-shadow-outline-scrim')[0], 0))
       .toEqual(shadowLayers('rgba(25, 25, 25, 0.24) 0 24px 48px, rgba(25, 25, 25, 0.14) 0 4px 12px, rgba(42, 28, 0, 0.07) 0 0 0 1px', 0));
   });
 
@@ -127,7 +133,7 @@ describe('database confirm dialog css', () => {
     const body = ruleBody(database, '[data-blok-database-confirm-action][data-quiet]');
 
     expect(body).toContain('border-color: transparent');
-    expect(body).toContain('color: var(--blok-database-ink-secondary)');
+    expect(body).toContain('color: var(--blok-text-soft)');
   });
 
   // research/33 §3.10 reads the body 12px/400 (the older 10 §5 read 14px). Notion's grey
@@ -139,7 +145,7 @@ describe('database confirm dialog css', () => {
     expect(body).toContain('line-height: 16px');
     expect(body).toContain('font-weight: 400');
     expect(body).toContain('text-align: center');
-    expect(body).toContain('color: var(--blok-database-ink-secondary)');
+    expect(body).toContain('color: var(--blok-text-soft)');
   });
 
   // notion-motion.md Round 58 §2, "Change default to …?": title 16/24 600, body 16/24 400 with a 600 phrase.
@@ -169,18 +175,19 @@ describe('database confirm dialog css', () => {
   it('presses a plain button to the 0.076 fill over 20ms ease-in', () => {
     expect(ruleBody(database, '[data-blok-database-confirm-action]')).toContain('transition: background-color 0.02s ease-in');
     expect(ruleBody(database, '[data-blok-database-confirm-action]:active:not([data-destructive], [data-primary])'))
-      .toContain('background-color: var(--blok-database-button-pressed-bg)');
-    expect(tokenValues('--blok-database-button-pressed-bg')[0]).toBe('rgba(33, 27, 23, 0.076)');
+      .toContain('background-color: rgb(from var(--blok-fill-row-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult))))');
+    // ×1.5 of the hover fill's 0.051 alpha is Notion's 0.076.
+    expect(resolveColor('var(--blok-fill-row-hover-overlay)', 'light')).toBe('rgba(33, 27, 23, 0.051)');
   });
 
   it('paints the destructive button with red text and a red hairline', () => {
     const body = ruleBody(database, '[data-blok-database-confirm-action][data-destructive]');
 
-    expect(body).toContain('color: var(--blok-database-confirm-destructive-text)');
-    expect(body).toContain('border-color: var(--blok-database-confirm-destructive-border)');
-    // Light is the AA step of Notion's rgb(229, 100, 88); dark keeps the measured value.
-    expect(tokenValues('--blok-database-confirm-destructive-text')).toEqual(['rgb(182, 79, 70)', 'rgb(229, 100, 88)', 'rgb(229, 100, 88)']);
-    expect(tokenValues('--blok-database-confirm-destructive-border')[0]).toBe('rgba(206, 24, 0, 0.165)');
+    expect(body).toContain('color: var(--blok-red-text-destructive)');
+    expect(body).toContain('border-color: var(--blok-red-line-overlay)');
+    expect(paints('--blok-red-text-destructive')).toEqual(['rgb(201, 54, 54)', 'rgb(251, 93, 93)', 'rgb(251, 93, 93)']);
+    // The measured hairline (research/36 §8.1).
+    expect(byteColor(paints('--blok-red-line-overlay')[0])).toBe(byteColor('rgba(206, 24, 0, 0.165)'));
   });
 
   // research/26 §5a, 23 §7, 10 §5: Notion fills with rgb(229, 100, 88) under a rgb(253, 246, 246) label,
@@ -189,41 +196,35 @@ describe('database confirm dialog css', () => {
     const body = ruleBody(database, '[data-blok-database-confirm-action][data-destructive][data-filled]');
 
     expect(body).toContain('border-color: transparent');
-    expect(body).toContain('background-color: var(--blok-database-confirm-destructive-fill)');
-    expect(body).toContain('color: var(--blok-database-confirm-destructive-fill-text)');
-    expect(tokenValues('--blok-database-confirm-destructive-fill')).toEqual(['rgb(182, 79, 70)', 'rgb(182, 79, 70)', 'rgb(182, 79, 70)']);
-    expect(tokenValues('--blok-database-confirm-destructive-fill-text')).toEqual(['rgb(253, 246, 246)', 'rgb(253, 246, 246)', 'rgb(253, 246, 246)']);
+    expect(body).toContain('background-color: var(--blok-red-fill-destructive)');
+    expect(body).toContain('color: var(--blok-red-text-on-accent)');
+    expect(paints('--blok-red-fill-destructive')).toEqual(['rgb(182, 79, 70)', 'rgb(182, 79, 70)', 'rgb(182, 79, 70)']);
+    expect(paints('--blok-red-text-on-accent')).toEqual(['rgb(253, 246, 246)', 'rgb(253, 246, 246)', 'rgb(253, 246, 246)']);
   });
 
   // research/26 §5a: the picked card's ring and dot are rgb(229, 100, 88). Not text, so 3.34:1 passes the 3:1 bar.
   it('rings the picked card in Notion red in both themes', () => {
     expect(ruleBody(database, '[data-blok-database-confirm-choice][aria-checked="true"]'))
-      .toContain('box-shadow: inset 0 0 0 1px var(--blok-database-confirm-choice-ring)');
+      .toContain('box-shadow: inset 0 0 0 1px var(--blok-red-line-accent)');
     expect(ruleBody(database, '[data-blok-database-confirm-choice][aria-checked="true"] [data-blok-database-confirm-choice-dot]'))
-      .toContain('border: 5px solid var(--blok-database-confirm-choice-ring)');
-    expect(tokenValues('--blok-database-confirm-choice-ring')).toEqual(['rgb(229, 100, 88)', 'rgb(229, 100, 88)', 'rgb(229, 100, 88)']);
-  });
-
-  it('defines every confirm token in light and both dark blocks', () => {
-    for (const name of ['backdrop', 'bg', 'shadow', 'destructive-text', 'destructive-border', 'destructive-hover-bg', 'destructive-fill', 'destructive-fill-text', 'choice-ring', 'choice-border', 'choice-dot', 'radio-border', 'radio-bg', 'divider', 'close-bg']) {
-      expect(tokenValues(`--blok-database-confirm-${name}`), name).toHaveLength(3);
-    }
+      .toContain('border: 5px solid var(--blok-red-line-accent)');
+    expect(paints('--blok-red-line-accent')).toEqual(['rgb(229, 100, 88)', 'rgb(229, 100, 88)', 'rgb(229, 100, 88)']);
   });
 
   // research/35 §1.7: dark dims harder (0.8), light stays 0.6.
   it('dims the page 0.8 in dark', () => {
-    expect(resolveThemed(tokenValues('--blok-database-confirm-backdrop'))).toEqual(['rgba(15, 15, 15, 0.6)', 'rgba(15, 15, 15, 0.8)', 'rgba(15, 15, 15, 0.8)']);
+    expect(resolveThemed(notionValues('--blok-modal-underlay-fill'))).toEqual(['rgba(15, 15, 15, 0.6)', 'rgba(15, 15, 15, 0.8)', 'rgba(15, 15, 15, 0.8)']);
   });
 
   // research/35 §1.7 (dark) and 36 §8.1 (light) "Undo Task Database?". Light is Notion's 16/255 alpha written out:
   // rounded to 0.063 the AA red label lands at 4.499:1.
   it('gives the destructive button the measured hairline and red hover', () => {
-    expect(tokenValues('--blok-database-confirm-destructive-border'))
-      .toEqual(['rgba(206, 24, 0, 0.165)', 'rgba(255, 104, 92, 0.24)', 'rgba(255, 104, 92, 0.24)']);
+    expect(paints('--blok-red-line-overlay').map(byteColor))
+      .toEqual(['rgba(206, 24, 0, 0.165)', 'rgba(255, 104, 92, 0.24)', 'rgba(255, 104, 92, 0.24)'].map(byteColor));
     expect(ruleBody(database, '[data-blok-database-confirm-action][data-destructive]:hover'))
-      .toContain('background-color: var(--blok-database-confirm-destructive-hover-bg)');
-    expect(tokenValues('--blok-database-confirm-destructive-hover-bg'))
-      .toEqual(['rgba(223, 16, 0, 0.0627)', 'rgba(255, 105, 96, 0.114)', 'rgba(255, 105, 96, 0.114)']);
+      .toContain('background-color: var(--blok-red-fill-hover-overlay)');
+    expect(paints('--blok-red-fill-hover-overlay').map(byteColor))
+      .toEqual(['rgba(223, 16, 0, 0.0627)', 'rgba(255, 105, 96, 0.114)', 'rgba(255, 105, 96, 0.114)'].map(byteColor));
   });
 
   // research/36 §8.2: Reset is 300 wide; a 22px × 10px in, an older grey circle; a 32px icon; a 17px/600 title; 14px body.
@@ -235,22 +236,18 @@ describe('database confirm dialog css', () => {
     expect(close).toContain('height: 22px');
     expect(close).toContain('inset-block-start: var(--blok-space-2-5)');
     expect(close).toContain('inset-inline-end: var(--blok-space-2-5)');
-    expect(close).toContain('background-color: var(--blok-database-confirm-small-close-bg)');
-    expect(close).toContain('color: var(--blok-database-confirm-small-close-icon)');
+    expect(close).toContain('background-color: var(--blok-gray-fill-soft-overlay)');
+    expect(close).toContain('color: var(--blok-icon-soft)');
     expect(ruleBody(database, '[data-blok-database-confirm-dialog][data-small] [data-blok-database-confirm-close]:hover'))
-      .toContain('background-color: var(--blok-database-confirm-small-close-hover-bg)');
-    // research/37 §4.1: in dark the hover is fainter than the rest.
-    expect(tokenValues('--blok-database-confirm-small-close-bg'))
-      .toEqual(['rgba(55, 53, 47, 0.06)', 'rgba(255, 255, 255, 0.055)', 'rgba(255, 255, 255, 0.055)']);
-    expect(tokenValues('--blok-database-confirm-small-close-hover-bg'))
-      .toEqual(['rgba(55, 53, 47, 0.16)', 'rgba(255, 255, 255, 0.03)', 'rgba(255, 255, 255, 0.03)']);
-    // Notion's glyph 142,139,134 is 2.54:1 on the hovered circle; 129,126,121 is the nearest 3:1 step.
-    expect(tokenValues('--blok-database-confirm-small-close-icon'))
-      .toEqual(['rgb(129, 126, 121)', 'var(--blok-database-table-header-icon)', 'var(--blok-database-table-header-icon)']);
+      .toContain('background-color: rgb(from var(--blok-gray-fill-soft-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult))))');
+    expect(paints('--blok-gray-fill-soft-overlay'))
+      .toEqual(['rgba(42, 28, 0, 0.071)', 'rgba(255, 255, 235, 0.102)', 'rgba(255, 255, 235, 0.102)']);
+    expect(paints('--blok-icon-soft'))
+      .toEqual(['rgb(142, 139, 134)', 'rgb(173, 169, 163)', 'rgb(173, 169, 163)']);
     const art = ruleBody(database, '[data-blok-database-confirm-dialog][data-small] [data-blok-database-confirm-art]');
 
     expect(art).toContain('margin-bottom: var(--blok-space-2)');
-    expect(art).toContain('color: var(--blok-database-table-header-icon)');
+    expect(art).toContain('color: var(--blok-icon-soft)');
     // Every dialog's art shares one svg rule.
     const svg = ruleBody(database, '[data-blok-database-confirm-art] svg');
 
@@ -269,14 +266,14 @@ describe('database confirm dialog css', () => {
   // research/36 §8.2 (light) and 37 §4.1 (dark): Reset's label is pure white. White on the 182,79,70 fill is 5.00:1.
   it('writes the small dialog\'s filled button label in white', () => {
     expect(ruleBody(database, '[data-blok-database-confirm-dialog][data-small] [data-blok-database-confirm-action][data-destructive][data-filled]'))
-      .toContain('color: var(--blok-database-confirm-small-fill-text)');
-    expect(tokenValues('--blok-database-confirm-small-fill-text'))
+      .toContain('color: var(--blok-text-on-button)');
+    expect(paints('--blok-text-on-button'))
       .toEqual(['rgb(255, 255, 255)', 'rgb(255, 255, 255)', 'rgb(255, 255, 255)']);
   });
 
   // research/35 §10: a filled circle, 10px from the box's top and right.
   it('draws the last-view × as a filled circle 10px in from the corner', () => {
-    expect(resolveThemed(tokenValues('--blok-database-confirm-close-bg')).map(byteColor))
+    expect(resolveThemed(notionValues('--blok-fill-strong-overlay')).map(byteColor))
       .toEqual(['rgba(42, 28, 0, 0.07)', 'rgba(255, 255, 243, 0.082)', 'rgba(255, 255, 243, 0.082)'].map(byteColor));
     const body = ruleBody(database, '[data-blok-database-confirm-dialog][data-wide] [data-blok-database-confirm-close]');
 
@@ -289,7 +286,7 @@ describe('database confirm dialog css', () => {
     expect(ruleBody(database, '[data-blok-database-confirm-dialog][data-wide] [data-blok-database-confirm-art]'))
       .toContain('margin-bottom: var(--blok-space-2-5)');
     expect(ruleBody(database, '[data-blok-database-confirm-dialog][data-wide] [data-blok-database-confirm-art]'))
-      .toContain('color: var(--blok-database-table-header-icon)');
+      .toContain('color: var(--blok-icon-soft)');
     // Every dialog's art shares one svg rule.
     const svg = ruleBody(database, '[data-blok-database-confirm-art] svg');
 
@@ -304,9 +301,9 @@ describe('database confirm dialog css', () => {
     expect(body).toContain('margin-block: var(--blok-space-3-5) var(--blok-space-3)');
     expect(body).toContain('margin-inline: calc(-1 * var(--blok-space-5))');
     expect(body).toContain('padding-inline: var(--blok-space-5)');
-    expect(body).toContain('border-block: 1px solid var(--blok-database-confirm-divider)');
-    expect(tokenValues('--blok-database-confirm-divider'))
-      .toEqual(['rgba(42, 28, 0, 0.07)', 'rgba(255, 255, 243, 0.082)', 'rgba(255, 255, 243, 0.082)']);
+    expect(body).toContain('border-block: 1px solid var(--blok-line-soft-overlay)');
+    expect(paints('--blok-line-soft-overlay').map(byteColor))
+      .toEqual(['rgba(42, 28, 0, 0.07)', 'rgba(255, 255, 243, 0.082)', 'rgba(255, 255, 243, 0.082)'].map(byteColor));
   });
 
   // research/35 §1.7: unpicked ring and radio, and the picked radio's light dot, as measured.
@@ -323,18 +320,18 @@ describe('database confirm dialog css', () => {
 
   it('draws the unpicked card and both radios with the measured colours', () => {
     expect(ruleBody(database, '[data-blok-database-confirm-choice]'))
-      .toContain('box-shadow: inset 0 0 0 1px var(--blok-database-confirm-choice-border)');
-    expect(resolveThemed(tokenValues('--blok-database-confirm-choice-border'))).toEqual(['rgb(230, 229, 227)', 'rgb(56, 56, 54)', 'rgb(56, 56, 54)']);
+      .toContain('box-shadow: inset 0 0 0 1px var(--blok-line)');
+    expect(resolveThemed(notionValues('--blok-line'))).toEqual(['rgb(230, 229, 227)', 'rgb(56, 56, 54)', 'rgb(56, 56, 54)']);
     const dot = ruleBody(database, '[data-blok-database-confirm-choice-dot]');
 
-    expect(dot).toContain('border: 1px solid var(--blok-database-confirm-radio-border)');
-    expect(dot).toContain('background-color: var(--blok-database-confirm-radio-bg)');
-    expect(resolveThemed(tokenValues('--blok-database-confirm-radio-border')).map(byteColor))
+    expect(dot).toContain('border: 1px solid var(--blok-line-strong-overlay)');
+    expect(dot).toContain('background-color: var(--blok-popover-fill)');
+    expect(resolveThemed(notionValues('--blok-line-strong-overlay')).map(byteColor))
       .toEqual(['rgba(27, 21, 0, 0.19)', 'rgba(255, 252, 235, 0.306)', 'rgba(255, 252, 235, 0.306)'].map(byteColor));
-    expect(tokenValues('--blok-database-confirm-radio-bg')).toEqual(['rgb(255, 255, 255)', 'rgb(37, 37, 37)', 'rgb(37, 37, 37)']);
+    expect(paints('--blok-popover-fill')).toEqual(['rgb(255, 255, 255)', 'rgb(37, 37, 37)', 'rgb(37, 37, 37)']);
     expect(ruleBody(database, '[data-blok-database-confirm-choice][aria-checked="true"] [data-blok-database-confirm-choice-dot]'))
-      .toContain('background-color: var(--blok-database-confirm-choice-dot)');
-    expect(resolveThemed(tokenValues('--blok-database-confirm-choice-dot'))).toEqual(['rgb(240, 239, 237)', 'rgb(240, 239, 237)', 'rgb(240, 239, 237)']);
+      .toContain('background-color: var(--blok-icon-on-accent)');
+    expect(resolveThemed(notionValues('--blok-icon-on-accent'))).toEqual(['rgb(240, 239, 237)', 'rgb(240, 239, 237)', 'rgb(240, 239, 237)']);
   });
 
   // research/37 §4.1 (dark Reset, after Tab): page bg 2px, blue 4px, page bg 6px. Light is not read; its page bg stands in.
@@ -343,7 +340,7 @@ describe('database confirm dialog css', () => {
 
     expect(ruleBody(database, '[data-blok-database-confirm-action]:focus-visible')).toContain('outline: none');
     expect(ruleBody(database, KEYBOARD))
-      .toContain('box-shadow: 0 0 0 2px var(--blok-bg-primary), 0 0 0 4px var(--blok-focus-ring), 0 0 0 6px var(--blok-bg-primary)');
+      .toContain('box-shadow: 0 0 0 2px var(--blok-fill-page), 0 0 0 4px var(--blok-blue-line-focus), 0 0 0 6px var(--blok-fill-page)');
   });
 
   // notion-motion.md Round 65 §1 "Move database to Trash?": title 20-44, body 44-80, confirm at 88, Cancel at 129, box 181.
@@ -362,7 +359,7 @@ describe('database confirm dialog css', () => {
     const cancel = ruleBody(database, `${PANEL} [data-blok-database-confirm-action="cancel"]`);
 
     expect(cancel).toContain('border-color: transparent');
-    expect(cancel).toContain('color: var(--blok-database-ink)');
+    expect(cancel).toContain('color: var(--blok-text)');
   });
 
   it('drops the entrance under reduced motion', () => {

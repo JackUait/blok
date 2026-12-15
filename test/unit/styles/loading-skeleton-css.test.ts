@@ -1,22 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import { readMainCss } from './helpers/read-main-css';
+import { resolveColor, THEMES } from './helpers/notion-color';
 
 const css = readMainCss();
 const declarations = (token: string): string[] =>
   [...css.matchAll(new RegExp(`${token}:\\s*([^;]+);`, 'g'))].map(match => match[1].trim());
 
 describe('loading skeleton styles', () => {
-  it.each(['--blok-skeleton-bar', '--blok-skeleton-sheen'])('%s is gray in light, media-dark and attr-dark', (token) => {
-    const values = declarations(token);
+  it('paints the bar and its sheen from the soft gray fills', () => {
+    const bar = css.match(/\n\[data-blok-skeleton-bar\]\s*\{([^}]*)\}/)?.[1] ?? '';
 
-    expect(values.length).toBeGreaterThanOrEqual(3);
-    values.forEach((value) => {
-      const channels = value.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+    expect(bar).toMatch(/background-color:\s*var\(--blok-fill-strong\);/);
+    expect(bar).toMatch(/background-image:\s*linear-gradient\(100deg, transparent 40%, var\(--blok-fill-strong-overlay\) 50%, transparent 60%\);/);
+  });
 
-      expect(channels, `${token}: ${value}`).not.toBeNull();
-      const [r, g, b] = (channels ?? []).slice(1).map(Number);
+  it.each(['--blok-fill-strong', '--blok-fill-strong-overlay'])('%s is gray over the page in light, media-dark and attr-dark', (token) => {
+    THEMES.forEach((theme) => {
+      const [r, g, b, a = 1] = (resolveColor(`var(${token})`, theme).match(/[\d.]+/g) ?? []).map(Number);
+      const page = (resolveColor('var(--blok-fill-page)', theme).match(/\d+/g) ?? []).map(Number);
+      const seen = [r, g, b].map((channel, i) => channel * a + page[i] * (1 - a));
 
-      expect(Math.max(r, g, b) - Math.min(r, g, b), `${token}: ${value}`).toBeLessThanOrEqual(10);
+      expect(Math.max(...seen) - Math.min(...seen), `${token} in ${theme}`).toBeLessThanOrEqual(10);
     });
   });
 
@@ -56,8 +60,8 @@ describe('loading skeleton styles', () => {
     expect(css).not.toMatch(/(^|\n)\[data-blok-interface\]\s*\{[^}]*--blok-skeleton-/);
   });
 
-  it('exposes only bar, sheen and radius as host tokens; helpers live on the overlay and bars', () => {
-    const publicTokens = ['--blok-skeleton-bar', '--blok-skeleton-sheen', '--blok-skeleton-radius'];
+  it('exposes only the radius as a host token; helpers live on the overlay and bars', () => {
+    const publicTokens = ['--blok-skeleton-radius'];
     const hostRules = [...css.matchAll(/(?:^|\n)([^{}\n]*\[data-blok-interface\][^{}\n]*)\{([^}]*)\}/g)];
     const hostSkeletonTokens = hostRules.flatMap(([, , body]) => [...body.matchAll(/(--blok-skeleton-[\w-]+)\s*:/g)].map(match => match[1]));
     const overlay = css.match(/\n\[data-blok-loading-skeleton\]\s*\{([^}]*)\}/)?.[1] ?? '';

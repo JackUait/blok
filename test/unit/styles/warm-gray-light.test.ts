@@ -1,43 +1,29 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, it, expect } from 'vitest';
-
-const COLORS_CSS = readFileSync(resolve(__dirname, '../../../src/styles/colors.css'), 'utf8');
+import { resolveColor } from './helpers/notion-color';
 
 type Rgb = [number, number, number];
 
 const WHITE: Rgb = [255, 255, 255];
-const BG_SECONDARY: Rgb = [247, 248, 250];
 
-/** Light values come first in colors.css, so the first declaration is the light one. */
-const lightToken = (name: string): string => {
-  const value = new RegExp(`--${name}:\\s*([^;]+);`).exec(COLORS_CSS)?.[1];
+const channels = (name: string): number[] =>
+  (resolveColor(`var(--${name})`, 'light').match(/[\d.]+/g) ?? []).map(Number);
 
-  if (value === undefined) {
-    throw new Error(`colors.css no longer declares --${name}`);
+const solid = (name: string): Rgb => {
+  const [r, g, b, a = 1] = channels(name);
+
+  if (a !== 1) {
+    throw new Error(`--${name} is see-through`);
   }
 
-  return value.trim();
+  return [r, g, b];
 };
 
-const hex = (value: string): Rgb => {
-  const match = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(value);
+const tint = (name: string): { rgb: Rgb; alpha: number } => {
+  const [r, g, b, a = 1] = channels(name);
 
-  if (match === null) {
-    throw new Error(`not a 6-digit hex: ${value}`);
-  }
-
-  return [parseInt(match[1], 16), parseInt(match[2], 16), parseInt(match[3], 16)];
-};
-
-const rgba = (value: string): { rgb: Rgb; alpha: number } => {
-  const match = /^rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)$/.exec(value);
-
-  if (match === null) {
-    throw new Error(`not an rgba(): ${value}`);
-  }
-
-  return { rgb: [Number(match[1]), Number(match[2]), Number(match[3])], alpha: Number(match[4]) };
+  return { rgb: [r, g, b], alpha: a };
 };
 
 const over = (tint: { rgb: Rgb; alpha: number }, bg: Rgb): Rgb =>
@@ -61,26 +47,32 @@ const contrast = (a: Rgb, b: Rgb): number => {
 
 describe('light theme grays match Notion', () => {
   it('paints a hovered menu row at Notion\'s rgb(244, 243, 243) over white', () => {
-    const painted = over(rgba(lightToken('blok-item-hover-bg')), WHITE);
+    const painted = over(tint('blok-fill-hover-overlay'), WHITE);
 
     painted.forEach((channel, i) => expect(Math.abs(channel - [244, 243, 243][i])).toBeLessThanOrEqual(1));
   });
 
   it('paints the keyboard cursor row the same as the hovered row', () => {
-    expect(lightToken('blok-item-focus-bg')).toBe(lightToken('blok-item-hover-bg'));
+    const item = readFileSync(resolve(__dirname, '../../../src/components/utils/popover/components/popover-item/popover-item-default/popover-item-default.const.ts'), 'utf8');
+
+    expect(item).toContain('can-hover:hover:bg-fill-row-hover-overlay');
+    expect(item).toContain('data-[blok-focused="true"]:bg-fill-row-hover-overlay');
   });
 
-  it.each(['blok-gray-text', 'blok-text-secondary', 'blok-database-add-text'])('keeps --%s a warm gray, not blue', (name) => {
-    const [r, , b] = hex(lightToken(name));
+  it.each(['blok-text-soft', 'blok-text-faint'])('keeps --%s a warm gray, not blue', (name) => {
+    const [r, , b] = solid(name);
 
     expect(b).toBeLessThanOrEqual(r);
   });
 
-  it.each(['blok-gray-text', 'blok-text-secondary'])('keeps --%s at 4.5:1 on white, the secondary surface and the hover tint', (name) => {
-    const text = hex(lightToken(name));
-    const tint = rgba(lightToken('blok-item-hover-bg'));
+  it('keeps secondary text at the warm #6b6a65 (USER 2026-12-01)', () => {
+    expect(solid('blok-text-soft')).toEqual([107, 106, 101]);
+  });
 
-    [WHITE, BG_SECONDARY, over(tint, WHITE)].forEach((surface) => {
+  it.each(['blok-text-soft', 'blok-text-faint'])('keeps --%s at 4.5:1 on white, the soft fill and the hover tint', (name) => {
+    const text = solid(name);
+
+    [WHITE, solid('blok-fill-soft'), over(tint('blok-fill-hover-overlay'), WHITE)].forEach((surface) => {
       expect(contrast(text, surface)).toBeGreaterThanOrEqual(4.5);
     });
   });

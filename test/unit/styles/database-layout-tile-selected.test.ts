@@ -25,8 +25,8 @@ describe('view settings layout tile, chosen (no-blue law)', () => {
     const declarations = declarationsOf('[data-blok-database-layout-tile][aria-checked="true"]');
 
     expect(declarations).toEqual([
-      'background-color: var(--blok-icon-active-bg)',
-      'color: var(--blok-icon-active-text)',
+      'background-color: var(--blok-fill-strong-overlay)',
+      'color: var(--blok-icon)',
     ]);
   });
 });

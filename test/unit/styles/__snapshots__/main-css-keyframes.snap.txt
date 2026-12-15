@@ -1,5 +1,5 @@
 @keyframes blok-ai-reveal {
-  from { color: var(--blok-ai-tail); filter: blur(3px); mask-position: 0 100% }
+  from { color: var(--blok-purple-text-accent); filter: blur(3px); mask-position: 0 100% }
   to { filter: none; mask-position: 0 0 }
 }
 
@@ -68,10 +68,10 @@
 }
 
 @keyframes blok-assistant-light-hue {
-  0%, 100% { stop-color: var(--blok-ai-hue-1) }
-  25% { stop-color: var(--blok-ai-hue-2) }
-  50% { stop-color: var(--blok-ai-hue-3) }
-  75% { stop-color: var(--blok-ai-hue-4) }
+  0%, 100% { stop-color: var(--blok-pink-text-accent) }
+  25% { stop-color: var(--blok-orange-icon-soft) }
+  50% { stop-color: var(--blok-green-icon-soft) }
+  75% { stop-color: var(--blok-purple-text-accent) }
 }
 
 @keyframes blok-assistant-reveal {
@@ -144,10 +144,10 @@
 }
 
 @keyframes blok-character-hue {
-  0%, 100% { color: var(--blok-ai-hue-1) }
-  25% { color: var(--blok-ai-hue-2) }
-  50% { color: var(--blok-ai-hue-3) }
-  75% { color: var(--blok-ai-hue-4) }
+  0%, 100% { color: var(--blok-pink-text-accent) }
+  25% { color: var(--blok-orange-icon-soft) }
+  50% { color: var(--blok-green-icon-soft) }
+  75% { color: var(--blok-purple-text-accent) }
 }
 
 @keyframes blok-checkbox-pop {
@@ -173,7 +173,7 @@
 }
 
 @keyframes blok-database-calendar-drop-out {
-  from { background-color: var(--blok-icon-active-bg) }
+  from { background-color: var(--blok-blue-fill-selection-overlay) }
 }
 
 @keyframes blok-database-confirm-fade {
@@ -201,7 +201,7 @@
 }
 
 @keyframes blok-database-landed-tint {
-  from { --blok-database-landed-tint: transparent }
+  from { --_blok-database-landed-tint: transparent }
 }
 
 @keyframes blok-database-leaving {
@@ -209,7 +209,7 @@
 }
 
 @keyframes blok-database-leaving-tint {
-  from { --blok-database-landed-tint: var(--blok-icon-active-bg) }
+  from { --_blok-database-landed-tint: var(--blok-fill-strong-overlay) }
 }
 
 @keyframes blok-dice-impact {
@@ -280,12 +280,12 @@
 }
 
 @keyframes blok-embed-deck-tone {
-  0%, 14% { --blok-embed-window-tone: var(--blok-color-red-text) }
-  20%, 34% { --blok-embed-window-tone: var(--blok-color-blue-text) }
-  40%, 54% { --blok-embed-window-tone: var(--blok-color-purple-text) }
-  60%, 74% { --blok-embed-window-tone: var(--blok-color-pink-text) }
-  80%, 94% { --blok-embed-window-tone: var(--blok-color-green-text) }
-  100% { --blok-embed-window-tone: var(--blok-color-red-text) }
+  0%, 14% { --_blok-embed-window-tone: var(--blok-red-text-soft) }
+  20%, 34% { --_blok-embed-window-tone: var(--blok-blue-text-soft) }
+  40%, 54% { --_blok-embed-window-tone: var(--blok-purple-text-soft) }
+  60%, 74% { --_blok-embed-window-tone: var(--blok-pink-text-soft) }
+  80%, 94% { --_blok-embed-window-tone: var(--blok-green-text-soft) }
+  100% { --_blok-embed-window-tone: var(--blok-red-text-soft) }
 }
 
 @keyframes blok-embed-rejected {
@@ -362,7 +362,7 @@
 }
 
 @keyframes blok-find-pass-out {
-  from { background-size: 100% 100%; color: var(--blok-find-match-active-text) }
+  from { background-size: 100% 100%; color: var(--blok-text-find-match) }
   to { background-size: 0% 100% }
 }
 
@@ -371,7 +371,7 @@
 }
 
 @keyframes blok-find-roll-out {
-  from { color: var(--blok-text-secondary) }
+  from { color: var(--blok-text-faint) }
   to { color: transparent }
 }
 
@@ -404,8 +404,8 @@
 }
 
 @keyframes blok-image-mend-cool {
-  from { --blok-image-mend-surface: var(--blok-image-mend-danger) }
-  to { --blok-image-mend-surface: var(--blok-image-mend-neutral) }
+  from { --_blok-image-mend-surface: var(--blok-red-fill-page-overlay) }
+  to { --_blok-image-mend-surface: var(--blok-fill-soft) }
 }
 
 @keyframes blok-image-mend-crack {
@@ -440,7 +440,7 @@
 }
 
 @keyframes blok-image-mend-tile {
-  from { color: var(--blok-color-danger); background: color-mix(in srgb, var(--blok-color-danger) 12%, var(--blok-bg-secondary)) }
+  from { color: var(--blok-red-icon-accent); background: color-mix(in srgb, var(--blok-red-fill-soft-overlay) 12%, var(--blok-red-fill-soft-overlay)) }
 }
 
 @keyframes blok-image-retry-spin {
@@ -467,7 +467,7 @@
 }
 
 @keyframes blok-image-unmend {
-  from { background-color: color-mix(in srgb, var(--blok-text-primary) 3%, var(--blok-bg-secondary)); border-color: var(--blok-border-subtle) }
+  from { background-color: color-mix(in srgb, var(--blok-fill-soft) 3%, var(--blok-fill-soft)); border-color: var(--blok-line) }
 }
 
 @keyframes blok-image-unmend-crack {
@@ -475,7 +475,7 @@
 }
 
 @keyframes blok-image-unmend-tile {
-  from { color: var(--blok-text-primary); background: color-mix(in srgb, var(--blok-text-primary) 6%, var(--blok-bg-secondary)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blok-text-primary) 12%, transparent) }
+  from { color: var(--blok-icon); background: color-mix(in srgb, var(--blok-fill-strong) 6%, var(--blok-fill-strong)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blok-line-overlay) 12%, transparent) }
 }
 
 @keyframes blok-inline-toolbar-ghost-out {
@@ -1008,10 +1008,10 @@
 }
 
 @keyframes blok-spotlight-flash {
-  0% { --blok-spotlight-tint: transparent }
-  15% { --blok-spotlight-tint: var(--blok-spotlight-flash) }
-  50% { --blok-spotlight-tint: var(--blok-spotlight-flash) }
-  100% { --blok-spotlight-tint: transparent }
+  0% { --_blok-spotlight-tint: transparent }
+  15% { --_blok-spotlight-tint: var(--_blok-spotlight-flash) }
+  50% { --_blok-spotlight-tint: var(--_blok-spotlight-flash) }
+  100% { --_blok-spotlight-tint: transparent }
 }
 
 @keyframes blok-tabs-dwell {
@@ -1087,8 +1087,8 @@
 }
 
 @keyframes blok-toc-arrive {
-  0% { opacity: 0; background-color: var(--blok-item-hover-bg) }
-  30% { opacity: 1; background-color: var(--blok-item-hover-bg) }
+  0% { opacity: 0; background-color: var(--blok-fill-hover-overlay) }
+  30% { opacity: 1; background-color: var(--blok-fill-hover-overlay) }
 }
 
 @keyframes blok-toc-reveal {
@@ -1148,12 +1148,12 @@
 }
 
 @keyframes blok-video-ping {
-  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--blok-video-error-ink) 55%, transparent) }
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--blok-red-icon-accent) 55%, transparent) }
   100% { box-shadow: 0 0 0 7px transparent }
 }
 
 @keyframes blok-video-pop-disc {
-  from { background: var(--blok-video-buffered) }
+  from { background: var(--blok-fill-strong-overlay) }
   to { background: transparent }
 }
 

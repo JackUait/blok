@@ -597,8 +597,9 @@ describe('DatabaseBoardView', () => {
       expect(column.style.getPropertyValue('--_blok-group-ring')).toBe('var(--blok-green-line-soft-overlay)');
       expect(column.style.getPropertyValue('--_blok-group-accent')).toBe('var(--blok-green-text)');
       expect(column.style.getPropertyValue('--_blok-group-card')).toBe('var(--blok-green-fill-raised)');
-      // The card hover is the hover function on the card's own fill.
-      expect(column.style.getPropertyValue('--_blok-group-card-hover'))
+      // In light the card hovers to the column tint; in dark, the hover function on the card's own fill.
+      expect(column.style.getPropertyValue('--_blok-group-card-hover-light')).toBe('var(--blok-green-fill-page-overlay)');
+      expect(column.style.getPropertyValue('--_blok-group-card-hover-dark'))
         .toBe('hsl(from var(--blok-green-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 2.5) / alpha)');
       expect(column.style.getPropertyValue('--_blok-group-add-hover')).toBe('var(--blok-green-fill-hover-overlay)');
       expect(column.style.backgroundColor).toBe('');
@@ -616,7 +617,8 @@ describe('DatabaseBoardView', () => {
       expect(column.style.getPropertyValue('--_blok-group-ring')).toBe('');
       expect(column.style.getPropertyValue('--_blok-group-accent')).toBe('');
       expect(column.style.getPropertyValue('--_blok-group-card')).toBe('');
-      expect(column.style.getPropertyValue('--_blok-group-card-hover')).toBe('');
+      expect(column.style.getPropertyValue('--_blok-group-card-hover-light')).toBe('');
+      expect(column.style.getPropertyValue('--_blok-group-card-hover-dark')).toBe('');
       expect(column.style.getPropertyValue('--_blok-group-add-hover')).toBe('');
       expect(column.hasAttribute('data-color')).toBe(false);
     });

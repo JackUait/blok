@@ -20,7 +20,7 @@ describe('database formula error css', () => {
   it('the warning mark is small and gray, never red or blue', () => {
     const mark = rulesFor('[data-blok-database-formula-error]');
 
-    expect(mark).toContain('color: var(--blok-database-ink-secondary)');
+    expect(mark).toContain('color: var(--blok-text-soft)');
     expect(mark).toContain('display: inline-flex');
     expect(rulesFor('[data-blok-database-formula-error] > svg')).toContain('width: 16px');
     expect(rulesFor('[data-blok-database-formula-error] > svg')).toContain('height: 16px');

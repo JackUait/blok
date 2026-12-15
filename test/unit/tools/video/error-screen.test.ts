@@ -139,7 +139,7 @@ describe('mountErrorScreen', () => {
   it('takes the bar colours from the theme', () => {
     const { canvas } = mount();
 
-    canvas.style.setProperty('--blok-video-error-bar-1', 'rgb(1, 2, 3)');
+    canvas.style.setProperty('--blok-gray-icon-accent', 'rgb(1, 2, 3)');
     show();
 
     const source = [...contexts.entries()].find(([el]) => el !== canvas)?.[1];

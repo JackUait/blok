@@ -46,10 +46,8 @@ describe('comment composer buttons', () => {
 
   it('Send is faded at 0.4 while empty and blue once there is text', () => {
     expect(ruleBody('[data-blok-database-comment-send]:disabled')).toContain('opacity: 0.4');
-    expect(ruleBody('[data-blok-database-comment-send]:not(:disabled)')).toContain('color: var(--blok-database-comment-send-on)');
-    const sendOn = /--blok-database-comment-send-on:\s*([^;]+);/.exec(css)?.[1].trim() ?? '';
-
-    expect(resolveColor(sendOn, 'light')).toBe('rgb(39, 131, 222)');
+    expect(ruleBody('[data-blok-database-comment-send]:not(:disabled)')).toContain('color: var(--blok-blue-icon-accent)');
+    expect(resolveColor('var(--blok-blue-icon-accent)', 'light')).toBe('rgb(39, 131, 222)');
   });
 
   // Round 62 §2 corrects R61: the feed composer's buttons are hidden at rest and on hover, and show at once with focus.

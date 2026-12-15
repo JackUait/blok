@@ -55,7 +55,8 @@ function findBlockRanges(source: string): Range[] {
     const body = source.slice(i + 1, closeIdx);
     // Any custom-property declaration marks this as a token-definition block
     // (`:root`, scoped palette roots, `@theme`, dark-theme overrides, etc).
-    if (/--[a-z][\w-]*\s*:/.test(body)) {
+    // `--_blok-*` is a private per-element variable; its block defines values too.
+    if (/--_?[a-z][\w-]*\s*:/.test(body)) {
       ranges.push({ start: i, end: closeIdx });
     }
     // Don't jump past this block — nested palette blocks (e.g. :root inside
@@ -144,7 +145,8 @@ describe('R1 — colors must live in palette blocks', () => {
 
         // Allowlist: literal lives inside a `var(--x, <literal>)` fallback.
         // Fallbacks are acceptable short-term but flagged by R3/R4 later.
-        const pre = paintedColorSource.slice(Math.max(0, idx - 40), idx);
+        // Long enough for Notion's longest token names.
+        const pre = paintedColorSource.slice(Math.max(0, idx - 80), idx);
         if (/var\(\s*--[\w-]+\s*,\s*$/.test(pre)) continue;
 
         violations.push({ line: lineOf(sourceClean, idx), match: m[0] });

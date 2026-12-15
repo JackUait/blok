@@ -40,7 +40,8 @@ describe('table size stepper look', () => {
   });
 
   it('shows a deeper fill while pressed', () => {
-    expect(css).toMatch(/\[data-blok-table-fullscreen-step\][^{]*:active:not\(:disabled\)\s*\{[^}]*background-color:\s*var\(--blok-icon-active-bg\)/);
+    // The press is the hover fill at twice the hover step (COLOR-TOKENS.md, "Hover and press").
+    expect(css).toContain('[data-blok-table-fullscreen-step]:active:not(:disabled) {\n  background-color: rgb(from var(--blok-fill-row-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));');
   });
 
   it('keeps the stepper rows on the card grid through their wrapper', () => {
@@ -56,7 +57,7 @@ describe('table size stepper look', () => {
   it('fills picked grid cells with neutral ink, never blue', () => {
     const on = ruleBody('[data-blok-table-fullscreen-size-cell][data-on]');
 
-    expect(on).toMatch(/background-color:\s*var\(--blok-text-tertiary\)/);
+    expect(on).toMatch(/background-color:\s*var\(--blok-icon-faint\)/);
   });
 
   it('rings the grid only for keyboard focus', () => {

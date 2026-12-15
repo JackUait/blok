@@ -144,8 +144,8 @@ describe('find', () => {
     const skin = '[data-blok-find]::before';
 
     expect(radius(css, skin)).toBe('var(--blok-radius-surface)');
-    expect(prop(css, skin, 'background')).toBe('var(--blok-popover-bg)');
-    expect(prop(css, skin, 'box-shadow')).toBe('var(--blok-popover-box-shadow)');
+    expect(prop(css, skin, 'background')).toBe('var(--blok-fill-raised)');
+    expect(prop(css, skin, 'box-shadow')).toBe('var(--blok-shadow-outline-lg)');
     expect(prop(css, bar, 'background')).toBeNull();
     expect(prop(css, bar, 'box-shadow')).toBeNull();
   });

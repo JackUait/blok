@@ -1,24 +1,28 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { resolveColor, THEMES, type NotionTheme } from './helpers/notion-color';
 
 /**
  * Text on a callout fill or a table cell color uses a deeper ink,
- * --blok-color-<name>-text-on-fill. The marker's --blok-color-<name>-text is
- * too bright there (pink on orange was 3.9:1). Every pair must read at 4.5:1.
+ * --blok-<name>-text-deep. The marker's --blok-<name>-text-soft is too bright
+ * there. Every pair must read at 4.5:1.
  */
-
-const css = readFileSync(resolve(__dirname, '../../../src/styles/colors.css'), 'utf8');
 
 const NAMES = ['gray', 'brown', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink', 'red'];
 
-/** Values in file order: light, dark media query, dark theme. */
-const values = (token: string): string[] =>
-  [...css.matchAll(new RegExp(`${token}:\\s*([^;]+);`, 'g'))].map((match) => match[1].trim().toLowerCase());
+const rgba = (token: string, theme: NotionTheme): number[] =>
+  (resolveColor(`var(${token})`, theme).match(/[\d.]+/g) ?? []).map(Number);
 
-const luminance = (hex: string): number => {
-  const [r, g, b] = [1, 3, 5].map((i) => {
-    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+/** A see-through fill is seen over the page. */
+const onPage = (token: string, theme: NotionTheme): number[] => {
+  const [r, g, b, a = 1] = rgba(token, theme);
+  const [pr, pg, pb] = rgba('--blok-fill-page', theme);
+
+  return [r * a + pr * (1 - a), g * a + pg * (1 - a), b * a + pb * (1 - a)];
+};
+
+const luminance = (rgb: number[]): number => {
+  const [r, g, b] = rgb.map((value) => {
+    const c = value / 255;
 
     return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   });
@@ -26,7 +30,7 @@ const luminance = (hex: string): number => {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
 
-const contrast = (a: string, b: string): number => {
+const contrast = (a: number[], b: number[]): number => {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
 
   return (hi + 0.05) / (lo + 0.05);
@@ -36,29 +40,28 @@ beforeEach(() => vi.clearAllMocks());
 afterEach(() => vi.restoreAllMocks());
 
 describe('text-on-fill ink tokens', () => {
-  it.each(NAMES)('%s is set once for light and once in each dark block', (name) => {
-    const inks = values(`--blok-color-${name}-text-on-fill`);
+  it.each(NAMES)('%s is a solid ink in every theme, the same in both dark blocks', (name) => {
+    const inks = THEMES.map((theme) => resolveColor(`var(--blok-${name}-text-deep)`, theme));
 
-    expect(inks).toHaveLength(3);
-    inks.forEach((ink) => expect(ink).toMatch(/^#[0-9a-f]{6}$/));
+    inks.forEach((ink) => expect(ink).toMatch(/^rgb\(/));
     expect(inks[1]).toBe(inks[2]);
   });
 
   it.each(NAMES)('%s text reads at 4.5:1 or more on every fill, in both themes', (text) => {
-    const inks = values(`--blok-color-${text}-text-on-fill`);
-
     for (const fill of NAMES) {
-      for (const token of [`--blok-callout-${fill}-bg`, `--blok-color-${fill}-bg`]) {
-        const fills = values(token);
+      // The callout's solid fill, and the table cell's see-through one.
+      for (const token of [`--blok-${fill}-fill-soft`, `--blok-${fill}-fill-soft-overlay`]) {
+        for (const theme of ['light', 'dark'] as const) {
+          const ink = onPage(`--blok-${text}-text-deep`, theme);
 
-        expect(contrast(inks[0], fills[0]), `light ${text} on ${token}`).toBeGreaterThanOrEqual(4.5);
-        expect(contrast(inks[1], fills[1]), `dark ${text} on ${token}`).toBeGreaterThanOrEqual(4.5);
+          expect(contrast(ink, onPage(token, theme)), `${theme} ${text} on ${token}`).toBeGreaterThanOrEqual(4.5);
+        }
       }
     }
   });
 
   it('keeps the marker text colors as they are, for text with no fill', () => {
-    expect(values('--blok-color-pink-text')[0]).toBe('#c14c8a');
-    expect(values('--blok-color-orange-text')[0]).toBe('#d9730d');
+    expect(resolveColor('var(--blok-pink-text-soft)', 'light')).toBe('rgb(193, 76, 138)');
+    expect(resolveColor('var(--blok-orange-text-soft)', 'light')).toBe('rgb(210, 123, 45)');
   });
 });

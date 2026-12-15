@@ -48,7 +48,7 @@ describe('a flash is the selection plate shown for a moment', () => {
     const selectors = postcss.list.comma(plate.selector).map(normalize);
 
     expect(selectors).toContain(`${FLASHING}::after`);
-    expect(decl(plate, 'background-color')).toBe('var(--blok-selection)');
+    expect(decl(plate, 'background-color')).toBe('var(--blok-blue-fill-selection-overlay)');
   });
 
   it('isolates the flashing block like a selected one, so the plate sits over the tool', () => {

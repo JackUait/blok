@@ -201,9 +201,11 @@ describe('anonymous presence face paint', () => {
 
   it('washes the face in a quarter of the peer colour over white', () => {
     expect(declarationsOf('[data-blok-presence-glyph]').get('background'))
-      .toBe('color-mix(in oklab, var(--_blok-presence-color) 24%, var(--blok-presence-paper, #fff))');
+      .toBe('color-mix(in oklab, var(--_blok-presence-color) 24%, var(--blok-fill-face-paper))');
     // The drawings fill with this white, so the wash base must match it in every theme.
-    expect(declarationsOf('[data-blok-interface]').get('--blok-presence-paper')).toBe('#fff');
+    const sheet = readFileSync(resolve(__dirname, '../../../../../src/styles/notion-colors.css'), 'utf8');
+
+    expect(new Set([...sheet.matchAll(/--blok-fill-face-paper:\s*([^;]+);/g)].map((m) => m[1]))).toEqual(new Set(['#ffffff']));
   });
 
   it('lays the drawing over the whole face inside the ring', () => {

@@ -22,8 +22,6 @@ const T = '[data-blok-tool="video"]';
 const BAR = `${T} .blok-video-controls__bar`;
 // The card floating over the bar. In a capsule the same element sits in the sheet and keeps its glass.
 const CARD = `${T} .blok-video-inner > .blok-video-controls__menu`;
-// Every bar (the capsule's parts too) and the settings, floating or in the quick row.
-const PAPER = `${BAR},\n${T} .blok-video-controls__menu`;
 
 describe('video frame', () => {
   it('rounds the frame like an image block', () => {
@@ -41,8 +39,8 @@ describe('video paper bar', () => {
   it('is a floating bar: page fill, hairline, soft shadow, no glass', () => {
     const bar = block(BAR);
 
-    expect(bar).toContain('background: var(--blok-popover-bg)');
-    expect(bar).toContain('box-shadow: var(--blok-video-paper-shadow)');
+    expect(bar).toContain('background: var(--blok-popover-fill)');
+    expect(bar).toContain('box-shadow: var(--blok-shadow-outline-lg)');
     expect(bar).toContain('border-radius: var(--blok-radius-control-lg)');
     expect(bar).not.toContain('backdrop-filter');
   });
@@ -58,14 +56,12 @@ describe('video paper bar', () => {
   });
 
   it('draws its parts in the menu ink, on the bar and in the card', () => {
-    const paper = block(PAPER);
-
-    expect(paper).toContain('--blok-video-control-fg: var(--blok-block-menu-label)');
-    expect(paper).toContain('--blok-video-time-fg: var(--blok-block-menu-hint)');
-    expect(paper).toContain('--blok-video-control-bg-hover: var(--blok-item-hover-bg)');
-    expect(paper).toContain('--blok-video-accent: var(--blok-block-menu-label)');
-    expect(paper).toContain('--blok-video-thumb: var(--blok-block-menu-label)');
-    expect(paper).toContain('--blok-video-track: color-mix(in srgb, var(--blok-block-menu-label) 16%, transparent)');
+    expect(block(`${T} .blok-video-controls__btn`)).toContain('color: var(--blok-icon)');
+    expect(block(`${T} .blok-video-controls__time`)).toContain('color: var(--blok-text-soft)');
+    expect(block(`${T} .blok-video-controls__btn:hover`)).toContain('background: var(--blok-fill-row-hover-overlay)');
+    expect(block(`${T} .blok-video-controls__seek`)).toContain('var(--blok-icon) var(--blok-seek-pct)');
+    expect(block(`${T} .blok-video-controls__seek::-webkit-slider-thumb`)).toContain('background: var(--blok-icon)');
+    expect(block(`${T} .blok-video-controls__seek-wrap::before`)).toContain('background: var(--blok-line-strong-overlay)');
   });
 
   it('has 28px buttons nested in the bar\'s corner', () => {
@@ -87,9 +83,9 @@ describe('video paper bar', () => {
     expect(block(`${T} .blok-video-controls__time`)).toContain('padding-inline: var(--blok-space-0-5) var(--blok-space-1-5)');
   });
 
-  it('defines the paper shadow once in the palette', () => {
-    expect(colors).toMatch(/--blok-video-paper-shadow:/);
-    expect(colors).toMatch(/--blok-video-paper-menu-shadow:/);
+  it('casts the menu card shadow, on the bar and on the card', () => {
+    expect(block(BAR)).toContain('box-shadow: var(--blok-shadow-outline-lg)');
+    expect(colors).not.toMatch(/--blok-video-paper-(?:menu-)?shadow:/);
   });
 });
 
@@ -100,10 +96,10 @@ describe('video settings card', () => {
     expect(block(`${T} .blok-video-controls__menu`)).toContain('min-width: 264px');
     expect(menu).toContain('padding: var(--blok-space-2-5)');
     expect(menu).toContain('border-radius: var(--blok-radius-surface)');
-    expect(menu).toContain('background: var(--blok-popover-bg)');
+    expect(menu).toContain('background: var(--blok-popover-fill)');
     expect(menu).toContain('font-size: 14px');
     expect(menu).toContain('font-weight: 400');
-    expect(menu).toContain('box-shadow: var(--blok-video-paper-menu-shadow)');
+    expect(menu).toContain('box-shadow: var(--blok-shadow-outline-lg)');
     expect(block(`${CARD}::before,\n${CARD}::after`)).toContain('content: none');
   });
 
@@ -114,7 +110,7 @@ describe('video settings card', () => {
     expect(row).toContain('min-height: 28px');
     expect(row).toContain('padding: var(--blok-space-0-5) var(--blok-space-2)');
     expect(row).toContain('gap: var(--blok-space-2)');
-    expect(icon).toContain('color: var(--blok-block-menu-hint)');
+    expect(icon).toContain('color: var(--blok-icon-soft)');
     // 3px: the drawing's inset.
     expect(icon).toContain('margin-inline-start: calc(-1 * var(--blok-space-0-75))');
   });
@@ -144,8 +140,8 @@ describe('video settings card', () => {
   });
 
   it('paints the Loop switch with the shared switch colours', () => {
-    expect(block(`${CARD} .blok-video-controls__switch`)).toContain('background: var(--blok-toggle-off-bg)');
-    expect(block(`${CARD} .blok-video-controls__menu-row[aria-checked="true"] .blok-video-controls__switch`)).toContain('background: var(--blok-toggle-on-bg)');
+    expect(block(`${CARD} .blok-video-controls__switch`)).toContain('background: var(--blok-switcher-toggle-desktop-track-bg)');
+    expect(block(`${CARD} .blok-video-controls__menu-row[aria-checked="true"] .blok-video-controls__switch`)).toContain('background: var(--blok-blue-fill-switch)');
   });
 
   it('does not slide the bead: it jumps from peg to peg', () => {
@@ -178,9 +174,9 @@ describe('video centre play on paper', () => {
     const centre = block(CENTRE);
 
     expect(centre).toContain('width: 56px; height: 56px');
-    expect(centre).toContain('background: var(--blok-popover-bg)');
-    expect(centre).toContain('box-shadow: var(--blok-video-paper-shadow)');
-    expect(centre).toContain('color: var(--blok-block-menu-label)');
+    expect(centre).toContain('background: var(--blok-popover-fill)');
+    expect(centre).toContain('box-shadow: var(--blok-shadow-outline-lg)');
+    expect(centre).toContain('color: var(--blok-icon)');
     expect(centre).toContain('backdrop-filter: none');
   });
 
@@ -218,17 +214,19 @@ describe('video small player on paper (the quick row)', () => {
   const SHEET = `${T} .blok-video-controls__sheet`;
 
   it('draws every bar in the menu ink, capsule included', () => {
-    expect(block(`${T} .blok-video-controls__bar,\n${T} .blok-video-controls__menu`)).toContain('--blok-video-control-fg: var(--blok-block-menu-label)');
+    expect(block(`${T} .blok-video-controls__btn`)).toContain('color: var(--blok-icon)');
+    expect(block(`${C} .blok-video-controls__btn[data-action="play-toggle"]`)).toContain('color: var(--blok-icon)');
+    expect(block(`${C} .blok-video-controls__time`)).toContain('color: var(--blok-text-soft)');
   });
 
   it('cuts the capsule from the card: 10px corners, page fill, no glass', () => {
     const capsule = block(CAPSULE);
 
     expect(capsule).toContain('border-radius: var(--blok-radius-surface)');
-    expect(capsule).toContain('background: var(--blok-popover-bg)');
-    expect(capsule).toContain('box-shadow: var(--blok-video-paper-shadow)');
+    expect(capsule).toContain('background: var(--blok-popover-fill)');
+    expect(capsule).toContain('box-shadow: var(--blok-shadow-outline-lg)');
     expect(capsule).not.toContain('backdrop-filter');
-    expect(block(`${CAPSULE}::before`)).toContain('background: color-mix(in srgb, var(--blok-block-menu-label) 10%, transparent)');
+    expect(block(`${CAPSULE}::before`)).toContain('background: color-mix(in srgb, var(--blok-line-strong-overlay) 10%, transparent)');
   });
 
   it('joins the corner buttons into one card of 28px buttons', () => {
@@ -237,8 +235,8 @@ describe('video small player on paper (the quick row)', () => {
 
     expect(buttons).toContain('width: 28px; height: 28px');
     expect(buttons).not.toContain('backdrop-filter');
-    expect(card).toContain('background: var(--blok-popover-bg)');
-    expect(card).toContain('box-shadow: var(--blok-video-paper-shadow)');
+    expect(card).toContain('background: var(--blok-popover-fill)');
+    expect(card).toContain('box-shadow: var(--blok-shadow-outline-lg)');
     expect(card).toContain('border-radius: var(--blok-radius-surface)');
   });
 
@@ -268,7 +266,7 @@ describe('video small player on paper (the quick row)', () => {
   it('marks a tile that is on with the neutral fill, never a colour of its own', () => {
     const on = block(`${T} .blok-video-controls__tile[aria-checked="true"]`);
 
-    expect(on).toContain('background: var(--blok-video-control-bg-hover)');
+    expect(on).toContain('background: var(--blok-fill-hover-overlay)');
     expect(on).not.toMatch(/#[0-9a-f]{3,6}|rgb|toggle-on|accent|focus-ring/i);
     expect(on).not.toContain('color:');
   });
@@ -291,7 +289,7 @@ describe('video small player on paper (the quick row)', () => {
   });
 
   it('gives the small centre play the same paper disc', () => {
-    expect(block(`${T} .blok-video-controls__center`)).toContain('background: var(--blok-popover-bg)');
+    expect(block(`${T} .blok-video-controls__center`)).toContain('background: var(--blok-popover-fill)');
     expect(block(`${T} .blok-video-controls__center`)).not.toContain('backdrop-filter: blur');
   });
 });
@@ -304,9 +302,9 @@ describe('video flash on a small player', () => {
     const base = block(BURST);
 
     expect(base).toContain('width: 48px; height: 48px');
-    expect(base).toContain('background: var(--blok-popover-bg)');
-    expect(base).toContain('color: var(--blok-block-menu-label)');
-    expect(base).toContain('box-shadow: var(--blok-video-paper-shadow)');
+    expect(base).toContain('background: var(--blok-popover-fill)');
+    expect(base).toContain('color: var(--blok-text)');
+    expect(base).toContain('box-shadow: var(--blok-shadow-outline-lg)');
     expect(base).not.toContain('backdrop-filter');
     expect(base).not.toContain('--blok-video-burst-');
   });

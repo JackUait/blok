@@ -28,11 +28,8 @@ const declaration = (body: string, property: string): string | undefined =>
 
 describe('tabs open look', () => {
   it('paints the open tab and the panels with the same sheet surface', () => {
-    const sheet = declaration(ruleBody('[data-blok-tabs]'), '--blok-tabs-sheet');
-
-    expect(sheet).toBeDefined();
-    expect(declaration(ruleBody('[data-blok-tabs-indicator]'), 'background-color')).toBe('var(--blok-tabs-sheet)');
-    expect(declaration(ruleBody('[data-blok-tabs-panels]'), 'background-color')).toBe('var(--blok-tabs-sheet)');
+    expect(declaration(ruleBody('[data-blok-tabs-indicator]'), 'background-color')).toBe('var(--blok-fill-page)');
+    expect(declaration(ruleBody('[data-blok-tabs-panels]'), 'background-color')).toBe('var(--blok-fill-page)');
   });
 
   // Card hairline + pill padding puts the first label's text here; the panel
@@ -48,7 +45,7 @@ describe('tabs open look', () => {
     const root = ruleBody('[data-blok-tabs]');
     const panels = ruleBody('[data-blok-tabs-panels]');
 
-    expect(declaration(panels, 'border')).toBe('var(--blok-border-width-hairline) solid var(--blok-tabs-edge)');
+    expect(declaration(panels, 'border')).toBe('var(--blok-border-width-hairline) solid var(--_blok-tabs-edge)');
     expect(declaration(panels, 'border-radius')).toBe('var(--blok-radius-tabs)');
     expect(declaration(root, 'border')).toBeUndefined();
     expect(declaration(root, 'border-radius')).toBeUndefined();
@@ -77,8 +74,8 @@ describe('tabs open look', () => {
     const add = ruleBody('[data-blok-tabs-add]');
 
     expect(declaration(add, 'opacity')).toBeUndefined();
-    expect(declaration(add, 'color')).toBe('var(--blok-text-secondary)');
-    expect(css).toMatch(/\[data-blok-tabs-add\]:hover \{[^}]*color: var\(--blok-text-primary\);/);
+    expect(declaration(add, 'color')).toBe('var(--blok-icon-soft)');
+    expect(css).toMatch(/\[data-blok-tabs-add\]:hover \{[^}]*color: var\(--blok-icon\);/);
   });
 
   it('leaves the same gap above and below the side column', () => {
@@ -92,9 +89,9 @@ describe('tabs open look', () => {
   });
 
   it('draws the add row on the side in one gray at rest, cross and name alike', () => {
-    expect(declaration(ruleBody('[data-blok-tabs-side] > [data-blok-tabs-add]'), 'color')).toBe('var(--blok-text-secondary)');
+    expect(declaration(ruleBody('[data-blok-tabs-side] > [data-blok-tabs-add]'), 'color')).toBe('var(--blok-icon-soft)');
     expect(declaration(ruleBody('[data-blok-tabs-side] > [data-blok-tabs-add] > [data-blok-tabs-add-label]'), 'color')).toBeUndefined();
-    expect(css).toMatch(/\[data-blok-tabs-side\] > \[data-blok-tabs-add\]:hover \{\s*color: var\(--blok-text-primary\);/);
+    expect(css).toMatch(/\[data-blok-tabs-side\] > \[data-blok-tabs-add\]:hover \{\s*color: var\(--blok-icon\);/);
   });
 
   it('sets the open tab in medium weight without moving its neighbours', () => {
@@ -128,8 +125,8 @@ describe('tabs open look', () => {
     const tray = ruleBody('[data-blok-tabs-tray]');
 
     expect(declaration(tray, 'pointer-events')).toBe('none');
-    expect(tray).toContain('var(--blok-tabs-tray-shade)');
-    expect(tray).toContain('var(--blok-bg-primary)');
+    expect(tray).toContain('var(--blok-shadow-color)');
+    expect(tray).toContain('var(--blok-fill-page)');
     expect(declaration(ruleBody('[data-blok-tabs-tray][data-on]'), 'opacity')).toBe('1');
   });
 
@@ -186,7 +183,7 @@ describe('tabs open look', () => {
   // side brackets.
   it('draws a tab focus ring inside the tab so the scroller cannot clip it', () => {
     const preflight = readFileSync(resolve(__dirname, '../../../src/styles/preflight.css'), 'utf-8');
-    const width = /outline:\s*(\d+)px solid var\(--blok-focus-ring\)/.exec(preflight)?.[1];
+    const width = /outline:\s*(\d+)px solid var\(--blok-blue-line-focus\)/.exec(preflight)?.[1];
 
     expect(width).toBeDefined();
     expect(declaration(ruleBody('[data-blok-tabs-pill]:focus-visible'), 'outline-offset')).toBe(`-${width}px`);
@@ -219,8 +216,12 @@ describe('tabs open look', () => {
   it('keeps the open tab neutral, never blue', () => {
     const selected = ruleBody('[data-blok-tabs-pill][aria-selected="true"]');
 
-    expect(declaration(selected, 'color')).toBe('var(--blok-text-primary)');
+    expect(declaration(selected, 'color')).toBe('var(--blok-text)');
     expect(declaration(selected, 'background-color')).toBeUndefined();
-    expect(css).not.toMatch(/blue|#2383e2|--blok-(?:link|accent)/i);
+    // The drop-target ring is the drop line's blue (highlight rules, kind 6), not a selected state.
+    const drop = /\[data-blok-tabs-pill\]\[data-blok-drop-into-active\] \{[^}]*\}/;
+
+    expect(css).toMatch(drop);
+    expect(css.replace(drop, '')).not.toMatch(/blue|#2383e2|--blok-(?:link|accent)/i);
   });
 });

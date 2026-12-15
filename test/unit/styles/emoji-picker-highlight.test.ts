@@ -24,7 +24,7 @@ describe('emoji picker keyboard highlight', () => {
     });
 
     // --blok-item-focus-bg is held gray by selected-state-neutral.test.ts.
-    expect(found).toEqual([{ background: 'var(--blok-item-focus-bg)', media: false }]);
+    expect(found).toEqual([{ background: 'var(--blok-fill-hover-overlay)', media: false }]);
   });
 
   // notion-motion.md Round 69 §3: hover moves Notion's one fill, so these pickers paint no second, hover-only fill.

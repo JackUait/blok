@@ -50,8 +50,8 @@ describe('database property picker css', () => {
     expect(rest).toContain('border: var(--blok-border-width-hairline) solid transparent');
     expect(rest).toContain('padding-block: calc(var(--blok-space-0-75) - var(--blok-border-width-hairline))');
     expect(rest).toContain('padding-inline: calc(var(--blok-space-1-5) - var(--blok-border-width-hairline))');
-    expect(focused).toContain('border-color: var(--blok-focus-ring)');
-    expect(focused).toContain('box-shadow: inset 0 0 0 1px var(--blok-focus-ring)');
+    expect(focused).toContain('border-color: var(--blok-blue-line-focus)');
+    expect(focused).toContain('box-shadow: inset 0 0 0 1px var(--blok-blue-line-focus)');
     expect(focused).not.toMatch(/outline: [^n]/);
   });
 });

@@ -19,9 +19,8 @@ const ruleBody = (selector: string): string =>
     .map((rule) => rule[2])
     .join(';');
 
-/** A token's values in source order: light, system dark, forced dark. */
-const tokenValues = (name: string): string[] =>
-  [ ...database.matchAll(new RegExp(`${name}: ([^;]+);`, 'g')) ].map((m) => m[1].trim());
+/** A token's light, system dark and forced dark colors. */
+const paints = (token: string): string[] => resolveThemed(Array(3).fill(`var(${token})`));
 
 /** A color with its alpha as the 0-255 byte, since Notion stores 8-digit hex. */
 const alphaByte = (color: string): string =>
@@ -29,25 +28,26 @@ const alphaByte = (color: string): string =>
 
 describe('OPEN pill in dark (findings K06, live)', () => {
   it('fills with Notion\'s rgb(32, 32, 32)', () => {
-    expect(resolveThemed(tokenValues('--blok-database-table-open-bg'))).toEqual(['rgb(255, 255, 255)', 'rgb(32, 32, 32)', 'rgb(32, 32, 32)']);
+    expect(ruleBody('[data-blok-database-table-cell-actions]')).toContain('background-color: var(--blok-fill-raised)');
+    expect(paints('--blok-fill-raised')).toEqual(['rgb(255, 255, 255)', 'rgb(32, 32, 32)', 'rgb(32, 32, 32)']);
   });
 
   it('leaves the card hover pill and the selection bar on the menu fill, rgb(37, 37, 37) in dark, as measured', () => {
-    expect(tokenValues('--blok-database-card-actions-bg')).toEqual(Array(3).fill('var(--blok-database-popover-bg)'));
-    expect(ruleBody('[data-blok-database-table-selection-bar]')).toContain('background-color: var(--blok-database-popover-bg)');
+    expect(paints('--blok-popover-fill')).toEqual(['rgb(255, 255, 255)', 'rgb(37, 37, 37)', 'rgb(37, 37, 37)']);
+    expect(ruleBody('[data-blok-database-table-selection-bar]')).toContain('background-color: var(--blok-popover-fill)');
   });
 });
 
 describe('database switches in dark (findings K11, live)', () => {
-  it('draw the off track at Notion\'s gray and keep the knob white in both states', () => {
-    expect(tokenValues('--blok-database-switch-off-bg')).toEqual(['rgba(135, 131, 120, 0.92)', 'rgba(202, 204, 206, 0.3)', 'rgba(202, 204, 206, 0.3)']);
-    expect(tokenValues('--blok-database-switch-knob-bg')).toEqual(['var(--blok-toggle-thumb-on-bg)', 'rgb(255, 255, 255)', 'rgb(255, 255, 255)']);
-    expect(ruleBody('[data-blok-database-switch-track]')).toContain('background-color: var(--blok-database-switch-off-bg)');
-    expect(ruleBody('[data-blok-database-switch-track] > span')).toContain('background-color: var(--blok-database-switch-knob-bg)');
+  it('draw the off track in Notion\'s switch track gray and the knob in the ink on accent', () => {
+    expect(paints('--blok-switcher-toggle-desktop-track-bg')).toEqual(['rgba(135, 131, 120, 0.4)', 'rgba(120, 129, 135, 0.4)', 'rgba(120, 129, 135, 0.4)']);
+    expect(paints('--blok-icon-on-accent')).toEqual(Array(3).fill('rgb(240, 239, 237)'));
+    expect(ruleBody('[data-blok-database-switch-track]')).toContain('background-color: var(--blok-switcher-toggle-desktop-track-bg)');
+    expect(ruleBody('[data-blok-database-switch-track] > span')).toContain('background-color: var(--blok-icon-on-accent)');
   });
 
   it('keeps the on track blue (user decision: the switch stays blue)', () => {
-    expect(ruleBody('[aria-checked="true"] > [data-blok-database-switch-track]')).toContain('background-color: var(--blok-database-switch-on-bg)');
+    expect(ruleBody('[aria-checked="true"] > [data-blok-database-switch-track]')).toContain('background-color: var(--blok-blue-fill-switch)');
   });
 });
 
@@ -57,7 +57,7 @@ describe('date picker dividers (findings K12, research/33 §4.1)', () => {
     '[data-blok-database-date-remind] + [data-blok-database-date-clear]::before',
     '[data-blok-database-date-help-footer]',
   ])('%s draws Notion\'s menu divider, the table border', (selector) => {
-    expect(ruleBody(selector)).toContain('border-top: 1px solid var(--blok-database-table-border)');
+    expect(ruleBody(selector)).toContain('border-top: 1px solid var(--blok-line-soft-overlay)');
   });
 });
 
@@ -74,25 +74,25 @@ describe('property menu name field (findings K04)', () => {
     expect(body).toContain('flex: 1 1 auto');
   });
 
-  it('fills and rings at rest with Notion\'s dark values; light keeps the shared field look', () => {
+  it('fills and rings at rest with Notion\'s dark values', () => {
     const rest = ruleBody(field);
 
-    expect(rest).toContain('background-color: var(--blok-database-name-field-bg)');
-    expect(rest).toContain('border-color: var(--blok-database-name-field-ring)');
-    expect(tokenValues('--blok-database-name-field-bg')).toEqual(['var(--blok-database-hover-bg)', 'rgba(252, 252, 252, 0.03)', 'rgba(252, 252, 252, 0.03)']);
-    expect(tokenValues('--blok-database-name-field-ring')).toEqual(['transparent', 'rgba(255, 255, 235, 0.1)', 'rgba(255, 255, 235, 0.1)']);
+    expect(rest).toContain('background-color: var(--blok-fill-soft-overlay)');
+    expect(rest).toContain('border-color: var(--blok-line-overlay)');
+    expect(paints('--blok-fill-soft-overlay').slice(1).map(alphaByte)).toEqual(['rgba(252, 252, 252, 0.03)', 'rgba(252, 252, 252, 0.03)'].map(alphaByte));
+    expect(paints('--blok-line-overlay').slice(1).map(alphaByte)).toEqual(['rgba(255, 255, 235, 0.1)', 'rgba(255, 255, 235, 0.1)'].map(alphaByte));
   });
 
   // notion-motion.md Round 73 §2 (r73-n-hdrmenu.raw): the header menu's field at rest. Dark keeps K04's values.
   it('rests on Notion\'s light fill rgba(66,35,3,0.03) and 1px ring rgba(28,19,1,0.11) in the header menu', () => {
     const rest = ruleBody(field);
 
-    expect(rest).toContain('background-color: var(--blok-database-property-menu-name-bg)');
-    expect(rest).toContain('border-color: var(--blok-database-property-menu-name-ring)');
+    expect(rest).toContain('background-color: var(--blok-fill-soft-overlay)');
+    expect(rest).toContain('border-color: var(--blok-line-overlay)');
     // Dark is K04's name field fill and ring.
-    expect(resolveThemed(tokenValues('--blok-database-property-menu-name-bg')).map(alphaByte))
+    expect(paints('--blok-fill-soft-overlay').map(alphaByte))
       .toEqual(['rgba(66, 35, 3, 0.03)', 'rgba(252, 252, 252, 0.03)', 'rgba(252, 252, 252, 0.03)'].map(alphaByte));
-    expect(resolveThemed(tokenValues('--blok-database-property-menu-name-ring')).map(alphaByte))
+    expect(paints('--blok-line-overlay').map(alphaByte))
       .toEqual(['rgba(28, 19, 1, 0.11)', 'rgba(255, 255, 235, 0.1)', 'rgba(255, 255, 235, 0.1)'].map(alphaByte));
   });
 

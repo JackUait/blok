@@ -5,7 +5,6 @@ import { describe, it, expect } from 'vitest';
 import { resolveColor, THEMES as NOTION_THEMES } from './helpers/notion-color';
 
 const DATABASE_CSS = readFileSync(resolve(__dirname, '../../../src/styles/database.css'), 'utf8');
-const COLORS_CSS = readFileSync(resolve(__dirname, '../../../src/styles/colors.css'), 'utf8');
 
 type Rgba = [number, number, number, number];
 
@@ -28,43 +27,8 @@ const parseColor = (value: string): Rgba => {
   return [Number(rgb[1]), Number(rgb[2]), Number(rgb[3]), rgb[4] === undefined ? 1 : Number(rgb[4])];
 };
 
-/** Per theme: [light, dark media, dark attribute]. Two definitions in a file are its dark pair. */
-const perTheme = (css: string, name: string): Array<string | undefined> => {
-  const values = Array.from(css.matchAll(new RegExp(`^\\s*--${name}:\\s*([^;]+);`, 'gm')), (m) => m[1].trim());
-
-  switch (values.length) {
-    case 0: return [undefined, undefined, undefined];
-    case 1: return [values[0], values[0], values[0]];
-    case 2: return [undefined, values[0], values[1]];
-    case 3: return values;
-    default: throw new Error(`--${name} has ${values.length} definitions`);
-  }
-};
-
-/** database.css loads after colors.css, so its value wins. */
-const rawToken = (name: string, theme: number): string | undefined =>
-  perTheme(DATABASE_CSS, name)[theme] ?? perTheme(COLORS_CSS, name)[theme];
-
-/** Follows `var(--x)` through database.css and colors.css, then through notion-colors.css. */
-const token = (name: string, theme: number): Rgba => {
-  const value = rawToken(name, theme);
-
-  if (value === undefined) {
-    throw new Error(`--${name} is not set for theme ${theme}`);
-  }
-
-  const reference = /^var\(--([\w-]+)\)$/.exec(value);
-
-  if (reference === null) {
-    return parseColor(value);
-  }
-
-  if (rawToken(reference[1], theme) !== undefined) {
-    return token(reference[1], theme);
-  }
-
-  return parseColor(resolveColor(value, NOTION_THEMES[theme] ?? 'light'));
-};
+/** A token's color in one theme, from notion-colors.css. */
+const token = (name: string, theme: number): Rgba => parseColor(resolveColor(`var(--${name})`, NOTION_THEMES[theme]));
 
 const over = (surface: Rgba, [r, g, b, a]: Rgba): Rgba =>
   [surface[0] * (1 - a) + r * a, surface[1] * (1 - a) + g * a, surface[2] * (1 - a) + b * a, 1];
@@ -85,7 +49,7 @@ const contrast = (a: Rgba, b: Rgba): number => {
 
 /** The token a gauge colour paints its fill with, read from its rule. */
 const gaugeInk = (color: string): string => {
-  const rule = new RegExp(`\\[data-blok-database-number-bar\\]\\[data-color="${color}"\\], \\[data-blok-database-number-ring\\]\\[data-color="${color}"\\] \\{ --blok-database-number-ink: var\\(--([\\w-]+)\\); \\}`).exec(DATABASE_CSS);
+  const rule = new RegExp(`\\[data-blok-database-number-bar\\]\\[data-color="${color}"\\], \\[data-blok-database-number-ring\\]\\[data-color="${color}"\\] \\{ --_blok-database-number-ink: var\\(--([\\w-]+)\\); \\}`).exec(DATABASE_CSS);
 
   if (!rule) {
     throw new Error(`no gauge rule for ${color}`);
@@ -94,16 +58,29 @@ const gaugeInk = (color: string): string => {
   return rule[1];
 };
 
+/** The token a rule paints its background with. */
+const background = (selector: string): string => {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const rule = new RegExp(`^${escaped} \\{[^}]*?background-color: var\\((?:--_[\\w-]+, )?var\\(--([\\w-]+)\\)\\)`, 'm').exec(DATABASE_CSS)
+    ?? new RegExp(`^${escaped}(?:,\\n[^{]+)? \\{[^}]*?background-color: var\\(--([\\w-]+)\\)`, 'm').exec(DATABASE_CSS);
+
+  if (!rule) {
+    throw new Error(`no background for ${selector}`);
+  }
+
+  return rule[1];
+};
+
 /** The surfaces a gauge sits on at rest: the table and row page, board, gallery and feed cards.
     Hover fills are left out: on them Notion's orange, brown, green, purple and pink fall under 3:1 too. */
 const surfaces = (theme: number): Record<string, Rgba> => {
-  const page = token('blok-bg-primary', theme);
+  const page = token('blok-fill-page', theme);
 
   return {
     page,
-    'board card': over(page, token('blok-database-card-bg', theme)),
-    'gallery card': over(page, token('blok-database-gallery-card-bg', theme)),
-    'feed card': over(page, token('blok-database-feed-card-bg', theme)),
+    'board card': over(page, token(background('[data-blok-database-card]'), theme)),
+    'gallery card': over(page, token(background('[data-blok-database-gallery-card]'), theme)),
+    'feed card': over(page, token(background('[data-blok-database-feed-card]'), theme)),
   };
 };
 
@@ -126,7 +103,9 @@ describe('number gauge fill contrast (WCAG 1.4.11, 3:1 for graphics)', () => {
   });
 
   it('the yellow status dot keeps Notion\'s value: the gauge has its own token', () => {
-    expect(gaugeInk('yellow')).not.toBe('blok-database-status-dot-yellow');
-    expect(token('blok-database-status-dot-yellow', 0)).toEqual([216, 163, 47, 1]);
+    const dot = /\[data-blok-database-option-pill\]\[data-status-group\]\[data-color="yellow"\]::before \{ background-color: var\(--([\w-]+)\); \}/.exec(DATABASE_CSS)?.[1] ?? '';
+
+    expect(gaugeInk('yellow')).not.toBe(dot);
+    expect(token(dot, 0)).toEqual([216, 163, 47, 1]);
   });
 });

@@ -26,7 +26,7 @@ const declarations = (selector: string): Record<string, string> => {
 
 describe('emoji picker skin-tone segments', () => {
   it('rims each tone with the popover surface and paints the tone inset', () => {
-    expect(declarations(SEGMENT)).toMatchObject({ background: 'var(--blok-popover-bg)' });
+    expect(declarations(SEGMENT)).toMatchObject({ background: 'var(--blok-popover-fill)' });
     expect(declarations(`${SEGMENT}::before`)).toMatchObject({
       background: 'var(--emoji-tone-color)',
       'clip-path': 'var(--emoji-tone-fill)',

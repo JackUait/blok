@@ -13,8 +13,9 @@ const rule = (css: string, selector: string): string => {
   return start === -1 ? '' : css.slice(start, css.indexOf('}', start));
 };
 
-const solid = (token: string, step: number): string =>
-  `hsl(from var(${token}) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * ${step}) / alpha)`;
+/** White text keeps 4.5:1 on this fill, so a dark hover lightens at most 2.5. */
+const capped = (token: string, step: number): string =>
+  `hsl(from var(${token}) h s calc(l + min(var(--blok-hover-dir) * var(--blok-hover-mult) * ${step}, 2.5)) / alpha)`;
 
 beforeEach(() => vi.clearAllMocks());
 afterEach(() => vi.restoreAllMocks());
@@ -23,14 +24,11 @@ describe('hover function: a control with its own solid fill', () => {
   const find = read('find.css');
 
   it('moves the find bar primary button 5 lightness steps on hover, from its own fill', () => {
-    expect(read('colors.css')).toContain(`--blok-find-primary-bg-hover: ${solid('--blok-find-primary-bg', 5)};`);
-  });
-
-  it('still reads the shipped hover token, so a host override keeps working', () => {
-    expect(rule(find, '[data-blok-find-primary]:hover:not(:disabled)')).toContain('background: var(--blok-find-primary-bg-hover);');
+    expect(rule(find, '[data-blok-find-primary]')).toContain('background: var(--blok-blue-fill-button);');
+    expect(rule(find, '[data-blok-find-primary]:hover:not(:disabled)')).toContain(`background: ${capped('--blok-blue-fill-button', 5)};`);
   });
 
   it('moves it 10 steps on press', () => {
-    expect(rule(find, '[data-blok-find-primary]:active:not(:disabled)')).toContain(`background: ${solid('--blok-find-primary-bg', 10)};`);
+    expect(rule(find, '[data-blok-find-primary]:active:not(:disabled)')).toContain(`background: ${capped('--blok-blue-fill-button', 10)};`);
   });
 });

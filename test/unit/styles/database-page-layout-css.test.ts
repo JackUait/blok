@@ -10,6 +10,17 @@ import { describe, expect, it } from 'vitest';
 
 import { resolveThemed } from './helpers/notion-color';
 
+/** A value in light, system dark and forced dark. */
+const themed = (value: string): string[] => resolveThemed([value, value, value]);
+
+/** Each channel within 1 of the measured color. */
+const near = (actual: string, measured: string): boolean => {
+  const a = actual.match(/[\d.]+/g)?.map(Number) ?? [];
+  const m = measured.match(/[\d.]+/g)?.map(Number) ?? [];
+
+  return a.length === m.length && a.every((value, i) => Math.abs(value - m[i]) <= (i < 3 ? 1 : 0.01));
+};
+
 const database = readFileSync(resolve(__dirname, '../../../src/styles/database.css'), 'utf8')
   .replace(/\/\*[\s\S]*?\*\//g, '')
   .replace(/\s+/g, ' ');
@@ -37,7 +48,7 @@ describe('database row page layout css', () => {
   it('marks the open tab with primary ink and an underline, never blue', () => {
     const body = ruleBody('[data-blok-database-drawer-tabs] [role="tab"][aria-selected="true"]');
 
-    expect(body).toContain('color: var(--blok-database-ink)');
+    expect(body).toContain('color: var(--blok-text)');
     expect(body).toContain('box-shadow: inset 0 -2px 0 currentColor');
     expect(body).not.toMatch(/blue|#2383e2|rgb\(35, 131, 226\)/i);
   });
@@ -102,7 +113,7 @@ describe('database row page layout css', () => {
     expect(panel).toContain('inset-inline-end: 0');
     expect(panel).toContain('inline-size: 280px');
     expect(panel).toContain('border-inline-start: 1px solid');
-    expect(panel).toContain('background-color: var(--blok-database-peek-bg)');
+    expect(panel).toContain('background-color: var(--blok-fill-raised)');
     expect(wide).toContain('[data-blok-database-drawer][data-peek-mode="side"][data-details-open] [data-blok-database-drawer-content] { padding-inline-end: var(--_blok-peek-details-inset); }');
   });
 
@@ -112,12 +123,8 @@ describe('database row page layout css', () => {
     const wide = database.match(/@media \(min-width: 844px\) \{([\s\S]*?\}) \}/)?.[1] ?? '';
     const panel = wide.match(/\[data-blok-database-drawer\]\[data-peek-mode="side"\] \[data-blok-database-drawer-details\] \{([^}]*)\}/)?.[1] ?? '';
 
-    expect(panel).toContain('border-inline-start: 1px solid var(--blok-database-peek-details-border)');
-    expect([...database.matchAll(/--blok-database-peek-details-border: ([^;]+);/g)].map((m) => m[1].trim())).toEqual([
-      'rgb(240, 239, 237)',
-      'var(--blok-database-drawer-border)',
-      'var(--blok-database-drawer-border)',
-    ]);
+    expect(panel).toContain('border-inline-start: 1px solid var(--blok-line-soft)');
+    expect(themed('var(--blok-line-soft)')[0]).toBe('rgb(240, 239, 237)');
   });
 
   // research/22 §10: a 12px col-resize handle on the inner edge; a ring only after keyboard use.
@@ -131,7 +138,7 @@ describe('database row page layout css', () => {
     expect(ruleBody('[data-blok-database-peek-resize][hidden]')).toContain('display: none');
     expect(ruleBody('[data-blok-database-peek-resize]:focus-visible')).toContain('outline: none');
     expect(ruleBody(':where(:root:not([data-blok-modality="pointer"])) :where([data-blok-focus-mark]):focus-visible:not(:not([data-blok-database-peek-resize]))'))
-      .toContain('var(--blok-focus-ring)');
+      .toContain('var(--blok-blue-line-focus)');
   });
 
   // research/30 B24: hovering the handle changes nothing on it; only the hint shows.
@@ -194,7 +201,7 @@ describe('database row page layout css', () => {
     expect(ruleBody('[data-blok-database-drawer-pins] [data-blok-database-drawer-pin][data-labelless]')).toContain('min-height: 0');
     expect(placeholder).toContain('display: inline-flex');
     expect(placeholder).toContain('align-items: center');
-    expect(placeholder).toContain('color: var(--blok-database-ink-tertiary)');
+    expect(placeholder).toContain('color: var(--blok-text-faint)');
     expect(placeholder).toContain('font-size: 14px');
     expect(placeholder).toContain('font-weight: 400');
     // With no label to grab, the builder drags the pin itself, on touch too.
@@ -244,33 +251,30 @@ describe('database row page layout css', () => {
 
     expect(root).toContain('position: fixed');
     expect(root).toContain('inset: 0');
-    expect(root).toContain('background-color: var(--blok-database-builder-backdrop)');
+    expect(root).toContain('background-color: var(--blok-fill-soft)');
     // Body-mounted: nothing else gives it the editor's font.
     expect(root).toContain('font-family: var(--blok-font-family, var(--blok-font-sans))');
-    expect(database).toMatch(/--blok-database-builder-backdrop: rgb\(249, 248, 247\);/);
-    expect(canvas).toContain('background-color: var(--blok-database-builder-canvas-bg)');
-    expect(canvas).toContain('box-shadow: 0 0 0 3px var(--blok-database-builder-canvas-ring)');
+    expect(themed('var(--blok-fill-soft)')[0]).toBe('rgb(249, 248, 247)');
+    expect(canvas).toContain('background-color: var(--blok-fill-page)');
+    expect(canvas).toContain('box-shadow: 0 0 0 3px var(--blok-line-soft-overlay)');
     expect(canvas).toContain('border-start-start-radius: var(--blok-radius-dialog)');
     expect(canvas).toContain('border-start-end-radius: var(--blok-radius-dialog)');
-    const rings = [...database.matchAll(/--blok-database-builder-canvas-ring: ([^;]+);/g)].map((m) => m[1]);
-
-    expect(rings.length).toBeGreaterThan(0);
-    for (const ring of rings) expect(ring).not.toMatch(/rgb\(206, 227, 247\)|accent|blue|#2383e2/i);
+    // The ring is a neutral line token, not Notion's blue.
+    expect(canvas).not.toMatch(/rgb\(206, 227, 247\)|accent|blue|#2383e2/i);
   });
 
   // research/21 §1n: dark backdrop rgb(32,32,32), canvas and modules rgb(25,25,25), Structure tiles rgb(32,32,32) ringed rgb(55,55,55).
   it('uses the measured dark builder surfaces in both dark blocks', () => {
-    const values = (name: string): string[] => [...database.matchAll(new RegExp(`${name}: ([^;]+);`, 'g'))].map((m) => m[1].trim());
-
-    expect(values('--blok-database-builder-backdrop')).toEqual(['rgb(249, 248, 247)', 'rgb(32, 32, 32)', 'rgb(32, 32, 32)']);
-    expect(resolveThemed(values('--blok-database-builder-canvas-bg'))).toEqual(['rgb(255, 255, 255)', 'rgb(25, 25, 25)', 'rgb(25, 25, 25)']);
-    expect(resolveThemed(values('--blok-database-builder-tile-bg'))).toEqual(['rgb(255, 255, 255)', 'rgb(32, 32, 32)', 'rgb(32, 32, 32)']);
-    expect(values('--blok-database-builder-tile-ring')).toEqual(['var(--blok-database-drawer-border)', 'rgb(55, 55, 55)', 'rgb(55, 55, 55)']);
     const card = ruleBody('[data-blok-database-layout-structure-card]');
 
-    expect(card).toContain('background-color: var(--blok-database-builder-tile-bg)');
-    expect(card).toContain('box-shadow: inset 0 0 0 1px var(--blok-database-builder-tile-ring)');
-    expect(ruleBody('[data-blok-database-layout-structure-card][aria-pressed="true"]')).toContain('inset 0 0 0 1px var(--blok-database-builder-tile-ring)');
+    expect(ruleBody('[data-blok-database-layout-builder]')).toContain('background-color: var(--blok-fill-soft)');
+    expect(ruleBody('[data-blok-database-layout-canvas]')).toContain('background-color: var(--blok-fill-page)');
+    expect(card).toContain('background-color: var(--blok-fill-raised)');
+    expect(card).toContain('box-shadow: inset 0 0 0 1px var(--blok-line)');
+    expect(themed('var(--blok-fill-soft)')).toEqual(['rgb(249, 248, 247)', 'rgb(32, 32, 32)', 'rgb(32, 32, 32)']);
+    expect(themed('var(--blok-fill-page)')).toEqual(['rgb(255, 255, 255)', 'rgb(25, 25, 25)', 'rgb(25, 25, 25)']);
+    expect(themed('var(--blok-fill-raised)')).toEqual(['rgb(255, 255, 255)', 'rgb(32, 32, 32)', 'rgb(32, 32, 32)']);
+    themed('var(--blok-line)').slice(1).forEach((ring) => expect(near(ring, 'rgb(55, 55, 55)'), ring).toBe(true));
   });
 
   // research/09 §10: 60px bar, 16px side padding; at 756px nothing wraps.
@@ -288,15 +292,15 @@ describe('database row page layout css', () => {
   // research/09 §10: Cancel has no fill; Apply is the primary action, so it stays blue.
   it('fills only Apply, and joins its chevron half to it', () => {
     expect(ruleBody('[data-blok-database-layout-cancel]')).toContain('background: none');
-    expect(ruleBody('[data-blok-database-layout-apply]')).toContain('background-color: var(--blok-database-new-bg)');
+    expect(ruleBody('[data-blok-database-layout-apply]')).toContain('background-color: var(--blok-blue-fill-button)');
     expect(ruleBody('[data-blok-database-layout-apply]')).toContain('border-start-end-radius: 0');
-    expect(ruleBody('[data-blok-database-layout-more-save]')).toContain('background-color: var(--blok-database-new-bg)');
+    expect(ruleBody('[data-blok-database-layout-more-save]')).toContain('background-color: var(--blok-blue-fill-button)');
     expect(ruleBody('[data-blok-database-layout-more-save]')).toContain('border-start-start-radius: 0');
   });
 
   // Rings follow keyboard modality, never a click.
   it('rings builder controls on keyboard focus only', () => {
-    expect(database).toMatch(/\[data-blok-database-layout-cancel\]:focus-visible[^{]*\{[^}]*outline: 2px solid var\(--blok-focus-ring\)/);
+    expect(database).toMatch(/\[data-blok-database-layout-cancel\]:focus-visible[^{]*\{[^}]*outline: 2px solid var\(--blok-blue-line-focus\)/);
   });
 
   // research/09 §2: "Preview: <page>", 12px/500 grey, 3px 6px padding, no fill at rest, under the title.
@@ -306,18 +310,18 @@ describe('database row page layout css', () => {
     expect(ruleBody('[data-blok-database-layout-heading]')).toContain('flex-direction: column');
     expect(preview).toContain('font-size: 12px');
     expect(preview).toContain('font-weight: 500');
-    expect(preview).toContain('color: var(--blok-database-ink-secondary)');
+    expect(preview).toContain('color: var(--blok-text-soft)');
     expect(preview).toContain('background: none');
     expect(preview).toContain('pointer-events: auto');
-    expect(database).toMatch(/\[data-blok-database-layout-preview\]:focus-visible[^{]*\{[^}]*outline: 2px solid var\(--blok-focus-ring\)/);
+    expect(database).toMatch(/\[data-blok-database-layout-preview\]:focus-visible[^{]*\{[^}]*outline: 2px solid var\(--blok-blue-line-focus\)/);
   });
 
   // research/09 §1: the zero-row heading shows the grey placeholder "New page".
   it('greys the placeholder title and the empty lines of a placeholder page', () => {
-    expect(ruleBody('[data-blok-database-layout-canvas-title][data-placeholder]')).toContain('color: var(--blok-database-ink-tertiary)');
-    expect(ruleBody('[data-blok-database-layout-canvas-content], [data-blok-database-layout-group-empty]')).toContain('color: var(--blok-database-ink-tertiary)');
+    expect(ruleBody('[data-blok-database-layout-canvas-title][data-placeholder]')).toContain('color: var(--blok-text-faint)');
+    expect(ruleBody('[data-blok-database-layout-canvas-content], [data-blok-database-layout-group-empty]')).toContain('color: var(--blok-text-faint)');
     // research/09 §1: the zero-row Preview menu reads "No results." in grey, inset like a menu row.
-    expect(ruleBody('[data-blok-database-layout-preview-empty]')).toContain('color: var(--blok-database-ink-secondary)');
+    expect(ruleBody('[data-blok-database-layout-preview-empty]')).toContain('color: var(--blok-text-soft)');
     expect(ruleBody('[data-blok-database-layout-preview-empty]')).toContain('padding-inline: var(--blok-space-2)');
   });
 
@@ -330,20 +334,20 @@ describe('database row page layout css', () => {
     const picked = ruleBody('[data-blok-database-show-as-tile][aria-checked="true"]');
 
     expect(tile).toContain('background-color: transparent');
-    expect(tile).toContain('box-shadow: 0 0 0 1px var(--blok-database-card-ring)');
-    expect(tile).toContain('color: var(--blok-database-show-as-tile-text)');
-    expect(picked).toContain('box-shadow: 0 0 0 2px var(--blok-database-card-border-active)');
-    expect(picked).toContain('color: var(--blok-database-builder-tile-text-active)');
+    expect(tile).toContain('box-shadow: 0 0 0 1px var(--blok-line-soft-overlay)');
+    expect(tile).toContain('color: var(--blok-text-faint)');
+    expect(picked).toContain('box-shadow: 0 0 0 2px var(--blok-line-strong-overlay)');
+    expect(picked).toContain('color: var(--blok-text)');
     expect(picked).not.toMatch(/background|accent|blue|focus-ring|#2383e2|toggle-on/i);
   });
 
   // notion-motion.md Round 92 §1 #7: dark unpicked labels are 173, the secondary ink. Light keeps the Structure
   // label ink: Notion's light 125 fails AA at 12px.
   it('inks the unpicked Show as labels with the secondary ink in dark only', () => {
-    const raw = readFileSync(resolve(__dirname, '../../../src/styles/database.css'), 'utf8');
+    const tile = ruleBody('[data-blok-database-show-as-tile]');
 
-    expect(raw.match(/--blok-database-show-as-tile-text: var\(--blok-database-builder-tile-text\);/g)).toHaveLength(1);
-    expect(raw.match(/--blok-database-show-as-tile-text: var\(--blok-database-ink-secondary\);/g)).toHaveLength(2);
+    expect(tile).toContain('color: var(--blok-text-faint)');
+    expect(themed('var(--blok-text-faint)')).toEqual(['rgb(112, 111, 108)', 'rgb(173, 169, 163)', 'rgb(173, 169, 163)']);
   });
 
   // notion-spec-2 §2: 72x48 tiles 8px apart, a 48x20 glyph 4px over a 12/12 label, "42" 16/24 500.
@@ -368,8 +372,8 @@ describe('database row page layout css', () => {
     const gauges = '[data-blok-database-show-as-glyph] > [data-blok-database-number-bar], [data-blok-database-show-as-glyph] > [data-blok-database-number-ring]';
     const picked = '[data-blok-database-show-as-tile][aria-checked="true"] [data-blok-database-show-as-glyph] > *';
 
-    expect(ruleBody(gauges)).toContain('--blok-database-number-ink: var(--blok-database-status-dot-gray)');
-    expect(ruleBody(picked)).toContain('--blok-database-number-ink: var(--blok-database-option-default-text)');
+    expect(ruleBody(gauges)).toContain('--_blok-database-number-ink: var(--blok-gray-icon-accent)');
+    expect(ruleBody(picked)).toContain('--_blok-database-number-ink: var(--blok-text)');
     expect(ruleBody('[data-blok-database-show-as-glyph] > [data-blok-database-number-ring]')).toContain('inline-size: 20px');
     expect(ruleBody('[data-blok-database-show-as-glyph] > [data-blok-database-number-ring]')).toContain('block-size: 20px');
   });
@@ -391,17 +395,16 @@ describe('database row page layout css', () => {
     const card = ruleBody('[data-blok-database-layout-structure-card]');
     const selected = ruleBody('[data-blok-database-layout-structure-card][aria-pressed="true"]');
     const ink = (body: string): string | undefined => body.match(/(?:^|;)\s*color: ([^;]+);/)?.[1];
-    const values = (name: string): string[] => [...database.matchAll(new RegExp(`${name}: ([^;]+);`, 'g'))].map((m) => m[1].trim());
-
     expect(card).toContain('inline-size: 117px');
     expect(card).toContain('block-size: 80px');
-    expect(ink(card)).toBe('var(--blok-database-builder-tile-text)');
-    expect(ink(selected)).toBe('var(--blok-database-builder-tile-text-active)');
-    expect(values('--blok-database-builder-tile-text')).toEqual(['rgb(115, 114, 110)', 'var(--blok-database-ink-tertiary)', 'var(--blok-database-ink-tertiary)']);
-    expect(values('--blok-database-builder-tile-text-active')).toEqual(['rgb(29, 27, 22)', 'rgb(255, 255, 255)', 'rgb(255, 255, 255)']);
+    expect(ink(card)).toBe('var(--blok-text-faint)');
+    expect(ink(selected)).toBe('var(--blok-text)');
+    expect(themed('var(--blok-text-faint)')[0]).toBe('rgb(112, 111, 108)');
+    // Primary text, Notion's #2c2c2b.
+    expect(themed('var(--blok-text)')).toEqual(['rgb(44, 44, 43)', 'rgb(240, 239, 237)', 'rgb(240, 239, 237)']);
     expect(selected).not.toMatch(/background/);
     expect(selected).toContain('font-weight: 600');
-    expect(selected).toContain('var(--blok-database-card-border-active)');
+    expect(selected).toContain('var(--blok-line-strong-overlay)');
     expect(selected).not.toMatch(/accent|blue|focus-ring|#2383e2|toggle-on/i);
   });
 
@@ -411,11 +414,11 @@ describe('database row page layout css', () => {
     const strip = ruleBody('[data-blok-database-layout-module-header]');
     const name = ruleBody('[data-blok-database-layout-module-name]');
 
-    expect(card).toContain('background-color: var(--blok-database-builder-canvas-bg)');
+    expect(card).toContain('background-color: var(--blok-fill-page)');
     expect(card).toContain('border-radius: var(--blok-radius-block)');
-    expect(card).toContain('box-shadow: inset 0 0 0 1px var(--blok-database-builder-canvas-ring)');
-    expect(strip).toContain('background-color: var(--blok-database-builder-canvas-ring)');
-    expect(name).toContain('color: var(--blok-database-ink-secondary)');
+    expect(card).toContain('box-shadow: inset 0 0 0 1px var(--blok-line-soft-overlay)');
+    expect(strip).toContain('background-color: var(--blok-line-soft-overlay)');
+    expect(name).toContain('color: var(--blok-text-soft)');
     expect(name).toContain('font-weight: 500');
     for (const body of [card, strip, name]) expect(body).not.toMatch(/accent|blue|#2383e2|rgb\(35, 131, 226\)|rgb\(182, 212, 243\)/i);
   });
@@ -425,7 +428,7 @@ describe('database row page layout css', () => {
     const card = ruleBody('[data-blok-database-layout-module]');
     const selected = ruleBody('[data-blok-database-layout-module][data-selected]');
 
-    expect(selected).toContain('var(--blok-database-card-border-active)');
+    expect(selected).toContain('var(--blok-line-strong-overlay)');
     expect(selected).not.toMatch(/background/);
     expect(selected).not.toMatch(/(?:^|;)\s*color:/);
     expect(card).not.toMatch(/(?:^|;)\s*color:/);
@@ -440,7 +443,7 @@ describe('database row page layout css', () => {
     expect(row).toContain('min-block-size: 28px');
     expect(toggle).toContain('inline-size: 24px');
     expect(toggle).toContain('block-size: 24px');
-    expect(toggle).toContain('color: var(--blok-database-ink)');
+    expect(toggle).toContain('color: var(--blok-text)');
     expect(database).not.toMatch(/\[data-blok-database-layout-pin-toggle\]\[data-pinned\][^{]*\{[^}]*color/);
   });
 
@@ -451,14 +454,14 @@ describe('database row page layout css', () => {
 
     expect(row).toContain('min-block-size: 28px');
     expect(toggle).toContain('inline-size: 24px');
-    expect(toggle).toContain('color: var(--blok-database-ink)');
+    expect(toggle).toContain('color: var(--blok-text)');
     expect(database).not.toMatch(/\[data-blok-database-layout-eye\]\[data-visibility="(?:always|hideWhenEmpty)"\][^{]*\{[^}]*color/);
     expect(ruleBody('[data-blok-database-panel-header] [data-blok-database-layout-add-section]')).toContain('margin-inline-start: auto');
   });
 
   // No-blue law: the chosen visibility is a checkmark in primary ink; the row keeps the unchosen rows' fill and ink.
   it('marks the chosen visibility with a primary-ink check and no fill', () => {
-    expect(ruleBody('[data-blok-database-panel-check]')).toContain('color: var(--blok-icon-active-text)');
+    expect(ruleBody('[data-blok-database-panel-check]')).toContain('color: var(--blok-icon)');
     expect(database).not.toMatch(/\[data-blok-database-panel-row\]\[aria-checked[^{]*\{[^}]*(?:background|color)/);
   });
 
@@ -476,8 +479,8 @@ describe('database row page layout css', () => {
     expect(add).toContain('inline-size: 32px');
     expect(add).toContain('block-size: 32px');
     expect(add).toContain('border-radius: var(--blok-radius-pill)');
-    expect(add).toContain('background-color: var(--blok-database-builder-canvas-ring)');
-    expect(add).toContain('color: var(--blok-database-ink-secondary)');
+    expect(add).toContain('background-color: var(--blok-line-soft-overlay)');
+    expect(add).toContain('color: var(--blok-text-soft)');
     expect(add).not.toMatch(/accent|blue|#2383e2|rgb\(35, 131, 226\)|rgb\(39, 131, 222\)/i);
   });
 
@@ -511,14 +514,14 @@ describe('database row page layout css', () => {
     const row = ruleBody('[data-blok-database-layout-section-row]');
 
     expect(row).toContain('min-block-size: 24px');
-    expect(row).toContain('color: var(--blok-database-ink-secondary)');
+    expect(row).toContain('color: var(--blok-text-soft)');
     expect(row).toContain('font-weight: 500');
     // Done is the field's primary action, like Apply: a button, not a selected state.
-    expect(ruleBody('[data-blok-database-layout-section-done]')).toContain('background-color: var(--blok-database-new-bg)');
-    expect(ruleBody('[data-blok-database-layout-section-empty]')).toContain('color: var(--blok-database-ink-tertiary)');
+    expect(ruleBody('[data-blok-database-layout-section-done]')).toContain('background-color: var(--blok-blue-fill-button)');
+    expect(ruleBody('[data-blok-database-layout-section-empty]')).toContain('color: var(--blok-text-faint)');
     expect(ruleBody('[data-blok-database-layout-section-empty]')).toContain('padding-inline-start: var(--blok-space-5)');
     expect(ruleBody('[data-blok-database-drawer-section-name]')).toContain('font-size: 13px');
-    expect(ruleBody('[data-blok-database-panel-description]')).toContain('color: var(--blok-database-ink-secondary)');
+    expect(ruleBody('[data-blok-database-panel-description]')).toContain('color: var(--blok-text-soft)');
     expect(ruleBody('[data-blok-database-layout-group-handle]')).toContain('cursor: grab');
     // Sections move from their menu only, so their ⠿ is no drag handle.
     expect(ruleBody('[data-blok-database-layout-group-handle], [data-blok-database-layout-section-handle]')).not.toContain('cursor: grab');
@@ -532,7 +535,7 @@ describe('database row page layout css', () => {
     const prompt = ruleBody('[data-blok-database-row-empty]');
     const create = ruleBody('[data-blok-database-row-create-template]');
 
-    expect(prompt).toContain('color: var(--blok-database-ink-tertiary)');
+    expect(prompt).toContain('color: var(--blok-text-faint)');
     expect(create).toContain('text-decoration: underline');
     expect(create).toContain('cursor: pointer');
   });
@@ -544,8 +547,8 @@ describe('database row page layout css', () => {
 
     expect(pick).toContain('block-size: 32px');
     expect(pick).toContain('background: none');
-    expect(ink(pick)).toBe('var(--blok-database-ink-secondary)');
-    expect(active).toContain('background: var(--blok-item-focus-bg)');
+    expect(ink(pick)).toBe('var(--blok-text-soft)');
+    expect(active).toContain('background: var(--blok-fill-row-hover-overlay)');
     expect(ink(active) ?? ink(pick)).toBe(ink(pick));
     expect(active).not.toMatch(/accent|blue|focus-ring|#2383e2|toggle-on/i);
   });
@@ -567,7 +570,7 @@ describe('database row page layout css', () => {
 
     expect(title).toContain('font-size: 13px');
     expect(title).toContain('font-weight: 500');
-    expect(title).toContain('color: var(--blok-database-ink-secondary)');
+    expect(title).toContain('color: var(--blok-text-soft)');
     expect(close).toContain('inline-size: 24px');
     expect(close).toContain('block-size: 24px');
     expect(close).toContain('border-radius: var(--blok-radius-control)');
@@ -579,8 +582,8 @@ describe('database row page layout css', () => {
   it('fills Page info with the neutral active token while the panel is open', () => {
     const open = ruleBody('[data-blok-database-peek-page-info][aria-expanded="true"]');
 
-    expect(open).toContain('background-color: var(--blok-icon-active-bg)');
-    expect(open).toContain('color: var(--blok-icon-active-text)');
+    expect(open).toContain('background-color: var(--blok-fill-strong-overlay)');
+    expect(open).toContain('color: var(--blok-icon)');
     expect(open).not.toMatch(/blue|#2383e2|rgb\(35, 131, 226\)/i);
   });
 
@@ -628,8 +631,8 @@ describe('database row page layout css', () => {
   it('paints the favorited star Notion\'s yellow, with no button fill', () => {
     const body = ruleBody('[data-blok-database-peek-favorite][aria-pressed="true"]');
 
-    expect(body).toBe(' color: var(--blok-database-favorite-star); ');
-    expect(database.match(/--blok-database-favorite-star: ([^;]+);/g)).toEqual(['--blok-database-favorite-star: rgb(246, 192, 80);']);
+    expect(body).toBe(' color: var(--blok-yellow-icon-accent); ');
+    expect(themed('var(--blok-yellow-icon-accent)')).toEqual(Array(3).fill('rgb(246, 192, 80)'));
   });
 
   // The glyph's panel sits where the details panel opens: the inline end.
@@ -644,8 +647,8 @@ describe('database row page layout css', () => {
 
     expect(pill).toContain('min-height: 32px');
     expect(pill).toContain('border-radius: var(--blok-radius-pill)');
-    expect(selected).toContain('color: var(--blok-database-ink)');
-    expect(selected).toContain('box-shadow: inset 0 0 0 1.25px var(--blok-database-ink)');
+    expect(selected).toContain('color: var(--blok-text)');
+    expect(selected).toContain('box-shadow: inset 0 0 0 1.25px var(--blok-text)');
     expect(selected).not.toMatch(/blue|#2383e2|rgb\(35, 131, 226\)|background/i);
   });
 

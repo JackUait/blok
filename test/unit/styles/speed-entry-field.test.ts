@@ -18,9 +18,9 @@ const body = (css: string, selector: string): string => {
 
 // The well takes the colour of the − and + buttons.
 const tool = 'audio';
-const well = 'var(--blok-item-hover-bg)';
-const soft = 'var(--blok-text-secondary)';
-const ink = 'var(--blok-text-primary)';
+const well = 'var(--blok-fill-row-hover-overlay)';
+const soft = 'var(--blok-text-soft)';
+const ink = 'var(--blok-text)';
 
 describe('audio speed field', () => {
   const css = read(`${tool}.css`);

@@ -51,8 +51,8 @@ describe('video speed presets', () => {
   });
 
   it('brightens on hover with the hover gray and primary ink', () => {
-    expect(block(`${PRESET}:hover`)).toContain('background: var(--blok-video-control-bg-hover)');
-    expect(block(`${PRESET}:hover`)).toContain('color: var(--blok-video-control-fg)');
+    expect(block(`${PRESET}:hover`)).toContain('background: var(--blok-fill-row-hover-overlay)');
+    expect(block(`${PRESET}:hover`)).toContain('color: var(--blok-text)');
   });
 
   it('paints no blue', () => {
@@ -70,7 +70,7 @@ describe('video speed presets in the floating card', () => {
     expect(px(CARD_PRESET, 'height')).toBe(16);
     expect(preset).toContain('width: auto');
     expect(preset).toContain('line-height: 16px');
-    expect(preset).toContain('color: var(--blok-block-menu-hint)');
+    expect(preset).toContain('color: var(--blok-text-faint)');
     expect(px(`${T} .blok-video-inner > .blok-video-controls__menu .blok-video-controls__speed-presets`, 'height')).toBe(16);
   });
 
@@ -78,7 +78,7 @@ describe('video speed presets in the floating card', () => {
     const hover = block(`${CARD_PRESET}:hover`);
 
     expect(hover).toContain('background: transparent');
-    expect(hover).toContain('color: var(--blok-block-menu-label)');
+    expect(hover).toContain('color: var(--blok-text)');
   });
 
   it('do not shrink when pressed', () => {
@@ -92,7 +92,7 @@ describe('video speed wire', () => {
   const RING = `:where(:root:not([data-blok-modality="pointer"])) ${T} .blok-video-controls__peg-slider:focus-visible ~ .blok-video-controls__peg-bead`;
 
   it('takes its ink from the menu label, not a colour of its own', () => {
-    expect(block(WIRE)).toContain('color: var(--blok-block-menu-label)');
+    expect(block(WIRE)).toContain('color: var(--blok-icon)');
 
     const rules = rulesNaming('__peg');
 
@@ -104,9 +104,9 @@ describe('video speed wire', () => {
   });
 
   it('rings the bead only for the keyboard', () => {
-    expect(block(RING)).toContain('var(--blok-video-focus-ring)');
+    expect(block(RING)).toContain('var(--blok-blue-line-focus)');
 
-    const ringed = rulesNaming('__peg').filter((rule) => rule.includes('focus-ring'));
+    const ringed = rulesNaming('__peg').filter((rule) => rule.includes('line-focus'));
 
     expect(ringed).toHaveLength(1);
     expect(ringed[0].startsWith(`${RING} {`)).toBe(true);

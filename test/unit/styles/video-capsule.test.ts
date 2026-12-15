@@ -57,8 +57,8 @@ describe('video capsule — narrow player', () => {
     expect(wrap).toContain('inset-inline: var(--blok-space-2-5)');
     expect(wrap).toContain('bottom: var(--blok-space-2-5)');
     expect(wrap).toContain('border-radius: var(--blok-radius-surface)');
-    expect(wrap).toContain('background: var(--blok-popover-bg)');
-    expect(wrap).toContain('box-shadow: var(--blok-video-paper-shadow)');
+    expect(wrap).toContain('background: var(--blok-popover-fill)');
+    expect(wrap).toContain('box-shadow: var(--blok-shadow-outline-lg)');
     expect(wrap).not.toContain('backdrop-filter');
   });
 
@@ -97,7 +97,7 @@ describe('video capsule — narrow player', () => {
     expect(play).toContain('bottom: calc(var(--blok-space-2-5) + var(--blok-space-1))');
     expect(time).toContain('z-index: 1');
     expect(time).toContain('pointer-events: none');
-    expect(time).toContain('color: var(--blok-video-time-fg)');
+    expect(time).toContain('color: var(--blok-text-soft)');
     expect(time).not.toContain('font-weight');
     expect(block(`${C} [data-role="time-total"]`)).toContain('display: none');
   });
@@ -122,7 +122,7 @@ describe('video capsule — narrow player', () => {
     expect(button).toContain('width: 28px; height: 28px');
     expect(button).not.toContain('background');
     expect(button).not.toContain('backdrop-filter');
-    expect(block(`${C} .blok-video-controls__btn[data-action="gear"]:hover`)).toContain('background: var(--blok-video-control-bg-hover)');
+    expect(block(`${C} .blok-video-controls__btn[data-action="gear"]:hover`)).toContain('background: var(--blok-fill-row-hover-overlay)');
   });
 
   it('moves the hold-to-speed badge below the corner card', () => {

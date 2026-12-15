@@ -12,7 +12,7 @@ import { normalizeColor, resolveThemed } from './helpers/notion-color';
 const database = readFileSync(resolve(__dirname, '../../../src/styles/database.css'), 'utf8')
   .replace(/\/\*[\s\S]*?\*\//g, '')
   .replace(/\s+/g, ' ');
-const colors = readFileSync(resolve(__dirname, '../../../src/styles/colors.css'), 'utf8');
+const sheet = readFileSync(resolve(__dirname, '../../../src/styles/notion-colors.css'), 'utf8');
 
 /** Every declaration block whose selector list contains `selector`, joined. */
 const ruleBody = (selector: string): string =>
@@ -25,44 +25,81 @@ const ruleBody = (selector: string): string =>
 const tokenValues = (name: string): string[] =>
   [ ...database.matchAll(new RegExp(`${name}: ([^;]+);`, 'g')) ].map((m) => m[1].trim());
 
+/** A token's raw value in light, system dark and forced dark, from notion-colors.css. */
+const notionValues = (name: string): string[] => {
+  const media = sheet.indexOf('@media (prefers-color-scheme: dark)');
+  const forced = sheet.indexOf(':where([data-blok-theme="dark"]');
+  const contrast = sheet.indexOf(':where(:root[data-blok-theme="light"][data-blok-contrast="high"]');
+
+  return [sheet.slice(0, media), sheet.slice(media, forced), sheet.slice(forced, contrast)]
+    .map((block) => block.match(new RegExp(`${name}:\\s*([^;]+);`))?.[1].trim() ?? '');
+};
+
+/** Light, system dark and forced dark values of a token. */
+const themed = (name: string): string[] => resolveThemed([`var(${name})`, `var(${name})`, `var(${name})`]);
+
+/** A color with its alpha as a byte, as Notion stores it. */
+const byteColor = (color: string): string => {
+  const [r, g, b, a = '1'] = normalizeColor(color).match(/[\d.]+/g) ?? [];
+
+  return `${r}, ${g}, ${b}, ${Math.round(Number(a) * 255)}`;
+};
+
+/** Shadow layers as `x y blur spread inset | color bytes`, so `0px` and `0`, hex and rgba compare equal. */
+const shadowLayers = (shadow: string): string[] =>
+  shadow.split(/,(?![^(]*\))/).map((layer) => {
+    const color = layer.match(/rgba?\([^)]+\)|#[0-9a-f]+/i)?.[0] ?? '';
+    const inset = /\binset\b/.test(layer) ? ' inset' : '';
+    const lengths = layer.replace(color, '').replace('inset', '').trim().split(/\s+/).map((length) => length.replace(/^0px$/, '0'));
+
+    return `${[...lengths, '0', '0', '0', '0'].slice(0, 4).join(' ')}${inset} | ${byteColor(color)}`;
+  });
+
+/** The first token a declaration reads. */
+const tokenIn = (body: string, property: string): string =>
+  body.match(new RegExp(`(?:^|[;\\s])${property}: [^;]*?var\\((--blok-[\\w-]+)`))?.[1] ?? '';
+
 describe('view hover chrome tokens', () => {
-  it.each([
-    ['--blok-database-feed-card-hover-shadow', 'rgba(0, 0, 0, 0.03) 0 12px 32px, rgba(0, 0, 0, 0.086) 0 0 0 1px', 'rgba(255, 255, 255, 0.1) 0 0 0 1px inset'],
-  ])('%s takes the measured light and dark values, outside colors.css', (token, light, dark) => {
-    expect(tokenValues(token)).toEqual([light, dark, dark]);
-    expect(colors).not.toContain(`${token}:`);
+  it('the hovered feed card takes the measured light and dark shadow', () => {
+    const token = tokenIn(ruleBody('[data-blok-database-feed-card]:hover'), 'box-shadow');
+    const [light, dark, forced] = notionValues(token).map(shadowLayers);
+
+    expect(light).toEqual(shadowLayers('rgba(0, 0, 0, 0.03) 0 12px 32px, rgba(0, 0, 0, 0.086) 0 0 0 1px'));
+    expect(dark).toEqual(shadowLayers('rgba(255, 255, 255, 0.1) 0 0 0 1px inset'));
+    expect(forced).toEqual(dark);
   });
 
   it.each([
-    ['--blok-database-feed-actions-bg', '#ffffff', 'rgb(47, 47, 47)'],
-    ['--blok-database-feed-actions-border', 'rgb(240, 239, 237)', 'rgb(44, 44, 43)'],
-    ['--blok-database-timeline-arrow-border', '#ffffff', 'rgb(25, 25, 25)'],
-    ['--blok-database-form-question-bg', '#ffffff', 'rgb(25, 25, 25)'],
-    ['--blok-database-form-question-ring', 'rgb(182, 212, 243)', 'rgb(53, 95, 139)'],
-  ])('%s takes the measured light and dark values, outside colors.css', (token, light, dark) => {
-    expect(resolveThemed(tokenValues(token))).toEqual([light, dark, dark].map(normalizeColor));
-    expect(colors).not.toContain(`${token}:`);
+    ['[data-blok-database-feed-card-actions]', 'background-color', '#ffffff', 'rgb(47, 47, 47)'],
+    ['[data-blok-database-feed-card-actions]', 'border', 'rgb(240, 239, 237)', 'rgb(44, 44, 43)'],
+    ['[data-blok-database-timeline-offscreen]', 'border', '#ffffff', 'rgb(25, 25, 25)'],
+    ['[data-blok-database-form-question]:has(> [data-blok-database-form-question-header])', 'background-color', '#ffffff', 'rgb(25, 25, 25)'],
+    ['[data-blok-database-form-question]:has(> [data-blok-database-form-question-header])', 'box-shadow', 'rgb(182, 212, 243)', 'rgb(53, 95, 139)'],
+  ])('%s %s takes the measured light and dark values', (selector, property, light, dark) => {
+    expect(themed(tokenIn(ruleBody(selector), property))).toEqual([light, dark, dark].map(normalizeColor));
   });
 
-  it('the feed pill shadow is the same in both themes, so it is set once', () => {
-    expect(tokenValues('--blok-database-feed-actions-shadow')).toEqual(['rgba(29, 27, 22, 0.06) 0 2px 12px']);
+  it('the feed pill shadow is the same in both themes', () => {
+    const token = tokenIn(ruleBody('[data-blok-database-feed-card-actions]'), 'box-shadow');
+
+    notionValues(token).forEach((shadow) => expect(shadowLayers(shadow)).toEqual(shadowLayers('rgba(29, 27, 22, 0.06) 0 2px 12px')));
   });
 });
 
 describe('feed card hover (research/21 §1j)', () => {
   it('rings the hovered card', () => {
-    expect(ruleBody('[data-blok-database-feed-card]:hover')).toContain('box-shadow: var(--blok-database-feed-card-hover-shadow)');
+    expect(ruleBody('[data-blok-database-feed-card]:hover')).toContain('box-shadow: var(--blok-shadow-feed-card-hover)');
   });
 
   it('draws React and More actions in one 55x30 pill: 1px border, 2px padding, 1px gap, 6px radius', () => {
     const pill = ruleBody('[data-blok-database-feed-card-actions]');
 
-    expect(pill).toContain('border: 1px solid var(--blok-database-feed-actions-border)');
+    expect(pill).toContain('border: 1px solid var(--blok-line-soft)');
     expect(pill).toContain('padding: var(--blok-space-0-5)');
     expect(pill).toContain('gap: var(--blok-space-0-25)');
     expect(pill).toContain('border-radius: var(--blok-radius-control)');
-    expect(pill).toContain('background-color: var(--blok-database-feed-actions-bg)');
-    expect(pill).toContain('box-shadow: var(--blok-database-feed-actions-shadow)');
+    expect(pill).toContain('background-color: var(--blok-button-group-fill)');
+    expect(pill).toContain('box-shadow: var(--blok-shadow-feed-pill)');
   });
 
   it('hides the whole pill at rest and shows it on hover, an open menu or keyboard focus', () => {
@@ -84,7 +121,7 @@ describe('board and gallery card action pill divider (research/21 §1f)', () => 
   it('splits Edit from ••• with a 1px divider in the cell border colour, keeping the 29 + 28 = 57px pill', () => {
     const edit = ruleBody('[data-blok-database-edit-card]');
 
-    expect(edit).toContain('border-inline-end: 1px solid var(--blok-database-table-border)');
+    expect(edit).toContain('border-inline-end: 1px solid var(--blok-line-soft-overlay)');
     expect(edit).toContain('width: 29px');
     expect(edit).toContain('box-sizing: border-box');
   });
@@ -109,7 +146,7 @@ describe('board card while its ⋯ menu is open (notion-motion.md Round 23 §3)'
     const shown = ruleBody('[data-blok-database-card][data-blok-database-card-picked]::after');
 
     expect(overlay).toContain('inset: var(--blok-space-0-5)');
-    expect(overlay).toContain('background-color: var(--blok-icon-active-bg)');
+    expect(overlay).toContain('background-color: var(--blok-fill-strong-overlay)');
     expect(overlay).toContain('pointer-events: none');
     expect(overlay).toContain('opacity: 0');
     expect(overlay).toContain('transition: opacity 200ms');
@@ -118,21 +155,21 @@ describe('board card while its ⋯ menu is open (notion-motion.md Round 23 §3)'
   });
 
   it('drops the hover fill while the menu is open', () => {
-    expect(ruleBody('[data-blok-database-card][data-popover-open]')).toContain('background-color: var(--_blok-group-card, var(--blok-database-card-bg))');
+    expect(ruleBody('[data-blok-database-card][data-popover-open]')).toContain('background-color: var(--_blok-group-card, var(--blok-fill-raised))');
   });
 });
 
 describe('timeline (research/21 §1i)', () => {
   it('lays the hover overlay over the bar fill, so a conditional colour stays under it', () => {
     expect(ruleBody('[data-blok-database-timeline-bar]::before')).toContain('z-index: -1');
-    expect(ruleBody('[data-blok-database-timeline-bar]:hover::before')).toContain('background-color: var(--blok-database-table-header-hover-bg)');
+    expect(ruleBody('[data-blok-database-timeline-bar]:hover::before')).toContain('background-color: var(--blok-fill-row-hover-overlay)');
     expect(ruleBody('[data-blok-database-timeline-bar]:hover')).not.toContain('background-color');
   });
 
   it('borders the 16px off-screen chip in the page colour without growing it', () => {
     const chip = ruleBody('[data-blok-database-timeline-offscreen]');
 
-    expect(chip).toContain('border: 1px solid var(--blok-database-timeline-arrow-border)');
+    expect(chip).toContain('border: 1px solid var(--blok-fill-page)');
     expect(chip).toContain('box-sizing: border-box');
     expect(chip).toMatch(/inline-size:\s*16px/);
   });
@@ -176,8 +213,8 @@ describe('form builder question card (research/21 §1k)', () => {
   it('draws an editable question as a block card with a 0.5px inset ring, builder only', () => {
     const body = ruleBody(card);
 
-    expect(body).toContain('background-color: var(--blok-database-form-question-bg)');
-    expect(body).toContain('box-shadow: var(--blok-database-form-question-ring) 0 0 0 0, var(--blok-database-form-question-ring) 0 0 0 0.5px inset');
+    expect(body).toContain('background-color: var(--blok-fill-page)');
+    expect(body).toContain('box-shadow: var(--blok-blue-line-accent) 0 0 0 0, var(--blok-blue-line-accent) 0 0 0 0.5px inset');
     expect(body).toContain('border-radius: var(--blok-radius-block)');
     expect(body).toContain('padding: var(--blok-space-3)');
     // notion-motion.md Round 65 §4: the title sits 22 under the card top (Round 31's 144 pitch: 120-tall cards).
@@ -189,7 +226,7 @@ describe('form builder question card (research/21 §1k)', () => {
     const hover = ruleBody(`${card}:hover:not(:has([data-blok-database-form-gap]:hover))`);
 
     expect(ruleBody(card)).toContain('transition: box-shadow 0.3s');
-    expect(hover).toContain('box-shadow: var(--blok-border-strong) 0 0 0 1.25px, var(--blok-border-strong) 0 0 0 1.25px inset');
+    expect(hover).toContain('box-shadow: var(--blok-line-strong) 0 0 0 1.25px, var(--blok-line-strong) 0 0 0 1.25px inset');
     expect(hover).not.toMatch(/35, 131, 226|39, 131, 222|182, 212, 243/);
   });
 
@@ -227,7 +264,8 @@ describe('form builder question card (research/21 §1k)', () => {
   it('draws the drag gap lines faint, hides the ones beside the card and the gap "+"', () => {
     const zone = ruleBody('[data-blok-database-form-drop-zone]');
 
-    expect(zone).toContain('background-color: var(--blok-database-drop-line, rgba(35, 131, 226, 0.43))');
+    expect(zone).toContain('background-color: var(--blok-blue-line-drop, rgba(35, 131, 226, 0.43))');
+    expect(byteColor(themed('--blok-blue-line-drop')[0])).toBe(byteColor('rgba(35, 131, 226, 0.43)'));
     expect(zone).toContain('border-radius: var(--blok-radius-pill)');
     expect(zone).toContain('opacity: 0.28');
     expect(ruleBody('[data-blok-database-form-drop-zone][data-adjacent]')).toContain('opacity: 0');
@@ -250,7 +288,7 @@ describe('form builder question card (research/21 §1k)', () => {
 
   // notion-motion.md Round 53 (b): the moving copy keeps the hovered card's ring. Gray here, not Notion's blue.
   it('draws the dragged card\'s copy with the hover ring', () => {
-    expect(ruleBody('[data-blok-database-ghost] > [data-blok-database-form-question]')).toContain('box-shadow: var(--blok-border-strong) 0 0 0 1.25px, var(--blok-border-strong) 0 0 0 1.25px inset');
+    expect(ruleBody('[data-blok-database-ghost] > [data-blok-database-form-question]')).toContain('box-shadow: var(--blok-line-strong) 0 0 0 1.25px, var(--blok-line-strong) 0 0 0 1.25px inset');
   });
 
   // notion-motion.md Round 53 (d) / Round 54 §7: the "+" sits 12 under the last card; the cards stay 24 apart.
@@ -267,9 +305,9 @@ describe('form builder question card (research/21 §1k)', () => {
     expect(add).toContain('block-size: 32px');
     expect(add).toContain('border-radius: var(--blok-radius-pill)');
     expect(add).toContain('align-self: center');
-    expect(add).toContain('background: var(--blok-database-hover-bg)');
+    expect(add).toContain('background: var(--blok-fill-hover-overlay)');
     expect(add).toContain('transition: background-color 100ms ease-in-out');
-    expect(ruleBody('[data-blok-database-form-add]:hover')).toContain('background: var(--blok-database-pressed-bg)');
+    expect(ruleBody('[data-blok-database-form-add]:hover')).toContain('background: rgb(from var(--blok-fill-row-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)))');
     expect(add).not.toMatch(/35, 131, 226|39, 131, 222/);
   });
 
@@ -355,7 +393,7 @@ describe('form builder question card (research/21 §1k)', () => {
     expect(ruleBody('[data-blok-database-form-add-option]')).toContain('block-size: 28px');
     expect(ruleBody('[data-blok-database-form-date-glyph] svg')).toContain('inline-size: 16px');
     expect(ruleBody('[data-blok-database-form-question] button[data-blok-database-form-date][data-blok-database-form-provider-answer][data-empty]'))
-      .toContain('color: var(--blok-database-title-placeholder)');
+      .toContain('color: var(--blok-text-off-overlay)');
   });
 
   // notion-motion.md Round 76 §3 (r76-n-form-builder.raw): option and checkbox marks are 15x15 white boxes
@@ -369,9 +407,10 @@ describe('form builder question card (research/21 §1k)', () => {
     expect(mark).toContain('inline-size: 15px');
     expect(mark).toContain('block-size: 15px');
     expect(mark).toContain('margin: 1.5px');
-    expect(mark).toContain('box-shadow: 0 0 0 1.5px var(--blok-database-form-mark-ring, var(--blok-database-table-border))');
+    // The builder's marks ring in the soft line; only a respondent's checkbox is darker.
+    expect(themed(tokenIn(mark, 'box-shadow'))).toEqual(themed('--blok-line-soft-overlay'));
     // Round 77 §4 "Dark marks": the fill is the page colour, white in light and rgb(25,25,25) in dark.
-    expect(mark).toContain('background-color: var(--blok-bg-primary)');
+    expect(mark).toContain('background-color: var(--blok-fill-page)');
     expect(mark).toContain('border-radius: var(--blok-radius-checkbox)');
     expect(ruleBody('[data-blok-database-form-option] input[type="radio"]')).toContain('border-radius: 50%');
   });
@@ -384,7 +423,7 @@ describe('form builder question card (research/21 §1k)', () => {
     const handle = ruleBody('[data-blok-database-form-option-handle]');
     const remove = ruleBody('[data-blok-database-form-option-delete]');
 
-    expect(ruleBody(':is([data-blok-database-form-option], [data-blok-database-form-checkbox-row]):hover')).toContain('background-color: var(--blok-database-add-hover-bg)');
+    expect(ruleBody(':is([data-blok-database-form-option], [data-blok-database-form-checkbox-row]):hover')).toContain('background-color: var(--blok-fill-row-hover-overlay)');
     expect(ruleBody(':is([data-blok-database-form-option-handle], [data-blok-database-form-option-delete])')).toContain('visibility: hidden');
     expect(shown).toContain('visibility: visible');
     expect(handle).toContain('inline-size: 16px');
@@ -405,10 +444,10 @@ describe('form builder question card (research/21 §1k)', () => {
     expect(handleSvg).toContain('flex: none');
     expect(removeSvg).toContain('inline-size: 20px');
     expect(removeSvg).toContain('block-size: 20px');
-    expect(ruleBody('[data-blok-database-form-option-handle]')).toContain('color: var(--blok-database-table-gutter-icon)');
-    expect(ruleBody('[data-blok-database-form-option-delete]')).toContain('color: var(--blok-database-table-header-icon)');
-    expect(resolveThemed(tokenValues('--blok-database-table-gutter-icon'))).toEqual(['rgb(173, 169, 163)', 'rgb(125, 122, 117)', 'rgb(125, 122, 117)']);
-    expect(tokenValues('--blok-database-table-header-icon')).toEqual(['rgb(142, 139, 134)', 'rgb(173, 169, 163)', 'rgb(173, 169, 163)']);
+    expect(ruleBody('[data-blok-database-form-option-handle]')).toContain('color: var(--blok-icon-faint)');
+    expect(ruleBody('[data-blok-database-form-option-delete]')).toContain('color: var(--blok-icon-soft)');
+    expect(themed('--blok-icon-faint')).toEqual(['rgb(173, 169, 163)', 'rgb(125, 122, 117)', 'rgb(125, 122, 117)']);
+    expect(themed('--blok-icon-soft')).toEqual(['rgb(142, 139, 134)', 'rgb(173, 169, 163)', 'rgb(173, 169, 163)']);
   });
 
   // Round 77 §4 "Option drag": passed rows slide transform 0.2s ease; the dragged row has no fill and does not slide.
@@ -430,7 +469,7 @@ describe('form builder question card (research/21 §1k)', () => {
     expect(row).toContain('align-items: center');
     expect(row).toContain('gap: var(--blok-space-3)');
     expect(ruleBody('[data-blok-database-form-checkbox-text]')).toContain('font-size: 16px');
-    expect(ruleBody('[data-blok-database-form-checkbox-text]')).toContain('color: var(--blok-database-ink)');
+    expect(ruleBody('[data-blok-database-form-checkbox-text]')).toContain('color: var(--blok-text)');
   });
 
   // Round 78 §3 "Respondent checkbox": an 18 box holding a 15x15 white mark at +1.5, ring rgba(27,21,0,0.19) 1.5px.
@@ -443,9 +482,15 @@ describe('form builder question card (research/21 §1k)', () => {
     expect(mark).toContain('inline-size: 15px');
     expect(mark).toContain('margin: 1.5px');
     expect(mark).toContain('border-radius: var(--blok-radius-checkbox)');
-    expect(mark).toContain('box-shadow: 0 0 0 1.5px var(--blok-database-form-mark-ring, var(--blok-database-table-border))');
-    expect(ruleBody('[data-blok-database-form-checkbox-answer]')).toContain('--blok-database-form-mark-ring: var(--blok-database-form-answer-mark-ring)');
-    expect(tokenValues('--blok-database-form-answer-mark-ring')).toEqual(['rgba(27, 21, 0, 0.19)', 'rgba(255, 255, 243, 0.082)', 'rgba(255, 255, 243, 0.082)']);
+    // The answer row swaps the mark's ring for --_blok-form-answer-ring, which colors.css sets per theme.
+    expect(mark).toContain('box-shadow: 0 0 0 1.5px var(--_blok-form-mark-ring, var(--blok-line-soft-overlay))');
+    expect(ruleBody('[data-blok-database-form-checkbox-answer]')).toContain('--_blok-form-mark-ring: var(--_blok-form-answer-ring)');
+    const colors = readFileSync(resolve(__dirname, '../../../src/styles/colors.css'), 'utf8');
+    const ring = [...colors.matchAll(/--_blok-form-answer-ring:\s*var\((--blok-[\w-]+)\);/g)].map((m) => m[1]);
+
+    expect(ring).toHaveLength(3);
+    expect([themed(ring[0])[0], themed(ring[1])[1], themed(ring[2])[2]].map(byteColor))
+      .toEqual(['rgba(27, 21, 0, 0.19)', 'rgba(255, 255, 243, 0.082)', 'rgba(255, 255, 243, 0.082)'].map(byteColor));
   });
 
   // Round 79 §3 "Respondent checkbox, checked": the 15 mark fills and rings in one colour, a 14 check at +2,+2.
@@ -453,14 +498,16 @@ describe('form builder question card (research/21 §1k)', () => {
   it('draws a checked respondent checkbox as the database checkbox\'s checked mark', () => {
     const checked = ruleBody(':is([data-blok-database-form-checkbox-row], [data-blok-database-form-checkbox-answer]) input[type="checkbox"]:checked');
 
-    expect(checked).toContain('background-color: var(--blok-database-checkbox-checked-bg)');
-    expect(checked).toContain('box-shadow: 0 0 0 1.5px var(--blok-database-checkbox-checked-bg)');
+    expect(checked).toContain('background-color: var(--blok-blue-fill-accent)');
+    expect(checked).toContain('box-shadow: 0 0 0 1.5px var(--blok-blue-fill-accent)');
     expect(checked).toContain('background-size: 14px 14px');
     expect(checked).toContain('background-position: center');
     expect(checked).toContain('background-repeat: no-repeat');
     expect(checked).toMatch(/background-image: url\("data:image\/svg\+xml,[^"]*viewBox='0 0 16 16'[^"]*d='M11\.62 3\.18a\.876\.876 0 0 1 1\.5\.9l-5\.244 8\.74a\.876\.876 0 0 1-1\.414\.12L2\.966 8\.86a\.875\.875 0 1 1 1\.328-1\.138L7 10\.879z' fill='%23f3f9fd'/);
     expect(checked).not.toMatch(/background-image:[^;]*stroke/);
-    expect(tokenValues('--blok-database-checkbox-check')).toEqual(['#ffffff', '#ffffff', '#ffffff']);
+    // Notion's table checkbox check is a literal white (token-usage-lab database/AFTER.md).
+    expect(ruleBody('[data-blok-database-checkbox]')).toContain('color: var(--blok-text-on-button)');
+    expect(themed('--blok-text-on-button')).toEqual(Array(3).fill('rgb(255, 255, 255)'));
   });
 
   // Round 76 §3 "Checkbox label": a 26-tall textarea 12 after the box, no padding, 16px; the row pads 5 10.
@@ -483,8 +530,8 @@ describe('form builder question card (research/21 §1k)', () => {
     expect(hint).toContain('block-size: 38px');
     expect(hint).toContain('margin-block-end: var(--blok-space-1)');
     expect(hint).toContain('padding-inline: calc(var(--blok-space-2-5) - var(--blok-border-width-hairline)) calc(var(--blok-space-1-5) - var(--blok-border-width-hairline))');
-    expect(hint).toContain('border: 1px solid var(--blok-database-form-answer-border)');
-    expect(hint).toContain('color: var(--blok-database-title-placeholder)');
+    expect(hint).toContain('border: 1px solid var(--blok-line-soft)');
+    expect(hint).toContain('color: var(--blok-text-off-overlay)');
     expect(ruleBody('[data-blok-database-form-dropdown-hint] [data-blok-database-form-dropdown-chevron] svg')).toContain('inline-size: 16px');
   });
 
@@ -507,8 +554,8 @@ describe('form builder question card (research/21 §1k)', () => {
     expect(icon).toContain('inline-size: 32px');
     expect(icon).toContain('block-size: 32px');
     expect(icon).toContain('border-radius: var(--blok-radius-control)');
-    expect(icon).toContain('border: 1px solid var(--blok-database-form-type-frame)');
-    expect(tokenValues('--blok-database-form-type-frame')[0]).toBe('rgba(84, 72, 49, 0.15)');
+    expect(icon).toContain('border: 1px solid var(--blok-line-overlay)');
+    expect(byteColor(themed('--blok-line-overlay')[0])).toBe(byteColor('rgba(84, 72, 49, 0.15)'));
   });
 
   // notion-motion.md Round 52 and Round 65 §4: rows 266 wide at the panel's + 12, and no scale on open.
@@ -559,9 +606,9 @@ describe('form builder question card (research/21 §1k)', () => {
     expect(ruleBody('[data-blok-database-form-existing-row]')).toContain('padding-inline-start: var(--blok-space-1-5)');
     expect(tile).toContain('inline-size: 32px');
     expect(tile).toContain('block-size: 32px');
-    expect(tile).toContain('border: 1px solid var(--blok-database-form-type-frame)');
+    expect(tile).toContain('border: 1px solid var(--blok-line-overlay)');
     expect(tile).toContain('border-radius: var(--blok-radius-control)');
-    expect(tile).toContain('background-color: var(--blok-database-form-type-bg)');
+    expect(tile).toContain('background-color: var(--blok-fill-raised)');
     expect(ruleBody('[data-blok-database-form-existing-row] > [data-blok-database-panel-icon] svg')).toContain('width: 20px');
   });
 
@@ -589,9 +636,11 @@ describe('form builder question card (research/21 §1k)', () => {
   it('fills Select type tiles from their own token, with Notion\'s dark fill and frame', () => {
     const tile = ruleBody('[data-blok-database-form-type-row] > [data-blok-database-panel-icon]');
 
-    expect(tile).toContain('background-color: var(--blok-database-form-type-bg)');
-    expect(tokenValues('--blok-database-form-type-bg')).toEqual(['#ffffff', 'rgba(255, 255, 255, 0.03)', 'rgba(255, 255, 255, 0.03)']);
-    expect(tokenValues('--blok-database-form-type-frame')).toEqual(['rgba(84, 72, 49, 0.15)', 'rgba(255, 255, 255, 0.094)', 'rgba(255, 255, 255, 0.094)']);
+    expect(tile).toContain('background-color: var(--blok-fill-raised)');
+    // A solid fill: rgba(255, 255, 255, 0.03) over the dark page rgb(25, 25, 25) is rgb(32, 32, 32).
+    expect(themed('--blok-fill-raised')).toEqual(['rgb(255, 255, 255)', 'rgb(32, 32, 32)', 'rgb(32, 32, 32)']);
+    expect(tile).toContain('border: 1px solid var(--blok-line-overlay)');
+    expect(themed('--blok-line-overlay').map(byteColor)).toEqual(['rgba(84, 72, 49, 0.15)', 'rgba(255, 255, 255, 0.094)', 'rgba(255, 255, 255, 0.094)'].map(byteColor));
   });
 
   // The view box clips; the "+" sits left of the column, so the form bleeds into the gutter as the table does.
@@ -608,7 +657,7 @@ describe('form builder question card (research/21 §1k)', () => {
   it('insets the builder\'s title 2px and description 4px, keeping the AA placeholder ink', () => {
     expect(ruleBody('[data-blok-database-form-header] input[data-blok-database-form-header-title]')).toContain('padding-inline: var(--blok-space-0-5)');
     expect(ruleBody('[data-blok-database-form-header] input[data-blok-database-form-header-description]')).toContain('padding-inline: var(--blok-space-1)');
-    expect(ruleBody('[data-blok-database-form-header] input::placeholder')).toContain('color: var(--blok-database-title-placeholder)');
+    expect(ruleBody('[data-blok-database-form-header] input::placeholder')).toContain('color: var(--blok-text-off-overlay)');
   });
 
   // Round 31 §1: "Form title" H1 40px 700 / 48 and "Description (optional)" 16px / 24, 600 wide.
@@ -739,7 +788,7 @@ describe('form builder question card (research/21 §1k)', () => {
     expect(chip).toContain('block-size: 24px');
     expect(chip).toContain('border-radius: var(--blok-radius-control)');
     expect(ruleBody('[data-blok-database-form-question-menu] svg')).toContain('inline-size: 16px');
-    expect(ruleBody('[data-blok-database-form-question-menu]:hover')).toContain('background: var(--blok-database-hover-bg)');
+    expect(ruleBody('[data-blok-database-form-question-menu]:hover')).toContain('background: var(--blok-fill-row-hover-overlay)');
     expect(ruleBody('[data-blok-database-form-question-menu]:hover')).not.toMatch(/35, 131, 226/);
   });
 

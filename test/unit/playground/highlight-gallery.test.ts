@@ -54,6 +54,21 @@ describe('Highlights page', () => {
     expect(themeValues('--blok-selection', [sheet])).toEqual({ light: 'rgba(35, 131, 226, 0.14)', dark: 'rgba(35, 131, 226, 0.2)' });
   });
 
+  it('leaves high contrast rules out of both columns', () => {
+    const sheet = sheetOf(`
+      :where([data-blok-interface]) { --blok-x: light; }
+      :where([data-blok-theme="dark"] [data-blok-interface]) { --blok-x: dark; }
+      @media (prefers-color-scheme: light) {
+        :where(:root:not([data-blok-theme="dark"])[data-blok-contrast="high"] [data-blok-interface]) { --blok-x: hc-light; }
+      }
+      @media (prefers-color-scheme: dark) {
+        :where(:root:not([data-blok-theme="light"])[data-blok-contrast="high"] [data-blok-interface]) { --blok-x: hc-dark; }
+      }
+    `);
+
+    expect(themeValues('--blok-x', [sheet])).toEqual({ light: 'light', dark: 'dark' });
+  });
+
   it('gives null for a theme that never sets the token', () => {
     const sheet = sheetOf(':where([data-blok-interface]) { --blok-x: 1px; }');
 

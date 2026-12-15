@@ -43,20 +43,14 @@ const findRuleBody = (source: string, selector: string): string | null => {
 
 describe('Host customization tokens (public --blok-* contract)', () => {
   describe('popover search input placeholder', () => {
-    it('maps a Tailwind color to the --blok-search-input-placeholder token', () => {
-      expect(css).toMatch(
-        /--color-search-input-placeholder:\s*var\(--blok-search-input-placeholder\)/
-      );
-    });
-
-    it('declares a default for --blok-search-input-placeholder in the palette', () => {
-      expect(css).toMatch(/--blok-search-input-placeholder:\s*[^;]+;/);
+    it('maps the Tailwind color to the --blok-text-off-overlay token', () => {
+      expect(css).toMatch(/--color-text-off-overlay:\s*var\(--blok-text-off-overlay\)/);
     });
 
     it('styles every field placeholder through the token instead of a hardcoded color', () => {
       const placeholder = css.match(/> input::placeholder\s*\{([^}]*)\}/)?.[1] ?? '';
 
-      expect(placeholder).toMatch(/color:\s*var\(--blok-search-input-placeholder\)/);
+      expect(placeholder).toMatch(/color:\s*var\(--blok-text-off-overlay\)/);
       expect(searchInputCss.input).not.toContain('placeholder:text-gray-text');
     });
   });
@@ -256,26 +250,13 @@ describe('Host customization tokens (public --blok-* contract)', () => {
   });
 
   describe('block placeholder color', () => {
-    it('maps a Tailwind color to the --blok-placeholder-color token with a disabled-translucent text fallback', () => {
-      expect(css).toMatch(
-        /--color-block-placeholder:\s*var\(--blok-placeholder-color,\s*var\(--blok-text-off-overlay\)\)/
-      );
-    });
-
-    it('keeps the hook out of the palette so ancestor-level host overrides are not shadowed by the wrapper', () => {
-      // A palette declaration would land on the wrapper element itself and,
-      // via nearest-ancestor custom-property inheritance, beat any value a
-      // host sets on a container above the editor.
-      expect(css).not.toMatch(/--blok-placeholder-color:\s*[^;]+;/);
-    });
-
     it('styles every placeholder ::before through the token instead of a hardcoded color', () => {
       const classArrays = [PLACEHOLDER_CLASSES, PLACEHOLDER_ACTIVE_CLASSES, PLACEHOLDER_FOCUS_ONLY_CLASSES];
 
       for (const classes of classArrays) {
         const joined = classes.join(' ');
 
-        expect(joined).toContain('before:text-block-placeholder');
+        expect(joined).toContain('before:text-text-off-overlay');
         expect(joined).not.toContain('before:text-gray-text');
       }
 
@@ -284,7 +265,7 @@ describe('Host customization tokens (public --blok-* contract)', () => {
         'utf8'
       );
 
-      expect(toolRendererSource).toContain('before:text-block-placeholder');
+      expect(toolRendererSource).toContain('before:text-text-off-overlay');
       expect(toolRendererSource).not.toContain('before:text-gray-text');
     });
   });
@@ -292,7 +273,7 @@ describe('Host customization tokens (public --blok-* contract)', () => {
   describe('zero-specificity theme declarations', () => {
     it('declares the light palette via :where() so a host single-attribute selector always wins', () => {
       expect(css).toMatch(
-        /:where\(\[data-blok-interface\]\),\s*:where\(\[data-blok-popover\]\),\s*:where\(\[data-blok-top-layer\]:not\(\[data-blok-interface\] \*\)\)\s*\{[^}]*--blok-selection:/
+        /:where\(\[data-blok-interface\]\),\s*:where\(\[data-blok-popover\]\),\s*:where\(\[data-blok-top-layer\]:not\(\[data-blok-interface\] \*\)\)\s*\{[^}]*--blok-blue-fill-selection-overlay:/
       );
     });
 
@@ -313,65 +294,31 @@ describe('Host customization tokens (public --blok-* contract)', () => {
     });
   });
 
-  describe('surface background tokens (public theming contract)', () => {
-    /*
-     * A consumer integration audit found a host overloading --blok-bg-light
-     * purely because it cascades into --blok-bg-tertiary — the media
-     * skeleton/upload-placeholder surface — which at the time was an
-     * undocumented audit-appeasement alias. These pins promote the surface
-     * family (--blok-bg-light, --blok-bg-secondary, --blok-border-secondary,
-     * --blok-bg-tertiary) to a public contract: hosts override the specific
-     * token they mean, and the tertiary surface keeps tracking bg-light by
-     * default in both themes.
-     */
-    const SURFACE_TOKEN_DECLARATION = /--blok-(?:bg-light|bg-secondary|border-secondary|bg-tertiary)\s*:/;
-
-    it('declares --blok-bg-tertiary as an alias of --blok-bg-light so it tracks the theme by default', () => {
-      expect(css).toMatch(/--blok-bg-tertiary:\s*var\(--blok-bg-light\)/);
-    });
-
-    it('redeclares --blok-bg-light in both dark palettes so the tertiary alias resolves per-theme', () => {
-      const darkDeclarations = [...css.matchAll(/--blok-bg-light:\s*rgba\(255, 255, 255, 0\.08\)/g)];
-
-      expect(darkDeclarations.length).toBeGreaterThanOrEqual(2);
-    });
-
-    it('declares --blok-bg-secondary and --blok-border-secondary in the light palette and both dark palettes', () => {
-      expect([...css.matchAll(/--blok-bg-secondary:\s*[^;]+;/g)].length).toBeGreaterThanOrEqual(3);
-      expect([...css.matchAll(/--blok-border-secondary:\s*[^;]+;/g)].length).toBeGreaterThanOrEqual(3);
-    });
-
-    it('keeps EVERY Blok-side surface-token declaration at zero specificity (public contract)', () => {
-      // Same guarantee as the gutter tokens: a host declaration at any
-      // positive specificity — including the (0,1,0) stylesheet injected by
-      // style.tokens / editor.tokens.set() — must always beat Blok's own
-      // palette values. Reading the tokens via var() is unrestricted.
-      const withoutComments = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  describe('color tokens (public theming contract)', () => {
+    it('keeps EVERY Blok-side color-token declaration at zero specificity (public contract)', () => {
+      // A host declaration at any positive specificity, including the (0,1,0)
+      // stylesheet injected by style.tokens / editor.tokens.set(), must always
+      // beat Blok's own values. Reading the tokens via var() is unrestricted.
+      const notion = readFileSync(resolve(__dirname, '../../../src/styles/notion-colors.css'), 'utf8')
+        .replace(/\/\*[\s\S]*?\*\//g, '');
       const declaringSelectors: string[] = [];
 
-      for (const match of withoutComments.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      for (const match of notion.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
         const [, selector, body] = match;
 
-        if (SURFACE_TOKEN_DECLARATION.test(body)) {
+        if (/--blok-[\w-]+\s*:/.test(body)) {
           declaringSelectors.push(selector.trim());
         }
       }
 
       expect(declaringSelectors.length).toBeGreaterThanOrEqual(3);
       for (const selector of declaringSelectors) {
-        for (const part of selector.split(',')) {
-          expect(part.trim(), `surface token declared with a non-zero-specificity selector: "${selector}"`).toMatch(
+        for (const part of selector.split(/,(?![^(]*\))/)) {
+          expect(part.trim(), `color token declared with a non-zero-specificity selector: "${selector}"`).toMatch(
             /^:where\(.*\)$/
           );
         }
       }
-    });
-
-    it('drives the image and file skeleton/placeholder surfaces through --blok-bg-tertiary', () => {
-      const consumers = [...css.matchAll(/background:\s*var\(--blok-bg-tertiary\)/g)];
-
-      // 4 file-tool skeleton rules. The image Alt chip's four bg-tertiary states left with the chip.
-      expect(consumers.length).toBeGreaterThanOrEqual(4);
     });
   });
 
@@ -558,15 +505,15 @@ describe('Host customization tokens (public --blok-* contract)', () => {
       expect(css).toMatch(/\[data-blok-popover\]\s+::selection/);
     });
 
-    it('re-points --blok-selection-inline at the UA Highlight color under the opt-out', () => {
+    it('re-points --blok-blue-fill-text-selection-overlay at the UA Highlight color under the opt-out', () => {
       expect(css).toMatch(
-        /:where\(\[data-blok-native-selection\]\)\s*\{[^}]*--blok-selection-inline:\s*Highlight/
+        /:where\(\[data-blok-native-selection\]\)\s*\{[^}]*--blok-blue-fill-text-selection-overlay:\s*Highlight/
       );
     });
 
-    it('declares the Highlight redeclaration AFTER the last dark-theme --blok-selection-inline declaration (palette blocks are zero-specificity; source order is the override mechanism)', () => {
-      const optOutIndex = css.indexOf('--blok-selection-inline: Highlight');
-      const darkDeclarations = [...css.matchAll(/--blok-selection-inline:\s*rgba\(35, 131, 226, 0\.28\)/g)];
+    it('declares the Highlight redeclaration AFTER the last dark-theme --blok-blue-fill-text-selection-overlay declaration (palette blocks are zero-specificity; source order is the override mechanism)', () => {
+      const optOutIndex = css.indexOf('--blok-blue-fill-text-selection-overlay: Highlight');
+      const darkDeclarations = [...css.matchAll(/--blok-blue-fill-text-selection-overlay:\s*#2383e247/g)];
 
       expect(optOutIndex).toBeGreaterThan(-1);
       expect(darkDeclarations.length).toBeGreaterThanOrEqual(2);

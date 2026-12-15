@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
+import { resolveThemed } from './helpers/notion-color';
 
 // jsdom has no CSS, so these read the authored source.
 const read = (file: string): string => readFileSync(resolve(__dirname, '../../../src/styles', file), 'utf8');
@@ -17,11 +18,10 @@ const rule = (selector: string): string => {
 describe('find bar look', () => {
   // USER, 2026-12-04: this bar's icons are one solid gray, the same in both themes.
   it('draws its icons in the bar\'s own gray, idle and hovered alike', () => {
-    const colors = read('colors.css');
-
-    expect(rule('[data-blok-find-icon-button]')).toContain('color: var(--blok-find-icon);');
+    expect(rule('[data-blok-find-icon-button]')).toContain('color: var(--blok-icon-find);');
     expect(rule('[data-blok-find-icon-button]:hover:not(:disabled)')).not.toContain('color:');
-    expect(colors.match(/--blok-find-icon: [^;]+;/g)).toEqual(['--blok-find-icon: #8d8b86;']);
+    // One gray in light and dark alike.
+    expect(resolveThemed(Array(3).fill('var(--blok-icon-find)'))).toEqual(Array(3).fill('rgb(141, 139, 134)'));
   });
 
   it('makes the row 42px tall: 34px buttons inside 4px of padding', () => {
@@ -50,8 +50,9 @@ describe('find bar look', () => {
 
   // Icons are never faded: a disabled one is solid gray ink, and its plate stays whole.
   it('turns a disabled button gray instead of fading it', () => {
+    expect(rule('[data-blok-find-icon-button]:disabled')).toContain('color: var(--blok-icon-off);');
+    expect(rule('[data-blok-find-text-button]:disabled')).toContain('color: var(--blok-text-off);');
     for (const selector of ['[data-blok-find-icon-button]:disabled', '[data-blok-find-text-button]:disabled']) {
-      expect(rule(selector)).toContain('color: var(--blok-text-tertiary);');
       expect(rule(selector)).not.toContain('opacity');
     }
   });
@@ -95,7 +96,7 @@ describe('find bar look', () => {
     const open = css.slice(start, css.indexOf('}', start));
 
     expect(start).toBeGreaterThan(-1);
-    expect(open).toContain('background: var(--blok-popover-icon-active-bg);');
+    expect(open).toContain('background: var(--blok-fill-strong-overlay);');
     expect(open).not.toContain('color:');
     expect(open).not.toMatch(/accent|focus-ring|primary-bg/);
   });
@@ -108,24 +109,24 @@ describe('find bar look', () => {
   it('runs a hairline from edge to edge of the card, over the replace field', () => {
     expect(rule('[data-blok-find-replace-row]')).toContain('margin: var(--blok-space-1) calc(-1 * var(--blok-space-1)) calc(-1 * var(--blok-space-1));');
     expect(rule('[data-blok-find-rule]')).toContain('height: var(--blok-border-width-hairline);');
-    expect(rule('[data-blok-find-rule]')).toContain('background: var(--blok-popover-border);');
+    expect(rule('[data-blok-find-rule]')).toContain('background: var(--blok-line-soft-overlay);');
   });
 
   it('leaves Replace all plain and fills Replace blue', () => {
     const plain = rule('[data-blok-find-text-button]');
 
     expect(plain).not.toMatch(/^\s*background[-a-z]*:/m);
-    expect(plain).toContain('color: var(--blok-text-secondary);');
-    expect(rule('[data-blok-find-primary]')).toContain('background: var(--blok-find-primary-bg);');
-    expect(rule('[data-blok-find-primary]')).toContain('color: var(--blok-find-primary-text);');
+    expect(plain).toContain('color: var(--blok-text-soft);');
+    expect(rule('[data-blok-find-primary]')).toContain('background: var(--blok-blue-fill-button);');
+    expect(rule('[data-blok-find-primary]')).toContain('color: var(--blok-blue-text-on-accent);');
     expect(rule('[data-blok-find-actions]')).toContain('justify-content: flex-end;');
   });
 
   it('takes the blue off a Replace that cannot be pressed', () => {
     const off = rule('[data-blok-find-primary]:disabled');
 
-    expect(off).toContain('background: var(--blok-icon-bg);');
-    expect(off).toContain('color: var(--blok-text-tertiary);');
+    expect(off).toContain('background: var(--blok-fill-strong);');
+    expect(off).toContain('color: var(--blok-text-off);');
     expect(off).not.toContain('opacity');
   });
 
@@ -139,7 +140,7 @@ describe('find bar look', () => {
     expect(css).not.toContain('[data-blok-find-field][data-blok-find-empty]');
     expect(css).not.toContain('[data-blok-find-empty] [data-blok-find-counter]');
     expect(css).not.toContain('destructive');
-    expect(rule('[data-blok-find-counter]')).toContain('color: var(--blok-text-secondary);');
+    expect(rule('[data-blok-find-counter]')).toContain('color: var(--blok-text-faint);');
     expect(read('colors.css')).not.toMatch(/--blok-find-empty-(bg|border)/);
   });
 

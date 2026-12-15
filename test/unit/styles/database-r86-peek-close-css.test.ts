@@ -52,11 +52,10 @@ describe('peek header rules', () => {
     expect(ruleBody('[data-blok-database-peek-separator]')).toContain('margin-inline: var(--blok-space-1-5)');
   });
 
-  // notion-motion.md Round 81 §1 (r81-n-peek-header.raw): light rule ink. Dark is unmeasured and keeps its value.
+  // notion-motion.md Round 81 §1 (r81-n-peek-header.raw): light rule ink.
   it('inks the light rule as Notion\'s', () => {
-    const values = [...database.matchAll(/--blok-database-peek-separator: ([^;]+);/g)].map((m) => m[1].trim());
-
-    expect(resolveThemed(values).map(alphaByte))
+    expect(ruleBody('[data-blok-database-peek-separator]')).toContain('background-color: var(--blok-line-overlay)');
+    expect(resolveThemed(Array(3).fill('var(--blok-line-overlay)')).map(alphaByte))
       .toEqual(['rgba(28, 19, 1, 0.11)', 'rgba(255, 255, 235, 0.1)', 'rgba(255, 255, 235, 0.1)'].map(alphaByte));
   });
 });

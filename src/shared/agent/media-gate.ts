@@ -1,3 +1,7 @@
+import { segmentsToHtml } from '../rich-text/segments-to-html';
+import { isRichText } from '../rich-text/guards';
+import { isPlaintextRule, isRule } from '../sanitize-walk';
+import type { DeepSanitizerRule } from '../sanitize-walk';
 import { AgentFailure, failure } from './errors';
 import { hasUnsafeImageUrl, hasUnsafeUrlProtocol } from '../url-policy';
 
@@ -21,6 +25,7 @@ const field = (sink: Sink, loads = true): UrlField => ({ sink, loads });
  * Every URL field an agent can write into block data. The sinks follow the renderers
  * (`src/view/emitters.ts`). A file url takes `src`, not `href`: the default uploader stores
  * `blob:` file URLs. The renderer rebuilds the embed frame from `source`, so the hook skips `embed`.
+ * The host's hook also reads inline HTML in every field that renders as HTML.
  */
 const URL_FIELDS: Readonly<Record<string, Readonly<Record<string, UrlField>>>> = {
   image: { url: field('img'), variants: field('img') },
@@ -50,16 +55,31 @@ const nestedUrls = (value: unknown): string[] => {
   return Object.entries(value).flatMap(([key, inner]) => key === 'url' && typeof inner === 'string' ? [inner] : nestedUrls(inner));
 };
 
-/** HTML anywhere in the data: inline embed segments, and HTML-carrying strings such as table cells. */
-const htmlUrls = (value: unknown, media: MediaPort): string[] => {
+type Rule = DeepSanitizerRule | undefined;
+
+/**
+ * HTML-carrying strings such as table cells. A string whose sanitize rule is `plaintext` never
+ * renders as HTML, so it is skipped. Rules pass down as the sanitizer passes them (cleanObject in
+ * sanitize-walk.ts); a field with no rule of its own takes its parent's. No rule: every string is HTML.
+ */
+const htmlUrls = (value: unknown, rule: Rule, media: MediaPort): string[] => {
   if (typeof value === 'string') {
-    return value.includes('<') ? media.urlsInHtml(value) : [];
+    const plaintext = rule !== undefined && isPlaintextRule(rule);
+
+    return !plaintext && value.includes('<') ? media.urlsInHtml(value) : [];
   }
   if (Array.isArray(value)) {
-    return value.flatMap(inner => htmlUrls(inner, media));
+    return value.flatMap(inner => htmlUrls(inner, rule, media));
+  }
+  if (!isRecord(value)) {
+    return [];
   }
 
-  return isRecord(value) ? Object.values(value).flatMap(inner => htmlUrls(inner, media)) : [];
+  return Object.entries(value).flatMap(([key, inner]) => {
+    const own: unknown = isRecord(rule) && Object.hasOwn(rule, key) ? rule[key] : undefined;
+
+    return htmlUrls(inner, own !== undefined && isRule(own as DeepSanitizerRule) ? own as DeepSanitizerRule : rule, media);
+  });
 };
 
 /** A block as the document holds it. `parent` finds a row's database, whose schema says which cells hold URLs. */
@@ -72,12 +92,22 @@ interface StoredBlock {
 
 type BlockOf = (id: string) => StoredBlock | undefined;
 
+/**
+ * How the host's hook reads HTML in written data: by the block type's sanitize rules and rich-text
+ * fields, as rich text (a setRichText value), or not at all (page fields).
+ */
+type HtmlRead = 'block' | 'rich' | false;
+
 /** Data an edit writes, one entry per block. Only the edit's own values: a setData patch, not the whole block. */
 interface Written {
   fields: Readonly<Record<string, UrlField>>;
+  /** The type whose tool renders the data. Undefined when the gate cannot tell. */
+  type: string | undefined;
   data: Record<string, unknown>;
   blockId: string | undefined;
-  html: boolean;
+  html: HtmlRead;
+  /** A mermaid code block's data after the edit, when the edit changes what it draws. */
+  preview?: Record<string, unknown> | undefined;
   /** Row cells of a `url` property: bare strings, so nestedUrls misses them. */
   urlCells: readonly string[];
 }
@@ -95,12 +125,48 @@ const urlCellsOf = (type: string | undefined, parent: StoredBlock | undefined): 
   return schema.flatMap((property: unknown) => isRecord(property) && property.type === 'url' && typeof property.id === 'string' ? [property.id] : []);
 };
 
+/** Rich text as the block renders it: text escaped, embeds and marks as markup. */
+const richUrls = (value: unknown, media: MediaPort): string[] =>
+  isRichText(value) ? media.urlsInHtml(segmentsToHtml(value)) : htmlUrls(value, undefined, media);
+
+/** The code tool draws a mermaid block as SVG with HTML labels, so its plaintext `code` renders after all. */
+const previewsAsHtml = (type: string | undefined, data: Record<string, unknown>): boolean =>
+  type === 'code' && data.language === 'mermaid';
+
+/** What the media gate needs to know about the document and its tools. */
+export interface MediaLookup {
+  /** The block as the batch has changed it so far. */
+  block: BlockOf;
+  richTextFields(type: string): readonly string[];
+}
+
+/** The URLs the HTML in written data would load. */
+const writtenHtmlUrls = (written: Written, media: MediaPort, lookup: MediaLookup): string[] => {
+  const { type, data } = written;
+
+  if (written.html === false) {
+    return [];
+  }
+  if (written.html === 'rich') {
+    return Object.values(data).flatMap(value => richUrls(value, media));
+  }
+  const rich = type === undefined ? [] : lookup.richTextFields(type);
+  const rules = type === undefined ? undefined : media.sanitizeFor?.(type);
+  const html = Object.entries(data).flatMap(([name, value]) =>
+    rich.includes(name) ? richUrls(value, media) : htmlUrls({ [name]: value }, rules, media));
+  const code = written.preview?.code;
+
+  return typeof code === 'string' ? [...html, ...media.urlsInHtml(code)] : html;
+};
+
 const parentOf = (block: StoredBlock | undefined, blockOf: BlockOf): StoredBlock | undefined =>
   typeof block?.parent === 'string' ? blockOf(block.parent) : undefined;
 
 const writtenData = (edit: Edit, blockOf: BlockOf): Written[] => {
-  const block = (type: string | undefined, data: Record<string, unknown>, blockId: string, parent: StoredBlock | undefined): Written =>
-    ({ fields: fieldsOf(type), data, blockId, html: true, urlCells: urlCellsOf(type, parent) });
+  const block = (type: string | undefined, data: Record<string, unknown>, blockId: string, parent: StoredBlock | undefined): Written => ({
+    fields: fieldsOf(type), type, data, blockId, html: 'block', urlCells: urlCellsOf(type, parent),
+    ...previewsAsHtml(type, data) && { preview: data },
+  });
 
   switch (edit.op) {
     case 'insert': {
@@ -113,13 +179,15 @@ const writtenData = (edit: Edit, blockOf: BlockOf): Written[] => {
       return [block(edit.type, edit.data, edit.id, parentOf(blockOf(edit.id), blockOf))];
     case 'setData': {
       const stored = blockOf(edit.id);
+      const merged = { ...stored?.data, ...edit.patch };
+      const changesPreview = ('code' in edit.patch || 'language' in edit.patch) && previewsAsHtml(stored?.type, merged);
 
-      return [block(stored?.type, edit.patch, edit.id, parentOf(stored, blockOf))];
+      return [{ ...block(stored?.type, edit.patch, edit.id, parentOf(stored, blockOf)), preview: changesPreview ? merged : undefined }];
     }
     case 'setRichText':
-      return [block(undefined, { [edit.field]: edit.value }, edit.id, undefined)];
+      return [{ fields: {}, type: undefined, data: { [edit.field]: edit.value }, blockId: edit.id, html: 'rich', urlCells: [] }];
     case 'setPageField':
-      return [{ fields: PAGE_FIELDS, data: { [edit.key]: edit.value }, blockId: undefined, html: false, urlCells: [] }];
+      return [{ fields: PAGE_FIELDS, type: undefined, data: { [edit.key]: edit.value }, blockId: undefined, html: false, urlCells: [] }];
     case 'move':
     case 'remove':
     case 'setTunes':
@@ -196,17 +264,17 @@ export const guardedServices = (
 /**
  * The refusals for media URLs an edit writes that the host's hook refuses. Without a hook
  * (the store, the server runtimes, MCP with no mediaOrigins) nothing is checked.
- * `blockOf` reads a block in the document as the batch has changed it so far.
+ * `lookup.block` reads a block in the document as the batch has changed it so far.
  */
 export const mediaProblems = (
   media: MediaPort | undefined,
   edit: Edit,
   commandIndex: number,
-  blockOf: BlockOf
-): AgentError[] => media === undefined ? [] : writtenData(edit, blockOf).flatMap(written => {
+  lookup: MediaLookup
+): AgentError[] => media === undefined ? [] : writtenData(edit, lookup.block).flatMap(written => {
   const urls = [
     ...fieldUrls(written).filter(found => found.loads).map(found => found.url),
-    ...written.html ? htmlUrls(written.data, media) : [],
+    ...writtenHtmlUrls(written, media, lookup),
   ];
 
   return [...new Set(urls)].filter(url => !media.allows(url)).map(url => refused(url, commandIndex, written.blockId));
@@ -221,7 +289,7 @@ export const mediaProblems = (
 const heldBy = (edit: Edit, blockOf: BlockOf): ((found: FoundUrl) => boolean) => {
   const stored = edit.op === 'setData' || edit.op === 'replaceType' ? blockOf(edit.id) : undefined;
   const old = stored === undefined ? [] : fieldUrls({
-    fields: fieldsOf(stored.type), data: stored.data, blockId: undefined, html: false,
+    fields: fieldsOf(stored.type), type: stored.type, data: stored.data, blockId: undefined, html: false,
     urlCells: urlCellsOf(stored.type, parentOf(stored, blockOf)),
   });
 

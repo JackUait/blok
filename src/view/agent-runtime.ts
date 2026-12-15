@@ -113,7 +113,7 @@ export const createHeadlessPorts = (input: {
     newId: input.newId ?? (() => mintId()),
     ...(input.openPageDocument !== undefined && { openPageDocument: input.openPageDocument }),
     ...(input.createPageDocument !== undefined && { createPageDocument: input.createPageDocument }),
-    ...(input.media !== undefined && { media: input.media }),
+    ...(input.media !== undefined && { media: { ...input.media, sanitizeFor: input.sanitizeFor } }),
   };
 };
 

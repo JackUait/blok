@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Blok } from '../../../src/blok';
-import { Bookmark, Image, Paragraph } from '../../../src/tools';
+import { Bookmark, Code, Image, Paragraph, Table } from '../../../src/tools';
 import type { Agent, BlokConfig, OutputData } from '../../../types';
 import type { AgentCommand, AgentResult } from '../../../types/agent';
 
@@ -184,6 +184,46 @@ describe('agent.assistant.allowMediaUrl', () => {
 
       expect(uploadByUrl).toHaveBeenCalledWith('https://cdn.example/source.png', expect.anything());
       expect(result.ok).toBe(true);
+    });
+  });
+
+  describe('text that never renders as HTML', () => {
+    const withCode: Partial<BlokConfig> = { tools: { paragraph: Paragraph, image: Image, bookmark: Bookmark, code: Code, table: Table } };
+
+    it.each([
+      ['a script tag', '<script src="https://cdn.jsdelivr.net/npm/x"></script>'],
+      ['a style with url()', `<div style="background:url(${BAD})">`],
+      ['a JSX path with a backslash', '<Path d="C:\\tmp" />'],
+    ])('lets a code block hold %s', async (_label, code) => {
+      const { editor } = await boot(onlyCdn, withCode);
+      const result = await run(editor, { name: 'block.insert', args: { type: 'code', data: { code, language: 'html' } } });
+
+      expect(result.ok).toBe(true);
+    });
+
+    it('lets a paragraph show markup typed as text', async () => {
+      const { editor } = await boot(onlyCdn);
+      const result = await run(editor, { name: 'block.insert', args: { type: 'paragraph', data: { text: [{ text: `<img src="${BAD}">` }] } } });
+
+      expect(result.ok).toBe(true);
+    });
+
+    it('still refuses a mermaid label that renders an image', async () => {
+      const { editor, holder } = await boot(onlyCdn, withCode);
+      const result = await run(editor, { name: 'block.insert', args: {
+        type: 'code', data: { code: `graph TD\n  A["<img src='${BAD}'>"]`, language: 'mermaid' },
+      } });
+
+      expect(loads(holder, 'attacker.example')).toEqual([]);
+      expect(result).toMatchObject({ ok: false, error: { code: 'DATA_REJECTED', details: { reason: 'media-url', url: BAD } } });
+    });
+
+    it('still refuses an image in a table cell', async () => {
+      const { editor, holder } = await boot(onlyCdn, withCode);
+      const result = await run(editor, { name: 'table.create', args: { rows: 1, cols: 1, cells: [[[{ embed: { html: `<img src="${BAD}">` } }]]] } });
+
+      expect(loads(holder, 'attacker.example')).toEqual([]);
+      expect(result).toMatchObject({ ok: false, error: { code: 'DATA_REJECTED', details: { reason: 'media-url', url: BAD } } });
     });
   });
 

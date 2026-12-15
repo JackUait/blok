@@ -131,7 +131,10 @@ export const validateWrites = (state: PlanState, snapshot: DocSnapshot): void =>
     unsafe.forEach(add);
     // A script URL is refused once, not again by the host's hook.
     if (unsafe.length === 0) {
-      mediaProblems(state.ctx.ports.media, edit, commandIndex, id => replay.get(id)).forEach(add);
+      mediaProblems(state.ctx.ports.media, edit, commandIndex, {
+        block: id => replay.get(id),
+        richTextFields: type => state.tool(type)?.entry.richTextFields ?? [],
+      }).forEach(add);
     }
     applyEdits(replay, [edit], null);
   }

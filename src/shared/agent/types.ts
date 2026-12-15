@@ -4,6 +4,7 @@ import type {
 import type { OutputBlockData, OutputData } from '../../../types/data-formats/output-data';
 import type { RichText, RichTextLink } from '../../../types/rich-text';
 import type { ToolActionImpl } from '../../../types/tools/tool-description';
+import type { ToolSanitizerConfig } from '../../../types';
 
 export type JsonSchema = { readonly [keyword: string]: unknown };
 export type SchemaValidator = (schema: JsonSchema, value: unknown) => Array<{ path: string; message: string }>;
@@ -70,8 +71,14 @@ export interface AgentPorts {
   /**
    * The host's filter for media URLs agents write (agent.assistant.allowMediaUrl, MCP mediaOrigins). Absent: every URL loads.
    * `allows` gets the URL as written; `urlsInHtml` lists the URLs an HTML string would load.
+   * `sanitizeFor` gives the rules of the tool that renders a type: a `plaintext` field never renders
+   * as HTML, so its text is not read as HTML. Without it every string is read as HTML.
    */
-  media?: { allows(url: string): boolean; urlsInHtml(html: string): string[] };
+  media?: {
+    allows(url: string): boolean;
+    urlsInHtml(html: string): string[];
+    sanitizeFor?(type: string): ToolSanitizerConfig | undefined;
+  };
   /** The editor's `link` config; without it a link gets the Link tool defaults. */
   resolveLink?(link: RichTextLink): RichTextLink;
   openPageDocument?(pageId: string, actor: AgentActor): Promise<AgentSession & { close(): void }>;

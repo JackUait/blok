@@ -182,7 +182,7 @@ describe('TableRowColDrag, Notion look and zones', () => {
     void drag.beginTracking('row', 0, 10, 20);
     move(10, 21);
 
-    expect(dropLine(grid)?.style.borderRadius).toBe('0px');
+    expect(dropLine(grid)?.style.borderRadius).toBe('');
 
     drag.cleanup();
   });

@@ -336,7 +336,6 @@ export class TableRowColDrag {
 
     style.position = 'absolute';
     style.backgroundColor = 'var(--blok-table-accent)';
-    style.borderRadius = '0px';
     style.zIndex = '5';
     style.pointerEvents = 'none';
     this.dropIndicator.setAttribute('contenteditable', 'false');

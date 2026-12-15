@@ -595,7 +595,7 @@ describe('TableRowColDrag mutation coverage', () => {
 
       expect(indicator.style.position).toBe('absolute');
       expect(indicator.style.backgroundColor).toBe('var(--blok-table-accent)');
-      expect(indicator.style.borderRadius).toBe('0px');
+      expect(indicator.style.borderRadius).toBe('');
       expect(indicator.style.zIndex).toBe('5');
       expect(indicator.style.pointerEvents).toBe('none');
       expect(indicator.getAttribute('contenteditable')).toBe('false');

@@ -691,6 +691,15 @@ test.describe('the selection plate has Notion\'s box', () => {
       expect(part.plate.left).toBeCloseTo(paragraph - 6, 1);
       expect(part.plate.right - part.plate.left).toBeCloseTo(704, 1);
     }
+
+    // Notion's database is 708 wide at block+0: its row lines end 2px past the plate, as they
+    // start 2px before it, and the title row's "New" ends inside its plate.
+    const plateRight = Math.max(...parts.map((part) => part.plate.right));
+    const newButton = await page.getByTestId('database-toolbar-new-menu').boundingBox();
+    const rowLine = await page.locator('[data-blok-id="db"] [data-blok-database-table-row]').first().boundingBox();
+
+    expect((newButton?.x ?? 0) + (newButton?.width ?? 0)).toBeLessThanOrEqual(plateRight);
+    expect((rowLine?.x ?? 0) + (rowLine?.width ?? 0)).toBeCloseTo(plateRight + 2, 1);
   });
 
   // A video's frame follows its media: full width it shares the frame's centre, resized narrower it keeps 4.

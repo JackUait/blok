@@ -1347,7 +1347,7 @@
   padding-bottom: var(--blok-gap-database-board-below);
   margin-inline: calc(-1 * var(--_blok-database-bleed-start, 0px)) calc(-1 * var(--_blok-database-bleed-end, 0px));
   padding-inline-start: calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset)) + var(--_blok-database-bleed-start, 0px));
-  padding-inline-end: calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset)) + var(--_blok-database-bleed-end, 0px));
+  padding-inline-end: calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1))) + var(--_blok-database-bleed-end, 0px));
 
   /* No scrollbar-gutter: it only reserves a vertical lane, which this
      horizontal scroller never needs, and in RTL Chromium it shifts the first
@@ -3416,7 +3416,7 @@ button[data-blok-database-board-lane-count]:hover {
 /* Database Title */
 [data-blok-database-title] {
   padding-inline-start: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset));
-  padding-inline-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset));
+  padding-inline-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1)));
 }
 
 [data-blok-database-title][data-placeholder]::before {
@@ -3450,7 +3450,7 @@ button[data-blok-database-board-lane-count]:hover {
    so the + button sits exactly 4px after the title text */
 [data-blok-database-title-row][data-single-view] {
   padding-inline-start: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset));
-  padding-inline-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset));
+  padding-inline-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1)));
   /* Notion's one-view title row is 40px, and the header starts right under it. */
   min-height: 40px;
   margin-bottom: 0;
@@ -3468,7 +3468,10 @@ button[data-blok-database-board-lane-count]:hover {
    A nested inline database goes back to centred: the factors inherit. */
 [data-blok-content-align="left"] [data-blok-database-page] { --_blok-database-lead: 0; --_blok-database-trail: 1; }
 [data-blok-content-align="right"] [data-blok-database-page] { --_blok-database-lead: 1; --_blok-database-trail: 0; }
-[data-blok-database-page] [data-blok-database-wrapper]:not([data-blok-database-page]) { --_blok-database-lead: 0.5; --_blok-database-trail: 0.5; }
+[data-blok-database-page] [data-blok-database-wrapper]:not([data-blok-database-page]) { --_blok-database-lead: 0.5; --_blok-database-trail: 0.5; --_blok-database-end: var(--blok-space-1); }
+/* An inline database is Notion's 708 block: it ends 4px short of the text column (the --_blok-database-end
+   fallback). A full-page one shares its page title's column, so it ends with the title's text. */
+[data-blok-database-page] { --_blok-database-end: 0px; }
 
 /* A full-page database's description (notion-motion.md Round 15 C): 14px/21px, under the title, in its column. */
 [data-blok-database-description] {
@@ -3518,7 +3521,7 @@ button[data-blok-database-board-lane-count]:hover {
 }
 
 [data-blok-database-title-row]:not([data-single-view]) > [data-blok-database-title-more] {
-  margin-inline: var(--blok-space-1) calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset));
+  margin-inline: var(--blok-space-1) calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1)));
 }
 
 /* While edited it stays one line and scrolls sideways to the caret (Round 8b). */
@@ -4324,6 +4327,12 @@ button[data-blok-database-board-lane-count]:hover {
   display: none;
 }
 
+/* Notion's inline toolbar ends as far inside the database as the database ends inside the text
+   column (4, the --_blok-database-end fallback); a full-page one ends with the title's text. */
+[data-blok-database-title-row][data-single-view] > [data-blok-database-view-toolbar] {
+  margin-inline-end: var(--_blok-database-end, var(--blok-space-1));
+}
+
 [data-blok-database-view-bar][data-blok-database-fold-new] > [data-blok-database-view-toolbar] > [data-blok-database-new],
 [data-blok-database-title-row][data-single-view] > [data-blok-database-view-toolbar][data-blok-database-fold-new] > [data-blok-database-new] {
   display: none;
@@ -4728,7 +4737,7 @@ button[data-blok-database-board-lane-count]:hover {
   /* The New page text ends 4px above the list's padding. */
   padding-block-end: calc(var(--blok-gap-database-list-below) - var(--blok-space-1));
   padding-inline-start: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset));
-  padding-inline-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset));
+  padding-inline-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1)));
 }
 
 /**
@@ -10703,18 +10712,17 @@ textarea[data-blok-database-cell-input] {
   overflow-x: auto;
   margin-inline-start: calc(-1 * max(0px, var(--blok-database-table-row-gutter) - calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset))) - var(--_blok-database-bleed-start, 0px));
   margin-inline-end: calc(-1 * var(--_blok-database-bleed-end, 0px));
-  padding-inline-end: calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset)) + var(--_blok-database-bleed-end, 0px));
+  padding-inline-end: calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1))) + var(--_blok-database-bleed-end, 0px));
   padding-inline-start: calc(max(var(--blok-database-table-row-gutter), calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset))) + var(--_blok-database-bleed-start, 0px));
   /* notion-motion.md Round 11: the next block starts 12px under the last row. */
   padding-block-end: var(--blok-space-3);
 }
 
-/* A part spans the stretched block. Its plate is Notion's halo: as wide as the database's
-   text column, starting 6px before its text. The 2px take back the inset the plate-parts
-   rule (main.css) gives every part. */
+/* A part spans the stretched block. Its plate is Notion's halo: 6px before the database's text,
+   and 2px inside the database's end (the part rule's inset). The 2px at the start take back that inset. */
 [data-blok-component="database"] [data-blok-plate-part]::after {
   --_blok-plate-part-start: calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset)) - 2px - var(--blok-plate-overhang) - var(--blok-frame-inset));
-  --_blok-plate-part-end: calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset)) + var(--blok-plate-overhang) + var(--blok-frame-inset) - 2px);
+  --_blok-plate-part-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1)));
 }
 
 /* The selection plate (main.css, plate parts) ends at the last row, as Notion's: the room above stays bare. */
@@ -12955,9 +12963,10 @@ button[data-blok-database-table-group-count]:hover {
   margin-inline-start: auto;
 }
 
-/* Notion's New ends at the text column in a page-wide editor (notion-motion.md Round 32 §3 Table). A margin, so the tab bar's start inset keeps the full width as its base. */
+/* Notion's New ends at the text column in a page-wide editor (notion-motion.md Round 32 §3 Table); inline, 4 inside
+   the database's end, as in the one-view title row. A margin, so the tab bar's start inset keeps the full width as its base. */
 [data-blok-database-view-bar] > [data-blok-database-view-toolbar] {
-  margin-inline-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset));
+  margin-inline-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + 2 * var(--_blok-database-end, var(--blok-space-1)));
 }
 
 /* The search field and its × sit flush on their neighbours (notion-motion.md Round 101 §1 #8), and so does "No date (N)" (Round 102 §1 #9). */
@@ -13261,7 +13270,7 @@ button[data-blok-database-table-group-count]:hover {
   gap: var(--blok-space-2);
   min-block-size: 45px;
   margin-block-start: var(--blok-space-1);
-  margin-inline: max(0px, calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset)) - var(--blok-space-2))) max(0px, calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset)) - var(--blok-space-2)));
+  margin-inline: max(0px, calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset)) - var(--blok-space-2))) max(0px, calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1))) - var(--blok-space-2)));
   padding-block-start: var(--blok-space-1);
   padding-inline-start: min(var(--blok-space-2), calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset)));
   border-block-start: 1px solid var(--blok-database-table-border);
@@ -16474,7 +16483,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   padding-block: var(--blok-space-4) var(--blok-space-1);
   /* Cards keep to the text column, as the toolbar does (side-by-side-4 #2, notion-motion.md Round 41 Part B). */
   padding-inline-start: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset));
-  padding-inline-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset));
+  padding-inline-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1)));
 }
 
 [data-blok-database-gallery][data-card-size="small"] {
@@ -16837,7 +16846,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   /* No bottom padding: Notion's next block starts its own space at the last week's edge. */
   /* The grid and its nav keep to the text column, as the toolbar does (side-by-side-4 #2, notion-motion.md Round 41 Part B). */
   padding-inline-start: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset));
-  padding-inline-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset));
+  padding-inline-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1)));
 }
 
 [data-blok-database-calendar-toolbar] {
@@ -17360,7 +17369,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   /* The toolbar keeps to the text column; the grid below stays as wide as the view (side-by-side-4 #2).
      « starts 6 before the column (notion-motion.md Round 46 B). */
   padding-inline-start: max(0px, calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset) - var(--blok-space-1-5)));
-  padding-inline-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset));
+  padding-inline-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1)));
 }
 
 /* notion-motion.md Round 105 §1 #6: with no title row the zoom sits 46.5 under the tabs' top, not 50.5. Full page unread. */
@@ -17393,7 +17402,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 
 /* notion-motion.md Round 41 Part B: with the panel shut, a page-wide editor's timeline spans the column plus 8px each side. Round 6: open, it is full-bleed. */
 [data-blok-database-timeline]:not(:has(> [data-blok-database-timeline-toolbar] > [data-blok-database-timeline-table-toggle][aria-pressed="true"])) {
-  margin-inline: max(0px, calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset)) - var(--blok-space-2))) max(0px, calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset)) - var(--blok-space-2)));
+  margin-inline: max(0px, calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset)) - var(--blok-space-2))) max(0px, calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1))) - var(--blok-space-2)));
 }
 
 [data-blok-database-timeline-toolbar-spacer] {
@@ -17434,7 +17443,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 }
 
 [data-blok-database-timeline-toolbar]:not(:has(> [data-blok-database-timeline-table-toggle][aria-pressed="true"])) > :where([data-blok-database-timeline-next]):last-child::before {
-  inset-inline-end: calc(-1 * calc(max(0px, calc((100cqi - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset)));
+  inset-inline-end: calc(-1 * calc(max(0px, calc((100cqi - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1))));
 }
 
 /* notion-motion.md Round 76 §5: two fades soften what scrolls behind the toolbar, always drawn. One leaves the month's
@@ -21636,7 +21645,7 @@ button[data-blok-database-feed-reaction]:hover,
 [data-blok-database-map] {
   padding-block-start: var(--blok-space-2);
   padding-inline-start: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset));
-  padding-inline-end: calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset)) + var(--blok-space-2));
+  padding-inline-end: calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1))) + var(--blok-space-2));
 }
 
 [data-blok-database-form] form {

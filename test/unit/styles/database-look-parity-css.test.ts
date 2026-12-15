@@ -719,7 +719,7 @@ describe('map view chrome', () => {
     const map = ruleBody('[data-blok-database-map]');
 
     expect(map).toContain('padding-inline-start: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset))');
-    expect(map).toContain('padding-inline-end: calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset)) + var(--blok-space-2))');
+    expect(map).toContain('padding-inline-end: calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1))) + var(--blok-space-2))');
     expect(map).toContain('padding-block-start: var(--blok-space-2)');
   });
 

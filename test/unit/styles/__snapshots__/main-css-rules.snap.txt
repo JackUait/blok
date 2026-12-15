@@ -12940,7 +12940,7 @@ span[data-blok-slash-search] {
   padding-bottom: var(--blok-gap-database-board-below);
   margin-inline: calc(-1 * var(--_blok-database-bleed-start, 0px)) calc(-1 * var(--_blok-database-bleed-end, 0px));
   padding-inline-start: calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset)) + var(--_blok-database-bleed-start, 0px));
-  padding-inline-end: calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset)) + var(--_blok-database-bleed-end, 0px));
+  padding-inline-end: calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1))) + var(--_blok-database-bleed-end, 0px));
 }
 
 [@supports not selector(::-webkit-scrollbar)] [data-blok-database-board] {
@@ -14619,7 +14619,7 @@ button[data-blok-database-board-lane-count]:hover {
 
 [data-blok-database-title] {
   padding-inline-start: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset));
-  padding-inline-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset));
+  padding-inline-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1)));
 }
 
 [data-blok-database-title][data-placeholder]::before {
@@ -14647,7 +14647,7 @@ button[data-blok-database-board-lane-count]:hover {
 
 [data-blok-database-title-row][data-single-view] {
   padding-inline-start: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset));
-  padding-inline-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset));
+  padding-inline-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1)));
   min-height: 40px;
   margin-bottom: 0;
 }
@@ -14672,6 +14672,11 @@ button[data-blok-database-board-lane-count]:hover {
 [data-blok-database-page] [data-blok-database-wrapper]:not([data-blok-database-page]) {
   --_blok-database-lead: 0.5;
   --_blok-database-trail: 0.5;
+  --_blok-database-end: var(--blok-space-1);
+}
+
+[data-blok-database-page] {
+  --_blok-database-end: 0px;
 }
 
 [data-blok-database-description] {
@@ -14716,7 +14721,7 @@ button[data-blok-database-board-lane-count]:hover {
 }
 
 [data-blok-database-title-row]:not([data-single-view]) > [data-blok-database-title-more] {
-  margin-inline: var(--blok-space-1) calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset));
+  margin-inline: var(--blok-space-1) calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1)));
 }
 
 [data-blok-database-title-row] > [data-blok-database-title]:focus:not([hidden]) {
@@ -15371,6 +15376,10 @@ button[data-blok-database-board-lane-count]:hover {
   display: none;
 }
 
+[data-blok-database-title-row][data-single-view] > [data-blok-database-view-toolbar] {
+  margin-inline-end: var(--_blok-database-end, var(--blok-space-1));
+}
+
 [data-blok-database-view-bar][data-blok-database-fold-new] > [data-blok-database-view-toolbar] > [data-blok-database-new], [data-blok-database-title-row][data-single-view] > [data-blok-database-view-toolbar][data-blok-database-fold-new] > [data-blok-database-new] {
   display: none;
 }
@@ -15720,7 +15729,7 @@ button[data-blok-database-board-lane-count]:hover {
   padding-block-start: var(--blok-space-1);
   padding-block-end: calc(var(--blok-gap-database-list-below) - var(--blok-space-1));
   padding-inline-start: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset));
-  padding-inline-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset));
+  padding-inline-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1)));
 }
 
 [data-blok-database-list-row] {
@@ -20984,14 +20993,14 @@ textarea[data-blok-database-cell-input] {
   overflow-x: auto;
   margin-inline-start: calc(-1 * max(0px, var(--blok-database-table-row-gutter) - calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset))) - var(--_blok-database-bleed-start, 0px));
   margin-inline-end: calc(-1 * var(--_blok-database-bleed-end, 0px));
-  padding-inline-end: calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset)) + var(--_blok-database-bleed-end, 0px));
+  padding-inline-end: calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1))) + var(--_blok-database-bleed-end, 0px));
   padding-inline-start: calc(max(var(--blok-database-table-row-gutter), calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset))) + var(--_blok-database-bleed-start, 0px));
   padding-block-end: var(--blok-space-3);
 }
 
 [data-blok-component="database"] [data-blok-plate-part]::after {
   --_blok-plate-part-start: calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset)) - 2px - var(--blok-plate-overhang) - var(--blok-frame-inset));
-  --_blok-plate-part-end: calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset)) + var(--blok-plate-overhang) + var(--blok-frame-inset) - 2px);
+  --_blok-plate-part-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1)));
 }
 
 [data-blok-database-table]::after {
@@ -22908,7 +22917,7 @@ button[data-blok-database-table-group-count]:hover {
 }
 
 [data-blok-database-view-bar] > [data-blok-database-view-toolbar] {
-  margin-inline-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset));
+  margin-inline-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + 2 * var(--_blok-database-end, var(--blok-space-1)));
 }
 
 [data-blok-database-view-toolbar] > :not([data-blok-database-toolbar-icon], [data-blok-database-new], [data-blok-database-search-input], [data-blok-database-search-clear], [data-blok-database-no-date-button]) {
@@ -23150,7 +23159,7 @@ button[data-blok-database-table-group-count]:hover {
   gap: var(--blok-space-2);
   min-block-size: 45px;
   margin-block-start: var(--blok-space-1);
-  margin-inline: max(0px, calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset)) - var(--blok-space-2))) max(0px, calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset)) - var(--blok-space-2)));
+  margin-inline: max(0px, calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset)) - var(--blok-space-2))) max(0px, calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1))) - var(--blok-space-2)));
   padding-block-start: var(--blok-space-1);
   padding-inline-start: min(var(--blok-space-2), calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset)));
   border-block-start: 1px solid var(--blok-database-table-border);
@@ -26136,7 +26145,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   gap: var(--blok-space-4);
   padding-block: var(--blok-space-4) var(--blok-space-1);
   padding-inline-start: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset));
-  padding-inline-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset));
+  padding-inline-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1)));
 }
 
 [data-blok-database-gallery][data-card-size="small"] {
@@ -26447,7 +26456,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   display: flex;
   flex-direction: column;
   padding-inline-start: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset));
-  padding-inline-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset));
+  padding-inline-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1)));
 }
 
 [data-blok-database-calendar-toolbar] {
@@ -26892,7 +26901,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   min-block-size: 40px;
   padding-block-start: var(--blok-space-3-25);
   padding-inline-start: max(0px, calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset) - var(--blok-space-1-5)));
-  padding-inline-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset));
+  padding-inline-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1)));
 }
 
 :not([data-blok-database-page]) > [data-blok-database-title-row][hidden] ~ [data-blok-database-board-container] [data-blok-database-timeline-toolbar] {
@@ -26915,7 +26924,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 }
 
 [data-blok-database-timeline]:not(:has(> [data-blok-database-timeline-toolbar] > [data-blok-database-timeline-table-toggle][aria-pressed="true"])) {
-  margin-inline: max(0px, calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset)) - var(--blok-space-2))) max(0px, calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset)) - var(--blok-space-2)));
+  margin-inline: max(0px, calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset)) - var(--blok-space-2))) max(0px, calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1))) - var(--blok-space-2)));
 }
 
 [data-blok-database-timeline-toolbar-spacer] {
@@ -26948,7 +26957,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 }
 
 [data-blok-database-timeline-toolbar]:not(:has(> [data-blok-database-timeline-table-toggle][aria-pressed="true"])) > :where([data-blok-database-timeline-next]):last-child::before {
-  inset-inline-end: calc(-1 * calc(max(0px, calc((100cqi - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset)));
+  inset-inline-end: calc(-1 * calc(max(0px, calc((100cqi - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1))));
 }
 
 [data-blok-database-timeline-month]::after, [data-blok-database-timeline-toolbar-spacer] + :where([data-blok-database-timeline-manage-calendar], [data-blok-database-timeline-zoom])::after {
@@ -30697,7 +30706,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 [data-blok-database-map] {
   padding-block-start: var(--blok-space-2);
   padding-inline-start: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset));
-  padding-inline-end: calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset)) + var(--blok-space-2));
+  padding-inline-end: calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1))) + var(--blok-space-2));
 }
 
 [data-blok-database-form] form {

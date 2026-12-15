@@ -598,7 +598,7 @@ describe('calendar day digits and weekday row (Round 32)', () => {
 
 describe('content inset (side-by-side-4 #2)', () => {
   const lead = 'calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset))';
-  const trail = 'calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset))';
+  const trail = 'calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1)))';
 
   // notion-motion.md Round 41 Part B Gallery: in a page-wide editor Notion's grid is the 692 text column (2 cards of 338).
   it('keeps gallery cards in the text column, like the toolbar', () => {

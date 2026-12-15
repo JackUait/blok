@@ -503,7 +503,7 @@ describe('content inset (side-by-side-4 #2)', () => {
 // the text column plus 8 each side, and › ends with the column. Round 6: with the table panel open the view is full-bleed.
 describe('page-wide editor: the timeline keeps to the text column', () => {
   const lead = 'calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset))';
-  const trail = 'calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset))';
+  const trail = 'calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1)))';
   const closed = '[data-blok-database-timeline]:not(:has(> [data-blok-database-timeline-toolbar] > [data-blok-database-timeline-table-toggle][aria-pressed="true"]))';
   const open = '[data-blok-database-timeline-toolbar]:has(> [data-blok-database-timeline-table-toggle][aria-pressed="true"])';
 
@@ -861,7 +861,7 @@ describe('timeline toolbar controls hide the group labels under them', () => {
     const shut = '[data-blok-database-timeline-toolbar]:not(:has(> [data-blok-database-timeline-table-toggle][aria-pressed="true"]))';
 
     expect(ruleBody(`${shut} > :where([data-blok-database-timeline-table-toggle]):first-child::before`)).toContain('inset-inline-start: calc(-1 * max(0px, calc(max(0px, calc((100cqi - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset) - var(--blok-space-1-5))))');
-    expect(ruleBody(`${shut} > :where([data-blok-database-timeline-next]):last-child::before`)).toContain('inset-inline-end: calc(-1 * calc(max(0px, calc((100cqi - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset)))');
+    expect(ruleBody(`${shut} > :where([data-blok-database-timeline-next]):last-child::before`)).toContain('inset-inline-end: calc(-1 * calc(max(0px, calc((100cqi - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1))))');
   });
 });
 

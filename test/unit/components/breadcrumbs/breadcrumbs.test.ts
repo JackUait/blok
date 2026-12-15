@@ -41,7 +41,8 @@ describe('Breadcrumbs', () => {
   });
 
   afterEach(() => {
-    menus().forEach((menu) => menu.remove());
+    // Escape closes a card for real: a bare remove would leave its page lock on.
+    menus().forEach((menu) => menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
     holder.replaceChildren();
     holder.remove();
     vi.useRealTimers();
@@ -134,19 +135,40 @@ describe('Breadcrumbs', () => {
     crumbs.destroy();
   });
 
-  it('closes its cards when the page scrolls, not when a card\'s own list scrolls', async () => {
+  it('holds the page still while a card is open, even over the card', async () => {
     const crumbs = new Breadcrumbs({ holder, trail: [page('Home'), page('Plans')], pages: { children } });
+    const wheel = (target: EventTarget, deltaY: number): boolean =>
+      target.dispatchEvent(new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true }));
 
     crumb(holder, 'Home').dispatchEvent(new PointerEvent('pointerenter'));
     await settle(120);
-    menus()[0].querySelector('[data-blok-page-menu-list]')?.dispatchEvent(new Event('scroll'));
-
-    expect(menus()).toHaveLength(1);
+    expect(wheel(document.body, 100)).toBe(false);
+    expect(wheel(menus()[0], 100)).toBe(false);
 
     document.dispatchEvent(new Event('scroll'));
 
-    expect(menus()).toEqual([]);
+    expect(menus()).toHaveLength(1);
+
     crumbs.destroy();
+
+    expect(wheel(document.body, 100)).toBe(true);
+  });
+
+  it('holds the page still under the scroll keys while a card is open', async () => {
+    const crumbs = new Breadcrumbs({ holder, trail: [page('Home'), page('Plans')], pages: { children } });
+    const press = (key: string): boolean =>
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+
+    crumb(holder, 'Home').dispatchEvent(new PointerEvent('pointerenter'));
+    await settle(120);
+
+    expect(press('PageDown')).toBe(false);
+    expect(press(' ')).toBe(false);
+    expect(press('a')).toBe(true);
+
+    crumbs.destroy();
+
+    expect(press('PageDown')).toBe(true);
   });
 
   it('closes every card 200ms after the pointer leaves, and keeps them while it comes back', async () => {

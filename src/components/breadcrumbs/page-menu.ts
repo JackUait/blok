@@ -46,6 +46,9 @@ export interface PageMenuOptions {
   onClose?: () => void;
 }
 
+/** Keys that scroll the page when focus is on no control. */
+const SCROLL_KEYS = new Set([' ', 'PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown']);
+
 const isPlainClick = (event: MouseEvent): boolean =>
   event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 
@@ -116,8 +119,10 @@ export class PageMenu {
     this.place();
     this.tracker = createPositionTracker(this.element, this.place, this.options.anchor);
     this.tracker.attach();
-    // Scroll does not bubble: capture sees every scroller's.
-    document.addEventListener('scroll', this.onScroll, true);
+    // The page holds still while a card is open; the card would drift off its crumb.
+    document.addEventListener('wheel', this.onWheel, { capture: true, passive: false });
+    document.addEventListener('touchmove', this.onWheel, { capture: true, passive: false });
+    document.addEventListener('keydown', this.onScrollKey, true);
 
     const { rows } = this.options;
 
@@ -169,7 +174,9 @@ export class PageMenu {
       return;
     }
     this.closed = true;
-    document.removeEventListener('scroll', this.onScroll, true);
+    document.removeEventListener('wheel', this.onWheel, true);
+    document.removeEventListener('touchmove', this.onWheel, true);
+    document.removeEventListener('keydown', this.onScrollKey, true);
     this.tracker?.detach();
     this.tracker = null;
     removeFromTopLayer(this.element);
@@ -180,12 +187,18 @@ export class PageMenu {
     this.options.onClose?.();
   }
 
-  /** The page scrolled: the card closes. Its own long list may scroll. */
-  private readonly onScroll = (event: Event): void => {
-    if (event.target instanceof Node && this.element.contains(event.target)) {
-      return;
+  /** The card has no scroller of its own, so nothing scrolls while it is open. */
+  private readonly onWheel = (event: Event): void => {
+    event.preventDefault();
+  };
+
+  /** A scroll key with focus on the page itself, not in a field or a card. */
+  private readonly onScrollKey = (event: KeyboardEvent): void => {
+    const target = event.target;
+
+    if (SCROLL_KEYS.has(event.key) && (target === document.body || target === document.documentElement)) {
+      event.preventDefault();
     }
-    this.close();
   };
 
   /** Notion: a submenu's top meets its row's top, and the card's own edge meets the parent card's. */

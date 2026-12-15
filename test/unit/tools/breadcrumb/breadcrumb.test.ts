@@ -27,7 +27,8 @@ describe('BreadcrumbTool', () => {
   });
 
   afterEach(() => {
-    document.querySelectorAll('[data-blok-page-menu]').forEach((menu) => menu.remove());
+    // Escape closes a card for real: a bare remove would leave its page lock on.
+    document.querySelectorAll('[data-blok-page-menu]').forEach((menu) => menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
     document.body.replaceChildren();
     vi.restoreAllMocks();
   });
@@ -150,20 +151,25 @@ describe('BreadcrumbTool', () => {
     expect(document.querySelector('[data-blok-page-menu-chevron]')).toBeNull();
   });
 
-  it('closes the "…" list when the page scrolls', async () => {
+  it('holds the page still while the "…" list is open', async () => {
     const tool = make({ trail: () => trail(6) });
     const root = tool.render();
+    const wheel = (): boolean =>
+      document.body.dispatchEvent(new WheelEvent('wheel', { deltaY: 100, bubbles: true, cancelable: true }));
 
     document.body.append(root);
     tool.rendered();
     await flush();
     root.querySelector<HTMLElement>('[data-blok-crumb-more]')?.click();
-
-    expect(document.querySelector('[data-blok-page-menu]')).not.toBeNull();
-
     document.dispatchEvent(new Event('scroll'));
 
+    expect(document.querySelector('[data-blok-page-menu]')).not.toBeNull();
+    expect(wheel()).toBe(false);
+
+    document.querySelector<HTMLElement>('[data-blok-page-menu]')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+
     expect(document.querySelector('[data-blok-page-menu]')).toBeNull();
+    expect(wheel()).toBe(true);
   });
 
   it('closes the "…" list on a press outside it', async () => {

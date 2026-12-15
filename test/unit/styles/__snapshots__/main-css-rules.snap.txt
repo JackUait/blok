@@ -10315,6 +10315,42 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   inset: 0;
 }
 
+[data-blok-plate-parts] > [data-blok-plate-part] {
+  position: relative;
+}
+
+:not([data-blok-plate-join]) > [data-blok-element-content]:is([data-blok-plate], [data-blok-flash]):has(> [data-blok-plate-parts])::after {
+  display: none;
+}
+
+:not([data-blok-plate-join]) > [data-blok-element-content]:is([data-blok-plate], [data-blok-flash]) > [data-blok-plate-parts] > [data-blok-plate-part]::after, :not([data-blok-plate-join]) > [data-blok-element-content]:is([data-blok-plate], [data-blok-flash]) > [data-blok-plate-parts] > [data-blok-plate-parts] > [data-blok-plate-part]::after {
+  content: '';
+  position: absolute;
+  inset-block: calc(2px + var(--_blok-plate-part-top, 0px)) calc(2px + var(--_blok-plate-part-bottom, 0px));
+  inset-inline: calc(2px + var(--_blok-plate-part-start, 0px)) calc(2px + var(--_blok-plate-part-end, 0px));
+  z-index: 2147483647;
+  border-radius: var(--blok-radius-selection);
+  background-color: var(--blok-selection);
+  pointer-events: none;
+  animation: blok-plate-in 200ms ease;
+}
+
+[data-blok-element-content][data-blok-plate="out"] > [data-blok-plate-parts] > [data-blok-plate-part]::after, [data-blok-element-content][data-blok-plate="out"] > [data-blok-plate-parts] > [data-blok-plate-parts] > [data-blok-plate-part]::after {
+  animation: blok-plate-out 200ms ease forwards;
+}
+
+[data-blok-element-content][data-blok-flash]:not([data-blok-plate]) > [data-blok-plate-parts] > [data-blok-plate-part]::after, [data-blok-element-content][data-blok-flash]:not([data-blok-plate]) > [data-blok-plate-parts] > [data-blok-plate-parts] > [data-blok-plate-part]::after {
+  animation: blok-flash 950ms ease both;
+}
+
+[@media (prefers-reduced-motion: reduce)] [data-blok-element-content]:is([data-blok-plate], [data-blok-flash]) > [data-blok-plate-parts] > [data-blok-plate-part]::after, [data-blok-element-content]:is([data-blok-plate], [data-blok-flash]) > [data-blok-plate-parts] > [data-blok-plate-parts] > [data-blok-plate-part]::after {
+  animation: none;
+}
+
+[data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover], [data-blok-flash]) [data-blok-element-content]:is([data-blok-plate], [data-blok-flash]) > [data-blok-plate-parts] > [data-blok-plate-part]::after, [data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover], [data-blok-flash]) [data-blok-element-content]:is([data-blok-plate], [data-blok-flash]) > [data-blok-plate-parts] > [data-blok-plate-parts] > [data-blok-plate-part]::after, [data-blok-drag-source] > [data-blok-element-content] > [data-blok-plate-parts] > [data-blok-plate-part]::after, [data-blok-drag-source] > [data-blok-element-content] > [data-blok-plate-parts] > [data-blok-plate-parts] > [data-blok-plate-part]::after {
+  display: none;
+}
+
 [data-blok-element-content][data-blok-flash]:not([data-blok-plate])::after {
   animation: blok-flash 950ms ease both;
 }
@@ -20923,6 +20959,10 @@ textarea[data-blok-database-cell-input] {
   padding-inline-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--_blok-database-bleed-end, 0px));
   padding-inline-start: calc(max(var(--blok-database-table-row-gutter), calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--_blok-database-bleed-start, 0px));
   padding-block-end: var(--blok-space-3);
+}
+
+[data-blok-database-table]::after {
+  --_blok-plate-part-bottom: var(--blok-space-3);
 }
 
 [data-blok-database-board-container]:has(> [data-blok-database-table], > [data-blok-database-list], > [data-blok-database-form]) {

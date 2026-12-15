@@ -1,0 +1,79 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { PopoverDesktop } from '../../../../../src/components/utils/popover/popover-desktop';
+import type { PopoverItemParams } from '../../../../../types/utils/popover/popover-item';
+
+const itemEl = (name: string): HTMLElement => {
+  const el = document.querySelector<HTMLElement>(`[data-blok-item-name="${name}"]`);
+
+  if (el === null) throw new Error(`no item ${name}`);
+
+  return el;
+};
+
+/**
+ * A row marked `sortable` drags among the rows of its group, as Notion's sortable list:
+ * past 6px it follows the pointer and the rows it passes slide. Notion's templates list uses it.
+ */
+describe('Popover: sortable items', () => {
+  const onMove = vi.fn();
+  const onActivate = vi.fn();
+  const popovers: PopoverDesktop[] = [];
+  const open = (): void => {
+    const items: PopoverItemParams[] = [
+      { title: 'A', name: 'a', onActivate, sortable: { group: 't', onMove: (before) => onMove('a', before) } },
+      { title: 'B', name: 'b', onActivate, sortable: { group: 't', onMove: (before) => onMove('b', before) } },
+      { title: 'C', name: 'c', onActivate, sortable: { group: 't', onMove: (before) => onMove('c', before) } },
+      { title: 'New', name: 'new', onActivate },
+    ];
+    const popover = new PopoverDesktop({ items });
+
+    popovers.push(popover);
+    document.body.appendChild(popover.getElement());
+    popover.show();
+    ['a', 'b', 'c'].forEach((name, i) => vi.spyOn(itemEl(name), 'getBoundingClientRect').mockReturnValue(new DOMRect(0, i * 29, 200, 28)));
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    popovers.splice(0).forEach((popover) => popover.destroy());
+    document.body.innerHTML = '';
+    vi.restoreAllMocks();
+  });
+
+  it('drags a row past the others and reports the row it lands before', () => {
+    open();
+    itemEl('a').dispatchEvent(new PointerEvent('pointerdown', { button: 0, clientY: 14, bubbles: true, cancelable: true }));
+    document.dispatchEvent(new PointerEvent('pointermove', { clientY: 50 }));
+
+    expect(itemEl('a').style.transform).toBe('translateY(36px)');
+    expect(itemEl('b').style.transform).toBe('translateY(-29px)');
+    expect(itemEl('c').style.transform).toBe('');
+    document.dispatchEvent(new PointerEvent('pointerup', { clientY: 50 }));
+    itemEl('a').click();
+
+    expect(onMove).toHaveBeenCalledExactlyOnceWith('a', 'c');
+    expect(onActivate).not.toHaveBeenCalled();
+    expect([...document.querySelectorAll('[data-blok-item-name]')].map((el) => el.getAttribute('data-blok-item-name'))).toEqual(['b', 'a', 'c', 'new']);
+  });
+
+  it('keeps a plain click an activation', () => {
+    open();
+    itemEl('b').dispatchEvent(new PointerEvent('pointerdown', { button: 0, clientY: 43, bubbles: true, cancelable: true }));
+    document.dispatchEvent(new PointerEvent('pointerup', { clientY: 43 }));
+    itemEl('b').click();
+
+    expect(onMove).not.toHaveBeenCalled();
+    expect(onActivate).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves rows without `sortable` out of the drag', () => {
+    open();
+
+    expect(itemEl('new').hasAttribute('data-blok-popover-item-sortable')).toBe(false);
+    expect(itemEl('a').getAttribute('data-blok-popover-item-sortable')).toBe('t');
+  });
+});

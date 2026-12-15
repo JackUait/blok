@@ -329,6 +329,15 @@ export interface PopoverItemDefaultBaseParams {
   dataset?: Record<string, string>;
 
   /**
+   * Lets the row be dragged among the rows of its popover that share `group`.
+   * `onMove` gets the `name` of the row it now sits before, or null for the end.
+   */
+  sortable?: {
+    group: string;
+    onMove: (beforeName: string | null) => void;
+  };
+
+  /**
    * English title for multilingual search.
    * Used to search against English terms even when UI is in another language.
    */

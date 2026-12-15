@@ -10,6 +10,7 @@ import { resolveColor, resolveThemed } from './helpers/notion-color';
 
 const strip = (css: string): string => css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ');
 const database = strip(readFileSync(resolve(__dirname, '../../../src/styles/database.css'), 'utf8'));
+const main = strip(readFileSync(resolve(__dirname, '../../../src/styles/main.css'), 'utf8'));
 const colors = strip(readFileSync(resolve(__dirname, '../../../src/styles/colors.css'), 'utf8'));
 
 /** Table cell and form pickers; the row page's value editor keeps its own measurements. */
@@ -327,8 +328,7 @@ describe('cell editor CSS', () => {
     ['[data-blok-database-checkbox]', '[data-blok-database-switch-track]', '[data-blok-database-switch-track] > span',
       '[data-blok-database-select-option-handle]', '[data-blok-database-select-option-menu]',
       '[data-blok-database-options-editor] [data-blok-database-select-option-menu] svg', '[data-blok-database-option-group-chevron] svg',
-      '[data-blok-database-options-add-row]',
-      '[data-blok-list-reorder-row]']
+      '[data-blok-database-options-add-row]']
       .forEach((selector) => expect(reduced(selector), selector).toBe(true));
   });
 
@@ -405,12 +405,18 @@ describe('cell editor CSS', () => {
   // pointer over them, at full opacity, with only its own hover fill. Every row reads grabbing. No drop line.
   describe('option reorder', () => {
     it('slides the passed rows 200ms ease and moves the dragged one with the pointer at full opacity', () => {
+      // The shared rules live in main.css: core popover rows sort too.
+      const inMain = (selector: string, name: string): string[] =>
+        [...main.matchAll(/(?<=^|[{}])\s*([^{}@]+?)\s*\{([^{}]*)\}/g)]
+          .filter((rule) => rule[1].split(/,(?![^(]*\))/).map((part) => part.trim()).includes(selector))
+          .flatMap((rule) => [...rule[2].matchAll(new RegExp(`(?:^|[;\\s])${name} ?: ?([^;]+);`, 'g'))].map((m) => m[1].trim()));
+
       // The second is the reduced-motion none.
-      expect(declared('[data-blok-list-reorder-row]', 'transition')).toEqual(['transform 200ms ease', 'none']);
-      expect(declared('[data-blok-list-reorder-row][data-dragging]', 'transition')).toEqual(['none']);
-      expect(declared('[data-blok-list-reorder-row][data-dragging]', 'z-index')).toEqual(['1']);
-      expect(declared('[data-blok-list-reorder-row][data-dragging]', 'background-color')).toEqual([]);
-      expect(declared('[data-blok-list-reorder-row]', 'cursor')).toEqual(['grabbing']);
+      expect(inMain('[data-blok-list-reorder-row]', 'transition')).toEqual(['transform 200ms ease', 'none']);
+      expect(inMain('[data-blok-list-reorder-row][data-dragging]', 'transition')).toEqual(['none']);
+      expect(inMain('[data-blok-list-reorder-row][data-dragging]', 'z-index')).toEqual(['1']);
+      expect(inMain('[data-blok-list-reorder-row][data-dragging]', 'background-color')).toEqual([]);
+      expect(inMain('[data-blok-list-reorder-row]', 'cursor')).toEqual(['grabbing']);
       expect(declared('[data-blok-database-select-option][data-dragging]', 'opacity')).toEqual([]);
     });
 

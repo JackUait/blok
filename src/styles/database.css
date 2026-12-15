@@ -9893,24 +9893,6 @@ textarea[data-blok-database-cell-input] {
   padding: 0 var(--blok-menu-plate-inset) var(--blok-menu-plate-inset);
 }
 
-/* Notion's sortable list (startListReorder): the dragged row follows the pointer over the others, which slide
-   aside over 200ms. No drop line, no fill beyond the row's own hover, and every row reads grabbing. */
-[data-blok-list-reorder-row] {
-  cursor: grabbing;
-  transition: transform 200ms ease;
-}
-
-[data-blok-list-reorder-row][data-dragging] {
-  position: relative;
-  z-index: 1;
-  transition: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  [data-blok-list-reorder-row] {
-    transition: none;
-  }
-}
 
 [data-blok-database-option-panel] {
   display: flex;

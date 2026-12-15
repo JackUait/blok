@@ -20298,21 +20298,6 @@ textarea[data-blok-database-cell-input] {
   padding: 0 var(--blok-menu-plate-inset) var(--blok-menu-plate-inset);
 }
 
-[data-blok-list-reorder-row] {
-  cursor: grabbing;
-  transition: transform 200ms ease;
-}
-
-[data-blok-list-reorder-row][data-dragging] {
-  position: relative;
-  z-index: 1;
-  transition: none;
-}
-
-[@media (prefers-reduced-motion: reduce)] [data-blok-list-reorder-row] {
-  transition: none;
-}
-
 [data-blok-database-option-panel] {
   display: flex;
   flex-direction: column;
@@ -51356,6 +51341,21 @@ textarea[data-blok-field] {
   padding-block: var(--blok-space-0-5);
   margin-block: calc(-1 * var(--blok-space-0-5));
   border-radius: var(--blok-radius-block-fill);
+}
+
+[data-blok-list-reorder-row] {
+  cursor: grabbing;
+  transition: transform 200ms ease;
+}
+
+[data-blok-list-reorder-row][data-dragging] {
+  position: relative;
+  z-index: 1;
+  transition: none;
+}
+
+[@media (prefers-reduced-motion: reduce)] [data-blok-list-reorder-row] {
+  transition: none;
 }
 
 [@media (prefers-color-scheme: dark)] :where(:root:not([data-blok-theme="light"]) [data-blok-interface]):where(:root[data-blok-contrast="high"] *), :where(:root:not([data-blok-theme="light"]) [data-blok-popover]):where(:root[data-blok-contrast="high"] *), :where(:root:not([data-blok-theme="light"]) [data-blok-top-layer]:not([data-blok-interface] *)):where(:root[data-blok-contrast="high"] *) {

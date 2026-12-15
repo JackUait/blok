@@ -328,6 +328,8 @@ export const DATA_ATTR: {
   readonly popoverItemDestructivePart: 'data-blok-popover-item-destructive-part';
   /** Item is active/selected */
   readonly popoverItemActive: 'data-blok-popover-item-active';
+  /** A sortable row's group; rows that share it drag among each other. */
+  readonly popoverItemSortable: 'data-blok-popover-item-sortable';
   /** Item's child menu is currently open — keeps the trigger looking selected */
   readonly popoverItemChildrenOpen: 'data-blok-popover-item-children-open';
   /** Confirmation state */

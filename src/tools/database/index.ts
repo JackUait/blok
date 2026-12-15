@@ -7927,6 +7927,18 @@ export class DatabaseTool implements BlockTool {
     return this.templates.map((t) => ({ id: t.id, title: typeof t.properties[titleId] === 'string' ? String(t.properties[titleId]) : '' }));
   }
 
+  /** A template dragged in the New ▾ menu takes a position between its new neighbours. */
+  private reorderTemplate(id: string, beforeId: string | null): void {
+    const others = this.templates.filter((template) => template.id !== id);
+    const at = beforeId === null ? others.length : others.findIndex((template) => template.id === beforeId);
+
+    if (at === -1) return;
+    const key = DatabaseModel.positionBetween(others[at - 1]?.position ?? null, others[at]?.position ?? null);
+
+    this.moveRowBlock(id, key);
+    void this.sync.syncMoveRow({ rowId: id, position: key });
+  }
+
   private openTemplateMenu(anchor: HTMLElement): void {
     this.showGroupPopover(anchor, templateMenuItems({
       i18n: this.api.i18n,
@@ -7942,6 +7954,7 @@ export class DatabaseTool implements BlockTool {
       duplicate: (id) => this.duplicateTemplate(id),
       remove: (id) => this.deleteTemplate(id),
       repeatHost: (id) => this.templateRepeatHost(id, anchor),
+      ...(this.readOnly ? {} : { reorder: (id: string, beforeId: string | null) => this.reorderTemplate(id, beforeId) }),
       // After the New menu has closed: it is still being activated now.
       openRepeat: (id) => queueMicrotask(() => this.showTemplateRepeat(anchor, this.templateRepeatHost(id, anchor))),
     }), anchor, {

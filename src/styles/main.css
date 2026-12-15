@@ -1516,5 +1516,25 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   border-radius: var(--blok-radius-block-fill);
 }
 
+/* Notion's sortable list (startListReorder, src/components/utils/list-reorder.ts), for core popover rows and
+   database lists alike: the dragged row follows the pointer over the others, which slide
+   aside over 200ms. No drop line, no fill beyond the row's own hover, and every row reads grabbing. */
+[data-blok-list-reorder-row] {
+  cursor: grabbing;
+  transition: transform 200ms ease;
+}
+
+[data-blok-list-reorder-row][data-dragging] {
+  position: relative;
+  z-index: 1;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-blok-list-reorder-row] {
+    transition: none;
+  }
+}
+
 /* Last: the twins beat their originals by source order, not specificity. */
 @import './high-contrast/main.css';

@@ -349,6 +349,8 @@ export const DATA_ATTR = {
   popoverItemDestructivePart: 'data-blok-popover-item-destructive-part',
   /** Item is active/selected */
   popoverItemActive: 'data-blok-popover-item-active',
+  /** A sortable row's group; rows that share it drag among each other. */
+  popoverItemSortable: 'data-blok-popover-item-sortable',
   /** Item's child menu is currently open — keeps the trigger looking selected */
   popoverItemChildrenOpen: 'data-blok-popover-item-children-open',
   /** Confirmation state */

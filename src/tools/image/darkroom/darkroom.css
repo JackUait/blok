@@ -618,7 +618,7 @@
   height: var(--blok-space-2);
   translate: -50% 0;
   border-radius: var(--blok-radius-notch);
-  background: var(--blok-line-strong-overlay);
+  background: var(--blok-line-strong);
 }
 
 .blok-darkroom__dial-fill {

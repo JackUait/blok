@@ -12774,11 +12774,6 @@ button[data-blok-database-table-group-count]:hover {
   }
 }
 
-/* Round 64 §4: a selected database block's tint (core's one ::after) fades in like Notion's halo. */
-[data-blok-component="database"][data-blok-selected="true"] > [data-blok-element-content]::after {
-  animation: blok-database-landed 200ms ease;
-}
-
 @property --blok-database-landed-tint {
   syntax: '<color>';
   inherits: false;
@@ -12830,10 +12825,6 @@ button[data-blok-database-table-group-count]:hover {
   [data-blok-database-calendar-event][data-blok-database-row-leaving]::after {
     animation: none;
     opacity: 0;
-  }
-
-  [data-blok-component="database"][data-blok-selected="true"] > [data-blok-element-content]::after {
-    animation: none;
   }
 
   :is([data-blok-database-list-row], [data-blok-database-gallery-card])[data-blok-database-row-landed] {

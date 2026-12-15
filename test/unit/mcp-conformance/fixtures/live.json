@@ -1272,6 +1272,10 @@
                     {
                       "name": "page-link",
                       "summary": "A link to an existing page. It owns nothing."
+                    },
+                    {
+                      "name": "breadcrumb",
+                      "summary": "Shows where the current page sits: the pages above it, top first, then the page itself."
                     }
                   ],
                   "commands": [

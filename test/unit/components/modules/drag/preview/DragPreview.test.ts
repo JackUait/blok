@@ -48,7 +48,7 @@ describe('DragPreview', () => {
     /**
      * The preview is appended to document.body, outside the editor root.
      * Compiled Tailwind utilities (including the preview's own `fixed
-     * pointer-events-none opacity-80` base and the cloned block content's
+     * pointer-events-none opacity-40` base and the cloned block content's
      * typography) are scoped to `[data-blok-interface]`/`[data-blok-popover]`
      * roots, so without a bare scope attribute the preview renders unstyled
      * and unpositioned in consumer apps. See body-mount-scope-law.test.ts.

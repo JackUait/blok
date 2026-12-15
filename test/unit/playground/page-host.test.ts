@@ -95,10 +95,12 @@ describe('PageRegistry', () => {
     });
 
     await expect(pages.children(null)).resolves.toEqual([
-      { pageId: 'guide', title: 'Guide', icon: { type: 'emoji', value: '📘' }, path: ['Blok'] },
+      { pageId: 'guide', title: 'Guide', icon: { type: 'emoji', value: '📘' }, path: ['Blok'], hasChildren: true },
     ]);
     expect((await pages.children('guide')).map((page) => page.pageId)).toEqual(['keys', 'plan']);
     await expect(pages.children('keys')).resolves.toEqual([]);
+    // The breadcrumb navigator draws "›" only on a page with pages under it.
+    expect((await pages.children('guide')).map((page) => page.hasChildren)).toEqual([false, false]);
   });
 
   it('keeps edits in localStorage, so a new registry sees them', () => {
@@ -428,7 +430,6 @@ describe('root page header', () => {
     expect(host.querySelector('h1')).toBeNull();
     expect(host.querySelector('button')).toBeNull();
     expect(host.querySelector('[role="status"]')).toBeNull();
-    expect(host.querySelector('nav')).toBeNull();
   });
 
   it('keeps the root title and icon in localStorage, and reset brings back the default', () => {
@@ -509,7 +510,7 @@ describe('root page header', () => {
     renderPageHeader(host, headerOptions(pages, 'keys'));
 
     expect(pages.info('keys')?.path).toEqual(['Workspace', 'Guide']);
-    expect(host.querySelector('.pg-crumb')?.textContent).toBe('🏠Workspace');
+    expect(host.querySelector('[data-blok-crumb]')?.textContent).toBe('🏠Workspace');
   });
 
   it('hands the clicked crumb to navigate, so the page can open from where it was clicked', () => {
@@ -518,11 +519,52 @@ describe('root page header', () => {
     const options = headerOptions(pages, 'keys');
 
     renderPageHeader(host, options);
-    const crumb = host.querySelector<HTMLAnchorElement>('a.pg-crumb');
+    const crumb = host.querySelector<HTMLAnchorElement>('a[data-blok-crumb]');
 
     crumb?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }));
 
     expect(options.navigate).toHaveBeenCalledWith(null, crumb);
+  });
+
+  it('draws its crumbs with the Breadcrumbs bar Blok ships, root first', () => {
+    const pages = new PageRegistry(seed());
+    const host = document.createElement('header');
+
+    renderPageHeader(host, headerOptions(pages, 'keys'));
+    const bar = host.querySelector('nav[data-blok-interface="breadcrumbs"]');
+
+    expect(bar?.querySelector('[data-blok-breadcrumb="bar"]')).not.toBeNull();
+    expect([...host.querySelectorAll('[data-blok-crumb]')].map((el) => el.textContent)).toEqual(['Blok', '📘Guide', 'Keys']);
+    expect(host.querySelector('[aria-current="page"]')?.textContent).toBe('Keys');
+  });
+
+  it('draws the bar on the root page too, as Notion\'s top bar does', () => {
+    const pages = new PageRegistry(seed());
+    const host = document.createElement('header');
+
+    renderPageHeader(host, headerOptions(pages, null));
+
+    expect(host.querySelector('nav[data-blok-interface="breadcrumbs"]')).not.toBeNull();
+    expect([...host.querySelectorAll('[data-blok-crumb]')].map((el) => el.textContent)).toEqual(['Blok']);
+    expect(host.querySelector('[aria-current="page"]')?.textContent).toBe('Blok');
+  });
+
+  it('hovering the home crumb lists the pages under the home page, as Notion\'s top crumb lists the top level', async () => {
+    const pages = new PageRegistry(seed());
+    const host = document.createElement('header');
+
+    document.body.append(host);
+    renderPageHeader(host, headerOptions(pages, 'keys'));
+    host.querySelector('[data-blok-crumb]')?.dispatchEvent(new PointerEvent('pointerenter'));
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    const expected = (await pages.children(null)).map((page) => page.title);
+    const rows = [...document.querySelectorAll('[data-blok-page-menu] [data-blok-page-menu-title]')].map((el) => el.textContent);
+
+    expect(expected.length).toBeGreaterThan(0);
+    expect(rows).toEqual(expected.slice(0, 5));
+    expect(rows).not.toContain('Blok');
+    renderPageHeader(host, headerOptions(pages, null));
+    host.remove();
   });
 
   it('an empty root title reads New page in paths', () => {
@@ -784,7 +826,7 @@ describe('page trash', () => {
     });
 
     const rounded = [
-      ...host.querySelectorAll('.pg-crumb'),
+      ...host.querySelectorAll('[data-blok-crumb]'),
       ...host.querySelectorAll('button'),
       host.querySelector('.pg-trash-banner'),
     ];
@@ -866,13 +908,10 @@ describe('playground follows a link to a page this tab has no record of', () => 
       pagePath,
       scrollByPage: new Map(),
       snapshotEditor: vi.fn(),
-      runPageTransition: async (run: () => Promise<void>) => run(),
       swapEditor: vi.fn(),
       waitForPageContent: vi.fn(),
       renderHeader: vi.fn(),
       holdPageHeight: vi.fn(),
-      pageNavMorphs: () => ({}),
-      flashArrivalRow: vi.fn(),
       state: { readOnly: false },
       PAGE_CONTENT_WAIT_MS: 0,
     };
@@ -884,7 +923,7 @@ describe('playground follows a link to a page this tab has no record of', () => 
   });
 });
 
-describe('playground opens a page from a link outside the editor', () => {
+describe('playground switches pages with no animation', () => {
   const html = readFileSync(resolve(__dirname, '../../../index.html'), 'utf-8');
   const from = html.indexOf('function goToPage(');
   const source = html.slice(from, html.indexOf('let blok = new Blok(', from));
@@ -899,8 +938,9 @@ describe('playground opens a page from a link outside the editor', () => {
     localStorage.clear();
   });
 
-  const navigate = async (link: unknown): Promise<Record<string, unknown>> => {
-    const calls: Array<Record<string, unknown>> = [];
+  it('swaps the page without a view transition', async () => {
+    const startViewTransition = vi.fn();
+    const swapEditor = vi.fn();
     const context = {
       pages: new PageRegistry(seed()),
       editorPageId: null as string | null,
@@ -910,38 +950,23 @@ describe('playground opens a page from a link outside the editor', () => {
       queueEditorWork: (work: () => Promise<void>) => work(),
       history: { pushState: vi.fn() },
       window: { location: { search: '' }, scrollY: 0, scrollTo: vi.fn() },
-      document: { body: { getBoundingClientRect: () => ({ height: 0 }) }, getElementById: vi.fn(), querySelector: vi.fn() },
+      document: { body: { getBoundingClientRect: () => ({ height: 0 }) }, getElementById: vi.fn(), querySelector: vi.fn(), startViewTransition },
       pagePath,
       scrollByPage: new Map(),
       snapshotEditor: vi.fn(),
-      runPageTransition: async (run: () => Promise<void>, options: Record<string, unknown>) => {
-        calls.push(options);
-        await run();
-      },
-      swapEditor: vi.fn(),
+      swapEditor,
       waitForPageContent: vi.fn(),
       renderHeader: vi.fn(),
       holdPageHeight: vi.fn(),
-      pageNavMorphs: () => ({ from: 'row', to: 'header' }),
-      flashArrivalRow: vi.fn(),
       state: { readOnly: false },
       PAGE_CONTENT_WAIT_MS: 0,
-      link,
     };
 
-    await runInNewContext(`${source}; goToPage('guide', { from: link })`, context);
+    await runInNewContext(`${source}; goToPage('guide')`, context);
 
-    return calls[0];
-  };
-
-  it('grows the page out of the clicked row and morphs no part from the editor', async () => {
-    const row = { getBoundingClientRect: () => ({ left: 20, top: 100, width: 200, height: 30 }) };
-
-    expect(await navigate(row)).toMatchObject({ from: null, to: null, origin: { x: 120, y: 115 } });
-  });
-
-  it('keeps the row-to-header morph for a page link inside the editor', async () => {
-    expect(await navigate(undefined)).toMatchObject({ from: 'row', to: 'header' });
+    expect(swapEditor).toHaveBeenCalledTimes(1);
+    expect(startViewTransition).not.toHaveBeenCalled();
+    expect(html).not.toContain('runPageTransition');
   });
 });
 

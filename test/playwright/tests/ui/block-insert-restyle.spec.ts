@@ -14,6 +14,8 @@ declare global {
 
 const HOLDER_ID = 'blok';
 const PARAGRAPHS = 200;
+/** Styles one block select or clear may cost. */
+const SELECT_BUDGET = 60;
 
 /**
  * A `+`/`~` rule whose subject has no tag, class, id or attribute makes Chrome
@@ -141,5 +143,85 @@ test.describe('Tab and Shift+Tab', () => {
     await expect(page.locator('[data-blok-id="after"]')).not.toHaveAttribute('data-blok-depth', '1');
     // Tab's own work is a fixed ~160 elements. The callout's subtree, about 6 per line, must not join it.
     expect(styled).toBeLessThan(INSIDE);
+  });
+});
+
+test.describe('Block selection plate', () => {
+  /** Selects the block with Escape, then clears it and waits out the plate's 200ms fade. */
+  const selectAndClear = async (page: Page, id: string): Promise<{ select: number; clear: number }> => {
+    await page.locator(`[data-blok-id="${id}"] [contenteditable="true"]`).first().click();
+    await settle(page);
+
+    const select = await countStyled(page, async () => {
+      await page.keyboard.press('Escape');
+      await expect(page.locator(`[data-blok-id="${id}"]`)).toHaveAttribute('data-blok-selected', 'true');
+      await settle(page);
+    });
+    const clear = await countStyled(page, async () => {
+      await page.keyboard.press('Escape');
+      await expect(page.locator(`[data-blok-id="${id}"]`)).not.toHaveAttribute('data-blok-plate-leaving');
+      await settle(page);
+    });
+
+    return { select, clear };
+  };
+
+  test('selecting and clearing a block restyles that block, not the page', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const elements = await mount(page);
+
+    const { select, clear } = await selectAndClear(page, 'p100');
+
+    // A whole-editor restyle styles about `elements`. The plate's own work is the holder,
+    // its content, the plate, the toolbar and the caret's block: a few dozen.
+    expect(select, `of ${elements}`).toBeLessThan(SELECT_BUDGET);
+    expect(clear, `of ${elements}`).toBeLessThan(SELECT_BUDGET);
+  });
+
+  test('selecting a line in a big container restyles that line, not its siblings', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const INSIDE = 300;
+    const blocks: OutputBlockData[] = [
+      { id: 'box', type: 'callout', data: { emoji: '💡' }, content: Array.from({ length: INSIDE }, (_, index) => `in${index}`) },
+      ...Array.from({ length: INSIDE }, (_, index) => ({ id: `in${index}`, type: 'paragraph', data: { text: `Line <b>${index}</b>` }, parent: 'box' })),
+    ];
+
+    await page.evaluate(async ({ holder, data }) => {
+      const container = document.createElement('div');
+
+      container.id = holder;
+      document.body.appendChild(container);
+      const blok = new window.Blok({ holder, data: { blocks: data } });
+
+      window.blokInstance = blok;
+      await blok.isReady;
+    }, { holder: HOLDER_ID, data: blocks });
+
+    const { select, clear } = await selectAndClear(page, 'in0');
+
+    // The callout's other 299 lines (about 6 elements each) stay put.
+    expect(select).toBeLessThan(SELECT_BUDGET);
+    expect(clear).toBeLessThan(SELECT_BUDGET);
+
+    // The callout's plate itself: its content element's mark (selection-manager.ts). Its plate
+    // covers the lines, but no line's style depends on it. The holder's data-blok-selected is
+    // left out: tables.css keys a sibling rule on it, which restyles the whole callout.
+    const mark = (on: boolean): Promise<void> => page.evaluate((selected) => {
+      const content = document.querySelector('[data-blok-id="box"] > [data-blok-element-content]');
+
+      if (selected) {
+        content?.setAttribute('data-blok-plate', 'in');
+      } else {
+        content?.removeAttribute('data-blok-plate');
+      }
+    }, on);
+    const container = await countStyled(page, async () => {
+      await mark(true);
+      await settle(page);
+      await mark(false);
+      await settle(page);
+    });
+
+    expect(container).toBeLessThan(SELECT_BUDGET);
   });
 });

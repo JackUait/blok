@@ -147,7 +147,7 @@ export class TabsTool implements BlockTool, TabsHandle {
 
     scroller.setAttribute(TABS_ATTR.scroller, '');
     scroller.setAttribute('role', 'tablist');
-    // Arrows, Home/End, Enter, Delete and the menu key belong to the strip.
+    // Arrows, Home/End, Enter and the menu key belong to the strip.
     scroller.setAttribute(DATA_ATTR.keyboardOwner, '');
     scroller.addEventListener('scroll', this.updateOverflow, { passive: true });
 
@@ -853,11 +853,6 @@ export class TabsTool implements BlockTool, TabsHandle {
       } else if (event.key === 'F2' && !this.readOnly) {
         event.preventDefault();
         this.startRename(id);
-      } else if ((event.key === 'Delete' || event.key === 'Backspace') && !this.readOnly && pill.getAttribute('aria-selected') === 'true') {
-        event.preventDefault();
-        this.deleteTab({ id });
-        this.pills.get(this.activeId() ?? '')?.focus();
-        recordActionKey();
       }
     });
 
@@ -1016,6 +1011,13 @@ export class TabsTool implements BlockTool, TabsHandle {
 
     // A column shows every tab: nothing hides behind a fade.
     const max = this.view === 'side' ? 0 : scroller.scrollWidth - scroller.clientWidth;
+
+    // Fractional tab widths round to a 1px scroll range. The rename caret then
+    // scrolls it, and every tab jumps a pixel.
+    if (max <= 1 && scroller.scrollLeft !== 0) {
+      scroller.scrollLeft = 0;
+    }
+
     const fromStart = Math.abs(scroller.scrollLeft);
 
     scroller.toggleAttribute('data-overflow-start', fromStart > 1);
@@ -1105,6 +1107,7 @@ export class TabsTool implements BlockTool, TabsHandle {
     this.renaming = true;
     pill.setAttribute('data-renaming', '');
     const untitled = this.api.i18n.t('tools.tabs.untitled');
+    const removal = { armed: false };
 
     startInlineRename({
       target: label,
@@ -1125,7 +1128,20 @@ export class TabsTool implements BlockTool, TabsHandle {
           fitSize();
           this.followIndicator(id);
         });
-        input.addEventListener('keydown', event => event.stopPropagation());
+        input.addEventListener('keydown', (event) => {
+          event.stopPropagation();
+
+          // A held key that just emptied the name must not go on to delete the tab.
+          const removes = (event.key === 'Backspace' || event.key === 'Delete') && !event.repeat;
+
+          // Only a tab with no blocks: the key must never throw content away.
+          if (removes && input.value === '' && this.api.blocks.getChildren(id).length === 0) {
+            event.preventDefault();
+            removal.armed = true;
+            // The blur commits, and onCommit deletes instead of renaming.
+            input.blur();
+          }
+        });
         queueMicrotask(() => {
           input.focus();
           input.select();
@@ -1142,6 +1158,15 @@ export class TabsTool implements BlockTool, TabsHandle {
       },
       onCommit: (value) => {
         this.endRename(pill);
+
+        if (removal.armed) {
+          this.deleteTab({ id });
+          this.pills.get(this.activeId() ?? '')?.focus();
+          recordActionKey();
+
+          return;
+        }
+
         this.renameTab({ id, title: value });
       },
       onCancel: () => this.endRename(pill),

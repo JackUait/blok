@@ -76,6 +76,17 @@ export interface PageSearchResult {
   path?: string[];
   /** `'draft'` shows a "Draft" badge in the picker. */
   status?: 'draft' | 'published';
+  /** True when pages sit under it: the breadcrumb navigator gives the row a "›" and a submenu. */
+  hasChildren?: boolean;
+  /** A database page's views: the breadcrumb navigator lists them under "Views" instead of its pages. */
+  views?: readonly PageView[];
+}
+
+/** One view of a database page. `type` is a database view type, such as `'table'` or `'board'`. */
+export interface PageView {
+  viewId: string;
+  name?: string;
+  type?: string;
 }
 
 /** Page tool config. Every hook is optional. */
@@ -88,12 +99,15 @@ export interface PageConfig {
   search?(query: string): Promise<readonly PageSearchResult[]>;
   /** The pages directly under a page; `null` asks for the top-level pages. Gives Move to its Workspace tree. */
   children?(pageId: string | null): Promise<readonly PageSearchResult[]>;
+  /** The pages from the top down to the page this editor shows, that page last. The Breadcrumb block needs it. */
+  trail?(): readonly PageSearchResult[] | Promise<readonly PageSearchResult[]>;
   /** The page's URL. Without it the link has no href. */
   href?(pageId: string): string;
   /** The reverse of `href`: the page an absolute URL points at, or `null`. */
   pageIdFromHref?(href: string): string | null | undefined;
   /** Opens the page on a plain click. Without it the link navigates to `href`. */
-  open?(pageId: string, ctx: { event?: MouseEvent | KeyboardEvent }): void;
+  /** `viewId`: the database view picked in the breadcrumb navigator. */
+  open?(pageId: string, ctx: { event?: MouseEvent | KeyboardEvent; viewId?: string }): void;
   /** Authorized metadata. `null` means missing; `undefined` means unresolved. Paste keeps a pasted page id only when this grants it or the page is already in the document. */
   resolve?(pageId: string): PageInfo | null | undefined | Promise<PageInfo | null | undefined>;
   /** Makes the page a new page block points at. May answer with the host's own id. */

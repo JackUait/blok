@@ -29,6 +29,7 @@ export const SECTION_TRANSLATION_KEYS: Record<string, string> = {
   'notifier-api': 'api.notifierApi',
   'sanitizer-api': 'api.sanitizerApi',
   'embed-safety': 'api.embedSafety',
+  'accessibility': 'api.accessibility',
   'dev-override-seam': 'api.devOverrideSeam',
   'tooltip-api': 'api.tooltipApi',
   'theme-api': 'api.themeApi',

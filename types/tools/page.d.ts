@@ -103,6 +103,25 @@ export interface PageSearchResult {
    * set, its `status` wins.
    */
   status?: 'draft' | 'published';
+  /**
+   * True when the page has pages under it. The breadcrumb navigator shows a
+   * "›" on the row and opens `children(pageId)` beside it on hover.
+   */
+  hasChildren?: boolean;
+  /**
+   * A database page's views. The breadcrumb navigator gives the row a "›" and
+   * lists them under "Views"; a click calls `open` with that `viewId`.
+   */
+  views?: readonly PageView[];
+}
+
+/** One view of a database page. */
+export interface PageView {
+  viewId: string;
+  /** The view's name, e.g. "Table". */
+  name?: string;
+  /** A database view type, e.g. `'table'`, `'board'`, `'calendar'`: picks the row's icon. */
+  type?: string;
 }
 
 /** What `PageConfig.create` gets. */
@@ -165,6 +184,12 @@ export interface PageConfig {
    */
   children?(pageId: string | null): Promise<readonly PageSearchResult[]>;
   /**
+   * The pages from the top down to the page this editor shows, that page
+   * last. The Breadcrumb block draws them, and is offered only with this.
+   * Called again when `subscribe` reports a change to one of them.
+   */
+  trail?(): readonly PageSearchResult[] | Promise<readonly PageSearchResult[]>;
+  /**
    * The page's URL. Used for the link, middle click and Cmd/Ctrl click.
    * Without it the link has no href. Unsafe schemes (`javascript:` and the like) are dropped.
    */
@@ -180,7 +205,7 @@ export interface PageConfig {
    * Without it the link navigates to `href`. Also called once after the user
    * inserts a new page from the toolbox and `create` succeeds.
    */
-  open?(pageId: string, ctx: { event?: MouseEvent | KeyboardEvent }): void;
+  open?(pageId: string, ctx: { event?: MouseEvent | KeyboardEvent; viewId?: string }): void;
   /**
    * Authorized metadata, asked on render and on each `subscribe` change.
    * `null` means missing; `undefined` means unresolved; `access: 'none'` means denied.

@@ -25,7 +25,7 @@ import { isNestedDocument, outputBlocksToCanonicalSegments, outputBlocksToSegmen
 import { LEGACY_BODY_TYPES, LEGACY_ITEM_TYPES } from '../../../shared/rich-text/fields';
 import { htmlToSegmentsDom } from '../../utils/rich-text-dom';
 import { resolveHashTarget } from '../../utils/hash-target';
-import { highlightBlockArrival } from '../../utils/highlight-block-arrival';
+import { flashBlock } from '../../utils/flash-block';
 import { BlockPlacementError, findBlock, lastChildBefore, resolveMoveTo, resolvePlacement, type BlockTree } from './block-placement';
 
 import { logLabeled } from './../../utils';
@@ -1246,12 +1246,13 @@ export class BlocksAPI extends Module {
       ? undefined
       : this.Blok.BlockManager.getBlockById(target.blockId);
 
+    // A selected block needs no flash: the plate is the cue, as in Notion.
     if (block !== undefined && options.select !== false) {
       this.Blok.BlockSelection.clearSelection();
       this.Blok.BlockSelection.selectBlock(block);
+    } else if (block !== undefined) {
+      flashBlock(block.holder);
     }
-
-    highlightBlockArrival(el);
 
     announce(this.Blok.I18n.t('a11y.navigatedToBlock'));
   }

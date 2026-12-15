@@ -15,6 +15,7 @@ import { Blok } from '../../../src/blok';
 import {
   Audio,
   Bookmark,
+  Breadcrumb,
   Callout,
   Code,
   Column,
@@ -67,7 +68,7 @@ type JsonSchema = {
  * is registered by hand. Export names cannot stand in for this list — they are
  * class names (`Columns`), not the registry keys a saved block's `type` holds.
  */
-const BUILT_IN_BLOCK_TOOLS: readonly string[] = [...Object.keys(defaultBlockTools), 'page', 'page-link'];
+const BUILT_IN_BLOCK_TOOLS: readonly string[] = [...Object.keys(defaultBlockTools), 'page', 'page-link', 'breadcrumb'];
 
 const schema = blokDocumentSchema as unknown as JsonSchema;
 const defs = schema.$defs ?? {};
@@ -199,6 +200,7 @@ const savedData: Record<string, Record<string, unknown>> = {
 
   page: new Page(options({ pageId: 'p1', textColor: 'red', backgroundColor: 'blue', cache: { title: 'Roadmap', icon: { type: 'emoji', value: '🗺' } } })).save(),
   'page-link': new PageLink(options({ pageId: 'p1' })).save(),
+  breadcrumb: new Breadcrumb(options({})).save(),
 
   divider: new Divider(options({})).save(),
 

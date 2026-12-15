@@ -131,6 +131,15 @@ describe('ApiPage embed safety guide', () => {
   });
 });
 
+describe('ApiPage accessibility guide', () => {
+  it('renders the guide with its keyboard paths', () => {
+    renderAt('/docs/accessibility');
+
+    expect(screen.getByRole('heading', { level: 1, name: /accessibility/i })).toBeInTheDocument();
+    expect(screen.getAllByText(/Alt\+F10/).length).toBeGreaterThan(0);
+  });
+});
+
 describe('ApiPage on-this-page fallback', () => {
   it('renders a TOC dropdown affordance for the lg breakpoint range instead of hiding it entirely', () => {
     renderAt('/docs/caret-api');

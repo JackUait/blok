@@ -2,7 +2,9 @@ import { DATA_ATTR } from '../constants';
 import type { BlokEventMap } from '../events';
 import { FakeCursorAboutToBeToggled, FakeCursorHaveBeenSet } from '../events';
 import { SelectionUtils } from '../selection/index';
+import { PLATE, PLATE_LEAVING } from '../utils/block-neighbors';
 import type { EventsDispatcher } from '../utils/events';
+import { prefersReducedMotion } from '../utils/reduced-motion';
 
 import type { StyleManager } from './style-manager';
 
@@ -11,6 +13,11 @@ import type { StyleManager } from './style-manager';
  * Handles selection state, content styling, and fake cursor coordination.
  */
 export class SelectionManager {
+  /** Matches the plate's fade-out in main.css. */
+  private static readonly FADE_OUT_MS = 200;
+
+  private leavingTimer: ReturnType<typeof setTimeout> | null = null;
+
   /**
    * @param holder - Block's holder element
    * @param getContentElement - Getter for the content element
@@ -31,12 +38,16 @@ export class SelectionManager {
    * @param state - true to select, false to remove selection
    */
   public set selected(state: boolean) {
+    const wasSelected = this.selected;
+
     // Toggle data attribute
     if (state) {
       this.holder.setAttribute(DATA_ATTR.selected, 'true');
     } else {
       this.holder.removeAttribute(DATA_ATTR.selected);
     }
+
+    this.markPlate(state, wasSelected && !state);
 
     // Update content element styling via StyleManager
     this.handleFakeCursor(state);
@@ -68,6 +79,50 @@ export class SelectionManager {
    */
   public get selected(): boolean {
     return this.holder.getAttribute(DATA_ATTR.selected) === 'true';
+  }
+
+  /**
+   * Marks the content element the plate is drawn on (main.css): "in" while selected,
+   * "out" for the fade-out after, then nothing. The holder carries PLATE_LEAVING for the
+   * same time, so block-neighbors.ts can fade a parent's flat children with it.
+   * Only recently deselected blocks keep a mark, so idle blocks have no layer.
+   * @param selected - the block is selected now
+   * @param leaving - the block has just been deselected
+   */
+  private markPlate(selected: boolean, leaving: boolean): void {
+    const content = this.getContentElement();
+
+    // A second clear during the fade lets the fade finish.
+    if (!selected && !leaving && this.leavingTimer !== null) {
+      return;
+    }
+
+    if (this.leavingTimer !== null) {
+      clearTimeout(this.leavingTimer);
+      this.leavingTimer = null;
+      this.holder.removeAttribute(PLATE_LEAVING);
+    }
+
+    const fades = leaving && !prefersReducedMotion();
+
+    const mark = selected ? 'in' : 'out';
+
+    if ((selected || fades) && content?.getAttribute(PLATE) !== mark) {
+      content?.setAttribute(PLATE, mark);
+    } else if (!selected && !fades) {
+      content?.removeAttribute(PLATE);
+    }
+
+    if (!fades) {
+      return;
+    }
+
+    this.holder.setAttribute(PLATE_LEAVING, '');
+    this.leavingTimer = setTimeout(() => {
+      this.leavingTimer = null;
+      this.holder.removeAttribute(PLATE_LEAVING);
+      this.getContentElement()?.removeAttribute(PLATE);
+    }, SelectionManager.FADE_OUT_MS);
   }
 
   /**

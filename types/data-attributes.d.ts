@@ -196,6 +196,8 @@ export const DATA_ATTR: {
   readonly dragging: 'data-blok-dragging';
   /** Multiple blocks being dragged */
   readonly draggingMulti: 'data-blok-dragging-multi';
+  /** On each dragged block's holder while a drag runs */
+  readonly dragSource: 'data-blok-drag-source';
   /** Block is being duplicated (Alt+drag) */
   readonly duplicating: 'data-blok-duplicating';
   /** Drag handle element */

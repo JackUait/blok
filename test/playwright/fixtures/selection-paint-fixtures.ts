@@ -81,6 +81,9 @@ export const LEAF_FIXTURES: LeafFixture[] = [
   },
   leaf('divider', {}),
   leaf('spacer', { height: 40 }),
+  leaf('breadcrumb', {}),
+  // test.html registers the page tool with no host, so the row shows its unresolved state.
+  leaf('page', { pageId: 'roadmap' }),
   {
     // Alone, the outline shows only its empty text. Its heading stays at the root:
     // a heading inside a toggle, toggle heading or tab is folded and left out (OUTLINE_CONTAINERS).
@@ -169,4 +172,39 @@ export const FIXTURE_EXEMPTIONS: Record<string, string> = {
   column_list: 'Layout (`isLayout`): never a selection unit. It renders as part of the `column` container fixture.',
   'database-row': 'Layout (`isLayout`) and lives only under a database: never a selection unit. The `database` leaf renders two rows.',
   'database-comment': 'An annotation (`isAnnotation`) drawn by its database, never page content.',
+  'page-link': 'Draws the same row as the `page` fixture (shared PAGE_* classes in src/tools/page/constants.ts), and test.html does not register it.',
+};
+
+/**
+ * The tool key a host registers each block tool class from src/tools under. Opt-in tools
+ * (page, page link, breadcrumb) are not in defaultBlockTools, so the coverage law reads them here.
+ */
+export const TOOL_KEYS: Record<string, string> = {
+  Paragraph: 'paragraph',
+  Header: 'header',
+  List: 'list',
+  Table: 'table',
+  Toggle: 'toggle',
+  Callout: 'callout',
+  Database: 'database',
+  DatabaseRow: 'database-row',
+  DatabaseComment: 'database-comment',
+  Divider: 'divider',
+  Spacer: 'spacer',
+  TableOfContents: 'table_of_contents',
+  Quote: 'quote',
+  Code: 'code',
+  Image: 'image',
+  File: 'file',
+  Audio: 'audio',
+  Video: 'video',
+  ColumnList: 'column_list',
+  Column: 'column',
+  TabsTool: 'tabs',
+  TabTool: 'tab',
+  Embed: 'embed',
+  Bookmark: 'bookmark',
+  Page: 'page',
+  PageLink: 'page-link',
+  Breadcrumb: 'breadcrumb',
 };

@@ -37,6 +37,7 @@ export const SPACE_ROWS: SpaceRow[] = [
   { label: 'File with a caption', above: '--blok-gap-file-above', below: '--blok-gap-file-caption-below', note: 'Below runs from the caption\'s line' },
   { label: 'Bookmark', above: '--blok-gap-bookmark-above', below: '--blok-gap-bookmark-below' },
   { label: 'Table of contents', above: '--blok-gap-contents-above', below: '--blok-gap-contents-below' },
+  { label: 'Breadcrumb', above: '--blok-gap-breadcrumb-above', below: '--blok-gap-breadcrumb-below' },
   { label: 'Page link', above: '--blok-gap-page-link-above', below: '--blok-gap-page-link-below', note: 'Two of them sit --blok-gap-page-link-row apart' },
   { label: 'Database, list view', above: '--blok-gap-database-above', below: '--blok-gap-database-list-below', note: 'Above runs to the title; below from the New page text' },
   { label: 'Database, board view', above: '--blok-gap-database-above', below: '--blok-gap-database-board-below', note: 'Below runs from the columns; a calendar ends at its last week; a table or timeline keeps its own room' },

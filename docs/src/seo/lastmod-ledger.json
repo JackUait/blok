@@ -8,11 +8,11 @@
     "date": "2026-12-13"
   },
   "/articles": {
-    "hash": "a27c6b998523d5bd",
+    "hash": "c3885b88a2bfa767",
     "date": "2026-12-14"
   },
   "/articles/open-source-block-editors-compared": {
-    "hash": "7f4556f1ae359fab",
+    "hash": "4fd363c774697db3",
     "date": "2026-12-14"
   },
   "/changelog": {
@@ -24,7 +24,11 @@
     "date": "2026-12-13"
   },
   "/docs": {
-    "hash": "c05c56ae195cf4f7",
+    "hash": "7e38f556d94b24ca",
+    "date": "2026-12-15"
+  },
+  "/docs/accessibility": {
+    "hash": "34c5d210a3cfa7bf",
     "date": "2026-12-14"
   },
   "/docs/agent-api": {
@@ -53,7 +57,7 @@
   },
   "/docs/blok-editor": {
     "hash": "41893a05085dfb81",
-    "date": "2026-12-14"
+    "date": "2026-12-15"
   },
   "/docs/bold": {
     "hash": "1cd15e772c819125",
@@ -62,6 +66,10 @@
   "/docs/bookmark": {
     "hash": "118db6ad390f9227",
     "date": "2026-09-08"
+  },
+  "/docs/breadcrumb": {
+    "hash": "99797ab7a0a00263",
+    "date": "2026-12-14"
   },
   "/docs/callout": {
     "hash": "1af22bd9e34104f5",
@@ -93,11 +101,11 @@
   },
   "/docs/config": {
     "hash": "3fb3a8559159fffa",
-    "date": "2026-12-14"
+    "date": "2026-12-15"
   },
   "/docs/contrast-api": {
     "hash": "3cd165ff9c247086",
-    "date": "2026-12-14"
+    "date": "2026-12-15"
   },
   "/docs/core": {
     "hash": "65a488f21448319b",
@@ -261,7 +269,7 @@
   },
   "/docs/styles-api": {
     "hash": "9566a85857053068",
-    "date": "2026-12-14"
+    "date": "2026-12-15"
   },
   "/docs/supSub": {
     "hash": "f4182c1d77d1a87b",
@@ -273,7 +281,7 @@
   },
   "/docs/tab-sync": {
     "hash": "8f171b982c903f7f",
-    "date": "2026-12-14"
+    "date": "2026-12-15"
   },
   "/docs/table": {
     "hash": "7ae14fead3460363",
@@ -284,8 +292,8 @@
     "date": "2026-10-05"
   },
   "/docs/tabs": {
-    "hash": "db878b14a1faf2ac",
-    "date": "2026-12-03"
+    "hash": "17c59968f9024ef4",
+    "date": "2026-12-15"
   },
   "/docs/theme-api": {
     "hash": "0849ad5ffe7a14ea",

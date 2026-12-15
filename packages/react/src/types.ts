@@ -1,4 +1,4 @@
-import type { BlokConfig, Blok, EditorWidth } from '@/types';
+import type { BlokConfig, Blok, BreadcrumbsOptions, EditorWidth } from '@/types';
 
 /**
  * Configuration for useBlok hook.
@@ -46,3 +46,10 @@ export type BlokTitleProps = {
   /** The Blok editor instance, or null while it is not ready. */
   editor: Blok | null;
 } & Omit<React.HTMLAttributes<HTMLDivElement>, 'children'>;
+
+/**
+ * Props for the Breadcrumbs component: the vanilla `Breadcrumbs` options
+ * without `holder` (the component's div), plus div attributes.
+ * Children are not rendered: the div belongs to Blok.
+ */
+export type BreadcrumbsProps = Omit<BreadcrumbsOptions, 'holder'> & Omit<React.HTMLAttributes<HTMLDivElement>, 'children'>;

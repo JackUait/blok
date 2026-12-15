@@ -16,7 +16,7 @@ export class FakeBackgroundShadows {
    * fallback keeps it visible if the token ever fails to resolve. Do NOT hardcode
    * a colour here, and do NOT let it drift from the `::selection` colour.
    */
-  private static readonly BG_COLOR = 'var(--blok-selection-inline, #d4ecff)';
+  private static readonly BG_COLOR = 'var(--blok-selection-inline, rgba(35, 131, 226, 0.28))';
 
   /**
    * Applies box-shadow to a wrapper to extend the background to fill line-height

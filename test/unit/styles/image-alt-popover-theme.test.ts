@@ -92,8 +92,8 @@ const deref = (palette: Map<string, string>, notionTokens: Map<string, string>):
   ]));
 
 // Light anchors on a light-only value; the first dark block is the system dark one.
-const light = deref(tokenMap(blockContaining('--blok-selection-inline: #d4ecff')), notionLight);
-const dark = deref(tokenMap(blockContaining('--blok-selection-inline: rgba(35, 131, 226, 0.3)')), notionDark);
+const light = deref(tokenMap(blockContaining('--blok-stub-hatch: rgba(55, 53, 47, 0.07)')), notionLight);
+const dark = deref(tokenMap(blockContaining('--blok-gray-text: #a39e98')), notionDark);
 
 function declLine(body: string, prop: string): string {
   const m = new RegExp(`\\b${prop}\\s*:[^;]+;`).exec(body);

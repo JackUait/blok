@@ -790,6 +790,9 @@ export const builtinEmitters: Record<string, Emitter> = {
 
   spacer: (block, env) => trail('<div aria-hidden="true"></div>', block, env),
 
+  /** The trail is the page's place in the host, which a saved document does not know. */
+  breadcrumb: () => '',
+
   /**
    * The editor reads the outline live; here it is built from the saved
    * headings. No children: the tool refuses them. Nothing to list renders

@@ -262,19 +262,31 @@ describe('duplicateBlocksInPlace caret placement (BUG #9)', () => {
     expect(copied).toEqual([dup]);
   });
 
-  it('briefly highlights the duplicated copy as just-added (blue arrival pulse)', async () => {
+  it('flashes the plate on the copy when the caret lands in it, so the user sees what appeared', async () => {
     const dup = createBlockStub('dup-1');
-    const { dragManager, blocks } = createSetup(dup);
-
-    expect(dup.holder.classList.contains('blok-block--target')).toBe(false);
+    const { dragManager, blocks, caret } = createSetup(dup);
 
     await dragManager.duplicateBlocksInPlace(blocks[0]);
 
-    // Notion parity: a freshly duplicated block gets the same blue "just added"
-    // arrival pulse as a hash-navigated block (the `blok-block--target` class,
-    // whose keyframes tween `var(--blok-selection)`), signalling what just
-    // appeared. Placing the caret alone (BUG #9) gave no visible cue.
-    expect(dup.holder.classList.contains('blok-block--target')).toBe(true);
+    expect(dup.holder.hasAttribute('data-blok-flash')).toBe(true);
+    expect(caret.setToBlock).toHaveBeenCalled();
+    expect(dup.holder.classList.contains('blok-block--target')).toBe(false);
+  });
+
+  it('does not flash copies that stay selected: the selection is the cue', async () => {
+    const dup1 = createBlockStub('dup-1');
+    const dup2 = createBlockStub('dup-2');
+    const { dragManager, blocks, blockSelection } = createSetup([dup1, dup2]);
+
+    for (const block of blocks) {
+      block.selected = true;
+    }
+    blockSelection.selectedBlocks = blocks;
+
+    await dragManager.duplicateBlocksInPlace(blocks[0]);
+
+    expect(dup1.holder.hasAttribute('data-blok-flash')).toBe(false);
+    expect(dup2.holder.hasAttribute('data-blok-flash')).toBe(false);
   });
 
   it('keeps the duplicated blocks block-selected when the source was a block selection', async () => {

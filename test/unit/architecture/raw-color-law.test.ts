@@ -34,7 +34,7 @@ const RAW_COLOR_BUDGET: Record<string, number> = {
   'src/playground/history-drawer.css': 24,
   'src/playground/history-panels.css': 18,
   'src/playground/page-tree.css': 6,
-  'src/playground/playground.css': 15,
+  'src/playground/playground.css': 12,
   'src/styles/ask-ai-menu.css': 4,
   'src/styles/assistant.css': 6,
   'src/styles/audio.css': 8,

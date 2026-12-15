@@ -100,6 +100,7 @@ export const API_PAGE_FILES: Record<string, string[]> = {
   concepts: ['docs/src/components/api/ConceptsContent.tsx', 'docs/src/components/api/inline-code.tsx'],
   'custom-block-tool': ['docs/src/components/api/HowToCustomToolContent.tsx'],
   'embed-safety': ['docs/src/components/api/EmbedSafetyContent.tsx'],
+  accessibility: ['docs/src/components/api/AccessibilityContent.tsx'],
   'dev-override-seam': ['docs/src/components/api/DevOverrideSeamContent.tsx'],
 };
 

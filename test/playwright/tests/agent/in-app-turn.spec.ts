@@ -116,7 +116,7 @@ test.describe('in-app agent turn', () => {
     const listHolder = page.locator(`[data-blok-id="${createdId(list.content)}"]`);
 
     await expect(listHolder.locator('[data-blok-agent-marker-label="Assistant"]')).toHaveCount(1);
-    await expect(listHolder).toHaveClass(/blok-block--target/);
+    await expect(listHolder.locator('[data-blok-element-content]').first()).toHaveAttribute('data-blok-flash', '');
 
     await endTurn(page);
     await expect(page.locator('[data-blok-agent-marker]')).toHaveCount(0);

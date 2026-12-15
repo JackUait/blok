@@ -17,6 +17,10 @@ describe('@bloklabs/vue exports', () => {
     expect(VueApi.BlokTitle).toBeDefined();
   });
 
+  it('exports Breadcrumbs (the breadcrumb bar)', () => {
+    expect(VueApi.Breadcrumbs).toBeDefined();
+  });
+
   it('exports useBlokReady', () => {
     expect(typeof VueApi.useBlokReady).toBe('function');
   });

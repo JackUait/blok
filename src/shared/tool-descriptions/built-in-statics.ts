@@ -558,6 +558,24 @@ export const BUILT_IN_BLOCK_STATICS: Readonly<Record<string, {
     inlineTools,
     tunes,
   },
+  breadcrumb: {
+    title: 'Breadcrumb',
+    statics: {
+      toolbox: [],
+      richTextFields: [],
+      acceptsChildren: false,
+      ownsChildren: false,
+      isLayout: false,
+      deletesChildren: false,
+      selfPlacesChildren: false,
+      restrictedInTableCell: false,
+      conversion: {},
+      convertible: { export: false, import: false },
+      hasPrepareInsert: false,
+    },
+    inlineTools,
+    tunes,
+  },
 };
 
 export const BUILT_IN_INLINE_STATICS: Readonly<Record<string, {

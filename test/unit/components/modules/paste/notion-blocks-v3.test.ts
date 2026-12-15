@@ -1235,7 +1235,22 @@ describe('parseNotionBlocksV3', () => {
       expect(out).toEqual([]);
     });
 
-    it.each(['breadcrumb', 'copy_indicator', 'link_to_page'])(
+    it('turns a breadcrumb into a Breadcrumb block, which reads its trail from the host', () => {
+      const out = parseNotionBlocksV3(v3(value('x', 'breadcrumb', { properties: title(['ignored']) })));
+
+      expect(out).toEqual([{ id: 'x', tool: 'breadcrumb', data: {} }]);
+    });
+
+    it('drops a breadcrumb when the host has not registered the tool', () => {
+      const out = parseNotionBlocksV3(
+        v3(value('x', 'breadcrumb', { properties: title(['ignored']) })),
+        (tool) => tool !== 'breadcrumb'
+      );
+
+      expect(out).toEqual([]);
+    });
+
+    it.each(['copy_indicator', 'link_to_page'])(
       'drops the structure-only block type "%s" instead of leaving a stray paragraph',
       (type) => {
         const out = parseNotionBlocksV3(v3(value('x', type, { properties: title(['ignored']) })));

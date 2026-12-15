@@ -6,7 +6,7 @@ import { NAV_LINKS } from '../utils/constants';
 import { useI18n } from '../contexts/I18nContext';
 import { Inline, MEASURES, OUTSIDE, articleDate, entryId, parseScore, type Article, type ArticleBlock, type Entry } from '../articles/markdown';
 import { markSvg } from '../brand/logo-geometry';
-import { ArticleCover, Crown, logoOf, MeasureCards, NumberSteps, ScoresChart, SourceList } from '../articles/figures';
+import { ArticleCover, Crown, logoOf, MeasureCards, NumberSteps, SourceList } from '../articles/figures';
 
 /** The ranks cycle through the toy colors, top to bottom. */
 // A fixed ink: the tile is light in both themes. Body only: the crown sits where the tuft would be.
@@ -16,18 +16,30 @@ const BLOK_MARK = { __html: markSvg('#1f2328', { doodle: false }) };
 const FACT = /^\*\*(.+?):\*\*\s*(.*)$/;
 
 /** A score as 13 cells, colored by the measure each point came from. */
-const ScoreCells: React.FC<{ text: string; bare?: boolean }> = ({ text, bare }) => {
+const GROUP_NAMES = ['The project', 'What you get'];
+
+/** The score as one bar per group of measures: earned points as a solid block, the rest as an empty slot. */
+const ScoreBar: React.FC<{ text: string }> = ({ text }) => {
   const score = parseScore(text);
   if (!score) return <Inline text={text} />;
+  const runs = GROUP_NAMES.map((name, group) => ({
+    name,
+    group,
+    points: MEASURES.reduce((sum, m, i) => sum + (m.group === group ? score.parts[i] : 0), 0),
+    max: MEASURES.reduce((sum, m) => sum + (m.group === group ? m.max : 0), 0),
+  }));
   return (
-    <span className="ar-cells" role="img" aria-label={text}>
-      {!bare && <b>{score.total}</b>}
-      <span>
-        {MEASURES.flatMap((m, i) => Array.from({ length: m.max }, (_, n) => (
-          <i key={`${i}-${n}`} data-group={m.group} data-on={n < score.parts[i]} />
-        )))}
-      </span>
-    </span>
+    <div className="ar-score-bar" data-blok-testid="score-bar" role="img"
+      aria-label={runs.map((r) => `${r.name}: ${r.points} of ${r.max}`).join('. ')}>
+      {runs.map((r) => (
+        <div key={r.name} className="ar-score-run" data-blok-testid="score-run" data-group={r.group} data-points={r.points} data-max={r.max}
+          style={{ '--pts': r.points, '--max': r.max } as React.CSSProperties}>
+          <span className="ar-score-slot" aria-hidden="true"><span className="ar-score-fill" /></span>
+          <span className="ar-score-name">{r.name}</span>
+          <span className="ar-score-num">{r.points}<small>/{r.max}</small></span>
+        </div>
+      ))}
+    </div>
   );
 };
 
@@ -57,7 +69,7 @@ const EntryFacts: React.FC<{ facts: { label: string; value: string }[] }> = ({ f
   const free = score ? score.parts[MEASURES.findIndex((m) => m.label === 'No paid parts')] > 0 : undefined;
   const rows = [
     // Data format is left out: "Saves as" above already says it.
-    ...['Frameworks', 'License', 'Collaboration'].flatMap((label) => {
+    ...['Frameworks', 'License', 'Collaboration', 'Activity'].flatMap((label) => {
       const value = get(label);
       return value ? [{ label, value }] : [];
     }),
@@ -72,7 +84,7 @@ const EntryFacts: React.FC<{ facts: { label: string; value: string }[] }> = ({ f
           <div className="ar-stat ar-stat-score" data-blok-testid="entry-stat" data-label="Score">
             <span className="ar-stat-label">Score</span>
             <span className="ar-stat-value">{score.total}<small>/{/ of (\d+)/.exec(get('Score') ?? '')?.[1]}</small></span>
-            <ScoreCells text={get('Score') ?? ''} bare />
+            <ScoreBar text={get('Score') ?? ''} />
           </div>
         )}
         {savesAs && (
@@ -101,7 +113,11 @@ const EntryFacts: React.FC<{ facts: { label: string; value: string }[] }> = ({ f
             const level = levelOf(score.parts[m.index], m.max);
             return (
               <li key={m.label} data-blok-testid="entry-get" data-label={m.label} data-level={level}>
-                <span className="ar-get-mark" aria-hidden="true">{level === 'full' ? '✓' : level === 'part' ? '½' : '–'}</span>
+                <span className="ar-get-mark" aria-hidden="true">
+                  {level === 'none' ? (
+                    <svg data-blok-testid="get-cross" viewBox="0 0 10 10" width="10" height="10"><path d="M2.5 2.5l5 5M7.5 2.5l-5 5" /></svg>
+                  ) : level === 'full' ? '✓' : '½'}
+                </span>
                 {m.label}
                 <span className="sr-only">{level === 'full' ? ': yes' : level === 'part' ? ': partly' : ': no'}</span>
               </li>
@@ -121,16 +137,61 @@ const EntryFacts: React.FC<{ facts: { label: string; value: string }[] }> = ({ f
   );
 };
 
+const VERDICT = /^\*\*(Pick it if|Skip it if|Good to know)\*\*\s+(.*)$/;
+const VERDICT_KINDS = [['Pick it if', 'pick'], ['Skip it if', 'skip'], ['Good to know', 'know']] as const;
+
+const Cross: React.FC = () => (
+  <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2.5 2.5l5 5M7.5 2.5l-5 5" /></svg>
+);
+
+/** An entry's verdict: when to pick it and when to skip it side by side, then the facts worth knowing. */
+const Verdict: React.FC<{ items: string[] }> = ({ items }) => {
+  const parsed = items.map((item) => VERDICT.exec(item)).flatMap((m) => (m ? [{ label: m[1], text: m[2] }] : []));
+  const group = (label: string) => parsed.filter((p) => p.label === label).map((p) => p.text);
+  return (
+    <div className="ar-verdict" data-blok-testid="entry-verdict">
+      {VERDICT_KINDS.map(([label, kind]) => (
+        <section key={kind} className="ar-verdict-part" data-kind={kind}>
+          <h4>{label}</h4>
+          <ul>
+            {group(label).map((text) => (
+              <li key={text}>
+                {kind !== 'know' && <span className="ar-verdict-mark" aria-hidden="true">{kind === 'pick' ? '✓' : <Cross />}</span>}
+                <span><Inline text={text} /></span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+};
+
+const SHOT_WIDTHS = [1920, 2560, 3840] as const;
+
+/** A screenshot sized by screen density (1080p at 1x, 2K at 2x, 4K at 3x), in the best format the browser decodes. */
+const ShotPicture: React.FC<{ src: string; alt: string }> = ({ src, alt }) => {
+  const base = src.replace(/\.(webp|avif|jpe?g|png)$/, '');
+  const set = (ext: string) => SHOT_WIDTHS.map((w, i) => `${base}-${w}.${ext} ${i + 1}x`).join(', ');
+  return (
+    <picture>
+      <source type="image/avif" srcSet={set('avif')} />
+      <source type="image/webp" srcSet={set('webp')} />
+      <img src={`${base}-1920.jpg`} srcSet={set('jpg')} alt={alt} width={1920} height={1200} loading="lazy" decoding="async" />
+    </picture>
+  );
+};
+
 const Block: React.FC<{ block: ArticleBlock; entries: Entry[] }> = ({ block, entries }) => {
   switch (block.t) {
     case 'figure':
-      if (block.name === 'scores') return <ScoresChart entries={entries} />;
       return null;
     case 'img':
       return (
         <figure className="ar-shot">
-          {/* Every article screenshot is 2000×1250, retina at its 936px column; ArticlesPage.test.tsx checks the files. */}
-          <img src={block.src} alt={block.alt} width={2000} height={1250} loading="lazy" decoding="async" />
+          {/* Each screenshot ships at 1920, 2560 and 3840 wide (16:10) in AVIF, WebP and JPEG; docs/scripts/article-images.mjs
+              makes them, and ArticlesPage.test.tsx checks the files. */}
+          <ShotPicture src={block.src} alt={block.alt} />
           {block.caption && <figcaption><Inline text={block.caption} /></figcaption>}
         </figure>
       );
@@ -139,6 +200,7 @@ const Block: React.FC<{ block: ArticleBlock; entries: Entry[] }> = ({ block, ent
     case 'ul': {
       if (block.items.every((item) => /^<https?:\/\//.test(item))) return <SourceList items={block.items} />;
       if (block.items.every((item) => /^\*\*\d+\*\* /.test(item))) return <NumberSteps items={block.items} />;
+      if (block.items.every((item) => VERDICT.test(item))) return <Verdict items={block.items} />;
       const facts = block.items.map((item) => FACT.exec(item));
       if (facts.every(Boolean)) {
         return (

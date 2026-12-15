@@ -959,7 +959,7 @@ const editor = new Blok({
     type: 'block',
     title: 'Tabs',
     description:
-      'A block that splits content into tabs. A strip of tabs sits on top, and the open tab\'s content shows in a card below it. The tabs can also stand in a column on the side. Insert it from the toolbox, or type `/tabs`. A new tabs block starts with three tabs: Tab 1, Tab 2, and Tab 3.\n\nEach tab is a child `tab` block, and the blocks you write live inside the tabs (via `contentIds`). The tabs block itself saves only where its tabs stand: `layout: \'side\'` for the side view, and nothing for tabs on top. Which tab is open is UI state, kept per editor, and never saved. A tabs block holds only `tab` blocks. Any other child is moved out to just after it.\n\nTo manage tabs:\n- click "+" to add a tab\n- click the open tab, right-click a tab, or press Shift+F10 or the ContextMenu key on it to open its menu: Rename, Edit icon, and Delete\n- press F2 on a tab to rename it\n- press Delete or Backspace on the open tab to delete it\n- drag a tab along the strip to reorder it\n\nTo move the tabs to the side or back on top:\n- open the block menu and pick "Tabs on top" or "Tabs on the side"\n- or pull a tab away from the strip: every tab lifts off as one card, and a tray shows where they can land. Let go over the tray. Let go anywhere else and the tabs return\n\nA block narrower than 480px shows a side view on top. The saved choice does not change. On the side, the "+" becomes an "Add tab" row.\n\nDeleting a tab deletes its content. Deleting the last tab deletes the whole tabs block, and deleting the tabs block deletes every tab.\n\nThe arrow keys, Home, and End move between tabs: Left and Right on top, Up and Down on the side. While you drag a block, rest it on a tab to open that tab, or drop it on the tab to add it at the end of that tab. Find in page opens the tab that holds a match.\n\nYou can register both tools at once with the `Tabs` group handle: `tools: { tabs: Tabs }` expands to the `tabs` and `tab` tools. The saved JSON still contains `tabs` and `tab` blocks.\n\nIt works in read-only mode. Pasting tabs from Notion creates this block. Markdown export writes every tab in order, each under its bold title. `blocksToHtml` writes a `<div data-blok-tabs>` with one `<section data-blok-tab>` per tab, and `htmlToBlocks` reads that HTML back as tabs. A side view is marked `data-blok-tabs-layout="side"`.',
+      'A block that splits content into tabs. A strip of tabs sits on top, and the open tab\'s content shows in a card below it. The tabs can also stand in a column on the side. Insert it from the toolbox, or type `/tabs`. A new tabs block starts with three tabs: Tab 1, Tab 2, and Tab 3.\n\nEach tab is a child `tab` block, and the blocks you write live inside the tabs (via `contentIds`). The tabs block itself saves only where its tabs stand: `layout: \'side\'` for the side view, and nothing for tabs on top. Which tab is open is UI state, kept per editor, and never saved. A tabs block holds only `tab` blocks. Any other child is moved out to just after it.\n\nTo manage tabs:\n- click "+" to add a tab\n- click the open tab, right-click a tab, or press Shift+F10 or the ContextMenu key on it to open its menu: Rename, Edit icon, and Delete\n- press F2 on a tab to rename it\n- clear a tab\'s name while you rename it, then press Delete or Backspace again to delete the tab. This works only for a tab with no blocks in it\n- drag a tab along the strip to reorder it\n\nTo move the tabs to the side or back on top:\n- open the block menu and pick "Tabs on top" or "Tabs on the side"\n- or pull a tab away from the strip: every tab lifts off as one card, and a tray shows where they can land. Let go over the tray. Let go anywhere else and the tabs return\n\nA block narrower than 480px shows a side view on top. The saved choice does not change. On the side, the "+" becomes an "Add tab" row.\n\nDeleting a tab deletes its content. Deleting the last tab deletes the whole tabs block, and deleting the tabs block deletes every tab.\n\nThe arrow keys, Home, and End move between tabs: Left and Right on top, Up and Down on the side. While you drag a block, rest it on a tab to open that tab, or drop it on the tab to add it at the end of that tab. Find in page opens the tab that holds a match.\n\nYou can register both tools at once with the `Tabs` group handle: `tools: { tabs: Tabs }` expands to the `tabs` and `tab` tools. The saved JSON still contains `tabs` and `tab` blocks.\n\nIt works in read-only mode. Pasting tabs from Notion creates this block. Markdown export writes every tab in order, each under its bold title. `blocksToHtml` writes a `<div data-blok-tabs>` with one `<section data-blok-tab>` per tab, and `htmlToBlocks` reads that HTML back as tabs. A side view is marked `data-blok-tabs-layout="side"`.',
     importExample: `import { TabsTool } from '@bloklabs/core/tools';
 // …or register both tab tools at once with the group handle:
 import { Tabs } from '@bloklabs/core/tools';`,
@@ -1309,6 +1309,51 @@ const editor = new Blok({
     },
   },
 });`,
+  },
+  {
+    id: 'breadcrumb',
+    exportName: 'Breadcrumb',
+    type: 'block',
+    title: 'Breadcrumb',
+    description:
+      'Shows where the page sits: the pages above it, top first, then the page itself, as in Notion. It saves nothing. The pages come from the `trail` hook each time, so a move or a rename shows at once.\n\nPast 4 pages it folds into "…". Clicking "…" lists the hidden pages, the nested ones after a ↳. A plain click on a crumb calls `open`; Cmd or Ctrl click follows `href`.\n\nRegister it with the same `PageConfig` as `Page`. Without `trail` it stays out of the "/" menu.\n\nThe same trail is available outside the editor: `new Breadcrumbs({ holder, trail, pages })` from `@bloklabs/core` draws Notion\'s top bar. With `pages.children`, hovering a crumb lists its sibling pages, and hovering a page with `hasChildren` lists the pages under it. A database page with `views` lists them under "Views" instead, and a click calls `open` with that `viewId`. React, Vue and Angular export it as `Breadcrumbs`.',
+    importExample: `import { Breadcrumb } from '@bloklabs/core/tools';`,
+    configOptions: [
+      {
+        option: 'trail',
+        type: '() => readonly PageSearchResult[] | Promise<readonly PageSearchResult[]>',
+        default: 'undefined',
+        description:
+          'The pages from the top down to the page this editor shows, that page last. Called again when `subscribe` reports a change to one of them. Without it, Breadcrumb is not offered.',
+      },
+    ],
+    saveDataShape: `interface BreadcrumbData {}`,
+    saveDataExample: `{
+  "id": "crumbs1",
+  "type": "breadcrumb",
+  "data": {}
+}`,
+    usageExample: `import { Blok, Breadcrumbs } from '@bloklabs/core';
+import { Breadcrumb, Page } from '@bloklabs/core/tools';
+
+const pages = {
+  trail: () => myApi.trail(currentPageId),
+  children: (pageId) => myApi.children(pageId),
+  href: (pageId) => \`/pages/\${pageId}\`,
+  open: (pageId) => router.push(\`/pages/\${pageId}\`),
+  subscribe: (pageId, onChange) => myApi.subscribePage(pageId, onChange),
+};
+
+const editor = new Blok({
+  holder: 'editor',
+  tools: {
+    page: { class: Page, config: pages },
+    breadcrumb: { class: Breadcrumb, config: pages },
+  },
+});
+
+// The same trail in your own top bar, with Notion's hover menus.
+new Breadcrumbs({ holder: document.getElementById('topbar'), trail: pages.trail, pages, label: 'Workspace' });`,
   },
   {
     id: 'file',

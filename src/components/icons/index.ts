@@ -598,6 +598,13 @@ export const IconArrowLeftSmall20 = `
 </svg>
 `;
 
+// Notion's arrowTurnDownRight (↳): IconReturn20 mirrored. Marks a nested row.
+export const IconArrowTurnDownRight20 = `
+<svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <path d="M3.5 4v6A2.5 2.5 0 0 0 6 12.5H16.5${/*#__PURE__*/ chevron(16.5, 12.5, 'right', 3.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+`;
+
 export const IconArrowRightSmall20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M4 10H16${/*#__PURE__*/ chevron(16, 10, 'right', 5.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
@@ -1904,6 +1911,14 @@ export const IconPageEmpty20 = `
 </svg>
 `;
 
+// Breadcrumb block: the page with a "#" low on the sheet, as Notion draws it.
+export const IconBreadcrumb20 = `
+<svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  ${PAGE_FRAME_20}
+  <path d="M8.5 8.75v6M11.5 8.75v6M7 10.5h6M7 13h6" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+`;
+
 export const IconLock20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M7 8V6.5a3 3 0 0 1 6 0V8" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
@@ -2211,6 +2226,12 @@ export const IconArrowRightLine16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M2.5 8H10${/*#__PURE__*/ chevron(10, 8, 'right', 3)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M13.5 3v10" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+`;
+
+export const IconArrowTurnDownRight16 = `
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <path d="M2.5 3v5a2 2 0 0 0 2 2h9${/*#__PURE__*/ chevron(13.5, 10, 'right', 3)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -3108,6 +3129,14 @@ export const IconPage16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   ${PAGE_FRAME_16}
   <path d="M6 5.25h4M6 8h4M6 10.75h2.25" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+`;
+
+// The hash ends 2.5 from the frame, like IconPage16's lines, so its bars can stay 2.75 apart in a 9-wide sheet.
+export const IconBreadcrumb16 = `
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  ${PAGE_FRAME_16}
+  <path d="M6.5 6.25v5.25M9.5 6.25v5.25M6 7.5h4M6 10.25h4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 

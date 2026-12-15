@@ -1,10 +1,9 @@
 import type { Block } from '../../../block';
 import { isCollapsedToggleBlock } from './toggleState';
+import { flashBlock } from '../../../utils/flash-block';
 
 const SPRING_LOAD_DELAY_MS = 500;
 const SPRING_LOADING_ATTR = 'data-blok-spring-loading';
-const SPRING_LOADED_ATTR = 'data-blok-spring-loaded';
-const SPRING_LOADED_DURATION_MS = 700;
 
 /**
  * Manages the spring-loading hover timer for collapsed toggle blocks during drag.
@@ -38,9 +37,7 @@ export class ToggleSpringLoader {
       if (this.currentBlock) {
         this.currentBlock.holder.removeAttribute(SPRING_LOADING_ATTR);
         this.currentBlock.call('expand');
-        this.currentBlock.holder.setAttribute(SPRING_LOADED_ATTR, '');
-        const expandedBlock = this.currentBlock;
-        setTimeout(() => expandedBlock.holder.removeAttribute(SPRING_LOADED_ATTR), SPRING_LOADED_DURATION_MS);
+        flashBlock(this.currentBlock.holder);
         this.currentBlock = null;
       }
     }, SPRING_LOAD_DELAY_MS);

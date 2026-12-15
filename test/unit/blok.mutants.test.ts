@@ -63,7 +63,7 @@ const h = vi.hoisted(() => {
     readyState: vi.fn(),
     subscribeReady: vi.fn(),
     announce: vi.fn(),
-    highlightBlockArrival: vi.fn(),
+    flashBlock: vi.fn(),
     destroyTooltip: vi.fn(),
     coreState,
   };
@@ -83,8 +83,8 @@ vi.mock('../../src/components/utils/announcer', () => ({
   destroyAnnouncer: vi.fn(),
 }));
 
-vi.mock('../../src/components/utils/highlight-block-arrival', () => ({
-  highlightBlockArrival: h.highlightBlockArrival,
+vi.mock('../../src/components/utils/flash-block', () => ({
+  flashBlock: h.flashBlock,
 }));
 
 vi.mock('../../src/components/utils/tooltip', () => ({
@@ -1300,23 +1300,21 @@ describe('Blok entry point — mutation coverage', () => {
       });
     });
 
-    it('selects the addressed block, highlights its arrival and announces it', async () => {
+    it('selects the addressed block and announces it, with no flash on top of the selection', async () => {
       const kit = install(makeKit());
       const block = { id: 'blk-1' } as unknown as Block;
 
       kit.blockManager.getBlockById.mockReturnValue(block);
       setHash('#blk-1');
 
-      const el = blockElement('blk-1', 100);
+      blockElement('blk-1', 100);
       const editor = new Blok({});
 
       await editor.isReady;
 
       expect(kit.blockManager.getBlockById).toHaveBeenCalledWith('blk-1');
       expect(kit.blockSelection.selectBlock).toHaveBeenCalledWith(block);
-      // Identity, not deep equality: two empty divs compare equal structurally,
-      // so a mutant handing over the wrong element would still pass.
-      expect(h.highlightBlockArrival.mock.calls[0][0]).toBe(el);
+      expect(h.flashBlock).not.toHaveBeenCalled();
       expect(kit.i18n.t).toHaveBeenCalledWith('a11y.navigatedToBlock');
       expect(h.announce).toHaveBeenCalledWith('t:a11y.navigatedToBlock');
     });
@@ -1337,7 +1335,7 @@ describe('Blok entry point — mutation coverage', () => {
 
       await editor.isReady;
 
-      expect(h.highlightBlockArrival).toHaveBeenCalled();
+      expect(h.flashBlock).not.toHaveBeenCalled();
       expect(kit.blockManager.getBlockById).not.toHaveBeenCalled();
     });
 

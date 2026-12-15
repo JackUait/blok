@@ -54,7 +54,7 @@
 }
 [data-blok-tool="file"] .blok-file-card:hover {
   border-color: var(--blok-border-strong);
-  background: var(--blok-bg-hover);
+  background: var(--blok-item-hover-bg);
 }
 
 /* neutral file-type tile — Notion reads the document glyph in greys */

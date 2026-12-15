@@ -566,7 +566,7 @@ describe('Host customization tokens (public --blok-* contract)', () => {
 
     it('declares the Highlight redeclaration AFTER the last dark-theme --blok-selection-inline declaration (palette blocks are zero-specificity; source order is the override mechanism)', () => {
       const optOutIndex = css.indexOf('--blok-selection-inline: Highlight');
-      const darkDeclarations = [...css.matchAll(/--blok-selection-inline:\s*rgba\(35, 131, 226, 0\.3\)/g)];
+      const darkDeclarations = [...css.matchAll(/--blok-selection-inline:\s*rgba\(35, 131, 226, 0\.28\)/g)];
 
       expect(optOutIndex).toBeGreaterThan(-1);
       expect(darkDeclarations.length).toBeGreaterThanOrEqual(2);

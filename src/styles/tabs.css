@@ -283,10 +283,6 @@
   }
 }
 
-[data-blok-tabs-pill]:active:not([data-renaming]) {
-  transform: scale(0.96);
-}
-
 /* Inside the pill: the scroller is one pill tall and clips anything outside.
  * Matches the 2px width of the shared ring in preflight.css. */
 [data-blok-tabs-pill]:focus-visible {
@@ -416,6 +412,9 @@
   border: var(--blok-border-width-hairline) solid var(--blok-tabs-edge);
   border-radius: var(--blok-radius-tabs);
   background-color: var(--blok-tabs-sheet);
+  /* Corner rule 2: a control at the panel's edge takes the frame's inner corner less the padding.
+     A breadcrumb's crumbs read it. */
+  --blok-radius-in-tab: max(var(--blok-radius-floor), calc(var(--blok-radius-tabs) - var(--blok-border-width-hairline) - var(--blok-space-3) + var(--blok-tabs-paragraph-inset)));
   /* The corner under the first tab rounds and squares in step with the open tab. */
   transition: border-start-start-radius var(--blok-tabs-slide) var(--blok-tabs-settle);
 }
@@ -426,6 +425,8 @@
   min-width: 0;
   padding-block: var(--blok-space-5);
   padding-inline: var(--blok-space-6);
+
+  --blok-radius-in-tab: max(var(--blok-radius-floor), calc(var(--blok-radius-tabs) - var(--blok-border-width-hairline) - var(--blok-space-6)));
 }
 
 /* The hint stands in for the first block, so it takes the box of the empty
@@ -463,10 +464,6 @@
   [data-blok-tabs-tray],
   [data-blok-tab-empty] {
     transition: none;
-  }
-
-  [data-blok-tabs-pill]:active:not([data-renaming]) {
-    transform: none;
   }
 }
 

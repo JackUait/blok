@@ -1512,6 +1512,11 @@ const blockMarkdownBody = (block: SerializableBlock, context: SerializationConte
       warn(context, block.tool, 'dropped', 'spacer is purely visual and has no Markdown equivalent');
 
       return '';
+    /** Its trail is the page's place in the host, which the document does not hold. */
+    case 'breadcrumb':
+      warn(context, block.tool, 'dropped', 'a breadcrumb shows where the page sits in the host, which a document does not hold');
+
+      return '';
     /** Its outline is derived from the headings, which serialize themselves. */
     case 'table_of_contents':
       warn(context, block.tool, 'dropped', 'a table of contents is built from the headings, which are exported on their own');

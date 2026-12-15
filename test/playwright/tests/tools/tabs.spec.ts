@@ -124,6 +124,63 @@ test.describe('Tabs tool', () => {
     await expect(panel(page, 'Gamma')).toBeHidden();
   });
 
+  /** Whether the page holds a text range, hidden or not. toString() reads '' over a hidden pane. */
+  const holdsRange = (page: Page): Promise<boolean> =>
+    page.evaluate(() => {
+      const selection = window.getSelection();
+
+      return selection !== null && selection.rangeCount > 0 && !selection.isCollapsed;
+    });
+
+  const twoLineTabs: Blocks = [
+    { id: 'above', type: 'paragraph', data: { text: 'Above the tabs' } },
+    { id: 'tabs1', type: 'tabs', data: {}, content: ['t1', 't2'] },
+    { id: 't1', type: 'tab', data: { title: 'Alpha' }, parent: 'tabs1', content: ['p0', 'p1'] },
+    { id: 'p0', type: 'paragraph', data: { text: 'Alpha intro' }, parent: 't1' },
+    { id: 'p1', type: 'paragraph', data: { text: 'Alpha body' }, parent: 't1' },
+    { id: 't2', type: 'tab', data: { title: 'Beta' }, parent: 'tabs1', content: ['p2'] },
+    { id: 'p2', type: 'paragraph', data: { text: 'Beta body' }, parent: 't2' },
+    { id: 'below', type: 'paragraph', data: { text: 'Below the tabs' } },
+  ];
+
+  for (const { caretIn, wiggle } of [
+    { caretIn: 'Alpha body', wiggle: 0 },
+    { caretIn: 'Alpha body', wiggle: 2 },
+    { caretIn: 'Above the tabs', wiggle: 2 },
+    { caretIn: 'Below the tabs', wiggle: 2 },
+  ]) {
+    test(`a tab click (moved ${wiggle}px) with the caret in "${caretIn}" selects no text`, async ({ page }) => {
+      await createBlok(page, twoLineTabs);
+
+      await page.getByText(caretIn).click();
+      await page.keyboard.press('End');
+      await page.keyboard.type(' more');
+
+      const box = await tab(page, 'Beta').boundingBox();
+
+      if (box === null) {
+        throw new Error('Beta tab has no box');
+      }
+
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      for (let step = 1; step <= wiggle; step++) {
+        await page.mouse.move(x + step, y + 1);
+      }
+
+      expect(await holdsRange(page)).toBe(false);
+
+      await page.mouse.up();
+
+      await expect(page.getByText('Beta body')).toBeVisible();
+      expect(await holdsRange(page)).toBe(false);
+      await expect(page.getByTestId('inline-toolbar').filter({ visible: true })).toHaveCount(0);
+    });
+  }
+
   test('arrow keys, Home and End move the selection along the strip', async ({ page }) => {
     await createBlok(page, threeTabs);
     await tab(page, 'Alpha').focus();
@@ -172,6 +229,116 @@ test.describe('Tabs tool', () => {
     expect(saved.blocks.filter(block => block.type === 'tab').map(block => block.data)).toEqual([
       { title: 'Tab 1' }, { title: 'Tab 2' }, { title: 'Tab 3' }, { title: 'Tab 4' },
     ]);
+  });
+
+  for (const name of ['Alpha', 'Beta']) {
+    test(`pressing tab ${name} does not shrink it`, async ({ page }) => {
+      await createBlok(page, threeTabs);
+
+      const box = await tab(page, name).boundingBox();
+
+      if (box === null) {
+        throw new Error(`${name} tab has no box`);
+      }
+
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+
+      // After any running transition, so a scale would have landed.
+      const transform = await tab(page, name).evaluate(async (el) => {
+        await Promise.all(el.getAnimations().map(animation => animation.finished));
+
+        return getComputedStyle(el).transform;
+      });
+
+      await page.mouse.up();
+
+      expect(transform).toBe('none');
+    });
+  }
+
+  test('Delete and Backspace on a focused tab keep it', async ({ page }) => {
+    await createBlok(page, [
+      { id: 'tabs1', type: 'tabs', data: {}, content: ['t1', 't2'] },
+      { id: 't1', type: 'tab', data: { title: 'Alpha' }, parent: 'tabs1', content: [] },
+      { id: 't2', type: 'tab', data: { title: 'Beta' }, parent: 'tabs1', content: [] },
+    ]);
+
+    await tab(page, 'Alpha').focus();
+    await page.keyboard.press('Delete');
+    await page.keyboard.press('Backspace');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Delete');
+    await page.keyboard.press('Backspace');
+
+    await expect(page.getByRole('tab')).toHaveText(['Alpha', 'Beta']);
+    expect((await saveBlok(page)).blocks.filter(block => block.type === 'tab')).toHaveLength(2);
+  });
+
+  test('Backspace in the emptied name of an empty tab removes the tab', async ({ page }) => {
+    await createBlok(page, threeTabs);
+
+    await page.getByTestId('tabs').hover();
+    await page.getByRole('button', { name: 'Add tab' }).click();
+
+    const input = page.getByRole('textbox', { name: 'Tab title' });
+
+    await expect(input).toBeFocused();
+    await input.press('Backspace');
+    await expect(input).toHaveValue('');
+    await expect(page.getByRole('tab')).toHaveCount(4);
+
+    await input.press('Backspace');
+
+    await expect(page.getByRole('tab')).toHaveText(['Alpha', 'Beta', 'Gamma']);
+    await expect(input).toHaveCount(0);
+    await expect(tab(page, 'Gamma')).toHaveAttribute('aria-selected', 'true');
+    await expect(tab(page, 'Gamma')).toBeFocused();
+    await expect.poll(async () => (await saveBlok(page)).blocks.filter(block => block.type === 'tab').length).toBe(3);
+  });
+
+  test('Backspace in the emptied name of a tab with content keeps the tab', async ({ page }) => {
+    await createBlok(page, threeTabs);
+
+    await tab(page, 'Alpha').dblclick();
+    await page.getByRole('menuitem', { name: 'Rename' }).click();
+
+    const input = page.getByRole('textbox', { name: 'Tab title' });
+
+    await input.press('Backspace');
+    await input.press('Backspace');
+
+    await expect(page.getByRole('tab')).toHaveCount(3);
+    await expect(input).toBeFocused();
+    await expect(input).toHaveValue('');
+  });
+
+  test('typing a tab name never shifts the row', async ({ page }) => {
+    await createBlok(page, [
+      { id: 'tabs1', type: 'tabs', data: {}, content: ['t1', 't2', 't3'] },
+      { id: 't1', type: 'tab', data: { title: 'Overview' }, parent: 'tabs1', content: [] },
+      { id: 't2', type: 'tab', data: { title: 'Setup' }, parent: 'tabs1', content: [] },
+      { id: 't3', type: 'tab', data: { title: 'FAQ' }, parent: 'tabs1', content: [] },
+    ]);
+
+    await page.getByTestId('tabs').hover();
+    await page.getByRole('button', { name: 'Add tab' }).click();
+    await page.getByRole('textbox', { name: 'Tab title' }).press('Backspace');
+
+    // Read in a frame callback: after scroll events, before paint, so it is what the user sees.
+    const firstLeft = (): Promise<number> => tab(page, 'Overview').evaluate(el => new Promise<number>((resolve) => {
+      requestAnimationFrame(() => resolve(el.getBoundingClientRect().left));
+    }));
+    const start = await firstLeft();
+    const lefts: number[] = [];
+
+    // Each length gives the row a different fractional width.
+    for (const char of 'Testing') {
+      await page.keyboard.type(char);
+      lefts.push(await firstLeft());
+    }
+
+    expect(lefts).toEqual(lefts.map(() => start));
   });
 
   test('typing right after Add tab names the new tab', async ({ page }) => {

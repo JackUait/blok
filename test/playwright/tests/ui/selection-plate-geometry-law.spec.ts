@@ -1,0 +1,472 @@
+import type { Page } from '@playwright/test';
+import type { Blok, OutputData } from '@/types';
+import type { ContainerFixture } from '../../fixtures/selection-paint-fixtures';
+import { CONTAINER_FIXTURES, LEAF_FIXTURES } from '../../fixtures/selection-paint-fixtures';
+import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
+import { expect, gotoTestPage, test } from '../helpers/shared-page';
+import { openFixtureToggles } from '../helpers/toggle-open';
+
+declare global {
+  interface Window {
+    blokInstance?: Blok;
+  }
+}
+
+/**
+ * The selection plate's box, as Notion draws its halo (CLAUDE.md "Block selection paint law"):
+ * - the holder box 2px in on top and bottom, the content box 4px out on each side (6px past the text, which sits 2px in);
+ * - a list item or toggle edge: 1px by a list sibling, else 0px under a list parent, else 2px;
+ * - where a holder's margin pulls it over the one above, both plates stop at the middle;
+ * - a selected parent and its flat children are one plate: the pieces meet, square there,
+ *   and every piece spans the parent's column;
+ * - a table's plate is the grid a user sees, unless it is a piece of a joined plate;
+ * - nothing clips the plate.
+ * Every expected number comes from holder and content rects, never from the CSS that draws the plate.
+ */
+
+const HOLDER_ID = 'blok';
+const EMBED_ROUTE = 'https://codepen.io/**';
+const TOLERANCE = 0.5;
+const OVERHANG = 4;
+const LIST_KINDS = [ 'list', 'toggle' ];
+
+/** A parent whose children are flat holders beside it, not inside it. */
+const flatParent = (tool: string, type: string, data: Record<string, unknown>): ContainerFixture => ({
+  tool,
+  blocks: (idPrefix, childIds) => [ { id: idPrefix, type, data, content: childIds } ],
+  childParentId: (idPrefix) => idPrefix,
+});
+
+const CONTAINERS: ContainerFixture[] = [
+  ...CONTAINER_FIXTURES,
+  flatParent('paragraph-parent', 'paragraph', { text: 'A parent line' }),
+  flatParent('list-parent', 'list', { text: 'A parent item', style: 'unordered' }),
+];
+
+/** Runs where the list rules show: list items between other blocks, and under a toggle. */
+const LIST_RUNS: OutputData['blocks'] = [
+  { id: 'run-h', type: 'header', data: { text: 'A heading', level: 2 } },
+  { id: 'run-a', type: 'list', data: { text: 'First item', style: 'unordered' } },
+  { id: 'run-b', type: 'list', data: { text: 'Middle item', style: 'unordered' } },
+  { id: 'run-t', type: 'toggle', data: { text: 'A toggle', isOpen: false } },
+  { id: 'run-p', type: 'paragraph', data: { text: 'After the run' } },
+  { id: 'run-q', type: 'paragraph', data: { text: 'Another paragraph' } },
+  { id: 'kid-t', type: 'toggle', data: { text: 'A toggle with items', isOpen: true }, content: [ 'kid-h', 'kid-a', 'kid-b' ] },
+  { id: 'kid-h', type: 'header', data: { text: 'A heading inside', level: 1 }, parent: 'kid-t' },
+  { id: 'kid-a', type: 'list', data: { text: 'An item inside', style: 'unordered' }, parent: 'kid-t' },
+  { id: 'kid-b', type: 'list', data: { text: 'The last item inside', style: 'unordered' }, parent: 'kid-t' },
+  { id: 'end-p', type: 'paragraph', data: { text: 'The end' } },
+];
+
+const documentBlocks = (): OutputData['blocks'] => {
+  const blocks: OutputData['blocks'] = [];
+
+  for (const leaf of LEAF_FIXTURES) {
+    blocks.push(...leaf.blocks(null, `top-${leaf.tool}`));
+  }
+
+  for (const container of CONTAINERS) {
+    const prefix = `in-${container.tool}`;
+    const parentId = container.childParentId(prefix);
+    const leaves = LEAF_FIXTURES.filter((leaf) => !(container.tool === 'tab' && leaf.tool === 'tabs'));
+    const children = leaves.map((leaf) => leaf.blocks(parentId, `${prefix}-${leaf.tool}`)).flat();
+    const childIds = children.filter((block) => block.parent === parentId).map((block) => block.id ?? '');
+
+    blocks.push(...container.blocks(prefix, childIds), ...children);
+  }
+
+  blocks.push(...LIST_RUNS);
+
+  return blocks;
+};
+
+const mount = async (page: Page, blocks: OutputData['blocks']): Promise<void> => {
+  await page.evaluate(async ({ holder, data }) => {
+    const host = document.createElement('div');
+
+    host.id = holder;
+    host.style.width = '760px';
+    host.style.margin = '40px auto';
+    document.body.appendChild(host);
+
+    const blok = new window.Blok({ holder, data: { blocks: data } });
+
+    window.blokInstance = blok;
+    await blok.isReady;
+  }, { holder: HOLDER_ID, data: blocks });
+  await openFixtureToggles(page, { blocks });
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+};
+
+const selectAll = async (page: Page): Promise<void> => {
+  const total = await page.locator(`#${HOLDER_ID} [data-blok-testid="block-wrapper"]`).count();
+
+  await page.locator(`#${HOLDER_ID} [contenteditable="true"]`).first().click();
+
+  for (let press = 0; press < 4; press++) {
+    await page.keyboard.press('ControlOrMeta+a');
+
+    if (await page.locator('[data-blok-selected="true"]').count() === total) {
+      return;
+    }
+  }
+
+  expect(await page.locator('[data-blok-selected="true"]').count()).toBe(total);
+};
+
+type Plate = {
+  id: string;
+  tool: string;
+  join: string | null;
+  plate: { top: number; bottom: number; left: number; right: number };
+  expected: { top: number; bottom: number; left: number; right: number };
+  radius: string[];
+  clippedBy: string[];
+};
+
+/**
+ * Every painted plate that is not under another painted block, with the box the rules expect.
+ * A piece of a joined plate expects the parent's column; its top and bottom are checked as seams.
+ */
+const readPlates = (page: Page): Promise<Plate[]> => page.evaluate(({ overhang, listKinds }) => {
+  const PAINTED = '[data-blok-selected="true"], [data-blok-plate-leaving], [data-blok-plate-cover]';
+  const isHolder = (el: Element | null): el is HTMLElement => el instanceof HTMLElement && el.matches('[data-blok-element]');
+  const contentOf = (holder: Element): HTMLElement | null => holder.querySelector(':scope > [data-blok-element-content]');
+  const toolOf = (el: Element | null | undefined): string => el?.getAttribute('data-blok-component') ?? '';
+  const isList = (el: Element | null | undefined): boolean => listKinds.includes(toolOf(el));
+  const depthOf = (el: Element): number => Number(el.getAttribute('data-blok-depth') ?? 0);
+  const px = (value: string): number => parseFloat(value) || 0;
+
+  /** The tree sibling on one side: the nearest holder at the same depth before the list climbs out. */
+  const treeSibling = (holder: HTMLElement, step: 'previousElementSibling' | 'nextElementSibling'): HTMLElement | null => {
+    for (let el = holder[step]; isHolder(el); el = el[step]) {
+      if (depthOf(el) === depthOf(holder)) {
+        return el;
+      }
+      if (depthOf(el) < depthOf(holder)) {
+        return null;
+      }
+    }
+
+    return null;
+  };
+
+  /** The tree parent: a shallower holder above in the same list, or the block that owns the list. */
+  const treeParent = (holder: HTMLElement): HTMLElement | null => {
+    for (let el = holder.previousElementSibling; isHolder(el); el = el.previousElementSibling) {
+      if (depthOf(el) < depthOf(holder)) {
+        return el;
+      }
+    }
+
+    return holder.parentElement?.closest('[data-blok-element]') ?? null;
+  };
+
+  const inset = (holder: HTMLElement, sibling: HTMLElement | null): number => {
+    if (!isList(holder)) {
+      return 2;
+    }
+
+    if (sibling !== null && isList(sibling)) {
+      return 1;
+    }
+
+    return isList(treeParent(holder)) ? 0 : 2;
+  };
+
+  /** The visible grid of a table, as the matrix spec measures it. */
+  const tableGrid = (content: HTMLElement): DOMRect | null => {
+    const scroller = content.querySelector(':scope > [data-blok-table-root] > [data-blok-table-scroll]');
+    const grid = scroller?.querySelector(':scope > table');
+
+    if (!(scroller instanceof HTMLElement) || !(grid instanceof HTMLElement)) {
+      return null;
+    }
+    const s = scroller.getBoundingClientRect();
+    const g = grid.getBoundingClientRect();
+    const left = Math.max(g.left, s.left + scroller.clientLeft);
+    const top = Math.max(g.top, s.top + scroller.clientTop);
+
+    return new DOMRect(left, top, Math.min(g.right, s.left + scroller.clientLeft + scroller.clientWidth) - left, Math.min(g.bottom, s.top + scroller.clientTop + scroller.clientHeight) - top);
+  };
+
+  /** The holder whose plate a joined piece belongs to. */
+  const rootOf = (holder: HTMLElement): HTMLElement => {
+    let root = holder;
+
+    for (let el = holder.previousElementSibling; isHolder(el); el = el.previousElementSibling) {
+      const join = el.getAttribute('data-blok-plate-join');
+
+      if (join === 'start') {
+        return el;
+      }
+      if (join !== 'middle') {
+        return root;
+      }
+      root = el;
+    }
+
+    return root;
+  };
+
+  const ancestorsClipping = (content: HTMLElement, rect: DOMRect): string[] => {
+    const clipped: string[] = [];
+
+    for (let el = content.parentElement; el !== null && el.id !== 'blok'; el = el.parentElement) {
+      const style = getComputedStyle(el);
+      const clipsX = style.overflowX !== 'visible' || style.contain.includes('paint');
+      const clipsY = style.overflowY !== 'visible' || style.contain.includes('paint');
+
+      if (!clipsX && !clipsY) {
+        continue;
+      }
+      const box = el.getBoundingClientRect();
+      const left = box.left + el.clientLeft;
+      const top = box.top + el.clientTop;
+      const outX = clipsX && (rect.left < left - 0.5 || rect.right > left + el.clientWidth + 0.5);
+      const outY = clipsY && (rect.top < top - 0.5 || rect.bottom > top + el.clientHeight + 0.5);
+
+      if (outX || outY) {
+        clipped.push(`${el.tagName}[${Array.from(el.attributes, (a) => a.name).filter((n) => n.startsWith('data-')).slice(0, 2).join(',')}]`);
+      }
+    }
+
+    return clipped;
+  };
+
+  const holders = Array.from(document.querySelectorAll<HTMLElement>('#blok [data-blok-element]'))
+    .filter((holder) => holder.matches(PAINTED) && holder.parentElement?.closest(PAINTED) === null && holder.closest('[data-blok-table-cell-blocks]') === null);
+
+  return holders.flatMap((holder) => {
+    const content = contentOf(holder);
+
+    if (content === null) {
+      return [];
+    }
+    const after = getComputedStyle(content, '::after');
+
+    if (after.content === 'none' || after.display === 'none') {
+      return [ {
+        id: holder.getAttribute('data-blok-id') ?? '', tool: toolOf(holder), join: null,
+        plate: { top: NaN, bottom: NaN, left: NaN, right: NaN }, expected: { top: 0, bottom: 0, left: 0, right: 0 }, radius: [], clippedBy: [ 'no plate' ],
+      } ];
+    }
+    const c = content.getBoundingClientRect();
+    const plate = new DOMRect(c.left + px(after.left), c.top + px(after.top), c.width - px(after.left) - px(after.right), c.height - px(after.top) - px(after.bottom));
+    const h = holder.getBoundingClientRect();
+    const join = holder.getAttribute('data-blok-plate-join');
+    const prev = isHolder(holder.previousElementSibling) ? holder.previousElementSibling : null;
+    const next = isHolder(holder.nextElementSibling) ? holder.nextElementSibling : null;
+    const overlapTop = prev === null ? 0 : Math.max(0, prev.getBoundingClientRect().bottom - h.top);
+    const overlapBottom = next === null ? 0 : Math.max(0, h.bottom - next.getBoundingClientRect().top);
+    const root = join === null ? holder : rootOf(holder);
+    // A list item indents its own row, not its holder: its column starts at the row.
+    const row = toolOf(root) === 'list' ? root.querySelector(':scope > [data-blok-element-content] [role="listitem"]') : null;
+    const rootColumn = contentOf(root)?.getBoundingClientRect() ?? c;
+    const column = row === null ? rootColumn : new DOMRect(row.getBoundingClientRect().left, rootColumn.top, rootColumn.right - row.getBoundingClientRect().left, rootColumn.height);
+    const joinedTop = join === 'middle' || join === 'end';
+    const joinedBottom = join === 'start' || join === 'middle';
+    // A table alone fits its grid; as a piece of a joined plate it spans the column like the rest.
+    const grid = toolOf(holder) === 'table' && join === null ? tableGrid(content) : null;
+    const expected = grid !== null
+      ? { top: grid.top, bottom: grid.bottom, left: grid.left, right: grid.right }
+      : {
+        top: h.top + overlapTop / 2 + (joinedTop ? 0 : inset(holder, treeSibling(holder, 'previousElementSibling'))),
+        bottom: h.bottom - overlapBottom / 2 - (joinedBottom ? 0 : inset(root, treeSibling(root, 'nextElementSibling'))),
+        left: column.left - overhang,
+        right: column.right + overhang,
+      };
+
+    return [ {
+      id: holder.getAttribute('data-blok-id') ?? '',
+      tool: toolOf(holder),
+      join,
+      plate: { top: plate.top, bottom: plate.bottom, left: plate.left, right: plate.right },
+      expected,
+      radius: [ after.borderTopLeftRadius, after.borderTopRightRadius, after.borderBottomRightRadius, after.borderBottomLeftRadius ],
+      clippedBy: ancestorsClipping(content, plate),
+    } ];
+  });
+}, { overhang: OVERHANG, listKinds: LIST_KINDS });
+
+const off = (a: number, b: number): boolean => !(Math.abs(a - b) <= TOLERANCE);
+
+/** Plates whose box is not the rule's box, with both boxes. */
+const wrongBoxes = (plates: Plate[]): string[] => plates.flatMap(({ id, plate, expected, clippedBy }) => {
+  const sides = (Object.keys(plate) as Array<keyof Plate['plate']>).filter((side) => off(plate[side], expected[side]));
+
+  return sides.length === 0 && clippedBy.length === 0
+    ? []
+    : [ `${id}: ${sides.map((side) => `${side} ${plate[side].toFixed(2)} != ${expected[side].toFixed(2)}`).join(', ')} ${clippedBy.join(' ')}`.trim() ];
+});
+
+/** The plates of a joined family must meet edge to edge and keep square corners there. */
+const brokenJoins = (plates: Plate[]): string[] => plates.flatMap((piece, index) => {
+  const next = plates[index + 1];
+  const problems: string[] = [];
+
+  if ((piece.join === 'start' || piece.join === 'middle') && next !== undefined) {
+    if (off(piece.plate.bottom, next.plate.top)) {
+      problems.push(`${piece.id} → ${next.id}: ${piece.plate.bottom.toFixed(2)} vs ${next.plate.top.toFixed(2)}`);
+    }
+    if (piece.radius[2] !== '0px' || piece.radius[3] !== '0px' || next.radius[0] !== '0px' || next.radius[1] !== '0px') {
+      problems.push(`${piece.id} → ${next.id}: rounded seam ${piece.radius.join(' ')} / ${next.radius.join(' ')}`);
+    }
+  }
+
+  return problems;
+});
+
+test.describe('the selection plate has Notion\'s box', () => {
+  test.beforeAll(() => {
+    ensureBlokBundleBuilt();
+  });
+
+  test.beforeEach(async ({ page }) => {
+    await gotoTestPage(page);
+    await page.route(EMBED_ROUTE, (route) => route.fulfill({ contentType: 'text/html', body: '<body style="margin:0"></body>' }));
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 1100, height: 900 });
+  });
+
+  test.afterEach(async ({ page }) => {
+    await page.unroute(EMBED_ROUTE);
+  });
+
+  test('every tool, on the page and in every container, after select-all', async ({ page }) => {
+    test.setTimeout(120_000);
+    await mount(page, documentBlocks());
+    await selectAll(page);
+
+    const plates = await readPlates(page);
+
+    expect(plates.length).toBeGreaterThan(60);
+    expect(wrongBoxes(plates)).toEqual([]);
+    expect(brokenJoins(plates)).toEqual([]);
+  });
+
+  test('list items sit 2px apart and paragraphs 4px apart, as in Notion', async ({ page }) => {
+    await mount(page, LIST_RUNS);
+    await selectAll(page);
+
+    const plates = Object.fromEntries((await readPlates(page)).map((plate) => [ plate.id, plate.plate ]));
+    const gap = (above: string, below: string): number => Number((plates[below].top - plates[above].bottom).toFixed(2));
+
+    expect(gap('run-a', 'run-b')).toBeCloseTo(2, 1);
+    expect(gap('run-b', 'run-t')).toBeCloseTo(2, 1);
+    expect(gap('run-p', 'run-q')).toBeCloseTo(4, 1);
+  });
+
+  // Notion's halo starts 4px before its content box, and its text sits 2px inside that box.
+  test('a paragraph\'s text starts 6px inside its plate, as in Notion', async ({ page }) => {
+    await mount(page, [ { id: 'p', type: 'paragraph', data: { text: 'Paragraph one here' } } ]);
+    await page.locator('[data-blok-id="p"] [contenteditable="true"]').click();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-blok-id="p"]')).toHaveAttribute('data-blok-selected', 'true');
+
+    const [ plate ] = await readPlates(page);
+    const textLeft = await page.locator('[data-blok-id="p"] [contenteditable="true"]').evaluate((editable) => {
+      const range = document.createRange();
+
+      range.selectNodeContents(editable);
+
+      return range.getClientRects()[0].left;
+    });
+
+    expect(textLeft - plate.plate.left).toBeCloseTo(6, 0);
+  });
+
+  test('a nested list item alone starts its plate at its own row, as in Notion', async ({ page }) => {
+    await mount(page, [
+      { id: 'a', type: 'list', data: { text: 'An item', style: 'unordered' }, content: [ 'b' ] },
+      { id: 'b', type: 'list', data: { text: 'A nested item', style: 'unordered', depth: 1 }, parent: 'a' },
+    ]);
+    await page.locator('[data-blok-id="b"] [contenteditable="true"]').click();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-blok-id="b"]')).toHaveAttribute('data-blok-selected', 'true');
+
+    const plates = await readPlates(page);
+    const row = await page.locator('[data-blok-id="b"] [role="listitem"]').boundingBox();
+
+    expect(plates.map((plate) => plate.id)).toEqual([ 'b' ]);
+    expect(row).not.toBeNull();
+    expect(plates[0].plate.left).toBeCloseTo((row?.x ?? 0) - OVERHANG, 0);
+    expect(wrongBoxes(plates)).toEqual([]);
+  });
+
+  test('Escape on a parent paints its flat children as one plate with it', async ({ page }) => {
+    const blocks: OutputData['blocks'] = [
+      { id: 'p', type: 'paragraph', data: { text: 'A parent line' }, content: [ 'c', 'l' ] },
+      { id: 'c', type: 'paragraph', data: { text: 'A child line' }, parent: 'p', content: [ 'g' ] },
+      { id: 'g', type: 'paragraph', data: { text: 'A grandchild line' }, parent: 'c' },
+      { id: 'l', type: 'list', data: { text: 'A child item', style: 'unordered' }, parent: 'p' },
+      { id: 'after', type: 'paragraph', data: { text: 'After the family' } },
+    ];
+
+    await mount(page, blocks);
+    await page.locator('[data-blok-id="p"] [contenteditable]').click();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-blok-id="p"]')).toHaveAttribute('data-blok-selected', 'true');
+
+    const plates = await readPlates(page);
+
+    expect(plates.map((plate) => plate.id)).toEqual([ 'p', 'c', 'g', 'l' ]);
+    expect(wrongBoxes(plates)).toEqual([]);
+    expect(brokenJoins(plates)).toEqual([]);
+  });
+
+  test('the plate fades in and out over 200ms, and not under reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await mount(page, [ { id: 'one', type: 'paragraph', data: { text: 'One line' } }, { id: 'two', type: 'paragraph', data: { text: 'Two' } } ]);
+
+    const one = page.locator('[data-blok-id="one"]');
+    const animation = (): Promise<string> => one.evaluate((holder) => {
+      const after = getComputedStyle(holder.querySelector(':scope > [data-blok-element-content]') ?? holder, '::after');
+
+      return after.content === 'none' ? 'none' : `${after.animationName} ${after.animationDuration} ${after.animationTimingFunction}`;
+    });
+
+    await page.locator('[data-blok-id="one"] [contenteditable]').click();
+    await page.keyboard.press('Escape');
+    expect(await animation()).toBe('blok-plate-in 0.2s ease');
+
+    await page.keyboard.press('Escape');
+    await expect(one).not.toHaveAttribute('data-blok-selected', 'true');
+    expect(await animation()).toBe('blok-plate-out 0.2s ease');
+    await expect(one).not.toHaveAttribute('data-blok-plate-leaving');
+    expect(await animation()).toBe('none');
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.locator('[data-blok-id="two"] [contenteditable]').click();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-blok-id="two"]')).toHaveAttribute('data-blok-selected', 'true');
+    expect(await page.locator('[data-blok-id="two"]').evaluate((holder) => getComputedStyle(holder.querySelector(':scope > [data-blok-element-content]') ?? holder, '::after').animationName)).toBe('none');
+    await page.keyboard.press('Escape');
+    expect(await page.locator('[data-blok-id="two"]').evaluate((holder) => holder.hasAttribute('data-blok-plate-leaving'))).toBe(false);
+  });
+
+  test('the gutter handles hide while the lasso runs, as in Notion', async ({ page }) => {
+    await mount(page, [
+      { id: 'one', type: 'paragraph', data: { text: 'One line' } },
+      { id: 'two', type: 'paragraph', data: { text: 'Two lines' } },
+      { id: 'three', type: 'paragraph', data: { text: 'Three lines' } },
+    ]);
+    const toolbar = page.getByTestId('toolbar');
+    const one = await page.locator('[data-blok-id="one"]').boundingBox();
+    const three = await page.locator('[data-blok-id="three"]').boundingBox();
+
+    if (one === null || three === null) {
+      throw new Error('no block boxes');
+    }
+    await page.locator('[data-blok-id="one"] [contenteditable]').hover();
+    await expect(toolbar).toBeVisible();
+
+    await page.mouse.move(10, one.y + one.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(three.x + 40, three.y + three.height / 2, { steps: 10 });
+    await expect(page.locator('[data-blok-id="three"]')).toHaveAttribute('data-blok-selected', 'true');
+
+    await expect(toolbar).toBeHidden();
+    await page.mouse.up();
+  });
+});

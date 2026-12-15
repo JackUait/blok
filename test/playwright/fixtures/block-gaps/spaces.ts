@@ -27,6 +27,8 @@ export const BLOCK_SPACES: Record<string, BlockSpaces> = {
   image: { above: 8, below: 8, source: 'measured' },
   bookmark: { above: 8, below: 8, source: 'measured' },
   table_of_contents: { above: 14.5, below: 15.4, source: 'measured' },
+  // Notion (2026-12-14), to the crumbs' 19.2px line box: 20.298 under a paragraph's line, 20.502 over the next.
+  breadcrumb: { above: 12.298, below: 12.502, source: 'measured' },
   page: { above: 9.1, below: 6, source: 'measured' },
   video: { above: 8, below: 8, source: 'measured' },
   audio: { above: 8, below: 8, source: 'measured' },

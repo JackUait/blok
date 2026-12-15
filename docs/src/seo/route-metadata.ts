@@ -362,6 +362,12 @@ const MODULE_COPY: Record<string, Copy> = {
       'What Blok enforces when it frames a link, and the CSP, COOP and Permissions-Policy headers your app must send.',
     h1: 'Embedding any URL safely',
   },
+  accessibility: {
+    title: 'Blok Accessibility — Keyboard, Screen Readers and Known Gaps',
+    description:
+      'How the Blok editor works with a keyboard and a screen reader: shortcuts, live announcements, ARIA roles, focus rings, reduced motion and what is still missing.',
+    h1: 'Accessibility',
+  },
   'dev-override-seam': {
     title: 'Blok Dev Override Seam — Threat Model & Opt-Out',
     description:
@@ -437,6 +443,12 @@ const TOOL_COPY: Record<string, Copy> = {
     description:
       'A collapsible block that owns nested child blocks, including toggle headings that keep their level.',
     h1: 'Toggle block: collapsible content',
+  },
+  breadcrumb: {
+    title: 'Breadcrumb Block — Where a Page Sits',
+    description:
+      'Shows the pages above the current one, top first, as in Notion. It saves nothing and folds long trails into "…".',
+    h1: 'Breadcrumb block: where a page sits',
   },
   callout: {
     title: 'Callout Block — Highlighted Notes and Tips',

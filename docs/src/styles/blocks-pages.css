@@ -384,6 +384,23 @@
 .ar-what { margin-top: 6px; font-size: 16px; color: var(--ink2); }
 .ar-body > p { max-width: 760px; font-size: 16px; line-height: 1.7; color: var(--ink); }
 .ar-body .ar-pick { margin-top: 12px; font-weight: 600; }
+/* Verdict: Pick and Skip side by side, Good to know across the bottom. */
+.ar-verdict { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 18px; }
+.ar-verdict-part { padding: 16px 18px; border-radius: 14px; background: var(--fill); }
+.ar-verdict-part[data-kind="know"] { grid-column: 1 / -1; background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+.ar-verdict-part h4 { margin: 0 0 10px; font: 600 15px/1.3 var(--text); color: var(--ink); }
+.ar-body .ar-verdict-part ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.ar-body .ar-verdict-part li { display: flex; gap: 10px; align-items: baseline; margin: 0; font-size: 15px; line-height: 1.45; }
+.ar-verdict-mark { flex: none; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 999px; align-self: flex-start; margin-top: 2px;
+  font: 600 11px/1 var(--text); background: var(--ink); color: var(--paper); }
+.ar-verdict-part[data-kind="skip"] .ar-verdict-mark { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.ar-verdict-mark svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.ar-verdict-part[data-kind="know"] ul { grid-template-columns: 1fr 1fr; column-gap: 24px; }
+.ar-verdict-part[data-kind="know"] li::before { content: ""; flex: none; width: 5px; height: 5px; border-radius: 999px; background: var(--ink2); align-self: flex-start; margin-top: 9px; }
+@media (max-width: 700px) {
+  .ar-verdict { grid-template-columns: 1fr; }
+  .ar-verdict-part[data-kind="know"] ul { grid-template-columns: 1fr; }
+}
 .ar-table-tile { padding: 8px; }
 .ar-table-scroll { overflow-x: auto; }
 .ar-table { width: 100%; border-collapse: collapse; font-size: 14px; }
@@ -414,17 +431,12 @@
 /* Measures: one card each, in its chart color, with what earns each point. */
 /* How we ranked them: the 20 points as one strip, then the measures in their two groups. */
 .ar-mx { display: grid; gap: 30px; margin: 22px 0 26px; }
-.ar-budget { display: flex; gap: 8px; }
-.ar-budget-seg { display: flex; flex-direction: column; gap: 7px; flex-basis: 0; min-width: 0; }
-.ar-budget-cells { display: flex; gap: 3px; }
-.ar-budget-cells i { flex: 1; height: 34px; border-radius: 6px; background: var(--m); }
-.ar-budget-name { font-size: 12px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ar-mgroup { display: grid; gap: 12px; }
 .ar-mgroup-head { display: flex; align-items: baseline; gap: 12px; }
 .ar-mgroup-head h3 { font: 500 24px var(--disp); color: var(--ink); }
 .ar-mgroup-head span { font-size: 14px; color: var(--ink2); }
 .ar-mgroup-head b { font: 600 14px var(--text); color: var(--m); }
-/* Six tracks: the first two cards of a group take half each, the other three a third each. */
+/* Six tracks: cards take a third each; a group of 5 (or 8) opens with two halves so no row is left short. */
 .ar-measures { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
 .ar-measure { grid-column: span 2; padding: 18px 20px 20px; border-radius: 18px; background: var(--fill); }
 .ar-measure[data-wide] { grid-column: span 3; }
@@ -432,6 +444,10 @@
 .ar-measure h4 { font: 600 17px var(--text); color: var(--ink); }
 .ar-measure-max { display: inline-flex; gap: 3px; }
 .ar-measure-max i { width: 12px; height: 20px; border-radius: 4px; background: var(--m); }
+/* A measure worth many points draws narrower pips, so they fit beside its title. */
+.ar-measure[data-many] .ar-measure-max { gap: 2px; }
+.ar-measure[data-many] .ar-measure-max i { width: 6px; height: 16px; border-radius: 2px; }
+.ar-measure header h4 { min-width: 0; }
 .ar-prose .ar-measure-lead { margin-top: 4px; font-size: 13.5px; line-height: 1.4; color: var(--ink2); }
 .ar-measure ul { display: grid; gap: 12px; margin-top: 16px; }
 .ar-measure li { display: grid; grid-template-columns: 52px 1fr; align-items: center; column-gap: 10px; row-gap: 6px; font-size: 14px; line-height: 1.4; color: var(--ink); }
@@ -442,24 +458,22 @@
 .ar-measure-points b { text-align: right; font-variant-numeric: tabular-nums; }
 .ar-level-who { grid-column: 2; display: flex; flex-wrap: wrap; gap: 4px; }
 .bento .ar-level-who a { padding: 2px 9px; border-radius: 999px; background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); font-size: 12.5px; color: var(--ink); text-decoration: none; }
-.bento .ar-level-who a:hover { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.bento .ar-level-who a:hover { background: color-mix(in srgb, var(--paper) 90%, #000); }
 @media (max-width: 900px) {
   .ar-measures { grid-template-columns: minmax(0, 1fr); }
   .ar-measure, .ar-measure[data-wide] { grid-column: auto; }
   /* Too narrow for names under one-point segments: the groups below name every measure. */
-  .ar-budget { gap: 4px; }
-  .ar-budget-cells { gap: 2px; }
-  .ar-budget-cells i { height: 24px; border-radius: 4px; }
-  .ar-budget-name { display: none; }
 }
 .ar-pips { display: inline-flex; gap: 3px; }
+.ar-measure-bar { display: block; width: 132px; height: 16px; border-radius: 4px; background: linear-gradient(to right, var(--m) var(--fill), var(--line) var(--fill)); }
+.ar-measure-max .ar-measure-bar { height: 20px; }
 .ar-pips i { width: 9px; height: 16px; border-radius: 3px; background: var(--line); }
 .ar-pips i[data-on="true"] { background: var(--m); }
 
-/* The cover: the ranking as toy blocks standing on a shelf, 10px a point, guides at 10 and 20.
+/* The cover: the ranking as toy blocks standing on a shelf, 7px a point, a guide every 10 points.
    Rows: the blocks, the shelf, the rank, the name. Each link spans all four through subgrid. */
 .ar-cover { margin: 0; padding: 36px 36px 28px; overflow: hidden; }
-.ar-shelf { --pt: 10px; display: grid; grid-template-columns: 44px repeat(10, minmax(0, 1fr)); column-gap: 16px;
+.ar-shelf { --pt: 7px; display: grid; grid-template-columns: 44px repeat(10, minmax(0, 1fr)); column-gap: 16px;
   grid-template-rows: calc(var(--max) * var(--pt) + 40px) 22px auto auto; }
 .ar-shelf-guides { grid-row: 1; grid-column: 1 / -1; position: relative; }
 .ar-shelf-guide { position: absolute; left: 52px; right: 0; bottom: calc(var(--at) * var(--pt) + 2px); border-top: 1.5px dashed var(--line); }
@@ -482,7 +496,8 @@
 .ar-shelf-score { position: absolute; left: 0; right: 9px; bottom: 14px; text-align: center; font: 700 30px/40px var(--disp); }
 .ar-shelf-board { grid-row: 2; grid-column: 1 / -1; z-index: 1; height: 24px; margin: -2px -8px 0; box-sizing: border-box;
   background: #fff; border: 2.5px solid var(--toy-ink); border-radius: 4px 4px 6px 6px; box-shadow: inset 0 -8px 0 #e6e2d6; }
-/* Hover: the block splits into its points. One brick per point, 2px taller than a point so they overlap, bottom up;
+/* Hover: the block splits into its points, the column keeping its height: brick n sits n points up and is a point
+   plus 2px tall, so the top brick ends where the block's outline does. Bottom up;
    the project's points in the block's color, what you get in a 38% tint. A card lists every measure. */
 .ar-shelf-block[data-toy] { --tint: color-mix(in srgb, var(--toy) 38%, #fff); --tint-side: color-mix(in srgb, var(--side) 45%, #fff); }
 .ar-shelf-block[data-toy="yellow"] { --toy: var(--toy-yellow); }
@@ -490,44 +505,37 @@
 .ar-shelf-block[data-toy="blue"] { --toy: var(--toy-blue); }
 .ar-shelf-block[data-toy="green"] { --toy: var(--toy-green); }
 .ar-shelf-block[data-toy="orange"] { --toy: var(--toy-orange); }
-.ar-shelf-brick { position: absolute; z-index: 4; left: -2.5px; right: -2.5px; bottom: calc(var(--n) * var(--pt) + 2.5px); height: calc(var(--pt) + 2px); box-sizing: border-box;
-  background: var(--toy); border: 2px solid var(--toy-ink); border-radius: 3px; box-shadow: inset -7px 0 0 var(--side); opacity: 0; transition: opacity .14s ease-out; }
-.ar-shelf-brick[data-group="1"] { background: var(--tint); box-shadow: inset -7px 0 0 var(--tint-side); }
-.ar-shelf-brick[data-top] { border-radius: 10px 10px 3px 3px; }
-.ar-shelf-logo, .ar-cover-face, .ar-shelf-score, .ar-cover-crown { transition: opacity .14s ease-out; }
-.ar-shelf-card { position: absolute; z-index: 6; bottom: 4px; width: 214px; box-sizing: border-box; padding: 10px 12px; display: flex; flex-direction: column;
-  background: #fff; border: 2.5px solid var(--toy-ink); border-radius: 10px; box-shadow: 0 3px 0 var(--toy-ink); color: var(--toy-ink);
-  font: 600 12px/16px var(--text); text-align: left; opacity: 0; pointer-events: none; transition: opacity .2s ease-out; }
+.ar-shelf-card { position: absolute; z-index: 6; bottom: 0; width: 336px; box-sizing: border-box; padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 14px;
+  background: #fff; border: 2.5px solid var(--toy-ink); border-radius: 14px; box-shadow: 0 4px 0 var(--toy-ink); color: var(--toy-ink);
+  font: 600 13px/18px var(--text); text-align: left; opacity: 0; pointer-events: none; }
 .ar-shelf-card[data-side="right"] { left: calc(100% + 14px); }
 .ar-shelf-card[data-side="left"] { right: calc(100% + 14px); }
-.ar-shelf-card-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
-.ar-shelf-card-head b { font: 800 14px var(--text); }
-.ar-shelf-card-head > span { font: 700 15px var(--disp); }
-.ar-shelf-card-head small { font: 600 11.5px var(--text); color: #57564f; }
-.ar-shelf-card-group + .ar-shelf-card-group { margin-top: 10px; }
-.ar-shelf-card-group { display: flex; flex-direction: column; }
-.ar-shelf-card-title { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font: 800 12.5px/16px var(--text); }
-.ar-shelf-card-title i { width: 16px; height: 12px; box-sizing: border-box; border-radius: 3px; border: 2px solid var(--toy-ink); background: var(--toy); }
-.ar-shelf-card-group[data-group="1"] .ar-shelf-card-title i, .ar-shelf-card-group[data-group="1"] .ar-shelf-card-pips i[data-on="true"] { background: var(--tint); }
-.ar-shelf-card-title > span { margin-left: auto; }
-.ar-shelf-card-row { display: flex; align-items: center; gap: 8px; height: 17px; }
-.ar-shelf-card-row > span:last-child { font-weight: 700; }
+.ar-shelf-card-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; padding-bottom: 12px; border-bottom: 2px solid var(--toy-ink); }
+.ar-shelf-card-who { display: flex; flex-direction: column; min-width: 0; }
+.ar-shelf-card-who b { font: 800 15px/19px var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ar-shelf-card-who small { font: 600 12px/16px var(--text); color: #57564f; }
+.ar-shelf-card-total { font: 700 34px/1 var(--disp); font-variant-numeric: tabular-nums; }
+.ar-shelf-card-total small { font: 600 14px var(--text); color: #57564f; }
+.ar-shelf-card-group { display: grid; gap: 5px; }
+.ar-shelf-card-title { display: grid; grid-template-columns: 1fr auto; gap: 6px 8px; align-items: baseline; margin-bottom: 3px; font: 800 13.5px/18px var(--text); }
+.ar-shelf-card-title .ar-shelf-card-bar { grid-column: 1 / -1; height: 8px; }
+.ar-shelf-card-row { display: grid; grid-template-columns: minmax(0, 1fr) 52px 42px; align-items: center; gap: 10px; }
 .ar-shelf-card-row[data-zero] { color: #8a877d; }
-.ar-shelf-card-pips { flex: none; width: 34px; display: flex; gap: 2px; }
-.ar-shelf-card-pips i { width: 7px; height: 7px; box-sizing: border-box; border-radius: 2px; border: 1.5px solid #b9b6ac; }
-.ar-shelf-card-pips i[data-on="true"] { border-color: var(--toy-ink); background: var(--toy); }
-.ar-shelf-card-name { flex: 1; white-space: nowrap; }
-.ar-shelf-card-bar { display: block; width: 100%; height: 7px; box-sizing: border-box; border-radius: 2px; border: 1.5px solid var(--toy-ink);
-  background: linear-gradient(to right, var(--toy) var(--fill), transparent var(--fill)); }
-.ar-shelf-card-group[data-group="1"] .ar-shelf-card-bar { background: linear-gradient(to right, var(--tint) var(--fill), transparent var(--fill)); }
+.ar-shelf-card-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ar-shelf-card-num { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ar-shelf-card-num small { font-weight: 500; color: #8a877d; }
+.ar-shelf-card-bar { display: block; height: 6px; border-radius: 999px; background: linear-gradient(to right, var(--toy) var(--fill), #e7e5dd var(--fill)); }
+.ar-shelf-card-group[data-group="1"] .ar-shelf-card-bar { background: linear-gradient(to right, var(--tint) var(--fill), #e7e5dd var(--fill)); }
 /* Only where a pointer can hover: on touch, a tap goes straight to the entry. */
 @media (hover: hover) {
   .ar-cover-block:hover, .ar-cover-block:focus-visible { position: relative; z-index: 3; }
-  :is(.ar-cover-block:hover, .ar-cover-block:focus-visible) .ar-shelf-brick { opacity: 1; transition-delay: calc(var(--n) * 11ms); }
-  :is(.ar-cover-block:hover, .ar-cover-block:focus-visible) :is(.ar-shelf-logo, .ar-cover-face, .ar-shelf-score, .ar-cover-crown) { opacity: 0; }
-  :is(.ar-cover-block:hover, .ar-cover-block:focus-visible) .ar-shelf-card { opacity: 1; }
+  /* The card appears with a short fade but leaves at once, so two cards never show together. */
+  :is(.ar-cover-block:hover, .ar-cover-block:focus-visible) .ar-shelf-card { opacity: 1; transition: opacity .12s ease-out; }
+  /* The hovered block stays as it is; the others darken. */
+  .ar-shelf-block { transition: filter .12s ease-out; }
+  .ar-shelf:has(.ar-cover-block:is(:hover, :focus-visible)) .ar-cover-block:not(:hover, :focus-visible) .ar-shelf-block { filter: brightness(.62) saturate(.85); }
 }
-@media (prefers-reduced-motion: reduce) { .ar-shelf-brick, .ar-shelf-card, .ar-shelf-logo, .ar-cover-face, .ar-shelf-score, .ar-cover-crown { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ar-shelf-card, .ar-shelf-block { transition: none !important; } }
 .ar-shelf-rank { grid-row: 3; margin-top: 10px; font: 700 22px/26px var(--disp); }
 .ar-shelf-name { grid-row: 4; margin-top: 2px; font: 700 13px/16px var(--text); text-align: center; }
 /* Blok wears his own face, body only: the crown sits where his tuft would be. */
@@ -541,22 +549,6 @@
 .ar-rank-crown { position: absolute; top: -22px; left: 50%; width: 38px; transform: translateX(-50%) rotate(-8deg); }
 
 /* Bar charts: name, a track out of the max, the value in text ink. */
-.ar-chart { position: relative; margin: 20px 0 0; }
-.ar-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-bottom: 18px; font-size: 13.5px; color: var(--ink2); }
-.ar-legend li { display: flex; align-items: center; gap: 7px; }
-.ar-legend i { width: 12px; height: 12px; border-radius: 3px; background: var(--m); }
-.ar-bars { display: grid; gap: 6px; }
-.ar-bar-row { display: grid; grid-template-columns: 150px 1fr 44px; align-items: center; gap: 14px; font-size: 14px; }
-.ar-bar-name { color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bento a.ar-bar-name { justify-self: start; max-width: 100%; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
-.bento a.ar-bar-name:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
-.ar-bar-track { display: flex; height: 22px; }
-.ar-bar-part { height: 100%; background: var(--m); margin-right: 2px; }
-.ar-bar-part:last-child { border-radius: 0 4px 4px 0; margin-right: 0; }
-.ar-bar-part:hover { filter: brightness(1.08); }
-.ar-bar-value { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--ink); }
-.ar-tip { position: absolute; z-index: 2; transform: translate(-50%, calc(-100% - 8px)); padding: 6px 10px; border-radius: 8px; background: var(--ink); color: var(--paper);
-  font-size: 12.5px; white-space: nowrap; pointer-events: none; }
 
 /* An entry's facts: four stats in a row, then labeled rows split by hairlines. */
 .ar-facts { margin: 18px 0 20px; }
@@ -568,7 +560,20 @@
 .ar-stat-text { font: 600 17px/1.35 var(--text); white-space: normal; padding-top: 6px; }
 .ar-stat-note { font-size: 12.5px; color: var(--ink2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ar-stat-code { font: 12px var(--mono); }
-.ar-stat-score .ar-cells { margin-top: 4px; }
+/* Score: a row per group. The earned points are one solid toy block with a seam per point; the points missed are an
+   empty dashed slot after it. */
+.ar-score-bar { display: grid; gap: 9px; margin-top: 8px; }
+.ar-score-run { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 5px 8px; }
+.ar-score-slot { grid-column: 1 / -1; grid-row: 2; display: block; height: 16px; box-sizing: border-box; border: 1.5px dashed var(--line); border-radius: 6px; }
+.ar-score-fill { display: block; box-sizing: border-box; height: calc(100% + 3px); margin: -1.5px; width: calc(var(--pts) / var(--max) * (100% + 3px));
+  border: 2px solid var(--toy-ink); border-radius: 6px; background-color: var(--m);
+  background-image: linear-gradient(to right, transparent calc(100% - 1.5px), rgba(0, 0, 0, .24) 0); background-size: calc(100% / var(--pts)) 100%;
+  background-position: -1px 0; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .14); }
+.ar-score-run[data-points="0"] .ar-score-fill { display: none; }
+.ar-score-name { font-size: 12.5px; line-height: 1.25; color: var(--ink2); }
+.ar-score-num { font: 600 13.5px/1 var(--text); color: var(--ink); }
+.ar-score-num small { font-size: 12px; font-weight: 400; color: var(--ink2); }
+
 .ar-stats { grid-template-columns: 1.1fr 1fr 1.2fr 1.1fr; }
 /* What you get: the five measures as plain marks. Missed ones stay readable, only quieter. */
 .ar-stats .ar-stat-note { white-space: normal; }
@@ -578,6 +583,7 @@
 .ar-get-mark { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 999px; font: 600 11px/1 var(--text); background: var(--ink); color: var(--paper); }
 .ar-gets li[data-level="part"] .ar-get-mark { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
 .ar-gets li[data-level="none"] .ar-get-mark { background: transparent; color: var(--ink2); }
+.ar-get-mark svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
 .ar-rows { margin: 14px 0 0; }
 .ar-rows div { display: grid; grid-template-columns: 140px 1fr; gap: 16px; padding: 11px 0; border-top: 1px solid var(--line); }
 .ar-rows div:last-child { border-bottom: 1px solid var(--line); }
@@ -587,11 +593,6 @@
 @media (max-width: 720px) { .ar-rows div { grid-template-columns: 1fr; gap: 2px; } }
 
 /* An entry's score: its total, then 13 cells colored by the measure each point came from. */
-.ar-cells { display: inline-flex; align-items: center; gap: 10px; }
-.ar-cells b { font-size: 15px; }
-.ar-cells > span { display: inline-flex; gap: 2px; }
-.ar-cells i { width: 6px; height: 14px; border-radius: 2px; background: var(--line); }
-.ar-cells i[data-on="true"] { background: var(--m); }
 
 /* Screenshots: the real demo, framed like a block. */
 .ar-shot { margin: 20px 0 4px; }
@@ -624,7 +625,7 @@
   .ar-rank { width: 52px; height: 52px; font-size: 24px; border-radius: 14px; }
   .ar-prose, .bento a.ar-card { padding: 24px 22px; }
   .ar-cover { padding: 24px 12px 18px; }
-  .ar-shelf { --pt: 6px; grid-template-columns: 22px repeat(10, minmax(0, 1fr)); column-gap: 4px; grid-template-rows: calc(var(--max) * var(--pt) + 24px) 14px auto 0; }
+  .ar-shelf { --pt: 4px; grid-template-columns: 22px repeat(10, minmax(0, 1fr)); column-gap: 4px; grid-template-rows: calc(var(--max) * var(--pt) + 24px) 14px auto 0; }
   .ar-shelf-guide { left: 26px; }
   .ar-shelf-guide b { left: -26px; width: 20px; font-size: 11px; }
   .ar-shelf-block { border-width: 2px; border-radius: 7px 7px 0 0; box-shadow: inset -4px 0 0 var(--side); }
@@ -643,7 +644,6 @@
   .ar-step-block b { font-size: 32px; }
   .ar-step-title { font-size: 14px; }
   .ar-step-note { display: none; }
-  .ar-bar-row { grid-template-columns: 96px 1fr 36px; gap: 8px; font-size: 13px; }
 }
 
 /* While the top bar is back over the page, the sticky rails sit below it. */

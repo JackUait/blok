@@ -103,6 +103,7 @@ export enum InternalBlockToolSettings {
    * in another document). Core refuses every path that would nest a block in it.
    */
   AcceptsChildren = 'acceptsChildren',
+  SelectsOnClick = 'selectsOnClick',
   /**
    * The link a copy carries instead of the block (a page must exist once).
    * Copy, Duplicate and Alt-drag insert it; a paste turns the block into it.

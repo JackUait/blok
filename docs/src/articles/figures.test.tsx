@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
-import { parseArticle, scoreOf } from './markdown';
-import { ArticleCover, ScoresChart, SourceList } from './figures';
+import { factOf, parseArticle, scoreOf } from './markdown';
+import { ArticleCover, SourceList } from './figures';
 import { ARTICLES } from '.';
 
 const article = ARTICLES[0];
@@ -21,7 +21,45 @@ describe('article Markdown, figures and pictures', () => {
     const blok = entries.find((e) => e.name === 'Blok');
     if (!blok) throw new Error('Blok missing');
 
-    expect(scoreOf(blok)).toEqual({ total: 23, parts: [4, 2, 0, 2, 2, 1, 2, 1, 8, 1] });
+    const score = scoreOf(blok);
+    expect(score?.parts).toHaveLength(14);
+    // The parts add up to the total the article states.
+    for (const entry of entries) {
+      const each = scoreOf(entry);
+      expect(each?.parts.reduce((a, b) => a + b, 0)).toBe(each?.total);
+    }
+  });
+
+  it('states the same inline-tools count in What you get as in the score', () => {
+    for (const entry of entries) {
+      const said = /Inline tools: (\d+) of Notion's 14/.exec(factOf(entry, 'What you get') ?? '');
+      expect(Number(said?.[1]), entry.name).toBe(scoreOf(entry)?.parts[10]);
+    }
+  });
+
+  it('scores ready-made UI out of 16 and collaboration out of 8', () => {
+    const blok = entries.find((e) => e.name === 'Blok');
+    const parts = (blok && scoreOf(blok)?.parts) ?? [];
+    // Blok ships all 16 of Notion's controls ready to use.
+    expect(parts[7]).toBe(16);
+    for (const entry of entries) {
+      const each = scoreOf(entry)?.parts ?? [];
+      expect(each[7], entry.name).toBeLessThanOrEqual(16);
+      expect(each[11], entry.name).toBeLessThanOrEqual(8);
+    }
+  });
+
+  it('gives full nesting points only where any block can hold any block', () => {
+    // Only Blok and BlockNote let any block hold any other block, as in Notion.
+    const full = entries.filter((e) => scoreOf(e)?.parts[6] === 3).map((e) => e.name);
+    expect(full.sort()).toEqual(['BlockNote', 'Blok']);
+  });
+
+  it('counts only released inline tools, and a page mention only when one ships', () => {
+    // Plate's smart chip is beta-only (not in npm latest), and its mention is a generic one, like Tiptap's.
+    const plate = entries.find((e) => e.name === 'Plate');
+    if (!plate) throw new Error('Plate missing');
+    expect(scoreOf(plate)?.parts[10]).toBe(12);
   });
 });
 
@@ -40,46 +78,49 @@ describe('the cover', () => {
     render(<ArticleCover entries={entries} slug="open-source-block-editors-compared" />);
     const blocks = screen.getAllByTestId('cover-block');
 
-    expect(blocks[1].querySelector('img')).toHaveAttribute('src', '/articles/open-source-block-editors-compared/logos/tiptap.svg');
-    expect(blocks[1]).toHaveTextContent('18');
-    expect(blocks[1]).toHaveTextContent('2');
-    expect(blocks[1]).toHaveTextContent('Tiptap');
+    const tiptap = blocks.find((b) => b.dataset.name === 'Tiptap');
+    const tiptapEntry = entries.find((e) => e.name === 'Tiptap');
+    if (!tiptap || !tiptapEntry) throw new Error('Tiptap missing');
+    expect(tiptap.querySelector('img')).toHaveAttribute('src', '/articles/open-source-block-editors-compared/logos/tiptap.svg');
+    expect(tiptap).toHaveTextContent(String(scoreOf(tiptapEntry)?.total));
+    expect(tiptap).toHaveTextContent(String(tiptapEntry.rank));
+    expect(tiptap).toHaveTextContent('Tiptap');
     // No logo of its own: its initial.
-    expect(screen.getAllByTestId('cover-guide').map((g) => g.dataset.at)).toEqual(['20', '10']);
+    expect(screen.getAllByTestId('cover-guide').map((g) => g.dataset.at)).toEqual(['80', '70', '60', '50', '40', '30', '20', '10']);
     expect(screen.getByTestId('cover-shelf')).toBeInTheDocument();
   });
 
-  // Hover: the block splits into one brick per point, the project's first, and a card lists every measure.
-  it('builds each block from its points, project first, with a card of every measure', () => {
+  // Hover: the block stays whole (no bricks); a card lists every measure.
+  it('keeps each block whole on hover, with a card of every measure', () => {
     render(<ArticleCover entries={entries} slug="open-source-block-editors-compared" />);
     const blocks = screen.getAllByTestId('cover-block');
     const tiptap = blocks[2];
     const score = scoreOf(entries[2]);
     if (!score) throw new Error('score missing');
 
-    const bricks = [...tiptap.querySelectorAll<HTMLElement>('[data-blok-testid=cover-brick]')];
-    expect(bricks).toHaveLength(score.total);
-    const project = score.parts.slice(0, 5).reduce((a, b) => a + b, 0);
-    expect(bricks.map((b) => b.dataset.group)).toEqual([...Array(project).fill('0'), ...Array(score.total - project).fill('1')]);
-
+    expect(tiptap.querySelectorAll('[data-blok-testid=cover-brick]')).toHaveLength(0);
     const card = within(tiptap).getByTestId('cover-card');
+    expect(card).toHaveTextContent(`${entries[2].name}`);
+    expect(card).toHaveTextContent(`#${entries[2].rank}`);
+    expect(within(card).getByTestId('cover-card-total')).toHaveTextContent(`${score.total}/100`);
     expect(card).toHaveTextContent('What you get');
     expect(card).toHaveTextContent('The project');
-    expect(card.querySelectorAll('[data-blok-testid=cover-card-row]')).toHaveLength(10);
-    // Cards open toward the middle: right of the first seven blocks, left of the last three.
+    // Cards open toward the middle: right of the first six blocks, left of the last four.
     expect(card.dataset.side).toBe('right');
-    expect(within(blocks[8]).getByTestId('cover-card').dataset.side).toBe('left');
+    expect(within(blocks[5]).getByTestId('cover-card').dataset.side).toBe('right');
+    expect(within(blocks[6]).getByTestId('cover-card').dataset.side).toBe('left');
   });
 
-  // Ten pips do not fit a card row: a measure worth more than four shows a filled bar instead.
-  it('shows a wide measure in the card as a filled bar, not a row of pips', () => {
+  it('lists every measure in the card with a bar and its points out of its max', () => {
     render(<ArticleCover entries={entries} slug="open-source-block-editors-compared" />);
     const card = within(screen.getAllByTestId('cover-block')[0]).getByTestId('cover-card');
-    const row = within(card).getAllByTestId('cover-card-row').find((r) => r.textContent?.includes('Block types'));
+    const rows = within(card).getAllByTestId('cover-card-row');
+    expect(rows).toHaveLength(14);
+    const parts = scoreOf(entries[0])?.parts ?? [];
+    const row = rows.find((r) => r.textContent?.includes('Block types'));
     if (!row) throw new Error('block types row missing');
-
-    expect(row.querySelector('.ar-shelf-card-pips i')).toBeNull();
-    expect(row.querySelector<HTMLElement>('[data-blok-testid=cover-card-bar]')?.style.getPropertyValue('--fill')).toBe('80%');
+    expect(row).toHaveTextContent(`${parts[9]}/32`);
+    expect(row.querySelector<HTMLElement>('[data-blok-testid=cover-card-bar]')?.style.getPropertyValue('--fill')).toBe(`${(parts[9] / 32) * 100}%`);
   });
 
   it('shows an editor with no logo of its own by its initial', () => {
@@ -95,37 +136,6 @@ describe('the cover', () => {
 
     expect(crowns).toHaveLength(1);
     expect(screen.getAllByTestId('cover-block')[0]).toContainElement(crowns[0]);
-  });
-});
-
-describe('the scores chart', () => {
-  it('has a bar per editor split into its two groups of measures, with its total', () => {
-    render(<ScoresChart entries={entries} />);
-    const rows = screen.getAllByTestId('scores-row');
-
-    expect(rows).toHaveLength(10);
-    expect(rows[0]).toHaveTextContent('Blok');
-    expect(rows[0]).toHaveTextContent('23');
-    expect(within(rows[0]).getAllByTestId('scores-part').map((p) => p.dataset.points)).toEqual(['10', '13']);
-    for (const word of ['The project', 'What you get']) {
-      expect(screen.getAllByText(word).length).toBeGreaterThan(0);
-    }
-  });
-
-  it('links each editor name to its place in the ranking', () => {
-    render(<ScoresChart entries={entries} />);
-    const link = within(screen.getAllByTestId('scores-row')[5]).getByRole('link');
-
-    expect(link).toHaveTextContent('6. Univer');
-    expect(link).toHaveAttribute('href', '#univer');
-  });
-
-  it('names the group, its points and each measure in it on hover', () => {
-    render(<ScoresChart entries={entries} />);
-    fireEvent.mouseEnter(within(screen.getAllByTestId('scores-row')[0]).getAllByTestId('scores-part')[1]);
-
-    expect(screen.getByRole('tooltip')).toHaveTextContent('Blok · What you get: 13 of 15');
-    expect(screen.getByRole('tooltip')).toHaveTextContent('Ready-made UI 2');
   });
 });
 

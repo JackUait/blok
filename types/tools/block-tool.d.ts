@@ -393,6 +393,13 @@ export interface BlockToolConstructable extends BaseToolConstructable {
   acceptsChildren?: boolean;
 
   /**
+   * True when a click on the block's own empty room selects the whole block,
+   * as in Notion's breadcrumb. A click on a link, button, field or editable
+   * text inside it does its own thing and selects nothing.
+   */
+  selectsOnClick?: boolean;
+
+  /**
    * The data fields that hold inline rich text, such as `['text']`. Blok
    * saves them as segment arrays and reads either shape on input. Fields not listed stay as the tool stores them, in both
    * directions. The sanitize config does not count: list every field here.

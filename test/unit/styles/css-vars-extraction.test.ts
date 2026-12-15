@@ -139,6 +139,9 @@ describe('R1 — colors must live in palette blocks', () => {
         const idx = m.index;
         if (inAnyRange(idx, tokenRanges)) continue;
 
+        // A relative color (`hsl(from var(--x) …)`) is computed from a token, not a literal.
+        if (/^(rgba?|hsla?)\s*\(\s*from\s/.test(m[0])) continue;
+
         // Allowlist: literal lives inside a `var(--x, <literal>)` fallback.
         // Fallbacks are acceptable short-term but flagged by R3/R4 later.
         const pre = paintedColorSource.slice(Math.max(0, idx - 40), idx);

@@ -22,6 +22,10 @@ describe('@bloklabs/react exports', () => {
     expect(ReactApi.BlokTitle).toBeDefined();
   });
 
+  it('exports Breadcrumbs (the breadcrumb bar)', () => {
+    expect(ReactApi.Breadcrumbs).toBeDefined();
+  });
+
   it('exports useBlokInstance (the live editor inside a block component)', () => {
     expect(typeof ReactApi.useBlokInstance).toBe('function');
   });

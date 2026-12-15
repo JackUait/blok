@@ -586,6 +586,16 @@ describe('blocksToMarkdown (view)', () => {
     });
   });
 
+  it('drops a breadcrumb without leaving a gap', () => {
+    const md = blocksToMarkdown(doc([
+      { type: 'paragraph', data: { text: 'A' } },
+      { type: 'breadcrumb', data: {} },
+      { type: 'paragraph', data: { text: 'B' } },
+    ]));
+
+    expect(md).toBe('A\n\nB');
+  });
+
   it('drops a spacer without leaving a gap', () => {
     const md = blocksToMarkdown(doc([
       { type: 'paragraph', data: { text: 'A' } },

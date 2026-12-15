@@ -1,5 +1,5 @@
 import {
-  Audio, Bold, Bookmark, Callout, ClearFormat, Code, Column, ColumnList, Database, DatabaseComment, DatabaseRow, Divider, Embed, Equation,
+  Audio, Bold, Bookmark, Breadcrumb, Callout, ClearFormat, Code, Column, ColumnList, Database, DatabaseComment, DatabaseRow, Divider, Embed, Equation,
   File as FileTool, Header, Image as ImageTool, InlineCode, Italic, Link, List, Marker, Page, PageLink, Paragraph, Quote,
   Spacer, Strikethrough, SupSub, Table, TableOfContents, TabTool, TabsTool, Toggle, Underline, Video, defaultBlockTools,
 } from '../../../../src/tools';
@@ -33,6 +33,7 @@ export const BLOCK_CLASSES = {
   bookmark: Bookmark,
   page: Page,
   'page-link': PageLink,
+  breadcrumb: Breadcrumb,
 };
 
 export const INLINE_CLASSES = {

@@ -427,16 +427,41 @@ describe('tabs block', () => {
     await settle();
   };
 
+  /** Two tabs with no blocks: only those can be removed from an emptied name. */
+  const emptyTabs = (): OutputBlockData[] => [
+    { id: 'tabs', type: 'tabs', data: {}, content: ['t1', 't2'] },
+    { id: 't1', type: 'tab', data: { title: 'Do' }, parent: 'tabs', content: [] },
+    { id: 't2', type: 'tab', data: { title: 'Don’t' }, parent: 'tabs', content: [] },
+  ];
+
+  /** Rename the tab, clear its name, and press Backspace in the empty field. */
+  const removeByEmptyName = async (index: number): Promise<void> => {
+    const input = await renameInput(index);
+
+    if (input === null) {
+      throw new Error('no rename input');
+    }
+    input.value = '';
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true, cancelable: true }));
+    await settle();
+  };
+
   // Mac keyboards label Backspace "delete".
-  it.each(['Delete', 'Backspace'])('deletes the open tab and its content on %s, then focuses the tab that opens', async (key) => {
-    const instance = await boot(doc());
+  it.each(['Delete', 'Backspace'])('keeps a focused tab on %s: only an emptied name removes a tab', async (key) => {
+    const instance = await boot(emptyTabs());
 
     await pressOnPill(0, key);
 
-    const saved = await instance.save();
+    expect(byType(await instance.save(), 'tab').map(tab => tab.id)).toEqual(['t1', 't2']);
+    expect(pills().map(pill => pill.getAttribute('data-tab-id'))).toEqual(['t1', 't2']);
+  });
 
-    expect(byType(saved, 'tab').map(tab => tab.id)).toEqual(['t2']);
-    expect(saved.blocks.map(block => block.id)).not.toContain('p1');
+  it('removes an empty tab from its emptied name, then focuses the tab that opens', async () => {
+    const instance = await boot(emptyTabs());
+
+    await removeByEmptyName(0);
+
+    expect(byType(await instance.save(), 'tab').map(tab => tab.id)).toEqual(['t2']);
     expect(pills().map(pill => pill.getAttribute('data-tab-id'))).toEqual(['t2']);
     expect(pills()[0].getAttribute('aria-selected')).toBe('true');
     expect(pills()[0]).toHaveFocus();
@@ -466,23 +491,23 @@ describe('tabs block', () => {
     });
 
     it('hides the deleted tab\'s panel at once, so two panels never stack', async () => {
-      await boot(doc());
-      await pressOnPill(0, 'Delete');
+      await boot(emptyTabs());
+      await removeByEmptyName(0);
 
       expect(holderOf('t1').classList.contains('hidden')).toBe(true);
       expect(holderOf('t2').classList.contains('hidden')).toBe(false);
     });
 
     it('does not blur the opened tab\'s blocks in', async () => {
-      await boot(doc());
-      await pressOnPill(0, 'Delete');
+      await boot(emptyTabs());
+      await removeByEmptyName(0);
 
       expect(animations.filter(call => call.frames.some(frame => String(frame.filter ?? '').includes('blur')))).toEqual([]);
     });
 
     it('shows no keyboard focus ring on the tab that takes focus', async () => {
-      await boot(doc());
-      await pressOnPill(0, 'Delete');
+      await boot(emptyTabs());
+      await removeByEmptyName(0);
 
       expect(pills().find(pill => pill.getAttribute('data-tab-id') === 't2')).toHaveFocus();
       expect(document.documentElement.getAttribute('data-blok-modality')).toBe('pointer');
@@ -505,12 +530,12 @@ describe('tabs block', () => {
     });
 
     try {
-      const instance = await boot([{ id: 'p0', type: 'paragraph', data: { text: 'before' } }, ...doc()]);
+      const instance = await boot([{ id: 'p0', type: 'paragraph', data: { text: 'before' } }, ...emptyTabs()]);
 
       // The caret was last in a paragraph, so a block delete would put it back there.
       instance.caret.setToBlock('p0');
       await settle();
-      await pressOnPill(0, 'Delete');
+      await removeByEmptyName(0);
       await new Promise(resolve => {
         setTimeout(resolve, 100);
       });
@@ -524,14 +549,14 @@ describe('tabs block', () => {
     }
   });
 
-  it('deletes the whole block when Delete is pressed on its only tab', async () => {
+  it('deletes the whole block when its only tab is removed from an emptied name', async () => {
     const instance = await boot([
       { id: 'p0', type: 'paragraph', data: { text: 'before' } },
       { id: 'tabs', type: 'tabs', data: {}, content: ['t1'] },
       { id: 't1', type: 'tab', data: { title: 'Only' }, parent: 'tabs', content: [] },
     ]);
 
-    await pressOnPill(0, 'Delete');
+    await removeByEmptyName(0);
 
     expect((await instance.save()).blocks.map(block => block.id)).toEqual(['p0']);
   });

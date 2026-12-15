@@ -1,6 +1,6 @@
 import type { ChangedSet, TextRangeRef } from '../../../../types/agent';
 import type { AgentIdentity } from '../../../../types/api';
-import { highlightBlockArrival } from '../../utils/highlight-block-arrival';
+import { flashBlock } from '../../utils/flash-block';
 import { createAgentMarkerLayer } from '../collaboration/agent-marker-layer';
 import { placeAgent, type AgentTarget } from '../collaboration/agent-placement';
 import { agentColorFor, capPresenceName, isPresenceColor } from '../collaboration/presence';
@@ -40,7 +40,7 @@ export interface AgentPresence {
   stop(): void;
 }
 
-/** highlightBlockArrival forces a reflow per call, so a huge batch must not pulse every holder. */
+/** Each flash restyles its block, so a huge batch flashes only the first ones. */
 export const MAX_PULSES = 50;
 
 const pulse = (changed: ChangedSet, resolveHolder: (id: string) => HTMLElement | null): void => {
@@ -49,7 +49,7 @@ const pulse = (changed: ChangedSet, resolveHolder: (id: string) => HTMLElement |
     .map(resolveHolder)
     .filter((holder): holder is HTMLElement => holder !== null)
     .slice(0, MAX_PULSES)
-    .forEach(highlightBlockArrival);
+    .forEach(flashBlock);
 };
 
 /** User intent only. `scroll` is not here: the follow scroll fires it too. */

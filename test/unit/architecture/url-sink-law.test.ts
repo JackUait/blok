@@ -150,8 +150,6 @@ const EXEMPT_SINKS: Record<string, string> = {
     'SVG textPath href to a path id this renderer just made — a fixed "#" fragment cannot carry a scheme',
   'playground/icon-gallery.ts » url':
     'dev playground only: download anchor href is a blob: URL made by URL.createObjectURL two lines up',
-  'playground/page-host.ts » href':
-    'dev playground only: breadcrumb href comes from pagePath(), a fixed /editor path with an encodeURIComponent id',
   'playground/page-tree.ts » options.href(node.id)':
     'dev playground only: index.html passes pagePath(), a fixed /editor path with an encodeURIComponent id',
   'playground/slow-image-retry.ts » recoverUrl':

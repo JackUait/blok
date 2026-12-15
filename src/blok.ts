@@ -21,7 +21,6 @@ import {
   type ReadyStateSnapshot,
 } from './components/utils/ready-registry';
 import { decodeHashFragment, resolveHashTarget } from './components/utils/hash-target';
-import { highlightBlockArrival } from './components/utils/highlight-block-arrival';
 import { findHolder, holderProblem } from './components/modules/pageTitle/header-dom';
 import { releasePersistenceQueue } from './components/utils/persistence';
 import { destroy as destroyTooltip } from './components/utils/tooltip';
@@ -922,8 +921,8 @@ class Blok {
   }
 
   /**
-   * Scrolls the located hash target into view, selects it, highlights its
-   * arrival, and announces the navigation to assistive technology.
+   * Scrolls the located hash target into view, selects it, and announces the
+   * navigation to assistive technology. The selection is the only visual cue, as in Notion.
    * @param blok - Core instance
    * @param el - matched element: the block itself, or the heading carrying the anchor
    * @param blockId - id of the block that owns it, or null for a loose anchor
@@ -937,7 +936,6 @@ class Blok {
     if (blockId !== null) {
       Blok.selectBlockById(blok, blockId);
     }
-    highlightBlockArrival(el);
 
     const i18n = (blok.moduleInstances as Partial<BlokModules>).I18n;
 
@@ -1028,6 +1026,7 @@ export {
  * (columns, tables, whole documents) needs no hand-wired id arrays.
  */
 export { flattenTree } from './shared/flatten-tree';
+export { Breadcrumbs } from './components/breadcrumbs';
 
 /**
  * Single source of truth for the sanitize-allowlist composition. Editors and

@@ -4,7 +4,7 @@ import type { Block } from '../../block';
 import { DATA_ATTR } from '../../constants';
 import { announce } from '../../utils/announcer';
 import { getElementDirection, logicalSide } from '../../utils/direction';
-import { highlightBlockArrival } from '../../utils/highlight-block-arrival';
+import { flashBlock } from '../../utils/flash-block';
 import { hide as hideTooltip } from '../../utils/tooltip';
 
 import { addColumnToList, wrapInNewColumnList } from '../../../tools/column-drop';
@@ -36,6 +36,7 @@ import { carriesReadOnly, isBlockReadOnly } from '../../utils/read-only-blocks';
 import { overlayMountFor } from '../../utils/top-layer';
 import {
   areSourceRootsChildrenOf,
+  hasOwnDropIntoZone,
   isCollapsedToggleBlock,
   takesDropAsFirstChild,
 } from './utils/toggleState';
@@ -441,6 +442,8 @@ export class DragController extends Module {
       wrapper.setAttribute(DATA_ATTR.draggingMulti, 'true');
     }
 
+    this.stateMachine.getSourceBlocks()?.forEach(block => block.holder.setAttribute(DATA_ATTR.dragSource, ''));
+
     // Clear selection for single-block drags only
     if (blockCount === 1) {
       this.Blok.BlockSelection.clearSelection();
@@ -557,8 +560,10 @@ export class DragController extends Module {
       return;
     }
 
-    // Show drop indicator
-    dropTarget.block.holder.setAttribute('data-drop-indicator', dropTarget.edge);
+    // Show drop indicator. A drop into an empty container fills it, as Notion's drop onto a block does.
+    const dropsInto = dropTarget.edge === 'bottom' && dropTarget.parentId === dropTarget.block.id && hasOwnDropIntoZone(dropTarget.block);
+
+    dropTarget.block.holder.setAttribute('data-drop-indicator', dropsInto ? 'into' : dropTarget.edge);
     dropTarget.block.holder.style.setProperty('--drop-indicator-depth', String(dropTarget.depth));
 
     // Confine the indicator to the visible content box. The holder spans the
@@ -654,11 +659,7 @@ export class DragController extends Module {
     const room = Math.abs(blockEdge - obstacle);
     const sideOffset = parseFloat(getComputedStyle(block.holder).getPropertyValue('--blok-dnd-drop-indicator-side-offset')) || 0;
 
-    if (room / 2 >= sideOffset) {
-      return;
-    }
-
-    // The CSS pulls the bar out by the side offset; push it back so it lands at room / 2.
+    // The CSS pulls the bar out by the side offset; shift it so it lands at room / 2.
     const pushBack = sideOffset - room / 2;
 
     if (isLeft) {
@@ -993,13 +994,14 @@ export class DragController extends Module {
     };
 
     if (!targetBlock || !targetEdge) {
-      const locked = this.carriesLock;
-
       this.cleanup();
-      // The drag start cleared the selection; Notion leaves a locked database selected (notion-motion.md Round 68 §1).
-      if (locked) {
+      // A drop that moves nothing still leaves the dragged block selected, as in Notion.
+      // A single drag cleared the selection at its start; a multi drag kept it.
+      if (!sourceBlock.selected) {
         this.Blok.BlockSelection.selectBlock(sourceBlock);
       }
+      this.dropCaret();
+
       return;
     }
 
@@ -2092,15 +2094,9 @@ export class DragController extends Module {
          */
         this.Blok.BlockSelection.clearSelection();
         this.Blok.Caret.setToBlock(firstCopy, this.Blok.Caret.positions.END);
+        // The copy is not selected, so the plate shows for a moment to mark what appeared.
+        flashBlock(firstCopy.holder);
       }
-
-      /**
-       * Signal that the copy is "just added" with the blue arrival pulse (the
-       * same cue a hash-navigated block gets) — Notion highlights a freshly
-       * duplicated block. Landing the caret alone left no visible indication of
-       * what appeared.
-       */
-      highlightBlockArrival(firstCopy.holder);
 
       this.Blok.Toolbar.moveAndOpen(firstCopy);
     }
@@ -2184,6 +2180,7 @@ export class DragController extends Module {
     wrapper.removeAttribute(DATA_ATTR.dragging);
     wrapper.removeAttribute(DATA_ATTR.draggingMulti);
     wrapper.removeAttribute(DATA_ATTR.duplicating);
+    this.stateMachine.getSourceBlocks()?.forEach(block => block.holder.removeAttribute(DATA_ATTR.dragSource));
 
     if (this.boundHandlers) {
       document.removeEventListener('mousemove', this.boundHandlers.onMouseMove);

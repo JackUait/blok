@@ -186,10 +186,20 @@ The law applies to **tags and downstream parsing too**, not just attributes:
 - *Why no wrappers*: `hierarchy.setBlockParent` finds a holder's next sibling with `b.holder.parentElement === newContainer` and otherwise appends at the container's end, `mountChildBlocks` assumes the same, and `caret.ts` decides "same DOM container" by comparing sibling `holder.parentElement` by identity. A per-child wrapper corrupts reparent ordering and makes every sibling pair look cross-container.
 - This is what the framework adapters' declarative per-child channel is built on — `<BlockChildren childAttributes>` (React/Vue) and `ctx.mountChildren(host, childAttributes)` (Angular).
 
-**Block selection paint law**: a selected block shows ONE translucent tint drawn OVER it: `[data-blok-selected="true"] > [data-blok-element-content]::after` in `main.css`, and no second tint on a block inside a selected block. Never paint selection as a fill under a tool, and never re-tint a tool's own parts. A fill under a tool is hidden by the tool's own opaque surfaces (code card, callout, bookmark), and a fill on nested blocks stacks. Selection CSS may reach only the selected block's own tool, with `>` steps from the holder.
+**Block selection paint law**: a selected block shows ONE translucent plate drawn OVER it: the `::after` of its `[data-blok-element-content]`, in `main.css`, and no second plate on a block inside a selected block. Never paint selection as a fill under a tool, and never re-tint a tool's own parts. A fill under a tool is hidden by the tool's own opaque surfaces (code card, callout, bookmark), and a fill on nested blocks stacks. Selection CSS may reach only the selected block's own tool, with `>` steps from the holder.
+- **Box** (Notion's halo, USER 2026-12-15). The holder box 2px in on top and bottom; the content box 4px out on each side, so 6px past the text. A heading's plate covers its space above.
+- **List items and toggles**: an edge next to a list sibling is 1px in. Else 0px if the parent is a list item or toggle. Else 2px.
+- **Overlaps**: where a holder's margin pulls it over the holder above, both plates stop at the middle of the overlap.
+- **Flat children** (`data-blok-depth`): a selected parent and its children are one plate. The pieces meet with square corners, and each spans the parent's column. Delete and copy take the children too, so Escape or the handle on a parent paints them.
+- A table's plate is the grid a user sees. A line in a table cell keeps its own box.
+- Colour `--blok-selection`, `rgba(35,131,226,0.14)` in both themes. Corner: a flat 4.
+- **Motion**: fades in 200ms ease and out 200ms ease. A deselected block's content keeps `data-blok-plate="out"` for the fade, then drops it, so idle blocks have no layer. Reduced motion: no fade.
+- The marks come from `src/components/utils/block-neighbors.ts` (`data-blok-plate-*`, `data-blok-precedes`). Never pair holders with `+` or `~`.
 - `test/unit/architecture/selected-paint-own-block-law.test.ts` scans every stylesheet and TS class string.
+- `test/playwright/tests/ui/selection-plate-geometry-law.spec.ts` checks every plate's box to 0.5px, at the top level and in every container, plus list gaps, the flat-children join, clipping and the fade.
 - `test/playwright/tests/ui/selection-paint-matrix.spec.ts` checks pixels: every tool, at the top level and inside every container, light and dark, must show exactly one tint.
-- `test/unit/architecture/selection-paint-coverage-law.test.ts` fails when a new built-in tool is missing from that matrix's fixture table (`test/playwright/fixtures/selection-paint-fixtures.ts`).
+- `test/unit/architecture/selection-paint-coverage-law.test.ts` fails when a built-in tool, or an opt-in one `src/tools` exports, is missing from that matrix's fixture table (`test/playwright/fixtures/selection-paint-fixtures.ts`).
+- A flash is the plate shown for 750ms, then faded out. `flashBlock` (`src/components/utils/flash-block.ts`) sets `data-blok-flash` on the content element, like the plate marks, and the plate's own `::after` rule draws it, so a flash never gets a look of its own. A jump that selects shows only the selection, never a flash.
 
 ## Code Conventions
 
@@ -226,6 +236,30 @@ An icon is NEVER faded (USER, 2026-12-01). It is drawn in solid, full ink, in ev
 - Text next to an icon may be secondary. The icon is not.
 - One exception (USER, 2026-12-04): the find bar's icons are one solid gray, `--blok-find-icon`, the same in both themes. It is a solid colour, never an alpha. A disabled one is `--blok-text-tertiary`.
 
+### Highlight rules
+Every highlight on a block is one of these kinds, measured from Notion (USER, 2026-12-15). Each kind has one look. It holds for every block, now and in future. A block gets the look from core; it never paints its own.
+
+1. **Selection plate**: says "this block is selected". One blue plate over the block. Box, colour and motion are in the Block selection paint law above.
+2. **Flash**: says "look here" when a jump does not select. It is the plate, shown for 750ms (`flashBlock`). A jump that selects (a link to a block, `scrollToBlock`) shows only the selection. Undo shows nothing.
+3. **Lasso rectangle**: the plate's colour, a 1px clear border, square corners, drawn over the plates. The gutter hides while it runs.
+4. **Text selection**: `--blok-selection-inline`, `rgba(35,131,226,0.28)` in both themes. The fake selection a menu keeps is the same colour.
+5. **Hover**: see Hover below. A block never takes a hover paint; only its row-like parts do.
+6. **Drag**: the ghost is a clone at 0.4. The dragged blocks stay in place at full ink, with their plates hidden. The drop line is 4px of `rgba(35,131,226,0.43)` with a 2px notch in the page colour at its start. A drop into a block fills it with the plate's colour, square. After a drop the moved blocks are selected.
+7. **Rules for kinds Blok does not draw yet**, so a new feature starts from them: comments are yellow `rgb(255,203,0)` (rest 0.12 fill + 2px underline at 0.35; hovered or open 0.24 + solid underline; resolved nothing). A synced block shows a 2px `#f3ddcb` (dark `#53361f`) border, corner 6, only while the caret is in it. A table cell range is a 2px blue ring, corner 2, no fill.
+
+- Every value lives in a token in `src/styles/colors.css`. Never write a highlight colour by hand.
+- Notion's numbers and the evidence: `~/Packages/.blok-undo/highlight-lab/rules.md`. The playground's Design System → Highlights page shows each kind live.
+- A new block is not done until it is in the selection paint fixtures and the hover paint fixtures, and both specs are green.
+
+### Hover
+A block never takes a hover fill, shadow or outline (Notion). Hovering a block shows only its gutter (+ and ⋮⋮) and its own controls.
+
+- A part that acts like a row or button takes `--blok-item-hover-bg`: a page or page-link row, a file row, a contents row, a breadcrumb crumb, the toggle arrow, an unchecked to-do box.
+- A page mention takes `--blok-mention-hover-bg` plus a 3px spread of it. Date mentions, equations, inline code, list markers and plain links take no fill.
+- No focus ring on a block. An empty line shows its placeholder only while focused.
+- `test/playwright/tests/ui/hover-paint-law.spec.ts` hovers every tool. `test/unit/architecture/hover-paint-coverage-law.test.ts` fails when a block tool is missing from its registry (`test/playwright/fixtures/hover-paint-fixtures.ts`).
+- Kept on purpose: the toggle arrow tints when the pointer is anywhere on the title row (USER, 2026-08-19), and the spacer's dashed outline (exempt in the law).
+
 ### Hints show on hover only, after a delay
 A hint (tooltip) NEVER shows instantly. It shows only when the pointer hovers its trigger, and only after a delay. Focus never shows a hint, because a click focuses its target and the hint would pop up at once.
 
@@ -233,6 +267,7 @@ A hint (tooltip) NEVER shows instantly. It shows only when the pointer hovers it
 - `showReadout` skips the wait. Use it only for live feedback during a gesture, like the table's `3×4` size readout while dragging. Never use it for a hover hint.
 - Do not add a `focus`/`focusin` listener that shows a hint, and do not pass a `delay` below the minimum.
 - Hover cards with their own timer follow the same rule: the toolbox preview card (`src/components/ui/toolbox-preview.ts`) and the link hover card. No warm window. One exception (USER, 2026-10-07): an open toolbox preview card moves to the next row and swaps its drawing at once, and stays open over a section label; only its first open waits.
+- One exception (USER, 2026-12-14): the breadcrumb navigator (`src/components/breadcrumbs/navigator.ts`) is a menu, not a hint. As in Notion, a crumb's menu opens 115ms after hover, a row's children 110ms, and every card closes 200ms after the pointer leaves.
 - `test/unit/architecture/hint-delay-law.test.ts` enforces this. A new `showReadout` user goes in its `READOUT_USERS` with a reason.
 
 ### Menu geometry mantra
@@ -246,6 +281,7 @@ Every menu has the same bones: **4 · 12 · 40 · 28**. Measured from Notion's m
 6. **The search field** sits 12px from the card's top and sides and is 28px tall. Its text starts 6px inside it, at 18. A glyph, if any, takes that spot and the text follows it.
 7. **Boxes, not ink.** Line up boxes, not drawings: a label sits on the icon box's left edge, wherever the drawing inside starts. A "›" box ends on 12; its ink ends a few px short of a shortcut's text, and that is right.
 
+- One exception (USER, 2026-12-14): in the breadcrumb's "…" list, a nested page's row starts with Notion's "↳", so its icon sits on 38 and its label on 66.
 - The numbers live in one place: the `--blok-menu-*` tokens at the top of `src/styles/popover-animation.css`. Never write 4, 12, 28 or 40 by hand in a menu rule.
 - `test/playwright/tests/ui/menu-geometry-law.spec.ts` opens every menu and checks each number to 0.5px. `test/unit/architecture/menu-geometry-coverage-law.test.ts` fails when a file that builds a menu is not in that spec's registry (`test/playwright/fixtures/menu-geometry-surfaces.ts`, plus one file per area in `test/playwright/fixtures/menu-geometry/`). A new menu is not done until it is there and green. Its `PENDING` list is debt: register a menu and remove its line; never add one.
 

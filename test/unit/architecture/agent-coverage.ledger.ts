@@ -184,6 +184,7 @@ const UI_FILE_ROWS: Record<CapabilityId, Coverage> = {
   'ui-file:src/tools/spacer/index.ts': cmds(['block.update'], 'Drag writes spacer.height.'),
   'ui-file:src/tools/tab/index.ts': cmds(['block.update'], 'Tab title edit: tab.title.'),
   'ui-file:src/tools/table-of-contents/index.ts': exempt('view-only', 'Jumps to a heading; the document does not change.'),
+  'ui-file:src/tools/breadcrumb/index.ts': exempt('view-only', 'Opens a page on the trail; the document does not change.'),
   'ui-file:src/tools/table/table-add-controls.ts': cmds(['table.insertRows', 'table.insertColumns'], 'Add-row and add-column buttons and drag.'),
   'ui-file:src/tools/table/table-cell-blocks.ts': exempt('chrome', 'Routes clicks into the cell\'s child blocks; cell content is edited as ordinary blocks.'),
   'ui-file:src/tools/table/table-cell-selection.ts': cmds(['table.mergeCells', 'table.splitCell', 'table.clearCells', 'table.styleCells', 'table.fillCells'], 'Cell selection pill and Cmd+R / Cmd+D fill.'),

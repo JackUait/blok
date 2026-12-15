@@ -48,6 +48,7 @@ export { Embed } from './link/embed';
 export { Bookmark } from './link/bookmark';
 export { PageTool as Page } from './page';
 export { PageLink } from './page-link';
+export { BreadcrumbTool as Breadcrumb } from './breadcrumb';
 
 // Embed-registry lookup. The registry itself stays private — these two are the
 // whole contract a host needs to turn a stored legacy URL into exactly the

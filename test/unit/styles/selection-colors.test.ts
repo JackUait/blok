@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest';
+import { readMainCss } from './helpers/read-main-css';
+
+/**
+ * Notion's selection blues, the same in light and dark (measured 2026-12-15):
+ * block plate and lasso 0.14, text selection 0.28.
+ */
+
+const css = readMainCss();
+
+const declarations = (token: string): string[] =>
+  [...css.matchAll(new RegExp(`${token}:\\s*([^;]+);`, 'g'))].map((match) => match[1].trim());
+
+describe('selection colours follow Notion in both themes', () => {
+  it('paints the block plate at 0.14 in every theme', () => {
+    const values = declarations('--blok-selection');
+
+    expect(values.length).toBeGreaterThanOrEqual(3);
+    expect(new Set(values)).toEqual(new Set(['rgba(35, 131, 226, 0.14)']));
+  });
+
+  it('paints the lasso with the plate colour', () => {
+    const values = declarations('--blok-selection-highlight');
+
+    expect(values.length).toBeGreaterThanOrEqual(1);
+    expect(new Set(values)).toEqual(new Set(['var(--blok-selection)']));
+  });
+
+  it('paints text selection at 0.28 in every theme, unless the host asks for the native colour', () => {
+    const values = declarations('--blok-selection-inline').filter((value) => value !== 'Highlight');
+
+    expect(values.length).toBeGreaterThanOrEqual(3);
+    expect(new Set(values)).toEqual(new Set(['rgba(35, 131, 226, 0.28)']));
+  });
+});

@@ -74,7 +74,7 @@ export interface ApiSection {
     default: string;
     description: string;
   }[];
-  customType?: "quick-start" | "tutorial" | "concepts" | "how-to-custom-tool" | "tab-sync" | "embed-safety" | "dev-override-seam";
+  customType?: "quick-start" | "tutorial" | "concepts" | "how-to-custom-tool" | "tab-sync" | "embed-safety" | "dev-override-seam" | "accessibility";
   example?: string;
 }
 
@@ -5636,6 +5636,14 @@ function RowLabel({ saved }: { saved: OutputData }) {
     description:
       "A development seam every published entry ships with: how it works, why it's safe, and how to remove it from your bundle.",
     customType: "dev-override-seam",
+  },
+  {
+    id: "accessibility",
+    badge: "Guide",
+    title: "Accessibility",
+    description:
+      "How Blok works with a keyboard and a screen reader, what you can change, and what is still missing.",
+    customType: "accessibility",
   },
 ];
 

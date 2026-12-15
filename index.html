@@ -729,6 +729,19 @@
     .gg-table td { padding: 6px 8px; border-bottom: 1px solid var(--pg-line); }
     .gg-num { font-variant-numeric: tabular-nums; width: 64px; }
     .gg-token { white-space: nowrap; font-family: var(--blok-font-mono, ui-monospace, monospace); font-size: 12px; color: var(--pg-muted); }
+    /* Highlights page (highlight-gallery.ts): reuses the Spacing page's .gg look. */
+    .hg-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .hg-btn { font: inherit; font-size: 14px; height: 32px; padding: 0 12px; border: 1px solid var(--pg-line-strong); border-radius: var(--blok-radius-control); background: transparent; color: inherit; cursor: pointer; }
+    .hg-btn:hover { background: var(--blok-item-hover-bg); }
+    .hg-readout { font-size: 13px; line-height: 1.5; color: var(--pg-muted); margin: 12px 0; }
+    .hg-table { margin-top: 12px; }
+    .hg-marks { position: absolute; inset: 0; pointer-events: none; }
+    .hg-mark { position: absolute; box-sizing: border-box; outline: 1px dashed var(--gg-band-line); }
+    .hg-mark__px { position: absolute; right: -64px; top: 50%; transform: translateY(-50%); font-size: 11px; font-weight: 600; color: var(--gg-band-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .hg-swatches { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+    .hg-swatch { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; }
+    .hg-swatch__chip { width: 20px; height: 20px; flex-shrink: 0; box-shadow: inset 0 0 0 1px var(--pg-line-strong); }
+    .hg-ghost-slot { margin-top: 12px; }
     .dark-mode .gg { --pg-ink: #ffffff; --pg-muted: #a8a8a8; --pg-line: #2f2f2f; --pg-line-strong: #3d3d3d; --gg-band: rgba(235, 87, 87, 0.2); --gg-band-ink: #ff8a8a; }
 
     /* Colors page (color-gallery.ts). Swatch paints are inline styles on the swatch itself. */
@@ -1774,6 +1787,7 @@
         <a class="pg-ds-tab" role="tab" aria-selected="false" href="/design-system/colors" data-section="colors" aria-controls="tab-colors"><span class="pg-ds-tab__icon" data-icon="IconPaintRoller16" aria-hidden="true"></span>Colors</a>
         <a class="pg-ds-tab" role="tab" aria-selected="false" href="/design-system/rounding" data-section="rounding" aria-controls="tab-rounding"><span class="pg-ds-tab__icon" data-icon="IconRoundedRectangle16" aria-hidden="true"></span>Rounding</a>
         <a class="pg-ds-tab" role="tab" aria-selected="false" href="/design-system/spacing" data-section="spacing" aria-controls="tab-spacing"><span class="pg-ds-tab__icon" data-icon="IconSpacer16" aria-hidden="true"></span>Spacing</a>
+        <a class="pg-ds-tab" role="tab" aria-selected="false" href="/design-system/highlights" data-section="highlights" aria-controls="tab-highlights"><span class="pg-ds-tab__icon" data-icon="IconHighlighter16" aria-hidden="true"></span>Highlights</a>
         <a class="pg-ds-tab" role="tab" aria-selected="false" href="/design-system/previews" data-section="previews" aria-controls="tab-previews"><span class="pg-ds-tab__icon" data-icon="IconPreview16" aria-hidden="true"></span>Previews</a>
         <a class="pg-ds-tab" role="tab" aria-selected="false" href="/design-system/menus" data-section="menus" aria-controls="tab-menus"><span class="pg-ds-tab__icon" data-icon="IconMenu16" aria-hidden="true"></span>Menus</a>
         <a class="pg-ds-tab" role="tab" aria-selected="false" href="/design-system/mascots" data-section="mascots" aria-controls="tab-mascots"><span class="pg-ds-tab__icon" data-icon="IconEmojiSmile16" aria-hidden="true"></span>Mascots</a>
@@ -1797,6 +1811,11 @@
       <!-- Spacing tab: the block gap rules on real blocks (gap-gallery.ts) -->
       <div id="tab-spacing" class="hidden" role="tabpanel">
         <div class="pg-sheet gap-gallery max-md:px-5" id="gap-gallery"></div>
+      </div>
+
+      <!-- Highlights tab: every highlight rule on real blocks (highlight-gallery.ts) -->
+      <div id="tab-highlights" class="hidden" role="tabpanel">
+        <div class="pg-sheet highlight-gallery max-md:px-5" id="highlight-gallery"></div>
       </div>
 
       <!-- Previews tab: every toolbox hover card, laid out in place -->
@@ -1953,7 +1972,7 @@
     // `data-blok-tool` on its blocks — an unscoped import would double-style the
     // editor. Scoping keeps the sheet affecting only the Blok View render.
     import viewCssText from './view.css?raw';
-    import { Paragraph, Header, List, Table, Toggle, Callout, Database, DatabaseRow, DatabaseComment, Divider, Spacer, TableOfContents, Quote, Code, Image, File as FileBlock, Video, Audio, ColumnList, Column, TabsTool, TabTool, Embed, Bookmark, Page, PageLink, Bold, Italic, Link, Marker, Underline, Strikethrough, InlineCode, Equation, ClearFormat, SupSub, Annotation } from './src/tools/index.ts';
+    import { Paragraph, Header, List, Table, Toggle, Callout, Database, DatabaseRow, DatabaseComment, Divider, Spacer, TableOfContents, Quote, Code, Image, File as FileBlock, Video, Audio, ColumnList, Column, TabsTool, TabTool, Embed, Bookmark, Page, PageLink, Breadcrumb, Bold, Italic, Link, Marker, Underline, Strikethrough, InlineCode, Equation, ClearFormat, SupSub, Annotation } from './src/tools/index.ts';
     import * as Icons from './src/components/icons/index.ts';
     import { ALL_LOCALE_CODES, getDirection } from './src/components/i18n/locales/index.ts';
     import { LOCALE_STORAGE_KEY, startLocale } from './src/playground/playground-locale.ts';
@@ -1962,6 +1981,7 @@
     import { renderGapGallery } from './src/playground/gap-gallery.ts';
     import { renderColorGallery } from './src/playground/color-gallery.ts';
     import colorRamps from './src/playground/color-ramps.json';
+    import { renderHighlightGallery } from './src/playground/highlight-gallery.ts';
     import { renderPreviewGallery } from './src/playground/preview-gallery.ts';
     import { renderMenuGallery } from './src/playground/menu-gallery.ts';
     import { renderMascotGallery } from './src/playground/mascot-gallery.ts';
@@ -1977,7 +1997,7 @@
     import { PRESENCE_GLYPH_GROUP, PRESENCE_GLYPH_ICONS } from './src/playground/presence-glyph-icons.ts';
     import { buildPresenceFace } from './src/playground/presence-face.ts';
     import { renderBlockStatesGallery } from './src/playground/block-states-gallery.ts';
-    import { PAGES_STORAGE_KEY, ROOT_STORAGE_KEY, PageRegistry, PointerWatch, createHostPage, alignPageHeader, hasPointer, pointerBlock, keepPageHeaderAligned, SEED_PAGES, pageIdFromPath, holdPageHeight, pagePath, renderPageHeader, runPageTransition, PAGE_CONTENT_WAIT_MS, flashArrivalRow, pageNavMorphs, waitForPageContent } from './src/playground/page-host.ts';
+    import { PAGES_STORAGE_KEY, ROOT_STORAGE_KEY, PageRegistry, PointerWatch, createHostPage, alignPageHeader, hasPointer, pointerBlock, keepPageHeaderAligned, SEED_PAGES, pageIdFromPath, holdPageHeight, pagePath, renderPageHeader, PAGE_CONTENT_WAIT_MS, flashArrivalRow, waitForPageContent } from './src/playground/page-host.ts';
     import { applyFontScale, buildFontScaleConfig } from './src/playground/font-scale.ts';
     import { mountPageTree } from './src/playground/page-tree.ts';
     import { playgroundModel, playgroundWebTools } from './src/playground/ai-model.ts';
@@ -2210,6 +2230,7 @@
           ...(remotePages !== null ? remotePages.pageTool(pageId) : {
             resolve: (id) => pages.info(id),
             subscribe: (id, onChange) => pages.subscribe(id, onChange),
+
             databasePages: true,
             // "@" offers New page: createHostPage stores the title and parent.
             createFromMention: true,
@@ -2227,6 +2248,26 @@
       };
       // Same config as page: "/" Link to page reads search from page-link's own config.
       if (state.tools.page) tools['page-link'] = { class: PageLink, config: tools.page.config };
+      // The Breadcrumb block: the root document, then the pages down to this one. The root has no
+      // page id, so it travels as ROOT_CRUMB and turns back into null for href and open.
+      if (state.tools.page) {
+        const ROOT_CRUMB = '__playground-root__';
+        const real = (id) => (id === ROOT_CRUMB ? null : id);
+        const crumb = (id, title, icon) => ({ pageId: id, title, ...(icon !== undefined && { icon: { type: 'emoji', value: icon } }) });
+
+        tools.breadcrumb = {
+          class: Breadcrumb,
+          config: {
+            ...tools.page.config,
+            trail: () => [
+              crumb(ROOT_CRUMB, pages.root().title, pages.root().icon),
+              ...(pageId === null ? [] : pages.trail(pageId).map((entry) => crumb(entry.id, entry.title, entry.icon))),
+            ],
+            href: (id) => pagePath(real(id), window.location.search),
+            open: (id) => setTimeout(() => goToPage(real(id), { top: true }), 0),
+          },
+        };
+      }
 
       const collaboration = collaborationConfig(pageId);
       // ?slowLoad=<ms> holds the document back to show the boot skeleton.
@@ -2443,7 +2484,7 @@
         pages,
         search: window.location.search,
         readOnly: state.readOnly,
-        navigate: (id, link) => goToPage(id, { from: link }),
+        navigate: (id) => goToPage(id, { top: true }),
         restore: (id) => restorePage(id),
         purge: (id) => goToPage(pages.purge(id)),
       });
@@ -2542,11 +2583,10 @@
 
     /**
      * Shows a page (null = root). `push: false` is for popstate, where the
-     * browser already moved the URL. `from` is a clicked link outside the
-     * editor (page tree, crumb, tab): the page grows out of it, since its
-     * row in the editor may be anywhere or off screen.
+     * browser already moved the URL.
      */
-    function goToPage(pageId, { push = true, from: opener } = {}) {
+    // `top`: a page opened from a breadcrumb starts at its top; browser back and forward keep their spot.
+    function goToPage(pageId, { push = true, top = false } = {}) {
       return queueEditorWork(async () => {
         if (pageId !== null && !pages.has(pageId)) pages.reload();
         if (pageId !== null && !pages.has(pageId)) return;
@@ -2560,36 +2600,24 @@
         }
 
         const from = editorPageId;
-        // Up the tree (breadcrumbs, browser back) slides the other way.
-        // A page deleted for good goes up to its parent, so it slides back too.
+        // Up the tree (breadcrumbs, browser back, a page deleted for good) restores the parent's scroll.
         const back = from !== null && (target === null || !pages.has(from) || pages.trail(from).some((page) => page.id === target));
 
         scrollByPage.set(from, { y: window.scrollY, height: document.body.getBoundingClientRect().height });
         await snapshotEditor();
         currentPageId = target;
-        const box = opener?.getBoundingClientRect();
-        const origin = box === undefined ? undefined : { x: box.left + box.width / 2, y: box.top + box.height / 2 };
-
-        await runPageTransition(async () => {
-          // The transition paints its loading state, so a page that arrives in time never shows a skeleton.
-          await swapEditor({ loader: { delay: PAGE_CONTENT_WAIT_MS } });
-          // The new snapshot must be the real page, not an empty editor.
-          await waitForPageContent(document.getElementById('blok'), PAGE_CONTENT_WAIT_MS);
-          renderHeader();
-          const saved = back ? scrollByPage.get(target) : undefined;
-          // The page's blocks may still be loading; without the hold the offset clamps to the empty page.
-          if (saved !== undefined) holdPageHeight(saved.height);
-          window.scrollTo(0, saved?.y ?? 0);
-          // A brand-new page starts at its title, like Notion.
-          if (target !== null && pages.get(target)?.title === '' && !state.readOnly) {
-            blok.title.focus();
-          }
-        }, {
-          direction: back ? 'back' : 'forward',
-          ...(origin === undefined
-            ? pageNavMorphs({ back, from, target, parentOf: (id) => pages.get(id)?.parentId })
-            : { from: null, to: null, origin }),
-        });
+        // A page that loads in time never shows a skeleton.
+        await swapEditor({ loader: { delay: PAGE_CONTENT_WAIT_MS } });
+        await waitForPageContent(document.getElementById('blok'), PAGE_CONTENT_WAIT_MS);
+        renderHeader();
+        const saved = back && !top ? scrollByPage.get(target) : undefined;
+        // The page's blocks may still be loading; without the hold the offset clamps to the empty page.
+        if (saved !== undefined) holdPageHeight(saved.height);
+        window.scrollTo(0, saved?.y ?? 0);
+        // A brand-new page starts at its title, like Notion.
+        if (target !== null && pages.get(target)?.title === '' && !state.readOnly) {
+          blok.title.focus();
+        }
         if (back && from !== null) flashArrivalRow(from);
       });
     }
@@ -2643,7 +2671,7 @@
       blocksOf: pageBlocksOf,
       currentPageId: () => currentPageId,
       href: (id) => pagePath(id, window.location.search),
-      navigate: (id, link) => goToPage(id, { from: link }),
+      navigate: (id) => goToPage(id),
       tabHost: document.getElementById('pg-pages-slot'),
       // One block at a time: both open in the same place.
       onOpen: () => closeSettingsPanel(),
@@ -2701,6 +2729,7 @@
     let mascotGalleryMounted = false;
     let gapGalleryHandle = null;
     let colorGalleryMounted = false;
+    let highlightGalleryHandle = null;
 
     const designPage = document.getElementById('tab-design-system');
     const sectionTabs = designPage.querySelectorAll('.pg-ds-nav [role="tab"]');
@@ -2783,6 +2812,26 @@
         }
       }
 
+      // Real editors, made only when the page is first opened. The mount resolves the editor: the page drives its API.
+      if (page === 'highlights') {
+        if (highlightGalleryHandle === null) {
+          highlightGalleryHandle = { refresh: () => {} };
+          queueMicrotask(() => { highlightGalleryHandle = renderHighlightGallery({
+            container: document.getElementById('highlight-gallery'),
+            mount: (holder, blocks, options = { readOnly: true }) => {
+              mountStateSegment(holder, { blocks, readOnly: options.readOnly });
+              const instance = blockStatesInstances[blockStatesInstances.length - 1];
+              return instance.isReady.then(() => {
+                blocks.filter((block) => block.data?.isOpen === true).forEach((block) => instance.blocks.getById(block.id)?.call('expand'));
+                return instance;
+              });
+            },
+          }); });
+        } else {
+          requestAnimationFrame(() => highlightGalleryHandle.refresh());
+        }
+      }
+
       if (page === 'block-states') {
         if (!blockStatesInitialized) {
           blockStatesInitialized = true;
@@ -2800,7 +2849,7 @@
         if (page === 'editor') {
           // The Editor tab leads home, to the root document.
           navigateTo(page, '');
-          goToPage(null, { from: tab });
+          goToPage(null);
           return;
         }
         if (page === 'design-system') {
@@ -2822,7 +2871,7 @@
     });
 
     // goToPage restores each page's scroll; the browser's own restore would
-    // scroll the page being left before the transition snapshots it.
+    // scroll the page being left before goToPage saves its offset.
     history.scrollRestoration = 'manual';
     window.addEventListener('popstate', () => {
       const { page, subpath, section, canonical } = parseRoute(window.location.pathname);
@@ -3436,10 +3485,10 @@
      */
     const iconGroups = {
       'Ask AI skills': ['IconAskAiSummarize20', 'IconAskAiActionItems20', 'IconAskAiProofread20', 'IconAskAiContinue20', 'IconAskAiImprove20', 'IconAskAiShorter20', 'IconAskAiLonger20', 'IconAskAiSimplify20', 'IconAskAiExplain20'],
-      'UI & Navigation': ['IconCheck20', 'IconMoveTo20', 'IconWand20', 'IconRose20', 'IconCross20', 'IconCrossSmall20', 'IconClearContents20', 'IconClearContentsFilled20', 'IconTableGripDots20', 'IconTableCellMenuDots20', 'IconMenu20', 'IconRowGrip20', 'IconPlus20', 'IconBlockAdd20', 'IconBlockHandle20', 'IconMinus20', 'IconChevronLeft20', 'IconChevronRight20', 'IconDisclosure20', 'IconChevronDoubleRight20', 'IconChevronDown20', 'IconChevronUpDown20', 'IconSearch20', 'IconFilter20', 'IconSort20', 'IconBolt20', 'IconSigma20', 'IconArrowUp20', 'IconArrowUpSmall20', 'IconArrowDownLine20', 'IconUndo20', 'IconUTurnLeft20'],
+      'UI & Navigation': ['IconCheck20', 'IconMoveTo20', 'IconWand20', 'IconRose20', 'IconCross20', 'IconCrossSmall20', 'IconClearContents20', 'IconClearContentsFilled20', 'IconTableGripDots20', 'IconTableCellMenuDots20', 'IconMenu20', 'IconRowGrip20', 'IconPlus20', 'IconBlockAdd20', 'IconBlockHandle20', 'IconMinus20', 'IconChevronLeft20', 'IconChevronRight20', 'IconDisclosure20', 'IconChevronDoubleRight20', 'IconChevronDown20', 'IconChevronUpDown20', 'IconSearch20', 'IconFilter20', 'IconSort20', 'IconBolt20', 'IconSigma20', 'IconArrowUp20', 'IconArrowUpSmall20', 'IconArrowDownLine20', 'IconUndo20', 'IconUTurnLeft20', 'IconArrowTurnDownRight20'],
       'Inline Formatting': ['IconBold20', 'IconItalic20', 'IconUnderline20', 'IconStrikethrough20', 'IconClearFormat20', 'IconLink20', 'IconBookmark20', 'IconLinkExternal20', 'IconEquation20', 'IconSuperscript20', 'IconSubscript20', 'IconAnnotation20', 'IconReplace20', 'IconReplaceLoop20', 'IconGlobe20', 'IconMail20', 'IconHash20', 'IconReturn20', 'IconCode20'],
       'Headings': ['IconH120', 'IconH220', 'IconH320', 'IconH420', 'IconH520', 'IconH620'],
-      'Block Tools': ['IconText20', 'IconPageLink20', 'IconListBulleted20', 'IconListNumbered20', 'IconListChecklist20', 'IconTable20', 'IconToggleList20', 'IconCallout20', 'IconDatabase20', 'IconBoard20', 'IconViewBoard20', 'IconGallery20', 'IconViewDashboard20', 'IconSelect20', 'IconSpacer20', 'IconTableOfContents20', 'IconQuote20', 'IconCodeBlock20', 'IconColumns20', 'IconTabs20', 'IconTabsSide20', 'IconCalendar20', 'IconTimeline20', 'IconPage20', 'IconPageEmpty20', 'IconViewFeed20', 'IconViewCalendar20', 'IconViewTimeline20', 'IconViewForm20', 'IconForm20', 'IconDatabaseInline20', 'IconDatabaseLinked20', 'IconFolderQuestion20', 'IconTemplates20'],
+      'Block Tools': ['IconText20', 'IconPageLink20', 'IconListBulleted20', 'IconListNumbered20', 'IconListChecklist20', 'IconTable20', 'IconToggleList20', 'IconCallout20', 'IconDatabase20', 'IconBoard20', 'IconViewBoard20', 'IconGallery20', 'IconViewDashboard20', 'IconSelect20', 'IconSpacer20', 'IconTableOfContents20', 'IconQuote20', 'IconCodeBlock20', 'IconColumns20', 'IconTabs20', 'IconTabsSide20', 'IconCalendar20', 'IconTimeline20', 'IconPage20', 'IconPageEmpty20', 'IconBreadcrumb20', 'IconViewFeed20', 'IconViewCalendar20', 'IconViewTimeline20', 'IconViewForm20', 'IconForm20', 'IconDatabaseInline20', 'IconDatabaseLinked20', 'IconFolderQuestion20', 'IconTemplates20'],
       'Database Properties': ['IconLetterCase20', 'IconTextLines20', 'IconHash20', 'IconSelectCircle20', 'IconListBulleted20', 'IconStatusCircle20', 'IconCalendar20', 'IconPeople20', 'IconPaperclip20', 'IconCheckbox20', 'IconLink20', 'IconPhone20', 'IconAt20', 'IconClock20', 'IconUserCircle20', 'IconCursorButton20', 'IconNumero20'],
       'Database Templates': ['IconTicket20', 'IconCurrency20', 'IconCreditCard20', 'IconPaintBrush20', 'IconPackage20', 'IconFanDeck20'],
       'Media': ['IconImage20', 'IconImageBroken20', 'IconUploadFailed20', 'IconAlignLeft20', 'IconAlignCenter20', 'IconAlignRight20', 'IconCaption20', 'IconSliders20', 'IconRotateLeft20', 'IconFlipHorizontal20', 'IconExpandFullscreen20', 'IconCollapseFullscreen20', 'IconPlayerPlay20', 'IconPlayerPause20', 'IconPlayerBackward20', 'IconPlayerForward20', 'IconPlayerVolume20', 'IconPlayerVolumeMute20', 'IconPlayerSettings20', 'IconPlayerSpeed20', 'IconPlayerLoop20', 'IconPlayerPip20', 'IconPlayerTheater20', 'IconDownload20', 'IconUpload20'],

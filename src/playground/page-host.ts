@@ -1,11 +1,11 @@
 import type { OutputBlockData, OutputData } from '../../types';
 import type { PageInfo, PageSearchResult } from '../../types/tools/page';
 import seedPages from '../../playground-pages.json';
+import { Breadcrumbs } from '../components/breadcrumbs';
 
 /**
  * The playground's own "host app" for page blocks. Blok only links to pages;
- * this file keeps them: a registry in localStorage, routes, the page header,
- * and the transition between pages.
+ * this file keeps them: a registry in localStorage, routes and the page header.
  */
 
 export interface PageRecord {
@@ -213,10 +213,15 @@ export class PageRegistry {
       .flatMap((pageId) => {
         const info = this.info(pageId);
 
-        return info === null ? [] : [{ pageId, ...info }];
+        return info === null ? [] : [{ pageId, ...info, hasChildren: this.hasChildren(pageId) }];
       });
 
     return Promise.resolve(hits);
+  }
+
+  /** Whether a page outside Trash sits under `pageId`: the breadcrumb navigator gives its row a "›". */
+  public hasChildren(pageId: string): boolean {
+    return Object.values(this.pages).some((page) => page.parentId === pageId && page.trashed !== true);
   }
 
   /** `document`: the starting content the page tool sent, e.g. a full-page database. */
@@ -618,36 +623,18 @@ export const pageLinkSelector = (pageId: string, part = 'page-title'): string =>
  */
 const takeRadiusRoles = (el: HTMLElement): void => el.setAttribute('data-blok-interface', 'page-header');
 
-const isPlainClick = (event: MouseEvent): boolean =>
-  event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+/** The root document has no page id; the bar carries it under this one. */
+const ROOT_CRUMB = '__playground-root__';
+const realId = (pageId: string): string | null => (pageId === ROOT_CRUMB ? null : pageId);
 
-const crumb = (label: string, icon: string | undefined, href: string | null): HTMLElement => {
-  const el = document.createElement(href === null ? 'span' : 'a');
+/** Each header keeps one bar, so a redraw closes the old bar's menus. */
+const headerBars = new WeakMap<HTMLElement, Breadcrumbs>();
 
-  el.className = 'pg-crumb';
-  takeRadiusRoles(el);
-  if (href === null) {
-    el.setAttribute('aria-current', 'page');
-  } else {
-    el.setAttribute('href', href);
-  }
-  if (icon !== undefined) {
-    const glyph = document.createElement('span');
-
-    glyph.className = 'pg-crumb-icon';
-    glyph.setAttribute('aria-hidden', 'true');
-    glyph.textContent = icon;
-    el.append(glyph);
-  }
-
-  const text = document.createElement('span');
-
-  text.className = 'pg-crumb-text';
-  text.textContent = label;
-  el.append(text);
-
-  return el;
-};
+const crumbOf = (pageId: string, title: string | undefined, icon: string | undefined): PageSearchResult => ({
+  pageId,
+  title: untitled(title ?? ''),
+  ...(icon !== undefined && { icon: { type: 'emoji' as const, value: icon } }),
+});
 
 /**
  * Draws the breadcrumbs and Trash banner of the page being shown. Hidden for
@@ -666,53 +653,33 @@ export const renderPageHeader = (host: HTMLElement, options: PageHeaderOptions):
 
   host.toggleAttribute('hidden', false);
 
-  const nav = document.createElement('nav');
-  const list = document.createElement('ol');
-
-  nav.className = 'pg-crumbs';
-  nav.setAttribute('aria-label', 'Breadcrumb');
-
   const root = pages.root();
   const trail = pageId === null ? [] : pages.trail(pageId);
-  const items: Array<{ id: string | null; el: HTMLElement }> = [
-    { id: null, el: crumb(untitled(root.title), root.icon, pageId === null ? null : pagePath(null, search)) },
-    ...trail.map((entry) => ({
-      id: entry.id,
-      el: crumb(untitled(entry.title), entry.icon, entry.id === pageId ? null : pagePath(entry.id, search)),
-    })),
-  ];
+  const holder = document.createElement('div');
 
-  items.forEach(({ id, el }, index) => {
-    const li = document.createElement('li');
-
-    if (index > 0) {
-      const sep = document.createElement('span');
-
-      sep.className = 'pg-crumb-sep';
-      sep.setAttribute('aria-hidden', 'true');
-      sep.textContent = '/';
-      li.append(sep);
-    }
-    if (el instanceof HTMLAnchorElement) {
-      el.addEventListener('click', (event) => {
-        if (!isPlainClick(event)) {
-          return;
-        }
-        event.preventDefault();
-        options.navigate(id, el);
-      });
-    }
-    li.append(el);
-    list.append(li);
+  holder.className = 'pg-crumbs';
+  headerBars.get(host)?.destroy();
+  headerBars.delete(host);
+  // The Breadcrumbs bar Blok ships, as a host wires it: hover a crumb for its sibling pages.
+  const bar = new Breadcrumbs({
+    holder,
+    trail: [crumbOf(ROOT_CRUMB, root.title, root.icon), ...trail.map((entry) => crumbOf(entry.id, entry.title, entry.icon))],
+    pages: {
+      // The home crumb lists the top-level pages, as Notion's top crumb lists the top level.
+      // Under the root crumb (parentId ROOT_CRUMB) realId gives null too: the same list.
+      children: (parentId) => pages.children(parentId === null ? null : realId(parentId)),
+      href: (id) => pagePath(realId(id), search),
+      open: (id, ctx) => options.navigate(realId(id), ctx.event?.currentTarget instanceof HTMLElement ? ctx.event.currentTarget : holder),
+    },
+    label: untitled(root.title),
   });
-  nav.append(list);
+
+  headerBars.set(host, bar);
 
   const trashed = pageId === null ? null : pages.trashedIn(pageId);
   const banner = pageId === null || trashed === null ? [] : [trashBanner(trashed, pageId, options)];
 
-  const crumbs = pageId === null ? [] : [nav];
-
-  host.replaceChildren(...banner, ...crumbs);
+  host.replaceChildren(...banner, holder);
 };
 
 const trashBanner = (trashed: PageRecord & { id: string }, pageId: string, options: PageHeaderOptions): HTMLElement => {
@@ -748,91 +715,7 @@ const trashBanner = (trashed: PageRecord & { id: string }, pageId: string, optio
   return banner;
 };
 
-/* ------------------------------------------------------------ transition */
-
-/** The elements of one page end that morph into the other end's. */
-export interface PageMorph {
-  title: string;
-  icon: string;
-}
-
-/** Blok's header. Never `page-header-add-icon`: a page with no icon morphs no icon. */
-export const PAGE_HEADER_MORPH: PageMorph = {
-  title: '[data-blok-testid="page-header-title"]',
-  icon: '[data-blok-testid="page-header-icon"]',
-};
-
-/** The page block for `pageId`, as the parent page renders it. */
-export const pageLinkMorph = (pageId: string): PageMorph => ({
-  title: pageLinkSelector(pageId),
-  icon: pageLinkSelector(pageId, 'page-icon'),
-});
-
-export interface PageTransitionOptions {
-  direction: 'forward' | 'back';
-  /** The page being left. */
-  from: PageMorph | null;
-  to: PageMorph | null;
-  /**
-   * Viewport point of a link outside the editor (the page tree, a crumb).
-   * The new page then grows out of it instead of morphing parts.
-   */
-  origin?: { x: number; y: number };
-}
-
-/*
- * Two elements with one name make the browser skip the whole transition, and
- * a page can be linked twice, so a part that matches more than once stays unnamed.
- */
-const morphRules = (morph: PageMorph | null): string => {
-  if (morph === null) {
-    return '';
-  }
-
-  return (['title', 'icon'] as const)
-    .filter((part) => document.querySelectorAll(morph[part]).length === 1)
-    .map((part) => `${morph[part]} { view-transition-name: pg-page-${part}; }`)
-    .join('\n');
-};
-
-/*
- * The leaving and arriving bodies get different names. One shared name would
- * animate the body's box from the old scroll offset to the new one, sliding
- * the page by the whole scroll distance.
- */
-const bodyRule = (side: 'out' | 'in'): string => `#tab-editor { view-transition-name: pg-page-${side}; }`;
-
-/*
- * A body snapshot is as tall as the whole page, so scaling it around its own
- * middle would slide what is on screen. Scale around the viewport's middle.
- */
-const setBodyOrigin = (side: 'out' | 'in'): void => {
-  const top = document.getElementById('tab-editor')?.getBoundingClientRect().top ?? 0;
-
-  document.documentElement.style.setProperty(`--pg-page-${side}-origin`, `50% ${Math.round(window.innerHeight / 2 - top)}px`);
-};
-
-/*
- * Body snapshots span the whole page, so the click point is set against each
- * body's own box: before the swap for the old one, after the scroll restore
- * for the new one.
- */
-const setPortalPoint = (side: 'out' | 'in', origin: { x: number; y: number }): void => {
-  const box = document.getElementById('tab-editor')?.getBoundingClientRect();
-
-  document.documentElement.style.setProperty(
-    `--pg-portal-${side}`,
-    `${Math.round(origin.x - (box?.left ?? 0))}px ${Math.round(origin.y - (box?.top ?? 0))}px`
-  );
-};
-
-/* The reveal must reach the farthest corner of the screen from the click. */
-const portalReach = (origin: { x: number; y: number }): string => {
-  const dx = Math.max(origin.x, window.innerWidth - origin.x);
-  const dy = Math.max(origin.y, window.innerHeight - origin.y);
-
-  return `${Math.ceil(Math.hypot(dx, dy))}px`;
-};
+/* ------------------------------------------------------------ page switch */
 
 /* A page that came back shorter (a peer deleted blocks) must not keep a blank tail forever. */
 const HOLD_LIMIT_MS = 4000;
@@ -859,22 +742,17 @@ export const holdPageHeight = (height: number): void => {
   watch.observe(document.body);
 };
 
-/*
- * Must stay under Chrome's 4s update-callback abort. Navigation swaps also pass
- * it as the loader delay, so a page that loads in time never paints a skeleton.
- */
+/* Navigation swaps pass it as the loader delay, so a page that loads in time never paints a skeleton. */
 export const PAGE_CONTENT_WAIT_MS = 1200;
 
 /**
  * Resolves once the editor in `holder` shows its blocks and the loading
- * skeleton has let go, or at `limitMs`. Inside a transition's update this
- * makes the new snapshot the real page, and keeps the heavy first render
- * off the animation's main thread.
+ * skeleton has let go, or at `limitMs`, so a restored scroll offset lands on
+ * the real page, not an empty editor.
  */
 export const waitForPageContent = (holder: HTMLElement, limitMs: number): Promise<void> => new Promise((resolve) => {
   const ready = (): boolean => holder.querySelector('[data-blok-element]') !== null && holder.querySelector('[data-blok-loading]') === null;
 
-  // No frame yield here: rAF never fires while a transition's update is pending.
   if (ready()) {
     resolve();
 
@@ -897,28 +775,6 @@ export const waitForPageContent = (holder: HTMLElement, limitMs: number): Promis
 });
 
 /**
- * Which parts morph on a page change. Going down, the row grows into the
- * header; going up to the direct parent, the header shrinks back into its row.
- * Any other jump has no row for the page, so nothing morphs.
- */
-export const pageNavMorphs = (nav: {
-  back: boolean;
-  from: string | null;
-  target: string | null;
-  parentOf: (pageId: string) => string | null | undefined;
-}): { from: PageMorph | null; to: PageMorph | null } => {
-  if (!nav.back) {
-    return nav.target === null ? { from: null, to: null } : { from: pageLinkMorph(nav.target), to: PAGE_HEADER_MORPH };
-  }
-
-  if (nav.from !== null && nav.parentOf(nav.from) === nav.target) {
-    return { from: PAGE_HEADER_MORPH, to: pageLinkMorph(nav.from) };
-  }
-
-  return { from: null, to: null };
-};
-
-/**
  * A soft gray wash that fades off the row of the page just left, so the eye
  * lands where it came from. An animation, not a class: Blok's DOM stays untouched.
  */
@@ -933,59 +789,6 @@ export const flashArrivalRow = (pageId: string): void => {
     [{ backgroundColor: 'var(--blok-item-hover-bg)' }, { backgroundColor: 'var(--blok-item-hover-bg)', offset: 0.35 }, { backgroundColor: 'transparent' }],
     { duration: 1100, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' }
   );
-};
-
-/**
- * Runs `update` inside a view transition: the body slides, and the `from`
- * title and icon morph into the `to` ones (a page row into the page header).
- * Instant when the API is missing or the user asked for reduced motion.
- */
-export const runPageTransition = async (update: () => Promise<void>, options: PageTransitionOptions): Promise<void> => {
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  if (typeof document.startViewTransition !== 'function' || reduced) {
-    await update();
-
-    return;
-  }
-
-  const root = document.documentElement;
-  // A name set on Blok's DOM through a sheet, not inline: the old editor is
-  // still live when the old snapshot is taken.
-  const morph = document.createElement('style');
-
-  morph.textContent = [bodyRule('out'), morphRules(options.from)].join('\n');
-  document.head.append(morph);
-  root.classList.add('pg-page-nav');
-  root.setAttribute('data-pg-page-dir', options.direction);
-  setBodyOrigin('out');
-  if (options.origin !== undefined) {
-    root.setAttribute('data-pg-page-via', 'portal');
-    root.style.setProperty('--pg-portal-reach', portalReach(options.origin));
-    setPortalPoint('out', options.origin);
-  }
-
-  const transition = document.startViewTransition(async () => {
-    await update();
-    morph.textContent = [bodyRule('in'), morphRules(options.to)].join('\n');
-    setBodyOrigin('in');
-    if (options.origin !== undefined) {
-      setPortalPoint('in', options.origin);
-    }
-  });
-
-  try {
-    await transition.updateCallbackDone;
-    await transition.finished;
-  } catch {
-    // A skipped transition (a hidden tab, a named element replaced mid-way) still ran update.
-  } finally {
-    morph.remove();
-    root.classList.remove('pg-page-nav');
-    root.removeAttribute('data-pg-page-dir');
-    root.removeAttribute('data-pg-page-via');
-    ['--pg-page-out-origin', '--pg-page-in-origin', '--pg-portal-out', '--pg-portal-in', '--pg-portal-reach'].forEach((name) => root.style.removeProperty(name));
-  }
 };
 
 /* ------------------------------------------------------------------ seed */

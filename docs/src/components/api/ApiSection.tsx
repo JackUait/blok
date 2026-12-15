@@ -7,6 +7,7 @@ import { HowToCustomToolContent } from "./HowToCustomToolContent";
 import { DevOverrideSeamContent } from "./DevOverrideSeamContent";
 import { TabSyncContent } from "./TabSyncContent";
 import { EmbedSafetyContent } from "./EmbedSafetyContent";
+import { AccessibilityContent } from "./AccessibilityContent";
 import { EditorAccessNote } from "./EditorAccessNote";
 import { Typo } from "../common/Typo";
 import { useI18n } from "../../contexts/I18nContext";
@@ -47,6 +48,7 @@ const EDIT_PATH_BY_CUSTOM_TYPE: Record<NonNullable<ApiSectionType["customType"]>
   "tab-sync": "docs/src/components/api/TabSyncContent.tsx",
   "embed-safety": "docs/src/components/api/EmbedSafetyContent.tsx",
   "dev-override-seam": "docs/src/components/api/DevOverrideSeamContent.tsx",
+  accessibility: "docs/src/components/api/AccessibilityContent.tsx",
 };
 
 const getEditPath = (section: ApiSectionType): string =>
@@ -231,6 +233,7 @@ const CUSTOM_CONTENT: Record<NonNullable<ApiSectionType["customType"]>, React.FC
   "tab-sync": TabSyncContent,
   "embed-safety": EmbedSafetyContent,
   "dev-override-seam": DevOverrideSeamContent,
+  accessibility: AccessibilityContent,
 };
 
 export const ApiSection: React.FC<ApiSectionProps> = ({ section }) => {

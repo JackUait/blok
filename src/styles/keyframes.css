@@ -2,7 +2,7 @@
   Global @keyframes for Blok UI animations.
 
   Keyframes live in the animation-name namespace and do not participate in
-  the cascade. Grouped here so their call sites (checklist pop, spring-load
+  the cascade. Grouped here so their call sites (checklist pop, block
   flash, emoji picker, callout emoji swap, property popover, image
   shimmer/retry) stay lean.
 */
@@ -15,9 +15,12 @@
   100% { transform: scale(1); }
 }
 
-@keyframes spring-loaded-flash {
-  0% { background-color: var(--blok-selection); }
-  100% { background-color: transparent; }
+/* In 200ms, on to 750ms, out 200ms: FLASH_MS in flash-block.ts. */
+@keyframes blok-flash {
+  0% { opacity: 0; }
+  21.05% { opacity: 1; }
+  78.95% { opacity: 1; }
+  100% { opacity: 0; }
 }
 
 /* No fade: an opacity-0 start paints a blank picker on the first frame. */
@@ -143,12 +146,6 @@
 
 @keyframes blok-image-retry-spin {
   to { transform: rotate(360deg); }
-}
-
-@keyframes blok-block-target-pulse {
-  0%   { background-color: var(--blok-selection); }
-  60%  { background-color: var(--blok-selection); }
-  100% { background-color: transparent; }
 }
 
 /* Link-field suggestion row / inline error reveal — call sites in

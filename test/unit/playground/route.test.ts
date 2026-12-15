@@ -4,7 +4,7 @@ import { DESIGN_SECTIONS, parseRoute, sectionPath } from '../../../src/playgroun
 
 describe('playground route', () => {
   it('lists the Design System sections in tab order', () => {
-    expect(DESIGN_SECTIONS).toEqual(['icons', 'colors', 'rounding', 'spacing', 'previews', 'menus', 'mascots']);
+    expect(DESIGN_SECTIONS).toEqual(['icons', 'colors', 'rounding', 'spacing', 'highlights', 'previews', 'menus', 'mascots']);
   });
 
   it('opens the first section on a bare /design-system', () => {
@@ -30,6 +30,10 @@ describe('playground route', () => {
     expect(parseRoute('/block-states/table')).toEqual({ page: 'block-states', section: null, subpath: 'table', canonical: null });
     expect(parseRoute('/editor')).toEqual({ page: 'editor', section: null, subpath: '', canonical: null });
     expect(parseRoute('/page/abc')).toEqual({ page: 'editor', section: null, subpath: '', canonical: null });
+  });
+
+  it('opens the Highlights section', () => {
+    expect(parseRoute('/design-system/highlights')).toEqual({ page: 'design-system', section: 'highlights', subpath: '', canonical: null });
   });
 
   it('builds a section path', () => {

@@ -7,6 +7,15 @@ import { Dom as $ } from '../../../dom';
 import { twMerge } from '../../../utils/tw';
 import { DRAG_CONFIG, PREVIEW_STYLES } from '../utils/drag.constants';
 
+/** The selection plate and flash draw from these marks (main.css); a copy keeps them, so the ghost would show a plate. */
+const PLATE_MARKS = ['data-blok-plate', 'data-blok-plate-cover', 'data-blok-flash'];
+
+const stripPlateMarks = (clone: HTMLElement): void => {
+  [clone, ...clone.querySelectorAll(PLATE_MARKS.map((mark) => `[${mark}]`).join(','))].forEach((el) => {
+    PLATE_MARKS.forEach((mark) => el.removeAttribute(mark));
+  });
+};
+
 export class DragPreview {
   private element: HTMLElement | null = null;
 
@@ -32,6 +41,8 @@ export class DragPreview {
     preview.setAttribute('aria-hidden', 'true');
     preview.setAttribute('inert', '');
     const clone = contentElement.cloneNode(true) as HTMLElement;
+
+    stripPlateMarks(clone);
 
     // Remove toggle children container — it causes visual duplication in the ghost
     // since the children are also dragged as separate blocks
@@ -137,6 +148,8 @@ export class DragPreview {
       }
 
       const clone = info.element.cloneNode(true) as HTMLElement;
+
+      stripPlateMarks(clone);
 
       // Remove toggle children container — children are already represented as separate
       // stacked blocks in the multi-block preview

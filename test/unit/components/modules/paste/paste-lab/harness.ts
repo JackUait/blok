@@ -133,7 +133,8 @@ const boot = async (blocks: FlatBlock[], hierarchical: boolean): Promise<{ edito
     data: { blocks },
     ...(hierarchical ? { dataModel: 'hierarchical' as const } : {}),
   };
-  const editor: LabEditor = new Blok(config);
+  // save() is added to the instance at runtime, so the class type lacks it.
+  const editor = new Blok(config) as unknown as LabEditor;
 
   await editor.isReady;
   await settle();

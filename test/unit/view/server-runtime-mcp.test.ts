@@ -535,6 +535,25 @@ describe('server runtime MCP sessions against blok-mcp over a files source', () 
     }
   });
 
+  it('lets a code block hold a script tag under mediaOrigins, as Node does', async () => {
+    const mediaOrigins = ['https://cdn.example.com'];
+    const assembled = assembleMcp({ transport: { kind: 'stdio' }, auth: { kind: 'none' }, source: { kind: 'files', dir }, mediaOrigins });
+
+    try {
+      const opened = await assembled.dispatch('blok_open', { documentId: 'doc', write: true }, caller);
+      const batch = { commands: [{ name: 'block.insert', args: { type: 'code', data: { code: '<script src="https://cdn.jsdelivr.net/npm/x"></script>', language: 'html' } } }] };
+      const node = await assembled.dispatch('blok_execute', { handle: opened.structuredContent.handle, ...batch }, caller);
+      const ran = await call('agentExecute', {
+        mcp: { ...mcpFlags, mode: 'stored', write: true, mediaOrigins }, document: docFixture, actor, batch, documentText: 'file',
+      });
+
+      expect(node.isError).not.toBe(true);
+      expect(ran.result).toMatchObject({ ok: true });
+    } finally {
+      await assembled.stop();
+    }
+  });
+
   it.each<[string, unknown]>([
     ['a bare string', 'https://cdn.example.com'],
     ['a number', 5],

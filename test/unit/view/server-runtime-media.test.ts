@@ -68,6 +68,21 @@ describe('mediaOrigins on attributes that load nothing', () => {
   });
 });
 
+describe('mediaOrigins on rich text with a backslash', () => {
+  it('lets an inline equation through', async () => {
+    const result = await run([{ name: 'block.insert', args: { type: 'paragraph', data: { text: [{ embed: { equation: { expression: '\\frac{1}{2}' } } }] } } }]);
+
+    expect(result).toMatchObject({ ok: true, blocks: [{ data: { text: [{ embed: { equation: { expression: '\\frac{1}{2}' } } }] } }] });
+  });
+
+  it('lets a link mark with a backslash through', async () => {
+    const href = 'https://x.example/a\\b';
+    const result = await run([{ name: 'block.insert', args: { type: 'paragraph', data: { text: [{ text: 'a', marks: { link: { href } } }] } } }]);
+
+    expect(result).toMatchObject({ ok: true, blocks: [{ data: { text: [{ text: 'a', marks: { link: { href } } }] } }] });
+  });
+});
+
 describe('mediaOrigins on HTML that renders', () => {
   it('refuses an image in a paragraph embed segment', async () => {
     expect(await run([{ name: 'block.insert', args: { type: 'paragraph', data: { text: [{ text: 'x ' }, { embed: { html: `<img src="${EVIL}">` } }] } } }]))

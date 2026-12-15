@@ -88,20 +88,20 @@ test.describe('a click beside a narrow picture selects the block', () => {
       { type: 'video', data: { url: VIDEO_URL, width: 40, alignment: 'left' } },
     ] });
     const holder = holderOf(page, 'video');
-    const picture = holder.locator('video');
+    const picture = holder.getByRole('figure');
 
     await expect(picture).toBeVisible();
     await clickBeside(page, holder, picture);
 
     await expect(holder).toHaveAttribute('data-blok-selected', 'true');
 
-    // A layer over the <video> takes the press, as for a user.
+    // A layer over the <video> takes the press, as for a user. Above the caption line.
     const frame = await picture.boundingBox();
 
     if (frame === null) {
       throw new Error('no video box');
     }
-    await page.mouse.click(frame.x + frame.width / 2, frame.y + frame.height / 2);
+    await page.mouse.click(frame.x + frame.width / 2, frame.y + frame.height * 0.4);
     await expect(holder).not.toHaveAttribute('data-blok-selected', 'true');
   });
 });

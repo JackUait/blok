@@ -11,7 +11,7 @@ export interface DesignToken {
   notion: string;
   group: string;
   class: string;
-  tier: 'blok';
+  tier: string;
   light: string | null;
   dark: string | null;
   hcLight: string | null;

@@ -14,7 +14,7 @@ interface TestEditor {
   isReady: Promise<unknown>;
   save: () => Promise<OutputData>;
   destroy: () => void;
-  history: { undo: () => void; redo: () => void; canUndo: () => boolean };
+  history: { undo: () => void; redo: () => void; canUndo: () => boolean; canRedo: () => boolean };
 }
 
 const quiet = async (): Promise<void> => {

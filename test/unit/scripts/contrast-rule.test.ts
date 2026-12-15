@@ -12,10 +12,21 @@ const map: Record<string, string> = JSON.parse(readFileSync(resolve(__dirname, '
 const rule = createContrastRule(tokens);
 const blokRule = createContrastRule(tokens, map);
 
+/** A color the test writes by hand, so it always parses. */
+const rgba = (value: string): [number, number, number, number] => {
+  const parsed = parseColor(value);
+
+  if (parsed === null) {
+    throw new Error(`Not a color: ${value}`);
+  }
+
+  return parsed;
+};
+
 /** OKLab distance ×100, so 1 is about one visible step. */
 const distance = (a: string, b: string): number => {
-  const [la, ca, ha] = toOklch(parseColor(a));
-  const [lb, cb, hb] = toOklch(parseColor(b));
+  const [la, ca, ha] = toOklch(rgba(a));
+  const [lb, cb, hb] = toOklch(rgba(b));
   const ab = (l: number, c: number, h: number): number[] => [l, c * Math.cos(h * Math.PI / 180), c * Math.sin(h * Math.PI / 180)];
 
   return 100 * Math.hypot(...ab(la, ca, ha).map((v, i) => v - ab(lb, cb, hb)[i]));
@@ -70,17 +81,17 @@ describe('contrast rule', () => {
   });
 
   it('keeps the hue of a strong color', () => {
-    const [, , hueBefore] = toOklch(parseColor('#2383e2'));
-    const [, , hueAfter] = toOklch(parseColor(rule.color('#2383e2', { theme: 'light', like: '--blok-blue-text-accent' })));
+    const [, , hueBefore] = toOklch(rgba('#2383e2'));
+    const [, , hueAfter] = toOklch(rgba(rule.color('#2383e2', { theme: 'light', like: '--blok-blue-text-accent' })));
 
     expect(Math.abs(hueAfter - hueBefore)).toBeLessThan(3);
   });
 
   it('makes secondary text stronger in both themes', () => {
-    const [lightBefore] = toOklch(parseColor('#6b6a65'));
-    const [lightAfter] = toOklch(parseColor(rule.color('#6b6a65', { theme: 'light', like: '--blok-text-soft' })));
-    const [darkBefore] = toOklch(parseColor('#9b9a97'));
-    const [darkAfter] = toOklch(parseColor(rule.color('#9b9a97', { theme: 'dark', like: '--blok-text-soft' })));
+    const [lightBefore] = toOklch(rgba('#6b6a65'));
+    const [lightAfter] = toOklch(rgba(rule.color('#6b6a65', { theme: 'light', like: '--blok-text-soft' })));
+    const [darkBefore] = toOklch(rgba('#9b9a97'));
+    const [darkAfter] = toOklch(rgba(rule.color('#9b9a97', { theme: 'dark', like: '--blok-text-soft' })));
 
     expect(lightAfter).toBeLessThan(lightBefore);
     expect(darkAfter).toBeGreaterThan(darkBefore);
@@ -91,8 +102,8 @@ describe('contrast rule', () => {
     const cases = [['#ffb110', 'dark', '--blok-orange-text-accent'], ['#ff6b00', 'light', '--blok-orange-text-accent'], ['#e56458', 'light', '--blok-red-text-accent']] as const;
 
     for (const [value, theme, like] of cases) {
-      const [, chroma, hue] = toOklch(parseColor(value) ?? [0, 0, 0, 1]);
-      const [, chromaAfter, hueAfter] = toOklch(parseColor(rule.color(value, { theme, like })) ?? [0, 0, 0, 1]);
+      const [, chroma, hue] = toOklch(rgba(value) ?? [0, 0, 0, 1]);
+      const [, chromaAfter, hueAfter] = toOklch(rgba(rule.color(value, { theme, like })) ?? [0, 0, 0, 1]);
 
       expect(chroma).toBeGreaterThan(0.04);
       expect(chromaAfter, value).toBeGreaterThan(0.02);
@@ -121,8 +132,8 @@ describe('contrast rule', () => {
   it('follows a mapped Notion token only when it does the same kind of job', () => {
     // A Blok text token mapped to a Notion background must still change like text.
     const fake = createContrastRule(tokens, { '--blok-test-ink': '--blok-fill-page' });
-    const [before] = toOklch(parseColor('#787774') ?? [0, 0, 0, 1]);
-    const [after] = toOklch(parseColor(fake.color('#787774', { theme: 'light', like: '--blok-test-ink' })) ?? [0, 0, 0, 1]);
+    const [before] = toOklch(rgba('#787774') ?? [0, 0, 0, 1]);
+    const [after] = toOklch(rgba(fake.color('#787774', { theme: 'light', like: '--blok-test-ink' })) ?? [0, 0, 0, 1]);
 
     expect(after).toBeLessThan(before - 0.02);
   });
@@ -148,8 +159,8 @@ describe('contrast rule', () => {
 
   it('takes the job from the mapped Notion token when the name does not say it', () => {
     // --blok-darkroom-soft maps to gray accent text: text on a dark surface gets lighter.
-    const [before] = toOklch(parseColor('#a39e98') ?? [0, 0, 0, 1]);
-    const [after] = toOklch(parseColor(blokRule.color('#a39e98', { theme: 'dark', like: '--blok-darkroom-soft' })) ?? [0, 0, 0, 1]);
+    const [before] = toOklch(rgba('#a39e98') ?? [0, 0, 0, 1]);
+    const [after] = toOklch(rgba(blokRule.color('#a39e98', { theme: 'dark', like: '--blok-darkroom-soft' })) ?? [0, 0, 0, 1]);
 
     expect(after).toBeGreaterThan(before);
   });

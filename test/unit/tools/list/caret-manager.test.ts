@@ -41,6 +41,7 @@ const createMockAPI = (): API => ({
   readOnly: {} as API["readOnly"],
   ui: {} as API["ui"],
   theme: {} as API["theme"],
+  contrast: {} as API["contrast"],
   viewState: {} as API["viewState"],
   agent: {
     tools: () => Promise.resolve([]),

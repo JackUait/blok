@@ -1272,7 +1272,7 @@
 
 /* feel/findings-rowpage R25: warm, as the database title's placeholder (T09). */
 [data-blok-database-drawer-title]::placeholder {
-  color: var(--blok-text-off-overlay);
+  color: var(--blok-text-faint);
 }
 
 /* A row's page icon before its title in a view (size unmeasured: the title's own line). */
@@ -2108,7 +2108,7 @@ button[data-blok-database-board-lane-count]:hover {
 }
 
 [data-blok-database-title][data-placeholder]::before {
-  color: var(--blok-text-off-overlay);
+  color: var(--blok-text-faint);
 }
 
 /* Database Tab Bar */

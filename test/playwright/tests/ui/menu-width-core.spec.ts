@@ -47,7 +47,7 @@ const DATABASE: OutputBlockData[] = [
 
 /** Lane A menus the geometry registry does not open. */
 const EXTRA: Partial<Record<MenuWidthId, (page: Page) => Promise<Locator>>> = {
-  'block-menu-duplicate': (page) => toolSubmenu(page, DATABASE, (p) => p.locator('[data-blok-tool="database"]').first(), 'Duplicate'),
+  'block-menu-duplicate': (page) => toolSubmenu(page, DATABASE, (p) => p.locator('[data-blok-database-title]').first(), 'Duplicate'),
   'audio-alignment': (page) => toolSubmenu(
     page,
     [{ type: 'audio', data: { url: '/test/playwright/fixtures/audio/sample.mp3', title: 'Song' } }],

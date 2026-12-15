@@ -2032,6 +2032,14 @@ export const IconArrowDiagonal20 = `
 </svg>
 `;
 
+// Notion's arrowDiagonalUpRightSmall: the diagonal arrow on a shorter shaft, its head kept.
+// The link to page lays it on the page's icon.
+export const IconArrowDiagonalSmall20 = `
+<svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <path d="M5.25 14.75L14.75 5.25${/*#__PURE__*/ chevron(14.75, 5.25, 'up-right', 7.25)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+`;
+
 export const IconLineDiagonal20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="${DIAGONAL_SHAFT_STROKE_20}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
@@ -2202,6 +2210,12 @@ export const IconAnnotation16 = `
 export const IconArrowDiagonal16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="${DIAGONAL_SHAFT_STROKE_16}${/*#__PURE__*/ chevron(12.75, 3.25, 'up-right', 6)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+`;
+
+export const IconArrowDiagonalSmall16 = `
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <path d="M4.25 11.75L11.75 4.25${/*#__PURE__*/ chevron(11.75, 4.25, 'up-right', 6)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 

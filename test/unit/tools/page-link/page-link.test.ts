@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { IconArrowDiagonalSmall16 } from '../../../../src/components/icons';
 import { PageLink } from '../../../../src/tools';
 import type { PageConfig, PageInfo } from '../../../../src/tools/page/types';
 import type { API, BlockToolConstructorOptions } from '../../../../types';
@@ -181,6 +182,44 @@ describe('PageLink', () => {
 
     link.removed();
     expect(unsubscribe).toHaveBeenCalledOnce();
+  });
+
+  // Notion lays its small diagonal arrow on the icon of every link to page, whatever the icon is.
+  describe('link arrow', () => {
+    const arrowOf = async (info: PageInfo): Promise<Element | null> => {
+      const link = new PageLink(options({ pageId: 'p1' }, { resolve: () => info }));
+      const root = link.render();
+
+      link.rendered();
+      await flush();
+
+      return root.querySelector('[data-blok-testid="page-link-arrow"]');
+    };
+    const drawing = (markup: string): string | null => {
+      const holder = document.createElement('div');
+
+      holder.innerHTML = markup;
+
+      return holder.querySelector('svg')?.outerHTML ?? null;
+    };
+
+    it('lays the small diagonal arrow on the page icon', async () => {
+      const arrow = await arrowOf({ title: 'Roadmap' });
+
+      expect(arrow).not.toBeNull();
+      expect(drawing(arrow?.innerHTML ?? '')).toBe(drawing(IconArrowDiagonalSmall16));
+      expect(drawing(IconArrowDiagonalSmall16)).not.toBeNull();
+      expect(arrow?.getAttribute('aria-hidden')).toBe('true');
+    });
+
+    it('lays it on an emoji or an image icon too', async () => {
+      expect(await arrowOf({ title: 'Roadmap', icon: { type: 'emoji', value: '🚀' } })).not.toBeNull();
+      expect(await arrowOf({ title: 'Roadmap', icon: { type: 'image', url: 'https://example.com/i.png' } })).not.toBeNull();
+    });
+
+    it('leaves the lock of a page the reader cannot open bare', async () => {
+      expect(await arrowOf({ access: 'none', title: 'Secret' })).toBeNull();
+    });
   });
 
   describe('draft status', () => {

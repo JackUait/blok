@@ -40,6 +40,38 @@ export const PAGE_LINK_DENIED_CLASSES = 'text-text-secondary! cursor-pointer can
 
 export const PAGE_ICON_CLASSES = SHARED_ICON_CLASSES.join(' ');
 
+/**
+ * A link to page's icon box. It holds the glyph and Notion's small arrow on its corner, so it
+ * anchors the arrow and takes over the glyph sizes the plain icon box sets on its children.
+ */
+export const PAGE_LINK_ICON_CLASSES = `${PAGE_ICON_CLASSES} relative`;
+
+export const PAGE_LINK_GLYPH_CLASSES = [
+  'inline-flex',
+  'size-full',
+  'items-center',
+  'justify-center',
+  '[&>svg]:size-5',
+  '[&>img]:size-[1.125rem]',
+  '[&>img]:object-cover',
+  '[&>img]:rounded-(--blok-radius-control-sm)',
+].join(' ');
+
+/**
+ * Notion's arrow (measured on its alias row): 2px past the icon box's right edge, 1px past its
+ * bottom, in primary ink. Physical, like the cut in the glyph, which does not mirror in RTL.
+ */
+export const PAGE_LINK_ARROW_CLASSES = [
+  'absolute',
+  '-right-0.5',
+  '-bottom-px',
+  'inline-flex',
+  'size-4',
+  'pointer-events-none',
+  'text-text-primary',
+  '[&>svg]:size-4',
+].join(' ');
+
 export const PAGE_TITLE_CLASSES = SHARED_TITLE_CLASSES.join(' ');
 
 export const PAGE_TITLE_MUTED_CLASSES = SHARED_TITLE_MUTED_CLASSES.join(' ');

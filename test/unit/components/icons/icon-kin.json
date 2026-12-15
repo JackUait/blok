@@ -1421,6 +1421,26 @@
    ]
   },
   {
+   "name": "Diagonal arrowhead",
+   "size": 20,
+   "kind": "shape",
+   "reference": "IconArrowDiagonal20",
+   "part": "<path d=\"M8.5 4.25 L15.75 4.25 L15.75 11.5\"/>",
+   "members": [
+    "IconArrowDiagonalSmall20"
+   ]
+  },
+  {
+   "name": "Diagonal arrowhead",
+   "size": 16,
+   "kind": "shape",
+   "reference": "IconArrowDiagonal16",
+   "part": "<path d=\"M6.75 3.25 L12.75 3.25 L12.75 9.25\"/>",
+   "members": [
+    "IconArrowDiagonalSmall16"
+   ]
+  },
+  {
    "name": "Side arrow shaft",
    "size": 16,
    "kind": "lines",
@@ -1846,6 +1866,7 @@
  "meaning": {
   "Arrows": [
    "ArrowDiagonal",
+   "ArrowDiagonalSmall",
    "ArrowDownLine",
    "ArrowLeftSmall",
    "ArrowRightLine",

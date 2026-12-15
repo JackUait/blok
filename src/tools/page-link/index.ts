@@ -11,13 +11,16 @@ import type {
   ToolboxPickContext,
 } from '../../../types';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
-import { IconLock20, IconPageLink20 } from '../../components/icons';
+import { IconArrowDiagonalSmall16, IconLock20, IconPageLink20 } from '../../components/icons';
 import { safeHref } from '../../components/utils/sanitize-url';
 import {
   PAGE_ICON_CLASSES,
+  PAGE_LINK_ARROW_CLASSES,
   PAGE_LINK_CLASSES,
   PAGE_LINK_DISABLED_CLASSES,
   PAGE_LINK_ENABLED_CLASSES,
+  PAGE_LINK_GLYPH_CLASSES,
+  PAGE_LINK_ICON_CLASSES,
   PAGE_TITLE_CLASSES,
   PAGE_TITLE_MUTED_CLASSES,
   PAGE_WRAPPER_CLASSES,
@@ -36,6 +39,30 @@ export interface PageLinkData extends BlockToolData {
 }
 
 type PageLinkState = 'unresolved' | 'normal' | 'untitled' | 'missing' | 'no-access';
+
+/**
+ * The arrow's own drawing with a wider line: masked out of the glyph, it leaves 1.25px of clear
+ * room around the arrow on any background. Placed where PAGE_LINK_ARROW_CLASSES puts the arrow.
+ */
+const ARROW_CUT = `url("data:image/svg+xml,${encodeURIComponent(IconArrowDiagonalSmall16.replace('stroke-width="1.25"', 'stroke-width="3.75"').replace(/currentColor/g, '#000'))}")`;
+const GLYPH_MASK = `linear-gradient(#000 0 0) exclude, ${ARROW_CUT} right -2px bottom -1px / 16px 16px no-repeat`;
+
+/** The glyph with the arrow's place cut out, and the arrow on it. */
+const iconWithArrow = (glyph: Node): Node[] => {
+  const holder = document.createElement('span');
+  const arrow = document.createElement('span');
+
+  holder.className = PAGE_LINK_GLYPH_CLASSES;
+  holder.style.setProperty('mask', GLYPH_MASK);
+  holder.append(glyph);
+  arrow.className = PAGE_LINK_ARROW_CLASSES;
+  arrow.setAttribute(DATA_ATTR.testid, 'page-link-arrow');
+  arrow.setAttribute('aria-hidden', 'true');
+  // A trusted constant from the icon module, not user input.
+  arrow.innerHTML = IconArrowDiagonalSmall16;
+
+  return [holder, arrow];
+};
 
 /** A non-owning reference to a host page. */
 export class PageLink implements BlockTool {
@@ -359,12 +386,14 @@ export class PageLink implements BlockTool {
 
     const icon = document.createElement('span');
 
-    icon.className = PAGE_ICON_CLASSES;
     icon.setAttribute('aria-hidden', 'true');
+    // Notion's link arrow goes on any page icon, never on the lock of a page the reader cannot open.
     if (state === 'no-access') {
+      icon.className = PAGE_ICON_CLASSES;
       icon.innerHTML = IconLock20;
     } else {
-      icon.append(pageIconNode(this.isNavigable ? this.info?.icon : undefined));
+      icon.className = PAGE_LINK_ICON_CLASSES;
+      icon.append(...iconWithArrow(pageIconNode(this.isNavigable ? this.info?.icon : undefined)));
     }
 
     const title = document.createElement('span');

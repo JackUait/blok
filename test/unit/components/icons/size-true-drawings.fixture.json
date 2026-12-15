@@ -59,6 +59,10 @@
   "d20": "<path d=\"M4.25 15.75L15.75 4.25M8.5 4.25L15.75 4.25L15.75 11.5\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",
   "d16": "<path d=\"M3.25 12.75l9.5-9.5M6.75 3.25L12.75 3.25L12.75 9.25\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
  },
+ "ArrowDiagonalSmall": {
+  "d20": "<path d=\"M5.25 14.75L14.75 5.25M7.5 5.25L14.75 5.25L14.75 12.5\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",
+  "d16": "<path d=\"M4.25 11.75L11.75 4.25M5.75 4.25L11.75 4.25L11.75 10.25\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
  "ArrowDownLine": {
   "d20": "<path d=\"M10 3.5V11.75M6.5 8.25L10 11.75L13.5 8.25M4 16.5H16\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",
   "d16": "<path d=\"M8 2.5v7M5 6.5L8 9.5L11 6.5M3 13.5h10\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"

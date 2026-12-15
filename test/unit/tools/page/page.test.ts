@@ -108,6 +108,14 @@ describe('Page tool', () => {
       expect(titleOf(root).textContent).toBe('Roadmap');
     });
 
+    // Notion marks only a link to page with the arrow; a sub-page's own row has none.
+    it('draws no link arrow on a sub-page row', async () => {
+      const tool = new PageTool(createOptions({ config: { resolve: () => ({ title: 'Roadmap' }) } }));
+      const root = await renderResolved(tool);
+
+      expect(root.querySelector('[data-blok-testid="page-link-arrow"]')).toBeNull();
+    });
+
     it('shows an authorized title as text, never as markup', async () => {
       const evil = '<img src=x onerror=alert(1)>';
       const tool = new PageTool(createOptions({ config: { resolve: () => ({ title: evil }) } }));

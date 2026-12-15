@@ -77,16 +77,17 @@ export const LIST_CONTENT_CLASSES: readonly string[] = ['flex-1', 'min-w-0'];
  * rather than `leading-normal` (which would resolve to a theme token a host can
  * redefine).
  */
-export const LIST_CHECKLIST_CONTENT_CLASSES: readonly string[] = ['flex-1', 'leading-[1.5]'];
+// min-h keeps an empty read-only to-do one line tall: it has no caret line box of its own.
+export const LIST_CHECKLIST_CONTENT_CLASSES: readonly string[] = ['flex-1', 'leading-[1.5]', 'min-h-[1.5em]'];
 
 /**
- * Applied to a CHECKED checklist item's content. The view omitted these, so
- * completed items rendered as plain text instead of struck-through and faded.
+ * Applied to a CHECKED checklist item's content. 0.7 in both themes, as in
+ * Notion; the strike's half-strength ink is in `src/styles/checklist.css`.
  */
-export const LIST_CHECKED_CLASSES: readonly string[] = ['line-through', 'opacity-60'];
+export const LIST_CHECKED_CLASSES: readonly string[] = ['line-through', 'opacity-70'];
 
 /**
- * A checklist item's checkbox.
+ * A checklist item's checkbox: Notion's 16px box.
  *
  * The box is 16px, as in Notion. It sits 4px in from the text edge: the row
  * starts 2px before that edge, then `ps-0.5` and `ms-1`.

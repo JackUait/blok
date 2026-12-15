@@ -209,6 +209,7 @@
   "hcDark": "#65a7ff",
   "hcSource": "notion",
   "mappedBlok": [
+   "--blok-checklist-readonly-fill",
    "--blok-database-comment-send-on"
   ],
   "use": "Number bar and ring, status dots and accent icons in blue. Blue means link, primary action, selection, focus. (by role; seen live)"
@@ -4884,6 +4885,7 @@
   "hcDark": "#f9f8f7",
   "hcSource": "notion",
   "mappedBlok": [
+   "--blok-checklist-border",
    "--blok-database-number-default",
    "--blok-database-peek-glyph-strong"
   ],

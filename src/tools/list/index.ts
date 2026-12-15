@@ -168,7 +168,10 @@ export class ListItem implements BlockTool {
     if (this.readOnly) {
       return;
     }
-    this.placeholderCleanup = setupPlaceholder(element, this.placeholder);
+    // A to-do shows its placeholder only while focused, as in Notion; the CSS classes come from buildChecklistContent.
+    this.placeholderCleanup = this._data.style === 'checklist'
+      ? setupPlaceholder(element, this.placeholder, 'data-blok-placeholder-active', 'focus')
+      : setupPlaceholder(element, this.placeholder);
   }
 
   public render(): HTMLElement {

@@ -192,36 +192,12 @@
   "hcDark": "#5e4a17"
  },
  {
-  "name": "--blok-checklist-border",
-  "path": "colors.css",
-  "light": "rgba(0, 0, 0, 0.28)",
-  "dark": "rgba(255, 255, 255, 0.22)",
-  "hcLight": "rgb(0, 0, 0)",
-  "hcDark": "rgb(255, 255, 255)"
- },
- {
   "name": "--blok-checklist-hover-ring",
   "path": "colors.css",
   "light": "rgba(35, 131, 226, 0.14)",
   "dark": "rgba(82, 156, 202, 0.2)",
   "hcLight": "rgb(0, 87, 162)",
   "hcDark": "rgb(139, 185, 216)"
- },
- {
-  "name": "--blok-checklist-readonly-fill",
-  "path": "colors.css",
-  "light": "#94a3b8",
-  "dark": "#475569",
-  "hcLight": "#3e587c",
-  "hcDark": "#596a82"
- },
- {
-  "name": "--blok-checklist-shadow",
-  "path": "colors.css",
-  "light": "rgba(0, 0, 0, 0.08)",
-  "dark": "rgba(0, 0, 0, 0.3)",
-  "hcLight": "rgba(0, 0, 0, 0.278)",
-  "hcDark": "rgba(0, 0, 0, 0.3)"
  },
  {
   "name": "--blok-code-bg",

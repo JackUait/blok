@@ -17,23 +17,6 @@
 @layer theme, base, components, utilities;
 /*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.com */
 @layer properties;
-@keyframes blok-checkbox-pop {
-  0% {
-    transform: scale(1);
-  }
-  35% {
-    transform: scale(1.18);
-  }
-  65% {
-    transform: scale(0.9);
-  }
-  82% {
-    transform: scale(1.07);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
 :root, :host {
   --font-mono: var(--blok-font-mono, 'JetBrains Mono', 'Fira Code', ui-monospace, Menlo, Monaco, 'Courier New', monospace);
   --color-gray-200: oklch(92.8% 0.006 264.531);
@@ -691,10 +674,10 @@
   --blok-toggle-off-bg: #d4d4d8;
   --blok-toggle-on-bg: #2383e2;
   --blok-toggle-thumb-on-bg: #ffffff;
-  --blok-checklist-border: rgba(0, 0, 0, 0.28);
-  --blok-checklist-shadow: rgba(0, 0, 0, 0.08);
+  --blok-checklist-border: var(--blok-icon);
+  --blok-checklist-shadow: transparent;
   --blok-checklist-hover-ring: rgba(35, 131, 226, 0.14);
-  --blok-checklist-readonly-fill: #94a3b8;
+  --blok-checklist-readonly-fill: var(--blok-blue-icon-accent);
   --blok-media-preview-shadow: rgba(24, 30, 44, 0.8);
   --blok-swatch-neutral-bg: #f7f7f5;
   --blok-swatch-ring-hover: rgba(0, 0, 0, 0.1);
@@ -1040,10 +1023,10 @@
     --blok-toggle-off-bg: #3f3f46;
     --blok-toggle-on-bg: #529cca;
     --blok-toggle-thumb-on-bg: #ffffff;
-    --blok-checklist-border: rgba(255, 255, 255, 0.22);
-    --blok-checklist-shadow: rgba(0, 0, 0, 0.3);
+    --blok-checklist-border: var(--blok-icon);
+    --blok-checklist-shadow: transparent;
     --blok-checklist-hover-ring: rgba(82, 156, 202, 0.2);
-    --blok-checklist-readonly-fill: #475569;
+    --blok-checklist-readonly-fill: var(--blok-blue-icon-accent);
     --blok-media-preview-shadow: rgba(0, 0, 0, 1);
     --blok-swatch-neutral-bg: #3a3a38;
     --blok-swatch-ring-hover: rgba(255, 255, 255, 0.15);
@@ -1239,10 +1222,10 @@
   --blok-toggle-off-bg: #3f3f46;
   --blok-toggle-on-bg: #e4e4e7;
   --blok-toggle-thumb-on-bg: #252525;
-  --blok-checklist-border: rgba(255, 255, 255, 0.22);
-  --blok-checklist-shadow: rgba(0, 0, 0, 0.3);
+  --blok-checklist-border: var(--blok-icon);
+  --blok-checklist-shadow: transparent;
   --blok-checklist-hover-ring: rgba(82, 156, 202, 0.2);
-  --blok-checklist-readonly-fill: #475569;
+  --blok-checklist-readonly-fill: var(--blok-blue-icon-accent);
   --blok-media-preview-shadow: rgba(0, 0, 0, 1);
   --blok-swatch-neutral-bg: #3a3a38;
   --blok-swatch-ring-hover: rgba(255, 255, 255, 0.15);
@@ -1345,9 +1328,11 @@
 :where([data-blok-interface]), :where([data-blok-popover]), :where([data-blok-top-layer]:not([data-blok-interface] *)) {
   --blok-hover-dir: -1;
   --blok-hover-mult: 1;
+  --blok-blue-icon-accent: #2783de;
   --blok-gray-fill-raised: #fff;
   --blok-text-faint: #a19e99;
   --blok-text-on-accent: #f0efed;
+  --blok-icon: #383836;
   --blok-line: #e6e5e3;
   --blok-line-soft: #f0efed;
   --blok-line-strong: #d4d3cf;
@@ -1362,9 +1347,11 @@
 @media (prefers-color-scheme: dark) {
   :where(:root:not([data-blok-theme="light"]) [data-blok-interface]), :where(:root:not([data-blok-theme="light"]) [data-blok-popover]), :where(:root:not([data-blok-theme="light"]) [data-blok-top-layer]:not([data-blok-interface] *)) {
     --blok-hover-dir: 1;
+    --blok-blue-icon-accent: #2783de;
     --blok-gray-fill-raised: #2c2c2b;
     --blok-text-faint: #7d7a75;
     --blok-text-on-accent: #f0efed;
+    --blok-icon: #e6e5e3;
     --blok-line: #383836;
     --blok-line-soft: #2c2c2b;
     --blok-line-strong: #5f5e59;
@@ -1379,9 +1366,11 @@
 }
 :where([data-blok-theme="dark"] [data-blok-interface]), :where([data-blok-theme="dark"] [data-blok-popover]), :where([data-blok-theme="dark"] [data-blok-top-layer]:not([data-blok-interface] *)) {
   --blok-hover-dir: 1;
+  --blok-blue-icon-accent: #2783de;
   --blok-gray-fill-raised: #2c2c2b;
   --blok-text-faint: #7d7a75;
   --blok-text-on-accent: #f0efed;
+  --blok-icon: #e6e5e3;
   --blok-line: #383836;
   --blok-line-soft: #2c2c2b;
   --blok-line-strong: #5f5e59;
@@ -1395,8 +1384,10 @@
 }
 :where(:root[data-blok-theme="light"][data-blok-contrast="high"] [data-blok-interface]), :where(:root[data-blok-theme="light"][data-blok-contrast="high"] [data-blok-popover]), :where(:root[data-blok-theme="light"][data-blok-contrast="high"] [data-blok-top-layer]:not([data-blok-interface] *)) {
   --blok-hover-mult: 3;
+  --blok-blue-icon-accent: #195ea7;
   --blok-text-faint: #5f5e59;
   --blok-text-on-accent: #fff;
+  --blok-icon: #202020;
   --blok-line: #2c2c2b;
   --blok-line-soft: #5f5e59;
   --blok-line-strong: #2c2c2b;
@@ -1408,8 +1399,10 @@
 @media (prefers-contrast: more) {
   :where(:root[data-blok-theme="light"]:not([data-blok-contrast="normal"]) [data-blok-interface]), :where(:root[data-blok-theme="light"]:not([data-blok-contrast="normal"]) [data-blok-popover]), :where(:root[data-blok-theme="light"]:not([data-blok-contrast="normal"]) [data-blok-top-layer]:not([data-blok-interface] *)) {
     --blok-hover-mult: 3;
+    --blok-blue-icon-accent: #195ea7;
     --blok-text-faint: #5f5e59;
     --blok-text-on-accent: #fff;
+    --blok-icon: #202020;
     --blok-line: #2c2c2b;
     --blok-line-soft: #5f5e59;
     --blok-line-strong: #2c2c2b;
@@ -1422,8 +1415,10 @@
 @media (prefers-color-scheme: light) {
   :where(:root:not([data-blok-theme="dark"])[data-blok-contrast="high"] [data-blok-interface]), :where(:root:not([data-blok-theme="dark"])[data-blok-contrast="high"] [data-blok-popover]), :where(:root:not([data-blok-theme="dark"])[data-blok-contrast="high"] [data-blok-top-layer]:not([data-blok-interface] *)) {
     --blok-hover-mult: 3;
+    --blok-blue-icon-accent: #195ea7;
     --blok-text-faint: #5f5e59;
     --blok-text-on-accent: #fff;
+    --blok-icon: #202020;
     --blok-line: #2c2c2b;
     --blok-line-soft: #5f5e59;
     --blok-line-strong: #2c2c2b;
@@ -1436,8 +1431,10 @@
 @media (prefers-color-scheme: light) and (prefers-contrast: more) {
   :where(:root:not([data-blok-theme="dark"]):not([data-blok-contrast="normal"]) [data-blok-interface]), :where(:root:not([data-blok-theme="dark"]):not([data-blok-contrast="normal"]) [data-blok-popover]), :where(:root:not([data-blok-theme="dark"]):not([data-blok-contrast="normal"]) [data-blok-top-layer]:not([data-blok-interface] *)) {
     --blok-hover-mult: 3;
+    --blok-blue-icon-accent: #195ea7;
     --blok-text-faint: #5f5e59;
     --blok-text-on-accent: #fff;
+    --blok-icon: #202020;
     --blok-line: #2c2c2b;
     --blok-line-soft: #5f5e59;
     --blok-line-strong: #2c2c2b;
@@ -1449,8 +1446,10 @@
 }
 :where(:root[data-blok-theme="dark"][data-blok-contrast="high"] [data-blok-interface]), :where(:root[data-blok-theme="dark"][data-blok-contrast="high"] [data-blok-popover]), :where(:root[data-blok-theme="dark"][data-blok-contrast="high"] [data-blok-top-layer]:not([data-blok-interface] *)) {
   --blok-hover-mult: 3;
+  --blok-blue-icon-accent: #65a7ff;
   --blok-text-faint: #d4d3cf;
   --blok-text-on-accent: #fff;
+  --blok-icon: #f9f8f7;
   --blok-line: #f9f8f7;
   --blok-line-soft: #d4d3cf;
   --blok-line-strong: #f9f8f7;
@@ -1461,8 +1460,10 @@
 @media (prefers-contrast: more) {
   :where(:root[data-blok-theme="dark"]:not([data-blok-contrast="normal"]) [data-blok-interface]), :where(:root[data-blok-theme="dark"]:not([data-blok-contrast="normal"]) [data-blok-popover]), :where(:root[data-blok-theme="dark"]:not([data-blok-contrast="normal"]) [data-blok-top-layer]:not([data-blok-interface] *)) {
     --blok-hover-mult: 3;
+    --blok-blue-icon-accent: #65a7ff;
     --blok-text-faint: #d4d3cf;
     --blok-text-on-accent: #fff;
+    --blok-icon: #f9f8f7;
     --blok-line: #f9f8f7;
     --blok-line-soft: #d4d3cf;
     --blok-line-strong: #f9f8f7;
@@ -1474,8 +1475,10 @@
 @media (prefers-color-scheme: dark) {
   :where(:root:not([data-blok-theme="light"])[data-blok-contrast="high"] [data-blok-interface]), :where(:root:not([data-blok-theme="light"])[data-blok-contrast="high"] [data-blok-popover]), :where(:root:not([data-blok-theme="light"])[data-blok-contrast="high"] [data-blok-top-layer]:not([data-blok-interface] *)) {
     --blok-hover-mult: 3;
+    --blok-blue-icon-accent: #65a7ff;
     --blok-text-faint: #d4d3cf;
     --blok-text-on-accent: #fff;
+    --blok-icon: #f9f8f7;
     --blok-line: #f9f8f7;
     --blok-line-soft: #d4d3cf;
     --blok-line-strong: #f9f8f7;
@@ -1487,8 +1490,10 @@
 @media (prefers-color-scheme: dark) and (prefers-contrast: more) {
   :where(:root:not([data-blok-theme="light"]):not([data-blok-contrast="normal"]) [data-blok-interface]), :where(:root:not([data-blok-theme="light"]):not([data-blok-contrast="normal"]) [data-blok-popover]), :where(:root:not([data-blok-theme="light"]):not([data-blok-contrast="normal"]) [data-blok-top-layer]:not([data-blok-interface] *)) {
     --blok-hover-mult: 3;
+    --blok-blue-icon-accent: #65a7ff;
     --blok-text-faint: #d4d3cf;
     --blok-text-on-accent: #fff;
+    --blok-icon: #f9f8f7;
     --blok-line: #f9f8f7;
     --blok-line-soft: #d4d3cf;
     --blok-line-strong: #f9f8f7;
@@ -1502,16 +1507,12 @@
   --blok-selection-inline: rgba(35, 131, 226, 0.42);
   --blok-bg-light: #eff2f5;
   --blok-gray-text: #4f4e4a;
-  --blok-active-icon: #005eae;
   --blok-link: #034c8d;
   --blok-text-primary: black;
   --blok-text-secondary: #302f2b;
   --blok-database-card-bg: #ffffff;
   --blok-database-card-bg-hover: #fefefc;
   --blok-database-card-border: rgba(0, 0, 0, 0.455);
-  --blok-checklist-border: rgb(0, 0, 0);
-  --blok-checklist-shadow: rgba(0, 0, 0, 0.278);
-  --blok-checklist-readonly-fill: #3e587c;
   --blok-border-secondary: rgba(0, 0, 0, 0.09);
   --blok-code-bg: #fbfaf9;
   --blok-color-accent: #0f5faa;
@@ -1525,16 +1526,12 @@
     --blok-selection-inline: rgba(35, 131, 226, 0.42);
     --blok-bg-light: #eff2f5;
     --blok-gray-text: #4f4e4a;
-    --blok-active-icon: #005eae;
     --blok-link: #034c8d;
     --blok-text-primary: black;
     --blok-text-secondary: #302f2b;
     --blok-database-card-bg: #ffffff;
     --blok-database-card-bg-hover: #fefefc;
     --blok-database-card-border: rgba(0, 0, 0, 0.455);
-    --blok-checklist-border: rgb(0, 0, 0);
-    --blok-checklist-shadow: rgba(0, 0, 0, 0.278);
-    --blok-checklist-readonly-fill: #3e587c;
     --blok-border-secondary: rgba(0, 0, 0, 0.09);
     --blok-code-bg: #fbfaf9;
     --blok-color-accent: #0f5faa;
@@ -1549,16 +1546,12 @@
     --blok-selection-inline: rgba(35, 131, 226, 0.42);
     --blok-bg-light: #eff2f5;
     --blok-gray-text: #4f4e4a;
-    --blok-active-icon: #005eae;
     --blok-link: #034c8d;
     --blok-text-primary: black;
     --blok-text-secondary: #302f2b;
     --blok-database-card-bg: #ffffff;
     --blok-database-card-bg-hover: #fefefc;
     --blok-database-card-border: rgba(0, 0, 0, 0.455);
-    --blok-checklist-border: rgb(0, 0, 0);
-    --blok-checklist-shadow: rgba(0, 0, 0, 0.278);
-    --blok-checklist-readonly-fill: #3e587c;
     --blok-border-secondary: rgba(0, 0, 0, 0.09);
     --blok-code-bg: #fbfaf9;
     --blok-color-accent: #0f5faa;
@@ -1573,16 +1566,12 @@
     --blok-selection-inline: rgba(35, 131, 226, 0.42);
     --blok-bg-light: #eff2f5;
     --blok-gray-text: #4f4e4a;
-    --blok-active-icon: #005eae;
     --blok-link: #034c8d;
     --blok-text-primary: black;
     --blok-text-secondary: #302f2b;
     --blok-database-card-bg: #ffffff;
     --blok-database-card-bg-hover: #fefefc;
     --blok-database-card-border: rgba(0, 0, 0, 0.455);
-    --blok-checklist-border: rgb(0, 0, 0);
-    --blok-checklist-shadow: rgba(0, 0, 0, 0.278);
-    --blok-checklist-readonly-fill: #3e587c;
     --blok-border-secondary: rgba(0, 0, 0, 0.09);
     --blok-code-bg: #fbfaf9;
     --blok-color-accent: #0f5faa;
@@ -1597,16 +1586,12 @@
     --blok-selection-inline: rgba(35, 131, 226, 0.42);
     --blok-bg-light: rgba(255, 255, 255, 0.08);
     --blok-gray-text: #ccc7c1;
-    --blok-active-icon: #86c2e9;
     --blok-link: #7fc1ec;
     --blok-text-primary: #ffffff;
     --blok-text-secondary: #fffaf4;
     --blok-database-card-bg: #2d2d2c;
     --blok-database-card-bg-hover: #353534;
     --blok-database-card-border: rgba(255, 255, 255, 0.518);
-    --blok-checklist-border: rgb(255, 255, 255);
-    --blok-checklist-shadow: rgba(0, 0, 0, 0.3);
-    --blok-checklist-readonly-fill: #596a82;
     --blok-border-secondary: rgba(255, 255, 255, 0.396);
     --blok-code-bg: #222221df;
     --blok-color-accent: #97c6ff;
@@ -1621,16 +1606,12 @@
     --blok-selection-inline: rgba(35, 131, 226, 0.42);
     --blok-bg-light: rgba(255, 255, 255, 0.08);
     --blok-gray-text: #ccc7c1;
-    --blok-active-icon: #86c2e9;
     --blok-link: #7fc1ec;
     --blok-text-primary: #ffffff;
     --blok-text-secondary: #fffaf4;
     --blok-database-card-bg: #2d2d2c;
     --blok-database-card-bg-hover: #353534;
     --blok-database-card-border: rgba(255, 255, 255, 0.518);
-    --blok-checklist-border: rgb(255, 255, 255);
-    --blok-checklist-shadow: rgba(0, 0, 0, 0.3);
-    --blok-checklist-readonly-fill: #596a82;
     --blok-border-secondary: rgba(255, 255, 255, 0.396);
     --blok-code-bg: #222221df;
     --blok-color-accent: #97c6ff;
@@ -1644,16 +1625,12 @@
   --blok-selection-inline: rgba(35, 131, 226, 0.42);
   --blok-bg-light: rgba(255, 255, 255, 0.08);
   --blok-gray-text: #ccc7c1;
-  --blok-active-icon: #86c2e9;
   --blok-link: #7fc1ec;
   --blok-text-primary: #ffffff;
   --blok-text-secondary: #fffaf4;
   --blok-database-card-bg: #2d2d2c;
   --blok-database-card-bg-hover: #353534;
   --blok-database-card-border: rgba(255, 255, 255, 0.518);
-  --blok-checklist-border: rgb(255, 255, 255);
-  --blok-checklist-shadow: rgba(0, 0, 0, 0.3);
-  --blok-checklist-readonly-fill: #596a82;
   --blok-border-secondary: rgba(255, 255, 255, 0.396);
   --blok-code-bg: #222221df;
   --blok-color-accent: #97c6ff;
@@ -1667,16 +1644,12 @@
     --blok-selection-inline: rgba(35, 131, 226, 0.42);
     --blok-bg-light: rgba(255, 255, 255, 0.08);
     --blok-gray-text: #ccc7c1;
-    --blok-active-icon: #86c2e9;
     --blok-link: #7fc1ec;
     --blok-text-primary: #ffffff;
     --blok-text-secondary: #fffaf4;
     --blok-database-card-bg: #2d2d2c;
     --blok-database-card-bg-hover: #353534;
     --blok-database-card-border: rgba(255, 255, 255, 0.518);
-    --blok-checklist-border: rgb(255, 255, 255);
-    --blok-checklist-shadow: rgba(0, 0, 0, 0.3);
-    --blok-checklist-readonly-fill: #596a82;
     --blok-border-secondary: rgba(255, 255, 255, 0.396);
     --blok-code-bg: #222221df;
     --blok-color-accent: #97c6ff;
@@ -1693,34 +1666,26 @@
   -webkit-appearance: none;
   flex-shrink: 0;
   border-radius: var(--blok-radius-checkbox);
-  border: 2px solid var(--blok-checklist-border);
+  border: 1.5px solid var(--_blok-checklist-ink, var(--blok-checklist-border));
   background-color: transparent;
-  box-shadow: inset 0 1px 2px var(--blok-checklist-shadow);
-  transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+  transition: background-color 200ms ease-out;
 }
 [data-blok-interface] [data-list-style="checklist"] input[type="checkbox"]:checked {
-  background-color: var(--blok-active-icon);
-  border-color: var(--blok-active-icon);
-  box-shadow: none;
-  animation: blok-checkbox-pop 280ms linear;
+  background-color: var(--_blok-checklist-ink, var(--blok-blue-icon-accent));
+  border-color: transparent;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M2.5 8.25 6 11.75l7.5-7.5' stroke='white' stroke-width='1.25' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E");
   background-origin: border-box;
   background-size: 16px 16px;
   background-position: center;
   background-repeat: no-repeat;
 }
-[data-blok-interface] [data-list-style="checklist"] input[type="checkbox"]:disabled:not(:checked) {
-  opacity: 0.5;
+[data-blok-interface] [data-list-style="checklist"] input[type="checkbox"]:disabled {
+  cursor: default;
 }
-[data-blok-interface] [data-list-style="checklist"] input[type="checkbox"]:disabled:checked {
-  background-color: var(--blok-checklist-readonly-fill);
-  border-color: var(--blok-checklist-readonly-fill);
-  box-shadow: none;
-  animation: none;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-blok-theme="light"]) [data-blok-interface] [data-list-style="checklist"] [data-checked="true"] {
-    opacity: 0.45;
+[data-list-style="checklist"] [data-checked="true"] {
+  text-decoration-color: currentColor;
+  @supports (color: color-mix(in lab, red, red)) {
+    text-decoration-color: color-mix(in srgb, currentColor 50%, transparent);
   }
 }
 [data-list-style="checklist"] {

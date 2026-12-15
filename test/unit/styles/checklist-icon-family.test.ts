@@ -6,17 +6,28 @@ import postcss from 'postcss';
 
 import { IconCheck16 } from '../../../src/components/icons';
 
-const css = postcss.parse(readFileSync(resolve(__dirname, '../../../src/styles/checklist.css'), 'utf8'));
-const checkedSelector = '[data-blok-interface] [data-list-style="checklist"] input[type="checkbox"]:checked';
+const read = (file: string): string => readFileSync(resolve(__dirname, '../../../src/styles', file), 'utf8');
+const css = postcss.parse(read('checklist.css'));
+const box = '[data-blok-interface] [data-list-style="checklist"] input[type="checkbox"]';
+const checkedSelector = `${box}:checked`;
 
-const checkedValue = (property: string): string => {
+const valueOf = (selector: string, property: string): string | undefined => {
   let value: string | undefined;
 
-  css.walkRules(checkedSelector, rule => {
+  css.walkRules(rule => {
+    if (rule.selector !== selector) {
+      return;
+    }
     rule.walkDecls(property, declaration => {
       value = declaration.value;
     });
   });
+
+  return value;
+};
+
+const checkedValue = (property: string): string => {
+  const value = valueOf(checkedSelector, property);
 
   if (value === undefined) {
     throw new Error(`Missing checked ${property}`);
@@ -45,13 +56,7 @@ const pathOf = (svg: SVGSVGElement): SVGPathElement => {
   return path;
 };
 
-const commandsOf = (path: SVGPathElement): { command: string; values: number[] }[] =>
-  Array.from((path.getAttribute('d') ?? '').matchAll(/([ML])([^ML]*)/gi), match => ({
-    command: match[1],
-    values: (match[2].match(/-?(?:\d*\.)?\d+/g) ?? []).map(Number),
-  }));
-
-describe('checklist check in the Blok Line family', () => {
+describe('checklist box, measured from Notion', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -60,28 +65,97 @@ describe('checklist check in the Blok Line family', () => {
     vi.restoreAllMocks();
   });
 
-  // The box is 16px (Notion), so it takes the 16 drawing at its own size, never a scaled 20.
-  it('draws IconCheck16 at its own size over the whole 16px box', () => {
+  it('draws the tick with IconCheck16 at full size and the family 1.25 line', () => {
     const dataUrl = checkedValue('background-image').match(/data:image\/svg\+xml,([^"]+)/)?.[1];
 
     if (dataUrl === undefined) {
       throw new Error('Missing checklist SVG data URL');
     }
 
-    const microSvg = svgOf(decodeURIComponent(dataUrl));
-    const microPath = pathOf(microSvg);
-    const standardPath = pathOf(svgOf(IconCheck16));
+    const tickSvg = svgOf(decodeURIComponent(dataUrl));
+    const tickPath = pathOf(tickSvg);
+    const familyPath = pathOf(svgOf(IconCheck16));
 
-    expect(commandsOf(microPath)).toStrictEqual(commandsOf(standardPath));
-    expect(microPath.getAttribute('stroke-width')).toBe(standardPath.getAttribute('stroke-width'));
-    expect(microSvg.getAttribute('viewBox')).toBe('0 0 16 16');
-    expect(microPath.getAttribute('stroke')).toBe('white');
-    expect(microPath.getAttribute('stroke-linecap')).toBe('round');
-    expect(microPath.getAttribute('stroke-linejoin')).toBe('round');
-    expect(microPath.getAttribute('fill')).toBe('none');
+    expect(tickSvg.getAttribute('viewBox')).toBe('0 0 16 16');
+    expect(tickPath.getAttribute('d')).toBe(familyPath.getAttribute('d'));
+    expect(tickPath.getAttribute('stroke-width')).toBe(familyPath.getAttribute('stroke-width'));
+    expect(tickPath.getAttribute('stroke')).toBe('white');
+    expect(tickPath.getAttribute('fill')).toBe('none');
     expect(checkedValue('background-size')).toBe('16px 16px');
     expect(checkedValue('background-origin')).toBe('border-box');
-    expect(checkedValue('background-color')).toBe('var(--blok-active-icon)');
-    expect(checkedValue('border-color')).toBe('var(--blok-active-icon)');
+  });
+
+  it('fills a checked box with the item ink, blue by default, and drops its line', () => {
+    expect(checkedValue('background-color')).toBe('var(--_blok-checklist-ink, var(--blok-blue-icon-accent))');
+    expect(checkedValue('border-color')).toBe('transparent');
+  });
+
+  it('draws an unchecked box as a 1.5px line in the item ink, with no shadow', () => {
+    expect(valueOf(box, 'border')).toBe('1.5px solid var(--_blok-checklist-ink, var(--blok-checklist-border))');
+    expect(valueOf(box, 'box-shadow')).toBeUndefined();
+  });
+
+  it('presses an unchecked box a step darker than its hover, as Notion does (x2 vs x1.5)', () => {
+    const hover = `${box}:not(:disabled):not(:checked):hover`;
+    const press = `${box}:not(:disabled):not(:checked):active`;
+
+    expect(valueOf(hover, 'background-color')).toBe('var(--blok-item-hover-bg)');
+    expect(valueOf(press, 'background-color'))
+      .toBe('rgb(from var(--blok-item-hover-bg) r g b / calc(alpha * (1 + var(--blok-hover-mult, 1) / 3)))');
+  });
+
+  it('only fades its fill, over 200ms ease-out, as Notion does', () => {
+    expect(valueOf(box, 'transition')).toBe('background-color 200ms ease-out');
+  });
+
+  it('never pops, scales or runs a keyframe animation', () => {
+    const moving: string[] = [];
+
+    css.walkDecls(declaration => {
+      if (['animation', 'animation-name', 'transform'].includes(declaration.prop)) {
+        moving.push(`${(declaration.parent as postcss.Rule).selector} { ${declaration.prop} }`);
+      }
+    });
+
+    expect(moving).toEqual([]);
+  });
+
+  it('looks the same in read-only mode: no fade and no gray fill', () => {
+    const disabledRules: string[] = [];
+
+    css.walkRules(rule => {
+      if (rule.selector.includes(':disabled') && !rule.selector.includes(':not(:disabled)')) {
+        rule.walkDecls((declaration) => {
+          if (declaration.prop !== 'cursor') {
+            disabledRules.push(`${rule.selector} { ${declaration.prop} }`);
+          }
+        });
+      }
+    });
+
+    expect(disabledRules).toEqual([]);
+  });
+
+  it('fades checked text to 0.7 in dark mode too, with no theme override', () => {
+    const opacities: string[] = [];
+
+    css.walkDecls('opacity', declaration => {
+      opacities.push((declaration.parent as postcss.Rule).selector);
+    });
+
+    expect(opacities).toEqual([]);
+  });
+
+  it('draws the strike line in the text ink at half strength', () => {
+    expect(valueOf('[data-list-style="checklist"] [data-checked="true"]', 'text-decoration-color'))
+      .toBe('color-mix(in srgb, currentColor 50%, transparent)');
+  });
+
+  it('points the box line at the main icon ink in every theme', () => {
+    const colors = read('colors.css');
+    const values = [...colors.matchAll(/--blok-checklist-border:\s*([^;]+);/g)].map(match => match[1]);
+
+    expect(values.length).toBeGreaterThan(0);
+    values.forEach(value => expect(value).toBe('var(--blok-icon)'));
   });
 });

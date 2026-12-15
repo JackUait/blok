@@ -179,7 +179,7 @@ describe('list dom-builder mutants', () => {
       const unchecked = classesOf(false);
       const checked = classesOf(true);
 
-      expect(checked.filter((cls) => !unchecked.includes(cls))).toStrictEqual(['line-through', 'opacity-60']);
+      expect(checked.filter((cls) => !unchecked.includes(cls))).toStrictEqual(['line-through', 'opacity-70']);
       expect(unchecked.filter((cls) => !checked.includes(cls))).toStrictEqual([]);
       expect(unchecked).toContain('outline-hidden');
     });

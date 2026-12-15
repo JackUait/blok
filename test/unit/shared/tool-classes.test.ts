@@ -169,8 +169,18 @@ describe('shared tool classes', () => {
       expect(LIST_CHECKLIST_CONTENT_CLASSES).toContain('leading-[1.5]');
     });
 
-    it('exposes the checked-item styling', () => {
-      expect(LIST_CHECKED_CLASSES).toEqual(['line-through', 'opacity-60']);
+    it('keeps an empty to-do one line tall when it cannot be edited, as Notion does', () => {
+      expect(LIST_CHECKLIST_CONTENT_CLASSES).toContain('min-h-[1.5em]');
+    });
+
+    it('fades a checked item to 0.7, as Notion does in both themes', () => {
+      expect(LIST_CHECKED_CLASSES).toEqual(['line-through', 'opacity-70']);
+    });
+
+    it('draws a 16px box, 4px past the paragraph edge, with the text still 30px in', () => {
+      expect(LIST_CHECKBOX_CLASSES).toEqual(expect.arrayContaining(['w-4', 'h-4', 'ms-1', 'me-2.5']));
+      expect(LIST_CHECKBOX_CLASSES).not.toContain('w-5');
+      expect(LIST_CHECKBOX_CLASSES).not.toContain('h-5');
     });
 
     /**

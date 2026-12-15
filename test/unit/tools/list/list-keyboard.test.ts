@@ -625,7 +625,7 @@ describe('toggleChecklistChecked — Cmd/Ctrl+Enter checkbox toggle', () => {
     contentEl.contentEditable = 'true';
     contentEl.textContent = 'task';
     if (checked) {
-      contentEl.classList.add('line-through', 'opacity-60');
+      contentEl.classList.add('line-through', 'opacity-70');
     }
     element.appendChild(contentEl);
 
@@ -653,7 +653,7 @@ describe('toggleChecklistChecked — Cmd/Ctrl+Enter checkbox toggle', () => {
     expect(data.checked).toBe(true);
     expect(checkbox.checked).toBe(true);
     expect(contentEl.classList.contains('line-through')).toBe(true);
-    expect(contentEl.classList.contains('opacity-60')).toBe(true);
+    expect(contentEl.classList.contains('opacity-70')).toBe(true);
     expect(update).toHaveBeenCalledWith('todo', expect.objectContaining({ checked: true }));
   });
 

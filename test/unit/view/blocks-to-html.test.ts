@@ -1832,7 +1832,7 @@ describe('blocksToHtml', () => {
 
     /**
      * REGRESSION: a checked checklist item rendered as plain text in the view.
-     * The editor strikes it through and fades it (`line-through opacity-60`) and
+     * The editor strikes it through and fades it (`line-through opacity-70`) and
      * sets `data-checked`, which src/styles/checklist.css keys its dark-mode
      * rules on. Only the subtree assertion could catch this — the classes sit on
      * a content cell below the block root.
@@ -1844,7 +1844,7 @@ describe('blocksToHtml', () => {
       );
 
       expect(html).toContain('line-through');
-      expect(html).toContain('opacity-60');
+      expect(html).toContain('opacity-70');
       expect(html).toContain('data-checked="true"');
     });
 

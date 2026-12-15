@@ -150,14 +150,6 @@
   75% { color: var(--blok-ai-hue-4) }
 }
 
-@keyframes blok-checkbox-pop {
-  0% { transform: scale(1) }
-  35% { transform: scale(1.18) }
-  65% { transform: scale(0.9) }
-  82% { transform: scale(1.07) }
-  100% { transform: scale(1) }
-}
-
 @keyframes blok-code-logo-blink {
   50% { opacity: 0 }
 }

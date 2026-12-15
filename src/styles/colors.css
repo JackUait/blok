@@ -218,10 +218,10 @@
   --blok-toggle-thumb-on-bg: #ffffff;
 
   /* Checklist */
-  --blok-checklist-border: rgba(0, 0, 0, 0.28);
-  --blok-checklist-shadow: rgba(0, 0, 0, 0.08);
+  --blok-checklist-border: var(--blok-icon);
+  --blok-checklist-shadow: transparent;
   --blok-checklist-hover-ring: rgba(35, 131, 226, 0.14);
-  --blok-checklist-readonly-fill: #94a3b8;
+  --blok-checklist-readonly-fill: var(--blok-blue-icon-accent);
 
   /* Media empty-state preview: floor and layer shadows, tinted like the ink */
   --blok-media-preview-shadow: rgba(24, 30, 44, 0.8);
@@ -789,10 +789,10 @@
     --blok-toggle-thumb-on-bg: #ffffff;
 
     /* Checklist */
-    --blok-checklist-border: rgba(255, 255, 255, 0.22);
-    --blok-checklist-shadow: rgba(0, 0, 0, 0.3);
+    --blok-checklist-border: var(--blok-icon);
+    --blok-checklist-shadow: transparent;
     --blok-checklist-hover-ring: rgba(82, 156, 202, 0.2);
-    --blok-checklist-readonly-fill: #475569;
+    --blok-checklist-readonly-fill: var(--blok-blue-icon-accent);
 
     /* Media empty-state preview: deeper shadows so they read on dark */
     --blok-media-preview-shadow: rgba(0, 0, 0, 1);
@@ -1027,10 +1027,10 @@
   --blok-toggle-thumb-on-bg: #252525;
 
   /* Checklist */
-  --blok-checklist-border: rgba(255, 255, 255, 0.22);
-  --blok-checklist-shadow: rgba(0, 0, 0, 0.3);
+  --blok-checklist-border: var(--blok-icon);
+  --blok-checklist-shadow: transparent;
   --blok-checklist-hover-ring: rgba(82, 156, 202, 0.2);
-  --blok-checklist-readonly-fill: #475569;
+  --blok-checklist-readonly-fill: var(--blok-blue-icon-accent);
 
   /* Media empty-state preview: deeper shadows so they read on dark */
   --blok-media-preview-shadow: rgba(0, 0, 0, 1);

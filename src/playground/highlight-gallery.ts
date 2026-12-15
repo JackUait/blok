@@ -96,14 +96,17 @@ type ThemeValues = { light: string | null; dark: string | null };
 
 /** The theme a declaration on an editor root belongs to, or null when it is not a palette declaration. */
 const themeOf = (rule: CSSStyleRule, darkMedia: boolean): keyof ThemeValues | null => {
-  if (!rule.selectorText.includes('[data-blok-interface]')) {
+  if (!rule.selectorText.includes('[data-blok-interface]') || rule.selectorText.includes('data-blok-contrast')) {
     return null;
   }
-  if (darkMedia || rule.selectorText.includes('data-blok-theme="dark"')) {
+  // `:not([data-blok-theme="dark"])` names the theme it excludes, so read only what is left.
+  const selector = rule.selectorText.replace(/:not\([^()]*\)/g, '');
+
+  if (darkMedia || selector.includes('data-blok-theme="dark"')) {
     return 'dark';
   }
 
-  return rule.selectorText.includes('data-blok-theme') ? null : 'light';
+  return selector.includes('data-blok-theme') ? null : 'light';
 };
 
 const isDarkMedia = (rule: CSSRule): boolean => rule instanceof CSSMediaRule && rule.conditionText.includes('prefers-color-scheme: dark');

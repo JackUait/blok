@@ -58,4 +58,10 @@ describe('Google Docs only rules stay off for other sources', () => {
 
     expect(out.querySelector('a')?.getAttribute('href')).toBe(href);
   });
+
+  it('keeps list levels', () => {
+    const out = parse(preprocessGoogleDocsHtml('<ul><li aria-level="2">Deep</li></ul>'));
+
+    expect(out.querySelector('li')?.getAttribute('aria-level')).toBe('2');
+  });
 });

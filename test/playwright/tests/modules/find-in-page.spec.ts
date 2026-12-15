@@ -1430,8 +1430,8 @@ test.describe('find in page', () => {
       await expect(page.getByTestId('find-counter')).toHaveText('1 of 2');
 
       await page.getByTestId('blok-editor').evaluate((element) => {
-        (element as HTMLElement).style.setProperty('--blok-find-match-active-bg', 'rgb(12, 34, 56)');
-        (element as HTMLElement).style.setProperty('--blok-find-match-bg', 'rgb(65, 43, 21)');
+        (element as HTMLElement).style.setProperty('--blok-find-highlight-match-selected-fill', 'rgb(12, 34, 56)');
+        (element as HTMLElement).style.setProperty('--blok-find-highlight-match-unselected-fill', 'rgb(65, 43, 21)');
       });
       await page.keyboard.press('Enter');
       await expect(page.getByTestId('find-cap-sweep')).toHaveCount(0);
@@ -1842,8 +1842,8 @@ test.describe('find in page', () => {
       expect(await page.evaluate(() => [...CSS.highlights.keys()].filter((name) => name.startsWith('blok-find')).reduce((count, name) => count + (CSS.highlights.get(name)?.size ?? 0), 0))).toBe(0);
       await expect(page.getByTestId('find-cap')).toHaveCount(0);
 
-      expect(await look(0)).toEqual({ soft: 'rgba(255, 212, 0, 0.42)', solid: '100% 100%', ink: 'rgb(31, 26, 0)', gap: 3, corner: '4px' });
-      expect(await look(1)).toMatchObject({ soft: 'rgba(255, 212, 0, 0.42)', solid: '0px 0px', gap: 3 });
+      expect(await look(0)).toEqual({ soft: 'rgba(255, 205, 56, 0.4)', solid: '100% 100%', ink: 'rgb(31, 26, 0)', gap: 3, corner: '4px' });
+      expect(await look(1)).toMatchObject({ soft: 'rgba(255, 205, 56, 0.4)', solid: '0px 0px', gap: 3 });
 
       await page.getByTestId('find-input').press('Enter');
       await expect(added.nth(1)).toHaveAttribute('data-blok-find-preview-current', '');

@@ -379,15 +379,15 @@ test.describe('Cell Selection Pill and Popover', () => {
 
       return {
         position: htmlEl.style.position,
-        // The inline style reads the --blok-table-accent token (#2883de in light).
-        hasBlueBorder: computed.border.includes('rgb(40, 131, 222)'),
+        // The inline style reads the --blok-blue-line-accent token (#2783de in light).
+        hasBlueBorder: computed.border.includes('rgb(39, 131, 222)'),
         borderDebug: `raw="${styleAttr}", computed="${computed.border}"`,
         pointerEvents: computed.pointerEvents,
       };
     });
 
     expect(overlayStyles.position).toBe('absolute');
-    expect(overlayStyles.hasBlueBorder, `Expected blue border rgb(40, 131, 222), got ${overlayStyles.borderDebug}`).toBe(true);
+    expect(overlayStyles.hasBlueBorder, `Expected blue border rgb(39, 131, 222), got ${overlayStyles.borderDebug}`).toBe(true);
     // Overlay should have pointer-events: none so mouse events pass through to cells
     expect(overlayStyles.pointerEvents).toBe('none');
   });

@@ -35,7 +35,6 @@ export const HIGHLIGHT_SECTIONS = [
 
 export const HIGHLIGHT_TOKENS = [
   '--blok-blue-fill-selection-overlay',
-  '--blok-blue-fill-selection-overlay',
   '--blok-blue-fill-text-selection-overlay',
   '--blok-fill-selection-inactive-overlay',
   '--blok-radius-selection',
@@ -43,7 +42,6 @@ export const HIGHLIGHT_TOKENS = [
   '--blok-blue-line-drop',
   '--blok-line-strong',
   '--blok-dnd-drop-indicator-thickness',
-  '--blok-blue-fill-selection-overlay',
 ];
 
 /** Notion's looks for highlights Blok does not draw yet. Measured 2026-12-15. */

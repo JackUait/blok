@@ -295,7 +295,8 @@ for (const scheme of ['light', 'dark'] as const) {
             expect.soft(result.popover, `${state}, popover`).toEqual([]);
             expect.soft(result.repointed, `${state}, re-pointed Blok tokens`).toEqual([]);
             expect.soft(result.checked, state).toBe(MANIFEST.length + 2);
-            expect.soft(result.repointedChecked, state).toBeGreaterThan(100);
+            // Old Blok tokens are removed, not aliased to a manifest token.
+            expect.soft(result.repointedChecked, state).toBe(0);
           }
         }
       });

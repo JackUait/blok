@@ -112,7 +112,7 @@ test('Remind sits above Clear, lists the date-only reminders, and a pick shows a
   const accent = await cell.evaluate((el) => {
     const probe = document.createElement('span');
 
-    probe.style.color = 'var(--blok-database-reminder-text)';
+    probe.style.color = 'var(--blok-blue-text-accent)';
     el.appendChild(probe);
     const value = getComputedStyle(probe).color;
 

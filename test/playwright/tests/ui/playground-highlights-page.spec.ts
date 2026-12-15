@@ -79,6 +79,6 @@ test('the Highlights page shows every section and measures real plates', async (
 
   const tokens = gallery.getByRole('region', { name: 'Tokens' });
 
-  await expect(tokens.getByRole('row').filter({ hasText: '--blok-selection-inline' })).toBeVisible();
-  await expect(tokens.getByRole('row').filter({ hasText: '--blok-selection-inline' })).toContainText('rgba');
+  await expect(tokens.getByRole('row').filter({ hasText: '--blok-blue-fill-text-selection-overlay' })).toBeVisible();
+  await expect(tokens.getByRole('row').filter({ hasText: '--blok-blue-fill-text-selection-overlay' })).toContainText('#2383e247');
 });

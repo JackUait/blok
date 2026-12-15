@@ -91,7 +91,7 @@ const mount = async (page: Page): Promise<void> => {
 const editorBackground = (page: Page): Promise<string> => page.evaluate(() => {
   const probe = document.createElement('div');
 
-  probe.style.background = 'var(--blok-bg-primary)';
+  probe.style.background = 'var(--blok-fill-page)';
   document.querySelector('[data-blok-interface]')?.appendChild(probe);
   const value = getComputedStyle(probe).backgroundColor;
 
@@ -155,7 +155,7 @@ for (const path of paths) {
     test('calculation row: tertiary label and the dark hover fill (§1d)', async ({ page }) => {
       const calc = page.locator('[data-blok-database-table-calc][data-property-id="p-amount"]');
 
-      await expect(calc.locator('[data-blok-database-table-calc-label]')).toHaveCSS('color', 'rgb(143, 140, 135)');
+      await expect(calc.locator('[data-blok-database-table-calc-label]')).toHaveCSS('color', 'rgb(155, 154, 151)');
       await calc.locator('[data-blok-database-table-calc-box]').hover();
       await expect(calc.locator('[data-blok-database-table-calc-box]')).toHaveCSS('background-color', HOVER_FILL);
       await expect(calc).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
@@ -166,7 +166,8 @@ for (const path of paths) {
 
       await expect(inactive).toHaveCSS('color', 'rgb(173, 169, 163)');
       await inactive.hover();
-      await expect(inactive).toHaveCSS('background-color', BUTTON_BORDER);
+      // A tab is row-like: it hovers to --blok-fill-hover-overlay.
+      await expect(inactive).toHaveCSS('background-color', HOVER_FILL);
       await expect(page.getByTestId('database-toolbar-search')).toHaveCSS('color', 'rgb(173, 169, 163)');
     });
 
@@ -177,16 +178,30 @@ for (const path of paths) {
       await expect(main).toHaveCSS('background-color', 'rgb(30, 110, 195)');
       await expect(page.getByTestId('database-toolbar-new-menu')).toHaveCSS('box-shadow', `${BUTTON_BORDER} 1px 0px 0px 0px inset`);
       await main.hover();
-      await expect(main).toHaveCSS('background-color', 'rgb(36, 115, 201)');
+      // The hover rule: the fill, 5 lightness toward contrast.
+      const hover = await main.evaluate((el) => {
+        const probe = document.createElement('div');
+
+        probe.style.backgroundColor = 'hsl(from var(--blok-blue-fill-button) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha)';
+        el.parentElement?.append(probe);
+        const value = getComputedStyle(probe).backgroundColor;
+
+        probe.remove();
+
+        return value;
+      });
+
+      await expect(main).toHaveCSS('background-color', hover);
     });
 
     test('filter pill: stays gray, the user\'s divergence from Notion\'s blue (ledger S4)', async ({ page }) => {
       const pill = page.locator('[data-blok-database-filter-pill]').first();
       // Polled: the pill's 20ms fill transition is still running right after the theme switch.
+      // Notion's grays are warm (blue at or under red), never blue.
       const isGray = (): Promise<boolean> => pill.evaluate((el) => {
         const [ r, g, b ] = (getComputedStyle(el).backgroundColor.match(/\d+/g) ?? []).map(Number);
 
-        return r === g && g === b;
+        return b <= r && Math.abs(r - g) <= 16;
       });
 
       await expect.poll(isGray).toBe(true);
@@ -219,7 +234,7 @@ for (const path of paths) {
     test('"+ New page": dark ink, and the hover fills only the button (research/22 §12)', async ({ page }) => {
       const add = page.locator('[data-blok-database-table-add-row]').first();
 
-      await expect(add).toHaveCSS('color', 'rgb(143, 140, 135)');
+      await expect(add).toHaveCSS('color', 'rgb(155, 154, 151)');
       // The plus icon's wrapper is the button's first child.
       expect(await add.evaluate((el) => (el.firstElementChild === null ? null : getComputedStyle(el.firstElementChild).color))).toBe('rgb(125, 122, 117)');
       await add.hover();
@@ -248,7 +263,7 @@ for (const path of paths) {
 
       if (!await picker.isVisible()) await page.keyboard.press('Enter');
       await expect(picker).toBeVisible();
-      await expect(picker.locator('[data-blok-database-date-weekday]').first()).toHaveCSS('color', 'rgb(139, 152, 152)');
+      await expect(picker.locator('[data-blok-database-date-weekday]').first()).toHaveCSS('color', 'rgb(155, 154, 151)');
       const today = picker.locator('[data-blok-database-date-today]');
 
       await expect(today).toHaveCSS('color', 'rgb(142, 139, 134)');
@@ -259,8 +274,8 @@ for (const path of paths) {
 
     test('view settings: row values in the nearest AA gray; "Add sort" in dark secondary (§1l, §1c)', async ({ page }) => {
       await page.getByTestId('database-toolbar-settings').click();
-      // The dark tertiary AA step: Notion's rgb(125, 122, 117) is 3.6:1 on the menu.
-      await expect(page.getByTestId('database-settings-layout').locator('[data-blok-database-panel-value]')).toHaveCSS('color', 'rgb(143, 140, 135)');
+      // --blok-text-faint, the dark AA step: Notion's rgb(125, 122, 117) is 3.6:1 on the menu.
+      await expect(page.getByTestId('database-settings-layout').locator('[data-blok-database-panel-value]')).toHaveCSS('color', 'rgb(155, 154, 151)');
       await page.getByTestId('database-settings-sort').click();
       // An empty Sort page is the property picker; "Add sort" shows once a sort exists (feel/findings-toolbar V15).
       await page.locator('[data-blok-testid^="database-pick-property-"]:not([data-blok-testid$="-search"])').first().click();
@@ -268,8 +283,8 @@ for (const path of paths) {
     });
 
     test('filter rule editor: AA operator ink and the dark field fill; "+ Filter" AA ink (§1c)', async ({ page }) => {
-      // The dark tertiary AA step: Notion's rgb(125, 122, 117) is 3.9:1 on the page.
-      await expect(page.locator('[data-blok-database-filter-add]')).toHaveCSS('color', 'rgb(143, 140, 135)');
+      // --blok-text-faint, the dark AA step: Notion's rgb(125, 122, 117) is 3.9:1 on the page.
+      await expect(page.locator('[data-blok-database-filter-add]')).toHaveCSS('color', 'rgb(155, 154, 151)');
       await page.locator('[data-blok-database-filter-pill]').first().click();
       // The chip popover's "Name operator" head (findings V17) takes the dark secondary ink.
       await expect(page.getByTestId('database-filter-operator')).toHaveCSS('color', 'rgb(173, 169, 163)');

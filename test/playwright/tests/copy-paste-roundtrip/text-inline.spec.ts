@@ -62,9 +62,9 @@ declare global {
   }
 }
 
-const VAR_TEXT = 'color: var(--blok-color-red-text); background-color: transparent;';
-const VAR_BG = 'background-color: var(--blok-color-yellow-bg);';
-const VAR_BOTH = 'color: var(--blok-color-blue-text); background-color: var(--blok-color-green-bg);';
+const VAR_TEXT = 'color: var(--blok-red-text-soft); background-color: transparent;';
+const VAR_BG = 'background-color: var(--blok-yellow-fill-soft-overlay);';
+const VAR_BOTH = 'color: var(--blok-blue-text-soft); background-color: var(--blok-green-fill-soft-overlay);';
 const RICH = 'Alpha <b>bold</b> <i>ital</i> <u>und</u> <s>str</s> <code>cod</code> <a href="https://example.com/">lnk</a> omega';
 
 const p = (id: string, text: string): OutputBlockData => ({ id, type: 'paragraph', data: { text } });

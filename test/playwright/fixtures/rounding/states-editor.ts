@@ -188,8 +188,8 @@ const previewOf = (item: string, preview: string): Surface => ({
   },
 });
 
-const FILL = 'background-color: var(--blok-color-yellow-bg)';
-const MARKS = `A <mark style="${FILL}">lone</mark> fill, <mark style="${FILL}">two</mark><mark style="background-color: var(--blok-color-blue-bg)">fills</mark> that touch, <code>inline code</code> and <span data-blok-annotation="The step that limits the chain.">a hint</span>.`;
+const FILL = 'background-color: var(--blok-yellow-fill-soft-overlay)';
+const MARKS = `A <mark style="${FILL}">lone</mark> fill, <mark style="${FILL}">two</mark><mark style="background-color: var(--blok-blue-fill-soft-overlay)">fills</mark> that touch, <code>inline code</code> and <span data-blok-annotation="The step that limits the chain.">a hint</span>.`;
 
 const insertCall = (text: string): unknown => ({
   stop_reason: 'tool_use',

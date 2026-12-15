@@ -3,6 +3,7 @@
 Blok paints every part with the Notion token Notion uses for that job. The old component color variables are removed.
 
 - If you set or read one of the old names in your CSS, use the new name.
+- Set a token with a rule on `[data-blok-interface]` (Blok's own rules have zero specificity, so yours wins). A value set on an outer element does not reach in: Blok declares every token on its own root. `--blok-placeholder-color` was the one name that worked from an outer element; set `--blok-text-off-overlay` on `[data-blok-interface]` instead.
 - Where one old name now paints several jobs, the new names are listed in order of use. Pick the one for your part.
 - "computed" means the part computes its hover or press from its own token. There is no variable to set.
 - "internal" means the value is a private `--_blok-*` variable now. Set the token it is computed from instead.

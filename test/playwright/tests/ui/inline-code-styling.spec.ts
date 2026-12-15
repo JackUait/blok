@@ -89,8 +89,8 @@ test.describe('Inline code styling', () => {
 
       const styles = await readInlineCodeStyles(page);
 
-      // --blok-inline-code-text light: #b93a35 → rgb(185, 58, 53)
-      expect(styles.color).toBe('rgb(185, 58, 53)');
+      // --blok-red-text-soft light: #cf5148 → rgb(207, 81, 72)
+      expect(styles.color).toBe('rgb(207, 81, 72)');
 
       // Background must be visible (not transparent)
       expect(styles.backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
@@ -122,8 +122,8 @@ test.describe('Inline code styling', () => {
 
       const styles = await readInlineCodeStyles(page);
 
-      // --blok-inline-code-text dark: #ea8480 → rgb(234, 132, 128)
-      expect(styles.color).toBe('rgb(234, 132, 128)');
+      // --blok-red-text-soft dark: #cf5148 → rgb(207, 81, 72)
+      expect(styles.color).toBe('rgb(207, 81, 72)');
 
       // Background must be visible (not transparent)
       expect(styles.backgroundColor).not.toBe('rgba(0, 0, 0, 0)');

@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
 import { gotoTestPage } from '../helpers/shared-page';
 
-const FILL = (color: string, text: string): string => `<mark style="background-color: var(--blok-color-${color}-bg);">${text}</mark>`;
+const FILL = (color: string, text: string): string => `<mark style="background-color: var(--blok-${color}-fill-soft-overlay);">${text}</mark>`;
 
 test.beforeAll(ensureBlokBundleBuilt);
 

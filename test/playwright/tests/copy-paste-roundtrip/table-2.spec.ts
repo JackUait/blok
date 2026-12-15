@@ -41,7 +41,7 @@ const mixedTable = (id: string): SavedBlock[] => [
       withHeadingColumn: false,
       colWidths: [160, 200, 180],
       content: [
-        [{ blocks: [`${id}a`], colspan: 2, color: 'var(--blok-color-green-bg)' }, { blocks: [], mergedInto: [0, 0] }, { blocks: [`${id}b`] }],
+        [{ blocks: [`${id}a`], colspan: 2, color: 'var(--blok-green-fill-soft-overlay)' }, { blocks: [], mergedInto: [0, 0] }, { blocks: [`${id}b`] }],
         [{ blocks: [`${id}tg`] }, { blocks: [`${id}cd`] }, { blocks: [`${id}c`] }],
         [{ blocks: [`${id}d`] }, { blocks: [`${id}e`] }, { blocks: [`${id}f`] }],
       ],

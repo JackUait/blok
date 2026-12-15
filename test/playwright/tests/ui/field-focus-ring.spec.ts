@@ -1,6 +1,6 @@
 /**
  * Every boxed text field shows Notion's focus ring: 2px of solid
- * --blok-focus-ring inside the box, however focus came, with no outer halo.
+ * --blok-blue-line-focus inside the box, however focus came, with no outer halo.
  * Fields on the shared look are covered by helpers/field.ts; these are the
  * boxes that keep a look of their own.
  */
@@ -32,8 +32,8 @@ const measure = (box: Locator): Promise<Ring> =>
   box.evaluate(element => {
     const probe = document.createElement('span');
 
-    probe.style.borderColor = 'var(--blok-focus-ring)';
-    probe.style.color = 'var(--blok-color-red-text)';
+    probe.style.borderColor = 'var(--blok-blue-line-focus)';
+    probe.style.color = 'var(--blok-red-line-accent)';
     element.parentElement?.append(probe);
     const ring = getComputedStyle(probe).borderTopColor;
     const danger = getComputedStyle(probe).color;

@@ -53,7 +53,7 @@ mkdirSync(CACHE_DIR, { recursive: true });
  * whenever a tool gains a variant.
  */
 const FIXTURE_BLOCKS = [
-  { id: 'p1', type: 'paragraph', data: { text: 'Text with <b>bold</b>, <i>italic</i>, <code>mono</code>, a <a href="https://example.com">link</a> and a <mark style="background-color: var(--blok-color-red-bg);">mark</mark>.' } },
+  { id: 'p1', type: 'paragraph', data: { text: 'Text with <b>bold</b>, <i>italic</i>, <code>mono</code>, a <a href="https://example.com">link</a> and a <mark style="background-color: var(--blok-red-fill-soft-overlay);">mark</mark>.' } },
   ...[1, 2, 3, 4, 5, 6].map((level) => ({ id: `h${level}`, type: 'header', data: { text: `Heading ${level}`, level } })),
   { id: 'ht', type: 'header', data: { text: 'Toggleable heading', level: 2, isToggleable: true, isOpen: true } },
   { id: 'htc', type: 'paragraph', parent: 'ht', data: { text: 'Inside a toggleable heading' } },

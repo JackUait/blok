@@ -899,7 +899,7 @@ test.describe('copy and paste', () => {
 
     test('a preset colour mark copies as its literal and pastes back as its token', async ({ page }) => {
       await createBlokWithElements(page, [
-        { id: 's', type: 'paragraph', data: { text: 'aa <mark style="background-color: var(--blok-color-yellow-bg);">hl</mark> <mark style="color: var(--blok-color-red-text); background-color: transparent;">red</mark> zz' } },
+        { id: 's', type: 'paragraph', data: { text: 'aa <mark style="background-color: var(--blok-yellow-fill-soft-overlay);">hl</mark> <mark style="color: var(--blok-red-text-soft); background-color: transparent;">red</mark> zz' } },
         { id: 't', type: 'paragraph', data: { text: 'Target text here' } },
       ]);
       await selectIn(page, '[data-blok-id="s"] [contenteditable="true"]', 'hl', 'red');
@@ -913,8 +913,8 @@ test.describe('copy and paste', () => {
 
       // The pasted marks save exactly as the source's marks do.
       await expect.poll(() => outline(page)).toEqual([
-        'paragraph:aa <mark style="background-color: var(--blok-color-yellow-bg);">hl</mark> <mark style="color: var(--blok-color-red-text);">red</mark> zz',
-        'paragraph:Target <mark style="background-color: var(--blok-color-yellow-bg);">hl</mark> <mark style="color: var(--blok-color-red-text);">red</mark>text here',
+        'paragraph:aa <mark style="background-color: var(--blok-yellow-fill-soft-overlay);">hl</mark> <mark style="color: var(--blok-red-text-soft);">red</mark> zz',
+        'paragraph:Target <mark style="background-color: var(--blok-yellow-fill-soft-overlay);">hl</mark> <mark style="color: var(--blok-red-text-soft);">red</mark>text here',
       ]);
     });
 

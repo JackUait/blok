@@ -149,7 +149,7 @@ test.describe('link field: the row under a typed address', () => {
     const hover = await page.locator('[data-link-field]').evaluate((element) => {
       const probe = document.createElement('div');
 
-      probe.style.backgroundColor = 'var(--blok-item-hover-bg)';
+      probe.style.backgroundColor = 'var(--blok-fill-hover-overlay)';
       element.append(probe);
 
       const color = getComputedStyle(probe).backgroundColor;
@@ -226,10 +226,10 @@ test.describe('link field: the row under a typed address', () => {
     expect(near(b.title.y - b.error.y, 5)).toBe(true);
     expect(near(b.reason.y, b.title.y + b.title.height)).toBe(true);
 
-    const danger = await page.locator('[data-link-field]').evaluate((element) => {
+    const red = (token: string): Promise<string> => page.locator('[data-link-field]').evaluate((element, name) => {
       const probe = document.createElement('div');
 
-      probe.style.color = 'var(--blok-color-danger)';
+      probe.style.color = `var(${name})`;
       element.append(probe);
 
       const color = getComputedStyle(probe).color;
@@ -237,12 +237,14 @@ test.describe('link field: the row under a typed address', () => {
       probe.remove();
 
       return color;
-    });
+    }, token);
+    const danger = await red('--blok-red-text-destructive');
+    const dangerIcon = await red('--blok-red-icon-accent');
 
     await expect(page.locator('[data-link-error-title]')).toHaveText('Invalid link');
     await expect(page.locator('[data-link-error-title]')).toHaveCSS('color', danger);
     await expect(page.locator('[data-link-error-title]')).toHaveCSS('font-size', '14px');
-    await expect(page.locator(`${ERROR_SELECTOR} [data-link-error-icon]`)).toHaveCSS('color', danger);
+    await expect(page.locator(`${ERROR_SELECTOR} [data-link-error-icon]`)).toHaveCSS('color', dangerIcon);
     await expect(page.locator('[data-link-error-reason]')).toHaveText('An address cannot have spaces');
     await expect(page.locator('[data-link-error-reason]')).toHaveCSS('font-size', '12px');
     await expect(page.locator('[data-link-error-reason]')).not.toHaveCSS('color', danger);

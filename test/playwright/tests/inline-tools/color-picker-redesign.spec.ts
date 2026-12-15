@@ -35,7 +35,7 @@ test('the inline color panel shows text and background colors at once, with no t
   await expect(picker.getByRole('group', { name: 'Text color' })).toBeVisible();
 
   await picker.getByTestId('marker-swatch-background-color-blue').click();
-  await expect.poll(() => paragraph.innerHTML()).toMatch(/style="[^"]*background-color:\s*var\(--blok-color-blue-bg\)/);
+  await expect.poll(() => paragraph.innerHTML()).toMatch(/style="[^"]*background-color:\s*var\(--blok-blue-fill-soft-overlay\)/);
   await picker.getByTestId('marker-swatch-background-color-default').click();
   await expect.poll(() => paragraph.innerHTML()).not.toMatch(/background-color/);
   await expect(paragraph).toHaveText('A color of my own.');

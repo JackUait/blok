@@ -250,9 +250,9 @@ test.describe('selection with link input', () => {
       if (elements.length === 0) return null;
       const firstEl = elements[0] as HTMLElement;
       const wrapper = firstEl.closest('[data-blok-interface]') ?? document.documentElement;
-      // --blok-selection-inline is the SAME token the native ::selection uses,
+      // --blok-blue-fill-text-selection-overlay is the SAME token the native ::selection uses,
       // so the fake highlight is exactly the colour the user sees when selecting.
-      const selectionToken = getComputedStyle(wrapper).getPropertyValue('--blok-selection-inline').trim();
+      const selectionToken = getComputedStyle(wrapper).getPropertyValue('--blok-blue-fill-text-selection-overlay').trim();
 
       return {
         boxDecorationBreak: firstEl.style.boxDecorationBreak,
@@ -269,10 +269,10 @@ test.describe('selection with link input', () => {
     expect(styles?.whiteSpace).toBe('pre-wrap');
 
     // The highlight colour must come from the SAME token the native text
-    // selection uses (--blok-selection-inline) so it is exactly the colour the
+    // selection uses (--blok-blue-fill-text-selection-overlay) so it is exactly the colour the
     // user already sees — never a faint hardcoded literal that reads as "no
     // highlight".
-    expect(styles?.boxShadow).toContain('var(--blok-selection-inline');
+    expect(styles?.boxShadow).toContain('var(--blok-blue-fill-text-selection-overlay');
     expect(styles?.boxShadow).not.toContain('rgba(0, 0, 0, 0.08)');
 
     // And it must actually RENDER as that selection colour — proving the
@@ -294,7 +294,7 @@ test.describe('selection with link input', () => {
     expect(styles?.computedBoxShadow).toContain(tokenRgb);
 
     // The whole point: the fake highlight must be EXACTLY the native selection
-    // colour. They are kept identical by both reading --blok-selection-inline —
+    // colour. They are kept identical by both reading --blok-blue-fill-text-selection-overlay —
     // assert the editor's ::selection rule uses that same token, so opening a
     // menu can never change the highlight colour.
     const selectionRuleUsesToken = await page.evaluate(() => {
@@ -311,7 +311,7 @@ test.describe('selection with link input', () => {
 
         return text.includes('::selection') &&
           text.includes('background-color') &&
-          text.includes('--blok-selection-inline');
+          text.includes('--blok-blue-fill-text-selection-overlay');
       });
     });
 

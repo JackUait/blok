@@ -135,7 +135,7 @@ test.describe('Page mention', () => {
     const ink = await page.evaluate(() => {
       const probe = document.createElement('span');
 
-      probe.style.color = 'var(--blok-text-primary)';
+      probe.style.color = 'var(--blok-text)';
       document.querySelector('[data-blok-editor]')?.append(probe);
       const value = getComputedStyle(probe).color;
 

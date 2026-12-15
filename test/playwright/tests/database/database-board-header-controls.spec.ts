@@ -130,7 +130,7 @@ test('the group ⋯ menu opens with its first row filled, and the fill follows t
   const hoverFill = await rows.nth(2).evaluate((el) => {
     const probe = document.createElement('div');
 
-    probe.style.backgroundColor = 'var(--blok-item-hover-bg)';
+    probe.style.backgroundColor = 'var(--blok-fill-hover-overlay)';
     el.appendChild(probe);
     const color = getComputedStyle(probe).backgroundColor;
 

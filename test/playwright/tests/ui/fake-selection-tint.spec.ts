@@ -41,7 +41,7 @@ const tinted = (page: Page, bare: string, painted: string): Promise<Counts> => p
   };
   const probe = document.createElement('div');
 
-  probe.style.backgroundColor = 'var(--blok-selection-inline)';
+  probe.style.backgroundColor = 'var(--blok-blue-fill-text-selection-overlay)';
   document.querySelector('[data-blok-interface]')?.appendChild(probe);
   const [ r, g, bl, alpha = 1 ] = (getComputedStyle(probe).backgroundColor.match(/[\d.]+/g) ?? []).map(Number);
 

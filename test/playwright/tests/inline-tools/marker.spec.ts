@@ -921,16 +921,24 @@ test.describe('inline tool marker', () => {
         window.blokInstance?.theme.set('dark');
       });
 
-      // Get the computed color in dark mode
-      const darkColor = await paragraph.evaluate((el) => {
+      // Get the computed color in dark mode, and the dark value of the mark's own token
+      const dark = await paragraph.evaluate((el) => {
         const mark = el.querySelector('mark');
+        const probe = document.createElement('span');
 
-        return mark ? window.getComputedStyle(mark).color : null;
+        probe.style.color = mark?.style.color ?? '';
+        el.append(probe);
+        const token = window.getComputedStyle(probe).color;
+
+        probe.remove();
+
+        return mark ? { inline: mark.style.color, color: window.getComputedStyle(mark).color, token } : null;
       });
 
-      expect(darkColor).not.toBeNull();
-      // Colors must differ — dark theme uses a different hex for red (#df5452 vs #d44c47)
-      expect(darkColor).not.toBe(lightColor);
+      // The mark keeps the theme token, not a baked hex, so it paints the dark value.
+      // Notion's red text-soft is #cf5148 in both themes, so the two colors can match.
+      expect(dark?.inline).toBe('var(--blok-red-text-soft)');
+      expect(dark?.color).toBe(dark?.token);
     });
 
     test('legacy hex marks are migrated to CSS vars on render', async ({ page }) => {
@@ -952,7 +960,7 @@ test.describe('inline tool marker', () => {
       }, BLOK_INTERFACE_SELECTOR);
 
       expect(inlineColor).not.toBeNull();
-      expect(inlineColor).toBe('var(--blok-color-red-text)');
+      expect(inlineColor).toBe('var(--blok-red-text-soft)');
     });
   });
 
@@ -970,7 +978,7 @@ test.describe('inline tool marker', () => {
         {
           type: 'paragraph',
           data: {
-            text: '<mark style="background-color: var(--blok-color-green-bg);">Highlighted text</mark>',
+            text: '<mark style="background-color: var(--blok-green-fill-soft-overlay);">Highlighted text</mark>',
           },
         },
       ]);
@@ -1091,8 +1099,8 @@ test.describe('inline tool marker', () => {
       });
 
       expect(markColor).not.toBeNull();
-      // rgb(226, 224, 220) = #e2e0dc (--blok-text-primary in dark mode)
-      expect(markColor).toBe('rgb(226, 224, 220)');
+      // rgb(240, 239, 237) = #f0efed (--blok-text in dark mode)
+      expect(markColor).toBe('rgb(240, 239, 237)');
     });
   });
 });

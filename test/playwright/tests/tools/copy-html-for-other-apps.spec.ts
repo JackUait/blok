@@ -73,7 +73,7 @@ test.describe('copy of whole blocks as text/html', () => {
   test('keeps marks, block boundaries, code lines and literal colors', async ({ page }) => {
     await createBlok(page, [
       { id: 'a', type: 'paragraph', data: { text: 'one <strong>bold</strong> <em>it</em> <s>gone</s> <code>x</code>' } },
-      { id: 'b', type: 'paragraph', data: { text: 'two <mark style="color: var(--blok-color-red-text);">red</mark>' } },
+      { id: 'b', type: 'paragraph', data: { text: 'two <mark style="color: var(--blok-red-text-soft);">red</mark>' } },
       { id: 'c', type: 'code', data: { code: 'line1\n  <tag>', language: 'plain' } },
     ]);
 

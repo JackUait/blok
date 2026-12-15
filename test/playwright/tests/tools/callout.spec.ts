@@ -459,14 +459,14 @@ test('search input border is not forced transparent inside colored callout', asy
     ],
   });
 
-  // The callout wrapper must NOT override --blok-search-input-border to transparent.
+  // The callout wrapper must NOT override --_blok-search-input-border to transparent.
   // Empty string or absent means the theme default border (visible) applies.
   const calloutComponent = page.locator(CALLOUT_BLOCK_SELECTOR);
   const borderVar = await calloutComponent.evaluate(el => {
     const contentEl = el.querySelector('[data-blok-element-content]');
     const wrapperEl = contentEl?.firstElementChild as HTMLElement | null;
 
-    return wrapperEl?.style.getPropertyValue('--blok-search-input-border') ?? '';
+    return wrapperEl?.style.getPropertyValue('--_blok-search-input-border') ?? '';
   });
 
   expect(borderVar).not.toBe('transparent');

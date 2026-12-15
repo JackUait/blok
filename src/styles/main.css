@@ -1319,7 +1319,7 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   padding: var(--blok-space-0-75);
   border-radius: var(--blok-radius-control);
   --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-control) - var(--blok-space-0-75)));
-  background: var(--blok-fill-raised);
+  background: var(--blok-popover-fill);
   box-shadow:
     inset 0 0 0 1px var(--blok-line-soft-overlay),
     var(--blok-shadow-base-md);
@@ -1410,8 +1410,8 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-space-1-5)));
   box-shadow:
     0 0 0 1px var(--blok-line-overlay),
-    0 4px 24px var(--blok-shadow-color),
-    0 16px 40px -8px var(--blok-shadow-color);
+    0 4px 24px rgb(from var(--blok-shadow-color) r g b / 0.5),
+    0 16px 40px -8px rgb(from var(--blok-shadow-color) r g b / 0.4);
   cursor: default;
   z-index: 1;
 }
@@ -1451,8 +1451,8 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-space-1-5)));
   box-shadow:
     0 0 0 1px var(--blok-line-overlay),
-    0 4px 24px var(--blok-shadow-color),
-    0 16px 40px -8px var(--blok-shadow-color);
+    0 4px 24px rgb(from var(--blok-shadow-color) r g b / 0.5),
+    0 16px 40px -8px rgb(from var(--blok-shadow-color) r g b / 0.4);
   cursor: default;
   z-index: 1;
 }

@@ -758,7 +758,7 @@ test.describe('table round trips', () => {
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     await createEditor(page, [{
       id: 't1', type: 'table',
-      data: { withHeadings: false, withHeadingColumn: false, content: [[{ blocks: ['a'], color: 'var(--blok-color-blue-bg)' }, { blocks: ['b'] }]] },
+      data: { withHeadings: false, withHeadingColumn: false, content: [[{ blocks: ['a'], color: 'var(--blok-blue-fill-soft-overlay)' }, { blocks: ['b'] }]] },
       content: ['a', 'b'],
     }, para('a', 'plain words', 't1'), para('b', 'x', 't1')]);
     await focusCell(page, 't1', 0, 0);

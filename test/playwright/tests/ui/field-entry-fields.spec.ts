@@ -41,7 +41,7 @@ const dangerBorder = async (field: Locator): Promise<{ danger: string; border: s
   field.evaluate(element => {
     const probe = document.createElement('span');
 
-    probe.style.borderColor = 'var(--blok-color-danger)';
+    probe.style.borderColor = 'var(--blok-red-line-accent)';
     element.parentElement?.append(probe);
     const danger = getComputedStyle(probe).borderTopColor;
 
@@ -99,7 +99,7 @@ for (const [theme, width] of [['light', 1280], ['dark', 1280], ['light', 390]] a
       const look = await bar.evaluate(element => {
         const probe = document.createElement('span');
 
-        probe.style.cssText = 'background-color: var(--blok-bg-primary); border-color: var(--blok-border-subtle); color: var(--blok-bg-secondary)';
+        probe.style.cssText = 'background-color: var(--blok-fill-page); border-color: var(--blok-line-overlay); color: var(--blok-fill-soft-overlay)';
         element.parentElement?.append(probe);
         const tokens = getComputedStyle(probe);
         const expected = { fill: tokens.backgroundColor, hairline: tokens.borderTopColor, button: tokens.color };

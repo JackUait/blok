@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
 import { gotoTestPage } from '../helpers/shared-page';
 
-const MARK = (word: string): string => `<mark style="background-color: var(--blok-color-yellow-bg);">${word}</mark>`;
+const MARK = (word: string): string => `<mark style="background-color: var(--blok-yellow-fill-soft-overlay);">${word}</mark>`;
 
 /** A vivid fill, so a pixel tells fill from page, text and the toggle arrow. */
 const VIVID = 'rgb(255, 0, 255)';
@@ -38,7 +38,7 @@ const boot = async (page: Page, blocks: Array<Record<string, unknown>>): Promise
   await page.evaluate(async ({ list, vivid }) => {
     const style = document.createElement('style');
 
-    style.textContent = `[data-blok-interface] { --blok-color-blue-bg: ${vivid} !important; }`;
+    style.textContent = `[data-blok-interface] { --blok-blue-fill-soft-overlay: ${vivid} !important; }`;
     document.head.append(style);
     // Known corners, read the same way as the fills: the pixel reading of a corner runs a little short.
     for (const radius of [3, 4]) {

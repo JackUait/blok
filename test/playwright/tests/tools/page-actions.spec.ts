@@ -151,7 +151,7 @@ test.describe('Page block menu', () => {
     const red = await page.evaluate(() => {
       const probe = document.createElement('span');
 
-      probe.style.color = 'var(--blok-color-red-text)';
+      probe.style.color = 'var(--blok-red-text-soft)';
       // Beside the link, where the color tokens are defined.
       document.querySelector('[data-blok-testid="page-link"]')?.parentElement?.append(probe);
 
@@ -176,7 +176,7 @@ test.describe('Page block menu', () => {
     const green = await page.evaluate(() => {
       const probe = document.createElement('span');
 
-      probe.style.backgroundColor = 'var(--blok-color-green-bg)';
+      probe.style.backgroundColor = 'var(--blok-green-fill-soft-overlay)';
       document.querySelector('[data-blok-testid="page-link"]')?.parentElement?.append(probe);
 
       const color = getComputedStyle(probe).backgroundColor;

@@ -1271,7 +1271,7 @@
   border-radius: var(--blok-radius-surface);
   --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-space-1)));
   background: var(--blok-popover-fill);
-  box-shadow: var(--blok-shadow-outline-md), 0 0 0 1px var(--blok-shadow-outline-md);
+  box-shadow: var(--blok-shadow-outline-md), 0 0 0 1px var(--blok-line-soft);
   font-size: var(--blok-font-size-ui-compact);
   color: var(--blok-text-soft);
   white-space: nowrap;
@@ -1912,7 +1912,7 @@
   border-radius: var(--blok-radius-surface);
   padding: var(--blok-space-2) var(--blok-space-3);
   background: var(--blok-popover-fill);
-  box-shadow: var(--blok-shadow-outline-lg), 0 0 0 1px var(--blok-shadow-outline-lg);
+  box-shadow: var(--blok-shadow-outline-lg), 0 0 0 1px var(--blok-line-soft);
 }
 .blok-file-preview-rail[data-open] button {
   justify-content: flex-start;
@@ -1956,7 +1956,7 @@
   width: 0;
   border-radius: var(--blok-radius-pill);
   background: var(--blok-fill-raised);
-  box-shadow: 0 1px 2px var(--blok-shadow-base-sm);
+  box-shadow: 0 1px 2px rgb(from var(--blok-shadow-color) r g b / 0.08);
   transition:
     transform var(--blok-duration-standard) var(--blok-ease-popover),
     width var(--blok-duration-standard) var(--blok-ease-popover);

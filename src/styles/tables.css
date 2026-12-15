@@ -475,7 +475,7 @@
   scrollbar-width: none;
   background-color: var(--blok-fill-page);
   border-radius: var(--blok-radius-dialog);
-  box-shadow: 0 0 0 1px var(--blok-line-soft), 0 30px 80px -20px var(--blok-shadow-color);
+  box-shadow: 0 0 0 1px var(--blok-line-soft), 0 30px 80px -20px rgb(from var(--blok-shadow-color) r g b / 0.35);
 }
 
 /*

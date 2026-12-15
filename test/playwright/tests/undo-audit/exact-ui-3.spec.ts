@@ -330,7 +330,7 @@ test.describe('undo exactness, UI part 3 (Chromium)', () => {
 
   test('UI-62 marker Default swatch removes a colour (top)', async ({ page }) => {
     await mount(page, CONTAINERS.top([
-      P('x', 'Hello <mark style="color: var(--blok-color-red-text); background-color: transparent;">world</mark>'),
+      P('x', 'Hello <mark style="color: var(--blok-red-text-soft); background-color: transparent;">world</mark>'),
       P('z', 'two'),
     ]));
     const { after } = await expectExactUndoE2E(page, async () => {

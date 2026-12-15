@@ -276,7 +276,7 @@ test('user can set a cover image from a URL', async ({ page }) => {
   await expect(coverImg).toHaveAttribute('src', 'https://example.com/cover.jpg');
 });
 
-test('cover picker paints a themed surface matching the player (no white canvas)', async ({ page }) => {
+test('cover picker paints the solid popover surface (no white canvas)', async ({ page }) => {
   await createBlok(page);
 
   // Force dark theme on the document root so the body-level top-layer picker
@@ -299,18 +299,21 @@ test('cover picker paints a themed surface matching the player (no white canvas)
   const picker = page.locator('[data-role="audio-cover-picker"]');
   await expect(picker).toBeVisible();
 
-  // The picker must paint a solid themed surface (the player's --blok-bg-primary)
-  // so the dark theme's translucent card layers over dark, never the UA white
-  // [popover] canvas the top-layer reset leaves unset.
-  const surfaces = await page.evaluate(() => {
-    const pick = document.querySelector('[data-role="audio-cover-picker"]');
-    const player = document.querySelector('[data-blok-tool="audio"] .blok-audio-inner');
-    return {
-      picker: pick ? getComputedStyle(pick).backgroundColor : null,
-      player: player ? getComputedStyle(player).backgroundColor : null,
-    };
+  // The picker must paint the solid dark popover surface, so the dark theme's
+  // translucent card layers over dark, never the UA white [popover] canvas the
+  // top-layer reset leaves unset.
+  const surfaces = await picker.evaluate((pick) => {
+    const probe = document.createElement('div');
+
+    probe.style.backgroundColor = 'var(--blok-popover-fill)';
+    pick.appendChild(probe);
+    const token = getComputedStyle(probe).backgroundColor;
+
+    probe.remove();
+
+    return { picker: getComputedStyle(pick).backgroundColor, token };
   });
-  expect(surfaces.picker).toBe(surfaces.player);
+  expect(surfaces.picker).toBe(surfaces.token);
   // Guard the specific regression: a white [popover] canvas behind the card.
   expect(surfaces.picker).not.toBe('rgb(255, 255, 255)');
 });

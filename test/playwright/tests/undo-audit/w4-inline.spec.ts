@@ -738,7 +738,7 @@ test.describe('undo audit W4: inline formatting', () => {
 
   test('W4I-30: removing a colour with the Default swatch undoes and redoes', async ({ page }) => {
     // A var() colour is not migrated at load, so this isolates colour removal from W4I-30b.
-    const html = 'Hello <mark style="color: var(--blok-color-red-text); background-color: transparent;">world</mark>';
+    const html = 'Hello <mark style="color: var(--blok-red-text-soft); background-color: transparent;">world</mark>';
 
     await mount(page, [P('p', html)]);
     const before = await savedText(page, 'p');
@@ -862,7 +862,7 @@ test.describe('undo audit W4: inline formatting', () => {
     const loadedRich = await rich(page, 'p');
     const loadedLook = await look(page, 'p');
 
-    expect(loaded).toBe('var(--blok-color-red-text)');
+    expect(loaded).toBe('var(--blok-red-text-soft)');
     await select(page, 'end');
     await page.keyboard.press(`${MOD}+b`);
     await gap(page);

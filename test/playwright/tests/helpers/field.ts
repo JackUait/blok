@@ -5,7 +5,7 @@ import type { Locator } from '@playwright/test';
  * Every Blok text field shares one look (the "Turn into" menu's search field):
  * a filled rounded box, 28px tall on desktop and 36px on phones, a transparent
  * 1px border. Focus draws Notion's 2px blue ring inside the box (the border plus
- * a 1px inset shadow, both --blok-focus-ring) and keeps the fill, however focus came.
+ * a 1px inset shadow, both --blok-blue-line-focus) and keeps the fill, however focus came.
  * Search fields add the search glyph.
  * @param field - the element carrying `data-blok-field`
  * @param input - the text input inside it (or the field itself)
@@ -26,7 +26,7 @@ export const expectBlokField = async (
   const rest = await field.evaluate(element => {
     const probe = document.createElement('span');
 
-    probe.style.backgroundColor = 'var(--blok-item-hover-bg)';
+    probe.style.backgroundColor = 'var(--blok-fill-soft-overlay)';
     probe.style.borderRadius = 'var(--blok-radius-field)';
     element.parentElement?.append(probe);
     const fill = getComputedStyle(probe).backgroundColor;
@@ -76,8 +76,8 @@ export const expectBlokField = async (
   const focused = await field.evaluate(element => {
     const probe = document.createElement('span');
 
-    probe.style.borderColor = 'var(--blok-focus-ring)';
-    probe.style.backgroundColor = 'var(--blok-item-hover-bg)';
+    probe.style.borderColor = 'var(--blok-blue-line-focus)';
+    probe.style.backgroundColor = 'var(--blok-fill-soft-overlay)';
     element.parentElement?.append(probe);
     const ring = getComputedStyle(probe).borderTopColor;
 

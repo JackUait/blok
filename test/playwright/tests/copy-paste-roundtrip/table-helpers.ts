@@ -413,12 +413,12 @@ export const richTable = (id: string, parent?: string): SavedBlock[] => {
         content: [
           [{ blocks: [`${id}h1`] }, { blocks: [`${id}h2`] }, { blocks: [`${id}h3`] }],
           [
-            { blocks: [`${id}l1`, `${id}l2`, `${id}l3`], color: 'var(--blok-color-blue-bg)' },
+            { blocks: [`${id}l1`, `${id}l2`, `${id}l3`], color: 'var(--blok-blue-fill-soft-overlay)' },
             { blocks: [`${id}m1`] },
             { blocks: [`${id}g1`], rowspan: 2, placement: 'middle-center' },
           ],
           [
-            { blocks: [`${id}x1`], textColor: 'var(--blok-color-red-text)' },
+            { blocks: [`${id}x1`], textColor: 'var(--blok-red-text-soft)' },
             { blocks: [`${id}i1`] },
             { blocks: [], mergedInto: [1, 2] },
           ],
@@ -432,7 +432,7 @@ export const richTable = (id: string, parent?: string): SavedBlock[] => {
     { id: `${id}l1`, type: 'list', data: { text: 'one', style: 'unordered' }, parent: id },
     { id: `${id}l2`, type: 'list', data: { text: 'nested', style: 'unordered', depth: 1 }, parent: id },
     { id: `${id}l3`, type: 'list', data: { text: 'done', style: 'checklist', checked: true }, parent: id },
-    p(`${id}m1`, '<b>bold</b> <i>it</i> <a href="https://example.com/">link</a> <mark style="background-color: var(--blok-color-yellow-bg);">hi</mark>'),
+    p(`${id}m1`, '<b>bold</b> <i>it</i> <a href="https://example.com/">link</a> <mark style="background-color: var(--blok-yellow-fill-soft-overlay);">hi</mark>'),
     p(`${id}g1`, 'merged'),
     p(`${id}x1`, 'red'),
     { id: `${id}i1`, type: 'image', data: { url: 'https://example.com/a.png', caption: 'cap' }, parent: id },

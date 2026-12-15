@@ -42,7 +42,7 @@ const mount = async (page: Page, glyph: string): Promise<Locator> => {
     root.style.cssText = `padding:40px;background:#fff;--blok-presence-face-size:${size}px;--blok-presence-ring:0px`;
     face.setAttribute('data-blok-presence-face', '');
     face.setAttribute('data-blok-presence-glyph', name);
-    face.style.setProperty('--blok-presence-color', '#0b6e99');
+    face.style.setProperty('--_blok-presence-color', '#0b6e99');
     root.appendChild(face);
     document.body.appendChild(root);
   }, { name: glyph, size: FACE_PX });

@@ -102,7 +102,7 @@ const changed = (before: Record<string, Paint>, after: Record<string, Paint>): s
 const hoverFill = (page: Page): Promise<string> => page.evaluate(() => {
   const probe = document.createElement('div');
 
-  probe.style.backgroundColor = 'var(--blok-item-hover-bg)';
+  probe.style.backgroundColor = 'var(--blok-fill-hover-overlay)';
   document.querySelector('[data-blok-interface]')?.appendChild(probe);
   const value = getComputedStyle(probe).backgroundColor;
 

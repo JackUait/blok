@@ -41,7 +41,7 @@ const selectionColor = async (page: Page): Promise<Rgba> => {
   const color = await page.evaluate(() => {
     const probe = document.createElement('div');
 
-    probe.style.backgroundColor = 'var(--blok-selection)';
+    probe.style.backgroundColor = 'var(--blok-blue-fill-selection-overlay)';
     document.querySelector('[data-blok-interface]')?.appendChild(probe);
     const value = getComputedStyle(probe).backgroundColor;
 

@@ -41,8 +41,8 @@ import { ensureBlokBundleBuilt, TEST_PAGE_URL } from '../helpers/ensure-build';
  *   uses the editor's font — so the harness reads the editor's computed font
  *   stack and gives it to the iframe (fonts.css inlined too), then the comparison
  *   measures what view.css actually owns: block spacing, list markers, colours,
- *   box model — not the host-supplied typeface. Colour needs no such fix: --blok-text-primary is
- *   `black` in light mode, which the view inherits anyway.
+ *   box model — not the host-supplied typeface. Colour gets no such fix: the editor's text is
+ *   --blok-text (#2c2c2b in light), so the view must paint it too.
  */
 
 declare global {

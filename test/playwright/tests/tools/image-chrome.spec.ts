@@ -360,8 +360,9 @@ test('a cross-origin picture without CORS still shows, and its chrome follows th
   // Give the failed CORS copy time to settle, then check nothing was stamped.
   await page.evaluate(() => new Promise((resolve) => { setTimeout(resolve, 300); }));
   await expect(imageBlock(page).locator('[data-role="image-overlay"]')).not.toHaveAttribute('data-tone');
-  const themeSurface = await page.evaluate(() => getComputedStyle(document.querySelector('[data-blok-interface]') ?? document.body).getPropertyValue('--blok-overlay-surface').trim());
-  const surface = await imageBlock(page).locator('[data-role="image-overlay"]').evaluate((el) => getComputedStyle(el).getPropertyValue('--blok-overlay-surface').trim());
+  await expect(imageBlock(page).locator('[data-role="image-overlay"]')).not.toHaveAttribute('data-blok-theme-scope');
+  const themeSurface = await page.evaluate(() => getComputedStyle(document.querySelector('[data-blok-interface]') ?? document.body).getPropertyValue('--blok-popover-fill').trim());
+  const surface = await imageBlock(page).locator('[data-role="image-overlay"]').evaluate((el) => getComputedStyle(el).getPropertyValue('--blok-popover-fill').trim());
 
   expect(surface).toBe(themeSurface);
 });

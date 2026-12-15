@@ -9856,7 +9856,7 @@ textarea[data-blok-database-cell-input] {
   border: none;
   border-radius: var(--blok-radius-control);
   background-color: var(--blok-white-button-fill);
-  box-shadow: var(--blok-shadow-outline-sm);
+  box-shadow: inset 0 0 0 2px var(--blok-fill-raised), var(--blok-shadow-outline-md);
   color: var(--blok-text-soft);
   font-size: 12px;
   line-height: 18px;

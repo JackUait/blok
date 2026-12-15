@@ -245,7 +245,7 @@ test('a single plain-selector palette override wins in production', async ({ pag
   await page.evaluate(() => {
     const style = document.createElement('style');
 
-    style.textContent = '[data-blok-interface] { --blok-selection: rgb(9, 99, 9); }';
+    style.textContent = '[data-blok-interface] { --blok-blue-fill-selection-overlay: rgb(9, 99, 9); }';
     document.head.appendChild(style);
   });
 
@@ -253,7 +253,7 @@ test('a single plain-selector palette override wins in production', async ({ pag
 
   await expect(wrapper).toBeVisible();
 
-  const value = await wrapper.evaluate((el) => getComputedStyle(el).getPropertyValue('--blok-selection').trim());
+  const value = await wrapper.evaluate((el) => getComputedStyle(el).getPropertyValue('--blok-blue-fill-selection-overlay').trim());
 
   expect(value).toBe('rgb(9, 99, 9)');
 });
@@ -297,7 +297,7 @@ test('checklist follows --blok-list-padding-start when no checklist token is set
 
 test('style.tokens override is applied to body-mounted popover UI', async ({ page }) => {
   await createBlok(page, {
-    styleTokens: { '--blok-popover-bg': 'rgb(1, 2, 3)' },
+    styleTokens: { '--blok-popover-fill': 'rgb(1, 2, 3)' },
     data: { blocks: [{ type: 'paragraph', data: { text: '' } }] },
   });
 
@@ -333,14 +333,14 @@ test('style.tokens override is applied to body-mounted popover UI', async ({ pag
 
   await expect(popoverContainer).toBeVisible();
 
-  const value = await popover.evaluate((el) => getComputedStyle(el).getPropertyValue('--blok-popover-bg').trim());
+  const value = await popover.evaluate((el) => getComputedStyle(el).getPropertyValue('--blok-popover-fill').trim());
 
   expect(value).toBe('rgb(1, 2, 3)');
 });
 
 test('tokens.set repaints body-mounted popover UI at runtime (host theme toggle)', async ({ page }) => {
   await createBlok(page, {
-    styleTokens: { '--blok-popover-bg': 'rgb(1, 2, 3)' },
+    styleTokens: { '--blok-popover-fill': 'rgb(1, 2, 3)' },
     data: { blocks: [{ type: 'paragraph', data: { text: '' } }] },
   });
 
@@ -351,7 +351,7 @@ test('tokens.set repaints body-mounted popover UI at runtime (host theme toggle)
    * so this drives the built bundle and reads the popover's computed value.
    */
   await page.evaluate(() => {
-    window.blokInstance?.tokens.set({ '--blok-popover-bg': 'rgb(9, 8, 7)' });
+    window.blokInstance?.tokens.set({ '--blok-popover-fill': 'rgb(9, 8, 7)' });
   });
 
   const paragraphBlock = page.locator(
@@ -375,7 +375,7 @@ test('tokens.set repaints body-mounted popover UI at runtime (host theme toggle)
 
   expect(isBodyChild).toBe(true);
 
-  const value = await popover.evaluate((el) => getComputedStyle(el).getPropertyValue('--blok-popover-bg').trim());
+  const value = await popover.evaluate((el) => getComputedStyle(el).getPropertyValue('--blok-popover-fill').trim());
 
   expect(value).toBe('rgb(9, 8, 7)');
 
@@ -384,7 +384,7 @@ test('tokens.set repaints body-mounted popover UI at runtime (host theme toggle)
     window.blokInstance?.tokens.set({});
   });
 
-  const cleared = await popover.evaluate((el) => getComputedStyle(el).getPropertyValue('--blok-popover-bg').trim());
+  const cleared = await popover.evaluate((el) => getComputedStyle(el).getPropertyValue('--blok-popover-fill').trim());
 
   expect(cleared).not.toBe('rgb(9, 8, 7)');
 });
@@ -406,13 +406,13 @@ test('runtime tokens survive a live theme toggle (the actual host scenario)', as
   const readPopoverBg = (): Promise<string> =>
     page.evaluate(() =>
       getComputedStyle(document.querySelector('[data-blok-interface]') as Element)
-        .getPropertyValue('--blok-popover-bg')
+        .getPropertyValue('--blok-popover-fill')
         .trim()
     );
 
   await page.evaluate(() => {
     window.blokInstance?.theme.set('light');
-    window.blokInstance?.tokens.set({ '--blok-popover-bg': 'rgb(11, 22, 33)' });
+    window.blokInstance?.tokens.set({ '--blok-popover-fill': 'rgb(11, 22, 33)' });
   });
 
   expect(await readPopoverBg()).toBe('rgb(11, 22, 33)');
@@ -426,7 +426,7 @@ test('runtime tokens survive a live theme toggle (the actual host scenario)', as
 
   // And the host can flip the palette itself on that toggle — the whole point.
   await page.evaluate(() => {
-    window.blokInstance?.tokens.set({ '--blok-popover-bg': 'rgb(44, 55, 66)' });
+    window.blokInstance?.tokens.set({ '--blok-popover-fill': 'rgb(44, 55, 66)' });
   });
 
   expect(await readPopoverBg()).toBe('rgb(44, 55, 66)');
@@ -456,12 +456,12 @@ test('hideToolbar keeps the toolbar closed on hover and collapses the gutter', a
   await expect(plusButton).toBeHidden();
 });
 
-test('--blok-placeholder-color drives the empty-paragraph placeholder color in production', async ({ page }) => {
+test('a host rule on [data-blok-interface] sets the empty-paragraph placeholder color', async ({ page }) => {
   await createBlok(page, {
-    containerStyle: { '--blok-placeholder-color': 'rgb(255, 0, 0)' },
     placeholder: 'Type something…',
     data: { blocks: [{ type: 'paragraph', data: { text: '' } }] },
   });
+  await page.addStyleTag({ content: '[data-blok-interface] { --blok-text-off-overlay: rgb(255, 0, 0); }' });
 
   const editable = page
     .locator(`${BLOK_INTERFACE_SELECTOR} [data-blok-testid="block-wrapper"][data-blok-component="paragraph"]`)

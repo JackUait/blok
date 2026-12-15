@@ -5,7 +5,7 @@ type Blocks = OutputData['blocks'];
 
 /**
  * How a part paints under the pointer.
- * - `fill`: the shared row hover fill, `--blok-item-hover-bg`.
+ * - `fill`: the shared row hover fill, `--blok-fill-hover-overlay`.
  * - `mention`: Notion's mention plate, `rgba(148,148,148,0.15)` plus a 3px spread of it.
  * - `none`: no fill and no shadow change.
  */

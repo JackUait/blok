@@ -103,8 +103,8 @@ test.describe('form toolbar and no-results buttons (notion-motion.md Round 41)',
     const share = byTestId(page, 'database-toolbar-share-form');
 
     await expect(share).toBeVisible();
-    await expect(share).toHaveCSS('background-color', await token(page, '--blok-database-new-bg'));
-    await expect(share).toHaveCSS('color', await token(page, '--blok-database-new-text'));
+    await expect(share).toHaveCSS('background-color', await token(page, '--blok-blue-fill-button'));
+    await expect(share).toHaveCSS('color', await token(page, '--blok-blue-text-on-accent'));
     await expect(share).toHaveCSS('font-weight', '500');
     await expect(share).toHaveCSS('height', '28px');
   });
@@ -118,7 +118,8 @@ test.describe('form toolbar and no-results buttons (notion-motion.md Round 41)',
     const pressed = await page.evaluate(() => {
       const probe = document.createElement('div');
 
-      probe.style.background = 'var(--blok-database-new-active-bg)';
+      // The press rule: the button's fill, 10 lightness toward contrast.
+      probe.style.background = 'hsl(from var(--blok-blue-fill-button) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 10) / alpha)';
       document.querySelector('[data-blok-interface]')?.appendChild(probe);
       const value = getComputedStyle(probe).backgroundColor;
 
@@ -139,8 +140,8 @@ test.describe('form toolbar and no-results buttons (notion-motion.md Round 41)',
     await expect(preview).toHaveText('Preview');
     await expect(preview).toHaveCSS('border-top-width', '1px');
     await expect(preview).toHaveCSS('border-top-style', 'solid');
-    await expect(preview).toHaveCSS('border-top-color', await token(page, '--blok-database-table-control-border'));
-    await expect(preview).toHaveCSS('color', await token(page, '--blok-database-ink'));
+    await expect(preview).toHaveCSS('border-top-color', await token(page, '--blok-line-overlay'));
+    await expect(preview).toHaveCSS('color', await token(page, '--blok-text'));
     await expect(preview).toHaveCSS('height', '28px');
     const box = await preview.boundingBox();
 
@@ -181,7 +182,7 @@ test.describe('form toolbar and no-results buttons (notion-motion.md Round 41)',
   // "Form icon" and "Form cover" draw a 16 glyph 8 into the button, in the database's secondary ink.
   test('"Form icon" and "Form cover" carry a 16 glyph 8 in, in the database ink', async ({ page }) => {
     await mount(page, 'v-form');
-    const ink = await token(page, '--blok-database-ink-secondary');
+    const ink = await token(page, '--blok-text-soft');
 
     for (const name of ['add-icon', 'add-cover']) {
       const button = page.locator(`[data-blok-database-form-header] [data-blok-page-${name}]`);
@@ -216,7 +217,7 @@ test.describe('form toolbar and no-results buttons (notion-motion.md Round 41)',
     await expect(edit).toBeVisible();
     expect(await edit.evaluate((el) => el.querySelector('svg')?.getBoundingClientRect().width)).toBe(16);
     await expect(add).toHaveCSS('border-top-width', '1px');
-    await expect(add).toHaveCSS('border-top-color', await token(page, '--blok-database-table-control-border'));
+    await expect(add).toHaveCSS('border-top-color', await token(page, '--blok-line-overlay'));
     await expect(add).toHaveCSS('font-size', '14px');
     await expect(add).toHaveCSS('font-weight', '500');
     await expect(add).toHaveCSS('height', '28px');

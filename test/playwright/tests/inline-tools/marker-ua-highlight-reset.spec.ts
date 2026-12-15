@@ -111,7 +111,7 @@ test.describe('colored mark must not render a spurious UA highlight', () => {
 
   test('a real inline highlight background is still rendered (reset does not clobber it)', async ({ page }) => {
     await createBlokWithBlocks(page, [
-      { type: 'paragraph', data: { text: '<mark style="background-color: var(--blok-color-yellow-bg);">highlighted</mark> plain' } },
+      { type: 'paragraph', data: { text: '<mark style="background-color: var(--blok-yellow-fill-soft-overlay);">highlighted</mark> plain' } },
     ]);
 
     const bg = await markInParagraph(page).evaluate(

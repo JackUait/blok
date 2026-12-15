@@ -638,6 +638,25 @@
                 }
               }
             }
+          },
+          {
+            "if": {
+              "required": [
+                "type"
+              ],
+              "properties": {
+                "type": {
+                  "const": "math"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "data": {
+                  "$ref": "#/$defs/math"
+                }
+              }
+            }
           }
         ]
       }
@@ -6697,6 +6716,20 @@
       "description": "The path from the top page down to this one. The path is read from the host each time and never saved.",
       "additionalProperties": false,
       "properties": {}
+    },
+    "math": {
+      "type": "object",
+      "description": "A block equation. `latex` is the TeX source, never HTML, without `$$` around it.",
+      "required": [
+        "latex"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "latex": {
+          "type": "string",
+          "description": "TeX source, drawn with KaTeX in display mode, e.g. \"E = mc^2\"."
+        }
+      }
     }
   }
 }

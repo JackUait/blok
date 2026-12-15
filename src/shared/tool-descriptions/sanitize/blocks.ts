@@ -84,6 +84,13 @@ export const codeSanitize = (): ToolSanitizerConfig => {
   };
 };
 
+export const mathSanitize = (): ToolSanitizerConfig => {
+  return {
+    /** TeX source, not markup: `\left<` must survive as typed. */
+    latex: PLAINTEXT,
+  };
+};
+
 export const tableOfContentsSanitize = (): SanitizerConfig => {
   return { ...BLOCK_COLOR_SANITIZE };
 };
@@ -252,6 +259,7 @@ export const BUILT_IN_BLOCK_SANITIZE: Readonly<Record<string, () => SanitizerCon
   callout: calloutSanitize as () => SanitizerConfig,
   quote: quoteSanitize as () => SanitizerConfig,
   code: codeSanitize as () => SanitizerConfig,
+  math: mathSanitize as () => SanitizerConfig,
   table_of_contents: tableOfContentsSanitize,
   spacer: spacerSanitize,
   divider: dividerSanitize,

@@ -39,6 +39,9 @@
   --blok-gap-callout-below: 8px;
   --blok-gap-code-above: 8px;
   --blok-gap-code-below: 8px;
+  /* block equation: to its card */
+  --blok-gap-math-above: 8px;
+  --blok-gap-math-below: 8px;
   --blok-gap-divider-above: 6px;
   --blok-gap-divider-below: 6px;
   --blok-gap-table-above: 16px;
@@ -145,6 +148,11 @@
 [data-blok-component="callout"] {
   --_blok-gap-top: var(--blok-gap-callout-above);
   --_blok-gap-bottom: var(--blok-gap-callout-below);
+}
+
+[data-blok-component="math"] {
+  --_blok-gap-top: var(--blok-gap-math-above);
+  --_blok-gap-bottom: var(--blok-gap-math-below);
 }
 
 [data-blok-component="code"] {

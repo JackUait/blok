@@ -146,7 +146,8 @@
 [data-blok-interface=link-hover-card],
 [data-blok-interface=annotation-card],
 [data-blok-interface=page-menu],
-[data-blok-interface=breadcrumbs] {
+[data-blok-interface=breadcrumbs],
+[data-blok-interface=math-editor] {
   font-family: var(--blok-font-family, var(--blok-font-sans)) !important;
 }
 

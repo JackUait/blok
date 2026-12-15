@@ -48,12 +48,12 @@ export const BUILT_IN_RUNTIME_PARTS: Readonly<Record<string, Pick<RuntimeBlockIn
   list: { normalize: normalizeList, cleared: LIST_CLEARED, conversion: { export: 'text', import: 'text' } },
 };
 
-// convertTo and the internal tunes contribute no rules. Code opts out in defaultBlockTools.
+// convertTo and the internal tunes contribute no rules. Code and math opt out in defaultBlockTools.
 export const BUILT_IN_TOOL_RUNTIMES: ToolRuntimeRegistry = buildToolRuntimes(
   Object.entries(BUILT_IN_BLOCK_SANITIZE).map(([name, own]) => ({
     name,
     ownSanitize: own(),
-    inlineSanitize: name === 'code' ? [] : INLINE_TOOL_ORDER.flatMap((inlineName) => {
+    inlineSanitize: name === 'code' || name === 'math' ? [] : INLINE_TOOL_ORDER.flatMap((inlineName) => {
       const factory = BUILT_IN_INLINE_SANITIZE[inlineName];
 
       return factory === undefined ? [] : [factory()];

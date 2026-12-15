@@ -21,7 +21,7 @@ import type { BlokSchema, BlockToolDescription, DescribeBlockTool } from '../../
 type MediaName = 'image' | 'video' | 'audio' | 'file';
 
 const pinPath = resolve(__dirname, '../../view/__snapshots__/document-schema.json');
-const pinHash = '5439ea1fada0e05e262361d4cab88998ef6e9e3392075b918ed5f1ac1d450da3';
+const pinHash = '3d99c9c345a64d929a5601059f041d6cdc9f662365ea1b41bdbdc81ce71c6ae0';
 
 const media: Array<{
   name: MediaName;

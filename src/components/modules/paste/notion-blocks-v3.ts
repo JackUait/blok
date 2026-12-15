@@ -52,7 +52,7 @@ interface NotionValue {
 }
 
 /** Opt-in block tools the mapping falls back from when the host lacks them. */
-type NotionHostTool = 'page' | 'page-link' | 'bookmark' | 'table_of_contents' | 'tabs' | 'breadcrumb';
+type NotionHostTool = 'page' | 'page-link' | 'bookmark' | 'table_of_contents' | 'tabs' | 'breadcrumb' | 'math';
 
 /** Result of mapping one Notion value: tool + data, or `null` to skip-promote. */
 interface Mapped {
@@ -353,7 +353,10 @@ function mapValue(
       // Consumed by `expandTable`; a stray row should never surface as a block.
       return null;
     case 'equation':
-      return { tool: 'code', data: { code: plainText(props.title), language: 'latex', lineNumbers: false } };
+      // Opt-in: a host without the Block equation keeps the LaTeX code block it always got.
+      return hasTool?.('math') === true
+        ? { tool: 'math', data: { latex: plainText(props.title) } }
+        : { tool: 'code', data: { code: plainText(props.title), language: 'latex', lineNumbers: false } };
     case 'bookmark':
       return mapBookmark(props, value.format ?? {}, text);
     case 'image':

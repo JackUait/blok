@@ -141,6 +141,18 @@ export const surfaces: { id: string; title: string; group: string; source: strin
     },
   },
   {
+    id: 'math-editor',
+    title: 'Block equation → editor',
+    group: 'Floating cards and toolbars',
+    source: ['src/tools/math/editor.ts'],
+    open: async (page) => {
+      await mount(page, [{ type: 'math', data: { latex: 'a^2+b^2=c^2' } }], { math: 'win:BlokBlockEquation' });
+      await page.locator('[data-blok-math-card]').click();
+
+      return page.getByRole('dialog', { name: 'Equation (LaTeX)' });
+    },
+  },
+  {
     id: 'database-starter-modal',
     title: 'New database → Customize template',
     group: 'Dialogs',

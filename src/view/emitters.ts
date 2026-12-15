@@ -667,6 +667,16 @@ export const builtinEmitters: Record<string, Emitter> = {
    * the border. Emitting a bare `<hr>` would put the block's spacing classes on
    * the rule itself and pair the wrong elements in the parity harness.
    */
+  /**
+   * A block equation keeps its TeX source; the view does not load KaTeX. A
+   * host draws it with `renderers.math` and `createLatexRenderer`.
+   */
+  math: (block, env) => {
+    const latex = env.escape(str(block.data, 'latex'));
+
+    return trail(`<div${env.rootAttrs(block)} data-latex="${latex}" data-display="block">${latex}</div>`, block, env);
+  },
+
   divider: (block, env) =>
     trail(
       env.classesEnabled

@@ -224,7 +224,7 @@ export class PasteEngine {
         continue;
       }
 
-      const parsed = parseNextSpaceBlocks(raw);
+      const parsed = parseNextSpaceBlocks(raw, tool => this.Blok.Tools.blockTools.has(tool));
 
       if (parsed !== null && parsed.length > 0) {
         return JSON.stringify(parsed);

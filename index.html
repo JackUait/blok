@@ -1975,7 +1975,7 @@
     // `data-blok-tool` on its blocks — an unscoped import would double-style the
     // editor. Scoping keeps the sheet affecting only the Blok View render.
     import viewCssText from './view.css?raw';
-    import { Paragraph, Header, List, Table, Toggle, Callout, Database, DatabaseRow, DatabaseComment, Divider, Spacer, TableOfContents, Quote, Code, Image, File as FileBlock, Video, Audio, ColumnList, Column, TabsTool, TabTool, Embed, Bookmark, Page, PageLink, Breadcrumb, Bold, Italic, Link, Marker, Underline, Strikethrough, InlineCode, Equation, ClearFormat, SupSub, Annotation } from './src/tools/index.ts';
+    import { Paragraph, Header, List, Table, Toggle, Callout, Database, DatabaseRow, DatabaseComment, Divider, Spacer, TableOfContents, Quote, Code, Image, File as FileBlock, Video, Audio, ColumnList, Column, TabsTool, TabTool, Embed, Bookmark, Page, PageLink, Breadcrumb, BlockEquation, Bold, Italic, Link, Marker, Underline, Strikethrough, InlineCode, Equation, ClearFormat, SupSub, Annotation } from './src/tools/index.ts';
     import * as Icons from './src/components/icons/index.ts';
     import { ALL_LOCALE_CODES, getDirection } from './src/components/i18n/locales/index.ts';
     import { LOCALE_STORAGE_KEY, startLocale } from './src/playground/playground-locale.ts';
@@ -2053,6 +2053,7 @@
         table_of_contents: true,
         quote: true,
         code: true,
+        math: true,
         image: true,
         file: true,
         video: true,
@@ -2175,6 +2176,7 @@
       if (state.tools.table_of_contents) tools.table_of_contents = TableOfContents;
       if (state.tools.quote) tools.quote = { class: Quote, inlineToolbar: true };
       if (state.tools.code) tools.code = { class: Code, inlineToolbar: false };
+      if (state.tools.math) tools.math = BlockEquation;
       if (state.tools.image) tools.image = Image;
       if (state.tools.file) tools.file = {
         class: FileBlock,
@@ -3470,6 +3472,7 @@
       { key: 'spacer', label: 'Spacer', icon: Icons.IconSpacer20 },
       { key: 'table_of_contents', label: 'Table of contents', icon: Icons.IconTableOfContents20 },
       { key: 'quote', label: 'Quote', icon: Icons.IconQuote20 },
+      { key: 'math', label: 'Block equation', icon: Icons.IconSigma20 },
       { key: 'page', label: 'Page', icon: Icons.IconPage20 },
       { key: 'tabs', label: 'Tabs', icon: Icons.IconTabs20 },
     ];
@@ -4937,6 +4940,19 @@
         ],
       },
       {
+        tool: 'math',
+        label: 'Block equation',
+        states: [
+          { label: 'Drawn', blocks: [
+            { id: 'm-a', type: 'paragraph', data: { text: 'Above the equation.' } },
+            { id: 'm', type: 'math', data: { latex: '\\sum_{i=1}^n i = \\frac{n(n+1)}{2}' } },
+            { id: 'm-b', type: 'paragraph', data: { text: 'Below the equation.' } },
+          ] },
+          { label: 'Empty', blocks: [ { id: 'm-e', type: 'math', data: { latex: '' } } ] },
+          { label: 'Does not parse', blocks: [ { id: 'm-x', type: 'math', data: { latex: '\\frac{1}{' } } ] },
+        ],
+      },
+      {
         tool: 'spacer',
         label: 'Spacer',
         states: [
@@ -5628,6 +5644,7 @@
           table_of_contents: TableOfContents,
           quote: Quote,
           code: Code,
+          math: BlockEquation,
           image: Image,
           video: {
             class: Video,

@@ -223,6 +223,20 @@ describe('parseNotionBlocksV3', () => {
     });
   });
 
+  describe('block equation', () => {
+    it('becomes a Block equation when the host registered one', () => {
+      const out = parseNotionBlocksV3(v3(value('e', 'equation', { properties: title(['E = mc^2']) })), (tool) => tool === 'math');
+
+      expect(out).toEqual([{ id: 'e', tool: 'math', data: { latex: 'E = mc^2' } }]);
+    });
+
+    it('stays a LaTeX code block without one', () => {
+      const out = parseNotionBlocksV3(v3(value('e', 'equation', { properties: title(['E = mc^2']) })), () => false);
+
+      expect(out?.[0]).toMatchObject({ tool: 'code', data: { code: 'E = mc^2', language: 'latex' } });
+    });
+  });
+
   describe('code blocks', () => {
     it('maps language display-name to lowercase id and keeps plain text', () => {
       const out = parseNotionBlocksV3(

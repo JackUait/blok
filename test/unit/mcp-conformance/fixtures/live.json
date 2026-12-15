@@ -1116,7 +1116,8 @@
                     "toggle",
                     "callout",
                     "quote",
-                    "code"
+                    "code",
+                    "math"
                   ],
                   "conversion": {
                     "export": "text",
@@ -1224,6 +1225,10 @@
                     {
                       "name": "code",
                       "summary": "A code block with a language and an optional file name."
+                    },
+                    {
+                      "name": "math",
+                      "summary": "A math equation on its own line, written in TeX and drawn centered."
                     },
                     {
                       "name": "image",
@@ -9231,6 +9236,10 @@
                 },
                 {
                   "type": "syncStep1"
+                },
+                {
+                  "type": "awareness",
+                  "states": []
                 },
                 {
                   "type": "awareness",

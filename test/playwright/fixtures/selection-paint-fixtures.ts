@@ -95,6 +95,8 @@ export const LEAF_FIXTURES: LeafFixture[] = [
   },
   leaf('quote', { text: 'A quoted line', size: 'default' }),
   leaf('code', { code: 'const answer = 42;', language: 'javascript' }),
+  // Empty, so its gray card is what the gap law measures (a drawn formula has no box of its own).
+  leaf('math', { latex: '' }),
   leaf('image', { url: PNG, caption: 'An image' }),
   leaf('file', { url: PNG, fileName: 'report.png', mimeType: 'image/png', size: 313 }),
   leaf('audio', { url: WAV, title: 'A tone', artist: 'Blok', duration: 0.1, peaks: PEAKS }),
@@ -207,4 +209,5 @@ export const TOOL_KEYS: Record<string, string> = {
   Page: 'page',
   PageLink: 'page-link',
   Breadcrumb: 'breadcrumb',
+  BlockEquation: 'math',
 };

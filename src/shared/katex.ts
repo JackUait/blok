@@ -53,10 +53,11 @@ export interface LatexRenderOptions {
 function renderWith(
   katex: typeof KatexType,
   latex: string,
-  options: LatexRenderOptions
+  options: LatexRenderOptions,
+  throwOnError = false
 ): string {
   return katex.renderToString(latex, {
-    throwOnError: false,
+    throwOnError,
     trust: false,
     strict: 'ignore',
     maxSize: 50,
@@ -158,4 +159,38 @@ export async function createLatexRenderer(): Promise<
       return errorMarkup(error);
     }
   };
+}
+
+/** What {@link checkLatex} found: the markup, or why the source does not parse. */
+export interface LatexCheck {
+  /** Rendered markup; empty when the source does not parse. */
+  html: string;
+  /** KaTeX's message without its "KaTeX parse error: " prefix, or null. */
+  error: string | null;
+}
+
+const PARSE_ERROR_PREFIX = 'KaTeX parse error: ';
+
+/**
+ * Render a source and say whether it parses. {@link renderLatex} hides a parse
+ * error inside its markup; an editor needs the message itself.
+ * @param latex - the LaTeX source
+ * @param options - render options
+ * @returns the markup, or the parse error
+ */
+export async function checkLatex(latex: string, options: LatexRenderOptions = {}): Promise<LatexCheck> {
+  try {
+    const katex = await loadKatex();
+
+    injectCss(katex.version);
+
+    return { html: renderWith(katex, latex, options, true), error: null };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unknown error';
+
+    return {
+      html: '',
+      error: message.startsWith(PARSE_ERROR_PREFIX) ? message.slice(PARSE_ERROR_PREFIX.length) : message,
+    };
+  }
 }

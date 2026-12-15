@@ -10,6 +10,7 @@ import { describeDatabase } from './database';
 import { describeDatabaseComment } from './database-comment';
 import { describeDatabaseRow } from './database-row';
 import { describeDivider } from './divider';
+import { describeMath } from './math';
 import { describeEmbed } from './embed';
 import { describeFile } from './file';
 import { describeHeader } from './header';
@@ -38,6 +39,7 @@ export const BUILT_IN_BLOCK_DESCRIPTIONS: Readonly<Record<string, (config?: Reco
   quote: describeQuote,
   code: describeCode,
   divider: describeDivider,
+  math: describeMath,
   spacer: describeSpacer,
   table_of_contents: describeTableOfContents,
   column_list: describeColumnList,

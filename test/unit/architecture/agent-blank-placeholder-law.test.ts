@@ -32,6 +32,7 @@ const BLANK_IS_CONTENT: Record<string, string> = {
   toggle: 'An empty toggle title is real content.',
   quote: 'An empty quote is real content.',
   code: 'An empty code block is real content.',
+  math: 'An empty equation is a real block: it shows "Add a TeX equation", as in Notion.',
   callout: 'The body lives in child blocks; a blank emoji means no icon.',
   divider: 'Has no fields.',
   spacer: 'Has no fields.',

@@ -1,6 +1,6 @@
 import type { Root, Nodes, List, ListItem, PhrasingContent, Table, Blockquote, RootContent, Definition } from '../../types/data-formats/markdown-tree';
 import type { OutputBlockData } from '../../types/data-formats/output-data';
-import type { InternalMarkdownImportConfig, MarkdownImportConfig } from './types';
+import type { InternalMarkdownImportConfig } from './types';
 import type { CellPlacement } from '../tools/table/types';
 import { safeImageSrc } from '../components/utils/sanitize-url';
 import { isBareBreak, phrasingToHtml } from './phrasing-to-html';
@@ -13,7 +13,7 @@ import { ALERT_STYLE, matchAlert, type AlertKind } from './alerts';
 
 /** Everything one `mdastToBlocks` call shares with every node handler. */
 interface ConvertContext {
-  config: MarkdownImportConfig;
+  config: InternalMarkdownImportConfig;
   generateId: () => string;
   definitions: DefinitionMap;
   /** Turns links to pages the host knows into mentions. HTML form only: the paste reads that form. */
@@ -259,7 +259,9 @@ function handleBuiltInNode(
   }
 
   if (node.type === 'math') {
-    return [makeBlock('code', { code: node.value, language: 'latex' }, ctx.generateId)];
+    return [ctx.config.mathBlock === true
+      ? makeBlock('math', { latex: node.value }, ctx.generateId)
+      : makeBlock('code', { code: node.value, language: 'latex' }, ctx.generateId)];
   }
 
   if (node.type === 'html') {

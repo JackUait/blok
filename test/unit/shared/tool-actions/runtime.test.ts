@@ -28,7 +28,7 @@ import type { ToolActionImpl } from '../../../../types/tools/tool-description';
 
 const BLOCK_KEYS = [
   'paragraph', 'header', 'list', 'table', 'toggle', 'callout', 'database', 'database-row', 'database-comment',
-  'divider', 'spacer', 'table_of_contents', 'quote', 'code', 'image', 'file', 'audio', 'video',
+  'divider', 'spacer', 'table_of_contents', 'quote', 'code', 'math', 'image', 'file', 'audio', 'video',
   'column_list', 'column', 'tabs', 'tab', 'embed', 'bookmark', 'page', 'page-link', 'breadcrumb',
 ];
 
@@ -265,11 +265,11 @@ describe('BUILT_IN_TOOL_RUNTIMES', () => {
     }
   });
 
-  it('registers exactly all 27 built-in block keys, including both page tools', () => {
+  it('registers exactly all 28 built-in block keys, including both page tools', () => {
     expect([...BUILT_IN_TOOL_RUNTIMES.keys()].sort()).toEqual([...BLOCK_KEYS].sort());
     expect(Object.keys(BUILT_IN_BLOCK_SANITIZE).sort()).toEqual([...BLOCK_KEYS].sort());
     expect(Object.keys(BLOCK_CLASSES).sort()).toEqual([...BLOCK_KEYS].sort());
-    expect(BUILT_IN_TOOL_RUNTIMES.size).toBe(27);
+    expect(BUILT_IN_TOOL_RUNTIMES.size).toBe(28);
   });
 
   it('uses the ten default inline tools in the current registration order', () => {
@@ -336,7 +336,7 @@ describe('BUILT_IN_TOOL_RUNTIMES', () => {
     }
   });
 
-  it('measures the enabled inline order, code opt-out and empty internal contributions in real adapters', async () => {
+  it('measures the enabled inline order, code and math opt-out and empty internal contributions in real adapters', async () => {
     core = new Core({ holder, tools: builtInEditorTools() });
     await core.isReady;
 
@@ -349,14 +349,16 @@ describe('BUILT_IN_TOOL_RUNTIMES', () => {
         throw new Error(`Missing block adapter for ${name}`);
       }
 
-      expect([...adapter.inlineTools.keys()], name).toEqual(name === 'code' ? [] : ['convertTo', ...INLINE_KEYS]);
+      const optsOut = name === 'code' || name === 'math';
+
+      expect([...adapter.inlineTools.keys()], name).toEqual(optsOut ? [] : ['convertTo', ...INLINE_KEYS]);
       expect([...adapter.tunes.keys()], name).toEqual(['delete', 'copyLink']);
 
       for (const tune of adapter.tunes.values()) {
         expect(tune.sanitizeConfig, `${name}:${tune.name}`).toEqual({});
       }
 
-      if (name !== 'code') {
+      if (!optsOut) {
         expect(adapter.inlineTools.get('convertTo')?.sanitizeConfig, name).toEqual({});
       }
     }

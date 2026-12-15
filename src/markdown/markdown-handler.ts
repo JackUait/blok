@@ -278,7 +278,7 @@ export class MarkdownHandler extends BasePasteHandler implements PasteHandler {
 
       // A line break the user pasted is one they can see; keep it. HTML text:
       // an inline paste below writes it into the DOM.
-      const config: InternalMarkdownImportConfig = { softBreaks: true, htmlText: true };
+      const config: InternalMarkdownImportConfig = { softBreaks: true, htmlText: true, mathBlock: this.Blok.Tools.blockTools.has('math') };
       const links: PastedPageLink[] = [];
       const collect: InternalMarkdownImportConfig = {
         ...config,

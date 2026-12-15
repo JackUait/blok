@@ -314,6 +314,12 @@ describe('parseNextSpaceBlocks', () => {
       expect(out).toEqual([{ id: 'c', tool: 'code', data: { code: 'a < b && c', language: 'plain text' } }]);
     });
 
+    it('maps an equation (type 23) to a Block equation when the host registered one', () => {
+      const out = parseNextSpaceBlocks(envelope(node('eq', 23, { data: segments('E = mc^2') })), (tool) => tool === 'math');
+
+      expect(out).toEqual([{ id: 'eq', tool: 'math', data: { latex: 'E = mc^2' } }]);
+    });
+
     it('maps an equation (type 23) to a latex code block', () => {
       const out = parseNextSpaceBlocks(envelope(node('eq', 23, { data: segments('E = mc^2') })));
 

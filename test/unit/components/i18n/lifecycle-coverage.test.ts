@@ -307,7 +307,7 @@ const getLifecycle = (): ReturnType<typeof deriveLifecycle> => {
 };
 
 describe('current English catalog lifecycle coverage', () => {
-  it('rebuilds a disjoint 2281 + 143 + 633 + 13 closure for all 3070 keys', () => {
+  it('rebuilds a disjoint 2286 + 147 + 633 + 13 closure for all 3079 keys', () => {
     const { lifecycle } = getLifecycle();
     const counts = Object.fromEntries(
       ([
@@ -321,7 +321,7 @@ describe('current English catalog lifecycle coverage', () => {
       ])
     );
 
-    expect(lifecycle.size).toBe(3070);
+    expect(lifecycle.size).toBe(3079);
     expect(counts).toEqual({
       // tools.callout.editIcon moved finite-dynamic -> executable-literal when
       // the callout emoji button stopped being named by the emoji glyph and
@@ -616,7 +616,8 @@ describe('current English catalog lifecycle coverage', () => {
       // +2: the "@" menu's Guest badge and the person card's local time (tools.page.mentionGuest, mentionLocalTime), by literal.
       // +1: a to-do's placeholder (tools.list.todoPlaceholder), by literal.
       // +6: the to-do's assignee and due date strings (TODO_KEYS in tools/list/constants.ts), by literal.
-      'executable-literal': 2281,
+      // +5: the math block calls its four tools.math.* keys and toolbox.preview.math by literal.
+      'executable-literal': 2286,
       // +10: the tabs block calls its 9 tools.tabs.* keys and toolbox.preview.tabs by literal.
       // toolNames.page moved here from finite-dynamic when the page-reference picker called it directly.
       // -5: tools.video.back/on/off/speedDecrease/speedIncrease left i18nLabel
@@ -637,7 +638,8 @@ describe('current English catalog lifecycle coverage', () => {
       // -4: the paper player dropped the speed submenu, so tools.video.back, speedDecrease,
       // speedIncrease and speedNormal lost their i18nLabel calls (registered-namespace below).
       // +2: the breadcrumb menus' tools.breadcrumb.more_one/_other, via a count.
-      'finite-dynamic': 143,
+      // +4: toolNames.math (titleKey) and searchTerms.math, equation, formula.
+      'finite-dynamic': 147,
       // 12 of the 20 image darkroom keys are called by literal. The 8 filter
       // names stay here: filter-strip.ts builds them from the preset name.
       // +9: the markup tool names; markup-panel.ts builds them from a short key.

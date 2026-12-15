@@ -1,0 +1,217 @@
+/*
+  Block equation (src/tools/math), measured from Notion 2026-12-15
+  (~/Packages/.blok-undo/equation-lab/notion-block-equation.md).
+  The card is 704 wide in the 720 column, on the text edge, like a picture.
+  No vertical margin: block-gaps.css keeps 8 above and below the card.
+*/
+[data-blok-math] {
+  --_blok-math-inset-start: 2px;
+  --_blok-math-inset-end: 14px;
+  --_blok-math-body-pad-block: 4px;
+  --_blok-math-body-pad-inline: 8px;
+  --_blok-math-display-margin: 1em;
+  /* Notion keeps 32px clear after the formula, so it sits 16px left of centre. */
+  --_blok-math-formula-end: 32px;
+  --_blok-math-empty-pad: 12px;
+  --_blok-math-empty-pad-end: 36px;
+  --_blok-math-logo-gap: 12px;
+  /* The sideways thumb: a 4px bar 2px above the card's bottom. */
+  --_blok-math-rail: 8px;
+  --_blok-math-rail-gap: 2px;
+  --_blok-math-thumb: 4px;
+
+  padding-inline: var(--_blok-math-inset-start) var(--_blok-math-inset-end);
+}
+
+[data-blok-math-card] {
+  position: relative;
+  width: 100%;
+  border-radius: var(--blok-radius-block);
+  cursor: pointer;
+}
+
+[data-blok-math-card][data-read-only] {
+  cursor: default;
+}
+
+/* The open editor's card takes the hover fill (Notion: --ca-bacIntTra). */
+[data-blok-math-card][aria-expanded='true'] {
+  background: var(--blok-fill-hover-overlay);
+}
+
+[data-blok-math-body] {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: var(--_blok-math-body-pad-block) var(--_blok-math-body-pad-inline);
+  overflow-x: auto;
+}
+
+/* A wide equation's sideways thumb (ScrollThumb) on a rail along the card's
+   bottom, clear of its rounded corners. Over the body: it takes no room. */
+[data-blok-math-rail] {
+  position: absolute;
+  inset-inline: var(--blok-radius-block);
+  bottom: 0;
+  height: var(--_blok-math-rail);
+  touch-action: none;
+}
+
+[data-blok-math-rail] > [data-blok-scroll-thumb='x'] {
+  top: var(--_blok-math-rail-gap);
+  height: var(--_blok-math-thumb);
+}
+
+[data-blok-math-body] .katex-display {
+  margin-block: var(--_blok-math-display-margin);
+  margin-inline: 0;
+}
+
+[data-blok-math-body] .katex-display > .katex {
+  padding-inline-end: var(--_blok-math-formula-end);
+}
+
+/* A parse error: the message in body text on a red fill, square like Notion's. */
+[data-blok-math-body][data-blok-math-error] {
+  background: var(--blok-red-fill-soft);
+  color: var(--blok-text-primary);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+/* No source yet: "Add a TeX equation" on a gray card. */
+[data-blok-math-empty-state] {
+  display: flex;
+  align-items: center;
+  padding: var(--_blok-math-empty-pad) var(--_blok-math-empty-pad-end) var(--_blok-math-empty-pad) var(--_blok-math-empty-pad);
+  border-radius: inherit;
+  background: var(--blok-gray-fill-page-overlay);
+  color: var(--blok-text-secondary);
+  font-size: 14px;
+  line-height: 21px;
+}
+
+/* Notion's logo box: 25 square, 12 before the label. */
+[data-blok-math-logo] {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 25px;
+  height: 25px;
+  margin-inline-end: var(--_blok-math-logo-gap);
+  color: var(--blok-icon-soft);
+}
+
+[data-blok-math-logo] .katex {
+  font-size: 9px;
+}
+
+/* The logo is drawing, not text a reader selects or copies. */
+[data-blok-math-logo] .katex-mathml {
+  display: none;
+}
+
+/* ─── Editor: a card under the equation, 400 wide ─────────────── */
+
+[data-blok-math-editor] {
+  --_blok-math-editor-pad-block: 8px;
+  --_blok-math-editor-pad-inline: 10px;
+  --_blok-math-source-gap: 8px;
+  --_blok-math-done-gap: 6px;
+  --_blok-math-done-pad: 6px;
+
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--blok-radius-surface);
+  background: var(--blok-popover-bg);
+  box-shadow: var(--blok-popover-box-shadow);
+  color: var(--blok-text-primary);
+}
+
+[data-blok-math-editor-row] {
+  display: flex;
+  align-items: center;
+  padding: var(--_blok-math-editor-pad-block) var(--_blok-math-editor-pad-inline);
+  background: var(--blok-fill-soft-overlay);
+}
+
+[data-blok-math-source] {
+  position: relative;
+  flex: 1 1 0%;
+  min-width: 0;
+  min-height: 60px;
+  max-height: 50vh;
+  margin-inline-end: var(--_blok-math-source-gap);
+  overflow: auto;
+  outline: none;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 21px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  tab-size: 2;
+}
+
+[data-blok-math-source][data-empty]::before {
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0;
+  content: attr(data-placeholder);
+  color: var(--blok-text-faint);
+  pointer-events: none;
+}
+
+[data-blok-math-done] {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: var(--_blok-math-done-gap);
+  height: 24px;
+  padding-block: 0;
+  padding-inline: var(--_blok-math-done-pad);
+  border: 0;
+  /* Corner rule 2: 8px inside a 10px card. Notion's is 6. */
+  border-radius: var(--blok-radius-control-sm);
+  background: var(--blok-blue-fill-accent);
+  color: var(--blok-blue-text-on-accent);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+[data-blok-math-done] svg {
+  width: 16px;
+  height: 16px;
+}
+
+[data-blok-math-done][aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+[data-blok-math-alert] {
+  padding: var(--_blok-math-editor-pad-block) var(--_blok-math-editor-pad-inline);
+  box-shadow: 0 -1px 0 var(--blok-line-soft-overlay);
+  color: var(--blok-math-error-text);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+[data-blok-math-alert] strong {
+  font-weight: 600;
+}
+
+[data-blok-math-alert] a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+/* The thumb shows while the pointer is on the equation, as a system bar would. */
+[data-blok-math-card]:hover > [data-blok-math-rail] > [data-blok-scroll-thumb='x'] {
+  opacity: 1;
+}

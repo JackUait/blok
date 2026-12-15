@@ -450,6 +450,12 @@ const TOOL_COPY: Record<string, Copy> = {
       'Shows the pages above the current one, top first, as in Notion. It saves nothing and folds long trails into "…".',
     h1: 'Breadcrumb block: where a page sits',
   },
+  math: {
+    title: 'Block Equation — TeX Math Drawn with KaTeX',
+    description:
+      'A math equation on its own line, written in TeX and drawn with KaTeX, as in Notion. It saves the TeX source as one string.',
+    h1: 'Block equation: TeX math on its own line',
+  },
   callout: {
     title: 'Callout Block — Highlighted Notes and Tips',
     description:

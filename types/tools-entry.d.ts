@@ -104,6 +104,7 @@ export { Bookmark, BookmarkConstructorOptions } from './tools/bookmark';
 export { Page, PageConstructorOptions } from './tools/page';
 export { PageLink, PageLinkConstructorOptions } from './tools/page-link';
 export { Breadcrumb, BreadcrumbConstructorOptions } from './tools/breadcrumb';
+export { BlockEquation, BlockEquationConstructorOptions } from './tools/math';
 /**
  * Columns group manifest: a single registration handle that expands to the
  * `column_list` and `column` block tools. Register as `tools: { columns: Columns }`.
@@ -143,6 +144,7 @@ export { BookmarkData, BookmarkConfig, BookmarkMeta } from './tools/bookmark';
 export { PageData, PageConfig, PageCreateInit, PageCreateResult, PageInfo, PageIcon, PageCover, PageCache, PageSearchResult, PageTrashed, PageView } from './tools/page';
 export { PageLinkData } from './tools/page-link';
 export { BreadcrumbData } from './tools/breadcrumb';
+export { MathData } from './tools/math';
 export { MediaSource } from './tools/media-source';
 export { MediaUploadError, MediaUploadErrorCode, UploadErrorHandler } from './tools/upload-error';
 export { ColumnListData } from './tools/column-list';
@@ -181,6 +183,7 @@ import { BookmarkData as _BookmarkData } from './tools/bookmark';
 import { PageData as _PageData } from './tools/page';
 import { PageLinkData as _PageLinkData } from './tools/page-link';
 import { BreadcrumbData as _BreadcrumbData } from './tools/breadcrumb';
+import { MathData as _MathData } from './tools/math';
 
 /**
  * Registry mapping a block's saved `type` string to the shape of its `data`.
@@ -232,6 +235,7 @@ export interface BlokBlockDataMap {
   page: _PageData;
   'page-link': _PageLinkData;
   breadcrumb: _BreadcrumbData;
+  math: _MathData;
 }
 
 /**
@@ -322,6 +326,7 @@ export const defaultBlockTools: {
   readonly table_of_contents: {};
   readonly quote: {};
   readonly code: { readonly inlineToolbar: false };
+  readonly math: { readonly inlineToolbar: false };
   readonly image: {};
   readonly file: {};
   readonly audio: {};

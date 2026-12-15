@@ -109,6 +109,14 @@ This is a paragraph with **bold** and *italic*.
     expect(blocks[0].data.code).toBe('console.log("hi")');
   });
 
+  it('converts block math ($$) to a Block equation when the caller asks for one', async () => {
+    const md = '$$\nE = mc^2\n$$';
+    const config: InternalMarkdownImportConfig = { mathBlock: true };
+    const blocks = await markdownToBlocks(md, config);
+
+    expect(blocks[0]).toMatchObject({ type: 'math', data: { latex: 'E = mc^2' } });
+  });
+
   it('converts block math ($$) to code blocks with latex language', async () => {
     const md = '$$E = mc^2$$';
 

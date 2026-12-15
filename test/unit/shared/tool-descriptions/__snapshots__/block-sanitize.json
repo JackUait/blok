@@ -122,6 +122,9 @@
     "code": "plaintext",
     "filename": "plaintext"
   },
+  "math": {
+    "latex": "plaintext"
+  },
   "table_of_contents": {
     "textColor": false,
     "backgroundColor": false

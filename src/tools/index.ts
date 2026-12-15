@@ -34,6 +34,7 @@ export { SpacerTool as Spacer } from './spacer';
 export { TableOfContentsTool as TableOfContents } from './table-of-contents';
 export { Quote } from './quote';
 export { CodeTool as Code } from './code';
+export { MathTool as BlockEquation } from './math';
 export { ImageTool as Image } from './image';
 export { FileTool as File } from './file';
 export { AudioTool as Audio } from './audio';
@@ -99,6 +100,7 @@ export const defaultBlockTools = {
   table_of_contents: {},
   quote: {},
   code: { inlineToolbar: false },
+  math: { inlineToolbar: false },
   image: {},
   file: {},
   audio: {},

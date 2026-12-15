@@ -87,6 +87,7 @@ export const HOVER_FIXTURES: HoverFixture[] = [
   plain('table_of_contents', [ { name: 'contents row', hover: '[data-blok-toc-link]', paint: 'fill' } ]),
   plain('quote'),
   plain('code'),
+  plain('math'),
   plain('image'),
   plain('file', [ { name: 'file row', hover: '[data-role="file-card"]', painted: 'div:has(> [data-role="file-card"])', paint: 'fill' } ]),
   plain('audio'),

@@ -22,6 +22,7 @@ export const BLOCK_SPACES: Record<string, BlockSpaces> = {
   quote: { above: 8, below: 8, source: 'measured' },
   callout: { above: 8, below: 8, source: 'measured' },
   code: { above: 8, below: 8, source: 'measured' },
+  math: { above: 8, below: 8, source: 'measured' },
   divider: { above: 6, below: 6, source: 'measured' },
   table: { above: 16, below: 32, source: 'measured' },
   image: { above: 8, below: 8, source: 'measured' },

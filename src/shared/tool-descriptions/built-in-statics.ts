@@ -315,6 +315,26 @@ export const BUILT_IN_BLOCK_STATICS: Readonly<Record<string, {
     inlineTools: [],
     tunes,
   },
+  math: {
+    title: 'Block equation',
+    statics: {
+      toolbox: [
+        { name: 'math-0', title: 'Block equation', previewCaption: 'Display a standalone math equation' },
+      ],
+      richTextFields: [],
+      acceptsChildren: false,
+      ownsChildren: false,
+      isLayout: false,
+      deletesChildren: false,
+      selfPlacesChildren: false,
+      restrictedInTableCell: false,
+      conversion: {},
+      convertible: { export: true, import: true },
+      hasPrepareInsert: false,
+    },
+    inlineTools: [],
+    tunes,
+  },
   image: {
     title: 'Image',
     statics: {

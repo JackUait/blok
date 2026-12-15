@@ -616,6 +616,34 @@ const editor = new Blok({
   },
 
   {
+    id: 'math',
+    exportName: 'BlockEquation',
+    type: 'block',
+    title: 'Block equation',
+    description:
+      'A math equation on its own line, written in TeX and drawn with KaTeX, as in Notion. Click it, or press Enter while it is selected, to edit the source; the equation redraws as you type. A source that does not parse shows the KaTeX error. Copying it writes `$$` lines, and pasting `$$` Markdown or a Notion equation makes one.',
+    importExample: `import { BlockEquation } from '@bloklabs/core/tools';`,
+    configOptions: [],
+    saveDataShape: `interface MathData {
+  latex: string; // the TeX source, without $$ around it
+}`,
+    saveDataExample: `{
+  "id": "eq001",
+  "type": "math",
+  "data": { "latex": "E = mc^2" }
+}`,
+    usageExample: `import { Blok } from '@bloklabs/core';
+import { BlockEquation } from '@bloklabs/core/tools';
+
+const editor = new Blok({
+  holder: 'editor',
+  tools: {
+    math: BlockEquation,
+  },
+});`,
+  },
+
+  {
     id: 'spacer',
     exportName: 'Spacer',
     type: 'block',

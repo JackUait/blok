@@ -58,6 +58,7 @@ export const DOCS_HUB_SUMMARIES: Record<Locale, Record<string, string>> = {
     table: 'A table where every cell is its own small block editor.',
     toggle: 'A collapsible block that hides its child blocks behind an arrow.',
     breadcrumb: 'Shows the pages above this one, top first.',
+    math: 'A math equation on its own line, written in TeX and drawn with KaTeX.',
     callout: 'A highlighted box with an emoji icon and custom colors.',
     database: 'A database block with typed properties and board or list views.',
     'database-row': 'One row of a database, created and managed by its parent database block.',

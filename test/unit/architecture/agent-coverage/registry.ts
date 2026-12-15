@@ -1,5 +1,6 @@
 import {
   Audio,
+  BlockEquation,
   Bookmark,
   Callout,
   Code,
@@ -42,6 +43,7 @@ export const BLOCK_TOOL_CLASSES: Record<string, unknown> = {
   table_of_contents: TableOfContents,
   quote: Quote,
   code: Code,
+  math: BlockEquation,
   image: ImageTool,
   file: FileTool,
   audio: Audio,

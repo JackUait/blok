@@ -1616,6 +1616,12 @@ const blockMarkdownBody = (block: SerializableBlock, context: SerializationConte
 
       return `${flatIndent}${fence}${info}\n${body}\n${fence}`;
     }
+    /** Notion copies a block equation as its source between `$$` lines. An empty one writes nothing. */
+    case 'math': {
+      const latex = asString(data.latex);
+
+      return latex.trim() === '' ? '' : `${flatIndent}$$\n${latex}\n${flatIndent}$$`;
+    }
     /** `delimiter` is the Editor.js name for the same block; imported documents still carry it. */
     case 'divider':
     case 'delimiter':

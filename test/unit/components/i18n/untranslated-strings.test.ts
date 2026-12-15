@@ -1022,6 +1022,24 @@ for (const [locale, keys] of Object.entries(FILE_PREVIEW_COGNATE_RETENTIONS)) {
   for (const key of keys) set.add(key);
 }
 
+/**
+ * Math block search alias: lowercase "formula" is the native word, spelled
+ * the same as English. Each entry needs a matching ledger retention row.
+ */
+const MATH_COGNATE_RETENTIONS: Record<string, string[]> = {
+  bs: ['searchTerms.formula'],
+  hr: ['searchTerms.formula'],
+  it: ['searchTerms.formula'],
+  lv: ['searchTerms.formula'],
+  ms: ['searchTerms.formula'],
+  sl: ['searchTerms.formula'],
+};
+
+for (const [locale, keys] of Object.entries(MATH_COGNATE_RETENTIONS)) {
+  const set = COGNATE_RETENTIONS[locale] ?? (COGNATE_RETENTIONS[locale] = new Set<string>());
+  for (const key of keys) set.add(key);
+}
+
 describe('locale values are translated (identical-to-en only when cognate)', () => {
   const english = loadLocaleMessages('en');
   const nonEnglish = listLocaleCodes().filter(code => code !== 'en');

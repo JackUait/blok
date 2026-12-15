@@ -656,6 +656,7 @@
  "--blok-markup-tray-edge": "--blok-marketplace-editorial-white-line-pressed",
  "--blok-markup-tray-shade": "--blok-modal-underlay-fill",
  "--blok-markup-tray-top": "--blok-fill-accent",
+ "--blok-math-error-text": "--blok-red-text-accent",
  "--blok-media-preview-ink": "--blok-text-faint",
  "--blok-media-preview-shadow": "--blok-shadow-color",
  "--blok-media-preview-tone": "--blok-yellow-icon-off",

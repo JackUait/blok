@@ -1,5 +1,5 @@
 import {
-  Audio, Bold, Bookmark, Breadcrumb, Callout, ClearFormat, Code, Column, ColumnList, Database, DatabaseComment, DatabaseRow, Divider, Embed, Equation,
+  Audio, BlockEquation, Bold, Bookmark, Breadcrumb, Callout, ClearFormat, Code, Column, ColumnList, Database, DatabaseComment, DatabaseRow, Divider, Embed, Equation,
   File as FileTool, Header, Image as ImageTool, InlineCode, Italic, Link, List, Marker, Page, PageLink, Paragraph, Quote,
   Spacer, Strikethrough, SupSub, Table, TableOfContents, TabTool, TabsTool, Toggle, Underline, Video, defaultBlockTools,
 } from '../../../../src/tools';
@@ -21,6 +21,7 @@ export const BLOCK_CLASSES = {
   table_of_contents: TableOfContents,
   quote: Quote,
   code: Code,
+  math: BlockEquation,
   image: ImageTool,
   file: FileTool,
   audio: Audio,

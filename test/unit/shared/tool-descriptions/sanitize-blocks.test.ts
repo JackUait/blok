@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clean } from '../../../../src/components/utils/sanitizer';
 import { BUILT_IN_BLOCK_SANITIZE } from '../../../../src/shared/tool-descriptions/sanitize/blocks';
 import {
-  Audio, Bookmark, Breadcrumb, Callout, Code, Column, ColumnList, Database, DatabaseComment, DatabaseRow, Divider, Embed, File as FileTool,
+  Audio, BlockEquation, Bookmark, Breadcrumb, Callout, Code, Column, ColumnList, Database, DatabaseComment, DatabaseRow, Divider, Embed, File as FileTool,
   Header, Image as ImageTool, List, Page, PageLink, Paragraph, Quote, Spacer, Table, TableOfContents,
   TabTool, TabsTool, Toggle, Video,
 } from '../../../../src/tools';
@@ -18,6 +18,7 @@ const GET_CONFIG: Record<string, () => ToolSanitizerConfig> = {
   callout: () => Callout.sanitize,
   quote: () => Quote.sanitize,
   code: () => Code.sanitize,
+  math: () => BlockEquation.sanitize,
   table_of_contents: () => TableOfContents.sanitize,
   spacer: () => Spacer.sanitize,
   divider: () => Divider.sanitize,

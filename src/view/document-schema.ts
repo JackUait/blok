@@ -18,6 +18,7 @@
 import { describeAudio } from '../shared/tool-descriptions/audio';
 import { describeBookmark } from '../shared/tool-descriptions/bookmark';
 import { describeBreadcrumb } from '../shared/tool-descriptions/breadcrumb';
+import { describeMath } from '../shared/tool-descriptions/math';
 import { describeCallout } from '../shared/tool-descriptions/callout';
 import { describeCode } from '../shared/tool-descriptions/code';
 import { describeColumnList } from '../shared/tool-descriptions/column-list';
@@ -158,6 +159,7 @@ export const blokDocumentSchema = {
           { if: { required: ['type'], properties: { type: { const: 'page' } } }, then: { properties: { data: { $ref: '#/$defs/page' } } } },
           { if: { required: ['type'], properties: { type: { const: 'page-link' } } }, then: { properties: { data: { $ref: '#/$defs/page-link' } } } },
           { if: { required: ['type'], properties: { type: { const: 'breadcrumb' } } }, then: { properties: { data: { $ref: '#/$defs/breadcrumb' } } } },
+          { if: { required: ['type'], properties: { type: { const: 'math' } } }, then: { properties: { data: { $ref: '#/$defs/math' } } } },
         ],
       },
     },
@@ -217,5 +219,6 @@ export const blokDocumentSchema = {
     'page-link': describePageLink().data,
 
     breadcrumb: describeBreadcrumb().data,
+    math: describeMath().data,
   },
 } as const;

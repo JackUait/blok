@@ -71,7 +71,7 @@ interface Mapped {
  * JSON or does not look like the buildin envelope (so callers fall back to the
  * HTML path).
  */
-export function parseNextSpaceBlocks(json: string): NextSpaceParsedBlock[] | null {
+export function parseNextSpaceBlocks(json: string, hasTool?: (tool: 'math') => boolean): NextSpaceParsedBlock[] | null {
   const parsed = safeJsonParse(json);
 
   if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
@@ -135,7 +135,7 @@ export function parseNextSpaceBlocks(json: string): NextSpaceParsedBlock[] | nul
       return;
     }
 
-    const mapped = mapNode(node);
+    const mapped = mapNode(node, hasTool);
 
     if (mapped === null) {
       // Type-28 table rows are consumed by `expandTable`; a stray one is a no-op.
@@ -458,8 +458,8 @@ function resolveColumnOrder(order: unknown, rowIds: string[], byId: Map<string, 
 const COLOURED_TYPES = new Set([1, 3, 4, 5, 6, 7, 38]);
 
 /** Map one buildin node to a Blok tool + data, or `null` to skip (table rows). */
-function mapNode(node: NextSpaceNode): Mapped | null {
-  const mapped = mapNodeType(node);
+function mapNode(node: NextSpaceNode, hasTool?: (tool: 'math') => boolean): Mapped | null {
+  const mapped = mapNodeType(node, hasTool);
 
   if (mapped === null || !COLOURED_TYPES.has(node.type)) {
     return mapped;
@@ -478,7 +478,7 @@ function mapNode(node: NextSpaceNode): Mapped | null {
   };
 }
 
-function mapNodeType(node: NextSpaceNode): Mapped | null {
+function mapNodeType(node: NextSpaceNode, hasTool?: (tool: 'math') => boolean): Mapped | null {
   const data = node.data ?? {};
   const text = segmentsToHtml(data.segments);
 
@@ -510,7 +510,9 @@ function mapNodeType(node: NextSpaceNode): Mapped | null {
         data: { code: plainText(data.segments), language: mapLanguageName(languageOf(data.format)) },
       };
     case 23:
-      return { tool: 'code', data: { code: plainText(data.segments), language: 'latex', lineNumbers: false } };
+      return hasTool?.('math') === true
+        ? { tool: 'math', data: { latex: plainText(data.segments) } }
+        : { tool: 'code', data: { code: plainText(data.segments), language: 'latex', lineNumbers: false } };
     case 10:
       return { tool: 'column_list', data: {} };
     case 11: {

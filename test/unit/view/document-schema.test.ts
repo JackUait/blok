@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Blok } from '../../../src/blok';
 import {
   Audio,
+  BlockEquation,
   Bookmark,
   Breadcrumb,
   Callout,
@@ -213,6 +214,8 @@ const savedData: Record<string, Record<string, unknown>> = {
   ),
 
   code: new Code(options({ code: 'x = 1', language: 'python', lineNumbers: true, filename: 'main.py' })).save(contentElement('')),
+
+  math: new BlockEquation(options({ latex: '\\frac{a}{b}' })).save(),
 
   image: new ImageTool(options({
     url: 'https://example.com/a.png', caption: 'Cap', width: 50, alignment: 'left',

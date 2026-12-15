@@ -28,4 +28,9 @@ export interface InternalMarkdownImportConfig extends MarkdownImportConfig {
    * the page's mention. Read with `htmlText` only. The paste sets it.
    */
   pageIdFromHref?: (url: string, text: string) => string | undefined;
+  /**
+   * Turn `$$` math into a Block equation (`math`) instead of a LaTeX code
+   * block. The paste sets it when the editor has the tool.
+   */
+  mathBlock?: boolean;
 }

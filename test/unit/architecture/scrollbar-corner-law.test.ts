@@ -43,6 +43,8 @@ const DARKROOM = 'src/tools/image/darkroom';
 /** Verdicts come from reading the CSS and the DOM-building code, not from a browser. */
 const SCROLL_AREAS: Record<string, Verdict> = {
   'src/styles/breadcrumb.css :: [data-blok-page-menu-body]': thumb('ScrollThumb in components/breadcrumbs/page-menu.ts'),
+  'src/styles/math.css :: [data-blok-math-body]': thumb('sideways ScrollThumb on a rail clear of the corners, in tools/math/index.ts'),
+  'src/styles/math.css :: [data-blok-math-source]': clear('wraps, so no x bar; its y bar has the Done button and 10px of row padding beside it and 8px below, against a 10px card'),
   'src/styles/assistant.css :: [data-blok-assistant-reply]': clear('a 44px head above and a 44px row below, against a 12px card'),
   'src/styles/assistant.css :: [data-blok-assistant-reply] pre': broken('x bar along its own 10px bottom corners'),
 

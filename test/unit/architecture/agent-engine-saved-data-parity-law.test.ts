@@ -49,6 +49,7 @@ const MINIMAL: Record<string, CorpusCommand[]> = {
   table_of_contents: [insert('table_of_contents')],
   quote: [insert('quote')],
   code: [insert('code')],
+  math: [insert('math', { latex: 'x^2' })],
   image: [insert('image', { url: 'https://example.com/a.png' })],
   file: [insert('file', { url: 'https://example.com/a.pdf' })],
   audio: [insert('audio', { url: 'https://example.com/a.mp3' })],

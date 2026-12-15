@@ -597,6 +597,16 @@ describe('blocksToMarkdown (view)', () => {
     });
   });
 
+  it('writes a block equation as $$ lines, as Notion copies it', () => {
+    const md = blocksToMarkdown(doc([
+      { type: 'math', data: { latex: 'a^2 + b^2 = c^2' } },
+      { type: 'math', data: { latex: '' } },
+      { type: 'paragraph', data: { text: 'B' } },
+    ]));
+
+    expect(md).toBe('$$\na^2 + b^2 = c^2\n$$\n\nB');
+  });
+
   it('drops a breadcrumb without leaving a gap', () => {
     const md = blocksToMarkdown(doc([
       { type: 'paragraph', data: { text: 'A' } },

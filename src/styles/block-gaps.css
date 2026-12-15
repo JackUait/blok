@@ -82,9 +82,6 @@
   --_blok-gap-first-in-toggle: -4px;
   --_blok-gap-last-in-toggle: -8px;
   --_blok-gap-after-list-in-toggle: -16px;
-  /* A first page link child sits this much lower than the pair rules put it, so it takes
-     the room a first toggle child takes (Notion, under every parent measured). */
-  --_blok-gap-page-link-first-child: 0.298px;
   /* Notion: 2.5px under the quote line's glyph box, which is the 2.5px of leading at its line box bottom. */
   --_blok-gap-quote-kids-top: 0px;
   --_blok-gap-toggle-heading-hint-top: -1.5px;
@@ -251,13 +248,6 @@
   --_blok-gap-bottom: calc(var(--blok-gap-page-link-below) - 0.015625px);
 }
 
-/* Notion (gap2 edge pages): a page link that closes a toggle, toggle heading, callout or quote
-   leaves it as tall as a toggle child would. Measured, it keeps 0.28125px less below (18/64,
-   Chrome's layout steps). Under a paragraph or list item Notion's later nest pages keep the full space. */
-:is([data-blok-component="page"], [data-blok-component="page-link"])[data-blok-ends-parent="nested"] {
-  --_blok-gap-bottom: calc(var(--blok-gap-page-link-below) - 0.015625px - 0.28125px);
-}
-
 /* Only with columns in it: an empty column list draws nothing and takes no room. */
 [data-blok-component="column_list"]:has([data-blok-column] [data-blok-element]) {
   --_blok-gap-top: var(--blok-gap-columns-padding);
@@ -286,11 +276,11 @@
 }
 
 [data-blok-follows="parent-list"] {
-  margin-top: calc(-1 * var(--blok-gap-nested) + var(--_blok-gap-first-in-toggle) + var(--_blok-gap-page-link-first-child) - 0.015625px);
+  margin-top: calc(-1 * var(--blok-gap-nested) + var(--_blok-gap-first-in-toggle) - 0.015625px);
 }
 
 :is([data-blok-component="page"], [data-blok-component="page-link"])[data-blok-follows="parent"] {
-  margin-top: calc(-1 * var(--blok-gap-nested) + var(--_blok-gap-page-link-first-child) - 0.015625px);
+  margin-top: calc(-1 * var(--blok-gap-nested) - 0.015625px);
 }
 
 /* One rule per level, not a custom property: a custom property inherits into a container's
@@ -361,7 +351,7 @@
 [data-blok-component="header"] > [data-blok-element-content] > * > [data-blok-toggle-children] > :is([data-blok-component="page"], [data-blok-component="page-link"]):first-child,
 [data-blok-component="callout"] > [data-blok-element-content] > [data-blok-tool] > [data-blok-toggle-children] > :is([data-blok-component="page"], [data-blok-component="page-link"]):is(:first-child, :nth-child(2)),
 [data-blok-component="quote"] > [data-blok-element-content] > [data-blok-tool="quote"] > [data-blok-nested-blocks] > :is([data-blok-component="page"], [data-blok-component="page-link"]):first-child {
-  --_blok-gap-top: calc(var(--blok-gap-page-link-above) - 3.1px + var(--_blok-gap-page-link-first-child));
+  --_blok-gap-top: calc(var(--blok-gap-page-link-above) - 3.1px);
 }
 
 /* A toggle or page link last in a toggle does not add the 6px. Its margin folds

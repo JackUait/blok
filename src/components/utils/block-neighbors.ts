@@ -30,8 +30,6 @@ const BLOCK_LIST = '[data-blok-redactor], [data-blok-nested-blocks]:not([data-bl
 const ATTRIBUTE = 'data-blok-follows';
 const DEPTH = 'data-blok-depth';
 const NEST_OUT = 'data-blok-nest-out';
-/** On a container's last child: "nested" for the last block of a nested list, "flat" for a flat child whose level ends after it. */
-const ENDS_PARENT = 'data-blok-ends-parent';
 const SELECTED = 'data-blok-selected';
 const PLATE_TOP = 'data-blok-plate-top';
 const PLATE_BOTTOM = 'data-blok-plate-bottom';
@@ -258,7 +256,6 @@ const markList = (list: Element): void => {
   // The latest holder seen at each depth: its ancestors and its tree siblings.
   const open: HTMLElement[] = [];
   const marks: Array<string | null> = [];
-  const inContainer = (list.parentElement?.closest(HOLDER) ?? null) !== null;
 
   holders.forEach((holder, index) => {
     const depth = levels[index];
@@ -273,10 +270,8 @@ const markList = (list: Element): void => {
     marks[index] = mark;
 
     const nestOut = open.slice(nextDepth, depth).filter((ancestor, level) => addsSpaceAfter(ancestor, open[nextDepth + level + 1])).length;
-    const last = index === holders.length - 1;
 
     write(holder, mark, nestOut);
-    put(holder, ENDS_PARENT, last && inContainer && depth === 0 ? 'nested' : depth > 0 && nextDepth < depth ? 'flat' : null);
   });
 
   markPlates(list, holders, levels, marks);

@@ -151,23 +151,6 @@ describe('watchBlockNeighbors', () => {
     expect(follows(children)).toEqual([null, 'parent']);
   });
 
-  // Notion: a link to page that closes a container keeps less room below it (gap2 edge pages).
-  it('marks a block that is its container\'s last child, in a nested list and in flat children', () => {
-    const toggle = holder('toggle', 't');
-    const children = document.createElement('div');
-
-    children.setAttribute('data-blok-nested-blocks', '');
-    children.append(holder('paragraph', 'x'), holder('page-link', 'y'));
-    toggle.append(children);
-    root.append(toggle, holder('list', 'l'), holder('page-link', 'lc', 1), holder('paragraph', 'after'));
-    stop = watchBlockNeighbors(root);
-
-    const ends = (list: Element): Array<string | null> => [...list.children].map((el) => el.getAttribute('data-blok-ends-parent'));
-
-    expect(ends(children)).toEqual([null, 'nested']);
-    expect(ends(root)).toEqual([null, null, 'flat', null]);
-  });
-
   it('re-marks when Tab or Shift+Tab changes a block\'s depth', async () => {
     const second = holder('paragraph', 'b');
 

@@ -1872,7 +1872,6 @@
   --_blok-gap-first-in-toggle: -4px;
   --_blok-gap-last-in-toggle: -8px;
   --_blok-gap-after-list-in-toggle: -16px;
-  --_blok-gap-page-link-first-child: 0.298px;
   --_blok-gap-quote-kids-top: 0px;
   --_blok-gap-toggle-heading-hint-top: -1.5px;
   --_blok-gap-toggle-heading-hint-bottom: 9.5px;
@@ -1972,9 +1971,6 @@
   --_blok-gap-top: calc(var(--blok-gap-page-link-above) - 3.1px + 0.015625px);
   --_blok-gap-bottom: calc(var(--blok-gap-page-link-below) - 0.015625px);
 }
-:is([data-blok-component="page"], [data-blok-component="page-link"])[data-blok-ends-parent="nested"] {
-  --_blok-gap-bottom: calc(var(--blok-gap-page-link-below) - 0.015625px - 0.28125px);
-}
 [data-blok-component="column_list"]:has([data-blok-column] [data-blok-element]) {
   --_blok-gap-top: var(--blok-gap-columns-padding);
   --_blok-gap-bottom: var(--blok-gap-columns-padding);
@@ -1990,7 +1986,7 @@
   margin-bottom: var(--_blok-gap-toggle-kids-bottom);
 }
 [data-blok-component="toggle"] > [data-blok-element-content] > [data-blok-tool] > [data-blok-toggle-children] > :is([data-blok-component="page"], [data-blok-component="page-link"]):first-child, [data-blok-component="header"] > [data-blok-element-content] > * > [data-blok-toggle-children] > :is([data-blok-component="page"], [data-blok-component="page-link"]):first-child, [data-blok-component="callout"] > [data-blok-element-content] > [data-blok-tool] > [data-blok-toggle-children] > :is([data-blok-component="page"], [data-blok-component="page-link"]):is(:first-child, :nth-child(2)), [data-blok-component="quote"] > [data-blok-element-content] > [data-blok-tool="quote"] > [data-blok-nested-blocks] > :is([data-blok-component="page"], [data-blok-component="page-link"]):first-child {
-  --_blok-gap-top: calc(var(--blok-gap-page-link-above) - 3.1px + var(--_blok-gap-page-link-first-child));
+  --_blok-gap-top: calc(var(--blok-gap-page-link-above) - 3.1px);
 }
 [data-blok-component="quote"] > [data-blok-element-content] > [data-blok-tool="quote"] > [data-blok-nested-blocks] {
   padding-top: var(--_blok-gap-quote-kids-top);

@@ -10172,11 +10172,11 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 }
 
 :is([data-blok-component="page"], [data-blok-component="page-link"])[data-blok-follows="parent"] {
-  --_blok-plate-pull-top: calc((var(--blok-gap-nested) - var(--_blok-gap-page-link-first-child)) / 2);
+  --_blok-plate-pull-top: calc(var(--blok-gap-nested) / 2);
 }
 
 [data-blok-follows="parent-list"] {
-  --_blok-plate-pull-top: calc((var(--blok-gap-nested) - var(--_blok-gap-first-in-toggle) - var(--_blok-gap-page-link-first-child)) / 2);
+  --_blok-plate-pull-top: calc((var(--blok-gap-nested) - var(--_blok-gap-first-in-toggle)) / 2);
 }
 
 [data-blok-precedes="list"] {
@@ -10196,11 +10196,11 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 }
 
 [data-blok-precedes="parent-page"] {
-  --_blok-plate-pull-bottom: calc((var(--blok-gap-nested) - var(--_blok-gap-page-link-first-child)) / 2);
+  --_blok-plate-pull-bottom: calc(var(--blok-gap-nested) / 2);
 }
 
 [data-blok-precedes="parent-list"] {
-  --_blok-plate-pull-bottom: calc((var(--blok-gap-nested) - var(--_blok-gap-first-in-toggle) - var(--_blok-gap-page-link-first-child)) / 2);
+  --_blok-plate-pull-bottom: calc((var(--blok-gap-nested) - var(--_blok-gap-first-in-toggle)) / 2);
 }
 
 [data-blok-nest-out="1"] {
@@ -44401,7 +44401,6 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   --_blok-gap-first-in-toggle: -4px;
   --_blok-gap-last-in-toggle: -8px;
   --_blok-gap-after-list-in-toggle: -16px;
-  --_blok-gap-page-link-first-child: 0.298px;
   --_blok-gap-quote-kids-top: 0px;
   --_blok-gap-toggle-heading-hint-top: -1.5px;
   --_blok-gap-toggle-heading-hint-bottom: 9.5px;
@@ -44535,10 +44534,6 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   --_blok-gap-bottom: calc(var(--blok-gap-page-link-below) - 0.015625px);
 }
 
-:is([data-blok-component="page"], [data-blok-component="page-link"])[data-blok-ends-parent="nested"] {
-  --_blok-gap-bottom: calc(var(--blok-gap-page-link-below) - 0.015625px - 0.28125px);
-}
-
 [data-blok-component="column_list"]:has([data-blok-column] [data-blok-element]) {
   --_blok-gap-top: var(--blok-gap-columns-padding);
   --_blok-gap-bottom: var(--blok-gap-columns-padding);
@@ -44557,11 +44552,11 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 }
 
 [data-blok-follows="parent-list"] {
-  margin-top: calc(-1 * var(--blok-gap-nested) + var(--_blok-gap-first-in-toggle) + var(--_blok-gap-page-link-first-child) - 0.015625px);
+  margin-top: calc(-1 * var(--blok-gap-nested) + var(--_blok-gap-first-in-toggle) - 0.015625px);
 }
 
 :is([data-blok-component="page"], [data-blok-component="page-link"])[data-blok-follows="parent"] {
-  margin-top: calc(-1 * var(--blok-gap-nested) + var(--_blok-gap-page-link-first-child) - 0.015625px);
+  margin-top: calc(-1 * var(--blok-gap-nested) - 0.015625px);
 }
 
 [data-blok-nest-out="1"] {
@@ -44616,7 +44611,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 }
 
 [data-blok-component="toggle"] > [data-blok-element-content] > [data-blok-tool] > [data-blok-toggle-children] > :is([data-blok-component="page"], [data-blok-component="page-link"]):first-child, [data-blok-component="header"] > [data-blok-element-content] > * > [data-blok-toggle-children] > :is([data-blok-component="page"], [data-blok-component="page-link"]):first-child, [data-blok-component="callout"] > [data-blok-element-content] > [data-blok-tool] > [data-blok-toggle-children] > :is([data-blok-component="page"], [data-blok-component="page-link"]):is(:first-child, :nth-child(2)), [data-blok-component="quote"] > [data-blok-element-content] > [data-blok-tool="quote"] > [data-blok-nested-blocks] > :is([data-blok-component="page"], [data-blok-component="page-link"]):first-child {
-  --_blok-gap-top: calc(var(--blok-gap-page-link-above) - 3.1px + var(--_blok-gap-page-link-first-child));
+  --_blok-gap-top: calc(var(--blok-gap-page-link-above) - 3.1px);
 }
 
 [data-blok-component="toggle"] > [data-blok-element-content] > [data-blok-tool] > [data-blok-toggle-children] > :is([data-blok-component="toggle"], [data-blok-component="page"], [data-blok-component="page-link"]):last-child {

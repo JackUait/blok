@@ -13,16 +13,16 @@ const NS = 'http://www.w3.org/2000/svg';
 /** Hues for the categorical order and the one-hue themes. Validated with the dataviz skill's checker on Blok's surfaces. */
 const HUES = ['blue', 'orange', 'teal', 'yellow', 'pink', 'green', 'purple', 'red'] as const;
 
-/** Light values, so an export or a host without database.css still has color. Keep in step with database.css. */
+/** Light values, so an export or a host without the stylesheet still has color. Keep in step with notion-colors.css. */
 const HUE_FALLBACK: Readonly<Record<string, string>> = {
-  blue: '#2a78d6',
-  orange: '#eb6834',
-  teal: '#1baf7a',
-  yellow: '#eda100',
-  pink: '#e87ba4',
-  green: '#008300',
-  purple: '#4a3aa7',
-  red: '#e34948',
+  blue: '#2783de',
+  orange: '#d5803b',
+  teal: '#37a4b4',
+  yellow: '#d8a32f',
+  pink: '#db6999',
+  green: '#46a171',
+  purple: '#b577d6',
+  red: '#e56458',
   gray: '#8e8b86',
 };
 
@@ -30,8 +30,8 @@ const HUE_FALLBACK: Readonly<Record<string, string>> = {
 const hueVar = (hue: string): string => `var(--blok-${hue}-icon-accent, ${HUE_FALLBACK[hue]})`;
 const SURFACE = 'var(--blok-fill-page, #ffffff)';
 const INK = 'var(--blok-text, #2c2c2b)';
-const MUTED_INK = 'var(--blok-text-soft, #7d7a75)';
-const GRID = 'var(--blok-line-soft-overlay, rgba(42, 28, 0, 0.07))';
+const MUTED_INK = 'var(--blok-text-soft, #6b6a65)';
+const GRID = 'var(--blok-line-soft-overlay, #2a1c0012)';
 
 /** Mark specs from the dataviz skill: thin bars, 4px data end, 2px line, 4px marker radius, 2px surface gap. */
 const MAX_BAR = 24;

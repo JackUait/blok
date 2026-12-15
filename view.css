@@ -245,6 +245,9 @@
   .ps-7 {
     padding-inline-start: calc(var(--spacing) * 7);
   }
+  .ps-7 {
+    padding-inline-start: calc(var(--spacing) * 7);
+  }
   .ps-8 {
     padding-inline-start: calc(var(--spacing) * 8);
   }

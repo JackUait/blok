@@ -133,16 +133,13 @@ export class DatabaseTableColumnDrag {
     const origin = this.slots[sourceIndex]?.rect.left ?? left;
     // Travel toward the end of the row; in RTL the end is on the left.
     const travel = (left - origin) * (rtl ? -1 : 1);
+    // How many neighbours on one side the copy has fully travelled past.
     const passed = (step: number): number => {
-      const count = { n: 0, covered: 0 };
+      const side = step > 0 ? this.slots.slice(sourceIndex + 1) : this.slots.slice(0, sourceIndex).reverse();
+      const widths = side.map((slot) => slot.rect.width);
+      const reached = widths.findIndex((_, i) => widths.slice(0, i + 1).reduce((sum, w) => sum + w, 0) > Math.abs(travel));
 
-      for (let i = sourceIndex + step; i >= 0 && i < this.slots.length; i += step) {
-        count.covered += this.slots[i].rect.width;
-        if (count.covered > Math.abs(travel)) break;
-        count.n += 1;
-      }
-
-      return count.n;
+      return reached === -1 ? widths.length : reached;
     };
     const target = travel >= 0 ? sourceIndex + passed(1) : sourceIndex - passed(-1);
 

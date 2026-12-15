@@ -107,9 +107,8 @@ export class DatabaseTableRowDrag {
       this.start(press.rowEl);
     }
     event.preventDefault();
-    this.copies.forEach(({ el, dy }) => {
-      el.style.left = `${event.clientX - press.offsetX}px`;
-      el.style.top = `${event.clientY - press.offsetY + dy}px`;
+    this.copies.forEach((copy) => {
+      Object.assign(copy.el.style, { left: `${event.clientX - press.offsetX}px`, top: `${event.clientY - press.offsetY + copy.dy}px` });
     });
     this.lastY = event.clientY;
     this.track(event.clientY);

@@ -296,9 +296,8 @@ export class DatabaseCardDrag {
 
     this.ghostEl.style.left = `${left}px`;
     this.ghostEl.style.top = `${top}px`;
-    this.extraGhosts.forEach(({ el, dx, dy }) => {
-      el.style.left = `${left + dx}px`;
-      el.style.top = `${top + dy}px`;
+    this.extraGhosts.forEach((copy) => {
+      Object.assign(copy.el.style, { left: `${left + copy.dx}px`, top: `${top + copy.dy}px` });
     });
   }
 

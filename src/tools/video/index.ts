@@ -56,6 +56,7 @@ import { safeDownloadHref } from '../../components/utils/sanitize-url';
 import { renderVideoPreview } from './preview';
 import { overrideStatic } from '../../components/utils/override-static';
 import { whenNearViewport } from '../../components/utils/near-viewport';
+import { keepPlayingWhileShown } from './autoplay';
 import type { LazySheet } from '../../components/utils/lazy-styles';
 import { menuWidthPx } from '../../components/utils/popover/menu-width';
 import { hugPlate } from '../../components/utils/plate-hug';
@@ -871,10 +872,20 @@ export class VideoTool implements BlockTool {
         video.setAttribute('muted', '');
       }
       // `autoplay` waits too: per the HTML spec it overrides `preload` and starts the download.
-      this.stopNearWatch = whenNearViewport(video, () => {
+      const stopNear = whenNearViewport(video, () => {
         video.preload = 'metadata';
-        if (autoplay) video.setAttribute('autoplay', '');
+        if (!autoplay) return;
+        video.setAttribute('autoplay', '');
+        // Chrome takes autoplay away from a video kept out of the page past a task,
+        // as when the host renders into a holder it attaches later. Only a reload gives it back.
+        video.load();
       });
+      const stopPlaying = autoplay && this.data.hideControls === true ? keepPlayingWhileShown(video) : () => undefined;
+
+      this.stopNearWatch = () => {
+        stopNear();
+        stopPlaying();
+      };
       // "Hide controls" tune renders a clean, control-free frame — the custom
       // chrome is skipped entirely (native controls were never attached). Loop
       // and autoplay above still apply: they are content/viewer affordances.

@@ -4,9 +4,8 @@ import { TableGrid } from '../../../../src/tools/table/table-core';
 import { TableModel } from '../../../../src/tools/table/table-model';
 
 /**
- * Regression for M7: the drag highlight overwrote each source cell's inline
- * backgroundColor and cleanup blanked it to '' — wiping a user-set cell color
- * until the next re-render. Cleanup must restore the original inline color.
+ * Regression for M7: a drag once overwrote each source cell's inline
+ * backgroundColor and cleanup blanked it, wiping a user-set cell color.
  */
 describe('TableRowColDrag restores user cell color after a drag', () => {
   let drag: TableRowColDrag | undefined;
@@ -16,7 +15,7 @@ describe('TableRowColDrag restores user cell color after a drag', () => {
     document.body.innerHTML = '';
   });
 
-  it('restores the original backgroundColor on cleanup', () => {
+  it('keeps the user color through a drag', () => {
     const model = new TableModel({
       withHeadings: false,
       withHeadingColumn: false,
@@ -45,13 +44,12 @@ describe('TableRowColDrag restores user cell color after a drag', () => {
 
     void drag.beginTracking('col', 0, 0, 0);
 
-    // Move past the drag threshold to trigger source-cell highlight.
     document.dispatchEvent(Object.assign(new Event('pointermove'), { clientX: 100, clientY: 0 }));
 
-    // While dragging, the highlight overrides the color.
-    expect(coloredCell.style.backgroundColor).not.toBe('rgb(255, 255, 0)');
+    // The source is hidden while carried; its color is never touched.
+    expect(coloredCell.style.visibility).toBe('hidden');
+    expect(coloredCell.style.backgroundColor).toBe('rgb(255, 255, 0)');
 
-    // Release — cleanup must put the user's color back.
     document.dispatchEvent(Object.assign(new Event('pointerup'), { clientX: 100, clientY: 0 }));
 
     expect(coloredCell.style.backgroundColor).toBe('rgb(255, 255, 0)');

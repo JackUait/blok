@@ -5,9 +5,18 @@ import { BORDER_WIDTH, CELL_ATTR, CELL_COL_ATTR, ownRows } from './table-core';
 import { setGridBusy } from './table-grid-busy';
 import { colEdgeX, gridX } from './table-direction';
 import type { RowColAction } from './table-row-col-controls';
+import { createGripDotsSvg } from './table-grip-visuals';
 
-const DRAG_THRESHOLD = 10;
+/** Notion picks a row up on the first pixel of travel. */
+const DRAG_THRESHOLD = 0;
+/** A merge-locked row is refused only after a clear drag, so a click still opens its menu. */
+const REJECT_THRESHOLD = 10;
 const GHOST_ATTR = 'data-blok-table-drag-ghost';
+const CURSOR_ATTR = 'data-blok-table-drag-cursor';
+const LINE_PX = 3;
+/** Notion's ghost grip, long side along the row's start edge. */
+const GHOST_GRIP_THICKNESS = 14;
+const GHOST_GRIP_LENGTH = 22;
 
 // Direct children only: a nested table's cells are descendants too.
 const ownCells = (row: Element): NodeListOf<HTMLElement> =>
@@ -106,8 +115,10 @@ export class TableRowColDrag {
   private dragStartX = 0;
   private dragStartY = 0;
   private dropIndicator: HTMLElement | null = null;
-  private dragOverlayCells: Array<{ el: HTMLElement; originalBg: string }> = [];
+  private hiddenCells: HTMLElement[] = [];
   private ghostEl: HTMLElement | null = null;
+  private ghostCard: HTMLElement | null = null;
+  private cursorShield: HTMLElement | null = null;
   private ghostOffsetX = 0;
   private ghostOffsetY = 0;
 
@@ -163,20 +174,20 @@ export class TableRowColDrag {
     setGridBusy(this.grid, false);
     document.body.style.cursor = '';
 
-    this.dragOverlayCells.forEach(overlay => {
-      const cellEl = overlay.el;
-
-      // Restore the user's original inline color rather than blanking it.
-      cellEl.style.backgroundColor = overlay.originalBg;
-      cellEl.style.opacity = '';
+    this.hiddenCells.forEach(cell => {
+      cell.style.visibility = '';
     });
-    this.dragOverlayCells = [];
+    this.hiddenCells = [];
+
+    this.cursorShield?.remove();
+    this.cursorShield = null;
 
     this.dropIndicator?.remove();
     this.dropIndicator = null;
 
     this.ghostEl?.remove();
     this.ghostEl = null;
+    this.ghostCard = null;
 
     document.removeEventListener('pointermove', this.boundDocPointerMove);
     document.removeEventListener('pointerup', this.boundDocPointerUp);
@@ -217,7 +228,13 @@ export class TableRowColDrag {
       this.dropIndicator.style.display = allowed ? '' : 'none';
     }
 
-    document.body.style.cursor = allowed ? 'grabbing' : 'not-allowed';
+    const cursor = allowed ? 'grabbing' : 'not-allowed';
+
+    document.body.style.cursor = cursor;
+    // Cells set their own text cursor, so the body cursor alone never shows over them.
+    if (this.cursorShield && this.cursorShield.style.cursor !== cursor) {
+      this.cursorShield.style.cursor = cursor;
+    }
   }
 
   private handleDocPointerMove(e: PointerEvent): void {
@@ -228,7 +245,7 @@ export class TableRowColDrag {
     // A row/column locked by a merge never enters drag state — no ghost, no
     // drop indicator. The owner explains the refusal instead.
     if (this.isDragRejected) {
-      if (passedThreshold && !this.isRejectionReported && this.dragType !== null) {
+      if ((dx > REJECT_THRESHOLD || dy > REJECT_THRESHOLD) && !this.isRejectionReported && this.dragType !== null) {
         this.isRejectionReported = true;
         this.onDragRejected?.(this.dragType, this.dragFromIndex);
       }
@@ -259,8 +276,8 @@ export class TableRowColDrag {
       // A rejected gesture that passed the threshold was still a DRAG attempt,
       // not a click — resolving `true` keeps the grip popover from opening.
       const wasRejectedDrag = this.isDragRejected
-        && (Math.abs(e.clientX - this.dragStartX) > DRAG_THRESHOLD
-          || Math.abs(e.clientY - this.dragStartY) > DRAG_THRESHOLD);
+        && (Math.abs(e.clientX - this.dragStartX) > REJECT_THRESHOLD
+          || Math.abs(e.clientY - this.dragStartY) > REJECT_THRESHOLD);
 
       this.resolveTracking?.(wasRejectedDrag);
     }
@@ -284,76 +301,32 @@ export class TableRowColDrag {
     document.body.style.cursor = 'grabbing';
     this.onDragStateChange?.(true, this.dragType, this.dragFromIndex);
 
-    this.highlightSourceCells();
-    this.createDropIndicator();
     this.createGhost();
+    this.hideSourceCells();
+    this.createDropIndicator();
+    this.createCursorShield();
   }
 
-  private highlightSourceCells(): void {
+  /** The carried row leaves a blank gap, as in Notion. Run after the ghost cloned it. */
+  private hideSourceCells(): void {
     const rows = ownRows(this.grid);
+    const cells = this.dragType === 'row'
+      ? Array.from(rows[this.dragFromIndex] ? ownCells(rows[this.dragFromIndex]) : [])
+      : rows.map(row => ownCellInCol(row, this.dragFromIndex)).filter((cell): cell is HTMLElement => cell !== null);
 
-    if (this.dragType === 'row') {
-      this.highlightRowCells(rows);
-
-      return;
-    }
-
-    if (this.dragType === 'col') {
-      this.highlightColumnCells(rows);
-    }
-  }
-
-  private highlightRowCells(rows: readonly Element[]): void {
-    const row = rows[this.dragFromIndex];
-
-    if (!row) {
-      return;
-    }
-
-    const dragBg = this.getDragSourceBg();
-    const cells = ownCells(row);
-
-    cells.forEach(node => {
-      const cellEl = node;
-
-      this.dragOverlayCells.push({ el: cellEl, originalBg: cellEl.style.backgroundColor });
-      cellEl.style.backgroundColor = dragBg;
-      cellEl.style.opacity = '0.7';
+    cells.forEach(cell => {
+      cell.style.visibility = 'hidden';
     });
+    this.hiddenCells = cells;
   }
 
-  private highlightColumnCells(rows: readonly Element[]): void {
-    const dragBg = this.getDragSourceBg();
+  private createCursorShield(): void {
+    const shield = document.createElement('div');
 
-    rows.forEach(row => {
-      const cellEl = ownCellInCol(row, this.dragFromIndex);
-
-      if (!cellEl) {
-        return;
-      }
-
-      this.dragOverlayCells.push({ el: cellEl, originalBg: cellEl.style.backgroundColor });
-      cellEl.style.backgroundColor = dragBg;
-      cellEl.style.opacity = '0.7';
-    });
-  }
-
-  private getDragSourceBg(): string {
-    return getComputedStyle(this.grid).getPropertyValue('--blok-table-drag-source-bg').trim() || '#f3f4f6';
-  }
-
-  private isDarkMode(): boolean {
-    const theme = document.documentElement.getAttribute('data-blok-theme');
-
-    if (theme === 'dark') {
-      return true;
-    }
-
-    if (theme === 'light') {
-      return false;
-    }
-
-    return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
+    shield.setAttribute(CURSOR_ATTR, '');
+    Object.assign(shield.style, { position: 'fixed', inset: '0', zIndex: '49', cursor: 'grabbing' });
+    this.cursorShield = shield;
+    document.body.appendChild(shield);
   }
 
   private createDropIndicator(): void {
@@ -363,25 +336,23 @@ export class TableRowColDrag {
 
     style.position = 'absolute';
     style.backgroundColor = 'var(--blok-table-accent)';
-    style.borderRadius = 'var(--blok-radius-pill)';
+    style.borderRadius = '0px';
     style.zIndex = '5';
     style.pointerEvents = 'none';
     this.dropIndicator.setAttribute('contenteditable', 'false');
 
     if (this.dragType === 'row') {
-      style.height = '3px';
+      style.height = `${LINE_PX}px`;
       style.left = `${-BORDER_WIDTH}px`;
       style.right = '0';
-      style.transition = 'top 100ms ease';
     } else {
       const rows = ownRows(this.grid);
       const lastRow = rows[rows.length - 1];
       const bottomPx = lastRow ? lastRow.offsetTop + lastRow.offsetHeight : 0;
 
-      style.width = '3px';
+      style.width = `${LINE_PX}px`;
       style.top = `${-BORDER_WIDTH}px`;
       style.height = `${bottomPx + BORDER_WIDTH}px`;
-      style.transition = 'left 100ms ease';
     }
 
     this.grid.appendChild(this.dropIndicator);
@@ -410,11 +381,14 @@ export class TableRowColDrag {
       return;
     }
 
-    const relativeY = e.clientY - gridRect.top;
-    const dropIndex = this.getRowDropIndex(relativeY);
+    const dropIndex = this.getRowDropIndex(e.clientY - gridRect.top);
     const topPx = this.getRowDropTopPx(dropIndex);
+    // The line sits inside the row it lands next to: on its bottom edge going down.
+    const next = `${dropIndex > this.dragFromIndex ? topPx - LINE_PX : topPx}px`;
 
-    this.dropIndicator.style.top = `${topPx - 1.5}px`;
+    if (this.dropIndicator.style.top !== next) {
+      this.dropIndicator.style.top = next;
+    }
     this.reflectDropAllowed(this.isDropAllowed(dropIndex));
   }
 
@@ -426,8 +400,15 @@ export class TableRowColDrag {
     const direction = getElementDirection(this.grid);
     const edges = getCumulativeColEdges(this.grid);
     const dropIndex = this.getColDropIndex(e.clientX - gridRect.left, edges, direction);
+    const edgeX = colEdgeX(edges, dropIndex, direction);
+    // Inside the column it lands next to: the edge toward the drag goes in by the line's width.
+    const isInlineEnd = dropIndex > this.dragFromIndex;
+    const isPhysicalRight = direction === 'rtl' ? !isInlineEnd : isInlineEnd;
+    const next = `${isPhysicalRight ? edgeX - LINE_PX : edgeX}px`;
 
-    this.dropIndicator.style.left = `${colEdgeX(edges, dropIndex, direction) - 1.5}px`;
+    if (this.dropIndicator.style.left !== next) {
+      this.dropIndicator.style.left = next;
+    }
     this.reflectDropAllowed(this.isDropAllowed(dropIndex));
   }
 
@@ -481,15 +462,22 @@ export class TableRowColDrag {
 
     style.position = 'fixed';
     style.pointerEvents = 'none';
-    style.opacity = '0.5';
+    style.opacity = '0.9';
     style.zIndex = '50';
-    style.borderRadius = 'var(--blok-radius-control-sm)';
-    style.overflow = 'hidden';
-    style.boxShadow = this.isDarkMode()
-      ? '0 8px 24px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08)'
-      : '0 4px 12px rgba(0, 0, 0, 0.15)';
+
+    const card = document.createElement('div');
+
+    card.setAttribute('data-blok-table-drag-ghost-card', '');
+    Object.assign(card.style, {
+      backgroundColor: 'var(--blok-bg-primary)',
+      borderRadius: 'var(--blok-radius-mark)',
+      boxShadow: 'var(--blok-shadow-outline-lg)',
+      overflow: 'hidden',
+    });
+    ghost.appendChild(card);
 
     this.ghostEl = ghost;
+    this.ghostCard = card;
 
     const sourceRect = this.getSourceRect();
 
@@ -500,6 +488,8 @@ export class TableRowColDrag {
     if (this.dragType === 'col') {
       this.buildColumnGhost();
     }
+
+    ghost.append(this.buildGhostFrame(), this.buildGhostGrip());
 
     // Cells lay out and align by the ghost's dir, like the grid's.
     syncPortalDirection(ghost, { source: this.grid });
@@ -513,6 +503,49 @@ export class TableRowColDrag {
       this.ghostOffsetX = this.dragStartX - sourceRect.left;
       this.ghostOffsetY = this.dragStartY - sourceRect.top;
     }
+  }
+
+  private buildGhostFrame(): HTMLElement {
+    const frame = document.createElement('div');
+
+    frame.setAttribute('data-blok-table-drag-ghost-frame', '');
+    Object.assign(frame.style, {
+      position: 'absolute',
+      inset: '0',
+      border: '2px solid var(--blok-table-accent)',
+      borderRadius: 'var(--blok-radius-mark)',
+    });
+
+    return frame;
+  }
+
+  /** The grip rides along in its pressed (blue) look, centred on the ghost's start edge or top. */
+  private buildGhostGrip(): HTMLElement {
+    const isRow = this.dragType === 'row';
+    const grip = document.createElement('div');
+
+    grip.setAttribute('data-blok-table-drag-ghost-grip', '');
+    Object.assign(grip.style, {
+      position: 'absolute',
+      width: `${isRow ? GHOST_GRIP_THICKNESS : GHOST_GRIP_LENGTH}px`,
+      height: `${isRow ? GHOST_GRIP_LENGTH : GHOST_GRIP_THICKNESS}px`,
+      insetInlineStart: isRow ? '0' : '50%',
+      top: isRow ? '50%' : '0',
+      translate: '-50% -50%',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: 'var(--blok-radius-control-sm)',
+      backgroundColor: 'var(--blok-table-accent)',
+      color: 'var(--blok-text-on-accent)',
+    });
+
+    const dots = createGripDotsSvg(isRow ? 'vertical' : 'horizontal');
+
+    dots.classList.remove('opacity-0');
+    grip.appendChild(dots);
+
+    return grip;
   }
 
   private getSourceRect(): DOMRect | null {
@@ -560,14 +593,14 @@ export class TableRowColDrag {
     const rows = ownRows(this.grid);
     const sourceRow = rows[this.dragFromIndex];
 
-    if (!sourceRow || !this.ghostEl) {
+    if (!sourceRow || !this.ghostCard) {
       return;
     }
 
-    const ghostStyle = this.ghostEl.style;
+    const cardStyle = this.ghostCard.style;
 
-    ghostStyle.display = 'flex';
-    ghostStyle.height = `${sourceRow.offsetHeight}px`;
+    cardStyle.display = 'flex';
+    cardStyle.height = `${sourceRow.offsetHeight}px`;
 
     const cells = ownCells(sourceRow);
 
@@ -577,20 +610,20 @@ export class TableRowColDrag {
       clone.style.width = `${cell.offsetWidth}px`;
       clone.style.flexShrink = '0';
       clone.removeAttribute('contenteditable');
-      this.ghostEl?.appendChild(clone);
+      this.ghostCard?.appendChild(clone);
     });
   }
 
   private buildColumnGhost(): void {
-    if (!this.ghostEl) {
+    if (!this.ghostCard) {
       return;
     }
 
     const rows = ownRows(this.grid);
-    const ghostStyle = this.ghostEl.style;
+    const cardStyle = this.ghostCard.style;
 
-    ghostStyle.display = 'flex';
-    ghostStyle.flexDirection = 'column';
+    cardStyle.display = 'flex';
+    cardStyle.flexDirection = 'column';
 
     rows.forEach(row => {
       const cellEl = ownCellInCol(row, this.dragFromIndex);
@@ -604,7 +637,7 @@ export class TableRowColDrag {
       clone.style.width = `${cellEl.offsetWidth}px`;
       clone.style.height = `${cellEl.offsetHeight}px`;
       clone.removeAttribute('contenteditable');
-      this.ghostEl?.appendChild(clone);
+      this.ghostCard?.appendChild(clone);
     });
   }
 
@@ -624,21 +657,21 @@ export class TableRowColDrag {
     }
   }
 
+  /**
+   * Notion's rule: the row under the pointer, on its edge facing the drag.
+   * Below the source that is after the row, above it before. Returned as an
+   * insert-before index into the rows as they are now.
+   */
+  private toFacingEdge(hovered: number): number {
+    return hovered > this.dragFromIndex ? hovered + 1 : hovered;
+  }
+
   private getRowDropIndex(relativeY: number): number {
     const rows = Array.from(ownRows(this.grid));
+    const below = rows.findIndex(row => relativeY < row.offsetTop + row.offsetHeight);
+    const hovered = below === -1 ? rows.length - 1 : below;
 
-    const edges = rows.map(row => row.offsetTop);
-
-    if (rows.length > 0) {
-      const lastRow = rows[rows.length - 1];
-
-      edges.push(lastRow.offsetTop + lastRow.offsetHeight);
-    }
-
-    const distances = edges.map(edge => Math.abs(relativeY - edge));
-    const minDist = Math.min(...distances);
-
-    return distances.indexOf(minDist);
+    return this.toFacingEdge(Math.max(0, hovered));
   }
 
   private getRowDropTopPx(dropIndex: number): number {
@@ -659,9 +692,10 @@ export class TableRowColDrag {
 
   private getColDropIndex(physicalX: number, edges: number[], direction: 'ltr' | 'rtl'): number {
     const relativeX = gridX(physicalX, edges[edges.length - 1] ?? 0, direction);
-    const distances = edges.map(edge => Math.abs(relativeX - edge));
-    const minDist = Math.min(...distances);
+    const colCount = Math.max(1, edges.length - 1);
+    const after = edges.slice(1).findIndex(end => relativeX < end);
+    const hovered = after === -1 ? colCount - 1 : after;
 
-    return distances.indexOf(minDist);
+    return this.toFacingEdge(hovered);
   }
 }

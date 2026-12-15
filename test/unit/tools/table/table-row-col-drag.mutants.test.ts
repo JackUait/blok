@@ -1,13 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { getCumulativeColEdges, TableRowColDrag } from '../../../../src/tools/table/table-row-col-drag';
 import type { RowColAction } from '../../../../src/tools/table/table-row-col-controls';
-import { cssValue } from '../../helpers/css-value';
 
 const ROW_ATTR = 'data-blok-table-row';
 const CELL_ATTR = 'data-blok-table-cell';
 const CELL_COL_ATTR = 'data-blok-table-cell-col';
 const GHOST_SELECTOR = '[data-blok-table-drag-ghost]';
-const DRAG_THRESHOLD = 10;
+const REJECT_THRESHOLD = 10;
 
 /**
  * Geometry is deliberately asymmetric: a grid pinned away from the viewport
@@ -127,6 +126,16 @@ const getGhost = (): HTMLElement => {
   return found;
 };
 
+const getGhostCard = (): HTMLElement => {
+  const found = getGhost().querySelector('[data-blok-table-drag-ghost-card]');
+
+  if (!(found instanceof HTMLElement)) {
+    throw new Error('the drag ghost has no card');
+  }
+
+  return found;
+};
+
 /** Errors thrown inside a pointer listener never reach dispatchEvent. */
 const captureWindowErrors = (run: () => void): string[] => {
   const messages: string[] = [];
@@ -207,12 +216,12 @@ describe('TableRowColDrag mutation coverage', () => {
 
       drag = new TableRowColDrag({ grid, onAction });
       void drag.beginTracking('row', 0, 250, 120);
-      move(250, 205);
+      move(250, 185);
 
-      // Nearest row edge to relativeY 105 is the top of row 2 (100px).
-      expect(getIndicator(grid).style.top).toBe('98.5px');
+      // relativeY 85 is in row 1 (40..100): moving down, the line sits inside its bottom edge.
+      expect(getIndicator(grid).style.top).toBe('97px');
 
-      release(250, 205);
+      release(250, 185);
 
       expect(onAction).toHaveBeenCalledTimes(1);
       expect(onAction).toHaveBeenCalledWith({ type: 'move-row', fromIndex: 0, toIndex: 1 });
@@ -226,7 +235,7 @@ describe('TableRowColDrag mutation coverage', () => {
       void drag.beginTracking('row', 0, 250, 120);
       move(250, 255);
 
-      expect(getIndicator(grid).style.top).toBe('148.5px');
+      expect(getIndicator(grid).style.top).toBe('147px');
 
       release(250, 255);
 
@@ -241,7 +250,7 @@ describe('TableRowColDrag mutation coverage', () => {
       void drag.beginTracking('row', 2, 250, 220);
       move(250, 105);
 
-      expect(getIndicator(grid).style.top).toBe('-1.5px');
+      expect(getIndicator(grid).style.top).toBe('0px');
 
       release(250, 105);
 
@@ -256,7 +265,7 @@ describe('TableRowColDrag mutation coverage', () => {
       void drag.beginTracking('row', 1, 250, 170);
       move(250, 141);
 
-      expect(getIndicator(grid).style.top).toBe('38.5px');
+      expect(getIndicator(grid).style.top).toBe('40px');
 
       release(250, 141);
 
@@ -269,9 +278,9 @@ describe('TableRowColDrag mutation coverage', () => {
 
       drag = new TableRowColDrag({ grid, onAction });
       void drag.beginTracking('row', 1, 250, 170);
-      move(250, 205);
+      move(250, 199);
 
-      release(250, 205);
+      release(250, 199);
 
       expect(onAction).not.toHaveBeenCalled();
     });
@@ -284,12 +293,12 @@ describe('TableRowColDrag mutation coverage', () => {
 
       drag = new TableRowColDrag({ grid, onAction });
       void drag.beginTracking('col', 0, 250, 150);
-      move(450, 150);
+      move(440, 150);
 
-      // Nearest column edge to relativeX 250 is the left of column 2.
-      expect(getIndicator(grid).style.left).toBe('248.5px');
+      // relativeX 240 is in column 1 (100..250): moving right, the line sits inside its end edge.
+      expect(getIndicator(grid).style.left).toBe('247px');
 
-      release(450, 150);
+      release(440, 150);
 
       expect(onAction).toHaveBeenCalledTimes(1);
       expect(onAction).toHaveBeenCalledWith({ type: 'move-col', fromIndex: 0, toIndex: 1 });
@@ -303,7 +312,7 @@ describe('TableRowColDrag mutation coverage', () => {
       void drag.beginTracking('col', 0, 250, 150);
       move(655, 150);
 
-      expect(getIndicator(grid).style.left).toBe('448.5px');
+      expect(getIndicator(grid).style.left).toBe('447px');
 
       release(655, 150);
 
@@ -318,7 +327,7 @@ describe('TableRowColDrag mutation coverage', () => {
       void drag.beginTracking('col', 1, 350, 150);
       move(301, 150);
 
-      expect(getIndicator(grid).style.left).toBe('98.5px');
+      expect(getIndicator(grid).style.left).toBe('100px');
 
       release(301, 150);
 
@@ -333,7 +342,7 @@ describe('TableRowColDrag mutation coverage', () => {
 
       drag = new TableRowColDrag({ grid, onAction: vi.fn(), canDrop });
       void drag.beginTracking('row', 0, 250, 120);
-      move(250, 205);
+      move(250, 185);
 
       expect(canDrop).toHaveBeenCalledWith('row', 0, 1);
     });
@@ -395,7 +404,7 @@ describe('TableRowColDrag mutation coverage', () => {
 
       expect(getIndicator(grid).style.display).toBe('none');
 
-      move(250, 205);
+      move(250, 185);
 
       expect(getIndicator(grid).style.display).toBe('');
       expect(document.body.style.cursor).toBe('grabbing');
@@ -403,13 +412,13 @@ describe('TableRowColDrag mutation coverage', () => {
   });
 
   describe('the drag threshold', () => {
-    it('treats a move of exactly the threshold in both axes as a click', () => {
+    it('treats a pointer that has not moved as a click', () => {
       const grid = createGrid();
       const onDragStateChange = vi.fn();
 
       drag = new TableRowColDrag({ grid, onAction: vi.fn(), onDragStateChange });
       void drag.beginTracking('row', 1, 250, 170);
-      move(250 + DRAG_THRESHOLD, 170 + DRAG_THRESHOLD);
+      move(250, 170);
 
       expect(onDragStateChange).not.toHaveBeenCalled();
       expect(document.querySelector(GHOST_SELECTOR)).toBeNull();
@@ -422,7 +431,7 @@ describe('TableRowColDrag mutation coverage', () => {
 
       drag = new TableRowColDrag({ grid, onAction: vi.fn(), onDragStateChange });
       void drag.beginTracking('row', 1, 250, 170);
-      move(250 + DRAG_THRESHOLD + 1, 170);
+      move(251, 170);
 
       expect(onDragStateChange).toHaveBeenCalledWith(true, 'row', 1);
     });
@@ -433,7 +442,7 @@ describe('TableRowColDrag mutation coverage', () => {
 
       drag = new TableRowColDrag({ grid, onAction: vi.fn(), onDragStateChange });
       void drag.beginTracking('row', 1, 250, 170);
-      move(250, 170 + DRAG_THRESHOLD + 1);
+      move(250, 171);
 
       expect(onDragStateChange).toHaveBeenCalledWith(true, 'row', 1);
     });
@@ -483,7 +492,7 @@ describe('TableRowColDrag mutation coverage', () => {
 
       drag = new TableRowColDrag({ grid, onAction: vi.fn(), onDragRejected, canDrag: () => false });
       void drag.beginTracking('row', 1, 250, 170);
-      move(250 + DRAG_THRESHOLD, 170 + DRAG_THRESHOLD);
+      move(250 + REJECT_THRESHOLD, 170 + REJECT_THRESHOLD);
 
       expect(onDragRejected).not.toHaveBeenCalled();
     });
@@ -494,11 +503,11 @@ describe('TableRowColDrag mutation coverage', () => {
 
       drag = new TableRowColDrag({ grid, onAction, canDrag: () => true });
       void drag.beginTracking('row', 0, 250, 120);
-      move(250, 205);
+      move(250, 185);
 
-      expect(getGhost().children).toHaveLength(3);
+      expect(getGhostCard().children).toHaveLength(3);
 
-      release(250, 205);
+      release(250, 185);
 
       expect(onAction).toHaveBeenCalledWith({ type: 'move-row', fromIndex: 0, toIndex: 1 });
     });
@@ -510,7 +519,7 @@ describe('TableRowColDrag mutation coverage', () => {
 
       const tracking = drag.beginTracking('row', 1, 250, 170);
 
-      release(250 + DRAG_THRESHOLD + 20, 170);
+      release(250 + REJECT_THRESHOLD + 20, 170);
 
       await expect(tracking).resolves.toBe(true);
     });
@@ -522,7 +531,7 @@ describe('TableRowColDrag mutation coverage', () => {
 
       const tracking = drag.beginTracking('row', 1, 250, 170);
 
-      release(250, 170 + DRAG_THRESHOLD + 20);
+      release(250, 170 + REJECT_THRESHOLD + 20);
 
       await expect(tracking).resolves.toBe(true);
     });
@@ -534,7 +543,7 @@ describe('TableRowColDrag mutation coverage', () => {
 
       const tracking = drag.beginTracking('row', 1, 250, 170);
 
-      release(250 + DRAG_THRESHOLD, 170 + DRAG_THRESHOLD);
+      release(250 + REJECT_THRESHOLD, 170 + REJECT_THRESHOLD);
 
       await expect(tracking).resolves.toBe(false);
     });
@@ -586,14 +595,15 @@ describe('TableRowColDrag mutation coverage', () => {
 
       expect(indicator.style.position).toBe('absolute');
       expect(indicator.style.backgroundColor).toBe('var(--blok-table-accent)');
-      expect(indicator.style.borderRadius).toBe('var(--blok-radius-pill)');
+      expect(indicator.style.borderRadius).toBe('0px');
       expect(indicator.style.zIndex).toBe('5');
       expect(indicator.style.pointerEvents).toBe('none');
       expect(indicator.getAttribute('contenteditable')).toBe('false');
       expect(indicator.style.height).toBe('3px');
       expect(indicator.style.left).toBe('-1px');
       expect(indicator.style.right).toBe('0px');
-      expect(indicator.style.transition).toBe(cssValue('transition', 'top 100ms ease'));
+      // Notion's line jumps from edge to edge; it never glides.
+      expect(indicator.style.transition).toBe('');
       expect(indicator.style.width).toBe('');
     });
 
@@ -610,7 +620,7 @@ describe('TableRowColDrag mutation coverage', () => {
       expect(indicator.style.top).toBe('-1px');
       // Last row bottom (150px) plus the border the bar starts above.
       expect(indicator.style.height).toBe('151px');
-      expect(indicator.style.transition).toBe(cssValue('transition', 'left 100ms ease'));
+      expect(indicator.style.transition).toBe('');
       expect(indicator.style.right).toBe('');
     });
   });
@@ -623,11 +633,11 @@ describe('TableRowColDrag mutation coverage', () => {
       void drag.beginTracking('row', 1, 250, 170);
       move(250, 205);
 
-      const ghost = getGhost();
-      const clones = Array.from(ghost.children).filter((child): child is HTMLElement => child instanceof HTMLElement);
+      const card = getGhostCard();
+      const clones = Array.from(card.children).filter((child): child is HTMLElement => child instanceof HTMLElement);
 
-      expect(ghost.style.display).toBe('flex');
-      expect(ghost.style.height).toBe('60px');
+      expect(card.style.display).toBe('flex');
+      expect(card.style.height).toBe('60px');
       expect(clones.map(clone => clone.textContent)).toEqual(['r1c0', 'r1c1', 'r1c2']);
       expect(clones.map(clone => clone.style.width)).toEqual(['100px', '150px', '200px']);
       expect(clones.map(clone => clone.style.flexShrink)).toEqual(['0', '0', '0']);
@@ -641,11 +651,11 @@ describe('TableRowColDrag mutation coverage', () => {
       void drag.beginTracking('col', 1, 350, 150);
       move(450, 150);
 
-      const ghost = getGhost();
-      const clones = Array.from(ghost.children).filter((child): child is HTMLElement => child instanceof HTMLElement);
+      const card = getGhostCard();
+      const clones = Array.from(card.children).filter((child): child is HTMLElement => child instanceof HTMLElement);
 
-      expect(ghost.style.display).toBe('flex');
-      expect(ghost.style.flexDirection).toBe('column');
+      expect(card.style.display).toBe('flex');
+      expect(card.style.flexDirection).toBe('column');
       expect(clones.map(clone => clone.textContent)).toEqual(['r0c1', 'r1c1', 'r2c1']);
       expect(clones.map(clone => clone.style.width)).toEqual(['150px', '150px', '150px']);
       expect(clones.map(clone => clone.style.height)).toEqual(['40px', '60px', '50px']);
@@ -677,10 +687,9 @@ describe('TableRowColDrag mutation coverage', () => {
 
       expect(ghost.style.position).toBe('fixed');
       expect(ghost.style.pointerEvents).toBe('none');
-      expect(ghost.style.opacity).toBe('0.5');
+      expect(ghost.style.opacity).toBe('0.9');
       expect(ghost.style.zIndex).toBe('50');
-      expect(ghost.style.borderRadius).toBe('var(--blok-radius-control-sm)');
-      expect(ghost.style.overflow).toBe('hidden');
+      expect(getGhostCard().style.overflow).toBe('hidden');
     });
 
     it('anchors a row ghost to the row it was lifted from and follows the pointer down', () => {
@@ -722,106 +731,6 @@ describe('TableRowColDrag mutation coverage', () => {
       expect(ghost.style.top).toBe('100px');
       expect(ghost.style.left).toBe('450px');
     });
-
-    it('shadows the ghost for a dark editor theme', () => {
-      document.documentElement.setAttribute('data-blok-theme', 'dark');
-      const grid = createGrid();
-
-      drag = new TableRowColDrag({ grid, onAction: vi.fn() });
-      void drag.beginTracking('row', 1, 250, 170);
-      move(250, 205);
-
-      expect(getGhost().style.boxShadow)
-        .toBe(cssValue('box-shadow', '0 8px 24px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08)'));
-    });
-
-    it('shadows the ghost for a light editor theme even when the OS prefers dark', () => {
-      document.documentElement.setAttribute('data-blok-theme', 'light');
-      Object.defineProperty(window, 'matchMedia', {
-        value: vi.fn(() => ({ matches: true })),
-        configurable: true,
-        writable: true,
-      });
-      const grid = createGrid();
-
-      drag = new TableRowColDrag({ grid, onAction: vi.fn() });
-      void drag.beginTracking('row', 1, 250, 170);
-      move(250, 205);
-
-      expect(getGhost().style.boxShadow).toBe(cssValue('box-shadow', '0 4px 12px rgba(0, 0, 0, 0.15)'));
-    });
-
-    it('falls back to the OS colour scheme when the editor declares no theme', () => {
-      Object.defineProperty(window, 'matchMedia', {
-        value: vi.fn((query: string) => ({ matches: query === '(prefers-color-scheme: dark)' })),
-        configurable: true,
-        writable: true,
-      });
-      const grid = createGrid();
-
-      drag = new TableRowColDrag({ grid, onAction: vi.fn() });
-      void drag.beginTracking('row', 1, 250, 170);
-      move(250, 205);
-
-      expect(getGhost().style.boxShadow)
-        .toBe(cssValue('box-shadow', '0 8px 24px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08)'));
-    });
-
-    it('shadows the ghost for light when neither a theme nor matchMedia is available', () => {
-      const grid = createGrid();
-
-      drag = new TableRowColDrag({ grid, onAction: vi.fn() });
-      void drag.beginTracking('row', 1, 250, 170);
-      move(250, 205);
-
-      expect(getGhost().style.boxShadow).toBe(cssValue('box-shadow', '0 4px 12px rgba(0, 0, 0, 0.15)'));
-    });
-  });
-
-  describe('source cell tint', () => {
-    it('tints the dragged cells with the table drag colour token', () => {
-      const grid = createGrid();
-
-      grid.style.setProperty('--blok-table-drag-source-bg', 'rgb(1, 2, 3)');
-      drag = new TableRowColDrag({ grid, onAction: vi.fn() });
-      void drag.beginTracking('row', 1, 250, 170);
-      move(250, 205);
-
-      const cells = Array.from(grid.querySelectorAll<HTMLElement>(`[${CELL_ATTR}]`))
-        .filter(cell => (cell.textContent ?? '').startsWith('r1'));
-
-      expect(cells.map(cell => cell.style.backgroundColor)).toEqual(['rgb(1, 2, 3)', 'rgb(1, 2, 3)', 'rgb(1, 2, 3)']);
-      expect(cells.map(cell => cell.style.opacity)).toEqual(['0.7', '0.7', '0.7']);
-    });
-
-    it('falls back to a grey tint when the token is unset', () => {
-      const grid = createGrid();
-
-      drag = new TableRowColDrag({ grid, onAction: vi.fn() });
-      void drag.beginTracking('row', 1, 250, 170);
-      move(250, 205);
-
-      const cell = grid.querySelectorAll<HTMLElement>(`[${CELL_ATTR}]`)[3];
-
-      expect(cell.style.backgroundColor).toBe('rgb(243, 244, 246)');
-    });
-
-    it('falls back to a grey tint when the token holds only whitespace', () => {
-      const grid = createGrid();
-      const declaration = document.createElement('div').style;
-
-      // jsdom trims custom properties on the way out, so an untrimmed token can
-      // only arrive through the computed-style call itself.
-      vi.spyOn(declaration, 'getPropertyValue').mockReturnValue('   ');
-      vi.spyOn(window, 'getComputedStyle').mockReturnValue(declaration);
-      drag = new TableRowColDrag({ grid, onAction: vi.fn() });
-      void drag.beginTracking('row', 1, 250, 170);
-      move(250, 205);
-
-      const cell = grid.querySelectorAll<HTMLElement>(`[${CELL_ATTR}]`)[3];
-
-      expect(cell.style.backgroundColor).toBe('rgb(243, 244, 246)');
-    });
   });
 
   describe('grids the grip index cannot resolve', () => {
@@ -839,7 +748,7 @@ describe('TableRowColDrag mutation coverage', () => {
       const ghost = getGhost();
 
       expect(errors).toEqual([]);
-      expect(ghost.children).toHaveLength(0);
+      expect(getGhostCard().children).toHaveLength(0);
       expect(ghost.style.left).toBe('');
     });
 
@@ -857,7 +766,7 @@ describe('TableRowColDrag mutation coverage', () => {
       const ghost = getGhost();
 
       expect(errors).toEqual([]);
-      expect(ghost.children).toHaveLength(2);
+      expect(getGhostCard().children).toHaveLength(2);
       // No source rect without a cell in the last row, so the grab offset is 0.
       expect(ghost.style.left).toBe('450px');
       expect(ghost.style.top).toBe('');
@@ -875,7 +784,7 @@ describe('TableRowColDrag mutation coverage', () => {
       });
 
       expect(errors).toEqual([]);
-      expect(getIndicator(grid).style.left).toBe('-1.5px');
+      expect(getIndicator(grid).style.left).toBe('0px');
       expect(getIndicator(grid).style.height).toBe('1px');
     });
   });
@@ -900,7 +809,7 @@ describe('TableRowColDrag mutation coverage', () => {
       expect(document.body.style.cursor).toBe('grabbing');
     });
 
-    it('resolves the drop at -1 instead of reading the missing row', () => {
+    it('moves nothing instead of reading the missing row', () => {
       const grid = createGrid({ rows: 0 });
       const onAction = vi.fn();
 
@@ -916,7 +825,7 @@ describe('TableRowColDrag mutation coverage', () => {
         release(250, 205);
       });
 
-      expect(onAction).toHaveBeenCalledWith({ type: 'move-row', fromIndex: 0, toIndex: -1 });
+      expect(onAction).not.toHaveBeenCalled();
     });
   });
 

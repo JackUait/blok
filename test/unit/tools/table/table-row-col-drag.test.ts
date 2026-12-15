@@ -125,38 +125,21 @@ describe('TableRowColDrag', () => {
     });
   });
 
-  describe('source cell highlighting during row drag', () => {
-    it('applies gray background to dragged row cells', () => {
+  describe('source cells during row drag', () => {
+    it('hides the dragged row cells', () => {
       grid = createGrid(3, 3);
       const drag = new TableRowColDrag({ grid, onAction: vi.fn() });
 
       startDrag(drag, 'row', 1, 50, 50);
 
-      const cells = getCellsInRow(grid, 1);
-
-      cells.forEach(cell => {
-        expect(cell.style.backgroundColor).toBe('rgb(243, 244, 246)');
+      getCellsInRow(grid, 1).forEach(cell => {
+        expect(cell.style.visibility).toBe('hidden');
       });
 
       drag.cleanup();
     });
 
-    it('sets opacity to 0.7 on dragged row cells', () => {
-      grid = createGrid(3, 3);
-      const drag = new TableRowColDrag({ grid, onAction: vi.fn() });
-
-      startDrag(drag, 'row', 1, 50, 50);
-
-      const cells = getCellsInRow(grid, 1);
-
-      cells.forEach(cell => {
-        expect(cell.style.opacity).toBe('0.7');
-      });
-
-      drag.cleanup();
-    });
-
-    it('does not highlight cells in other rows', () => {
+    it('does not hide cells in other rows', () => {
       grid = createGrid(3, 3);
       const drag = new TableRowColDrag({ grid, onAction: vi.fn() });
 
@@ -166,8 +149,7 @@ describe('TableRowColDrag', () => {
       const row2Cells = getCellsInRow(grid, 2);
 
       [...row0Cells, ...row2Cells].forEach(cell => {
-        expect(cell.style.backgroundColor).toBe('');
-        expect(cell.style.opacity).toBe('');
+        expect(cell.style.visibility).toBe('');
       });
 
       drag.cleanup();
@@ -214,40 +196,23 @@ describe('TableRowColDrag', () => {
     });
   });
 
-  describe('source cell highlighting during column drag', () => {
-    it('applies gray background to dragged column cells', () => {
+  describe('source cells during column drag', () => {
+    it('hides the dragged column cells', () => {
       grid = createGrid(3, 3);
       const drag = new TableRowColDrag({ grid, onAction: vi.fn() });
 
       startDrag(drag, 'col', 1, 150, 20);
 
-      const cells = getCellsInColumn(grid, 1);
-
-      cells.forEach(cell => {
-        expect(cell.style.backgroundColor).toBe('rgb(243, 244, 246)');
-      });
-
-      drag.cleanup();
-    });
-
-    it('sets opacity to 0.7 on dragged column cells', () => {
-      grid = createGrid(3, 3);
-      const drag = new TableRowColDrag({ grid, onAction: vi.fn() });
-
-      startDrag(drag, 'col', 1, 150, 20);
-
-      const cells = getCellsInColumn(grid, 1);
-
-      cells.forEach(cell => {
-        expect(cell.style.opacity).toBe('0.7');
+      getCellsInColumn(grid, 1).forEach(cell => {
+        expect(cell.style.visibility).toBe('hidden');
       });
 
       drag.cleanup();
     });
   });
 
-  describe('cleanup resets highlight styles', () => {
-    it('clears background and opacity from row cells after cleanup', () => {
+  describe('cleanup shows the source again', () => {
+    it('shows row cells again after cleanup', () => {
       grid = createGrid(3, 3);
       const drag = new TableRowColDrag({ grid, onAction: vi.fn() });
 
@@ -255,15 +220,12 @@ describe('TableRowColDrag', () => {
 
       drag.cleanup();
 
-      const cells = getCellsInRow(grid, 0);
-
-      cells.forEach(cell => {
-        expect(cell.style.backgroundColor).toBe('');
-        expect(cell.style.opacity).toBe('');
+      getCellsInRow(grid, 0).forEach(cell => {
+        expect(cell.style.visibility).toBe('');
       });
     });
 
-    it('clears background and opacity from column cells after cleanup', () => {
+    it('shows column cells again after cleanup', () => {
       grid = createGrid(3, 3);
       const drag = new TableRowColDrag({ grid, onAction: vi.fn() });
 
@@ -271,11 +233,8 @@ describe('TableRowColDrag', () => {
 
       drag.cleanup();
 
-      const cells = getCellsInColumn(grid, 2);
-
-      cells.forEach(cell => {
-        expect(cell.style.backgroundColor).toBe('');
-        expect(cell.style.opacity).toBe('');
+      getCellsInColumn(grid, 2).forEach(cell => {
+        expect(cell.style.visibility).toBe('');
       });
     });
   });
@@ -343,7 +302,7 @@ describe('TableRowColDrag', () => {
       expect(grid.style.userSelect).toBe('');
     });
 
-    it('clears overlay cell styles on pointercancel', () => {
+    it('shows the source cells again on pointercancel', () => {
       grid = createGrid(3, 3);
       const drag = new TableRowColDrag({ grid, onAction: vi.fn() });
 
@@ -352,14 +311,13 @@ describe('TableRowColDrag', () => {
       const cells = getCellsInRow(grid, 1);
 
       cells.forEach(cell => {
-        expect(cell.style.backgroundColor).toBe('rgb(243, 244, 246)');
+        expect(cell.style.visibility).toBe('hidden');
       });
 
       document.dispatchEvent(new PointerEvent('pointercancel'));
 
       cells.forEach(cell => {
-        expect(cell.style.backgroundColor).toBe('');
-        expect(cell.style.opacity).toBe('');
+        expect(cell.style.visibility).toBe('');
       });
     });
 

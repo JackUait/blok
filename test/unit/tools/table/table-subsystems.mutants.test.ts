@@ -2489,7 +2489,7 @@ describe('row/column controls wiring', () => {
     expect(rowColOptions().canDrop('col', 0, 2)).toBe(true);
   });
 
-  it('parks the other affordances and paints the picked-up row', () => {
+  it('parks the other affordances and clears the selection off the hidden row', () => {
     const harness = createHarness();
 
     rowColOptions().onDragStateChange(true, 'row', 1);
@@ -2498,22 +2498,35 @@ describe('row/column controls wiring', () => {
     expect(addControlsMock().setDisplay).toHaveBeenCalledWith(false);
     expect(cornerDragMock().setDisplay).toHaveBeenCalledWith(false);
     expect(harness.api.toolbar.close).toHaveBeenCalledWith({ setExplicitlyClosed: false });
-    expect(cellSelectionMock().selectRow).toHaveBeenCalledWith(1);
+    expect(cellSelectionMock().clearActiveSelection).toHaveBeenCalled();
+    expect(cellSelectionMock().selectRow).not.toHaveBeenCalled();
   });
 
-  it('paints the picked-up column', () => {
+  it('selects the carried column when its drop moved nothing', () => {
     createHarness();
 
     rowColOptions().onDragStateChange(true, 'col', 2);
+    rowColOptions().onDragStateChange(false, null, -1);
 
     expect(cellSelectionMock().selectColumn).toHaveBeenCalledWith(2);
     expect(cellSelectionMock().selectRow).not.toHaveBeenCalled();
   });
 
-  it('paints nothing when the drag has no axis', () => {
+  it('leaves the landed selection alone after a move', () => {
+    createHarness();
+
+    rowColOptions().onDragStateChange(true, 'row', 0);
+    cellSelectionMock().getSelectedRange.mockReturnValue({ minRow: 2, maxRow: 2, minCol: 0, maxCol: 2 });
+    rowColOptions().onDragStateChange(false, null, -1);
+
+    expect(cellSelectionMock().selectRow).not.toHaveBeenCalled();
+  });
+
+  it('selects nothing when the drag had no axis', () => {
     createHarness();
 
     rowColOptions().onDragStateChange(true, null, 0);
+    rowColOptions().onDragStateChange(false, null, -1);
 
     expect(cellSelectionMock().selectRow).not.toHaveBeenCalled();
     expect(cellSelectionMock().selectColumn).not.toHaveBeenCalled();

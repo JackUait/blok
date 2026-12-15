@@ -1,3 +1,4 @@
+import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { fileChipIcon, pagePlaceholderIcon, rowPageGlyph } from './page-icon';
 import { showAvatarsOnly } from './avatar-only';
 import type { I18n } from '../../../types';
@@ -704,6 +705,7 @@ export class DatabaseListView implements DatabaseViewRenderer {
     const title = (row.properties[this.titlePropertyId] as string) ?? '';
 
     rowEl.setAttribute('data-blok-database-list-row', '');
+    rowEl.setAttribute(DATA_ATTR.ownControls, '');
     rowEl.setAttribute('data-row-id', row.id);
     rowEl.setAttribute('role', 'listitem');
     rowEl.setAttribute('tabindex', '-1');

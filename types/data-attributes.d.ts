@@ -495,6 +495,10 @@ export const DATA_ATTR: {
    *  carry this mark too, so its own children can be parts: one level only.
    *  Public authoring hook. */
   readonly plateParts: 'data-blok-plate-parts';
+  /** A part inside a block that shows its own + and ⋮⋮ (a database row). While
+   *  the pointer is on it, the block toolbar hides, so only the innermost set of
+   *  controls shows, as in Notion. Public authoring hook. */
+  readonly ownControls: 'data-blok-own-controls';
   /** A direct child of a `plateParts` element that gets its own plate. */
   readonly platePart: 'data-blok-plate-part';
   /** Marks a subtree whose items the tool selects itself (cards, events).

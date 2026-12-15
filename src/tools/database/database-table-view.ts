@@ -1253,6 +1253,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
 
     rowEl.setAttribute('role', 'row');
     rowEl.setAttribute('data-blok-database-table-row', '');
+    rowEl.setAttribute(DATA_ATTR.ownControls, '');
     rowEl.setAttribute('data-row-id', row.id);
     rowEl.setAttribute('data-group-key', groupKey);
     rowEl.setAttribute('aria-selected', 'false');

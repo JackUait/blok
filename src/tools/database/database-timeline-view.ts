@@ -1,3 +1,4 @@
+import { DATA_ATTR } from '../../components/constants/data-attributes';
 import type { I18n } from '../../../types';
 import type { DatabaseViewRenderer } from './database-view-renderer';
 import { fileChipIcon, pageIconElement, rowPageGlyph, showsPageIcon } from './page-icon';
@@ -604,6 +605,7 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
     const line = document.createElement('div');
 
     line.setAttribute('data-blok-database-timeline-table-row', '');
+    line.setAttribute(DATA_ATTR.ownControls, '');
     line.setAttribute('data-row-id', row.id);
     line.setAttribute('data-group-key', groupKey);
     if (this.canEdit) {

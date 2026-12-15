@@ -255,6 +255,7 @@ A block never takes a hover fill, shadow or outline (Notion). Hovering a block s
 - A part that acts like a row or button takes `--blok-item-hover-bg`: a page or page-link row, a file row, a contents row, a breadcrumb crumb, the toggle arrow, an unchecked to-do box.
 - A page mention takes `--blok-mention-hover-bg` plus a 3px spread of it. Date mentions, equations, inline code, list markers and plain links take no fill.
 - No focus ring on a block. An empty line shows its placeholder only while focused.
+- Only the innermost block's controls show; an outer block's + and ⋮⋮ hide while a part inside shows its own (USER 2026-12-15). A part with its own + and ⋮⋮ carries `data-blok-own-controls` (`DATA_ATTR.ownControls`); `gutter-controls-innermost-law.spec.ts` hovers each case.
 - `test/playwright/tests/ui/hover-paint-law.spec.ts` hovers every tool. `test/unit/architecture/hover-paint-coverage-law.test.ts` fails when a block tool is missing from its registry (`test/playwright/fixtures/hover-paint-fixtures.ts`).
 - Kept on purpose: the toggle arrow tints when the pointer is anywhere on the title row (USER, 2026-08-19), and the spacer's dashed outline (exempt in the law).
 

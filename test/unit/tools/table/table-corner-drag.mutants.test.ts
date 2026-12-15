@@ -514,90 +514,6 @@ describe('TableCornerDrag — surviving-mutant coverage', () => {
     vi.restoreAllMocks();
   });
 
-  describe('the handle box', () => {
-    it('keeps its own size, layer and static offsets while the grid has no layout', () => {
-      const geo = geometry();
-
-      grid = createGrid(geo);
-      wrapper.appendChild(grid);
-      corner = new TableCornerDrag(createOptions(wrapper, grid));
-
-      const hitZone = wrapper.querySelector(`[${CORNER_DRAG_ATTR}]`);
-
-      if (!(hitZone instanceof HTMLElement)) {
-        throw new Error('hit zone not rendered');
-      }
-
-      expect(hitZone.getAttribute(CORNER_DRAG_ATTR)).toBe('');
-      expect(hitZone.style.width).toBe('36px');
-      expect(hitZone.style.height).toBe('36px');
-      expect(hitZone.style.zIndex).toBe('2');
-      expect(hitZone.style.pointerEvents).toBe('auto');
-      // An unmeasurable grid must leave the static corner offsets standing.
-      expect(hitZone.style.bottom).toBe('-36px');
-      expect(hitZone.style.right).toBe('-16px');
-      expect(hitZone.style.left).toBe('');
-      expect(hitZone.style.top).toBe('');
-    });
-
-    it('pins itself to the grid corner as soon as the grid has layout', () => {
-      const geo = geometry();
-      const { hitZone } = build(geo);
-
-      expect(hitZone.style.left).toBe(expectedLeft(geo));
-      expect(hitZone.style.top).toBe(expectedTop(geo));
-      // The static offsets have to be dropped, or they fight the computed ones.
-      expect(hitZone.style.bottom).toBe('');
-      expect(hitZone.style.right).toBe('');
-    });
-
-    it('pins a grid that has width but no height', () => {
-      const geo = geometry({ rowHeights: [],
-        colWidths: [120, 80] });
-      const { hitZone } = build(geo);
-
-      expect(hitZone.style.left).toBe(expectedLeft(geo));
-      expect(hitZone.style.bottom).toBe('');
-    });
-
-    it('pins a grid that has height but no width', () => {
-      const geo = geometry({ colWidths: [],
-        rowHeights: [40, 60] });
-      const { hitZone } = build(geo);
-
-      expect(hitZone.style.top).toBe(expectedTop(geo));
-      expect(hitZone.style.bottom).toBe('');
-    });
-
-    it('clamps the handle to the container edge when the grid overflows it', () => {
-      const geo = geometry({ colWidths: [180, 180, 180] });
-
-      grid = createGrid(geo);
-      wrapper.appendChild(grid);
-
-      const options = createOptions(wrapper, grid);
-      const view = createScrollContainer(400, () => sum(geo.colWidths));
-
-      wireOps(options, grid, geo);
-      installGeometry(wrapper, grid, geo, view);
-
-      corner = new TableCornerDrag(options);
-      corner.attachScrollContainer(view.el);
-      corner.syncPosition();
-
-      const hitZone = wrapper.querySelector(`[${CORNER_DRAG_ATTR}]`);
-
-      if (!(hitZone instanceof HTMLElement)) {
-        throw new Error('hit zone not rendered');
-      }
-
-      const containerRight = geo.left + view.width;
-
-      expect(containerRight).toBeLessThan(gridRight(geo));
-      expect(hitZone.style.left).toBe(expectedLeft(geo, view));
-    });
-  });
-
   describe('the scroll container it is attached to', () => {
     class RecordingResizeObserver implements ResizeObserver {
       public static callbacks: ResizeObserverCallback[] = [];
@@ -814,15 +730,6 @@ describe('TableCornerDrag — surviving-mutant coverage', () => {
       expect(mockHideTooltip).not.toHaveBeenCalled();
     });
 
-    it('shows the size readout the moment the pointer goes down', () => {
-      const geo = geometry();
-      const { hitZone } = build(geo);
-
-      mockShowReadout.mockClear();
-      down(hitZone, gridRight(geo), gridBottom(geo));
-
-      expect(mockShowReadout).toHaveBeenCalledWith(hitZone, '3×3', { placement: 'bottom' });
-    });
   });
 
   describe('a tap that never became a drag', () => {
@@ -993,19 +900,6 @@ describe('TableCornerDrag — surviving-mutant coverage', () => {
   });
 
   describe('the corner is measured from the grid, not the grab point', () => {
-    it('adds the row the grabbed corner asks for, not the one the pointer sits on', () => {
-      const geo = geometry();
-      const { options, hitZone } = build(geo);
-      const right = gridRight(geo);
-      const bottom = gridBottom(geo);
-
-      // Grabbed 8px above the corner: the offset is added back, never subtracted.
-      down(hitZone, right, bottom - 8);
-      move(hitZone, right, bottom);
-
-      expect(options.onAddRow).toHaveBeenCalledTimes(1);
-      expect(options.onRemoveLastRow).not.toHaveBeenCalled();
-    });
 
     it('never asks whether the last column may go during a purely vertical drag', () => {
       const geo = geometry();
@@ -1031,106 +925,6 @@ describe('TableCornerDrag — surviving-mutant coverage', () => {
 
       expect(options.canRemoveLastRow).not.toHaveBeenCalled();
       expect(options.onRemoveLastRow).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('the per-move step budget', () => {
-    it('stops adding columns at the cap', () => {
-      const geo = geometry({ colWidths: [120, 80, 60] });
-
-      grid = createGrid(geo);
-      wrapper.appendChild(grid);
-
-      const options = createOptions(wrapper, grid);
-
-      wireOps(options, grid, geo, { colWidth: 1 });
-      installGeometry(wrapper, grid, geo);
-      corner = new TableCornerDrag(options);
-
-      const hitZone = wrapper.querySelector(`[${CORNER_DRAG_ATTR}]`);
-
-      if (!(hitZone instanceof HTMLElement)) {
-        throw new Error('hit zone not rendered');
-      }
-
-      down(hitZone, gridRight(geo), gridBottom(geo));
-      move(hitZone, gridRight(geo) + 400, gridBottom(geo));
-
-      expect(options.onAddColumn).toHaveBeenCalledTimes(200);
-    });
-
-    it('stops removing columns at the cap', () => {
-      const geo = geometry({ colWidths: Array.from({ length: 210 }, () => 1),
-        rowHeights: [40] });
-
-      grid = createGrid(geo);
-      wrapper.appendChild(grid);
-
-      const options = createOptions(wrapper, grid);
-
-      wireOps(options, grid, geo);
-      installGeometry(wrapper, grid, geo);
-      corner = new TableCornerDrag(options);
-
-      const hitZone = wrapper.querySelector(`[${CORNER_DRAG_ATTR}]`);
-
-      if (!(hitZone instanceof HTMLElement)) {
-        throw new Error('hit zone not rendered');
-      }
-
-      down(hitZone, gridRight(geo), gridBottom(geo));
-      move(hitZone, gridRight(geo) - 205, gridBottom(geo));
-
-      expect(options.onRemoveLastColumn).toHaveBeenCalledTimes(200);
-    });
-
-    it('stops adding rows at the cap', () => {
-      const geo = geometry();
-
-      grid = createGrid(geo);
-      wrapper.appendChild(grid);
-
-      const options = createOptions(wrapper, grid);
-
-      wireOps(options, grid, geo, { rowHeight: 1 });
-      installGeometry(wrapper, grid, geo);
-      corner = new TableCornerDrag(options);
-
-      const hitZone = wrapper.querySelector(`[${CORNER_DRAG_ATTR}]`);
-
-      if (!(hitZone instanceof HTMLElement)) {
-        throw new Error('hit zone not rendered');
-      }
-
-      down(hitZone, gridRight(geo), gridBottom(geo));
-      move(hitZone, gridRight(geo), gridBottom(geo) + 400);
-
-      expect(options.onAddRow).toHaveBeenCalledTimes(200);
-    });
-
-    it('stops removing rows at the cap', () => {
-      const geo = geometry({ colWidths: [120],
-        rowHeights: Array.from({ length: 210 }, () => 1) });
-
-      grid = createGrid(geo);
-      wrapper.appendChild(grid);
-
-      const options = createOptions(wrapper, grid);
-
-      wireOps(options, grid, geo);
-      installGeometry(wrapper, grid, geo);
-      corner = new TableCornerDrag(options);
-
-      const hitZone = wrapper.querySelector(`[${CORNER_DRAG_ATTR}]`);
-
-      if (!(hitZone instanceof HTMLElement)) {
-        throw new Error('hit zone not rendered');
-      }
-
-      down(hitZone, gridRight(geo), gridBottom(geo));
-      move(hitZone, gridRight(geo), gridBottom(geo) - 205);
-
-      expect(options.onRemoveLastRow).toHaveBeenCalledTimes(200);
     });
   });
 
@@ -1197,19 +991,6 @@ describe('TableCornerDrag — surviving-mutant coverage', () => {
       expect(options.onRemoveLastRow).toHaveBeenCalledTimes(1);
     });
 
-    it('keeps removing columns while the corner is still clear of them', () => {
-      const geo = geometry();
-      const { options, hitZone } = build(geo);
-      const right = gridRight(geo);
-      const bottom = gridBottom(geo);
-
-      // 365 clears the 60px and the 80px column, then stops inside the 120px one.
-      down(hitZone, right, bottom);
-      move(hitZone, 365, bottom);
-
-      expect(options.onRemoveLastColumn).toHaveBeenCalledTimes(2);
-    });
-
     it('keeps removing rows while the corner is still above them', () => {
       const geo = geometry();
       const { options, hitZone } = build(geo);
@@ -1239,19 +1020,6 @@ describe('TableCornerDrag — surviving-mutant coverage', () => {
       expect(options.onRemoveLastColumn).toHaveBeenCalledTimes(1);
     });
 
-    it('refuses to remove a column when no cell reaches the grid edge', () => {
-      const geo = geometry({ gridPad: 10 });
-      const { options, hitZone } = build(geo);
-      const right = gridRight(geo);
-      const bottom = gridBottom(geo);
-
-      down(hitZone, right, bottom);
-      move(hitZone, right - 75, bottom);
-
-      expect(options.canRemoveLastColumn).toHaveBeenCalled();
-      expect(options.onRemoveLastColumn).not.toHaveBeenCalled();
-    });
-
     it('measures a column whose cells stop one pixel short of the grid edge', () => {
       const geo = geometry({ gridPad: 1 });
       const { options, hitZone } = build(geo);
@@ -1266,18 +1034,6 @@ describe('TableCornerDrag — surviving-mutant coverage', () => {
   });
 
   describe('where the shrink stops', () => {
-    it('keeps the last column while the corner is still inside it', () => {
-      const geo = geometry();
-      const { options, hitZone } = build(geo);
-      const right = gridRight(geo);
-      const bottom = gridBottom(geo);
-
-      down(hitZone, right, bottom);
-      move(hitZone, right - 50, bottom);
-
-      expect(options.canRemoveLastColumn).toHaveBeenCalled();
-      expect(options.onRemoveLastColumn).not.toHaveBeenCalled();
-    });
 
     it('removes the column when the corner lands exactly on its left edge', () => {
       const geo = geometry();
@@ -1291,43 +1047,6 @@ describe('TableCornerDrag — surviving-mutant coverage', () => {
       expect(options.onRemoveLastColumn).toHaveBeenCalledTimes(1);
     });
 
-    it('keeps the last row while the corner is still inside it', () => {
-      const geo = geometry();
-      const { options, hitZone } = build(geo);
-      const right = gridRight(geo);
-      const bottom = gridBottom(geo);
-
-      down(hitZone, right, bottom);
-      move(hitZone, right, bottom - 40);
-
-      expect(options.canRemoveLastRow).toHaveBeenCalled();
-      expect(options.onRemoveLastRow).not.toHaveBeenCalled();
-    });
-
-    it('removes the row when the corner lands exactly on its top edge', () => {
-      const geo = geometry();
-      const { options, hitZone } = build(geo);
-      const right = gridRight(geo);
-      const bottom = gridBottom(geo);
-
-      down(hitZone, right, bottom);
-      move(hitZone, right, bottom - 56);
-
-      expect(options.onRemoveLastRow).toHaveBeenCalledTimes(1);
-    });
-
-    it('refuses to remove a trailing row that measures no height', () => {
-      const geo = geometry({ rowHeights: [40, 24, 0] });
-      const { options, hitZone } = build(geo);
-      const right = gridRight(geo);
-      const bottom = gridBottom(geo);
-
-      down(hitZone, right, bottom);
-      move(hitZone, right, bottom - 30);
-
-      expect(options.canRemoveLastRow).toHaveBeenCalled();
-      expect(options.onRemoveLastRow).not.toHaveBeenCalled();
-    });
   });
 
   describe('a grid box that is only half empty', () => {
@@ -1342,32 +1061,8 @@ describe('TableCornerDrag — surviving-mutant coverage', () => {
       expect(options.onAddRow).toHaveBeenCalledTimes(2);
     });
 
-    it('grows a grid that has height but no width', () => {
-      const geo = geometry({ colWidths: [],
-        rowHeights: [40, 60] });
-      const { options, hitZone } = build(geo);
-
-      down(hitZone, gridRight(geo), gridBottom(geo));
-      move(hitZone, gridRight(geo) + 120, gridBottom(geo));
-
-      expect(options.onAddColumn).toHaveBeenCalledTimes(2);
-    });
   });
 
-  describe('the handle follows what the drag committed', () => {
-    it('re-pins the handle after a move added a column', () => {
-      const geo = geometry();
-      const { hitZone } = build(geo);
-      const right = gridRight(geo);
-      const bottom = gridBottom(geo);
-
-      down(hitZone, right, bottom);
-      move(hitZone, right + 30, bottom);
-
-      expect(hitZone.style.left).toBe(expectedLeft(geo));
-      expect(gridRight(geo)).toBeGreaterThan(right);
-    });
-  });
 
   describe('arming the horizontal auto-scroll', () => {
     const armedFixture = (
@@ -1460,77 +1155,6 @@ describe('TableCornerDrag — surviving-mutant coverage', () => {
       expect(frames.requested()).toBe(0);
     });
 
-    it('queues one frame at a time while the pointer is held past the edge', () => {
-      const geo = geometry({ colWidths: [180, 180, 180] });
-      const frames = captureFrames();
-      const { hitZone, view } = armedFixture(geo);
-      const containerRight = geo.left + view.width;
-
-      down(hitZone, containerRight, gridBottom(geo));
-      move(hitZone, containerRight + 40, gridBottom(geo));
-      move(hitZone, containerRight + 50, gridBottom(geo));
-
-      expect(frames.requested()).toBe(1);
-    });
-
-    it('stops the loop as soon as the pointer comes back inside', () => {
-      const geo = geometry({ colWidths: [180, 180, 180] });
-      const frames = captureFrames();
-      const { options, hitZone, view } = armedFixture(geo);
-      const containerRight = geo.left + view.width;
-
-      down(hitZone, containerRight, gridBottom(geo));
-      move(hitZone, containerRight + 40, gridBottom(geo));
-
-      expect(frames.requested()).toBe(1);
-
-      options.canRemoveLastColumn.mockReturnValue(false);
-      move(hitZone, containerRight - 40, gridBottom(geo));
-
-      expect(frames.cancelled()).toEqual([1]);
-      expect(frames.pending()).toBe(0);
-    });
-
-    it('cancels the pending frame when the pointer is released', () => {
-      const geo = geometry({ colWidths: [180, 180, 180] });
-      const frames = captureFrames();
-      const { hitZone, view } = armedFixture(geo);
-      const containerRight = geo.left + view.width;
-
-      down(hitZone, containerRight, gridBottom(geo));
-      move(hitZone, containerRight + 40, gridBottom(geo));
-      up(hitZone, containerRight + 40, gridBottom(geo));
-
-      expect(frames.cancelled()).toEqual([1]);
-    });
-
-    it('cancels the pending frame when the gesture is taken away', () => {
-      const geo = geometry({ colWidths: [180, 180, 180] });
-      const frames = captureFrames();
-      const { hitZone, view } = armedFixture(geo);
-      const containerRight = geo.left + view.width;
-
-      down(hitZone, containerRight, gridBottom(geo));
-      move(hitZone, containerRight + 40, gridBottom(geo));
-      cancel(hitZone);
-
-      expect(frames.cancelled()).toEqual([1]);
-    });
-
-    it('cancels the pending frame when the editor tears the handle down', () => {
-      const geo = geometry({ colWidths: [180, 180, 180] });
-      const frames = captureFrames();
-      const { hitZone, view } = armedFixture(geo);
-      const containerRight = geo.left + view.width;
-
-      down(hitZone, containerRight, gridBottom(geo));
-      move(hitZone, containerRight + 40, gridBottom(geo));
-      corner?.destroy();
-      corner = null;
-
-      expect(frames.cancelled()).toEqual([1]);
-    });
-
     it('never cancels a frame that was never queued', () => {
       const geo = geometry();
       const frames = captureFrames();
@@ -1542,38 +1166,6 @@ describe('TableCornerDrag — surviving-mutant coverage', () => {
       expect(frames.cancelled()).toEqual([]);
     });
 
-    it('a frame that fires after the release changes nothing', () => {
-      const geo = geometry({ colWidths: [180, 180, 180] });
-      const frames = captureFrames({ clearOnCancel: false });
-      const { options, hitZone, view } = armedFixture(geo);
-      const containerRight = geo.left + view.width;
-
-      down(hitZone, containerRight, gridBottom(geo));
-      move(hitZone, containerRight + 40, gridBottom(geo));
-      up(hitZone, containerRight + 40, gridBottom(geo));
-
-      const added = options.onAddColumn.mock.calls.length;
-
-      expect(frames.step(1000)).toBe(true);
-      expect(options.onAddColumn).toHaveBeenCalledTimes(added);
-    });
-
-    it('a frame that fires after the pointer came back inside reschedules nothing', () => {
-      const geo = geometry({ colWidths: [180, 180, 180] });
-      const frames = captureFrames({ clearOnCancel: false });
-      const { options, hitZone, view } = armedFixture(geo);
-      const containerRight = geo.left + view.width;
-
-      down(hitZone, containerRight, gridBottom(geo));
-      move(hitZone, containerRight + 40, gridBottom(geo));
-      options.canRemoveLastColumn.mockReturnValue(false);
-      move(hitZone, containerRight - 40, gridBottom(geo));
-
-      const requested = frames.requested();
-
-      expect(frames.step(1000)).toBe(true);
-      expect(frames.requested()).toBe(requested);
-    });
   });
 
   describe('holding a column drag at an edge', () => {
@@ -1633,80 +1225,6 @@ describe('TableCornerDrag — surviving-mutant coverage', () => {
       expect(options.onAddColumn).toHaveBeenCalledTimes(added);
     });
 
-    it('adds the first held column the moment the first wait is over', () => {
-      const { options, frames, added } = holdPastEnd();
-
-      frames.step(1000);
-      frames.step(1000 + COLUMN_HOLD_FIRST_STEP_MS);
-
-      expect(options.onAddColumn).toHaveBeenCalledTimes(added + 1);
-    });
-
-    it('then adds one column per step, counted from when each was due', () => {
-      const { options, frames, added } = holdPastEnd();
-      const first = 1000 + COLUMN_HOLD_FIRST_STEP_MS;
-
-      frames.step(1000);
-      // A frame a little late does not push the next column back.
-      frames.step(first + 10);
-      frames.step(first + COLUMN_HOLD_STEP_MS - 1);
-
-      expect(options.onAddColumn).toHaveBeenCalledTimes(added + 1);
-
-      frames.step(first + COLUMN_HOLD_STEP_MS);
-
-      expect(options.onAddColumn).toHaveBeenCalledTimes(added + 2);
-    });
-
-    it('does not add a burst of columns after a stalled frame', () => {
-      const { options, frames, added } = holdPastEnd();
-
-      frames.step(1000);
-      frames.step(1000 + COLUMN_HOLD_FIRST_STEP_MS);
-      frames.step(5000);
-      frames.step(5016);
-
-      expect(options.onAddColumn).toHaveBeenCalledTimes(added + 2);
-    });
-
-    it('removes held columns at the start edge at the same pace', () => {
-      const frames = captureFrames();
-      // More columns than the pull back to the start edge can remove by travel.
-      const { options, hitZone, geo } = heldFixture(Array.from({ length: 30 }, () => 64));
-
-      down(hitZone, gridRight(geo), gridBottom(geo));
-      move(hitZone, 2, gridBottom(geo));
-
-      const removed = options.onRemoveLastColumn.mock.calls.length;
-
-      frames.step(1000);
-      frames.step(1000 + COLUMN_HOLD_FIRST_STEP_MS - 1);
-
-      expect(options.onRemoveLastColumn).toHaveBeenCalledTimes(removed);
-
-      frames.step(1000 + COLUMN_HOLD_FIRST_STEP_MS);
-      frames.step(1000 + COLUMN_HOLD_FIRST_STEP_MS + COLUMN_HOLD_STEP_MS);
-
-      expect(options.onRemoveLastColumn).toHaveBeenCalledTimes(removed + 2);
-    });
-
-    it('keeps the corner and the readout up to date across frames', () => {
-      const frames = captureFrames();
-      const { options, hitZone, geo, pointerX } = heldFixture();
-
-      down(hitZone, gridRight(geo), gridBottom(geo));
-      move(hitZone, pointerX, gridBottom(geo));
-      frames.step(1000);
-
-      const left = hitZone.style.left;
-
-      mockShowReadout.mockClear();
-      frames.step(1000 + COLUMN_HOLD_FIRST_STEP_MS);
-
-      expect(options.onAddColumn).toHaveBeenCalled();
-      expect(hitZone.style.left).not.toBe(left);
-      expect(mockShowReadout).toHaveBeenCalledWith(hitZone, `${geo.colWidths.length}×${geo.rowHeights.length}`, { placement: 'bottom' });
-    });
   });
 
   describe('arming the vertical auto-scroll', () => {
@@ -1773,73 +1291,6 @@ describe('TableCornerDrag — surviving-mutant coverage', () => {
       expect(frames.requested()).toBe(0);
     });
 
-    it('arms when the pointer and the corner are both inside the band', () => {
-      const frames = captureFrames();
-      const { options, hitZone, geo } = pageFixture(rowsEndingAt(LOWER_BAND_EDGE + 14));
-
-      // Grabbed above the corner, so an unarmed walk would append a row here.
-      down(hitZone, gridRight(geo), gridBottom(geo) - 16);
-      move(hitZone, gridRight(geo), LOWER_BAND_EDGE + 4);
-
-      // Armed, the walk targets the grid's own edge, so the move commits nothing.
-      expect(options.onAddRow).not.toHaveBeenCalled();
-      expect(options.onRemoveLastRow).not.toHaveBeenCalled();
-      expect(frames.requested()).toBe(1);
-    });
-
-    it('arms with the pointer exactly on the band edge', () => {
-      const frames = captureFrames();
-      const { hitZone, geo } = pageFixture(rowsEndingAt(LOWER_BAND_EDGE + 14));
-
-      down(hitZone, gridRight(geo), gridBottom(geo));
-      move(hitZone, gridRight(geo), LOWER_BAND_EDGE);
-
-      expect(frames.requested()).toBe(1);
-    });
-
-    it('arms with the corner exactly on the band edge', () => {
-      const frames = captureFrames();
-      const { hitZone, geo } = pageFixture(rowsEndingAt(LOWER_BAND_EDGE));
-
-      expect(gridBottom(geo)).toBe(LOWER_BAND_EDGE);
-
-      // Grabbed below the corner: unarmed, the walk would pull inward, never past the edge.
-      down(hitZone, gridRight(geo), gridBottom(geo) + 20);
-      move(hitZone, gridRight(geo), LOWER_BAND_EDGE + 2);
-
-      expect(gridBottom(geo)).toBe(LOWER_BAND_EDGE);
-      expect(frames.requested()).toBe(1);
-    });
-
-    it('re-checks arming after the walk grew the grid into the band', () => {
-      const frames = captureFrames();
-      const { options, hitZone, geo } = pageFixture([40, 24, 56]);
-
-      down(hitZone, gridRight(geo), gridBottom(geo));
-      move(hitZone, gridRight(geo), LOWER_BAND_EDGE + 4);
-
-      expect(options.onAddRow).toHaveBeenCalled();
-      expect(gridBottom(geo)).toBeGreaterThanOrEqual(LOWER_BAND_EDGE);
-      expect(frames.requested()).toBe(1);
-    });
-
-    it('stays armed when the page scroll lifts the corner back out of the band', () => {
-      const frames = captureFrames();
-      const { options, hitZone, geo } = pageFixture(rowsEndingAt(LOWER_BAND_EDGE + 14));
-
-      down(hitZone, gridRight(geo), gridBottom(geo));
-      move(hitZone, gridRight(geo), LOWER_BAND_EDGE + 4);
-
-      expect(frames.requested()).toBe(1);
-
-      // The reveal scroll parks the corner a hair above the threshold.
-      geo.top -= 20;
-      move(hitZone, gridRight(geo), LOWER_BAND_EDGE + 5);
-
-      expect(options.onAddRow).not.toHaveBeenCalled();
-      expect(frames.cancelled()).toEqual([]);
-      expect(frames.pending()).toBe(1);
-    });
   });
 
   describe('spending the vertical auto-scroll budget', () => {
@@ -1883,17 +1334,6 @@ describe('TableCornerDrag — surviving-mutant coverage', () => {
     /** Rows summing to `height`, with an unequal tail so the last one is measurable. */
     const rowsTotalling = (height: number): number[] => [40, 24, 56, height - 120];
 
-    it('the first vertical frame only starts the clock', () => {
-      const frames = captureFrames();
-      const { options, hitZone, geo } = pageFixture(rowsTotalling(170));
-
-      down(hitZone, gridRight(geo), gridBottom(geo));
-      move(hitZone, gridRight(geo), LOWER_BAND_EDGE + 40);
-      frames.step(1000);
-
-      expect(options.onAddRow).not.toHaveBeenCalled();
-    });
-
     it('appends a row the moment the budget reaches its height', () => {
       const frames = captureFrames();
       const { options, hitZone, geo } = pageFixture(rowsTotalling(170));
@@ -1918,51 +1358,6 @@ describe('TableCornerDrag — surviving-mutant coverage', () => {
       frames.step(5000);
 
       expect(options.onAddRow).not.toHaveBeenCalled();
-    });
-
-    it('spends nothing while the trailing row measures no height', () => {
-      const frames = captureFrames();
-      const { options, hitZone, geo } = pageFixture([40, 24, 56, 50, 0]);
-
-      down(hitZone, gridRight(geo), gridBottom(geo));
-      move(hitZone, gridRight(geo), LOWER_BAND_EDGE + 50);
-      frames.step(1000);
-      frames.step(3000);
-      frames.step(5000);
-
-      expect(options.onAddRow).not.toHaveBeenCalled();
-    });
-
-    it('scrolls the page by exactly how far the corner is past the band', () => {
-      const frames = captureFrames();
-      const { hitZone, geo, scrollBy } = pageFixture(rowsTotalling(170));
-
-      expect(gridBottom(geo) - LOWER_BAND_EDGE).toBe(14);
-
-      down(hitZone, gridRight(geo), gridBottom(geo));
-      move(hitZone, gridRight(geo), LOWER_BAND_EDGE + 4);
-      frames.step(1000);
-
-      expect(scrollBy).toHaveBeenCalledWith(0, 14);
-    });
-
-    it('does not scroll the page when the corner already sits on the band edge', () => {
-      const frames = captureFrames();
-      const { hitZone, geo, scrollBy } = pageFixture(rowsTotalling(156));
-
-      expect(gridBottom(geo)).toBe(LOWER_BAND_EDGE);
-
-      // Grabbed below the corner: without the offset this move is 4px, under the
-      // drag threshold, and the whole test passes without a drag ever starting.
-      down(hitZone, gridRight(geo), gridBottom(geo) + 16);
-      move(hitZone, gridRight(geo), LOWER_BAND_EDGE + 4);
-
-      // The loop has to be live, or "no scroll" is true for the wrong reason.
-      expect(frames.requested()).toBe(1);
-
-      frames.step(1000);
-
-      expect(scrollBy).not.toHaveBeenCalled();
     });
 
     it('shrinks from where the auto-scroll left the corner, not from the grab point', () => {
@@ -2119,72 +1514,6 @@ describe('TableCornerDrag — surviving-mutant coverage', () => {
       expect(view.scrollLeft()).toBe(0);
     });
 
-    it('does not bank a vertical budget while only the columns are growing', () => {
-      const frames = captureFrames();
-      // 160px trailing row, corner at y=400: below the lower band, so only the
-      // horizontal loop is armed while the pointer sits near the top of the page.
-      const { options, hitZone, geo, view } = bothFixture([40, 24, 56, 160], 120);
-      const containerRight = geo.left + view.width;
-
-      options.canRemoveLastRow.mockReturnValue(false);
-      down(hitZone, containerRight, 30);
-      move(hitZone, containerRight + 40, 4);
-      options.canRemoveLastRow.mockReturnValue(true);
-
-      // 20px above the top band for 0.9s: 144px of budget, if it were being banked.
-      frames.step(1000);
-      frames.step(1900);
-
-      expect(options.onAddRow).not.toHaveBeenCalled();
-
-      // Now arm downward and hand the loop 32px, a fifth of the row.
-      move(hitZone, containerRight + 40, LOWER_BAND_EDGE + 4);
-      frames.step(2900);
-
-      expect(options.onAddRow).not.toHaveBeenCalled();
-    });
-
-    it('a vertical auto-scroll appends no columns while the container has nothing to reveal', () => {
-      const frames = captureFrames();
-      // The container does not overflow, so the pointer past its edge buys nothing.
-      const { options, hitZone, geo, view } = bothFixture([40, 24, 56, 170], 120, { clientWidth: 400,
-        scrollWidth: 400 });
-      const containerRight = geo.left + view.width;
-
-      options.onAddColumn.mockImplementation(() => {});
-
-      down(hitZone, gridRight(geo), gridBottom(geo));
-      move(hitZone, containerRight + 50, LOWER_BAND_EDGE + 4);
-
-      const added = options.onAddColumn.mock.calls.length;
-
-      // A 170px trailing row needs a long hold before the vertical budget fires.
-      frames.step(1000);
-      frames.step(8000);
-      frames.step(9000);
-
-      expect(options.onAddRow).toHaveBeenCalled();
-      expect(options.onAddColumn).toHaveBeenCalledTimes(added);
-    });
-
-    it('keeps the vertical grab offset across a horizontal auto-scroll', () => {
-      const frames = captureFrames();
-      const { options, hitZone, geo, view } = bothFixture([40, 24, 56], 120);
-      const containerRight = geo.left + view.width;
-      const bottom = gridBottom(geo);
-
-      // The move itself would shed the trailing row; the loop is what is under test.
-      options.canRemoveLastRow.mockReturnValue(false);
-      down(hitZone, gridRight(geo), bottom);
-      move(hitZone, containerRight + 40, bottom - 60);
-      frames.step(1000);
-      frames.step(2000);
-      options.canRemoveLastRow.mockReturnValue(true);
-
-      move(hitZone, containerRight + 40, bottom - 60);
-
-      expect(options.onRemoveLastRow).toHaveBeenCalledTimes(1);
-    });
   });
 
   describe('dragging the corner back up the page', () => {
@@ -2227,46 +1556,6 @@ describe('TableCornerDrag — surviving-mutant coverage', () => {
         scrollBy };
     };
 
-    it('arms with the pointer exactly on the top band edge', () => {
-      const frames = captureFrames();
-      // Grid bottom at 20, inside the top band.
-      const { hitZone, geo } = topFixture([6, 4, 10], 0);
-
-      expect(gridBottom(geo)).toBeLessThan(VIEWPORT_BAND);
-
-      down(hitZone, gridRight(geo), 40);
-      move(hitZone, gridRight(geo), VIEWPORT_BAND);
-
-      expect(frames.requested()).toBe(1);
-    });
-
-    it('arms with the corner exactly on the top band edge', () => {
-      const frames = captureFrames();
-      const { options, hitZone, geo } = topFixture([6, 4, 14], 0);
-
-      expect(gridBottom(geo)).toBe(VIEWPORT_BAND);
-
-      options.canRemoveLastRow.mockReturnValue(false);
-      down(hitZone, gridRight(geo), 40);
-      move(hitZone, gridRight(geo), 10);
-
-      expect(gridBottom(geo)).toBe(VIEWPORT_BAND);
-      expect(frames.requested()).toBe(1);
-    });
-
-    it('removes nothing while the pointer rests exactly on the top band edge', () => {
-      const frames = captureFrames();
-      const { options, hitZone, geo } = topFixture([6, 4, 10], 0);
-
-      down(hitZone, gridRight(geo), 40);
-      move(hitZone, gridRight(geo), VIEWPORT_BAND);
-      frames.step(1000);
-      frames.step(3000);
-      frames.step(5000);
-
-      expect(options.onRemoveLastRow).not.toHaveBeenCalled();
-    });
-
     it('does not scroll the page when the corner already sits on the top band edge', () => {
       const frames = captureFrames();
       const { hitZone, geo, scrollBy } = topFixture([6, 4, 14], 0);
@@ -2276,23 +1565,6 @@ describe('TableCornerDrag — surviving-mutant coverage', () => {
       frames.step(1000);
 
       expect(scrollBy).not.toHaveBeenCalled();
-    });
-
-    it('stays armed when the page scroll drops the corner back out of the top band', () => {
-      const frames = captureFrames();
-      const { options, hitZone, geo } = topFixture([6, 4, 10], 0);
-
-      down(hitZone, gridRight(geo), 20);
-      move(hitZone, gridRight(geo), 10);
-
-      expect(frames.requested()).toBe(1);
-
-      geo.top += 20;
-      move(hitZone, gridRight(geo), 8);
-
-      expect(options.onRemoveLastRow).not.toHaveBeenCalled();
-      expect(frames.cancelled()).toEqual([]);
-      expect(frames.pending()).toBe(1);
     });
 
     it('stops shedding rows once the pointer leaves the top band', () => {

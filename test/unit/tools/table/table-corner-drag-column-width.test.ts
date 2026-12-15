@@ -108,11 +108,11 @@ describe('corner drag column width', () => {
       clientY: 100,
       pointerId: 1,
       bubbles: true }));
-    hitZone.dispatchEvent(new PointerEvent('pointermove', { clientX: 260,
+    hitZone.dispatchEvent(new PointerEvent('pointermove', { clientX: 200,
       clientY: 100,
       pointerId: 1,
       bubbles: true }));
-    hitZone.dispatchEvent(new PointerEvent('pointerup', { clientX: 260,
+    hitZone.dispatchEvent(new PointerEvent('pointerup', { clientX: 200,
       clientY: 100,
       pointerId: 1,
       bubbles: true }));

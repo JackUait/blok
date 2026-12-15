@@ -1,37 +1,10 @@
 /**
  * Where a table grows into when it outgrows the screen: the box that scrolls
- * it vertically, and the auto-scroll feel shared by every add gesture.
+ * it vertically. A click on the add-row bar scrolls the new row into view.
  */
 
-/**
- * Auto-scroll speed, as table growth per second per pixel the pointer is held
- * past the edge: 10px out grows 80px/s, 100px out grows 800px/s. Speed follows
- * the pointer rather than a fixed cadence, so how fast the table expands stays
- * under the reader's thumb — the same proportional rule drag-autoscroll uses
- * everywhere else.
- *
- * The budget accrues in pixels but is only ever spent in WHOLE rows/columns:
- * asking the geometry walk to grow by a fraction of one still appends a whole
- * one, which is how a px/ms budget once appended one per frame (~3600px/s).
- */
-export const AUTO_SCROLL_GAIN_PER_SECOND = 8;
-
-/**
- * Holding a column drag at an edge adds or removes columns at one fixed pace,
- * the same both ways. A distance-based pace let adding (room to push far past
- * the right edge) outrun removing (the window often touches the screen's left
- * edge). Columns vary in width, so a pace in pixels also varied per column.
- */
-export const COLUMN_HOLD_FIRST_STEP_MS = 120;
-/** About six columns a second. */
-export const COLUMN_HOLD_STEP_MS = 167;
-
-/**
- * How close to the scroller's lower edge counts as having run out of screen.
- * Rows are never clipped the way columns are, so the vertical trigger is the
- * pointer running out of room to drag with rather than the edge being hidden.
- */
-export const AUTO_SCROLL_VIEWPORT_BAND = 24;
+/** How far above the scroller's lower edge a revealed row must land. */
+const REVEAL_BAND = 24;
 
 export interface VerticalPort {
   /** The visible box, in viewport coordinates. */
@@ -84,7 +57,7 @@ export const verticalPort = (from: HTMLElement): VerticalPort => {
 /** Scrolls just enough that `bottom` (viewport coordinates) sits inside the port's lower band. */
 export const revealBottom = (from: HTMLElement, bottom: number): void => {
   const port = verticalPort(from);
-  const overshoot = bottom - (port.bottom - AUTO_SCROLL_VIEWPORT_BAND);
+  const overshoot = bottom - (port.bottom - REVEAL_BAND);
 
   if (overshoot > 0) {
     port.scrollBy(overshoot);

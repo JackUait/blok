@@ -16808,6 +16808,7 @@ button[data-blok-database-board-lane-count]:hover {
 
 [data-blok-database-layout-pin-handle] {
   position: absolute;
+  z-index: 1;
   inset-inline-start: var(--blok-space-2);
   opacity: 0;
 }

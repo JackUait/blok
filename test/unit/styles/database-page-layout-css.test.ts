@@ -530,6 +530,8 @@ describe('database row page layout css', () => {
     // The pinned row's ⋮⋮ shows over its glyph on hover, so pinned and unpinned labels line up.
     expect(ruleBody('[data-blok-database-layout-pin-handle]')).toContain('position: absolute');
     expect(ruleBody('[data-blok-database-layout-pin-handle]')).toContain('opacity: 0');
+    // It must sit above the glyph, or the glyph takes the press and nothing drags.
+    expect(ruleBody('[data-blok-database-layout-pin-handle]')).toContain('z-index: 1');
     // Sections move from their menu only, so their ⠿ is no drag handle.
     expect(ruleBody('[data-blok-database-layout-group-handle], [data-blok-database-layout-pin-handle], [data-blok-database-layout-section-handle]')).not.toContain('cursor: grab');
     // Rings show after keyboard use only.

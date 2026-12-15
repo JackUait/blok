@@ -192,6 +192,7 @@ The law applies to **tags and downstream parsing too**, not just attributes:
 - **Overlaps**: where a holder's margin pulls it over the holder above, both plates stop at the middle of the overlap.
 - **Flat children** (`data-blok-depth`): a selected parent and its children are one plate. The pieces meet with square corners, and each spans the parent's column. Delete and copy take the children too, so Escape or the handle on a parent paints them.
 - A table's plate is the grid a user sees. A line in a table cell keeps its own box.
+- **Plate parts**: a block made of separate parts marks its tool root `data-blok-plate-parts` and each part `data-blok-plate-part` (one level of nesting allowed). Core then draws one plate per part, 2px inside it, and none over the whole block. The database uses it: one plate on its title row and one on its view, as in Notion.
 - Colour `--blok-selection`, `rgba(35,131,226,0.14)` in both themes. Corner: a flat 4.
 - **Motion**: fades in 200ms ease and out 200ms ease. A deselected block's content keeps `data-blok-plate="out"` for the fade, then drops it, so idle blocks have no layer. Reduced motion: no fade.
 - The marks come from `src/components/utils/block-neighbors.ts` (`data-blok-plate-*`, `data-blok-precedes`). Never pair holders with `+` or `~`.

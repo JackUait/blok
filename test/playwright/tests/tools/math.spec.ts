@@ -89,11 +89,17 @@ test.describe('Block equation', () => {
     await mount(page, [{ type: 'math', data: { latex: 'a^2+b^2=c^2' } }]);
     await card(page).click();
 
+    // The card settles once KaTeX's fonts load; the editor follows it a frame later.
+    await expect.poll(async () => {
+      const shown = await box(card(page));
+
+      return Math.abs((await box(editor(page))).y - (shown.y + shown.height));
+    }).toBeLessThan(0.5);
+
     const cardBox = await box(card(page));
     const editorBox = await box(editor(page));
 
     expect(editorBox.x).toBeCloseTo(cardBox.x, 0);
-    expect(editorBox.y).toBeCloseTo(cardBox.y + cardBox.height, 0);
     expect(editorBox.width).toBeCloseTo(400, 0);
     expect(await page.evaluate(() => window.getSelection()?.toString())).toBe('a^2+b^2=c^2');
 

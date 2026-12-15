@@ -9239,10 +9239,6 @@
                 },
                 {
                   "type": "awareness",
-                  "states": []
-                },
-                {
-                  "type": "awareness",
                   "states": [
                     {
                       "client": "agent",

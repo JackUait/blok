@@ -657,6 +657,24 @@ test.describe('the selection plate has Notion\'s box', () => {
     }
   });
 
+  // A video's frame follows its media: full width it shares the frame's centre, resized narrower it keeps 4.
+  test('a video that fills the column takes its frame\'s corner, a narrower one keeps 4', async ({ page }) => {
+    const video = LEAF_FIXTURES.find((leaf) => leaf.tool === 'video')?.blocks(null, 'v')[0];
+    const data = video?.data ?? {};
+
+    await mount(page, [
+      { id: 'wide', type: 'video', data: { ...data, width: 100 } },
+      { id: 'narrow', type: 'video', data: { ...data, width: 50 } },
+    ], { width: WIDE_HOST });
+    await selectAll(page);
+
+    const plates = Object.fromEntries((await readPlates(page)).map((plate) => [ plate.id, plate ]));
+
+    expect(plates.wide.corner.why).toContain('+ gap');
+    expect(wrongCorners([ plates.wide, plates.narrow ])).toEqual([]);
+    expect(plates.narrow.radius[0]).toBe('4px');
+  });
+
   // Notion: the ⋮⋮ handle's right edge is 18px left of the text.
   test('the ⋮⋮ handle ends 18px left of the text, as in Notion', async ({ page }) => {
     await mount(page, [ { id: 'p', type: 'paragraph', data: { text: 'Paragraph one here' } } ], { width: WIDE_HOST });

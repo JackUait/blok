@@ -27,7 +27,8 @@ import { expect, gotoTestPage, test } from '../helpers/shared-page';
 const HOLDER_ID = 'blok';
 const HOLDER_WIDTH = 1400;
 const NARROW_CAP = 500;
-const DEFAULT_CAP = 720;
+// Notion's 708 column (CLAUDE.md block gap rule 6).
+const DEFAULT_CAP = 708;
 
 declare global {
   interface Window {
@@ -182,7 +183,7 @@ test('database centring follows --blok-content-max-width, not the private defaul
   expect(Math.abs(padding - expectedDefault)).toBeGreaterThan(50);
 });
 
-test('database centring still uses the 720px default when no token is set', async ({ page }) => {
+test('database centring still uses the 708px default when no token is set', async ({ page }) => {
   await createWithCap(page, null);
 
   const { padding, basis } = await measureBoardCentring(page);

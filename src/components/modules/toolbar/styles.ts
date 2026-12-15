@@ -18,7 +18,8 @@ export const getToolbarStyles = (): { [name: string]: string } => {
     ),
     actions: twJoin(
       // Logical sides: docks in the inline-start gutter, so RTL mirrors for free.
-      'absolute flex opacity-0 pe-[5px]',
+      // Notion: the ⋮⋮ handle ends 18px before the text, which sits 2px into the content box.
+      'absolute flex opacity-0 pe-[16px]',
       'end-full',
       // Mobile styles
       'mobile:end-auto'

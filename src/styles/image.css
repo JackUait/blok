@@ -2,11 +2,11 @@
 /* =================================================
    Image block tool
    ================================================= */
-/* Notion draws a picture 704px wide in its 720px column, starting on the text edge.
+/* Notion draws a picture across its text column (704px), on the text edge.
    No vertical margin: block-gaps.css keeps the space around the block. */
 [data-blok-tool="image"] {
-  --_blok-image-inset-start: 2px;
-  --_blok-image-inset-end: 14px;
+  --_blok-image-inset-start: var(--blok-frame-inset);
+  --_blok-image-inset-end: var(--blok-frame-inset);
   /* the caption, measured against Notion (see the caption rule) */
   --_blok-image-caption-over: 6.075px;
   --_blok-image-caption-under: 5.919px;

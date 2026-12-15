@@ -1256,8 +1256,8 @@ test.describe('row page layout', () => {
     await expect(picker).toBeHidden();
   });
 
-  // The 720px content column plus the title's 6px inset on each side (full-page column rule in database.css).
-  const FULL_PAGE_TITLE_WIDTH = 732;
+  // The 708px content column (Notion's, block gap rule 6) plus the title's 6px inset on each side (full-page column rule in database.css).
+  const FULL_PAGE_TITLE_WIDTH = 720;
 
   // research/09 §9: Full width widens only the full page; both peeks keep their width.
   test('widens the full page and leaves both peeks alone when Full width is on', async ({ page }) => {

@@ -3617,3 +3617,28 @@ describe('ImageTool — whole-pixel slot, as Notion draws a page', () => {
     expect(root.style.getPropertyValue('--_blok-image-slot')).toBe('0px');
   });
 });
+
+describe('ImageTool — the selection plate follows a picture that spans the column', () => {
+  beforeEach(() => vi.clearAllMocks());
+  afterEach(() => vi.restoreAllMocks());
+
+  const spans = (data: Partial<ImageData>): boolean => new ImageTool(createOptions({ url: 'https://x/y.png', ...data })).render().hasAttribute('data-blok-frame-spans');
+
+  it('marks a full or large rounded picture', () => {
+    expect(spans({})).toBe(true);
+    expect(spans({ size: 'lg' })).toBe(true);
+  });
+
+  it('does not mark a small or medium picture', () => {
+    expect(spans({ size: 'sm' })).toBe(false);
+    expect(spans({ size: 'md' })).toBe(false);
+  });
+
+  it('does not mark a square picture', () => {
+    expect(spans({ rounded: false })).toBe(false);
+  });
+
+  it('does not mark an empty block', () => {
+    expect(new ImageTool(createOptions()).render().hasAttribute('data-blok-frame-spans')).toBe(false);
+  });
+});

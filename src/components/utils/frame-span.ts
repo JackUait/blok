@@ -10,6 +10,9 @@ import { DATA_ATTR } from '../constants/data-attributes';
  * @returns stops watching and clears the mark
  */
 export const watchFrameSpan = (root: HTMLElement, frame: HTMLElement): (() => void) => {
+  if (typeof ResizeObserver === 'undefined') {
+    return () => undefined;
+  }
   const widths = new Map<Element, number>();
   const observer = new ResizeObserver((entries) => {
     for (const entry of entries) {

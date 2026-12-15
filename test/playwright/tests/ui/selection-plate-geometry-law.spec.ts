@@ -86,12 +86,15 @@ const documentBlocks = (): OutputData['blocks'] => {
   return blocks;
 };
 
-const mount = async (page: Page, blocks: OutputData['blocks'], { pageLink = false } = {}): Promise<void> => {
-  await page.evaluate(async ({ holder, data, withPageLink }) => {
+/** Wider than the column, so the column takes its own width. */
+const WIDE_HOST = 900;
+
+const mount = async (page: Page, blocks: OutputData['blocks'], { pageLink = false, width = 760 } = {}): Promise<void> => {
+  await page.evaluate(async ({ holder, data, withPageLink, hostWidth }) => {
     const host = document.createElement('div');
 
     host.id = holder;
-    host.style.width = '760px';
+    host.style.width = `${hostWidth}px`;
     host.style.margin = '40px auto';
     document.body.appendChild(host);
 
@@ -108,7 +111,7 @@ const mount = async (page: Page, blocks: OutputData['blocks'], { pageLink = fals
 
     window.blokInstance = blok;
     await blok.isReady;
-  }, { holder: HOLDER_ID, data: blocks, withPageLink: pageLink });
+  }, { holder: HOLDER_ID, data: blocks, withPageLink: pageLink, hostWidth: width });
   await openFixtureToggles(page, { blocks });
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
 };
@@ -608,6 +611,53 @@ test.describe('the selection plate has Notion\'s box', () => {
       'tog-link: page-link row 28.0 ring 4 4 4',
       'call-link: page-link row 28.0 ring 4 4 4',
     ]);
+  });
+
+  // Notion: blocks 708 wide, text 2px in (704 of text), the halo 4px out (716), a picture 6px inside the halo.
+  test('the column is 708 wide, its plate 716, with text and picture 6px inside, as in Notion', async ({ page }) => {
+    await mount(page, [
+      { id: 'p', type: 'paragraph', data: { text: 'Paragraph one here' } },
+      LEAF_FIXTURES.find((leaf) => leaf.tool === 'image')?.blocks(null, 'im')[0] ?? { type: 'paragraph', data: {} },
+    ], { width: WIDE_HOST });
+    await selectAll(page);
+
+    const plates = Object.fromEntries((await readPlates(page)).map((plate) => [ plate.id, plate.plate ]));
+    const column = await page.locator('[data-blok-id="p"] > [data-blok-element-content]').boundingBox();
+    const textLeft = await page.locator('[data-blok-id="p"] [contenteditable="true"]').evaluate((editable) => {
+      const range = document.createRange();
+
+      range.selectNodeContents(editable);
+
+      return range.getClientRects()[0].left;
+    });
+    const picture = await page.locator('[data-blok-id="im"] img').first().boundingBox();
+
+    expect(column?.width).toBeCloseTo(708, 1);
+    expect(plates.p.right - plates.p.left).toBeCloseTo(716, 1);
+    expect(textLeft - plates.p.left).toBeCloseTo(6, 1);
+    expect(picture?.width).toBeCloseTo(704, 1);
+    expect((picture?.x ?? 0) - plates.im.left).toBeCloseTo(6, 1);
+    expect(plates.im.right - (picture?.x ?? 0) - (picture?.width ?? 0)).toBeCloseTo(6, 1);
+  });
+
+  // Notion: the ⋮⋮ handle's right edge is 18px left of the text.
+  test('the ⋮⋮ handle ends 18px left of the text, as in Notion', async ({ page }) => {
+    await mount(page, [ { id: 'p', type: 'paragraph', data: { text: 'Paragraph one here' } } ], { width: WIDE_HOST });
+    await page.locator('[data-blok-id="p"] [contenteditable="true"]').hover();
+
+    const handle = page.locator('[data-blok-interface] [data-blok-testid="settings-toggler"]');
+
+    await expect(handle).toBeVisible();
+    const box = await handle.boundingBox();
+    const textLeft = await page.locator('[data-blok-id="p"] [contenteditable="true"]').evaluate((editable) => {
+      const range = document.createRange();
+
+      range.selectNodeContents(editable);
+
+      return range.getClientRects()[0].left;
+    });
+
+    expect(textLeft - (box?.x ?? 0) - (box?.width ?? 0)).toBeCloseTo(18, 1);
   });
 
   test('a nested list item alone starts its plate at its own row, as in Notion', async ({ page }) => {

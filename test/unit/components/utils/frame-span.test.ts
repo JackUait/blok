@@ -67,6 +67,13 @@ describe('watchFrameSpan', () => {
     expect(root.hasAttribute('data-blok-frame-spans')).toBe(false);
   });
 
+  it('does nothing where the browser has no ResizeObserver', () => {
+    vi.stubGlobal('ResizeObserver', undefined);
+
+    expect(() => watchFrameSpan(root, frame)()).not.toThrow();
+    expect(root.hasAttribute('data-blok-frame-spans')).toBe(false);
+  });
+
   it('stops watching and clears the mark', () => {
     const stop = watchFrameSpan(root, frame);
 

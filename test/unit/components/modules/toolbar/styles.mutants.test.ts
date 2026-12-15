@@ -27,7 +27,7 @@ describe('getToolbarStyles mutants', () => {
       toolbarOpened: 'block',
       toolbarClosed: 'hidden',
       content: 'relative mx-auto max-w-blok-content',
-      actions: 'absolute flex opacity-0 pe-[5px] end-full mobile:end-auto',
+      actions: 'absolute flex opacity-0 pe-[16px] end-full mobile:end-auto',
       actionsOpened: 'opacity-100',
       settingsTogglerHidden: 'hidden',
     });

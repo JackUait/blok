@@ -34676,8 +34676,8 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 }
 
 [data-blok-tool="image"] {
-  --_blok-image-inset-start: 2px;
-  --_blok-image-inset-end: 14px;
+  --_blok-image-inset-start: var(--blok-frame-inset);
+  --_blok-image-inset-end: var(--blok-frame-inset);
   --_blok-image-caption-over: 6.075px;
   --_blok-image-caption-under: 5.919px;
   position: relative;

@@ -3145,7 +3145,7 @@ test.describe('drag and drop', () => {
       expect(exChild?.parent).toBeUndefined();
     });
 
-    test('should show full-width drop indicator when hovering inside open toggle', async ({ page }) => {
+    test('should fill an empty open toggle, full width, when hovering inside it', async ({ page }) => {
       await createBlok(page, {
         data: {
           blocks: [
@@ -3178,9 +3178,9 @@ test.describe('drag and drop', () => {
         { steps: 15 }
       );
 
-      // Wait for drop indicator to appear
+      // An empty toggle takes the drop into itself: the fill, no line.
       await page.waitForFunction(() => {
-        return document.querySelector('[data-drop-indicator="bottom"]') !== null;
+        return document.querySelector('[data-drop-indicator="into"]') !== null;
       }, { timeout: 2000 });
 
       // Verify the indicator has depth 0 (full-width, not indented)

@@ -442,75 +442,75 @@ locale returns to `pending`.
 
 | Locale | First-pass reviewer | First-pass dictionary SHA-256 | Second-pass reviewer | Second-pass dictionary SHA-256 |
 |---|---|---|---|---|
-| `am` | `root-global554-callers` | `sha256:0d54c8ad9ff13a5b1682b3b8f201e8d681c53297124346391adce95aaeb013c8` | `root-global554-linguistic` | `sha256:0d54c8ad9ff13a5b1682b3b8f201e8d681c53297124346391adce95aaeb013c8` |
-| `ar` | `root-global554-callers` | `sha256:2f50ed6977b6728690716848032ce9caab7ff859bb5b018feecb1f83a0f6624f` | `root-global554-linguistic` | `sha256:2f50ed6977b6728690716848032ce9caab7ff859bb5b018feecb1f83a0f6624f` |
-| `az` | `root-global554-callers` | `sha256:6eccc68048a3b9a321f8e19052585adbac07a30bbbc862dff16c2fc6df2ff824` | `root-global554-linguistic` | `sha256:6eccc68048a3b9a321f8e19052585adbac07a30bbbc862dff16c2fc6df2ff824` |
-| `bg` | `root-global554-callers` | `sha256:18c0a42818f08d16fa0f904940a82c6cbd34ca33e24c805a5ee351b8fb109e38` | `root-global554-linguistic` | `sha256:18c0a42818f08d16fa0f904940a82c6cbd34ca33e24c805a5ee351b8fb109e38` |
-| `bn` | `root-global554-callers` | `sha256:a3c367f05c90c4b7b107a474513dd3b87206eac5061846620fc3bf277a59c022` | `root-global554-linguistic` | `sha256:a3c367f05c90c4b7b107a474513dd3b87206eac5061846620fc3bf277a59c022` |
-| `bs` | `root-global554-callers` | `sha256:e26380803c89c350c34e6a8c216d1d8259a9a15b2c73a6fd8c95c747be893d85` | `root-global554-linguistic` | `sha256:e26380803c89c350c34e6a8c216d1d8259a9a15b2c73a6fd8c95c747be893d85` |
-| `cs` | `root-global554-callers` | `sha256:1a9b2f8bced2b6d2714fa9523304b79f0a1560ca91b0dc3642ccddbd3781e32f` | `root-global554-linguistic` | `sha256:1a9b2f8bced2b6d2714fa9523304b79f0a1560ca91b0dc3642ccddbd3781e32f` |
-| `da` | `root-global554-callers` | `sha256:f37100590af584acf7c36861487d6512e3580162d46fb5e5cd8b8521f32c4084` | `root-global554-linguistic` | `sha256:f37100590af584acf7c36861487d6512e3580162d46fb5e5cd8b8521f32c4084` |
-| `de` | `root-global554-callers` | `sha256:f8d0d0d1b59aa2eef786678b1110b606d1b7150e4fbd5743a39e02d90b312bd2` | `root-global554-linguistic` | `sha256:f8d0d0d1b59aa2eef786678b1110b606d1b7150e4fbd5743a39e02d90b312bd2` |
-| `dv` | `root-global554-callers` | `sha256:98c99c9cb1cffc431b6c772e4f7debcd2326804fcfcacdf91ee93f4084853804` | `root-global554-linguistic` | `sha256:98c99c9cb1cffc431b6c772e4f7debcd2326804fcfcacdf91ee93f4084853804` |
-| `el` | `root-global554-callers` | `sha256:c5feb2f06ee1208ad38947450389ed9e5dc73ce8a0897fbd863a533f5b2d438f` | `root-global554-linguistic` | `sha256:c5feb2f06ee1208ad38947450389ed9e5dc73ce8a0897fbd863a533f5b2d438f` |
-| `en` | `root-global554-callers` | `sha256:88d60c908b9ea34eebee168f17e649e3fb8449523221eadec3d8a88d8b45e3cf` | `root-global554-linguistic` | `sha256:88d60c908b9ea34eebee168f17e649e3fb8449523221eadec3d8a88d8b45e3cf` |
-| `es` | `root-global554-callers` | `sha256:c3b1366456c5643da012072b6dc0ebc9fddbd4baaedd2cdf8d00cc6822e20ec6` | `root-global554-linguistic` | `sha256:c3b1366456c5643da012072b6dc0ebc9fddbd4baaedd2cdf8d00cc6822e20ec6` |
-| `et` | `root-global554-callers` | `sha256:70a15d83b45ec615345372da257fb7373ba5a979feff2ef227e6116a5965a0bd` | `root-global554-linguistic` | `sha256:70a15d83b45ec615345372da257fb7373ba5a979feff2ef227e6116a5965a0bd` |
-| `fa` | `root-global554-callers` | `sha256:9ef78e7cd3f99e5d92c0f5f68f9d02c835ed5f8ecbbbc433144b3bb8ae4a4063` | `root-global554-linguistic` | `sha256:9ef78e7cd3f99e5d92c0f5f68f9d02c835ed5f8ecbbbc433144b3bb8ae4a4063` |
-| `fi` | `root-global554-callers` | `sha256:6395fcb07ca43c8cec847f187386d754a84a644c33b5d7a70655f4e8f18b0242` | `root-global554-linguistic` | `sha256:6395fcb07ca43c8cec847f187386d754a84a644c33b5d7a70655f4e8f18b0242` |
-| `fil` | `root-global554-callers` | `sha256:4f27031aec0c3f669a2633c92a6ebbcade5cd2687d517b45e13dffc314bbc6ef` | `root-global554-linguistic` | `sha256:4f27031aec0c3f669a2633c92a6ebbcade5cd2687d517b45e13dffc314bbc6ef` |
-| `fr` | `root-global554-callers` | `sha256:41ebb7ca33e8a6b9085260b3a9ae8e6b233dad858938e93a19b93297f396ce05` | `root-global554-linguistic` | `sha256:41ebb7ca33e8a6b9085260b3a9ae8e6b233dad858938e93a19b93297f396ce05` |
-| `gu` | `root-global554-callers` | `sha256:fb51850a3a9fa89370207ed65ce7c3022c6e71b54b541655fc4ad15e9a46c5a7` | `root-global554-linguistic` | `sha256:fb51850a3a9fa89370207ed65ce7c3022c6e71b54b541655fc4ad15e9a46c5a7` |
-| `he` | `root-global554-callers` | `sha256:7589a5a11e978416903e54c03af572b320893a68394a2ed3aec8d3a4664345d1` | `root-global554-linguistic` | `sha256:7589a5a11e978416903e54c03af572b320893a68394a2ed3aec8d3a4664345d1` |
-| `hi` | `root-global554-callers` | `sha256:bd5f43073dd3cc781c8361665b7c6fe037db6253ec73108b1003de073a139cee` | `root-global554-linguistic` | `sha256:bd5f43073dd3cc781c8361665b7c6fe037db6253ec73108b1003de073a139cee` |
-| `hr` | `root-global554-callers` | `sha256:602177911c3755923aaac8a00a74540f66a9151ec2bfeec2fad52fde189831bc` | `root-global554-linguistic` | `sha256:602177911c3755923aaac8a00a74540f66a9151ec2bfeec2fad52fde189831bc` |
-| `hu` | `root-global554-callers` | `sha256:b8a336ce588b24ff6638ae4221195bfa02da9c71fa0312081c09b519c9374395` | `root-global554-linguistic` | `sha256:b8a336ce588b24ff6638ae4221195bfa02da9c71fa0312081c09b519c9374395` |
-| `hy` | `root-global554-callers` | `sha256:538e3788f54f985991d719f7bf57578cd45300b19f55111f9ebb9deef0e22924` | `root-global554-linguistic` | `sha256:538e3788f54f985991d719f7bf57578cd45300b19f55111f9ebb9deef0e22924` |
-| `id` | `root-global554-linguistic` | `sha256:71120e983b0eb8361a485d12400f90a584a7a066014b798b601ced882f76600f` | `root-global554-crosscheck` | `sha256:71120e983b0eb8361a485d12400f90a584a7a066014b798b601ced882f76600f` |
-| `it` | `root-global554-linguistic` | `sha256:00565e0bcf1a6c170e7bb1cd4fef479d7778132c934745de3f850ce4773749c9` | `root-global554-crosscheck` | `sha256:00565e0bcf1a6c170e7bb1cd4fef479d7778132c934745de3f850ce4773749c9` |
-| `ja` | `root-global554-linguistic` | `sha256:191780c0072c07ce2bc2d7b3e2f130bf3996acebc5179755bfbfbca0eb84924d` | `root-global554-crosscheck` | `sha256:191780c0072c07ce2bc2d7b3e2f130bf3996acebc5179755bfbfbca0eb84924d` |
-| `ka` | `root-global554-linguistic` | `sha256:7d90dd1b1ecc8bbf9415bfcc720891b30448be01100fa27f9f04ad2616eaf286` | `root-global554-crosscheck` | `sha256:7d90dd1b1ecc8bbf9415bfcc720891b30448be01100fa27f9f04ad2616eaf286` |
-| `km` | `root-global554-linguistic` | `sha256:a5fd2a76956a9e90c046bb9c60859ba1c77a8100467b534ca0f3d2a12334bb63` | `root-global554-crosscheck` | `sha256:a5fd2a76956a9e90c046bb9c60859ba1c77a8100467b534ca0f3d2a12334bb63` |
-| `kn` | `root-global554-linguistic` | `sha256:cd7d1328a32d922d089717809ea76ced2c4d9a5e4473a4046328b4a643445f7d` | `root-global554-crosscheck` | `sha256:cd7d1328a32d922d089717809ea76ced2c4d9a5e4473a4046328b4a643445f7d` |
-| `ko` | `root-global554-linguistic` | `sha256:22ca44048e9c34e4eaf74a84194c0fe20b53acce661e7dad1631e3f09cf13d42` | `root-global554-crosscheck` | `sha256:22ca44048e9c34e4eaf74a84194c0fe20b53acce661e7dad1631e3f09cf13d42` |
-| `ku` | `root-global554-linguistic` | `sha256:8518ceec96fbc7bece8cdcb44d71b1696180c1b74ed385517c232a8980a51edc` | `root-global554-crosscheck` | `sha256:8518ceec96fbc7bece8cdcb44d71b1696180c1b74ed385517c232a8980a51edc` |
-| `lo` | `root-global554-linguistic` | `sha256:329b2d791a1a65e9e4b6492363da26a8e4f345c3b69a8a3deeb85ba9d6ebe7f1` | `root-global554-crosscheck` | `sha256:329b2d791a1a65e9e4b6492363da26a8e4f345c3b69a8a3deeb85ba9d6ebe7f1` |
-| `lt` | `root-global554-linguistic` | `sha256:6159a7070553d6d61d007e718e281d159b23ddaa2efa47160a7e0a4363c98026` | `root-global554-crosscheck` | `sha256:6159a7070553d6d61d007e718e281d159b23ddaa2efa47160a7e0a4363c98026` |
-| `lv` | `root-global554-linguistic` | `sha256:64d381be7325b40c6648b5f5d450d201bcf671dbc05697c48fb4dd8e69dcdd1e` | `root-global554-crosscheck` | `sha256:64d381be7325b40c6648b5f5d450d201bcf671dbc05697c48fb4dd8e69dcdd1e` |
-| `mk` | `root-global554-linguistic` | `sha256:107a5e6c36a025a96e4ae642be31c4662bbadac69374e0b82d0befe541669801` | `root-global554-crosscheck` | `sha256:107a5e6c36a025a96e4ae642be31c4662bbadac69374e0b82d0befe541669801` |
-| `ml` | `root-global554-linguistic` | `sha256:49635c9bc6f2e02f4fc718d4ae3f987b01b1e922fe74ca34c919af78946bf444` | `root-global554-crosscheck` | `sha256:49635c9bc6f2e02f4fc718d4ae3f987b01b1e922fe74ca34c919af78946bf444` |
-| `mn` | `root-global554-linguistic` | `sha256:57ffaa2e7e872fae9817cb8c1ec22bbaaf53b1ebda9b754cc4159b677f82c4c1` | `root-global554-crosscheck` | `sha256:57ffaa2e7e872fae9817cb8c1ec22bbaaf53b1ebda9b754cc4159b677f82c4c1` |
-| `mr` | `root-global554-linguistic` | `sha256:07c9d95dfbca70ee387ea02da3cc862bd6451d1cd2ba1f9804953b5aa469d569` | `root-global554-crosscheck` | `sha256:07c9d95dfbca70ee387ea02da3cc862bd6451d1cd2ba1f9804953b5aa469d569` |
-| `ms` | `root-global554-linguistic` | `sha256:c93197f91154c30779f404516fdace3e685fed71d29795afa701b9937375b8f8` | `root-global554-crosscheck` | `sha256:c93197f91154c30779f404516fdace3e685fed71d29795afa701b9937375b8f8` |
-| `my` | `root-global554-linguistic` | `sha256:8f802da3b7d7031220df502d9eb745a7c4931ec873579b51456486d893a1778b` | `root-global554-crosscheck` | `sha256:8f802da3b7d7031220df502d9eb745a7c4931ec873579b51456486d893a1778b` |
-| `ne` | `root-global554-linguistic` | `sha256:a456b8ab635757189aae0f8ae55c012b6d17740c43f1fdf06dd18d1b1f5da419` | `root-global554-crosscheck` | `sha256:a456b8ab635757189aae0f8ae55c012b6d17740c43f1fdf06dd18d1b1f5da419` |
-| `nl` | `root-global554-linguistic` | `sha256:8cfbd41ca43a20dc9f599cfaf5c4719200c6dfbcc19bc5881bd1e30ae6a1531d` | `root-global554-crosscheck` | `sha256:8cfbd41ca43a20dc9f599cfaf5c4719200c6dfbcc19bc5881bd1e30ae6a1531d` |
-| `no` | `root-global554-linguistic` | `sha256:f51ac5de953bb6e9c8dd840379f1a1a10b7ab50b32699197a51cf3da0426c2c5` | `root-global554-crosscheck` | `sha256:f51ac5de953bb6e9c8dd840379f1a1a10b7ab50b32699197a51cf3da0426c2c5` |
-| `pa` | `root-global554-linguistic` | `sha256:011c9c721e33c126626e31492b2d78d850d3787c7c6e253ca403619d424734d2` | `root-global554-crosscheck` | `sha256:011c9c721e33c126626e31492b2d78d850d3787c7c6e253ca403619d424734d2` |
-| `pl` | `root-global554-linguistic` | `sha256:d3b87910132d8275367ced1e5cb4f75aa6cbf65d3be671760b91b54e7f85fc72` | `root-global554-crosscheck` | `sha256:d3b87910132d8275367ced1e5cb4f75aa6cbf65d3be671760b91b54e7f85fc72` |
-| `ps` | `root-global554-linguistic` | `sha256:38b5d92beeccd648259b5ec1b50bed2c4f01a98e4b03a76e3df6c8d880a76d56` | `root-global554-crosscheck` | `sha256:38b5d92beeccd648259b5ec1b50bed2c4f01a98e4b03a76e3df6c8d880a76d56` |
-| `pt` | `root-global554-callers` | `sha256:71612b884ff3ab5d816eacc30a01eeb513fde92407bf11ba852015373b6b86b5` | `root-global554-crosscheck` | `sha256:71612b884ff3ab5d816eacc30a01eeb513fde92407bf11ba852015373b6b86b5` |
-| `ro` | `root-global554-callers` | `sha256:a6785369905fda9d19ea55be301b6284ddb57f8970aef720f0f2531f4d8645af` | `root-global554-crosscheck` | `sha256:a6785369905fda9d19ea55be301b6284ddb57f8970aef720f0f2531f4d8645af` |
-| `ru` | `root-global554-callers` | `sha256:acf38b8395f42cee44e229806b8391e26eb2162ca5e26b51f6cc3bbffb2f1d26` | `root-global554-crosscheck` | `sha256:acf38b8395f42cee44e229806b8391e26eb2162ca5e26b51f6cc3bbffb2f1d26` |
-| `sd` | `root-global554-callers` | `sha256:20125e07fc9c6429ca8e4eaf25aae7d53a60db1c60088edc78a1201854c39cfa` | `root-global554-crosscheck` | `sha256:20125e07fc9c6429ca8e4eaf25aae7d53a60db1c60088edc78a1201854c39cfa` |
-| `si` | `root-global554-callers` | `sha256:a2662e5db0cf6eb4c87b468943293ab2583094cf3167b259ad4ef705b16f02d9` | `root-global554-crosscheck` | `sha256:a2662e5db0cf6eb4c87b468943293ab2583094cf3167b259ad4ef705b16f02d9` |
-| `sk` | `root-global554-callers` | `sha256:061afd05db4acfa7831dddb205bd37ba7c6cc638dad7571760de95fade505d52` | `root-global554-crosscheck` | `sha256:061afd05db4acfa7831dddb205bd37ba7c6cc638dad7571760de95fade505d52` |
-| `sl` | `root-global554-callers` | `sha256:52156834303819abe8f6cac3a855d515a5e93be49280a5b4218cce99d250d936` | `root-global554-crosscheck` | `sha256:52156834303819abe8f6cac3a855d515a5e93be49280a5b4218cce99d250d936` |
-| `sq` | `root-global554-callers` | `sha256:b279b91eca1de964264ff97a53b8a57568ebf91aff9dfda03f8588af3fed61f6` | `root-global554-crosscheck` | `sha256:b279b91eca1de964264ff97a53b8a57568ebf91aff9dfda03f8588af3fed61f6` |
-| `sr` | `root-global554-callers` | `sha256:f955fd53e796297599eb19ef5fc519b2877de31f7e522b4d9427a5392c33f2af` | `root-global554-crosscheck` | `sha256:f955fd53e796297599eb19ef5fc519b2877de31f7e522b4d9427a5392c33f2af` |
-| `sv` | `root-global554-callers` | `sha256:f2c3fd0c5c4e1c57f8964480324487d95fa5e464e682540d331f12b94964c67e` | `root-global554-crosscheck` | `sha256:f2c3fd0c5c4e1c57f8964480324487d95fa5e464e682540d331f12b94964c67e` |
-| `sw` | `root-global554-callers` | `sha256:36b6651578aa4c399aa1efe4cd2d4cf5c0e643d52dfd574ef6fad664f717d39f` | `root-global554-crosscheck` | `sha256:36b6651578aa4c399aa1efe4cd2d4cf5c0e643d52dfd574ef6fad664f717d39f` |
-| `ta` | `root-global554-callers` | `sha256:25c84fa8a0d9e319fc9715123f649a7a604d21042217019f5149c7a868f9d026` | `root-global554-crosscheck` | `sha256:25c84fa8a0d9e319fc9715123f649a7a604d21042217019f5149c7a868f9d026` |
-| `te` | `root-global554-callers` | `sha256:2a3579a2b93e963e0adcc10d84c16e02ea6c72047fa26e4c9c922488c5088c7d` | `root-global554-crosscheck` | `sha256:2a3579a2b93e963e0adcc10d84c16e02ea6c72047fa26e4c9c922488c5088c7d` |
-| `th` | `root-global554-callers` | `sha256:1f700285634d43a42b8c3f48c122f6637beae1323c3082449a6517d770df00ae` | `root-global554-crosscheck` | `sha256:1f700285634d43a42b8c3f48c122f6637beae1323c3082449a6517d770df00ae` |
-| `tr` | `root-global554-callers` | `sha256:c96b191cad14ab9b9b17fbe3f134353a3c67c523c8642c92caf57339ddf89e36` | `root-global554-crosscheck` | `sha256:c96b191cad14ab9b9b17fbe3f134353a3c67c523c8642c92caf57339ddf89e36` |
-| `ug` | `root-global554-callers` | `sha256:3bd3b4a8e59f1d46326284e3831f2e725549ceedfe94b651c0f8020929ddfe8e` | `root-global554-crosscheck` | `sha256:3bd3b4a8e59f1d46326284e3831f2e725549ceedfe94b651c0f8020929ddfe8e` |
-| `uk` | `root-global554-callers` | `sha256:9512c28cf31e4ddbaf1d2277f4796b7ce2e5e0218cde3acd15b620e154a1b4e8` | `root-global554-crosscheck` | `sha256:9512c28cf31e4ddbaf1d2277f4796b7ce2e5e0218cde3acd15b620e154a1b4e8` |
-| `ur` | `root-global554-callers` | `sha256:aff69771ee2747675317a77352b9c8f0f7f63e9d277fe33fda4a884d0d6ee53b` | `root-global554-crosscheck` | `sha256:aff69771ee2747675317a77352b9c8f0f7f63e9d277fe33fda4a884d0d6ee53b` |
-| `vi` | `root-global554-callers` | `sha256:a297c64ff6cd7e70ba4726fe05d1687714b8194ef5f85101f8ae49bc5cf3a08d` | `root-global554-crosscheck` | `sha256:a297c64ff6cd7e70ba4726fe05d1687714b8194ef5f85101f8ae49bc5cf3a08d` |
-| `yi` | `root-global554-callers` | `sha256:bcf42dd8f0a982ac91b75db65ea5dda37fcf130f9f1393a1b0731081ba981d7c` | `root-global554-crosscheck` | `sha256:bcf42dd8f0a982ac91b75db65ea5dda37fcf130f9f1393a1b0731081ba981d7c` |
-| `zh` | `root-global554-callers` | `sha256:6a82362eb0b7e1794cff1bab59b655dd4b1a26beca967cda6cab206301730cd4` | `root-global554-crosscheck` | `sha256:6a82362eb0b7e1794cff1bab59b655dd4b1a26beca967cda6cab206301730cd4` |
-| `zh-TW` | `root-global554-callers` | `sha256:165dd26bd17bf92df598974e46aff815cf0ba89cdddabe0c322079723cb9c28f` | `root-global554-crosscheck` | `sha256:165dd26bd17bf92df598974e46aff815cf0ba89cdddabe0c322079723cb9c28f` |
+| `am` | `root-global554-callers` | `sha256:6cc3a0d13c4c633d0dab51f01237bd6cee1f945ae497d28f9cba4608ed297ab0` | `root-global554-linguistic` | `sha256:6cc3a0d13c4c633d0dab51f01237bd6cee1f945ae497d28f9cba4608ed297ab0` |
+| `ar` | `root-global554-callers` | `sha256:ed6babe5d09345ebd928984c8129517c456f3818048a3fb48a1739cac8ded368` | `root-global554-linguistic` | `sha256:ed6babe5d09345ebd928984c8129517c456f3818048a3fb48a1739cac8ded368` |
+| `az` | `root-global554-callers` | `sha256:b1cff60fa865259609d618024d2f54ed3d8e7abc78acc6a83605765e6f64b97a` | `root-global554-linguistic` | `sha256:b1cff60fa865259609d618024d2f54ed3d8e7abc78acc6a83605765e6f64b97a` |
+| `bg` | `root-global554-callers` | `sha256:432983aa832b822628720e75efbfdfb6ddd5bbb89d4b287f50aba4d6235ba53e` | `root-global554-linguistic` | `sha256:432983aa832b822628720e75efbfdfb6ddd5bbb89d4b287f50aba4d6235ba53e` |
+| `bn` | `root-global554-callers` | `sha256:1cb417b523cabad66a8d6183f4a919614d5e8b30781738c96392645f94b9a481` | `root-global554-linguistic` | `sha256:1cb417b523cabad66a8d6183f4a919614d5e8b30781738c96392645f94b9a481` |
+| `bs` | `root-global554-callers` | `sha256:8c64c58da48722d78c131a339dd845213c20a1bced474ac133855e0fccbf24e9` | `root-global554-linguistic` | `sha256:8c64c58da48722d78c131a339dd845213c20a1bced474ac133855e0fccbf24e9` |
+| `cs` | `root-global554-callers` | `sha256:94b6bf60d2fc1cfec27866f229e9b41262ba6fb7b2ae4a3b1890208575bcddad` | `root-global554-linguistic` | `sha256:94b6bf60d2fc1cfec27866f229e9b41262ba6fb7b2ae4a3b1890208575bcddad` |
+| `da` | `root-global554-callers` | `sha256:5e4d3c9aded312be3f986425196adb722b29991f093a56ae095b3698d440089b` | `root-global554-linguistic` | `sha256:5e4d3c9aded312be3f986425196adb722b29991f093a56ae095b3698d440089b` |
+| `de` | `root-global554-callers` | `sha256:7b336096b24a142c1ee56dfff969f011afa0c098135699133718859e65099aaa` | `root-global554-linguistic` | `sha256:7b336096b24a142c1ee56dfff969f011afa0c098135699133718859e65099aaa` |
+| `dv` | `root-global554-callers` | `sha256:29435b30352068b2a28afd7f0a2b1861a6423c507c21832e3683c3204c96ef88` | `root-global554-linguistic` | `sha256:29435b30352068b2a28afd7f0a2b1861a6423c507c21832e3683c3204c96ef88` |
+| `el` | `root-global554-callers` | `sha256:7f70af8742949b0f859e7fe949351037c48c403cd69a11993f39f8db1ae941aa` | `root-global554-linguistic` | `sha256:7f70af8742949b0f859e7fe949351037c48c403cd69a11993f39f8db1ae941aa` |
+| `en` | `root-global554-callers` | `sha256:d59b3a8b2f5977269db1728375a1c49e93263b069084fff652fb197357f242f1` | `root-global554-linguistic` | `sha256:d59b3a8b2f5977269db1728375a1c49e93263b069084fff652fb197357f242f1` |
+| `es` | `root-global554-callers` | `sha256:551400a1dc62f44d5f37ca4dddb1b6b5c8e694675f314da17d16be7ed7ec5002` | `root-global554-linguistic` | `sha256:551400a1dc62f44d5f37ca4dddb1b6b5c8e694675f314da17d16be7ed7ec5002` |
+| `et` | `root-global554-callers` | `sha256:c35ec778c8ee9ce7f28425c5abe2207b95d0147cf772f4a18a6255e74cd8be5f` | `root-global554-linguistic` | `sha256:c35ec778c8ee9ce7f28425c5abe2207b95d0147cf772f4a18a6255e74cd8be5f` |
+| `fa` | `root-global554-callers` | `sha256:ab7f680fdd56785364aaa7803b3d80d23f2b972827d7556353bf1be441478c5f` | `root-global554-linguistic` | `sha256:ab7f680fdd56785364aaa7803b3d80d23f2b972827d7556353bf1be441478c5f` |
+| `fi` | `root-global554-callers` | `sha256:6e77591a25cabe6f50d88f274c88debc6daab463b2b173eeaf22a9bbef9b6579` | `root-global554-linguistic` | `sha256:6e77591a25cabe6f50d88f274c88debc6daab463b2b173eeaf22a9bbef9b6579` |
+| `fil` | `root-global554-callers` | `sha256:cb9e73fc0437a4205bc2b7992c7474352083da68244aa3860e06196dadaa599b` | `root-global554-linguistic` | `sha256:cb9e73fc0437a4205bc2b7992c7474352083da68244aa3860e06196dadaa599b` |
+| `fr` | `root-global554-callers` | `sha256:df1ef798e87551500db06db2cd47e7940df8535559c05515ec7a20f427230270` | `root-global554-linguistic` | `sha256:df1ef798e87551500db06db2cd47e7940df8535559c05515ec7a20f427230270` |
+| `gu` | `root-global554-callers` | `sha256:8bfd62b729d385125dbac082b7a9d610740006331fdb793268f02562add74963` | `root-global554-linguistic` | `sha256:8bfd62b729d385125dbac082b7a9d610740006331fdb793268f02562add74963` |
+| `he` | `root-global554-callers` | `sha256:fcff00cc6cfa084eb83df4ce7e6a1dffd469afbb77770727fa784e7c2b1bbcad` | `root-global554-linguistic` | `sha256:fcff00cc6cfa084eb83df4ce7e6a1dffd469afbb77770727fa784e7c2b1bbcad` |
+| `hi` | `root-global554-callers` | `sha256:fad28470785097d8344300d0e32f3995dfdddcad1e1079174294ad643242cbcb` | `root-global554-linguistic` | `sha256:fad28470785097d8344300d0e32f3995dfdddcad1e1079174294ad643242cbcb` |
+| `hr` | `root-global554-callers` | `sha256:0cbf82f1e780bdbb85f839296b4165dad76b6ebeeafd15990a76bf1bc0062127` | `root-global554-linguistic` | `sha256:0cbf82f1e780bdbb85f839296b4165dad76b6ebeeafd15990a76bf1bc0062127` |
+| `hu` | `root-global554-callers` | `sha256:b480985912d5db9706c4b8f6246cd78df2248266ea5861ef7d9e39dd41d29a88` | `root-global554-linguistic` | `sha256:b480985912d5db9706c4b8f6246cd78df2248266ea5861ef7d9e39dd41d29a88` |
+| `hy` | `root-global554-callers` | `sha256:515882953f466467d48376fbcd00bc7f3bc3dccae2c45337bf974294efee485a` | `root-global554-linguistic` | `sha256:515882953f466467d48376fbcd00bc7f3bc3dccae2c45337bf974294efee485a` |
+| `id` | `root-global554-linguistic` | `sha256:981ddacf97a701783df75cd77a3ba668fa8e0ce44dcbe94fb35552eb4a0b8dea` | `root-global554-crosscheck` | `sha256:981ddacf97a701783df75cd77a3ba668fa8e0ce44dcbe94fb35552eb4a0b8dea` |
+| `it` | `root-global554-linguistic` | `sha256:609c6a9361a31b37fa88a2f6a9690ad20ca8fdbc6fcb653c1ece1d1105737ad6` | `root-global554-crosscheck` | `sha256:609c6a9361a31b37fa88a2f6a9690ad20ca8fdbc6fcb653c1ece1d1105737ad6` |
+| `ja` | `root-global554-linguistic` | `sha256:d5d6387341e1acf4a71d81f5e7c196f3a09efca734df8fc059f693c855d3546f` | `root-global554-crosscheck` | `sha256:d5d6387341e1acf4a71d81f5e7c196f3a09efca734df8fc059f693c855d3546f` |
+| `ka` | `root-global554-linguistic` | `sha256:f4e825bcd734a814d152c6ca7c676540084b818e3e83d54d41bc0448f5e95a5f` | `root-global554-crosscheck` | `sha256:f4e825bcd734a814d152c6ca7c676540084b818e3e83d54d41bc0448f5e95a5f` |
+| `km` | `root-global554-linguistic` | `sha256:7d1c4f3293bc8e20d2255aaf62d7a8108a02a3250eb3f0c5fc96957ab1b22893` | `root-global554-crosscheck` | `sha256:7d1c4f3293bc8e20d2255aaf62d7a8108a02a3250eb3f0c5fc96957ab1b22893` |
+| `kn` | `root-global554-linguistic` | `sha256:2282030e6f47d0733fd16ae270726aa9a41929a70060f4ca7c05a0dfec098ec4` | `root-global554-crosscheck` | `sha256:2282030e6f47d0733fd16ae270726aa9a41929a70060f4ca7c05a0dfec098ec4` |
+| `ko` | `root-global554-linguistic` | `sha256:40b8837700d9017cd4d854076537d0c98233de99c4aa4b6accec4cfc3c7d9d1b` | `root-global554-crosscheck` | `sha256:40b8837700d9017cd4d854076537d0c98233de99c4aa4b6accec4cfc3c7d9d1b` |
+| `ku` | `root-global554-linguistic` | `sha256:568fa17b477dbc360179168eb0214ee795359ce8bf9d78e2a222ab683fa81c6f` | `root-global554-crosscheck` | `sha256:568fa17b477dbc360179168eb0214ee795359ce8bf9d78e2a222ab683fa81c6f` |
+| `lo` | `root-global554-linguistic` | `sha256:b90ef521cfb7ce39294f9d5f28079412f21e919c212a154ba06aa57eb161937f` | `root-global554-crosscheck` | `sha256:b90ef521cfb7ce39294f9d5f28079412f21e919c212a154ba06aa57eb161937f` |
+| `lt` | `root-global554-linguistic` | `sha256:cf9e993b08b985fe66f05be6b7332638eb51f9e0119fad7f5729a6605bbccc30` | `root-global554-crosscheck` | `sha256:cf9e993b08b985fe66f05be6b7332638eb51f9e0119fad7f5729a6605bbccc30` |
+| `lv` | `root-global554-linguistic` | `sha256:167d4d5a5cb66268cd2648066e985c2e5c9e0205be340ced79c3d65de289a089` | `root-global554-crosscheck` | `sha256:167d4d5a5cb66268cd2648066e985c2e5c9e0205be340ced79c3d65de289a089` |
+| `mk` | `root-global554-linguistic` | `sha256:35e814ec42bfc5c7f1ada62e6e990ae28f7f5e9d3488f16e4700d3e701eebcb3` | `root-global554-crosscheck` | `sha256:35e814ec42bfc5c7f1ada62e6e990ae28f7f5e9d3488f16e4700d3e701eebcb3` |
+| `ml` | `root-global554-linguistic` | `sha256:a7fc078d0eceb4902990426cc99ee15db2a2471616976547776e0ccd077f218b` | `root-global554-crosscheck` | `sha256:a7fc078d0eceb4902990426cc99ee15db2a2471616976547776e0ccd077f218b` |
+| `mn` | `root-global554-linguistic` | `sha256:f03c5fbc32629c8a0aaf16472fbced49417ce640d37d9e938469e192bfba0ca3` | `root-global554-crosscheck` | `sha256:f03c5fbc32629c8a0aaf16472fbced49417ce640d37d9e938469e192bfba0ca3` |
+| `mr` | `root-global554-linguistic` | `sha256:27058293491504971873580f3cf4bed51823ed034e74d4a913822e20b6bb2557` | `root-global554-crosscheck` | `sha256:27058293491504971873580f3cf4bed51823ed034e74d4a913822e20b6bb2557` |
+| `ms` | `root-global554-linguistic` | `sha256:acfd5ada709d91a7b80ec025ef49b332107ccfa7be55d9d1cb7cfd4656079e4f` | `root-global554-crosscheck` | `sha256:acfd5ada709d91a7b80ec025ef49b332107ccfa7be55d9d1cb7cfd4656079e4f` |
+| `my` | `root-global554-linguistic` | `sha256:08581f1cfc217df7733ae12a2fb7c367cd1e2df2de5c970dd383e36f154bde31` | `root-global554-crosscheck` | `sha256:08581f1cfc217df7733ae12a2fb7c367cd1e2df2de5c970dd383e36f154bde31` |
+| `ne` | `root-global554-linguistic` | `sha256:3f6dab3ae61d541426fe4765783e3c5dc654b22c93a11eb290363ae7619907a0` | `root-global554-crosscheck` | `sha256:3f6dab3ae61d541426fe4765783e3c5dc654b22c93a11eb290363ae7619907a0` |
+| `nl` | `root-global554-linguistic` | `sha256:5c423c0a48182e2794f961868d90c5a8c9c9b5e3e376bdea17d7c20de88d0b35` | `root-global554-crosscheck` | `sha256:5c423c0a48182e2794f961868d90c5a8c9c9b5e3e376bdea17d7c20de88d0b35` |
+| `no` | `root-global554-linguistic` | `sha256:9f3a9cf1cae884a6b1eafa1d0f2be06e036938baeb6dbce9b24c5b508f48026a` | `root-global554-crosscheck` | `sha256:9f3a9cf1cae884a6b1eafa1d0f2be06e036938baeb6dbce9b24c5b508f48026a` |
+| `pa` | `root-global554-linguistic` | `sha256:862280306b3ab6747e724ab3fee7c566ff5deb046a55d8505bf773e211d07b3c` | `root-global554-crosscheck` | `sha256:862280306b3ab6747e724ab3fee7c566ff5deb046a55d8505bf773e211d07b3c` |
+| `pl` | `root-global554-linguistic` | `sha256:470dd732aa92c4dcbc1349778c316525d6b461dae75696033cceefdc55ba3587` | `root-global554-crosscheck` | `sha256:470dd732aa92c4dcbc1349778c316525d6b461dae75696033cceefdc55ba3587` |
+| `ps` | `root-global554-linguistic` | `sha256:29c719b43ab9d0e7d076db8d8d37edcb5119ba440a6d190900f80eebd3218bb5` | `root-global554-crosscheck` | `sha256:29c719b43ab9d0e7d076db8d8d37edcb5119ba440a6d190900f80eebd3218bb5` |
+| `pt` | `root-global554-callers` | `sha256:49552beca9682a42c89afef19c7427804148a299caa262becc21cb2e258aaa85` | `root-global554-crosscheck` | `sha256:49552beca9682a42c89afef19c7427804148a299caa262becc21cb2e258aaa85` |
+| `ro` | `root-global554-callers` | `sha256:c7a6ae166a806cd6c13c0ca9a3c3c0c327b8e5ad79e73fe11dac24bc11465737` | `root-global554-crosscheck` | `sha256:c7a6ae166a806cd6c13c0ca9a3c3c0c327b8e5ad79e73fe11dac24bc11465737` |
+| `ru` | `root-global554-callers` | `sha256:f63473549ef1b1c42df671ad9a9f52dc933a67328182c3d8fd035bc9d864dd59` | `root-global554-crosscheck` | `sha256:f63473549ef1b1c42df671ad9a9f52dc933a67328182c3d8fd035bc9d864dd59` |
+| `sd` | `root-global554-callers` | `sha256:25e3723c2e8de1cf63919e1daad94e3c2f4f0baa0784db27fa42122fd4cbd1c2` | `root-global554-crosscheck` | `sha256:25e3723c2e8de1cf63919e1daad94e3c2f4f0baa0784db27fa42122fd4cbd1c2` |
+| `si` | `root-global554-callers` | `sha256:1378693b3ab19364650655f097975028df11388d19bccc3fff80bd0ff68a6a3f` | `root-global554-crosscheck` | `sha256:1378693b3ab19364650655f097975028df11388d19bccc3fff80bd0ff68a6a3f` |
+| `sk` | `root-global554-callers` | `sha256:5a940439c6ec948391258a5a0e72daac43d6cbd1245d232280456f80173693e2` | `root-global554-crosscheck` | `sha256:5a940439c6ec948391258a5a0e72daac43d6cbd1245d232280456f80173693e2` |
+| `sl` | `root-global554-callers` | `sha256:19932b4aead476c9d8663dd25ea5bea49abbaa88193310a109367460b00a68f0` | `root-global554-crosscheck` | `sha256:19932b4aead476c9d8663dd25ea5bea49abbaa88193310a109367460b00a68f0` |
+| `sq` | `root-global554-callers` | `sha256:037c1e3711855ed89165c9195bdfbb3f1cb19f01d6d7d9144b0dcfeb045cafde` | `root-global554-crosscheck` | `sha256:037c1e3711855ed89165c9195bdfbb3f1cb19f01d6d7d9144b0dcfeb045cafde` |
+| `sr` | `root-global554-callers` | `sha256:a1a0b8d7d0d499f6e4700f1c36f62da21007a420b52f3d125594a93fee607bad` | `root-global554-crosscheck` | `sha256:a1a0b8d7d0d499f6e4700f1c36f62da21007a420b52f3d125594a93fee607bad` |
+| `sv` | `root-global554-callers` | `sha256:64192e54874e4e8298bb2c20cbd81b8366da239522d72b75f3dca229355eeb64` | `root-global554-crosscheck` | `sha256:64192e54874e4e8298bb2c20cbd81b8366da239522d72b75f3dca229355eeb64` |
+| `sw` | `root-global554-callers` | `sha256:90ffdee2968e01e9f3763134148fb4c523b19925225fa3812947d52cece52d2b` | `root-global554-crosscheck` | `sha256:90ffdee2968e01e9f3763134148fb4c523b19925225fa3812947d52cece52d2b` |
+| `ta` | `root-global554-callers` | `sha256:875b02777e2d9c096222d0eaad08fc7e5f2ac72cb9dcc40bb74eb2407ddc1ab1` | `root-global554-crosscheck` | `sha256:875b02777e2d9c096222d0eaad08fc7e5f2ac72cb9dcc40bb74eb2407ddc1ab1` |
+| `te` | `root-global554-callers` | `sha256:f7af3e23342bfe6918ab7a9877377395d0d5d83fa02f40ee41d3d0cb4e00834b` | `root-global554-crosscheck` | `sha256:f7af3e23342bfe6918ab7a9877377395d0d5d83fa02f40ee41d3d0cb4e00834b` |
+| `th` | `root-global554-callers` | `sha256:4ad523f20c568119b8383866c8f254c8fe3ef6099a56ee13f153ec4806134390` | `root-global554-crosscheck` | `sha256:4ad523f20c568119b8383866c8f254c8fe3ef6099a56ee13f153ec4806134390` |
+| `tr` | `root-global554-callers` | `sha256:0040c610f66c8816bd656ecb94e1d13e47221b4e67dec7a51f60fa11b2580d46` | `root-global554-crosscheck` | `sha256:0040c610f66c8816bd656ecb94e1d13e47221b4e67dec7a51f60fa11b2580d46` |
+| `ug` | `root-global554-callers` | `sha256:1ed9d67540fdf438895b1fdc992fca391f6d0702bce4f9c7d0d1e70bf8839191` | `root-global554-crosscheck` | `sha256:1ed9d67540fdf438895b1fdc992fca391f6d0702bce4f9c7d0d1e70bf8839191` |
+| `uk` | `root-global554-callers` | `sha256:6e6eea8ecebe653a5d06c56292a582e64a246178e94f3a6bbd98b0860f29c7a6` | `root-global554-crosscheck` | `sha256:6e6eea8ecebe653a5d06c56292a582e64a246178e94f3a6bbd98b0860f29c7a6` |
+| `ur` | `root-global554-callers` | `sha256:5f005703c8a4a89805e1e4d524748eef207f8b8b0428f54a6f77072f80219444` | `root-global554-crosscheck` | `sha256:5f005703c8a4a89805e1e4d524748eef207f8b8b0428f54a6f77072f80219444` |
+| `vi` | `root-global554-callers` | `sha256:d88a0027eeb67213b229bc2276394c302bfdad9b3afedd0ab551f8f182e04e0c` | `root-global554-crosscheck` | `sha256:d88a0027eeb67213b229bc2276394c302bfdad9b3afedd0ab551f8f182e04e0c` |
+| `yi` | `root-global554-callers` | `sha256:5a4b8b327a4f60597360c2ceadcfdd806fa37224863014d735e41c1aa71ad478` | `root-global554-crosscheck` | `sha256:5a4b8b327a4f60597360c2ceadcfdd806fa37224863014d735e41c1aa71ad478` |
+| `zh` | `root-global554-callers` | `sha256:2309cb27f1e320c51cae17a78d78acefffbd91a9b79b3f449fae51f920b2fdfc` | `root-global554-crosscheck` | `sha256:2309cb27f1e320c51cae17a78d78acefffbd91a9b79b3f449fae51f920b2fdfc` |
+| `zh-TW` | `root-global554-callers` | `sha256:7d94e0d605753d55d1cf315171c86bcbf4be2292c37dd94929ec91f16189a05d` | `root-global554-crosscheck` | `sha256:7d94e0d605753d55d1cf315171c86bcbf4be2292c37dd94929ec91f16189a05d` |
 
 ## 546-Key Recently-Used Label Migration
 
@@ -711,6 +711,27 @@ Dictionary Digests rows of all 69 dictionaries were rehashed to the current
 files without a new first or second pass. No value of the three new keys
 exactly equals English, and no dictionary held the old English
 `Jump to section`, so no retention row was added or removed.
+
+## To-Do Assignee And Due Date Strings
+
+Six keys are new in all 69 dictionaries: `tools.list.addAssignee`,
+`tools.list.addDueDate`, `tools.list.assigneeLabel`, `tools.list.dueLabel`,
+`tools.page.mentionSetDueDate` and `tools.page.mentionSetAssignee`.
+`TODO_KEYS` in `src/tools/list/constants.ts` names them. They are the to-do's
+assignee and due date buttons and their screen-reader labels, and the hints on
+the `@` menu's Date and People headers.
+
+The English values were written by the product owner's assistant. The other
+68 translations were machine-written in this change. Each reuses its
+dictionary's own words for assignee and due date
+(`tools.database.starterAssignee`, `tools.database.starterDueDate`) and the
+action form of its own `tools.link.addLink`. No native speaker has reviewed
+them.
+
+No reviewer named in this ledger has inspected the new bytes. The Reviewed
+Dictionary Digests rows of all 69 dictionaries were rehashed to the current
+files without a new first or second pass. No value of the six new keys
+exactly equals English, so no retention row was added.
 
 ## 539-Key Clear-Formatting Schema Migration
 

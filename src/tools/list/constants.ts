@@ -64,3 +64,13 @@ export const TODO_PLACEHOLDER_KEY = 'tools.list.todoPlaceholder';
  * Tool name used when registering this tool with Blok
  */
 export const TOOL_NAME = 'list';
+
+/** The strings of a to-do's assignee and due date box, and of "@" in a to-do. */
+export const TODO_KEYS = {
+  addAssignee: 'tools.list.addAssignee',
+  addDueDate: 'tools.list.addDueDate',
+  assigneeLabel: 'tools.list.assigneeLabel',
+  dueLabel: 'tools.list.dueLabel',
+  setDueDate: 'tools.page.mentionSetDueDate',
+  setAssignee: 'tools.page.mentionSetAssignee',
+} as const;

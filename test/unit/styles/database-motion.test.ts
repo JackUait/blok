@@ -184,6 +184,8 @@ describe('view tab drag', () => {
 
     expect(dragged).toContain('transition: background-color 100ms ease-in-out');
     expect(dragged).not.toContain('transform');
+    // Notion (dnd lab, db-view-tab-reorder): the held tab's fill goes from 0.05 to 0.10, the hover fill's press step.
+    expect(dragged).toContain('background-color: rgb(from var(--blok-fill-hover-overlay) r g b / calc(alpha * (1 + var(--blok-hover-mult))))');
     expect(body(outsideReducedMotion, '[data-blok-database-tab][data-blok-database-tab-drag-source]')).toBe('');
   });
 

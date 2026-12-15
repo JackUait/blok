@@ -527,6 +527,9 @@ describe('database row page layout css', () => {
     expect(ruleBody('[data-blok-database-panel-description]')).toContain('color: var(--blok-database-ink-secondary)');
     // A pinned row in the Heading menu drags like a group row (Notion's Pinned properties list).
     expect(ruleBody('[data-blok-database-layout-group-handle], [data-blok-database-layout-pin-handle]')).toContain('cursor: grab');
+    // The pinned row's ⋮⋮ shows over its glyph on hover, so pinned and unpinned labels line up.
+    expect(ruleBody('[data-blok-database-layout-pin-handle]')).toContain('position: absolute');
+    expect(ruleBody('[data-blok-database-layout-pin-handle]')).toContain('opacity: 0');
     // Sections move from their menu only, so their ⠿ is no drag handle.
     expect(ruleBody('[data-blok-database-layout-group-handle], [data-blok-database-layout-pin-handle], [data-blok-database-layout-section-handle]')).not.toContain('cursor: grab');
     // Rings show after keyboard use only.

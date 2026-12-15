@@ -583,12 +583,9 @@ test.describe('row page layout', () => {
     await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
     await page.mouse.down();
     await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 });
-    await expect(menu.getByTestId('database-drop-line')).toBeVisible();
-    const line = await menu.getByTestId('database-drop-line').boundingBox();
-    const header = await menu.getByTestId('database-layout-section-s2').boundingBox();
-
-    // Later is empty, so the line sits under its header, in the menu's own coordinates.
-    expect(Math.abs((line?.y ?? 0) + (line?.height ?? 0) / 2 - ((header?.y ?? 0) + (header?.height ?? 0)))).toBeLessThan(4);
+    // Notion's sortable list: the row follows the pointer past the section header, with no drop line.
+    await expect(menu.getByTestId('database-drop-line')).toHaveCount(0);
+    await expect(menu.locator('[data-blok-database-layout-group-row][data-property-id="p-due"]')).toHaveAttribute('data-dragging', '');
     await page.mouse.up();
 
     await expect(menu.locator('[data-blok-database-layout-menu-section][data-section-id="s2"] [data-blok-database-layout-group-row][data-property-id="p-due"]')).toHaveCount(1);

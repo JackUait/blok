@@ -4678,10 +4678,12 @@ button[data-blok-database-board-lane-count]:hover {
   width: 80px;
 }
 
-/* The dragged tab itself follows the pointer, over the tabs it passes (notion-motion.md Round 14). */
+/* The dragged tab itself follows the pointer, over the tabs it passes (notion-motion.md Round 14). Notion (dnd lab,
+   db-view-tab-reorder) presses its fill from 0.05 to 0.10: the hover fill's press step. */
 [data-blok-database-tab-bar][data-dragging] [data-blok-database-tab][data-blok-database-tab-drag-source] {
   position: relative;
   z-index: 1;
+  background-color: rgb(from var(--blok-fill-hover-overlay) r g b / calc(alpha * (1 + var(--blok-hover-mult))));
   transition: background-color 100ms ease-in-out;
 }
 
@@ -5961,6 +5963,28 @@ button[data-blok-database-board-lane-count]:hover {
   padding-inline: var(--blok-space-2) var(--blok-space-1);
   border-radius: var(--blok-radius-control);
   font-size: 14px;
+}
+
+/* A pinned row's ⋮⋮ sits over its type glyph and shows on hover, as the peek's property rows do, so the label keeps
+   its place beside the unpinned rows. */
+[data-blok-database-layout-pin-row]:has(> [data-blok-database-layout-pin-handle]) {
+  position: relative;
+}
+
+[data-blok-database-layout-pin-handle] {
+  position: absolute;
+  inset-inline-start: var(--blok-space-2);
+  opacity: 0;
+}
+
+[data-blok-database-layout-pin-row]:hover > [data-blok-database-layout-pin-handle],
+[data-blok-database-layout-pin-row][data-dragging] > [data-blok-database-layout-pin-handle] {
+  opacity: 1;
+}
+
+[data-blok-database-layout-pin-row]:hover > [data-blok-database-layout-pin-handle] + [data-blok-database-layout-pin-icon],
+[data-blok-database-layout-pin-row][data-dragging] > [data-blok-database-layout-pin-handle] + [data-blok-database-layout-pin-icon] {
+  opacity: 0;
 }
 
 [data-blok-database-layout-pin-row][hidden],

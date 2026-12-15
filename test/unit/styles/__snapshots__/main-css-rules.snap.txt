@@ -15703,6 +15703,7 @@ button[data-blok-database-board-lane-count]:hover {
 [data-blok-database-tab-bar][data-dragging] [data-blok-database-tab][data-blok-database-tab-drag-source] {
   position: relative;
   z-index: 1;
+  background-color: rgb(from var(--blok-fill-hover-overlay) r g b / calc(alpha * (1 + var(--blok-hover-mult))));
   transition: background-color 100ms ease-in-out;
 }
 
@@ -16799,6 +16800,24 @@ button[data-blok-database-board-lane-count]:hover {
   padding-inline: var(--blok-space-2) var(--blok-space-1);
   border-radius: var(--blok-radius-control);
   font-size: 14px;
+}
+
+[data-blok-database-layout-pin-row]:has(> [data-blok-database-layout-pin-handle]) {
+  position: relative;
+}
+
+[data-blok-database-layout-pin-handle] {
+  position: absolute;
+  inset-inline-start: var(--blok-space-2);
+  opacity: 0;
+}
+
+[data-blok-database-layout-pin-row]:hover > [data-blok-database-layout-pin-handle], [data-blok-database-layout-pin-row][data-dragging] > [data-blok-database-layout-pin-handle] {
+  opacity: 1;
+}
+
+[data-blok-database-layout-pin-row]:hover > [data-blok-database-layout-pin-handle] + [data-blok-database-layout-pin-icon], [data-blok-database-layout-pin-row][data-dragging] > [data-blok-database-layout-pin-handle] + [data-blok-database-layout-pin-icon] {
+  opacity: 0;
 }
 
 [data-blok-database-layout-pin-row][hidden], [data-blok-database-layout-group-row][hidden] {

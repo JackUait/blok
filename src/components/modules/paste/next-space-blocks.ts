@@ -32,7 +32,7 @@ import { EQUATION_SOURCE_ATTR } from '../../../shared/equation-mark';
 import { safeHref } from '../../../shared/sanitize-url';
 import { DEFAULT_EMOJI } from '../../../tools/callout/constants';
 import { DEFAULT_LANGUAGE, LANGUAGES } from '../../../tools/code/constants';
-import { matchEmbedService } from '../../../tools/link/registry';
+import { EMBED_SERVICES, matchEmbedService } from '../../../tools/link/registry';
 
 export { NEXT_SPACE_MIMES } from './constants';
 
@@ -347,6 +347,10 @@ function mapNodeType(node: NextSpaceNode): Mapped | null {
       return mapMedia(node, data, text);
     case 21:
       return mapEmbedOrBookmark(data, text);
+    case 26:
+      return mapLinkedMedia(data, text);
+    case 20:
+      return mapLinkedEmbed(data, text);
     case 28:
       // Consumed by `expandTable`; a stray row should never surface as a block.
       return null;
@@ -416,18 +420,11 @@ function mapMedia(node: NextSpaceNode, data: Record<string, unknown>, text: stri
   const display = typeof data.display === 'string' ? data.display : 'file';
 
   if (display === 'image') {
-    const imageData: Record<string, unknown> = { url };
-    const alignment = gravityAlignment(data.format);
-
-    if (alignment !== null) {
-      imageData.alignment = alignment;
-    }
-
-    return { tool: 'image', data: imageData };
+    return { tool: 'image', data: { ...imageOptions(url, data), ...captionOf(data) } };
   }
 
   if (display === 'video') {
-    return { tool: 'video', data: { url } };
+    return { tool: 'video', data: { url, ...captionOf(data) } };
   }
 
   if (display === 'audio') {
@@ -448,7 +445,83 @@ function mapMedia(node: NextSpaceNode, data: Record<string, unknown>, text: stri
     fileData.fileName = fileName;
   }
 
-  return { tool: 'file', data: fileData };
+  if (typeof data.size === 'number' && data.size > 0) {
+    fileData.size = data.size;
+  }
+
+  return { tool: 'file', data: { ...fileData, ...captionOf(data) } };
+}
+
+/**
+ * Map a buildin media-by-link node (type 26): the file lives at `data.link`,
+ * not on buildin's CDN, so its URL is kept as it is.
+ */
+function mapLinkedMedia(data: Record<string, unknown>, text: string, display: unknown = data.display): Mapped {
+  const url = firstHttpUrl(data.link);
+
+  if (url === null) {
+    return { tool: 'paragraph', data: { text } };
+  }
+
+  const caption = captionOf(data);
+
+  switch (display) {
+    case 'image':
+      return { tool: 'image', data: { ...imageOptions(url, data), ...caption } };
+    case 'video':
+      return { tool: 'video', data: { url, ...caption } };
+    case 'audio':
+      return { tool: 'audio', data: { url, ...caption } };
+    default:
+      return { tool: 'file', data: { url, ...caption } };
+  }
+}
+
+/** buildin embeds of a plain file: they become the matching media block. */
+const MEDIA_EMBED_TYPES = new Set(['image', 'video', 'audio', 'file']);
+
+/** Map a buildin embed (type 20) to a Blok embed, or a bookmark when no embed service knows the URL. */
+function mapLinkedEmbed(data: Record<string, unknown>, text: string): Mapped {
+  if (typeof data.embedType === 'string' && MEDIA_EMBED_TYPES.has(data.embedType)) {
+    return mapLinkedMedia(data, text, data.embedType);
+  }
+
+  const url = firstHttpUrl(data.link);
+
+  if (url === null) {
+    return { tool: 'paragraph', data: { text } };
+  }
+
+  const embed = resolveEmbed(url);
+
+  return embed === null
+    ? { tool: 'bookmark', data: { url } }
+    : { tool: embed.tool, data: { ...embed.data, ...captionOf(data) } };
+}
+
+/** An image's url plus the alignment and border buildin keeps in `data.format`. */
+function imageOptions(url: string, data: Record<string, unknown>): Record<string, unknown> {
+  const format = isPlainObject(data.format) ? data.format : {};
+  const alignment = gravityAlignment(format);
+
+  return {
+    url,
+    ...(alignment !== null ? { alignment } : {}),
+    ...(format.addImageBorder === true ? { frame: 'border' } : {}),
+  };
+}
+
+/** The plain-text caption and, when buildin hides it, `captionVisible: false`. */
+function captionOf(data: Record<string, unknown>): Record<string, unknown> {
+  const caption = plainText(data.caption);
+
+  if (caption.length === 0) {
+    return {};
+  }
+
+  const format = isPlainObject(data.format) ? data.format : {};
+
+  return format.isShowCaption === false ? { caption, captionVisible: false } : { caption };
 }
 
 /**
@@ -496,9 +569,15 @@ function mapEmbedOrBookmark(data: Record<string, unknown>, text: string): Mapped
 
   const bookmark: Record<string, unknown> = { url };
   const title = plainText(data.linkInfo);
+  const icon = isPlainObject(data.icon) ? data.icon : {};
+  const favicon = icon.type === 'http' && typeof icon.value === 'string' ? firstHttpUrl(icon.value) : null;
 
   if (title.length > 0) {
     bookmark.title = title;
+  }
+
+  if (favicon !== null) {
+    bookmark.favicon = favicon;
   }
 
   return { tool: 'bookmark', data: bookmark };
@@ -512,7 +591,20 @@ function resolveEmbed(url: string): Mapped | null {
     return null;
   }
 
-  return { tool: 'embed', data: { service: match.service, source: url, embed: match.embedUrl, kind: match.kind } };
+  const { width, height } = EMBED_SERVICES[match.service] ?? {};
+
+  return {
+    tool: 'embed',
+    data: {
+      service: match.service,
+      source: url,
+      embed: match.embedUrl,
+      kind: match.kind,
+      // The registry size, as an embed made in Blok gets it.
+      ...(width !== undefined ? { width } : {}),
+      ...(height !== undefined ? { height } : {}),
+    },
+  };
 }
 
 /** Pre-built lower-cased language-name → language-id lookup for code blocks. */

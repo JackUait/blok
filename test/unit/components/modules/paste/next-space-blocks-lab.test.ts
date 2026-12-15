@@ -84,3 +84,45 @@ describe('parseNextSpaceBlocks: block colors', () => {
     expect(quote.data).toEqual({ text: 'x' });
   });
 });
+
+describe('parseNextSpaceBlocks: media, embeds and bookmarks', () => {
+  const IMAGE = 'https://example.com/a.jpg';
+
+  it('maps a type 26 image by link with its alignment, border and hidden caption', () => {
+    const [image] = parseNextSpaceBlocks(envelope(node('m', 26, { data: {
+      link: IMAGE, display: 'image', segments: [plain(IMAGE)],
+      format: { contentGravity: 'LEFT', addImageBorder: true, isShowCaption: false },
+      caption: [plain('Words')],
+    } }))) ?? [];
+
+    expect(image).toEqual({ id: 'm', tool: 'image', data: { url: IMAGE, alignment: 'left', frame: 'border', caption: 'Words', captionVisible: false } });
+  });
+
+  it.each(['video', 'audio'])('maps a type 26 %s by link with its caption', (display) => {
+    const [media] = parseNextSpaceBlocks(envelope(node('m', 26, { data: {
+      link: 'https://example.com/x', display, segments: [], format: { isShowCaption: true }, caption: [plain('Words')],
+    } }))) ?? [];
+
+    expect(media).toEqual({ id: 'm', tool: display, data: { url: 'https://example.com/x', caption: 'Words' } });
+  });
+
+  it('maps a type 20 embed with the registry size, and a plain file embed to a file block', () => {
+    const [embed] = parseNextSpaceBlocks(envelope(node('e', 20, { data: {
+      link: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', embedType: 'webpage', segments: [], caption: [plain('Words')],
+    } }))) ?? [];
+    const [file] = parseNextSpaceBlocks(envelope(node('f', 20, { data: { link: 'https://example.com/a.pdf', embedType: 'file', segments: [] } }))) ?? [];
+    const [unknown] = parseNextSpaceBlocks(envelope(node('u', 20, { data: { link: 'https://rutube.ru/video/x/', embedType: 'rutube', segments: [] } }))) ?? [];
+
+    expect(embed.data).toMatchObject({ service: 'youtube', caption: 'Words', width: expect.any(Number), height: expect.any(Number) });
+    expect(file).toEqual({ id: 'f', tool: 'file', data: { url: 'https://example.com/a.pdf' } });
+    expect(unknown).toEqual({ id: 'u', tool: 'bookmark', data: { url: 'https://rutube.ru/video/x/' } });
+  });
+
+  it('keeps a bookmark favicon', () => {
+    const [bookmark] = parseNextSpaceBlocks(envelope(node('b', 21, { data: {
+      link: 'https://example.com/', segments: [], linkInfo: [plain('Example Domain')], icon: { type: 'http', value: 'https://example.com/favicon.ico' },
+    } }))) ?? [];
+
+    expect(bookmark.data).toEqual({ url: 'https://example.com/', title: 'Example Domain', favicon: 'https://example.com/favicon.ico' });
+  });
+});

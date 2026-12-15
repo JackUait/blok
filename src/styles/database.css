@@ -18397,6 +18397,24 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   color: var(--blok-database-timeline-text);
 }
 
+/* Notion (dnd lab live probe): a day label inks its weekday and number apart. The bar's live start and end
+   days are one step brighter than the rest. */
+[data-blok-database-timeline-units] > * [data-blok-database-timeline-weekday] {
+  color: var(--blok-text-faint);
+}
+
+[data-blok-database-timeline-units] > * [data-blok-database-timeline-day-number] {
+  color: var(--blok-text-soft);
+}
+
+[data-blok-database-timeline-units] > [data-range-edge] [data-blok-database-timeline-weekday] {
+  color: var(--blok-text-soft);
+}
+
+[data-blok-database-timeline-units] > [data-range-edge] [data-blok-database-timeline-day-number] {
+  color: var(--blok-text);
+}
+
 /* findings C17: a bar cut by the screen's start keeps the off-screen chip, then its title, at the screen's start. */
 [data-blok-database-timeline-bar-chip] {
   display: none;

@@ -149,6 +149,15 @@ describe('database timeline styles', () => {
     expect(ruleBody('[data-blok-database-timeline-offscreen]')).toContain('border-radius: var(--blok-radius-control-sm)');
   });
 
+  // Notion (dnd lab live probe, notion-h): the weekday and the number take their own ink. A bright day (the bar's live
+  // start or end) is weekday 125,122,117 / number 44,44,43; any other day is 161,158,153 / 125,122,117.
+  it('inks a day label\'s weekday and number apart, brighter on the bar\'s start and end', () => {
+    expect(ruleBody('[data-blok-database-timeline-units] > * [data-blok-database-timeline-weekday]')).toContain('color: var(--blok-text-faint)');
+    expect(ruleBody('[data-blok-database-timeline-units] > * [data-blok-database-timeline-day-number]')).toContain('color: var(--blok-text-soft)');
+    expect(ruleBody('[data-blok-database-timeline-units] > [data-range-edge] [data-blok-database-timeline-weekday]')).toContain('color: var(--blok-text-soft)');
+    expect(ruleBody('[data-blok-database-timeline-units] > [data-range-edge] [data-blok-database-timeline-day-number]')).toContain('color: var(--blok-text)');
+  });
+
   // Notion (dnd lab, db-timeline-bar-resize-edge): col-resize from 2px inside the bar edge to 4px outside it.
   it('puts each resize handle 2px inside the bar edge and 4px outside', () => {
     expect(ruleBody('[data-blok-database-timeline-resize]')).toMatch(/inline-size:\s*6px/);

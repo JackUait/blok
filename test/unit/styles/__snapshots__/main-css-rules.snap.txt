@@ -27794,6 +27794,22 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   color: var(--blok-database-timeline-text);
 }
 
+[data-blok-database-timeline-units] > * [data-blok-database-timeline-weekday] {
+  color: var(--blok-text-faint);
+}
+
+[data-blok-database-timeline-units] > * [data-blok-database-timeline-day-number] {
+  color: var(--blok-text-soft);
+}
+
+[data-blok-database-timeline-units] > [data-range-edge] [data-blok-database-timeline-weekday] {
+  color: var(--blok-text-soft);
+}
+
+[data-blok-database-timeline-units] > [data-range-edge] [data-blok-database-timeline-day-number] {
+  color: var(--blok-text);
+}
+
 [data-blok-database-timeline-bar-chip] {
   display: none;
 }

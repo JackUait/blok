@@ -360,7 +360,9 @@ for (const [name, note] of Object.entries(USER_OVERRIDES)) {
 }
 
 const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
-const sorted = Object.fromEntries(Object.keys(uses).sort().map((name) => [name, capital(uses[name])]));
+// Dropped tokens (old palette, duplicates) get no use: scripts/notion-token-tiers.json.
+const tiers = JSON.parse(readFileSync(resolve(root, 'scripts/notion-token-tiers.json'), 'utf8'));
+const sorted = Object.fromEntries(Object.keys(uses).filter((name) => tiers[name]?.tier !== 'dropped').sort().map((name) => [name, capital(uses[name])]));
 
 writeFileSync(resolve(root, 'scripts/design-token-uses.json'), `${JSON.stringify(sorted, null, 2)}\n`);
 console.log(`wrote ${Object.keys(sorted).length} uses`);

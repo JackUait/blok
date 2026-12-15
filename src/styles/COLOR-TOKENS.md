@@ -1,6 +1,12 @@
 # Color tokens
 
-How Blok's color tokens work, and how to pick one. Blok uses Notion's full color system: 755 tokens, each with a light, dark and high contrast value.
+How Blok's color tokens work, and how to pick one. Blok uses Notion's color system. Notion has 755 tokens. Each token has one tier in `scripts/notion-token-tiers.json`, with the reason:
+
+- `blok` (420): in Blok's CSS. Blok uses them now, needs them for a part it has, needs them for a planned feature (comments, synced blocks), or may need them.
+- `playground` (195): only on the playground's Design System → Colors page, to come back to. Notion app screens Blok does not have, and teal, which Blok does not offer.
+- `dropped` (140): Notion's old palette scale and duplicates of another token. Not in CSS and not on the page.
+
+Every token in Blok has a light, dark and high contrast value. To move a token into Blok, set its tier to `blok` and run `node scripts/generate-notion-colors.mjs`. A token Blok code reads must be `blok`; `test/unit/styles/notion-colors.test.ts` fails otherwise.
 
 - Every token: `scripts/design-tokens.json` (name, Notion path, Notion CSS name, class, all four values, the Blok tokens that point at it, and `use`).
 - When to use each token: `scripts/design-token-uses.json`. Rebuild it with `node scripts/generate-design-token-uses.mjs <notion-tokens-lab dir>`.

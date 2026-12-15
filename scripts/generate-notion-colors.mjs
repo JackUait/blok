@@ -105,13 +105,17 @@ export const findMappedBlok = (files) => {
   return mapped;
 };
 
-/** The manifest other tools read: every token with its values, the Blok tokens wired to it and its use text. */
-export const buildManifest = (colors, mapped, uses) => colors.map((color) => ({
+/**
+ * The manifest other tools read: every token with its values, the Blok tokens wired to it and its use text.
+ * `tier` says where it lives: `blok` is in Blok's CSS, `playground` only on the design-system page.
+ */
+export const buildManifest = (colors, mapped, uses, tiers) => colors.map((color) => ({
   name: color.name,
   path: color.path,
   notion: color.notion,
   group: color.group,
   class: color.class,
+  tier: tiers[color.name].tier,
   light: color.light,
   dark: color.dark,
   hcLight: color.hcLight,
@@ -126,8 +130,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const usesPath = resolve(root, 'scripts/design-token-uses.json');
   const uses = existsSync(usesPath) ? JSON.parse(readFileSync(usesPath, 'utf8')) : {};
   const mapped = findMappedBlok(sourceFiles(resolve(root, 'src')).filter((file) => !file.endsWith('notion-colors.css')));
+  // USER 2026-12-15: CSS carries only what Blok uses or may need; the old palette and duplicates are gone.
+  const tiers = JSON.parse(readFileSync(resolve(root, 'scripts/notion-token-tiers.json'), 'utf8'));
+  const shipped = colors.filter((color) => tiers[color.name].tier === 'blok');
+  const shown = colors.filter((color) => tiers[color.name].tier !== 'dropped');
 
-  writeFileSync(resolve(root, 'src/styles/notion-colors.css'), buildCss(colors));
-  writeFileSync(resolve(root, 'scripts/design-tokens.json'), `${JSON.stringify(buildManifest(colors, mapped, uses), null, 1)}\n`);
-  console.log(`wrote ${colors.length} tokens`);
+  writeFileSync(resolve(root, 'src/styles/notion-colors.css'), buildCss(shipped));
+  writeFileSync(resolve(root, 'scripts/design-tokens.json'), `${JSON.stringify(buildManifest(shown, mapped, uses, tiers), null, 1)}\n`);
+  console.log(`wrote ${shipped.length} tokens to CSS, ${shown.length} to the manifest`);
 }

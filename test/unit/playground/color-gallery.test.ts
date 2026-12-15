@@ -83,11 +83,26 @@ describe('Colors page', () => {
 
   it('marks a translucent value and draws a shadow as a card', () => {
     renderColorGallery({ container, tokens: manifest, ramps });
-    const translucent = container.querySelector<HTMLElement>('[data-token="--blok-palette-ui-blue-50"] [data-theme-swatch="light"]');
+    const translucent = container.querySelector<HTMLElement>('[data-token="--blok-fill-hover-overlay"] [data-theme-swatch="light"]');
     const shadow = container.querySelector<HTMLElement>('[data-token="--blok-shadow-outline-md"] [data-theme-swatch="dark"] [data-swatch-paint]');
 
     expect(translucent?.hasAttribute('data-translucent')).toBe(true);
     expect(shadow?.style.boxShadow).toContain('rgb(56, 56, 54) 0px 0px 0px 1px');
+  });
+
+  it('marks the tokens that live only on this page, and filters by where a token lives', () => {
+    renderColorGallery({ container, tokens: manifest, ramps });
+    const onlyHere = manifest.filter((token) => token.tier === 'playground');
+    const where = control(container, 'Where', HTMLSelectElement);
+
+    expect(onlyHere.length).toBeGreaterThan(0);
+    expect(container.querySelector(`[data-token="${onlyHere[0].name}"]`)?.textContent).toContain('Not in Blok CSS');
+    expect(container.querySelector('[data-token="--blok-text"]')?.textContent).not.toContain('Not in Blok CSS');
+
+    setInput(where, 'playground');
+    expect(visible(container)).toHaveLength(onlyHere.length);
+    setInput(where, 'blok');
+    expect(visible(container)).toHaveLength(manifest.length - onlyHere.length);
   });
 
   it('labels a high-contrast value that equals the normal one "same as normal"', () => {

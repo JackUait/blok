@@ -37,7 +37,9 @@ interface ProbeResult {
 }
 
 const ROOT = path.resolve(__dirname, '../../../..');
-const MANIFEST = JSON.parse(readFileSync(path.join(ROOT, 'scripts/design-tokens.json'), 'utf8')) as ManifestToken[];
+// Only tier `blok` is in Blok's CSS; `playground` tokens live on the design-system page alone.
+const MANIFEST = (JSON.parse(readFileSync(path.join(ROOT, 'scripts/design-tokens.json'), 'utf8')) as Array<ManifestToken & { tier: string }>)
+  .filter((token) => token.tier === 'blok');
 const MANIFEST_NAMES = new Set(MANIFEST.map((token) => token.name));
 
 /** The value a token must have in one effective state. A missing high-contrast value falls back to the normal one. */

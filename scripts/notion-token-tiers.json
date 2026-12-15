@@ -1,0 +1,3022 @@
+{
+ "--blok-palette-ui-blue-50": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-ui-blue-75": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-ui-blue-100": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-ui-blue-150": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-ui-blue-200": {
+  "tier": "blok",
+  "why": "maybe: palette"
+ },
+ "--blok-palette-ui-blue-300": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-ui-blue-400": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-ui-blue-500": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-ui-blue-600": {
+  "tier": "blok",
+  "why": "maybe: palette"
+ },
+ "--blok-palette-ui-blue-700": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-pink-30": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-pink-50": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-pink-75": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-pink-100": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-pink-200": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-pink-300": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-pink-400": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-pink-500": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-pink-600": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-pink-700": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-pink-800": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-pink-900": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-purple-30": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-purple-50": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-purple-75": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-purple-100": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-purple-200": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-purple-300": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-purple-400": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-purple-500": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-purple-600": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-purple-700": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-purple-800": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-purple-900": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-green-30": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-green-50": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-green-75": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-green-100": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-green-200": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-green-300": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-green-400": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-green-500": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-green-600": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-green-700": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-green-800": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-green-900": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-gray-0": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-gray-30": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-gray-50": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-gray-75": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-gray-90": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-gray-100": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-gray-200": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-gray-300": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-gray-400": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-gray-500": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-gray-600": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-gray-700": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-gray-800": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-gray-850": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-gray-900": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-translucent-gray-30": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-translucent-gray-50": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-translucent-gray-75": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-translucent-gray-100": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-translucent-gray-200": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-translucent-gray-300": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-translucent-gray-400": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-translucent-gray-500": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-translucent-gray-600": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-translucent-gray-700": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-translucent-gray-800": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-translucent-gray-850": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-translucent-gray-900": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-orange-30": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-orange-50": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-orange-75": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-orange-100": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-orange-200": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-orange-300": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-orange-400": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-orange-500": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-orange-600": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-orange-700": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-orange-800": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-orange-900": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-brown-30": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-brown-50": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-brown-75": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-brown-100": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-brown-200": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-brown-300": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-brown-400": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-brown-500": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-brown-600": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-brown-700": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-brown-800": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-brown-900": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-red-30": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-red-50": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-red-75": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-red-100": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-red-200": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-red-300": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-red-400": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-red-500": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-red-600": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-red-700": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-red-800": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-red-900": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-yellow-30": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-yellow-50": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-yellow-75": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-yellow-100": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-yellow-200": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-yellow-300": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-yellow-400": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-yellow-500": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-yellow-600": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-yellow-700": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-yellow-800": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-yellow-900": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-blue-30": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-blue-50": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-blue-75": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-blue-100": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-blue-200": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-blue-300": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-blue-400": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-blue-500": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-blue-600": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-blue-700": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-blue-800": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-blue-900": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-page-glass-0": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-palette-wash-glass-0": {
+  "tier": "dropped",
+  "why": "Notion's older palette scale; parts take role tokens"
+ },
+ "--blok-blue-text": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-blue-text-soft": {
+  "tier": "blok",
+  "why": "needed now: text & block colors"
+ },
+ "--blok-blue-text-faint": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-blue-text-off": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-blue-text-accent": {
+  "tier": "blok",
+  "why": "needed now: database board columns"
+ },
+ "--blok-blue-text-on-accent": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-blue-text-on-accent-soft": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-blue-text-off-overlay": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-blue-icon": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-blue-icon-soft": {
+  "tier": "playground",
+  "why": "not needed: colors (app-only role)"
+ },
+ "--blok-blue-icon-faint": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-blue-icon-off": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-blue-icon-accent": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-blue-icon-on-accent": {
+  "tier": "playground",
+  "why": "not needed: colors (app-only role)"
+ },
+ "--blok-blue-icon-on-accent-soft": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-blue-line": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-blue-line-soft": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-blue-line-on-accent": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-blue-line-accent": {
+  "tier": "blok",
+  "why": "needed now: table cell selection"
+ },
+ "--blok-blue-line-strong": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-blue-line-overlay": {
+  "tier": "blok",
+  "why": "needed now: already used in src"
+ },
+ "--blok-blue-line-soft-overlay": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-blue-line-strong-overlay": {
+  "tier": "playground",
+  "why": "not needed: colors (app-only role)"
+ },
+ "--blok-blue-fill-page": {
+  "tier": "playground",
+  "why": "not needed: colors (app-only role)"
+ },
+ "--blok-blue-fill-soft": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-blue-fill-strong": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-blue-fill-raised": {
+  "tier": "blok",
+  "why": "needed now: database board columns"
+ },
+ "--blok-blue-fill-accent": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-blue-fill-accent-soft": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-blue-fill-page-overlay": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-blue-fill-soft-overlay": {
+  "tier": "playground",
+  "why": "not needed: colors (app-only role)"
+ },
+ "--blok-blue-fill-strong-overlay": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-blue-fill-hover-overlay": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-blue-fill-hover": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-brown-text": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-brown-text-soft": {
+  "tier": "blok",
+  "why": "needed now: text & block colors"
+ },
+ "--blok-brown-text-faint": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-brown-text-off": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-brown-text-accent": {
+  "tier": "blok",
+  "why": "needed now: database board columns"
+ },
+ "--blok-brown-text-on-accent": {
+  "tier": "blok",
+  "why": "maybe: image markup"
+ },
+ "--blok-brown-text-on-accent-soft": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-brown-text-off-overlay": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-brown-icon": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-brown-icon-soft": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-brown-icon-faint": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-brown-icon-off": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-brown-icon-accent": {
+  "tier": "blok",
+  "why": "needed now: database number bar/ring"
+ },
+ "--blok-brown-icon-on-accent": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-brown-icon-on-accent-soft": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-brown-line": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-brown-line-soft": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-brown-line-on-accent": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-brown-line-accent": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-brown-line-strong": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-brown-line-overlay": {
+  "tier": "blok",
+  "why": "needed now: already used in src"
+ },
+ "--blok-brown-line-soft-overlay": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-brown-line-strong-overlay": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-brown-fill-page": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-brown-fill-soft": {
+  "tier": "blok",
+  "why": "needed now: text & block colors / callout"
+ },
+ "--blok-brown-fill-strong": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-brown-fill-raised": {
+  "tier": "blok",
+  "why": "needed now: database board columns"
+ },
+ "--blok-brown-fill-accent": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-brown-fill-accent-soft": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-brown-fill-page-overlay": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-brown-fill-soft-overlay": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-brown-fill-strong-overlay": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-brown-fill-hover-overlay": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-brown-fill-hover": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-gray-text-main": {
+  "tier": "blok",
+  "why": "needed now: database select/status tags"
+ },
+ "--blok-gray-text-soft": {
+  "tier": "blok",
+  "why": "needed now: text & block colors"
+ },
+ "--blok-gray-text-faint": {
+  "tier": "blok",
+  "why": "maybe: database metadata"
+ },
+ "--blok-gray-text-off": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-gray-text-accent": {
+  "tier": "blok",
+  "why": "needed now: database board columns"
+ },
+ "--blok-gray-text-on-accent": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-gray-text-on-accent-soft": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-gray-text-off-overlay": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-gray-icon": {
+  "tier": "blok",
+  "why": "maybe: database select/status tags"
+ },
+ "--blok-gray-icon-soft": {
+  "tier": "playground",
+  "why": "not needed: colors (app-only role)"
+ },
+ "--blok-gray-icon-faint": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-gray-icon-off": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-gray-icon-accent": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-gray-icon-on-accent": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-gray-icon-on-accent-soft": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-gray-line": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-gray-line-soft": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-gray-line-on-accent": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-gray-line-accent": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-gray-line-strong": {
+  "tier": "dropped",
+  "why": "duplicate of --blok-line-strong"
+ },
+ "--blok-gray-line-overlay": {
+  "tier": "blok",
+  "why": "needed now: already used in src"
+ },
+ "--blok-gray-line-soft-overlay": {
+  "tier": "dropped",
+  "why": "duplicate of --blok-line-soft-overlay"
+ },
+ "--blok-gray-line-strong-overlay": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-gray-fill-page": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-gray-fill-soft": {
+  "tier": "blok",
+  "why": "needed now: text & block colors / callout"
+ },
+ "--blok-gray-fill-strong": {
+  "tier": "playground",
+  "why": "not needed: colors (app-only role)"
+ },
+ "--blok-gray-fill-raised": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-gray-fill-accent": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-gray-fill-accent-soft": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-gray-fill-page-overlay": {
+  "tier": "blok",
+  "why": "needed now: database board columns"
+ },
+ "--blok-gray-fill-soft-overlay": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-gray-fill-strong-overlay": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-gray-fill-hover-overlay": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-gray-fill-hover": {
+  "tier": "dropped",
+  "why": "duplicate of --blok-fill-hover"
+ },
+ "--blok-green-text": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-green-text-soft": {
+  "tier": "blok",
+  "why": "needed now: text & block colors"
+ },
+ "--blok-green-text-faint": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-green-text-off": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-green-text-accent": {
+  "tier": "blok",
+  "why": "needed now: database board columns"
+ },
+ "--blok-green-text-on-accent": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-green-text-on-accent-soft": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-green-text-off-overlay": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-green-icon": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-green-icon-soft": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-green-icon-faint": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-green-icon-off": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-green-icon-accent": {
+  "tier": "blok",
+  "why": "needed now: database number bar/ring"
+ },
+ "--blok-green-icon-on-accent": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-green-icon-on-accent-soft": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-green-line": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-green-line-soft": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-green-line-on-accent": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-green-line-accent": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-green-line-strong": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-green-line-overlay": {
+  "tier": "blok",
+  "why": "needed now: already used in src"
+ },
+ "--blok-green-line-soft-overlay": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-green-line-strong-overlay": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-green-fill-page": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-green-fill-soft": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-green-fill-strong": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-green-fill-raised": {
+  "tier": "blok",
+  "why": "needed now: database board columns"
+ },
+ "--blok-green-fill-accent": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-green-fill-accent-soft": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-green-fill-page-overlay": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-green-fill-soft-overlay": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-green-fill-strong-overlay": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-green-fill-hover-overlay": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-green-fill-hover": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-orange-text": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-orange-text-soft": {
+  "tier": "blok",
+  "why": "needed now: text & block colors"
+ },
+ "--blok-orange-text-faint": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-orange-text-off": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-orange-text-accent": {
+  "tier": "blok",
+  "why": "needed now: database board columns"
+ },
+ "--blok-orange-text-on-accent": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-orange-text-on-accent-soft": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-orange-text-off-overlay": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-orange-icon": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-orange-icon-soft": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-orange-icon-faint": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-orange-icon-off": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-orange-icon-accent": {
+  "tier": "blok",
+  "why": "needed now: database number bar/ring"
+ },
+ "--blok-orange-icon-on-accent": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-orange-icon-on-accent-soft": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-orange-line": {
+  "tier": "blok",
+  "why": "planned: synced blocks"
+ },
+ "--blok-orange-line-soft": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-orange-line-on-accent": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-orange-line-accent": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-orange-line-strong": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-orange-line-overlay": {
+  "tier": "blok",
+  "why": "needed now: already used in src"
+ },
+ "--blok-orange-line-soft-overlay": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-orange-line-strong-overlay": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-orange-fill-page": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-orange-fill-soft": {
+  "tier": "blok",
+  "why": "needed now: text & block colors / callout"
+ },
+ "--blok-orange-fill-strong": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-orange-fill-raised": {
+  "tier": "blok",
+  "why": "needed now: database board columns"
+ },
+ "--blok-orange-fill-accent": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-orange-fill-accent-soft": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-orange-fill-page-overlay": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-orange-fill-soft-overlay": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-orange-fill-strong-overlay": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-orange-fill-hover-overlay": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-orange-fill-hover": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-pink-text": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-pink-text-soft": {
+  "tier": "blok",
+  "why": "needed now: text & block colors"
+ },
+ "--blok-pink-text-faint": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-pink-text-off": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-pink-text-accent": {
+  "tier": "blok",
+  "why": "needed now: database board columns"
+ },
+ "--blok-pink-text-on-accent": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-pink-text-on-accent-soft": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-pink-text-off-overlay": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-pink-icon": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-pink-icon-soft": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-pink-icon-faint": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-pink-icon-off": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-pink-icon-accent": {
+  "tier": "blok",
+  "why": "needed now: database number bar/ring"
+ },
+ "--blok-pink-icon-on-accent": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-pink-icon-on-accent-soft": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-pink-line": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-pink-line-soft": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-pink-line-on-accent": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-pink-line-accent": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-pink-line-strong": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-pink-line-overlay": {
+  "tier": "blok",
+  "why": "needed now: already used in src"
+ },
+ "--blok-pink-line-soft-overlay": {
+  "tier": "blok",
+  "why": "needed now: database board columns"
+ },
+ "--blok-pink-line-strong-overlay": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-pink-fill-page": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-pink-fill-soft": {
+  "tier": "blok",
+  "why": "needed now: text & block colors / callout"
+ },
+ "--blok-pink-fill-strong": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-pink-fill-raised": {
+  "tier": "blok",
+  "why": "needed now: database board columns"
+ },
+ "--blok-pink-fill-accent": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-pink-fill-accent-soft": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-pink-fill-page-overlay": {
+  "tier": "blok",
+  "why": "needed now: database board columns"
+ },
+ "--blok-pink-fill-soft-overlay": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-pink-fill-strong-overlay": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-pink-fill-hover-overlay": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-pink-fill-hover": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-purple-text": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-purple-text-soft": {
+  "tier": "blok",
+  "why": "needed now: text & block colors"
+ },
+ "--blok-purple-text-faint": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-purple-text-off": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-purple-text-accent": {
+  "tier": "blok",
+  "why": "needed now: database board columns"
+ },
+ "--blok-purple-text-on-accent": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-purple-text-on-accent-soft": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-purple-text-off-overlay": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-purple-icon": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-purple-icon-soft": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-purple-icon-faint": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-purple-icon-off": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-purple-icon-accent": {
+  "tier": "blok",
+  "why": "needed now: database number bar/ring"
+ },
+ "--blok-purple-icon-on-accent": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-purple-icon-on-accent-soft": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-purple-line": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-purple-line-soft": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-purple-line-on-accent": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-purple-line-accent": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-purple-line-strong": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-purple-line-overlay": {
+  "tier": "blok",
+  "why": "needed now: already used in src"
+ },
+ "--blok-purple-line-soft-overlay": {
+  "tier": "blok",
+  "why": "needed now: database board columns"
+ },
+ "--blok-purple-line-strong-overlay": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-purple-fill-page": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-purple-fill-soft": {
+  "tier": "blok",
+  "why": "needed now: text & block colors / callout"
+ },
+ "--blok-purple-fill-strong": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-purple-fill-raised": {
+  "tier": "blok",
+  "why": "needed now: database board columns"
+ },
+ "--blok-purple-fill-accent": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-purple-fill-accent-soft": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-purple-fill-page-overlay": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-purple-fill-soft-overlay": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-purple-fill-strong-overlay": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-purple-fill-hover-overlay": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-purple-fill-hover": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-red-text": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-red-text-soft": {
+  "tier": "blok",
+  "why": "needed now: text & block colors"
+ },
+ "--blok-red-text-faint": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-red-text-off": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-red-text-accent": {
+  "tier": "blok",
+  "why": "needed now: database board columns"
+ },
+ "--blok-red-text-on-accent": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-red-text-on-accent-soft": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-red-text-off-overlay": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-red-icon": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-red-icon-soft": {
+  "tier": "playground",
+  "why": "not needed: colors (app-only role)"
+ },
+ "--blok-red-icon-faint": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-red-icon-off": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-red-icon-accent": {
+  "tier": "blok",
+  "why": "needed now: database number bar/ring"
+ },
+ "--blok-red-icon-on-accent": {
+  "tier": "blok",
+  "why": "needed now: destructive actions"
+ },
+ "--blok-red-icon-on-accent-soft": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-red-line": {
+  "tier": "blok",
+  "why": "needed now: destructive actions"
+ },
+ "--blok-red-line-soft": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-red-line-on-accent": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-red-line-accent": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-red-line-strong": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-red-line-overlay": {
+  "tier": "blok",
+  "why": "needed now: already used in src"
+ },
+ "--blok-red-line-soft-overlay": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-red-line-strong-overlay": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-red-fill-page": {
+  "tier": "playground",
+  "why": "not needed: colors (app-only role)"
+ },
+ "--blok-red-fill-soft": {
+  "tier": "blok",
+  "why": "needed now: text & block colors / callout"
+ },
+ "--blok-red-fill-strong": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-red-fill-raised": {
+  "tier": "blok",
+  "why": "needed now: database board columns"
+ },
+ "--blok-red-fill-accent": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-red-fill-accent-soft": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-red-fill-page-overlay": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-red-fill-soft-overlay": {
+  "tier": "blok",
+  "why": "needed now: destructive actions"
+ },
+ "--blok-red-fill-strong-overlay": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-red-fill-hover-overlay": {
+  "tier": "blok",
+  "why": "needed now: destructive actions"
+ },
+ "--blok-red-fill-hover": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-teal-text": {
+  "tier": "blok",
+  "why": "maybe: database select/status tags"
+ },
+ "--blok-teal-text-soft": {
+  "tier": "blok",
+  "why": "maybe: text & block colors"
+ },
+ "--blok-teal-text-faint": {
+  "tier": "playground",
+  "why": "not needed: colors (teal)"
+ },
+ "--blok-teal-text-off": {
+  "tier": "playground",
+  "why": "not needed: colors (teal)"
+ },
+ "--blok-teal-text-accent": {
+  "tier": "blok",
+  "why": "maybe: database board columns"
+ },
+ "--blok-teal-text-on-accent": {
+  "tier": "playground",
+  "why": "not needed: colors (teal)"
+ },
+ "--blok-teal-text-on-accent-soft": {
+  "tier": "playground",
+  "why": "not needed: colors (teal)"
+ },
+ "--blok-teal-text-off-overlay": {
+  "tier": "playground",
+  "why": "not needed: colors (teal)"
+ },
+ "--blok-teal-icon": {
+  "tier": "playground",
+  "why": "not needed: colors (teal)"
+ },
+ "--blok-teal-icon-soft": {
+  "tier": "playground",
+  "why": "not needed: colors (teal)"
+ },
+ "--blok-teal-icon-faint": {
+  "tier": "playground",
+  "why": "not needed: colors (teal)"
+ },
+ "--blok-teal-icon-off": {
+  "tier": "playground",
+  "why": "not needed: colors (teal)"
+ },
+ "--blok-teal-icon-accent": {
+  "tier": "blok",
+  "why": "maybe: database number bar/ring"
+ },
+ "--blok-teal-icon-on-accent": {
+  "tier": "playground",
+  "why": "not needed: colors (teal)"
+ },
+ "--blok-teal-icon-on-accent-soft": {
+  "tier": "playground",
+  "why": "not needed: colors (teal)"
+ },
+ "--blok-teal-line": {
+  "tier": "playground",
+  "why": "not needed: colors (teal)"
+ },
+ "--blok-teal-line-soft": {
+  "tier": "playground",
+  "why": "not needed: colors (teal)"
+ },
+ "--blok-teal-line-on-accent": {
+  "tier": "playground",
+  "why": "not needed: colors (teal)"
+ },
+ "--blok-teal-line-accent": {
+  "tier": "playground",
+  "why": "not needed: colors (teal)"
+ },
+ "--blok-teal-line-strong": {
+  "tier": "playground",
+  "why": "not needed: colors (teal)"
+ },
+ "--blok-teal-line-overlay": {
+  "tier": "blok",
+  "why": "maybe: color picker"
+ },
+ "--blok-teal-line-soft-overlay": {
+  "tier": "blok",
+  "why": "maybe: database board columns"
+ },
+ "--blok-teal-line-strong-overlay": {
+  "tier": "playground",
+  "why": "not needed: colors (teal)"
+ },
+ "--blok-teal-fill-page": {
+  "tier": "playground",
+  "why": "not needed: colors (teal)"
+ },
+ "--blok-teal-fill-soft": {
+  "tier": "blok",
+  "why": "maybe: text & block colors / callout"
+ },
+ "--blok-teal-fill-strong": {
+  "tier": "playground",
+  "why": "not needed: colors (teal)"
+ },
+ "--blok-teal-fill-raised": {
+  "tier": "blok",
+  "why": "maybe: database board columns"
+ },
+ "--blok-teal-fill-accent": {
+  "tier": "blok",
+  "why": "maybe: database status dots"
+ },
+ "--blok-teal-fill-accent-soft": {
+  "tier": "playground",
+  "why": "not needed: colors (teal)"
+ },
+ "--blok-teal-fill-page-overlay": {
+  "tier": "blok",
+  "why": "maybe: database board columns"
+ },
+ "--blok-teal-fill-soft-overlay": {
+  "tier": "playground",
+  "why": "not needed: colors (teal)"
+ },
+ "--blok-teal-fill-strong-overlay": {
+  "tier": "blok",
+  "why": "maybe: database select/status tags"
+ },
+ "--blok-teal-fill-hover-overlay": {
+  "tier": "playground",
+  "why": "not needed: colors (teal)"
+ },
+ "--blok-teal-fill-hover": {
+  "tier": "playground",
+  "why": "not needed: colors (teal)"
+ },
+ "--blok-yellow-text": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-yellow-text-soft": {
+  "tier": "blok",
+  "why": "needed now: text & block colors"
+ },
+ "--blok-yellow-text-faint": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-yellow-text-off": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-yellow-text-accent": {
+  "tier": "blok",
+  "why": "needed now: database board columns"
+ },
+ "--blok-yellow-text-on-accent": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-yellow-text-on-accent-soft": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-yellow-text-off-overlay": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-yellow-icon": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-yellow-icon-soft": {
+  "tier": "playground",
+  "why": "not needed: colors (app-only role)"
+ },
+ "--blok-yellow-icon-faint": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-yellow-icon-off": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-yellow-icon-accent": {
+  "tier": "blok",
+  "why": "needed now: database number bar/ring"
+ },
+ "--blok-yellow-icon-on-accent": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-yellow-icon-on-accent-soft": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-yellow-line": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-yellow-line-soft": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-yellow-line-on-accent": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-yellow-line-accent": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-yellow-line-strong": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-yellow-line-overlay": {
+  "tier": "blok",
+  "why": "needed now: already used in src"
+ },
+ "--blok-yellow-line-soft-overlay": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-yellow-line-strong-overlay": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-yellow-fill-page": {
+  "tier": "blok",
+  "why": "maybe: warnings"
+ },
+ "--blok-yellow-fill-soft": {
+  "tier": "blok",
+  "why": "needed now: text & block colors / callout"
+ },
+ "--blok-yellow-fill-strong": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-yellow-fill-raised": {
+  "tier": "blok",
+  "why": "needed now: database board columns"
+ },
+ "--blok-yellow-fill-accent": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-yellow-fill-accent-soft": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-yellow-fill-page-overlay": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-yellow-fill-soft-overlay": {
+  "tier": "blok",
+  "why": "maybe: mentions"
+ },
+ "--blok-yellow-fill-strong-overlay": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-yellow-fill-hover-overlay": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-yellow-fill-hover": {
+  "tier": "blok",
+  "why": "maybe: colors (unassigned role)"
+ },
+ "--blok-text": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-text-soft": {
+  "tier": "blok",
+  "why": "needed now: core text"
+ },
+ "--blok-text-faint": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-text-off": {
+  "tier": "blok",
+  "why": "needed now: already used in src"
+ },
+ "--blok-text-accent": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-text-on-accent": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-text-on-accent-soft": {
+  "tier": "blok",
+  "why": "needed now: already used in src"
+ },
+ "--blok-text-off-overlay": {
+  "tier": "blok",
+  "why": "needed now: already used in src"
+ },
+ "--blok-icon": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-icon-soft": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-icon-faint": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-icon-off": {
+  "tier": "blok",
+  "why": "maybe: core icons"
+ },
+ "--blok-icon-accent": {
+  "tier": "blok",
+  "why": "maybe: toggles"
+ },
+ "--blok-icon-on-accent": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-icon-on-accent-soft": {
+  "tier": "blok",
+  "why": "needed now: tooltips / image lightbox"
+ },
+ "--blok-line": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-line-soft": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-line-on-accent": {
+  "tier": "blok",
+  "why": "maybe: buttons"
+ },
+ "--blok-line-accent": {
+  "tier": "blok",
+  "why": "maybe: database filters"
+ },
+ "--blok-line-strong": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-line-overlay": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-line-soft-overlay": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-line-strong-overlay": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-fill-page": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-fill-soft": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-fill-strong": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-fill-raised": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-fill-accent": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-fill-accent-soft": {
+  "tier": "blok",
+  "why": "maybe: pills/badges"
+ },
+ "--blok-fill-page-overlay": {
+  "tier": "blok",
+  "why": "maybe: fades"
+ },
+ "--blok-fill-soft-overlay": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-fill-strong-overlay": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-fill-hover-overlay": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-fill-hover": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-primary-black": {
+  "tier": "playground",
+  "why": "not needed: app buttons"
+ },
+ "--blok-page-title-placeholder-text-color": {
+  "tier": "blok",
+  "why": "needed now: already used in src"
+ },
+ "--blok-table-frozen-filter-divider-color": {
+  "tier": "blok",
+  "why": "needed now: database table frozen columns"
+ },
+ "--blok-table-frozen-selected-divider-color": {
+  "tier": "blok",
+  "why": "needed now: database table frozen columns"
+ },
+ "--blok-link-decoration-color": {
+  "tier": "blok",
+  "why": "maybe: links"
+ },
+ "--blok-opacity-link-decoration-color": {
+  "tier": "blok",
+  "why": "needed now: links"
+ },
+ "--blok-regular-emoji-color": {
+  "tier": "blok",
+  "why": "maybe: emoji"
+ },
+ "--blok-sidebar-secondary-color": {
+  "tier": "playground",
+  "why": "not needed: workspace sidebar"
+ },
+ "--blok-sidebar-item-selected-fill": {
+  "tier": "playground",
+  "why": "not needed: workspace sidebar"
+ },
+ "--blok-sidebar-secondary-fill": {
+  "tier": "playground",
+  "why": "not needed: workspace sidebar"
+ },
+ "--blok-content-fill-clear": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-card-content-fill-clear": {
+  "tier": "blok",
+  "why": "maybe: database side peek"
+ },
+ "--blok-overlay-smokescreen": {
+  "tier": "dropped",
+  "why": "duplicate of --blok-modal-underlay-fill"
+ },
+ "--blok-calendar-item-fill": {
+  "tier": "blok",
+  "why": "needed now: database calendar view"
+ },
+ "--blok-calendar-item-hover-fill": {
+  "tier": "blok",
+  "why": "needed now: database calendar view"
+ },
+ "--blok-popover-fill": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-popover-wax-paper-fill": {
+  "tier": "playground",
+  "why": "not needed: search modal"
+ },
+ "--blok-board-item-default-fill": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-collection-gallery-preview-card-fill": {
+  "tier": "dropped",
+  "why": "duplicate of --blok-board-item-default-fill"
+ },
+ "--blok-modal-underlay-fill": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-beige-banner-fill": {
+  "tier": "playground",
+  "why": "not needed: app banners"
+ },
+ "--blok-dark-banner-fill": {
+  "tier": "playground",
+  "why": "not needed: app banners"
+ },
+ "--blok-keyboard-done-bar-fill": {
+  "tier": "playground",
+  "why": "not needed: native mobile app"
+ },
+ "--blok-keyboard-action-bar-fill": {
+  "tier": "playground",
+  "why": "not needed: native mobile app"
+ },
+ "--blok-ui-user-avatar-inner-outline": {
+  "tier": "blok",
+  "why": "needed now: avatars / presence"
+ },
+ "--blok-ui-user-avatar-idle-outline": {
+  "tier": "blok",
+  "why": "needed now: avatars / presence"
+ },
+ "--blok-suspended-ui-user-avatar-fill": {
+  "tier": "blok",
+  "why": "maybe: avatars"
+ },
+ "--blok-code-block-fill": {
+  "tier": "blok",
+  "why": "needed now: code block"
+ },
+ "--blok-code-sticky-block-fill": {
+  "tier": "blok",
+  "why": "maybe: code block"
+ },
+ "--blok-table-header-row-column-fill": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-embed-placeholder-fill": {
+  "tier": "blok",
+  "why": "maybe: embeds"
+ },
+ "--blok-token-input-menu-item-fill": {
+  "tier": "blok",
+  "why": "needed now: database select/status editor"
+ },
+ "--blok-hovered-discussion-fill": {
+  "tier": "blok",
+  "why": "planned: comments & discussions"
+ },
+ "--blok-hovered-margin-discussion-fill": {
+  "tier": "blok",
+  "why": "planned: comments & discussions"
+ },
+ "--blok-selected-margin-discussion-fill": {
+  "tier": "blok",
+  "why": "planned: comments & discussions"
+ },
+ "--blok-button-hover-fill": {
+  "tier": "blok",
+  "why": "needed now: buttons"
+ },
+ "--blok-table-row-hover-fill": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-outline-button-hover-fill": {
+  "tier": "blok",
+  "why": "maybe: buttons"
+ },
+ "--blok-outline-button-pressed-fill": {
+  "tier": "blok",
+  "why": "maybe: buttons"
+ },
+ "--blok-button-pressed-fill": {
+  "tier": "blok",
+  "why": "maybe: buttons"
+ },
+ "--blok-button-pressed-fill-light": {
+  "tier": "blok",
+  "why": "maybe: buttons"
+ },
+ "--blok-card-hover-fill": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-card-pressed-fill": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-blue-button-hover-fill": {
+  "tier": "blok",
+  "why": "needed now: buttons"
+ },
+ "--blok-blue-button-pressed-fill": {
+  "tier": "blok",
+  "why": "needed now: buttons"
+ },
+ "--blok-white": {
+  "tier": "blok",
+  "why": "maybe: core"
+ },
+ "--blok-white-button-fill": {
+  "tier": "blok",
+  "why": "maybe: buttons"
+ },
+ "--blok-assistant-corner-button-fill": {
+  "tier": "blok",
+  "why": "maybe: Ask AI / assistant"
+ },
+ "--blok-assistant-corner-button-fill-hover": {
+  "tier": "blok",
+  "why": "maybe: Ask AI / assistant"
+ },
+ "--blok-assistant-corner-button-fill-pressed": {
+  "tier": "blok",
+  "why": "maybe: Ask AI / assistant"
+ },
+ "--blok-light-gray-button-hover-fill": {
+  "tier": "blok",
+  "why": "maybe: buttons"
+ },
+ "--blok-light-gray-button-pressed-fill": {
+  "tier": "blok",
+  "why": "maybe: buttons"
+ },
+ "--blok-button-group-fill": {
+  "tier": "blok",
+  "why": "maybe: buttons"
+ },
+ "--blok-white-button-hover-fill": {
+  "tier": "blok",
+  "why": "maybe: buttons"
+ },
+ "--blok-white-button-pressed-fill": {
+  "tier": "blok",
+  "why": "maybe: buttons"
+ },
+ "--blok-timeline-fill": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-peek-timeline-fill": {
+  "tier": "blok",
+  "why": "maybe: database side peek"
+ },
+ "--blok-timeline-darker-fill": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-topbar-favorite": {
+  "tier": "playground",
+  "why": "not needed: app top bar"
+ },
+ "--blok-home-empty-state-preview-join-button-fill": {
+  "tier": "playground",
+  "why": "not needed: home"
+ },
+ "--blok-home-empty-state-preview-calendar-indicator": {
+  "tier": "playground",
+  "why": "not needed: home"
+ },
+ "--blok-home-scroll-button-fill-base": {
+  "tier": "dropped",
+  "why": "duplicate of --blok-popover-fill"
+ },
+ "--blok-home-scroll-button-fill-pressed": {
+  "tier": "playground",
+  "why": "not needed: home"
+ },
+ "--blok-home-tile-fill": {
+  "tier": "playground",
+  "why": "not needed: home"
+ },
+ "--blok-home-cards-cover-photo-base": {
+  "tier": "playground",
+  "why": "not needed: home"
+ },
+ "--blok-home-cards-fill-base": {
+  "tier": "playground",
+  "why": "not needed: home"
+ },
+ "--blok-home-cards-fill-hovered": {
+  "tier": "playground",
+  "why": "not needed: home"
+ },
+ "--blok-home-cards-fill-pressed": {
+  "tier": "playground",
+  "why": "not needed: home"
+ },
+ "--blok-home-cards-template-card-fill-base": {
+  "tier": "playground",
+  "why": "not needed: home"
+ },
+ "--blok-home-cards-template-card-fill-hovered": {
+  "tier": "playground",
+  "why": "not needed: home"
+ },
+ "--blok-home-cards-template-card-fill-pressed": {
+  "tier": "playground",
+  "why": "not needed: home"
+ },
+ "--blok-personal-home-fill-phone": {
+  "tier": "playground",
+  "why": "not needed: home"
+ },
+ "--blok-sites-page-preview-windows-chrome-bar": {
+  "tier": "playground",
+  "why": "not needed: sites / publishing"
+ },
+ "--blok-seo-preview-title": {
+  "tier": "playground",
+  "why": "not needed: sites / publishing"
+ },
+ "--blok-sites-builder-fill": {
+  "tier": "playground",
+  "why": "not needed: sites / publishing"
+ },
+ "--blok-sites-instruction-step": {
+  "tier": "playground",
+  "why": "not needed: sites / publishing"
+ },
+ "--blok-select-light-gray-30": {
+  "tier": "playground",
+  "why": "not needed: settings"
+ },
+ "--blok-select-light-gray-50": {
+  "tier": "playground",
+  "why": "not needed: settings"
+ },
+ "--blok-select-light-gray-100": {
+  "tier": "playground",
+  "why": "not needed: settings"
+ },
+ "--blok-select-light-gray-200": {
+  "tier": "playground",
+  "why": "not needed: settings"
+ },
+ "--blok-select-light-gray-300": {
+  "tier": "playground",
+  "why": "not needed: settings"
+ },
+ "--blok-select-light-gray-400": {
+  "tier": "playground",
+  "why": "not needed: settings"
+ },
+ "--blok-select-light-gray-500": {
+  "tier": "playground",
+  "why": "not needed: settings"
+ },
+ "--blok-select-light-gray-700": {
+  "tier": "playground",
+  "why": "not needed: settings"
+ },
+ "--blok-equation-temporary-placeholder-fill": {
+  "tier": "blok",
+  "why": "maybe: equations"
+ },
+ "--blok-find-highlight-match-selected-fill": {
+  "tier": "blok",
+  "why": "needed now: find in page"
+ },
+ "--blok-find-highlight-match-unselected-fill": {
+  "tier": "blok",
+  "why": "needed now: find in page"
+ },
+ "--blok-marketplace-star-default": {
+  "tier": "playground",
+  "why": "not needed: marketplace"
+ },
+ "--blok-marketplace-star-selected": {
+  "tier": "playground",
+  "why": "not needed: marketplace"
+ },
+ "--blok-pill-yellow-fill": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-blue-fill": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-red-fill": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-white-fill": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-yellow-line": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-blue-line": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-red-line": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-white-line": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-yellow-icon": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-blue-icon": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-red-icon": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-white-icon": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-yellow-outline": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-blue-outline": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-red-outline": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-white-outline": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-yellow-fill-hover": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-blue-fill-hover": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-red-fill-hover": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-white-fill-hover": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-yellow-line-hover": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-blue-line-hover": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-red-line-hover": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-white-line-hover": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-yellow-text-hover": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-blue-text-hover": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-red-text-hover": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-white-text-hover": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-yellow-fill-pressed": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-blue-fill-pressed": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-red-fill-pressed": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-white-fill-pressed": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-yellow-line-pressed": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-blue-line-pressed": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-red-line-pressed": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-white-line-pressed": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-yellow-fill-selected": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-blue-fill-selected": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-red-fill-selected": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-white-fill-selected": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-yellow-line-selected": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-blue-line-selected": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-red-line-selected": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-white-line-selected": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-yellow-fill-selected-hover": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-blue-fill-selected-hover": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-red-fill-selected-hover": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-white-fill-selected-hover": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-yellow-line-selected-hover": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-blue-line-selected-hover": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-red-line-selected-hover": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-white-line-selected-hover": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-yellow-fill-selected-pressed": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-blue-fill-selected-pressed": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-red-fill-selected-pressed": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-white-fill-selected-pressed": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-yellow-line-selected-pressed": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-blue-line-selected-pressed": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-red-line-selected-pressed": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-pill-white-line-selected-pressed": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-topic-red-text-hover": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-topic-yellow-text-hover": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-topic-blue-text-hover": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-topic-white-text-hover": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-topic-red-text-pressed": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-topic-yellow-text-pressed": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-topic-blue-text-pressed": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-topic-white-text-pressed": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-topic-red-text-dropdown-view-all": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-topic-yellow-text-dropdown-view-all": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-topic-blue-text-dropdown-view-all": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-topic-white-text-dropdown-view-all": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-editorial-illustration-red": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-editorial-illustration-yellow": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-editorial-illustration-blue": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-editorial-illustration-white": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-editorial-red-icon": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-editorial-yellow-icon": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-editorial-blue-icon": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-editorial-white-icon": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-editorial-red-line": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-editorial-yellow-line": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-editorial-blue-line": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-editorial-white-line": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-editorial-red-line-hover": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-editorial-yellow-line-hover": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-editorial-blue-line-hover": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-editorial-white-line-hover": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-editorial-red-line-pressed": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-editorial-yellow-line-pressed": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-editorial-blue-line-pressed": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-editorial-white-line-pressed": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-editorial-red-fill": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-editorial-yellow-fill": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-editorial-blue-fill": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-editorial-white-fill": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-editorial-red-fill-hover": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-editorial-yellow-fill-hover": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-editorial-blue-fill-hover": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-editorial-white-fill-hover": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-editorial-red-fill-pressed": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-editorial-yellow-fill-pressed": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-editorial-blue-fill-pressed": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-editorial-white-fill-pressed": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-editorial-red-illustration": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-editorial-yellow-illustration": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-editorial-blue-illustration": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-marketplace-editorial-white-illustration": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-creator-profile-in-review-text": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-creator-profile-in-review-hover-text": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-creator-profile-in-review-fill": {
+  "tier": "playground",
+  "why": "not needed: marketplace / templates"
+ },
+ "--blok-shadow-color": {
+  "tier": "blok",
+  "why": "maybe: shadows"
+ },
+ "--blok-bottom-action-bar-shadow": {
+  "tier": "playground",
+  "why": "not needed: native mobile app"
+ },
+ "--blok-button-box-shadow": {
+  "tier": "blok",
+  "why": "maybe: buttons"
+ },
+ "--blok-avatar-box-shadow": {
+  "tier": "blok",
+  "why": "maybe: avatars"
+ },
+ "--blok-button-blue-focus-ring": {
+  "tier": "blok",
+  "why": "needed now: focus rings"
+ },
+ "--blok-input-red-focus-ring": {
+  "tier": "blok",
+  "why": "needed now: field validation"
+ },
+ "--blok-input-blue-focus-ring": {
+  "tier": "blok",
+  "why": "needed now: focus rings"
+ },
+ "--blok-topbar-android-shadow": {
+  "tier": "playground",
+  "why": "not needed: native mobile app"
+ },
+ "--blok-topbar-android-shadow-collapsed": {
+  "tier": "playground",
+  "why": "not needed: native mobile app"
+ },
+ "--blok-home-scroll-button-shadow": {
+  "tier": "playground",
+  "why": "not needed: home"
+ },
+ "--blok-home-shadow-card-base": {
+  "tier": "playground",
+  "why": "not needed: home"
+ },
+ "--blok-home-shadow-card-hovered": {
+  "tier": "playground",
+  "why": "not needed: home"
+ },
+ "--blok-home-shadow-template-card-base": {
+  "tier": "playground",
+  "why": "not needed: home"
+ },
+ "--blok-home-shadow-template-card-hovered": {
+  "tier": "playground",
+  "why": "not needed: home"
+ },
+ "--blok-focused-shadow": {
+  "tier": "blok",
+  "why": "maybe: focus rings"
+ },
+ "--blok-shadow-sm-thicker-outline": {
+  "tier": "blok",
+  "why": "maybe: shadows"
+ },
+ "--blok-shadow-md-primary-outline": {
+  "tier": "blok",
+  "why": "maybe: shadows"
+ },
+ "--blok-shadow-md-thicker-outline": {
+  "tier": "blok",
+  "why": "maybe: shadows"
+ },
+ "--blok-shadow-outline-md": {
+  "tier": "blok",
+  "why": "needed now: tooltips / cards"
+ },
+ "--blok-shadow-outline-sm": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-shadow-outline-lg": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-shadow-outline-diffuse": {
+  "tier": "blok",
+  "why": "maybe: shadows"
+ },
+ "--blok-shadow-outline-scrim": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-shadow-base-lg": {
+  "tier": "blok",
+  "why": "maybe: shadows"
+ },
+ "--blok-shadow-base-md": {
+  "tier": "blok",
+  "why": "maybe: shadows"
+ },
+ "--blok-shadow-base-sm": {
+  "tier": "blok",
+  "why": "maybe: shadows"
+ },
+ "--blok-shadow-base-scrim": {
+  "tier": "blok",
+  "why": "maybe: shadows"
+ },
+ "--blok-shadow-base-diffuse": {
+  "tier": "blok",
+  "why": "maybe: shadows"
+ },
+ "--blok-ai-chat-button-unselected": {
+  "tier": "playground",
+  "why": "not needed: AI chat app"
+ },
+ "--blok-ai-chat-button-unselected-hover": {
+  "tier": "playground",
+  "why": "not needed: AI chat app"
+ },
+ "--blok-ai-chat-button-selected": {
+  "tier": "playground",
+  "why": "not needed: AI chat app"
+ },
+ "--blok-ai-chat-button-selected-hover": {
+  "tier": "playground",
+  "why": "not needed: AI chat app"
+ },
+ "--blok-ai-chat-button-pressed": {
+  "tier": "playground",
+  "why": "not needed: AI chat app"
+ },
+ "--blok-state-hover": {
+  "tier": "blok",
+  "why": "maybe: hover/press"
+ },
+ "--blok-state-pressed": {
+  "tier": "blok",
+  "why": "maybe: hover/press"
+ },
+ "--blok-glass-page": {
+  "tier": "playground",
+  "why": "not needed: app glass surfaces"
+ },
+ "--blok-glass-wash": {
+  "tier": "playground",
+  "why": "not needed: app glass surfaces"
+ },
+ "--blok-popup-overlay-fill": {
+  "tier": "blok",
+  "why": "maybe: modals / backdrops"
+ },
+ "--blok-frozen-column-divider-shadow-fill-filtered": {
+  "tier": "blok",
+  "why": "needed now: database table frozen columns"
+ },
+ "--blok-frozen-column-divider-shadow-fill": {
+  "tier": "blok",
+  "why": "needed now: database table frozen columns"
+ },
+ "--blok-switcher-button-teack-bg": {
+  "tier": "blok",
+  "why": "needed now: switches"
+ },
+ "--blok-switcher-toggle-desktop-track-bg": {
+  "tier": "blok",
+  "why": "maybe: switches"
+ },
+ "--blok-switcher-toggle-desktop-track-bg-variant": {
+  "tier": "blok",
+  "why": "needed now: switches"
+ },
+ "--blok-embed-block-resizer-inner-bg": {
+  "tier": "blok",
+  "why": "used by Blok"
+ },
+ "--blok-calendar-event-hover-fill": {
+  "tier": "blok",
+  "why": "maybe: database calendar view"
+ }
+}

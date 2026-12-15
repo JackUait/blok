@@ -130,7 +130,8 @@ describe('Color token use law: every color token says when to use it', () => {
     const names = readManifestNames();
     const uses = Object.keys(readUses());
 
-    expect(names.length).toBeGreaterThan(700);
+    // 615: the 420 tokens in Blok plus the 195 kept only on the playground page.
+    expect(names.length).toBe(615);
     expect(names.filter((name) => !uses.includes(name)), 'tokens with no use').toEqual([]);
     expect(uses.filter((name) => !names.includes(name)), 'uses for unknown tokens').toEqual([]);
   });

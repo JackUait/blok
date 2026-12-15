@@ -11,6 +11,8 @@ export interface DesignToken {
   notion: string;
   group: string;
   class: string;
+  /** `blok`: in Blok's CSS. `playground`: kept only on this page to come back to. */
+  tier: 'blok' | 'playground';
   light: string | null;
   dark: string | null;
   hcLight: string | null;
@@ -129,6 +131,9 @@ const tokenRow = (token: DesignToken, looks: Record<ThemeKey, ThemeLook>): HTMLE
   if (typeof token.use === 'string' && token.use !== '') {
     about.append(el('p', 'cg-row__use', token.use));
   }
+  if (token.tier === 'playground') {
+    about.append(el('div', 'cg-row__meta cg-row__tier', 'Not in Blok CSS: kept here to come back to'));
+  }
   if (token.mappedBlok.length > 0) {
     const used = el('div', 'cg-row__meta cg-row__blok', `Blok (${token.mappedBlok.length}): ${token.mappedBlok.join(', ')}`);
 
@@ -228,6 +233,7 @@ export const renderColorGallery = ({ container, tokens, ramps }: { container: HT
   const search = el('input', 'cg-field');
   const groupPick = el('select', 'cg-field');
   const usePick = el('select', 'cg-field');
+  const wherePick = el('select', 'cg-field');
   const count = el('span', 'cg-count');
 
   search.type = 'search';
@@ -237,6 +243,8 @@ export const renderColorGallery = ({ container, tokens, ramps }: { container: HT
   groupPick.append(new Option('All groups', ''), ...groups.map((group) => new Option(group, group)));
   usePick.setAttribute('aria-label', 'Use');
   usePick.append(new Option('Any use', ''), new Option('Used in Blok', 'used'), new Option('No use yet', 'unused'));
+  wherePick.setAttribute('aria-label', 'Where');
+  wherePick.append(new Option('In Blok and here', ''), new Option('In Blok CSS', 'blok'), new Option('Only on this page', 'playground'));
 
   const controls = el('div', 'cg-controls');
   const head = el('div', 'cg-columns');
@@ -245,7 +253,7 @@ export const renderColorGallery = ({ container, tokens, ramps }: { container: HT
   head.setAttribute('data-color-columns', '');
   head.append(el('span', undefined, 'Token'), ...THEMES.map(({ label }) => el('span', 'cg-columns__theme', label)));
   // The theme names ride in the pinned bar so they stay over the columns while scrolling.
-  controls.append(search, groupPick, usePick, count, head);
+  controls.append(search, groupPick, usePick, wherePick, count, head);
   root.append(
     el('h1', 'cg-heading', 'Colors'),
     el('p', 'cg-text', 'Every color token, in light, dark and both high-contrast themes. Swatches come from scripts/design-tokens.json, each drawn on its theme\'s page color. A checkered swatch is see-through.'),
@@ -280,9 +288,11 @@ export const renderColorGallery = ({ container, tokens, ramps }: { container: HT
     const query = search.value.trim().toLowerCase();
     const group = groupPick.value;
     const use = usePick.value;
+    const where = wherePick.value;
     const matches = (token: DesignToken, text: string): boolean => (query === '' || text.includes(query))
       && (group === '' || token.group === group)
-      && (use === '' || (use === 'used') === (token.mappedBlok.length > 0));
+      && (use === '' || (use === 'used') === (token.mappedBlok.length > 0))
+      && (where === '' || token.tier === where);
     const shown = entries.filter(({ token, row, text }) => {
       const match = matches(token, text);
 
@@ -300,6 +310,7 @@ export const renderColorGallery = ({ container, tokens, ramps }: { container: HT
   search.addEventListener('input', apply);
   groupPick.addEventListener('change', apply);
   usePick.addEventListener('change', apply);
+  wherePick.addEventListener('change', apply);
   apply();
   container.append(root);
 };

@@ -215,7 +215,7 @@ describe("API_SECTIONS", () => {
       expect(example).toContain("--blok-checklist-padding-start");
       expect(example).toContain("--blok-list-gap");
       expect(example).toContain("--blok-block-indent-step");
-      expect(example).toContain("--blok-search-input-placeholder");
+      expect(example).toContain("--blok-text-off-overlay");
       expect(example).toContain("--blok-heading-1-font-size");
       expect(example).toContain("--blok-heading-font-weight");
       expect(example).toContain("--blok-heading-margin-top");
@@ -223,23 +223,23 @@ describe("API_SECTIONS", () => {
       expect(example).toContain("--blok-embed-margin-top");
     });
 
-    it("documents the surface background tokens so hosts never overload --blok-bg-light to reach the skeleton surface", () => {
+    it("documents the media surface tokens a host can set today", () => {
       const stylesSection = API_SECTIONS.find((s) => s.id === "styles-api");
       expect(stylesSection).toBeDefined();
 
-      // A consumer audit found a host overloading --blok-bg-light purely
-      // because it cascades into the (then-undocumented) --blok-bg-tertiary
-      // skeleton/upload-placeholder surface. The surface family must be
-      // documented so hosts set the specific token instead.
+      // Hosts must set the token that paints the part, not a broad one.
+      // The old surface names are gone, so naming them would do nothing.
       const example = stylesSection!.example ?? "";
-      expect(example).toContain("--blok-bg-light");
-      expect(example).toContain("--blok-bg-secondary");
-      expect(example).toContain("--blok-border-secondary");
-      expect(example).toContain("--blok-bg-tertiary");
+      expect(example).toContain("--blok-embed-placeholder-fill");
 
       const description = stylesSection!.description ?? "";
-      expect(description).toContain("--blok-bg-tertiary");
-      expect(description).toContain("--blok-bg-light");
+      expect(description).toContain("--blok-embed-placeholder-fill");
+      expect(description).toContain("--blok-fill-strong");
+
+      for (const removed of ["--blok-bg-light", "--blok-bg-secondary", "--blok-bg-tertiary", "--blok-border-secondary"]) {
+        expect(example).not.toContain(removed);
+        expect(description).not.toContain(removed);
+      }
     });
 
     it("documents that palette-backed color tokens are shadowed when set on an ancestor container (runtime-verified against the built bundle)", () => {
@@ -350,7 +350,7 @@ describe("API_SECTIONS", () => {
       const description = stylesSection!.description ?? "";
       expect(description).toContain("style.nativeSelection");
       expect(description).toContain("data-blok-native-selection");
-      expect(description).toContain("--blok-selection-inline");
+      expect(description).toContain("--blok-blue-fill-text-selection-overlay");
 
       const example = stylesSection!.example ?? "";
       expect(example).toContain("nativeSelection: true");

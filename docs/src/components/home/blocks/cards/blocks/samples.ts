@@ -111,7 +111,7 @@ const table = (): SampleBlock[] => {
 
     cells.push({ id, type: 'paragraph', parent: 't', data: { text } });
 
-    return { blocks: [id], ...(color === undefined ? {} : { color: `var(--blok-color-${color}-bg)` }) };
+    return { blocks: [id], ...(color === undefined ? {} : { color: `var(--blok-${color}-fill-soft-overlay)` }) };
   };
   const grid = [
     [cell('<b>Team</b>'), cell('<b>Week 1</b>'), cell('<b>Week 2</b>'), cell('<b>Week 3</b>')],
@@ -148,7 +148,7 @@ const PEAKS = [0.03,0.06,0.11,0.14,0.17,0.19,0.22,0.21,0.2,0.25,0.28,0.29,0.24,0
 /** A small real document for every block the card lists, by tool key. */
 export const SAMPLES: Record<string, () => SampleBlock[]> = {
   paragraph: () => [
-    p('p', 'The plan for <b>Atlas 2.0</b>: <mark style="background-color: var(--blok-color-blue-bg)">new onboarding</mark> first, then <mark style="color: var(--blok-color-red-text); background-color: transparent">offline mode</mark>. Type <code>/</code> to add anything else.'),
+    p('p', 'The plan for <b>Atlas 2.0</b>: <mark style="background-color: var(--blok-blue-fill-soft-overlay)">new onboarding</mark> first, then <mark style="color: var(--blok-red-text-soft); background-color: transparent">offline mode</mark>. Type <code>/</code> to add anything else.'),
   ],
   header: () => [
     { id: 'h1', type: 'header', data: { text: 'Spring launch', level: 1 } },

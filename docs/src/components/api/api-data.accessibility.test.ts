@@ -62,7 +62,7 @@ describe("accessibility guide", () => {
   });
 
   it("names the focus ring token and the keyboard owner attribute", () => {
-    expect(body("focus")).toContain("`--blok-focus-ring`");
+    expect(body("focus")).toContain("`--blok-blue-line-focus`");
     expect(body("customTools")).toContain("`data-blok-keyboard-owner`");
   });
 

@@ -58,7 +58,7 @@ html[data-theme="dark"] .bx-sheet { --bx-line: #30302e; --bx-2: #a3a29c; --bx-h:
 .bx-hold.open { transition: clip-path .55s cubic-bezier(.22,1,.36,1), opacity .12s; }
 .bx-hold [data-blok-interface] { --blok-editor-gutter-start: 62px; --blok-editor-gutter-end: 30px; }
 .bx-hold [data-blok-testid="plus-button"], .bx-hold [data-blok-bottom-zone] { display: none !important; }
-.bx-hold [data-blok-selected="true"] [data-blok-spacer] { outline: 1px dashed var(--blok-color-accent); }
+.bx-hold [data-blok-selected="true"] [data-blok-spacer] { outline: 1px dashed var(--blok-blue-line-accent); }
 .bx-hold [data-blok-selected="true"] :is([data-blok-spacer-grip], [data-blok-spacer-readout]) { opacity: 1; }
 /* Editors that are built but not on the stage wait here, laid out and unseen. */
 .bx-lot { position: fixed; left: 0; top: 0; width: 700px; height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }

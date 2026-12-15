@@ -114,6 +114,7 @@
 @import './color-theme.css';
 
 @import './checklist.css';
+@import './todo-box.css';
 
 /*
   The default border color has changed to `currentcolor` in Tailwind CSS v4,

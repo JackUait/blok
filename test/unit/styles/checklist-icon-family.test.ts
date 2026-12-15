@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import postcss from 'postcss';
 
-import { IconCheck20 } from '../../../src/components/icons';
+import { IconCheck16 } from '../../../src/components/icons';
 
 const css = postcss.parse(readFileSync(resolve(__dirname, '../../../src/styles/checklist.css'), 'utf8'));
 const checkedSelector = '[data-blok-interface] [data-list-style="checklist"] input[type="checkbox"]:checked';
@@ -51,7 +51,7 @@ const commandsOf = (path: SVGPathElement): { command: string; values: number[] }
     values: (match[2].match(/-?(?:\d*\.)?\d+/g) ?? []).map(Number),
   }));
 
-describe('checklist micro check in the Blok Line family', () => {
+describe('checklist check in the Blok Line family', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -60,7 +60,8 @@ describe('checklist micro check in the Blok Line family', () => {
     vi.restoreAllMocks();
   });
 
-  it('uses the half-scale IconCheck20 skeleton with a deliberate double-weight micro stroke', () => {
+  // The box is 16px (Notion), so it takes the 16 drawing at its own size, never a scaled 20.
+  it('draws IconCheck16 at its own size over the whole 16px box', () => {
     const dataUrl = checkedValue('background-image').match(/data:image\/svg\+xml,([^"]+)/)?.[1];
 
     if (dataUrl === undefined) {
@@ -69,20 +70,17 @@ describe('checklist micro check in the Blok Line family', () => {
 
     const microSvg = svgOf(decodeURIComponent(dataUrl));
     const microPath = pathOf(microSvg);
-    const standardPath = pathOf(svgOf(IconCheck20));
-    const scale = 10 / 20;
+    const standardPath = pathOf(svgOf(IconCheck16));
 
-    expect(commandsOf(microPath)).toStrictEqual(commandsOf(standardPath).map(({ command, values }) => ({
-      command,
-      values: values.map(value => value * scale),
-    })));
-    expect(Number(microPath.getAttribute('stroke-width'))).toBe(Number(standardPath.getAttribute('stroke-width')) * scale * 2);
-    expect(microSvg.getAttribute('viewBox')).toBe('0 0 10 10');
+    expect(commandsOf(microPath)).toStrictEqual(commandsOf(standardPath));
+    expect(microPath.getAttribute('stroke-width')).toBe(standardPath.getAttribute('stroke-width'));
+    expect(microSvg.getAttribute('viewBox')).toBe('0 0 16 16');
     expect(microPath.getAttribute('stroke')).toBe('white');
     expect(microPath.getAttribute('stroke-linecap')).toBe('round');
     expect(microPath.getAttribute('stroke-linejoin')).toBe('round');
     expect(microPath.getAttribute('fill')).toBe('none');
-    expect(checkedValue('background-size')).toBe('10px 10px');
+    expect(checkedValue('background-size')).toBe('16px 16px');
+    expect(checkedValue('background-origin')).toBe('border-box');
     expect(checkedValue('background-color')).toBe('var(--blok-active-icon)');
     expect(checkedValue('border-color')).toBe('var(--blok-active-icon)');
   });

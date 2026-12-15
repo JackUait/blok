@@ -21,9 +21,10 @@
   border-color: var(--blok-active-icon);
   box-shadow: none;
   animation: blok-checkbox-pop 280ms linear;
-  /* IconCheck20 at 1/2 scale; double the scaled stroke to keep the 10px tick readable. */
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 10 10' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1.75 5.25l2 2 4.5-4.5' stroke='white' stroke-width='1.25' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E");
-  background-size: 10px 10px;
+  /* IconCheck16 at its own size over the whole 16px box, border included. */
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M2.5 8.25 6 11.75l7.5-7.5' stroke='white' stroke-width='1.25' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E");
+  background-origin: border-box;
+  background-size: 16px 16px;
   background-position: center;
   background-repeat: no-repeat;
 }

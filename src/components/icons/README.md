@@ -217,7 +217,7 @@ together:
   and `PAGE_LOCK_ICON` equals `IconLock20`. The Go server embeds them, so rebuild
   its runtime bundle and the documents fixture after a change.
 - `src/styles/field.css` draws `IconSearch20` as a mask; `src/styles/checklist.css`
-  draws `IconCheck20` at half size.
+  draws `IconCheck16` at its own size.
 - `src/components/utils/volume-icon.ts` rebuilds the two wave arcs of
   `IconPlayerVolume20`; keep them as two absolute arcs.
 - `src/components/modules/assistant/skill-icons.ts` names each shape of the

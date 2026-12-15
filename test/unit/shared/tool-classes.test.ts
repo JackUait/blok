@@ -183,10 +183,11 @@ describe('shared tool classes', () => {
     it('centres the checkbox with a formula, not an offset tuned for one font size', () => {
       const topMargin = LIST_CHECKBOX_CLASSES.find(cls => cls.startsWith('mt-'));
 
-      expect(topMargin).toBe('mt-[calc((1.5em_-_1.25rem)/2)]');
-      /** 1.5em is the content cell's line box; 1.25rem is the checkbox's own h-5. */
+      expect(topMargin).toBe('mt-[calc((1.5em_-_1rem)/2)]');
+      /** 1.5em is the content cell's line box; 1rem is the checkbox's own h-4 (Notion's 16px box). */
       expect(LIST_CHECKLIST_CONTENT_CLASSES).toContain('leading-[1.5]');
-      expect(LIST_CHECKBOX_CLASSES).toContain('h-5');
+      expect(LIST_CHECKBOX_CLASSES).toContain('h-4');
+      expect(LIST_CHECKBOX_CLASSES).toContain('w-4');
     });
 
     it('is the single source for the tool indent constants', async () => {

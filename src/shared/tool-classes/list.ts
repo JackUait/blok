@@ -88,20 +88,24 @@ export const LIST_CHECKED_CLASSES: readonly string[] = ['line-through', 'opacity
 /**
  * A checklist item's checkbox.
  *
- * The top margin CENTRES the fixed 20px (`h-5` = 1.25rem) box on the first line
+ * The box is 16px, as in Notion. It sits 4px in from the text edge: the row
+ * starts 2px before that edge, then `ps-0.5` and `ms-1`.
+ *
+ * The top margin CENTRES the fixed 16px (`h-4` = 1rem) box on the first line
  * box of the item's text, whose height is `1.5em` ({@link
  * LIST_CHECKLIST_CONTENT_CLASSES}). It must stay a formula: a hardcoded offset
  * only centres at one font size, and the row's font size is host-settable —
  * the list tool's `itemSize` config writes it inline on this very row, and any
  * ambient font-size the editor inherits changes it too. At 16px the formula
- * still resolves to the historical 2px.
+ * resolves to 4px.
  */
 export const LIST_CHECKBOX_CLASSES: readonly string[] = [
-  'mt-[calc((1.5em_-_1.25rem)/2)]',
-  'w-5',
-  // 20 + 10: the text starts 30px in, like every list item's in Notion.
+  'mt-[calc((1.5em_-_1rem)/2)]',
+  'ms-1',
+  'w-4',
+  // 2 + 4 + 16 + 10 from the row: the text starts 30px in, like every list item's in Notion.
   'me-2.5',
-  'h-5',
+  'h-4',
   'cursor-pointer',
   'accent-current',
 ];

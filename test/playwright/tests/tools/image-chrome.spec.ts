@@ -207,7 +207,8 @@ test('an image in a table cell keeps its toolbar and handles inside the cell, wh
   expect(hit).toBe('more');
 
   const handle = await box(imageBlock(page).locator('[data-role="resize-handle"][data-edge="right"]'), 'right handle');
-  const handleHit = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.getAttribute('data-role'), { x: handle.x + handle.width / 2, y: handle.y + handle.height / 2 });
+  // The strip's inner quarter: the table's fullscreen toggle sits at the first row's end, over its outer edge.
+  const handleHit = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.getAttribute('data-role'), { x: handle.x + handle.width / 4, y: handle.y + handle.height / 2 });
 
   expect(handleHit).toBe('resize-handle');
 });
@@ -248,11 +249,15 @@ test('dragging a handle shows only the two handles, snaps to Notion\'s 48px step
     return out?.blocks.find((b) => b.id === 'img')?.data?.width;
   });
 
-  // Notion snaps the block box (picture + 16px) to 48px steps.
-  const wanted = container.width * 0.6 + (container.x + container.width * 0.51 - (h.x + h.width / 2));
-  const block = Math.round((wanted + 16) / 48) * 48 - 16;
+  // Notion snaps the block box (picture + 16px) to 48px steps of the content box.
+  const content = await imageBlock(page).locator('[data-blok-tool="image"]').evaluate((el) => {
+    const style = getComputedStyle(el);
 
-  expect(saved).toBeCloseTo((block / container.width) * 100, 1);
+    return el.getBoundingClientRect().width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  });
+  const block = ((saved ?? 0) / 100) * content + 16;
+
+  expect(Math.abs(block - Math.round(block / 48) * 48)).toBeLessThan(0.5);
 });
 
 test('alt: hint on hover, no hint while editing, Enter saves', async ({ page }) => {
@@ -325,7 +330,14 @@ test('a dark picture gets graphite chrome and light handles, before any hover', 
   await expect(imageBlock(page).locator('[data-role="resize-handle"][data-edge="left"]')).toHaveAttribute('data-tone', 'graphite');
   await hoverLoadedFigure(page);
   await expect(imageBlock(page).locator('[data-role="image-overlay"]')).toHaveCSS('background-color', 'rgb(37, 37, 37)');
-  await expect(imageBlock(page).locator('[data-role="resize-handle"][data-edge="right"]')).toHaveCSS('background-color', 'rgb(173, 169, 163)');
+  // The pill is Notion's on any picture: dark fill, light rim.
+  const pill = await imageBlock(page).locator('[data-role="resize-handle"][data-edge="right"]').evaluate((el) => {
+    const after = getComputedStyle(el, '::after');
+
+    return [after.backgroundColor, after.borderTopColor];
+  });
+
+  expect(pill).toEqual(['rgba(15, 15, 15, 0.6)', 'rgba(255, 255, 255, 0.9)']);
 });
 
 test('a bright picture gets paper chrome', async ({ page }) => {

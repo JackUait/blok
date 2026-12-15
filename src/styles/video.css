@@ -164,21 +164,24 @@
 }
 
 /* ----- resize handles: the look is shared (resize-cue.css) ----- */
+/* Unlike Notion's full-height strip, the video's strip is only as tall as its pill, so it
+   never lies over a control. --blok-video-frame-h comes from controls.ts; the figure's
+   own height includes the caption. */
 [data-blok-tool="video"] [data-role="resize-handle"] {
-  /* The frame's height, from controls.ts. The figure's own includes the caption. */
   --blok-video-handle-frame: var(--blok-video-frame-h, 100%);
-  --blok-video-handle-h: min(48px, calc(var(--blok-video-handle-frame) / 2));
-  /* The strip stops above the control bar, so its ends stay clickable. */
-  height: calc(var(--blok-video-handle-frame) - var(--blok-video-keep-bottom));
-}
-/* Centred on the frame, unless a control is in the way. */
-[data-blok-tool="video"] [data-role="resize-handle"]::after {
+  --blok-video-handle-h: min(48px, calc(var(--blok-video-handle-frame) / 2), calc(var(--blok-video-handle-frame) - var(--blok-video-keep-top) - var(--blok-video-keep-bottom)));
+  /* Centred on the frame, unless a control is in the way. */
   top: clamp(
-    calc(var(--blok-video-keep-top) + var(--blok-video-handle-h) / 2),
-    calc(var(--blok-video-handle-frame) / 2),
-    calc(var(--blok-video-handle-frame) - var(--blok-video-keep-bottom) - var(--blok-video-handle-h) / 2)
+    var(--blok-video-keep-top),
+    calc(var(--blok-video-handle-frame) / 2 - var(--blok-video-handle-h) / 2),
+    calc(var(--blok-video-handle-frame) - var(--blok-video-keep-bottom) - var(--blok-video-handle-h))
   );
-  max-height: var(--blok-video-handle-h);
+  height: var(--blok-video-handle-h);
+  /* 12, not Notion's 15: the capsule's corner buttons start 12px in. */
+  width: var(--blok-space-3);
+}
+[data-blok-tool="video"] [data-role="resize-handle"]::after {
+  max-height: none;
 }
 [data-blok-tool="video"] .blok-video-inner:hover [data-role="resize-handle"],
 [data-blok-tool="video"][data-selected="true"] [data-role="resize-handle"],

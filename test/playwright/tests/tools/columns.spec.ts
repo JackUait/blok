@@ -370,7 +370,7 @@ test.describe('Columns tool', () => {
     expect(widthsReloaded[0]).toBeGreaterThan(widthsReloaded[1] + 80);
   });
 
-  test('dragging a separator can shrink a column below the old min width (no min-width restriction)', async ({ page }) => {
+  test('dragging a separator stops a column at Notion\'s 1/16 of a two-column list', async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 800 });
     await createBlok(page, {
       blocks: [
@@ -394,7 +394,7 @@ test.describe('Columns tool', () => {
     const centerY = box.y + box.height / 2;
     const startX = box.x + box.width / 2;
 
-    // Drag the separator hard left, far past where a 40px min would floor it.
+    // Drag the separator hard left, far past the floor.
     await page.mouse.move(startX, centerY);
     await page.mouse.down();
     await page.mouse.move(startX - 600, centerY, { steps: 12 });
@@ -404,8 +404,8 @@ test.describe('Columns tool', () => {
       els.map(el => el.getBoundingClientRect().width)
     );
 
-    // Left column squeezed below the old 40px floor — no min-width restriction.
-    expect(widthsAfter[0]).toBeLessThan(40);
+    // Notion: a column never goes below 1/(8 x columns) of the list.
+    expect(widthsAfter[0]).toBeCloseTo((widthsAfter[0] + widthsAfter[1]) / 16, 0);
   });
 
   test('a column with long content can still be shrunk past its min-content width', async ({ page }) => {

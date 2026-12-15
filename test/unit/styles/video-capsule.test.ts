@@ -216,23 +216,17 @@ describe('video capsule — narrow player', () => {
 describe('video — resize handles keep clear of the controls', () => {
   const HANDLE = `${T} [data-role="resize-handle"]`;
 
-  it('measures the handle against the frame, not the figure with its caption', () => {
+  it('holds the handle, as tall as its pill, between the space kept at the top and at the bottom', () => {
     const handle = block(HANDLE);
 
     expect(handle).toContain('var(--blok-video-frame-h, 100%)');
-    expect(handle).not.toMatch(/top: 50%/);
-  });
-
-  it('holds the pill between the space kept at the top and at the bottom', () => {
-    const handle = block(HANDLE);
-    const pill = block(`${HANDLE}::after`);
-
     expect(handle).toMatch(/--blok-video-handle-h: min\(48px/);
+    expect(handle).toMatch(/top: clamp\(/);
+    expect(handle).toContain('var(--blok-video-keep-top)');
     expect(handle).toContain('var(--blok-video-keep-bottom)');
-    expect(pill).toMatch(/top: clamp\(/);
-    expect(pill).toContain('var(--blok-video-keep-top)');
-    expect(pill).toContain('var(--blok-video-keep-bottom)');
-    expect(pill).toContain('max-height: var(--blok-video-handle-h)');
+    expect(handle).toContain('height: var(--blok-video-handle-h)');
+    // The corner buttons start 12px in; the strip stops there.
+    expect(handle).toContain('width: var(--blok-space-3)');
   });
 
   it('keeps the bar clear on a wide player', () => {

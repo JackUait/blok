@@ -12130,15 +12130,29 @@ export class DatabaseTool implements BlockTool {
       return;
     }
 
-    const value = this.droppedGroupValue(groupByPropId, rowId, toOptionId);
-    const changes: Record<string, PropertyValue> = { [groupByPropId]: value, ...subChange };
-
-    // Picked before the write, so the step records it and its undo picks the card again.
-    this.selectRows([rowId]);
-    this.placeRow(viewConfig, rowId, afterRowId, beforeRowId, this, {
-      write: () => this.updateRowBlock(rowId, changes),
-      sync: () => this.sync.syncUpdateRow({ rowId, properties: changes }),
+    // Several box-selected cards land together, in board order, as one undo step.
+    const carried = result.rowIds ?? [rowId];
+    const changesOf = (id: string): Record<string, PropertyValue> => ({
+      [groupByPropId]: this.droppedGroupValue(groupByPropId, id, toOptionId),
+      ...(subGroupBy !== undefined && toSubGroup !== undefined ? { [subGroupBy]: this.droppedSubGroupValue(subGroupBy, id, toSubGroup) } : {}),
     });
+    const move = (): void => {
+      carried.reduce<string | null>((after, id) => {
+        const changes = changesOf(id);
+
+        this.placeRow(viewConfig, id, after, beforeRowId, this, {
+          write: () => this.updateRowBlock(id, changes),
+          sync: () => this.sync.syncUpdateRow({ rowId: id, properties: changes }),
+        });
+
+        return id;
+      }, afterRowId);
+    };
+
+    // Picked before the write, so the step records it and its undo picks the cards again.
+    this.selectRows(carried);
+    if (carried.length > 1 && this.api.blocks.transact !== undefined) this.api.blocks.transact(move);
+    else move();
     this.rerenderView();
     this.landRow(rowId);
     if (focusCard) this.focusLandedItem(rowId);

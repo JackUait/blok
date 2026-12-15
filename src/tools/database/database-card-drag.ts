@@ -20,6 +20,8 @@ const HALF_GAP = 4;
 
 export interface CardDragResult {
   rowId: string;
+  /** Every card the drag carries, in board order, when the dragged card was one of several selected. */
+  rowIds?: string[];
   toOptionId: string;
   /** The sub-group lane dropped in, on a sub-grouped board. */
   toSubGroup?: string;
@@ -45,6 +47,10 @@ export class DatabaseCardDrag {
   private startX = 0;
   private startY = 0;
   private ghostEl: HTMLElement | null = null;
+  /** Copies of the other selected cards the drag carries, each with its offset from the dragged card. */
+  private extraGhosts: Array<{ el: HTMLElement; dx: number; dy: number }> = [];
+  /** Row ids the drag carries when several cards are selected, in board order. */
+  private carried: string[] = [];
   private sourceCard: HTMLElement | null = null;
   private ghostOffsetX = 0;
   private ghostOffsetY = 0;
@@ -107,6 +113,9 @@ export class DatabaseCardDrag {
 
     this.ghostEl?.remove();
     this.ghostEl = null;
+    this.extraGhosts.forEach(({ el }) => el.remove());
+    this.extraGhosts = [];
+    this.carried = [];
 
     this.dropLine.hide();
     this.wrapper.removeAttribute('data-blok-database-dragging');
@@ -189,6 +198,7 @@ export class DatabaseCardDrag {
 
     this.wrapper.setAttribute('data-blok-database-dragging', '');
     this.createGhost(e);
+    this.carrySelected(e);
     const follow = (): void => {
       if (this.lastPointer !== null) {
         this.updateDropIndicator(this.lastPointer);
@@ -240,13 +250,56 @@ export class DatabaseCardDrag {
     this.ghostEl = ghost;
   }
 
+  /**
+   * Notion moves every box-selected card with the dragged one: one copy each, spaced as they sat, no badge.
+   * A card that is not selected moves alone.
+   */
+  private carrySelected(e: PointerEvent): void {
+    const source = this.sourceCard;
+
+    if (source === null || !source.hasAttribute('data-blok-database-row-selected')) {
+      return;
+    }
+    const selected = Array.from(this.wrapper.querySelectorAll<HTMLElement>('[data-blok-database-card][data-blok-database-row-selected]'));
+    const ids = [...new Set(selected.map((card) => card.getAttribute('data-row-id') ?? ''))];
+
+    if (ids.length < 2) {
+      return;
+    }
+    this.carried = ids;
+    const origin = source.getBoundingClientRect();
+
+    selected.filter((card) => card !== source && card.getAttribute('data-row-id') !== this.rowId).forEach((card) => {
+      const rect = card.getBoundingClientRect();
+      const ghost = this.ghostEl?.cloneNode(false) as HTMLElement | undefined;
+
+      if (ghost === undefined) {
+        return;
+      }
+      const clone = card.cloneNode(true) as HTMLElement;
+
+      clone.removeAttribute('data-blok-database-row-selected');
+      ghost.appendChild(clone);
+      ghost.style.width = `${rect.width}px`;
+      mountGhost(card, ghost);
+      this.extraGhosts.push({ el: ghost, dx: rect.left - origin.left, dy: rect.top - origin.top });
+    });
+    this.updateGhostPosition(e);
+  }
+
   private updateGhostPosition(e: PointerEvent): void {
     if (!this.ghostEl) {
       return;
     }
+    const left = e.clientX - this.ghostOffsetX;
+    const top = e.clientY - this.ghostOffsetY;
 
-    this.ghostEl.style.left = `${e.clientX - this.ghostOffsetX}px`;
-    this.ghostEl.style.top = `${e.clientY - this.ghostOffsetY}px`;
+    this.ghostEl.style.left = `${left}px`;
+    this.ghostEl.style.top = `${top}px`;
+    this.extraGhosts.forEach(({ el, dx, dy }) => {
+      el.style.left = `${left + dx}px`;
+      el.style.top = `${top + dy}px`;
+    });
   }
 
   private updateDropIndicator(e: PointerEvent): void {
@@ -313,7 +366,7 @@ export class DatabaseCardDrag {
 
   private getDropPosition(column: HTMLElement, clientY: number): { beforeEl: Element | null } {
     const cards = Array.from(column.querySelectorAll<HTMLElement>('[data-blok-database-card]'))
-      .filter((card) => card.getAttribute('data-row-id') !== this.rowId);
+      .filter((card) => !this.isCarried(card));
 
     for (const card of cards) {
       const rect = card.getBoundingClientRect();
@@ -352,7 +405,7 @@ export class DatabaseCardDrag {
     const toOptionId = targetColumn.getAttribute('data-option-id') ?? '';
     const position = this.getDropPosition(targetColumn, e.clientY);
     const cards = Array.from(targetColumn.querySelectorAll<HTMLElement>('[data-blok-database-card]'))
-      .filter((card) => card.getAttribute('data-row-id') !== this.rowId);
+      .filter((card) => !this.isCarried(card));
 
     const beforeRowId: string | null = position.beforeEl
       ? position.beforeEl.getAttribute('data-row-id')
@@ -370,7 +423,13 @@ export class DatabaseCardDrag {
       return;
     }
 
-    this.onDrop({ rowId: this.rowId, toOptionId, ...(toSubGroup !== null ? { toSubGroup } : {}), beforeRowId, afterRowId });
+    this.onDrop({ rowId: this.rowId, ...(this.carried.length > 1 ? { rowIds: this.carried } : {}), toOptionId, ...(toSubGroup !== null ? { toSubGroup } : {}), beforeRowId, afterRowId });
+  }
+
+  private isCarried(card: HTMLElement): boolean {
+    const id = card.getAttribute('data-row-id');
+
+    return id === this.rowId || (id !== null && this.carried.includes(id));
   }
 
   private placeOf(card: HTMLElement): Omit<CardDragResult, 'rowId'> | null {

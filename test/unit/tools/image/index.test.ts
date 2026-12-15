@@ -163,6 +163,32 @@ describe('ImageTool — onPaste', () => {
     expect(rendered.getAttribute('src')).toBe('https://lh3.googleusercontent.com/abc123');
   });
 
+  it('onPaste(tag) keeps the alt text of the pasted <img>', async () => {
+    const tool = new ImageTool(createOptions());
+    tool.render();
+    const img = document.createElement('img');
+    img.setAttribute('src', 'https://lh3.googleusercontent.com/dice');
+    img.setAttribute('alt', '  Dice  ');
+    const event = new CustomEvent('paste', { detail: { data: img } }) as HTMLPasteEvent;
+    Object.defineProperty(event, 'type', { value: 'tag' });
+    tool.onPaste(event);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(tool.save().alt).toBe('Dice');
+  });
+
+  it('onPaste(tag) leaves alt unset when the pasted <img> has a blank alt', async () => {
+    const tool = new ImageTool(createOptions());
+    tool.render();
+    const img = document.createElement('img');
+    img.setAttribute('src', 'https://lh3.googleusercontent.com/blank');
+    img.setAttribute('alt', '   ');
+    const event = new CustomEvent('paste', { detail: { data: img } }) as HTMLPasteEvent;
+    Object.defineProperty(event, 'type', { value: 'tag' });
+    tool.onPaste(event);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(tool.save()).not.toHaveProperty('alt');
+  });
+
   it('onPaste(tag) forwards URL through Uploader.uploadByUrl when configured', async () => {
     const uploadByUrl = vi.fn(async (src: string) => ({ url: `https://cdn/${encodeURIComponent(src)}` }));
     const tool = new ImageTool(createOptions({}, { uploader: { uploadByUrl } }));

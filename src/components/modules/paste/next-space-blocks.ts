@@ -99,11 +99,12 @@ export function parseNextSpaceBlocks(json: string): NextSpaceParsedBlock[] | nul
    * EMITTED ancestor (null at the top). `prefix` makes the ids of blocks shown
    * through a synced reference unique: one source can be shown more than once.
    */
-  const walk = (id: string, parentId: string | null, prefix = ''): void => {
+  const walk = (id: string, parentId: string | null, prefix = '', refs: ReadonlySet<string> = new Set()): void => {
     const key = `${prefix}${id}`;
     const node = byId.get(id);
 
-    if (visited.has(key) || node === undefined) {
+    // References to shared sources can fan out exponentially; stop at a size no real copy reaches.
+    if (visited.has(key) || node === undefined || visited.size >= MAX_PASTED_NODES) {
       return;
     }
 
@@ -116,11 +117,12 @@ export function parseNextSpaceBlocks(json: string): NextSpaceParsedBlock[] | nul
       const childPrefix = node.type === SYNCED_REFERENCE ? `${key}>` : prefix;
 
       // A reference inside its own source would repeat forever.
-      if (node.type === SYNCED_REFERENCE && prefix.includes(`${id}>`)) {
+      if (node.type === SYNCED_REFERENCE && refs.has(id)) {
         return;
       }
+      const childRefs = node.type === SYNCED_REFERENCE ? new Set([...refs, id]) : refs;
 
-      (source?.subNodes ?? []).forEach((childId) => walk(childId, parentId, childPrefix));
+      (source?.subNodes ?? []).forEach((childId) => walk(childId, parentId, childPrefix, childRefs));
 
       return;
     }
@@ -162,7 +164,7 @@ export function parseNextSpaceBlocks(json: string): NextSpaceParsedBlock[] | nul
 
     const children = Array.isArray(node.subNodes) ? node.subNodes : [];
 
-    children.forEach((childId) => walk(childId, key, prefix));
+    children.forEach((childId) => walk(childId, key, prefix, refs));
   };
 
   topLevelOrder.forEach((id) => walk(id, null));
@@ -172,6 +174,9 @@ export function parseNextSpaceBlocks(json: string): NextSpaceParsedBlock[] | nul
 
 const SYNCED_BLOCK = 31;
 const SYNCED_REFERENCE = 32;
+// Far above any real copy; a larger payload is hostile or broken.
+const MAX_PASTED_NODES = 5000;
+const MAX_PASTED_CELLS = 10_000;
 
 /** The uuid a synced reference points at, or '' when it has none. */
 function refUuid(node: NextSpaceNode): string {
@@ -200,7 +205,11 @@ function parseCellRecords(parsed: Record<string, unknown>): NextSpaceParsedBlock
     return [{ id: 'cells', tool: 'paragraph', data: { text: segmentsToHtml(rows[0][0]) } }];
   }
 
-  const width = Math.max(...rows.map((row) => row.length));
+  const width = rows.reduce((max, row) => Math.max(max, row.length), 0);
+
+  if (rows.length * width > MAX_PASTED_CELLS) {
+    return null;
+  }
   const cells: NextSpaceParsedBlock[] = [];
   const content = rows.map((row, r) => Array.from({ length: width }, (_, c) => {
     const id = `cells:${r}:${c}`;

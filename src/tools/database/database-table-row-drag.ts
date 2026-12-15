@@ -26,6 +26,8 @@ export interface TableRowDragOptions {
   /** A press on ⋮⋮, before any move. */
   onPress?: (rowId: string) => void;
   onDrop: (result: TableRowDropResult) => void;
+  /** Escape during a drag: Notion also drops the row selection. */
+  onCancel?: () => void;
 }
 
 /**
@@ -38,6 +40,7 @@ export class DatabaseTableRowDrag {
   private readonly state: TableState;
   private readonly onDrop: (result: TableRowDropResult) => void;
   private readonly onPress: ((rowId: string) => void) | undefined;
+  private readonly onCancel: (() => void) | undefined;
   private press: { rowEl: HTMLElement; x: number; y: number; offsetX: number; offsetY: number } | null = null;
   private ghost: HTMLElement | null = null;
   private line: HTMLElement | null = null;
@@ -54,6 +57,7 @@ export class DatabaseTableRowDrag {
     this.state = options.state;
     this.onDrop = options.onDrop;
     this.onPress = options.onPress;
+    this.onCancel = options.onCancel;
     this.grid.addEventListener('pointerdown', this.handleDown);
   }
 
@@ -234,6 +238,7 @@ export class DatabaseTableRowDrag {
       event.preventDefault();
       event.stopPropagation();
       this.stop();
+      this.onCancel?.();
     }
   };
 

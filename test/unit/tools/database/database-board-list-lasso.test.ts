@@ -169,6 +169,17 @@ describe('board and list take a lasso', () => {
       expect(box(board)).toBeNull();
     });
 
+    // research/live-db-views-1.md, db-board-box-select-gesture: no card hover pill or hint shows under Notion's box.
+    it('marks the board while a drag box runs, so cards take no hover, and clears it after', () => {
+      const board = mount(vi.fn());
+
+      pointer('pointerdown', column(board), 270, 300);
+      pointer('pointermove', document, 250, 200);
+      expect(board.hasAttribute('data-blok-database-boxing')).toBe(true);
+      pointer('pointerup', document, 250, 200);
+      expect(board.hasAttribute('data-blok-database-boxing')).toBe(false);
+    });
+
     it('a drag box stops the text selection the drag would start', () => {
       const board = mount(vi.fn());
 

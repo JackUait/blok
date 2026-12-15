@@ -667,6 +667,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
 
           if (selection?.kind !== 'rows' || !selection.rowIds.includes(rowId)) this.grid?.selectRows([rowId]);
         },
+        onCancel: () => this.grid?.selectRows([]),
         onDrop: (result) => {
           if (this.options.view.sorts.length > 0) {
             this.handlers?.sortedRowDrop(result);

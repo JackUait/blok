@@ -137,12 +137,12 @@ for (const direction of DIRECTIONS) {
       });
 
       // Depth 2 indents by two 12px steps on the inline-start side only.
-      // The line runs 8px past the content on both ends.
+      // The line spans Notion's block box: 6px past the content on both ends (56eeb6fdd5).
       const start = direction === 'rtl' ? sides.right : sides.left;
       const end = direction === 'rtl' ? sides.left : sides.right;
 
-      expect(start).toBe(24 - 8);
-      expect(end).toBe(-8);
+      expect(start).toBe(24 - 6);
+      expect(end).toBe(-6);
     });
 
     test('the database side peek opens from the inline end', async ({ page }) => {

@@ -30882,6 +30882,110 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   background-color: var(--_blok-database-rule-bg);
 }
 
+[data-blok-popover][data-blok-popover-custom-class~='blok-database-menu']:where(:root[data-blok-theme="light"][data-blok-contrast="high"] *), [data-blok-popover][data-blok-popover-custom-class~='blok-database-menu'] [data-blok-popover]:where(:root[data-blok-theme="light"][data-blok-contrast="high"] *) {
+  --blok-item-hover-bg: rgba(33, 27, 23, 0.051);
+  --blok-item-focus-bg: rgba(32, 32, 32, 0.051);
+}
+
+[@media (prefers-contrast: more)] [data-blok-popover][data-blok-popover-custom-class~='blok-database-menu']:where(:root[data-blok-theme="light"]:not([data-blok-contrast="normal"]) *), [data-blok-popover][data-blok-popover-custom-class~='blok-database-menu'] [data-blok-popover]:where(:root[data-blok-theme="light"]:not([data-blok-contrast="normal"]) *) {
+  --blok-item-hover-bg: rgba(33, 27, 23, 0.051);
+  --blok-item-focus-bg: rgba(32, 32, 32, 0.051);
+}
+
+[@media (prefers-color-scheme: light)] [data-blok-popover][data-blok-popover-custom-class~='blok-database-menu']:where(:root:not([data-blok-theme="dark"])[data-blok-contrast="high"] *), [data-blok-popover][data-blok-popover-custom-class~='blok-database-menu'] [data-blok-popover]:where(:root:not([data-blok-theme="dark"])[data-blok-contrast="high"] *) {
+  --blok-item-hover-bg: rgba(33, 27, 23, 0.051);
+  --blok-item-focus-bg: rgba(32, 32, 32, 0.051);
+}
+
+[@media (prefers-color-scheme: light) and (prefers-contrast: more)] [data-blok-popover][data-blok-popover-custom-class~='blok-database-menu']:where(:root:not([data-blok-theme="dark"]):not([data-blok-contrast="normal"]) *), [data-blok-popover][data-blok-popover-custom-class~='blok-database-menu'] [data-blok-popover]:where(:root:not([data-blok-theme="dark"]):not([data-blok-contrast="normal"]) *) {
+  --blok-item-hover-bg: rgba(33, 27, 23, 0.051);
+  --blok-item-focus-bg: rgba(32, 32, 32, 0.051);
+}
+
+[@media (prefers-color-scheme: dark)] :root:not([data-blok-theme="light"]) [data-blok-popover][data-blok-popover-custom-class~='blok-database-menu']:where(:root[data-blok-contrast="high"] *), :root:not([data-blok-theme="light"]) [data-blok-popover][data-blok-popover-custom-class~='blok-database-menu'] [data-blok-popover]:where(:root[data-blok-contrast="high"] *) {
+  --blok-item-hover-bg: rgba(255, 255, 255, 0.055);
+  --blok-item-focus-bg: rgba(255, 255, 255, 0.055);
+}
+
+[@media (prefers-color-scheme: dark) and (prefers-contrast: more)] :root:not([data-blok-theme="light"]) [data-blok-popover][data-blok-popover-custom-class~='blok-database-menu']:where(:root:not([data-blok-contrast="normal"]) *), :root:not([data-blok-theme="light"]) [data-blok-popover][data-blok-popover-custom-class~='blok-database-menu'] [data-blok-popover]:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-item-hover-bg: rgba(255, 255, 255, 0.055);
+  --blok-item-focus-bg: rgba(255, 255, 255, 0.055);
+}
+
+[data-blok-theme="dark"] [data-blok-popover][data-blok-popover-custom-class~='blok-database-menu']:where(:root[data-blok-contrast="high"] *), [data-blok-theme="dark"] [data-blok-popover][data-blok-popover-custom-class~='blok-database-menu'] [data-blok-popover]:where(:root[data-blok-contrast="high"] *) {
+  --blok-item-hover-bg: rgba(255, 255, 255, 0.055);
+  --blok-item-focus-bg: rgba(255, 255, 255, 0.055);
+}
+
+[@media (prefers-contrast: more)] [data-blok-theme="dark"] [data-blok-popover][data-blok-popover-custom-class~='blok-database-menu']:where(:root:not([data-blok-contrast="normal"]) *), [data-blok-theme="dark"] [data-blok-popover][data-blok-popover-custom-class~='blok-database-menu'] [data-blok-popover]:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-item-hover-bg: rgba(255, 255, 255, 0.055);
+  --blok-item-focus-bg: rgba(255, 255, 255, 0.055);
+}
+
+[data-blok-popover][data-blok-popover-custom-class~='blok-database-lock-menu']:where(:root[data-blok-theme="light"][data-blok-contrast="high"] *) {
+  --blok-item-focus-bg: rgba(32, 32, 32, 0.051);
+}
+
+[@media (prefers-contrast: more)] [data-blok-popover][data-blok-popover-custom-class~='blok-database-lock-menu']:where(:root[data-blok-theme="light"]:not([data-blok-contrast="normal"]) *) {
+  --blok-item-focus-bg: rgba(32, 32, 32, 0.051);
+}
+
+[@media (prefers-color-scheme: light)] [data-blok-popover][data-blok-popover-custom-class~='blok-database-lock-menu']:where(:root:not([data-blok-theme="dark"])[data-blok-contrast="high"] *) {
+  --blok-item-focus-bg: rgba(32, 32, 32, 0.051);
+}
+
+[@media (prefers-color-scheme: light) and (prefers-contrast: more)] [data-blok-popover][data-blok-popover-custom-class~='blok-database-lock-menu']:where(:root:not([data-blok-theme="dark"]):not([data-blok-contrast="normal"]) *) {
+  --blok-item-focus-bg: rgba(32, 32, 32, 0.051);
+}
+
+[@media (prefers-color-scheme: dark)] :root:not([data-blok-theme="light"]) [data-blok-popover][data-blok-popover-custom-class~='blok-database-lock-menu']:where(:root[data-blok-contrast="high"] *) {
+  --blok-item-focus-bg: rgba(255, 255, 255, 0.055);
+}
+
+[@media (prefers-color-scheme: dark) and (prefers-contrast: more)] :root:not([data-blok-theme="light"]) [data-blok-popover][data-blok-popover-custom-class~='blok-database-lock-menu']:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-item-focus-bg: rgba(255, 255, 255, 0.055);
+}
+
+[data-blok-theme="dark"] [data-blok-popover][data-blok-popover-custom-class~='blok-database-lock-menu']:where(:root[data-blok-contrast="high"] *) {
+  --blok-item-focus-bg: rgba(255, 255, 255, 0.055);
+}
+
+[@media (prefers-contrast: more)] [data-blok-theme="dark"] [data-blok-popover][data-blok-popover-custom-class~='blok-database-lock-menu']:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-item-focus-bg: rgba(255, 255, 255, 0.055);
+}
+
+[data-blok-popover][data-blok-popover-custom-class~='blok-database-panel-list']:where(:root[data-blok-theme="light"][data-blok-contrast="high"] *) {
+  --blok-item-focus-bg: rgba(32, 32, 32, 0.051);
+}
+
+[@media (prefers-contrast: more)] [data-blok-popover][data-blok-popover-custom-class~='blok-database-panel-list']:where(:root[data-blok-theme="light"]:not([data-blok-contrast="normal"]) *) {
+  --blok-item-focus-bg: rgba(32, 32, 32, 0.051);
+}
+
+[@media (prefers-color-scheme: light)] [data-blok-popover][data-blok-popover-custom-class~='blok-database-panel-list']:where(:root:not([data-blok-theme="dark"])[data-blok-contrast="high"] *) {
+  --blok-item-focus-bg: rgba(32, 32, 32, 0.051);
+}
+
+[@media (prefers-color-scheme: light) and (prefers-contrast: more)] [data-blok-popover][data-blok-popover-custom-class~='blok-database-panel-list']:where(:root:not([data-blok-theme="dark"]):not([data-blok-contrast="normal"]) *) {
+  --blok-item-focus-bg: rgba(32, 32, 32, 0.051);
+}
+
+[@media (prefers-color-scheme: dark)] :root:not([data-blok-theme="light"]) [data-blok-popover][data-blok-popover-custom-class~='blok-database-panel-list']:where(:root[data-blok-contrast="high"] *) {
+  --blok-item-focus-bg: rgba(255, 255, 255, 0.055);
+}
+
+[@media (prefers-color-scheme: dark) and (prefers-contrast: more)] :root:not([data-blok-theme="light"]) [data-blok-popover][data-blok-popover-custom-class~='blok-database-panel-list']:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-item-focus-bg: rgba(255, 255, 255, 0.055);
+}
+
+[data-blok-theme="dark"] [data-blok-popover][data-blok-popover-custom-class~='blok-database-panel-list']:where(:root[data-blok-contrast="high"] *) {
+  --blok-item-focus-bg: rgba(255, 255, 255, 0.055);
+}
+
+[@media (prefers-contrast: more)] [data-blok-theme="dark"] [data-blok-popover][data-blok-popover-custom-class~='blok-database-panel-list']:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-item-focus-bg: rgba(255, 255, 255, 0.055);
+}
+
 .blok-media-empty {
   display: flex;
   flex-direction: column;
@@ -40401,6 +40505,602 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   outline-offset: 1px;
 }
 
+.blok-darkroom-veil:where(:root[data-blok-contrast="high"] *), .blok-darkroom:where(:root[data-blok-contrast="high"] *) {
+  --blok-darkroom-bg-center: rgb(23, 23, 27);
+  --blok-darkroom-bg-edge: rgb(7, 7, 8);
+  --blok-darkroom-ink: rgb(255, 255, 255);
+  --blok-darkroom-ink-muted: rgba(255, 255, 255, 0.722);
+  --blok-darkroom-ink-faint: rgba(255, 255, 255, 0.549);
+  --blok-darkroom-chip-ink: rgba(255, 255, 255, 0.6);
+  --blok-darkroom-btn-hover-bg: rgba(255, 255, 255, 0.078);
+  --blok-darkroom-done-bg: rgb(183, 183, 183);
+  --blok-darkroom-done-ink: rgb(21, 21, 21);
+  --blok-darkroom-dim: rgba(0, 0, 1, 0.914);
+  --blok-darkroom-dim-off: rgba(7, 7, 8, 0);
+  --blok-darkroom-grid-line: rgba(255, 255, 255, 0.349);
+  --blok-darkroom-pill-bg: rgba(20, 20, 26, 0.784);
+  --blok-darkroom-pill-edge: rgba(255, 255, 255, 0.694);
+  --blok-darkroom-pill-shadow: rgba(0, 0, 0, 0.506);
+  --blok-darkroom-paper: rgb(37, 37, 37);
+  --blok-darkroom-paper-edge: rgba(255, 255, 255, 0.141);
+  --blok-darkroom-paper-line: rgba(255, 255, 255, 0.09);
+  --blok-darkroom-row: rgba(255, 255, 255, 0.055);
+  --blok-darkroom-row-on: rgba(255, 255, 255, 0.102);
+  --blok-darkroom-soft: rgb(194, 189, 183);
+  --blok-darkroom-thumb-bg: rgb(12, 12, 14);
+  --blok-darkroom-rail: rgb(72, 72, 72);
+  --blok-darkroom-notch: rgb(107, 107, 107);
+  --blok-darkroom-scroll: rgb(255, 255, 255);
+  --blok-darkroom-scroll-hover: rgb(75, 75, 75);
+  --blok-darkroom-tag-edge: rgb(233, 233, 233);
+  --blok-darkroom-grip-edge: rgb(175, 175, 175);
+  --blok-darkroom-shade: rgb(0, 0, 0);
+  --blok-darkroom-studio-shadow: 0 1px 2px rgba(0, 0, 0, 0.239), 0 8px 24px rgba(0, 0, 0, 0.6);
+  --blok-darkroom-knob-shadow: 0 0 0 1px rgba(0, 0, 0, 0.255), 0 1px 3px rgba(0, 0, 0, 0.635);
+}
+
+[@media (prefers-contrast: more)] .blok-darkroom-veil:where(:root:not([data-blok-contrast="normal"]) *), .blok-darkroom:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-darkroom-bg-center: rgb(23, 23, 27);
+  --blok-darkroom-bg-edge: rgb(7, 7, 8);
+  --blok-darkroom-ink: rgb(255, 255, 255);
+  --blok-darkroom-ink-muted: rgba(255, 255, 255, 0.722);
+  --blok-darkroom-ink-faint: rgba(255, 255, 255, 0.549);
+  --blok-darkroom-chip-ink: rgba(255, 255, 255, 0.6);
+  --blok-darkroom-btn-hover-bg: rgba(255, 255, 255, 0.078);
+  --blok-darkroom-done-bg: rgb(183, 183, 183);
+  --blok-darkroom-done-ink: rgb(21, 21, 21);
+  --blok-darkroom-dim: rgba(0, 0, 1, 0.914);
+  --blok-darkroom-dim-off: rgba(7, 7, 8, 0);
+  --blok-darkroom-grid-line: rgba(255, 255, 255, 0.349);
+  --blok-darkroom-pill-bg: rgba(20, 20, 26, 0.784);
+  --blok-darkroom-pill-edge: rgba(255, 255, 255, 0.694);
+  --blok-darkroom-pill-shadow: rgba(0, 0, 0, 0.506);
+  --blok-darkroom-paper: rgb(37, 37, 37);
+  --blok-darkroom-paper-edge: rgba(255, 255, 255, 0.141);
+  --blok-darkroom-paper-line: rgba(255, 255, 255, 0.09);
+  --blok-darkroom-row: rgba(255, 255, 255, 0.055);
+  --blok-darkroom-row-on: rgba(255, 255, 255, 0.102);
+  --blok-darkroom-soft: rgb(194, 189, 183);
+  --blok-darkroom-thumb-bg: rgb(12, 12, 14);
+  --blok-darkroom-rail: rgb(72, 72, 72);
+  --blok-darkroom-notch: rgb(107, 107, 107);
+  --blok-darkroom-scroll: rgb(255, 255, 255);
+  --blok-darkroom-scroll-hover: rgb(75, 75, 75);
+  --blok-darkroom-tag-edge: rgb(233, 233, 233);
+  --blok-darkroom-grip-edge: rgb(175, 175, 175);
+  --blok-darkroom-shade: rgb(0, 0, 0);
+  --blok-darkroom-studio-shadow: 0 1px 2px rgba(0, 0, 0, 0.239), 0 8px 24px rgba(0, 0, 0, 0.6);
+  --blok-darkroom-knob-shadow: 0 0 0 1px rgba(0, 0, 0, 0.255), 0 1px 3px rgba(0, 0, 0, 0.635);
+}
+
+.blok-darkroom__markup:where(:root[data-blok-contrast="high"] *) {
+  --blok-markup-edge: rgba(255, 255, 255, 0.239);
+  --blok-markup-rim: rgba(255, 255, 255, 0.4);
+  --blok-markup-tray-top: rgb(21, 21, 21);
+  --blok-markup-tray-bottom: rgb(27, 27, 27);
+  --blok-markup-tray-edge: rgba(255, 255, 255, 0.518);
+  --blok-markup-tray-shade: rgba(0, 0, 0, 0.761);
+  --blok-markup-lip-top: rgb(50, 50, 50);
+  --blok-markup-lip-bottom: rgb(39, 39, 39);
+  --blok-markup-lip-edge: rgba(255, 255, 255, 0.863);
+  --blok-markup-tool-body: rgb(248, 245, 239);
+  --blok-markup-tool-cone: rgb(255, 249, 239);
+  --blok-markup-tool-neck: rgb(196, 193, 185);
+  --blok-markup-tool-rubber: rgb(255, 232, 222);
+  --blok-markup-tool-seam: rgba(2, 2, 2, 0.2);
+  --blok-markup-tool-shadow: rgba(0, 0, 0, 0.502);
+  --blok-markup-tool-dark: rgb(0, 0, 0);
+  --blok-markup-tool-light: rgb(183, 183, 183);
+}
+
+[@media (prefers-contrast: more)] .blok-darkroom__markup:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-markup-edge: rgba(255, 255, 255, 0.239);
+  --blok-markup-rim: rgba(255, 255, 255, 0.4);
+  --blok-markup-tray-top: rgb(21, 21, 21);
+  --blok-markup-tray-bottom: rgb(27, 27, 27);
+  --blok-markup-tray-edge: rgba(255, 255, 255, 0.518);
+  --blok-markup-tray-shade: rgba(0, 0, 0, 0.761);
+  --blok-markup-lip-top: rgb(50, 50, 50);
+  --blok-markup-lip-bottom: rgb(39, 39, 39);
+  --blok-markup-lip-edge: rgba(255, 255, 255, 0.863);
+  --blok-markup-tool-body: rgb(248, 245, 239);
+  --blok-markup-tool-cone: rgb(255, 249, 239);
+  --blok-markup-tool-neck: rgb(196, 193, 185);
+  --blok-markup-tool-rubber: rgb(255, 232, 222);
+  --blok-markup-tool-seam: rgba(2, 2, 2, 0.2);
+  --blok-markup-tool-shadow: rgba(0, 0, 0, 0.502);
+  --blok-markup-tool-dark: rgb(0, 0, 0);
+  --blok-markup-tool-light: rgb(183, 183, 183);
+}
+
+.blok-darkroom__markup-shapes:where(:root[data-blok-contrast="high"] *), .blok-darkroom__markup-shapes[data-blok-top-layer][popover]:where(:root[data-blok-contrast="high"] *) {
+  --blok-icon-active-bg: rgba(255, 255, 255, 0.141);
+}
+
+[@media (prefers-contrast: more)] .blok-darkroom__markup-shapes:where(:root:not([data-blok-contrast="normal"]) *), .blok-darkroom__markup-shapes[data-blok-top-layer][popover]:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-icon-active-bg: rgba(255, 255, 255, 0.141);
+}
+
+.blok-darkroom__markup-shapes:where(:root[data-blok-contrast="high"] *), .blok-darkroom__markup-shapes[data-blok-top-layer][popover]:where(:root[data-blok-contrast="high"] *) {
+  --blok-markup-halo: rgb(255, 255, 255);
+  --blok-markup-halo-glow: rgba(255, 255, 255, 0.4);
+  --blok-markup-spot-edge: rgb(255, 255, 255);
+  --blok-markup-spot-dim: rgba(0, 0, 0, 0.835);
+  --blok-markup-lens-ring: rgb(255, 255, 255);
+  --blok-markup-lens-rim: rgba(0, 0, 0, 0.443);
+  --blok-markup-lens-shadow: rgba(0, 0, 0, 0.549);
+}
+
+[@media (prefers-contrast: more)] .blok-darkroom__markup-shapes:where(:root:not([data-blok-contrast="normal"]) *), .blok-darkroom__markup-shapes[data-blok-top-layer][popover]:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-markup-halo: rgb(255, 255, 255);
+  --blok-markup-halo-glow: rgba(255, 255, 255, 0.4);
+  --blok-markup-spot-edge: rgb(255, 255, 255);
+  --blok-markup-spot-dim: rgba(0, 0, 0, 0.835);
+  --blok-markup-lens-ring: rgb(255, 255, 255);
+  --blok-markup-lens-rim: rgba(0, 0, 0, 0.443);
+  --blok-markup-lens-shadow: rgba(0, 0, 0, 0.549);
+}
+
+.blok-markup-layer:where(:root[data-blok-contrast="high"] *) {
+  --blok-markup-box-ink: rgb(255, 255, 255);
+  --blok-markup-box-shade: rgba(0, 0, 0, 0.443);
+  --blok-markup-marquee-fill: rgba(255, 255, 255, 0.078);
+  --blok-markup-handle-shadow: 0 1px 3px rgba(0, 0, 0, 0.451), 0 0 0 0.5px rgba(0, 0, 0, 0.251);
+  --blok-markup-handle-fill: rgb(183, 183, 183);
+}
+
+[@media (prefers-contrast: more)] .blok-markup-layer:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-markup-box-ink: rgb(255, 255, 255);
+  --blok-markup-box-shade: rgba(0, 0, 0, 0.443);
+  --blok-markup-marquee-fill: rgba(255, 255, 255, 0.078);
+  --blok-markup-handle-shadow: 0 1px 3px rgba(0, 0, 0, 0.451), 0 0 0 0.5px rgba(0, 0, 0, 0.251);
+  --blok-markup-handle-fill: rgb(183, 183, 183);
+}
+
+.blok-image-inner [data-tone="paper"]:where(:root[data-blok-contrast="high"] *) {
+  --blok-overlay-surface: #fff;
+  --blok-overlay-ring: rgba(0, 0, 0, 0.059);
+  --blok-overlay-fg: rgba(10, 10, 9, 0.62);
+  --blok-overlay-fg-strong: rgb(18, 18, 18);
+  --blok-overlay-fg-hover: rgba(15, 15, 14, 0.059);
+  --blok-overlay-divider: rgba(15, 15, 14, 0.102);
+  --blok-text-primary: rgb(8, 8, 8);
+  --blok-icon-active-bg: rgba(15, 15, 15, 0.059);
+}
+
+[@media (prefers-contrast: more)] .blok-image-inner [data-tone="paper"]:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-overlay-surface: #fff;
+  --blok-overlay-ring: rgba(0, 0, 0, 0.059);
+  --blok-overlay-fg: rgba(10, 10, 9, 0.62);
+  --blok-overlay-fg-strong: rgb(18, 18, 18);
+  --blok-overlay-fg-hover: rgba(15, 15, 14, 0.059);
+  --blok-overlay-divider: rgba(15, 15, 14, 0.102);
+  --blok-text-primary: rgb(8, 8, 8);
+  --blok-icon-active-bg: rgba(15, 15, 15, 0.059);
+}
+
+.blok-image-inner [data-tone="graphite"]:where(:root[data-blok-contrast="high"] *) {
+  --blok-overlay-surface: rgb(37, 37, 37);
+  --blok-overlay-ring: rgba(255, 255, 255, 0.078);
+  --blok-overlay-fg: rgba(255, 255, 255, 0.859);
+  --blok-overlay-fg-strong: rgb(255, 255, 255);
+  --blok-overlay-fg-hover: rgba(255, 255, 255, 0.141);
+  --blok-overlay-divider: rgba(255, 255, 255, 0.141);
+  --blok-text-primary: rgb(255, 255, 255);
+  --blok-icon-active-bg: rgba(255, 255, 255, 0.141);
+}
+
+[@media (prefers-contrast: more)] .blok-image-inner [data-tone="graphite"]:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-overlay-surface: rgb(37, 37, 37);
+  --blok-overlay-ring: rgba(255, 255, 255, 0.078);
+  --blok-overlay-fg: rgba(255, 255, 255, 0.859);
+  --blok-overlay-fg-strong: rgb(255, 255, 255);
+  --blok-overlay-fg-hover: rgba(255, 255, 255, 0.141);
+  --blok-overlay-divider: rgba(255, 255, 255, 0.141);
+  --blok-text-primary: rgb(255, 255, 255);
+  --blok-icon-active-bg: rgba(255, 255, 255, 0.141);
+}
+
+[data-blok-tool="audio"]:where(:root[data-blok-theme="light"][data-blok-contrast="high"] *) {
+  --blok-audio-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.278);
+  --blok-audio-speed-bead-shadow: rgba(0, 0, 0, 0.976);
+  --blok-audio-ink-sheen: rgba(255, 255, 255, 0.259);
+  --blok-audio-ink-glint: rgba(255, 255, 255, 0.584);
+}
+
+[@media (prefers-contrast: more)] [data-blok-tool="audio"]:where(:root[data-blok-theme="light"]:not([data-blok-contrast="normal"]) *) {
+  --blok-audio-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.278);
+  --blok-audio-speed-bead-shadow: rgba(0, 0, 0, 0.976);
+  --blok-audio-ink-sheen: rgba(255, 255, 255, 0.259);
+  --blok-audio-ink-glint: rgba(255, 255, 255, 0.584);
+}
+
+[@media (prefers-color-scheme: light)] [data-blok-tool="audio"]:where(:root:not([data-blok-theme="dark"])[data-blok-contrast="high"] *) {
+  --blok-audio-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.278);
+  --blok-audio-speed-bead-shadow: rgba(0, 0, 0, 0.976);
+  --blok-audio-ink-sheen: rgba(255, 255, 255, 0.259);
+  --blok-audio-ink-glint: rgba(255, 255, 255, 0.584);
+}
+
+[@media (prefers-color-scheme: light) and (prefers-contrast: more)] [data-blok-tool="audio"]:where(:root:not([data-blok-theme="dark"]):not([data-blok-contrast="normal"]) *) {
+  --blok-audio-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.278);
+  --blok-audio-speed-bead-shadow: rgba(0, 0, 0, 0.976);
+  --blok-audio-ink-sheen: rgba(255, 255, 255, 0.259);
+  --blok-audio-ink-glint: rgba(255, 255, 255, 0.584);
+}
+
+[data-blok-tool="audio"]:where(:root[data-blok-theme="dark"][data-blok-contrast="high"] *) {
+  --blok-audio-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.353);
+  --blok-audio-speed-bead-shadow: rgba(0, 0, 0, 0.576);
+  --blok-audio-ink-sheen: rgba(255, 255, 255, 0.22);
+  --blok-audio-ink-glint: rgba(255, 255, 255, 0.502);
+}
+
+[@media (prefers-contrast: more)] [data-blok-tool="audio"]:where(:root[data-blok-theme="dark"]:not([data-blok-contrast="normal"]) *) {
+  --blok-audio-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.353);
+  --blok-audio-speed-bead-shadow: rgba(0, 0, 0, 0.576);
+  --blok-audio-ink-sheen: rgba(255, 255, 255, 0.22);
+  --blok-audio-ink-glint: rgba(255, 255, 255, 0.502);
+}
+
+[@media (prefers-color-scheme: dark)] [data-blok-tool="audio"]:where(:root:not([data-blok-theme="light"])[data-blok-contrast="high"] *) {
+  --blok-audio-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.353);
+  --blok-audio-speed-bead-shadow: rgba(0, 0, 0, 0.576);
+  --blok-audio-ink-sheen: rgba(255, 255, 255, 0.22);
+  --blok-audio-ink-glint: rgba(255, 255, 255, 0.502);
+}
+
+[@media (prefers-color-scheme: dark) and (prefers-contrast: more)] [data-blok-tool="audio"]:where(:root:not([data-blok-theme="light"]):not([data-blok-contrast="normal"]) *) {
+  --blok-audio-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.353);
+  --blok-audio-speed-bead-shadow: rgba(0, 0, 0, 0.576);
+  --blok-audio-ink-sheen: rgba(255, 255, 255, 0.22);
+  --blok-audio-ink-glint: rgba(255, 255, 255, 0.502);
+}
+
+.blok-audio-cover-picker[data-surface="ink-well"]:where(:root[data-blok-contrast="high"] *), .blok-audio-cover-picker[data-surface="ink-well"][data-blok-top-layer][popover]:where(:root[data-blok-contrast="high"] *) {
+  --blok-audio-well-paper: rgb(243, 239, 230);
+  --blok-audio-well-ink: rgb(3, 3, 3);
+  --blok-audio-well-sheen: rgba(255, 255, 255, 0.235);
+  --blok-audio-well-edge: rgba(0, 0, 0, 0.604);
+}
+
+[@media (prefers-contrast: more)] .blok-audio-cover-picker[data-surface="ink-well"]:where(:root:not([data-blok-contrast="normal"]) *), .blok-audio-cover-picker[data-surface="ink-well"][data-blok-top-layer][popover]:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-audio-well-paper: rgb(243, 239, 230);
+  --blok-audio-well-ink: rgb(3, 3, 3);
+  --blok-audio-well-sheen: rgba(255, 255, 255, 0.235);
+  --blok-audio-well-edge: rgba(0, 0, 0, 0.604);
+}
+
+[data-blok-tool="file"] .blok-file-stage:where(:root[data-blok-contrast="high"] *) {
+  --blok-file-ink-1: rgb(29, 31, 38);
+  --blok-file-ink-mid: rgb(70, 74, 83);
+  --blok-file-frame-1: rgb(43, 46, 54);
+  --blok-file-frame-2: rgb(21, 22, 26);
+  --blok-file-on-frame: rgb(255, 255, 255);
+  --blok-file-glass: rgba(255, 255, 255, 0.102);
+  --blok-file-glare: rgba(255, 255, 255, 0.6);
+  --blok-file-badge-wash: rgba(255, 255, 255, 0.2);
+  --blok-file-chip: rgba(0, 0, 0, 0.569);
+  --blok-file-stock: rgb(247, 232, 189);
+  --blok-file-stock-ink: rgb(104, 85, 33);
+  --blok-file-ed-bg: rgb(29, 30, 36);
+  --blok-file-ed-tab: rgb(43, 45, 54);
+  --blok-file-ed-ink: rgb(235, 238, 246);
+  --blok-file-ed-dim: rgb(210, 215, 229);
+  --blok-file-ed-keyword: rgb(184, 182, 247);
+  --blok-file-ed-string: rgb(191, 234, 205);
+}
+
+[@media (prefers-contrast: more)] [data-blok-tool="file"] .blok-file-stage:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-file-ink-1: rgb(29, 31, 38);
+  --blok-file-ink-mid: rgb(70, 74, 83);
+  --blok-file-frame-1: rgb(43, 46, 54);
+  --blok-file-frame-2: rgb(21, 22, 26);
+  --blok-file-on-frame: rgb(255, 255, 255);
+  --blok-file-glass: rgba(255, 255, 255, 0.102);
+  --blok-file-glare: rgba(255, 255, 255, 0.6);
+  --blok-file-badge-wash: rgba(255, 255, 255, 0.2);
+  --blok-file-chip: rgba(0, 0, 0, 0.569);
+  --blok-file-stock: rgb(247, 232, 189);
+  --blok-file-stock-ink: rgb(104, 85, 33);
+  --blok-file-ed-bg: rgb(29, 30, 36);
+  --blok-file-ed-tab: rgb(43, 45, 54);
+  --blok-file-ed-ink: rgb(235, 238, 246);
+  --blok-file-ed-dim: rgb(210, 215, 229);
+  --blok-file-ed-keyword: rgb(184, 182, 247);
+  --blok-file-ed-string: rgb(191, 234, 205);
+}
+
+[data-blok-tool="file"] .blok-file-stage:where(:root[data-blok-theme="light"][data-blok-contrast="high"] *) {
+  --blok-file-paper: rgb(255, 255, 255);
+  --blok-file-paper-edge: rgb(0, 0, 0);
+  --blok-file-paper-shadow: rgba(15, 15, 14, 0.22);
+  --blok-file-ink-2: rgb(93, 97, 107);
+  --blok-file-ink-3: rgb(39, 41, 48);
+  --blok-file-metal: rgb(78, 83, 93);
+}
+
+[@media (prefers-contrast: more)] [data-blok-tool="file"] .blok-file-stage:where(:root[data-blok-theme="light"]:not([data-blok-contrast="normal"]) *) {
+  --blok-file-paper: rgb(255, 255, 255);
+  --blok-file-paper-edge: rgb(0, 0, 0);
+  --blok-file-paper-shadow: rgba(15, 15, 14, 0.22);
+  --blok-file-ink-2: rgb(93, 97, 107);
+  --blok-file-ink-3: rgb(39, 41, 48);
+  --blok-file-metal: rgb(78, 83, 93);
+}
+
+[@media (prefers-color-scheme: light)] [data-blok-tool="file"] .blok-file-stage:where(:root:not([data-blok-theme="dark"])[data-blok-contrast="high"] *) {
+  --blok-file-paper: rgb(255, 255, 255);
+  --blok-file-paper-edge: rgb(0, 0, 0);
+  --blok-file-paper-shadow: rgba(15, 15, 14, 0.22);
+  --blok-file-ink-2: rgb(93, 97, 107);
+  --blok-file-ink-3: rgb(39, 41, 48);
+  --blok-file-metal: rgb(78, 83, 93);
+}
+
+[@media (prefers-color-scheme: light) and (prefers-contrast: more)] [data-blok-tool="file"] .blok-file-stage:where(:root:not([data-blok-theme="dark"]):not([data-blok-contrast="normal"]) *) {
+  --blok-file-paper: rgb(255, 255, 255);
+  --blok-file-paper-edge: rgb(0, 0, 0);
+  --blok-file-paper-shadow: rgba(15, 15, 14, 0.22);
+  --blok-file-ink-2: rgb(93, 97, 107);
+  --blok-file-ink-3: rgb(39, 41, 48);
+  --blok-file-metal: rgb(78, 83, 93);
+}
+
+[@media (prefers-color-scheme: dark)] :root:not([data-blok-theme="light"]) [data-blok-tool="file"] .blok-file-stage:where(:root[data-blok-contrast="high"] *) {
+  --blok-file-paper: rgb(163, 160, 154);
+  --blok-file-paper-edge: rgb(31, 31, 31);
+  --blok-file-paper-shadow: rgba(0, 0, 0, 0.761);
+  --blok-file-ink-2: rgb(155, 160, 171);
+  --blok-file-ink-3: rgb(219, 222, 229);
+  --blok-file-metal: rgb(104, 108, 117);
+}
+
+[@media (prefers-color-scheme: dark) and (prefers-contrast: more)] :root:not([data-blok-theme="light"]) [data-blok-tool="file"] .blok-file-stage:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-file-paper: rgb(163, 160, 154);
+  --blok-file-paper-edge: rgb(31, 31, 31);
+  --blok-file-paper-shadow: rgba(0, 0, 0, 0.761);
+  --blok-file-ink-2: rgb(155, 160, 171);
+  --blok-file-ink-3: rgb(219, 222, 229);
+  --blok-file-metal: rgb(104, 108, 117);
+}
+
+[data-blok-theme="dark"] [data-blok-tool="file"] .blok-file-stage:where(:root[data-blok-contrast="high"] *) {
+  --blok-file-paper: rgb(163, 160, 154);
+  --blok-file-paper-edge: rgb(31, 31, 31);
+  --blok-file-paper-shadow: rgba(0, 0, 0, 0.761);
+  --blok-file-ink-2: rgb(155, 160, 171);
+  --blok-file-ink-3: rgb(219, 222, 229);
+  --blok-file-metal: rgb(104, 108, 117);
+}
+
+[@media (prefers-contrast: more)] [data-blok-theme="dark"] [data-blok-tool="file"] .blok-file-stage:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-file-paper: rgb(163, 160, 154);
+  --blok-file-paper-edge: rgb(31, 31, 31);
+  --blok-file-paper-shadow: rgba(0, 0, 0, 0.761);
+  --blok-file-ink-2: rgb(155, 160, 171);
+  --blok-file-ink-3: rgb(219, 222, 229);
+  --blok-file-metal: rgb(104, 108, 117);
+}
+
+[data-blok-tool="file"] .blok-file-tab [data-lang="typescript"]:where(:root[data-blok-contrast="high"] *) {
+  --blok-file-badge: rgb(0, 82, 162);
+}
+
+[@media (prefers-contrast: more)] [data-blok-tool="file"] .blok-file-tab [data-lang="typescript"]:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-file-badge: rgb(0, 82, 162);
+}
+
+[data-blok-tool="file"] .blok-file-tab [data-lang="javascript"]:where(:root[data-blok-contrast="high"] *) {
+  --blok-file-badge: rgb(122, 89, 0);
+}
+
+[@media (prefers-contrast: more)] [data-blok-tool="file"] .blok-file-tab [data-lang="javascript"]:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-file-badge: rgb(122, 89, 0);
+}
+
+[data-blok-tool="file"] .blok-file-tab [data-lang="python"]:where(:root[data-blok-contrast="high"] *) {
+  --blok-file-badge: rgb(8, 114, 183);
+}
+
+[@media (prefers-contrast: more)] [data-blok-tool="file"] .blok-file-tab [data-lang="python"]:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-file-badge: rgb(8, 114, 183);
+}
+
+[data-blok-tool="file"] .blok-file-tab [data-lang="ruby"]:where(:root[data-blok-contrast="high"] *) {
+  --blok-file-badge: rgb(222, 0, 0);
+}
+
+[@media (prefers-contrast: more)] [data-blok-tool="file"] .blok-file-tab [data-lang="ruby"]:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-file-badge: rgb(222, 0, 0);
+}
+
+[data-blok-tool="file"] .blok-file-tab [data-lang="go"]:where(:root[data-blok-contrast="high"] *) {
+  --blok-file-badge: rgb(0, 99, 131);
+}
+
+[@media (prefers-contrast: more)] [data-blok-tool="file"] .blok-file-tab [data-lang="go"]:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-file-badge: rgb(0, 99, 131);
+}
+
+[data-blok-tool="file"] .blok-file-tab [data-lang="rust"]:where(:root[data-blok-contrast="high"] *) {
+  --blok-file-badge: rgb(204, 38, 0);
+}
+
+[@media (prefers-contrast: more)] [data-blok-tool="file"] .blok-file-tab [data-lang="rust"]:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-file-badge: rgb(204, 38, 0);
+}
+
+[data-blok-tool="file"] .blok-file-tab [data-lang="java"]:where(:root[data-blok-contrast="high"] *) {
+  --blok-file-badge: rgb(127, 68, 0);
+}
+
+[@media (prefers-contrast: more)] [data-blok-tool="file"] .blok-file-tab [data-lang="java"]:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-file-badge: rgb(127, 68, 0);
+}
+
+[data-blok-tool="file"] .blok-file-tab [data-lang="c"]:where(:root[data-blok-contrast="high"] *) {
+  --blok-file-badge: rgb(82, 95, 116);
+}
+
+[@media (prefers-contrast: more)] [data-blok-tool="file"] .blok-file-tab [data-lang="c"]:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-file-badge: rgb(82, 95, 116);
+}
+
+[data-blok-tool="file"] .blok-file-tab [data-lang="cpp"]:where(:root[data-blok-contrast="high"] *) {
+  --blok-file-badge: rgb(156, 0, 65);
+}
+
+[@media (prefers-contrast: more)] [data-blok-tool="file"] .blok-file-tab [data-lang="cpp"]:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-file-badge: rgb(156, 0, 65);
+}
+
+[data-blok-tool="file"] .blok-file-tab [data-lang="csharp"]:where(:root[data-blok-contrast="high"] *) {
+  --blok-file-badge: rgb(47, 138, 44);
+}
+
+[@media (prefers-contrast: more)] [data-blok-tool="file"] .blok-file-tab [data-lang="csharp"]:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-file-badge: rgb(47, 138, 44);
+}
+
+[data-blok-tool="file"] .blok-file-tab [data-lang="php"]:where(:root[data-blok-contrast="high"] *) {
+  --blok-file-badge: rgb(72, 78, 140);
+}
+
+[@media (prefers-contrast: more)] [data-blok-tool="file"] .blok-file-tab [data-lang="php"]:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-file-badge: rgb(72, 78, 140);
+}
+
+[data-blok-tool="file"] .blok-file-tab [data-lang="swift"]:where(:root[data-blok-contrast="high"] *) {
+  --blok-file-badge: rgb(167, 32, 0);
+}
+
+[@media (prefers-contrast: more)] [data-blok-tool="file"] .blok-file-tab [data-lang="swift"]:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-file-badge: rgb(167, 32, 0);
+}
+
+[data-blok-tool="file"] .blok-file-tab [data-lang="kotlin"]:where(:root[data-blok-contrast="high"] *) {
+  --blok-file-badge: rgb(82, 0, 158);
+}
+
+[@media (prefers-contrast: more)] [data-blok-tool="file"] .blok-file-tab [data-lang="kotlin"]:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-file-badge: rgb(82, 0, 158);
+}
+
+[data-blok-tool="file"] .blok-file-tab [data-lang="sql"]:where(:root[data-blok-contrast="high"] *) {
+  --blok-file-badge: rgb(142, 58, 0);
+}
+
+[@media (prefers-contrast: more)] [data-blok-tool="file"] .blok-file-tab [data-lang="sql"]:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-file-badge: rgb(142, 58, 0);
+}
+
+[data-blok-tool="file"] .blok-file-tab [data-lang="html"]:where(:root[data-blok-contrast="high"] *) {
+  --blok-file-badge: rgb(160, 29, 0);
+}
+
+[@media (prefers-contrast: more)] [data-blok-tool="file"] .blok-file-tab [data-lang="html"]:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-file-badge: rgb(160, 29, 0);
+}
+
+[data-blok-tool="file"] .blok-file-tab [data-lang="css"]:where(:root[data-blok-contrast="high"] *) {
+  --blok-file-badge: rgb(97, 24, 201);
+}
+
+[@media (prefers-contrast: more)] [data-blok-tool="file"] .blok-file-tab [data-lang="css"]:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-file-badge: rgb(97, 24, 201);
+}
+
+[data-blok-tool="file"] .blok-file-tab [data-lang="json"]:where(:root[data-blok-contrast="high"] *) {
+  --blok-file-badge: rgb(105, 114, 133);
+}
+
+[@media (prefers-contrast: more)] [data-blok-tool="file"] .blok-file-tab [data-lang="json"]:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-file-badge: rgb(105, 114, 133);
+}
+
+[data-blok-tool="file"] .blok-file-tab [data-lang="yaml"]:where(:root[data-blok-contrast="high"] *) {
+  --blok-file-badge: rgb(220, 0, 0);
+}
+
+[@media (prefers-contrast: more)] [data-blok-tool="file"] .blok-file-tab [data-lang="yaml"]:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-file-badge: rgb(220, 0, 0);
+}
+
+[data-blok-tool="file"] .blok-file-tab [data-lang="bash"]:where(:root[data-blok-contrast="high"] *) {
+  --blok-file-badge: rgb(0, 104, 0);
+}
+
+[@media (prefers-contrast: more)] [data-blok-tool="file"] .blok-file-tab [data-lang="bash"]:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-file-badge: rgb(0, 104, 0);
+}
+
+[data-blok-tool="file"] .blok-file-tab [data-lang="graphql"]:where(:root[data-blok-contrast="high"] *) {
+  --blok-file-badge: rgb(140, 0, 92);
+}
+
+[@media (prefers-contrast: more)] [data-blok-tool="file"] .blok-file-tab [data-lang="graphql"]:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-file-badge: rgb(140, 0, 92);
+}
+
+[data-blok-tool="file"] .blok-file-tab [data-lang="lua"]:where(:root[data-blok-contrast="high"] *) {
+  --blok-file-badge: rgb(36, 17, 219);
+}
+
+[@media (prefers-contrast: more)] [data-blok-tool="file"] .blok-file-tab [data-lang="lua"]:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-file-badge: rgb(36, 17, 219);
+}
+
+[data-blok-tool="file"] .blok-file-tab [data-lang="dart"]:where(:root[data-blok-contrast="high"] *) {
+  --blok-file-badge: rgb(0, 104, 96);
+}
+
+[@media (prefers-contrast: more)] [data-blok-tool="file"] .blok-file-tab [data-lang="dart"]:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-file-badge: rgb(0, 104, 96);
+}
+
+[data-blok-tool="file"] .blok-file-tab [data-lang="r"]:where(:root[data-blok-contrast="high"] *) {
+  --blok-file-badge: rgb(0, 99, 217);
+}
+
+[@media (prefers-contrast: more)] [data-blok-tool="file"] .blok-file-tab [data-lang="r"]:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-file-badge: rgb(0, 99, 217);
+}
+
+[data-blok-tool="file"] .blok-file-tab [data-lang="scala"]:where(:root[data-blok-contrast="high"] *) {
+  --blok-file-badge: rgb(228, 0, 28);
+}
+
+[@media (prefers-contrast: more)] [data-blok-tool="file"] .blok-file-tab [data-lang="scala"]:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-file-badge: rgb(228, 0, 28);
+}
+
+.blok-file-preview-docx:where(:root[data-blok-contrast="high"] *) {
+  --blok-docx-paper: rgb(255, 255, 255);
+  --blok-docx-ink: rgb(0, 0, 0);
+}
+
+[@media (prefers-contrast: more)] .blok-file-preview-docx:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-docx-paper: rgb(255, 255, 255);
+  --blok-docx-ink: rgb(0, 0, 0);
+}
+
+.blok-file-preview-pdf:where(:root[data-blok-contrast="high"] *) {
+  --blok-pdf-paper: rgb(255, 255, 255);
+}
+
+[@media (prefers-contrast: more)] .blok-file-preview-pdf:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-pdf-paper: rgb(255, 255, 255);
+}
+
+.blok-file-preview-pptx:where(:root[data-blok-contrast="high"] *) {
+  --blok-pptx-paper: rgb(255, 255, 255);
+}
+
+[@media (prefers-contrast: more)] .blok-file-preview-pptx:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-pptx-paper: rgb(255, 255, 255);
+}
+
 [data-blok-columns] {
   --blok-column-gutter: min(46px, 4vw);
 }
@@ -44473,6 +45173,54 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   padding: var(--blok-preview-space-16) var(--blok-preview-space-18);
 }
 
+[data-blok-interface='block-preview']:where(:root[data-blok-contrast="high"] *) {
+  --blok-preview-card-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.059), 0 1px 2px rgba(0, 0, 0, 0.161), 0 12px 32px -6px rgba(0, 0, 0, 0.361);
+}
+
+[@media (prefers-contrast: more)] [data-blok-interface='block-preview']:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-preview-card-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.059), 0 1px 2px rgba(0, 0, 0, 0.161), 0 12px 32px -6px rgba(0, 0, 0, 0.361);
+}
+
+[data-blok-interface='block-preview']:where(:root[data-blok-theme="light"][data-blok-contrast="high"] *) {
+  --blok-preview-paper-edge: rgba(0, 0, 0, 0.302);
+  --blok-preview-lift-shadow-color: rgba(0, 0, 0, 0.251);
+}
+
+[@media (prefers-contrast: more)] [data-blok-interface='block-preview']:where(:root[data-blok-theme="light"]:not([data-blok-contrast="normal"]) *) {
+  --blok-preview-paper-edge: rgba(0, 0, 0, 0.302);
+  --blok-preview-lift-shadow-color: rgba(0, 0, 0, 0.251);
+}
+
+[@media (prefers-color-scheme: light)] [data-blok-interface='block-preview']:where(:root:not([data-blok-theme="dark"])[data-blok-contrast="high"] *) {
+  --blok-preview-paper-edge: rgba(0, 0, 0, 0.302);
+  --blok-preview-lift-shadow-color: rgba(0, 0, 0, 0.251);
+}
+
+[@media (prefers-color-scheme: light) and (prefers-contrast: more)] [data-blok-interface='block-preview']:where(:root:not([data-blok-theme="dark"]):not([data-blok-contrast="normal"]) *) {
+  --blok-preview-paper-edge: rgba(0, 0, 0, 0.302);
+  --blok-preview-lift-shadow-color: rgba(0, 0, 0, 0.251);
+}
+
+[data-blok-interface='block-preview']:where(:root[data-blok-theme="dark"][data-blok-contrast="high"] *) {
+  --blok-preview-paper-edge: rgba(31, 31, 31, 0.165);
+  --blok-preview-lift-shadow-color: rgba(0, 0, 0, 0.318);
+}
+
+[@media (prefers-contrast: more)] [data-blok-interface='block-preview']:where(:root[data-blok-theme="dark"]:not([data-blok-contrast="normal"]) *) {
+  --blok-preview-paper-edge: rgba(31, 31, 31, 0.165);
+  --blok-preview-lift-shadow-color: rgba(0, 0, 0, 0.318);
+}
+
+[@media (prefers-color-scheme: dark)] [data-blok-interface='block-preview']:where(:root:not([data-blok-theme="light"])[data-blok-contrast="high"] *) {
+  --blok-preview-paper-edge: rgba(31, 31, 31, 0.165);
+  --blok-preview-lift-shadow-color: rgba(0, 0, 0, 0.318);
+}
+
+[@media (prefers-color-scheme: dark) and (prefers-contrast: more)] [data-blok-interface='block-preview']:where(:root:not([data-blok-theme="light"]):not([data-blok-contrast="normal"]) *) {
+  --blok-preview-paper-edge: rgba(31, 31, 31, 0.165);
+  --blok-preview-lift-shadow-color: rgba(0, 0, 0, 0.318);
+}
+
 [data-resize-blocked="true"] {
   animation: blok-resize-recoil 260ms ease-out;
 }
@@ -44722,6 +45470,46 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 [data-blok-presence-glyph="unknown"] {
   --blok-presence-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%2337352f' stroke-width='1.86' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg transform='translate(3.52 2.35) scale(.78)'%3E%3Cg transform='matrix(.999 -.052 .052 .999 -.894 1.361)'%3E%3Cpath d='M7.6 28.6c0-4.4 3.6-7.4 8.4-7.4s8.4 3 8.4 7.4z' fill='%23fff'/%3E%3Ccircle cx='16' cy='12.2' r='5.8' fill='%23fff'/%3E%3C/g%3E%3Cg transform='translate(-1.05 1.1)'%3E%3Cpath d='M26.6 4.3Q26.6 6.4 28.7 6.4Q26.6 6.4 26.6 8.5Q26.6 6.4 24.5 6.4Q26.6 6.4 26.6 4.3Z' fill='%2337352f' stroke='none'/%3E%3C/g%3E%3Ccircle cx='5.6' cy='9' r='.9' fill='%2337352f' stroke='none' transform='matrix(.548 0 0 .548 2.529 4.064)'/%3E%3C/g%3E%3C/svg%3E");
   --blok-presence-glyph-live: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%2337352f' stroke-width='1.86' stroke-linecap='round' stroke-linejoin='round'%3E%3Cstyle%3E[class]%7Btransform-box:fill-box;transform-origin:center%7D.bob%7Banimation:bob 3.6s ease-in-out infinite%7D.tw%7Banimation:tw 1.8s ease-in-out infinite%7D.tw2%7Banimation:tw 2.3s ease-in-out -.9s infinite%7D@keyframes bob%7B0%25,100%25%7Btransform:translateY(.5px) rotate(-3deg)%7D50%25%7Btransform:translateY(-.7px) rotate(3deg)%7D%7D@keyframes tw%7B0%25,100%25%7Btransform:scale(1)%7D50%25%7Btransform:scale(.5)%7D%7D%3C/style%3E%3Cg transform='translate(3.52 2.35) scale(.78)'%3E%3Cg class='bob'%3E%3Cpath d='M7.6 28.6c0-4.4 3.6-7.4 8.4-7.4s8.4 3 8.4 7.4z' fill='%23fff'/%3E%3Ccircle cx='16' cy='12.2' r='5.8' fill='%23fff'/%3E%3C/g%3E%3Cg transform='translate(-1.05 1.1)'%3E%3Cpath d='M26.6 4.3Q26.6 6.4 28.7 6.4Q26.6 6.4 26.6 8.5Q26.6 6.4 24.5 6.4Q26.6 6.4 26.6 4.3Z' fill='%2337352f' stroke='none' class='tw'/%3E%3C/g%3E%3Ccircle cx='5.6' cy='9' r='.9' fill='%2337352f' stroke='none' class='tw2'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+[data-blok-interface]:where(:root[data-blok-theme="light"][data-blok-contrast="high"] *) {
+  --blok-presence-color: rgb(0, 68, 105);
+  --blok-presence-paper: rgb(255, 255, 255);
+}
+
+[@media (prefers-contrast: more)] [data-blok-interface]:where(:root[data-blok-theme="light"]:not([data-blok-contrast="normal"]) *) {
+  --blok-presence-color: rgb(0, 68, 105);
+  --blok-presence-paper: rgb(255, 255, 255);
+}
+
+[@media (prefers-color-scheme: light)] [data-blok-interface]:where(:root:not([data-blok-theme="dark"])[data-blok-contrast="high"] *) {
+  --blok-presence-color: rgb(0, 68, 105);
+  --blok-presence-paper: rgb(255, 255, 255);
+}
+
+[@media (prefers-color-scheme: light) and (prefers-contrast: more)] [data-blok-interface]:where(:root:not([data-blok-theme="dark"]):not([data-blok-contrast="normal"]) *) {
+  --blok-presence-color: rgb(0, 68, 105);
+  --blok-presence-paper: rgb(255, 255, 255);
+}
+
+[data-blok-interface]:where(:root[data-blok-theme="dark"][data-blok-contrast="high"] *) {
+  --blok-presence-color: rgb(0, 113, 171);
+  --blok-presence-paper: rgb(183, 183, 183);
+}
+
+[@media (prefers-contrast: more)] [data-blok-interface]:where(:root[data-blok-theme="dark"]:not([data-blok-contrast="normal"]) *) {
+  --blok-presence-color: rgb(0, 113, 171);
+  --blok-presence-paper: rgb(183, 183, 183);
+}
+
+[@media (prefers-color-scheme: dark)] [data-blok-interface]:where(:root:not([data-blok-theme="light"])[data-blok-contrast="high"] *) {
+  --blok-presence-color: rgb(0, 113, 171);
+  --blok-presence-paper: rgb(183, 183, 183);
+}
+
+[@media (prefers-color-scheme: dark) and (prefers-contrast: more)] [data-blok-interface]:where(:root:not([data-blok-theme="light"]):not([data-blok-contrast="normal"]) *) {
+  --blok-presence-color: rgb(0, 113, 171);
+  --blok-presence-paper: rgb(183, 183, 183);
 }
 
 :where(:root, [data-blok-interface], [data-blok-popover], [data-blok-top-layer]:not([data-blok-interface] *))::highlight(blok-find-match) {
@@ -46255,6 +47043,118 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   animation-delay: 450ms;
 }
 
+[data-blok-assistant]:where(:root[data-blok-theme="light"][data-blok-contrast="high"] *), [data-blok-assistant][data-blok-top-layer][popover]:where(:root[data-blok-theme="light"][data-blok-contrast="high"] *) {
+  --blok-ai-hue-1: rgb(151, 45, 97);
+  --blok-ai-hue-2: rgb(159, 108, 31);
+  --blok-ai-hue-3: rgb(98, 153, 73);
+  --blok-ai-hue-4: rgb(99, 63, 146);
+}
+
+[@media (prefers-contrast: more)] [data-blok-assistant]:where(:root[data-blok-theme="light"]:not([data-blok-contrast="normal"]) *), [data-blok-assistant][data-blok-top-layer][popover]:where(:root[data-blok-theme="light"]:not([data-blok-contrast="normal"]) *) {
+  --blok-ai-hue-1: rgb(151, 45, 97);
+  --blok-ai-hue-2: rgb(159, 108, 31);
+  --blok-ai-hue-3: rgb(98, 153, 73);
+  --blok-ai-hue-4: rgb(99, 63, 146);
+}
+
+[@media (prefers-color-scheme: light)] [data-blok-assistant]:where(:root:not([data-blok-theme="dark"])[data-blok-contrast="high"] *), [data-blok-assistant][data-blok-top-layer][popover]:where(:root:not([data-blok-theme="dark"])[data-blok-contrast="high"] *) {
+  --blok-ai-hue-1: rgb(151, 45, 97);
+  --blok-ai-hue-2: rgb(159, 108, 31);
+  --blok-ai-hue-3: rgb(98, 153, 73);
+  --blok-ai-hue-4: rgb(99, 63, 146);
+}
+
+[@media (prefers-color-scheme: light) and (prefers-contrast: more)] [data-blok-assistant]:where(:root:not([data-blok-theme="dark"]):not([data-blok-contrast="normal"]) *), [data-blok-assistant][data-blok-top-layer][popover]:where(:root:not([data-blok-theme="dark"]):not([data-blok-contrast="normal"]) *) {
+  --blok-ai-hue-1: rgb(151, 45, 97);
+  --blok-ai-hue-2: rgb(159, 108, 31);
+  --blok-ai-hue-3: rgb(98, 153, 73);
+  --blok-ai-hue-4: rgb(99, 63, 146);
+}
+
+[data-blok-assistant]:where(:root[data-blok-theme="dark"][data-blok-contrast="high"] *), [data-blok-assistant][data-blok-top-layer][popover]:where(:root[data-blok-theme="dark"][data-blok-contrast="high"] *) {
+  --blok-ai-hue-1: rgb(228, 131, 171);
+  --blok-ai-hue-2: rgb(255, 208, 124);
+  --blok-ai-hue-3: rgb(180, 234, 158);
+  --blok-ai-hue-4: rgb(174, 144, 222);
+}
+
+[@media (prefers-contrast: more)] [data-blok-assistant]:where(:root[data-blok-theme="dark"]:not([data-blok-contrast="normal"]) *), [data-blok-assistant][data-blok-top-layer][popover]:where(:root[data-blok-theme="dark"]:not([data-blok-contrast="normal"]) *) {
+  --blok-ai-hue-1: rgb(228, 131, 171);
+  --blok-ai-hue-2: rgb(255, 208, 124);
+  --blok-ai-hue-3: rgb(180, 234, 158);
+  --blok-ai-hue-4: rgb(174, 144, 222);
+}
+
+[@media (prefers-color-scheme: dark)] [data-blok-assistant]:where(:root:not([data-blok-theme="light"])[data-blok-contrast="high"] *), [data-blok-assistant][data-blok-top-layer][popover]:where(:root:not([data-blok-theme="light"])[data-blok-contrast="high"] *) {
+  --blok-ai-hue-1: rgb(228, 131, 171);
+  --blok-ai-hue-2: rgb(255, 208, 124);
+  --blok-ai-hue-3: rgb(180, 234, 158);
+  --blok-ai-hue-4: rgb(174, 144, 222);
+}
+
+[@media (prefers-color-scheme: dark) and (prefers-contrast: more)] [data-blok-assistant]:where(:root:not([data-blok-theme="light"]):not([data-blok-contrast="normal"]) *), [data-blok-assistant][data-blok-top-layer][popover]:where(:root:not([data-blok-theme="light"]):not([data-blok-contrast="normal"]) *) {
+  --blok-ai-hue-1: rgb(228, 131, 171);
+  --blok-ai-hue-2: rgb(255, 208, 124);
+  --blok-ai-hue-3: rgb(180, 234, 158);
+  --blok-ai-hue-4: rgb(174, 144, 222);
+}
+
+[data-blok-ask-ai]:where(:root[data-blok-theme="light"][data-blok-contrast="high"] *) {
+  --blok-ai-hue-1: rgb(151, 45, 97);
+  --blok-ai-hue-2: rgb(159, 108, 31);
+  --blok-ai-hue-3: rgb(98, 153, 73);
+  --blok-ai-hue-4: rgb(99, 63, 146);
+}
+
+[@media (prefers-contrast: more)] [data-blok-ask-ai]:where(:root[data-blok-theme="light"]:not([data-blok-contrast="normal"]) *) {
+  --blok-ai-hue-1: rgb(151, 45, 97);
+  --blok-ai-hue-2: rgb(159, 108, 31);
+  --blok-ai-hue-3: rgb(98, 153, 73);
+  --blok-ai-hue-4: rgb(99, 63, 146);
+}
+
+[@media (prefers-color-scheme: light)] [data-blok-ask-ai]:where(:root:not([data-blok-theme="dark"])[data-blok-contrast="high"] *) {
+  --blok-ai-hue-1: rgb(151, 45, 97);
+  --blok-ai-hue-2: rgb(159, 108, 31);
+  --blok-ai-hue-3: rgb(98, 153, 73);
+  --blok-ai-hue-4: rgb(99, 63, 146);
+}
+
+[@media (prefers-color-scheme: light) and (prefers-contrast: more)] [data-blok-ask-ai]:where(:root:not([data-blok-theme="dark"]):not([data-blok-contrast="normal"]) *) {
+  --blok-ai-hue-1: rgb(151, 45, 97);
+  --blok-ai-hue-2: rgb(159, 108, 31);
+  --blok-ai-hue-3: rgb(98, 153, 73);
+  --blok-ai-hue-4: rgb(99, 63, 146);
+}
+
+[data-blok-ask-ai]:where(:root[data-blok-theme="dark"][data-blok-contrast="high"] *) {
+  --blok-ai-hue-1: rgb(228, 131, 171);
+  --blok-ai-hue-2: rgb(255, 208, 124);
+  --blok-ai-hue-3: rgb(180, 234, 158);
+  --blok-ai-hue-4: rgb(174, 144, 222);
+}
+
+[@media (prefers-contrast: more)] [data-blok-ask-ai]:where(:root[data-blok-theme="dark"]:not([data-blok-contrast="normal"]) *) {
+  --blok-ai-hue-1: rgb(228, 131, 171);
+  --blok-ai-hue-2: rgb(255, 208, 124);
+  --blok-ai-hue-3: rgb(180, 234, 158);
+  --blok-ai-hue-4: rgb(174, 144, 222);
+}
+
+[@media (prefers-color-scheme: dark)] [data-blok-ask-ai]:where(:root:not([data-blok-theme="light"])[data-blok-contrast="high"] *) {
+  --blok-ai-hue-1: rgb(228, 131, 171);
+  --blok-ai-hue-2: rgb(255, 208, 124);
+  --blok-ai-hue-3: rgb(180, 234, 158);
+  --blok-ai-hue-4: rgb(174, 144, 222);
+}
+
+[@media (prefers-color-scheme: dark) and (prefers-contrast: more)] [data-blok-ask-ai]:where(:root:not([data-blok-theme="light"]):not([data-blok-contrast="normal"]) *) {
+  --blok-ai-hue-1: rgb(228, 131, 171);
+  --blok-ai-hue-2: rgb(255, 208, 124);
+  --blok-ai-hue-3: rgb(180, 234, 158);
+  --blok-ai-hue-4: rgb(174, 144, 222);
+}
+
 [data-blok-field] {
   display: flex;
   align-items: center;
@@ -47689,4 +48589,206 @@ textarea[data-blok-field] {
   padding-block: var(--blok-space-0-5);
   margin-block: calc(-1 * var(--blok-space-0-5));
   border-radius: var(--blok-radius-block-fill);
+}
+
+[@media (prefers-color-scheme: dark)] :where(:root:not([data-blok-theme="light"]) [data-blok-interface]):where(:root[data-blok-contrast="high"] *), :where(:root:not([data-blok-theme="light"]) [data-blok-popover]):where(:root[data-blok-contrast="high"] *), :where(:root:not([data-blok-theme="light"]) [data-blok-top-layer]:not([data-blok-interface] *)):where(:root[data-blok-contrast="high"] *) {
+  --blok-popover-item-label-text: rgb(255, 255, 253);
+}
+
+[@media (prefers-color-scheme: dark) and (prefers-contrast: more)] :where(:root:not([data-blok-theme="light"]) [data-blok-interface]):where(:root:not([data-blok-contrast="normal"]) *), :where(:root:not([data-blok-theme="light"]) [data-blok-popover]):where(:root:not([data-blok-contrast="normal"]) *), :where(:root:not([data-blok-theme="light"]) [data-blok-top-layer]:not([data-blok-interface] *)):where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-popover-item-label-text: rgb(255, 255, 253);
+}
+
+:where([data-blok-theme="dark"] [data-blok-interface]):where(:root[data-blok-contrast="high"] *), :where([data-blok-theme="dark"] [data-blok-popover]):where(:root[data-blok-contrast="high"] *), :where([data-blok-theme="dark"] [data-blok-top-layer]:not([data-blok-interface] *)):where(:root[data-blok-contrast="high"] *) {
+  --blok-popover-item-label-text: rgb(255, 255, 253);
+}
+
+[@media (prefers-contrast: more)] :where([data-blok-theme="dark"] [data-blok-interface]):where(:root:not([data-blok-contrast="normal"]) *), :where([data-blok-theme="dark"] [data-blok-popover]):where(:root:not([data-blok-contrast="normal"]) *), :where([data-blok-theme="dark"] [data-blok-top-layer]:not([data-blok-interface] *)):where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-popover-item-label-text: rgb(255, 255, 253);
+}
+
+:is([data-blok-page-cover], [data-blok-page-cover-picker]):where(:root[data-blok-contrast="high"] *) {
+  --blok-page-cover-red: linear-gradient(120deg, rgb(186, 137, 129), rgb(163, 36, 30));
+  --blok-page-cover-orange: linear-gradient(120deg, rgb(187, 152, 108), rgb(170, 78, 0));
+  --blok-page-cover-yellow: linear-gradient(120deg, rgb(157, 146, 93), rgb(137, 103, 0));
+  --blok-page-cover-green: linear-gradient(120deg, rgb(133, 162, 131), rgb(10, 100, 39));
+  --blok-page-cover-blue: linear-gradient(120deg, rgb(190, 223, 255), rgb(38, 88, 143));
+  --blok-page-cover-purple: linear-gradient(120deg, rgb(225, 204, 253), rgb(79, 36, 127));
+  --blok-page-cover-pink: linear-gradient(120deg, rgb(164, 129, 147), rgb(126, 22, 84));
+  --blok-page-cover-gray: linear-gradient(120deg, rgb(160, 158, 154), rgb(80, 76, 70));
+  --blok-page-cover-hint-bg: rgba(0, 0, 0, 0.506);
+  --blok-page-cover-hint-fg: rgb(255, 255, 255);
+}
+
+[@media (prefers-contrast: more)] :is([data-blok-page-cover], [data-blok-page-cover-picker]):where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-page-cover-red: linear-gradient(120deg, rgb(186, 137, 129), rgb(163, 36, 30));
+  --blok-page-cover-orange: linear-gradient(120deg, rgb(187, 152, 108), rgb(170, 78, 0));
+  --blok-page-cover-yellow: linear-gradient(120deg, rgb(157, 146, 93), rgb(137, 103, 0));
+  --blok-page-cover-green: linear-gradient(120deg, rgb(133, 162, 131), rgb(10, 100, 39));
+  --blok-page-cover-blue: linear-gradient(120deg, rgb(190, 223, 255), rgb(38, 88, 143));
+  --blok-page-cover-purple: linear-gradient(120deg, rgb(225, 204, 253), rgb(79, 36, 127));
+  --blok-page-cover-pink: linear-gradient(120deg, rgb(164, 129, 147), rgb(126, 22, 84));
+  --blok-page-cover-gray: linear-gradient(120deg, rgb(160, 158, 154), rgb(80, 76, 70));
+  --blok-page-cover-hint-bg: rgba(0, 0, 0, 0.506);
+  --blok-page-cover-hint-fg: rgb(255, 255, 255);
+}
+
+:is([data-blok-page-cover], [data-blok-page-cover-picker]):where(:root[data-blok-theme="light"][data-blok-contrast="high"] *) {
+  --blok-page-cover-controls-shadow: rgba(25, 25, 25, 0.027) 0 8px 12px, rgba(25, 25, 25, 0.027) 0 2px 6px;
+  --blok-page-cover-picker-shadow: rgba(25, 25, 25, 0.051) 0 20px 24px, rgba(25, 25, 25, 0.027) 0 5px 8px;
+}
+
+[@media (prefers-contrast: more)] :is([data-blok-page-cover], [data-blok-page-cover-picker]):where(:root[data-blok-theme="light"]:not([data-blok-contrast="normal"]) *) {
+  --blok-page-cover-controls-shadow: rgba(25, 25, 25, 0.027) 0 8px 12px, rgba(25, 25, 25, 0.027) 0 2px 6px;
+  --blok-page-cover-picker-shadow: rgba(25, 25, 25, 0.051) 0 20px 24px, rgba(25, 25, 25, 0.027) 0 5px 8px;
+}
+
+[@media (prefers-color-scheme: light)] :is([data-blok-page-cover], [data-blok-page-cover-picker]):where(:root:not([data-blok-theme="dark"])[data-blok-contrast="high"] *) {
+  --blok-page-cover-controls-shadow: rgba(25, 25, 25, 0.027) 0 8px 12px, rgba(25, 25, 25, 0.027) 0 2px 6px;
+  --blok-page-cover-picker-shadow: rgba(25, 25, 25, 0.051) 0 20px 24px, rgba(25, 25, 25, 0.027) 0 5px 8px;
+}
+
+[@media (prefers-color-scheme: light) and (prefers-contrast: more)] :is([data-blok-page-cover], [data-blok-page-cover-picker]):where(:root:not([data-blok-theme="dark"]):not([data-blok-contrast="normal"]) *) {
+  --blok-page-cover-controls-shadow: rgba(25, 25, 25, 0.027) 0 8px 12px, rgba(25, 25, 25, 0.027) 0 2px 6px;
+  --blok-page-cover-picker-shadow: rgba(25, 25, 25, 0.051) 0 20px 24px, rgba(25, 25, 25, 0.027) 0 5px 8px;
+}
+
+:is([data-blok-page-cover], [data-blok-page-cover-picker]):where(:root[data-blok-theme="dark"][data-blok-contrast="high"] *) {
+  --blok-page-cover-controls-shadow: rgba(25, 25, 25, 0.027) 0 8px 12px, rgba(25, 25, 25, 0.027) 0 2px 6px;
+  --blok-page-cover-picker-shadow: rgba(25, 25, 25, 0.051) 0 20px 24px, rgba(25, 25, 25, 0.027) 0 5px 8px;
+}
+
+[@media (prefers-contrast: more)] :is([data-blok-page-cover], [data-blok-page-cover-picker]):where(:root[data-blok-theme="dark"]:not([data-blok-contrast="normal"]) *) {
+  --blok-page-cover-controls-shadow: rgba(25, 25, 25, 0.027) 0 8px 12px, rgba(25, 25, 25, 0.027) 0 2px 6px;
+  --blok-page-cover-picker-shadow: rgba(25, 25, 25, 0.051) 0 20px 24px, rgba(25, 25, 25, 0.027) 0 5px 8px;
+}
+
+[@media (prefers-color-scheme: dark)] :is([data-blok-page-cover], [data-blok-page-cover-picker]):where(:root:not([data-blok-theme="light"])[data-blok-contrast="high"] *) {
+  --blok-page-cover-controls-shadow: rgba(25, 25, 25, 0.027) 0 8px 12px, rgba(25, 25, 25, 0.027) 0 2px 6px;
+  --blok-page-cover-picker-shadow: rgba(25, 25, 25, 0.051) 0 20px 24px, rgba(25, 25, 25, 0.027) 0 5px 8px;
+}
+
+[@media (prefers-color-scheme: dark) and (prefers-contrast: more)] :is([data-blok-page-cover], [data-blok-page-cover-picker]):where(:root:not([data-blok-theme="light"]):not([data-blok-contrast="normal"]) *) {
+  --blok-page-cover-controls-shadow: rgba(25, 25, 25, 0.027) 0 8px 12px, rgba(25, 25, 25, 0.027) 0 2px 6px;
+  --blok-page-cover-picker-shadow: rgba(25, 25, 25, 0.051) 0 20px 24px, rgba(25, 25, 25, 0.027) 0 5px 8px;
+}
+
+[data-blok-interface='notifier']:has(> [data-blok-toast='card']):where(:root[data-blok-contrast="high"] *) {
+  --blok-toast-peek-near: rgb(24, 24, 27);
+  --blok-toast-peek-far: rgb(18, 18, 20);
+  --blok-toast-peek-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.059), 0 4px 12px rgba(0, 0, 0, 0.251);
+}
+
+[@media (prefers-contrast: more)] [data-blok-interface='notifier']:has(> [data-blok-toast='card']):where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-toast-peek-near: rgb(24, 24, 27);
+  --blok-toast-peek-far: rgb(18, 18, 20);
+  --blok-toast-peek-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.059), 0 4px 12px rgba(0, 0, 0, 0.251);
+}
+
+[data-blok-interface='notifier'] > [data-blok-toast-clear]:where(:root[data-blok-contrast="high"] *) {
+  --blok-toast-clear-bg: rgb(28, 28, 31);
+  --blok-toast-clear-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.071), 0 6px 16px -4px rgba(0, 0, 0, 0.451);
+  --blok-toast-clear-ink: rgb(252, 252, 252);
+  --blok-toast-clear-ink-muted: rgb(192, 192, 201);
+  --blok-toast-clear-hover: rgba(255, 255, 255, 0.122);
+}
+
+[@media (prefers-contrast: more)] [data-blok-interface='notifier'] > [data-blok-toast-clear]:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-toast-clear-bg: rgb(28, 28, 31);
+  --blok-toast-clear-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.071), 0 6px 16px -4px rgba(0, 0, 0, 0.451);
+  --blok-toast-clear-ink: rgb(252, 252, 252);
+  --blok-toast-clear-ink-muted: rgb(192, 192, 201);
+  --blok-toast-clear-hover: rgba(255, 255, 255, 0.122);
+}
+
+[data-blok-interface='notifier'] [data-blok-toast='card']:where(:root[data-blok-contrast="high"] *) {
+  --blok-toast-dust-body: rgb(44, 44, 49);
+  --blok-toast-dust-shade: rgb(28, 28, 31);
+  --blok-toast-dust-glint: rgb(174, 174, 174);
+  --blok-toast-dust-solid: rgb(0, 0, 0);
+  --blok-toast-launch-sheen: rgba(255, 255, 255, 0.102);
+  --blok-toast-ink: rgb(252, 252, 252);
+  --blok-toast-ink-muted: rgb(192, 192, 201);
+  --blok-toast-ink-soft: rgb(240, 240, 244);
+  --blok-toast-ink-on-light: rgb(12, 12, 15);
+  --blok-toast-success: rgb(126, 236, 143);
+  --blok-toast-success-wash: rgba(0, 217, 0, 0.161);
+  --blok-toast-success-edge: rgba(247, 255, 248, 0.4);
+  --blok-toast-success-sweep: rgba(0, 200, 45, 0.157);
+  --blok-toast-cutout: rgb(35, 35, 38);
+  --blok-toast-tile-bg: rgba(255, 255, 255, 0.071);
+  --blok-toast-tile-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.102), 0 2px 6px rgba(0, 0, 0, 0.349);
+  --blok-toast-hover: rgba(255, 255, 255, 0.09);
+  --blok-toast-primary-hover: rgb(255, 255, 255);
+  --blok-toast-primary-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.227), 0 1px 2px rgba(0, 0, 0, 0.38);
+  --blok-toast-spinner-track: rgb(2, 2, 2);
+  --blok-toast-spinner-track-light: rgba(255, 255, 255, 0.2);
+}
+
+[@media (prefers-contrast: more)] [data-blok-interface='notifier'] [data-blok-toast='card']:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-toast-dust-body: rgb(44, 44, 49);
+  --blok-toast-dust-shade: rgb(28, 28, 31);
+  --blok-toast-dust-glint: rgb(174, 174, 174);
+  --blok-toast-dust-solid: rgb(0, 0, 0);
+  --blok-toast-launch-sheen: rgba(255, 255, 255, 0.102);
+  --blok-toast-ink: rgb(252, 252, 252);
+  --blok-toast-ink-muted: rgb(192, 192, 201);
+  --blok-toast-ink-soft: rgb(240, 240, 244);
+  --blok-toast-ink-on-light: rgb(12, 12, 15);
+  --blok-toast-success: rgb(126, 236, 143);
+  --blok-toast-success-wash: rgba(0, 217, 0, 0.161);
+  --blok-toast-success-edge: rgba(247, 255, 248, 0.4);
+  --blok-toast-success-sweep: rgba(0, 200, 45, 0.157);
+  --blok-toast-cutout: rgb(35, 35, 38);
+  --blok-toast-tile-bg: rgba(255, 255, 255, 0.071);
+  --blok-toast-tile-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.102), 0 2px 6px rgba(0, 0, 0, 0.349);
+  --blok-toast-hover: rgba(255, 255, 255, 0.09);
+  --blok-toast-primary-hover: rgb(255, 255, 255);
+  --blok-toast-primary-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.227), 0 1px 2px rgba(0, 0, 0, 0.38);
+  --blok-toast-spinner-track: rgb(2, 2, 2);
+  --blok-toast-spinner-track-light: rgba(255, 255, 255, 0.2);
+}
+
+[data-blok-interface='notifier'] [data-blok-toast='compact']:where(:root[data-blok-contrast="high"] *) {
+  --blok-toast-compact-bg: rgb(44, 44, 43);
+  --blok-toast-compact-ink: #fff;
+  --blok-toast-compact-action-hover: rgba(15, 10, 7, 0.063);
+}
+
+[@media (prefers-contrast: more)] [data-blok-interface='notifier'] [data-blok-toast='compact']:where(:root:not([data-blok-contrast="normal"]) *) {
+  --blok-toast-compact-bg: rgb(44, 44, 43);
+  --blok-toast-compact-ink: #fff;
+  --blok-toast-compact-action-hover: rgba(15, 10, 7, 0.063);
+}
+
+[data-blok-interface='notifier'] [data-blok-toast='compact']:where(:root[data-blok-theme="light"][data-blok-contrast="high"] *) {
+  --blok-toast-compact-shadow: rgba(25, 25, 25, 0.051) 0 20px 24px 0, rgba(25, 25, 25, 0.027) 0 5px 8px 0, rgba(42, 28, 0, 0.071) 0 0 0 1px;
+}
+
+[@media (prefers-contrast: more)] [data-blok-interface='notifier'] [data-blok-toast='compact']:where(:root[data-blok-theme="light"]:not([data-blok-contrast="normal"]) *) {
+  --blok-toast-compact-shadow: rgba(25, 25, 25, 0.051) 0 20px 24px 0, rgba(25, 25, 25, 0.027) 0 5px 8px 0, rgba(42, 28, 0, 0.071) 0 0 0 1px;
+}
+
+[@media (prefers-color-scheme: light)] [data-blok-interface='notifier'] [data-blok-toast='compact']:where(:root:not([data-blok-theme="dark"])[data-blok-contrast="high"] *) {
+  --blok-toast-compact-shadow: rgba(25, 25, 25, 0.051) 0 20px 24px 0, rgba(25, 25, 25, 0.027) 0 5px 8px 0, rgba(42, 28, 0, 0.071) 0 0 0 1px;
+}
+
+[@media (prefers-color-scheme: light) and (prefers-contrast: more)] [data-blok-interface='notifier'] [data-blok-toast='compact']:where(:root:not([data-blok-theme="dark"]):not([data-blok-contrast="normal"]) *) {
+  --blok-toast-compact-shadow: rgba(25, 25, 25, 0.051) 0 20px 24px 0, rgba(25, 25, 25, 0.027) 0 5px 8px 0, rgba(42, 28, 0, 0.071) 0 0 0 1px;
+}
+
+[data-blok-interface='notifier'] [data-blok-toast='compact']:where(:root[data-blok-theme="dark"][data-blok-contrast="high"] *) {
+  --blok-toast-compact-shadow: rgba(25, 25, 25, 0.051) 0 20px 24px 0, rgba(25, 25, 25, 0.027) 0 5px 8px 0, rgba(42, 28, 0, 0.071) 0 0 0 1px;
+}
+
+[@media (prefers-contrast: more)] [data-blok-interface='notifier'] [data-blok-toast='compact']:where(:root[data-blok-theme="dark"]:not([data-blok-contrast="normal"]) *) {
+  --blok-toast-compact-shadow: rgba(25, 25, 25, 0.051) 0 20px 24px 0, rgba(25, 25, 25, 0.027) 0 5px 8px 0, rgba(42, 28, 0, 0.071) 0 0 0 1px;
+}
+
+[@media (prefers-color-scheme: dark)] [data-blok-interface='notifier'] [data-blok-toast='compact']:where(:root:not([data-blok-theme="light"])[data-blok-contrast="high"] *) {
+  --blok-toast-compact-shadow: rgba(25, 25, 25, 0.051) 0 20px 24px 0, rgba(25, 25, 25, 0.027) 0 5px 8px 0, rgba(42, 28, 0, 0.071) 0 0 0 1px;
+}
+
+[@media (prefers-color-scheme: dark) and (prefers-contrast: more)] [data-blok-interface='notifier'] [data-blok-toast='compact']:where(:root:not([data-blok-theme="light"]):not([data-blok-contrast="normal"]) *) {
+  --blok-toast-compact-shadow: rgba(25, 25, 25, 0.051) 0 20px 24px 0, rgba(25, 25, 25, 0.027) 0 5px 8px 0, rgba(42, 28, 0, 0.071) 0 0 0 1px;
 }

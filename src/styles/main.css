@@ -1431,3 +1431,6 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   margin-block: calc(-1 * var(--blok-space-0-5));
   border-radius: var(--blok-radius-block-fill);
 }
+
+/* Last: the twins beat their originals by source order, not specificity. */
+@import './high-contrast/main.css';

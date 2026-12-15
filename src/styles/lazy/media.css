@@ -15,4 +15,5 @@
 @import '../bookmark.css';
 [data-blok-sheet='media-5'] { --blok-sheet: media-5; }
 @import '../file.css';
+@import '../high-contrast/media.css';
 @tailwind utilities source(none);

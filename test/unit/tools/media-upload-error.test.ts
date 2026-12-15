@@ -44,8 +44,11 @@ const api = {
   blocks: { getBlockIndex: vi.fn(() => 0), insert: vi.fn() },
 } as unknown as API;
 
+let blockCount = 0;
+
+// A fresh id per block: the image tool keeps a failed upload per api and block id for undo.
 const block = (name: string): BlockAPI => ({
-  id: 'b1',
+  id: `b${++blockCount}`,
   name,
   holder: document.createElement('div'),
   dispatchChange: vi.fn(),

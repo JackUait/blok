@@ -504,14 +504,14 @@ describe('Paragraph Tool - Custom Configurations', () => {
   });
 
   describe('spacing (Notion alignment)', () => {
-    it('uses 1px top margin (mt-px) to match Notion .notion-text margin: 1px 0', () => {
+    // The block's space lives in the holder's padding (block-gaps.css), so a root margin would add to it.
+    it('puts no vertical margin on its root', () => {
       const options = createParagraphOptions({ text: 'Test' });
       const paragraph = new Paragraph(options);
       const element = paragraph.render();
       const classes = element.className.split(/\s+/);
 
-      expect(classes).toContain('mt-px');
-      expect(classes).not.toContain('mt-[2px]');
+      expect(classes.filter((name) => /^(mt|mb|my)-/.test(name))).toEqual([]);
     });
   });
 

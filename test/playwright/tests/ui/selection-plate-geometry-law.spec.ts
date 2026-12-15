@@ -640,6 +640,24 @@ test.describe('the selection plate has Notion\'s box', () => {
     expect(plates.im.right - (picture?.x ?? 0) - (picture?.width ?? 0)).toBeCloseTo(6, 1);
   });
 
+  // Notion: a database's halos keep to the 708 column, 2px in, even where the block runs wider.
+  test('a database\'s part plates keep to the column in a wide editor', async ({ page }) => {
+    const database = LEAF_FIXTURES.find((leaf) => leaf.tool === 'database')?.blocks(null, 'db') ?? [];
+
+    await mount(page, database, WIDE_HOST);
+    await selectAll(page);
+
+    const holder = await page.locator('[data-blok-id="db"]').boundingBox();
+    const parts = (await readPlates(page)).filter((plate) => plate.id.startsWith('db#'));
+    const columnLeft = (holder?.x ?? 0) + ((holder?.width ?? 0) - 708) / 2;
+
+    expect(parts.length).toBeGreaterThan(1);
+    for (const part of parts) {
+      expect(part.plate.right - part.plate.left).toBeCloseTo(704, 1);
+      expect(part.plate.left - columnLeft).toBeCloseTo(2, 1);
+    }
+  });
+
   // Notion: the ⋮⋮ handle's right edge is 18px left of the text.
   test('the ⋮⋮ handle ends 18px left of the text, as in Notion', async ({ page }) => {
     await mount(page, [ { id: 'p', type: 'paragraph', data: { text: 'Paragraph one here' } } ], { width: WIDE_HOST });

@@ -201,6 +201,13 @@ describe('block-color foundation', () => {
       expect(bgDefault?.lastElementChild).not.toHaveAttribute('hidden');
     });
 
+    it('shows each background swatch in the fill the block will get', () => {
+      const picker = pickerElement(buildBlockColorTunes({ data: {}, i18n, onPick: vi.fn() }));
+      const tile = picker.querySelector('[data-blok-testid="block-color-swatch-backgroundColor-blue"] [data-blok-testid="block-color-tile"]');
+
+      expect((tile as HTMLElement | null)?.style.backgroundColor).toBe('var(--blok-blue-fill-soft)');
+    });
+
     it('calls onPick with the field + preset name, and undefined for Default', () => {
       const onPick = vi.fn();
       const picker = pickerElement(buildBlockColorTunes({ data: {}, i18n, onPick }));

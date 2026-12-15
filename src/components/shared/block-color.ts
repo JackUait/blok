@@ -221,6 +221,7 @@ export const buildBlockColorTunes = (options: BlockColorTuneOptions): MenuConfig
       textColor: cssFor(data.textColor, 'text'),
       backgroundColor: cssFor(data.backgroundColor, 'bg'),
     },
+    bgSwatch: blockFillVar,
     onColorSelect: (color, modeKey) => {
       const field = modeKey as keyof BlockColorData;
 

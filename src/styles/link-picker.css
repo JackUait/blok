@@ -16,10 +16,7 @@
 
 /* The card's own ink: softer than the editor's text. */
 [data-link-field] {
-  --blok-text-primary: var(--blok-link-picker-ink);
-  --blok-gray-text: var(--blok-link-picker-ink-secondary);
-
-  color: var(--blok-text-primary);
+  color: var(--blok-text);
 }
 
 /* A phone keeps its card: 8px gutters all round inside the nested popover. */
@@ -68,7 +65,7 @@
   border-radius: var(--blok-radius-field);
 
   &::placeholder {
-    color: var(--blok-gray-text);
+    color: var(--blok-text-off-overlay);
   }
 
   @media (max-width: 650px) {
@@ -114,7 +111,7 @@
 /* A page's emoji or picture is half grey until its row is aimed at. An
    emoji takes the alpha of its text color, so that color must be solid. */
 [data-link-page-icon]:not(:has(svg)) {
-  color: var(--blok-text-primary);
+  color: var(--blok-text);
   filter: grayscale(0.5);
   opacity: 0.8;
   transition: filter 150ms, opacity 150ms;
@@ -198,7 +195,7 @@
   bottom: 0;
   inset-inline-start: calc(var(--_blok-link-heading-pad) + 11px);
   width: 1px;
-  background: color-mix(in srgb, var(--blok-text-primary) 10%, transparent);
+  background: color-mix(in srgb, var(--blok-text) 10%, transparent);
   content: '';
 }
 
@@ -211,13 +208,13 @@
 }
 
 [data-link-heading-depth='2'] [data-link-heading-title] {
-  color: var(--blok-gray-text);
+  color: var(--blok-text-faint);
   font-size: 13px;
 }
 
 [data-link-heading-tag] {
   flex: none;
-  color: var(--blok-gray-text);
+  color: var(--blok-text-faint);
   font-family: var(--blok-font-mono, ui-monospace, monospace);
   font-size: 10px;
   line-height: 16px;
@@ -249,7 +246,7 @@
       display: block;
       height: 1px;
       margin: 0 var(--blok-menu-plate-pad) var(--blok-menu-line-clear);
-      background-color: color-mix(in srgb, var(--blok-popover-border) 60%, transparent);
+      background-color: color-mix(in srgb, var(--blok-line-soft-overlay) 60%, transparent);
     }
 
     > [data-blok-menu-label] {

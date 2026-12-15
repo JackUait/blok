@@ -11,6 +11,7 @@ import { smoothStroke, strokeOutline } from '../markup/freehand';
 import { createMarkupLayer, HIGHLIGHTER_PASSES, updateMarkupLayer } from '../markup/render';
 import type { Box, Point, Size } from './camera';
 import type { MarkupPanelState, MarkupSelectionKind, MarkupSizeIndex, MarkupTool } from './markup-panel';
+import { DATA_ATTR } from '../../../components/constants/data-attributes';
 
 export interface MarkupEditorOptions {
   /** The darkroom stage; the interaction layer mounts here, above the frame. */
@@ -216,6 +217,7 @@ export function createMarkupEditor(opts: MarkupEditorOptions): MarkupEditor {
   const layer = document.createElement('div');
 
   layer.className = 'blok-markup-layer';
+  layer.setAttribute(DATA_ATTR.themeScope, 'dark');
   layer.setAttribute('data-role', 'markup-layer');
   layer.hidden = true;
   opts.stage.appendChild(layer);

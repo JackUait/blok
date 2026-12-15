@@ -181,7 +181,7 @@ export class DatabaseFormQuestionDrag {
     const zone = document.createElement('div');
     // The line mounts on <body>, outside the editor's token scope.
     const style = getComputedStyle(this.form);
-    const color = style.getPropertyValue('--blok-database-drop-line').trim();
+    const color = style.getPropertyValue('--blok-blue-line-drop').trim();
     const radius = style.getPropertyValue('--blok-radius-pill').trim();
 
     // Scopes Blok's base styles to a line that lives outside the editor.

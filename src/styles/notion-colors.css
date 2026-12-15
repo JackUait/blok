@@ -447,6 +447,7 @@
   --blok-orange-text-deep: #824100;
   --blok-pink-text-deep: #85335e;
   --blok-purple-text-deep: #64467b;
+  --blok-red-fill-button: #c93636;
   --blok-red-text-deep: #8f302d;
   --blok-red-text-destructive: #c93636;
   --blok-text-code-builtin: #c0266f;
@@ -918,6 +919,7 @@
     --blok-orange-text-deep: #edaf7e;
     --blok-pink-text-deep: #f99dc7;
     --blok-purple-text-deep: #ceafeb;
+    --blok-red-fill-button: #3d1f1f;
     --blok-red-text-deep: #ffa099;
     --blok-red-text-destructive: #fb5d5d;
     --blok-text-code-builtin: #f590b8;
@@ -1389,6 +1391,7 @@
   --blok-orange-text-deep: #edaf7e;
   --blok-pink-text-deep: #f99dc7;
   --blok-purple-text-deep: #ceafeb;
+  --blok-red-fill-button: #3d1f1f;
   --blok-red-text-deep: #ffa099;
   --blok-red-text-destructive: #fb5d5d;
   --blok-text-code-builtin: #f590b8;
@@ -1796,6 +1799,7 @@
   --blok-orange-text-deep: #733900;
   --blok-pink-text-deep: #76164d;
   --blok-purple-text-deep: #250637;
+  --blok-red-fill-button: #7c000e;
   --blok-red-text-deep: #370002;
   --blok-red-text-destructive: #9a0014;
   --blok-text-find-match: #120e00;
@@ -2189,6 +2193,7 @@
     --blok-orange-text-deep: #733900;
     --blok-pink-text-deep: #76164d;
     --blok-purple-text-deep: #250637;
+    --blok-red-fill-button: #7c000e;
     --blok-red-text-deep: #370002;
     --blok-red-text-destructive: #9a0014;
     --blok-text-find-match: #120e00;
@@ -2583,6 +2588,7 @@
     --blok-orange-text-deep: #733900;
     --blok-pink-text-deep: #76164d;
     --blok-purple-text-deep: #250637;
+    --blok-red-fill-button: #7c000e;
     --blok-red-text-deep: #370002;
     --blok-red-text-destructive: #9a0014;
     --blok-text-find-match: #120e00;
@@ -2977,6 +2983,7 @@
     --blok-orange-text-deep: #733900;
     --blok-pink-text-deep: #76164d;
     --blok-purple-text-deep: #250637;
+    --blok-red-fill-button: #7c000e;
     --blok-red-text-deep: #370002;
     --blok-red-text-destructive: #9a0014;
     --blok-text-find-match: #120e00;
@@ -3383,6 +3390,7 @@
   --blok-orange-text-deep: #eeb07f;
   --blok-pink-text-deep: #f79bc5;
   --blok-purple-text-deep: #fdfbff;
+  --blok-red-fill-button: #3c1e1e;
   --blok-red-text-deep: #fffbfa;
   --blok-red-text-destructive: #ff8f89;
   --blok-text-find-match: #544c1b;
@@ -3790,6 +3798,7 @@
     --blok-orange-text-deep: #eeb07f;
     --blok-pink-text-deep: #f79bc5;
     --blok-purple-text-deep: #fdfbff;
+    --blok-red-fill-button: #3c1e1e;
     --blok-red-text-deep: #fffbfa;
     --blok-red-text-destructive: #ff8f89;
     --blok-text-find-match: #544c1b;
@@ -4198,6 +4207,7 @@
     --blok-orange-text-deep: #eeb07f;
     --blok-pink-text-deep: #f79bc5;
     --blok-purple-text-deep: #fdfbff;
+    --blok-red-fill-button: #3c1e1e;
     --blok-red-text-deep: #fffbfa;
     --blok-red-text-destructive: #ff8f89;
     --blok-text-find-match: #544c1b;
@@ -4606,6 +4616,7 @@
     --blok-orange-text-deep: #eeb07f;
     --blok-pink-text-deep: #f79bc5;
     --blok-purple-text-deep: #fdfbff;
+    --blok-red-fill-button: #3c1e1e;
     --blok-red-text-deep: #fffbfa;
     --blok-red-text-destructive: #ff8f89;
     --blok-text-find-match: #544c1b;
@@ -5065,6 +5076,7 @@
   --blok-orange-text-deep: #824100;
   --blok-pink-text-deep: #85335e;
   --blok-purple-text-deep: #64467b;
+  --blok-red-fill-button: #c93636;
   --blok-red-text-deep: #8f302d;
   --blok-red-text-destructive: #c93636;
   --blok-text-code-builtin: #c0266f;
@@ -5468,6 +5480,7 @@
   --blok-orange-text-deep: #733900;
   --blok-pink-text-deep: #76164d;
   --blok-purple-text-deep: #250637;
+  --blok-red-fill-button: #7c000e;
   --blok-red-text-deep: #370002;
   --blok-red-text-destructive: #9a0014;
   --blok-text-find-match: #120e00;
@@ -5859,6 +5872,7 @@
     --blok-orange-text-deep: #733900;
     --blok-pink-text-deep: #76164d;
     --blok-purple-text-deep: #250637;
+    --blok-red-fill-button: #7c000e;
     --blok-red-text-deep: #370002;
     --blok-red-text-destructive: #9a0014;
     --blok-text-find-match: #120e00;
@@ -6315,6 +6329,7 @@
   --blok-orange-text-deep: #edaf7e;
   --blok-pink-text-deep: #f99dc7;
   --blok-purple-text-deep: #ceafeb;
+  --blok-red-fill-button: #3d1f1f;
   --blok-red-text-deep: #ffa099;
   --blok-red-text-destructive: #fb5d5d;
   --blok-text-code-builtin: #f590b8;
@@ -6731,6 +6746,7 @@
   --blok-orange-text-deep: #eeb07f;
   --blok-pink-text-deep: #f79bc5;
   --blok-purple-text-deep: #fdfbff;
+  --blok-red-fill-button: #3c1e1e;
   --blok-red-text-deep: #fffbfa;
   --blok-red-text-destructive: #ff8f89;
   --blok-text-find-match: #544c1b;
@@ -7136,6 +7152,7 @@
     --blok-orange-text-deep: #eeb07f;
     --blok-pink-text-deep: #f79bc5;
     --blok-purple-text-deep: #fdfbff;
+    --blok-red-fill-button: #3c1e1e;
     --blok-red-text-deep: #fffbfa;
     --blok-red-text-destructive: #ff8f89;
     --blok-text-find-match: #544c1b;

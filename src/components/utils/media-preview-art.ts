@@ -12,7 +12,7 @@ const WAVE = [14, 22, 30, 18, 34, 26, 16, 28, 20, 32, 24, 14, 22, 18];
 const layer = (depth: number, body: string): string =>
   `<g class="blok-media-preview__layer" style="--d:${depth}">${body}</g>`;
 
-// A blurred copy of the shape's alpha, painted with --blok-media-preview-shadow
+// A blurred copy of the shape's alpha, painted with --blok-shadow-color
 // (set on the feFlood in CSS so themes can change it).
 const shadowFilter = (id: string, blur: number): string =>
   `<filter id="${id}" filterUnits="userSpaceOnUse" x="-40" y="-40" width="280" height="200"><feGaussianBlur in="SourceAlpha" stdDeviation="${blur}" result="blur"/><feFlood class="blok-media-preview__shade"/><feComposite in2="blur" operator="in"/></filter>`;

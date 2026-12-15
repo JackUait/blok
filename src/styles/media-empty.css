@@ -8,7 +8,7 @@
 .blok-media-empty {
   display: flex; flex-direction: column; gap: var(--blok-space-2);
   container-type: inline-size;
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
   font-family: var(--blok-font-family, var(--blok-font-sans));
 }
 
@@ -17,23 +17,23 @@
   display: flex; align-items: center; gap: var(--blok-space-6);
   padding: var(--blok-space-5) var(--blok-space-6);
   text-align: start;
-  background: var(--blok-bg-secondary);
+  background: var(--blok-embed-placeholder-fill);
   border: 1px solid transparent;
   border-radius: var(--blok-radius-block);
   transition: border-color var(--blok-duration-standard) ease, background var(--blok-duration-standard) ease;
 }
 /* a click anywhere on the surface opens the file picker */
 .blok-media-empty__card[data-mode="upload"] { cursor: pointer; }
-.blok-media-empty__card:hover { border-color: var(--blok-border-primary); }
+.blok-media-empty__card:hover { border-color: var(--blok-line); }
 :where(:root:not([data-blok-modality="pointer"])) :where([data-blok-focus-mark]):focus-visible:not(:not(.blok-media-empty__card)) {
   outline: none;
   outline-offset: 0;
-  border-color: var(--blok-focus-ring);
-  box-shadow: 0 0 0 2px var(--blok-focus-ring);
+  border-color: var(--blok-blue-line-focus);
+  box-shadow: 0 0 0 2px var(--blok-blue-line-focus);
 }
 .blok-media-empty__card.is-dragover {
-  border-color: var(--blok-color-accent);
-  background: color-mix(in srgb, var(--blok-color-accent) 6%, var(--blok-bg-secondary));
+  border-color: var(--blok-blue-line-accent);
+  background: color-mix(in srgb, var(--blok-blue-fill-selection-overlay) 6%, var(--blok-blue-fill-selection-overlay));
 }
 /* in the row layout the drawing is a little smaller than on its own */
 .blok-media-empty__card > .blok-media-preview svg { width: 168px; }
@@ -46,18 +46,18 @@
 .blok-media-empty__title {
   font-size: 16px; font-weight: 650; line-height: 1.35;
   letter-spacing: -0.01em;
-  color: var(--blok-text-primary);
+  color: var(--blok-text);
   transition: color var(--blok-duration-standard) ease;
 }
-.blok-media-empty__card.is-dragover .blok-media-empty__title { color: var(--blok-color-accent); }
+.blok-media-empty__card.is-dragover .blok-media-empty__title { color: var(--blok-blue-text-accent); }
 .blok-media-empty__hint {
   font-size: 13.5px; line-height: 1.45;
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
 }
 /* the size limit rides at the end of the sentence and never breaks inside */
 .blok-media-empty__meta {
   display: inline-block;
-  color: var(--blok-text-tertiary);
+  color: var(--blok-text-faint);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -92,8 +92,8 @@
   display: inline-flex; align-items: center; gap: var(--blok-space-1-5);
   font: inherit; font-size: 13px; font-weight: 600;
   padding: var(--blok-space-1-5) var(--blok-space-4);
-  color: var(--blok-bg-primary);
-  background: var(--blok-text-primary);
+  color: var(--blok-text-on-accent);
+  background: var(--blok-fill-accent);
   border-radius: var(--blok-radius-control);
   white-space: nowrap;
   transition: background var(--blok-duration-base) ease, opacity var(--blok-duration-base) ease;
@@ -105,14 +105,14 @@
   display: inline-flex; align-items: center; gap: var(--blok-space-1-5);
   font: inherit; font-size: 13px; font-weight: 500;
   padding: var(--blok-space-1-5) var(--blok-space-3);
-  color: var(--blok-text-primary);
-  background: var(--blok-bg-primary);
-  box-shadow: inset 0 0 0 1px var(--blok-border-primary);
+  color: var(--blok-text);
+  background: var(--blok-fill-page);
+  box-shadow: inset 0 0 0 1px var(--blok-line-overlay);
   border-radius: var(--blok-radius-control);
   white-space: nowrap;
   transition: background var(--blok-duration-base) ease;
 }
-.blok-media-empty__from-link:hover { background: color-mix(in srgb, var(--blok-text-primary) 5%, var(--blok-bg-primary)); }
+.blok-media-empty__from-link:hover { background: color-mix(in srgb, hsl(from var(--blok-fill-page) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha) 5%, hsl(from var(--blok-fill-page) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha)); }
 :is(.blok-media-empty__choose-icon, .blok-media-empty__from-link-icon) { display: inline-flex; }
 :is(.blok-media-empty__choose-icon, .blok-media-empty__from-link-icon) svg { width: 16px; height: 16px; }
 :where(:root:not([data-blok-modality="pointer"])) :where([data-blok-focus-mark]):focus-visible:not(:not(.blok-media-empty__choose)),
@@ -120,22 +120,22 @@
 :where(:root:not([data-blok-modality="pointer"])) :where([data-blok-focus-mark]):focus-visible:not(:not(.blok-media-empty__embed-cancel)),
 :where(:root:not([data-blok-modality="pointer"])) :where([data-blok-focus-mark]):focus-visible:not(:not(.blok-media-empty__embed-submit)) {
   outline: none;
-  box-shadow: 0 0 0 2px var(--blok-focus-ring);
+  box-shadow: 0 0 0 2px var(--blok-blue-line-focus);
 }
 
 .blok-media-empty__glyph {
   display: inline-grid; place-items: center;
   width: 36px; height: 36px;
   border-radius: var(--blok-radius-control-lg);
-  color: var(--blok-text-secondary);
-  background: var(--blok-bg-secondary);
-  border: 1px solid var(--blok-border-subtle);
+  color: var(--blok-icon-soft);
+  background: var(--blok-fill-strong);
+  border: 1px solid var(--blok-line);
   transition: color var(--blok-duration-standard) ease, border-color var(--blok-duration-standard) ease;
 }
 .blok-media-empty__glyph svg { width: 18px; height: 18px; }
 .blok-media-empty__card.is-dragover .blok-media-empty__glyph {
-  color: var(--blok-color-accent);
-  border-color: var(--blok-color-accent);
+  color: var(--blok-blue-icon-accent);
+  border-color: var(--blok-blue-line-accent);
 }
 
 /* ----- Preview: outline of the finished block (media-empty-preview.ts) -----
@@ -146,12 +146,12 @@
   --blok-media-progress: 0;
   --lift: 0px;
   --scale: 1;
-  --blok-media-preview-ink: var(--blok-text-tertiary);
-  --blok-media-preview-tone: color-mix(in srgb, var(--blok-media-preview-ink) 12%, var(--blok-bg-primary));
+  --_blok-media-preview-ink: var(--blok-icon-faint);
+  --_blok-media-preview-tone: color-mix(in srgb, var(--_blok-media-preview-ink) 12%, var(--blok-fill-page));
   flex-shrink: 0;
   display: block;
   max-width: 100%;
-  color: var(--blok-media-preview-ink);
+  color: var(--_blok-media-preview-ink);
   transform: translateY(var(--lift)) scale(var(--scale));
   transition:
     transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -173,25 +173,25 @@
 }
 .blok-media-preview :where(svg g, svg defs *) { stroke: none; }
 
-.blok-media-preview__frame { fill: var(--blok-bg-primary); }
-.blok-media-preview__screen { fill: var(--blok-media-preview-tone); }
-.blok-media-preview__knob { fill: var(--blok-bg-primary); }
+.blok-media-preview__frame { fill: var(--blok-fill-page); }
+.blok-media-preview__screen { fill: var(--_blok-media-preview-tone); }
+.blok-media-preview__knob { fill: var(--blok-fill-page); }
 .blok-media-preview__track,
-.blok-media-preview__chip { fill: var(--blok-media-preview-tone); stroke: none; }
+.blok-media-preview__chip { fill: var(--_blok-media-preview-tone); stroke: none; }
 .blok-media-preview__progress,
 .blok-media-preview__glyph,
 .blok-media-preview__bar { fill: currentColor; stroke: none; }
 .blok-media-preview__progress { transform-origin: left center; transform: scaleX(0.3); }
 .blok-media-preview__sun { fill: currentColor; stroke: none; opacity: 0.45; }
-.blok-media-preview__hill { fill: color-mix(in srgb, currentColor 30%, var(--blok-bg-primary)); }
-.blok-media-preview__hill--far { fill: color-mix(in srgb, currentColor 14%, var(--blok-bg-primary)); }
+.blok-media-preview__hill { fill: color-mix(in srgb, currentColor 30%, var(--blok-fill-page)); }
+.blok-media-preview__hill--far { fill: color-mix(in srgb, currentColor 14%, var(--blok-fill-page)); }
 .blok-media-preview__scene { opacity: 0.55; }
 .blok-media-preview__line { fill: currentColor; stroke: none; opacity: 0.35; }
 .blok-media-preview__line--soft { opacity: 0.2; }
 .blok-media-preview__line--title { opacity: 0.6; }
 /* file: spreadsheet cells, slide chart, badge mark */
-.blok-media-preview__cell { fill: var(--blok-media-preview-tone); stroke: none; }
-.blok-media-preview__cell--head { fill: color-mix(in srgb, currentColor 22%, var(--blok-bg-primary)); }
+.blok-media-preview__cell { fill: var(--_blok-media-preview-tone); stroke: none; }
+.blok-media-preview__cell--head { fill: color-mix(in srgb, currentColor 22%, var(--blok-fill-page)); }
 .blok-media-preview__chart-bar,
 .blok-media-preview__chip-mark { fill: currentColor; stroke: none; opacity: 0.35; }
 /* file: the dog-ear shows the paper's underside and shades the page along the
@@ -202,7 +202,7 @@
   transform-box: view-box;
   transform-origin: 119px 23px;
 }
-.blok-media-preview__flap { fill: color-mix(in srgb, currentColor 10%, var(--blok-bg-primary)); }
+.blok-media-preview__flap { fill: color-mix(in srgb, currentColor 10%, var(--blok-fill-page)); }
 .blok-media-preview__crease { stroke: none; opacity: 0.5; translate: -1px 1.5px; }
 .blok-media-preview__groove,
 .blok-media-preview__fold { fill: none; }
@@ -213,7 +213,7 @@
 .blok-media-preview__sheet--mid { --dir: 1; --rest: translateX(6px) rotate(6deg); opacity: 0.8; transform: var(--rest); }
 /* "Nothing found" in a popover (searchPreviewSvg): the loupe hovers over the empty slot. */
 .blok-media-preview__field,
-.blok-media-preview__lens { fill: var(--blok-media-preview-tone); }
+.blok-media-preview__lens { fill: var(--_blok-media-preview-tone); }
 .blok-media-preview__field { stroke: none; }
 .blok-media-preview__slot { stroke-dasharray: 2.5 3; opacity: 0.7; }
 .blok-media-preview__glint { opacity: 0.6; }
@@ -228,7 +228,7 @@
    floor shadows copy the body's outline (media-preview-art.ts) and flatten it
    onto the floor: skew first, then squash, so the far edge trails. ----- */
 .blok-media-preview { --tilt-x: 0; --tilt-y: 0; }
-.blok-media-preview__shade { flood-color: var(--blok-media-preview-shadow); }
+.blok-media-preview__shade { flood-color: var(--blok-shadow-color); }
 /* the floor stays put while the drawing lifts */
 .blok-media-preview__ground { transform: translateY(calc(var(--lift) * -1)); }
 .blok-media-preview__cast { transform-origin: 50% 100%; }
@@ -256,7 +256,7 @@
    data-hover is set by the pointer handler in media-empty-state.ts. ----- */
 :is(.blok-media-empty__card > [data-hover], .blok-media-empty__card:focus-visible > *).blok-media-preview {
   --lift: -3px;
-  --blok-media-preview-ink: var(--blok-text-secondary);
+  --_blok-media-preview-ink: var(--blok-icon-soft);
 }
 /* lifted off the floor: the contact shadow fades, the ambient one spreads */
 :is(.blok-media-empty__card > [data-hover], .blok-media-empty__card:focus-visible > *).blok-media-preview .blok-media-preview__contact { opacity: 0.24; }
@@ -330,7 +330,7 @@
 .blok-media-empty__card.is-dragover .blok-media-preview {
   --lift: -4px;
   --scale: 1.04;
-  --blok-media-preview-ink: var(--blok-color-accent);
+  --_blok-media-preview-ink: var(--blok-blue-icon-accent);
 }
 .blok-media-empty__card.is-dragover .blok-media-preview :is(.blok-media-preview__scene, .blok-media-preview__sun) { opacity: 1; }
 .blok-media-empty__card.is-dragover .blok-media-preview__contact { opacity: 0.12; }
@@ -355,16 +355,16 @@
 /* ----- Upload mode: the preview is the progress indicator ----- */
 .blok-media-preview[data-uploading] {
   --p: var(--blok-media-progress);
-  --blok-media-preview-ink: var(--blok-text-secondary);
+  --_blok-media-preview-ink: var(--blok-icon-soft);
 }
 .blok-media-preview[data-uploading] .blok-media-preview__progress {
-  fill: var(--blok-color-accent);
+  fill: var(--blok-blue-icon-accent);
   transform: scaleX(var(--p));
   transition: transform 200ms linear;
 }
 .blok-media-preview[data-uploading] .blok-media-preview__bar {
   --lit: clamp(0, calc(var(--p) * 14 - var(--i)), 1);
-  fill: color-mix(in srgb, var(--blok-color-accent) calc(var(--lit) * 100%), currentColor);
+  fill: color-mix(in srgb, var(--blok-blue-icon-accent) calc(var(--lit) * 100%), currentColor);
 }
 .blok-media-preview[data-uploading] .blok-media-preview__scene { opacity: calc(0.25 + var(--p) * 0.75); }
 .blok-media-preview[data-uploading] .blok-media-preview__photo { transform: rotate(calc((1 - var(--p)) * -3deg)); }
@@ -377,15 +377,15 @@
 /* ----- Each drawing shows the upload in its own way. Scoped by kind, so the
    embed scenes and the search drawing keep the shared rules above. ----- */
 .blok-media-preview__scan,
-.blok-media-preview__playhead { fill: var(--blok-color-accent); stroke: none; opacity: 0; }
+.blok-media-preview__playhead { fill: var(--blok-blue-icon-accent); stroke: none; opacity: 0; }
 /* The veil sits inside the screen's clip, and the screen's outline is drawn
    again above it: a bare veil hid the border on the side still loading. */
-.blok-media-preview__veil { fill: var(--blok-media-preview-tone); stroke: none; }
+.blok-media-preview__veil { fill: var(--_blok-media-preview-tone); stroke: none; }
 .blok-media-preview__screen-edge { fill: none; }
 [data-blok-media-preview="image"] .blok-media-preview__veil { transform-origin: 50% 100%; transform: scaleY(0); }
 [data-blok-media-preview="video"] .blok-media-preview__veil { transform-origin: 100% 50%; transform: scaleX(0); }
 .blok-media-preview__chunks { opacity: 0; }
-.blok-media-preview__chunk { fill: var(--blok-media-preview-tone); stroke: none; }
+.blok-media-preview__chunk { fill: var(--_blok-media-preview-tone); stroke: none; }
 
 /* image: the picture loads top to bottom behind a scan line */
 .blok-media-preview[data-uploading][data-blok-media-preview="image"] .blok-media-preview__veil { transform: scaleY(calc(1 - var(--p))); transition: transform 200ms linear; }
@@ -409,7 +409,7 @@
   animation: none;
   transform: scaleY(calc(0.1 + var(--lit) * 0.9));
   transition: transform 380ms cubic-bezier(0.34, 1.56, 0.64, 1);
-  fill: color-mix(in srgb, var(--blok-color-accent) calc(var(--lit) * clamp(0, calc(2.5 - (var(--p) * 14 - var(--i))), 1) * 100%), currentColor);
+  fill: color-mix(in srgb, var(--blok-blue-icon-accent) calc(var(--lit) * clamp(0, calc(2.5 - (var(--p) * 14 - var(--i))), 1) * 100%), currentColor);
 }
 .blok-media-preview[data-uploading][data-blok-media-preview="audio"][data-done] .blok-media-preview__bar { fill: currentColor; }
 
@@ -422,7 +422,7 @@
   --lit: clamp(0, calc(var(--p) / 0.92 * 25 - var(--n)), 1);
   transform: scale(calc(0.45 + var(--lit) * 0.55));
   transition: transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
-  fill: color-mix(in srgb, var(--blok-color-accent) calc(var(--lit) * clamp(0, calc(4 - (var(--p) / 0.92 * 25 - var(--n))), 1) * 100%), color-mix(in srgb, currentColor calc(14% + var(--lit) * 50%), var(--blok-bg-primary)));
+  fill: color-mix(in srgb, var(--blok-blue-icon-accent) calc(var(--lit) * clamp(0, calc(4 - (var(--p) / 0.92 * 25 - var(--n))), 1) * 100%), color-mix(in srgb, currentColor calc(14% + var(--lit) * 50%), var(--blok-fill-page)));
 }
 
 /* the upload is done: the drawing lands with one bounce */
@@ -458,7 +458,7 @@
   align-items: center;
   justify-content: center;
   margin-inline-end: var(--blok-space-0-5);
-  color: var(--blok-text-secondary);
+  color: var(--blok-icon-soft);
   transition: color .15s ease;
 }
 .blok-media-empty__embed-icon svg { width: 16px; height: 16px; }
@@ -494,26 +494,26 @@
   position: relative;
   z-index: 1;
   color: transparent;
-  caret-color: var(--blok-text-primary);
+  caret-color: var(--blok-text);
 }
 /* A selection paints over the mirror, so selected characters are drawn by
    the input itself, in plain ink, while the rest stays transparent. */
 [data-blok-field] > .blok-media-empty__embed-input--mirrored::selection {
-  color: var(--blok-text-primary);
-  background: var(--blok-selection);
+  color: var(--blok-text);
+  background: var(--blok-blue-fill-text-selection-overlay);
 }
 .blok-media-empty__url-proto,
-.blok-media-empty__url-www { color: var(--blok-text-tertiary); }
-.blok-media-empty__url-path { color: var(--blok-text-secondary); }
+.blok-media-empty__url-www { color: var(--blok-text-faint); }
+.blok-media-empty__url-path { color: var(--blok-text-soft); }
 /* the domain: full ink. The embed block draws a hairline under it with this
    background (embed.css). */
 .blok-media-empty__url-host {
-  color: var(--blok-text-primary);
+  color: var(--blok-text);
   background: linear-gradient(currentColor, currentColor) 0 100% / 0 1.5px no-repeat;
   transition: background-size 300ms cubic-bezier(0.65, 0, 0.35, 1);
 }
 .blok-media-empty__embed-bar[data-valid="true"] .blok-media-empty__embed-icon {
-  color: var(--blok-text-primary);
+  color: var(--blok-icon);
 }
 
 .blok-media-empty__embed-input {
@@ -539,7 +539,7 @@
   padding: 0;
   opacity: 0;
   cursor: default;
-  color: var(--blok-text-primary);
+  color: var(--blok-text);
   background: transparent;
   border-radius: min(var(--blok-radius-control), var(--blok-radius-inner, var(--blok-radius-control)));
   transition:
@@ -554,7 +554,7 @@
   opacity: 1;
   cursor: pointer;
 }
-.blok-media-empty__embed-bar[data-valid="true"] .blok-media-empty__embed-submit:hover { background: var(--blok-bg-hover); }
+.blok-media-empty__embed-bar[data-valid="true"] .blok-media-empty__embed-submit:hover { background: var(--blok-fill-hover-overlay); }
 
 .blok-media-empty__embed-submit-label {
   display: inline-flex;
@@ -587,12 +587,12 @@
   width: 28px;
   height: 28px;
   cursor: pointer;
-  color: var(--blok-text-secondary);
+  color: var(--blok-icon-soft);
   background: transparent;
   border-radius: min(var(--blok-radius-control), var(--blok-radius-inner, var(--blok-radius-control)));
   transition: background var(--blok-duration-base) ease, color var(--blok-duration-base) ease;
 }
-.blok-media-empty__embed-cancel:hover { background: var(--blok-bg-hover); color: var(--blok-text-primary); }
+.blok-media-empty__embed-cancel:hover { background: var(--blok-fill-hover-overlay); color: var(--blok-icon); }
 .blok-media-empty__embed-cancel svg { width: 16px; height: 16px; }
 
 .blok-media-preview.is-caught { animation: blok-media-preview-catch 560ms cubic-bezier(0.34, 1.56, 0.64, 1); }
@@ -612,18 +612,18 @@
   flex: 1; min-width: 0;
   font: inherit; font-size: 13px;
   padding: var(--blok-space-1-75) var(--blok-space-3);
-  border: 1px solid var(--blok-border-subtle);
-  background: var(--blok-bg-primary);
-  color: var(--blok-text-primary);
+  border: 1px solid var(--blok-line-overlay);
+  background: var(--blok-fill-page);
+  color: var(--blok-text);
   border-radius: var(--blok-radius-field);
   transition: border-color .15s ease, box-shadow .15s ease;
 }
-.blok-media-empty__input::placeholder { color: var(--blok-text-tertiary); }
+.blok-media-empty__input::placeholder { color: var(--blok-text-off-overlay); }
 .blok-media-empty__input:focus,
 .blok-media-empty__input:focus-visible {
   outline: none;
   outline-offset: 0;
-  border-color: var(--blok-color-accent);
+  border-color: var(--blok-blue-line-focus);
   border-radius: var(--blok-radius-field);
 }
 .blok-media-empty__input:disabled {
@@ -635,15 +635,15 @@
   flex: 1; min-width: 0;
   display: flex; align-items: center; gap: var(--blok-space-1-5);
   padding: var(--blok-space-0, 0) var(--blok-space-2-5);
-  border: 1px solid var(--blok-border-subtle);
-  background: var(--blok-bg-primary);
-  color: var(--blok-text-tertiary);
+  border: 1px solid var(--blok-line-overlay);
+  background: var(--blok-fill-page);
+  color: var(--blok-text-faint);
   border-radius: var(--blok-radius-field);
   transition: border-color .15s ease, box-shadow .15s ease;
 }
 .blok-media-empty__search-icon {
   display: inline-flex;
-  color: var(--blok-text-tertiary);
+  color: var(--blok-icon-faint);
 }
 .blok-media-empty__search-icon svg { width: 14px; height: 14px; }
 .blok-media-empty__input--bare {
@@ -661,8 +661,8 @@
   appearance: none; border: 0; cursor: pointer;
   font: inherit; font-size: 12.5px; font-weight: 600;
   padding: var(--blok-space-1-5) var(--blok-space-3);
-  color: var(--blok-bg-primary);
-  background: var(--blok-text-primary);
+  color: var(--blok-text-on-accent);
+  background: var(--blok-fill-accent);
   border-radius: var(--blok-radius-control);
   transition: opacity var(--blok-duration-base) ease;
 }
@@ -670,22 +670,22 @@
 .blok-media-empty__submit:active { opacity: 0.78; }
 :where(:root:not([data-blok-modality="pointer"])) :where([data-blok-focus-mark]):focus-visible:not(:not(.blok-media-empty__submit)) {
   outline: none;
-  box-shadow: 0 0 0 2px var(--blok-focus-ring);
+  box-shadow: 0 0 0 2px var(--blok-blue-line-focus);
 }
 
 .blok-media-empty__badge {
   flex-shrink: 0;
   font-size: 10px; font-weight: 500;
   padding: var(--blok-space-0-5) var(--blok-space-2);
-  color: var(--blok-text-tertiary);
-  background: var(--blok-bg-secondary);
-  border: 1px solid var(--blok-border-subtle);
+  color: var(--blok-text-faint);
+  background: var(--blok-fill-strong);
+  border: 1px solid var(--blok-line);
   border-radius: var(--blok-radius-control-sm);
 }
 
 .blok-media-empty__error {
   font-size: 12.5px;
-  color: var(--blok-color-danger);
+  color: var(--blok-red-text-destructive);
   padding: var(--blok-space-0-5) var(--blok-space-1);
 }
 .blok-media-empty__error[hidden] { display: none; }

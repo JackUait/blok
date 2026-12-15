@@ -10,7 +10,7 @@ export const css = {
   // closed card nothing to hit. Flipping it, or letting the card inherit it,
   // restyles every row on open and close. A variant whose closed card keeps a
   // box (inline: p-2) must add pointer-events-none; mobile keeps it too.
-  popoverContainer: 'absolute flex flex-col overflow-hidden box-border opacity-0 pointer-events-auto p-0 border-none z-[var(--blok-z-popover)] max-h-0 min-w-(--width) w-(--width) text-sm left-(--popover-left) top-(--popover-top) bg-popover-bg',
+  popoverContainer: 'absolute flex flex-col overflow-hidden box-border opacity-0 pointer-events-auto p-0 border-none z-[var(--blok-z-popover)] max-h-0 min-w-(--width) w-(--width) text-sm left-(--popover-left) top-(--popover-top) bg-popover-fill',
 
   // Popover container - mobile styles (applied conditionally)
   // Reset left/top from base class since inset shorthand may not properly override them in twMerge
@@ -23,7 +23,7 @@ export const css = {
   popoverContainerOpened: 'opacity-100 pointer-events-auto px-(--blok-space-1) pb-0 max-h-(--max-height) border-none',
 
   // Popover overlay
-  popoverOverlay: 'hidden bg-dark',
+  popoverOverlay: 'hidden bg-popup-overlay-fill',
 
   // `relative` makes the container the offsetParent of its items, so item
   // offsetTop (nested popover placement) is in container coordinates.

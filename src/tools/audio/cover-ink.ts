@@ -50,9 +50,9 @@ export function attachInkCover(opts: {
 
     paintInk(ctx, drop.shape(), {
       pixels,
-      ink: styles.getPropertyValue('--blok-audio-ink').trim() || '#000',
-      sheen: styles.getPropertyValue('--blok-audio-ink-sheen').trim() || 'rgba(255, 255, 255, 0.22)',
-      glint: styles.getPropertyValue('--blok-audio-ink-glint').trim() || 'rgba(255, 255, 255, 0.5)',
+      ink: styles.getPropertyValue('--blok-icon').trim() || '#000',
+      sheen: styles.getPropertyValue('--blok-fill-strong').trim() || 'rgba(255, 255, 255, 0.22)',
+      glint: styles.getPropertyValue('--blok-text-on-accent').trim() || 'rgba(255, 255, 255, 0.5)',
     });
   };
 

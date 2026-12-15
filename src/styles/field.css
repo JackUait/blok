@@ -15,9 +15,9 @@
   border: 1px solid transparent;
   border-radius: var(--blok-radius-field);
   outline: none;
-  background-color: var(--blok-item-hover-bg);
+  background-color: var(--blok-fill-soft-overlay);
   box-shadow: none;
-  color: var(--blok-text-primary);
+  color: var(--blok-text);
   font: inherit;
   font-size: 13px;
   line-height: 22px;
@@ -26,21 +26,21 @@
      clear) must not flip it, or a mouse click empties the fill with no caret. */
   &:is(input, textarea, [contenteditable='true']):focus,
   &:has(:is(input, textarea):focus) {
-    border-color: var(--_blok-field-ring, var(--blok-focus-ring));
-    box-shadow: inset 0 0 0 1px var(--_blok-field-ring, var(--blok-focus-ring));
+    border-color: var(--_blok-field-ring, var(--blok-blue-line-focus));
+    box-shadow: inset 0 0 0 1px var(--_blok-field-ring, var(--blok-blue-line-focus));
   }
 
   /* After the focus rule, and as specific, so an error stays red while typing. */
   &:is(input, textarea, [contenteditable='true'])[aria-invalid='true'],
   &:has(> :is(input, textarea)[aria-invalid='true']) {
-    --_blok-field-ring: var(--blok-color-danger);
-    border-color: var(--blok-color-danger);
+    --_blok-field-ring: var(--blok-red-line-accent);
+    border-color: var(--blok-red-line-accent);
   }
 
   /* The public placeholder token; its default tracks --blok-text-secondary. */
   &::placeholder,
   > input::placeholder {
-    color: var(--blok-search-input-placeholder);
+    color: var(--blok-text-off-overlay);
   }
 
   /* A wrapped input draws no box of its own; the field is the box. */
@@ -88,7 +88,7 @@ textarea[data-blok-field] {
   width: 16px;
   height: 16px;
   content: '';
-  background-color: var(--blok-text-secondary);
+  background-color: var(--blok-icon-soft);
   --_blok-search-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.25' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='4.5'/%3E%3Cpath d='M10.25 10.25l3.25 3.25'/%3E%3C/svg%3E");
   -webkit-mask: var(--_blok-search-glyph) center / contain no-repeat;
   mask: var(--_blok-search-glyph) center / contain no-repeat;

@@ -2,6 +2,7 @@ import type { ImageData } from '../../../types/tools/image';
 import { cssFilter, readAdjust, type FilterSet } from './adjust';
 import { orientedSize, readGeometry } from './geometry';
 import { flatten, luminanceGrid, pickTone, regionLuminance, type Rgb, type Rgba, type Tone, type ToneGrid } from './tone';
+import { DATA_ATTR } from '../../components/constants/data-attributes';
 
 /** Each control's tone, keyed by its role or action and edge. */
 export type ToneMap = Record<string, Tone>;
@@ -153,6 +154,12 @@ const toneUnder = (el: HTMLElement, grid: ToneGrid | null, box: DOMRect | undefi
   });
 };
 
+/** A control over a light picture reads the light theme, over a dark one the dark theme. */
+const setTone = (el: HTMLElement, tone: Tone): void => {
+  el.setAttribute('data-tone', tone);
+  el.setAttribute(DATA_ATTR.themeScope, tone === 'paper' ? 'light' : 'dark');
+};
+
 const controlKey = (el: HTMLElement): string =>
   [el.getAttribute('data-role') ?? el.getAttribute('data-action'), el.getAttribute('data-edge')].filter(Boolean).join(':');
 
@@ -173,12 +180,13 @@ export function applyTones(figure: HTMLElement, grid: ToneGrid | null): ToneMap 
 
     if (l === null) {
       el.removeAttribute('data-tone');
+      el.removeAttribute(DATA_ATTR.themeScope);
 
       return tones;
     }
     const tone = pickTone(l);
 
-    el.setAttribute('data-tone', tone);
+    setTone(el, tone);
 
     return { ...tones, [controlKey(el)]: tone };
   }, {});
@@ -189,6 +197,6 @@ export function stampTones(figure: HTMLElement, tones: ToneMap): void {
   figure.querySelectorAll<HTMLElement>(TONED).forEach((el) => {
     const tone = tones[controlKey(el)];
 
-    if (tone) el.setAttribute('data-tone', tone);
+    if (tone) setTone(el, tone);
   });
 }

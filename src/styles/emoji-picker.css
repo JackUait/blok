@@ -29,11 +29,11 @@
   width: min(400px, calc(100vw - 16px));
   max-height: calc(100dvh - 16px);
   overflow: hidden;
-  border: 1px solid var(--blok-popover-border);
+  border: 1px solid var(--blok-line-soft-overlay);
   border-radius: var(--blok-radius-surface);
-  background: var(--blok-popover-bg);
-  color: var(--blok-text-primary);
-  box-shadow: var(--blok-popover-box-shadow);
+  background: var(--blok-popover-fill);
+  color: var(--blok-text);
+  box-shadow: var(--blok-shadow-outline-lg);
   font-family: var(--blok-font-family, var(--blok-font-sans));
   isolation: isolate;
   animation: blok-emoji-picker-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -45,7 +45,7 @@
 }
 
 [data-blok-emoji-picker] button:focus-visible {
-  outline: 2px solid var(--blok-focus-ring);
+  outline: 2px solid var(--blok-blue-line-focus);
   outline-offset: -2px;
 }
 
@@ -66,7 +66,7 @@
   height: 24px;
   margin-inline-end: -6px;
   border-radius: var(--blok-radius-control-sm);
-  color: var(--blok-text-secondary);
+  color: var(--blok-icon-soft);
   cursor: pointer;
 }
 
@@ -80,7 +80,7 @@
   width: 32px;
   height: 28px;
   border-radius: var(--blok-radius-inner, var(--blok-radius-control));
-  color: var(--blok-text-secondary);
+  color: var(--blok-icon);
   transition: transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -126,7 +126,7 @@
 }
 
 [data-blok-emoji-picker] [data-emoji-picker-skin-toggle][aria-expanded='true'] {
-  background: var(--blok-item-hover-bg);
+  background: var(--blok-fill-hover-overlay);
 }
 
 /* The toggle shows the current tone as a dot. */
@@ -136,7 +136,7 @@
   height: 16px;
   border-radius: var(--blok-radius-pill);
   background: var(--emoji-skin-dot, #ffcc4d);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blok-text-primary) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blok-text) 14%, transparent);
 }
 
 /* The dial hangs centred under the toggle. Its 140×88 box and the ring
@@ -156,7 +156,7 @@
   /* --emoji-skin-shift pulls the dial back inside the picker near its edge (keepSkinDialInside). */
   margin: 0 0 0 calc(var(--emoji-skin-dial) / -2 + var(--emoji-skin-shift, 0px));
   padding: 0;
-  filter: drop-shadow(0 4px 10px color-mix(in srgb, var(--blok-text-primary) 18%, transparent));
+  filter: drop-shadow(0 4px 10px color-mix(in srgb, var(--blok-shadow-color) 18%, transparent));
 }
 
 /* The ring opens from the dot's left in LTR and from its right in RTL. */
@@ -169,7 +169,7 @@
 [data-blok-emoji-picker] [data-emoji-picker-skin-tone] button {
   position: absolute;
   cursor: pointer;
-  background: var(--blok-popover-bg);
+  background: var(--blok-popover-fill);
   clip-path: var(--emoji-tone-shape);
   transition: clip-path 160ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
@@ -214,7 +214,7 @@
   overflow: visible;
   pointer-events: none;
   fill: none;
-  stroke: var(--blok-focus-ring);
+  stroke: var(--blok-blue-line-focus);
   stroke-width: 2;
 }
 
@@ -254,7 +254,7 @@
   position: static;
   padding: var(--blok-space-3) var(--blok-space-1-5) var(--blok-space-1-25);
   background: transparent;
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
   font-size: 12px;
   font-weight: 500;
   line-height: 18px;
@@ -311,7 +311,7 @@
   flex: 0 0 46px;
   display: grid;
   align-items: center;
-  border-top: 1px solid var(--blok-popover-border);
+  border-top: 1px solid var(--blok-line-soft-overlay);
 }
 
 [data-blok-emoji-picker] [data-emoji-picker-nav] {
@@ -327,13 +327,13 @@
   height: 36px;
   border-radius: var(--blok-radius-control-lg);
   background: transparent;
-  color: var(--blok-text-secondary);
+  color: var(--blok-icon-soft);
   opacity: 1;
   transition: none;
 }
 
 [data-blok-emoji-picker] [data-emoji-nav][aria-current='true'] {
-  color: var(--blok-text-primary);
+  color: var(--blok-text);
   background: transparent;
 }
 
@@ -352,9 +352,9 @@
   top: 4px;
   left: 0;
   height: 36px;
-  border: 1px solid var(--blok-popover-border);
+  border: 1px solid var(--blok-line-overlay);
   border-radius: var(--blok-radius-control-lg);
-  background: var(--blok-icon-bg);
+  background: var(--blok-fill-soft-overlay);
   pointer-events: none;
   transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -394,7 +394,7 @@
   height: 100%;
   padding: var(--blok-space-5);
   gap: var(--blok-space-2);
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
 }
 
 [data-blok-emoji-picker] [data-emoji-picker-empty-art] {
@@ -414,9 +414,9 @@
   place-items: center;
   width: 48px;
   height: 52px;
-  border: 1px solid var(--blok-popover-border);
+  border: 1px solid var(--blok-line-overlay);
   border-radius: var(--blok-radius-surface);
-  background: var(--blok-icon-bg);
+  background: var(--blok-fill-soft-overlay);
   font-size: 25px;
   line-height: 1;
   --emoji-card-tilt: -16deg;
@@ -431,8 +431,8 @@
   width: 60px;
   height: 64px;
   border-radius: var(--blok-radius-surface);
-  background: var(--blok-popover-bg);
-  box-shadow: 0 4px 10px color-mix(in srgb, var(--blok-text-primary) 7%, transparent);
+  background: var(--blok-popover-fill);
+  box-shadow: 0 4px 10px color-mix(in srgb, var(--blok-shadow-color) 7%, transparent);
   font-size: 34px;
   --emoji-card-tilt: 6deg;
   animation-delay: 40ms;
@@ -446,14 +446,14 @@
 }
 
 [data-blok-emoji-picker] [data-emoji-picker-empty] > span:nth-child(2) {
-  color: var(--blok-text-primary);
+  color: var(--blok-text);
   font-size: 14px;
   font-weight: 600;
 }
 
 [data-blok-emoji-picker] [data-emoji-picker-hint] {
   margin: 0;
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-faint);
   font-size: 13px;
   line-height: 20px;
   text-align: center;
@@ -469,10 +469,10 @@
   padding: var(--blok-space-1-5) var(--blok-space-3-5);
   white-space: nowrap;
   transition: transform 160ms ease-out;
-  background: var(--blok-icon-bg);
-  border: 1px solid var(--blok-popover-border);
+  background: var(--blok-fill-soft-overlay);
+  border: 1px solid var(--blok-line-overlay);
   border-radius: var(--blok-radius-control);
-  color: var(--blok-text-primary);
+  color: var(--blok-text);
   font-size: 12px;
   cursor: pointer;
 }
@@ -484,18 +484,18 @@
 
 /* Focus stays in the search field while the arrow keys move this (the filterKeys option). */
 [data-blok-emoji-picker] [data-emoji-highlighted] {
-  background: var(--blok-item-focus-bg);
+  background: var(--blok-fill-hover-overlay);
 }
 
 @media (hover: hover) {
   /* Skin-tone segments sit in the header but keep their own colours on hover. */
   [data-blok-emoji-picker] :is([data-emoji-picker-header] button:not([data-emoji-picker-skin-tone] button), [data-emoji-native]:not([data-emoji-picker-filter-keys] *), [data-emoji-picker-empty] button):hover {
-    background: var(--blok-item-hover-bg);
+    background: var(--blok-fill-hover-overlay);
   }
 
   [data-blok-emoji-picker] [data-emoji-picker-remove]:hover {
-    color: var(--blok-item-destructive-text);
-    background: var(--blok-item-destructive-hover-bg);
+    color: var(--blok-red-text-destructive);
+    background: var(--blok-fill-hover-overlay);
   }
 
   [data-blok-emoji-picker] [data-emoji-picker-random]:hover [data-blok-dice-roll] {
@@ -525,7 +525,7 @@
   }
 
   [data-blok-emoji-picker] [data-emoji-nav]:hover:not(:disabled) {
-    color: var(--blok-text-primary);
+    color: var(--blok-icon);
   }
 }
 
@@ -548,7 +548,7 @@
    220px; while searching the chips hide and the grid takes their 41px. */
 [data-blok-emoji-picker]:not([data-emoji-picker-inline]) [data-emoji-picker-header] {
   padding: var(--blok-space-2) var(--blok-space-2) var(--blok-space-2) var(--blok-space-3);
-  border-bottom: 1px solid var(--blok-popover-border);
+  border-bottom: 1px solid var(--blok-line-soft-overlay);
   /* The field and buttons sit 8px from the card's top corners. */
   --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-space-2)));
 }
@@ -560,7 +560,7 @@
 [data-blok-emoji-picker]:not([data-emoji-picker-inline]) [data-emoji-picker-footer] {
   flex: 0 0 auto;
   border-top: 0;
-  border-bottom: 1px solid var(--blok-popover-border);
+  border-bottom: 1px solid var(--blok-line-soft-overlay);
 }
 
 [data-blok-emoji-picker]:not([data-emoji-picker-inline]) [data-emoji-picker-nav] {
@@ -605,7 +605,7 @@
   height: 28px;
   border: 0;
   border-radius: var(--blok-radius-pill);
-  background: var(--blok-item-hover-bg);
+  background: var(--blok-fill-hover-overlay);
 }
 
 [data-blok-emoji-picker]:not([data-emoji-picker-inline]) [data-emoji-picker-body] {
@@ -657,7 +657,7 @@
   gap: var(--blok-space-3);
   padding: 0 var(--blok-space-3-5) 0 var(--blok-space-3);
   overflow: hidden;
-  border-top: 1px solid var(--blok-popover-border);
+  border-top: 1px solid var(--blok-line-soft-overlay);
   --emoji-stage-wash: transparent;
   transition: --emoji-stage-wash 380ms ease-out;
 }
@@ -691,7 +691,7 @@
 
 /* No icon yet: a line smiley on a gray floor. */
 [data-blok-emoji-picker]:not([data-emoji-picker-inline]) [data-emoji-picker-stage][data-emoji-picker-stage-empty] [data-emoji-picker-stage-glyph] {
-  color: color-mix(in srgb, var(--blok-text-primary) 38%, transparent);
+  color: color-mix(in srgb, var(--blok-text) 38%, transparent);
 }
 
 [data-blok-emoji-picker]:not([data-emoji-picker-inline]) [data-emoji-picker-stage][data-emoji-picker-stage-empty] [data-emoji-picker-stage-glyph]::after {
@@ -716,7 +716,7 @@
 }
 
 [data-blok-emoji-picker]:not([data-emoji-picker-inline]) [data-emoji-picker-stage-kicker] {
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-faint);
   font-size: 12px;
   line-height: 16px;
   white-space: nowrap;
@@ -724,7 +724,7 @@
 
 [data-blok-emoji-picker]:not([data-emoji-picker-inline]) [data-emoji-picker-stage-name] {
   overflow: hidden;
-  color: var(--blok-text-primary);
+  color: var(--blok-text);
   font-size: 14px;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -734,7 +734,7 @@
 }
 
 [data-blok-emoji-picker]:not([data-emoji-picker-inline]) [data-emoji-picker-stage][data-emoji-picker-stage-empty] [data-emoji-picker-stage-name] {
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
   font-weight: 400;
 }
 
@@ -771,7 +771,7 @@
   }
 
   [data-emoji-picker-body]:is(:hover, :focus-within) {
-    scrollbar-color: var(--blok-text-secondary) transparent;
+    scrollbar-color: var(--blok-line-strong-overlay) transparent;
   }
 }
 
@@ -790,9 +790,9 @@
 
 [data-emoji-picker-body]:hover::-webkit-scrollbar-thumb,
 [data-emoji-picker-body]:focus-within::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--blok-text-secondary) 30%, transparent);
+  background: color-mix(in srgb, rgb(from var(--blok-line-strong-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult)))) 30%, transparent);
 }
 
 [data-emoji-picker-body]::-webkit-scrollbar-thumb:hover {
-  background: color-mix(in srgb, var(--blok-text-secondary) 50%, transparent);
+  background: color-mix(in srgb, rgb(from var(--blok-line-strong-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult)))) 50%, transparent);
 }

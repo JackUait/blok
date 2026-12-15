@@ -10,13 +10,13 @@
 export const DIVIDER_WRAPPER_CLASSES: readonly string[] = ['py-1.5', 'px-0.5', 'leading-[1px]'];
 
 /**
- * Classes on the `<hr>` itself. `--blok-border-primary` is referenced directly
+ * Classes on the `<hr>` itself. `--blok-line-overlay` is referenced directly
  * because the theme has no `--color-border-primary`, so `border-border-primary`
  * emitted nothing and the rule silently fell back to `currentColor`.
  */
 export const DIVIDER_RULE_CLASSES: readonly string[] = [
   'border-t',
-  'border-(--blok-border-primary)',
+  'border-(--blok-line-overlay)',
   'border-b-0',
   'border-l-0',
   'border-r-0',

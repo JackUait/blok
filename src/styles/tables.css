@@ -28,8 +28,8 @@
   background-image: linear-gradient(
     to top,
     transparent var(--_blok-table-emoji-line-extra),
-    var(--blok-table-border) var(--_blok-table-emoji-line-extra),
-    var(--blok-table-border) calc(var(--_blok-table-emoji-line-extra) + 1px),
+    var(--blok-line) var(--_blok-table-emoji-line-extra),
+    var(--blok-line) calc(var(--_blok-table-emoji-line-extra) + 1px),
     transparent calc(var(--_blok-table-emoji-line-extra) + 1px)
   );
   background-origin: border-box;
@@ -73,7 +73,7 @@
  */
 [data-blok-table-cell] {
   font-size: var(--blok-table-font-size, 0.875rem);
-  color: var(--blok-table-text);
+  color: var(--blok-text);
   --_blok-table-emoji-line-extra: 0.5px;
 }
 
@@ -199,8 +199,8 @@
 [data-blok-table-heading] [data-blok-table-cell],
 [data-blok-table-heading-col] {
   font-weight: 500;
-  background-color: var(--blok-table-heading-bg);
-  color: var(--blok-table-text);
+  background-color: var(--blok-table-header-row-column-fill);
+  color: var(--blok-text);
 }
 
 /*
@@ -285,28 +285,25 @@
  * layered utilities.
  */
 [data-blok-table-grip]:not(.bg-gray-200):not(.bg-blue-500) {
-  background-color: var(--blok-table-grip-bg);
+  background-color: var(--blok-icon-faint);
 }
 [data-blok-table-grip].bg-gray-200 {
-  background-color: var(--blok-table-grip-hover-bg);
-  box-shadow: inset 0 0 0 1px var(--blok-table-grip-hover-border);
+  background-color: var(--blok-fill-raised);
+  box-shadow: inset 0 0 0 1px var(--blok-line);
 }
 /* Not the active grip: its dots stay text-white. */
 [data-blok-table-grip]:not(.bg-blue-500) svg {
-  color: var(--blok-table-grip-dot);
+  color: var(--blok-icon-faint);
 }
 [data-blok-table-grip].bg-blue-500,
 [data-blok-table-selection-pill] {
-  background-color: var(--blok-table-accent);
+  background-color: var(--blok-blue-line-accent);
 }
 
 /*
  * Table menus (grip and cell pill): 265 wide, regular 14px labels, a glyph-free search field.
  * Spacing is the shared menu geometry (popover-animation.css). Colors derive from table tokens so the dark theme follows.
  */
-[data-blok-popover][data-blok-popover-custom-class~='blok-table-menu'] {
-  --blok-search-input-placeholder: color-mix(in srgb, var(--blok-table-text) 40%, transparent);
-}
 /* The Header column switch row is not a shared item, so it takes the row geometry here. */
 [data-blok-popover][data-blok-popover-custom-class~='blok-table-menu'] [data-blok-table-heading-toggle] {
   min-height: var(--blok-menu-row);
@@ -316,7 +313,7 @@
 [data-blok-popover][data-blok-popover-custom-class~='blok-table-menu'] :is([data-blok-popover-item-title], [data-blok-table-heading-toggle] > span) {
   font-size: 14px;
   font-weight: 400;
-  color: var(--blok-table-text);
+  color: var(--blok-text);
 }
 [data-blok-popover][data-blok-popover-custom-class~='blok-table-menu'] [data-blok-table-heading-toggle] > div:first-child {
   width: var(--blok-menu-icon-box);
@@ -325,13 +322,13 @@
 }
 [data-blok-popover][data-blok-popover-custom-class~='blok-table-menu'] [data-blok-popover-item-secondary-title] {
   font-size: 12px;
-  color: color-mix(in srgb, var(--blok-table-text) 45%, transparent);
+  color: color-mix(in srgb, var(--blok-text-faint) 45%, transparent);
 }
 [data-blok-popover][data-blok-popover-custom-class~='blok-table-menu'] [data-blok-popover-item-icon-chevron-right] {
-  color: color-mix(in srgb, var(--blok-table-text) 55%, transparent);
+  color: color-mix(in srgb, var(--blok-icon-soft) 55%, transparent);
 }
 [data-blok-popover][data-blok-popover-custom-class~='blok-table-menu'] [data-blok-field='search'] {
-  background-color: color-mix(in srgb, var(--blok-table-heading-bg) 75%, transparent);
+  background-color: color-mix(in srgb, var(--blok-fill-soft-overlay) 75%, transparent);
 }
 [data-blok-popover][data-blok-popover-custom-class~='blok-table-menu'] [data-blok-field='search']::before {
   display: none;
@@ -339,14 +336,14 @@
 
 /* Add row/col bars. border-gray-300 is the hook; every theme sets the tokens. */
 :is([data-blok-table-add-row], [data-blok-table-add-col]) .border-gray-300 {
-  border-color: var(--blok-table-add-pill-border);
-  background-color: var(--blok-table-add-pill-bg);
+  border-color: var(--blok-line-soft);
+  background-color: var(--blok-fill-raised);
 }
 :is([data-blok-table-add-row], [data-blok-table-add-col]):hover .border-gray-300 {
-  background-color: var(--blok-table-add-pill-bg-hover);
+  background-color: hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha);
 }
 :is([data-blok-table-add-row], [data-blok-table-add-col]) .border-gray-300 svg {
-  color: var(--blok-table-add-pill-icon);
+  color: var(--blok-icon-faint);
 }
 
 /*
@@ -375,7 +372,7 @@
   top: 5px;
   height: 4px;
   opacity: 1;
-  background: var(--blok-table-thumb);
+  background: var(--blok-line-strong-overlay);
   /* The curve lands once: it never passes its target. */
   transition: top 150ms cubic-bezier(0.22, 1, 0.36, 1), height 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms;
 }
@@ -383,7 +380,7 @@
 [data-blok-table-thumb-rail] > [data-blok-scroll-thumb="x"][data-blok-dragging] {
   top: 4px;
   height: 6px;
-  background: var(--blok-table-thumb-active);
+  background: rgb(from var(--blok-line-strong-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
 }
 /* No hover (phones): the thumb is always there, on a taller rail for a finger. It thickens only while dragged. */
 @media (hover: none) {
@@ -396,12 +393,12 @@
   [data-blok-table-thumb-rail]:hover > [data-blok-scroll-thumb="x"] {
     top: 10px;
     height: 4px;
-    background: var(--blok-table-thumb);
+    background: var(--blok-line-strong-overlay);
   }
   [data-blok-table-thumb-rail] > [data-blok-scroll-thumb="x"][data-blok-dragging] {
     top: 9px;
     height: 6px;
-    background: var(--blok-table-thumb-active);
+    background: rgb(from var(--blok-line-strong-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
   }
 }
 /*
@@ -426,19 +423,19 @@
 @media (prefers-color-scheme: dark) {
   /* Scroll haze: dark background gradient instead of white */
   :root:not([data-blok-theme="light"]) [data-blok-interface] [data-blok-table-haze="left"] {
-    background-image: linear-gradient(to right, var(--blok-dark), transparent);
+    background-image: linear-gradient(to right, var(--blok-fill-page), transparent);
   }
   :root:not([data-blok-theme="light"]) [data-blok-interface] [data-blok-table-haze="right"] {
-    background-image: linear-gradient(to left, var(--blok-dark), transparent);
+    background-image: linear-gradient(to left, var(--blok-fill-page), transparent);
   }
 }
 
 /* Explicit dark theme attribute — same overrides */
 [data-blok-theme="dark"] [data-blok-interface] [data-blok-table-haze="left"] {
-  background-image: linear-gradient(to right, var(--blok-dark), transparent);
+  background-image: linear-gradient(to right, var(--blok-fill-page), transparent);
 }
 [data-blok-theme="dark"] [data-blok-interface] [data-blok-table-haze="right"] {
-  background-image: linear-gradient(to left, var(--blok-dark), transparent);
+  background-image: linear-gradient(to left, var(--blok-fill-page), transparent);
 }
 
 /* Table card pins its top toolbar anchor absolutely to the (position:relative)
@@ -476,9 +473,9 @@
   overflow: hidden auto;
   /* A real scrollbar would hold a strip at the end edge. Wheel and keys still scroll. */
   scrollbar-width: none;
-  background-color: var(--blok-bg-primary);
+  background-color: var(--blok-fill-page);
   border-radius: var(--blok-radius-dialog);
-  box-shadow: 0 0 0 1px var(--blok-border-subtle), 0 30px 80px -20px var(--blok-table-fullscreen-shadow);
+  box-shadow: 0 0 0 1px var(--blok-line-soft), 0 30px 80px -20px var(--blok-shadow-color);
 }
 
 /*
@@ -511,7 +508,7 @@
 [data-blok-table-fullscreen-backdrop] {
   position: fixed;
   inset: 0;
-  background-color: var(--blok-table-fullscreen-backdrop);
+  background-color: var(--blok-modal-underlay-fill);
 }
 
 [data-blok-table-fullscreen-backdrop][data-blok-top-layer][popover] {
@@ -537,11 +534,11 @@
   height: var(--blok-space-14);
   padding-block: 0;
   padding-inline: var(--blok-space-5) 96px;
-  border-bottom: 1px solid var(--blok-border-subtle);
+  border-bottom: 1px solid var(--blok-line-soft);
   border-start-start-radius: var(--blok-radius-dialog);
   border-start-end-radius: var(--blok-radius-dialog);
-  background-color: var(--blok-bg-primary);
-  color: var(--blok-text-secondary);
+  background-color: var(--blok-fill-page);
+  color: var(--blok-text-soft);
   font-size: 14px;
   user-select: none;
 }
@@ -563,7 +560,7 @@
 
 [data-blok-table-fullscreen-title] {
   overflow: hidden;
-  color: var(--blok-text-primary);
+  color: var(--blok-text);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -576,7 +573,7 @@
   border: 0;
   border-radius: var(--blok-radius-control-sm);
   background-color: transparent;
-  color: var(--blok-text-tertiary);
+  color: var(--blok-text-faint);
   font: inherit;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
@@ -584,13 +581,13 @@
 }
 
 [data-blok-table-fullscreen-size]:hover {
-  background-color: var(--blok-item-hover-bg);
-  color: var(--blok-text-secondary);
+  background-color: var(--blok-fill-hover-overlay);
+  color: var(--blok-text-soft);
 }
 
 [data-blok-table-fullscreen-size]:disabled {
   background-color: transparent;
-  color: var(--blok-text-tertiary);
+  color: var(--blok-text-off);
   cursor: default;
 }
 
@@ -600,8 +597,8 @@
 }
 
 [data-blok-table-fullscreen-size][aria-expanded='true'] {
-  background-color: var(--blok-item-hover-bg);
-  color: var(--blok-text-secondary);
+  background-color: var(--blok-fill-hover-overlay);
+  color: var(--blok-text-soft);
 }
 
 /* :not([hidden]): a display value here would beat the hidden attribute.
@@ -617,9 +614,9 @@
   width: 232px;
   padding: var(--blok-space-3);
   border-radius: var(--blok-radius-surface);
-  background-color: var(--blok-popover-bg);
-  box-shadow: var(--blok-popover-box-shadow);
-  color: var(--blok-text-primary);
+  background-color: var(--blok-popover-fill);
+  box-shadow: var(--blok-shadow-outline-lg);
+  color: var(--blok-text);
   font-size: 13px;
 }
 
@@ -631,14 +628,14 @@
   align-items: center;
   height: 28px;
   padding: var(--blok-space-0-5);
-  border: 1px solid var(--blok-border-primary);
+  border: 1px solid var(--blok-line);
   border-radius: var(--blok-radius-control);
   --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-control) - var(--blok-space-0-5)));
 
   /* Notion's 2px focus ring, as on every field (field.css). */
   &:has(input:focus) {
-    border-color: var(--blok-focus-ring);
-    box-shadow: inset 0 0 0 1px var(--blok-focus-ring);
+    border-color: var(--blok-blue-line-focus);
+    box-shadow: inset 0 0 0 1px var(--blok-blue-line-focus);
   }
 }
 
@@ -653,16 +650,16 @@
   border: 0;
   border-radius: var(--blok-radius-inner, var(--blok-radius-control));
   background: transparent;
-  color: var(--blok-text-primary);
+  color: var(--blok-text);
   cursor: pointer;
   touch-action: manipulation;
 
   &:hover:not(:disabled) {
-    background-color: var(--blok-item-hover-bg);
+    background-color: var(--blok-fill-hover-overlay);
   }
 
   &:disabled {
-    color: var(--blok-text-tertiary);
+    color: var(--blok-icon-off);
     cursor: default;
   }
 }
@@ -673,7 +670,7 @@
 }
 
 [data-blok-table-fullscreen-step]:active:not(:disabled) {
-  background-color: var(--blok-icon-active-bg);
+  background-color: rgb(from var(--blok-fill-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
 }
 
 [data-blok-table-fullscreen-stepper] input {
@@ -691,7 +688,7 @@
 
 [data-blok-table-fullscreen-size-note]:not([hidden]) {
   grid-column: 1 / -1;
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-faint);
   font-size: 12px;
   line-height: 16px;
 }
@@ -701,8 +698,8 @@
   padding: var(--blok-space-1) var(--blok-space-2-5);
   border: 0;
   border-radius: var(--blok-radius-control);
-  background-color: var(--blok-text-primary);
-  color: var(--blok-bg-primary);
+  background-color: var(--blok-text);
+  color: var(--blok-fill-page);
   font: inherit;
   font-size: 12px;
   font-weight: 500;
@@ -725,14 +722,14 @@
   /* It bleeds 6px into the card's 12px padding, so it sits 6px from the card's corner. */
   border-radius: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-space-1-5)));
   background: transparent;
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
   font: inherit;
   font-size: 12px;
   cursor: pointer;
 
   &:hover {
-    background-color: var(--blok-item-hover-bg);
-    color: var(--blok-text-primary);
+    background-color: var(--blok-fill-hover-overlay);
+    color: var(--blok-text);
   }
 
   & svg {
@@ -743,7 +740,7 @@
 
 [data-blok-table-fullscreen-size-readout]:not([hidden]) {
   grid-column: 1 / -1;
-  color: var(--blok-text-primary);
+  color: var(--blok-text);
   font-size: 12px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
@@ -763,7 +760,7 @@
 }
 
 [data-blok-table-fullscreen-size-grid]:focus-visible {
-  outline: 2px solid var(--blok-focus-ring);
+  outline: 2px solid var(--blok-blue-line-focus);
   outline-offset: 2px;
 }
 
@@ -771,12 +768,12 @@
   width: 18px;
   height: 18px;
   border-radius: var(--blok-radius-control-sm);
-  background-color: var(--blok-item-hover-bg);
-  box-shadow: inset 0 0 0 1px var(--blok-border-primary);
+  background-color: var(--blok-fill-soft-overlay);
+  box-shadow: inset 0 0 0 1px var(--blok-line);
 }
 
 [data-blok-table-fullscreen-size-cell][data-on] {
-  background-color: var(--blok-text-tertiary);
+  background-color: var(--blok-icon-faint);
   box-shadow: none;
 }
 
@@ -795,9 +792,9 @@
   padding: 0;
   border: 0;
   border-radius: var(--blok-radius-control);
-  color: var(--blok-text-secondary);
-  background-color: var(--blok-bg-primary);
-  box-shadow: 0 0 0 1px var(--blok-border-subtle);
+  color: var(--blok-text-soft);
+  background-color: var(--blok-fill-raised);
+  box-shadow: 0 0 0 1px var(--blok-line-soft);
   cursor: pointer;
   opacity: 0;
   transition: opacity 150ms ease-out;
@@ -811,15 +808,15 @@
 [data-blok-table-fullscreen-toggle] kbd {
   padding: var(--blok-space-0-25) var(--blok-space-1-25);
   border-radius: var(--blok-radius-control-sm);
-  background-color: var(--blok-item-hover-bg);
-  color: var(--blok-text-tertiary);
+  background-color: var(--blok-fill-strong-overlay);
+  color: var(--blok-text-faint);
   font: inherit;
   font-size: 11px;
   line-height: 16px;
 }
 
 [data-blok-table-fullscreen-toggle]:hover {
-  background-color: var(--blok-item-hover-bg);
+  background-color: var(--blok-fill-hover-overlay);
 }
 
 [data-blok-table-fullscreen-toggle][data-blok-table-fullscreen-near],

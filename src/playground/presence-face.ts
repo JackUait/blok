@@ -8,7 +8,7 @@
  *
  * The silhouette is a CSS image that src/styles/presence.css keys off
  * `data-blok-presence-glyph`, so writing the event's glyph name into that
- * attribute, and the colour into `--blok-presence-color`, IS the whole
+ * attribute, and the colour into `--_blok-presence-color`, IS the whole
  * integration — the artwork is already on the page.
  */
 import { onHover } from '../components/utils/tooltip';
@@ -19,7 +19,7 @@ import type { CollaborationParticipant } from '../../types/events/editor-events'
 const GLYPH_ATTR = 'data-blok-presence-glyph';
 
 /** The colour presence.css washes a silhouette face with. */
-const COLOR_PROPERTY = '--blok-presence-color';
+const COLOR_PROPERTY = '--_blok-presence-color';
 
 /** What an anonymous participant is called when no translator labelled them. */
 const UNLABELLED = 'Anonymous';

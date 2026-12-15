@@ -640,7 +640,7 @@ interface View {
  * Mirrors TableGrid in `tools/table/table-core.ts` and the table's wrapper, so `tables.css` styles it like the real one.
  * Importing that file would pull the whole table tool into core.
  */
-const TABLE_BORDER = '1px solid var(--blok-table-border)';
+const TABLE_BORDER = '1px solid var(--blok-line)';
 const TABLE_MIN_COL_WIDTH = 50;
 const TABLE_WRAPPER_CLASSES = ['pe-5', 'relative'];
 const TABLE_CELL_CLASSES = ['pt-1.5', 'pb-[7px]', 'ps-[9px]', 'pe-2', 'min-h-[2em]', 'outline-hidden', 'leading-none'];

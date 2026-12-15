@@ -101,7 +101,7 @@
   single rule covers every current and future caller — no per-element CSS
   update required. Background is intentionally NOT reset here: at specificity
   0,2,0 it would override author background utilities (e.g. tailwind's
-  `bg-tooltip-bg` at 0,1,0). Components that need a transparent background
+  `bg-fill-accent` at 0,1,0). Components that need a transparent background
   opt in via their own selector (see the popover-specific rule below).
 */
 [data-blok-top-layer][popover] {
@@ -119,7 +119,7 @@
 /*
   Popover wrapper paints background on its inner container, so wipe the UA
   Canvas background here. Tooltip paints background directly on the wrapper
-  via tailwind's `bg-tooltip-bg`, so it must NOT inherit this rule.
+  via tailwind's `bg-fill-accent`, so it must NOT inherit this rule.
 */
 [data-blok-popover][popover] {
   background: transparent;
@@ -139,7 +139,7 @@
 [data-blok-interface=blok],
 [data-blok-interface=tooltip] {
   font-family: var(--blok-font-family, var(--blok-font-sans)) !important;
-  color: var(--blok-text-primary) !important;
+  color: var(--blok-text) !important;
 }
 
 /* Body-mounted, so it would take the host page's font. Its parts set their own ink. */

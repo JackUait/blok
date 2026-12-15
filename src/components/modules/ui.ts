@@ -857,7 +857,7 @@ export class UI extends Module<UINodes> {
       // test/unit/architecture/icon-self-stroke-law.test.ts).
       '[&_svg]:max-h-full',
       // Native selection color (omitted when the host opts out via style.nativeSelection)
-      ...(this.config.style?.nativeSelection === true ? [] : [ '[&_::selection]:bg-selection-inline' ]),
+      ...(this.config.style?.nativeSelection === true ? [] : [ '[&_::selection]:bg-blue-fill-text-selection-overlay' ]),
       // Hide placeholder when toolbox is opened
       ...PLACEHOLDER_HIDE_ON_TOOLBOX_CLASSES,
       ...(this.isRtl ? [ '[direction:rtl]' ] : []),
@@ -883,7 +883,7 @@ export class UI extends Module<UINodes> {
     if (this.config.style?.nativeSelection === true) {
       /**
        * Public styling hook: opts out of Blok's ::selection repaint. Gates the
-       * preflight.css selection rule and re-points --blok-selection-inline at
+       * preflight.css selection rule and re-points --blok-blue-fill-text-selection-overlay at
        * the UA Highlight color (colors.css) so the fake-background highlight
        * stays consistent with the native selection colour.
        */

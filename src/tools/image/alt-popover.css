@@ -6,12 +6,12 @@
   max-width: 90vw;
   padding: var(--blok-space-1-5);
   margin: 0;
-  background: var(--blok-popover-bg, #fff);
-  color: var(--blok-text-primary, #1d1d1d);
-  border: 1px solid var(--blok-border-primary, #e0ddd6);
+  background: var(--blok-popover-fill, #fff);
+  color: var(--blok-text, #1d1d1d);
+  border: 1px solid var(--blok-line, #e0ddd6);
   border-radius: var(--blok-radius-surface);
   --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-border-width-hairline) - var(--blok-space-1-5)));
-  box-shadow: var(--blok-popover-box-shadow);
+  box-shadow: var(--blok-shadow-outline-lg);
   z-index: 9999;
   display: grid;
   gap: var(--blok-space-2-5);

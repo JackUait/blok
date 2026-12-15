@@ -33,7 +33,7 @@
 }
 
 /* Under the row, not bare: a block's content wrapper paints every link inside it blue and
-   underlined ([&_a]:text-link, one class and one tag), and a crumb is a link. */
+   underlined ([&_a]:text-blue-text-link, one class and one tag), and a crumb is a link. */
 [data-blok-breadcrumb] :is([data-blok-crumb], [data-blok-crumb-more]) {
   display: flex;
   flex-shrink: 1;
@@ -44,7 +44,7 @@
   border: 0;
   border-radius: var(--blok-radius-control);
   background: none;
-  color: var(--blok-text-primary);
+  color: var(--blok-text);
   font: inherit;
   white-space: nowrap;
   text-decoration: none;
@@ -72,12 +72,12 @@
 [data-blok-crumb]:hover,
 [data-blok-crumb-more]:hover,
 [data-blok-crumb-more][aria-expanded='true'] {
-  background-color: var(--blok-item-hover-bg);
+  background-color: var(--blok-fill-hover-overlay);
 }
 
 [data-blok-crumb]:focus-visible,
 [data-blok-crumb-more]:focus-visible {
-  outline: 2px solid var(--blok-focus-ring);
+  outline: 2px solid var(--blok-blue-line-focus);
   outline-offset: -2px;
 }
 
@@ -127,7 +127,7 @@
   align-items: center;
   justify-content: center;
   width: var(--_blok-crumb-separator);
-  color: var(--blok-breadcrumb-separator);
+  color: var(--blok-line);
   font-size: 13px;
 }
 
@@ -154,9 +154,9 @@
   padding: 0;
   border: 0;
   border-radius: var(--blok-radius-surface);
-  background: var(--blok-popover-bg);
-  box-shadow: var(--blok-popover-box-shadow);
-  color: var(--blok-text-primary);
+  background: var(--blok-popover-fill);
+  box-shadow: var(--blok-shadow-outline-lg);
+  color: var(--blok-text);
   font-size: 0.875rem;
   line-height: 1.2;
 
@@ -185,7 +185,7 @@
   justify-content: space-between;
   /* The body's padding is above the label; nothing is between it and the first row. */
   padding: calc(var(--blok-menu-label-top) - var(--blok-menu-plate-inset)) calc(var(--blok-menu-edge) - var(--blok-menu-plate-inset)) var(--blok-menu-label-gap);
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
   font-size: 0.75rem;
   font-weight: 500;
   line-height: normal;
@@ -211,7 +211,7 @@
   height: var(--blok-menu-row);
   padding-inline: var(--blok-menu-plate-pad);
   border-radius: var(--blok-radius-inner);
-  color: var(--blok-text-primary);
+  color: var(--blok-text);
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
@@ -220,7 +220,7 @@
 }
 
 [data-blok-page-menu-more] {
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
 }
 
 [data-blok-page-menu-row]:hover,
@@ -228,12 +228,12 @@
 [data-blok-page-menu-row][data-open],
 [data-blok-page-menu-more]:hover,
 [data-blok-page-menu-more]:focus-visible {
-  background-color: var(--blok-item-hover-bg);
+  background-color: var(--blok-fill-hover-overlay);
 }
 
 /* The page being shown: a neutral plate, never blue (CLAUDE.md "No blue selected states"). */
 [data-blok-page-menu-row][aria-current='page'] {
-  background-color: var(--blok-icon-active-bg);
+  background-color: var(--blok-fill-hover-overlay);
 }
 
 [data-blok-page-menu-icon] {
@@ -243,7 +243,7 @@
   justify-content: center;
   width: var(--blok-menu-icon-box);
   height: var(--blok-menu-icon-box);
-  color: var(--blok-text-primary);
+  color: var(--blok-icon);
   font-size: 14px;
   line-height: 1;
 }
@@ -269,7 +269,7 @@
   display: flex;
   flex-shrink: 0;
   margin-inline: var(--_blok-page-menu-arrow-start) calc(var(--_blok-page-menu-arrow-end) - var(--blok-menu-icon-gap));
-  color: var(--blok-text-secondary);
+  color: var(--blok-icon-soft);
 }
 
 [data-blok-page-menu-arrow] > svg,
@@ -281,5 +281,5 @@
 [data-blok-page-menu-chevron] {
   display: flex;
   flex-shrink: 0;
-  color: var(--blok-text-secondary);
+  color: var(--blok-icon-off);
 }

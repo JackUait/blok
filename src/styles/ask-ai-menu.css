@@ -5,10 +5,6 @@
    A rule of only custom properties would leak into view.css, which keeps those wholesale. */
 [data-blok-ask-ai] {
   position: relative;
-  --blok-ai-hue-1: #e8609e;
-  --blok-ai-hue-2: #eba84a;
-  --blok-ai-hue-3: #86c46b;
-  --blok-ai-hue-4: #a77be6;
 }
 
 [data-blok-ask-ai-skill] {

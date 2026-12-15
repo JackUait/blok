@@ -38,23 +38,6 @@
 
 /* ─── Popover entrance & exit animation ─────────────────────────────────── */
 
-/* Dark menu row label: Notion's measured ink (research/30 B4), lighter than
-   --blok-text-primary. Here, not in colors.css: view.css strips this file and
-   keeps every token in colors.css. */
-@media (prefers-color-scheme: dark) {
-  :where(:root:not([data-blok-theme="light"]) [data-blok-interface]),
-  :where(:root:not([data-blok-theme="light"]) [data-blok-popover]),
-  :where(:root:not([data-blok-theme="light"]) [data-blok-top-layer]:not([data-blok-interface] *)) {
-    --blok-popover-item-label-text: rgb(240, 239, 237);
-  }
-}
-
-:where([data-blok-theme="dark"] [data-blok-interface]),
-:where([data-blok-theme="dark"] [data-blok-popover]),
-:where([data-blok-theme="dark"] [data-blok-top-layer]:not([data-blok-interface] *)) {
-  --blok-popover-item-label-text: rgb(240, 239, 237);
-}
-
 [data-blok-popover][popover] {
   transition: display 120ms allow-discrete, overlay 120ms allow-discrete;
 }
@@ -70,7 +53,7 @@
    padding the card really has (popover.const.ts). */
 [data-blok-popover-container] {
   border-radius: var(--blok-radius-surface);
-  background-color: var(--blok-popover-bg);
+  background-color: var(--blok-popover-fill);
   --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-space-1)));
 }
 
@@ -131,7 +114,7 @@
    The item attribute sits in :not(:not()) so a modality switch restyles only
    the focused row, not every row. */
 :root:not([data-blok-modality="pointer"]) [data-blok-keyboard-navigated] [data-blok-focused='true']:not(:not([data-blok-popover-item])) {
-  outline: 2px solid var(--blok-focus-ring);
+  outline: 2px solid var(--blok-blue-line-focus);
   outline-offset: -2px;
 }
 
@@ -159,10 +142,9 @@
   [data-blok-popover][data-blok-testid='block-tunes-popover'] > [data-blok-popover-container][data-blok-testid='popover-container'],
   [data-blok-popover][data-blok-testid='block-tunes-popover'] [data-blok-nested='true'] > [data-blok-popover-container][data-blok-testid='popover-container'] {
     /* Every row takes the soft label ink. */
-    --blok-popover-item-label-text: var(--blok-block-menu-label);
 
     > [data-blok-testid='popover-search-field'] {
-      background-color: var(--blok-block-menu-field-bg);
+      background-color: var(--blok-fill-soft-overlay);
       font-size: 14px;
 
       &::before {
@@ -171,7 +153,7 @@
 
       /* The menu opens with the field focused, so focus keeps the fill. The shared field adds its blue ring. */
       &:has(:is(input, textarea):focus) {
-        background-color: var(--blok-block-menu-field-bg);
+        background-color: var(--blok-fill-soft-overlay);
       }
     }
 
@@ -183,7 +165,7 @@
         }
 
         > [data-blok-popover-item-icon]:not([data-blok-popover-item-icon-chevron-right]) {
-          color: var(--blok-block-menu-label);
+          color: var(--blok-icon);
 
           svg {
             width: 20px;
@@ -192,13 +174,13 @@
         }
 
         > [data-blok-popover-item-secondary-title] {
-          color: var(--blok-block-menu-hint);
+          color: var(--blok-text-faint);
           font-size: 12px;
           letter-spacing: 0.04em;
         }
 
         > [data-blok-popover-item-icon-chevron-right] {
-          color: var(--blok-block-menu-hint);
+          color: var(--blok-icon-soft);
         }
 
         /* A red row is red all through. The item marks its children: a `:hover > *`
@@ -212,7 +194,7 @@
       > [data-blok-item-name='edit-metadata'] > div {
         min-width: 0;
         overflow-wrap: anywhere;
-        color: var(--blok-block-menu-hint);
+        color: var(--blok-text-faint);
         font-size: 12px;
 
         > * {
@@ -249,7 +231,7 @@
   }
 
   > [data-blok-nothing-found-text] {
-    color: var(--blok-text-secondary);
+    color: var(--blok-text-soft);
     font-size: 13px;
     font-weight: 400;
   }
@@ -314,7 +296,7 @@
   width: 1.5px;
   height: 11px;
   margin-left: -0.75px;
-  background: var(--blok-text-primary);
+  background: var(--blok-text);
   pointer-events: none;
   transform-origin: top;
   animation: blok-tether-stem-in 70ms ease-out both;

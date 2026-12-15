@@ -73,7 +73,7 @@
   width: 3px;
   border-radius: var(--blok-radius-pill);
   /* Theme-aware so the handle stays visible on both light and dark surfaces. */
-  background-color: var(--blok-border-strong);
+  background-color: var(--blok-line-strong);
   transform: translateX(-50%);
   opacity: 0;
   transition: opacity 120ms ease, background-color 120ms ease;
@@ -86,7 +86,7 @@
 
 /* Accent the handle while actively dragging for clear feedback. */
 [data-blok-column-resizer][data-dragging]::before {
-  background-color: var(--blok-active-icon);
+  background-color: var(--blok-blue-line-accent);
 }
 
 /*

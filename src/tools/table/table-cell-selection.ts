@@ -35,7 +35,7 @@ import { menuWidthPx } from '../../components/utils/popover/menu-width';
 
 const SELECTED_ATTR = 'data-blok-table-cell-selected';
 
-const SELECTION_BORDER = '2px solid var(--blok-table-accent)';
+const SELECTION_BORDER = '2px solid var(--blok-blue-line-accent)';
 
 const PILL_ATTR = 'data-blok-table-selection-pill';
 const PILL_WIDTH = 12;
@@ -1631,7 +1631,7 @@ export class TableCellSelection {
     pill.style.height = `${PILL_IDLE_HEIGHT}px`;
     pill.style.pointerEvents = 'auto';
     pill.style.transform = 'translate(-50%, -50%)';
-    pill.style.outline = '2px solid var(--blok-table-grip-outline, transparent)';
+    pill.style.outline = '2px solid var(--_blok-table-grip-outline, transparent)';
 
     const svg = createCellMenuDotsSvg();
 
@@ -1866,7 +1866,7 @@ export class TableCellSelection {
     this.pill.style.width = `${PILL_WIDTH}px`;
     this.pill.style.height = `${PILL_HEIGHT}px`;
     // Only the thin idle pill wears the page-colored ring.
-    this.pill.style.setProperty('--blok-table-grip-outline', 'transparent');
+    this.pill.style.setProperty('--_blok-table-grip-outline', 'transparent');
 
     const svg = this.pill.querySelector('svg');
 
@@ -1883,7 +1883,7 @@ export class TableCellSelection {
 
     this.pill.style.width = `${PILL_IDLE_WIDTH}px`;
     this.pill.style.height = `${PILL_IDLE_HEIGHT}px`;
-    this.pill.style.removeProperty('--blok-table-grip-outline');
+    this.pill.style.removeProperty('--_blok-table-grip-outline');
 
     const svg = this.pill.querySelector('svg');
 

@@ -26,11 +26,12 @@ const HUE_FALLBACK: Readonly<Record<string, string>> = {
   gray: '#8e8b86',
 };
 
-const hueVar = (hue: string): string => `var(--blok-database-chart-${hue}, ${HUE_FALLBACK[hue]})`;
-const SURFACE = 'var(--blok-bg-primary, #ffffff)';
-const INK = 'var(--blok-text-primary, #2c2c2b)';
-const MUTED_INK = 'var(--blok-database-table-header-text, #7d7a75)';
-const GRID = 'var(--blok-database-table-border, rgba(42, 28, 0, 0.07))';
+// The fallback keeps a chart drawn outside the editor (an export) in color.
+const hueVar = (hue: string): string => `var(--blok-${hue}-icon-accent, ${HUE_FALLBACK[hue]})`;
+const SURFACE = 'var(--blok-fill-page, #ffffff)';
+const INK = 'var(--blok-text, #2c2c2b)';
+const MUTED_INK = 'var(--blok-text-soft, #7d7a75)';
+const GRID = 'var(--blok-line-soft-overlay, rgba(42, 28, 0, 0.07))';
 
 /** Mark specs from the dataviz skill: thin bars, 4px data end, 2px line, 4px marker radius, 2px surface gap. */
 const MAX_BAR = 24;

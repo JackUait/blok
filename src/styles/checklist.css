@@ -10,15 +10,15 @@
   -webkit-appearance: none;
   flex-shrink: 0;
   border-radius: var(--blok-radius-checkbox);
-  border: 2px solid var(--blok-checklist-border);
+  border: 2px solid var(--blok-icon);
   background-color: transparent;
-  box-shadow: inset 0 1px 2px var(--blok-checklist-shadow);
+  box-shadow: inset 0 1px 2px rgb(from var(--blok-shadow-color) r g b / 0.08);
   transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
 }
 
 [data-blok-interface] [data-list-style="checklist"] input[type="checkbox"]:checked {
-  background-color: var(--blok-active-icon);
-  border-color: var(--blok-active-icon);
+  background-color: var(--blok-blue-fill-accent);
+  border-color: var(--blok-blue-fill-accent);
   box-shadow: none;
   animation: blok-checkbox-pop 280ms linear;
   /* IconCheck20 at 1/2 scale; double the scaled stroke to keep the 10px tick readable. */
@@ -30,7 +30,7 @@
 
 /* Notion: an unchecked box takes the row hover fill; a checked one does not change. */
 [data-blok-interface] [data-list-style="checklist"] input[type="checkbox"]:not(:disabled):not(:checked):hover {
-  background-color: var(--blok-item-hover-bg);
+  background-color: var(--blok-fill-soft-overlay);
 }
 
 [data-blok-interface] [data-list-style="checklist"] input[type="checkbox"]:disabled:not(:checked) {
@@ -38,8 +38,8 @@
 }
 
 [data-blok-interface] [data-list-style="checklist"] input[type="checkbox"]:disabled:checked {
-  background-color: var(--blok-checklist-readonly-fill);
-  border-color: var(--blok-checklist-readonly-fill);
+  background-color: var(--blok-fill-accent-soft);
+  border-color: var(--blok-fill-accent-soft);
   box-shadow: none;
   animation: none;
 }
@@ -49,7 +49,7 @@
   Checkboxes need a visible focus ring for keyboard accessibility — restore it.
 */
 [data-blok-interface] [data-list-style="checklist"] input[type="checkbox"]:focus-visible {
-  outline: 2px solid var(--blok-focus-ring);
+  outline: 2px solid var(--blok-blue-line-focus);
   outline-offset: 2px;
 }
 

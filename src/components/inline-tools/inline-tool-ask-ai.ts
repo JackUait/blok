@@ -10,7 +10,7 @@ import { PopoverItemType } from '../utils/popover';
 import { twMerge } from '../utils/tw';
 
 // Same hover and keyboard-focus tints as the toolbar's own cells.
-const BUTTON = 'flex items-center gap-2 h-7 px-2 rounded-(--blok-radius-inner,var(--blok-radius-control)) text-popover-item-label bg-transparent border-none outline-hidden select-none can-hover:hover:cursor-pointer can-hover:hover:bg-item-hover-bg data-[blok-focused="true"]:bg-item-focus-bg mobile:h-10';
+const BUTTON = 'flex items-center gap-2 h-7 px-2 rounded-(--blok-radius-inner,var(--blok-radius-control)) text-text bg-transparent border-none outline-hidden select-none can-hover:hover:cursor-pointer can-hover:hover:bg-fill-hover-overlay data-[blok-focused="true"]:bg-fill-hover-overlay mobile:h-10';
 
 /**
  * "Hand it to Blok" in the inline toolbar: the card's last row. Blok stands beside
@@ -73,7 +73,7 @@ export class AskAiInlineTool implements InlineTool {
 
     toggle.type = 'button';
     toggle.setAttribute('role', 'menuitem');
-    toggle.className = `${BUTTON} justify-center w-7 px-0 mobile:w-10 text-text-secondary [&[aria-expanded=true]_svg]:rotate-180 [&_svg]:transition-transform [&_svg]:size-4 [&_svg]:shrink-0`;
+    toggle.className = `${BUTTON} justify-center w-7 px-0 mobile:w-10 text-icon-soft [&[aria-expanded=true]_svg]:rotate-180 [&_svg]:transition-transform [&_svg]:size-4 [&_svg]:shrink-0`;
     toggle.setAttribute('aria-label', t('assistant.actions'));
     toggle.setAttribute('aria-expanded', 'false');
     toggle.setAttribute('data-blok-ask-ai-toggle', '');

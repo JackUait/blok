@@ -34,16 +34,16 @@ export const HIGHLIGHT_SECTIONS = [
 ] as const;
 
 export const HIGHLIGHT_TOKENS = [
-  '--blok-selection',
-  '--blok-selection-highlight',
-  '--blok-selection-inline',
-  '--blok-selection-inactive',
+  '--blok-blue-fill-selection-overlay',
+  '--blok-blue-fill-selection-overlay',
+  '--blok-blue-fill-text-selection-overlay',
+  '--blok-fill-selection-inactive-overlay',
   '--blok-radius-selection',
-  '--blok-item-hover-bg',
-  '--blok-dnd-drop-indicator-bg',
-  '--blok-dnd-drop-indicator-lead-bg',
+  '--blok-fill-hover-overlay',
+  '--blok-blue-line-drop',
+  '--blok-line-strong',
   '--blok-dnd-drop-indicator-thickness',
-  '--blok-dnd-drop-parent-bg',
+  '--blok-blue-fill-selection-overlay',
 ];
 
 /** Notion's looks for highlights Blok does not draw yet. Measured 2026-12-15. */
@@ -545,7 +545,7 @@ export const renderHighlightGallery = ({ container, mount }: { container: HTMLEl
   stageFor(hover, HOVER_BLOCKS, false);
   hover.append(hoverReadout);
   refreshers.push(() => {
-    const fill = getComputedStyle(root).getPropertyValue('--blok-item-hover-bg').trim();
+    const fill = getComputedStyle(root).getPropertyValue('--blok-fill-hover-overlay').trim();
 
     hoverReadout.replaceChildren(swatch(fill, `Row hover fill ${fill}`));
   });

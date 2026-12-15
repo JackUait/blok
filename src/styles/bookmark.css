@@ -321,10 +321,10 @@
 */
 [data-blok-tool="bookmark"] .blok-bookmark__placeholder {
   --bookmark-scale: 1em;
-  border: 1px solid var(--blok-popover-border);
+  border: 1px solid var(--blok-line);
   border-radius: var(--blok-radius-block);
   padding: calc(var(--bookmark-scale) * 6 / 7) var(--bookmark-scale);
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
   font-size: var(--blok-bookmark-title-font-size, 14px);
   line-height: 1.42857;
 }

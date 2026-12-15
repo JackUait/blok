@@ -186,6 +186,7 @@ export function openDarkroom(opts: OpenDarkroomOptions): () => void {
   const hist = { stack: createHistory(snapshot()) };
 
   const backdrop = el('div', 'blok-darkroom');
+  backdrop.setAttribute(DATA_ATTR.themeScope, 'dark');
 
   backdrop.setAttribute('data-blok-testid', 'image-crop-backdrop');
   backdrop.setAttribute('role', 'presentation');

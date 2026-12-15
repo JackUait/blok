@@ -32,9 +32,9 @@ const readColors = (canvas: HTMLCanvasElement): SceneColors => {
   const read = (name: string, fallback: string): string => style.getPropertyValue(name).trim() || fallback;
 
   return {
-    ink: read('--blok-audio-scene-ink', '#000000'),
-    card: read('--blok-audio-scene-card', '#ffffff'),
-    muted: read('--blok-audio-scene-muted', '#a3a39e'),
+    ink: read('--blok-icon', '#000000'),
+    card: read('--blok-fill-page', '#ffffff'),
+    muted: read('--blok-icon-faint', '#a3a39e'),
   };
 };
 

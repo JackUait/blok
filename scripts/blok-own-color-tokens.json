@@ -171,6 +171,15 @@
   "hcDark": "#fdfbff"
  },
  {
+  "name": "--blok-red-fill-button",
+  "replaces": "--blok-item-confirm-bg",
+  "reason": "A filled red button with white text (the Delete confirmation row): keeps 4.5:1, where Notion's red accent is 3.3:1.",
+  "light": "#c93636",
+  "dark": "#3d1f1f",
+  "hcLight": "#7c000e",
+  "hcDark": "#3c1e1e"
+ },
+ {
   "name": "--blok-red-text-deep",
   "replaces": "--blok-color-red-text-on-fill",
   "reason": "Text on a filled red callout or table cell (Callout deep ink decision).",

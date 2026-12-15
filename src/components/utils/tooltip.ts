@@ -88,7 +88,7 @@ class Tooltip {
          * the wrapper is promoted to the Top Layer.
          */
         'fixed z-overlay top-0 left-0',
-        'bg-tooltip-bg opacity-0',
+        'bg-fill-accent opacity-0',
         'data-[blok-tooltip-surface]:bg-transparent data-[blok-tooltip-surface]:shadow-none',
         /**
          * Click-transparency is applied as an inline `pointer-events: none
@@ -105,7 +105,7 @@ class Tooltip {
       ).split(' '),
       tooltipContent: twJoin(
         'px-[8px] py-[5px]',
-        'text-tooltip-font text-xs text-center',
+        'text-text-on-accent text-xs text-center',
         'leading-[16.8px]',
         /**
          * The width cap lives here, not on the wrapper: the top-layer reset sets
@@ -115,7 +115,7 @@ class Tooltip {
         'box-border w-max max-w-[300px] break-words'
       ).split(' '),
       tooltipShown: ['opacity-100'],
-      tooltipBareContent: ['text-tooltip-font', 'text-xs'],
+      tooltipBareContent: ['text-text-on-accent', 'text-xs'],
     };
   }
 

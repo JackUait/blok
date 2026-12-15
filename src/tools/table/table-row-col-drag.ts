@@ -339,7 +339,7 @@ export class TableRowColDrag {
   }
 
   private getDragSourceBg(): string {
-    return getComputedStyle(this.grid).getPropertyValue('--blok-table-drag-source-bg').trim() || '#f3f4f6';
+    return getComputedStyle(this.grid).getPropertyValue('--blok-fill-hover').trim() || '#f3f4f6';
   }
 
   private isDarkMode(): boolean {
@@ -362,7 +362,7 @@ export class TableRowColDrag {
     const style = this.dropIndicator.style;
 
     style.position = 'absolute';
-    style.backgroundColor = 'var(--blok-table-accent)';
+    style.backgroundColor = 'var(--blok-blue-fill-accent)';
     style.borderRadius = 'var(--blok-radius-pill)';
     style.zIndex = '5';
     style.pointerEvents = 'none';

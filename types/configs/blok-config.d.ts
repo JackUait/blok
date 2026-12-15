@@ -1314,7 +1314,7 @@ export interface BlokMountOptions {
      *
      * Per-block text sizes have their own names — see
      * {@link BlokFontSizeTokens} / `BLOK_FONT_SIZE_TOKENS`.
-     * @example { '--blok-selection': 'rgba(35, 131, 226, 0.28)' }
+     * @example { '--blok-blue-fill-selection-overlay': 'rgba(35, 131, 226, 0.28)' }
      */
     tokens?: Record<string, string>;
 

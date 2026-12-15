@@ -1162,8 +1162,8 @@ export class PopoverDesktop extends PopoverAbstract {
     const label = document.createElement('span');
     const shortcut = document.createElement('span');
 
-    wrapper.className = 'shrink-0 bg-popover-bg';
-    divider.className = 'h-px -mx-1 mb-1 bg-popover-border/60';
+    wrapper.className = 'shrink-0 bg-popover-fill';
+    divider.className = 'h-px -mx-1 mb-1 bg-line-soft-overlay';
     divider.setAttribute('aria-hidden', 'true');
     divider.setAttribute('data-blok-testid', 'popover-footer-divider');
     // Same look and neutral highlight as a row; outside the listbox, so a button, not an option.
@@ -1173,7 +1173,7 @@ export class PopoverDesktop extends PopoverAbstract {
     action.setAttribute('data-blok-testid', 'popover-footer-action');
     label.className = 'me-auto whitespace-nowrap text-[13px] font-normal leading-5';
     label.textContent = params.label;
-    shortcut.className = 'ms-auto ps-4 text-xs leading-5 text-(--blok-text-tertiary)';
+    shortcut.className = 'ms-auto ps-4 text-xs leading-5 text-(--blok-text-faint)';
     shortcut.setAttribute('aria-hidden', 'true');
     shortcut.textContent = params.shortcut;
 
@@ -2696,7 +2696,7 @@ export class PopoverDesktop extends PopoverAbstract {
     el.setAttribute('role', this.params.listbox === true ? 'presentation' : 'separator');
     // Same no-/50 contrast rule as Toolbox#buildSectionHeaderItem, whose visual
     // language this shares.
-    el.className = 'pl-2 pr-3 pt-2.5 pb-2 text-xs font-medium text-menu-section-label cursor-default';
+    el.className = 'pl-2 pr-3 pt-2.5 pb-2 text-xs font-medium text-text-soft cursor-default';
     el.textContent = label;
 
     return el;

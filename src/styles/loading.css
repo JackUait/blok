@@ -90,8 +90,8 @@
      start is pulled back by the bar's own offset (shift), so it sits at the
      same overlay x on every bar. Not a fixed background attachment, which is
      viewport-relative and breaks under transforms. */
-  background-color: var(--blok-skeleton-bar);
-  background-image: linear-gradient(100deg, transparent 40%, var(--blok-skeleton-sheen) 50%, transparent 60%);
+  background-color: var(--blok-fill-strong);
+  background-image: linear-gradient(100deg, transparent 40%, var(--blok-fill-strong-overlay) 50%, transparent 60%);
   background-size: 300cqw 100%;
   background-repeat: no-repeat;
   background-position: var(--blok-skeleton-edge) calc(var(--blok-skeleton-sweep) - var(--blok-skeleton-shift)) top;
@@ -121,7 +121,7 @@
   width: 0.35em;
   height: 0.35em;
   border-radius: 50%;
-  background: var(--blok-skeleton-bar);
+  background: var(--blok-fill-strong);
   transform: translateY(-50%);
 }
 

@@ -88,7 +88,7 @@ export class ScrollHaze {
 
     const surface = getComputedStyle(scroller).backgroundColor;
     if (surface !== '' && this.body !== null) {
-      this.body.style.setProperty('--blok-haze-color', surface);
+      this.body.style.setProperty('--_blok-haze-color', surface);
     }
 
     const { scrollTop, scrollLeft, scrollWidth, scrollHeight, clientWidth, clientHeight } = scroller;

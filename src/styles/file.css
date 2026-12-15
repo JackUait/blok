@@ -34,10 +34,10 @@
   width: 100%;
   padding: var(--blok-space-3) var(--blok-space-3-5);
   padding-inline-end: calc(var(--file-action-size) + var(--blok-space-3-5) + var(--blok-space-3));
-  border: 1px solid var(--blok-border-subtle);
+  border: 1px solid var(--blok-line);
   border-radius: var(--blok-radius-block);
   --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-block) - var(--blok-border-width-hairline)));
-  background: var(--blok-bg-primary);
+  background: var(--blok-fill-page);
   font: inherit;
   text-align: start;
   color: inherit;
@@ -53,8 +53,8 @@
   border-radius: var(--blok-radius-inner);
 }
 [data-blok-tool="file"] .blok-file-card:hover {
-  border-color: var(--blok-border-strong);
-  background: var(--blok-item-hover-bg);
+  border-color: var(--blok-line-strong);
+  background: var(--blok-fill-hover-overlay);
 }
 
 /* neutral file-type tile — Notion reads the document glyph in greys */
@@ -66,8 +66,8 @@
   width: var(--file-tile-size);
   height: var(--file-tile-size);
   border-radius: var(--blok-radius-control-lg);
-  background: var(--blok-bg-secondary);
-  color: var(--blok-text-secondary);
+  background: var(--blok-fill-strong);
+  color: var(--blok-icon-soft);
 }
 [data-blok-tool="file"] .blok-file-icon svg {
   width: 20px;
@@ -78,40 +78,40 @@
  * faint wash of it. color-mix against the neutral tile keeps both light and
  * dark themes legible. text/generic keep the neutral default above. */
 [data-blok-tool="file"] .blok-file-icon[data-file-category="pdf"] {
-  color: var(--blok-file-icon-pdf);
-  background: color-mix(in srgb, var(--blok-file-icon-pdf) 12%, var(--blok-bg-secondary));
+  color: var(--blok-red-icon-accent);
+  background: color-mix(in srgb, var(--blok-red-fill-strong-overlay) 12%, var(--blok-red-fill-strong-overlay));
 }
 [data-blok-tool="file"] .blok-file-icon[data-file-category="document"] {
-  color: var(--blok-file-icon-document);
-  background: color-mix(in srgb, var(--blok-file-icon-document) 12%, var(--blok-bg-secondary));
+  color: var(--blok-blue-icon-accent);
+  background: color-mix(in srgb, var(--blok-blue-fill-strong-overlay) 12%, var(--blok-blue-fill-strong-overlay));
 }
 [data-blok-tool="file"] .blok-file-icon[data-file-category="spreadsheet"] {
-  color: var(--blok-file-icon-spreadsheet);
-  background: color-mix(in srgb, var(--blok-file-icon-spreadsheet) 12%, var(--blok-bg-secondary));
+  color: var(--blok-green-icon-accent);
+  background: color-mix(in srgb, var(--blok-green-fill-strong-overlay) 12%, var(--blok-green-fill-strong-overlay));
 }
 [data-blok-tool="file"] .blok-file-icon[data-file-category="presentation"] {
-  color: var(--blok-file-icon-presentation);
-  background: color-mix(in srgb, var(--blok-file-icon-presentation) 12%, var(--blok-bg-secondary));
+  color: var(--blok-orange-icon-accent);
+  background: color-mix(in srgb, var(--blok-orange-fill-strong-overlay) 12%, var(--blok-orange-fill-strong-overlay));
 }
 [data-blok-tool="file"] .blok-file-icon[data-file-category="archive"] {
-  color: var(--blok-file-icon-archive);
-  background: color-mix(in srgb, var(--blok-file-icon-archive) 12%, var(--blok-bg-secondary));
+  color: var(--blok-yellow-icon-accent);
+  background: color-mix(in srgb, var(--blok-yellow-fill-strong-overlay) 12%, var(--blok-yellow-fill-strong-overlay));
 }
 [data-blok-tool="file"] .blok-file-icon[data-file-category="audio"] {
-  color: var(--blok-file-icon-audio);
-  background: color-mix(in srgb, var(--blok-file-icon-audio) 12%, var(--blok-bg-secondary));
+  color: var(--blok-pink-icon-accent);
+  background: color-mix(in srgb, var(--blok-pink-fill-strong-overlay) 12%, var(--blok-pink-fill-strong-overlay));
 }
 [data-blok-tool="file"] .blok-file-icon[data-file-category="video"] {
-  color: var(--blok-file-icon-video);
-  background: color-mix(in srgb, var(--blok-file-icon-video) 12%, var(--blok-bg-secondary));
+  color: var(--blok-purple-icon-accent);
+  background: color-mix(in srgb, var(--blok-purple-fill-strong-overlay) 12%, var(--blok-purple-fill-strong-overlay));
 }
 [data-blok-tool="file"] .blok-file-icon[data-file-category="image"] {
-  color: var(--blok-file-icon-image);
-  background: color-mix(in srgb, var(--blok-file-icon-image) 12%, var(--blok-bg-secondary));
+  color: var(--blok-teal-icon-accent);
+  background: color-mix(in srgb, var(--blok-teal-fill-strong-overlay) 12%, var(--blok-teal-fill-strong-overlay));
 }
 [data-blok-tool="file"] .blok-file-icon[data-file-category="code"] {
-  color: var(--blok-file-icon-code);
-  background: color-mix(in srgb, var(--blok-file-icon-code) 12%, var(--blok-bg-secondary));
+  color: var(--blok-purple-icon-accent);
+  background: color-mix(in srgb, var(--blok-purple-fill-strong-overlay) 12%, var(--blok-purple-fill-strong-overlay));
 }
 
 [data-blok-tool="file"] .blok-file-meta {
@@ -125,7 +125,7 @@
   font-size: var(--blok-font-size-body);
   font-weight: var(--blok-font-weight-medium);
   line-height: var(--blok-line-height-option);
-  color: var(--blok-text-primary);
+  color: var(--blok-text);
   /* Shrink to the title text instead of stretching across the flex column, so
    * the (editable) field is exactly as wide as the filename, capped at the row. */
   align-self: flex-start;
@@ -141,7 +141,7 @@
 [data-blok-tool="file"] .blok-file-size {
   font-size: var(--blok-font-size-ui-compact);
   line-height: var(--blok-line-height-tight);
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
 }
 
 /* circular download button — pinned to the trailing edge, neutral hover */
@@ -157,7 +157,7 @@
   width: var(--file-action-size);
   height: var(--file-action-size);
   border-radius: var(--blok-radius-control);
-  color: var(--blok-text-secondary);
+  color: var(--blok-icon-soft);
   text-decoration: none;
   /* translateY(-50%) keeps it vertically centred; scale composes onto it */
   transition:
@@ -170,8 +170,8 @@
   height: 20px;
 }
 [data-blok-tool="file"] .blok-file-download:hover {
-  color: var(--blok-text-primary);
-  background: var(--blok-bg-hover);
+  color: var(--blok-icon);
+  background: var(--blok-fill-hover-overlay);
   transform: translateY(-50%) scale(1.04);
 }
 [data-blok-tool="file"] .blok-file-download:active {
@@ -208,7 +208,7 @@
   padding-inline-end: var(--blok-file-object-room);
 }
 [data-blok-tool="file"] .blok-file-stage {
-  --blok-file-hue: var(--blok-text-secondary);
+  --_blok-file-hue: var(--blok-icon-soft);
   --blok-file-y: 0px;
   --blok-file-r: -3deg;
   --blok-file-p: 0.5;
@@ -219,34 +219,11 @@
   --blok-file-fit-y: 0px;
   /* The miniature's unit. Paddings and gaps are multiples of it. */
   --blok-file-u: 1px;
-  --blok-file-badge: var(--blok-file-icon-code);
+  --_blok-file-badge: var(--blok-purple-icon-accent);
 
   /* The paper, the dark media surfaces and the editor tab. Declared here, in a
      rule that also lays the stage out, so the static view's stylesheet drops
      them with it: a rule holding only variables is kept there wholesale. */
-  --blok-file-paper: #ffffff;
-  --blok-file-paper-edge: rgba(15, 15, 14, 0.14);
-  --blok-file-paper-shadow: rgba(15, 15, 14, 0.22);
-  --blok-file-ink-1: #2a2c33;
-  --blok-file-ink-2: #8a8f9a;
-  --blok-file-ink-3: #c9ccd3;
-  --blok-file-ink-mid: #555962;
-  --blok-file-metal: #8d939e;
-  --blok-file-frame-1: #2b2e36;
-  --blok-file-frame-2: #15161a;
-  --blok-file-on-frame: #ffffff;
-  --blok-file-glass: rgba(255, 255, 255, 0.1);
-  --blok-file-glare: rgba(255, 255, 255, 0.6);
-  --blok-file-badge-wash: rgba(255, 255, 255, 0.2);
-  --blok-file-chip: rgba(0, 0, 0, 0.45);
-  --blok-file-stock: #f1e6c8;
-  --blok-file-stock-ink: #a08c58;
-  --blok-file-ed-bg: #1d1e24;
-  --blok-file-ed-tab: #2b2d36;
-  --blok-file-ed-ink: #cfd2da;
-  --blok-file-ed-dim: #5d616d;
-  --blok-file-ed-keyword: #aaa5ff;
-  --blok-file-ed-string: #7fd6a0;
 
   position: absolute;
   inset: 0;
@@ -255,42 +232,28 @@
   border-radius: var(--blok-radius-inner, var(--blok-radius-block));
   pointer-events: none;
   font-family: inherit;
-  color: var(--blok-file-ink-mid);
+  color: var(--blok-fill-accent);
 }
 /* Dark theme: the paper is a warm off-white, so it does not glare on a dark page. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-blok-theme="light"]) [data-blok-tool="file"] .blok-file-stage {
-    --blok-file-paper: #e9e6e0;
-    --blok-file-paper-edge: rgba(0, 0, 0, 0.5);
-    --blok-file-paper-shadow: rgba(0, 0, 0, 0.6);
-    --blok-file-ink-2: #7d828d;
-    --blok-file-ink-3: #b9bcc3;
-    --blok-file-metal: #a9aeb8;
-
     /* A real declaration on purpose: see the note on the stage's variables. */
-    color: var(--blok-file-ink-mid);
+    color: var(--blok-fill-accent);
   }
 }
 [data-blok-theme="dark"] [data-blok-tool="file"] .blok-file-stage {
-  --blok-file-paper: #e9e6e0;
-  --blok-file-paper-edge: rgba(0, 0, 0, 0.5);
-  --blok-file-paper-shadow: rgba(0, 0, 0, 0.6);
-  --blok-file-ink-2: #7d828d;
-  --blok-file-ink-3: #b9bcc3;
-  --blok-file-metal: #a9aeb8;
-
   /* A real declaration on purpose: see the note on the stage's variables. */
-  color: var(--blok-file-ink-mid);
+  color: var(--blok-fill-accent);
 }
-[data-blok-tool="file"] .blok-file-stage[data-file-object="pdf"] { --blok-file-hue: var(--blok-file-icon-pdf); }
-[data-blok-tool="file"] .blok-file-stage[data-file-object="document"] { --blok-file-hue: var(--blok-file-icon-document); }
-[data-blok-tool="file"] .blok-file-stage[data-file-object="spreadsheet"] { --blok-file-hue: var(--blok-file-icon-spreadsheet); }
-[data-blok-tool="file"] .blok-file-stage[data-file-object="presentation"] { --blok-file-hue: var(--blok-file-icon-presentation); }
-[data-blok-tool="file"] .blok-file-stage[data-file-object="archive"] { --blok-file-hue: var(--blok-file-icon-archive); }
-[data-blok-tool="file"] .blok-file-stage[data-file-object="audio"] { --blok-file-hue: var(--blok-file-icon-audio); }
-[data-blok-tool="file"] .blok-file-stage[data-file-object="video"] { --blok-file-hue: var(--blok-file-icon-video); }
-[data-blok-tool="file"] .blok-file-stage[data-file-object="image"] { --blok-file-hue: var(--blok-file-icon-image); }
-[data-blok-tool="file"] .blok-file-stage[data-file-object="code"] { --blok-file-hue: var(--blok-file-icon-code); }
+[data-blok-tool="file"] .blok-file-stage[data-file-object="pdf"] { --_blok-file-hue: var(--blok-red-icon-accent); }
+[data-blok-tool="file"] .blok-file-stage[data-file-object="document"] { --_blok-file-hue: var(--blok-blue-icon-accent); }
+[data-blok-tool="file"] .blok-file-stage[data-file-object="spreadsheet"] { --_blok-file-hue: var(--blok-green-icon-accent); }
+[data-blok-tool="file"] .blok-file-stage[data-file-object="presentation"] { --_blok-file-hue: var(--blok-orange-icon-accent); }
+[data-blok-tool="file"] .blok-file-stage[data-file-object="archive"] { --_blok-file-hue: var(--blok-yellow-icon-accent); }
+[data-blok-tool="file"] .blok-file-stage[data-file-object="audio"] { --_blok-file-hue: var(--blok-pink-icon-accent); }
+[data-blok-tool="file"] .blok-file-stage[data-file-object="video"] { --_blok-file-hue: var(--blok-purple-icon-accent); }
+[data-blok-tool="file"] .blok-file-stage[data-file-object="image"] { --_blok-file-hue: var(--blok-teal-icon-accent); }
+[data-blok-tool="file"] .blok-file-stage[data-file-object="code"] { --_blok-file-hue: var(--blok-purple-icon-accent); }
 
 [data-blok-tool="file"] .blok-file-obj,
 [data-blok-tool="file"] .blok-file-under {
@@ -305,20 +268,20 @@
 }
 [data-blok-tool="file"] .blok-file-under {
   border-radius: var(--blok-radius-control-sm) var(--blok-radius-control-sm) 0 0;
-  background: color-mix(in srgb, var(--blok-file-paper) 94%, var(--blok-file-ink-1));
-  box-shadow: 0 0 0 0.5px var(--blok-file-paper-edge), 0 2px 5px -2px var(--blok-file-paper-shadow);
+  background: color-mix(in srgb, var(--blok-text-on-accent) 94%, var(--blok-fill-accent));
+  box-shadow: 0 0 0 0.5px rgb(from var(--blok-shadow-color) r g b / 0.14), 0 2px 5px -2px rgb(from var(--blok-shadow-color) r g b / 0.22);
 }
 [data-blok-tool="file"] .blok-file-face {
   position: absolute;
   inset: 0;
   overflow: hidden;
   border-radius: var(--blok-radius-control-sm) var(--blok-radius-control-sm) 0 0;
-  background: var(--blok-file-paper) linear-gradient(180deg, transparent 40%, color-mix(in srgb, var(--blok-file-ink-1) 5%, transparent));
+  background: var(--blok-text-on-accent) linear-gradient(180deg, transparent 40%, color-mix(in srgb, var(--blok-fill-accent) 5%, transparent));
   box-shadow:
-    0 0 0 0.5px var(--blok-file-paper-edge),
-    0 12px 22px -10px var(--blok-file-paper-shadow),
-    0 2px 4px -1px var(--blok-file-paper-shadow);
-  color: var(--blok-file-ink-mid);
+    0 0 0 0.5px rgb(from var(--blok-shadow-color) r g b / 0.14),
+    0 12px 22px -10px rgb(from var(--blok-shadow-color) r g b / 0.22),
+    0 2px 4px -1px rgb(from var(--blok-shadow-color) r g b / 0.22);
+  color: var(--blok-fill-accent);
 }
 [data-blok-tool="file"] :is(.blok-file-obj, .blok-file-under)[data-shape="land"] {
   height: 112px;
@@ -360,9 +323,9 @@
   inset-inline-end: 8px;
   padding: calc(var(--blok-file-u) * 1) calc(var(--blok-file-u) * 2);
   border-radius: var(--blok-radius-control-sm);
-  background: var(--blok-file-paper);
+  background: var(--blok-text-on-accent);
   font: 500 5px / 1 var(--blok-font-mono, ui-monospace, monospace);
-  color: var(--blok-file-ink-2);
+  color: var(--blok-icon-off);
 }
 
 /* Plain text and Markdown */
@@ -373,7 +336,7 @@
   overflow: hidden;
   font: 500 6px / 9.5px var(--blok-font-mono, ui-monospace, monospace);
   white-space: pre;
-  color: var(--blok-file-ink-mid);
+  color: var(--blok-fill-accent);
 }
 [data-blok-tool="file"] .blok-file-md {
   position: absolute;
@@ -381,14 +344,14 @@
   overflow: hidden;
   font-size: 6.5px;
   line-height: 10px;
-  color: var(--blok-file-ink-mid);
+  color: var(--blok-fill-accent);
 }
 [data-blok-tool="file"] .blok-file-md :is(h1, h2, h3, h4, h5, h6) {
   margin: calc(var(--blok-file-u) * 5) 0 calc(var(--blok-file-u) * 1);
   font-size: 8px;
   line-height: 11px;
   font-weight: var(--blok-font-weight-semibold, 600);
-  color: var(--blok-file-ink-1);
+  color: var(--blok-fill-accent);
 }
 [data-blok-tool="file"] .blok-file-md h1 {
   margin: 0 0 calc(var(--blok-file-u) * 2);
@@ -398,7 +361,7 @@
 [data-blok-tool="file"] .blok-file-md h1::before {
   content: "# ";
   font: 500 9px / 1 var(--blok-font-mono, ui-monospace, monospace);
-  color: var(--blok-file-ink-2);
+  color: var(--blok-icon-off);
 }
 [data-blok-tool="file"] .blok-file-md :is(p, ul, ol, blockquote, table) {
   margin: 0 0 calc(var(--blok-file-u) * 4);
@@ -411,7 +374,7 @@
   padding: calc(var(--blok-file-u) * 4) calc(var(--blok-file-u) * 6);
   overflow: hidden;
   border-radius: var(--blok-radius-control);
-  background: color-mix(in srgb, var(--blok-file-ink-mid) 10%, transparent);
+  background: color-mix(in srgb, var(--blok-fill-accent) 10%, transparent);
   font: 500 6px / 9.5px var(--blok-font-mono, ui-monospace, monospace);
 }
 [data-blok-tool="file"] .blok-file-md code {
@@ -426,7 +389,7 @@
 [data-blok-tool="file"] .blok-file-md hr {
   margin: calc(var(--blok-file-u) * 4) 0;
   border: 0;
-  border-top: 0.5px solid var(--blok-file-ink-3);
+  border-top: 0.5px solid var(--blok-fill-accent-soft);
 }
 
 /* Spreadsheet: the real cells, and a selected cell that follows the pointer */
@@ -440,18 +403,18 @@
   inset: 10px 12px auto 12px;
   display: grid;
   grid-template-columns: 14px repeat(4, 1fr);
-  border-top: 0.5px solid var(--blok-file-ink-3);
-  border-inline-start: 0.5px solid var(--blok-file-ink-3);
+  border-top: 0.5px solid var(--blok-fill-accent-soft);
+  border-inline-start: 0.5px solid var(--blok-fill-accent-soft);
   font-size: 6px;
   line-height: 11px;
   font-variant-numeric: tabular-nums;
-  color: var(--blok-file-ink-mid);
+  color: var(--blok-fill-accent);
 }
 [data-blok-tool="file"] .blok-file-tbl span {
   padding: 0 calc(var(--blok-file-u) * 4);
   overflow: hidden;
-  border-inline-end: 0.5px solid var(--blok-file-ink-3);
-  border-bottom: 0.5px solid var(--blok-file-ink-3);
+  border-inline-end: 0.5px solid var(--blok-fill-accent-soft);
+  border-bottom: 0.5px solid var(--blok-fill-accent-soft);
   white-space: nowrap;
   /* An empty cell keeps the row's height. */
   min-height: 11px;
@@ -459,12 +422,12 @@
 [data-blok-tool="file"] .blok-file-tbl [data-cell="gutter"] {
   padding: 0;
   text-align: center;
-  color: var(--blok-file-ink-2);
+  color: var(--blok-icon-off);
 }
 [data-blok-tool="file"] .blok-file-tbl [data-cell="head"] {
   font-weight: var(--blok-font-weight-semibold, 600);
-  color: var(--blok-file-hue);
-  background: color-mix(in srgb, var(--blok-file-hue) 12%, transparent);
+  color: var(--_blok-file-hue);
+  background: color-mix(in srgb, var(--_blok-file-hue) 12%, transparent);
 }
 [data-blok-tool="file"] .blok-file-tbl [data-cell="number"] {
   text-align: end;
@@ -476,8 +439,8 @@
   width: 36px;
   height: 12px;
   border-radius: var(--blok-radius-control-sm);
-  box-shadow: 0 0 0 1.3px var(--blok-file-hue);
-  background: color-mix(in srgb, var(--blok-file-hue) 9%, transparent);
+  box-shadow: 0 0 0 1.3px var(--_blok-file-hue);
+  background: color-mix(in srgb, var(--_blok-file-hue) 9%, transparent);
   transition: inset-inline-start 200ms var(--blok-ease-spring);
 }
 [data-blok-tool="file"] .blok-file-sel::after {
@@ -487,18 +450,18 @@
   bottom: -2.5px;
   width: 4px;
   height: 4px;
-  background: var(--blok-file-hue);
-  box-shadow: 0 0 0 0.8px var(--blok-file-paper);
+  background: var(--_blok-file-hue);
+  box-shadow: 0 0 0 0.8px var(--blok-text-on-accent);
 }
 
 /* Code: an editor tab. Dark in both themes, like the tab it is. */
 [data-blok-tool="file"] .blok-file-obj[data-shape="editor"] .blok-file-face {
   border-radius: var(--blok-radius-control) var(--blok-radius-control) 0 0;
-  background: var(--blok-file-ed-bg);
+  background: var(--blok-fill-accent);
   box-shadow:
-    inset 0 0.5px 0 var(--blok-file-badge-wash),
-    0 0 0 0.5px var(--blok-file-paper-edge),
-    0 12px 22px -10px var(--blok-file-paper-shadow);
+    inset 0 0.5px 0 var(--blok-fill-strong),
+    0 0 0 0.5px rgb(from var(--blok-shadow-color) r g b / 0.14),
+    0 12px 22px -10px rgb(from var(--blok-shadow-color) r g b / 0.22);
 }
 [data-blok-tool="file"] .blok-file-tabbar {
   position: absolute;
@@ -508,7 +471,7 @@
   align-items: flex-end;
   height: 16px;
   padding-left: calc(var(--blok-file-u) * 7);
-  background: var(--blok-file-ed-tab);
+  background: var(--blok-fill-accent);
 }
 [data-blok-tool="file"] .blok-file-tab {
   display: flex;
@@ -519,12 +482,12 @@
   padding: 0 calc(var(--blok-file-u) * 8) 0 calc(var(--blok-file-u) * 6);
   overflow: hidden;
   border-radius: var(--blok-radius-control-sm) var(--blok-radius-control-sm) 0 0;
-  background: var(--blok-file-ed-bg);
+  background: var(--blok-fill-accent);
   font-size: 6px;
   line-height: 1;
   font-weight: var(--blok-font-weight-medium, 500);
   white-space: nowrap;
-  color: var(--blok-file-ed-ink);
+  color: var(--blok-text-on-accent);
 }
 [data-blok-tool="file"] .blok-file-badge {
   flex: none;
@@ -533,10 +496,10 @@
   height: 8px;
   padding: 0 calc(var(--blok-file-u) * 1.5);
   border-radius: var(--blok-radius-control-sm);
-  background: var(--blok-file-badge);
+  background: var(--_blok-file-badge);
   font: 700 4.5px / 8px var(--blok-font-mono, ui-monospace, monospace);
   text-align: center;
-  color: var(--blok-file-on-frame);
+  color: var(--blok-text-on-accent);
 }
 [data-blok-tool="file"] .blok-file-roll {
   position: absolute;
@@ -553,7 +516,7 @@
   box-sizing: border-box;
   text-align: right;
   font: 500 6px / 9.5px var(--blok-font-mono, ui-monospace, monospace);
-  color: var(--blok-file-ed-dim);
+  color: var(--blok-line-on-accent);
 }
 [data-blok-tool="file"] .blok-file-code {
   position: absolute;
@@ -563,44 +526,44 @@
   font: 500 6px / 9.5px var(--blok-font-mono, ui-monospace, monospace);
   white-space: pre;
   tab-size: 2;
-  color: var(--blok-file-ed-ink);
+  color: var(--blok-text-on-accent);
 }
 [data-blok-tool="file"] .blok-file-code .token:is(.keyword, .tag, .atrule, .selector, .important, .builtin, .property, .attr-name, .key) {
-  color: var(--blok-file-ed-keyword);
+  color: var(--blok-text-on-accent-soft);
 }
 [data-blok-tool="file"] .blok-file-code .token:is(.string, .char, .number, .boolean, .attr-value, .regex, .inserted, .url) {
-  color: var(--blok-file-ed-string);
+  color: var(--blok-green-text-on-accent-soft);
 }
 [data-blok-tool="file"] .blok-file-code .token:is(.function, .class-name) {
-  color: var(--blok-file-on-frame);
+  color: var(--blok-text-on-accent);
 }
 [data-blok-tool="file"] .blok-file-code .token:is(.comment, .prolog, .doctype, .cdata) {
-  color: var(--blok-file-ed-dim);
+  color: var(--blok-line-on-accent);
 }
-[data-blok-tool="file"] .blok-file-tab [data-lang="typescript"] { --blok-file-badge: #3178c6; }
-[data-blok-tool="file"] .blok-file-tab [data-lang="javascript"] { --blok-file-badge: #b8960a; }
-[data-blok-tool="file"] .blok-file-tab [data-lang="python"] { --blok-file-badge: #3572a5; }
-[data-blok-tool="file"] .blok-file-tab [data-lang="ruby"] { --blok-file-badge: #b5321f; }
-[data-blok-tool="file"] .blok-file-tab [data-lang="go"] { --blok-file-badge: #0b93b8; }
-[data-blok-tool="file"] .blok-file-tab [data-lang="rust"] { --blok-file-badge: #b7410e; }
-[data-blok-tool="file"] .blok-file-tab [data-lang="java"] { --blok-file-badge: #b07219; }
-[data-blok-tool="file"] .blok-file-tab [data-lang="c"] { --blok-file-badge: #555d6b; }
-[data-blok-tool="file"] .blok-file-tab [data-lang="cpp"] { --blok-file-badge: #d6336c; }
-[data-blok-tool="file"] .blok-file-tab [data-lang="csharp"] { --blok-file-badge: #2f8a2c; }
-[data-blok-tool="file"] .blok-file-tab [data-lang="php"] { --blok-file-badge: #6a72b0; }
-[data-blok-tool="file"] .blok-file-tab [data-lang="swift"] { --blok-file-badge: #e0562f; }
-[data-blok-tool="file"] .blok-file-tab [data-lang="kotlin"] { --blok-file-badge: #8a55e0; }
-[data-blok-tool="file"] .blok-file-tab [data-lang="sql"] { --blok-file-badge: #c26a1b; }
-[data-blok-tool="file"] .blok-file-tab [data-lang="html"] { --blok-file-badge: #d9532b; }
-[data-blok-tool="file"] .blok-file-tab [data-lang="css"] { --blok-file-badge: #5a3fa0; }
-[data-blok-tool="file"] .blok-file-tab [data-lang="json"] { --blok-file-badge: #6b7280; }
-[data-blok-tool="file"] .blok-file-tab [data-lang="yaml"] { --blok-file-badge: #b3262d; }
-[data-blok-tool="file"] .blok-file-tab [data-lang="bash"] { --blok-file-badge: #3f8f2e; }
-[data-blok-tool="file"] .blok-file-tab [data-lang="graphql"] { --blok-file-badge: #d6209a; }
-[data-blok-tool="file"] .blok-file-tab [data-lang="lua"] { --blok-file-badge: #2a3fa8; }
-[data-blok-tool="file"] .blok-file-tab [data-lang="dart"] { --blok-file-badge: #0f8f86; }
-[data-blok-tool="file"] .blok-file-tab [data-lang="r"] { --blok-file-badge: #276dc3; }
-[data-blok-tool="file"] .blok-file-tab [data-lang="scala"] { --blok-file-badge: #c22d40; }
+[data-blok-tool="file"] .blok-file-tab [data-lang="typescript"] { --_blok-file-badge: #3178c6; }
+[data-blok-tool="file"] .blok-file-tab [data-lang="javascript"] { --_blok-file-badge: #b8960a; }
+[data-blok-tool="file"] .blok-file-tab [data-lang="python"] { --_blok-file-badge: #3572a5; }
+[data-blok-tool="file"] .blok-file-tab [data-lang="ruby"] { --_blok-file-badge: #b5321f; }
+[data-blok-tool="file"] .blok-file-tab [data-lang="go"] { --_blok-file-badge: #0b93b8; }
+[data-blok-tool="file"] .blok-file-tab [data-lang="rust"] { --_blok-file-badge: #b7410e; }
+[data-blok-tool="file"] .blok-file-tab [data-lang="java"] { --_blok-file-badge: #b07219; }
+[data-blok-tool="file"] .blok-file-tab [data-lang="c"] { --_blok-file-badge: #555d6b; }
+[data-blok-tool="file"] .blok-file-tab [data-lang="cpp"] { --_blok-file-badge: #d6336c; }
+[data-blok-tool="file"] .blok-file-tab [data-lang="csharp"] { --_blok-file-badge: #2f8a2c; }
+[data-blok-tool="file"] .blok-file-tab [data-lang="php"] { --_blok-file-badge: #6a72b0; }
+[data-blok-tool="file"] .blok-file-tab [data-lang="swift"] { --_blok-file-badge: #e0562f; }
+[data-blok-tool="file"] .blok-file-tab [data-lang="kotlin"] { --_blok-file-badge: #8a55e0; }
+[data-blok-tool="file"] .blok-file-tab [data-lang="sql"] { --_blok-file-badge: #c26a1b; }
+[data-blok-tool="file"] .blok-file-tab [data-lang="html"] { --_blok-file-badge: #d9532b; }
+[data-blok-tool="file"] .blok-file-tab [data-lang="css"] { --_blok-file-badge: #5a3fa0; }
+[data-blok-tool="file"] .blok-file-tab [data-lang="json"] { --_blok-file-badge: #6b7280; }
+[data-blok-tool="file"] .blok-file-tab [data-lang="yaml"] { --_blok-file-badge: #b3262d; }
+[data-blok-tool="file"] .blok-file-tab [data-lang="bash"] { --_blok-file-badge: #3f8f2e; }
+[data-blok-tool="file"] .blok-file-tab [data-lang="graphql"] { --_blok-file-badge: #d6209a; }
+[data-blok-tool="file"] .blok-file-tab [data-lang="lua"] { --_blok-file-badge: #2a3fa8; }
+[data-blok-tool="file"] .blok-file-tab [data-lang="dart"] { --_blok-file-badge: #0f8f86; }
+[data-blok-tool="file"] .blok-file-tab [data-lang="r"] { --_blok-file-badge: #276dc3; }
+[data-blok-tool="file"] .blok-file-tab [data-lang="scala"] { --_blok-file-badge: #c22d40; }
 
 /* Picture: a photo print that catches the light under the pointer */
 [data-blok-tool="file"] :is(.blok-file-obj, .blok-file-under)[data-shape="print"] {
@@ -608,11 +571,11 @@
 }
 [data-blok-tool="file"] .blok-file-under[data-shape="print"] {
   border-radius: var(--blok-radius-inner, var(--blok-radius-control-lg));
-  background: var(--blok-file-paper);
+  background: var(--blok-text-on-accent);
 }
 [data-blok-tool="file"] .blok-file-obj[data-shape="print"] .blok-file-face {
   border-radius: var(--blok-radius-inner, var(--blok-radius-control-lg));
-  background: var(--blok-file-paper);
+  background: var(--blok-text-on-accent);
 }
 [data-blok-tool="file"] .blok-file-pic {
   position: absolute;
@@ -631,7 +594,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: radial-gradient(110px 70px at calc(var(--blok-file-p) * 100%) -12%, var(--blok-file-glare), transparent 70%);
+  background: radial-gradient(110px 70px at calc(var(--blok-file-p) * 100%) -12%, var(--blok-text-on-accent), transparent 70%);
   mix-blend-mode: soft-light;
 }
 
@@ -641,7 +604,7 @@
 }
 [data-blok-tool="file"] .blok-file-obj[data-shape="strip"] .blok-file-face {
   border-radius: var(--blok-radius-inner, var(--blok-radius-control-lg));
-  background: var(--blok-file-frame-2);
+  background: var(--blok-fill-accent);
 }
 [data-blok-tool="file"] .blok-file-sprockets {
   position: absolute;
@@ -649,7 +612,7 @@
   right: 0;
   left: 0;
   height: 4px;
-  background: repeating-linear-gradient(90deg, transparent 0 4px, var(--blok-bg-primary) 4px 9px, transparent 9px 13px);
+  background: repeating-linear-gradient(90deg, transparent 0 4px, var(--blok-fill-page) 4px 9px, transparent 9px 13px);
 }
 [data-blok-tool="file"] .blok-file-sprockets[data-edge="end"] {
   top: 56px;
@@ -667,7 +630,7 @@
   width: 62px;
   height: 38px;
   border-radius: var(--blok-radius-inner, var(--blok-radius-control-lg));
-  background: var(--blok-file-frame-1);
+  background: var(--blok-fill-accent);
 }
 
 /* Audio: a record in a sleeve; it spins up on hover and coasts down */
@@ -681,22 +644,22 @@
   width: 102px;
   height: 102px;
   border-radius: 50%;
-  background: repeating-radial-gradient(circle, var(--blok-file-frame-2) 0 1.1px, var(--blok-file-frame-1) 1.1px 2.1px);
-  box-shadow: 0 0 0 0.5px var(--blok-file-paper-edge), 0 8px 16px -8px var(--blok-file-paper-shadow);
+  background: repeating-radial-gradient(circle, var(--blok-fill-accent) 0 1.1px, var(--blok-fill-accent) 1.1px 2.1px);
+  box-shadow: 0 0 0 0.5px rgb(from var(--blok-shadow-color) r g b / 0.14), 0 8px 16px -8px rgb(from var(--blok-shadow-color) r g b / 0.22);
 }
 [data-blok-tool="file"] .blok-file-disc::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: conic-gradient(from 25deg, transparent 0 35deg, var(--blok-file-glass) 55deg, transparent 80deg 205deg, var(--blok-file-glass) 235deg, transparent 260deg);
+  background: conic-gradient(from 25deg, transparent 0 35deg, var(--blok-popover-fill) 55deg, transparent 80deg 205deg, var(--blok-popover-fill) 235deg, transparent 260deg);
 }
 [data-blok-tool="file"] .blok-file-disc-label {
   position: absolute;
   inset: 35px;
   z-index: 1;
   border-radius: 50%;
-  background: var(--blok-file-hue);
+  background: var(--_blok-file-hue);
   transform: rotate(calc(var(--blok-file-a) * 1deg));
 }
 [data-blok-tool="file"] .blok-file-disc-label::before {
@@ -708,7 +671,7 @@
   height: 4px;
   margin: calc(var(--blok-file-u) * -2);
   border-radius: 50%;
-  background: var(--blok-file-frame-2);
+  background: var(--blok-fill-accent);
 }
 [data-blok-tool="file"] .blok-file-disc-label::after {
   content: "";
@@ -718,7 +681,7 @@
   left: 5px;
   height: 2px;
   border-radius: var(--blok-radius-notch);
-  background: var(--blok-file-on-frame);
+  background: var(--blok-text-on-accent);
   opacity: 0.85;
 }
 [data-blok-tool="file"] .blok-file-sleeve {
@@ -733,21 +696,21 @@
   height: 106px;
   padding: calc(var(--blok-file-u) * 8) calc(var(--blok-file-u) * 9);
   border-radius: var(--blok-radius-inner, var(--blok-radius-control-lg));
-  background: color-mix(in srgb, var(--blok-file-hue) 18%, var(--blok-file-paper));
+  background: color-mix(in srgb, var(--_blok-file-hue) 18%, var(--blok-text-on-accent));
   box-shadow:
-    0 0 0 0.5px var(--blok-file-paper-edge),
-    0 10px 20px -10px var(--blok-file-paper-shadow),
-    2px 0 4px -2px var(--blok-file-paper-shadow);
+    0 0 0 0.5px rgb(from var(--blok-shadow-color) r g b / 0.14),
+    0 10px 20px -10px rgb(from var(--blok-shadow-color) r g b / 0.22),
+    2px 0 4px -2px rgb(from var(--blok-shadow-color) r g b / 0.22);
 }
 [data-blok-tool="file"] .blok-file-sleeve .blok-file-title {
   font-size: 8px;
   line-height: 11px;
   font-weight: var(--blok-font-weight-semibold, 600);
-  color: var(--blok-file-ink-1);
+  color: var(--blok-fill-accent);
 }
 [data-blok-tool="file"] .blok-file-sleeve .blok-file-detail {
   font: 500 6px / 9px var(--blok-font-mono, ui-monospace, monospace);
-  color: var(--blok-file-hue);
+  color: var(--_blok-file-hue);
 }
 
 /* Archive: a folder; its sheets rise on hover, one after the other */
@@ -758,8 +721,8 @@
   position: absolute;
   inset: 0;
   border-radius: 0 var(--blok-radius-control) 0 0;
-  background: color-mix(in srgb, var(--blok-file-hue) 48%, var(--blok-file-paper));
-  box-shadow: 0 0 0 0.5px var(--blok-file-paper-edge), 0 12px 22px -10px var(--blok-file-paper-shadow);
+  background: color-mix(in srgb, var(--_blok-file-hue) 48%, var(--blok-text-on-accent));
+  box-shadow: 0 0 0 0.5px rgb(from var(--blok-shadow-color) r g b / 0.14), 0 12px 22px -10px rgb(from var(--blok-shadow-color) r g b / 0.22);
 }
 [data-blok-tool="file"] .blok-file-folder-back::before {
   content: "";
@@ -770,17 +733,17 @@
   height: 8px;
   border-radius: var(--blok-radius-control-sm) var(--blok-radius-control-lg) 0 0;
   background: inherit;
-  box-shadow: 0 -0.5px 0 0.5px var(--blok-file-paper-edge);
+  box-shadow: 0 -0.5px 0 0.5px rgb(from var(--blok-shadow-color) r g b / 0.14);
 }
 [data-blok-tool="file"] .blok-file-folder-sheet {
-  --blok-file-sheet-mark: var(--blok-file-icon-spreadsheet);
+  --_blok-file-sheet-mark: var(--blok-green-icon-accent);
 
   position: absolute;
   top: 5px;
   height: 60px;
   border-radius: var(--blok-radius-mark) var(--blok-radius-mark) 0 0;
-  background: var(--blok-file-paper);
-  box-shadow: 0 0 0 0.5px var(--blok-file-paper-edge);
+  background: var(--blok-text-on-accent);
+  box-shadow: 0 0 0 0.5px rgb(from var(--blok-shadow-color) r g b / 0.14);
   transition: transform 420ms var(--blok-ease-spring);
 }
 [data-blok-tool="file"] .blok-file-folder-sheet::before {
@@ -791,17 +754,17 @@
   width: 38%;
   height: 2px;
   border-radius: var(--blok-radius-notch);
-  background: var(--blok-file-sheet-mark);
+  background: var(--_blok-file-sheet-mark);
 }
 [data-blok-tool="file"] .blok-file-folder-sheet[data-slot="a"] {
-  --blok-file-sheet-mark: var(--blok-file-icon-pdf);
+  --_blok-file-sheet-mark: var(--blok-red-icon-accent);
 
   left: 10px;
   width: 118px;
   transform: rotate(-2deg);
 }
 [data-blok-tool="file"] .blok-file-folder-sheet[data-slot="b"] {
-  --blok-file-sheet-mark: var(--blok-file-icon-document);
+  --_blok-file-sheet-mark: var(--blok-blue-icon-accent);
 
   top: 8px;
   left: 40px;
@@ -828,8 +791,8 @@
   position: absolute;
   inset: 17px 0 0 0;
   border-radius: var(--blok-radius-control-sm) var(--blok-radius-control-sm) 0 0;
-  background: color-mix(in srgb, var(--blok-file-hue) 30%, var(--blok-file-paper));
-  box-shadow: 0 -1px 3px -1px var(--blok-file-paper-shadow), inset 0 0.6px 0 var(--blok-file-glare);
+  background: color-mix(in srgb, var(--_blok-file-hue) 30%, var(--blok-text-on-accent));
+  box-shadow: 0 -1px 3px -1px rgb(from var(--blok-shadow-color) r g b / 0.22), inset 0 0.6px 0 var(--blok-text-on-accent);
 }
 [data-blok-tool="file"] .blok-file-sticker {
   position: absolute;
@@ -841,8 +804,8 @@
   max-width: 150px;
   padding: calc(var(--blok-file-u) * 3) calc(var(--blok-file-u) * 7);
   border-radius: var(--blok-radius-control-sm);
-  background: var(--blok-file-paper);
-  box-shadow: 0 0 0 0.5px var(--blok-file-paper-edge);
+  background: var(--blok-text-on-accent);
+  box-shadow: 0 0 0 0.5px rgb(from var(--blok-shadow-color) r g b / 0.14);
   white-space: nowrap;
 }
 [data-blok-tool="file"] .blok-file-sticker .blok-file-title {
@@ -851,12 +814,12 @@
   font-size: 7.5px;
   line-height: 10px;
   font-weight: var(--blok-font-weight-semibold, 600);
-  color: var(--blok-file-ink-1);
+  color: var(--blok-fill-accent);
 }
 [data-blok-tool="file"] .blok-file-sticker .blok-file-detail {
   flex: none;
   font: 500 6px / 10px var(--blok-font-mono, ui-monospace, monospace);
-  color: var(--blok-file-ink-2);
+  color: var(--blok-icon-off);
 }
 [data-blok-tool="file"] .blok-file-sticker .blok-file-detail:empty {
   display: none;
@@ -865,12 +828,12 @@
 /* Unknown file: a punch card, punched from the file's first bytes */
 [data-blok-tool="file"] .blok-file-obj[data-shape="punch"] {
   height: 96px;
-  filter: drop-shadow(0 6px 8px var(--blok-file-paper-shadow)) drop-shadow(0 0 0.5px var(--blok-file-ink-1));
+  filter: drop-shadow(0 6px 8px rgb(from var(--blok-shadow-color) r g b / 0.22)) drop-shadow(0 0 0.5px var(--blok-fill-accent));
 }
 [data-blok-tool="file"] .blok-file-obj[data-shape="punch"] .blok-file-face {
   /* It fills the stage, inside the card's line. */
   border-radius: var(--blok-radius-inner, var(--blok-radius-control-lg));
-  background: var(--blok-file-stock);
+  background: var(--blok-orange-text-on-accent-soft);
   box-shadow: none;
   clip-path: polygon(13px 0, 100% 0, 100% 100%, 0 100%, 0 13px);
 }
@@ -881,7 +844,7 @@
   font: 500 5px / 1 var(--blok-font-mono, ui-monospace, monospace);
   letter-spacing: 0.08em;
   white-space: nowrap;
-  color: var(--blok-file-stock-ink);
+  color: var(--blok-brown-fill-accent);
 }
 [data-blok-tool="file"] .blok-file-holes {
   position: absolute;
@@ -892,15 +855,15 @@
   grid-auto-rows: 8px;
   font: 500 4px / 8px var(--blok-font-mono, ui-monospace, monospace);
   text-align: center;
-  color: var(--blok-file-stock-ink);
+  color: var(--blok-brown-fill-accent);
 }
 [data-blok-tool="file"] .blok-file-holes [data-hole] {
   width: 3.4px;
   height: 6.4px;
   margin: calc(var(--blok-file-u) * 0.8) calc(var(--blok-file-u) * 1);
   border-radius: var(--blok-radius-notch);
-  background: var(--blok-bg-primary);
-  box-shadow: inset 0 0.8px 0.8px var(--blok-file-chip);
+  background: var(--blok-fill-page);
+  box-shadow: inset 0 0.8px 0.8px rgb(from var(--blok-shadow-color) r g b / 0.45);
 }
 
 /* A narrow card keeps the object, smaller, so the file name still has room. */
@@ -970,14 +933,13 @@
 [data-blok-tool="file"] .blok-file-caption {
   font-size: var(--blok-file-caption-font-size, var(--blok-font-size-ui-label));
   line-height: var(--blok-line-height-body);
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
   outline: none;
 }
 [data-blok-tool="file"] .blok-file-caption:empty::before {
   content: attr(data-placeholder);
-  color: var(--blok-text-tertiary);
+  color: var(--blok-text-off-overlay);
 }
-
 
 /* ─── Error ───────────────────────────────────────────────────────── */
 
@@ -986,11 +948,11 @@
   align-items: center;
   gap: var(--blok-space-3);
   padding: var(--blok-space-3) var(--blok-space-3-5);
-  border: 1px solid var(--blok-border-subtle);
+  border: 1px solid var(--blok-line);
   border-radius: var(--blok-radius-block);
-  background: var(--blok-item-destructive-hover-bg);
+  background: var(--blok-red-fill-soft-overlay);
   font-size: var(--blok-font-size-ui-label);
-  color: var(--blok-item-destructive-text);
+  color: var(--blok-red-text-destructive);
 }
 [data-blok-tool="file"] .blok-file-error-state__text {
   display: flex;
@@ -1006,10 +968,10 @@
   padding: var(--blok-space-1-5) var(--blok-space-3);
   border: 0;
   border-radius: var(--blok-radius-control);
-  background: var(--blok-bg-primary);
+  background: var(--blok-fill-page);
   font-size: var(--blok-font-size-ui-label);
   font-weight: var(--blok-font-weight-semibold);
-  color: var(--blok-text-primary);
+  color: var(--blok-text);
   cursor: pointer;
 }
 
@@ -1029,7 +991,7 @@
   align-items: center;
   justify-content: center;
   padding: var(--blok-space-6);
-  background: var(--blok-overlay-dark);
+  background: var(--blok-modal-underlay-fill);
   /* Soft frost behind the dialog so the page recedes; the opacity keyframe
      fades the scrim and the blur in together. */
   backdrop-filter: blur(6px);
@@ -1074,8 +1036,8 @@
   border-radius: var(--blok-radius-dialog);
   /* The header's buttons sit 8px under the top edge. */
   --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-dialog) - var(--blok-space-2)));
-  background: var(--blok-bg-primary);
-  box-shadow: var(--blok-image-shadow-resting);
+  background: var(--blok-fill-raised);
+  box-shadow: var(--blok-shadow-outline-scrim);
   transform-origin: center bottom;
   animation: blok-file-preview-dialog-in 360ms var(--blok-ease-popover);
 }
@@ -1111,7 +1073,7 @@
   align-items: center;
   gap: var(--blok-space-3);
   padding: var(--blok-space-2) var(--blok-space-4);
-  border-bottom: 1px solid var(--blok-border-subtle);
+  border-bottom: 1px solid var(--blok-line-soft);
 }
 
 /* Icon + filename read as one "document chip": the glyph anchors the title to
@@ -1127,7 +1089,7 @@
 }
 
 .blok-file-preview-badge {
-  --blok-file-badge-color: var(--blok-text-secondary);
+  --_blok-file-badge-color: var(--blok-icon-soft);
 
   flex: 0 0 auto;
   display: grid;
@@ -1140,30 +1102,30 @@
   font-weight: 700;
   line-height: 1;
   letter-spacing: 0.03em;
-  color: var(--blok-file-badge-color);
-  background: color-mix(in srgb, var(--blok-file-badge-color) 13%, transparent);
+  color: var(--_blok-file-badge-color);
+  background: color-mix(in srgb, var(--_blok-file-badge-color) 13%, transparent);
 }
 .blok-file-preview-badge[data-file-category="pdf"] {
-  --blok-file-badge-color: var(--blok-file-icon-pdf);
+  --_blok-file-badge-color: var(--blok-red-icon-accent);
 }
 .blok-file-preview-badge[data-file-category="document"] {
-  --blok-file-badge-color: var(--blok-file-icon-document);
+  --_blok-file-badge-color: var(--blok-blue-icon-accent);
 }
 .blok-file-preview-badge[data-file-category="spreadsheet"] {
-  --blok-file-badge-color: var(--blok-file-icon-spreadsheet);
+  --_blok-file-badge-color: var(--blok-green-icon-accent);
 }
 .blok-file-preview-badge[data-file-category="presentation"] {
-  --blok-file-badge-color: var(--blok-file-icon-presentation);
+  --_blok-file-badge-color: var(--blok-orange-icon-accent);
 }
 .blok-file-preview-badge[data-file-category="code"] {
-  --blok-file-badge-color: var(--blok-file-icon-code);
+  --_blok-file-badge-color: var(--blok-purple-icon-accent);
 }
 
 .blok-file-preview-title-text {
   min-width: 0;
   font-size: var(--blok-font-size-body);
   font-weight: var(--blok-font-weight-medium);
-  color: var(--blok-text-primary);
+  color: var(--blok-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1190,7 +1152,7 @@
   border: 0;
   border-radius: min(var(--blok-radius-control), var(--blok-radius-inner, var(--blok-radius-control)));
   background: transparent;
-  color: var(--blok-text-secondary);
+  color: var(--blok-icon-soft);
   font: inherit;
   text-decoration: none;
   cursor: pointer;
@@ -1210,8 +1172,8 @@
 .blok-file-preview-save:hover,
 .blok-file-preview-icon-button:hover,
 .blok-file-preview-close:hover {
-  background: var(--blok-bg-hover);
-  color: var(--blok-text-primary);
+  background: var(--blok-fill-hover-overlay);
+  color: var(--blok-icon);
 }
 
 .blok-file-preview-body {
@@ -1225,7 +1187,7 @@
      flash a strip of the wrong colour along the edge mid-slide. The views
      always fully cover the body, so this is invisible except during that
      animation. */
-  background: var(--blok-bg-primary);
+  background: var(--blok-fill-raised);
 }
 
 /* These set a display of their own, which would beat the `hidden` attribute. */
@@ -1242,10 +1204,10 @@
   gap: var(--blok-space-1);
   min-height: 36px;
   padding-inline: var(--blok-space-2);
-  border-top: 1px solid var(--blok-border-subtle);
+  border-top: 1px solid var(--blok-line-soft);
   font-size: var(--blok-font-size-ui-compact);
-  color: var(--blok-text-secondary);
-  background: var(--blok-bg-primary);
+  color: var(--blok-text-soft);
+  background: var(--blok-fill-raised);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -1256,7 +1218,7 @@
 }
 .blok-file-preview-bar-text b {
   font-weight: var(--blok-font-weight-medium);
-  color: var(--blok-text-primary);
+  color: var(--blok-text);
 }
 .blok-file-preview-bar-spacer {
   flex: 1 1 auto;
@@ -1269,7 +1231,7 @@
   border: 0;
   border-radius: var(--blok-radius-control);
   background: transparent;
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
   font: inherit;
   font-weight: var(--blok-font-weight-medium);
   white-space: nowrap;
@@ -1280,12 +1242,12 @@
     color var(--blok-duration-base) var(--blok-ease-standard);
 }
 .blok-file-preview-bar-button:hover {
-  background: var(--blok-bg-hover);
-  color: var(--blok-text-primary);
+  background: var(--blok-fill-hover-overlay);
+  color: var(--blok-text);
 }
 .blok-file-preview-bar-button[aria-pressed="true"] {
-  background: var(--blok-item-hover-bg);
-  color: var(--blok-text-primary);
+  background: var(--blok-fill-strong-overlay);
+  color: var(--blok-text);
 }
 .blok-file-preview-bar-icon {
   display: inline-flex;
@@ -1308,10 +1270,10 @@
   padding: var(--blok-space-1);
   border-radius: var(--blok-radius-surface);
   --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-space-1)));
-  background: var(--blok-bg-primary);
-  box-shadow: var(--blok-image-shadow-resting), 0 0 0 1px var(--blok-border-subtle);
+  background: var(--blok-popover-fill);
+  box-shadow: var(--blok-shadow-outline-md), 0 0 0 1px var(--blok-shadow-outline-md);
   font-size: var(--blok-font-size-ui-compact);
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
   white-space: nowrap;
 }
 [dir="rtl"] .blok-file-preview-pill {
@@ -1332,13 +1294,13 @@
 }
 .blok-file-preview-pill-text b {
   font-weight: var(--blok-font-weight-medium);
-  color: var(--blok-text-primary);
+  color: var(--blok-text);
 }
 .blok-file-preview-pill-divider {
   width: 1px;
   height: 16px;
   margin-inline: var(--blok-space-1);
-  background: var(--blok-border-primary);
+  background: var(--blok-line-soft-overlay);
 }
 
 /* Find in a PDF (pdf-find.ts): the field, its count and the match arrows. */
@@ -1392,22 +1354,22 @@
 
 .blok-file-preview-haze[data-blok-haze='top'] {
   top: 0;
-  background: linear-gradient(to bottom, var(--blok-haze-color, var(--blok-bg-primary)), transparent);
+  background: linear-gradient(to bottom, var(--_blok-haze-color, var(--blok-fill-raised)), transparent);
 }
 
 .blok-file-preview-haze[data-blok-haze='bottom'] {
   bottom: 0;
-  background: linear-gradient(to top, var(--blok-haze-color, var(--blok-bg-primary)), transparent);
+  background: linear-gradient(to top, var(--_blok-haze-color, var(--blok-fill-raised)), transparent);
 }
 
 .blok-file-preview-haze[data-blok-haze='left'] {
   left: 0;
-  background: linear-gradient(to right, var(--blok-haze-color, var(--blok-bg-primary)), transparent);
+  background: linear-gradient(to right, var(--_blok-haze-color, var(--blok-fill-raised)), transparent);
 }
 
 .blok-file-preview-haze[data-blok-haze='right'] {
   right: 0;
-  background: linear-gradient(to left, var(--blok-haze-color, var(--blok-bg-primary)), transparent);
+  background: linear-gradient(to left, var(--_blok-haze-color, var(--blok-fill-raised)), transparent);
 }
 
 .blok-file-preview-frame {
@@ -1423,7 +1385,7 @@
   justify-content: center;
   flex: 1 1 auto;
   min-height: 0;
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
   font-size: 0.875rem;
 }
 
@@ -1483,8 +1445,8 @@
   tab-size: 2;
   white-space: pre;
   font-family: var(--blok-font-mono, ui-monospace, monospace);
-  color: var(--blok-text-primary);
-  background: var(--blok-bg-primary);
+  color: var(--blok-text);
+  background: var(--blok-fill-raised);
 }
 
 /* Code files get a line-number gutter and wrap long lines instead of
@@ -1540,7 +1502,7 @@
   position: sticky;
   inset-inline-start: 0;
   z-index: 2;
-  background: var(--blok-bg-primary);
+  background: var(--blok-fill-raised);
 }
 
 .blok-file-preview-gutter {
@@ -1551,19 +1513,19 @@
   min-width: 2ch;
   padding-inline: var(--blok-space-6) var(--blok-space-5);
   text-align: right;
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
   font-variant-numeric: tabular-nums;
   user-select: none;
 }
 .blok-file-preview-gutter > [data-hover] {
-  color: var(--blok-text-primary);
+  color: var(--blok-text);
 }
 
 /* The band under the pointer's line; code-view.ts sets its top and height. */
 .blok-file-preview-line-hover {
   position: absolute;
   inset-inline: 0;
-  background: var(--blok-bg-hover);
+  background: var(--blok-fill-hover-overlay);
   pointer-events: none;
 }
 
@@ -1578,7 +1540,7 @@
   width: 0;
   background-image: repeating-linear-gradient(
     to right,
-    var(--blok-border-primary) 0 1px,
+    var(--blok-line-soft) 0 1px,
     transparent 1px var(--blok-file-guide-step)
   );
 }
@@ -1593,8 +1555,8 @@
   /* Same width as --blok-file-map-width on the code pre, which is not its ancestor. */
   width: 84px;
   padding: var(--blok-space-4) var(--blok-space-2-5);
-  border-inline-start: 1px solid var(--blok-border-subtle);
-  background: var(--blok-bg-primary);
+  border-inline-start: 1px solid var(--blok-line-soft);
+  background: var(--blok-fill-raised);
   cursor: pointer;
   touch-action: none;
   overflow: hidden;
@@ -1607,14 +1569,14 @@
   height: calc(var(--blok-file-map-step) / 2);
   margin-bottom: calc(var(--blok-file-map-step) / 2);
   border-radius: var(--blok-radius-mark);
-  background: var(--blok-text-tertiary);
+  background: var(--blok-icon-faint);
   opacity: 0.55;
 }
 .blok-file-preview-minimap-window {
   position: absolute;
   inset-inline: calc(var(--blok-space-2-5) * -1);
-  border-block: 1px solid var(--blok-border-primary);
-  background: var(--blok-item-hover-bg);
+  border-block: 1px solid var(--blok-line);
+  background: var(--blok-fill-hover-overlay);
 }
 
 /* A narrow modal has no room for the minimap; the code takes its strip back. */
@@ -1645,29 +1607,29 @@
   inset-inline-start: 0;
   width: var(--blok-space-14);
   text-align: right;
-  color: var(--blok-text-tertiary);
+  color: var(--blok-text-faint);
   font-variant-numeric: tabular-nums;
   user-select: none;
 }
 .blok-file-preview-log-line:hover {
-  background: var(--blok-bg-hover);
+  background: var(--blok-fill-hover-overlay);
 }
 .blok-file-preview-log-line [data-part="time"],
 .blok-file-preview-log-line [data-part="key"] {
-  color: var(--blok-text-tertiary);
+  color: var(--blok-text-faint);
 }
 .blok-file-preview-log-line [data-part="level"] {
   font-weight: var(--blok-font-weight-medium);
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
 }
 .blok-file-preview-log-line[data-level="error"] [data-part="level"] {
-  color: var(--blok-color-red-text);
+  color: var(--blok-red-text-soft);
 }
 .blok-file-preview-log-line[data-level="warn"] [data-part="level"] {
-  color: var(--blok-color-orange-text);
+  color: var(--blok-orange-text-soft);
 }
 .blok-file-preview-log-line[data-level="error"] {
-  background: color-mix(in srgb, var(--blok-color-red-text) 7%, transparent);
+  background: color-mix(in srgb, var(--blok-red-fill-page-overlay) 7%, transparent);
 }
 
 /* Markdown source is prose, not code: soft-wrap it so long lines stop
@@ -1701,8 +1663,8 @@
   padding-inline: max(var(--blok-space-5), calc((100% - 46rem) / 2));
   font-size: 0.9375rem;
   line-height: 1.7;
-  color: var(--blok-text-primary);
-  background: var(--blok-bg-primary);
+  color: var(--blok-text);
+  background: var(--blok-fill-raised);
   white-space: normal;
   word-break: break-word;
   animation: blok-file-preview-view-in-left 260ms var(--blok-ease-popover) backwards;
@@ -1765,7 +1727,7 @@
   margin: 1.6em 0 0.5em;
   font-weight: var(--blok-font-weight-semibold);
   line-height: var(--blok-line-height-tight);
-  color: var(--blok-text-primary);
+  color: var(--blok-text);
 }
 
 .blok-file-preview-md h1 {
@@ -1777,7 +1739,7 @@
   font-size: 1.45em;
   letter-spacing: -0.015em;
   padding-bottom: 0.3em;
-  border-bottom: 1px solid var(--blok-border-subtle);
+  border-bottom: 1px solid var(--blok-line-soft);
 }
 
 .blok-file-preview-md h3 {
@@ -1791,11 +1753,11 @@
 .blok-file-preview-md h5,
 .blok-file-preview-md h6 {
   font-size: 0.95em;
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
 }
 
 .blok-file-preview-md a {
-  color: var(--blok-color-accent);
+  color: var(--blok-blue-text-link);
   text-decoration: underline;
   text-underline-offset: 2px;
   text-decoration-thickness: 1px;
@@ -1822,28 +1784,28 @@
 .blok-file-preview-md blockquote {
   padding-block: var(--blok-space-1);
   padding-inline-start: var(--blok-space-4);
-  border-inline-start: 3px solid var(--blok-border-strong);
-  color: var(--blok-text-secondary);
+  border-inline-start: 3px solid var(--blok-line-strong);
+  color: var(--blok-text-soft);
 }
 
 .blok-file-preview-md hr {
   margin: 1.75em 0;
   border: 0;
-  border-top: 1px solid var(--blok-border-subtle);
+  border-top: 1px solid var(--blok-line-soft);
 }
 
 .blok-file-preview-md code {
   font-family: var(--blok-font-mono, ui-monospace, monospace);
   font-size: 0.875em;
-  background: var(--blok-bg-tertiary);
+  background: var(--blok-fill-hover-overlay);
   padding: var(--blok-space-0-5) var(--blok-space-1);
   border-radius: var(--blok-radius-control);
 }
 
 .blok-file-preview-md pre {
   padding: var(--blok-space-3) var(--blok-space-4);
-  background: var(--blok-bg-tertiary);
-  border: 1px solid var(--blok-border-subtle);
+  background: var(--blok-gray-fill-page-overlay);
+  border: 1px solid var(--blok-line);
   border-radius: var(--blok-radius-block);
   overflow-x: auto;
   font-size: 0.8125rem;
@@ -1872,13 +1834,13 @@
 .blok-file-preview-md th,
 .blok-file-preview-md td {
   padding: var(--blok-space-2) var(--blok-space-3);
-  border: 1px solid var(--blok-border-subtle);
+  border: 1px solid var(--blok-line);
   text-align: start;
   vertical-align: top;
 }
 
 .blok-file-preview-md th {
-  background: var(--blok-bg-tertiary);
+  background: var(--blok-table-header-row-column-fill);
   font-weight: var(--blok-font-weight-semibold);
 }
 
@@ -1912,7 +1874,7 @@
   background: transparent;
   font: inherit;
   font-size: var(--blok-font-size-ui-compact);
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
   text-align: start;
   cursor: pointer;
   appearance: none;
@@ -1922,7 +1884,7 @@
   width: 16px;
   height: 2px;
   border-radius: var(--blok-radius-mark);
-  background: var(--blok-text-tertiary);
+  background: var(--blok-icon-faint);
   transition: background-color var(--blok-duration-standard) var(--blok-ease-standard);
 }
 .blok-file-preview-rail [data-level="3"] .blok-file-preview-rail-dash {
@@ -1937,20 +1899,20 @@
 }
 .blok-file-preview-rail [aria-current="true"] {
   font-weight: var(--blok-font-weight-medium);
-  color: var(--blok-text-primary);
+  color: var(--blok-text);
 }
 .blok-file-preview-rail [aria-current="true"] .blok-file-preview-rail-dash {
-  background: var(--blok-text-primary);
+  background: var(--blok-icon);
 }
 .blok-file-preview-rail button:hover {
-  color: var(--blok-text-primary);
+  color: var(--blok-text);
 }
 .blok-file-preview-rail[data-open] {
   align-items: stretch;
   border-radius: var(--blok-radius-surface);
   padding: var(--blok-space-2) var(--blok-space-3);
-  background: var(--blok-bg-primary);
-  box-shadow: var(--blok-image-shadow-resting), 0 0 0 1px var(--blok-border-subtle);
+  background: var(--blok-popover-fill);
+  box-shadow: var(--blok-shadow-outline-lg), 0 0 0 1px var(--blok-shadow-outline-lg);
 }
 .blok-file-preview-rail[data-open] button {
   justify-content: flex-start;
@@ -1979,8 +1941,8 @@
   display: inline-flex;
   gap: var(--blok-space-0-5);
   padding: var(--blok-space-0-5);
-  background: var(--blok-bg-tertiary);
-  border: 1px solid var(--blok-border-subtle);
+  background: var(--blok-fill-strong);
+  border: 1px solid var(--blok-line);
   border-radius: var(--blok-radius-pill);
 }
 
@@ -1993,8 +1955,8 @@
   left: 0;
   width: 0;
   border-radius: var(--blok-radius-pill);
-  background: var(--blok-bg-primary);
-  box-shadow: 0 1px 2px var(--blok-checklist-shadow);
+  background: var(--blok-fill-raised);
+  box-shadow: 0 1px 2px var(--blok-shadow-base-sm);
   transition:
     transform var(--blok-duration-standard) var(--blok-ease-popover),
     width var(--blok-duration-standard) var(--blok-ease-popover);
@@ -2010,17 +1972,17 @@
   border-radius: var(--blok-radius-pill);
   font-size: var(--blok-font-size-ui-small);
   font-weight: var(--blok-font-weight-medium);
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
   cursor: pointer;
   transition: color var(--blok-duration-base) var(--blok-ease-standard);
 }
 
 .blok-file-preview-toggle button:hover {
-  color: var(--blok-text-primary);
+  color: var(--blok-text);
 }
 
 .blok-file-preview-toggle button[aria-pressed="true"] {
-  color: var(--blok-text-primary);
+  color: var(--blok-text);
 }
 
 .blok-file-preview-error {
@@ -2031,7 +1993,7 @@
   gap: var(--blok-space-3);
   flex: 1 1 auto;
   min-height: 0;
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
 }
 
 .blok-file-preview-error__title,
@@ -2041,7 +2003,7 @@
 }
 .blok-file-preview-error__title {
   font-weight: var(--blok-font-weight-semibold);
-  color: var(--blok-text-primary);
+  color: var(--blok-text);
 }
 /* the two lines read as one pair inside the column's wider gap */
 .blok-file-preview-error__detail {
@@ -2049,7 +2011,7 @@
 }
 
 .blok-file-preview-download {
-  color: var(--blok-text-primary);
+  color: var(--blok-text);
   text-decoration: underline;
 }
 
@@ -2065,9 +2027,9 @@
    adapt to light/dark automatically. */
 .blok-md-alert {
   padding: var(--blok-space-3) var(--blok-space-4);
-  border-inline-start: 3px solid var(--blok-color-blue-text);
+  border-inline-start: 3px solid var(--blok-blue-text-soft);
   border-radius: var(--blok-radius-block);
-  background: var(--blok-color-blue-bg);
+  background: var(--blok-blue-fill-soft-overlay);
 }
 
 .blok-md-alert > :last-child {
@@ -2077,50 +2039,50 @@
 .blok-md-alert-title {
   margin: 0 0 var(--blok-space-1);
   font-weight: var(--blok-font-weight-semibold);
-  color: var(--blok-color-blue-text);
+  color: var(--blok-blue-text-soft);
 }
 
 .blok-md-alert-tip {
-  border-inline-start-color: var(--blok-color-green-text);
-  background: var(--blok-color-green-bg);
+  border-inline-start-color: var(--blok-green-text-soft);
+  background: var(--blok-green-fill-soft-overlay);
 }
 
 .blok-md-alert-tip .blok-md-alert-title {
-  color: var(--blok-color-green-text);
+  color: var(--blok-green-text-soft);
 }
 
 .blok-md-alert-important {
-  border-inline-start-color: var(--blok-color-purple-text);
-  background: var(--blok-color-purple-bg);
+  border-inline-start-color: var(--blok-purple-text-soft);
+  background: var(--blok-purple-fill-soft-overlay);
 }
 
 .blok-md-alert-important .blok-md-alert-title {
-  color: var(--blok-color-purple-text);
+  color: var(--blok-purple-text-soft);
 }
 
 .blok-md-alert-warning {
-  border-inline-start-color: var(--blok-color-yellow-text);
-  background: var(--blok-color-yellow-bg);
+  border-inline-start-color: var(--blok-yellow-text-soft);
+  background: var(--blok-yellow-fill-soft-overlay);
 }
 
 .blok-md-alert-warning .blok-md-alert-title {
-  color: var(--blok-color-yellow-text);
+  color: var(--blok-yellow-text-soft);
 }
 
 .blok-md-alert-caution {
-  border-inline-start-color: var(--blok-color-red-text);
-  background: var(--blok-color-red-bg);
+  border-inline-start-color: var(--blok-red-text-soft);
+  background: var(--blok-red-fill-soft-overlay);
 }
 
 .blok-md-alert-caution .blok-md-alert-title {
-  color: var(--blok-color-red-text);
+  color: var(--blok-red-text-soft);
 }
 
 /* Footnotes trailer: a quieter, smaller list anchored at the document foot. */
 .blok-md-footnotes {
   margin-top: 2em;
   font-size: 0.85em;
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
 }
 
 .blok-md-footnotes ol {
@@ -2129,7 +2091,7 @@
 
 .blok-md-fnref a,
 .blok-md-fnback {
-  color: var(--blok-color-accent);
+  color: var(--blok-blue-text-link);
   text-decoration: none;
 }
 
@@ -2145,8 +2107,8 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
-  color: var(--blok-text-primary);
-  background: var(--blok-bg-secondary);
+  color: var(--blok-text);
+  background: var(--blok-fill-soft);
 }
 
 /* --- docx: paper pages centred on the desk -------------------------------- */
@@ -2155,8 +2117,6 @@
    writes only inline styles, so every shared rule lives here. The paper keeps
    white with black ink in both themes: a document's own colours assume it. */
 .blok-file-preview-docx {
-  --blok-docx-paper: #ffffff;
-  --blok-docx-ink: #000000;
   --blok-docx-zoom: 1;
 
   padding: 0;
@@ -2182,11 +2142,11 @@
   zoom: var(--blok-docx-zoom, 1);
   overflow-wrap: break-word;
   font: 10pt / normal "Times New Roman", serif;
-  color: var(--blok-docx-ink);
-  background: var(--blok-docx-paper);
+  color: var(--blok-fill-accent);
+  background: var(--blok-text-on-accent);
   /* Paper: a soft drop, like a sheet on a desk. Same corner as a PDF page. */
   border-radius: var(--blok-radius-block);
-  box-shadow: var(--blok-image-shadow-resting);
+  box-shadow: var(--blok-shadow-base-md);
   text-underline-position: from-font;
 }
 
@@ -2227,7 +2187,6 @@
    below to find the current page, so change them there together. The paper
    keeps white in both themes, like docx: a page's own colours assume it. */
 .blok-file-preview-pdf {
-  --blok-pdf-paper: #ffffff;
   /* Two fingers reach pdf-view.ts as pointer events, which zoom the pages instead of the page. */
   touch-action: pan-x pan-y;
 }
@@ -2246,9 +2205,9 @@
   position: relative;
   flex: none;
   overflow: hidden;
-  background: var(--blok-pdf-paper);
+  background: var(--blok-text-on-accent);
   border-radius: var(--blok-radius-block);
-  box-shadow: var(--blok-image-shadow-resting);
+  box-shadow: var(--blok-shadow-base-md);
 }
 
 .blok-file-preview-pdf-canvas {
@@ -2316,7 +2275,7 @@
 /* The text stays clear when selected: the canvas below already shows it. */
 .blok-file-preview-pdf-text ::selection {
   color: transparent;
-  background: var(--blok-selection-inline);
+  background: var(--blok-blue-fill-text-selection-overlay);
 }
 
 .blok-file-preview-pdf-text br::selection {
@@ -2326,7 +2285,7 @@
 /* The page is a picture under clear text: a solid fill would cover the word, and ink would draw it twice. */
 .blok-file-preview-pdf-text::highlight(blok-find-match-active) {
   color: transparent;
-  background-color: var(--blok-find-match-active-tint);
+  background-color: var(--blok-find-highlight-match-selected-fill);
 }
 
 /* Links sit over the text; only the links themselves take the pointer. */
@@ -2344,7 +2303,7 @@
 }
 
 .blok-file-preview-pdf-links > :focus-visible {
-  outline: 2px solid var(--blok-focus-ring);
+  outline: 2px solid var(--blok-blue-line-focus);
   outline-offset: 1px;
 }
 
@@ -2364,8 +2323,8 @@
   align-items: center;
   gap: var(--blok-space-3);
   padding: var(--blok-space-4) var(--blok-space-2) calc(var(--blok-space-14) + var(--blok-space-4));
-  border-inline-end: 1px solid var(--blok-border-subtle);
-  background: var(--blok-bg-primary);
+  border-inline-end: 1px solid var(--blok-line-soft);
+  background: var(--blok-fill-raised);
   overflow-y: auto;
 }
 
@@ -2386,33 +2345,33 @@
   font: inherit;
   font-size: var(--blok-font-size-ui-small);
   font-weight: var(--blok-font-weight-medium);
-  color: var(--blok-text-tertiary);
+  color: var(--blok-text-faint);
   cursor: pointer;
 }
 
 .blok-file-preview-pdf-thumb:hover {
-  background: var(--blok-bg-hover);
+  background: var(--blok-fill-hover-overlay);
 }
 
 .blok-file-preview-pdf-thumb-canvas {
   display: block;
-  background: var(--blok-pdf-paper, #ffffff);
+  background: var(--blok-text-on-accent, #ffffff);
   border-radius: var(--blok-radius-control-lg);
-  outline: 1px solid var(--blok-border-primary);
+  outline: 1px solid var(--blok-line);
 }
 
 .blok-file-preview-pdf-thumb[aria-current="true"] {
-  color: var(--blok-icon-active-text);
+  color: var(--blok-text);
 }
 
 .blok-file-preview-pdf-thumb[aria-current="true"] > canvas {
-  outline: 2px solid var(--blok-icon-active-text);
+  outline: 2px solid var(--blok-line-accent);
   outline-offset: 1px;
 }
 
 .blok-file-preview-icon-button[aria-pressed="true"] {
-  background: var(--blok-icon-active-bg);
-  color: var(--blok-icon-active-text);
+  background: var(--blok-fill-strong-overlay);
+  color: var(--blok-icon);
 }
 
 /* The password prompt sits in the error card's centred column. */
@@ -2439,7 +2398,7 @@
 /* sheet-grid.ts builds the table. Letters and numbers stick to the top and the
    start edge; the sheet's own first row sticks under the letters. */
 .blok-file-preview-xlsx {
-  background: var(--blok-bg-primary);
+  background: var(--blok-fill-raised);
   scrollbar-gutter: auto;
 }
 
@@ -2447,7 +2406,6 @@
   /* Height of the letters row; the frozen first row sticks right under it. */
   --blok-file-grid-head: 26px;
   /* Sticky cells sit over scrolling ones, so their fill must be opaque. */
-  --blok-file-grid-chrome: color-mix(in srgb, var(--blok-text-primary) 4%, var(--blok-bg-primary));
 
   min-width: 100%;
   border-collapse: separate;
@@ -2461,12 +2419,12 @@
 .blok-file-preview-grid th {
   min-width: 84px;
   padding: var(--blok-space-1-75) var(--blok-space-3);
-  border-inline-end: 1px solid var(--blok-border-subtle);
-  border-bottom: 1px solid var(--blok-border-subtle);
+  border-inline-end: 1px solid var(--blok-line);
+  border-bottom: 1px solid var(--blok-line);
   font-weight: var(--blok-font-weight-regular);
   text-align: start;
   white-space: nowrap;
-  background: var(--blok-bg-primary);
+  background: var(--blok-fill-raised);
 }
 
 .blok-file-preview-grid td {
@@ -2489,8 +2447,8 @@
   padding: var(--blok-space-1) var(--blok-space-2);
   font-size: var(--blok-font-size-ui-small);
   text-align: center;
-  color: var(--blok-text-tertiary);
-  background: var(--blok-file-grid-chrome);
+  color: var(--blok-text-faint);
+  background: var(--blok-table-header-row-column-fill);
 }
 
 .blok-file-preview-grid thead th {
@@ -2513,8 +2471,8 @@
 /* Selected range: its letters and numbers go to primary ink on a gray fill. */
 .blok-file-preview-grid th[data-active] {
   font-weight: var(--blok-font-weight-semibold);
-  color: var(--blok-text-primary);
-  background: color-mix(in srgb, var(--blok-text-primary) 10%, var(--blok-bg-primary));
+  color: var(--blok-text);
+  background: color-mix(in srgb, var(--blok-fill-strong-overlay) 10%, var(--blok-fill-strong-overlay));
 }
 
 .blok-file-preview-grid tr[data-grid-head] td {
@@ -2522,7 +2480,7 @@
   top: var(--blok-file-grid-head);
   z-index: 1;
   font-weight: var(--blok-font-weight-semibold);
-  border-bottom-color: var(--blok-border-primary);
+  border-bottom-color: var(--blok-line);
 }
 
 .blok-file-preview-grid tr[data-grid-head] th {
@@ -2532,7 +2490,7 @@
 
 /* sheet-grid.ts draws the range outline as inline inset shadows. */
 .blok-file-preview-grid td[data-selected] {
-  background: color-mix(in srgb, var(--blok-text-primary) 7%, var(--blok-bg-primary));
+  background: color-mix(in srgb, var(--blok-content-fill-clear) 7%, var(--blok-content-fill-clear));
 }
 
 .blok-file-preview-grid-tabs {
@@ -2554,7 +2512,6 @@
    size; the stage shows a copy of the current one and sizes its own frame. */
 .blok-file-preview-pptx {
   /* Behind a slide that draws no background of its own. */
-  --blok-pptx-paper: #ffffff;
 
   display: flex;
   flex-direction: column;
@@ -2575,8 +2532,8 @@
   position: relative;
   overflow: hidden;
   border-radius: var(--blok-radius-control-lg);
-  background: var(--blok-pptx-paper);
-  box-shadow: var(--blok-image-shadow-resting);
+  background: var(--blok-text-on-accent);
+  box-shadow: var(--blok-shadow-base-md);
   cursor: pointer;
 }
 
@@ -2584,7 +2541,7 @@
 .blok-file-preview-stage-sheet {
   position: absolute;
   inset: 0;
-  background: var(--blok-pptx-paper);
+  background: var(--blok-text-on-accent);
 }
 
 .blok-file-preview-film {
@@ -2593,8 +2550,8 @@
   justify-content: safe center;
   gap: var(--blok-space-1-5);
   padding: var(--blok-space-2-5) var(--blok-space-3);
-  border-top: 1px solid var(--blok-border-subtle);
-  background: var(--blok-bg-primary);
+  border-top: 1px solid var(--blok-line-soft);
+  background: var(--blok-fill-raised);
   overflow-x: auto;
 }
 
@@ -2608,21 +2565,21 @@
   border-radius: var(--blok-radius-control-lg);
   font-size: var(--blok-font-size-ui-small);
   font-weight: var(--blok-font-weight-medium);
-  color: var(--blok-text-tertiary);
+  color: var(--blok-text-faint);
   cursor: pointer;
 }
 .blok-file-preview-thumb:hover {
-  background: var(--blok-bg-hover);
+  background: var(--blok-fill-hover-overlay);
 }
 .blok-file-preview-thumb > div {
   border-radius: var(--blok-radius-control-lg);
-  outline: 1px solid var(--blok-border-primary);
+  outline: 1px solid var(--blok-line);
 }
 /* The current slide: primary ink, never blue. */
 .blok-file-preview-thumb[aria-current="true"] {
-  color: var(--blok-text-primary);
+  color: var(--blok-text);
 }
 .blok-file-preview-thumb[aria-current="true"] > div {
-  outline: 2px solid var(--blok-text-primary);
+  outline: 2px solid var(--blok-line-accent);
   outline-offset: 1px;
 }

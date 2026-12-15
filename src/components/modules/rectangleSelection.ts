@@ -628,7 +628,7 @@ export class RectangleSelection extends Module {
     const overlayRectangle = $.make('div', [
       'absolute',
       'pointer-events-none',
-      'bg-selection-highlight',
+      'bg-blue-fill-selection-overlay',
       'border',
       'border-transparent',
     ], {});

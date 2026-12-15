@@ -5,6 +5,7 @@ import type { FilterSet } from '../adjust';
 import { IDENTITY, orientedSize, type Geometry } from '../geometry';
 import { applyImageFilter, buildPlane, sizePlane } from '../image-view';
 import { rectToCamera, type Box, type Size } from './camera';
+import { DATA_ATTR } from '../../../components/constants/data-attributes';
 
 /** Sizes the plane to O in px so the camera transform maps O px to stage px. Also draws the plane's marks at O. */
 export function fitCameraPlane(plane: HTMLElement, img: HTMLImageElement, n: Size, g: Geometry): void {
@@ -85,6 +86,7 @@ export function createVeil(): HTMLElement {
   const veil = document.createElement('div');
 
   veil.className = 'blok-darkroom-veil';
+  veil.setAttribute(DATA_ATTR.themeScope, 'dark');
   veil.setAttribute('data-role', 'darkroom-veil');
   veil.setAttribute('aria-hidden', 'true');
   document.body.appendChild(veil);

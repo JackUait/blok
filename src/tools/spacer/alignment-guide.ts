@@ -116,7 +116,7 @@ export const measureEdgeOffsets = (blocks: HTMLElement[], listTop: number): numb
 };
 
 /**
- * Accent used when the editor scope resolves no --blok-color-accent (e.g. the
+ * Accent used when the editor scope resolves no --blok-blue-line-accent (e.g. the
  * stylesheet has not loaded). Matches the light-theme token.
  */
 const FALLBACK_ACCENT = '#2383e2';
@@ -168,7 +168,7 @@ export class AlignmentGuide {
     // nothing and paint an invisible line. Resolve the theme's accent and pill
     // radius against the editor scope and set them as literals.
     const theme = window.getComputedStyle(scope);
-    const accent = theme.getPropertyValue('--blok-color-accent').trim();
+    const accent = theme.getPropertyValue('--blok-blue-line-accent').trim();
 
     this.line.style.backgroundColor = accent === '' ? FALLBACK_ACCENT : accent;
     this.line.style.setProperty('--blok-radius-pill', theme.getPropertyValue('--blok-radius-pill').trim());

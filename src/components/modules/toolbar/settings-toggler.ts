@@ -124,20 +124,20 @@ export class SettingsTogglerHandler {
     const settingsToggler = $.make('span', [
       twJoin(
         // Base toolbox-button styles
-        'text-(--blok-toolbar-icon) cursor-pointer w-[18px] h-6 rounded-(--blok-radius-control-sm) inline-flex justify-center items-center select-none',
+        'text-(--blok-icon-faint) cursor-pointer w-[18px] h-6 rounded-(--blok-radius-control-sm) inline-flex justify-center items-center select-none',
         'transition-[background] duration-[20ms] ease-[ease-in]',
         // The 20px drawing hangs 1px past each side of the 18px handle, as in Notion.
         '[&_svg]:h-5 [&_svg]:w-5 [&_svg]:shrink-0',
-        'can-hover:hover:bg-(--blok-toolbar-hover-bg)',
+        'can-hover:hover:bg-(--blok-fill-hover-overlay)',
         // Hide when the toolbox popover is open
         'group-data-[blok-toolbox-opened=true]:hidden',
         // Stay visible while the block settings popover is open — the menu
         // belongs to this handle (Notion parity), and hiding it would also
         // shift the toolbar layout under the menu's anchor. Show the active
         // background instead.
-        'group-data-[blok-block-settings-opened=true]:bg-(--blok-toolbar-hover-bg)',
+        'group-data-[blok-block-settings-opened=true]:bg-(--blok-fill-hover-overlay)',
         // Mobile styles (static positioning with overlay-pane appearance)
-        'mobile:bg-popover-bg mobile:border mobile:border-mobile-border mobile:shadow-overlay-pane mobile:z-2',
+        'mobile:bg-popover-fill mobile:border mobile:border-line mobile:shadow-overlay-pane mobile:z-2',
         'mobile:w-toolbox-btn-mobile mobile:h-toolbox-btn-mobile'
       ),
     ], {

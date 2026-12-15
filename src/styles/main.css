@@ -111,7 +111,7 @@
 @import './tokens.css';
 @import './colors.css';
 @import './notion-colors.css';
-@import './colors-contrast.css';
+@import './color-theme.css';
 
 @import './checklist.css';
 
@@ -172,36 +172,36 @@
   border-radius: var(--blok-radius-inner, var(--blok-radius-control));
 }
 @utility blok-inline-tool-button--active {
-  @apply bg-icon-active-bg text-icon-active-text;
+  @apply bg-fill-strong-overlay text-icon;
 }
 @utility blok-input {
   /* Input element styles */
-  @apply w-full border border-line-gray px-3 py-2.5 outline-hidden shadow-input data-blok-placeholder:before:static! data-blok-placeholder:before:inline-block data-blok-placeholder:before:w-0 data-blok-placeholder:before:whitespace-nowrap data-blok-placeholder:before:pointer-events-none;
+  @apply w-full border border-line-soft px-3 py-2.5 outline-hidden shadow-input data-blok-placeholder:before:static! data-blok-placeholder:before:inline-block data-blok-placeholder:before:w-0 data-blok-placeholder:before:whitespace-nowrap data-blok-placeholder:before:pointer-events-none;
   border-radius: var(--blok-radius-field);
 }
 @utility blok-loader {
   /* Loader styles with spinning animation */
-  @apply relative border border-line-gray before:absolute before:left-1/2 before:top-1/2 before:w-[18px] before:h-[18px] before:rounded-full before:content-[''] before:-ml-[11px] before:-mt-[11px] before:border-2 before:border-line-gray before:border-l-active-icon before:animate-rotation;
+  @apply relative border border-line-soft before:absolute before:left-1/2 before:top-1/2 before:w-[18px] before:h-[18px] before:rounded-full before:content-[''] before:-ml-[11px] before:-mt-[11px] before:border-2 before:border-line-soft before:border-l-blue-fill-accent before:animate-rotation;
 }
 @utility blok-button {
   /* Button styles */
-  @apply p-[13px] border border-line-gray text-[14.9px] bg-white text-center cursor-pointer text-gray-text shadow-button-base hover:shadow-button-base-hover [&_svg]:h-5 [&_svg]:mr-[0.2em] [&_svg]:-mt-0.5;
+  @apply p-[13px] border border-line-soft text-[14.9px] bg-white text-center cursor-pointer text-text-soft shadow-button-base hover:shadow-button-base-hover [&_svg]:h-5 [&_svg]:mr-[0.2em] [&_svg]:-mt-0.5;
   border-radius: var(--blok-radius-control-lg);
 
   &:hover {
-    background-color: var(--blok-button-focus-bg-hover);
+    background-color: hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha);
   }
 }
 @utility blok-settings-button {
   /* Settings button styles */
-  @apply inline-flex items-center justify-center cursor-pointer border-0 outline-hidden bg-transparent align-bottom text-inherit m-0 min-w-toolbox-btn min-h-toolbox-btn [&_svg]:w-auto [&_svg]:h-auto mobile:w-toolbox-btn-mobile mobile:h-toolbox-btn-mobile mobile:[&_svg]:w-icon-mobile mobile:[&_svg]:h-icon-mobile mobile:[&_svg_[stroke-width]]:[stroke-width:1.0417px] can-hover:hover:bg-bg-light;
+  @apply inline-flex items-center justify-center cursor-pointer border-0 outline-hidden bg-transparent align-bottom text-inherit m-0 min-w-toolbox-btn min-h-toolbox-btn [&_svg]:w-auto [&_svg]:h-auto mobile:w-toolbox-btn-mobile mobile:h-toolbox-btn-mobile mobile:[&_svg]:w-icon-mobile mobile:[&_svg]:h-icon-mobile mobile:[&_svg_[stroke-width]]:[stroke-width:1.0417px] can-hover:hover:bg-(--_blok-bg-light);
   border-radius: var(--blok-radius-control);
 }
 @utility blok-settings-button--active {
-  @apply bg-icon-active-bg text-icon-active-text;
+  @apply bg-fill-strong-overlay text-icon;
 }
 @utility blok-settings-button--focused {
-  @apply shadow-button-focused bg-item-focus-bg;
+  @apply shadow-button-focused bg-fill-hover-overlay;
 }
 @utility blok-settings-button--focused-animated {
   @apply animate-button-clicked;
@@ -223,7 +223,7 @@
  */
 @media (hover: hover) {
   [data-blok-item-name="delete"]:hover {
-    @apply text-item-confirm-bg transition-colors;
+    @apply text-red-text-destructive transition-colors;
   }
 }
 
@@ -239,7 +239,7 @@
 /* Square ends, as in Notion. */
 [data-drop-indicator]::before {
   @apply content-[''] absolute pointer-events-none z-10;
-  background-color: var(--blok-dnd-drop-indicator-bg);
+  background-color: var(--blok-blue-line-drop);
 }
 
 /*
@@ -271,7 +271,7 @@
   /* Notion's notch: a 2px cap in the page colour just before the line's
    * inline start. An outer shadow paints only outside the box, so it shows as
    * a 2x4 strip on that side. */
-  box-shadow: calc(-2px * var(--_blok-inline-sign, 1)) 0 0 0 var(--blok-bg-primary);
+  box-shadow: calc(-2px * var(--_blok-inline-sign, 1)) 0 0 0 var(--blok-fill-page);
 }
 
 /* A drop into a block: a square fill over the whole block, no line. */
@@ -280,7 +280,7 @@
   bottom: 0;
   left: var(--drop-indicator-side-left, 0px);
   right: var(--drop-indicator-side-right, 0px);
-  background-color: var(--blok-dnd-drop-into-bg);
+  background-color: var(--blok-blue-fill-selection-overlay);
 }
 
 /* `--drop-line-gap-shift` (half the gap to the next block, set by DragController)
@@ -307,7 +307,7 @@
   height: var(--blok-dnd-drop-indicator-thickness);
   left: 0;
   right: calc(100% - var(--drop-line-start) + var(--blok-dnd-drop-indicator-overhang));
-  background-color: var(--blok-dnd-drop-indicator-lead-bg);
+  background-color: var(--blok-line-strong);
 }
 
 /* RTL list: the marker is on the right, so the lead grows from the right edge. */
@@ -370,7 +370,7 @@
   left: calc(var(--drop-parent-left, 0px) - var(--blok-dnd-drop-parent-bleed));
   right: calc(var(--drop-parent-right, 0px) - var(--blok-dnd-drop-parent-bleed));
   border-radius: var(--blok-radius-selection);
-  background-color: var(--blok-dnd-drop-parent-bg);
+  background-color: var(--blok-blue-fill-hover-overlay);
   animation: blok-drop-parent-in 120ms ease-out;
 }
 
@@ -471,7 +471,7 @@
  * over the line box and a highlight over the text box, so it is left alone.
  *
  * Unlayered on purpose: the colour overridden here is the
- * `[&_::selection]:bg-selection-inline` utility UI.make puts on the wrapper,
+ * `[&_::selection]:bg-blue-fill-text-selection-overlay` utility UI.make puts on the wrapper,
  * which sits in @layer utilities and would win on layer order alone.
  */
 [data-blok-cross-selection] ::selection {
@@ -481,20 +481,20 @@
 /* Roots only; descendants inherit it. highlight-fallback.css covers engines
    without highlight inheritance. */
 [data-blok-interface]::highlight(blok-cross-block-selection) {
-  background-color: var(--blok-selection-inline);
+  background-color: var(--blok-blue-fill-text-selection-overlay);
 }
 
 /* The selection Ask AI works on; selection-tint.ts registers it. */
 [data-blok-interface]::highlight(blok-assistant-selection) {
-  background-color: var(--blok-selection-inactive);
+  background-color: var(--blok-fill-selection-inactive-overlay);
 }
 
 /* The phrase whose hint card is open; annotation-card.ts registers it. */
 [data-blok-interface]::highlight(blok-annotation-open) {
-  background-color: var(--blok-item-hover-bg);
+  background-color: var(--blok-fill-hover-overlay);
   text-decoration-line: underline;
   text-decoration-style: solid;
-  text-decoration-color: var(--blok-text-primary);
+  text-decoration-color: var(--blok-text);
   text-decoration-thickness: 1.5px;
   text-underline-offset: 2px;
 }
@@ -880,7 +880,7 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
     calc(var(--blok-radius-selection) * var(--_blok-plate-round-top))
     calc(var(--blok-radius-selection) * var(--_blok-plate-round-bottom))
     calc(var(--blok-radius-selection) * var(--_blok-plate-round-bottom));
-  background-color: var(--blok-selection);
+  background-color: var(--blok-blue-fill-selection-overlay);
   pointer-events: none;
   animation: blok-plate-in 200ms ease;
 }
@@ -1154,7 +1154,7 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   inset-inline: calc(2px + var(--_blok-plate-part-start, 0px)) calc(2px + var(--_blok-plate-part-end, 0px));
   z-index: 2147483647;
   border-radius: var(--blok-radius-selection);
-  background-color: var(--blok-selection);
+  background-color: var(--blok-blue-fill-selection-overlay);
   pointer-events: none;
   animation: blok-plate-in 200ms ease;
 }
@@ -1319,10 +1319,10 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   padding: var(--blok-space-0-75);
   border-radius: var(--blok-radius-control);
   --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-control) - var(--blok-space-0-75)));
-  background: var(--blok-overlay-surface);
+  background: var(--blok-fill-raised);
   box-shadow:
-    inset 0 0 0 1px var(--blok-overlay-ring),
-    var(--blok-image-shadow-toolbar);
+    inset 0 0 0 1px var(--blok-line-soft-overlay),
+    var(--blok-shadow-base-md);
   opacity: 0;
   pointer-events: none;
   transition: opacity 120ms ease;
@@ -1336,12 +1336,12 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   display: inline-flex;
   gap: var(--blok-space-0-5);
   padding: var(--blok-space-1);
-  background: var(--blok-overlay-surface);
+  background: var(--blok-fill-raised);
   border-radius: var(--blok-radius-surface);
   --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-space-1)));
   box-shadow:
-    inset 0 0 0 1px var(--blok-overlay-ring),
-    var(--blok-image-shadow-toolbar);
+    inset 0 0 0 1px var(--blok-line-soft-overlay),
+    var(--blok-shadow-base-md);
   z-index: 3;
 }
 .blok-image-lightbox {
@@ -1404,14 +1404,14 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   align-items: center;
   gap: var(--blok-space-0-5);
   padding: var(--blok-space-1-5);
-  background: var(--blok-image-lightbox-toolbar-bg);
-  color: var(--blok-image-lightbox-toolbar-fg);
+  background: var(--blok-popover-fill);
+  color: var(--blok-icon);
   border-radius: var(--blok-radius-surface);
   --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-space-1-5)));
   box-shadow:
-    0 0 0 1px var(--blok-image-lightbox-toolbar-ring),
-    0 4px 24px var(--blok-image-lightbox-toolbar-shadow-main),
-    0 16px 40px -8px var(--blok-image-lightbox-toolbar-shadow-ambient);
+    0 0 0 1px var(--blok-line-overlay),
+    0 4px 24px var(--blok-shadow-color),
+    0 16px 40px -8px var(--blok-shadow-color);
   cursor: default;
   z-index: 1;
 }
@@ -1445,14 +1445,14 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   align-items: center;
   gap: var(--blok-space-1);
   padding: var(--blok-space-1-5);
-  background: var(--blok-image-lightbox-toolbar-bg);
-  color: var(--blok-image-lightbox-toolbar-fg);
+  background: var(--blok-popover-fill);
+  color: var(--blok-icon);
   border-radius: var(--blok-radius-surface);
   --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-space-1-5)));
   box-shadow:
-    0 0 0 1px var(--blok-image-lightbox-toolbar-ring),
-    0 4px 24px var(--blok-image-lightbox-toolbar-shadow-main),
-    0 16px 40px -8px var(--blok-image-lightbox-toolbar-shadow-ambient);
+    0 0 0 1px var(--blok-line-overlay),
+    0 4px 24px var(--blok-shadow-color),
+    0 16px 40px -8px var(--blok-shadow-color);
   cursor: default;
   z-index: 1;
 }
@@ -1496,4 +1496,3 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 }
 
 /* Last: the twins beat their originals by source order, not specificity. */
-@import './high-contrast/main.css';

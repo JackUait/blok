@@ -157,7 +157,7 @@ export const readActiveAt = (value: unknown, now: number): number | null => {
 };
 
 /** The custom property every presence colour is written to; presence.css reads it. */
-export const PRESENCE_COLOR_PROPERTY = '--blok-presence-color';
+export const PRESENCE_COLOR_PROPERTY = '--_blok-presence-color';
 
 /** First letter of each of the first two words — a monogram, not a name. */
 export const initialsOf = (name: string): string =>

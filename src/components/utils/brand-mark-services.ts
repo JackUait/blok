@@ -308,7 +308,7 @@ export function brandMarkElement(service: string, fallback: string): HTMLElement
     const tile = brandMarkTile(slug);
     if (!tile) return;
     slot.setAttribute('data-brand-tone', tile.tone);
-    if (tile.tone !== 'ink') slot.style.setProperty('--blok-brand-mark-color', tile.color);
+    if (tile.tone !== 'ink') slot.style.setProperty('--_blok-brand-mark-color', tile.color);
   });
   return slot;
 }

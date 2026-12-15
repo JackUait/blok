@@ -14,8 +14,7 @@
   --blok-tabs-pill-height: 2rem;
   --blok-tabs-neck-radius: var(--blok-radius-tabs-neck);
   --blok-tabs-paragraph-inset: var(--blok-block-padding-inline, 2px);
-  --blok-tabs-sheet: var(--blok-bg-primary);
-  --blok-tabs-edge: var(--blok-border-subtle);
+  --_blok-tabs-edge: var(--blok-line-soft);
   --blok-tabs-side-width: 10.5rem;
   --blok-tabs-slide: 260ms;
   /* Lands once: never passes 1. */
@@ -31,7 +30,7 @@
 
 @media (hover: hover) {
   [data-blok-tabs]:hover {
-    --blok-tabs-edge: var(--blok-border-primary);
+    --_blok-tabs-edge: var(--blok-line);
   }
 }
 
@@ -118,12 +117,12 @@
   inset-inline-start: 0;
   width: 0;
   border-radius: var(--blok-tabs-neck-radius) var(--blok-tabs-neck-radius) 0 0;
-  background-color: var(--blok-tabs-sheet);
+  background-color: var(--blok-fill-page);
   /* Top and side outline. Outer shadows only paint outside the box. */
   box-shadow:
-    0 calc(-1 * var(--blok-border-width-hairline)) 0 var(--blok-tabs-edge),
-    var(--blok-border-width-hairline) 0 0 var(--blok-tabs-edge),
-    calc(-1 * var(--blok-border-width-hairline)) 0 0 var(--blok-tabs-edge);
+    0 calc(-1 * var(--blok-border-width-hairline)) 0 var(--_blok-tabs-edge),
+    var(--blok-border-width-hairline) 0 0 var(--_blok-tabs-edge),
+    calc(-1 * var(--blok-border-width-hairline)) 0 0 var(--_blok-tabs-edge);
   opacity: 0;
   pointer-events: none;
   transition-property: inset-inline-start, width, inset-block-start, height;
@@ -161,9 +160,9 @@
   border-start-start-radius: var(--blok-tabs-neck-radius);
   border-end-start-radius: var(--blok-tabs-neck-radius);
   box-shadow:
-    0 calc(-1 * var(--blok-border-width-hairline)) 0 var(--blok-tabs-edge),
-    0 var(--blok-border-width-hairline) 0 var(--blok-tabs-edge),
-    calc(-1 * var(--blok-border-width-hairline) * var(--_blok-inline-sign, 1)) 0 0 var(--blok-tabs-edge);
+    0 calc(-1 * var(--blok-border-width-hairline)) 0 var(--_blok-tabs-edge),
+    0 var(--blok-border-width-hairline) 0 var(--_blok-tabs-edge),
+    calc(-1 * var(--blok-border-width-hairline) * var(--_blok-inline-sign, 1)) 0 0 var(--_blok-tabs-edge);
 }
 
 /* The concave corners where the tab flares into the sheet. Each is a square
@@ -184,9 +183,9 @@
   background: radial-gradient(
     circle at calc(50% - 50% * var(--_blok-inline-sign, 1)) 0,
     transparent calc(var(--blok-tabs-neck-radius) - var(--blok-border-width-hairline)),
-    var(--blok-tabs-edge) calc(var(--blok-tabs-neck-radius) - var(--blok-border-width-hairline) + 0.5px),
-    var(--blok-tabs-edge) var(--blok-tabs-neck-radius),
-    var(--blok-tabs-sheet) calc(var(--blok-tabs-neck-radius) + 0.5px)
+    var(--_blok-tabs-edge) calc(var(--blok-tabs-neck-radius) - var(--blok-border-width-hairline) + 0.5px),
+    var(--_blok-tabs-edge) var(--blok-tabs-neck-radius),
+    var(--blok-fill-page) calc(var(--blok-tabs-neck-radius) + 0.5px)
   );
 }
 
@@ -195,9 +194,9 @@
   background: radial-gradient(
     circle at calc(50% + 50% * var(--_blok-inline-sign, 1)) 0,
     transparent calc(var(--blok-tabs-neck-radius) - var(--blok-border-width-hairline)),
-    var(--blok-tabs-edge) calc(var(--blok-tabs-neck-radius) - var(--blok-border-width-hairline) + 0.5px),
-    var(--blok-tabs-edge) var(--blok-tabs-neck-radius),
-    var(--blok-tabs-sheet) calc(var(--blok-tabs-neck-radius) + 0.5px)
+    var(--_blok-tabs-edge) calc(var(--blok-tabs-neck-radius) - var(--blok-border-width-hairline) + 0.5px),
+    var(--_blok-tabs-edge) var(--blok-tabs-neck-radius),
+    var(--blok-fill-page) calc(var(--blok-tabs-neck-radius) + 0.5px)
   );
 }
 
@@ -212,9 +211,9 @@
   background: radial-gradient(
     circle at calc(50% - 50% * var(--_blok-inline-sign, 1)) 0,
     transparent calc(var(--blok-tabs-neck-radius) - var(--blok-border-width-hairline)),
-    var(--blok-tabs-edge) calc(var(--blok-tabs-neck-radius) - var(--blok-border-width-hairline) + 0.5px),
-    var(--blok-tabs-edge) var(--blok-tabs-neck-radius),
-    var(--blok-tabs-sheet) calc(var(--blok-tabs-neck-radius) + 0.5px)
+    var(--_blok-tabs-edge) calc(var(--blok-tabs-neck-radius) - var(--blok-border-width-hairline) + 0.5px),
+    var(--_blok-tabs-edge) var(--blok-tabs-neck-radius),
+    var(--blok-fill-page) calc(var(--blok-tabs-neck-radius) + 0.5px)
   );
 }
 
@@ -223,9 +222,9 @@
   background: radial-gradient(
     circle at calc(50% - 50% * var(--_blok-inline-sign, 1)) 100%,
     transparent calc(var(--blok-tabs-neck-radius) - var(--blok-border-width-hairline)),
-    var(--blok-tabs-edge) calc(var(--blok-tabs-neck-radius) - var(--blok-border-width-hairline) + 0.5px),
-    var(--blok-tabs-edge) var(--blok-tabs-neck-radius),
-    var(--blok-tabs-sheet) calc(var(--blok-tabs-neck-radius) + 0.5px)
+    var(--_blok-tabs-edge) calc(var(--blok-tabs-neck-radius) - var(--blok-border-width-hairline) + 0.5px),
+    var(--_blok-tabs-edge) var(--blok-tabs-neck-radius),
+    var(--blok-fill-page) calc(var(--blok-tabs-neck-radius) + 0.5px)
   );
 }
 
@@ -243,7 +242,7 @@
   /* Equal to the height: the block toolbar centers on this line box. */
   line-height: var(--blok-tabs-pill-height);
   white-space: nowrap;
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
   cursor: pointer;
   transition:
     color var(--blok-duration-standard) var(--blok-ease-standard),
@@ -275,11 +274,11 @@
 
 @media (hover: hover) {
   [data-blok-tabs-pill]:hover {
-    color: var(--blok-text-primary);
+    color: var(--blok-text);
   }
 
   [data-blok-tabs-pill]:not([aria-selected="true"], [data-renaming]):hover::before {
-    background-color: var(--blok-item-hover-bg);
+    background-color: var(--blok-fill-hover-overlay);
   }
 }
 
@@ -290,7 +289,7 @@
 }
 
 [data-blok-tabs-pill][aria-selected="true"] {
-  color: var(--blok-text-primary);
+  color: var(--blok-text);
   font-weight: var(--blok-font-weight-medium);
 }
 
@@ -348,7 +347,7 @@
   /* Centred on the tabs beside it. */
   margin-block-end: var(--blok-space-0-5);
   border-radius: var(--blok-radius-control);
-  color: var(--blok-text-secondary);
+  color: var(--blok-icon-soft);
   cursor: pointer;
   transition:
     background-color var(--blok-duration-base) var(--blok-ease-standard),
@@ -375,7 +374,7 @@
   margin-block: var(--blok-space-0-5) var(--blok-tabs-neck-radius);
   margin-inline-end: var(--blok-space-1-5);
   padding-inline: var(--blok-space-3);
-  color: var(--blok-text-secondary);
+  color: var(--blok-icon-soft);
 }
 
 [data-blok-tabs-side] > [data-blok-tabs-add] > [data-blok-tabs-add-label] {
@@ -390,12 +389,12 @@
 
 @media (hover: hover) {
   [data-blok-tabs-add]:hover {
-    background-color: var(--blok-item-hover-bg);
-    color: var(--blok-text-primary);
+    background-color: var(--blok-fill-hover-overlay);
+    color: var(--blok-icon);
   }
 
   [data-blok-tabs-side] > [data-blok-tabs-add]:hover {
-    color: var(--blok-text-primary);
+    color: var(--blok-icon);
   }
 }
 
@@ -409,9 +408,9 @@
   /* Card hairline + pill padding = where the first label's text starts. The
    * paragraph's own inset comes back off so the text lines up with it. */
   padding-inline: calc(var(--blok-space-3) - var(--blok-tabs-paragraph-inset));
-  border: var(--blok-border-width-hairline) solid var(--blok-tabs-edge);
+  border: var(--blok-border-width-hairline) solid var(--_blok-tabs-edge);
   border-radius: var(--blok-radius-tabs);
-  background-color: var(--blok-tabs-sheet);
+  background-color: var(--blok-fill-page);
   /* Corner rule 2: a control at the panel's edge takes the frame's inner corner less the padding.
      A breadcrumb's crumbs read it. */
   --blok-radius-in-tab: max(var(--blok-radius-floor), calc(var(--blok-radius-tabs) - var(--blok-border-width-hairline) - var(--blok-space-3) + var(--blok-tabs-paragraph-inset)));
@@ -441,7 +440,7 @@
   border-radius: var(--blok-radius-control-lg);
   font-size: var(--blok-paragraph-font-size, inherit);
   line-height: 1.5;
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
   cursor: text;
   user-select: none;
   transition: background-color var(--blok-duration-base) var(--blok-ease-standard);
@@ -449,7 +448,7 @@
 
 @media (hover: hover) {
   [data-blok-tab-empty]:hover {
-    background-color: var(--blok-item-hover-bg);
+    background-color: var(--blok-fill-hover-overlay);
   }
 }
 
@@ -476,10 +475,10 @@
 [data-blok-tabs-strip][data-lifted] > [data-blok-tabs-scroller] {
   z-index: 2;
   border-radius: var(--blok-radius-surface);
-  background-color: var(--blok-popover-bg);
+  background-color: var(--blok-popover-fill);
   box-shadow:
-    0 0 0 var(--blok-border-width-hairline) var(--blok-popover-border),
-    0 var(--blok-space-1) var(--blok-space-3-5) calc(-1 * var(--blok-space-0-5)) var(--blok-popover-shadow);
+    0 0 0 var(--blok-border-width-hairline) var(--blok-line-soft-overlay),
+    0 var(--blok-space-1) var(--blok-space-3-5) calc(-1 * var(--blok-space-0-5)) rgb(from var(--blok-shadow-color) r g b / 0.1);
   mask-image: none;
 }
 
@@ -508,11 +507,11 @@
   z-index: 0;
   border-radius: var(--blok-radius-surface);
   background:
-    linear-gradient(var(--blok-item-hover-bg), var(--blok-item-hover-bg)),
-    var(--blok-bg-primary);
+    linear-gradient(var(--blok-fill-hover-overlay), var(--blok-fill-hover-overlay)),
+    var(--blok-fill-page);
   box-shadow:
-    inset 0 var(--blok-space-0-25) var(--blok-space-0-75) var(--blok-tabs-tray-shade),
-    inset 0 0 0 var(--blok-border-width-hairline) var(--blok-border-subtle);
+    inset 0 var(--blok-space-0-25) var(--blok-space-0-75) rgb(from var(--blok-shadow-color) r g b / 0.16),
+    inset 0 0 0 var(--blok-border-width-hairline) var(--blok-line-soft);
   opacity: 0;
   pointer-events: none;
   transition:
@@ -549,16 +548,16 @@
 
 [data-blok-tabs-pill][data-dragging] {
   z-index: 2;
-  background-color: var(--blok-bg-primary);
-  color: var(--blok-text-primary);
-  box-shadow: var(--blok-shadow-tab-ghost);
+  background-color: var(--blok-fill-raised);
+  color: var(--blok-text);
+  box-shadow: var(--blok-shadow-base-md);
   transition: box-shadow var(--blok-duration-slow) var(--blok-ease-standard);
 }
 
 /* A dragged block rests on a pill: fill it from the inline start like a
  * charging bar, then the tab opens. Matches the dwell time in pill-gestures.ts. */
 [data-blok-tabs-pill][data-dwell] {
-  background-image: linear-gradient(to var(--_blok-end-side, right), var(--blok-item-hover-bg), var(--blok-item-hover-bg));
+  background-image: linear-gradient(to var(--_blok-end-side, right), var(--blok-fill-hover-overlay), var(--blok-fill-hover-overlay));
   background-repeat: no-repeat;
   background-position: var(--_blok-start-side, left) center;
   animation: blok-tabs-dwell 450ms linear forwards;
@@ -567,7 +566,7 @@
 /* The pill is the drop target: the dragged blocks will land at the end of its
  * tab. Core sets the attribute (DragController); same colour as the drop line. */
 [data-blok-tabs-pill][data-blok-drop-into-active] {
-  box-shadow: inset 0 0 0 2px var(--blok-dnd-drop-indicator-bg);
+  box-shadow: inset 0 0 0 2px var(--blok-blue-line-drop);
 }
 
 @keyframes blok-tabs-dwell {

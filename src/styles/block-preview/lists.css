@@ -73,9 +73,9 @@
   box-sizing: border-box;
   width: 16px;
   height: 16px;
-  border: 1.75px solid var(--blok-checklist-border);
+  border: 1.75px solid var(--blok-icon);
   border-radius: var(--blok-radius-checkbox);
-  box-shadow: inset 0 1px 2px var(--blok-checklist-shadow);
+  box-shadow: inset 0 1px 2px rgb(from var(--blok-shadow-color) r g b / 0.08);
 }
 
 /* Checked = primary ink, never the editor's blue. The fill is a layer so it can scale in. */
@@ -84,7 +84,7 @@
   position: absolute;
   inset: -1.75px;
   border-radius: inherit;
-  background: var(--blok-text-primary);
+  background: var(--blok-text);
 }
 
 [data-blok-interface='block-preview'] [data-blok-preview='check-list'] [data-tick] {
@@ -92,7 +92,7 @@
   inset: -1.75px;
   display: grid;
   place-items: center;
-  color: var(--blok-bg-primary);
+  color: var(--blok-fill-page);
 }
 
 [data-blok-interface='block-preview'] [data-blok-preview='check-list'] [data-tick] svg {
@@ -190,7 +190,7 @@
 
 [data-blok-interface='block-preview'] [data-blok-preview='quote'] [data-lead] {
   margin: 0 0 var(--blok-preview-space-10);
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
 }
 
 /* The quote tool's "large" size: 1.2em text, 3px current-color bar, 0.9em inset. */
@@ -218,7 +218,7 @@
 }
 
 [data-blok-interface='block-preview'] [data-blok-preview='quote'] [data-cite] {
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
   font-size: 0.75em;
 }
 
@@ -231,7 +231,7 @@
 
 [data-blok-interface='block-preview'] [data-blok-preview='callout'] [data-lead] {
   margin: 0 0 var(--blok-preview-space-8);
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
 }
 
 [data-blok-interface='block-preview'] [data-blok-preview='callout'] [data-panel] {
@@ -240,7 +240,7 @@
   gap: var(--blok-preview-space-9);
   padding: var(--blok-preview-space-11) var(--blok-preview-space-14) var(--blok-preview-space-11) var(--blok-preview-space-12);
   border-radius: var(--blok-radius-block);
-  background: var(--blok-color-gray-bg);
+  background: var(--blok-gray-fill-soft-overlay);
   line-height: 1.5;
 }
 
@@ -254,14 +254,14 @@
 
 [data-blok-interface='block-preview'] [data-blok-preview='callout'] [data-after] {
   margin: var(--blok-preview-space-10) 0 0;
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
 }
 
 [data-blok-interface='block-preview'] [data-blok-preview='callout'] kbd {
   padding: var(--blok-preview-space-1) var(--blok-preview-space-5);
   border-radius: var(--blok-radius-control-sm);
-  background: var(--blok-inline-code-bg);
-  color: var(--blok-inline-code-text);
+  background: var(--blok-fill-hover-overlay);
+  color: var(--blok-red-text-soft);
   font-family: var(--font-mono);
   font-size: 0.9em;
 }
@@ -288,7 +288,7 @@
 [data-blok-interface='block-preview'] [data-blok-preview='divider'] [data-rule] span {
   display: block;
   height: 1px;
-  background: var(--blok-border-primary);
+  background: var(--blok-line-overlay);
   transform-origin: left center;
 }
 
@@ -299,7 +299,7 @@
 }
 
 [data-blok-interface='block-preview'] [data-blok-preview='divider'] p:last-child {
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
 }
 
 /* ─── Page ──────────────────────────────────────────────── */
@@ -315,7 +315,7 @@
 
 [data-blok-interface='block-preview'] [data-blok-preview='page'] p {
   margin: 0;
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
 }
 
 /* Bleeds 4px into the drawing's 18px side padding, like the real hover pill. */
@@ -326,7 +326,7 @@
   margin-inline: calc(-1 * var(--blok-preview-space-4));
   padding: var(--blok-preview-space-3) var(--blok-preview-space-4);
   border-radius: var(--blok-radius-control);
-  background: var(--blok-item-hover-bg);
+  background: var(--blok-fill-hover-overlay);
   white-space: nowrap;
 }
 
@@ -341,7 +341,7 @@
 }
 
 [data-blok-interface='block-preview'] [data-blok-preview='page'] [data-title] {
-  border-bottom: 1px solid var(--blok-border-primary);
+  border-bottom: 1px solid var(--blok-line-overlay);
   font-weight: var(--blok-font-weight-medium, 500);
 }
 

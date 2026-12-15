@@ -21,22 +21,22 @@ export const PAGE_LINK_CLASSES = [
   ...SHARED_LINK_CLASSES,
   'rounded-(--blok-radius-control) select-none',
   'transition-colors duration-120 ease-out motion-reduce:transition-none',
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring',
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-line-focus',
 ].join(' ');
 
 /**
  * Kept apart from the disabled set, not overridden by twMerge: twMerge does not
- * drop `can-hover:hover:bg-item-hover-bg` for a later `can-hover:hover:bg-transparent`.
+ * drop `can-hover:hover:bg-fill-hover-overlay` for a later `can-hover:hover:bg-transparent`.
  */
-export const PAGE_LINK_ENABLED_CLASSES = [...SHARED_LINK_INK_CLASSES, 'cursor-pointer can-hover:hover:bg-item-hover-bg'].join(' ');
+export const PAGE_LINK_ENABLED_CLASSES = [...SHARED_LINK_INK_CLASSES, 'cursor-pointer can-hover:hover:bg-fill-hover-overlay'].join(' ');
 
 /**
  * Missing or unresolved page: muted and not a link. Important for the same
- * reason as the enabled ink: the holder's `[&_a]:text-link` outranks a plain utility.
+ * reason as the enabled ink: the holder's `[&_a]:text-blue-text-link` outranks a plain utility.
  */
-export const PAGE_LINK_DISABLED_CLASSES = 'text-text-secondary! cursor-default';
+export const PAGE_LINK_DISABLED_CLASSES = 'text-text-soft! cursor-default';
 
-export const PAGE_LINK_DENIED_CLASSES = 'text-text-secondary! cursor-pointer can-hover:hover:bg-item-hover-bg';
+export const PAGE_LINK_DENIED_CLASSES = 'text-text-soft! cursor-pointer can-hover:hover:bg-fill-hover-overlay';
 
 export const PAGE_ICON_CLASSES = SHARED_ICON_CLASSES.join(' ');
 
@@ -68,7 +68,7 @@ export const PAGE_LINK_ARROW_CLASSES = [
   'inline-flex',
   'size-4',
   'pointer-events-none',
-  'text-text-primary',
+  'text-text',
   '[&>svg]:size-4',
 ].join(' ');
 
@@ -77,7 +77,7 @@ export const PAGE_TITLE_CLASSES = SHARED_TITLE_CLASSES.join(' ');
 export const PAGE_TITLE_MUTED_CLASSES = SHARED_TITLE_MUTED_CLASSES.join(' ');
 
 /** A page's path: the hover preview and the page picker show it the same way. */
-export const PAGE_PATH_CLASSES = 'w-full truncate text-xs leading-[18px] text-text-secondary';
+export const PAGE_PATH_CLASSES = 'w-full truncate text-xs leading-[18px] text-text-faint';
 
 export const PAGE_PATH_SEPARATOR = ' / ';
 
@@ -89,8 +89,8 @@ export const PAGE_DRAFT_BADGE_CLASSES = [
   'text-xs',
   'leading-5',
   'font-normal',
-  'bg-(--blok-color-gray-bg)',
-  'text-(--blok-color-gray-text)',
+  'bg-(--blok-gray-fill-strong-overlay)',
+  'text-(--blok-gray-text-main)',
 ].join(' ');
 
 /**
@@ -105,8 +105,8 @@ export const PAGE_REFERENCE_DRAFT_CLASSES = [
   'rounded-(--blok-radius-control-sm)',
   'text-[0.75em]',
   'font-normal',
-  'bg-(--blok-color-gray-bg)',
-  'text-(--blok-color-gray-text)',
+  'bg-(--blok-gray-fill-strong-overlay)',
+  'text-(--blok-gray-text-main)',
   'before:content-[attr(data-blok-label)]',
 ].join(' ');
 
@@ -118,6 +118,6 @@ export const PAGE_REFERENCE_HOVER_CLASSES = [
   // Notion's plate: no padding, so the text never moves; a 3px spread of the fill reaches past the token.
   'rounded-(--blok-radius-mark)',
   'box-decoration-clone',
-  'can-hover:hover:bg-(--blok-mention-hover-bg)',
-  'can-hover:hover:[box-shadow:0_0_0_3px_var(--blok-mention-hover-bg)]',
+  'can-hover:hover:bg-(--blok-fill-hover-overlay)',
+  'can-hover:hover:[box-shadow:0_0_0_3px_0 0 0 3px var(--blok-fill-hover-overlay)]',
 ].join(' ');

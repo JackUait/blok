@@ -17,15 +17,15 @@
   flex-direction: column;
   margin: 0;
   padding: 0;
-  border: 1px solid var(--blok-popover-border);
+  border: 1px solid var(--blok-line-soft-overlay);
   border-radius: var(--blok-radius-surface);
   --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-space-2)));
-  background: var(--blok-popover-bg);
+  background: var(--blok-popover-fill);
   /* The mockup's 4% and 6% lift, from the popover shadow token so dark mode follows. */
   box-shadow:
-    0 1px 2px color-mix(in srgb, var(--blok-popover-shadow) 40%, transparent),
-    0 6px 20px color-mix(in srgb, var(--blok-popover-shadow) 60%, transparent);
-  color: var(--blok-text-primary);
+    0 1px 2px color-mix(in srgb, rgb(from var(--blok-shadow-color) r g b / 0.1) 40%, transparent),
+    0 6px 20px color-mix(in srgb, rgb(from var(--blok-shadow-color) r g b / 0.1) 60%, transparent);
+  color: var(--blok-text);
   font-family: var(--blok-font-family, var(--blok-font-sans));
   font-size: var(--blok-font-size-body);
   line-height: var(--blok-line-height-body);
@@ -35,16 +35,7 @@
   /* The height the head's first line is centred in; Insert and Continue are a little lower. */
   --_blok-assistant-pill: 30px;
   --_blok-assistant-button: 28px;
-  /* Blok's ink walks these hues while he works. */
-  --blok-ai-hue-1: #e8609e;
-  --blok-ai-hue-2: #eba84a;
-  --blok-ai-hue-3: #86c46b;
-  --blok-ai-hue-4: #a77be6;
   /* The send halo. Mixed into the surface: pastel on light, muted on dark. */
-  --blok-ai-aura-1: color-mix(in srgb, var(--blok-ai-hue-1) 70%, var(--blok-popover-bg));
-  --blok-ai-aura-2: color-mix(in srgb, var(--blok-ai-hue-2) 70%, var(--blok-popover-bg));
-  --blok-ai-aura-3: color-mix(in srgb, var(--blok-ai-hue-3) 70%, var(--blok-popover-bg));
-  --blok-ai-aura-4: color-mix(in srgb, var(--blok-ai-hue-4) 70%, var(--blok-popover-bg));
   animation: blok-assistant-in 0.18s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
@@ -69,7 +60,7 @@
 
 /* The follow-up field, under the answer. */
 [data-blok-assistant-follow-up] [data-blok-assistant-row] {
-  border-top: 1px solid var(--blok-popover-border);
+  border-top: 1px solid var(--blok-line-soft-overlay);
 }
 
 [data-blok-assistant-answer] {
@@ -108,7 +99,7 @@
   place-items: center;
   width: 28px;
   height: 28px;
-  color: var(--blok-text-primary);
+  color: var(--blok-icon);
   clip-path: inset(-40px -40px 0 -40px);
   cursor: grab;
 }
@@ -162,19 +153,19 @@
 @keyframes blok-character-hue {
   0%,
   100% {
-    color: var(--blok-ai-hue-1);
+    color: var(--blok-pink-text-accent);
   }
 
   25% {
-    color: var(--blok-ai-hue-2);
+    color: var(--blok-orange-icon-soft);
   }
 
   50% {
-    color: var(--blok-ai-hue-3);
+    color: var(--blok-green-icon-soft);
   }
 
   75% {
-    color: var(--blok-ai-hue-4);
+    color: var(--blok-purple-text-accent);
   }
 }
 
@@ -182,19 +173,19 @@
 @keyframes blok-assistant-light-hue {
   0%,
   100% {
-    stop-color: var(--blok-ai-hue-1);
+    stop-color: var(--blok-pink-text-accent);
   }
 
   25% {
-    stop-color: var(--blok-ai-hue-2);
+    stop-color: var(--blok-orange-icon-soft);
   }
 
   50% {
-    stop-color: var(--blok-ai-hue-3);
+    stop-color: var(--blok-green-icon-soft);
   }
 
   75% {
-    stop-color: var(--blok-ai-hue-4);
+    stop-color: var(--blok-purple-text-accent);
   }
 }
 
@@ -251,7 +242,7 @@
 /* The step line: a light shine sweeps left to right across the text. */
 [data-blok-assistant-status] {
   justify-self: start;
-  background-image: linear-gradient(90deg, var(--blok-text-tertiary) 0%, var(--blok-text-tertiary) 35%, var(--blok-text-primary) 50%, var(--blok-text-tertiary) 65%, var(--blok-text-tertiary) 100%);
+  background-image: linear-gradient(90deg, var(--blok-text-faint) 0%, var(--blok-text-faint) 35%, var(--blok-text) 50%, var(--blok-text-faint) 65%, var(--blok-text-faint) 100%);
   background-size: 250% 100%;
   -webkit-background-clip: text;
   background-clip: text;
@@ -282,7 +273,7 @@
 
 [data-blok-assistant-dot]::before {
   content: '.';
-  color: var(--blok-text-tertiary);
+  color: var(--blok-text-faint);
 }
 
 /* The character stays in the text for screen readers, find and copy. */
@@ -343,7 +334,7 @@
 }
 
 [data-blok-assistant-alert] {
-  color: var(--blok-color-danger);
+  color: var(--blok-red-text-destructive);
 }
 
 [data-blok-assistant-send],
@@ -371,7 +362,7 @@
   isolation: isolate;
   padding: 0;
   background: transparent;
-  color: var(--blok-popover-bg);
+  color: var(--blok-popover-fill);
 }
 
 [data-blok-assistant-send]::after,
@@ -382,7 +373,7 @@
   inset: 0;
   z-index: -1;
   border-radius: inherit;
-  background: var(--blok-text-primary);
+  background: var(--blok-text);
   transition: background-color var(--blok-duration-base) var(--blok-ease-standard);
 }
 
@@ -395,7 +386,7 @@
   pointer-events: none;
   animation: blok-assistant-turn 3s linear infinite;
   inset: -3px;
-  background-image: conic-gradient(from var(--blok-assistant-aura-angle), var(--blok-ai-aura-1), var(--blok-ai-aura-2), var(--blok-ai-aura-3), var(--blok-ai-aura-4), var(--blok-ai-aura-1));
+  background-image: conic-gradient(from var(--blok-assistant-aura-angle), color-mix(in srgb, var(--blok-pink-text-accent) 70%, var(--blok-popover-fill)), color-mix(in srgb, var(--blok-orange-icon-soft) 70%, var(--blok-popover-fill)), color-mix(in srgb, var(--blok-green-icon-soft) 70%, var(--blok-popover-fill)), color-mix(in srgb, var(--blok-purple-text-accent) 70%, var(--blok-popover-fill)), color-mix(in srgb, var(--blok-pink-text-accent) 70%, var(--blok-popover-fill)));
   filter: blur(5px);
   opacity: 0;
   transition: opacity 0.3s var(--blok-ease-standard);
@@ -443,12 +434,12 @@
 
 /* Empty field: a gray fill, no ink. */
 [data-blok-assistant-send]:disabled {
-  color: var(--blok-text-tertiary);
+  color: var(--blok-text-off);
   cursor: default;
 }
 
 [data-blok-assistant-send]:disabled::after {
-  background: var(--blok-border-subtle);
+  background: var(--blok-line-soft);
 }
 
 /* The square in Stop, drawn by assistant-bar.ts in the card's own colour. */
@@ -470,8 +461,8 @@
   padding: 0;
   border-radius: 50%;
   background: transparent;
-  box-shadow: inset 0 0 0 1px var(--blok-popover-border);
-  color: var(--blok-text-primary);
+  box-shadow: inset 0 0 0 1px var(--blok-line-overlay);
+  color: var(--blok-text);
 }
 
 /* Keep has Blok's own shape: his body's corner (3.6 of 12.8) on this size. */
@@ -484,7 +475,7 @@
 }
 
 [data-blok-assistant-undo]:hover {
-  background: var(--blok-item-hover-bg);
+  background: var(--blok-fill-hover-overlay);
   box-shadow: none;
 }
 
@@ -537,13 +528,13 @@
   padding: 0;
   border-radius: var(--blok-radius-inner);
   background: transparent;
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
 }
 
 [data-blok-assistant-thinking]:hover,
 [data-blok-assistant-thinking][aria-expanded='true'] {
-  background: var(--blok-item-hover-bg);
-  color: var(--blok-text-primary);
+  background: var(--blok-fill-hover-overlay);
+  color: var(--blok-text);
 }
 
 [data-blok-assistant-thinking] svg {
@@ -551,37 +542,20 @@
   height: 20px;
 }
 
-/* The checkmark marks the pick; the row keeps the plain row's surface and ink. */
-[data-blok-assistant-thinking-menu] [data-blok-popover-item] {
-  --blok-icon-active-bg: transparent;
-  --blok-icon-active-text: var(--blok-text-primary);
-}
-
-@media (hover: hover) {
-  [data-blok-assistant-thinking-menu] [data-blok-popover-item]:hover,
-  [data-blok-assistant-thinking-menu] [data-blok-popover-item][data-blok-force-hover] {
-    --blok-icon-active-bg: var(--blok-item-hover-bg);
-  }
-}
-
-[data-blok-assistant-thinking-menu] [data-blok-popover-item][data-blok-focused='true'] {
-  --blok-icon-active-bg: var(--blok-item-focus-bg);
-}
-
 /* Continue (after the step limit) and Insert: quiet text buttons. */
 [data-blok-assistant-button] {
   height: var(--_blok-assistant-button);
   padding-inline: var(--blok-space-2-5);
   border-radius: var(--blok-radius-inner);
-  background: var(--blok-icon-bg);
-  color: var(--blok-text-primary);
+  background: var(--blok-fill-soft-overlay);
+  color: var(--blok-text);
   font-size: var(--blok-font-size-ui-compact);
   font-weight: var(--blok-font-weight-medium);
   white-space: nowrap;
 }
 
 [data-blok-assistant-button]:hover {
-  background: var(--blok-item-hover-bg);
+  background: var(--blok-fill-hover-overlay);
 }
 
 [data-blok-assistant-send]:active:not(:disabled),
@@ -597,7 +571,7 @@
 }
 
 [data-blok-assistant] button:focus-visible {
-  outline: 2px solid var(--blok-focus-ring);
+  outline: 2px solid var(--blok-blue-line-focus);
   outline-offset: 2px;
 }
 
@@ -621,8 +595,8 @@
   padding-inline: var(--blok-space-3);
   border-radius: var(--blok-radius-pill);
   background: transparent;
-  box-shadow: inset 0 0 0 1px var(--blok-popover-border);
-  color: var(--blok-text-primary);
+  box-shadow: inset 0 0 0 1px var(--blok-line-overlay);
+  color: var(--blok-text);
   font-size: var(--blok-font-size-ui-compact);
   font-weight: var(--blok-font-weight-medium);
   white-space: nowrap;
@@ -631,7 +605,7 @@
 }
 
 [data-blok-assistant-action]:hover {
-  background: var(--blok-item-hover-bg);
+  background: var(--blok-fill-hover-overlay);
   box-shadow: none;
 }
 
@@ -665,7 +639,7 @@
 [data-blok-assistant-action-icon] {
   display: inline-grid;
   margin-inline-start: calc(-1 * var(--blok-space-0-5));
-  color: var(--blok-text-secondary);
+  color: var(--blok-icon-soft);
   transition:
     color var(--blok-duration-base) var(--blok-ease-standard),
     transform 0.3s var(--blok-ease-bounce);
@@ -677,7 +651,7 @@
 }
 
 [data-blok-assistant-action]:hover [data-blok-assistant-action-icon] {
-  color: var(--blok-text-primary);
+  color: var(--blok-icon);
   transform: rotate(-10deg) scale(1.15);
 }
 
@@ -729,28 +703,28 @@
 }
 
 [data-blok-assistant-reply] a {
-  color: var(--blok-color-accent);
+  color: var(--blok-blue-text-link);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 
 [data-blok-assistant-reply] blockquote {
   padding-inline-start: var(--blok-space-3);
-  border-inline-start: 3px solid var(--blok-border-strong);
-  color: var(--blok-text-secondary);
+  border-inline-start: 3px solid var(--blok-line-strong);
+  color: var(--blok-text-soft);
 }
 
 [data-blok-assistant-reply] code {
   font-family: var(--blok-font-mono, ui-monospace, monospace);
   font-size: 0.875em;
-  background: var(--blok-bg-tertiary);
+  background: var(--blok-fill-hover-overlay);
   padding: var(--blok-space-0-5) var(--blok-space-1);
   border-radius: var(--blok-radius-control-sm);
 }
 
 [data-blok-assistant-reply] pre {
   padding: var(--blok-space-2) var(--blok-space-3);
-  background: var(--blok-bg-tertiary);
+  background: var(--blok-code-block-fill);
   border-radius: var(--blok-radius-block);
   overflow-x: auto;
 }
@@ -767,13 +741,13 @@
 
 [data-blok-assistant-reply] :where(th, td) {
   padding: var(--blok-space-1) var(--blok-space-2);
-  border: 1px solid var(--blok-border-subtle);
+  border: 1px solid var(--blok-line-soft);
   text-align: start;
   vertical-align: top;
 }
 
 [data-blok-assistant-reply] th {
-  background: var(--blok-bg-tertiary);
+  background: var(--blok-table-header-row-column-fill);
   font-weight: var(--blok-font-weight-semibold);
 }
 
@@ -844,11 +818,11 @@
   [data-blok-assistant-status] {
     animation: none;
     background: none;
-    color: var(--blok-text-secondary);
+    color: var(--blok-text-soft);
   }
 
   [data-blok-assistant-dot]::before {
-    color: var(--blok-text-secondary);
+    color: var(--blok-text-soft);
   }
 }
 
@@ -946,7 +920,7 @@
   height: 1.25em;
   margin-block: 0.6em;
   border-radius: var(--blok-radius-control-sm);
-  background-color: var(--blok-ai-slot-base);
+  background-color: var(--blok-purple-fill-soft);
 }
 
 [data-blok-ai-slot='heading'] {
@@ -959,7 +933,7 @@
 }
 
 .blok-ai-shimmer {
-  background-image: linear-gradient(90deg, var(--blok-ai-slot-base) 0%, var(--blok-ai-slot-shine) 40%, var(--blok-ai-slot-base) 80%);
+  background-image: linear-gradient(90deg, var(--blok-purple-fill-soft) 0%, var(--blok-purple-fill-strong-overlay) 40%, var(--blok-purple-fill-soft) 80%);
   background-size: 200% 100%;
   animation:
     blok-ai-shimmer 1.2s linear infinite,
@@ -973,7 +947,7 @@
 
 /* The newest two words; dropping the class fades them back to ink. */
 .blok-ai-tail {
-  color: var(--blok-ai-tail);
+  color: var(--blok-purple-text-accent);
 }
 
 @keyframes blok-ai-shimmer {
@@ -1020,7 +994,7 @@
 
 @keyframes blok-ai-reveal {
   from {
-    color: var(--blok-ai-tail);
+    color: var(--blok-purple-text-accent);
     filter: blur(3px);
     mask-position: 0 100%;
   }

@@ -132,8 +132,8 @@
   /* Inline code tool styling — coral/red text on a subtle surface.
      Excludes <code> inside <pre> (block code tool), which paints its own surface. */
   :where([data-blok-interface], [data-blok-popover]) code:not(pre code) {
-    background-color: var(--blok-inline-code-bg);
-    color: var(--blok-inline-code-text);
+    background-color: var(--blok-fill-hover-overlay);
+    color: var(--blok-red-text-soft);
     padding: var(--blok-space-0-5) var(--blok-space-1);
     font-size: 0.875em;
     /* The mono font sits on the baseline differently, so its own line box can poke out of
@@ -157,12 +157,12 @@
   }
 
   :where([data-blok-interface]) span[data-latex][data-blok-equation-editing] {
-    background-color: var(--blok-selection-inline);
+    background-color: var(--blok-blue-fill-text-selection-overlay);
   }
 
   /* An annotated phrase ("Note"): dotted underline; its card opens on hover or click. */
   :where([data-blok-interface]) span[data-blok-annotation] {
-    text-decoration: underline dotted var(--blok-text-secondary);
+    text-decoration: underline dotted var(--blok-text-soft);
     text-decoration-thickness: 1.5px;
     /* MUST stay 2px or less, and equal to the ::highlight(blok-annotation-open) offset:
        engines clip a highlight's underline to the text box, and a deeper one vanishes. */
@@ -176,9 +176,9 @@
   }
 
   :where([data-blok-interface]) span[data-blok-annotation]:hover {
-    background-color: var(--blok-item-hover-bg);
+    background-color: var(--blok-fill-hover-overlay);
     text-decoration-style: solid;
-    text-decoration-color: var(--blok-text-primary);
+    text-decoration-color: var(--blok-text);
   }
 
   :where([data-blok-interface][data-blok-readonly]) span[data-blok-annotation] {
@@ -391,7 +391,7 @@
      default is not reliably blue, and host pages may override it. */
   [data-blok-interface] :focus-visible,
   [data-blok-popover] :focus-visible {
-    outline: 2px solid var(--blok-focus-ring);
+    outline: 2px solid var(--blok-blue-line-focus);
     outline-offset: 1px;
     border-radius: revert;
   }
@@ -408,7 +408,7 @@
      gate adds zero specificity, and popovers keep Blok's selection colour. */
   [data-blok-interface]:where(:not([data-blok-native-selection])) ::selection,
   [data-blok-popover] ::selection {
-    background-color: var(--blok-selection-inline);
+    background-color: var(--blok-blue-fill-text-selection-overlay);
     color: revert;
   }
 }

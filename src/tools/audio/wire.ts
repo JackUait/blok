@@ -202,8 +202,8 @@ export function attachWire(opts: {
       height,
       progress: media.duration ? Math.min(1, Math.max(0, media.currentTime / media.duration)) : 0,
       ...state.shape,
-      ink: styles.getPropertyValue('--blok-audio-bar-played').trim() || '#222',
-      rest: styles.getPropertyValue('--blok-audio-bar').trim() || '#ddd',
+      ink: styles.getPropertyValue('--blok-icon').trim() || '#222',
+      rest: styles.getPropertyValue('--blok-line-strong-overlay').trim() || '#ddd',
     });
   };
 

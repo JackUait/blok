@@ -595,7 +595,7 @@ export const createHtmlRenderer = (model: DocumentModel, options: BlocksToHtmlOp
    *
    * Reproducing this is REQUIRED for parity, and it is not per-tool styling: the
    * appearance of links, bold and italic inside every block comes from the
-   * holder's descendant selectors (`[&_a]:text-link`, `[&_b]:font-bold`,
+   * holder's descendant selectors (`[&_a]:text-blue-text-link`, `[&_b]:font-bold`,
    * `[&_i]:italic`), and the centred measure from the content element's
    * `mx-auto max-w-blok-content`. A view emitting only tool classes renders
    * unstyled links at full width.

@@ -353,7 +353,7 @@ const BLOK_COLOR_NAMES = new Set(COLOR_PRESETS.map((preset) => preset.name));
 /**
  * Map a buildin colour NAME to a valid Blok preset name, or `null`. buildin uses
  * British `grey`; Blok's preset is American `gray` — passing `grey` through
- * verbatim yields an undefined `var(--blok-color-grey-bg)` that silently drops
+ * verbatim yields an undefined `var(--blok-gray-fill-soft-overlay)` that silently drops
  * the colour (and the callout's border). Names outside Blok's palette collapse
  * to `null` rather than render broken.
  */

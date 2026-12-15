@@ -24,9 +24,9 @@ export const sizeGrip = (grip: HTMLElement, type: 'col' | 'row', open: boolean):
     : { width: thickness, height: length });
 
   if (open) {
-    grip.style.setProperty('--blok-table-grip-outline', 'transparent');
+    grip.style.setProperty('--_blok-table-grip-outline', 'transparent');
   } else {
-    grip.style.removeProperty('--blok-table-grip-outline');
+    grip.style.removeProperty('--_blok-table-grip-outline');
   }
 };
 

@@ -92,7 +92,7 @@ export function mountErrorScreen(canvas: HTMLCanvasElement, host: HTMLElement): 
     const ctx = canvas.getContext('2d');
     const style = getComputedStyle(canvas);
     const bars = BAR_FALLBACKS.map((fallback, i) =>
-      style.getPropertyValue(`--blok-video-error-bar-${i + 1}`).trim() || fallback);
+      style.getPropertyValue(`--blok-fill-accent-soft`).trim() || fallback);
 
     if (!ctx || !paintBars(source, bars)) return false;
 

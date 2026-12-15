@@ -786,7 +786,7 @@ export const flashArrivalRow = (pageId: string): void => {
   const link = document.querySelector<HTMLElement>(pageLinks(pageId).join(', '));
 
   link?.animate(
-    [{ backgroundColor: 'var(--blok-item-hover-bg)' }, { backgroundColor: 'var(--blok-item-hover-bg)', offset: 0.35 }, { backgroundColor: 'transparent' }],
+    [{ backgroundColor: 'var(--blok-fill-hover-overlay)' }, { backgroundColor: 'var(--blok-fill-hover-overlay)', offset: 0.35 }, { backgroundColor: 'transparent' }],
     { duration: 1100, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' }
   );
 };

@@ -41,13 +41,13 @@ type GripEdge = 'top' | 'bottom';
 /**
  * Hover discoverability outline; present only while editable
  */
-const HOVER_OUTLINE_CLASSES = ['hover:outline-dashed', 'hover:outline-1', 'hover:outline-(--blok-color-accent)'];
+const HOVER_OUTLINE_CLASSES = ['hover:outline-dashed', 'hover:outline-1', 'hover:outline-(--blok-blue-line-accent)'];
 
 /**
  * Non-hover-gated outline used while the chrome is force-shown
  * (fresh insert, active drag)
  */
-const PINNED_OUTLINE_CLASSES = ['outline-dashed', 'outline-1', 'outline-(--blok-color-accent)'];
+const PINNED_OUTLINE_CLASSES = ['outline-dashed', 'outline-1', 'outline-(--blok-blue-line-accent)'];
 
 const clampHeight = (value: number): number => Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, value));
 
@@ -444,7 +444,7 @@ export class SpacerTool implements BlockTool {
     readout.textContent = `${this.height}px`;
     readout.className = twMerge(
       'absolute', 'end-2', 'top-1/2', '-translate-y-1/2',
-      'text-xs', 'text-text-secondary', 'select-none', 'pointer-events-none',
+      'text-xs', 'text-text-faint', 'select-none', 'pointer-events-none',
       'opacity-0', 'transition-opacity', 'group-hover/spacer:opacity-100'
     );
 
@@ -490,8 +490,8 @@ export class SpacerTool implements BlockTool {
       // behind it instead of cutting through it.
       'after:absolute', 'after:left-1/2', 'after:-translate-x-1/2',
       edge === 'bottom' ? 'after:bottom-0 after:translate-y-1/2' : 'after:top-0 after:-translate-y-1/2',
-      'after:h-2.5', 'after:w-10', 'after:rounded-full', 'after:bg-(--blok-color-accent)',
-      'after:border-2', 'after:border-solid', 'after:border-popover-bg', 'after:shadow-sm',
+      'after:h-2.5', 'after:w-10', 'after:rounded-full', 'after:bg-(--blok-blue-fill-accent)',
+      'after:border-2', 'after:border-solid', 'after:border-fill-page', 'after:shadow-sm',
       'after:transition-all', 'hover:after:w-14'
     );
 

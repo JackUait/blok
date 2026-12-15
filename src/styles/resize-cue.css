@@ -14,8 +14,8 @@
   animation: blok-resize-recoil 260ms ease-out;
 }
 [data-resize-blocked="true"] [data-role="resize-handle"][data-edge] {
-  background: var(--blok-handle-fg-default);
-  border-color: var(--blok-handle-fg-default);
+  background: var(--blok-icon-on-accent);
+  border-color: var(--blok-icon-on-accent);
   cursor: not-allowed;
 }
 

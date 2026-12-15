@@ -341,7 +341,7 @@ export class MarkerInlineTool implements InlineTool {
     if (textColor !== null) {
       btn.style.setProperty('color', textColor);
     } else if (bgColor !== null) {
-      btn.style.setProperty('color', 'var(--blok-text-primary)');
+      btn.style.setProperty('color', 'var(--blok-text)');
     } else {
       btn.style.removeProperty('color');
     }
@@ -356,7 +356,7 @@ export class MarkerInlineTool implements InlineTool {
       rect.style.fill = bgColor;
     } else if (textColor !== null) {
       // Keeps a light text color readable on the toolbar.
-      rect.style.fill = 'var(--blok-swatch-neutral-bg)';
+      rect.style.fill = 'var(--blok-fill-strong)';
     } else {
       rect.style.fill = '';
     }

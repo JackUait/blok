@@ -67,7 +67,7 @@ export const promoteToTopLayer = (el: HTMLElement): boolean => {
   /**
    * Tag the element unconditionally — the `[data-blok-top-layer]` selector
    * drives the scoped CSS custom property inheritance in colors.css (so
-   * tokens like `--blok-image-lightbox-backdrop` resolve on elements
+   * tokens like `--blok-modal-underlay-fill` resolve on elements
    * appended to document.body). The tag has to land even on browsers that
    * lack the Popover API, otherwise the backdrop/toolbar backgrounds paint
    * transparent.

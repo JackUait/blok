@@ -15,13 +15,13 @@ const TOGGLE_ROW_CLASSES = [
   'bg-transparent',
   'rounded-(--blok-radius-control)',
   'p-(--item-padding)',
-  'text-text-primary',
+  'text-text',
   'mb-px',
   'cursor-pointer',
-  'can-hover:hover:bg-item-hover-bg',
+  'can-hover:hover:bg-fill-hover-overlay',
   // Now a real focus stop in the popover's Flipper, so it needs the same
   // keyboard highlight every other popover item carries.
-  'data-[blok-focused="true"]:bg-item-focus-bg',
+  'data-[blok-focused="true"]:bg-fill-hover-overlay',
 ];
 
 /**
@@ -128,9 +128,9 @@ export const createHeadingToggle = (options: HeadingToggleOptions): HTMLElement 
 
   const applyState = (): void => {
     row.setAttribute('aria-checked', String(state.active));
-    track.style.backgroundColor = state.active ? 'var(--blok-toggle-on-bg)' : 'var(--blok-toggle-off-bg)';
+    track.style.backgroundColor = state.active ? 'var(--blok-blue-fill-switch)' : 'var(--blok-switcher-toggle-desktop-track-bg)';
     thumb.style.insetInlineStart = state.active ? '14px' : '2px';
-    thumb.style.backgroundColor = state.active ? 'var(--blok-toggle-thumb-on-bg)' : '';
+    thumb.style.backgroundColor = state.active ? 'var(--blok-fill-raised)' : '';
     thumb.style.boxShadow = state.active
       ? '0 1px 3px rgba(0,0,0,0.35), 0 0 0 1px rgba(0,0,0,0.04)'
       : '0 1px 3px rgba(0,0,0,0.25), 0 0 0 1px rgba(0,0,0,0.06)';

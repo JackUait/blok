@@ -324,6 +324,7 @@
   --color-purple-text-soft: var(--blok-purple-text-soft);
   --color-red-fill-accent: var(--blok-red-fill-accent);
   --color-red-fill-accent-soft: var(--blok-red-fill-accent-soft);
+  --color-red-fill-button: var(--blok-red-fill-button);
   --color-red-fill-hover: var(--blok-red-fill-hover);
   --color-red-fill-hover-overlay: var(--blok-red-fill-hover-overlay);
   --color-red-fill-page: var(--blok-red-fill-page);

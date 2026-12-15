@@ -127,7 +127,7 @@ export class DatabaseDropLine {
 
     const color = this.tokenSource === undefined
       ? ''
-      : window.getComputedStyle(this.tokenSource).getPropertyValue('--blok-database-drop-line').trim();
+      : window.getComputedStyle(this.tokenSource).getPropertyValue('--blok-blue-line-drop').trim();
 
     if (color !== '') {
       el.style.backgroundColor = color;

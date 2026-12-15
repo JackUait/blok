@@ -26,7 +26,7 @@
 }
 
 :is([data-blok-assistant-action]:hover, [data-blok-assistant-action]:focus-visible, [data-blok-ask-ai-skill]:hover, [data-blok-ask-ai-skill][data-blok-focused="true"]) [data-blok-ask-ai-hue] stop {
-  stop-color: var(--blok-ai-hue-1);
+  stop-color: var(--blok-pink-text-accent);
 }
 
 /* An icon that acts does not also tilt; a host's icon keeps the tilt from assistant.css. */

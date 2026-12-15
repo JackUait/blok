@@ -1253,14 +1253,14 @@ export abstract class PopoverAbstract<Nodes extends PopoverNodes = PopoverNodes>
     // Create popover container
     const popoverContainer = document.createElement('div');
     popoverContainer.className = css.popoverContainer;
-    popoverContainer.style.boxShadow = 'var(--blok-popover-box-shadow)';
+    popoverContainer.style.boxShadow = 'var(--blok-shadow-outline-lg)';
     popoverContainer.setAttribute(DATA_ATTR.popoverContainer, '');
     popoverContainer.setAttribute('data-blok-testid', 'popover-container');
 
     // Create nothing found message
     const nothingFoundMessage = document.createElement('div');
     nothingFoundMessage.className = twMerge(
-      'cursor-default px-4 pt-6 pb-5 text-center text-gray-text',
+      'cursor-default px-4 pt-6 pb-5 text-center text-text-soft',
       'hidden'
     );
     nothingFoundMessage.setAttribute('data-blok-testid', 'popover-nothing-found');
@@ -1303,7 +1303,7 @@ export abstract class PopoverAbstract<Nodes extends PopoverNodes = PopoverNodes>
 
     const nothingFoundLabel = document.createElement('div');
 
-    nothingFoundLabel.className = 'text-sm leading-5 font-medium text-text-primary';
+    nothingFoundLabel.className = 'text-sm leading-5 font-medium text-text';
     nothingFoundLabel.setAttribute('data-blok-nothing-found-text', '');
     nothingFoundLabel.textContent = this.messages.nothingFound ?? 'Nothing found';
 
@@ -1355,7 +1355,7 @@ export abstract class PopoverAbstract<Nodes extends PopoverNodes = PopoverNodes>
         const el = document.createElement('div');
 
         // Same no-/50 contrast rule as the toolbox section headers.
-        el.className = 'shrink-0 pl-2 pr-3 pt-2 pb-1.5 text-xs font-medium text-gray-text cursor-default bg-popover-bg';
+        el.className = 'shrink-0 pl-2 pr-3 pt-2 pb-1.5 text-xs font-medium text-text-soft cursor-default bg-popover-fill';
         el.setAttribute('role', 'status');
         el.setAttribute('data-blok-testid', 'popover-context-label');
         el.setAttribute(DATA_ATTR.menuLabel, '');

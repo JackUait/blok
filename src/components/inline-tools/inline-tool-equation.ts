@@ -276,13 +276,13 @@ export class EquationInlineTool implements InlineTool {
     input.type = 'text';
     input.placeholder = this.i18n.t('tools.equation.placeholder');
     input.enterKeyHint = 'done';
-    input.className = 'flex-1 min-w-0 m-0 p-0 font-mono text-sm leading-[22px] text-text-primary bg-transparent border-0 outline-hidden appearance-none placeholder:text-gray-text';
+    input.className = 'flex-1 min-w-0 m-0 p-0 font-mono text-sm leading-[22px] text-text bg-transparent border-0 outline-hidden appearance-none placeholder:text-text-off-overlay';
     input.setAttribute('data-blok-testid', 'inline-equation-input');
 
     const done = document.createElement('button');
 
     done.type = 'button';
-    done.className = 'shrink-0 inline-flex items-center gap-1 h-7 pl-2.5 pr-2 rounded-(--blok-radius-inner,var(--blok-radius-control)) border-0 text-[13px] font-medium text-popover-bg bg-text-primary can-hover:hover:opacity-85 focus-visible:opacity-85 outline-hidden cursor-pointer transition-opacity font-[inherit] [&_svg]:size-4 [&_svg]:opacity-60';
+    done.className = 'shrink-0 inline-flex items-center gap-1 h-7 pl-2.5 pr-2 rounded-(--blok-radius-inner,var(--blok-radius-control)) border-0 text-[13px] font-medium text-blue-text-on-accent bg-blue-fill-button can-hover:hover:opacity-85 focus-visible:opacity-85 outline-hidden cursor-pointer transition-opacity font-[inherit] [&_svg]:size-4 [&_svg]:opacity-60';
     done.setAttribute('data-blok-testid', 'inline-equation-done');
     done.innerHTML = IconReturn16;
     done.prepend(this.i18n.t('tools.equation.done'));

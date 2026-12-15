@@ -138,8 +138,8 @@ export class PopoverInline extends PopoverDesktop {
         css.popoverContainer,
         cssInline.popoverContainer
       );
-      // Own token so the other menus keep --blok-popover-box-shadow.
-      this.nodes.popoverContainer.style.boxShadow = 'var(--blok-inline-toolbar-shadow)';
+      // Own token so the other menus keep --blok-shadow-outline-lg.
+      this.nodes.popoverContainer.style.boxShadow = 'var(--blok-shadow-outline-lg)';
     }
 
     // The values show() writes when the card is not flipped. Both inherit to
@@ -204,13 +204,13 @@ export class PopoverInline extends PopoverDesktop {
         .querySelectorAll('[data-blok-testid="popover-item-chevron-right"]')
         .forEach((chevron) => chevron.classList.add(
           'ml-auto',
-          'text-text-secondary',
+          'text-icon-soft',
           'transition-transform',
           'duration-150',
           'ease-out',
           'can-hover:group-hover/convert:translate-x-0.5',
           'group-data-[blok-popover-item-children-open]/convert:translate-x-0.5',
-          'group-data-[blok-popover-item-children-open]/convert:text-text-primary'
+          'group-data-[blok-popover-item-children-open]/convert:text-icon'
         ));
     }
 

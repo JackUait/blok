@@ -133,6 +133,7 @@ export interface ErrorStateOptions {
 export function renderErrorState(opts: ErrorStateOptions): HTMLElement {
   const wrap = document.createElement('div');
   wrap.className = 'blok-video-error-state';
+  wrap.setAttribute(DATA_ATTR.themeScope, 'dark');
   wrap.setAttribute('data-role', 'video-error');
   if (opts.width !== undefined) wrap.style.width = `${opts.width}%`;
 

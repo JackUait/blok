@@ -4,7 +4,7 @@
 export const css = {
   container: 'py-1.5 max-h-5 overflow-hidden',
   containerHidden: 'opacity-0 max-h-0! py-0!',
-  line: 'h-px w-full bg-popover-border/60',
+  line: 'h-px w-full bg-line-soft-overlay',
 };
 
 /**
@@ -12,7 +12,7 @@ export const css = {
  */
 export const cssInline = {
   container: 'col-span-full px-0 py-1 h-auto max-h-none',
-  line: 'h-px w-full bg-popover-border/60',
+  line: 'h-px w-full bg-line-soft-overlay',
   // Nested inline context: back to vertical separator
   nestedContainer: 'py-1 px-[3px]',
   nestedLine: 'w-full h-px',

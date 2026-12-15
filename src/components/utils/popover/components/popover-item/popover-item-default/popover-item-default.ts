@@ -221,7 +221,7 @@ export class PopoverItemDefault extends PopoverItem {
     const spinner = document.createElement('div');
 
     // Neutral ink: a busy item is not a selected one, so no blue.
-    spinner.className = 'ms-auto size-3.5 shrink-0 rounded-full border-2 border-solid [border-color:color-mix(in_srgb,var(--blok-text-primary)_14%,transparent)] [border-top-color:var(--blok-text-primary)] animate-[blok-image-retry-spin_0.9s_linear_infinite]';
+    spinner.className = 'ms-auto size-3.5 shrink-0 rounded-full border-2 border-solid [border-color:color-mix(in_srgb,var(--blok-icon-soft)_14%,transparent)] [border-top-color:var(--blok-icon-soft)] animate-[blok-image-retry-spin_0.9s_linear_infinite]';
     spinner.setAttribute('data-blok-testid', 'popover-item-spinner');
     spinner.setAttribute('aria-hidden', 'true');
     root.setAttribute('aria-busy', 'true');
@@ -371,7 +371,7 @@ export class PopoverItemDefault extends PopoverItem {
 
         titleEl.classList.remove('me-auto');
         stack.className = 'me-auto flex min-w-0 flex-col';
-        descriptionEl.className = 'whitespace-nowrap text-[13px] leading-5 text-text-secondary';
+        descriptionEl.className = 'whitespace-nowrap text-[13px] leading-5 text-text-soft';
         descriptionEl.setAttribute(DATA_ATTR.popoverItemDescription, '');
         descriptionEl.textContent = params.description;
         stack.append(titleEl, descriptionEl);
@@ -384,7 +384,7 @@ export class PopoverItemDefault extends PopoverItem {
 
         // The title gives up me-auto so the suffix sits right after it.
         titleEl.classList.remove('me-auto');
-        suffixEl.className = 'me-auto min-w-0 truncate ps-[5px] text-[14px] leading-5 [color:var(--blok-popover-search-suffix-text)]';
+        suffixEl.className = 'me-auto min-w-0 truncate ps-[5px] text-[14px] leading-5 [color:var(--blok-text-faint)]';
         suffixEl.setAttribute(DATA_ATTR.popoverItemSearchSuffix, '');
         suffixEl.setAttribute('aria-hidden', 'true');
         suffixEl.textContent = `· ${params.searchSuffix}`;
@@ -408,7 +408,7 @@ export class PopoverItemDefault extends PopoverItem {
     if (params.secondaryLabel) {
       const secondaryEl = document.createElement('div');
 
-      secondaryEl.className = 'ms-auto shrink-0 inline-flex items-center whitespace-nowrap ps-8 leading-none text-text-secondary';
+      secondaryEl.className = 'ms-auto shrink-0 inline-flex items-center whitespace-nowrap ps-8 leading-none text-text-faint';
       secondaryEl.setAttribute(DATA_ATTR.popoverItemSecondaryTitle, '');
       secondaryEl.setAttribute('data-blok-testid', 'popover-item-secondary-title');
       secondaryEl.innerHTML = makeShortcutHtml(params.secondaryLabel);
@@ -435,7 +435,7 @@ export class PopoverItemDefault extends PopoverItem {
     if (params.valueLabel !== undefined && params.valueLabel !== '') {
       const valueEl = document.createElement('div');
 
-      valueEl.className = 'ms-auto shrink-0 whitespace-nowrap ps-3 leading-5 text-text-secondary';
+      valueEl.className = 'ms-auto shrink-0 whitespace-nowrap ps-3 leading-5 text-text-soft';
       valueEl.setAttribute(DATA_ATTR.popoverItemValue, '');
       valueEl.textContent = params.valueLabel;
       if (params.valueIcon !== undefined) {
@@ -465,7 +465,7 @@ export class PopoverItemDefault extends PopoverItem {
       // Hidden: a button inside a menuitem would nest controls. ArrowRight opens the submenu.
       // -my-0.5: the 24px button overhangs the 20px icon box, so the row stays 28 with the "…" 2px from its top.
       // It nests 2px inside the row's 6 corner, so it takes the 4 floor, not the card's inner radius.
-      moreEl.className = twMerge('flex items-center justify-center ms-auto shrink-0 w-6 h-6 -my-0.5 rounded-(--blok-radius-control-sm) text-text-secondary can-hover:hover:bg-item-hover-bg [&_svg]:w-4 [&_svg]:h-4');
+      moreEl.className = twMerge('flex items-center justify-center ms-auto shrink-0 w-6 h-6 -my-0.5 rounded-(--blok-radius-control-sm) text-icon-soft can-hover:hover:bg-fill-hover-overlay [&_svg]:w-4 [&_svg]:h-4');
       moreEl.setAttribute(DATA_ATTR.popoverItemMore, '');
       moreEl.setAttribute('data-blok-testid', 'popover-item-more');
       moreEl.setAttribute('aria-hidden', 'true');
@@ -594,7 +594,7 @@ export class PopoverItemDefault extends PopoverItem {
    * sideways in every context, including the inline toolbar.
    */
   private getChevronClass(): string {
-    return 'flex items-center justify-center shrink-0 ms-3 w-4 h-4 text-text-secondary [&_svg]:w-4 [&_svg]:h-4';
+    return 'flex items-center justify-center shrink-0 ms-3 w-4 h-4 text-icon-soft [&_svg]:w-4 [&_svg]:h-4';
   }
 
   /**
@@ -705,10 +705,10 @@ export class PopoverItemDefault extends PopoverItem {
 
     if (isFocused) {
       this.nodes.root.setAttribute(DATA_ATTR.focused, 'true');
-      this.nodes.root.classList.add('bg-item-focus-bg!');
+      this.nodes.root.classList.add('bg-fill-hover-overlay!');
     } else {
       this.nodes.root.removeAttribute(DATA_ATTR.focused);
-      this.nodes.root.classList.remove('bg-item-focus-bg!');
+      this.nodes.root.classList.remove('bg-fill-hover-overlay!');
     }
   }
 
@@ -791,7 +791,7 @@ export class PopoverItemDefault extends PopoverItem {
     }
 
     this.nodes.root.removeAttribute(DATA_ATTR.popoverItemConfirmation);
-    this.nodes.root.classList.remove('bg-item-confirm-bg!', 'text-white!');
+    this.nodes.root.classList.remove('bg-red-fill-button!', 'text-white!');
 
     this.restoreOriginalIcon();
     this.restoreOriginalTitle();
@@ -807,7 +807,7 @@ export class PopoverItemDefault extends PopoverItem {
     }
 
     this.nodes.root.setAttribute(DATA_ATTR.popoverItemConfirmation, 'true');
-    this.nodes.root.classList.add('bg-item-confirm-bg!', 'text-white!');
+    this.nodes.root.classList.add('bg-red-fill-button!', 'text-white!');
 
     this.updateIcon(params.icon);
     this.updateTitle(params);

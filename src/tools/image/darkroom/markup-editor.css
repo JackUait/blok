@@ -3,11 +3,6 @@
 .blok-markup-layer {
   --blok-markup-handle: 10px;
   --blok-markup-handle-hit: 28px;
-  --blok-markup-box-ink: rgba(255, 255, 255, 0.92);
-  --blok-markup-box-shade: rgba(0, 0, 0, 0.35);
-  --blok-markup-marquee-fill: rgba(255, 255, 255, 0.08);
-  --blok-markup-handle-shadow: 0 1px 3px rgba(0, 0, 0, 0.45), 0 0 0 0.5px rgba(0, 0, 0, 0.25);
-  --blok-markup-handle-fill: #fff;
   position: absolute;
   inset: 0;
   /* Above the photo and frame, below the bar and dock (z-index 2). */
@@ -30,8 +25,8 @@
 .blok-markup-selection {
   position: absolute;
   box-sizing: border-box;
-  border: 1px solid var(--blok-markup-box-ink);
-  box-shadow: 0 0 0 1px var(--blok-markup-box-shade), inset 0 0 0 1px var(--blok-markup-box-shade);
+  border: 1px solid var(--blok-icon);
+  box-shadow: 0 0 0 1px rgb(from var(--blok-shadow-color) r g b / 0.35), inset 0 0 0 1px rgb(from var(--blok-shadow-color) r g b / 0.35);
   pointer-events: none;
   transform-origin: center;
   animation: blok-markup-selection-in 160ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
@@ -55,9 +50,9 @@
 .blok-markup-marquee {
   position: absolute;
   box-sizing: border-box;
-  border: 1px dashed var(--blok-markup-box-ink);
-  box-shadow: 0 0 0 1px var(--blok-markup-box-shade);
-  background: var(--blok-markup-marquee-fill);
+  border: 1px dashed var(--blok-icon);
+  box-shadow: 0 0 0 1px rgb(from var(--blok-shadow-color) r g b / 0.35);
+  background: var(--blok-line-soft-overlay);
   pointer-events: none;
 }
 
@@ -67,8 +62,8 @@
   position: absolute;
   inset: calc((var(--blok-markup-handle-hit) - var(--blok-markup-handle)) / 2);
   border-radius: var(--blok-radius-pill);
-  background: var(--blok-markup-handle-fill);
-  box-shadow: var(--blok-markup-handle-shadow);
+  background: var(--blok-icon);
+  box-shadow: var(--blok-shadow-base-sm);
   transition: transform 140ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
@@ -98,8 +93,8 @@
   top: 50%;
   width: 1px;
   height: 28px;
-  background: var(--blok-markup-box-ink);
-  box-shadow: 0 0 0 0.5px var(--blok-markup-box-shade);
+  background: var(--blok-icon);
+  box-shadow: 0 0 0 0.5px rgb(from var(--blok-shadow-color) r g b / 0.35);
 }
 
 .blok-markup-selection__handle[data-markup-handle="rotate"]:active { cursor: grabbing; }

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  applyTones, cssColor, isReadableInPlace, loadSampleSource, pageBackdrop, pictureKey, readToneGrid,
+  applyTones, cssColor, isReadableInPlace, loadSampleSource, pageBackdrop, pictureKey, readToneGrid, stampTones,
 } from '../../../../src/tools/image/tone-sampler';
 import { luminanceGrid } from '../../../../src/tools/image/tone';
 
@@ -211,5 +211,21 @@ describe('pictureKey', () => {
     ['adjust', { adjust: { brightness: -20, contrast: 0, saturation: 0 } }],
   ])('changes with the %s', (_, change) => {
     expect(pictureKey({ ...base, ...change })).not.toBe(pictureKey(base));
+  });
+});
+
+describe('tone to theme scope', () => {
+  it('keeps a control on a light picture in the light theme, and one on a dark picture in the dark theme', () => {
+    const figure = document.createElement('figure');
+    const paper = document.createElement('div');
+    const graphite = document.createElement('div');
+
+    paper.setAttribute('data-role', 'image-overlay');
+    graphite.setAttribute('data-action', 'alt-edit');
+    figure.append(paper, graphite);
+    stampTones(figure, { 'image-overlay': 'paper', 'alt-edit': 'graphite' });
+
+    expect(paper.getAttribute('data-blok-theme-scope')).toBe('light');
+    expect(graphite.getAttribute('data-blok-theme-scope')).toBe('dark');
   });
 });

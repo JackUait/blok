@@ -26,7 +26,7 @@
    the first line's top, so it follows the text in every tool. */
 [data-blok-slash-search][contenteditable]::before {
   content: '' !important;
-  @apply bg-search-input-bg rounded-(--blok-radius-control) pointer-events-none;
+  @apply bg-(--_blok-search-input-bg) rounded-(--blok-radius-control) pointer-events-none;
   position: absolute;
   inset-inline: 0;
   /* !important: an empty block also matches the placeholder's
@@ -40,7 +40,7 @@
 /* The "/query" pill inside a block with text. Must stay inline with no
    margin, or the block grows taller. */
 span[data-blok-slash-search] {
-  @apply bg-search-input-bg rounded-(--blok-radius-control) whitespace-nowrap px-1 py-[2px] m-0;
+  @apply bg-(--_blok-search-input-bg) rounded-(--blok-radius-control) whitespace-nowrap px-1 py-[2px] m-0;
   display: inline;
   vertical-align: baseline;
 }
@@ -50,7 +50,7 @@ span[data-blok-slash-search] {
 [data-blok-redactor] [data-blok-slash-search][contenteditable]:not([contenteditable="false"]):empty::after,
 [data-blok-slash-search]::after {
   content: attr(data-blok-slash-search);
-  @apply text-gray-text font-medium pointer-events-none;
+  @apply text-text-soft font-medium pointer-events-none;
 }
 
 /* Suppress the default paragraph empty-state ::before placeholder */
@@ -113,7 +113,7 @@ span[data-blok-slash-search] {
   z-index: 1;
   width: var(--blok-space-1);
   border-radius: var(--blok-radius-pill);
-  background: var(--blok-popover-border);
+  background: var(--blok-line-strong-overlay);
   opacity: 0;
   transition: opacity 150ms ease;
   pointer-events: auto;
@@ -138,7 +138,7 @@ span[data-blok-slash-search] {
 }
 [data-blok-scroll-thumb]:hover,
 [data-blok-scroll-thumb][data-blok-dragging] {
-  background: var(--blok-gray-text);
+  background: rgb(from var(--blok-line-strong-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult))));
 }
 
 /* The "@query" pill while the "@" page menu is open (mention-query-highlight.ts).
@@ -147,5 +147,5 @@ span[data-blok-slash-search] {
    because var() resolves where the rule matches. highlight-fallback.css covers
    engines without highlight inheritance. */
 :where(:root, [data-blok-interface], [data-blok-popover], [data-blok-top-layer]:not([data-blok-interface] *))::highlight(blok-page-mention-query) {
-  background-color: var(--blok-item-hover-bg);
+  background-color: var(--blok-fill-hover-overlay);
 }

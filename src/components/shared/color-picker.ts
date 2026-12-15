@@ -117,7 +117,7 @@ export interface ColorPickerHandle {
  * Neutral background for text-mode swatches so they render as visible buttons.
  * Uses a CSS variable so it adapts to dark mode.
  */
-const SWATCH_NEUTRAL_BG = 'var(--blok-swatch-neutral-bg)';
+const SWATCH_NEUTRAL_BG = 'var(--blok-fill-strong)';
 
 /**
  * The sample letter on a text tile. Drawn by CSS, not as text: real text would
@@ -225,9 +225,9 @@ export function createColorPicker(options: ColorPickerOptions): ColorPickerHandl
    * A line in the middle of the column gap. Without it a row's checkmark
    * reads as the mark of the next column's tile.
    */
-  const columnLineClassName = "relative after:absolute after:inset-y-0 after:-end-[4.5px] after:w-px after:bg-popover-border after:content-['']";
-  const titleClassName = 'text-xs font-medium text-text-secondary px-2';
-  const focusRingClassName = 'ring-inset focus-visible:ring-2 focus-visible:ring-focus-ring';
+  const columnLineClassName = "relative after:absolute after:inset-y-0 after:-end-[4.5px] after:w-px after:bg-line-soft-overlay after:content-['']";
+  const titleClassName = 'text-xs font-medium text-text-soft px-2';
+  const focusRingClassName = 'ring-inset focus-visible:ring-2 focus-visible:ring-blue-line-focus';
 
   /**
    * The row is the plate: tile on 12, name on 40, check ending on 12.
@@ -235,7 +235,7 @@ export function createColorPicker(options: ColorPickerOptions): ColorPickerHandl
   const rowClassName = twMerge(
     'flex h-7 w-full items-center gap-2 px-2 text-left',
     'rounded-(--blok-radius-control) cursor-pointer border-none outline-hidden bg-transparent',
-    'hover:bg-item-hover-bg active:bg-swatch-ring-hover',
+    'hover:bg-fill-hover-overlay active:bg-[rgb(from_var(--blok-fill-hover-overlay)_r_g_b_/_calc(alpha_*_(1_+_0.5_*_var(--blok-hover-mult)_*_2)))]',
     focusRingClassName,
     'transition-colors duration-150 motion-reduce:transition-none'
   );
@@ -243,8 +243,8 @@ export function createColorPicker(options: ColorPickerOptions): ColorPickerHandl
     'flex size-5 shrink-0 items-center justify-center rounded-(--blok-radius-control-sm)',
     'text-[13px] leading-none font-semibold'
   );
-  const rowNameClassName = 'min-w-0 flex-1 truncate text-sm font-normal text-text-primary';
-  const rowCheckClassName = 'flex size-4 shrink-0 text-text-primary [&>svg]:size-full';
+  const rowNameClassName = 'min-w-0 flex-1 truncate text-sm font-normal text-text';
+  const rowCheckClassName = 'flex size-4 shrink-0 text-icon [&>svg]:size-full';
 
   /**
    * The tile fills its button's width, so the hover fill is a wider layer under it.
@@ -254,7 +254,7 @@ export function createColorPicker(options: ColorPickerOptions): ColorPickerHandl
     'rounded-(--blok-radius-control) cursor-pointer border-none outline-hidden bg-transparent',
     "before:absolute before:inset-y-0 before:-inset-x-0.75 before:content-['']",
     'before:rounded-(--blok-radius-control) before:transition-colors before:duration-150',
-    'hover:before:bg-item-hover-bg active:before:bg-swatch-ring-hover motion-reduce:before:transition-none',
+    'hover:before:bg-fill-hover-overlay active:before:bg-[rgb(from_var(--blok-fill-hover-overlay)_r_g_b_/_calc(alpha_*_(1_+_0.5_*_var(--blok-hover-mult)_*_2)))] motion-reduce:before:transition-none',
     focusRingClassName
   );
   const recentTileClassName = twMerge(
@@ -267,7 +267,7 @@ export function createColorPicker(options: ColorPickerOptions): ColorPickerHandl
    * edged in its own hue for background.
    */
   const paintTile = (tile: HTMLElement, field: 'text' | 'bg', preset: ColorPreset | null): void => {
-    const ink = preset?.text ?? 'var(--blok-text-primary)';
+    const ink = preset?.text ?? 'var(--blok-text)';
     const style = tile.style;
 
     tile.setAttribute('aria-hidden', 'true');
@@ -275,7 +275,7 @@ export function createColorPicker(options: ColorPickerOptions): ColorPickerHandl
     if (field === 'text') {
       tile.classList.add(TILE_LETTER_CLASS);
       style.color = ink;
-      style.backgroundColor = 'var(--blok-popover-bg)';
+      style.backgroundColor = 'var(--blok-popover-fill)';
       style.boxShadow = 'inset 0 0 0 1px var(--blok-gray-line-overlay)';
 
       return;
@@ -289,7 +289,7 @@ export function createColorPicker(options: ColorPickerOptions): ColorPickerHandl
   const recentSectionHost = document.createElement('div');
 
   // Desktop: a line 9 under the recents opens the labeled columns (menu gap rule 5).
-  recentSectionHost.className = "col-span-2 not-mobile:after:block not-mobile:after:h-px not-mobile:after:mx-2 not-mobile:after:mt-(--blok-menu-group-line) not-mobile:after:bg-popover-border/60 not-mobile:after:content-['']";
+  recentSectionHost.className = "col-span-2 not-mobile:after:block not-mobile:after:h-px not-mobile:after:mx-2 not-mobile:after:mt-(--blok-menu-group-line) not-mobile:after:bg-line-soft-overlay not-mobile:after:content-['']";
 
   /**
    * Render (or clear) the "Recently used" section from localStorage. Entries

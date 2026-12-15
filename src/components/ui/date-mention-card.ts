@@ -10,10 +10,10 @@ const SHOW_DELAY = 400;
 
 const CARD_CLASSES = twJoin(
   'fixed z-overlay top-0 left-0 flex items-center gap-1 whitespace-nowrap',
-  'bg-popover-bg rounded-(--blok-radius-surface) text-[12px] leading-[18px] text-text-secondary',
+  'bg-popover-fill rounded-(--blok-radius-surface) text-[12px] leading-[18px] text-text-soft',
   // A ring in the shadow, not a border, as Notion draws it: the card stays 26px tall.
-  'shadow-(--blok-popover-box-shadow)',
-  '[&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-text-primary',
+  'shadow-(--blok-shadow-outline-lg)',
+  '[&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-icon',
   'mobile:hidden'
 );
 

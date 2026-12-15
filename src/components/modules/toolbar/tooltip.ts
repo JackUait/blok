@@ -26,7 +26,7 @@ export const TOOLTIP_MUTED_INK = 'var(--blok-text-on-accent-soft)';
  */
 const applyHighlight = (span: HTMLElement): void => {
   // eslint-disable-next-line no-param-reassign -- intentional styling helper
-  span.style.color = 'var(--blok-tooltip-font)';
+  span.style.color = 'var(--blok-text-on-accent)';
   // eslint-disable-next-line no-param-reassign -- intentional styling helper
   span.style.fontWeight = '500';
 };

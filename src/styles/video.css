@@ -36,8 +36,8 @@
 }
 [data-blok-tool="video"][data-selected="true"] .blok-video-media {
   box-shadow:
-    0 0 0 2px var(--blok-color-accent),
-    0 0 0 4px color-mix(in srgb, var(--blok-color-accent) 20%, transparent);
+    0 0 0 2px var(--blok-blue-line-accent),
+    0 0 0 4px color-mix(in srgb, var(--blok-blue-line-accent) 20%, transparent);
 }
 /* the frame's clip and the video's own layer are drawn apart, so a stage fill
    on the frame would leak a dark rim around the curve; the video carries it */
@@ -46,7 +46,7 @@
   width: 100%;
   height: auto;
   border-radius: inherit;
-  background: var(--blok-video-stage);
+  background: var(--blok-fill-stage);
   outline: none;
 }
 /* A video at rest says it can be clicked. While it plays the cursor stays plain,
@@ -54,7 +54,6 @@
 [data-blok-tool="video"] .blok-video-inner:not([data-playing="true"]) .blok-video-media video {
   cursor: pointer;
 }
-
 
 /* ----- caption -----
    Notion: the caption's line starts 5.95px under the frame and ends 22.255px above the
@@ -74,14 +73,14 @@
   display: block;
   margin-top: var(--_blok-video-caption-over);
   font-size: var(--blok-video-caption-font-size, 13.5px);
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
   line-height: 1.5;
   outline: none;
   min-height: 1em;
 }
 [data-blok-tool="video"] .blok-video-caption[contenteditable="true"]:empty::before {
   content: attr(data-placeholder);
-  color: var(--blok-text-tertiary);
+  color: var(--blok-text-off-overlay);
 }
 [data-blok-tool="video"][data-caption="off"] .blok-video-caption-row,
 [data-blok-tool="video"][data-caption="off"] .blok-video-caption { display: none; }
@@ -107,7 +106,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--blok-video-stage);
+  background: var(--blok-fill-stage);
   /* Beat the inline width:N% a resized player carries — otherwise a clip scaled
      down in the page would only fill a fraction of the screen in fullscreen. */
   width: 100% !important;
@@ -130,8 +129,8 @@
   position: absolute;
   top: 0; left: 0; right: 0;
   padding: var(--blok-space-4) var(--blok-space-5) var(--blok-space-6);
-  background: linear-gradient(to bottom, var(--blok-video-scrim-strong) 0%, var(--blok-video-scrim-mid) 55%, transparent 100%);
-  color: var(--blok-video-control-fg);
+  background: linear-gradient(to bottom, var(--blok-popup-overlay-fill) 0%, rgb(from var(--blok-popup-overlay-fill) r g b / 0.2) 55%, transparent 100%);
+  color: var(--blok-text);
   font-size: 18px;
   font-weight: 600;
   line-height: 1.3;
@@ -173,8 +172,8 @@
   );
   width: 6px;
   height: var(--blok-video-handle-h);
-  background: var(--blok-handle-bg-default);
-  border: 1px solid var(--blok-handle-fg-default);
+  background: var(--blok-embed-block-resizer-inner-bg);
+  border: 1px solid var(--blok-icon-on-accent);
   border-radius: var(--blok-radius-pill);
   cursor: ew-resize;
   opacity: 0;
@@ -200,11 +199,11 @@
   opacity: 1;
 }
 [data-blok-tool="video"] [data-role="resize-handle"]:hover {
-  background: var(--blok-handle-bg-hover);
+  background: rgb(from var(--blok-embed-block-resizer-inner-bg) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult))));
   transform: translateY(-50%) scale(1.15);
 }
 [data-blok-tool="video"] [data-role="resize-handle"]:active {
-  background: var(--blok-handle-bg-active);
+  background: rgb(from var(--blok-embed-block-resizer-inner-bg) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
   transform: translateY(-50%) scale(1.15);
   transition-duration: 0s;
 }
@@ -215,7 +214,6 @@
    top that holds the way out. The screen stays dark in both themes, like a
    real one, and the card is the player's own dark glass, like the gear menu. */
 [data-blok-tool="video"] .blok-video-error-state {
-  --blok-video-error-ink: var(--blok-color-danger);
   position: relative;
   isolation: isolate;
   display: inline-grid;
@@ -224,7 +222,7 @@
   max-width: 100%;
   vertical-align: top;
   border-radius: var(--blok-radius-player);
-  background: var(--blok-video-stage);
+  background: var(--blok-fill-stage);
   font-family: var(--blok-font-family, var(--blok-font-sans));
   text-align: start;
 }
@@ -262,9 +260,9 @@
   inset: 0;
   background: radial-gradient(
     ellipse at center,
-    var(--blok-video-error-shade) 0%,
-    color-mix(in srgb, var(--blok-video-error-shade) 50%, transparent) 60%,
-    var(--blok-video-error-vignette) 100%
+    rgb(from var(--blok-popup-overlay-fill) r g b / 0.42) 0%,
+    color-mix(in srgb, rgb(from var(--blok-popup-overlay-fill) r g b / 0.42) 50%, transparent) 60%,
+    rgb(from var(--blok-popup-overlay-fill) r g b / 0.7) 100%
   );
 }
 [data-blok-tool="video"] .blok-video-error-state__card {
@@ -279,13 +277,13 @@
   max-width: min(22rem, calc(100% - 2 * var(--blok-space-4)));
   margin: var(--blok-space-4);
   padding: var(--blok-space-4);
-  border: var(--blok-border-width-hairline) solid var(--blok-video-menu-border);
+  border: var(--blok-border-width-hairline) solid var(--blok-line-overlay);
   border-radius: var(--blok-radius-surface);
-  background: color-mix(in srgb, var(--blok-video-menu-bg) 62%, transparent);
-  color: var(--blok-video-control-fg);
+  background: color-mix(in srgb, var(--blok-fill-page) 62%, transparent);
+  color: var(--blok-text);
   -webkit-backdrop-filter: blur(18px) saturate(1.4);
   backdrop-filter: blur(18px) saturate(1.4);
-  box-shadow: var(--blok-video-error-card-shadow);
+  box-shadow: var(--blok-shadow-base-lg);
   animation: blok-video-rise var(--blok-duration-slow) var(--blok-ease-popover) both;
 }
 /* a red "on air" dot that keeps pinging for a signal that never comes */
@@ -293,7 +291,7 @@
   width: 8px;
   height: 8px;
   border-radius: var(--blok-radius-pill);
-  background: var(--blok-video-error-ink);
+  background: var(--blok-red-icon-accent);
   /* centred on the message's first line: half its 1.45 line box, minus half the dot */
   margin-block-start: calc(14px * 1.45 / 2 - 4px);
   animation: blok-video-ping 1.6s ease-out infinite;
@@ -314,7 +312,7 @@
   margin: 0;
   font-size: 13px;
   line-height: 1.45;
-  color: color-mix(in srgb, var(--blok-video-control-fg) 68%, transparent);
+  color: color-mix(in srgb, var(--blok-text-soft) 68%, transparent);
   text-wrap: pretty;
 }
 [data-blok-tool="video"] .blok-video-error-state__actions {
@@ -331,9 +329,9 @@
   gap: var(--blok-space-1-5);
   padding: var(--blok-space-1-5) var(--blok-space-3);
   border-radius: var(--blok-radius-control);
-  border: 1px solid var(--blok-video-track);
+  border: 1px solid var(--blok-line);
   background: transparent;
-  color: var(--blok-video-control-fg);
+  color: var(--blok-text);
   font-size: 12.5px;
   font-weight: 600;
   font-family: inherit;
@@ -343,8 +341,8 @@
 /* the way out wears the player's white ink */
 [data-blok-tool="video"] .blok-video-error-state__upload {
   border-color: transparent;
-  background: var(--blok-video-control-fg);
-  color: var(--blok-video-stage);
+  background: var(--blok-icon);
+  color: var(--blok-fill-page);
 }
 [data-blok-tool="video"] .blok-video-error-state__upload svg {
   width: 16px;
@@ -354,20 +352,20 @@
 [data-blok-tool="video"] .blok-video-error-state__upload:hover { transform: translateY(-1px); }
 [data-blok-tool="video"] .blok-video-error-state__upload:active { transform: scale(0.97); }
 [data-blok-tool="video"] .blok-video-retry:hover {
-  background: var(--blok-video-control-bg-hover);
-  border-color: var(--blok-video-buffered);
+  background: var(--blok-line-overlay);
+  border-color: var(--blok-line-strong-overlay);
 }
 :where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="video"] :where([data-blok-focus-mark]):focus-visible:not(:not(.blok-video-error-state__upload)),
 :where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="video"] :where([data-blok-focus-mark]):focus-visible:not(:not(.blok-video-retry)) {
   outline: none;
-  box-shadow: 0 0 0 2px var(--blok-focus-ring);
+  box-shadow: 0 0 0 2px var(--blok-blue-line-focus);
 }
 @keyframes blok-video-rise {
   from { opacity: 0; transform: translateY(8px) scale(0.98); }
   to   { opacity: 1; transform: none; }
 }
 @keyframes blok-video-ping {
-  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--blok-video-error-ink) 55%, transparent); }
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--blok-red-icon-accent) 55%, transparent); }
   100% { box-shadow: 0 0 0 7px transparent; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -415,9 +413,9 @@
   width: 48px; height: 48px;
   display: grid; place-items: center;
   border-radius: var(--blok-radius-pill);
-  background: var(--blok-popover-bg);
-  color: var(--blok-block-menu-label);
-  box-shadow: var(--blok-video-paper-shadow);
+  background: var(--blok-popover-fill);
+  color: var(--blok-text);
+  box-shadow: var(--blok-shadow-outline-lg);
   opacity: 0;
   transform: translate(-50%, -50%) scale(0.7);
   pointer-events: none;
@@ -441,9 +439,9 @@
   gap: var(--blok-space-1);
   padding: var(--blok-space-1) var(--blok-space-2-5);
   border-radius: var(--blok-radius-pill);
-  color: var(--blok-video-burst-fg);
-  background: var(--blok-video-burst-bg);
-  box-shadow: var(--blok-video-burst-shadow);
+  color: var(--blok-text);
+  background: var(--blok-popup-overlay-fill);
+  box-shadow: var(--blok-shadow-base-md);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   font-size: 12px;
@@ -502,9 +500,9 @@
   gap: var(--blok-space-1);
   padding: var(--blok-space-1-5) var(--blok-space-3);
   border-radius: var(--blok-radius-pill);
-  color: var(--blok-video-burst-fg);
-  background: var(--blok-video-burst-bg);
-  box-shadow: var(--blok-video-burst-shadow);
+  color: var(--blok-text);
+  background: var(--blok-popup-overlay-fill);
+  box-shadow: var(--blok-shadow-base-md);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   font-size: 12px;
@@ -550,10 +548,9 @@
   padding: var(--blok-space-1);
   /* 36px tall at rest: a large part, so 10, and its 28px buttons 4px in get 10 − 4. */
   border-radius: var(--blok-radius-control-lg);
-  background: var(--blok-popover-bg);
-  box-shadow: var(--blok-video-paper-shadow);
+  background: var(--blok-popover-fill);
+  box-shadow: var(--blok-shadow-outline-lg);
   /* Ink knobs on the bar cast no shadow. The card keeps it for the switch's knob. */
-  --blok-video-thumb-shadow: none;
   --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-control-lg) - var(--blok-space-1)));
   pointer-events: auto;
   opacity: 0;
@@ -564,25 +561,11 @@
   transition: opacity 180ms ease, transform 420ms var(--blok-ease-popover);
 }
 [data-blok-tool="video"] .blok-video-controls__bar .blok-video-controls__seek-wrap { margin-inline: 0 var(--blok-space-0-5); }
-/* Paper: the bar, the capsule's parts and the settings draw in the menu ink.
-   Parts over the picture (flashes, the error card) keep the glass tokens. */
-[data-blok-tool="video"] .blok-video-controls__bar,
-[data-blok-tool="video"] .blok-video-controls__menu {
-  --blok-video-control-fg: var(--blok-block-menu-label);
-  --blok-video-control-bg-hover: var(--blok-item-hover-bg);
-  --blok-video-control-bg-active: var(--blok-item-hover-bg);
-  --blok-video-time-fg: var(--blok-block-menu-hint);
-  --blok-video-accent: var(--blok-block-menu-label);
-  --blok-video-thumb: var(--blok-block-menu-label);
-  --blok-video-track: color-mix(in srgb, var(--blok-block-menu-label) 16%, transparent);
-  --blok-video-volume-track: color-mix(in srgb, var(--blok-block-menu-label) 16%, transparent);
-  --blok-video-buffered: color-mix(in srgb, var(--blok-block-menu-label) 28%, transparent);
-}
 /* The time bubble rises from the bar, so it is the same card. */
 [data-blok-tool="video"] .blok-video-inner:not([data-capsule]) .blok-video-controls__seek-tooltip {
-  background: var(--blok-popover-bg);
-  color: var(--blok-block-menu-label);
-  box-shadow: var(--blok-video-paper-menu-shadow);
+  background: var(--blok-popover-fill);
+  color: var(--blok-text);
+  box-shadow: var(--blok-shadow-outline-lg);
 }
 /* a resting player shows only the picture; the island comes up on hover, on
    keyboard focus, and stays while the gear menu is open. Before the first play,
@@ -609,21 +592,21 @@
   flex-shrink: 0;
   width: 28px; height: 28px;
   display: grid; place-items: center;
-  color: var(--blok-video-control-fg);
+  color: var(--blok-icon);
   background: transparent;
   border: 0;
   border-radius: var(--blok-radius-inner, var(--blok-radius-pill));
   cursor: pointer;
   transition: background 120ms ease, transform 120ms ease;
 }
-[data-blok-tool="video"] .blok-video-controls__btn:hover { background: var(--blok-video-control-bg-hover); }
+[data-blok-tool="video"] .blok-video-controls__btn:hover { background: var(--blok-fill-hover-overlay); }
 [data-blok-tool="video"] .blok-video-controls__btn:active { transform: scale(0.92); }
 [data-blok-tool="video"] .blok-video-controls__btn svg { width: 20px; height: 20px; }
 
 [data-blok-tool="video"] .blok-video-controls__time {
   flex-shrink: 0;
   padding-inline: var(--blok-space-0-5) var(--blok-space-1-5);
-  color: var(--blok-video-time-fg);
+  color: var(--blok-text-soft);
   font-size: 12px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
@@ -649,7 +632,7 @@
   transform: translateY(-50%);
   height: 4px;
   border-radius: var(--blok-radius-pill);
-  background: var(--blok-video-track);
+  background: var(--blok-line-strong-overlay);
   transition: height 120ms ease;
 }
 /* buffered-ahead fill */
@@ -661,7 +644,7 @@
   width: var(--blok-buffered-pct, 0%);
   height: 4px;
   border-radius: var(--blok-radius-pill);
-  background: var(--blok-video-buffered);
+  background: var(--blok-icon-faint);
   pointer-events: none;
   transition: height 120ms ease;
 }
@@ -676,7 +659,7 @@
   appearance: none;
   background: linear-gradient(
     to right,
-    var(--blok-video-accent) var(--blok-seek-pct),
+    var(--blok-icon) var(--blok-seek-pct),
     transparent var(--blok-seek-pct)
   );
   border-radius: var(--blok-radius-pill);
@@ -700,9 +683,9 @@
   gap: var(--blok-space-1);
   padding: var(--blok-space-1);
   border-radius: var(--blok-radius-surface);
-  background: var(--blok-video-burst-bg);
-  color: var(--blok-video-burst-fg);
-  box-shadow: var(--blok-video-burst-shadow);
+  background: var(--blok-popup-overlay-fill);
+  color: var(--blok-text);
+  box-shadow: var(--blok-shadow-base-md);
   font-size: 11px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
@@ -718,7 +701,7 @@
   width: 160px;
   height: auto;
   border-radius: var(--blok-radius-control-lg);
-  background: var(--blok-video-stage);
+  background: var(--blok-fill-stage);
 }
 [data-blok-tool="video"] .blok-video-controls__seek-thumb[data-ready="true"] { display: block; }
 /* the hidden source video that frames are grabbed from */
@@ -734,8 +717,8 @@
   appearance: none;
   width: 13px; height: 13px;
   border-radius: var(--blok-radius-pill);
-  background: var(--blok-video-thumb);
-  box-shadow: var(--blok-video-thumb-shadow);
+  background: var(--blok-icon);
+  box-shadow: none;
   transform: scale(0);
   transition: transform 120ms ease;
 }
@@ -748,11 +731,11 @@
   width: 13px; height: 13px;
   border: 0;
   border-radius: var(--blok-radius-pill);
-  background: var(--blok-video-thumb);
-  box-shadow: var(--blok-video-thumb-shadow);
+  background: var(--blok-icon);
+  box-shadow: none;
 }
 :where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="video"] :where([data-blok-focus-mark]):focus-visible:not(:not(.blok-video-controls__seek)) {
-  box-shadow: 0 0 0 3px var(--blok-video-focus-ring);
+  box-shadow: 0 0 0 3px var(--blok-blue-line-focus);
 }
 
 /* volume — slider reveals on hover of the cluster */
@@ -770,10 +753,10 @@
   appearance: none;
   background: linear-gradient(
     to right,
-    var(--blok-video-accent) var(--blok-vol-pct),
-    var(--blok-video-volume-track) var(--blok-vol-pct)
+    var(--blok-icon) var(--blok-vol-pct),
+    var(--blok-line-strong-overlay) var(--blok-vol-pct)
   );
-  box-shadow: var(--blok-video-thumb-shadow);
+  box-shadow: none;
   border-radius: var(--blok-radius-pill);
   opacity: 0;
   cursor: pointer;
@@ -789,15 +772,15 @@
   appearance: none;
   width: 11px; height: 11px;
   border-radius: var(--blok-radius-pill);
-  background: var(--blok-video-thumb);
-  box-shadow: var(--blok-video-thumb-shadow);
+  background: var(--blok-icon);
+  box-shadow: none;
 }
 [data-blok-tool="video"] .blok-video-controls__volume::-moz-range-thumb {
   width: 11px; height: 11px;
   border: 0;
   border-radius: var(--blok-radius-pill);
-  background: var(--blok-video-thumb);
-  box-shadow: var(--blok-video-thumb-shadow);
+  background: var(--blok-icon);
+  box-shadow: none;
 }
 /* mute glyph pops when the user flips audible↔muted */
 @keyframes blok-video-mute-pop {
@@ -860,15 +843,15 @@
   cursor: pointer;
   transition: background 120ms ease, transform 120ms ease;
 }
-[data-blok-tool="video"] .blok-video-controls__menu-row:hover { background: var(--blok-video-control-bg-hover); }
+[data-blok-tool="video"] .blok-video-controls__menu-row:hover { background: var(--blok-fill-hover-overlay); }
 [data-blok-tool="video"] .blok-video-controls__menu-row:hover .blok-video-controls__menu-icon {
-  color: var(--blok-video-control-fg);
+  color: var(--blok-icon);
 }
 [data-blok-tool="video"] .blok-video-controls__menu-row:active { transform: scale(0.985); }
 :where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="video"] :where([data-blok-focus-mark]):focus-visible:not(:not(.blok-video-controls__menu-row)) {
   outline: none;
-  background: var(--blok-video-control-bg-hover);
-  box-shadow: inset 0 0 0 1.5px var(--blok-video-focus-ring);
+  background: var(--blok-fill-hover-overlay);
+  box-shadow: inset 0 0 0 1.5px var(--blok-blue-line-focus);
 }
 [data-blok-tool="video"] .blok-video-controls__menu-icon {
   display: grid;
@@ -876,7 +859,7 @@
   flex-shrink: 0;
   width: 18px;
   height: 18px;
-  color: var(--blok-video-menu-icon);
+  color: var(--blok-icon);
   transition: color 120ms ease;
 }
 [data-blok-tool="video"] .blok-video-controls__menu-icon svg { width: 20px; height: 20px; }
@@ -887,13 +870,13 @@
 }
 [data-blok-tool="video"] .blok-video-controls__menu-value {
   flex-shrink: 0;
-  color: var(--blok-video-menu-value-fg);
+  color: var(--blok-text-faint);
   font-variant-numeric: tabular-nums;
 }
 [data-blok-tool="video"] .blok-video-controls__menu-divider {
   height: 1px;
   margin: var(--blok-space-1-5) var(--blok-space-2-5);
-  background: var(--blok-video-menu-border);
+  background: var(--blok-line-soft-overlay);
 }
 
 /* Loop switch: the base shape. The card paints it with the shared switch colours. */
@@ -903,7 +886,7 @@
   width: 32px;
   height: 20px;
   border-radius: var(--blok-radius-pill);
-  background: var(--blok-video-track);
+  background: var(--blok-switcher-toggle-desktop-track-bg);
   transition: background 200ms ease;
 }
 [data-blok-tool="video"] .blok-video-controls__switch::after {
@@ -914,15 +897,15 @@
   width: 16px;
   height: 16px;
   border-radius: inherit;
-  background: var(--blok-video-thumb);
-  box-shadow: var(--blok-video-thumb-shadow);
+  background: var(--blok-white-button-fill);
+  box-shadow: var(--blok-shadow-base-sm);
   transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1), background 200ms ease;
 }
 [data-blok-tool="video"] .blok-video-controls__menu-row[aria-checked="true"] .blok-video-controls__switch {
-  background: var(--blok-video-accent);
+  background: var(--blok-blue-fill-switch);
 }
 [data-blok-tool="video"] .blok-video-controls__menu-row[aria-checked="true"] .blok-video-controls__switch::after {
-  background: var(--blok-video-stage);
+  background: var(--blok-white-button-fill);
   /* The knob travels in the reading direction. */
   transform: translateX(calc(12px * var(--_blok-inline-sign, 1)));
 }
@@ -950,7 +933,7 @@
 [data-blok-tool="video"] .blok-video-controls__peg-wire {
   position: relative;
   height: 28px;
-  color: var(--blok-block-menu-label);
+  color: var(--blok-icon);
   cursor: pointer;
   touch-action: none;
   user-select: none;
@@ -981,7 +964,7 @@
   height: 9.5px;
   border: 1.5px solid color-mix(in srgb, currentColor 28%, transparent);
   border-radius: var(--blok-radius-pill);
-  background: var(--blok-popover-bg);
+  background: var(--blok-popover-fill);
   translate: -50% -50%;
   pointer-events: none;
 }
@@ -995,7 +978,7 @@
   height: 14px;
   border-radius: var(--blok-radius-pill);
   background: currentColor;
-  box-shadow: 0 0 0 var(--blok-space-0-5) var(--blok-popover-bg);
+  box-shadow: 0 0 0 var(--blok-space-0-5) var(--blok-popover-fill);
   translate: -50% -50%;
   pointer-events: none;
 }
@@ -1025,7 +1008,7 @@
 }
 [data-blok-tool="video"] .blok-video-controls__peg-slider:focus-visible { outline: none; }
 :where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="video"] .blok-video-controls__peg-slider:focus-visible ~ .blok-video-controls__peg-bead {
-  box-shadow: 0 0 0 var(--blok-space-0-5) var(--blok-popover-bg), 0 0 0 var(--blok-space-1) var(--blok-video-focus-ring);
+  box-shadow: 0 0 0 var(--blok-space-0-5) var(--blok-popover-fill), 0 0 0 var(--blok-space-1) var(--blok-blue-line-focus);
 }
 
 /* Presets: one button under each peg. They set a value and nothing else, so there is
@@ -1048,7 +1031,7 @@
   border: 0;
   border-radius: var(--blok-radius-control);
   background: transparent;
-  color: var(--blok-video-menu-value-fg);
+  color: var(--blok-text-faint);
   font-size: 11.5px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
@@ -1057,14 +1040,14 @@
   transition: background 140ms ease, color 140ms ease, transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 160ms ease;
 }
 [data-blok-tool="video"] .blok-video-controls__speed-preset:hover {
-  background: var(--blok-video-control-bg-hover);
-  color: var(--blok-video-control-fg);
+  background: var(--blok-fill-hover-overlay);
+  color: var(--blok-text);
 }
 [data-blok-tool="video"] .blok-video-controls__speed-preset:active { transform: translateX(-50%) scale(0.92); }
 :where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="video"] :where([data-blok-focus-mark]):focus-visible:not(:not(.blok-video-controls__speed-preset)) {
   outline: none;
-  color: var(--blok-video-control-fg);
-  box-shadow: inset 0 0 0 1.5px var(--blok-video-focus-ring);
+  color: var(--blok-text);
+  box-shadow: inset 0 0 0 1.5px var(--blok-blue-line-focus);
 }
 
 /* ===== the floating card on paper =====
@@ -1074,9 +1057,9 @@
   padding: var(--blok-space-2-5);
   border: 0;
   border-radius: var(--blok-radius-surface);
-  background: var(--blok-popover-bg);
-  box-shadow: var(--blok-video-paper-menu-shadow);
-  color: var(--blok-block-menu-label);
+  background: var(--blok-popover-fill);
+  box-shadow: var(--blok-shadow-outline-lg);
+  color: var(--blok-text);
   font-size: 14px;
   font-weight: 400;
 }
@@ -1112,7 +1095,7 @@
 [data-blok-tool="video"] .blok-video-inner > .blok-video-controls__menu .blok-video-controls__menu-row:hover .blok-video-controls__menu-icon {
   /* The drawing starts 3px inside its box: pulled out, its ink starts where the row's text column does. */
   margin-inline-start: calc(-1 * var(--blok-space-0-75));
-  color: var(--blok-block-menu-hint);
+  color: var(--blok-icon-soft);
 }
 /* A 20px drawing in an 18px box, flush with the box's start. */
 [data-blok-tool="video"] .blok-video-inner > .blok-video-controls__menu .blok-video-controls__menu-icon svg {
@@ -1120,25 +1103,25 @@
   margin: calc(-1 * var(--blok-space-0-25));
   margin-inline: 0 calc(-1 * var(--blok-space-0-5));
 }
-[data-blok-tool="video"] .blok-video-inner > .blok-video-controls__menu .blok-video-controls__menu-value { color: var(--blok-block-menu-hint); }
+[data-blok-tool="video"] .blok-video-inner > .blok-video-controls__menu .blok-video-controls__menu-value { color: var(--blok-text-faint); }
 [data-blok-tool="video"] .blok-video-inner > .blok-video-controls__menu .blok-video-controls__menu-divider {
   margin: var(--blok-space-1-5) calc(-1 * var(--blok-space-2-5));
-  background: var(--blok-popover-border);
+  background: var(--blok-line-soft-overlay);
 }
 /* The shared switch: blue when on. */
 [data-blok-tool="video"] .blok-video-inner > .blok-video-controls__menu .blok-video-controls__switch {
-  background: var(--blok-toggle-off-bg);
+  background: var(--blok-switcher-toggle-desktop-track-bg);
   transition: background 140ms ease;
 }
 [data-blok-tool="video"] .blok-video-inner > .blok-video-controls__menu .blok-video-controls__switch::after {
-  background: var(--blok-video-island-play-bg);
+  background: var(--blok-white-button-fill);
   transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 [data-blok-tool="video"] .blok-video-inner > .blok-video-controls__menu .blok-video-controls__menu-row[aria-checked="true"] .blok-video-controls__switch {
-  background: var(--blok-toggle-on-bg);
+  background: var(--blok-blue-fill-switch);
 }
 [data-blok-tool="video"] .blok-video-inner > .blok-video-controls__menu .blok-video-controls__menu-row[aria-checked="true"] .blok-video-controls__switch::after {
-  background: var(--blok-toggle-thumb-on-bg);
+  background: var(--blok-white-button-fill);
 }
 /* The scale under the wire: plain numbers that set a speed. */
 [data-blok-tool="video"] .blok-video-inner > .blok-video-controls__menu .blok-video-controls__speed-presets {
@@ -1151,7 +1134,7 @@
   height: 16px;
   padding: 0 var(--blok-space-1);
   border-radius: var(--blok-radius-control-sm);
-  color: var(--blok-block-menu-hint);
+  color: var(--blok-text-faint);
   font-size: 12px;
   font-weight: 400;
   line-height: 16px;
@@ -1159,7 +1142,7 @@
 }
 [data-blok-tool="video"] .blok-video-inner > .blok-video-controls__menu .blok-video-controls__speed-preset:hover {
   background: transparent;
-  color: var(--blok-block-menu-label);
+  color: var(--blok-text);
 }
 [data-blok-tool="video"] .blok-video-inner > .blok-video-controls__menu .blok-video-controls__speed-preset:active { transform: translateX(-50%); }
 
@@ -1167,8 +1150,8 @@
 [data-blok-tool="video"] .blok-video-controls__btn[data-action="gear"][aria-expanded="true"],
 [data-blok-tool="video"] .blok-video-controls__btn[data-action="theater"][aria-pressed="true"],
 [data-blok-tool="video"] .blok-video-controls__btn[data-action="picture-in-picture"][aria-pressed="true"] {
-  background: var(--blok-video-control-bg-active);
-  color: var(--blok-video-accent);
+  background: var(--blok-fill-strong-overlay);
+  color: var(--blok-icon);
 }
 /* The gear turns one tooth along while its menu is open. It has six teeth, so 60°
    lands on the same drawing. */
@@ -1206,8 +1189,8 @@
   overflow: visible;
   z-index: 2147483000;
   box-shadow:
-    0 0 0 100vmax var(--blok-video-theater-scrim),
-    var(--blok-video-theater-shadow);
+    0 0 0 100vmax var(--blok-modal-underlay-fill),
+    var(--blok-shadow-base-scrim);
   transform-origin: center;
 }
 /* Popover-less fallback (no top layer): the card can't FLIP from its inline slot,
@@ -1218,10 +1201,10 @@
 /* Promoted (top layer): the JS FLIP morphs the card from its inline rect into the
    centre, so no keyframe here — only shed the scrim fallback shadow. */
 [data-blok-tool="video"] .blok-video-inner[data-theater="true"]:popover-open {
-  box-shadow: var(--blok-video-theater-shadow);
+  box-shadow: var(--blok-shadow-base-scrim);
 }
 [data-blok-tool="video"] .blok-video-inner[data-theater="true"]:popover-open::backdrop {
-  background: var(--blok-video-theater-scrim);
+  background: var(--blok-modal-underlay-fill);
   -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
   opacity: 1;
@@ -1285,9 +1268,9 @@
   place-items: center;
   border: 0;
   border-radius: var(--blok-radius-pill);
-  background: var(--blok-popover-bg);
-  color: var(--blok-block-menu-label);
-  box-shadow: var(--blok-video-paper-shadow);
+  background: var(--blok-popover-fill);
+  color: var(--blok-icon);
+  box-shadow: var(--blok-shadow-outline-lg);
   cursor: pointer;
   pointer-events: auto;
   transition:
@@ -1308,9 +1291,9 @@
    grows back on pause; controls.ts hides it when the 200ms exit is over. */
 [data-blok-tool="video"] .blok-video-inner:not([data-capsule]) .blok-video-controls__center {
   width: 56px; height: 56px;
-  background: var(--blok-popover-bg);
-  color: var(--blok-block-menu-label);
-  box-shadow: var(--blok-video-paper-shadow);
+  background: var(--blok-popover-fill);
+  color: var(--blok-icon);
+  box-shadow: var(--blok-shadow-outline-lg);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   transition:
@@ -1352,8 +1335,8 @@
   width: 38px; height: 38px;
   margin: auto;
   border-radius: 50%;
-  border: 3px solid var(--blok-video-track);
-  border-top-color: var(--blok-video-control-fg);
+  border: 3px solid var(--blok-line);
+  border-top-color: var(--blok-icon);
   opacity: 0;
   pointer-events: none;
 }
@@ -1380,7 +1363,7 @@
 :where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="video"] :where([data-blok-focus-mark]):focus-visible:not(:not(.blok-video-controls__center)),
 :where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="video"] :where([data-blok-focus-mark]):focus-visible:not(:not(.blok-video-controls__time)) {
   outline: none;
-  box-shadow: 0 0 0 2px var(--blok-video-focus-ring);
+  box-shadow: 0 0 0 2px var(--blok-blue-line-focus);
 }
 
 /* right-click menu (read-only): a Blok menu card on the menu geometry tokens.
@@ -1397,9 +1380,9 @@
   overflow: hidden;
   border-radius: var(--blok-radius-surface);
   --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-menu-plate-inset)));
-  background: var(--blok-popover-bg);
-  box-shadow: var(--blok-video-paper-menu-shadow);
-  color: var(--blok-block-menu-label);
+  background: var(--blok-popover-fill);
+  box-shadow: var(--blok-shadow-outline-lg);
+  color: var(--blok-text);
   font-size: 14px;
   line-height: 20px;
   font-weight: 400;
@@ -1425,11 +1408,11 @@
   cursor: pointer;
 }
 [data-blok-tool="video"] .blok-video-controls__ctx-item + .blok-video-controls__ctx-item { margin-top: var(--blok-menu-row-gap); }
-[data-blok-tool="video"] .blok-video-controls__ctx-item:hover { background: var(--blok-item-hover-bg); }
+[data-blok-tool="video"] .blok-video-controls__ctx-item:hover { background: var(--blok-fill-hover-overlay); }
 :where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="video"] :where([data-blok-focus-mark]):focus-visible:not(:not(.blok-video-controls__ctx-item)) {
   outline: none;
-  background: var(--blok-item-hover-bg);
-  box-shadow: inset 0 0 0 2px var(--blok-focus-ring);
+  background: var(--blok-fill-hover-overlay);
+  box-shadow: inset 0 0 0 2px var(--blok-blue-line-focus);
 }
 [data-blok-tool="video"] .blok-video-controls__ctx-icon,
 [data-blok-tool="video"] .blok-video-controls__ctx-chevron {
@@ -1438,7 +1421,7 @@
   flex-shrink: 0;
   width: var(--blok-menu-icon-box);
   height: var(--blok-menu-icon-box);
-  color: var(--blok-block-menu-label);
+  color: var(--blok-icon);
 }
 [data-blok-tool="video"] .blok-video-controls__ctx-icon svg { width: 20px; height: 20px; display: block; }
 [data-blok-tool="video"] .blok-video-controls__ctx-chevron svg { width: 16px; height: 16px; display: block; }
@@ -1454,7 +1437,7 @@
 [data-blok-tool="video"] .blok-video-controls__ctx-divider {
   height: 1px;
   margin: var(--blok-menu-line-clear) var(--blok-menu-edge);
-  background: var(--blok-popover-border);
+  background: var(--blok-line-soft-overlay);
 }
 /* Loop's switch: the shared switch colours, a 12px knob that travels 10px. */
 [data-blok-tool="video"] .blok-video-controls__ctx-switch {
@@ -1463,7 +1446,7 @@
   width: 26px;
   height: 16px;
   border-radius: var(--blok-radius-pill);
-  background: var(--blok-toggle-off-bg);
+  background: var(--blok-switcher-toggle-desktop-track-bg);
   transition: background 140ms ease;
 }
 [data-blok-tool="video"] .blok-video-controls__ctx-switch::after {
@@ -1474,13 +1457,13 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: var(--blok-video-island-play-bg);
-  box-shadow: var(--blok-video-thumb-shadow);
+  background: var(--blok-white-button-fill);
+  box-shadow: var(--blok-shadow-base-sm);
   transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-[data-blok-tool="video"] .blok-video-controls__ctx-item[aria-checked="true"] .blok-video-controls__ctx-switch { background: var(--blok-toggle-on-bg); }
+[data-blok-tool="video"] .blok-video-controls__ctx-item[aria-checked="true"] .blok-video-controls__ctx-switch { background: var(--blok-blue-fill-switch); }
 [data-blok-tool="video"] .blok-video-controls__ctx-item[aria-checked="true"] .blok-video-controls__ctx-switch::after {
-  background: var(--blok-toggle-thumb-on-bg);
+  background: var(--blok-white-button-fill);
   transform: translateX(calc(10px * var(--_blok-inline-sign, 1)));
 }
 /* Statistics: names in hint ink, values in figures that keep their width. */
@@ -1496,7 +1479,7 @@
   min-width: 0;
   overflow-x: clip;
   text-overflow: ellipsis;
-  color: var(--blok-block-menu-hint);
+  color: var(--blok-text-faint);
   white-space: nowrap;
 }
 [data-blok-tool="video"] .blok-video-controls__ctx-stat-value { flex-shrink: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -1519,8 +1502,8 @@
   left: var(--blok-space-3);
   padding: var(--blok-space-2) var(--blok-space-2-5);
   border-radius: var(--blok-radius-surface);
-  background: var(--blok-video-burst-bg);
-  color: var(--blok-video-control-fg);
+  background: var(--blok-popup-overlay-fill);
+  color: var(--blok-text);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
   line-height: 1.5;
@@ -1556,9 +1539,9 @@
   left: var(--blok-space-2);
   padding: var(--blok-space-0-5) var(--blok-space-2);
   border-radius: var(--blok-radius-control-sm);
-  background: var(--blok-video-burst-bg);
-  box-shadow: var(--blok-video-burst-shadow);
-  color: var(--blok-video-control-fg);
+  background: var(--blok-popup-overlay-fill);
+  box-shadow: var(--blok-shadow-base-md);
+  color: var(--blok-text);
   font-size: 12px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
@@ -1610,8 +1593,8 @@
   bottom: var(--blok-space-2-5);
   height: 36px;
   border-radius: var(--blok-radius-surface);
-  background: var(--blok-popover-bg);
-  box-shadow: var(--blok-video-paper-shadow);
+  background: var(--blok-popover-fill);
+  box-shadow: var(--blok-shadow-outline-lg);
   transform-origin: 50% 100%;
   cursor: pointer;
   transition:
@@ -1631,7 +1614,7 @@
   height: auto;
   transform: none;
   border-radius: inherit;
-  background: color-mix(in srgb, var(--blok-block-menu-label) 10%, transparent);
+  background: color-mix(in srgb, var(--blok-line-strong-overlay) 10%, transparent);
   clip-path: inset(0 calc(100% - var(--blok-seek-pct, 0%)) 0 0);
   transition: none;
 }
@@ -1646,7 +1629,7 @@
 [data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__seek::-webkit-slider-thumb { width: 1px; }
 [data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__seek::-moz-range-thumb { width: 1px; }
 :where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__seek-wrap:has(.blok-video-controls__seek:focus-visible) {
-  box-shadow: var(--blok-video-paper-shadow), 0 0 0 3px var(--blok-video-focus-ring);
+  box-shadow: var(--blok-shadow-outline-lg), 0 0 0 3px var(--blok-blue-line-focus);
 }
 
 [data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__buffered,
@@ -1662,11 +1645,11 @@
   bottom: calc(var(--blok-space-2-5) + var(--blok-space-1));
   width: 28px; height: 28px;
   background: transparent;
-  color: var(--blok-video-control-fg);
+  color: var(--blok-icon);
   z-index: 1;
 }
 [data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__btn[data-action="play-toggle"]:hover {
-  background: var(--blok-video-control-bg-hover);
+  background: var(--blok-fill-hover-overlay);
 }
 /* a drag that starts on the time still scrubs */
 [data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__time {
@@ -1676,7 +1659,7 @@
   display: flex;
   align-items: center;
   padding-inline: 0;
-  color: var(--blok-video-time-fg);
+  color: var(--blok-text-soft);
   pointer-events: none;
   z-index: 1;
 }
@@ -1705,8 +1688,8 @@
   inset-inline-end: calc(-1 * (var(--blok-space-1) + 60px));
   z-index: -1;
   border-radius: var(--blok-radius-surface);
-  background: var(--blok-popover-bg);
-  box-shadow: var(--blok-video-paper-shadow);
+  background: var(--blok-popover-fill);
+  box-shadow: var(--blok-shadow-outline-lg);
 }
 [data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__btn[data-action="fullscreen"],
 [data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__btn[data-action="mute-toggle"],
@@ -1716,7 +1699,7 @@
 [data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__btn[data-action="fullscreen"]:hover,
 [data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__btn[data-action="mute-toggle"]:hover,
 [data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__btn[data-action="gear"]:hover {
-  background: var(--blok-video-control-bg-hover);
+  background: var(--blok-fill-hover-overlay);
 }
 [data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__btn[data-action="fullscreen"] svg,
 [data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__btn[data-action="mute-toggle"] svg,
@@ -1778,7 +1761,7 @@
    centre flash would touch the capsule or fill the frame. The play button on the
    capsule answers there instead. Every other player keeps the flash as it is. */
 @keyframes blok-video-pop-disc {
-  from { background: var(--blok-video-buffered); }
+  from { background: var(--blok-fill-strong-overlay); }
   to { background: transparent; }
 }
 @keyframes blok-video-pop-glyph {
@@ -1817,9 +1800,9 @@
   padding: var(--blok-space-1);
   overflow: visible;
   border-radius: var(--blok-radius-surface);
-  background: var(--blok-popover-bg);
-  box-shadow: var(--blok-video-paper-shadow);
-  color: var(--blok-block-menu-label);
+  background: var(--blok-popover-fill);
+  box-shadow: var(--blok-shadow-outline-lg);
+  color: var(--blok-text);
   transform-origin: 50% 100%;
 }
 [data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls:has(.blok-video-controls__sheet:not([hidden])) .blok-video-controls__bar > :is(.blok-video-controls__seek-wrap, .blok-video-controls__time, [data-action="play-toggle"]) {
@@ -1850,19 +1833,19 @@
   transition: background 120ms ease, transform 120ms ease;
 }
 [data-blok-tool="video"] .blok-video-inner[data-tier="tiny"] .blok-video-controls__tile { height: 24px; }
-[data-blok-tool="video"] .blok-video-controls__tile:hover { background: var(--blok-video-control-bg-hover); }
+[data-blok-tool="video"] .blok-video-controls__tile:hover { background: var(--blok-fill-hover-overlay); }
 [data-blok-tool="video"] .blok-video-controls__tile:active { transform: scale(0.94); }
 [data-blok-tool="video"] .blok-video-controls__tile svg { display: block; width: 16px; height: 16px; }
 /* On: the neutral fill. Never a colour. */
 [data-blok-tool="video"] .blok-video-controls__tile[aria-checked="true"] {
-  background: var(--blok-video-control-bg-hover);
+  background: var(--blok-fill-hover-overlay);
 }
 /* Sound is a tile only where the corner card has no room for the mute button. */
 [data-blok-tool="video"] .blok-video-controls__tile[data-action="tile-sound"] { display: none; }
 [data-blok-tool="video"] .blok-video-inner[data-tier="tiny"] .blok-video-controls__tile[data-action="tile-sound"] { display: grid; }
 :where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="video"] :where([data-blok-focus-mark]):focus-visible:not(:not(.blok-video-controls__tile)) {
   outline: none;
-  box-shadow: inset 0 0 0 1.5px var(--blok-video-focus-ring);
+  box-shadow: inset 0 0 0 1.5px var(--blok-blue-line-focus);
 }
 @media (prefers-reduced-motion: no-preference) {
   [data-blok-tool="video"] .blok-video-controls__sheet .blok-video-controls__menu {

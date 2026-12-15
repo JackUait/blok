@@ -39,8 +39,8 @@ export const CODE_CARD_CLASSES: readonly string[] = [
   'flex-col',
   'rounded-(--blok-radius-block)',
   'border',
-  'border-border-secondary',
-  'bg-code-bg',
+  'border-line-code',
+  'bg-fill-code',
   'overflow-hidden',
 ];
 
@@ -63,7 +63,7 @@ export const CODE_HEADER_CLASSES: readonly string[] = [
  */
 export const CODE_CAPTIONED_AREA_CLASSES: readonly string[] = [
   'border-t',
-  'border-border-secondary',
+  'border-line-code',
 ];
 
 export const CODE_FILENAME_CLASSES: readonly string[] = [

@@ -104,9 +104,9 @@ const createDust = (host: HTMLElement, notify: HTMLElement, box: DOMRect, rtl: b
   const look = window.getComputedStyle(notify);
   const tone = (name: string, fallback: string): string => look.getPropertyValue(name).trim() || fallback;
   const palette = {
-    body: tone('--blok-toast-dust-body', '#26262a'),
-    shade: tone('--blok-toast-dust-shade', '#1c1c1f'),
-    glint: tone('--blok-toast-dust-glint', '#f5f5f5'),
+    body: tone('--blok-fill-accent', '#26262a'),
+    shade: tone('--_blok-toast-dust-shade', '#1c1c1f'),
+    glint: tone('--blok-text-on-accent', '#f5f5f5'),
   };
   const sample = tileSampler(notify, box);
   const away = rtl ? -1 : 1;

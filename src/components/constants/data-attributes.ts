@@ -16,6 +16,8 @@ export const DATA_ATTR = {
 
   /** Interface type identifier (blok, inline-toolbar, tooltip) */
   interface: 'data-blok-interface',
+  /** Keeps a subtree in one theme on any page: `light` or `dark` (the generated color sheet re-declares every token). */
+  themeScope: 'data-blok-theme-scope',
   /** Block element wrapper */
   element: 'data-blok-element',
   /** Block element content wrapper */

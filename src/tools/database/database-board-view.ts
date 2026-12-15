@@ -20,6 +20,7 @@ import { onPropertyHover } from './property-hint';
 import { PROPERTY_TYPE_META } from './database-property-types';
 import { syncCommentBadge } from './database-comment-badge';
 import type { CommentBadges } from './database-comment-badge';
+import { hueToken } from '../../shared/hue-token';
 
 interface DatabaseBoardViewOptions {
   readOnly: boolean;
@@ -289,7 +290,7 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
       box.el.setAttribute('data-blok-database-board-lasso', '');
       box.el.setAttribute('aria-hidden', 'true');
       // Fixed, in client coordinates: the board area scrolls sideways and is not positioned.
-      Object.assign(box.el.style, { position: 'fixed', zIndex: '2', pointerEvents: 'none', backgroundColor: 'var(--blok-selection-highlight)' });
+      Object.assign(box.el.style, { position: 'fixed', zIndex: '2', pointerEvents: 'none', backgroundColor: 'var(--blok-blue-fill-selection-overlay)' });
       this.root?.appendChild(box.el);
     }
 
@@ -785,22 +786,18 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
 
     // notion-motion.md Round 42 §1: ⋯ and + take the option's dot ink; a group with no colour takes the plain accent.
     if (colorColumns) {
-      el.style.setProperty('--_blok-group-glyph', c === undefined ? 'var(--blok-database-column-accent)' : `var(--blok-database-column-${c}-glyph, var(--blok-database-status-dot-${c}))`);
+      el.style.setProperty('--_blok-group-glyph', hueToken(c ?? 'default', 'icon-accent'));
     }
 
     // "Color columns" off: columns and cards drop the hue, pills keep it.
     if (c !== undefined && colorColumns) {
 
-      // Only some hues were measured (colors.css); the rest derive from the option pill.
-      el.style.setProperty('--_blok-group-tint', `var(--blok-database-column-${c}-bg, color-mix(in srgb, var(--blok-database-option-${c}-bg) 22%, transparent))`);
-      el.style.setProperty('--_blok-group-ring', `var(--blok-database-column-${c}-ring, color-mix(in srgb, var(--blok-database-option-${c}-bg) 49%, transparent))`);
-      // Unmeasured hues fall back to the pill text, which holds AA on the tint; the Marker text did not.
-      el.style.setProperty('--_blok-group-accent', `var(--blok-database-column-${c}-accent, var(--blok-database-option-${c}-text))`);
-      // Only dark tints the card at rest; light cards stay white. Default has no hue token and keeps the plain card.
-      el.style.setProperty('--_blok-group-card', `var(--blok-database-column-${c}-card-bg, var(--blok-database-card-bg))`);
-      el.style.setProperty('--_blok-group-card-hover', `var(--blok-database-column-${c}-card-hover-bg, var(--blok-database-card-bg-hover))`);
-      // "+ New page" hovers to the card fill only where measured; other hues keep the list hover.
-      el.style.setProperty('--_blok-group-add-hover', `var(--blok-database-column-${c}-add-hover-bg, var(--blok-database-add-hover-bg))`);
+      el.style.setProperty('--_blok-group-tint', hueToken(c, 'fill-page-overlay'));
+      el.style.setProperty('--_blok-group-ring', hueToken(c, 'line-soft-overlay'));
+      el.style.setProperty('--_blok-group-accent', hueToken(c, 'text-accent'));
+      el.style.setProperty('--_blok-group-card', hueToken(c, 'fill-raised'));
+      el.style.setProperty('--_blok-group-card-hover', `hsl(from ${hueToken(c, 'fill-raised')} h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha)`);
+      el.style.setProperty('--_blok-group-add-hover', hueToken(c, 'fill-hover-overlay'));
       el.setAttribute('data-color', c);
     }
   }
@@ -847,8 +844,8 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
       pill.setAttribute('data-blok-database-pinned-group-pill', '');
       pill.textContent = option.label;
       if (color !== undefined) {
-        pill.style.backgroundColor = `var(--blok-database-option-${color}-bg)`;
-        pill.style.color = `var(--blok-database-option-${color}-text)`;
+        pill.style.backgroundColor = hueToken(color, 'fill-strong-overlay');
+        pill.style.color = hueToken(color, 'text');
       }
       countEl.setAttribute('data-blok-database-pinned-group-count', '');
       countEl.textContent = String(count);
@@ -887,13 +884,13 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
     pill.toggleAttribute('data-status', status);
 
     if (color !== undefined) {
-      pill.style.backgroundColor = `var(--blok-database-option-${color}-bg)`;
-      pill.style.color = `var(--blok-database-option-${color}-text)`;
+      pill.style.backgroundColor = hueToken(color, 'fill-strong-overlay');
+      pill.style.color = hueToken(color, 'text');
 
       const dot = document.createElement('span');
 
       dot.setAttribute('data-blok-database-column-dot', '');
-      dot.style.backgroundColor = status ? `var(--blok-database-status-dot-${color})` : `var(--blok-color-${color}-text)`;
+      dot.style.backgroundColor = hueToken(color, 'icon-accent');
       pill.appendChild(dot);
     }
 

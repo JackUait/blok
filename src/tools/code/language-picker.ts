@@ -85,7 +85,7 @@ const LANGUAGE_ALIASES: Readonly<Record<string, readonly string[]>> = {
 
 export type PickerTheme = 'light' | 'dark';
 
-/** The popover surface each theme paints (`--blok-popover-bg` in colors.css). */
+/** The popover surface each theme paints (`--blok-popover-fill` in colors.css). */
 const MENU_BG: Readonly<Record<PickerTheme, string>> = { light: '#ffffff', dark: '#252525' };
 
 /** WCAG 1.4.11: a graphic needs 3:1 against what is behind it. */
@@ -271,7 +271,7 @@ export function paintBadge(badge: HTMLElement, id: string, { theme, logos }: Bad
 
   if (brand === undefined) {
     badge.setAttribute('data-neutral', 'true');
-    badge.setAttribute('class', `${BADGE_STYLES} text-[13px] text-text-secondary`);
+    badge.setAttribute('class', `${BADGE_STYLES} text-[13px] text-text-soft`);
     badge.style.removeProperty('color');
     badge.replaceChildren(mark);
 
@@ -321,7 +321,7 @@ function sectionHeader(label: string): PopoverItemParams {
   const name = document.createElement('span');
 
   // The plate's padding puts the label on the menu's content edge, over the logos' boxes.
-  element.className = 'px-(--blok-menu-plate-pad) mobile:ps-2.25 mobile:pe-3 pt-1.5 pb-1.5 bg-popover-bg text-xs font-medium text-menu-section-label cursor-default';
+  element.className = 'px-(--blok-menu-plate-pad) mobile:ps-2.25 mobile:pe-3 pt-1.5 pb-1.5 bg-popover-fill text-xs font-medium text-text-soft cursor-default';
   element.setAttribute('role', 'presentation');
   element.setAttribute('data-blok-testid', 'code-language-section');
   // Stylesheets key the picker's search field off this.

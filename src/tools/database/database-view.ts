@@ -1,5 +1,6 @@
 import type { I18n } from '../../../types';
 import type { KanbanColumnData, KanbanCardData } from './types';
+import { hueToken } from '../../shared/hue-token';
 
 interface DatabaseViewConfig {
   readOnly: boolean;
@@ -140,7 +141,7 @@ export class DatabaseView {
     columnEl.style.flex = '0 0 260px';
 
     if (col.color !== undefined) {
-      columnEl.style.backgroundColor = `var(--blok-color-${col.color}-bg)`;
+      columnEl.style.backgroundColor = hueToken(col.color, 'fill-page-overlay');
     }
 
     const header = document.createElement('div');
@@ -160,7 +161,7 @@ export class DatabaseView {
       const dot = document.createElement('span');
 
       dot.setAttribute('data-blok-database-column-dot', '');
-      dot.style.backgroundColor = `var(--blok-color-${col.color}-text)`;
+      dot.style.backgroundColor = hueToken(col.color, 'icon-accent');
       pill.appendChild(dot);
     }
 

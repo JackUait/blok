@@ -6,7 +6,7 @@
  * read-only editor render. This is NOT per-tool styling, and that distinction
  * caused a real mis-scope: the inline appearance of links, bold and italic
  * inside EVERY text block comes from the wrapper's descendant selectors
- * (`[&_a]:text-link`, `[&_b]:font-bold`, `[&_i]:italic`), not from any tool's
+ * (`[&_a]:text-blue-text-link`, `[&_b]:font-bold`, `[&_i]:italic`), not from any tool's
  * classes. A view that emits only tool classes renders unstyled links.
  *
  * `src/components/block/style-manager.ts` derives its own constants from these,
@@ -26,7 +26,7 @@ export const BLOCK_WRAPPER_CLASSES: readonly string[] = [
   'last:mb-0',
   '[&_a]:cursor-pointer',
   '[&_a]:underline',
-  '[&_a]:text-link',
+  '[&_a]:text-blue-text-link',
   '[&_b]:font-bold',
   '[&_i]:italic',
 ];

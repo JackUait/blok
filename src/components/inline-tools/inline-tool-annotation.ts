@@ -317,7 +317,7 @@ export class AnnotationInlineTool implements InlineTool {
     text.rows = 1;
     text.placeholder = this.i18n.t('tools.annotation.placeholder');
     text.setAttribute('aria-label', this.i18n.t('toolNames.annotation'));
-    text.className = 'block w-0 min-w-full m-0 p-0 resize-none overflow-hidden bg-transparent border-0 outline-hidden appearance-none font-[inherit] text-[15px] leading-[22px] text-text-primary placeholder:text-gray-text';
+    text.className = 'block w-0 min-w-full m-0 p-0 resize-none overflow-hidden bg-transparent border-0 outline-hidden appearance-none font-[inherit] text-[15px] leading-[22px] text-text placeholder:text-text-off-overlay';
     text.setAttribute('data-blok-testid', 'inline-annotation-text');
     text.addEventListener('input', () => this.fitText());
     text.addEventListener('keydown', (event: KeyboardEvent) => {
@@ -334,7 +334,7 @@ export class AnnotationInlineTool implements InlineTool {
     subtitle.placeholder = this.i18n.t('tools.annotation.subtitle');
     subtitle.setAttribute('aria-label', this.i18n.t('tools.annotation.subtitle'));
     subtitle.enterKeyHint = 'done';
-    subtitle.className = 'block w-full m-0 p-0 bg-transparent border-0 outline-hidden appearance-none font-[inherit] text-[12px] leading-[1.5] text-gray-text placeholder:text-gray-text';
+    subtitle.className = 'block w-full m-0 p-0 bg-transparent border-0 outline-hidden appearance-none font-[inherit] text-[12px] leading-[1.5] text-text-soft placeholder:text-text-off-overlay';
     subtitle.setAttribute('data-blok-testid', 'inline-annotation-subtitle');
     subtitle.addEventListener('keydown', (event: KeyboardEvent) => {
       if (event.key === 'Enter') {
@@ -346,7 +346,7 @@ export class AnnotationInlineTool implements InlineTool {
     // Same short rule the reader's card draws before the subtitle.
     const subtitleRow = document.createElement('div');
 
-    subtitleRow.className = 'flex items-center gap-2 text-gray-text before:content-[""] before:shrink-0 before:w-[14px] before:h-px before:bg-current';
+    subtitleRow.className = 'flex items-center gap-2 text-text-soft before:content-[""] before:shrink-0 before:w-[14px] before:h-px before:bg-current';
     // w-0: a native input is ~20 characters wide and would set the card's width.
     subtitle.classList.remove('w-full');
     subtitle.classList.add('flex-1', 'w-0', 'min-w-0');
@@ -365,7 +365,7 @@ export class AnnotationInlineTool implements InlineTool {
     actions.className = 'shrink-0 flex items-center gap-0.5 -my-[5px] -mr-1.5';
 
     const button = 'shrink-0 inline-flex items-center justify-center size-7 p-0 m-0 rounded-full border-0 font-[inherit] text-[13px] font-medium cursor-pointer outline-hidden';
-    const quiet = 'bg-transparent text-gray-text can-hover:hover:bg-item-hover-bg can-hover:hover:text-text-primary focus-visible:bg-item-hover-bg';
+    const quiet = 'bg-transparent text-icon-soft can-hover:hover:bg-fill-hover-overlay can-hover:hover:text-icon focus-visible:bg-fill-hover-overlay';
     // Focus stays in the field, so the popover and the saved selection survive the click.
     const keepFocus = (event: Event): void => event.preventDefault();
 
@@ -375,7 +375,7 @@ export class AnnotationInlineTool implements InlineTool {
     // Shown only under the pointer or on keyboard focus. A touch screen has no hover, so there it always shows.
     const onHoverOnly = 'can-hover:opacity-0 can-hover:scale-80 can-hover:[[data-blok-popover-container]:hover_&]:opacity-100 can-hover:[[data-blok-popover-container]:hover_&]:scale-100 focus-visible:opacity-100 focus-visible:scale-100 transition-[opacity,scale,background-color,color] duration-150 motion-reduce:transition-none';
 
-    remove.className = `${button} ${quiet} ${onHoverOnly} [&_svg]:size-4 can-hover:hover:text-item-destructive-text`;
+    remove.className = `${button} ${quiet} ${onHoverOnly} [&_svg]:size-4 can-hover:hover:text-red-text-destructive`;
     remove.innerHTML = IconTrash16;
     remove.setAttribute('aria-label', this.i18n.t('tools.annotation.remove'));
     remove.setAttribute('data-blok-testid', 'inline-annotation-remove');
@@ -385,7 +385,7 @@ export class AnnotationInlineTool implements InlineTool {
     const done = document.createElement('button');
 
     done.type = 'button';
-    done.className = `${button} [&_svg]:size-4 text-popover-bg bg-text-primary can-hover:hover:scale-108 focus-visible:scale-108 transition-[scale] motion-reduce:transition-none`;
+    done.className = `${button} [&_svg]:size-4 text-blue-text-on-accent bg-blue-fill-button can-hover:hover:scale-108 focus-visible:scale-108 transition-[scale] motion-reduce:transition-none`;
     done.innerHTML = IconCheck16;
     done.setAttribute('aria-label', this.i18n.t('tools.annotation.done'));
     done.setAttribute('data-blok-testid', 'inline-annotation-done');

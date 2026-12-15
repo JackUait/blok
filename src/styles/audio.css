@@ -24,37 +24,23 @@
   /* the compact player's seek line; wire.ts paints into this box */
   --blok-audio-wire-height: 40px;
   /* each ridge is filled with the card colour to hide the rows behind it */
-  --blok-audio-ridge-fill: var(--blok-bg-primary);
   --blok-audio-bar-height: 4px;
   /* lift the slim slider thumb (volume) off the track so they read as
      tactile pucks rather than flat dots */
-  --blok-audio-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
   --blok-audio-ctrl-size: 30px;
   --blok-audio-play-size: 36px;
-  --blok-audio-bar: var(--blok-border-subtle);
-  --blok-audio-bar-played: var(--blok-text-primary);
   /* Playhead bar colour, blended in only at the playhead. Ink, never accent
      blue: the playhead is an active state, and those stay neutral. */
-  --blok-audio-bar-head: var(--blok-audio-bar-played);
   --blok-audio-seek-pct: 0%;
   --blok-audio-vol-pct: 100%;
   /* Speed card: where a preset sits along the wire (0 to 1, set per button),
      the − / + hover fill, and the shadow under the bead. */
   --blok-audio-speed-at: 0;
-  --blok-audio-speed-step-hover: color-mix(in srgb, var(--blok-text-primary) 14%, transparent);
-  --blok-audio-speed-bead-shadow: rgba(0, 0, 0, 0.28);
 
-  /* no-cover ink drop, painted on a canvas by cover-ink.ts. Plain colours only:
-     the canvas reads these as strings. */
-  --blok-audio-ink: var(--blok-text-primary);
-  --blok-audio-ink-sheen: rgba(255, 255, 255, 0.22);
-  --blok-audio-ink-glint: rgba(255, 255, 255, 0.5);
   /* waveform.ts writes these on the figure each frame; they stay 0 under
      reduced motion. */
   --blok-audio-level: 0;
   --blok-audio-kick: 0;
-  /* cover overlay button — a near-black scrim, thin enough that the art shows through */
-  --blok-audio-cover-scrim: color-mix(in srgb, var(--blok-overlay-dark) 50%, transparent);
   /* the caption, measured against Notion (see the caption row) */
   --_blok-audio-caption-over: 6.3875px;
   --_blok-audio-caption-under: 6.044px;
@@ -79,10 +65,10 @@
   column-gap: var(--blok-space-3);
   width: 100%;
   padding: var(--blok-audio-pad);
-  background: var(--blok-bg-primary);
-  border: 1px solid var(--blok-border-subtle);
+  background: var(--blok-fill-page);
+  border: 1px solid var(--blok-line);
   border-radius: var(--blok-radius-block);
-  box-shadow: var(--blok-image-shadow-resting);
+  box-shadow: var(--blok-shadow-outline-sm);
   text-align: start;
   transition: box-shadow var(--blok-duration-base) ease, border-color var(--blok-duration-base) ease;
 }
@@ -104,7 +90,6 @@
   pointer-events: none;
 }
 
-
 /* ----- cover art — thumbnail beside the title and artist -- */
 [data-blok-tool="audio"] .blok-audio-cover {
   position: relative;
@@ -115,8 +100,8 @@
   height: var(--blok-audio-cover-size);
   border-radius: var(--blok-radius-block);
   overflow: hidden;
-  background: var(--blok-bg-secondary);
-  box-shadow: inset 0 0 0 1px var(--blok-border-subtle);
+  background: var(--blok-fill-strong);
+  box-shadow: inset 0 0 0 1px var(--blok-line-overlay);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -141,8 +126,8 @@
   margin: 0;
   padding: 0;
   cursor: pointer;
-  color: var(--blok-text-on-dark);
-  background: var(--blok-audio-cover-scrim);
+  color: var(--blok-text-on-accent);
+  background: var(--blok-popup-overlay-fill);
   opacity: 0;
   transition: opacity var(--blok-duration-base) ease;
 }
@@ -179,11 +164,11 @@
   z-index: 1;
   width: min(440px, calc(100vw - 32px));
   padding: var(--blok-space-2);
-  background: var(--blok-bg-primary);
-  border: 1px solid var(--blok-border-subtle);
+  background: var(--blok-popover-fill);
+  border: 1px solid var(--blok-line);
   border-radius: var(--blok-radius-surface);
   --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-border-width-hairline) - var(--blok-space-2)));
-  box-shadow: var(--blok-popover-box-shadow);
+  box-shadow: var(--blok-shadow-outline-lg);
 }
 /* ----- ink well: the audio block's own picker surface --------
    The ink drop sits in a square well beside the shared uploader.
@@ -193,10 +178,6 @@
 .blok-audio-cover-picker[data-surface="ink-well"],
 .blok-audio-cover-picker[data-surface="ink-well"][data-blok-top-layer][popover] {
   --blok-audio-well-size: 148px;
-  --blok-audio-well-paper: #f3efe6;
-  --blok-audio-well-ink: #0b0b0c;
-  --blok-audio-well-sheen: rgba(255, 255, 255, 0.2);
-  --blok-audio-well-edge: rgba(0, 0, 0, 0.08);
   width: max-content;
   min-width: min(440px, calc(100vw - 32px));
   max-width: calc(100vw - 32px);
@@ -207,7 +188,7 @@
   align-items: stretch;
   gap: var(--blok-space-4);
   font-family: var(--blok-font-family, var(--blok-font-sans));
-  color: var(--blok-text-primary);
+  color: var(--blok-text);
 }
 .blok-ink-well__well {
   position: relative;
@@ -216,8 +197,8 @@
   height: var(--blok-audio-well-size);
   border-radius: var(--blok-radius-block);
   overflow: hidden;
-  background: var(--blok-audio-well-paper);
-  box-shadow: inset 0 0 0 1px var(--blok-audio-well-edge);
+  background: var(--blok-text-on-accent);
+  box-shadow: inset 0 0 0 1px rgb(from var(--blok-shadow-color) r g b / 0.08);
   cursor: pointer;
 }
 .blok-ink-well__well canvas {
@@ -226,7 +207,7 @@
   height: 100%;
 }
 .blok-ink-well__well.is-dragover {
-  box-shadow: inset 0 0 0 2px var(--blok-audio-well-ink);
+  box-shadow: inset 0 0 0 2px var(--blok-shadow-color);
 }
 /* Hovering a chosen picture dims it and shows the image icon, like the
    player's own cover. ink-well.ts sets data-picture once the picture is open. */
@@ -235,8 +216,8 @@
   inset: 0;
   display: grid;
   place-items: center;
-  color: var(--blok-text-on-dark);
-  background: color-mix(in srgb, var(--blok-audio-well-ink) 32%, transparent);
+  color: var(--blok-text-on-accent);
+  background: color-mix(in srgb, var(--blok-fill-accent) 32%, transparent);
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--blok-duration-base) ease;
@@ -258,7 +239,7 @@
 }
 :where(:root:not([data-blok-modality="pointer"])) :where([data-blok-focus-mark]):focus-visible:not(:not(.blok-ink-well__well)) {
   outline: none;
-  box-shadow: 0 0 0 2px var(--blok-focus-ring);
+  box-shadow: 0 0 0 2px var(--blok-blue-line-focus);
 }
 /* The uploader beside the well. The picker is the surface, so its card is bare.
    These name the picker too, to outrank the card rules further down. */
@@ -319,7 +300,7 @@
   padding: var(--blok-space-3-5) var(--blok-space-3-5) var(--blok-space-4);
 }
 .blok-audio-cover-picker .blok-media-empty__card.is-dragover {
-  background: color-mix(in srgb, var(--blok-color-accent) 6%, var(--blok-bg-primary));
+  background: color-mix(in srgb, var(--blok-blue-fill-selection-overlay) 6%, var(--blok-blue-fill-selection-overlay));
 }
 .blok-audio-cover-picker .blok-media-empty__title { font-size: 14px; }
 .blok-audio-cover-picker .blok-media-empty__hint { font-size: 13px; }
@@ -378,7 +359,7 @@
   min-width: 0;
   font-size: var(--blok-font-size-body);
   font-weight: var(--blok-font-weight-semibold);
-  color: var(--blok-text-primary);
+  color: var(--blok-text);
   /* `text-overflow: ellipsis` forces `overflow: hidden`, which clips at the
    * padding box — a 1.0 line-height would shear descenders and the caret. */
   line-height: var(--blok-line-height-option);
@@ -390,7 +371,7 @@
 }
 [data-blok-tool="audio"] [data-role="audio-title"][contenteditable="true"]:empty::before {
   content: attr(data-placeholder);
-  color: var(--blok-text-tertiary);
+  color: var(--blok-text-off-overlay);
   pointer-events: none;
 }
 
@@ -402,7 +383,7 @@
   min-width: 0;
   font-size: var(--blok-font-size-ui-label);
   font-weight: var(--blok-font-weight-regular);
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
   line-height: var(--blok-line-height-option);
   outline: none;
   white-space: nowrap;
@@ -411,7 +392,7 @@
 }
 [data-blok-tool="audio"] [data-role="audio-artist"][contenteditable="true"]:empty::before {
   content: attr(data-placeholder);
-  color: var(--blok-text-tertiary);
+  color: var(--blok-text-off-overlay);
   pointer-events: none;
 }
 
@@ -463,13 +444,13 @@
   border: 0;
   border-radius: var(--blok-radius-control);
   background: transparent;
-  color: var(--blok-text-secondary);
+  color: var(--blok-icon-soft);
   cursor: pointer;
   transition: background var(--blok-duration-base) ease, color var(--blok-duration-base) ease, transform var(--blok-duration-base) ease;
 }
 [data-blok-tool="audio"] .blok-audio-controls button[data-role]:hover {
-  background: var(--blok-bg-hover);
-  color: var(--blok-text-primary);
+  background: var(--blok-fill-hover-overlay);
+  color: var(--blok-icon);
 }
 [data-blok-tool="audio"] .blok-audio-controls button[data-role]:active {
   transform: scale(0.92);
@@ -486,13 +467,13 @@
   margin-inline-end: var(--blok-space-0-5);
   /* The play puck stays round; the other buttons in the row are squares. */
   border-radius: var(--blok-radius-pill);
-  background: var(--blok-text-primary);
-  color: var(--blok-bg-primary);
-  box-shadow: var(--blok-image-shadow-resting);
+  background: var(--blok-fill-accent);
+  color: var(--blok-icon-on-accent);
+  box-shadow: var(--blok-shadow-base-sm);
 }
 [data-blok-tool="audio"] .blok-audio-controls button[data-role="audio-play"]:hover {
-  background: var(--blok-text-primary);
-  color: var(--blok-bg-primary);
+  background: var(--blok-fill-accent);
+  color: var(--blok-icon-on-accent);
   transform: scale(1.05);
 }
 [data-blok-tool="audio"] .blok-audio-controls button[data-role="audio-play"]:active {
@@ -511,7 +492,7 @@
   font-weight: var(--blok-font-weight-medium);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
   user-select: none;
 }
 
@@ -528,8 +509,8 @@
   background:
     linear-gradient(
       to right,
-      var(--blok-audio-bar-played) var(--blok-audio-seek-pct),
-      var(--blok-audio-bar) var(--blok-audio-seek-pct)
+      var(--blok-icon) var(--blok-audio-seek-pct),
+      var(--blok-line-strong-overlay) var(--blok-audio-seek-pct)
     )
     center / 100% var(--blok-audio-bar-height) no-repeat;
   cursor: pointer;
@@ -540,16 +521,16 @@
   width: 12px;
   height: 12px;
   border-radius: var(--blok-radius-pill);
-  background: var(--blok-text-primary);
-  box-shadow: var(--blok-audio-thumb-shadow);
+  background: var(--blok-icon);
+  box-shadow: var(--blok-shadow-base-sm);
 }
 [data-blok-tool="audio"] .blok-audio-controls__seek::-moz-range-thumb {
   width: 12px;
   height: 12px;
   border: 0;
   border-radius: var(--blok-radius-pill);
-  background: var(--blok-text-primary);
-  box-shadow: var(--blok-audio-thumb-shadow);
+  background: var(--blok-icon);
+  box-shadow: var(--blok-shadow-base-sm);
 }
 /* volume cluster */
 [data-blok-tool="audio"] .blok-audio-controls__volume-wrap {
@@ -568,8 +549,8 @@
   appearance: none;
   background: linear-gradient(
     to right,
-    var(--blok-audio-bar-played) var(--blok-audio-vol-pct),
-    var(--blok-audio-bar) var(--blok-audio-vol-pct)
+    var(--blok-icon) var(--blok-audio-vol-pct),
+    var(--blok-line-strong-overlay) var(--blok-audio-vol-pct)
   );
   border-radius: var(--blok-radius-pill);
   opacity: 0;
@@ -587,26 +568,26 @@
   width: 12px;
   height: 12px;
   border-radius: var(--blok-radius-pill);
-  background: var(--blok-text-primary);
-  box-shadow: var(--blok-audio-thumb-shadow);
+  background: var(--blok-icon);
+  box-shadow: var(--blok-shadow-base-sm);
 }
 [data-blok-tool="audio"] .blok-audio-controls__volume::-moz-range-thumb {
   width: 12px;
   height: 12px;
   border: 0;
   border-radius: var(--blok-radius-pill);
-  background: var(--blok-text-primary);
-  box-shadow: var(--blok-audio-thumb-shadow);
+  background: var(--blok-icon);
+  box-shadow: var(--blok-shadow-base-sm);
 }
 
 /* loop active state — neutral black, no accent color */
 [data-blok-tool="audio"] .blok-audio-controls button[data-role="audio-loop"][aria-pressed="true"] {
-  color: var(--blok-bg-primary);
-  background: var(--blok-text-primary);
+  color: var(--blok-icon);
+  background: var(--blok-fill-strong-overlay);
 }
 [data-blok-tool="audio"] .blok-audio-controls button[data-role="audio-loop"][aria-pressed="true"]:hover {
-  color: var(--blok-bg-primary);
-  background: var(--blok-text-primary);
+  color: var(--blok-icon);
+  background: var(--blok-fill-strong-overlay);
 }
 
 /* speed gear + its anchored menu */
@@ -616,8 +597,8 @@
   flex-shrink: 0;
 }
 [data-blok-tool="audio"] .blok-audio-controls button[data-role="audio-speed"][aria-expanded="true"] {
-  background: var(--blok-bg-hover);
-  color: var(--blok-text-primary);
+  background: var(--blok-fill-strong-overlay);
+  color: var(--blok-icon);
 }
 /* The gear turns one tooth along while its menu is open. It has six teeth, so 60°
    lands on the same drawing. */
@@ -645,10 +626,10 @@
   max-width: calc(100vw - 2 * var(--blok-space-2));
   box-sizing: border-box;
   padding: var(--blok-space-1-5);
-  background: var(--blok-bg-primary);
-  border: 1px solid var(--blok-border-subtle);
+  background: var(--blok-popover-fill);
+  border: 1px solid var(--blok-line);
   border-radius: var(--blok-radius-surface);
-  box-shadow: var(--blok-image-shadow-popover);
+  box-shadow: var(--blok-shadow-outline-lg);
   z-index: var(--blok-z-popover);
 }
 [data-blok-tool="audio"] .blok-audio-controls__speed-menu[hidden] { display: none; }
@@ -668,13 +649,13 @@
   padding: 0;
   border: 0;
   border-radius: var(--blok-radius-control);
-  background: var(--blok-item-hover-bg);
-  color: var(--blok-text-primary);
+  background: var(--blok-fill-hover-overlay);
+  color: var(--blok-text);
   cursor: pointer;
   transition: background 120ms ease, transform 120ms ease, opacity 160ms ease;
 }
 [data-blok-tool="audio"] .blok-audio-controls__speed-step svg { width: 20px; height: 20px; }
-[data-blok-tool="audio"] .blok-audio-controls__speed-step:hover { background: var(--blok-audio-speed-step-hover); }
+[data-blok-tool="audio"] .blok-audio-controls__speed-step:hover { background: rgb(from var(--blok-fill-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult)))); }
 [data-blok-tool="audio"] .blok-audio-controls__speed-step:active { transform: scale(0.92); }
 [data-blok-tool="audio"] .blok-audio-controls__speed-step:disabled {
   opacity: 0.35;
@@ -683,7 +664,7 @@
 }
 :where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="audio"] :where([data-blok-focus-mark]):focus-visible:not(:not(.blok-audio-controls__speed-step)) {
   outline: none;
-  box-shadow: 0 0 0 2px var(--blok-focus-ring);
+  box-shadow: 0 0 0 2px var(--blok-blue-line-focus);
 }
 /* The live value: large and tabular, so the digits don't jitter as they change. */
 [data-blok-tool="audio"] .blok-audio-controls__speed-readout {
@@ -695,7 +676,7 @@
   line-height: 1;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
-  color: var(--blok-text-primary);
+  color: var(--blok-text);
 }
 [data-blok-tool="audio"] .blok-audio-controls__speed-readout-digits { display: inline-flex; }
 /* Click the number to type a speed (the Well, from the Typed Speed Lab). The number and
@@ -714,11 +695,11 @@
 }
 [data-blok-tool="audio"] .blok-audio-controls__speed-readout[role="button"]:hover,
 [data-blok-tool="audio"] .blok-audio-controls__speed-entry {
-  background: var(--blok-item-hover-bg);
+  background: var(--blok-fill-hover-overlay);
 }
 :where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="audio"] :where([data-blok-focus-mark]):focus-visible:not(:not(.blok-audio-controls__speed-readout[role="button"])) {
   outline: none;
-  box-shadow: 0 0 0 2px var(--blok-focus-ring);
+  box-shadow: 0 0 0 2px var(--blok-blue-line-focus);
 }
 /* A hidden copy of the text sets the field's width and baseline. The input lies over it, out
    of flow, so the input's own minimum width never shows. */
@@ -758,13 +739,13 @@
   place-items: center;
   font-size: 11.5px;
   font-weight: 500;
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
   opacity: 0;
   pointer-events: none;
   transition: opacity 160ms ease;
 }
 [data-blok-tool="audio"] .blok-audio-controls__speed-help[data-strong="true"] {
-  color: var(--blok-text-primary);
+  color: var(--blok-text);
 }
 [data-blok-tool="audio"] [data-speed-entry="open"] .blok-audio-controls__speed-preset {
   opacity: 0;
@@ -777,7 +758,7 @@
 [data-blok-tool="audio"] .blok-audio-controls__speed-readout-unit {
   font-size: 0.52em;
   font-weight: 500;
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
 }
 /* A changed digit rolls in from the side the value came from. */
 @keyframes blok-audio-speed-roll-up {
@@ -803,7 +784,7 @@
   position: relative;
   aspect-ratio: 240 / 62;
   margin: 0 var(--blok-space-1-5);
-  color: var(--blok-text-primary);
+  color: var(--blok-icon);
   cursor: pointer;
   touch-action: none;
   user-select: none;
@@ -848,7 +829,7 @@
 [data-blok-tool="audio"] .blok-audio-controls__wire-ghost[data-active] { opacity: 0.14; }
 /* A peg is a ring: its inside is the card's own surface. */
 [data-blok-tool="audio"] .blok-audio-controls__wire-peg {
-  fill: var(--blok-bg-primary);
+  fill: var(--blok-fill-page);
   stroke: currentColor;
   stroke-width: 1.5;
   stroke-opacity: 0.45;
@@ -856,7 +837,7 @@
 [data-blok-tool="audio"] .blok-audio-controls__wire-peg[data-passed] { stroke-opacity: 1; }
 [data-blok-tool="audio"] .blok-audio-controls__wire-bead {
   fill: currentColor;
-  filter: drop-shadow(0 2px 4px var(--blok-audio-speed-bead-shadow));
+  filter: drop-shadow(0 2px 4px rgb(from var(--blok-shadow-color) r g b / 0.28));
 }
 /* The real range: invisible, covering the wire, keyboard-only. Pointer input goes
    to the wire (pointer-events: none here). The bead rings only after keyboard use. */
@@ -884,7 +865,7 @@
 }
 [data-blok-tool="audio"] .blok-audio-controls__speed-slider:focus-visible { outline: none; }
 :where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="audio"] .blok-audio-controls__speed-wire:not([data-pointer-focus]) .blok-audio-controls__speed-slider:focus-visible ~ .blok-audio-controls__speed-wire-art .blok-audio-controls__wire-bead {
-  stroke: var(--blok-focus-ring);
+  stroke: var(--blok-blue-line-focus);
   stroke-width: 2.5;
   paint-order: stroke;
 }
@@ -908,7 +889,7 @@
   border: 0;
   border-radius: var(--blok-radius-control);
   background: transparent;
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
   font-size: 11.5px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
@@ -917,14 +898,14 @@
   transition: background 140ms ease, color 140ms ease, transform 160ms cubic-bezier(0.3, 1.35, 0.5, 1), opacity 160ms ease;
 }
 [data-blok-tool="audio"] .blok-audio-controls__speed-preset:hover {
-  background: var(--blok-item-hover-bg);
-  color: var(--blok-text-primary);
+  background: var(--blok-fill-hover-overlay);
+  color: var(--blok-text);
 }
 [data-blok-tool="audio"] .blok-audio-controls__speed-preset:active { transform: translateX(-50%) scale(0.92); }
 :where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="audio"] :where([data-blok-focus-mark]):focus-visible:not(:not(.blok-audio-controls__speed-preset)) {
   outline: none;
-  color: var(--blok-text-primary);
-  box-shadow: inset 0 0 0 1.5px var(--blok-focus-ring);
+  color: var(--blok-text);
+  box-shadow: inset 0 0 0 1.5px var(--blok-blue-line-focus);
 }
 
 /* ----- caption row (under the card) ----------------------
@@ -959,14 +940,14 @@
   min-width: 0;
   display: block;
   font-size: var(--blok-audio-caption-font-size, var(--blok-font-size-ui-label));
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
   line-height: var(--blok-line-height-body);
   outline: none;
   min-height: 1em;
 }
 [data-blok-tool="audio"] [data-role="audio-caption"][contenteditable="true"]:empty::before {
   content: attr(data-placeholder);
-  color: var(--blok-text-tertiary);
+  color: var(--blok-text-off-overlay);
   pointer-events: none;
 }
 
@@ -981,19 +962,16 @@
    sit over the left part of a wide card and under the object on a narrow one. */
 [data-blok-tool="audio"] .blok-audio-error-state {
   /* plain colours only: the canvas reads these as strings */
-  --blok-audio-scene-ink: var(--blok-text-primary);
-  --blok-audio-scene-card: var(--blok-bg-primary);
-  --blok-audio-scene-muted: var(--blok-text-tertiary);
   position: relative;
   display: flex;
   min-height: 216px;
   padding: var(--blok-space-5);
   overflow: hidden;
-  background: var(--blok-bg-primary);
-  border: 1px solid var(--blok-border-subtle);
+  background: var(--blok-fill-page);
+  border: 1px solid var(--blok-line);
   border-radius: var(--blok-radius-block);
-  box-shadow: var(--blok-image-shadow-resting);
-  color: var(--blok-text-primary);
+  box-shadow: var(--blok-shadow-outline-sm);
+  color: var(--blok-text);
   font-family: var(--blok-font-family, var(--blok-font-sans));
   text-align: start;
   animation: blok-audio-rise var(--blok-duration-slow) var(--blok-ease-popover) both;
@@ -1033,7 +1011,7 @@
   margin: var(--blok-space-1) 0 0;
   font-size: 13px;
   line-height: 1.45;
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
   text-wrap: pretty;
 }
 [data-blok-tool="audio"] .blok-audio-error-state__actions {
@@ -1052,9 +1030,9 @@
   gap: var(--blok-space-1-5);
   padding: var(--blok-space-1-5) var(--blok-space-3);
   border-radius: var(--blok-radius-control);
-  border: 1px solid var(--blok-border-subtle);
-  background: var(--blok-bg-primary);
-  color: var(--blok-text-primary);
+  border: 1px solid var(--blok-line-overlay);
+  background: var(--blok-fill-page);
+  color: var(--blok-text);
   font-size: 12.5px;
   font-weight: 600;
   font-family: inherit;
@@ -1064,9 +1042,9 @@
 /* the way out wears the play button's ink */
 [data-blok-tool="audio"] .blok-audio-error-state__upload {
   border-color: transparent;
-  background: var(--blok-text-primary);
-  color: var(--blok-bg-primary);
-  box-shadow: var(--blok-image-shadow-resting);
+  background: var(--blok-fill-accent);
+  color: var(--blok-text-on-accent);
+  box-shadow: var(--blok-shadow-base-sm);
 }
 [data-blok-tool="audio"] .blok-audio-error-state__upload svg {
   width: 16px;
@@ -1080,13 +1058,13 @@
   transform: scale(0.97);
 }
 [data-blok-tool="audio"] .blok-audio-retry:hover {
-  background: var(--blok-bg-hover);
-  border-color: var(--blok-border-primary);
+  background: hsl(from var(--blok-fill-page) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha);
+  border-color: rgb(from var(--blok-line-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult))));
 }
 :where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="audio"] :where([data-blok-focus-mark]):focus-visible:not(:not(.blok-audio-error-state__upload)),
 :where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="audio"] :where([data-blok-focus-mark]):focus-visible:not(:not(.blok-audio-retry)) {
   outline: none;
-  box-shadow: 0 0 0 2px var(--blok-focus-ring);
+  box-shadow: 0 0 0 2px var(--blok-blue-line-focus);
 }
 /* narrow: the object goes on top. stage.ts draws it in the top 172px below the
    same width (NARROW_BELOW), so the two numbers move together. */
@@ -1159,7 +1137,7 @@
 /* keyboard only: a click on the line must not ring it */
 :where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="audio"][data-compact="on"] :where([data-blok-focus-mark]):focus-visible:not(:not(.blok-audio-controls__seek)) {
   outline: none;
-  box-shadow: 0 0 0 2px var(--blok-focus-ring);
+  box-shadow: 0 0 0 2px var(--blok-blue-line-focus);
 }
 /* 8px wide: twice WIRE_INSET in wire.ts, so the thumb's centre runs exactly
    under the bead from one end of the line to the other. */

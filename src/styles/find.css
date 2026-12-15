@@ -5,12 +5,12 @@
    because var() resolves where the rule matches. highlight-fallback.css covers
    engines without highlight inheritance. */
 :where(:root, [data-blok-interface], [data-blok-popover], [data-blok-top-layer]:not([data-blok-interface] *))::highlight(blok-find-match) {
-  background-color: var(--blok-find-match-bg, rgba(255, 212, 0, 0.42));
+  background-color: var(--blok-find-highlight-match-unselected-fill, rgba(255, 212, 0, 0.42));
 }
 
 :where(:root, [data-blok-interface], [data-blok-popover], [data-blok-top-layer]:not([data-blok-interface] *))::highlight(blok-find-match-active) {
-  background-color: var(--blok-find-match-active-bg, #ffd84d);
-  color: var(--blok-find-match-active-text, #1f1a00);
+  background-color: var(--blok-find-highlight-match-selected-fill, #ffd84d);
+  color: var(--blok-text-find-match, #1f1a00);
 }
 
 /* Attribute names are set in replace-preview.ts. */
@@ -22,7 +22,7 @@
 }
 
 [data-blok-find-preview-old] {
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
   text-decoration: line-through;
 }
 
@@ -35,8 +35,8 @@
   margin: 0 calc(-1 * var(--blok-space-0-5));
   padding: 0 var(--blok-space-0-5);
   border-radius: var(--blok-radius-control-sm);
-  background-color: var(--blok-find-match-bg);
-  background-image: linear-gradient(var(--blok-find-match-active-bg), var(--blok-find-match-active-bg));
+  background-color: var(--blok-find-highlight-match-unselected-fill);
+  background-image: linear-gradient(var(--blok-find-highlight-match-selected-fill), var(--blok-find-highlight-match-selected-fill));
   background-repeat: no-repeat;
   background-position: left;
   background-size: 0 0;
@@ -52,7 +52,7 @@
 
 [data-blok-find-preview-mark][data-blok-find-preview-current] {
   background-size: 100% 100%;
-  color: var(--blok-find-match-active-text);
+  color: var(--blok-text-find-match);
 }
 
 /* The Pass move, as on plain matches (find-pass.ts). replace-preview.ts picks the side. */
@@ -78,7 +78,7 @@
 @keyframes blok-find-pass-out {
   from {
     background-size: 100% 100%;
-    color: var(--blok-find-match-active-text);
+    color: var(--blok-text-find-match);
   }
 
   to {
@@ -131,8 +131,8 @@
   width: 100%;
   height: 100%;
   border-radius: var(--blok-radius-surface);
-  background: var(--blok-popover-bg);
-  box-shadow: var(--blok-popover-box-shadow);
+  background: var(--blok-fill-raised);
+  box-shadow: var(--blok-shadow-outline-lg);
   pointer-events: none;
 }
 
@@ -177,7 +177,7 @@
   padding: var(--blok-space-1);
   border-radius: var(--blok-radius-surface);
   --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-space-1)));
-  color: var(--blok-text-primary);
+  color: var(--blok-text);
   font-family: var(--blok-font-family, var(--blok-font-sans));
   font-size: var(--blok-font-size-ui-label);
   line-height: var(--blok-line-height-body);
@@ -248,7 +248,7 @@
 }
 
 [data-blok-find-field] > input::placeholder {
-  color: var(--blok-search-input-placeholder);
+  color: var(--blok-text-off-overlay);
 }
 
 /* find-bar.ts sets data-blok-find-overflow while text hides past the end. */
@@ -262,7 +262,7 @@
 
 /* The hop chip's tint, so the landed word keeps the same highlight. */
 [data-blok-find-field] > input::selection {
-  background: var(--blok-selection-inline);
+  background: var(--blok-blue-fill-text-selection-overlay);
 }
 
 [data-blok-find-field] input::-webkit-search-cancel-button,
@@ -277,7 +277,7 @@
   padding-inline-start: var(--blok-space-1);
   overflow: clip;
   mask-image: linear-gradient(transparent, black var(--blok-space-1-5), black calc(100% - var(--blok-space-1-5)), transparent);
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-faint);
   font-size: var(--blok-font-size-ui-label);
   /* The input sets a 22px line; with this padding that would grow the field past 28px. */
   line-height: var(--blok-line-height-body);
@@ -333,7 +333,7 @@
   padding: 0;
   border-radius: var(--blok-radius-inner, var(--blok-radius-control));
   /* One solid gray for this bar's icons (USER, 2026-12-04): hover and the open plate keep it. */
-  color: var(--blok-find-icon);
+  color: var(--blok-icon-find);
   cursor: pointer;
   transition:
     background-color var(--blok-duration-base) var(--blok-ease-standard),
@@ -347,7 +347,7 @@
 }
 
 [data-blok-find-icon-button]:hover:not(:disabled) {
-  background: var(--blok-item-hover-bg);
+  background: var(--blok-fill-hover-overlay);
 }
 
 [data-blok-find-icon-button]:active:not(:disabled) {
@@ -355,7 +355,7 @@
 }
 
 [data-blok-find-icon-button]:disabled {
-  color: var(--blok-text-tertiary);
+  color: var(--blok-icon-off);
   cursor: default;
 }
 
@@ -369,7 +369,7 @@
 [data-blok-find-options][aria-expanded='true'],
 [data-blok-find-replace-toggle][aria-expanded='true'],
 [data-blok-find-replace-toggle][aria-expanded='true']:hover {
-  background: var(--blok-popover-icon-active-bg);
+  background: var(--blok-fill-strong-overlay);
 }
 
 /* How many options are on. Ink on the page color: it flips in dark mode and is never blue. */
@@ -386,9 +386,9 @@
   min-width: 14px;
   height: 14px;
   border-radius: var(--blok-radius-pill);
-  background: var(--blok-text-primary);
-  box-shadow: 0 0 0 1.5px var(--blok-bg-primary);
-  color: var(--blok-bg-primary);
+  background: var(--blok-text);
+  box-shadow: 0 0 0 1.5px var(--blok-fill-page);
+  color: var(--blok-fill-page);
   font-size: 9px;
   font-weight: 600;
   line-height: 1;
@@ -406,7 +406,7 @@
 }
 
 [data-blok-find-bar] button:focus-visible {
-  outline: 2px solid var(--blok-focus-ring);
+  outline: 2px solid var(--blok-blue-line-focus);
   outline-offset: -2px;
 }
 
@@ -457,7 +457,7 @@
 
 [data-blok-find-rule] {
   height: var(--blok-border-width-hairline);
-  background: var(--blok-popover-border);
+  background: var(--blok-line-soft-overlay);
 }
 
 /* Its text starts under the find field's text. */
@@ -488,7 +488,7 @@
   height: calc(var(--blok-find-control-size) - var(--blok-space-0-5));
   padding-inline: var(--blok-space-3);
   border-radius: var(--blok-radius-inner, var(--blok-radius-control));
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
   font-size: var(--blok-font-size-body);
   font-weight: var(--blok-font-weight-medium);
   white-space: nowrap;
@@ -499,7 +499,7 @@
 }
 
 [data-blok-find-text-button]:hover:not(:disabled) {
-  background: var(--blok-item-hover-bg);
+  background: var(--blok-fill-hover-overlay);
 }
 
 [data-blok-find-text-button]:active:not(:disabled) {
@@ -507,29 +507,29 @@
 }
 
 [data-blok-find-text-button]:disabled {
-  color: var(--blok-text-tertiary);
+  color: var(--blok-text-off);
   cursor: default;
 }
 
 /* The one action Enter runs. Its icon sits closer to the edge than its text. */
 [data-blok-find-primary] {
   padding-inline-end: var(--blok-space-2-5);
-  background: var(--blok-find-primary-bg);
-  color: var(--blok-find-primary-text);
+  background: var(--blok-blue-fill-button);
+  color: var(--blok-blue-text-on-accent);
 }
 
 /* The hover token defaults to Notion's hover function (colors.css). */
 [data-blok-find-primary]:hover:not(:disabled) {
-  background: var(--blok-find-primary-bg-hover);
+  background: hsl(from var(--blok-blue-fill-button) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha);
 }
 
 [data-blok-find-primary]:active:not(:disabled) {
-  background: hsl(from var(--blok-find-primary-bg) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 10) / alpha);
+  background: hsl(from var(--blok-blue-fill-button) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 10) / alpha);
 }
 
 [data-blok-find-primary]:disabled {
-  background: var(--blok-icon-bg);
-  color: var(--blok-text-tertiary);
+  background: var(--blok-fill-strong);
+  color: var(--blok-text-off);
 }
 
 [data-blok-find-primary] svg {
@@ -561,7 +561,7 @@
   z-index: 1;
   padding-inline: var(--blok-space-0-25);
   border-radius: var(--blok-radius-notch);
-  background: var(--blok-selection-inline);
+  background: var(--blok-blue-fill-text-selection-overlay);
   line-height: var(--blok-line-height-body);
   white-space: pre;
   pointer-events: none;
@@ -577,7 +577,7 @@
   font-family: var(--blok-find-hop-land-family);
   font-weight: var(--blok-find-hop-land-weight);
   font-style: var(--blok-find-hop-land-style);
-  color: var(--blok-find-hop-land-color);
+  color: var(--_blok-find-hop-land-color);
   opacity: 0;
 }
 
@@ -608,7 +608,7 @@
   width: calc(2 * var(--blok-radius-control-sm));
   /* A line of body text is under 20px tall, so its ends take the small-control corner. */
   border-radius: var(--blok-radius-control-sm);
-  background: var(--blok-find-match-bg);
+  background: var(--blok-find-highlight-match-unselected-fill);
 }
 
 [data-blok-find-cap="left"] {
@@ -620,7 +620,7 @@
 }
 
 [data-blok-find-cap][data-blok-find-cap-solid] {
-  background: var(--blok-find-match-active-bg);
+  background: var(--blok-find-highlight-match-selected-fill);
 }
 
 /* Centred on the seam by find-marks.ts: 1px on each match. */
@@ -629,7 +629,7 @@
   top: 0;
   left: 0;
   width: 2px;
-  background: var(--blok-find-match-seam);
+  background: var(--blok-yellow-line-accent);
 }
 
 @keyframes blok-find-count {
@@ -646,7 +646,7 @@
 }
 
 @keyframes blok-find-roll-out {
-  from { color: var(--blok-text-secondary); }
+  from { color: var(--blok-text-faint); }
   to { color: transparent; }
 }
 

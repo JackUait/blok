@@ -88,7 +88,7 @@ export const TOGGLE_WRAPPER_STYLES = [...TOGGLE_HEADER_ROW_CLASSES, 'group/toggl
  *
  * An empty toggle keeps the same ink and loses only the triangle's fill.
  */
-export const ARROW_STYLES = 'flex-shrink-0 w-7 h-7 me-0.5 mt-[calc(0.75em_-_14px)] mb-[calc(0.75em_-_14px)] flex items-center justify-center cursor-pointer select-none rounded-(--blok-radius-control) can-hover:hover:bg-item-hover-bg can-hover:group-hover/toggle-row:bg-item-hover-bg transition-colors duration-200 ease-in-out focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:outline-none in-data-[blok-toggle-empty=true]:[&_path]:fill-none';
+export const ARROW_STYLES = 'flex-shrink-0 w-7 h-7 me-0.5 mt-[calc(0.75em_-_14px)] mb-[calc(0.75em_-_14px)] flex items-center justify-center cursor-pointer select-none rounded-(--blok-radius-control) can-hover:hover:bg-fill-hover-overlay can-hover:group-hover/toggle-row:bg-fill-hover-overlay transition-colors duration-200 ease-in-out focus-visible:ring-2 focus-visible:ring-blue-line-focus focus-visible:outline-none in-data-[blok-toggle-empty=true]:[&_path]:fill-none';
 
 export type ArrowIconSize = 16 | 20 | 24;
 
@@ -122,7 +122,7 @@ export const ARROW_ICON_SIZE_STYLES: Record<ArrowIconSize, string> = {
  * ms-6 + px-1.5 (30px) aligns the placeholder text with the title text start (the 28px arrow pill and its 2px end margin).
  * The indent is margin, not padding, so the hover fill starts at the title, not under the arrow.
  */
-export const BODY_PLACEHOLDER_STYLES = 'hidden ms-6 px-1.5 my-[5px] py-[4px] text-gray-text leading-[1.5] cursor-pointer select-none rounded-(--blok-radius-control) can-hover:hover:bg-item-hover-bg transition-colors';
+export const BODY_PLACEHOLDER_STYLES = 'hidden ms-6 px-1.5 my-[5px] py-[4px] text-text-off-overlay leading-[1.5] cursor-pointer select-none rounded-(--blok-radius-control) can-hover:hover:bg-fill-hover-overlay transition-colors';
 
 /**
  * Styles for the children container element.

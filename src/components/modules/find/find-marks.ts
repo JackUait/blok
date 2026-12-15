@@ -135,7 +135,7 @@ const CAP_ATTR = 'data-blok-find-cap';
 const SOLID = 'data-blok-find-cap-solid';
 const SWEEP = 'data-blok-find-cap-sweep';
 const SEAM_ATTR = 'data-blok-find-seam';
-const TOKENS = ['--blok-find-match-bg', '--blok-find-match-active-bg', '--blok-find-match-seam', '--blok-radius-control-sm', '--blok-z-find'];
+const TOKENS = ['--blok-find-highlight-match-unselected-fill', '--blok-find-highlight-match-selected-fill', '--blok-yellow-line-accent', '--blok-radius-control-sm', '--blok-z-find'];
 
 /** Trim float noise, so a style reads `0.5px` and not `0.5000000001px`. */
 const px = (value: number): string => `${Math.round(value * 1000) / 1000}px`;

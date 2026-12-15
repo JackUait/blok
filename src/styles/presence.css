@@ -2,7 +2,7 @@
    Per-peer colors come from hex-validated awareness values in presence.ts. */
 
 [data-blok-interface] {
-  --blok-presence-color: #0b6e99;
+  --_blok-presence-color: var(--blok-blue-text-accent);
   /* The gutter strip's inline gap. */
   --blok-presence-gap: 6px;
   --blok-presence-caret-width: 2px;
@@ -18,9 +18,6 @@
      from the MEASURED first line — a heading's line is far taller than a
      paragraph's, so no constant centres the face on both. */
   --blok-presence-face-line: 1.5rem;
-  /* What an anonymous face's wash is mixed over. The drawings fill with the
-     same white, so it does not follow the theme. */
-  --blok-presence-paper: #fff;
 }
 
 /* Holder-relative coordinates keep carets out of the text layout. */
@@ -32,7 +29,7 @@
      measured at instead of sitting to the right of it. */
   margin-left: calc(-0.5 * var(--blok-presence-caret-width));
   border-radius: var(--blok-presence-caret-radius, var(--blok-radius-pill));
-  background: var(--blok-presence-color);
+  background: var(--_blok-presence-color);
   pointer-events: none;
   user-select: none;
 }
@@ -46,7 +43,7 @@
 [data-blok-presence-selection] {
   position: absolute;
   z-index: 1;
-  background: color-mix(in srgb, var(--blok-presence-color) 22%, transparent);
+  background: color-mix(in srgb, var(--_blok-presence-color) 22%, transparent);
   pointer-events: none;
 }
 
@@ -60,8 +57,8 @@
   z-index: 2;
   padding: var(--blok-space-0-5) var(--blok-space-1-5);
   border-radius: var(--blok-radius-control-sm);
-  background: var(--blok-presence-color);
-  color: var(--blok-text-on-dark);
+  background: var(--_blok-presence-color);
+  color: var(--blok-text-on-accent);
   font-size: 11px;
   font-weight: 500;
   line-height: 1.45;
@@ -99,7 +96,7 @@
   z-index: 1;
   /* It outlines a whole block, so it takes the block corner. */
   border-radius: var(--blok-radius-block);
-  box-shadow: inset 0 0 0 var(--blok-presence-caret-width) var(--blok-presence-color);
+  box-shadow: inset 0 0 0 var(--blok-presence-caret-width) var(--_blok-presence-color);
   pointer-events: none;
   user-select: none;
 }
@@ -172,10 +169,10 @@
   width: var(--blok-presence-face-size);
   height: var(--blok-presence-face-size);
   box-sizing: border-box;
-  border: var(--blok-presence-ring) solid var(--blok-bg-primary);
+  border: var(--blok-presence-ring) solid var(--blok-fill-page);
   border-radius: 50%;
-  background: var(--blok-presence-color);
-  color: var(--blok-text-on-dark);
+  background: var(--_blok-presence-color);
+  color: var(--blok-text-on-accent);
   font-size: 10px;
   font-weight: 600;
   line-height: 1;
@@ -192,7 +189,7 @@
 [data-blok-presence-face-overflow] {
   border-color: transparent;
   background: transparent;
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
   font-size: 10px;
 }
 
@@ -209,7 +206,7 @@
 /* A nameless peer: an ink drawing on a pale wash of their colour. A host
    face sets --blok-presence-color; an inline background would beat the wash. */
 [data-blok-presence-glyph] {
-  background: color-mix(in oklab, var(--blok-presence-color) 24%, var(--blok-presence-paper, #fff));
+  background: color-mix(in oklab, var(--_blok-presence-color) 24%, var(--blok-fill-page, #fff));
 }
 
 /* Block copy unwraps the gutter. Keep artwork in a CSS image, never child SVG. */

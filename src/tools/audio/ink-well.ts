@@ -324,8 +324,8 @@ export function renderInkWell(opts: InkWellOptions): InkWellElement {
       timeSec: now / 1000,
       image: state.image,
       previous: state.previous,
-      ink: styles.getPropertyValue('--blok-audio-well-ink').trim() || '#0b0b0c',
-      sheen: styles.getPropertyValue('--blok-audio-well-sheen').trim() || 'rgba(255, 255, 255, 0.2)',
+      ink: styles.getPropertyValue('--blok-fill-accent').trim() || '#0b0b0c',
+      sheen: styles.getPropertyValue('--blok-fill-strong').trim() || 'rgba(255, 255, 255, 0.2)',
     });
   };
 

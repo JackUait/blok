@@ -391,9 +391,8 @@ const dropVideoPlayerTokens = (root) => {
 };
 
 /**
- * notion-colors.css declares all 755 Notion tokens, with high-contrast blocks,
- * and colors-contrast.css a high-contrast value for every Blok palette color.
- * A view reads only a few, so keep a Notion token, or any high-contrast value,
+ * notion-colors.css declares every color token, with high-contrast blocks.
+ * A view reads only a few, so keep a token, or any high-contrast value,
  * only when something kept in the sheet reads it, directly or through another token.
  * @param root - the pruned postcss root
  */
@@ -604,7 +603,6 @@ const keptSheetPart = (marker) => {
   const index = marker === name ? 0 : Number(marker.slice(name.length + 1)) - 1;
 
   return [...(parts[index] ?? '').matchAll(/^@import '(\.[^']+)';$/gm)]
-    .filter(([, spec]) => !spec.includes('/high-contrast/'))
     .map(([, spec]) => `@import './${relative(dirname(STYLES_ENTRY), resolve(dirname(entry), spec))}';`)
     .join('\n');
 };
@@ -674,18 +672,13 @@ const main = async () => {
    *
    * `popover-animation.css` too: a view has no popovers, and its dark menu
    * label token reads as a carrier.
-   *
-   * The `high-contrast/` twin sheets too: their rules only set custom
-   * properties, so they read as carriers, and the view keeps none of the
-   * component rules they are twins of.
    */
   const entrySource = readFileSync(STYLES_ENTRY, 'utf-8')
     .replace(/^\[data-blok-sheet='([a-z0-9-]+)'\] \{ --blok-sheet: [a-z0-9-]+; \}$/gm, (_marker, name) => keptSheetPart(name))
     .replace(/^@import '\.\/loading\.css';$/m, '')
     .replace(/^@import '\.\/page-title\.css';$/m, '')
     .replace(/^@import '\.\/assistant\.css';$/m, '')
-    .replace(/^@import '\.\/popover-animation\.css';$/m, '')
-    .replace(/^@import '\.\/high-contrast\/main\.css';$/m, '');
+    .replace(/^@import '\.\/popover-animation\.css';$/m, '');
 
   const compiler = await compile(entrySource, {
     base: dirname(STYLES_ENTRY),

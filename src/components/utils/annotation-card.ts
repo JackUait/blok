@@ -353,7 +353,7 @@ export class AnnotationCard {
       // A bridge over the stem's gap: the pointer can cross from the phrase into the card (WCAG 1.4.13).
       'before:content-[""] before:absolute before:inset-x-0 before:h-[11px] before:top-[-11px]',
       'data-[side=top]:before:top-auto data-[side=top]:before:bottom-[-11px]',
-      'text-[15px] leading-[1.5] text-text-primary text-left'
+      'text-[15px] leading-[1.5] text-text text-left'
     );
     // Inline, not utilities: the top-layer reset in isolation.css zeroes padding on the promoted element.
     // As wide as the text, up to 340px. px, not rem: the host's root font-size must not resize it.
@@ -375,7 +375,7 @@ export class AnnotationCard {
 
     // Grows from the phrase toward the card, on whichever side the card sits.
     stem.className = twJoin(
-      'absolute w-[1.5px] h-[calc(11px_+_var(--blok-annotation-stem-rise))] -ml-[0.75px] left-(--blok-annotation-stem-x) bg-text-primary',
+      'absolute w-[1.5px] h-[calc(11px_+_var(--blok-annotation-stem-rise))] -ml-[0.75px] left-(--blok-annotation-stem-x) bg-line-strong',
       'top-[calc(-11px_-_var(--blok-annotation-stem-rise))] origin-top group-data-[side=top]:top-auto group-data-[side=top]:bottom-[-11px] group-data-[side=top]:origin-bottom',
       'scale-y-0 transition-[scale] duration-[70ms] ease-in',
       'group-data-[state=open]:scale-y-100 group-data-[state=open]:ease-out',
@@ -388,7 +388,7 @@ export class AnnotationCard {
 
     // Grows a little out of the stem's end, as one piece with its words.
     surface.className = twJoin(
-      'py-[14px] px-[16px] bg-popover-bg rounded-(--blok-radius-surface) shadow-(--blok-popover-box-shadow)',
+      'py-[14px] px-[16px] bg-popover-fill rounded-(--blok-radius-surface) shadow-(--blok-shadow-outline-lg)',
       'origin-[var(--blok-annotation-stem-x)_0] group-data-[side=top]:origin-[var(--blok-annotation-stem-x)_100%]',
       'opacity-0 scale-[0.94] transition-[opacity,scale] duration-[110ms] ease-in',
       'group-data-[state=open]:opacity-100 group-data-[state=open]:scale-100',
@@ -407,7 +407,7 @@ export class AnnotationCard {
     const subtitle = document.createElement('div');
 
     subtitle.className = twJoin(
-      'block mt-[8px] text-[12px] text-gray-text whitespace-pre-wrap break-words select-text',
+      'block mt-[8px] text-[12px] text-text-faint whitespace-pre-wrap break-words select-text',
       'before:content-[""] before:inline-block before:w-[14px] before:h-px before:mr-[8px] before:align-middle before:bg-current'
     );
     subtitle.setAttribute('data-blok-testid', 'annotation-card-subtitle');

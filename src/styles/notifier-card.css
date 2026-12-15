@@ -10,9 +10,6 @@
 [data-blok-interface='notifier']:has(> [data-blok-toast='card']) {
   /* Kept beside `width` so the view.css generator, which keeps token-only rules, drops these. */
   --blok-toast-peek: 8px;
-  --blok-toast-peek-near: #18181b;
-  --blok-toast-peek-far: #121214;
-  --blok-toast-peek-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 4px 12px rgb(0 0 0 / 0.25);
   /* A damped spring sampled at 20 steps: about 9% past the spot, then settled. */
   /* Where a launching card starts: past the screen edge, in card heights. */
   --_blok-toast-launch-from: 120%;
@@ -58,8 +55,8 @@
   /* The front card's box inside the wrapper, written by syncBehind; mid-swap the wrapper is wider. */
   inset: var(--_blok-toast-peek-top, 8px) calc(var(--_blok-toast-peek-right, 0px) + 12px) var(--_blok-toast-peek-bottom, 0px) calc(var(--_blok-toast-peek-left, 0px) + 12px);
   border-radius: var(--blok-radius-surface);
-  background: var(--blok-toast-peek-near);
-  box-shadow: var(--blok-toast-peek-shadow);
+  background: var(--blok-fill-accent);
+  box-shadow: var(--blok-shadow-outline-md);
   translate: 0 calc(-1 * var(--blok-toast-peek));
   pointer-events: none;
   transition-property: translate, inset;
@@ -72,7 +69,7 @@
 [data-blok-interface='notifier'][data-blok-toast-behind='2']::before {
   left: calc(var(--_blok-toast-peek-left, 0px) + 24px);
   right: calc(var(--_blok-toast-peek-right, 0px) + 24px);
-  background: var(--blok-toast-peek-far);
+  background: var(--blok-fill-accent);
   translate: 0 calc(-2 * var(--blok-toast-peek));
   /* Cards queued in one tick draw both edges in one frame; this staggers them. */
   animation-delay: calc(var(--_blok-toast-peek-delay, 0ms) + 90ms);
@@ -110,11 +107,6 @@
 [data-blok-interface='notifier'] > [data-blok-toast-clear] {
   --blok-toast-clear-gap: 6px;
   --blok-toast-clear-shift: 4px;
-  --blok-toast-clear-bg: #1c1c1f;
-  --blok-toast-clear-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 6px 16px -4px rgb(0 0 0 / 0.45);
-  --blok-toast-clear-ink: #f5f5f5;
-  --blok-toast-clear-ink-muted: #a1a1aa;
-  --blok-toast-clear-hover: rgb(255 255 255 / 0.12);
   --blok-toast-clear-pad: 0 4px 0 10px;
   --blok-toast-clear-action-pad: 0 10px;
   --blok-toast-clear-part-gap: 2px;
@@ -131,9 +123,9 @@
   height: 28px;
   padding: var(--blok-toast-clear-pad);
   border-radius: var(--blok-radius-pill);
-  background: var(--blok-toast-clear-bg);
-  box-shadow: var(--blok-toast-clear-shadow);
-  color: var(--blok-toast-clear-ink-muted);
+  background: var(--blok-fill-accent);
+  box-shadow: var(--blok-shadow-outline-md);
+  color: var(--blok-text-on-accent-soft);
   font-family: var(--blok-font-family, var(--blok-font-sans));
   font-size: 12.5px;
   font-weight: 500;
@@ -180,18 +172,18 @@
   border: none;
   border-radius: var(--blok-radius-pill);
   background: transparent;
-  color: var(--blok-toast-clear-ink);
+  color: var(--blok-text-on-accent);
   font: inherit;
   cursor: pointer;
   transition: background-color 140ms ease;
 }
 
 [data-blok-interface='notifier'] [data-blok-toast-clear] button:hover {
-  background: var(--blok-toast-clear-hover);
+  background: hsl(from var(--blok-fill-accent) h s calc(l + var(--blok-hover-mult) * 5) / alpha);
 }
 
 [data-blok-interface='notifier'] [data-blok-toast-clear] button:focus-visible {
-  outline: 2px solid var(--blok-focus-ring);
+  outline: 2px solid var(--blok-blue-line-focus);
   outline-offset: 2px;
 }
 
@@ -218,14 +210,14 @@
   centred at 110%; dust.ts sheds specks from that edge (edgeAt) — change both together.
 */
 [data-blok-interface='notifier'] [data-blok-toast='card'][data-blok-toast-dust] {
-  mask-image: linear-gradient(to right, var(--blok-toast-dust-solid) 47%, transparent 53%);
+  mask-image: linear-gradient(to right, var(--_blok-toast-dust-solid) 47%, transparent 53%);
   mask-size: 220% 100%;
   mask-repeat: no-repeat;
   mask-position: calc(var(--_blok-toast-dust) * 100%) 0;
 }
 
 [data-blok-interface='notifier'] [data-blok-toast='card'][data-blok-toast-dust='rtl'] {
-  mask-image: linear-gradient(to left, var(--blok-toast-dust-solid) 47%, transparent 53%);
+  mask-image: linear-gradient(to left, var(--_blok-toast-dust-solid) 47%, transparent 53%);
   mask-position: calc((1 - var(--_blok-toast-dust)) * 100%) 0;
 }
 
@@ -254,7 +246,7 @@
   background: linear-gradient(
     100deg,
     transparent 35%,
-    var(--blok-toast-launch-sheen) 50%,
+    var(--blok-fill-strong-overlay) 50%,
     transparent 65%
   ) 130% 0 / 260% 100% no-repeat;
   animation: blok-toast-sweep 900ms cubic-bezier(0.4, 0, 0.2, 1) 260ms both;
@@ -286,13 +278,8 @@
 }
 
 [data-blok-interface='notifier'] [data-blok-toast='card'] {
-  /* Dust a closed card turns into (notifier/dust.ts reads these). */
-  --blok-toast-dust-body: #2c2c31;
-  --blok-toast-dust-shade: #1c1c1f;
-  --blok-toast-dust-glint: #f5f5f5;
   /* Only the mask's alpha counts; any opaque colour works. */
-  --blok-toast-dust-solid: #000;
-  --blok-toast-launch-sheen: rgb(255 255 255 / 0.1);
+  --_blok-toast-dust-solid: var(--blok-shadow-color);
   /* Sweep progress, 0 to 1, written each frame by dust.ts. */
   --_blok-toast-dust: 0;
   --blok-toast-card-pad: 10px 8px 10px 12px;
@@ -302,22 +289,6 @@
   --blok-toast-fan-room: 0 8px;
   --blok-toast-action-gap: 4px;
   --blok-toast-action-pad: 0 12px;
-  --blok-toast-ink: #f5f5f5;
-  --blok-toast-ink-muted: #a1a1aa;
-  --blok-toast-ink-soft: #d4d4d8;
-  --blok-toast-ink-on-light: #18181b;
-  --blok-toast-success: #34c759;
-  --blok-toast-success-wash: rgb(52 199 89 / 0.16);
-  --blok-toast-success-edge: rgb(52 199 89 / 0.4);
-  --blok-toast-success-sweep: rgb(52 199 89 / 0.13);
-  --blok-toast-cutout: #232326;
-  --blok-toast-tile-bg: rgb(255 255 255 / 0.07);
-  --blok-toast-tile-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 2px 6px rgb(0 0 0 / 0.35);
-  --blok-toast-hover: rgb(255 255 255 / 0.09);
-  --blok-toast-primary-hover: #fff;
-  --blok-toast-primary-shadow: inset 0 -1px 0 rgb(0 0 0 / 0.18), 0 1px 2px rgb(0 0 0 / 0.3);
-  --blok-toast-spinner-track: rgb(24 24 27 / 0.2);
-  --blok-toast-spinner-track-light: rgb(255 255 255 / 0.2);
   --blok-toast-count-pad: 0 5px;
 
   display: grid;
@@ -335,7 +306,7 @@
     inset 0 1px 0 rgb(255 255 255 / 0.07),
     0 18px 48px -12px rgb(0 0 0 / 0.55),
     0 4px 12px rgb(0 0 0 / 0.25);
-  color: var(--blok-toast-ink);
+  color: var(--blok-text-on-accent);
   font-family: var(--blok-font-family, var(--blok-font-sans));
   text-align: start;
   /* The fanned tiles, badge and success ring reach past the edge; the pill clips its own. */
@@ -401,9 +372,9 @@
   place-items: center;
   overflow: hidden;
   border-radius: var(--blok-radius-control-lg);
-  background: var(--blok-toast-tile-bg);
-  box-shadow: var(--blok-toast-tile-shadow);
-  color: var(--blok-toast-ink-muted);
+  background: var(--blok-line-on-accent);
+  box-shadow: var(--blok-shadow-outline-md);
+  color: var(--blok-text-on-accent-soft);
   animation: blok-toast-thumb-in 520ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
@@ -449,9 +420,9 @@
   height: 18px;
   padding: var(--blok-toast-count-pad);
   border-radius: var(--blok-radius-pill);
-  background: var(--blok-toast-ink);
-  box-shadow: 0 0 0 2px var(--blok-toast-cutout);
-  color: var(--blok-toast-ink-on-light);
+  background: var(--blok-text-on-accent);
+  box-shadow: 0 0 0 2px var(--blok-fill-accent);
+  color: var(--blok-fill-accent);
   font-size: 11px;
   font-weight: 650;
   line-height: 18px;
@@ -474,7 +445,7 @@
 }
 
 [data-blok-toast='card'] [data-blok-toast-part='detail'] {
-  color: var(--blok-toast-ink-muted);
+  color: var(--blok-text-on-accent-soft);
   font-size: 12.5px;
   line-height: 1.4;
 }
@@ -493,7 +464,7 @@
   border: none;
   border-radius: var(--blok-radius-control);
   background: transparent;
-  color: var(--blok-toast-ink-soft);
+  color: var(--blok-text-on-accent);
   font-size: 13px;
   font-weight: 540;
   white-space: nowrap;
@@ -502,18 +473,18 @@
 }
 
 [data-blok-toast='card'] [data-blok-toast-part='action']:hover {
-  background: var(--blok-toast-hover);
-  color: var(--blok-toast-ink);
+  background: hsl(from var(--blok-fill-accent) h s calc(l + var(--blok-hover-mult) * 5) / alpha);
+  color: var(--blok-text-on-accent);
 }
 
 [data-blok-toast='card'] [data-blok-toast-part='action'][data-primary='true'] {
-  background: var(--blok-toast-ink);
-  box-shadow: var(--blok-toast-primary-shadow);
-  color: var(--blok-toast-ink-on-light);
+  background: var(--blok-text-on-accent);
+  box-shadow: var(--blok-shadow-outline-md);
+  color: var(--blok-fill-accent);
 }
 
 [data-blok-toast='card'] [data-blok-toast-part='action'][data-primary='true']:hover {
-  background: var(--blok-toast-primary-hover);
+  background: hsl(from var(--blok-text-on-accent) h s calc(l + var(--blok-hover-mult) * 5) / alpha);
 }
 
 [data-blok-toast='card'] [data-blok-toast-part='action']:active {
@@ -521,7 +492,7 @@
 }
 
 [data-blok-toast='card'] [data-blok-toast-part='action']:focus-visible {
-  outline: 2px solid var(--blok-focus-ring);
+  outline: 2px solid var(--blok-blue-line-focus);
   outline-offset: 2px;
 }
 
@@ -537,15 +508,15 @@
   width: 14px;
   height: 14px;
   margin: auto;
-  border: 2px solid var(--blok-toast-spinner-track);
-  border-top-color: var(--blok-toast-ink-on-light);
+  border: 2px solid var(--blok-line-overlay);
+  border-top-color: var(--blok-fill-accent);
   border-radius: 50%;
   animation: blok-toast-spin 700ms linear infinite;
 }
 
 [data-blok-toast='card'] [data-blok-toast-part='action']:not([data-primary='true']) [data-blok-toast-part='spinner'] {
-  border-color: var(--blok-toast-spinner-track-light);
-  border-top-color: var(--blok-toast-ink);
+  border-color: var(--blok-line-on-accent);
+  border-top-color: var(--blok-text-on-accent);
 }
 
 [data-blok-toast='card'] [data-blok-testid='notification-dismiss'] {
@@ -566,7 +537,7 @@
   width: var(--blok-toast-tile-size);
   height: var(--blok-toast-tile-size);
   border-radius: var(--blok-radius-control-lg);
-  color: var(--blok-toast-success);
+  color: var(--blok-green-icon-accent);
   animation: blok-toast-check-pop 460ms cubic-bezier(0.3, 1.6, 0.5, 1) 520ms both;
 }
 
@@ -576,8 +547,8 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: var(--blok-toast-success-wash);
-  box-shadow: inset 0 0 0 1px var(--blok-toast-success-edge);
+  background: var(--blok-green-fill-strong-overlay);
+  box-shadow: inset 0 0 0 1px var(--blok-green-line-accent);
   animation: blok-toast-flood 360ms cubic-bezier(0.2, 0.8, 0.2, 1) 60ms both;
 }
 
@@ -611,7 +582,7 @@
   background: linear-gradient(
     100deg,
     transparent 35%,
-    var(--blok-toast-success-sweep) 50%,
+    var(--blok-green-fill-soft-overlay) 50%,
     transparent 65%
   ) 130% 0 / 260% 100% no-repeat;
   animation: blok-toast-sweep 1000ms cubic-bezier(0.4, 0, 0.2, 1) 480ms both;
@@ -783,23 +754,19 @@
   198x43 in both themes; the light shadow. 8px on top of the wrapper's 20px puts it 28px up.
 */
 [data-blok-interface='notifier'] [data-blok-toast='compact'] {
-  --blok-toast-compact-bg: rgb(44 44 43);
-  --blok-toast-compact-ink: rgb(240 239 237);
-  --blok-toast-compact-shadow: rgb(25 25 25 / 0.05) 0 20px 24px 0, rgb(25 25 25 / 0.027) 0 5px 8px 0, rgb(42 28 0 / 0.07) 0 0 0 1px;
-  --blok-toast-compact-action-hover: rgb(33 27 23 / 0.051);
   --blok-toast-compact-action-pad: 0 8px;
 
   margin-bottom: 8px;
   padding: 11px 16px;
   border: none;
   border-radius: var(--blok-radius-surface);
-  background-color: var(--blok-toast-compact-bg);
-  color: var(--blok-toast-compact-ink);
+  background-color: var(--blok-fill-accent);
+  color: var(--blok-text-on-accent);
   font-size: 14px;
   font-weight: 400;
   line-height: 21px;
   letter-spacing: normal;
-  box-shadow: var(--blok-toast-compact-shadow);
+  box-shadow: var(--blok-shadow-outline-md);
 }
 
 [data-blok-toast='compact'] [data-blok-toast-part='actions'] {
@@ -819,5 +786,5 @@
 }
 
 [data-blok-toast='compact'] [data-blok-toast-part='action']:hover {
-  background-color: var(--blok-toast-compact-action-hover);
+  background-color: var(--blok-fill-hover-overlay);
 }

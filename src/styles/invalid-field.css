@@ -5,7 +5,7 @@
    form fields outside the editor are never affected. :where() keeps the
    specificity identical to the previous bare attribute selector. ----- */
 :where([data-blok-interface], [data-blok-popover], [data-blok-top-layer]) [aria-invalid="true"] {
-  border-color: var(--blok-color-danger);
+  border-color: var(--blok-red-line-accent);
 }
 :where([data-blok-interface], [data-blok-popover], [data-blok-top-layer]) [aria-invalid="true"]:focus,
 :where([data-blok-interface], [data-blok-popover], [data-blok-top-layer]) [aria-invalid="true"]:focus-visible {

@@ -541,7 +541,7 @@ export class TableRowColControls {
 
     sizeGrip(grip, type, false);
     grip.style.transform = CENTRED;
-    grip.style.outline = '2px solid var(--blok-table-grip-outline, transparent)';
+    grip.style.outline = '2px solid var(--_blok-table-grip-outline, transparent)';
 
     grip.appendChild(createGripDotsSvg(type === 'col' ? 'horizontal' : 'vertical'));
 

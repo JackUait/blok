@@ -353,7 +353,7 @@ export const hop = (
   chip.style.setProperty('--blok-find-hop-land-family', targetStyle.fontFamily);
   chip.style.setProperty('--blok-find-hop-land-weight', targetStyle.fontWeight);
   chip.style.setProperty('--blok-find-hop-land-style', targetStyle.fontStyle);
-  chip.style.setProperty('--blok-find-hop-land-color', targetStyle.color);
+  chip.style.setProperty('--_blok-find-hop-land-color', targetStyle.color);
   const rtl = targetStyle.direction === 'rtl';
   // The start edge stays put as the chip shrinks, so dx and dy still land on the text start.
   chip.style.transformOrigin = rtl ? 'right center' : 'left center';

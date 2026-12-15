@@ -165,6 +165,7 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
   // down to scrub through at double speed (à la mobile YouTube), then fades.
   const speedBadge = document.createElement('div');
   speedBadge.className = 'blok-video-controls__speed';
+  speedBadge.setAttribute(DATA_ATTR.themeScope, 'dark');
   speedBadge.setAttribute('data-role', 'speed-badge');
   speedBadge.setAttribute('aria-hidden', 'true');
   speedBadge.innerHTML = `<span class="blok-video-controls__speed-label">2×</span>${IconPlayerForward16}`;
@@ -174,6 +175,7 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
   // right edge when the user nudges playback back/forward with the arrow keys.
   const seekFlash = document.createElement('div');
   seekFlash.className = 'blok-video-controls__seek-flash';
+  seekFlash.setAttribute(DATA_ATTR.themeScope, 'dark');
   seekFlash.setAttribute('data-role', 'seek-flash');
   seekFlash.setAttribute('aria-hidden', 'true');
   root.appendChild(seekFlash);
@@ -191,6 +193,7 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
   // Buffering spinner — toggled by the media's waiting/playing/canplay events.
   const spinner = document.createElement('div');
   spinner.className = 'blok-video-controls__spinner';
+  spinner.setAttribute(DATA_ATTR.themeScope, 'dark');
   spinner.setAttribute('data-role', 'buffer-spinner');
   spinner.setAttribute('data-active', 'false');
   spinner.setAttribute('aria-hidden', 'true');
@@ -299,6 +302,7 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
   // `hidden` outside fullscreen, so it never bleeds into the inline player.
   const titleBar = document.createElement('div');
   titleBar.className = 'blok-video-controls__title';
+  titleBar.setAttribute(DATA_ATTR.themeScope, 'dark');
   titleBar.setAttribute('data-role', 'video-title');
   titleBar.hidden = true;
   root.appendChild(titleBar);
@@ -1307,6 +1311,7 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
 
   const statsOverlay = document.createElement('div');
   statsOverlay.className = 'blok-video-controls__stats';
+  statsOverlay.setAttribute(DATA_ATTR.themeScope, 'dark');
   statsOverlay.setAttribute('data-role', 'video-stats');
   statsOverlay.hidden = true;
   root.appendChild(statsOverlay);

@@ -45,8 +45,8 @@ const toVisiblePage = (value: unknown): PickerPage | null => {
 const COLLAPSED_ROWS = 6;
 
 /** Only the active row is filled: the pointer moves it, so a hover fill would shade a second row. */
-const ROW_FILL_CLASSES = 'mt-px first:mt-0 cursor-pointer rounded-(--blok-radius-inner,var(--blok-radius-control)) aria-selected:bg-item-focus-bg';
-const ROW_CLASSES = `${ROW_FILL_CLASSES} flex items-start gap-2 px-2 py-1 text-sm text-text-primary`;
+const ROW_FILL_CLASSES = 'mt-px first:mt-0 cursor-pointer rounded-(--blok-radius-inner,var(--blok-radius-control)) aria-selected:bg-fill-hover-overlay';
+const ROW_CLASSES = `${ROW_FILL_CLASSES} flex items-start gap-2 px-2 py-1 text-sm text-text`;
 
 /** Stands in for the query while a label template is split around it. */
 const QUERY_MARK = '\u0000';
@@ -150,10 +150,10 @@ const skeletonRow = (): HTMLElement => {
   row.setAttribute(DATA_ATTR.testid, 'page-picker-skeleton');
   row.setAttribute('aria-hidden', 'true');
   row.className = 'flex items-center gap-2 px-2 py-1';
-  square.className = 'size-5 flex-none rounded-(--blok-radius-control-sm) bg-(--blok-skeleton-bar)';
+  square.className = 'size-5 flex-none rounded-(--blok-radius-control-sm) bg-(--blok-fill-strong-overlay)';
   bars.className = 'flex flex-col gap-1.5';
-  long.className = 'h-2.5 w-36 rounded-full bg-(--blok-skeleton-bar)';
-  short.className = 'h-2 w-16 rounded-full bg-(--blok-skeleton-bar)';
+  long.className = 'h-2.5 w-36 rounded-full bg-(--blok-fill-strong-overlay)';
+  short.className = 'h-2 w-16 rounded-full bg-(--blok-fill-strong-overlay)';
   bars.append(long, short);
   row.append(square, bars);
 
@@ -689,7 +689,7 @@ export class PagePicker {
 
         dash.className = 'mx-1.5 text-[color:var(--blok-text-off)]';
         dash.textContent = '—';
-        detail.className = 'text-text-secondary';
+        detail.className = 'text-text-faint';
         detail.textContent = day.detail;
         element.querySelector('[data-blok-page-picker-line]')?.append(dash, detail);
       }
@@ -834,7 +834,7 @@ export class PagePicker {
     separator.setAttribute(DATA_ATTR.testid, 'page-picker-separator');
     // Desktop: 9 under the last row, 4 above the label's box. A phone keeps py-1.
     separator.className = 'py-1 px-2 not-mobile:pt-(--blok-menu-group-line) not-mobile:pb-(--blok-menu-line-clear)';
-    line.className = 'h-px w-full bg-popover-border/60';
+    line.className = 'h-px w-full bg-line-soft-overlay';
     separator.append(line);
 
     return [separator, header];
@@ -846,7 +846,7 @@ export class PagePicker {
     header.setAttribute('role', 'presentation');
     header.setAttribute('data-blok-page-picker-section', name);
     header.setAttribute(DATA_ATTR.menuLabel, afterLine ? 'after-line' : '');
-    header.className = 'flex items-center gap-1.5 px-2 pt-2 pb-1 text-xs font-medium text-menu-section-label cursor-default select-none';
+    header.className = 'flex items-center gap-1.5 px-2 pt-2 pb-1 text-xs font-medium text-text-soft cursor-default select-none';
     header.textContent = text;
     if (name === 'link' && this.loading) {
       const spinner = document.createElement('span');
@@ -1009,7 +1009,7 @@ export class PagePicker {
 
     option.setAttribute('role', 'option');
     option.setAttribute(DATA_ATTR.testid, 'page-picker-more');
-    option.className = `${ROW_FILL_CLASSES} block px-2 py-1 text-sm leading-5 text-text-secondary`;
+    option.className = `${ROW_FILL_CLASSES} block px-2 py-1 text-sm leading-5 text-text-soft`;
     option.textContent = this.t('tools.page.moreResults', { count });
     this.listenToPointer(option);
 
@@ -1070,7 +1070,7 @@ export class PagePicker {
     this.entries.forEach(({ element, key }, index) => {
       element.setAttribute('aria-selected', String(index === this.activeIndex));
       element.style.setProperty('outline', this.keyboardNavigated && index === this.activeIndex
-        ? '2px solid var(--blok-focus-ring)'
+        ? '2px solid var(--blok-blue-line-focus)'
         : '');
       if (key === this.busyKey) {
         element.setAttribute('aria-busy', 'true');

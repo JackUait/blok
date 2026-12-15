@@ -27,9 +27,9 @@ export const PAGE_LINK_CLASSES: readonly string[] = [
 
 /**
  * Neutral ink for a live page. Important for the same reason as
- * `no-underline!`: the holder's `[&_a]:text-link` would paint it blue.
+ * `no-underline!`: the holder's `[&_a]:text-blue-text-link` would paint it blue.
  */
-export const PAGE_LINK_INK_CLASSES: readonly string[] = ['text-text-primary!'];
+export const PAGE_LINK_INK_CLASSES: readonly string[] = ['text-text!'];
 
 export const PAGE_ICON_CLASSES: readonly string[] = [
   'flex-none',
@@ -39,7 +39,7 @@ export const PAGE_ICON_CLASSES: readonly string[] = [
   'size-5',
   'text-[1.1em]',
   'leading-none',
-  'text-text-secondary',
+  'text-text-soft',
   '[&>svg]:size-5',
   '[&>img]:size-[1.125rem]',
   '[&>img]:object-cover',
@@ -58,11 +58,11 @@ export const PAGE_TITLE_CLASSES: readonly string[] = [
   'leading-normal',
   'border-b',
   '[border-bottom-style:solid]',
-  '[border-color:var(--blok-border-primary)]',
+  '[border-color:var(--blok-line-overlay)]',
 ];
 
 /** An untitled page shows its placeholder title in secondary ink. */
-export const PAGE_TITLE_MUTED_CLASSES: readonly string[] = ['text-text-secondary'];
+export const PAGE_TITLE_MUTED_CLASSES: readonly string[] = ['text-text-soft'];
 
 /**
  * The glyph shown when a page has no icon. Must equal `IconPage20` in
@@ -88,7 +88,7 @@ export const PAGE_LOCK_ICON = `
 
 /**
  * An inline page reference (a mention). The `!` beats the holder's
- * `[&_a]:underline` and `[&_a]:text-link`; the title draws its own underline
+ * `[&_a]:underline` and `[&_a]:text-blue-text-link`; the title draws its own underline
  * so the icon stays clear of it.
  */
 export const PAGE_REFERENCE_CLASSES: readonly string[] = [
@@ -98,9 +98,9 @@ export const PAGE_REFERENCE_CLASSES: readonly string[] = [
   'cursor-pointer',
 ];
 
-export const PAGE_REFERENCE_INK_CLASSES: readonly string[] = ['text-text-primary!'];
+export const PAGE_REFERENCE_INK_CLASSES: readonly string[] = ['text-text!'];
 
-export const PAGE_REFERENCE_MUTED_CLASSES: readonly string[] = ['text-text-secondary!'];
+export const PAGE_REFERENCE_MUTED_CLASSES: readonly string[] = ['text-text-soft!'];
 
 /** An emoji icon is drawn from `data-blok-emoji`, so it never joins the text. */
 export const PAGE_REFERENCE_ICON_CLASSES: readonly string[] = [
@@ -115,7 +115,7 @@ export const PAGE_REFERENCE_ICON_CLASSES: readonly string[] = [
   // Equal margins keep it where align-middle puts it.
   '-my-[0.6em]',
   'leading-none',
-  'text-text-secondary',
+  'text-text-soft',
   // Only with an emoji: an empty ::before would become the box's baseline.
   '[&[data-blok-emoji]]:before:content-[attr(data-blok-emoji)]',
   'before:text-[1.05em]',
@@ -139,14 +139,14 @@ export const PAGE_REFERENCE_ARROW_CLASSES: readonly string[] = [
   'bottom-0',
   'inline-flex',
   'size-[0.48em]',
-  'text-text-primary',
+  'text-text',
   '[&>svg]:size-full',
   '[&>svg_path]:[stroke-width:3]',
 ];
 
 export const PAGE_REFERENCE_TITLE_CLASSES: readonly string[] = [
   'underline',
-  'decoration-[color:var(--blok-text-tertiary)]',
+  'decoration-[color:var(--blok-link-decoration-color)]',
   'decoration-1',
   'underline-offset-[0.2em]',
 ];

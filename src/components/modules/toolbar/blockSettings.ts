@@ -1233,7 +1233,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
 
     // Same look as the toolbox section labels. Presentation, not separator:
     // the menu's list may only own items and groups.
-    element.className = 'pl-2 pr-3 pt-0.5 pb-1 text-xs font-medium text-menu-section-label cursor-default select-none';
+    element.className = 'pl-2 pr-3 pt-0.5 pb-1 text-xs font-medium text-text-soft cursor-default select-none';
     element.setAttribute('role', 'presentation');
     element.setAttribute('data-blok-testid', 'block-menu-title');
     element.setAttribute(DATA_ATTR.menuLabel, '');
@@ -1253,7 +1253,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
 
     container.classList.add(
       'px-2', 'py-1.5', 'text-[11px]', 'leading-relaxed',
-      'text-gray-text',
+      'text-text-faint',
       'select-none'
     );
 

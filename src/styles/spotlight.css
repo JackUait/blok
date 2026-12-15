@@ -5,31 +5,31 @@
   nothing moves. The 1200ms here must equal SPOTLIGHT_MS, which removes the
   attribute.
 */
-@property --blok-spotlight-tint {
+@property --_blok-spotlight-tint {
   syntax: '<color>';
   inherits: false;
   initial-value: transparent;
 }
 
 [data-blok-spotlight] {
-  --blok-spotlight-tint: transparent;
-  --blok-spotlight-flash: color-mix(in srgb, var(--blok-color-yellow-text) 14%, transparent);
+  --_blok-spotlight-tint: transparent;
+  --_blok-spotlight-flash: color-mix(in srgb, var(--blok-yellow-text-soft) 14%, transparent);
 
   /* A layer over the card's own background colour, under its text and buttons. */
-  background-image: linear-gradient(var(--blok-spotlight-tint), var(--blok-spotlight-tint));
+  background-image: linear-gradient(var(--_blok-spotlight-tint), var(--_blok-spotlight-tint));
   animation: blok-spotlight-flash 1200ms ease-out both;
 }
 
 @keyframes blok-spotlight-flash {
-  0% { --blok-spotlight-tint: transparent; }
-  15% { --blok-spotlight-tint: var(--blok-spotlight-flash); }
-  50% { --blok-spotlight-tint: var(--blok-spotlight-flash); }
-  100% { --blok-spotlight-tint: transparent; }
+  0% { --_blok-spotlight-tint: transparent; }
+  15% { --_blok-spotlight-tint: var(--_blok-spotlight-flash); }
+  50% { --_blok-spotlight-tint: var(--_blok-spotlight-flash); }
+  100% { --_blok-spotlight-tint: transparent; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   [data-blok-spotlight] {
-    --blok-spotlight-tint: var(--blok-spotlight-flash);
+    --_blok-spotlight-tint: var(--_blok-spotlight-flash);
 
     animation: none;
   }

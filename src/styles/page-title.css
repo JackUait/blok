@@ -14,7 +14,7 @@
   box-sizing: border-box;
   padding-inline: var(--blok-editor-gutter-start, 0px) var(--blok-editor-gutter-end, 0px);
   font-family: var(--blok-font-family, var(--blok-font-sans));
-  color: var(--blok-text-primary);
+  color: var(--blok-text);
 }
 [data-blok-page-header][data-blok-width="full"] {
   --blok-content-column: var(--blok-content-max-width, none);
@@ -79,7 +79,7 @@
 [data-blok-page-icon] img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
 [data-blok-page-icon]:disabled { color: inherit; cursor: default; }
 [data-blok-page-icon]:hover:not(:disabled),
-[data-blok-page-icon][aria-expanded="true"] { background: var(--blok-item-hover-bg); }
+[data-blok-page-icon][aria-expanded="true"] { background: var(--blok-fill-hover-overlay); }
 
 [data-blok-page-add-icon],
 [data-blok-page-add-cover],
@@ -93,7 +93,7 @@
   border: 0;
   border-radius: var(--blok-radius-control);
   background: transparent;
-  color: var(--blok-text-secondary);
+  color: var(--blok-icon-soft);
   font-size: 14px;
   line-height: 20px;
   cursor: pointer;
@@ -116,12 +116,12 @@
 :where(:root:not([data-blok-modality="pointer"])) :where([data-blok-focus-mark]):focus-visible:not(:not([data-blok-page-add-icon])),
 :where(:root:not([data-blok-modality="pointer"])) :where([data-blok-focus-mark]):focus-visible:not(:not([data-blok-page-add-cover])),
 :where(:root:not([data-blok-modality="pointer"])) :where([data-blok-focus-mark]):focus-visible:not(:not([data-blok-page-header-action])) {
-  outline: 2px solid var(--blok-focus-ring);
+  outline: 2px solid var(--blok-blue-line-focus);
   outline-offset: 1px;
 }
 [data-blok-page-add-icon]:hover,
 [data-blok-page-add-cover]:hover,
-[data-blok-page-header-action]:hover { background: var(--blok-item-hover-bg); color: var(--blok-text-primary); }
+[data-blok-page-header-action]:hover { background: var(--blok-fill-hover-overlay); color: var(--blok-text); }
 @media (hover: none) { :is([data-blok-page-add-icon], [data-blok-page-add-cover], [data-blok-page-header-action]) { opacity: 1; } }
 
 /* No letter-spacing: preflight forces `letter-spacing: inherit !important`
@@ -129,7 +129,7 @@
 [data-blok-page-title] {
   margin-block: 0;
   padding-block: var(--blok-space-0-75);
-  color: var(--blok-text-primary);
+  color: var(--blok-text);
   font-size: var(--blok-page-title-size);
   font-weight: 700;
   line-height: 1.2;
@@ -142,7 +142,7 @@
   content: attr(data-placeholder);
   /* Not var(--color-block-placeholder): that one resolves on :root, where
      --blok-gray-text is undefined, so it would fall back to the text ink. */
-  color: var(--blok-placeholder-color, var(--blok-page-title-placeholder-text-color));
+  color: var(--blok-text-off-overlay);
   pointer-events: none;
 }
 
@@ -169,26 +169,6 @@
   [data-blok-page-icon] { --blok-page-icon-box: 60px; --blok-page-icon-glyph: 50px; }
 }
 
-/* Page cover tokens: the picker hangs on <body>, so it gets them too. */
-:is([data-blok-page-cover], [data-blok-page-cover-picker]) {
-  /* Page cover gallery: Blok's own soft two-tone fills. A cover is a picture,
-     so it keeps these in every theme. */
-  --blok-page-cover-red: linear-gradient(120deg, #f6c5bd, #e0675a);
-  --blok-page-cover-orange: linear-gradient(120deg, #fbd9b0, #e8913f);
-  --blok-page-cover-yellow: linear-gradient(120deg, #fbefb6, #e6c14a);
-  --blok-page-cover-green: linear-gradient(120deg, #cdeacb, #5fa86b);
-  --blok-page-cover-blue: linear-gradient(120deg, #c9def5, #4f86c6);
-  --blok-page-cover-purple: linear-gradient(120deg, #e0d2f3, #8a63c2);
-  --blok-page-cover-pink: linear-gradient(120deg, #f6d1e3, #d06a9e);
-  --blok-page-cover-gray: linear-gradient(120deg, #e6e4e0, #8f8b84);
-  /* Notion's cover button group and picker shadows; the ring is the popover border. */
-  --blok-page-cover-controls-shadow: rgba(25, 25, 25, 0.027) 0 8px 12px, rgba(25, 25, 25, 0.027) 0 2px 6px;
-  --blok-page-cover-picker-shadow: rgba(25, 25, 25, 0.05) 0 20px 24px, rgba(25, 25, 25, 0.027) 0 5px 8px;
-  /* "Drag image to reposition": white on a dark veil, over any image. */
-  --blok-page-cover-hint-bg: rgba(0, 0, 0, 0.4);
-  --blok-page-cover-hint-fg: #fff;
-}
-
 /* Page cover (TitleConfig.cover). Notion: the full frame width, 143 tall,
    under the top bar, no motion when it comes or goes. The strip cancels the
    header's gutter padding so it spans the whole header. */
@@ -198,7 +178,7 @@
   margin-inline: calc(var(--blok-editor-gutter-start, 0px) * -1) calc(var(--blok-editor-gutter-end, 0px) * -1);
   margin-block-end: var(--blok-space-2);
   overflow: hidden;
-  background: var(--blok-item-hover-bg);
+  background: var(--blok-fill-soft-overlay);
 }
 [data-blok-page-cover] > img,
 [data-blok-page-cover-fill] {
@@ -210,14 +190,14 @@
 }
 [data-blok-page-cover][data-blok-page-cover-repositioning] { cursor: move; }
 /* An unknown id keeps the strip's plain fill. */
-[data-blok-page-cover-id="red"] { background: var(--blok-page-cover-red); }
-[data-blok-page-cover-id="orange"] { background: var(--blok-page-cover-orange); }
-[data-blok-page-cover-id="yellow"] { background: var(--blok-page-cover-yellow); }
-[data-blok-page-cover-id="green"] { background: var(--blok-page-cover-green); }
-[data-blok-page-cover-id="blue"] { background: var(--blok-page-cover-blue); }
-[data-blok-page-cover-id="purple"] { background: var(--blok-page-cover-purple); }
-[data-blok-page-cover-id="pink"] { background: var(--blok-page-cover-pink); }
-[data-blok-page-cover-id="gray"] { background: var(--blok-page-cover-gray); }
+[data-blok-page-cover-id="red"] { background: linear-gradient(120deg, var(--blok-red-fill-strong), var(--blok-red-fill-accent)); }
+[data-blok-page-cover-id="orange"] { background: linear-gradient(120deg, var(--blok-orange-fill-strong), var(--blok-orange-fill-accent-soft)); }
+[data-blok-page-cover-id="yellow"] { background: linear-gradient(120deg, var(--blok-yellow-fill-strong-overlay), var(--blok-yellow-fill-accent-soft)); }
+[data-blok-page-cover-id="green"] { background: linear-gradient(120deg, var(--blok-green-fill-strong), var(--blok-green-fill-accent)); }
+[data-blok-page-cover-id="blue"] { background: linear-gradient(120deg, var(--blok-blue-fill-strong), var(--blok-blue-fill-accent)); }
+[data-blok-page-cover-id="purple"] { background: linear-gradient(120deg, var(--blok-purple-fill-strong), var(--blok-purple-fill-accent)); }
+[data-blok-page-cover-id="pink"] { background: linear-gradient(120deg, var(--blok-pink-fill-strong-overlay), var(--blok-pink-fill-accent)); }
+[data-blok-page-cover-id="gray"] { background: linear-gradient(120deg, var(--blok-gray-fill-strong-overlay), var(--blok-gray-fill-accent)); }
 
 /* Notion: a white button group 12px from the top and the end, shown on hover. */
 [data-blok-page-cover-controls] {
@@ -229,8 +209,8 @@
   padding: var(--blok-space-0-5);
   border-radius: var(--blok-radius-control);
   --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-control) - var(--blok-space-0-5)));
-  background: var(--blok-bg-primary);
-  box-shadow: var(--blok-page-cover-controls-shadow), var(--blok-popover-border) 0 0 0 var(--blok-border-width-hairline);
+  background: var(--blok-fill-raised);
+  box-shadow: var(--blok-shadow-base-md), var(--blok-line-soft-overlay) 0 0 0 var(--blok-border-width-hairline);
   opacity: 0;
   transition: opacity 200ms ease;
 }
@@ -245,7 +225,7 @@
   border: 0;
   border-radius: var(--blok-radius-inner, var(--blok-radius-control));
   background: transparent;
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
   font: inherit;
   font-size: 14px;
   white-space: nowrap;
@@ -260,9 +240,9 @@
   inset-block-start: var(--blok-space-1);
   inline-size: var(--blok-border-width-hairline);
   block-size: var(--blok-space-4);
-  background: var(--blok-border-subtle);
+  background: var(--blok-line-soft);
 }
-[data-blok-page-cover-controls] > button:hover { background: var(--blok-item-hover-bg); }
+[data-blok-page-cover-controls] > button:hover { background: var(--blok-fill-hover-overlay); }
 [data-blok-page-cover-hint] {
   position: absolute;
   inset-block-start: 50%;
@@ -271,8 +251,8 @@
   padding-block: var(--blok-space-1);
   padding-inline: var(--blok-space-2);
   border-radius: var(--blok-radius-control);
-  background: var(--blok-page-cover-hint-bg);
-  color: var(--blok-page-cover-hint-fg);
+  background: var(--blok-popup-overlay-fill);
+  color: var(--blok-text-on-accent);
   font-size: 12px;
   pointer-events: none;
 }
@@ -289,9 +269,9 @@
   max-block-size: 485px;
   overflow: auto;
   border-radius: var(--blok-radius-surface);
-  background: var(--blok-bg-primary);
-  box-shadow: var(--blok-page-cover-picker-shadow), var(--blok-popover-border) 0 0 0 var(--blok-border-width-hairline);
-  color: var(--blok-text-primary);
+  background: var(--blok-popover-fill);
+  box-shadow: var(--blok-shadow-base-lg), var(--blok-line-soft-overlay) 0 0 0 var(--blok-border-width-hairline);
+  color: var(--blok-text);
   font-family: var(--blok-font-family, var(--blok-font-sans));
   font-size: 14px;
   animation: blok-page-cover-picker-in 200ms ease;
@@ -302,31 +282,31 @@
   align-items: stretch;
   block-size: 40px;
   padding-inline: var(--blok-space-2);
-  box-shadow: inset 0 calc(var(--blok-border-width-hairline) * -1) 0 var(--blok-border-subtle);
+  box-shadow: inset 0 calc(var(--blok-border-width-hairline) * -1) 0 var(--blok-line-soft);
 }
 [data-blok-page-cover-picker] [role="tablist"] > button {
   padding-block: 0;
   padding-inline: var(--blok-space-2);
   border: 0;
   background: transparent;
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
   font: inherit;
   cursor: pointer;
 }
 [data-blok-page-cover-picker] [role="tab"][aria-selected="true"] {
-  color: var(--blok-text-primary);
-  box-shadow: inset 0 calc(var(--blok-border-width-2) * -1) 0 var(--blok-text-primary);
+  color: var(--blok-text);
+  box-shadow: inset 0 calc(var(--blok-border-width-2) * -1) 0 var(--blok-text);
 }
 [data-blok-page-cover-remove] { margin-inline-start: auto; }
 [data-blok-page-cover-picker] [role="tabpanel"] { padding: var(--blok-space-3); }
 [data-blok-page-cover-picker] [role="tabpanel"] p {
   margin-block: var(--blok-space-2) 0;
   margin-inline: 0;
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
   font-size: 12px;
   text-align: center;
 }
-[data-blok-page-cover-picker] [role="alert"] { color: var(--blok-color-danger); }
+[data-blok-page-cover-picker] [role="alert"] { color: var(--blok-red-text-destructive); }
 [data-blok-page-cover-gallery] { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--blok-space-2); }
 [data-blok-page-cover-gallery] > button { block-size: 64px; padding: 0; border: 0; border-radius: var(--blok-radius-control-lg); cursor: pointer; }
 [data-blok-page-cover-gallery] > button:hover { opacity: 0.85; }
@@ -340,12 +320,12 @@
   margin-inline: auto;
   border: 0;
   border-radius: var(--blok-radius-control);
-  background: var(--blok-color-accent);
-  color: var(--blok-image-embed-submit-fg);
+  background: var(--blok-blue-fill-button);
+  color: var(--blok-blue-text-on-accent);
   font: inherit;
   cursor: pointer;
 }
 :where(:root:not([data-blok-modality="pointer"])) :is([data-blok-page-cover-controls], [data-blok-page-cover-picker]) :where([data-blok-focus-mark]):focus-visible:not(:not(button)) {
-  outline: 2px solid var(--blok-focus-ring);
+  outline: 2px solid var(--blok-blue-line-focus);
   outline-offset: 1px;
 }

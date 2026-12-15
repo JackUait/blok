@@ -69,8 +69,8 @@ const ACTION_BUTTON_BASE = twJoin(
   // let each button add back only the padding it wants.
   'appearance-none border-0 bg-transparent m-0 p-0 box-border font-[inherit] cursor-pointer',
   'inline-flex items-center justify-center h-6 rounded-(--blok-radius-inner,var(--blok-radius-control)) select-none',
-  'text-gray-text transition-colors',
-  'can-hover:hover:bg-item-hover-bg can-hover:hover:text-text-primary'
+  'text-text transition-colors',
+  'can-hover:hover:bg-fill-hover-overlay can-hover:hover:text-text'
 );
 
 interface LinkHoverCardLabels {
@@ -115,8 +115,8 @@ interface LinkHoverCardOptions {
  * surfaces the destination URL (clickable — opens the link) plus copy / edit
  * actions, without forcing the caret into the anchor.
  *
- * Styled to match Blok's own floating chrome (`bg-popover-bg`, the popover
- * hairline border and overlay shadow, `bg-item-hover-bg` hovers) so it reads as
+ * Styled to match Blok's own floating chrome (`bg-popover-fill`, the popover
+ * hairline border and overlay shadow, `bg-fill-hover-overlay` hovers) so it reads as
  * a native control. Promoted to the CSS Top Layer so it renders above host-page
  * content, and stays open while the pointer is over it (grace-hide) so its
  * buttons remain reachable.
@@ -440,9 +440,9 @@ export class LinkHoverCard {
       // `height: auto`, so any height utility is dead — the card's height comes
       // entirely from its content plus the inline vertical padding set below.
       'flex items-center',
-      'bg-popover-bg rounded-(--blok-radius-surface)',
+      'bg-popover-fill rounded-(--blok-radius-surface)',
       'shadow-[0_1px_2px_rgba(13,20,33,0.04),0_8px_22px_-8px_rgba(13,20,33,0.12)]',
-      'text-sm leading-none text-text-primary',
+      'text-sm leading-none text-text',
       // Enter/leave: fade + very subtle rise. Base (closed) state is hidden and
       // nudged up 1px; data-state="open" (set a frame after mount) animates it
       // in, and hide() flips back to closed so the transition plays in reverse.
@@ -461,7 +461,7 @@ export class LinkHoverCard {
     // room so the hover reads as a snug pill, not a full-height block.
     wrapper.style.borderWidth = 'var(--blok-border-width-hairline)';
     wrapper.style.borderStyle = 'solid';
-    wrapper.style.borderColor = 'var(--blok-popover-border, rgba(13, 20, 33, 0.12))';
+    wrapper.style.borderColor = 'var(--blok-line-soft-overlay, rgba(13, 20, 33, 0.12))';
     wrapper.style.paddingTop = 'var(--blok-space-1)';
     wrapper.style.paddingBottom = 'var(--blok-space-1)';
     wrapper.style.paddingLeft = 'var(--blok-space-3)';
@@ -479,17 +479,17 @@ export class LinkHoverCard {
     // `[data-blok-interface]`/`[data-blok-popover]` roots, so without this
     // attribute EVERY utility above silently dies in consumer apps (the
     // playground's own unscoped Tailwind masks it). It also resolves the
-    // popover color tokens (bg-popover-bg, dark theme) from colors.css.
+    // popover color tokens (bg-popover-fill, dark theme) from colors.css.
     // `data-blok-interface` deliberately, NOT `data-blok-popover`: the latter
     // is also the Popover COMPONENT's styling hook, whose isolation rules
     // (`font-size: initial`; `background: transparent` once [popover]-promoted)
-    // would clobber this card's root-level `text-sm` and `bg-popover-bg`.
+    // would clobber this card's root-level `text-sm` and `bg-popover-fill`.
     // Enforced by body-mount-scope-law.test.ts.
     wrapper.setAttribute('data-blok-interface', 'link-hover-card');
 
     const globe = document.createElement('span');
 
-    globe.className = 'shrink-0 flex items-center mr-2 text-gray-text [&>svg]:size-4';
+    globe.className = 'shrink-0 flex items-center mr-2 text-icon-soft [&>svg]:size-4';
     globe.innerHTML = IconGlobe16;
 
     const url = document.createElement('button');
@@ -498,10 +498,10 @@ export class LinkHoverCard {
     url.className = twJoin(
       'appearance-none border-0 bg-transparent m-0 p-0 font-[inherit] cursor-pointer',
       // px, not the rem-based `max-w-70`: the card must not resize with the host's root font-size.
-      'min-w-0 max-w-[280px] truncate text-left text-gray-text',
+      'min-w-0 max-w-[280px] truncate text-left text-text-soft',
       // `truncate` clips, so the card's `leading-none` would cut off letter tails.
       'leading-normal',
-      'underline-offset-2 can-hover:hover:underline can-hover:hover:text-text-primary'
+      'underline-offset-2 can-hover:hover:underline can-hover:hover:text-text'
     );
     url.setAttribute('data-blok-testid', 'link-hover-card-url');
     url.addEventListener('click', this.handleOpen);

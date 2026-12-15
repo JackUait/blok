@@ -20,7 +20,7 @@ const base = (name: string, light: string, dark: string): Color => ({ name, ligh
 
 /** The value a token gets in the first (light) and the explicit dark block of a generated sheet. */
 const lightAndDark = (css: string, name: string): [string | undefined, string | undefined] => {
-  const blocks = css.split('}\n').map((block) => block.replace(/^(\s*\/\*.*?\*\/\s*)+/s, '').trimStart());
+  const blocks = css.split('}\n').map((block) => block.replace(/^(\s*\/\*[\s\S]*?\*\/\s*)+/, '').trimStart());
   const pick = (block: string | undefined): string | undefined => block?.match(new RegExp(`${name}: ([^;]+);`))?.[1];
 
   return [pick(blocks.find((block) => block.startsWith(':where([data-blok-interface])'))), pick(blocks.find((block) => block.startsWith(':where([data-blok-theme="dark"]')))];

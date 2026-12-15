@@ -33,22 +33,22 @@ import { menuWidthPx } from '../utils/popover/menu-width';
 const TYPED_ROW_BOX = 'flex items-start gap-(--blok-menu-icon-gap) min-h-[46px] px-(--blok-menu-plate-pad) py-[5px] mobile:gap-2 mobile:ps-0.5 mobile:pe-2';
 const SUGGESTION_ROW_BASE = `${TYPED_ROW_BOX} w-full mt-2 not-mobile:mt-(--blok-menu-search-gap) rounded-(--blok-radius-inner,var(--blok-radius-control)) text-left appearance-none border-0 font-[inherit] outline-hidden`;
 // Lit from the start: Enter adds this link.
-const SUGGESTION_ROW_VALID = `${SUGGESTION_ROW_BASE} cursor-pointer bg-item-hover-bg active:scale-[0.985]`;
+const SUGGESTION_ROW_VALID = `${SUGGESTION_ROW_BASE} cursor-pointer bg-fill-hover-overlay active:scale-[0.985]`;
 const SUGGESTION_ROW_INVALID = `${SUGGESTION_ROW_BASE} bg-transparent pointer-events-none`;
 
 /** The leading sign sits in the menus' icon box, on the 20px first line. A phone keeps its 24px box. */
 const TYPED_ROW_ICON = 'flex items-center justify-center size-(--blok-menu-icon-box) shrink-0 [&_svg]:size-4 mobile:size-6 mobile:-mt-0.5';
-const SUGGESTION_ICON_CLASSES = `${TYPED_ROW_ICON} text-gray-text transition-opacity duration-150`;
+const SUGGESTION_ICON_CLASSES = `${TYPED_ROW_ICON} text-icon-soft transition-opacity duration-150`;
 // The type of the Recents and Pages rows.
 const TYPED_ROW_TITLE = 'block text-sm leading-5 min-w-0 overflow-x-clip text-ellipsis whitespace-nowrap';
-const TYPED_ROW_META = 'block text-xs leading-4 text-gray-text';
+const TYPED_ROW_META = 'block text-xs leading-4 text-text-faint';
 const SUGGESTION_URL_TEXT = TYPED_ROW_TITLE;
 const SUGGESTION_TYPE_TEXT = TYPED_ROW_META;
 
 /**
  * ⏎ affordance on the option row picked with the arrow keys.
  */
-const ENTER_HINT_CLASSES = 'items-center justify-center self-center size-5 shrink-0 text-gray-text [&_svg]:size-4';
+const ENTER_HINT_CLASSES = 'items-center justify-center self-center size-5 shrink-0 text-icon-faint [&_svg]:size-4';
 
 const HEADING_LIMIT = 6;
 const PAGE_LIMIT = 6;
@@ -84,19 +84,19 @@ interface HeadingTarget {
  * Rows cascade in with the suggestion row's keyframes. Each row sets its own
  * animation-delay; motion-safe drops the whole cascade for reduced motion.
  */
-const OPTION_ROW_CLASSES = 'group flex items-start gap-(--blok-menu-icon-gap) w-full min-h-(--blok-menu-row) py-1 px-(--blok-menu-plate-pad) mobile:gap-2.5 mobile:min-h-8 mobile:py-[5px] mobile:ps-1 mobile:pe-2 rounded-(--blok-radius-inner,var(--blok-radius-control)) cursor-pointer can-hover:hover:bg-item-hover-bg aria-selected:bg-item-hover-bg transition-colors motion-safe:animate-[blok-link-reveal_160ms_ease-out_both]';
+const OPTION_ROW_CLASSES = 'group flex items-start gap-(--blok-menu-icon-gap) w-full min-h-(--blok-menu-row) py-1 px-(--blok-menu-plate-pad) mobile:gap-2.5 mobile:min-h-8 mobile:py-[5px] mobile:ps-1 mobile:pe-2 rounded-(--blok-radius-inner,var(--blok-radius-control)) cursor-pointer can-hover:hover:bg-fill-hover-overlay aria-selected:bg-fill-hover-overlay transition-colors motion-safe:animate-[blok-link-reveal_160ms_ease-out_both]';
 // The title, with where it leads on a second line under it.
 const OPTION_TEXT_CLASSES = 'flex-1 min-w-0 flex flex-col';
-const OPTION_TITLE_CLASSES = 'min-w-0 text-sm leading-5 text-text-primary overflow-x-clip text-ellipsis whitespace-nowrap';
-const OPTION_META_CLASSES = 'min-w-0 text-xs leading-4 text-gray-text overflow-x-clip text-ellipsis whitespace-nowrap';
-const OPTION_ICON_CLASSES = 'flex items-center justify-center size-5 shrink-0 text-gray-text [&_svg]:size-5';
+const OPTION_TITLE_CLASSES = 'min-w-0 text-sm leading-5 text-text overflow-x-clip text-ellipsis whitespace-nowrap';
+const OPTION_META_CLASSES = 'min-w-0 text-xs leading-4 text-text-faint overflow-x-clip text-ellipsis whitespace-nowrap';
+const OPTION_ICON_CLASSES = 'flex items-center justify-center size-5 shrink-0 text-icon-soft [&_svg]:size-5';
 // A section that follows a visible one gets extra room above its label.
 const SECTION_CLASSES = 'w-0 min-w-full [[data-link-group]:not([hidden])~&]:pt-2';
-const SECTION_LABEL_CLASSES = 'px-(--blok-menu-plate-pad) mobile:px-1 pt-2 pb-1.5 text-xs leading-4 font-medium text-gray-text';
-const PAGE_ICON_CLASSES = 'flex items-center justify-center size-5 shrink-0 text-base leading-none [&_img]:size-4 [&_img]:rounded-(--blok-radius-control-sm) [&_svg]:size-4 text-gray-text';
+const SECTION_LABEL_CLASSES = 'px-(--blok-menu-plate-pad) mobile:px-1 pt-2 pb-1.5 text-xs leading-4 font-medium text-text-soft';
+const PAGE_ICON_CLASSES = 'flex items-center justify-center size-5 shrink-0 text-base leading-none [&_img]:size-4 [&_img]:rounded-(--blok-radius-control-sm) [&_svg]:size-4 text-icon-soft';
 // The sign's size and line weight live in link-picker.css.
 // Full primary ink: icons are never half-transparent.
-const RECENT_ICON_CLASSES = 'flex items-center justify-center size-5 shrink-0 text-text-primary';
+const RECENT_ICON_CLASSES = 'flex items-center justify-center size-5 shrink-0 text-icon';
 // The list fades over its top and bottom edge (link-picker.css). The
 // highlighted row stops short of each fade, and the list ends this far
 // under its last whole row.
@@ -465,7 +465,7 @@ export class LinkInlineTool implements InlineTool {
 
     label.className = twMerge(
       // Lines the caption up with the input's edge, not its text.
-      'hidden px-(--blok-menu-plate-pad) mobile:px-0.5 mb-1.5 text-xs font-normal tracking-[0.01em] text-gray-text',
+      'hidden px-(--blok-menu-plate-pad) mobile:px-0.5 mb-1.5 text-xs font-normal tracking-[0.01em] text-text-soft',
       // The first caption sits on the card's 12px top edge, like a search field.
       topGap ? 'mt-3.5' : 'mt-(--blok-menu-plate-pad) mobile:mt-0'
     );
@@ -481,7 +481,7 @@ export class LinkInlineTool implements InlineTool {
   private createDivider(): HTMLElement {
     const divider = document.createElement('div');
 
-    divider.className = 'hidden mt-2.5 mb-(--blok-menu-line-clear) mx-(--blok-menu-plate-pad) mobile:mb-1.5 mobile:mx-0 h-px bg-link-input-border';
+    divider.className = 'hidden mt-2.5 mb-(--blok-menu-line-clear) mx-(--blok-menu-plate-pad) mobile:mb-1.5 mobile:mx-0 h-px bg-line-soft-overlay';
     divider.setAttribute('data-blok-testid', 'inline-tool-link-divider');
 
     return divider;
@@ -496,12 +496,12 @@ export class LinkInlineTool implements InlineTool {
     const button = document.createElement('button');
 
     button.type = 'button';
-    button.className = 'hidden group/remove w-full flex items-center gap-(--blok-menu-icon-gap) min-h-(--blok-menu-row) px-(--blok-menu-plate-pad) py-1 mobile:gap-2.5 mobile:min-h-0 mobile:px-2 mobile:py-1.5 rounded-(--blok-radius-inner,var(--blok-radius-control)) text-left text-sm font-medium text-text-primary cursor-pointer can-hover:hover:bg-item-destructive-hover-bg can-hover:hover:text-item-destructive-text focus-visible:bg-item-destructive-hover-bg focus-visible:text-item-destructive-text outline-hidden transition-colors appearance-none border-0 bg-transparent font-[inherit]';
+    button.className = 'hidden group/remove w-full flex items-center gap-(--blok-menu-icon-gap) min-h-(--blok-menu-row) px-(--blok-menu-plate-pad) py-1 mobile:gap-2.5 mobile:min-h-0 mobile:px-2 mobile:py-1.5 rounded-(--blok-radius-inner,var(--blok-radius-control)) text-left text-sm font-medium text-text cursor-pointer can-hover:hover:bg-fill-hover-overlay can-hover:hover:text-red-text-destructive focus-visible:bg-fill-hover-overlay focus-visible:text-red-text-destructive outline-hidden transition-colors appearance-none border-0 bg-transparent font-[inherit]';
     button.setAttribute('data-blok-testid', 'inline-tool-remove-link');
 
     const iconEl = document.createElement('span');
 
-    iconEl.className = 'shrink-0 flex items-center justify-center size-(--blok-menu-icon-box) mobile:size-auto text-gray-text transition-colors can-hover:group-hover/remove:text-item-destructive-text in-focus-visible:text-item-destructive-text [&>svg]:size-5';
+    iconEl.className = 'shrink-0 flex items-center justify-center size-(--blok-menu-icon-box) mobile:size-auto text-icon transition-colors can-hover:group-hover/remove:text-red-text-destructive in-focus-visible:text-red-text-destructive [&>svg]:size-5';
     iconEl.innerHTML = IconTrash20;
 
     const label = document.createElement('span');
@@ -541,7 +541,7 @@ export class LinkInlineTool implements InlineTool {
 
     const iconEl = document.createElement('span');
 
-    iconEl.className = `${TYPED_ROW_ICON} text-[var(--blok-color-danger)]`;
+    iconEl.className = `${TYPED_ROW_ICON} text-[var(--blok-red-icon-accent)]`;
     iconEl.setAttribute('aria-hidden', 'true');
     iconEl.setAttribute('data-link-error-icon', '');
     iconEl.innerHTML = IconWarning16;
@@ -552,7 +552,7 @@ export class LinkInlineTool implements InlineTool {
 
     const message = document.createElement('span');
 
-    message.className = `${TYPED_ROW_TITLE} text-[var(--blok-color-danger)]`;
+    message.className = `${TYPED_ROW_TITLE} text-[var(--blok-red-text-destructive)]`;
     message.setAttribute('data-link-error-title', '');
 
     // Not truncated: a cut reason says nothing.
@@ -652,7 +652,7 @@ export class LinkInlineTool implements InlineTool {
 
     const urlEl = document.createElement('span');
 
-    urlEl.className = `${SUGGESTION_URL_TEXT} text-text-primary`;
+    urlEl.className = `${SUGGESTION_URL_TEXT} text-text`;
     urlEl.setAttribute('data-link-suggestion-url', '');
 
     const typeEl = document.createElement('span');
@@ -701,7 +701,7 @@ export class LinkInlineTool implements InlineTool {
     }
     if (urlEl) {
       urlEl.textContent = trimmed;
-      urlEl.className = `${SUGGESTION_URL_TEXT} ${isComplete ? 'text-text-primary' : 'text-gray-text'}`;
+      urlEl.className = `${SUGGESTION_URL_TEXT} ${isComplete ? 'text-text' : 'text-text-soft'}`;
     }
     if (typeEl) {
       typeEl.textContent = isComplete ? label : this.i18n.t('tools.link.keepTyping');

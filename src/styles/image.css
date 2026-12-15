@@ -54,15 +54,14 @@
 [data-blok-tool="image"] .blok-image-crop[data-shape="ellipse"],
 .blok-image-lightbox__crop[data-shape="circle"],
 .blok-image-lightbox__crop[data-shape="ellipse"] { border-radius: 50%; }
-[data-blok-tool="image"][data-frame="border"] .blok-image-inner img { box-shadow: inset 0 0 0 1px var(--blok-border-primary); }
+[data-blok-tool="image"][data-frame="border"] .blok-image-inner img { box-shadow: inset 0 0 0 1px var(--blok-line-overlay); }
 [data-blok-tool="image"][data-frame="shadow"] .blok-image-inner img {
-  box-shadow: var(--blok-image-shadow-resting);
+  box-shadow: var(--blok-shadow-base-md);
 }
 [data-blok-tool="image"][data-selected="true"] .blok-image-inner img {
-  box-shadow: 0 0 0 2px var(--blok-color-accent),
-              0 0 0 4px color-mix(in srgb, var(--blok-color-accent) 20%, transparent);
+  box-shadow: 0 0 0 2px var(--blok-blue-line-accent),
+              0 0 0 4px color-mix(in srgb, var(--blok-blue-line-accent) 20%, transparent);
 }
-
 
 /* caption */
 /* Notion: the caption's line starts 5.95px under the picture, its text 2px in from the
@@ -75,14 +74,14 @@
   /* Two fixed steps: 12px on narrow figures, 13.5px from the medium
      breakpoint up (@container rule below; matches OVERLAY_MEDIUM_THRESHOLD). */
   font-size: var(--blok-image-caption-font-size, 12px);
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
   line-height: 1.5;
   outline: none;
   min-height: 1em;
 }
 [data-blok-tool="image"] .blok-image-caption[contenteditable="true"]:empty::before {
   content: attr(data-placeholder);
-  color: var(--blok-text-tertiary);
+  color: var(--blok-text-off-overlay);
 }
 [data-blok-tool="image"][data-caption="off"] .blok-image-caption { display: none; }
 
@@ -132,11 +131,11 @@
   padding: var(--blok-space-1-25) var(--blok-space-2);
   border: 0;
   border-radius: var(--blok-radius-control);
-  background: var(--blok-overlay-surface);
+  background: var(--blok-popover-fill);
   box-shadow:
-    inset 0 0 0 1px var(--blok-overlay-ring),
-    var(--blok-image-shadow-toolbar);
-  color: var(--blok-overlay-fg-strong);
+    inset 0 0 0 1px var(--blok-shadow-outline-lg),
+    var(--blok-shadow-outline-lg);
+  color: var(--blok-text);
   font: inherit;
   font-size: 11.5px;
   font-weight: 500;
@@ -147,7 +146,7 @@
   z-index: 2;
 }
 [data-blok-tool="image"] .blok-image-alt-pill:focus-visible {
-  outline: 2px solid var(--blok-focus-ring);
+  outline: 2px solid var(--blok-blue-line-focus);
   outline-offset: 2px;
 }
 [data-blok-tool="image"] .blok-image-inner:hover .blok-image-alt-pill,
@@ -171,7 +170,7 @@
 }
 [data-blok-tool="image"] .blok-image-alt-pill__text {
   white-space: nowrap;
-  color: var(--blok-overlay-fg);
+  color: var(--blok-text-soft);
 }
 
 /* toolbar base rule lives in main.css to satisfy direct readFileSync audits.
@@ -188,7 +187,7 @@
   width: 1px;
   height: 14px;
   margin-inline: var(--blok-space-0-75);
-  background: var(--blok-overlay-divider);
+  background: var(--blok-line-soft-overlay);
 }
 [data-blok-tool="image"] .blok-image-inner:hover .blok-image-toolbar,
 [data-blok-selected="true"] > [data-blok-element-content] > [data-blok-tool="image"] .blok-image-toolbar,
@@ -213,23 +212,23 @@
   width: 28px;
   height: 28px;
   display: grid; place-items: center;
-  color: var(--blok-overlay-fg);
+  color: var(--blok-icon);
   background: transparent;
   border: 0;
   border-radius: var(--blok-radius-inner, var(--blok-radius-control));
   cursor: pointer;
   transition: background 80ms ease, color 80ms ease;
 }
-[data-blok-tool="image"] .blok-image-toolbar button:hover { background: var(--blok-overlay-fg-hover); color: var(--blok-overlay-fg-strong); }
-[data-blok-tool="image"] .blok-image-toolbar button.is-danger:hover { background: var(--blok-overlay-danger-bg); color: var(--blok-overlay-danger-fg); }
+[data-blok-tool="image"] .blok-image-toolbar button:hover { background: var(--blok-fill-hover-overlay); color: var(--blok-icon); }
+[data-blok-tool="image"] .blok-image-toolbar button.is-danger:hover { background: var(--blok-fill-hover-overlay); color: var(--blok-red-icon-accent); }
 [data-blok-tool="image"] .blok-image-toolbar button svg {
   width: 16px;
   height: 16px;
 }
 [data-blok-tool="image"] .blok-image-toolbar button[aria-pressed="true"],
 [data-blok-tool="image"] .blok-image-toolbar button[aria-expanded="true"] {
-  background: var(--blok-icon-active-bg);
-  color: var(--blok-icon-active-text);
+  background: var(--blok-fill-strong-overlay);
+  color: var(--blok-icon);
 }
 /* The bar grows with the picture. Medium: edit and "more". Large adds full screen and download.
    Full adds align and caption. "More" opens block settings, which hold every action. */
@@ -246,37 +245,6 @@
   display: none;
 }
 
-/* Paper or graphite, picked per control from the pixels under it (tone-sampler.ts).
-   No data-tone: the theme's overlay tokens apply.
-   Values live here, not as root tokens, and the rules hang off a class: view.css keeps every
-   root token and every attribute-only token rule, and a static view has no chrome.
-   The surfaces must match PAPER and GRAPHITE in src/tools/image/tone.ts. */
-.blok-image-inner [data-tone="paper"] {
-  --blok-overlay-surface: #ffffff;
-  --blok-overlay-ring: rgba(15, 15, 14, 0.06);
-  --blok-overlay-fg: rgba(15, 15, 14, 0.62);
-  --blok-overlay-fg-strong: #1d1d1d;
-  --blok-overlay-fg-hover: rgba(15, 15, 14, 0.06);
-  --blok-overlay-divider: rgba(15, 15, 14, 0.1);
-  /* A pressed button stays gray with primary ink (selected-state law); primary ink follows the card. */
-  --blok-text-primary: #1d1d1d;
-  --blok-icon-active-bg: rgba(15, 15, 14, 0.06);
-  --blok-icon-active-text: var(--blok-text-primary);
-}
-.blok-image-inner [data-tone="graphite"] {
-  --blok-overlay-surface: #252525;
-  --blok-overlay-ring: rgba(255, 255, 255, 0.08);
-  --blok-overlay-fg: rgba(255, 255, 255, 0.86);
-  --blok-overlay-fg-strong: #ffffff;
-  --blok-overlay-fg-hover: rgba(255, 255, 255, 0.14);
-  --blok-overlay-divider: rgba(255, 255, 255, 0.14);
-  /* A pressed button stays gray with primary ink (selected-state law); primary ink follows the card. */
-  --blok-text-primary: #ffffff;
-  --blok-icon-active-bg: rgba(255, 255, 255, 0.14);
-  --blok-icon-active-text: var(--blok-text-primary);
-}
-
-
 /* alignment popover — floats below the trigger, rides the same solid dark overlay surface.
    The base `.blok-image-toolbar__align-popover` rule lives in main.css so direct
    readFileSync audits see it without walking @imports. */
@@ -291,8 +259,8 @@
   width: 3px;
   height: 32px;
   border-radius: var(--blok-radius-pill);
-  background: var(--blok-overlay-fg);
-  box-shadow: var(--blok-image-handle-shadow);
+  background: var(--blok-embed-block-resizer-inner-bg);
+  box-shadow: var(--blok-shadow-base-sm);
   cursor: ew-resize;
   opacity: 0;
   transform: translateY(-50%);
@@ -319,10 +287,9 @@
 [data-blok-tool="image"] [data-role="resize-handle"]:active {
   height: 40px;
   box-shadow:
-    0 0 0 1px var(--blok-overlay-fg),
-    var(--blok-image-handle-shadow);
+    0 0 0 1px var(--blok-embed-block-resizer-inner-bg),
+    var(--blok-shadow-base-sm);
 }
-
 
 /* ----- Fullscreen lightbox ----- */
 /*
@@ -340,7 +307,7 @@
 .blok-image-lightbox__backdrop {
   position: absolute;
   inset: 0;
-  background: var(--blok-image-lightbox-backdrop);
+  background: var(--blok-modal-underlay-fill);
   pointer-events: none;
   z-index: 0;
 }
@@ -354,11 +321,11 @@
    main.css so direct readFileSync audits find them. Hover/active/child
    variants remain here. */
 .blok-image-lightbox__btn:hover {
-  background: var(--blok-image-lightbox-btn-hover-bg);
-  color: var(--blok-image-lightbox-toolbar-fg);
+  background: var(--blok-fill-hover-overlay);
+  color: var(--blok-icon);
 }
 .blok-image-lightbox__btn:active {
-  background: var(--blok-image-lightbox-btn-active-bg);
+  background: var(--blok-line-soft);
 }
 .blok-image-lightbox__btn svg {
   width: var(--blok-space-4);
@@ -373,13 +340,13 @@
   line-height: 1;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.01em;
-  color: var(--blok-image-lightbox-caption-fg);
+  color: var(--blok-text-soft);
 }
 .blok-image-lightbox__divider {
   width: 1px;
   align-self: stretch;
   margin: var(--blok-space-1) var(--blok-space-0-5);
-  background: var(--blok-image-lightbox-divider-bg);
+  background: var(--blok-line-overlay);
 }
 
 /*
@@ -394,16 +361,15 @@
   gap: var(--blok-space-2);
 }
 .blok-image-lightbox-tooltip__shortcut {
-  color: var(--blok-image-lightbox-shortcut-fg);
+  color: var(--blok-text-soft);
   font-variant-numeric: tabular-nums;
 }
-
 
 /* ----- Uploading state ----- */
 .blok-image-uploading {
   display: flex; flex-direction: column; gap: var(--blok-space-2);
   container-type: inline-size;
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
   font-family: var(--blok-font-family, var(--blok-font-sans));
 }
 
@@ -420,7 +386,7 @@
   row-gap: var(--blok-space-1);
   padding: var(--blok-space-5) var(--blok-space-6);
   text-align: start;
-  background: var(--blok-bg-secondary);
+  background: var(--blok-embed-placeholder-fill);
   border: 1px solid transparent;
   border-radius: var(--blok-radius-block);
 }
@@ -446,7 +412,7 @@
   grid-row: 2;
   min-width: 0;
   font-size: 16px; font-weight: 650; line-height: 1.35;
-  color: var(--blok-text-primary);
+  color: var(--blok-text);
   letter-spacing: -0.01em;
 }
 .blok-image-uploading__header--status-only .blok-image-uploading__label {
@@ -460,7 +426,7 @@
   grid-row: 3;
   min-width: 0;
   font-size: 13.5px;
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   font-variant-numeric: tabular-nums;
 }
@@ -475,7 +441,7 @@
   border-radius: var(--blok-radius-inner, var(--blok-radius-control));
   border: 0;
   background: transparent;
-  color: var(--blok-text-tertiary);
+  color: var(--blok-icon-faint);
   cursor: pointer;
   transition: color .12s ease, background .12s ease;
 }
@@ -485,21 +451,21 @@
 }
 
 .blok-image-uploading__cancel:hover {
-  background: var(--blok-bg-hover);
-  color: var(--blok-text-primary);
+  background: var(--blok-fill-hover-overlay);
+  color: var(--blok-icon);
 }
 :where(:root:not([data-blok-modality="pointer"])) :where([data-blok-focus-mark]):focus-visible:not(:not(.blok-image-uploading__cancel)) {
   outline: none;
   border-radius: var(--blok-radius-inner, var(--blok-radius-control));
-  box-shadow: 0 0 0 2px var(--blok-focus-ring);
+  box-shadow: 0 0 0 2px var(--blok-blue-line-focus);
 }
 
 .blok-image-uploading__tile {
   width: 38px; height: 38px;
   display: grid; place-items: center;
-  color: var(--blok-text-secondary);
-  background: color-mix(in srgb, var(--blok-bg-primary) 70%, transparent);
-  border: 1px solid var(--blok-border-subtle);
+  color: var(--blok-text-soft);
+  background: color-mix(in srgb, color-mix(in srgb, var(--blok-fill-page) 70%, transparent) 70%, transparent);
+  border: 1px solid var(--blok-line);
   border-radius: var(--blok-radius-control-lg);
 }
 .blok-image-uploading__tile svg { width: 20px; height: 20px; }
@@ -511,7 +477,7 @@
   min-width: 0;
   display: flex; align-items: center; gap: var(--blok-space-1-5);
   font-size: 13.5px;
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -531,12 +497,12 @@
   margin-top: var(--blok-space-2);
   height: 2px;
   border-radius: var(--blok-radius-pill);
-  background: var(--blok-border-primary);
+  background: var(--blok-line-strong-overlay);
   overflow: hidden;
 }
 .blok-image-uploading__bar-fill {
   height: 100%;
-  background: var(--blok-text-primary);
+  background: var(--blok-icon);
   border-radius: inherit;
   transition: width 180ms linear;
 }
@@ -569,23 +535,23 @@
   padding: var(--blok-space-3);
   /* Flat soft-danger surface (Notion-style callout): the alert reads through a
      quiet tint + restrained border, not a gradient wash. */
-  background: color-mix(in srgb, var(--blok-color-danger) 6%, var(--blok-bg-secondary));
-  border: 1px solid color-mix(in srgb, var(--blok-color-danger) 18%, var(--blok-border-subtle));
+  background: color-mix(in srgb, var(--blok-red-fill-page-overlay) 6%, var(--blok-red-fill-page-overlay));
+  border: 1px solid color-mix(in srgb, var(--blok-red-line) 18%, var(--blok-red-line));
   border-radius: var(--blok-radius-block);
   --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-block) - var(--blok-border-width-hairline)));
   display: flex; gap: var(--blok-space-3); align-items: center;
-  color: var(--blok-text-primary);
+  color: var(--blok-text);
   font-family: var(--blok-font-family, var(--blok-font-sans));
 }
 .blok-image-error__icon {
   flex-shrink: 0;
   width: 40px; height: 40px;
   display: grid; place-items: center;
-  color: var(--blok-color-danger);
+  color: var(--blok-red-icon-accent);
   /* Flat soft tile + a single hairline danger ring — no gradient or drop shadow. */
-  background: color-mix(in srgb, var(--blok-color-danger) 12%, var(--blok-bg-secondary));
+  background: color-mix(in srgb, var(--blok-red-fill-soft-overlay) 12%, var(--blok-red-fill-soft-overlay));
   border-radius: var(--blok-radius-control-lg);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blok-color-danger) 22%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blok-red-line-soft-overlay) 22%, transparent);
 }
 .blok-image-error__icon svg { width: 24px; height: 24px; opacity: 0.92; }
 /* 1.25 * 20 / 24: the 20 drawing keeps a 1.25px line at 24px */
@@ -606,15 +572,15 @@
 }
 .blok-image-error__title { font-size: 13px; font-weight: 600; letter-spacing: -0.005em; text-align: start; }
 .blok-image-error__msg,
-.blok-image-error__size  { font-size: 12.5px; color: var(--blok-text-secondary); text-align: start; line-height: 1.45; }
+.blok-image-error__size  { font-size: 12.5px; color: var(--blok-text-soft); text-align: start; line-height: 1.45; }
 .blok-image-error__actions { margin-inline-start: auto; display: flex; gap: var(--blok-space-1-5); flex-shrink: 0; }
 .blok-image-error__btn {
   appearance: none;
   padding: var(--blok-space-1-5) var(--blok-space-3);
   border-radius: var(--blok-radius-control);
-  border: 1px solid var(--blok-border-subtle);
-  background: var(--blok-bg-primary);
-  color: var(--blok-text-primary);
+  border: 1px solid var(--blok-line-overlay);
+  background: var(--blok-fill-page);
+  color: var(--blok-text);
   font-size: 12.5px;
   font-weight: 600;
   font-family: inherit;
@@ -622,13 +588,13 @@
   transition: background var(--blok-duration-base) ease, border-color var(--blok-duration-base) ease;
 }
 .blok-image-error__btn:hover {
-  background: var(--blok-bg-hover);
-  border-color: var(--blok-border-primary);
+  background: hsl(from var(--blok-fill-page) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha);
+  border-color: rgb(from var(--blok-line-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult))));
 }
 :where(:root:not([data-blok-modality="pointer"])) :where([data-blok-focus-mark]):focus-visible:not(:not(.blok-image-error__btn)),
 :where(:root:not([data-blok-modality="pointer"])) :where([data-blok-focus-mark]):focus-visible:not(:not(.blok-image-error__dismiss)) {
   outline: none;
-  box-shadow: 0 0 0 2px var(--blok-focus-ring);
+  box-shadow: 0 0 0 2px var(--blok-blue-line-focus);
 }
 /* Broken: a frame in the picture's own shape. index.ts sets its width (%) and
    aspect-ratio from the saved image; without saved dimensions it keeps the
@@ -657,7 +623,7 @@
    size sits beside it, and the reason reads in danger ink below. */
 .blok-image-error__icon[data-thumb="true"] {
   overflow: hidden;
-  background: var(--blok-bg-secondary);
+  background: var(--blok-fill-strong);
 }
 .blok-image-error__icon[data-thumb="true"] img {
   width: 100%;
@@ -678,7 +644,7 @@
 .blok-image-error[data-variant="upload"] .blok-image-error__size { flex: none; }
 .blok-image-error[data-variant="upload"] .blok-image-error__msg {
   flex-basis: 100%;
-  color: var(--blok-color-danger);
+  color: var(--blok-red-text-destructive);
 }
 .blok-image-error__dismiss {
   appearance: none;
@@ -690,13 +656,13 @@
   border: none;
   border-radius: var(--blok-radius-control);
   background: transparent;
-  color: var(--blok-text-secondary);
+  color: var(--blok-icon-soft);
   cursor: pointer;
   transition: background var(--blok-duration-base) ease, color var(--blok-duration-base) ease;
 }
 .blok-image-error__dismiss:hover {
-  background: var(--blok-bg-hover);
-  color: var(--blok-text-primary);
+  background: var(--blok-fill-hover-overlay);
+  color: var(--blok-icon);
 }
 
 .blok-image-error__btn:disabled,
@@ -712,7 +678,7 @@
   border-radius: var(--blok-radius-block);
   isolation: isolate;
   min-height: 220px;
-  background: color-mix(in srgb, var(--blok-bg-secondary) 65%, var(--blok-bg-primary));
+  background: color-mix(in srgb, var(--blok-fill-strong) 65%, var(--blok-fill-strong));
 }
 [data-blok-tool="image"] .blok-image-inner[data-loading="true"] img {
   min-height: 220px;
@@ -739,9 +705,9 @@
   background: linear-gradient(
     115deg,
     transparent 20%,
-    color-mix(in srgb, var(--blok-text-primary) 8%, transparent) 48%,
-    color-mix(in srgb, var(--blok-text-primary) 12%, transparent) 50%,
-    color-mix(in srgb, var(--blok-text-primary) 8%, transparent) 52%,
+    color-mix(in srgb, var(--blok-fill-strong-overlay) 8%, transparent) 48%,
+    color-mix(in srgb, var(--blok-fill-strong-overlay) 12%, transparent) 50%,
+    color-mix(in srgb, var(--blok-fill-strong-overlay) 8%, transparent) 52%,
     transparent 80%
   );
   background-size: 220% 100%;
@@ -760,8 +726,8 @@
   height: 34px;
   margin: auto;
   border-radius: 50%;
-  border: 2px solid color-mix(in srgb, var(--blok-text-primary) 14%, transparent);
-  border-top-color: var(--blok-text-primary);
+  border: 2px solid color-mix(in srgb, var(--blok-line-strong-overlay) 14%, transparent);
+  border-top-color: var(--blok-icon);
   animation:
     blok-image-retry-spin 0.9s cubic-bezier(0.65, 0, 0.35, 1) infinite,
     blok-image-loading-pulse 1.8s ease-in-out infinite;
@@ -800,7 +766,7 @@
   inherits: false;
   initial-value: 0deg;
 }
-@property --blok-image-mend-surface {
+@property --_blok-image-mend-surface {
   syntax: '<color>';
   inherits: false;
   initial-value: transparent;
@@ -822,32 +788,29 @@
 
 .blok-image-error[data-role="mend-state"] {
   --blok-image-mend-angle: 0deg;
-  --blok-image-mend-ink: color-mix(in srgb, var(--blok-text-primary) 70%, transparent);
-  --blok-image-mend-neutral: color-mix(in srgb, var(--blok-text-primary) 3%, var(--blok-bg-secondary));
-  --blok-image-mend-danger: color-mix(in srgb, var(--blok-color-danger) 6%, var(--blok-bg-secondary));
 
   position: relative;
   isolation: isolate;
   border-color: transparent;
   background:
-    linear-gradient(var(--blok-image-mend-surface), var(--blok-image-mend-surface)) padding-box,
+    linear-gradient(var(--_blok-image-mend-surface), var(--_blok-image-mend-surface)) padding-box,
     /* Opaque floor: bg-secondary is translucent in dark mode, and the light would show through. */
-    linear-gradient(var(--blok-bg-primary), var(--blok-bg-primary)) padding-box,
+    linear-gradient(var(--blok-fill-page), var(--blok-fill-page)) padding-box,
     conic-gradient(
       from var(--blok-image-mend-angle),
-      var(--blok-border-subtle) 0 40%,
-      color-mix(in srgb, var(--blok-image-mend-ink) 25%, var(--blok-border-subtle)) 62%,
-      var(--blok-image-mend-ink) 79%,
-      var(--blok-border-subtle) 81%
+      var(--blok-line) 0 40%,
+      color-mix(in srgb, var(--blok-icon-soft) 25%, var(--blok-line)) 62%,
+      var(--blok-icon-soft) 79%,
+      var(--blok-line) 81%
     ) border-box;
   animation:
     blok-image-mend-cool 520ms ease-out both,
     blok-image-mend-orbit 2.4s linear infinite;
 }
 .blok-image-error[data-role="mend-state"] .blok-image-error__icon {
-  color: var(--blok-text-primary);
-  background: color-mix(in srgb, var(--blok-text-primary) 6%, var(--blok-bg-secondary));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blok-text-primary) 12%, transparent);
+  color: var(--blok-icon);
+  background: color-mix(in srgb, var(--blok-fill-strong) 6%, var(--blok-fill-strong));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blok-line-overlay) 12%, transparent);
   animation:
     blok-image-mend-tile 520ms ease-out both,
     blok-image-mend-pop 380ms cubic-bezier(0.3, 1.6, 0.5, 1) 470ms both;
@@ -871,7 +834,7 @@
   width: 1px;
   height: 11px;
   margin: auto;
-  background: var(--blok-text-primary);
+  background: var(--blok-icon);
   animation: blok-image-mend-seam 380ms ease-out 440ms both;
   pointer-events: none;
 }
@@ -880,9 +843,9 @@
   color: transparent;
   background: linear-gradient(
     100deg,
-    var(--blok-text-secondary) 35%,
-    var(--blok-text-primary) 50%,
-    var(--blok-text-secondary) 65%
+    var(--blok-text-soft) 35%,
+    var(--blok-text) 50%,
+    var(--blok-text-soft) 65%
   ) 100% 0 / 300% 100% no-repeat;
   background-clip: text;
   -webkit-background-clip: text;
@@ -903,7 +866,7 @@
   background: linear-gradient(
     115deg,
     transparent 30%,
-    color-mix(in srgb, var(--blok-bg-primary) 55%, transparent) 50%,
+    color-mix(in srgb, var(--blok-fill-page) 55%, transparent) 50%,
     transparent 70%
   ) 120% 0 / 250% 100% no-repeat;
   animation: blok-image-develop-sweep 900ms cubic-bezier(0.4, 0, 0.2, 1) both;
@@ -935,7 +898,7 @@
   width: 1px;
   height: 11px;
   margin: auto;
-  background: var(--blok-color-danger);
+  background: var(--blok-red-icon-accent);
   animation: blok-image-mend-seam 320ms ease-out 110ms both;
   pointer-events: none;
 }
@@ -944,13 +907,13 @@
   to { --blok-image-mend-angle: 360deg; }
 }
 @keyframes blok-image-mend-cool {
-  from { --blok-image-mend-surface: var(--blok-image-mend-danger); }
-  to   { --blok-image-mend-surface: var(--blok-image-mend-neutral); }
+  from { --_blok-image-mend-surface: var(--blok-red-fill-page-overlay); }
+  to   { --_blok-image-mend-surface: var(--blok-fill-soft); }
 }
 @keyframes blok-image-mend-tile {
   from {
-    color: var(--blok-color-danger);
-    background: color-mix(in srgb, var(--blok-color-danger) 12%, var(--blok-bg-secondary));
+    color: var(--blok-red-icon-accent);
+    background: color-mix(in srgb, var(--blok-red-fill-soft-overlay) 12%, var(--blok-red-fill-soft-overlay));
   }
 }
 @keyframes blok-image-mend-crack {
@@ -985,15 +948,15 @@
 }
 @keyframes blok-image-unmend {
   from {
-    background-color: color-mix(in srgb, var(--blok-text-primary) 3%, var(--blok-bg-secondary));
-    border-color: var(--blok-border-subtle);
+    background-color: color-mix(in srgb, var(--blok-fill-soft) 3%, var(--blok-fill-soft));
+    border-color: var(--blok-line);
   }
 }
 @keyframes blok-image-unmend-tile {
   from {
-    color: var(--blok-text-primary);
-    background: color-mix(in srgb, var(--blok-text-primary) 6%, var(--blok-bg-secondary));
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blok-text-primary) 12%, transparent);
+    color: var(--blok-icon);
+    background: color-mix(in srgb, var(--blok-fill-strong) 6%, var(--blok-fill-strong));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blok-line-overlay) 12%, transparent);
   }
 }
 @keyframes blok-image-unmend-crack {
@@ -1002,13 +965,13 @@
 
 @media (prefers-reduced-motion: reduce) {
   .blok-image-error[data-role="mend-state"] {
-    --blok-image-mend-surface: var(--blok-image-mend-neutral);
+    --_blok-image-mend-surface: var(--blok-fill-soft);
 
     animation: none;
   }
   .blok-image-error[data-role="mend-state"] .blok-image-error__icon { animation: none; }
   .blok-image-error[data-role="mend-state"] .blok-image-error__title {
-    color: var(--blok-text-secondary);
+    color: var(--blok-text-soft);
     background: none;
     animation: none;
   }
@@ -1061,14 +1024,14 @@
     opacity var(--blok-image-send-beat) var(--blok-image-send-ease);
 }
 .blok-image-error[data-sending="true"] {
-  background-color: color-mix(in srgb, var(--blok-text-primary) 3%, var(--blok-bg-secondary));
-  border-color: var(--blok-border-subtle);
+  background-color: color-mix(in srgb, var(--blok-fill-soft) 3%, var(--blok-fill-soft));
+  border-color: var(--blok-line);
 }
 .blok-image-error[data-sending="true"] .blok-image-error__icon {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blok-text-primary) 10%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blok-line-overlay) 10%, transparent);
 }
 .blok-image-error[data-sending="true"] .blok-image-error__msg {
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
   animation: blok-image-send-text var(--blok-image-send-beat) var(--blok-image-send-ease) both;
 }
 .blok-image-error[data-sending="true"] :is(.blok-image-error__btn, .blok-image-error__dismiss):disabled { opacity: 0.4; }
@@ -1084,13 +1047,13 @@
 }
 .blok-image-error__fill {
   --blok-image-send-progress: 0%;
-  --blok-image-fill-ink: color-mix(in srgb, var(--blok-text-primary) 5%, transparent);
+  --_blok-image-fill-ink: color-mix(in srgb, var(--blok-fill-soft-overlay) 5%, transparent);
 
   position: absolute;
   inset-block: 0;
   inset-inline-start: 0;
   width: var(--blok-image-send-progress);
-  background: var(--blok-image-fill-ink);
+  background: var(--_blok-image-fill-ink);
   transition: width 300ms var(--blok-image-send-ease);
 }
 /* The leading edge feathers out past the fill: a hard edge reads as a slab. */
@@ -1102,7 +1065,7 @@
   inset-inline-start: 100%;
   width: 48px;
   /* -90deg in RTL: the sign var follows the nearest [dir]. */
-  background: linear-gradient(calc(90deg * var(--_blok-inline-sign, 1)), var(--blok-image-fill-ink), transparent);
+  background: linear-gradient(calc(90deg * var(--_blok-inline-sign, 1)), var(--_blok-image-fill-ink), transparent);
 }
 /* No progress from the uploader: a trickle, quick then ever slower, that
    never claims the end. */
@@ -1114,8 +1077,8 @@
   flex: none;
   padding: 0 var(--blok-space-1-5);
   border-radius: var(--blok-radius-pill);
-  background: color-mix(in srgb, var(--blok-text-primary) 7%, transparent);
-  color: var(--blok-text-secondary);
+  background: color-mix(in srgb, var(--blok-fill-strong-overlay) 7%, transparent);
+  color: var(--blok-text-soft);
   font-size: 11px;
   font-weight: 600;
   line-height: 16px;
@@ -1142,12 +1105,12 @@
   width: var(--blok-image-drain-from, 0%);
   border-start-start-radius: inherit;
   border-end-start-radius: inherit;
-  background: var(--blok-image-fill-ink);
+  background: var(--_blok-image-fill-ink);
   animation: blok-image-send-drain 640ms var(--blok-image-send-ease) forwards;
   pointer-events: none;
 }
 .blok-image-error[data-resent="true"] {
-  --blok-image-fill-ink: color-mix(in srgb, var(--blok-color-danger) 9%, transparent);
+  --_blok-image-fill-ink: color-mix(in srgb, var(--blok-red-fill-soft-overlay) 9%, transparent);
 }
 .blok-image-error[data-resent="true"]::after {
   z-index: -1;

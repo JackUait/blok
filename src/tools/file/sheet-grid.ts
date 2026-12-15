@@ -21,7 +21,7 @@ type Point = [row: number, column: number];
  */
 export const MAX_GRID_CELLS = 50_000;
 
-const EDGE_COLOR = 'var(--blok-text-primary)';
+const EDGE_COLOR = 'var(--blok-blue-line-accent)';
 const EDGE = '1.5px';
 
 /** Spreadsheet letters for a 0-based column: A…Z, AA, AB… */

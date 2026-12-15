@@ -32,7 +32,7 @@ export const CELL_COL_ATTR = 'data-blok-table-cell-col';
 export const CORNER_ATTR = 'data-blok-table-corner';
 
 export const BORDER_WIDTH = 1;
-const BORDER_STYLE = `${BORDER_WIDTH}px solid var(--blok-table-border)`;
+const BORDER_STYLE = `${BORDER_WIDTH}px solid var(--blok-line)`;
 
 /**
  * Floor for a single column, in pixels.

@@ -699,7 +699,7 @@ export const loadLimitItems = (i18n: T, current: LoadLimit, onPick: (limit: Load
   const heading = document.createElement('div');
 
   // The row menu heading's look. Presentation: the menu's list may only own items.
-  heading.className = 'pl-2 pr-3 pt-0.5 pb-1 text-xs font-medium text-menu-section-label cursor-default select-none';
+  heading.className = 'pl-2 pr-3 pt-0.5 pb-1 text-xs font-medium text-text-soft cursor-default select-none';
   heading.setAttribute('role', 'presentation');
   heading.setAttribute('data-blok-database-load-limit-heading', '');
   heading.textContent = i18n.t('tools.database.tableShowOnFirstLoad');
@@ -723,7 +723,7 @@ const rowMenuHeading = (i18n: T): PopoverItemParams => {
   const element = document.createElement('div');
 
   // Same look as the block menu's title; database.css sets its gaps. Presentation: the menu's list may only own items.
-  element.className = 'pl-2 pr-3 text-xs font-medium text-menu-section-label cursor-default select-none';
+  element.className = 'pl-2 pr-3 text-xs font-medium text-text-soft cursor-default select-none';
   element.setAttribute('role', 'presentation');
   element.setAttribute('data-blok-database-row-menu-heading', '');
   element.textContent = i18n.t('tools.database.rowMenuPage');

@@ -92,13 +92,13 @@ export interface PageHoverContent {
 const CARD_CLASSES = twJoin(
   'fixed z-overlay top-0 left-0 flex flex-col items-start',
   // The link hover card's surface: this card takes its place on a page link.
-  'bg-popover-bg rounded-(--blok-radius-surface) text-text-primary',
+  'bg-popover-fill rounded-(--blok-radius-surface) text-text',
   'shadow-[0_1px_2px_rgba(13,20,33,0.04),0_8px_22px_-8px_rgba(13,20,33,0.12)]',
   'mobile:hidden'
 );
 
 const ICON_CLASSES = twJoin(
-  'flex items-center justify-start mb-2 h-7 text-[26px] leading-none text-gray-text',
+  'flex items-center justify-start mb-2 h-7 text-[26px] leading-none text-icon-soft',
   // A 20-unit drawing at 24px: 1.25 * 20 / 24 keeps the line at 1.25px.
   '[&_svg]:size-6 [&_svg_[stroke-width]]:[stroke-width:1.0417px]',
   '[&_img]:size-7 [&_img]:object-cover [&_img]:rounded-(--blok-radius-control-sm)'
@@ -211,7 +211,7 @@ export class PageHoverPreview {
     // Inline: the top-layer reset zeroes padding, border and width set by classes.
     card.style.boxSizing = 'border-box';
     card.style.width = `${CARD_WIDTH}px`;
-    card.style.border = 'var(--blok-border-width-hairline) solid var(--blok-popover-border, rgba(13, 20, 33, 0.12))';
+    card.style.border = 'var(--blok-border-width-hairline) solid var(--blok-line-soft-overlay, rgba(13, 20, 33, 0.12))';
     card.style.padding = '16px';
     // The pointer passes through, so the card can never hold a hover.
     card.style.pointerEvents = 'none';
@@ -243,7 +243,7 @@ export class PageHoverPreview {
 
     const fade = document.createElement('div');
 
-    fade.className = 'pointer-events-none absolute inset-x-0 bottom-0 h-11 bg-linear-to-b from-transparent to-popover-bg';
+    fade.className = 'pointer-events-none absolute inset-x-0 bottom-0 h-11 bg-linear-to-b from-transparent to-popover-fill';
     body.append(fade);
 
     return body;

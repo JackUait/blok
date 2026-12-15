@@ -2,6 +2,7 @@ import { openModalDialog, type ModalDialogHandle } from '../../../components/uti
 import { beautifyShortcut } from '../../../components/utils/string';
 import type { I18nInstance } from '../../../components/utils/tools';
 import { tr } from '../i18n';
+import { DATA_ATTR } from '../../../components/constants/data-attributes';
 
 export type ShortcutGroup = 'general' | 'crop' | 'markup';
 
@@ -75,6 +76,7 @@ export function openShortcutSheet(o: ShortcutSheetOptions): ModalDialogHandle {
   const sheet = document.createElement('div');
 
   sheet.className = 'blok-darkroom__shortcuts';
+  sheet.setAttribute(DATA_ATTR.themeScope, 'dark');
   sheet.setAttribute('data-role', 'darkroom-shortcuts');
   sheet.tabIndex = -1;
   const title = document.createElement('h2');

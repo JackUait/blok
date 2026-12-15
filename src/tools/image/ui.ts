@@ -345,6 +345,7 @@ export function openLightbox(opts: LightboxOptions): () => void {
   dialog.setAttribute('aria-modal', 'true');
   dialog.setAttribute('aria-label', tr(opts.i18n, 'tools.image.preview'));
   dialog.className = 'blok-image-lightbox';
+  dialog.setAttribute(DATA_ATTR.themeScope, 'dark');
   const direction: TextDirection = syncPortalDirection(dialog, {
     direction: opts.direction,
     source: opts.origin,
@@ -1037,6 +1038,7 @@ function buildLightboxTooltipContent(label: string, shortcut?: string): HTMLElem
   if (shortcut === undefined) return label;
   const root = document.createElement('span');
   root.className = 'blok-image-lightbox-tooltip';
+  root.setAttribute(DATA_ATTR.themeScope, 'dark');
   root.append(document.createTextNode(label));
   const kbd = document.createElement('span');
   kbd.className = 'blok-image-lightbox-tooltip__shortcut';

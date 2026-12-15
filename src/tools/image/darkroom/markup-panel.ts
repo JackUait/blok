@@ -25,6 +25,7 @@ import { tr } from '../i18n';
 import { contrastInk, MARKUP_COLORS, takesFill } from '../markup/model';
 import { instrumentArt, sizeCellArt, stepTip, svgNodes, TIP_HALF_WIDTHS } from './markup-tray-art';
 import type { SizeCellKind, TrayTool } from './markup-tray-art';
+import { DATA_ATTR } from '../../../components/constants/data-attributes';
 
 export type MarkupTool =
   | 'select' | 'pen' | 'highlighter' | 'text' | 'eraser'
@@ -329,6 +330,7 @@ export function createMarkupPanel(o: MarkupPanelOptions): MarkupPanel {
   const root = document.createElement('div');
 
   root.className = 'blok-darkroom__panel blok-darkroom__markup';
+  root.setAttribute(DATA_ATTR.themeScope, 'dark');
 
   const makeMarker = (className: string): HTMLSpanElement => {
     const marker = document.createElement('span');
@@ -424,8 +426,8 @@ export function createMarkupPanel(o: MarkupPanelOptions): MarkupPanel {
     const btn = makeRadio('blok-darkroom__markup-swatch', `markup-color-${color.slice(1)}`, t(COLOR_KEYS[i]));
 
     btn.setAttribute('data-color', color);
-    btn.style.setProperty('--blok-markup-swatch', color);
-    btn.style.setProperty('--blok-markup-swatch-ink', contrastInk(color));
+    btn.style.setProperty('--_blok-markup-swatch', color);
+    btn.style.setProperty('--_blok-markup-swatch-ink', contrastInk(color));
     btn.innerHTML = IconCheck16;
     swatches.appendChild(btn);
 
@@ -581,14 +583,14 @@ export function createMarkupPanel(o: MarkupPanelOptions): MarkupPanel {
     check(sizeBtns, (i) => SIZES[i].size === st.size);
     check(styleBtns, (i) => TEXT_STYLE_DEFS[i].style === st.textStyle);
     fillBtn.setAttribute('aria-pressed', String(st.fill));
-    root.style.setProperty('--blok-markup-color', st.color);
-    root.style.setProperty('--blok-markup-ink', contrastInk(st.color));
+    root.style.setProperty('--_blok-markup-color', st.color);
+    root.style.setProperty('--_blok-markup-ink', contrastInk(st.color));
     // The eraser's sizes are drawn in the pen's ink: the ink it will clear.
-    root.style.setProperty('--blok-markup-pen-color', inkOf('pen'));
+    root.style.setProperty('--_blok-markup-pen-color', inkOf('pen'));
     root.toggleAttribute('data-ink-dark', isDarkInk(kind === 'eraser' ? inkOf('pen') : st.color));
     instruments.forEach(({ tool, btn, tip }) => {
       if (tool !== 'eraser') {
-        btn.style.setProperty('--blok-markup-tool-ink', inkOf(tool));
+        btn.style.setProperty('--_blok-markup-tool-ink', inkOf(tool));
         btn.toggleAttribute('data-ink-dark', isDarkInk(inkOf(tool)));
       }
       btn.setAttribute('data-size', String(widthOf(tool)));
@@ -626,7 +628,7 @@ export function createMarkupPanel(o: MarkupPanelOptions): MarkupPanel {
     const el = picker.el;
 
     if (el === null) return;
-    el.style.setProperty('--blok-markup-color', st.color);
+    el.style.setProperty('--_blok-markup-color', st.color);
     el.setAttribute('data-size', String(st.size));
     el.toggleAttribute('data-fill', st.fill);
     // Ink that takes a light contrast ink is too dark to read on the dark glass.
@@ -661,6 +663,7 @@ export function createMarkupPanel(o: MarkupPanelOptions): MarkupPanel {
     const grid = makeGroup('blok-darkroom__markup-shape-grid', 'tools.image.markupShapes');
 
     content.className = 'blok-darkroom__markup-shapes';
+    content.setAttribute(DATA_ATTR.themeScope, 'dark');
     content.setAttribute('data-blok-testid', 'markup-shapes');
     // The focus ring waits for a navigation key: opening the picker is not navigating.
     content.addEventListener('keydown', (e) => {

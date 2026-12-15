@@ -460,10 +460,10 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
     }
 
     if (color) {
-      popoverEl.style.setProperty('--blok-search-input-bg', `light-dark(color-mix(in srgb, ${color} 70%, white), color-mix(in srgb, ${color} 85%, white))`);
+      popoverEl.style.setProperty('--_blok-search-input-bg', `light-dark(color-mix(in srgb, ${color} 70%, white), color-mix(in srgb, ${color} 85%, white))`);
     } else {
-      popoverEl.style.removeProperty('--blok-search-input-bg');
-      popoverEl.style.removeProperty('--blok-search-input-border');
+      popoverEl.style.removeProperty('--_blok-search-input-bg');
+      popoverEl.style.removeProperty('--_blok-search-input-border');
     }
   }
 
@@ -1287,7 +1287,7 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
     // Same visual language as the search-time group labels in PopoverDesktop.
     // No opacity modifier: the label gray sits just above 4.5:1 (4.82:1 light,
     // 5.45:1 dark), so any fade drops it below AA.
-    element.className = `pl-2 pr-3 ${isFirst ? 'pt-0.5' : 'pt-2.5'} pb-2 text-xs font-medium text-menu-section-label cursor-default`;
+    element.className = `pl-2 pr-3 ${isFirst ? 'pt-0.5' : 'pt-2.5'} pb-2 text-xs font-medium text-text-soft cursor-default`;
     // The toolbox popover renders its items container as role="listbox", which
     // may only own `option` and `group` — a role="separator" header is an
     // invalid owned child (axe: aria-required-children). role="presentation"
@@ -1309,7 +1309,7 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
       // invalid owned child of the listbox, and it hides with the header.
       const divider = document.createElement('div');
 
-      divider.className = 'h-px -mr-1 mb-2 bg-popover-border/60';
+      divider.className = 'h-px -mr-1 mb-2 bg-line-soft-overlay';
       divider.setAttribute('aria-hidden', 'true');
       divider.setAttribute('data-blok-testid', 'toolbox-section-divider');
       divider.setAttribute(DATA_ATTR.menuLine, '');

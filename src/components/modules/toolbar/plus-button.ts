@@ -121,17 +121,17 @@ export class PlusButtonHandler {
     const plusButton = $.make('div', [
       twJoin(
         // Base toolbox-button styles
-        'text-(--blok-toolbar-icon) cursor-pointer w-6 h-6 rounded-(--blok-radius-control) inline-flex justify-center items-center select-none',
+        'text-(--blok-icon-faint) cursor-pointer w-6 h-6 rounded-(--blok-radius-control) inline-flex justify-center items-center select-none',
         'transition-[background] duration-[20ms] ease-[ease-in]',
         'shrink-0',
         '[&_svg]:h-5 [&_svg]:w-5',
-        'can-hover:hover:bg-(--blok-toolbar-hover-bg)',
+        'can-hover:hover:bg-(--blok-fill-hover-overlay)',
         // Hide when the toolbox popover is open
         'group-data-[blok-toolbox-opened=true]:hidden',
         // Hide when block settings popover is open
         'group-data-[blok-block-settings-opened=true]:hidden',
         // Mobile styles (static positioning with overlay-pane appearance)
-        'mobile:bg-popover-bg mobile:border mobile:border-mobile-border mobile:shadow-overlay-pane mobile:z-2',
+        'mobile:bg-popover-fill mobile:border mobile:border-line mobile:shadow-overlay-pane mobile:z-2',
         'mobile:w-toolbox-btn-mobile mobile:h-toolbox-btn-mobile'
       ),
     ], {

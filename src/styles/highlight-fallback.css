@@ -8,40 +8,40 @@
   test/unit/architecture/highlight-root-form-law.test.ts.
 */
 :where(:root) ::highlight(blok-find-match) {
-  background-color: var(--blok-find-match-bg, rgba(255, 212, 0, 0.42));
+  background-color: var(--blok-find-highlight-match-unselected-fill, rgba(255, 212, 0, 0.42));
 }
 
 :where(:root) ::highlight(blok-find-match-active) {
-  background-color: var(--blok-find-match-active-bg, #ffd84d);
-  color: var(--blok-find-match-active-text, #1f1a00);
+  background-color: var(--blok-find-highlight-match-selected-fill, #ffd84d);
+  color: var(--blok-text-find-match, #1f1a00);
 }
 
 .blok-file-preview-pdf-text ::highlight(blok-find-match-active) {
   color: transparent;
-  background-color: var(--blok-find-match-active-tint);
+  background-color: var(--blok-orange-fill-strong-overlay);
 }
 
 [data-blok-interface] ::highlight(blok-cross-block-selection) {
-  background-color: var(--blok-selection-inline);
+  background-color: var(--blok-blue-fill-text-selection-overlay);
 }
 
 [data-blok-interface] ::highlight(blok-assistant-selection) {
-  background-color: var(--blok-selection-inactive);
+  background-color: var(--blok-fill-selection-inactive-overlay);
 }
 
 [data-blok-interface] ::highlight(blok-annotation-open) {
-  background-color: var(--blok-item-hover-bg);
+  background-color: var(--blok-fill-hover-overlay);
   text-decoration-line: underline;
   text-decoration-style: solid;
-  text-decoration-color: var(--blok-text-primary);
+  text-decoration-color: var(--blok-text);
   text-decoration-thickness: 1.5px;
   text-underline-offset: 2px;
 }
 
 :where(:root) ::highlight(blok-page-mention-query) {
-  background-color: var(--blok-item-hover-bg);
+  background-color: var(--blok-fill-hover-overlay);
 }
 
 :where(:root) ::highlight(blok-database-search-match) {
-  background-color: var(--blok-database-search-match-bg);
+  background-color: var(--blok-find-highlight-match-unselected-fill);
 }

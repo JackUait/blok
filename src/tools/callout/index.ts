@@ -558,10 +558,10 @@ export class CalloutTool implements BlockTool {
     wrapper.style.border = paint.border;
 
     if (backgroundColor !== null) {
-      wrapper.style.setProperty('--blok-search-input-bg', `light-dark(color-mix(in srgb, ${paint.backgroundColor} 70%, white), color-mix(in srgb, ${paint.backgroundColor} 85%, white))`);
+      wrapper.style.setProperty('--_blok-search-input-bg', `light-dark(color-mix(in srgb, ${paint.backgroundColor} 70%, white), color-mix(in srgb, ${paint.backgroundColor} 85%, white))`);
     } else {
-      wrapper.style.removeProperty('--blok-search-input-bg');
-      wrapper.style.removeProperty('--blok-search-input-border');
+      wrapper.style.removeProperty('--_blok-search-input-bg');
+      wrapper.style.removeProperty('--_blok-search-input-border');
     }
   }
 

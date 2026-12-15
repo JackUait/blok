@@ -752,7 +752,7 @@ export class Toolbar extends Module<ToolbarNodes> {
      * Adapt toolbar button background for blocks inside a callout with custom colors.
      * Use color-mix() to create a subtly lighter variant of the callout background
      * so buttons are distinguishable from the callout surface.
-     * Icon color stays default (text-text-secondary) regardless of callout colors.
+     * Icon color stays default (text-icon-soft) regardless of callout colors.
      *
      * Skip when the target is the callout itself or its first child — their toolbar
      * buttons render outside the callout's visual background area.
@@ -763,9 +763,9 @@ export class Toolbar extends Module<ToolbarNodes> {
       : this.getCalloutBackgroundColor(targetBlock);
 
     if (calloutBg !== null) {
-      wrapper.style.setProperty('--blok-bg-light', `light-dark(color-mix(in srgb, ${calloutBg} 70%, white), color-mix(in srgb, ${calloutBg} 85%, white))`);
+      wrapper.style.setProperty('--_blok-bg-light', `light-dark(color-mix(in srgb, ${calloutBg} 70%, white), color-mix(in srgb, ${calloutBg} 85%, white))`);
     } else {
-      wrapper.style.removeProperty('--blok-bg-light');
+      wrapper.style.removeProperty('--_blok-bg-light');
     }
 
     const targetBlockHolder = targetBlock.holder;

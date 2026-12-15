@@ -275,14 +275,14 @@ export class ToolRenderer {
     // Layout-Inert Law in components/utils/placeholder.ts.
     const placeholderClasses = [
       'empty:before:pointer-events-none',
-      'empty:before:text-block-placeholder',
+      'empty:before:text-text-off-overlay',
       'empty:before:cursor-text',
       'empty:before:content-[attr(data-blok-placeholder)]',
       'empty:before:inline-block',
       'empty:before:w-0',
       'empty:before:whitespace-nowrap',
       'data-[blok-empty=true]:before:pointer-events-none',
-      'data-[blok-empty=true]:before:text-block-placeholder',
+      'data-[blok-empty=true]:before:text-text-off-overlay',
       'data-[blok-empty=true]:before:cursor-text',
       'data-[blok-empty=true]:before:content-[attr(data-blok-placeholder)]',
       'data-[blok-empty=true]:before:inline-block',

@@ -57,6 +57,7 @@ import { overrideStatic } from '../../components/utils/override-static';
 import { whenNearViewport } from '../../components/utils/near-viewport';
 import type { LazySheet } from '../../components/utils/lazy-styles';
 import { menuWidthPx } from '../../components/utils/popover/menu-width';
+import { DATA_ATTR } from '../../components/constants/data-attributes';
 
 type ToolState = 'EMPTY' | 'LOADING' | 'RENDERED' | 'ERROR';
 
@@ -613,6 +614,7 @@ export class VideoTool implements BlockTool {
       const el = document.createElement('div');
 
       el.className = 'blok-video-converting';
+      el.setAttribute(DATA_ATTR.themeScope, 'dark');
       el.setAttribute('data-blok-testid', 'video-converting');
       el.setAttribute('role', 'status');
       media.appendChild(el);

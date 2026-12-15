@@ -41,9 +41,7 @@
   "hcLight": "#14375f",
   "hcDark": "#e2f2ff",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-option-blue-text"
-  ],
+  "mappedBlok": [],
   "use": "Tag text in a blue tag or option; main text inside any blue part. (by role; seen live)"
  },
  {
@@ -215,9 +213,7 @@
   "hcLight": "#195ea7",
   "hcDark": "#65a7ff",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-comment-send-on"
-  ],
+  "mappedBlok": [],
   "use": "Number bar and ring, status dots and accent icons in blue. Blue means link, primary action, selection, focus. (by role; seen live)"
  },
  {
@@ -307,9 +303,7 @@
   "hcLight": "#172f4b",
   "hcDark": "#f1f9ff",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-form-question-ring"
-  ],
+  "mappedBlok": [],
   "use": "Strong dividers in blue parts. (by role; not seen live)"
  },
  {
@@ -339,9 +333,7 @@
   "hcLight": "#004d9de6",
   "hcDark": "#88befffe",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-column-blue-ring"
-  ],
+  "mappedBlok": [],
   "use": "Cell and divider lines over blue surfaces; see-through. (by role; seen live)"
  },
  {
@@ -371,9 +363,7 @@
   "hcLight": "#e2f2ff",
   "hcDark": "#14375f",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-starter-tile-blue-bg"
-  ],
+  "mappedBlok": [],
   "use": "Soft blue surface fill, stronger than the blue page fill. (by role; seen live)"
  },
  {
@@ -418,10 +408,7 @@
   "hcLight": "#195ea7",
   "hcDark": "#195ea7",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-checkbox-checked-bg",
-   "--blok-database-status-dot-blue"
-  ],
+  "mappedBlok": [],
   "use": "Solid blue accent fill: a blue primary button or dot. Blue means link, primary action, selection, focus. (by role; seen live)"
  },
  {
@@ -451,9 +438,7 @@
   "hcLight": "#0099ff0e",
   "hcDark": "#004ca521",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-column-blue-bg"
-  ],
+  "mappedBlok": [],
   "use": "Board column fill in blue; a see-through blue wash. (by role; seen live)"
  },
  {
@@ -483,9 +468,7 @@
   "hcLight": "#008bff3b",
   "hcDark": "#1989ff9d",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-option-blue-bg"
-  ],
+  "mappedBlok": [],
   "use": "Tag fill in blue; press on a blue button. (by role; seen live)"
  },
  {
@@ -530,9 +513,7 @@
   "hcLight": "#4d3425",
   "hcDark": "#f9ece5",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-option-brown-text"
-  ],
+  "mappedBlok": [],
   "use": "Tag text in a brown tag or option; main text inside any brown part. (by role; seen live)"
  },
  {
@@ -847,9 +828,7 @@
   "hcLight": "#5c2700ce",
   "hcDark": "#ffd2b3d8",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-column-brown-ring"
-  ],
+  "mappedBlok": [],
   "use": "Cell and divider lines over brown surfaces; see-through. (by role; seen live)"
  },
  {
@@ -939,9 +918,7 @@
   "hcLight": "#7c5131",
   "hcDark": "#7c5131",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-status-dot-brown"
-  ],
+  "mappedBlok": [],
   "use": "Solid brown accent fill: a brown primary button or dot. (by role; not seen live)"
  },
  {
@@ -971,9 +948,7 @@
   "hcLight": "#a352000a",
   "hcDark": "#ff7d2f10",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-column-brown-bg"
-  ],
+  "mappedBlok": [],
   "use": "Board column fill in brown; a see-through brown wash. (by role; seen live)"
  },
  {
@@ -1003,9 +978,7 @@
   "hcLight": "#b448002e",
   "hcDark": "#ff9b526d",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-option-brown-bg"
-  ],
+  "mappedBlok": [],
   "use": "Tag fill in brown; press on a brown button. (by role; seen live)"
  },
  {
@@ -1215,10 +1188,7 @@
   "hcLight": "#5f5e59",
   "hcDark": "#ada9a3",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-csv-help-icon",
-   "--blok-database-timeline-zoom-chevron"
-  ],
+  "mappedBlok": [],
   "use": "Number bar and ring, status dots and accent icons in gray. (by role; seen live)"
  },
  {
@@ -1383,9 +1353,7 @@
   "hcLight": "#fff",
   "hcDark": "#2c2c2b",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-overlay-surface"
-  ],
+  "mappedBlok": [],
   "use": "Board card on a gray column; any raised gray surface. (by role; seen live)"
  },
  {
@@ -1400,9 +1368,7 @@
   "hcLight": "#5f5e59",
   "hcDark": "#5f5e59",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-status-dot-gray"
-  ],
+  "mappedBlok": [],
   "use": "Solid gray accent fill: a gray primary button or dot. (by role; not seen live)"
  },
  {
@@ -1447,10 +1413,7 @@
   "hcLight": "#2a1c0012",
   "hcDark": "#ffffeb1a",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-number-track",
-   "--blok-database-panel-close-bg"
-  ],
+  "mappedBlok": [],
   "use": "Hover on a gray button. (by role; seen live)"
  },
  {
@@ -1465,9 +1428,7 @@
   "hcLight": "#1c13011c",
   "hcDark": "#fffceb4e",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-option-gray-bg"
-  ],
+  "mappedBlok": [],
   "use": "Tag fill in gray; press on a gray button. (by role; seen live)"
  },
  {
@@ -1482,10 +1443,7 @@
   "hcLight": "#3b14000d",
   "hcDark": "#ffffff0e",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-date-today-hover-bg",
-   "--blok-database-peek-hover-bg"
-  ],
+  "mappedBlok": [],
   "use": "Hover on a row or item inside a gray surface. (by role; seen live)"
  },
  {
@@ -1500,9 +1458,7 @@
   "hcLight": "#1f442f",
   "hcDark": "#e5f4ec",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-option-green-text"
-  ],
+  "mappedBlok": [],
   "use": "Tag text in a green tag or option; main text inside any green part. (by role; seen live)"
  },
  {
@@ -1817,9 +1773,7 @@
   "hcLight": "#005e29d7",
   "hcDark": "#bbffd8cd",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-column-green-ring"
-  ],
+  "mappedBlok": [],
   "use": "Cell and divider lines over green surfaces; see-through. (by role; seen live)"
  },
  {
@@ -1864,9 +1818,7 @@
   "hcLight": "#e5f4ec",
   "hcDark": "#1f442f",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-starter-tile-green-bg"
-  ],
+  "mappedBlok": [],
   "use": "Soft green surface fill, stronger than the green page fill. (by role; seen live)"
  },
  {
@@ -1911,9 +1863,7 @@
   "hcLight": "#27774a",
   "hcDark": "#27774a",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-status-dot-green"
-  ],
+  "mappedBlok": [],
   "use": "Solid green accent fill: a green primary button or dot. Green means success, connected. (by role; not seen live)"
  },
  {
@@ -1943,9 +1893,7 @@
   "hcLight": "#007f2a0a",
   "hcDark": "#1bff660b",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-column-green-bg"
-  ],
+  "mappedBlok": [],
   "use": "Board column fill in green; a see-through green wash. (by role; seen live)"
  },
  {
@@ -1975,9 +1923,7 @@
   "hcLight": "#008d382d",
   "hcDark": "#3cff9168",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-option-green-bg"
-  ],
+  "mappedBlok": [],
   "use": "Tag fill in green; press on a green button. (by role; seen live)"
  },
  {
@@ -2022,9 +1968,7 @@
   "hcLight": "#64340e",
   "hcDark": "#ffebda",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-option-orange-text"
-  ],
+  "mappedBlok": [],
   "use": "Tag text in a orange tag or option; main text inside any orange part. (by role; seen live)"
  },
  {
@@ -2339,9 +2283,7 @@
   "hcLight": "#9e3e00ed",
   "hcDark": "#ffc18aee",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-column-orange-ring"
-  ],
+  "mappedBlok": [],
   "use": "Cell and divider lines over orange surfaces; see-through. (by role; seen live)"
  },
  {
@@ -2431,9 +2373,7 @@
   "hcLight": "#a54c12",
   "hcDark": "#a54c12",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-status-dot-orange"
-  ],
+  "mappedBlok": [],
   "use": "Solid orange accent fill: a orange primary button or dot. Orange means light warning, type error, temporary filter. (by role; not seen live)"
  },
  {
@@ -2463,9 +2403,7 @@
   "hcLight": "#f75d000e",
   "hcDark": "#ff680e0e",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-column-orange-bg"
-  ],
+  "mappedBlok": [],
   "use": "Board column fill in orange; a see-through orange wash. (by role; seen live)"
  },
  {
@@ -2495,9 +2433,7 @@
   "hcLight": "#ff720040",
   "hcDark": "#ff6c0e9b",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-option-orange-bg"
-  ],
+  "mappedBlok": [],
   "use": "Tag fill in orange; press on a orange button. (by role; seen live)"
  },
  {
@@ -2542,9 +2478,7 @@
   "hcLight": "#59203c",
   "hcDark": "#ffe4f1",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-option-pink-text"
-  ],
+  "mappedBlok": [],
   "use": "Tag text in a pink tag or option; main text inside any pink part. (by role; seen live)"
  },
  {
@@ -2949,9 +2883,7 @@
   "hcLight": "#8c365f",
   "hcDark": "#8c365f",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-status-dot-pink"
-  ],
+  "mappedBlok": [],
   "use": "Solid pink accent fill: a pink primary button or dot. (by role; not seen live)"
  },
  {
@@ -3011,9 +2943,7 @@
   "hcLight": "#f5006830",
   "hcDark": "#ff53a67f",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-option-pink-bg"
-  ],
+  "mappedBlok": [],
   "use": "Tag fill in pink; press on a pink button. (by role; seen live)"
  },
  {
@@ -3058,9 +2988,7 @@
   "hcLight": "#3d254f",
   "hcDark": "#f4e6fe",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-option-purple-text"
-  ],
+  "mappedBlok": [],
   "use": "Tag text in a purple tag or option; main text inside any purple part. (by role; seen live)"
  },
  {
@@ -3465,9 +3393,7 @@
   "hcLight": "#693e8a",
   "hcDark": "#693e8a",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-status-dot-purple"
-  ],
+  "mappedBlok": [],
   "use": "Solid purple accent fill: a purple primary button or dot. Purple means automation, code, paused. (by role; not seen live)"
  },
  {
@@ -3497,9 +3423,7 @@
   "hcLight": "#8400db09",
   "hcDark": "#b12fff10",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-column-purple-bg"
-  ],
+  "mappedBlok": [],
   "use": "Board column fill in purple; a see-through purple wash. (by role; seen live)"
  },
  {
@@ -3529,9 +3453,7 @@
   "hcLight": "#7e00df2b",
   "hcDark": "#bc64ff7d",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-option-purple-bg"
-  ],
+  "mappedBlok": [],
   "use": "Tag fill in purple; press on a purple button. (by role; seen live)"
  },
  {
@@ -3576,9 +3498,7 @@
   "hcLight": "#5d211c",
   "hcDark": "#ffe7e4",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-option-red-text"
-  ],
+  "mappedBlok": [],
   "use": "Tag text in a red tag or option; main text inside any red part. (by role; seen live)"
  },
  {
@@ -3878,9 +3798,7 @@
   "hcLight": "#9c0c00d5",
   "hcDark": "#ffa89af1",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-column-red-ring"
-  ],
+  "mappedBlok": [],
   "use": "Cell and divider lines over red surfaces; see-through. (by role; seen live)"
  },
  {
@@ -3970,11 +3888,7 @@
   "hcLight": "#ac3329",
   "hcDark": "#ac3329",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-dependency-conflict",
-   "--blok-database-status-dot-red",
-   "--blok-database-today"
-  ],
+  "mappedBlok": [],
   "use": "Solid red accent fill: a red primary button or dot. Red means error, destructive action, stop. (by role; seen live)"
  },
  {
@@ -4004,9 +3918,7 @@
   "hcLight": "#ff00000b",
   "hcDark": "#ff37370f",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-column-red-bg"
-  ],
+  "mappedBlok": [],
   "use": "Board column fill in red; a see-through red wash. (by role; seen live)"
  },
  {
@@ -4036,9 +3948,7 @@
   "hcLight": "#ff1e0032",
   "hcDark": "#ff4233a2",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-option-red-bg"
-  ],
+  "mappedBlok": [],
   "use": "Tag fill in red; press on a red button. (by role; seen live)"
  },
  {
@@ -4248,9 +4158,7 @@
   "hcLight": "#5e4a17",
   "hcDark": "#fff7d6",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-option-yellow-text"
-  ],
+  "mappedBlok": [],
   "use": "Tag text in a yellow tag or option; main text inside any yellow part. (by role; seen live)"
  },
  {
@@ -4550,9 +4458,7 @@
   "hcLight": "#956300fe",
   "hcDark": "#ffce64fe",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-column-yellow-ring"
-  ],
+  "mappedBlok": [],
   "use": "Cell and divider lines over yellow surfaces; see-through. (by role; not seen live)"
  },
  {
@@ -4642,9 +4548,7 @@
   "hcLight": "#956300",
   "hcDark": "#956300",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-status-dot-yellow"
-  ],
+  "mappedBlok": [],
   "use": "Solid yellow accent fill: a yellow primary button or dot. Yellow means warning, pending. (by role; not seen live)"
  },
  {
@@ -4674,9 +4578,7 @@
   "hcLight": "#ffd80013",
   "hcDark": "#c1ab0013",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-column-yellow-bg"
-  ],
+  "mappedBlok": [],
   "use": "Board column fill in yellow; a see-through yellow wash. (by role; not seen live)"
  },
  {
@@ -4706,9 +4608,7 @@
   "hcLight": "#ffbe0055",
   "hcDark": "#dd9400b1",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-option-yellow-bg"
-  ],
+  "mappedBlok": [],
   "use": "Tag fill in yellow; press on a yellow button. (by role; seen live)"
  },
  {
@@ -4753,15 +4653,7 @@
   "hcLight": "#202020",
   "hcDark": "#f9f8f7",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-calendar-day-text",
-   "--blok-database-comment-badge-text",
-   "--blok-database-gallery-title-text",
-   "--blok-database-ink",
-   "--blok-database-option-default-text",
-   "--blok-database-table-cell-text",
-   "--blok-database-timeline-text"
-  ],
+  "mappedBlok": [],
   "use": "Main text: content, titles, selected tab, current item."
  },
  {
@@ -4805,10 +4697,7 @@
     "dark": "#7d7a75"
    }
   },
-  "mappedBlok": [
-   "--blok-popover-search-suffix-text",
-   "--blok-text-tertiary"
-  ],
+  "mappedBlok": [],
   "use": "Quiet text: metadata, captions, section labels, search placeholder."
  },
  {
@@ -4838,9 +4727,7 @@
   "hcLight": "#202020",
   "hcDark": "#f9f8f7",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-column-accent"
-  ],
+  "mappedBlok": [],
   "use": "Accent text (links in labels, active titles)."
  },
  {
@@ -4855,9 +4742,7 @@
   "hcLight": "#fff",
   "hcDark": "#fff",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-tooltip-font"
-  ],
+  "mappedBlok": [],
   "use": "Text on a solid dark or accent fill (tooltip first line, primary button)."
  },
  {
@@ -4902,10 +4787,7 @@
   "hcLight": "#202020",
   "hcDark": "#f9f8f7",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-number-default",
-   "--blok-database-peek-glyph-strong"
-  ],
+  "mappedBlok": [],
   "use": "Strong icons: property icons, logo."
  },
  {
@@ -4920,15 +4802,7 @@
   "hcLight": "#5f5e59",
   "hcDark": "#d4d3cf",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-calendar-nav-icon",
-   "--blok-database-card-glyph",
-   "--blok-database-comment-badge-icon",
-   "--blok-database-peek-glyph",
-   "--blok-database-peek-label-icon",
-   "--blok-database-place-map-link-icon",
-   "--blok-database-table-open-icon"
-  ],
+  "mappedBlok": [],
   "use": "Most icons: chevrons, page icons, close, toolbar icons."
  },
  {
@@ -4943,9 +4817,7 @@
   "hcLight": "#5f5e59",
   "hcDark": "#d4d3cf",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-table-gutter-icon"
-  ],
+  "mappedBlok": [],
   "use": "Quieter icons: toggles, option icons, expand arrows."
  },
  {
@@ -4990,9 +4862,7 @@
   "hcLight": "#fff",
   "hcDark": "#fff",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-confirm-choice-dot"
-  ],
+  "mappedBlok": [],
   "use": "Icons on a solid dark or accent fill (tooltip, primary button). (Notion code: iconButtonIcon, icon, pencil; not seen live)"
  },
  {
@@ -5022,13 +4892,7 @@
   "hcLight": "#2c2c2b",
   "hcDark": "#f9f8f7",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-border-primary",
-   "--blok-database-calendar-border",
-   "--blok-database-confirm-choice-border",
-   "--blok-database-timeline-header-line",
-   "--blok-table-border"
-  ],
+  "mappedBlok": [],
   "use": "Card and input outlines, database grid."
  },
  {
@@ -5043,12 +4907,7 @@
   "hcLight": "#5f5e59",
   "hcDark": "#d4d3cf",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-border-subtle",
-   "--blok-database-feed-actions-border",
-   "--blok-database-form-answer-border",
-   "--blok-database-formula-example-border"
-  ],
+  "mappedBlok": [],
   "use": "Section dividers, sidebar edge, table header row."
  },
  {
@@ -5093,9 +4952,7 @@
   "hcLight": "#2c2c2b",
   "hcDark": "#f9f8f7",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-border-strong"
-  ],
+  "mappedBlok": [],
   "use": "Breadcrumb separator, quote bar, strong dividers."
  },
  {
@@ -5110,14 +4967,7 @@
   "hcLight": "#010100d4",
   "hcDark": "#fffefcee",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-cell-link-underline",
-   "--blok-database-new-divider",
-   "--blok-database-peek-separator",
-   "--blok-database-property-menu-name-ring",
-   "--blok-database-table-control-border",
-   "--blok-search-input-border"
-  ],
+  "mappedBlok": [],
   "use": "Control outlines: buttons, search field, select."
  },
  {
@@ -5132,11 +4982,7 @@
   "hcLight": "#090800a6",
   "hcDark": "#fffcf7b5",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-card-ring",
-   "--blok-database-table-border",
-   "--blok-database-timeline-grid-line"
-  ],
+  "mappedBlok": [],
   "use": "Table cell lines."
  },
  {
@@ -5151,9 +4997,7 @@
   "hcLight": "#010100d4",
   "hcDark": "#fffefdf8",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-confirm-radio-border"
-  ],
+  "mappedBlok": [],
   "use": "Scrollbar thumb, track, radio circle."
  },
  {
@@ -5168,15 +5012,7 @@
   "hcLight": "#fff",
   "hcDark": "#191919",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-bg-primary",
-   "--blok-database-builder-canvas-bg",
-   "--blok-database-fill-handle-bg",
-   "--blok-database-form-question-bg",
-   "--blok-database-place-map-link-bg",
-   "--blok-database-sort-button-bg",
-   "--blok-database-timeline-panel-bg"
-  ],
+  "mappedBlok": [],
   "use": "Page and app canvas, inputs, cards on a gray area."
  },
  {
@@ -5191,12 +5027,7 @@
   "hcLight": "#f9f8f7",
   "hcDark": "#202020",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-calendar-weekend-bg",
-   "--blok-database-feed-reaction-bg",
-   "--blok-database-place-view-head-bg",
-   "--blok-database-property-icon-button-hover-bg"
-  ],
+  "mappedBlok": [],
   "use": "Sidebar, database surface, popover paper, headers."
  },
  {
@@ -5211,9 +5042,7 @@
   "hcLight": "#f0efed",
   "hcDark": "#383836",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-starter-tile-gray-bg"
-  ],
+  "mappedBlok": [],
   "use": "Badges, pills, skeleton loaders, drag handle, disabled select."
  },
  {
@@ -5228,12 +5057,7 @@
   "hcLight": "#fff",
   "hcDark": "#202020",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-builder-tile-bg",
-   "--blok-database-confirm-bg",
-   "--blok-database-feed-card-bg",
-   "--blok-database-table-open-bg"
-  ],
+  "mappedBlok": [],
   "use": "Raised surfaces: cards, popups, buttons."
  },
  {
@@ -5248,9 +5072,7 @@
   "hcLight": "#202020",
   "hcDark": "#2c2c2b",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-tooltip-bg"
-  ],
+  "mappedBlok": [],
   "use": "Tooltips and other dark surfaces."
  },
  {
@@ -5295,11 +5117,7 @@
   "hcLight": "#42230308",
   "hcDark": "#fcfcfc07",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-gallery-preview-bg",
-   "--blok-database-panel-input-bg",
-   "--blok-database-property-menu-name-bg"
-  ],
+  "mappedBlok": [],
   "use": "Hover on a neutral button or card."
  },
  {
@@ -5314,10 +5132,7 @@
   "hcLight": "#2a1c0012",
   "hcDark": "#fffff315",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-confirm-close-bg",
-   "--blok-database-option-default-bg"
-  ],
+  "mappedBlok": [],
   "use": "Press on a neutral button, skeleton shimmer."
  },
  {
@@ -5332,9 +5147,7 @@
   "hcLight": "#3b14000d",
   "hcDark": "#ffffff0e",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-hover-bg"
-  ],
+  "mappedBlok": [],
   "use": "Hover on a row, menu item, sidebar item, tab (most hovers); current sidebar item (same fill as hover). In Blok, a row hover uses --blok-item-hover-bg (warm gray, user decision)."
  },
  {
@@ -5349,10 +5162,7 @@
   "hcLight": "#f5f3f2",
   "hcDark": "#262626",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-place-map-link-hover-bg",
-   "--blok-database-sort-button-hover-bg"
-  ],
+  "mappedBlok": [],
   "use": "Opaque hover fill; prefer --blok-fill-hover-overlay, which works over any surface. (Notion code: pill, container, addressBar; not seen live)"
  },
  {
@@ -5457,9 +5267,7 @@
   "hcLight": "#ffffff00",
   "hcDark": "#f1f1ef00",
   "hcSource": "derived",
-  "mappedBlok": [
-   "--blok-database-timeline-fade-end"
-  ],
+  "mappedBlok": [],
   "use": "Clear end of a fade over page content. (Notion code: fade, urlInputGradient, mobileGradient; seen live as fill)"
  },
  {
@@ -5519,10 +5327,7 @@
   "hcLight": "#ffffff",
   "hcDark": "#252525",
   "hcSource": "derived",
-  "mappedBlok": [
-   "--blok-database-popover-bg",
-   "--blok-popover-bg"
-  ],
+  "mappedBlok": [],
   "use": "Fill of a popover card. Same value as --blok-home-scroll-button-fill-base. (Notion code: container, inner, hideButton; seen live as fill)"
  },
  {
@@ -5537,9 +5342,7 @@
   "hcLight": "#ffffff",
   "hcDark": "#ffffff0e",
   "hcSource": "derived",
-  "mappedBlok": [
-   "--blok-database-gallery-card-bg"
-  ],
+  "mappedBlok": [],
   "use": "Fill of a board card on an uncolored column. (Notion code: container; not seen live)"
  },
  {
@@ -5554,10 +5357,7 @@
   "hcLight": "#0f0f0f99",
   "hcDark": "#030303",
   "hcSource": "derived",
-  "mappedBlok": [
-   "--blok-database-confirm-backdrop",
-   "--blok-database-peek-backdrop"
-  ],
+  "mappedBlok": [],
   "use": "Dim layer under a modal. (Notion code: spinner; seen live as fill)"
  },
  {
@@ -5647,9 +5447,7 @@
   "hcLight": "#f7f6f3",
   "hcDark": "#ffffff08",
   "hcSource": "derived",
-  "mappedBlok": [
-   "--blok-table-heading-bg"
-  ],
+  "mappedBlok": [],
   "use": "Fill of a table header row or column. Same value as --blok-code-block-fill. (Notion code: tableHeaderCell; seen live as fill)"
  },
  {
@@ -5754,9 +5552,7 @@
   "hcLight": "#37352f06",
   "hcDark": "#ffffff0e",
   "hcSource": "derived",
-  "mappedBlok": [
-   "--blok-database-table-load-more-hover-bg"
-  ],
+  "mappedBlok": [],
   "use": "Hover fill of a table row or header cell. (Notion code: loadMoreButtonHovered, triggerHovered, headerCellClickableInnerHovered; not seen live)"
  },
  {
@@ -5831,9 +5627,7 @@
   "hcLight": "#37352f0a",
   "hcDark": "#303030",
   "hcSource": "derived",
-  "mappedBlok": [
-   "--blok-database-gallery-card-hover-bg"
-  ],
+  "mappedBlok": [],
   "use": "Hover fill of a card; also badges. (Notion code: badge, circle, banner; not seen live)"
  },
  {
@@ -5848,9 +5642,7 @@
   "hcLight": "#37352f0f",
   "hcDark": "#252525",
   "hcSource": "derived",
-  "mappedBlok": [
-   "--blok-database-gallery-card-active-bg"
-  ],
+  "mappedBlok": [],
   "use": "Press fill of a card; also small icon plates. (Notion code: githubPrInfoMain, sidebarPageIconBg, topbarButtonBg; not seen live)"
  },
  {
@@ -6045,9 +5837,7 @@
   "hcLight": "#fdfdfd",
   "hcDark": "#191919",
   "hcSource": "derived",
-  "mappedBlok": [
-   "--blok-database-timeline-canvas-bg"
-  ],
+  "mappedBlok": [],
   "use": "Fill of the timeline view. (Notion code: dateRange, container, timelineBackground; seen live as fill)"
  },
  {
@@ -6077,9 +5867,7 @@
   "hcLight": "#f7f7f7",
   "hcDark": "#ffffff08",
   "hcSource": "derived",
-  "mappedBlok": [
-   "--blok-database-timeline-weekend-bg"
-  ],
+  "mappedBlok": [],
   "use": "Weekend and darker bands in the timeline view. (Notion code: weekendIndicator; seen live as fill)"
  },
  {
@@ -6304,9 +6092,7 @@
   "hcLight": "0px 2px 4px 0px #0000000a, 0px 0px 0px 1px #2c2c2b",
   "hcDark": "0px 2px 4px 0px #00000080, 0px 0px 0px 1px #f9f8f7",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-calendar-event-shadow"
-  ],
+  "mappedBlok": [],
   "use": "Small cards, grouped buttons, text inputs."
  },
  {
@@ -6321,12 +6107,7 @@
   "hcLight": "0px 20px 24px 0px #1919190d, 0px 5px 8px 0px #19191907, 0px 0px 0px 1px #2c2c2b",
   "hcDark": "0px 14px 28px -6px #0009, 0px 2px 4px -1px #0006, 0px 0px 0px 1px #f9f8f7",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-popover-shadow",
-   "--blok-image-shadow-popover",
-   "--blok-inline-toolbar-shadow",
-   "--blok-popover-box-shadow"
-  ],
+  "mappedBlok": [],
   "use": "Popups and menus (outline ring + large shadow)."
  },
  {
@@ -6356,9 +6137,7 @@
   "hcLight": "0px 24px 48px 0px #1919193d, 0px 4px 12px 0px #19191924, 0px 0px 0px 1px #2c2c2b",
   "hcDark": "0px 24px 48px 0px #000000d9, 0px 4px 12px 0px #000000b2, 0px 0px 0px 1px #f9f8f7",
   "hcSource": "notion",
-  "mappedBlok": [
-   "--blok-database-confirm-shadow"
-  ],
+  "mappedBlok": [],
   "use": "Modal dialogs (ring + full-screen dim)."
  },
  {
@@ -6568,9 +6347,7 @@
   "hcLight": "#0f0f0f99",
   "hcDark": "#030303c2",
   "hcSource": "derived",
-  "mappedBlok": [
-   "--blok-handle-bg-default"
-  ],
+  "mappedBlok": [],
   "use": "Inner grip of an embed resize handle. (Notion code: handleInner; not seen live)"
  },
  {

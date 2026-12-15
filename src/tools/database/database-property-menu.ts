@@ -1213,7 +1213,7 @@ export class DatabasePropertyMenu {
     label.style.gap = '6px';
     help.innerHTML = IconHelp16;
     help.style.display = 'inline-flex';
-    help.style.color = 'var(--blok-text-secondary)';
+    help.style.color = 'var(--blok-icon-soft)';
     label.append(this.t('tools.database.relationTwoWay'), help);
     // 184 + the bubble's 8px padding on each side = 200.
     text.style.display = 'block';

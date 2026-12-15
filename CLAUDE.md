@@ -226,15 +226,12 @@ A selected, current, or active item is NEVER blue: no blue fill, no blue text, n
 - When you add a selected state, add a test asserting it has no fill and the same ink as an unselected row.
 - A database menu row with keyboard focus shows the blue focus ring (USER, 2026-11-23). It is a focus ring, not a selected state. Its selected or current marking stays neutral.
 
-### Icons are never half-transparent
-An icon is NEVER faded (USER, 2026-12-01). It is drawn in solid, full ink, in every state and on every surface.
+### Icon ink follows the color tokens
+An icon is NEVER faded (USER, 2026-12-01). It is drawn in a solid colour, in every state and on every surface. Which solid colour comes from the color token rules (USER, 2026-12-15), not from a rule of its own.
 
-- No `opacity` below 1 on an icon or on the button that holds it.
-- No see-through colour as an icon's stroke or fill: no `rgba(...)` with alpha, no `color-mix(..., transparent)`.
-- No pale gray to make an idle icon look quiet. An idle icon has the same ink as a selected one (`--blok-text-primary`).
-- Mark a selected icon with the neutral plate behind it, not with brighter ink.
-- Text next to an icon may be secondary. The icon is not.
-- One exception (USER, 2026-12-04): the find bar's icons are one solid gray, `--blok-find-icon`, the same in both themes. It is a solid colour, never an alpha. A disabled one is `--blok-text-tertiary`.
+- Take the icon's ink from the job table in `src/styles/COLOR-TOKENS.md`: most icons (chevrons, page icons, close, toolbar) `--blok-icon-soft`; quieter ones (toggles, option icons, expand arrows) `--blok-icon-faint`; strong ones (property icons, logo) `--blok-icon`; disabled `--blok-icon-off`; accent `--blok-icon-accent`. A standing user decision in that file beats the table (toolbar `--blok-toolbar-icon`, find bar `--blok-find-icon`).
+- Never a see-through ink: no `opacity` below 1 on an icon or the button that holds it, no `rgba(...)` with alpha, no `color-mix(..., transparent)`, no `-overlay` token.
+- Mark a selected icon with the neutral plate behind it (`--blok-icon-active-bg`), not with a brighter or bluer ink.
 
 ### Highlight rules
 Every highlight on a block is one of these kinds, measured from Notion (USER, 2026-12-15). Each kind has one look. It holds for every block, now and in future. A block gets the look from core; it never paints its own.

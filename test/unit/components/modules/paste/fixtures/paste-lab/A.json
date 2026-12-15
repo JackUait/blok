@@ -6440,6 +6440,25 @@
 "skipped": "Q4"
 },
 {
+"id": "buildin/blocks/range-h2",
+"copyMode": "text-range",
+"causes": [
+"range-envelope-guard"
+],
+"flavors": {
+"text/plain": "ing tw",
+"text/next-space-content": "{\"content\":{\"items\":[{\"type\":\"text\",\"content\":\"ing tw\",\"length\":6,\"format\":{\"dashed\":false,\"overline\":false,\"color\":\"\",\"customs\":{}}}],\"length\":6}}"
+},
+"expected": [
+{
+"tool": "paragraph",
+"data": {
+"text": "ing tw"
+}
+}
+]
+},
+{
 "id": "buildin/bookmark/caption",
 "copyMode": "single-block",
 "causes": [
@@ -10628,6 +10647,25 @@
 ]
 },
 {
+"id": "buildin/colors/range-callout",
+"copyMode": "text-range",
+"causes": [
+"range-envelope-guard"
+],
+"flavors": {
+"text/plain": "red call",
+"text/next-space-content": "{\"content\":{\"items\":[{\"type\":\"text\",\"content\":\"red call\",\"length\":8,\"format\":{\"dashed\":false,\"overline\":false,\"color\":\"\",\"customs\":{}}}],\"length\":8}}"
+},
+"expected": [
+{
+"tool": "paragraph",
+"data": {
+"text": "red call"
+}
+}
+]
+},
+{
 "id": "buildin/colors/red-paragraph",
 "copyMode": "single-block",
 "causes": [
@@ -11742,6 +11780,291 @@
 "tool": "paragraph",
 "data": {
 "text": "Page end"
+}
+}
+]
+},
+{
+"id": "buildin/copy/range/audio",
+"copyMode": "text-range",
+"causes": [
+"range-envelope-guard"
+],
+"flavors": {
+"text/plain": "words",
+"text/next-space-content": "{\"content\":{\"items\":[{\"type\":\"text\",\"content\":\"words\",\"length\":5,\"format\":{\"dashed\":false,\"overline\":false,\"color\":\"\",\"customs\":{}}}],\"length\":5}}"
+},
+"expected": [
+{
+"tool": "paragraph",
+"data": {
+"text": "words"
+}
+}
+]
+},
+{
+"id": "buildin/copy/range/bookmark",
+"copyMode": "text-range",
+"causes": [
+"range-envelope-guard"
+],
+"flavors": {
+"text/plain": "words",
+"text/next-space-content": "{\"content\":{\"items\":[{\"type\":\"text\",\"content\":\"words\",\"length\":5,\"format\":{\"dashed\":false,\"overline\":false,\"color\":\"\",\"customs\":{}}}],\"length\":5}}"
+},
+"expected": [
+{
+"tool": "paragraph",
+"data": {
+"text": "words"
+}
+}
+]
+},
+{
+"id": "buildin/copy/range/bullet",
+"copyMode": "text-range",
+"causes": [
+"range-envelope-guard"
+],
+"flavors": {
+"text/plain": "rget",
+"text/next-space-content": "{\"content\":{\"items\":[{\"type\":\"text\",\"content\":\"rget\",\"length\":4,\"format\":{\"dashed\":false,\"overline\":false,\"color\":\"\",\"customs\":{}}}],\"length\":4}}"
+},
+"expected": [
+{
+"tool": "paragraph",
+"data": {
+"text": "rget"
+}
+}
+]
+},
+{
+"id": "buildin/copy/range/caption",
+"copyMode": "text-range",
+"causes": [
+"range-envelope-guard"
+],
+"flavors": {
+"text/plain": "words",
+"text/next-space-content": "{\"content\":{\"items\":[{\"type\":\"text\",\"content\":\"words\",\"length\":5,\"format\":{\"dashed\":false,\"overline\":false,\"color\":\"\",\"customs\":{}}}],\"length\":5}}"
+},
+"expected": [
+{
+"tool": "paragraph",
+"data": {
+"text": "words"
+}
+}
+]
+},
+{
+"id": "buildin/copy/range/column-child",
+"copyMode": "text-range",
+"causes": [
+"range-envelope-guard"
+],
+"flavors": {
+"text/plain": "column",
+"text/next-space-content": "{\"content\":{\"items\":[{\"type\":\"text\",\"content\":\"column\",\"length\":6,\"format\":{\"dashed\":false,\"overline\":false,\"color\":\"\",\"customs\":{}}}],\"length\":6}}"
+},
+"expected": [
+{
+"tool": "paragraph",
+"data": {
+"text": "column"
+}
+}
+]
+},
+{
+"id": "buildin/copy/range/embed",
+"copyMode": "text-range",
+"causes": [
+"range-envelope-guard"
+],
+"flavors": {
+"text/plain": "words",
+"text/next-space-content": "{\"content\":{\"items\":[{\"type\":\"text\",\"content\":\"words\",\"length\":5,\"format\":{\"dashed\":false,\"overline\":false,\"color\":\"\",\"customs\":{}}}],\"length\":5}}"
+},
+"expected": [
+{
+"tool": "paragraph",
+"data": {
+"text": "words"
+}
+}
+]
+},
+{
+"id": "buildin/copy/range/image",
+"copyMode": "text-range",
+"causes": [
+"range-envelope-guard"
+],
+"flavors": {
+"text/plain": "words",
+"text/next-space-content": "{\"content\":{\"items\":[{\"type\":\"text\",\"content\":\"words\",\"length\":5,\"format\":{\"dashed\":false,\"overline\":false,\"color\":\"\",\"customs\":{}}}],\"length\":5}}"
+},
+"expected": [
+{
+"tool": "paragraph",
+"data": {
+"text": "words"
+}
+}
+]
+},
+{
+"id": "buildin/copy/range/inline-database",
+"copyMode": "text-range",
+"causes": [
+"range-envelope-guard"
+],
+"flavors": {
+"text/plain": "block ",
+"text/next-space-content": "{\"content\":{\"items\":[{\"type\":\"text\",\"content\":\"block \",\"length\":6,\"format\":{\"dashed\":false,\"overline\":false,\"color\":\"\",\"customs\":{}}}],\"length\":6}}"
+},
+"expected": [
+{
+"tool": "paragraph",
+"data": {
+"text": "block "
+}
+}
+]
+},
+{
+"id": "buildin/copy/range/numbered",
+"copyMode": "text-range",
+"causes": [
+"range-envelope-guard"
+],
+"flavors": {
+"text/plain": "rget",
+"text/next-space-content": "{\"content\":{\"items\":[{\"type\":\"text\",\"content\":\"rget\",\"length\":4,\"format\":{\"dashed\":false,\"overline\":false,\"color\":\"\",\"customs\":{}}}],\"length\":4}}"
+},
+"expected": [
+{
+"tool": "paragraph",
+"data": {
+"text": "rget"
+}
+}
+]
+},
+{
+"id": "buildin/copy/range/quote",
+"copyMode": "text-range",
+"causes": [
+"range-envelope-guard"
+],
+"flavors": {
+"text/plain": "rget",
+"text/next-space-content": "{\"content\":{\"items\":[{\"type\":\"text\",\"content\":\"rget\",\"length\":4,\"format\":{\"dashed\":false,\"overline\":false,\"color\":\"\",\"customs\":{}}}],\"length\":4}}"
+},
+"expected": [
+{
+"tool": "paragraph",
+"data": {
+"text": "rget"
+}
+}
+]
+},
+{
+"id": "buildin/copy/range/synced-reference",
+"copyMode": "text-range",
+"causes": [
+"range-envelope-guard"
+],
+"flavors": {
+"text/plain": "in sy",
+"text/next-space-content": "{\"content\":{\"items\":[{\"type\":\"text\",\"content\":\"in sy\",\"length\":5,\"format\":{\"dashed\":false,\"overline\":false,\"color\":\"\",\"customs\":{}}}],\"length\":5}}"
+},
+"expected": [
+{
+"tool": "paragraph",
+"data": {
+"text": "in sy"
+}
+}
+]
+},
+{
+"id": "buildin/copy/range/todo",
+"copyMode": "text-range",
+"causes": [
+"range-envelope-guard"
+],
+"flavors": {
+"text/plain": "rget",
+"text/next-space-content": "{\"content\":{\"items\":[{\"type\":\"text\",\"content\":\"rget\",\"length\":4,\"format\":{\"dashed\":false,\"overline\":false,\"color\":\"\",\"customs\":{}}}],\"length\":4}}"
+},
+"expected": [
+{
+"tool": "paragraph",
+"data": {
+"text": "rget"
+}
+}
+]
+},
+{
+"id": "buildin/copy/range/toggle",
+"copyMode": "text-range",
+"causes": [
+"range-envelope-guard"
+],
+"flavors": {
+"text/plain": "rget",
+"text/next-space-content": "{\"content\":{\"items\":[{\"type\":\"text\",\"content\":\"rget\",\"length\":4,\"format\":{\"dashed\":false,\"overline\":false,\"color\":\"\",\"customs\":{}}}],\"length\":4}}"
+},
+"expected": [
+{
+"tool": "paragraph",
+"data": {
+"text": "rget"
+}
+}
+]
+},
+{
+"id": "buildin/copy/range/toggle-heading",
+"copyMode": "text-range",
+"causes": [
+"range-envelope-guard"
+],
+"flavors": {
+"text/plain": "rget",
+"text/next-space-content": "{\"content\":{\"items\":[{\"type\":\"text\",\"content\":\"rget\",\"length\":4,\"format\":{\"dashed\":false,\"overline\":false,\"color\":\"\",\"customs\":{}}}],\"length\":4}}"
+},
+"expected": [
+{
+"tool": "paragraph",
+"data": {
+"text": "rget"
+}
+}
+]
+},
+{
+"id": "buildin/copy/range/video",
+"copyMode": "text-range",
+"causes": [
+"range-envelope-guard"
+],
+"flavors": {
+"text/plain": "words",
+"text/next-space-content": "{\"content\":{\"items\":[{\"type\":\"text\",\"content\":\"words\",\"length\":5,\"format\":{\"dashed\":false,\"overline\":false,\"color\":\"\",\"customs\":{}}}],\"length\":5}}"
+},
+"expected": [
+{
+"tool": "paragraph",
+"data": {
+"text": "words"
 }
 }
 ]
@@ -19401,6 +19724,25 @@
 ]
 },
 {
+"id": "buildin/nest/range-in-child",
+"copyMode": "text-range",
+"causes": [
+"range-envelope-guard"
+],
+"flavors": {
+"text/plain": "callout para",
+"text/next-space-content": "{\"content\":{\"items\":[{\"type\":\"text\",\"content\":\"callout para\",\"length\":12,\"format\":{\"dashed\":false,\"overline\":false,\"color\":\"\",\"customs\":{}}}],\"length\":12}}"
+},
+"expected": [
+{
+"tool": "paragraph",
+"data": {
+"text": "callout para"
+}
+}
+]
+},
+{
 "id": "buildin/nest/synced>audio",
 "copyMode": "single-block",
 "causes": [
@@ -25781,6 +26123,25 @@
 }
 ]
 ]
+}
+}
+]
+},
+{
+"id": "buildin/table/range-in-cell",
+"copyMode": "text-range",
+"causes": [
+"range-envelope-guard"
+],
+"flavors": {
+"text/plain": "Line one",
+"text/next-space-content": "{\"content\":{\"items\":[{\"type\":\"text\",\"content\":\"Line one\",\"length\":8,\"format\":{\"dashed\":false,\"overline\":false,\"color\":\"\",\"customs\":{}}}],\"length\":8}}"
+},
+"expected": [
+{
+"tool": "paragraph",
+"data": {
+"text": "Line one"
 }
 }
 ]

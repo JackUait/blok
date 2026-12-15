@@ -171,6 +171,51 @@ function refUuid(node: NextSpaceNode): string {
 }
 
 /**
+ * Inline HTML for a buildin text-range copy, `{ content: { items } }` under
+ * `text/next-space-content`, or `null` for any other payload.
+ * Not wired in yet: a range must merge into the caret's block, which
+ * {@link parseNextSpaceBlocks} cannot do, so the paste engine owns that call.
+ */
+export function parseNextSpaceRange(json: string): string | null {
+  const parsed = safeJsonParse(json);
+  const content = isPlainObject(parsed) ? parsed.content : undefined;
+
+  return isPlainObject(content) && Array.isArray(content.items) ? rangeItemsHtml(content.items) : null;
+}
+
+/** Range items as inline HTML: text runs go through the segment path, elements wrap their own items. */
+function rangeItemsHtml(items: unknown[]): string {
+  return items.filter(isPlainObject).map((item) => {
+    if (item.type === 'text') {
+      const format = isPlainObject(item.format) ? item.format : {};
+
+      return segmentHtml({
+        type: 0,
+        text: typeof item.content === 'string' ? item.content : '',
+        enhancer: { ...format, textColor: format.color },
+      });
+    }
+
+    const props = isPlainObject(item.props) ? item.props : {};
+    const inner = isPlainObject(item.content) && Array.isArray(item.content.items) ? rangeItemsHtml(item.content.items) : '';
+
+    switch (item.tag) {
+      case 'inline-equation':
+        return segmentHtml({ type: SEGMENT_EQUATION, text: typeof props.text === 'string' ? props.text : '' });
+      case 'code':
+        return inner.length > 0 ? `<code>${inner}</code>` : '';
+      case 'link': {
+        const href = typeof props.url === 'string' ? safeHref(props.url.trim()) : null;
+
+        return href !== null && href.length > 0 && inner.length > 0 ? `<a href="${escapeAttr(href)}">${inner}</a>` : inner;
+      }
+      default:
+        return inner;
+    }
+  }).join('');
+}
+
+/**
  * Decode a buildin clipboard payload into a uuid → node lookup plus the
  * top-level document order, or `null` when no buildin nodes are present.
  *
@@ -245,18 +290,25 @@ function expandTable(
   );
   const columnOrder = resolveColumnOrder(format.tableBlockColumnOrder, rowIds, byId);
   const cells: NextSpaceParsedBlock[] = [];
-  const content: { blocks: string[] }[][] = rowIds.map((rowId) => {
+  const merges = mergedCells(format.tableBlockRanges, rowIds, columnOrder);
+  const content: TableCell[][] = rowIds.map((rowId, row) => {
     visited.add(rowId);
 
     const rowData = byId.get(rowId)?.data ?? {};
     const collectionProperties = isPlainObject(rowData.collectionProperties) ? rowData.collectionProperties : {};
 
-    return columnOrder.map((columnId) => {
+    return columnOrder.map((columnId, column) => {
+      const merge = merges.get(`${row},${column}`);
+
+      if (merge !== undefined && 'mergedInto' in merge) {
+        return { blocks: [], mergedInto: merge.mergedInto };
+      }
+
       const cellId = `${rowId}:${columnId}`;
 
       cells.push({ id: cellId, tool: 'paragraph', data: { text: segmentsToHtml(collectionProperties[columnId]) }, parentId: tableId });
 
-      return { blocks: [cellId] };
+      return { blocks: [cellId], ...merge };
     });
   });
 
@@ -276,6 +328,56 @@ function expandTable(
 
   result.push(tableBlock);
   cells.forEach((cell) => result.push(cell));
+}
+
+interface TableCell {
+  blocks: string[];
+  colspan?: number;
+  rowspan?: number;
+  mergedInto?: [number, number];
+}
+
+type CellMerge = { colspan?: number; rowspan?: number } | { mergedInto: [number, number] };
+
+/**
+ * Cell merges from buildin's `tableBlockRanges` (`{ start: [rowId, columnId], end: [...] }`),
+ * keyed by `"row,column"`: the top-left cell gets the spans, every other cell
+ * in the range points at it. A range naming an unknown row or column is skipped.
+ */
+function mergedCells(ranges: unknown, rowIds: string[], columnOrder: string[]): Map<string, CellMerge> {
+  const merges = new Map<string, CellMerge>();
+  const at = (point: unknown): [number, number] | null => {
+    const ids: unknown[] = Array.isArray(point) ? point : [];
+    const row = rowIds.indexOf(String(ids[0]));
+    const column = columnOrder.indexOf(String(ids[1]));
+
+    return row < 0 || column < 0 ? null : [row, column];
+  };
+
+  (Array.isArray(ranges) ? ranges : []).filter(isPlainObject).forEach((range) => {
+    const start = at(range.start);
+    const end = at(range.end);
+
+    if (start === null || end === null) {
+      return;
+    }
+
+    const [top, bottom] = [Math.min(start[0], end[0]), Math.max(start[0], end[0])];
+    const [left, right] = [Math.min(start[1], end[1]), Math.max(start[1], end[1])];
+
+    const span = (from: number, to: number): number[] => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+
+    span(top, bottom).forEach((row) => span(left, right).forEach((column) => {
+      merges.set(`${row},${column}`, { mergedInto: [top, left] });
+    }));
+
+    merges.set(`${top},${left}`, {
+      ...(right > left ? { colspan: right - left + 1 } : {}),
+      ...(bottom > top ? { rowspan: bottom - top + 1 } : {}),
+    });
+  });
+
+  return merges;
 }
 
 /**
@@ -335,7 +437,7 @@ function mapNodeType(node: NextSpaceNode): Mapped | null {
     case 4:
       return { tool: 'list', data: { text, style: 'unordered' } };
     case 5:
-      return { tool: 'list', data: { text, style: 'ordered' } };
+      return { tool: 'list', data: { text, style: 'ordered', ...listStart(data.format) } };
     case 7:
       return { tool: 'header', data: { text, level: data.level } };
     case 38:
@@ -364,6 +466,7 @@ function mapNodeType(node: NextSpaceNode): Mapped | null {
       return { tool: 'column', data: typeof ratio === 'number' && ratio !== 1 ? { widthRatio: ratio } : {} };
     }
     case 14:
+    case 8:
       return mapMedia(node, data, text);
     case 21:
       return mapEmbedOrBookmark(data, text);
@@ -387,13 +490,35 @@ function mapNodeType(node: NextSpaceNode): Mapped | null {
  * no `text` field is emitted here (the callout tool would silently discard it).
  */
 function mapCallout(node: NextSpaceNode, data: Record<string, unknown>): Mapped {
-  const icon = isPlainObject(data.icon) ? data.icon : {};
-  const emoji = typeof icon.value === 'string' && icon.value.length > 0 ? icon.value : DEFAULT_EMOJI;
+  const emoji = calloutEmoji(data.icon);
 
   return {
     tool: 'callout',
     data: { emoji, textColor: normalizeBuildinColor(node.textColor), backgroundColor: normalizeBuildinColor(node.backgroundColor) },
   };
+}
+
+/**
+ * A callout's emoji. A built-in, linked or uploaded picture is not an emoji,
+ * and `{}` means the user removed the icon: both give no emoji.
+ */
+function calloutEmoji(icon: unknown): string {
+  if (!isPlainObject(icon)) {
+    return DEFAULT_EMOJI;
+  }
+
+  if (icon.type !== 'emoji') {
+    return '';
+  }
+
+  return typeof icon.value === 'string' && icon.value.length > 0 ? icon.value : DEFAULT_EMOJI;
+}
+
+/** A numbered item's own start number, from `format.listStartIndex`. */
+function listStart(format: unknown): { start?: number } {
+  const start = isPlainObject(format) ? format.listStartIndex : undefined;
+
+  return typeof start === 'number' && Number.isInteger(start) && start > 0 ? { start } : {};
 }
 
 /** The set of colour preset names Blok recognises (its callout/marker palette). */

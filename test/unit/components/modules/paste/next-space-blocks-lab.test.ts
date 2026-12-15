@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { parseNextSpaceBlocks } from '../../../../../src/components/modules/paste/next-space-blocks';
+import { parseNextSpaceBlocks, parseNextSpaceRange } from '../../../../../src/components/modules/paste/next-space-blocks';
 
 type Node = Record<string, unknown>;
 
@@ -151,5 +151,66 @@ describe('parseNextSpaceBlocks: synced blocks', () => {
     ));
 
     expect(out).toEqual([{ id: 'c', tool: 'paragraph', data: { text: 'in synced' } }]);
+  });
+});
+
+describe('parseNextSpaceBlocks: small node options', () => {
+  it('gives no emoji to a callout whose icon is a picture or was removed', () => {
+    const emojiOf = (icon: unknown): unknown => parseNextSpaceBlocks(envelope(node('c', 13, { data: { segments: [plain('x')], icon } })))?.[0].data.emoji;
+
+    expect(emojiOf({ type: 'emoji', value: '🚀' })).toBe('🚀');
+    expect(emojiOf({ type: 'icon', value: '/grey/newspaper-folding.svg' })).toBe('');
+    expect(emojiOf({ type: 'http', value: 'https://example.com/i.ico' })).toBe('');
+    expect(emojiOf({})).toBe('');
+  });
+
+  it('keeps a numbered item start index', () => {
+    const [item] = parseNextSpaceBlocks(envelope(node('n', 5, { data: { segments: [plain('x')], format: { listStartIndex: 5 } } }))) ?? [];
+
+    expect(item.data).toEqual({ text: 'x', style: 'ordered', start: 5 });
+  });
+
+  it('turns tableBlockRanges into a merged cell', () => {
+    const row = (uuid: string, a: string, b: string): Node => node(uuid, 28, {
+      parentId: 't', data: { collectionProperties: { A: [plain(a)], B: [plain(b)] } },
+    });
+    const out = parseNextSpaceBlocks(JSON.stringify({
+      blocks: [{ id: 't', subTree: {
+        t: node('t', 27, { subNodes: ['r1', 'r2'], data: { format: {
+          tableBlockColumnOrder: ['A', 'B'], tableBlockRanges: [{ start: ['r1', 'A'], end: ['r1', 'B'] }],
+        } } }),
+        r1: row('r1', 'Merged across', ''),
+        r2: row('r2', 'A2', 'B2'),
+      } }],
+      pageId: PAGE,
+    })) ?? [];
+
+    expect(out[0].data.content).toEqual([
+      [{ blocks: ['r1:A'], colspan: 2 }, { blocks: [], mergedInto: [0, 0] }],
+      [{ blocks: ['r2:A'] }, { blocks: ['r2:B'] }],
+    ]);
+    expect(out.map((block) => block.id)).toEqual(['t', 'r1:A', 'r2:A', 'r2:B']);
+  });
+});
+
+describe('parseNextSpaceRange', () => {
+  const range = (...items: Node[]): string => JSON.stringify({ content: { items, length: 0 } });
+  const text = (content: string, format: Node = {}): Node => ({ type: 'text', content, length: content.length, format: { dashed: false, overline: false, color: '', customs: {}, ...format } });
+
+  it('reads marks, colors, code, links and equations of a range copy', () => {
+    const html = parseNextSpaceRange(range(
+      text('bold', { bold: true }),
+      text('red', { color: 'red', backgroundColor: 'blue' }),
+      { type: 'element', tag: 'code', props: {}, content: { items: [text('code')] } },
+      { type: 'element', tag: 'link', props: { url: 'https://example.com/page' }, content: { items: [text('link')] } },
+      { type: 'element', tag: 'inline-equation', props: { text: 'x^2' }, content: null },
+    ));
+
+    expect(html).toBe('<b>bold</b><mark style="color: var(--blok-color-red-text); background-color: var(--blok-color-blue-bg)">red</mark>'
+      + '<code>code</code><a href="https://example.com/page">link</a><span data-latex="x^2"></span>');
+  });
+
+  it('is null for a block copy', () => {
+    expect(parseNextSpaceRange(JSON.stringify({ blocks: [] }))).toBeNull();
   });
 });

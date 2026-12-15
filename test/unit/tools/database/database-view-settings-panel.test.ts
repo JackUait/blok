@@ -3192,6 +3192,33 @@ describe('view settings panel', () => {
     expect(h.state.view.colorRules?.map((rule) => rule.id)).toEqual(['c2', 'c1']);
   });
 
+  // Notion (dnd lab, db-conditional-color-rule-reorder): a dropped card eases into its slot over ~158ms, then saves.
+  it('glides a dropped colour rule card into its slot before the order saves', () => {
+    vi.useFakeTimers();
+    const h = harness({
+      colorRules: [
+        { id: 'c1', propertyId: 'num', operator: 'is_not_empty', value: null, color: 'gray' },
+        { id: 'c2', propertyId: 'stage', operator: 'is_not_empty', value: null, color: 'green' },
+      ],
+    });
+
+    h.open();
+    click('database-settings-color');
+    const cards = [...document.querySelectorAll<HTMLElement>('[data-blok-database-color-rules] [data-blok-database-panel-list-item]')];
+
+    cards.forEach((card, i) => vi.spyOn(card, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, i * 112, 290, 100)));
+    q('database-color-rules-handle-c1')?.dispatchEvent(new PointerEvent('pointerdown', { clientY: 50, button: 0, bubbles: true, cancelable: true }));
+    document.dispatchEvent(new PointerEvent('pointermove', { clientY: 150 }));
+    document.dispatchEvent(new PointerEvent('pointerup', { clientY: 150 }));
+
+    expect(cards[0].style.transition).toBe('transform 158ms ease-out');
+    expect(cards[0].style.transform).toBe('translateY(112px)');
+    expect(h.state.view.colorRules?.map((rule) => rule.id)).toEqual(['c1', 'c2']);
+    vi.advanceTimersByTime(158);
+    expect(h.state.view.colorRules?.map((rule) => rule.id)).toEqual(['c2', 'c1']);
+    vi.useRealTimers();
+  });
+
   // notion-motion.md Round 20 §4 (r20-cc-bg.raw, r20-cc-swatches.raw): a 190-wide flyout, Match option, 10 swatches.
   describe('conditional color picker', () => {
     const COLORS = ['default', 'gray', 'brown', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink', 'red'];

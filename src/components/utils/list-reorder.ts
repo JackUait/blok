@@ -1,3 +1,5 @@
+import { prefersReducedMotion } from './reduced-motion';
+
 /**
  * Notion's one sortable list (db-infra-sortable-list): past a 6px start the
  * pressed row follows the pointer, held inside the list, and every row it
@@ -18,6 +20,8 @@ export interface ListReorderOptions {
   axis?: 'x' | 'y';
   /** How far a passed row moves. Default: to the source's place, the gap included. */
   pitch?: number;
+  /** Eases the row into its slot over this many ms before the drop commits (Notion's colour-rule cards). */
+  settleMs?: number;
   /** Called after a real drag with the source's new index among the other rows. Not called when it did not move. */
   onDrop: (index: number) => void;
   /** Called once the drag passes the threshold. */
@@ -108,7 +112,28 @@ export const startListReorder = (event: PointerEvent, options: ListReorderOption
   };
   const up = (): void => {
     const { dragging, slot } = state;
+    const settle = options.settleMs ?? 0;
 
+    if (dragging && slot !== from && settle > 0 && !prefersReducedMotion()) {
+      // Ease-out lands once, with no overshoot; the rows stay put until the drop redraws them.
+      const offset = slot > from ? boxes[slot].end - self.end : boxes[slot].start - self.start;
+
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', up);
+      document.removeEventListener('pointercancel', cancel);
+      document.removeEventListener('keydown', key, true);
+      source.style.transition = `transform ${settle}ms ease-out`;
+      source.style.transform = `translate${axis}(${offset}px)`;
+      swallowNextClick(source);
+      window.setTimeout(() => {
+        clear();
+        source.style.transition = '';
+        options.onDrop(slot);
+        options.onEnd?.();
+      }, settle);
+
+      return;
+    }
     clear();
     if (dragging) swallowNextClick(source);
     if (dragging && slot !== from) options.onDrop(slot);

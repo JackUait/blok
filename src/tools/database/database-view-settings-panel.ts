@@ -311,6 +311,9 @@ const readLayoutItems = (items: PopoverItemParams[]): LayoutItem[] => items.flat
 });
 
 /** 11-notion-layout.png: the Layout page's tile order. Layouts it does not show go last. */
+/** Notion's measured glide of a dropped colour-rule card into its slot. */
+const COLOR_RULE_SETTLE_MS = 158;
+
 const LAYOUT_TILE_ORDER: readonly ViewType[] = ['table', 'board', 'timeline', 'calendar', 'list', 'gallery', 'chart', 'feed', 'map'];
 
 /** "Shown in <layout>" (research/35:197; "Shown in table", 12-notion-propvis.png). Other layouts read "Properties". */
@@ -3618,6 +3621,8 @@ export class ViewSettingsPages {
             testId: 'database-color-rules',
             handleLabel: this.t('settingsDragToReorder'),
             items: cards,
+            // Notion (dnd lab, db-conditional-color-rule-reorder): a dropped card eases into its slot over ~158ms.
+            settleMs: COLOR_RULE_SETTLE_MS,
             onMove: (id, beforeId) => {
               const all = rules();
               const moving = all.find((r) => r.id === id);

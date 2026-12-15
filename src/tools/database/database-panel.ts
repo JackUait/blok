@@ -608,6 +608,8 @@ export const panelReorderList = (options: {
   items: Array<{ id: string; element: HTMLElement; fixed?: boolean }>;
   handleLabel: string;
   onMove: (id: string, beforeId: string | null) => void;
+  /** Eases a dropped row into its slot first (Notion's colour-rule cards). */
+  settleMs?: number;
 }): HTMLElement => {
   const list = document.createElement('div');
 
@@ -647,7 +649,7 @@ export const panelReorderList = (options: {
         event.stopPropagation();
         moveBy(id, event.key === 'ArrowUp' ? -1 : 1);
       });
-      handle.addEventListener('pointerdown', (event) => startReorderDrag(event, list, id, options.onMove));
+      handle.addEventListener('pointerdown', (event) => startReorderDrag(event, list, id, options.onMove, undefined, options.settleMs));
     }
     row.append(handle, element);
     list.appendChild(row);
@@ -667,7 +669,8 @@ export const startReorderDrag = (
   list: HTMLElement,
   id: string,
   onMove: (id: string, beforeId: string | null) => void,
-  rowSelector = '[data-blok-database-panel-list-item]'
+  rowSelector = '[data-blok-database-panel-list-item]',
+  settleMs?: number
 ): void => {
   const rows = [...list.querySelectorAll<HTMLElement>(rowSelector)];
   const source = rows.find((row) => row.getAttribute('data-item-id') === id);
@@ -676,6 +679,7 @@ export const startReorderDrag = (
   startListReorder(event, {
     rows,
     source,
+    ...(settleMs === undefined ? {} : { settleMs }),
     onDrop: (index) => onMove(id, rows.filter((row) => row !== source)[index]?.getAttribute('data-item-id') ?? null),
   });
 };

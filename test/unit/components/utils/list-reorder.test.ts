@@ -150,6 +150,25 @@ describe('startListReorder', () => {
     expect(rows[1].style.transform).toBe('');
   });
 
+  // Notion's colour-rule cards: on release the card eases into its slot (~158ms), then the order commits. No overshoot.
+  it('with a settle time, glides the row into its slot before it drops', () => {
+    vi.useFakeTimers();
+    const rows = makeRows();
+    const onDrop = vi.fn();
+
+    startListReorder(new PointerEvent('pointerdown', { button: 0, clientY: 114, cancelable: true }), { rows, source: rows[0], onDrop, settleMs: 158 });
+    move(150);
+    up();
+    expect(onDrop).not.toHaveBeenCalled();
+    expect(rows[0].style.transform).toBe('translateY(29px)');
+    expect(rows[0].style.transition).toBe('transform 158ms ease-out');
+    vi.advanceTimersByTime(158);
+    expect(onDrop.mock.calls).toEqual([[1]]);
+    expect(rows[0].style.transform).toBe('');
+    expect(rows[0].style.transition).toBe('');
+    vi.useRealTimers();
+  });
+
   it('swallows the click the release makes on the dragged row', () => {
     const rows = makeRows();
     const clicked = vi.fn();

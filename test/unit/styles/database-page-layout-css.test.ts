@@ -497,13 +497,19 @@ describe('database row page layout css', () => {
   });
 
   // The ⠿ handle takes the pointer only; touch must not scroll instead of dragging.
-  it('lets module handles and builder pins drag on touch, and dims the dragged one', () => {
+  // Notion (dnd lab): a dragged module fades in place to 0.18 on a 1.25 blue ring; its copy has a light blue ring.
+  it('lets module handles and builder pins drag on touch, and fades the dragged module', () => {
     const handle = ruleBody('[data-blok-database-layout-module-handle]');
 
     expect(handle).toContain('cursor: grab');
     expect(handle).toContain('touch-action: none');
     expect(ruleBody('[data-blok-database-layout-canvas] [data-blok-database-drawer-pin] [data-blok-database-drawer-prop-head]')).toContain('touch-action: none');
-    expect(ruleBody('[data-blok-database-layout-module][data-dragging], [data-blok-database-drawer-pin][data-dragging]')).toContain('opacity: 0.5');
+    const dragged = ruleBody('[data-blok-database-layout-module][data-dragging]');
+
+    expect(dragged).toContain('opacity: 0.18');
+    expect(dragged).toContain('box-shadow: var(--blok-blue-line-accent) 0 0 0 1.25px, var(--blok-blue-line-accent) 0 0 0 1.25px inset');
+    expect(ruleBody('[data-blok-database-ghost="layout-module"]')).toContain('var(--blok-blue-line-strong) 0 0 0 1.25px');
+    expect(ruleBody('[data-blok-database-layout-builder][data-dragging], [data-blok-database-layout-builder][data-dragging] *')).toContain('cursor: grabbing');
   });
 
   // research/10 §3: the menu's section rows, the rename field's Done, the canvas "Empty" line.
@@ -519,12 +525,14 @@ describe('database row page layout css', () => {
     expect(ruleBody('[data-blok-database-layout-section-empty]')).toContain('padding-inline-start: var(--blok-space-5)');
     expect(ruleBody('[data-blok-database-drawer-section-name]')).toContain('font-size: 13px');
     expect(ruleBody('[data-blok-database-panel-description]')).toContain('color: var(--blok-database-ink-secondary)');
-    expect(ruleBody('[data-blok-database-layout-group-handle]')).toContain('cursor: grab');
+    // A pinned row in the Heading menu drags like a group row (Notion's Pinned properties list).
+    expect(ruleBody('[data-blok-database-layout-group-handle], [data-blok-database-layout-pin-handle]')).toContain('cursor: grab');
     // Sections move from their menu only, so their ⠿ is no drag handle.
-    expect(ruleBody('[data-blok-database-layout-group-handle], [data-blok-database-layout-section-handle]')).not.toContain('cursor: grab');
+    expect(ruleBody('[data-blok-database-layout-group-handle], [data-blok-database-layout-pin-handle], [data-blok-database-layout-section-handle]')).not.toContain('cursor: grab');
     // Rings show after keyboard use only.
     expect(database).toContain(':where(:root:not([data-blok-modality="pointer"])) :where([data-blok-focus-mark]):focus-visible:not(:not([data-blok-database-layout-section-row]))');
-    expect(ruleBody('[data-blok-database-layout-group-row][data-dragging]')).toContain('opacity: 0.5');
+    // Group rows move in Notion's sortable list: no dimmed row.
+    expect(ruleBody('[data-blok-database-layout-group-row][data-dragging]')).toBe('');
   });
 
   // research/10 §6: a tertiary-grey prompt, an underlined "create a template", 32px picker rows with no fill at rest.

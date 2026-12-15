@@ -906,8 +906,8 @@ export class DatabaseTool implements BlockTool {
   private calendarFocusDay: string | undefined;
   /** The range shown before the calendar redraws into a new one: its digits fade from their old ink. */
   private calendarInkFrom: string | undefined;
-  /** The day a calendar move just landed on, for the next draw only. */
-  private calendarDropDay: string | undefined;
+  /** The next calendar draw follows a drop. */
+  private calendarAfterDrop = false;
   /** Per timeline view: the centre day, for when local storage is blocked. */
   private readonly timelineCenters = new Map<string, string>();
   /** Per timeline view: whether the last draw showed the table, so the next draw knows it was toggled. */
@@ -7298,11 +7298,10 @@ export class DatabaseTool implements BlockTool {
       : resolveWeekStart(locale);
     const focusDay = this.calendarFocusDay;
     const inkFrom = this.calendarInkFrom;
-    const dropDay = this.calendarDropDay;
+    const afterDrop = this.calendarAfterDrop;
 
     this.calendarFocusDay = undefined;
     this.calendarInkFrom = undefined;
-    this.calendarDropDay = undefined;
     this.view = new DatabaseCalendarView({
       readOnly: this.readOnly,
       i18n: this.api.i18n,
@@ -7320,7 +7319,7 @@ export class DatabaseTool implements BlockTool {
       ...this.calendarLever(this.dataId, viewConfig.id),
       ...(focusDay !== undefined ? { focusDay } : {}),
       ...(inkFrom !== undefined ? { inkFrom } : {}),
-      ...(dropDay !== undefined ? { dropDay } : {}),
+      ...(afterDrop ? { afterDrop } : {}),
       handlers: {
         openRow: (rowId) => this.handleRowClick(rowId),
         ...(this.readOnly || dateId === undefined ? {} : {
@@ -7336,9 +7335,9 @@ export class DatabaseTool implements BlockTool {
         setDate: (rowId, value, landedOn) => {
           if (dateId !== undefined) {
             this.commitTableCell(rowId, dateId, value);
-            this.calendarDropDay = landedOn;
+            this.calendarAfterDrop = landedOn !== undefined;
             this.rerenderView({ keepDrawer: true });
-            this.calendarDropDay = undefined;
+            this.calendarAfterDrop = false;
             if (landedOn !== undefined) {
               this.landRow(rowId);
               this.focusLandedItem(rowId, landedOn);

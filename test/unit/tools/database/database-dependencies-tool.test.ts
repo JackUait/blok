@@ -119,10 +119,13 @@ describe('DatabaseTool — dependencies', () => {
     handle?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: 10, clientY: 10 }));
     document.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: 60, clientY: 40 }));
     doc.transact.mockClear();
+    // Notion draws a live curve from the source bar's end to the pointer.
+    expect(document.querySelector('[data-blok-database-timeline-link-preview] path')?.getAttribute('d')).toMatch(/^M .* C .* 60 40$/);
     document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: 60, clientY: 40 }));
 
     expect(doc.row('c').properties.blockedBy).toEqual([{ id: 'b' }]);
     expect(doc.row('b').properties.blocking).toEqual([{ id: 'c' }]);
+    expect(document.querySelector('[data-blok-database-timeline-link-preview]')).toBeNull();
     expect(doc.transact).toHaveBeenCalledTimes(1);
     Reflect.deleteProperty(document, 'elementFromPoint');
   });

@@ -390,8 +390,21 @@ describe('OverflowList fixed rows', () => {
     expect(row('b').querySelector(`[${P}-handle]`)).not.toBeNull();
   });
 
+  // Notion's sortable list: the row follows the pointer and the passed rows slide; the DOM keeps its order until the drop.
+  it('moves the dragged row with the pointer and slides the rows it passes', () => {
+    row('c').querySelector(`[${P}-handle]`)?.dispatchEvent(new PointerEvent('pointerdown', { button: 0, bubbles: true, clientY: 70 }));
+    document.dispatchEvent(new PointerEvent('pointermove', { clientY: 40 }));
+
+    expect(row('c').style.transform).toBe('translateY(-30px)');
+    expect(row('b').style.transform).toBe('translateY(28px)');
+    expect(row('c').hasAttribute('data-dragging')).toBe(true);
+    expect(order()).toEqual(['a', 'b', 'c']);
+    document.dispatchEvent(new PointerEvent('pointerup', { clientY: 40 }));
+    expect(row('c').style.transform).toBe('');
+  });
+
   it('drops a row dragged above a leading fixed row right after it', () => {
-    row('c').querySelector(`[${P}-handle]`)?.dispatchEvent(new PointerEvent('pointerdown', { button: 0, bubbles: true }));
+    row('c').querySelector(`[${P}-handle]`)?.dispatchEvent(new PointerEvent('pointerdown', { button: 0, bubbles: true, clientY: 70 }));
     document.dispatchEvent(new PointerEvent('pointermove', { clientY: 2 }));
     document.dispatchEvent(new PointerEvent('pointerup', { clientY: 2 }));
 
@@ -400,7 +413,7 @@ describe('OverflowList fixed rows', () => {
   });
 
   it('the click a browser fires after a drop does not open the row or close the list', () => {
-    row('c').querySelector(`[${P}-handle]`)?.dispatchEvent(new PointerEvent('pointerdown', { button: 0, bubbles: true }));
+    row('c').querySelector(`[${P}-handle]`)?.dispatchEvent(new PointerEvent('pointerdown', { button: 0, bubbles: true, clientY: 70 }));
     document.dispatchEvent(new PointerEvent('pointermove', { clientY: 30 }));
     document.dispatchEvent(new PointerEvent('pointerup', { clientY: 30 }));
     // Down and up landed on different nodes: the click goes to the row.

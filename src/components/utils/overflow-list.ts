@@ -1,4 +1,5 @@
 import { ScrollThumb } from './scroll-thumb';
+import { startListReorder } from './list-reorder';
 import { IconCheck20, IconDotsHorizontal20, IconMenu20, IconPlus20 } from '../icons';
 import { DATA_ATTR } from '../constants/data-attributes';
 import { syncPortalDirection } from './portal-direction';
@@ -97,7 +98,7 @@ export class OverflowList {
   private element: HTMLElement | null = null;
   private search: SearchInput | null = null;
   private tracker: PositionTracker | null = null;
-  private drag: { id: string; row: HTMLElement; moved: boolean } | null = null;
+  private cancelDrag: (() => void) | null = null;
   private highlighted: HTMLElement | null = null;
   /** A layer was open when the press began; the popover registry closes it before mousedown. */
   private pressPeeled = false;
@@ -283,9 +284,8 @@ export class OverflowList {
     }
     event.preventDefault();
     event.stopPropagation();
-    if (this.drag !== null) {
+    if (this.cancelDrag !== null) {
       this.endDrag();
-      this.restoreOrder();
 
       return;
     }
@@ -467,92 +467,47 @@ export class OverflowList {
     return Array.from(this.element?.querySelectorAll<HTMLElement>(`[${this.options.prefix}-item]`) ?? []);
   }
 
-  /** Puts the rows back in the order they opened with (a cancelled drag). */
-  private restoreOrder(): void {
-    const order = this.options.rows.map((row) => row.id);
-    const rows = this.rowElements();
-
-    rows.sort((a, b) => order.indexOf(a.getAttribute(this.options.idAttribute) ?? '') - order.indexOf(b.getAttribute(this.options.idAttribute) ?? ''));
-    rows[0]?.parentElement?.prepend(...rows);
-  }
-
-  /** The row follows the pointer through the list; the drop commits the order the list shows. */
+  /**
+   * Notion's sortable list: past 6px the row follows the pointer, held in the list, and the rows it
+   * passes slide one place. The drop commits the order shown; a row lands after a leading fixed row.
+   */
   private startDrag(event: PointerEvent, id: string, row: HTMLElement): void {
-    if (event.button !== 0) {
-      return;
-    }
-    event.preventDefault();
-    event.stopPropagation();
-    this.drag = { id, row, moved: false };
-    row.setAttribute('data-dragging', '');
-    document.addEventListener('pointermove', this.handleDragMove);
-    document.addEventListener('pointerup', this.handleDragUp);
-    document.addEventListener('pointercancel', this.handleDragCancel);
-  }
-
-  private readonly handleDragMove = (event: PointerEvent): void => {
-    const drag = this.drag;
-
-    if (drag === null) {
-      return;
-    }
-    const fixed = new Set(this.options.rows.filter((row) => row.fixed === true).map((row) => row.id));
-    const others = this.rowElements().filter((row) => row !== drag.row && !row.hidden);
-    const pointed = others.findIndex((row) => {
-      const rect = row.getBoundingClientRect();
-
-      return event.clientY < (rect.top + rect.bottom) / 2;
-    });
-    // A fixed row keeps its place: a drop above it lands below it.
-    const free = others.findIndex((row, index) => index >= pointed && !fixed.has(row.getAttribute(this.options.idAttribute) ?? ''));
-    const before = pointed === -1 || free === -1 ? undefined : others[free];
-    const last = others.at(-1);
-
-    if (before !== undefined) {
-      if (drag.row.nextElementSibling !== before) {
-        before.before(drag.row);
-        drag.moved = true;
-      }
-    } else if (last !== undefined && last.nextElementSibling !== drag.row) {
-      last.after(drag.row);
-      drag.moved = true;
-    }
-  };
-
-  private readonly handleDragUp = (): void => {
-    const drag = this.drag;
+    const rows = this.rowElements().filter((other) => !other.hidden);
 
     this.endDrag();
-    if (drag === null || !drag.moved) {
-      return;
-    }
-    // The browser's click after the drop lands on the row and would open it.
-    const swallow = (event: MouseEvent): void => {
-      event.stopImmediatePropagation();
-    };
+    this.cancelDrag = startListReorder(event, {
+      rows,
+      source: row,
+      onDrop: (index) => this.drop(id, row, rows.filter((other) => other !== row), index),
+      onEnd: () => {
+        this.cancelDrag = null;
+      },
+    });
+  }
 
-    drag.row.addEventListener('click', swallow, { capture: true, once: true });
-    setTimeout(() => drag.row.removeEventListener('click', swallow, { capture: true }), 0);
+  private drop(id: string, row: HTMLElement, others: HTMLElement[], index: number): void {
+    const fixed = new Set(this.options.rows.filter((entry) => entry.fixed === true).map((entry) => entry.id));
+    const free = others.findIndex((other, at) => at >= index && !fixed.has(other.getAttribute(this.options.idAttribute) ?? ''));
+    const before = free === -1 ? undefined : others[free];
+
+    if (before !== undefined) {
+      before.before(row);
+    } else {
+      others.at(-1)?.after(row);
+    }
     const { prefix, idAttribute } = this.options;
     const neighbour = (step: 'previousElementSibling' | 'nextElementSibling'): string | null => {
-      const next = drag.row[step];
+      const next = row[step];
 
       return next !== null && next.hasAttribute(`${prefix}-item`) ? next.getAttribute(idAttribute) : null;
     };
 
-    this.options.onReorder?.(drag.id, neighbour('previousElementSibling'), neighbour('nextElementSibling'));
-  };
-
-  private readonly handleDragCancel = (): void => {
-    this.endDrag();
-    this.restoreOrder();
-  };
+    this.options.onReorder?.(id, neighbour('previousElementSibling'), neighbour('nextElementSibling'));
+  }
 
   private endDrag(): void {
-    this.drag?.row.removeAttribute('data-dragging');
-    this.drag = null;
-    document.removeEventListener('pointermove', this.handleDragMove);
-    document.removeEventListener('pointerup', this.handleDragUp);
-    document.removeEventListener('pointercancel', this.handleDragCancel);
+    this.cancelDrag?.();
+    this.cancelDrag = null;
   }
+
 }

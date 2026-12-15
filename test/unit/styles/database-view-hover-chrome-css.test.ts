@@ -411,6 +411,17 @@ describe('form builder question card (research/21 §1k)', () => {
     expect(tokenValues('--blok-database-table-header-icon')).toEqual(['rgb(142, 139, 134)', 'rgb(173, 169, 163)', 'rgb(173, 169, 163)']);
   });
 
+  // Notion (dnd lab, db-form-question-reorder): the dragged card fades in place to 0.18 on a 1.25 blue ring; the copy
+  // that follows keeps full ink on a light blue ring.
+  it('fades a dragged form card in place on a blue ring, and rings its copy light blue', () => {
+    const source = ruleBody('[data-blok-database-form-question][data-blok-database-drag-source]:has(> [data-blok-database-form-question-header])');
+
+    expect(source).toContain('opacity: 0.18');
+    expect(source).toContain('box-shadow: var(--blok-blue-line-accent) 0 0 0 1.25px, var(--blok-blue-line-accent) 0 0 0 1.25px inset');
+    expect(ruleBody('[data-blok-database-ghost] > [data-blok-database-form-question]:has(> [data-blok-database-form-question-header])'))
+      .toContain('box-shadow: var(--blok-blue-line-strong) 0 0 0 1.25px');
+  });
+
   // Round 77 §4 "Option drag": passed rows slide with every sortable list; the dragged form option row has no fill.
   it('keeps the dragged form option row unfilled', () => {
     expect(ruleBody('[data-blok-database-form-option][data-blok-list-reorder-row][data-dragging]')).toContain('background-color: transparent');

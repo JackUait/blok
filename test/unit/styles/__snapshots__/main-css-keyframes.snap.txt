@@ -172,10 +172,6 @@
   to { opacity: 1; transform: none }
 }
 
-@keyframes blok-database-calendar-drop-out {
-  from { background-color: var(--blok-icon-active-bg) }
-}
-
 @keyframes blok-database-confirm-fade {
   from { opacity: 0 }
   to { opacity: 1 }

@@ -1,6 +1,7 @@
 import type { I18n, OutputData } from '../../../types';
 import type { Events } from '../../../types/api/events';
 import type { ToolsConfig } from '../../../types/api/tools';
+import { startListReorder } from '../../components/utils/list-reorder';
 import { databaseEnglish } from './database-english';
 import type { DatabaseRow, DatabaseRowPages, DateReminderOffset, OpenPagesIn, PageVisibility, PropertyDefinition, PropertyType, PropertyValue, SelectOption } from './types';
 import { bindFileNameHint, openCellEditor, renderCellValue } from './cells';
@@ -43,7 +44,6 @@ import { outputBlocksToHtml, outputBlocksToSegments } from '../../shared/rich-te
 import type { FieldsResolver } from '../../shared/rich-text/block-data';
 import { htmlToSegmentsDom } from '../../components/utils/rich-text-dom';
 import { declaredRichTextFields } from '../../components/tools/base';
-import { DatabaseDropLine } from './database-drop-line';
 import {
   addModule,
   applyDraft,
@@ -71,9 +71,6 @@ import { dbMenuWidth, dbMenuWidthPx } from './database-menu-width';
 
 /** Where a property made from a builder menu goes. */
 type AddedPlace = 'pin' | 'group' | 'page' | 'panel' | { sectionId: string };
-
-/** A press on a property's ⋮⋮ becomes a drag past this many pixels; less is a click. */
-const PROPERTY_DRAG_THRESHOLD = 4;
 
 /** Must stay longer than the drawer's `transition: transform` in database.css. */
 const DRAWER_TRANSITION_FALLBACK_MS = 300;
@@ -4226,48 +4223,28 @@ export class DatabaseCardDrawer {
     return handle;
   }
 
-  /** Drags a property row within its list (the group or a section) and writes that list's order. */
+  /**
+   * Drags a property row within its list (the group or a section) and writes that list's order.
+   * Notion's sortable list: the row follows the pointer and the rows it passes slide; no drop line.
+   */
   private startPropertyDrag(event: PointerEvent, id: string, source: HTMLElement, onDrag: () => void): void {
     const list = source.parentElement;
 
-    if (event.button !== 0 || list === null) return;
-    event.preventDefault();
-    const line = new DatabaseDropLine(this.drawer ?? undefined);
-    const state: { dragging: boolean; order: string[] | null } = { dragging: false, order: null };
-    const move = (moveEvent: PointerEvent): void => {
-      if (!state.dragging && Math.hypot(moveEvent.clientX - event.clientX, moveEvent.clientY - event.clientY) < PROPERTY_DRAG_THRESHOLD) return;
-      state.dragging = true;
-      onDrag();
-      source.setAttribute('data-dragging', '');
-      const rows = [...list.querySelectorAll<HTMLElement>(':scope > [data-blok-database-drawer-prop-row]')].filter((row) => row !== source);
-      const before = rows.find((row) => {
-        const box = row.getBoundingClientRect();
+    if (list === null) return;
+    const rows = [...list.querySelectorAll<HTMLElement>(':scope > [data-blok-database-drawer-prop-row]')];
+    const idOf = (row: HTMLElement): string => row.querySelector('[data-property-id]')?.getAttribute('data-property-id') ?? '';
 
-        return moveEvent.clientY < box.top + box.height / 2;
-      });
-      const box = list.getBoundingClientRect();
-      const order = rows.map((row) => row.querySelector('[data-property-id]')?.getAttribute('data-property-id') ?? '');
+    startListReorder(event, {
+      rows,
+      source,
+      onStart: onDrag,
+      onDrop: (index) => {
+        const order = rows.filter((row) => row !== source).map(idOf);
 
-      order.splice(before === undefined ? order.length : rows.indexOf(before), 0, id);
-      state.order = order;
-      line.showHorizontal({ left: box.left, width: box.width, centerY: before?.getBoundingClientRect().top ?? rows.at(-1)?.getBoundingClientRect().bottom ?? box.top });
-    };
-    const end = (drop: boolean): void => {
-      document.removeEventListener('pointermove', move);
-      document.removeEventListener('pointerup', up);
-      document.removeEventListener('pointercancel', cancel);
-      line.destroy();
-      source.removeAttribute('data-dragging');
-      if (drop && state.dragging && state.order !== null) {
-        this.onPageLayoutChange?.(arrangeSection(id, list.closest('[data-blok-database-drawer-section]')?.getAttribute('data-section-id') ?? null, state.order));
-      }
-    };
-    const up = (): void => end(true);
-    const cancel = (): void => end(false);
-
-    document.addEventListener('pointermove', move);
-    document.addEventListener('pointerup', up);
-    document.addEventListener('pointercancel', cancel);
+        order.splice(index, 0, id);
+        this.onPageLayoutChange?.(arrangeSection(id, list.closest('[data-blok-database-drawer-section]')?.getAttribute('data-section-id') ?? null, order));
+      },
+    });
   }
 
   /** Notion's row page menu has Comment only on a filled value (research/09:93, research/36:261). */

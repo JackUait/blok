@@ -402,14 +402,15 @@ describe('cell editor CSS', () => {
   });
 
   // notion-motion.md Round 56 §7 and Notion's sortable list: the rows slide 200ms; the held row follows the
-  // pointer over them, at full opacity, with the press fill (hover alpha x2, 0.10). No drop line.
+  // pointer over them, at full opacity, with only its own hover fill. Every row reads grabbing. No drop line.
   describe('option reorder', () => {
     it('slides the passed rows 200ms ease and moves the dragged one with the pointer at full opacity', () => {
       // The second is the reduced-motion none.
       expect(declared('[data-blok-list-reorder-row]', 'transition')).toEqual(['transform 200ms ease', 'none']);
       expect(declared('[data-blok-list-reorder-row][data-dragging]', 'transition')).toEqual(['none']);
       expect(declared('[data-blok-list-reorder-row][data-dragging]', 'z-index')).toEqual(['1']);
-      expect(declared('[data-blok-list-reorder-row][data-dragging]', 'background-color')).toEqual(['rgb(from var(--blok-fill-hover-overlay) r g b / calc(alpha * (1 + var(--blok-hover-mult))))']);
+      expect(declared('[data-blok-list-reorder-row][data-dragging]', 'background-color')).toEqual([]);
+      expect(declared('[data-blok-list-reorder-row]', 'cursor')).toEqual(['grabbing']);
       expect(declared('[data-blok-database-select-option][data-dragging]', 'opacity')).toEqual([]);
     });
 

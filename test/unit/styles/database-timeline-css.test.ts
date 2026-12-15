@@ -149,12 +149,23 @@ describe('database timeline styles', () => {
     expect(ruleBody('[data-blok-database-timeline-offscreen]')).toContain('border-radius: var(--blok-radius-control-sm)');
   });
 
-  // research/23 §3b: an 8px col-resize handle per edge, 2px inside the bar and 6px outside.
-  it('puts each resize handle 2px inside the bar edge and 6px outside', () => {
-    expect(ruleBody('[data-blok-database-timeline-resize]')).toMatch(/inline-size:\s*8px/);
+  // Notion (dnd lab, db-timeline-bar-resize-edge): col-resize from 2px inside the bar edge to 4px outside it.
+  it('puts each resize handle 2px inside the bar edge and 4px outside', () => {
+    expect(ruleBody('[data-blok-database-timeline-resize]')).toMatch(/inline-size:\s*6px/);
     expect(ruleBody('[data-blok-database-timeline-resize]')).toMatch(/cursor:\s*col-resize/);
-    expect(ruleBody('[data-blok-database-timeline-resize="start"]')).toMatch(/inset-inline-start:\s*-6px/);
-    expect(ruleBody('[data-blok-database-timeline-resize="end"]')).toMatch(/inset-inline-end:\s*-6px/);
+    expect(ruleBody('[data-blok-database-timeline-resize="start"]')).toMatch(/inset-inline-start:\s*-4px/);
+    expect(ruleBody('[data-blok-database-timeline-resize="end"]')).toMatch(/inset-inline-end:\s*-4px/);
+    expect(css).toMatch(/\[data-blok-database-timeline\]:is\(\[data-dragging="start"\], \[data-dragging="end"\]\) \[data-blok-database-timeline-bar\]\[data-dragging\] \* \{\s*cursor: col-resize;/);
+  });
+
+  // Notion (dnd lab): a row moves with a 4px line (main's notch), not a shadow on the row; a dependency drag keeps the source
+  // at full ink, draws a live curve, and fills the target with the hover fill.
+  it('marks row and dependency drags the Notion way', () => {
+    expect(css).not.toContain('[data-blok-database-timeline-row][data-drop="before"]');
+    expect(ruleBody('[data-blok-database-timeline]:is([data-dragging="row"], [data-dragging="link"]) [data-blok-database-timeline-bar][data-dragging]')).toContain('opacity: 1');
+    expect(ruleBody('[data-blok-database-timeline-bar][data-link-target]')).toContain('var(--blok-fill-hover-overlay)');
+    expect(ruleBody('[data-blok-database-timeline-bar][data-link-target]')).not.toContain('box-shadow');
+    expect(ruleBody('[data-blok-database-timeline-link-preview] path')).toContain('stroke: var(--blok-orange-icon-accent)');
   });
 
   // The link dot sits past the end handle, so the two never overlap.

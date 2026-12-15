@@ -14,6 +14,7 @@ import type { PopoverItemParams } from '../../components/utils/popover/component
 import { PopoverEvent } from '@/types/utils/popover/popover-event';
 import { DATABASE_MENU_CLASS, DATABASE_SUBMENU_CLOSE_DELAY_MS, DATABASE_SUBMENU_OPEN_DELAY_MS } from './database-group-menu';
 import { DatabaseDropLine } from './database-drop-line';
+import { startListReorder } from '../../components/utils/list-reorder';
 import { openDatabaseConfirm } from './database-confirm-dialog';
 import { DatabasePanel, panelInput, panelLabel, panelRow, panelSeparator, panelSwitch } from './database-panel';
 import type { PanelPage } from './database-panel';
@@ -149,7 +150,7 @@ const propertyKey = (id: string): string => `property:${id}`;
 const NARROW_BUILDER = '(max-width: 1000px)';
 
 /** A pointer must travel this far before a press on a handle becomes a drag. */
-const DRAG_THRESHOLD = 4;
+const DRAG_THRESHOLD = 6;
 
 /** Half the gap between module cards, where the drop line sits. */
 const CARD_GAP_HALF = 6;
@@ -352,15 +353,6 @@ export class PageLayoutBuilder {
    */
   fill(regions: PageLayoutRegions): void {
     for (const kind of ['heading', 'group', 'content'] as const) this.modules.get(kind)?.body.replaceChildren(...regions[kind]);
-    for (const pinEl of this.modules.get('heading')?.body.querySelectorAll<HTMLElement>('[data-blok-database-drawer-pin]') ?? []) {
-      const id = pinEl.getAttribute('data-property-id');
-      // A pin drags by its label; with Property labels off it has none, so by itself.
-      const handle = pinEl.querySelector('[data-blok-database-drawer-prop-head]') ?? pinEl;
-
-      handle.addEventListener('pointerdown', (event) => {
-        if (id !== null) this.startDrag(event as PointerEvent, id, 'heading', pinEl);
-      });
-    }
     const live = new Set<string>();
     const cards = (entries: PageLayoutModuleEntry[], place: 'page' | 'panel'): HTMLElement[] => entries.map(({ def, element }) => {
       const key = propertyKey(def.id);
@@ -416,7 +408,7 @@ export class PageLayoutBuilder {
     const module = this.card(key, 'property', def.name, true, handle);
 
     module.card.setAttribute('data-property-id', def.id);
-    handle.addEventListener('pointerdown', (event) => this.startDrag(event, def.id, 'module', module.card));
+    handle.addEventListener('pointerdown', (event) => this.startDrag(event, def.id, module.card));
 
     return module;
   }
@@ -644,28 +636,41 @@ export class PageLayoutBuilder {
   }
 
   /**
-   * Pointer drag from a module's ⠿ or a pin's label (research/09 anatomy L39,
-   * §8 L83). A module lands in the canvas or the side panel column, a pin among
-   * the pins; the drop line marks where. A press that does not travel is a click.
+   * Pointer drag from a module's ⠿ (research/09 anatomy L39). A module lands in the
+   * canvas or the side panel column; the drop line marks where. A press that does not
+   * travel is a click. Pins reorder in the Heading menu's list, as in Notion.
    */
-  private startDrag(event: PointerEvent, id: string, kind: 'module' | 'heading', source: HTMLElement): void {
+  private startDrag(event: PointerEvent, id: string, source: HTMLElement): void {
     if (event.button !== 0) return;
     event.preventDefault();
     const def = this.options.properties().find((candidate) => candidate.id === id);
     const line = new DatabaseDropLine(this.root, this.root);
-    const state: { dragging: boolean; target: { place: 'heading' | 'page' | 'panel'; beforeId: string | null } | null } = { dragging: false, target: null };
+    const box = source.getBoundingClientRect();
+    const grab = { x: event.clientX - box.left, y: event.clientY - box.top };
+    const state: { dragging: boolean; ghost: HTMLElement | null; target: { place: 'page' | 'panel'; beforeId: string | null } | null } = { dragging: false, ghost: null, target: null };
     const move = (moveEvent: PointerEvent): void => {
-      if (!state.dragging && Math.hypot(moveEvent.clientX - event.clientX, moveEvent.clientY - event.clientY) < DRAG_THRESHOLD) return;
-      state.dragging = true;
-      source.setAttribute('data-dragging', '');
-      state.target = kind === 'heading' ? this.pinTarget(moveEvent, id, line) : this.moduleTarget(moveEvent, def, line);
+      if (!state.dragging && Math.hypot(moveEvent.clientX - event.clientX, moveEvent.clientY - event.clientY) <= DRAG_THRESHOLD) return;
+      if (!state.dragging) {
+        state.dragging = true;
+        // Notion: the card fades in place and a whole copy of it follows the pointer.
+        source.setAttribute('data-dragging', '');
+        this.root.setAttribute('data-dragging', '');
+        state.ghost = this.moduleGhost(source, box);
+      }
+      if (state.ghost !== null) {
+        state.ghost.style.left = `${moveEvent.clientX - grab.x}px`;
+        state.ghost.style.top = `${moveEvent.clientY - grab.y}px`;
+      }
+      state.target = this.moduleTarget(moveEvent, def, line);
     };
     const end = (drop: boolean): void => {
       document.removeEventListener('pointermove', move);
       document.removeEventListener('pointerup', up);
       document.removeEventListener('pointercancel', cancel);
       line.destroy();
+      state.ghost?.remove();
       source.removeAttribute('data-dragging');
+      this.root.removeAttribute('data-dragging');
       if (!state.dragging) return;
       this.swallowClick();
       if (drop && state.target !== null) this.options.edit(placeBefore(id, state.target.place, state.target.beforeId, def));
@@ -676,6 +681,31 @@ export class PageLayoutBuilder {
     document.addEventListener('pointermove', move);
     document.addEventListener('pointerup', up);
     document.addEventListener('pointercancel', cancel);
+  }
+
+  /** A copy of a module card that follows the pointer, in the builder so it stays in its top layer. */
+  private moduleGhost(source: HTMLElement, box: DOMRect): HTMLElement {
+    const ghost = source.cloneNode(true) as HTMLElement;
+
+    ghost.removeAttribute('data-dragging');
+    ghost.removeAttribute('data-selected');
+    ghost.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
+    ghost.setAttribute('data-blok-database-ghost', 'layout-module');
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.inert = true;
+    Object.assign(ghost.style, {
+      position: 'fixed',
+      left: `${box.left}px`,
+      top: `${box.top}px`,
+      width: `${box.width}px`,
+      height: `${box.height}px`,
+      margin: '0',
+      pointerEvents: 'none',
+      zIndex: '50',
+    });
+    this.root.appendChild(ghost);
+
+    return ghost;
   }
 
   /** The column under the pointer, and the module card the dragged one lands before. */
@@ -703,30 +733,6 @@ export class PageLayoutBuilder {
     line.showHorizontal({ left: span.left, width: span.width, centerY: before === undefined && cards.length > 0 ? edge + CARD_GAP_HALF : edge - CARD_GAP_HALF });
 
     return { place, beforeId: before?.getAttribute('data-property-id') ?? null };
-  }
-
-  /** The pin the dragged one lands before, along the strip's reading direction. */
-  private pinTarget(event: PointerEvent, id: string, line: DatabaseDropLine): { place: 'heading'; beforeId: string | null } {
-    const rtl = getComputedStyle(this.canvas).direction === 'rtl';
-    const pins = [...this.cardOf('heading').querySelectorAll<HTMLElement>('[data-blok-database-drawer-pin]')]
-      .filter((pinEl) => pinEl.getAttribute('data-property-id') !== id);
-    const before = pins.find((pinEl) => {
-      const box = pinEl.getBoundingClientRect();
-      const middle = box.left + box.width / 2;
-
-      return rtl ? event.clientX > middle : event.clientX < middle;
-    });
-    const last = pins.at(-1)?.getBoundingClientRect();
-    const box = before?.getBoundingClientRect() ?? last;
-
-    if (box !== undefined) {
-      const startEdge = rtl ? box.right : box.left;
-      const endEdge = rtl ? box.left : box.right;
-
-      line.showVertical({ centerX: before !== undefined ? startEdge : endEdge, top: box.top, height: box.height });
-    }
-
-    return { place: 'heading', beforeId: before?.getAttribute('data-property-id') ?? null };
   }
 
   /** The click that ends a drag is not a module pick. */
@@ -973,68 +979,55 @@ export class PageLayoutBuilder {
   }
 
   /**
-   * Drags a property row in the group menu into a section, or into the group
-   * outside them (research/10 §3). The line mounts in the menu: it is in the
-   * top layer, above the builder.
+   * Drags a property row in the group menu into a section, or into the group outside them (research/10 §3).
+   * Notion's sortable list: section headers are rows of the same list, so the dragged row slides past them.
    */
   private startRowDrag(event: PointerEvent, id: string, source: HTMLElement): void {
     const menu = this.moduleMenu?.panel.root;
 
-    if (event.button !== 0 || menu === undefined) return;
-    event.preventDefault();
-    const line = new DatabaseDropLine(this.root, menu);
-    const state: { dragging: boolean; target: { sectionId: string | null; order: string[] } | null } = { dragging: false, target: null };
-    const move = (moveEvent: PointerEvent): void => {
-      if (!state.dragging && Math.hypot(moveEvent.clientX - event.clientX, moveEvent.clientY - event.clientY) < DRAG_THRESHOLD) return;
-      state.dragging = true;
-      source.setAttribute('data-dragging', '');
-      state.target = this.rowTarget(moveEvent, id, menu, line);
-    };
-    const end = (drop: boolean): void => {
-      document.removeEventListener('pointermove', move);
-      document.removeEventListener('pointerup', up);
-      document.removeEventListener('pointercancel', cancel);
-      line.destroy();
-      source.removeAttribute('data-dragging');
-      if (drop && state.dragging && state.target !== null) this.options.edit(arrangeSection(id, state.target.sectionId, state.target.order));
-    };
-    const up = (): void => end(true);
-    const cancel = (): void => end(false);
+    if (menu === undefined) return;
+    const rows = [...menu.querySelectorAll<HTMLElement>([
+      '[data-blok-database-layout-menu-group] > [data-blok-database-layout-group-row]',
+      '[data-blok-database-layout-menu-section] > *',
+    ].join(', '))].filter((row) => !row.hidden);
 
-    document.addEventListener('pointermove', move);
-    document.addEventListener('pointerup', up);
-    document.addEventListener('pointercancel', cancel);
+    startListReorder(event, {
+      rows,
+      source,
+      onDrop: (index) => {
+        const others = rows.filter((row) => row !== source);
+        // The list the slot is in: the block of the row or header just above it, else the group.
+        const above = others[index - 1];
+        const block = above?.closest<HTMLElement>('[data-blok-database-layout-menu-section], [data-blok-database-layout-menu-group]')
+          ?? menu.querySelector<HTMLElement>('[data-blok-database-layout-menu-group]');
+        const sectionId = block?.getAttribute('data-section-id') ?? null;
+        const peers = others.filter((row) => row.hasAttribute('data-blok-database-layout-group-row') && row.parentElement === block);
+        const order = peers.map((row) => row.getAttribute('data-property-id') ?? '');
+        const at = peers.filter((row) => others.indexOf(row) < index).length;
+
+        order.splice(at, 0, id);
+        this.options.edit(arrangeSection(id, sectionId, order));
+      },
+    });
   }
 
-  /** The list under the pointer (the group or a section) and its order with the dragged row dropped in. */
-  private rowTarget(event: PointerEvent, id: string, menu: HTMLElement, line: DatabaseDropLine): { sectionId: string | null; order: string[] } | null {
-    const blocks = [...menu.querySelectorAll<HTMLElement>('[data-blok-database-layout-menu-group], [data-blok-database-layout-menu-section]')]
-      .map((el) => ({ el, box: el.getBoundingClientRect() }))
-      .filter(({ box }) => box.height > 0);
-    const distance = (box: DOMRect): number => Math.max(box.top - event.clientY, event.clientY - box.bottom, 0);
-    const block = blocks.reduce<(typeof blocks)[number] | undefined>((best, next) => (best === undefined || distance(next.box) < distance(best.box) ? next : best), undefined);
+  /** The Heading menu's pinned list reorders like Notion's: its rows follow the pointer and slide. */
+  private startPinDrag(event: PointerEvent, id: string, source: HTMLElement): void {
+    const list = source.parentElement;
 
-    if (block === undefined) {
-      line.hide();
+    if (list === null) return;
+    const rows = [...list.querySelectorAll<HTMLElement>(':scope > [data-blok-database-layout-pin-row]')].filter((row) => !row.hidden);
+    const def = this.options.properties().find((candidate) => candidate.id === id);
 
-      return null;
-    }
-    const rows = [...block.el.querySelectorAll<HTMLElement>('[data-blok-database-layout-group-row]')]
-      .filter((row) => !row.hidden && row.getAttribute('data-property-id') !== id);
-    const before = rows.find((row) => {
-      const box = row.getBoundingClientRect();
+    startListReorder(event, {
+      rows,
+      source,
+      onDrop: (index) => {
+        const beforeId = rows.filter((row) => row !== source)[index]?.getAttribute('data-property-id') ?? null;
 
-      return event.clientY < box.top + box.height / 2;
+        this.options.edit(placeBefore(id, 'heading', beforeId, def));
+      },
     });
-    const header = block.el.querySelector<HTMLElement>('[data-blok-database-layout-section-row], [data-blok-database-layout-section-rename]');
-    const edge = before?.getBoundingClientRect().top ?? rows.at(-1)?.getBoundingClientRect().bottom ?? header?.getBoundingClientRect().bottom ?? block.box.top;
-    const order = rows.map((row) => row.getAttribute('data-property-id') ?? '');
-    const at = before === undefined ? order.length : rows.indexOf(before);
-
-    line.showHorizontal({ left: block.box.left, width: block.box.width, centerY: edge });
-    order.splice(at, 0, id);
-
-    return { sectionId: block.el.getAttribute('data-section-id'), order };
   }
 
   /** The property's own icon, else its type glyph. Builder menus keep it whatever Property icons says (research/09 §8). */
@@ -1125,6 +1118,15 @@ export class PageLayoutBuilder {
     toggle.setAttribute('aria-label', this.label(pinned ? 'tools.database.layoutUnpinAria' : 'tools.database.layoutPinAria', { name: def.name }));
     toggle.toggleAttribute('data-pinned', pinned);
     toggle.disabled = disabled;
+    if (pinned) {
+      const handle = document.createElement('span');
+
+      handle.setAttribute('data-blok-database-layout-pin-handle', '');
+      handle.setAttribute('aria-hidden', 'true');
+      handle.innerHTML = IconMenu16;
+      handle.addEventListener('pointerdown', (event) => this.startPinDrag(event, def.id, row));
+      row.append(handle);
+    }
     row.append(this.typeIcon(def, 'data-blok-database-layout-pin-icon'), name, toggle);
 
     return row;

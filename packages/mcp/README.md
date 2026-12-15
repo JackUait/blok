@@ -231,6 +231,22 @@ An agent can upload a file with `image.uploadFile`, `video.uploadFile`, `audio.u
 - An upload runs alone in its batch. When the batch fails after the upload, `error.details.orphaned` names the stored file. Delete it yourself.
 - The server does not compress images, turn GIFs into video, read audio tags or make variants. The editor does those in the browser.
 
+## Media origins
+
+`--media-origins` (or `BLOK_MCP_MEDIA_ORIGINS`, or `mediaOrigins` in the library) limits where agent-written media may load from. It does what the editor's `agent.assistant.allowMediaUrl` does.
+
+- Give a comma-separated list. Each entry is an origin, like `https://cdn.example.com`, or a scheme, like `https:`, for any host on it.
+- An entry with a path, query, fragment or user name, or a scheme other than http and https, is refused at startup.
+- A block that would load a URL from elsewhere fails with `DATA_REJECTED`, reason `media-url`. This covers images, video, audio, files, bookmark previews, row covers and file cells, and `src`, `srcset`, `poster` and CSS `url()` in inline HTML.
+- Copying a file by URL (`image.setSource` with `uploads.uploader.uploadByUrl`) is refused the same way, before your uploader fetches it.
+- `data:`, `blob:` and relative URLs are not checked. A URL that cannot be parsed is refused.
+- A scheme-relative URL, like `//cdn.example.com/a.png`, counts as `https:`.
+- Inline HTML is read only where it renders as HTML. Typed text in a paragraph is not read as HTML, and neither is a code block, unless it is Mermaid.
+- The check cannot read some HTML, such as a CSS escape or `image-set()` in a style. It refuses that HTML, with `details.url` set to `blok:html-the-media-check-cannot-read`.
+- So this check is stricter than the editor's `allowMediaUrl`, which lets such HTML through.
+- Without it, or with an empty list, every URL loads.
+- An empty `--media-origins` counts as not given, so `BLOK_MCP_MEDIA_ORIGINS` still applies.
+
 ## Locked databases
 
 An agent unlocks a database a person locked only after a person says yes.
@@ -313,6 +329,7 @@ Pass a value as the next argument: `--auth oauth`, not `--auth=oauth`. An unknow
 | `--handle-idle-ms <ms>` | | `600000` | Idle time before a handle expires. |
 | `--max-handles <n>` | | `8` | Open handles per principal. |
 | `--handle-store memory\|files:<dir>` | | `memory` | Where stored handles live. `files:<dir>` shares them between processes on one machine. |
+| `--media-origins <list>` | `BLOK_MCP_MEDIA_ORIGINS` | any | Where agent-written media may load from. See Media origins. |
 | `--no-comments` | | comments on | Turn off the database comment commands. A host that keeps comments in its own system (a `comments` hook) must pass it, or agent comments stay invisible to people. `--comments` is accepted and changes nothing. |
 
 ## Other builds: C#, Go and Rust

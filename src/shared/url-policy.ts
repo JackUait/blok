@@ -62,6 +62,13 @@ export const hasUnsafeUrlProtocol = (value: string | null, attribute: string): b
 export const isSafeImageUrl = (url: string): boolean => safeImageSrc(url) !== null;
 
 /**
+ * Whether an <img> source can run script. Like {@link hasUnsafeUrlProtocol} with `src`, but SVG
+ * data: is fine, as <img> never runs its script. A denylist: unknown schemes in saved data stay.
+ * @param url - image source
+ */
+export const hasUnsafeImageUrl = (url: string): boolean => hasUnsafeUrlProtocol(url, 'src') && !isSafeImageUrl(url);
+
+/**
  * Whether every sanitizer drops this attribute, whatever its rule says: an
  * event handler, an iframe's inline document, or a URL attribute holding a
  * script-capable URL. `values` is a `;`-separated list, so each entry counts;

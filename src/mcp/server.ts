@@ -2,6 +2,7 @@ import type { CollabSocketFactory } from '../components/modules/collaboration/ty
 import type { AgentActor } from '../../types/agent';
 import type { AgentPorts } from '../shared/agent/types';
 import { createHeadlessPorts } from '../view/agent-runtime';
+import { mediaOriginsPort } from '../view/media-port';
 import { mcpContractsFor } from '../view/mcp-contracts';
 
 import { agentPresenceName } from './actor';
@@ -67,6 +68,7 @@ export const assembleMcp = (options: BlokMcpOptions, deps: AssembleDeps = {}): A
   const createsPages = pageMap && (options.sync !== undefined || source !== null);
   const contracts = mcpContractsFor(contractFlagsOf(options));
   const uploader = options.uploads === undefined ? undefined : createUploaderService(options.uploads);
+  const media = mediaOriginsPort(options.mediaOrigins);
   // page.rename / page.setIcon close their page session without waiting, so stop waits for those closes.
   const pageCloses = new Set<Promise<unknown>>();
   const trackPageClose = (closing: Promise<unknown>): void => {
@@ -86,6 +88,7 @@ export const assembleMcp = (options: BlokMcpOptions, deps: AssembleDeps = {}): A
   ): AgentPorts => createHeadlessPorts({
     sanitizeFor: (type) => contracts.runtimes.get(type)?.sanitize,
     richTextFieldsFor: contracts.richTextFieldsFor,
+    media,
     ...(pageMap && {
       openPageDocument: createOpenPageDocument({
         open: (request, who) => {

@@ -43,6 +43,22 @@ public sealed class CommandLineTests : IDisposable
   }
 
   [Fact]
+  public async Task MediaOriginsReachTheFlagsOnTheCliAndOnTheOptions()
+  {
+    var argv = new[] { "--source", "files:./docs", "--authorize", "http://127.0.0.1:9/a", "--media-origins", "https://cdn.example.com,http:" };
+    var host = BlokMcpHost.CreateRuntime(1);
+    var cli = await McpCommandLine.ConfigureAsync(host, argv, new Dictionary<string, string>());
+    var parsed = await BlokMcpCommandLine.ParseAsync(argv);
+    var options = new BlokMcpOptions();
+
+    parsed.ApplyTo(options);
+    var applied = BlokMcpServiceCollectionExtensions.ConfigOf(options, new ServiceCollection().AddSingleton(host).BuildServiceProvider());
+
+    Assert.Equal("""["https://cdn.example.com","http:"]""", cli.SurfaceFlags()["mediaOrigins"]?.ToJsonString());
+    Assert.Equal("""["https://cdn.example.com","http:"]""", applied.SurfaceFlags()["mediaOrigins"]?.ToJsonString());
+  }
+
+  [Fact]
   public async Task AppliesAManifestFile()
   {
     var argv = new[] { "--source", "files:./docs", "--authorize", "http://127.0.0.1:9/a", "--manifest", Path.Combine(dir, "manifest.json") };

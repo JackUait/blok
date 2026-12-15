@@ -103,7 +103,7 @@ const destroyCore = async (instance: Core): Promise<void> => {
 };
 
 const boot = async (
-  options: Pick<BlokConfig, 'data' | 'sanitizer'> = {}
+  options: Pick<BlokConfig, 'data' | 'sanitizer' | 'agent'> = {}
 ): Promise<BlokModules> => {
   if (holder === undefined) {
     throw new Error('The test holder is missing.');
@@ -163,6 +163,18 @@ describe('editor agent ports', () => {
     expect(fieldsFor('paragraph')).toEqual(['text']);
     expect(fieldsFor('header')).toEqual(['text']);
     expect(fieldsFor('not-registered')).toEqual([]);
+  }, 60_000);
+
+  it('reads CSS url() in linear time, so an agent cannot stall the media check', async () => {
+    const ports = createEditorPorts(await boot({
+      agent: { assistant: { model: () => Promise.resolve({ content: [], stop_reason: 'end_turn' }), allowMediaUrl: () => true } },
+    }));
+    const started = Date.now();
+
+    expect(ports.media?.urlsInHtml(`<span style="background: url(${' '.repeat(4000)}">x</span>`)).toEqual([]);
+    expect(ports.media?.urlsInHtml('<span style="background: url( \'https://a.example/x.png\' )">x</span>')).toEqual(['https://a.example/x.png']);
+    expect(ports.media?.urlsInHtml('<span style="background: url(\'a)b\'), URL(https://b.example/y.png)">x</span>')).toEqual(['https://b.example/y.png']);
+    expect(Date.now() - started).toBeLessThan(1000);
   }, 60_000);
 
   it('removes unsafe link marks without losing their text or allowed formatting', async () => {

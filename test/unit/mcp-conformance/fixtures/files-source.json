@@ -2556,6 +2556,395 @@
           "text": "{\n  \"title\": \"t\",\n  \"icon\": {\n    \"type\": \"emoji\",\n    \"value\": \"x\"\n  },\n  \"blocks\": [\n    {\n      \"id\": \"p1\",\n      \"type\": \"paragraph\",\n      \"data\": {\n        \"text\": [\n          {\n            \"text\": \"x\"\n          }\n        ],\n        \"n\": null,\n        \"m\": null\n      }\n    }\n  ]\n}\n"
         }
       }
+    },
+    {
+      "argv": [
+        "--source",
+        "files:${dir}",
+        "--media-origins",
+        "https://cdn.example.com"
+      ],
+      "name": "--media-origins refuses an image from an origin it does not list, and keeps one from a listed origin",
+      "maskKeys": [
+        "lastEditedAt",
+        "revision",
+        "savedVersion"
+      ],
+      "files": {
+        "doc.json": {
+          "json": {
+            "title": "Media",
+            "blocks": [
+              {
+                "id": "p1",
+                "type": "paragraph",
+                "data": {
+                  "text": "x"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "steps": [
+        {
+          "send": {
+            "method": "tools/call",
+            "params": {
+              "name": "blok_open",
+              "arguments": {
+                "documentId": "doc",
+                "write": true
+              }
+            }
+          },
+          "capture": {
+            "handle": "/result/structuredContent/handle"
+          },
+          "expect": {
+            "result": {
+              "content": [
+                {
+                  "type": "text",
+                  "json": "<same as structuredContent>"
+                }
+              ],
+              "structuredContent": {
+                "handle": "${handle}",
+                "mode": "stored",
+                "write": true,
+                "durability": "saved-on-execute",
+                "expiresAfterIdleMs": 600000,
+                "contractRevision": "${contractRevision}",
+                "exists": true
+              },
+              "isError": false
+            },
+            "jsonrpc": "2.0",
+            "id": 1
+          }
+        },
+        {
+          "send": {
+            "method": "tools/call",
+            "params": {
+              "name": "blok_execute",
+              "arguments": {
+                "handle": "${handle}",
+                "commands": [
+                  {
+                    "name": "block.insert",
+                    "args": {
+                      "id": "bad",
+                      "type": "image",
+                      "data": {
+                        "url": "https://evil.example/x.png"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "expect": {
+            "result": {
+              "content": [
+                {
+                  "type": "text",
+                  "json": "<same as structuredContent>"
+                }
+              ],
+              "structuredContent": {
+                "ok": false,
+                "revision": "<masked>",
+                "error": {
+                  "code": "DATA_REJECTED",
+                  "message": "Block \"bad\" would load https://evil.example/x.png, and this host does not let agents load media from there. Leave it out, or use a URL the host allows.",
+                  "commandIndex": 0,
+                  "path": "/commands/0",
+                  "retryable": false,
+                  "details": {
+                    "blockId": "bad",
+                    "reason": "media-url",
+                    "url": "https://evil.example/x.png"
+                  }
+                },
+                "delivery": {
+                  "durable": false,
+                  "pending": false,
+                  "serverSequence": null,
+                  "savedVersion": null
+                }
+              },
+              "isError": true
+            },
+            "jsonrpc": "2.0",
+            "id": 2
+          }
+        },
+        {
+          "send": {
+            "method": "tools/call",
+            "params": {
+              "name": "blok_execute",
+              "arguments": {
+                "handle": "${handle}",
+                "commands": [
+                  {
+                    "name": "block.insert",
+                    "args": {
+                      "id": "bad2",
+                      "type": "image",
+                      "data": {
+                        "url": "//evil.example/x.png"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "expect": {
+            "result": {
+              "content": [
+                {
+                  "type": "text",
+                  "json": "<same as structuredContent>"
+                }
+              ],
+              "structuredContent": {
+                "ok": false,
+                "revision": "<masked>",
+                "error": {
+                  "code": "DATA_REJECTED",
+                  "message": "Block \"bad2\" would load //evil.example/x.png, and this host does not let agents load media from there. Leave it out, or use a URL the host allows.",
+                  "commandIndex": 0,
+                  "path": "/commands/0",
+                  "retryable": false,
+                  "details": {
+                    "blockId": "bad2",
+                    "reason": "media-url",
+                    "url": "//evil.example/x.png"
+                  }
+                },
+                "delivery": {
+                  "durable": false,
+                  "pending": false,
+                  "serverSequence": null,
+                  "savedVersion": null
+                }
+              },
+              "isError": true
+            },
+            "jsonrpc": "2.0",
+            "id": 3
+          }
+        },
+        {
+          "send": {
+            "method": "tools/call",
+            "params": {
+              "name": "blok_execute",
+              "arguments": {
+                "handle": "${handle}",
+                "commands": [
+                  {
+                    "name": "block.insert",
+                    "args": {
+                      "id": "bad3",
+                      "type": "paragraph",
+                      "data": {
+                        "text": [
+                          {
+                            "text": "x "
+                          },
+                          {
+                            "embed": {
+                              "html": "<img src=\"https://evil.example/inline.png\">"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "expect": {
+            "result": {
+              "content": [
+                {
+                  "type": "text",
+                  "json": "<same as structuredContent>"
+                }
+              ],
+              "structuredContent": {
+                "ok": false,
+                "revision": "<masked>",
+                "error": {
+                  "code": "DATA_REJECTED",
+                  "message": "Block \"bad3\" would load https://evil.example/inline.png, and this host does not let agents load media from there. Leave it out, or use a URL the host allows.",
+                  "commandIndex": 0,
+                  "path": "/commands/0",
+                  "retryable": false,
+                  "details": {
+                    "blockId": "bad3",
+                    "reason": "media-url",
+                    "url": "https://evil.example/inline.png"
+                  }
+                },
+                "delivery": {
+                  "durable": false,
+                  "pending": false,
+                  "serverSequence": null,
+                  "savedVersion": null
+                }
+              },
+              "isError": true
+            },
+            "jsonrpc": "2.0",
+            "id": 4
+          }
+        },
+        {
+          "send": {
+            "method": "tools/call",
+            "params": {
+              "name": "blok_execute",
+              "arguments": {
+                "handle": "${handle}",
+                "commands": [
+                  {
+                    "name": "block.insert",
+                    "args": {
+                      "id": "good",
+                      "type": "image",
+                      "data": {
+                        "url": "https://cdn.example.com/a.png"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "expect": {
+            "result": {
+              "content": [
+                {
+                  "type": "text",
+                  "json": "<same as structuredContent>"
+                }
+              ],
+              "structuredContent": {
+                "ok": true,
+                "revision": "<masked>",
+                "results": [
+                  {
+                    "id": "good",
+                    "childIds": []
+                  }
+                ],
+                "changed": {
+                  "created": [
+                    "good"
+                  ]
+                },
+                "blocks": [
+                  {
+                    "id": "good",
+                    "type": "image",
+                    "depth": 0,
+                    "data": {
+                      "url": "https://cdn.example.com/a.png"
+                    },
+                    "meta": {
+                      "lastEditedAt": "<masked>",
+                      "lastEditedBy": {
+                        "id": "local"
+                      }
+                    }
+                  }
+                ],
+                "delivery": {
+                  "durable": true,
+                  "pending": false,
+                  "serverSequence": null,
+                  "savedVersion": "<masked>"
+                }
+              },
+              "isError": false
+            },
+            "jsonrpc": "2.0",
+            "id": 5
+          }
+        },
+        {
+          "send": {
+            "method": "tools/call",
+            "params": {
+              "name": "blok_read",
+              "arguments": {
+                "handle": "${handle}",
+                "detail": "full"
+              }
+            }
+          },
+          "expect": {
+            "result": {
+              "content": [
+                {
+                  "type": "text",
+                  "json": "<same as structuredContent>"
+                }
+              ],
+              "structuredContent": {
+                "revision": "<masked>",
+                "rootId": null,
+                "page": {
+                  "title": "Media"
+                },
+                "blocks": [
+                  {
+                    "id": "p1",
+                    "type": "paragraph",
+                    "depth": 0,
+                    "text": "x",
+                    "data": {
+                      "text": [
+                        {
+                          "text": "x"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "good",
+                    "type": "image",
+                    "depth": 0,
+                    "data": {
+                      "url": "https://cdn.example.com/a.png"
+                    },
+                    "meta": {
+                      "lastEditedAt": "<masked>",
+                      "lastEditedBy": {
+                        "id": "local"
+                      }
+                    }
+                  }
+                ]
+              },
+              "isError": false
+            },
+            "jsonrpc": "2.0",
+            "id": 6
+          }
+        }
+      ],
+      "expectExit": {
+        "code": 0
+      }
     }
   ]
 }

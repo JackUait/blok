@@ -1,6 +1,7 @@
 import type { AgentWarning } from '../../../../types/agent';
 import { blocksToMarkdownWithReport } from '../../../markdown/blocks-to-markdown';
 import type { MarkdownDegradation } from '../../../markdown/blocks-to-markdown';
+import { cssUrlMatches } from '../../../shared/agent/css-urls';
 import type { AgentPorts } from '../../../shared/agent/types';
 import {
   blockDataToSegments,
@@ -23,12 +24,11 @@ const degraded = (item: MarkdownDegradation): AgentWarning => ({
 
 // href loads only on these; on <a> it is a link.
 const HREF_LOADS = new Set(['image', 'use', 'feimage', 'link']);
-const CSS_URL = /url\(\s*(['"]?)([^'")]*)\1\s*\)/gi;
 
 const srcsetUrls = (value: string): string[] =>
   value.split(',').map(candidate => candidate.trim().split(/\s+/)[0]).filter(url => url !== '');
 
-const cssUrls = (css: string): string[] => [...css.matchAll(CSS_URL)].map(match => match[2]);
+const cssUrls = (css: string): string[] => cssUrlMatches(css).urls;
 
 /** Every URL `html` would load once rendered. DOMParser's document is inert: parsing it fetches nothing. */
 const urlsInHtml = (html: string): string[] => {
@@ -55,7 +55,10 @@ const urlsInHtml = (html: string): string[] => {
  * The host's allowMediaUrl as a port. It sees the absolute URL the browser would fetch.
  * A URL that reaches no server (data:, blob:) or cannot load is not asked about; a hook that throws refuses.
  */
-const mediaPort = (allow: (url: string) => boolean): NonNullable<AgentPorts['media']> => ({
+const mediaPort = (
+  allow: (url: string) => boolean,
+  sanitizeFor: NonNullable<AgentPorts['media']>['sanitizeFor']
+): NonNullable<AgentPorts['media']> => ({
   allows: (url) => {
     const resolved = ((): URL | null => {
       try {
@@ -75,6 +78,7 @@ const mediaPort = (allow: (url: string) => boolean): NonNullable<AgentPorts['med
     }
   },
   urlsInHtml,
+  sanitizeFor,
 });
 
 export const createEditorPorts = (Blok: BlokModules): AgentPorts => {
@@ -82,7 +86,7 @@ export const createEditorPorts = (Blok: BlokModules): AgentPorts => {
   const allowMediaUrl = Blok.API.methods.config.agent?.assistant?.allowMediaUrl;
 
   return {
-    ...(typeof allowMediaUrl === 'function' && { media: mediaPort(allowMediaUrl) }),
+    ...(typeof allowMediaUrl === 'function' && { media: mediaPort(allowMediaUrl, type => Blok.Tools.blockTools.get(type)?.sanitizeConfig) }),
     htmlToSegments: htmlToSegmentsDom,
     sanitizeBlockData: (type, data) => {
       const rich = fieldsFor(type);

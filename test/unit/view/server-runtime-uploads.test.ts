@@ -120,6 +120,19 @@ describe('agentExecute uploads through a host that runs each upload between call
     expect(blocksOf(done)).toEqual([expect.objectContaining({ data: { url: 'https://cdn.test/a.png', fileName: 'a.png' } })]);
   });
 
+  it('refuses to copy from an origin outside mediaOrigins, and asks the host for no upload', async () => {
+    const document = { blocks: [{ id: 'i1', type: 'image', data: { url: 'https://cdn.test/old.png' } }] };
+    const batch: AgentBatch = { commands: [{ name: 'image.setSource', args: { id: 'i1', url: 'https://elsewhere.test/a.png' } }] };
+    const output = await call({
+      mcp: { ...mcp, mediaOrigins: ['https://cdn.test'] }, document, actor, batch, uploads: { byUrl: true, answers: [] },
+    });
+
+    expect(output).not.toHaveProperty('upload');
+    expect(output.result).toMatchObject({
+      ok: false, error: { code: 'DATA_REJECTED', details: { reason: 'media-url', url: 'https://elsewhere.test/a.png' } },
+    });
+  });
+
   it('asks no upload on a read-only handle', async () => {
     const batch: AgentBatch = { commands: [{ name: 'file.uploadFile', args: { data: btoa('x'), fileName: 'a.txt' } }] };
     const output = await call({ mcp: { ...mcp, write: false }, document: { blocks: [] }, actor, batch, uploads: { answers: [] } });

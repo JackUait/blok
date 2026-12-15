@@ -38,6 +38,13 @@ describe('bookmark.create', () => {
     expect(prepared).toEqual({ url: 'https://a.b' });
   });
 
+  it('drops a fetched preview image or favicon with a script URL, so a hostile page cannot fail the batch', async () => {
+    const fetch = vi.fn().mockResolvedValue({ title: 'A', image: 'javascript:alert(1)', favicon: 'data:text/html,x' });
+    const prepared = await LINK_ACTION_HANDLERS.bookmark.create.prepare?.({ services: { linkMetadata: { fetch } } }, { url: 'https://a.b' });
+
+    expect(prepared).toEqual({ title: 'A', url: 'https://a.b' });
+  });
+
   it('inserts a block of the host registry key', () => {
     const ctx = createFakeCtx(docOf([]), undefined, 'card');
     const { id } = LINK_ACTION_HANDLERS.bookmark.create.run(ctx, { url: 'https://a.b' }, undefined);

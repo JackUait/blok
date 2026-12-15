@@ -120,6 +120,47 @@ public sealed class LibraryOptionsTests : IDisposable
     }
   }
 
+  [Fact]
+  public async Task RefusesAMediaOriginWithAPathWithNodesWords()
+  {
+    var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => StartAsync(options => options.MediaOrigins = ["https://cdn.example.com/images"]));
+
+    Assert.Equal("mediaOrigins entry \"https://cdn.example.com/images\" must be an http(s) origin like https://cdn.example.com, or a scheme like https:", refused.Message);
+  }
+
+  [Fact]
+  public async Task MediaOriginsRefuseAnImageFromElsewhereAndKeepOneFromAListedOrigin()
+  {
+    var (app, client) = await StartAsync(options =>
+    {
+      options.FilesDirectory = dir;
+      options.MediaOrigins = ["https://cdn.example.com"];
+    });
+
+    await using (app)
+    {
+      var open = await RpcAsync(client, "tools/call", new JsonObject { ["name"] = "blok_open", ["arguments"] = new JsonObject { ["documentId"] = "doc", ["write"] = true } });
+      var handle = (string)open["structuredContent"]!["handle"]!;
+      async Task<JsonNode> InsertImageAsync(string url) => (await RpcAsync(client, "tools/call", new JsonObject
+      {
+        ["name"] = "blok_execute",
+        ["arguments"] = new JsonObject
+        {
+          ["handle"] = handle,
+          ["commands"] = new JsonArray(new JsonObject { ["name"] = "block.insert", ["args"] = new JsonObject { ["type"] = "image", ["data"] = new JsonObject { ["url"] = url } } }),
+        },
+      }))["structuredContent"]!;
+
+      var foreign = await InsertImageAsync("https://evil.example/x.png");
+      var listed = await InsertImageAsync("https://cdn.example.com/x.png");
+
+      Assert.False((bool)foreign["ok"]!);
+      Assert.Equal("DATA_REJECTED", (string)foreign["error"]!["code"]!);
+      Assert.Equal("media-url", (string)foreign["error"]!["details"]!["reason"]!);
+      Assert.True((bool)listed["ok"]!);
+    }
+  }
+
   // Measured on Node: hiding table changes tools/list.
   [Fact]
   public async Task OverridesHideATool()

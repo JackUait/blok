@@ -101,6 +101,10 @@ public sealed class BlokMcpCommandLine
           pair => pair.Key,
           pair => (pair.Value as JsonArray ?? []).Select(name => McpJson.String(name) ?? string.Empty).ToArray());
     }
+    if (config.MediaOrigins is { } mediaOrigins)
+    {
+      options.MediaOrigins = [.. mediaOrigins.Select(origin => McpJson.String(origin) ?? string.Empty)];
+    }
     if (config.Manifest is JsonObject manifest)
     {
       options.Manifest = (JsonObject)manifest.DeepClone();

@@ -1,6 +1,7 @@
 import { EMBED_SERVICES, matchEmbedService } from '../embed-registry';
 
 import { requireSource } from './media';
+import { hasUnsafeImageUrl } from '../url-policy';
 
 import type { EmbedMatch } from '../embed-registry';
 import type { BlockPosition } from '../../../types/api/blocks';
@@ -101,12 +102,16 @@ const PREVIEW_FIELDS = ['title', 'description', 'image', 'favicon', 'domain'] as
 const hasFetch = (value: unknown): value is LinkMetadataService =>
   typeof value === 'object' && value !== null && 'fetch' in value && typeof value.fetch === 'function';
 
+const PREVIEW_IMAGES: ReadonlySet<string> = new Set(['image', 'favicon']);
+
 // Host endpoints return arbitrary JSON; keep only the card's string fields so the block stays valid.
+// A fetched page picks its own image URLs: an unsafe one is dropped, or the write check refuses the batch.
 const previewOf = (meta: unknown): Partial<BookmarkMeta> => typeof meta === 'object' && meta !== null
   ? Object.fromEntries(PREVIEW_FIELDS.flatMap((key): Array<[string, string]> => {
     const value: unknown = Reflect.get(meta, key);
+    const keep = typeof value === 'string' && !(PREVIEW_IMAGES.has(key) && hasUnsafeImageUrl(value));
 
-    return typeof value === 'string' ? [[key, value]] : [];
+    return keep ? [[key, value]] : [];
   }))
   : {};
 

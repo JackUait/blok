@@ -23,6 +23,7 @@ import { tooDeepToSave } from '../shared/mcp/wire-json';
 import { buildAgentContract, buildToolManifest } from '../shared/tool-manifest';
 import { UPLOAD_FAILED } from '../shared/tool-actions/upload';
 import { createHeadlessAgentSetup, createHeadlessPorts, loadStoredDocument } from './agent-runtime';
+import { mediaOriginsPort } from './media-port';
 import { blocksToHtml } from './blocks-to-html';
 import { htmlToBlocksWithReport } from './html-to-blocks';
 import { mcpContractFor } from './mcp-contracts';
@@ -784,6 +785,7 @@ const mcpSetup = (options: Record<string, unknown>): ServerSetup => {
     ports: createHeadlessPorts({
       sanitizeFor: type => built.runtimes.get(type)?.sanitize,
       richTextFieldsFor: built.richTextFieldsFor,
+      media: mediaOriginsPort(options.mediaOrigins),
     }),
     richTextFieldsFor: built.richTextFieldsFor,
     // buildMcpContracts lets a sync URL's history restore.

@@ -1718,6 +1718,7 @@ const duplicateRow: ToolActionImpl<{ rowId: string }, undefined, { rowId: string
           ...copiedPage(ctx, sourceId, properties),
         },
         parentId: dataId,
+        copy: true,
       });
       copyBody(ctx, sourceId, id);
     }

@@ -17,6 +17,7 @@ func TestRefusesHandleOptionsNodeRefuses(t *testing.T) {
 		{Options{MaxHandlesPerPrincipal: json.Number("0")}, "maxHandlesPerPrincipal must be a positive integer, got 0"},
 		{Options{Schema: "bogus"}, `schema must be one of envelope, full, mixed, got "bogus"`},
 		{Options{PageTitles: "pages"}, `pageTitles must be one of off, page-map, got "pages"`},
+		{Options{MediaOrigins: []string{"https://cdn.example.com/images"}}, `mediaOrigins entry "https://cdn.example.com/images" must be an http(s) origin like https://cdn.example.com, or a scheme like https:`},
 	}
 	for _, c := range cases {
 		c.options.Transport = Transport{Kind: "stdio"}

@@ -75,6 +75,11 @@ pub struct McpOptions {
     /// stdio and auth none only. Default "local".
     pub principal: Option<String>,
     pub comments: Option<bool>,
+    /// Where agent-written media may load from: origins
+    /// (`https://cdn.example.com`) or schemes (`https:`). A URL elsewhere is
+    /// refused with DATA_REJECTED, reason `media-url`. None or empty: every
+    /// URL loads.
+    pub media_origins: Option<Vec<String>>,
 }
 
 impl McpOptions {
@@ -158,6 +163,7 @@ impl McpOptions {
         );
         put("principal", self.principal.clone().map(Value::String));
         put("comments", self.comments.map(Value::Bool));
+        put("mediaOrigins", self.media_origins.clone().map(|o| json!(o)));
         Value::Object(out)
     }
 }
@@ -251,6 +257,21 @@ mod tests {
                 "pageTitles": "page-map",
                 "handleIdleMs": 1000,
             })
+        );
+    }
+
+    #[test]
+    fn media_origins_reach_the_options_as_media_origins() {
+        let options = McpOptions {
+            media_origins: Some(vec![
+                "https://cdn.example.com".to_owned(),
+                "http:".to_owned(),
+            ]),
+            ..McpOptions::default()
+        };
+        assert_eq!(
+            options.to_value()["mediaOrigins"],
+            json!(["https://cdn.example.com", "http:"])
         );
     }
 }

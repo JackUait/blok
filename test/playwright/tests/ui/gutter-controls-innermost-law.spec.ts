@@ -99,17 +99,24 @@ const mount = async (page: Page, blocks: OutputData['blocks']): Promise<void> =>
 };
 
 /** Controls a user can see: rendered, opaque, and wholly in the viewport, not covered by anything. */
-const shown = (page: Page, selector: string): Promise<Array<{ fits: boolean; covered: boolean }>> => page.evaluate((sel) => Array.from(document.querySelectorAll<HTMLElement>(sel))
-  .filter((el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && el.getBoundingClientRect().width > 0)
-  .map((el) => {
-    const r = el.getBoundingClientRect();
-    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+const shown = (page: Page, selector: string): Promise<Array<{ fits: boolean; covered: boolean }>> => page.evaluate(async (sel) => {
+  // A fade still running would count a set that is on its way in or out.
+  const finite = document.getAnimations().filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity);
 
-    return {
-      fits: r.left >= 0 && r.top >= 0 && r.right <= window.innerWidth && r.bottom <= window.innerHeight,
-      covered: hit === null || !el.contains(hit),
-    };
-  }), selector);
+  await Promise.allSettled(finite.map((animation) => animation.finished));
+
+  return Array.from(document.querySelectorAll<HTMLElement>(sel))
+    .filter((el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && el.getBoundingClientRect().width > 0)
+    .map((el) => {
+      const r = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+
+      return {
+        fits: r.left >= 0 && r.top >= 0 && r.right <= window.innerWidth && r.bottom <= window.innerHeight,
+        covered: hit === null || !el.contains(hit),
+      };
+    });
+}, selector);
 
 test.describe('only the innermost + and ⋮⋮ show', () => {
   test.beforeAll(() => {
@@ -130,16 +137,9 @@ test.describe('only the innermost + and ⋮⋮ show', () => {
       await target.scrollIntoViewIfNeeded();
       await target.hover();
 
-      // The controls fade; read them once they have settled.
-      await expect.poll(async () => (await shown(page, HANDLE)).length, { timeout: 3000 }).toBe(1);
-      await page.waitForTimeout(300);
-
-      const plus = await shown(page, PLUS);
-      const handle = await shown(page, HANDLE);
-
-      expect(plus).toHaveLength(1);
-      expect(handle).toHaveLength(1);
-      expect([ ...plus, ...handle ]).toEqual([ { fits: true, covered: false }, { fits: true, covered: false } ]);
+      // The controls fade in and out; poll until the set has settled.
+      await expect.poll(async () => [ ...await shown(page, PLUS), ...await shown(page, HANDLE) ], { timeout: 3000 })
+        .toEqual([ { fits: true, covered: false }, { fits: true, covered: false } ]);
     });
   }
 
@@ -149,10 +149,8 @@ test.describe('only the innermost + and ⋮⋮ show', () => {
 
     await row.locator('[data-blok-database-table-filler]').click();
     await expect(row).toHaveAttribute('aria-selected', 'true');
-    await page.waitForTimeout(300);
 
-    expect(await shown(page, PLUS)).toHaveLength(1);
-    expect(await shown(page, HANDLE)).toHaveLength(1);
+    await expect.poll(async () => [ (await shown(page, PLUS)).length, (await shown(page, HANDLE)).length ]).toEqual([ 1, 1 ]);
   });
 
   test('a table row shows its own controls, and the title brings back the database\'s', async ({ page }) => {

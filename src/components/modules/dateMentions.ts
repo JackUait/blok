@@ -35,7 +35,13 @@ export class DateMentions extends Module {
   private observer: MutationObserver | null = null;
   private picker: CellEditorHandle | null = null;
 
-  private readonly card = new DateMentionCard((chip) => this.text(chip, { ...displayOf(chip), dateFormat: 'full' }));
+  // Notion's card shows the form the chip does not: the full date under a
+  // relative label, the relative day under any other format.
+  private readonly card = new DateMentionCard((chip) => {
+    const display = displayOf(chip);
+
+    return this.text(chip, { ...display, dateFormat: display.dateFormat === 'relative' ? 'full' : 'relative' });
+  });
 
   public prepare(): void {
     const wrapper = this.Blok.UI.nodes.wrapper;

@@ -92,6 +92,32 @@ describe('Colors page', () => {
     expect(shadow?.style.boxShadow).toContain('rgb(56, 56, 54) 0px 0px 0px 1px');
   });
 
+  it('shows Blok tokens with their high-contrast values in a High contrast group', () => {
+    const contrast: DesignToken[] = [{ name: '--blok-test-ink', path: 'colors.css', notion: '', group: 'High contrast', class: 'blok', tier: 'blok', light: '#787774', dark: '#9b9a97', hcLight: '#5d5c58', hcDark: '#b9b8b4', mappedBlok: [], use: null }];
+
+    renderColorGallery({ container, tokens: manifest, ramps, contrast });
+
+    const group = container.querySelector<HTMLElement>('[data-group="High contrast"]');
+
+    expect(group?.querySelector('[data-token="--blok-test-ink"] [data-theme-swatch="hcLight"]')?.textContent).toContain('#5d5c58');
+    expect(group?.querySelector('h2')?.textContent).toContain('High contrast');
+  });
+
+  it('reads the alpha of rgba() values, and writes no Notion name when there is none', () => {
+    expect(alphaOf('rgba(15, 15, 14, 0.06)')).toBeCloseTo(0.06);
+    expect(alphaOf('rgb(15, 15, 14)')).toBe(1);
+    expect(isShadow('rgba(15, 15, 14, 0.06)')).toBe(false);
+    expect(isShadow('0 1px 2px rgba(15, 15, 14, 0.06)')).toBe(true);
+
+    const contrast: DesignToken[] = [{ name: '--blok-test-fill', path: 'colors.css', notion: '', group: 'High contrast', class: 'blok', tier: 'blok', light: 'rgba(15, 15, 14, 0.06)', dark: null, hcLight: null, hcDark: null, mappedBlok: [], use: null }];
+
+    renderColorGallery({ container, tokens: manifest, ramps, contrast });
+    const row = container.querySelector('[data-token="--blok-test-fill"]');
+
+    expect(row?.textContent).toContain('colors.css');
+    expect(row?.textContent).not.toContain('colors.css ·');
+  });
+
   it('labels a high-contrast value that equals the normal one "same as normal"', () => {
     const missing = manifest.find((token) => token.hcLight === token.light && token.hcDark === token.dark && token.light !== null && token.dark !== null && !isShadow(token.light));
 

@@ -2782,11 +2782,18 @@
         }
       }
 
-      // 755 rows, built only when the page is first opened. The manifest loads with them.
+      // The rows are built only when the page is first opened. Their data loads with them.
       if (page === 'colors' && !colorGalleryMounted) {
         colorGalleryMounted = true;
-        import('./scripts/design-tokens.json').then(({ default: tokens }) => {
-          renderColorGallery({ container: document.getElementById('color-gallery'), tokens, ramps: colorRamps });
+        Promise.all([
+          import('./scripts/design-tokens.json'),
+          import('./scripts/contrast-palette.json'),
+          import('./scripts/contrast-components.json'),
+        ]).then(([{ default: tokens }, { default: palette }, { default: components }]) => {
+          // Blok's own tokens with their high-contrast values, as one "High contrast" group.
+          const contrast = [...palette, ...components].map((entry) => ({ ...entry, notion: '', group: 'High contrast', class: 'blok', tier: 'blok', mappedBlok: [], use: null }));
+
+          renderColorGallery({ container: document.getElementById('color-gallery'), tokens, ramps: colorRamps, contrast });
         });
       }
 

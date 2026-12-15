@@ -179,7 +179,41 @@ export const buildContrastSheet = (css, source) => {
   ].filter((part) => part !== '').join('\n');
 };
 
+const SOURCES = [
+  ['src/styles/colors.css', 'src/styles/colors-contrast.css'],
+  ['src/styles/database.css', 'src/styles/database-contrast.css'],
+];
+
+/**
+ * Every palette color token with its normal and high-contrast values, for the
+ * playground's Colors page (scripts/contrast-palette.json). Dark is the explicit dark theme.
+ * @returns {Array<{ name: string, path: string, light: string | null, dark: string | null, hcLight: string | null, hcDark: string | null }>}
+ */
+export const contrastData = () => SOURCES.flatMap(([source]) => {
+  const { light, attrDark } = readPalette(readFileSync(resolve(root, source), 'utf8'));
+  const names = [...new Set([...light.keys(), ...attrDark.keys()])].sort();
+  const sheet = source.replace('src/styles/', '');
+
+  return names.flatMap((name) => {
+    const normalLight = light.get(name) ?? null;
+    const normalDark = attrDark.get(name) ?? normalLight;
+    const lightColor = normalLight !== null && isColor(normalLight) ? normalLight : null;
+    const darkColor = normalDark !== null && isColor(normalDark) ? normalDark : null;
+
+    if (lightColor === null && darkColor === null) {
+      return [];
+    }
+
+    return [{
+      name, path: sheet, light: lightColor, dark: darkColor,
+      hcLight: lightColor === null ? null : contrastFor(name, lightColor, 'light'),
+      hcDark: darkColor === null ? null : contrastFor(name, darkColor, 'dark'),
+    }];
+  });
+});
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  writeFileSync(resolve(root, 'scripts/contrast-palette.json'), `${JSON.stringify(contrastData(), null, 1)}\n`);
   for (const [source, output] of [
     ['src/styles/colors.css', 'src/styles/colors-contrast.css'],
     ['src/styles/database.css', 'src/styles/database-contrast.css'],

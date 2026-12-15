@@ -6,6 +6,7 @@ import postcss from 'postcss';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  contrastData,
   CHUNKS,
   CONTRAST_AUTO,
   CONTRAST_HIGH,
@@ -410,5 +411,22 @@ describe('component contrast pairs', () => {
     };
 
     expect(step('high')).toBe(step('normal'));
+  });
+});
+
+describe('the component contrast data for the playground', () => {
+  const data: Array<{ name: string; path: string; light: string | null; dark: string | null; hcLight: string | null; hcDark: string | null }> = JSON.parse(readFileSync(resolve(ROOT, 'scripts/contrast-components.json'), 'utf8'));
+
+  it('is the generator output', () => {
+    expect(data).toEqual(contrastData());
+  });
+
+  it('gives every row a high-contrast value in each theme it shows in', () => {
+    expect(data.length).toBeGreaterThan(100);
+    data.forEach((entry) => {
+      expect(entry.light !== null || entry.dark !== null, entry.name).toBe(true);
+      if (entry.light !== null) expect(entry.hcLight, `${entry.name} light`).not.toBeNull();
+      if (entry.dark !== null) expect(entry.hcDark, `${entry.name} dark`).not.toBeNull();
+    });
   });
 });

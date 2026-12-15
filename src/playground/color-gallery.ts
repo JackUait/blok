@@ -39,13 +39,20 @@ const THEMES: Array<{ key: ThemeKey; label: string }> = [
 const GROUP_ORDER = [
   'Text', 'Icons', 'Borders', 'Backgrounds', 'Hover and pressed', 'Shadows',
   'Gray', 'Brown', 'Orange', 'Yellow', 'Green', 'Teal', 'Blue', 'Purple', 'Pink', 'Red',
-  'Pills', 'Palette', 'Other',
+  'Pills', 'Palette', 'Other', 'High contrast',
 ];
 
 /** A shadow is a list of offsets and colors; a color is one word. */
-export const isShadow = (value: string): boolean => value.trim().includes(' ');
+/** A shadow has lengths outside any color function; a lone `rgba(a, b, c, d)` has spaces too. */
+export const isShadow = (value: string): boolean => value.replace(/\b(?:rgba?|hsla?)\([^)]*\)/g, '').trim().includes(' ') || /\d(?:px|em|rem)\b/.test(value);
 
 export const alphaOf = (value: string): number => {
+  const rgba = /^rgba?\(\s*[\d.]+[\s,]+[\d.]+[\s,]+[\d.]+\s*[,/]\s*([\d.]+)(%?)\s*\)$/.exec(value.trim());
+
+  if (rgba) {
+    return parseFloat(rgba[1]) / (rgba[2] === '%' ? 100 : 1);
+  }
+
   const hex = value.replace('#', '');
 
   if (hex.length === 8) {
@@ -125,7 +132,7 @@ const tokenRow = (token: DesignToken, looks: Record<ThemeKey, ThemeLook>): HTMLE
   row.setAttribute('data-token', token.name);
   about.append(
     el('code', 'cg-row__name', token.name),
-    el('div', 'cg-row__meta', `${token.path} · ${token.notion}`),
+    el('div', 'cg-row__meta', token.notion === '' ? token.path : `${token.path} · ${token.notion}`),
   );
   if (typeof token.use === 'string' && token.use !== '') {
     about.append(el('p', 'cg-row__use', token.use));
@@ -214,7 +221,12 @@ const setHidden = (node: HTMLElement, hidden: boolean): void => {
   }
 };
 
-export const renderColorGallery = ({ container, tokens, ramps }: { container: HTMLElement; tokens: DesignToken[]; ramps: ColorRamps }): void => {
+/**
+ * @param contrast - Blok's own color tokens with their high-contrast values
+ *   (scripts/contrast-palette.json, scripts/contrast-components.json), shown as one group.
+ */
+export const renderColorGallery = ({ container, tokens: notion, ramps, contrast = [] }: { container: HTMLElement; tokens: DesignToken[]; ramps: ColorRamps; contrast?: DesignToken[] }): void => {
+  const tokens = [...notion, ...contrast.map((token) => ({ ...token, group: 'High contrast' }))];
   const root = el('div', 'cg');
   const looks = Object.fromEntries(THEMES.map(({ key }) => [key, {
     page: valueOf(tokens, '--blok-fill-page', key, '#ffffff'),

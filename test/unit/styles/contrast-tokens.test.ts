@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import postcss from 'postcss';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildContrastSheet, contrastFor, isIconToken, readPalette } from '../../../scripts/generate-contrast-tokens.mjs';
+import { buildContrastSheet, contrastData, contrastFor, isIconToken, readPalette } from '../../../scripts/generate-contrast-tokens.mjs';
 import { parseColor } from '../../../scripts/lib/contrast-rule.mjs';
 
 /**
@@ -290,5 +290,21 @@ describe('the native selection opt-out', () => {
     const values = resolveAll(css, { theme: 'light', contrast: 'high', osDark: false, osMore: false }, ['data-blok-interface', 'data-blok-native-selection']);
 
     expect(values.get('--blok-selection-inline')).toBe('Highlight');
+  });
+});
+
+describe('the palette contrast data for the playground', () => {
+  const data: Array<{ name: string; path: string; light: string | null; dark: string | null; hcLight: string | null; hcDark: string | null }> = JSON.parse(read('scripts/contrast-palette.json'));
+
+  it('is the generator output', () => {
+    expect(data).toEqual(contrastData());
+  });
+
+  it('lists every palette color token once per sheet, with both high-contrast values', () => {
+    const colors = data.filter((entry) => entry.path === 'colors.css');
+
+    expect(colors.length).toBeGreaterThan(200);
+    expect(new Set(colors.map((entry) => entry.name)).size).toBe(colors.length);
+    expect(data.find((entry) => entry.name === '--blok-selection')).toMatchObject({ hcLight: 'rgba(35, 131, 226, 0.21)', hcDark: 'rgba(35, 131, 226, 0.21)' });
   });
 });

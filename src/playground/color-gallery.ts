@@ -38,7 +38,7 @@ const THEMES: Array<{ key: ThemeKey; label: string }> = [
 const GROUP_ORDER = [
   'Text', 'Icons', 'Borders', 'Backgrounds', 'Hover and pressed', 'Shadows',
   'Gray', 'Brown', 'Orange', 'Yellow', 'Green', 'Teal', 'Blue', 'Purple', 'Pink', 'Red',
-  'Pills', 'Palette', 'Other', 'Notion app only',
+  'Pills', 'Palette', 'Other',
 ];
 
 /** A shadow is a list of offsets and colors; a color is one word. */

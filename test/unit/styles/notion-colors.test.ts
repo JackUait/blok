@@ -120,6 +120,14 @@ describe('Notion color tokens', () => {
     expect(new Set(names).size).toBe(names.length);
   });
 
+  it('puts Notion app tokens in Other, with no group of their own', () => {
+    // USER 2026-12-15: the "Notion app only" group is gone.
+    const manifest: Array<{ group: string }> = JSON.parse(read('scripts/design-tokens.json'));
+
+    expect(manifest.filter((token) => token.group === 'Notion app only')).toEqual([]);
+    expect(manifest.filter((token) => token.group === 'Other')).toHaveLength(165);
+  });
+
   it('is loaded with the rest of the palette', () => {
     expect(read('src/styles/main.css')).toMatch(/@import '\.\/colors\.css';\s*@import '\.\/notion-colors\.css';/);
   });

@@ -411,7 +411,7 @@ test.describe('timeline', () => {
     await expect(arrow).toBeVisible();
 
     expect(await arrow.evaluate((el) => [...el.querySelectorAll('svg path')].map((path) => path.getAttribute('d'))))
-      .toEqual(['M3 8h10M8.5 3.5 13 8l-4.5 4.5']);
+      .toEqual(['M3 8h10M8.5 3.5L13 8L8.5 12.5']);
     const box = await arrow.evaluate((el) => {
       const rects = [...el.querySelectorAll('svg path')].map((path) => path.getBoundingClientRect());
 

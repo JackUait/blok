@@ -11875,7 +11875,7 @@ span[data-blok-slash-search] {
   --blok-database-row-menu-heading-ink: var(--blok-menu-section-label);
   --blok-database-ink-tertiary: rgb(114, 111, 106);
   --blok-database-search-match-bg: rgba(255, 205, 56, 0.4);
-  --blok-database-title-placeholder: rgb(149, 148, 145);
+  --blok-database-title-placeholder: var(--blok-page-title-placeholder-text-color);
   --blok-database-hover-bg: var(--blok-fill-hover-overlay);
   --blok-database-pressed-bg: rgba(33, 27, 23, 0.102);
   --blok-database-button-pressed-bg: rgba(33, 27, 23, 0.076);
@@ -12234,7 +12234,7 @@ span[data-blok-slash-search] {
   --blok-database-ink-secondary: rgb(173, 169, 163);
   --blok-database-row-menu-heading-ink: var(--blok-database-ink-secondary);
   --blok-database-ink-tertiary: rgb(143, 140, 135);
-  --blok-database-title-placeholder: rgb(106, 104, 101);
+  --blok-database-title-placeholder: var(--blok-page-title-placeholder-text-color);
   --blok-database-hover-bg: var(--blok-fill-hover-overlay);
   --blok-database-pressed-bg: rgba(255, 255, 255, 0.11);
   --blok-database-button-pressed-bg: rgba(255, 255, 255, 0.082);
@@ -12580,7 +12580,7 @@ span[data-blok-slash-search] {
   --blok-database-ink-secondary: rgb(173, 169, 163);
   --blok-database-row-menu-heading-ink: var(--blok-database-ink-secondary);
   --blok-database-ink-tertiary: rgb(143, 140, 135);
-  --blok-database-title-placeholder: rgb(106, 104, 101);
+  --blok-database-title-placeholder: var(--blok-page-title-placeholder-text-color);
   --blok-database-hover-bg: var(--blok-fill-hover-overlay);
   --blok-database-pressed-bg: rgba(255, 255, 255, 0.11);
   --blok-database-button-pressed-bg: rgba(255, 255, 255, 0.082);
@@ -15357,6 +15357,10 @@ button[data-blok-database-board-lane-count]:hover {
 
 [data-blok-database-title-row][data-single-view] > [data-blok-database-view-toolbar] {
   margin-inline-end: var(--_blok-database-end, var(--blok-space-1));
+}
+
+:not([data-blok-database-page]) > [data-blok-database-title-row][data-single-view] > [data-blok-database-view-toolbar] {
+  margin-inline-end: calc(var(--_blok-database-end, var(--blok-space-1)) + var(--blok-space-1) + 0.5px);
 }
 
 [data-blok-database-view-bar][data-blok-database-fold-new] > [data-blok-database-view-toolbar] > [data-blok-database-new], [data-blok-database-title-row][data-single-view] > [data-blok-database-view-toolbar][data-blok-database-fold-new] > [data-blok-database-new] {
@@ -23023,10 +23027,6 @@ button[data-blok-database-table-group-count]:hover {
 
 [data-blok-database-view-toolbar] > [data-blok-database-lock-badge][data-blok-database-relock] svg {
   color: inherit;
-}
-
-[data-blok-database-toolbar-full-page] svg {
-  transform: scaleX(-1);
 }
 
 [data-blok-database-search-input] {
@@ -32207,7 +32207,6 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   --blok-database-ink-secondary: rgb(86, 83, 78);
   --blok-database-ink-tertiary: rgb(86, 83, 78);
   --blok-database-search-match-bg: rgba(255, 213, 102, 0.4);
-  --blok-database-title-placeholder: rgb(85, 84, 82);
   --blok-database-pressed-bg: rgba(38, 32, 28, 0.102);
   --blok-database-button-pressed-bg: rgba(33, 27, 23, 0.076);
   --blok-database-page-divider: rgba(24, 22, 17, 0.682);
@@ -32362,7 +32361,6 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   --blok-database-ink-secondary: rgb(86, 83, 78);
   --blok-database-ink-tertiary: rgb(86, 83, 78);
   --blok-database-search-match-bg: rgba(255, 213, 102, 0.4);
-  --blok-database-title-placeholder: rgb(85, 84, 82);
   --blok-database-pressed-bg: rgba(38, 32, 28, 0.102);
   --blok-database-button-pressed-bg: rgba(33, 27, 23, 0.076);
   --blok-database-page-divider: rgba(24, 22, 17, 0.682);
@@ -32517,7 +32515,6 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   --blok-database-ink-secondary: rgb(86, 83, 78);
   --blok-database-ink-tertiary: rgb(86, 83, 78);
   --blok-database-search-match-bg: rgba(255, 213, 102, 0.4);
-  --blok-database-title-placeholder: rgb(85, 84, 82);
   --blok-database-pressed-bg: rgba(38, 32, 28, 0.102);
   --blok-database-button-pressed-bg: rgba(33, 27, 23, 0.076);
   --blok-database-page-divider: rgba(24, 22, 17, 0.682);
@@ -32672,7 +32669,6 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   --blok-database-ink-secondary: rgb(86, 83, 78);
   --blok-database-ink-tertiary: rgb(86, 83, 78);
   --blok-database-search-match-bg: rgba(255, 213, 102, 0.4);
-  --blok-database-title-placeholder: rgb(85, 84, 82);
   --blok-database-pressed-bg: rgba(38, 32, 28, 0.102);
   --blok-database-button-pressed-bg: rgba(33, 27, 23, 0.076);
   --blok-database-page-divider: rgba(24, 22, 17, 0.682);
@@ -32827,7 +32823,6 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   --blok-database-ink-secondary: rgb(212, 211, 207);
   --blok-database-ink-tertiary: rgb(183, 180, 175);
   --blok-database-search-match-bg: rgba(255, 212, 97, 0.4);
-  --blok-database-title-placeholder: rgb(193, 191, 187);
   --blok-database-pressed-bg: rgba(255, 255, 255, 0.11);
   --blok-database-button-pressed-bg: rgba(255, 255, 255, 0.082);
   --blok-database-page-divider: rgba(255, 255, 255, 0.812);
@@ -33018,7 +33013,6 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   --blok-database-ink-secondary: rgb(212, 211, 207);
   --blok-database-ink-tertiary: rgb(183, 180, 175);
   --blok-database-search-match-bg: rgba(255, 212, 97, 0.4);
-  --blok-database-title-placeholder: rgb(193, 191, 187);
   --blok-database-pressed-bg: rgba(255, 255, 255, 0.11);
   --blok-database-button-pressed-bg: rgba(255, 255, 255, 0.082);
   --blok-database-page-divider: rgba(255, 255, 255, 0.812);
@@ -33209,7 +33203,6 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   --blok-database-ink-secondary: rgb(212, 211, 207);
   --blok-database-ink-tertiary: rgb(183, 180, 175);
   --blok-database-search-match-bg: rgba(255, 212, 97, 0.4);
-  --blok-database-title-placeholder: rgb(193, 191, 187);
   --blok-database-pressed-bg: rgba(255, 255, 255, 0.11);
   --blok-database-button-pressed-bg: rgba(255, 255, 255, 0.082);
   --blok-database-page-divider: rgba(255, 255, 255, 0.812);
@@ -33400,7 +33393,6 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   --blok-database-ink-secondary: rgb(212, 211, 207);
   --blok-database-ink-tertiary: rgb(183, 180, 175);
   --blok-database-search-match-bg: rgba(255, 212, 97, 0.4);
-  --blok-database-title-placeholder: rgb(193, 191, 187);
   --blok-database-pressed-bg: rgba(255, 255, 255, 0.11);
   --blok-database-button-pressed-bg: rgba(255, 255, 255, 0.082);
   --blok-database-page-divider: rgba(255, 255, 255, 0.812);

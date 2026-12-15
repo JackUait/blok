@@ -1173,7 +1173,7 @@ export class PopoverDesktop extends PopoverAbstract {
     action.setAttribute('data-blok-testid', 'popover-footer-action');
     label.className = 'me-auto whitespace-nowrap text-[13px] font-normal leading-5';
     label.textContent = params.label;
-    shortcut.className = 'ms-auto ps-4 text-xs leading-5 text-(--blok-text-tertiary)';
+    shortcut.className = 'ms-auto ps-4 text-xs leading-5 text-text-secondary';
     shortcut.setAttribute('aria-hidden', 'true');
     shortcut.textContent = params.shortcut;
 

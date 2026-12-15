@@ -55,13 +55,14 @@ describe('PopoverDesktop footer', () => {
     expect(el.closest('[data-blok-popover-container]')).not.toBeNull();
   });
 
-  it('sets "Close menu" in regular weight and "esc" in tertiary ink', () => {
+  // Tertiary ink is 2.5:1 on white; small text keeps 4.5:1 (src/styles/COLOR-TOKENS.md).
+  it('sets "Close menu" in regular weight and "esc" in secondary ink', () => {
     const [label, shortcut] = Array.from(footer().children);
 
     expect(label.classList.contains('font-normal')).toBe(true);
     expect(label.classList.contains('font-medium')).toBe(false);
-    expect(shortcut.classList.contains('text-(--blok-text-tertiary)')).toBe(true);
-    expect(shortcut.classList.contains('text-text-secondary')).toBe(false);
+    expect(shortcut.classList.contains('text-text-secondary')).toBe(true);
+    expect(shortcut.classList.contains('text-(--blok-text-tertiary)')).toBe(false);
   });
 
   it('is reached by ArrowUp from the first row, and ArrowUp from it goes to the last row', () => {

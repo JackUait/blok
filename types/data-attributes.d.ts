@@ -491,11 +491,11 @@ export const DATA_ATTR: {
   readonly linkOwner: 'data-blok-link-owner';
   /** On a tool root: a selected or flashed block draws no plate over its whole
    *  box. Instead each direct child marked `platePart` gets its own plate, 2px
-   *  inside the part (a database's title row and its view). A part may move
-   *  its plate's edges with `--_blok-plate-part-top/-bottom/-start/-end` on
-   *  its `::after` (main.css). Public authoring hook. */
+   *  inside the part (a database's title row and its view). A direct child may
+   *  carry this mark too, so its own children can be parts: one level only.
+   *  Public authoring hook. */
   readonly plateParts: 'data-blok-plate-parts';
-  /** A direct child of a `plateParts` tool root that gets its own plate. */
+  /** A direct child of a `plateParts` element that gets its own plate. */
   readonly platePart: 'data-blok-plate-part';
   /** Marks a subtree whose items the tool selects itself (cards, events).
    *  A Shift-click inside it is not a block range. A lasso from the page

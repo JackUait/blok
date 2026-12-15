@@ -36,7 +36,7 @@ const isSelectedHolder = (node: Node): boolean => node.type === 'attribute' && n
 const isPlateContent = (node: Node): boolean => node.type === 'attribute' && (node.attribute === 'data-blok-plate' || node.attribute === 'data-blok-plate-cover' || node.attribute === 'data-blok-flash');
 const isSelectedContent = (node: Node): boolean => (node.type === 'class' && node.value === 'bg-selection') || isPlateContent(node);
 const isContent = (node: Node): boolean => node.type === 'attribute' && node.attribute === 'data-blok-element-content';
-/** A plate-parts mark sits only on a tool root (DATA_ATTR.plateParts). */
+/** A plate-parts mark (DATA_ATTR.plateParts) on the first step is the tool root. */
 const isToolRoot = (node: Node): boolean => node.type === 'attribute' && (node.attribute === 'data-blok-tool' || node.attribute === 'data-list-style' || node.attribute === 'data-blok-plate-parts');
 
 const WRAPPERS = new Set([ ':is', ':where', ':matches' ]);

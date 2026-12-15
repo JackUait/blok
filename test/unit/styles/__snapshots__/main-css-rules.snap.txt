@@ -33532,6 +33532,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   --_blok-video-caption-over: 6.075px;
   --_blok-video-caption-under: 6.13px;
   position: relative;
+  padding-inline: var(--blok-space-2);
 }
 
 [data-blok-tool="video"] {
@@ -36679,6 +36680,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   --_blok-embed-caption-over: 5.95px;
   --_blok-embed-caption-under: 6.45px;
   margin-top: var(--blok-embed-margin-top, 0px);
+  padding-inline: var(--blok-space-2);
 }
 
 [data-blok-tool="embed"] [data-role="embed-figure"] {

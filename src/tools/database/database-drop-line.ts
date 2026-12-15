@@ -14,6 +14,8 @@ export class DatabaseDropLine {
   private el: HTMLElement | null = null;
   /** Lines fading out, each with the timer that removes it. */
   private readonly leaving = new Map<HTMLElement, number>();
+  /** The notch each line has, so a move that keeps it writes nothing. */
+  private readonly notches = new WeakMap<HTMLElement, string>();
   /** The slot the line marks, when the caller names one. */
   private slot: unknown = undefined;
 
@@ -32,10 +34,29 @@ export class DatabaseDropLine {
       this.crossfadeTo(slot);
     }
     this.place(left, centerY - THICKNESS / 2, width, THICKNESS);
+    this.notch(true);
   }
 
   public showVertical({ centerX, top, height }: { centerX: number; top: number; height: number }): void {
     this.place(centerX - THICKNESS / 2, top, THICKNESS, height);
+    this.notch(false);
+  }
+
+  /**
+   * Notion's notch: a 2x4 cap in the page colour just before a horizontal line's start.
+   * The line sits outside the editor, so the colour is read where the tokens resolve, which also follows dark.
+   */
+  private notch(on: boolean): void {
+    const el = this.el;
+    const page = on && this.tokenSource !== undefined
+      ? window.getComputedStyle(this.tokenSource).getPropertyValue('--blok-bg-primary').trim()
+      : '';
+    const shadow = page === '' ? '' : `-2px 0 0 0 ${page}`;
+
+    if (el !== null && this.notches.get(el) !== shadow) {
+      this.notches.set(el, shadow);
+      el.style.boxShadow = shadow;
+    }
   }
 
   /** Fades the line out. Under reduced motion it goes at once. */

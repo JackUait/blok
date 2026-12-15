@@ -92,7 +92,7 @@ describe('DatabaseCardDrag', () => {
     vi.restoreAllMocks();
   });
 
-  it('does not call onDrop when movement is below 10px threshold', () => {
+  it('does not call onDrop when movement is below the 6px threshold', () => {
     drag.beginTracking('row-0-0', 50, 30);
 
     // Move only 5px — below threshold

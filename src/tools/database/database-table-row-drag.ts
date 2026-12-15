@@ -5,7 +5,8 @@ import { prefersReducedMotion } from '../../components/utils/reduced-motion';
 import { DatabaseDropLine, DROP_LINE_FADE_MS } from './database-drop-line';
 import type { TableState } from './database-table-grid';
 
-const THRESHOLD = 5;
+/** Notion starts a row drag once the pointer is more than 6px away. */
+const THRESHOLD = 6;
 
 export interface TableRowDropResult {
   rowId: string;
@@ -79,7 +80,6 @@ export class DatabaseTableRowDrag {
     document.addEventListener('pointercancel', this.handleCancel);
     // Window capture runs before Blok's own keydown capture on document, so its Escape never enters navigation mode.
     window.addEventListener('keydown', this.handleKey, true);
-    this.onPress?.(rowEl.getAttribute('data-row-id') ?? '');
   };
 
   private readonly handleMove = (event: PointerEvent): void => {
@@ -89,9 +89,11 @@ export class DatabaseTableRowDrag {
       return;
     }
     if (this.ghost === null) {
-      if (Math.hypot(event.clientX - press.x, event.clientY - press.y) < THRESHOLD) {
+      if (Math.hypot(event.clientX - press.x, event.clientY - press.y) <= THRESHOLD) {
         return;
       }
+      // Notion selects the row when the drag starts; the press only darkens the handle.
+      this.onPress?.(press.rowEl.getAttribute('data-row-id') ?? '');
       this.start(press.rowEl);
     }
     event.preventDefault();
@@ -195,6 +197,10 @@ export class DatabaseTableRowDrag {
 
     this.fadeLine();
     this.stop();
+    if (!dragged && press !== null) {
+      // A click selects the row before its menu opens.
+      this.onPress?.(press.rowEl.getAttribute('data-row-id') ?? '');
+    }
     if (!dragged || press === null || target === null) {
       return;
     }

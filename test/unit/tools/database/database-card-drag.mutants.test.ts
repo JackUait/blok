@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { DatabaseCardDrag } from '../../../../src/tools/database/database-card-drag';
 import type { CardDragResult } from '../../../../src/tools/database/database-card-drag';
 
-const DRAG_THRESHOLD = 10;
+const DRAG_THRESHOLD = 6;
 const COLUMN_LEFT = 100;
 const COLUMN_WIDTH = 200;
 const COLUMN_HEIGHT = 400;

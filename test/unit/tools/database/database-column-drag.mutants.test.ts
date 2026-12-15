@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 import { DatabaseColumnDrag } from '../../../../src/tools/database/database-column-drag';
 
-const DRAG_THRESHOLD = 10;
+const DRAG_THRESHOLD = 5;
 const COLUMN_WIDTH = 100;
 
 interface Board {

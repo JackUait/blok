@@ -1,7 +1,8 @@
 import { getElementDirection, inlineStartOffset } from '../../components/utils/direction';
 import { mountGhost } from './copy-ghost-radius';
 
-const DRAG_THRESHOLD = 10;
+/** Notion's group reorder starts at 6px of travel (strictly more than 5). */
+const DRAG_THRESHOLD = 5;
 
 /** A header's slot: its column, or a sub-grouped board's head (lane columns have no header). Slots never move. */
 const SLOT_SELECTOR = '[data-blok-database-column]:not([data-sub-group]), [data-blok-database-board-column-head]';

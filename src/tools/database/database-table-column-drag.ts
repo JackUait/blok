@@ -2,7 +2,8 @@ import { copyGhostContext, mountGhost } from './copy-ghost-radius';
 import { disarm, swallowClickAfterCancel, swallowReleaseClick } from './drag-click-guard';
 import type { TableState } from './database-table-grid';
 
-const THRESHOLD = 5;
+/** Notion's column reorder starts at 6px. */
+const THRESHOLD = 6;
 
 export interface TableColumnDragOptions {
   grid: HTMLElement;

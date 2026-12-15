@@ -4,7 +4,8 @@ import { cardAutoScrollSpeed, cardVerticalAutoScrollSpeed, createDatabaseAutoScr
 import { DatabaseDropLine } from './database-drop-line';
 import { swallowClickAfterCancel, swallowReleaseClick } from './drag-click-guard';
 
-const DRAG_THRESHOLD = 10;
+/** Notion starts a card drag once the pointer is more than 6px away. */
+const DRAG_THRESHOLD = 6;
 
 /** Half the 8px gap between cards, so the line sits in the gap. */
 const HALF_GAP = 4;

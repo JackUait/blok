@@ -473,9 +473,9 @@ describe('DatabaseListRowDrag — mutation coverage', () => {
       expect(onDrop).not.toHaveBeenCalled();
     });
 
-    it('does not start a drag at exactly 10px of movement', () => {
+    it('does not start a drag at exactly 6px of movement', () => {
       drag.beginTracking('row-0', 0, 0);
-      move(10);
+      move(6);
 
       expect(ghostCount()).toBe(0);
       expect(readDropMarks(wrapper)).toEqual({
@@ -485,7 +485,7 @@ describe('DatabaseListRowDrag — mutation coverage', () => {
         'row-3': '',
       });
 
-      up(10);
+      up(6);
 
       expect(onDrop).not.toHaveBeenCalled();
     });

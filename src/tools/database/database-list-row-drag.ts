@@ -4,7 +4,8 @@ import { createDatabaseAutoScroll, listAutoScrollSpeed } from './database-auto-s
 import { DatabaseDropLine } from './database-drop-line';
 import { swallowClickAfterCancel } from './drag-click-guard';
 
-const DRAG_THRESHOLD = 10;
+/** Notion starts a row drag once the pointer is more than 6px away. */
+const DRAG_THRESHOLD = 6;
 
 export interface ListRowDragResult {
   rowId: string;

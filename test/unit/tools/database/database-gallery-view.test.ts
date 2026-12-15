@@ -526,6 +526,18 @@ describe('DatabaseGalleryView', () => {
       expect(handlers.moveRow).toHaveBeenCalledWith({ rowId: 'r3', afterRowId: 'r1', beforeRowId: 'r2', groupKey: '', fromGroupKey: '' });
     });
 
+    it('starts the drag once the pointer is more than 6px away, as Notion does', () => {
+      const { root } = mount({ groups: three() });
+      const [first] = layOut(root);
+
+      pointer('pointerdown', first, 10, 10);
+      pointer('pointermove', document, 16, 10);
+      expect(first.hasAttribute('data-dragging')).toBe(false);
+      pointer('pointermove', document, 17, 10);
+      expect(first.hasAttribute('data-dragging')).toBe(true);
+      pointer('pointerup', document, 17, 10);
+    });
+
     it('shows where the card will land while dragging and clears it after', () => {
       const { root } = mount({ groups: three() });
       const [first, , last] = layOut(root);

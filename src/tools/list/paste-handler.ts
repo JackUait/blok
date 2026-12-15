@@ -128,6 +128,10 @@ export const detectStyleFromPastedContent = (content: HTMLElement, currentStyle:
   // This handles cases where the list structure is lost during paste processing
   // (e.g., Google Docs paste where <li> elements are extracted from their parent)
   const styleFromAttr = getListStyleFromAttribute(content);
+
+  // Google Docs gives a checklist item `list-style-type: none`; an unordered
+  // item with a checkbox is a checklist item, as under a <ul> above.
+  if (styleFromAttr === 'unordered' && hasCheckbox) return 'checklist';
   if (styleFromAttr) return styleFromAttr;
 
   // A detached item that still carries a checkbox is a checklist item — the

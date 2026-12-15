@@ -1,0 +1,42 @@
+/**
+ * The Google Docs pre-pass runs on every HTML paste. Its Docs-only rules
+ * must leave HTML from any other source as it was.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { preprocessGoogleDocsHtml } from '../../../../../src/components/modules/paste/google-docs-preprocessor';
+
+const parse = (html: string): HTMLElement => {
+  const wrapper = document.createElement('div');
+
+  wrapper.innerHTML = html;
+
+  return wrapper;
+};
+
+describe('Google Docs only rules stay off for other sources', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('keeps a checkbox-role item picture as a picture', () => {
+    const out = parse(preprocessGoogleDocsHtml('<ul><li role="checkbox" aria-checked="true"><img src="https://example.com/c.png" alt="x"><p>Task</p></li></ul>'));
+
+    expect(out.querySelector('input')).toBeNull();
+    expect(out.querySelector('img')).not.toBeNull();
+  });
+
+
+
+
+
+  it('keeps striking a strike run in a checkbox-role item', () => {
+    const out = parse(preprocessGoogleDocsHtml('<ul><li role="checkbox" aria-checked="true"><span style="text-decoration:line-through">Done</span></li></ul>'));
+
+    expect(out.querySelector('li')?.innerHTML).toBe('<span style="text-decoration:line-through">Done</span>');
+  });
+});

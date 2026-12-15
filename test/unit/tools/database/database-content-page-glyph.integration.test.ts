@@ -175,8 +175,10 @@ describe('content page glyph', () => {
 
     const glyph = holder?.querySelector('[data-blok-database-card][data-row-id="body"] [data-blok-database-page-icon-placeholder]');
 
-    expect(glyph?.querySelectorAll('svg path')).toHaveLength(1);
-    expect(glyph?.querySelector('svg path')?.getAttribute('d')).toBe('M7.5 7h5M7.5 10h5M7.5 13h3');
+    const paths = glyph?.querySelectorAll('svg path');
+
+    expect(paths).toHaveLength(3);
+    expect(paths?.[2]?.getAttribute('d')).toBe('M7.25 11.75h5.5M7.25 14.25h5.5');
   });
 
   it.each(['list', 'board'] as const)('%s: the glyph follows a body added, removed and undone', async (layout) => {

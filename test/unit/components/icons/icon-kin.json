@@ -302,7 +302,10 @@
     "IconFileDoc16",
     "IconFileSheet16",
     "IconFileSlides16",
-    "IconPageLink16"
+    "IconPageLink16",
+    "IconPage16",
+    "IconPageEmpty16",
+    "IconBreadcrumb16"
    ]
   },
   {
@@ -316,7 +319,10 @@
     "IconFileDoc20",
     "IconFileSheet20",
     "IconFileSlides20",
-    "IconPageLink20"
+    "IconPageLink20",
+    "IconPage20",
+    "IconPageEmpty20",
+    "IconBreadcrumb20"
    ]
   },
   {
@@ -356,7 +362,10 @@
     "IconFileArchive16",
     "IconFileDoc16",
     "IconFileSheet16",
-    "IconFileSlides16"
+    "IconFileSlides16",
+    "IconPage16",
+    "IconPageEmpty16",
+    "IconBreadcrumb16"
    ]
   },
   {
@@ -369,7 +378,10 @@
     "IconFileArchive20",
     "IconFileDoc20",
     "IconFileSheet20",
-    "IconFileSlides20"
+    "IconFileSlides20",
+    "IconPage20",
+    "IconPageEmpty20",
+    "IconBreadcrumb20"
    ]
   },
   {
@@ -880,28 +892,6 @@
    "members": [
     "IconReturn20",
     "IconArrowTurnDownRight20"
-   ]
-  },
-  {
-   "name": "Page frame",
-   "size": 16,
-   "kind": "shape",
-   "reference": "IconPage16",
-   "part": "<rect x=\"3.5\" y=\"2\" width=\"9\" height=\"12\" rx=\"1.5\"></rect>",
-   "members": [
-    "IconPageEmpty16",
-    "IconBreadcrumb16"
-   ]
-  },
-  {
-   "name": "Page frame",
-   "size": 20,
-   "kind": "shape",
-   "reference": "IconPage20",
-   "part": "<rect x=\"4.5\" y=\"3\" width=\"11\" height=\"14\" rx=\"2\"></rect>",
-   "members": [
-    "IconPageEmpty20",
-    "IconBreadcrumb20"
    ]
   },
   {

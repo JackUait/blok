@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { IconLock20, IconLockOpen20, IconPageEmpty20 } from '../../../../src/components/icons';
+import { IconLock20, IconLockOpen20 } from '../../../../src/components/icons';
 
 const svgOf = (icon: string): SVGSVGElement => {
   const doc = new DOMParser().parseFromString(icon, 'image/svg+xml');
@@ -26,14 +26,15 @@ describe('IconLock20', () => {
     const body = svg.querySelector('rect');
     const shackle = svg.querySelector('path');
     const keyhole = svg.querySelector('circle');
-    const page = svgOf(IconPageEmpty20).querySelector('rect');
+    // The page sheet's box: x 4.5, 11 wide, corner 2 (FILE_FRAME_20).
+    const page = { x: '4.5', width: '11', rx: '2', 'stroke-width': '1.25' };
 
     expect(shackle?.getAttribute('d')).toBe('M7 8V6.5a3 3 0 0 1 6 0V8');
     expect(Number(body?.getAttribute('x')) + Number(body?.getAttribute('width')) / 2).toBe(10);
     expect(keyhole?.getAttribute('cx')).toBe('10');
     expect(body?.getAttribute('y')).toBe('8');
-    for (const attribute of ['x', 'width', 'rx', 'stroke-width']) {
-      expect(body?.getAttribute(attribute)).toBe(page?.getAttribute(attribute));
+    for (const attribute of ['x', 'width', 'rx', 'stroke-width'] as const) {
+      expect(body?.getAttribute(attribute)).toBe(page[attribute]);
     }
   });
 

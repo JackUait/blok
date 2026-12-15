@@ -15,7 +15,6 @@ import {
   IconMoveDown20,
   IconMoveLeft20,
   IconMoveRight20,
-  IconPageEmpty20,
   IconPencil20,
   IconPlus20,
   IconReturn20,
@@ -244,7 +243,8 @@ describe('Blok Line navigation completion', () => {
 
   it('gives the bookmark two page-radius shoulders and a centered open notch', () => {
     const outline = pathOf(IconBookmark20);
-    const page = attributesOf(svgOf(IconPageEmpty20).querySelector('rect'), ['y', 'height', 'rx']);
+    // The page sheet's box: y 3, 14 tall, corner 2 (FILE_FRAME_20).
+    const page = [3, 14, 2];
     const points = unique(subpathsOf(outline)[0]);
     const notch = points.find(([, y]) => y > page[0] + 1 && y < page[0] + page[1] - 1 && points.filter(p => p[1] === y).length === 1);
 

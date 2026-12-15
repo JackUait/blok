@@ -260,6 +260,7 @@ const ALIASES: Readonly<Record<string, { of: string; reason: string }>> = {
   IconEmojiNavFlag20: { of: 'IconEmojiFlag20', reason: 'the picker tab shows the same flag as the emoji set' },
   IconEmojiNavSmile20: { of: 'IconEmojiSmile20', reason: 'the picker tab shows the same smile as the emoji set' },
   IconEmojiNavSparkles20: { of: 'IconEmojiSparkles20', reason: 'the picker tab shows the same sparkles as the emoji set' },
+  IconPageEmpty20: { of: 'IconFile20', reason: 'Notion draws an empty page as the bare folded sheet, the same as a file' },
 };
 
 /** The name an icon is an alias of, or null. */

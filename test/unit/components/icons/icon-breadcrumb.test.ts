@@ -7,8 +7,8 @@ import {
   IconArrowTurnDownRight20,
   IconBreadcrumb16,
   IconBreadcrumb20,
-  IconPage16,
-  IconPage20,
+  IconFile16,
+  IconFile20,
   IconReturn16,
   IconReturn20,
 } from '../../../../src/components/icons';
@@ -31,19 +31,22 @@ const linesOf = (d: string): Line[] =>
     return axis === 'v' ? { x1, y1, x2: x1, y2: y1 + n } : { x1, y1, x2: x1 + n, y2: y1 };
   });
 
+// The folded sheet's box: x, y, width, height.
 describe.each([
-  { icon: IconBreadcrumb20, page: IconPage20, size: 20, minGap: 2.25, minFrameGap: 2.25 },
-  // On 16 the hash ends as close to the frame as IconPage16's own text lines.
-  { icon: IconBreadcrumb16, page: IconPage16, size: 16, minGap: 2.75, minFrameGap: 2.5 },
-])('IconBreadcrumb$size', ({ icon, page, size, minGap, minFrameGap }) => {
-  it('draws the same page frame as IconPage', () => {
-    expect(framesOf(icon)).toEqual(framesOf(page));
+  { icon: IconBreadcrumb20, sheet: IconFile20, box: [4.5, 3, 11, 14], size: 20, minGap: 2.25, minFrameGap: 2.25, offCentre: 0 },
+  // A 9-wide sheet with a fold leaves room for the hash only 0.25 left of centre.
+  { icon: IconBreadcrumb16, sheet: IconFile16, box: [3.5, 2, 9, 12], size: 16, minGap: 2.75, minFrameGap: 2, offCentre: 0.25 },
+])('IconBreadcrumb$size', ({ icon, sheet, box, size, minGap, minFrameGap, offCentre }) => {
+  it('draws the folded sheet every page uses', () => {
+    const own = pathsOf(sheet);
+
+    expect(pathsOf(icon).slice(0, own.length)).toEqual(own);
+    expect(framesOf(icon)).toEqual([]);
   });
 
   it('puts an open hash in the lower half of the sheet, clear of the frame', () => {
-    const [frame] = framesOf(icon);
-    const [fx, fy, fw, fh] = (frame ?? []).map(Number);
-    const paths = pathsOf(icon);
+    const [fx, fy, fw, fh] = box;
+    const paths = pathsOf(icon).slice(pathsOf(sheet).length);
 
     expect(paths).toHaveLength(1);
 
@@ -76,7 +79,7 @@ describe.each([
     expect(Math.min(...xs) - fx).toBeGreaterThanOrEqual(minFrameGap);
     expect(fx + fw - Math.max(...xs)).toBeGreaterThanOrEqual(minFrameGap);
     expect(fy + fh - Math.max(...ys)).toBeGreaterThanOrEqual(minFrameGap);
-    expect((Math.min(...xs) + Math.max(...xs)) / 2).toBe(size / 2);
+    expect(size / 2 - (Math.min(...xs) + Math.max(...xs)) / 2).toBe(offCentre);
     expect((Math.min(...ys) + Math.max(...ys)) / 2).toBeGreaterThan(size / 2);
   });
 });

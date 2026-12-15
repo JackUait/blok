@@ -72,7 +72,6 @@ const LAYOUT_TILE_TOP_RIGHT_20 = '<rect x="11.75" y="4.5" width="5.25" height="3
 const LAYOUT_TILE_BOTTOM_RIGHT_20 = '<rect x="11.75" y="11.75" width="5.25" height="3.75" rx="1.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>';
 const SPEAKER_CONE_20 = '<path d="M9.5 4.75 6.25 7.5H4.5a1 1 0 0 0-1 1v3a1 1 0 0 0 1 1h1.75l3.25 2.75Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>';
 const CENTER_RING_20 = '<circle cx="10" cy="10" r="2" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>';
-const PAGE_FRAME_20 = '<rect x="4.5" y="3" width="11" height="14" rx="2" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>';
 const LOCK_BODY_20 = '<rect x="4.5" y="8" width="11" height="8.5" rx="2" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>';
 const HEADER_RULE_16 = '<path d="M2.5 6.5h11" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>';
 const EYE_OUTLINE_16 = '<path d="M2 8A6.7 6.7 0 0 1 14 8A6.7 6.7 0 0 1 2 8Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>';
@@ -82,7 +81,6 @@ const LAYOUT_TILE_BOTTOM_RIGHT_16 = '<rect x="9.5" y="9.5" width="4.5" height="3
 const DIGIT_2_16 = '<path d="M10.25 8.75a1.75 1.75 0 0 1 3.5 0c0 1.25-1.3 2.1-3.5 4.25h3.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>';
 const HEXAGON_16 = '<path d="M8 2l5.25 3v6L8 14l-5.25-3V5Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>';
 const LOCK_BODY_16 = '<rect x="2.75" y="6.5" width="10.5" height="7" rx="1.75" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>';
-const PAGE_FRAME_16 = '<rect x="3.5" y="2" width="9" height="12" rx="1.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>';
 const CENTER_RING_16 = '<circle cx="8" cy="8" r="1.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>';
 const SPEAKER_CONE_16 = '<path d="M7.25 4 4.75 6H3.5a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1h1.25l2.5 2Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>';
 
@@ -1894,28 +1892,25 @@ export const IconFile20 = `
 </svg>
 `;
 
-// Page block — IconFile20's sheet with a solid fold, so it reads apart from the
-// File block's glyph next to it in the toolbox.
+// Page: Notion's page. The folded file sheet with two equal lines low on it,
+// so it reads as a page, not a list. PAGE_FALLBACK_ICON in src/shared/tool-classes/page.ts copies it.
 export const IconPage20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  ${PAGE_FRAME_20}
-  <path d="M7.5 7h5M7.5 10h5M7.5 13h3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  ${FILE_FRAME_20}
+  ${FILE_FOLD_20}
+  <path d="M7.25 11.75h5.5M7.25 14.25h5.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
-// Notion's pageEmpty: a bare folded sheet, no text lines. Taller than
-// IconFile20's sheet on purpose: Notion's glyph fills 14x17 of its 18px box.
-export const IconPageEmpty20 = `
-<svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  ${PAGE_FRAME_20}
-</svg>
-`;
+// Notion's pageEmpty is the bare folded sheet, the same drawing as a file.
+export const IconPageEmpty20 = IconFile20;
 
 // Breadcrumb block: the page with a "#" low on the sheet, as Notion draws it.
 export const IconBreadcrumb20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  ${PAGE_FRAME_20}
-  <path d="M8.5 8.75v6M11.5 8.75v6M7 10.5h6M7 13h6" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  ${FILE_FRAME_20}
+  ${FILE_FOLD_20}
+  <path d="M8.5 9.75v5M11.5 9.75v5M7 11h6M7 13.5h6" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -1944,12 +1939,12 @@ export const IconLockOpen20 = `
 // PDF has no glyph of its own: it reuses IconFile20 and is told apart by the red
 // tint from .blok-file-icon[data-file-category="pdf"].
 
-// Word-processing document — page with folded corner and three text lines
+// Word-processing document: three lines, the last short, so it reads apart from IconPage20's two
 export const IconFileDoc20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   ${FILE_FRAME_20}
   ${FILE_FOLD_20}
-  <path d="M7.75 10.25h4.5M7.75 13.5h2.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M7.25 9.75h5.5M7.25 12.25h5.5M7.25 14.75h3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -3127,24 +3122,22 @@ export const IconPackage16 = `
 
 export const IconPage16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  ${PAGE_FRAME_16}
-  <path d="M6 5.25h4M6 8h4M6 10.75h2.25" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  ${FILE_FRAME_16}
+  ${FILE_FOLD_16}
+  <path d="M6 8.5h4M6 11.25h4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
-// The hash ends 2.5 from the frame, like IconPage16's lines, so its bars can stay 2.75 apart in a 9-wide sheet.
+// The fold leaves room for the hash only 0.25 left of centre, with its bars 2.75 apart.
 export const IconBreadcrumb16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  ${PAGE_FRAME_16}
-  <path d="M6.5 6.25v5.25M9.5 6.25v5.25M6 7.5h4M6 10.25h4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  ${FILE_FRAME_16}
+  ${FILE_FOLD_16}
+  <path d="M6.25 6.75v4.75M9.25 6.75v4.75M5.75 7.75h4M5.75 10.5h4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
-export const IconPageEmpty16 = `
-<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  ${PAGE_FRAME_16}
-</svg>
-`;
+export const IconPageEmpty16 = IconFile16;
 
 export const IconPageLayout16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">

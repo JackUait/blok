@@ -9865,15 +9865,24 @@ textarea[data-blok-database-cell-input] {
   padding: 0 var(--blok-menu-plate-inset) var(--blok-menu-plate-inset);
 }
 
-/* notion-motion.md Round 56 §7: the dragged row follows the pointer over the others, which slide aside. No drop line. */
-[data-blok-database-option-reordering] [data-blok-database-select-option] {
+/* Notion's sortable list (startListReorder): the dragged row follows the pointer over the others, which slide
+   aside over 200ms. No drop line. The held row takes the press fill, hover alpha x2 (0.10 in Notion). */
+[data-blok-list-reorder-row] {
   transition: transform 200ms ease;
 }
 
-[data-blok-database-option-reordering] [data-blok-database-select-option][data-dragging] {
+[data-blok-list-reorder-row][data-dragging] {
   position: relative;
   z-index: 1;
+  border-radius: var(--blok-radius-control);
+  background-color: rgb(from var(--blok-fill-hover-overlay) r g b / calc(alpha * (1 + var(--blok-hover-mult))));
   transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-blok-list-reorder-row] {
+    transition: none;
+  }
 }
 
 [data-blok-database-option-panel] {
@@ -10365,7 +10374,6 @@ textarea[data-blok-database-cell-input] {
   [data-blok-popover][data-blok-popover-custom-class~='blok-database-edit-property'] [data-blok-item-name="numberFormat"] [data-blok-popover-item-icon-chevron-right] svg,
   [data-blok-popover][data-blok-popover-custom-class~='blok-database-edit-property'] [data-blok-item-name="dateFormat"] [data-blok-popover-item-icon-chevron-right] svg,
   [data-blok-database-options-add-row],
-  [data-blok-database-option-reordering] [data-blok-database-select-option],
   [data-blok-database-switch-track],
   [data-blok-database-switch-track] > span {
     transition: none;
@@ -15462,10 +15470,6 @@ button[data-blok-database-table-group-count]:hover {
   margin-block-start: var(--blok-menu-row-gap);
 }
 
-[data-blok-database-panel-list-item][data-dragging] {
-  z-index: 1;
-}
-
 [data-blok-database-panel-list-item] > :last-child {
   flex: 1 1 auto;
   min-width: 0;
@@ -16370,28 +16374,6 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   /* Round 35 gap 6 (r35-sort2.raw): with the panel's 4px, a 16px handle glyph at +14, the property button at +40,
      the × glyph 18 from the edge. */
   padding-inline: var(--blok-space-2-25) var(--blok-space-2-5);
-}
-
-/* r52-n-sort-rule-drag.raw, Round 92 §3: a row the drag passes slides over 200ms ease, on the sort, property and
-   group lists. From top: auto it would jump. */
-[data-blok-database-panel-page="sort"] [data-blok-database-panel-list-item],
-[data-blok-database-panel-page="properties"] [data-blok-database-panel-list-item],
-[data-blok-database-panel-page="group"] [data-blok-database-panel-list-item] {
-  top: 0;
-}
-
-[data-blok-database-panel-page="sort"] [data-blok-database-panel-list-item]:not([data-dragging]),
-[data-blok-database-panel-page="properties"] [data-blok-database-panel-list-item]:not([data-dragging]),
-[data-blok-database-panel-page="group"] [data-blok-database-panel-list-item]:not([data-dragging]) {
-  transition: top 200ms ease;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  [data-blok-database-panel-page="sort"] [data-blok-database-panel-list-item]:not([data-dragging]),
-  [data-blok-database-panel-page="properties"] [data-blok-database-panel-list-item]:not([data-dragging]),
-  [data-blok-database-panel-page="group"] [data-blok-database-panel-list-item]:not([data-dragging]) {
-    transition: none;
-  }
 }
 
 [data-blok-database-panel-page="sort"] [data-blok-database-panel-handle] {
@@ -19196,11 +19178,6 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   height: 20px;
 }
 
-/* The dragged row draws over the rows it passes. */
-[data-blok-database-file-row][data-dragging] {
-  z-index: 1;
-}
-
 [data-blok-database-files-editor][data-layout="table"] [data-blok-database-file-row],
 [data-blok-database-files-editor][data-layout="table"] [data-blok-database-files-add] {
   gap: var(--blok-menu-icon-gap);
@@ -21953,22 +21930,14 @@ button[data-blok-database-feed-reaction]:hover,
   background: var(--blok-database-hover-bg);
 }
 
-/* notion-motion.md Round 77 §4 "Option drag": passed form option rows slide 0.2s ease; the dragged row has no fill and lands at once.
-   Kept above the last reduced-motion block, which must stay last. */
-[data-blok-database-option-reordering] [data-blok-database-form-option] {
-  transition: transform 200ms ease;
-}
-
-[data-blok-database-option-reordering] [data-blok-database-form-option][data-dragging] {
-  z-index: 1;
+/* notion-motion.md Round 77 §4 "Option drag": a form option row has no fill while dragged. */
+[data-blok-database-form-option][data-blok-list-reorder-row][data-dragging] {
   background-color: transparent;
-  transition: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
   [data-blok-database-new] > button,
-  [data-blok-database-subitem-toggle] svg,
-  [data-blok-database-option-reordering] [data-blok-database-form-option] {
+  [data-blok-database-subitem-toggle] svg {
     transition: none;
   }
 

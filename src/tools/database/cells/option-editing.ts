@@ -1,6 +1,7 @@
 import { nanoid } from 'nanoid';
 
 import { IconCheck16, IconEmojiFlag16, IconGroup16, IconTrash16, IconChevronRight16 } from '../../../components/icons';
+import { startListReorder } from '../../../components/utils/list-reorder';
 import { openDatabaseConfirm } from '../database-confirm-dialog';
 import type { DatabaseConfirmOptions } from '../database-confirm-dialog';
 import { DatabaseModel } from '../database-model';
@@ -181,33 +182,13 @@ export const placeDroppedOption = (property: PropertyDefinition, others: SelectO
   };
 };
 
-interface DragState {
-  id: string;
-  others: SelectOption[];
-  index: number;
-  moved: boolean;
-  /** The dragged row's place among `others` at pickup. */
-  home: number;
-  startY: number;
-  /** Pickup centres of `others`, so the slides never move the drop slots. */
-  centers: number[];
-  /** How far a passed row slides: one row, the dragged row's height plus the list gap, even across a group heading (notion-motion.md Round 57 §4). */
-  step: number;
-  /** How far the dragged row may move before it leaves the list. */
-  minDy: number;
-  maxDy: number;
-}
-
-/** Marks the list while a row is dragged: database.css slides the rows only then. */
-const REORDERING_ATTR = 'data-blok-database-option-reordering';
-
 /**
  * Drag ⋮⋮ to reorder option rows (`[data-blok-database-select-option]`) inside `body`.
  * notion-motion.md Round 56 §7: the row follows the pointer, kept inside the list,
- * and the rows it passes slide one row over. No drop line.
+ * and the rows it passes slide one row over, even across a status group heading. No drop line.
  */
 export class OptionDrag {
-  private drag: DragState | null = null;
+  private cancel: (() => void) | null = null;
 
   constructor(
     private readonly body: HTMLElement,
@@ -219,100 +200,32 @@ export class OptionDrag {
   ) {}
 
   start(event: PointerEvent, id: string): void {
-    if (event.button !== 0) {
-      return;
-    }
-    event.preventDefault();
-    event.stopPropagation();
     const options = this.shown();
+    const rows = options.map((option) => this.row(option.id)).filter((row): row is HTMLElement => row !== null);
+    const source = this.row(id);
+
+    if (source === null) return;
     const others = options.filter((option) => option.id !== id);
-    const home = options.findIndex((option) => option.id === id);
-    const row = this.row(id);
-    const rect = row?.getBoundingClientRect();
-    const rects = options.map((option) => this.row(option.id)?.getBoundingClientRect()).filter((r): r is DOMRect => r !== undefined);
-    const gap = row?.parentElement === null || row?.parentElement === undefined ? 0 : Number.parseFloat(getComputedStyle(row.parentElement).rowGap) || 0;
+    const gap = source.parentElement === null ? 0 : Number.parseFloat(getComputedStyle(source.parentElement).rowGap) || 0;
 
-    this.drag = {
-      id,
-      others,
-      index: home,
-      moved: false,
-      home,
-      startY: event.clientY,
-      centers: others.map((option) => {
-        const r = this.row(option.id)?.getBoundingClientRect();
-
-        return r === undefined ? 0 : r.top + r.height / 2;
-      }),
-      step: (rect?.height ?? 0) + gap,
-      minDy: rect === undefined ? 0 : Math.min(0, ...rects.map((r) => r.top - rect.top)),
-      maxDy: rect === undefined ? 0 : Math.max(0, ...rects.map((r) => r.bottom - rect.bottom)),
-    };
-    row?.setAttribute('data-dragging', '');
-    this.body.setAttribute(REORDERING_ATTR, '');
-    document.addEventListener('pointermove', this.handleMove);
-    document.addEventListener('pointerup', this.handleEnd);
-    document.addEventListener('pointercancel', this.handleCancel);
+    this.cancel = startListReorder(event, {
+      rows,
+      source,
+      // One row, even across a status group heading (notion-motion.md Round 57 §4).
+      pitch: source.getBoundingClientRect().height + gap,
+      onDrop: (index) => this.onDrop(id, others, index),
+      onEnd: () => {
+        this.cancel = null;
+        this.onEnd();
+      },
+    });
   }
 
   stop(): void {
-    const drag = this.drag;
-
-    this.drag = null;
-    // The flag goes first, so the rows jump back instead of sliding.
-    this.body.removeAttribute(REORDERING_ATTR);
-    if (drag !== null) {
-      [drag.id, ...drag.others.map((option) => option.id)].forEach((id) => {
-        const row = this.row(id);
-
-        row?.removeAttribute('data-dragging');
-        if (row instanceof HTMLElement) row.style.transform = '';
-      });
-    }
-    document.removeEventListener('pointermove', this.handleMove);
-    document.removeEventListener('pointerup', this.handleEnd);
-    document.removeEventListener('pointercancel', this.handleCancel);
+    this.cancel?.();
   }
 
   private row(id: string): HTMLElement | null {
     return this.body.querySelector<HTMLElement>(`[${this.rowAttr}="${CSS.escape(id)}"]`);
   }
-
-  private readonly handleMove = (event: PointerEvent): void => {
-    const drag = this.drag;
-
-    if (drag === null) {
-      return;
-    }
-    drag.moved = true;
-    drag.index = drag.centers.filter((center) => center < event.clientY).length;
-    const dy = Math.min(drag.maxDy, Math.max(drag.minDy, event.clientY - drag.startY));
-    const dragged = this.row(drag.id);
-
-    if (dragged !== null) dragged.style.transform = `translateY(${dy}px)`;
-    drag.others.forEach((option, index) => {
-      const row = this.row(option.id);
-      const down = index < drag.home && index >= drag.index;
-      const up = index >= drag.home && index < drag.index;
-
-      if (row !== null) row.style.transform = down || up ? `translateY(${down ? drag.step : -drag.step}px)` : '';
-    });
-  };
-
-  private readonly handleEnd = (): void => {
-    const drag = this.drag;
-
-    this.stop();
-    const unmoved = drag === null || !drag.moved || drag.home === drag.index;
-
-    if (drag !== null && !unmoved) {
-      this.onDrop(drag.id, drag.others, drag.index);
-    }
-    this.onEnd();
-  };
-
-  private readonly handleCancel = (): void => {
-    this.stop();
-    this.onEnd();
-  };
 }

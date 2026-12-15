@@ -411,15 +411,9 @@ describe('form builder question card (research/21 §1k)', () => {
     expect(tokenValues('--blok-database-table-header-icon')).toEqual(['rgb(142, 139, 134)', 'rgb(173, 169, 163)', 'rgb(173, 169, 163)']);
   });
 
-  // Round 77 §4 "Option drag": passed rows slide transform 0.2s ease; the dragged row has no fill and does not slide.
-  it('slides the passed option rows and keeps the dragged row unfilled', () => {
-    const rows = ruleBody('[data-blok-database-option-reordering] [data-blok-database-form-option]');
-    const dragged = ruleBody('[data-blok-database-option-reordering] [data-blok-database-form-option][data-dragging]');
-
-    expect(rows).toContain('transition: transform 200ms ease');
-    expect(dragged).toContain('background-color: transparent');
-    expect(dragged).toContain('transition: none');
-    expect(dragged).toContain('z-index: 1');
+  // Round 77 §4 "Option drag": passed rows slide with every sortable list; the dragged form option row has no fill.
+  it('keeps the dragged form option row unfilled', () => {
+    expect(ruleBody('[data-blok-database-form-option][data-blok-list-reorder-row][data-dragging]')).toContain('background-color: transparent');
   });
 
   // Round 77 §4 "Respondents": the label is 16px text 12 after the 18 box.

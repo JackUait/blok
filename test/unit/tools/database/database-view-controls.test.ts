@@ -2593,6 +2593,26 @@ describe('DatabaseViewControls', () => {
       return env;
     };
 
+    // A drag is a personal sort edit like any other (D4): the shown order changes, and Save for everyone writes it.
+    it('keeps a dragged sort order as a personal edit, and Save for everyone saves it', () => {
+      const env = setup();
+
+      env.saved.view = { ...env.saved.view, sorts: [{ id: 's1', propertyId: 'num', direction: 'asc' }, { id: 's2', propertyId: 'title', direction: 'asc' }] };
+      env.controls.refresh();
+      click('database-sort-pill');
+      const rows = [...document.querySelectorAll<HTMLElement>('[data-blok-testid="database-sorts-list"] [data-blok-database-panel-list-item]')];
+
+      rows.forEach((row, index) => vi.spyOn(row, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 100 + index * 40, 290, 32)));
+      q('database-sorts-list-handle-s1')?.dispatchEvent(new PointerEvent('pointerdown', { clientY: 116, button: 0, bubbles: true, cancelable: true }));
+      document.dispatchEvent(new PointerEvent('pointermove', { clientY: 170, bubbles: true }));
+      document.dispatchEvent(new PointerEvent('pointerup', { clientY: 170, bubbles: true }));
+
+      expect(env.controls.effective(env.saved.view).sorts.map((s) => s.id)).toEqual(['s2', 's1']);
+      expect(env.saved.view.sorts.map((s) => s.id)).toEqual(['s1', 's2']);
+      click('database-view-save');
+      expect(env.saved.view.sorts.map((s) => s.id)).toEqual(['s2', 's1']);
+    });
+
     it('opens under the sort chip with no title, sized to its content', () => {
       withSort();
       click('database-sort-pill');

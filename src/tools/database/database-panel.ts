@@ -1,6 +1,7 @@
 import { IconArrowDiagonal16, IconArrowLeftSmall16, IconCheck16, IconChevronLeft16, IconChevronRight16, IconCross16, IconMenu16 } from '../../components/icons';
 import { CellPopover } from './cells/cell-popover';
 import { hide as hideTooltip } from '../../components/utils/tooltip';
+import { startListReorder } from '../../components/utils/list-reorder';
 import { isHistoryKey } from './database-keyboard';
 import { menuWidth, type MenuWidthId } from '../../components/utils/popover/menu-width';
 
@@ -655,16 +656,11 @@ export const panelReorderList = (options: {
   return list;
 };
 
-/** notion-motion.md Round 91 §1 #6: Notion's sort row stays at +6 and follows from +8. */
-const DRAG_THRESHOLD = 8;
-
 /**
- * Pointer drag inside one list, as Notion's sort list (r35:497-509): past the
- * threshold the row follows the pointer, clamped to the list ends. A neighbour
- * moves one slot once the pointer enters its slot: the gap before it, then its
- * box (Round 91 §1 #6). Going up it swaps once the pointer reaches the row's
- * bottom (Round 92 §1 #9). The lists slide it in database.css (r52-n-sort-rule-drag.raw).
- * Release commits the order shown. Rows carry their id in `data-item-id`.
+ * Pointer drag inside one list, Notion's sortable list (startListReorder): past
+ * 6px the row follows the pointer, held inside the list, and the rows it passes
+ * slide one place (Round 91 §1 #6: still at +6, moving at +8). Release commits
+ * the order shown. Rows carry their id in `data-item-id`.
  */
 export const startReorderDrag = (
   event: PointerEvent,
@@ -673,67 +669,13 @@ export const startReorderDrag = (
   onMove: (id: string, beforeId: string | null) => void,
   rowSelector = '[data-blok-database-panel-list-item]'
 ): void => {
-  if (event.button !== 0) return;
-  event.preventDefault();
   const rows = [...list.querySelectorAll<HTMLElement>(rowSelector)];
-  const from = rows.findIndex((row) => row.getAttribute('data-item-id') === id);
-  const source = rows[from];
+  const source = rows.find((row) => row.getAttribute('data-item-id') === id);
 
   if (source === undefined) return;
-  const startY = event.clientY;
-  // Read once: the inline tops written below move these boxes. A passed row
-  // jumps by the dragged row's height plus the gap.
-  const rects = rows.map((row) => row.getBoundingClientRect());
-  const self = rects[from];
-  const pitchUp = from > 0 ? self.bottom - rects[from - 1].bottom : 0;
-  const pitchDown = from < rows.length - 1 ? rects[from + 1].top - self.top : 0;
-  const minOffset = rects[0].top - self.top;
-  const maxOffset = rects[rects.length - 1].bottom - self.bottom;
-  const state = { dragging: false, slot: from };
-
-  const clear = (): void => {
-    document.removeEventListener('pointermove', move);
-    document.removeEventListener('pointerup', up);
-    document.removeEventListener('pointercancel', clear);
-    source.removeAttribute('data-dragging');
-    for (const row of rows) {
-      row.style.position = '';
-      row.style.top = '';
-    }
-  };
-  const move = (moveEvent: PointerEvent): void => {
-    const delta = moveEvent.clientY - startY;
-
-    if (!state.dragging) {
-      if (Math.abs(delta) < DRAG_THRESHOLD) return;
-      state.dragging = true;
-      source.setAttribute('data-dragging', '');
-      for (const row of rows) row.style.position = 'relative';
-    }
-    const offset = Math.min(maxOffset, Math.max(minOffset, delta));
-    const pointer = moveEvent.clientY;
-
-    source.style.top = `${offset}px`;
-    state.slot = from;
-    for (const [index, row] of rows.entries()) {
-      // A row's slot runs from the previous row's bottom to its own bottom. The bottom itself is the upper slot's.
-      const passedAbove = index < from && pointer <= rects[index].bottom;
-      const passedBelow = index > from && pointer > rects[index - 1].bottom;
-      const shift = (passedAbove ? pitchUp : 0) - (passedBelow ? pitchDown : 0);
-
-      state.slot += (passedBelow ? 1 : 0) - (passedAbove ? 1 : 0);
-      if (index !== from) row.style.top = shift === 0 ? '' : `${shift}px`;
-    }
-  };
-  const up = (): void => {
-    clear();
-    if (!state.dragging || state.slot === from) return;
-    const rest = rows.filter((row) => row !== source);
-
-    onMove(id, rest[state.slot]?.getAttribute('data-item-id') ?? null);
-  };
-
-  document.addEventListener('pointermove', move);
-  document.addEventListener('pointerup', up);
-  document.addEventListener('pointercancel', clear);
+  startListReorder(event, {
+    rows,
+    source,
+    onDrop: (index) => onMove(id, rows.filter((row) => row !== source)[index]?.getAttribute('data-item-id') ?? null),
+  });
 };

@@ -262,7 +262,7 @@ describe('DatabasePanel', () => {
     });
   });
 
-  describe('pointer drag (Notion r35:497-509)', () => {
+  describe('pointer drag (Notion\'s sortable list: 6px start, follow, slide)', () => {
     /** Notion's measured sort list: 32px rows, 40px apart, list top 133. */
     const dragList = (ids: string[], onMove = vi.fn()): { list: HTMLElement; row: (id: string) => HTMLElement; onMove: typeof onMove } => {
       const list = panelReorderList({
@@ -306,30 +306,28 @@ describe('DatabasePanel', () => {
       down(list, 'num', 189);
       move(186);
       move(183);
-      expect(row('num').style.top).toBe('');
+      expect(row('num').style.transform).toBe('');
       expect(row('num').hasAttribute('data-dragging')).toBe(false);
 
       move(170);
-      expect(row('num').style.top).toBe('-19px');
+      expect(row('num').style.transform).toBe('translateY(-19px)');
       expect(row('num').hasAttribute('data-dragging')).toBe(true);
-      expect(row('f').style.top).toBe('');
+      expect(row('f').style.transform).toBe('');
 
       move(160);
-      expect(row('num').style.top).toBe('-29px');
-      expect(row('f').style.top).toBe('40px');
-      expect(row('f').style.position).toBe('relative');
+      expect(row('num').style.transform).toBe('translateY(-29px)');
+      expect(row('f').style.transform).toBe('translateY(40px)');
 
       move(150);
-      expect(row('num').style.top).toBe('-39px');
+      expect(row('num').style.transform).toBe('translateY(-39px)');
       move(144);
-      expect(row('num').style.top).toBe('-40px');
-      expect(row('f').style.top).toBe('40px');
+      expect(row('num').style.transform).toBe('translateY(-40px)');
+      expect(row('f').style.transform).toBe('translateY(40px)');
 
       up(144);
       expect(onMove.mock.calls).toEqual([['num', 'f']]);
-      expect(row('num').style.top).toBe('');
-      expect(row('f').style.top).toBe('');
-      expect(row('f').style.position).toBe('');
+      expect(row('num').style.transform).toBe('');
+      expect(row('f').style.transform).toBe('');
       expect(row('num').hasAttribute('data-dragging')).toBe(false);
     });
 
@@ -344,14 +342,14 @@ describe('DatabasePanel', () => {
       expect(row('a').hasAttribute('data-dragging')).toBe(false);
 
       move(157);
-      expect(row('a').style.top).toBe('8px');
+      expect(row('a').style.transform).toBe('translateY(8px)');
 
       move(165);
-      expect(row('b').style.top).toBe('');
+      expect(row('b').style.transform).toBe('');
       move(167);
-      expect(row('b').style.top).toBe('-40px');
+      expect(row('b').style.transform).toBe('translateY(-40px)');
       move(165);
-      expect(row('b').style.top).toBe('');
+      expect(row('b').style.transform).toBe('');
     });
 
     // notion-motion.md Round 92 §1 #9 (r92-n-sort-ruledrag-up.raw): going up, the row above swaps once the pointer
@@ -361,9 +359,9 @@ describe('DatabasePanel', () => {
 
       down(list, 'b', 189);
       move(167);
-      expect(row('a').style.top).toBe('');
+      expect(row('a').style.transform).toBe('');
       move(165);
-      expect(row('a').style.top).toBe('40px');
+      expect(row('a').style.transform).toBe('translateY(40px)');
     });
 
     it('clamps at the list end and passes every row it crosses', () => {
@@ -371,9 +369,9 @@ describe('DatabasePanel', () => {
 
       down(list, 'a', 149);
       move(400);
-      expect(row('a').style.top).toBe('80px');
-      expect(row('b').style.top).toBe('-40px');
-      expect(row('c').style.top).toBe('-40px');
+      expect(row('a').style.transform).toBe('translateY(80px)');
+      expect(row('b').style.transform).toBe('translateY(-40px)');
+      expect(row('c').style.transform).toBe('translateY(-40px)');
 
       up(400);
       expect(onMove.mock.calls).toEqual([['a', null]]);
@@ -384,9 +382,9 @@ describe('DatabasePanel', () => {
 
       down(list, 'a', 149);
       move(185);
-      expect(row('b').style.top).toBe('-40px');
+      expect(row('b').style.transform).toBe('translateY(-40px)');
       move(150);
-      expect(row('b').style.top).toBe('');
+      expect(row('b').style.transform).toBe('');
 
       up(150);
       expect(onMove).not.toHaveBeenCalled();
@@ -400,10 +398,10 @@ describe('DatabasePanel', () => {
 
       down(list, 'b', 200);
       move(150);
-      expect(row('a').style.top).toBe('68px');
+      expect(row('a').style.transform).toBe('translateY(68px)');
       move(260);
-      expect(row('a').style.top).toBe('');
-      expect(row('c').style.top).toBe('-68px');
+      expect(row('a').style.transform).toBe('');
+      expect(row('c').style.transform).toBe('translateY(-68px)');
     });
 
     it('does not reorder on a click or a move under the threshold', () => {
@@ -426,8 +424,8 @@ describe('DatabasePanel', () => {
       move(100);
 
       expect(onMove).not.toHaveBeenCalled();
-      expect(row('a').style.top).toBe('');
-      expect(row('b').style.top).toBe('');
+      expect(row('a').style.transform).toBe('');
+      expect(row('b').style.transform).toBe('');
       expect(row('b').hasAttribute('data-dragging')).toBe(false);
     });
   });

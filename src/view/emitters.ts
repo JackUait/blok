@@ -717,7 +717,8 @@ export const builtinEmitters: Record<string, Emitter> = {
 
   video: (block, env) => {
     const controls = block.data.hideControls === true ? '' : ' controls';
-    const autoplay = block.data.autoplay === true ? ' autoplay' : '';
+    // Browsers start a video on their own only when it is muted, and iOS only inline.
+    const autoplay = block.data.autoplay === true ? ' autoplay muted playsinline' : '';
     const loop = block.data.loop === true ? ' loop' : '';
     const sources = (readVariants(block.data.variants, block.data.url) ?? [])
       .map((variant) => {

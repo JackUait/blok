@@ -458,7 +458,16 @@ describe('blocksToHtml', () => {
         { type: 'video', data: { url: 'https://x.y/v.mp4', autoplay: true, loop: true, hideControls: true } },
       ]));
 
-      expect(html).toBe('<figure><video src="https://x.y/v.mp4" autoplay loop></video></figure>');
+      expect(html).toBe('<figure><video src="https://x.y/v.mp4" autoplay muted playsinline loop></video></figure>');
+    });
+
+    // Browsers start a video on their own only when it is muted, and iOS only inline.
+    it('mutes an autoplay video and keeps it inline', () => {
+      const html = blocksToHtml(doc([
+        { type: 'video', data: { url: 'https://x.y/v.mp4', autoplay: true } },
+      ]));
+
+      expect(html).toBe('<figure><video src="https://x.y/v.mp4" controls autoplay muted playsinline></video></figure>');
     });
   });
 

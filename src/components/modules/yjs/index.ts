@@ -1237,6 +1237,17 @@ export class YjsManager extends Module {
     this.undoHistory.beginApiCall();
   }
 
+  /**
+   * A tool's typed write: see {@link UndoHistory.beginApiTyping}.
+   * @param key - the typed value, so a run in another value starts a new step
+   */
+  public beginApiTyping(key: string): void {
+    if (this.Blok.BlockManager.isApplyingRemoteChange || this.documentStore.isTransactingWithoutCapture) {
+      return;
+    }
+    this.undoHistory.beginApiTyping(key);
+  }
+
   /** See {@link UndoHistory.startSubStep}. */
   public startSubStep(): void {
     this.undoHistory.startSubStep();

@@ -176,6 +176,19 @@ describe('BlockAPI', () => {
     expect(Object.getPrototypeOf(first) === Object.getPrototypeOf(second)).toBe(false);
   });
 
+  it('continues one typing run for a tool that reports typing', () => {
+    const { block, mocks } = createMockBlock();
+    const beginBlockTyping = vi.fn();
+    const beginBlockChange = vi.fn();
+    const blockAPI = new BlockAPIConstructor(block, { ...apiStub, beginBlockTyping, beginBlockChange } as unknown as ApiModules);
+
+    blockAPI.dispatchChange({ typing: true });
+
+    expect(beginBlockTyping).toHaveBeenCalledWith(block);
+    expect(beginBlockChange).not.toHaveBeenCalled();
+    expect(mocks.dispatchChange).toHaveBeenCalledWith({ typing: true });
+  });
+
   it('selects its own block, as a tool asks after closing its editor', () => {
     const { block } = createMockBlock();
     const selectBlock = vi.fn();

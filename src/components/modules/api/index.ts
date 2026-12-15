@@ -51,6 +51,15 @@ export class API extends Module {
   }
 
   /**
+   * Like {@link beginBlockChange}, but a key typed within Notion's typing
+   * window of the last one joins its undo step, as in a text input.
+   * @param block - the block being typed into
+   */
+  public beginBlockTyping(block: Block): void {
+    this.Blok.YjsManager.beginApiTyping(`block:${block.id}`);
+  }
+
+  /**
    * Make a block the only selected one.
    * @param block - the block to select
    */

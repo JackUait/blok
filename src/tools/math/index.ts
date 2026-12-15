@@ -217,7 +217,7 @@ export class MathTool implements BlockTool {
       i18n: this.api.i18n,
       onInput: (latex) => {
         this.latex = latex;
-        this.block?.dispatchChange();
+        this.block?.dispatchChange({ typing: true });
         this.draw();
       },
       onClose: (reason) => {
@@ -263,32 +263,44 @@ export class MathTool implements BlockTool {
       if (run !== this.drawn) {
         return;
       }
-      const body = document.createElement('div');
-
-      body.setAttribute('data-blok-math-body', '');
-
-      this.dropThumb();
-
-      if (error === null) {
-        // KaTeX output, rendered with trust off (src/shared/katex.ts).
-        body.innerHTML = html;
-      } else {
-        body.setAttribute('data-blok-math-error', '');
-        body.textContent = `KaTeX parse error: ${error}`;
-      }
-      card.replaceChildren(body);
-
-      if (error === null) {
-        const rail = document.createElement('div');
-
-        rail.setAttribute('data-blok-math-rail', '');
-        rail.setAttribute('aria-hidden', 'true');
-        card.append(rail);
-        this.thumb = new ScrollThumb({ host: rail, scroller: body, axis: 'x' });
-        this.thumb.update();
-      }
+      this.paint(card, html, error);
       this.editor?.setError(error);
     });
+  }
+
+  /**
+   * Show the drawn formula or the parse error. A redraw while typing swaps only
+   * the markup: the body, its rail and its thumb stay.
+   * @param card - the equation's card
+   * @param html - KaTeX's markup
+   * @param error - the parse error, or null
+   */
+  private paint(card: HTMLElement, html: string, error: string | null): void {
+    const body = card.querySelector<HTMLElement>(':scope > [data-blok-math-body]') ?? this.freshBody(card);
+
+    if (error === null) {
+      body.removeAttribute('data-blok-math-error');
+      // KaTeX output, rendered with trust off (src/shared/katex.ts).
+      body.innerHTML = html;
+    } else {
+      body.setAttribute('data-blok-math-error', '');
+      body.textContent = `KaTeX parse error: ${error}`;
+    }
+    this.thumb?.update();
+  }
+
+  private freshBody(card: HTMLElement): HTMLElement {
+    const body = document.createElement('div');
+    const rail = document.createElement('div');
+
+    body.setAttribute('data-blok-math-body', '');
+    rail.setAttribute('data-blok-math-rail', '');
+    rail.setAttribute('aria-hidden', 'true');
+    this.dropThumb();
+    card.replaceChildren(body, rail);
+    this.thumb = new ScrollThumb({ host: rail, scroller: body, axis: 'x' });
+
+    return body;
   }
 
   private emptyRow(): HTMLElement {

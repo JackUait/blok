@@ -179,6 +179,23 @@ describe('MathTool (Block equation)', () => {
     expect(block.dispatchChange).toHaveBeenCalled();
   });
 
+  it('redraws a typed key by swapping only the formula, keeping its body and thumb', async () => {
+    const { root } = make({ latex: '' }, { origin: 'user' } as Partial<BlockToolConstructorOptions>);
+
+    await settle();
+    type('x');
+    await settle();
+    const body = root.querySelector('[data-blok-math-body]');
+    const thumb = root.querySelector('[data-blok-scroll-thumb]');
+
+    type('x^2');
+    await settle();
+
+    expect(root.querySelector('.katex-display annotation')?.textContent).toBe('x^2');
+    expect(root.querySelector('[data-blok-math-body]')).toBe(body);
+    expect(root.querySelector('[data-blok-scroll-thumb]')).toBe(thumb);
+  });
+
   it('closes on Enter and selects the block', async () => {
     const { tool, block } = make({ latex: '' }, { origin: 'user' } as Partial<BlockToolConstructorOptions>);
 

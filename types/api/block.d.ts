@@ -188,8 +188,12 @@ export interface BlockAPI {
    * and undoable, but it leaves `lastEditedAt` and `lastEditedBy` as they
    * were. A buffered edit of the same block still stamps them. `derived`
    * already implies it.
+   *
+   * Pass `{ typing: true }` for a key the user typed into the tool's own
+   * field. Keys typed close together then undo as one step, as in a text
+   * block.
    */
-  dispatchChange(options?: { derived?: boolean; from?: readonly string[]; edit?: boolean }): void;
+  dispatchChange(options?: { derived?: boolean; from?: readonly string[]; edit?: boolean; typing?: boolean }): void;
 
   /**
    * Select this block alone, as Escape does from its text: the arrow keys move

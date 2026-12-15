@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
 import { ensureBlokBundleBuilt } from './columns-blocks/_helpers';
+import { historyKeys } from '../helpers/history-keys';
 
 /*
  * Notion's block equation, measured 2026-12-15
@@ -172,6 +173,46 @@ test.describe('Block equation', () => {
 
     await expect(editor(page)).toBeVisible();
     await expect(field(page)).toBeFocused();
+  });
+
+  test('undo after editing steps back one typed chunk at a time, as in Notion', async ({ page }) => {
+    const { undo, redo } = await historyKeys(page);
+
+    await mount(page, [{ type: 'math', data: { latex: 'x' } }]);
+    await card(page).click();
+    await page.keyboard.press('End');
+    for (const chunk of ['+y', '+z']) {
+      await page.keyboard.type(chunk);
+      // A pause ends the history step, as a person typing would.
+      await expect.poll(async () => (await save(page))[0].data.latex).toBe(chunk === '+y' ? 'x+y' : 'x+y+z');
+      await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 1200)));
+    }
+    await page.keyboard.press('Enter');
+    await expect(selectedMath(page)).toHaveCount(1);
+
+    await page.keyboard.press(undo);
+    await expect.poll(async () => (await save(page))[0].data.latex).toBe('x+y');
+    await page.keyboard.press(undo);
+    await expect.poll(async () => (await save(page))[0].data.latex).toBe('x');
+    await page.keyboard.press(redo);
+    await expect.poll(async () => (await save(page))[0].data.latex).toBe('x+y');
+    await expect(card(page).locator('[data-blok-math-body] annotation')).toHaveText('x+y');
+  });
+
+  test('pasting $$ Markdown makes a Block equation, as in Notion', async ({ page }) => {
+    await mount(page, [{ type: 'paragraph', data: { text: '' } }]);
+    const line = page.locator('[contenteditable="true"]').first();
+
+    await line.click();
+    await line.evaluate((element: HTMLElement) => {
+      const data = new DataTransfer();
+
+      data.setData('text/plain', '$$\na^2+b^2=c^2\n$$');
+      element.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: data }));
+    });
+
+    await expect.poll(async () => (await save(page)).map((block) => block.type)).toContain('math');
+    expect((await save(page)).find((block) => block.type === 'math')?.data).toEqual({ latex: 'a^2+b^2=c^2' });
   });
 
   test('keeps 8px above and below its card', async ({ page }) => {

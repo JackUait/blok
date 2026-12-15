@@ -221,9 +221,11 @@ const buildSurface = (block: Block, api: ApiModules): BlockAPIInterface => {
      * Allows to say Blok that Block was changed. Used to manually trigger Blok's 'onChange' callback
      * Can be useful for block changes invisible for blok core.
      */
-    dispatchChange(options?: { derived?: boolean; from?: readonly string[]; edit?: boolean }): void {
+    dispatchChange(options?: { derived?: boolean; from?: readonly string[]; edit?: boolean; typing?: boolean }): void {
       // A derived change joins the step that wrote its source.
-      if (options?.derived !== true) {
+      if (options?.typing === true && options.derived !== true) {
+        api.beginBlockTyping(block);
+      } else if (options?.derived !== true) {
         api.beginBlockChange();
       }
       block.dispatchChange(options);

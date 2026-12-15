@@ -3175,6 +3175,26 @@ export class UndoHistory {
   }
 
   /**
+   * A tool's typed write to its own data (`dispatchChange({ typing: true })`).
+   * Like an API call, but a key within the typing window of the run in the
+   * same value continues its step.
+   * @param key - the typed value
+   */
+  public beginApiTyping(key: string): void {
+    if (this.gestureTaskOpen || this.joiningDepth > 0) {
+      return;
+    }
+
+    if (this.captureHolds > 0) {
+      this.openGestureTask();
+
+      return;
+    }
+
+    this.startGesture('typing', true, `api:${key}`);
+  }
+
+  /**
    * A host write to a tracked value (`history.track`). Like an API call, but
    * typing into the same key continues the open step, as typing in one block
    * input does.

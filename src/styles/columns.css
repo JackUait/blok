@@ -65,28 +65,21 @@
   touch-action: none;
 }
 
+/* Notion's line: 4px, the list's full height, 21px into the gutter, gray even while dragged. */
 [data-blok-column-resizer]::before {
   content: '';
   position: absolute;
-  inset-block: 0.25rem;
-  left: 50%;
-  width: 3px;
-  border-radius: var(--blok-radius-pill);
-  /* Theme-aware so the handle stays visible on both light and dark surfaces. */
-  background-color: var(--blok-line-strong);
-  transform: translateX(-50%);
+  inset-block: 0;
+  inset-inline-start: 21px;
+  width: 4px;
+  background-color: var(--blok-gray-line-overlay);
   opacity: 0;
-  transition: opacity 120ms ease, background-color 120ms ease;
+  transition: opacity 200ms ease-out;
 }
 
 [data-blok-column-resizer]:hover::before,
 [data-blok-column-resizer][data-dragging]::before {
   opacity: 1;
-}
-
-/* Accent the handle while actively dragging for clear feedback. */
-[data-blok-column-resizer][data-dragging]::before {
-  background-color: var(--blok-blue-line-accent);
 }
 
 /*

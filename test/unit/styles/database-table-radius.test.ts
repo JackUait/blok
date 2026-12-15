@@ -184,8 +184,8 @@ describe('database list and drawer', () => {
 });
 
 describe('columns and checklist', () => {
-  it('the column resizer bar is a pill', () => {
-    expect(radiusOf('columns.css', '[data-blok-column-resizer]::before')).toEqual([role('pill')]);
+  it('the column resizer line is square, as in Notion', () => {
+    expect(radiusOf('columns.css', '[data-blok-column-resizer]::before')).toEqual([]);
   });
 
   it('the checklist checkbox takes the checkbox corner', () => {

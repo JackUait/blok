@@ -80,6 +80,9 @@ export const resizeColumnGrow = (params: {
   rightGrow: number;
   delta: number;
   minWidth: number;
+  /** With columnCount: snap to Notion's 1/(8 x columns) of the list, which is also the floor. */
+  listWidth?: number;
+  columnCount?: number;
 }): { leftGrow: number; rightGrow: number } => {
   const pairWidth = params.leftWidth + params.rightWidth;
   const growSum = params.leftGrow + params.rightGrow;
@@ -88,10 +91,13 @@ export const resizeColumnGrow = (params: {
     return { leftGrow: params.leftGrow, rightGrow: params.rightGrow };
   }
 
-  const leftWidth = Math.max(
-    params.minWidth,
-    Math.min(pairWidth - params.minWidth, params.leftWidth + params.delta)
-  );
+  const step = params.listWidth !== undefined && params.columnCount !== undefined && params.columnCount > 0
+    ? params.listWidth / (8 * params.columnCount)
+    : 0;
+  const wanted = params.leftWidth + params.delta;
+  const snapped = step > 0 ? Math.round(wanted / step) * step : wanted;
+  const minWidth = Math.max(params.minWidth, step);
+  const leftWidth = Math.max(minWidth, Math.min(pairWidth - minWidth, snapped));
   const rightWidth = pairWidth - leftWidth;
 
   return {
@@ -230,6 +236,8 @@ const startColumnResize = (
   const leftGrow = Number(leftEl.style.flexGrow) || 1;
   const rightGrow = Number(rightEl.style.flexGrow) || 1;
   const minWidth = resolvePairMinWidth([ leftEl, rightEl ]);
+  const columns = api.blocks.getChildren(columnListId).map(column => column.holder);
+  const listWidth = columns.reduce((sum, holder) => sum + holder.getBoundingClientRect().width, 0);
 
   resizer.setPointerCapture(event.pointerId);
   resizer.setAttribute('data-dragging', '');
@@ -242,6 +250,8 @@ const startColumnResize = (
       rightGrow,
       delta: inlineDelta(moveEvent.clientX - startX, direction),
       minWidth,
+      listWidth,
+      columnCount: columns.length,
     });
 
     leftEl.style.flexGrow = String(next.leftGrow);

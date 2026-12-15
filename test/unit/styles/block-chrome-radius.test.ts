@@ -97,8 +97,16 @@ describe('marks and handles inside blocks', () => {
       .toBe('var(--blok-radius-checkbox)');
   });
 
-  it('the column resizer bar is a pill', () => {
-    expect(radiusOf(read('src/styles/columns.css'), '[data-blok-column-resizer]::before')).toBe('var(--blok-radius-pill)');
+  it('the column resizer line is square, a 4px full-height line in Notion\'s gray', () => {
+    const css = read('src/styles/columns.css');
+    const line = ruleBody(css, '[data-blok-column-resizer]::before');
+
+    expect(radiusOf(css, '[data-blok-column-resizer]::before')).toBeNull();
+    expect(line).toMatch(/width:\s*4px;/);
+    expect(line).toMatch(/inset-block:\s*0;/);
+    expect(line).toMatch(/inset-inline-start:\s*21px;/);
+    expect(line).toMatch(/background-color:\s*var\(--blok-gray-line-overlay\);/);
+    expect(css).not.toMatch(/\[data-dragging\]::before\s*\{[^}]*background/);
   });
 
   // Inside a tab it takes the frame's nested corner (rule 2), set by tabs.css.

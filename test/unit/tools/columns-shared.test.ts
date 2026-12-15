@@ -158,6 +158,26 @@ describe('unwrapColumnListIfCollapsed', () => {
 });
 
 describe('resizeColumnGrow', () => {
+  // Notion live: two columns of a 674px list, gutter dragged left 25px at a time.
+  const notion = (delta: number): number => {
+    const next = resizeColumnGrow({
+      leftWidth: 337, rightWidth: 337, leftGrow: 1, rightGrow: 1, delta, minWidth: 0, listWidth: 674, columnCount: 2,
+    });
+
+    return (next.leftGrow / 2) * 674;
+  };
+
+  it('snaps a column to 1/16 of the list for two columns, as in Notion', () => {
+    expect(notion(-25)).toBeCloseTo(294.875);
+    expect(notion(-50)).toBeCloseTo(294.875);
+    expect(notion(-75)).toBeCloseTo(252.75);
+  });
+
+  it('stops a column at 1/(8 x columns) of the list', () => {
+    expect(notion(-600)).toBeCloseTo(42.125);
+    expect(notion(600)).toBeCloseTo(674 - 42.125);
+  });
+
   it('leaves the grow split unchanged for a zero delta', () => {
     const next = resizeColumnGrow({
       leftWidth: 200,

@@ -176,7 +176,8 @@ test.describe('Page block menu', () => {
     const green = await page.evaluate(() => {
       const probe = document.createElement('span');
 
-      probe.style.backgroundColor = 'var(--blok-color-green-bg)';
+      // A block fill paints Notion's block fill set, not the highlight preset (e8d1f6ed42).
+      probe.style.backgroundColor = 'var(--blok-green-fill-soft)';
       document.querySelector('[data-blok-testid="page-link"]')?.parentElement?.append(probe);
 
       const color = getComputedStyle(probe).backgroundColor;

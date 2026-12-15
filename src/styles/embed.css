@@ -127,7 +127,7 @@
 }
 [data-blok-tool="embed"] .blok-embed-toolbar button:hover,
 [data-blok-tool="embed"] .blok-embed-toolbar a:hover {
-  background: var(--blok-fill-hover-overlay);
+  background: var(--blok-fill-row-hover-overlay);
   color: var(--blok-icon);
 }
 [data-blok-tool="embed"] .blok-embed-toolbar button svg,
@@ -661,7 +661,7 @@
   transition: background-color .15s ease, color .15s ease;
 }
 .blok-embed-linkcard__action:hover {
-  background: var(--blok-fill-hover-overlay);
+  background: var(--blok-fill-row-hover-overlay);
   color: var(--blok-icon);
 }
 .blok-embed-linkcard__action svg { width: 16px; height: 16px; }

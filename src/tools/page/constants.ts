@@ -26,9 +26,9 @@ export const PAGE_LINK_CLASSES = [
 
 /**
  * Kept apart from the disabled set, not overridden by twMerge: twMerge does not
- * drop `can-hover:hover:bg-fill-hover-overlay` for a later `can-hover:hover:bg-transparent`.
+ * drop `can-hover:hover:bg-fill-row-hover-overlay` for a later `can-hover:hover:bg-transparent`.
  */
-export const PAGE_LINK_ENABLED_CLASSES = [...SHARED_LINK_INK_CLASSES, 'cursor-pointer can-hover:hover:bg-fill-hover-overlay'].join(' ');
+export const PAGE_LINK_ENABLED_CLASSES = [...SHARED_LINK_INK_CLASSES, 'cursor-pointer can-hover:hover:bg-fill-row-hover-overlay'].join(' ');
 
 /**
  * Missing or unresolved page: muted and not a link. Important for the same
@@ -36,7 +36,7 @@ export const PAGE_LINK_ENABLED_CLASSES = [...SHARED_LINK_INK_CLASSES, 'cursor-po
  */
 export const PAGE_LINK_DISABLED_CLASSES = 'text-text-soft! cursor-default';
 
-export const PAGE_LINK_DENIED_CLASSES = 'text-text-soft! cursor-pointer can-hover:hover:bg-fill-hover-overlay';
+export const PAGE_LINK_DENIED_CLASSES = 'text-text-soft! cursor-pointer can-hover:hover:bg-fill-row-hover-overlay';
 
 export const PAGE_ICON_CLASSES = SHARED_ICON_CLASSES.join(' ');
 

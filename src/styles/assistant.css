@@ -475,7 +475,7 @@
 }
 
 [data-blok-assistant-undo]:hover {
-  background: var(--blok-fill-hover-overlay);
+  background: var(--blok-fill-row-hover-overlay);
   box-shadow: none;
 }
 
@@ -533,7 +533,7 @@
 
 [data-blok-assistant-thinking]:hover,
 [data-blok-assistant-thinking][aria-expanded='true'] {
-  background: var(--blok-fill-hover-overlay);
+  background: var(--blok-fill-row-hover-overlay);
   color: var(--blok-text);
 }
 
@@ -555,7 +555,7 @@
 }
 
 [data-blok-assistant-button]:hover {
-  background: var(--blok-fill-hover-overlay);
+  background: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-assistant-send]:active:not(:disabled),
@@ -605,7 +605,7 @@
 }
 
 [data-blok-assistant-action]:hover {
-  background: var(--blok-fill-hover-overlay);
+  background: var(--blok-fill-row-hover-overlay);
   box-shadow: none;
 }
 

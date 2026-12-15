@@ -146,3 +146,21 @@ describe('Tailwind color keys', () => {
     expect(read('src/styles/color-theme.css')).toBe(buildThemeCss([...shipped, ...own].map((token) => token.name)));
   });
 });
+
+describe('row hover in high contrast', () => {
+  const own = JSON.parse(read('scripts/blok-own-color-tokens.json')) as Array<{ name: string; light: string; dark: string; hcLight: string; hcDark: string }>;
+  const manifest = JSON.parse(read('scripts/design-tokens.json')) as Array<{ name: string; light: string; dark: string; hcLight: string; hcDark: string }>;
+  const row = own.find((token) => token.name === '--blok-fill-row-hover-overlay');
+  const base = manifest.find((token) => token.name === '--blok-fill-hover-overlay');
+
+  it('is Notion\'s row hover in normal contrast', () => {
+    expect(row?.light).toBe(base?.light);
+    expect(row?.dark).toBe(base?.dark);
+  });
+
+  // Notion's rows use their color as hovered: the hover function multiplies alpha by 2.5 only in high contrast.
+  it('takes Notion\'s 2.5x alpha in high contrast', () => {
+    expect(row?.hcLight).toBe('rgb(59 20 0 / 0.1275)');
+    expect(row?.hcDark).toBe('#ffffff23');
+  });
+});

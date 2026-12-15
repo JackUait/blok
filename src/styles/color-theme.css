@@ -108,6 +108,7 @@
   --color-fill-page: var(--blok-fill-page);
   --color-fill-page-overlay: var(--blok-fill-page-overlay);
   --color-fill-raised: var(--blok-fill-raised);
+  --color-fill-row-hover-overlay: var(--blok-fill-row-hover-overlay);
   --color-fill-selection-inactive-overlay: var(--blok-fill-selection-inactive-overlay);
   --color-fill-soft: var(--blok-fill-soft);
   --color-fill-soft-overlay: var(--blok-fill-soft-overlay);

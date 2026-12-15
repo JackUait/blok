@@ -256,12 +256,12 @@
 
 [data-blok-database-edit-card]:hover,
 [data-blok-database-card-menu]:hover {
-  background: var(--blok-fill-hover-overlay);
+  background: var(--blok-fill-row-hover-overlay);
 }
 
 /* Board only: the gallery ⋯ press was not read. */
 [data-blok-database-card] [data-blok-database-card-menu]:active {
-  background: rgb(from var(--blok-fill-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
+  background: rgb(from var(--blok-fill-row-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
 }
 
 /* Notion's board and gallery card glyphs are 16px (feel findings B08, notion-motion.md Round 60 §5). */
@@ -367,7 +367,7 @@
 }
 
 [data-blok-database-add-card]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
   color: var(--blok-text);
 }
 
@@ -408,11 +408,11 @@
 }
 
 [data-blok-database-add-column]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-add-column]:active {
-  background-color: rgb(from var(--blok-fill-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
+  background-color: rgb(from var(--blok-fill-row-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
 }
 
 /**
@@ -461,7 +461,7 @@
 }
 
 [data-blok-database-column-actions] button:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-column-actions] svg {
@@ -570,7 +570,7 @@
 [data-blok-database-pinned-groups-header]:hover,
 [data-blok-database-pinned-group-open]:hover,
 [data-blok-database-pinned-group-unpin]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /**
@@ -969,7 +969,7 @@
 
 @media (hover: hover) {
   [data-blok-database-peek-crumb="database"]:hover {
-    background-color: var(--blok-fill-hover-overlay);
+    background-color: var(--blok-fill-row-hover-overlay);
   }
 }
 
@@ -1090,7 +1090,7 @@
   [data-blok-database-peek-page-info]:hover,
   [data-blok-database-peek-favorite]:hover,
   [data-blok-database-peek-actions]:hover {
-    background-color: var(--blok-fill-hover-overlay);
+    background-color: var(--blok-fill-row-hover-overlay);
   }
 }
 
@@ -1149,7 +1149,7 @@
 
 @media (hover: hover) {
   [data-blok-database-drawer-close]:hover {
-    background-color: var(--blok-fill-hover-overlay);
+    background-color: var(--blok-fill-row-hover-overlay);
   }
 }
 
@@ -1499,7 +1499,7 @@
 }
 
 [data-blok-database-drawer-cover-controls] > button:hover {
-  background: var(--blok-fill-hover-overlay);
+  background: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-drawer-download-cover] {
@@ -1678,7 +1678,7 @@
 
 @media (hover: hover) {
   [data-blok-database-drawer-add-cover]:hover {
-    background-color: var(--blok-fill-hover-overlay);
+    background-color: var(--blok-fill-row-hover-overlay);
   }
 }
 
@@ -1722,7 +1722,7 @@
   }
 
   [data-blok-database-drawer-add-icon]:hover {
-    background-color: var(--blok-fill-hover-overlay);
+    background-color: var(--blok-fill-row-hover-overlay);
   }
 }
 
@@ -1810,7 +1810,7 @@
 
 @media (hover: hover) {
   [data-blok-database-drawer-prop-row]:not([data-blok-database-drawer-pin]) > [data-blok-database-drawer-prop-head]:has(> [data-blok-database-drawer-prop-label][role="button"]:hover) {
-    background-color: var(--blok-fill-hover-overlay);
+    background-color: var(--blok-fill-row-hover-overlay);
   }
 }
 
@@ -1975,7 +1975,7 @@
 }
 
 [data-blok-database-row-pick]:hover, [data-blok-database-row-pick][data-active] {
-  background: var(--blok-fill-hover-overlay);
+  background: var(--blok-fill-row-hover-overlay);
 }
 
 :where(:root:not([data-blok-modality="pointer"])) :where([data-blok-focus-mark]):focus-visible:not(:not([data-blok-database-row-pick])) {
@@ -2056,7 +2056,7 @@ button[data-blok-database-column-count] {
 }
 
 button[data-blok-database-column-count]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /* A sub-group band's count (notion-motion.md Round 31 §3): a 24px button, muted 14px 500. */
@@ -2080,7 +2080,7 @@ button[data-blok-database-board-lane-count] {
 }
 
 button[data-blok-database-board-lane-count]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /**
@@ -2267,7 +2267,7 @@ button[data-blok-database-board-lane-count]:hover {
 
 [data-blok-database-title-more]:hover,
 [data-blok-database-title-more][aria-expanded="true"] {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /* One view: the toolbar sits in the title row (feel/findings-toolbar V01), so the view bar is empty. */
@@ -2341,7 +2341,7 @@ button[data-blok-database-board-lane-count]:hover {
 }
 
 [data-blok-database-tab]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /* "Display as" (research/03 §1.2). Icon only keeps the name for screen readers. */
@@ -2403,7 +2403,7 @@ button[data-blok-database-board-lane-count]:hover {
 }
 
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-menu'] [data-blok-popover-item-more]:active {
-  background-color: rgb(from var(--blok-fill-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
+  background-color: rgb(from var(--blok-fill-row-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
 }
 
 /* notion-motion.md Round 27 §3: "+ New template" in the header's gray (AA stand-in), its plus 142,139,134. */
@@ -2529,7 +2529,7 @@ button[data-blok-database-board-lane-count]:hover {
 
 @media (hover: hover) {
   [data-blok-popover][data-blok-popover-custom-class~='blok-database-move-menu'] [data-blok-testid='page-picker-tree-chevron']:hover {
-    background-color: var(--blok-fill-hover-overlay);
+    background-color: var(--blok-fill-row-hover-overlay);
   }
 }
 
@@ -2688,7 +2688,7 @@ button[data-blok-database-board-lane-count]:hover {
 
 /* notion-motion.md Round 35 (r35-groupmenu.raw): the highlighted row takes the hover tint, 0.051. */
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-group-menu'] [data-blok-popover-item][data-blok-focused='true']:not([data-blok-popover-item-destructive]) {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /* The header menu's 28px rows would clip the board's 99+ hint line. notion-motion.md Round 16 §9:
@@ -2712,7 +2712,7 @@ button[data-blok-database-board-lane-count]:hover {
 
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-calc-menu'] [data-blok-item-name$='calc-cap-counts'][data-blok-popover-item-active]:is(:hover, [data-blok-focused='true']),
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-calc-menu'] [data-blok-item-name^='database-load-limit-'][data-blok-popover-item-active]:is(:hover, [data-blok-focused='true']) {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /* notion-motion.md Round 81 §1 (r81-n-calc-menu.raw): a group row's chevron is 16x16 at +168,+6 of the 192 row,
@@ -2928,7 +2928,7 @@ button[data-blok-database-board-lane-count]:hover {
 
 [data-blok-database-add-view]:hover,
 [data-blok-database-add-view][data-popover-open] {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-tab-more] {
@@ -2942,7 +2942,7 @@ button[data-blok-database-board-lane-count]:hover {
 }
 
 [data-blok-database-tab-more]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /* §26.1 (`tb-1000-closed.txt`): "4 more…" is 76.7x32, as tall as a tab. The row page's own copy is not in a view bar. */
@@ -3109,11 +3109,11 @@ button[data-blok-database-board-lane-count]:hover {
 [data-blok-database-view-option]:hover,
 [data-blok-focused='true'] > [data-blok-database-view-option],
 [data-blok-database-view-option][data-blok-focused='true'] {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-view-option]:active {
-  background-color: rgb(from var(--blok-fill-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
+  background-color: rgb(from var(--blok-fill-row-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
 }
 
 [data-blok-database-view-option-icon] {
@@ -3265,11 +3265,11 @@ button[data-blok-database-board-lane-count]:hover {
 }
 
 [data-blok-database-tab-overflow-menu]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-tab-overflow-item]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /* research/21 §2: one moving highlight, starting on the current view. */
@@ -3301,7 +3301,7 @@ button[data-blok-database-board-lane-count]:hover {
 }
 
 [data-blok-database-tab-overflow-new]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /* A line runs 12 to 12 and keeps 4 clear of the rows. The row above's 1px gap collapses into this margin. */
@@ -3393,7 +3393,7 @@ button[data-blok-database-board-lane-count]:hover {
 
 [data-blok-database-list-row]:hover,
 [data-blok-database-list-row][data-popover-open] {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /*
@@ -3452,7 +3452,7 @@ button[data-blok-database-board-lane-count]:hover {
 [data-blok-database-list-row-handle]:hover,
 [data-blok-database-timeline-table-row-add]:hover,
 [data-blok-database-timeline-table-row-handle]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /* notion-motion.md Round 69 §4: Notion's 20 svg; the 12-unit plus inks Notion's 12x12 at it. */
@@ -3478,7 +3478,7 @@ button[data-blok-database-board-lane-count]:hover {
 }
 
 :where(:root:not([data-blok-modality="pointer"])) :where([data-blok-focus-mark]):focus-visible:not(:not([data-blok-database-list-row])) {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
   box-shadow: 0 0 0 2px var(--blok-fill-page), 0 0 0 4px var(--blok-blue-line-focus, var(--blok-blue-line-focus)), 0 0 0 6px var(--blok-fill-page);
 }
 
@@ -3550,7 +3550,7 @@ button[data-blok-database-board-lane-count]:hover {
 }
 
 [data-blok-database-list-row-edit]:hover::before {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-list-row-edit] svg {
@@ -3802,7 +3802,7 @@ button[data-blok-database-board-lane-count]:hover {
 }
 
 [data-blok-database-list-load-more]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /**
@@ -3828,7 +3828,7 @@ button[data-blok-database-board-lane-count]:hover {
 
 [data-blok-database-list] > [data-blok-database-add-row]:hover,
 [data-blok-database-list-rows] ~ [data-blok-database-add-row]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-add-row] > span[aria-hidden="true"] {
@@ -3926,7 +3926,7 @@ button[data-blok-database-board-lane-count]:hover {
 
 [data-blok-database-list-group-toggle]:hover,
 [data-blok-database-list-group-actions] button:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /* Only the caret turns; the rows show and hide at once (research/08). */
@@ -4010,11 +4010,11 @@ button[data-blok-database-board-lane-count]:hover {
 }
 
 [data-blok-database-drawer-add-prop]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-drawer-add-prop]:active {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /* ─── Row page layout (help/layouts; unmeasured, Blok tokens) ─── */
@@ -4231,7 +4231,7 @@ button[data-blok-database-board-lane-count]:hover {
 
 @media (hover: hover) {
   [data-blok-database-layout-preview]:hover {
-    background-color: var(--blok-fill-hover-overlay);
+    background-color: var(--blok-fill-row-hover-overlay);
   }
 }
 
@@ -4567,7 +4567,7 @@ button[data-blok-database-board-lane-count]:hover {
   [data-blok-database-layout-add-module]:hover,
   [data-blok-database-layout-add-to-panel]:hover,
   [data-blok-database-layout-panel-toggle]:hover {
-    background-color: var(--blok-fill-hover-overlay);
+    background-color: var(--blok-fill-row-hover-overlay);
     color: var(--blok-icon);
   }
 }
@@ -4816,7 +4816,7 @@ button[data-blok-database-layout-pin-name]:focus-visible {
   [data-blok-database-layout-module-menu]:hover,
   [data-blok-database-layout-pin-toggle]:not(:disabled):hover,
   [data-blok-database-layout-eye]:hover {
-    background-color: var(--blok-fill-hover-overlay);
+    background-color: var(--blok-fill-row-hover-overlay);
   }
 }
 
@@ -5375,7 +5375,7 @@ button[data-blok-database-layout-pin-name]:focus-visible {
 
 [data-blok-database-drawer-tabs] > [data-blok-database-tab-more]:hover,
 [data-blok-database-drawer-tabs] > [data-blok-database-tab-more][aria-expanded="true"] {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-drawer-tabs] > [role="tablist"] {
@@ -5595,7 +5595,7 @@ button[data-blok-database-layout-pin-name]:focus-visible {
 }
 
 [data-blok-database-property-type-icon-button]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-property-type-icon-button] svg {
@@ -5633,11 +5633,11 @@ button[data-blok-database-layout-pin-name]:focus-visible {
 
 [data-blok-database-property-type-option]:hover,
 [data-blok-database-property-type-option-active] {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-property-type-option]:active {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /**
@@ -5701,7 +5701,7 @@ button[data-blok-database-layout-pin-name]:focus-visible {
 }
 
 [data-blok-database-property-type-search]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-property-type-search] svg {
@@ -5743,7 +5743,7 @@ button[data-blok-database-layout-pin-name]:focus-visible {
 }
 
 [data-blok-database-property-autofill-option]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /* notion-motion.md Round 41 Part A: Notion's line under the AI rows. In the grid it lands 12 in from the popover's sides. */
@@ -5991,12 +5991,12 @@ button[data-blok-database-layout-pin-name]:focus-visible {
 }
 
 [data-blok-database-confirm-action]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /* notion-motion.md Round 14: Cancel presses to 0.076. A red press stays at the hover fill, which keeps the label AA. */
 [data-blok-database-confirm-action]:active:not([data-destructive], [data-primary]) {
-  background-color: rgb(from var(--blok-fill-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult))));
+  background-color: rgb(from var(--blok-fill-row-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult))));
 }
 
 /* research/37 §4.1. preflight.css cannot reach a box-shadow, so the ring carries the modality guard. */
@@ -6294,7 +6294,7 @@ button[data-blok-database-layout-pin-name]:focus-visible {
 [data-blok-database-autofill-close]:hover,
 [data-blok-database-autofill-more]:hover:not(:disabled),
 [data-blok-database-autofill-tab]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-autofill-action]:disabled,
@@ -6743,7 +6743,7 @@ td[data-blok-database-csv-preview-cell] > [data-blok-database-csv-icon] {
 [data-blok-database-csv-secondary]:hover,
 [data-blok-database-csv-type]:hover,
 [data-blok-database-csv-choose]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /* The drawer has a timeout fallback for the transitionend this removes (database-card-drawer.ts). */
@@ -6860,7 +6860,7 @@ td[data-blok-database-csv-preview-cell] > [data-blok-database-csv-icon] {
 
 /* notion-spec-2 §18.2, §19.5: only an unchecked box fills; its border stays. Whether Notion fills on cell or box hover is unverified. */
 [data-blok-database-table-cell][data-type="checkbox"]:hover [data-blok-database-checkbox]:not([data-state="checked"]) {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-checkbox][data-state="checked"] {
@@ -7300,7 +7300,7 @@ td[data-blok-database-csv-preview-cell] > [data-blok-database-csv-icon] {
 }
 
 [data-blok-database-property-menu-switch]:has(> [data-blok-database-property-menu-switch-icon]):hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-property-menu-switch-icon] {
@@ -7507,7 +7507,7 @@ textarea[data-blok-database-property-description][data-blok-field] {
 
 @media (hover: hover) {
   [data-blok-database-drawer-prop-value][role="button"]:hover {
-    background-color: var(--blok-fill-hover-overlay);
+    background-color: var(--blok-fill-row-hover-overlay);
   }
 
   /* research/22 §3: a filled url, email or phone value has no hover fill. */
@@ -7696,7 +7696,7 @@ textarea[data-blok-database-cell-input] {
 }
 
 [data-blok-database-cell-editor] [data-blok-database-select-chip-remove]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /* notion-motion.md Round 115 §1 #6: the filter token × is 18×18 and fills on hover. Dark is unread. */
@@ -7707,7 +7707,7 @@ textarea[data-blok-database-cell-input] {
 }
 
 [data-blok-database-chip-tokens] [data-blok-database-select-chip-remove]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-place-clear] svg,
@@ -7813,7 +7813,7 @@ textarea[data-blok-database-cell-input] {
 
 @media (hover: hover) {
   [data-blok-database-options-add]:hover {
-    background-color: var(--blok-fill-hover-overlay);
+    background-color: var(--blok-fill-row-hover-overlay);
   }
 }
 
@@ -7845,7 +7845,7 @@ textarea[data-blok-database-cell-input] {
 
 @media (hover: hover) {
   [data-blok-database-options-add-row]:hover {
-    background-color: var(--blok-fill-hover-overlay);
+    background-color: var(--blok-fill-row-hover-overlay);
   }
 }
 
@@ -7878,7 +7878,7 @@ textarea[data-blok-database-cell-input] {
 
 @media (hover: hover) {
   [data-blok-database-select-edit-property]:hover {
-    background-color: var(--blok-fill-hover-overlay);
+    background-color: var(--blok-fill-row-hover-overlay);
   }
 }
 
@@ -7924,7 +7924,7 @@ textarea[data-blok-database-cell-input] {
 }
 
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-panel-list'] > [data-blok-popover-container] [data-blok-popover-item][data-blok-popover-item-active]:is(:hover, [data-blok-focused="true"]) {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /* §17.9: the type list's "Type" line is 28 tall. */
@@ -8044,7 +8044,7 @@ textarea[data-blok-database-cell-input] {
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-row-page-menu'] [data-blok-popover-item][data-blok-item-name="color"][data-blok-popover-item-children-open] [data-blok-popover-item-dropdown-button],
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-header-menu'] [data-blok-popover][data-blok-nested] [data-blok-popover-item][data-blok-item-name="color"] [data-blok-popover-item-dropdown-button]:hover,
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-header-menu'] [data-blok-popover][data-blok-nested] [data-blok-popover-item][data-blok-item-name="color"][data-blok-popover-item-children-open] [data-blok-popover-item-dropdown-button] {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-row-page-menu'] [data-blok-popover-item-html][data-blok-item-name="divideBy"],
@@ -8261,7 +8261,7 @@ textarea[data-blok-database-cell-input] {
   [data-blok-database-relation-option]:hover,
   [data-blok-database-files-upload]:hover,
   [data-blok-database-select-create]:hover {
-    background-color: var(--blok-fill-hover-overlay);
+    background-color: var(--blok-fill-row-hover-overlay);
   }
 }
 
@@ -8551,13 +8551,13 @@ textarea[data-blok-database-cell-input] {
   [data-blok-database-date-prev]:hover,
   [data-blok-database-date-next]:hover,
   [data-blok-database-date-day]:hover {
-    background-color: var(--blok-fill-hover-overlay);
+    background-color: var(--blok-fill-row-hover-overlay);
   }
 
   [data-blok-database-date-today]:hover,
   [data-blok-database-date-help]:hover,
   [data-blok-database-csv-help]:hover {
-    background-color: var(--blok-fill-hover-overlay);
+    background-color: var(--blok-fill-row-hover-overlay);
   }
 }
 
@@ -9169,14 +9169,14 @@ textarea[data-blok-database-cell-input] {
   [data-blok-database-date-setting]:hover,
   [data-blok-database-date-remind-option]:hover,
   [data-blok-database-date-setting-option]:hover {
-    background-color: var(--blok-fill-hover-overlay);
+    background-color: var(--blok-fill-row-hover-overlay);
   }
 }
 
 :where(:root:not([data-blok-modality="pointer"])) :where([data-blok-focus-mark]):focus-visible:not(:not([data-blok-database-date-remind-option])),
 :where(:root:not([data-blok-modality="pointer"])) :where([data-blok-focus-mark]):focus-visible:not(:not([data-blok-database-date-setting-option])) {
   outline: none;
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /* Time zone menu (research/23 §1, research/30 B25): 595 tall, a fixed search over a scrolling list of two-line rows. On short windows the window bounds it. */
@@ -9279,7 +9279,7 @@ textarea[data-blok-database-cell-input] {
 
 /* The keyboard's row while focus stays in the search. Gray, never blue. */
 [data-blok-database-date-setting-option][data-active] {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /* A set reminder (research/17 §1c): the date in blue, a 1.2em alarm after it. Not a selected state. */
@@ -9398,11 +9398,11 @@ textarea[data-blok-database-cell-input] {
 }
 
 [data-blok-database-table-column-header]:hover {
-  --_blok-database-header-tint: var(--blok-fill-hover-overlay);
+  --_blok-database-header-tint: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-table-column-header]:active {
-  --_blok-database-header-tint: rgb(from var(--blok-fill-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
+  --_blok-database-header-tint: rgb(from var(--blok-fill-row-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
 }
 
 [data-blok-database-table-column-button] {
@@ -9496,7 +9496,7 @@ textarea[data-blok-database-cell-input] {
 
 [data-blok-database-table-add-property]:hover,
 [data-blok-database-table-property-visibility]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /* notion-motion.md Round 44 §3: while its menu is open the "+" is the new column's slot under the name box, so ⋯ sits past it. */
@@ -9907,11 +9907,11 @@ textarea[data-blok-database-cell-input] {
 }
 
 [data-blok-database-table-open][data-compact] > span[aria-hidden="true"]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-table-open][data-compact] > span[aria-hidden="true"]:active {
-  background-color: rgb(from var(--blok-fill-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
+  background-color: rgb(from var(--blok-fill-row-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
 }
 
 [data-blok-database-table-open][data-compact] > span:last-child {
@@ -9935,11 +9935,11 @@ textarea[data-blok-database-cell-input] {
 }
 
 [data-blok-database-table-open]:not([data-compact]):hover::before {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-table-open]:not([data-compact]):active::before {
-  background-color: rgb(from var(--blok-fill-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
+  background-color: rgb(from var(--blok-fill-row-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
 }
 
 /* ─── URL, email and phone cells: hover pill with Comment and Copy (research/16 §4) ─── */
@@ -9991,7 +9991,7 @@ textarea[data-blok-database-cell-input] {
 }
 
 [data-blok-database-table-cell-action]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-table-cell-action] svg {
@@ -10021,7 +10021,7 @@ textarea[data-blok-database-cell-input] {
 }
 
 [data-blok-database-comment-badge]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-comment-badge] svg {
@@ -10138,7 +10138,7 @@ textarea[data-blok-database-cell-input] {
 [data-blok-database-comment-attach]:hover,
 [data-blok-database-comment-mention]:hover,
 [data-blok-database-comment-send]:hover:not(:disabled) {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-comment-tools] svg {
@@ -10221,7 +10221,7 @@ textarea[data-blok-database-cell-input] {
 }
 
 [data-blok-database-comment-menu] button:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /* Attach file: the files waiting to go with the comment sit on their own line under the text. */
@@ -10297,7 +10297,7 @@ textarea[data-blok-database-cell-input] {
 }
 
 [data-blok-database-comment-file][href]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-comment-file] > span {
@@ -10400,7 +10400,7 @@ a[data-blok-database-comment-mention-chip] {
 }
 
 [data-blok-database-comment-mention-option][aria-selected="true"] {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-comment-mention-option] > [data-blok-database-comment-avatar] {
@@ -10526,7 +10526,7 @@ a[data-blok-database-comment-mention-chip] {
 
 [data-blok-database-table-autofill]:hover,
 [data-blok-database-table-autofill-open]:hover {
-  background-image: linear-gradient(var(--blok-fill-hover-overlay), var(--blok-fill-hover-overlay));
+  background-image: linear-gradient(var(--blok-fill-row-hover-overlay), var(--blok-fill-row-hover-overlay));
 }
 
 [data-blok-database-table-autofill] svg,
@@ -10628,7 +10628,7 @@ a[data-blok-database-comment-mention-chip] {
 
 [data-blok-database-table-row-add]:hover,
 [data-blok-database-table-row-handle]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /* notion-motion.md Round 69 §4: Notion's 20 svg; the 12-unit plus inks Notion's 12x12 at it. */
@@ -10674,7 +10674,7 @@ a[data-blok-database-comment-mention-chip] {
 [data-blok-database-table-row-checkbox]:hover,
 [data-blok-database-table-select-all]:hover {
   opacity: 1;
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-table-header]:hover > [data-blok-database-table-gutter] > [data-blok-database-table-select-all] {
@@ -10739,7 +10739,7 @@ a[data-blok-database-comment-mention-chip] {
 }
 
 [data-blok-database-table-add-row]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-table-add-row] > span {
@@ -10789,7 +10789,7 @@ a[data-blok-database-comment-mention-chip] {
 }
 
 [data-blok-database-table-load-more-row]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /* The ↓ at the row's start, the label 24 from it. */
@@ -10842,7 +10842,7 @@ a[data-blok-database-comment-mention-chip] {
 }
 
 [data-blok-database-table-load-limit-menu]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /* Only here: inline-size containment zeroes the scroller's min-content, which would shrink a table in a column. */
@@ -10891,17 +10891,17 @@ a[data-blok-database-comment-mention-chip] {
 
 /* notion-motion.md Round 110 §1 #5: "Edit filters" fills on hover. */
 [data-blok-database-table-edit-filters]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /* notion-motion.md Round 111 §1 #7, Round 113 §1 #5 (dark 0.055): "New page" fills like "Edit filters". */
 [data-blok-database-table-empty] [data-blok-database-table-add-row]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /* notion-motion.md Round 113 §1 #4: "Clear search" fills the same, light and dark. */
 [data-blok-database-table-clear-search]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /* Notion's glyph ink sits 9px in from the border (r41-n-filter-nohit.png). */
@@ -10987,7 +10987,7 @@ button[data-blok-database-table-calc] {
 
 /* r10-calc-hover-numcell.raw, r10-calc-hover-numbtn.raw: only the pointer on the button fills it. */
 button[data-blok-database-table-calc] > [data-blok-database-table-calc-box]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-table-calc-label] {
@@ -11072,7 +11072,7 @@ button[data-blok-database-table-calc] > [data-blok-database-table-calc-box]:hove
 
 [data-blok-database-table-group-toggle]:hover,
 [data-blok-database-board-lane-toggle]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-table-group][data-collapsed] [data-blok-database-table-group-toggle] svg,
@@ -11131,7 +11131,7 @@ button[data-blok-database-table-calc] > [data-blok-database-table-calc-box]:hove
 
 [data-blok-database-table-group-actions] button:hover,
 [data-blok-database-board-lane-actions] button:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-table-group-actions] svg,
@@ -11164,7 +11164,7 @@ button[data-blok-database-table-group-count] {
 }
 
 button[data-blok-database-table-group-count]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-table-group-count] + [data-blok-database-table-group-actions] {
@@ -11366,7 +11366,7 @@ button[data-blok-database-table-group-count]:hover {
 }
 
 [data-blok-database-table-selection-bar] button:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-table-selection-bar] svg,
@@ -11614,12 +11614,12 @@ button[data-blok-database-table-group-count]:hover {
 [data-blok-database-view-toolbar] > button:hover,
 [data-blok-database-view-toolbar] > [data-blok-database-toolbar-full-page]:hover,
 [data-blok-database-view-toolbar] > button[data-popover-open] {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-view-toolbar] > button:active,
 [data-blok-database-view-toolbar] > [data-blok-database-toolbar-full-page]:active {
-  background-color: rgb(from var(--blok-fill-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
+  background-color: rgb(from var(--blok-fill-row-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
 }
 
 /* ⚡ and ✦ on a locked database: must come after hover and active. */
@@ -11654,7 +11654,7 @@ button[data-blok-database-table-group-count]:hover {
 
 [data-blok-database-view-toolbar] > [data-blok-database-lock-badge]:hover,
 [data-blok-database-view-toolbar] > [data-blok-database-lock-badge][data-popover-open] {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /* Notion's Re-lock is rgb(39,131,222); Blok's link blue keeps the text at AA. */
@@ -12036,7 +12036,7 @@ button[data-blok-database-table-group-count]:hover {
 
 [data-blok-database-chip-operator]:hover,
 [data-blok-database-chip-more]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-chip-operator-label] {
@@ -12201,7 +12201,7 @@ button[data-blok-database-table-group-count]:hover {
 
 @media (hover: hover) {
   [data-blok-database-chip-date-field] > button:hover {
-    background-color: var(--blok-fill-hover-overlay);
+    background-color: var(--blok-fill-row-hover-overlay);
   }
 }
 
@@ -12296,7 +12296,7 @@ button[data-blok-database-table-group-count]:hover {
 }
 
 [data-blok-database-filter-add]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-filter-actions] {
@@ -12336,7 +12336,7 @@ button[data-blok-database-table-group-count]:hover {
 }
 
 [data-blok-database-load-more-groups]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /* notion-motion.md Round 45 §1: Notion's settings panels stop at 80% of the window (573.6 at 717). */
@@ -12395,7 +12395,7 @@ button[data-blok-database-table-group-count]:hover {
 }
 
 [data-blok-database-panel][data-docked] [data-blok-database-panel-back]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /* notion-motion.md Round 9 "View settings sub-pages": Back at y+14. */
@@ -12715,7 +12715,7 @@ button[data-blok-database-table-group-count]:hover {
 }
 
 [data-blok-database-starter-nav]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-starter-nav] svg {
@@ -13265,7 +13265,7 @@ button[data-blok-database-table-group-count]:hover {
 
 [data-blok-database-tpl-gallery-close]:hover,
 [data-blok-database-tpl-gallery-link]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-tpl-gallery-empty]:hover,
@@ -13360,11 +13360,11 @@ button[data-blok-database-table-group-count]:hover {
 [data-blok-database-panel-row]:hover:not(:disabled),
 [data-blok-database-panel-row][data-active],
 :where(:root:not([data-blok-modality="pointer"])) :where([data-blok-focus-mark]):focus-visible:not(:not([data-blok-database-panel-row])) {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-panel-row]:active:not(:disabled):not([data-blok-database-layout-locked]) {
-  background-color: rgb(from var(--blok-fill-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
+  background-color: rgb(from var(--blok-fill-row-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
 }
 
 [data-blok-database-panel-row]:focus-visible {
@@ -13725,7 +13725,7 @@ button[data-blok-database-table-group-count]:hover {
 }
 
 :is([data-blok-database-manage-source-more], [data-blok-database-manage-source-unlink]):hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /* r39-mds-linked.raw/.png: a 14px ↗ in primary ink at the icon's left + 8, on its bottom edge. */
@@ -13902,7 +13902,7 @@ button[data-blok-database-table-group-count]:hover {
 
 [data-blok-database-layout-tile]:hover:not(:disabled),
 :where(:root:not([data-blok-modality="pointer"])) :where([data-blok-focus-mark]):focus-visible:not(:not([data-blok-database-layout-tile])) {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-layout-tile]:focus-visible {
@@ -14169,7 +14169,7 @@ button[data-blok-database-table-group-count]:hover {
 
 [data-blok-database-property-eye]:hover:not(:disabled),
 [data-blok-database-group-pin]:hover:not(:disabled) {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-property-eye][aria-checked="false"],
@@ -14331,7 +14331,7 @@ button[data-blok-database-table-group-count]:hover {
 
 [data-blok-database-color-rule-delete]:hover:not(:disabled),
 :where(:root:not([data-blok-modality="pointer"])) :where([data-blok-focus-mark]):focus-visible:not(:not([data-blok-database-color-rule-delete])) {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-color-rule-delete] svg {
@@ -14355,7 +14355,7 @@ button[data-blok-database-color-rule-value] {
 }
 
 button[data-blok-database-color-rule-value]:hover:not(:disabled) {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /* r21-cc-num-field.raw, r21-cc-text-contains-cc.raw: a 232x28 box, padding 3px 6px, 36 down the card;
@@ -14525,7 +14525,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 
 [data-blok-database-color-setting-value]:hover:not(:disabled),
 :where(:root:not([data-blok-modality="pointer"])) :where([data-blok-focus-mark]):focus-visible:not(:not([data-blok-database-color-setting-value])) {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-color-setting-value]:disabled {
@@ -14561,7 +14561,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 
 [data-blok-database-color-swatch]:hover,
 :where(:root:not([data-blok-modality="pointer"])) :where([data-blok-focus-mark]):focus-visible:not(:not([data-blok-database-color-swatch])) {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /* Notion rings the current swatch blue; Blok's selected states stay neutral. */
@@ -14881,7 +14881,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 
 [data-blok-database-filter-rule-more]:hover,
 [data-blok-database-filter-group-more]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /* notion-motion.md R83 §5: Notion's rule and group ⋯ are 20 svgs, 6 in from the 32 button. */
@@ -15522,7 +15522,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 }
 
 [data-blok-database-calendar-nav] button:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-calendar-empty] {
@@ -15703,7 +15703,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 }
 
 [data-blok-database-calendar-add]:hover::before {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-calendar][data-dragging] [data-blok-database-calendar-add] {
@@ -16171,7 +16171,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 [data-blok-database-timeline-toolbar] button:hover,
 [data-blok-database-timeline-new]:hover,
 [data-blok-database-timeline-load-more]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-timeline] svg {
@@ -16412,7 +16412,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 }
 
 [data-blok-database-timeline-table-new]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /*
@@ -16829,7 +16829,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 }
 
 [data-blok-database-timeline-bar]:hover::before {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /* research/35 §1.5: a picked row shows only on its bar, as a halo 2px inside it (gray, not Notion's blue). */
@@ -17203,7 +17203,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 }
 
 [data-blok-database-card-property]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-board][data-sub-grouped] {
@@ -17310,7 +17310,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 }
 
 [data-blok-database-no-date-row]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-no-date-row]:focus-visible {
@@ -17360,7 +17360,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 }
 
 [data-blok-database-no-date-open]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -17658,7 +17658,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 
 @media (hover: hover) {
   [data-blok-database-relation-create]:hover {
-    background-color: var(--blok-fill-hover-overlay);
+    background-color: var(--blok-fill-row-hover-overlay);
   }
 }
 
@@ -17802,7 +17802,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 
 @media (hover: hover) {
   [data-blok-database-files-editor][data-layout="table"] [data-blok-database-files-add]:hover {
-    background-color: var(--blok-fill-hover-overlay);
+    background-color: var(--blok-fill-row-hover-overlay);
   }
 }
 
@@ -17822,7 +17822,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 
 @media (hover: hover) {
   [data-blok-database-file-menu]:hover {
-    background-color: var(--blok-fill-hover-overlay);
+    background-color: var(--blok-fill-row-hover-overlay);
   }
 }
 
@@ -17874,12 +17874,12 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 
 [data-blok-database-file-actions] > [role="menuitem"]:focus-visible {
   outline: none;
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 @media (hover: hover) {
   [data-blok-database-file-actions] > [role="menuitem"]:hover {
-    background-color: var(--blok-fill-hover-overlay);
+    background-color: var(--blok-fill-row-hover-overlay);
   }
 }
 
@@ -17947,7 +17947,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 
 @media (hover: hover) {
   [data-blok-database-files-tab]:hover {
-    background-color: var(--blok-fill-hover-overlay);
+    background-color: var(--blok-fill-row-hover-overlay);
   }
 }
 
@@ -18076,7 +18076,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 }
 
 [data-blok-database-formula-discard]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-formula-discard] + [data-blok-database-formula-close] {
@@ -18210,7 +18210,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 
 [data-blok-database-formula-preview-row]:hover,
 [data-blok-database-formula-preview-row][aria-expanded="true"] {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-formula-preview-chevron] {
@@ -18255,7 +18255,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 }
 
 [data-blok-database-formula-preview-option]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-formula-preview-title] {
@@ -18411,7 +18411,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 }
 
 [data-blok-database-formula-reference-item][aria-selected="true"] {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /* The ↩ shows on the highlighted row only; its box ends on the 12 content edge. */
@@ -18529,7 +18529,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 }
 
 [data-blok-database-formula-help-copy]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-formula-help-copy] svg {
@@ -18613,7 +18613,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 }
 
 [data-blok-database-chart-legend-entry]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-chart-legend-entry][aria-pressed="false"] {
@@ -18735,7 +18735,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 }
 
 [data-blok-database-drilldown-close]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 :where(:root:not([data-blok-modality="pointer"])) :where([data-blok-focus-mark]):focus-visible:not(:not([data-blok-database-drilldown-close])),
@@ -18828,7 +18828,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 [data-blok-database-group-modal-search]:hover,
 [data-blok-database-group-modal-more]:hover,
 [data-blok-database-group-modal-more][aria-expanded="true"] {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /* research/36 §8.2's small × tokens: Notion's 0.06 / 0.16 fills, and the 3:1 step of its 142,139,134 glyph. */
@@ -19122,7 +19122,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 
 [data-blok-database-feed-react]:hover,
 [data-blok-database-feed-more-actions]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /* notion-motion.md Round 72 §5: Notion's "More actions" glyph is 16; React's stays 20. */
@@ -19215,7 +19215,7 @@ button[data-blok-database-feed-reaction],
 
 button[data-blok-database-feed-reaction]:hover,
 [data-blok-database-feed-add-reaction]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-feed-add-reaction] > svg {
@@ -19310,7 +19310,7 @@ button[data-blok-database-feed-reaction]:hover,
 }
 
 [data-blok-database-feed-comments-summary]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 :where(:root:not([data-blok-modality="pointer"])) :where([data-blok-focus-mark]):focus-visible:not(:not([data-blok-database-feed-comments-summary])) {
@@ -19460,7 +19460,7 @@ button[data-blok-database-feed-reaction]:hover,
 }
 
 [data-blok-database-feed-more]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /* findings-creation N20: the empty feed's ringed "+ New page" tile, 692x38. Notion's label ink fails AA; secondary ink passes. */
@@ -19484,7 +19484,7 @@ button[data-blok-database-feed-reaction]:hover,
 }
 
 [data-blok-database-feed-new]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-feed-new] > span {
@@ -19532,11 +19532,11 @@ button[data-blok-database-feed-reaction]:hover,
 }
 
 [data-blok-database-button]:hover:not(:disabled) {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-button]:active:not(:disabled) {
-  background-color: rgb(from var(--blok-fill-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult))));
+  background-color: rgb(from var(--blok-fill-row-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult))));
 }
 
 /* notion-spec-2 §19.19, §21.7: on a gallery or board card the button keeps the table's size, in a 32px row. */
@@ -19702,7 +19702,7 @@ button[data-blok-database-feed-reaction]:hover,
 }
 
 [data-blok-database-template-repeat]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-template-repeat-chevron] {
@@ -19752,7 +19752,7 @@ button[data-blok-database-feed-reaction]:hover,
 
 [data-blok-database-template-cadence-save]:hover,
 [data-blok-database-template-cadence-days] button:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-template-cadence-value] {
@@ -19892,7 +19892,7 @@ button[data-blok-database-feed-reaction]:hover,
 }
 
 [data-blok-database-subitem-toggle]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-subitem-toggle][data-empty] {
@@ -20192,7 +20192,7 @@ button[data-blok-database-feed-reaction]:hover,
 }
 
 [data-blok-database-source-picker] > button:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /* research 20 §2b: "↗ <source name>", a link that keeps the title's look. */
@@ -20542,7 +20542,7 @@ button[data-blok-database-feed-reaction]:hover,
 }
 
 [data-blok-database-form-insert]:hover > [data-blok-database-form-insert-box] {
-  background: rgb(from var(--blok-fill-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
+  background: rgb(from var(--blok-fill-row-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
 }
 
 [data-blok-database-form-insert-box] svg {
@@ -20586,7 +20586,7 @@ button[data-blok-database-feed-reaction]:hover,
 }
 
 [data-blok-database-form-add]:hover {
-  background: rgb(from var(--blok-fill-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
+  background: rgb(from var(--blok-fill-row-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
 }
 
 [data-blok-database-form-add] svg {
@@ -20711,7 +20711,7 @@ button[data-blok-database-feed-reaction]:hover,
 }
 
 [data-blok-database-form-question-menu]:hover {
-  background: var(--blok-fill-hover-overlay);
+  background: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-form-question-menu] svg {
@@ -20897,7 +20897,7 @@ button[data-blok-database-feed-reaction]:hover,
 }
 
 [data-blok-database-form-add-option]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /* Round 88: Notion's plus fills a 12.8 slot with 12.8 of ink. Blok's inks two thirds of its box, so it draws at 20 and its sides tuck in. */
@@ -20972,7 +20972,7 @@ button[data-blok-database-feed-reaction]:hover,
 }
 
 :is([data-blok-database-form-option], [data-blok-database-form-checkbox-row]):hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 :is([data-blok-database-form-option-handle], [data-blok-database-form-option-delete]) {
@@ -21130,7 +21130,7 @@ button[data-blok-database-feed-reaction]:hover,
 }
 
 [data-blok-database-form-access] > button:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /* The respondent's "Submitting response anonymously" pill (research/23 §6, 96-form-respondent.png): 14px/21px, 6px radius. */
@@ -21198,7 +21198,7 @@ button[data-blok-database-feed-reaction]:hover,
 }
 
 [data-blok-database-form-share-copy]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-form-share-copy] svg {
@@ -21239,7 +21239,7 @@ button[data-blok-database-feed-reaction]:hover,
 }
 
 [data-blok-database-form-response-action="email"]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /* The block sets the canvas height inline: the view's Height, 300 to 800px (research/20 §1f). */
@@ -21379,7 +21379,7 @@ button[data-blok-database-feed-reaction]:hover,
 
 [data-blok-database-map-add-pin]:hover,
 [data-blok-database-map-add-pin][data-active] {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-map-add-pin] svg {
@@ -21450,7 +21450,7 @@ button[data-blok-database-feed-reaction]:hover,
 }
 
 [data-blok-database-map-no-place-row]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-map-add-pin],
@@ -21535,7 +21535,7 @@ button[data-blok-database-feed-reaction]:hover,
 [data-blok-database-place-result]:hover,
 [data-blok-database-place-current][data-active],
 [data-blok-database-place-result][data-active] {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 :where(:root:not([data-blok-modality="pointer"])) :where([data-blok-focus-mark]):focus-visible:not(:not([data-blok-database-place-current])),
@@ -21607,7 +21607,7 @@ button[data-blok-database-feed-reaction]:hover,
 }
 
 [data-blok-database-place-view] [data-blok-database-place-clear]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-place-view] [data-blok-database-place-clear] svg {
@@ -21766,7 +21766,7 @@ button[data-blok-database-feed-reaction]:hover,
 
 [data-blok-database-dashboard-widget-menu]:hover,
 [data-blok-database-dashboard-add-widget]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-database-dashboard-add-widget] {

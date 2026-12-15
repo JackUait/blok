@@ -45,7 +45,7 @@ const toVisiblePage = (value: unknown): PickerPage | null => {
 const COLLAPSED_ROWS = 6;
 
 /** Only the active row is filled: the pointer moves it, so a hover fill would shade a second row. */
-const ROW_FILL_CLASSES = 'mt-px first:mt-0 cursor-pointer rounded-(--blok-radius-inner,var(--blok-radius-control)) aria-selected:bg-fill-hover-overlay';
+const ROW_FILL_CLASSES = 'mt-px first:mt-0 cursor-pointer rounded-(--blok-radius-inner,var(--blok-radius-control)) aria-selected:bg-fill-row-hover-overlay';
 const ROW_CLASSES = `${ROW_FILL_CLASSES} flex items-start gap-2 px-2 py-1 text-sm text-text`;
 
 /** Stands in for the query while a label template is split around it. */

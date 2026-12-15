@@ -66,7 +66,7 @@
 }
 
 [data-blok-toc] [data-blok-toc-link]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /* The link sets a variable, not `:hover > span` (hover-ancestor-feature-law.test.ts). */

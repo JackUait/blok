@@ -581,7 +581,7 @@
 }
 
 [data-blok-table-fullscreen-size]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
   color: var(--blok-text-soft);
 }
 
@@ -655,7 +655,7 @@
   touch-action: manipulation;
 
   &:hover:not(:disabled) {
-    background-color: var(--blok-fill-hover-overlay);
+    background-color: var(--blok-fill-row-hover-overlay);
   }
 
   &:disabled {
@@ -670,7 +670,7 @@
 }
 
 [data-blok-table-fullscreen-step]:active:not(:disabled) {
-  background-color: rgb(from var(--blok-fill-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
+  background-color: rgb(from var(--blok-fill-row-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
 }
 
 [data-blok-table-fullscreen-stepper] input {
@@ -728,7 +728,7 @@
   cursor: pointer;
 
   &:hover {
-    background-color: var(--blok-fill-hover-overlay);
+    background-color: var(--blok-fill-row-hover-overlay);
     color: var(--blok-text);
   }
 
@@ -816,7 +816,7 @@
 }
 
 [data-blok-table-fullscreen-toggle]:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-table-fullscreen-toggle][data-blok-table-fullscreen-near],

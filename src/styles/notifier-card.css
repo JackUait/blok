@@ -786,5 +786,5 @@
 }
 
 [data-blok-toast='compact'] [data-blok-toast-part='action']:hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }

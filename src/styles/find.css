@@ -347,7 +347,7 @@
 }
 
 [data-blok-find-icon-button]:hover:not(:disabled) {
-  background: var(--blok-fill-hover-overlay);
+  background: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-find-icon-button]:active:not(:disabled) {
@@ -499,7 +499,7 @@
 }
 
 [data-blok-find-text-button]:hover:not(:disabled) {
-  background: var(--blok-fill-hover-overlay);
+  background: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-find-text-button]:active:not(:disabled) {

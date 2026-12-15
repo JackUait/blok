@@ -219,8 +219,8 @@
   cursor: pointer;
   transition: background 80ms ease, color 80ms ease;
 }
-[data-blok-tool="image"] .blok-image-toolbar button:hover { background: var(--blok-fill-hover-overlay); color: var(--blok-icon); }
-[data-blok-tool="image"] .blok-image-toolbar button.is-danger:hover { background: var(--blok-fill-hover-overlay); color: var(--blok-red-icon-accent); }
+[data-blok-tool="image"] .blok-image-toolbar button:hover { background: var(--blok-fill-row-hover-overlay); color: var(--blok-icon); }
+[data-blok-tool="image"] .blok-image-toolbar button.is-danger:hover { background: var(--blok-fill-row-hover-overlay); color: var(--blok-red-icon-accent); }
 [data-blok-tool="image"] .blok-image-toolbar button svg {
   width: 16px;
   height: 16px;
@@ -322,7 +322,7 @@
    main.css so direct readFileSync audits find them. Hover/active/child
    variants remain here. */
 .blok-image-lightbox__btn:hover {
-  background: var(--blok-fill-hover-overlay);
+  background: var(--blok-fill-row-hover-overlay);
   color: var(--blok-icon);
 }
 .blok-image-lightbox__btn:active {
@@ -452,7 +452,7 @@
 }
 
 .blok-image-uploading__cancel:hover {
-  background: var(--blok-fill-hover-overlay);
+  background: var(--blok-fill-row-hover-overlay);
   color: var(--blok-icon);
 }
 :where(:root:not([data-blok-modality="pointer"])) :where([data-blok-focus-mark]):focus-visible:not(:not(.blok-image-uploading__cancel)) {
@@ -662,7 +662,7 @@
   transition: background var(--blok-duration-base) ease, color var(--blok-duration-base) ease;
 }
 .blok-image-error__dismiss:hover {
-  background: var(--blok-fill-hover-overlay);
+  background: var(--blok-fill-row-hover-overlay);
   color: var(--blok-icon);
 }
 

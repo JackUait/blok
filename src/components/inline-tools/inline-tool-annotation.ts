@@ -365,7 +365,7 @@ export class AnnotationInlineTool implements InlineTool {
     actions.className = 'shrink-0 flex items-center gap-0.5 -my-[5px] -mr-1.5';
 
     const button = 'shrink-0 inline-flex items-center justify-center size-7 p-0 m-0 rounded-full border-0 font-[inherit] text-[13px] font-medium cursor-pointer outline-hidden';
-    const quiet = 'bg-transparent text-icon-soft can-hover:hover:bg-fill-hover-overlay can-hover:hover:text-icon focus-visible:bg-fill-hover-overlay';
+    const quiet = 'bg-transparent text-icon-soft can-hover:hover:bg-fill-row-hover-overlay can-hover:hover:text-icon focus-visible:bg-fill-hover-overlay';
     // Focus stays in the field, so the popover and the saved selection survive the click.
     const keepFocus = (event: Event): void => event.preventDefault();
 

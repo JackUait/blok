@@ -137,7 +137,7 @@ export const FILENAME_SLOT_STYLES = [
 export const BREADCRUMB_STYLES = 'flex flex-1 min-w-0 items-center justify-end gap-1 pb-1.5 font-mono text-xs text-text-soft whitespace-nowrap overflow-hidden select-none';
 export const BREADCRUMB_PART_STYLES = 'min-w-0 truncate last:text-text last:shrink-0';
 export const BREADCRUMB_SEPARATOR_STYLES = 'shrink-0 opacity-50';
-export const LANGUAGE_BUTTON_STYLES = 'inline-flex min-w-0 items-center gap-1.5 px-1.5 py-0.5 rounded-(--blok-radius-inner,var(--blok-radius-control)) cursor-pointer bg-transparent border-0 text-xs text-text-soft font-medium transition-colors can-hover:hover:bg-fill-hover-overlay select-none';
+export const LANGUAGE_BUTTON_STYLES = 'inline-flex min-w-0 items-center gap-1.5 px-1.5 py-0.5 rounded-(--blok-radius-inner,var(--blok-radius-control)) cursor-pointer bg-transparent border-0 text-xs text-text-soft font-medium transition-colors can-hover:hover:bg-fill-row-hover-overlay select-none';
 /** Read-only has no picker to open — the language label is plain, unfocusable text there. */
 export const LANGUAGE_LABEL_STYLES = 'inline-flex min-w-0 items-center gap-1.5 px-1.5 py-0.5 bg-transparent border-0 text-xs text-text-soft font-medium';
 export const LANGUAGE_DOT_STYLES = 'size-2 shrink-0 rounded-full shadow-[inset_0_0_0_1px_rgba(0,0,0,0.12)]';
@@ -145,7 +145,7 @@ export const LANGUAGE_DOT_STYLES = 'size-2 shrink-0 rounded-full shadow-[inset_0
 const FILENAME_TEXT_STYLES = 'min-w-0 max-w-64 truncate px-1.5 py-0.5 font-mono text-xs text-text';
 export const FILENAME_BUTTON_STYLES = [
   FILENAME_TEXT_STYLES,
-  'text-start select-none rounded-(--blok-radius-control-sm) cursor-text bg-transparent border-0 transition-colors can-hover:hover:bg-fill-hover-overlay',
+  'text-start select-none rounded-(--blok-radius-control-sm) cursor-text bg-transparent border-0 transition-colors can-hover:hover:bg-fill-row-hover-overlay',
   'data-[empty=true]:text-text-off-overlay',
 ].join(' ');
 export const FILENAME_LABEL_STYLES = FILENAME_TEXT_STYLES;
@@ -156,8 +156,8 @@ export const FILENAME_INPUT_STYLES = [
 /** Same reveal as the filename slot, including while the language picker is open. */
 export const HEADER_CONTROLS_STYLES = 'ms-auto pb-0.5 flex shrink-0 items-center gap-1 opacity-0 group-hover/code:opacity-100 group-focus-within/code:opacity-100 group-has-[[aria-expanded=true]]/code:opacity-100 transition-opacity';
 /** `h-*`/`min-w-*` keep every header button the same square size. */
-export const HEADER_BUTTON_STYLES = 'select-none gap-1 px-1.5 h-7 min-w-7 text-xs font-medium rounded-(--blok-radius-inner,var(--blok-radius-control)) cursor-pointer bg-transparent border-0 text-text-soft transition-colors can-hover:hover:bg-fill-hover-overlay flex items-center justify-center';
-export const HEADER_BUTTON_MATCHED_STYLES = 'select-none gap-1 px-2 h-8.5 min-w-8.5 text-xs font-medium rounded-(--blok-radius-inner,var(--blok-radius-control)) cursor-pointer bg-transparent border-0 text-text-soft transition-colors can-hover:hover:bg-fill-hover-overlay flex items-center justify-center';
+export const HEADER_BUTTON_STYLES = 'select-none gap-1 px-1.5 h-7 min-w-7 text-xs font-medium rounded-(--blok-radius-inner,var(--blok-radius-control)) cursor-pointer bg-transparent border-0 text-text-soft transition-colors can-hover:hover:bg-fill-row-hover-overlay flex items-center justify-center';
+export const HEADER_BUTTON_MATCHED_STYLES = 'select-none gap-1 px-2 h-8.5 min-w-8.5 text-xs font-medium rounded-(--blok-radius-inner,var(--blok-radius-control)) cursor-pointer bg-transparent border-0 text-text-soft transition-colors can-hover:hover:bg-fill-row-hover-overlay flex items-center justify-center';
 /**
  * Static classes live in `src/shared/tool-classes/code.ts`. `outline-hidden` and
  * `caret-text` stay here — a static render has no focus ring and no

@@ -351,7 +351,7 @@
 .blok-darkroom__markup-shape:not([aria-checked="true"]):hover,
 .blok-darkroom__markup-size:not([aria-checked="true"]):hover,
 .blok-darkroom__markup-style:not([aria-checked="true"]):hover,
-.blok-darkroom__markup-btn:not([aria-pressed="true"]):hover { background: var(--blok-fill-hover-overlay); }
+.blok-darkroom__markup-btn:not([aria-pressed="true"]):hover { background: var(--blok-fill-row-hover-overlay); }
 
 .blok-darkroom__markup-tool:active,
 .blok-darkroom__markup-size:active,

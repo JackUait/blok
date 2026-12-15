@@ -79,7 +79,7 @@
 [data-blok-page-icon] img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
 [data-blok-page-icon]:disabled { color: inherit; cursor: default; }
 [data-blok-page-icon]:hover:not(:disabled),
-[data-blok-page-icon][aria-expanded="true"] { background: var(--blok-fill-hover-overlay); }
+[data-blok-page-icon][aria-expanded="true"] { background: var(--blok-fill-row-hover-overlay); }
 
 [data-blok-page-add-icon],
 [data-blok-page-add-cover],
@@ -121,7 +121,7 @@
 }
 [data-blok-page-add-icon]:hover,
 [data-blok-page-add-cover]:hover,
-[data-blok-page-header-action]:hover { background: var(--blok-fill-hover-overlay); color: var(--blok-text); }
+[data-blok-page-header-action]:hover { background: var(--blok-fill-row-hover-overlay); color: var(--blok-text); }
 @media (hover: none) { :is([data-blok-page-add-icon], [data-blok-page-add-cover], [data-blok-page-header-action]) { opacity: 1; } }
 
 /* No letter-spacing: preflight forces `letter-spacing: inherit !important`
@@ -240,7 +240,7 @@
   block-size: var(--blok-space-4);
   background: var(--blok-line-soft);
 }
-[data-blok-page-cover-controls] > button:hover { background: var(--blok-fill-hover-overlay); }
+[data-blok-page-cover-controls] > button:hover { background: var(--blok-fill-row-hover-overlay); }
 [data-blok-page-cover-hint] {
   position: absolute;
   inset-block-start: 50%;

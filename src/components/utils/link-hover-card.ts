@@ -70,7 +70,7 @@ const ACTION_BUTTON_BASE = twJoin(
   'appearance-none border-0 bg-transparent m-0 p-0 box-border font-[inherit] cursor-pointer',
   'inline-flex items-center justify-center h-6 rounded-(--blok-radius-inner,var(--blok-radius-control)) select-none',
   'text-text transition-colors',
-  'can-hover:hover:bg-fill-hover-overlay can-hover:hover:text-text'
+  'can-hover:hover:bg-fill-row-hover-overlay can-hover:hover:text-text'
 );
 
 interface LinkHoverCardLabels {

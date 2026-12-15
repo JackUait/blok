@@ -447,7 +447,7 @@
   transition: background var(--blok-duration-base) ease, color var(--blok-duration-base) ease, transform var(--blok-duration-base) ease;
 }
 [data-blok-tool="audio"] .blok-audio-controls button[data-role]:hover {
-  background: var(--blok-fill-hover-overlay);
+  background: var(--blok-fill-row-hover-overlay);
   color: var(--blok-icon);
 }
 [data-blok-tool="audio"] .blok-audio-controls button[data-role]:active {
@@ -653,7 +653,7 @@
   transition: background 120ms ease, transform 120ms ease, opacity 160ms ease;
 }
 [data-blok-tool="audio"] .blok-audio-controls__speed-step svg { width: 20px; height: 20px; }
-[data-blok-tool="audio"] .blok-audio-controls__speed-step:hover { background: rgb(from var(--blok-fill-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult)))); }
+[data-blok-tool="audio"] .blok-audio-controls__speed-step:hover { background: rgb(from var(--blok-fill-row-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult)))); }
 [data-blok-tool="audio"] .blok-audio-controls__speed-step:active { transform: scale(0.92); }
 [data-blok-tool="audio"] .blok-audio-controls__speed-step:disabled {
   opacity: 0.35;
@@ -693,7 +693,7 @@
 }
 [data-blok-tool="audio"] .blok-audio-controls__speed-readout[role="button"]:hover,
 [data-blok-tool="audio"] .blok-audio-controls__speed-entry {
-  background: var(--blok-fill-hover-overlay);
+  background: var(--blok-fill-row-hover-overlay);
 }
 :where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="audio"] :where([data-blok-focus-mark]):focus-visible:not(:not(.blok-audio-controls__speed-readout[role="button"])) {
   outline: none;
@@ -896,7 +896,7 @@
   transition: background 140ms ease, color 140ms ease, transform 160ms cubic-bezier(0.3, 1.35, 0.5, 1), opacity 160ms ease;
 }
 [data-blok-tool="audio"] .blok-audio-controls__speed-preset:hover {
-  background: var(--blok-fill-hover-overlay);
+  background: var(--blok-fill-row-hover-overlay);
   color: var(--blok-text);
 }
 [data-blok-tool="audio"] .blok-audio-controls__speed-preset:active { transform: translateX(-50%) scale(0.92); }

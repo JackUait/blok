@@ -599,7 +599,7 @@
   cursor: pointer;
   transition: background 120ms ease, transform 120ms ease;
 }
-[data-blok-tool="video"] .blok-video-controls__btn:hover { background: var(--blok-fill-hover-overlay); }
+[data-blok-tool="video"] .blok-video-controls__btn:hover { background: var(--blok-fill-row-hover-overlay); }
 [data-blok-tool="video"] .blok-video-controls__btn:active { transform: scale(0.92); }
 [data-blok-tool="video"] .blok-video-controls__btn svg { width: 20px; height: 20px; }
 
@@ -843,14 +843,14 @@
   cursor: pointer;
   transition: background 120ms ease, transform 120ms ease;
 }
-[data-blok-tool="video"] .blok-video-controls__menu-row:hover { background: var(--blok-fill-hover-overlay); }
+[data-blok-tool="video"] .blok-video-controls__menu-row:hover { background: var(--blok-fill-row-hover-overlay); }
 [data-blok-tool="video"] .blok-video-controls__menu-row:hover .blok-video-controls__menu-icon {
   color: var(--blok-icon);
 }
 [data-blok-tool="video"] .blok-video-controls__menu-row:active { transform: scale(0.985); }
 :where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="video"] :where([data-blok-focus-mark]):focus-visible:not(:not(.blok-video-controls__menu-row)) {
   outline: none;
-  background: var(--blok-fill-hover-overlay);
+  background: var(--blok-fill-row-hover-overlay);
   box-shadow: inset 0 0 0 1.5px var(--blok-blue-line-focus);
 }
 [data-blok-tool="video"] .blok-video-controls__menu-icon {
@@ -1040,7 +1040,7 @@
   transition: background 140ms ease, color 140ms ease, transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 160ms ease;
 }
 [data-blok-tool="video"] .blok-video-controls__speed-preset:hover {
-  background: var(--blok-fill-hover-overlay);
+  background: var(--blok-fill-row-hover-overlay);
   color: var(--blok-text);
 }
 [data-blok-tool="video"] .blok-video-controls__speed-preset:active { transform: translateX(-50%) scale(0.92); }
@@ -1408,10 +1408,10 @@
   cursor: pointer;
 }
 [data-blok-tool="video"] .blok-video-controls__ctx-item + .blok-video-controls__ctx-item { margin-top: var(--blok-menu-row-gap); }
-[data-blok-tool="video"] .blok-video-controls__ctx-item:hover { background: var(--blok-fill-hover-overlay); }
+[data-blok-tool="video"] .blok-video-controls__ctx-item:hover { background: var(--blok-fill-row-hover-overlay); }
 :where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="video"] :where([data-blok-focus-mark]):focus-visible:not(:not(.blok-video-controls__ctx-item)) {
   outline: none;
-  background: var(--blok-fill-hover-overlay);
+  background: var(--blok-fill-row-hover-overlay);
   box-shadow: inset 0 0 0 2px var(--blok-blue-line-focus);
 }
 [data-blok-tool="video"] .blok-video-controls__ctx-icon,
@@ -1649,7 +1649,7 @@
   z-index: 1;
 }
 [data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__btn[data-action="play-toggle"]:hover {
-  background: var(--blok-fill-hover-overlay);
+  background: var(--blok-fill-row-hover-overlay);
 }
 /* a drag that starts on the time still scrubs */
 [data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__time {
@@ -1699,7 +1699,7 @@
 [data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__btn[data-action="fullscreen"]:hover,
 [data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__btn[data-action="mute-toggle"]:hover,
 [data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__btn[data-action="gear"]:hover {
-  background: var(--blok-fill-hover-overlay);
+  background: var(--blok-fill-row-hover-overlay);
 }
 [data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__btn[data-action="fullscreen"] svg,
 [data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__btn[data-action="mute-toggle"] svg,
@@ -1833,7 +1833,7 @@
   transition: background 120ms ease, transform 120ms ease;
 }
 [data-blok-tool="video"] .blok-video-inner[data-tier="tiny"] .blok-video-controls__tile { height: 24px; }
-[data-blok-tool="video"] .blok-video-controls__tile:hover { background: var(--blok-fill-hover-overlay); }
+[data-blok-tool="video"] .blok-video-controls__tile:hover { background: var(--blok-fill-row-hover-overlay); }
 [data-blok-tool="video"] .blok-video-controls__tile:active { transform: scale(0.94); }
 [data-blok-tool="video"] .blok-video-controls__tile svg { display: block; width: 16px; height: 16px; }
 /* On: the neutral fill. Never a colour. */

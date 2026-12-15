@@ -30,7 +30,7 @@
 
 /* Notion: an unchecked box takes the row hover fill; a checked one does not change. */
 [data-blok-interface] [data-list-style="checklist"] input[type="checkbox"]:not(:disabled):not(:checked):hover {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-interface] [data-list-style="checklist"] input[type="checkbox"]:disabled:not(:checked) {

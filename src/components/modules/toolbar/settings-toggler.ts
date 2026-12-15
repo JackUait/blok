@@ -128,7 +128,7 @@ export class SettingsTogglerHandler {
         'transition-[background] duration-[20ms] ease-[ease-in]',
         // The 20px drawing hangs 1px past each side of the 18px handle, as in Notion.
         '[&_svg]:h-5 [&_svg]:w-5 [&_svg]:shrink-0',
-        'can-hover:hover:bg-(--blok-fill-hover-overlay)',
+        'can-hover:hover:bg-(--blok-fill-row-hover-overlay)',
         // Hide when the toolbox popover is open
         'group-data-[blok-toolbox-opened=true]:hidden',
         // Stay visible while the block settings popover is open — the menu

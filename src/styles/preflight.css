@@ -176,7 +176,7 @@
   }
 
   :where([data-blok-interface]) span[data-blok-annotation]:hover {
-    background-color: var(--blok-fill-hover-overlay);
+    background-color: var(--blok-fill-row-hover-overlay);
     text-decoration-style: solid;
     text-decoration-color: var(--blok-text);
   }

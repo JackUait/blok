@@ -278,7 +278,7 @@
   }
 
   [data-blok-tabs-pill]:not([aria-selected="true"], [data-renaming]):hover::before {
-    background-color: var(--blok-fill-hover-overlay);
+    background-color: var(--blok-fill-row-hover-overlay);
   }
 }
 
@@ -389,7 +389,7 @@
 
 @media (hover: hover) {
   [data-blok-tabs-add]:hover {
-    background-color: var(--blok-fill-hover-overlay);
+    background-color: var(--blok-fill-row-hover-overlay);
     color: var(--blok-icon);
   }
 
@@ -448,7 +448,7 @@
 
 @media (hover: hover) {
   [data-blok-tab-empty]:hover {
-    background-color: var(--blok-fill-hover-overlay);
+    background-color: var(--blok-fill-row-hover-overlay);
   }
 }
 

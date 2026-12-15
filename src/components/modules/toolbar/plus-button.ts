@@ -125,7 +125,7 @@ export class PlusButtonHandler {
         'transition-[background] duration-[20ms] ease-[ease-in]',
         'shrink-0',
         '[&_svg]:h-5 [&_svg]:w-5',
-        'can-hover:hover:bg-(--blok-fill-hover-overlay)',
+        'can-hover:hover:bg-(--blok-fill-row-hover-overlay)',
         // Hide when the toolbox popover is open
         'group-data-[blok-toolbox-opened=true]:hidden',
         // Hide when block settings popover is open

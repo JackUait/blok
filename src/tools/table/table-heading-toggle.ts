@@ -18,10 +18,10 @@ const TOGGLE_ROW_CLASSES = [
   'text-text',
   'mb-px',
   'cursor-pointer',
-  'can-hover:hover:bg-fill-hover-overlay',
+  'can-hover:hover:bg-fill-row-hover-overlay',
   // Now a real focus stop in the popover's Flipper, so it needs the same
   // keyboard highlight every other popover item carries.
-  'data-[blok-focused="true"]:bg-fill-hover-overlay',
+  'data-[blok-focused="true"]:bg-fill-row-hover-overlay',
 ];
 
 /**

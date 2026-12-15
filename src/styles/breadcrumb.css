@@ -72,7 +72,7 @@
 [data-blok-crumb]:hover,
 [data-blok-crumb-more]:hover,
 [data-blok-crumb-more][aria-expanded='true'] {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 [data-blok-crumb]:focus-visible,
@@ -228,7 +228,7 @@
 [data-blok-page-menu-row][data-open],
 [data-blok-page-menu-more]:hover,
 [data-blok-page-menu-more]:focus-visible {
-  background-color: var(--blok-fill-hover-overlay);
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /* The page being shown: a neutral plate, never blue (CLAUDE.md "No blue selected states"). */

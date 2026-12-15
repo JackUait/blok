@@ -54,7 +54,7 @@
 }
 [data-blok-tool="file"] .blok-file-card:hover {
   border-color: var(--blok-line-strong);
-  background: var(--blok-fill-hover-overlay);
+  background: var(--blok-fill-row-hover-overlay);
 }
 
 /* neutral file-type tile — Notion reads the document glyph in greys */
@@ -171,7 +171,7 @@
 }
 [data-blok-tool="file"] .blok-file-download:hover {
   color: var(--blok-icon);
-  background: var(--blok-fill-hover-overlay);
+  background: var(--blok-fill-row-hover-overlay);
   transform: translateY(-50%) scale(1.04);
 }
 [data-blok-tool="file"] .blok-file-download:active {
@@ -1172,7 +1172,7 @@
 .blok-file-preview-save:hover,
 .blok-file-preview-icon-button:hover,
 .blok-file-preview-close:hover {
-  background: var(--blok-fill-hover-overlay);
+  background: var(--blok-fill-row-hover-overlay);
   color: var(--blok-icon);
 }
 
@@ -1242,7 +1242,7 @@
     color var(--blok-duration-base) var(--blok-ease-standard);
 }
 .blok-file-preview-bar-button:hover {
-  background: var(--blok-fill-hover-overlay);
+  background: var(--blok-fill-row-hover-overlay);
   color: var(--blok-text);
 }
 .blok-file-preview-bar-button[aria-pressed="true"] {
@@ -1612,7 +1612,7 @@
   user-select: none;
 }
 .blok-file-preview-log-line:hover {
-  background: var(--blok-fill-hover-overlay);
+  background: var(--blok-fill-row-hover-overlay);
 }
 .blok-file-preview-log-line [data-part="time"],
 .blok-file-preview-log-line [data-part="key"] {
@@ -2350,7 +2350,7 @@
 }
 
 .blok-file-preview-pdf-thumb:hover {
-  background: var(--blok-fill-hover-overlay);
+  background: var(--blok-fill-row-hover-overlay);
 }
 
 .blok-file-preview-pdf-thumb-canvas {
@@ -2569,7 +2569,7 @@
   cursor: pointer;
 }
 .blok-file-preview-thumb:hover {
-  background: var(--blok-fill-hover-overlay);
+  background: var(--blok-fill-row-hover-overlay);
 }
 .blok-file-preview-thumb > div {
   border-radius: var(--blok-radius-control-lg);

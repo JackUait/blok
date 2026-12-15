@@ -97,7 +97,7 @@
 
 .blok-darkroom__btn--icon svg { display: block; width: 20px; height: 20px; }
 
-.blok-darkroom__btn--ghost:hover { color: var(--blok-text); background: var(--blok-fill-hover-overlay); }
+.blok-darkroom__btn--ghost:hover { color: var(--blok-text); background: var(--blok-fill-row-hover-overlay); }
 .blok-darkroom__btn[aria-pressed="true"] { background: var(--blok-line-overlay); }
 
 .blok-darkroom__btn--primary {
@@ -353,7 +353,7 @@
 
 .blok-darkroom__shape-glyph { display: block; color: var(--blok-icon); }
 .blok-darkroom__shape-glyph svg { display: block; }
-.blok-darkroom__shape:hover { background: var(--blok-fill-hover-overlay); color: var(--blok-text); }
+.blok-darkroom__shape:hover { background: var(--blok-fill-row-hover-overlay); color: var(--blok-text); }
 
 .blok-darkroom__shape[data-active="true"] {
   background: var(--blok-line-overlay);
@@ -716,7 +716,7 @@
   border-radius: min(var(--blok-radius-control), var(--blok-radius-inner, var(--blok-radius-control)));
 }
 
-.blok-darkroom__tab:hover { background: var(--blok-fill-hover-overlay); color: var(--blok-text); }
+.blok-darkroom__tab:hover { background: var(--blok-fill-row-hover-overlay); color: var(--blok-text); }
 
 .blok-darkroom__tab[data-active="true"] {
   background: var(--blok-line-overlay);
@@ -763,7 +763,7 @@
   white-space: nowrap;
 }
 
-.blok-darkroom__filter:hover { background: var(--blok-fill-hover-overlay); color: var(--blok-text); }
+.blok-darkroom__filter:hover { background: var(--blok-fill-row-hover-overlay); color: var(--blok-text); }
 
 .blok-darkroom__filter[data-active="true"] {
   background: var(--blok-line-overlay);

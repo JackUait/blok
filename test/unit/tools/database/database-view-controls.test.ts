@@ -969,6 +969,34 @@ describe('DatabaseViewControls', () => {
     expect(q('database-filter-popover')).not.toBeNull();
   });
 
+  // Notion (dnd lab, db-filter-bar-pill-reorder): a filter pill drags sideways; the others slide, and the drop is personal.
+  it('reorders filter pills by dragging one sideways', () => {
+    const { controls, saved } = setup();
+
+    saved.view = { ...saved.view, filters: [{ id: 'f1', propertyId: 'title', operator: 'contains', value: 'a' }, { id: 'f2', propertyId: 'num', operator: 'greater_than', value: 5 }] };
+    controls.refresh();
+    const pill = (id: string): HTMLElement => {
+      const el = q(`database-filter-pill-${id}`);
+
+      if (el === null) throw new Error(`no pill ${id}`);
+
+      return el;
+    };
+
+    vi.spyOn(pill('f1'), 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 156, 28));
+    vi.spyOn(pill('f2'), 'getBoundingClientRect').mockReturnValue(new DOMRect(162, 0, 156, 28));
+    pill('f1').dispatchEvent(new PointerEvent('pointerdown', { clientX: 78, clientY: 14, button: 0, bubbles: true, cancelable: true }));
+    document.dispatchEvent(new PointerEvent('pointermove', { clientX: 84, clientY: 14 }));
+    expect(pill('f1').style.transform).toBe('');
+    document.dispatchEvent(new PointerEvent('pointermove', { clientX: 170, clientY: 14 }));
+    expect(pill('f1').style.transform).toBe('translateX(92px)');
+    expect(pill('f2').style.transform).toBe('translateX(-162px)');
+    document.dispatchEvent(new PointerEvent('pointerup', { clientX: 170, clientY: 14 }));
+
+    expect(controls.effective(saved.view).filters.map((f) => f.id)).toEqual(['f2', 'f1']);
+    expect(saved.view.filters.map((f) => f.id)).toEqual(['f1', 'f2']);
+  });
+
   it('keeps a filter personal until Save for everyone', () => {
     const { controls, host, saved } = setup();
     const anchor = document.createElement('button');

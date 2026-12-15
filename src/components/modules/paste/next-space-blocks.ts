@@ -78,6 +78,12 @@ export function parseNextSpaceBlocks(json: string): NextSpaceParsedBlock[] | nul
     return null;
   }
 
+  const cells = parseCellRecords(parsed as Record<string, unknown>);
+
+  if (cells !== null) {
+    return cells;
+  }
+
   const envelope = decodeEnvelope(parsed as Record<string, unknown>);
 
   if (envelope === null) {
@@ -168,6 +174,39 @@ function refUuid(node: NextSpaceNode): string {
   const ref = node.data?.ref;
 
   return isPlainObject(ref) && typeof ref.uuid === 'string' ? ref.uuid : '';
+}
+
+/**
+ * A copy of table cells (`text/next-space-cells`: `{ records: [{ cells: [segments, …] }] }`).
+ * One cell is its text as a paragraph; more become a table without headings.
+ * `null` when the payload is not this shape.
+ */
+function parseCellRecords(parsed: Record<string, unknown>): NextSpaceParsedBlock[] | null {
+  if (!Array.isArray(parsed.records)) {
+    return null;
+  }
+
+  const rows = parsed.records.filter(isPlainObject).map((record) => (Array.isArray(record.cells) ? (record.cells as unknown[]) : []));
+
+  if (rows.length === 0 || rows.every((row) => row.length === 0)) {
+    return null;
+  }
+
+  if (rows.length === 1 && rows[0].length === 1) {
+    return [{ id: 'cells', tool: 'paragraph', data: { text: segmentsToHtml(rows[0][0]) } }];
+  }
+
+  const width = Math.max(...rows.map((row) => row.length));
+  const cells: NextSpaceParsedBlock[] = [];
+  const content = rows.map((row, r) => Array.from({ length: width }, (_, c) => {
+    const id = `cells:${r}:${c}`;
+
+    cells.push({ id, tool: 'paragraph', data: { text: segmentsToHtml(row[c]) }, parentId: 'cells' });
+
+    return { blocks: [id] };
+  }));
+
+  return [{ id: 'cells', tool: 'table', data: { withHeadings: false, withHeadingColumn: false, content } }, ...cells];
 }
 
 /**

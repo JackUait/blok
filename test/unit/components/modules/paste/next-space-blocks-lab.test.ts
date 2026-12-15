@@ -214,3 +214,23 @@ describe('parseNextSpaceRange', () => {
     expect(parseNextSpaceRange(JSON.stringify({ blocks: [] }))).toBeNull();
   });
 });
+
+describe('parseNextSpaceBlocks: copied table cells', () => {
+  const cells = (...rows: string[][]): string => JSON.stringify({
+    records: rows.map((row) => ({ cells: row.map((text) => [{ type: 0, text, enhancer: text === 'Lead' ? { bold: true } : {} }]) })),
+  });
+
+  it('pastes one copied cell as a paragraph', () => {
+    expect(parseNextSpaceBlocks(cells(['Lead']))).toEqual([{ id: 'cells', tool: 'paragraph', data: { text: '<b>Lead</b>' } }]);
+  });
+
+  it('pastes several copied cells as a table', () => {
+    const out = parseNextSpaceBlocks(cells(['Ann', 'Lead'], ['Bob', 'Dev'])) ?? [];
+
+    expect(out[0]).toEqual({ id: 'cells', tool: 'table', data: { withHeadings: false, withHeadingColumn: false, content: [
+      [{ blocks: ['cells:0:0'] }, { blocks: ['cells:0:1'] }],
+      [{ blocks: ['cells:1:0'] }, { blocks: ['cells:1:1'] }],
+    ] } });
+    expect(out.slice(1).map((block) => block.data.text)).toEqual(['Ann', '<b>Lead</b>', 'Bob', 'Dev']);
+  });
+});

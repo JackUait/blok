@@ -85,7 +85,7 @@ describe('a long title stays one line', () => {
   // notion-motion.md Round 110 §1 #2 (r110-n-titlemore-2views.raw): with two views the ⋯ sits 4 after the title text,
   // and the title still stops at the column end.
   it('with several views a titled database\'s "…" sits 4 after the title text', () => {
-    const trail = 'max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5)))';
+    const trail = 'calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset))';
 
     expect(rule('[data-blok-database-title-row]:not([data-single-view]) > [data-blok-database-title-more]')).toContain(`margin-inline: var(--blok-space-1) ${trail}`);
   });
@@ -339,7 +339,7 @@ describe('full-page database: the toolbar icons show on hover', () => {
 
 // notion-motion.md Round 32 §3 Table and gap 0 (side-by-side-v1 X1): in a page-wide editor Notion's New ends at the text column.
 describe('the toolbar ends at the text column', () => {
-  const trail = 'max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5)))';
+  const trail = 'calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset))';
 
   it('stops the toolbar beside the tabs at the column end', () => {
     expect(rule('[data-blok-database-view-bar] > [data-blok-database-view-toolbar]')).toContain(`margin-inline-end: ${trail}`);
@@ -353,8 +353,8 @@ describe('the toolbar ends at the text column', () => {
 // notion-motion.md Round 35 gap 5 (r35-sort2.raw, .png): in a page-wide editor the bar's line spans x 531-1238 (the column and 8 each side) at y 309, 4 under Blok's,
 // and the "2 sorts" chip sits at (539, 322.2), 13 under the line.
 describe('the sort and filter chip bar keeps to the text column', () => {
-  const lead = 'max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5)))';
-  const trail = 'max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5)))';
+  const lead = 'calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset))';
+  const trail = 'calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset))';
 
   it('stops the line 8px outside the column on both sides', () => {
     expect(rule('[data-blok-database-filter-bar]')).toContain(`margin-inline: max(0px, calc(${lead} - var(--blok-space-2))) max(0px, calc(${trail} - var(--blok-space-2)))`);
@@ -393,7 +393,7 @@ describe('the selection bar on the title row sits at the database top, 8px left 
   it('starts 8px before the title text, with one view or several', () => {
     const body = rule('[data-blok-database-title-row] > [data-blok-database-table-selection-bar], [data-blok-database-title-row] > [data-blok-database-table-selection-bar-leaving]');
 
-    expect(body).toMatch(/inset-inline-start: max\(0px, calc\(\(100% - var\(--blok-content-max-width, var\(--max-width-content\)\)\) \* var\(--_blok-database-lead, 0\.5\) - 8px\)\)/);
+    expect(body).toMatch(/inset-inline-start: max\(0px, calc\(max\(0px, calc\(\(100% - var\(--blok-content-max-width, var\(--max-width-content\)\)\) \* var\(--_blok-database-lead, 0\.5\)\)\) \+ var\(--blok-frame-inset\) - 8px\)\)/);
   });
 });
 
@@ -402,12 +402,12 @@ describe('the selection bar on the tab row starts left of the tabs, as in Notion
   it('starts 8px before the tabs when the titles are hidden', () => {
     const body = rule('[data-blok-database-view-bar] > [data-blok-database-table-selection-bar], [data-blok-database-view-bar] > [data-blok-database-table-selection-bar-leaving]');
 
-    expect(body).toMatch(/inset-inline-start: calc\(max\(0px, \(100% - var\(--blok-content-max-width, var\(--max-width-content\)\)\) \* var\(--_blok-database-lead, 0\.5\)\) - 8px\)/);
+    expect(body).toMatch(/inset-inline-start: calc\(max\(0px, \(100% - var\(--blok-content-max-width, var\(--max-width-content\)\)\) \* var\(--_blok-database-lead, 0\.5\)\) \+ var\(--blok-frame-inset\) - 8px\)/);
   });
 
   it('starts 10px before the tabs on a full-page database', () => {
     const body = rule('[data-blok-database-page] > [data-blok-database-view-bar] > [data-blok-database-table-selection-bar], [data-blok-database-page] > [data-blok-database-view-bar] > [data-blok-database-table-selection-bar-leaving]');
 
-    expect(body).toMatch(/inset-inline-start: calc\(max\(0px, \(100% - var\(--blok-content-max-width, var\(--max-width-content\)\)\) \* var\(--_blok-database-lead, 0\.5\)\) - 10px\)/);
+    expect(body).toMatch(/inset-inline-start: calc\(max\(0px, \(100% - var\(--blok-content-max-width, var\(--max-width-content\)\)\) \* var\(--_blok-database-lead, 0\.5\)\) \+ var\(--blok-frame-inset\) - 10px\)/);
   });
 });

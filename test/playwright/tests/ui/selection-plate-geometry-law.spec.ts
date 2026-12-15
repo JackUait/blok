@@ -89,8 +89,8 @@ const documentBlocks = (): OutputData['blocks'] => {
 /** Wider than the column, so the column takes its own width. */
 const WIDE_HOST = 900;
 
-const mount = async (page: Page, blocks: OutputData['blocks'], { pageLink = false, width = 760 } = {}): Promise<void> => {
-  await page.evaluate(async ({ holder, data, withPageLink, hostWidth }) => {
+const mount = async (page: Page, blocks: OutputData['blocks'], { pageLink = false, width = 760, align = 'left' }: { pageLink?: boolean; width?: number; align?: 'left' | 'center' } = {}): Promise<void> => {
+  await page.evaluate(async ({ holder, data, withPageLink, hostWidth, contentAlign }) => {
     const host = document.createElement('div');
 
     host.id = holder;
@@ -107,11 +107,11 @@ const mount = async (page: Page, blocks: OutputData['blocks'], { pageLink = fals
         'page-link': { class: (await import(toolsUrl) as { PageLink: unknown }).PageLink, config: pageConfig },
       }
       : undefined;
-    const blok = new window.Blok({ holder, data: { blocks: data }, ...(tools === undefined ? {} : { tools }) });
+    const blok = new window.Blok({ holder, data: { blocks: data }, style: { contentAlign }, ...(tools === undefined ? {} : { tools }) });
 
     window.blokInstance = blok;
     await blok.isReady;
-  }, { holder: HOLDER_ID, data: blocks, withPageLink: pageLink, hostWidth: width });
+  }, { holder: HOLDER_ID, data: blocks, withPageLink: pageLink, hostWidth: width, contentAlign: align });
   await openFixtureToggles(page, { blocks });
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
 };
@@ -633,15 +633,19 @@ test.describe('the selection plate has Notion\'s box', () => {
     await selectAll(page);
 
     const plates = Object.fromEntries((await readPlates(page)).map((plate) => [ plate.id, plate.plate ]));
-    const column = await page.locator('[data-blok-id="p"] > [data-blok-element-content]').boundingBox();
-    const textLeft = await page.locator('[data-blok-id="p"] [contenteditable="true"]').evaluate((editable) => {
+    const column = await page.locator('[data-blok-id="p"]').evaluate((holder) => holder.querySelector(':scope > [data-blok-element-content]')?.getBoundingClientRect().toJSON() as { width: number } | undefined);
+    const textLeft = await page.locator('[data-blok-id="p"]').evaluate((holder) => {
       const range = document.createRange();
 
-      range.selectNodeContents(editable);
+      range.selectNodeContents(holder.querySelector('[contenteditable="true"]') ?? holder);
 
       return range.getClientRects()[0].left;
     });
-    const picture = await page.locator('[data-blok-id="im"] img').first().boundingBox();
+    const picture = await page.locator('[data-blok-id="im"]').evaluate((holder) => {
+      const box = holder.querySelector('img')?.getBoundingClientRect();
+
+      return box === undefined ? null : { x: box.left, width: box.width };
+    });
 
     expect(column?.width).toBeCloseTo(708, 1);
     expect(plates.p.right - plates.p.left).toBeCloseTo(716, 1);
@@ -651,15 +655,16 @@ test.describe('the selection plate has Notion\'s box', () => {
     expect(plates.im.right - (picture?.x ?? 0) - (picture?.width ?? 0)).toBeCloseTo(6, 1);
   });
 
-  // Notion: a database's halos are 704 wide and start 6px before its text, like every plate.
-  test('a database\'s part plates start 6px before its text and are 704 wide', async ({ page }) => {
+  // Notion: a database's halos are 704 wide and start 6px before its text, which sits on the
+  // text column like a paragraph's. Centred, as Notion's page is.
+  test('a database\'s part plates start 6px before its text, on the paragraph\'s column, and are 704 wide', async ({ page }) => {
     const database = LEAF_FIXTURES.find((leaf) => leaf.tool === 'database')?.blocks(null, 'db') ?? [];
 
-    await mount(page, database, { width: WIDE_HOST });
+    await mount(page, [ { id: 'p', type: 'paragraph', data: { text: 'Paragraph one here' } }, ...database ], { width: WIDE_HOST, align: 'center' });
     await selectAll(page);
 
     const parts = (await readPlates(page)).filter((plate) => plate.id.startsWith('db#'));
-    const textLeft = (text: string): Promise<number> => page.locator('[data-blok-id="db"]').evaluate((root, wanted) => {
+    const textLeft = (id: string, text: string): Promise<number> => page.locator(`[data-blok-id="${id}"]`).evaluate((root, wanted) => {
       const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
 
       for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
@@ -674,14 +679,16 @@ test.describe('the selection plate has Notion\'s box', () => {
 
       return Number.NaN;
     }, text);
-    const title = await textLeft('Tasks');
+    const paragraph = await textLeft('p', 'Paragraph one');
+    const title = await textLeft('db', 'Tasks');
     // Notion's "+ New page" starts on the title's line, 6px inside the plate too.
     const addRow = await page.locator('[data-blok-id="db"] [data-blok-database-table-add-row]').boundingBox();
 
     expect(parts.length).toBeGreaterThan(1);
+    expect(title).toBeCloseTo(paragraph, 1);
     expect(addRow?.x).toBeCloseTo(title, 0);
     for (const part of parts) {
-      expect(part.plate.left).toBeCloseTo(title - 6, 1);
+      expect(part.plate.left).toBeCloseTo(paragraph - 6, 1);
       expect(part.plate.right - part.plate.left).toBeCloseTo(704, 1);
     }
   });

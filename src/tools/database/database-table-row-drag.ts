@@ -10,6 +10,8 @@ const THRESHOLD = 6;
 
 export interface TableRowDropResult {
   rowId: string;
+  /** Every row the drag carries, in table order, when the pressed row was one of several selected. */
+  rowIds?: string[];
   /** Row now below the dropped one, or null at the end. */
   beforeRowId: string | null;
   /** Row now above the dropped one, or null at the start. */
@@ -43,6 +45,10 @@ export class DatabaseTableRowDrag {
   private readonly onCancel: (() => void) | undefined;
   private press: { rowEl: HTMLElement; x: number; y: number; offsetX: number; offsetY: number } | null = null;
   private ghost: HTMLElement | null = null;
+  /** The rows the drag carries: the pressed one, or every selected row when it is one of them. */
+  private moving: HTMLElement[] = [];
+  /** A copy for each carried row, with its offset from the pressed row. */
+  private copies: Array<{ el: HTMLElement; dy: number }> = [];
   private line: HTMLElement | null = null;
   /** The row the line sits above, or null at the end. */
   private lineSlot: HTMLElement | null = null;
@@ -101,34 +107,47 @@ export class DatabaseTableRowDrag {
       this.start(press.rowEl);
     }
     event.preventDefault();
-    if (this.ghost !== null) {
-      this.ghost.style.left = `${event.clientX - press.offsetX}px`;
-      this.ghost.style.top = `${event.clientY - press.offsetY}px`;
-    }
+    this.copies.forEach(({ el, dy }) => {
+      el.style.left = `${event.clientX - press.offsetX}px`;
+      el.style.top = `${event.clientY - press.offsetY + dy}px`;
+    });
     this.lastY = event.clientY;
     this.track(event.clientY);
     this.autoScroll?.start(event.clientY);
   };
 
   private start(rowEl: HTMLElement): void {
-    const rect = rowEl.getBoundingClientRect();
-    const ghost = rowEl.cloneNode(true) as HTMLElement;
+    const top = rowEl.getBoundingClientRect().top;
+    const selection = this.state.selection;
+    const pressedId = rowEl.getAttribute('data-row-id') ?? '';
+    const selected = selection?.kind === 'rows' && selection.rowIds.length > 1 && selection.rowIds.includes(pressedId)
+      ? this.rowEls().filter((el) => selection.rowIds.includes(el.getAttribute('data-row-id') ?? ''))
+      : [];
 
-    ghost.removeAttribute('data-blok-database-table-row');
-    ghost.removeAttribute('role');
-    ghost.setAttribute('data-blok-database-table-row-ghost', '');
-    ghost.setAttribute('aria-hidden', 'true');
-    ghost.style.position = 'fixed';
-    ghost.style.left = `${rect.left}px`;
-    ghost.style.top = `${rect.top}px`;
-    ghost.style.width = `${rect.width}px`;
-    copyGhostContext(rowEl, rowEl.closest('[data-blok-database-table-grid]'), ghost, { attributes: ['data-vertical-lines'] });
-    mountGhost(rowEl, ghost);
-    this.ghost = ghost;
+    // Notion carries every checked row, one copy each, spaced as they sat, with no badge.
+    this.moving = selected.length > 1 ? selected : [rowEl];
+    this.copies = this.moving.map((el) => {
+      const rect = el.getBoundingClientRect();
+      const ghost = el.cloneNode(true) as HTMLElement;
+
+      ghost.removeAttribute('data-blok-database-table-row');
+      ghost.removeAttribute('role');
+      ghost.setAttribute('data-blok-database-table-row-ghost', '');
+      ghost.setAttribute('aria-hidden', 'true');
+      ghost.style.position = 'fixed';
+      ghost.style.left = `${rect.left}px`;
+      ghost.style.top = `${rect.top}px`;
+      ghost.style.width = `${rect.width}px`;
+      copyGhostContext(el, el.closest('[data-blok-database-table-grid]'), ghost, { attributes: ['data-vertical-lines'] });
+      mountGhost(el, ghost);
+      el.setAttribute('data-dragging', '');
+
+      return { el: ghost, dy: rect.top - top };
+    });
+    this.ghost = this.copies[this.moving.indexOf(rowEl)]?.el ?? null;
 
     this.line = this.createLine();
     this.state.busy = true;
-    rowEl.setAttribute('data-dragging', '');
     this.autoScroll = createDatabaseAutoScroll(this.grid, 'y', rowAutoScrollSpeed, () => this.track(this.lastY));
   }
 
@@ -137,8 +156,7 @@ export class DatabaseTableRowDrag {
   }
 
   private track(clientY: number): void {
-    const source = this.press?.rowEl;
-    const rows = this.rowEls().filter((el) => el !== source);
+    const rows = this.rowEls().filter((el) => !this.moving.includes(el));
     const before = rows.find((el) => {
       const rect = el.getBoundingClientRect();
 
@@ -198,6 +216,7 @@ export class DatabaseTableRowDrag {
     const press = this.press;
     const target = this.target;
     const dragged = this.ghost !== null;
+    const moving = this.moving;
 
     this.fadeLine();
     this.stop();
@@ -214,6 +233,7 @@ export class DatabaseTableRowDrag {
     setTimeout(() => document.removeEventListener('click', swallow, { capture: true }), 0);
 
     const rowId = press.rowEl.getAttribute('data-row-id') ?? '';
+    const rowIds = moving.length > 1 ? moving.map((el) => el.getAttribute('data-row-id') ?? '') : undefined;
     const beforeRowId = target.before?.getAttribute('data-row-id') ?? null;
     const afterRowId = target.after?.getAttribute('data-row-id') ?? null;
 
@@ -222,6 +242,7 @@ export class DatabaseTableRowDrag {
     }
     this.onDrop({
       rowId,
+      ...(rowIds !== undefined ? { rowIds } : {}),
       beforeRowId: target.before?.getAttribute('data-group-key') === target.groupKey ? beforeRowId : null,
       afterRowId: target.after?.getAttribute('data-group-key') === target.groupKey ? afterRowId : null,
       groupKey: target.groupKey,
@@ -269,7 +290,10 @@ export class DatabaseTableRowDrag {
     this.autoScroll?.destroy();
     this.autoScroll = null;
     this.press?.rowEl.removeAttribute('data-dragging');
-    this.ghost?.remove();
+    this.moving.forEach((el) => el.removeAttribute('data-dragging'));
+    this.copies.forEach(({ el }) => el.remove());
+    this.moving = [];
+    this.copies = [];
     this.line?.remove();
     this.leaving.forEach((timer, el) => {
       window.clearTimeout(timer);

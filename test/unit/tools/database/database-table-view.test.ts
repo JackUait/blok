@@ -2676,12 +2676,15 @@ describe('DatabaseTableView', () => {
       document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: 200, clientY: 60 }));
     });
 
-    // notion-motion.md "Table row drag": pressing ⋮⋮ selects the row, so the selection bar shows during the drag.
-    it('selects the row on a press of ⋮⋮, before it moves', () => {
+    // research/live-db-views-1.md, db-table-row-reorder: the press only darkens ⋮⋮; the row is selected once
+    // the drag starts, so the selection bar shows during the drag.
+    it('selects the row when a drag from ⋮⋮ starts, not on the press', () => {
       const { root } = mount();
 
       root.querySelector<HTMLElement>('[data-row-id="r2"] [data-blok-database-table-row-handle]')
         ?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 5, clientY: 50, button: 0 }));
+      expect(root.querySelector('[data-row-id="r2"]')?.getAttribute('aria-selected')).not.toBe('true');
+      document.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: 5, clientY: 57 }));
 
       expect(root.querySelector('[data-row-id="r2"]')?.getAttribute('aria-selected')).toBe('true');
       expect(root.querySelector('[data-blok-database-table-selection-count]')?.textContent).toBe('tools.database.tableSelectedCount:1');

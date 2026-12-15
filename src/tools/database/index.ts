@@ -10342,14 +10342,31 @@ export class DatabaseTool implements BlockTool {
     const gallery = context === undefined && this.view instanceof DatabaseGalleryView;
 
     if (gallery) this.selectRows([rowId]);
-    if (groupBy !== undefined && groupKey !== fromGroupKey) {
-      this.cardDragFromOptionId = fromGroupKey;
-      const value = this.droppedGroupValue(groupBy, rowId, groupKey, view);
+    // Several checked rows land together, in table order, as one undo step.
+    const carried = result.rowIds ?? [rowId];
+    const move = (): void => {
+      carried.reduce<string | null>((after, id) => {
+        const row = this.model.getRow(id);
+        const inGroup = carried.length > 1
+          ? groupBy === undefined || row === undefined
+            || this.model.groupKeysOf(groupBy, { statusBy: view?.groupByStatus, settings: view?.groupSettings })(row).includes(groupKey)
+          : groupKey === fromGroupKey;
 
-      this.updateRowBlock(rowId, { [groupBy]: value });
-      this.sync.syncUpdateRow({ rowId, properties: { [groupBy]: value } });
-    }
-    this.placeRow(view, rowId, afterRowId, beforeRowId, context?.owner);
+        if (groupBy !== undefined && !inGroup) {
+          this.cardDragFromOptionId = fromGroupKey;
+          const value = this.droppedGroupValue(groupBy, id, groupKey, view);
+
+          this.updateRowBlock(id, { [groupBy]: value });
+          this.sync.syncUpdateRow({ rowId: id, properties: { [groupBy]: value } });
+        }
+        this.placeRow(view, id, after, beforeRowId, context?.owner);
+
+        return id;
+      }, afterRowId);
+    };
+
+    if (carried.length > 1 && this.api.blocks.transact !== undefined) this.api.blocks.transact(move);
+    else move();
     if (context === undefined) this.rerenderView({ keepDrawer: true });
     else context.redraw();
     if (gallery) {

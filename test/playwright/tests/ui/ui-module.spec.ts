@@ -838,7 +838,7 @@ test.describe('ui module', () => {
       expect(newBlockId).toBe('block-rtl-1');
 
       // The controls live in that same right-hand (inline-start) gutter.
-      const actionsBox = await getRequiredBoundingBox(page.locator('[data-blok-toolbar-actions]'));
+      const actionsBox = await getRequiredBoundingBox(page.getByTestId('toolbar-actions'));
 
       expect(actionsBox.x).toBeGreaterThanOrEqual(positions.contentRight - 1);
     });

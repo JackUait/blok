@@ -1456,16 +1456,12 @@
 }
 
 /**
- * During drag the source card stays in place with Notion's drag fill.
+ * During drag the source card stays in place with its column's card tint, as Notion's does
+ * (research/live-db-views-1.md: 0.047 blue in a blue column, 0.031 in a gray one). The cursor is
+ * not forced: Notion shows whatever the pointer is over.
  */
-/* notion-motion.md Round 40 §2: the cursor reads `grabbing` while a card is held. */
-[data-blok-database-dragging],
-[data-blok-database-dragging] * {
-  cursor: grabbing;
-}
-
 [data-blok-database-card][data-blok-database-drag-source] {
-  background-color: var(--blok-database-card-drag-source-bg, var(--_blok-group-card-hover, var(--blok-database-card-bg-hover)));
+  background-color: var(--_blok-group-card-hover, var(--blok-database-card-bg-hover));
 }
 
 /* Notion's ghost (carddrag-mid.png) carries the drag fill and the ✎⋯ pill; the card's gap margin would make it 48 tall. */
@@ -5234,6 +5230,11 @@ button[data-blok-database-board-lane-count]:hover {
 /* notion-motion.md Round 52 §1: Notion's cursor stays default while a list row drags. */
 [data-blok-database-list][data-blok-database-list-row-dragging] * {
   cursor: default;
+}
+
+/* Notion keeps the dragged row's 0.06 gray fill. */
+[data-blok-database-list-row][data-blok-database-drag-source] {
+  background-color: var(--blok-database-add-hover-bg);
 }
 
 /* notion-motion.md Round 64 §6: "+ New page" to the next label is 31.5. The list is flex, so no margin collapse. */
@@ -10778,7 +10779,8 @@ textarea[data-blok-database-cell-input] {
   font-size: 14px;
   line-height: 16.8px;
   font-weight: 400;
-  cursor: pointer;
+  /* Notion: a header shows grab at rest; it can be dragged to reorder. */
+  cursor: grab;
   background-color: var(--blok-database-table-bg);
   /* The opaque fill hides the row's own line, so each header cell draws it. */
   box-shadow: inset 0 -1px 0 var(--blok-database-table-border);
@@ -12642,6 +12644,8 @@ button[data-blok-database-table-group-count]:hover {
 [data-blok-database-table-drop-line] {
   inset-inline: 0;
   height: 4px;
+  /* Notion's notch: a 2x4 cap in the page colour just before the line's start. */
+  box-shadow: -2px 0 0 0 var(--blok-bg-primary);
 }
 
 [data-blok-database-table-drop-line][data-visible] {
@@ -12802,8 +12806,15 @@ button[data-blok-database-table-group-count]:hover {
   background-image: none;
 }
 
-/* A redraw re-creates the card: only the landed animation fades the halo in. */
+/* Notion shows no card hover pill or hint under a running drag box. Toggled once per box, not per move. */
+[data-blok-database-boxing] [data-blok-database-card] {
+  pointer-events: none;
+}
+
+/* Notion: a box-selected card takes the selection plate, 2px in, the card's corner. Blue by the highlight rules.
+   A redraw re-creates the card: only the landed animation fades the halo in. */
 [data-blok-database-card][data-blok-database-row-selected]::after {
+  background-color: var(--blok-selection);
   opacity: 1;
   transition: none;
 }

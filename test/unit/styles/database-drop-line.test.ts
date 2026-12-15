@@ -56,22 +56,22 @@ describe('database drop line css', () => {
     expect(database).not.toContain('[data-blok-database-column-ghost][data-fit-image]');
   });
 
-  // notion-motion.md "Board": the dragged card turns rgba(55,53,47,0.06) in light. Dark is unmeasured, so it keeps the hover.
-  it('fills the card being dragged with the neutral drag fill in light, the hover fill in dark', () => {
+  // research/live-db-views-1.md: while it drags, the source card takes its own column's card tint.
+  it('fills the card being dragged with its column\'s card tint', () => {
     expect(ruleBody(database, '[data-blok-database-card][data-blok-database-drag-source]'))
-      .toContain('background-color: var(--blok-database-card-drag-source-bg, var(--_blok-group-card-hover, var(--blok-database-card-bg-hover)))');
+      .toContain('background-color: var(--_blok-group-card-hover, var(--blok-database-card-bg-hover))');
     expect([ ...database.matchAll(/--blok-database-card-drag-source-bg: ([^;]+);/g) ].map((m) => m[1].trim()))
       .toEqual(['rgba(55, 53, 47, 0.06)', 'initial', 'initial']);
   });
 
-  // notion-motion.md Round 12 "Board selection" and Round 40 §2: the halo sits 2px inside the card. Notion's is blue; Blok's is the gray token.
-  it('draws a selected card as the gray halo 2px in, not a whole-card fill', () => {
+  // notion-motion.md Round 12 "Board selection" and Round 40 §2: the halo sits 2px inside the card, in the selection blue.
+  it('draws a selected card as the selection halo 2px in, not a whole-card fill', () => {
     expect(ruleBody(database, '[data-blok-database-card][data-blok-database-row-selected]')).toContain('background-image: none');
     expect(ruleBody(database, '[data-blok-database-card][data-blok-database-row-selected]::after')).toContain('opacity: 1');
     // A redraw re-creates a selected card; only a drop may fade its halo in.
     expect(ruleBody(database, '[data-blok-database-card][data-blok-database-row-selected]::after')).toContain('transition: none');
     expect(ruleBody(database, '[data-blok-database-card]::after')).toContain('inset: var(--blok-space-0-5)');
-    expect(ruleBody(database, '[data-blok-database-card]::after')).toContain('background-color: var(--blok-icon-active-bg)');
+    expect(ruleBody(database, '[data-blok-database-card][data-blok-database-row-selected]::after')).toContain('background-color: var(--blok-selection)');
   });
 
   // notion-motion.md Round 40 §2–3: the dropped card or event's halo fades 0→1 over 200ms ease.
@@ -136,8 +136,8 @@ describe('database drop line css', () => {
     expect(database.lastIndexOf('@media (prefers-reduced-motion: reduce)', off)).toBeGreaterThan(database.indexOf(`${leaving} {`));
   });
 
-  // notion-motion.md Round 40 §2: the cursor while a card is held reads `grabbing`.
-  it('shows the grabbing cursor over the board while a card is dragged', () => {
-    expect(database).toMatch(/\[data-blok-database-dragging\], \[data-blok-database-dragging\] \* \{ cursor: grabbing; \}/);
+  // research/live-db-views-1.md: Notion shows the cursor of whatever is under the pointer while a card is held.
+  it('does not force a cursor over the board while a card is dragged', () => {
+    expect(database).not.toMatch(/\[data-blok-database-dragging\] \* \{ cursor:/);
   });
 });

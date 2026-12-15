@@ -1,4 +1,5 @@
 import { MAX_HEIGHT_PX, MIN_HEIGHT_PX } from '../../image/resizer';
+import type { EmbedServiceType } from '../../../shared/embed-registry';
 
 export const DEFAULT_WIDTH = 580;
 export const DEFAULT_HEIGHT = 320;
@@ -30,4 +31,20 @@ export function embedFrameSize(width: unknown, height: unknown, fixedHeight: boo
       ? Math.min(Math.max(h, MIN_HEIGHT_PX), MAX_HEIGHT_PX)
       : clampRatioHeight(w, h),
   };
+}
+
+// Notion's block floors by kind, less the block's 16px padding.
+const VIDEO_MIN_WIDTH_PX = 80;
+const SOCIAL_MIN_WIDTH_PX = 234;
+const DRIVE_MIN_WIDTH_PX = 284;
+const EMBED_MIN_WIDTH_PX = 230;
+const DRIVE_SERVICE = /^google(drive|docs|sheets|slides)/;
+
+/** The smallest width a resize may give this embed, after Notion's kinds. */
+export function embedMinWidthPx(service: string, type: EmbedServiceType | undefined): number {
+  if (DRIVE_SERVICE.test(service)) return DRIVE_MIN_WIDTH_PX;
+  if (type === 'video' || type === 'audio' || type === 'map') return VIDEO_MIN_WIDTH_PX;
+  if (type === 'social') return SOCIAL_MIN_WIDTH_PX;
+
+  return EMBED_MIN_WIDTH_PX;
 }

@@ -11,6 +11,7 @@ const createMockAPI = (
   ({
     i18n: { t: (key: string) => key, has: () => false, getLocale: () => 'en' },
     blocks: { delete: blocksDelete ?? ((): void => undefined) },
+    toolbar: { close: vi.fn() },
     // These tests are about which URLs frame; the click-to-load gate has its own tests.
     config: { linkPaste: { allowGenericEmbed, allowedEmbedOrigins, genericEmbedClickToLoad: false } },
   }) as unknown as API;
@@ -968,19 +969,18 @@ describe('Embed sizing & resize', () => {
     handle.setPointerCapture = (): void => undefined;
     handle.releasePointerCapture = (): void => undefined;
 
-    // Center-anchored right handle: a -200px pointer move shrinks width by 2× → 60%.
+    // Center-anchored right handle: a -200px pointer move shrinks width by 2×, then snaps to 608px.
     handle.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 1000, bubbles: true }));
     handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 800, bubbles: true }));
     handle.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 800, bubbles: true }));
 
-    expect(figure.style.width).toBe('60%');
+    expect(figure.style.width).toBe('60.8%');
     expect(dispatchChange).toHaveBeenCalled();
-    expect(tool.save().widthPercent).toBe(60);
+    expect(tool.save().widthPercent).toBe(60.8);
   });
 
-  it('clamps resize to the per-service minimum width instead of the global floor', () => {
+  it('stops a video embed at Notion\'s video floor, an 80px player', () => {
     const dispatchChange = vi.fn();
-    // YouTube's registry minWidth is 200px → 20% of a 1000px container.
     const tool = new Embed(createOptions(iframeData(), { dispatchChange }));
     const root = tool.render();
     const figure = figureOf(root);
@@ -1000,12 +1000,11 @@ describe('Embed sizing & resize', () => {
     handle.setPointerCapture = (): void => undefined;
     handle.releasePointerCapture = (): void => undefined;
 
-    // Drag the right edge hard left; uncapped this collapses well below 20%.
     handle.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 1000, bubbles: true }));
     handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 0, bubbles: true }));
     handle.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 0, bubbles: true }));
 
-    expect(tool.save().widthPercent).toBe(20);
+    expect(tool.save().widthPercent).toBe(8);
   });
 
   it('flags the figure as resize-blocked while pinned at the per-service minimum, clears on commit', () => {
@@ -1029,7 +1028,7 @@ describe('Embed sizing & resize', () => {
     handle.releasePointerCapture = (): void => undefined;
 
     handle.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 1000, bubbles: true }));
-    // Yank past the wall — pinned at the 20% per-service floor.
+    // Yank past the wall: pinned at the floor.
     handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 0, bubbles: true }));
     expect(figure.getAttribute('data-resize-blocked')).toBe('true');
     handle.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 0, bubbles: true }));
@@ -1060,10 +1059,60 @@ describe('Embed vertical resize (generic site embeds)', () => {
     return { tool, root, aspect, handle };
   };
 
-  it('gives a generic embed a bottom resize handle', () => {
+  it('gives a generic embed a bottom handle and two corner handles', () => {
     const { root } = render();
 
-    expect(root.querySelectorAll('[data-role="resize-handle"]')).toHaveLength(3);
+    expect(root.querySelectorAll('[data-role="resize-handle"]')).toHaveLength(5);
+    expect(root.querySelector('[data-edge="corner"][data-corner="left"]')).not.toBeNull();
+    expect(root.querySelector('[data-edge="corner"][data-corner="right"]')).not.toBeNull();
+  });
+
+  it('stops a generic embed at Notion\'s 246px block box, shown as 224px', () => {
+    const { tool, root } = render();
+    const figure = root.querySelector<HTMLElement>('[data-role="embed-figure"]');
+    const side = root.querySelector<HTMLElement>('[data-role="resize-handle"][data-edge="right"]');
+    if (!figure || !side) throw new Error('figure or side handle missing');
+    Object.defineProperty(root, 'getBoundingClientRect', { value: () => makeRect(1000, 0) });
+    Object.defineProperty(figure, 'getBoundingClientRect', { value: () => makeRect(1000, 0) });
+    side.setPointerCapture = (): void => undefined;
+    side.releasePointerCapture = (): void => undefined;
+
+    side.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 1000, bubbles: true }));
+    side.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 0, bubbles: true }));
+    side.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 0, bubbles: true }));
+
+    expect(tool.save().widthPercent).toBe(22.4);
+  });
+
+  it('resizes width and height together from a corner, as in Notion', () => {
+    const { tool, root, aspect } = render();
+    const figure = root.querySelector<HTMLElement>('[data-role="embed-figure"]');
+    const corner = root.querySelector<HTMLElement>('[data-edge="corner"][data-corner="right"]');
+    if (!figure || !corner) throw new Error('figure or corner missing');
+    Object.defineProperty(root, 'getBoundingClientRect', { value: () => makeRect(1000, 0) });
+    Object.defineProperty(figure, 'getBoundingClientRect', { value: () => makeRect(464, 268) });
+    Object.defineProperty(aspect, 'getBoundingClientRect', { value: () => ({ ...makeRect(580), height: 320, bottom: 320 }) });
+    corner.setPointerCapture = (): void => undefined;
+    corner.releasePointerCapture = (): void => undefined;
+
+    corner.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 732, clientY: 320, bubbles: true }));
+    corner.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 780, clientY: 370, bubbles: true }));
+    corner.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 780, clientY: 370, bubbles: true }));
+
+    expect(tool.save().widthPercent).toBe(56);
+    expect(tool.save().height).toBe(370);
+  });
+
+  it('closes the block toolbar when a handle is pressed, as Notion hides the gutter', () => {
+    const options = createOptions(genericData(), { allowGenericEmbed: true });
+    const root = new Embed(options).render();
+    const handle = root.querySelector<HTMLElement>('[data-role="resize-handle"][data-edge="bottom"]');
+    if (!handle) throw new Error('bottom handle missing');
+    handle.setPointerCapture = (): void => undefined;
+
+    handle.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientY: 0, bubbles: true }));
+
+    expect(options.api.toolbar.close).toHaveBeenCalled();
   });
 
   it('keeps the shape tied to width while the bottom handle sets the height', () => {
@@ -1131,11 +1180,11 @@ describe('Embed vertical resize (Google document embeds)', () => {
     expect(aspectOf(tool.render())?.style.height).toBe('720px');
   });
 
-  it('adds a bottom resize handle alongside the side handles', () => {
+  it('adds a bottom handle and two corners alongside the side handles', () => {
     const tool = new Embed(createOptions(googleData()));
     const root = tool.render();
 
-    expect(root.querySelectorAll('[data-role="resize-handle"]').length).toBe(3);
+    expect(root.querySelectorAll('[data-role="resize-handle"]').length).toBe(5);
     expect(bottomHandleOf(root)).not.toBeNull();
   });
 
@@ -1182,8 +1231,7 @@ describe('Embed vertical resize (Google document embeds)', () => {
     handle.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientY: 0, bubbles: true }));
 
     expect(figure.getAttribute('data-resize-blocked')).not.toBe('true');
-    expect(tool.save().height).toBeGreaterThanOrEqual(200);
-    expect(tool.save().height).toBeLessThan(480);
+    expect(tool.save().height).toBe(96);
   });
 
   it('omits the bottom handle in read-only mode', () => {
@@ -1203,7 +1251,7 @@ describe('Embed vertical resize (Google document embeds)', () => {
     expect(bottomHandleOf(root)).toBeNull();
   });
 
-  it('keeps exactly three handles after an alignment change', () => {
+  it('keeps exactly five handles after an alignment change', () => {
     const tool = new Embed(createOptions(googleData()));
     const root = tool.render();
 
@@ -1212,7 +1260,7 @@ describe('Embed vertical resize (Google document embeds)', () => {
     root.querySelector('[data-action="align-left"]')
       ?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 
-    expect(root.querySelectorAll('[data-role="resize-handle"]').length).toBe(3);
+    expect(root.querySelectorAll('[data-role="resize-handle"]').length).toBe(5);
   });
 });
 

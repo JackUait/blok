@@ -30,6 +30,7 @@ import type * as ToneSampler from '../../../../src/tools/image/tone-sampler';
 const createMockApi = (messages: Record<string, string> = {}): API => ({
   styles: { block: 'blok-block' },
   media: { reportFailure: vi.fn(), clearFailure: vi.fn(), confirmLeave: vi.fn() },
+  toolbar: { close: vi.fn() },
   i18n: {
     t: (k: string) => messages[k] ?? k,
     has: (k: string) => k in messages,
@@ -930,7 +931,7 @@ describe('ImageTool — resize', () => {
     handle.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 1000, bubbles: true }));
     handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 700, bubbles: true }));
     handle.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 700, bubbles: true }));
-    expect(tool.save().width).toBe(40);
+    expect(tool.save().width).toBe(41.6);
     expect(block.dispatchChange).toHaveBeenCalled();
   });
 
@@ -941,7 +942,7 @@ describe('ImageTool — resize', () => {
     const figure = root.querySelector('figure');
     if (!figure) throw new Error('figure missing');
     // parent (root) is 1000px; figure currently 520px (e.g. data-size="md").
-    // Tiny rightward drag MUST stay near 60% — not snap to 100% just because
+    // Tiny rightward drag MUST stay near 60% — not jump to 100% just because
     // the resizer mistakenly sized against the figure itself.
     stubRect(root, 1000);
     stubRect(figure, 520);
@@ -952,7 +953,7 @@ describe('ImageTool — resize', () => {
     handle.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 520, bubbles: true }));
     handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 560, bubbles: true }));
     handle.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 560, bubbles: true }));
-    expect(tool.save().width).toBe(60);
+    expect(tool.save().width).toBe(60.8);
   });
 
   it('flags the figure as resize-blocked while dragged below its minimum width, clears on commit', () => {
@@ -968,7 +969,7 @@ describe('ImageTool — resize', () => {
     handle.setPointerCapture = (): void => undefined;
     handle.releasePointerCapture = (): void => undefined;
     handle.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 1000, bubbles: true }));
-    // Yank past the floor — width pins at the 10% minimum.
+    // Yank past the floor: the width pins at the minimum.
     handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 0, bubbles: true }));
     expect(figure.getAttribute('data-resize-blocked')).toBe('true');
     handle.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 0, bubbles: true }));
@@ -2922,11 +2923,24 @@ describe('ImageTool — image chrome wiring', () => {
 
     expect(root.getAttribute('data-resizing')).toBe('true');
     expect(root.querySelector('[data-role="image-resize-readout"]')).toBeNull();
-    expect(figure.style.width).toBe('50%');
+    expect(figure.style.width).toBe('51.2%');
 
     handle.dispatchEvent(new PointerEvent('pointerup', { clientX: -80, pointerId: 1, bubbles: true }));
 
     expect(root.hasAttribute('data-resizing')).toBe(false);
+  });
+
+  it('closes the block toolbar when a handle is pressed, as Notion hides the gutter', () => {
+    const api = createMockApi();
+    const tool = new ImageTool({ ...createOptions({ url: 'https://x/y.png' }), api });
+    const root = tool.render();
+    const handle = root.querySelector<HTMLElement>('[data-role="resize-handle"][data-edge="right"]');
+    if (!handle) throw new Error('handle missing');
+    handle.setPointerCapture = (): void => undefined;
+
+    handle.dispatchEvent(new PointerEvent('pointerdown', { clientX: 0, pointerId: 1, bubbles: true }));
+
+    expect(api.toolbar.close).toHaveBeenCalledTimes(1);
   });
 
   it('clears the resizing mark on a click that never moved', () => {
@@ -2999,7 +3013,7 @@ describe('ImageTool — snap guides', () => {
     handle.dispatchEvent(new PointerEvent('pointermove', { clientX: -80, pointerId: 1, bubbles: true }));
 
     expect(root.querySelector('[data-role="image-snap-guides"]')).toBeNull();
-    expect(figure.style.width).toBe('50%');
+    expect(figure.style.width).toBe('51.2%');
   });
 });
 

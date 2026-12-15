@@ -1,7 +1,18 @@
 import type { ImageAlignment } from '../../../types/tools/image';
-import { MAX_WIDTH_PERCENT, MIN_WIDTH_PERCENT, SNAP_TOLERANCE_PERCENT } from './constants';
 
 export type ResizeEdge = 'left' | 'right';
+
+/**
+ * Notion snaps its block box, which is the media plus 8px of padding each side,
+ * so the media itself lands 16px under each step.
+ */
+const BLOCK_PAD_PX = 16;
+const SNAP_STEP_PX = 48;
+const SMALL_SNAP_STEP_PX = 12;
+const SMALL_SNAP_BELOW_PX = 144;
+
+/** Notion's image floor: a 36px block box, so a 20px picture. */
+export const DEFAULT_MIN_WIDTH_PX = 20;
 
 export function alignmentFraction(alignment: ImageAlignment): number {
   if (alignment === 'left') return 0;
@@ -21,30 +32,12 @@ export interface ComputeWidthInput {
   currentX: number;
   /** Alignment anchor as a fraction [0..1] of the container. Centered → symmetric resize. */
   alignFrac?: number;
-  /**
-   * Per-source hard minimum in pixels (e.g. an embed provider's smallest usable
-   * player width). Converted to a percent of the live container and used as the
-   * lower clamp instead of the global floor.
-   */
+  /** Smallest media width in pixels, before snapping. Defaults to DEFAULT_MIN_WIDTH_PX. */
   minWidthPx?: number;
-  /** Widths (percent) the drag pulls to within SNAP_TOLERANCE_PERCENT. Omit for no snapping. */
-  snapPoints?: readonly number[];
-}
-
-/**
- * Clamps a width percent into the resizable range. `minPercent` raises the lower
- * bound for sources with a per-instance minimum, but never below the global floor
- * and never above the max (a minimum wider than the container pins the width full).
- */
-export function clampPercent(value: number, minPercent: number = MIN_WIDTH_PERCENT): number {
-  const floor = Math.min(Math.max(minPercent, MIN_WIDTH_PERCENT), MAX_WIDTH_PERCENT);
-  if (value < floor) return floor;
-  if (value > MAX_WIDTH_PERCENT) return MAX_WIDTH_PERCENT;
-  return value;
 }
 
 export interface WidthResult {
-  /** The clamped width as a percent of the container. */
+  /** The width as a percent of the container, two decimals. */
   percent: number;
   /**
    * True when the drag wanted to shrink past the lower floor and was pinned
@@ -53,38 +46,35 @@ export interface WidthResult {
   clampedToMin: boolean;
 }
 
+const stepFor = (blockWidth: number): number => blockWidth < SMALL_SNAP_BELOW_PX ? SMALL_SNAP_STEP_PX : SNAP_STEP_PX;
+
 /**
  * Pointer follows the dragged edge; width grows around the alignment anchor.
  * Center (frac 0.5) → both edges move → width delta = 2× pointer delta.
  * Edge-anchored (frac 0 or 1) → single side grows → width delta = 1× pointer delta.
  *
- * Returns the clamped percent plus whether it hit the lower floor, so callers
- * can animate a resistance cue when the player refuses to shrink further.
+ * As in Notion, the block box snaps to 48px steps (12px under 144px), and
+ * within one step of the container the media takes the full width.
  */
 export function computeWidthResult(input: ComputeWidthInput): WidthResult {
-  if (input.containerWidth <= 0) return { percent: clampPercent(0), clampedToMin: true };
+  if (input.containerWidth <= 0) return { percent: 100, clampedToMin: true };
   const frac = input.alignFrac ?? 0;
   const denom = input.edge === 'right' ? 1 - frac : frac;
   const multiplier = denom === 0 ? 1 : 1 / denom;
   const deltaX = input.currentX - input.startX;
   const signedDelta = multiplier * (input.edge === 'right' ? deltaX : -deltaX);
-  const nextWidth = input.startWidth + signedDelta;
-  const minPercent = input.minWidthPx !== undefined
-    ? Math.round((input.minWidthPx / input.containerWidth) * 100)
-    : MIN_WIDTH_PERCENT;
-  const floor = Math.min(Math.max(minPercent, MIN_WIDTH_PERCENT), MAX_WIDTH_PERCENT);
-  const raw = Math.round((nextWidth / input.containerWidth) * 100);
-  const snapped = snapTo(raw, input.snapPoints);
-  return { percent: clampPercent(snapped, minPercent), clampedToMin: raw < floor };
-}
+  const raw = input.startWidth + signedDelta;
+  const floor = input.minWidthPx ?? DEFAULT_MIN_WIDTH_PX;
+  const block = Math.max(raw, floor) + BLOCK_PAD_PX;
+  const step = stepFor(block);
+  const snapped = Math.round(block / step) * step - BLOCK_PAD_PX;
+  const full = raw >= input.containerWidth - step;
+  const width = full ? input.containerWidth : Math.min(snapped, input.containerWidth);
 
-function snapTo(value: number, points: readonly number[] | undefined): number {
-  if (!points) return value;
-  return points.find((p) => Math.abs(value - p) <= SNAP_TOLERANCE_PERCENT) ?? value;
-}
-
-export function computeWidthPercent(input: ComputeWidthInput): number {
-  return computeWidthResult(input).percent;
+  return {
+    percent: Math.round((width / input.containerWidth) * 10000) / 100,
+    clampedToMin: raw < floor,
+  };
 }
 
 /**
@@ -102,12 +92,13 @@ export interface AttachResizeHandleOptions {
   edge: ResizeEdge;
   alignment?: ImageAlignment;
   /**
-   * Hard minimum width in pixels; floors the resize lower bound. May be a thunk
-   * resolved at drag start for context-dependent floors (e.g. an image inside a
-   * table cell) that are only known once the element is mounted.
+   * Smallest media width in pixels. May be a thunk resolved at drag start for
+   * context-dependent floors (e.g. an image inside a table cell) that are only
+   * known once the element is mounted.
    */
   minWidthPx?: number | (() => number | undefined);
-  snapPoints?: readonly number[];
+  /** Runs on pointerdown, before any preview. */
+  onStart?(): void;
   onPreview(percent: number): void;
   onCommit(percent: number): void;
 }
@@ -121,8 +112,8 @@ interface DragState {
   minWidthPx: number | undefined;
 }
 
-/** Global vertical clamp for height-resizable embeds (document-style providers). */
-export const MIN_HEIGHT_PX = 200;
+/** Vertical clamp for embeds. 96 is Notion's embed floor. */
+export const MIN_HEIGHT_PX = 96;
 export const MAX_HEIGHT_PX = 2000;
 
 export interface ComputeHeightInput {
@@ -164,6 +155,8 @@ export interface AttachHeightResizeHandleOptions {
   startHeight: () => number;
   minHeightPx?: number;
   maxHeightPx?: number;
+  /** Runs on pointerdown, before any preview. */
+  onStart?(): void;
   onPreview(heightPx: number): void;
   onCommit(heightPx: number): void;
 }
@@ -178,6 +171,7 @@ export function attachHeightResizeHandle(opts: AttachHeightResizeHandleOptions):
     state.lastHeight = undefined;
     opts.handle.setPointerCapture(event.pointerId);
     event.preventDefault();
+    opts.onStart?.();
   };
 
   const onMove = (event: PointerEvent): void => {
@@ -243,6 +237,7 @@ export function attachResizeHandle(opts: AttachResizeHandleOptions): () => void 
     state.minWidthPx = typeof opts.minWidthPx === 'function' ? opts.minWidthPx() : opts.minWidthPx;
     opts.handle.setPointerCapture(event.pointerId);
     event.preventDefault();
+    opts.onStart?.();
   };
 
   const onMove = (event: PointerEvent): void => {
@@ -255,7 +250,6 @@ export function attachResizeHandle(opts: AttachResizeHandleOptions): () => void 
       currentX: event.clientX,
       alignFrac,
       minWidthPx: state.minWidthPx,
-      snapPoints: opts.snapPoints,
     });
     state.lastPercent = result.percent;
     if (result.clampedToMin) {

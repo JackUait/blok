@@ -1,8 +1,6 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
-  computeWidthPercent,
   computeWidthResult,
-  clampPercent,
   attachResizeHandle,
   alignmentFraction,
   computeHeightResult,
@@ -11,201 +9,88 @@ import {
   MAX_HEIGHT_PX,
 } from '../../../../src/tools/image/resizer';
 
-describe('clampPercent', () => {
-  it('clamps below MIN to 10', () => {
-    expect(clampPercent(5)).toBe(10);
-  });
-  it('clamps above MAX to 100', () => {
-    expect(clampPercent(150)).toBe(100);
-  });
-  it('passes through in-range', () => {
-    expect(clampPercent(42)).toBe(42);
-  });
-  it('raises the floor to a custom minPercent', () => {
-    expect(clampPercent(20, 40)).toBe(40);
-  });
-  it('passes through a value above a custom minPercent', () => {
-    expect(clampPercent(55, 40)).toBe(55);
-  });
-  it('never lets a custom minPercent drop below the global floor', () => {
-    expect(clampPercent(3, 5)).toBe(10);
-  });
-  it('caps a custom minPercent that exceeds the max', () => {
-    expect(clampPercent(50, 150)).toBe(100);
-  });
-});
-
-describe('computeWidthPercent', () => {
-  it('right-edge with zero delta returns starting percent', () => {
-    expect(
-      computeWidthPercent({
-        edge: 'right',
-        containerWidth: 1000,
-        startWidth: 500,
-        startX: 600,
-        currentX: 600,
-      })
-    ).toBe(50);
-  });
-
-  it('right-edge grows by pointer delta (left-anchored)', () => {
-    expect(
-      computeWidthPercent({
-        edge: 'right',
-        containerWidth: 1000,
-        startWidth: 500,
-        startX: 600,
-        currentX: 700,
-        alignFrac: 0,
-      })
-    ).toBe(60);
-  });
-
-  it('left-edge with zero delta returns starting percent', () => {
-    expect(
-      computeWidthPercent({
-        edge: 'left',
-        containerWidth: 1000,
-        startWidth: 500,
-        startX: 100,
-        currentX: 100,
-      })
-    ).toBe(50);
-  });
-
-  it('left-edge grows when pointer moves left of startX (right-anchored)', () => {
-    expect(
-      computeWidthPercent({
-        edge: 'left',
-        containerWidth: 1000,
-        startWidth: 500,
-        startX: 100,
-        currentX: 0,
-        alignFrac: 1,
-      })
-    ).toBe(60);
-  });
-
-  it('right-edge center-anchored doubles delta (symmetric resize)', () => {
-    expect(
-      computeWidthPercent({
-        edge: 'right',
-        containerWidth: 1000,
-        startWidth: 500,
-        startX: 600,
-        currentX: 700,
-        alignFrac: 0.5,
-      })
-    ).toBe(70);
-  });
-
-  it('left-edge center-anchored doubles delta (symmetric resize)', () => {
-    expect(
-      computeWidthPercent({
-        edge: 'left',
-        containerWidth: 1000,
-        startWidth: 500,
-        startX: 100,
-        currentX: 0,
-        alignFrac: 0.5,
-      })
-    ).toBe(70);
-  });
-
-  it('right-edge on right-anchored figure falls back to 1x (no division by zero)', () => {
-    expect(
-      computeWidthPercent({
-        edge: 'right',
-        containerWidth: 1000,
-        startWidth: 500,
-        startX: 600,
-        currentX: 700,
-        alignFrac: 1,
-      })
-    ).toBe(60);
-  });
-
-  it('left-edge on left-anchored figure falls back to 1x (no division by zero)', () => {
-    expect(
-      computeWidthPercent({
-        edge: 'left',
-        containerWidth: 1000,
-        startWidth: 500,
-        startX: 100,
-        currentX: 0,
-        alignFrac: 0,
-      })
-    ).toBe(60);
-  });
-
-  it('clamps to 100 when delta exceeds container', () => {
-    expect(
-      computeWidthPercent({
-        edge: 'right',
-        containerWidth: 1000,
-        startWidth: 500,
-        startX: 600,
-        currentX: 5000,
-      })
-    ).toBe(100);
-  });
-
-  it('clamps to a per-source minWidthPx floor instead of the global 10%', () => {
-    // minWidthPx 300 on a 1000px container → 30% floor.
-    expect(
-      computeWidthPercent({
-        edge: 'right',
-        containerWidth: 1000,
-        startWidth: 500,
-        startX: 600,
-        currentX: 0,
-        minWidthPx: 300,
-      })
-    ).toBe(30);
-  });
-
-  it('ignores minWidthPx when the computed width stays above the floor', () => {
-    expect(
-      computeWidthPercent({
-        edge: 'right',
-        containerWidth: 1000,
-        startWidth: 500,
-        startX: 600,
-        currentX: 700,
-        alignFrac: 0,
-        minWidthPx: 300,
-      })
-    ).toBe(60);
-  });
-});
+const NOTION_COLUMN = 704;
+// Two decimals of a percent land within 0.04px; the picture is drawn on the whole pixel.
+const px = (percent: number, container = NOTION_COLUMN): number => Math.round((percent * container) / 100);
 
 describe('computeWidthResult', () => {
-  it('flags clampedToMin when the drag wants to shrink below the floor', () => {
+  // Notion live: a centered 704px image, its right pill dragged left in 37.5px steps.
+  const notionDrag = (currentX: number): number => px(computeWidthResult({
+    edge: 'right',
+    containerWidth: NOTION_COLUMN,
+    startWidth: NOTION_COLUMN,
+    startX: 1000,
+    currentX,
+    alignFrac: 0.5,
+  }).percent);
+
+  it('snaps the width in 48px steps of the block box, as in Notion', () => {
+    expect(notionDrag(1000 - 37.5)).toBe(608);
+    expect(notionDrag(1000 - 75)).toBe(560);
+    expect(notionDrag(1000 - 112.5)).toBe(464);
+  });
+
+  it('snaps in 12px steps while the block box is under 144px', () => {
     const result = computeWidthResult({
-      edge: 'right',
-      containerWidth: 1000,
-      startWidth: 500,
-      startX: 600,
-      currentX: 0, // yank far past the wall
-      alignFrac: 0,
-      minWidthPx: 300,
+      edge: 'right', containerWidth: 1000, startWidth: 200, startX: 0, currentX: -100, alignFrac: 0,
     });
-    expect(result.percent).toBe(30);
+
+    expect(px(result.percent, 1000)).toBe(104);
+  });
+
+  it('stops an image at Notion\'s 36px block box (20px picture) by default', () => {
+    const result = computeWidthResult({
+      edge: 'right', containerWidth: NOTION_COLUMN, startWidth: NOTION_COLUMN, startX: 1000, currentX: 0, alignFrac: 0.5,
+    });
+
+    expect(px(result.percent)).toBe(20);
+    expect(result.clampedToMin).toBe(true);
+  });
+
+  it('floors at minWidthPx, then snaps, like Notion\'s 246px embed floor showing as 224', () => {
+    const result = computeWidthResult({
+      edge: 'right', containerWidth: NOTION_COLUMN, startWidth: NOTION_COLUMN, startX: 1000, currentX: 0, alignFrac: 0.5, minWidthPx: 230,
+    });
+
+    expect(px(result.percent)).toBe(224);
     expect(result.clampedToMin).toBe(true);
   });
 
   it('does not flag clampedToMin while the width stays above the floor', () => {
+    expect(computeWidthResult({
+      edge: 'right', containerWidth: 1000, startWidth: 464, startX: 0, currentX: 48, alignFrac: 0, minWidthPx: 300,
+    }).clampedToMin).toBe(false);
+  });
+
+  it('grows 1x from an anchored edge and 2x when centered', () => {
+    const base = { containerWidth: 1000, startWidth: 464 };
+
+    expect(computeWidthResult({ ...base, edge: 'right', startX: 0, currentX: 48, alignFrac: 0 }).percent).toBe(51.2);
+    expect(computeWidthResult({ ...base, edge: 'left', startX: 0, currentX: -48, alignFrac: 1 }).percent).toBe(51.2);
+    expect(computeWidthResult({ ...base, edge: 'right', startX: 0, currentX: 48, alignFrac: 0.5 }).percent).toBe(56);
+    expect(computeWidthResult({ ...base, edge: 'left', startX: 0, currentX: -48, alignFrac: 0.5 }).percent).toBe(56);
+  });
+
+  it('falls back to 1x when the dragged edge is the anchor (no division by zero)', () => {
+    const base = { containerWidth: 1000, startWidth: 464 };
+
+    expect(computeWidthResult({ ...base, edge: 'right', startX: 0, currentX: 48, alignFrac: 1 }).percent).toBe(51.2);
+    expect(computeWidthResult({ ...base, edge: 'left', startX: 0, currentX: -48, alignFrac: 0 }).percent).toBe(51.2);
+  });
+
+  it('becomes full width within one snap step of the container', () => {
+    const base = { edge: 'right' as const, containerWidth: 1000, startWidth: 900, startX: 0, alignFrac: 0 };
+
+    expect(computeWidthResult({ ...base, currentX: 60 }).percent).toBe(100);
+    expect(computeWidthResult({ ...base, currentX: 5000 }).percent).toBe(100);
+  });
+
+  it('keeps two decimals of the percent so a reload lands on the same pixel', () => {
     const result = computeWidthResult({
-      edge: 'right',
-      containerWidth: 1000,
-      startWidth: 500,
-      startX: 600,
-      currentX: 700,
-      alignFrac: 0,
-      minWidthPx: 300,
+      edge: 'right', containerWidth: 703, startWidth: 608, startX: 0, currentX: 0, alignFrac: 0,
     });
-    expect(result.percent).toBe(60);
-    expect(result.clampedToMin).toBe(false);
+
+    expect(result.percent).toBe(86.49);
   });
 });
 
@@ -232,7 +117,7 @@ describe('attachResizeHandle', () => {
       value: () => makeRect(1000, 0),
     });
     Object.defineProperty(figure, 'getBoundingClientRect', {
-      value: () => makeRect(500, 250),
+      value: () => makeRect(464, 268),
     });
     const handle = document.createElement('div');
     figure.appendChild(handle);
@@ -253,13 +138,13 @@ describe('attachResizeHandle', () => {
     handle.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 750, bubbles: true }));
     handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 750, bubbles: true }));
 
-    expect(updates[0]).toBe(50);
+    expect(updates[0]).toBe(46.4);
 
     handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 850, bubbles: true }));
     handle.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 850, bubbles: true }));
 
-    expect(updates[updates.length - 1]).toBe(70);
-    expect(committed).toBe(70);
+    expect(updates[updates.length - 1]).toBe(65.6);
+    expect(committed).toBe(65.6);
     detach();
   });
 
@@ -308,7 +193,7 @@ describe('attachResizeHandle', () => {
       value: () => makeRect(1000, 0),
     });
     Object.defineProperty(figure, 'getBoundingClientRect', {
-      value: () => makeRect(500, 250),
+      value: () => makeRect(464, 268),
     });
     const handle = document.createElement('div');
     figure.appendChild(handle);
@@ -320,7 +205,7 @@ describe('attachResizeHandle', () => {
       figure,
       container: parent,
       edge: 'right',
-      minWidthPx: 300, // 30% floor on a 1000px container
+      minWidthPx: 300,
       onPreview: () => undefined,
       onCommit: () => undefined,
     });
@@ -349,7 +234,7 @@ describe('attachResizeHandle', () => {
       value: () => makeRect(1000, 0),
     });
     Object.defineProperty(figure, 'getBoundingClientRect', {
-      value: () => makeRect(500, 250),
+      value: () => makeRect(464, 268),
     });
     const handle = document.createElement('div');
     figure.appendChild(handle);
@@ -363,7 +248,7 @@ describe('attachResizeHandle', () => {
       figure,
       container: parent,
       edge: 'right',
-      minWidthPx: () => { resolvedAtDown = true; return 300; }, // 30% floor on 1000px
+      minWidthPx: () => { resolvedAtDown = true; return 300; },
       onPreview: (p) => updates.push(p),
       onCommit: () => undefined,
     });
@@ -372,10 +257,10 @@ describe('attachResizeHandle', () => {
     expect(resolvedAtDown).toBe(false);
     handle.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 750, bubbles: true }));
     expect(resolvedAtDown).toBe(true);
-    // Yank far past the floor → pinned at 30%, not the global 10%.
+    // Yank far past the floor: pinned at the 300px floor, snapped to 320.
     handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: -2000, bubbles: true }));
     handle.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: -2000, bubbles: true }));
-    expect(updates[updates.length - 1]).toBe(30);
+    expect(updates[updates.length - 1]).toBe(32);
     detach();
   });
 
@@ -387,7 +272,7 @@ describe('attachResizeHandle', () => {
       value: () => makeRect(1000, 0),
     });
     Object.defineProperty(figure, 'getBoundingClientRect', {
-      value: () => makeRect(500, 250),
+      value: () => makeRect(464, 268),
     });
     const handle = document.createElement('div');
     figure.appendChild(handle);
@@ -408,7 +293,7 @@ describe('attachResizeHandle', () => {
     handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 150, bubbles: true }));
     handle.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 150, bubbles: true }));
 
-    expect(updates[updates.length - 1]).toBe(70);
+    expect(updates[updates.length - 1]).toBe(65.6);
     detach();
   });
 
@@ -420,7 +305,7 @@ describe('attachResizeHandle', () => {
       value: () => makeRect(1000, 0),
     });
     Object.defineProperty(figure, 'getBoundingClientRect', {
-      value: () => makeRect(500, 250),
+      value: () => makeRect(464, 268),
     });
     const handle = document.createElement('div');
     figure.appendChild(handle);
@@ -456,7 +341,7 @@ describe('attachResizeHandle', () => {
       value: () => makeRect(1000, 0),
     });
     Object.defineProperty(figure, 'getBoundingClientRect', {
-      value: () => makeRect(500, 0),
+      value: () => makeRect(464, 0),
     });
     const handle = document.createElement('div');
     figure.appendChild(handle);
@@ -478,7 +363,7 @@ describe('attachResizeHandle', () => {
     handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 600, bubbles: true }));
     handle.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 600, bubbles: true }));
 
-    expect(updates[updates.length - 1]).toBe(60);
+    expect(updates[updates.length - 1]).toBe(56);
     expect(figure.style.transform).toBe('');
     detach();
   });
@@ -511,13 +396,13 @@ describe('attachResizeHandle', () => {
       onCommit: (p) => { committed = p; },
     });
 
-    // Drag the right edge far left; without a floor this would shrink past 40%.
+    // Drag the right edge far left; the 400px floor holds it.
     handle.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 1000, bubbles: true }));
     handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 100, bubbles: true }));
     handle.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 100, bubbles: true }));
 
-    expect(updates[updates.length - 1]).toBe(40);
-    expect(committed).toBe(40);
+    expect(updates[updates.length - 1]).toBe(41.6);
+    expect(committed).toBe(41.6);
     detach();
   });
 });
@@ -538,7 +423,7 @@ describe('computeHeightResult', () => {
   it('pins at the global floor and reports the clamp', () => {
     expect(
       computeHeightResult({ startHeight: 480, startY: 1000, currentY: 0 })
-    ).toEqual({ heightPx: MIN_HEIGHT_PX, clampedToMin: true });
+    ).toEqual({ heightPx: 96, clampedToMin: true });
   });
 
   it('raises the floor to a per-source minimum', () => {
@@ -650,60 +535,45 @@ describe('alignmentFraction', () => {
   });
 });
 
-
-describe('computeWidthResult snapping', () => {
-  const base = { edge: 'right' as const, containerWidth: 1000, startWidth: 600, startX: 0, alignFrac: 0 };
-
-  it('without snapPoints the result is unchanged (video and embed path)', () => {
-    expect(computeWidthResult({ ...base, currentX: -115 })).toEqual({ percent: 49, clampedToMin: false });
-  });
-
-  it('snaps to a point within 2 percent', () => {
-    expect(computeWidthResult({ ...base, currentX: -115, snapPoints: [25, 50, 75, 100] }).percent).toBe(50);
-    expect(computeWidthResult({ ...base, currentX: -70, snapPoints: [25, 50, 75, 100] }).percent).toBe(53);
-  });
-
-  it('snaps at exactly 2 percent away, not at 3', () => {
-    expect(computeWidthResult({ ...base, currentX: -80, snapPoints: [50] }).percent).toBe(50);
-    expect(computeWidthResult({ ...base, currentX: -70, snapPoints: [50] }).percent).toBe(53);
-  });
-
-  it('never snaps below a pixel floor', () => {
-    const r = computeWidthResult({ ...base, currentX: -340, minWidthPx: 260, snapPoints: [25] });
-
-    expect(r.percent).toBe(26);
-    expect(r.clampedToMin).toBe(false);
-  });
-});
-
-describe('attachResizeHandle snapping', () => {
-  it('previews the snapped width', () => {
+describe('resize start', () => {
+  it('runs onStart on pointerdown, before the first preview', () => {
     const parent = document.createElement('div');
     const figure = document.createElement('div');
-    parent.appendChild(figure);
-    const rect = (width: number): DOMRect => ({ left: 0, right: width, width, top: 0, bottom: 100, height: 100, x: 0, y: 0, toJSON: () => ({}) });
-    Object.defineProperty(parent, 'getBoundingClientRect', { value: () => rect(1000) });
-    Object.defineProperty(figure, 'getBoundingClientRect', { value: () => rect(600) });
     const handle = document.createElement('div');
+    parent.appendChild(figure);
     figure.appendChild(handle);
     handle.setPointerCapture = (): void => undefined;
-    handle.releasePointerCapture = (): void => undefined;
-    const updates: number[] = [];
+    const calls: string[] = [];
     const detach = attachResizeHandle({
       handle,
       figure,
       container: parent,
       edge: 'right',
-      alignment: 'left',
-      snapPoints: [25, 50, 75, 100],
-      onPreview: (p) => updates.push(p),
+      onStart: () => calls.push('start'),
+      onPreview: () => calls.push('preview'),
       onCommit: () => undefined,
     });
 
     handle.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 0, bubbles: true }));
-    handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: -80, bubbles: true }));
+    handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 10, bubbles: true }));
 
-    expect(updates.at(-1)).toBe(50);
+    expect(calls).toEqual(['start', 'preview']);
+    detach();
+  });
+
+  it('runs onStart for a bottom handle too', () => {
+    const figure = document.createElement('figure');
+    const handle = document.createElement('div');
+    figure.appendChild(handle);
+    handle.setPointerCapture = (): void => undefined;
+    const onStart = vi.fn();
+    const detach = attachHeightResizeHandle({
+      handle, figure, startHeight: () => 300, onStart, onPreview: () => undefined, onCommit: () => undefined,
+    });
+
+    handle.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientY: 0, bubbles: true }));
+
+    expect(onStart).toHaveBeenCalledTimes(1);
     detach();
   });
 });

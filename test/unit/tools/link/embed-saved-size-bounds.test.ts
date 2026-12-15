@@ -15,6 +15,7 @@ const makeTool = (data: Partial<EmbedData>, dispatchChange = vi.fn()): Embed => 
   api: {
     i18n: { t: (key: string) => key, has: () => false, getLocale: () => 'en' },
     blocks: { delete: (): void => undefined, getBlockIndex: (): number => 0 },
+    toolbar: { close: (): void => undefined },
     config: { linkPaste: { allowGenericEmbed: true, genericEmbedClickToLoad: false } },
     events: { on: (): void => undefined, off: (): void => undefined },
     tools: { getBlockTools: () => [] },

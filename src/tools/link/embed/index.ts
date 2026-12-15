@@ -52,7 +52,7 @@ import { createEmbedWindow } from './empty-window';
 import { canFrameGeneric, genericEmbedPolicy, type GenericEmbedPolicy } from '../generic-embed-policy';
 import { embedCheckRefuses, type CheckEmbed } from '../check-embed';
 import { renderEmbedPreview } from './preview';
-import { DEFAULT_HEIGHT, DEFAULT_WIDTH, clampRatioHeight, embedFrameSize } from './frame-size';
+import { DEFAULT_HEIGHT, DEFAULT_WIDTH, clampRatioHeight, embedFrameSize, embedMinWidthPx } from './frame-size';
 import { overrideStatic } from '../../../components/utils/override-static';
 import type { LazySheet } from '../../../components/utils/lazy-styles';
 import { hugPlate } from '../../../components/utils/plate-hug';
@@ -1142,50 +1142,63 @@ export class Embed implements BlockTool {
 
   private attachResizeHandles(figure: HTMLElement): void {
     const edges: ResizeEdge[] = ['left', 'right'];
-    const minWidthPx = registryEntry(this.data.service)?.minWidth;
+    const bottom = this.isHeightResizable() || this.embedRender().service === '';
 
     for (const edge of edges) {
-      const handle = document.createElement('div');
-
-      handle.setAttribute('data-role', 'resize-handle');
-      handle.setAttribute('data-edge', edge);
-      figure.appendChild(handle);
-
-      const detach = attachResizeHandle({
-        handle,
-        figure,
-        container: figure.parentElement ?? figure,
-        edge,
-        alignment: this.data.alignment ?? 'center',
-        minWidthPx,
-        onPreview: (percent) => {
-          figure.style.setProperty('width', `${percent}%`);
-        },
-        onCommit: (percent) => {
-          this.data.widthPercent = percent;
-          this.block.dispatchChange();
-        },
-      });
-
-      this.resizeDetach.push(detach);
+      this.attachWidthResize(figure, this.createResizeHandle(figure, edge), edge);
     }
 
-    if (this.isHeightResizable() || this.embedRender().service === '') {
-      this.attachBottomResizeHandle(figure);
+    if (!bottom) {
+      return;
     }
+    this.attachHeightResize(figure, this.createResizeHandle(figure, 'bottom'));
+    // Notion's corners move the width and the height at once.
+    for (const edge of edges) {
+      const corner = this.createResizeHandle(figure, 'corner');
+
+      corner.setAttribute('data-corner', edge);
+      this.attachWidthResize(figure, corner, edge);
+      this.attachHeightResize(figure, corner);
+    }
+  }
+
+  private createResizeHandle(figure: HTMLElement, edge: string): HTMLElement {
+    const handle = document.createElement('div');
+
+    handle.setAttribute('data-role', 'resize-handle');
+    handle.setAttribute('data-edge', edge);
+    figure.appendChild(handle);
+
+    return handle;
+  }
+
+  private attachWidthResize(figure: HTMLElement, handle: HTMLElement, edge: ResizeEdge): void {
+    const detach = attachResizeHandle({
+      handle,
+      figure,
+      container: figure.parentElement ?? figure,
+      edge,
+      alignment: this.data.alignment ?? 'center',
+      minWidthPx: embedMinWidthPx(this.data.service, registryEntry(this.data.service)?.type),
+      // Notion hides the + and drag handle while an embed is resized.
+      onStart: () => this.api.toolbar.close(),
+      onPreview: (percent) => {
+        figure.style.setProperty('width', `${percent}%`);
+      },
+      onCommit: (percent) => {
+        this.data.widthPercent = percent;
+        this.block.dispatchChange();
+      },
+    });
+
+    this.resizeDetach.push(detach);
   }
 
   private isHeightResizable(): boolean {
     return registryEntry(this.data.service)?.resizableHeight === true;
   }
 
-  private attachBottomResizeHandle(figure: HTMLElement): void {
-    const handle = document.createElement('div');
-
-    handle.setAttribute('data-role', 'resize-handle');
-    handle.setAttribute('data-edge', 'bottom');
-    figure.appendChild(handle);
-
+  private attachHeightResize(figure: HTMLElement, handle: HTMLElement): void {
     const aspect = figure.querySelector<HTMLElement>('[data-role="embed-aspect"]');
     const fixedHeight = this.isHeightResizable();
     const { width } = embedFrameSize(this.data.width, this.data.height, fixedHeight);
@@ -1201,6 +1214,7 @@ export class Embed implements BlockTool {
     const detach = attachHeightResizeHandle({
       handle,
       figure,
+      onStart: () => this.api.toolbar.close(),
       startHeight: () =>
         aspect?.getBoundingClientRect().height || this.data.height || DEFAULT_HEIGHT,
       onPreview: (heightPx) => {

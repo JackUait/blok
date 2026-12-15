@@ -40,7 +40,7 @@ import {
   IconImage20,
   IconReplace20,
 } from '../../components/icons';
-import { DEFAULT_RELOAD_ATTEMPTS, IMAGE_SNAP_POINTS, RESEND_STAGE_MS, URL_PATTERN } from './constants';
+import { DEFAULT_RELOAD_ATTEMPTS, RESEND_STAGE_MS, URL_PATTERN } from './constants';
 import { syncMediaHeight } from './media-height';
 import { applyTones, pictureKey, sampleToneGrid, stampTones, type ToneMap } from './tone-sampler';
 import type { ToneGrid } from './tone';
@@ -1666,13 +1666,12 @@ export class ImageTool implements BlockTool {
         handle,
         figure,
         container,
-        snapPoints: IMAGE_SNAP_POINTS,
         edge,
         alignment: this.data.alignment ?? 'center',
-        // Resolved at drag start: an image inside a table cell can't shrink below
-        // a fixed pixel width (a narrow column would otherwise reach the global
-        // 10% floor as an unusable sliver). Elsewhere there's no extra floor.
+        // Resolved at drag start: only known once the image sits in a table cell.
         minWidthPx: () => resizeFloorPx(figure),
+        // Notion hides the + and drag handle while a picture is resized.
+        onStart: () => this.api.toolbar.close(),
         onPreview: (percent) => {
           figure.style.setProperty('width', `${percent}%`);
           this.root?.setAttribute('data-resizing', 'true');

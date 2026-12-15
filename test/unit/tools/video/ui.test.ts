@@ -54,6 +54,15 @@ describe('renderVideo', () => {
     expect(rule).toMatch(/\bwidth: 100%;/);
   });
 
+  it('keeps Notion\'s 8px on each side of a video and an embed, so both are 704 in a 720 column', () => {
+    for (const [file, tool] of [['video.css', 'video'], ['embed.css', 'embed']]) {
+      const css = readFileSync(resolve(__dirname, `../../../../src/styles/${file}`), 'utf8');
+      const rule = new RegExp(`\\n\\[data-blok-tool="${tool}"\\] \\{([^}]*)\\}`).exec(css)?.[1] ?? '';
+
+      expect(rule).toContain('padding-inline: var(--blok-space-2);');
+    }
+  });
+
   it('sets aspect-ratio on the media wrapper to prevent squeeze-on-load layout shift', () => {
     const fig = renderVideo({ url: 'u' });
     const media = fig.querySelector<HTMLElement>('[data-role="video-media"]');

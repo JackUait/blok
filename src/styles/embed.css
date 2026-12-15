@@ -16,6 +16,8 @@
   --_blok-embed-caption-under: 6.45px;
 
   margin-top: var(--blok-embed-margin-top, 0px);
+  /* Notion draws media 704px wide in its 720px column: 8px each side. */
+  padding-inline: var(--blok-space-2);
 }
 
 [data-blok-tool="embed"] [data-role="embed-figure"] {

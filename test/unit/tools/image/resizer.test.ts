@@ -579,3 +579,32 @@ describe('resize start', () => {
     detach();
   });
 });
+
+describe('resize container', () => {
+  it('measures the container without its padding, the box a percent width uses', () => {
+    const parent = document.createElement('div');
+    const figure = document.createElement('div');
+    const handle = document.createElement('div');
+    parent.style.paddingLeft = '2px';
+    parent.style.paddingRight = '14px';
+    parent.appendChild(figure);
+    figure.appendChild(handle);
+    document.body.appendChild(parent);
+    const rect = (width: number): DOMRect => ({ left: 0, right: width, width, top: 0, bottom: 100, height: 100, x: 0, y: 0, toJSON: () => ({}) });
+    Object.defineProperty(parent, 'getBoundingClientRect', { value: () => rect(720) });
+    Object.defineProperty(figure, 'getBoundingClientRect', { value: () => rect(704) });
+    handle.setPointerCapture = (): void => undefined;
+    const updates: number[] = [];
+    const detach = attachResizeHandle({
+      handle, figure, container: parent, edge: 'right', alignment: 'center', onPreview: (p) => updates.push(p), onCommit: () => undefined,
+    });
+
+    handle.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 700, bubbles: true }));
+    handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 662.5, bubbles: true }));
+
+    // Notion: 704 dragged in 37.5px from centre lands on 608 of the 704 box.
+    expect(Math.round((updates.at(-1) ?? 0) * 7.04)).toBe(608);
+    detach();
+    parent.remove();
+  });
+});

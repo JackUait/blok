@@ -11,6 +11,8 @@
   --_blok-video-caption-under: 6.13px;
 
   position: relative;
+  /* Notion draws media 704px wide in its 720px column: 8px each side. */
+  padding-inline: var(--blok-space-2);
 }
 /* On the text edge, like every frame: the selection plate's corner counts on it. */
 [data-blok-tool="video"] {

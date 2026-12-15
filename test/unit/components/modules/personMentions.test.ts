@@ -90,6 +90,22 @@ describe('live person mentions', () => {
     expect(chips()[0].getAttribute('contenteditable')).toBe('false');
   });
 
+  it('asks a failing list once, not on every edit', async () => {
+    const list = vi.fn(() => Promise.reject(new Error('down')));
+
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    await open(`Ask ${personMentionHtml('u1', 'Ada')}`, { list });
+    const paragraph = state.holder?.querySelector('[data-blok-element-content] > *');
+
+    paragraph?.insertAdjacentText('beforeend', ' more');
+    await settle();
+    paragraph?.insertAdjacentText('beforeend', ' text');
+    await settle();
+
+    expect(list).toHaveBeenCalledTimes(1);
+    expect(chips()[0].textContent).toBe('@Ada');
+  });
+
   it('opens the person on a click, also when read-only', async () => {
     const openPerson = vi.fn();
     const editor = await open(`Ask ${personMentionHtml('u1', 'Ada')}`, { list: () => [], open: openPerson });

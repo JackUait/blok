@@ -338,6 +338,50 @@ describe('PageReferenceTrigger', () => {
       expect(rowTexts()).toEqual(['Ada King']);
     });
 
+    it.each([
+      ['throws', (): Promise<never> => Promise.reject(new Error('down'))],
+      ['never answers', (): Promise<never> => new Promise<never>(() => undefined)],
+    ])('opens with Today at once when the people list %s, and asks for it once', async (_name, failing) => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(2026, 11, 12, 10, 0));
+      const { block, modules } = setup('@');
+      const load = vi.fn(failing);
+      const trigger = new PageReferenceTrigger({
+        ...modules,
+        Tools: { blockTools: new Map() },
+        PersonMentions: { enabled: true, known: null, me: () => undefined, load },
+      } as unknown as BlokModules);
+
+      current = trigger;
+      await trigger.handleInput(inputEvent(block.currentInput as HTMLElement));
+      await Promise.resolve();
+
+      expect(trigger.opened).toBe(true);
+      expect(Array.from(document.querySelectorAll('[role="option"]')).map((row) => row.textContent)).toEqual(['Today']);
+      expect(load).toHaveBeenCalledTimes(1);
+      vi.useRealTimers();
+    });
+
+    it('adds the people once the list arrives, while the same "@" is open', async () => {
+      const { block, modules } = setup('@bo');
+      const known = [{ id: 'u2', name: 'Bob Stone' }];
+      const arrived: { resolve: () => void } = { resolve: () => undefined };
+      const people = { enabled: true, known: null as typeof known | null, me: () => undefined, load: vi.fn(() => new Promise<typeof known>((resolve) => {
+        arrived.resolve = () => {
+          people.known = known;
+          resolve(known);
+        };
+      })) };
+      const trigger = new PageReferenceTrigger({ ...modules, PersonMentions: people } as unknown as BlokModules);
+
+      current = trigger;
+      await trigger.handleInput(inputEvent(block.currentInput as HTMLElement));
+      expect(rowTexts()).toEqual([]);
+
+      arrived.resolve();
+      await vi.waitFor(() => expect(rowTexts()).toEqual(['Bob Stone']));
+    });
+
     it('opens for people when the host has no page search', async () => {
       const { block, trigger } = withPeople('@bob', false);
 

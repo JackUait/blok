@@ -889,6 +889,13 @@ export class PagePicker {
   }
 
   /** Renders, keeping the highlight on the same row (or on `key`) while rows above it come and go. */
+  /** Draws the rows again, for sections whose rows arrived late (people), keeping the highlight. */
+  public refresh(): void {
+    if (this.opened) {
+      this.renderKeepingActive();
+    }
+  }
+
   private renderKeepingActive(key = this.entries[this.activeIndex]?.key): void {
     this.render();
     const at = key === undefined ? -1 : this.entries.findIndex((entry) => entry.key === key);

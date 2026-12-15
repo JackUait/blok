@@ -120,13 +120,12 @@ export class PageReferenceTrigger extends BlockEventComposer {
     }
 
     const people = this.Blok.PersonMentions;
+    // The list may be slow or down: "@" never waits for it.
+    const peoplePending = people.enabled && people.known === null;
 
-    if (people.enabled && people.known === null) {
-      return this.loadPeopleThenRetry(event);
-    }
-
-    // Without a page search, "@" offers only days and people, so it opens only when one matches.
-    if (page?.search === undefined && this.dateRows(query.query).length === 0 && this.personRows(query.query).length === 0) {
+    // Without a page search, "@" offers only days and people, so it opens only when one may match.
+    if (page?.search === undefined && this.dateRows(query.query).length === 0 &&
+      !peoplePending && this.personRows(query.query).length === 0) {
       this.close();
 
       return false;
@@ -176,6 +175,9 @@ export class PageReferenceTrigger extends BlockEventComposer {
           this.paintPillHint();
         },
       });
+      if (peoplePending) {
+        this.awaitPeople(picker);
+      }
     }
 
     this.active = { block, input, start: query.start, end, text: query.text };
@@ -229,13 +231,13 @@ export class PageReferenceTrigger extends BlockEventComposer {
     return token === this.searchToken ? this.handleInput(event) : false;
   }
 
-  /** Like {@link loadKitThenRetry}, for the host's people. */
-  private async loadPeopleThenRetry(event: InputEvent): Promise<boolean> {
-    const token = ++this.searchToken;
-
-    await this.Blok.PersonMentions.load();
-
-    return token === this.searchToken ? this.handleInput(event) : false;
+  /** Asks for the people once per menu; the rows join the open menu when they arrive. */
+  private awaitPeople(picker: PagePicker): void {
+    this.Blok.PersonMentions.load().then(() => {
+      if (this.picker === picker) {
+        picker.refresh();
+      }
+    }, () => undefined);
   }
 
   public handleKeydown(event: KeyboardEvent): boolean {

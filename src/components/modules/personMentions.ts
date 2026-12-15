@@ -16,6 +16,8 @@ export const PERSON_CHIP_SELECTOR = `span[${PERSON_MENTION_ATTR}]`;
 export class PersonMentions extends Module {
   private people: readonly MentionPerson[] | null = null;
   private loading: Promise<readonly MentionPerson[]> | null = null;
+  /** The last load failed: chips stop asking; the next "@" menu asks again. */
+  private failed = false;
   private readonly card = new PersonMentionCard((chip) => this.cardContent(chip));
 
   public prepare(): void {
@@ -68,7 +70,7 @@ export class PersonMentions extends Module {
     return this.people;
   }
 
-  /** Loads the host's people once. A failed load is asked again next time. */
+  /** Loads the host's people once. A failed load is asked again only by the next "@" menu. */
   public load(): Promise<readonly MentionPerson[]> {
     const people = this.config.people;
 
@@ -78,6 +80,7 @@ export class PersonMentions extends Module {
     this.loading ??= Promise.resolve()
       .then(() => people.list())
       .then((list) => {
+        this.failed = false;
         this.people = Array.isArray(list) ? list.filter((person) => typeof person?.id === 'string' && person.id !== '' && typeof person.name === 'string') : [];
         this.loading = null;
         this.repaint();
@@ -85,6 +88,7 @@ export class PersonMentions extends Module {
         return this.people;
       }, (error: unknown) => {
         this.loading = null;
+        this.failed = true;
         logLabeled('people.list() failed', 'warn', error);
 
         return [];
@@ -100,7 +104,7 @@ export class PersonMentions extends Module {
 
   /** Paints the chips this editor owns, from DateMentions' scan. */
   public paint(chips: readonly HTMLElement[]): void {
-    if (chips.length > 0 && this.people === null) {
+    if (chips.length > 0 && this.people === null && !this.failed) {
       void this.load();
     }
     chips.forEach((chip) => this.paintChip(chip));

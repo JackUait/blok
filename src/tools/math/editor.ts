@@ -1,3 +1,4 @@
+import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { openModalDialog } from '../../components/utils/modal-dialog';
 import { createPositionTracker } from '../../components/utils/popover/anchored-position';
 import { IconReturn16 } from '../../components/icons';
@@ -107,6 +108,8 @@ export const openMathEditor = (opts: OpenMathEditorOptions): MathEditorHandle =>
 
   surface.setAttribute('data-blok-interface', 'math-editor');
   surface.setAttribute('data-blok-math-editor', '');
+  // Its keys are its own: the editor's arrow and Enter handling would move the block selection.
+  surface.setAttribute(DATA_ATTR.keyboardOwner, '');
   surface.style.setProperty('width', `${EDITOR_WIDTH}px`);
 
   const row = document.createElement('div');
@@ -208,6 +211,10 @@ export const openMathEditor = (opts: OpenMathEditorOptions): MathEditorHandle =>
 
     // A newer key already changed the text; this markup is stale.
     if (html === null || run !== state.highlight || state.closed || readSource(box) !== source) {
+      return;
+    }
+    // The same markup again would only cost a restyle and the caret.
+    if (box.innerHTML === `${html}\n`) {
       return;
     }
     ensurePrismStyles();

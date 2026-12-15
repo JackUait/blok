@@ -159,6 +159,13 @@ describe('MathTool (Block equation)', () => {
     expect(root.querySelector('[data-blok-math-card]')?.getAttribute('aria-expanded')).toBe('true');
   });
 
+  it('owns its keys, so the editor arrow and Enter handling stands down in it', async () => {
+    make({ latex: '' }, { origin: 'user' } as Partial<BlockToolConstructorOptions>);
+    await settle();
+
+    expect(editor()?.hasAttribute('data-blok-keyboard-owner')).toBe(true);
+  });
+
   it('opens the editor on Enter while the block is selected', async () => {
     const { tool } = make({ latex: 'x' });
 

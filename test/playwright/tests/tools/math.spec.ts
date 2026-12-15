@@ -180,7 +180,7 @@ test.describe('Block equation', () => {
 
     await mount(page, [{ type: 'math', data: { latex: 'x' } }]);
     await card(page).click();
-    await page.keyboard.press('End');
+    await page.keyboard.press('ArrowRight');
     for (const chunk of ['+y', '+z']) {
       await page.keyboard.type(chunk);
       // A pause ends the history step, as a person typing would.

@@ -46,8 +46,11 @@ test('a key typed into the equation editor restyles the equation and the editor 
   expect(size).toBeGreaterThan(1500);
 
   await page.locator('[data-blok-math-card]').click();
-  await page.getByRole('textbox', { name: 'Equation (LaTeX)' }).waitFor();
-  await page.keyboard.press('End');
+  const field = page.getByRole('textbox', { name: 'Equation (LaTeX)' });
+
+  await expect(field).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(() => page.evaluate(() => window.getSelection()?.isCollapsed)).toBe(true);
   await settle(page);
 
   const styled = await countStyled(page, async () => {

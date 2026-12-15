@@ -363,7 +363,7 @@
     .pg-ds-tab__icon svg { width: 16px; height: 16px; display: block; }
     .pg-ds-tab:hover { background: var(--pg-tab-hover); }
     .pg-ds-tab[aria-selected="true"] { background: var(--pg-tab-on); color: var(--pg-tab-on-ink); }
-    html[data-pg-modality="keyboard"] .pg-ds-tab:focus-visible { outline: 2px solid var(--pg-tile-ring); outline-offset: -2px; }
+    html[data-pg-modality="keyboard"] :where([data-blok-focus-mark]):focus-visible:not(:not(.pg-ds-tab)) { outline: 2px solid var(--pg-tile-ring); outline-offset: -2px; }
     @media (prefers-reduced-motion: reduce) {
       .pg-ds-tab { transition: none; }
     }

@@ -1677,9 +1677,7 @@ export class TableCellSelection {
       width: `${RANGE_HANDLE_SIZE}px`,
       height: `${RANGE_HANDLE_SIZE}px`,
       pointerEvents: 'auto',
-      [isTop ? 'top' : 'bottom']: offset,
-      [isStart ? 'insetInlineStart' : 'insetInlineEnd']: offset,
-    });
+    }, isTop ? { top: offset } : { bottom: offset }, isStart ? { insetInlineStart: offset } : { insetInlineEnd: offset });
     this.syncRangeHandleCursor(handle, corner);
     handle.addEventListener('pointerdown', (e) => this.startCornerResize(e, corner));
 

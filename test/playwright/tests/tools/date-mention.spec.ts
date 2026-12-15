@@ -113,4 +113,35 @@ test.describe('date mention', () => {
 
     expect(saved.blocks[0]?.data.text).toEqual([{ text: 'Due ' }]);
   });
+
+  test('a chip copied as a text range pastes back as a chip, not as its label', async ({ page }) => {
+    await page.evaluate(async () => {
+      const blok = window.blokInstance as unknown as { render: (data: object) => Promise<void> };
+
+      await blok.render({ blocks: [{ id: 'target', type: 'paragraph', data: { text: 'Due <time data-blok-date="2026-12-12">December 12, 2026</time> ok' } }] });
+    });
+    const paragraph = page.locator('[data-blok-element-content] [contenteditable="true"]').first();
+
+    await expect(paragraph.locator('[data-blok-date]')).toHaveText('Today');
+    await paragraph.evaluate((host) => {
+      const range = document.createRange();
+      const data = new DataTransfer();
+
+      range.selectNodeContents(host);
+      window.getSelection()?.removeAllRanges();
+      window.getSelection()?.addRange(range);
+      host.dispatchEvent(new ClipboardEvent('copy', { bubbles: true, cancelable: true, clipboardData: data }));
+      (window as unknown as { copied: DataTransfer }).copied = data;
+    });
+    await page.keyboard.press('End');
+    await page.keyboard.press('Enter');
+    await page.evaluate(() => {
+      const data = (window as unknown as { copied: DataTransfer }).copied;
+
+      document.activeElement?.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: data }));
+    });
+
+    await expect(page.locator('[data-blok-date="2026-12-12"]')).toHaveCount(2);
+    expect(JSON.stringify(await saveRaw(page))).not.toContain('Due Today ok');
+  });
 });

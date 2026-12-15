@@ -111,8 +111,8 @@ export const preserveInlineSpan = (node: Element): { [attr: string]: boolean | s
 
 /**
  * A `span` rule for a pipeline that does not use {@link INLINE_TEXT_SANITIZE}
- * (the paste passes): an annotation span is kept whatever the tools say, and
- * any other span follows the rule the tools gave.
+ * (the paste passes): an annotation span and a person mention are kept
+ * whatever the tools say, and any other span follows the rule the tools gave.
  * @param ordinaryRule - the span rule the pipeline would otherwise apply
  */
 export const protectAnnotationSpan = (
@@ -120,7 +120,7 @@ export const protectAnnotationSpan = (
 ): ((node: Element) => TagConfig) => (node) => {
   const text = node.getAttribute(ANNOTATION_ATTR);
 
-  if (text !== null && text !== '') {
+  if ((text !== null && text !== '') || isPersonMention(node)) {
     return preserveInlineSpan(node);
   }
 

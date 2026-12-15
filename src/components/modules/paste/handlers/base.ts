@@ -2,6 +2,7 @@ import type { PasteEvent, PasteEventDetail } from '../../../../../types';
 import type { BlokModules } from '../../../../types-internal/blok-modules';
 import { protectPageReferenceAnchor } from '../../../../shared/page-reference';
 import { protectAnnotationSpan } from '../../../../shared/inline-text-sanitize';
+import { preserveDateMention } from '../../../../shared/date-mention';
 import { getRestrictedTools } from '../../../../tools/table/table-restrictions';
 import { Dom } from '../../../dom';
 import { pastesAfterCollapsed } from '../../blockManager/new-block-placement';
@@ -222,6 +223,8 @@ export abstract class BasePasteHandler implements PasteHandler {
       ...baseConfig,
       a: protectPageReferenceAnchor(ordinaryAnchorRule),
       span: protectAnnotationSpan(baseConfig.span),
+      // No inline tool names <time>, so a pasted date chip needs its own rule.
+      time: preserveDateMention,
       br: {},
     }));
   }

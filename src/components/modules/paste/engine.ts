@@ -7,6 +7,7 @@ import { composeSanitizerConfig, clean } from '../../utils/sanitizer';
 import { normalizeInlineMarkupHtml } from '../../utils/inline-normalization';
 import { mayHoldPageReference, preservePageReferenceAnchor } from '../../../shared/page-reference';
 import { protectAnnotationSpan } from '../../../shared/inline-text-sanitize';
+import { preserveDateMention } from '../../../shared/date-mention';
 
 import { BLOK_MIME_TYPE, NEXT_SPACE_MIMES, NOTION_BLOCKS_V3_MIME, SAFE_STRUCTURAL_TAGS, STRUCTURAL_TAG_ATTRIBUTES } from './constants';
 import { preprocessPastedHtml } from './preprocess-pasted-html';
@@ -394,8 +395,9 @@ export class PasteEngine {
       structuralTagsConfig,
       toolsTags,
       inlineSanitizeConfig,
-      // The tools' span rule is the equation's alone, which would strip a pasted hint.
-      { a: preservePageReferenceAnchor, br: {}, span: protectAnnotationSpan(inlineSanitizeConfig.span) },
+      // The tools' span rule is the equation's alone, which would strip a pasted hint or person chip.
+      // No inline tool names <time>, so a pasted date chip needs its own rule here.
+      { a: preservePageReferenceAnchor, br: {}, span: protectAnnotationSpan(inlineSanitizeConfig.span), time: preserveDateMention },
       this.config.sanitizer as SanitizerConfig
     );
 

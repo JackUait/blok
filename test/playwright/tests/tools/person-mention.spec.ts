@@ -44,6 +44,17 @@ const mention = async (page: Page, query: string, name: RegExp): Promise<void> =
   await page.getByRole('option', { name }).click();
 };
 
+/** A new empty line after the caret's line, then the copied DataTransfer pasted into it. */
+const pasteOnNewLine = async (page: Page): Promise<void> => {
+  await page.keyboard.press('End');
+  await page.keyboard.press('Enter');
+  await page.evaluate(() => {
+    const data = (window as unknown as { copied: DataTransfer }).copied;
+
+    document.activeElement?.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: data }));
+  });
+};
+
 test.describe('person mention', () => {
   test.beforeEach(async ({ page }) => {
     await gotoTestPage(page);
@@ -143,6 +154,46 @@ test.describe('person mention', () => {
     expect(cardBox?.width).toBe(280);
     expect(Math.abs((cardBox?.y ?? 0) + (cardBox?.height ?? 0) + 6 - (chipBox?.y ?? 0))).toBeLessThan(1);
     expect(Math.abs((cardBox?.x ?? 0) + (cardBox?.width ?? 0) - (chipBox?.x ?? 0) - (chipBox?.width ?? 0))).toBeLessThan(1);
+  });
+
+  test('a chip copied as a text range pastes back as a chip', async ({ page }) => {
+    await mention(page, 'ada', /Ada Lovelace/);
+    await paragraphOf(page).evaluate((host) => {
+      const range = document.createRange();
+      const data = new DataTransfer();
+
+      range.selectNodeContents(host);
+      window.getSelection()?.removeAllRanges();
+      window.getSelection()?.addRange(range);
+      host.dispatchEvent(new ClipboardEvent('copy', { bubbles: true, cancelable: true, clipboardData: data }));
+      (window as unknown as { copied: DataTransfer }).copied = data;
+    });
+    await pasteOnNewLine(page);
+
+    const chips = page.locator('[data-blok-person="u-ada"]');
+
+    await expect(chips).toHaveCount(2);
+    await expect(chips.nth(1)).toHaveText('@Ada Lovelace');
+    await expect(chips.nth(1)).toHaveAttribute('contenteditable', 'false');
+  });
+
+  test('a chip copied in a whole selected block pastes back as a chip', async ({ page }) => {
+    await mention(page, 'ada', /Ada Lovelace/);
+    // Cmd/Ctrl+A twice selects the blocks themselves.
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.press('ControlOrMeta+a');
+    await expect(page.locator('[data-blok-selected="true"]')).toHaveCount(1);
+    await page.evaluate(() => {
+      const data = new DataTransfer();
+
+      document.dispatchEvent(new ClipboardEvent('copy', { bubbles: true, cancelable: true, clipboardData: data }));
+      (window as unknown as { copied: DataTransfer }).copied = data;
+    });
+    await paragraphOf(page).click();
+    await pasteOnNewLine(page);
+
+    await expect(page.locator('[data-blok-person="u-ada"]')).toHaveCount(2);
+    expect(JSON.stringify(await saveRaw(page)).match(/data-blok-person=\\"u-ada\\">@Ada Lovelace</g)).toHaveLength(2);
   });
 
   test('a click on the chip opens the person', async ({ page }) => {

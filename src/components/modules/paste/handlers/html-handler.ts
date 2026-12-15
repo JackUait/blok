@@ -18,6 +18,7 @@ import { parseUntrustedHtml } from '../../../utils/inert-html';
 import { PAGE_REFERENCE_ATTR, PAGE_REFERENCE_FALLBACK, preservePageReferenceAnchor } from '../../../../shared/page-reference';
 import { pastedPageMentions } from '../pasted-page-id';
 import { protectAnnotationSpan } from '../../../../shared/inline-text-sanitize';
+import { preserveDateMention } from '../../../../shared/date-mention';
 import { extractDepthFromPastedContent } from '../../../../tools/list/paste-handler';
 import { listParentIndices } from '../list-nesting';
 
@@ -257,7 +258,7 @@ export class HtmlHandler extends BasePasteHandler implements PasteHandler {
       const toolTags = this.buildToolTags(tool);
 
       const structuralSanitizeConfig = this.sanitizerBuilder.getStructuralTagsConfig(content);
-      const customConfig: SanitizerConfig = { a: preservePageReferenceAnchor, ...structuralSanitizeConfig, ...toolTags, ...tool.baseSanitizeConfig, span: protectAnnotationSpan(tool.baseSanitizeConfig.span), br: {} };
+      const customConfig: SanitizerConfig = { a: preservePageReferenceAnchor, ...structuralSanitizeConfig, ...toolTags, ...tool.baseSanitizeConfig, span: protectAnnotationSpan(tool.baseSanitizeConfig.span), time: preserveDateMention, br: {} };
       const sanitizedContent = this.sanitizeContent(content, customConfig);
 
       if (!sanitizedContent) {

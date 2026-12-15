@@ -89,6 +89,11 @@ describe('protectAnnotationSpan', () => {
     vi.restoreAllMocks();
   });
 
+  it('keeps a person mention whatever the tools say, so a pasted chip stays a chip', () => {
+    expect(clean('a <span data-blok-person="u1">@Ada</span> c', { span: protectAnnotationSpan('plaintext') }))
+      .toBe('a <span data-blok-person="u1">@Ada</span> c');
+  });
+
   it('unwraps a plain span when the tools gave span a plaintext rule', () => {
     expect(clean('a <span class="x">b</span> c', { span: protectAnnotationSpan('plaintext') })).toBe('a b c');
   });

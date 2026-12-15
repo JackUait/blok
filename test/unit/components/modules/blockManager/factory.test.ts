@@ -40,6 +40,7 @@ const createMockAPIMethods = (): APIInterface => ({
     isSyncingFromYjs: false,
     isPointerDragActive: false,
     isApplyingRemoteChange: false,
+    isRenderingDocument: false,
     clear: vi.fn().mockResolvedValue(undefined),
     render: vi.fn().mockResolvedValue(undefined),
     renderFromHTML: vi.fn().mockResolvedValue(undefined),

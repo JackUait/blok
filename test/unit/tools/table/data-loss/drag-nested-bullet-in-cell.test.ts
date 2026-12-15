@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OutputBlockData, OutputData } from '../../../../../types';
-import { boot, reflectContentEditable, settle, viewTable, type Booted } from './roundtrip-harness';
+import { boot, reflectContentEditable, saveOrThrow, settle, viewTable, type Booted } from './roundtrip-harness';
 
 const doc = (): OutputData => ({
   blocks: [
@@ -57,7 +57,7 @@ describe('dragging a nested bullet below another line of its cell', () => {
 
     // It keeps its level, so it nests under the item above it (e9623e7ae9).
     const parentOfNested = (output: OutputData): unknown => output.blocks.find((b) => b.id === 'l2')?.parent;
-    const saved = await booted.editor.save();
+    const saved = await saveOrThrow(booted.editor);
 
     expect(viewTable(saved)?.grid[1][0].texts).toEqual(['list:One', 'list:Four']);
     expect(parentOfNested(saved)).toBe('l4');
@@ -67,7 +67,7 @@ describe('dragging a nested bullet below another line of its cell', () => {
     await booted.editor.readOnly.toggle(false);
     await settle();
 
-    const output = await booted.editor.save();
+    const output = await saveOrThrow(booted.editor);
     const view = viewTable(output);
 
     expect(view?.rootTexts).toEqual(['paragraph:After']);

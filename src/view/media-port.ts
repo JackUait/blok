@@ -5,6 +5,7 @@
 import { parseFragment } from '../html';
 import type { ChildNode as HtmlChildNode, Element as HtmlElement } from '../html';
 
+import { cssUrlMatches } from '../shared/agent/css-urls';
 import { mediaOriginOf, mediaServerOf } from '../shared/mcp/media-origins';
 import type { AgentPorts } from '../shared/agent/types';
 
@@ -76,39 +77,6 @@ const srcsetUrls = (value: string): string[] => {
   }
 };
 
-/** The first index at or after `from` where `stop` holds, or the length. */
-const scanTo = (css: string, from: number, stop: (char: string) => boolean): number => {
-  const at = { index: from };
-
-  while (at.index < css.length && !stop(css[at.index])) {
-    at.index += 1;
-  }
-
-  return at.index;
-};
-
-const skipSpace = (css: string, from: number): number => scanTo(css, from, char => !/\s/.test(char));
-
-/**
- * One `url(...)` whose name ends before `from`: its URL and where it ends, or null when it is
- * not a plain quoted or unquoted URL. A scan, not a regex: a backtracking regex here took
- * seconds on a few thousand spaces an agent can write.
- */
-const cssUrlAt = (css: string, from: number): { url: string; end: number } | null => {
-  const start = skipSpace(css, from);
-  const quote = css[start] === '"' || css[start] === "'" ? css[start] : '';
-  const urlStart = start + quote.length;
-  const urlEnd = scanTo(css, urlStart, char => (quote === '' ? `'")`.includes(char) : char === quote));
-  const url = css.slice(urlStart, urlEnd);
-
-  if (urlEnd === css.length || /['")]/.test(url)) {
-    return null;
-  }
-  const close = quote === '' ? urlEnd : skipSpace(css, urlEnd + 1);
-
-  return css[close] === ')' ? { url, end: close + 1 } : null;
-};
-
 /** Fails closed on CSS it might misread: escapes, imports, image-set, a url( it cannot read. */
 const cssUrls = (css: string): string[] => {
   const lower = css.toLowerCase();
@@ -116,21 +84,10 @@ const cssUrls = (css: string): string[] => {
   if (css.includes('\\') || lower.includes('@import') || lower.includes('image-set(')) {
     return [UNREADABLE];
   }
-  const urls: string[] = [];
-  const at = { index: lower.indexOf('url(') };
+  const { urls, names } = cssUrlMatches(css);
 
-  while (at.index !== -1) {
-    const found = cssUrlAt(css, at.index + 'url('.length);
-
-    if (found === null) {
-      return [UNREADABLE];
-    }
-    urls.push(found.url);
-    at.index = lower.indexOf('url(', found.end);
-  }
-
-  // A url( inside a URL it read is one this scan skipped.
-  return lower.split('url(').length - 1 === urls.length ? urls : [UNREADABLE];
+  // A name it did not match, or one inside a URL it did, is a url( this cannot read.
+  return urls.length === names ? urls : [UNREADABLE];
 };
 
 const isElement = (node: HtmlChildNode): node is HtmlElement => 'tagName' in node;

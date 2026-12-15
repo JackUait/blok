@@ -276,7 +276,7 @@ describe('mediaOriginsPort', () => {
       it('reads CSS in linear time, so an agent cannot stall the check', () => {
         const started = Date.now();
 
-        expect(refused(`<span style="background: url(${' '.repeat(1000)}">x</span>`)).toBe(true);
+        expect(refused(`<span style="background: url(${' '.repeat(4000)}">x</span>`)).toBe(true);
         expect(refused(`<style>${'url('.repeat(50_000)}</style>`)).toBe(true);
         expect(port.urlsInHtml(`<style>${'p { background: url( "a.png" ) } '.repeat(10_000)}</style>`)).toHaveLength(10_000);
         expect(Date.now() - started).toBeLessThan(1000);

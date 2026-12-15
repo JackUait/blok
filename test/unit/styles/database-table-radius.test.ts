@@ -41,8 +41,10 @@ const innerOf = (file: string, selector: string): string[] =>
     .flatMap(rule => declarations(rule.body, '--blok-radius-inner'));
 
 const ROLES = 'dialog|surface|block|field|control-lg|control|control-sm|mark|pill|notch|table|checkbox|selection-bar';
+// The last form is corner rule 2 inside a tab: the control's own role, or the tab's nested corner if smaller.
 const ALLOWED = new RegExp(
-  `^(?:0|50%|inherit|var\\(--blok-radius-(?:${ROLES})\\)|var\\(--blok-radius-inner, var\\(--blok-radius-(?:${ROLES})\\)\\))$`
+  `^(?:0|50%|inherit|var\\(--blok-radius-(?:${ROLES})\\)|var\\(--blok-radius-inner, var\\(--blok-radius-(?:${ROLES})\\)\\)` +
+  `|min\\(var\\(--blok-radius-(${ROLES})\\), var\\(--blok-radius-in-tab, var\\(--blok-radius-\\1\\)\\)\\))$`
 );
 
 const role = (name: string): string => `var(--blok-radius-${name})`;

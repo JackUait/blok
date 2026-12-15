@@ -2,13 +2,13 @@ module github.com/JackUait/blok/packages/server/go/v3
 
 go 1.27.1
 
-toolchain go1.27.4
+toolchain go1.27.5
 
 require (
 	github.com/andybalholm/brotli v1.3.0
 	github.com/dop251/goja v0.0.0-20261030192516-032d024709ca
 	github.com/modelcontextprotocol/go-sdk v1.9.0
-	golang.org/x/net v0.63.0
+	golang.org/x/net v0.64.0
 	golang.org/x/text v0.44.0
 )
 

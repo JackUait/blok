@@ -2808,6 +2808,7 @@
   --blok-radius-control: var(--blok-radius-6);
   --blok-radius-control-sm: var(--blok-radius-4);
   --blok-radius-mark: var(--blok-radius-2);
+  --blok-radius-cell-selection: var(--blok-radius-2);
   --blok-radius-checkbox: 0.09375rem;
   --blok-radius-block-fill: 0.1875rem;
   --blok-radius-selection: var(--blok-radius-4);
@@ -12015,7 +12016,8 @@ span[data-blok-slash-search] {
   --blok-database-table-open-hover-bg: rgb(245, 245, 245);
   --blok-database-table-open-button-shadow: var(--blok-database-table-open-shadow);
   --blok-database-table-selection-shadow: var(--blok-database-table-open-shadow);
-  --blok-database-table-cell-ring: rgba(55, 53, 47, 0.35);
+  --blok-database-table-cell-ring: var(--blok-blue-line-accent);
+  --blok-database-table-cell-fill: rgba(35, 131, 226, 0.07);
   --blok-database-table-drop-line: rgba(35, 131, 226, 0.43);
   --blok-database-table-resize: rgba(35, 131, 226, 0.8);
   --blok-database-column-yellow-bg: var(--blok-yellow-fill-page-overlay);
@@ -12361,7 +12363,8 @@ span[data-blok-slash-search] {
   --blok-database-menu-row-ring-gap: var(--blok-database-popover-bg);
   --blok-database-menu-row-ring-halo: var(--blok-database-popover-bg);
   --blok-database-popover-shadow: var(--blok-shadow-outline-lg);
-  --blok-database-table-cell-ring: rgba(255, 255, 255, 0.35);
+  --blok-database-table-cell-ring: var(--blok-blue-line-accent);
+  --blok-database-table-cell-fill: rgba(35, 131, 226, 0.07);
   --blok-database-table-drop-line: rgba(35, 131, 226, 0.43);
   --blok-database-table-resize: rgba(35, 131, 226, 0.8);
   --blok-database-column-yellow-bg: var(--blok-yellow-fill-page-overlay);
@@ -12706,7 +12709,8 @@ span[data-blok-slash-search] {
   --blok-database-menu-row-ring-gap: var(--blok-database-popover-bg);
   --blok-database-menu-row-ring-halo: var(--blok-database-popover-bg);
   --blok-database-popover-shadow: var(--blok-shadow-outline-lg);
-  --blok-database-table-cell-ring: rgba(255, 255, 255, 0.35);
+  --blok-database-table-cell-ring: var(--blok-blue-line-accent);
+  --blok-database-table-cell-fill: rgba(35, 131, 226, 0.07);
   --blok-database-table-drop-line: rgba(35, 131, 226, 0.43);
   --blok-database-table-resize: rgba(35, 131, 226, 0.8);
   --blok-database-column-yellow-bg: var(--blok-yellow-fill-page-overlay);
@@ -21389,12 +21393,54 @@ textarea[data-blok-database-cell-input] {
 }
 
 [data-blok-database-table-cell][aria-selected="true"] {
-  background-image: linear-gradient(var(--blok-icon-active-bg), var(--blok-icon-active-bg));
+  background-image: linear-gradient(var(--blok-database-table-cell-fill), var(--blok-database-table-cell-fill));
+  overflow: clip;
+  overflow-clip-margin: var(--blok-space-1-25);
 }
 
 [data-blok-database-table-cell][data-blok-database-table-cell-anchor] {
-  border-radius: 0;
+  border-radius: var(--blok-radius-cell-selection);
   box-shadow: inset 0 0 0 2px var(--blok-database-table-cell-ring);
+}
+
+[data-blok-database-table-cell][data-blok-database-table-range-edge]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border: 0 solid var(--blok-database-table-cell-ring);
+}
+
+[data-blok-database-table-cell][data-blok-database-table-range-edge~="top"]::after {
+  border-block-start-width: 1px;
+}
+
+[data-blok-database-table-cell][data-blok-database-table-range-edge~="bottom"]::after {
+  border-block-end-width: 1px;
+}
+
+[data-blok-database-table-cell][data-blok-database-table-range-edge~="start"]::after {
+  border-inline-start-width: 1px;
+}
+
+[data-blok-database-table-cell][data-blok-database-table-range-edge~="end"]::after {
+  border-inline-end-width: 1px;
+}
+
+[data-blok-database-table-range-edge~="top"][data-blok-database-table-range-edge~="start"]::after {
+  border-start-start-radius: var(--blok-radius-cell-selection);
+}
+
+[data-blok-database-table-range-edge~="top"][data-blok-database-table-range-edge~="end"]::after {
+  border-start-end-radius: var(--blok-radius-cell-selection);
+}
+
+[data-blok-database-table-range-edge~="bottom"][data-blok-database-table-range-edge~="start"]::after {
+  border-end-start-radius: var(--blok-radius-cell-selection);
+}
+
+[data-blok-database-table-range-edge~="bottom"][data-blok-database-table-range-edge~="end"]::after {
+  border-end-end-radius: var(--blok-radius-cell-selection);
 }
 
 [data-blok-database-table-open] {
@@ -22802,9 +22848,9 @@ button[data-blok-database-table-group-count]:hover {
 
 [data-blok-database-table-fill-handle] {
   position: absolute;
-  inset-block-end: 0;
-  inset-inline-end: 0;
-  z-index: 2;
+  inset-block-end: -4.5px;
+  inset-inline-end: -4.5px;
+  z-index: 3;
   box-sizing: border-box;
   width: 9px;
   height: 9px;
@@ -32141,7 +32187,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   --blok-database-ai-prompt-placeholder: rgba(0, 0, 0, 0.286);
   --blok-database-table-open-shadow: rgba(25, 25, 25, 0.027) 0 8px 12px, rgba(25, 25, 25, 0.027) 0 2px 6px, rgba(8, 4, 0, 0.529) 0 0 0 1px;
   --blok-database-table-open-hover-bg: rgb(245, 245, 245);
-  --blok-database-table-cell-ring: rgba(0, 0, 0, 0.349);
+  --blok-database-table-cell-fill: rgba(60, 155, 255, 0.082);
   --blok-database-table-drop-line: rgb(7, 40, 73);
   --blok-database-table-resize: rgba(60, 155, 255, 0.933);
   --blok-database-column-gray-accent: rgb(51, 48, 43);
@@ -32296,7 +32342,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   --blok-database-ai-prompt-placeholder: rgba(0, 0, 0, 0.286);
   --blok-database-table-open-shadow: rgba(25, 25, 25, 0.027) 0 8px 12px, rgba(25, 25, 25, 0.027) 0 2px 6px, rgba(8, 4, 0, 0.529) 0 0 0 1px;
   --blok-database-table-open-hover-bg: rgb(245, 245, 245);
-  --blok-database-table-cell-ring: rgba(0, 0, 0, 0.349);
+  --blok-database-table-cell-fill: rgba(60, 155, 255, 0.082);
   --blok-database-table-drop-line: rgb(7, 40, 73);
   --blok-database-table-resize: rgba(60, 155, 255, 0.933);
   --blok-database-column-gray-accent: rgb(51, 48, 43);
@@ -32451,7 +32497,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   --blok-database-ai-prompt-placeholder: rgba(0, 0, 0, 0.286);
   --blok-database-table-open-shadow: rgba(25, 25, 25, 0.027) 0 8px 12px, rgba(25, 25, 25, 0.027) 0 2px 6px, rgba(8, 4, 0, 0.529) 0 0 0 1px;
   --blok-database-table-open-hover-bg: rgb(245, 245, 245);
-  --blok-database-table-cell-ring: rgba(0, 0, 0, 0.349);
+  --blok-database-table-cell-fill: rgba(60, 155, 255, 0.082);
   --blok-database-table-drop-line: rgb(7, 40, 73);
   --blok-database-table-resize: rgba(60, 155, 255, 0.933);
   --blok-database-column-gray-accent: rgb(51, 48, 43);
@@ -32606,7 +32652,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   --blok-database-ai-prompt-placeholder: rgba(0, 0, 0, 0.286);
   --blok-database-table-open-shadow: rgba(25, 25, 25, 0.027) 0 8px 12px, rgba(25, 25, 25, 0.027) 0 2px 6px, rgba(8, 4, 0, 0.529) 0 0 0 1px;
   --blok-database-table-open-hover-bg: rgb(245, 245, 245);
-  --blok-database-table-cell-ring: rgba(0, 0, 0, 0.349);
+  --blok-database-table-cell-fill: rgba(60, 155, 255, 0.082);
   --blok-database-table-drop-line: rgb(7, 40, 73);
   --blok-database-table-resize: rgba(60, 155, 255, 0.933);
   --blok-database-column-gray-accent: rgb(51, 48, 43);
@@ -32765,7 +32811,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   --blok-database-table-open-hover-bg: rgb(41, 41, 41);
   --blok-database-table-open-button-shadow: inset 0 0 0 2px rgb(194, 194, 194), rgb(248, 248, 246) 0 0 0 1px, rgba(25, 25, 25, 0.08) 0 4px 12px -2px;
   --blok-database-table-selection-shadow: rgb(248, 248, 246) 0 0 0 1px, rgba(25, 25, 25, 0.08) 0 4px 12px -2px;
-  --blok-database-table-cell-ring: rgb(255, 255, 255);
+  --blok-database-table-cell-fill: rgba(0, 107, 197, 0.09);
   --blok-database-table-drop-line: rgb(187, 202, 219);
   --blok-database-table-resize: rgb(0, 107, 197);
   --blok-database-column-yellow-accent: rgb(136, 98, 0);
@@ -32956,7 +33002,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   --blok-database-table-open-hover-bg: rgb(41, 41, 41);
   --blok-database-table-open-button-shadow: inset 0 0 0 2px rgb(194, 194, 194), rgb(248, 248, 246) 0 0 0 1px, rgba(25, 25, 25, 0.08) 0 4px 12px -2px;
   --blok-database-table-selection-shadow: rgb(248, 248, 246) 0 0 0 1px, rgba(25, 25, 25, 0.08) 0 4px 12px -2px;
-  --blok-database-table-cell-ring: rgb(255, 255, 255);
+  --blok-database-table-cell-fill: rgba(0, 107, 197, 0.09);
   --blok-database-table-drop-line: rgb(187, 202, 219);
   --blok-database-table-resize: rgb(0, 107, 197);
   --blok-database-column-yellow-accent: rgb(136, 98, 0);
@@ -33147,7 +33193,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   --blok-database-table-open-hover-bg: rgb(41, 41, 41);
   --blok-database-table-open-button-shadow: inset 0 0 0 2px rgb(194, 194, 194), rgb(248, 248, 246) 0 0 0 1px, rgba(25, 25, 25, 0.08) 0 4px 12px -2px;
   --blok-database-table-selection-shadow: rgb(248, 248, 246) 0 0 0 1px, rgba(25, 25, 25, 0.08) 0 4px 12px -2px;
-  --blok-database-table-cell-ring: rgb(255, 255, 255);
+  --blok-database-table-cell-fill: rgba(0, 107, 197, 0.09);
   --blok-database-table-drop-line: rgb(187, 202, 219);
   --blok-database-table-resize: rgb(0, 107, 197);
   --blok-database-column-yellow-accent: rgb(136, 98, 0);
@@ -33338,7 +33384,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   --blok-database-table-open-hover-bg: rgb(41, 41, 41);
   --blok-database-table-open-button-shadow: inset 0 0 0 2px rgb(194, 194, 194), rgb(248, 248, 246) 0 0 0 1px, rgba(25, 25, 25, 0.08) 0 4px 12px -2px;
   --blok-database-table-selection-shadow: rgb(248, 248, 246) 0 0 0 1px, rgba(25, 25, 25, 0.08) 0 4px 12px -2px;
-  --blok-database-table-cell-ring: rgb(255, 255, 255);
+  --blok-database-table-cell-fill: rgba(0, 107, 197, 0.09);
   --blok-database-table-drop-line: rgb(187, 202, 219);
   --blok-database-table-resize: rgb(0, 107, 197);
   --blok-database-column-yellow-accent: rgb(136, 98, 0);

@@ -285,7 +285,9 @@
   "hcLight": "#195ea7",
   "hcDark": "#65a7ff",
   "hcSource": "notion",
-  "mappedBlok": [],
+  "mappedBlok": [
+   "--blok-database-table-cell-ring"
+  ],
   "use": "Selected option, active chip or filter: blue line. In Blok, a selected or current item is never blue: mark it neutral (user decision)."
  },
  {

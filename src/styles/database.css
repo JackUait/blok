@@ -17188,6 +17188,11 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   background-color: var(--blok-database-calendar-event-hover-bg);
 }
 
+/* Notion: an event being resized drops its hover fill. */
+[data-blok-database-calendar]:is([data-dragging="start"], [data-dragging="end"]) [data-blok-database-calendar-event][data-dragging] {
+  background-color: var(--blok-database-calendar-event-bg);
+}
+
 [data-blok-database-calendar-ghost] {
   position: absolute;
   z-index: 3;
@@ -17300,19 +17305,20 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 }
 
 /* findings C01: 12px, centred on the edge. */
+/* Notion (dnd lab, db-calendar-event-resize-edge): col-resize from 8px inside the edge to 2px outside it. */
 [data-blok-database-calendar-resize] {
   position: absolute;
   inset-block: 0;
-  inline-size: 12px;
+  inline-size: 10px;
   cursor: col-resize;
 }
 
 [data-blok-database-calendar-resize="start"] {
-  inset-inline-start: -6px;
+  inset-inline-start: -2px;
 }
 
 [data-blok-database-calendar-resize="end"] {
-  inset-inline-end: -6px;
+  inset-inline-end: -2px;
 }
 
 /* notion-motion.md Round 40 §3: `default` over the day while an event is held. */
@@ -21748,6 +21754,7 @@ button[data-blok-database-feed-reaction]:hover,
 
 /* Notion: the copy that follows the pointer is the whole card on a light blue ring. */
 [data-blok-database-ghost] > [data-blok-database-form-question]:has(> [data-blok-database-form-question-header]) {
+  background-color: var(--blok-bg-primary);
   box-shadow: var(--blok-blue-line-strong) 0 0 0 1.25px, var(--blok-blue-line-strong) 0 0 0 1.25px inset;
   transition: none;
 }

@@ -372,6 +372,14 @@ describe('database gallery and calendar styles', () => {
     expect(css).not.toContain('blok-database-calendar-drop-out');
   });
 
+  // Notion (dnd lab, db-calendar-event-resize-edge): the grab zone runs 8px in to 2px out; a resized event drops its hover fill.
+  it('sizes the resize zone and drops the hover fill while resizing', () => {
+    expect(ruleBody('[data-blok-database-calendar-resize]')).toContain('inline-size: 10px');
+    expect(ruleBody('[data-blok-database-calendar-resize="end"]')).toContain('inset-inline-end: -2px');
+    expect(ruleBody('[data-blok-database-calendar]:is([data-dragging="start"], [data-dragging="end"]) [data-blok-database-calendar-event][data-dragging]'))
+      .toContain('background-color: var(--blok-database-calendar-event-bg)');
+  });
+
   it('carries a "No date" row as a row on the hover fill', () => {
     const row = ruleBody('[data-blok-database-calendar-ghost="row"]');
 

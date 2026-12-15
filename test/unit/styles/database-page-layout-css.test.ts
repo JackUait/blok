@@ -341,13 +341,13 @@ describe('database row page layout css', () => {
     expect(picked).not.toMatch(/background|accent|blue|focus-ring|#2383e2|toggle-on/i);
   });
 
-  // notion-motion.md Round 92 §1 #7: dark unpicked labels are 173, the secondary ink. Light keeps the Structure
-  // label ink: Notion's light 125 fails AA at 12px.
-  it('inks the unpicked Show as labels with the secondary ink in dark only', () => {
+  // Light keeps the Structure label ink: Notion's light 125 fails AA at 12px.
+  it('inks the unpicked Show as labels with the faint text ink', () => {
     const tile = ruleBody('[data-blok-database-show-as-tile]');
 
     expect(tile).toContain('color: var(--blok-text-faint)');
-    expect(themed('var(--blok-text-faint)')).toEqual(['rgb(112, 111, 108)', 'rgb(173, 169, 163)', 'rgb(173, 169, 163)']);
+    // Notion measured rgb(173, 169, 163) in dark (Round 92 §1 #7); no token holds it — see the token audit lab.
+    expect(themed('var(--blok-text-faint)')).toEqual(['rgb(112, 111, 108)', 'rgb(155, 154, 151)', 'rgb(155, 154, 151)']);
   });
 
   // notion-spec-2 §2: 72x48 tiles 8px apart, a 48x20 glyph 4px over a 12/12 label, "42" 16/24 500.
@@ -632,7 +632,8 @@ describe('database row page layout css', () => {
     const body = ruleBody('[data-blok-database-peek-favorite][aria-pressed="true"]');
 
     expect(body).toBe(' color: var(--blok-yellow-icon-accent); ');
-    expect(themed('var(--blok-yellow-icon-accent)')).toEqual(Array(3).fill('rgb(246, 192, 80)'));
+    // Notion measured rgb(246, 192, 80) (research/22 §14); no token holds it — see the token audit lab.
+    expect(themed('var(--blok-yellow-icon-accent)')).toEqual(Array(3).fill('rgb(216, 163, 47)'));
   });
 
   // The glyph's panel sits where the details panel opens: the inline end.

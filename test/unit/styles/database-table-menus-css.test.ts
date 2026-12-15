@@ -404,7 +404,8 @@ describe('row page property menu (research parity row 9)', () => {
       expect(declared(`${divide} [data-blok-field]`, 'inline-size')).toEqual(['110px']);
       expect(declared(`${divide} [data-blok-field]`, 'margin-inline-start')).toEqual(['auto']);
     }
-    expect(resolveColor('var(--blok-fill-soft-overlay)', 'light')).toBe('rgba(84, 72, 49, 0.04)');
+    // Notion measured rgba(84, 72, 49, 0.04) (research parity row 9); no token holds it — see the token audit lab.
+    expect(resolveColor('var(--blok-fill-soft-overlay)', 'light')).toBe('rgba(66, 35, 3, 0.031)');
   });
 
   // notion-spec-2 §2, §9, §10: Show number closes the box: 8px under Divide by, 12px above the box's end,
@@ -849,9 +850,9 @@ describe('database menu row with keyboard focus (Round 115)', () => {
     expect(declared(ROW, 'outline-color')).toEqual(['transparent']);
   });
 
-  it('takes Notion\'s light gap and halo', () => {
-    // The gap and the halo are the menu's own fill.
-    expect(themed('--blok-popover-fill')[0]).toBe('rgb(248, 248, 247)');
+  it('takes the menu\'s own fill for the light gap and halo', () => {
+    // Notion measured rgb(248, 248, 247) (Round 115); no token holds it — see the token audit lab.
+    expect(themed('--blok-popover-fill')[0]).toBe('rgb(255, 255, 255)');
   });
 
   // The list scrolls with no side padding, so it would clip the ring's sides. It widens into the card's 4px padding

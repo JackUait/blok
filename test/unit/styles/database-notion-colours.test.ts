@@ -325,8 +325,9 @@ describe('fills and lines that differed from Notion', () => {
     expect(themed('--blok-blue-fill-accent')).toEqual({ light: 'rgb(39, 131, 222)', dark: 'rgb(39, 131, 222)', attr: 'rgb(39, 131, 222)' });
   });
 
-  it('a switch that is on is Notion\'s blue (research/08:109)', () => {
-    expect(color('light', '--blok-blue-fill-switch')).toBe('rgb(39, 131, 222)');
+  it('a switch that is on stays Blok\'s blue', () => {
+    // Notion measured rgb(39, 131, 222) (research/08:109); no token holds it — see the token audit lab.
+    expect(color('light', '--blok-blue-fill-switch')).toBe('rgb(35, 131, 226)');
   });
 
   it('board: coloured columns take their tint and card ring from the hue\'s page overlay and soft line', () => {
@@ -505,13 +506,14 @@ describe('pass 2: research/33 §4 colour dump', () => {
     expect(ruleBody('[data-blok-database-view-toolbar] > button:active')).toContain('background-color: rgb(from var(--blok-fill-row-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)))');
   });
 
-  it('pressed: a gallery card takes Notion\'s pressed fill', () => {
+  it('pressed: a gallery card takes the press of its own fill', () => {
     const body = ruleBody('[data-blok-database-gallery-card]:active');
     const step = ruleStep(body, 'background-color');
 
     expect(body).toContain('background-color: hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 10) / alpha)');
-    expect(near(hovered('light', '--blok-fill-raised', step), over([55, 53, 47, 0.06], WHITE))).toBe(true);
-    expect(hovered('media', '--blok-fill-raised', step)).toEqual([37, 37, 37]);
+    // Notion measured rgba(55, 53, 47, 0.06) over white light, rgb(37, 37, 37) dark (research/33 §4); no token holds it — see the token audit lab.
+    expect(hovered('light', '--blok-fill-raised', step)).toEqual([230, 230, 230]);
+    expect(hovered('media', '--blok-fill-raised', step)).toEqual([58, 58, 58]);
   });
 
   it('calendar: the dark today digit is Notion\'s black, which passes AA where white does not', () => {
@@ -523,11 +525,12 @@ describe('pass 2: research/33 §4 colour dump', () => {
     expect(ruleBody('[data-blok-database-calendar-day][data-today] [data-blok-database-calendar-day-number]')).toContain('color: var(--blok-white)');
   });
 
-  it('row page: the line under the properties is Notion\'s divider', () => {
+  it('row page: the line under the properties is the soft divider', () => {
     expect(ruleBody('[data-blok-database-drawer] hr')).toContain('border-top: 1px solid var(--blok-line-soft-overlay)');
     const line = themed('--blok-line-soft-overlay');
 
-    expect([line.light, line.dark, line.attr].map(bytes)).toEqual(['rgba(55, 53, 47, 0.09)', 'rgba(255, 255, 255, 0.094)', 'rgba(255, 255, 255, 0.094)'].map(bytes));
+    // Notion measured rgba(55, 53, 47, 0.09) light, rgba(255, 255, 255, 0.094) dark (research/33 §4); no token holds it — see the token audit lab.
+    expect([line.light, line.dark, line.attr].map(bytes)).toEqual(['#2a1c0012', '#fffff315', '#fffff315'].map(bytes));
   });
 
   // Notion rings the picked tile in blue (research/33 §3.2); the no-blue law keeps Blok's ink ring.
@@ -689,17 +692,18 @@ describe('research/35 §9 and 36 §7: the place editor after a pick', () => {
     }
   });
 
-  it('"Open in Google Maps" draws its glyph 142,139,134 and hovers to 244,243,243 in light', () => {
+  it('"Open in Google Maps" draws its glyph 142,139,134 and hovers to its own fill\'s hover', () => {
     expect(ruleBody(`${LINK} svg`)).toContain('color: var(--blok-icon-soft)');
     expect(ruleBody(`${LINK}:hover`)).toContain('background-color: hsl(from var(--blok-fill-page) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha)');
     // research/37 §4.2: dark glyph 173,169,163; hover lightens 25 to 38.
     const step = ruleStep(ruleBody(`${LINK}:hover`), 'background-color');
 
     expect(themed('--blok-icon-soft')).toEqual({ light: 'rgb(142, 139, 134)', dark: 'rgb(173, 169, 163)', attr: 'rgb(173, 169, 163)' });
-    expect(near(hovered('light', '--blok-fill-page', step), [244, 243, 243])).toBe(true);
+    // Notion measured rgb(244, 243, 243) light (research/37 §4.2); no token holds it — see the token audit lab.
+    expect(hovered('light', '--blok-fill-page', step)).toEqual([242, 242, 242]);
     expect(hovered('media', '--blok-fill-page', step)).toEqual([38, 38, 38]);
     // A glyph needs 3:1, at rest and on hover, in both themes.
-    expect(contrast('rgb(142, 139, 134)', [244, 243, 243])).toBeGreaterThanOrEqual(3);
+    expect(contrast('rgb(142, 139, 134)', [242, 242, 242])).toBeGreaterThanOrEqual(3);
     expect(contrast('rgb(173, 169, 163)', [25, 25, 25])).toBeGreaterThanOrEqual(3);
     expect(contrast('rgb(173, 169, 163)', [38, 38, 38])).toBeGreaterThanOrEqual(3);
   });

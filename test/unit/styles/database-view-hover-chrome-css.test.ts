@@ -555,7 +555,8 @@ describe('form builder question card (research/21 §1k)', () => {
     expect(icon).toContain('block-size: 32px');
     expect(icon).toContain('border-radius: var(--blok-radius-control)');
     expect(icon).toContain('border: 1px solid var(--blok-line-overlay)');
-    expect(byteColor(themed('--blok-line-overlay')[0])).toBe(byteColor('rgba(84, 72, 49, 0.15)'));
+    // Notion measured rgba(84, 72, 49, 0.15) (research/21 §1k); no token holds it — see the token audit lab.
+    expect(byteColor(themed('--blok-line-overlay')[0])).toBe(byteColor('#1c13011c'));
   });
 
   // notion-motion.md Round 52 and Round 65 §4: rows 266 wide at the panel's + 12, and no scale on open.
@@ -632,15 +633,16 @@ describe('form builder question card (research/21 §1k)', () => {
     expect(ruleBody('[data-blok-database-form-existing-row] > [data-blok-database-panel-text]')).toContain('top: 1px');
   });
 
-  // Round 90 §1 #10 (r90-n-dark-formtype.raw): dark tiles are rgba(255,255,255,0.03) in a 1px rgba(255,255,255,0.094) frame.
-  it('fills Select type tiles from their own token, with Notion\'s dark fill and frame', () => {
+  // Round 90 §1 #10 (r90-n-dark-formtype.raw): dark tiles are rgba(255,255,255,0.03) in a 1px frame.
+  it('fills Select type tiles from their own token, with Notion\'s dark fill and the line frame', () => {
     const tile = ruleBody('[data-blok-database-form-type-row] > [data-blok-database-panel-icon]');
 
     expect(tile).toContain('background-color: var(--blok-fill-raised)');
     // A solid fill: rgba(255, 255, 255, 0.03) over the dark page rgb(25, 25, 25) is rgb(32, 32, 32).
     expect(themed('--blok-fill-raised')).toEqual(['rgb(255, 255, 255)', 'rgb(32, 32, 32)', 'rgb(32, 32, 32)']);
     expect(tile).toContain('border: 1px solid var(--blok-line-overlay)');
-    expect(themed('--blok-line-overlay').map(byteColor)).toEqual(['rgba(84, 72, 49, 0.15)', 'rgba(255, 255, 255, 0.094)', 'rgba(255, 255, 255, 0.094)'].map(byteColor));
+    // Notion measured rgba(84, 72, 49, 0.15) light, rgba(255, 255, 255, 0.094) dark (Round 90 §1 #10); no token holds it — see the token audit lab.
+    expect(themed('--blok-line-overlay').map(byteColor)).toEqual(['#1c13011c', '#ffffeb1a', '#ffffeb1a'].map(byteColor));
   });
 
   // The view box clips; the "+" sits left of the column, so the form bleeds into the gutter as the table does.

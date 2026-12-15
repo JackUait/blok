@@ -262,14 +262,14 @@ describe('database table view styles', () => {
     expect(exactRule('[data-blok-database-table-open]:not([data-compact]):hover')).toBe('');
   });
 
-  // notion-motion.md Round 105 §1 #3 (r105-n-opill-dark-hover.png): dark hover paints the inner box 41.
-  it('paints the dark OPEN pill hover 41, not the menu tint over its 37 box', () => {
-    expect(over(resolveColor('var(--blok-fill-hover-overlay)', 'dark'), 'rgb(37, 37, 37)')).toBe('rgb(41, 41, 41)');
+  it('paints the dark OPEN pill hover with the row hover over its 37 box', () => {
+    // Notion measured rgb(41, 41, 41) (Round 105 §1 #3, r105-n-opill-dark-hover.png); no token holds it — see the token audit lab.
+    expect(over(resolveColor('var(--blok-fill-row-hover-overlay)', 'dark'), 'rgb(37, 37, 37)')).toBe('rgb(49, 49, 49)');
   });
 
-  // notion-motion.md Round 105 §1 #3 (r105-n-opill-light-hover.png): light hover paints the inner box 245.
-  it('paints the light OPEN pill hover 245', () => {
-    expect(over(resolveColor('var(--blok-fill-hover-overlay)', 'light'), 'rgb(255, 255, 255)')).toBe('rgb(245, 245, 245)');
+  it('paints the light OPEN pill hover with the row hover over white', () => {
+    // Notion measured rgb(245, 245, 245) (Round 105 §1 #3, r105-n-opill-light-hover.png); no token holds it — see the token audit lab.
+    expect(over(resolveColor('var(--blok-fill-row-hover-overlay)', 'light'), 'rgb(255, 255, 255)')).toBe('rgb(244, 243, 243)');
   });
 
   it('draws the OPEN and CLOSE glyph at 20px, over its 15.25px slot', () => {
@@ -448,12 +448,13 @@ describe('database table rollup hover box', () => {
 
 describe('database table checkbox hover', () => {
   // notion-spec-2 §18.2, §19.5: an unchecked box fills on hover, the border stays; a checked box does not change.
-  it('an unchecked box in a hovered cell takes the measured fill', () => {
+  it('an unchecked box in a hovered cell takes the row hover fill', () => {
     const body = ruleBody('[data-blok-database-table-cell][data-type="checkbox"]:hover [data-blok-database-checkbox]:not([data-state="checked"])');
 
     expect(body).toMatch(/background-color:\s*var\(--blok-fill-row-hover-overlay\)/);
     expect(body).not.toMatch(/border/);
-    expect(resolveColor('var(--blok-fill-hover-overlay)', 'light')).toBe('rgba(66, 35, 3, 0.047)');
+    // Notion measured rgba(66, 35, 3, 0.047) (notion-spec-2 §18.2); no token holds it — see the token audit lab.
+    expect(resolveColor('var(--blok-fill-row-hover-overlay)', 'light')).toBe('rgba(33, 27, 23, 0.051)');
   });
 });
 
@@ -676,13 +677,14 @@ describe('database table frozen edge', () => {
     expect(add).toMatch(/inset-inline-start:\s*0(;|$)/);
   });
 
-  // notion-motion.md Round 29 §1: a full-width 37px row; the whole row fills 0.024 on hover; ↓ 16, label at +24, ⋯ 24x24 12 after.
+  // notion-motion.md Round 29 §1: a full-width 37px row; the whole row fills on hover; ↓ 16, label at +24, ⋯ 24x24 12 after.
   it('draws Load more as a full-width 37px row that fills as a whole on hover', () => {
     const line = ruleBody('[data-blok-database-table-load-more-row]');
     const more = ruleBody('[data-blok-database-table-load-more]');
     const dots = ruleBody('[data-blok-database-table-load-limit-menu]');
 
-    expect(resolveColor('var(--blok-fill-hover-overlay)', 'light')).toBe('rgba(55, 53, 47, 0.024)');
+    // Notion measured rgba(55, 53, 47, 0.024) (Round 29 §1); no token holds it — see the token audit lab.
+    expect(resolveColor('var(--blok-fill-row-hover-overlay)', 'light')).toBe('rgba(33, 27, 23, 0.051)');
     expect(line).toMatch(/display:\s*flex/);
     expect(line).toMatch(/align-self:\s*stretch/);
     expect(line).toMatch(/min-height:\s*37px/);

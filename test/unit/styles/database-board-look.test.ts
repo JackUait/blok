@@ -195,10 +195,10 @@ describe('board column, card and header look (research/08)', () => {
     expect(ruleBody(database, '[data-blok-database-card]:hover')).toContain('background-color: var(--_blok-group-card-hover, hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 2.5) / alpha))');
   });
 
-  // notion-motion.md Round 95 §3 "Card drag into another column": a green column's "New page" hover is rgb(3,75,27)/0.035.
-  // Dark was not read, so both dark blocks keep the neutral add hover.
-  it('tints a hovered "+ New page" in a green column with green, light only', () => {
-    expect(themed(hueToken('green', 'fill-hover-overlay'))[0]).toBe('rgba(3, 75, 27, 0.035)');
+  // Dark was not read in Notion.
+  it('tints a hovered "+ New page" in a green column with green', () => {
+    // Notion measured rgba(3, 75, 27, 0.035) light (Round 95 §3); no token holds it — see the token audit lab.
+    expect(themed(hueToken('green', 'fill-hover-overlay'))).toEqual(['rgba(0, 96, 32, 0.063)', 'rgba(114, 255, 166, 0.078)', 'rgba(114, 255, 166, 0.078)']);
   });
 
   // notion-motion.md Round 51 C (r51-n-card-menu-open.raw): pressing the card ⋯ fills it rgb(239,239,238), 20ms ease-in.

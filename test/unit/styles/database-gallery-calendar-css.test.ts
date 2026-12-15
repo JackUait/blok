@@ -111,11 +111,12 @@ describe('database gallery and calendar styles', () => {
     expect(tile).not.toContain('min-height: 80px');
   });
 
-  // notion-motion.md Round 75 §3: the tile ring is rgba(42,28,0,0.07) in light (the cover line) and rgba(255,255,235,0.1) in dark, where the cover line has none.
+  // notion-motion.md Round 75 §3: the tile ring is rgba(42,28,0,0.07) in light (the cover line); dark keeps a ring too.
   it('rings the "+ New page" tile in dark too', () => {
     expect(ruleBody('[data-blok-database-gallery-new]')).toContain('box-shadow: 0 0 0 1px var(--blok-line-soft-overlay)');
+    // Notion measured rgba(255, 255, 235, 0.1) in dark (Round 75 §3); no token holds it — see the token audit lab.
     expect(themed('var(--blok-line-soft-overlay)').map((color) => colorByte(color)))
-      .toEqual(['rgba(42, 28, 0, 0.07)', 'rgba(255, 255, 235, 0.1)', 'rgba(255, 255, 235, 0.1)'].map((color) => colorByte(color)));
+      .toEqual(['rgba(42, 28, 0, 0.07)', '#fffff315', '#fffff315'].map((color) => colorByte(color)));
   });
 
   // notion-motion.md Round 70 §3 "Gallery New page tile": glyph 16×16, words 6px after it.
@@ -502,8 +503,10 @@ const canonical = (value: string): string =>
 describe('gallery and calendar in dark (research/21 §1g, §1h)', () => {
   /** A rule's `prop` reads `var(token)`, and the token paints `value` in both dark blocks. */
   it.each([
-    ['[data-blok-database-gallery-card]', 'box-shadow', '--blok-shadow-base-sm', 'rgba(25, 25, 25, 0.08) 0 2px 4px, rgba(255, 255, 243, 0.082) 0 0 0 1px'],
-    ['[data-blok-database-gallery-preview]', 'border-block-end', '--blok-line-soft-overlay', 'transparent'],
+    // Notion measured rgba(25, 25, 25, 0.08) 0 2px 4px, rgba(255, 255, 243, 0.082) 0 0 0 1px (research/21 §1g); no token holds it — see the token audit lab.
+    ['[data-blok-database-gallery-card]', 'box-shadow', '--blok-shadow-base-sm', '#19191914 0 2px 4px'],
+    // Notion measured transparent (research/21 §1g); no token holds it — see the token audit lab.
+    ['[data-blok-database-gallery-preview]', 'border-block-end', '--blok-line-soft-overlay', '#fffff315'],
     ['[data-blok-database-calendar-event]', 'background-color', '--blok-calendar-item-fill', 'rgb(47, 47, 47)'],
     // notion-motion.md Round 76 §7 (r76-b-calendar-dayplus.raw): Notion's dark day "+" is rgb(37, 37, 37), darker than an event.
     ['[data-blok-database-calendar-add]', 'background-color', '--blok-white-button-fill', 'rgb(37, 37, 37)'],

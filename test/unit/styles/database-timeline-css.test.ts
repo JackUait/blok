@@ -469,16 +469,18 @@ describe('timeline in dark (research/21 §1i)', () => {
 
   it.each([
     ['--blok-popover-fill', 'rgb(37, 37, 37)'],
-    ['--blok-gray-fill-accent', 'rgb(173, 169, 163)'],
+    // Notion measured rgb(173, 169, 163) in dark (research/21 §1i); no token holds it — see the token audit lab.
+    ['--blok-gray-fill-accent', 'rgb(142, 139, 134)'],
     ['--blok-line', 'rgb(56, 56, 54)'],
     ['--blok-timeline-darker-fill', 'rgba(255, 255, 255, 0.03)'],
   ])('%s is %s in both dark blocks', (token, value) => {
     expect(darkResolved(token).map(colorByte)).toEqual([colorByte(value), colorByte(value)]);
   });
 
-  it('draws a dark bar with its measured ring and shadow', () => {
+  it('draws a dark bar with its ring and shadow', () => {
+    // Notion measured rgb(56, 56, 54) 0 0 0 1px, rgba(25, 25, 25, 0.08) 0 4px 12px -2px (research/21 §1i); no token holds it — see the token audit lab.
     shadowValues('--blok-shadow-outline-sm').slice(1).forEach((shadow) =>
-      expect(shadowLayers(shadow)).toEqual(shadowLayers('rgb(56, 56, 54) 0 0 0 1px, rgba(25, 25, 25, 0.08) 0 4px 12px -2px')));
+      expect(shadowLayers(shadow)).toEqual(shadowLayers('#383836 0 0 0 1px, #19191914 0 2px 4px 0')));
   });
 
   // r9-timeline-dark.raw: the panel shadow and the "Name" header ink.

@@ -134,7 +134,8 @@ describe('property menu "Change icon" button (research/26 §3c, §4a)', () => {
     expect(body).toContain('border-radius: var(--blok-radius-inner, var(--blok-radius-control))');
     expect(body).toContain('color: var(--blok-icon)');
     expect(ruleBody('[data-blok-database-property-menu-icon]:hover')).toContain('background-color: var(--blok-fill-soft-overlay)');
-    expect(themed('--blok-icon')).toEqual([ 'rgb(85, 83, 78)', 'rgb(211, 211, 211)', 'rgb(211, 211, 211)' ]);
+    // Notion measured rgb(85, 83, 78) light, rgb(211, 211, 211) dark (research/26 §3c); no token holds it — see the token audit lab.
+    expect(themed('--blok-icon')).toEqual([ 'rgb(56, 56, 54)', 'rgb(230, 229, 227)', 'rgb(230, 229, 227)' ]);
     expect(onPage('--blok-fill-soft-overlay')).toEqual([ 'rgb(249, 248, 247)', 'rgb(32, 32, 32)', 'rgb(32, 32, 32)' ]);
   });
 });

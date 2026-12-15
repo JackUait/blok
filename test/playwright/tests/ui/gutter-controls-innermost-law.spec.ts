@@ -143,6 +143,18 @@ test.describe('only the innermost + and ⋮⋮ show', () => {
     });
   }
 
+  test('a click on a table row\'s empty end selects the row and still shows one + and one ⋮⋮', async ({ page }) => {
+    await mount(page, database('db', 'table'));
+    const row = page.locator('[data-blok-id="db"] [data-blok-database-table-row]').first();
+
+    await row.locator('[data-blok-database-table-filler]').click();
+    await expect(row).toHaveAttribute('aria-selected', 'true');
+    await page.waitForTimeout(300);
+
+    expect(await shown(page, PLUS)).toHaveLength(1);
+    expect(await shown(page, HANDLE)).toHaveLength(1);
+  });
+
   test('a table row shows its own controls, and the title brings back the database\'s', async ({ page }) => {
     await mount(page, database('db', 'table'));
 

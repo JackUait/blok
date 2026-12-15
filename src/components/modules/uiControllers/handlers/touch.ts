@@ -1,3 +1,4 @@
+import { DATA_ATTR } from '../../../constants/data-attributes';
 import { PopoverRegistry } from '../../../utils/popover/popover-registry';
 import { CHILD_STAND_IN_SELECTOR, getPointFromPointerEvent, resolveHoveredBlockWrapper } from '../hovered-block-resolution';
 
@@ -90,6 +91,11 @@ export const createRedactorTouchHandler = (
      * Move and open toolbar
      * (used for showing Block Settings toggler after opening and closing Inline Toolbar)
      */
+    // A press on a part with its own + and ⋮⋮ (a database row) keeps the block toolbar hidden, like hovering it.
+    if (clickedNode.closest(`[${DATA_ATTR.ownControls}]`) !== null) {
+      return;
+    }
+
     if (!deps.Blok.ReadOnly.isEnabled && !deps.Blok.Toolbar.contains(initialTarget)) {
       /**
        * Same pointer→block rules as the hover path (cell blocks anchor the

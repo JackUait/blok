@@ -99,6 +99,8 @@ export interface ViewControlsHost {
   /** "Customize page layout" in More settings. */
   customizeLayout?: () => ViewSettingsAction | undefined;
   automations?: AutomationSettings;
+  /** The database has at least one row. */
+  hasRows?: () => boolean;
   /** AI Autofill: only when the host gave `config.ai.autofill`. */
   autofill?: AutofillPanelSettings;
   /** View settings "Edit properties": each editor opens under `anchor`, the control that opened the panel. */
@@ -619,8 +621,7 @@ export class DatabaseViewControls {
     this.previewFormButton.hidden = this.host.previewForm === undefined || this.shareFormButton.hidden;
     this.filterButton.toggleAttribute('data-active', view.filters.length + countFilterRules(view.filterTree) > 0);
     this.sortButton.toggleAttribute('data-active', view.sorts.length > 0);
-    // Notion keeps these back until a database has a property besides its title.
-    const titleOnly = this.host.schema().length <= 1;
+    const titleOnly = this.bareTitleOnly();
 
     this.filterButton.hidden = titleOnly;
     const noDate = this.host.noDate?.();
@@ -1261,13 +1262,21 @@ export class DatabaseViewControls {
     return this.searchInput.isConnected && !this.searchInput.hasAttribute('data-closing');
   }
 
+  /**
+   * Notion keeps Filter, Sort, ⚡, ✦ and Search back on an empty title-only database (findings T06), and shows
+   * them once it has a row (highlight-lab select-collection_view: Name only, one row, all icons).
+   */
+  private bareTitleOnly(): boolean {
+    return this.host.schema().length <= 1 && this.host.hasRows?.() !== true;
+  }
+
   private hideSearch(): void {
     const input = this.searchInput;
 
     this.searchClear.remove();
     input.value = '';
     this.setSearch('');
-    this.searchButton.hidden = this.host.schema().length <= 1;
+    this.searchButton.hidden = this.bareTitleOnly();
     if (input.isConnected && !input.hasAttribute('data-closing') && hasTransition(input)) {
       // The field shrinks to nothing first; it leaves when that ends.
       input.setAttribute('data-closing', '');

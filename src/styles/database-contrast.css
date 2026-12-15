@@ -8,7 +8,6 @@
   --blok-database-ink-secondary: rgb(86, 83, 78);
   --blok-database-ink-tertiary: rgb(86, 83, 78);
   --blok-database-search-match-bg: rgba(255, 213, 102, 0.4);
-  --blok-database-title-placeholder: rgb(85, 84, 82);
   --blok-database-pressed-bg: rgba(38, 32, 28, 0.102);
   --blok-database-button-pressed-bg: rgba(33, 27, 23, 0.076);
   --blok-database-page-divider: rgba(24, 22, 17, 0.682);
@@ -166,7 +165,6 @@
     --blok-database-ink-secondary: rgb(86, 83, 78);
     --blok-database-ink-tertiary: rgb(86, 83, 78);
     --blok-database-search-match-bg: rgba(255, 213, 102, 0.4);
-    --blok-database-title-placeholder: rgb(85, 84, 82);
     --blok-database-pressed-bg: rgba(38, 32, 28, 0.102);
     --blok-database-button-pressed-bg: rgba(33, 27, 23, 0.076);
     --blok-database-page-divider: rgba(24, 22, 17, 0.682);
@@ -325,7 +323,6 @@
     --blok-database-ink-secondary: rgb(86, 83, 78);
     --blok-database-ink-tertiary: rgb(86, 83, 78);
     --blok-database-search-match-bg: rgba(255, 213, 102, 0.4);
-    --blok-database-title-placeholder: rgb(85, 84, 82);
     --blok-database-pressed-bg: rgba(38, 32, 28, 0.102);
     --blok-database-button-pressed-bg: rgba(33, 27, 23, 0.076);
     --blok-database-page-divider: rgba(24, 22, 17, 0.682);
@@ -484,7 +481,6 @@
     --blok-database-ink-secondary: rgb(86, 83, 78);
     --blok-database-ink-tertiary: rgb(86, 83, 78);
     --blok-database-search-match-bg: rgba(255, 213, 102, 0.4);
-    --blok-database-title-placeholder: rgb(85, 84, 82);
     --blok-database-pressed-bg: rgba(38, 32, 28, 0.102);
     --blok-database-button-pressed-bg: rgba(33, 27, 23, 0.076);
     --blok-database-page-divider: rgba(24, 22, 17, 0.682);
@@ -643,7 +639,6 @@
     --blok-database-ink-secondary: rgb(212, 211, 207);
     --blok-database-ink-tertiary: rgb(183, 180, 175);
     --blok-database-search-match-bg: rgba(255, 212, 97, 0.4);
-    --blok-database-title-placeholder: rgb(193, 191, 187);
     --blok-database-pressed-bg: rgba(255, 255, 255, 0.11);
     --blok-database-button-pressed-bg: rgba(255, 255, 255, 0.082);
     --blok-database-page-divider: rgba(255, 255, 255, 0.812);
@@ -838,7 +833,6 @@
     --blok-database-ink-secondary: rgb(212, 211, 207);
     --blok-database-ink-tertiary: rgb(183, 180, 175);
     --blok-database-search-match-bg: rgba(255, 212, 97, 0.4);
-    --blok-database-title-placeholder: rgb(193, 191, 187);
     --blok-database-pressed-bg: rgba(255, 255, 255, 0.11);
     --blok-database-button-pressed-bg: rgba(255, 255, 255, 0.082);
     --blok-database-page-divider: rgba(255, 255, 255, 0.812);
@@ -1032,7 +1026,6 @@
   --blok-database-ink-secondary: rgb(212, 211, 207);
   --blok-database-ink-tertiary: rgb(183, 180, 175);
   --blok-database-search-match-bg: rgba(255, 212, 97, 0.4);
-  --blok-database-title-placeholder: rgb(193, 191, 187);
   --blok-database-pressed-bg: rgba(255, 255, 255, 0.11);
   --blok-database-button-pressed-bg: rgba(255, 255, 255, 0.082);
   --blok-database-page-divider: rgba(255, 255, 255, 0.812);
@@ -1226,7 +1219,6 @@
     --blok-database-ink-secondary: rgb(212, 211, 207);
     --blok-database-ink-tertiary: rgb(183, 180, 175);
     --blok-database-search-match-bg: rgba(255, 212, 97, 0.4);
-    --blok-database-title-placeholder: rgb(193, 191, 187);
     --blok-database-pressed-bg: rgba(255, 255, 255, 0.11);
     --blok-database-button-pressed-bg: rgba(255, 255, 255, 0.082);
     --blok-database-page-divider: rgba(255, 255, 255, 0.812);

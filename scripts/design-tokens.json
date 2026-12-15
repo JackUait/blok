@@ -5350,7 +5350,9 @@
   "hcLight": "#95949179",
   "hcDark": "#6c6c6c",
   "hcSource": "derived",
-  "mappedBlok": [],
+  "mappedBlok": [
+   "--blok-database-title-placeholder"
+  ],
   "use": "Placeholder of an empty page title. (Notion code: placeholder; seen live as ink)"
  },
  {

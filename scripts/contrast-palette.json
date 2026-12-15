@@ -3752,14 +3752,6 @@
   "hcDark": "rgba(25, 25, 25, 0.08) 0 2px 4px 0"
  },
  {
-  "name": "--blok-database-title-placeholder",
-  "path": "database.css",
-  "light": "rgb(149, 148, 145)",
-  "dark": "rgb(106, 104, 101)",
-  "hcLight": "rgb(85, 84, 82)",
-  "hcDark": "rgb(193, 191, 187)"
- },
- {
   "name": "--blok-database-toolbar-expand-ink",
   "path": "database.css",
   "light": null,

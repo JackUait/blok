@@ -7768,6 +7768,7 @@ export class DatabaseTool implements BlockTool {
       locked: () => owner.structureLocked(),
       readOnly: () => context === undefined ? this.readOnly : !context.authority.writable(),
       viewCount: () => owner.model.getTabViews().length,
+      hasRows: () => data().model.getOrderedRows().length > 0,
       // A widget can only become a layout a dashboard draws.
       layouts: context?.widget === undefined ? RENDERED_LAYOUTS : WIDGET_LAYOUTS,
       me: () => this.config.people?.me?.() ?? null,

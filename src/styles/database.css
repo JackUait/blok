@@ -22,9 +22,8 @@
   --blok-database-ink-tertiary: rgb(114, 111, 106);
   /* Search match tint: Notion's, measured (findings V22). */
   --blok-database-search-match-bg: rgba(255, 205, 56, 0.4);
-  /* "New database": Notion's rgba(55, 53, 47, 0.15) is 1.31:1 on white. The title is large text
-     (24px/600), so it takes the lightest step on that ink that passes 3:1: 3.03:1. */
-  --blok-database-title-placeholder: rgb(149, 148, 145);
+  /* "New database": Notion's page-title placeholder ink (highlight-lab select-collection_view, USER 2026-12-16). */
+  --blok-database-title-placeholder: var(--blok-page-title-placeholder-text-color);
   --blok-database-hover-bg: var(--blok-fill-hover-overlay);
   /* Pressed header cell and toolbar icon: the hover ink at double alpha (research/33 §4.2). */
   --blok-database-pressed-bg: rgba(33, 27, 23, 0.102);
@@ -529,8 +528,7 @@
     --blok-database-ink-secondary: rgb(173, 169, 163);
     --blok-database-row-menu-heading-ink: var(--blok-database-ink-secondary);
     --blok-database-ink-tertiary: rgb(143, 140, 135);
-    /* Large-text 3:1 on the dark pages (rgb(29, 29, 28) 3.04, rgb(25, 25, 25) 3.17), on the tertiary ink's hue. */
-    --blok-database-title-placeholder: rgb(106, 104, 101);
+    --blok-database-title-placeholder: var(--blok-page-title-placeholder-text-color);
     --blok-database-hover-bg: var(--blok-fill-hover-overlay);
     --blok-database-pressed-bg: rgba(255, 255, 255, 0.11);
     --blok-database-button-pressed-bg: rgba(255, 255, 255, 0.082);
@@ -936,7 +934,7 @@
   --blok-database-ink-secondary: rgb(173, 169, 163);
   --blok-database-row-menu-heading-ink: var(--blok-database-ink-secondary);
   --blok-database-ink-tertiary: rgb(143, 140, 135);
-  --blok-database-title-placeholder: rgb(106, 104, 101);
+  --blok-database-title-placeholder: var(--blok-page-title-placeholder-text-color);
   --blok-database-hover-bg: var(--blok-fill-hover-overlay);
   --blok-database-pressed-bg: rgba(255, 255, 255, 0.11);
   --blok-database-button-pressed-bg: rgba(255, 255, 255, 0.082);
@@ -4321,6 +4319,12 @@ button[data-blok-database-board-lane-count]:hover {
    column (4, the --_blok-database-end fallback); a full-page one ends with the title's text. */
 [data-blok-database-title-row][data-single-view] > [data-blok-database-view-toolbar] {
   margin-inline-end: var(--_blok-database-end, var(--blok-space-1));
+}
+
+/* An inline database's New ends 6.5 inside its title plate, as Notion's (plate 1081, New 1074.5;
+   highlight-lab select-collection_view). A full page keeps its own end. */
+:not([data-blok-database-page]) > [data-blok-database-title-row][data-single-view] > [data-blok-database-view-toolbar] {
+  margin-inline-end: calc(var(--_blok-database-end, var(--blok-space-1)) + var(--blok-space-1) + 0.5px);
 }
 
 [data-blok-database-view-bar][data-blok-database-fold-new] > [data-blok-database-view-toolbar] > [data-blok-database-new],
@@ -13119,11 +13123,6 @@ button[data-blok-database-table-group-count]:hover {
 
 [data-blok-database-view-toolbar] > [data-blok-database-lock-badge][data-blok-database-relock] svg {
   color: inherit;
-}
-
-/* Notion's ⤢ points up-right and down-left (notion-motion.md Round 15 B); IconExpandDiagonal20 points the other way. */
-[data-blok-database-toolbar-full-page] svg {
-  transform: scaleX(-1);
 }
 
 /* Notion's search: borderless, no fill, after the magnifier; it grows open and fades in over 0.2s (findings V21, notion-motion.md "Search"). */

@@ -93,8 +93,8 @@ Notion ships all 755 as plain hex values. No token refers to another.
 
 - Every token has a high contrast value, in light and dark. A token takes Notion's own value where Notion has one (384 tokens). The other 371 get one from the contrast rule (`scripts/lib/contrast-rule.mjs`). For some, the rule keeps the normal value, such as a page fill.
 - `hcSource` in `scripts/design-tokens.json` says where each value came from: `notion` or `derived`. `scripts/notion-colors.json` keeps only Notion's values, so a derived value never feeds the rule.
-- Blok's own palette colors (`colors.css`, `database.css`) get theirs from the same rule. `scripts/generate-contrast-tokens.mjs` writes them to `colors-contrast.css` and `database-contrast.css`. Each sheet loads right after the sheet it overrides. A `var()` token follows its target.
-- Icons stay solid, and focus rings stay blue. For a token the map does not cover, or maps to the wrong job, `LIKE` in that script names the Notion token to follow.
+- A Blok-own token takes the high contrast values written in `scripts/blok-own-color-tokens.json`, or the contrast rule's when none are written.
+- A component never declares a color of its own, so it never needs a high contrast twin: it reads tokens, and they carry their own high contrast values.
 - The switch is the `data-blok-contrast` attribute on `<html>`: `"high"` or `"normal"`.
 - With no attribute, Blok follows `@media (prefers-contrast: more)`.
 - The config key is `contrast?: 'auto' | 'high' | 'normal'` (default `'auto'`). It works like `data-blok-theme`.
@@ -123,7 +123,7 @@ Find the job, take its token. Each job below is what Notion paints with that tok
 | Badges, pills, skeletons, drag handle | `--blok-fill-strong` |
 | Raised surfaces: cards, popups, buttons | `--blok-fill-raised` |
 | Tooltips and other dark surfaces | `--blok-fill-accent` |
-| Hover on a row, menu item, sidebar item, tab; the current sidebar item | `--blok-fill-hover-overlay` (in Blok: `--blok-item-hover-bg`, see below) |
+| Hover on a row, menu item, sidebar item, tab; the current sidebar item | `--blok-fill-hover-overlay` |
 | Hover on a neutral button or card | `--blok-fill-soft-overlay` |
 | Press on a neutral button, skeleton shimmer | `--blok-fill-strong-overlay` |
 | Card and input outlines, database grid | `--blok-line` |
@@ -142,7 +142,7 @@ What each color means:
 
 | Meaning | Token |
 | --- | --- |
-| Error, destructive action, stop | `--blok-red-text-accent`; small text on a menu row: `--blok-item-destructive-text` |
+| Error, destructive action, stop | `--blok-red-text-accent`; small text on a menu row: `--blok-red-text-destructive` |
 | Warning, pending | `--blok-yellow-fill-page` |
 | Success, connected | `--blok-green-text-accent` |
 | Link, primary action, selection, focus | `--blok-blue-text-accent` (in Blok: not for selection, see below) |
@@ -161,6 +161,15 @@ Inside a colored part (a tag, a board column, a colored button), swap the color 
 | Number bar and ring | `--blok-blue-icon-accent` |
 
 Selection is blue in Notion's system: a selected option or active chip outline is `--blok-blue-line-accent`. Blok does not follow that: a selected or current item is never blue (see below).
+
+## Overrides, Blok-own tokens and theme scopes
+
+- **Override**: a standing decision that changes a Notion token's value for its whole job. `scripts/notion-color-overrides.json`, with the reason. Notion's value stays in `scripts/design-tokens.json` under `override`.
+- **Blok-own token**: a job Notion has no token for, or a decision that cannot change a shared token. `scripts/blok-own-color-tokens.json`, with the reason and all four values. Its name follows the pattern with a job word: `--blok-[color]-[part]-[job]-[state]-[overlay]`, e.g. `--blok-blue-fill-selection-overlay`, `--blok-red-text-destructive`, `--blok-<color>-text-deep`.
+- **Private variable**: a value set per element at runtime (a file's hue, a pen color, a presence color) is `--_blok-*`, not a token. Its default reads a token.
+- **Theme scope**: `data-blok-theme-scope="dark"` or `"light"` on an element keeps its subtree in that theme on any page, high contrast included. The image editor, the lightbox and the video's overlays are dark. A control over a picture takes the theme of the picture under it.
+- All of them come from `node scripts/generate-notion-colors.mjs`, which also writes the Tailwind keys (`src/styles/color-theme.css`): every token has the class named after it, e.g. `text-text-soft`, `bg-fill-hover-overlay`.
+- Names removed in the rename, and what replaced each: `src/styles/COLOR-TOKEN-MIGRATION.md`.
 
 ## A part Notion does not have
 
@@ -213,10 +222,10 @@ Per-token status: `~/Packages/.blok-undo/notion-tokens-lab/hover-status.json`.
 
 ### Blok rules
 
-1. A row-like item (menu row, list row, sidebar item, tab) hovers to the row hover fill. Notion's is `--blok-fill-hover-overlay`; Blok's is `--blok-item-hover-bg` (warm gray, a user decision). Press is the same color with the alpha ×2.
+1. A row-like item (menu row, list row, sidebar item, tab) hovers to `--blok-fill-hover-overlay`, as in Notion. Press is the same color with the alpha ×2.
 2. A control with its own fill hovers by the function. A see-through fill: alpha ×1.5, press ×2. A solid fill: lightness 5 toward contrast, press 10. Never add a new hover token for it.
 3. High contrast multiplies the step by 3.
-4. A text link's ink goes one strength up on hover (`soft` to main). A destructive row's ink is `--blok-item-destructive-text`, at rest and on hover (see the contrast floor below).
+4. A text link's ink goes one strength up on hover (`soft` to main). A destructive row's ink is `--blok-red-text-destructive`, at rest and on hover (see the contrast floor below).
 5. A colored part (pill, card) hovers inside its own color, with that color's hover tokens.
 6. A control that uses its color as hovered does not change on hover, except in high contrast.
 
@@ -250,15 +259,15 @@ These are relative colors from a token, so the raw-color law allows them.
 When a user decision and Notion disagree, the decision wins. These stand today:
 
 - **Selected and current items are not blue, but links and focus rings are.**
-- **Switch on stays blue.** A switch's on track keeps `--blok-toggle-on-bg` (blue).
-- **Warm grays.** Secondary text is `#6b6a65` (`--blok-text-secondary`). Row hover is `rgba(55, 53, 47, 0.055)` (`--blok-item-hover-bg`). `test/unit/styles/warm-gray-light.test.ts`.
-- **No blue selected states.** A selected or current item is never blue. Use `--blok-icon-active-bg`, `--blok-icon-active-text` and `--blok-popover-icon-active-bg`. `test/unit/styles/selected-state-neutral.test.ts`.
+- **Switch on stays blue.** A switch's on track is `--blok-blue-fill-switch`, blue in both themes.
+- **Warm grays.** Secondary text is `#6b6a65`: `--blok-text-soft` takes it in light (an override). Rows hover to Notion's `--blok-fill-hover-overlay`, a warm gray itself. `test/unit/styles/warm-gray-light.test.ts`.
+- **No blue selected states.** A selected or current item is never blue. Use a neutral plate (`--blok-fill-strong-overlay`, or `--blok-fill-hover-overlay` for a row) and primary ink (`--blok-text`, `--blok-icon`). `test/unit/styles/selected-state-neutral.test.ts`.
 - **Icons are never half-transparent.** No `-overlay` token and no alpha color as an icon's ink. The ink itself is the icon token for the job in the table above (USER, 2026-12-15).
-- **Toolbar ink is an exact Notion copy.** The block toolbar's + and drag handle use `--blok-toolbar-icon` (`#ada9a3`).
-- **Find bar icons** use `--blok-find-icon`, one solid gray in both themes.
-- **Callout deep ink.** Text on a filled callout or a colored table cell uses `--blok-color-<name>-text-on-fill`. `test/unit/styles/callout-deep-ink.test.ts`.
-- **The code card stays as it is.** Do not restyle it to Notion's.
-- **Field focus ring.** Every keyboard focus ring reads `--blok-focus-ring` (`#2383e2` light, `#4c9fff` dark). `test/unit/styles/focus-ring-token.test.ts`.
+- **Toolbar ink is an exact Notion copy.** The block toolbar's + and drag handle use `--blok-icon-faint` (`#ada9a3`).
+- **Find bar icons** use `--blok-icon-find`, one solid gray in both themes.
+- **Callout deep ink.** Text on a filled callout or a colored table cell uses `--blok-<name>-text-deep`. `test/unit/styles/callout-deep-ink.test.ts`.
+- **The code card stays as it is.** Do not restyle it to Notion's. It reads `--blok-fill-code`, `--blok-line-code` and `--blok-text-code-<role>`.
+- **Field focus ring.** Every keyboard focus ring reads `--blok-blue-line-focus` (`#2383e2` light, `#4c9fff` dark). `test/unit/styles/focus-ring-token.test.ts`.
 
 A new decision goes in this list, with its test.
 
@@ -266,13 +275,15 @@ A new decision goes in this list, with its test.
 
 Small text must keep a 4.5:1 contrast with its fill, even where Notion's token is paler. Keep Blok's darker value then.
 
-- **Destructive menu text** stays `#c93636` light and `#fb5d5d` dark (`--blok-item-destructive-text`). Notion's `--blok-red-text-accent` (`#e56458`) is 3.3:1 on white.
-- **Text on a blue button** stays white (`--blok-find-primary-text`, `--blok-image-embed-submit-fg`). Notion's `--blok-text-on-accent` (`#f0efed`) is 3.4:1 on `#2383e2`.
-- **Steps from the contrast audit** in `colors.css` keep their values. A comment next to each one says so.
+- **Destructive menu text** stays `#c93636` light and `#fb5d5d` dark (`--blok-red-text-destructive`). Notion's `--blok-red-text-accent` (`#e56458`) is 3.3:1 on white.
+- **Text on a blue button** stays white: `--blok-blue-text-on-accent` takes `#ffffff` (an override). Notion's `--blok-text-on-accent` (`#f0efed`) is 3.4:1 on `#2383e2`.
+- **Filled buttons with white text** keep a darker fill: `--blok-blue-fill-button` (the database New button) and `--blok-red-fill-button` (the Delete confirmation row).
+- **Quiet text** (`--blok-text-faint`) takes `#73726e` light and `#9b9a97` dark (an override). Notion's `#a19e99` is 2.6:1 on white.
 - `test/unit/styles/notion-colors.test.ts` pins the first two.
 
 ## Tests
 
 - `test/unit/architecture/design-token-uses-law.test.ts`: every token in `scripts/design-tokens.json` has a use, and the measured jobs stay in it.
-- `test/unit/styles/contrast-tokens.test.ts`: every palette color in `colors.css` and `database.css` has a high contrast value in light and dark, icons stay solid, and every theme and contrast state resolves to the right value.
-- `test/unit/architecture/raw-color-law.test.ts`: no new raw color in CSS declarations or Tailwind `[...]` classes outside the token sheets (`colors.css`, `notion-colors.css`, `tokens.css`, and the generated `colors-contrast.css` and `database-contrast.css`). Today's literals are a budget per file that only goes down. A new token sheet must be added to its `TOKEN_SHEETS`.
+- `test/unit/architecture/color-token-naming-law.test.ts`: every `--blok-*` color is a Notion token or a Blok-own token, every own token follows the naming, and no part reads a token that does not exist.
+- `test/unit/styles/notion-color-overrides.test.ts`: the overrides, the own tokens and the theme scopes are in the generated sheet.
+- `test/unit/architecture/raw-color-law.test.ts`: no new raw color in CSS declarations or Tailwind `[...]` classes outside the token sheets (`colors.css`, `notion-colors.css`, `tokens.css`). Today's literals are a budget per file that only goes down. A new token sheet must be added to its `TOKEN_SHEETS`.

@@ -39,7 +39,7 @@ const THEMES: Array<{ key: ThemeKey; label: string }> = [
 const GROUP_ORDER = [
   'Text', 'Icons', 'Borders', 'Backgrounds', 'Hover and pressed', 'Shadows',
   'Gray', 'Brown', 'Orange', 'Yellow', 'Green', 'Teal', 'Blue', 'Purple', 'Pink', 'Red',
-  'Pills', 'Palette', 'Other', 'High contrast',
+  'Pills', 'Palette', 'Other', 'Blok',
 ];
 
 /** A shadow is a list of offsets and colors; a color is one word. */
@@ -222,11 +222,10 @@ const setHidden = (node: HTMLElement, hidden: boolean): void => {
 };
 
 /**
- * @param contrast - Blok's own color tokens with their high-contrast values
- *   (scripts/contrast-palette.json, scripts/contrast-components.json), shown as one group.
+ * @param own - Blok-own color tokens (scripts/blok-own-color-tokens.json), shown as one group.
  */
-export const renderColorGallery = ({ container, tokens: notion, ramps, contrast = [] }: { container: HTMLElement; tokens: DesignToken[]; ramps: ColorRamps; contrast?: DesignToken[] }): void => {
-  const tokens = [...notion, ...contrast.map((token) => ({ ...token, group: 'High contrast' }))];
+export const renderColorGallery = ({ container, tokens: notion, ramps, own = [] }: { container: HTMLElement; tokens: DesignToken[]; ramps: ColorRamps; own?: DesignToken[] }): void => {
+  const tokens = [...notion, ...own.map((token) => ({ ...token, group: 'Blok' }))];
   const root = el('div', 'cg');
   const looks = Object.fromEntries(THEMES.map(({ key }) => [key, {
     page: valueOf(tokens, '--blok-fill-page', key, '#ffffff'),

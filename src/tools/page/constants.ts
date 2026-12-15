@@ -118,6 +118,6 @@ export const PAGE_REFERENCE_HOVER_CLASSES = [
   // Notion's plate: no padding, so the text never moves; a 3px spread of the fill reaches past the token.
   'rounded-(--blok-radius-mark)',
   'box-decoration-clone',
-  'can-hover:hover:bg-(--blok-fill-hover-overlay)',
-  'can-hover:hover:[box-shadow:0_0_0_3px_0 0 0 3px var(--blok-fill-hover-overlay)]',
+  'can-hover:hover:bg-(--blok-fill-mention-hover-overlay)',
+  'can-hover:hover:[box-shadow:0_0_0_3px_var(--blok-fill-mention-hover-overlay)]',
 ].join(' ');

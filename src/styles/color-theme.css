@@ -104,6 +104,7 @@
   --color-fill-code: var(--blok-fill-code);
   --color-fill-hover: var(--blok-fill-hover);
   --color-fill-hover-overlay: var(--blok-fill-hover-overlay);
+  --color-fill-mention-hover-overlay: var(--blok-fill-mention-hover-overlay);
   --color-fill-page: var(--blok-fill-page);
   --color-fill-page-overlay: var(--blok-fill-page-overlay);
   --color-fill-raised: var(--blok-fill-raised);

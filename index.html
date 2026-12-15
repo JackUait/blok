@@ -2787,13 +2787,12 @@
         colorGalleryMounted = true;
         Promise.all([
           import('./scripts/design-tokens.json'),
-          import('./scripts/contrast-palette.json'),
-          import('./scripts/contrast-components.json'),
-        ]).then(([{ default: tokens }, { default: palette }, { default: components }]) => {
-          // Blok's own tokens with their high-contrast values, as one "High contrast" group.
-          const contrast = [...palette, ...components].map((entry) => ({ ...entry, notion: '', group: 'High contrast', class: 'blok', tier: 'blok', mappedBlok: [], use: null }));
+          import('./scripts/blok-own-color-tokens.json'),
+        ]).then(([{ default: tokens }, { default: own }]) => {
+          // Blok-own tokens: jobs Notion has no token for, each with its reason.
+          const blokOwn = own.map((entry) => ({ ...entry, path: '', notion: '', class: 'blok', tier: 'blok', mappedBlok: [], use: entry.reason }));
 
-          renderColorGallery({ container: document.getElementById('color-gallery'), tokens, ramps: colorRamps, contrast });
+          renderColorGallery({ container: document.getElementById('color-gallery'), tokens, ramps: colorRamps, own: blokOwn });
         });
       }
 

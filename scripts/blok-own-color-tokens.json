@@ -90,6 +90,15 @@
   "hcDark": "#222221df"
  },
  {
+  "name": "--blok-fill-mention-hover-overlay",
+  "replaces": "--blok-mention-hover-bg",
+  "reason": "A page mention's hover plate: Notion paints this literal gray, the same in every theme (measured).",
+  "light": "#94949426",
+  "dark": "#94949426",
+  "hcLight": "#94949426",
+  "hcDark": "#94949426"
+ },
+ {
   "name": "--blok-fill-selection-inactive-overlay",
   "replaces": "--blok-selection-inactive",
   "reason": "Selection while the editor is not focused.",

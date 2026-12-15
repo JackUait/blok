@@ -193,7 +193,7 @@ The law applies to **tags and downstream parsing too**, not just attributes:
 - **Flat children** (`data-blok-depth`): a selected parent and its children are one plate. The pieces meet with square corners, and each spans the parent's column. Delete and copy take the children too, so Escape or the handle on a parent paints them.
 - A table's plate is the grid a user sees. A line in a table cell keeps its own box.
 - **Plate parts**: a block made of separate parts marks its tool root `data-blok-plate-parts` and each part `data-blok-plate-part` (one level of nesting allowed). Core then draws one plate per part, 2px inside it, and none over the whole block. The database uses it: one plate on its title row and one on its view, as in Notion.
-- Colour `--blok-selection`, `rgba(35,131,226,0.14)` in both themes. Corner: a flat 4.
+- Colour `--blok-blue-fill-selection-overlay`, `rgba(35,131,226,0.14)` in both themes. Corner: a flat 4.
 - **Motion**: fades in 200ms ease and out 200ms ease. A deselected block's content keeps `data-blok-plate="out"` for the fade, then drops it, so idle blocks have no layer. Reduced motion: no fade.
 - The marks come from `src/components/utils/block-neighbors.ts` (`data-blok-plate-*`, `data-blok-precedes`). Never pair holders with `+` or `~`.
 - `test/unit/architecture/selected-paint-own-block-law.test.ts` scans every stylesheet and TS class string.
@@ -215,24 +215,26 @@ Every color comes from a token. Blok uses Notion's system: 423 of Notion's 755 t
 
 - Names read `--blok-[color]-[part]-[strength]-[state]-[overlay]`. Pick by job: find the job in `src/styles/COLOR-TOKENS.md`, take its token. A colored part takes the same role in its color.
 - Never write a raw color outside the token sheets. `test/unit/architecture/raw-color-law.test.ts` fails on a new hex, `rgb()`, `hsl()` or `oklch()` in a CSS declaration or a Tailwind `[...]` class. Its per-file budget only goes down. A new token sheet goes in its `TOKEN_SHEETS`.
-- A hover or press is computed from the part's token, not a new token. See-through fill: alpha ×1.5 (press ×2). Solid fill: lightness 5 toward contrast (press 10). Write it with `--blok-hover-dir` (-1 light, +1 dark) and `--blok-hover-mult` (1, or 3 in high contrast), e.g. `hsl(from var(--blok-x) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha)`. Rows hover to `--blok-item-hover-bg` (warm gray user decision; Notion's is `--blok-fill-hover-overlay`).
+- A hover or press is computed from the part's token, not a new token. See-through fill: alpha ×1.5 (press ×2). Solid fill: lightness 5 toward contrast (press 10). Write it with `--blok-hover-dir` (-1 light, +1 dark) and `--blok-hover-mult` (1, or 3 in high contrast), e.g. `hsl(from var(--blok-x) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha)`. Rows hover to Notion's `--blok-fill-hover-overlay`.
 - High contrast: `data-blok-contrast="high"|"normal"` on `<html>`; absent follows `prefers-contrast: more`.
-- A standing user decision beats Notion (switch on stays blue, warm grays, no blue selected states, …). The list is in `COLOR-TOKENS.md`.
+- A standing user decision beats Notion (switch on stays blue, warm grays, no blue selected states, …). The list is in `COLOR-TOKENS.md`. It is kept as a value override of a Notion token (`scripts/notion-color-overrides.json`) or a Blok-own token (`scripts/blok-own-color-tokens.json`), never a component token.
+- Every color token is a Notion token or a Blok-own token. `test/unit/architecture/color-token-naming-law.test.ts` fails on any other `--blok-*` color, and on a read of a token that does not exist. A value set per element at runtime is a private `--_blok-*` variable, not a token. Old names and their replacements: `src/styles/COLOR-TOKEN-MIGRATION.md`.
+- `data-blok-theme-scope="light"|"dark"` (`DATA_ATTR.themeScope`) keeps a subtree in one theme on any page: the image editor, lightbox and video overlays are dark.
 - Every token has a "when to use it" sentence in `scripts/design-token-uses.json`, rebuilt by `scripts/generate-design-token-uses.mjs`. `test/unit/architecture/design-token-uses-law.test.ts` fails when a token in `scripts/design-tokens.json` has none.
 
 ### No blue selected states
-A selected, current, or active item is NEVER blue: no blue fill, no blue text, no blue icon. Mark it the Notion way, with a checkmark or primary ink on a neutral surface (`--blok-text-primary`, `--blok-item-hover-bg` at most). Blue stays for links and focus rings only.
+A selected, current, or active item is NEVER blue: no blue fill, no blue text, no blue icon. Mark it the Notion way, with a checkmark or primary ink on a neutral surface (`--blok-text`, `--blok-fill-hover-overlay` at most). Blue stays for links and focus rings only.
 
-- Selected states come from `--blok-icon-active-bg`, `--blok-icon-active-text` and `--blok-popover-icon-active-bg` (`src/styles/colors.css`). Their defaults are gray fills and primary ink. `test/unit/styles/selected-state-neutral.test.ts` fails if a blue value comes back. Paint new selected states with these tokens, not a local color.
+- Selected states take a neutral plate (`--blok-fill-strong-overlay`, or `--blok-fill-hover-overlay` for a row) and primary ink (`--blok-text`, `--blok-icon`). `test/unit/styles/selected-state-neutral.test.ts` fails if a blue value comes back. Paint new selected states with these tokens, not a local color.
 - When you add a selected state, add a test asserting it has no fill and the same ink as an unselected row.
 - A database menu row with keyboard focus shows the blue focus ring (USER, 2026-11-23). It is a focus ring, not a selected state. Its selected or current marking stays neutral.
 
 ### Icon ink follows the color tokens
 An icon is NEVER faded (USER, 2026-12-01). It is drawn in a solid colour, in every state and on every surface. Which solid colour comes from the color token rules (USER, 2026-12-15), not from a rule of its own.
 
-- Take the icon's ink from the job table in `src/styles/COLOR-TOKENS.md`: most icons (chevrons, page icons, close, toolbar) `--blok-icon-soft`; quieter ones (toggles, option icons, expand arrows) `--blok-icon-faint`; strong ones (property icons, logo) `--blok-icon`; disabled `--blok-icon-off`; accent `--blok-icon-accent`. A standing user decision in that file beats the table (toolbar `--blok-toolbar-icon`, find bar `--blok-find-icon`).
+- Take the icon's ink from the job table in `src/styles/COLOR-TOKENS.md`: most icons (chevrons, page icons, close, toolbar) `--blok-icon-soft`; quieter ones (toggles, option icons, expand arrows) `--blok-icon-faint`; strong ones (property icons, logo) `--blok-icon`; disabled `--blok-icon-off`; accent `--blok-icon-accent`. A standing user decision in that file beats the table (find bar `--blok-icon-find`). The toolbar's + and ⋮⋮ are `--blok-icon-faint`.
 - Never a see-through ink: no `opacity` below 1 on an icon or the button that holds it, no `rgba(...)` with alpha, no `color-mix(..., transparent)`, no `-overlay` token.
-- Mark a selected icon with the neutral plate behind it (`--blok-icon-active-bg`), not with a brighter or bluer ink.
+- Mark a selected icon with the neutral plate behind it (`--blok-fill-strong-overlay`), not with a brighter or bluer ink.
 
 ### Highlight rules
 Every highlight on a block is one of these kinds, measured from Notion (USER, 2026-12-15). Each kind has one look. It holds for every block, now and in future. A block gets the look from core; it never paints its own.
@@ -252,8 +254,8 @@ Every highlight on a block is one of these kinds, measured from Notion (USER, 20
 ### Hover
 A block never takes a hover fill, shadow or outline (Notion). Hovering a block shows only its gutter (+ and ⋮⋮) and its own controls.
 
-- A part that acts like a row or button takes `--blok-item-hover-bg`: a page or page-link row, a file row, a contents row, a breadcrumb crumb, the toggle arrow, an unchecked to-do box.
-- A page mention takes `--blok-mention-hover-bg` plus a 3px spread of it. Date mentions, equations, inline code, list markers and plain links take no fill.
+- A part that acts like a row or button takes `--blok-fill-hover-overlay`: a page or page-link row, a file row, a contents row, a breadcrumb crumb, the toggle arrow, an unchecked to-do box.
+- A page mention takes `--blok-fill-mention-hover-overlay` plus a 3px spread of it. Date mentions, equations, inline code, list markers and plain links take no fill.
 - No focus ring on a block. An empty line shows its placeholder only while focused.
 - `test/playwright/tests/ui/hover-paint-law.spec.ts` hovers every tool. `test/unit/architecture/hover-paint-coverage-law.test.ts` fails when a block tool is missing from its registry (`test/playwright/fixtures/hover-paint-fixtures.ts`).
 - Kept on purpose: the toggle arrow tints when the pointer is anywhere on the title row (USER, 2026-08-19), and the spacer's dashed outline (exempt in the law).

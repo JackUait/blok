@@ -832,7 +832,7 @@ export class TableSubsystems {
       return;
     }
 
-    let carried: { type: 'row' | 'col'; index: number } | null = null;
+    const drag: { carried: { type: 'row' | 'col'; index: number } | null } = { carried: null };
 
     this.rowColControls = new TableRowColControls({
       grid: gridEl,
@@ -869,10 +869,10 @@ export class TableSubsystems {
 
         if (!isDragging) {
           // A drop that moved nothing leaves the carried row selected, like a moved one.
-          if (carried !== null && !this.cellSelection?.getSelectedRange()) {
-            this.selectCarried(carried.type, carried.index);
+          if (drag.carried !== null && !this.cellSelection?.getSelectedRange()) {
+            this.selectCarried(drag.carried.type, drag.carried.index);
           }
-          carried = null;
+          drag.carried = null;
 
           return;
         }
@@ -882,7 +882,7 @@ export class TableSubsystems {
         // The source row is hidden while carried and the ghost wears the blue
         // frame, so a selection box there would frame an empty gap.
         this.cellSelection?.clearActiveSelection();
-        carried = dragType === null ? null : { type: dragType, index: dragIndex };
+        drag.carried = dragType === null ? null : { type: dragType, index: dragIndex };
       },
       onGripClick: (type, index) => {
         if (type === 'row') {

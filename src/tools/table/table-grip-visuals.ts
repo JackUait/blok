@@ -25,7 +25,7 @@ export const sizeGrip = (grip: HTMLElement, type: 'col' | 'row', open: boolean):
   Object.assign(grip.style, type === 'col'
     ? { width: length, height: thickness }
     : { width: thickness, height: length });
-  grip.style.borderWidth = `${open ? GRIP_OPEN_BORDER : GRIP_PILL_RING}px`;
+  Object.assign(grip.style, { borderWidth: `${open ? GRIP_OPEN_BORDER : GRIP_PILL_RING}px` });
 };
 
 /**

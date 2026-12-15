@@ -175,7 +175,7 @@ export class TableRowColDrag {
     document.body.style.cursor = '';
 
     this.hiddenCells.forEach(cell => {
-      cell.style.visibility = '';
+      Object.assign(cell.style, { visibility: '' });
     });
     this.hiddenCells = [];
 
@@ -315,7 +315,7 @@ export class TableRowColDrag {
       : rows.map(row => ownCellInCol(row, this.dragFromIndex)).filter((cell): cell is HTMLElement => cell !== null);
 
     cells.forEach(cell => {
-      cell.style.visibility = 'hidden';
+      Object.assign(cell.style, { visibility: 'hidden' });
     });
     this.hiddenCells = cells;
   }

@@ -1556,7 +1556,7 @@ export class TableCellSelection {
       const display = this.selectedCells.length > 1 ? '' : 'none';
 
       if (handle.style.display !== display) {
-        handle.style.display = display;
+        Object.assign(handle.style, { display });
       }
     });
 
@@ -1693,7 +1693,7 @@ export class TableCellSelection {
     const cursor = isMainDiagonal ? 'nwse-resize' : 'nesw-resize';
 
     if (handle.style.cursor !== cursor) {
-      handle.style.cursor = cursor;
+      Object.assign(handle.style, { cursor });
     }
   }
 

@@ -104,7 +104,8 @@ test.describe('Adding rows and columns at the screen edge', () => {
     const parked = await rows.count();
     const scrollY = await page.evaluate(() => window.scrollY);
 
-    await page.waitForTimeout(1_500);
+    // Hold still: Blok used to keep adding here. A wall-clock wait is the point of the check.
+    await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 1_500)));
 
     expect(await rows.count()).toBe(parked);
     expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
@@ -127,7 +128,8 @@ test.describe('Adding rows and columns at the screen edge', () => {
     const parked = await rows.count();
     const scrollTop = await modal.evaluate(el => el.scrollTop);
 
-    await page.waitForTimeout(1_500);
+    // Hold still: Blok used to keep adding here. A wall-clock wait is the point of the check.
+    await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 1_500)));
 
     expect(await rows.count()).toBe(parked);
     expect(await modal.evaluate(el => el.scrollTop)).toBe(scrollTop);

@@ -25,6 +25,8 @@ export const IMAGE_DATA = {
     width: { type: 'number', minimum: 10, maximum: 100, description: 'Percent of the container.' },
     alignment: { type: 'string', enum: ALIGNMENT },
     size: { type: 'string', enum: ['sm', 'md', 'lg', 'full'], description: 'Preset; overrides `width` when present.' },
+    fullWidth: { type: 'boolean', description: 'Takes the page width, past the column. Overrides `width` and `size`.' },
+    fullWidthHeight: { type: 'number', minimum: 36, maximum: 930, description: 'Crop height in px of a full-width picture. Default 320.' },
     frame: { type: 'string', enum: ['none', 'border', 'shadow'] },
     rounded: { type: 'boolean' },
     // Fractional for an SVG whose viewBox is (see dimensions-from-svg.ts).

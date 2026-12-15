@@ -727,7 +727,7 @@ describe('container self-description schema and metadata', () => {
     const snapshot = readFileSync(resolve(__dirname, '../../view/__snapshots__/document-schema.json'), 'utf8');
 
     expect(createHash('sha256').update(snapshot).digest('hex'))
-      .toBe('3d99c9c345a64d929a5601059f041d6cdc9f662365ea1b41bdbdc81ce71c6ae0');
+      .toBe('0e3638149b6a66d9b9fb652efe89d45d6c93b965eb41676339ce4f24edfbfdc9');
 
     const published: unknown = JSON.parse(snapshot);
 

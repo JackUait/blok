@@ -260,6 +260,34 @@ test('dragging a handle shows only the two handles, snaps to Notion\'s 48px step
   expect(Math.abs(block - Math.round(block / 48) * 48)).toBeLessThan(0.5);
 });
 
+test('dragging a handle past the column makes the picture page wide, cropped 320 tall with a bottom handle', async ({ page }) => {
+  await createBlok(page, { blocks: [...ROOM_ABOVE, { id: 'img', type: 'image', data: IMAGE }] });
+  await hoverLoadedFigure(page);
+  const column = await box(imageBlock(page).locator('[data-blok-tool="image"]'), 'image root');
+  const editor = await box(page.locator('[data-blok-redactor]'), 'editor');
+  const handle = await box(imageBlock(page).locator('[data-role="resize-handle"][data-edge="right"]'), 'right handle');
+  const y = handle.y + handle.height / 2;
+
+  await page.mouse.move(handle.x + handle.width / 2, y);
+  await page.mouse.down();
+  await page.mouse.move(editor.x + editor.width + 200, y, { steps: 8 });
+  await page.mouse.up();
+
+  const wide = await box(figure(page), 'figure');
+  const picture = await box(figure(page).locator('img'), 'picture');
+
+  expect(wide.width).toBeGreaterThan(column.width);
+  // Notion keeps the picture 8px in from the page's edges.
+  expect(wide.x).toBeCloseTo(editor.x + 8, 0);
+  expect(wide.x + wide.width).toBeCloseTo(editor.x + editor.width - 8, 0);
+  expect(picture.height).toBeCloseTo(320, 0);
+  await expect(figure(page).locator('[data-role="resize-handle"][data-edge="bottom"]')).toHaveCSS('cursor', 'row-resize');
+
+  const saved = await page.evaluate(async () => (await window.blokInstance?.save())?.blocks.find((b) => b.id === 'img')?.data);
+
+  expect(saved).toMatchObject({ fullWidth: true });
+});
+
 test('alt: hint on hover, no hint while editing, Enter saves', async ({ page }) => {
   await createBlok(page, { blocks: [...ROOM_ABOVE, { id: 'img', type: 'image', data: IMAGE }] });
   await hoverLoadedFigure(page);

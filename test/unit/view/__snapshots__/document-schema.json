@@ -6031,6 +6031,16 @@
           ],
           "description": "Preset; overrides `width` when present."
         },
+        "fullWidth": {
+          "type": "boolean",
+          "description": "Takes the page width, past the column. Overrides `width` and `size`."
+        },
+        "fullWidthHeight": {
+          "type": "number",
+          "minimum": 36,
+          "maximum": 930,
+          "description": "Crop height in px of a full-width picture. Default 320."
+        },
         "frame": {
           "type": "string",
           "enum": [

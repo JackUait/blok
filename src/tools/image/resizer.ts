@@ -36,6 +36,8 @@ export interface ComputeWidthInput {
   minWidthPx?: number;
   /** False: follow the pointer, only clamped. Defaults to true. */
   snap?: boolean;
+  /** The page width a full-width media takes. Omit where the media cannot leave its column. */
+  bleedWidth?: number;
 }
 
 export interface WidthResult {
@@ -46,6 +48,8 @@ export interface WidthResult {
    * there — used to surface a "can't go smaller" cue to the user.
    */
   clampedToMin: boolean;
+  /** True when the media takes the page width, past its column. */
+  bleed: boolean;
 }
 
 const stepFor = (width: number): number => width < SMALL_SNAP_BELOW_PX ? SMALL_SNAP_STEP_PX : SNAP_STEP_PX;
@@ -66,7 +70,7 @@ const snapWidth = (width: number): number => {
  * within one step of the container the media takes the full width.
  */
 export function computeWidthResult(input: ComputeWidthInput): WidthResult {
-  if (input.containerWidth <= 0) return { percent: 100, clampedToMin: true };
+  if (input.containerWidth <= 0) return { percent: 100, clampedToMin: true, bleed: false };
   const frac = input.alignFrac ?? 0;
   const denom = input.edge === 'right' ? 1 - frac : frac;
   const multiplier = denom === 0 ? 1 : 1 / denom;
@@ -80,9 +84,14 @@ export function computeWidthResult(input: ComputeWidthInput): WidthResult {
   const free = input.snap === false ? Math.max(raw, snapWidth(floor)) : snapWidth(held);
   const width = full ? input.containerWidth : Math.min(free, input.containerWidth);
 
+  // Notion: within one step of the page width, the media takes all of it.
+  const bleed = input.bleedWidth !== undefined && input.bleedWidth > input.containerWidth
+    && raw >= input.bleedWidth - stepFor(raw);
+
   return {
-    percent: Math.round((width / input.containerWidth) * 10000) / 100,
+    percent: bleed ? 100 : Math.round((width / input.containerWidth) * 10000) / 100,
     clampedToMin: raw < floor - BLOCK_PAD_PX,
+    bleed,
   };
 }
 
@@ -106,12 +115,14 @@ export interface AttachResizeHandleOptions {
    * known once the element is mounted.
    */
   minWidthPx?: number | (() => number | undefined);
+  /** The page width at drag start, for media that may go full width. */
+  bleedWidthPx?: () => number | undefined;
   /** 'release': follow the pointer freely and snap once on release, as Notion's embeds do. Defaults to 'live'. */
   snap?: 'live' | 'release';
   /** Runs on pointerdown, before any preview. */
   onStart?(): void;
-  onPreview(percent: number): void;
-  onCommit(percent: number): void;
+  onPreview(percent: number, bleed: boolean): void;
+  onCommit(percent: number, bleed: boolean): void;
 }
 
 interface DragState {
@@ -120,8 +131,10 @@ interface DragState {
   startWidth: number;
   containerWidth: number;
   lastPercent: number | undefined;
+  lastBleed: boolean;
   lastX: number;
   minWidthPx: number | undefined;
+  bleedWidth: number | undefined;
 }
 
 /** Vertical clamp for embeds. 96 is Notion's embed floor. */
@@ -135,7 +148,7 @@ export interface ComputeHeightInput {
   startY: number;
   /** Current pointer Y relative to viewport. */
   currentY: number;
-  /** Per-source hard minimum in pixels; never lowers the global floor. */
+  /** Per-source minimum in pixels, in place of MIN_HEIGHT_PX (a full-width picture goes to 36). */
   minHeightPx?: number;
   maxHeightPx?: number;
 }
@@ -152,7 +165,7 @@ export interface HeightResult {
  * because a document embed's usable height is independent of container width.
  */
 export function computeHeightResult(input: ComputeHeightInput): HeightResult {
-  const floor = Math.max(input.minHeightPx ?? MIN_HEIGHT_PX, MIN_HEIGHT_PX);
+  const floor = input.minHeightPx ?? MIN_HEIGHT_PX;
   const ceiling = Math.min(input.maxHeightPx ?? MAX_HEIGHT_PX, MAX_HEIGHT_PX);
   const raw = Math.round(input.startHeight + (input.currentY - input.startY));
   const heightPx = Math.min(Math.max(raw, floor), ceiling);
@@ -232,8 +245,10 @@ export function attachResizeHandle(opts: AttachResizeHandleOptions): () => void 
     startWidth: 0,
     containerWidth: 0,
     lastPercent: undefined,
+    lastBleed: false,
     lastX: 0,
     minWidthPx: undefined,
+    bleedWidth: undefined,
   };
 
   const alignFrac = alignmentFraction(opts.alignment ?? 'center');
@@ -248,6 +263,7 @@ export function attachResizeHandle(opts: AttachResizeHandleOptions): () => void 
       - (parseFloat(pad.paddingLeft) || 0) - (parseFloat(pad.paddingRight) || 0);
     state.lastPercent = undefined;
     state.minWidthPx = typeof opts.minWidthPx === 'function' ? opts.minWidthPx() : opts.minWidthPx;
+    state.bleedWidth = opts.bleedWidthPx?.();
     opts.handle.setPointerCapture(event.pointerId);
     event.preventDefault();
     opts.onStart?.();
@@ -262,19 +278,21 @@ export function attachResizeHandle(opts: AttachResizeHandleOptions): () => void 
     alignFrac,
     minWidthPx: state.minWidthPx,
     snap,
+    bleedWidth: state.bleedWidth,
   });
 
   const onMove = (event: PointerEvent): void => {
     if (!state.active) return;
     const result = widthAt(event.clientX, opts.snap !== 'release');
     state.lastPercent = result.percent;
+    state.lastBleed = result.bleed;
     state.lastX = event.clientX;
     if (result.clampedToMin) {
       opts.figure.setAttribute(RESIZE_BLOCKED_ATTR, 'true');
     } else {
       opts.figure.removeAttribute(RESIZE_BLOCKED_ATTR);
     }
-    opts.onPreview(result.percent);
+    opts.onPreview(result.percent, result.bleed);
   };
 
   const onUp = (event: PointerEvent): void => {
@@ -284,10 +302,13 @@ export function attachResizeHandle(opts: AttachResizeHandleOptions): () => void 
     opts.handle.releasePointerCapture(event.pointerId);
     if (state.lastPercent === undefined) return;
     if (opts.snap === 'release') {
-      state.lastPercent = widthAt(state.lastX, true).percent;
-      opts.onPreview(state.lastPercent);
+      const snapped = widthAt(state.lastX, true);
+
+      state.lastPercent = snapped.percent;
+      state.lastBleed = snapped.bleed;
+      opts.onPreview(state.lastPercent, state.lastBleed);
     }
-    opts.onCommit(state.lastPercent);
+    opts.onCommit(state.lastPercent, state.lastBleed);
   };
 
   opts.handle.addEventListener('pointerdown', onDown);

@@ -9,13 +9,13 @@
     "name": "schema",
     "op": "schema",
     "input": "{}",
-    "outputSha256": "76c19dd05380ba255d05e92e5f6e86c6748bd652ca531024cac125a1e33b35a9"
+    "outputSha256": "8500b61e0563509e14d7be458372fcd46a0ebc1af01754a364a5fd91b77e5c4c"
   },
   {
     "name": "manifest",
     "op": "manifest",
     "input": "{}",
-    "outputSha256": "427ded83572634f303303713b75662de3272e758a2697898ba89c2b63e774314"
+    "outputSha256": "c9683bd0ea87c2d937afb6c5410487655cc0ec5e39db9501b754dc0d26f931de"
   },
   {
     "name": "article.markdown",
@@ -480,6 +480,122 @@
     "input": "{\"markdown\":\"![A tabby asleep](https://cdn/x.png)\\n\\n[Blok](https://blokeditor.com)\\n\\nbad [ok](https://ok.test)\"}",
     "normalizeIds": true,
     "output": "{\"blocks\":[{\"id\":\"md-X-0\",\"type\":\"image\",\"data\":{\"url\":\"https://cdn/x.png\",\"alt\":\"A tabby asleep\"}},{\"id\":\"md-X-1\",\"type\":\"paragraph\",\"data\":{\"text\":[{\"text\":\"Blok\",\"marks\":{\"link\":{\"href\":\"https://blokeditor.com\",\"target\":\"_blank\",\"rel\":\"noopener noreferrer nofollow\"}}}]}},{\"id\":\"md-X-2\",\"type\":\"paragraph\",\"data\":{\"text\":[{\"text\":\"bad \"},{\"text\":\"ok\",\"marks\":{\"link\":{\"href\":\"https://ok.test\",\"target\":\"_blank\",\"rel\":\"noopener noreferrer nofollow\"}}}]}}],\"warnings\":[]}"
+  },
+  {
+    "name": "fullWidthImage.markdown",
+    "op": "blocksToMarkdown",
+    "input": "{\"blocks\":[{\"id\":\"fw\",\"type\":\"image\",\"data\":{\"url\":\"https://cdn/wide.png\",\"caption\":\"Wide\",\"fullWidth\":true,\"fullWidthHeight\":320}}]}",
+    "output": "{\"markdown\":\"![](https://cdn/wide.png)\",\"warnings\":[{\"construct\":\"image\",\"action\":\"degraded\",\"detail\":\"image caption has no Markdown equivalent (the `![…]` slot is alt text); the caption is lost\"}]}"
+  },
+  {
+    "name": "fullWidthImage.html",
+    "op": "blocksToHtml",
+    "input": "{\"blocks\":[{\"id\":\"fw\",\"type\":\"image\",\"data\":{\"url\":\"https://cdn/wide.png\",\"caption\":\"Wide\",\"fullWidth\":true,\"fullWidthHeight\":320}}]}",
+    "output": "<figure><img src=\"https://cdn/wide.png\" alt=\"\"><figcaption>Wide</figcaption></figure>"
+  },
+  {
+    "name": "fullWidthImage.text",
+    "op": "blocksToPlainText",
+    "input": "{\"blocks\":[{\"id\":\"fw\",\"type\":\"image\",\"data\":{\"url\":\"https://cdn/wide.png\",\"caption\":\"Wide\",\"fullWidth\":true,\"fullWidthHeight\":320}}]}",
+    "output": "Wide"
+  },
+  {
+    "name": "fullWidthImage.text.hidden",
+    "op": "blocksToPlainText",
+    "input": "{\"document\":{\"blocks\":[{\"id\":\"fw\",\"type\":\"image\",\"data\":{\"url\":\"https://cdn/wide.png\",\"caption\":\"Wide\",\"fullWidth\":true,\"fullWidthHeight\":320}}]},\"includeHiddenText\":true}",
+    "output": "Wide"
+  },
+  {
+    "name": "fullWidthImage.report",
+    "op": "blocksToPlainTextWithReport",
+    "input": "{\"document\":{\"blocks\":[{\"id\":\"fw\",\"type\":\"image\",\"data\":{\"url\":\"https://cdn/wide.png\",\"caption\":\"Wide\",\"fullWidth\":true,\"fullWidthHeight\":320}}]},\"includeHiddenText\":false}",
+    "output": "{\"text\":\"Wide\",\"warnings\":[]}"
+  },
+  {
+    "name": "fullWidthImage.inspect",
+    "op": "inspect",
+    "input": "{\"blocks\":[{\"id\":\"fw\",\"type\":\"image\",\"data\":{\"url\":\"https://cdn/wide.png\",\"caption\":\"Wide\",\"fullWidth\":true,\"fullWidthHeight\":320}}]}",
+    "output": "{\"blockCount\":1,\"malformedBlockCount\":0,\"isEmpty\":false,\"unrecognizedBlockTypes\":[]}"
+  },
+  {
+    "name": "fullWidthImage.extract",
+    "op": "extractTexts",
+    "input": "{\"document\":{\"blocks\":[{\"id\":\"fw\",\"type\":\"image\",\"data\":{\"url\":\"https://cdn/wide.png\",\"caption\":\"Wide\",\"fullWidth\":true,\"fullWidthHeight\":320}}]},\"includeCode\":false}",
+    "output": "[\"Wide\"]"
+  },
+  {
+    "name": "fullWidthImage.extract.code",
+    "op": "extractTexts",
+    "input": "{\"document\":{\"blocks\":[{\"id\":\"fw\",\"type\":\"image\",\"data\":{\"url\":\"https://cdn/wide.png\",\"caption\":\"Wide\",\"fullWidth\":true,\"fullWidthHeight\":320}}]},\"includeCode\":true}",
+    "output": "[\"Wide\"]"
+  },
+  {
+    "name": "fullWidthImage.pageIndex",
+    "op": "pageIndex",
+    "input": "{\"document\":{\"blocks\":[{\"id\":\"fw\",\"type\":\"image\",\"data\":{\"url\":\"https://cdn/wide.png\",\"caption\":\"Wide\",\"fullWidth\":true,\"fullWidthHeight\":320}}]}}",
+    "output": "{\"owners\":[],\"text\":[{\"blockId\":\"fw\",\"order\":0,\"text\":\"Wide\"}],\"references\":[]}"
+  },
+  {
+    "name": "fullWidthImage.markdown.title",
+    "op": "blocksToMarkdown",
+    "input": "{\"document\":{\"blocks\":[{\"id\":\"fw\",\"type\":\"image\",\"data\":{\"url\":\"https://cdn/wide.png\",\"caption\":\"Wide\",\"fullWidth\":true,\"fullWidthHeight\":320}}]},\"title\":true}",
+    "output": "{\"markdown\":\"![](https://cdn/wide.png)\",\"warnings\":[{\"construct\":\"image\",\"action\":\"degraded\",\"detail\":\"image caption has no Markdown equivalent (the `![…]` slot is alt text); the caption is lost\"}]}"
+  },
+  {
+    "name": "fullWidthImage.html.title",
+    "op": "blocksToHtml",
+    "input": "{\"document\":{\"blocks\":[{\"id\":\"fw\",\"type\":\"image\",\"data\":{\"url\":\"https://cdn/wide.png\",\"caption\":\"Wide\",\"fullWidth\":true,\"fullWidthHeight\":320}}]},\"title\":true}",
+    "output": "<figure><img src=\"https://cdn/wide.png\" alt=\"\"><figcaption>Wide</figcaption></figure>"
+  },
+  {
+    "name": "fullWidthImage.text.title",
+    "op": "blocksToPlainText",
+    "input": "{\"document\":{\"blocks\":[{\"id\":\"fw\",\"type\":\"image\",\"data\":{\"url\":\"https://cdn/wide.png\",\"caption\":\"Wide\",\"fullWidth\":true,\"fullWidthHeight\":320}}]},\"includeHiddenText\":false,\"title\":true}",
+    "output": "Wide"
+  },
+  {
+    "name": "fullWidthImage.html.pages",
+    "op": "blocksToHtmlWithPages",
+    "input": "{\"document\":{\"blocks\":[{\"id\":\"fw\",\"type\":\"image\",\"data\":{\"url\":\"https://cdn/wide.png\",\"caption\":\"Wide\",\"fullWidth\":true,\"fullWidthHeight\":320}}]},\"pages\":{\"pg-ref\":{\"title\":\"Specs\",\"icon\":{\"type\":\"emoji\",\"value\":\"📐\"},\"href\":\"/p/pg-ref\"},\"pg-elsewhere\":{\"access\":\"none\"},\"pg-child-a\":null,\"pg-cap\":{\"title\":\"Bad\",\"href\":\"javascript:alert(1)\"},\"pg-child-b\":{\"icon\":{\"type\":\"image\",\"url\":\"https://cdn/b.png\"},\"title\":\"\"},\"toString\":{\"title\":\"prototype key\"}}}",
+    "output": "<figure><img src=\"https://cdn/wide.png\" alt=\"\"><figcaption>Wide</figcaption></figure>"
+  },
+  {
+    "name": "fullWidthImage.markdown.pages.title",
+    "op": "blocksToMarkdownWithPages",
+    "input": "{\"document\":{\"blocks\":[{\"id\":\"fw\",\"type\":\"image\",\"data\":{\"url\":\"https://cdn/wide.png\",\"caption\":\"Wide\",\"fullWidth\":true,\"fullWidthHeight\":320}}]},\"pages\":{\"pg-ref\":{\"title\":\"Specs\",\"icon\":{\"type\":\"emoji\",\"value\":\"📐\"},\"href\":\"/p/pg-ref\"},\"pg-elsewhere\":{\"access\":\"none\"},\"pg-child-a\":null,\"pg-cap\":{\"title\":\"Bad\",\"href\":\"javascript:alert(1)\"},\"pg-child-b\":{\"icon\":{\"type\":\"image\",\"url\":\"https://cdn/b.png\"},\"title\":\"\"},\"toString\":{\"title\":\"prototype key\"}},\"title\":true}",
+    "output": "{\"markdown\":\"![](https://cdn/wide.png)\",\"warnings\":[{\"construct\":\"image\",\"action\":\"degraded\",\"detail\":\"image caption has no Markdown equivalent (the `![…]` slot is alt text); the caption is lost\"}]}"
+  },
+  {
+    "name": "fullWidthImage.inject",
+    "op": "injectTexts",
+    "input": "{\"document\":{\"blocks\":[{\"id\":\"fw\",\"type\":\"image\",\"data\":{\"url\":\"https://cdn/wide.png\",\"caption\":\"Wide\",\"fullWidth\":true,\"fullWidthHeight\":320}}]},\"includeCode\":true,\"texts\":[\"«Wide»\"]}",
+    "output": "{\"document\":{\"blocks\":[{\"id\":\"fw\",\"type\":\"image\",\"data\":{\"url\":\"https://cdn/wide.png\",\"caption\":\"«Wide»\",\"fullWidth\":true,\"fullWidthHeight\":320}}]}}"
+  },
+  {
+    "name": "fullWidthImage.inject.same",
+    "op": "injectTexts",
+    "input": "{\"document\":{\"blocks\":[{\"id\":\"fw\",\"type\":\"image\",\"data\":{\"url\":\"https://cdn/wide.png\",\"caption\":\"Wide\",\"fullWidth\":true,\"fullWidthHeight\":320}}]},\"includeCode\":false,\"texts\":[\"Wide\"]}",
+    "output": "{\"document\":{\"blocks\":[{\"id\":\"fw\",\"type\":\"image\",\"data\":{\"url\":\"https://cdn/wide.png\",\"caption\":\"Wide\",\"fullWidth\":true,\"fullWidthHeight\":320}}]}}"
+  },
+  {
+    "name": "fullWidthImage.remap",
+    "op": "remapPageDocument",
+    "input": "{\"document\":{\"blocks\":[{\"id\":\"fw\",\"type\":\"image\",\"data\":{\"url\":\"https://cdn/wide.png\",\"caption\":\"Wide\",\"fullWidth\":true,\"fullWidthHeight\":320}}]},\"blockIds\":{\"fw\":\"N-fw\"},\"pageIds\":{}}",
+    "output": "{\"document\":{\"blocks\":[{\"id\":\"N-fw\",\"type\":\"image\",\"data\":{\"url\":\"https://cdn/wide.png\",\"caption\":\"Wide\",\"fullWidth\":true,\"fullWidthHeight\":320}}]}}"
+  },
+  {
+    "name": "fullWidthImage.html.reimport",
+    "op": "htmlToBlocks",
+    "input": "{\"html\":\"<figure><img src=\\\"https://cdn/wide.png\\\" alt=\\\"\\\"><figcaption>Wide</figcaption></figure>\"}",
+    "normalizeIds": true,
+    "output": "{\"blocks\":[{\"id\":\"html-X-0\",\"type\":\"image\",\"data\":{\"url\":\"https://cdn/wide.png\",\"caption\":\"Wide\",\"alt\":\"Wide\"}}],\"warnings\":[]}"
+  },
+  {
+    "name": "fullWidthImage.markdown.reimport",
+    "op": "markdownToBlocks",
+    "input": "{\"markdown\":\"![](https://cdn/wide.png)\"}",
+    "normalizeIds": true,
+    "output": "{\"blocks\":[{\"id\":\"md-X-0\",\"type\":\"image\",\"data\":{\"url\":\"https://cdn/wide.png\"}}],\"warnings\":[]}"
   },
   {
     "name": "pageDoc.markdown",
@@ -2411,13 +2527,13 @@
     "name": "mcp.surface.default",
     "op": "mcpSurface",
     "input": "{\"source\":true}",
-    "outputSha256": "90b21d4e5e717df2b5d4903fac1cf8bf3c5c7bee1b8a85622f311b4699232940"
+    "outputSha256": "d27517a046047674fd7563b31882408658f8505f621df7b7c43aabf093ff3f7d"
   },
   {
     "name": "mcp.surface.pageMap.live",
     "op": "mcpSurface",
     "input": "{\"pageTitles\":\"page-map\",\"sync\":true,\"source\":true,\"uploads\":true,\"comments\":false,\"schema\":\"full\",\"handleIdleMs\":90500}",
-    "outputSha256": "f8220415987c565d806208221d080ee0a62cfa3cbd84a77097151245704bf418"
+    "outputSha256": "e345aebbaa1d2fa6acd42f67171c323cd51f537cf4ea9d8a70408958b2b088ea"
   },
   {
     "name": "mcp.prompt",

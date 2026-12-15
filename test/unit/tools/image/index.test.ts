@@ -3661,3 +3661,95 @@ describe('ImageTool — the selection plate hugs the picture', () => {
     expect(new ImageTool(createOptions()).render().hasAttribute('data-blok-plate-parts')).toBe(false);
   });
 });
+
+describe('ImageTool — full width', () => {
+  beforeEach(() => vi.clearAllMocks());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    document.body.innerHTML = '';
+  });
+
+  const rect = (left: number, width: number): DOMRect => ({ left, right: left + width, width, top: 0, bottom: 300, height: 300, x: left, y: 0, toJSON: () => ({}) });
+
+  /** A top-level image in a 1000px editor: the root spans 720 at x 140, its picture 704. */
+  const mount = (data: Partial<ImageData>): { tool: ImageTool; root: HTMLElement; figure: HTMLElement } => {
+    const block = createMockBlock();
+    const tool = new ImageTool(createOptions({ url: 'https://x/y.png', ...data }, {}, block));
+    const root = tool.render();
+    const editor = document.createElement('div');
+    const holder = document.createElement('div');
+    const content = document.createElement('div');
+    editor.setAttribute('data-blok-redactor', '');
+    holder.setAttribute('data-blok-element', '');
+    content.setAttribute('data-blok-element-content', '');
+    content.appendChild(root);
+    holder.appendChild(content);
+    editor.appendChild(holder);
+    document.body.appendChild(editor);
+    root.style.paddingLeft = '8px';
+    root.style.paddingRight = '8px';
+    Object.defineProperty(editor, 'getBoundingClientRect', { value: () => rect(0, 1000) });
+    Object.defineProperty(root, 'getBoundingClientRect', { value: () => rect(140, 720) });
+    const figure = root.querySelector<HTMLElement>('[data-role="image-figure"]');
+    if (!figure) throw new Error('figure missing');
+
+    return { tool, root, figure };
+  };
+
+  const drag = (figure: HTMLElement, dx: number, edge = 'right'): void => {
+    const handle = figure.querySelector<HTMLElement>(`[data-role="resize-handle"][data-edge="${edge}"]`);
+    if (!handle) throw new Error('handle missing');
+    handle.setPointerCapture = (): void => undefined;
+    handle.releasePointerCapture = (): void => undefined;
+    handle.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 500, clientY: 500, bubbles: true }));
+    handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 500 + dx, clientY: 500, bubbles: true }));
+    handle.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 500 + dx, clientY: 500, bubbles: true }));
+  };
+
+  it('draws saved full-width data at the page width with Notion\'s 320px crop', () => {
+    const { figure } = mount({ fullWidth: true });
+
+    expect(figure.hasAttribute('data-full-width')).toBe(true);
+    expect(figure.style.getPropertyValue('--blok-image-crop-height')).toBe('320px');
+    expect(figure.style.width).toBe('');
+  });
+
+  it('goes full width when dragged within a step of the page width, and saves it', () => {
+    const { tool, figure } = mount({ width: 100 });
+    Object.defineProperty(figure, 'getBoundingClientRect', { value: () => rect(148, 704) });
+
+    // Page width 1000 - 16 = 984; centred, a 120px drag makes 944, within 48 of it.
+    drag(figure, 120);
+
+    expect(figure.hasAttribute('data-full-width')).toBe(true);
+    expect(tool.save()).toMatchObject({ fullWidth: true });
+  });
+
+  it('leaves full width when dragged in, and drops its height', () => {
+    const { tool, figure } = mount({ fullWidth: true, fullWidthHeight: 400 });
+    Object.defineProperty(figure, 'getBoundingClientRect', { value: () => rect(8, 984) });
+
+    drag(figure, -200);
+
+    expect(figure.hasAttribute('data-full-width')).toBe(false);
+    const saved = tool.save();
+    expect(saved.fullWidth).toBeUndefined();
+    expect(saved.fullWidthHeight).toBeUndefined();
+    expect(saved.width).toBe(79.55);
+  });
+
+  it('sets the crop height from the bottom handle', () => {
+    const { tool, figure } = mount({ fullWidth: true });
+    const handle = figure.querySelector<HTMLElement>('[data-role="resize-handle"][data-edge="bottom"]');
+    if (!handle) throw new Error('bottom handle missing');
+    handle.setPointerCapture = (): void => undefined;
+    handle.releasePointerCapture = (): void => undefined;
+
+    handle.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientY: 100, bubbles: true }));
+    handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientY: 180, bubbles: true }));
+    handle.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientY: 180, bubbles: true }));
+
+    expect(figure.style.getPropertyValue('--blok-image-crop-height')).toBe('400px');
+    expect(tool.save()).toMatchObject({ fullWidth: true, fullWidthHeight: 400 });
+  });
+});

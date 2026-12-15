@@ -150,6 +150,10 @@ export interface ImageData extends BlockToolData {
   alignment?: ImageAlignment;
   /** Discrete size preset; when present, overrides `width`. */
   size?: ImageSize;
+  /** The picture takes the page width, past its column, as Notion's full-width image. Overrides `width` and `size`. */
+  fullWidth?: boolean;
+  /** Height in px of a full-width picture's crop, 36–930. Default 320. Read only with `fullWidth`. */
+  fullWidthHeight?: number;
   /** Decorative frame treatment. Default 'none'. */
   frame?: ImageFrame;
   /** Rounded corners. Default true. */

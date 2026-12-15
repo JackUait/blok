@@ -61,6 +61,10 @@ const media = { blocks: [
   { id: 'b1', type: 'bookmark', data: { title: 'Blok', url: 'https://blokeditor.com', description: 'Block editor' } },
   { id: 'v1', type: 'paragraph', data: { text: '<a href="javascript:alert(1)">bad</a> <a href="https://ok.test">ok</a>' } },
 ] };
+// Notion's full-width picture: two optional fields every reader keeps.
+const fullWidthImage = { blocks: [
+  { id: 'fw', type: 'image', data: { url: 'https://cdn/wide.png', caption: 'Wide', fullWidth: true, fullWidthHeight: 320 } },
+] };
 const pageDoc = { time: 1759670000000, version: '1.15.2', blocks: [
   { id: 'h1', type: 'header', data: { text: 'Roadmap <a href="#p2">jump</a>', level: 2 }, tunes: { anchor: { id: 'roadmap' } } },
   { id: 'p1', type: 'paragraph', data: { text: 'See <a data-blok-page-id="pg-ref" href="/p/pg-ref">Specs</a> &amp; <b>more</b>' } },
@@ -223,7 +227,7 @@ const bigMarkdown = { parts: ['{"markdown":"', { repeat: 200, join: '\\n\\n', it
 const envelope = (inside, extra) => ({ parts: ['{"document":', ...inside.parts, extra] });
 
 const documents = {
-  article, callout, toc, media, pageDoc, tabs, sideTabs, strayInToggle, strayInCell, fullTable, textCellTable,
+  article, callout, toc, media, fullWidthImage, pageDoc, tabs, sideTabs, strayInToggle, strayInCell, fullTable, textCellTable,
   titled, imageTitled, unknownBlocks, parentAlias, nested, remapDoc,
 };
 

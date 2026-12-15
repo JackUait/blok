@@ -50,7 +50,8 @@ import { resolveUploadError } from '../../components/utils/media-upload-error';
 import { pickDisplayMaxSize } from '../../components/utils/max-size';
 import { renderErrorState, startSending } from './error-state';
 import { ImageError } from './errors';
-import { attachResizeHandle, type ResizeEdge } from './resizer';
+import { attachHeightResizeHandle, attachResizeHandle, type ResizeEdge } from './resizer';
+import { FULL_WIDTH_HEIGHT_PX, FULL_WIDTH_MAX_HEIGHT_PX, FULL_WIDTH_MIN_HEIGHT_PX, pageWidthPx, showFullWidth, watchFullWidth } from './full-width';
 import { resizeFloorPx } from './resize-floor';
 import { widthForAspectChange } from './crop-math';
 import { readGeometry, geometryFields, orientedSize } from './geometry';
@@ -166,6 +167,7 @@ export class ImageTool implements BlockTool {
   private emptyStateEl: EmptyStateElement | null = null;
   private uploadingEl: UploadingStateElement | null = null;
   private resizeDetach: (() => void)[] = [];
+  private fullWidthWatching = false;
   private overlayResizeObserver: ResizeObserver | null = null;
   private slotObserver: ResizeObserver | null = null;
   private toneGrid: ToneGrid | null = null;
@@ -328,6 +330,8 @@ export class ImageTool implements BlockTool {
     if (this.data.captionVisible !== undefined) out.captionVisible = this.data.captionVisible;
     if (this.data.naturalWidth !== undefined) out.naturalWidth = this.data.naturalWidth;
     if (this.data.naturalHeight !== undefined) out.naturalHeight = this.data.naturalHeight;
+    if (this.data.fullWidth === true) out.fullWidth = true;
+    if (this.data.fullWidth === true && this.data.fullWidthHeight !== undefined) out.fullWidthHeight = this.data.fullWidthHeight;
     if (this.data.crop !== undefined) {
       const { x, y, w, h, shape } = this.data.crop;
       const isFull = x === 0 && y === 0 && w === 100 && h === 100;
@@ -1655,6 +1659,7 @@ export class ImageTool implements BlockTool {
 
   private attachResizeHandles(figure: HTMLElement): void {
     const container = figure.parentElement ?? figure;
+    const root = this.root;
     const endDrag = (): void => this.root?.removeAttribute('data-resizing');
     const edges: ResizeEdge[] = ['left', 'right'];
     for (const edge of edges) {
@@ -1670,23 +1675,71 @@ export class ImageTool implements BlockTool {
         alignment: this.data.alignment ?? 'center',
         // Resolved at drag start: only known once the image sits in a table cell.
         minWidthPx: () => resizeFloorPx(figure),
+        bleedWidthPx: () => (root === null ? undefined : pageWidthPx(root)),
         // Notion hides the + and drag handle while a picture is resized.
-        onStart: () => this.api.toolbar.close(),
-        onPreview: (percent) => {
-          figure.style.setProperty('width', `${percent}%`);
+        onStart: () => {
+          this.api.toolbar.close();
+          this.watchFullWidth();
+        },
+        onPreview: (percent, bleed) => {
+          showFullWidth(figure, bleed, this.data.fullWidthHeight);
+          figure.style.setProperty('width', bleed ? '' : `${percent}%`);
           this.root?.setAttribute('data-resizing', 'true');
         },
-        onCommit: (percent) => {
+        onCommit: (percent, bleed) => {
           endDrag();
-          this.data.width = percent;
+          if (bleed) {
+            this.data.fullWidth = true;
+          } else {
+            delete this.data.fullWidth;
+            delete this.data.fullWidthHeight;
+            this.data.width = percent;
+          }
           this.block.dispatchChange();
         },
       });
       this.resizeDetach.push(detach);
     }
+    if (this.data.fullWidth === true) {
+      this.watchFullWidth();
+    }
+    this.attachHeightHandle(figure);
   }
 
-  private createResizeHandle(edge: ResizeEdge): HTMLElement {
+  /** Keeps a full-width picture's reach current; started on the first drag or for saved full-width data. */
+  private watchFullWidth(): void {
+    if (this.fullWidthWatching || this.root === null) return;
+    this.fullWidthWatching = true;
+    const stop = watchFullWidth(this.root);
+    this.resizeDetach.push(() => {
+      stop();
+      this.fullWidthWatching = false;
+    });
+  }
+
+  /** Notion's bottom handle on a full-width picture: it sets the crop's height. */
+  private attachHeightHandle(figure: HTMLElement): void {
+    const handle = this.createResizeHandle('bottom');
+    figure.appendChild(handle);
+    const detach = attachHeightResizeHandle({
+      handle,
+      figure,
+      minHeightPx: FULL_WIDTH_MIN_HEIGHT_PX,
+      maxHeightPx: FULL_WIDTH_MAX_HEIGHT_PX,
+      startHeight: () => this.data.fullWidthHeight ?? FULL_WIDTH_HEIGHT_PX,
+      onStart: () => this.api.toolbar.close(),
+      onPreview: (heightPx) => {
+        figure.style.setProperty('--blok-image-crop-height', `${heightPx}px`);
+      },
+      onCommit: (heightPx) => {
+        this.data.fullWidthHeight = heightPx;
+        this.block.dispatchChange();
+      },
+    });
+    this.resizeDetach.push(detach);
+  }
+
+  private createResizeHandle(edge: ResizeEdge | 'bottom'): HTMLElement {
     const handle = document.createElement('div');
     handle.setAttribute('data-role', 'resize-handle');
     handle.setAttribute('data-edge', edge);

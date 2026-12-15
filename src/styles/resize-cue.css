@@ -29,7 +29,8 @@
 }
 :is([data-blok-tool="image"], [data-blok-tool="video"], [data-blok-tool="embed"]) [data-role="resize-handle"][data-edge="left"] { left: 0; }
 :is([data-blok-tool="image"], [data-blok-tool="video"], [data-blok-tool="embed"]) [data-role="resize-handle"][data-edge="right"] { right: 0; }
-[data-blok-tool="embed"] [data-role="resize-handle"][data-edge="bottom"] {
+/* The bottom handle: a 15px row-resize strip with a 48x6 pill. */
+:is([data-blok-tool="image"], [data-blok-tool="embed"]) [data-role="resize-handle"][data-edge="bottom"] {
   top: auto;
   bottom: 0;
   left: 0;
@@ -37,7 +38,12 @@
   height: 15px;
   cursor: row-resize;
 }
-[data-blok-tool="embed"] [data-role="resize-handle"][data-edge="bottom"]::after {
+/* On the picture's bottom edge, not under the caption. */
+[data-blok-tool="image"] [data-full-width] [data-role="resize-handle"][data-edge="bottom"] {
+  top: calc(var(--blok-image-crop-height) - 15px);
+  bottom: auto;
+}
+:is([data-blok-tool="image"], [data-blok-tool="embed"]) [data-role="resize-handle"][data-edge="bottom"]::after {
   width: 48px;
   max-width: 50%;
   height: 6px;

@@ -28,6 +28,7 @@ import {
 } from '../../components/icons';
 import { applyRubberBand } from './spring';
 import { readAdjust, type FilterSet } from './adjust';
+import { showFullWidth } from './full-width';
 import { isIdentity, orientedSize, readGeometry } from './geometry';
 import { applyImageFilter, buildFrame, naturalOf, pickEdits, type ImageEdits } from './image-view';
 import { readMarkup } from './markup/model';
@@ -99,7 +100,9 @@ export function renderImage(
   figure.style.margin = '0';
   figure.style.textAlign = ALIGN_TO_TEXT_ALIGN[alignment];
   figure.style.position = 'relative';
-  if (data.width !== undefined) {
+  if (data.fullWidth === true) {
+    showFullWidth(figure, true, data.fullWidthHeight);
+  } else if (data.width !== undefined) {
     figure.style.width = `${data.width}%`;
   }
 

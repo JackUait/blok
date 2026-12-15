@@ -648,3 +648,27 @@ describe('resize container', () => {
     parent.remove();
   });
 });
+
+describe('full width', () => {
+  const base = { edge: 'right' as const, containerWidth: 704, startWidth: 704, startX: 0, alignFrac: 0.5, bleedWidth: 914 };
+
+  it('fills the page width within one step of it, as Notion does', () => {
+    expect(computeWidthResult({ ...base, currentX: 90 })).toEqual({ percent: 100, clampedToMin: false, bleed: true });
+  });
+
+  it('stays in the column short of that step', () => {
+    expect(computeWidthResult({ ...base, currentX: 50 })).toEqual({ percent: 100, clampedToMin: false, bleed: false });
+  });
+
+  it('leaves the page width when dragged in by more than a step', () => {
+    const result = computeWidthResult({ ...base, startWidth: 914, currentX: -60 });
+
+    expect(result.bleed).toBe(false);
+    expect(result.percent).toBe(100);
+    expect(computeWidthResult({ ...base, startWidth: 914, currentX: -10 }).bleed).toBe(true);
+  });
+
+  it('never bleeds without a page width wider than the column', () => {
+    expect(computeWidthResult({ ...base, bleedWidth: undefined, currentX: 400 }).bleed).toBe(false);
+  });
+});

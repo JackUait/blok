@@ -219,7 +219,7 @@ const savedData: Record<string, Record<string, unknown>> = {
 
   image: new ImageTool(options({
     url: 'https://example.com/a.png', caption: 'Cap', width: 50, alignment: 'left',
-    alt: 'Alt', fileName: 'a.png', size: 'md', frame: 'border', rounded: true,
+    alt: 'Alt', fileName: 'a.png', size: 'md', frame: 'border', rounded: true, fullWidth: true, fullWidthHeight: 400,
     captionVisible: true, naturalWidth: 800, naturalHeight: 600,
     crop: { x: 10, y: 10, w: 50, h: 50, shape: 'circle' },
     rotation: 90, flipX: true, straighten: 5, filter: 'warm', filterStrength: 60,

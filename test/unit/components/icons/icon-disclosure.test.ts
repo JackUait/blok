@@ -21,16 +21,16 @@ const cornersOf = (icon: string): number[][] => {
 };
 
 describe.each([
-  ['IconDisclosure20', IconDisclosure20, 20, 6.5, 8.5],
-  ['IconDisclosure16', IconDisclosure16, 16, 5.25, 7],
+  ['IconDisclosure20', IconDisclosure20, 20, 9.2, 10.676],
+  ['IconDisclosure16', IconDisclosure16, 16, 7.111, 8.292],
 ])('%s', (_name, icon, canvas, width, height) => {
   it('is one triangle pointing right, its tip on the middle line', () => {
     const [top, tip, bottom] = cornersOf(icon);
 
     expect(pathOf(icon).getAttribute('d')).toMatch(/^M[\d. ]+L[\d. ]+L[\d. ]+Z$/);
     expect(top[0]).toBe(bottom[0]);
-    expect(tip[0] - top[0]).toBe(width);
-    expect(bottom[1] - top[1]).toBe(height);
+    expect(tip[0] - top[0]).toBeCloseTo(width, 3);
+    expect(bottom[1] - top[1]).toBeCloseTo(height, 3);
     expect(tip[1]).toBe(canvas / 2);
     expect((top[1] + bottom[1]) / 2).toBe(canvas / 2);
   });
@@ -43,6 +43,23 @@ describe.each([
     expect(path.getAttribute('stroke')).toBe('currentColor');
     expect(path.getAttribute('stroke-width')).toBe('1.25');
     expect(path.getAttribute('stroke-linejoin')).toBe('round');
+  });
+});
+
+// Notion's toggle caret, measured closed: ink 8.361 wide, 9.541 tall, centred
+// on the line and 0.381 px past the box centre toward the tip. The 1.25 round
+// line adds 0.625 on every side, so the ink is the corners plus 1.25.
+describe('IconDisclosure16 matches Notion\'s caret', () => {
+  const [top, tip, bottom] = cornersOf(IconDisclosure16);
+  const line = 1.25;
+
+  it('has Notion\'s ink size', () => {
+    expect(tip[0] - top[0] + line).toBeCloseTo(8.361, 2);
+    expect(bottom[1] - top[1] + line).toBeCloseTo(9.541, 2);
+  });
+
+  it('sits where Notion\'s sits in its box', () => {
+    expect((top[0] - line / 2 + tip[0] + line / 2) / 2 - 8).toBeCloseTo(0.381, 2);
   });
 });
 

@@ -42,8 +42,9 @@ export const HEADER_LEVEL_CLASSES: Readonly<Record<number, readonly string[]>> =
 /**
  * Inline-start indent reserving room for a toggleable header's disclosure arrow. This
  * is STATIC, not an edit affordance: read-only renders still show the arrow.
+ * 28px puts the title 9.44px past the closed arrow's tip, as in Notion's toggle headings.
  */
-export const HEADER_TOGGLEABLE_INDENT_CLASS = 'ps-8';
+export const HEADER_TOGGLEABLE_INDENT_CLASS = 'ps-7';
 
 /**
  * Resolve a heading's classes.

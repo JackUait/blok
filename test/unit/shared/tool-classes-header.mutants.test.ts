@@ -46,7 +46,7 @@ describe('header tool classes', () => {
       5: ['text-base', 'font-semibold'],
       6: ['text-sm', 'font-semibold'],
     });
-    expect(HEADER_TOGGLEABLE_INDENT_CLASS).toBe('ps-8');
+    expect(HEADER_TOGGLEABLE_INDENT_CLASS).toBe('ps-7');
   });
 
   // The holder carries the gap between blocks (block-gaps.css). A margin here would add to it.
@@ -98,7 +98,7 @@ describe('header tool classes', () => {
       '[&_div]:m-0!',
       'text-2xl',
       'font-semibold',
-      'ps-8',
+      'ps-7',
     ]);
     expect(headerClasses(2, false)).toStrictEqual(headerClasses(2));
   });

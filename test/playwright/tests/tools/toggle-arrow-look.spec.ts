@@ -20,6 +20,8 @@ const DATA: OutputData = {
     { id: 'full-heading', type: 'header', data: { text: 'Heading with content', level: 2, isToggleable: true }, content: ['heading-child'] },
     { id: 'heading-child', type: 'paragraph', data: { text: 'A child' }, parent: 'full-heading' },
     { id: 'empty-heading', type: 'header', data: { text: 'Empty heading', level: 2, isToggleable: true } },
+    { id: 'heading-1', type: 'header', data: { text: 'Heading 1', level: 1, isToggleable: true } },
+    { id: 'heading-3', type: 'header', data: { text: 'Heading 3', level: 3, isToggleable: true } },
   ],
 };
 
@@ -56,6 +58,32 @@ const paint = async (page: Page, id: string): Promise<{ fill: string; stroke: st
     return { fill: style.fill, stroke: style.stroke, ink: getComputedStyle(document.body).color };
   });
 
+// Notion's caret, measured 2026-12-15 in a toggle and in toggle headings 1-3:
+// ink 8.361 by 9.541 at every level, its centre on the box centre across the
+// arrow and 0.381 px past it toward the tip.
+const NOTION_INK = { across: 8.361, along: 9.541, towardTip: 0.381 };
+const LINE = 1.25;
+
+const ink = async (page: Page, id: string): Promise<{ width: number; height: number; dx: number; dy: number }> =>
+  arrow(page, id).evaluate((pill, line) => {
+    const svg = pill.querySelector('svg');
+    const path = svg?.querySelector('path');
+
+    if (!svg || !path) {
+      throw new Error('The arrow has no drawing');
+    }
+
+    const box = svg.getBoundingClientRect();
+    const shape = path.getBoundingClientRect();
+
+    return {
+      width: shape.width + line,
+      height: shape.height + line,
+      dx: shape.left + shape.width / 2 - (box.left + box.width / 2),
+      dy: shape.top + shape.height / 2 - (box.top + box.height / 2),
+    };
+  }, LINE);
+
 test.describe('Toggle arrow look', () => {
   test.beforeAll(() => {
     ensureBlokBundleBuilt();
@@ -81,6 +109,54 @@ test.describe('Toggle arrow look', () => {
       expect(withNothing.fill).toBe('none');
       expect(withNothing.stroke).toBe(withContent.stroke);
       expect(withContent.stroke).toBe(withContent.ink);
+    });
+  }
+
+  for (const id of ['full', 'full-heading', 'heading-1', 'heading-3']) {
+    test(`${id}: the triangle is Notion's size and place, closed and open`, async ({ page }) => {
+      await createBlok(page, false);
+
+      const closed = await ink(page, id);
+
+      expect(closed.width).toBeCloseTo(NOTION_INK.across, 1);
+      expect(closed.height).toBeCloseTo(NOTION_INK.along, 1);
+      expect(closed.dx).toBeCloseTo(NOTION_INK.towardTip, 1);
+      expect(closed.dy).toBeCloseTo(0, 1);
+
+      await arrow(page, id).click();
+      await expect(arrow(page, id)).toHaveAttribute('aria-expanded', 'true');
+      await expect.poll(async () => (await ink(page, id)).dy).toBeCloseTo(NOTION_INK.towardTip, 1);
+
+      const open = await ink(page, id);
+
+      expect(open.width).toBeCloseTo(NOTION_INK.along, 1);
+      expect(open.height).toBeCloseTo(NOTION_INK.across, 1);
+      expect(open.dx).toBeCloseTo(0, 1);
+    });
+  }
+
+  // Notion, 2026-12-15: the title starts 13.44 px past the closed caret's tip in a
+  // toggle list and 9.44 px in toggle headings 1-4.
+  for (const [id, gap] of [['full', 13.44], ['full-heading', 9.44], ['heading-1', 9.44], ['heading-3', 9.44]] as const) {
+    test(`${id}: the title starts ${gap} px past the arrow's tip, as in Notion`, async ({ page }) => {
+      await createBlok(page, false);
+
+      const measured = await block(page, id).evaluate((holder, line) => {
+        const path = holder.querySelector('[data-blok-toggle-arrow] path');
+        const title = holder.querySelector('[data-blok-toggle-content], h1, h2, h3, h4, h5, h6');
+
+        if (!path || !title) {
+          throw new Error('Missing arrow or title');
+        }
+
+        const range = document.createRange();
+
+        range.selectNodeContents(title);
+
+        return range.getClientRects()[0].left - (path.getBoundingClientRect().right + line / 2);
+      }, LINE);
+
+      expect(measured).toBeCloseTo(gap, 1);
     });
   }
 

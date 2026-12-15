@@ -10,8 +10,7 @@ import { getPlaceholderClasses } from '../../components/utils/placeholder';
 import { twMerge } from '../../components/utils/tw';
 
 import {
-  ARROW_ICONS,
-  ARROW_ICON_SIZE_STYLES,
+  ARROW_ICON,
   ARROW_STYLES,
   BASE_STYLES,
   BODY_PLACEHOLDER_STYLES,
@@ -21,7 +20,6 @@ import {
   TOGGLE_WRAPPER_STYLES,
   TOOL_NAME,
 } from './constants';
-import type { ArrowIconSize } from './constants';
 import type { ToggleItemData } from './types';
 
 /**
@@ -133,8 +131,6 @@ export interface BuildArrowOptions {
   contentEditableFalse?: boolean;
   /** Tooltip callbacks; only wired when the arrow is interactive (onArrowClick present) */
   tooltip?: ArrowTooltip;
-  /** Triangle size in px. Defaults to 16. */
-  iconSize?: ArrowIconSize;
 }
 
 /**
@@ -151,9 +147,8 @@ export const buildArrow = (
   options: BuildArrowOptions = {},
   ariaLabels: { collapse: string; expand: string } = { collapse: 'Collapse', expand: 'Expand' }
 ): HTMLElement => {
-  const iconSize = options.iconSize ?? 16;
   const arrow = document.createElement('span');
-  arrow.className = `${ARROW_STYLES} ${ARROW_ICON_SIZE_STYLES[iconSize]}`;
+  arrow.className = ARROW_STYLES;
   arrow.setAttribute(TOGGLE_ATTR.toggleArrow, '');
   arrow.setAttribute(DATA_ATTR.chrome, '');
   arrow.setAttribute(DATA_ATTR.mutationFree, 'true');
@@ -166,7 +161,7 @@ export const buildArrow = (
     arrow.contentEditable = 'false';
   }
 
-  arrow.innerHTML = ARROW_ICONS[iconSize];
+  arrow.innerHTML = ARROW_ICON;
 
   const svg = arrow.querySelector('svg');
 

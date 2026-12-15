@@ -2,7 +2,7 @@ import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import type { Mock } from 'vitest';
 
 import { DATA_ATTR } from '../../../../src/components/constants';
-import { IconDisclosure20, IconDisclosure16 } from '../../../../src/components/icons';
+import { IconDisclosure16 } from '../../../../src/components/icons';
 import {
   TOGGLE_ATTR,
   TOOL_NAME,
@@ -465,26 +465,6 @@ describe('Toggle DOM Builder', () => {
 
       expect(arrow.className).toContain('[&>svg]:size-4');
       expect(arrow.className).not.toContain('clamp(');
-    });
-
-    it('shows the 20-unit triangle at a fixed 20 px when asked', () => {
-      const house = new DOMParser().parseFromString(IconDisclosure20, 'image/svg+xml');
-      const arrow = buildArrow(false, vi.fn(), { iconSize: 20 });
-      const svg = arrow.querySelector('svg');
-
-      expect(svg?.getAttribute('viewBox')).toBe('0 0 20 20');
-      expect(svg?.querySelector('path')?.getAttribute('d')).toBe(house.querySelector('path')?.getAttribute('d'));
-      expect(arrow.className).toContain('[&>svg]:size-5');
-      expect(arrow.className).not.toContain('[&>svg]:size-4');
-    });
-
-    it('shows the 20-unit triangle at 24 px with its line held at 1.25 px', () => {
-      const arrow = buildArrow(false, vi.fn(), { iconSize: 24 });
-
-      expect(arrow.querySelector('svg')?.getAttribute('viewBox')).toBe('0 0 20 20');
-      expect(arrow.className).toContain('[&>svg]:size-6');
-      expect(arrow.className).toContain('[&>svg_[stroke-width]]:[stroke-width:1.0417px]');
-      expect(arrow.className).not.toContain('[&>svg]:size-4');
     });
 
     it('reveals the hover pill when the pointer is anywhere over the title row', () => {

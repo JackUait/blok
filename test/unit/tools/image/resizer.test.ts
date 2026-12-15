@@ -654,11 +654,13 @@ describe('full width', () => {
   const base = { edge: 'right' as const, containerWidth: 704, startWidth: 704, startX: 0, alignFrac: 0.5, bleedWidth: 914 };
 
   it('fills the page width within one step of it, as Notion does', () => {
-    expect(computeWidthResult({ ...base, currentX: 90 })).toEqual({ percent: 100, clampedToMin: false, bleed: true, over: 0 });
+    expect(computeWidthResult({ ...base, currentX: 100 })).toEqual({ percent: 100, clampedToMin: false, bleed: true, over: 0 });
   });
 
   it('grows past the column toward the page while dragged, as Notion\'s 887-wide frame', () => {
     expect(computeWidthResult({ ...base, currentX: 50 })).toEqual({ percent: 100, clampedToMin: false, bleed: false, over: 100 });
+    // Notion's frame: 887 on a 914 page is still short of full width.
+    expect(computeWidthResult({ ...base, currentX: 91.5 })).toEqual({ percent: 100, clampedToMin: false, bleed: false, over: 183 });
   });
 
   it('never grows past the column without a page width', () => {

@@ -87,8 +87,10 @@ export function computeWidthResult(input: ComputeWidthInput): WidthResult {
   const width = full ? input.containerWidth : Math.min(free, input.containerWidth);
 
   // Notion: within one step of the page width, the media takes all of it.
+  // Notion: when the rounded block box comes within one step of the page's (the page plus
+  // the 8px insets), the media takes the page. Its 887 frame on a 914 page stays short of it.
   const bleed = input.bleedWidth !== undefined && input.bleedWidth > input.containerWidth
-    && raw >= input.bleedWidth - stepFor(raw);
+    && Math.round(raw / stepFor(raw)) * stepFor(raw) >= input.bleedWidth + BLOCK_PAD_PX - stepFor(raw);
   // Notion lets the picture grow past the column, unsnapped, before it takes the page.
   const over = !bleed && input.bleedWidth !== undefined && input.bleedWidth > input.containerWidth && raw > input.containerWidth
     ? Math.round((Math.min(raw, input.bleedWidth) - input.containerWidth) * 100) / 100

@@ -47,8 +47,10 @@
   max-width: none;
   margin: 0 calc(-1 * var(--_blok-image-bleed-right, 0px)) 0 calc(-1 * var(--_blok-image-bleed-left, 0px));
 }
+/* Square, as Notion's: the picture runs to the page's edges. */
 [data-blok-tool="image"] .blok-image-inner[data-full-width] :is(img, .blok-image-crop) {
   height: var(--blok-image-crop-height);
+  border-radius: 0;
   aspect-ratio: auto;
   object-fit: cover;
 }

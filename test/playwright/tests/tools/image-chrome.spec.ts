@@ -281,6 +281,7 @@ test('dragging a handle past the column makes the picture page wide, cropped 320
   expect(wide.x).toBeCloseTo(editor.x + 8, 0);
   expect(wide.x + wide.width).toBeCloseTo(editor.x + editor.width - 8, 0);
   expect(picture.height).toBeCloseTo(320, 0);
+  await expect(figure(page).locator('[data-blok-block-context-menu]').first()).toHaveCSS('border-radius', '0px');
   await expect(figure(page).locator('[data-role="resize-handle"][data-edge="bottom"]')).toHaveCSS('cursor', 'row-resize');
 
   const saved = await page.evaluate(async () => (await window.blokInstance?.save())?.blocks.find((b) => b.id === 'img')?.data);

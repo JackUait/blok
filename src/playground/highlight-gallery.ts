@@ -37,6 +37,7 @@ export const HIGHLIGHT_TOKENS = [
   '--blok-selection',
   '--blok-selection-highlight',
   '--blok-selection-inline',
+  '--blok-selection-fake',
   '--blok-selection-inactive',
   '--blok-radius-selection',
   '--blok-item-hover-bg',
@@ -479,7 +480,7 @@ export const renderHighlightGallery = ({ container, mount }: { container: HTMLEl
   refreshers.push(readLasso);
 
   // 3. Text selection.
-  const textSection = section(root, HIGHLIGHT_SECTIONS[2], 'Selected text takes a translucent blue and keeps its own color. While a menu has the focus, a fake selection keeps the same look.');
+  const textSection = section(root, HIGHLIGHT_SECTIONS[2], 'Selected text takes a translucent blue and keeps its own color. While a menu has the focus, the text keeps a gray fake selection, as in Notion.');
   const textBar = el('div', 'hg-bar');
   const textReadout = el('div', 'hg-swatches');
   const textSpecimen = stageFor(textSection, [p('t1', 'Select a word in this line to see the text selection.')]);

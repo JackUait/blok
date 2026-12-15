@@ -88,6 +88,8 @@
   /* Translucent: block selection is drawn OVER the block (see main.css), so the block must show through. */
   --blok-selection: rgba(35, 131, 226, 0.14);
   --blok-selection-inline: rgba(35, 131, 226, 0.28);
+  /* Gray, as in Notion: the text a menu keeps marked while it has the focus. */
+  --blok-selection-fake: rgba(42, 28, 0, 0.07);
   /* Gray: text Ask AI works on, while focus is in its field. */
   --blok-selection-inactive: rgba(55, 53, 47, 0.16);
   --blok-selection-highlight: var(--blok-selection);
@@ -677,6 +679,7 @@
   :where(:root:not([data-blok-theme="light"]) [data-blok-top-layer]:not([data-blok-interface] *)) {
     --blok-selection: rgba(35, 131, 226, 0.14);
     --blok-selection-inline: rgba(35, 131, 226, 0.28);
+    --blok-selection-fake: rgba(255, 255, 235, 0.1);
     --blok-selection-inactive: rgba(255, 255, 255, 0.16);
     --blok-selection-highlight: var(--blok-selection);
     --blok-bg-light: rgba(255, 255, 255, 0.08);
@@ -914,6 +917,7 @@
 :where([data-blok-theme="dark"] [data-blok-top-layer]:not([data-blok-interface] *)) {
   --blok-selection: rgba(35, 131, 226, 0.14);
   --blok-selection-inline: rgba(35, 131, 226, 0.28);
+  --blok-selection-fake: rgba(255, 255, 235, 0.1);
   --blok-selection-inactive: rgba(255, 255, 255, 0.16);
   --blok-selection-highlight: var(--blok-selection);
   --blok-bg-light: rgba(255, 255, 255, 0.08);
@@ -1148,16 +1152,14 @@
 /*
  * config.style.nativeSelection stamps data-blok-native-selection on the
  * editor wrapper (UI.make). preflight.css skips its ::selection repaint for
- * such editors; this block keeps the fake-background highlight — which reads
- * the SAME --blok-selection-inline token via inline style (see
- * selection/fake-background/shadows.ts) — consistent by re-pointing the token
- * at the UA's native Highlight system color.
+ * such editors; this block re-points --blok-selection-inline, which other
+ * Blok highlights read, at the UA's native Highlight system color. The fake
+ * selection keeps its own gray (--blok-selection-fake).
  *
  * MUST stay after BOTH dark-theme palette blocks above: every palette block
  * is zero-specificity on purpose (see the light-theme comment), so
  * Blok-internal resolution is by source order — declared any earlier, the
- * dark palettes would win in dark mode and paint the fake-background
- * highlight Blok-blue under the opt-out.
+ * dark palettes would win in dark mode and paint Blok-blue under the opt-out.
  */
 :where([data-blok-native-selection]) {
   --blok-selection-inline: Highlight;

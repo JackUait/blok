@@ -884,8 +884,7 @@ export class UI extends Module<UINodes> {
       /**
        * Public styling hook: opts out of Blok's ::selection repaint. Gates the
        * preflight.css selection rule and re-points --blok-selection-inline at
-       * the UA Highlight color (colors.css) so the fake-background highlight
-       * stays consistent with the native selection colour.
+       * the UA Highlight color (colors.css).
        */
       this.nodes.wrapper.setAttribute(DATA_ATTR.nativeSelection, '');
     }

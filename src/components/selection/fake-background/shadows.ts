@@ -5,18 +5,10 @@ import type { LineGroup, LineRect } from './types';
  */
 export class FakeBackgroundShadows {
   /**
-   * Highlight colour for the fake background — the "selection is still here"
-   * indicator shown while focus is in a Link/Equation menu input.
-   *
-   * MUST be the SAME token the native text selection uses (`--blok-selection-
-   * inline`, applied to `::selection` in the scoped preflight) so the highlight
-   * is EXACTLY the colour the user already sees when they select text — opening
-   * a menu must not change the highlight colour. Sharing one token also keeps it
-   * visible and theme-aware (incl. dark mode) automatically. The literal
-   * fallback keeps it visible if the token ever fails to resolve. Do NOT hardcode
-   * a colour here, and do NOT let it drift from the `::selection` colour.
+   * Notion's gray, not the blue of the native selection (USER 2026-12-15).
+   * The fallback keeps it visible if the token does not resolve.
    */
-  private static readonly BG_COLOR = 'var(--blok-selection-inline, rgba(35, 131, 226, 0.28))';
+  private static readonly BG_COLOR = 'var(--blok-selection-fake, rgba(42, 28, 0, 0.07))';
 
   /**
    * Applies box-shadow to a wrapper to extend the background to fill line-height

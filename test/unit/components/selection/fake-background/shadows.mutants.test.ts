@@ -7,7 +7,7 @@ import type { LineRect } from '../../../../../src/components/selection/fake-back
  * complete box-shadow string, so a change to this value fails loudly instead of
  * sliding past a `toContain` check.
  */
-const COLOR = 'var(--blok-selection-inline, rgba(35, 131, 226, 0.28))';
+const COLOR = 'var(--blok-selection-fake, rgba(42, 28, 0, 0.07))';
 
 /**
  * DOMRectList has no constructor, so a stub has to reproduce its shape by hand:

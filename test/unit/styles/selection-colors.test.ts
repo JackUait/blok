@@ -4,6 +4,8 @@ import { readNormalCss } from './helpers/read-main-css';
 /**
  * Notion's selection blues, the same in light and dark (measured 2026-12-15):
  * block plate and lasso 0.14, text selection 0.28.
+ * The fake selection a menu keeps is Notion's gray (USER 2026-12-15):
+ * gray.background.secondaryTranslucent, #2a1c0012 light and #ffffeb1a dark.
  */
 
 const css = readNormalCss();
@@ -31,5 +33,11 @@ describe('selection colours follow Notion in both themes', () => {
 
     expect(values.length).toBeGreaterThanOrEqual(3);
     expect(new Set(values)).toEqual(new Set(['rgba(35, 131, 226, 0.28)']));
+  });
+
+  it('paints the fake selection Notion gray, light and dark', () => {
+    const values = declarations('--blok-selection-fake');
+
+    expect(values).toEqual(['rgba(42, 28, 0, 0.07)', 'rgba(255, 255, 235, 0.1)', 'rgba(255, 255, 235, 0.1)']);
   });
 });

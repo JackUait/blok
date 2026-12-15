@@ -319,10 +319,22 @@ const readPlates = (page: Page): Promise<Plate[]> => page.evaluate(({ overhang, 
     const parts = Array.from(root.querySelectorAll<HTMLElement>(':scope > [data-blok-plate-part], :scope > [data-blok-plate-parts] > [data-blok-plate-part]'))
       .filter((part) => part.getBoundingClientRect().height > 0);
 
+    // Notion's database halo starts 6px before the title, which sits on the column's edge, and is 4px narrower than the column.
+    const title = toolOf(holder) === 'database' ? root.querySelector('[data-blok-database-title]') : null;
+    const sideOf = (box: DOMRect): { left: number; right: number } => {
+      if (title === null) {
+        return { left: box.left + 2, right: box.right - 2 };
+      }
+      const left = title.getBoundingClientRect().left - 6;
+
+      return { left, right: left + Math.min(box.width, 708) - 4 };
+    };
+
     return [ ...slab, ...parts.map((part, index) => {
       const after = getComputedStyle(part, '::after');
       const r = part.getBoundingClientRect();
       const box = partBox(part);
+      const side = sideOf(box);
       const drawn = after.content !== 'none' && after.display !== 'none';
 
       return {
@@ -332,7 +344,7 @@ const readPlates = (page: Page): Promise<Plate[]> => page.evaluate(({ overhang, 
         plate: drawn
           ? { top: r.top + px(after.top), bottom: r.bottom - px(after.bottom), left: r.left + px(after.left), right: r.right - px(after.right) }
           : { top: NaN, bottom: NaN, left: NaN, right: NaN },
-        expected: { top: box.top + 2, bottom: box.bottom - 2, left: box.left + 2, right: box.right - 2 },
+        expected: { top: box.top + 2, bottom: box.bottom - 2, ...side },
         radius: [ after.borderTopLeftRadius, after.borderTopRightRadius, after.borderBottomRightRadius, after.borderBottomLeftRadius ],
         corner: { expected: flatCorner, why: 'a part' },
         clippedBy: drawn ? [] : [ 'no plate' ],
@@ -639,21 +651,38 @@ test.describe('the selection plate has Notion\'s box', () => {
     expect(plates.im.right - (picture?.x ?? 0) - (picture?.width ?? 0)).toBeCloseTo(6, 1);
   });
 
-  // Notion: a database's halos keep to the 708 column, 2px in, even where the block runs wider.
-  test('a database\'s part plates keep to the column in a wide editor', async ({ page }) => {
+  // Notion: a database's halos are 704 wide and start 6px before its text, like every plate.
+  test('a database\'s part plates start 6px before its text and are 704 wide', async ({ page }) => {
     const database = LEAF_FIXTURES.find((leaf) => leaf.tool === 'database')?.blocks(null, 'db') ?? [];
 
     await mount(page, database, { width: WIDE_HOST });
     await selectAll(page);
 
-    const holder = await page.locator('[data-blok-id="db"]').boundingBox();
     const parts = (await readPlates(page)).filter((plate) => plate.id.startsWith('db#'));
-    const columnLeft = (holder?.x ?? 0) + ((holder?.width ?? 0) - 708) / 2;
+    const textLeft = (text: string): Promise<number> => page.locator('[data-blok-id="db"]').evaluate((root, wanted) => {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+
+      for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+        if (node.textContent?.includes(wanted) === true) {
+          const range = document.createRange();
+
+          range.selectNodeContents(node);
+
+          return range.getClientRects()[0]?.left ?? Number.NaN;
+        }
+      }
+
+      return Number.NaN;
+    }, text);
+    const title = await textLeft('Tasks');
+    // Notion's "+ New page" starts on the title's line, 6px inside the plate too.
+    const addRow = await page.locator('[data-blok-id="db"] [data-blok-database-table-add-row]').boundingBox();
 
     expect(parts.length).toBeGreaterThan(1);
+    expect(addRow?.x).toBeCloseTo(title, 0);
     for (const part of parts) {
+      expect(part.plate.left).toBeCloseTo(title - 6, 1);
       expect(part.plate.right - part.plate.left).toBeCloseTo(704, 1);
-      expect(part.plate.left - columnLeft).toBeCloseTo(2, 1);
     }
   });
 

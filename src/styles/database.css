@@ -10709,10 +10709,12 @@ textarea[data-blok-database-cell-input] {
   padding-block-end: var(--blok-space-3);
 }
 
-/* A part spans the stretched block; its plate keeps to the column, as Notion's halo does. */
+/* A part spans the stretched block. Its plate is Notion's halo: 6px before the title,
+   which sits on the column's edge, and 4px narrower than the column. The 2px take back
+   the inset the plate-parts rule (main.css) gives every part. */
 [data-blok-component="database"] [data-blok-plate-part]::after {
-  --_blok-plate-part-start: max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5)));
-  --_blok-plate-part-end: max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5)));
+  --_blok-plate-part-start: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) - 2px - var(--blok-plate-overhang) - var(--blok-frame-inset));
+  --_blok-plate-part-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + 8px);
 }
 
 /* The selection plate (main.css, plate parts) ends at the last row, as Notion's: the room above stays bare. */

@@ -20990,8 +20990,8 @@ textarea[data-blok-database-cell-input] {
 }
 
 [data-blok-component="database"] [data-blok-plate-part]::after {
-  --_blok-plate-part-start: max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5)));
-  --_blok-plate-part-end: max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5)));
+  --_blok-plate-part-start: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) - 2px - var(--blok-plate-overhang) - var(--blok-frame-inset));
+  --_blok-plate-part-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + 8px);
 }
 
 [data-blok-database-table]::after {

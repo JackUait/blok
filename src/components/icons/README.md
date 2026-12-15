@@ -43,7 +43,7 @@ every menu and at every size. Seven rules make that hold.
    0.4 units. The play triangle keeps its nudge to the right.
 6. **One frame per family.** Icons that stand for the same kind of thing share
    one frame and one construction. Every screen icon is the landscape panel.
-   Every page and file is the page. Arrows share one head. Check a family in a
+   Every page and file is the folded sheet. Arrows share one head. Check a family in a
    row at true size, not one icon at a time.
 7. **Ink budget.** A drawing covers at most 25% of the 20 canvas and 30% of
    the 16 canvas. A heavier one loses a detail. Filled twins and the table
@@ -60,7 +60,7 @@ every menu and at every size. Seven rules make that hold.
 | Circle | Center (8, 8), radius 5.5 |
 | Square | x 2.5, y 2.5, 11 × 11, radius 2 |
 | Landscape panel | x 2, y 3.5, 12 × 9, radius 2 |
-| Page | x 3.5, y 2, 9 × 12, radius 1.5 |
+| Sheet | x 3.5, y 2, 9 × 12, radius 1.5, a solid fold to x 9.5, y 5 |
 | Dots | Radius 1.25 when the dots are the whole icon. Accent dot radius 1 |
 | Gaps | Separate strokes at least 1.5 clear apart (2.75 centre to centre) |
 
@@ -86,8 +86,7 @@ clotted. About 50 drawings also filled less of the box than their neighbours.
 | Square | x 3.5, y 3.5, 13 × 13, radius 2.5 |
 | Landscape panel | x 3, y 4.5, 14 × 11, radius 2.5 (table, image, callout, views, layouts) |
 | Divider in a frame | Stops 0.5 short of the frame's edge at each end, so its round cap stays inside the frame's stroke |
-| Page | x 4.5, y 3, 11 × 14, radius 2, no fold. A Blok page |
-| File | The page with a folded corner (`M11 3v2.5a2 2 0 0 0 2 2h2.5`). A file on disk; every file type uses it |
+| Sheet | x 4.5, y 3, 11 × 14, radius 2, with a folded corner (`M11 3v2.5a2 2 0 0 0 2 2h2.5`). Every page and every file, as in Notion. Its content sits under the fold: a page has two equal lines (y 11.75 and 14.25, x 7.25–12.75), a Word file three. An empty page is the bare sheet, an alias of `IconFile` |
 | Inner content | Inside a panel: x 5.5–14.5, y 7–13. Small inner rects use radius 1.5 |
 | Chevron | 3.5-unit arms at 90°, e.g. `M8.25 6.5 11.75 10l-3.5 3.5`; rotate or mirror the same skeleton |
 | Disclosure triangle | The toggle's arrow: 6.5 wide and 8.5 tall, tip at (13.75, 10); 5.25 by 7 with its tip at (11, 8) on the 16 canvas. Filled; an empty toggle removes the fill with CSS, so fill and stroke are both `currentColor` |

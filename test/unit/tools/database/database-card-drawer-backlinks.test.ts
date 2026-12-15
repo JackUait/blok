@@ -4,7 +4,7 @@ import { DatabaseCardDrawer } from '../../../../src/tools/database/database-card
 import type { CardDrawerOptions, DrawerBacklink } from '../../../../src/tools/database/database-card-drawer';
 import { PopoverRegistry } from '../../../../src/components/utils/popover/popover-registry';
 import type { DatabaseRow, PropertyDefinition } from '../../../../src/tools/database/types';
-import { IconPageEmpty20 } from '../../../../src/components/icons';
+import { IconPageEmpty16 } from '../../../../src/components/icons';
 import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
 
 vi.mock('../../../../src/blok', () => ({
@@ -161,7 +161,7 @@ describe('row page backlinks', () => {
     const drawer = new DatabaseCardDrawer(createOptions({ backlinks: () => [link('r2', 'Bravo')] }));
     const holder = document.createElement('span');
 
-    holder.innerHTML = IconPageEmpty20;
+    holder.innerHTML = IconPageEmpty16;
     drawer.open(ROW);
     button()?.click();
 

@@ -13,7 +13,6 @@ const icon = (name: string): string => {
 
 const PANEL = '<rect x="3" y="4.5" width="14" height="11" rx="2.5"';
 const SQUARE = '<rect x="3.5" y="3.5" width="13" height="13" rx="2.5"';
-const PAGE = '<rect x="4.5" y="3" width="11" height="14" rx="2"';
 const CIRCLE = '<circle cx="10" cy="10" r="7"';
 const FILE_FOLD = 'M11 3v2.5a2 2 0 0 0 2 2h2.5';
 
@@ -30,11 +29,8 @@ describe('Keyline: every icon sits on the same few frames', () => {
     expect(icon('IconCheckbox20')).toContain(SQUARE);
   });
 
-  it('a Blok page has no fold, a file on disk does', () => {
-    expect(icon('IconPage20')).toContain(PAGE);
-    expect(icon('IconPage20')).not.toContain(FILE_FOLD);
-
-    for (const name of ['IconFile20', 'IconFileDoc20', 'IconFileSheet20', 'IconFileSlides20', 'IconFileArchive20']) {
+  it('every page and file is the folded sheet', () => {
+    for (const name of ['IconPage20', 'IconBreadcrumb20', 'IconFile20', 'IconFileDoc20', 'IconFileSheet20', 'IconFileSlides20', 'IconFileArchive20']) {
       expect(icon(name)).toContain(FILE_FOLD);
     }
   });

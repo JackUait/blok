@@ -253,7 +253,7 @@ When a user decision and Notion disagree, the decision wins. These stand today:
 - **Switch on stays blue.** A switch's on track keeps `--blok-toggle-on-bg` (blue).
 - **Warm grays.** Secondary text is `#6b6a65` (`--blok-text-secondary`). Row hover is `rgba(55, 53, 47, 0.055)` (`--blok-item-hover-bg`). `test/unit/styles/warm-gray-light.test.ts`.
 - **No blue selected states.** A selected or current item is never blue. Use `--blok-icon-active-bg`, `--blok-icon-active-text` and `--blok-popover-icon-active-bg`. `test/unit/styles/selected-state-neutral.test.ts`.
-- **Icons are never half-transparent.** No `-overlay` token and no alpha color as an icon's ink.
+- **Icons are never half-transparent.** No `-overlay` token and no alpha color as an icon's ink. The ink itself is the icon token for the job in the table above (USER, 2026-12-15).
 - **Toolbar ink is an exact Notion copy.** The block toolbar's + and drag handle use `--blok-toolbar-icon` (`#ada9a3`).
 - **Find bar icons** use `--blok-find-icon`, one solid gray in both themes.
 - **Callout deep ink.** Text on a filled callout or a colored table cell uses `--blok-color-<name>-text-on-fill`. `test/unit/styles/callout-deep-ink.test.ts`.

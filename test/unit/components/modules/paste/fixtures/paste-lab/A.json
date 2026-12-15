@@ -933,6 +933,72 @@
 ]
 },
 {
+"id": "buildin/block-color/bullet/bg-blue",
+"copyMode": "single-block",
+"causes": [
+"list-block-color"
+],
+"flavors": {
+"text/next-space-blocks": "{\"blocks\":[{\"id\":\"00000000-0000-4000-8000-000000003286\",\"subTree\":{\"00000000-0000-4000-8000-000000003286\":{\"uuid\":\"00000000-0000-4000-8000-000000003286\",\"spaceId\":\"00000000-0000-4000-8000-000000000002\",\"parentId\":\"00000000-0000-4000-8000-000000003256\",\"type\":4,\"textColor\":\"\",\"backgroundColor\":\"blue\",\"status\":1,\"version\":1,\"subNodes\":[],\"permissions\":[],\"data\":{\"pageFixedWidth\":true,\"format\":{\"commentAlignment\":\"top\"},\"segments\":[{\"type\":0,\"text\":\"Bullet\",\"enhancer\":{}}]},\"updatedBy\":\"00000000-0000-4000-8000-000000000004\",\"title\":\"Bullet\",\"createdAt\":1797180112638,\"createdBy\":\"00000000-0000-4000-8000-000000000004\",\"updatedAt\":1797180112639}}}],\"userId\":\"00000000-0000-4000-8000-000000000004\",\"spaceId\":\"00000000-0000-4000-8000-000000000002\",\"hideSyncMenu\":false,\"fromType\":\"copy\",\"pageId\":\"00000000-0000-4000-8000-000000003256\"}",
+"text/plain": "- Bullet\n\n",
+"text/html": "<ul>\n<li>Bullet</li>\n</ul>"
+},
+"expected": [
+{
+"tool": "list",
+"data": {
+"text": "Bullet",
+"style": "unordered",
+"backgroundColor": "blue"
+}
+}
+]
+},
+{
+"id": "buildin/block-color/bullet/bg-brown",
+"copyMode": "single-block",
+"causes": [
+"list-block-color"
+],
+"flavors": {
+"text/next-space-blocks": "{\"blocks\":[{\"id\":\"00000000-0000-4000-8000-000000003281\",\"subTree\":{\"00000000-0000-4000-8000-000000003281\":{\"uuid\":\"00000000-0000-4000-8000-000000003281\",\"spaceId\":\"00000000-0000-4000-8000-000000000002\",\"parentId\":\"00000000-0000-4000-8000-000000003256\",\"type\":4,\"textColor\":\"\",\"backgroundColor\":\"brown\",\"status\":1,\"version\":1,\"subNodes\":[],\"permissions\":[],\"data\":{\"pageFixedWidth\":true,\"format\":{\"commentAlignment\":\"top\"},\"segments\":[{\"type\":0,\"text\":\"Bullet\",\"enhancer\":{}}]},\"updatedBy\":\"00000000-0000-4000-8000-000000000004\",\"title\":\"Bullet\",\"createdAt\":1797180112624,\"createdBy\":\"00000000-0000-4000-8000-000000000004\",\"updatedAt\":1797180112625}}}],\"userId\":\"00000000-0000-4000-8000-000000000004\",\"spaceId\":\"00000000-0000-4000-8000-000000000002\",\"hideSyncMenu\":false,\"fromType\":\"copy\",\"pageId\":\"00000000-0000-4000-8000-000000003256\"}",
+"text/plain": "- Bullet\n\n",
+"text/html": "<ul>\n<li>Bullet</li>\n</ul>"
+},
+"expected": [
+{
+"tool": "list",
+"data": {
+"text": "Bullet",
+"style": "unordered",
+"backgroundColor": "brown"
+}
+}
+]
+},
+{
+"id": "buildin/block-color/bullet/bg-gray",
+"copyMode": "single-block",
+"causes": [
+"list-block-color"
+],
+"flavors": {
+"text/next-space-blocks": "{\"blocks\":[{\"id\":\"00000000-0000-4000-8000-000000003280\",\"subTree\":{\"00000000-0000-4000-8000-000000003280\":{\"uuid\":\"00000000-0000-4000-8000-000000003280\",\"spaceId\":\"00000000-0000-4000-8000-000000000002\",\"parentId\":\"00000000-0000-4000-8000-000000003256\",\"type\":4,\"textColor\":\"\",\"backgroundColor\":\"grey\",\"status\":1,\"version\":1,\"subNodes\":[],\"permissions\":[],\"data\":{\"pageFixedWidth\":true,\"format\":{\"commentAlignment\":\"top\"},\"segments\":[{\"type\":0,\"text\":\"Bullet\",\"enhancer\":{}}]},\"updatedBy\":\"00000000-0000-4000-8000-000000000004\",\"title\":\"Bullet\",\"createdAt\":1797180112622,\"createdBy\":\"00000000-0000-4000-8000-000000000004\",\"updatedAt\":1797180112622}}}],\"userId\":\"00000000-0000-4000-8000-000000000004\",\"spaceId\":\"00000000-0000-4000-8000-000000000002\",\"hideSyncMenu\":false,\"fromType\":\"copy\",\"pageId\":\"00000000-0000-4000-8000-000000003256\"}",
+"text/plain": "- Bullet\n\n",
+"text/html": "<ul>\n<li>Bullet</li>\n</ul>"
+},
+"expected": [
+{
+"tool": "list",
+"data": {
+"text": "Bullet",
+"style": "unordered",
+"backgroundColor": "gray"
+}
+}
+]
+},
+{
 "id": "buildin/block-color/button/bg-blue",
 "copyMode": "single-block",
 "causes": [
@@ -1173,6 +1239,72 @@
 ]
 },
 {
+"id": "buildin/block-color/numbered/bg-blue",
+"copyMode": "single-block",
+"causes": [
+"list-block-color"
+],
+"flavors": {
+"text/next-space-blocks": "{\"blocks\":[{\"id\":\"00000000-0000-4000-8000-000000003316\",\"subTree\":{\"00000000-0000-4000-8000-000000003316\":{\"uuid\":\"00000000-0000-4000-8000-000000003316\",\"spaceId\":\"00000000-0000-4000-8000-000000000002\",\"parentId\":\"00000000-0000-4000-8000-000000003297\",\"type\":5,\"textColor\":\"\",\"backgroundColor\":\"blue\",\"status\":1,\"version\":1,\"subNodes\":[],\"permissions\":[],\"data\":{\"pageFixedWidth\":true,\"format\":{\"commentAlignment\":\"top\"},\"segments\":[{\"type\":0,\"text\":\"Numbered\",\"enhancer\":{}}]},\"updatedBy\":\"00000000-0000-4000-8000-000000000004\",\"title\":\"Numbered\",\"createdAt\":1797180190361,\"createdBy\":\"00000000-0000-4000-8000-000000000004\",\"updatedAt\":1797180190361}}}],\"userId\":\"00000000-0000-4000-8000-000000000004\",\"spaceId\":\"00000000-0000-4000-8000-000000000002\",\"hideSyncMenu\":false,\"fromType\":\"copy\",\"pageId\":\"00000000-0000-4000-8000-000000003297\"}",
+"text/plain": "1. Numbered\n\n",
+"text/html": "<ol>\n<li>Numbered</li>\n</ol>"
+},
+"expected": [
+{
+"tool": "list",
+"data": {
+"text": "Numbered",
+"style": "ordered",
+"backgroundColor": "blue"
+}
+}
+]
+},
+{
+"id": "buildin/block-color/numbered/bg-brown",
+"copyMode": "single-block",
+"causes": [
+"list-block-color"
+],
+"flavors": {
+"text/next-space-blocks": "{\"blocks\":[{\"id\":\"00000000-0000-4000-8000-000000003311\",\"subTree\":{\"00000000-0000-4000-8000-000000003311\":{\"uuid\":\"00000000-0000-4000-8000-000000003311\",\"spaceId\":\"00000000-0000-4000-8000-000000000002\",\"parentId\":\"00000000-0000-4000-8000-000000003297\",\"type\":5,\"textColor\":\"\",\"backgroundColor\":\"brown\",\"status\":1,\"version\":1,\"subNodes\":[],\"permissions\":[],\"data\":{\"pageFixedWidth\":true,\"format\":{\"commentAlignment\":\"top\"},\"segments\":[{\"type\":0,\"text\":\"Numbered\",\"enhancer\":{}}]},\"updatedBy\":\"00000000-0000-4000-8000-000000000004\",\"title\":\"Numbered\",\"createdAt\":1797180190348,\"createdBy\":\"00000000-0000-4000-8000-000000000004\",\"updatedAt\":1797180190348}}}],\"userId\":\"00000000-0000-4000-8000-000000000004\",\"spaceId\":\"00000000-0000-4000-8000-000000000002\",\"hideSyncMenu\":false,\"fromType\":\"copy\",\"pageId\":\"00000000-0000-4000-8000-000000003297\"}",
+"text/plain": "1. Numbered\n\n",
+"text/html": "<ol>\n<li>Numbered</li>\n</ol>"
+},
+"expected": [
+{
+"tool": "list",
+"data": {
+"text": "Numbered",
+"style": "ordered",
+"backgroundColor": "brown"
+}
+}
+]
+},
+{
+"id": "buildin/block-color/numbered/bg-gray",
+"copyMode": "single-block",
+"causes": [
+"list-block-color"
+],
+"flavors": {
+"text/next-space-blocks": "{\"blocks\":[{\"id\":\"00000000-0000-4000-8000-000000003310\",\"subTree\":{\"00000000-0000-4000-8000-000000003310\":{\"uuid\":\"00000000-0000-4000-8000-000000003310\",\"spaceId\":\"00000000-0000-4000-8000-000000000002\",\"parentId\":\"00000000-0000-4000-8000-000000003297\",\"type\":5,\"textColor\":\"\",\"backgroundColor\":\"grey\",\"status\":1,\"version\":1,\"subNodes\":[],\"permissions\":[],\"data\":{\"pageFixedWidth\":true,\"format\":{\"commentAlignment\":\"top\"},\"segments\":[{\"type\":0,\"text\":\"Numbered\",\"enhancer\":{}}]},\"updatedBy\":\"00000000-0000-4000-8000-000000000004\",\"title\":\"Numbered\",\"createdAt\":1797180190345,\"createdBy\":\"00000000-0000-4000-8000-000000000004\",\"updatedAt\":1797180190346}}}],\"userId\":\"00000000-0000-4000-8000-000000000004\",\"spaceId\":\"00000000-0000-4000-8000-000000000002\",\"hideSyncMenu\":false,\"fromType\":\"copy\",\"pageId\":\"00000000-0000-4000-8000-000000003297\"}",
+"text/plain": "1. Numbered\n\n",
+"text/html": "<ol>\n<li>Numbered</li>\n</ol>"
+},
+"expected": [
+{
+"tool": "list",
+"data": {
+"text": "Numbered",
+"style": "ordered",
+"backgroundColor": "gray"
+}
+}
+]
+},
+{
 "id": "buildin/block-color/paragraph/bg-blue",
 "copyMode": "single-block",
 "causes": [
@@ -1316,6 +1448,75 @@
 "text": "Red on yellow",
 "textColor": "red",
 "backgroundColor": "yellow"
+}
+}
+]
+},
+{
+"id": "buildin/block-color/todo/bg-blue",
+"copyMode": "single-block",
+"causes": [
+"list-block-color"
+],
+"flavors": {
+"text/next-space-blocks": "{\"blocks\":[{\"id\":\"00000000-0000-4000-8000-000000003346\",\"subTree\":{\"00000000-0000-4000-8000-000000003346\":{\"uuid\":\"00000000-0000-4000-8000-000000003346\",\"spaceId\":\"00000000-0000-4000-8000-000000000002\",\"parentId\":\"00000000-0000-4000-8000-000000003338\",\"type\":3,\"textColor\":\"\",\"backgroundColor\":\"blue\",\"status\":1,\"version\":1,\"subNodes\":[],\"permissions\":[],\"data\":{\"pageFixedWidth\":true,\"format\":{\"commentAlignment\":\"top\"},\"segments\":[{\"type\":0,\"text\":\"Todo\",\"enhancer\":{}}],\"checked\":false},\"updatedBy\":\"00000000-0000-4000-8000-000000000004\",\"title\":\"Todo\",\"createdAt\":1797180268773,\"createdBy\":\"00000000-0000-4000-8000-000000000004\",\"updatedAt\":1797180268774}}}],\"userId\":\"00000000-0000-4000-8000-000000000004\",\"spaceId\":\"00000000-0000-4000-8000-000000000002\",\"hideSyncMenu\":false,\"fromType\":\"copy\",\"pageId\":\"00000000-0000-4000-8000-000000003338\"}",
+"text/plain": "- [ ] Todo\n\n",
+"text/html": "<ul>\n<li>[ ] Todo</li>\n</ul>"
+},
+"expected": [
+{
+"tool": "list",
+"data": {
+"text": "Todo",
+"style": "checklist",
+"checked": false,
+"backgroundColor": "blue"
+}
+}
+]
+},
+{
+"id": "buildin/block-color/todo/bg-brown",
+"copyMode": "single-block",
+"causes": [
+"list-block-color"
+],
+"flavors": {
+"text/next-space-blocks": "{\"blocks\":[{\"id\":\"00000000-0000-4000-8000-000000003341\",\"subTree\":{\"00000000-0000-4000-8000-000000003341\":{\"uuid\":\"00000000-0000-4000-8000-000000003341\",\"spaceId\":\"00000000-0000-4000-8000-000000000002\",\"parentId\":\"00000000-0000-4000-8000-000000003338\",\"type\":3,\"textColor\":\"\",\"backgroundColor\":\"brown\",\"status\":1,\"version\":1,\"subNodes\":[],\"permissions\":[],\"data\":{\"pageFixedWidth\":true,\"format\":{\"commentAlignment\":\"top\"},\"segments\":[{\"type\":0,\"text\":\"Todo\",\"enhancer\":{}}],\"checked\":false},\"updatedBy\":\"00000000-0000-4000-8000-000000000004\",\"title\":\"Todo\",\"createdAt\":1797180268751,\"createdBy\":\"00000000-0000-4000-8000-000000000004\",\"updatedAt\":1797180268753}}}],\"userId\":\"00000000-0000-4000-8000-000000000004\",\"spaceId\":\"00000000-0000-4000-8000-000000000002\",\"hideSyncMenu\":false,\"fromType\":\"copy\",\"pageId\":\"00000000-0000-4000-8000-000000003338\"}",
+"text/plain": "- [ ] Todo\n\n",
+"text/html": "<ul>\n<li>[ ] Todo</li>\n</ul>"
+},
+"expected": [
+{
+"tool": "list",
+"data": {
+"text": "Todo",
+"style": "checklist",
+"checked": false,
+"backgroundColor": "brown"
+}
+}
+]
+},
+{
+"id": "buildin/block-color/todo/bg-gray",
+"copyMode": "single-block",
+"causes": [
+"list-block-color"
+],
+"flavors": {
+"text/next-space-blocks": "{\"blocks\":[{\"id\":\"00000000-0000-4000-8000-000000003340\",\"subTree\":{\"00000000-0000-4000-8000-000000003340\":{\"uuid\":\"00000000-0000-4000-8000-000000003340\",\"spaceId\":\"00000000-0000-4000-8000-000000000002\",\"parentId\":\"00000000-0000-4000-8000-000000003338\",\"type\":3,\"textColor\":\"\",\"backgroundColor\":\"grey\",\"status\":1,\"version\":1,\"subNodes\":[],\"permissions\":[],\"data\":{\"pageFixedWidth\":true,\"format\":{\"commentAlignment\":\"top\"},\"segments\":[{\"type\":0,\"text\":\"Todo\",\"enhancer\":{}}],\"checked\":false},\"updatedBy\":\"00000000-0000-4000-8000-000000000004\",\"title\":\"Todo\",\"createdAt\":1797180268748,\"createdBy\":\"00000000-0000-4000-8000-000000000004\",\"updatedAt\":1797180268749}}}],\"userId\":\"00000000-0000-4000-8000-000000000004\",\"spaceId\":\"00000000-0000-4000-8000-000000000002\",\"hideSyncMenu\":false,\"fromType\":\"copy\",\"pageId\":\"00000000-0000-4000-8000-000000003338\"}",
+"text/plain": "- [ ] Todo\n\n",
+"text/html": "<ul>\n<li>[ ] Todo</li>\n</ul>"
+},
+"expected": [
+{
+"tool": "list",
+"data": {
+"text": "Todo",
+"style": "checklist",
+"checked": false,
+"backgroundColor": "gray"
 }
 }
 ]
@@ -10338,6 +10539,44 @@
 ]
 },
 {
+"id": "buildin/colors/cross-callout-paragraph",
+"copyMode": "cross-block-text",
+"causes": [
+"list-block-color"
+],
+"flavors": {
+"text/next-space-blocks": "{\"blocks\":[{\"id\":\"00000000-0000-4000-8000-000000000047\",\"subTree\":{\"00000000-0000-4000-8000-000000000047\":{\"uuid\":\"00000000-0000-4000-8000-000000000047\",\"spaceId\":\"00000000-0000-4000-8000-000000000002\",\"parentId\":\"00000000-0000-4000-8000-000000000041\",\"type\":4,\"textColor\":\"purple\",\"backgroundColor\":\"\",\"status\":1,\"version\":1,\"subNodes\":[],\"permissions\":[],\"data\":{\"segments\":[{\"type\":0,\"text\":\"Purple bullet\",\"enhancer\":{}}],\"level\":2,\"pageFixedWidth\":true,\"format\":{\"commentAlignment\":\"top\"}},\"updatedBy\":\"00000000-0000-4000-8000-000000000004\",\"createdAt\":1797017409527,\"createdBy\":\"00000000-0000-4000-8000-000000000004\",\"updatedAt\":1797017409528}}},{\"id\":\"00000000-0000-4000-8000-000000000048\",\"subTree\":{\"00000000-0000-4000-8000-000000000048\":{\"uuid\":\"00000000-0000-4000-8000-000000000048\",\"spaceId\":\"00000000-0000-4000-8000-000000000002\",\"parentId\":\"00000000-0000-4000-8000-000000000041\",\"type\":13,\"textColor\":\"\",\"backgroundColor\":\"grey\",\"status\":1,\"version\":1,\"subNodes\":[],\"permissions\":[],\"data\":{\"segments\":[{\"type\":0,\"text\":\"Default callout\",\"enhancer\":{}}],\"level\":2,\"pageFixedWidth\":true,\"format\":{\"commentAlignment\":\"top\"},\"icon\":{\"type\":\"emoji\",\"value\":\"💡\"}},\"updatedBy\":\"00000000-0000-4000-8000-000000000004\",\"createdAt\":1797017409528,\"createdBy\":\"00000000-0000-4000-8000-000000000004\",\"updatedAt\":1797017409529}}}],\"userId\":\"00000000-0000-4000-8000-000000000004\",\"spaceId\":\"00000000-0000-4000-8000-000000000002\",\"hideSyncMenu\":false,\"fromType\":\"copy\",\"pageId\":\"00000000-0000-4000-8000-000000000041\"}",
+"text/plain": "- Purple bullet\n\nDefault callout\n\n",
+"text/html": "<ul>\n<li>Purple bullet</li>\n</ul>\n<p>Default callout</p>"
+},
+"expected": [
+{
+"tool": "list",
+"data": {
+"text": "Purple bullet",
+"style": "unordered",
+"textColor": "purple"
+}
+},
+{
+"tool": "callout",
+"data": {
+"emoji": "💡",
+"textColor": null,
+"backgroundColor": "gray"
+},
+"children": [
+{
+"tool": "paragraph",
+"data": {
+"text": "Default callout"
+}
+}
+]
+}
+]
+},
+{
 "id": "buildin/colors/green-bg-toggle",
 "copyMode": "single-block",
 "causes": [
@@ -10363,6 +10602,28 @@
 }
 }
 ]
+}
+]
+},
+{
+"id": "buildin/colors/purple-bullet",
+"copyMode": "single-block",
+"causes": [
+"list-block-color"
+],
+"flavors": {
+"text/next-space-blocks": "{\"blocks\":[{\"id\":\"00000000-0000-4000-8000-000000000047\",\"subTree\":{\"00000000-0000-4000-8000-000000000047\":{\"uuid\":\"00000000-0000-4000-8000-000000000047\",\"spaceId\":\"00000000-0000-4000-8000-000000000002\",\"parentId\":\"00000000-0000-4000-8000-000000000041\",\"type\":4,\"textColor\":\"purple\",\"backgroundColor\":\"\",\"status\":1,\"version\":1,\"subNodes\":[],\"permissions\":[],\"data\":{\"segments\":[{\"type\":0,\"text\":\"Purple bullet\",\"enhancer\":{}}],\"level\":2,\"pageFixedWidth\":true,\"format\":{\"commentAlignment\":\"top\"}},\"updatedBy\":\"00000000-0000-4000-8000-000000000004\",\"createdAt\":1797017409527,\"createdBy\":\"00000000-0000-4000-8000-000000000004\",\"updatedAt\":1797017409528}}}],\"userId\":\"00000000-0000-4000-8000-000000000004\",\"spaceId\":\"00000000-0000-4000-8000-000000000002\",\"hideSyncMenu\":false,\"fromType\":\"copy\",\"pageId\":\"00000000-0000-4000-8000-000000000041\"}",
+"text/plain": "- Purple bullet\n\n",
+"text/html": "<ul>\n<li>Purple bullet</li>\n</ul>"
+},
+"expected": [
+{
+"tool": "list",
+"data": {
+"text": "Purple bullet",
+"style": "unordered",
+"textColor": "purple"
+}
 }
 ]
 },

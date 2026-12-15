@@ -279,8 +279,31 @@ function resolveColumnOrder(order: unknown, rowIds: string[], byId: Map<string, 
   return [];
 }
 
+/** Node types whose Blok tool takes a block text and background color. Quote has none yet (Q21). */
+const COLOURED_TYPES = new Set([1, 3, 4, 5, 6, 7, 38]);
+
 /** Map one buildin node to a Blok tool + data, or `null` to skip (table rows). */
 function mapNode(node: NextSpaceNode): Mapped | null {
+  const mapped = mapNodeType(node);
+
+  if (mapped === null || !COLOURED_TYPES.has(node.type)) {
+    return mapped;
+  }
+
+  const textColor = normalizeBuildinColor(node.textColor);
+  const backgroundColor = normalizeBuildinColor(node.backgroundColor);
+
+  return {
+    tool: mapped.tool,
+    data: {
+      ...mapped.data,
+      ...(textColor !== null ? { textColor } : {}),
+      ...(backgroundColor !== null ? { backgroundColor } : {}),
+    },
+  };
+}
+
+function mapNodeType(node: NextSpaceNode): Mapped | null {
   const data = node.data ?? {};
   const text = segmentsToHtml(data.segments);
 
@@ -557,10 +580,10 @@ function segmentHtml(segment: Record<string, unknown>): string {
   );
   const style = markStyle(enhancer.textColor, enhancer.backgroundColor);
 
-  const coloured = style.length > 0 ? `<mark style="${style}">${marked}</mark>` : marked;
+  const colored = style.length > 0 ? `<mark style="${style}">${marked}</mark>` : marked;
   const href = segment.type === SEGMENT_LINK && typeof segment.url === 'string' ? safeHref(segment.url.trim()) : null;
 
-  return href !== null && href.length > 0 ? `<a href="${escapeAttr(href)}">${coloured}</a>` : coloured;
+  return href !== null && href.length > 0 ? `<a href="${escapeAttr(href)}">${colored}</a>` : colored;
 }
 
 /** The inner HTML a segment shows: an equation, a date mention, or its escaped text. */
@@ -576,7 +599,7 @@ function segmentContent(segment: Record<string, unknown>, text: string): string 
   return newlinesToBr(escapeHtml(text));
 }
 
-/** The `<mark>` style for buildin text and background colour names; only Blok presets survive. */
+/** The `<mark>` style for buildin text and background color names; only Blok presets survive. */
 function markStyle(textColor: unknown, backgroundColor: unknown): string {
   const text = normalizeBuildinColor(textColor);
   const background = normalizeBuildinColor(backgroundColor);

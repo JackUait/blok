@@ -25,7 +25,7 @@ const plain = (text: string): Node => ({ type: 0, text, enhancer: {} });
 const textOf = (...segments: Node[]): unknown => parseNextSpaceBlocks(envelope(node('a', 1, { data: { segments } })))?.[0].data.text;
 
 describe('parseNextSpaceBlocks: inline segments', () => {
-  it('wraps every enhancer mark, colours as one mark and a type 3 url as a link', () => {
+  it('wraps every enhancer mark, colors as one mark and a type 3 url as a link', () => {
     const text = textOf(plain('Text '), {
       type: 3,
       url: 'https://example.com/page',
@@ -38,7 +38,7 @@ describe('parseNextSpaceBlocks: inline segments', () => {
       + '<b><i><u><s><code>marked</code></s></u></i></b></mark></a> end');
   });
 
-  it('maps grey to gray and drops colours Blok has no preset for', () => {
+  it('maps grey to gray and drops colors Blok has no preset for', () => {
     expect(textOf({ type: 0, text: 'x', enhancer: { backgroundColor: 'grey' } })).toBe('<mark style="background-color: var(--blok-color-gray-bg)">x</mark>');
     expect(textOf({ type: 0, text: 'x', enhancer: { backgroundColor: 'blue_purple', textColor: 'black' } })).toBe('x');
   });
@@ -64,5 +64,23 @@ describe('parseNextSpaceBlocks: inline segments', () => {
     const text = textOf({ type: 6, text: '‣', endDate: '', enhancer: {}, startDate: '2026/12/12', startTime: '14:30', dateFormat: 'YYYY/MM/DD', timeFormat: 'H:mm' });
 
     expect(text).toBe('<time data-blok-date="2026-12-12T14:30" data-blok-time-format="24_hour">December 12, 2026 14:30</time>');
+  });
+});
+
+describe('parseNextSpaceBlocks: block colors', () => {
+  it.each([
+    [1, 'paragraph'], [4, 'list'], [5, 'list'], [3, 'list'], [6, 'toggle'], [7, 'header'], [38, 'header'],
+  ])('keeps the preset colors of a type %i node on its %s', (type, tool) => {
+    const out = parseNextSpaceBlocks(envelope(node('a', type, { textColor: 'red', backgroundColor: 'grey', data: { segments: [plain('x')], level: 1 } })));
+
+    expect(out?.[0]).toMatchObject({ tool, data: { textColor: 'red', backgroundColor: 'gray' } });
+  });
+
+  it('drops colors Blok has no preset for, and keeps a quote uncolored', () => {
+    const [paragraph] = parseNextSpaceBlocks(envelope(node('a', 1, { backgroundColor: 'light_yellow', data: { segments: [plain('x')] } }))) ?? [];
+    const [quote] = parseNextSpaceBlocks(envelope(node('q', 12, { backgroundColor: 'blue', data: { segments: [plain('x')] } }))) ?? [];
+
+    expect(paragraph.data).toEqual({ text: 'x' });
+    expect(quote.data).toEqual({ text: 'x' });
   });
 });

@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
+import { pointAtCharacter } from '../helpers/text-drag';
 import type { Canon, CanonCell, Clip, SavedBlock } from './table-helpers';
 import {
   box,
@@ -25,6 +26,7 @@ import {
   saveRaw,
   selectCellRange,
   selectedIds,
+  slotPoint,
   tableLocator,
   tableShape,
   tables,
@@ -383,6 +385,31 @@ test.describe('table round trips', () => {
     expect.soft(integrityProblems(after)).toEqual([]);
     expect.soft(await layoutProblems(page)).toEqual([]);
     expect.soft(canonRegion(after, t2, 0, 0, 1, 1)).toEqual(before);
+  });
+
+  // Chrome starts a native text drag when the lines this drag selected cover the press point.
+  test('R7b a drag pressed on the first letter of a cell line, through the line below, still selects cells', async ({ page }) => {
+    await createEditor(page, [...richTable('t1'), plainTable('t2', 4, 4, 'z')]);
+    const beforeSaved = await saveRaw(page);
+    const before = canonRegion(beforeSaved, tables(beforeSaved)[0], 1, 0, 2, 1);
+    const start = await pointAtCharacter(page.locator('[data-blok-id="t1l2"] [contenteditable="true"]').first(), 0);
+    const done = await box(page.locator('[data-blok-id="t1l3"] [contenteditable="true"]').first(), 'done line');
+    const end = await slotPoint(page, 't1', 2, 1);
+
+    await page.mouse.move(start.x + 1, start.y);
+    await page.mouse.down();
+    await page.mouse.move(done.x + done.width + 20, done.y + done.height / 2, { steps: 2 });
+    await page.mouse.move(end.x, end.y, { steps: 8 });
+    await page.mouse.up();
+
+    await expect(tableLocator(page, 't1').locator('[data-blok-table-cell-selected]')).toHaveCount(4);
+    const clip = await fireClipboard(page, 'cut');
+
+    await focusCell(page, 't2', 0, 0);
+    await firePaste(page, clip);
+    const after = await saveRaw(page);
+
+    expect(canonRegion(after, after.find(b => b.id === 't2') as SavedBlock, 0, 0, 1, 1)).toEqual(before);
   });
 
   test('R8 range degraded: html without data-blok-table-cells (app re-serialised) → paste into another table', async ({ page }) => {

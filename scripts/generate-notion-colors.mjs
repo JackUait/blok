@@ -133,6 +133,20 @@ const differs = (contrast, normal) => contrast !== null && contrast !== normal;
  * so a light contrast value never reaches dark. They come last so they beat the
  * normal values; no other sheet may declare these tokens.
  */
+/**
+ * config.style.nativeSelection stamps data-blok-native-selection on the editor (UI.make). preflight.css then skips
+ * its ::selection repaint, and this points the fake-background highlight's token at the browser's own Highlight.
+ * It must come after every rule above: they all have zero specificity, so the last one wins.
+ */
+const NATIVE_SELECTION = [
+  '/* The host asked for the browser\'s own selection color (config.style.nativeSelection). */',
+  ':where([data-blok-native-selection] [data-blok-theme-scope]),',
+  ':where([data-blok-native-selection]) {',
+  '  --blok-blue-fill-text-selection-overlay: Highlight;',
+  '}',
+  '',
+].join('\n');
+
 export const buildCss = (colors) => {
   const lines = (pick) => colors.filter((color) => pick(color) !== null).map((color) => `${color.name}: ${pick(color)};`);
   // Hover helpers, as Notion's --btn-adj-dir / --btn-adj-mult: a solid fill's hover
@@ -163,6 +177,7 @@ export const buildCss = (colors) => {
     scoped(`:where(${DARK_SCOPE})`, null, dark),
     scoped(`:where(:root${CONTRAST_HIGH} ${DARK_SCOPE})`, null, hcDark),
     scoped(`:where(:root${CONTRAST_AUTO} ${DARK_SCOPE})`, OS_MORE, hcDark),
+    NATIVE_SELECTION,
   ].filter((part) => part !== '').join('\n');
 };
 

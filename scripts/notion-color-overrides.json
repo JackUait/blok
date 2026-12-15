@@ -1,5 +1,5 @@
 {
   "--blok-text-soft": { "light": "#6b6a65", "reason": "Warm grays (USER 2026-12-01), and Notion's #7d7a75 is 4.3:1 on white, under the 4.5:1 floor." },
-  "--blok-text-faint": { "light": "#73726e", "dark": "#9b9a97", "reason": "Text keeps 4.5:1 contrast: Notion's #a19e99 is 2.6:1 on white and #7d7a75 is 4.1:1 on its dark page." },
+  "--blok-text-faint": { "light": "#706f6c", "dark": "#9b9a97", "reason": "Text keeps 4.5:1 contrast: Notion's #a19e99 is 2.6:1 on white and #7d7a75 is 4.1:1 on its dark page. Light is the first step that keeps 4.5:1 on a hovered row (4.55:1)." },
   "--blok-blue-text-on-accent": { "light": "#ffffff", "dark": "#ffffff", "reason": "Text on a blue button stays white (contrast floor)." }
 }

@@ -2,11 +2,11 @@
  {
   "name": "--blok-blue-fill-button",
   "replaces": "",
-  "reason": "Filled blue button that holds white text, 4.5:1 floor (R11); values of --blok-database-new-bg. Replaces --blok-database-new-bg.",
+  "reason": "Filled blue button that holds white text, 4.5:1 floor (R11); values of --blok-database-new-bg. High contrast takes Notion's own blue, so the hover function lands on Notion's measured hover and press there. Replaces --blok-database-new-bg.",
   "light": "#1e6ec3",
   "dark": "#1e6ec3",
-  "hcLight": "#064b8e",
-  "hcDark": "#064b8e"
+  "hcLight": "#195ea7",
+  "hcDark": "#195ea7"
  },
  {
   "name": "--blok-blue-fill-selection-overlay",
@@ -70,6 +70,15 @@
   "dark": "#529cca",
   "hcLight": "#034c8d",
   "hcDark": "#7fc1ec"
+ },
+ {
+  "name": "--blok-blue-text-reminder",
+  "replaces": "--blok-database-reminder-text",
+  "reason": "A date with a reminder (Text keeps 4.5:1 contrast): Notion's blue rgb(39, 131, 222) is 3.9:1 on white; this is the nearest passing step of its hue.",
+  "light": "#2377d3",
+  "dark": "#2989e8",
+  "hcLight": "#0d539c",
+  "hcDark": "#68b0ff"
  },
  {
   "name": "--blok-brown-text-deep",
@@ -198,6 +207,15 @@
   "hcDark": "#3c1e1e"
  },
  {
+  "name": "--blok-red-fill-destructive",
+  "replaces": "--blok-database-confirm-destructive-fill",
+  "reason": "The database confirm dialog's filled red button (Text keeps 4.5:1 contrast): Notion fills rgb(229, 100, 88), 3.13:1 under its label; Blok keeps #b64f46, 4.69:1.",
+  "light": "#b64f46",
+  "dark": "#b64f46",
+  "hcLight": "#7b070b",
+  "hcDark": "#801f1b"
+ },
+ {
   "name": "--blok-red-text-deep",
   "replaces": "--blok-color-red-text-on-fill",
   "reason": "Text on a filled red callout or table cell (Callout deep ink decision).",
@@ -214,6 +232,49 @@
   "dark": "#fb5d5d",
   "hcLight": "#9a0014",
   "hcDark": "#ff8f89"
+ },
+ {
+  "name": "--blok-red-text-now",
+  "replaces": "--blok-database-timeline-now-text",
+  "reason": "The timeline's red today label (Text keeps 4.5:1 contrast): Notion's red rgb(229, 100, 88) is 3.3:1 on white.",
+  "light": "#b93a35",
+  "dark": "#ea8480"
+ },
+ {
+  "name": "--blok-shadow-feed-card",
+  "replaces": "--blok-database-feed-card-shadow",
+  "reason": "A feed card at rest, measured on Notion's feed (research/08, research/21 §1j); no Notion token holds it.",
+  "light": "0px 12px 32px 0px #00000005, 0px 0px 0px 1px #0000000d",
+  "dark": "inset 0px 0px 0px 1px #ffffff0d",
+  "hcLight": "0px 12px 32px 0px #00000005, 0px 0px 0px 1px #0000000d",
+  "hcDark": "inset 0px 0px 0px 1px #ffffff0d"
+ },
+ {
+  "name": "--blok-shadow-feed-card-hover",
+  "replaces": "--blok-database-feed-card-hover-shadow",
+  "reason": "A hovered feed card, measured (research/21 §1j): the ring and lift darken; no Notion token holds it.",
+  "light": "0px 12px 32px 0px #00000008, 0px 0px 0px 1px #00000016",
+  "dark": "inset 0px 0px 0px 1px #ffffff1a",
+  "hcLight": "0px 12px 32px 0px #00000008, 0px 0px 0px 1px #00000016",
+  "hcDark": "inset 0px 0px 0px 1px #ffffff1a"
+ },
+ {
+  "name": "--blok-shadow-feed-more",
+  "replaces": "--blok-database-feed-see-more-shadow",
+  "reason": "The feed's See more chip, measured (research/08); no Notion token holds it.",
+  "light": "0px 4px 12px -2px #00000014, inset 0px 0px 0px 1px #ffffff0d",
+  "dark": "0px 4px 12px -2px #00000014",
+  "hcLight": "0px 4px 12px -2px #00000014, inset 0px 0px 0px 1px #ffffff0d",
+  "hcDark": "0px 4px 12px -2px #00000014"
+ },
+ {
+  "name": "--blok-shadow-feed-pill",
+  "replaces": "--blok-database-feed-pill-shadow",
+  "reason": "The feed card's React and More pill, measured the same in both themes; no Notion token holds it.",
+  "light": "0px 2px 12px 0px #1d1b160f",
+  "dark": "0px 2px 12px 0px #1d1b160f",
+  "hcLight": "0px 2px 12px 0px #1d1b160f",
+  "hcDark": "0px 2px 12px 0px #1d1b160f"
  },
  {
   "name": "--blok-text-code-builtin",
@@ -389,11 +450,20 @@
  {
   "name": "--blok-text-on-button",
   "replaces": "--blok-database-date-today-text",
-  "reason": "White text on a filled day dot or button: Notion paints a literal white in every theme (measured on the date picker).",
+  "reason": "White text or check on a filled day dot, button or checkbox: Notion paints a literal white in every theme (measured on the date picker and the table checkbox).",
   "light": "#ffffff",
   "dark": "#ffffff",
   "hcLight": "#ffffff",
   "hcDark": "#ffffff"
+ },
+ {
+  "name": "--blok-yellow-icon-gauge",
+  "replaces": "--blok-database-number-yellow",
+  "reason": "The yellow number bar and ring (Text keeps 4.5:1 contrast, 3:1 for marks): Notion's yellow rgb(216, 163, 47) is 2.3:1 on white; light takes the first 3:1 step of its hue.",
+  "light": "#bd8d23",
+  "dark": "#d8a32f",
+  "hcLight": "#956300",
+  "hcDark": "#f4cf67"
  },
  {
   "name": "--blok-yellow-text-deep",

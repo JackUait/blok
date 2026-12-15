@@ -4685,13 +4685,13 @@
   "group": "Text",
   "class": "standalone",
   "tier": "blok",
-  "light": "#73726e",
+  "light": "#706f6c",
   "dark": "#9b9a97",
   "hcLight": "#5f5e59",
   "hcDark": "#d4d3cf",
   "hcSource": "notion",
   "override": {
-   "reason": "Text keeps 4.5:1 contrast: Notion's #a19e99 is 2.6:1 on white and #7d7a75 is 4.1:1 on its dark page.",
+   "reason": "Text keeps 4.5:1 contrast: Notion's #a19e99 is 2.6:1 on white and #7d7a75 is 4.1:1 on its dark page. Light is the first step that keeps 4.5:1 on a hovered row (4.55:1).",
    "notion": {
     "light": "#a19e99",
     "dark": "#7d7a75"

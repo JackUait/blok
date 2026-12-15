@@ -278,7 +278,7 @@ Small text must keep a 4.5:1 contrast with its fill, even where Notion's token i
 - **Destructive menu text** stays `#c93636` light and `#fb5d5d` dark (`--blok-red-text-destructive`). Notion's `--blok-red-text-accent` (`#e56458`) is 3.3:1 on white.
 - **Text on a blue button** stays white: `--blok-blue-text-on-accent` takes `#ffffff` (an override). Notion's `--blok-text-on-accent` (`#f0efed`) is 3.4:1 on `#2383e2`.
 - **Filled buttons with white text** keep a darker fill: `--blok-blue-fill-button` (the database New button) and `--blok-red-fill-button` (the Delete confirmation row).
-- **Quiet text** (`--blok-text-faint`) takes `#73726e` light and `#9b9a97` dark (an override). Notion's `#a19e99` is 2.6:1 on white.
+- **Quiet text** (`--blok-text-faint`) takes `#706f6c` light and `#9b9a97` dark (an override). Notion's `#a19e99` is 2.6:1 on white. `#706f6c` still keeps 4.5:1 on a hovered row.
 - `test/unit/styles/notion-colors.test.ts` pins the first two.
 
 ## Tests

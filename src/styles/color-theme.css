@@ -44,6 +44,7 @@
   --color-blue-text-off-overlay: var(--blok-blue-text-off-overlay);
   --color-blue-text-on-accent: var(--blok-blue-text-on-accent);
   --color-blue-text-on-accent-soft: var(--blok-blue-text-on-accent-soft);
+  --color-blue-text-reminder: var(--blok-blue-text-reminder);
   --color-blue-text-soft: var(--blok-blue-text-soft);
   --color-board-item-default-fill: var(--blok-board-item-default-fill);
   --color-brown-fill-accent: var(--blok-brown-fill-accent);
@@ -327,6 +328,7 @@
   --color-red-fill-accent: var(--blok-red-fill-accent);
   --color-red-fill-accent-soft: var(--blok-red-fill-accent-soft);
   --color-red-fill-button: var(--blok-red-fill-button);
+  --color-red-fill-destructive: var(--blok-red-fill-destructive);
   --color-red-fill-hover: var(--blok-red-fill-hover);
   --color-red-fill-hover-overlay: var(--blok-red-fill-hover-overlay);
   --color-red-fill-page: var(--blok-red-fill-page);
@@ -355,6 +357,7 @@
   --color-red-text-deep: var(--blok-red-text-deep);
   --color-red-text-destructive: var(--blok-red-text-destructive);
   --color-red-text-faint: var(--blok-red-text-faint);
+  --color-red-text-now: var(--blok-red-text-now);
   --color-red-text-off: var(--blok-red-text-off);
   --color-red-text-off-overlay: var(--blok-red-text-off-overlay);
   --color-red-text-on-accent: var(--blok-red-text-on-accent);
@@ -368,6 +371,10 @@
   --color-shadow-base-scrim: var(--blok-shadow-base-scrim);
   --color-shadow-base-sm: var(--blok-shadow-base-sm);
   --color-shadow-color: var(--blok-shadow-color);
+  --color-shadow-feed-card: var(--blok-shadow-feed-card);
+  --color-shadow-feed-card-hover: var(--blok-shadow-feed-card-hover);
+  --color-shadow-feed-more: var(--blok-shadow-feed-more);
+  --color-shadow-feed-pill: var(--blok-shadow-feed-pill);
   --color-shadow-md-primary-outline: var(--blok-shadow-md-primary-outline);
   --color-shadow-md-thicker-outline: var(--blok-shadow-md-thicker-outline);
   --color-shadow-outline-diffuse: var(--blok-shadow-outline-diffuse);
@@ -447,6 +454,7 @@
   --color-yellow-icon: var(--blok-yellow-icon);
   --color-yellow-icon-accent: var(--blok-yellow-icon-accent);
   --color-yellow-icon-faint: var(--blok-yellow-icon-faint);
+  --color-yellow-icon-gauge: var(--blok-yellow-icon-gauge);
   --color-yellow-icon-off: var(--blok-yellow-icon-off);
   --color-yellow-icon-on-accent: var(--blok-yellow-icon-on-accent);
   --color-yellow-icon-on-accent-soft: var(--blok-yellow-icon-on-accent-soft);

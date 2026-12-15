@@ -316,7 +316,7 @@
   --blok-yellow-fill-hover: #fdf6e6;
   --blok-text: #2c2c2b;
   --blok-text-soft: #6b6a65;
-  --blok-text-faint: #73726e;
+  --blok-text-faint: #706f6c;
   --blok-text-off: #bcbab6;
   --blok-text-accent: #5f5e59;
   --blok-text-on-accent: #f0efed;
@@ -436,6 +436,7 @@
   --blok-blue-line-focus: #2383e2;
   --blok-blue-text-deep: #275b79;
   --blok-blue-text-link: #1b6fc2;
+  --blok-blue-text-reminder: #2377d3;
   --blok-brown-text-deep: #704b3a;
   --blok-fill-code: #fbfaf9;
   --blok-fill-mention-hover-overlay: #94949426;
@@ -450,8 +451,14 @@
   --blok-pink-text-deep: #85335e;
   --blok-purple-text-deep: #64467b;
   --blok-red-fill-button: #c93636;
+  --blok-red-fill-destructive: #b64f46;
   --blok-red-text-deep: #8f302d;
   --blok-red-text-destructive: #c93636;
+  --blok-red-text-now: #b93a35;
+  --blok-shadow-feed-card: 0px 12px 32px 0px #00000005, 0px 0px 0px 1px #0000000d;
+  --blok-shadow-feed-card-hover: 0px 12px 32px 0px #00000008, 0px 0px 0px 1px #00000016;
+  --blok-shadow-feed-more: 0px 4px 12px -2px #00000014, inset 0px 0px 0px 1px #ffffff0d;
+  --blok-shadow-feed-pill: 0px 2px 12px 0px #1d1b160f;
   --blok-text-code-builtin: #c0266f;
   --blok-text-code-comment: #6b6760;
   --blok-text-code-function: #2e5fd3;
@@ -472,6 +479,7 @@
   --blok-text-formula-punctuation: #9e9e9e;
   --blok-text-formula-string: #789d37;
   --blok-text-on-button: #ffffff;
+  --blok-yellow-icon-gauge: #bd8d23;
   --blok-yellow-text-deep: #6c5100;
 }
 
@@ -911,6 +919,7 @@
     --blok-blue-line-focus: #4c9fff;
     --blok-blue-text-deep: #93c5e8;
     --blok-blue-text-link: #529cca;
+    --blok-blue-text-reminder: #2989e8;
     --blok-brown-text-deep: #dcb4a0;
     --blok-fill-code: #222221;
     --blok-fill-mention-hover-overlay: #94949426;
@@ -925,8 +934,14 @@
     --blok-pink-text-deep: #f99dc7;
     --blok-purple-text-deep: #ceafeb;
     --blok-red-fill-button: #3d1f1f;
+    --blok-red-fill-destructive: #b64f46;
     --blok-red-text-deep: #ffa099;
     --blok-red-text-destructive: #fb5d5d;
+    --blok-red-text-now: #ea8480;
+    --blok-shadow-feed-card: inset 0px 0px 0px 1px #ffffff0d;
+    --blok-shadow-feed-card-hover: inset 0px 0px 0px 1px #ffffff1a;
+    --blok-shadow-feed-more: 0px 4px 12px -2px #00000014;
+    --blok-shadow-feed-pill: 0px 2px 12px 0px #1d1b160f;
     --blok-text-code-builtin: #f590b8;
     --blok-text-code-comment: #9a968f;
     --blok-text-code-function: #8db4ff;
@@ -947,6 +962,7 @@
     --blok-text-formula-punctuation: #f0efed;
     --blok-text-formula-string: #bde052;
     --blok-text-on-button: #ffffff;
+    --blok-yellow-icon-gauge: #d8a32f;
     --blok-yellow-text-deep: #d8ba76;
   }
 }
@@ -1386,6 +1402,7 @@
   --blok-blue-line-focus: #4c9fff;
   --blok-blue-text-deep: #93c5e8;
   --blok-blue-text-link: #529cca;
+  --blok-blue-text-reminder: #2989e8;
   --blok-brown-text-deep: #dcb4a0;
   --blok-fill-code: #222221;
   --blok-fill-mention-hover-overlay: #94949426;
@@ -1400,8 +1417,14 @@
   --blok-pink-text-deep: #f99dc7;
   --blok-purple-text-deep: #ceafeb;
   --blok-red-fill-button: #3d1f1f;
+  --blok-red-fill-destructive: #b64f46;
   --blok-red-text-deep: #ffa099;
   --blok-red-text-destructive: #fb5d5d;
+  --blok-red-text-now: #ea8480;
+  --blok-shadow-feed-card: inset 0px 0px 0px 1px #ffffff0d;
+  --blok-shadow-feed-card-hover: inset 0px 0px 0px 1px #ffffff1a;
+  --blok-shadow-feed-more: 0px 4px 12px -2px #00000014;
+  --blok-shadow-feed-pill: 0px 2px 12px 0px #1d1b160f;
   --blok-text-code-builtin: #f590b8;
   --blok-text-code-comment: #9a968f;
   --blok-text-code-function: #8db4ff;
@@ -1422,6 +1445,7 @@
   --blok-text-formula-punctuation: #f0efed;
   --blok-text-formula-string: #bde052;
   --blok-text-on-button: #ffffff;
+  --blok-yellow-icon-gauge: #d8a32f;
   --blok-yellow-text-deep: #d8ba76;
 }
 
@@ -1792,7 +1816,7 @@
   --blok-switcher-button-teack-bg: #b6b1a25e;
   --blok-switcher-toggle-desktop-track-bg: #b6b1a27d;
   --blok-switcher-toggle-desktop-track-bg-variant: #f4f2ef5a;
-  --blok-blue-fill-button: #064b8e;
+  --blok-blue-fill-button: #195ea7;
   --blok-blue-fill-selection-overlay: #2383e236;
   --blok-blue-fill-switch: #004684;
   --blok-blue-fill-text-selection-overlay: #2383e26b;
@@ -1800,6 +1824,7 @@
   --blok-blue-line-focus: #0f5faa;
   --blok-blue-text-deep: #001b2b;
   --blok-blue-text-link: #034c8d;
+  --blok-blue-text-reminder: #0d539c;
   --blok-brown-text-deep: #2d0e01;
   --blok-fill-row-hover-overlay: rgb(59 20 0 / 0.1275);
   --blok-gray-text-deep: #191917;
@@ -1810,14 +1835,17 @@
   --blok-pink-text-deep: #76164d;
   --blok-purple-text-deep: #250637;
   --blok-red-fill-button: #7c000e;
+  --blok-red-fill-destructive: #7b070b;
   --blok-red-text-deep: #370002;
   --blok-red-text-destructive: #9a0014;
+  --blok-red-text-now: #8d0a12;
   --blok-text-find-match: #120e00;
   --blok-text-formula-function: #a3394e;
   --blok-text-formula-keyword: #003859;
   --blok-text-formula-number: #2d0016;
   --blok-text-formula-operator: #60431b;
   --blok-text-formula-string: #466300;
+  --blok-yellow-icon-gauge: #956300;
   --blok-yellow-text-deep: #644a00;
 }
 
@@ -2187,7 +2215,7 @@
     --blok-switcher-button-teack-bg: #b6b1a25e;
     --blok-switcher-toggle-desktop-track-bg: #b6b1a27d;
     --blok-switcher-toggle-desktop-track-bg-variant: #f4f2ef5a;
-    --blok-blue-fill-button: #064b8e;
+    --blok-blue-fill-button: #195ea7;
     --blok-blue-fill-selection-overlay: #2383e236;
     --blok-blue-fill-switch: #004684;
     --blok-blue-fill-text-selection-overlay: #2383e26b;
@@ -2195,6 +2223,7 @@
     --blok-blue-line-focus: #0f5faa;
     --blok-blue-text-deep: #001b2b;
     --blok-blue-text-link: #034c8d;
+    --blok-blue-text-reminder: #0d539c;
     --blok-brown-text-deep: #2d0e01;
     --blok-fill-row-hover-overlay: rgb(59 20 0 / 0.1275);
     --blok-gray-text-deep: #191917;
@@ -2205,14 +2234,17 @@
     --blok-pink-text-deep: #76164d;
     --blok-purple-text-deep: #250637;
     --blok-red-fill-button: #7c000e;
+    --blok-red-fill-destructive: #7b070b;
     --blok-red-text-deep: #370002;
     --blok-red-text-destructive: #9a0014;
+    --blok-red-text-now: #8d0a12;
     --blok-text-find-match: #120e00;
     --blok-text-formula-function: #a3394e;
     --blok-text-formula-keyword: #003859;
     --blok-text-formula-number: #2d0016;
     --blok-text-formula-operator: #60431b;
     --blok-text-formula-string: #466300;
+    --blok-yellow-icon-gauge: #956300;
     --blok-yellow-text-deep: #644a00;
   }
 }
@@ -2583,7 +2615,7 @@
     --blok-switcher-button-teack-bg: #b6b1a25e;
     --blok-switcher-toggle-desktop-track-bg: #b6b1a27d;
     --blok-switcher-toggle-desktop-track-bg-variant: #f4f2ef5a;
-    --blok-blue-fill-button: #064b8e;
+    --blok-blue-fill-button: #195ea7;
     --blok-blue-fill-selection-overlay: #2383e236;
     --blok-blue-fill-switch: #004684;
     --blok-blue-fill-text-selection-overlay: #2383e26b;
@@ -2591,6 +2623,7 @@
     --blok-blue-line-focus: #0f5faa;
     --blok-blue-text-deep: #001b2b;
     --blok-blue-text-link: #034c8d;
+    --blok-blue-text-reminder: #0d539c;
     --blok-brown-text-deep: #2d0e01;
     --blok-fill-row-hover-overlay: rgb(59 20 0 / 0.1275);
     --blok-gray-text-deep: #191917;
@@ -2601,14 +2634,17 @@
     --blok-pink-text-deep: #76164d;
     --blok-purple-text-deep: #250637;
     --blok-red-fill-button: #7c000e;
+    --blok-red-fill-destructive: #7b070b;
     --blok-red-text-deep: #370002;
     --blok-red-text-destructive: #9a0014;
+    --blok-red-text-now: #8d0a12;
     --blok-text-find-match: #120e00;
     --blok-text-formula-function: #a3394e;
     --blok-text-formula-keyword: #003859;
     --blok-text-formula-number: #2d0016;
     --blok-text-formula-operator: #60431b;
     --blok-text-formula-string: #466300;
+    --blok-yellow-icon-gauge: #956300;
     --blok-yellow-text-deep: #644a00;
   }
 }
@@ -2979,7 +3015,7 @@
     --blok-switcher-button-teack-bg: #b6b1a25e;
     --blok-switcher-toggle-desktop-track-bg: #b6b1a27d;
     --blok-switcher-toggle-desktop-track-bg-variant: #f4f2ef5a;
-    --blok-blue-fill-button: #064b8e;
+    --blok-blue-fill-button: #195ea7;
     --blok-blue-fill-selection-overlay: #2383e236;
     --blok-blue-fill-switch: #004684;
     --blok-blue-fill-text-selection-overlay: #2383e26b;
@@ -2987,6 +3023,7 @@
     --blok-blue-line-focus: #0f5faa;
     --blok-blue-text-deep: #001b2b;
     --blok-blue-text-link: #034c8d;
+    --blok-blue-text-reminder: #0d539c;
     --blok-brown-text-deep: #2d0e01;
     --blok-fill-row-hover-overlay: rgb(59 20 0 / 0.1275);
     --blok-gray-text-deep: #191917;
@@ -2997,14 +3034,17 @@
     --blok-pink-text-deep: #76164d;
     --blok-purple-text-deep: #250637;
     --blok-red-fill-button: #7c000e;
+    --blok-red-fill-destructive: #7b070b;
     --blok-red-text-deep: #370002;
     --blok-red-text-destructive: #9a0014;
+    --blok-red-text-now: #8d0a12;
     --blok-text-find-match: #120e00;
     --blok-text-formula-function: #a3394e;
     --blok-text-formula-keyword: #003859;
     --blok-text-formula-number: #2d0016;
     --blok-text-formula-operator: #60431b;
     --blok-text-formula-string: #466300;
+    --blok-yellow-icon-gauge: #956300;
     --blok-yellow-text-deep: #644a00;
   }
 }
@@ -3386,7 +3426,7 @@
   --blok-switcher-toggle-desktop-track-bg-variant: #b6b9bc5d;
   --blok-embed-block-resizer-inner-bg: #030303c2;
   --blok-calendar-event-hover-fill: #24221b06;
-  --blok-blue-fill-button: #064b8e;
+  --blok-blue-fill-button: #195ea7;
   --blok-blue-fill-selection-overlay: #2383e236;
   --blok-blue-fill-switch: #195ea7;
   --blok-blue-fill-text-selection-overlay: #2383e26b;
@@ -3394,6 +3434,7 @@
   --blok-blue-line-focus: #97c6ff;
   --blok-blue-text-deep: #f9fdff;
   --blok-blue-text-link: #7fc1ec;
+  --blok-blue-text-reminder: #68b0ff;
   --blok-brown-text-deep: #fffbf9;
   --blok-fill-code: #222221df;
   --blok-fill-row-hover-overlay: #ffffff23;
@@ -3405,8 +3446,10 @@
   --blok-pink-text-deep: #f79bc5;
   --blok-purple-text-deep: #fdfbff;
   --blok-red-fill-button: #3c1e1e;
+  --blok-red-fill-destructive: #801f1b;
   --blok-red-text-deep: #fffbfa;
   --blok-red-text-destructive: #ff8f89;
+  --blok-red-text-now: #f1a5a0;
   --blok-text-find-match: #544c1b;
   --blok-text-formula-function: #ecedbf;
   --blok-text-formula-keyword: #f9f8f7;
@@ -3414,6 +3457,7 @@
   --blok-text-formula-operator: #ffffff;
   --blok-text-formula-punctuation: #ffffff;
   --blok-text-formula-string: #e5ffa6;
+  --blok-yellow-icon-gauge: #f4cf67;
   --blok-yellow-text-deep: #dcbe79;
 }
 
@@ -3795,7 +3839,7 @@
     --blok-switcher-toggle-desktop-track-bg-variant: #b6b9bc5d;
     --blok-embed-block-resizer-inner-bg: #030303c2;
     --blok-calendar-event-hover-fill: #24221b06;
-    --blok-blue-fill-button: #064b8e;
+    --blok-blue-fill-button: #195ea7;
     --blok-blue-fill-selection-overlay: #2383e236;
     --blok-blue-fill-switch: #195ea7;
     --blok-blue-fill-text-selection-overlay: #2383e26b;
@@ -3803,6 +3847,7 @@
     --blok-blue-line-focus: #97c6ff;
     --blok-blue-text-deep: #f9fdff;
     --blok-blue-text-link: #7fc1ec;
+    --blok-blue-text-reminder: #68b0ff;
     --blok-brown-text-deep: #fffbf9;
     --blok-fill-code: #222221df;
     --blok-fill-row-hover-overlay: #ffffff23;
@@ -3814,8 +3859,10 @@
     --blok-pink-text-deep: #f79bc5;
     --blok-purple-text-deep: #fdfbff;
     --blok-red-fill-button: #3c1e1e;
+    --blok-red-fill-destructive: #801f1b;
     --blok-red-text-deep: #fffbfa;
     --blok-red-text-destructive: #ff8f89;
+    --blok-red-text-now: #f1a5a0;
     --blok-text-find-match: #544c1b;
     --blok-text-formula-function: #ecedbf;
     --blok-text-formula-keyword: #f9f8f7;
@@ -3823,6 +3870,7 @@
     --blok-text-formula-operator: #ffffff;
     --blok-text-formula-punctuation: #ffffff;
     --blok-text-formula-string: #e5ffa6;
+    --blok-yellow-icon-gauge: #f4cf67;
     --blok-yellow-text-deep: #dcbe79;
   }
 }
@@ -4205,7 +4253,7 @@
     --blok-switcher-toggle-desktop-track-bg-variant: #b6b9bc5d;
     --blok-embed-block-resizer-inner-bg: #030303c2;
     --blok-calendar-event-hover-fill: #24221b06;
-    --blok-blue-fill-button: #064b8e;
+    --blok-blue-fill-button: #195ea7;
     --blok-blue-fill-selection-overlay: #2383e236;
     --blok-blue-fill-switch: #195ea7;
     --blok-blue-fill-text-selection-overlay: #2383e26b;
@@ -4213,6 +4261,7 @@
     --blok-blue-line-focus: #97c6ff;
     --blok-blue-text-deep: #f9fdff;
     --blok-blue-text-link: #7fc1ec;
+    --blok-blue-text-reminder: #68b0ff;
     --blok-brown-text-deep: #fffbf9;
     --blok-fill-code: #222221df;
     --blok-fill-row-hover-overlay: #ffffff23;
@@ -4224,8 +4273,10 @@
     --blok-pink-text-deep: #f79bc5;
     --blok-purple-text-deep: #fdfbff;
     --blok-red-fill-button: #3c1e1e;
+    --blok-red-fill-destructive: #801f1b;
     --blok-red-text-deep: #fffbfa;
     --blok-red-text-destructive: #ff8f89;
+    --blok-red-text-now: #f1a5a0;
     --blok-text-find-match: #544c1b;
     --blok-text-formula-function: #ecedbf;
     --blok-text-formula-keyword: #f9f8f7;
@@ -4233,6 +4284,7 @@
     --blok-text-formula-operator: #ffffff;
     --blok-text-formula-punctuation: #ffffff;
     --blok-text-formula-string: #e5ffa6;
+    --blok-yellow-icon-gauge: #f4cf67;
     --blok-yellow-text-deep: #dcbe79;
   }
 }
@@ -4615,7 +4667,7 @@
     --blok-switcher-toggle-desktop-track-bg-variant: #b6b9bc5d;
     --blok-embed-block-resizer-inner-bg: #030303c2;
     --blok-calendar-event-hover-fill: #24221b06;
-    --blok-blue-fill-button: #064b8e;
+    --blok-blue-fill-button: #195ea7;
     --blok-blue-fill-selection-overlay: #2383e236;
     --blok-blue-fill-switch: #195ea7;
     --blok-blue-fill-text-selection-overlay: #2383e26b;
@@ -4623,6 +4675,7 @@
     --blok-blue-line-focus: #97c6ff;
     --blok-blue-text-deep: #f9fdff;
     --blok-blue-text-link: #7fc1ec;
+    --blok-blue-text-reminder: #68b0ff;
     --blok-brown-text-deep: #fffbf9;
     --blok-fill-code: #222221df;
     --blok-fill-row-hover-overlay: #ffffff23;
@@ -4634,8 +4687,10 @@
     --blok-pink-text-deep: #f79bc5;
     --blok-purple-text-deep: #fdfbff;
     --blok-red-fill-button: #3c1e1e;
+    --blok-red-fill-destructive: #801f1b;
     --blok-red-text-deep: #fffbfa;
     --blok-red-text-destructive: #ff8f89;
+    --blok-red-text-now: #f1a5a0;
     --blok-text-find-match: #544c1b;
     --blok-text-formula-function: #ecedbf;
     --blok-text-formula-keyword: #f9f8f7;
@@ -4643,6 +4698,7 @@
     --blok-text-formula-operator: #ffffff;
     --blok-text-formula-punctuation: #ffffff;
     --blok-text-formula-string: #e5ffa6;
+    --blok-yellow-icon-gauge: #f4cf67;
     --blok-yellow-text-deep: #dcbe79;
   }
 }
@@ -4962,7 +5018,7 @@
   --blok-yellow-fill-hover: #fdf6e6;
   --blok-text: #2c2c2b;
   --blok-text-soft: #6b6a65;
-  --blok-text-faint: #73726e;
+  --blok-text-faint: #706f6c;
   --blok-text-off: #bcbab6;
   --blok-text-accent: #5f5e59;
   --blok-text-on-accent: #f0efed;
@@ -5082,6 +5138,7 @@
   --blok-blue-line-focus: #2383e2;
   --blok-blue-text-deep: #275b79;
   --blok-blue-text-link: #1b6fc2;
+  --blok-blue-text-reminder: #2377d3;
   --blok-brown-text-deep: #704b3a;
   --blok-fill-code: #fbfaf9;
   --blok-fill-mention-hover-overlay: #94949426;
@@ -5096,8 +5153,14 @@
   --blok-pink-text-deep: #85335e;
   --blok-purple-text-deep: #64467b;
   --blok-red-fill-button: #c93636;
+  --blok-red-fill-destructive: #b64f46;
   --blok-red-text-deep: #8f302d;
   --blok-red-text-destructive: #c93636;
+  --blok-red-text-now: #b93a35;
+  --blok-shadow-feed-card: 0px 12px 32px 0px #00000005, 0px 0px 0px 1px #0000000d;
+  --blok-shadow-feed-card-hover: 0px 12px 32px 0px #00000008, 0px 0px 0px 1px #00000016;
+  --blok-shadow-feed-more: 0px 4px 12px -2px #00000014, inset 0px 0px 0px 1px #ffffff0d;
+  --blok-shadow-feed-pill: 0px 2px 12px 0px #1d1b160f;
   --blok-text-code-builtin: #c0266f;
   --blok-text-code-comment: #6b6760;
   --blok-text-code-function: #2e5fd3;
@@ -5118,6 +5181,7 @@
   --blok-text-formula-punctuation: #9e9e9e;
   --blok-text-formula-string: #789d37;
   --blok-text-on-button: #ffffff;
+  --blok-yellow-icon-gauge: #bd8d23;
   --blok-yellow-text-deep: #6c5100;
 }
 
@@ -5484,7 +5548,7 @@
   --blok-switcher-button-teack-bg: #b6b1a25e;
   --blok-switcher-toggle-desktop-track-bg: #b6b1a27d;
   --blok-switcher-toggle-desktop-track-bg-variant: #f4f2ef5a;
-  --blok-blue-fill-button: #064b8e;
+  --blok-blue-fill-button: #195ea7;
   --blok-blue-fill-selection-overlay: #2383e236;
   --blok-blue-fill-switch: #004684;
   --blok-blue-fill-text-selection-overlay: #2383e26b;
@@ -5492,6 +5556,7 @@
   --blok-blue-line-focus: #0f5faa;
   --blok-blue-text-deep: #001b2b;
   --blok-blue-text-link: #034c8d;
+  --blok-blue-text-reminder: #0d539c;
   --blok-brown-text-deep: #2d0e01;
   --blok-fill-row-hover-overlay: rgb(59 20 0 / 0.1275);
   --blok-gray-text-deep: #191917;
@@ -5502,14 +5567,17 @@
   --blok-pink-text-deep: #76164d;
   --blok-purple-text-deep: #250637;
   --blok-red-fill-button: #7c000e;
+  --blok-red-fill-destructive: #7b070b;
   --blok-red-text-deep: #370002;
   --blok-red-text-destructive: #9a0014;
+  --blok-red-text-now: #8d0a12;
   --blok-text-find-match: #120e00;
   --blok-text-formula-function: #a3394e;
   --blok-text-formula-keyword: #003859;
   --blok-text-formula-number: #2d0016;
   --blok-text-formula-operator: #60431b;
   --blok-text-formula-string: #466300;
+  --blok-yellow-icon-gauge: #956300;
   --blok-yellow-text-deep: #644a00;
 }
 
@@ -5877,7 +5945,7 @@
     --blok-switcher-button-teack-bg: #b6b1a25e;
     --blok-switcher-toggle-desktop-track-bg: #b6b1a27d;
     --blok-switcher-toggle-desktop-track-bg-variant: #f4f2ef5a;
-    --blok-blue-fill-button: #064b8e;
+    --blok-blue-fill-button: #195ea7;
     --blok-blue-fill-selection-overlay: #2383e236;
     --blok-blue-fill-switch: #004684;
     --blok-blue-fill-text-selection-overlay: #2383e26b;
@@ -5885,6 +5953,7 @@
     --blok-blue-line-focus: #0f5faa;
     --blok-blue-text-deep: #001b2b;
     --blok-blue-text-link: #034c8d;
+    --blok-blue-text-reminder: #0d539c;
     --blok-brown-text-deep: #2d0e01;
     --blok-fill-row-hover-overlay: rgb(59 20 0 / 0.1275);
     --blok-gray-text-deep: #191917;
@@ -5895,14 +5964,17 @@
     --blok-pink-text-deep: #76164d;
     --blok-purple-text-deep: #250637;
     --blok-red-fill-button: #7c000e;
+    --blok-red-fill-destructive: #7b070b;
     --blok-red-text-deep: #370002;
     --blok-red-text-destructive: #9a0014;
+    --blok-red-text-now: #8d0a12;
     --blok-text-find-match: #120e00;
     --blok-text-formula-function: #a3394e;
     --blok-text-formula-keyword: #003859;
     --blok-text-formula-number: #2d0016;
     --blok-text-formula-operator: #60431b;
     --blok-text-formula-string: #466300;
+    --blok-yellow-icon-gauge: #956300;
     --blok-yellow-text-deep: #644a00;
   }
 }
@@ -6340,6 +6412,7 @@
   --blok-blue-line-focus: #4c9fff;
   --blok-blue-text-deep: #93c5e8;
   --blok-blue-text-link: #529cca;
+  --blok-blue-text-reminder: #2989e8;
   --blok-brown-text-deep: #dcb4a0;
   --blok-fill-code: #222221;
   --blok-fill-mention-hover-overlay: #94949426;
@@ -6354,8 +6427,14 @@
   --blok-pink-text-deep: #f99dc7;
   --blok-purple-text-deep: #ceafeb;
   --blok-red-fill-button: #3d1f1f;
+  --blok-red-fill-destructive: #b64f46;
   --blok-red-text-deep: #ffa099;
   --blok-red-text-destructive: #fb5d5d;
+  --blok-red-text-now: #ea8480;
+  --blok-shadow-feed-card: inset 0px 0px 0px 1px #ffffff0d;
+  --blok-shadow-feed-card-hover: inset 0px 0px 0px 1px #ffffff1a;
+  --blok-shadow-feed-more: 0px 4px 12px -2px #00000014;
+  --blok-shadow-feed-pill: 0px 2px 12px 0px #1d1b160f;
   --blok-text-code-builtin: #f590b8;
   --blok-text-code-comment: #9a968f;
   --blok-text-code-function: #8db4ff;
@@ -6376,6 +6455,7 @@
   --blok-text-formula-punctuation: #f0efed;
   --blok-text-formula-string: #bde052;
   --blok-text-on-button: #ffffff;
+  --blok-yellow-icon-gauge: #d8a32f;
   --blok-yellow-text-deep: #d8ba76;
 }
 
@@ -6754,7 +6834,7 @@
   --blok-switcher-toggle-desktop-track-bg-variant: #b6b9bc5d;
   --blok-embed-block-resizer-inner-bg: #030303c2;
   --blok-calendar-event-hover-fill: #24221b06;
-  --blok-blue-fill-button: #064b8e;
+  --blok-blue-fill-button: #195ea7;
   --blok-blue-fill-selection-overlay: #2383e236;
   --blok-blue-fill-switch: #195ea7;
   --blok-blue-fill-text-selection-overlay: #2383e26b;
@@ -6762,6 +6842,7 @@
   --blok-blue-line-focus: #97c6ff;
   --blok-blue-text-deep: #f9fdff;
   --blok-blue-text-link: #7fc1ec;
+  --blok-blue-text-reminder: #68b0ff;
   --blok-brown-text-deep: #fffbf9;
   --blok-fill-code: #222221df;
   --blok-fill-row-hover-overlay: #ffffff23;
@@ -6773,8 +6854,10 @@
   --blok-pink-text-deep: #f79bc5;
   --blok-purple-text-deep: #fdfbff;
   --blok-red-fill-button: #3c1e1e;
+  --blok-red-fill-destructive: #801f1b;
   --blok-red-text-deep: #fffbfa;
   --blok-red-text-destructive: #ff8f89;
+  --blok-red-text-now: #f1a5a0;
   --blok-text-find-match: #544c1b;
   --blok-text-formula-function: #ecedbf;
   --blok-text-formula-keyword: #f9f8f7;
@@ -6782,6 +6865,7 @@
   --blok-text-formula-operator: #ffffff;
   --blok-text-formula-punctuation: #ffffff;
   --blok-text-formula-string: #e5ffa6;
+  --blok-yellow-icon-gauge: #f4cf67;
   --blok-yellow-text-deep: #dcbe79;
 }
 
@@ -7161,7 +7245,7 @@
     --blok-switcher-toggle-desktop-track-bg-variant: #b6b9bc5d;
     --blok-embed-block-resizer-inner-bg: #030303c2;
     --blok-calendar-event-hover-fill: #24221b06;
-    --blok-blue-fill-button: #064b8e;
+    --blok-blue-fill-button: #195ea7;
     --blok-blue-fill-selection-overlay: #2383e236;
     --blok-blue-fill-switch: #195ea7;
     --blok-blue-fill-text-selection-overlay: #2383e26b;
@@ -7169,6 +7253,7 @@
     --blok-blue-line-focus: #97c6ff;
     --blok-blue-text-deep: #f9fdff;
     --blok-blue-text-link: #7fc1ec;
+    --blok-blue-text-reminder: #68b0ff;
     --blok-brown-text-deep: #fffbf9;
     --blok-fill-code: #222221df;
     --blok-fill-row-hover-overlay: #ffffff23;
@@ -7180,8 +7265,10 @@
     --blok-pink-text-deep: #f79bc5;
     --blok-purple-text-deep: #fdfbff;
     --blok-red-fill-button: #3c1e1e;
+    --blok-red-fill-destructive: #801f1b;
     --blok-red-text-deep: #fffbfa;
     --blok-red-text-destructive: #ff8f89;
+    --blok-red-text-now: #f1a5a0;
     --blok-text-find-match: #544c1b;
     --blok-text-formula-function: #ecedbf;
     --blok-text-formula-keyword: #f9f8f7;
@@ -7189,6 +7276,13 @@
     --blok-text-formula-operator: #ffffff;
     --blok-text-formula-punctuation: #ffffff;
     --blok-text-formula-string: #e5ffa6;
+    --blok-yellow-icon-gauge: #f4cf67;
     --blok-yellow-text-deep: #dcbe79;
   }
+}
+
+/* The host asked for the browser's own selection color (config.style.nativeSelection). */
+:where([data-blok-native-selection] [data-blok-theme-scope]),
+:where([data-blok-native-selection]) {
+  --blok-blue-fill-text-selection-overlay: Highlight;
 }

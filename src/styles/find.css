@@ -518,13 +518,13 @@
   color: var(--blok-blue-text-on-accent);
 }
 
-/* The hover token defaults to Notion's hover function (colors.css). */
+/* The hover function; a dark hover lightens at most 2.5, so the white text keeps 4.5:1. */
 [data-blok-find-primary]:hover:not(:disabled) {
-  background: hsl(from var(--blok-blue-fill-button) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha);
+  background: hsl(from var(--blok-blue-fill-button) h s calc(l + min(var(--blok-hover-dir) * var(--blok-hover-mult) * 5, 2.5)) / alpha);
 }
 
 [data-blok-find-primary]:active:not(:disabled) {
-  background: hsl(from var(--blok-blue-fill-button) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 10) / alpha);
+  background: hsl(from var(--blok-blue-fill-button) h s calc(l + min(var(--blok-hover-dir) * var(--blok-hover-mult) * 10, 2.5)) / alpha);
 }
 
 [data-blok-find-primary]:disabled {

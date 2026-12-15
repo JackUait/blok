@@ -219,6 +219,7 @@ const DYNAMIC_STYLE_ACCESS_CLASSIFICATIONS: Record<string, string> = {
   'tools/table/table-bleed.ts': 'Writes two named custom properties, how far the editor runs past the table on each side; tables.css turns them into the scroller\'s margins and padding, never a coordinate.',
   'tools/tabs/motion.ts': 'Writes the open tab backdrop\'s start and size inside its strip, as inset-inline-start and width or inset-block-start and height, picked by the way the strip runs; values are the pill\'s own offsets, never viewport coordinates.',
   'tools/table/table-selection-tint.ts': 'Writes four named custom properties, the selection tint\'s insets inside its own block\'s content box; main.css reads them on the selection layer, which is not a floating element.',
+  'tools/list/dom-builder.ts': 'Writes the item\'s text colour into --_blok-checklist-ink on the to-do box; checklist.css paints the box line and checked fill with it, never a coordinate.',
   'tools/database/copy-ghost-radius.ts': 'Copies the board and column custom properties a drag ghost names (preview height, group tint/ring/accent) from its source onto the ghost; none set coordinates.',
 };
 

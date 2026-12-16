@@ -226,7 +226,8 @@ test.describe('touch-based drag and drop', () => {
     const endY = target.y + target.height - 4;
 
     await touch('touchStart', x, startY);
-    await page.waitForTimeout(700);
+    // Hold past the 500ms long press.
+    await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 700)));
     for (let step = 1; step <= 10; step++) {
       await touch('touchMove', x, startY + (endY - startY) * step / 10);
     }

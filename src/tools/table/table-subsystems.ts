@@ -782,16 +782,14 @@ export class TableSubsystems {
 
           // Add column
           const colWidths = this.host.model.colWidths ?? readPixelWidths(gridEl);
-          const halfWidth = this.host.model.initialColWidth !== undefined
-            ? Math.round((this.host.model.initialColWidth / 2) * 100) / 100
-            : computeHalfAvgWidth(colWidths);
-          const newWidths = [...colWidths, halfWidth];
+          const width = this.newColumnWidth(colWidths);
+          const newWidths = [...colWidths, width];
 
           const hadMergesForCol = this.host.model.hasMerges();
 
-          this.host.model.addColumn(undefined, halfWidth);
+          this.host.model.addColumn(undefined, width);
           this.host.model.setColWidths(newWidths);
-          this.applyStructuralDom(hadMergesForCol, () => this.host.grid.addColumn(gridEl, undefined, colWidths, halfWidth));
+          this.applyStructuralDom(hadMergesForCol, () => this.host.grid.addColumn(gridEl, undefined, colWidths, width));
           applyPixelWidths(gridEl, newWidths);
           populateNewCells(gridEl, this.host.cellBlocks);
           updateHeadingColumnStyles(this.host.gridElement, this.host.model.withHeadingColumn);

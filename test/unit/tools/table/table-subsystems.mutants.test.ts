@@ -2367,8 +2367,8 @@ describe('corner-drag wiring', () => {
 
     expect(harness.model.rows).toBe(3);
     expect(harness.model.cols).toBe(3);
-    expect(harness.model.colWidths).toEqual([40, 60, 25]);
-    expect(harness.gridEl.style.width).toBe('126px');
+    expect(harness.model.colWidths).toEqual([40, 60, 50]);
+    expect(harness.gridEl.style.width).toBe('151px');
     expect(rowColMock().refresh).toHaveBeenCalledTimes(1);
     expect(addControlsMock().syncRowButtonWidth).toHaveBeenCalledTimes(1);
   });
@@ -3905,12 +3905,12 @@ describe('every grow path seeds its new cells and sizes its new column', () => {
     expect(harness.cellOf(0, 0).hasAttribute('data-blok-table-heading-col')).toBe(true);
   });
 
-  it('corner tap uses half the table initial width for its column', () => {
+  it('corner tap adds an ordinary column, as wide as the table initial width', () => {
     const harness = createHarness({ initialColWidth: 33.337, colWidths: [40, 60] });
 
     cornerDragOptions().onClickAdd();
 
-    expect(harness.model.colWidths).toEqual([40, 60, 16.67]);
+    expect(harness.model.colWidths).toEqual([40, 60, 33.337]);
   });
 
   it('corner tap seeds the new row and the new column', () => {
@@ -4284,7 +4284,7 @@ describe('gaps a second mutation pass found', () => {
     harness.model.setColWidths(undefined);
     cornerDragOptions().onClickAdd();
 
-    expect(harness.model.colWidths).toEqual([40, 60, 25]);
+    expect(harness.model.colWidths).toEqual([40, 60, 50]);
   });
 
   it('asks the model about the right axis when a drop lands out of range', () => {

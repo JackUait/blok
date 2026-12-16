@@ -149,8 +149,8 @@ const CELL_BUTTON = '[data-blok-database-table-open], [data-blok-database-table-
 /** Mod+Enter, the way the checklist uses it. Grid keys treat Meta and Control alike. */
 const CELL_BUTTON_KEYS = 'Meta+Enter Control+Enter';
 
-/** How far a press moves before it is a drag, not a click that opens the editor. */
-const DRAG_SLOP = 4;
+/** How far a press moves before it is a drag, not a click that opens the editor. Notion's is 7px. */
+const DRAG_SLOP = 7;
 
 /** A press here belongs to a control, a handle or a text field, not to a range drag. */
 const RANGE_START_BLOCKERS = 'button, a, input, textarea, select, [contenteditable]:not([contenteditable="false"]), [data-blok-database-table-fill-handle]';

@@ -171,9 +171,9 @@ describe('form question and layout module copies (research/verify/db2.json)', ()
     expect(ruleBody(database, '[data-blok-database-ghost="layout-module"]')).toContain('opacity: 0.18');
   });
 
-  // Notion rings no card under the pointer while a question drags.
-  it('keeps the hover ring off while a question drags', () => {
-    expect(database).toContain('[data-blok-database-form-question]:has(> [data-blok-database-form-question-header]):hover:not(:has([data-blok-database-form-gap]:hover)):not([data-blok-database-form-dragging] *) {');
+  // Notion shows no hover ring, option row or ⋯ on the cards under a dragged question.
+  it('keeps hover off every card while a question drags', () => {
+    expect(ruleBody(database, '[data-blok-database-form-dragging] [data-blok-database-form-question]')).toContain('pointer-events: none');
   });
 });
 
@@ -188,5 +188,11 @@ describe('calendar "No date" row drag (research/verify/db2.json)', () => {
   // Notion's carried row is faded: its ink reads about 170 on white, the 0.4 of the event copy.
   it('fades the carried row like the event copy', () => {
     expect(ruleBody(database, '[data-blok-database-calendar-ghost="row"]')).toContain('opacity: 0.4');
+  });
+});
+
+describe('gallery card drag (research/verify/db1.json)', () => {
+  it('shows the default cursor over the cards while one drags, as Notion', () => {
+    expect(ruleBody(database, '[data-blok-database-gallery][data-blok-database-dragging] [data-blok-database-gallery-card]')).toContain('cursor: default');
   });
 });

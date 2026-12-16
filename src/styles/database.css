@@ -20480,7 +20480,7 @@ button[data-blok-database-feed-reaction]:hover,
 }
 
 /* Round 31 §1: the ring grows to 1.25 out and in. Gray, not Notion's blue. The "+" above is not the card. */
-[data-blok-database-form-question]:has(> [data-blok-database-form-question-header]):hover:not(:has([data-blok-database-form-gap]:hover)):not([data-blok-database-form-dragging] *) {
+[data-blok-database-form-question]:has(> [data-blok-database-form-question-header]):hover:not(:has([data-blok-database-form-gap]:hover)) {
   box-shadow: var(--blok-line-strong) 0 0 0 1.25px, var(--blok-line-strong) 0 0 0 1.25px inset;
 }
 
@@ -20491,6 +20491,11 @@ button[data-blok-database-feed-reaction]:hover,
   box-shadow: var(--blok-blue-line-accent) 0 0 0 1.25px, var(--blok-blue-line-accent) 0 0 0 1.25px inset;
   opacity: 0.18;
   transition: none;
+}
+
+/* Notion shows no hover ring, option row or ⋯ on the cards under a dragged question. Drop slots come from boxes. */
+[data-blok-database-form-dragging] [data-blok-database-form-question] {
+  pointer-events: none;
 }
 
 /* Notion: the copy that follows the pointer is the whole card on a light blue ring. */
@@ -22033,4 +22038,10 @@ button[data-blok-database-feed-reaction]:hover,
 [data-blok-database-drawer-prop-row][data-dragging] > [data-blok-database-drawer-prop-head],
 [data-blok-database-panel-page="properties"] [data-blok-database-panel-list-item][data-dragging] [data-blok-database-panel-handle] {
   background-color: rgb(from var(--blok-fill-row-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
+}
+
+/* Notion's cursor over the cards stays default while a gallery card drags. */
+[data-blok-database-gallery][data-blok-database-dragging] [data-blok-database-gallery-card],
+[data-blok-database-gallery][data-blok-database-dragging] [data-blok-database-gallery-card] * {
+  cursor: default;
 }

@@ -30005,7 +30005,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   position: relative;
 }
 
-[data-blok-database-form-question]:has(> [data-blok-database-form-question-header]):hover:not(:has([data-blok-database-form-gap]:hover)):not([data-blok-database-form-dragging] *) {
+[data-blok-database-form-question]:has(> [data-blok-database-form-question-header]):hover:not(:has([data-blok-database-form-gap]:hover)) {
   box-shadow: var(--blok-line-strong) 0 0 0 1.25px, var(--blok-line-strong) 0 0 0 1.25px inset;
 }
 
@@ -30013,6 +30013,10 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   box-shadow: var(--blok-blue-line-accent) 0 0 0 1.25px, var(--blok-blue-line-accent) 0 0 0 1.25px inset;
   opacity: 0.18;
   transition: none;
+}
+
+[data-blok-database-form-dragging] [data-blok-database-form-question] {
+  pointer-events: none;
 }
 
 [data-blok-database-ghost] > [data-blok-database-form-question]:has(> [data-blok-database-form-question-header]) {
@@ -31417,6 +31421,10 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 
 [data-blok-database-select-option][data-dragging], [data-blok-database-layout-pin-row][data-dragging], [data-blok-database-file-row][data-dragging], [data-blok-database-drawer-prop-row][data-dragging] > [data-blok-database-drawer-prop-head], [data-blok-database-panel-page="properties"] [data-blok-database-panel-list-item][data-dragging] [data-blok-database-panel-handle] {
   background-color: rgb(from var(--blok-fill-row-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
+}
+
+[data-blok-database-gallery][data-blok-database-dragging] [data-blok-database-gallery-card], [data-blok-database-gallery][data-blok-database-dragging] [data-blok-database-gallery-card] * {
+  cursor: default;
 }
 
 .blok-media-empty {

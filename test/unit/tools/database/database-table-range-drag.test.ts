@@ -230,6 +230,20 @@ describe('table range drag', () => {
     expect(selectedCells(root)).toEqual(['r1/p-notes']);
   });
 
+  // research/verify/db1.json, db-table-cell-range-gesture: Notion's range starts at 7px inside the first cell.
+  it('turns a press into a range only once it moves 7px inside its cell', () => {
+    const { root } = mount();
+    const target = cell(root, 'r1', 'p-notes');
+
+    pointer(target, 'pointerdown', { clientX: 100, clientY: 100 });
+    moveOver(target, { clientX: 106, clientY: 100 });
+    expect(grid(root)).not.toHaveFocus();
+    moveOver(target, { clientX: 107, clientY: 100 });
+    expect(grid(root)).toHaveFocus();
+    expect(selectedCells(root)).toEqual(['r1/p-notes']);
+    pointer(document, 'pointerup');
+  });
+
   it('keeps native text selection from starting while the range is dragged', () => {
     const { root } = mount();
 

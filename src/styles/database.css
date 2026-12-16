@@ -9548,9 +9548,10 @@ textarea[data-blok-database-cell-input] {
   transition: background-color 200ms ease-out;
 }
 
+/* Notion's handle reads rgb(79,156,232) on white: the accent blue at 0.8. */
 [data-blok-database-table-resize]:hover,
 [data-blok-database-table-resize][data-active] {
-  background-color: var(--blok-blue-fill-accent);
+  background-color: rgb(from var(--blok-blue-fill-accent) r g b / 0.8);
 }
 
 [data-blok-database-table-add-property],
@@ -16476,8 +16477,14 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   inset-inline-end: 5px;
 }
 
-[data-blok-database-timeline-table-row]:hover [data-blok-database-table-open] {
+[data-blok-database-timeline-table-row]:hover [data-blok-database-table-open],
+[data-blok-database-timeline-table-row-copy] [data-blok-database-table-open] {
   display: inline-flex;
+}
+
+/* Notion: the row under a dragged row shows no OPEN. */
+[data-blok-database-timeline][data-dragging="row"] [data-blok-database-timeline-table-row]:hover [data-blok-database-table-open] {
+  display: none;
 }
 
 /* Beats the timeline's 16px svg rule. */

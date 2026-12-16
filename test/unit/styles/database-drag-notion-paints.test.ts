@@ -203,3 +203,18 @@ describe('conditional color rule drag (research/verify/db2.json)', () => {
     expect(ruleBody(database, '[data-blok-database-color-rules] [data-blok-database-panel-list-item][data-dragging] > [data-blok-database-panel-handle]')).toContain('opacity: 0');
   });
 });
+
+describe('timeline row drag Open button (research/verify/db2.json)', () => {
+  // Notion's title copy shows OPEN; the row under the pointer shows none.
+  it('shows Open on the title copy and not on the hovered row', () => {
+    expect(ruleBody(database, '[data-blok-database-timeline-table-row-copy] [data-blok-database-table-open]')).toContain('display: inline-flex');
+    expect(ruleBody(database, '[data-blok-database-timeline][data-dragging="row"] [data-blok-database-timeline-table-row]:hover [data-blok-database-table-open]')).toContain('display: none');
+  });
+});
+
+describe('table column resize handle (research/verify/db1.json)', () => {
+  // Notion's handle reads rgb(79,156,232) on white: the accent blue at 0.8.
+  it('paints the handle in the accent blue at 0.8', () => {
+    expect(ruleBody(database, '[data-blok-database-table-resize][data-active]')).toContain('background-color: rgb(from var(--blok-blue-fill-accent) r g b / 0.8)');
+  });
+});

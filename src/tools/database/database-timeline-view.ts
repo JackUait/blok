@@ -1795,7 +1795,10 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
         el.removeAttribute('data-blok-database-timeline-table-row');
         el.setAttribute('data-blok-database-timeline-table-row-copy', '');
       }
-      el.querySelectorAll('button, [data-blok-database-timeline-link-handle], [data-blok-database-timeline-resize], [data-blok-database-timeline-table-row-gutter]').forEach((child) => child.remove());
+      // Notion's title copy keeps its OPEN button; the bar copy drops its controls.
+      el.querySelectorAll(source === title
+        ? '[data-blok-database-timeline-table-row-gutter]'
+        : 'button, [data-blok-database-timeline-link-handle], [data-blok-database-timeline-resize]').forEach((child) => child.remove());
       el.setAttribute('data-blok-database-timeline-row-ghost', '');
       el.setAttribute('aria-hidden', 'true');
       el.querySelectorAll('[id]').forEach((child) => child.removeAttribute('id'));

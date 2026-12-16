@@ -2521,6 +2521,8 @@ describe('DatabaseTimelineView', () => {
 
       expect(copies).toHaveLength(2);
       expect(title?.querySelector('[data-blok-database-timeline-table-row-gutter]')).toBeNull();
+      // Notion's title copy keeps its OPEN button.
+      expect(title?.querySelector('[data-blok-database-table-open]')).not.toBeNull();
       expect(title?.hasAttribute('data-blok-database-timeline-table-row')).toBe(false);
       pointer('pointerup', document, 5, 100 + 36 + 30);
 

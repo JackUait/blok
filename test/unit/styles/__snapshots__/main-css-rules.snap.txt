@@ -20298,7 +20298,7 @@ textarea[data-blok-database-cell-input] {
 }
 
 [data-blok-database-table-resize]:hover, [data-blok-database-table-resize][data-active] {
-  background-color: var(--blok-blue-fill-accent);
+  background-color: rgb(from var(--blok-blue-fill-accent) r g b / 0.8);
 }
 
 [data-blok-database-table-add-property], [data-blok-database-table-property-visibility] {
@@ -26415,8 +26415,12 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   inset-inline-end: 5px;
 }
 
-[data-blok-database-timeline-table-row]:hover [data-blok-database-table-open] {
+[data-blok-database-timeline-table-row]:hover [data-blok-database-table-open], [data-blok-database-timeline-table-row-copy] [data-blok-database-table-open] {
   display: inline-flex;
+}
+
+[data-blok-database-timeline][data-dragging="row"] [data-blok-database-timeline-table-row]:hover [data-blok-database-table-open] {
+  display: none;
 }
 
 [data-blok-database-timeline-table-title] > [data-blok-database-table-open] svg {

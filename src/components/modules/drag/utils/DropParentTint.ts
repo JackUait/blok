@@ -1,4 +1,6 @@
 import { DATA_ATTR } from '../../../constants';
+import { getElementDirection } from '../../../utils/direction';
+import { NEST_END_STEP } from './nestLevel';
 
 /** Must match the `blok-drop-parent-out` animation in main.css. */
 export const DROP_PARENT_FADE_OUT_MS = 100;
@@ -17,8 +19,9 @@ export class DropParentTint {
   /**
    * Shows the tint on `holder`, or on nothing when it is null.
    * @param holder - the drop parent's holder
+   * @param level - how many blocks the container is nested in: Notion's box ends 6px further in per level
    */
-  public show(holder: HTMLElement | null): void {
+  public show(holder: HTMLElement | null, level = 0): void {
     if (holder === this.current) {
       return;
     }
@@ -44,8 +47,11 @@ export class DropParentTint {
     const holderRect = holder.getBoundingClientRect();
     const contentRect = content instanceof HTMLElement ? content.getBoundingClientRect() : holderRect;
 
-    holder.style.setProperty('--drop-parent-left', `${contentRect.left - holderRect.left}px`);
-    holder.style.setProperty('--drop-parent-right', `${holderRect.right - contentRect.right}px`);
+    const endInset = level * NEST_END_STEP;
+    const isRtl = getElementDirection(holder) === 'rtl';
+
+    holder.style.setProperty('--drop-parent-left', `${contentRect.left - holderRect.left + (isRtl ? endInset : 0)}px`);
+    holder.style.setProperty('--drop-parent-right', `${holderRect.right - contentRect.right + (isRtl ? 0 : endInset)}px`);
     holder.setAttribute(DATA_ATTR.dropParent, '');
   }
 

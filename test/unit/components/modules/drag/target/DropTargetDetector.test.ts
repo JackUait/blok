@@ -1162,8 +1162,30 @@ describe('DropTargetDetector', () => {
       expect(onto?.block).toBe(toggle);
       expect(onto?.parentId).toBe('toggle-1');
 
-      // A line within 7px wins over onto, as in Notion.
-      expect(det.determineDropTarget(inner, 100, 26, paragraph)?.onto).toBeUndefined();
+      // The last 6px of the box keep the line, as in Notion.
+      expect(det.determineDropTarget(inner, 100, 25, paragraph)?.onto).toBeUndefined();
+
+      document.body.removeChild(toggle.holder);
+    });
+
+    it('takes onto from 10px under the block box top to 6px over its bottom, as Notion', () => {
+      const toggle = createToggleTestBlock({ id: 'toggle-1', toggleOpen: false, contentIds: ['hidden'], name: 'toggle' });
+      const paragraph = createToggleTestBlock({ id: 'para-1' });
+      const det = new DropTargetDetector(createToggleUIAdapter(), createToggleBlockManager([toggle, paragraph]));
+
+      det.setSourceBlocks([paragraph]);
+      // Holder 0..40; a list sibling pulls the block box in 5px each side: 5..35.
+      vi.spyOn(toggle.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 200, 40));
+      toggle.holder.style.setProperty('--_blok-plate-pull-top', '5px');
+      toggle.holder.style.setProperty('--_blok-plate-pull-bottom', '5px');
+      document.body.appendChild(toggle.holder);
+
+      const inner = toggle.holder.querySelector('[data-blok-toggle-open]') ?? toggle.holder;
+
+      expect(det.determineDropTarget(inner, 100, 14, paragraph)?.onto).toBeUndefined();
+      expect(det.determineDropTarget(inner, 100, 16, paragraph)?.onto).toBe(true);
+      expect(det.determineDropTarget(inner, 100, 28, paragraph)?.onto).toBe(true);
+      expect(det.determineDropTarget(inner, 100, 30, paragraph)?.onto).toBeUndefined();
 
       document.body.removeChild(toggle.holder);
     });

@@ -22,8 +22,9 @@ export const DRAG_CONFIG = {
   sideReach: 200,
   /** Notion's "above the first block" zone reaches this far above it. */
   aboveFirstReach: 125,
-  /** Notion's onto zone loses to a drop line within this many px of the pointer. */
-  ontoLineExclusion: 7,
+  /** Notion's onto zone starts this far under the block box's top and ends this far over its bottom. */
+  ontoTopBand: 10,
+  ontoBottomBand: 6,
   /** Notion: a block taller than this keeps its bottom line for the edge band only. */
   tallBlock: 50,
   tallBlockEdgeBand: 25,

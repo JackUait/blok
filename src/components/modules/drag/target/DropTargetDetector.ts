@@ -480,15 +480,12 @@ export class DropTargetDetector {
       return horizontalTarget;
     }
 
-    // A closed toggle takes Notion's onto drop from its middle; a line within
-    // 7px of the pointer wins over it.
+    // A closed toggle takes Notion's onto drop from the middle of its block box.
+    // The box is the holder less the selection plate's pulls: by a list sibling
+    // it stops at the seam (main.css "Block selection").
     const holderRect = blockHolder.getBoundingClientRect();
 
-    if (
-      isCollapsedToggleBlock(targetBlock)
-      && clientY > holderRect.top + DRAG_CONFIG.ontoLineExclusion
-      && clientY < holderRect.bottom - DRAG_CONFIG.ontoLineExclusion
-    ) {
+    if (isCollapsedToggleBlock(targetBlock) && this.inOntoBand(blockHolder, holderRect, clientY)) {
       const onto = this.dropIntoTarget(targetBlock, sourceBlock);
 
       if (onto !== null) {
@@ -551,6 +548,16 @@ export class DropTargetDetector {
     const targetDepth = this.calculateTargetDepth(targetBlock, edge, sourceBlock, clientX);
 
     return this.resolveToggleNesting({ block: targetBlock, edge, depth: targetDepth, parentId: null }, elementUnderCursor);
+  }
+
+  /** Whether the pointer is in a closed toggle's onto band (see determineDropTarget). */
+  private inOntoBand(holder: HTMLElement, holderRect: DOMRect, clientY: number): boolean {
+    const style = getComputedStyle(holder);
+    const pull = (name: string): number => parseFloat(style.getPropertyValue(name)) || 0;
+    const top = holderRect.top + pull('--_blok-plate-pull-top');
+    const bottom = holderRect.bottom - pull('--_blok-plate-pull-bottom');
+
+    return clientY > top + DRAG_CONFIG.ontoTopBand && clientY < bottom - DRAG_CONFIG.ontoBottomBand;
   }
 
   /**

@@ -79,6 +79,32 @@ describe('block drop line follows Notion', () => {
     expect(declOf(main, '[data-blok-drop-parent="leaving"]::after', 'animation')).toBe('blok-drop-parent-out 200ms ease');
   });
 
+  it('a side bar is placed by its offsets, not a transform, so its box reads where it paints', () => {
+    // Centre 12px out of the content edge: the bar's near edge is the offset minus half its width.
+    expect(declOf(main, '[data-drop-indicator="left"]::before', 'transform')).toBeUndefined();
+    expect(declOf(main, '[data-drop-indicator="right"]::before', 'transform')).toBeUndefined();
+    expect(declOf(main, '[data-drop-indicator="left"]::before', 'left')).toBe(
+      'calc(var(--drop-indicator-side-left, 0px) - var(--blok-dnd-drop-indicator-side-offset) - var(--blok-dnd-drop-indicator-thickness-vertical) / 2)'
+    );
+    expect(declOf(main, '[data-drop-indicator="right"]::before', 'right')).toBe(
+      'calc(var(--drop-indicator-side-right, 0px) - var(--blok-dnd-drop-indicator-side-offset) - var(--blok-dnd-drop-indicator-thickness-vertical) / 2)'
+    );
+  });
+
+  it('the parent halo has the selection plate\'s box: Notion draws both 2px inside the block box', () => {
+    expect(declOf(main, '[data-blok-drop-parent]::after', 'top')).toBe('calc(var(--_blok-plate-top) + var(--_blok-plate-pull-top))');
+    expect(declOf(main, '[data-blok-drop-parent]::after', 'bottom')).toBe(
+      'calc(var(--_blok-plate-bottom) + max(0px, var(--_blok-plate-pull-bottom) - var(--_blok-plate-nest)) + var(--_blok-plate-seam) * min(0px, var(--_blok-plate-pull-bottom) - var(--_blok-plate-nest)))'
+    );
+    expect(declOf(main, '[data-blok-drop-parent]::after', '--_blok-plate-pull-top')).toBe('inherit');
+  });
+
+  it('a drop into a block fills its block box: the plate without its inset', () => {
+    expect(declOf(main, '[data-drop-indicator="into"]::before', 'top')).toBe('var(--_blok-plate-pull-top)');
+    expect(declOf(main, '[data-drop-indicator="into"]::before', 'bottom')).toBe('max(0px, var(--_blok-plate-pull-bottom) - var(--_blok-plate-nest))');
+    expect(declOf(main, '[data-drop-indicator="into"]::before', '--_blok-plate-pull-bottom')).toBe('inherit');
+  });
+
   it('a side bar spans the whole block, not the content line', () => {
     expect(declOf(main, '[data-drop-indicator="left"]::before', 'top')).toBe('var(--drop-indicator-side-top, 0px)');
     expect(declOf(main, '[data-drop-indicator="left"]::before', 'bottom')).toBe('var(--drop-indicator-side-bottom, 0px)');
@@ -87,7 +113,7 @@ describe('block drop line follows Notion', () => {
   it('shallower depths show blue hint lines, not a grey lead-in', () => {
     expect(declOf(main, '[data-drop-indicator-lead]::after', 'background')).toBe('var(--drop-hint-layers, none)');
     expect(declOf(main, '[data-drop-indicator-lead]::after', 'left')).toBe('calc(-1 * var(--drop-hint-reach, 0px))');
-    expect(declOf(main, '[data-drop-indicator-lead]::after', 'right')).toBe('0');
+    expect(declOf(main, '[data-drop-indicator-lead]::after', 'right')).toBe('calc(-1 * var(--drop-hint-end-reach, 0px))');
     expect(declOf(main, '[data-drop-indicator-lead][data-drop-indicator="bottom"]::after', 'transform')).toBe('translateY(100%)');
     expect(declOf(main, '[data-drop-indicator-lead][data-drop-indicator="top"]::after', 'transform')).toBe('translateY(-100%)');
   });

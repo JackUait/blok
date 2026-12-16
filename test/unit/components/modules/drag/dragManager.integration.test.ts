@@ -2522,6 +2522,62 @@ describe("DragManager - Component Integration", () => {
         document.dispatchEvent(createMouseEvent("mouseup"));
       });
 
+      it("ends a line inside a container 6px further in per level, as Notion's nested block box", () => {
+        const callout = createBlockStub({ id: "co", name: "callout", contentIds: ["c1", "c2"] });
+        const c1 = createBlockStub({ id: "c1", parentId: "co" });
+        const c2 = createBlockStub({ id: "c2", parentId: "co" });
+        const paragraph = createBlockStub({ id: "para" });
+
+        nestHolders(callout, [c1, c2]);
+        (callout.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 0, 400, 200));
+        (c1.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 40, 400, 40));
+        (c1.holder.querySelector("[data-blok-element-content]")!.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(21, 40, 357, 40));
+
+        const { dragManager } = setup([paragraph, callout, c1, c2]);
+        const dragHandle = document.createElement("div");
+
+        dragManager.setupDragHandle(dragHandle, paragraph);
+        dragHandle.dispatchEvent(createMouseEvent("mousedown", { clientX: 100, clientY: 300 }));
+        document.dispatchEvent(createMouseEvent("mousemove", { clientX: 110, clientY: 300 }));
+        vi.mocked(document.elementFromPoint).mockReturnValue(c1.holder);
+        document.dispatchEvent(createMouseEvent("mousemove", { clientX: 200, clientY: 75 }));
+
+        expect(c1.holder.getAttribute("data-drop-indicator")).toBe("bottom");
+        // Content ends 22px before the holder; one level in adds 6.
+        expect(c1.holder.style.getPropertyValue("--drop-indicator-side-right")).toBe("28px");
+
+        document.dispatchEvent(createMouseEvent("mouseup"));
+      });
+
+      it("ends the halo of a nested container 6px further in", () => {
+        const outer = createBlockStub({ id: "out", name: "callout", contentIds: ["q"] });
+        const quote = createBlockStub({ id: "q", name: "quote", parentId: "out", contentIds: ["c1"] });
+        const c1 = createBlockStub({ id: "c1", parentId: "q" });
+        const paragraph = createBlockStub({ id: "para" });
+
+        nestHolders(outer, [quote]);
+        nestHolders(quote, [c1]);
+        (outer.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 0, 400, 200));
+        (quote.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(10, 20, 380, 100));
+        (quote.holder.querySelector("[data-blok-element-content]")!.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(10, 20, 370, 100));
+        (c1.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(20, 40, 360, 40));
+
+        const { dragManager } = setup([paragraph, outer, quote, c1]);
+        const dragHandle = document.createElement("div");
+
+        dragManager.setupDragHandle(dragHandle, paragraph);
+        dragHandle.dispatchEvent(createMouseEvent("mousedown", { clientX: 100, clientY: 300 }));
+        document.dispatchEvent(createMouseEvent("mousemove", { clientX: 110, clientY: 300 }));
+        vi.mocked(document.elementFromPoint).mockReturnValue(c1.holder);
+        document.dispatchEvent(createMouseEvent("mousemove", { clientX: 200, clientY: 75 }));
+
+        expect(quote.holder).toHaveAttribute("data-blok-drop-parent");
+        // Content ends 10px before the holder; the quote is one level in.
+        expect(quote.holder.style.getPropertyValue("--drop-parent-right")).toBe("16px");
+
+        document.dispatchEvent(createMouseEvent("mouseup"));
+      });
+
       it("shows the toggle-level hint line under a toggle's last child, as Notion does", () => {
         const toggle = createBlockStub({ id: "t", name: "toggle", contentIds: ["c"] });
         const child = createBlockStub({ id: "c", parentId: "t" });
@@ -2545,6 +2601,31 @@ describe("DragManager - Component Integration", () => {
         expect(child.holder.getAttribute("data-drop-indicator")).toBe("bottom");
         expect(child.holder).toHaveAttribute("data-drop-indicator-lead");
         expect(child.holder.style.getPropertyValue("--drop-hint-reach")).toBe("32px");
+
+        document.dispatchEvent(createMouseEvent("mouseup"));
+      });
+
+      it("shows no container-level line under a callout's last child, as Notion does", () => {
+        const callout = createBlockStub({ id: "co", name: "callout", contentIds: ["c"] });
+        const child = createBlockStub({ id: "c", parentId: "co" });
+        const paragraph = createBlockStub({ id: "para" });
+
+        nestHolders(callout, [child]);
+        (callout.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 0, 100, 100));
+        (callout.holder.querySelector("[data-blok-element-content]")!.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 0, 100, 100));
+        (child.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(32, 50, 68, 50));
+
+        const { dragManager } = setup([paragraph, callout, child]);
+        const dragHandle = document.createElement("div");
+
+        dragManager.setupDragHandle(dragHandle, paragraph);
+        dragHandle.dispatchEvent(createMouseEvent("mousedown", { clientX: 100, clientY: 300 }));
+        document.dispatchEvent(createMouseEvent("mousemove", { clientX: 110, clientY: 300 }));
+        vi.mocked(document.elementFromPoint).mockReturnValue(child.holder);
+        document.dispatchEvent(createMouseEvent("mousemove", { clientX: 60, clientY: 95 }));
+
+        expect(child.holder.getAttribute("data-drop-indicator")).toBe("bottom");
+        expect(child.holder).not.toHaveAttribute("data-drop-indicator-lead");
 
         document.dispatchEvent(createMouseEvent("mouseup"));
       });

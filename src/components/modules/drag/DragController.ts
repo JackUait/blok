@@ -19,6 +19,7 @@ import { DragStateMachine, isActuallyDragging, isDragActive } from './state/Drag
 import { DropTargetDetector } from './target/DropTargetDetector';
 import { AutoScroll, notionEdgeScrollSpeed } from './utils/AutoScroll';
 import { DropParentTint } from './utils/DropParentTint';
+import { ancestorLevel, containerLevel, NEST_END_STEP } from './utils/nestLevel';
 import { finishColumnDropAnimations } from './utils/ColumnDropAnimation';
 import { hasPassedThreshold } from './utils/drag.constants';
 import { findScrollableAncestor } from './utils/findScrollableAncestor';
@@ -34,6 +35,7 @@ import { overlayMountFor } from '../../utils/top-layer';
 import {
   hasOwnDropIntoZone,
   isCollapsedToggleBlock,
+  isToggleBlock,
   takesDropAsFirstChild,
 } from './utils/toggleState';
 import {
@@ -650,6 +652,12 @@ export class DragController extends Module {
     // so the preview must show the same indented slot the block will land at.
     this.applyContentIndicatorOffsets(dropTarget.block, dropTarget.edge, dropTarget.depth);
 
+    const slotLevel = this.slotLevel(dropTarget.block, dropTarget.depth, dropTarget.parentId, dropsInto);
+
+    if (verticalEdge !== null) {
+      this.applyNestedLineEnd(dropTarget.block, slotLevel);
+    }
+
     // In a column_list the side bar spans the whole row (USER 2026-12-15).
     this.applySideIndicatorHeight(dropTarget.block, dropTarget.edge);
 
@@ -657,16 +665,18 @@ export class DragController extends Module {
     this.fitSideBarToRoom(dropTarget.block, dropTarget.edge);
 
     if (verticalEdge !== null && !dropsInto) {
-      this.applyHintLines(dropTarget.block, verticalEdge, dropTarget.depth, sourceBlock);
+      this.applyHintLines(dropTarget.block, verticalEdge, dropTarget.depth, sourceBlock, slotLevel);
     }
 
     // A drop into a block (an empty toggle, Notion's onto) shows its fill alone.
     if (dropsInto) {
       this.parentTint.show(null);
     } else {
-      this.parentTint.show(verticalEdge === null
-        ? this.sideDropParentHolder(dropTarget.block)
-        : this.tintedParentHolder(dropTarget.block, verticalEdge));
+      const tinted = verticalEdge === null
+        ? this.sideDropParent(dropTarget.block)
+        : this.tintedParent(dropTarget.block, verticalEdge);
+
+      this.parentTint.show(tinted?.holder ?? null, tinted === null ? 0 : this.levelOf(tinted));
     }
 
     this.announceDropPosition(dropTarget.block, dropTarget.edge, sourceBlocks, isDuplicate, appendInto);
@@ -677,21 +687,76 @@ export class DragController extends Module {
    * tint. Null at root and for layout pieces (columns, tabs), which Notion
    * never tints.
    */
-  private tintedParentHolder(targetBlock: Block, edge: 'top' | 'bottom'): HTMLElement | null {
+  private tintedParent(targetBlock: Block, edge: 'top' | 'bottom'): Block | null {
     const parentId = this.resolveParentForDrop(targetBlock, edge);
     const parent = parentId === null ? undefined : this.Blok.BlockManager.getBlockById(parentId);
 
-    return parent === undefined || parent.tool.isLayout ? null : parent.holder;
+    return parent === undefined || parent.tool.isLayout ? null : parent;
+  }
+
+  /** Non-layout ancestors of a block: how many steps its box is nested in. */
+  private levelOf(block: Block): number {
+    return ancestorLevel(block, id => this.Blok.BlockManager.getBlockById(id));
+  }
+
+  /**
+   * How deep a vertical drop slot is nested: the containers wrapping the target,
+   * its flat depth, and one more for a first-child slot drawn on the container itself.
+   */
+  private slotLevel(block: Block, depth: number, parentId: string | null, dropsInto: boolean): number {
+    const intoItself = parentId === block.id && !dropsInto ? 1 : 0;
+
+    return containerLevel(block, id => this.Blok.BlockManager.getBlockById(id)) + depth + intoItself;
+  }
+
+  /**
+   * Notion's nested block box ends 6px further in per level, and a column's box
+   * stops at the column's content on a side that faces another column.
+   */
+  private applyNestedLineEnd(block: Block, level: number): void {
+    const isRtl = getElementDirection(block.holder) === 'rtl';
+    const endName = isRtl ? '--drop-indicator-side-left' : '--drop-indicator-side-right';
+    const startName = isRtl ? '--drop-indicator-side-right' : '--drop-indicator-side-left';
+    const read = (name: string): number => parseFloat(block.holder.style.getPropertyValue(name)) || 0;
+    const inner = this.innerColumnSides(block);
+    const overhang = inner.start || inner.end
+      ? parseFloat(getComputedStyle(block.holder).getPropertyValue('--blok-dnd-drop-indicator-overhang')) || 0
+      : 0;
+    const end = read(endName) + level * NEST_END_STEP + (inner.end ? overhang : 0);
+
+    block.holder.style.setProperty(endName, `${end}px`);
+
+    if (inner.start) {
+      block.holder.style.setProperty(startName, `${read(startName) + overhang}px`);
+    }
+  }
+
+  /** Which inline sides of a block in a column face another column. */
+  private innerColumnSides(block: Block): { start: boolean; end: boolean } {
+    const column = block.holder.closest('[data-blok-column]')?.closest(`[${DATA_ATTR.element}]`);
+
+    if (!(column instanceof HTMLElement)) {
+      return { start: false, end: false };
+    }
+
+    const isColumn = (element: Element | null): boolean => element !== null && element.matches(`[${DATA_ATTR.element}]`) && element.querySelector('[data-blok-column]') !== null;
+    const siblingColumn = (element: Element, next: boolean): boolean => {
+      const sibling = next ? element.nextElementSibling : element.previousElementSibling;
+
+      return sibling !== null && (isColumn(sibling) || siblingColumn(sibling, next));
+    };
+
+    return { start: siblingColumn(column, false), end: siblingColumn(column, true) };
   }
 
   /**
    * The container a side drop's new columns land in: the target's parent.
    * Null at root and for layout pieces.
    */
-  private sideDropParentHolder(targetBlock: Block): HTMLElement | null {
+  private sideDropParent(targetBlock: Block): Block | null {
     const parent = targetBlock.parentId === null ? undefined : this.Blok.BlockManager.getBlockById(targetBlock.parentId);
 
-    return parent === undefined || parent.tool.isLayout ? null : parent.holder;
+    return parent === undefined || parent.tool.isLayout ? null : parent;
   }
 
   /**
@@ -916,7 +981,7 @@ export class DragController extends Module {
    * end. They are background layers on the holder's ::after, which reaches
    * `--drop-hint-reach` px past the holder's inline start for the container line.
    */
-  private applyHintLines(block: Block, edge: 'top' | 'bottom', depth: number, sourceBlock: Block): void {
+  private applyHintLines(block: Block, edge: 'top' | 'bottom', depth: number, sourceBlock: Block, level: number): void {
     if (this.targetDetector === null) {
       return;
     }
@@ -931,30 +996,39 @@ export class DragController extends Module {
     const start = read(isRtl ? '--drop-indicator-side-right' : '--drop-indicator-side-left') + read('--drop-indicator-depth') * step - overhang;
     const end = read(isRtl ? '--drop-indicator-side-left' : '--drop-indicator-side-right') - overhang;
     const holderRect = block.holder.getBoundingClientRect();
-    // Line starts, in px from the holder's inline start (negative: before it).
-    const starts = Array.from({ length: Math.max(0, depth - minDepth) }, (_, i) => start - (depth - minDepth - i) * step);
-    const containerBox = edge === 'bottom' ? this.lastChildContainerStart(block, holderRect, isRtl) : null;
-    const containerStart = containerBox === null ? null : containerBox - overhang;
+    // Each line: where it starts, in px from the holder's inline start (negative:
+    // before it), and how many levels shallower than the drop line it is. A
+    // shallower line ends further out, 6px per level (Notion's nested block box).
+    const lines = Array.from({ length: Math.max(0, depth - minDepth) }, (_, i) => ({
+      start: start - (depth - minDepth - i) * step,
+      up: depth - minDepth - i,
+    }));
+    const container = edge === 'bottom' ? this.lastChildContainer(block, holderRect, isRtl) : null;
 
-    if (containerStart !== null) {
-      starts.unshift(containerStart);
+    if (container !== null) {
+      lines.unshift({ start: container.start - overhang, up: Math.max(0, level - this.levelOf(container.block)) });
     }
 
-    if (starts.length === 0) {
+    if (lines.length === 0) {
       return;
     }
 
-    const reach = Math.max(0, -Math.min(...starts));
+    const reach = Math.max(0, -Math.min(...lines.map(line => line.start)));
+    // A shallower line can end past the holder's inline end (a toggle child's
+    // holder stops where the child's box does).
+    const endReach = Math.max(0, ...lines.map(({ up }) => up * NEST_END_STEP - end));
     const width = holderRect.width + reach;
-    const layers = starts.map((lineStart) => {
+    const layers = lines.map(({ start: lineStart, up }) => {
       const from = lineStart + reach;
-      const span = Math.max(0, width - end - from);
-      const left = isRtl ? end : from;
+      const lineEnd = end - up * NEST_END_STEP;
+      const span = Math.max(0, width - lineEnd - from);
+      const left = isRtl ? lineEnd + endReach : from;
 
       return `linear-gradient(var(--blok-blue-line-drop) 0 0) ${left}px 0 / ${span}px 100% no-repeat`;
     });
 
     block.holder.style.setProperty('--drop-hint-reach', `${reach}px`);
+    block.holder.style.setProperty('--drop-hint-end-reach', `${endReach}px`);
     block.holder.style.setProperty('--drop-hint-layers', layers.join(', '));
     block.holder.setAttribute('data-drop-indicator-lead', isRtl ? 'right' : '');
   }
@@ -963,10 +1037,12 @@ export class DragController extends Module {
    * Where the container line starts when `block` is the last shown child of a
    * container that wraps it, in px from the block holder's inline start, or null.
    */
-  private lastChildContainerStart(block: Block, holderRect: DOMRect, isRtl: boolean): number | null {
+  private lastChildContainer(block: Block, holderRect: DOMRect, isRtl: boolean): { block: Block; start: number } | null {
     const parent = block.parentId === null ? undefined : this.Blok.BlockManager.getBlockById(block.parentId);
 
-    if (parent === undefined || parent.tool.isLayout || !parent.holder.contains(block.holder)) {
+    // Notion draws this line under a toggle's last child only: under a callout's
+    // or quote's last child it shows the child line alone.
+    if (parent === undefined || !isToggleBlock(parent) || !parent.holder.contains(block.holder)) {
       return null;
     }
 
@@ -981,7 +1057,7 @@ export class DragController extends Module {
     const content = parent.holder.querySelector(`[${DATA_ATTR.elementContent}]`);
     const box = (content instanceof HTMLElement ? content : parent.holder).getBoundingClientRect();
 
-    return isRtl ? holderRect.right - box.right : box.left - holderRect.left;
+    return { block: parent, start: isRtl ? holderRect.right - box.right : box.left - holderRect.left };
   }
 
 
@@ -1032,6 +1108,7 @@ export class DragController extends Module {
     block.holder.style.removeProperty('--drop-indicator-side-bottom');
     block.holder.style.removeProperty('--drop-hint-layers');
     block.holder.style.removeProperty('--drop-hint-reach');
+    block.holder.style.removeProperty('--drop-hint-end-reach');
     block.holder.style.removeProperty('--drop-indicator-step');
     block.holder.removeAttribute('data-drop-indicator-lead');
   }

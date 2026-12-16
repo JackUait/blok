@@ -10054,8 +10054,11 @@
 }
 
 [data-drop-indicator="into"]::before {
-  top: 0;
-  bottom: 0;
+  --_blok-plate-pull-top: inherit;
+  --_blok-plate-pull-bottom: inherit;
+  --_blok-plate-nest: inherit;
+  top: var(--_blok-plate-pull-top);
+  bottom: max(0px, var(--_blok-plate-pull-bottom) - var(--_blok-plate-nest));
   left: calc(var(--drop-indicator-side-left, 0px) - var(--blok-dnd-drop-indicator-overhang));
   right: calc(var(--drop-indicator-side-right, 0px) - var(--blok-dnd-drop-indicator-overhang));
   background-color: var(--blok-blue-fill-selection-overlay);
@@ -10077,7 +10080,7 @@
   z-index: 9;
   height: var(--blok-dnd-drop-indicator-thickness);
   left: calc(-1 * var(--drop-hint-reach, 0px));
-  right: 0;
+  right: calc(-1 * var(--drop-hint-end-reach, 0px));
   background: var(--drop-hint-layers, none);
   animation: blok-drop-fade-in 200ms ease;
 }
@@ -10091,7 +10094,7 @@
 }
 
 [data-drop-indicator-lead="right"]::after {
-  left: 0;
+  left: calc(-1 * var(--drop-hint-end-reach, 0px));
   right: calc(-1 * var(--drop-hint-reach, 0px));
 }
 
@@ -10102,19 +10105,23 @@
 }
 
 [data-drop-indicator="left"]::before {
-  left: calc(var(--drop-indicator-side-left, 0px) - var(--blok-dnd-drop-indicator-side-offset));
-  transform: translateX(-50%);
+  left: calc(var(--drop-indicator-side-left, 0px) - var(--blok-dnd-drop-indicator-side-offset) - var(--blok-dnd-drop-indicator-thickness-vertical) / 2);
 }
 
 [data-drop-indicator="right"]::before {
-  right: calc(var(--drop-indicator-side-right, 0px) - var(--blok-dnd-drop-indicator-side-offset));
-  transform: translateX(50%);
+  right: calc(var(--drop-indicator-side-right, 0px) - var(--blok-dnd-drop-indicator-side-offset) - var(--blok-dnd-drop-indicator-thickness-vertical) / 2);
 }
 
 [data-blok-drop-parent]::after {
+  --_blok-plate-top: inherit;
+  --_blok-plate-bottom: inherit;
+  --_blok-plate-pull-top: inherit;
+  --_blok-plate-pull-bottom: inherit;
+  --_blok-plate-nest: inherit;
+  --_blok-plate-seam: inherit;
   z-index: 9;
-  top: calc(var(--_blok-gap-top, 0px) - var(--blok-dnd-drop-parent-bleed));
-  bottom: calc(var(--_blok-gap-bottom, 0px) - var(--blok-dnd-drop-parent-bleed));
+  top: calc(var(--_blok-plate-top) + var(--_blok-plate-pull-top));
+  bottom: calc(var(--_blok-plate-bottom) + max(0px, var(--_blok-plate-pull-bottom) - var(--_blok-plate-nest)) + var(--_blok-plate-seam) * min(0px, var(--_blok-plate-pull-bottom) - var(--_blok-plate-nest)));
   left: calc(var(--drop-parent-left, 0px) - var(--blok-dnd-drop-parent-bleed));
   right: calc(var(--drop-parent-right, 0px) - var(--blok-dnd-drop-parent-bleed));
   border-radius: var(--blok-radius-selection);

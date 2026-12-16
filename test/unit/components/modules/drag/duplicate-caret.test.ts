@@ -22,8 +22,6 @@ vi.mock(
   () => ({
     animateColumnWidths: vi.fn(),
     captureSiblingTops: vi.fn().mockReturnValue([]),
-    playSiblingShift: vi.fn(),
-    settleDragPreview: vi.fn(),
     finishColumnDropAnimations: vi.fn(),
   })
 );

@@ -50,8 +50,33 @@ export const findNamedDropIntoZone = (element: Element): { zone: HTMLElement; bl
  * Whether a bottom-edge drop on the block nests inside it as its first child:
  * an open toggle, or a block showing its own drop-into zone.
  */
+/** Blocks whose holder wraps parts that are not a container's children. */
+const NOT_CHILD_CONTAINERS = new Set(['table', 'database', 'column_list', 'column']);
+
+/**
+ * The first shown child holder rendered inside a block's own holder, or null.
+ * A container that shows its children this way (an open toggle, a callout, a
+ * quote with children) owns only the part of its holder above that child.
+ */
+export const firstShownNestedChild = (block: Block): HTMLElement | null => {
+  // `tool` is missing on some test stubs.
+  if (block.tool?.isLayout || NOT_CHILD_CONTAINERS.has(block.name) || isCollapsedToggleBlock(block)) {
+    return null;
+  }
+
+  const nested = block.holder.querySelectorAll<HTMLElement>(`[${DATA_ATTR.element}]`);
+
+  return Array.from(nested).find(holder => holder.getBoundingClientRect().height > 0) ?? null;
+};
+
+/**
+ * Whether a bottom-edge drop on the block makes it the first child: an open
+ * toggle, an empty container's drop-into zone, a quote (Notion nests into one
+ * even when it has no children yet), or any container that shows its children
+ * inside its holder (callouts and quotes too).
+ */
 export const takesDropAsFirstChild = (block: Block): boolean =>
-  isOpenToggleBlock(block) || hasOwnDropIntoZone(block);
+  isOpenToggleBlock(block) || hasOwnDropIntoZone(block) || block.name === 'quote' || firstShownNestedChild(block) !== null;
 
 /**
  * Whether every dragged ROOT is a direct child of `parentId`. A dragged

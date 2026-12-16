@@ -872,8 +872,10 @@ export class PageTool implements BlockTool {
     // Never focused, so Blok keeps its keys (undo, Escape, arrows). Tab is
     // Blok's indent; the keyboard opens the page from navigation mode.
     link.tabIndex = -1;
-    // Blocks move by Blok's drag handle, not by a native link drag.
+    // Blocks move by Blok's pointer drag, not a native link drag. As in Notion,
+    // pressing the title and moving drags the block like its handle does.
     link.draggable = false;
+    link.setAttribute(DATA_ATTR.dragSurface, '');
 
     if (this.isNavigable) {
       const href = (() => {

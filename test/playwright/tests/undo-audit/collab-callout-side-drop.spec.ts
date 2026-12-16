@@ -36,7 +36,7 @@ const sideDrop = async (page: Page, sourceId: string, target: Locator): Promise<
   }
   await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2);
   await page.mouse.down();
-  await page.mouse.move(targetBox.x + targetBox.width - 4, targetBox.y + targetBox.height / 2, { steps: 15 });
+  await page.mouse.move(targetBox.x + targetBox.width + 10, targetBox.y + targetBox.height / 2, { steps: 15 });
   await page.mouse.up();
   await page.waitForFunction(() => document.querySelector('[data-blok-testid="drag-preview"]') === null);
 };

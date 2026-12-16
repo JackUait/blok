@@ -40,7 +40,7 @@ const grabLeafHandle = async (page: Page, blockId: string): Promise<Locator> => 
   return handle;
 };
 
-/** Drag `sourceHandle` onto the right edge of `targetId`, stopping at mouseup. */
+/** Drag `sourceHandle` just past the right edge of `targetId` (Notion's side zone), stopping at mouseup. */
 const sideDrop = async (page: Page, sourceHandle: Locator, targetId: string): Promise<void> => {
   const sourceBox = await sourceHandle.boundingBox();
   const targetBox = await page
@@ -54,7 +54,7 @@ const sideDrop = async (page: Page, sourceHandle: Locator, targetId: string): Pr
 
   await page.mouse.move(sourceBox.x + sourceBox.width / 2, sourceBox.y + sourceBox.height / 2);
   await page.mouse.down();
-  await page.mouse.move(targetBox.x + targetBox.width - 4, targetBox.y + targetBox.height / 2, { steps: 15 });
+  await page.mouse.move(targetBox.x + targetBox.width + 20, targetBox.y + targetBox.height / 2, { steps: 15 });
 
   await page.waitForFunction(
     () => document.querySelector('[data-blok-interface=blok]')?.getAttribute('data-blok-dragging') === 'true',
@@ -63,18 +63,6 @@ const sideDrop = async (page: Page, sourceHandle: Locator, targetId: string): Pr
 
   await page.mouse.up();
 };
-
-const visualTops = async (page: Page, ids: string[]): Promise<Record<string, number>> =>
-  await page.evaluate(
-    blockIds =>
-      Object.fromEntries(
-        blockIds.map(id => [
-          id,
-          Math.round(document.querySelector(`[data-blok-id="${id}"]`)?.getBoundingClientRect().top ?? NaN),
-        ])
-      ),
-    ids
-  );
 
 test.beforeAll(async () => {
   await ensureBlokBundleBuilt();
@@ -86,86 +74,30 @@ test.beforeEach(async ({ page }) => {
 
 const BELOW = ['below1', 'below2', 'below3'];
 
-test.describe('column drop — FLIP of the blocks below', () => {
-  test('the FLIP transition starts at each block\'s pre-drop position', async ({ page }) => {
+test.describe('column drop motion follows Notion', () => {
+  test('a new row plays no motion: the blocks below are in place on the first frame', async ({ page }) => {
     await createBlok(page, fixture());
 
-    const before = await visualTops(page, BELOW);
     const handle = await grabLeafHandle(page, 'sub');
-
-    await page.evaluate(blockIds => {
-      const state = window as Window & {
-        blokFlipStarts?: Promise<Record<string, number>>;
-      };
-
-      state.blokFlipStarts = new Promise(resolve => {
-        const observer = new MutationObserver(() => {
-          if (document.querySelector('[data-blok-column-drop-animating]') === null) {
-            return;
-          }
-
-          const starts: Record<string, number> = {};
-
-          for (const id of blockIds) {
-            const element = document.querySelector<HTMLElement>(`[data-blok-id="${id}"]`);
-            const transition = element
-              ?.getAnimations()
-              .find(
-                animation =>
-                  animation instanceof CSSTransition && animation.transitionProperty === 'transform'
-              );
-            const effect = transition?.effect;
-
-            if (!(effect instanceof KeyframeEffect)) {
-              return;
-            }
-
-            const transform = effect.getKeyframes()[0]?.transform;
-
-            if (typeof transform !== 'string') {
-              return;
-            }
-
-            starts[id] = new DOMMatrixReadOnly(transform).m42;
-          }
-
-          observer.disconnect();
-          resolve(starts);
-        });
-
-        observer.observe(document.documentElement, {
-          attributes: true,
-          subtree: true,
-          attributeFilter: ['data-blok-column-drop-animating'],
-        });
-      });
-    }, BELOW);
 
     await sideDrop(page, handle, 'target');
 
-    const startOffsets = await page.evaluate(async () => {
-      const promise = (
-        window as Window & {
-          blokFlipStarts?: Promise<Record<string, number>>;
-        }
-      ).blokFlipStarts;
+    const firstFrame = await page.evaluate(
+      blockIds => new Promise<{ moving: number; animating: boolean }>(resolve => {
+        requestAnimationFrame(() => {
+          const moving = blockIds
+            .map(id => document.querySelector(`[data-blok-id="${id}"]`))
+            .filter(element => element !== null && element.getAnimations().length > 0).length;
 
-      if (!promise) {
-        throw new Error('missing FLIP start capture');
-      }
+          resolve({ moving, animating: document.querySelector('[data-blok-column-drop-animating]') !== null });
+        });
+      }),
+      BELOW
+    );
 
-      return await promise;
-    });
-
-    await expect(page.locator('[data-blok-column-drop-animating]')).toHaveCount(0);
-    const settled = await visualTops(page, BELOW);
-
-    for (const id of BELOW) {
-      expect(
-        Math.abs(settled[id] + startOffsets[id] - before[id]),
-        `${id} starts at its old position`
-      ).toBeLessThanOrEqual(1);
-    }
+    expect(firstFrame.moving).toBe(0);
+    expect(firstFrame.animating).toBe(false);
+    await expect(page.locator('[data-blok-testid="drag-preview"]')).toHaveCount(0);
   });
 
   test('the columns row never grows past its settled height while the widths interpolate', async ({ page }) => {

@@ -116,9 +116,8 @@ describe('DropTargetDetector — the seam between two blocks', () => {
     expect(gutterBlock).toBe(blockA);
   });
 
-  it('still ignores a cursor far below the last block', () => {
-    // The gap tolerance must not turn the whole page into a drop target.
+  it('drops after the last block from anywhere below it, as Notion does', () => {
     expect(detector.findBlockInGutterDropZone(CONTENT_LEFT - 10, 5000)).toBeNull();
-    expect(detector.determineDropTarget(editorBody, 300, 5000, source)).toBeNull();
+    expect(detector.determineDropTarget(editorBody, 300, 5000, source)?.edge).toBe('bottom');
   });
 });

@@ -1,6 +1,6 @@
 /**
  * Threshold in pixels to distinguish between a click and a drag.
- * Should be higher than DragManager's dragThreshold (5px) so that
+ * Should be higher than DragManager's dragThreshold (6px) so that
  * clicks with slight mouse movement still open the menu.
  */
 export const DRAG_THRESHOLD = 10;

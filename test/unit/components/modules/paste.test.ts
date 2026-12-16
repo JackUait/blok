@@ -719,6 +719,46 @@ describe('Paste module', () => {
       expect(blockHolder.getAttribute('data-drop-indicator')).toBe('top');
     });
 
+    it('flips the file-drop line where Notion does: 60% down a short block, the last 25px of a tall one', async () => {
+      const { paste, mocks } = createPaste();
+
+      await paste.prepare();
+      paste.toggleReadOnly(false);
+
+      const holderOf = (height: number): HTMLElement => {
+        const holder = document.createElement('div');
+
+        holder.setAttribute('data-blok-element', '');
+        Object.defineProperty(holder, 'getBoundingClientRect', {
+          value: () => ({ top: 0, bottom: height, height, left: 0, right: 100, width: 100, x: 0, y: 0, toJSON: () => ({}) }),
+        });
+        mocks.holder.appendChild(holder);
+
+        return holder;
+      };
+      const dispatch = (holder: HTMLElement, clientY: number): string | null => {
+        const dataTransfer = new MockDataTransfer({}, { length: 0 } as FileList, ['Files']);
+        const event = new Event('dragover', { bubbles: true, cancelable: true });
+
+        Object.defineProperty(event, 'dataTransfer', { value: dataTransfer });
+        Object.defineProperty(event, 'clientX', { value: 50 });
+        Object.defineProperty(event, 'clientY', { value: clientY });
+        holder.dispatchEvent(event);
+
+        return holder.getAttribute('data-drop-indicator');
+      };
+
+      const short = holderOf(40);
+
+      expect(dispatch(short, 23)).toBe('top');
+      expect(dispatch(short, 25)).toBe('bottom');
+
+      const tall = holderOf(100);
+
+      expect(dispatch(tall, 74)).toBe('top');
+      expect(dispatch(tall, 76)).toBe('bottom');
+    });
+
     it('indents the file-drop indicator by the container\'s own depth, not a nested list\'s', async () => {
       const { paste, mocks } = createPaste();
 

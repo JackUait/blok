@@ -14,7 +14,7 @@ import { expect, gotoTestPage, test } from '../helpers/shared-page';
  * - a side (column) bar 4px wide, its outer edge 8px out of the block box
  *   (Notion's `inset-inline-end: -8px; width: 4px`, centre 12px out of the
  *   content box), as tall as the block's holder: Notion's `top: 0; bottom: 0`;
- * - a drop inside a container tints the container 6px past its box,
+ * - a drop inside a container gives it a halo 2px inside its box,
  *   rgba(35, 131, 226, 0.07), side drops included. Root drops tint nothing.
  * - inside a container, a side bar keeps clear of the container's border and
  *   of its icon.
@@ -25,7 +25,8 @@ import { expect, gotoTestPage, test } from '../helpers/shared-page';
 
 const SETTINGS_BUTTON = '[data-blok-interface=blok] [data-blok-testid="settings-toggler"]';
 const LINE_BG = 'rgba(35, 131, 226, 0.43)';
-const TINT_BG = 'rgba(35, 131, 226, 0.07)';
+// --blok-blue-fill-hover-overlay: Notion's #0079e413.
+const TINT_BG = 'rgba(0, 121, 228, 0.075)';
 const INTO_BG = 'rgba(35, 131, 226, 0.14)';
 const PAGE_BG = 'rgb(255, 255, 255)';
 
@@ -165,6 +166,39 @@ test.describe('drop line look', () => {
     await createBlok(page);
   });
 
+  test('a file dragged over a block draws the same block-box line, at Notion\'s split', async ({ page }) => {
+    const target = await contentBox(page, 'p3');
+    const dragOver = async (clientY: number): Promise<void> => {
+      await page.locator('[data-blok-id="p3"] [data-blok-element-content]').evaluate((element, y) => {
+        const dataTransfer = new DataTransfer();
+
+        dataTransfer.items.add(new File(['x'], 'note.txt', { type: 'text/plain' }));
+
+        const event = new DragEvent('dragover', { bubbles: true, cancelable: true, clientX: element.getBoundingClientRect().left + 40, clientY: y });
+
+        Object.defineProperty(event, 'dataTransfer', { value: dataTransfer });
+        element.dispatchEvent(event);
+      }, clientY);
+    };
+
+    await dragOver(target.y + target.height - 3);
+    await expect(page.locator('[data-blok-id="p3"]')).toHaveAttribute('data-drop-indicator', 'bottom');
+
+    // Read the line from its computed left and width, against the holder.
+    const line = await page.locator('[data-blok-id="p3"]').evaluate((el) => {
+      const before = getComputedStyle(el, '::before');
+      const left = el.getBoundingClientRect().left + parseFloat(before.left);
+
+      return { left, right: left + parseFloat(before.width) };
+    });
+
+    expect(line.left).toBeCloseTo(target.x - 6, 1);
+    expect(line.right).toBeCloseTo(target.x + target.width + 6, 1);
+
+    await dragOver(target.y + target.height * 0.5);
+    await expect(page.locator('[data-blok-id="p3"]')).toHaveAttribute('data-drop-indicator', 'top');
+  });
+
   test('a root drop line is a 4px square rule as wide as the block box, 6px past the content box', async ({ page }) => {
     const target = await contentBox(page, 'p3');
 
@@ -255,7 +289,8 @@ test.describe('drop line look', () => {
     }
 
     await startDrag(page);
-    await page.mouse.move(target.x + 4, target.y + target.height / 2, { steps: 15 });
+    // Notion's side zone lies outside the block: more than 30px left of it.
+    await page.mouse.move(target.x - 40, target.y + target.height / 2, { steps: 15 });
     await expect(page.locator('[data-blok-id="p3"]')).toHaveAttribute('data-drop-indicator', 'left');
 
     const bar = await pseudoBox(page, '[data-blok-id="p3"]', '::before');
@@ -270,7 +305,7 @@ test.describe('drop line look', () => {
     await page.mouse.up();
   });
 
-  test('a drop inside a callout tints the callout 6px past its box', async ({ page }) => {
+  test('a drop inside a callout gives it a halo 2px inside its block box', async ({ page }) => {
     const inner = await contentBox(page, 'inner');
     const callout = await contentBox(page, 'c');
 
@@ -281,10 +316,11 @@ test.describe('drop line look', () => {
 
     const tint = await pseudoBox(page, '[data-blok-id="c"]', '::after');
 
-    expect(tint.left).toBeCloseTo(callout.x - 6, 1);
-    expect(tint.right).toBeCloseTo(callout.x + callout.width + 6, 1);
-    expect(tint.top).toBeCloseTo(callout.y - 6, 1);
-    expect(tint.bottom).toBeCloseTo(callout.y + callout.height + 6, 1);
+    // 2px inside the block box, which is 6px out of the content box.
+    expect(tint.left).toBeCloseTo(callout.x - 4, 1);
+    expect(tint.right).toBeCloseTo(callout.x + callout.width + 4, 1);
+    expect(tint.top).toBeCloseTo(callout.y - 4, 1);
+    expect(tint.bottom).toBeCloseTo(callout.y + callout.height + 4, 1);
     expect(tint.background).toBe(TINT_BG);
 
     // Leaving the callout fades the tint out, then drops the mark.
@@ -301,31 +337,22 @@ test.describe('drop line look', () => {
     const inner = await contentBox(page, 'inner');
 
     await startDrag(page);
-    await page.mouse.move(inner.x + 4, inner.y + inner.height / 2, { steps: 15 });
-    await expect(page.locator('[data-blok-id="inner"]')).toHaveAttribute('data-drop-indicator', 'left');
+    // Just past the child's right edge, still inside the callout.
+    await page.mouse.move(inner.x + inner.width + 8, inner.y + inner.height / 2, { steps: 15 });
+    await expect(page.locator('[data-blok-id="inner"]')).toHaveAttribute('data-drop-indicator', 'right');
     await expect(page.locator('[data-blok-id="c"]')).toHaveAttribute('data-blok-drop-parent', '');
 
     await page.mouse.up();
   });
 
-  test('a left side bar inside a callout sits between the emoji and the text', async ({ page }) => {
+  test('no side bar left of a block inside a callout, so none lands on the icon', async ({ page }) => {
     const inner = await contentBox(page, 'inner');
-    const emoji = await page.locator('[data-blok-id="c"]').getByRole('button').first().boundingBox();
-
-    if (!emoji) {
-      throw new Error('missing emoji box');
-    }
 
     await startDrag(page);
-    await page.mouse.move(inner.x + 4, inner.y + inner.height / 2, { steps: 15 });
-    await expect(page.locator('[data-blok-id="inner"]')).toHaveAttribute('data-drop-indicator', 'left');
+    await page.mouse.move(inner.x - 4, inner.y + inner.height / 2, { steps: 15 });
+    await page.mouse.move(inner.x - 3, inner.y + inner.height / 2, { steps: 2 });
 
-    const bar = await pseudoBox(page, '[data-blok-id="inner"]', '::before');
-
-    expect(bar.right - bar.left).toBeCloseTo(4, 1);
-    expect(bar.left).toBeGreaterThanOrEqual(emoji.x + emoji.width - 0.5);
-    expect(bar.right).toBeLessThanOrEqual(inner.x + 0.5);
-    expect((bar.left + bar.right) / 2).toBeCloseTo((emoji.x + emoji.width + inner.x) / 2, 1);
+    await expect(page.locator('[data-blok-id="inner"][data-drop-indicator="left"]')).toHaveCount(0);
 
     await page.mouse.up();
   });
@@ -337,7 +364,7 @@ test.describe('drop line look', () => {
     const calloutRight = callout.x + callout.width;
 
     await startDrag(page);
-    await page.mouse.move(innerRight - 4, inner.y + inner.height / 2, { steps: 15 });
+    await page.mouse.move(innerRight + 8, inner.y + inner.height / 2, { steps: 15 });
     await expect(page.locator('[data-blok-id="inner"]')).toHaveAttribute('data-drop-indicator', 'right');
 
     const bar = await pseudoBox(page, '[data-blok-id="inner"]', '::before');
@@ -372,7 +399,8 @@ test.describe('drop line look', () => {
   ] as const) {
     test(`no new column beside ${name} (${side})`, async ({ page }) => {
       const target = await contentBox(page, id);
-      const x = side === 'left' ? target.x + 4 : target.x + target.width - 4;
+      // Notion's side zones: more than 30px left of the block, or past its right edge.
+      const x = side === 'left' ? target.x - 40 : target.x + target.width + 20;
 
       await startDrag(page);
       await page.mouse.move(x, target.y + target.height / 2, { steps: 15 });

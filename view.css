@@ -593,7 +593,7 @@
   --blok-dnd-drop-indicator-thickness-vertical: 4px;
   --blok-dnd-drop-indicator-overhang: 6px;
   --blok-dnd-drop-indicator-side-offset: 12px;
-  --blok-dnd-drop-parent-bleed: 6px;
+  --blok-dnd-drop-parent-bleed: 4px;
   --blok-border-width-hairline: 1px;
   --blok-border-width-2: 2px;
   --blok-radius-pill: var(--blok-radius-full);
@@ -1365,6 +1365,13 @@
   text-decoration-color: currentColor;
   @supports (color: color-mix(in lab, red, red)) {
     text-decoration-color: color-mix(in srgb, currentColor 50%, transparent);
+  }
+}
+[data-list-style="checklist"] [data-checked="true"]::before {
+  text-decoration-line: line-through;
+  text-decoration-color: var(--blok-text);
+  @supports (color: color-mix(in lab, red, red)) {
+    text-decoration-color: color-mix(in srgb, var(--blok-text) 50%, transparent);
   }
 }
 [data-list-style="checklist"] {

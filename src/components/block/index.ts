@@ -26,7 +26,7 @@ import { syncAnnotationFocus } from '../utils/annotation-focus';
 import { isSameBlockData } from '../utils/blocks';
 import { joinTouchingMarks } from '../utils/mark-joins';
 import { EventsDispatcher } from '../utils/events';
-import { hasContentMatching, isContentEmpty } from '../utils/own-element';
+import { findAllOwn, hasContentMatching, isContentEmpty } from '../utils/own-element';
 
 import { BlockAPI } from './api';
 import { DataPersistenceManager, NOT_SYNC } from './data-persistence-manager';
@@ -548,7 +548,10 @@ export class Block extends EventsDispatcher<BlockEvents> {
     this.cleanupDraggable();
 
     /** Set up drag handling via DragManager (pointer-based, not native HTML5 drag) */
-    this.draggableCleanup = dragManager.setupDragHandle(dragHandle, this);
+    const surfaces = findAllOwn(this.holder, `[${DATA_ATTR.dragSurface}]`).filter((element): element is HTMLElement => element instanceof HTMLElement);
+    const cleanups = [dragHandle, ...surfaces].map(handle => dragManager.setupDragHandle(handle, this));
+
+    this.draggableCleanup = (): void => cleanups.forEach(cleanup => cleanup());
   }
 
   /**

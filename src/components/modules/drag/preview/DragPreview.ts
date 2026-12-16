@@ -246,18 +246,7 @@ export class DragPreview {
     return this.element !== null;
   }
 
-  /**
-   * Hand the element over to a caller-driven animation (e.g. the column-drop
-   * ghost settle) and forget it, so a later destroy() won't remove it mid-flight.
-   * @returns The preview element, or null when none exists
-   */
-  release(): HTMLElement | null {
-    const element = this.element;
 
-    this.element = null;
-
-    return element;
-  }
 
   /**
    * Remove the preview element from DOM and clean up

@@ -283,6 +283,13 @@ export class UndoHistory {
   private moveRedoStack: MoveHistoryEntry[] = [];
 
   /**
+   * Per move group, the blocks the user's own move left out of sight (dropped
+   * onto a closed toggle). Redo puts them back out of sight: it does not
+   * reveal what the user hid on purpose.
+   */
+  private landedHidden = new WeakMap<MoveHistoryEntry, ReadonlySet<string>>();
+
+  /**
    * Where each recorded move left its block, and which blocks existed, the
    * last time the move was written or replayed. Keyed by the entry itself so
    * no shared type has to carry it. Read by {@link groupWasDisplacedSince};
@@ -2477,8 +2484,10 @@ export class UndoHistory {
       for (const move of lastMoveGroup) {
         this.placementCallback(move.blockId, move.to, 'move-redo');
       }
-      this.replayedBlocks = new Set(lastMoveGroup.map((move) => move.blockId));
-      this.replayCarriers = this.replayedBlocks;
+      const landedHidden = this.landedHidden.get(lastMoveGroup);
+
+      this.replayCarriers = new Set(lastMoveGroup.map((move) => move.blockId));
+      this.replayedBlocks = new Set([...this.replayCarriers].filter(id => landedHidden?.has(id) !== true));
 
       this.stampReplayAnchor(lastMoveGroup);
 
@@ -3853,7 +3862,32 @@ export class UndoHistory {
     // Record caret positions for this move entry (single moves only)
     // Grouped moves handle caret tracking via startMoveGroup/endMoveGroup
     if (!skipCaretCapture) {
+      this.noteLandedHidden(entry);
       this.finalizeCaretEntry();
+    }
+  }
+
+  /**
+   * Remember which moved blocks now sit inside a closed container.
+   * @param entry - the move group just recorded
+   */
+  private noteLandedHidden(entry: MoveHistoryEntry): void {
+    const BlockManager = this.blok?.BlockManager;
+
+    if (BlockManager === undefined) {
+      return;
+    }
+
+    const hidden = entry
+      .map(move => move.blockId)
+      .filter((id) => {
+        const block = BlockManager.getBlockById(id);
+
+        return block !== undefined && hiddenAncestors(block, parentId => BlockManager.getBlockById(parentId)).length > 0;
+      });
+
+    if (hidden.length > 0) {
+      this.landedHidden.set(entry, new Set(hidden));
     }
   }
 
@@ -3891,6 +3925,7 @@ export class UndoHistory {
     if (this.pendingMoveGroup !== null && this.pendingMoveGroup.length > 0) {
       // Record moves without auto-caret capture (we handle it here)
       this.recordMoveForUndo(this.pendingMoveGroup, true);
+      this.noteLandedHidden(this.pendingMoveGroup);
       this.finalizeCaretEntry();
     }
     this.pendingMoveGroup = null;

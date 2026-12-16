@@ -210,24 +210,25 @@ describe('DropTargetDetector — geometry and guards', () => {
       expect(result.block).toBe(row);
     });
 
-    it('leaves the empty space above the first block a non-target', () => {
+    it('keeps the first block 125px above it, and no further', () => {
       const { a, b, c } = stack();
       const detector = detectorFor([a, b, c]);
 
-      const result = detector.findDropTargetBlock(bareElement(), 370, 150);
+      expect(detector.findDropTargetBlock(bareElement(), 370, 75).block).toBe(a);
+
+      const result = detector.findDropTargetBlock(bareElement(), 370, 74);
 
       expect(result.block).toBeUndefined();
       expect(result.holder).toBeNull();
     });
 
-    it('leaves the empty space below the last block a non-target', () => {
+    it('keeps the last block anywhere below it, as Notion does', () => {
       const { a, b, c } = stack();
       const detector = detectorFor([a, b, c]);
 
-      const result = detector.findDropTargetBlock(bareElement(), 370, 500);
+      const result = detector.findDropTargetBlock(bareElement(), 370, 900);
 
-      expect(result.block).toBeUndefined();
-      expect(result.holder).toBeNull();
+      expect(result.block).toBe(c);
     });
 
     it('leaves a seam point left of every holder a non-target', () => {
@@ -240,14 +241,13 @@ describe('DropTargetDetector — geometry and guards', () => {
       expect(result.holder).toBeNull();
     });
 
-    it('leaves a seam point right of every holder a non-target', () => {
+    it('resolves a seam point in the right margin to the nearer block', () => {
       const { a, b, c } = stack();
       const detector = detectorFor([a, b, c]);
 
       const result = detector.findDropTargetBlock(bareElement(), 700, 264);
 
-      expect(result.block).toBeUndefined();
-      expect(result.holder).toBeNull();
+      expect(result.block).toBe(a);
     });
 
     it('counts a seam point exactly on the left holder edge', () => {
@@ -270,7 +270,7 @@ describe('DropTargetDetector — geometry and guards', () => {
   });
 
   describe('left drop zone', () => {
-    // Content edge at 120, DRAG_CONFIG.leftDropZone is 50 → the zone is x 70..120.
+    // Content edge at 120; the zone reaches DRAG_CONFIG.sideReach (200) out, to x -80.
     const CONTENT_LEFT = 120;
 
     const stack = (): { a: Block; b: Block; c: Block } => ({
@@ -291,13 +291,13 @@ describe('DropTargetDetector — geometry and guards', () => {
     it('accepts a cursor exactly one drop-zone width out', () => {
       const { a, b, c } = stack();
 
-      expect(detectorFor([a, b, c]).findBlockInGutterDropZone(70, 230)).toBe(a);
+      expect(detectorFor([a, b, c]).findBlockInGutterDropZone(-86, 230)).toBe(a);
     });
 
     it('rejects a cursor one pixel beyond the drop zone', () => {
       const { a, b, c } = stack();
 
-      expect(detectorFor([a, b, c]).findBlockInGutterDropZone(69, 230)).toBeNull();
+      expect(detectorFor([a, b, c]).findBlockInGutterDropZone(-87, 230)).toBeNull();
     });
 
     it('rejects a cursor right of the content edge', () => {
@@ -451,7 +451,7 @@ describe('DropTargetDetector — drop target resolution', () => {
     // selection is already handled by the identity check above it.
     detector.setSourceBlocks([mid]);
 
-    const result = detector.determineDropTarget(mid.holder, 370, 290, src);
+    const result = detector.determineDropTarget(mid.holder, 370, 300, src);
 
     expect(result?.block).toBe(mid);
     expect(result?.edge).toBe('bottom');
@@ -481,7 +481,7 @@ describe('DropTargetDetector — drop target resolution', () => {
 
     detector.setSourceBlocks([src]);
 
-    const result = detector.determineDropTarget(mid.holder, 370, 290, src);
+    const result = detector.determineDropTarget(mid.holder, 370, 300, src);
 
     expect(result?.block).toBe(mid);
     expect(result?.edge).toBe('bottom');
@@ -504,37 +504,28 @@ describe('DropTargetDetector — drop target resolution', () => {
       return { head, table, inner, src, cell };
     };
 
-    it('redirects to the table top edge above the table mid-line', () => {
+    it('over a cell, gives a side bar beside the table, flipping at its middle (Notion)', () => {
       const { head, table, inner, src } = tableFixture();
       const detector = detectorFor([head, table, inner, src]);
 
       detector.setSourceBlocks([src]);
 
-      const result = detector.determineDropTarget(inner.holder, 370, 350, src);
+      const left = detector.determineDropTarget(inner.holder, 300, 350, src);
 
-      expect(result?.block).toBe(table);
-      expect(result?.edge).toBe('top');
-      expect(result?.parentId).toBeNull();
+      expect(left?.block).toBe(table);
+      expect(left?.edge).toBe('left');
+      expect(left?.parentId).toBeNull();
+      expect(detector.determineDropTarget(inner.holder, 450, 450, src)?.edge).toBe('right');
+      expect(detector.determineDropTarget(inner.holder, 370, 350, src)?.edge).toBe('right');
     });
 
-    it('redirects to the table bottom edge below the table mid-line', () => {
+    it('falls back to the table top or bottom when columns are off', () => {
       const { head, table, inner, src } = tableFixture();
-      const detector = detectorFor([head, table, inner, src]);
+      const detector = new DropTargetDetector(makeUI(CONTENT_LEFT), makeBlockManager([head, table, inner, src]), { isColumnsEnabled: () => false });
 
       detector.setSourceBlocks([src]);
 
-      const result = detector.determineDropTarget(inner.holder, 370, 450, src);
-
-      expect(result?.block).toBe(table);
-      expect(result?.edge).toBe('bottom');
-    });
-
-    it('treats the exact table mid-line as the bottom edge', () => {
-      const { head, table, inner, src } = tableFixture();
-      const detector = detectorFor([head, table, inner, src]);
-
-      detector.setSourceBlocks([src]);
-
+      expect(detector.determineDropTarget(inner.holder, 370, 350, src)?.edge).toBe('top');
       expect(detector.determineDropTarget(inner.holder, 370, 400, src)?.edge).toBe('bottom');
     });
 
@@ -696,9 +687,9 @@ describe('DropTargetDetector — side drops', () => {
   describe('standalone block', () => {
     /**
      * Holder spans the editor row (120..620) while the content box is the
-     * narrow 400..520 — the two must not be interchangeable. Content height 100
-     * gives a central band of 320..380; content width 120 puts the side-zone
-     * floor (48) above the ratio (30), so the zones are x <= 448 and x >= 472.
+     * narrow 400..520 — the two must not be interchangeable. Notion's side
+     * zones lie outside the content box: left for x < 370 (30px out) down to
+     * 200, right for x > 520 up to 720, over the full height 300..400.
      */
     const solo = (parentId: string | null = null): { head: Block; block: Block; src: Block } => ({
       head: makeBlock({ id: 'head', rect: { top: 200, bottom: 260, left: CONTENT_LEFT, right: 620 } }),
@@ -716,47 +707,51 @@ describe('DropTargetDetector — side drops', () => {
 
       Object.defineProperty(window, 'innerWidth', { value: 651, writable: true, configurable: true });
 
-      const result = detectorFor([head, block, src]).determineDropTarget(block.holder, 430, 350, src);
+      const result = detectorFor([head, block, src]).determineDropTarget(block.holder, 360, 350, src);
 
       expect(result?.edge).toBe('left');
     });
 
-    it('side-drops on the exact top edge of the central band', () => {
+    it('side-drops on the exact top and bottom edges of the block', () => {
       const { head, block, src } = solo();
+      const detector = detectorFor([head, block, src]);
 
-      expect(detectorFor([head, block, src]).determineDropTarget(block.holder, 430, 320, src)?.edge).toBe('left');
+      expect(detector.determineDropTarget(block.holder, 360, 300, src)?.edge).toBe('left');
+      expect(detector.determineDropTarget(block.holder, 360, 400, src)?.edge).toBe('left');
     });
 
-    it('side-drops on the exact bottom edge of the central band', () => {
+    it('reorders inside the content box, even near its edges', () => {
       const { head, block, src } = solo();
-
-      expect(detectorFor([head, block, src]).determineDropTarget(block.holder, 430, 380, src)?.edge).toBe('left');
-    });
-
-    it('reorders instead of side-dropping below the central band', () => {
-      const { head, block, src } = solo();
-      const result = detectorFor([head, block, src]).determineDropTarget(block.holder, 430, 400, src);
+      const result = detectorFor([head, block, src]).determineDropTarget(block.holder, 430, 390, src);
 
       expect(result?.block).toBe(block);
       expect(result?.edge).toBe('bottom');
     });
 
-    it('side-drops on the exact inner boundary of the left zone', () => {
+    it('starts the left zone just past 30px out of the block box', () => {
       const { head, block, src } = solo();
+      const detector = detectorFor([head, block, src]);
 
-      expect(detectorFor([head, block, src]).determineDropTarget(block.holder, 448, 350, src)?.edge).toBe('left');
+      expect(detector.determineDropTarget(block.holder, 363, 350, src)?.edge).toBe('left');
+      expect(detector.determineDropTarget(block.holder, 364, 350, src)?.edge).not.toBe('left');
+      expect(detector.determineDropTarget(block.holder, 194, 350, src)?.edge).toBe('left');
+      expect(detector.determineDropTarget(block.holder, 193, 350, src)?.edge).not.toBe('left');
     });
 
-    it('side-drops on the exact inner boundary of the right zone', () => {
+    it('starts the right zone just past the block box right edge', () => {
       const { head, block, src } = solo();
+      const detector = detectorFor([head, block, src]);
 
-      expect(detectorFor([head, block, src]).determineDropTarget(block.holder, 472, 350, src)?.edge).toBe('right');
+      expect(detector.determineDropTarget(block.holder, 527, 350, src)?.edge).toBe('right');
+      expect(detector.determineDropTarget(block.holder, 526, 350, src)?.edge).not.toBe('right');
+      expect(detector.determineDropTarget(block.holder, 726, 350, src)?.edge).toBe('right');
+      expect(detector.determineDropTarget(block.holder, 727, 350, src)?.edge).not.toBe('right');
     });
 
     it('reports no enclosing column when the ancestor chain holds none', () => {
       const { head, block, src } = solo('wrap');
       const wrap = makeBlock({ id: 'wrap', name: 'toggle' });
-      const result = detectorFor([head, wrap, block, src]).determineDropTarget(block.holder, 430, 350, src);
+      const result = detectorFor([head, wrap, block, src]).determineDropTarget(block.holder, 360, 350, src);
 
       expect(result?.edge).toBe('left');
       expect(result?.parentId).toBeNull();
@@ -764,7 +759,7 @@ describe('DropTargetDetector — side drops', () => {
 
     it('reports no enclosing column when the parent id resolves to nothing', () => {
       const { head, block, src } = solo('missing');
-      const result = detectorFor([head, block, src]).determineDropTarget(block.holder, 430, 350, src);
+      const result = detectorFor([head, block, src]).determineDropTarget(block.holder, 360, 350, src);
 
       expect(result?.edge).toBe('left');
       expect(result?.parentId).toBeNull();
@@ -842,20 +837,20 @@ describe('DropTargetDetector — side drops', () => {
     const blocksOf = (fixture: ColumnsFixture): Block[] =>
       [fixture.head, fixture.list, fixture.colA, fixture.first, fixture.colB, fixture.last, fixture.src];
 
-    it('side-drops on the row outer left edge at the top of the central band', () => {
+    it('side-drops left of the first column at its top edge', () => {
       const fixture = columns();
-      const result = detectorFor(blocksOf(fixture)).determineDropTarget(fixture.first.holder, 430, 320, fixture.src);
+      const result = detectorFor(blocksOf(fixture)).determineDropTarget(fixture.first.holder, 360, 300, fixture.src);
 
       expect(result?.block).toBe(fixture.first);
       expect(result?.edge).toBe('left');
       expect(result?.parentId).toBe('colA');
     });
 
-    it('side-drops on the row outer left edge at the bottom of the central band', () => {
+    it('side-drops left of the first column at its bottom edge', () => {
       const fixture = columns();
 
       expect(
-        detectorFor(blocksOf(fixture)).determineDropTarget(fixture.first.holder, 430, 380, fixture.src)?.edge
+        detectorFor(blocksOf(fixture)).determineDropTarget(fixture.first.holder, 360, 400, fixture.src)?.edge
       ).toBe('left');
     });
 
@@ -875,26 +870,18 @@ describe('DropTargetDetector — side drops', () => {
       expect(result?.edge).toBe('bottom');
     });
 
-    it('keeps the side zone at its pixel floor on a narrow column', () => {
+    it('starts the first column left zone just past 30px out', () => {
       const fixture = columns();
 
-      // 440 is inside the 48px floor but outside the 25%-of-120 ratio zone.
-      expect(
-        detectorFor(blocksOf(fixture)).determineDropTarget(fixture.first.holder, 440, 350, fixture.src)?.edge
-      ).toBe('left');
+      const detector = detectorFor(blocksOf(fixture));
+
+      expect(detector.determineDropTarget(fixture.first.holder, 363, 350, fixture.src)?.edge).toBe('left');
+      expect(detector.determineDropTarget(fixture.first.holder, 364, 350, fixture.src)?.edge).not.toBe('left');
     });
 
-    it('side-drops on the exact inner boundary of the column left zone', () => {
+    it('starts the last column right zone just past its right edge', () => {
       const fixture = columns();
-
-      expect(
-        detectorFor(blocksOf(fixture)).determineDropTarget(fixture.first.holder, 448, 350, fixture.src)?.edge
-      ).toBe('left');
-    });
-
-    it('side-drops on the exact inner boundary of the last column right zone', () => {
-      const fixture = columns();
-      const result = detectorFor(blocksOf(fixture)).determineDropTarget(fixture.last.holder, 672, 350, fixture.src);
+      const result = detectorFor(blocksOf(fixture)).determineDropTarget(fixture.last.holder, 727, 350, fixture.src);
 
       expect(result?.block).toBe(fixture.last);
       expect(result?.edge).toBe('right');
@@ -1009,50 +996,42 @@ describe('DropTargetDetector — column layouts', () => {
       fixture.src,
     ];
 
-    it('prepends a column from the left margin at the top of the central band', () => {
+    it('prepends a column from the left margin at the top edge', () => {
       const fixture = outer();
-      const result = detectorFor(blocksOf(fixture)).determineDropTarget(fixture.list.holder, 430, 320, fixture.src);
+      const result = detectorFor(blocksOf(fixture)).determineDropTarget(fixture.list.holder, 360, 300, fixture.src);
 
       expect(result?.block).toBe(fixture.firstChild);
       expect(result?.edge).toBe('left');
       expect(result?.parentId).toBe('colA');
     });
 
-    it('prepends a column from the left margin at the bottom of the central band', () => {
+    it('prepends a column from the left margin at the bottom edge', () => {
       const fixture = outer();
 
       expect(
-        detectorFor(blocksOf(fixture)).determineDropTarget(fixture.list.holder, 430, 380, fixture.src)?.edge
+        detectorFor(blocksOf(fixture)).determineDropTarget(fixture.list.holder, 360, 400, fixture.src)?.edge
       ).toBe('left');
     });
 
     it('reorders the whole list below the central band', () => {
       const fixture = outer();
-      const result = detectorFor(blocksOf(fixture)).determineDropTarget(fixture.list.holder, 430, 400, fixture.src);
+      const result = detectorFor(blocksOf(fixture)).determineDropTarget(fixture.list.holder, 430, 440, fixture.src);
 
       expect(result?.block).toBe(fixture.list);
       expect(result?.edge).toBe('bottom');
-    });
-
-    it('keeps the list side zone at its pixel floor', () => {
-      const fixture = outer();
-
-      expect(
-        detectorFor(blocksOf(fixture)).determineDropTarget(fixture.list.holder, 440, 350, fixture.src)?.edge
-      ).toBe('left');
     });
 
     it('prepends on the exact inner boundary of the left margin zone', () => {
       const fixture = outer();
 
       expect(
-        detectorFor(blocksOf(fixture)).determineDropTarget(fixture.list.holder, 448, 350, fixture.src)?.edge
+        detectorFor(blocksOf(fixture)).determineDropTarget(fixture.list.holder, 363, 350, fixture.src)?.edge
       ).toBe('left');
     });
 
     it('appends a column from the right margin on its exact inner boundary', () => {
       const fixture = outer();
-      const result = detectorFor(blocksOf(fixture)).determineDropTarget(fixture.list.holder, 472, 350, fixture.src);
+      const result = detectorFor(blocksOf(fixture)).determineDropTarget(fixture.list.holder, 527, 350, fixture.src);
 
       expect(result?.block).toBe(fixture.lastChild);
       expect(result?.edge).toBe('right');
@@ -1132,9 +1111,12 @@ describe('DropTargetDetector — column layouts', () => {
       expect(result?.edge).toBe('bottom');
     });
 
-    it('drops below the whole column_list from the dead space under the column', () => {
+    it('drops below the whole column_list only from below the column', () => {
       const fixture = below();
-      const result = detectorFor(blocksOf(fixture)).determineDropTarget(fixture.emptyZone, 460, 400, fixture.src);
+      // Level with the short column it extends the column, as in Notion.
+      expect(detectorFor(blocksOf(fixture)).determineDropTarget(fixture.emptyZone, 460, 400, fixture.src)?.block).toBe(fixture.child);
+
+      const result = detectorFor(blocksOf(fixture)).determineDropTarget(fixture.emptyZone, 460, 470, fixture.src);
 
       expect(result?.block).toBe(fixture.list);
       expect(result?.edge).toBe('bottom');
@@ -1310,7 +1292,7 @@ describe('DropTargetDetector — column layouts', () => {
 
     it('falls through when the element after the separator owns no block', () => {
       const fixture = gutter({ rightSibling: 'ghost' });
-      const result = detectorFor(blocksOf(fixture)).determineDropTarget(fixture.resizer, 440, 400, fixture.src);
+      const result = detectorFor(blocksOf(fixture)).determineDropTarget(fixture.resizer, 440, 440, fixture.src);
 
       expect(result?.block).toBe(fixture.list);
       expect(result?.edge).toBe('bottom');
@@ -1318,7 +1300,7 @@ describe('DropTargetDetector — column layouts', () => {
 
     it('falls through when no column follows the separator at all', () => {
       const fixture = gutter({ rightSibling: 'none' });
-      const result = detectorFor(blocksOf(fixture)).determineDropTarget(fixture.resizer, 440, 400, fixture.src);
+      const result = detectorFor(blocksOf(fixture)).determineDropTarget(fixture.resizer, 440, 440, fixture.src);
 
       expect(result?.block).toBe(fixture.list);
       expect(result?.edge).toBe('bottom');
@@ -1326,7 +1308,7 @@ describe('DropTargetDetector — column layouts', () => {
 
     it('falls through when the right column holds no block holder', () => {
       const fixture = gutter({ rightSibling: 'empty-column', rightChildParentId: null });
-      const result = detectorFor(blocksOf(fixture)).determineDropTarget(fixture.resizer, 440, 400, fixture.src);
+      const result = detectorFor(blocksOf(fixture)).determineDropTarget(fixture.resizer, 440, 440, fixture.src);
 
       expect(result?.block).toBe(fixture.list);
       expect(result?.edge).toBe('bottom');

@@ -1591,11 +1591,11 @@ test.describe('drag and drop', () => {
 
       await expect(settingsButton).toBeVisible();
 
-      // Drop on the lower half of "Deep A1" — the end of the nested sub-list.
+      // Drop on the lower part of "Deep A1" (past the 60% split) — the end of the nested sub-list.
       // Its last 10px lie under "Second", the dragged block.
       const targetBlock = page.getByTestId('block-wrapper').filter({ hasText: 'Deep A1' });
 
-      await performDragDrop(page, settingsButton, targetBlock, 'bottom', undefined, 0.6);
+      await performDragDrop(page, settingsButton, targetBlock, 'bottom', undefined, 0.66);
 
       const savedData = await page.evaluate(() => window.blokInstance?.save());
 
@@ -1641,7 +1641,7 @@ test.describe('drag and drop', () => {
       // Its last 10px lie under "Third", the dragged block.
       const targetBlock = page.getByTestId('block-wrapper').filter({ hasText: 'Second' });
 
-      await performDragDrop(page, settingsButton, targetBlock, 'bottom', undefined, 0.6);
+      await performDragDrop(page, settingsButton, targetBlock, 'bottom', undefined, 0.66);
 
       const savedData = await page.evaluate(() => window.blokInstance?.save());
 
@@ -2730,117 +2730,7 @@ test.describe('drag and drop', () => {
       expect(para?.parent).toBeUndefined();
     });
 
-    test('should auto-expand closed toggle after 500ms hover during drag', async ({ page }) => {
-      await createBlok(page, {
-        data: {
-          blocks: [
-            { id: 'toggle-1', type: 'toggle', data: { text: 'Closed Toggle', isOpen: false } },
-            { id: 'para-1', type: 'paragraph', data: { text: 'Drag me' } },
-          ],
-        },
-      });
-
-      // Toggle is explicitly closed
-      await expect(page.locator('[data-blok-toggle-open="false"]')).toBeVisible();
-
-      // Hover over paragraph to reveal drag handle
-      const paraBlock = page.getByTestId('block-wrapper').filter({ hasText: 'Drag me' });
-      await paraBlock.hover();
-      const settingsButton = page.locator(SETTINGS_BUTTON_SELECTOR);
-      await expect(settingsButton).toBeVisible();
-
-      // Start drag
-      const sourceBox = await getBoundingBox(settingsButton);
-      const toggleBlock = page.getByTestId('block-wrapper').filter({ hasText: 'Closed Toggle' });
-      const targetBox = await getBoundingBox(toggleBlock);
-
-      await page.mouse.move(sourceBox.x + sourceBox.width / 2, sourceBox.y + sourceBox.height / 2);
-      await page.mouse.down();
-
-      // Move over the closed toggle (triggers drag threshold + spring-load timer)
-      await page.mouse.move(targetBox.x + targetBox.width / 2, targetBox.y + targetBox.height / 2, { steps: 15 });
-
-      // Wait for drag state
-      await page.waitForFunction(() => {
-        const wrapper = document.querySelector('[data-blok-interface=blok]');
-        return wrapper?.getAttribute('data-blok-dragging') === 'true';
-      }, { timeout: 2000 });
-
-      // Toggle should now be open (auto-waiting handles the 500ms spring-load delay)
-      await expect(page.locator('[data-blok-toggle-open="true"]')).toBeVisible();
-
-      // Release mouse
-      await page.mouse.up();
-
-      await page.waitForFunction(() => {
-        const wrapper = document.querySelector('[data-blok-interface=blok]');
-        return wrapper?.getAttribute('data-blok-dragging') !== 'true';
-      }, { timeout: 2000 });
-
-      // The drop motion (ghost settle) finishes before assertions run.
-      await page.waitForFunction(
-        () => document.querySelector('[data-blok-testid="drag-preview"]') === null,
-        { timeout: 2000 }
-      );
-    });
-
-    test('should cancel spring-load when moving away before 500ms', async ({ page }) => {
-      await createBlok(page, {
-        data: {
-          blocks: [
-            { id: 'toggle-1', type: 'toggle', data: { text: 'Closed Toggle', isOpen: false } },
-            { id: 'para-1', type: 'paragraph', data: { text: 'Drag me' } },
-          ],
-        },
-      });
-
-      // Toggle is explicitly closed
-      await expect(page.locator('[data-blok-toggle-open="false"]')).toBeVisible();
-
-      // Freeze browser timers so machine load cannot consume the 500ms cancellation window.
-      await page.clock.install();
-      await page.clock.pauseAt(new Date(Date.now() + 1000));
-
-      // Hover over paragraph to reveal drag handle
-      const paraBlock = page.getByTestId('block-wrapper').filter({ hasText: 'Drag me' });
-      await paraBlock.hover();
-      const settingsButton = page.locator(SETTINGS_BUTTON_SELECTOR);
-      await expect(settingsButton).toBeVisible();
-
-      // Start drag
-      const sourceBox = await getBoundingBox(settingsButton);
-      const toggleBlock = page.getByTestId('block-wrapper').filter({ hasText: 'Closed Toggle' });
-      const targetBox = await getBoundingBox(toggleBlock);
-
-      await page.mouse.move(sourceBox.x + sourceBox.width / 2, sourceBox.y + sourceBox.height / 2);
-      await page.mouse.down();
-
-      // Move over the closed toggle
-      await page.mouse.move(targetBox.x + targetBox.width / 2, targetBox.y + targetBox.height / 2, { steps: 15 });
-
-      await expect(page.locator('[data-blok-interface=blok]')).toHaveAttribute('data-blok-dragging', 'true');
-
-      // spring-loading attribute should appear immediately
-      const springLoading = page.locator('[data-blok-spring-loading]');
-
-      await expect(springLoading).toBeVisible();
-
-      // Move away before 500ms — attribute should disappear
-      const paraBox = await getBoundingBox(paraBlock);
-      await page.mouse.move(paraBox.x + paraBox.width / 2, paraBox.y + paraBox.height / 2, { steps: 5 });
-      await expect(springLoading).toHaveCount(0);
-
-      // Advancing past the original deadline proves that the cancelled callback stays dead.
-      await page.clock.fastForward(500);
-      await expect(page.locator('[data-blok-toggle-open="false"]')).toBeVisible();
-
-      await page.clock.resume();
-      await page.mouse.up();
-    });
-
-    test('should nest block inside toggle when dropped after spring-load expands it', async ({ page }) => {
-      test.slow();
-
+    test('never opens a closed toggle during a drag and fills it from its middle, as Notion does', async ({ page }) => {
       await createBlok(page, {
         data: {
           blocks: [
@@ -2850,63 +2740,39 @@ test.describe('drag and drop', () => {
         },
       });
 
-      // Toggle is explicitly closed
       await expect(page.locator('[data-blok-toggle-open="false"]')).toBeVisible();
 
-      // Hover over paragraph to reveal drag handle
       const paraBlock = page.getByTestId('block-wrapper').filter({ hasText: 'Drop me in' });
+
       await paraBlock.hover();
+
       const settingsButton = page.locator(SETTINGS_BUTTON_SELECTOR);
+
       await expect(settingsButton).toBeVisible();
 
-      // Start drag
       const sourceBox = await getBoundingBox(settingsButton);
-      const toggleBlock = page.getByTestId('block-wrapper').filter({ hasText: 'Closed Toggle' });
-      const targetBox = await getBoundingBox(toggleBlock);
+      const toggleHolder = page.locator('[data-blok-id="toggle-1"]');
+      const targetBox = await getBoundingBox(toggleHolder);
 
       await page.mouse.move(sourceBox.x + sourceBox.width / 2, sourceBox.y + sourceBox.height / 2);
       await page.mouse.down();
-
-      // Move to center of toggle to trigger spring-load
       await page.mouse.move(targetBox.x + targetBox.width / 2, targetBox.y + targetBox.height / 2, { steps: 15 });
 
-      await page.waitForFunction(() => {
-        const wrapper = document.querySelector('[data-blok-interface=blok]');
-        return wrapper?.getAttribute('data-blok-dragging') === 'true';
-      }, { timeout: 2000 });
+      await expect(toggleHolder).toHaveAttribute('data-drop-indicator', 'into');
 
-      // Wait for spring-load to fire (500ms delay)
-      await page.waitForFunction(() => {
-        return document.querySelector('[data-blok-toggle-open="true"]') !== null;
-      }, { timeout: 3000 });
+      // Notion has no hover-to-open timer: the toggle stays closed.
+      await expect(page.locator('[data-blok-toggle-open="false"]')).toBeVisible();
+      await expect(page.locator('[data-blok-spring-loading]')).toHaveCount(0);
 
-      // Toggle should be open now
-      const openToggle = page.locator('[data-blok-toggle-open="true"]');
-      await expect(openToggle).toBeVisible();
-
-      // Move to bottom edge of the now-open toggle inner element to nest the block
-      const openToggleBox = await getBoundingBox(openToggle);
-      await page.mouse.move(openToggleBox.x + openToggleBox.width / 2, openToggleBox.y + openToggleBox.height - 2, { steps: 5 });
       await page.mouse.up();
 
-      await page.waitForFunction(() => {
-        const wrapper = document.querySelector('[data-blok-interface=blok]');
-        return wrapper?.getAttribute('data-blok-dragging') !== 'true';
-      }, { timeout: 2000 });
-
-      // The drop motion (ghost settle) finishes before assertions run.
-      await page.waitForFunction(
-        () => document.querySelector('[data-blok-testid="drag-preview"]') === null,
-        { timeout: 2000 }
-      );
-
-      // Verify para is now a child of the toggle
       const savedData = await page.evaluate(() => window.blokInstance?.save());
       const para = savedData?.blocks.find(b => b.type === 'paragraph');
       const toggle = savedData?.blocks.find(b => b.type === 'toggle');
 
       expect(para?.parent).toBe(toggle?.id);
       expect(toggle?.content).toContain(para?.id);
+      await expect(page.locator('[data-blok-toggle-open="false"]')).toBeVisible();
     });
 
     test('should reparent block when dropped between existing toggle children', async ({ page }) => {

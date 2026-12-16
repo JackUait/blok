@@ -222,6 +222,8 @@ export const DATA_ATTR = {
   duplicating: 'data-blok-duplicating',
   /** Drag handle element */
   dragHandle: 'data-blok-drag-handle',
+  /** A part of a block that drags the block like its handle (a page block's title) */
+  dragSurface: 'data-blok-drag-surface',
 
   // ============================================
   // Toolbar

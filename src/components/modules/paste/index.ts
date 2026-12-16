@@ -477,11 +477,24 @@ export class Paste extends Module {
     }
 
     const rect = blockHolder.getBoundingClientRect();
-    const edge = event.clientY < rect.top + rect.height / 2 ? 'top' : 'bottom';
+    // Notion's split, as for a block drag: 60% down a block up to 50px tall,
+    // the last 25px of a taller one.
+    const split = rect.height > 50 ? rect.bottom - 25 : rect.top + rect.height * 0.6;
+    const edge = event.clientY < split ? 'top' : 'bottom';
 
     if (this.dropIndicatorHolder && this.dropIndicatorHolder !== blockHolder) {
-      this.dropIndicatorHolder.removeAttribute('data-drop-indicator');
-      this.dropIndicatorHolder.style.removeProperty('--drop-indicator-depth');
+      this.clearDropIndicator();
+    }
+
+    // The shared drop-line CSS spans the block box from these content-box
+    // offsets, as DragController sets them for a block drag.
+    const content = findOwn(blockHolder, '[data-blok-element-content]');
+
+    if (content instanceof HTMLElement) {
+      const contentRect = content.getBoundingClientRect();
+
+      blockHolder.style.setProperty('--drop-indicator-side-left', `${contentRect.left - rect.left}px`);
+      blockHolder.style.setProperty('--drop-indicator-side-right', `${rect.right - contentRect.right}px`);
     }
 
     blockHolder.setAttribute('data-drop-indicator', edge);
@@ -516,6 +529,8 @@ export class Paste extends Module {
     if (this.dropIndicatorHolder) {
       this.dropIndicatorHolder.removeAttribute('data-drop-indicator');
       this.dropIndicatorHolder.style.removeProperty('--drop-indicator-depth');
+      this.dropIndicatorHolder.style.removeProperty('--drop-indicator-side-left');
+      this.dropIndicatorHolder.style.removeProperty('--drop-indicator-side-right');
       this.dropIndicatorHolder = null;
     }
   }

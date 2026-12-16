@@ -113,7 +113,8 @@ const dragBlockTo = async (
 
   await page.mouse.move(startX, startY);
   await page.mouse.down();
-  await page.mouse.move(startX, startY + 6, { steps: 3 });
+  // A drag starts past 6px, as in Notion.
+  await page.mouse.move(startX, startY + 8, { steps: 3 });
 
   await page.waitForFunction(
     () => document.querySelector('[data-blok-interface=blok]')?.getAttribute('data-blok-dragging') === 'true'
@@ -141,12 +142,15 @@ const dragBlockTo = async (
   return indicator;
 };
 
-/** 2px above the bottom of the toggle's holder: the strip below its last child. */
+/**
+ * 2px above the bottom of the toggle's holder, the strip below its last child,
+ * left of the children's start: Notion's way out of the toggle.
+ */
 const bottomStripOf = (page: Page, id: string) => async (): Promise<{ x: number; y: number }> => {
   const holder = await boxOf(page, `[data-blok-id="${id}"]`);
   const title = await boxOf(page, titleOf(id));
 
-  return { x: title.x + 40, y: holder.y + holder.height - 2 };
+  return { x: title.x - 10, y: holder.y + holder.height - 2 };
 };
 
 test.describe('toggle drag regressions', () => {
@@ -160,21 +164,23 @@ test.describe('toggle drag regressions', () => {
   });
 
   test('an open toggle with a child dropped below a collapsed toggle stays a visible root block', async ({ page }) => {
+    // M starts above C, so dropping it below C is a real move.
     await createBlok(page, [
       paragraph('p0'),
-      toggle('C', { isOpen: false, content: ['c1'] }),
-      paragraph('c1', 'C'),
       toggle('M', { content: ['m1'] }),
       paragraph('m1', 'M'),
+      toggle('C', { isOpen: false, content: ['c1'] }),
+      paragraph('c1', 'C'),
       paragraph('q'),
       paragraph('z'),
     ]);
 
+    // The bottom 7px of a closed toggle are its line, not Notion's onto zone.
     const indicator = await dragBlockTo(page, 'M', async () => {
-      const row = await boxOf(page, titleOf('C'));
+      const holder = await boxOf(page, '[data-blok-id="C"]');
       const content = await boxOf(page, '[data-blok-id="C"] [data-blok-element-content]');
 
-      return { x: content.x + content.width / 2, y: row.y + row.height * 0.8 };
+      return { x: content.x + content.width / 2, y: holder.y + holder.height - 3 };
     });
 
     const saved = await save(page);
@@ -244,7 +250,8 @@ test.describe('toggle drag regressions', () => {
     const indicator = await dragBlockTo(page, 'p1', async (start) => {
       const target = await boxOf(page, '[data-blok-id="p3"] [data-blok-element-content]');
 
-      return { x: start.x, y: target.y + target.height / 2 + 3 };
+      // Past Notion's 60% split of the last block: its bottom line.
+      return { x: start.x, y: target.y + target.height * 0.8 };
     });
 
     const saved = await save(page);

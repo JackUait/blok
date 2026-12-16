@@ -1,0 +1,99 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import postcss from 'postcss';
+import { describe, expect, it } from 'vitest';
+
+/*
+ * Notion's block drop paint, measured live (dnd-lab blocks-core / blocks-containers):
+ * - the line runs from the block's left edge to its right edge, no overhang;
+ * - it sits fully outside the edge (a bottom line below it, a top line above it);
+ * - line, onto fill and parent halo fade in over 200ms;
+ * - the parent halo sits 2px inside the container, not past it;
+ * - a side bar is the block's height.
+ */
+
+const read = (file: string): postcss.Root => postcss.parse(readFileSync(resolve(__dirname, '../../..', file), 'utf8'));
+
+const main = read('src/styles/main.css');
+const colors = read('src/styles/colors.css');
+
+const normalize = (selector: string): string => selector.replace(/\s+/g, ' ').trim();
+
+const rulesWith = (root: postcss.Root, selector: string): postcss.Rule[] => {
+  const found: postcss.Rule[] = [];
+
+  root.walkRules((rule) => {
+    if (rule.parent?.type === 'atrule') {
+      return;
+    }
+    if (postcss.list.comma(rule.selector).map(normalize).includes(selector)) {
+      found.push(rule);
+    }
+  });
+
+  return found;
+};
+
+const declOf = (root: postcss.Root, selector: string, prop: string): string | undefined => {
+  let value: string | undefined;
+
+  for (const rule of rulesWith(root, selector)) {
+    rule.walkDecls(prop, (d) => {
+      value = d.important ? `${d.value} !important` : d.value;
+    });
+  }
+
+  return value;
+};
+
+const token = (name: string): string | undefined => {
+  let value: string | undefined;
+
+  colors.walkDecls(name, (d) => {
+    value ??= d.value;
+  });
+
+  return value;
+};
+
+describe('block drop line follows Notion', () => {
+  it('spans the block box: the content box plus 6px each side (USER 2026-12-15)', () => {
+    expect(token('--blok-dnd-drop-indicator-overhang')).toBe('6px');
+  });
+
+  it('a bottom line hangs fully below the block edge', () => {
+    expect(declOf(main, '[data-drop-indicator="bottom"]::before', 'transform')).toBe('translateY(100%)');
+  });
+
+  it('a top line sits fully above the block edge', () => {
+    expect(declOf(main, '[data-drop-indicator="top"]::before', 'transform')).toBe('translateY(-100%)');
+  });
+
+  it('line, fill and bar fade in over 200ms ease', () => {
+    expect(declOf(main, '[data-drop-indicator]::before', 'animation')).toBe('blok-drop-fade-in 200ms ease');
+  });
+
+  it('the parent halo sits 2px inside the container block box and fades over 200ms', () => {
+    expect(token('--blok-dnd-drop-parent-bleed')).toBe('4px');
+    expect(declOf(main, '[data-blok-drop-parent]::after', 'animation')).toBe('blok-drop-parent-in 200ms ease');
+    expect(declOf(main, '[data-blok-drop-parent="leaving"]::after', 'animation')).toBe('blok-drop-parent-out 200ms ease');
+  });
+
+  it('a side bar spans the whole block, not the content line', () => {
+    expect(declOf(main, '[data-drop-indicator="left"]::before', 'top')).toBe('var(--drop-indicator-side-top, 0px)');
+    expect(declOf(main, '[data-drop-indicator="left"]::before', 'bottom')).toBe('var(--drop-indicator-side-bottom, 0px)');
+  });
+
+  it('shallower depths show blue hint lines, not a grey lead-in', () => {
+    expect(declOf(main, '[data-drop-indicator-lead]::after', 'background')).toBe('var(--drop-hint-layers, none)');
+    expect(declOf(main, '[data-drop-indicator-lead]::after', 'left')).toBe('calc(-1 * var(--drop-hint-reach, 0px))');
+    expect(declOf(main, '[data-drop-indicator-lead]::after', 'right')).toBe('0');
+    expect(declOf(main, '[data-drop-indicator-lead][data-drop-indicator="bottom"]::after', 'transform')).toBe('translateY(100%)');
+    expect(declOf(main, '[data-drop-indicator-lead][data-drop-indicator="top"]::after', 'transform')).toBe('translateY(-100%)');
+  });
+
+  it('the cursor reads grabbing everywhere in the editor while a block is dragged', () => {
+    expect(declOf(main, '[data-blok-interface][data-blok-dragging="true"] *', 'cursor')).toBe('grabbing !important');
+    expect(declOf(main, '[data-blok-interface][data-blok-dragging="true"]', 'cursor')).toBe('grabbing !important');
+  });
+});

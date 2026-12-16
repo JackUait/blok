@@ -1,9 +1,5 @@
 import type { API } from '../../types';
-import {
-  animateColumnWidths,
-  captureSiblingTops,
-  playSiblingShift,
-} from '../components/modules/drag/utils/ColumnDropAnimation';
+import { animateColumnWidths } from '../components/modules/drag/utils/ColumnDropAnimation';
 import { getElementDirection, logicalSide } from '../components/utils/direction';
 import {
   COLUMN_LIST_TOOL,
@@ -90,8 +86,6 @@ export const wrapInNewColumnList = (
     }
   }
 
-  // FLIP capture: the target's pre-drop width seeds the new row's start state,
-  // and the tops of the blocks below it drive their glide to the new layout.
   const target = api.blocks.getById(targetId);
 
   if (!canHostColumnList(api, target?.parentId ?? null, targetId)) {
@@ -99,20 +93,10 @@ export const wrapInNewColumnList = (
   }
 
   const targetHolder = target?.holder;
-  const targetStartWidth = targetHolder?.getBoundingClientRect().width ?? 0;
   // The new row takes the target's place, so it lays out in the container's direction.
   const sourcesFirst = dropsBefore(side, targetHolder?.parentElement);
-  const siblingTops = targetHolder !== undefined ? captureSiblingTops(targetHolder) : null;
 
-  const created: {
-    listId: string | null;
-    columnHolders: HTMLElement[];
-    sourcesColumnHolder: HTMLElement | null;
-  } = {
-    listId: null,
-    columnHolders: [],
-    sourcesColumnHolder: null,
-  };
+  const created: { listId: string | null } = { listId: null };
 
   runTransacted(api, () => {
     // The column_list opts out of its default auto-seed; we fill it with
@@ -127,9 +111,6 @@ export const wrapInNewColumnList = (
     const targetColumn = sourcesFirst ? secondColumn : firstColumn;
     const sourcesColumn = sourcesFirst ? firstColumn : secondColumn;
 
-    created.columnHolders = [firstColumn.holder, secondColumn.holder];
-    created.sourcesColumnHolder = sourcesColumn.holder;
-
     api.blocks.setBlockParent(targetId, targetColumn.id);
 
     for (const sourceId of sourceIds) {
@@ -137,21 +118,7 @@ export const wrapInNewColumnList = (
     }
   });
 
-  // Play the drop motion: the target column starts at the target's old full
-  // width, the sources column grows in from zero, and the blocks below glide
-  // to their shifted slots — all on one clock.
-  if (targetHolder !== undefined && created.columnHolders.length === 2) {
-    animateColumnWidths({
-      holders: created.columnHolders,
-      startWidths: sourcesFirst ? [0, targetStartWidth] : [targetStartWidth, 0],
-      newColumnHolder: created.sourcesColumnHolder,
-    });
-
-    if (siblingTops !== null) {
-      playSiblingShift(siblingTops);
-    }
-  }
-
+  // No motion: Notion shows the new row at its final widths at once.
   return created.listId;
 };
 
@@ -286,16 +253,13 @@ export const addColumnToList = (
     return null;
   }
 
-  // FLIP capture: the columns' pre-drop widths seed the row's start state, and
-  // the tops of the blocks below the list drive their glide after the mutation.
-  const listHolder = api.blocks.getById(columnListId)?.holder;
+  // The columns' pre-drop widths are where the old columns start to shrink from.
   const startWidthByHolder = new Map(
     api.blocks.getChildren(columnListId).map(column => [
       column.holder,
       column.holder.getBoundingClientRect().width,
     ])
   );
-  const siblingTops = listHolder !== undefined ? captureSiblingTops(listHolder) : null;
 
   const created: { columnId: string | null } = { columnId: null };
   const before = dropsBefore(side, neighbor?.holder?.parentElement);
@@ -321,9 +285,8 @@ export const addColumnToList = (
     rebuildColumnListResizers(api, columnListId);
   });
 
-  // Play the drop motion: existing columns glide from their pre-drop widths to
-  // the even re-split, the new column grows in from zero, and the blocks below
-  // the list glide to their shifted slots — all on one clock.
+  // Notion's motion: the old columns shrink from their pre-drop widths to the
+  // even re-split; the new column and the blocks below are in place at once.
   if (created.columnId !== null) {
     const finalChildren = api.blocks.getChildren(columnListId);
 
@@ -332,10 +295,6 @@ export const addColumnToList = (
       startWidths: finalChildren.map(column => startWidthByHolder.get(column.holder) ?? 0),
       newColumnHolder: finalChildren.find(column => column.id === created.columnId)?.holder ?? null,
     });
-
-    if (siblingTops !== null) {
-      playSiblingShift(siblingTops);
-    }
   }
 
   return created.columnId;

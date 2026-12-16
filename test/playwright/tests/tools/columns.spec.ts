@@ -21,8 +21,8 @@ const performSideDrop = async (
 ): Promise<void> => {
   const sourceBox = await sourceHandle.boundingBox();
   // Side detection measures the visible content box, not the full-width holder
-  // (the holder spans the editor gutters). Target the content element's edge so
-  // the cursor lands inside the side drop zone.
+  // (the holder spans the editor gutters). Notion's side zones lie just outside
+  // it: past the right edge, or more than 30px left of it.
   const targetBox = await targetBlock.locator('[data-blok-element-content]').first().boundingBox();
 
   if (!sourceBox || !targetBox) {
@@ -31,7 +31,7 @@ const performSideDrop = async (
 
   const sourceX = sourceBox.x + sourceBox.width / 2;
   const sourceY = sourceBox.y + sourceBox.height / 2;
-  const targetX = side === 'right' ? targetBox.x + targetBox.width - 4 : targetBox.x + 4;
+  const targetX = side === 'right' ? targetBox.x + targetBox.width + 10 : targetBox.x - 40;
   const targetY = targetBox.y + targetBox.height / 2;
 
   await page.mouse.move(sourceX, sourceY);
@@ -83,7 +83,8 @@ const performColumnListMarginDrop = async (
 
   const sourceX = sourceBox.x + sourceBox.width / 2;
   const sourceY = sourceBox.y + sourceBox.height / 2;
-  const targetX = side === 'left' ? holderBox.x + 6 : holderBox.x + holderBox.width - 6;
+  // Notion's margin zones: 30..200px left of the row, or past its right edge.
+  const targetX = side === 'left' ? rowBox.x - 60 : rowBox.x + rowBox.width + 40;
   const targetY = rowBox.y + rowBox.height / 2;
 
   await page.mouse.move(sourceX, sourceY);
@@ -524,7 +525,7 @@ test.describe('Columns tool', () => {
     });
   }
 
-  test('drag-beside plays the column-drop animation and the ghost settles into place', async ({ page }) => {
+  test('drag-beside makes the row at once, with no motion, and the ghost is gone', async ({ page }) => {
     // Linux WebKit 26.6 (Playwright 1.63) reports reduced motion by default,
     // which correctly skips the animation this test asserts.
     await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -563,15 +564,14 @@ test.describe('Columns tool', () => {
     const target = page.getByTestId('block-wrapper').filter({ hasText: 'Left para' });
     await performSideDrop(page, handle, target, 'right');
 
-    // The row interpolation ran...
+    // Notion plays no motion for a new row: the marker never appears...
     expect(
       await page.evaluate(
         () => (window as unknown as { __dropAnimSeen: { animatingAttr: boolean } }).__dropAnimSeen.animatingAttr
       )
-    ).toBe(true);
+    ).toBe(false);
 
-    // ...and fully settled: marker gone, no inline transition left behind,
-    // grows back on the even split.
+    // ...no inline transition is left behind, and the grows sit on the even split.
     await expect(page.locator('[data-blok-column-drop-animating]')).toHaveCount(0);
     await expect.poll(async () =>
       page.evaluate(() =>
@@ -587,7 +587,7 @@ test.describe('Columns tool', () => {
       { transition: '', flexGrow: '1' },
     ]);
 
-    // The ghost settled and removed itself instead of lingering.
+    // The ghost is gone with the drop.
     await expect(page.getByTestId('drag-preview')).toHaveCount(0);
 
     // The animation never corrupted the saved tree.
@@ -967,6 +967,8 @@ test.describe('Columns tool', () => {
     // inside Col A. Before the fix this stayed at 2 (the third column's holder
     // was stranded inside the first column's container).
     expect(await directRowColumns()).toBe(3);
+    // The old columns shrink for 200ms; measure the next target once they settle.
+    await expect(page.locator('[data-blok-column-drop-animating]')).toHaveCount(0);
 
     // Add a FOURTH column the same way. This only works if the third column is a
     // real last-column sibling in the DOM — the right-edge side-drop detector is
@@ -1028,6 +1030,8 @@ test.describe('Columns tool', () => {
     // REGRESSION: drag-beside reparents but never re-rendered the column_list,
     // so the new column got NO separator. 3 columns must have 2 separators.
     await expect(resizers).toHaveCount(2);
+    // The old columns shrink for 200ms; measure the next target once they settle.
+    await expect(page.locator('[data-blok-column-drop-animating]')).toHaveCount(0);
 
     // Add a FOURTH column the same way.
     await page.getByTestId('block-wrapper').filter({ hasText: 'Fourth' }).hover();
@@ -1171,7 +1175,7 @@ test.describe('Columns tool', () => {
     expect(docRatios).toEqual([undefined, undefined, undefined]);
   });
 
-  test('side-drop indicator spans the full column-row height, not one block', async ({ page }) => {
+  test('side-drop indicator spans the column row (USER 2026-12-15)', async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 800 });
     await createBlok(page, {
       blocks: [
@@ -1203,11 +1207,8 @@ test.describe('Columns tool', () => {
     // The row is meaningfully taller than the short block (precondition).
     expect(rowHeight).toBeGreaterThan(shortBox.height + 40);
 
-    // Begin dragging the root "Newcomer" toward the LEFT edge of the short column,
-    // then pause mid-drag to inspect the live indicator. The left edge of the
-    // first column has no neighbor to collapse to, so the indicator stays on the
-    // short block itself — exactly the case we want: a short block's side
-    // indicator must still span the full row height.
+    // Drag the root "Newcomer" just left of the short first column (Notion's
+    // side zone is outside the block), then inspect the live indicator.
     const source = page.getByTestId('block-wrapper').filter({ hasText: 'Newcomer' });
     await source.hover();
     const handle = page.locator(SETTINGS_BUTTON);
@@ -1220,7 +1221,7 @@ test.describe('Columns tool', () => {
 
     await page.mouse.move(sourceBox.x + sourceBox.width / 2, sourceBox.y + sourceBox.height / 2);
     await page.mouse.down();
-    await page.mouse.move(contentBox.x + 4, shortBox.y + shortBox.height / 2, { steps: 15 });
+    await page.mouse.move(contentBox.x - 40, shortBox.y + shortBox.height / 2, { steps: 15 });
 
     await page.waitForFunction(
       () => document.querySelector('[data-blok-interface=blok]')?.getAttribute('data-blok-dragging') === 'true',
@@ -1228,8 +1229,7 @@ test.describe('Columns tool', () => {
     );
 
     // The short block's holder carries the left-side indicator, and its ::before
-    // bar spans the full column-row height (within a few px), NOT just the short
-    // block's own height.
+    // bar spans the column row.
     const indicator = await shortHolder.evaluate(el => {
       const before = getComputedStyle(el, '::before');
 
@@ -1406,7 +1406,7 @@ test.describe('Columns tool', () => {
     expect(membership['Description root']).toBe(0);
   });
 
-  test('centers the between-columns drop indicator in the gutter (on the separator)', async ({ page }) => {
+  test('puts the between-columns bar 4px left of the next column block box, as Notion does', async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 800 });
     await createBlok(page, {
       blocks: [
@@ -1442,29 +1442,33 @@ test.describe('Columns tool', () => {
       { timeout: 2000 }
     );
 
-    // The indicator bar's horizontal center must sit on the gutter (separator)
-    // center — between the columns — not at the right column's content edge.
-    const barCenter = await page.evaluate(() => {
-      const el = document.querySelector('[data-drop-indicator]');
+    // Notion: the bar is 4px wide and ends 4px before the next column's block
+    // box, which is 6px out of its content box.
+    const bar = await page.evaluate(() => {
+      const el = document.querySelector('[data-drop-indicator="left"]');
+      const content = el?.querySelector('[data-blok-element-content]');
 
-      if (!(el instanceof HTMLElement)) {
+      if (!(el instanceof HTMLElement) || !(content instanceof HTMLElement)) {
         return null;
       }
 
+      const probe = document.createElement('div');
       const before = getComputedStyle(el, '::before');
-      const holderRect = el.getBoundingClientRect();
-      // ::before is positioned by `left: var(--drop-indicator-side-left)`; resolve
-      // its absolute center from the holder's left + that offset + half its width.
-      const offset = parseFloat(before.left);
-      const width = parseFloat(before.width);
 
-      return holderRect.left + offset + width / 2;
+      probe.style.cssText = `position:absolute;left:${before.left};width:${before.width};top:0;height:1px;transform:${before.transform}`;
+      el.appendChild(probe);
+
+      const right = probe.getBoundingClientRect().right;
+
+      probe.remove();
+
+      return { right, nextLeft: content.getBoundingClientRect().left };
     });
 
     await page.mouse.up();
 
-    expect(barCenter).not.toBeNull();
-    expect(Math.abs((barCenter ?? 0) - gutterCenter)).toBeLessThan(6);
+    expect(bar).not.toBeNull();
+    expect(Math.abs((bar?.nextLeft ?? 0) - 10 - (bar?.right ?? 0))).toBeLessThan(1);
   });
 
   test('the between-column indicator stays on ONE anchor while the cursor is on the gutter (no flicker)', async ({ page }) => {
@@ -1896,14 +1900,11 @@ test.describe('Columns tool', () => {
     expect(membership['B one']).toBe(1);
   });
 
-  test('dropping a root block into the empty space below a short column drops it at ROOT below the columns (never nested into the column)', async ({ page }) => {
+  test('dropping a root block into the empty space below a short column extends that column, as Notion does', async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 800 });
     // c1 holds two blocks (tall); c2 holds one (short). The column_list equalises
-    // row height, so c2's holder stretches BELOW "B one" — the empty "below the
-    // columns" gap. A drop there must land at page ROOT below the whole
-    // column_list, never adopt into c2 (which then looks permanently stuck, the
-    // reported bug). Aiming AT a real block's content is how you stack into a
-    // column; the empty dead space is always a root drop.
+    // row height, so c2's holder stretches BELOW "B one". Notion reads that empty
+    // space as the end of c2.
     await createBlok(page, {
       blocks: [
         { id: 'top', type: 'paragraph', data: { text: 'Loner root' } },
@@ -1968,19 +1969,13 @@ test.describe('Columns tool', () => {
     const saved = await saveBlok(page);
     const columnOrder = saved.blocks.filter(b => b.type === 'column').map(b => b.id);
 
-    // No new column, and the block did NOT join a column — it lands at page ROOT
-    // below the whole column_list.
+    // Notion extends the short column: no new column, and the block lands at the
+    // end of c2. The row's last 12px still drop below the whole layout.
     expect(columnOrder).toEqual(['c1', 'c2']);
-    expect(saved.blocks.find(b => b.id === 'top')?.parent ?? null).toBeNull();
+    expect(saved.blocks.find(b => b.id === 'top')?.parent).toBe('c2');
 
-    const rootIds = saved.blocks
-      .filter(b => b.parent === undefined || b.parent === null)
-      .map(b => b.id);
-    expect(rootIds).toEqual(['cl1', 'top']);
-
-    // LIVE DOM: "Loner root" is NOT inside any column; B one stays in the second.
     const membership = await domColumnMembership(page);
-    expect(membership['Loner root']).toBeUndefined();
+    expect(membership['Loner root']).toBe(1);
     expect(membership['B one']).toBe(1);
   });
 

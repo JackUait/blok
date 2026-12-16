@@ -211,6 +211,8 @@ export const DATA_ATTR: {
   readonly duplicating: 'data-blok-duplicating';
   /** Drag handle element */
   readonly dragHandle: 'data-blok-drag-handle';
+  /** A part of a block that drags the block like its handle (a page block's title) */
+  readonly dragSurface: 'data-blok-drag-surface';
 
   // Toolbar
 

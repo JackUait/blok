@@ -3,8 +3,8 @@
  */
 
 export const DRAG_CONFIG = {
-  /** Minimum distance to start drag (prevents accidental drags) */
-  dragThreshold: 5,
+  /** A drag starts once the pointer is MORE than this far from the press (Notion: > 6). */
+  dragThreshold: 6,
   /** Auto-scroll configuration */
   autoScrollZone: 50,
   autoScrollSpeed: 10,
@@ -12,15 +12,23 @@ export const DRAG_CONFIG = {
   announcementThrottleMs: 300,
   /** Horizontal distance to the left of blocks where drop is still valid */
   leftDropZone: 50,
-  /**
-   * Fraction of the content-box width on each side that triggers a side-drop
-   * (Notion-style outer regions). The central remainder is reorder (top/bottom).
-   */
-  sideZoneRatio: 0.25,
-  /** Minimum side-zone width (px) so the zone stays usable on narrow content */
-  sideZoneMin: 48,
-  /** Only trigger side-drop when the cursor is within this central fraction of the block's height */
+  /** An empty toggle takes a drop into itself in this central fraction of its title's height. */
   sideBandRatio: 0.6,
+  /** Notion's block box is the content box plus this much on each side; its zones are measured from it. */
+  blockBoxOutset: 6,
+  /** Notion's line band reaches this far left of a block; further out is its side zone. */
+  sideLineReach: 30,
+  /** Notion's side zone reaches this far out from a block's edge. */
+  sideReach: 200,
+  /** Notion's "above the first block" zone reaches this far above it. */
+  aboveFirstReach: 125,
+  /** Notion's onto zone loses to a drop line within this many px of the pointer. */
+  ontoLineExclusion: 7,
+  /** Notion: a block taller than this keeps its bottom line for the edge band only. */
+  tallBlock: 50,
+  tallBlockEdgeBand: 25,
+  /** Notion: the last px of a column row drop after the whole row. */
+  columnRowBottomBand: 12,
   /**
    * Horizontal distance (px) the pointer must travel from the drag start before
    * a side-drop (new column) can fire. Hand wobble on a straight vertical drag
@@ -39,7 +47,7 @@ export const PREVIEW_STYLES = {
 } as const;
 
 /**
- * Checks if the mouse has moved enough to start a drag operation
+ * Checks if the mouse has moved past the threshold to start a drag operation
  * @param startX - Starting X position
  * @param startY - Starting Y position
  * @param currentX - Current X position
@@ -58,5 +66,5 @@ export const hasPassedThreshold = (
   const dy = currentY - startY;
   const distance = Math.sqrt(dx * dx + dy * dy);
 
-  return distance >= threshold;
+  return distance > threshold;
 };

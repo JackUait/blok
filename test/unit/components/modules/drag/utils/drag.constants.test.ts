@@ -10,7 +10,7 @@ describe('drag.constants', () => {
     it('should have correct default values', () => {
       expect(constantsModule.DRAG_CONFIG).not.toHaveProperty('previewOffsetX');
       expect(constantsModule.DRAG_CONFIG).not.toHaveProperty('previewOffsetY');
-      expect(constantsModule.DRAG_CONFIG.dragThreshold).toBe(5);
+      expect(constantsModule.DRAG_CONFIG.dragThreshold).toBe(6);
       expect(constantsModule.DRAG_CONFIG.autoScrollZone).toBe(50);
       expect(constantsModule.DRAG_CONFIG.autoScrollSpeed).toBe(10);
       expect(constantsModule.DRAG_CONFIG.announcementThrottleMs).toBe(300);
@@ -49,9 +49,10 @@ describe('drag.constants', () => {
       expect(constantsModule.hasPassedThreshold(100, 100, 103, 103)).toBe(false); // distance ~4.2
     });
 
-    it('should return true when distance meets or exceeds default threshold', () => {
-      expect(constantsModule.hasPassedThreshold(0, 0, 4, 3)).toBe(true); // distance = 5
-      expect(constantsModule.hasPassedThreshold(0, 0, 5, 0)).toBe(true); // distance = 5
+    it('starts only past 6px, as Notion does', () => {
+      expect(constantsModule.hasPassedThreshold(0, 0, 6, 0)).toBe(false); // distance = 6
+      expect(constantsModule.hasPassedThreshold(0, 0, 5, 0)).toBe(false); // distance = 5
+      expect(constantsModule.hasPassedThreshold(0, 0, 7, 0)).toBe(true); // distance = 7
       expect(constantsModule.hasPassedThreshold(100, 100, 110, 110)).toBe(true); // distance ~14.14
     });
 
@@ -59,7 +60,7 @@ describe('drag.constants', () => {
       expect(constantsModule.hasPassedThreshold(0, 0, 2, 2, 5)).toBe(false);
       expect(constantsModule.hasPassedThreshold(0, 0, 2, 2, 2)).toBe(true);
       expect(constantsModule.hasPassedThreshold(0, 0, 10, 10, 20)).toBe(false);
-      expect(constantsModule.hasPassedThreshold(0, 0, 10, 10, 10)).toBe(true);
+      expect(constantsModule.hasPassedThreshold(0, 0, 10, 0, 10)).toBe(false);
     });
 
     it('should handle negative distances correctly', () => {

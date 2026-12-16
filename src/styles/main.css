@@ -237,10 +237,11 @@
   @apply relative;
 }
 
-/* Square ends, as in Notion. */
+/* Square ends, as in Notion. Line, fill and bar fade in, as Notion's do. */
 [data-drop-indicator]::before {
   @apply content-[''] absolute pointer-events-none z-10;
   background-color: var(--blok-blue-line-drop);
+  animation: blok-drop-fade-in 200ms ease;
 }
 
 /*
@@ -295,25 +296,26 @@
   transform: translateY(-100%);
 }
 
+/* Notion shows `grabbing` over everything while a block is dragged; it beats
+ * the text, col-resize and pointer cursors of the parts under it. */
+[data-blok-interface][data-blok-dragging="true"],
+[data-blok-interface][data-blok-dragging="true"] * {
+  cursor: grabbing !important;
+}
+
 /*
- * Grayish lead-in for a list-item drop line: same-thickness rule from the
- * editor's inline-start edge to where the colored line starts. It ends exactly
- * where the line begins: the line is see-through, so an overlap shows as a dark
- * patch. Shown only via the controller-set `data-drop-indicator-lead` attribute (lists).
+ * Hint lines: one line per shallower depth the drop could also land at, as in
+ * Notion. DragController writes them as background layers in
+ * `--drop-hint-layers`, in holder px, so they stack and overlaps read darker.
  */
 [data-drop-indicator-lead]::after {
   @apply content-[''] absolute pointer-events-none;
   z-index: 9;
   height: var(--blok-dnd-drop-indicator-thickness);
-  left: 0;
-  right: calc(100% - var(--drop-line-start) + var(--blok-dnd-drop-indicator-overhang));
-  background-color: var(--blok-line-strong);
-}
-
-/* RTL list: the marker is on the right, so the lead grows from the right edge. */
-[data-drop-indicator-lead="right"]::after {
-  left: calc(100% - var(--drop-line-end) + var(--blok-dnd-drop-indicator-overhang));
+  left: calc(-1 * var(--drop-hint-reach, 0px));
   right: 0;
+  background: var(--drop-hint-layers, none);
+  animation: blok-drop-fade-in 200ms ease;
 }
 
 [data-drop-indicator-lead][data-drop-indicator="bottom"]::after {
@@ -324,6 +326,12 @@
 [data-drop-indicator-lead][data-drop-indicator="top"]::after {
   @apply top-0;
   transform: translateY(-100%);
+}
+
+/* RTL: the container line reaches past the inline start on the right. */
+[data-drop-indicator-lead="right"]::after {
+  left: 0;
+  right: calc(-1 * var(--drop-hint-reach, 0px));
 }
 
 /*
@@ -353,8 +361,8 @@
 }
 
 /*
- * The container a vertical drop lands in. A see-through tint OVER the
- * container's box, past it by the bleed on every side. `--drop-parent-left/right`
+ * The container a vertical drop lands in. A see-through halo OVER the
+ * container's block box, 2px inside it as in Notion. `--drop-parent-left/right`
  * (set by DragController) pull it in from the full-width holder to the content
  * box. Uses the holder's ::after: a container never shows a list lead-in, the
  * only other ::after on a holder. Sits under the line (z-10).
@@ -370,13 +378,17 @@
   right: calc(var(--drop-parent-right, 0px) - var(--blok-dnd-drop-parent-bleed));
   border-radius: var(--blok-radius-selection);
   background-color: var(--blok-blue-fill-hover-overlay);
-  animation: blok-drop-parent-in 120ms ease-out;
+  animation: blok-drop-parent-in 200ms ease;
 }
 
 /* Fading out. DragController removes the mark when this ends. */
 [data-blok-drop-parent="leaving"]::after {
   opacity: 0;
-  animation: blok-drop-parent-out 100ms ease-in;
+  animation: blok-drop-parent-out 200ms ease;
+}
+
+@keyframes blok-drop-fade-in {
+  from { opacity: 0; }
 }
 
 @keyframes blok-drop-parent-in {
@@ -388,7 +400,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-blok-drop-parent]::after {
+  [data-blok-drop-parent]::after,
+  [data-drop-indicator]::before,
+  [data-drop-indicator-lead]::after {
     animation: none;
   }
 }

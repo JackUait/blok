@@ -1,9 +1,10 @@
+import { hiddenAncestors } from '../blockManager/new-block-placement';
 import { Module } from '../../__module';
 import { BlockToolAPI } from '../../block';
 import type { Block } from '../../block';
 import { DATA_ATTR } from '../../constants';
 import { announce } from '../../utils/announcer';
-import { getElementDirection, logicalSide } from '../../utils/direction';
+import { getElementDirection } from '../../utils/direction';
 import { flashBlock } from '../../utils/flash-block';
 import { hide as hideTooltip } from '../../utils/tooltip';
 
@@ -16,13 +17,9 @@ import { DragOperations } from './operations/DragOperations';
 import { DragPreview } from './preview/DragPreview';
 import { DragStateMachine, isActuallyDragging, isDragActive } from './state/DragStateMachine';
 import { DropTargetDetector } from './target/DropTargetDetector';
-import { AutoScroll } from './utils/AutoScroll';
+import { AutoScroll, notionEdgeScrollSpeed } from './utils/AutoScroll';
 import { DropParentTint } from './utils/DropParentTint';
-import {
-  finishColumnDropAnimations,
-  settleDragPreview,
-} from './utils/ColumnDropAnimation';
-import { ToggleSpringLoader } from './utils/ToggleSpringLoader';
+import { finishColumnDropAnimations } from './utils/ColumnDropAnimation';
 import { hasPassedThreshold } from './utils/drag.constants';
 import { findScrollableAncestor } from './utils/findScrollableAncestor';
 import { ListItemDescendants } from './utils/ListItemDescendants';
@@ -35,7 +32,6 @@ import { isPagePointer } from '../../../shared/page-pointer';
 import { carriesReadOnly, isBlockReadOnly } from '../../utils/read-only-blocks';
 import { overlayMountFor } from '../../utils/top-layer';
 import {
-  areSourceRootsChildrenOf,
   hasOwnDropIntoZone,
   isCollapsedToggleBlock,
   takesDropAsFirstChild,
@@ -64,11 +60,14 @@ export class DragController extends Module {
   private operations: DragOperations | null = null;
   private a11y: DragA11y | null = null;
   private autoScroll: AutoScroll | null = null;
-  private springLoader: ToggleSpringLoader = new ToggleSpringLoader();
   /** The named drop zone (a tab pill) that is the current drop target. */
   private dropZone: HTMLElement | null = null;
   /** Whether the current target takes the drop into itself (an empty toggle). */
   private dropsIntoTarget = false;
+  /** The current target is Notion's onto drop (a closed toggle): append to its children. */
+  private dropOnto = false;
+  /** The current target drops after its container, not into its first-child slot. Kept past mouseup for the async duplicate. */
+  private dropAfter = false;
   private readonly parentTint = new DropParentTint();
   /** The dragged blocks hold a locked one: no target is offered. */
   private carriesLock = false;
@@ -130,7 +129,6 @@ export class DragController extends Module {
 
           return blockTools.has('column_list') && blockTools.has('column');
         },
-        controlsOnRight: () => this.Blok.Toolbar.isDockedPhysicallyRight,
       }
     );
 
@@ -210,6 +208,11 @@ export class DragController extends Module {
       // Don't start drag when any popover is open
       if (document.querySelector(`[${DATA_ATTR.popoverOpened}]`) !== null) {
         return;
+      }
+
+      // A drag surface (a page title link) must not start a text selection.
+      if (dragHandle.hasAttribute(DATA_ATTR.dragSurface)) {
+        e.preventDefault();
       }
 
       /**
@@ -312,19 +315,12 @@ export class DragController extends Module {
     // Notion still lifts a locked database but offers no drop (notion-motion.md Round 68 §1).
     this.carriesLock = blocksToMove.some((member) => member.toolLocked);
 
-    // Create appropriate preview (single or multi-block).
-    // For toggles with hierarchy children, use a single-block preview with a badge
-    // rather than a stacked multi preview — the toggle is conceptually one unit,
-    // and the multi preview would show children twice (nested in the clone + stacked).
-    //
-    // For multi-block selections (e.g. after Cmd+A), selectedBlocks includes nested
-    // blocks such as table cell blocks (parentId points to another selected block).
-    // Filter them out before building the preview so they don't appear as separate
-    // stacked clones outside their parent's clone (which already contains them via
-    // cloneNode). This mirrors the identical filter in DragOperations.moveMultipleBlocks.
-    const sourceIds = new Set(blocksToMove.map(b => b.id));
+    // Notion's ghost: one clone per dragged block at its own spot. A block whose
+    // holder sits inside another dragged block's holder (a toggle's or callout's
+    // child, a table cell block) is already in that clone, so it is left out.
+    // Flat children (list items, by depth) have holders of their own and show.
     const previewBlocks = blocksToMove.filter(
-      b => b.parentId === null || !sourceIds.has(b.parentId)
+      b => !blocksToMove.some(other => other !== b && other.holder.contains(b.holder))
     );
 
     const isStacked = previewBlocks.length > 1 && hierarchyDescendants.length === 0;
@@ -351,6 +347,7 @@ export class DragController extends Module {
     }
 
     this.shownAtPickup = this.shownBesideHidden();
+    this.dropAfter = false;
 
     // Start tracking in state machine
     this.stateMachine.startTracking(
@@ -371,7 +368,24 @@ export class DragController extends Module {
 
     // Initialize auto-scroll with scrollable container
     const scrollContainer = findScrollableAncestor(this.Blok.UI.nodes.wrapper);
-    this.autoScroll = new AutoScroll(scrollContainer);
+    const scrollerBounds = (): { start: number; end: number } => {
+      if (scrollContainer === null) {
+        return { start: 0, end: window.innerHeight };
+      }
+
+      const rect = scrollContainer.getBoundingClientRect();
+
+      return { start: Math.max(0, rect.top), end: Math.min(window.innerHeight, rect.bottom) };
+    };
+
+    this.autoScroll = new AutoScroll(scrollContainer, {
+      bounds: scrollerBounds,
+      speed: (distance) => {
+        const { start, end } = scrollerBounds();
+
+        return notionEdgeScrollSpeed(end - start)(distance);
+      },
+    });
 
     this.blockIndentStep = readBlockIndentStep(this.Blok.UI.nodes.wrapper);
     this.sourceIndentStep = getListItemDepth(block) !== null ? INDENT_PER_LEVEL : this.blockIndentStep;
@@ -502,7 +516,6 @@ export class DragController extends Module {
 
     if (!elementUnderCursor) {
       this.stateMachine.updateTarget(null, null);
-      this.springLoader.update(null);
       this.parentTint.show(null);
       return;
     }
@@ -515,9 +528,10 @@ export class DragController extends Module {
       sourceBlock
     );
 
+    this.dropAfter = dropTarget?.after === true;
+
     if (!dropTarget) {
       this.stateMachine.updateTarget(null, null);
-      this.springLoader.update(null);
       this.parentTint.show(null);
       return;
     }
@@ -535,7 +549,7 @@ export class DragController extends Module {
       dropTarget.edge === 'top' || dropTarget.edge === 'bottom'
         ? dropTarget.edge
         : null;
-    const appendInto = dropTarget.zone !== undefined || dropTarget.into === true;
+    const appendInto = dropTarget.zone !== undefined || dropTarget.into === true || dropTarget.onto === true;
     const hasValidMoveDestination = hasLiveParticipants && (
       verticalEdge !== null
         ? isDuplicate
@@ -550,15 +564,13 @@ export class DragController extends Module {
 
     if (this.carriesLock || !hasValidMoveDestination || this.dropTouchesReadOnly(dropTarget, verticalEdge, sourceBlocks, appendInto)) {
       this.stateMachine.updateTarget(null, null);
-      this.springLoader.update(null);
       this.parentTint.show(null);
       return;
     }
 
     // Update state with new target
     this.stateMachine.updateTarget(dropTarget.block, dropTarget.edge, dropTarget.parentId);
-    // Spring-load closed toggles: auto-expand after 500ms hover
-    this.springLoader.update(dropTarget.block);
+    this.dropOnto = dropTarget.onto === true;
 
     // A named zone shows the indicator itself: the block it names may be hidden.
     if (dropTarget.zone !== undefined) {
@@ -572,6 +584,7 @@ export class DragController extends Module {
 
     // Show drop indicator. A drop into an empty container fills it, as Notion's drop onto a block does.
     const dropsInto = dropTarget.into === true
+      || dropTarget.onto === true
       || (dropTarget.edge === 'bottom' && dropTarget.parentId === dropTarget.block.id && hasOwnDropIntoZone(dropTarget.block));
 
     this.dropsIntoTarget = dropTarget.into === true;
@@ -589,24 +602,23 @@ export class DragController extends Module {
     // so the preview must show the same indented slot the block will land at.
     this.applyContentIndicatorOffsets(dropTarget.block, dropTarget.edge, dropTarget.depth);
 
-    // For a column side-drop, stretch the vertical indicator bar to the full
-    // height of the column row, not just the single target block.
+    // In a column_list the side bar spans the whole row (USER 2026-12-15).
     this.applySideIndicatorHeight(dropTarget.block, dropTarget.edge);
 
-    // ...and center it on the gutter between the columns, so the line clearly
-    // marks an insertion BETWEEN them rather than at one column's edge.
-    this.centerSideIndicatorInGutter(dropTarget.block, dropTarget.edge);
-
-    // ...and keep it clear of the container's border and icon.
+    // Keep a side bar clear of the container's border and icon.
     this.fitSideBarToRoom(dropTarget.block, dropTarget.edge);
 
-    // A drop into a block shows its fill alone, as Notion's "Onto" drop does.
+    if (verticalEdge !== null && !dropsInto) {
+      this.applyHintLines(dropTarget.block, verticalEdge, dropTarget.depth, sourceBlock);
+    }
+
+    // A drop into a block (an empty toggle, Notion's onto) shows its fill alone.
     if (dropsInto) {
       this.parentTint.show(null);
     } else {
       this.parentTint.show(verticalEdge === null
         ? this.sideDropParentHolder(dropTarget.block)
-        : this.tintedParentHolder(dropTarget.block, verticalEdge, sourceBlocks));
+        : this.tintedParentHolder(dropTarget.block, verticalEdge));
     }
 
     this.announceDropPosition(dropTarget.block, dropTarget.edge, sourceBlocks, isDuplicate, appendInto);
@@ -617,8 +629,8 @@ export class DragController extends Module {
    * tint. Null at root and for layout pieces (columns, tabs), which Notion
    * never tints.
    */
-  private tintedParentHolder(targetBlock: Block, edge: 'top' | 'bottom', sourceBlocks: Block[]): HTMLElement | null {
-    const parentId = this.resolveParentForDrop(targetBlock, edge, sourceBlocks);
+  private tintedParentHolder(targetBlock: Block, edge: 'top' | 'bottom'): HTMLElement | null {
+    const parentId = this.resolveParentForDrop(targetBlock, edge);
     const parent = parentId === null ? undefined : this.Blok.BlockManager.getBlockById(parentId);
 
     return parent === undefined || parent.tool.isLayout ? null : parent.holder;
@@ -711,7 +723,7 @@ export class DragController extends Module {
       : this.resolveMoveAnchor(
         targetBlock,
         edge,
-        this.resolveParentForDrop(targetBlock, edge, sourceBlocks, undefined, appendInto),
+        this.resolveParentForDrop(targetBlock, edge, appendInto),
         sourceBlocks,
         appendInto
       );
@@ -749,9 +761,12 @@ export class DragController extends Module {
 
     const holderRect = block.holder.getBoundingClientRect();
     const contentRect = content.getBoundingClientRect();
+    // A table's side bar sits beside its grid, as Notion's does, not the full-width box.
+    const grid = block.name === 'table' && (edge === 'left' || edge === 'right') ? block.holder.querySelector('[data-blok-table-row]') : null;
+    const sideRect = grid instanceof HTMLElement ? grid.getBoundingClientRect() : contentRect;
 
-    block.holder.style.setProperty('--drop-indicator-side-left', `${contentRect.left - holderRect.left}px`);
-    block.holder.style.setProperty('--drop-indicator-side-right', `${holderRect.right - contentRect.right}px`);
+    block.holder.style.setProperty('--drop-indicator-side-left', `${sideRect.left - holderRect.left}px`);
+    block.holder.style.setProperty('--drop-indicator-side-right', `${holderRect.right - sideRect.right}px`);
 
     // For a list item reorder (top/bottom line), tuck the indicator under the
     // text: start it where the text begins (past the bullet/number marker) and
@@ -772,7 +787,11 @@ export class DragController extends Module {
    * side. A list target overrides all of this in applyListItemTextOffsets.
    */
   private applyBlockDepthStep(block: Block, holderRect: DOMRect, contentRect: DOMRect): void {
-    const base = (getBlockNestingDepth(block) ?? 0) * this.blockIndentStep;
+    // A child shown inside its container's holder (toggle, callout, quote) is
+    // not indented by a margin, so its own box is where its line starts.
+    const parent = block.parentId === null ? undefined : this.Blok.BlockManager.getBlockById(block.parentId);
+    const insideContainer = parent !== undefined && parent.holder !== block.holder && parent.holder.contains(block.holder);
+    const base = insideContainer ? 0 : (getBlockNestingDepth(block) ?? 0) * this.blockIndentStep;
 
     if (getElementDirection(block.holder) === 'rtl') {
       block.holder.style.setProperty('--drop-indicator-side-right', `${holderRect.right - contentRect.right - base}px`);
@@ -814,8 +833,6 @@ export class DragController extends Module {
     const startRect = startElement.getBoundingClientRect();
     const isRtl = getElementDirection(startElement) === 'rtl';
 
-    const containerRect = container.getBoundingClientRect();
-
     // Shift the line to the PREDICTED depth relative to the target item's own
     // depth. The shift is signed: a deeper predicted depth pushes the line toward
     // the inline end (nest), a shallower one (e.g. a block landing at root next to
@@ -827,60 +844,111 @@ export class DragController extends Module {
     const targetDepth = getListItemDepth(block) ?? 0;
     const depthShift = predictedDepth * this.sourceIndentStep - targetDepth * INDENT_PER_LEVEL;
 
-    const textRect = this.measureTextRect(container);
     // Distances from the holder edges: `start` to where the line begins (the
     // marker side), `end` to where the text ends.
     const start = Math.max(0, isRtl
       ? holderRect.right - startRect.right + depthShift
       : startRect.left - holderRect.left + depthShift);
+    // Notion runs every line to the block's inline-end edge, not the text end.
+    const contentElement = block.holder.querySelector(`[${DATA_ATTR.elementContent}]`);
+    const contentRect = contentElement instanceof HTMLElement ? contentElement.getBoundingClientRect() : holderRect;
     const end = Math.max(0, isRtl
-      ? (textRect?.left ?? containerRect.left) - holderRect.left
-      : holderRect.right - (textRect?.right ?? containerRect.right));
+      ? contentRect.left - holderRect.left
+      : holderRect.right - contentRect.right);
 
     block.holder.style.setProperty('--drop-indicator-side-left', `${isRtl ? end : start}px`);
     block.holder.style.setProperty('--drop-indicator-side-right', `${isRtl ? start : end}px`);
     block.holder.style.setProperty('--drop-indicator-depth', '0');
-
-    // Enable the grayish lead-in segment (editor edge → blue line start) only
-    // when the line is actually offset from the editor edge (start > 0). A list
-    // reorder always tucks under the marker (start = the bullet/number gap), so it
-    // keeps the lead even at depth 0; a block landing flush at root (start = 0) is
-    // full-width and gets no lead — leaving it on would falsely preview a nest.
-    // The value names the physical edge the lead grows from.
-    if (start > 0) {
-      block.holder.setAttribute('data-drop-indicator-lead', isRtl ? 'right' : '');
-    } else {
-      block.holder.removeAttribute('data-drop-indicator-lead');
-    }
   }
 
   /**
-   * Returns the box of the rendered text inside a container, from its content
-   * range. Returns null when the range has no measurable width (empty text, or
-   * environments without layout) so callers can fall back to the container edge.
-   *
-   * @param container - The contenteditable text container of a list item
+   * Notion's hint lines: one more line for every shallower slot the drop could
+   * also take from this spot — each shallower depth and, under a container's
+   * last child, the container's own level — each running to the same inline
+   * end. They are background layers on the holder's ::after, which reaches
+   * `--drop-hint-reach` px past the holder's inline start for the container line.
    */
-  private measureTextRect(container: HTMLElement): DOMRect | null {
-    const range = document.createRange();
+  private applyHintLines(block: Block, edge: 'top' | 'bottom', depth: number, sourceBlock: Block): void {
+    if (this.targetDetector === null) {
+      return;
+    }
 
-    range.selectNodeContents(container);
+    const isRtl = getElementDirection(block.holder) === 'rtl';
+    const farX = isRtl ? Number.MAX_SAFE_INTEGER : -Number.MAX_SAFE_INTEGER;
+    const minDepth = depth > 0 ? this.targetDetector.calculateTargetDepth(block, edge, sourceBlock, farX) : depth;
+    const read = (name: string): number => parseFloat(block.holder.style.getPropertyValue(name)) || 0;
+    const step = read('--drop-indicator-step') || this.sourceIndentStep;
+    // The lines span the block box, `overhang` past the content box (main.css).
+    const overhang = parseFloat(getComputedStyle(block.holder).getPropertyValue('--blok-dnd-drop-indicator-overhang')) || 0;
+    const start = read(isRtl ? '--drop-indicator-side-right' : '--drop-indicator-side-left') + read('--drop-indicator-depth') * step - overhang;
+    const end = read(isRtl ? '--drop-indicator-side-left' : '--drop-indicator-side-right') - overhang;
+    const holderRect = block.holder.getBoundingClientRect();
+    // Line starts, in px from the holder's inline start (negative: before it).
+    const starts = Array.from({ length: Math.max(0, depth - minDepth) }, (_, i) => start - (depth - minDepth - i) * step);
+    const containerBox = edge === 'bottom' ? this.lastChildContainerStart(block, holderRect, isRtl) : null;
+    const containerStart = containerBox === null ? null : containerBox - overhang;
 
-    if (typeof range.getBoundingClientRect !== 'function') {
+    if (containerStart !== null) {
+      starts.unshift(containerStart);
+    }
+
+    if (starts.length === 0) {
+      return;
+    }
+
+    const reach = Math.max(0, -Math.min(...starts));
+    const width = holderRect.width + reach;
+    const layers = starts.map((lineStart) => {
+      const from = lineStart + reach;
+      const span = Math.max(0, width - end - from);
+      const left = isRtl ? end : from;
+
+      return `linear-gradient(var(--blok-blue-line-drop) 0 0) ${left}px 0 / ${span}px 100% no-repeat`;
+    });
+
+    block.holder.style.setProperty('--drop-hint-reach', `${reach}px`);
+    block.holder.style.setProperty('--drop-hint-layers', layers.join(', '));
+    block.holder.setAttribute('data-drop-indicator-lead', isRtl ? 'right' : '');
+  }
+
+  /**
+   * Where the container line starts when `block` is the last shown child of a
+   * container that wraps it, in px from the block holder's inline start, or null.
+   */
+  private lastChildContainerStart(block: Block, holderRect: DOMRect, isRtl: boolean): number | null {
+    const parent = block.parentId === null ? undefined : this.Blok.BlockManager.getBlockById(block.parentId);
+
+    if (parent === undefined || parent.tool.isLayout || !parent.holder.contains(block.holder)) {
       return null;
     }
 
-    const rect = range.getBoundingClientRect();
+    const shown = this.Blok.BlockManager.blocks.filter(
+      candidate => candidate.parentId === parent.id && candidate.holder.getBoundingClientRect().height > 0
+    );
 
-    return rect.width > 0 ? rect : null;
+    if (shown[shown.length - 1] !== block) {
+      return null;
+    }
+
+    const content = parent.holder.querySelector(`[${DATA_ATTR.elementContent}]`);
+    const box = (content instanceof HTMLElement ? content : parent.holder).getBoundingClientRect();
+
+    return isRtl ? holderRect.right - box.right : box.left - holderRect.left;
   }
+
+
+
+
+
+
+
 
   /**
    * For a left/right (column) drop whose target sits inside a column_list,
    * stretch the vertical indicator bar to the full height of the column row by
    * setting `--drop-indicator-side-top/bottom` to the row container's top/bottom
-   * offset relative to the block holder (negative, so the bar grows past the
-   * single block). No-op for top/bottom edges or targets outside a column.
+   * offset relative to the block holder. No-op for top/bottom edges or targets
+   * outside a column.
    *
    * @param block - The drop target block
    * @param edge - The resolved drop edge
@@ -904,58 +972,8 @@ export class DragController extends Module {
   }
 
   /**
-   * Centers a column side-drop indicator on the gutter (the resize separator)
-   * between the two columns it divides, instead of sitting on the target column's
-   * content edge. The indicator marks an insertion BETWEEN columns, so the bar
-   * belongs in the gutter — overrides `--drop-indicator-side-left/right` to the
-   * separator's horizontal center. No-op when the edge isn't horizontal or there
-   * is no adjacent separator (an outer edge of the first/last column).
-   *
-   * @param block - The drop target block
-   * @param edge - The resolved drop edge
-   */
-  private centerSideIndicatorInGutter(block: Block, edge: 'top' | 'bottom' | 'left' | 'right'): void {
-    if (edge !== 'left' && edge !== 'right') {
-      return;
-    }
-
-    const columnWrapper = block.holder.closest('[data-blok-column]');
-    const columnHolder = columnWrapper instanceof HTMLElement
-      ? columnWrapper.closest('[data-blok-element]')
-      : null;
-
-    if (!(columnHolder instanceof HTMLElement)) {
-      return;
-    }
-
-    const separator = logicalSide(edge, getElementDirection(columnHolder.parentElement)) === 'start'
-      ? columnHolder.previousElementSibling
-      : columnHolder.nextElementSibling;
-
-    if (!(separator instanceof HTMLElement) || !separator.hasAttribute('data-blok-column-resizer')) {
-      return;
-    }
-
-    const holderRect = block.holder.getBoundingClientRect();
-    const separatorRect = separator.getBoundingClientRect();
-    const separatorCenter = separatorRect.left + separatorRect.width / 2;
-    /*
-     * The CSS pulls side bars out by --blok-dnd-drop-indicator-side-offset.
-     * Here the offset is already the exact separator center, so add it back.
-     * translateX(±50%) centers the bar, so no half-width offset is needed.
-     */
-    const nudge = parseFloat(getComputedStyle(block.holder).getPropertyValue('--blok-dnd-drop-indicator-side-offset')) || 0;
-
-    if (edge === 'left') {
-      block.holder.style.setProperty('--drop-indicator-side-left', `${separatorCenter - holderRect.left + nudge}px`);
-    } else {
-      block.holder.style.setProperty('--drop-indicator-side-right', `${holderRect.right - separatorCenter + nudge}px`);
-    }
-  }
-
-  /**
    * Removes the side-drop offset custom properties set by
-   * {@link applyContentIndicatorOffsets} and {@link applySideIndicatorHeight}.
+   * {@link applyContentIndicatorOffsets}.
    *
    * @param block - The block to clear
    */
@@ -964,6 +982,8 @@ export class DragController extends Module {
     block.holder.style.removeProperty('--drop-indicator-side-right');
     block.holder.style.removeProperty('--drop-indicator-side-top');
     block.holder.style.removeProperty('--drop-indicator-side-bottom');
+    block.holder.style.removeProperty('--drop-hint-layers');
+    block.holder.style.removeProperty('--drop-hint-reach');
     block.holder.style.removeProperty('--drop-indicator-step');
     block.holder.removeAttribute('data-drop-indicator-lead');
   }
@@ -977,6 +997,8 @@ export class DragController extends Module {
       this.cleanup();
       return;
     }
+
+    this.swallowNextClick();
 
     const { targetBlock, targetEdge, targetParentId } = state as {
       targetBlock: Block | null;
@@ -997,7 +1019,7 @@ export class DragController extends Module {
     }
 
     // Read before cleanup clears it; the duplicate path resolves after an await.
-    const appendInto = this.dropZone !== null || this.dropsIntoTarget;
+    const appendInto = this.dropZone !== null || this.dropsIntoTarget || this.dropOnto;
 
     this.stateMachine.drop();
 
@@ -1021,6 +1043,20 @@ export class DragController extends Module {
     }
 
     this.cleanup(false, e.altKey);
+  }
+
+  /**
+   * After a real drag the browser may still fire a click (dropping back on a
+   * page title would open the page). Swallow that one click, and only it.
+   */
+  private swallowNextClick(): void {
+    const swallow = (event: Event): void => {
+      event.preventDefault();
+      event.stopPropagation();
+    };
+
+    document.addEventListener('click', swallow, { capture: true, once: true });
+    setTimeout(() => document.removeEventListener('click', swallow, { capture: true }), 0);
   }
 
   /**
@@ -1098,8 +1134,22 @@ export class DragController extends Module {
 
     if (createdId !== null) {
       this.selectDropped(sourceIds);
-      this.settleDroppedPreview(sourceIds[0]);
     }
+  }
+
+  /**
+   * A block dropped onto a closed toggle is out of sight, so it is not left
+   * selected: Delete would remove what nobody sees, and undo/redo would open
+   * the toggle to show the selection. Runs inside the move group, before its
+   * caret snapshot is taken.
+   * @param blocks - the dropped blocks
+   */
+  private unselectHidden(blocks: Block[]): void {
+    const { BlockManager, BlockSelection } = this.Blok;
+
+    blocks
+      .filter(block => block.selected && hiddenAncestors(block, id => BlockManager.getBlockById(id)).length > 0)
+      .forEach(block => BlockSelection.unselectBlock(block));
   }
 
   /**
@@ -1144,35 +1194,6 @@ export class DragController extends Module {
 
   /** Disarms the focus watch a column drop left; a new drag or destroy() ends it. */
   private stopDropFocusWatch: () => void = () => undefined;
-
-  /**
-   * Fly the drag preview to the first dropped block's landed position instead
-   * of letting cleanup() vanish it on mouseup. The element is released from
-   * DragPreview first so the upcoming cleanup() can't double-destroy it
-   * mid-flight.
-   *
-   * @param firstDroppedId - The first top-level block that moved into the new column
-   */
-  private settleDroppedPreview(firstDroppedId: string): void {
-    const preview = this.preview.release();
-
-    if (preview === null) {
-      return;
-    }
-
-    const holder = this.Blok.BlockManager.getBlockById(firstDroppedId)?.holder;
-    const content = holder?.querySelector('[data-blok-element-content]') ?? holder;
-
-    if (content === undefined || content === null) {
-      preview.remove();
-
-      return;
-    }
-
-    const rect = content.getBoundingClientRect();
-
-    settleDragPreview({ preview, targetRect: { left: rect.left, top: rect.top } });
-  }
 
   /**
    * Re-seed any column among `columnIds` that a move left childless. A column is
@@ -1275,14 +1296,6 @@ export class DragController extends Module {
       return;
     }
 
-    // Snapshot pre-move parentIds before moveBlocks mutates them. resolveParentForDrop
-    // must read source parents as they existed at drag start, not after reparenting.
-    const preMoveParentIds = new Map<string, string | null>();
-
-    for (const block of sourceBlocks) {
-      preMoveParentIds.set(block.id, block.parentId);
-    }
-
     // Predict the flat list-nesting depth for the drop slot BEFORE the move (it
     // reads the target's current neighbors). This is the SAME value the drop
     // indicator showed, so the block lands exactly where the preview promised.
@@ -1296,7 +1309,7 @@ export class DragController extends Module {
 
     // Resolve the parent BEFORE the move: moveBlocks can mount a source holder
     // inside the target's DOM, and the target's toggle state is read from it.
-    const newParentId = this.resolveParentForDrop(targetBlock, edge, sourceBlocks, preMoveParentIds, appendInto);
+    const newParentId = this.resolveParentForDrop(targetBlock, edge, appendInto);
     const moveAnchor = this.resolveMoveAnchor(targetBlock, edge, newParentId, sourceBlocks, appendInto);
 
     const result = this.operations.moveBlocks(sourceBlocks, moveAnchor, edge);
@@ -1431,6 +1444,7 @@ export class DragController extends Module {
     if (newParentId !== null && reparentedBlocks.length > 0) {
       this.hideBlocksIfParentCollapsed(newParentId, reparentedBlocks);
     }
+    this.unselectHidden(result.movedBlocks);
 
     // Announce successful drop to screen readers
     const movedBlock = result.movedBlocks[0];
@@ -1637,33 +1651,27 @@ export class DragController extends Module {
    *
    * @param targetBlock - The block that was the drop target
    * @param edge - Which edge of the target the drop occurred on
-   * @param sourceBlocks - The blocks being dragged
+   * @param appendInto - The drop goes to the end of the target's children
    * @returns The parentId for the dropped blocks, or null for root level
    */
   private resolveParentForDrop(
     targetBlock: Block,
     edge: 'top' | 'bottom',
-    sourceBlocks: Block[],
-    preMoveParentIds?: Map<string, string | null>,
     appendInto = false
   ): string | null {
     if (appendInto) {
       return targetBlock.id;
     }
 
-    // If dropping below an open toggle (list or heading, read from the DOM) or
-    // on an empty container's drop-into zone, the block becomes its first child.
-    if (edge === 'bottom' && takesDropAsFirstChild(targetBlock)) {
-      // Dragged roots that are already its children don't re-enter the toggle,
-      // so a child can escape its own toggle by dragging to the bottom edge.
-      const parentIdOf = (block: Block): string | null =>
-        preMoveParentIds?.has(block.id) === true
-          ? preMoveParentIds.get(block.id) ?? null
-          : block.parentId;
+    if (this.dropAfter && edge === 'bottom') {
+      return targetBlock.parentId;
+    }
 
-      if (!areSourceRootsChildrenOf(sourceBlocks, targetBlock.id, parentIdOf)) {
-        return targetBlock.id;
-      }
+    // A bottom-edge drop on an open container (toggle, callout, quote, read
+    // from the DOM) or an empty container's drop-into zone makes the block its
+    // first child. Notion keeps even the container's own child inside.
+    if (edge === 'bottom' && takesDropAsFirstChild(targetBlock)) {
+      return targetBlock.id;
     }
 
     // If the target block is itself a child, the dropped block becomes a sibling
@@ -1792,7 +1800,7 @@ export class DragController extends Module {
     const moveAnchor = this.resolveMoveAnchor(
       targetBlock,
       edge,
-      this.resolveParentForDrop(targetBlock, edge, sourceBlocks, undefined, appendInto),
+      this.resolveParentForDrop(targetBlock, edge, appendInto),
       sourceBlocks,
       appendInto
     );
@@ -1828,7 +1836,7 @@ export class DragController extends Module {
       if (!this.operations) {
         return;
       }
-      const dropParentId = this.resolveParentForDrop(targetBlock, edge, sourceBlocks, undefined, appendInto);
+      const dropParentId = this.resolveParentForDrop(targetBlock, edge, appendInto);
 
       resultRef.current = this.operations.applyDuplicates(prep, () => dropParentId);
 
@@ -1846,6 +1854,7 @@ export class DragController extends Module {
         }
         this.Blok.BlockManager.setBlockParent(dupBlock, dropParentId);
       }
+      this.unselectHidden(resultRef.current.duplicatedBlocks);
     };
 
     // Undo shows the tab shown at pickup, as a move does.
@@ -1868,7 +1877,7 @@ export class DragController extends Module {
     // Recompute the affected-parent set from the final duplicate state so
     // toggle tools still receive their `rendered` nudge after the group
     // closes. Only parents that actually received a duplicate need notifying.
-    const newParentId = this.resolveParentForDrop(targetBlock, edge, sourceBlocks, undefined, appendInto);
+    const newParentId = this.resolveParentForDrop(targetBlock, edge, appendInto);
     const affectedParentIds = new Set<string>();
 
     for (const dupBlock of result.duplicatedBlocks) {
@@ -1925,7 +1934,7 @@ export class DragController extends Module {
       return carriesReadOnly(dropTarget.block, getById);
     }
 
-    const parentId = this.resolveParentForDrop(dropTarget.block, verticalEdge, sourceBlocks, undefined, appendInto);
+    const parentId = this.resolveParentForDrop(dropTarget.block, verticalEdge, appendInto);
 
     return parentId !== null && isBlockReadOnly(getById(parentId), getById);
   }
@@ -2164,7 +2173,7 @@ export class DragController extends Module {
 
     this.clearDropZone();
     this.parentTint.clear();
-    this.springLoader.cancel();
+    this.dropOnto = false;
     this.preview.destroy();
 
     const wrapper = this.Blok.UI.nodes.wrapper;

@@ -22,6 +22,30 @@ export interface AutoScrollOptions {
   onStep?: () => void;
 }
 
+/** Notion scrolls in ticks of 1000/60 ms; speeds below are per ms. */
+const NOTION_TICK_MS = 1000 / 60;
+
+/**
+ * Notion's edge-scroll speed for a scroller of `size` px: a band of 10% of the
+ * size (at least 20px), and a speed that rises with the square of the depth
+ * into the band, from size/600 to size/20 px per tick.
+ * @param size - the scroller's height
+ * @returns speed in px per ms for a distance from the edge
+ */
+export const notionEdgeScrollSpeed = (size: number) => (distance: number): number => {
+  const band = Math.max(20, size * 0.1);
+
+  if (distance >= band) {
+    return 0;
+  }
+
+  const depth = (band - distance) / band;
+  const slowest = size / 10 / 60;
+  const perTick = slowest + (3 * size / 60 - slowest) * Math.min(depth * depth, 1);
+
+  return perTick / NOTION_TICK_MS;
+};
+
 export class AutoScroll {
   private scrollContainer: HTMLElement | null;
   private animationFrameId: number | null = null;

@@ -16,18 +16,12 @@ import { flatIndexForPlacement } from "../../../../../src/components/utils/tree-
 import type { TreePlacement } from "../../../../../src/components/utils/tree-order";
 import * as tooltip from "../../../../../src/components/utils/tooltip";
 import * as announcer from "../../../../../src/components/utils/announcer";
-import {
-  finishColumnDropAnimations,
-  settleDragPreview,
-} from "../../../../../src/components/modules/drag/utils/ColumnDropAnimation";
+import { finishColumnDropAnimations } from "../../../../../src/components/modules/drag/utils/ColumnDropAnimation";
 
 vi.mock(
   "../../../../../src/components/modules/drag/utils/ColumnDropAnimation",
   () => ({
     animateColumnWidths: vi.fn(),
-    captureSiblingTops: vi.fn().mockReturnValue([]),
-    playSiblingShift: vi.fn(),
-    settleDragPreview: vi.fn(),
     finishColumnDropAnimations: vi.fn(),
   }),
 );
@@ -378,7 +372,7 @@ describe("DragManager - Component Integration", () => {
 
       // Move over target
       document.dispatchEvent(
-        createMouseEvent("mousemove", { clientX: 50, clientY: 225 }),
+        createMouseEvent("mousemove", { clientX: 50, clientY: 240 }),
       );
 
       // Drop target should be detected
@@ -587,7 +581,7 @@ describe("DragManager - Component Integration", () => {
   });
 
   describe("List item drop indicator alignment", () => {
-    it("anchors the drop line from the list item marker to the text end", () => {
+    it("anchors the drop line from the list item marker to the block's end edge", () => {
       const { dragManager, blocks, wrapper } = createDragManager();
 
       document.body.appendChild(wrapper);
@@ -613,6 +607,7 @@ describe("DragManager - Component Integration", () => {
       container.textContent = "Fifth item";
       item.appendChild(container);
       itemContent.appendChild(item);
+      itemContent.getBoundingClientRect = vi.fn(() => new DOMRect(0, 200, 296, 50));
 
       // Holder spans the full content width (0..300). The list item (marker)
       // starts at 16; the text content starts at 40 (past the marker).
@@ -683,8 +678,9 @@ describe("DragManager - Component Integration", () => {
       // origin (contentRect.left = 0) so the cursor selects depth 0 — this test
       // pins the marker-to-text geometry at the target's own depth, not the
       // horizontal drag-to-indent behaviour covered elsewhere.
+      // y 245 sits below the central band, so no side (column) zone competes.
       document.dispatchEvent(
-        createMouseEvent("mousemove", { clientX: 0, clientY: 240 }),
+        createMouseEvent("mousemove", { clientX: 0, clientY: 245 }),
       );
 
       expect(targetBlock.holder).toHaveAttribute("data-drop-indicator");
@@ -692,34 +688,31 @@ describe("DragManager - Component Integration", () => {
       expect(
         targetBlock.holder.style.getPropertyValue("--drop-indicator-side-left"),
       ).toBe("16px");
-      // Line ends where the text ends: 300 (holder right) - 120 (text right).
+      // Line runs to the block's end edge (content right 296), not the text end (120).
       expect(
         targetBlock.holder.style.getPropertyValue("--drop-indicator-side-right"),
-      ).toBe("180px");
+      ).toBe("4px");
       // Indentation is baked into side-left, so the CSS depth multiplier is off.
       expect(
         targetBlock.holder.style.getPropertyValue("--drop-indicator-depth"),
       ).toBe("0");
-      // The grayish lead-in segment (editor left edge -> blue line start) is
-      // enabled for list items via this attribute.
-      expect(targetBlock.holder).toHaveAttribute("data-drop-indicator-lead");
+      // Depth 0 is the shallowest slot, so there is no hint line.
+      expect(targetBlock.holder).not.toHaveAttribute("data-drop-indicator-lead");
 
       document.dispatchEvent(createMouseEvent("mouseup"));
     });
 
-    it("clears the lead-in attribute when the indicator moves to a non-list block", () => {
+    it("clears the hint lines when the indicator moves to a root block", () => {
       const { dragManager, blocks, wrapper } = createDragManager();
 
       document.body.appendChild(wrapper);
       blocks.forEach((block) => wrapper.appendChild(block.holder));
 
-      // The dragged source is a list item, so a list-item target gets the
-      // marker-aligned lead-in; moving onto a plain block clears it.
-      blocks[0].holder.setAttribute("data-list-depth", "0");
-
-      // block-4 is a list item with a text container; block-3 is a plain block.
+      // block-4 is a nested list item: a paragraph dropped under it nests, so
+      // the root slot shows as a hint line. block-3 is a plain root block.
       const listTarget = blocks[3];
-      listTarget.holder.setAttribute("data-list-depth", "0");
+      (listTarget as unknown as { name: string }).name = "list";
+      listTarget.holder.setAttribute("data-list-depth", "1");
       const listContent = listTarget.holder.querySelector(
         "[data-blok-element-content]",
       ) as HTMLElement;
@@ -748,12 +741,13 @@ describe("DragManager - Component Integration", () => {
         createMouseEvent("mousemove", { clientX: 110, clientY: 100 }),
       );
 
-      // First hover the list item -> lead-in is enabled.
+      // First hover the list item -> the root hint line shows.
       vi.mocked(document.elementFromPoint).mockReturnValue(listTarget.holder);
       document.dispatchEvent(
         createMouseEvent("mousemove", { clientX: 50, clientY: 240 }),
       );
       expect(listTarget.holder).toHaveAttribute("data-drop-indicator-lead");
+      expect(listTarget.holder.style.getPropertyValue("--drop-hint-layers")).toContain("linear-gradient");
 
       // Then move to a plain block -> the list block's lead-in is cleared and
       // the plain block never gets one.
@@ -815,8 +809,9 @@ describe("DragManager - Component Integration", () => {
       );
 
       expect(listTarget.holder).toHaveAttribute("data-drop-indicator");
-      // Nested preview: the indented lead-in segment is enabled (tucked under text).
+      // Nested preview at depth 2: depths 0 and 1 show as blue hint lines.
       expect(listTarget.holder).toHaveAttribute("data-drop-indicator-lead");
+      expect(listTarget.holder.style.getPropertyValue("--drop-hint-layers").match(/linear-gradient/g)).toHaveLength(2);
 
       document.dispatchEvent(createMouseEvent("mouseup"));
     });
@@ -1149,7 +1144,7 @@ describe("DragManager - Component Integration", () => {
         toJSON: () => ({}),
       });
       document.dispatchEvent(
-        createMouseEvent("mousemove", { clientX: 50, clientY: 75 }),
+        createMouseEvent("mousemove", { clientX: 50, clientY: 90 }),
       );
 
       // Move over second target
@@ -1166,7 +1161,7 @@ describe("DragManager - Component Integration", () => {
         toJSON: () => ({}),
       });
       document.dispatchEvent(
-        createMouseEvent("mousemove", { clientX: 50, clientY: 125 }),
+        createMouseEvent("mousemove", { clientX: 50, clientY: 140 }),
       );
 
       // Fast forward time to trigger throttled announcement
@@ -1576,7 +1571,8 @@ describe("DragManager - Component Integration", () => {
         targetBlock.holder,
       );
 
-      const targetY = edge === "top" ? 105 : 140;
+      // Within 7px of an edge: the line wins over a closed toggle's onto zone.
+      const targetY = edge === "top" ? 105 : 146;
 
       (targetBlock.holder.getBoundingClientRect as Mock).mockReturnValue({
         top: 100,
@@ -2169,10 +2165,9 @@ describe("DragManager - Component Integration", () => {
       expect(toggleBlock.call).toHaveBeenCalledWith("rendered");
     });
 
-    it("should set parentId to null (root level) when dropping a toggle child onto its own toggle parent with bottom edge", () => {
-      // Bug: when a child block is dragged onto the bottom edge of its own toggle
-      // parent, resolveParentForDrop blindly returns the toggle's id (keeping it a
-      // child) instead of allowing the block to escape to root level.
+    it("keeps a toggle child dropped on its own toggle title inside, as Notion does", () => {
+      // Notion keeps the child in the toggle (first-child slot). It leaves the
+      // toggle only from left of the last child, or from below the toggle.
       const toggleBlock = createBlockStub({
         id: "toggle-1",
         name: "toggle",
@@ -2207,8 +2202,7 @@ describe("DragManager - Component Integration", () => {
       // Drag the child onto the bottom edge of its own toggle parent
       performDragDrop(dragManager, wrapper, childBlock, toggleBlock, "bottom");
 
-      // setBlockParent should be called with null (root level), NOT "toggle-1"
-      expect(modules.BlockManager.setBlockParent).toHaveBeenCalledWith(
+      expect(modules.BlockManager.setBlockParent).not.toHaveBeenCalledWith(
         expect.objectContaining({ id: "child-1" }),
         null,
       );
@@ -2358,6 +2352,29 @@ describe("DragManager - Component Integration", () => {
       const order = (modules: BlokModules): string[] =>
         modules.BlockManager.blocks.map((block) => block.id);
 
+      /**
+       * Drags `source` to just below `container`'s whole box (its holder spans
+       * 100..150 and wraps its shown children): Notion drops after the container.
+       */
+      const dropBelow = (
+        dragManager: ReturnType<typeof createDragManager>["dragManager"],
+        source: Block,
+        container: Block,
+        altKey = false,
+      ): void => {
+        const dragHandle = document.createElement("div");
+
+        dragManager.setupDragHandle(dragHandle, source);
+        dragHandle.dispatchEvent(createMouseEvent("mousedown", { clientX: 100, clientY: 100 }));
+        document.dispatchEvent(createMouseEvent("mousemove", { clientX: 110, clientY: 100 }));
+        vi.mocked(document.elementFromPoint).mockReturnValue(container.holder);
+        (container.holder.getBoundingClientRect as Mock).mockReturnValue({
+          top: 100, bottom: 150, left: 0, right: 100, width: 100, height: 50, x: 0, y: 100, toJSON: () => ({}),
+        });
+        document.dispatchEvent(createMouseEvent("mousemove", { clientX: 50, clientY: 160 }));
+        document.dispatchEvent(createMouseEvent("mouseup", { altKey }));
+      };
+
       it("does not swallow a block dropped below a COLLAPSED toggle that holds an open nested toggle", () => {
         const collapsed = createBlockStub({ id: "collapsed", name: "toggle", contentIds: ["inner"] });
         const inner = createBlockStub({ id: "inner", name: "toggle", parentId: "collapsed" });
@@ -2398,7 +2415,7 @@ describe("DragManager - Component Integration", () => {
         );
       });
 
-      it("lets a nested toggle WITH children escape to its parent's level via the parent's bottom edge", () => {
+      it("lets a nested toggle WITH children leave its parent from below the parent", () => {
         const a = createBlockStub({ id: "a" });
         const outer = createBlockStub({ id: "outer", name: "toggle", contentIds: ["inner"] });
         const inner = createBlockStub({ id: "inner", name: "toggle", parentId: "outer", contentIds: ["leaf"] });
@@ -2407,10 +2424,11 @@ describe("DragManager - Component Integration", () => {
 
         markToggle(outer, true);
         markToggle(inner, true);
+        nestHolders(outer, [inner]);
 
-        const { dragManager, modules, wrapper } = setup([a, outer, inner, leaf, b]);
+        const { dragManager, modules } = setup([a, outer, inner, leaf, b]);
 
-        performDragDrop(dragManager, wrapper, inner, outer, "bottom");
+        dropBelow(dragManager, inner, outer);
 
         expect(modules.BlockManager.setBlockParent).toHaveBeenCalledWith(
           expect.objectContaining({ id: "inner" }),
@@ -2432,10 +2450,11 @@ describe("DragManager - Component Integration", () => {
 
         markToggle(outer, true);
         markToggle(inner, true);
+        nestHolders(outer, [inner, x]);
 
-        const { dragManager, modules, wrapper } = setup([a, outer, inner, leaf, x, b]);
+        const { dragManager, modules } = setup([a, outer, inner, leaf, x, b]);
 
-        performDragDrop(dragManager, wrapper, inner, outer, "bottom");
+        dropBelow(dragManager, inner, outer);
 
         expect(order(modules)).toEqual(["a", "outer", "x", "inner", "leaf", "b"]);
         expect(modules.BlockManager.setBlockParent).toHaveBeenCalledWith(
@@ -2454,6 +2473,7 @@ describe("DragManager - Component Integration", () => {
 
         markToggle(outer, true);
         markToggle(inner, true);
+        nestHolders(outer, [inner, x]);
 
         const { dragManager, modules } = setup([a, outer, inner, leaf, x, b]);
         const dragHandle = document.createElement("div");
@@ -2465,7 +2485,7 @@ describe("DragManager - Component Integration", () => {
         (outer.holder.getBoundingClientRect as Mock).mockReturnValue({
           top: 100, bottom: 150, left: 0, right: 100, width: 100, height: 50, x: 0, y: 100, toJSON: () => ({}),
         });
-        document.dispatchEvent(createMouseEvent("mousemove", { clientX: 50, clientY: 140 }));
+        document.dispatchEvent(createMouseEvent("mousemove", { clientX: 50, clientY: 160 }));
         vi.advanceTimersByTime(300);
 
         // Lands as a, outer, x, inner, leaf, b: position 4 of 6.
@@ -2473,6 +2493,60 @@ describe("DragManager - Component Integration", () => {
 
         document.dispatchEvent(createMouseEvent("mouseup"));
         expect(order(modules)).toEqual(["a", "outer", "x", "inner", "leaf", "b"]);
+      });
+
+      it("starts a line inside a container at the child's own box, not one indent before it", () => {
+        const callout = createBlockStub({ id: "co", name: "callout", contentIds: ["c1", "c2"] });
+        const c1 = createBlockStub({ id: "c1", parentId: "co" });
+        const c2 = createBlockStub({ id: "c2", parentId: "co" });
+        const paragraph = createBlockStub({ id: "para" });
+
+        nestHolders(callout, [c1, c2]);
+        c1.holder.setAttribute("data-blok-depth", "1");
+        (callout.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 0, 400, 200));
+        (c1.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 40, 400, 40));
+        (c1.holder.querySelector("[data-blok-element-content]")!.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(21, 40, 357, 40));
+
+        const { dragManager } = setup([paragraph, callout, c1, c2]);
+        const dragHandle = document.createElement("div");
+
+        dragManager.setupDragHandle(dragHandle, paragraph);
+        dragHandle.dispatchEvent(createMouseEvent("mousedown", { clientX: 100, clientY: 300 }));
+        document.dispatchEvent(createMouseEvent("mousemove", { clientX: 110, clientY: 300 }));
+        vi.mocked(document.elementFromPoint).mockReturnValue(c1.holder);
+        document.dispatchEvent(createMouseEvent("mousemove", { clientX: 200, clientY: 75 }));
+
+        expect(c1.holder.getAttribute("data-drop-indicator")).toBe("bottom");
+        expect(c1.holder.style.getPropertyValue("--drop-indicator-side-left")).toBe("21px");
+
+        document.dispatchEvent(createMouseEvent("mouseup"));
+      });
+
+      it("shows the toggle-level hint line under a toggle's last child, as Notion does", () => {
+        const toggle = createBlockStub({ id: "t", name: "toggle", contentIds: ["c"] });
+        const child = createBlockStub({ id: "c", parentId: "t" });
+        const paragraph = createBlockStub({ id: "para" });
+
+        markToggle(toggle, true);
+        nestHolders(toggle, [child]);
+        (toggle.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 0, 100, 100));
+        (toggle.holder.querySelector("[data-blok-element-content]")!.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 0, 100, 100));
+        (child.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(32, 50, 68, 50));
+
+        const { dragManager } = setup([paragraph, toggle, child]);
+        const dragHandle = document.createElement("div");
+
+        dragManager.setupDragHandle(dragHandle, paragraph);
+        dragHandle.dispatchEvent(createMouseEvent("mousedown", { clientX: 100, clientY: 300 }));
+        document.dispatchEvent(createMouseEvent("mousemove", { clientX: 110, clientY: 300 }));
+        vi.mocked(document.elementFromPoint).mockReturnValue(child.holder);
+        document.dispatchEvent(createMouseEvent("mousemove", { clientX: 60, clientY: 95 }));
+
+        expect(child.holder.getAttribute("data-drop-indicator")).toBe("bottom");
+        expect(child.holder).toHaveAttribute("data-drop-indicator-lead");
+        expect(child.holder.style.getPropertyValue("--drop-hint-reach")).toBe("32px");
+
+        document.dispatchEvent(createMouseEvent("mouseup"));
       });
 
       it("keeps a toggle's drop line full width when the toggle holds a list item", () => {
@@ -2490,6 +2564,9 @@ describe("DragManager - Component Integration", () => {
         }));
         listItem.appendChild(text);
         item.holder.querySelector("[data-blok-element-content]")!.appendChild(listItem);
+        (item.holder.getBoundingClientRect as Mock).mockReturnValue({
+          top: 120, bottom: 150, left: 0, right: 100, width: 100, height: 30, x: 0, y: 120, toJSON: () => ({}),
+        });
         markToggle(toggle, true);
         nestHolders(toggle, [item]);
 
@@ -2637,7 +2714,7 @@ describe("DragManager - Component Integration", () => {
       wrapper: HTMLDivElement,
       sourceBlock: Block,
       targetBlock: Block,
-      edge: "top" | "bottom",
+      edge: "top" | "bottom" | "below",
     ): Promise<void> => {
       const dragHandle = document.createElement("div");
 
@@ -2656,7 +2733,9 @@ describe("DragManager - Component Integration", () => {
         targetBlock.holder,
       );
 
-      const targetY = edge === "top" ? 105 : 140;
+      // Within 7px of an edge: the line wins over a closed toggle's onto zone.
+      // "below" is past the target's whole box.
+      const targetY = { top: 105, bottom: 146, below: 160 }[edge];
 
       (targetBlock.holder.getBoundingClientRect as Mock).mockReturnValue({
         top: 100,
@@ -2857,15 +2936,25 @@ describe("DragManager - Component Integration", () => {
       marker.setAttribute("data-blok-toggle-open", "true");
       outer.holder.querySelector("[data-blok-element-content]")!.appendChild(marker);
 
+      // The toggle shows its children inside its holder, as the real tool does.
+      const children = document.createElement("div");
+
+      children.append(inner.holder, x.holder);
+      outer.holder.querySelector("[data-blok-element-content]")!.appendChild(children);
+
       const allBlocks = [a, outer, inner, x, b];
       const { dragManager, modules, wrapper } = createDragManager({
         BlockManager: createDuplicateBlockManagerMock(allBlocks),
       });
 
       document.body.appendChild(wrapper);
-      allBlocks.forEach((block) => wrapper.appendChild(block.holder));
+      allBlocks.forEach((block) => {
+        if (block.holder.parentElement === null) {
+          wrapper.appendChild(block.holder);
+        }
+      });
 
-      await performAltDragDuplicate(dragManager, wrapper, inner, outer, "bottom");
+      await performAltDragDuplicate(dragManager, wrapper, inner, outer, "below");
 
       expect(modules.BlockManager.blocks.map((block) => block.id)).toEqual(
         ["a", "outer", "inner", "x", "duplicated-1", "b"],
@@ -2914,7 +3003,8 @@ describe("DragManager - Component Integration", () => {
 
       vi.mocked(document.elementFromPoint).mockReturnValue(targetBlock.holder);
 
-      const targetY = edge === "top" ? 105 : 140;
+      // Within 7px of an edge: the line wins over a closed toggle's onto zone.
+      const targetY = edge === "top" ? 105 : 146;
 
       (targetBlock.holder.getBoundingClientRect as Mock).mockReturnValue({
         top: 100,
@@ -3486,11 +3576,9 @@ describe("DragManager - Component Integration", () => {
     });
   });
 
-  describe("column side-drop ghost settle", () => {
+  describe("column side-drop ghost", () => {
     beforeEach(() => {
-      // The file-level beforeEach restores spies but never clears module-mock
-      // call history — do it here so settle assertions don't see prior tests.
-      vi.mocked(settleDragPreview).mockClear();
+      // The file-level beforeEach restores spies but never clears module-mock call history.
       vi.mocked(finishColumnDropAnimations).mockClear();
     });
 
@@ -3567,27 +3655,13 @@ describe("DragManager - Component Integration", () => {
       return { dragManager: invoker, para, src, previewElement };
     };
 
-    it("flies the preview to the dropped block instead of destroying it instantly", () => {
+    it("removes the ghost the moment the drop lands, as Notion does", () => {
       const { dragManager, para, src, previewElement } = setupColumnDrop();
 
       dragManager.handleColumnDrop(src, [src], para, "right", null);
+      (dragManager as unknown as { cleanup: () => void }).cleanup();
 
-      expect(settleDragPreview).toHaveBeenCalledWith({
-        preview: previewElement,
-        targetRect: expect.objectContaining({
-          left: expect.any(Number),
-          top: expect.any(Number),
-        }),
-      });
-    });
-
-    it("does not settle the preview when the drop aborts", () => {
-      const { dragManager, src } = setupColumnDrop();
-
-      // Self-drop: the wrap helper aborts and returns null.
-      dragManager.handleColumnDrop(src, [src], src, "right", null);
-
-      expect(settleDragPreview).not.toHaveBeenCalled();
+      expect(previewElement.isConnected).toBe(false);
     });
 
     it("flushes in-flight drop animations on destroy so no ghost outlives the editor", () => {
@@ -3659,7 +3733,7 @@ describe("DragManager - Component Integration", () => {
       document.dispatchEvent(createMouseEvent("mousemove", { clientX: startX, clientY: 40 }));
 
       vi.mocked(document.elementFromPoint).mockReturnValue(target.holder);
-      document.dispatchEvent(createMouseEvent("mousemove", { clientX: endX, clientY: 125 }));
+      document.dispatchEvent(createMouseEvent("mousemove", { clientX: endX, clientY: 140 }));
 
       return { target, modules };
     };
@@ -3678,9 +3752,61 @@ describe("DragManager - Component Integration", () => {
     });
 
     it("a deliberate sideways move into the side zone still makes a column", () => {
-      const { target } = dragTo(20, 60);
+      // More than 30px left of the block box (content box 40 minus 6).
+      const { target } = dragTo(20, 0);
 
       expect(target.holder.getAttribute("data-drop-indicator")).toBe("left");
+    });
+  });
+
+  describe("drag surface (a page block's title)", () => {
+    it("starts a block drag from the surface and swallows the click after the drop", () => {
+      const { dragManager, blocks, wrapper } = createDragManager();
+
+      document.body.appendChild(wrapper);
+      blocks.forEach((block) => wrapper.appendChild(block.holder));
+
+      const surface = document.createElement("a");
+
+      surface.setAttribute("data-blok-drag-surface", "");
+      blocks[0].holder.appendChild(surface);
+      dragManager.setupDragHandle(surface, blocks[0]);
+
+      const down = createMouseEvent("mousedown", { clientX: 100, clientY: 100 });
+
+      surface.dispatchEvent(down);
+      // No text selection starts on the link while it is pressed.
+      expect(down.defaultPrevented).toBe(true);
+
+      document.dispatchEvent(createMouseEvent("mousemove", { clientX: 100, clientY: 110 }));
+      expect(dragManager.isDragging).toBe(true);
+      document.dispatchEvent(createMouseEvent("mouseup", { clientX: 100, clientY: 110 }));
+
+      const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+
+      surface.dispatchEvent(click);
+      expect(click.defaultPrevented).toBe(true);
+    });
+
+    it("leaves a plain click on the surface alone", () => {
+      const { dragManager, blocks, wrapper } = createDragManager();
+
+      document.body.appendChild(wrapper);
+      blocks.forEach((block) => wrapper.appendChild(block.holder));
+
+      const surface = document.createElement("a");
+
+      surface.setAttribute("data-blok-drag-surface", "");
+      blocks[0].holder.appendChild(surface);
+      dragManager.setupDragHandle(surface, blocks[0]);
+
+      surface.dispatchEvent(createMouseEvent("mousedown", { clientX: 100, clientY: 100 }));
+      document.dispatchEvent(createMouseEvent("mouseup", { clientX: 100, clientY: 100 }));
+
+      const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+
+      surface.dispatchEvent(click);
+      expect(click.defaultPrevented).toBe(false);
     });
   });
 

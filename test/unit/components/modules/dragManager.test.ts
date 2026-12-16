@@ -512,7 +512,7 @@ describe('DragManager', () => {
        
       dragHandle.dispatchEvent(mouseDownEvent);
 
-      // Move less than threshold (5px)
+      // Move less than the threshold
       const mouseMoveEvent = createMouseEvent('mousemove', { clientX: 103, clientY: 100 });
 
        
@@ -525,7 +525,7 @@ describe('DragManager', () => {
       document.dispatchEvent(createMouseEvent('mouseup'));
     });
 
-    it('starts drag when threshold is exactly reached', () => {
+    it('waits at exactly 6px and starts past it, as Notion does', () => {
       const { dragManager, blocks, wrapper } = createDragManager();
 
       document.body.appendChild(wrapper);
@@ -542,8 +542,11 @@ describe('DragManager', () => {
        
       dragHandle.dispatchEvent(mouseDownEvent);
 
-      // Move exactly threshold (5px)
-      const mouseMoveEvent = createMouseEvent('mousemove', { clientX: 105, clientY: 100 });
+      document.dispatchEvent(createMouseEvent('mousemove', { clientX: 106, clientY: 100 }));
+
+      expect(dragManager.isDragging).toBe(false);
+
+      const mouseMoveEvent = createMouseEvent('mousemove', { clientX: 107, clientY: 100 });
 
        
       document.dispatchEvent(mouseMoveEvent);
@@ -572,16 +575,16 @@ describe('DragManager', () => {
        
       dragHandle.dispatchEvent(mouseDownEvent);
 
-      // Move 3px in each direction (diagonal distance = sqrt(18) = ~4.24px < 5px threshold)
-      const mouseMoveEvent = createMouseEvent('mousemove', { clientX: 103, clientY: 103 });
+      // Diagonal 4px each way = ~5.66px, inside the 6px threshold
+      const mouseMoveEvent = createMouseEvent('mousemove', { clientX: 104, clientY: 104 });
 
        
       document.dispatchEvent(mouseMoveEvent);
 
       expect(dragManager.isDragging).toBe(false);
 
-      // Move 4px in each direction (diagonal distance = sqrt(32) = ~5.66px > 5px threshold)
-      const mouseMoveEvent2 = createMouseEvent('mousemove', { clientX: 104, clientY: 104 });
+      // Diagonal 5px each way = ~7.07px, past it
+      const mouseMoveEvent2 = createMouseEvent('mousemove', { clientX: 105, clientY: 105 });
 
        
       document.dispatchEvent(mouseMoveEvent2);

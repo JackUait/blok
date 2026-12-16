@@ -34,7 +34,7 @@ const performSideDrop = async (
 
   const sourceX = sourceBox.x + sourceBox.width / 2;
   const sourceY = sourceBox.y + sourceBox.height / 2;
-  const targetX = side === 'right' ? targetBox.x + targetBox.width - 4 : targetBox.x + 4;
+  const targetX = side === 'right' ? targetBox.x + targetBox.width + 20 : targetBox.x - 40;
   const targetY = targetBox.y + targetBox.height / 2;
 
   await page.mouse.move(sourceX, sourceY);

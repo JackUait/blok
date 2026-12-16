@@ -6,17 +6,11 @@ import {
   type ColumnDropSide,
 } from '../../../src/tools/column-drop';
 import { COLUMN_LIST_TOOL, COLUMN_TOOL } from '../../../src/tools/columns-shared';
-import {
-  animateColumnWidths,
-  captureSiblingTops,
-  playSiblingShift,
-} from '../../../src/components/modules/drag/utils/ColumnDropAnimation';
+import { animateColumnWidths } from '../../../src/components/modules/drag/utils/ColumnDropAnimation';
 import type { API } from '../../../types';
 
 vi.mock('../../../src/components/modules/drag/utils/ColumnDropAnimation', () => ({
   animateColumnWidths: vi.fn(),
-  captureSiblingTops: vi.fn().mockReturnValue([]),
-  playSiblingShift: vi.fn(),
 }));
 
 beforeEach(() => vi.clearAllMocks());
@@ -460,82 +454,16 @@ describe('drop animation wiring', () => {
   };
 
   describe('wrapInNewColumnList', () => {
-    it('side right: animates [target, sources] columns from [targetWidth, 0]', () => {
+    it('plays no motion: Notion shows the new columns at once', () => {
       const targetHolder = makeMeasuredHolder(600);
       const mock = createMockAPI([
         { id: 'target', parentId: null, index: 4, holder: targetHolder },
-        { id: 'src', parentId: null, index: 9 },
-      ]);
-
-      wrapInNewColumnList(mock.api, 'target', ['src'], 'right');
-
-      const firstColumnHolder = mock.created[1].holder;
-      const secondColumnHolder = mock.created[2].holder;
-
-      expect(animateColumnWidths).toHaveBeenCalledWith({
-        holders: [firstColumnHolder, secondColumnHolder],
-        startWidths: [600, 0],
-        newColumnHolder: secondColumnHolder,
-      });
-    });
-
-    it('side left: sources column is first, so start widths reverse', () => {
-      const targetHolder = makeMeasuredHolder(600);
-      const mock = createMockAPI([
-        { id: 'target', parentId: null, index: 4, holder: targetHolder },
-        { id: 'src', parentId: null, index: 9 },
-      ]);
-
-      wrapInNewColumnList(mock.api, 'target', ['src'], 'left');
-
-      const firstColumnHolder = mock.created[1].holder;
-      const secondColumnHolder = mock.created[2].holder;
-
-      expect(animateColumnWidths).toHaveBeenCalledWith({
-        holders: [firstColumnHolder, secondColumnHolder],
-        startWidths: [0, 600],
-        newColumnHolder: firstColumnHolder,
-      });
-    });
-
-    it('captures sibling tops from the target BEFORE the mutation and plays the shift after', () => {
-      const targetHolder = makeMeasuredHolder(600);
-      const captured = [{ element: document.createElement('div'), top: 42 }];
-
-      vi.mocked(captureSiblingTops).mockReturnValueOnce(captured);
-
-      const mock = createMockAPI([
-        { id: 'target', parentId: null, index: 4, holder: targetHolder },
-        { id: 'src', parentId: null, index: 9 },
-      ]);
-
-      wrapInNewColumnList(mock.api, 'target', ['src'], 'right');
-
-      expect(captureSiblingTops).toHaveBeenCalledWith(targetHolder);
-      expect(playSiblingShift).toHaveBeenCalledWith(captured);
-    });
-
-    it('skips the animation when the target holder is unavailable', () => {
-      const mock = createMockAPI([
-        { id: 'target', parentId: null, index: 4 },
         { id: 'src', parentId: null, index: 9 },
       ]);
 
       wrapInNewColumnList(mock.api, 'target', ['src'], 'right');
 
       expect(animateColumnWidths).not.toHaveBeenCalled();
-      expect(playSiblingShift).not.toHaveBeenCalled();
-    });
-
-    it('does not animate on an aborted (self-drop) wrap', () => {
-      const mock = createMockAPI([
-        { id: 'target', parentId: null, index: 4, holder: makeMeasuredHolder(600) },
-      ]);
-
-      wrapInNewColumnList(mock.api, 'target', ['target'], 'right');
-
-      expect(animateColumnWidths).not.toHaveBeenCalled();
-      expect(playSiblingShift).not.toHaveBeenCalled();
     });
   });
 
@@ -572,18 +500,6 @@ describe('drop animation wiring', () => {
       });
     });
 
-    it('captures sibling tops from the column_list holder and plays the shift', () => {
-      const { mock, listHolder } = seedList();
-      const captured = [{ element: document.createElement('div'), top: 7 }];
-
-      vi.mocked(captureSiblingTops).mockReturnValueOnce(captured);
-
-      addColumnToList(mock.api, 'neighbor', ['s1'], 'right');
-
-      expect(captureSiblingTops).toHaveBeenCalledWith(listHolder);
-      expect(playSiblingShift).toHaveBeenCalledWith(captured);
-    });
-
     it('does not animate on an aborted add (stale neighbor)', () => {
       const mock = createMockAPI([
         { id: 's1', parentId: null, index: 9 },
@@ -592,7 +508,6 @@ describe('drop animation wiring', () => {
       addColumnToList(mock.api, 'neighbor', ['s1'], 'right');
 
       expect(animateColumnWidths).not.toHaveBeenCalled();
-      expect(playSiblingShift).not.toHaveBeenCalled();
     });
   });
 });

@@ -206,24 +206,38 @@ const order = (saved: unknown): string[] => blocksOf(saved).map(b => b.id ?? '')
 
 test.describe('undo exactness, drag part 2 (e2e)', () => {
   for (const ctx of ['toggle', 'header-toggle']) {
-    test(`DRAG2-1 Alt-drag that springs a closed toggle open copies inside it (${ctx})`, async ({ page }) => {
+    test(`DRAG2-1 Alt-drag onto a closed toggle copies into it, and it stays closed (${ctx})`, async ({ page }) => {
       await mountExact(page, kidsDoc(ctx, false));
       const { after } = await expectExactUndoE2E(page, async () => {
-        const below = await edgeOf(page, 'box', 'bottom');
+        const box = await page.locator('[data-blok-id="box"]').first().boundingBox();
 
-        await drag(page, 'p-before', below, {
-          alt: true,
-          via: [{ point: below, dwellMs: 900 }],
-          beforeUp: async () => {
-            const k1 = await edgeOf(page, 'k1', 'top');
+        if (box === null) {
+          throw new Error('no box for the toggle');
+        }
 
-            await page.mouse.move(k1.x, k1.y, { steps: 6 });
-          },
-        });
-      }, { keepsOpen: ['box'] });
+        // Notion: the middle of a closed toggle is an onto drop; it never springs open.
+        await drag(page, 'p-before', { x: box.x + box.width / 2, y: box.y + box.height / 2 }, { alt: true });
+      });
 
       expect(blocksOf(after.saved).filter(b => textOf(b) === 'before')).toHaveLength(2);
       expect(blocksOf(after.saved).filter(b => textOf(b) === 'before' && b.parent === 'box')).toHaveLength(1);
+    });
+  }
+
+  for (const ctx of ['toggle', 'header-toggle']) {
+    test(`DRAG2-1b a plain drag onto a closed toggle moves into it, and it stays closed (${ctx})`, async ({ page }) => {
+      await mountExact(page, kidsDoc(ctx, false));
+      const { after } = await expectExactUndoE2E(page, async () => {
+        const box = await page.locator('[data-blok-id="box"]').first().boundingBox();
+
+        if (box === null) {
+          throw new Error('no box for the toggle');
+        }
+
+        await drag(page, 'p-before', { x: box.x + box.width / 2, y: box.y + box.height / 2 });
+      });
+
+      expect(parentOf(after.saved, 'p-before')).toBe('box');
     });
   }
 

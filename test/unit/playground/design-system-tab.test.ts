@@ -28,7 +28,7 @@ describe('playground Design System tab', () => {
     expect(page?.getAttribute('role')).toBe('tabpanel');
     expect(page?.classList.contains('hidden')).toBe(true);
     expect(sections.map((tab) => tab.getAttribute('data-section'))).toEqual([...DESIGN_SECTIONS]);
-    expect(sections.map((tab) => tab.textContent)).toEqual(['Icons', 'Colors', 'Rounding', 'Spacing', 'Highlights', 'Previews', 'Menus', 'Mascots']);
+    expect(sections.map((tab) => tab.textContent)).toEqual(['Icons', 'Colors', 'Rounding', 'Spacing', 'Highlights', 'Selection', 'Previews', 'Menus', 'Mascots']);
     for (const tab of sections) {
       const section = tab.getAttribute('data-section');
       const panel = page?.querySelector(`#tab-${section}`);

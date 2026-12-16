@@ -128,12 +128,15 @@ test.describe('slash search placeholder', () => {
 
     // An empty block also matches the placeholder's `empty:before:w-0`, which
     // would shrink the pill to nothing.
+    // The pill reaches past the box on each side, as Notion's outline does.
     const widths = await pill.evaluate((el) => ({
       pill: parseFloat(window.getComputedStyle(el, '::before').width),
       box: el.getBoundingClientRect().width,
+      reach: parseFloat(window.getComputedStyle(el).getPropertyValue('--_blok-slash-search-reach')),
     }));
 
-    expect(widths.pill).toBeCloseTo(widths.box, 0);
+    expect(widths.reach).toBe(3.5);
+    expect(widths.pill).toBeCloseTo(widths.box + 2 * widths.reach, 0);
   });
 
   test('should not make the empty (+ button) search input a flex container', async ({ page }) => {

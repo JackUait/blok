@@ -11064,7 +11064,8 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 }
 
 [data-blok-slash-search], [data-blok-slash-search]:focus-visible {
-  --_blok-slash-search-pad: 2px;
+  --_blok-slash-search-pad: 3px;
+  --_blok-slash-search-reach: 3.5px;
   position: relative;
   isolation: isolate;
 }
@@ -11072,7 +11073,7 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 [data-blok-slash-search][contenteditable]::before {
   content: '' !important;
   position: absolute;
-  inset-inline: 0;
+  inset-inline: calc(-1 * var(--_blok-slash-search-reach));
   width: auto !important;
   height: calc(1lh + 2 * var(--_blok-slash-search-pad));
   margin-top: calc(-1 * var(--_blok-slash-search-pad));

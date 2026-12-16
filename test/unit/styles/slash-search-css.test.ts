@@ -18,11 +18,11 @@ const findRuleBody = (source: string, selector: string): string | null => {
 };
 
 describe('Slash search input styling (src/styles/main.css)', () => {
-  it('paints the pill 2px above and below the text line', () => {
+  it('paints the pill 3px above and below the text line, as Notion\'s 5.5px outline does on a 24px line', () => {
     const base = findRuleBody(css, '[data-blok-slash-search]:focus-visible');
     const pill = findRuleBody(css, '[data-blok-slash-search][contenteditable]::before');
 
-    expect(base).toMatch(/--_blok-slash-search-pad:\s*2px/);
+    expect(base).toMatch(/--_blok-slash-search-pad:\s*3px/);
     expect(pill).toMatch(/height:\s*calc\(1lh \+ 2 \* var\(--_blok-slash-search-pad\)\)/);
     expect(pill).toMatch(/margin-top:\s*calc\(-1 \* var\(--_blok-slash-search-pad\)\)/);
   });
@@ -41,6 +41,16 @@ describe('Slash search input styling (src/styles/main.css)', () => {
     expect(body).not.toBeNull();
     expect(body).not.toMatch(/\btext-(xs|sm|base|lg|xl|2xl|3xl|4xl|5xl)\b/);
     expect(body).not.toMatch(/font-size\s*:/);
+  });
+
+  it('reaches past the editable\'s sides instead of padding them, so the text does not shift sideways', () => {
+    const base = findRuleBody(css, '[data-blok-slash-search]:focus-visible');
+    const pill = findRuleBody(css, '[data-blok-slash-search][contenteditable]::before');
+
+    expect(base).not.toMatch(/\b(?:px|pl|pr|ps|pe)-/);
+    expect(base).not.toMatch(/(?:^|[\s;])padding(?:-left|-right|-inline)?\s*:/);
+    expect(base).toMatch(/--_blok-slash-search-reach:\s*3\.5px/);
+    expect(pill).toMatch(/inset-inline:\s*calc\(-1 \* var\(--_blok-slash-search-reach\)\)/);
   });
 
   it('does not change the editable\'s vertical box, so the text and the block do not move', () => {

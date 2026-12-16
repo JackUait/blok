@@ -27,6 +27,13 @@ interface ActiveQuery {
   text: string;
 }
 
+/**
+ * Notion's "@" menu, measured 2026-12-16: the card starts 7.62px left of the
+ * "@" and 9.5px under its line, or 9.5px over it when it opens above.
+ */
+const MENU_INSET_X = 7.62;
+const MENU_GAP_Y = 9.5;
+
 /** People rows shown at most, like the pages before "N more results". */
 const MAX_PEOPLE = 6;
 
@@ -57,6 +64,36 @@ const textPosition = (input: HTMLElement, offset: number): { node: Text; offset:
   }
 
   return null;
+};
+
+/**
+ * The menu's top-left corner, from the trigger's first character, and how far
+ * over that corner its bottom goes when it opens above. Null without a box.
+ */
+const menuCorner = (input: HTMLElement, start: number): { position: DOMRect; flipBy: number } | null => {
+  const at = textPosition(input, start);
+
+  if (at === null || at.node.length <= at.offset) {
+    return null;
+  }
+  const range = document.createRange();
+
+  range.setStart(at.node, at.offset);
+  range.setEnd(at.node, at.offset + 1);
+  const char = range.getBoundingClientRect();
+
+  if (char.width === 0 && char.height === 0) {
+    return null;
+  }
+  const lineHeight = parseFloat(getComputedStyle(input).lineHeight);
+  const line = Number.isFinite(lineHeight) ? lineHeight : char.height;
+  // The glyph box sits centred on its line.
+  const lineBottom = char.top + char.height / 2 + line / 2;
+
+  return {
+    position: new DOMRect(char.left - MENU_INSET_X, lineBottom + MENU_GAP_Y, 0, 0),
+    flipBy: line + 2 * MENU_GAP_Y,
+  };
 };
 
 export class PageReferenceTrigger extends BlockEventComposer {
@@ -168,7 +205,7 @@ export class PageReferenceTrigger extends BlockEventComposer {
             onPick: (id: string) => this.insertPerson(id),
           },
         } : {}),
-        popover: { width: `min(${menuWidthPx('at-menu', this.Blok.I18n.getLocale())}, calc(100vw - 32px))` },
+        popover: { width: `min(${menuWidthPx('at-menu', this.Blok.I18n.getLocale())}, calc(100vw - 32px))`, ...this.menuSpot(input, query.start) },
         onClose: () => this.handlePickerClosed(picker),
         onActiveTitle: (title) => {
           this.activeTitle = title;
@@ -229,6 +266,13 @@ export class PageReferenceTrigger extends BlockEventComposer {
     }
 
     return token === this.searchToken ? this.handleInput(event) : false;
+  }
+
+  /** Where the menu opens: at the trigger, as Notion places it, or under the whole input without a box. */
+  private menuSpot(input: HTMLElement, start: number): { at?: { position: DOMRect; positionContext: HTMLElement; flipBy: number } } {
+    const corner = menuCorner(input, start);
+
+    return corner === null ? {} : { at: { position: corner.position, positionContext: input, flipBy: corner.flipBy } };
   }
 
   /** Asks for the people once per menu; the rows join the open menu when they arrive. */

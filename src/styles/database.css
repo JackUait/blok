@@ -1389,7 +1389,8 @@
 */
 [data-blok-database-drawer]:is([data-peek-mode="side"], [data-peek-mode="center"]) [data-blok-database-drawer-cover] {
   flex-basis: calc(100% + var(--_blok-cover-bleed-start) + var(--_blok-cover-bleed-end));
-  height: 20vh;
+  /* Notion: 20vh, but 280 in a 1600-tall window. */
+  height: min(20vh, 280px);
   margin-block: calc(-1 * var(--_blok-peek-head-reach)) var(--blok-space-3);
   margin-inline: calc(-1 * var(--_blok-cover-bleed-start)) calc(-1 * var(--_blok-cover-bleed-end));
   border-radius: 0;
@@ -1497,7 +1498,8 @@
   border: none;
   border-radius: var(--blok-radius-inner, var(--blok-radius-control));
   background: transparent;
-  color: var(--blok-text-soft);
+  /* Notion sets these labels in its icon gray. */
+  color: var(--blok-icon-soft);
   font-size: 12px;
   line-height: 16px;
   white-space: nowrap;
@@ -1561,9 +1563,10 @@
   text-align: center;
   text-overflow: ellipsis;
   padding: 3.6px var(--blok-space-4-5);
-  border-radius: var(--blok-radius-control);
-  background: var(--blok-popup-overlay-fill, rgba(0, 0, 0, 0.4));
-  color: var(--blok-text-on-accent, #fff);
+  border-radius: var(--blok-radius-control-sm);
+  /* Notion's rgba(0, 0, 0, 0.4): two thirds of the 0.6 overlay. */
+  background: color-mix(in srgb, var(--blok-popup-overlay-fill) 66.67%, transparent);
+  color: var(--blok-text-on-accent);
   font-size: 12px;
   line-height: 18px;
   white-space: nowrap;

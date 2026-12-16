@@ -224,9 +224,10 @@
   border: 0;
   border-radius: var(--blok-radius-inner, var(--blok-radius-control));
   background: transparent;
-  color: var(--blok-text-soft);
+  /* Notion sets these labels in its icon gray. */
+  color: var(--blok-icon-soft);
   font: inherit;
-  font-size: 14px;
+  font-size: 12px;
   white-space: nowrap;
   cursor: pointer;
   transition: background 100ms ease-in-out;
@@ -252,9 +253,11 @@
   box-sizing: border-box;
   padding: 0.3em 1.5em;
   border-radius: var(--blok-radius-control-sm);
-  background: var(--blok-popup-overlay-fill);
+  /* Notion's rgba(0, 0, 0, 0.4): two thirds of the 0.6 overlay. */
+  background: color-mix(in srgb, var(--blok-popup-overlay-fill) 66.67%, transparent);
   color: var(--blok-text-on-accent);
   font-size: 12px;
+  line-height: 18px;
   text-align: center;
   pointer-events: none;
 }

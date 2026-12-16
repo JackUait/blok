@@ -806,6 +806,15 @@ test.describe('row page cover', () => {
     });
   }
 
+  // Notion measured 280 in a 1600-tall window, where 20vh would be 320.
+  test('a peek cover stops growing at 280px', async ({ page }) => {
+    await page.setViewportSize({ width: 1512, height: 1600 });
+    await open(page, 'r3', 'side');
+    expect((await boxOf(cover(page))).height).toBeCloseTo(280, 1);
+    await open(page, 'r3', 'center');
+    expect((await boxOf(cover(page))).height).toBeCloseTo(280, 1);
+  });
+
   for (const [mode, coverHeight] of [['center', 143.4], ['full', 215.1]] as const) {
     test(`${mode}: the cover spans the whole page under the bar and a 78px icon overlaps it by 42`, async ({ page }) => {
       await open(page, 'r1', mode);

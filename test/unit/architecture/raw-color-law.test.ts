@@ -37,7 +37,7 @@ const RAW_COLOR_BUDGET: Record<string, number> = {
   'src/playground/playground.css': 12,
   'src/styles/assistant.css': 2,
   'src/styles/bookmark.css': 13,
-  'src/styles/database.css': 8,
+  'src/styles/database.css': 6,
   'src/styles/embed.css': 1,
   'src/styles/emoji-picker.css': 1,
   'src/styles/file.css': 25,

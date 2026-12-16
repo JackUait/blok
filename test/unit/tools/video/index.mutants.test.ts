@@ -1033,7 +1033,8 @@ describe('VideoTool — resize handles', () => {
     stubRect(mustFigure(root), 500);
     drag(mustHandle(root, 'right'), 1000, 1100);
 
-    expect(tool.save().width).toBe(70);
+    // 700 rounds to Notion's 704 (720 - 16) of the 1000 container.
+    expect(tool.save().width).toBe(70.4);
   });
 
   it('anchors the drag on the stored alignment', () => {
@@ -1044,8 +1045,8 @@ describe('VideoTool — resize handles', () => {
     stubRect(mustFigure(root), 500);
     drag(mustHandle(root, 'right'), 1000, 1100);
 
-    // Left-anchored: one edge moves, so the width follows the pointer 1:1.
-    expect(tool.save().width).toBe(60);
+    // Left-anchored: one edge moves, so the width follows the pointer 1:1, then 600 rounds to 608.
+    expect(tool.save().width).toBe(60.8);
   });
 
   it('previews the width on the figure while the drag is still in flight', () => {
@@ -1057,7 +1058,7 @@ describe('VideoTool — resize handles', () => {
     stubRect(figure, 500);
     drag(mustHandle(root, 'right'), 1000, 1100, false);
 
-    expect(figure.style.width).toBe('70%');
+    expect(figure.style.width).toBe('70.4%');
   });
 
   it('detaches stale handles so a drag after removed() cannot resize the block', () => {

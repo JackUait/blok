@@ -1479,10 +1479,9 @@ describe('DragManager', () => {
       await expect(dragManager.prepare()).resolves.toBeUndefined();
     });
 
-    it('does not initialize dependencies since prepare is not called by Core', () => {
+    it('leaves the drag dependencies to the first drag: prepare only listens for a touch press', () => {
       const { dragManager } = createDragManager();
 
-      // Call prepare to simulate what Core would do if DragManager was in modulesToPrepare
       void dragManager.prepare();
 
       // Verify dependencies are still null - they should be lazily initialized

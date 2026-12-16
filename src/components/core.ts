@@ -452,6 +452,8 @@ export class Core {
       'BlockManager',
       'Paste',
       'BlockSelection',
+      // Listens for a touch long press, which starts a block drag.
+      'DragManager',
       'RectangleSelection',
       'CrossBlockSelection',
       'ReadOnly',

@@ -207,6 +207,39 @@ test.describe('touch-based drag and drop', () => {
     expect(getBlockText(savedData?.blocks[2])).toBe('First block');
   });
 
+  test('drags a block by real touch after a long press, as Notion does on a phone', async ({ page }) => {
+    await createBlok(page, {
+      data: { blocks: [
+        { type: 'paragraph', data: { text: 'First block' } },
+        { type: 'paragraph', data: { text: 'Second block' } },
+        { type: 'paragraph', data: { text: 'Third block' } },
+      ] },
+    });
+
+    const source = await getBoundingBox(page.getByTestId('block-wrapper').filter({ hasText: 'First block' }));
+    const target = await getBoundingBox(page.getByTestId('block-wrapper').filter({ hasText: 'Third block' }));
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x: number, y: number): Promise<unknown> =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    const x = source.x + 40;
+    const startY = source.y + source.height / 2;
+    const endY = target.y + target.height - 4;
+
+    await touch('touchStart', x, startY);
+    await page.waitForTimeout(700);
+    for (let step = 1; step <= 10; step++) {
+      await touch('touchMove', x, startY + (endY - startY) * step / 10);
+    }
+    await expect(page.locator('[data-blok-interface=blok]')).toHaveAttribute('data-blok-dragging', 'true');
+    await touch('touchEnd', 0, 0);
+
+    await expect(page.getByTestId('block-wrapper')).toHaveText([
+      'Second block',
+      'Third block',
+      'First block',
+    ]);
+  });
+
   test('should show dragging state during touch-like drag', async ({ page }) => {
     const blocks = [
       {

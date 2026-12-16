@@ -11,7 +11,7 @@ interface Spec {
   open?: boolean;
 }
 
-const LAYOUT = new Set(['column_list', 'column', 'tab']);
+const LAYOUT = new Set(['column_list', 'column', 'tab', 'database-row']);
 const OWNS = new Set(['column_list', 'tabs', 'table']);
 
 /**
@@ -216,6 +216,30 @@ describe('Cmd+Shift+Arrow on a block selection (RULES K25)', () => {
 
     expect(page().move(['a', 'c', 'e'], true)).toBe('b d a c e');
     expect(page().move(['a', 'c', 'e'], false)).toBe('a c e b d');
+  });
+
+  it('hops over a database both ways, never into a row\'s page', () => {
+    const page = (): ReturnType<typeof build> => build([
+      { id: 'a' },
+      { id: 'db', name: 'database' },
+      { id: 'row', name: 'database-row', parent: 'db' },
+      { id: 'body', parent: 'row' },
+      { id: 'b' },
+    ]);
+
+    expect(page().move(['a'], true)).toBe('db db>row row>body a b');
+    expect(page().move(['b'], false)).toBe('a b db db>row row>body');
+  });
+
+  it('leaves blocks inside a table cell to the table, however deep', () => {
+    const { blocks, get } = build([
+      { id: 'tbl', name: 'table' },
+      { id: 'T', name: 'toggle', parent: 'tbl', open: true },
+      { id: 'c1', parent: 'T' },
+    ]);
+    const source = { blocks, getBlockById: (id: string) => blocks.find((block) => block.id === id), isSelectionUnit: () => true };
+
+    expect(planSelectionMove(source, new SelectionTree(source), [get('c1')], false)).toBeNull();
   });
 
   it('leaves a table\'s cell lines to the table', () => {

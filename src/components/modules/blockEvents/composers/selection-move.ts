@@ -4,6 +4,7 @@ import { isChildToolAllowed } from '../../../utils/child-tools';
 import { isBlockReadOnly } from '../../../utils/read-only-blocks';
 import type { SelectionTree, SelectionTreeSource } from '../../../utils/selection-tree';
 import { isCollapsedToggleBlock, takesDropAsFirstChild } from '../../drag/utils/toggleState';
+import { SELF_PLACING_PARENTS } from '../../../../tools/nested-blocks';
 
 /**
  * Cmd+Shift+Up/Down on a block selection (RULES K25, K26, C9).
@@ -29,9 +30,17 @@ export interface SelectionMoveStep {
 
 const isLayout = (block: Block): boolean => block.tool.isLayout;
 
-/** A part a tool places itself (a table's cell lines): the generic slots do not apply. */
+/**
+ * A container that places its children itself: a table, a database, a tabs
+ * block. A move never enters one; a block inside a table or database keeps
+ * the sibling move.
+ */
 const ownsPlacement = (block: Block | undefined): boolean =>
-  block !== undefined && block.tool.ownsChildren && !isLayout(block);
+  block !== undefined && (SELF_PLACING_PARENTS.has(block.name) || (block.tool.ownsChildren && !isLayout(block)));
+
+/** Hidden by a collapsed toggle, an inactive tab, or a database's `[hidden]` row slot. */
+const isHidden = (block: Block): boolean =>
+  block.holder.classList.contains('hidden') || block.holder.parentElement?.closest('[hidden]') != null;
 
 /**
  * Plans one press.
@@ -50,7 +59,13 @@ export const planSelectionMove = (
 ): SelectionMoveStep[] | null => {
   const byId = (id: string | null): Block | undefined => id === null ? undefined : source.getBlockById(id);
 
-  if (nodes.length === 0 || nodes.some((node) => ownsPlacement(byId(node.parentId)))) {
+  const insideSelfPlacing = (block: Block): boolean => {
+    const parent = byId(block.parentId);
+
+    return parent !== undefined && (SELF_PLACING_PARENTS.has(parent.name) || insideSelfPlacing(parent));
+  };
+
+  if (nodes.length === 0 || nodes.some((node) => ownsPlacement(byId(node.parentId)) || insideSelfPlacing(node))) {
     return null;
   }
 
@@ -59,7 +74,7 @@ export const planSelectionMove = (
 
   /** The siblings a move can pass: shown, not a comment thread. */
   const siblingsIn = (parentId: string | null): Block[] => childrenIn(parentId)
-    .filter((block) => !block.isAnnotation && !block.holder.classList.contains('hidden'));
+    .filter((block) => !block.isAnnotation && !isHidden(block));
 
   const accepts = (parentId: string | null): boolean => {
     const parent = byId(parentId);
@@ -80,12 +95,11 @@ export const planSelectionMove = (
    * container in itself.
    */
   const slotIn = (neighbour: Block, first: boolean): string | null => {
-    // A tabs block, a table and a database place their own children.
     if (ownsPlacement(neighbour) || isCollapsedToggleBlock(neighbour)) {
       return null;
     }
 
-    const layouts = childrenIn(neighbour.id).filter((child) => isLayout(child) && !child.holder.classList.contains('hidden'));
+    const layouts = childrenIn(neighbour.id).filter((child) => isLayout(child) && !isHidden(child));
     const layout = first ? layouts[0] : layouts.at(-1);
 
     if (layout !== undefined) {

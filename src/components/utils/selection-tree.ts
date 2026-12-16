@@ -36,7 +36,19 @@ const isTransparent = (block: Block): boolean => isLayout(block) && !isGroup(blo
 const holderHidden = (block: Block): boolean =>
   block.holder.classList.contains('hidden') || block.holder.parentElement?.closest('[hidden]') != null;
 
+/**
+ * Built for one key press and dropped after it: its caches assume the blocks
+ * do not change while it lives.
+ */
 export class SelectionTree {
+  /** Direct children by parent id, in flat order. Read once, on first use. */
+  private byParent: Map<string | null, Block[]> | null = null;
+
+  /** Flat index by block, for sorting. */
+  private order: Map<Block, number> | null = null;
+
+  private readonly levels = new Map<string | null, Level>();
+
   constructor(private readonly source: SelectionTreeSource) {}
 
   /**
@@ -59,10 +71,19 @@ export class SelectionTree {
    */
   public childrenOf(parent: Block | null): Level {
     const parentId = parent?.id ?? null;
+    const known = this.levels.get(parentId);
 
-    return this.source.blocks
-      .filter((block) => block.parentId === parentId && !holderHidden(block))
+    if (known !== undefined) {
+      return known;
+    }
+
+    const level = this.directChildren(parentId)
+      .filter((block) => !holderHidden(block))
       .flatMap((block) => this.nodesAt(block));
+
+    this.levels.set(parentId, level);
+
+    return level;
   }
 
   /**
@@ -118,17 +139,32 @@ export class SelectionTree {
    */
   public roots(selected: readonly Block[]): Block[] {
     const set = new Set(selected);
+    const coveredGroups = new Map<Block, boolean>();
     const covered = (group: Block): boolean => {
+      const known = coveredGroups.get(group);
+
+      if (known !== undefined) {
+        return known;
+      }
+
       const units = this.unitsOf(group);
+      const result = units.length > 0 && units.every((unit) => set.has(unit));
 
-      return units.length > 0 && units.every((unit) => set.has(unit));
+      coveredGroups.set(group, result);
+
+      return result;
     };
-    const nodes = selected.map((block) => this.coveringGroup(block, covered) ?? block);
-    const unique = [...new Set(nodes)];
+    const nodes = new Set(selected.map((block) => this.coveringGroup(block, covered) ?? block));
+    const hasSelectedAncestor = (node: Block): boolean => {
+      const parent = this.parentOf(node);
 
-    return unique
-      .filter((node) => !unique.some((other) => other !== node && this.isAncestor(other, node)))
-      .sort((a, b) => this.source.blocks.indexOf(a) - this.source.blocks.indexOf(b));
+      return parent !== null && (nodes.has(parent) || hasSelectedAncestor(parent));
+    };
+    const index = this.flatIndex();
+
+    return [...nodes]
+      .filter((node) => !hasSelectedAncestor(node))
+      .sort((a, b) => (index.get(a) ?? 0) - (index.get(b) ?? 0));
   }
 
   /**
@@ -137,6 +173,32 @@ export class SelectionTree {
    */
   public toSelection(nodes: readonly Block[]): Block[] {
     return nodes.flatMap((node) => isGroup(node) ? this.unitsOf(node) : [node]);
+  }
+
+  /**
+   * @param parentId - a block id, or null for the page
+   */
+  private directChildren(parentId: string | null): Block[] {
+    if (this.byParent === null) {
+      const byParent = new Map<string | null, Block[]>();
+
+      for (const block of this.source.blocks) {
+        const list = byParent.get(block.parentId) ?? [];
+
+        list.push(block);
+        byParent.set(block.parentId, list);
+      }
+
+      this.byParent = byParent;
+    }
+
+    return this.byParent.get(parentId) ?? [];
+  }
+
+  private flatIndex(): Map<Block, number> {
+    this.order ??= new Map(this.source.blocks.map((block, index) => [block, index]));
+
+    return this.order;
   }
 
   /**

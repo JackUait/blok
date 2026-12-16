@@ -289,7 +289,7 @@ test.describe('to-do assignee and due date', () => {
     // One undo takes back the mention and the due date together.
     await page.keyboard.press('ControlOrMeta+z');
     await expect(box(page).getByRole('button', { name: 'Due: Dec 15' })).toHaveCount(0);
-    await expect(textOf(page).locator('time')).toHaveCount(0);
+    await expect(textOf(page).locator('[data-blok-date]')).toHaveCount(0);
 
     await page.keyboard.press('End');
     await page.keyboard.type('ada');

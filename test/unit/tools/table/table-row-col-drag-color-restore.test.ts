@@ -46,8 +46,9 @@ describe('TableRowColDrag restores user cell color after a drag', () => {
 
     document.dispatchEvent(Object.assign(new Event('pointermove'), { clientX: 100, clientY: 0 }));
 
-    // The source is hidden while carried; its color is never touched.
-    expect(coloredCell.style.visibility).toBe('hidden');
+    // Only the source's content hides while carried; the cell and its color stay.
+    expect(coloredCell.style.visibility).toBe('');
+    expect((coloredCell.firstElementChild as HTMLElement | null)?.style.visibility).toBe('hidden');
     expect(coloredCell.style.backgroundColor).toBe('rgb(255, 255, 0)');
 
     document.dispatchEvent(Object.assign(new Event('pointerup'), { clientX: 100, clientY: 0 }));

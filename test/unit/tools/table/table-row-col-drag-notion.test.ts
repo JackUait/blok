@@ -19,7 +19,10 @@ const createGrid = (rows: number, cols: number): HTMLDivElement => {
       cell.setAttribute('data-blok-table-cell', '');
       cell.setAttribute('data-blok-table-cell-row', String(rowIndex));
       cell.setAttribute('data-blok-table-cell-col', String(colIndex));
-      cell.textContent = `r${rowIndex}c${colIndex}`;
+      const content = document.createElement('div');
+
+      content.textContent = `r${rowIndex}c${colIndex}`;
+      cell.appendChild(content);
       Object.defineProperty(cell, 'offsetWidth', { value: COL_W });
       Object.defineProperty(cell, 'offsetHeight', { value: ROW_H });
       row.appendChild(cell);
@@ -48,6 +51,16 @@ const up = (x: number, y: number): void => {
 };
 
 const ghost = (): HTMLElement | null => document.querySelector<HTMLElement>('[data-blok-table-drag-ghost]');
+
+const contentOf = (cell: HTMLElement): HTMLElement => {
+  const content = cell.firstElementChild;
+
+  if (!(content instanceof HTMLElement)) {
+    throw new Error('cell has no content element');
+  }
+
+  return content;
+};
 
 const dropLine = (grid: HTMLElement): HTMLElement | null =>
   Array.from(grid.querySelectorAll<HTMLElement>(':scope > div')).find(el => el.style.zIndex === '5') ?? null;
@@ -100,15 +113,17 @@ describe('TableRowColDrag, Notion look and zones', () => {
     void drag.beginTracking('row', 1, 10, 60);
     move(10, 62);
 
+    // The cell itself stays, so its borders and fill keep the gap's shape.
     cells.forEach(cell => {
-      expect(cell.style.visibility).toBe('hidden');
+      expect(cell.style.visibility).toBe('');
+      expect(contentOf(cell).style.visibility).toBe('hidden');
       expect(cell.style.opacity).toBe('');
       expect(cell.style.backgroundColor).toBe('');
     });
 
     drag.cleanup();
 
-    cells.forEach(cell => expect(cell.style.visibility).toBe(''));
+    cells.forEach(cell => expect(contentOf(cell).style.visibility).toBe(''));
   });
 
   it('hides the source column cells', () => {
@@ -119,10 +134,11 @@ describe('TableRowColDrag, Notion look and zones', () => {
     move(252, 10);
 
     grid.querySelectorAll<HTMLElement>('[data-blok-table-cell-col="2"]').forEach(cell => {
-      expect(cell.style.visibility).toBe('hidden');
+      expect(cell.style.visibility).toBe('');
+      expect(contentOf(cell).style.visibility).toBe('hidden');
     });
     grid.querySelectorAll<HTMLElement>('[data-blok-table-cell-col="1"]').forEach(cell => {
-      expect(cell.style.visibility).toBe('');
+      expect(contentOf(cell).style.visibility).toBe('');
     });
 
     drag.cleanup();
@@ -173,6 +189,30 @@ describe('TableRowColDrag, Notion look and zones', () => {
     expect(grip?.style.height).toBe('14px');
 
     drag.cleanup();
+  });
+
+  it('draws the drop line over the ghost card', () => {
+    grid = createGrid(3, 3);
+    const editor = document.createElement('div');
+
+    editor.setAttribute('data-blok-editor', '');
+    document.body.appendChild(editor);
+    editor.appendChild(grid);
+
+    const drag = new TableRowColDrag({ grid, onAction: vi.fn() });
+
+    void drag.beginTracking('row', 0, 10, 20);
+    move(10, 85);
+
+    const g = ghost();
+    const line = dropLine(grid);
+
+    // Same stacking context as the line: a body-level ghost sits over the whole editor.
+    expect(g?.parentElement).toBe(editor);
+    expect(Number(g?.style.zIndex)).toBeLessThan(Number(line?.style.zIndex));
+
+    drag.cleanup();
+    editor.remove();
   });
 
   it('draws a square drop line', () => {

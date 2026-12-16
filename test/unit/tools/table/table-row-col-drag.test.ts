@@ -23,6 +23,7 @@ const createGrid = (rows: number, cols: number): HTMLDivElement => {
       cell.setAttribute('data-blok-table-cell-row', String(rowIndex));
       cell.setAttribute('data-blok-table-cell-col', String(colIndex));
       cell.style.width = '100px';
+      cell.appendChild(document.createElement('div'));
       Object.defineProperty(cell, 'offsetWidth', { value: 100 });
       Object.defineProperty(cell, 'offsetHeight', { value: 40 });
       row.appendChild(cell);
@@ -40,6 +41,17 @@ const createGrid = (rows: number, cols: number): HTMLDivElement => {
   document.body.appendChild(grid);
 
   return grid;
+};
+
+/** The carried cell keeps its box; only what is inside it hides. */
+const contentOf = (cell: HTMLElement): HTMLElement => {
+  const content = cell.firstElementChild;
+
+  if (!(content instanceof HTMLElement)) {
+    throw new Error('cell has no content element');
+  }
+
+  return content;
 };
 
 /**
@@ -133,7 +145,7 @@ describe('TableRowColDrag', () => {
       startDrag(drag, 'row', 1, 50, 50);
 
       getCellsInRow(grid, 1).forEach(cell => {
-        expect(cell.style.visibility).toBe('hidden');
+        expect(contentOf(cell).style.visibility).toBe('hidden');
       });
 
       drag.cleanup();
@@ -149,7 +161,7 @@ describe('TableRowColDrag', () => {
       const row2Cells = getCellsInRow(grid, 2);
 
       [...row0Cells, ...row2Cells].forEach(cell => {
-        expect(cell.style.visibility).toBe('');
+        expect(contentOf(cell).style.visibility).toBe('');
       });
 
       drag.cleanup();
@@ -158,7 +170,7 @@ describe('TableRowColDrag', () => {
 
   describe('drag ghost CSS scope', () => {
     /**
-     * The ghost is appended to document.body and clones table cells that carry
+     * The ghost can be appended to document.body and clones table cells that carry
      * Tailwind utility classes (`py-1 px-2 text-sm …` from CELL_CLASSES).
      * Compiled utilities are scoped to `[data-blok-interface]`/`[data-blok-popover]`
      * roots, so without a bare scope attribute the ghost's cells render
@@ -204,7 +216,7 @@ describe('TableRowColDrag', () => {
       startDrag(drag, 'col', 1, 150, 20);
 
       getCellsInColumn(grid, 1).forEach(cell => {
-        expect(cell.style.visibility).toBe('hidden');
+        expect(contentOf(cell).style.visibility).toBe('hidden');
       });
 
       drag.cleanup();
@@ -221,7 +233,7 @@ describe('TableRowColDrag', () => {
       drag.cleanup();
 
       getCellsInRow(grid, 0).forEach(cell => {
-        expect(cell.style.visibility).toBe('');
+        expect(contentOf(cell).style.visibility).toBe('');
       });
     });
 
@@ -234,7 +246,7 @@ describe('TableRowColDrag', () => {
       drag.cleanup();
 
       getCellsInColumn(grid, 2).forEach(cell => {
-        expect(cell.style.visibility).toBe('');
+        expect(contentOf(cell).style.visibility).toBe('');
       });
     });
   });
@@ -311,13 +323,13 @@ describe('TableRowColDrag', () => {
       const cells = getCellsInRow(grid, 1);
 
       cells.forEach(cell => {
-        expect(cell.style.visibility).toBe('hidden');
+        expect(contentOf(cell).style.visibility).toBe('hidden');
       });
 
       document.dispatchEvent(new PointerEvent('pointercancel'));
 
       cells.forEach(cell => {
-        expect(cell.style.visibility).toBe('');
+        expect(contentOf(cell).style.visibility).toBe('');
       });
     });
 

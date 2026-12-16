@@ -42,6 +42,7 @@ const buildTable = (rows: number, cols: number, label: string): HTMLTableElement
       td.setAttribute('data-blok-table-cell-row', String(r));
       td.setAttribute('data-blok-table-cell-col', String(c));
       td.setAttribute('data-label', `${label}${r}-${c}`);
+      td.appendChild(document.createElement('div'));
       setLayout(td, { offsetWidth: 100, offsetHeight: 100 });
       tr.appendChild(td);
     });
@@ -95,7 +96,7 @@ const release = (x: number, y: number): void => {
 
 const highlighted = (root: HTMLElement): string[] =>
   Array.from(root.querySelectorAll<HTMLElement>(`[${CELL_ATTR}]`))
-    .filter(cell => cell.style.visibility === 'hidden')
+    .filter(cell => Array.from(cell.children).some(child => (child as HTMLElement).style.visibility === 'hidden'))
     .map(cell => cell.dataset.label ?? '');
 
 const ghostLabels = (): string[] => {

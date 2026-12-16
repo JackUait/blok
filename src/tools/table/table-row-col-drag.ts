@@ -115,7 +115,7 @@ export class TableRowColDrag {
   private dragStartX = 0;
   private dragStartY = 0;
   private dropIndicator: HTMLElement | null = null;
-  private hiddenCells: HTMLElement[] = [];
+  private hiddenContent: HTMLElement[] = [];
   private ghostEl: HTMLElement | null = null;
   private ghostCard: HTMLElement | null = null;
   private cursorShield: HTMLElement | null = null;
@@ -174,10 +174,10 @@ export class TableRowColDrag {
     setGridBusy(this.grid, false);
     document.body.style.cursor = '';
 
-    this.hiddenCells.forEach(cell => {
-      Object.assign(cell.style, { visibility: '' });
+    this.hiddenContent.forEach(el => {
+      Object.assign(el.style, { visibility: '' });
     });
-    this.hiddenCells = [];
+    this.hiddenContent = [];
 
     this.cursorShield?.remove();
     this.cursorShield = null;
@@ -307,17 +307,21 @@ export class TableRowColDrag {
     this.createCursorShield();
   }
 
-  /** The carried row leaves a blank gap, as in Notion. Run after the ghost cloned it. */
+  /**
+   * The carried row leaves an empty gap, as in Notion: only the content hides,
+   * so the cells keep their borders and fill. Run after the ghost cloned it.
+   */
   private hideSourceCells(): void {
     const rows = ownRows(this.grid);
     const cells = this.dragType === 'row'
       ? Array.from(rows[this.dragFromIndex] ? ownCells(rows[this.dragFromIndex]) : [])
       : rows.map(row => ownCellInCol(row, this.dragFromIndex)).filter((cell): cell is HTMLElement => cell !== null);
+    const content = cells.flatMap(cell => Array.from(cell.children)).filter((el): el is HTMLElement => el instanceof HTMLElement);
 
-    cells.forEach(cell => {
-      Object.assign(cell.style, { visibility: 'hidden' });
+    content.forEach(el => {
+      Object.assign(el.style, { visibility: 'hidden' });
     });
-    this.hiddenCells = cells;
+    this.hiddenContent = content;
   }
 
   private createCursorShield(): void {
@@ -462,7 +466,8 @@ export class TableRowColDrag {
     style.position = 'fixed';
     style.pointerEvents = 'none';
     style.opacity = '0.9';
-    style.zIndex = '50';
+    // Under the drop line (z 5): both stack in the editor's context, see mountGhost.
+    style.zIndex = '4';
 
     const card = document.createElement('div');
 
@@ -494,7 +499,7 @@ export class TableRowColDrag {
     syncPortalDirection(ghost, { source: this.grid });
     // Body-mounted, it would take the page font and wrap its text unlike the row.
     style.fontFamily = getComputedStyle(this.grid).fontFamily;
-    document.body.appendChild(ghost);
+    this.ghostMount().appendChild(ghost);
 
     if (sourceRect) {
       style.left = `${sourceRect.left}px`;
@@ -502,6 +507,14 @@ export class TableRowColDrag {
       this.ghostOffsetX = this.dragStartX - sourceRect.left;
       this.ghostOffsetY = this.dragStartY - sourceRect.top;
     }
+  }
+
+  /**
+   * The editor root, outside the blocks, so no block sees an edit. The editor is
+   * its own stacking context: from body the ghost would cover the drop line.
+   */
+  private ghostMount(): HTMLElement {
+    return this.grid.closest<HTMLElement>('[data-blok-editor]') ?? document.body;
   }
 
   private buildGhostFrame(): HTMLElement {

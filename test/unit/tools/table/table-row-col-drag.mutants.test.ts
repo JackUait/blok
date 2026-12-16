@@ -688,7 +688,7 @@ describe('TableRowColDrag mutation coverage', () => {
       expect(ghost.style.position).toBe('fixed');
       expect(ghost.style.pointerEvents).toBe('none');
       expect(ghost.style.opacity).toBe('0.9');
-      expect(ghost.style.zIndex).toBe('50');
+      expect(ghost.style.zIndex).toBe('4');
       expect(getGhostCard().style.overflow).toBe('hidden');
     });
 

@@ -58,12 +58,11 @@ export interface ClickProbe {
  */
 export type EnterAction = 'caret-end' | 'own-line' | 'edit' | 'new-line';
 
-/** Ids of block menu rows. Core adds `turn-into` and `color`; the tool lists the rest (RULES M5–M7). */
-export type MenuRow =
-  | 'turn-into' | 'color' | 'list-format' | 'quote-size' | 'edit-icon' | 'caption' | 'copy-code' | 'wrap-code'
-  | 'language' | 'replace' | 'copy-image' | 'download' | 'align' | 'more-options' | 'view-original' | 'rename'
-  | 'full-screen' | 'turn-into-database' | 'fit-to-width' | 'header-row' | 'header-column' | 'turn-into-page'
-  | 'lock-database';
+/**
+ * A block menu row: its `data-blok-item-name`. Core adds `convert-to` (Turn into),
+ * a selection's `block-color` and `more-options`; the tool's own rows keep its names (RULES M5–M8).
+ */
+export type MenuRow = string;
 
 export interface SelectionBehaviourFixture {
   tool: string;
@@ -84,6 +83,8 @@ export interface SelectionBehaviourFixture {
   acceptsChildren: boolean;
   /** RULES K3: Space on one selected block opens full screen. */
   fullScreen: boolean;
+  /** RULES M3: the line heading the block's menu. */
+  menuTitle: string;
   /** RULES M7: the menu's first group, in order. Empty when the kind has nothing of its own. */
   menuFirstGroup: MenuRow[];
   /** Keys whose result on this kind differs from the generic rule, with the RULES id and what happens. */
@@ -124,7 +125,8 @@ const textKind = (tool: string, rest: Partial<SelectionBehaviourFixture> = {}): 
   colorable: true,
   acceptsChildren: true,
   fullScreen: false,
-  menuFirstGroup: [ 'turn-into', 'color' ],
+  menuTitle: tool,
+  menuFirstGroup: [ 'convert-to', 'block-color' ],
   keyExceptions: {},
   ...rest,
 });
@@ -141,6 +143,7 @@ const objectKind = (tool: string, rest: Partial<SelectionBehaviourFixture> = {})
   colorable: false,
   acceptsChildren: true,
   fullScreen: false,
+  menuTitle: tool,
   menuFirstGroup: [],
   keyExceptions: {},
   ...rest,
@@ -152,7 +155,7 @@ export const SELECTION_PAGE_TITLES: Record<string, string> = { roadmap: 'Roadmap
 const PAGE_ROW = '[data-blok-testid="page-link"]';
 
 export const SELECTION_BEHAVIOUR_FIXTURES: SelectionBehaviourFixture[] = [
-  textKind('paragraph'),
+  textKind('paragraph', { menuTitle: 'Text' }),
   textKind('header', {
     blocks: (id) => [
       ...fromLeaf('header')(id),
@@ -165,6 +168,7 @@ export const SELECTION_BEHAVIOUR_FIXTURES: SelectionBehaviourFixture[] = [
       ArrowRight: 'K16: a closed toggle heading opens',
     },
     activate: 'toggle-open',
+    menuTitle: 'Heading 2',
   }),
   textKind('list', {
     blocks: (id) => [
@@ -180,7 +184,8 @@ export const SELECTION_BEHAVIOUR_FIXTURES: SelectionBehaviourFixture[] = [
       { at: 'checkbox', block: '-todo', selector: 'input[type="checkbox"]', expect: 'own' },
     ],
     activate: 'toggle-checked',
-    menuFirstGroup: [ 'turn-into', 'color', 'list-format' ],
+    menuTitle: 'Bulleted list',
+    // List format: the USER removed the list style rows (Heading Level Lab, 2026-11-18).
     keyExceptions: { 'ControlOrMeta+Enter': 'K9: a to-do toggles checked' },
   }),
   objectKind('table', {
@@ -189,13 +194,16 @@ export const SELECTION_BEHAVIOUR_FIXTURES: SelectionBehaviourFixture[] = [
     clicks: [ { at: 'text', selector: '[contenteditable="true"]', expect: 'caret' }, ...box('nothing', { 'top-space': 'E11' }) ],
     enter: 'own-line',
     acceptsChildren: true,
-    menuFirstGroup: [ 'turn-into-database', 'fit-to-width', 'header-row', 'header-column' ],
+    menuTitle: 'Table',
+    // No Turn into database: Blok has no table-to-database conversion.
+    menuFirstGroup: [ 'table-fit-to-page-width', 'table-heading-row', 'table-heading-column', 'more-options' ],
     keyExceptions: {
       Enter: 'C7: the caret goes to the end of the first cell',
       Escape: 'C6 (Q8): Notion climbs cell, row, table; Blok selects the line in the cell',
     },
   }),
   textKind('toggle', {
+    menuTitle: 'Toggle list',
     clicks: [ TEXT, ...box('select', 'E2'), { at: 'arrow', selector: '[data-blok-toggle-arrow]', expect: 'own' } ],
     enter: 'own-line',
     activate: 'toggle-open',
@@ -209,14 +217,17 @@ export const SELECTION_BEHAVIOUR_FIXTURES: SelectionBehaviourFixture[] = [
     // Its text is its first child's, so the box points and the icon are its own.
     clicks: [ ...box('select', 'E2'), { at: 'icon', selector: '[data-blok-testid="callout-emoji-btn"]', expect: 'own' } ],
     enter: 'own-line',
-    menuFirstGroup: [ 'turn-into', 'color', 'edit-icon' ],
+    menuTitle: 'Callout',
+    menuFirstGroup: [ 'convert-to', 'callout-color', 'callout-edit-icon' ],
     keyExceptions: { 'ControlOrMeta+Alt+0': 'K34: turning it into text unwraps it' },
   }),
   objectKind('database', {
     clickSelects: false,
     clicks: box('nothing', { 'top-space': 'E12' }),
     enter: 'own-line',
-    menuFirstGroup: [ 'turn-into-page', 'edit-icon', 'lock-database', 'more-options' ],
+    menuTitle: 'Database',
+    // `database-turn-into-page` leads once the host can make pages (databasePages).
+    menuFirstGroup: [ 'database-edit-icon', 'database-lock', 'more-options' ],
     keyExceptions: {
       Backspace: 'K10: asks before deleting',
       'ControlOrMeta+Shift+d': 'K30: duplicates without content',
@@ -224,10 +235,12 @@ export const SELECTION_BEHAVIOUR_FIXTURES: SelectionBehaviourFixture[] = [
     },
   }),
   objectKind('divider', {
+    menuTitle: 'Divider',
     clicks: [ ...box('select', 'E2'), { at: 'line', selector: '[data-blok-divider]', expect: 'select', pending: 'E9' } ],
   }),
-  objectKind('spacer'),
+  objectKind('spacer', { menuTitle: 'Spacer' }),
   objectKind('breadcrumb', {
+    menuTitle: 'Breadcrumb',
     clicks: [ ...box('select', { 'left-band': 'E2' }), { at: 'crumb', selector: '[data-blok-crumb]', expect: 'own' } ],
     acceptsChildren: false,
   }),
@@ -239,55 +252,72 @@ export const SELECTION_BEHAVIOUR_FIXTURES: SelectionBehaviourFixture[] = [
     clicks: [ ...box('select', 'E2'), { at: 'contents row', selector: '[data-blok-toc-link]', expect: 'own' } ],
     colorable: true,
     acceptsChildren: false,
-    menuFirstGroup: [ 'color' ],
+    menuTitle: 'Table of contents',
+    menuFirstGroup: [ 'block-color' ],
   }),
   textKind('quote', {
     clicks: [ TEXT, ...box('select', 'E2'), { at: 'bar', selector: '[data-blok-tool="quote"]', point: 'left-edge', expect: 'select', pending: 'E10' } ],
-    menuFirstGroup: [ 'turn-into', 'color', 'quote-size' ],
+    menuTitle: 'Quote',
+    // No Color: the quote keeps no block colour yet (RULES M11).
+    menuFirstGroup: [ 'convert-to', 'quote-size' ],
   }),
   textKind('code', {
     clicks: [ { at: 'text', selector: '[data-blok-testid="code-content"]', expect: 'caret' }, ...box('select', 'E2'), { at: 'copy', selector: '[data-blok-testid="code-copy-btn"]', expect: 'own' } ],
     colorable: false,
-    menuFirstGroup: [ 'turn-into', 'caption', 'copy-code', 'wrap-code', 'language' ],
+    menuTitle: 'Code',
+    // No Caption or Wrap code: Blok's code block has neither.
+    menuFirstGroup: [ 'convert-to', 'code-copy', 'code-language' ],
   }),
   objectKind('image', {
     // E8 (USER 2026-12-15): the picture opens the preview.
     clicks: [ ...box('select', { 'left-band': 'E2' }), { at: 'picture', selector: 'img', expect: 'own' } ],
     fullScreen: true,
-    menuFirstGroup: [ 'replace', 'copy-image', 'download', 'caption', 'align', 'more-options' ],
+    menuTitle: 'Image',
+    // No Copy image. More options: Edit, View full screen, Copy URL.
+    menuFirstGroup: [ 'image-replace', 'image-download', 'image-caption', 'image-alignment', 'more-options' ],
     keyExceptions: { Space: 'K3: opens full screen', Enter: 'not measured in Notion' },
   }),
   objectKind('file', {
     clicks: [ ...box('select', 'E2'), { at: 'file row', selector: '[data-role="file-card"]', expect: 'own' } ],
     enter: 'edit',
     colorable: true,
-    menuFirstGroup: [ 'color', 'replace', 'caption', 'view-original', 'rename' ],
+    menuTitle: 'File',
+    // No Color or Rename yet. `file-open-new-tab` (Notion's View original) follows Caption once the url is http(s).
+    menuFirstGroup: [ 'file-replace', 'file-caption', 'more-options' ],
     keyExceptions: { Enter: 'K7: opens the upload input when it has no file' },
   }),
   objectKind('audio', {
     clicks: [ ...box('select', 'E2'), { at: 'play', selector: '[data-role="audio-play"]', expect: 'own' } ],
     // Blok's own rows (loop, playback statistics…) fold under More options.
-    menuFirstGroup: [ 'replace', 'caption', 'view-original', 'more-options' ],
+    menuTitle: 'Audio',
+    menuFirstGroup: [ 'audio-replace', 'audio-caption', 'more-options' ],
   }),
   objectKind('video', {
     clicks: [ ...box('select', { 'left-band': 'E2' }), { at: 'poster', selector: '[data-role="video-media"]', expect: 'own' } ],
-    menuFirstGroup: [ 'replace', 'caption', 'view-original', 'more-options' ],
+    menuTitle: 'Video',
+    menuFirstGroup: [ 'video-replace', 'video-caption', 'more-options' ],
   }),
   objectKind('tabs', {
+    menuTitle: 'Tabs',
+    menuFirstGroup: [ 'tabs-layout-top', 'tabs-layout-side' ],
     keyExceptions: { Enter: 'C9: a new line after it, by analogy with K6 (Blok only)' },
   }),
   objectKind('embed', {
     clicks: [ ...box('select', 'E2'), { at: 'frame', selector: '[data-blok-testid="embed-frame"]', expect: 'own' } ],
     enter: 'edit',
     fullScreen: true,
-    menuFirstGroup: [ 'replace', 'caption', 'full-screen', 'view-original' ],
+    menuTitle: 'Embed',
+    // No Caption or Full screen rows yet. `embed-open-original` (Notion's View original) follows Replace once the source is http(s).
+    menuFirstGroup: [ 'embed-replace', 'more-options' ],
     keyExceptions: { Space: 'K3: opens full screen', Enter: 'K7: opens the link input when it has no source' },
   }),
   objectKind('bookmark', {
     clicks: [ ...box('select', 'E2'), { at: 'card', selector: '[data-blok-testid="bookmark-card"]', expect: 'own' } ],
     enter: 'edit',
     colorable: true,
-    menuFirstGroup: [ 'color', 'caption' ],
+    menuTitle: 'Bookmark',
+    // No Color or Caption yet; Blok's own rows stay.
+    menuFirstGroup: [ 'bookmark-open-original', 'bookmark-copy-url' ],
     keyExceptions: { Enter: 'K7: opens the link input when it has no source' },
   }),
   objectKind('math', {
@@ -296,7 +326,8 @@ export const SELECTION_BEHAVIOUR_FIXTURES: SelectionBehaviourFixture[] = [
     enter: 'edit',
     turnable: true,
     acceptsChildren: false,
-    menuFirstGroup: [ 'turn-into' ],
+    menuTitle: 'Block equation',
+    menuFirstGroup: [ 'convert-to' ],
     keyExceptions: { Enter: 'K7: opens the TeX editor' },
   }),
   objectKind('page', {
@@ -307,7 +338,8 @@ export const SELECTION_BEHAVIOUR_FIXTURES: SelectionBehaviourFixture[] = [
     turnable: true,
     colorable: true,
     acceptsChildren: false,
-    menuFirstGroup: [ 'turn-into', 'color', 'edit-icon', 'rename' ],
+    menuTitle: 'Page',
+    menuFirstGroup: [ 'convert-to', 'block-color', 'page-edit-icon', 'page-rename' ],
     keyExceptions: { Backspace: 'K10: goes to Trash with a Restore toast' },
   }),
   objectKind('page-link', {
@@ -316,7 +348,9 @@ export const SELECTION_BEHAVIOUR_FIXTURES: SelectionBehaviourFixture[] = [
     activate: 'open',
     colorable: true,
     acceptsChildren: false,
-    menuFirstGroup: [ 'color' ],
+    menuTitle: 'Link to page',
+    // No Color yet (RULES M11).
+    menuFirstGroup: [],
     keyExceptions: { Enter: 'not measured in Notion; K6 by analogy with a page' },
   }),
   objectKind('column_list', {
@@ -330,7 +364,8 @@ export const SELECTION_BEHAVIOUR_FIXTURES: SelectionBehaviourFixture[] = [
     // C5 (Q1) decides whether a column list is a selection unit; until then only its lines are clicked.
     clickSelects: false,
     clicks: [ { at: 'left column text', block: '-p1', selector: '[contenteditable="true"]', expect: 'caret' } ],
-    menuFirstGroup: [ 'turn-into' ],
+    menuTitle: 'Columns',
+    menuFirstGroup: [ 'convert-to' ],
   }),
 ];
 

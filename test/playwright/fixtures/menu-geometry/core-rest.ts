@@ -249,6 +249,18 @@ export const CORE_REST: MenuSurface[] = [
     parts: POPOVER,
   },
   {
+    // Blok's own media rows, folded under "More options ›" (selection lab RULES M7, M8).
+    id: 'block-menu-more-options',
+    source: ['src/components/modules/toolbar/block-menu-frame.ts'],
+    open: (page) => toolSubmenu(
+      page,
+      [{ type: 'video', data: { url: 'http://127.0.0.1:4444/test/playwright/fixtures/video/clip.webm' } }],
+      (p) => p.locator('[data-blok-tool="video"]').first(),
+      'More options'
+    ),
+    parts: POPOVER,
+  },
+  {
     id: 'move-to',
     source: ['src/components/modules/toolbar/move-to.ts'],
     open: async (page) => {

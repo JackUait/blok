@@ -46,6 +46,15 @@ const sectionRank = (section: string | undefined): number => {
   return rank === -1 ? SECTION_ORDER.length : rank;
 };
 
+// Notion's Turn into order (RULES M13). A tool not named here follows them, by section.
+const NOTION_ORDER = ['paragraph', 'heading', 'page', 'list', 'toggle', 'code', 'quote', 'callout', 'toggle-heading'];
+
+const notionRank = (toolName: string, group: ConvertMenuEntry['group']): number => {
+  const rank = NOTION_ORDER.indexOf(group ?? toolName);
+
+  return rank === -1 ? NOTION_ORDER.length : rank;
+};
+
 /**
  * Turn the already-filtered convertible tools into flat menu entries.
  *
@@ -64,7 +73,7 @@ export const buildConvertMenuEntries = (
   convertibleTools: BlockToolAdapter[],
   i18n: ConvertMenuI18n,
 ): ConvertMenuEntry[] => {
-  const entries: { entry: ConvertMenuEntry; rank: number }[] = [];
+  const entries: { entry: ConvertMenuEntry; rank: number; section: number }[] = [];
 
   convertibleTools.forEach((tool) => {
     tool.toolbox?.forEach((toolboxItem) => {
@@ -85,7 +94,7 @@ export const buildConvertMenuEntries = (
 
       const isCurrent = CURRENT_CONVERT_VARIANT in toolboxItem && toolboxItem[CURRENT_CONVERT_VARIANT] === true;
 
-      entries.push({ rank: sectionRank(toolboxItem.section), entry: {
+      entries.push({ rank: notionRank(tool.name, group), section: sectionRank(toolboxItem.section), entry: {
         icon: toolboxItem.icon,
         title: translateToolTitle(i18n, toolboxItem, tool.name),
         englishTitle,
@@ -99,9 +108,9 @@ export const buildConvertMenuEntries = (
     });
   });
 
-  // Array sort is stable, so toolbox order holds inside each section.
+  // Array sort is stable, so toolbox order holds inside each rank.
   return entries
-    .sort((a, b) => a.rank - b.rank)
+    .sort((a, b) => a.rank - b.rank || a.section - b.section)
     .map(({ entry }) => entry);
 };
 

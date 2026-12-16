@@ -1,4 +1,4 @@
-import type { BlockAPI, ToolConfig } from '../../../types';
+import type { BlockAPI, ToolConfig, ToolboxConfigEntry } from '../../../types';
 import type { ConversionConfig } from '../../../types/configs/conversion-config';
 import type { SavedData } from '../../../types/data-formats';
 import type { BlockToolData } from '../../../types/tools/block-tool-data';
@@ -202,7 +202,11 @@ export const areBlocksMergeable = (targetBlock: Block, blockToMerge: Block): boo
  * @param blocks - array of blocks to get common conversion items for
  * @param allBlockTools - all block tools available in the blok
  */
-export const getConvertibleToolsForBlocks = async (blocks: BlockAPI[], allBlockTools: BlockToolAdapter[]): Promise<BlockToolAdapter[]> => {
+export const getConvertibleToolsForBlocks = async (
+  blocks: BlockAPI[],
+  allBlockTools: BlockToolAdapter[],
+  options: { keepCurrentVariant?: boolean } = {},
+): Promise<BlockToolAdapter[]> => {
   if (blocks.length === 0) {
     return [];
   }
@@ -211,7 +215,7 @@ export const getConvertibleToolsForBlocks = async (blocks: BlockAPI[], allBlockT
    * If only one block, use the single block function
    */
   if (blocks.length === 1) {
-    return getConvertibleToolsForBlock(blocks[0], allBlockTools);
+    return getConvertibleToolsForBlock(blocks[0], allBlockTools, options);
   }
 
   /**
@@ -244,6 +248,18 @@ export const getConvertibleToolsForBlocks = async (blocks: BlockAPI[], allBlockT
    */
   const blockToolNames = new Set(convertibleBlocks.map((block) => block.name));
 
+  // The check sits on the FIRST block's type, as in Notion (RULES M13).
+  const first = convertibleBlocks[0];
+  const firstData = options.keepCurrentVariant ? ((await first.save()) as SavedData).data : undefined;
+  const isFirstVariant = (tool: BlockToolAdapter, toolboxItem: ToolboxConfigEntry): boolean => {
+    if (firstData === undefined || tool.name !== first.name) {
+      return false;
+    }
+    const keys = new Set((tool.toolbox ?? []).flatMap((item) => Object.keys(item.data ?? {})));
+
+    return [...keys].every((key) => equals(toolboxItem.data?.[key], firstData[key]));
+  };
+
   /**
    * Filter tools that have import conversion config and valid toolbox
    */
@@ -263,12 +279,16 @@ export const getConvertibleToolsForBlocks = async (blocks: BlockAPI[], allBlockT
     }
 
     /** Filter out invalid toolbox entries */
-    const actualToolboxItems = tool.toolbox.filter((toolboxItem) => {
+    const actualToolboxItems = tool.toolbox.flatMap((toolboxItem) => {
       /**
        * Skip items that don't pass 'toolbox' property or do not have an icon
        */
       if (isEmpty(toolboxItem) || toolboxItem.icon === undefined || !isStyleAllowed(tool, toolboxItem.data)) {
-        return false;
+        return [];
+      }
+
+      if (isFirstVariant(tool, toolboxItem)) {
+        return [{ ...toolboxItem, [CURRENT_CONVERT_VARIANT]: true }];
       }
 
       /**
@@ -278,10 +298,10 @@ export const getConvertibleToolsForBlocks = async (blocks: BlockAPI[], allBlockT
       const hasToolboxData = toolboxItem.data !== undefined;
 
       if (!hasToolboxData && blockToolNames.size === 1 && blockToolNames.has(tool.name)) {
-        return false;
+        return [];
       }
 
-      return true;
+      return [toolboxItem];
     });
 
     if (actualToolboxItems.length > 0) {

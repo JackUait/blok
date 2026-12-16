@@ -1260,6 +1260,37 @@ describe('blocks utilities', () => {
       save: mockSave,
     } as unknown as BlockAPI);
 
+    describe('keepCurrentVariant (RULES M13: the check sits on the first block)', () => {
+      const paragraph = { name: 'paragraph', conversionConfig: { export: 'text', import: 'text' }, toolbox: [ { icon: 'P', title: 'Text' } ] } as unknown as BlockToolAdapter;
+      const header = {
+        name: 'header',
+        conversionConfig: { export: 'text', import: 'text' },
+        toolbox: [ { icon: 'H1', title: 'H1', data: { level: 1 } }, { icon: 'H2', title: 'H2', data: { level: 2 } } ],
+      } as unknown as BlockToolAdapter;
+      const block = (name: string, data: Record<string, unknown>): BlockAPI => ({
+        id: `${name}-${JSON.stringify(data)}`,
+        name,
+        parentId: null,
+        save: vi.fn(async () => ({ id: 'x', tool: name, data, time: 0 })),
+      } as unknown as BlockAPI);
+      const current = (tools: BlockToolAdapter[]): string[] => tools.flatMap((tool) => (tool.toolbox ?? [])
+        .filter((item) => CURRENT_CONVERT_VARIANT in item)
+        .map((item) => item.title ?? ''));
+
+      it('keeps and checks the shared type of two text blocks', async () => {
+        const tools = await getConvertibleToolsForBlocks([ block('paragraph', { text: 'a' }), block('paragraph', { text: 'b' }) ], [ paragraph, header ], { keepCurrentVariant: true });
+
+        expect(current(tools)).toEqual([ 'Text' ]);
+      });
+
+      it('checks the first block\'s heading level in a mixed set', async () => {
+        const tools = await getConvertibleToolsForBlocks([ block('header', { text: 'a', level: 2 }), block('paragraph', { text: 'b' }) ], [ paragraph, header ], { keepCurrentVariant: true });
+
+        expect(current(tools)).toEqual([ 'H2' ]);
+        expect(tools.find((tool) => tool.name === 'paragraph')).toBeDefined();
+      });
+    });
+
     it('should return empty array when no blocks are provided', async () => {
       const allBlockTools: BlockToolAdapter[] = [];
 

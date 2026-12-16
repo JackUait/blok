@@ -110,6 +110,25 @@ describe('buildConvertMenuEntries', () => {
     expect(entries.map((e) => e.name)).toEqual(['paragraph', 'header-2', 'bulleted-list', 'code', 'toggle-header-1', 'custom']);
   });
 
+  it('follows Notion\'s Turn into order: code, quote, callout after the lists, toggle headings last (RULES M13)', () => {
+    const tools = [
+      createToolStub('paragraph', [{ icon: '<svg>p</svg>', titleKey: 'text', section: 'basic' }]),
+      createToolStub('header', [
+        { icon: '<svg>h1</svg>', titleKey: 'tools.header.heading1', name: 'header-1', data: { level: 1 }, section: 'basic' },
+        { icon: '<svg>t1</svg>', titleKey: 'tools.header.toggleHeading1', name: 'toggle-header-1', data: { level: 1, isToggleable: true }, section: 'advanced' },
+      ]),
+      createToolStub('list', [{ icon: '<svg>ul</svg>', titleKey: 'bulletedList', name: 'bulleted-list', data: { style: 'unordered' }, section: 'basic' }]),
+      createToolStub('toggle', [{ icon: '<svg>t</svg>', titleKey: 'toggleList', section: 'basic' }]),
+      createToolStub('callout', [{ icon: '<svg>c</svg>', titleKey: 'callout', section: 'basic' }]),
+      createToolStub('quote', [{ icon: '<svg>q</svg>', titleKey: 'quote', section: 'basic' }]),
+      createToolStub('code', [{ icon: '<svg>code</svg>', titleKey: 'code', section: 'media' }]),
+    ];
+
+    const entries = buildConvertMenuEntries(tools, createI18n());
+
+    expect(entries.map((e) => e.name)).toEqual(['paragraph', 'header-1', 'bulleted-list', 'toggle', 'code', 'quote', 'callout', 'toggle-header-1']);
+  });
+
   it('keeps the current entry of any kind, so search finds the block\'s own type', () => {
     const paragraph = createToolStub('paragraph', [
       { icon: '<svg>p</svg>', titleKey: 'text', [CURRENT_CONVERT_VARIANT]: true } as NonNullable<BlockToolAdapter['toolbox']>[number],

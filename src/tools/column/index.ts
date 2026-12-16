@@ -229,7 +229,8 @@ export class Column implements BlockTool {
       const index = this.api.blocks.getBlockIndex(this.blockId);
 
       if (index !== undefined) {
-        void this.api.blocks.delete(index);
+        // A layout cleanup must not move the caret: it would clear the dropped block's selection.
+        void this.api.blocks.delete(index, false);
       }
     });
   }

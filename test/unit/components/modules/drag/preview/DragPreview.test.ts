@@ -122,19 +122,19 @@ describe('DragPreview', () => {
       expect(badge).toBeNull();
     });
 
-    it('should strip toggle children container from the preview clone', () => {
+    it('keeps a container\'s children in a single ghost: Notion clones the whole block, a callout\'s lines included', () => {
       const contentElement = document.createElement('div');
       const toolWrapper = document.createElement('div');
-      toolWrapper.innerHTML = '<div>Toggle Text</div>';
-      const toggleChildren = document.createElement('div');
-      toggleChildren.setAttribute('data-blok-toggle-children', '');
-      toggleChildren.innerHTML = '<div>Child Block</div>';
-      toolWrapper.appendChild(toggleChildren);
+      toolWrapper.innerHTML = '<div>Callout icon</div>';
+      const children = document.createElement('div');
+      children.setAttribute('data-blok-toggle-children', '');
+      children.innerHTML = '<div>Callout row</div>';
+      toolWrapper.appendChild(children);
       contentElement.appendChild(toolWrapper);
 
       const preview = dragPreview.createSingle(contentElement, false);
 
-      expect(preview.querySelector('[data-blok-toggle-children]')).toBeNull();
+      expect(preview.textContent).toContain('Callout row');
     });
 
     it('should hide the preview clone from assistive tech via aria-hidden and inert', () => {

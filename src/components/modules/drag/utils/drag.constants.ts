@@ -16,8 +16,12 @@ export const DRAG_CONFIG = {
   sideBandRatio: 0.6,
   /** Notion's block box is the content box plus this much on each side; its zones are measured from it. */
   blockBoxOutset: 6,
-  /** Notion's line band reaches this far left of a block; further out is its side zone. */
-  sideLineReach: 30,
+  /**
+   * Notion's line band reaches this far out of a block box's inline start; further
+   * out is its side zone. Its code says 30 from the block's left; its walks flip
+   * 25-28px out of the box (beside a paragraph, a callout child, a column).
+   */
+  sideLineReach: 27,
   /** Notion's side zone reaches this far out from a block's edge. */
   sideReach: 200,
   /** Notion's "above the first block" zone reaches this far above it. */

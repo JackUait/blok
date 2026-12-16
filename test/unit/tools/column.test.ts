@@ -262,8 +262,10 @@ describe('Column tool', () => {
     column.rendered();
     await new Promise(resolve => setTimeout(resolve, 0));
 
-    // It deletes by its CURRENT flat index, and never re-seeds a paragraph.
-    expect(deleteBlock).toHaveBeenCalledWith(7);
+    // It deletes by its CURRENT flat index, and never re-seeds a paragraph. A
+    // layout cleanup must not move the caret: that would clear the dropped
+    // block's selection.
+    expect(deleteBlock).toHaveBeenCalledWith(7, false);
     expect(insertAt).not.toHaveBeenCalled();
   });
 

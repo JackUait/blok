@@ -890,6 +890,26 @@ describe("DragManager - Component Integration", () => {
       expect(wrapper).not.toHaveAttribute(DATA_ATTR.dragging);
     });
 
+    it("shows the grabbing cursor over the whole page while dragging, as Notion does", () => {
+      const { dragManager, blocks, wrapper } = createDragManager();
+
+      document.body.appendChild(wrapper);
+      blocks.forEach((block) => wrapper.appendChild(block.holder));
+      document.documentElement.style.cursor = "";
+
+      const dragHandle = document.createElement("div");
+
+      dragManager.setupDragHandle(dragHandle, blocks[0]);
+      dragHandle.dispatchEvent(createMouseEvent("mousedown", { clientX: 100, clientY: 100 }));
+      document.dispatchEvent(createMouseEvent("mousemove", { clientX: 120, clientY: 100 }));
+
+      expect(document.documentElement.style.cursor).toBe("grabbing");
+
+      document.dispatchEvent(createMouseEvent("mouseup"));
+
+      expect(document.documentElement.style.cursor).toBe("");
+    });
+
     it("fires the moved() hook on a same-slot drop so list items can re-nest (regression)", () => {
       // Regression (commit 7baeee54): dropping a block at the slot it already
       // occupies (drop on the bottom edge of its immediate predecessor) makes

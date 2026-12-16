@@ -1292,6 +1292,156 @@ describe('DropTargetDetector', () => {
       box.holder.remove();
     });
 
+    describe('over a tall block (Notion: no line there, so the side zone shows on the block)', () => {
+      /** A paragraph 0..100, then an image-like block 100..586 with no editable text. */
+      const tall = (): { image: Block; outsider: Block; det: DropTargetDetector } => {
+        const above = createToggleTestBlock({ id: 'above' });
+        const image = createToggleTestBlock({ id: 'image', name: 'image' });
+        const outsider = createToggleTestBlock({ id: 'outsider' });
+        const det = new DropTargetDetector(createToggleUIAdapter(), createToggleBlockManager([above, image, outsider]));
+
+        det.setSourceBlocks([outsider]);
+        vi.spyOn(above.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 720, 100));
+        vi.spyOn(image.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 100, 720, 486));
+        document.body.append(above.holder, image.holder);
+
+        return { image, outsider, det };
+      };
+
+      afterEach(() => {
+        document.body.innerHTML = '';
+      });
+
+      it('makes a column from the body of the block, by the nearer edge within 200px', () => {
+        const { image, outsider, det } = tall();
+
+        expect(det.determineDropTarget(image.holder, 20, 500, outsider)).toMatchObject({ block: image, edge: 'left' });
+        expect(det.determineDropTarget(image.holder, 700, 500, outsider)).toMatchObject({ block: image, edge: 'right' });
+      });
+
+      it('keeps the line above within 125px of its top, the bottom line in its last 25px, and no column mid-width', () => {
+        const { image, outsider, det } = tall();
+
+        expect(det.determineDropTarget(image.holder, 20, 200, outsider)?.edge).toBe('bottom');
+        expect(det.determineDropTarget(image.holder, 20, 570, outsider)?.edge).toBe('bottom');
+        expect(det.determineDropTarget(image.holder, 360, 500, outsider)?.edge).not.toBe('left');
+        expect(det.determineDropTarget(image.holder, 360, 500, outsider)?.edge).not.toBe('right');
+      });
+    });
+
+    describe('over a table\'s grid (Notion: only a side bar there)', () => {
+      const table = (): { tableBlock: Block; outsider: Block; det: DropTargetDetector; gap: HTMLElement } => {
+        const above = createToggleTestBlock({ id: 'above' });
+        const tableBlock = createToggleTestBlock({ id: 'tb', name: 'table' });
+        const outsider = createToggleTestBlock({ id: 'outsider' });
+        const det = new DropTargetDetector(createToggleUIAdapter(), createToggleBlockManager([above, tableBlock, outsider]));
+
+        det.setSourceBlocks([outsider]);
+        vi.spyOn(above.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 720, 100));
+        vi.spyOn(tableBlock.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 100, 720, 160));
+        [130, 165, 200].forEach((top) => {
+          const row = document.createElement('div');
+
+          row.setAttribute('data-blok-table-row', '');
+          vi.spyOn(row, 'getBoundingClientRect').mockReturnValue(new DOMRect(14, top, 240, 35));
+          tableBlock.holder.appendChild(row);
+        });
+
+        // A spot on the grid that is no cell: a border or a row handle.
+        const gap = document.createElement('div');
+
+        tableBlock.holder.appendChild(gap);
+        document.body.append(above.holder, tableBlock.holder);
+
+        return { tableBlock, outsider, det, gap };
+      };
+
+      afterEach(() => {
+        document.body.innerHTML = '';
+      });
+
+      it('shows the side bar beside the table on every row, never a line', () => {
+        const { tableBlock, outsider, det, gap } = table();
+
+        for (const y of [132, 160, 198, 232]) {
+          expect(det.determineDropTarget(gap, 60, y, outsider)).toMatchObject({ block: tableBlock, edge: 'left' });
+        }
+        expect(det.determineDropTarget(gap, 200, 160, outsider)).toMatchObject({ block: tableBlock, edge: 'right' });
+      });
+    });
+
+    describe('left of a container\'s children (Notion: the nearest line, then its x band)', () => {
+      /** A container at x 100..500 with two children at x 125..500, rows 40..80 and 80..120. */
+      const box = (name: string, framed: boolean): { box: Block; one: Block; two: Block; outsider: Block; det: DropTargetDetector } => {
+        const container = createToggleTestBlock({ id: 'box', contentIds: ['one', 'two'], name });
+        const one = createToggleTestBlock({ id: 'one', parentId: 'box' });
+        const two = createToggleTestBlock({ id: 'two', parentId: 'box' });
+        const outsider = createToggleTestBlock({ id: 'outsider' });
+        const det = new DropTargetDetector(createToggleUIAdapter(), createToggleBlockManager([outsider, container, one, two]));
+
+        if (framed) {
+          const frame = document.createElement('div');
+
+          frame.setAttribute(DATA_ATTR.frameSpans, '');
+          container.holder.appendChild(frame);
+        }
+        det.setSourceBlocks([outsider]);
+        vi.spyOn(container.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 0, 400, 120));
+        vi.spyOn(one.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(125, 40, 375, 40));
+        vi.spyOn(two.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(125, 80, 375, 40));
+        container.holder.append(one.holder, two.holder);
+        document.body.appendChild(container.holder);
+
+        return { box: container, one, two, outsider, det };
+      };
+
+      afterEach(() => {
+        document.body.innerHTML = '';
+      });
+
+      it('a callout\'s first child is its fixed title line: nothing drops above it inside the callout', () => {
+        const { box: callout, one, outsider, det } = box('callout', true);
+
+        // The title's top half, and the first-child slot from the callout's own top padding.
+        for (const [element, y] of [[one.holder, 45], [callout.holder, 30]] as const) {
+          const result = det.determineDropTarget(element, 300, y, outsider);
+
+          expect(result?.block).toBe(one);
+          expect(result?.edge).toBe('bottom');
+        }
+      });
+
+      it('under a quote\'s last child, within 27px left of the quote: after the quote', () => {
+        const { box: quote, outsider, det } = box('quote', false);
+        const result = det.determineDropTarget(quote.holder, 74, 112, outsider);
+
+        expect(result?.block).toBe(quote);
+        expect(result?.edge).toBe('bottom');
+        expect(result?.after).toBe(true);
+      });
+
+      it('beside a callout\'s child, left of the child\'s band: a side bar on the callout', () => {
+        const { box: callout, outsider, det } = box('callout', true);
+        const result = det.determineDropTarget(callout.holder, 80, 112, outsider);
+
+        expect(result?.block).toBe(callout);
+        expect(result?.edge).toBe('left');
+      });
+
+      it('just left of a callout\'s last child: that child\'s bottom line, not after the callout', () => {
+        const { box: callout, two, outsider, det } = box('callout', true);
+
+        // Inside the callout's box, and left of it but within the child's 27px band.
+        for (const x of [110, 92]) {
+          const result = det.determineDropTarget(callout.holder, x, 112, outsider);
+
+          expect(result?.block).toBe(two);
+          expect(result?.edge).toBe('bottom');
+          expect(result?.after).toBeUndefined();
+        }
+      });
+    });
+
     it('takes the first-child slot from the lower half of a quote or callout line', () => {
       for (const name of ['quote', 'callout']) {
         const box = createToggleTestBlock({ id: `${name}-1`, contentIds: ['child-1'], name });
@@ -2082,7 +2232,7 @@ describe('DropTargetDetector', () => {
       document.body.removeChild(target.holder);
     });
 
-    it('should detect left edge when cursor is more than 30px left of the block', () => {
+    it('should detect left edge when cursor is more than 27px left of the block', () => {
       const source = createSideTestBlock({ id: 'source' });
       const target = createSideTestBlock({ id: 'target' });
       stubRect(target);
@@ -2095,7 +2245,7 @@ describe('DropTargetDetector', () => {
       const inner = document.createElement('div');
       target.holder.appendChild(inner);
 
-      // Notion: the left zone starts 30px out from the block's left edge (300).
+      // Notion: the left zone starts 27px out from the block's left edge (300).
       const result = det.determineDropTarget(inner, 260, 150, source);
 
       expect(result).not.toBeNull();
@@ -2338,17 +2488,17 @@ describe('DropTargetDetector', () => {
       const inner = document.createElement('div');
       target.holder.appendChild(inner);
 
-      // The block box is 294..906: up to 30px left of it, and inside it, is the line.
-      for (const x of [302, 420, 600, 780, 898, 904, 265]) {
+      // The block box is 294..906: up to 27px left of it, and inside it, is the line.
+      for (const x of [302, 420, 600, 780, 898, 904, 267]) {
         expect(['top', 'bottom']).toContain(det.determineDropTarget(inner, x, 150, source)?.edge);
       }
 
-      expect(det.determineDropTarget(inner, 263, 150, source)?.edge).toBe('left');
+      expect(det.determineDropTarget(inner, 266, 150, source)?.edge).toBe('left');
 
       document.body.removeChild(target.holder);
     });
 
-    it('mirrors the line band in RTL: the handle side is the right, so its 30px band is there', () => {
+    it('mirrors the line band in RTL: the handle side is the right, so its 27px band is there', () => {
       const source = createSideTestBlock({ id: 'source' });
       const target = createSideTestBlock({ id: 'target' });
       stubWideHolder(target);
@@ -2872,7 +3022,7 @@ describe('DropTargetDetector', () => {
       const inner = document.createElement('div');
       columnList.holder.appendChild(inner);
 
-      // The same zones as a standalone block: past 30px left, past the right
+      // The same zones as a standalone block: past 27px left, past the right
       // edge, up to 200px out.
       for (const x of [263, 100]) {
         expect(det.determineDropTarget(inner, x, 150, source)?.edge).toBe('left');
@@ -2893,12 +3043,12 @@ describe('DropTargetDetector', () => {
      * rect to a fixed vertical span. Used to give two columns DIFFERENT content
      * heights so the dead gap below the shorter one can be targeted.
      */
-    const stubChildContent = (block: Block, top: number, bottom: number): void => {
+    const stubChildContent = (block: Block, top: number, bottom: number, left = 300, right = 500): void => {
       const content = document.createElement('div');
       content.setAttribute('data-blok-element-content', '');
       block.holder.appendChild(content);
       vi.spyOn(content, 'getBoundingClientRect').mockReturnValue({
-        top, bottom, left: 300, right: 500, width: 200, height: bottom - top, x: 300, y: top, toJSON: () => ({}),
+        top, bottom, left, right, width: right - left, height: bottom - top, x: left, y: top, toJSON: () => ({}),
       });
     };
 
@@ -2916,8 +3066,9 @@ describe('DropTargetDetector', () => {
       // separator spans the full row (100..200), so its lower strip (160..200)
       // overlaps the EMPTY gap below the left column — the "below the columns"
       // dead zone.
+      // The columns sit side by side, with the separator's gap 500..560 between them.
       stubChildContent(leftChild, 100, 160);
-      stubChildContent(rightChild, 100, 200);
+      stubChildContent(rightChild, 100, 200, 560, 760);
 
       const bm = createSideBlockManager([list, leftColumn, leftChild, rightColumn, rightChild, source]);
       const det = new DropTargetDetector(createSideUIAdapter(), bm);

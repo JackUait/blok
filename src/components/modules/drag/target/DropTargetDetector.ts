@@ -9,6 +9,7 @@ import { DRAG_CONFIG } from '../utils/drag.constants';
 import { DEFAULT_BLOCK_INDENT_STEP, getBlockNestingDepth, getListItemDepth } from '../utils/depthUtils';
 import { deepestLegalStructuralDepth } from '../utils/structuralParent';
 import { blockHasContent } from '../utils/blockHasContent';
+import { tableGridRect } from '../utils/tableGrid';
 import { isChildToolAllowed } from '../../../utils/child-tools';
 import { isBlockReadOnly } from '../../../utils/read-only-blocks';
 import {
@@ -371,7 +372,7 @@ export class DropTargetDetector {
     // gesture. Without this, the separator resolves to the column_list holder and
     // the side-drop is rejected, leaving the gutter a dead zone. Runs first, before
     // findDropTargetBlock climbs to the column_list.
-    const gapTarget = this.determineColumnGapTarget(elementUnderCursor, clientY);
+    const gapTarget = this.determineColumnGapTarget(elementUnderCursor, clientX, clientY);
 
     if (gapTarget && gapTarget.block !== sourceBlock) {
       return gapTarget;
@@ -447,6 +448,13 @@ export class DropTargetDetector {
       return null;
     }
 
+    // Anywhere on a table's grid, a cell or not, Notion offers only its side bars.
+    const gridTarget = targetBlock.name === 'table' ? this.tableGridTarget(targetBlock, clientX, clientY) : null;
+
+    if (gridTarget !== null) {
+      return gridTarget;
+    }
+
     /**
      * If the target block is inside a table cell and the source block is NOT
      * in the same cell, redirect the drop target to the table block itself.
@@ -480,6 +488,21 @@ export class DropTargetDetector {
       return horizontalTarget;
     }
 
+    // Level with a column row but on the row itself (beside it, or on a
+    // separator): Notion's line is the one in the column whose band holds the
+    // pointer, never a line above or below the whole row.
+    const columnChild = targetBlock.name === 'column_list' ? this.columnRowChildAt(targetBlock, clientX, clientY) : null;
+
+    if (columnChild !== null && columnChild !== sourceBlock && !this.sourceBlocks.includes(columnChild)) {
+      return this.determineDropTarget(columnChild.holder, clientX, clientY, sourceBlock);
+    }
+
+    const tallSide = this.tallBlockSideTarget(targetBlock, blockHolder, clientX, clientY);
+
+    if (tallSide !== null) {
+      return tallSide;
+    }
+
     // A closed toggle takes Notion's onto drop from the middle of its block box.
     // The box is the holder less the selection plate's pulls: by a list sibling
     // it stops at the seam (main.css "Block selection").
@@ -503,7 +526,7 @@ export class DropTargetDetector {
     // Notion: a block up to 50px tall flips 60% down; a taller one keeps its
     // bottom line for the last 25px only.
     const split = ownHeight > DRAG_CONFIG.tallBlock ? ownBottom - DRAG_CONFIG.tallBlockEdgeBand : holderRect.top + ownHeight * 0.6;
-    const isTopHalf = clientY < split;
+    const isTopHalf = clientY < split && !this.isFramedTitle(targetBlock);
 
     // Below the whole block (past its holder) of a container that would take a
     // bottom drop as its first child: after it, as its sibling.
@@ -550,6 +573,21 @@ export class DropTargetDetector {
     return this.resolveToggleNesting({ block: targetBlock, edge, depth: targetDepth, parentId: null }, elementUnderCursor);
   }
 
+  /**
+   * Whether the block is a callout's first child. Notion's callout owns its
+   * first line, so a drop never lands above it inside the card: the slot
+   * there is after it.
+   */
+  private isFramedTitle(block: Block): boolean {
+    const parent = block.parentId === null ? undefined : this.blockManager.getBlockById(block.parentId);
+
+    if (parent === undefined || !parent.holder.contains(block.holder) || findOwn(parent.holder, `[${DATA_ATTR.frameSpans}]`) === null) {
+      return false;
+    }
+
+    return firstShownNestedChild(parent) === block.holder;
+  }
+
   /** Whether the pointer is in a closed toggle's onto band (see determineDropTarget). */
   private inOntoBand(holder: HTMLElement, holderRect: DOMRect, clientY: number): boolean {
     const style = getComputedStyle(holder);
@@ -580,19 +618,26 @@ export class DropTargetDetector {
       return null;
     }
 
-    // Past a callout's or quote's own box the pointer is beside the whole
-    // container (Notion). A toggle's children keep the margin beside them.
     const content = blockHolder.querySelector('[data-blok-element-content]');
     const box = (content instanceof HTMLElement ? content : blockHolder).getBoundingClientRect();
-
-    if ((clientX < box.left - DRAG_CONFIG.blockBoxOutset || clientX > box.right + DRAG_CONFIG.blockBoxOutset) && !isToggleBlock(targetBlock)) {
-      return null;
-    }
-
     const shown = this.blockManager.blocks.filter(
       block => block.parentId === targetBlock.id && blockHolder.contains(block.holder) && block.holder.getBoundingClientRect().height > 0
     );
     const above = shown.filter(block => block.holder.getBoundingClientRect().top <= clientY).pop();
+
+    // Past a callout's or quote's own box the pointer is beside the whole
+    // container (Notion). A toggle's children keep the margin beside them.
+    if (!isToggleBlock(targetBlock)) {
+      if (clientX > box.right + DRAG_CONFIG.blockBoxOutset) {
+        return null;
+      }
+
+      const beside = above === undefined ? null : this.besideChildrenTarget(targetBlock, box, above, shown, clientX, clientY);
+
+      if (beside !== undefined) {
+        return beside;
+      }
+    }
 
     if (above === undefined || this.sourceBlocks.includes(above)) {
       return null;
@@ -601,6 +646,56 @@ export class DropTargetDetector {
     return this.determineHorizontalTarget(above, above.holder, clientX, clientY)
       ?? this.containerExitTarget(above, above.holder, clientX, clientY, false)
       ?? this.resolveToggleNesting({ block: above, edge: 'bottom', depth: this.calculateTargetDepth(above, 'bottom', sourceBlock, clientX), parentId: null }, elementUnderCursor);
+  }
+
+  /**
+   * Left of a callout's or quote's children. Notion takes the line nearest the
+   * pointer, then keeps it only if the pointer is in its x band (from 30px left
+   * of its block box). Under a quote's last child that line and the quote's own
+   * bottom line coincide, so the quote's band (after the quote) still holds; a
+   * callout's card pads its children, so its bottom line is not there. With no
+   * line left, the side zone beside the container takes the pointer.
+   * @returns a target, null for none, or undefined to go on as for any child
+   */
+  private besideChildrenTarget(
+    container: Block,
+    box: DOMRect,
+    above: Block,
+    shown: Block[],
+    clientX: number,
+    clientY: number
+  ): DropTarget | null | undefined {
+    const isRtl = getElementDirection(container.holder) === 'rtl';
+    const childContent = above.holder.querySelector('[data-blok-element-content]');
+    const childRect = (childContent instanceof HTMLElement ? childContent : above.holder).getBoundingClientRect();
+    const fromChild = isRtl ? clientX - childRect.right - DRAG_CONFIG.blockBoxOutset : childRect.left - DRAG_CONFIG.blockBoxOutset - clientX;
+    const fromBox = isRtl ? clientX - box.right - DRAG_CONFIG.blockBoxOutset : box.left - DRAG_CONFIG.blockBoxOutset - clientX;
+
+    if (fromChild <= DRAG_CONFIG.sideLineReach) {
+      return undefined;
+    }
+
+    const aboveRect = above.holder.getBoundingClientRect();
+    const underLast = shown[shown.length - 1] === above && clientY > aboveRect.top + aboveRect.height / 2;
+    const framed = findOwn(container.holder, `[${DATA_ATTR.frameSpans}]`) !== null;
+
+    if (underLast && !framed && fromBox <= DRAG_CONFIG.sideLineReach) {
+      return { block: container, edge: 'bottom', depth: 0, parentId: container.parentId, after: true };
+    }
+
+    return this.containerSideTarget(container, isRtl ? 'right' : 'left');
+  }
+
+  /** A side drop beside a whole container, where Notion offers one. */
+  private containerSideTarget(container: Block, edge: 'left' | 'right'): DropTarget | null {
+    const parent = container.parentId === null ? undefined : this.blockManager.getBlockById(container.parentId);
+    const takesSide = parent === undefined || parent.name === 'column' || isToggleBlock(parent);
+
+    if (!takesSide || !this.isColumnsEnabled() || window.innerWidth < 651 || !blockHasContent(container, this.blockManager.blocks)) {
+      return null;
+    }
+
+    return { block: container, edge, depth: 0, parentId: this.findEnclosingColumnId(container) };
   }
 
   /**
@@ -637,7 +732,8 @@ export class DropTargetDetector {
   ): DropTarget | null {
     const parent = targetBlock.parentId === null ? undefined : this.blockManager.getBlockById(targetBlock.parentId);
 
-    if (isTopHalf || parent === undefined || !parent.holder.contains(blockHolder)) {
+    // A callout's card pads its children: its bottom line is not beside them (Notion).
+    if (isTopHalf || parent === undefined || !parent.holder.contains(blockHolder) || findOwn(parent.holder, `[${DATA_ATTR.frameSpans}]`) !== null) {
       return null;
     }
 
@@ -681,23 +777,7 @@ export class DropTargetDetector {
     clientX: number,
     clientY: number
   ): DropTarget | null {
-    // Without the columns tool there is no layout to create — a side-drop would
-    // show a vertical "new column" indicator the editor cannot honour.
-    if (!this.isColumnsEnabled()) {
-      return null;
-    }
-
-    // Columns stack below this breakpoint — no side-by-side layout.
-    if (window.innerWidth < 651) {
-      return null;
-    }
-
-    // The drag handle sits inside the left side zone, so without this a plain
-    // vertical drag from the handle would always make a column.
-    if (
-      this.dragOriginX !== null
-      && Math.abs(clientX - this.dragOriginX) < DRAG_CONFIG.sideDropMinDisplacement
-    ) {
+    if (!this.sideDropsAllowed(clientX)) {
       return null;
     }
 
@@ -793,6 +873,80 @@ export class DropTargetDetector {
       depth: 0,
       parentId: this.findEnclosingColumnId(targetBlock),
     };
+  }
+
+  /**
+   * Whether a side (new column) drop can show at all: the columns tool is on,
+   * the layout is wide enough, and the pointer moved sideways from the press.
+   */
+  private sideDropsAllowed(clientX: number): boolean {
+    // Without the columns tool there is no layout to create — a side-drop would
+    // show a vertical "new column" indicator the editor cannot honour.
+    // Columns stack below 651px — no side-by-side layout.
+    // The drag handle sits inside the left side zone, so without the sideways
+    // travel a plain vertical drag from the handle would always make a column.
+    return this.isColumnsEnabled()
+      && window.innerWidth >= 651
+      && (this.dragOriginX === null || Math.abs(clientX - this.dragOriginX) >= DRAG_CONFIG.sideDropMinDisplacement);
+  }
+
+  /**
+   * Notion's side zone on a tall block (over 50px: an image, an embed, code).
+   * Its lines there are the one above (within 125px of the top) and its own
+   * bottom (the last 25px), so in between the side zone
+   * of the nearer edge shows while the pointer is on the block, within 200px of it.
+   */
+  private tallBlockSideTarget(block: Block, holder: HTMLElement, clientX: number, clientY: number): DropTarget | null {
+    const parent = block.parentId === null ? undefined : this.blockManager.getBlockById(block.parentId);
+    const takesSide = parent === undefined || isToggleBlock(parent);
+
+    if (!takesSide || block.name === 'table' || block.name === 'column_list' || firstShownNestedChild(block) !== null || !this.sideDropsAllowed(clientX)) {
+      return null;
+    }
+
+    const holderRect = holder.getBoundingClientRect();
+
+    if (holderRect.height <= DRAG_CONFIG.tallBlock) {
+      return null;
+    }
+
+    const content = holder.querySelector('[data-blok-element-content]');
+    const box = (content instanceof HTMLElement ? content : holder).getBoundingClientRect();
+    // Notion's first block keeps its line above for 25px only; Blok keeps 125 for every block.
+    const top = box.top + DRAG_CONFIG.aboveFirstReach;
+
+    if (clientY <= top || clientY >= holderRect.bottom - DRAG_CONFIG.tallBlockEdgeBand) {
+      return null;
+    }
+
+    const fromLeft = Math.abs(clientX - (box.left - DRAG_CONFIG.blockBoxOutset));
+    const fromRight = Math.abs(clientX - (box.right + DRAG_CONFIG.blockBoxOutset));
+
+    if (Math.min(fromLeft, fromRight) > DRAG_CONFIG.sideReach || !blockHasContent(block, this.blockManager.blocks)) {
+      return null;
+    }
+
+    return { block, edge: fromLeft <= fromRight ? 'left' : 'right', depth: 0, parentId: this.findEnclosingColumnId(block) };
+  }
+
+  /**
+   * A table's side bar from anywhere on its grid: left of the grid's middle on
+   * the left, else on the right. Null off the grid, or when side drops cannot show.
+   */
+  private tableGridTarget(tableBlock: Block, clientX: number, clientY: number): DropTarget | null {
+    const grid = tableGridRect(tableBlock.holder);
+
+    if (grid === null || clientY < grid.top || clientY > grid.bottom || clientX < grid.left || clientX > grid.right) {
+      return null;
+    }
+
+    if (!this.isColumnsEnabled() || window.innerWidth < 651) {
+      return null;
+    }
+
+    const edge: 'left' | 'right' = clientX < grid.left + grid.width / 2 ? 'left' : 'right';
+
+    return { block: tableBlock, edge, depth: 0, parentId: this.findEnclosingColumnId(tableBlock) };
   }
 
   /**
@@ -1046,10 +1200,11 @@ export class DropTargetDetector {
    * have content beside the cursor is it a true between-columns insertion.
    *
    * @param elementUnderCursor - Element directly under the cursor
+   * @param clientX - Cursor X position
    * @param clientY - Cursor Y position
    * @returns A DropTarget (between-columns side-drop, or into-column stack), or null
    */
-  private determineColumnGapTarget(elementUnderCursor: Element, clientY: number): DropTarget | null {
+  private determineColumnGapTarget(elementUnderCursor: Element, clientX: number, clientY: number): DropTarget | null {
     // Columns stack below this breakpoint — separators are hidden, no gutter.
     if (window.innerWidth < 651) {
       return null;
@@ -1077,7 +1232,7 @@ export class DropTargetDetector {
       ? this.firstBlockInColumnHolder(followingHolder)
       : undefined;
 
-    if (childBlock === undefined) {
+    if (childBlock === undefined || this.inColumnLineBand(resizer, childBlock, clientX)) {
       return null;
     }
 
@@ -1088,6 +1243,74 @@ export class DropTargetDetector {
       depth: 0,
       parentId: this.findEnclosingColumnId(childBlock),
     };
+  }
+
+  /**
+   * Whether a pointer over a separator is in a neighbour column's line band
+   * (Notion): up to the left column's edge, or from 30px before the right one.
+   * Only the strip between them is the new-column bar.
+   */
+  private inColumnLineBand(resizer: HTMLElement, rightChild: Block, clientX: number): boolean {
+    const leftHolder = this.previousColumnHolder(resizer);
+    const leftChild = leftHolder === null ? undefined : this.firstBlockInColumnHolder(leftHolder);
+    const isRtl = getElementDirection(resizer) === 'rtl';
+    // An unmeasured (zero-width) box has no band.
+    const boxOf = (block: Block | undefined): DOMRect | null => {
+      const content = block?.holder.querySelector('[data-blok-element-content]');
+      const rect = block === undefined ? null : (content instanceof HTMLElement ? content : block.holder).getBoundingClientRect();
+
+      return rect !== null && rect.width > 0 ? rect : null;
+    };
+    const right = boxOf(rightChild);
+    const left = boxOf(leftChild);
+
+    if (isRtl) {
+      return clientX >= (left?.left ?? Infinity) || clientX <= (right === null ? -Infinity : right.right + DRAG_CONFIG.sideLineReach);
+    }
+
+    return clientX <= (left?.right ?? -Infinity) || clientX >= (right === null ? Infinity : right.left - DRAG_CONFIG.sideLineReach);
+  }
+
+  /**
+   * The block in a column row that a pointer level with the row belongs to:
+   * the child at the pointer's height in the column whose line band (its box,
+   * from 30px before its inline start) holds the pointer, else the nearest
+   * column. Null above the row, in its last 12px, or with no column children.
+   */
+  private columnRowChildAt(columnList: Block, clientX: number, clientY: number): Block | null {
+    const row = columnList.holder.querySelector('[data-blok-columns]');
+    const measuredRow = row instanceof HTMLElement ? row.getBoundingClientRect() : null;
+    const rowRect = measuredRow !== null && measuredRow.height > 0 ? measuredRow : columnList.holder.getBoundingClientRect();
+
+    if (clientY < rowRect.top || clientY > rowRect.bottom - DRAG_CONFIG.columnRowBottomBand) {
+      return null;
+    }
+
+    const columns = this.blockManager.blocks
+      .filter(block => block.parentId === columnList.id && block.name === 'column')
+      .map(column => ({ column, rect: column.holder.getBoundingClientRect() }))
+      .filter(({ rect }) => rect.width > 0);
+    const isRtl = getElementDirection(columnList.holder) === 'rtl';
+    const distance = ({ rect }: { rect: DOMRect }): number => {
+      const start = isRtl ? rect.right + DRAG_CONFIG.sideLineReach : rect.left - DRAG_CONFIG.sideLineReach;
+      const inBand = isRtl ? clientX <= start && clientX >= rect.left : clientX >= start && clientX <= rect.right;
+
+      return inBand ? 0 : Math.min(Math.abs(clientX - rect.left), Math.abs(clientX - rect.right));
+    };
+    const nearest = columns.reduce<{ column: Block; rect: DOMRect } | null>(
+      (best, entry) => (best === null || distance(entry) < distance(best) ? entry : best),
+      null
+    );
+
+    if (nearest === null) {
+      return null;
+    }
+
+    const children = this.blockManager.blocks.filter(
+      block => block.parentId === nearest.column.id && block.holder.getBoundingClientRect().height > 0
+    );
+
+    return children.find(child => clientY <= child.holder.getBoundingClientRect().bottom) ?? children[children.length - 1] ?? null;
   }
 
   /**
@@ -1436,7 +1659,9 @@ export class DropTargetDetector {
       const firstChild = firstChildHolder === null ? undefined : this.blockManager.blocks.find(block => block.holder === firstChildHolder);
 
       if (firstChild !== undefined && !this.sourceBlocks.includes(firstChild)) {
-        return { block: firstChild, edge: 'top', depth: 0, parentId: targetBlock.id };
+        return this.isFramedTitle(firstChild)
+          ? { block: firstChild, edge: 'bottom', depth: 0, parentId: targetBlock.id }
+          : { block: firstChild, edge: 'top', depth: 0, parentId: targetBlock.id };
       }
 
       return { ...target, parentId: targetBlock.id, depth: this.getToggleChildIndicatorDepth(targetBlock) };
@@ -1479,7 +1704,7 @@ export class DropTargetDetector {
     const tableRect = tableBlock.holder.getBoundingClientRect();
 
     if (this.isColumnsEnabled() && window.innerWidth >= 651) {
-      const grid = tableBlock.holder.querySelector('[data-blok-table-row]')?.getBoundingClientRect() ?? tableRect;
+      const grid = tableGridRect(tableBlock.holder) ?? tableRect;
       const edge: 'left' | 'right' = clientX < grid.left + grid.width / 2 ? 'left' : 'right';
 
       return { block: tableBlock, edge, depth: 0, parentId: this.findEnclosingColumnId(tableBlock) };

@@ -17,6 +17,10 @@ describe('drag.constants', () => {
       expect(constantsModule.DRAG_CONFIG.leftDropZone).toBe(50);
     });
 
+    it('keeps the line band 27px out of the block box: Notion\'s walks flip between 25 and 28px out', () => {
+      expect(constantsModule.DRAG_CONFIG.sideLineReach).toBe(27);
+    });
+
     it('should be readonly (as const)', () => {
       // Note: 'as const' makes TypeScript enforce readonly, but at runtime
       // the object is still mutable. This test documents the current behavior.

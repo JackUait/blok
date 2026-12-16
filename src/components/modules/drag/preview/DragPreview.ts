@@ -57,9 +57,8 @@ export class DragPreview {
 
     stripPlateMarks(clone);
 
-    // Remove toggle children container — it causes visual duplication in the ghost
-    // since the children are also dragged as separate blocks
-    clone.querySelector('[data-blok-toggle-children]')?.remove();
+    // Notion's ghost clones the whole block: a callout keeps its lines and an
+    // open toggle its children. A closed toggle's children stay hidden in the clone.
 
     // Reset styles on clone
     clone.className = twMerge(PREVIEW_STYLES.content, isStretched ? 'max-w-none' : '');

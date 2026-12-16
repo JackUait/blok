@@ -20,6 +20,7 @@ import { DropTargetDetector } from './target/DropTargetDetector';
 import { AutoScroll, notionEdgeScrollSpeed } from './utils/AutoScroll';
 import { DropParentTint } from './utils/DropParentTint';
 import { ancestorLevel, containerLevel, NEST_END_STEP } from './utils/nestLevel';
+import { tableGridRect } from './utils/tableGrid';
 import { finishColumnDropAnimations } from './utils/ColumnDropAnimation';
 import { hasPassedThreshold } from './utils/drag.constants';
 import { findScrollableAncestor } from './utils/findScrollableAncestor';
@@ -52,6 +53,9 @@ interface BoundHandlers {
 }
 
 /** `node` and its ancestors, up to but not including `stop`. */
+/** Notion's side bar beside a table: its outer edge this far out of the grid. */
+const TABLE_BAR_GAP = 8;
+
 const ancestorsBelow = (node: HTMLElement | null, stop: HTMLElement): HTMLElement[] =>
   node === null || node === stop ? [] : [node, ...ancestorsBelow(node.parentElement, stop)];
 
@@ -511,6 +515,11 @@ export class DragController extends Module {
     const wrapper = this.Blok.UI.nodes.wrapper;
     wrapper.setAttribute(DATA_ATTR.dragging, 'true');
 
+    // Notion keeps `grabbing` over the whole page, outside the editor too. An
+    // inline value on the root, not a mark: no stylesheet rule hangs off it.
+    this.pageCursorBefore = document.documentElement.style.cursor;
+    document.documentElement.style.cursor = 'grabbing';
+
     // Add multi-block dragging attribute if applicable
     if (blockCount > 1) {
       wrapper.setAttribute(DATA_ATTR.draggingMulti, 'true');
@@ -656,6 +665,8 @@ export class DragController extends Module {
 
     if (verticalEdge !== null) {
       this.applyNestedLineEnd(dropTarget.block, slotLevel);
+    } else {
+      this.applyColumnGapBar(dropTarget.block, dropTarget.edge);
     }
 
     // In a column_list the side bar spans the whole row (USER 2026-12-15).
@@ -729,6 +740,26 @@ export class DragController extends Module {
     if (inner.start) {
       block.holder.style.setProperty(startName, `${read(startName) + overhang}px`);
     }
+  }
+
+  /**
+   * A bar in the gap between two columns sits 8px out of the column's box, as
+   * Notion's does, and on that side the box is the column's content, not 6px past it.
+   */
+  private applyColumnGapBar(block: Block, edge: 'top' | 'bottom' | 'left' | 'right'): void {
+    const isRtl = getElementDirection(block.holder) === 'rtl';
+    const inner = this.innerColumnSides(block);
+    const facesColumn = (edge === 'left') !== isRtl ? inner.start : inner.end;
+
+    if (!facesColumn) {
+      return;
+    }
+
+    const name = edge === 'left' ? '--drop-indicator-side-left' : '--drop-indicator-side-right';
+    const current = parseFloat(block.holder.style.getPropertyValue(name)) || 0;
+    const overhang = parseFloat(getComputedStyle(block.holder).getPropertyValue('--blok-dnd-drop-indicator-overhang')) || 0;
+
+    block.holder.style.setProperty(name, `${current + overhang}px`);
   }
 
   /** Which inline sides of a block in a column face another column. */
@@ -874,12 +905,17 @@ export class DragController extends Module {
 
     const holderRect = block.holder.getBoundingClientRect();
     const contentRect = content.getBoundingClientRect();
-    // A table's side bar sits beside its grid, as Notion's does, not the full-width box.
-    const grid = block.name === 'table' && (edge === 'left' || edge === 'right') ? block.holder.querySelector('[data-blok-table-row]') : null;
-    const sideRect = grid instanceof HTMLElement ? grid.getBoundingClientRect() : contentRect;
+    const grid = block.name === 'table' ? tableGridRect(block.holder) : null;
+    const isSide = edge === 'left' || edge === 'right';
 
-    block.holder.style.setProperty('--drop-indicator-side-left', `${sideRect.left - holderRect.left}px`);
-    block.holder.style.setProperty('--drop-indicator-side-right', `${holderRect.right - sideRect.right}px`);
+    if (grid !== null && isSide) {
+      this.applyTableSideBar(block, holderRect, grid);
+
+      return;
+    }
+
+    block.holder.style.setProperty('--drop-indicator-side-left', `${contentRect.left - holderRect.left}px`);
+    block.holder.style.setProperty('--drop-indicator-side-right', `${holderRect.right - contentRect.right}px`);
 
     // For a list item reorder (top/bottom line), tuck the indicator under the
     // text: start it where the text begins (past the bullet/number marker) and
@@ -891,6 +927,32 @@ export class DragController extends Module {
       this.applyBlockDepthStep(block, holderRect, contentRect);
       this.applyListItemTextOffsets(block, holderRect, depth);
     }
+
+    // Notion's line under a table spans the grid, not the block.
+    if (grid !== null && edge === 'bottom') {
+      const overhang = parseFloat(getComputedStyle(block.holder).getPropertyValue('--blok-dnd-drop-indicator-overhang')) || 0;
+
+      block.holder.style.setProperty('--drop-indicator-side-left', `${grid.left - holderRect.left + overhang}px`);
+      block.holder.style.setProperty('--drop-indicator-side-right', `${holderRect.right - grid.right + overhang}px`);
+    }
+  }
+
+  /**
+   * Notion's side bar beside a table hugs the grid: as tall as the grid, 8px
+   * out of it. The CSS centres the bar the side offset out, so the offsets are
+   * pulled back to land it there.
+   */
+  private applyTableSideBar(block: Block, holderRect: DOMRect, grid: DOMRect): void {
+    const style = getComputedStyle(block.holder);
+    const sideOffset = parseFloat(style.getPropertyValue('--blok-dnd-drop-indicator-side-offset')) || 0;
+    const barWidth = parseFloat(style.getPropertyValue('--blok-dnd-drop-indicator-thickness-vertical')) || 0;
+    // Bar centre 8px minus half its width out of the grid edge.
+    const pullBack = sideOffset - (TABLE_BAR_GAP - barWidth / 2);
+
+    block.holder.style.setProperty('--drop-indicator-side-left', `${grid.left - holderRect.left + pullBack}px`);
+    block.holder.style.setProperty('--drop-indicator-side-right', `${holderRect.right - grid.right + pullBack}px`);
+    block.holder.style.setProperty('--drop-indicator-side-top', `${grid.top - holderRect.top}px`);
+    block.holder.style.setProperty('--drop-indicator-side-bottom', `${holderRect.bottom - grid.bottom}px`);
   }
 
   /**
@@ -1316,6 +1378,9 @@ export class DragController extends Module {
       this.stopDropFocusWatch = (): void => undefined;
     };
   }
+
+  /** The page root's inline cursor before a drag set `grabbing`, or null when no drag set it. */
+  private pageCursorBefore: string | null = null;
 
   /** Disarms the focus watch a column drop left; a new drag or destroy() ends it. */
   private stopDropFocusWatch: () => void = () => undefined;
@@ -2303,6 +2368,11 @@ export class DragController extends Module {
     this.preview.destroy();
 
     const wrapper = this.Blok.UI.nodes.wrapper;
+
+    if (this.pageCursorBefore !== null) {
+      document.documentElement.style.cursor = this.pageCursorBefore;
+      this.pageCursorBefore = null;
+    }
     wrapper.removeAttribute(DATA_ATTR.dragging);
     wrapper.removeAttribute(DATA_ATTR.draggingMulti);
     wrapper.removeAttribute(DATA_ATTR.duplicating);

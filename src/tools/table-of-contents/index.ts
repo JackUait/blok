@@ -204,16 +204,9 @@ export class TableOfContentsTool implements BlockTool {
   }
 
   /** Enter on the selected block (block navigation) moves focus into the outline. */
+  /** Enter adds a line after the selected contents (RULES K6). Kept for the published type. */
   public onNavigationEnter(): boolean {
-    const links = this.targets.map((target) => target.link);
-    const link = links.find((candidate) => candidate.hasAttribute('aria-current')) ?? links[0];
-
-    if (link === undefined) {
-      return false;
-    }
-    link.focus();
-
-    return true;
+    return false;
   }
 
   public destroy(): void {

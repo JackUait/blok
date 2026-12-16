@@ -39,7 +39,6 @@ export declare class Breadcrumb implements BlockTool {
   save(): BreadcrumbData;
   validate(): boolean;
   setReadOnly(state: boolean): void;
-  onNavigationEnter(): boolean;
   removed(): void;
   destroy(): void;
 }

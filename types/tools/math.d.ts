@@ -38,6 +38,7 @@ export declare class BlockEquation implements BlockTool {
   setData(data: Partial<MathData>): boolean;
   setReadOnly(state: boolean): void;
   onNavigationEnter(): boolean;
+  onNavigationActivate(): boolean;
   removed(): void;
   destroy(): void;
 }

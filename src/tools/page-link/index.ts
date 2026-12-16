@@ -267,7 +267,21 @@ export class PageLink implements BlockTool {
     this.removed();
   }
 
-  public onNavigationEnter(event: KeyboardEvent): boolean {
+  /**
+   * Enter adds a line after the selected link (RULES K6). Kept for the
+   * published type: Cmd+Enter opens it, in onNavigationActivate.
+   * @param _event - the Enter keydown
+   */
+  public onNavigationEnter(_event: KeyboardEvent): boolean {
+    return false;
+  }
+
+  /**
+   * Cmd+Enter on the selected link opens its page; Cmd+Shift+Enter opens it
+   * in a new tab (RULES K9).
+   * @param event - the keydown
+   */
+  public onNavigationActivate(event: KeyboardEvent): boolean {
     if (!this.isNavigable) {
       return false;
     }
@@ -283,7 +297,7 @@ export class PageLink implements BlockTool {
     if (!(anchor instanceof HTMLAnchorElement)) {
       return false;
     }
-    if (event.metaKey || event.ctrlKey) {
+    if (event.shiftKey) {
       window.open(anchor.href, '_blank', 'noopener');
 
       return true;

@@ -701,25 +701,56 @@ export class Block extends EventsDispatcher<BlockEvents> {
   }
 
   /**
-   * Runs the tool's `onNavigationEnter` for Enter on the navigation-mode target.
+   * Runs the tool's `onNavigationEnter` for Enter on the selected block (RULES K7).
    *
    * @param event - the Enter keydown
    * @returns true only when the tool says it handled the key
    */
   public onNavigationEnter(event: KeyboardEvent): boolean {
-    if (typeof this.toolInstance.onNavigationEnter !== 'function') {
+    return this.askKeyHook('onNavigationEnter', event);
+  }
+
+  /**
+   * Runs the tool's `onNavigationActivate` for Cmd/Ctrl+Enter on the selected block (RULES K9).
+   * @param event - the keydown
+   * @returns true only when the tool acted
+   */
+  public onNavigationActivate(event: KeyboardEvent): boolean {
+    const own = (this.toolInstance as unknown as Record<string, unknown>).onNavigationActivate;
+
+    // Cmd+Enter reached onNavigationEnter before this hook existed; an older tool keeps that.
+    return this.askKeyHook(typeof own === 'function' ? 'onNavigationActivate' : 'onNavigationEnter', event);
+  }
+
+  /**
+   * Runs the tool's `onNavigationFullScreen` for Space on the selected block (RULES K3).
+   * @returns true only when it opened
+   */
+  public onNavigationFullScreen(): boolean {
+    return this.askKeyHook('onNavigationFullScreen');
+  }
+
+  /**
+   * Calls an optional tool hook for a key on the selected block.
+   * @param name - the hook
+   * @param event - the key that asked, if any
+   */
+  private askKeyHook(name: 'onNavigationEnter' | 'onNavigationActivate' | 'onNavigationFullScreen', event?: KeyboardEvent): boolean {
+    const hook: unknown = (this.toolInstance as unknown as Record<string, unknown>)[name];
+
+    if (typeof hook !== 'function') {
       return false;
     }
 
     try {
       // A plain-JS tool may return anything; only a real true counts.
-      const handled: unknown = this.toolInstance.onNavigationEnter(event);
+      const handled: unknown = hook.call(this.toolInstance, event);
 
       return handled === true;
     } catch (e) {
       const errorMessage = e instanceof Error ? e.message : String(e);
 
-      log(`Error during 'onNavigationEnter' call: ${errorMessage}`, 'error');
+      log(`Error during '${name}' call: ${errorMessage}`, 'error');
 
       return false;
     }

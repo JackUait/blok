@@ -752,6 +752,20 @@ export interface CreateVueBlockSpec<Data extends BlockToolData = BlockToolData> 
    */
   onNavigationEnter?: (event: KeyboardEvent, block: BlockAPI) => boolean;
   /**
+   * Cmd/Ctrl+Enter on this block while it is selected — core's
+   * `onNavigationActivate` hook (open a page, start a viewer). Return true
+   * when it acted. Without it, Cmd+Enter goes to `onNavigationEnter`.
+   * @param event - the keydown
+   * @param block - this block's per-block API
+   */
+  onNavigationActivate?: (event: KeyboardEvent, block: BlockAPI) => boolean;
+  /**
+   * Space with only this block selected — core's `onNavigationFullScreen`
+   * hook. Return true when the full-screen view opened.
+   * @param block - this block's per-block API
+   */
+  onNavigationFullScreen?: (block: BlockAPI) => boolean;
+  /**
    * Core's `isReadOnly` hook: true when this block takes no edits from the
    * user or an agent while the editor stays editable (no delete, move, merge,
    * nesting or undo into it). Asked on each gesture; a throw counts as true.

@@ -1030,6 +1030,21 @@ export class ImageTool implements BlockTool {
     this.renderState();
   }
 
+  /** Space on the selected image opens the viewer (RULES K3). */
+  public onNavigationFullScreen(): boolean {
+    if (this.state !== 'RENDERED' || this.data.url === '') {
+      return false;
+    }
+    this.openFullscreen();
+
+    return true;
+  }
+
+  /** Cmd+Enter on the selected image opens the viewer too (RULES K9). */
+  public onNavigationActivate(): boolean {
+    return this.onNavigationFullScreen();
+  }
+
   public getToolbarAnchorElement(): HTMLElement | undefined {
     // While mending the figure and caption are hidden; without this the toolbar
     // falls back to the hidden caption and opens below the card.

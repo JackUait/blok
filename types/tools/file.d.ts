@@ -194,6 +194,7 @@ declare class FileTool implements BlockTool {
    * Toggle read-only mode
    */
   setReadOnly(state: boolean): void;
+  onNavigationActivate(): boolean;
 
   /**
    * Returns file block tunes config

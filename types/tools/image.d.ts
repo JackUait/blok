@@ -404,6 +404,8 @@ export declare class Image implements BlockTool {
    * Toggle read-only mode
    */
   setReadOnly(state: boolean): void;
+  onNavigationFullScreen(): boolean;
+  onNavigationActivate(): boolean;
 
   /**
    * Returns image block tunes config

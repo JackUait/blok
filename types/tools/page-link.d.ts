@@ -41,6 +41,7 @@ export declare class PageLink implements BlockTool {
   setData(data: PageLinkData): boolean;
   setReadOnly(state: boolean): void;
   onNavigationEnter(event: KeyboardEvent): boolean;
+  onNavigationActivate(event: KeyboardEvent): boolean;
   removed(): void;
   destroy(): void;
 }

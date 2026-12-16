@@ -1934,6 +1934,18 @@ export class Table implements BlockTool {
     this.subsystems.cellSelectionSubsystem?.selectRange({ minRow, maxRow, minCol, maxCol });
   }
 
+  /** Enter on the selected table puts the caret at the end of its first cell (RULES K7). */
+  public onNavigationEnter(): boolean {
+    const first = this.getBlockIdsInRow(0)[0];
+
+    return first !== undefined && this.api.caret.setToBlock(first, 'end');
+  }
+
+  /** Cmd+Enter on the selected table does nothing (RULES K9); without this it would get onNavigationEnter. */
+  public onNavigationActivate(): boolean {
+    return false;
+  }
+
   public getBlockIdsInRow(rowIndex: number): string[] {
     return getBlockIdsInRow(this.element, this.cellBlocks, rowIndex);
   }

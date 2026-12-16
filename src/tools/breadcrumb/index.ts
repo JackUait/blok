@@ -127,19 +127,6 @@ export class BreadcrumbTool implements BlockTool {
 
   public setReadOnly(_state: boolean): void {}
 
-  /** Enter on the selected block (block navigation) moves focus to the first crumb. */
-  public onNavigationEnter(): boolean {
-    const first = this.root?.querySelector<HTMLElement>('[data-blok-crumb], [data-blok-crumb-more]');
-
-    if (first === null || first === undefined) {
-      return false;
-    }
-    first.tabIndex = first.tabIndex < 0 ? 0 : first.tabIndex;
-    first.focus();
-
-    return true;
-  }
-
   public removed(): void {
     this.stop();
   }

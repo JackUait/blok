@@ -429,8 +429,8 @@ export class PageTool implements BlockTool {
     return opens.length === 0 ? edits : [...edits, { type: PopoverItemType.Separator }, ...opens];
   }
 
-  /** Enter on the selected block opens the page or explains denied access. */
-  public onNavigationEnter(event: KeyboardEvent): boolean {
+  /** Cmd+Enter on the selected block opens the page or explains denied access (RULES K9). */
+  public onNavigationActivate(event: KeyboardEvent): boolean {
     if (this.state === 'no-access') {
       this.showNoAccessDialog();
 
@@ -464,12 +464,6 @@ export class PageTool implements BlockTool {
 
     if (!(link instanceof HTMLAnchorElement)) {
       return false;
-    }
-    // A synthetic click drops the modifier keys, so a new tab must be asked for.
-    if (event.metaKey || event.ctrlKey) {
-      window.open(link.getAttribute('href') ?? '', '_blank', 'noopener');
-
-      return true;
     }
     // A real click, so the browser follows the href as it would for a mouse.
     link.click();

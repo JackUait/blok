@@ -176,7 +176,7 @@ export class MathTool implements BlockTool {
     }
   }
 
-  /** Enter on the selected block opens the editor. */
+  /** Enter on the selected block opens the editor (RULES K7). */
   public onNavigationEnter(): boolean {
     if (this.readOnly) {
       return false;
@@ -184,6 +184,11 @@ export class MathTool implements BlockTool {
     this.openEditor();
 
     return true;
+  }
+
+  /** Cmd+Enter on the selected block opens the editor too (RULES K9). */
+  public onNavigationActivate(): boolean {
+    return this.onNavigationEnter();
   }
 
   public removed(): void {

@@ -156,6 +156,16 @@ export class FileTool implements BlockTool {
     this.renderState();
   }
 
+  /** Cmd+Enter on the selected file opens its preview (RULES K9). */
+  public onNavigationActivate(): boolean {
+    if (!isPreviewable(this.data)) {
+      return false;
+    }
+    this.openPreview();
+
+    return true;
+  }
+
   /**
    * Anchor the +/drag toolbar to the file card at the top. The caption row
    * below is contenteditable, so the default contenteditable-descendant search

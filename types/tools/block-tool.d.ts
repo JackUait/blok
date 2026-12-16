@@ -160,16 +160,37 @@ export interface BlockTool extends BaseTool {
   getToolbarAnchorElement?(): HTMLElement | undefined;
 
   /**
-   * Called when the user presses Enter (or Cmd/Ctrl+Enter) on this block while
-   * it is the keyboard navigation target (Escape, then arrows).
+   * Called when the user presses Enter on this block while it is selected and
+   * it is the first selected block (Escape from its text, an arrow, a click).
+   * Open the block's own editor here: a formula editor, a link or upload input.
    *
-   * Return true if the tool handled it (e.g. opened a link). Blok then leaves
-   * navigation mode without putting the caret in the block. Return false, or
-   * omit the method, to keep the default: the caret moves into the block.
+   * Return true when it acted. Blok then clears the selection. Return false,
+   * or omit the method, to keep the default: the caret goes to the end of the
+   * block's text, or a new empty line is added after a block with no text.
    *
    * @param event - the Enter keydown
    */
   onNavigationEnter?(event: KeyboardEvent): boolean;
+
+  /**
+   * Called when the user presses Cmd+Enter (Ctrl+Enter on Windows and Linux)
+   * with this block selected: open a page, start a viewer. To-dos and toggles
+   * do not need it: core flips every selected to-do and toggle. Cmd+Shift+Enter
+   * calls it too, for "open in a new tab".
+   *
+   * Return true when it acted. A tool without it gets `onNavigationEnter`
+   * instead, as before this hook existed.
+   *
+   * @param event - the keydown
+   */
+  onNavigationActivate?(event: KeyboardEvent): boolean;
+
+  /**
+   * Called when the user presses Space with only this block selected. Open
+   * the block's full-screen view here, as an image viewer does. Return true
+   * when it opened; otherwise Space does nothing.
+   */
+  onNavigationFullScreen?(): boolean;
 
   /**
    * Called when read-only mode is toggled without re-rendering the block.

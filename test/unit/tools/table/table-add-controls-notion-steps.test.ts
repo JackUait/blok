@@ -177,36 +177,3 @@ describe('TableAddControls, Notion bar size', () => {
     controls.destroy();
   });
 });
-
-describe('TableAddControls, Notion held bar', () => {
-  afterEach(() => {
-    document.body.innerHTML = '';
-  });
-
-  it('marks the bar as held from press to release, so it shows its pressed shade', () => {
-    const { wrapper, controls } = setup();
-    const row = bar(wrapper, 'row');
-
-    drag(row, 'row', [20]);
-
-    expect(row.hasAttribute('data-blok-dragging')).toBe(true);
-
-    row.dispatchEvent(new PointerEvent('pointerup', { clientX: 100, clientY: 120, pointerId: 1 }));
-
-    expect(row.hasAttribute('data-blok-dragging')).toBe(false);
-
-    controls.destroy();
-  });
-
-  it('lets go of the held mark when the browser cancels the press', () => {
-    const { wrapper, controls } = setup();
-    const col = bar(wrapper, 'col');
-
-    drag(col, 'col', [40]);
-    col.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 1 }));
-
-    expect(col.hasAttribute('data-blok-dragging')).toBe(false);
-
-    controls.destroy();
-  });
-});

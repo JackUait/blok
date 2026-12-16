@@ -137,6 +137,7 @@
   "blockSettings.duplicateWithContent": "Dupliceren met inhoud",
   "blockSettings.duplicateWithoutContent": "Dupliceren zonder inhoud",
   "blockSettings.copyLink": "Link naar blok kopiëren",
+  "blockSettings.copyLinks": "Links naar alle kopiëren",
   "blockSettings.copyPageLink": "Link kopiëren",
   "blockSettings.moveToTrash": "Naar prullenbak",
   "blockSettings.moveTo": "Verplaatsen naar",

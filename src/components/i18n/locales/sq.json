@@ -173,6 +173,7 @@
   "blockSettings.duplicateWithContent": "Dyfisho me përmbajtjen",
   "blockSettings.duplicateWithoutContent": "Dyfisho pa përmbajtjen",
   "blockSettings.copyLink": "Kopjo lidhjen e bllokut",
+  "blockSettings.copyLinks": "Kopjo lidhjet e të gjithave",
   "blockSettings.copyPageLink": "Kopjo lidhjen",
   "blockSettings.moveToTrash": "Zhvendos në kosh",
   "blockSettings.moveTo": "Zhvendos te",

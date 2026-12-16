@@ -15,8 +15,6 @@ type LifecycleCategory =
 const SRC_DIR = resolve(__dirname, '../../../../src');
 const ENGLISH_PATH = join(SRC_DIR, 'components/i18n/locales/en.json');
 const CATALOG_ONLY_KEYS = new Set([
-  // Retain this key for public BlokMessageKey compatibility.
-  'blockSettings.blocksSelected',
   'blockSettings.convertWithChildrenWarning',
   'tools.columns.turnInto',
   // emoji.nothingFound moved executable-literal -> catalog-only: the inline
@@ -307,7 +305,7 @@ const getLifecycle = (): ReturnType<typeof deriveLifecycle> => {
 };
 
 describe('current English catalog lifecycle coverage', () => {
-  it('rebuilds a disjoint 2286 + 147 + 633 + 13 closure for all 3079 keys', () => {
+  it('rebuilds a disjoint 2288 + 147 + 633 + 12 closure for all 3080 keys', () => {
     const { lifecycle } = getLifecycle();
     const counts = Object.fromEntries(
       ([
@@ -321,7 +319,7 @@ describe('current English catalog lifecycle coverage', () => {
       ])
     );
 
-    expect(lifecycle.size).toBe(3079);
+    expect(lifecycle.size).toBe(3080);
     expect(counts).toEqual({
       // tools.callout.editIcon moved finite-dynamic -> executable-literal when
       // the callout emoji button stopped being named by the emoji glyph and
@@ -617,7 +615,7 @@ describe('current English catalog lifecycle coverage', () => {
       // +1: a to-do's placeholder (tools.list.todoPlaceholder), by literal.
       // +6: the to-do's assignee and due date strings (TODO_KEYS in tools/list/constants.ts), by literal.
       // +5: the math block calls its four tools.math.* keys and toolbox.preview.math by literal.
-      'executable-literal': 2286,
+      'executable-literal': 2288,
       // +10: the tabs block calls its 9 tools.tabs.* keys and toolbox.preview.tabs by literal.
       // toolNames.page moved here from finite-dynamic when the page-reference picker called it directly.
       // -5: tools.video.back/on/off/speedDecrease/speedIncrease left i18nLabel
@@ -757,7 +755,8 @@ describe('current English catalog lifecycle coverage', () => {
       // +1: tools.database.galleryFitImage, above. +1: tools.database.timelineEndBy, above.
       // +2: tools.database.rowLastEditedBy and rowWordCount, above.
       // +1: tools.video.ctxCopyUrl, above.
-      'catalog-only': 13,
+      // -1: blockSettings.blocksSelected titles a mixed block menu again ("N blocks").
+      'catalog-only': 12,
     });
     expect(
       [...lifecycle.entries()]

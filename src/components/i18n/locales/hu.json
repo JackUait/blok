@@ -173,6 +173,7 @@
   "blockSettings.duplicateWithContent": "Megkettőzés tartalommal",
   "blockSettings.duplicateWithoutContent": "Megkettőzés tartalom nélkül",
   "blockSettings.copyLink": "Blokkhivatkozás másolása",
+  "blockSettings.copyLinks": "Az összes hivatkozásának másolása",
   "blockSettings.copyPageLink": "Hivatkozás másolása",
   "blockSettings.moveToTrash": "Áthelyezés a kukába",
   "blockSettings.moveTo": "Áthelyezés ide",

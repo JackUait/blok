@@ -161,6 +161,7 @@
   "blockSettings.duplicateWithContent": "உள்ளடக்கத்துடன் நகலெடு",
   "blockSettings.duplicateWithoutContent": "உள்ளடக்கம் இல்லாமல் நகலெடு",
   "blockSettings.copyLink": "தொகுதி இணைப்பை நகலெடு",
+  "blockSettings.copyLinks": "அனைத்தின் இணைப்புகளையும் நகலெடு",
   "blockSettings.copyPageLink": "இணைப்பை நகலெடு",
   "blockSettings.moveToTrash": "குப்பைக்கு நகர்த்து",
   "blockSettings.moveTo": "இதற்கு நகர்த்து",

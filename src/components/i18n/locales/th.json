@@ -131,6 +131,7 @@
   "blockSettings.duplicateWithContent": "ทำซ้ำพร้อมเนื้อหา",
   "blockSettings.duplicateWithoutContent": "ทำซ้ำโดยไม่มีเนื้อหา",
   "blockSettings.copyLink": "คัดลอกลิงก์ไปยังบล็อก",
+  "blockSettings.copyLinks": "คัดลอกลิงก์ทั้งหมด",
   "blockSettings.copyPageLink": "คัดลอกลิงก์",
   "blockSettings.moveToTrash": "ย้ายไปถังขยะ",
   "blockSettings.moveTo": "ย้ายไปที่",

@@ -137,6 +137,7 @@
   "blockSettings.duplicateWithContent": "تکثیر با محتوا",
   "blockSettings.duplicateWithoutContent": "تکثیر بدون محتوا",
   "blockSettings.copyLink": "کپی لینک بلوک",
+  "blockSettings.copyLinks": "کپی لینک همه",
   "blockSettings.copyPageLink": "کپی پیوند",
   "blockSettings.moveToTrash": "انتقال به سطل زباله",
   "blockSettings.moveTo": "انتقال به",

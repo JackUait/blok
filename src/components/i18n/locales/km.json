@@ -161,6 +161,7 @@
   "blockSettings.duplicateWithContent": "ស្ទួនជាមួយមាតិកា",
   "blockSettings.duplicateWithoutContent": "ស្ទួនដោយគ្មានមាតិកា",
   "blockSettings.copyLink": "ចម្លងតំណទៅប្លុក",
+  "blockSettings.copyLinks": "ចម្លងតំណទៅទាំងអស់",
   "blockSettings.copyPageLink": "ចម្លងតំណ",
   "blockSettings.moveToTrash": "ផ្លាស់ទីទៅធុងសំរាម",
   "blockSettings.moveTo": "ផ្លាស់ទីទៅ",

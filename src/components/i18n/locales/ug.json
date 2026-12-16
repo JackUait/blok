@@ -173,6 +173,7 @@
   "blockSettings.duplicateWithContent": "مەزمۇنى بىلەن كۆپەيتىش",
   "blockSettings.duplicateWithoutContent": "مەزمۇنسىز كۆپەيتىش",
   "blockSettings.copyLink": "بۆلەككە ئۇلانما كۆچۈرۈش",
+  "blockSettings.copyLinks": "ھەممىسىنىڭ ئۇلانمىسىنى كۆچۈر",
   "blockSettings.copyPageLink": "ئۇلانمىنى كۆچۈر",
   "blockSettings.moveToTrash": "ئەخلەت چېلىكىگە يۆتكەش",
   "blockSettings.moveTo": "يۆتكەش",

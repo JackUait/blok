@@ -125,6 +125,7 @@
   "blockSettings.duplicateWithContent": "ከይዘት ጋር አባዛ",
   "blockSettings.duplicateWithoutContent": "ያለ ይዘት አባዛ",
   "blockSettings.copyLink": "ወደ ብሎክ አገናኝ ቅዳ",
+  "blockSettings.copyLinks": "የሁሉንም አገናኞች ቅዳ",
   "blockSettings.copyPageLink": "አገናኝ ቅዳ",
   "blockSettings.moveToTrash": "ወደ መጣያ ውሰድ",
   "blockSettings.moveTo": "አንቀሳቅስ ወደ",

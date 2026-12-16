@@ -161,6 +161,7 @@
   "blockSettings.duplicateWithContent": "အကြောင်းအရာနှင့်အတူ မိတ္တူပွားရန်",
   "blockSettings.duplicateWithoutContent": "အကြောင်းအရာမပါဘဲ မိတ္တူပွားရန်",
   "blockSettings.copyLink": "ဘလောက်သို့ လင့်ခ်ကူးယူရန်",
+  "blockSettings.copyLinks": "အားလုံး၏ လင့်ခ်များကို ကူးယူရန်",
   "blockSettings.copyPageLink": "လင့်ခ်ကူးယူရန်",
   "blockSettings.moveToTrash": "အမှိုက်ပုံးသို့ ရွှေ့ရန်",
   "blockSettings.moveTo": "သို့ ရွှေ့ရန်",

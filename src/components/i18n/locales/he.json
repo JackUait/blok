@@ -173,6 +173,7 @@
   "blockSettings.duplicateWithContent": "שכפל עם התוכן",
   "blockSettings.duplicateWithoutContent": "שכפל בלי התוכן",
   "blockSettings.copyLink": "העתק קישור לבלוק",
+  "blockSettings.copyLinks": "העתק קישורים לכולם",
   "blockSettings.copyPageLink": "העתק קישור",
   "blockSettings.moveToTrash": "העבר לאשפה",
   "blockSettings.moveTo": "העבר אל",

@@ -173,6 +173,7 @@
   "blockSettings.duplicateWithContent": "Duplicera med innehåll",
   "blockSettings.duplicateWithoutContent": "Duplicera utan innehåll",
   "blockSettings.copyLink": "Kopiera blockets länk",
+  "blockSettings.copyLinks": "Kopiera länkar till alla",
   "blockSettings.copyPageLink": "Kopiera länk",
   "blockSettings.moveToTrash": "Flytta till papperskorgen",
   "blockSettings.moveTo": "Flytta till",

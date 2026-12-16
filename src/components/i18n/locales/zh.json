@@ -137,6 +137,7 @@
   "blockSettings.duplicateWithContent": "创建副本（含内容）",
   "blockSettings.duplicateWithoutContent": "创建副本（不含内容）",
   "blockSettings.copyLink": "复制块链接",
+  "blockSettings.copyLinks": "复制所有链接",
   "blockSettings.copyPageLink": "复制链接",
   "blockSettings.moveToTrash": "移至回收站",
   "blockSettings.moveTo": "移至",

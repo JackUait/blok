@@ -119,6 +119,7 @@
   "blockSettings.duplicateWithContent": "मजकुरासह प्रत बनवा",
   "blockSettings.duplicateWithoutContent": "मजकुराशिवाय प्रत बनवा",
   "blockSettings.copyLink": "ब्लॉकची लिंक कॉपी करा",
+  "blockSettings.copyLinks": "सर्वांच्या लिंक कॉपी करा",
   "blockSettings.copyPageLink": "दुवा कॉपी करा",
   "blockSettings.moveToTrash": "कचरापेटीत हलवा",
   "blockSettings.moveTo": "येथे हलवा",

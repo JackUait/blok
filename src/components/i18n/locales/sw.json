@@ -173,6 +173,7 @@
   "blockSettings.duplicateWithContent": "Rudufu pamoja na maudhui",
   "blockSettings.duplicateWithoutContent": "Rudufu bila maudhui",
   "blockSettings.copyLink": "Nakili kiungo cha kizuizi",
+  "blockSettings.copyLinks": "Nakili viungo vya vyote",
   "blockSettings.copyPageLink": "Nakili kiungo",
   "blockSettings.moveToTrash": "Hamishia kwenye tupio",
   "blockSettings.moveTo": "Hamishia",

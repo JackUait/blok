@@ -173,6 +173,7 @@
   "blockSettings.duplicateWithContent": "Dupliker med indhold",
   "blockSettings.duplicateWithoutContent": "Dupliker uden indhold",
   "blockSettings.copyLink": "Kopiér link til blok",
+  "blockSettings.copyLinks": "Kopiér links til alle",
   "blockSettings.copyPageLink": "Kopiér link",
   "blockSettings.moveToTrash": "Flyt til papirkurven",
   "blockSettings.moveTo": "Flyt til",

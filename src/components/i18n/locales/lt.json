@@ -131,6 +131,7 @@
   "blockSettings.duplicateWithContent": "Dubliuoti su turiniu",
   "blockSettings.duplicateWithoutContent": "Dubliuoti be turinio",
   "blockSettings.copyLink": "Kopijuoti nuorodą į bloką",
+  "blockSettings.copyLinks": "Kopijuoti visų nuorodas",
   "blockSettings.copyPageLink": "Kopijuoti nuorodą",
   "blockSettings.moveToTrash": "Perkelti į šiukšlinę",
   "blockSettings.moveTo": "Perkelti į",

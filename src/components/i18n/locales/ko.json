@@ -173,6 +173,7 @@
   "blockSettings.duplicateWithContent": "콘텐츠와 함께 복제",
   "blockSettings.duplicateWithoutContent": "콘텐츠 없이 복제",
   "blockSettings.copyLink": "블록 링크 복사",
+  "blockSettings.copyLinks": "모든 링크 복사",
   "blockSettings.copyPageLink": "링크 복사",
   "blockSettings.moveToTrash": "휴지통으로 이동",
   "blockSettings.moveTo": "다음으로 이동",

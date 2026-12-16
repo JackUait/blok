@@ -173,6 +173,7 @@
   "blockSettings.duplicateWithContent": "コンテンツごと複製",
   "blockSettings.duplicateWithoutContent": "コンテンツなしで複製",
   "blockSettings.copyLink": "ブロックへのリンクをコピー",
+  "blockSettings.copyLinks": "すべてのリンクをコピー",
   "blockSettings.copyPageLink": "リンクをコピー",
   "blockSettings.moveToTrash": "ゴミ箱に移動",
   "blockSettings.moveTo": "移動先",

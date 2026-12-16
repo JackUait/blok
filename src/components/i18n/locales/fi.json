@@ -137,6 +137,7 @@
   "blockSettings.duplicateWithContent": "Monista sisällön kanssa",
   "blockSettings.duplicateWithoutContent": "Monista ilman sisältöä",
   "blockSettings.copyLink": "Kopioi lohkon linkki",
+  "blockSettings.copyLinks": "Kopioi kaikkien linkit",
   "blockSettings.copyPageLink": "Kopioi linkki",
   "blockSettings.moveToTrash": "Siirrä roskakoriin",
   "blockSettings.moveTo": "Siirrä kohteeseen",

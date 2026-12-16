@@ -131,6 +131,7 @@
   "blockSettings.duplicateWithContent": "Duplică cu conținut",
   "blockSettings.duplicateWithoutContent": "Duplică fără conținut",
   "blockSettings.copyLink": "Copiază linkul blocului",
+  "blockSettings.copyLinks": "Copiază linkurile tuturor",
   "blockSettings.copyPageLink": "Copiază linkul",
   "blockSettings.moveToTrash": "Mută în coșul de gunoi",
   "blockSettings.moveTo": "Mută în",

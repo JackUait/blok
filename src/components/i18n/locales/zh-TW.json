@@ -177,6 +177,7 @@
   "blockSettings.lastEdited": "上次編輯",
   "blockSettings.lastEditedBy": "上次由 {name} 編輯",
   "blockSettings.copyLink": "複製區塊連結",
+  "blockSettings.copyLinks": "複製所有連結",
   "blockSettings.copyPageLink": "複製連結",
   "blockSettings.moveToTrash": "移至垃圾桶",
   "blockSettings.moveTo": "移至",

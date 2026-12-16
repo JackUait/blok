@@ -173,6 +173,7 @@
   "blockSettings.duplicateWithContent": "Дуплирај са садржајем",
   "blockSettings.duplicateWithoutContent": "Дуплирај без садржаја",
   "blockSettings.copyLink": "Копирај везу ка блоку",
+  "blockSettings.copyLinks": "Копирај везе ка свима",
   "blockSettings.copyPageLink": "Копирај везу",
   "blockSettings.moveToTrash": "Премести у отпад",
   "blockSettings.moveTo": "Премести у",

@@ -173,6 +173,7 @@
   "blockSettings.duplicateWithContent": "تكرار مع المحتوى",
   "blockSettings.duplicateWithoutContent": "تكرار بدون المحتوى",
   "blockSettings.copyLink": "نسخ رابط الكتلة",
+  "blockSettings.copyLinks": "نسخ روابط الكل",
   "blockSettings.copyPageLink": "نسخ الرابط",
   "blockSettings.moveToTrash": "نقل إلى سلة المهملات",
   "blockSettings.moveTo": "نقل إلى",

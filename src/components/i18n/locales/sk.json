@@ -131,6 +131,7 @@
   "blockSettings.duplicateWithContent": "Duplikovať s obsahom",
   "blockSettings.duplicateWithoutContent": "Duplikovať bez obsahu",
   "blockSettings.copyLink": "Kopírovať odkaz na blok",
+  "blockSettings.copyLinks": "Kopírovať odkazy na všetky",
   "blockSettings.copyPageLink": "Kopírovať odkaz",
   "blockSettings.moveToTrash": "Presunúť do koša",
   "blockSettings.moveTo": "Presunúť do",

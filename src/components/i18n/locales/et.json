@@ -173,6 +173,7 @@
   "blockSettings.duplicateWithContent": "Dubleeri koos sisuga",
   "blockSettings.duplicateWithoutContent": "Dubleeri ilma sisuta",
   "blockSettings.copyLink": "Kopeeri ploki link",
+  "blockSettings.copyLinks": "Kopeeri kõigi lingid",
   "blockSettings.copyPageLink": "Kopeeri link",
   "blockSettings.moveToTrash": "Teisalda prügikasti",
   "blockSettings.moveTo": "Teisalda",

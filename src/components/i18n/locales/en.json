@@ -177,6 +177,7 @@
   "blockSettings.lastEdited": "Last edited",
   "blockSettings.lastEditedBy": "Last edited by {name}",
   "blockSettings.copyLink": "Copy link to block",
+  "blockSettings.copyLinks": "Copy links to all",
   "blockSettings.copyPageLink": "Copy link",
   "blockSettings.moveToTrash": "Move to Trash",
   "blockSettings.moveTo": "Move to",

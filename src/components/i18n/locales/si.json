@@ -119,6 +119,7 @@
   "blockSettings.duplicateWithContent": "අන්තර්ගතය සමඟ අනුපිටපත",
   "blockSettings.duplicateWithoutContent": "අන්තර්ගතය නොමැතිව අනුපිටපත",
   "blockSettings.copyLink": "බ්ලොක් සබැඳිය පිටපත් කරන්න",
+  "blockSettings.copyLinks": "සියල්ලේ සබැඳි පිටපත් කරන්න",
   "blockSettings.copyPageLink": "සබැඳිය පිටපත් කරන්න",
   "blockSettings.moveToTrash": "කුණු බඳුනට ගෙන යන්න",
   "blockSettings.moveTo": "වෙත ගෙන යන්න",

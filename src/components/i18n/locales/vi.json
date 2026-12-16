@@ -173,6 +173,7 @@
   "blockSettings.duplicateWithContent": "Nhân bản cùng nội dung",
   "blockSettings.duplicateWithoutContent": "Nhân bản không kèm nội dung",
   "blockSettings.copyLink": "Sao chép liên kết đến khối",
+  "blockSettings.copyLinks": "Sao chép liên kết đến tất cả",
   "blockSettings.copyPageLink": "Sao chép liên kết",
   "blockSettings.moveToTrash": "Chuyển vào thùng rác",
   "blockSettings.moveTo": "Chuyển đến",

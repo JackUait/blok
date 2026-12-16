@@ -137,6 +137,7 @@
   "blockSettings.duplicateWithContent": "Կրկնօրինակել բովանդակությամբ",
   "blockSettings.duplicateWithoutContent": "Կրկնօրինակել դատարկ",
   "blockSettings.copyLink": "Պատճենել բլոկի հղումը",
+  "blockSettings.copyLinks": "Պատճենել բոլորի հղումները",
   "blockSettings.copyPageLink": "Պատճենել հղումը",
   "blockSettings.moveToTrash": "Տեղափոխել աղբարկղ",
   "blockSettings.moveTo": "Տեղափոխել",

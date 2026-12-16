@@ -131,6 +131,7 @@
   "blockSettings.duplicateWithContent": "مواد کے ساتھ نقل بنائیں",
   "blockSettings.duplicateWithoutContent": "مواد کے بغیر نقل بنائیں",
   "blockSettings.copyLink": "بلاک کا لنک کاپی کریں",
+  "blockSettings.copyLinks": "سب کے لنک کاپی کریں",
   "blockSettings.copyPageLink": "لنک کاپی کریں",
   "blockSettings.moveToTrash": "ردی کی ٹوکری میں منتقل کریں",
   "blockSettings.moveTo": "منتقل کریں",

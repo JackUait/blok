@@ -161,6 +161,7 @@
   "blockSettings.duplicateWithContent": "Məzmunla dublikatını çıxar",
   "blockSettings.duplicateWithoutContent": "Məzmunsuz dublikatını çıxar",
   "blockSettings.copyLink": "Bloka keçid kopyala",
+  "blockSettings.copyLinks": "Hamısının keçidlərini kopyala",
   "blockSettings.copyPageLink": "Keçidi kopyala",
   "blockSettings.moveToTrash": "Zibil qutusuna köçür",
   "blockSettings.moveTo": "Bura köçür",

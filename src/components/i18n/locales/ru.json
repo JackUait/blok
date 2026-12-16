@@ -173,6 +173,7 @@
   "blockSettings.duplicateWithContent": "Дублировать с содержимым",
   "blockSettings.duplicateWithoutContent": "Дублировать без содержимого",
   "blockSettings.copyLink": "Копировать ссылку",
+  "blockSettings.copyLinks": "Копировать ссылки на все",
   "blockSettings.copyPageLink": "Копировать ссылку",
   "blockSettings.moveToTrash": "Отправить в корзину",
   "blockSettings.moveTo": "Переместить в",

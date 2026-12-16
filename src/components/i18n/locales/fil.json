@@ -161,6 +161,7 @@
   "blockSettings.duplicateWithContent": "Kopyahin kasama ang nilalaman",
   "blockSettings.duplicateWithoutContent": "Kopyahin nang walang nilalaman",
   "blockSettings.copyLink": "Kopyahin ang link sa block",
+  "blockSettings.copyLinks": "Kopyahin ang mga link sa lahat",
   "blockSettings.copyPageLink": "Kopyahin ang link",
   "blockSettings.moveToTrash": "Ilipat sa basurahan",
   "blockSettings.moveTo": "Ilipat sa",

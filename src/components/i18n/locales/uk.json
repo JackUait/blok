@@ -131,6 +131,7 @@
   "blockSettings.duplicateWithContent": "Дублювати з вмістом",
   "blockSettings.duplicateWithoutContent": "Дублювати без вмісту",
   "blockSettings.copyLink": "Копіювати URL блока",
+  "blockSettings.copyLinks": "Копіювати посилання на всі",
   "blockSettings.copyPageLink": "Копіювати посилання",
   "blockSettings.moveToTrash": "Перемістити в кошик",
   "blockSettings.moveTo": "Перемістити в",

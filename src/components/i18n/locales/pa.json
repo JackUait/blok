@@ -119,6 +119,7 @@
   "blockSettings.duplicateWithContent": "ਸਮੱਗਰੀ ਸਮੇਤ ਨਕਲ ਬਣਾਓ",
   "blockSettings.duplicateWithoutContent": "ਸਮੱਗਰੀ ਤੋਂ ਬਿਨਾਂ ਨਕਲ ਬਣਾਓ",
   "blockSettings.copyLink": "ਬਲਾਕ ਦਾ ਲਿੰਕ ਕਾਪੀ ਕਰੋ",
+  "blockSettings.copyLinks": "ਸਾਰਿਆਂ ਦੇ ਲਿੰਕ ਕਾਪੀ ਕਰੋ",
   "blockSettings.copyPageLink": "ਲਿੰਕ ਕਾਪੀ ਕਰੋ",
   "blockSettings.moveToTrash": "ਰੱਦੀ ਵਿੱਚ ਭੇਜੋ",
   "blockSettings.moveTo": "ਇਸ ਵਿੱਚ ਲਿਜਾਓ",

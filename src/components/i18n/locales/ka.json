@@ -131,6 +131,7 @@
   "blockSettings.duplicateWithContent": "დუბლირება შიგთავსით",
   "blockSettings.duplicateWithoutContent": "დუბლირება შიგთავსის გარეშე",
   "blockSettings.copyLink": "ბლოკის ბმულის კოპირება",
+  "blockSettings.copyLinks": "ყველას ბმულების კოპირება",
   "blockSettings.copyPageLink": "ბმულის კოპირება",
   "blockSettings.moveToTrash": "ნაგავში გადატანა",
   "blockSettings.moveTo": "გადატანა",

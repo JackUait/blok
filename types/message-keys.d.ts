@@ -147,6 +147,7 @@ export type BlokMessageKey =
   | 'blockSettings.copyLink'
   | 'blockSettings.copyLinkError'
   | 'blockSettings.copyLinkSuccess'
+  | 'blockSettings.copyLinks'
   | 'blockSettings.copyPageLink'
   | 'blockSettings.delete'
   | 'blockSettings.dragToMove'

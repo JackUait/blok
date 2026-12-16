@@ -173,6 +173,7 @@
   "blockSettings.duplicateWithContent": "Gandakan dengan kandungan",
   "blockSettings.duplicateWithoutContent": "Gandakan tanpa kandungan",
   "blockSettings.copyLink": "Salin pautan ke blok",
+  "blockSettings.copyLinks": "Salin pautan ke semua",
   "blockSettings.copyPageLink": "Salin pautan",
   "blockSettings.moveToTrash": "Alih ke sampah",
   "blockSettings.moveTo": "Alihkan ke",

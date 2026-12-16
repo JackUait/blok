@@ -119,6 +119,7 @@
   "blockSettings.duplicateWithContent": "కంటెంట్‌తో నకలు చేయండి",
   "blockSettings.duplicateWithoutContent": "కంటెంట్ లేకుండా నకలు చేయండి",
   "blockSettings.copyLink": "బ్లాక్‌కు లింక్ కాపీ చేయి",
+  "blockSettings.copyLinks": "అన్నింటి లింక్‌లను కాపీ చేయి",
   "blockSettings.copyPageLink": "లింక్‌ను కాపీ చేయి",
   "blockSettings.moveToTrash": "ట్రాష్‌కు తరలించు",
   "blockSettings.moveTo": "ఇక్కడికి తరలించు",

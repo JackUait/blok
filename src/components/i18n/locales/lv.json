@@ -131,6 +131,7 @@
   "blockSettings.duplicateWithContent": "Dublēt ar saturu",
   "blockSettings.duplicateWithoutContent": "Dublēt bez satura",
   "blockSettings.copyLink": "Kopēt saiti uz bloku",
+  "blockSettings.copyLinks": "Kopēt saites uz visiem",
   "blockSettings.copyPageLink": "Kopēt saiti",
   "blockSettings.moveToTrash": "Pārvietot uz atkritni",
   "blockSettings.moveTo": "Pārvietot uz",

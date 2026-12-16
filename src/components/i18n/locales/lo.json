@@ -119,6 +119,7 @@
   "blockSettings.duplicateWithContent": "ເຮັດສຳເນົາພ້ອມເນື້ອຫາ",
   "blockSettings.duplicateWithoutContent": "ເຮັດສຳເນົາໂດຍບໍ່ມີເນື້ອຫາ",
   "blockSettings.copyLink": "ສຳເນົາລິ້ງໄປຫາບລັອກ",
+  "blockSettings.copyLinks": "ສຳເນົາລິ້ງທັງໝົດ",
   "blockSettings.copyPageLink": "ສຳເນົາລິ້ງ",
   "blockSettings.moveToTrash": "ຍ້າຍໄປຖັງຂີ້ເຫຍື້ອ",
   "blockSettings.moveTo": "ຍ້າຍໄປ",

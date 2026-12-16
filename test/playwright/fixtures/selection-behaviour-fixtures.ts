@@ -290,6 +290,15 @@ export const SELECTION_BEHAVIOUR_FIXTURES: SelectionBehaviourFixture[] = [
     menuFirstGroup: [ 'color', 'caption' ],
     keyExceptions: { Enter: 'K7: opens the link input when it has no source' },
   }),
+  objectKind('math', {
+    blocks: (id) => [ { id, type: 'math', data: { latex: 'E = mc^2' } } ],
+    clicks: [ ...box('select', 'E2'), { at: 'card', selector: '[data-blok-math-card]', expect: 'own' } ],
+    enter: 'edit',
+    turnable: true,
+    acceptsChildren: false,
+    menuFirstGroup: [ 'turn-into' ],
+    keyExceptions: { Enter: 'K7: opens the TeX editor' },
+  }),
   objectKind('page', {
     blocks: (id) => [ { id, type: 'page', data: { pageId: 'roadmap' } } ],
     clickSelects: false,

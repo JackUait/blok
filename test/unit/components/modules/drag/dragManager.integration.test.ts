@@ -1015,6 +1015,10 @@ describe("DragManager - Component Integration", () => {
 
       expect(dragManager.isDragging).toBe(false);
       expect(modules.BlockManager.move).toHaveBeenCalled();
+
+      // Let the drop's one-shot click guard expire, and drop the document listeners.
+      vi.advanceTimersByTime(1);
+      dragManager.destroy();
     });
 
     it("lets a touch that moves before the long press scroll, with no drag", () => {
@@ -1040,6 +1044,7 @@ describe("DragManager - Component Integration", () => {
 
       expect(dragManager.isDragging).toBe(false);
       touch("touchend", 50, 140, press);
+      dragManager.destroy();
     });
 
     it("fires the moved() hook on a same-slot drop so list items can re-nest (regression)", () => {
@@ -2716,6 +2721,7 @@ describe("DragManager - Component Integration", () => {
         (quote.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(10, 20, 380, 100));
         (quote.holder.querySelector("[data-blok-element-content]")!.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(10, 20, 370, 100));
         (c1.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(20, 40, 360, 40));
+        (c1.holder.querySelector("[data-blok-element-content]")!.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(20, 40, 360, 40));
 
         const { dragManager } = setup([paragraph, outer, quote, c1]);
         const dragHandle = document.createElement("div");

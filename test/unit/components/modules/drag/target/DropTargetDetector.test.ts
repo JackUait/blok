@@ -1326,6 +1326,28 @@ describe('DropTargetDetector', () => {
       });
     });
 
+    it('takes the side zone in a heading\'s space above its text: the block box is the whole holder', () => {
+      const above = createToggleTestBlock({ id: 'above' });
+      const heading = createToggleTestBlock({ id: 'h2', name: 'header' });
+      const outsider = createToggleTestBlock({ id: 'outsider' });
+      const det = new DropTargetDetector(createToggleUIAdapter(), createToggleBlockManager([above, heading, outsider]));
+      const content = document.createElement('div');
+
+      content.setAttribute('data-blok-element-content', '');
+      heading.holder.appendChild(content);
+      det.setSourceBlocks([outsider]);
+      vi.spyOn(above.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 720, 40));
+      // Holder 40..107: the heading's space above sits over its text, 40..61.
+      vi.spyOn(heading.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 40, 720, 67));
+      vi.spyOn(content, 'getBoundingClientRect').mockReturnValue(new DOMRect(6, 61, 708, 46));
+      document.body.append(above.holder, heading.holder);
+
+      expect(det.determineDropTarget(heading.holder, -60, 60, outsider)).toMatchObject({ block: heading, edge: 'left' });
+      expect(det.determineDropTarget(heading.holder, 726, 60, outsider)).toMatchObject({ block: heading, edge: 'right' });
+
+      document.body.innerHTML = '';
+    });
+
     describe('over a tall block (Notion: no line there, so the side zone shows on the block)', () => {
       /** A paragraph 0..100, then an image-like block 100..586 with no editable text. */
       const tall = (): { image: Block; outsider: Block; det: DropTargetDetector } => {
@@ -1443,6 +1465,41 @@ describe('DropTargetDetector', () => {
           expect(result?.block).toBe(one);
           expect(result?.edge).toBe('bottom');
         }
+      });
+
+      it('the top part of the block after a container is the container\'s own bottom slot, as Notion\'s', () => {
+        for (const [name, framed] of [['callout', true], ['quote', false]] as const) {
+          const container = createToggleTestBlock({ id: 'box', contentIds: ['one'], name });
+          const one = createToggleTestBlock({ id: 'one', parentId: 'box' });
+          const next = createToggleTestBlock({ id: 'next' });
+          const outsider = createToggleTestBlock({ id: 'outsider' });
+          const det = new DropTargetDetector(createToggleUIAdapter(), createToggleBlockManager([outsider, container, one, next]));
+
+          if (framed) {
+            const frame = document.createElement('div');
+
+            frame.setAttribute(DATA_ATTR.frameSpans, '');
+            container.holder.appendChild(frame);
+          }
+          det.setSourceBlocks([outsider]);
+          vi.spyOn(container.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 0, 400, 80));
+          vi.spyOn(one.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(125, 30, 375, 40));
+          vi.spyOn(next.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 80, 400, 40));
+          container.holder.appendChild(one.holder);
+          document.body.append(container.holder, next.holder);
+
+          expect(det.determineDropTarget(next.holder, 300, 85, outsider)).toMatchObject({ block: container, edge: 'bottom', after: true });
+          document.body.innerHTML = '';
+        }
+      });
+
+      it('a callout\'s last 10px drop after it, past its padded children', () => {
+        const { box: callout, two, outsider, det } = box('callout', true);
+
+        // The card pads its last child: it ends 12px over the holder's bottom.
+        vi.spyOn(two.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(125, 80, 375, 28));
+
+        expect(det.determineDropTarget(callout.holder, 300, 115, outsider)).toMatchObject({ block: callout, edge: 'bottom', after: true });
       });
 
       it('under a quote\'s last child, within 27px left of the quote: after the quote', () => {

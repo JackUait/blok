@@ -32,6 +32,8 @@ export const DRAG_CONFIG = {
   /** Notion: a block taller than this keeps its bottom line for the edge band only. */
   tallBlock: 50,
   tallBlockEdgeBand: 25,
+  /** Notion: a callout's last px drop after it (its card pads its children). */
+  framedAfterBand: 10,
   /** Notion: the last px of a column row drop after the whole row. */
   columnRowBottomBand: 12,
   /**

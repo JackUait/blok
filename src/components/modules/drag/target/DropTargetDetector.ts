@@ -554,6 +554,16 @@ export class DropTargetDetector {
       !this.sourceBlocks.includes(previousBlock) &&
       previousBlock.parentId === targetBlock.parentId;
 
+    // The block above is the last line inside the container before this one:
+    // Notion's slot there is the container's own bottom, drawn under it.
+    const containerAbove = isTopHalf && previousBlock !== null && previousBlock !== undefined && !canUsePreviousBlock
+      ? this.siblingContainerAbove(targetBlock, previousBlock)
+      : null;
+
+    if (containerAbove !== null) {
+      return { block: containerAbove, edge: 'bottom', depth: 0, parentId: containerAbove.parentId, after: true };
+    }
+
     if (isTopHalf && targetIndex > 0 && canUsePreviousBlock) {
       const targetDepth = this.calculateTargetDepth(previousBlock, 'bottom', sourceBlock, clientX);
 
@@ -574,6 +584,23 @@ export class DropTargetDetector {
     const targetDepth = this.calculateTargetDepth(targetBlock, edge, sourceBlock, clientX);
 
     return this.resolveToggleNesting({ block: targetBlock, edge, depth: targetDepth, parentId: null }, elementUnderCursor);
+  }
+
+  /**
+   * The container right above `block` in its own list (a callout, quote or
+   * toggle) when `previous`, the block just before it, is inside that container.
+   */
+  private siblingContainerAbove(block: Block, previous: Block): Block | null {
+    const sibling = this.blockManager.blocks
+      .slice(0, this.blockManager.getBlockIndex(block))
+      .reverse()
+      .find(candidate => candidate.parentId === block.parentId);
+
+    if (sibling === undefined || sibling === previous || this.sourceBlocks.includes(sibling) || !sibling.holder.contains(previous.holder)) {
+      return null;
+    }
+
+    return sibling;
   }
 
   /**
@@ -631,6 +658,18 @@ export class DropTargetDetector {
 
     if (firstChild === null || clientY < firstChild.getBoundingClientRect().top || clientY > holderRect.bottom) {
       return null;
+    }
+
+    // A callout's card pads its children: Notion's own bottom slot holds its last
+    // 10px, below its last child.
+    if (clientY > holderRect.bottom - DRAG_CONFIG.framedAfterBand && findOwn(blockHolder, `[${DATA_ATTR.frameSpans}]`) !== null) {
+      const lastChild = this.blockManager.blocks
+        .filter(block => block.parentId === targetBlock.id && blockHolder.contains(block.holder) && block.holder.getBoundingClientRect().height > 0)
+        .pop();
+
+      if (lastChild === undefined || clientY > lastChild.holder.getBoundingClientRect().bottom) {
+        return { block: targetBlock, edge: 'bottom', depth: 0, parentId: targetBlock.parentId, after: true };
+      }
     }
 
     const content = blockHolder.querySelector('[data-blok-element-content]');
@@ -861,8 +900,11 @@ export class DropTargetDetector {
     // Standalone block (not in a column): Notion's side zones lie only outside
     // the block, over its full height. The line band runs from 30px left of the
     // block to its right edge; past that, up to 200px out, a side bar.
+    // Across from the content box, but over the holder's whole height: a
+    // heading's space above its text is in Notion's block box too.
     const direction = getElementDirection(blockHolder);
-    const edge = outsideSideEdge(rect, clientX, clientY, direction);
+    const holderRect = blockHolder.getBoundingClientRect();
+    const edge = outsideSideEdge(new DOMRect(rect.left, holderRect.top, rect.width, holderRect.height), clientX, clientY, direction);
 
     if (edge === null) {
       return null;

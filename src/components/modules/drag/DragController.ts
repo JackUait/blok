@@ -901,10 +901,10 @@ export class DragController extends Module {
     }
 
     const holderRect = block.holder.getBoundingClientRect();
-    const overhang = parseFloat(getComputedStyle(block.holder).getPropertyValue('--blok-dnd-drop-indicator-overhang')) || 0;
 
-    block.holder.style.setProperty('--drop-indicator-side-left', `${slotRect.left - holderRect.left + overhang}px`);
-    block.holder.style.setProperty('--drop-indicator-side-right', `${holderRect.right - slotRect.right + overhang}px`);
+    // The CSS adds the block box's overhang; the child's box starts that far out of the slot too.
+    block.holder.style.setProperty('--drop-indicator-side-left', `${slotRect.left - holderRect.left}px`);
+    block.holder.style.setProperty('--drop-indicator-side-right', `${holderRect.right - slotRect.right}px`);
     block.holder.style.setProperty('--drop-indicator-depth', '0');
   }
 

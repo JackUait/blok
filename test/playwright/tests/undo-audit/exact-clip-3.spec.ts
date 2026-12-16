@@ -329,33 +329,33 @@ test.describe('undo exactness, CLIP part 3: drops (e2e)', () => {
 
 test.describe('undo exactness, CLIP part 3: paste and cut over a block selection (e2e)', () => {
   for (const ctx of ['top', 'toggle', 'callout', 'column', 'table-cell']) {
-    test(`CLIP-57 paste over selected blocks replaces them (${ctx})`, async ({ page }) => {
+    // RULES E36 (Notion): the paste lands after the selection, which stays.
+    test(`CLIP-57 paste over selected blocks lands after them (${ctx})`, async ({ page }) => {
       await mount(page, inCtx(ctx, KIDS3()));
       await plant(page, { 'text/plain': 'pasted' });
       const { after } = await expectExactUndoE2E(page, async () => {
         await caretIn(page, 'b');
         await selectBlocks(page, ['b', 'c']);
         await realPaste(page);
-        // replace() keeps the first selected block's id, so the landing is read by text.
-        await until(page, b => b.some(x => text(x) === 'pasted') && !has('Bravo two')(b) && !has('Charlie three')(b));
+        await until(page, b => b.some(x => text(x) === 'pasted') && has('Bravo two')(b) && has('Charlie three')(b));
       });
 
-      expect(json(after)).toContain('pasted');
+      expect(json(after)).toMatch(/Charlie three.*"pasted"/);
     });
   }
 
   for (const ctx of ['toggle', 'callout', 'column', 'tab']) {
-    test(`CLIP-58 paste over every selected child replaces them in place (${ctx})`, async ({ page }) => {
+    test(`CLIP-58 paste over every selected child lands after them in the container (${ctx})`, async ({ page }) => {
       await mount(page, inCtx(ctx, [P('c1', 'first'), P('c2', 'second')]));
       await plant(page, { 'text/plain': 'x' });
       const { after } = await expectExactUndoE2E(page, async () => {
         await caretIn(page, 'c1');
         await selectBlocks(page, ['c1', 'c2']);
         await realPaste(page);
-        await until(page, b => b.some(x => text(x) === 'x' && x.parent === 'box') && !has('"first"')(b) && !has('"second"')(b));
+        await until(page, b => b.some(x => text(x) === 'x' && x.parent === 'box') && has('"first"')(b) && has('"second"')(b));
       });
 
-      expect(json(after)).toContain('"x"');
+      expect(json(after)).toMatch(/"second".*"x"/);
     });
   }
 

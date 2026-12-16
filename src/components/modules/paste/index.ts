@@ -1,8 +1,9 @@
 import { Module } from '../../__module';
 import { Dom as dom$ } from '../../dom';
 import { findOwn } from '../../utils/own-element';
-import { isAskingBeforeDelete, selectionHoldsAsker } from '../../utils/delete-confirm';
+import { isAskingBeforeDelete } from '../../utils/delete-confirm';
 import { selectionRoots } from '../../utils/selection-roots';
+import { isSelfPlacedParent } from '../blockManager/new-block-placement';
 import { recordPasteHandling } from '../../utils/paste-continuation';
 import { log } from '../../utils/logger';
 import { waitAtMost } from '../../utils/lazy-styles';
@@ -721,42 +722,11 @@ export class Paste extends Module {
   }
 
   /**
-   * A paste over selected blocks replaces them, like typing over them: they
-   * go, and the paste lands in the empty block left in their place.
+   * A paste over selected blocks never replaces them (RULES E36, as in Notion):
+   * it lands right after the last selected block, at its level, and the pasted
+   * blocks, children included, become the selection.
    */
   private async pasteOverBlockSelection(clipboard: DataTransfer | null, loadedAtEvent: boolean): Promise<void> {
-    const { BlockManager, BlockSelection, Caret, Toolbar } = this.Blok;
-
-    if (selectionHoldsAsker(BlockManager.blocks)) {
-      await this.pasteAfterBlockSelection(clipboard, loadedAtEvent);
-
-      return;
-    }
-    const replacement = BlockManager.replaceSelectedBlocks();
-
-    BlockSelection.clearSelection();
-
-    if (replacement === undefined || clipboard === null) {
-      return;
-    }
-
-    Caret.setToBlock(replacement, Caret.positions.START);
-
-    if (this.isShiftHeld) {
-      await this.processAsText(clipboard.getData('text/plain'), loadedAtEvent);
-    } else {
-      await this.processDataTransfer(clipboard, replacement.currentInput, loadedAtEvent);
-    }
-
-    Toolbar.moveAndOpen();
-  }
-
-  /**
-   * A selection that holds a block whose tool asks before it goes is not
-   * replaced: the paste lands right after the last selected block, at its
-   * level, and the pasted blocks end up selected (notion-motion.md Round 67 §2).
-   */
-  private async pasteAfterBlockSelection(clipboard: DataTransfer | null, loadedAtEvent: boolean): Promise<void> {
     const { BlockManager, BlockSelection, Caret } = this.Blok;
     const last = selectionRoots(BlockManager.blocks.filter(block => block.selected)).at(-1);
 
@@ -769,7 +739,8 @@ export class Paste extends Module {
     }
 
     const before = new Set(BlockManager.blocks.map(block => block.id));
-    const target = BlockManager.insert({ placement: { parentId: last.parentId, afterId: last.id } });
+    // The paste replaces this empty block, so the landing joins the paste's undo step.
+    const target = this.insertAfterSubtree(last);
 
     BlockSelection.clearSelection();
     Caret.setToBlock(target, Caret.positions.START);
@@ -781,8 +752,38 @@ export class Paste extends Module {
     }
 
     BlockManager.blocks
-      .filter(block => !before.has(block.id) && block.parentId === last.parentId)
+      .filter(block => !before.has(block.id))
       .forEach(block => BlockSelection.selectBlock(block));
+
+    // No caret on a block selection: focus parks on body, as after Escape.
+    window.getSelection()?.removeAllRanges();
+    if (document.activeElement instanceof HTMLElement && this.Blok.UI.nodes.holder.contains(document.activeElement)) {
+      document.activeElement.blur();
+    }
+  }
+
+  /**
+   * An empty block right after `block` and its children, at its level.
+   * A table or database places its children itself, so under one the insert
+   * keeps the flat-index path; a placement there misses the cell's indent.
+   * @param block - the block to land after
+   */
+  private insertAfterSubtree(block: Block): Block {
+    const { BlockManager } = this.Blok;
+    const parent = block.parentId === null ? undefined : BlockManager.getBlockById(block.parentId);
+
+    if (parent === undefined || !isSelfPlacedParent(parent, id => BlockManager.getBlockById(id))) {
+      return BlockManager.insert({ placement: { parentId: block.parentId, afterId: block.id } });
+    }
+    const isUnder = (candidate: Block | undefined): boolean => {
+      const walk = (id: string | null): boolean => id !== null && (id === block.id || walk(BlockManager.getBlockById(id)?.parentId ?? null));
+
+      return candidate !== undefined && walk(candidate.parentId);
+    };
+    const start = BlockManager.getBlockIndex(block) + 1;
+    const end = BlockManager.blocks.slice(start).findIndex(candidate => !isUnder(candidate));
+
+    return BlockManager.insert({ index: end === -1 ? BlockManager.blocks.length : start + end, inferParent: true });
   }
 
   /**

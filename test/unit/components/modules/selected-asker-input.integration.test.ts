@@ -292,14 +292,15 @@ describe('input over a selected block whose tool asks before it goes', () => {
       expect(await texts(instance)).toEqual(['one', '<asking>', 'row', 'pasted', 'two']);
     });
 
-    it('still replaces an ordinary selected block', async () => {
+    // RULES E36: a paste never replaces a selection; it lands after it.
+    it('lands after an ordinary selected block too, and the block stays', async () => {
       const instance = await boot();
 
       select(instance, 'p2');
       paste('pasted');
       await settle();
 
-      expect(await texts(instance)).toEqual(['one', '<asking>', 'row', 'pasted']);
+      expect(await texts(instance)).toEqual(['one', '<asking>', 'row', 'two', 'pasted']);
     });
   });
 

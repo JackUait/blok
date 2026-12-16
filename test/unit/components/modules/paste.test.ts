@@ -96,7 +96,7 @@ type BlockManagerMock = {
     currentInput?: HTMLElement | null;
   } | null;
   paste: ReturnType<typeof vi.fn<(tool: string, event: CustomEvent, replace?: boolean, data?: Record<string, unknown>) => unknown>>;
-  insert: ReturnType<typeof vi.fn<(payload: { tool: string; data: unknown; replace: boolean }) => unknown>>;
+  insert: ReturnType<typeof vi.fn<(payload: { tool?: string; data?: unknown; replace?: boolean; placement?: { parentId: string | null; afterId: string } }) => unknown>>;
   setCurrentBlockByChildNode: ReturnType<typeof vi.fn<(node: HTMLElement) => unknown>>;
   setBlockParent: ReturnType<typeof vi.fn<(block: unknown, parentId: string | null) => void>>;
   replaceSelectedBlocks: ReturnType<typeof vi.fn<() => unknown>>;
@@ -107,6 +107,7 @@ type BlockManagerMock = {
 type BlockSelectionMock = {
   anyBlockSelected: boolean;
   clearSelection: ReturnType<typeof vi.fn<() => void>>;
+  selectBlock: ReturnType<typeof vi.fn<(block: unknown) => void>>;
 };
 
 type CrossBlockSelectionMock = {
@@ -177,7 +178,7 @@ const createPaste = (options?: CreatePasteOptions): { paste: Paste; mocks: Paste
   const blockManager: BlockManagerMock = {
     currentBlock: null,
     paste: vi.fn<(tool: string, event: CustomEvent, replace?: boolean, data?: Record<string, unknown>) => unknown>(),
-    insert: vi.fn<(payload: { tool: string; data: unknown; replace: boolean }) => unknown>(),
+    insert: vi.fn<(payload: { tool?: string; data?: unknown; replace?: boolean; placement?: { parentId: string | null; afterId: string } }) => unknown>(),
     setCurrentBlockByChildNode: vi.fn<(node: HTMLElement) => unknown>(),
     setBlockParent: vi.fn<(block: unknown, parentId: string | null) => void>(),
     replaceSelectedBlocks: vi.fn<() => unknown>(),
@@ -188,6 +189,7 @@ const createPaste = (options?: CreatePasteOptions): { paste: Paste; mocks: Paste
   const blockSelection: BlockSelectionMock = {
     anyBlockSelected: false,
     clearSelection: vi.fn<() => void>(),
+    selectBlock: vi.fn<(block: unknown) => void>(),
   };
 
   const crossBlockSelection: CrossBlockSelectionMock = {
@@ -1175,14 +1177,21 @@ describe('Paste module', () => {
         await paste.prepare();
 
         const replacementInput = document.createElement('div');
-        const replacement = { name: 'paragraph', tool: { isDefault: true }, isEmpty: true, currentInput: replacementInput };
+        const replacement = { id: 'target', name: 'paragraph', tool: { isDefault: true }, isEmpty: true, currentInput: replacementInput, parentId: null };
         const processSpy = vi.spyOn(paste, 'processDataTransfer').mockResolvedValue(undefined);
 
         mocks.BlockSelection.anyBlockSelected = true;
-        mocks.BlockManager.replaceSelectedBlocks.mockImplementation(() => {
+        // RULES E36: b and c are selected; the paste goes after c, not over them.
+        mocks.BlockManager.blocks = [
+          { id: 'a', selected: false, parentId: null },
+          { id: 'b', selected: true, parentId: null },
+          { id: 'c', selected: true, parentId: null },
+        ];
+        mocks.BlockManager.insert.mockImplementation(() => replacement);
+        // As the real one: a cleared selection leaves no block selected.
+        mocks.BlockSelection.clearSelection.mockImplementation(() => {
           mocks.BlockSelection.anyBlockSelected = false;
-
-          return replacement;
+          mocks.BlockManager.blocks = mocks.BlockManager.blocks.map((block) => ({ ...block, selected: false }));
         });
         paste.toggleReadOnly(false);
 
@@ -1203,7 +1212,7 @@ describe('Paste module', () => {
         document.body.innerHTML = '';
       });
 
-      it('replaces the selected blocks and pastes into the block left in their place', async () => {
+      it('pastes after the last selected block and keeps the selected blocks', async () => {
         const { mocks, replacementInput, processSpy } = await setUp();
         const selectedInput = document.createElement('div');
 
@@ -1216,8 +1225,8 @@ describe('Paste module', () => {
 
         expect(event.defaultPrevented).toBe(true);
         await vi.waitFor(() => expect(processSpy).toHaveBeenCalledWith(expect.anything(), replacementInput, expect.any(Boolean)));
-        expect(mocks.BlockManager.replaceSelectedBlocks).toHaveBeenCalledTimes(1);
-        expect(mocks.BlockSelection.clearSelection).toHaveBeenCalled();
+        expect(mocks.BlockManager.insert).toHaveBeenCalledWith({ placement: { parentId: null, afterId: 'c' } });
+        expect(mocks.BlockManager.replaceSelectedBlocks).not.toHaveBeenCalled();
         expect(mocks.BlockManager.setCurrentBlockByChildNode).not.toHaveBeenCalled();
       });
 
@@ -1232,13 +1241,14 @@ describe('Paste module', () => {
 
         expect(event.defaultPrevented).toBe(true);
         await vi.waitFor(() => expect(processSpy).toHaveBeenCalledWith(expect.anything(), replacementInput, expect.any(Boolean)));
-        expect(mocks.BlockManager.replaceSelectedBlocks).toHaveBeenCalledTimes(1);
+        expect(mocks.BlockManager.insert).toHaveBeenCalledWith({ placement: { parentId: null, afterId: 'c' } });
       });
 
       it('leaves a paste fired at body alone when no block is selected', async () => {
         const { mocks, processSpy } = await setUp();
 
         mocks.BlockSelection.anyBlockSelected = false;
+        mocks.BlockManager.blocks = mocks.BlockManager.blocks.map((block) => ({ ...block, selected: false }));
         document.body.appendChild(mocks.holder);
 
         const event = pasteEvent();

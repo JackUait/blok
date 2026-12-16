@@ -3096,7 +3096,9 @@ test.describe('copy and paste', () => {
         return event.defaultPrevented;
       }, data);
 
-    test('a shift-click selection is replaced by the paste', async ({ page }) => {
+    // RULES E36 (Notion): a paste over a selection lands after its last block, the
+    // selected blocks stay, and the pasted blocks become the selection.
+    test('a shift-click selection keeps its blocks, and the paste lands after it, selected', async ({ page }) => {
       await createBlokWithElements(page, doc);
       const clipboardData = await copyFirstTwo(page);
 
@@ -3106,12 +3108,14 @@ test.describe('copy and paste', () => {
 
       const prevented = await pasteAtFocus(page, clipboardData);
 
-      await expect.poll(() => texts(page)).toEqual(['First', 'Second', 'First', 'Second', 'Zulu']);
+      await expect.poll(() => texts(page)).toEqual(['First', 'Second', 'Xray', 'Yankee', 'First', 'Second', 'Zulu']);
       expect(prevented).toBe(true);
-      expect(await selectedIds(page)).toEqual([]);
+      const pastedIds = (await saveBlok(page)).blocks.slice(4, 6).map((b) => b.id);
+
+      expect(await selectedIds(page)).toEqual(pastedIds);
     });
 
-    test('a select-all selection is replaced by the paste', async ({ page }) => {
+    test('a select-all selection keeps its blocks, and the paste lands after them', async ({ page }) => {
       await createBlokWithElements(page, doc.slice(0, 2));
       const clipboardData = await copyFirstTwo(page);
       const commandModifier = await getCommandModifierKey(page);
@@ -3124,11 +3128,11 @@ test.describe('copy and paste', () => {
 
       const prevented = await pasteAtFocus(page, clipboardData);
 
-      await expect.poll(() => texts(page)).toEqual(['First', 'Second']);
+      await expect.poll(() => texts(page)).toEqual(['First', 'Second', 'First', 'Second']);
       expect(prevented).toBe(true);
     });
 
-    test('a rubber-band selection is replaced by a paste fired at body', async ({ page }) => {
+    test('a rubber-band selection takes a paste fired at body after it', async ({ page }) => {
       await createBlokWithElements(page, doc);
       const clipboardData = await copyFirstTwo(page);
       const from = await page.locator('[data-blok-id="x"]').boundingBox();
@@ -3149,11 +3153,11 @@ test.describe('copy and paste', () => {
 
       const prevented = await pasteAtFocus(page, clipboardData);
 
-      await expect.poll(() => texts(page)).toEqual(['First', 'Second', 'First', 'Second', 'Zulu']);
+      await expect.poll(() => texts(page)).toEqual(['First', 'Second', 'Xray', 'Yankee', 'First', 'Second', 'Zulu']);
       expect(prevented).toBe(true);
     });
 
-    test('a block selected by keyboard is replaced by a paste fired at body', async ({ page }) => {
+    test('a block selected by keyboard takes a paste fired at body after it', async ({ page }) => {
       await createBlok(page, {
         tools: { image: { className: 'defaultBlockTools.image.class' } },
         data: {
@@ -3173,11 +3177,12 @@ test.describe('copy and paste', () => {
 
       const prevented = await pasteAtFocus(page, clipboardData);
 
-      await expect.poll(() => texts(page)).toEqual(['First', 'Second', 'First', 'Second', 'Tail']);
+      // The image has no text of its own.
+      await expect.poll(() => texts(page)).toEqual(['First', 'Second', undefined, 'First', 'Second', 'Tail']);
       expect(prevented).toBe(true);
     });
 
-    test('a selection inside a toggle is replaced inside the toggle', async ({ page }) => {
+    test('a selection inside a toggle takes the paste inside the toggle, after it', async ({ page }) => {
       const nested: OutputData['blocks'] = [
         ...doc.slice(0, 2),
         { id: 't', type: 'toggle', data: { text: 'Toggle', isOpen: true }, content: ['c1', 'c2', 'c3'] },
@@ -3199,11 +3204,11 @@ test.describe('copy and paste', () => {
 
       const childTexts = async (): Promise<unknown[]> => (await saveBlok(page)).blocks.filter((b) => b.parent === 't').map((b) => b.data.text);
 
-      await expect.poll(childTexts).toEqual(['First', 'Second', 'C3']);
+      await expect.poll(childTexts).toEqual(['C1', 'C2', 'First', 'Second', 'C3']);
       expect((await saveBlok(page)).blocks.filter((b) => b.parent === undefined).map((b) => b.id)).toEqual(['a', 'b', 't', 'z']);
     });
 
-    test('a selected line in a table cell is replaced inside the cell', async ({ page }) => {
+    test('a selected line in a table cell takes the paste after it, inside the cell', async ({ page }) => {
       await createBlokWithElements(page, [
         ...doc.slice(0, 2),
         { id: 'tbl', type: 'table', data: { withHeadings: false, withHeadingColumn: false, content: [['A1', 'B1'], ['A2', 'B2']] } },
@@ -3228,7 +3233,7 @@ test.describe('copy and paste', () => {
       await pasteAtFocus(page, clipboardData);
 
       // An empty line left next to a paste in a cell is not this test's business.
-      await expect.poll(async () => (await cell.locator('[contenteditable="true"]').allInnerTexts()).filter((text) => text.trim() !== '')).toEqual(['A1', 'First', 'Second']);
+      await expect.poll(async () => (await cell.locator('[contenteditable="true"]').allInnerTexts()).filter((text) => text.trim() !== '')).toEqual(['A1', 'A1b', 'First', 'Second']);
       expect((await saveBlok(page)).blocks.filter((b) => b.parent === undefined).map((b) => b.id)).toEqual(['a', 'b', 'tbl', 'z']);
     });
   });

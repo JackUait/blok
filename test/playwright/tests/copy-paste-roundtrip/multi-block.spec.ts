@@ -518,7 +518,8 @@ test.describe('multi-block round trips', () => {
     expect.soft(after.join('\n')).not.toContain('World');
   });
 
-  test('mb-target-block-selection: paste over a block selection replaces the selected blocks', async ({ page }) => {
+  // RULES E36 (Notion): a paste over a selection lands after it; the selected blocks stay.
+  test('mb-target-block-selection: paste over a block selection lands after the selected blocks', async ({ page }) => {
     await boot(page, [P('a', 'First'), P('b', 'Second'), P('x', 'Xray'), P('y', 'Yankee'), P('z', 'Zulu')]);
     await input(page, 'a').click();
     await input(page, 'b').click({ modifiers: ['Shift'] });
@@ -533,6 +534,8 @@ test.describe('multi-block round trips', () => {
     expect.soft(after).toEqual([
       'paragraph {"text":"First"}',
       'paragraph {"text":"Second"}',
+      'paragraph {"text":"Xray"}',
+      'paragraph {"text":"Yankee"}',
       'paragraph {"text":"First"}',
       'paragraph {"text":"Second"}',
       'paragraph {"text":"Zulu"}',
@@ -827,13 +830,15 @@ test.describe('multi-block round trips', () => {
     expect.soft(after).toEqual([
       'paragraph {"text":"First"}',
       'paragraph {"text":"Second"}',
+      'paragraph {"text":"Xray"}',
+      'paragraph {"text":"Yankee"}',
       'paragraph {"text":"First"}',
       'paragraph {"text":"Second"}',
       'paragraph {"text":"Zulu"}',
     ]);
   });
 
-  test('mb2-paste-over-select-all: paste over a Cmd+A selection of the whole doc replaces it', async ({ page }) => {
+  test('mb2-paste-over-select-all: paste over a Cmd+A selection of the whole doc lands after it', async ({ page }) => {
     await boot(page, [P('a', 'First'), P('b', 'Second')]);
     await input(page, 'a').click();
     await input(page, 'b').click({ modifiers: ['Shift'] });
@@ -844,7 +849,7 @@ test.describe('multi-block round trips', () => {
     await firePaste(page, mimes);
     const after = outline(await save(page));
 
-    expect.soft(after).toEqual(['paragraph {"text":"First"}', 'paragraph {"text":"Second"}']);
+    expect.soft(after).toEqual(['paragraph {"text":"First"}', 'paragraph {"text":"Second"}', 'paragraph {"text":"First"}', 'paragraph {"text":"Second"}']);
   });
 
   test('mb2-callout-list-depth: a root list item pasted into a callout keeps depth 0', async ({ page }) => {

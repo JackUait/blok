@@ -201,7 +201,7 @@ test.describe('atomic/media: native text copy inside atomic blocks', () => {
     expect(await uploads(page)).toEqual([]);
   });
 
-  test('real Cmd+V while the copied image is still block-selected replaces it with the copy', async ({ page }) => {
+  test('real Cmd+V while the copied image is still block-selected puts the copy after it', async ({ page }) => {
     await createEditor(page, [
       { id: 'anchor', type: 'paragraph', data: { text: 'Anchor' } },
       { id: 'src', type: 'image', data: { url: IMG, caption: 'Cap', naturalWidth: 800, naturalHeight: 600 } },
@@ -214,13 +214,14 @@ test.describe('atomic/media: native text copy inside atomic blocks', () => {
     await page.keyboard.press('ControlOrMeta+C');
     await page.keyboard.press('ControlOrMeta+V');
 
-    const after = await waitForChange(page, before);
-    const images = after.blocks.filter((b) => b.type === 'image');
+    await waitForChange(page, before);
+    // RULES E36 (Notion): a paste over a selection lands after it, and the selection stays.
+    await expect.poll(async () => (await settledSave(page)).blocks.map((b) => b.type)).toEqual(['paragraph', 'image', 'image', 'paragraph']);
+    const images = (await settledSave(page)).blocks.filter((b) => b.type === 'image');
 
-    // A paste over selected blocks replaces them, as cut and typing do.
-    expect(images).toHaveLength(1);
-    expect(images[0].id).not.toBe('src');
-    expect(images[0].data).toEqual(before.blocks.find((b) => b.id === 'src')?.data);
+    expect(images[0].id).toBe('src');
+    expect(images[1].id).not.toBe('src');
+    expect(images[1].data).toEqual(before.blocks.find((b) => b.id === 'src')?.data);
   });
 
   test('real Cmd+C of a block-selected code block -> real Cmd+V inside another code block', async ({ page }) => {

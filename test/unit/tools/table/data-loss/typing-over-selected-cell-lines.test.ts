@@ -255,13 +255,14 @@ describe('typing over selected lines in a table cell', () => {
     expect(typedZ(saved)?.parent).toBe('tg');
   });
 
-  it('a paste over one selected cell line stays in that cell', async () => {
+  // RULES E36: a paste over a selection lands after it, here in the same cell.
+  it('a paste over one selected cell line lands after it in that cell', async () => {
     booted = await boot(doc(), { dataModel: 'hierarchical' });
 
     await pasteAfterCmdA(booted, 'b2', 2, 'z');
     const saved = await booted.editor.save();
 
     expect(typedZ(saved)?.parent).toBe('t');
-    expect(viewTable(saved)?.grid[0][1].texts).toEqual(['paragraph:B1', 'paragraph:z']);
+    expect(viewTable(saved)?.grid[0][1].texts).toEqual(['paragraph:B1', 'paragraph:B2', 'paragraph:z']);
   });
 });

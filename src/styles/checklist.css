@@ -61,6 +61,12 @@
   content: "\00a0";
 }
 
+/* The placeholder is an inline-block, so the text's strike does not reach it. Notion strikes it in the text ink at half strength. */
+[data-list-style="checklist"] [data-checked="true"]::before {
+  text-decoration-line: line-through;
+  text-decoration-color: color-mix(in srgb, var(--blok-text-primary) 50%, transparent);
+}
+
 /*
   Checklist type scale. Checklist items share the list block root (and so the
   --blok-list-font-size utility on it), but hosts size checkboxes' rows

@@ -141,10 +141,18 @@ test('an empty checked to-do shows a struck space when the caret is elsewhere, a
 
   const resting = await mark();
 
-  expect(resting.content).toBe('" "');
+  expect(resting.content).toBe('"\u00a0"');
   expect(resting.deco).toBe('line-through');
 
   await text.click();
 
-  expect((await mark()).content).not.toBe('" "');
+  const focused = await text.evaluate((el) => {
+    const before = getComputedStyle(el, '::before');
+
+    return { content: before.content, deco: before.textDecorationLine };
+  });
+
+  // Notion strikes the "Type @" placeholder of a checked to-do too.
+  expect(focused.content).toBe('"Type @ to assign or add a due date"');
+  expect(focused.deco).toBe('line-through');
 });

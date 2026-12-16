@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Block } from '../../../../../../src/components/block';
 import { KeyboardController } from '../../../../../../src/components/modules/uiControllers/controllers/keyboard';
+import { turnIntoShortcut } from '../../../../../../src/components/modules/blockEvents/composers/selection-format';
 import { SelectionUtils as Selection } from '../../../../../../src/components/selection/index';
 import { getCaretOffset } from '../../../../../../src/components/utils/caret/selection';
 import type * as CaretSelectionModule from '../../../../../../src/components/utils/caret/selection';
@@ -767,6 +768,32 @@ describe('KeyboardController — mutation coverage', () => {
       harness.press(harness.outside, { key: '1', code: 'Digit1', ...macCombo });
 
       expect(harness.blok.BlockManager.convert).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('turn-into map: a caret and a selection read one table', () => {
+    const chords: [string, KeyboardEventInit][] = [
+      ['Mac Cmd+Opt', { metaKey: true, altKey: true }],
+      ['Mac Cmd+Shift', { metaKey: true, shiftKey: true }],
+      ['Win/Linux Ctrl+Shift', { ctrlKey: true, shiftKey: true }],
+    ];
+    const cases = chords.flatMap(([label, modifiers]) =>
+      Array.from({ length: 10 }, (_unused, digit): [string, number, KeyboardEventInit] => [label, digit, modifiers]));
+
+    it.each(cases)('%s+%i converts at a caret to what a selection converts to', (_label, digit, modifiers) => {
+      const harness = enabledHarness({ config: { defaultBlock: 'paragraph' } });
+      const block = makeBlock('current');
+
+      harness.state.currentBlock = block;
+
+      const init = { key: String(digit), code: `Digit${digit}`, ...modifiers };
+
+      harness.press(harness.outside, init);
+
+      const selectionTarget = turnIntoShortcut(new KeyboardEvent('keydown', init), 'paragraph');
+      const caretCall = vi.mocked(harness.blok.BlockManager.convert).mock.calls[0];
+
+      expect(caretCall === undefined ? undefined : { tool: caretCall[1], data: caretCall[2] }).toEqual(selectionTarget);
     });
   });
 

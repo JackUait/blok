@@ -9,7 +9,7 @@ import { isBlockReadOnly } from '../../../utils/read-only-blocks';
 import { selectionRoots } from '../../../utils/selection-roots';
 import { isToolConvertable } from '../../../utils/tools';
 import { isInsideTableCell, isRestrictedInTableCell } from '../../../../tools/table/table-restrictions';
-import { CODE_TOOL_NAME, HEADER_TOOL_NAME, TOGGLE_TOOL_NAME } from '../constants';
+import { CODE_TOOL_NAME, HEADER_TOOL_NAME, LIST_TOOL_NAME, TOGGLE_TOOL_NAME } from '../constants';
 
 import { BlockEventComposer } from './__base';
 
@@ -96,8 +96,35 @@ export const canTurnInto = (sources: TurnIntoSource[], targetName: string, targe
  * Whether a key press is the turn-into chord: Cmd+Alt (Mac) or Ctrl+Shift (Win/Linux).
  * @param event - the key press
  */
-export const isTurnIntoChord = (event: KeyboardEvent): boolean =>
+const isTurnIntoChord = (event: KeyboardEvent): boolean =>
   (event.metaKey && event.altKey) || (event.ctrlKey && event.shiftKey);
+
+/**
+ * The list toolbox's shortcuts: Cmd/Ctrl+Shift+5/6/7. On Win/Linux they share
+ * the turn-into chord and win over H5/H6/toggle.
+ */
+const LIST_STYLE_BY_CODE: Record<string, string> = {
+  Digit5: 'unordered',
+  Digit6: 'ordered',
+  Digit7: 'checklist',
+};
+
+/**
+ * The one shortcut table for a caret and for a block selection, so a key means
+ * the same thing in both on every platform.
+ * TODO(selection-lab Q7): the list chord and the 4/5/6 entries above move together with the answer.
+ * @param event - the key press
+ * @param defaultBlock - the editor's default block tool, used for "Text"
+ */
+export const turnIntoShortcut = (event: KeyboardEvent, defaultBlock: string): TurnIntoTarget | undefined => {
+  const style = (event.metaKey || event.ctrlKey) && event.shiftKey && !event.altKey ? LIST_STYLE_BY_CODE[event.code] : undefined;
+
+  if (style !== undefined) {
+    return { tool: LIST_TOOL_NAME, data: { style } };
+  }
+
+  return isTurnIntoChord(event) ? turnIntoTarget(event.code, defaultBlock) : undefined;
+};
 
 const textNodesWithText = (host: HTMLElement): Text[] => {
   const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
@@ -198,11 +225,7 @@ export class SelectionFormat extends BlockEventComposer {
   }
 
   private handleTurnInto(event: KeyboardEvent, roots: Block[]): boolean {
-    if (!isTurnIntoChord(event)) {
-      return false;
-    }
-
-    const target = turnIntoTarget(event.code, this.Blok.Tools.defaultTool.name);
+    const target = turnIntoShortcut(event, this.Blok.Tools.defaultTool.name);
 
     if (target === undefined) {
       return false;

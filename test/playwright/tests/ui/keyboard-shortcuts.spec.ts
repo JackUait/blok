@@ -381,7 +381,7 @@ test.describe('keyboard shortcuts', () => {
     // Cmd+Shift+5/6/7, so 4/5/6 all reach the matching heading level. On Win/Linux
     // the heading combo is Ctrl+Shift+digit, which collides with the advertised
     // list shortcuts (Ctrl+Shift+5 → bulleted, +6 → numbered). The list toolbox
-    // owns that combo by design (see KeyboardController.handleListShortcut, which
+    // owns that combo by design (see turnIntoShortcut in selection-format.ts, which
     // runs before handleTurnInto), so only level 4 stays heading-reachable there;
     // 5/6 intentionally become lists.
     const expectedFor = (level: number): { type: string | undefined; level?: number } => {

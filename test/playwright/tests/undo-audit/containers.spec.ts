@@ -331,6 +331,8 @@ test.describe('CON table', () => {
     await gap(page);
     await cell(page, 0, 0).click();
     await page.locator(SETTINGS_BUTTON).click();
+    // Text size is one of Blok's own rows, under More options (selection lab RULES M7).
+    await page.locator('[data-blok-item-name="more-options"]').click();
     await page.getByText('Text size', { exact: true }).hover();
     await page.getByText('Comfortable text', { exact: true }).click();
     await page.keyboard.press('Escape');

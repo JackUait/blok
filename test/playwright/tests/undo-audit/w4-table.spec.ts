@@ -534,6 +534,8 @@ test.describe('W4B structure', () => {
     await roundTrip(page, async () => {
       await cell(page, 0, 0).click();
       await page.locator(SETTINGS_BUTTON).click();
+      // Full width is one of Blok's own rows, under More options (selection lab RULES M7).
+      await page.locator('[data-blok-item-name="more-options"]').click();
       await page.locator('[data-blok-item-name="table-full-width"]').click();
       await page.keyboard.press('Escape');
       expect((await save(page)).find(b => b.id === 'tbl')?.data.stretched).toBe(true);

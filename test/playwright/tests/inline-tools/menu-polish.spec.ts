@@ -52,9 +52,10 @@ for (const width of [1280, 390]) {
       test('keeps the conversion list plain: no dividers, no tabs, one left edge', async ({ page }) => {
         const settings = page.getByTestId('block-tunes-popover');
 
+        // The title line heads every block menu (selection lab RULES M3).
         await expect.poll(() => settings.getByTestId('popover-items').first().evaluate(items =>
           items.firstElementChild?.getAttribute('data-blok-item-name')
-        )).toBe('block-color');
+        )).toBe('block-menu-title');
         await expect(settings.getByRole('separator')).toHaveCount(3);
         await settings.getByRole('menuitem', { name: 'Turn into', exact: true }).click();
         const conversion = page.getByTestId('popover-container').filter({
@@ -98,7 +99,7 @@ for (const width of [1280, 390]) {
         });
       }
 
-      test('text block menus start with Color without a current-block label', async ({ page }) => {
+      test('text block menus are headed by their kind, then Turn into and Color (selection lab RULES M3, M5)', async ({ page }) => {
         await page.keyboard.press('Escape');
         await page.getByText('Less noise. More room for ideas.', { exact: true }).click();
         await page.getByTestId('settings-toggler').click();
@@ -108,10 +109,10 @@ for (const width of [1280, 390]) {
 
         await expect(menu.getByRole('menuitem', { name: 'Color', exact: true })).toBeVisible();
         await expect(menu.locator('[data-blok-item-name="block-identity"]')).toHaveCount(0);
-        await expect(menu.getByText('Text', { exact: true })).toHaveCount(0);
-        await expect.poll(() => container.getByTestId('popover-items').first().evaluate(items =>
-          items.firstElementChild?.getAttribute('data-blok-item-name')
-        )).toBe('block-color');
+        await expect(menu.getByTestId('block-menu-title')).toHaveText('Text');
+        await expect.poll(() => container.getByRole('menuitem').evaluateAll(items =>
+          items.slice(0, 2).map(item => item.getAttribute('data-blok-item-name'))
+        )).toEqual(['convert-to', 'block-color']);
         await expect(container).toHaveCSS('padding-left', '4px');
       });
 

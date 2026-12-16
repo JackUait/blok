@@ -44,8 +44,12 @@ test.beforeEach(async ({ page }) => {
         return element;
       }
 
-      public renderSettings(): Array<{ title: string; icon: string; onActivate: () => void }> {
-        return Array.from({ length: 10 }, (_, index) => ({ title: `Extra ${index + 1}`, icon: '<svg></svg>', onActivate: () => undefined }));
+      // One row per group: past five first-group rows the menu folds into More options (selection lab RULES M8).
+      public renderSettings(): Array<{ title: string; icon: string; onActivate: () => void } | { type: 'separator' }> {
+        return Array.from({ length: 10 }, (_, index) => [
+          ...(index === 0 ? [] : [ { type: 'separator' as const } ]),
+          { title: `Extra ${index + 1}`, icon: '<svg></svg>', onActivate: () => undefined },
+        ]).flat();
       }
 
       public save(element: HTMLElement): { text: string } {

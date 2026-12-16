@@ -111,6 +111,35 @@ export function computeWidthResult(input: ComputeWidthInput): WidthResult {
  * feedback for free.
  */
 export const RESIZE_BLOCKED_ATTR = 'data-resize-blocked';
+/** On the figure while a drag moves it; the embed hides its toolbar on it. */
+const RESIZING_ATTR = 'data-resizing';
+/** On the figure while a drag runs with the pointer off its box; video and embed fade their pills on it. */
+const AWAY_ATTR = 'data-resize-away';
+
+const setMark = (figure: HTMLElement, attr: string, on: boolean): void => {
+  if (figure.hasAttribute(attr) !== on) {
+    figure.toggleAttribute(attr, on);
+  }
+};
+
+/**
+ * Notion shows the pills on hover only, so they fade once a drag leaves the
+ * frame. Read before the preview writes, so the box is last frame's.
+ */
+const markResizing = (figure: HTMLElement, event: PointerEvent | null): void => {
+  setMark(figure, RESIZING_ATTR, event !== null);
+
+  if (event === null) {
+    setMark(figure, AWAY_ATTR, false);
+
+    return;
+  }
+
+  const box = figure.getBoundingClientRect();
+  const inside = event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
+
+  setMark(figure, AWAY_ATTR, !inside);
+};
 
 export interface AttachResizeHandleOptions {
   handle: HTMLElement;
@@ -219,6 +248,7 @@ export function attachHeightResizeHandle(opts: AttachHeightResizeHandleOptions):
       maxHeightPx: opts.maxHeightPx,
     });
     state.lastHeight = result.heightPx;
+    markResizing(opts.figure, event);
     if (result.clampedToMin) {
       opts.figure.setAttribute(RESIZE_BLOCKED_ATTR, 'true');
     } else {
@@ -231,6 +261,7 @@ export function attachHeightResizeHandle(opts: AttachHeightResizeHandleOptions):
     if (!state.active) return;
     state.active = false;
     opts.figure.removeAttribute(RESIZE_BLOCKED_ATTR);
+    markResizing(opts.figure, null);
     opts.handle.releasePointerCapture(event.pointerId);
     if (state.lastHeight !== undefined) opts.onCommit(state.lastHeight);
   };
@@ -297,6 +328,7 @@ export function attachResizeHandle(opts: AttachResizeHandleOptions): () => void 
     state.lastPercent = result.percent;
     state.lastBleed = result.bleed;
     state.lastX = event.clientX;
+    markResizing(opts.figure, event);
     if (result.clampedToMin) {
       opts.figure.setAttribute(RESIZE_BLOCKED_ATTR, 'true');
     } else {
@@ -309,6 +341,7 @@ export function attachResizeHandle(opts: AttachResizeHandleOptions): () => void 
     if (!state.active) return;
     state.active = false;
     opts.figure.removeAttribute(RESIZE_BLOCKED_ATTR);
+    markResizing(opts.figure, null);
     opts.handle.releasePointerCapture(event.pointerId);
     if (state.lastPercent === undefined) return;
     if (opts.snap === 'release') {

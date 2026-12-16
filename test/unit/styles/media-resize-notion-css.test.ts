@@ -1,0 +1,45 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import postcss from 'postcss';
+import { describe, expect, it } from 'vitest';
+
+const read = (file: string): postcss.Root => postcss.parse(readFileSync(resolve(__dirname, '../../..', file), 'utf8'));
+
+const normalize = (selector: string): string => selector.replace(/\s+/g, ' ').trim();
+
+/** The last rule that lists `selector`, and its value for `prop`. */
+const valueOf = (root: postcss.Root, selector: string, prop: string): string | undefined => {
+  let value: string | undefined;
+
+  root.walkRules((rule) => {
+    if (postcss.list.comma(rule.selector).map(normalize).includes(selector)) {
+      rule.walkDecls(prop, (d) => {
+        value = d.value;
+      });
+    }
+  });
+
+  return value;
+};
+
+const embed = read('src/styles/embed.css');
+const video = read('src/styles/video.css');
+const cue = read('src/styles/resize-cue.css');
+
+describe('media resize, as Notion', () => {
+  it('fades the embed and video handles once a drag leaves the frame', () => {
+    expect(valueOf(embed, '[data-blok-tool="embed"] [data-role="embed-figure"][data-resize-away] [data-role="resize-handle"]', 'opacity')).toBe('0');
+    expect(valueOf(video, '[data-blok-tool="video"] .blok-video-inner[data-resize-away] [data-role="resize-handle"]', 'opacity')).toBe('0');
+  });
+
+  it('hides the embed toolbar while the frame is resized', () => {
+    expect(valueOf(embed, '[data-blok-tool="embed"] [data-role="embed-figure"][data-resizing] .blok-embed-toolbar', 'opacity')).toBe('0');
+  });
+
+  it('draws the embed corner L with a half-clear rim and a fill a step darker than the pill', () => {
+    const corner = '[data-blok-tool="embed"] [data-role="resize-handle"][data-edge="corner"]';
+
+    expect(valueOf(cue, `${corner}::before`, 'background')).toBe('color-mix(in srgb, var(--blok-icon-on-accent) 50%, transparent)');
+    expect(valueOf(cue, `${corner}::after`, 'background')).toBe('hsl(from var(--blok-embed-block-resizer-inner-bg) h s l / calc(alpha + 0.05))');
+  });
+});

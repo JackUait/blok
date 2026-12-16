@@ -190,6 +190,10 @@
 [data-blok-tool="video"][data-align-open="true"] [data-role="resize-handle"] {
   opacity: 1;
 }
+/* Notion shows the handles on hover only: a drag that leaves the player fades them. */
+[data-blok-tool="video"] .blok-video-inner[data-resize-away] [data-role="resize-handle"] {
+  opacity: 0;
+}
 
 /* ----- error state — the stream that lost its keyframe -----
    Same frame as a working player, so the failure reads as "this video", not a

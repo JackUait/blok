@@ -71,12 +71,13 @@
   border-radius: 0;
   translate: none;
 }
+/* Notion's rim is half clear and its L 0.05 darker than the pill (0.65 vs 0.6). */
 [data-blok-tool="embed"] [data-role="resize-handle"][data-edge="corner"]::before {
-  background: var(--blok-icon-on-accent);
+  background: color-mix(in srgb, var(--blok-icon-on-accent) 50%, transparent);
   clip-path: polygon(12px 2px, 18px 2px, 18px 18px, 2px 18px, 2px 12px, 12px 12px);
 }
 [data-blok-tool="embed"] [data-role="resize-handle"][data-edge="corner"]::after {
-  background: var(--blok-embed-block-resizer-inner-bg);
+  background: hsl(from var(--blok-embed-block-resizer-inner-bg) h s l / calc(alpha + 0.05));
   clip-path: polygon(13px 3px, 17px 3px, 17px 17px, 3px 17px, 3px 13px, 13px 13px);
 }
 

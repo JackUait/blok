@@ -679,3 +679,96 @@ describe('full width', () => {
     expect(computeWidthResult({ ...base, bleedWidth: undefined, currentX: 400 }).bleed).toBe(false);
   });
 });
+
+describe('resizing mark', () => {
+  const setup = (): { figure: HTMLElement; handle: HTMLElement } => {
+    const parent = document.createElement('div');
+    const figure = document.createElement('figure');
+    const handle = document.createElement('div');
+
+    parent.appendChild(figure);
+    figure.appendChild(handle);
+    handle.setPointerCapture = (): void => undefined;
+    handle.releasePointerCapture = (): void => undefined;
+
+    return { figure, handle };
+  };
+
+  // The embed hides its toolbar on it, as Notion does mid-drag.
+  it('marks the figure while a width drag moves, and clears it on release', () => {
+    const { figure, handle } = setup();
+    const detach = attachResizeHandle({
+      handle,
+      figure,
+      container: figure.parentElement ?? figure,
+      edge: 'right',
+      onPreview: () => undefined,
+      onCommit: () => undefined,
+    });
+
+    handle.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 100, bubbles: true }));
+
+    expect(figure.hasAttribute('data-resizing')).toBe(false);
+
+    handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 80, clientY: 50, bubbles: true }));
+
+    expect(figure.hasAttribute('data-resizing')).toBe(true);
+
+    handle.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 80, bubbles: true }));
+
+    expect(figure.hasAttribute('data-resizing')).toBe(false);
+    detach();
+  });
+
+  // Notion's pills show on hover only, so they fade once the drag leaves the shrinking frame.
+  it('marks the figure away while the pointer is off its box, and clears it on release', () => {
+    const { figure, handle } = setup();
+
+    Object.defineProperty(figure, 'getBoundingClientRect', { value: () => new DOMRect(0, 0, 100, 100) });
+
+    const detach = attachResizeHandle({
+      handle,
+      figure,
+      container: figure.parentElement ?? figure,
+      edge: 'right',
+      onPreview: () => undefined,
+      onCommit: () => undefined,
+    });
+
+    handle.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 100, clientY: 50, bubbles: true }));
+    handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 200, clientY: 50, bubbles: true }));
+
+    expect(figure.hasAttribute('data-resize-away')).toBe(true);
+
+    handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 90, clientY: 50, bubbles: true }));
+
+    expect(figure.hasAttribute('data-resize-away')).toBe(false);
+
+    handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 200, clientY: 50, bubbles: true }));
+    handle.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 200, bubbles: true }));
+
+    expect(figure.hasAttribute('data-resize-away')).toBe(false);
+    detach();
+  });
+
+  it('marks the figure while a height drag moves, and clears it on cancel', () => {
+    const { figure, handle } = setup();
+    const detach = attachHeightResizeHandle({
+      handle,
+      figure,
+      startHeight: () => 200,
+      onPreview: () => undefined,
+      onCommit: () => undefined,
+    });
+
+    handle.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientY: 100, bubbles: true }));
+    handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientY: 140, bubbles: true }));
+
+    expect(figure.hasAttribute('data-resizing')).toBe(true);
+
+    handle.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 1, bubbles: true }));
+
+    expect(figure.hasAttribute('data-resizing')).toBe(false);
+    detach();
+  });
+});

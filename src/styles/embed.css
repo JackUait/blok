@@ -40,6 +40,10 @@
 [data-blok-tool="embed"][data-settings-open="true"] [data-role="resize-handle"] {
   opacity: 1;
 }
+/* Notion shows the handles on hover only: a drag that leaves the frame fades them. */
+[data-blok-tool="embed"] [data-role="embed-figure"][data-resize-away] [data-role="resize-handle"] {
+  opacity: 0;
+}
 /* As in Notion, the pointer on the page inside lets go of the handles. */
 [data-blok-tool="embed"] [data-role="embed-aspect"]:has(> iframe:hover) [data-role="resize-handle"] {
   opacity: 0;
@@ -72,6 +76,11 @@
   opacity: 1;
   transform: translateY(0);
   pointer-events: auto;
+}
+/* Notion shows no toolbar while the frame is resized. */
+[data-blok-tool="embed"] [data-role="embed-figure"][data-resizing] .blok-embed-toolbar {
+  opacity: 0;
+  pointer-events: none;
 }
 [data-blok-tool="embed"] .blok-embed-toolbar button,
 [data-blok-tool="embed"] .blok-embed-toolbar a {

@@ -582,6 +582,21 @@ export class DropTargetDetector {
       return this.resolveToggleNesting({ block: previousBlock, edge: 'bottom', depth: targetDepth, parentId: null }, elementUnderCursor);
     }
 
+    // A list item's bottom and its first flat child's top are one slot: Notion
+    // draws it on the child's top.
+    const flatFirstChild = this.blockManager.getBlockByIndex(targetIndex + 1);
+
+    if (
+      !isTopHalf
+      && targetBlock.name === 'list'
+      && flatFirstChild !== undefined
+      && flatFirstChild.parentId === targetBlock.id
+      && !this.sourceBlocks.includes(flatFirstChild)
+      && !targetBlock.holder.contains(flatFirstChild.holder)
+    ) {
+      return { block: flatFirstChild, edge: 'top', depth: this.calculateTargetDepth(flatFirstChild, 'top', sourceBlock, clientX), parentId: null };
+    }
+
     // First block top half, or any block bottom half. Right after the dragged
     // blocks the slot changes nothing: Notion offers the block's own bottom instead.
     // On a quote or callout that slot is its first-child slot; an empty toggle

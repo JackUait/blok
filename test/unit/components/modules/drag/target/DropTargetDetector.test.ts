@@ -1032,6 +1032,28 @@ describe('DropTargetDetector', () => {
     });
   });
 
+  describe('the bottom of a list item with flat children', () => {
+    it('draws the slot on its first child\'s top, as Notion', () => {
+      const item = Object.assign(createMockListBlock('item', 0), { parentId: null, contentIds: ['child'] });
+      const child = Object.assign(createMockListBlock('child', 1), { parentId: 'item', contentIds: [] });
+      const source = Object.assign(createMockBlock('source'), { parentId: null, contentIds: [] });
+
+      mockBlockManager.blocks = [item, child, source];
+      mockBlockManager.getBlockIndex = vi.fn((block: Block) => mockBlockManager.blocks.indexOf(block));
+      mockBlockManager.getBlockByIndex = vi.fn((index: number) => mockBlockManager.blocks[index]);
+      mockBlockManager.getBlockById = vi.fn((id: string) => mockBlockManager.blocks.find(b => b.id === id));
+      vi.spyOn(item.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 100, 600, 40));
+      document.body.appendChild(item.holder);
+
+      const result = detector.determineDropTarget(item.holder, 110, 135, source);
+
+      document.body.removeChild(item.holder);
+
+      expect(result?.block).toBe(child);
+      expect(result?.edge).toBe('top');
+    });
+  });
+
   describe('toggle nesting detection', () => {
     /**
      * Creates a block stub for toggle nesting tests.

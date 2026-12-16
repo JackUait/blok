@@ -267,9 +267,8 @@ export class UI extends Module<UINodes> {
 
     /**
      * Register toggle shortcuts (CMD+ALT+T) for collapsing/expanding all toggle blocks.
-     * Wrapped in try-catch because the Shortcuts singleton may throw if shortcuts are
-     * already registered (e.g. race condition with multiple editor instances in CI).
-     * This is non-critical — the editor works fine without toggle shortcuts.
+     * Each editor keeps its own listeners. The try-catch stays: the editor works
+     * fine without toggle shortcuts, so a failure here must not stop it.
      */
     this.toggleShortcuts = new ToggleShortcuts(
       this.Blok.API.methods,

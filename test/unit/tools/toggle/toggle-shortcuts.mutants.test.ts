@@ -1,28 +1,14 @@
 import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from 'vitest';
 
 import type { API, BlockAPI } from '../../../../types';
-import type { ShortcutData } from '../../../../src/components/utils/shortcuts';
 
-import { Shortcuts } from '../../../../src/components/utils/shortcuts';
 import { TOGGLE_ATTR, TOOL_NAME } from '../../../../src/tools/toggle/constants';
 import { ToggleShortcuts } from '../../../../src/tools/toggle/toggle-shortcuts';
 
-/**
- * The three shortcut names the module registers, in registration order.
- * Duplicated here on purpose: a test that reads them from the source could not
- * notice the source losing them.
- */
-const ALL_SHORTCUT = 'CMD+ALT+T';
-const CURRENT_SHORTCUT = 'CMD+SHIFT+[';
-const SCOPED_SHORTCUT = 'CMD+ALT+SHIFT+T';
-
-/**
- * Index of each handler in the `Shortcuts.add` call list.
- * Order, not name: the name is itself under test.
- */
-const ALL_HANDLER = 0;
-const CURRENT_HANDLER = 1;
-const SCOPED_HANDLER = 2;
+/** The key each shortcut answers to, as a real keydown carries it. */
+const ALL_HANDLER = { code: 'KeyT', meta: true, alt: true };
+const CURRENT_HANDLER = { code: 'BracketLeft', meta: true, shift: true };
+const SCOPED_HANDLER = { code: 'KeyT', meta: true, alt: true, shift: true };
 
 interface TestBlock {
   block: BlockAPI;
@@ -151,21 +137,13 @@ const keydown = (options: {
 };
 
 /**
- * Reduces the `Shortcuts.remove` call list to something printable.
- * Comparing the raw Document would work but reads terribly on failure.
- * @param calls - the recorded calls
- * @returns one `[isDocument, name]` pair per call
+ * Presses the shortcut on the document with the target the given event names.
+ * @param key - the key the shortcut answers to
+ * @returns a handler-like function taking an event for its target
  */
-const removedNames = (calls: [HTMLElement | Document, string][]): [boolean, string][] =>
-  calls.map(([element, name]) => [element === document, name]);
-
-/**
- * Reduces the `Shortcuts.add` call list to something printable.
- * @param calls - the recorded calls
- * @returns one `[name, isDocument]` pair per call
- */
-const addedNames = (calls: [ShortcutData][]): [string, boolean][] =>
-  calls.map(([shortcut]) => [shortcut.name, shortcut.on === document]);
+const pressing = (key: { code: string; meta?: boolean; alt?: boolean; shift?: boolean }) => (event: KeyboardEvent): void => {
+  document.dispatchEvent(keydown({ target: event.target ?? document.body, ...key }));
+};
 
 describe('ToggleShortcuts — mutation coverage', () => {
   beforeEach(() => {
@@ -178,12 +156,6 @@ describe('ToggleShortcuts — mutation coverage', () => {
     }
     liveInstances.length = 0;
 
-    // The raw removals are the real cleanup: a mutant that guts `unregister()`
-    // leaves the document listeners behind, and the empty name is what the
-    // string-literal mutants register under.
-    for (const name of [ALL_SHORTCUT, CURRENT_SHORTCUT, SCOPED_SHORTCUT, '']) {
-      Shortcuts.remove(document, name);
-    }
 
     for (const wrapper of openedWrappers) {
       wrapper.remove();
@@ -194,77 +166,46 @@ describe('ToggleShortcuts — mutation coverage', () => {
   });
 
   describe('register()', () => {
-    it('pre-clears and registers exactly the three named shortcuts on document', () => {
-      const removeSpy = vi.spyOn(Shortcuts, 'remove');
-      const addSpy = vi.spyOn(Shortcuts, 'add');
-      const { shortcuts } = createShortcuts(createBlocksMocks());
+    it('listens for exactly the three shortcuts, once each, on a second call too', () => {
+      const blocks = createBlocksMocks();
+      const toggle = createBlock({ id: 't1', open: false });
+
+      blocks.getBlocksCount.mockReturnValue(1);
+      blocks.getBlockByIndex.mockReturnValue(toggle.block);
+      blocks.getCurrentBlockIndex.mockReturnValue(0);
+
+      const { shortcuts, inside } = createShortcuts(blocks);
 
       shortcuts.register();
+      shortcuts.register();
+      pressing(ALL_HANDLER)(keydown({ target: inside }));
 
-      expect(removedNames(removeSpy.mock.calls)).toStrictEqual([
-        [true, ALL_SHORTCUT],
-        [true, CURRENT_SHORTCUT],
-        [true, SCOPED_SHORTCUT],
-      ]);
-      expect(addedNames(addSpy.mock.calls)).toStrictEqual([
-        [ALL_SHORTCUT, true],
-        [CURRENT_SHORTCUT, true],
-        [SCOPED_SHORTCUT, true],
-      ]);
+      expect(toggle.call.mock.calls).toStrictEqual([['expand']]);
     });
 
-    it('adds nothing on a second call', () => {
-      const removeSpy = vi.spyOn(Shortcuts, 'remove');
-      const addSpy = vi.spyOn(Shortcuts, 'add');
-      const { shortcuts } = createShortcuts(createBlocksMocks());
+    it('listens again after an unregister()', () => {
+      const blocks = createBlocksMocks();
+      const toggle = createBlock({ id: 't1', open: false });
 
-      shortcuts.register();
-      shortcuts.register();
+      blocks.getBlocksCount.mockReturnValue(1);
+      blocks.getBlockByIndex.mockReturnValue(toggle.block);
 
-      expect(addSpy.mock.calls).toHaveLength(3);
-      expect(removeSpy.mock.calls).toHaveLength(3);
-    });
-
-    it('registers again after an unregister()', () => {
-      const addSpy = vi.spyOn(Shortcuts, 'add');
-      const { shortcuts } = createShortcuts(createBlocksMocks());
+      const { shortcuts, inside } = createShortcuts(blocks);
 
       shortcuts.register();
       shortcuts.unregister();
-      addSpy.mockClear();
       shortcuts.register();
+      pressing(ALL_HANDLER)(keydown({ target: inside }));
 
-      expect(addedNames(addSpy.mock.calls)).toStrictEqual([
-        [ALL_SHORTCUT, true],
-        [CURRENT_SHORTCUT, true],
-        [SCOPED_SHORTCUT, true],
-      ]);
+      expect(toggle.call.mock.calls).toStrictEqual([['expand']]);
     });
   });
 
   describe('unregister()', () => {
-    it('removes exactly the three shortcuts it registered', () => {
-      const removeSpy = vi.spyOn(Shortcuts, 'remove');
+    it('does nothing when register() was never called', () => {
       const { shortcuts } = createShortcuts(createBlocksMocks());
 
-      shortcuts.register();
-      removeSpy.mockClear();
-      shortcuts.unregister();
-
-      expect(removedNames(removeSpy.mock.calls)).toStrictEqual([
-        [true, ALL_SHORTCUT],
-        [true, CURRENT_SHORTCUT],
-        [true, SCOPED_SHORTCUT],
-      ]);
-    });
-
-    it('removes nothing when register() was never called', () => {
-      const removeSpy = vi.spyOn(Shortcuts, 'remove');
-      const { shortcuts } = createShortcuts(createBlocksMocks());
-
-      shortcuts.unregister();
-
-      expect(removeSpy.mock.calls).toStrictEqual([]);
+      expect(() => shortcuts.unregister()).not.toThrow();
     });
 
     it('leaves none of the three shortcuts firing', () => {
@@ -331,12 +272,11 @@ describe('ToggleShortcuts — mutation coverage', () => {
       blocks.getBlocksCount.mockReturnValue(3);
       blocks.getBlockByIndex.mockImplementation((index: number) => ordered[index]);
 
-      const addSpy = vi.spyOn(Shortcuts, 'add');
       const { shortcuts, inside } = createShortcuts(blocks);
 
       shortcuts.register();
 
-      const handler = addSpy.mock.calls.at(ALL_HANDLER)?.[0].handler;
+      const handler = pressing(ALL_HANDLER);
 
       expect(handler).toBeDefined();
       expect(() => handler?.(keydown({ target: inside }))).not.toThrow();
@@ -371,12 +311,11 @@ describe('ToggleShortcuts — mutation coverage', () => {
       blocks.getCurrentBlockIndex.mockReturnValue(4);
       blocks.getBlockByIndex.mockReturnValue(undefined);
 
-      const addSpy = vi.spyOn(Shortcuts, 'add');
       const { shortcuts, inside } = createShortcuts(blocks);
 
       shortcuts.register();
 
-      const handler = addSpy.mock.calls.at(CURRENT_HANDLER)?.[0].handler;
+      const handler = pressing(CURRENT_HANDLER);
 
       expect(handler).toBeDefined();
       expect(() => handler?.(keydown({ target: inside }))).not.toThrow();
@@ -390,12 +329,11 @@ describe('ToggleShortcuts — mutation coverage', () => {
       blocks.getCurrentBlockIndex.mockReturnValue(0);
       blocks.getBlockByIndex.mockReturnValue(toggle.block);
 
-      const addSpy = vi.spyOn(Shortcuts, 'add');
       const { shortcuts, inside } = createShortcuts(blocks);
 
       shortcuts.register();
 
-      const handler = addSpy.mock.calls.at(CURRENT_HANDLER)?.[0].handler;
+      const handler = pressing(CURRENT_HANDLER);
 
       expect(handler).toBeDefined();
       expect(() => handler?.(keydown({ target: inside }))).not.toThrow();
@@ -413,12 +351,11 @@ describe('ToggleShortcuts — mutation coverage', () => {
       blocks.getBlockByIndex.mockReturnValue(child.block);
       blocks.getById.mockImplementation((id: string) => (id === 'p0' ? parent.block : null));
 
-      const addSpy = vi.spyOn(Shortcuts, 'add');
       const { shortcuts, inside } = createShortcuts(blocks);
 
       shortcuts.register();
 
-      const handler = addSpy.mock.calls.at(CURRENT_HANDLER)?.[0].handler;
+      const handler = pressing(CURRENT_HANDLER);
 
       expect(handler).toBeDefined();
       expect(() => handler?.(keydown({ target: inside }))).not.toThrow();
@@ -434,12 +371,11 @@ describe('ToggleShortcuts — mutation coverage', () => {
       blocks.getBlockByIndex.mockReturnValue(child.block);
       blocks.getById.mockReturnValue(null);
 
-      const addSpy = vi.spyOn(Shortcuts, 'add');
       const { shortcuts, inside } = createShortcuts(blocks);
 
       shortcuts.register();
 
-      const handler = addSpy.mock.calls.at(CURRENT_HANDLER)?.[0].handler;
+      const handler = pressing(CURRENT_HANDLER);
 
       expect(handler).toBeDefined();
       expect(() => handler?.(keydown({ target: inside }))).not.toThrow();
@@ -514,12 +450,11 @@ describe('ToggleShortcuts — mutation coverage', () => {
       blocks.getCurrentBlockIndex.mockReturnValue(9);
       blocks.getBlockByIndex.mockReturnValue(undefined);
 
-      const addSpy = vi.spyOn(Shortcuts, 'add');
       const { shortcuts, inside } = createShortcuts(blocks);
 
       shortcuts.register();
 
-      const handler = addSpy.mock.calls.at(SCOPED_HANDLER)?.[0].handler;
+      const handler = pressing(SCOPED_HANDLER);
 
       expect(handler).toBeDefined();
       expect(() => handler?.(keydown({ target: inside }))).not.toThrow();
@@ -543,12 +478,11 @@ describe('ToggleShortcuts — mutation coverage', () => {
       blocks.getById.mockImplementation((id: string) => (id === 'root' ? root.block : null));
       blocks.getChildren.mockImplementation((parentId: string) => children[parentId] ?? []);
 
-      const addSpy = vi.spyOn(Shortcuts, 'add');
       const { shortcuts, inside } = createShortcuts(blocks);
 
       shortcuts.register();
 
-      const handler = addSpy.mock.calls.at(SCOPED_HANDLER)?.[0].handler;
+      const handler = pressing(SCOPED_HANDLER);
 
       expect(handler).toBeDefined();
       handler?.(keydown({ target: inside }));
@@ -570,12 +504,11 @@ describe('ToggleShortcuts — mutation coverage', () => {
       blocks.getById.mockImplementation((id: string) => (id === 'root' ? root.block : null));
       blocks.getChildren.mockImplementation((parentId: string) => children[parentId] ?? []);
 
-      const addSpy = vi.spyOn(Shortcuts, 'add');
       const { shortcuts, inside } = createShortcuts(blocks);
 
       shortcuts.register();
 
-      const handler = addSpy.mock.calls.at(SCOPED_HANDLER)?.[0].handler;
+      const handler = pressing(SCOPED_HANDLER);
 
       expect(handler).toBeDefined();
       handler?.(keydown({ target: inside }));
@@ -598,12 +531,11 @@ describe('ToggleShortcuts — mutation coverage', () => {
       blocks.getById.mockReturnValue(null);
       blocks.getBlocksCount.mockReturnValue(2);
 
-      const addSpy = vi.spyOn(Shortcuts, 'add');
       const { shortcuts, inside } = createShortcuts(blocks);
 
       shortcuts.register();
 
-      const handler = addSpy.mock.calls.at(SCOPED_HANDLER)?.[0].handler;
+      const handler = pressing(SCOPED_HANDLER);
 
       expect(handler).toBeDefined();
       // The defect assertion first: a walk that does not stop on a missing parent
@@ -629,12 +561,11 @@ describe('ToggleShortcuts — mutation coverage', () => {
       blocks.getBlockByIndex.mockReturnValue(root.block);
       blocks.getChildren.mockImplementation((parentId: string) => children[parentId] ?? []);
 
-      const addSpy = vi.spyOn(Shortcuts, 'add');
       const { shortcuts, inside } = createShortcuts(blocks);
 
       shortcuts.register();
 
-      const handler = addSpy.mock.calls.at(SCOPED_HANDLER)?.[0].handler;
+      const handler = pressing(SCOPED_HANDLER);
 
       expect(handler).toBeDefined();
       expect(() => handler?.(keydown({ target: inside }))).not.toThrow();

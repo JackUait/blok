@@ -10,7 +10,7 @@
 
 import type { API, BlockAPI } from '../../../types';
 
-import { Shortcuts } from '../../components/utils/shortcuts';
+import { Shortcut } from '../../components/utils/shortcut';
 import { findOwn } from '../../components/utils/own-element';
 import { DATA_ATTR } from '../../components/constants';
 
@@ -26,7 +26,8 @@ const COLLAPSE_EXPAND_SCOPED_SHORTCUT = 'CMD+ALT+SHIFT+T';
 export class ToggleShortcuts {
   private readonly api: API;
   private readonly wrapper: HTMLElement;
-  private registered = false;
+  /** This editor's own listeners. A shared registry let the editor made last take the keys from every other. */
+  private shortcuts: Shortcut[] = [];
 
   constructor(api: API, wrapper: HTMLElement) {
     this.api = api;
@@ -34,73 +35,43 @@ export class ToggleShortcuts {
   }
 
   /**
-   * Register all toggle shortcuts on the document.
-   * Pre-clears any stale registrations to handle cases where a previous editor
-   * instance was not fully destroyed (e.g. Storybook story switching).
+   * Register this editor's toggle shortcuts on the document. Each editor keeps
+   * its own listeners; `shouldHandle` picks the editor the key belongs to.
    */
   public register(): void {
-    if (this.registered) {
+    if (this.shortcuts.length > 0) {
       return;
     }
 
-    Shortcuts.remove(document, COLLAPSE_EXPAND_ALL_SHORTCUT);
-    Shortcuts.remove(document, COLLAPSE_EXPAND_CURRENT_SHORTCUT);
-    Shortcuts.remove(document, COLLAPSE_EXPAND_SCOPED_SHORTCUT);
-
-    Shortcuts.add({
-      name: COLLAPSE_EXPAND_ALL_SHORTCUT,
-      on: document,
-      handler: (event: KeyboardEvent) => {
-        if (!this.shouldHandle(event)) {
-          return;
-        }
-
-        event.preventDefault();
-        this.toggleAll();
-      },
-    });
-
-    Shortcuts.add({
-      name: COLLAPSE_EXPAND_CURRENT_SHORTCUT,
-      on: document,
-      handler: (event: KeyboardEvent) => {
-        if (!this.shouldHandle(event)) {
-          return;
-        }
-
-        event.preventDefault();
-        this.toggleCurrent();
-      },
-    });
-
-    Shortcuts.add({
-      name: COLLAPSE_EXPAND_SCOPED_SHORTCUT,
-      on: document,
-      handler: (event: KeyboardEvent) => {
-        if (!this.shouldHandle(event)) {
-          return;
-        }
-
-        event.preventDefault();
-        this.toggleScoped();
-      },
-    });
-
-    this.registered = true;
+    // Names stay literal constants: the agent-coverage law reads them from `new Shortcut({ name })`.
+    this.shortcuts = [
+      new Shortcut({ name: COLLAPSE_EXPAND_ALL_SHORTCUT, on: document, callback: this.guarded(() => this.toggleAll()) }),
+      new Shortcut({ name: COLLAPSE_EXPAND_CURRENT_SHORTCUT, on: document, callback: this.guarded(() => this.toggleCurrent()) }),
+      new Shortcut({ name: COLLAPSE_EXPAND_SCOPED_SHORTCUT, on: document, callback: this.guarded(() => this.toggleScoped()) }),
+    ];
   }
 
   /**
-   * Unregister all shortcuts.
+   * Unregister this editor's shortcuts. Other editors keep theirs.
    */
   public unregister(): void {
-    if (!this.registered) {
-      return;
-    }
+    this.shortcuts.forEach((shortcut) => shortcut.remove());
+    this.shortcuts = [];
+  }
 
-    Shortcuts.remove(document, COLLAPSE_EXPAND_ALL_SHORTCUT);
-    Shortcuts.remove(document, COLLAPSE_EXPAND_CURRENT_SHORTCUT);
-    Shortcuts.remove(document, COLLAPSE_EXPAND_SCOPED_SHORTCUT);
-    this.registered = false;
+  /**
+   * A key handler that runs only for this editor's keys.
+   * @param run - what the key does
+   */
+  private guarded(run: () => void): (event: KeyboardEvent) => void {
+    return (event) => {
+      if (!this.shouldHandle(event)) {
+        return;
+      }
+
+      event.preventDefault();
+      run();
+    };
   }
 
   /**

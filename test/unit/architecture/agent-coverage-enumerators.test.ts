@@ -357,13 +357,17 @@ describe('action, shortcut, key, typing and drag enumerators', () => {
       Shortcuts.add({ name: COLLAPSE_ALL, handler });
       Shortcuts.add({ name: shortcut, handler });
       Other.add({ name: 'CMD+B' });
+      new Shortcut({ name: OPEN_ALL, on: document, callback });
+      new Other({ name: 'CMD+E' });
     `);
 
     expect(ids(shortcutIds(source, 'src/x/y.ts'))).toEqual([
       'shortcut:x/y.ts/<dynamic>',
       'shortcut:x/y.ts/CMD+A',
       'shortcut:x/y.ts/COLLAPSE_ALL',
+      'shortcut:x/y.ts/OPEN_ALL',
     ]);
+    expect(ids(shortcutIds(parseSource('new Shortcut({ name: OPEN_ALL });'), 'src/components/utils/shortcuts.ts'))).toEqual([]);
   });
 
   it('key: case keyCodes.X labels and the slash check (mutation check)', () => {

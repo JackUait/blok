@@ -1158,3 +1158,100 @@ describe('ToggleShortcuts', () => {
     });
   });
 });
+
+describe('ToggleShortcuts with several editors on one page', () => {
+  const live: Array<{ unregister: () => void }> = [];
+
+  /** One editor: a wrapper with a line in it, and one toggle block of its own. */
+  const makeEditor = async (id: string, options: { selected?: boolean } = {}): Promise<{
+    shortcuts: { register: () => void; unregister: () => void };
+    line: HTMLElement;
+    toggle: BlockAPI;
+  }> => {
+    const { ToggleShortcuts } = await import('../../../../src/tools/toggle/toggle-shortcuts');
+    const holder = document.createElement('div');
+    const marker = document.createElement('div');
+
+    marker.setAttribute(TOGGLE_ATTR.toggleOpen, 'false');
+    holder.appendChild(marker);
+    const toggle = { id, name: TOOL_NAME, holder, call: vi.fn() } as unknown as BlockAPI;
+    const api = createMockAPI();
+
+    (api.blocks as unknown as Record<string, unknown>).getBlocksCount = vi.fn().mockReturnValue(1);
+    (api.blocks as unknown as Record<string, unknown>).getBlockByIndex = vi.fn().mockReturnValue(toggle);
+
+    const wrapper = document.createElement('div');
+    const line = document.createElement('div');
+
+    if (options.selected === true) {
+      line.setAttribute('data-blok-selected', 'true');
+    }
+    wrapper.appendChild(line);
+    document.body.appendChild(wrapper);
+
+    const shortcuts = new ToggleShortcuts(api, wrapper);
+
+    shortcuts.register();
+    live.push(shortcuts);
+
+    return { shortcuts, line, toggle };
+  };
+
+  const pressToggleAll = (target: EventTarget): KeyboardEvent => {
+    const event = new KeyboardEvent('keydown', { code: 'KeyT', key: 't', metaKey: true, altKey: true, bubbles: true, cancelable: true });
+
+    Object.defineProperty(event, 'target', { value: target });
+    document.dispatchEvent(event);
+
+    return event;
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    live.forEach((shortcuts) => shortcuts.unregister());
+    live.length = 0;
+    document.body.innerHTML = '';
+    vi.restoreAllMocks();
+  });
+
+  it('Cmd+Alt+T in the first editor opens its toggles when a second editor was made after it', async () => {
+    const first = await makeEditor('first');
+    const second = await makeEditor('second');
+
+    const event = pressToggleAll(first.line);
+
+    expect(first.toggle.call).toHaveBeenCalledWith('expand');
+    expect(second.toggle.call).not.toHaveBeenCalled();
+    expect(event.defaultPrevented).toBe(true);
+  });
+
+  it('Cmd+Alt+T with blocks selected in the first editor opens only its toggles', async () => {
+    const first = await makeEditor('first', { selected: true });
+    const second = await makeEditor('second');
+
+    pressToggleAll(document.body);
+
+    expect(first.toggle.call).toHaveBeenCalledWith('expand');
+    expect(second.toggle.call).not.toHaveBeenCalled();
+  });
+
+  it('destroying one editor leaves the other working', async () => {
+    const first = await makeEditor('first');
+    const second = await makeEditor('second');
+
+    second.shortcuts.unregister();
+    pressToggleAll(first.line);
+
+    expect(first.toggle.call).toHaveBeenCalledWith('expand');
+
+    first.shortcuts.unregister();
+    const third = await makeEditor('third');
+
+    pressToggleAll(third.line);
+    expect(third.toggle.call).toHaveBeenCalledWith('expand');
+    expect(first.toggle.call).toHaveBeenCalledTimes(1);
+  });
+});

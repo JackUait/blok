@@ -537,7 +537,8 @@ export const LEDGER: Record<CapabilityId, Coverage> = {
   'action:table/toggle-heading': fld('table.withHeadings'),
   'action:table/toggle-heading-column': fld('table.withHeadingColumn'),
 
-  // shortcut — Shortcuts.add call sites
+  // shortcut — Shortcuts.add and new Shortcut call sites
+  'shortcut:components/modules/blockManager/shortcuts.ts/<dynamic>': exempt('gesture-alias', 'Cmd+Shift+Up/Down, Cmd+D, Cmd+Shift+D and Cmd+Shift+C move, duplicate or copy blocks, the same effect as tune:duplicate and the move and clipboard ids.'),
   'shortcut:tools/toggle/toggle-shortcuts.ts/COLLAPSE_EXPAND_ALL_SHORTCUT': exempt('cut-v1', VIEW_STATE_CUT),
   'shortcut:tools/toggle/toggle-shortcuts.ts/COLLAPSE_EXPAND_CURRENT_SHORTCUT': exempt('cut-v1', VIEW_STATE_CUT),
   'shortcut:tools/toggle/toggle-shortcuts.ts/COLLAPSE_EXPAND_SCOPED_SHORTCUT': exempt('cut-v1', VIEW_STATE_CUT),

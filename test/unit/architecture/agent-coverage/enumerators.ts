@@ -205,22 +205,27 @@ export const actionUnionIds = (source: ts.SourceFile, repoPath: string): Capabil
 
 const CONSTANT_NAME = /^[A-Z][A-Z0-9_]*$/;
 
+const SHORTCUT_REGISTRY = 'src/components/utils/shortcuts.ts';
+
 export const shortcutIds = (source: ts.SourceFile, repoPath: string): Capability[] => {
   const out: Capability[] = [];
   const scope = repoPath.replace(/^src\//, '');
 
   visit(source, (node) => {
-    if (
-      !ts.isCallExpression(node) ||
-      !ts.isPropertyAccessExpression(node.expression) ||
-      node.expression.name.text !== 'add' ||
-      !ts.isIdentifier(node.expression.expression) ||
-      node.expression.expression.text !== 'Shortcuts'
-    ) {
+    // `Shortcuts.add({ name })` or a listener of its own, `new Shortcut({ name })`.
+    const registryAdd = ts.isCallExpression(node) &&
+      ts.isPropertyAccessExpression(node.expression) &&
+      node.expression.name.text === 'add' &&
+      ts.isIdentifier(node.expression.expression) &&
+      node.expression.expression.text === 'Shortcuts';
+    // The registry's own `new Shortcut` is how Shortcuts.add works; the add call sites carry the ids.
+    const ownListener = repoPath !== SHORTCUT_REGISTRY && ts.isNewExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'Shortcut';
+
+    if (!(registryAdd || ownListener)) {
       return;
     }
 
-    const options = node.arguments[0];
+    const options = node.arguments?.[0];
     const name = options !== undefined && ts.isObjectLiteralExpression(options) ? propertyNamed(options, 'name') : undefined;
     const initializer = name !== undefined && ts.isPropertyAssignment(name) ? name.initializer : undefined;
     const value = initializer !== undefined &&

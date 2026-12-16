@@ -1159,7 +1159,7 @@ describe('DragManager', () => {
       expect(marked.mock.invocationCallOrder[0]).toBeLessThan(moved.mock.invocationCallOrder[0]);
     });
 
-    it('re-opens toolbar on dropped block', () => {
+    it('re-opens the toolbar beside the block under the pointer, as Notion does', () => {
       const { dragManager, blocks, wrapper, modules } = createDragManager();
 
       document.body.appendChild(wrapper);
@@ -1207,7 +1207,7 @@ describe('DragManager', () => {
       document.dispatchEvent(createMouseEvent('mouseup'));
 
       expect(modules.Toolbar.skipNextSettingsToggle).toHaveBeenCalled();
-      expect(modules.Toolbar.moveAndOpen).toHaveBeenCalledWith(blocks[0]);
+      expect(modules.Toolbar.moveAndOpen).toHaveBeenLastCalledWith(blocks[2]);
     });
 
     it('does not move block when dropped on itself', () => {

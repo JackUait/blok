@@ -1047,6 +1047,26 @@ describe("DragManager - Component Integration", () => {
       dragManager.destroy();
     });
 
+    it("reopens the + and handle beside the block under the pointer after a drop, as Notion does", () => {
+      const { dragManager, blocks, wrapper, modules } = createDragManager();
+
+      document.body.appendChild(wrapper);
+      blocks.forEach((block) => wrapper.appendChild(block.holder));
+      (blocks[2].holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 100, 100, 50));
+
+      const dragHandle = document.createElement("div");
+
+      dragManager.setupDragHandle(dragHandle, blocks[0]);
+      dragHandle.dispatchEvent(createMouseEvent("mousedown", { clientX: 100, clientY: 20 }));
+      document.dispatchEvent(createMouseEvent("mousemove", { clientX: 110, clientY: 20 }));
+      vi.mocked(document.elementFromPoint).mockReturnValue(blocks[2].holder);
+      document.dispatchEvent(createMouseEvent("mousemove", { clientX: 50, clientY: 140 }));
+      (modules.Toolbar.moveAndOpen as Mock).mockClear();
+      document.dispatchEvent(createMouseEvent("mouseup", { clientX: 50, clientY: 140 }));
+
+      expect(modules.Toolbar.moveAndOpen).toHaveBeenLastCalledWith(blocks[2]);
+    });
+
     it("fires the moved() hook on a same-slot drop so list items can re-nest (regression)", () => {
       // Regression (commit 7baeee54): dropping a block at the slot it already
       // occupies (drop on the bottom edge of its immediate predecessor) makes

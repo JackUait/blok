@@ -1322,6 +1322,7 @@ export class DragController extends Module {
   }
 
   private onMouseUp(e: MouseEvent): void {
+    this.dropPoint = { x: e.clientX, y: e.clientY };
     const state = this.stateMachine.getState();
     const sourceBlock = this.stateMachine.getSourceBlock();
     const sourceBlocks = this.stateMachine.getSourceBlocks();
@@ -1524,6 +1525,9 @@ export class DragController extends Module {
       this.stopDropFocusWatch = (): void => undefined;
     };
   }
+
+  /** Where the pointer was let go, for the toolbar after the drop. */
+  private dropPoint: { x: number; y: number } | null = null;
 
   /** The page root's inline cursor before a drag set `grabbing`, or null when no drag set it. */
   private pageCursorBefore: string | null = null;
@@ -1789,7 +1793,25 @@ export class DragController extends Module {
     }
 
     this.dropCaret();
-    this.Blok.Toolbar.moveAndOpen(sourceBlock);
+    this.Blok.Toolbar.moveAndOpen(this.blockUnderDropPoint() ?? sourceBlock);
+  }
+
+  /**
+   * The block under the pointer where the drop happened: Notion's + and handle
+   * stay beside it, not beside the moved block.
+   */
+  private blockUnderDropPoint(): Block | undefined {
+    const point = this.dropPoint;
+
+    if (point === null) {
+      return undefined;
+    }
+
+    const holder = document.elementFromPoint(point.x, point.y)?.closest(`[${DATA_ATTR.element}]`);
+
+    return holder === null || holder === undefined
+      ? undefined
+      : this.Blok.BlockManager.blocks.find(block => block.holder === holder);
   }
 
   /**
@@ -2545,11 +2567,16 @@ export class DragController extends Module {
       this.targetDetector.setDragOriginX(null);
     }
 
+    const blockAtPointer = this.blockUnderDropPoint();
+
+    this.dropPoint = null;
+
     if (wasCancelled || skipToolbarReopen) {
       return;
     }
 
-    const blockToShow = sourceBlock ?? this.Blok.BlockManager.currentBlock;
+    const blockToShow = blockAtPointer ?? sourceBlock ?? this.Blok.BlockManager.currentBlock;
+
     if (!blockToShow) {
       return;
     }

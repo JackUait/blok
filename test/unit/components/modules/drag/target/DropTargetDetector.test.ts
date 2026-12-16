@@ -1168,7 +1168,7 @@ describe('DropTargetDetector', () => {
       document.body.removeChild(toggle.holder);
     });
 
-    it('takes onto from 10px under the block box top to 6px over its bottom, as Notion', () => {
+    it('takes onto from 9px under the block box top to 7px over its bottom, as Notion', () => {
       const toggle = createToggleTestBlock({ id: 'toggle-1', toggleOpen: false, contentIds: ['hidden'], name: 'toggle' });
       const paragraph = createToggleTestBlock({ id: 'para-1' });
       const det = new DropTargetDetector(createToggleUIAdapter(), createToggleBlockManager([toggle, paragraph]));
@@ -1182,10 +1182,12 @@ describe('DropTargetDetector', () => {
 
       const inner = toggle.holder.querySelector('[data-blok-toggle-open]') ?? toggle.holder;
 
-      expect(det.determineDropTarget(inner, 100, 14, paragraph)?.onto).toBeUndefined();
-      expect(det.determineDropTarget(inner, 100, 16, paragraph)?.onto).toBe(true);
-      expect(det.determineDropTarget(inner, 100, 28, paragraph)?.onto).toBe(true);
-      expect(det.determineDropTarget(inner, 100, 30, paragraph)?.onto).toBeUndefined();
+      // Notion's walks: onto starts 7.8-9.8px under the box top (8-10 on the
+      // containers page) and its bottom line takes the last 5.2-7.2px (6-8).
+      expect(det.determineDropTarget(inner, 100, 13.5, paragraph)?.onto).toBeUndefined();
+      expect(det.determineDropTarget(inner, 100, 14.5, paragraph)?.onto).toBe(true);
+      expect(det.determineDropTarget(inner, 100, 27.5, paragraph)?.onto).toBe(true);
+      expect(det.determineDropTarget(inner, 100, 28.5, paragraph)?.onto).toBeUndefined();
 
       document.body.removeChild(toggle.holder);
     });
@@ -1336,6 +1338,19 @@ describe('DropTargetDetector', () => {
         const { dragged, next, det } = rows();
 
         expect(det.determineDropTarget(next.holder, 300, 35, dragged)).toBeNull();
+      });
+
+      it('right after the dragged block, a quote\'s top part takes its first-child slot, never the slot that changes nothing', () => {
+        const dragged = createToggleTestBlock({ id: 'dragged' });
+        const quote = createToggleTestBlock({ id: 'q', name: 'quote' });
+        const det = new DropTargetDetector(createToggleUIAdapter(), createToggleBlockManager([dragged, quote]));
+
+        det.setSourceBlocks([dragged]);
+        vi.spyOn(dragged.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 600, 40));
+        vi.spyOn(quote.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 40, 600, 40));
+        document.body.append(dragged.holder, quote.holder);
+
+        expect(det.determineDropTarget(quote.holder, 300, 50, dragged)).toMatchObject({ block: quote, parentId: 'q' });
       });
 
       it('a dragged list row is its 30px row, not its holder: the row above still takes the pointer where they overlap', () => {
@@ -1499,8 +1514,12 @@ describe('DropTargetDetector', () => {
         expect(result?.block).toBe(one);
         expect(result?.edge).toBe('bottom');
 
-        // The card's own top padding, above the title text, is the slot above the callout.
-        expect(det.determineDropTarget(callout.holder, 300, 30, outsider)).toMatchObject({ block: callout, edge: 'top' });
+        // The card's own top padding, above the title text, is the slot above the
+        // callout (dragging another block, so that slot is not a no-op).
+        const other = createToggleTestBlock({ id: 'other' });
+
+        det.setSourceBlocks([other]);
+        expect(det.determineDropTarget(callout.holder, 300, 30, other)).toMatchObject({ block: outsider, edge: 'bottom' });
       });
 
       it('the top part of the block after a container is the container\'s own bottom slot, as Notion\'s', () => {

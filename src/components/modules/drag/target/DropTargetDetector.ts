@@ -584,8 +584,10 @@ export class DropTargetDetector {
 
     // First block top half, or any block bottom half. Right after the dragged
     // blocks the slot changes nothing: Notion offers the block's own bottom instead.
+    // On a quote or callout that slot is its first-child slot; an empty toggle
+    // keeps the line above it (USER empty-toggle rule).
     const afterDragged = targetIndex > 0 && previousBlock !== null && previousBlock !== undefined
-      && this.sourceBlocks.includes(previousBlock) && !takesDropAsFirstChild(targetBlock);
+      && this.sourceBlocks.includes(previousBlock) && !isToggleBlock(targetBlock);
     const edge: 'top' | 'bottom' = isTopHalf && !afterDragged ? 'top' : 'bottom';
     const targetDepth = this.calculateTargetDepth(targetBlock, edge, sourceBlock, clientX);
 

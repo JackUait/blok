@@ -4312,6 +4312,40 @@ describe("DragManager - Component Integration", () => {
 
       expect(modules.BlockSelection.selectBlock).toHaveBeenCalledWith(source);
     });
+
+    it("leaves a dragged parent selected with its children, which its plate covers (USER)", () => {
+      const parent = createBlockStub({ id: "parent", name: "toggle", contentIds: ["kid"] });
+      const kid = createBlockStub({ id: "kid", parentId: "parent" });
+      const tail = createBlockStub({ id: "tail" });
+      const all = [parent, kid, tail];
+      const { dragManager, modules, wrapper } = createDragManager({
+        BlockManager: {
+          blocks: all,
+          getBlockIndex: vi.fn((block: Block) => all.indexOf(block)),
+          getBlockByIndex: vi.fn((index: number) => all[index]),
+          getBlockById: vi.fn((id: string) => all.find((b) => b.id === id)),
+          move: vi.fn(),
+          insert: vi.fn(),
+          setBlockParent: vi.fn(),
+          setBlockIndent: vi.fn(),
+          transactForTool: vi.fn((callback: () => void) => callback()),
+        } as unknown as BlokModules["BlockManager"],
+      });
+
+      document.body.appendChild(wrapper);
+      all.forEach((block) => wrapper.appendChild(block.holder));
+
+      const dragHandle = document.createElement("div");
+
+      dragManager.setupDragHandle(dragHandle, parent);
+      dragHandle.dispatchEvent(createMouseEvent("mousedown", { clientX: 100, clientY: 100 }));
+      vi.mocked(document.elementFromPoint).mockReturnValue(null);
+      document.dispatchEvent(createMouseEvent("mousemove", { clientX: 110, clientY: 100 }));
+      document.dispatchEvent(createMouseEvent("mouseup"));
+
+      expect(modules.BlockSelection.selectBlock).toHaveBeenCalledWith(parent);
+      expect(modules.BlockSelection.selectBlock).toHaveBeenCalledWith(kid);
+    });
   });
 
   // Notion U117: the dragged block stays block-selected after a column drop, and undo selects it again.

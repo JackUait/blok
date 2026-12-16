@@ -1414,11 +1414,12 @@ export class DragController extends Module {
 
     if (!targetBlock || !targetEdge) {
       this.cleanup();
-      // A drop that moves nothing still leaves the dragged block selected, as in Notion.
-      // A single drag cleared the selection at its start; a multi drag kept it.
-      if (!sourceBlock.selected) {
-        this.Blok.BlockSelection.selectBlock(sourceBlock);
-      }
+      // A drop that moves nothing still leaves the dragged blocks selected, as in Notion,
+      // a parent with the children its plate covers (USER). A single drag cleared the
+      // selection at its start; a multi drag kept it.
+      sourceBlocks
+        .filter(block => !block.selected)
+        .forEach(block => this.Blok.BlockSelection.selectBlock(block));
       this.dropCaret();
 
       return;

@@ -26,9 +26,13 @@ export const DRAG_CONFIG = {
   sideReach: 200,
   /** Notion's "above the first block" zone reaches this far above it. */
   aboveFirstReach: 125,
-  /** Notion's onto zone starts this far under the block box's top and ends this far over its bottom. */
-  ontoTopBand: 10,
-  ontoBottomBand: 6,
+  /**
+   * Notion's onto zone starts this far under the block box's top and ends this
+   * far over its bottom. Its walks put the edges 7.8-9.8 and 5.2-7.2px in on the
+   * core page, 8-10 and 6-8 on the containers page.
+   */
+  ontoTopBand: 9,
+  ontoBottomBand: 7,
   /** Notion: a block taller than this keeps its bottom line for the edge band only. */
   tallBlock: 50,
   tallBlockEdgeBand: 25,

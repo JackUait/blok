@@ -164,7 +164,6 @@ export class DragController extends Module {
     press.timer = setTimeout(() => {
       press.timer = null;
       press.armed = true;
-      window.getSelection()?.removeAllRanges();
       this.startDragTracking(new MouseEvent('mousedown', { clientX: press.x, clientY: press.y }), block);
       // Notion's ghost is fainter on a phone.
       this.preview.getElement()?.style.setProperty('opacity', String(TOUCH_GHOST_OPACITY));
@@ -189,7 +188,9 @@ export class DragController extends Module {
       return;
     }
 
+    // A held touch that does not move keeps the platform's text selection.
     e.preventDefault();
+    window.getSelection()?.removeAllRanges();
     this.boundHandlers?.onMouseMove(new MouseEvent('mousemove', { clientX: point.clientX, clientY: point.clientY }));
   };
 

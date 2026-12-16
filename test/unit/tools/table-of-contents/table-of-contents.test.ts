@@ -203,29 +203,11 @@ describe('TableOfContentsTool', () => {
     expect(scrollToBlock).toHaveBeenCalledWith('заголовок 1', { select: false });
   });
 
-  it('takes keyboard focus to the current entry when Enter is pressed on the selected block', () => {
+  it('leaves Enter to the editor, which adds a line after the contents (RULES K6)', () => {
     const { tool, root } = setup([ heading('a', 1, 'A'), heading('b', 1, 'B') ]);
-
-    links(root)[1].setAttribute('aria-current', 'location');
-
-    expect(tool.onNavigationEnter()).toBe(true);
-    expect(links(root)[1]).toHaveFocus();
-  });
-
-  it('takes keyboard focus to the first entry when no section is current', () => {
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ top: 5000 } as DOMRect);
-    const { tool, root } = setup([ heading('a', 1, 'A'), heading('b', 1, 'B') ]);
-
-    expect(root.querySelector('[aria-current]')).toBeNull();
-
-    expect(tool.onNavigationEnter()).toBe(true);
-    expect(links(root)[0]).toHaveFocus();
-  });
-
-  it('leaves Enter to the editor when there is nothing to focus', () => {
-    const { tool } = setup([]);
 
     expect(tool.onNavigationEnter()).toBe(false);
+    expect(links(root).some((link) => link === document.activeElement)).toBe(false);
   });
 
   it('keeps list semantics even when the list is unstyled', () => {

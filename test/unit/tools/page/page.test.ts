@@ -441,7 +441,7 @@ describe('Page tool', () => {
     });
   });
 
-  describe('onNavigationEnter (Enter in navigation mode)', () => {
+  describe('onNavigationActivate (Cmd+Enter on the selected block)', () => {
     const enter = (init: KeyboardEventInit = {}): KeyboardEvent =>
       new KeyboardEvent('keydown', { key: 'Enter', ...init });
 
@@ -452,7 +452,7 @@ describe('Page tool', () => {
       await renderResolved(tool);
       const event = enter({ metaKey: true });
 
-      expect(tool.onNavigationEnter(event)).toBe(true);
+      expect(tool.onNavigationActivate(event)).toBe(true);
       expect(open).toHaveBeenCalledTimes(1);
       expect(open).toHaveBeenCalledWith('p1', { event });
     });
@@ -463,7 +463,7 @@ describe('Page tool', () => {
 
       await renderResolved(tool);
 
-      expect(tool.onNavigationEnter(enter())).toBe(true);
+      expect(tool.onNavigationActivate(enter())).toBe(true);
       expect(open).toHaveBeenCalledTimes(1);
     });
 
@@ -473,7 +473,7 @@ describe('Page tool', () => {
 
       await renderResolved(tool);
 
-      expect(tool.onNavigationEnter(enter())).toBe(true);
+      expect(tool.onNavigationActivate(enter())).toBe(true);
       expect(open).toHaveBeenCalledTimes(1);
     });
 
@@ -488,14 +488,14 @@ describe('Page tool', () => {
         event.preventDefault();
       });
 
-      expect(tool.onNavigationEnter(enter())).toBe(true);
+      expect(tool.onNavigationActivate(enter())).toBe(true);
       expect(clicks).toHaveLength(1);
     });
 
     it.each([
-      ['meta', { metaKey: true }],
-      ['ctrl', { ctrlKey: true }],
-    ])('opens a new tab on %s+Enter when the host gives no open()', async (_name, init) => {
+      ['meta', { metaKey: true, shiftKey: true }],
+      ['ctrl', { ctrlKey: true, shiftKey: true }],
+    ])('opens a new tab on %s+Shift+Enter when the host gives no open()', async (_name, init) => {
       const opened = vi.spyOn(window, 'open').mockReturnValue(null);
       const tool = new PageTool(createOptions({ config: { resolve: () => ({}), href: (id) => `/p/${id}` } }));
       const root = await renderResolved(tool);
@@ -503,8 +503,8 @@ describe('Page tool', () => {
 
       anchorOf(root).addEventListener('click', clicks);
 
-      expect(tool.onNavigationEnter(enter(init))).toBe(true);
-      expect(opened).toHaveBeenCalledWith('/p/p1', '_blank', 'noopener');
+      expect(tool.onNavigationActivate(enter(init))).toBe(true);
+      expect(opened).toHaveBeenCalledWith('http://localhost:3000/p/p1', '_blank', 'noopener,noreferrer');
       expect(clicks).not.toHaveBeenCalled();
     });
 
@@ -513,7 +513,7 @@ describe('Page tool', () => {
 
       await renderResolved(tool);
 
-      expect(tool.onNavigationEnter(enter())).toBe(false);
+      expect(tool.onNavigationActivate(enter())).toBe(false);
     });
 
     it.each([
@@ -527,7 +527,7 @@ describe('Page tool', () => {
 
       await renderResolved(tool);
 
-      expect(tool.onNavigationEnter(enter())).toBe(_name === 'no-access');
+      expect(tool.onNavigationActivate(enter())).toBe(_name === 'no-access');
       expect(open).not.toHaveBeenCalled();
       tool.removed();
     });

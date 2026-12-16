@@ -303,7 +303,7 @@ describe('Page tool actions', () => {
       const open = vi.fn();
       const { tool } = await mount({ ...allHooks(), open });
 
-      expect(tool.onNavigationEnter(new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, ...init }))).toBe(true);
+      expect(tool.onNavigationActivate(new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, ...init }))).toBe(true);
       expect(opened).toHaveBeenCalledWith('https://workspace.test/pages/p1', '_blank', 'noopener,noreferrer');
       expect(open).not.toHaveBeenCalled();
     });

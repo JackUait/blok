@@ -128,7 +128,7 @@ describe('Page access denial', () => {
     document.body.prepend(trigger);
     trigger.focus();
 
-    const consumed = tools[0]?.onNavigationEnter(new KeyboardEvent('keydown', { key: 'Enter' }));
+    const consumed = tools[0]?.onNavigationActivate(new KeyboardEvent('keydown', { key: 'Enter' }));
 
     expect(consumed).toBe(true);
     expect(dialogOf()).not.toBeNull();
@@ -198,7 +198,7 @@ describe('Page access denial', () => {
     for (const [tool, root] of [[missing, missingRoot], [unresolved, unresolvedRoot]] as const) {
       expect(linkOf(root).hasAttribute('href')).toBe(false);
       linkOf(root).click();
-      expect(tool.onNavigationEnter(new KeyboardEvent('keydown', { key: 'Enter' }))).toBe(false);
+      expect(tool.onNavigationActivate(new KeyboardEvent('keydown', { key: 'Enter' }))).toBe(false);
     }
 
     expect(dialogOf()).toBeNull();

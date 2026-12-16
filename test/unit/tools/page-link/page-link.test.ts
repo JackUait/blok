@@ -76,7 +76,7 @@ describe('PageLink', () => {
 
     const event = new KeyboardEvent('keydown', { key: 'Enter' });
 
-    expect(link.onNavigationEnter(event)).toBe(true);
+    expect(link.onNavigationActivate(event)).toBe(true);
     expect(open).toHaveBeenCalledWith('p1', { event });
   });
 
@@ -144,7 +144,7 @@ describe('PageLink', () => {
     expect(root.textContent).not.toContain('X');
     expect(root.querySelector('a')?.hasAttribute('href')).toBe(false);
     expect(href).not.toHaveBeenCalled();
-    expect(link.onNavigationEnter(new KeyboardEvent('keydown', { key: 'Enter' }))).toBe(false);
+    expect(link.onNavigationActivate(new KeyboardEvent('keydown', { key: 'Enter' }))).toBe(false);
     expect(open).not.toHaveBeenCalled();
   });
 

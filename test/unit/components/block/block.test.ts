@@ -1535,6 +1535,45 @@ describe('Block', () => {
     });
   });
 
+  describe('onNavigationActivate', () => {
+    const cmdEnter = (): KeyboardEvent => new KeyboardEvent('keydown', { key: 'Enter', metaKey: true });
+    const tool = (block: unknown): Record<string, unknown> => (block as { toolInstance: Record<string, unknown> }).toolInstance;
+
+    it('asks the tool\'s own Cmd+Enter hook', () => {
+      const { block } = createBlock();
+      const onNavigationActivate = vi.fn(() => true);
+      const onNavigationEnter = vi.fn(() => true);
+      const event = cmdEnter();
+
+      Object.assign(tool(block), { onNavigationActivate, onNavigationEnter });
+
+      expect(block.onNavigationActivate(event)).toBe(true);
+      expect(onNavigationActivate).toHaveBeenCalledWith(event);
+      expect(onNavigationEnter).not.toHaveBeenCalled();
+    });
+
+    it('gives an older tool without it its Enter hook, which Cmd+Enter reached before', () => {
+      const { block } = createBlock();
+      const onNavigationEnter = vi.fn(() => true);
+      const event = cmdEnter();
+
+      Object.assign(tool(block), { onNavigationEnter });
+
+      expect(block.onNavigationActivate(event)).toBe(true);
+      expect(onNavigationEnter).toHaveBeenCalledWith(event);
+    });
+
+    it('does not fall back when the tool\'s own hook declines', () => {
+      const { block } = createBlock();
+      const onNavigationEnter = vi.fn(() => true);
+
+      Object.assign(tool(block), { onNavigationActivate: vi.fn(() => false), onNavigationEnter });
+
+      expect(block.onNavigationActivate(cmdEnter())).toBe(false);
+      expect(onNavigationEnter).not.toHaveBeenCalled();
+    });
+  });
+
   describe('edit metadata', () => {
     it('should initialize lastEditedAt and lastEditedBy from constructor options', () => {
       const { block } = createBlock({

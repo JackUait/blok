@@ -53,6 +53,6 @@ export function embedMinWidthPx(service: string, type: EmbedServiceType | undefi
 const GENERIC_MIN_HEIGHT_PX = 100;
 
 /** The smallest height a bottom-handle drag may give this embed. */
-export function embedMinHeightPx(service: string): number {
-  return service === '' ? GENERIC_MIN_HEIGHT_PX : MIN_HEIGHT_PX;
+export function embedMinHeightPx(service: string | undefined): number {
+  return (service ?? '') === '' ? GENERIC_MIN_HEIGHT_PX : MIN_HEIGHT_PX;
 }

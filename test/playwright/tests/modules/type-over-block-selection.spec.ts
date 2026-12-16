@@ -64,19 +64,20 @@ test.describe('modules/type-over-block-selection', () => {
   test.beforeAll(() => ensureBlokBundleBuilt());
   test.beforeEach(async ({ page }) => { await gotoTestPage(page); });
 
-  test('typing over a cross-block selection replaces every selected block with one block holding the char', async ({ page }) => {
+  // RULES K2 (Notion, measured on 29 kinds): a letter on a block selection does nothing.
+  test('typing over a cross-block selection changes nothing and keeps every block selected', async ({ page }) => {
     await createBlok(page, ['Hello world', 'Second block', 'Foobar tail']);
 
     await selectBlockRange(page, 0, 2);
-    // Every block is part of the selection.
     await expect(page.locator('[data-blok-selected="true"]')).toHaveCount(3);
 
     await page.keyboard.type('X');
 
-    await expect.poll(() => dumpTexts(page)).toEqual(['X']);
+    await expect.poll(() => dumpTexts(page)).toEqual(['Hello world', 'Second block', 'Foobar tail']);
+    await expect(page.locator('[data-blok-selected="true"]')).toHaveCount(3);
   });
 
-  test('typing over a subset selection deletes those blocks and drops the char into a fresh block at their position', async ({ page }) => {
+  test('typing over a subset selection changes nothing and keeps the subset selected', async ({ page }) => {
     await createBlok(page, ['One', 'Two', 'Three', 'Four']);
 
     await selectBlockRange(page, 0, 2);
@@ -84,6 +85,7 @@ test.describe('modules/type-over-block-selection', () => {
 
     await page.keyboard.type('Z');
 
-    await expect.poll(() => dumpTexts(page)).toEqual(['Z', 'Four']);
+    await expect.poll(() => dumpTexts(page)).toEqual(['One', 'Two', 'Three', 'Four']);
+    await expect(page.locator('[data-blok-selected="true"]')).toHaveCount(3);
   });
 });

@@ -170,7 +170,7 @@ test.describe('Table of contents block', () => {
     await expect(page.getByRole('heading', { name: 'Setup' })).toHaveCount(1);
   });
 
-  test('a keyboard user reaches the entries from the block above', async ({ page }) => {
+  test('Enter on the selected contents adds an empty line after it, with the caret (RULES K6)', async ({ page }) => {
     await createBlok(page, {
       blocks: [
         { id: 'p0', type: 'paragraph', data: { text: 'Start here' } },
@@ -182,9 +182,15 @@ test.describe('Table of contents block', () => {
     await page.getByText('Start here').click();
     await page.keyboard.press('Escape');
     await page.keyboard.press('ArrowDown');
+    await expect(page.locator('[data-blok-id="toc"]')).toHaveAttribute('data-blok-selected', 'true');
     await page.keyboard.press('Enter');
 
-    await expect(entries(page).first()).toBeFocused();
+    // p0, the contents, then the new line.
+    const line = page.locator('[data-blok-id]').nth(2).locator('[contenteditable="true"]');
+
+    await expect(line).toBeFocused();
+    await expect(line).toHaveText('');
+    await expect(entries(page).first()).not.toBeFocused();
   });
 
   test('keeps the text being read in place when an entry leaves while the list\'s tail is on screen', async ({ page }) => {

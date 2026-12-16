@@ -211,7 +211,8 @@ test.describe('undo audit: the selection undo and redo restore', () => {
     expect(await selectedBlocks(page)).toEqual(['b2']);
   });
 
-  test('a key typed over an undo-restored block selection replaces it once, and one undo brings the block back', async ({ page }) => {
+  // RULES K2: a letter on a block selection does nothing.
+  test('a key typed over an undo-restored block selection changes nothing and keeps it selected', async ({ page }) => {
     await createBlok(page, ABC);
     await clickEnd(page, editable(page, 'b2'));
     await press(page, 'Escape');
@@ -221,15 +222,9 @@ test.describe('undo audit: the selection undo and redo restore', () => {
     expect(await selectedBlocks(page)).toEqual(['b2']);
 
     await press(page, 'x');
-    const typed = await savedTexts(page);
 
-    expect(typed.filter((row) => row.includes('x'))).toHaveLength(1);
-    expect(typed).not.toContain('b2=Beta');
-    expect(typed.join('|').match(/x/g)).toHaveLength(1);
-    await wait(page, STEP_GAP_MS);
-
-    await press(page, UNDO);
     expect(await savedTexts(page)).toEqual(['b1=Alpha', 'b2=Beta', 'b3=Gamma']);
+    expect(await selectedBlocks(page)).toEqual(['b2']);
   });
 
   test('U079: undo and redo past a code-block shortcut keep a caret in the block', async ({ page }) => {

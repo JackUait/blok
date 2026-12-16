@@ -319,7 +319,8 @@ test.describe('navigation mode', () => {
       await expect(page.locator(NAVIGATION_FOCUSED_SELECTOR)).toHaveCount(0);
     });
 
-    test('should exit navigation mode and start editing when typing a printable character', async ({ page }) => {
+    // RULES K2: a letter on a selected block does nothing; Enter is the way into its text.
+    test('should stay in navigation mode and change nothing when typing a printable character', async ({ page }) => {
       await createBlokWithBlocks(page, [
         { type: 'paragraph', data: { text: 'First block' } },
         { type: 'paragraph', data: { text: 'Second block' } },
@@ -335,12 +336,12 @@ test.describe('navigation mode', () => {
 
       await page.keyboard.type('X');
 
-      await expect(page.locator(NAVIGATION_FOCUSED_SELECTOR)).toHaveCount(0);
+      await expect(getBlockByIndex(page, 1)).toHaveAttribute('data-blok-navigation-focused', 'true');
 
       const { blocks } = await saveBlok(page);
       const secondBlockText = (blocks[1].data as { text: string }).text;
 
-      expect(secondBlockText).toContain('X');
+      expect(secondBlockText).not.toContain('X');
     });
 
     test('should place caret at end of block when exiting with Enter', async ({ page }) => {

@@ -183,7 +183,7 @@ test.describe('block menu actions leave a block selection (D3)', () => {
     await expect(page.locator(`[data-blok-id="${selected}"]`)).toHaveAttribute('data-blok-component', 'header');
   });
 
-  for (const key of ['Backspace', 'Delete', 'x'] as const) {
+  for (const key of ['Backspace', 'Delete'] as const) {
     test(`${key} after Turn into acts on the selection as one undo step`, async ({ page }) => {
       await createBlok(page, BASE);
       await editable(page, 'p1').click();
@@ -193,11 +193,8 @@ test.describe('block menu actions leave a block selection (D3)', () => {
       await gap(page);
 
       await page.keyboard.press(key);
-      const afterKey = key === 'x'
-        ? ['paragraph:before', 'paragraph:x', 'paragraph:Beta', 'paragraph:after']
-        : ['paragraph:before', 'paragraph:Beta', 'paragraph:after'];
 
-      await expect.poll(() => saved(page)).toEqual(afterKey);
+      await expect.poll(() => saved(page)).toEqual(['paragraph:before', 'paragraph:Beta', 'paragraph:after']);
       await gap(page);
 
       await page.keyboard.press(UNDO);
@@ -208,6 +205,24 @@ test.describe('block menu actions leave a block selection (D3)', () => {
       await expect.poll(() => saved(page)).toEqual(['paragraph:before', 'paragraph:Alpha', 'paragraph:Beta', 'paragraph:after']);
     });
   }
+
+  // RULES K2: a letter on a selection does nothing, so it adds no undo step.
+  test('x after Turn into does nothing; one undo reverts the Turn into', async ({ page }) => {
+    await createBlok(page, BASE);
+    await editable(page, 'p1').click();
+    await gap(page);
+    await convert(page, 'p1', 'Heading 1');
+    await expect.poll(() => selectedIds(page)).toHaveLength(1);
+    await gap(page);
+
+    await page.keyboard.press('x');
+    await expect.poll(() => saved(page)).toEqual(['paragraph:before', 'header:Alpha', 'paragraph:Beta', 'paragraph:after']);
+    await expect.poll(() => selectedIds(page)).toHaveLength(1);
+    await gap(page);
+
+    await page.keyboard.press(UNDO);
+    await expect.poll(() => saved(page)).toEqual(['paragraph:before', 'paragraph:Alpha', 'paragraph:Beta', 'paragraph:after']);
+  });
 
   test('ArrowDown moves the selection left by Turn into to the next block', async ({ page }) => {
     await createBlok(page, BASE);
@@ -541,8 +556,8 @@ test.describe('undo and redo after a block menu action (FR1, FR2 with D3)', () =
     expect(await hasCaret(page)).toBe(false);
   });
 
-  // The restored selection is in navigation mode, as after Escape, so the key types at the block's end.
-  test('U104: a key typed over the restored selection is one step that undo fully restores', async ({ page }) => {
+  // RULES K2: a letter on the restored selection does nothing and keeps it.
+  test('U104: a key typed over the restored selection changes nothing', async ({ page }) => {
     await createBlok(page, BASE);
     await editable(page, 'p2').click();
     await gap(page);
@@ -555,12 +570,11 @@ test.describe('undo and redo after a block menu action (FR1, FR2 with D3)', () =
     await gap(page);
 
     await page.keyboard.press('x');
-    await expect.poll(async () => (await saved(page)).join('|').match(/x/g)?.length ?? 0).toBe(1);
     await gap(page);
 
-    await page.keyboard.press(UNDO);
     await expect.poll(() => saved(page)).toEqual(['paragraph:before', 'paragraph:Alpha', 'paragraph:Beta', 'paragraph:after']);
     expect(await ids(page)).toEqual(['p-before', 'p1', 'p2', 'p-after']);
+    expect(await selectedIds(page)).toEqual(['p2']);
   });
 
   test('U084: undo and redo of Turn into keep the block selected, with no caret', async ({ page }) => {
@@ -630,7 +644,7 @@ test.describe('undo and redo after a block menu action (FR1, FR2 with D3)', () =
     expect(await hasCaret(page)).toBe(false);
   });
 
-  test('keys typed fast over a menu-made selection land in order, and undo restores the block', async ({ page }) => {
+  test('keys typed fast over a menu-made selection change nothing, and one undo reverts the Turn into', async ({ page }) => {
     await createBlok(page, BASE);
     await editable(page, 'p1').click();
     await gap(page);
@@ -639,15 +653,12 @@ test.describe('undo and redo after a block menu action (FR1, FR2 with D3)', () =
     await gap(page);
 
     await page.keyboard.type('xyz');
-    await expect.poll(() => saved(page)).toEqual(['paragraph:before', 'paragraph:xyz', 'paragraph:Beta', 'paragraph:after']);
     await gap(page);
-
-    // "x" replaces the selection; "yz" is typing after it, a step of its own.
-    await page.keyboard.press(UNDO);
-    await expect.poll(() => saved(page)).toEqual(['paragraph:before', 'paragraph:x', 'paragraph:Beta', 'paragraph:after']);
-    await gap(page, 300);
-
-    await page.keyboard.press(UNDO);
     await expect.poll(() => saved(page)).toEqual(['paragraph:before', 'header:Alpha', 'paragraph:Beta', 'paragraph:after']);
+    await expect.poll(() => selectedIds(page)).toEqual(['p1']);
+
+    // RULES K2: the letters added no step, so one undo reverts the Turn into.
+    await page.keyboard.press(UNDO);
+    await expect.poll(() => saved(page)).toEqual(['paragraph:before', 'paragraph:Alpha', 'paragraph:Beta', 'paragraph:after']);
   });
 });

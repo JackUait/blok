@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from '../helpers/shared-page';
-import { expectExactUndoE2E, mountExact, pause } from '../helpers/undo-exactness';
+import { expectExactUndoE2E, mountExact, pause, snapshotExact } from '../helpers/undo-exactness';
 
 type Block = Record<string, unknown>;
 
@@ -49,19 +49,24 @@ test.describe('core structural writes undo exactly (part 2, e2e)', () => {
     ['callout', [callout('box', ['c1', 'c2', 'c3']), P('c1', 'First', 'box'), P('c2', 'Second', 'box'), P('c3', 'Third', 'box'), P('out', 'out')], 'c1', 'c2'],
   ];
 
+  // RULES K2: a letter on a block selection does nothing.
   for (const [name, blocks, from, to] of typeOver) {
-    test(`CORE-35 typing over a block selection: ${name}`, async ({ page }) => {
+    test(`CORE-35 typing over a block selection changes nothing: ${name}`, async ({ page }) => {
       await mount(page, blocks);
-      const { after } = await expectExactUndoE2E(page, async () => {
-        await caretIn(page, from, 'end');
-        await page.keyboard.down('Shift');
-        await page.keyboard.press('ArrowDown');
-        await page.keyboard.up('Shift');
-        await expect.poll(() => page.locator('[data-blok-selected="true"]').count()).toBe(2);
-        await page.keyboard.type('Z');
-      });
+      await caretIn(page, from, 'end');
+      await page.keyboard.down('Shift');
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.up('Shift');
+      await expect.poll(() => page.locator('[data-blok-selected="true"]').count()).toBe(2);
+      const before = await snapshotExact(page);
 
-      expect(JSON.stringify(after.saved)).not.toContain(`"id":"${to}"`);
+      await page.keyboard.type('Z');
+      await pause(page);
+      const after = await snapshotExact(page);
+
+      expect(after.saved).toEqual(before.saved);
+      expect(JSON.stringify(after.saved)).toContain(`"id":"${to}"`);
+      expect(await page.locator('[data-blok-selected="true"]').count()).toBe(2);
     });
   }
 

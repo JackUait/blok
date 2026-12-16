@@ -56,39 +56,25 @@ test.describe('sweep G1: paste and typing over a selection', () => {
     await gotoTestPage(page);
   });
 
-  /** Id of the one line in `scope` whose own text is exactly `x`. */
-  const typedLine = (page: Page, scope: string): Promise<string[]> => page.evaluate(root => Array.from(
-    document.querySelectorAll(`[data-blok-id="${root}"] [data-blok-id]`)
-  ).filter(holder => {
-    const own = Array.from(holder.querySelectorAll('[contenteditable="true"]')).find(element => element.closest('[data-blok-id]') === holder);
-
-    return own?.textContent === 'x';
-  }).map(holder => holder.getAttribute('data-blok-id') ?? ''), scope);
-
   /**
-   * Selects `from` and the line after it with Shift+ArrowDown and types a letter.
-   * The letter must land in `from` itself: that is the in-place replace path.
+   * Selects `from` and the line after it with Shift+ArrowDown and types a
+   * letter. Returns every line's text before and after the letter.
    */
-  const typeOver = async (page: Page, from: string, next: string, scope: string): Promise<void> => {
+  const typeOver = async (page: Page, from: string, next: string): Promise<{ before: Record<string, string>; after: Record<string, string> }> => {
     await page.locator(`[data-blok-id="${from}"] [contenteditable="true"]`).first().click();
     await page.keyboard.press('End');
     await page.keyboard.press('Shift+ArrowDown');
     await expect(page.locator(`[data-blok-id="${from}"]`)).toHaveAttribute('data-blok-selected', 'true');
     await expect(page.locator(`[data-blok-id="${next}"]`)).toHaveAttribute('data-blok-selected', 'true');
+    const before = await texts(page);
 
     await page.keyboard.type('x');
-    await expect.poll(() => typedLine(page, scope)).toEqual([from]);
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+
+    return { before, after: await texts(page) };
   };
 
-  /** Redo after the undo: the letter line is back alone, visible. */
-  const expectRedone = async (page: Page, from: string, next: string, scope: string): Promise<void> => {
-    await page.keyboard.press('ControlOrMeta+Shift+z');
-    await expect.poll(() => typedLine(page, scope)).toEqual([from]);
-    await expect(page.locator(`[data-blok-id="${next}"]`)).toHaveCount(0);
-    await expect(page.locator(`[data-blok-id="${from}"]`)).toBeVisible();
-  };
-
-  test('G1-20: typing over a callout\'s selected lines, then one undo brings both lines back with their text, and redo is exact', async ({ page }) => {
+  test('G1-20: typing over a callout\'s selected lines changes nothing (RULES K2)', async ({ page }) => {
     await createBlok(page, [
       { id: 'g1-co', type: 'callout', data: {}, content: ['g1-a', 'g1-b'] },
       p('g1-a', 'alpha', 'g1-co'),
@@ -96,18 +82,15 @@ test.describe('sweep G1: paste and typing over a selection', () => {
       p('g1-z', 'zed'),
     ]);
 
-    await typeOver(page, 'g1-a', 'g1-b', 'g1-co');
-    await page.keyboard.press('ControlOrMeta+z');
+    const { before, after } = await typeOver(page, 'g1-a', 'g1-b');
 
-    await expect.poll(async () => {
-      const after = await texts(page);
-
-      return [after['g1-a'], after['g1-b']];
-    }).toEqual(['alpha', 'beta']);
-    await expectRedone(page, 'g1-a', 'g1-b', 'g1-co');
+    // RULES K2: both lines keep their text and stay selected.
+    expect(after).toEqual(before);
+    await expect(page.locator('[data-blok-id="g1-a"]')).toHaveAttribute('data-blok-selected', 'true');
+    await expect(page.locator('[data-blok-id="g1-b"]')).toHaveAttribute('data-blok-selected', 'true');
   });
 
-  test('G1-21: typing over lines in the active tab, then one undo brings both lines back with their text', async ({ page }) => {
+  test('G1-21: typing over lines in the active tab changes nothing (RULES K2)', async ({ page }) => {
     await createBlok(page, [
       { id: 'g1-tb', type: 'tabs', data: {}, content: ['g1-t1', 'g1-t2'] },
       { id: 'g1-t1', type: 'tab', data: { title: 'Alpha' }, parent: 'g1-tb', content: ['g1-a', 'g1-b'] },
@@ -118,19 +101,15 @@ test.describe('sweep G1: paste and typing over a selection', () => {
       p('g1-z', 'zed'),
     ]);
 
-    await typeOver(page, 'g1-a', 'g1-b', 'g1-t1');
-    await page.keyboard.press('ControlOrMeta+z');
+    const { before, after } = await typeOver(page, 'g1-a', 'g1-b');
 
-    await expect.poll(async () => {
-      const after = await texts(page);
-
-      return [after['g1-a'], after['g1-b'], after['g1-s']];
-    }).toEqual(['alpha', 'beta', 'secret']);
-    await expect(page.locator('[data-blok-id="g1-a"]')).toBeVisible();
-    await expectRedone(page, 'g1-a', 'g1-b', 'g1-t1');
+    // RULES K2: both lines keep their text and stay selected.
+    expect(after).toEqual(before);
+    await expect(page.locator('[data-blok-id="g1-a"]')).toHaveAttribute('data-blok-selected', 'true');
+    await expect(page.locator('[data-blok-id="g1-b"]')).toHaveAttribute('data-blok-selected', 'true');
   });
 
-  test('G1-23: typing over lines in an open row page, then one undo brings both lines back with their text', async ({ page }) => {
+  test('G1-23: typing over lines in an open row page changes nothing (RULES K2)', async ({ page }) => {
     await createBlok(page, [
       {
         id: 'g1-db',
@@ -152,16 +131,12 @@ test.describe('sweep G1: paste and typing over a selection', () => {
     await expect(page.locator('[data-blok-id="g1-b1"] [contenteditable="true"]').first()).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
 
-    await typeOver(page, 'g1-b1', 'g1-b2', 'g1-r1');
-    await page.keyboard.press('ControlOrMeta+z');
+    const { before, after } = await typeOver(page, 'g1-b1', 'g1-b2');
 
-    await expect.poll(async () => {
-      const after = await texts(page);
-
-      return [after['g1-b1'], after['g1-b2']];
-    }).toEqual(['row body', 'row body two']);
-    await expect(page.locator('[data-blok-id="g1-b1"]')).toBeVisible();
-    await expectRedone(page, 'g1-b1', 'g1-b2', 'g1-r1');
+    // RULES K2: both lines keep their text and stay selected.
+    expect(after).toEqual(before);
+    await expect(page.locator('[data-blok-id="g1-b1"]')).toHaveAttribute('data-blok-selected', 'true');
+    await expect(page.locator('[data-blok-id="g1-b2"]')).toHaveAttribute('data-blok-selected', 'true');
   });
 
   /** Puts the caret in `code` through the API, pastes `pasted` with real keys, types `y`. */
@@ -204,7 +179,7 @@ test.describe('sweep G1: paste and typing over a selection', () => {
       .toEqual(expect.objectContaining({ editedWhileHidden: false }));
   });
 
-  test('G1-22: typing over a table cell\'s block (Cmd+A twice), then one undo brings its text back, and redo is exact', async ({ page }) => {
+  test('G1-22: typing over a table cell\'s block (Cmd+A twice) changes nothing (RULES K2)', async ({ page }) => {
     await createBlok(page, [
       p('g1-top', 'top'),
       {
@@ -224,18 +199,13 @@ test.describe('sweep G1: paste and typing over a selection', () => {
     await expect(page.locator('[data-blok-id="g1-x1"]')).toHaveAttribute('data-blok-selected', 'true');
 
     await page.keyboard.type('x');
-    await expect.poll(() => typedLine(page, 'g1-tbl')).toEqual(['g1-x1']);
 
-    await page.keyboard.press('ControlOrMeta+z');
     await expect.poll(async () => {
       const after = await texts(page);
 
       return [after['g1-x1'], after['g1-x2']];
     }).toEqual(['A', 'B']);
-
-    await page.keyboard.press('ControlOrMeta+Shift+z');
-    await expect.poll(() => typedLine(page, 'g1-tbl')).toEqual(['g1-x1']);
-    expect((await texts(page))['g1-x2']).toBe('B');
+    await expect(page.locator('[data-blok-id="g1-x1"]')).toHaveAttribute('data-blok-selected', 'true');
   });
 
   test('G1-09: pasting two lines at the end of a paragraph with nested lines keeps the document saveable', async ({ page }) => {

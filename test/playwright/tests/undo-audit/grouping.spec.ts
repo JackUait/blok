@@ -179,9 +179,8 @@ test.describe('undo audit: grouping and boundaries', () => {
     expect(await page.evaluate(async () => (await window.blokInstance?.save())?.blocks.map((b) => [b.type, b.data.text]))).toEqual([['paragraph', [{ text: '>\u00a0' }]]]);
   });
 
-  // GRP-4. Expected: typing over selected blocks is one gesture, so one undo restores them
-  // (Delete over a selection is one step: undo-redo.spec.ts "multi-block delete requires single undo").
-  test('GRP-4: one undo after typing over a block selection restores the selected blocks', async ({ page }) => {
+  // GRP-4. RULES K2: a letter on a block selection does nothing, so there is nothing to undo.
+  test('GRP-4: typing over a block selection changes nothing and keeps it selected', async ({ page }) => {
     await create(page, [
       { type: 'paragraph', data: { text: 'First' } },
       { type: 'paragraph', data: { text: 'Second' } },
@@ -197,12 +196,10 @@ test.describe('undo audit: grouping and boundaries', () => {
 
     await page.keyboard.type('Z');
     await wait(page, CAPTURE);
-    await expect.poll(() => dom(page)).toEqual(['paragraph:Z']);
-
-    await undoOnce(page);
 
     expect(await dom(page)).toEqual(['paragraph:First', 'paragraph:Second', 'paragraph:Third']);
     expect(await saved(page)).toEqual(['paragraph:First', 'paragraph:Second', 'paragraph:Third']);
+    await expect(page.locator(`#${HOLDER_ID} [data-blok-selected="true"]`)).toHaveCount(3);
   });
 
   // GRP-5. Expected: a committed IME composition is one undo step, and undo never restores

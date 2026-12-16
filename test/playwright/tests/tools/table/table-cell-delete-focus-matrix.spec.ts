@@ -240,12 +240,15 @@ test.describe('table cell delete-focus matrix', () => {
     await expectFocusInCell(page, 0, 0);
   });
 
-  test('typing over a block-selected line keeps focus in the cell', async ({ page }) => {
+  // RULES K2: a letter on a block selection does nothing; the line keeps its text.
+  test('typing over a block-selected line leaves the cell as it was', async ({ page }) => {
     await blockSelectFirstCellLine(page);
+    const before = await getCellEditable(page, 0, 0).textContent();
+
     await page.keyboard.type('X');
 
-    await expect(getCellEditable(page, 0, 0)).toHaveText('X');
-    await expectFocusInCell(page, 0, 0);
+    await expect(getCellEditable(page, 0, 0)).toHaveText(before ?? '');
+    await expect(page.locator(TABLE_SELECTOR)).toBeVisible();
   });
 
   test('deleting content never deletes the table itself', async ({ page }) => {

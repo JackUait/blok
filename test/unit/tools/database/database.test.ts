@@ -1337,6 +1337,25 @@ describe('DatabaseTool', () => {
       tool.destroy();
     });
 
+    // research/verify/db1.json, db-board-multi-card-drag: Notion keeps every carried card selected.
+    it('keeps every carried card selected after a drop of several', () => {
+      const childBlocks = [
+        createMockRowBlock({ id: 'row-1', properties: { 'prop-title': 'Task 1', 'prop-status': 'opt-todo' }, position: 'a0' }),
+        createMockRowBlock({ id: 'row-2', properties: { 'prop-title': 'Task 2', 'prop-status': 'opt-todo' }, position: 'a1' }),
+      ];
+      const tool = new DatabaseTool(createDatabaseOptions({}, {}, { childBlocks }));
+      const element = tool.render();
+
+      tool.rendered();
+      (tool as unknown as { cardDrag: { onDrop: (r: CardDragResult) => void } }).cardDrag
+        .onDrop({ rowId: 'row-1', rowIds: ['row-1', 'row-2'], toOptionId: 'opt-doing', beforeRowId: null, afterRowId: null });
+      const picked = Array.from(element.querySelectorAll('[data-blok-database-card][data-blok-database-row-selected]'));
+
+      expect(picked.map((el) => el.getAttribute('data-row-id')).sort()).toEqual(['row-1', 'row-2']);
+
+      tool.destroy();
+    });
+
     it('loses the landed mark at the next paint, so its fade never replays', () => {
       const { tool, element } = dropOnBoard();
 

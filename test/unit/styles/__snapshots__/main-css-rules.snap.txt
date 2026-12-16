@@ -12267,6 +12267,15 @@ span[data-blok-slash-search] {
   transition: transform 200ms ease;
 }
 
+[data-blok-database-column-header][data-blok-database-column-sliding] {
+  background: linear-gradient(var(--_blok-group-tint, var(--blok-fill-soft-overlay)), var(--_blok-group-tint, var(--blok-fill-soft-overlay))), var(--blok-fill-page);
+}
+
+[data-blok-database-column-reordering] [data-blok-database-column] [data-blok-database-column-header] [data-blok-database-column-actions] {
+  opacity: 0;
+  pointer-events: none;
+}
+
 [data-blok-database-drop-line] {
   z-index: 88;
   background-color: var(--blok-blue-line-drop, rgba(35, 131, 226, 0.43));
@@ -13558,7 +13567,7 @@ span[data-blok-slash-search] {
   cursor: pointer;
 }
 
-[@media (hover: hover)] [data-blok-database-drawer-prop-row]:not([data-blok-database-drawer-pin]) > [data-blok-database-drawer-prop-head]:has(> [data-blok-database-drawer-prop-label][role="button"]:hover) {
+[@media (hover: hover)] [data-blok-database-drawer-prop-row]:not([data-blok-database-drawer-pin], [data-dragging]) > [data-blok-database-drawer-prop-head]:has(> [data-blok-database-drawer-prop-label][role="button"]:hover) {
   background-color: var(--blok-fill-row-hover-overlay);
 }
 
@@ -22014,6 +22023,10 @@ button[data-blok-database-table-group-count]:hover {
   background-color: var(--blok-blue-fill-selection-overlay);
   opacity: 1;
   transition: none;
+}
+
+[data-blok-database-dragging] [data-blok-database-card][data-blok-database-row-selected]::after {
+  opacity: 0;
 }
 
 [data-blok-database-row-landed]::after {
@@ -31383,6 +31396,14 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 
 :is([data-blok-database-calendar-event], [data-blok-database-timeline-bar], [data-blok-database-feed-card])[data-blok-database-color] {
   background-color: var(--_blok-database-rule-bg);
+}
+
+[@media (hover: hover)] [data-blok-database-file-row]:hover, [data-blok-database-drawer-prop-row]:not([data-blok-database-drawer-pin], [data-dragging]) > [data-blok-database-drawer-prop-head]:has(> [data-blok-database-drawer-prop-handle]:hover), [data-blok-database-panel-page="properties"] [data-blok-database-panel-handle]:hover {
+  background-color: var(--blok-fill-row-hover-overlay);
+}
+
+[data-blok-database-select-option][data-dragging], [data-blok-database-layout-pin-row][data-dragging], [data-blok-database-file-row][data-dragging], [data-blok-database-drawer-prop-row][data-dragging] > [data-blok-database-drawer-prop-head], [data-blok-database-panel-page="properties"] [data-blok-database-panel-list-item][data-dragging] [data-blok-database-panel-handle] {
+  background-color: rgb(from var(--blok-fill-row-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
 }
 
 .blok-media-empty {

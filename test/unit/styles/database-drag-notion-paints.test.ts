@@ -121,3 +121,45 @@ describe('list row press and drag (research/verify/db1.json)', () => {
     expect(ruleBody(database, '[data-blok-database-list][data-blok-database-list-row-dragging] [data-blok-database-list-row]:hover > [data-blok-database-list-row-gutter]')).toContain('opacity: 0');
   });
 });
+
+describe('board column reorder (research/verify/db1.json)', () => {
+  // Notion's slid header carries its own column tint, opaque on the page fill, over the column it now sits on.
+  it('paints a slid header with its own tint on the page fill', () => {
+    expect(ruleBody(database, '[data-blok-database-column-header][data-blok-database-column-sliding]'))
+      .toContain('background: linear-gradient(var(--_blok-group-tint, var(--blok-fill-soft-overlay)), var(--_blok-group-tint, var(--blok-fill-soft-overlay))), var(--blok-fill-page)');
+  });
+
+  it('shows no header ⋯ and + while a column drags; the copy keeps its own', () => {
+    expect(ruleBody(database, '[data-blok-database-column-reordering] [data-blok-database-column] [data-blok-database-column-header] [data-blok-database-column-actions]')).toContain('opacity: 0');
+  });
+});
+
+describe('board multi-card drag (research/verify/db1.json)', () => {
+  // Notion's carried cards show no selection plate while they drag; the plates come back on the drop.
+  it('hides the selection plates of the cards being dragged', () => {
+    expect(ruleBody(database, '[data-blok-database-dragging] [data-blok-database-card][data-blok-database-row-selected]::after')).toContain('opacity: 0');
+  });
+});
+
+describe('held part of a sortable list (research/verify/db2.json)', () => {
+  // Notion fills the held part rgb(232,232,231) on white: the hover fill's press step.
+  const press = 'background-color: rgb(from var(--blok-fill-row-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)))';
+  const held = [
+    '[data-blok-database-select-option][data-dragging]',
+    '[data-blok-database-layout-pin-row][data-dragging]',
+    '[data-blok-database-file-row][data-dragging]',
+    '[data-blok-database-drawer-prop-row][data-dragging] > [data-blok-database-drawer-prop-head]',
+    '[data-blok-database-panel-page="properties"] [data-blok-database-panel-list-item][data-dragging] [data-blok-database-panel-handle]',
+  ];
+
+  it.each(held)('fills %s by the press step while held', (selector) => {
+    expect(ruleBody(database, selector)).toContain(press);
+  });
+
+  // After the drop the pointer still rests on it: Notion shows the hover fill.
+  it('gives a file row, a drawer label cell under its ⋮⋮ and a properties ⋮⋮ the hover fill', () => {
+    expect(ruleBody(database, '[data-blok-database-file-row]:hover')).toContain('background-color: var(--blok-fill-row-hover-overlay)');
+    expect(ruleBody(database, '[data-blok-database-drawer-prop-row]:not([data-blok-database-drawer-pin], [data-dragging]) > [data-blok-database-drawer-prop-head]:has(> [data-blok-database-drawer-prop-handle]:hover)')).toContain('background-color: var(--blok-fill-row-hover-overlay)');
+    expect(ruleBody(database, '[data-blok-database-panel-page="properties"] [data-blok-database-panel-handle]:hover')).toContain('background-color: var(--blok-fill-row-hover-overlay)');
+  });
+});

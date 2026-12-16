@@ -46,11 +46,10 @@ describe('database drop line css', () => {
     expect(ruleBody(database, '[data-blok-database-column-ghost] [data-blok-database-column-actions]')).toContain('opacity: 1');
   });
 
-  // research/live-db-views-1.md, db-board-column-reorder: a slid header carries no tinted strip of its own.
-  it('hides the dragged header in its slot and slides the others over 200ms ease, with no strip of their own', () => {
+  // research/verify/db1.json, db-board-column-reorder: a slid header carries its own strip (database-drag-notion-paints.test.ts).
+  it('hides the dragged header in its slot and slides the others over 200ms ease', () => {
     expect(ruleBody(database, '[data-blok-database-drag-source] > [data-blok-database-column-header]')).toContain('visibility: hidden');
     expect(ruleBody(database, '[data-blok-database-column-reordering] [data-blok-database-column-header]')).toContain('transition: transform 200ms ease');
-    expect(ruleBody(database, '[data-blok-database-column-sliding]')).not.toContain('background');
     expect(database).toMatch(/@media \(prefers-reduced-motion: reduce\) \{[^@]*\[data-blok-database-column-reordering\] \[data-blok-database-column-header\][^{]*\{ transition: none;/);
   });
 

@@ -208,7 +208,16 @@
   transition: transform 200ms ease;
 }
 
-/* A slid header carries no strip of its own: the column it now sits on shows through, as in Notion. */
+/* Notion's slid header carries its own column tint over the column it now sits on, opaque on the page fill. */
+[data-blok-database-column-header][data-blok-database-column-sliding] {
+  background: linear-gradient(var(--_blok-group-tint, var(--blok-fill-soft-overlay)), var(--_blok-group-tint, var(--blok-fill-soft-overlay))), var(--blok-fill-page);
+}
+
+/* Notion shows no header ⋯ and + while a column drags; the copy, mounted outside the board, keeps its own. */
+[data-blok-database-column-reordering] [data-blok-database-column] [data-blok-database-column-header] [data-blok-database-column-actions] {
+  opacity: 0;
+  pointer-events: none;
+}
 
 /**
  * The drop line lives on document.body, outside the editor's token scope.
@@ -1821,7 +1830,8 @@
 }
 
 @media (hover: hover) {
-  [data-blok-database-drawer-prop-row]:not([data-blok-database-drawer-pin]) > [data-blok-database-drawer-prop-head]:has(> [data-blok-database-drawer-prop-label][role="button"]:hover) {
+  /* A held row (data-dragging) takes the press step instead, set at the end of this file. */
+  [data-blok-database-drawer-prop-row]:not([data-blok-database-drawer-pin], [data-dragging]) > [data-blok-database-drawer-prop-head]:has(> [data-blok-database-drawer-prop-label][role="button"]:hover) {
     background-color: var(--blok-fill-row-hover-overlay);
   }
 }
@@ -11514,6 +11524,11 @@ button[data-blok-database-table-group-count]:hover {
   background-color: var(--blok-blue-fill-selection-overlay);
   opacity: 1;
   transition: none;
+}
+
+/* Notion's carried cards show no plate while they drag; the drop picks them again. */
+[data-blok-database-dragging] [data-blok-database-card][data-blok-database-row-selected]::after {
+  opacity: 0;
 }
 
 /* Round 40 §2–3: a dropped card or event's halo fades in. */
@@ -21979,4 +21994,23 @@ button[data-blok-database-feed-reaction]:hover,
 /* Conditional color on items whose own fill is declared after the color rules above. */
 :is([data-blok-database-calendar-event], [data-blok-database-timeline-bar], [data-blok-database-feed-card])[data-blok-database-color] {
   background-color: var(--_blok-database-rule-bg);
+}
+
+/* After the drop the pointer still rests on the part, and Notion shows its hover fill. */
+@media (hover: hover) {
+  [data-blok-database-file-row]:hover,
+  [data-blok-database-drawer-prop-row]:not([data-blok-database-drawer-pin], [data-dragging]) > [data-blok-database-drawer-prop-head]:has(> [data-blok-database-drawer-prop-handle]:hover),
+  [data-blok-database-panel-page="properties"] [data-blok-database-panel-handle]:hover {
+    background-color: var(--blok-fill-row-hover-overlay);
+  }
+}
+
+/* Notion fills the held part of a sortable list rgb(232,232,231) on white: the hover fill's press step.
+   Lists Notion leaves at the hover fill (overflow views, linked pages, templates) are not here. */
+[data-blok-database-select-option][data-dragging],
+[data-blok-database-layout-pin-row][data-dragging],
+[data-blok-database-file-row][data-dragging],
+[data-blok-database-drawer-prop-row][data-dragging] > [data-blok-database-drawer-prop-head],
+[data-blok-database-panel-page="properties"] [data-blok-database-panel-list-item][data-dragging] [data-blok-database-panel-handle] {
+  background-color: rgb(from var(--blok-fill-row-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
 }

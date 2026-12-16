@@ -12167,7 +12167,7 @@ export class DatabaseTool implements BlockTool {
     if (carried.length > 1 && this.api.blocks.transact !== undefined) this.api.blocks.transact(move);
     else move();
     this.rerenderView();
-    this.landRow(rowId);
+    this.landRows(carried);
     if (focusCard) this.focusLandedItem(rowId);
   }
 

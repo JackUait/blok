@@ -16,6 +16,7 @@ import { lazyColorPicker } from '../shared/lazy-color-picker';
 import type { ColorPickerHandle } from '../shared/color-picker';
 import { colorVarName } from '../shared/color-presets';
 import { mapToNearestPresetName } from '../utils/color-mapping';
+import { rememberColor } from '../shared/last-used-color';
 import { DEFAULT_HIGHLIGHT_BACKGROUND } from '../../shared/agent/mark-input';
 
 /**
@@ -149,6 +150,7 @@ export class MarkerInlineTool implements InlineTool {
         if (color !== null) {
           this.applyColor(this.colorMode, color);
           MarkerInlineTool.lastColor = { mode: this.colorMode, value: color };
+          this.rememberForBlocks(this.colorMode, color);
         } else {
           this.removeColor(this.colorMode);
         }
@@ -461,6 +463,19 @@ export class MarkerInlineTool implements InlineTool {
       !mark.style.getPropertyValue('background-color')
     ) {
       mark.style.setProperty('background-color', 'transparent');
+    }
+  }
+
+  /**
+   * Cmd+Shift+H on selected blocks applies the last colour picked here too.
+   * @param mode - 'color' or 'background-color'
+   * @param value - CSS color value from the picker
+   */
+  private rememberForBlocks(mode: ColorMode, value: string): void {
+    const name = mapToNearestPresetName(value, mode === 'color' ? 'text' : 'bg');
+
+    if (name !== null) {
+      rememberColor(mode === 'color' ? 'textColor' : 'backgroundColor', name);
     }
   }
 

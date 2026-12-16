@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { IconPaintRoller20 } from '../../../../src/components/icons';
 import { MarkerInlineTool } from '../../../../src/components/inline-tools/inline-tool-marker';
+import { lastUsedColor, resetLastUsedColor } from '../../../../src/components/shared/last-used-color';
 import { COLOR_PRESETS, colorVarName } from '../../../../src/components/shared/color-presets';
 import type { PopoverItemDefaultBaseParams, PopoverItemHtmlParams, WithChildren } from '../../../../types/utils/popover';
 import { cssValue } from '../../helpers/css-value';
@@ -1836,6 +1837,28 @@ describe('MarkerInlineTool', () => {
       expect(lastColor).not.toBeNull();
       expect(lastColor?.mode).toBe('background-color');
       expect(lastColor?.value).toBe(COLOR_PRESETS.find((p) => p.name === 'red')!.bg);
+    });
+
+    it('makes a picked swatch the colour Cmd+Shift+H applies to selected blocks', () => {
+      resetLastUsedColor();
+      container.innerHTML = 'hello world';
+      selectRange(container.firstChild!, 0, 5);
+
+      const config = tool.render() as WithChildren<PopoverItemDefaultBaseParams>;
+      const pickerEl = (config.children.items![0] as PopoverItemHtmlParams).element;
+
+      document.body.appendChild(pickerEl);
+
+      try {
+        pickerEl
+          .querySelector<HTMLElement>('[data-blok-testid="marker-swatch-color-blue"]')!
+          .click();
+      } finally {
+        document.body.removeChild(pickerEl);
+      }
+
+      expect(lastUsedColor()).toEqual({ field: 'textColor', name: 'blue' });
+      resetLastUsedColor();
     });
 
     it('re-applies the persisted last color directly, without opening the picker', () => {

@@ -7,6 +7,7 @@ import {
   getBlockColorToolboxEntries,
   BLOCK_COLOR_SANITIZE,
 } from '../../../../src/components/shared/block-color';
+import { lastUsedColor, resetLastUsedColor } from '../../../../src/components/shared/last-used-color';
 
 /**
  * Russian-style dictionary: templates reorder to "{mode}: {color}" so the tests
@@ -217,6 +218,18 @@ describe('block-color foundation', () => {
 
       (picker.querySelector('[data-blok-testid="block-color-swatch-backgroundColor-default"]') as HTMLElement).click();
       expect(onPick).toHaveBeenCalledWith('backgroundColor', undefined);
+    });
+
+    it('makes a picked colour the one Cmd+Shift+H applies next; Default leaves it', () => {
+      resetLastUsedColor();
+      const picker = pickerElement(buildBlockColorTunes({ data: {}, i18n, onPick: vi.fn() }));
+
+      (picker.querySelector('[data-blok-testid="block-color-swatch-textColor-red"]') as HTMLElement).click();
+      expect(lastUsedColor()).toEqual({ field: 'textColor', name: 'red' });
+
+      (picker.querySelector('[data-blok-testid="block-color-swatch-textColor-default"]') as HTMLElement).click();
+      expect(lastUsedColor()).toEqual({ field: 'textColor', name: 'red' });
+      resetLastUsedColor();
     });
   });
 

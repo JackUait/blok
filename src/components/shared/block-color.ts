@@ -16,6 +16,7 @@ import { IconPaintRoller20 } from '../icons';
 import { createColorPicker, formatSwatchLabel, getActivePresets } from './color-picker';
 import { lazyColorPicker } from './lazy-color-picker';
 import { COLOR_PRESETS, COLOR_PRESETS_DARK, blockFillVar, colorVarName } from './color-presets';
+import { rememberColor } from './last-used-color';
 
 export { BLOCK_COLOR_SANITIZE } from '../../shared/block-color-sanitize';
 
@@ -229,9 +230,16 @@ export const buildBlockColorTunes = (options: BlockColorTuneOptions): MenuConfig
 
       if (color === null) {
         onPick(field, undefined);
-      } else {
-        onPick(field, presetNameFromCss(color, field === 'textColor' ? 'text' : 'bg'));
+
+        return;
       }
+
+      const name = presetNameFromCss(color, field === 'textColor' ? 'text' : 'bg');
+
+      if (name !== undefined) {
+        rememberColor(field, name);
+      }
+      onPick(field, name);
     },
   }));
 

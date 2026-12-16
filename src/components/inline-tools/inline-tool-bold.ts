@@ -190,6 +190,11 @@ export class BoldInlineTool implements InlineTool {
   public static shortcut = 'CMD+B';
 
   /**
+   * Its shortcut applies it over the whole text of selected blocks
+   */
+  public static markSpec: MarkSpec = BOLD_SPEC;
+
+  /**
    * Notify listeners that the selection state has changed
    */
   private notifySelectionChange(): void {

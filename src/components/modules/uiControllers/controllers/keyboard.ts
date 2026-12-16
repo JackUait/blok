@@ -14,28 +14,13 @@ import { deleteWithTrashToast } from '../../../utils/trash-toast';
 import { askBeforeDelete, deleteAsker, holdsLockedRoot, isAskingBeforeDelete } from '../../../utils/delete-confirm';
 import { findCommonNestedContainer, scheduleCaretIntoNestedContainer } from '../../../utils/nested-container-caret';
 import { PopoverRegistry } from '../../../utils/popover/popover-registry';
-import { HEADER_TOOL_NAME, LIST_TOOL_NAME } from '../../blockEvents/constants';
+import { LIST_TOOL_NAME } from '../../blockEvents/constants';
+import { isTurnIntoChord, turnIntoTarget, type TurnIntoTarget } from '../../blockEvents/composers/selection-format';
 import { isInsideKeyboardOwner } from '../../blockEvents/utils/keyboard';
 import { noteDeleteForNbsp } from '../../../utils/delete-boundary-nbsp';
 import { KEYS_REQUIRING_CARET_CAPTURE } from '../constants';
 
 import { Controller } from './_base';
-
-/**
- * Maps the "Turn into" shortcut digit (event.code) to the target heading level.
- * Mirrors Notion: Cmd+Opt+1…6 (Mac) or Ctrl+Shift+1…6 (Win/Linux) convert the
- * focused block to Heading 1–6 (Blok supports H1-H6), while 0 converts it back
- * to plain Text.
- */
-const TURN_INTO_LEVEL_BY_CODE: Record<string, number> = {
-  Digit0: 0,
-  Digit1: 1,
-  Digit2: 2,
-  Digit3: 3,
-  Digit4: 4,
-  Digit5: 5,
-  Digit6: 6,
-};
 
 /**
  * Maps the list-creation shortcut digit (event.code) to the target list style.
@@ -430,6 +415,10 @@ export class KeyboardController extends Controller {
      * "Turn into" handler so the list combo wins the Win/Linux Ctrl+Shift+5/6
      * collision with Heading 5/6 (the combo advertised in the list toolbox).
      */
+    if (this.Blok.BlockEvents.handleSelectionFormat(event)) {
+      return;
+    }
+
     if (this.handleListShortcut(event)) {
       return;
     }
@@ -474,22 +463,19 @@ export class KeyboardController extends Controller {
   }
 
   /**
-   * Handle the "Turn into" shortcut (Cmd+Opt / Ctrl+Shift + digit).
-   * Converts the focused block to a heading (1–6) or back to plain text (0).
+   * Handle the "Turn into" shortcut (Cmd+Opt / Ctrl+Shift + digit) at a caret.
+   * A block selection takes it earlier, in BlockEvents.handleSelectionFormat.
    * @param event - keyboard event
    * @returns true when the shortcut was recognized and handled
    */
   private handleTurnInto(event: KeyboardEvent): boolean {
-    // Mac = Cmd+Opt+digit, Win/Linux = Ctrl+Shift+digit.
-    const matchesModifiers = (event.metaKey && event.altKey) || (event.ctrlKey && event.shiftKey);
-
-    if (!matchesModifiers) {
+    if (!isTurnIntoChord(event)) {
       return false;
     }
 
-    const level = TURN_INTO_LEVEL_BY_CODE[event.code];
+    const target = turnIntoTarget(event.code, this.config.defaultBlock ?? 'paragraph');
 
-    if (level === undefined) {
+    if (target === undefined) {
       return false;
     }
 
@@ -520,7 +506,7 @@ export class KeyboardController extends Controller {
     this.lastTurnIntoTime = now;
     this.lastTurnIntoCode = event.code;
 
-    void this.turnBlockInto(block, level);
+    void this.turnBlockInto(block, target);
 
     return true;
   }
@@ -530,15 +516,10 @@ export class KeyboardController extends Controller {
    * Wrapped in stopCapturing() so the conversion is its own undo step (mirrors
    * the markdown shortcut conversions).
    * @param block - block to convert
-   * @param level - 0 for plain text (paragraph), 1-6 for the heading level
+   * @param target - tool and data to convert to
    */
-  private async turnBlockInto(block: Block, level: number): Promise<void> {
+  private async turnBlockInto(block: Block, target: TurnIntoTarget): Promise<void> {
     const { BlockManager, Caret, YjsManager } = this.Blok;
-    const isText = level === 0;
-    // Core guarantees config.defaultBlock is populated at init; fall back to
-    // 'paragraph' to satisfy the optional config type.
-    const targetToolName = isText ? this.config.defaultBlock ?? 'paragraph' : HEADER_TOOL_NAME;
-    const dataOverrides = isText ? {} : { level };
 
     // Capture the caret offset within the block BEFORE converting so the caret
     // can be restored to the same position in the converted block (Notion
@@ -552,7 +533,7 @@ export class KeyboardController extends Controller {
     // runs — a refusal used to skip it and leave the undo group open.
     const newBlock = await runConvert(
       this.Blok.API.methods,
-      () => BlockManager.convert(block, targetToolName, dataOverrides)
+      () => BlockManager.convert(block, target.tool, target.data)
     );
 
     YjsManager.stopCapturing();

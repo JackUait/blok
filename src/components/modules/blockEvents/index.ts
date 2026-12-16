@@ -12,6 +12,7 @@ import { KeyboardNavigation } from './composers/keyboardNavigation';
 import { MarkdownShortcuts } from './composers/markdownShortcuts';
 import { NavigationMode } from './composers/navigationMode';
 import { PageReferenceTrigger } from './composers/pageReferenceTrigger';
+import { SelectionFormat } from './composers/selection-format';
 import { horizontalArrowIntent, isPrintableKeyEvent, isFocusedControl, isInsideKeyboardOwner, keyCodeFromEvent } from './utils/keyboard';
 import { isTextLikeBlock } from './utils/text-like-block';
 import { restoreDeletedBoundarySpace } from '../../utils/delete-boundary-nbsp';
@@ -51,6 +52,7 @@ export class BlockEvents extends Module {
   private _keyboardNavigation?: KeyboardNavigation;
   private _emojiTrigger?: EmojiTrigger;
   private _pageReferenceTrigger?: PageReferenceTrigger;
+  private _selectionFormat?: SelectionFormat;
 
   /**
    * Get the NavigationMode composer instance
@@ -407,6 +409,17 @@ export class BlockEvents extends Module {
    */
   public handleCommandC(event: ClipboardEvent): void {
     this.blockSelectionKeys.handleCopy(event);
+  }
+
+  /**
+   * Turn into, Cmd+Shift+H and the mark keys on every selected block.
+   * @param event - keydown
+   * @returns true when the key was one of them
+   */
+  public handleSelectionFormat(event: KeyboardEvent): boolean {
+    this._selectionFormat ??= new SelectionFormat(this.Blok);
+
+    return this._selectionFormat.handle(event);
   }
 
   /**

@@ -69,6 +69,11 @@ export interface SimpleMarkToolClass {
    * Sanitizer rule keeping the mark's tag and aliases
    */
   sanitize: SanitizerConfig;
+
+  /**
+   * The mark; its shortcut applies it over the whole text of selected blocks
+   */
+  markSpec: MarkSpec;
 }
 
 /**
@@ -113,6 +118,8 @@ export const createSimpleMarkTool = (options: SimpleMarkToolOptions): SimpleMark
     public static titleKey = options.titleKey;
 
     public static shortcut = options.shortcut;
+
+    public static markSpec: MarkSpec = spec;
 
     /**
      * Sanitizer Rule: leave the mark's tag and its aliases

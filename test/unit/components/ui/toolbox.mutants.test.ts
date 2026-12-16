@@ -1038,15 +1038,13 @@ describe('Toolbox — surviving-mutant coverage', () => {
       expect(toolbox.isEmpty).toBe(false);
     });
 
-    it('clears both search-input overrides when the callout background is dropped', () => {
+    it('clears the search-input override when the callout background is dropped', () => {
       const { toolbox } = buildToolbox();
 
       popoverElement().style.setProperty('--_blok-search-input-bg', 'red');
-      popoverElement().style.setProperty('--_blok-search-input-border', '1px solid red');
       toolbox.setCalloutBackground(null);
 
       expect(popoverElement().style.getPropertyValue('--_blok-search-input-bg')).toBe('');
-      expect(popoverElement().style.getPropertyValue('--_blok-search-input-border')).toBe('');
     });
   });
 

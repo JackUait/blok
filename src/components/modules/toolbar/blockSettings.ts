@@ -1255,19 +1255,24 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
    */
   private async createMenuTitle(roots: Block[]): Promise<HTMLElement> {
     const element = document.createElement('div');
-    const titles = await Promise.all(roots.map(async (block) => {
-      // A block whose data cannot be read still gets a menu, titled by its first entry.
-      const data: Record<string, unknown> | undefined = await Promise.resolve(block.data).catch(() => undefined);
-      const entry = titleEntryFor(block.tool?.nameEntries ?? block.tool?.toolbox, data ?? {});
+    const titleOf = async (block: Block): Promise<string> => {
       const titleKey = block.tool?.blockMenu?.titleKey;
 
       if (titleKey !== undefined) {
         return this.Blok.I18n.t(titleKey);
       }
+      // A block whose data cannot be read still gets a menu, titled by its first entry.
+      const data: Record<string, unknown> | undefined = await Promise.resolve(block.data).catch(() => undefined);
+      const entry = titleEntryFor(block.tool?.nameEntries ?? block.tool?.toolbox, data ?? {});
 
       return entry === undefined ? block.name : translateToolTitle(this.Blok.I18n, entry, block.name);
-    }));
-    const oneKind = titles.every((title) => title === titles[0]);
+    };
+    const first = roots[0];
+    const sameTool = roots.every((root) => root.name === first.name);
+    // Reading data saves the block: only a tool with several kinds (heading levels, list styles) needs it per block.
+    const kindsOfTool = first.tool?.blockMenu?.titleKey === undefined ? (first.tool?.nameEntries ?? first.tool?.toolbox ?? []).length : 1;
+    const titles = await Promise.all((sameTool && kindsOfTool > 1 ? roots : [first]).map(titleOf));
+    const oneKind = sameTool && titles.every((title) => title === titles[0]);
 
     // Same look as the toolbox section labels. Presentation, not separator:
     // the menu's list may only own items and groups.

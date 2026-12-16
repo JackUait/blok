@@ -179,4 +179,23 @@ test.describe('the block menu on a selection (RULES M13–M15)', () => {
 
     await expect(page.getByTestId('page-picker-search-input')).toBeFocused();
   });
+
+  test('Color on two blocks colours both, and one undo restores both (RULES M15)', async ({ page }) => {
+    await mount(page, [ text('a', 'First'), text('b', 'Second') ]);
+    await selectRange(page, 'a', 1);
+    await openWithKey(page);
+    await menu(page).locator('[data-blok-item-name="block-color"]').click();
+    await page.getByTestId('block-color-swatch-textColor-red').click();
+    const colours = (): Promise<unknown[]> => page.evaluate(async () => {
+      const saved = await window.blokInstance?.save();
+
+      return saved?.blocks.map((block) => block.data.textColor) ?? [];
+    });
+
+    await expect.poll(colours).toEqual([ 'red', 'red' ]);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect.poll(colours).toEqual([ undefined, undefined ]);
+  });
 });
+

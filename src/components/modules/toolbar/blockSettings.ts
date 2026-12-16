@@ -34,6 +34,7 @@ import { askBeforeDelete } from '../../utils/delete-confirm';
 import { assertCanMoveAll, type BlockTree } from '../api/block-placement';
 import { PagePicker } from '../../../tools/page/page-picker';
 import { filterMoveTargets, hasMoveTarget, listMoveTargets } from './move-to';
+import { copyBlockLinks } from '../../block-tunes/block-tune-copy-link';
 import { layoutFirstGroups, takesBlockColor, titleEntryFor } from './block-menu-frame';
 import { buildBlockColorTunes } from '../../shared/block-color';
 
@@ -1286,33 +1287,27 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
   }
 
   /**
-   * "Copy links to all" (RULES M15): one link per selected block, one per line.
+   * "Copy links to all" (RULES M15): the links of the selected blocks, a blank
+   * line apart. The selection stays (RULES M16a).
    * @param roots - the selected blocks, without their descendants
    */
   private createCopyLinksItem(roots: Block[]): MenuConfigItem {
     // Asked at the press: a page's link calls the host.
-    const urlOf = (root: Block): string => {
-      const copyLink = root.tool?.copyAsLink(root.preservedData)?.url;
-
-      return typeof copyLink === 'string' ? copyLink : `${window.location.href.split('#')[0]}#${encodeURIComponent(root.id)}`;
-    };
-
-    return {
+    const links = roots.map((root) => ({
+      id: root.id,
+      get copyLink(): string | null {
+        return root.tool?.copyAsLink(root.preservedData)?.url ?? null;
+      },
+    }));
+    const [ item ] = this.noteActions([ {
       icon: IconLink20,
       title: this.Blok.I18n.t('blockSettings.copyLinks'),
       name: 'copy-links',
       closeOnActivate: true,
-      onActivate: async (): Promise<void> => {
-        const { notifier } = this.Blok.API.methods;
+      onActivate: (): Promise<void> => copyBlockLinks(this.Blok.API.methods, links),
+    } ], roots);
 
-        try {
-          await navigator.clipboard.writeText(roots.map(urlOf).join('\n'));
-          notifier.show({ message: this.Blok.I18n.t('blockSettings.copyLinkSuccess'), style: 'success', time: 2000 });
-        } catch {
-          notifier.show({ message: this.Blok.I18n.t('blockSettings.copyLinkError'), style: 'error', time: 3000 });
-        }
-      },
-    };
+    return item;
   }
 
   /**

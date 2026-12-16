@@ -305,7 +305,7 @@ const getLifecycle = (): ReturnType<typeof deriveLifecycle> => {
 };
 
 describe('current English catalog lifecycle coverage', () => {
-  it('rebuilds a disjoint 2288 + 147 + 633 + 12 closure for all 3080 keys', () => {
+  it('rebuilds a disjoint 2289 + 146 + 633 + 12 closure for all 3080 keys', () => {
     const { lifecycle } = getLifecycle();
     const counts = Object.fromEntries(
       ([
@@ -615,7 +615,7 @@ describe('current English catalog lifecycle coverage', () => {
       // +1: a to-do's placeholder (tools.list.todoPlaceholder), by literal.
       // +6: the to-do's assignee and due date strings (TODO_KEYS in tools/list/constants.ts), by literal.
       // +5: the math block calls its four tools.math.* keys and toolbox.preview.math by literal.
-      'executable-literal': 2288,
+      'executable-literal': 2289,
       // +10: the tabs block calls its 9 tools.tabs.* keys and toolbox.preview.tabs by literal.
       // toolNames.page moved here from finite-dynamic when the page-reference picker called it directly.
       // -5: tools.video.back/on/off/speedDecrease/speedIncrease left i18nLabel
@@ -637,7 +637,8 @@ describe('current English catalog lifecycle coverage', () => {
       // speedIncrease and speedNormal lost their i18nLabel calls (registered-namespace below).
       // +2: the breadcrumb menus' tools.breadcrumb.more_one/_other, via a count.
       // +4: toolNames.math (titleKey) and searchTerms.math, equation, formula.
-      'finite-dynamic': 147,
+      // -1: toolNames.database titles the database block menu by literal (blockMenu.titleKey).
+      'finite-dynamic': 146,
       // 12 of the 20 image darkroom keys are called by literal. The 8 filter
       // names stay here: filter-strip.ts builds them from the preset name.
       // +9: the markup tool names; markup-panel.ts builds them from a short key.

@@ -206,7 +206,8 @@ describe('Block settings control groups', () => {
 
     const base = window.location.href.split('#')[0];
 
-    expect(writeText).toHaveBeenCalledWith(`${base}#section\n${base}#second`);
+    // Notion's format: the links a blank line apart.
+    expect(writeText).toHaveBeenCalledWith(`${base}#section\n\n${base}#second`);
     vi.unstubAllGlobals();
   });
 

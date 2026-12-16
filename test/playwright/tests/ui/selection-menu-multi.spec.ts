@@ -197,5 +197,17 @@ test.describe('the block menu on a selection (RULES M13–M15)', () => {
     await page.keyboard.press('ControlOrMeta+z');
     await expect.poll(colours).toEqual([ undefined, undefined ]);
   });
+
+  test('Copy links to all copies one link per block, a blank line apart, and keeps the selection (RULES M15, M16a)', async ({ page }) => {
+    await page.context().grantPermissions([ 'clipboard-read', 'clipboard-write' ]);
+    await mount(page, [ text('a', 'First'), text('b', 'Second') ]);
+    await selectRange(page, 'a', 1);
+    await openWithKey(page);
+    await menu(page).locator('[data-blok-item-name="copy-links"]').click();
+    const base = await page.evaluate(() => window.location.href.split('#')[0]);
+
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(`${base}#a\n\n${base}#b`);
+    await expect(page.locator('[data-blok-selected="true"]')).toHaveCount(2);
+  });
 });
 

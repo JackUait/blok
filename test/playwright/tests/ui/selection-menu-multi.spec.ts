@@ -194,6 +194,8 @@ test.describe('the block menu on a selection (RULES M13–M15)', () => {
 
     await expect.poll(colours).toEqual([ 'red', 'red' ]);
     await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await expect(menu(page)).toHaveCount(0);
     await page.keyboard.press('ControlOrMeta+z');
     await expect.poll(colours).toEqual([ undefined, undefined ]);
   });

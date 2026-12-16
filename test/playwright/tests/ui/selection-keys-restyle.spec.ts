@@ -104,3 +104,20 @@ for (const { key, selected, order, budget } of KEYS) {
     expect(styled).toBeLessThanOrEqual(budget);
   });
 }
+
+// Cmd+Shift+P opens Move to (selection lab RULES K41). With no page to move to it does nothing.
+// Measured: 2 elements in Chromium 159.
+test('Cmd+Shift+P on a selected block with no page to move to restyles almost nothing', async ({ page }) => {
+  const total = await mount(page);
+
+  await selectMiddle(page);
+
+  const styled = await countStyled(page, async () => {
+    await page.keyboard.press('ControlOrMeta+Shift+KeyP');
+    await settle(page);
+  });
+
+  expect(await selectedIds(page)).toEqual([ 'p50' ]);
+  expect(total).toBeGreaterThan(100);
+  expect(styled).toBeLessThanOrEqual(10);
+});

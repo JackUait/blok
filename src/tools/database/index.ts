@@ -2945,10 +2945,11 @@ export class DatabaseTool implements BlockTool {
     }];
 
     const opens = [...openAsPage, ...openInNewTab];
+    const separator: MenuConfigItem = { type: PopoverItemType.Separator };
 
     // The separator marks the open group even when no edit row comes first:
     // the block menu folds only the first group's undeclared rows.
-    return [...turnIntoPage, ...editIcon, ...lock, ...rename, ...merge, ...(opens.length === 0 ? [] : [{ type: PopoverItemType.Separator }, ...opens])];
+    return [...turnIntoPage, ...editIcon, ...lock, ...rename, ...merge, ...(opens.length === 0 ? [] : [separator, ...opens])];
   }
 
   /**

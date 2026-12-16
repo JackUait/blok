@@ -10303,6 +10303,10 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   display: none;
 }
 
+[data-blok-drag-source] > [data-blok-element-content] > [data-blok-tool="page"] a[data-blok-page-state] {
+  background-color: hsl(from var(--blok-fill-row-hover-overlay) h s l / calc(alpha * 2));
+}
+
 [data-list-style] {
   --_blok-list-pad: var(--blok-list-padding-start, 0px);
 }

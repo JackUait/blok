@@ -51,3 +51,13 @@ describe('column gutter line, as Notion', () => {
     expect(valueOf(columns, '[data-blok-column-resizer]::before', 'inset-block')).toBe('calc(-1 * var(--blok-gap-columns-padding))');
   });
 });
+
+describe('a dragged page row, as Notion', () => {
+  const main = read('src/styles/main.css');
+
+  // Notion's carried row measures 232: its hover fill pressed (alpha x2), not 244 at rest.
+  it('keeps its pressed fill while it is carried', () => {
+    expect(valueOf(main, '[data-blok-drag-source] > [data-blok-element-content] > [data-blok-tool="page"] a[data-blok-page-state]', 'background-color'))
+      .toBe('hsl(from var(--blok-fill-row-hover-overlay) h s l / calc(alpha * 2))');
+  });
+});

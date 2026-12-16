@@ -781,6 +781,11 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   display: none;
 }
 
+/* Notion keeps a page row pressed while it is carried: its hover fill, alpha x2. */
+[data-blok-drag-source] > [data-blok-element-content] > [data-blok-tool="page"] a[data-blok-page-state] {
+  background-color: hsl(from var(--blok-fill-row-hover-overlay) h s l / calc(alpha * 2));
+}
+
 /*
  * List start-padding indirection. Hosts set the public tokens once at any
  * ancestor: --blok-list-padding-start indents every list style;

@@ -721,7 +721,8 @@ describe('Paste module', () => {
       expect(blockHolder.getAttribute('data-drop-indicator')).toBe('top');
     });
 
-    it('flips the file-drop line where Notion does: 60% down a short block, the last 25px of a tall one', async () => {
+    // Notion's file walk flips 26px down a 40px line, and its 65px audio card is below at 75%.
+    it('flips the file-drop line where Notion does: 65% down any block', async () => {
       const { paste, mocks } = createPaste();
 
       await paste.prepare();
@@ -752,13 +753,13 @@ describe('Paste module', () => {
 
       const short = holderOf(40);
 
-      expect(dispatch(short, 23)).toBe('top');
-      expect(dispatch(short, 25)).toBe('bottom');
+      expect(dispatch(short, 25)).toBe('top');
+      expect(dispatch(short, 26)).toBe('bottom');
 
-      const tall = holderOf(100);
+      const tall = holderOf(160);
 
-      expect(dispatch(tall, 74)).toBe('top');
-      expect(dispatch(tall, 76)).toBe('bottom');
+      expect(dispatch(tall, 100)).toBe('top');
+      expect(dispatch(tall, 120)).toBe('bottom');
     });
 
     it('indents the file-drop indicator by the container\'s own depth, not a nested list\'s', async () => {

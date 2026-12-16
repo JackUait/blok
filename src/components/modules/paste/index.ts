@@ -17,6 +17,9 @@ import type { PasteEngine } from './engine';
 import type { Block } from '../../block';
 import type { OutputBlockData } from '../../../../types/data-formats/output-data';
 
+/** How far down a block a dragged file flips from above it to below it. */
+const FILE_DROP_SPLIT = 0.65;
+
 /**
  * Where a paste was made, read in its event. Kept as a block id and a text
  * offset, not as nodes: the block can be re-rendered while the pipeline loads.
@@ -478,9 +481,9 @@ export class Paste extends Module {
     }
 
     const rect = blockHolder.getBoundingClientRect();
-    // Notion's split, as for a block drag: 60% down a block up to 50px tall,
-    // the last 25px of a taller one.
-    const split = rect.height > 50 ? rect.bottom - 25 : rect.top + rect.height * 0.6;
+    // Notion's file-drop split: 26px down a 40px line, and below at 75% of its
+    // 65px audio card. Not the block drag's 25px edge band.
+    const split = rect.top + rect.height * FILE_DROP_SPLIT;
     const edge = event.clientY < split ? 'top' : 'bottom';
 
     if (this.dropIndicatorHolder && this.dropIndicatorHolder !== blockHolder) {

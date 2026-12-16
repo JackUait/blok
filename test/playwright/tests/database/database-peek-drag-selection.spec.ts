@@ -414,6 +414,30 @@ test.describe('drag ghosts look like their source', () => {
     await page.mouse.up();
   });
 
+  // The lifted header takes the pointer (Notion's cursor); it must not drag a text selection over the page.
+  test('a table column drag selects no page text', async ({ page }) => {
+    await mount(page, [...blocks(), { id: 'p-below', type: 'paragraph', data: { text: 'Below the database.' } }]);
+    const header = page.getByRole('columnheader', { name: 'Notes' });
+    const selected = (): Promise<string> => page.evaluate(() => window.getSelection()?.toString() ?? '');
+
+    const box = await header.boundingBox();
+
+    if (box === null) throw new Error('no header');
+    // Pressed on the header's icon and walked out a pixel at a time, as a hand does.
+    const y = box.y + box.height / 2;
+
+    await page.mouse.move(box.x + 20, y);
+    await page.mouse.down();
+    for (let dx = 1; dx <= 10; dx++) {
+      await page.mouse.move(box.x + 20 + dx, y);
+    }
+    await page.mouse.move(box.x + 20 + 160, y, { steps: 10 });
+    await expect(page.locator('[data-blok-database-table-column-ghost]')).toBeVisible();
+    expect(await selected()).toBe('');
+    await page.mouse.up();
+    expect(await selected()).toBe('');
+  });
+
   test('a table column ghost keeps the header font', async ({ page }) => {
     await mount(page, blocks());
     const header = page.getByRole('columnheader', { name: 'Notes' });

@@ -5,6 +5,8 @@ import type { TableState } from './database-table-grid';
 /** Notion's column reorder starts at 6px. */
 const THRESHOLD = 6;
 
+const preventDefault = (event: Event): void => event.preventDefault();
+
 export interface TableColumnDragOptions {
   grid: HTMLElement;
   state: TableState;
@@ -118,6 +120,9 @@ export class DatabaseTableColumnDrag {
     this.slots = this.headers().map((el) => ({ el, rect: el.getBoundingClientRect() }));
     // Window capture runs before Blok's own keydown capture on document, so its Escape never enters navigation mode.
     window.addEventListener('keydown', this.handleKey, true);
+    // The copy takes the pointer, so the press's text selection would run on into it and the page below.
+    document.addEventListener('selectstart', preventDefault);
+    window.getSelection()?.removeAllRanges();
     header.setAttribute('data-dragging', '');
     this.grid.setAttribute('data-column-dragging', '');
     this.state.busy = true;
@@ -194,6 +199,7 @@ export class DatabaseTableColumnDrag {
     document.removeEventListener('pointerup', this.handleUp);
     document.removeEventListener('pointercancel', this.handleCancel);
     window.removeEventListener('keydown', this.handleKey, true);
+    document.removeEventListener('selectstart', preventDefault);
     this.ghost?.remove();
     // The slide transition goes first, so the headers jump back instead of sliding.
     this.grid.removeAttribute('data-column-dragging');

@@ -12,6 +12,7 @@ import type { API, BlockAPI } from '../../../types';
 
 import { Shortcuts } from '../../components/utils/shortcuts';
 import { findOwn } from '../../components/utils/own-element';
+import { DATA_ATTR } from '../../components/constants';
 
 import { TOGGLE_ATTR, TOOL_NAME } from './constants';
 
@@ -103,12 +104,17 @@ export class ToggleShortcuts {
   }
 
   /**
-   * Only handle the shortcut if the event target is within the editor wrapper.
+   * Handle the shortcut when the event target is within the editor wrapper,
+   * or when blocks of this editor are selected: focus then sits on the body.
    */
   private shouldHandle(event: KeyboardEvent): boolean {
     const target = event.target;
 
-    return target instanceof HTMLElement && this.wrapper.contains(target);
+    if (target instanceof HTMLElement && this.wrapper.contains(target)) {
+      return true;
+    }
+
+    return target === document.body && this.wrapper.querySelector(`[${DATA_ATTR.selected}="true"]`) !== null;
   }
 
   /**

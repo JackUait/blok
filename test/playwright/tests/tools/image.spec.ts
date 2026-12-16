@@ -197,10 +197,12 @@ test('a zoomed-in lightbox image stays where it was dragged', async ({ page }) =
 
   await dragBy(page, screen.x + screen.width / 2, screen.y + screen.height / 2, 100, 0);
 
+  // Notion pans by the travel over the zoom (80px at 150% moves 53.33): 100px at 400% is 25.
   await expect(async () => {
     const after = await requireBoundingBox(image, 'lightbox image');
 
-    expect(after.x - before.x).toBeGreaterThan(90);
+    expect(after.x - before.x).toBeGreaterThan(20);
+    expect(after.x - before.x).toBeLessThan(30);
   }).toPass();
 });
 

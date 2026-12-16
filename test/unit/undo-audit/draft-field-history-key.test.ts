@@ -34,7 +34,7 @@ const mount = (): { field: HTMLElement; calls: string[]; settle: () => void } =>
     BlockManager: { currentBlock: undefined, noteUserInput: vi.fn(), unsetCurrentBlock: vi.fn() },
     BlockSelection: { navigationModeEnabled: false, anyBlockSelected: false },
     BlockSettings: { contains: vi.fn(() => false) },
-    BlockEvents: { keydown: vi.fn() },
+    BlockEvents: { keydown: vi.fn(), handleSelectionKey: vi.fn(() => false) },
     Toolbar: { close: vi.fn(), toolbox: { opened: false, close: vi.fn() } },
     DragManager: { isDragging: false },
     YjsManager: {

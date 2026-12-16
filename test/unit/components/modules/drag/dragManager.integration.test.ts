@@ -944,6 +944,50 @@ describe("DragManager - Component Integration", () => {
       document.dispatchEvent(createMouseEvent("mouseup"));
     });
 
+    it("spreads the halo of a list item with children over its whole subtree, as Notion's", () => {
+      const item = createBlockStub({ id: "item", name: "list", listDepth: 0, contentIds: ["child"] });
+      const child = createBlockStub({ id: "child", name: "list", listDepth: 1, parentId: "item" });
+      const tail = createBlockStub({ id: "tail" });
+      const source = createBlockStub({ id: "source" });
+      const all = [item, child, tail, source];
+      const { dragManager, wrapper } = createDragManager({
+        BlockManager: {
+          blocks: all,
+          getBlockIndex: vi.fn((block: Block) => all.indexOf(block)),
+          getBlockByIndex: vi.fn((index: number) => all[index]),
+          getBlockById: vi.fn((id: string) => all.find((b) => b.id === id)),
+          getBlockDepth: vi.fn((block: Block) => (block.parentId === null ? 0 : 1)),
+          move: vi.fn(),
+          insert: vi.fn(),
+          setBlockParent: vi.fn(),
+          setBlockIndent: vi.fn(),
+          transactForTool: vi.fn((callback: () => void) => callback()),
+        } as unknown as BlokModules["BlockManager"],
+      });
+
+      document.body.appendChild(wrapper);
+      all.forEach((block) => wrapper.appendChild(block.holder));
+      (item.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 0, 100, 50));
+      (child.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 100, 100, 50));
+      (tail.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 150, 100, 50));
+      (source.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 300, 100, 50));
+
+      const dragHandle = document.createElement("div");
+
+      dragManager.setupDragHandle(dragHandle, source);
+      dragHandle.dispatchEvent(createMouseEvent("mousedown", { clientX: 100, clientY: 320 }));
+      document.dispatchEvent(createMouseEvent("mousemove", { clientX: 110, clientY: 320 }));
+      vi.mocked(document.elementFromPoint).mockReturnValue(item.holder);
+      // Bottom of the item, near its left edge: the slot is still its first child's.
+      document.dispatchEvent(createMouseEvent("mousemove", { clientX: 5, clientY: 45 }));
+
+      expect(item.holder).toHaveAttribute("data-blok-drop-parent");
+      // The child's holder ends 100px below the item's: the halo reaches there.
+      expect(item.holder.style.getPropertyValue("--drop-parent-extend")).toBe("100px");
+
+      document.dispatchEvent(createMouseEvent("mouseup"));
+    });
+
     it("tints the list item a drop nests under, as Notion does", () => {
       const item = createBlockStub({ id: "item", name: "list", listDepth: 0, contentIds: ["child"] });
       const child = createBlockStub({ id: "child", name: "list", listDepth: 1, parentId: "item" });

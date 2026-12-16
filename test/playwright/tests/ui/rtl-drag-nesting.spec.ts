@@ -288,13 +288,14 @@ test.describe('RTL drag-to-nest measures from the inline start', () => {
     expect(ltrTextRoot.saved).toEqual(root);
     expect(ltrTextNested.saved).toEqual(nested);
 
-    // The line tucks in on the items' own inline-start side when nesting.
+    // The line tucks in on the items' own inline-start side when nesting. Its
+    // far end sits 6px further in, where Notion ends a nested block's box.
     const px = (value: string): number => parseFloat(value);
 
-    expect(px(rtlTextNested.line[1])).toBeGreaterThan(px(rtlTextRoot.line[1]));
-    expect(px(rtlTextNested.line[0])).toBe(px(rtlTextRoot.line[0]));
-    expect(px(ltrTextNested.line[0])).toBeGreaterThan(px(ltrTextRoot.line[0]));
-    expect(px(ltrTextNested.line[1])).toBe(px(ltrTextRoot.line[1]));
+    expect(px(rtlTextNested.line[1])).toBeGreaterThan(px(rtlTextRoot.line[1]) + 6);
+    expect(px(rtlTextNested.line[0])).toBe(px(rtlTextRoot.line[0]) + 6);
+    expect(px(ltrTextNested.line[0])).toBeGreaterThan(px(ltrTextRoot.line[0]) + 6);
+    expect(px(ltrTextNested.line[1])).toBe(px(ltrTextRoot.line[1]) + 6);
   });
 
   test('a nested non-list block keeps the editor axis whatever its text direction', async ({ page }) => {

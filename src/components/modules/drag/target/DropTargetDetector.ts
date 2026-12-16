@@ -1571,6 +1571,19 @@ export class DropTargetDetector {
     const nextIsNestingContext = nextDepth !== null;
     const nextDepthValue = nextDepth ?? 0;
 
+    // Between a list item and its first (flat) child the only slot is that
+    // child's: Notion offers its line alone there, whatever the pointer's x.
+    if (
+      nextBlock !== undefined
+      && nextBlock.parentId === previousBlock.id
+      && previousBlock.name === 'list'
+      && !this.sourceBlocks.includes(nextBlock)
+      && !previousBlock.holder.contains(nextBlock.holder)
+      && nextDepth !== null
+    ) {
+      return nextDepth;
+    }
+
     // Predict the exact post-drop depth for ANY dragged block via the SAME
     // resolveTargetDepth the list tool's move hook uses, so the indicator can
     // never predict a depth different from the one the drop applies. The source's

@@ -94,7 +94,7 @@ describe('block drop line follows Notion', () => {
   it('the parent halo has the selection plate\'s box: Notion draws both 2px inside the block box', () => {
     expect(declOf(main, '[data-blok-drop-parent]::after', 'top')).toBe('calc(var(--_blok-plate-top) + var(--_blok-plate-pull-top))');
     expect(declOf(main, '[data-blok-drop-parent]::after', 'bottom')).toBe(
-      'calc(var(--_blok-plate-bottom) + max(0px, var(--_blok-plate-pull-bottom) - var(--_blok-plate-nest)) + var(--_blok-plate-seam) * min(0px, var(--_blok-plate-pull-bottom) - var(--_blok-plate-nest)))'
+      'calc(var(--_blok-plate-bottom) + max(0px, var(--_blok-plate-pull-bottom) - var(--_blok-plate-nest)) + var(--_blok-plate-seam) * min(0px, var(--_blok-plate-pull-bottom) - var(--_blok-plate-nest)) - var(--drop-parent-extend, 0px))'
     );
     expect(declOf(main, '[data-blok-drop-parent]::after', '--_blok-plate-pull-top')).toBe('inherit');
   });

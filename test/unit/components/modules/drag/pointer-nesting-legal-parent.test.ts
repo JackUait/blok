@@ -190,3 +190,35 @@ describe('sideways depth zones use the dragged block\'s own indent step', () => 
     expect(depthAt(otherBlock('source'), 55, 40)).toBe(1);
   });
 });
+
+/**
+ * Between a list item and its first child the only slot is the first child's
+ * (Notion offers that child's line alone there), whatever the pointer's x.
+ */
+describe('the slot between a list item and its first child', () => {
+  const depthBetween = (source: Block, offset: number): number => {
+    const parent = listBlock('p', 0);
+    const child = listBlock('c', 1, 'p');
+    const blocks = [parent, child, otherBlock('tail')];
+    const blockManager: BlockManagerAdapter = {
+      blocks,
+      getBlockByIndex: (index: number) => blocks[index],
+      getBlockIndex: (block: Block) => blocks.indexOf(block),
+      getBlockById: (id: string) => blocks.find(b => b.id === id),
+    };
+    const detector = new DropTargetDetector({ contentRect: { left: CONTENT_LEFT, right: CONTENT_LEFT + 650 } }, blockManager);
+
+    detector.setSourceBlocks([source]);
+
+    return detector.calculateTargetDepth(parent, 'bottom', source, CONTENT_LEFT + offset);
+  };
+
+  it('is the first child\'s depth near the left edge', () => {
+    expect(depthBetween(otherBlock('source'), 12)).toBe(1);
+    expect(depthBetween(listBlock('source', 0), 0)).toBe(1);
+  });
+
+  it('is the first child\'s depth far right too', () => {
+    expect(depthBetween(otherBlock('source'), 200)).toBe(1);
+  });
+});

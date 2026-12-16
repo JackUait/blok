@@ -813,7 +813,7 @@ export class DragController extends Module {
       // A list item's row starts at its own indent, not at its full-width holder's.
       const rowIndent = listParent === null ? 0 : (getListItemDepth(listParent) ?? 0) * INDENT_PER_LEVEL;
 
-      this.parentTint.show(tinted?.holder ?? null, tinted === null ? 0 : this.levelOf(tinted), rowIndent);
+      this.parentTint.show(tinted?.holder ?? null, tinted === null ? 0 : this.levelOf(tinted), rowIndent, listParent === null ? 0 : this.flatSubtreeExtent(listParent));
 
       if (tinted !== null && tinted.holder === dropTarget.block.holder) {
         this.moveHintLinesToContent(dropTarget.block);
@@ -852,6 +852,25 @@ export class DragController extends Module {
     const above = blocks.slice(0, slot).reverse().find(candidate => !sourceBlocks.includes(candidate) && this.levelOf(candidate) <= depth - 1);
 
     return above !== undefined && this.levelOf(above) === depth - 1 && above.name === 'list' ? above : null;
+  }
+
+  /**
+   * How far below a list item's holder its flat children reach: Notion's halo
+   * on a parent row covers its whole subtree.
+   */
+  private flatSubtreeExtent(parent: Block): number {
+    const { BlockManager } = this.Blok;
+    const isUnder = (block: Block, seen: Set<string> = new Set()): boolean => {
+      const up = block.parentId === null || seen.has(block.id) ? undefined : BlockManager.getBlockById(block.parentId);
+
+      return up !== undefined && (up === parent || isUnder(up, seen.add(block.id)));
+    };
+    const after = BlockManager.blocks.slice(BlockManager.getBlockIndex(parent) + 1);
+    const end = after.findIndex(block => !isUnder(block));
+    const subtree = (end === -1 ? after : after.slice(0, end)).filter(block => !parent.holder.contains(block.holder));
+    const last = subtree[subtree.length - 1];
+
+    return last === undefined ? 0 : Math.max(0, last.holder.getBoundingClientRect().bottom - parent.holder.getBoundingClientRect().bottom);
   }
 
   /** Non-layout ancestors of a block: how many steps its box is nested in. */

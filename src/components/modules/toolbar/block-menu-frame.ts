@@ -1,4 +1,4 @@
-import type { ToolboxConfigEntry } from '../../../../types';
+import type { SanitizerConfig, ToolboxConfigEntry } from '../../../../types';
 import type { MenuConfigItem } from '../../../../types/tools';
 import { PopoverItemType } from '../../utils/popover';
 
@@ -85,7 +85,7 @@ export const titleEntryFor = (toolbox: ToolboxConfigEntry[] | undefined, data: R
  * @param block.tool - the block's tool
  * @param block.tool.sanitizeConfig - the tool's sanitizer config
  */
-export const takesBlockColor = (block: { tool: { sanitizeConfig?: object | null } }): boolean => {
+export const takesBlockColor = (block: { tool: { sanitizeConfig?: SanitizerConfig | null } }): boolean => {
   const sanitize = block.tool.sanitizeConfig;
 
   return sanitize !== undefined && sanitize !== null && ('textColor' in sanitize || 'backgroundColor' in sanitize);

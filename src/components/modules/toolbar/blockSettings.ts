@@ -768,11 +768,11 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
       ? allBlockTools.filter((tool) => !isRestrictedInTableCell(tool.name))
       : allBlockTools;
     // A selection turns only when every root can (RULES M14): text + image has no Turn into.
-    // One block: getConvertibleToolsForBlock already checks its export.
+    // A layout block (columns) rides along, as before. One block: getConvertibleToolsForBlock checks its export.
     const everyRootTurns = !hasMultipleBlocksSelected || roots.every((root) => {
       const rootTool = this.Blok.Tools.blockTools.get(root.name);
 
-      return rootTool === undefined || isToolConvertable(rootTool, 'export');
+      return rootTool === undefined || rootTool.isLayout || isToolConvertable(rootTool, 'export');
     });
     const findConvertibleTools = (): Promise<BlockToolAdapter[]> => (hasMultipleBlocksSelected
       ? getConvertibleToolsForBlocks(selectedBlocks.map((block) => new BlockAPI(block, this.Blok.API)), cellTools, { keepCurrentVariant: true })

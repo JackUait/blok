@@ -204,6 +204,7 @@ type ToolStub = {
   };
   settings?: Record<string, unknown>;
   sanitizeConfig?: Record<string, unknown>;
+  isLayout?: boolean;
   baseSanitizeConfig?: Record<string, unknown>;
 };
 
@@ -1675,6 +1676,15 @@ describe('BlockSettings — mutation coverage', () => {
 
       expect(blok.BlockManager.convert).toHaveBeenCalledTimes(2);
       expect(blok.BlockManager.convert.mock.calls[1][0]).toBe(asBlock(unknown));
+    });
+
+    it('keeps Turn into when a layout block (columns) rides in the selection', async () => {
+      registerBlockTool('column_list', { name: 'column_list', isLayout: true });
+      registerBlockTool('text', textTool);
+
+      const items = await openMultiWith([textTool], [createBlockStub(), createBlockStub({ name: 'column_list' })]);
+
+      expect(itemKeys(items)).toContain('convert-to');
     });
 
     it('offers no Turn into when no selected block can turn', async () => {

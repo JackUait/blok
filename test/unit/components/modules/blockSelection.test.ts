@@ -7,7 +7,6 @@ import type { BlokModules } from '../../../../src/types-internal/blok-modules';
 import type { BlokConfig } from '../../../../types';
 import { SelectionUtils } from '../../../../src/components/selection';
 import { Shortcuts } from '../../../../src/components/utils/shortcuts';
-import * as utils from '../../../../src/components/utils';
 import type { SanitizerConfig } from '../../../../types/configs';
 import type { Block } from '../../../../src/components/block';
 import { clean } from '../../../../src/components/utils/sanitizer';
@@ -370,73 +369,6 @@ describe('BlockSelection', () => {
       expect(selectionSpy.restore).toHaveBeenCalledTimes(1);
       expect(selectionAccessor.needToSelectAll).toBe(false);
       expect(selectionAccessor.readyToBlockSelection).toBe(false);
-    });
-
-    it('replaces selected blocks with printable keys when applicable', () => {
-      const { blockSelection, blocks } = createBlockSelection();
-      const replacerHost = blockSelection as unknown as {
-        replaceSelectedBlocksWithPrintableKey: (event: KeyboardEvent) => void;
-      };
-      const replaceSpy = vi.spyOn(replacerHost, 'replaceSelectedBlocksWithPrintableKey');
-
-      blocks[0].selected = true;
-
-      vi.spyOn(utils, 'isPrintableKey').mockReturnValue(true);
-      vi.spyOn(SelectionUtils, 'isSelectionExists', 'get').mockReturnValue(false);
-
-      const event = new KeyboardEvent('keydown', { key: 'x' });
-
-      Object.defineProperty(event, 'keyCode', { value: 88 });
-
-      blockSelection.clearSelection(event);
-
-      expect(replaceSpy).toHaveBeenCalledWith(event);
-    });
-
-    it('replaces selected blocks when a collapsed caret lingers (cross-block mouse drag)', () => {
-      // A cross-block mouse drag removes the native range but leaves a collapsed
-      // caret inside the last selected block, so isSelectionExists stays true.
-      const { blockSelection, blocks } = createBlockSelection();
-      const replacerHost = blockSelection as unknown as {
-        replaceSelectedBlocksWithPrintableKey: (event: KeyboardEvent) => void;
-      };
-      const replaceSpy = vi.spyOn(replacerHost, 'replaceSelectedBlocksWithPrintableKey').mockImplementation(() => undefined);
-
-      blocks[0].selected = true;
-
-      vi.spyOn(utils, 'isPrintableKey').mockReturnValue(true);
-      vi.spyOn(SelectionUtils, 'isSelectionExists', 'get').mockReturnValue(true);
-      vi.spyOn(SelectionUtils, 'isCollapsed', 'get').mockReturnValue(true);
-
-      const event = new KeyboardEvent('keydown', { key: 'x' });
-
-      Object.defineProperty(event, 'keyCode', { value: 88 });
-
-      blockSelection.clearSelection(event);
-
-      expect(replaceSpy).toHaveBeenCalledWith(event);
-    });
-
-    it('does NOT replace selected blocks when a real (non-collapsed) text selection exists', () => {
-      const { blockSelection, blocks } = createBlockSelection();
-      const replacerHost = blockSelection as unknown as {
-        replaceSelectedBlocksWithPrintableKey: (event: KeyboardEvent) => void;
-      };
-      const replaceSpy = vi.spyOn(replacerHost, 'replaceSelectedBlocksWithPrintableKey').mockImplementation(() => undefined);
-
-      blocks[0].selected = true;
-
-      vi.spyOn(utils, 'isPrintableKey').mockReturnValue(true);
-      vi.spyOn(SelectionUtils, 'isSelectionExists', 'get').mockReturnValue(true);
-      vi.spyOn(SelectionUtils, 'isCollapsed', 'get').mockReturnValue(false);
-
-      const event = new KeyboardEvent('keydown', { key: 'x' });
-
-      Object.defineProperty(event, 'keyCode', { value: 88 });
-
-      blockSelection.clearSelection(event);
-
-      expect(replaceSpy).not.toHaveBeenCalled();
     });
 
     it('clears selected blocks even when rectangle selection is active', () => {
@@ -1587,66 +1519,6 @@ describe('BlockSelection', () => {
       // The next Cmd+A must escalate, not drop back into the text-selection stage.
       handler.handleCommandA(event);
       expect(selectAllSpy).toHaveBeenCalledTimes(1);
-    });
-  });
-
-  describe('replaceSelectedBlocksWithPrintableKey', () => {
-    it('inserts new block and types printable character', () => {
-      const { blockSelection, modules } = createBlockSelection();
-      const blockManager = modules.BlockManager as unknown as {
-        replaceSelectedBlocks: ReturnType<typeof vi.fn>;
-      };
-      const caret = modules.Caret as unknown as {
-        setToBlock: ReturnType<typeof vi.fn>;
-        insertContentAtCaretPosition: ReturnType<typeof vi.fn>;
-      };
-      const insertedBlock = createBlockStub();
-
-      blockManager.replaceSelectedBlocks = vi.fn().mockReturnValue(insertedBlock);
-
-      const host = blockSelection as unknown as {
-        replaceSelectedBlocksWithPrintableKey: (event: KeyboardEvent) => void;
-      };
-
-      const preventDefault = vi.fn();
-
-      host.replaceSelectedBlocksWithPrintableKey({ key: 'x', preventDefault } as unknown as KeyboardEvent);
-
-      // Native char insertion is prevented so the char is not typed twice.
-      expect(preventDefault).toHaveBeenCalledTimes(1);
-      // A replacement block is forced so the char always lands in a clean block.
-      expect(blockManager.replaceSelectedBlocks).toHaveBeenCalledTimes(1);
-      expect(caret.setToBlock).toHaveBeenCalledWith(insertedBlock);
-      // At once: a key typed fast after it would land first ("yzx" for "xyz").
-      expect(caret.insertContentAtCaretPosition).toHaveBeenCalledWith('x');
-    });
-
-    it('inserts empty string for non-printable keys', () => {
-      const { blockSelection, modules } = createBlockSelection();
-      const blockManager = modules.BlockManager as unknown as {
-        replaceSelectedBlocks: ReturnType<typeof vi.fn>;
-      };
-      const caret = modules.Caret as unknown as {
-        setToBlock: ReturnType<typeof vi.fn>;
-        insertContentAtCaretPosition: ReturnType<typeof vi.fn>;
-      };
-      const insertedBlock = createBlockStub();
-
-      vi.spyOn(utils, 'delay').mockImplementation((fn) => {
-        return () => fn();
-      });
-
-      blockManager.replaceSelectedBlocks = vi.fn().mockReturnValue(insertedBlock);
-
-      const host = blockSelection as unknown as {
-        replaceSelectedBlocksWithPrintableKey: (event: KeyboardEvent) => void;
-      };
-
-      host.replaceSelectedBlocksWithPrintableKey({ key: 'Enter', preventDefault: vi.fn() } as unknown as KeyboardEvent);
-
-      expect(blockManager.replaceSelectedBlocks).toHaveBeenCalledTimes(1);
-      expect(caret.setToBlock).toHaveBeenCalledWith(insertedBlock);
-      expect(caret.insertContentAtCaretPosition).toHaveBeenCalledWith('');
     });
   });
 

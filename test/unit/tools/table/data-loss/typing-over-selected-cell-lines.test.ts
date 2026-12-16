@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { API, OutputBlockData, OutputData } from '../../../../../types';
+import type { OutputBlockData, OutputData } from '../../../../../types';
 import { boot, reflectContentEditable, settle, viewTable, saveOrThrow, type Booted } from './roundtrip-harness';
 
 const doc = (): OutputData => ({
@@ -54,7 +54,6 @@ const toggleDoc = (): OutputData => ({
 });
 
 interface CaretEditor { caret: { setToBlock: (id: string, position: string) => boolean } }
-interface HistoryEditor { history: API['history'] }
 
 const press = (target: HTMLElement, key: string, init: KeyboardEventInit = {}): void => {
   target.dispatchEvent(new KeyboardEvent('keydown', { key, code: key.length === 1 ? `Key${key.toUpperCase()}` : key, bubbles: true, cancelable: true, ...init }));
@@ -122,42 +121,32 @@ describe('typing over selected lines in a table cell', () => {
     vi.restoreAllMocks();
   });
 
-  it('a character typed over one selected cell line is saved in that cell', async () => {
-    vi.stubEnv('NODE_ENV', 'production');
-    booted = await boot(doc(), { dataModel: 'hierarchical' });
+  // RULES K2: a letter on a block selection does nothing, so no cell line is lost or moved.
+  it.each([
+    { name: 'one selected cell line', make: doc, id: 'b2', times: 2 },
+    { name: 'every line of the table', make: doc, id: 'b2', times: 3 },
+    { name: 'the only line of a cell', make: shapesDoc, id: 'q', times: 2 },
+    { name: 'a merged cell\'s line', make: shapesDoc, id: 'm1', times: 2 },
+    { name: 'a list line after another', make: shapesDoc, id: 'n3', times: 2 },
+    { name: 'a list line with a nested child', make: shapesDoc, id: 'n1', times: 2 },
+    { name: 'a toggle child', make: toggleDoc, id: 'tc2', times: 2 },
+  ])('a character typed over $name changes nothing and keeps the selection', async ({ make, id, times }) => {
+    booted = await boot(make(), { dataModel: 'hierarchical' });
+    const before = await saveOrThrow(booted.editor);
 
-    await typeAfterCmdA(booted, 'b2', 2, 'z');
-    const saved = await booted.editor.save();
+    await typeAfterCmdA(booted, id, times, 'z');
+    const after = await saveOrThrow(booted.editor);
 
-    expect(typedZ(saved)?.parent).toBe('t');
-    expect(viewTable(saved)?.rootTexts).toEqual(['paragraph:Top', 'paragraph:After']);
-    expect(viewTable(saved)?.grid[0][1].texts).toEqual(['paragraph:B1', 'paragraph:z']);
+    expect(typedZ(after)).toBeUndefined();
+    expect(after.blocks).toEqual(before.blocks);
+    expect(booted.holder.querySelectorAll('[data-blok-selected="true"]').length).toBeGreaterThan(0);
   });
 
-  it('save does not throw after typing over one selected cell line', async () => {
+  it('the cell lines survive a read-only toggle and a re-render after a typed character', async () => {
     booted = await boot(doc(), { dataModel: 'hierarchical' });
+    const before = viewTable(await saveOrThrow(booted.editor));
 
     await typeAfterCmdA(booted, 'b2', 2, 'z');
-
-    await expect(booted.editor.save()).resolves.toBeDefined();
-  });
-
-  it('a character typed over every selected line of a table stays in the table', async () => {
-    booted = await boot(doc(), { dataModel: 'hierarchical' });
-
-    await typeAfterCmdA(booted, 'b2', 3, 'z');
-    const view = viewTable(await booted.editor.save());
-
-    expect(view?.rootTexts).toEqual(['paragraph:Top', 'paragraph:After']);
-    expect(view?.grid[0][0].texts).toEqual(['paragraph:z']);
-  });
-
-  it('the typed cell line survives a read-only toggle and a re-render', async () => {
-    booted = await boot(doc(), { dataModel: 'hierarchical' });
-
-    await typeAfterCmdA(booted, 'b2', 2, 'z');
-    const first = await booted.editor.save();
-
     await booted.editor.readOnly.toggle(true);
     await booted.editor.readOnly.toggle(false);
     await settle();
@@ -165,94 +154,9 @@ describe('typing over selected lines in a table cell', () => {
 
     await booted.editor.render(afterToggle);
     await settle();
-    const afterRender = await booted.editor.save();
 
-    for (const saved of [first, afterToggle, afterRender]) {
-      expect(viewTable(saved)?.rootTexts).toEqual(['paragraph:Top', 'paragraph:After']);
-      expect(viewTable(saved)?.grid[0][1].texts).toEqual(['paragraph:B1', 'paragraph:z']);
-    }
-  });
-
-  it.each([
-    { id: 'q', row: 1, col: 0, expected: ['paragraph:z'] },
-    { id: 'm1', row: 0, col: 0, expected: ['paragraph:z'] },
-    { id: 'n3', row: 1, col: 1, expected: ['list:One', 'paragraph:z'] },
-  ])('the line typed over $id keeps its cell', async ({ id, row, col, expected }) => {
-    booted = await boot(shapesDoc(), { dataModel: 'hierarchical' });
-
-    await typeAfterCmdA(booted, id, 2, 'z');
-    const saved = await booted.editor.save();
-
-    expect(typedZ(saved)?.parent).toBe('t');
-    expect(viewTable(saved)?.grid[row][col].texts).toEqual(expected);
-    expect(viewTable(saved)?.grid[0][0].colspan).toBe(2);
-    expect(viewTable(saved)?.rootTexts).toEqual(['paragraph:After']);
-  });
-
-  it('typing over a list line with a nested child replaces both, like Backspace', async () => {
-    booted = await boot(shapesDoc(), { dataModel: 'hierarchical' });
-
-    await typeAfterCmdA(booted, 'n1', 2, 'z');
-    const saved = await booted.editor.save();
-    const view = viewTable(saved);
-
-    expect(typedZ(saved)?.parent).toBe('t');
-    expect(view?.rootTexts).toEqual(['paragraph:After']);
-    expect(view?.grid[1][1].texts).toEqual(['paragraph:z', 'list:Three']);
-    expect(saved?.blocks.map(block => block.id)).not.toContain('n2');
-  });
-
-  it('leaves no block selected after typing', async () => {
-    booted = await boot(doc(), { dataModel: 'hierarchical' });
-
-    await typeAfterCmdA(booted, 'b2', 2, 'z');
-
-    expect(booted.holder.querySelectorAll('[data-blok-selected="true"]')).toHaveLength(0);
-  });
-
-  it('one undo brings the replaced cell line back', async () => {
-    booted = await boot(doc(), { dataModel: 'hierarchical' });
-    const before = viewTable(await booted.editor.save());
-
-    await typeAfterCmdA(booted, 'b2', 2, 'z');
-    (booted.editor as unknown as HistoryEditor).history.undo();
-    await settle();
-    const after = await booted.editor.save();
-
-    expect(viewTable(after)).toEqual(before);
-  });
-
-  it('a fresh boot from the save keeps the typed line in its cell, attached and detached', async () => {
-    booted = await boot(doc(), { dataModel: 'hierarchical' });
-
-    await typeAfterCmdA(booted, 'b2', 2, 'z');
-    const saved = await booted.editor.save();
-
-    if (saved === undefined) {
-      throw new Error('no save');
-    }
-    booted.editor.destroy();
-    booted.holder.remove();
-
-    for (const detached of [false, true]) {
-      booted = await boot(saved, { dataModel: 'hierarchical', detached });
-      const resaved = await booted.editor.save();
-
-      expect(viewTable(resaved)?.rootTexts, String(detached)).toEqual(['paragraph:Top', 'paragraph:After']);
-      expect(viewTable(resaved)?.grid[0][1].texts, String(detached)).toEqual(['paragraph:B1', 'paragraph:z']);
-      booted.editor.destroy();
-      booted.holder.remove();
-      booted = null;
-    }
-  });
-
-  it('a character typed over a selected toggle child stays in the toggle', async () => {
-    booted = await boot(toggleDoc(), { dataModel: 'hierarchical' });
-
-    await typeAfterCmdA(booted, 'tc2', 2, 'z');
-    const saved = await booted.editor.save();
-
-    expect(typedZ(saved)?.parent).toBe('tg');
+    expect(viewTable(afterToggle)).toEqual(before);
+    expect(viewTable(await saveOrThrow(booted.editor))).toEqual(before);
   });
 
   // RULES E36: a paste over a selection lands after it, here in the same cell.

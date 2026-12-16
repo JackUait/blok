@@ -565,27 +565,6 @@ export class BlockSelection extends Module {
       this.disableNavigationMode();
     }
 
-    const isKeyboard = reason && (reason instanceof KeyboardEvent);
-    const keyboardEvent = reason as KeyboardEvent;
-    const isPrintableKey = isKeyboard && keyboardEvent.key && keyboardEvent.key.length === 1;
-
-    /**
-     * If reason caused clear of the selection was printable key and any block is selected,
-     * remove selected blocks and insert pressed key.
-     *
-     * A collapsed caret counts as "no selection" here (mirroring Backspace/Enter,
-     * which use `!selectionExists || isCollapsed`). A cross-block mouse drag ends
-     * with the native range removed but a collapsed caret lingering inside the
-     * last selected block, so `isSelectionExists` stays true; without the collapse
-     * check the replacement was skipped and the character was typed natively into
-     * that block while the selected blocks were never deleted.
-     */
-    const nativeSelectionBlocksReplace = SelectionUtils.isSelectionExists && SelectionUtils.isCollapsed === false;
-
-    if (this.anyBlockSelected && isKeyboard && isPrintableKey && !nativeSelectionBlocksReplace) {
-      this.replaceSelectedBlocksWithPrintableKey(reason);
-    }
-
     this.Blok.CrossBlockSelection.clear(reason);
 
     /**
@@ -1718,6 +1697,23 @@ export class BlockSelection extends Module {
   }
 
   /**
+   * Moves the one-block selection to `block`, as an arrow does (RULES K12).
+   * In navigation mode only the position is said, not a new mode.
+   * @param block - the block to select
+   */
+  public navigateTo(block: Block): void {
+    const index = this.Blok.BlockManager.blocks.indexOf(block);
+
+    if (!this._navigationModeEnabled || index < 0) {
+      this.selectInNavigationMode(block);
+
+      return;
+    }
+    this.Blok.CrossBlockSelection.clear();
+    this.setNavigationFocus(index);
+  }
+
+  /**
    * The first index from `index` in `step` direction whose block is not in a
    * container's `hidden` slot (a database keeps its rows there). Out of range when none.
    */
@@ -2034,49 +2030,8 @@ export class BlockSelection extends Module {
     }
 
     if (this.needToSelectAll) {
-      /**
-       * Prevent default selection
-       */
       event.preventDefault();
-
-      /**
-       * Subtree-scoped intermediate stage (Notion parity): when the working
-       * Block owns nested descendants (Tab-nested children, etc.), the first
-       * escalation selects the working Block PLUS its entire subtree before
-       * climbing to the container/all-Blocks stages. This is the only stage that
-       * fires for a root-level parent (parentId === null) whose children were
-       * nested via Tab — previously it jumped straight to all-Blocks, never
-       * selecting the subtree it owns.
-       */
-      if (workingBlock.contentIds.length > 0 && !this.subtreeBlocksSelected) {
-        this.selectSubtree(workingBlock);
-        this.subtreeBlocksSelected = true;
-
-        return;
-      }
-
-      /**
-       * Container-scoped intermediate stage (Notion parity): when the working
-       * Block is nested inside a container, the next escalation selects the
-       * container's sibling Blocks; only the press after that selects every
-       * Block in the document.
-       */
-      if (workingBlock.parentId !== null && !this.containerBlocksSelected) {
-        this.selectContainerBlocks(workingBlock);
-        this.containerBlocksSelected = true;
-
-        return;
-      }
-
-      this.selectAllBlocks();
-
-      /**
-       * Disable any selection after all Blocks selected
-       */
-      this.needToSelectAll = false;
-      this.readyToBlockSelection = false;
-      this.containerBlocksSelected = false;
-      this.subtreeBlocksSelected = false;
+      this.escalate(workingBlock);
 
       return;
     }
@@ -2099,6 +2054,67 @@ export class BlockSelection extends Module {
      * Enable all Blocks selection if current Block is selected
      */
     this.needToSelectAll = true;
+  }
+
+  /**
+   * Cmd+A on a block selection, whatever made it: the next stage after the
+   * selected block (RULES E32). The three stages from a caret stay (E31).
+   * @param block - the first selected block
+   */
+  public selectNextStage(block: Block): void {
+    this.Blok.RectangleSelection.clearSelection();
+
+    if (this.allBlocksSelected) {
+      return;
+    }
+    this.escalate(block);
+  }
+
+  /**
+   * The stages after one selected block: its subtree, then its container's
+   * blocks, then every block.
+   * @param workingBlock - the block the stages start from
+   */
+  private escalate(workingBlock: Block): void {
+    /**
+     * Subtree-scoped intermediate stage (Notion parity): when the working
+     * Block owns nested descendants (Tab-nested children, etc.), the first
+     * escalation selects the working Block PLUS its entire subtree before
+     * climbing to the container/all-Blocks stages. This is the only stage that
+     * fires for a root-level parent (parentId === null) whose children were
+     * nested via Tab.
+     */
+    if (workingBlock.contentIds.length > 0 && !this.subtreeBlocksSelected) {
+      this.selectSubtree(workingBlock);
+      this.subtreeBlocksSelected = true;
+      this.needToSelectAll = true;
+
+      return;
+    }
+
+    /**
+     * Container-scoped intermediate stage (Notion parity): when the working
+     * Block is nested inside a container, the next escalation selects the
+     * container's sibling Blocks; only the press after that selects every
+     * Block in the document.
+     */
+    if (workingBlock.parentId !== null && !this.containerBlocksSelected) {
+      this.selectContainerBlocks(workingBlock);
+      this.containerBlocksSelected = true;
+      this.needToSelectAll = true;
+
+      return;
+    }
+
+    this.selectAllBlocks();
+
+    /**
+     * Disable any selection after all Blocks selected
+     */
+    this.needToSelectAll = false;
+    this.readyToBlockSelection = false;
+    this.containerBlocksSelected = false;
+    this.subtreeBlocksSelected = false;
   }
 
   /**
@@ -2283,43 +2299,5 @@ export class BlockSelection extends Module {
       this.Blok.I18n.t('a11y.allBlocksSelected', { count: this.Blok.BlockManager.blocks.length }),
       { politeness: 'polite' }
     );
-  }
-
-  /**
-   * Remove selected blocks and insert pressed printable key
-   * @param event - keyboard event that triggers replacement
-   */
-  private replaceSelectedBlocksWithPrintableKey(event: KeyboardEvent): void {
-    const { BlockManager, Caret } = this.Blok;
-
-    /**
-     * Prevent the browser from ALSO inserting this character natively. A
-     * cross-block mouse drag can leave a collapsed caret inside a still-focused
-     * block, so without preventing the default the character would be typed
-     * twice: once natively into that block and once by
-     * `insertContentAtCaretPosition` below into the fresh replacement block.
-     */
-    event.preventDefault();
-
-    /**
-     * Drop any lingering collapsed caret/native range so the character can only
-     * arrive through the replacement block created below.
-     */
-    SelectionUtils.get()?.removeAllRanges();
-
-    /**
-     * Force a replacement block so the typed character lands in ONE clean block
-     * at the seam of the deleted span — even for a partial (subset) selection
-     * where the whole document was not selected.
-     */
-    const insertedBlock = BlockManager.replaceSelectedBlocks();
-
-    if (insertedBlock) {
-      Caret.setToBlock(insertedBlock);
-    }
-
-    // At once: a deferred insert lands after keys typed right after it.
-    // A key longer than one character (Enter, Dead, Unidentified) inserts nothing.
-    Caret.insertContentAtCaretPosition(event.key.length > 1 ? '' : event.key);
   }
 }

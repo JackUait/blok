@@ -1,0 +1,454 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { BlockSelectionKeys } from '../../../../../../src/components/modules/blockEvents/composers/blockSelectionKeys';
+import type { BlokModules } from '../../../../../../src/types-internal/blok-modules';
+import { PopoverRegistry } from '../../../../../../src/components/utils/popover/popover-registry';
+
+vi.mock('../../../../../../src/components/utils/announcer', () => ({ announce: vi.fn() }));
+
+interface FakeBlock {
+  id: string;
+  name: string;
+  parentId: string | null;
+  contentIds: string[];
+  holder: HTMLElement;
+  selected: boolean;
+  tool: { isLineBreaksEnabled: boolean; isLayout: boolean; inlineTools: Map<string, unknown>; conversionConfig?: { export: string } };
+  call: ReturnType<typeof vi.fn>;
+  onNavigationEnter: ReturnType<typeof vi.fn>;
+  onNavigationActivate: ReturnType<typeof vi.fn>;
+  onNavigationFullScreen: ReturnType<typeof vi.fn>;
+}
+
+/** Ids of the selected fakes: a getter keeps the code's `block.selected` reads and writes real. */
+const chosen = new Set<string>();
+
+const block = (id: string, options: { text?: boolean; parentId?: string; lineBreaks?: boolean; todo?: boolean; toggle?: 'true' | 'false' } = {}): FakeBlock => {
+  const holder = document.createElement('div');
+
+  holder.setAttribute('data-blok-id', id);
+  if (options.text !== false) {
+    const input = document.createElement('div');
+
+    input.setAttribute('contenteditable', 'true');
+    input.textContent = id;
+    holder.appendChild(input);
+  }
+  if (options.todo === true) {
+    const box = document.createElement('input');
+
+    box.type = 'checkbox';
+    holder.appendChild(box);
+  }
+  if (options.toggle !== undefined) {
+    const marker = document.createElement('div');
+
+    marker.setAttribute('data-blok-toggle-open', options.toggle);
+    holder.appendChild(marker);
+  }
+
+  return {
+    id,
+    name: options.todo === true ? 'list' : 'paragraph',
+    parentId: options.parentId ?? null,
+    contentIds: [],
+    holder,
+    get selected(): boolean {
+      return chosen.has(id);
+    },
+    set selected(value: boolean) {
+      if (value) {
+        chosen.add(id);
+      } else {
+        chosen.delete(id);
+      }
+    },
+    tool: { isLineBreaksEnabled: options.lineBreaks === true, isLayout: false, inlineTools: new Map(), ...(options.text === false ? {} : { conversionConfig: { export: 'text' } }) },
+    call: vi.fn(),
+    onNavigationEnter: vi.fn(() => false),
+    onNavigationActivate: vi.fn(() => false),
+    onNavigationFullScreen: vi.fn(() => false),
+  };
+};
+
+const key = (init: KeyboardEventInit): KeyboardEvent => new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
+
+interface Harness {
+  keys: BlockSelectionKeys;
+  blocks: FakeBlock[];
+  modules: BlokModules;
+  select: (...ids: string[]) => void;
+}
+
+const harness = (blocks: FakeBlock[], extra: { readOnly?: boolean; dragging?: boolean; movingEnd?: string } = {}): Harness => {
+  const wrapper = document.createElement('div');
+
+  blocks.forEach((b) => wrapper.appendChild(b.holder));
+  document.body.appendChild(wrapper);
+  const byId = (id: string): FakeBlock | undefined => blocks.find((b) => b.id === id);
+  const selected = (): FakeBlock[] => blocks.filter((b) => b.selected);
+  const modules = {
+    BlockSelection: {
+      get anyBlockSelected() {
+        return selected().length > 0;
+      },
+      get selectedBlocks() {
+        return selected();
+      },
+      navigationFocusedBlock: undefined,
+      clearSelection: vi.fn(() => chosen.clear()),
+      selectInNavigationMode: vi.fn((target: FakeBlock) => {
+        chosen.clear();
+        chosen.add(target.id);
+      }),
+      selectNextStage: vi.fn(),
+      navigateTo: vi.fn((target: FakeBlock) => {
+        chosen.clear();
+        chosen.add(target.id);
+      }),
+      clearCache: vi.fn(),
+    },
+    BlockManager: {
+      blocks,
+      getBlockById: vi.fn(byId),
+      insert: vi.fn(() => block('new-line')),
+      update: vi.fn((target: FakeBlock) => Promise.resolve(target)),
+      currentBlock: undefined,
+    },
+    Caret: {
+      positions: { START: 'start', END: 'end', DEFAULT: 'default' },
+      setToInput: vi.fn(),
+      setToBlock: vi.fn(),
+    },
+    CrossBlockSelection: {
+      textSelection: null,
+      get movingEnd() {
+        return extra.movingEnd === undefined ? null : byId(extra.movingEnd) ?? null;
+      },
+      toggleBlockSelectedState: vi.fn(),
+    },
+    ReadOnly: { isEnabled: extra.readOnly === true },
+    DragManager: { isDragging: extra.dragging === true },
+    BlockSettings: { opened: false, contains: vi.fn(() => false) },
+    InlineToolbar: { opened: false },
+    Toolbar: { toolbox: { opened: false } },
+    UI: { nodes: { wrapper } },
+    Tools: { defaultTool: { name: 'paragraph' }, blockTools: new Map() },
+  } as unknown as BlokModules;
+
+  return {
+    keys: new BlockSelectionKeys(modules),
+    blocks,
+    modules,
+    select: (...ids) => {
+      chosen.clear();
+      ids.forEach((id) => chosen.add(id));
+    },
+  };
+};
+
+describe('BlockSelectionKeys.dispatch: one action table for keys on a block selection', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    chosen.clear();
+    document.body.innerHTML = '';
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  describe('typing does nothing (RULES K2)', () => {
+    it.each([ 'x', '/', '7' ])('swallows %s and keeps the selection', (letter) => {
+      const h = harness([ block('p1'), block('p2') ]);
+
+      h.select('p2');
+      const event = key({ key: letter });
+
+      expect(h.keys.dispatch(event)).toBe(true);
+      expect(event.defaultPrevented).toBe(true);
+      expect(h.blocks[1].selected).toBe(true);
+      expect(h.modules.BlockManager.insert).not.toHaveBeenCalled();
+      expect(h.modules.BlockSelection.clearSelection).not.toHaveBeenCalled();
+    });
+
+    it('lets Space scroll the page when focus is on the page', () => {
+      const h = harness([ block('p1') ]);
+
+      h.select('p1');
+      const event = key({ key: ' ' });
+
+      expect(h.keys.dispatch(event)).toBe(true);
+      expect(event.defaultPrevented).toBe(false);
+      expect(h.blocks[0].selected).toBe(true);
+    });
+
+    it('opens full screen on Space when the one selected block has it (RULES K3)', () => {
+      const h = harness([ block('img', { text: false }) ]);
+
+      h.blocks[0].onNavigationFullScreen.mockReturnValue(true);
+      h.select('img');
+      const event = key({ key: ' ' });
+
+      expect(h.keys.dispatch(event)).toBe(true);
+      expect(h.blocks[0].onNavigationFullScreen).toHaveBeenCalledTimes(1);
+      expect(event.defaultPrevented).toBe(true);
+    });
+  });
+
+  describe('Enter on the first selected block (RULES K4-K8)', () => {
+    it('puts the caret at the end of a text block', () => {
+      const h = harness([ block('p1'), block('p2') ]);
+
+      h.select('p1', 'p2');
+      h.keys.dispatch(key({ key: 'Enter' }));
+
+      expect(h.modules.Caret.setToInput).toHaveBeenCalledWith(h.blocks[0].holder.firstElementChild, 'end');
+      expect(h.modules.BlockSelection.clearSelection).toHaveBeenCalled();
+    });
+
+    it('puts the caret at the start of a block that keeps its own line breaks (code, K4b)', () => {
+      const h = harness([ block('code', { lineBreaks: true }) ]);
+
+      h.select('code');
+      h.keys.dispatch(key({ key: 'Enter' }));
+
+      expect(h.modules.Caret.setToInput).toHaveBeenCalledWith(h.blocks[0].holder.firstElementChild, 'start');
+    });
+
+    it('adds a line after a block with no text, after its children, in its parent (K6)', () => {
+      const parent = block('callout', { text: false });
+      const child = block('line', { parentId: 'callout' });
+      const after = block('after');
+      const h = harness([ parent, child, after ]);
+
+      h.select('callout', 'line');
+      h.keys.dispatch(key({ key: 'Enter' }));
+
+      expect(h.modules.BlockManager.insert).toHaveBeenCalledWith({ index: 2, needToFocus: true });
+      expect(h.modules.Caret.setToBlock).toHaveBeenCalledWith(expect.objectContaining({ id: 'new-line' }), 'start');
+    });
+
+    it('lets the tool open its editor first (K7)', () => {
+      const h = harness([ block('math', { text: false }) ]);
+
+      h.blocks[0].onNavigationEnter.mockReturnValue(true);
+      h.select('math');
+      h.keys.dispatch(key({ key: 'Enter' }));
+
+      expect(h.modules.BlockManager.insert).not.toHaveBeenCalled();
+      expect(h.modules.Caret.setToInput).not.toHaveBeenCalled();
+    });
+
+    it('does nothing on Shift+Enter (K8)', () => {
+      const h = harness([ block('p1') ]);
+
+      h.select('p1');
+      const event = key({ key: 'Enter', shiftKey: true });
+
+      expect(h.keys.dispatch(event)).toBe(true);
+      expect(event.defaultPrevented).toBe(true);
+      expect(h.modules.Caret.setToInput).not.toHaveBeenCalled();
+      expect(h.blocks[0].selected).toBe(true);
+    });
+
+    it('does nothing where editing is off (L2)', () => {
+      const h = harness([ block('p1') ], { readOnly: true });
+
+      h.select('p1');
+      expect(h.keys.dispatch(key({ key: 'Enter' }))).toBe(true);
+      expect(h.modules.Caret.setToInput).not.toHaveBeenCalled();
+      expect(h.blocks[0].selected).toBe(true);
+    });
+  });
+
+  describe('Cmd+Enter (RULES K9)', () => {
+    it('flips every selected to-do', async () => {
+      const h = harness([ block('t1', { todo: true }), block('p'), block('t2', { todo: true }) ]);
+
+      h.select('t1', 'p', 't2');
+      h.keys.dispatch(key({ key: 'Enter', metaKey: true }));
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(h.modules.BlockManager.update).toHaveBeenCalledWith(h.blocks[0], { checked: true });
+      expect(h.modules.BlockManager.update).toHaveBeenCalledWith(h.blocks[2], { checked: true });
+    });
+
+    it('opens a closed toggle and closes an open one', () => {
+      const h = harness([ block('closed', { toggle: 'false' }), block('open', { toggle: 'true' }) ]);
+
+      h.select('closed', 'open');
+      h.keys.dispatch(key({ key: 'Enter', ctrlKey: true }));
+
+      expect(h.blocks[0].call).toHaveBeenCalledWith('expand');
+      expect(h.blocks[1].call).toHaveBeenCalledWith('collapse');
+    });
+
+    it('leaves the checkbox of a nested to-do alone when its parent is a paragraph', async () => {
+      const parent = block('para', { todo: true });
+
+      parent.name = 'paragraph';
+      const h = harness([ parent ]);
+
+      h.select('para');
+      h.keys.dispatch(key({ key: 'Enter', metaKey: true }));
+      await Promise.resolve();
+
+      expect(h.modules.BlockManager.update).not.toHaveBeenCalled();
+    });
+
+    it('skips a list block whose holder never mounted', async () => {
+      const holderless = block('gone', { todo: true });
+      const todo = block('todo', { todo: true });
+
+      Object.assign(holderless, { holder: undefined });
+      const h = harness([ todo ]);
+
+      h.blocks.unshift(holderless);
+      h.select('gone', 'todo');
+      expect(() => h.keys.dispatch(key({ key: 'Enter', metaKey: true }))).not.toThrow();
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(h.modules.BlockManager.update).toHaveBeenCalledTimes(1);
+      expect(h.modules.BlockManager.update).toHaveBeenCalledWith(todo, { checked: true });
+    });
+
+    it('skips a to-do whose checkbox goes away while the flips await', async () => {
+      const first = block('t1', { todo: true });
+      const second = block('t2', { todo: true });
+      const h = harness([ first, second ]);
+
+      vi.mocked(h.modules.BlockManager.update).mockImplementation((target) => {
+        second.holder.querySelector('input')?.remove();
+
+        return Promise.resolve(target);
+      });
+      h.select('t1', 't2');
+      h.keys.dispatch(key({ key: 'Enter', metaKey: true }));
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(h.modules.BlockManager.update).toHaveBeenCalledTimes(1);
+      expect(h.modules.BlockManager.update).toHaveBeenCalledWith(first, { checked: true });
+    });
+
+    it('runs the tool\'s own action on any other block', () => {
+      const h = harness([ block('page', { text: false }) ]);
+
+      h.blocks[0].onNavigationActivate.mockReturnValue(true);
+      h.select('page');
+      h.keys.dispatch(key({ key: 'Enter', metaKey: true }));
+
+      expect(h.blocks[0].onNavigationActivate).toHaveBeenCalledTimes(1);
+      expect(h.blocks[0].onNavigationEnter).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('arrows (RULES K12-K16)', () => {
+    it('steps from the moving end, not from the first selected block', () => {
+      const h = harness([ block('p1'), block('p2'), block('p3'), block('p4') ], { movingEnd: 'p3' });
+
+      h.select('p2', 'p3');
+      h.keys.dispatch(key({ key: 'ArrowDown' }));
+
+      expect(h.modules.BlockSelection.navigateTo).toHaveBeenCalledWith(h.blocks[3]);
+    });
+
+    it('selects the parent on ArrowLeft and the first child on ArrowRight', () => {
+      const parent = block('quote');
+      const child = block('child', { parentId: 'quote' });
+
+      parent.contentIds = [ 'child' ];
+      const h = harness([ parent, child ]);
+
+      h.select('child');
+      h.keys.dispatch(key({ key: 'ArrowLeft' }));
+      expect(h.modules.BlockSelection.navigateTo).toHaveBeenLastCalledWith(parent);
+
+      h.select('quote');
+      h.keys.dispatch(key({ key: 'ArrowRight' }));
+      expect(h.modules.BlockSelection.navigateTo).toHaveBeenLastCalledWith(child);
+    });
+
+    it('closes an open toggle on ArrowLeft and opens a closed one on ArrowRight', () => {
+      const h = harness([ block('open', { toggle: 'true' }), block('closed', { toggle: 'false' }) ]);
+
+      h.select('open');
+      h.keys.dispatch(key({ key: 'ArrowLeft' }));
+      h.select('closed');
+      h.keys.dispatch(key({ key: 'ArrowRight' }));
+
+      expect(h.blocks[0].call).toHaveBeenCalledWith('collapse');
+      expect(h.blocks[1].call).toHaveBeenCalledWith('expand');
+    });
+
+    it('jumps to the first and last top-level block on Cmd+Up/Down (K15)', () => {
+      const h = harness([ block('p1'), block('c', { parentId: 'p1' }), block('p2') ]);
+
+      h.select('c');
+      h.keys.dispatch(key({ key: 'ArrowDown', metaKey: true }));
+      expect(h.modules.BlockSelection.navigateTo).toHaveBeenLastCalledWith(h.blocks[2]);
+      h.keys.dispatch(key({ key: 'ArrowUp', metaKey: true }));
+      expect(h.modules.BlockSelection.navigateTo).toHaveBeenLastCalledWith(h.blocks[0]);
+    });
+
+    it('selects the pivot Escape left on the next arrow (E27, K11)', () => {
+      const h = harness([ block('p1'), block('p2') ]);
+
+      h.select('p2');
+      h.keys.dispatch(key({ key: 'Escape' }));
+      expect(h.blocks.every((b) => !b.selected)).toBe(true);
+
+      expect(h.keys.dispatch(key({ key: 'ArrowUp' }))).toBe(true);
+      expect(h.modules.BlockSelection.navigateTo).toHaveBeenLastCalledWith(h.blocks[1]);
+    });
+
+    it('leaves an arrow alone when nothing is selected and no pivot is left', () => {
+      const h = harness([ block('p1') ]);
+
+      expect(h.keys.dispatch(key({ key: 'ArrowDown' }))).toBe(false);
+    });
+  });
+
+  describe('when the key is not the selection\'s', () => {
+    it('stands down while a menu is open', () => {
+      const h = harness([ block('p1') ]);
+
+      vi.spyOn(PopoverRegistry.instance, 'hasOpenPopovers').mockReturnValue(true);
+      h.select('p1');
+
+      expect(h.keys.dispatch(key({ key: 'x' }))).toBe(false);
+    });
+
+    it('stands down during a drag, so Escape reaches it', () => {
+      const h = harness([ block('p1') ], { dragging: true });
+
+      h.select('p1');
+
+      expect(h.keys.dispatch(key({ key: 'Escape' }))).toBe(false);
+    });
+
+    it('stands down for a key typed in a field', () => {
+      const h = harness([ block('p1') ]);
+      const field = document.createElement('input');
+
+      document.body.appendChild(field);
+      h.select('p1');
+      const event = key({ key: 'x' });
+
+      field.dispatchEvent(event);
+
+      expect(h.keys.dispatch(event)).toBe(false);
+    });
+
+    it('lets a modifier key alone through', () => {
+      const h = harness([ block('p1') ]);
+
+      h.select('p1');
+
+      expect(h.keys.dispatch(key({ key: 'Meta', metaKey: true }))).toBe(false);
+    });
+  });
+});

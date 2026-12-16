@@ -12,7 +12,6 @@ import { KeyboardNavigation } from './composers/keyboardNavigation';
 import { MarkdownShortcuts } from './composers/markdownShortcuts';
 import { NavigationMode } from './composers/navigationMode';
 import { PageReferenceTrigger } from './composers/pageReferenceTrigger';
-import { SelectionFormat } from './composers/selection-format';
 import { horizontalArrowIntent, isPrintableKeyEvent, isFocusedControl, isInsideKeyboardOwner, keyCodeFromEvent } from './utils/keyboard';
 import { isTextLikeBlock } from './utils/text-like-block';
 import { restoreDeletedBoundarySpace } from '../../utils/delete-boundary-nbsp';
@@ -52,7 +51,6 @@ export class BlockEvents extends Module {
   private _keyboardNavigation?: KeyboardNavigation;
   private _emojiTrigger?: EmojiTrigger;
   private _pageReferenceTrigger?: PageReferenceTrigger;
-  private _selectionFormat?: SelectionFormat;
 
   /**
    * Get the NavigationMode composer instance
@@ -153,15 +151,8 @@ export class BlockEvents extends Module {
       }
     }
 
-    // Before navigation mode, whose printable-key exit would put the caret in the block.
-    if (this.blockSelectionKeys.ignoreTypingOverAsker(event)) {
-      return;
-    }
-
-    /**
-     * Handle navigation mode keys first
-     */
-    if (this.navigationMode.handleKey(event)) {
+    // The editor-wide keydown runs this first; a block's own keydown can come alone (a tool re-dispatching).
+    if (this.blockSelectionKeys.dispatch(event)) {
       return;
     }
 
@@ -253,14 +244,6 @@ export class BlockEvents extends Module {
       case keyCodes.ENTER:
         if (isInNativeControl) {
           break;
-        }
-        /**
-         * Cmd/Ctrl+Enter toggles the checkbox of every selected to-do item
-         * (Notion parity). The handler self-guards on the modifier and on the
-         * presence of a block selection, so a plain Enter falls through to split.
-         */
-        if (this.blockSelectionKeys.handleToggleCheckbox(event)) {
-          return;
         }
         this.keyboardNavigation.handleEnter(event);
         break;
@@ -417,23 +400,12 @@ export class BlockEvents extends Module {
   }
 
   /**
-   * Turn into, Cmd+Shift+H and the mark keys on every selected block.
+   * A key on a block selection, through its one action table (RULES K1).
    * @param event - keydown
-   * @returns true when the key was one of them
+   * @returns true when an action took the key
    */
-  public handleSelectionFormat(event: KeyboardEvent): boolean {
-    this._selectionFormat ??= new SelectionFormat(this.Blok);
-
-    return this._selectionFormat.handle(event);
-  }
-
-  /**
-   * Cmd/Ctrl+Enter over a block selection: toggle every selected to-do.
-   * @param event - keyboard event
-   * @returns true if at least one to-do was toggled
-   */
-  public toggleSelectedCheckboxes(event: KeyboardEvent): boolean {
-    return this.blockSelectionKeys.handleToggleCheckbox(event);
+  public handleSelectionKey(event: KeyboardEvent): boolean {
+    return this.blockSelectionKeys.dispatch(event);
   }
 
   /**

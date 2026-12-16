@@ -192,8 +192,10 @@ describe('a page block in a real editor', () => {
 
     expect(undo.defaultPrevented).toBe(true);
     expect(instance.blocks.getBlocksCount()).toBe(2);
+    // Undo left the page block selected; Escape clears it (RULES E27).
+    expect(holder?.querySelector('[data-blok-selected="true"]')).not.toBeNull();
     expect(press({ key: 'Escape', code: 'Escape' }).defaultPrevented).toBe(true);
-    expect(holder?.querySelector('[data-blok-navigation-focused]')).not.toBeNull();
+    expect(holder?.querySelector('[data-blok-selected="true"]')).toBeNull();
   }, 30_000);
 
   it('booted read-only shows the resolved title without saving it when editing turns on', async () => {

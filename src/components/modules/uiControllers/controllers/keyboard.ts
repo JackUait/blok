@@ -1,6 +1,5 @@
 import type { Block } from '../../../block';
 import { createSelector, DATA_ATTR } from '../../../constants';
-import { SelectionUtils as Selection } from '../../../selection/index';
 import { isIosDevice } from '../../../utils/browser';
 import { deliverOnSubmit } from '../../../utils/on-submit';
 import { getCaretOffset } from '../../../utils/caret/selection';
@@ -10,10 +9,7 @@ import { isToolConvertable } from '../../../utils/tools';
 import { hasEscapeLayer } from '../../../utils/dismissable-layer';
 import { announceHistoryPress } from '../../../utils/history-announcement';
 import { historyKeyOf, type HistoryKey } from '../../../utils/history-keys';
-import { announceDeletedRoots, selectionRoots } from '../../../utils/selection-roots';
-import { deleteWithTrashToast } from '../../../utils/trash-toast';
-import { askBeforeDelete, deleteAsker, holdsLockedRoot, isAskingBeforeDelete } from '../../../utils/delete-confirm';
-import { findCommonNestedContainer, scheduleCaretIntoNestedContainer } from '../../../utils/nested-container-caret';
+import { isAskingBeforeDelete } from '../../../utils/delete-confirm';
 import { PopoverRegistry } from '../../../utils/popover/popover-registry';
 import { turnIntoShortcut, type TurnIntoTarget } from '../../blockEvents/composers/selection-format';
 import { isInsideKeyboardOwner } from '../../blockEvents/utils/keyboard';
@@ -390,15 +386,20 @@ export class KeyboardController extends Controller {
     }
 
     /**
-     * "Turn into" and list shortcuts, from one table (turnIntoShortcut): a block
-     * selection first, then the caret's block. Matched on event.code because the
-     * shifted/option-modified `key` for a digit is unreliable (Opt+1 = "¡").
-     * Handled before the switch so the digit is never inserted as text.
+     * Every key on a block selection goes through one action table, whatever
+     * made the selection (RULES K1). Capture phase, so no block's own keydown
+     * runs it again.
      */
-    if (this.Blok.BlockEvents.handleSelectionFormat(event)) {
+    if (this.Blok.BlockEvents.handleSelectionKey(event)) {
       return;
     }
 
+    /**
+     * "Turn into" and list shortcuts at a caret, from one table (turnIntoShortcut).
+     * Matched on event.code because the shifted/option-modified `key` for a digit
+     * is unreliable (Opt+1 = "¡"). Handled before the switch so the digit is
+     * never inserted as text.
+     */
     if (this.handleTurnInto(event)) {
       return;
     }
@@ -406,11 +407,6 @@ export class KeyboardController extends Controller {
     switch (key) {
       case 'Enter':
         this.handleEnter(event);
-        break;
-
-      case 'Backspace':
-      case 'Delete':
-        this.handleBackspace(event);
         break;
 
       case 'Escape':
@@ -440,7 +436,7 @@ export class KeyboardController extends Controller {
 
   /**
    * Handle the "Turn into" shortcut (Cmd+Opt / Ctrl+Shift + digit) at a caret.
-   * A block selection takes it earlier, in BlockEvents.handleSelectionFormat.
+   * A block selection takes it earlier, in BlockEvents.handleSelectionKey.
    * @param event - keyboard event
    * @returns true when the shortcut was recognized and handled
    */
@@ -529,7 +525,7 @@ export class KeyboardController extends Controller {
    * @param event - keyboard event
    */
   private handleEnter(event: KeyboardEvent): void {
-    const { BlockManager, BlockSelection, BlockEvents } = this.Blok;
+    const { BlockManager } = this.Blok;
 
     /**
      * An Enter committing an IME composition belongs to the input method, not
@@ -544,49 +540,8 @@ export class KeyboardController extends Controller {
       return;
     }
 
-    // Must run before the selection is cleared below, and before navigation mode
-    // (Escape, then Shift+Arrow) takes Enter. Stopping the event keeps
-    // the list tool's own Cmd/Ctrl+Enter from toggling the caret's item again.
-    if (BlockEvents.toggleSelectedCheckboxes(event)) {
-      event.stopImmediatePropagation();
-      event.stopPropagation();
-
-      return;
-    }
-
-    /**
-     * If navigation mode is enabled, delegate to BlockEvents to handle Enter.
-     * This will set the caret at the end of the current block.
-     */
-    if (BlockSelection.navigationModeEnabled) {
-      BlockEvents.keydown(event);
-
-      return;
-    }
-
+    // A block selection's Enter is its action table's (handleSelectionKey).
     const hasPointerToBlock = BlockManager.currentBlockIndex >= 0;
-    const selectionExists = Selection.isSelectionExists;
-    const selectionCollapsed = Selection.isCollapsed;
-
-    /**
-     * If any block selected and selection doesn't exists on the page (that means no other editable element is focused),
-     * remove selected blocks
-     */
-    if (BlockSelection.anyBlockSelected && (!selectionExists || selectionCollapsed === true)) {
-      /** Clear selection */
-      BlockSelection.clearSelection(event);
-
-      /**
-       * Stop propagations
-       * Manipulation with BlockSelections is handled in global enterPress because they may occur
-       * with CMD+A or RectangleSelection
-       */
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      event.stopPropagation();
-
-      return;
-    }
 
     /**
      * If Caret is not set anywhere, event target on Enter is always Element that we handle
@@ -656,124 +611,12 @@ export class KeyboardController extends Controller {
   }
 
   /**
-   * Handle Backspace/Delete key press
-   * @param event - keyboard event
-   */
-  private handleBackspace(event: KeyboardEvent): void {
-    /**
-     * Ignore backspace/delete from inside the BlockSettings popover (e.g., search input)
-     */
-    if (this.Blok.BlockSettings.contains(event.target as HTMLElement)) {
-      return;
-    }
-
-    const { BlockManager, BlockSelection } = this.Blok;
-
-    const selectionExists = Selection.isSelectionExists;
-    const selectionCollapsed = Selection.isCollapsed;
-
-    /**
-     * If any block selected and selection doesn't exists on the page (that means no other editable element is focused),
-     * remove selected blocks
-     */
-    const shouldRemoveSelection = BlockSelection.anyBlockSelected && (
-      !selectionExists ||
-      selectionCollapsed === true ||
-      this.Blok.CrossBlockSelection.isCrossBlockSelectionStarted
-    );
-
-    if (!shouldRemoveSelection) {
-      return;
-    }
-
-    const selected = BlockManager.blocks.filter((block) => block.selected);
-
-    if (holdsLockedRoot(selectionRoots(selected))) {
-      event.preventDefault();
-      event.stopPropagation();
-      event.stopImmediatePropagation();
-
-      return;
-    }
-
-    const asker = deleteAsker(selectionRoots(selected));
-
-    if (asker !== undefined) {
-      event.preventDefault();
-      event.stopPropagation();
-      event.stopImmediatePropagation();
-      void askBeforeDelete(this.Blok, asker, selected).then((confirmed) => {
-        if (confirmed) {
-          this.removeSelectedBlocks(event);
-        }
-      });
-
-      return;
-    }
-
-    this.removeSelectedBlocks(event);
-  }
-
-  /**
-   * Removes the selected blocks, after any question their tools asked.
-   * @param event - the remove key
-   */
-  private removeSelectedBlocks(event: KeyboardEvent): void {
-    const { BlockManager, BlockSelection, Caret } = this.Blok;
-    const selected = BlockManager.blocks.filter((block) => block.selected);
-    const nestedContainer = findCommonNestedContainer(selected);
-    const roots = selectionRoots(selected);
-
-    const insertedBlock = deleteWithTrashToast(this.Blok, roots, () => BlockManager.deleteSelectedBlocksAndInsertReplacement());
-
-    // Only the count is said, so leave navigation mode quietly. After the delete,
-    // which reads the selection; before setToBlock, whose clearSelection would say the exit.
-    BlockSelection.disableNavigationMode(false, false);
-
-    announceDeletedRoots(this.Blok.I18n, roots, (id) => BlockManager.getBlockById(id) !== undefined);
-
-    if (insertedBlock) {
-      Caret.setToBlock(insertedBlock, Caret.positions.START);
-    } else {
-      /**
-       * A partial multi-block delete inserts no replacement and sets no caret.
-       * When the deleted blocks all lived in one nested-blocks container (e.g.
-       * a table cell), restore the caret there so focus does not fall to <body>.
-       */
-      scheduleCaretIntoNestedContainer(nestedContainer, {
-        getBlock: (holder) => BlockManager.getBlock(holder),
-        setCaretToBlockStart: (block) => Caret.setToBlock(block, Caret.positions.START),
-      });
-    }
-
-    BlockSelection.clearSelection(event);
-
-    /**
-     * Stop propagations
-     * Manipulation with BlockSelections is handled in global backspacePress because they may occur
-     * with CMD+A or RectangleSelection and they can be handled on document event
-     */
-    event.preventDefault();
-    event.stopPropagation();
-    event.stopImmediatePropagation();
-  }
-
-  /**
    * Handle Escape key press
    * If some of Toolbar components are opened, then close it otherwise close Toolbar.
    * If focus is in editor content and no toolbars are open, enable navigation mode.
    * @param event - escape keydown event
    */
   private handleEscape(event: KeyboardEvent): void {
-    /**
-     * If navigation mode is already enabled, disable it and return
-     */
-    if (this.Blok.BlockSelection.navigationModeEnabled) {
-      this.Blok.BlockSelection.disableNavigationMode(false);
-
-      return;
-    }
-
     /**
      * Toolbox needs specific Escape handling for caret restoration,
      * so check it before the registry.
@@ -842,29 +685,7 @@ export class KeyboardController extends Controller {
       return;
     }
 
-    /**
-     * Clear blocks selection by ESC (but not when entering navigation mode).
-     *
-     * Notion parity (BUG #19): Escape from the all-blocks selection (Cmd+A
-     * twice) must clear the highlight AND return a text caret, so that case
-     * restores the caret; partial selections just clear.
-     */
-    if (this.Blok.BlockSelection.anyBlockSelected) {
-      if (this.Blok.BlockSelection.allBlocksSelected) {
-        this.clearAllBlocksSelectionRestoringCaret(event);
-
-        /**
-         * Stop the event here so downstream Escape listeners (block.holder keydown,
-         * navigation mode) don't run and blur the caret we just restored.
-         */
-        event.preventDefault();
-        event.stopImmediatePropagation();
-      } else {
-        this.Blok.BlockSelection.clearSelection(event);
-      }
-
-      return;
-    }
+    // A block selection's Escape is its action table's (handleSelectionKey, RULES E27).
 
     /**
      * If a nested popover is open (like convert-to dropdown),
@@ -977,32 +798,6 @@ export class KeyboardController extends Controller {
     }
 
     this.Blok.Toolbar.close();
-  }
-
-  /**
-   * Clears an all-blocks selection on Escape and returns a text caret to the
-   * editor (Notion parity, BUG #19). selectAllBlocks removed the native range,
-   * so restore the saved selection; if nothing was restored, fall back to
-   * focusing a previously selected block so the user never ends up caretless.
-   * @param event - the Escape keydown event that triggered the clear
-   */
-  private clearAllBlocksSelectionRestoringCaret(event: KeyboardEvent): void {
-    const { BlockSelection, Caret } = this.Blok;
-    const [fallbackBlock] = BlockSelection.selectedBlocks;
-
-    BlockSelection.clearSelection(event, true);
-
-    /**
-     * `selectAllBlocks` removed the native range, so `restoreSelection` has no real
-     * caret to bring back, and any leftover range from the block selection is not
-     * inside an editable block. Deterministically return the caret to the END of the
-     * first formerly-selected block so focus lands back in the editor (Notion's
-     * Escape behaviour) — gating on `isSelectionExists` skipped it, because that flag
-     * can be true for a stale, non-editable range.
-     */
-    if (fallbackBlock !== undefined) {
-      Caret.setToBlock(fallbackBlock, Caret.positions.END);
-    }
   }
 
   /**

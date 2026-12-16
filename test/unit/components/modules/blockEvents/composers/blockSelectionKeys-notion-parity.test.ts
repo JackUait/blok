@@ -104,13 +104,6 @@ const tabEvent = (shiftKey: boolean): KeyboardEvent => ({
   preventDefault: vi.fn(),
 } as unknown as KeyboardEvent);
 
-const enterEvent = (modifier: 'meta' | 'ctrl'): KeyboardEvent => ({
-  key: 'Enter',
-  metaKey: modifier === 'meta',
-  ctrlKey: modifier === 'ctrl',
-  preventDefault: vi.fn(),
-} as unknown as KeyboardEvent);
-
 beforeEach(() => {
   vi.clearAllMocks();
 });
@@ -257,55 +250,4 @@ describe('BlockSelectionKeys — Notion parity (M-8, M-9, m-12)', () => {
     });
   });
 
-  describe('m-12 · Cmd/Ctrl+Enter toggles selected checklist items', () => {
-    it('toggles checked for every selected checklist item via the public update API', async () => {
-      const checkedItem = createListBlock({ id: 'done', style: 'checklist', checked: true });
-      const uncheckedItem = createListBlock({ id: 'todo', style: 'checklist', checked: false });
-      const { blok, update } = createBlok([checkedItem, uncheckedItem], [checkedItem, uncheckedItem]);
-
-      const keys = new BlockSelectionKeys(blok);
-      const event = enterEvent('meta');
-      const result = keys.handleToggleCheckbox(event);
-
-      expect(result).toBe(true);
-      expect(event.preventDefault).toHaveBeenCalledTimes(1);
-
-      await new Promise((resolve) => setTimeout(resolve, 0));
-
-      expect(update).toHaveBeenCalledWith(checkedItem, expect.objectContaining({ checked: false }));
-      expect(update).toHaveBeenCalledWith(uncheckedItem, expect.objectContaining({ checked: true }));
-    });
-
-    it('skips non-checklist list items', async () => {
-      const bullet = createListBlock({ id: 'bullet', style: 'unordered' });
-      const { blok, update } = createBlok([bullet], [bullet]);
-
-      const keys = new BlockSelectionKeys(blok);
-      const result = keys.handleToggleCheckbox(enterEvent('ctrl'));
-
-      await new Promise((resolve) => setTimeout(resolve, 0));
-
-      // No checklist items → nothing to toggle, not handled.
-      expect(result).toBe(false);
-      expect(update).not.toHaveBeenCalled();
-    });
-
-    it('returns false when no blocks are selected', () => {
-      const { blok } = createBlok([], []);
-      const keys = new BlockSelectionKeys(blok);
-
-      expect(keys.handleToggleCheckbox(enterEvent('meta'))).toBe(false);
-    });
-
-    it('ignores a plain Enter (no Cmd/Ctrl modifier)', () => {
-      const item = createListBlock({ id: 'todo', style: 'checklist', checked: false });
-      const { blok, update } = createBlok([item], [item]);
-      const keys = new BlockSelectionKeys(blok);
-      const plainEnter = { key: 'Enter', metaKey: false, ctrlKey: false, preventDefault: vi.fn() } as unknown as KeyboardEvent;
-
-      expect(keys.handleToggleCheckbox(plainEnter)).toBe(false);
-      expect(update).not.toHaveBeenCalled();
-      expect(plainEnter.preventDefault).not.toHaveBeenCalled();
-    });
-  });
 });

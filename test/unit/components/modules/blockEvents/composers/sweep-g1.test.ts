@@ -95,13 +95,6 @@ const ancestors = (b: Booted, id: string): string[] => {
   return out;
 };
 
-const caretBlock = (): string | null => {
-  const anchor = window.getSelection()?.anchorNode ?? null;
-  const element = anchor instanceof Element ? anchor : anchor?.parentElement ?? null;
-
-  return element?.closest('[data-blok-id]')?.getAttribute('data-blok-id') ?? null;
-};
-
 const openState = (b: Booted, id: string): string | null => {
   const { holder } = live(b, id);
 
@@ -667,81 +660,48 @@ describe('sweep G1: paste and typing over a selection in containers', () => {
     });
   });
 
+  // RULES K2: a letter on a block selection does nothing, in every container.
   describe('typing a letter over a block selection', () => {
-    /** The one line holding the letter: in `parent`, visible, with the caret. Returns its id. */
-    const expectLetterIn = (b: Booted, parent: string | null): string => {
-      const typed = ids(b).filter(id => textOf(b, id) === 'x');
+    const snapshot = (b: Booted): string[] => ids(b).map(id => `${id}:${parentOf(b, id) ?? ''}:${textOf(b, id)}`);
 
-      expect(typed).toHaveLength(1);
-      expect(parentOf(b, typed[0])).toBe(parent);
-      expect(caretBlock()).toBe(typed[0]);
-      expectVisible(b, typed);
+    const expectNothing = async (b: Booted, blockIds: string[]): Promise<void> => {
+      const before = snapshot(b);
 
-      return typed[0];
-    };
-
-    it('G1-typing-control: two root lines, the letter replaces them in one new line', async () => {
-      booted = await boot([P('a', 'alpha'), P('b', 'beta'), P('z', 'zed')]);
-      const b = booted;
-
-      await exact(b, async () => {
-        selectBlocks(b, ['a', 'b']);
-        await typeOverSelection(b, 'x');
-      }, () => {
-        expect(ids(b).filter(id => parentOf(b, id) === null)).toEqual([expectLetterIn(b, null), 'z']);
-      });
-    });
-
-    // In jsdom an in-place replacement inside a container undoes to an empty line, but
-    // in Chromium one undo brings the text back (sweep-g1.spec.ts G1-20). So undo is
-    // checked there, and these rows check only where the letter lands.
-    const typeOver = async (b: Booted, blockIds: string[]): Promise<void> => {
       selectBlocks(b, blockIds);
       await typeOverSelection(b, 'x');
+
+      expect(snapshot(b)).toEqual(before);
+      expect(blockIds.every(id => live(b, id).selected)).toBe(true);
+      expect(b.editor.history.canUndo()).toBe(false);
     };
 
-    it('G1-20 a callout\'s children: the letter stays in the callout', async () => {
+    it('G1-typing-control: two root lines stay, selected', async () => {
+      booted = await boot([P('a', 'alpha'), P('b', 'beta'), P('z', 'zed')]);
+      await expectNothing(booted, ['a', 'b']);
+    });
+
+    it('G1-20 a callout\'s children stay, selected', async () => {
       booted = await boot([callout('co', ['a', 'b']), P('a', 'alpha', 'co'), P('b', 'beta', 'co'), P('z', 'zed')]);
-      const b = booted;
-
-      await typeOver(b, ['a', 'b']);
-
-      expect(childrenOf(b, 'co')).toEqual([expectLetterIn(b, 'co')]);
+      await expectNothing(booted, ['a', 'b']);
     });
 
-    it('G1-21 blocks in the active tab: the letter stays in the tab', async () => {
+    it('G1-21 blocks in the active tab stay, selected', async () => {
       booted = await boot(TABS());
-      const b = booted;
-
-      await typeOver(b, ['a', 'b']);
-
-      expect(childrenOf(b, 't1')).toEqual([expectLetterIn(b, 't1')]);
-      expect(childrenOf(b, 't2')).toEqual(['s']);
+      await expectNothing(booted, ['a', 'b']);
     });
 
-    it('G1-22 a block in a table cell: the letter stays in that cell', async () => {
+    it('G1-22 a block in a table cell stays, selected', async () => {
       booted = await boot(TABLE());
-      const b = booted;
-
-      await typeOver(b, ['x1']);
-
-      const typed = expectLetterIn(b, 'tbl');
-
-      expect(ids(b).filter(id => parentOf(b, id) === null)).toEqual(['a', 'tbl', 'z']);
-      expect(await cellBlocks(b, 'tbl', 0, 0)).toEqual([typed]);
-      expect(await cellBlocks(b, 'tbl', 0, 1)).toEqual(['x2']);
+      await expectNothing(booted, ['x1']);
     });
 
-    it.each(['side', 'center', 'full'])('G1-23 row page body (%s): the letter stays in the page, before the comment', async (mode) => {
+    it.each(['side', 'center', 'full'])('G1-23 row page body (%s): the lines stay, selected', async (mode) => {
       booted = await boot(ROW_PAGE(mode), WITH_COMMENTS);
       const b = booted;
 
       await openRow(b, 'r1');
       expect(concealed(b, 'b1'), 'the row page opened').toBe(false);
-
-      await typeOver(b, ['b1', 'b2']);
-
-      expect(childrenOf(b, 'r1')).toEqual([expectLetterIn(b, 'r1'), 'cm']);
+      await expectNothing(b, ['b1', 'b2']);
     });
 
     /** Cmd+A until the whole document is block-selected. */
@@ -772,17 +732,15 @@ describe('sweep G1: paste and typing over a selection in containers', () => {
       P('k', 'kid', 'tg'),
     ];
 
-    it('G1-24a the whole document (Cmd+A twice) with tabs and a collapsed toggle: one undo restores all', async () => {
+    it('G1-24a the whole document (Cmd+A twice) with tabs and a collapsed toggle: typing changes nothing', async () => {
       booted = await boot([...WHOLE_DOC(), P('z', 'zed')]);
       const b = booted;
+      const before = snapshot(b);
 
-      await exact(b, async () => {
-        await selectAll(b, 'top');
-        await typeOverSelection(b, 'x');
-      }, () => {
-        expect(ids(b).map(id => textOf(b, id))).toEqual(['x']);
-        expect(caretBlock()).toBe(ids(b)[0]);
-      });
+      await selectAll(b, 'top');
+      await typeOverSelection(b, 'x');
+
+      expect(snapshot(b)).toEqual(before);
       expect(openState(b, 'tg')).toBe('false');
       expect(concealed(b, 'k')).toBe(true);
       expect(concealed(b, 's')).toBe(true);

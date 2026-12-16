@@ -724,19 +724,26 @@ describe('sweep E: selections across containers', () => {
       });
       expect(toggleOpen(root, 't')).toBe('false');
 
+      // Undo selected the blocks again; Escape clears them, as a user would, before a new range (RULES E27).
+      await pressActive('Escape');
       await selectDown('a', 1);
       await pressActive('Backspace');
       expect((await tree(booted)).filter(entry => /^[tk]:/.test(entry))).toEqual([]);
       expect(await savedIds(booted)).toContain('z');
     });
 
-    it('E-bs-typing-over-range-with-collapsed-toggle: the letter replaces toggle and child, exact undo', async () => {
+    it('E-bs-typing-over-range-with-collapsed-toggle: the letter does nothing, the toggle stays collapsed (RULES K2)', async () => {
       booted = await bootExact(COLLAPSED());
+      const { root } = booted;
 
-      await expectExactUndo(booted, async () => {
-        await selectDown('a', 1);
-        await pressActive('x');
-      });
+      await selectDown('a', 1);
+      const before = await savedIds(booted);
+
+      await pressActive('x');
+
+      expect(await savedIds(booted)).toEqual(before);
+      expect(selectedIds(booted)).toEqual(expect.arrayContaining(['a', 't']));
+      expect(toggleOpen(root, 't')).toBe('false');
     });
 
     it('E-bs-backspace-tabs-selected: current, the whole tabs block goes, exact undo', async () => {

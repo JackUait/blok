@@ -12,10 +12,6 @@ import { SelectionUtils as Selection } from '../../../../../../src/components/se
 import { getCaretOffset } from '../../../../../../src/components/utils/caret/selection';
 import type * as CaretSelectionModule from '../../../../../../src/components/utils/caret/selection';
 import type * as BrowserModule from '../../../../../../src/components/utils/browser';
-import {
-  findCommonNestedContainer,
-  scheduleCaretIntoNestedContainer,
-} from '../../../../../../src/components/utils/nested-container-caret';
 import { isEscapeConsumed } from '../../../../../../src/components/utils/consumed-escape';
 import { registerLayer } from '../../../../../../src/components/utils/dismissable-layer';
 import { deliverOnSubmit } from '../../../../../../src/components/utils/on-submit';
@@ -48,11 +44,6 @@ vi.mock('../../../../../../src/components/utils/announcer', () => ({ announce: v
 
 vi.mock('../../../../../../src/components/utils/on-submit', () => ({
   deliverOnSubmit: vi.fn(),
-}));
-
-vi.mock('../../../../../../src/components/utils/nested-container-caret', () => ({
-  findCommonNestedContainer: vi.fn(() => null),
-  scheduleCaretIntoNestedContainer: vi.fn(),
 }));
 
 vi.mock('../../../../../../src/components/utils/caret/selection', async (importOriginal) => {
@@ -222,8 +213,7 @@ const createHarness = (options?: {
     },
     BlockEvents: {
       keydown: vi.fn(),
-      toggleSelectedCheckboxes: vi.fn(() => false),
-      handleSelectionFormat: vi.fn(() => false),
+      handleSelectionKey: vi.fn(() => false),
       // handleEscape reads this before the PopoverRegistry branch (see the
       // emoji-menu Escape fix); every Escape now touches it.
       emojiTrigger: { opened: false, close: vi.fn() },
@@ -1007,77 +997,6 @@ describe('KeyboardController — mutation coverage', () => {
       expect(harness.blok.BlockSelection.clearSelection).not.toHaveBeenCalled();
     });
 
-    it('delegates Enter to the block pipeline in navigation mode', () => {
-      const harness = enabledHarness();
-
-      harness.state.navigationModeEnabled = true;
-      harness.state.currentBlockIndex = 0;
-
-      const { event } = enterOnBody(harness);
-
-      expect(harness.blok.BlockEvents.keydown).toHaveBeenCalledWith(event);
-      expect(harness.blok.BlockManager.insert).not.toHaveBeenCalled();
-      expect(harness.blok.BlockSelection.clearSelection).not.toHaveBeenCalled();
-    });
-
-    it('drops a block selection instead of inserting when no native selection is left', () => {
-      const harness = enabledHarness();
-
-      harness.state.anyBlockSelected = true;
-      harness.state.currentBlockIndex = 0;
-      vi.spyOn(Selection, 'isSelectionExists', 'get').mockReturnValue(false);
-
-      const { event, reachedLaterDocumentListener } = enterOnBody(harness);
-
-      expect(harness.blok.BlockSelection.clearSelection).toHaveBeenCalledTimes(1);
-      expect(harness.blok.BlockManager.insert).not.toHaveBeenCalled();
-      expect(event.defaultPrevented).toBe(true);
-      expect(reachedLaterDocumentListener).toBe(false);
-    });
-
-    it('drops a block selection when the native selection is collapsed', () => {
-      const harness = enabledHarness();
-
-      harness.state.anyBlockSelected = true;
-      harness.state.currentBlockIndex = 0;
-      vi.spyOn(Selection, 'isCollapsed', 'get').mockReturnValue(true);
-
-      const { event } = enterOnBody(harness);
-
-      expect(harness.blok.BlockManager.insert).not.toHaveBeenCalled();
-      expect(event.defaultPrevented).toBe(true);
-    });
-
-    it('toggles the selected to-dos before a collapsed selection drops the block selection', () => {
-      const harness = enabledHarness();
-
-      harness.state.anyBlockSelected = true;
-      vi.mocked(harness.blok.BlockEvents.toggleSelectedCheckboxes).mockReturnValue(true);
-      vi.spyOn(Selection, 'isCollapsed', 'get').mockReturnValue(true);
-
-      const { event, reachedTarget, reachedLaterDocumentListener } = enterOnBody(harness, { metaKey: true });
-
-      expect(harness.blok.BlockEvents.toggleSelectedCheckboxes).toHaveBeenCalledWith(event);
-      expect(harness.blok.BlockSelection.clearSelection).not.toHaveBeenCalled();
-      expect(reachedLaterDocumentListener).toBe(false);
-      expect(reachedTarget).toBe(false);
-    });
-
-    it('toggles the selected to-dos under a live cross-block range and keeps the event from the list tool', () => {
-      const harness = enabledHarness();
-
-      harness.state.anyBlockSelected = true;
-      harness.state.currentBlockIndex = 0;
-      vi.mocked(harness.blok.BlockEvents.toggleSelectedCheckboxes).mockReturnValue(true);
-
-      const { reachedTarget } = harness.press(harness.inside, { key: 'Enter', ctrlKey: true });
-
-      expect(harness.blok.BlockEvents.toggleSelectedCheckboxes).toHaveBeenCalledTimes(1);
-      expect(harness.blok.BlockSelection.clearSelection).not.toHaveBeenCalled();
-      expect(harness.blok.BlockManager.insert).not.toHaveBeenCalled();
-      expect(reachedTarget).toBe(false);
-    });
-
     it('keeps inserting when a live uncollapsed selection coexists with selected blocks', () => {
       const harness = enabledHarness();
 
@@ -1205,65 +1124,9 @@ describe('KeyboardController — mutation coverage', () => {
       vi.spyOn(Selection, 'isSelectionExists', 'get').mockReturnValue(false);
     };
 
-    it('removes the selected blocks and puts the caret in the replacement', () => {
-      const harness = enabledHarness();
-      const replacement = makeBlock('replacement');
-
-      harness.state.anyBlockSelected = true;
-      noNativeSelection();
-      vi.mocked(harness.blok.BlockManager.deleteSelectedBlocksAndInsertReplacement).mockReturnValue(replacement);
-
-      const { event, reachedLaterDocumentListener } = harness.press(document.body, { key: 'Backspace' });
-
-      expect(harness.blok.BlockManager.deleteSelectedBlocksAndInsertReplacement).toHaveBeenCalledTimes(1);
-      expect(harness.blok.Caret.setToBlock).toHaveBeenCalledWith(replacement, 'start');
-      expect(harness.blok.BlockSelection.clearSelection).toHaveBeenCalledWith(event);
-      expect(event.defaultPrevented).toBe(true);
-      expect(reachedLaterDocumentListener).toBe(false);
-    });
-
     // Notion U106 / U135: the live region counts the deleted blocks, children not included.
-    it('says how many selected blocks Backspace deleted, not counting children', () => {
-      const harness = enabledHarness();
-      const toggle = makeBlock('tg');
-      const child = Object.assign(makeBlock('kid'), { parentId: 'tg' });
-      const other = makeBlock('b');
-
-      [toggle, child, other].forEach((block) => Object.assign(block, { selected: true, parentId: block.parentId ?? null }));
-      harness.state.blocks = [toggle, child, other, makeBlock('c')];
-      harness.state.anyBlockSelected = true;
-      noNativeSelection();
-      vi.mocked(harness.blok.BlockManager.deleteSelectedBlocksAndInsertReplacement).mockImplementation(() => {
-        harness.state.blocks = harness.state.blocks.filter((block) => !block.selected);
-
-        return undefined;
-      });
-
-      harness.press(document.body, { key: 'Backspace' });
-
-      expect(vi.mocked(announce)).toHaveBeenCalledWith('a11y.blocksDeleted:2');
-      expect(vi.mocked(announce)).toHaveBeenCalledTimes(1);
-      expect(harness.blok.BlockManager.deleteSelectedBlocksAndInsertReplacement).toHaveBeenCalledTimes(1);
-    });
 
     // USER DECISION 2026-11-12 (A4-3): only the count is said, as in Notion.
-    it('leaves navigation mode without saying so before it clears the selection', () => {
-      const harness = enabledHarness();
-
-      harness.state.anyBlockSelected = true;
-      noNativeSelection();
-      vi.mocked(harness.blok.BlockManager.deleteSelectedBlocksAndInsertReplacement).mockReturnValue(makeBlock('replacement'));
-
-      harness.press(document.body, { key: 'Delete' });
-
-      const { disableNavigationMode, clearSelection } = harness.blok.BlockSelection;
-      const exitOrder = vi.mocked(disableNavigationMode).mock.invocationCallOrder[0];
-
-      // Caret.setToBlock clears the selection too, which would say the exit.
-      expect(disableNavigationMode).toHaveBeenCalledWith(false, false);
-      expect(exitOrder).toBeLessThan(vi.mocked(harness.blok.Caret.setToBlock).mock.invocationCallOrder[0]);
-      expect(exitOrder).toBeLessThan(vi.mocked(clearSelection).mock.invocationCallOrder[0]);
-    });
 
     it('says nothing when Backspace deleted none of the selected blocks', () => {
       const harness = enabledHarness();
@@ -1276,16 +1139,6 @@ describe('KeyboardController — mutation coverage', () => {
       harness.press(document.body, { key: 'Backspace' });
 
       expect(vi.mocked(announce)).not.toHaveBeenCalled();
-    });
-
-    it('removes the selected blocks on Delete too', () => {
-      const harness = enabledHarness();
-
-      harness.state.anyBlockSelected = true;
-      noNativeSelection();
-      harness.press(document.body, { key: 'Delete' });
-
-      expect(harness.blok.BlockManager.deleteSelectedBlocksAndInsertReplacement).toHaveBeenCalledTimes(1);
     });
 
     it('leaves Backspace to the BlockSettings popover', () => {
@@ -1317,89 +1170,9 @@ describe('KeyboardController — mutation coverage', () => {
       expect(harness.blok.BlockManager.deleteSelectedBlocksAndInsertReplacement).not.toHaveBeenCalled();
     });
 
-    it('deletes when the native selection is collapsed', () => {
-      const harness = enabledHarness();
-
-      harness.state.anyBlockSelected = true;
-      vi.spyOn(Selection, 'isCollapsed', 'get').mockReturnValue(true);
-      harness.press(document.body, { key: 'Backspace' });
-
-      expect(harness.blok.BlockManager.deleteSelectedBlocksAndInsertReplacement).toHaveBeenCalledTimes(1);
-    });
-
-    it('deletes when no native selection exists at all', () => {
-      const harness = enabledHarness();
-
-      harness.state.anyBlockSelected = true;
-      noNativeSelection();
-      harness.press(document.body, { key: 'Backspace' });
-
-      expect(harness.blok.BlockManager.deleteSelectedBlocksAndInsertReplacement).toHaveBeenCalledTimes(1);
-    });
-
-    it('deletes during a cross-block selection even with a live text selection', () => {
-      const harness = enabledHarness();
-
-      harness.state.anyBlockSelected = true;
-      harness.state.isCrossBlockSelectionStarted = true;
-      harness.press(document.body, { key: 'Backspace' });
-
-      expect(harness.blok.BlockManager.deleteSelectedBlocksAndInsertReplacement).toHaveBeenCalledTimes(1);
-    });
-
-    it('looks for the shared container using only the selected blocks', () => {
-      const harness = enabledHarness();
-      const selectedOne = makeBlock('sel-1');
-      const untouched = makeBlock('untouched');
-      const selectedTwo = makeBlock('sel-2');
-
-      Object.assign(selectedOne, { selected: true });
-      Object.assign(selectedTwo, { selected: true });
-      harness.state.blocks = [selectedOne, untouched, selectedTwo];
-      harness.state.anyBlockSelected = true;
-      noNativeSelection();
-      harness.press(document.body, { key: 'Backspace' });
-
-      expect(findCommonNestedContainer).toHaveBeenCalledWith([selectedOne, selectedTwo]);
-    });
-
-    it('restores the caret into the shared container when no replacement was inserted', () => {
-      const harness = enabledHarness();
-      const container = document.createElement('div');
-      const holder = document.createElement('div');
-      const resolved = makeBlock('resolved');
-
-      vi.mocked(findCommonNestedContainer).mockReturnValue(container);
-      vi.mocked(harness.blok.BlockManager.getBlock).mockReturnValue(resolved);
-      harness.state.anyBlockSelected = true;
-      noNativeSelection();
-      harness.press(document.body, { key: 'Backspace' });
-
-      expect(harness.blok.Caret.setToBlock).not.toHaveBeenCalled();
-      expect(scheduleCaretIntoNestedContainer).toHaveBeenCalledTimes(1);
-
-      const [passedContainer, deps] = vi.mocked(scheduleCaretIntoNestedContainer).mock.calls[0];
-
-      expect(passedContainer).toBe(container);
-      expect(deps.getBlock(holder)).toBe(resolved);
-      expect(vi.mocked(harness.blok.BlockManager.getBlock).mock.calls[0][0]).toBe(holder);
-
-      deps.setCaretToBlockStart(resolved);
-
-      expect(harness.blok.Caret.setToBlock).toHaveBeenCalledWith(resolved, 'start');
-    });
   });
 
   describe('Escape', () => {
-    it('leaves navigation mode without discarding the caret', () => {
-      const harness = enabledHarness();
-
-      harness.state.navigationModeEnabled = true;
-      harness.press(harness.inside, { key: 'Escape' });
-
-      expect(harness.blok.BlockSelection.disableNavigationMode).toHaveBeenCalledWith(false);
-      expect(harness.blok.Toolbar.close).not.toHaveBeenCalled();
-    });
 
     it('closes the toolbox and keeps the event from the block handlers', () => {
       const harness = enabledHarness();
@@ -1496,22 +1269,6 @@ describe('KeyboardController — mutation coverage', () => {
       expect(closeTopmost).toHaveBeenCalledTimes(1);
     });
 
-    it('returns a caret to the editor when escaping a select-all', () => {
-      const harness = enabledHarness();
-      const first = makeBlock('first-selected');
-
-      harness.state.anyBlockSelected = true;
-      harness.state.allBlocksSelected = true;
-      harness.state.selectedBlocks = [first, makeBlock('second-selected')];
-
-      const { event, reachedLaterDocumentListener } = harness.press(harness.inside, { key: 'Escape' });
-
-      expect(harness.blok.BlockSelection.clearSelection).toHaveBeenCalledWith(event, true);
-      expect(harness.blok.Caret.setToBlock).toHaveBeenCalledWith(first, 'end');
-      expect(event.defaultPrevented).toBe(true);
-      expect(reachedLaterDocumentListener).toBe(false);
-    });
-
     it('places no caret when the select-all left no blocks behind', () => {
       const harness = enabledHarness();
 
@@ -1521,20 +1278,6 @@ describe('KeyboardController — mutation coverage', () => {
       harness.press(harness.inside, { key: 'Escape' });
 
       expect(harness.blok.Caret.setToBlock).not.toHaveBeenCalled();
-    });
-
-    it('only clears a partial block selection', () => {
-      const harness = enabledHarness();
-
-      harness.state.anyBlockSelected = true;
-      harness.state.allBlocksSelected = false;
-      harness.state.selectedBlocks = [makeBlock('partial')];
-
-      const { event } = harness.press(harness.inside, { key: 'Escape' });
-
-      expect(harness.blok.BlockSelection.clearSelection).toHaveBeenCalledWith(event);
-      expect(harness.blok.Caret.setToBlock).not.toHaveBeenCalled();
-      expect(event.defaultPrevented).toBe(false);
     });
 
     it('dismisses only the nested popover of an open inline toolbar', () => {

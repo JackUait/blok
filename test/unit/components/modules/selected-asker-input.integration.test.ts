@@ -171,7 +171,7 @@ describe('input over a selected block whose tool asks before it goes', () => {
       expect(ids(instance)).toContain('ask');
       expect(await texts(instance)).toEqual(['one', '<asking>', 'row', 'two']);
       expect(selectedIds(instance)).toEqual(['ask']);
-      expect(event.defaultPrevented).toBe(false);
+      expect(event.defaultPrevented).toBe(true);
     });
 
     it('does nothing on the block\'s own key path either', async () => {
@@ -227,15 +227,16 @@ describe('input over a selected block whose tool asks before it goes', () => {
       expect(await texts(instance)).toEqual(['one', '<asking>', 'row', 'two']);
     });
 
-    it('still replaces an ordinary selected block', async () => {
+    it('does nothing on an ordinary selected block either (RULES K2)', async () => {
       const instance = await boot();
 
       select(instance, 'p2');
       pressOn(instance, 'p2', 'k');
       await settle();
 
-      expect(ids(instance)).not.toContain('p2');
-      expect(selectedIds(instance)).toEqual([]);
+      expect(ids(instance)).toContain('p2');
+      expect(await texts(instance)).toEqual(['one', '<asking>', 'row', 'two']);
+      expect(selectedIds(instance)).toEqual(['p2']);
     });
   });
 

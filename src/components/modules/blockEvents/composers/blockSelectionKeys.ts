@@ -3,13 +3,14 @@ import { applyDirectedSpanningSelection, getEditingHost, textRangeDeletePlan } f
 import { SELF_PLACING_PARENTS } from '../../../../tools/nested-blocks';
 import type { CrossBlockTextSelection } from '../../../selection/cross-block-range';
 import { SelectionUtils } from '../../../selection/index';
+import { createSelector, DATA_ATTR } from '../../../constants';
 import { areBlocksMergeable } from '../../../utils/blocks';
 import { focus } from '../../../utils/caret/index';
 import { findOwn } from '../../../utils/own-element';
 import { findCommonNestedContainer, scheduleCaretIntoNestedContainer } from '../../../utils/nested-container-caret';
 import { announceDeletedRoots, selectionRoots } from '../../../utils/selection-roots';
 import { LIST_TOOL_NAME } from '../constants';
-import { isPrintableKeyEvent } from '../utils/keyboard';
+import { isFocusedControl, isPrintableKeyEvent } from '../utils/keyboard';
 
 import { BlockEventComposer } from './__base';
 import { adoptFollowingSiblings, canOutdent, getIndentTarget, openIndentTarget } from './structural-siblings';
@@ -18,7 +19,11 @@ import { resolveCaretRange } from '../../collaboration/caret-position';
 import { hiddenAncestors } from '../../blockManager/new-block-placement';
 import { carriesReadOnly } from '../../../utils/read-only-blocks';
 import { deleteWithTrashToast } from '../../../utils/trash-toast';
-import { askBeforeDelete, deleteAsker, holdsLockedRoot, isAskingBeforeDelete, selectionHoldsAsker } from '../../../utils/delete-confirm';
+import { askBeforeDelete, deleteAsker, holdsLockedRoot, isAskingBeforeDelete } from '../../../utils/delete-confirm';
+import { PopoverRegistry } from '../../../utils/popover/popover-registry';
+import { runSelectionActions, shortcut, type SelectionAction, type SelectionKeyContext } from './selection-actions';
+import { SelectionKeyActions } from './selection-key-actions';
+import { SelectionFormat } from './selection-format';
 
 const EDITING_HOST_SELECTOR = '[contenteditable]:not([contenteditable="false"])';
 
@@ -33,16 +38,191 @@ const editingHostOf = (node: Node): HTMLElement | null => {
   return element?.closest<HTMLElement>(EDITING_HOST_SELECTOR) ?? null;
 };
 
+/** Keys that only hold a modifier: pressing one is not a key on the selection yet. */
+const MODIFIER_KEYS = new Set(['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Fn', 'AltGraph', 'OS']);
+
+const EDITABLE_SELECTOR = '[contenteditable]:not([contenteditable="false"])';
+
+const insideEditable = (target: EventTarget | null): boolean => target instanceof Element && target.closest(EDITABLE_SELECTOR) !== null;
+
+/** A key that would type: a letter, a digit, "/", Space (RULES K2). Option and AltGr type too. */
+const isTyping = (event: KeyboardEvent): boolean => isPrintableKeyEvent(event)
+  && event.key !== 'Enter'
+  && !event.metaKey
+  && !(event.ctrlKey && !event.altKey);
+
+const isTab = (event: KeyboardEvent): boolean => event.key === 'Tab' && !event.metaKey && !event.ctrlKey && !event.altKey;
+
+const isSelectAll = (event: KeyboardEvent): boolean => (event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey && event.code === 'KeyA';
+
+/** Keys that edit, so they do nothing where editing is off (RULES L2). */
+const EDIT_KEYS = new Set(['Enter', 'Backspace', 'Delete', 'Tab']);
+
 /**
  * BlockSelectionKeys Composer handles keyboard interactions when blocks are selected.
  *
- * Handles:
- * - Multi-select with Shift+Arrow keys
+ * Every key on a block selection goes through one ordered table, whatever
+ * made the selection (RULES K1). Also handles:
  * - Delete/Backspace of selected blocks
  * - Cmd+C / Cmd+X for copy/cut of selected blocks
  * - List indent/outdent with Tab/Shift+Tab
+ * - Keys over a cross-block text selection
  */
 export class BlockSelectionKeys extends BlockEventComposer {
+  private readonly selectionActions = new SelectionKeyActions(this.Blok);
+
+  private selectionFormat?: SelectionFormat;
+
+  private actionTable?: SelectionAction[];
+
+  /**
+   * The actions for keys on a block selection, in order: a key runs the first
+   * one whose shortcut matches and whose checks pass (RULES K1). Another lane
+   * adds its key here, in one line, with its code in its own file.
+   */
+  private get table(): SelectionAction[] {
+    if (this.actionTable !== undefined) {
+      return this.actionTable;
+    }
+    const actions = this.selectionActions;
+    const editable = (context: SelectionKeyContext): boolean => actions.canEdit(context);
+    const { CrossBlockSelection, BlockSelection } = this.Blok;
+
+    this.selectionFormat ??= new SelectionFormat(this.Blok);
+    const format = this.selectionFormat;
+
+    this.actionTable = [
+      // Turn into, Cmd+Shift+H and the mark keys (selection-format.ts).
+      { id: 'format', keys: (event) => event.metaKey || event.ctrlKey, run: ({ event }) => format.handle(event) },
+      { id: 'delete', keys: (event) => event.key === 'Backspace' || event.key === 'Delete', checks: [ editable ], run: (context) => this.deleteSelection(context) },
+      { id: 'enter', keys: shortcut('Enter'), checks: [ editable ], run: (context) => actions.enter(context) },
+      { id: 'activate', keys: shortcut('Enter', { mod: true }), run: (context) => actions.activate(context) },
+      { id: 'activate-new-tab', keys: shortcut('Enter', { mod: true, shift: true }), run: (context) => actions.activateInNewTab(context) },
+      { id: 'full-screen', keys: shortcut(' '), run: (context) => actions.openFullScreen(context) },
+      // Space with focus on the page keeps its scroll.
+      { id: 'type', keys: isTyping, run: () => undefined, keepDefault: ({ event }) => event.key === ' ' && !insideEditable(event.target) },
+      { id: 'escape', keys: shortcut('Escape'), run: (context) => actions.escape(context) },
+      { id: 'up', keys: shortcut('ArrowUp'), run: (context) => actions.step(context, -1) },
+      { id: 'down', keys: shortcut('ArrowDown'), run: (context) => actions.step(context, 1) },
+      { id: 'sibling-up', keys: shortcut('ArrowUp', { alt: true }), run: (context) => actions.sibling(context, -1) },
+      { id: 'sibling-down', keys: shortcut('ArrowDown', { alt: true }), run: (context) => actions.sibling(context, 1) },
+      { id: 'first', keys: shortcut('ArrowUp', { mod: true }), run: () => actions.edge('first') },
+      { id: 'last', keys: shortcut('ArrowDown', { mod: true }), run: () => actions.edge('last') },
+      { id: 'left', keys: shortcut('ArrowLeft'), run: (context) => actions.left(context) },
+      { id: 'right', keys: shortcut('ArrowRight'), run: (context) => actions.right(context) },
+      // Shift+Up/Down grow or shrink the set (crossBlockSelection.ts).
+      { id: 'extend-up', keys: shortcut('ArrowUp', { shift: true }), run: () => CrossBlockSelection.toggleBlockSelectedState(false) },
+      { id: 'extend-down', keys: shortcut('ArrowDown', { shift: true }), run: () => CrossBlockSelection.toggleBlockSelectedState(true) },
+      { id: 'indent', keys: isTab, checks: [ editable ], run: ({ event }) => this.handleIndent(event) },
+      { id: 'select-all', keys: isSelectAll, run: ({ roots }) => BlockSelection.selectNextStage(roots[0]) },
+      // Shift+Enter and an edit key where editing is off do nothing (K8, L2).
+      { id: 'no-edit', keys: (event) => EDIT_KEYS.has(event.key) && !event.metaKey && !event.ctrlKey, run: () => undefined },
+    ];
+
+    return this.actionTable;
+  }
+
+  /**
+   * A key on a block selection, from the editor-wide keydown, before any
+   * block's own handler. Also an arrow with nothing selected, which selects
+   * the pivot a delete or Escape left (RULES K11).
+   * @param event - the keydown
+   * @returns true when an action took the key
+   */
+  public dispatch(event: KeyboardEvent): boolean {
+    const { BlockSelection } = this.Blok;
+    const selecting = BlockSelection.anyBlockSelected;
+
+    if ((!selecting && !this.selectionActions.hasPivot()) || !this.mayDispatch(event)) {
+      return false;
+    }
+    if (!selecting) {
+      return this.arrowToPivot(event);
+    }
+    if (MODIFIER_KEYS.has(event.key)) {
+      return false;
+    }
+    this.selectionActions.forgetPivot();
+    this.dropCaret();
+    const selected = BlockSelection.selectedBlocks;
+
+    return runSelectionActions(this.table, { event, selected, roots: selectionRoots(selected) }) !== undefined;
+  }
+
+  /**
+   * Whether the key is the selection's: no menu, drag or text range has it,
+   * and it was pressed on the page or in this editor, not in a field.
+   * @param event - the keydown
+   */
+  private mayDispatch(event: KeyboardEvent): boolean {
+    const { BlockSettings, CrossBlockSelection, DragManager, InlineToolbar, Toolbar, UI } = this.Blok;
+    const target = event.target;
+
+    if (event.isComposing || DragManager.isDragging || CrossBlockSelection.textSelection !== null) {
+      return false;
+    }
+    if (PopoverRegistry.instance.hasOpenPopovers() || Toolbar.toolbox.opened || BlockSettings.opened || InlineToolbar.opened) {
+      return false;
+    }
+    // The ⋮⋮ handle keeps focus after its menu closes; the key is still the selection's (RULES K1).
+    const ownControl = isFocusedControl(target) && !(target instanceof Element && target.closest(createSelector(DATA_ATTR.toolbar)) !== null);
+
+    if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement || ownControl) {
+      return false;
+    }
+
+    return !(target instanceof Element) || target === document.body || UI.nodes.wrapper.contains(target);
+  }
+
+  /**
+   * A block selection has no caret (RULES §0): drop one an origin left in a
+   * block's text, so every origin gives the key the same start.
+   */
+  private dropCaret(): void {
+    const active = document.activeElement;
+
+    if (!(active instanceof HTMLElement) || !insideEditable(active) || !this.Blok.UI.nodes.wrapper.contains(active)) {
+      return;
+    }
+    SelectionUtils.get()?.removeAllRanges();
+    active.blur();
+  }
+
+  /**
+   * Up or Down with nothing selected and no caret in a block (RULES K11).
+   * @param event - the keydown
+   */
+  private arrowToPivot(event: KeyboardEvent): boolean {
+    if (!shortcut([ 'ArrowUp', 'ArrowDown' ])(event)) {
+      return false;
+    }
+    if (insideEditable(document.activeElement) || !this.selectionActions.selectPivot()) {
+      this.selectionActions.forgetPivot();
+
+      return false;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+
+    return true;
+  }
+
+  /**
+   * Backspace/Delete on the selection (RULES K10), leaving the pivot for the next arrow (K11).
+   * @param context - the key and the selection
+   */
+  private deleteSelection(context: SelectionKeyContext): boolean {
+    this.selectionActions.rememberDeletePivot(context);
+
+    if (this.handleDeletion(context.event)) {
+      return true;
+    }
+    this.selectionActions.forgetPivot();
+
+    return false;
+  }
+
   /**
    * Get the depth of a list block from its data attribute.
    * @param block - the block to get depth from
@@ -499,84 +679,6 @@ export class BlockSelectionKeys extends BlockEventComposer {
   }
 
   /**
-   * Cmd/Ctrl+Enter toggles the `checked` state of every selected checklist (to-do)
-   * list item in place, via the public block update API — matching Notion's keyboard
-   * checkbox toggle across a multi-selection (m-12). Non-checklist blocks in the
-   * selection are left untouched.
-   * @param event - keyboard event
-   * @returns true if at least one checklist item was toggled
-   */
-  public handleToggleCheckbox(event: KeyboardEvent): boolean {
-    const { BlockSelection } = this.Blok;
-
-    /**
-     * Self-guard on the Cmd/Ctrl modifier (like handleDeletion guards on its key)
-     * so the dispatch site can call this unconditionally on Enter — a plain Enter
-     * must still split / create a new item, never toggle.
-     */
-    if (!event.metaKey && !event.ctrlKey) {
-      return false;
-    }
-
-    if (!BlockSelection.anyBlockSelected) {
-      return false;
-    }
-
-    const checklistItems = BlockSelection.selectedBlocks.filter(
-      (block) => this.getChecklistCheckbox(block) !== null
-    );
-
-    if (checklistItems.length === 0) {
-      return false;
-    }
-
-    event.preventDefault();
-    void this.toggleCheckboxes(checklistItems);
-
-    return true;
-  }
-
-  /**
-   * Returns a checklist (to-do) list item's checkbox input, or null when the block
-   * is not a checklist list item. Only the checklist style renders a checkbox, so
-   * its presence is a synchronous, reliable test for "this is a to-do item".
-   * @param block - the block to test
-   */
-  private getChecklistCheckbox(block: Block): HTMLInputElement | null {
-    if (block.name !== LIST_TOOL_NAME) {
-      return null;
-    }
-
-    const checkbox = block.holder?.querySelector('input[type="checkbox"]');
-
-    return checkbox instanceof HTMLInputElement ? checkbox : null;
-  }
-
-  /**
-   * Flip `checked` on each selected checklist item through BlockManager.update
-   * (which merges the partial data onto the existing tool data). The current state
-   * is read from the rendered checkbox — the same source the click-toggle uses.
-   * @param checklistItems - the selected checklist list blocks to toggle
-   */
-  private async toggleCheckboxes(checklistItems: Block[]): Promise<void> {
-    const { BlockSelection, BlockManager } = this.Blok;
-
-    for (const block of checklistItems) {
-      const checkbox = this.getChecklistCheckbox(block);
-
-      if (checkbox === null) {
-        continue;
-      }
-
-      const newBlock = await BlockManager.update(block, { checked: !checkbox.checked });
-
-      newBlock.selected = true;
-    }
-
-    BlockSelection.clearCache();
-  }
-
-  /**
    * Tries to delete selected blocks when remove keys pressed.
    * @param event - keyboard event
    * @returns true if event was handled
@@ -638,31 +740,6 @@ export class BlockSelectionKeys extends BlockEventComposer {
     event.preventDefault();
     event.stopImmediatePropagation();
     event.stopPropagation();
-
-    return true;
-  }
-
-  /**
-   * A typed character over a selection that holds a block whose tool asks
-   * before it goes does nothing: the selection stays (notion-motion.md Round 67 §2).
-   * A dead key or an IME's first key counts too: navigation mode would otherwise
-   * put the caret in the block for the composed letter. Shortcuts and Enter keep their paths.
-   * @param event - the keydown
-   * @returns true when the key was swallowed
-   */
-  public ignoreTypingOverAsker(event: KeyboardEvent): boolean {
-    const { BlockManager, BlockSelection } = this.Blok;
-    const isShortcut = event.metaKey || (event.ctrlKey && !event.altKey);
-    // A text range keeps native typing, as in BlockSelection.clearSelection.
-    const textSelected = SelectionUtils.isSelectionExists && SelectionUtils.isCollapsed === false;
-
-    if (!isPrintableKeyEvent(event) || event.key === 'Enter' || isShortcut || event.isComposing || !BlockSelection.anyBlockSelected || textSelected) {
-      return false;
-    }
-    if (!selectionHoldsAsker(BlockManager.blocks)) {
-      return false;
-    }
-    event.preventDefault();
 
     return true;
   }

@@ -670,78 +670,6 @@ describe('BlockSelectionKeys — handleIndent guards', () => {
   });
 });
 
-describe('BlockSelectionKeys — handleToggleCheckbox', () => {
-  it('ignores a non-list block that merely contains a checkbox', async () => {
-    /**
-     * A paragraph with a nested checklist child renders that child's checkbox
-     * inside the parent's holder. Toggling on the tool name keeps Cmd+Enter from
-     * flipping a child's checkbox through its unrelated parent.
-     */
-    const paragraph = createBlock({
-      id: 'para-with-child',
-      name: 'paragraph',
-      checkbox: 'unchecked',
-      selected: true,
-    });
-    const harness = createHarness({ blocks: [paragraph] });
-    const event = keyboardEvent({ key: 'Enter', metaKey: true });
-
-    const handled = harness.keys.handleToggleCheckbox(event);
-
-    await flushAsync();
-
-    expect(handled).toBe(false);
-    expect(harness.mocks.update).not.toHaveBeenCalled();
-    expect(event.preventDefault).not.toHaveBeenCalled();
-  });
-
-  it('does nothing when the selection flag says nothing is selected', async () => {
-    const item = createBlock({ id: 'todo', checkbox: 'unchecked', selected: true });
-    const harness = createHarness({
-      blocks: [item],
-      anyBlockSelected: false,
-    });
-
-    const handled = harness.keys.handleToggleCheckbox(keyboardEvent({ key: 'Enter', ctrlKey: true }));
-
-    await flushAsync();
-
-    expect(handled).toBe(false);
-    expect(harness.mocks.update).not.toHaveBeenCalled();
-  });
-
-  it('marks each replacement selected and clears the selection cache', async () => {
-    const done = createBlock({ id: 'done', checkbox: 'checked', selected: true });
-    const todo = createBlock({ id: 'todo', checkbox: 'unchecked', selected: true });
-    const harness = createHarness({ blocks: [done, todo] });
-
-    harness.keys.handleToggleCheckbox(keyboardEvent({ key: 'Enter', metaKey: true }));
-
-    await flushAsync();
-
-    expect(harness.updatedBlocks).toHaveLength(2);
-    expect(harness.updatedBlocks.every((block) => block.selected)).toBe(true);
-    expect(harness.mocks.clearCache).toHaveBeenCalledTimes(1);
-  });
-
-  it('skips an item whose checkbox disappears while the toggle loop awaits', async () => {
-    const first = createBlockFixture({ id: 'todo-1', checkbox: 'unchecked', selected: true });
-    const second = createBlockFixture({ id: 'todo-2', checkbox: 'unchecked', selected: true });
-    const harness = createHarness({
-      blocks: [first.block, second.block],
-      onUpdate: () => second.checkbox?.remove(),
-    });
-
-    harness.keys.handleToggleCheckbox(keyboardEvent({ key: 'Enter', ctrlKey: true }));
-
-    await flushAsync();
-
-    expect(harness.mocks.update).toHaveBeenCalledTimes(1);
-    expect(harness.mocks.update.mock.calls[0][0]).toBe(first.block);
-    expect(harness.mocks.clearCache).toHaveBeenCalledTimes(1);
-  });
-});
-
 describe('BlockSelectionKeys — handleDeletion', () => {
   const stubSelection = (exists: boolean, collapsed: boolean): void => {
     vi.spyOn(SelectionUtils, 'isSelectionExists', 'get').mockReturnValue(exists);
@@ -1248,21 +1176,6 @@ describe('BlockSelectionKeys — a store that cannot place a selected list item'
 });
 
 describe('BlockSelectionKeys — a list block whose holder never mounted', () => {
-  it('treats a holderless list item as having no checkbox', async () => {
-    const holderless = createBlock({ id: 'li-holderless', holderGone: true, selected: true });
-    const todo = createBlock({ id: 'todo', checkbox: 'unchecked', selected: true });
-    const harness = createHarness({ blocks: [holderless, todo] });
-    const event = keyboardEvent({ key: 'Enter', metaKey: true });
-
-    const handled = harness.keys.handleToggleCheckbox(event);
-
-    await flushAsync();
-
-    // The unreadable item is skipped, not fatal: the checklist item beside it toggles.
-    expect(handled).toBe(true);
-    expect(harness.mocks.update).toHaveBeenCalledTimes(1);
-    expect(harness.mocks.update).toHaveBeenCalledWith(todo, { checked: true });
-  });
 
   it('reads a holderless list item as depth 0 instead of failing', async () => {
     const holderless = createBlock({ id: 'li-holderless', holderGone: true, selected: true });
@@ -1275,37 +1188,5 @@ describe('BlockSelectionKeys — a list block whose holder never mounted', () =>
 
     // A missing holder has no depth marker, so the item indents from the root.
     expect(harness.mocks.update).toHaveBeenCalledWith(holderless, expect.objectContaining({ depth: 1 }));
-  });
-});
-
-describe('BlockSelectionKeys — handleToggleCheckbox modifiers and payload', () => {
-  it('leaves a plain Enter to the browser when a checklist item is selected', async () => {
-    const todo = createBlock({ id: 'todo', checkbox: 'unchecked', selected: true });
-    const harness = createHarness({ blocks: [todo] });
-    const event = keyboardEvent({ key: 'Enter' });
-
-    const handled = harness.keys.handleToggleCheckbox(event);
-
-    await flushAsync();
-
-    // Without Cmd/Ctrl the key is a block split, never a checkbox toggle.
-    expect(handled).toBe(false);
-    expect(harness.mocks.update).not.toHaveBeenCalled();
-    expect(event.preventDefault).not.toHaveBeenCalled();
-  });
-
-  it('flips the rendered checkbox state into the update payload and consumes the key', async () => {
-    const todo = createBlock({ id: 'todo', checkbox: 'unchecked', selected: true });
-    const harness = createHarness({ blocks: [todo] });
-    const event = keyboardEvent({ key: 'Enter', metaKey: true });
-
-    const handled = harness.keys.handleToggleCheckbox(event);
-
-    await flushAsync();
-
-    // The toggled state is the negation of what the checkbox renders.
-    expect(harness.mocks.update).toHaveBeenCalledWith(todo, { checked: true });
-    expect(handled).toBe(true);
-    expect(event.preventDefault).toHaveBeenCalledTimes(1);
   });
 });

@@ -449,16 +449,6 @@ describe('BlockSelection — surviving mutants', () => {
       expect(blockManager.replaceSelectedBlocks).not.toHaveBeenCalled();
     });
 
-    it('replaces the selected Blocks with a printable key', () => {
-      const { blockSelection, blocks, blockManager } = createSetup();
-
-      blocks[0].selected = true;
-
-      blockSelection.clearSelection(new KeyboardEvent('keydown', { key: 'x' }));
-
-      expect(blockManager.replaceSelectedBlocks).toHaveBeenCalledTimes(1);
-    });
-
     it('leaves the caret alone when the replacement Block could not be created', () => {
       const { blockSelection, blocks, modules } = createSetup();
 

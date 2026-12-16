@@ -524,6 +524,11 @@ export class CrossBlockSelection extends Module {
     }
   }
 
+  /** The end a Shift+Arrow moved last (RULES §0 pivot), while it is selected. */
+  public get movingEnd(): Block | null {
+    return this.lastSelectedBlock?.selected === true ? this.lastSelectedBlock : null;
+  }
+
   /**
    * Return boolean is cross block selection started:
    * there should be at least 2 selected blocks

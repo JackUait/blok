@@ -95,8 +95,7 @@ const createBlokStub = (): BlokModules => {
     },
     BlockEvents: {
       keydown: vi.fn(),
-      toggleSelectedCheckboxes: vi.fn(() => false),
-      handleSelectionFormat: vi.fn(() => false),
+      handleSelectionKey: vi.fn(() => false),
       // handleEscape reads this before the PopoverRegistry branch (see the
       // emoji-menu Escape fix); every Escape now touches it.
       emojiTrigger: { opened: false, close: vi.fn() },
@@ -253,11 +252,10 @@ describe('KeyboardController', () => {
       expect(blok.BlockSelection.disableNavigationMode).not.toHaveBeenCalled();
     });
 
-    it('still handles Escape outside an owned field', () => {
+    it('still hands Escape outside an owned field to the selection\'s action table', () => {
       const { controller, blok, wrapper } = createKeyboardController();
 
       (controller as unknown as { enable: () => void }).enable();
-      Object.assign(blok.BlockSelection, { navigationModeEnabled: true });
 
       const plain = document.createElement('div');
 
@@ -268,7 +266,7 @@ describe('KeyboardController', () => {
       Object.defineProperty(event, 'target', { value: plain });
       document.dispatchEvent(event);
 
-      expect(blok.BlockSelection.disableNavigationMode).toHaveBeenCalledWith(false);
+      expect(blok.BlockEvents.handleSelectionKey).toHaveBeenCalledWith(event);
     });
   });
 
@@ -410,42 +408,9 @@ describe('KeyboardController', () => {
       expect(blok.BlockManager.deleteSelectedBlocksAndInsertReplacement).not.toHaveBeenCalled();
     });
 
-    it('deletes selected blocks when conditions met', () => {
-      const { controller, blok } = createKeyboardController();
-      const insertedBlock = { id: 'inserted' } as unknown as Block;
-
-      (controller as unknown as { enable: () => void }).enable();
-
-      Object.assign(blok.BlockSelection, { anyBlockSelected: true });
-      (blok.CrossBlockSelection as { isCrossBlockSelectionStarted: boolean }).isCrossBlockSelectionStarted = false;
-      vi.spyOn(Selection, 'isSelectionExists', 'get').mockReturnValue(false);
-      vi.spyOn(Selection, 'isCollapsed', 'get').mockReturnValue(true);
-      vi.mocked(blok.BlockManager.deleteSelectedBlocksAndInsertReplacement).mockReturnValue(insertedBlock);
-      vi.mocked(blok.BlockSettings.contains).mockReturnValue(false);
-
-      const event = new KeyboardEvent('keydown', { key: 'Backspace' });
-      Object.defineProperty(event, 'target', { value: document.body });
-      document.dispatchEvent(event);
-
-      expect(blok.BlockManager.deleteSelectedBlocksAndInsertReplacement).toHaveBeenCalledTimes(1);
-      expect(blok.Caret.setToBlock).toHaveBeenCalledWith(insertedBlock, blok.Caret.positions.START);
-      expect(blok.BlockSelection.clearSelection).toHaveBeenCalledWith(event);
-    });
   });
 
   describe('Escape key handling', () => {
-    it('disables navigation mode when enabled', () => {
-      const { controller, blok } = createKeyboardController();
-
-      (controller as unknown as { enable: () => void }).enable();
-
-      Object.assign(blok.BlockSelection, { navigationModeEnabled: true });
-
-      const event = new KeyboardEvent('keydown', { key: 'Escape' });
-      document.dispatchEvent(event);
-
-      expect(blok.BlockSelection.disableNavigationMode).toHaveBeenCalledWith(false);
-    });
 
     it('closes popover via registry when a popover is open (e.g. BlockSettings)', () => {
       const { controller } = createKeyboardController();

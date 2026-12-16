@@ -334,6 +334,26 @@ describe('DragManager', () => {
       document.dispatchEvent(createMouseEvent('mouseup'));
     });
 
+    // A plain Shift+click must not build a ghost or touch the toolbar.
+    it('builds nothing for a press released before the threshold', () => {
+      const { dragManager, blocks, wrapper } = createDragManager();
+
+      document.body.appendChild(wrapper);
+      wrapper.appendChild(blocks[0].holder);
+      Object.assign(blocks[0], { selected: true });
+
+      dragManager.trackSelectionDrag(createMouseEvent('mousedown', { clientX: 100, clientY: 100 }), blocks[0]);
+      document.dispatchEvent(createMouseEvent('mousemove', { clientX: 101, clientY: 100 }));
+
+      expect((dragManager as unknown as { preview: DragPreview }).preview.getElement()).toBeNull();
+
+      document.dispatchEvent(createMouseEvent('mouseup'));
+      document.dispatchEvent(createMouseEvent('mousemove', { clientX: 140, clientY: 100 }));
+
+      expect(dragManager.isDragging).toBe(false);
+      expect((dragManager as unknown as { preview: DragPreview }).preview.getElement()).toBeNull();
+    });
+
     it('leaves a block that is not selected alone', () => {
       const { dragManager, blocks, wrapper } = createDragManager();
 

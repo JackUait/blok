@@ -289,7 +289,28 @@ export class DragController extends Module {
       return;
     }
 
-    this.startDragTracking(e, block);
+    // Nothing is built until the press moves: a Shift+click stays a click.
+    const onMove = (move: MouseEvent): void => {
+      if (!hasPassedThreshold(e.clientX, e.clientY, move.clientX, move.clientY)) {
+        return;
+      }
+
+      stop();
+
+      if (!block.selected || isDragActive(this.stateMachine.getState())) {
+        return;
+      }
+
+      this.startDragTracking(e, block);
+      this.boundHandlers?.onMouseMove(move);
+    };
+    const stop = (): void => {
+      document.removeEventListener('mousemove', onMove);
+      document.removeEventListener('mouseup', stop);
+    };
+
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', stop);
   }
 
   /** Ids of shown blocks that have a hidden sibling, as an open tab does. */

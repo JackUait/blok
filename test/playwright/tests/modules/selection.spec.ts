@@ -922,6 +922,29 @@ test.describe('modules/selection', () => {
     await expect(getParagraphByIndex(page, 2)).toHaveText('Second block');
   });
 
+  test('a Shift+click that does not move keeps its range and moves nothing', async ({ page }) => {
+    await createBlokWithBlocks(page, [
+      { type: 'paragraph', data: { text: 'First block' } },
+      { type: 'paragraph', data: { text: 'Second block' } },
+      { type: 'paragraph', data: { text: 'Third block' } },
+    ]);
+
+    const first = await getElementCenter(getParagraphByIndex(page, 0));
+    const third = await getElementCenter(getParagraphByIndex(page, 2));
+
+    await page.mouse.click(first.x, first.y);
+    await page.keyboard.down('Shift');
+    await page.mouse.click(third.x, third.y);
+    await page.keyboard.up('Shift');
+
+    for (const index of [0, 1, 2]) {
+      await expect(getBlockByIndex(page, index)).toHaveAttribute('data-blok-selected', 'true');
+    }
+    await expect(page.locator('[data-blok-drag-source]')).toHaveCount(0);
+    await expect(getParagraphByIndex(page, 0)).toHaveText('First block');
+    await expect(getParagraphByIndex(page, 2)).toHaveText('Third block');
+  });
+
   test('shift+drag adds to existing selection instead of replacing', async ({ page }) => {
     await createBlokWithBlocks(page, [
       {

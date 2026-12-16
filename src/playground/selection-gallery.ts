@@ -55,7 +55,7 @@ export const SELECTION_KEYS: Array<{ key: string; does: string; actions: string[
   { key: 'Cmd+Alt+0…9', does: 'Turns every selected block: 0 text, 1–6 headings 1–6, 7 toggle, 8 code. 9 (page) does nothing yet. Cmd+Shift+5/6/7 make bulleted, numbered and to-do lists. Only when every block can turn; a callout stops it. One undo step; the blocks stay selected. Windows and Linux: Ctrl+Shift+digit.', actions: [ 'format' ] },
   { key: 'Cmd+Shift+H', does: 'The last used color on every selected block. Pressed again, it comes off.', actions: [ 'format' ] },
   { key: 'Cmd+B, I, U, Shift+S', does: 'The mark over the whole text of every selected block, only when every one takes it.', actions: [ 'format' ] },
-  { key: 'Cmd+Alt+T', does: 'Opens every toggle on the page, or closes them all when all are open. The selection does not matter. With several editors on one page, only the editor made last takes it.', actions: [] },
+  { key: 'Cmd+Alt+T', does: 'Opens every toggle on the page, or closes them all when all are open. The selection does not matter.', actions: [] },
 ];
 
 const ENTRIES: Array<{ way: string; result: string }> = [

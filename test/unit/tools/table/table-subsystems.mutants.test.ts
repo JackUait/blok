@@ -1948,16 +1948,16 @@ describe('add-controls wiring', () => {
     expect(addControlsOptions().getTableSize()).toEqual({ rows: 3, cols: 4 });
   });
 
-  it('offers half the table initial column width for a new column', () => {
+  it('offers the table initial column width for a new column, as Notion', () => {
     createHarness({ initialColWidth: 33.337 });
 
-    expect(addControlsOptions().getNewColumnWidth()).toBe(16.67);
+    expect(addControlsOptions().getNewColumnWidth()).toBe(33.337);
   });
 
-  it('offers half the average width when the table has no initial width', () => {
+  it('offers the average width when the table has no initial width', () => {
     createHarness({ colWidths: [40, 60] });
 
-    expect(addControlsOptions().getNewColumnWidth()).toBe(25);
+    expect(addControlsOptions().getNewColumnWidth()).toBe(50);
   });
 
   it('reads the rendered widths when the model carries none', () => {
@@ -1966,7 +1966,7 @@ describe('add-controls wiring', () => {
     applyPixelWidths(harness.gridEl, [40, 60]);
     harness.model.setColWidths(undefined);
 
-    expect(addControlsOptions().getNewColumnWidth()).toBe(25);
+    expect(addControlsOptions().getNewColumnWidth()).toBe(50);
   });
 
   it('adds a row on the button click', () => {
@@ -1995,7 +1995,7 @@ describe('add-controls wiring', () => {
     addControlsOptions().onAddColumn();
 
     expect(harness.model.cols).toBe(3);
-    expect(harness.model.colWidths).toEqual([40, 60, 25]);
+    expect(harness.model.colWidths).toEqual([40, 60, 50]);
     expect(harness.grid.getColumnCount(harness.gridEl)).toBe(3);
     expect(harness.scrollLeft()).toBe(640);
     expect(addControlsMock().syncRowButtonWidth).toHaveBeenCalledTimes(1);
@@ -2072,8 +2072,8 @@ describe('add-controls wiring', () => {
     const harness = createHarness({ colWidths: [40, 60] });
 
     expect(addControlsOptions().onDragAddCol()).toBe(true);
-    expect(harness.model.colWidths).toEqual([40, 60, 25]);
-    expect(harness.gridEl.style.width).toBe('126px');
+    expect(harness.model.colWidths).toEqual([40, 60, 50]);
+    expect(harness.gridEl.style.width).toBe('151px');
     expect(harness.scrollLeft()).toBe(640);
   });
 
@@ -3850,12 +3850,12 @@ describe('what counts as "already marked"', () => {
 });
 
 describe('every grow path seeds its new cells and sizes its new column', () => {
-  it('button-click column add uses half the table initial width', () => {
+  it('button-click column add uses the table initial width', () => {
     const harness = createHarness({ initialColWidth: 33.337, colWidths: [40, 60] });
 
     addControlsOptions().onAddColumn();
 
-    expect(harness.model.colWidths).toEqual([40, 60, 16.67]);
+    expect(harness.model.colWidths).toEqual([40, 60, 33.337]);
   });
 
   it('button-click column add seeds the new cells', () => {
@@ -3887,13 +3887,13 @@ describe('every grow path seeds its new cells and sizes its new column', () => {
     expect(harness.cellOf(2, 0).hasAttribute('data-blok-table-heading-col')).toBe(true);
   });
 
-  it('drag column add uses half the table initial width', () => {
+  it('drag column add uses the table initial width', () => {
     const harness = createHarness({ initialColWidth: 33.337, colWidths: [40, 60] });
 
     addControlsOptions().onDragAddCol();
 
-    expect(harness.model.colWidths).toEqual([40, 60, 16.67]);
-    expect(harness.gridEl.style.width).toBe('117.67px');
+    expect(harness.model.colWidths).toEqual([40, 60, 33.337]);
+    expect(harness.gridEl.style.width).toBe('134.337px');
   });
 
   it('drag column add seeds the new cells and keeps the heading column', () => {
@@ -4511,7 +4511,7 @@ describe('add-controls — the statements a repaint repeated elsewhere', () => {
     harness.model.setColWidths(undefined);
     addControlsOptions().onDragAddCol();
 
-    expect(harness.model.colWidths).toEqual([40, 60, 25]);
+    expect(harness.model.colWidths).toEqual([40, 60, 50]);
   });
 
   it('drops the trailing column from the DOM, not the one past it', () => {

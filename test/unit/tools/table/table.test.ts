@@ -1297,7 +1297,7 @@ describe('Table Tool', () => {
       document.body.removeChild(element);
     });
 
-    it('clicking add-column creates new column at half the average width', () => {
+    it('clicking add-column creates a new column as wide as the average column, as Notion', () => {
       const options = createTableOptions({
         content: [['A', 'B', 'C'], ['D', 'E', 'F']],
         colWidths: [200, 200, 200],
@@ -1316,8 +1316,7 @@ describe('Table Tool', () => {
       const gridAfter = scrollContainer.firstElementChild as HTMLElement;
       const colsAfter = gridAfter.querySelectorAll('colgroup col');
 
-      // Average of [200, 200, 200] = 200, half = 100
-      expect((colsAfter[3] as HTMLElement).style.width).toBe('100px');
+      expect((colsAfter[3] as HTMLElement).style.width).toBe('200px');
 
       document.body.removeChild(element);
     });
@@ -2999,7 +2998,8 @@ describe('Table Tool', () => {
 
       expect(draggedRowCells).toHaveLength(2);
       draggedRowCells.forEach(cellEl => {
-        expect((cellEl as HTMLElement).style.visibility).toBe('hidden');
+        expect((cellEl as HTMLElement).style.visibility).toBe('');
+        expect((cellEl.firstElementChild as HTMLElement | null)?.style.visibility).toBe('hidden');
         expect(cellEl.hasAttribute('data-blok-table-cell-selected')).toBe(false);
       });
 
@@ -3032,7 +3032,8 @@ describe('Table Tool', () => {
 
       expect(draggedColCells).toHaveLength(2);
       draggedColCells.forEach(cellEl => {
-        expect((cellEl as HTMLElement).style.visibility).toBe('hidden');
+        expect((cellEl as HTMLElement).style.visibility).toBe('');
+        expect((cellEl.firstElementChild as HTMLElement | null)?.style.visibility).toBe('hidden');
         expect(cellEl.hasAttribute('data-blok-table-cell-selected')).toBe(false);
       });
 

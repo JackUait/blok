@@ -395,14 +395,12 @@ export class TableSubsystems {
     this.host.runTransactedStructuralOp(() => {
       const widths = [...colWidths];
       const added = Array.from({ length: count }, () => {
-        const halfWidth = this.host.model.initialColWidth !== undefined
-          ? Math.round((this.host.model.initialColWidth / 2) * 100) / 100
-          : computeHalfAvgWidth(widths);
+        const width = this.newColumnWidth(widths);
 
-        this.host.model.addColumn(undefined, halfWidth);
-        widths.push(halfWidth);
+        this.host.model.addColumn(undefined, width);
+        widths.push(width);
 
-        return halfWidth;
+        return width;
       });
 
       this.host.model.setColWidths(widths);
@@ -415,20 +413,23 @@ export class TableSubsystems {
     });
   }
 
+  /** Notion adds an ordinary column at the end, as wide as the table's columns. */
+  private newColumnWidth(colWidths: number[]): number {
+    return this.host.model.initialColWidth ?? computeAvgWidth(colWidths);
+  }
+
   private addColumnAtEnd(gridEl: HTMLElement, populate = true): void {
     this.host.runTransactedStructuralOp(() => {
       const colWidths = this.host.model.colWidths ?? readPixelWidths(gridEl);
-      const halfWidth = this.host.model.initialColWidth !== undefined
-        ? Math.round((this.host.model.initialColWidth / 2) * 100) / 100
-        : computeHalfAvgWidth(colWidths);
+      const width = this.newColumnWidth(colWidths);
 
-      const newWidths = [...colWidths, halfWidth];
+      const newWidths = [...colWidths, width];
 
       const hadMergesForCol = this.host.model.hasMerges();
 
-      this.host.model.addColumn(undefined, halfWidth);
+      this.host.model.addColumn(undefined, width);
       this.host.model.setColWidths(newWidths);
-      this.applyStructuralDom(hadMergesForCol, () => this.host.grid.addColumn(gridEl, undefined, colWidths, halfWidth));
+      this.applyStructuralDom(hadMergesForCol, () => this.host.grid.addColumn(gridEl, undefined, colWidths, width));
       applyPixelWidths(gridEl, newWidths);
       if (populate) {
         populateNewCells(gridEl, this.host.cellBlocks);
@@ -539,13 +540,7 @@ export class TableSubsystems {
         rows: this.host.model.rows,
         cols: this.host.model.cols,
       }),
-      getNewColumnWidth: () => {
-        const colWidths = this.host.model.colWidths ?? readPixelWidths(gridEl);
-
-        return this.host.model.initialColWidth !== undefined
-          ? Math.round((this.host.model.initialColWidth / 2) * 100) / 100
-          : computeHalfAvgWidth(colWidths);
-      },
+      getNewColumnWidth: () => this.newColumnWidth(this.host.model.colWidths ?? readPixelWidths(gridEl)),
       onAddRow: () => {
         this.host.runTransactedStructuralOp(() => {
           const hadMerges = this.host.model.hasMerges();
@@ -563,16 +558,14 @@ export class TableSubsystems {
       onAddColumn: () => {
         this.host.runTransactedStructuralOp(() => {
           const colWidths = this.host.model.colWidths ?? readPixelWidths(gridEl);
-          const halfWidth = this.host.model.initialColWidth !== undefined
-            ? Math.round((this.host.model.initialColWidth / 2) * 100) / 100
-            : computeHalfAvgWidth(colWidths);
+          const width = this.newColumnWidth(colWidths);
 
           const hadMerges = this.host.model.hasMerges();
 
           // Widths go into the model first: a rebuild reads <col>s from it.
-          this.host.model.addColumn(undefined, halfWidth);
-          this.host.model.setColWidths([...colWidths, halfWidth]);
-          this.applyStructuralDom(hadMerges, () => this.host.grid.addColumn(gridEl, undefined, colWidths, halfWidth));
+          this.host.model.addColumn(undefined, width);
+          this.host.model.setColWidths([...colWidths, width]);
+          this.applyStructuralDom(hadMerges, () => this.host.grid.addColumn(gridEl, undefined, colWidths, width));
           populateNewCells(gridEl, this.host.cellBlocks);
           updateHeadingColumnStyles(this.host.gridElement, this.host.model.withHeadingColumn);
           this.initResize(gridEl);

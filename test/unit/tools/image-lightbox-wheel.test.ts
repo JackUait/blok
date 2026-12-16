@@ -162,14 +162,16 @@ describe('openLightbox cursor-anchored wheel zoom', () => {
     const close = open();
     const d = dialog();
     stubDialogRect(800, 600);
-    // Pan to (50, 0).
+    stubRect(image(), { width: 1600, height: 1200 });
+    // A drag pans only a zoomed picture, by the travel over the zoom: 62.5px at 125% is 50.
+    d.querySelector<HTMLButtonElement>('[data-action="zoom-in"]')!.click();
     d.dispatchEvent(pointer('pointerdown', 100, 100));
-    d.dispatchEvent(pointer('pointermove', 150, 100));
-    d.dispatchEvent(pointer('pointerup', 150, 100));
+    d.dispatchEvent(pointer('pointermove', 162.5, 100));
+    d.dispatchEvent(pointer('pointerup', 162.5, 100));
     expect(image().style.transform).toContain(cssValue('transform', 'translate(50px, 0px)'));
     // Cursor at the dialog center (400, 300): dx=0, dy=0. newPan = 50 * 1.25 = 62.5.
     d.dispatchEvent(wheel(-100, { clientX: 400, clientY: 300 }));
-    expect(image().style.transform).toBe(cssValue('transform', 'translate(62.5px, 0px) scale(1.25)'));
+    expect(image().style.transform).toBe(cssValue('transform', 'translate(62.5px, 0px) scale(1.5625)'));
     close();
   });
 
@@ -187,13 +189,15 @@ describe('openLightbox cursor-anchored wheel zoom', () => {
   it('button zoom still recenters (unchanged contract)', () => {
     const close = open();
     const d = dialog();
+    stubRect(image(), { width: 1600, height: 1200 });
+    d.querySelector<HTMLButtonElement>('[data-action="zoom-in"]')!.click();
     d.dispatchEvent(pointer('pointerdown', 100, 100));
-    d.dispatchEvent(pointer('pointermove', 200, 200));
-    d.dispatchEvent(pointer('pointerup', 200, 200));
+    d.dispatchEvent(pointer('pointermove', 225, 225));
+    d.dispatchEvent(pointer('pointerup', 225, 225));
     expect(image().style.transform).toContain('translate(100px, 100px)');
 
     d.querySelector<HTMLButtonElement>('[data-action="zoom-in"]')!.click();
-    expect(image().style.transform).toBe(cssValue('transform', 'translate(0px, 0px) scale(1.25)'));
+    expect(image().style.transform).toBe(cssValue('transform', 'translate(0px, 0px) scale(1.5)'));
     close();
   });
 });

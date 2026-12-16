@@ -52,219 +52,129 @@ describe('openLightbox transform composition', () => {
   });
 });
 
-describe('openLightbox drag-to-pan', () => {
-  it('translates image by drag delta after crossing 3px threshold', () => {
-    const close = openWithCapture();
+// Notion's lightbox: a click on the picture zooms to 150% and back; a drag pans only when
+// zoomed, by the pointer's travel over the zoom (80px at 150% moves 53.33), and stays.
+describe('openLightbox click and drag, as Notion', () => {
+  /** A picture 400x300 in the middle of an 800x600 screen. */
+  const openCentred = (): (() => void) => openWithCapture(
+    { left: 200, top: 150, right: 600, bottom: 450, width: 400, height: 300 },
+    { width: 800, height: 600 }
+  );
+
+  const clickAt = (x: number, y: number): void => {
     const d = dialog();
-    d.dispatchEvent(pointer('pointerdown', 100, 100));
-    d.dispatchEvent(pointer('pointermove', 150, 140));
-    d.dispatchEvent(pointer('pointerup', 150, 140));
-    expect(image().style.transform).toBe(cssValue('transform', 'translate(50px, 40px) scale(1)'));
+
+    d.dispatchEvent(pointer('pointerdown', x, y));
+    d.dispatchEvent(pointer('pointerup', x, y));
+    d.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: x, clientY: y }));
+  };
+
+  const zoomed = (): void => clickAt(400, 300);
+
+  it('zooms to 150% on a click on the picture', () => {
+    const close = openCentred();
+
+    zoomed();
+
+    expect(dialog()).not.toBeNull();
+    expect(image().style.transform).toBe(cssValue('transform', 'translate(0px, 0px) scale(1.5)'));
     close();
   });
 
-  it('closes lightbox on click without drag (pointer movement ≤ 3px)', () => {
-    const close = openWithCapture();
-    const d = dialog();
-    d.dispatchEvent(pointer('pointerdown', 100, 100));
-    d.dispatchEvent(pointer('pointermove', 101, 101));
-    d.dispatchEvent(pointer('pointerup', 101, 101));
-    d.click();
+  it('goes back to fit on a second click on the picture', () => {
+    const close = openCentred();
+
+    zoomed();
+    zoomed();
+
+    expect(image().style.transform).toBe(cssValue('transform', 'translate(0px, 0px) scale(1)'));
+    close();
+  });
+
+  it('closes on a click beside the picture', () => {
+    const close = openCentred();
+
+    clickAt(20, 20);
+
     expect(document.body.querySelector('.blok-image-lightbox')).toBeNull();
     close();
   });
 
-  it('does not close after a drag gesture', () => {
-    const close = openWithCapture();
+  it('marks the dialog while zoomed, for its zoom-out cursor', () => {
+    const close = openCentred();
+
+    expect(dialog().hasAttribute('data-zoomed')).toBe(false);
+    zoomed();
+    expect(dialog().hasAttribute('data-zoomed')).toBe(true);
+    close();
+  });
+
+  it('does not move the picture at fit', () => {
+    const close = openCentred();
     const d = dialog();
-    d.dispatchEvent(pointer('pointerdown', 100, 100));
-    d.dispatchEvent(pointer('pointermove', 150, 140));
-    d.dispatchEvent(pointer('pointerup', 150, 140));
-    d.click();
+
+    d.dispatchEvent(pointer('pointerdown', 400, 300));
+    d.dispatchEvent(pointer('pointermove', 480, 340));
+
+    expect(image().style.transform).toBe(cssValue('transform', 'translate(0px, 0px) scale(1)'));
+
+    d.dispatchEvent(pointer('pointerup', 480, 340));
+    close();
+  });
+
+  it('pans a zoomed picture by the travel over the zoom, and leaves it there', () => {
+    const close = openCentred();
+    const d = dialog();
+
+    zoomed();
+    d.dispatchEvent(pointer('pointerdown', 400, 300));
+    d.dispatchEvent(pointer('pointermove', 480, 330));
+    d.dispatchEvent(pointer('pointerup', 480, 330));
+
+    expect(image().style.transform).toBe(cssValue('transform', 'translate(53.3333px, 20px) scale(1.5)'));
+    close();
+  });
+
+  it('neither zooms nor closes on the click that ends a drag', () => {
+    const close = openCentred();
+    const d = dialog();
+
+    zoomed();
+    d.dispatchEvent(pointer('pointerdown', 400, 300));
+    d.dispatchEvent(pointer('pointermove', 480, 330));
+    d.dispatchEvent(pointer('pointerup', 480, 330));
+    d.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 480, clientY: 330 }));
+
     expect(document.body.querySelector('.blok-image-lightbox')).not.toBeNull();
+    expect(image().style.transform).toBe(cssValue('transform', 'translate(53.3333px, 20px) scale(1.5)'));
     close();
   });
 
-  it('closes on a backdrop click after a drag the browser cancelled', () => {
-    const close = openWithCapture();
+  it('recenters on a zoom change from the bar', () => {
+    const close = openCentred();
     const d = dialog();
-    d.dispatchEvent(pointer('pointerdown', 100, 100));
-    d.dispatchEvent(pointer('pointermove', 150, 140));
-    d.dispatchEvent(pointer('pointercancel', 150, 140));
 
-    d.dispatchEvent(pointer('pointerdown', 10, 10));
-    d.dispatchEvent(pointer('pointerup', 10, 10));
-    d.click();
+    zoomed();
+    d.dispatchEvent(pointer('pointerdown', 400, 300));
+    d.dispatchEvent(pointer('pointermove', 480, 330));
+    d.dispatchEvent(pointer('pointerup', 480, 330));
+    d.querySelector<HTMLButtonElement>('[data-action="zoom-reset"]')?.click();
 
-    expect(document.body.querySelector('.blok-image-lightbox')).toBeNull();
-    close();
-  });
-
-  it('closes on a backdrop click after a drag released with no click', () => {
-    const close = openWithCapture();
-    const d = dialog();
-    d.dispatchEvent(pointer('pointerdown', 100, 100));
-    d.dispatchEvent(pointer('pointermove', 150, 140));
-    d.dispatchEvent(pointer('pointerup', 150, 140));
-
-    d.dispatchEvent(pointer('pointerdown', 10, 10));
-    d.dispatchEvent(pointer('pointerup', 10, 10));
-    d.click();
-
-    expect(document.body.querySelector('.blok-image-lightbox')).toBeNull();
-    close();
-  });
-
-  it('springs back to the center on release when the image fits the screen', () => {
-    const close = openWithCapture({ width: 800, height: 600 }, { width: 1200, height: 900 });
-    const d = dialog();
-    d.dispatchEvent(pointer('pointerdown', 100, 100));
-    d.dispatchEvent(pointer('pointermove', 150, 140));
-    d.dispatchEvent(pointer('pointerup', 150, 140));
     expect(image().style.transform).toBe(cssValue('transform', 'translate(0px, 0px) scale(1)'));
-    close();
-  });
-
-  it('springs back on only the axis where the image fits the screen', () => {
-    const close = openWithCapture({ width: 1600, height: 600 }, { width: 800, height: 900 });
-    const d = dialog();
-    d.dispatchEvent(pointer('pointerdown', 100, 100));
-    d.dispatchEvent(pointer('pointermove', 150, 140));
-    d.dispatchEvent(pointer('pointerup', 150, 140));
-    expect(image().style.transform).toBe(cssValue('transform', 'translate(50px, 0px) scale(1)'));
-    close();
-  });
-
-  it('clamps pan to how far the image overflows the screen', () => {
-    const close = openWithCapture();
-    const d = dialog();
-    d.dispatchEvent(pointer('pointerdown', 100, 100));
-    d.dispatchEvent(pointer('pointermove', 100000, 100000));
-    d.dispatchEvent(pointer('pointerup', 100000, 100000));
-    // (1600 - 800) / 2 = 400, (1200 - 600) / 2 = 300
-    expect(image().style.transform).toBe(cssValue('transform', 'translate(400px, 300px) scale(1)'));
-    close();
-  });
-
-  it('clamps pan in the negative direction', () => {
-    const close = openWithCapture();
-    const d = dialog();
-    d.dispatchEvent(pointer('pointerdown', 100, 100));
-    d.dispatchEvent(pointer('pointermove', -100000, -100000));
-    d.dispatchEvent(pointer('pointerup', -100000, -100000));
-    expect(image().style.transform).toBe(cssValue('transform', 'translate(-400px, -300px) scale(1)'));
-    close();
-  });
-
-  it('snaps pan to (0,0) when zoom returns to 1', () => {
-    const close = openWithCapture();
-    const d = dialog();
-    d.dispatchEvent(pointer('pointerdown', 100, 100));
-    d.dispatchEvent(pointer('pointermove', 200, 200));
-    d.dispatchEvent(pointer('pointerup', 200, 200));
-    expect(image().style.transform).toContain('translate(100px, 100px)');
-
-    const reset = d.querySelector<HTMLButtonElement>('[data-action="zoom-reset"]')!;
-    reset.click();
-    expect(image().style.transform).toBe(cssValue('transform', 'translate(0px, 0px) scale(1)'));
-    close();
-  });
-
-  it('recenters image on any zoom change', () => {
-    const close = openWithCapture();
-    const d = dialog();
-
-    // Pan away from center.
-    d.dispatchEvent(pointer('pointerdown', 100, 100));
-    d.dispatchEvent(pointer('pointermove', 100000, 100000));
-    d.dispatchEvent(pointer('pointerup', 100000, 100000));
-    expect(image().style.transform).toContain('translate(400px, 300px)');
-
-    // Any zoom change snaps pan back to center.
-    d.querySelector<HTMLButtonElement>('[data-action="zoom-in"]')!.click();
-    expect(image().style.transform).toBe(cssValue('transform', 'translate(0px, 0px) scale(1.25)'));
-
-    // Pan again, then zoom-out — also recenters.
-    d.dispatchEvent(pointer('pointerdown', 100, 100));
-    d.dispatchEvent(pointer('pointermove', 200, 200));
-    d.dispatchEvent(pointer('pointerup', 200, 200));
-    expect(image().style.transform).toContain('translate(100px, 100px)');
-    d.querySelector<HTMLButtonElement>('[data-action="zoom-out"]')!.click();
-    expect(image().style.transform).toBe(cssValue('transform', 'translate(0px, 0px) scale(1)'));
-    close();
-  });
-
-  it('tiny sub-threshold movement does not convert the gesture into a drag', () => {
-    const close = openWithCapture();
-    const d = dialog();
-    d.dispatchEvent(pointer('pointerdown', 100, 100));
-    d.dispatchEvent(pointer('pointermove', 102, 101)); // hypot = ~2.24 < 3
-    d.dispatchEvent(pointer('pointerup', 102, 101));
-    d.click();
-    expect(document.body.querySelector('.blok-image-lightbox')).toBeNull();
     close();
   });
 
   it('pointerdown on toolbar does not start a drag', () => {
-    const close = openWithCapture();
+    const close = openCentred();
     const d = dialog();
-    const toolbar = d.querySelector<HTMLElement>('[data-role="lightbox-toolbar"]')!;
-    const zoomIn = toolbar.querySelector<HTMLButtonElement>('[data-action="zoom-in"]')!;
+    const zoomIn = d.querySelector<HTMLButtonElement>('[data-action="zoom-in"]');
 
-    zoomIn.dispatchEvent(pointer('pointerdown', 500, 500));
+    zoomed();
+    zoomIn?.dispatchEvent(pointer('pointerdown', 500, 500));
     d.dispatchEvent(pointer('pointermove', 600, 600));
     d.dispatchEvent(pointer('pointerup', 600, 600));
 
-    // Image was never translated.
-    expect(image().style.transform).toBe(cssValue('transform', 'translate(0px, 0px) scale(1)'));
-    close();
-  });
-});
-
-describe('openLightbox drag-to-pan rubber band', () => {
-  function parseTranslate(style: string): { x: number; y: number } {
-    // The CSSOM drops a zero y: translate(5px) is translate(5px, 0px).
-    const match = style.match(/translate\((-?[\d.]+)px(?:,\s*(-?[\d.]+)px)?\)/);
-    if (!match) throw new Error(`no translate in ${style}`);
-    return { x: parseFloat(match[1]), y: parseFloat(match[2] ?? '0') };
-  }
-
-  it('rubber-bands past bound during drag (overshoot dampened, not hard-clamped)', () => {
-    const close = openWithCapture(); // 800x600 → maxX=400, maxY=300
-    const d = dialog();
-    d.dispatchEvent(pointer('pointerdown', 100, 100));
-    d.dispatchEvent(pointer('pointermove', 100_000, 100_000));
-    // Do NOT pointerup yet — measure live drag state.
-    const { x, y } = parseTranslate(image().style.transform);
-    expect(x).toBeGreaterThan(400); // past hard clamp
-    expect(x).toBeLessThan(100_000 - 100); // but dampened
-    expect(y).toBeGreaterThan(300);
-    expect(y).toBeLessThan(100_000 - 100);
-    d.dispatchEvent(pointer('pointerup', 100_000, 100_000));
-    close();
-  });
-
-  it('rubber-bands symmetrically in the negative direction', () => {
-    const close = openWithCapture();
-    const d = dialog();
-    d.dispatchEvent(pointer('pointerdown', 100, 100));
-    d.dispatchEvent(pointer('pointermove', -100_000, -100_000));
-    const { x, y } = parseTranslate(image().style.transform);
-    expect(x).toBeLessThan(-400);
-    expect(x).toBeGreaterThan(-100_000 + 100);
-    expect(y).toBeLessThan(-300);
-    expect(y).toBeGreaterThan(-100_000 + 100);
-    d.dispatchEvent(pointer('pointerup', -100_000, -100_000));
-    close();
-  });
-
-  it('within bound, drag is linear (no rubber band)', () => {
-    const close = openWithCapture();
-    const d = dialog();
-    d.dispatchEvent(pointer('pointerdown', 100, 100));
-    d.dispatchEvent(pointer('pointermove', 250, 200));
-    expect(image().style.transform).toBe(cssValue('transform', 'translate(150px, 100px) scale(1)'));
-    d.dispatchEvent(pointer('pointerup', 250, 200));
+    expect(image().style.transform).toBe(cssValue('transform', 'translate(0px, 0px) scale(1.5)'));
     close();
   });
 });
@@ -279,17 +189,14 @@ describe('lightbox pan CSS', () => {
     return match[1];
   };
 
-  it('lightbox dialog declares grab cursor and disables touch scrolling', () => {
+  it('lightbox dialog shows Notion\'s zoom cursors and disables touch scrolling', () => {
     const body = ruleBody(/\.blok-image-lightbox\s*\{([^}]+)\}/);
-    expect(body).toMatch(/cursor:\s*grab/);
+    expect(body).toMatch(/cursor:\s*zoom-in/);
     expect(body).toMatch(/touch-action:\s*none/);
     expect(body).toMatch(/user-select:\s*none/);
-    expect(body).not.toMatch(/cursor:\s*zoom-out/);
-  });
 
-  it('lightbox dialog has a grabbing cursor while dragging', () => {
-    const body = ruleBody(/\.blok-image-lightbox\.is-dragging\s*\{([^}]+)\}/);
-    expect(body).toMatch(/cursor:\s*grabbing/);
+    const zoomedBody = ruleBody(/\.blok-image-lightbox\[data-zoomed\]\s*\{([^}]+)\}/);
+    expect(zoomedBody).toMatch(/cursor:\s*zoom-out/);
   });
 
   it('lightbox image ignores pointer events and disables transform transition while dragging', () => {
@@ -300,16 +207,13 @@ describe('lightbox pan CSS', () => {
     expect(dragImgBody).toMatch(/transition:\s*none/);
   });
 
-  it('lightbox image transform transition uses a spring-like cubic-bezier (overshoot > 1)', () => {
+  // The user's rule: nothing flies past its target and hops back.
+  it('lightbox image transform transition never overshoots', () => {
     const imgBody = ruleBody(/\.blok-image-lightbox__image\s*\{([^}]+)\}/);
-    const match = imgBody.match(/transition:\s*transform\s+(\d+)ms\s+cubic-bezier\(([^)]+)\)/);
+    const match = imgBody.match(/transition:\s*transform\s+\d+ms\s+cubic-bezier\(([^)]+)\)/);
     expect(match).not.toBeNull();
-    const durationMs = parseInt(match![1], 10);
-    const bezier = match![2].split(',').map((n) => parseFloat(n.trim()));
-    expect(durationMs).toBeGreaterThanOrEqual(300); // long enough to see the spring
-    // Fourth bezier control > 1 → overshoot, i.e. a bounce/spring settle.
+    const bezier = (match?.[1] ?? '').split(',').map((n) => parseFloat(n.trim()));
     expect(bezier).toHaveLength(4);
-    // Spring overshoot: either y1 or y2 control point extends past 1.
-    expect(Math.max(bezier[1], bezier[3])).toBeGreaterThan(1);
+    expect(Math.max(bezier[1], bezier[3])).toBeLessThanOrEqual(1);
   });
 });

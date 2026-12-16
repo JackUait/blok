@@ -26,7 +26,6 @@ import {
   IconPlus16,
   IconMinus16,
 } from '../../components/icons';
-import { applyRubberBand } from './spring';
 import { readAdjust, type FilterSet } from './adjust';
 import { showFullWidth } from './full-width';
 import { isIdentity, orientedSize, readGeometry } from './geometry';
@@ -337,6 +336,8 @@ function canAnimate(el: Element): el is Element & { animate: HTMLElement['animat
 const ZOOM_MIN = 0.25;
 const ZOOM_MAX = 4;
 const ZOOM_STEP = 0.25;
+/** Notion's click zoom. */
+const CLICK_ZOOM = 1.5;
 // 100-pixel wheel tick multiplies zoom by (1 + ZOOM_STEP); small trackpad pinch deltas stay smooth.
 const WHEEL_ZOOM_COEF = Math.log(1 + ZOOM_STEP) / 100;
 
@@ -437,16 +438,13 @@ export function openLightbox(opts: LightboxOptions): () => void {
     displayState.el.style.transform = `translate(${panState.x}px, ${panState.y}px) scale(${zoomState.value})`;
   };
 
-  function panBounds(): { maxX: number; maxY: number; width: number; height: number } {
+  function panBounds(): { maxX: number; maxY: number } {
     const rect = displayState.el.getBoundingClientRect();
-    // The dialog fills the screen. A pan may only reveal what overflows it, so an image
-    // that fits springs back to the center on release.
+    // The dialog fills the screen. A wheel zoom keeps the pan inside what overflows it.
     const screen = dialog.getBoundingClientRect();
     return {
       maxX: Math.max(0, (rect.width - screen.width) / 2),
       maxY: Math.max(0, (rect.height - screen.height) / 2),
-      width: rect.width,
-      height: rect.height,
     };
   }
 
@@ -455,14 +453,6 @@ export function openLightbox(opts: LightboxOptions): () => void {
     return {
       x: Math.max(-maxX, Math.min(maxX, p.x)),
       y: Math.max(-maxY, Math.min(maxY, p.y)),
-    };
-  }
-
-  function rubberBandPan(p: { x: number; y: number }): { x: number; y: number } {
-    const { maxX, maxY, width, height } = panBounds();
-    return {
-      x: applyRubberBand(p.x, maxX, width),
-      y: applyRubberBand(p.y, maxY, height),
     };
   }
 
@@ -477,6 +467,8 @@ export function openLightbox(opts: LightboxOptions): () => void {
       panState.y = 0;
     }
     applyTransform();
+    // The cursor reads it: zoom-in at fit, zoom-out when zoomed (Notion).
+    dialog.toggleAttribute('data-zoomed', zoomState.value > 1);
     syncResetLabel();
     syncZoomDisabled();
   };
@@ -731,7 +723,7 @@ export function openLightbox(opts: LightboxOptions): () => void {
       finalize();
       return;
     }
-    // Suppress the spring transition on .blok-image-lightbox__image so the
+    // Suppress the transform transition on .blok-image-lightbox__image so the
     // identity measurement and final-state commit below don't trigger a CSS
     // tween underneath the WAAPI animation.
     displayState.el.style.transition = 'none';
@@ -845,10 +837,10 @@ export function openLightbox(opts: LightboxOptions): () => void {
       dragState.dragging = true;
       dialog.classList.add('is-dragging');
     }
-    if (!dragState.dragging) return;
-    const next = rubberBandPan({ x: dragState.originX + dx, y: dragState.originY + dy });
-    panState.x = next.x;
-    panState.y = next.y;
+    // Notion pans only a zoomed picture, by the travel over the zoom: 80px at 150% moves 53.33.
+    if (!dragState.dragging || zoomState.value <= 1) return;
+    panState.x = dragState.originX + dx / zoomState.value;
+    panState.y = dragState.originY + dy / zoomState.value;
     applyTransform();
   });
 
@@ -858,12 +850,7 @@ export function openLightbox(opts: LightboxOptions): () => void {
     dialog.classList.remove('is-dragging');
     if (dragState.dragging) {
       dragState.dragging = false;
-      // Removing is-dragging re-enables the CSS transform transition; clamping now
-      // triggers the spring animation from the rubber-banded position back to bounds.
-      const settled = clampPan(panState);
-      panState.x = settled.x;
-      panState.y = settled.y;
-      applyTransform();
+      // The picture stays where it was panned, as in Notion.
       // A cancelled pointer is never followed by a click.
       if (event.type !== 'pointerup') return;
       const swallow = (e: MouseEvent): void => {
@@ -892,7 +879,7 @@ export function openLightbox(opts: LightboxOptions): () => void {
     const dy = event.clientY - (rect.top + rect.height / 2);
     panState.x = dx * (1 - k) + panState.x * k;
     panState.y = dy * (1 - k) + panState.y * k;
-    // Skip the 420ms spring transition for each wheel tick — it makes continuous
+    // Skip the transform transition for each wheel tick — it makes continuous
     // scroll/pinch zoom feel laggy. Button zoom keeps the bounce.
     dialog.classList.add('is-wheel-zooming');
     if (wheelIdle.timer !== null) clearTimeout(wheelIdle.timer);
@@ -903,9 +890,19 @@ export function openLightbox(opts: LightboxOptions): () => void {
     setZoom(nextZoom, { preservePan: true });
   }, { passive: false });
 
+  // Notion: a click on the picture zooms to 150% and back; a click beside it closes.
   dialog.addEventListener('click', (event) => {
     if (isChromeTarget(event.target)) return;
-    close();
+    const box = displayState.el.getBoundingClientRect();
+    const onPicture = box.width > 0 && box.height > 0
+      && event.clientX >= box.left && event.clientX <= box.right
+      && event.clientY >= box.top && event.clientY <= box.bottom;
+
+    if (!onPicture) {
+      close();
+      return;
+    }
+    setZoom(zoomState.value > 1 ? 1 : CLICK_ZOOM);
   });
   document.addEventListener('keydown', onKey);
   dialog.focus();

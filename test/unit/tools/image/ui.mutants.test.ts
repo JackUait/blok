@@ -1146,15 +1146,16 @@ describe('openLightbox chrome', () => {
 
     const dialog = dialogEl();
 
+    action(toolbarEl(), 'zoom-in').click();
     dialog.dispatchEvent(pointer('pointerdown', 0, 0));
-    dialog.dispatchEvent(pointer('pointermove', 60, 0));
-    dialog.dispatchEvent(pointer('pointerup', 60, 0));
+    dialog.dispatchEvent(pointer('pointermove', 75, 0));
+    dialog.dispatchEvent(pointer('pointerup', 75, 0));
 
-    expect(displayEl().style.transform).toBe(cssValue('transform', 'translate(60px, 0px) scale(1)'));
+    expect(displayEl().style.transform).toBe(cssValue('transform', 'translate(60px, 0px) scale(1.25)'));
 
     action(toolbarEl(), 'zoom-in').click();
 
-    expect(displayEl().style.transform).toBe(cssValue('transform', 'translate(0px, 0px) scale(1.25)'));
+    expect(displayEl().style.transform).toBe(cssValue('transform', 'translate(0px, 0px) scale(1.5)'));
   });
 
   it('keeps toolbar clicks off the editor underneath', () => {
@@ -1957,11 +1958,17 @@ describe('openLightbox keyboard', () => {
 });
 
 describe('openLightbox drag to pan', () => {
+  /**
+   * A drag pans only a zoomed picture (Notion), by the travel over the zoom.
+   * Zoomed to 200%, so 60px of travel pans 30. The picture sits off (0, 0), so a
+   * plain click there lands on the backdrop.
+   */
   function openForDrag(): HTMLElement {
-    // The image overflows the screen by 800x600, so it can pan 400px / 300px each way.
     planRect((el) => el.classList.contains('blok-image-lightbox'), { width: 800, height: 600 });
-    planDisplayRect({ width: 1600, height: 1200 });
+    planDisplayRect({ left: 100, top: 100, right: 1700, bottom: 1300, width: 1600, height: 1200 });
     open({ url: 'https://x/a.png' });
+
+    Array.from({ length: 4 }).forEach(() => action(toolbarEl(), 'zoom-in').click());
 
     return dialogEl();
   }
@@ -1972,7 +1979,7 @@ describe('openLightbox drag to pan', () => {
     dialog.dispatchEvent(pointer('pointerdown', 100, 100));
     dialog.dispatchEvent(pointer('pointermove', 102, 102));
 
-    expect(displayEl().style.transform).toBe(cssValue('transform', 'translate(0px, 0px) scale(1)'));
+    expect(displayEl().style.transform).toBe(cssValue('transform', 'translate(0px, 0px) scale(2)'));
     expect(dialog.classList.contains('is-dragging')).toBe(false);
   });
 
@@ -1983,7 +1990,7 @@ describe('openLightbox drag to pan', () => {
     dialog.dispatchEvent(pointer('pointermove', 103, 100));
 
     expect(dialog.classList.contains('is-dragging')).toBe(false);
-    expect(displayEl().style.transform).toBe(cssValue('transform', 'translate(0px, 0px) scale(1)'));
+    expect(displayEl().style.transform).toBe(cssValue('transform', 'translate(0px, 0px) scale(2)'));
   });
 
   it('stops panning once the pointer is released', () => {
@@ -1994,7 +2001,7 @@ describe('openLightbox drag to pan', () => {
     dialog.dispatchEvent(pointer('pointerup', 60, 0));
     dialog.dispatchEvent(pointer('pointermove', 120, 0));
 
-    expect(displayEl().style.transform).toBe(cssValue('transform', 'translate(60px, 0px) scale(1)'));
+    expect(displayEl().style.transform).toBe(cssValue('transform', 'translate(30px, 0px) scale(2)'));
   });
 
   it('ignores a pointer press that started on the toolbar', () => {
@@ -2003,7 +2010,7 @@ describe('openLightbox drag to pan', () => {
     action(toolbarEl(), 'zoom-in').dispatchEvent(pointer('pointerdown', 0, 0));
     dialog.dispatchEvent(pointer('pointermove', 200, 0));
 
-    expect(displayEl().style.transform).toBe(cssValue('transform', 'translate(0px, 0px) scale(1)'));
+    expect(displayEl().style.transform).toBe(cssValue('transform', 'translate(0px, 0px) scale(2)'));
   });
 
   it('pans down when the pointer moves down', () => {
@@ -2013,17 +2020,17 @@ describe('openLightbox drag to pan', () => {
     dialog.dispatchEvent(pointer('pointermove', 0, 60));
     dialog.dispatchEvent(pointer('pointerup', 0, 60));
 
-    expect(displayEl().style.transform).toBe(cssValue('transform', 'translate(0px, 60px) scale(1)'));
+    expect(displayEl().style.transform).toBe(cssValue('transform', 'translate(0px, 30px) scale(2)'));
   });
 
-  it('clamps a leftward drag to the pan limit', () => {
+  it('leaves a long pan where the release put it, with no spring back', () => {
     const dialog = openForDrag();
 
     dialog.dispatchEvent(pointer('pointerdown', 0, 0));
     dialog.dispatchEvent(pointer('pointermove', -1000, 0));
     dialog.dispatchEvent(pointer('pointerup', -1000, 0));
 
-    expect(displayEl().style.transform).toBe(cssValue('transform', 'translate(-400px, 0px) scale(1)'));
+    expect(displayEl().style.transform).toBe(cssValue('transform', 'translate(-500px, 0px) scale(2)'));
   });
 
   it('lets a toolbar mousedown reach the page below', () => {
@@ -2044,7 +2051,7 @@ describe('openLightbox drag to pan', () => {
     dialog.dispatchEvent(pointer('pointermove', 104, 100));
 
     expect(dialog.classList.contains('is-dragging')).toBe(true);
-    expect(displayEl().style.transform).toBe(cssValue('transform', 'translate(4px, 0px) scale(1)'));
+    expect(displayEl().style.transform).toBe(cssValue('transform', 'translate(2px, 0px) scale(2)'));
   });
 
   it('ignores pointer movement that never started on the dialog', () => {
@@ -2052,7 +2059,7 @@ describe('openLightbox drag to pan', () => {
 
     dialog.dispatchEvent(pointer('pointermove', 400, 400));
 
-    expect(displayEl().style.transform).toBe(cssValue('transform', 'translate(0px, 0px) scale(1)'));
+    expect(displayEl().style.transform).toBe(cssValue('transform', 'translate(0px, 0px) scale(2)'));
   });
 
   it('pans from where the previous drag left off', () => {
@@ -2064,34 +2071,22 @@ describe('openLightbox drag to pan', () => {
     dialog.dispatchEvent(pointer('pointerdown', 0, 0));
     dialog.dispatchEvent(pointer('pointermove', 30, 20));
 
-    expect(displayEl().style.transform).toBe(cssValue('transform', 'translate(80px, 60px) scale(1)'));
+    expect(displayEl().style.transform).toBe(cssValue('transform', 'translate(40px, 30px) scale(2)'));
   });
 
-  it('rubber-bands past the pan limit and springs back on release', () => {
-    const dialog = openForDrag();
+  it('does not move a picture at fit', () => {
+    planDisplayRect({ width: 800, height: 600 });
+    open({ url: 'https://x/a.png' });
+
+    const dialog = dialogEl();
 
     dialog.dispatchEvent(pointer('pointerdown', 0, 0));
-    dialog.dispatchEvent(pointer('pointermove', 1000, 0));
+    dialog.dispatchEvent(pointer('pointermove', 200, 100));
 
-    expect(displayEl().style.transform).toBe(cssValue('transform', 'translate(673.5751295336788px, 0px) scale(1)'));
-
-    dialog.dispatchEvent(pointer('pointerup', 1000, 0));
-
-    expect(displayEl().style.transform).toBe(cssValue('transform', 'translate(400px, 0px) scale(1)'));
-    expect(dialog.classList.contains('is-dragging')).toBe(false);
+    expect(displayEl().style.transform).toBe(cssValue('transform', 'translate(0px, 0px) scale(1)'));
   });
 
-  it('clamps a drag past the vertical limit too', () => {
-    const dialog = openForDrag();
-
-    dialog.dispatchEvent(pointer('pointerdown', 0, 0));
-    dialog.dispatchEvent(pointer('pointermove', 0, -1000));
-    dialog.dispatchEvent(pointer('pointerup', 0, -1000));
-
-    expect(displayEl().style.transform).toBe(cssValue('transform', 'translate(0px, -300px) scale(1)'));
-  });
-
-  it('abandons the pan on pointercancel', () => {
+  it('keeps the pan on pointercancel', () => {
     const dialog = openForDrag();
 
     dialog.dispatchEvent(pointer('pointerdown', 0, 0));
@@ -2099,10 +2094,10 @@ describe('openLightbox drag to pan', () => {
     dialog.dispatchEvent(pointer('pointercancel', 1000, 0));
 
     expect(dialog.classList.contains('is-dragging')).toBe(false);
-    expect(displayEl().style.transform).toBe(cssValue('transform', 'translate(400px, 0px) scale(1)'));
+    expect(displayEl().style.transform).toBe(cssValue('transform', 'translate(500px, 0px) scale(2)'));
   });
 
-  it('swallows only the click that ends a drag, so the next click still closes', () => {
+  it('swallows only the click that ends a drag, so the next backdrop click still closes', () => {
     const dialog = openForDrag();
 
     dialog.dispatchEvent(pointer('pointerdown', 0, 0));
@@ -2143,15 +2138,16 @@ describe('openLightbox drag to pan', () => {
 
     action(toolbarEl(), 'zoom-in').click();
 
-    expect(action(toolbarEl(), 'zoom-reset').textContent).toBe('125%');
+    // openForDrag zoomed to 200%; one more step is 225%.
+    expect(action(toolbarEl(), 'zoom-reset').textContent).toBe('225%');
   });
 
-  it('closes on a plain click that never became a drag', () => {
+  it('closes on a plain backdrop click that never became a drag', () => {
     const dialog = openForDrag();
 
-    dialog.dispatchEvent(pointer('pointerdown', 100, 100));
-    dialog.dispatchEvent(pointer('pointermove', 101, 101));
-    dialog.dispatchEvent(pointer('pointerup', 101, 101));
+    dialog.dispatchEvent(pointer('pointerdown', 50, 50));
+    dialog.dispatchEvent(pointer('pointermove', 51, 51));
+    dialog.dispatchEvent(pointer('pointerup', 51, 51));
     simulateClick(dialog);
     flushAnimations();
 

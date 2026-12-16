@@ -87,7 +87,7 @@ export interface DepthResolutionContext {
  * the neighbour context), so this only floors at 0.
  *
  * @param clientX - cursor X position (viewport px)
- * @param baseLeft - X of the depth-0 anchor (editor content left edge)
+ * @param baseLeft - X where depth 0's line starts
  * @param indentPerLevel - px per indent level
  * @returns the snapped indent step (0 or greater)
  */
@@ -96,7 +96,8 @@ export const selectPointerDepth = (clientX: number, baseLeft: number, indentPerL
     return 0;
   }
 
-  return Math.max(0, Math.round((clientX - baseLeft) / indentPerLevel));
+  // Notion takes the deepest line whose start the pointer has reached.
+  return Math.max(0, Math.floor((clientX - baseLeft) / indentPerLevel));
 };
 
 /**

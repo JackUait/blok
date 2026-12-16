@@ -590,12 +590,22 @@ describe('DropTargetDetector — drop target resolution', () => {
     it('reads neighbours list-only when the dragged block is a list item', () => {
       // The indented paragraph is a nesting context for a generic reader but not
       // for the list-only reader, which is the one the list tool's drop uses.
+      // Without a pointer the list-only reader allows one level; the generic one two.
+      const indented = makeBlock({ id: 'indented', attrs: { 'data-blok-depth': '1' } });
+      const target = makeBlock({ id: 'target' });
+      const source = makeBlock({ id: 'source', name: 'list', attrs: { 'data-list-depth': '2' } });
+      const detector = detectorFor([indented, target]);
+
+      expect(detector.calculateTargetDepth(target, 'top', source)).toBe(1);
+    });
+
+    it('keeps a dragged list item beside a paragraph the pointer would nest it under', () => {
       const indented = makeBlock({ id: 'indented', attrs: { 'data-blok-depth': '1' } });
       const target = makeBlock({ id: 'target' });
       const source = makeBlock({ id: 'source', name: 'list', attrs: { 'data-list-depth': '0' } });
       const detector = detectorFor([indented, target]);
 
-      expect(detector.calculateTargetDepth(target, 'top', source, pointerX(2))).toBe(1);
+      expect(detector.calculateTargetDepth(target, 'top', source, pointerX(2))).toBe(0);
     });
 
     it('keeps the first slot at root instead of wrapping to the last block', () => {

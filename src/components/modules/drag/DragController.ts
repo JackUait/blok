@@ -683,11 +683,14 @@ export class DragController extends Module {
     if (dropsInto) {
       this.parentTint.show(null);
     } else {
+      const listParent = verticalEdge === null ? null : this.flatListParent(dropTarget.block, verticalEdge, dropTarget.depth, sourceBlocks);
       const tinted = verticalEdge === null
         ? this.sideDropParent(dropTarget.block)
-        : this.tintedParent(dropTarget.block, verticalEdge);
+        : listParent ?? this.tintedParent(dropTarget.block, verticalEdge);
+      // A list item's row starts at its own indent, not at its full-width holder's.
+      const rowIndent = listParent === null ? 0 : (getListItemDepth(listParent) ?? 0) * INDENT_PER_LEVEL;
 
-      this.parentTint.show(tinted?.holder ?? null, tinted === null ? 0 : this.levelOf(tinted));
+      this.parentTint.show(tinted?.holder ?? null, tinted === null ? 0 : this.levelOf(tinted), rowIndent);
     }
 
     this.announceDropPosition(dropTarget.block, dropTarget.edge, sourceBlocks, isDuplicate, appendInto);
@@ -703,6 +706,25 @@ export class DragController extends Module {
     const parent = parentId === null ? undefined : this.Blok.BlockManager.getBlockById(parentId);
 
     return parent === undefined || parent.tool.isLayout ? null : parent;
+  }
+
+  /**
+   * The list item a flat drop at `depth` nests under: the nearest block above
+   * the slot that is no deeper than depth - 1, when it sits at exactly that
+   * depth and is a list item. Only for blocks outside containers.
+   */
+  private flatListParent(block: Block, edge: 'top' | 'bottom', depth: number, sourceBlocks: Block[]): Block | null {
+    const lookup = (id: string): Block | undefined => this.Blok.BlockManager.getBlockById(id);
+
+    if (depth <= 0 || containerLevel(block, lookup) > 0) {
+      return null;
+    }
+
+    const blocks = this.Blok.BlockManager.blocks;
+    const slot = this.Blok.BlockManager.getBlockIndex(block) + (edge === 'bottom' ? 1 : 0);
+    const above = blocks.slice(0, slot).reverse().find(candidate => !sourceBlocks.includes(candidate) && this.levelOf(candidate) <= depth - 1);
+
+    return above !== undefined && this.levelOf(above) === depth - 1 && above.name === 'list' ? above : null;
   }
 
   /** Non-layout ancestors of a block: how many steps its box is nested in. */

@@ -1479,10 +1479,11 @@ export class DropTargetDetector {
     const axisElement = getListItemDepth(targetBlock) !== null
       ? targetBlock.holder.querySelector(createSelector(DATA_ATTR.elementContent)) ?? targetBlock.holder
       : targetBlock.holder;
+    // Depth d's line starts d steps in from the block box, 6px out of the content.
     const pointerDepth = clientX !== undefined
       ? selectPointerDepth(
         inlineStartOffset(clientX, this.ui.contentRect, getElementDirection(axisElement)),
-        0,
+        -DRAG_CONFIG.blockBoxOutset,
         // The zones match the indent the dragged block lands at.
         sourceIsList ? INDENT_PER_LEVEL : this.blockIndentStep
       )
@@ -1501,7 +1502,7 @@ export class DropTargetDetector {
       previousExists: true,
     });
 
-    return this.clampToApplicableDepth(resolvedDepth, dropIndex, sourceBlock);
+    return this.clampToApplicableDepth(resolvedDepth, dropIndex, sourceBlock, pointerDepth !== undefined);
   }
 
   /**
@@ -1518,9 +1519,10 @@ export class DropTargetDetector {
    * @param depth - the depth resolved from the cursor / neighbours
    * @param dropIndex - index of the slot the block is dropping into
    * @param sourceBlock - the dragged block, when known
+   * @param pointerDriven - whether the pointer picked the depth (a real drag)
    * @returns the depth to preview
    */
-  private clampToApplicableDepth(depth: number, dropIndex: number, sourceBlock?: Block): number {
+  private clampToApplicableDepth(depth: number, dropIndex: number, sourceBlock?: Block, pointerDriven = false): number {
     // No source (unit tests, the parity guard) leaves auto-resolution untouched.
     if (depth <= 0 || sourceBlock === undefined) {
       return depth;
@@ -1545,10 +1547,13 @@ export class DropTargetDetector {
 
     if (sourceBlock.name === 'list') {
       // A list item keeps its previewed depth, except right under a block that
-      // takes no children: the drop lands it beside that block instead.
+      // takes no children, or, when the pointer picks the depth (a real drag),
+      // one that is no list item: Notion lands it beside that block. Without a
+      // pointer the list tool's own rule applies (a list may begin nested).
       const parentSlot = candidates.find(candidate => candidate.depth <= depth - 1);
+      const refuses = parentSlot !== undefined && (!parentSlot.acceptsChildren || (pointerDriven && !parentSlot.isList));
 
-      return parentSlot?.depth === depth - 1 && !parentSlot.acceptsChildren ? parentSlot.depth : depth;
+      return parentSlot?.depth === depth - 1 && refuses ? parentSlot.depth : depth;
     }
 
     return deepestLegalStructuralDepth(false, depth, candidates);

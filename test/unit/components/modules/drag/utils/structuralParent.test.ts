@@ -17,8 +17,12 @@ describe('structuralParent — a block that takes no children', () => {
     expect(resolveStructuralParent(true, 1, [page])).toBeNull();
   });
 
-  it('still nests a dropped list item under a preceding paragraph', () => {
-    expect(resolveStructuralParent(true, 1, [paragraph])).toBe('p');
+  it('keeps a dropped list item at root under a preceding paragraph, as Notion does', () => {
+    expect(resolveStructuralParent(true, 1, [paragraph])).toBeNull();
+  });
+
+  it('nests a dropped list item under a preceding list item', () => {
+    expect(resolveStructuralParent(true, 1, [{ id: 'l', isList: true, acceptsChildren: true, depth: 0 }])).toBe('l');
   });
 
   it('never previews an indent under a page', () => {

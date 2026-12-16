@@ -26,10 +26,9 @@ export interface StructuralParentCandidate {
 /**
  * Resolves the structural parent for a block dropped at `dropDepth`.
  *
- * Legal-parent rule (Notion parity): a list item may nest under ANY preceding
- * block (a bullet nests under a preceding paragraph too); every OTHER block may
- * nest only under a preceding LIST item — never under a plain paragraph or a
- * (closed) toggle.
+ * Legal-parent rule (Notion parity): a dropped block nests only under a
+ * preceding LIST item — never under a plain paragraph, a code block or a
+ * (closed) toggle. Containers take children through their own slots.
  *
  * @param movedIsList - whether the dropped block is a list item
  * @param dropDepth - the visual depth the drop indicator showed
@@ -46,7 +45,7 @@ export const resolveStructuralParent = (
   }
 
   for (const candidate of preceding) {
-    const isValidParent = candidate.acceptsChildren !== false && (movedIsList || candidate.isList);
+    const isValidParent = candidate.acceptsChildren !== false && candidate.isList;
 
     if (candidate.depth === dropDepth - 1) {
       // Candidate sits exactly at the target parent depth: nest under it only

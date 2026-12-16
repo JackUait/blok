@@ -102,12 +102,29 @@ describe('drop indicator depth is limited to depths the drop can actually apply'
     expect(previewedDepth([item, childParagraph], 1, source, 2)).toBe(1);
   });
 
-  it('leaves a dragged list item free to nest under any preceding block', () => {
+  it('keeps a dragged list item at root under a paragraph, as Notion does', () => {
     const paragraph = otherBlock('paragraph');
     const trailing = otherBlock('trailing');
     const source = listBlock('source', 0);
 
-    expect(previewedDepth([paragraph, trailing], 0, source, 1)).toBe(1);
+    expect(previewedDepth([paragraph, trailing], 0, source, 1)).toBe(0);
+  });
+
+  it('keeps a dragged list item beside a nested paragraph, under that paragraph\'s list item', () => {
+    const item = listBlock('item', 0);
+    const childParagraph = otherBlock('child', 'paragraph', 'item');
+    const trailing = otherBlock('trailing');
+    const source = listBlock('source', 0);
+
+    expect(previewedDepth([item, childParagraph, trailing], 1, source, 2)).toBe(1);
+  });
+
+  it('nests a dragged list item under a list item', () => {
+    const item = listBlock('item', 0);
+    const trailing = otherBlock('trailing');
+    const source = listBlock('source', 0);
+
+    expect(previewedDepth([item, trailing], 0, source, 1)).toBe(1);
   });
 
   it('never previews a dragged list item nested under a block that takes no children', () => {
@@ -160,12 +177,13 @@ describe('sideways depth zones use the dragged block\'s own indent step', () => 
     return detector.calculateTargetDepth(blocks[1], 'bottom', source, CONTENT_LEFT + offset);
   };
 
-  it('nests a paragraph two levels at 46px (two 30px steps, not one 32px step)', () => {
-    expect(depthAt(otherBlock('source'), 46)).toBe(2);
+  // Depth d starts d steps in from the block box, 6px out of the content.
+  it('nests a paragraph two levels at 54px (two 30px steps from the box, not one 32px step)', () => {
+    expect(depthAt(otherBlock('source'), 54)).toBe(2);
   });
 
   it('keeps a list item on 32px steps at the same spot', () => {
-    expect(depthAt(listBlock('source', 0), 46)).toBe(1);
+    expect(depthAt(listBlock('source', 0), 54)).toBe(1);
   });
 
   it('follows a host step override for a paragraph', () => {

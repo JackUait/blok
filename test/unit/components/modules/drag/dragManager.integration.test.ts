@@ -804,8 +804,9 @@ describe("DragManager - Component Integration", () => {
       );
 
       vi.mocked(document.elementFromPoint).mockReturnValue(listTarget.holder);
+      // Depth 2's line starts two 30px steps in from the block box (6px out of the content).
       document.dispatchEvent(
-        createMouseEvent("mousemove", { clientX: 50, clientY: 240 }),
+        createMouseEvent("mousemove", { clientX: 60, clientY: 240 }),
       );
 
       expect(listTarget.holder).toHaveAttribute("data-drop-indicator");
@@ -908,6 +909,46 @@ describe("DragManager - Component Integration", () => {
       document.dispatchEvent(createMouseEvent("mouseup"));
 
       expect(document.documentElement.style.cursor).toBe("");
+    });
+
+    it("tints the list item a drop nests under, as Notion does", () => {
+      const item = createBlockStub({ id: "item", name: "list", listDepth: 0, contentIds: ["child"] });
+      const child = createBlockStub({ id: "child", name: "list", listDepth: 1, parentId: "item" });
+      const tail = createBlockStub({ id: "tail" });
+      const source = createBlockStub({ id: "source" });
+      const all = [item, child, tail, source];
+      const { dragManager, wrapper } = createDragManager({
+        BlockManager: {
+          blocks: all,
+          getBlockIndex: vi.fn((block: Block) => all.indexOf(block)),
+          getBlockByIndex: vi.fn((index: number) => all[index]),
+          getBlockById: vi.fn((id: string) => all.find((b) => b.id === id)),
+          move: vi.fn(),
+          insert: vi.fn(),
+          setBlockParent: vi.fn(),
+          setBlockIndent: vi.fn(),
+          transactForTool: vi.fn((callback: () => void) => callback()),
+        } as unknown as BlokModules["BlockManager"],
+      });
+
+      document.body.appendChild(wrapper);
+      all.forEach((block) => wrapper.appendChild(block.holder));
+      (child.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 100, 100, 50));
+
+      const dragHandle = document.createElement("div");
+
+      dragManager.setupDragHandle(dragHandle, source);
+      dragHandle.dispatchEvent(createMouseEvent("mousedown", { clientX: 100, clientY: 300 }));
+      document.dispatchEvent(createMouseEvent("mousemove", { clientX: 110, clientY: 300 }));
+      vi.mocked(document.elementFromPoint).mockReturnValue(child.holder);
+      // Bottom of the child, far right: the drop nests under it.
+      document.dispatchEvent(createMouseEvent("mousemove", { clientX: 90, clientY: 145 }));
+
+      expect(child.holder.getAttribute("data-drop-indicator")).toBe("bottom");
+      expect(child.holder).toHaveAttribute("data-blok-drop-parent");
+      expect(item.holder).not.toHaveAttribute("data-blok-drop-parent");
+
+      document.dispatchEvent(createMouseEvent("mouseup"));
     });
 
     it("fires the moved() hook on a same-slot drop so list items can re-nest (regression)", () => {

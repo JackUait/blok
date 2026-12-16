@@ -423,10 +423,10 @@ describe('ListDepthValidator', () => {
       expect(selectPointerDepth(100 + 2 * INDENT, 100, INDENT)).toBe(2);
     });
 
-    it('rounds to the nearest step at the half-way boundary', () => {
-      // 1.5 steps rounds up to 2; 1.4 steps rounds down to 1.
-      expect(selectPointerDepth(100 + Math.round(1.5 * INDENT), 100, INDENT)).toBe(2);
-      expect(selectPointerDepth(100 + Math.round(1.4 * INDENT), 100, INDENT)).toBe(1);
+    it('takes a level only once the pointer reaches its line start, as Notion (the deepest line left of the pointer)', () => {
+      expect(selectPointerDepth(100 + 2 * INDENT - 1, 100, INDENT)).toBe(1);
+      expect(selectPointerDepth(100 + Math.round(1.9 * INDENT), 100, INDENT)).toBe(1);
+      expect(selectPointerDepth(100 + 2 * INDENT, 100, INDENT)).toBe(2);
     });
   });
 

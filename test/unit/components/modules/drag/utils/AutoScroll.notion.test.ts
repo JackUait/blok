@@ -21,9 +21,17 @@ describe('notionEdgeScrollSpeed', () => {
     const perTick = (distance: number): number => speed(distance) * tick;
 
     expect(perTick(155)).toBeCloseTo(1556 / 600, 1);
-    expect(perTick(0)).toBeCloseTo(3 * 1556 / 60, 5);
+    expect(perTick(50)).toBeCloseTo(1556 / 600 + (3 * 1556 / 60 - 1556 / 600) * ((155.6 - 50) / 155.6) ** 2, 5);
     expect(perTick(140)).toBeGreaterThan(perTick(150));
     expect(perTick(50)).toBeGreaterThan(perTick(110));
+  });
+
+  it('tops out at size / 25 per tick near the edge: Notion measured 328-372px per 100ms at 5px on a 1556px scroller', () => {
+    const speed = notionEdgeScrollSpeed(1556);
+
+    expect(speed(0) * tick).toBeCloseTo(1556 / 25, 5);
+    expect(speed(5) * 100).toBeLessThanOrEqual(375);
+    expect(speed(5) * 100).toBeGreaterThanOrEqual(328);
   });
 
   it('keeps a 20px band on a small scroller', () => {

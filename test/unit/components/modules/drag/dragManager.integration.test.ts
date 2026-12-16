@@ -979,6 +979,69 @@ describe("DragManager - Component Integration", () => {
       document.dispatchEvent(createMouseEvent("mouseup"));
     });
 
+    it("drags a block by touch after a long press, as Notion does on a phone", () => {
+      const { dragManager, blocks, wrapper, modules } = createDragManager();
+
+      document.body.appendChild(wrapper);
+      blocks.forEach((block) => wrapper.appendChild(block.holder));
+      (blocks[2].holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 100, 100, 50));
+
+      const touch = (type: string, x: number, y: number, target: EventTarget): void => {
+        const event = new Event(type, { bubbles: true, cancelable: true });
+        const point = { clientX: x, clientY: y, identifier: 1, target };
+
+        Object.defineProperty(event, "touches", { value: type === "touchend" ? [] : [point] });
+        Object.defineProperty(event, "changedTouches", { value: [point] });
+        target.dispatchEvent(event);
+      };
+      const press = blocks[0].holder.querySelector("[data-blok-element-content]") as HTMLElement;
+
+      touch("touchstart", 50, 20, press);
+      vi.advanceTimersByTime(499);
+      touch("touchmove", 50, 22, press);
+
+      expect(dragManager.isDragging).toBe(false);
+
+      vi.advanceTimersByTime(1);
+      vi.mocked(document.elementFromPoint).mockReturnValue(blocks[2].holder);
+      touch("touchmove", 50, 140, press);
+
+      expect(dragManager.isDragging).toBe(true);
+      expect(blocks[2].holder).toHaveAttribute("data-drop-indicator");
+      // Notion's ghost is fainter on a phone.
+      expect(document.querySelector<HTMLElement>('[data-blok-testid="drag-preview"]')?.style.opacity).toBe("0.25");
+
+      touch("touchend", 50, 140, press);
+
+      expect(dragManager.isDragging).toBe(false);
+      expect(modules.BlockManager.move).toHaveBeenCalled();
+    });
+
+    it("lets a touch that moves before the long press scroll, with no drag", () => {
+      const { dragManager, blocks, wrapper } = createDragManager();
+
+      document.body.appendChild(wrapper);
+      blocks.forEach((block) => wrapper.appendChild(block.holder));
+
+      const touch = (type: string, x: number, y: number, target: EventTarget): void => {
+        const event = new Event(type, { bubbles: true, cancelable: true });
+        const point = { clientX: x, clientY: y, identifier: 1, target };
+
+        Object.defineProperty(event, "touches", { value: type === "touchend" ? [] : [point] });
+        Object.defineProperty(event, "changedTouches", { value: [point] });
+        target.dispatchEvent(event);
+      };
+      const press = blocks[0].holder.querySelector("[data-blok-element-content]") as HTMLElement;
+
+      touch("touchstart", 50, 20, press);
+      touch("touchmove", 50, 60, press);
+      vi.advanceTimersByTime(600);
+      touch("touchmove", 50, 140, press);
+
+      expect(dragManager.isDragging).toBe(false);
+      touch("touchend", 50, 140, press);
+    });
+
     it("fires the moved() hook on a same-slot drop so list items can re-nest (regression)", () => {
       // Regression (commit 7baeee54): dropping a block at the slot it already
       // occupies (drop on the bottom edge of its immediate predecessor) makes

@@ -65,3 +65,30 @@ export const extendSelection = (tree: SelectionTree, state: ExtendState, down: b
 
   return { nodes: [above.block, ...nodes], pivot: above.block };
 };
+
+/**
+ * Shift+click from `anchor` to `target` (RULES C1): Shift+Arrow steps toward
+ * the target until the set covers it. From a child to the block after its
+ * container that is the remaining siblings plus that block; from a block to a
+ * child of the next container it stops at the container; across columns it
+ * runs in reading order.
+ * @param tree - the selection tree
+ * @param anchor - the node the range starts from
+ * @param target - the node the click landed on
+ * @param blocks - the blocks in document order
+ */
+export const rangeSelection = (tree: SelectionTree, anchor: Block, target: Block, blocks: readonly Block[]): Block[] => {
+  const down = blocks.indexOf(target) > blocks.indexOf(anchor);
+  const covers = (nodes: Block[]): boolean => nodes.some((node) => node === target || tree.isAncestor(node, target));
+  const walk = (state: ExtendState): Block[] => {
+    if (covers(state.nodes)) {
+      return state.nodes;
+    }
+
+    const next = extendSelection(tree, state, down);
+
+    return next === null ? state.nodes : walk(next);
+  };
+
+  return walk({ nodes: [anchor], pivot: anchor });
+};

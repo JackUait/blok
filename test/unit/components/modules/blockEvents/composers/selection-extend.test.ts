@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Block } from '../../../../../../src/components/block';
 import { SelectionTree } from '../../../../../../src/components/utils/selection-tree';
-import { extendSelection } from '../../../../../../src/components/modules/blockEvents/composers/selection-extend';
+import { extendSelection, rangeSelection } from '../../../../../../src/components/modules/blockEvents/composers/selection-extend';
 
 interface Spec {
   id: string;
@@ -218,5 +218,46 @@ describe('Shift+Arrow on a block selection', () => {
     const next = extendSelection(tree, { nodes: [get('after')], pivot: get('after') }, false);
 
     expect(next === null ? null : ids(next.nodes)).toEqual(['tbl', 'after']);
+  });
+});
+
+describe('Shift+click range (RULES C1)', () => {
+  const page = (): ReturnType<typeof build> => build([
+    { id: 'a' },
+    { id: 'T', name: 'toggle' },
+    { id: 'c1', parent: 'T' },
+    { id: 'c2', parent: 'T' },
+    { id: 'b' },
+    { id: 'CL', name: 'column_list' },
+    { id: 'L', name: 'column', parent: 'CL' },
+    { id: 'l1', parent: 'L' },
+    { id: 'R', name: 'column', parent: 'CL' },
+    { id: 'r1', parent: 'R' },
+  ]);
+  const range = (from: string, to: string): string[] => {
+    const { tree, get } = page();
+    const blocks = ['a', 'T', 'c1', 'c2', 'b', 'CL', 'L', 'l1', 'R', 'r1'].map(get);
+
+    return ids(tree.toSelection(rangeSelection(tree, get(from), get(to), blocks)));
+  };
+
+  it('from a child to the block after its container: the remaining siblings and that block', () => {
+    expect(range('c1', 'b')).toEqual(['c1', 'c2', 'b']);
+  });
+
+  it('from a block to a child of the next container: stops at the container', () => {
+    expect(range('a', 'c2')).toEqual(['a', 'T']);
+  });
+
+  it('upward from a child to a block above its container: the container covers the child', () => {
+    expect(range('c2', 'a')).toEqual(['a', 'T']);
+  });
+
+  it('across columns: reading order', () => {
+    expect(range('l1', 'r1')).toEqual(['l1', 'r1']);
+  });
+
+  it('a click in a child of the anchor keeps the anchor', () => {
+    expect(range('T', 'c2')).toEqual(['T']);
   });
 });

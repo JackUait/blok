@@ -1894,17 +1894,6 @@ describe('CrossBlockSelection — mutation coverage', () => {
       await module.prepare();
     });
 
-    it('opens no toolbar on a Shift+Click that resolves to no range', () => {
-      blockManagerState.currentBlock = p[1];
-      siblingRangeOverride = [];
-      toolbarOpenMultiple.mockClear();
-
-      mouseDownOn(p[3], { shiftKey: true });
-
-      expect(toolbarOpenMultiple).not.toHaveBeenCalled();
-      expect(selectedIds()).toEqual([]);
-    });
-
     it('extends the Shift+drag base selection but drops it when no range resolves', () => {
       p[0].selected = true;
       blockManagerState.currentBlock = p[2];

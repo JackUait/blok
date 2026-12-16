@@ -590,6 +590,54 @@ describe('CrossBlockSelection', () => {
       expect(accessPrivate<Block>(crossBlockSelection, 'lastSelectedBlock')).toBe(blocks[2]);
     });
 
+    const shiftClick = (target: Block): void => {
+      const event = {
+        button: _.mouseButtons.LEFT,
+        shiftKey: true,
+        target: target.holder,
+        preventDefault: vi.fn(),
+      } as unknown as MouseEvent;
+
+      enableCrossBlockSelection.call(crossBlockSelection, event);
+    };
+
+    const containerPage = (): Record<string, BlockWithSelection> => {
+      const page = {
+        a: createBlockStub({ id: 'a' }),
+        t: createBlockStub({ id: 't', name: 'toggle' }),
+        c1: createBlockStub({ id: 'c1', parentId: 't' }),
+        c2: createBlockStub({ id: 'c2', parentId: 't' }),
+        c3: createBlockStub({ id: 'c3', parentId: 't' }),
+        b: createBlockStub({ id: 'b' }),
+      };
+
+      blocks.length = 0;
+      blocks.push(...Object.values(page));
+      for (const block of blocks) {
+        redactor.appendChild(block.holder);
+      }
+
+      return page;
+    };
+
+    it('RULES C1: from a child to the block after its container selects the remaining siblings and that block', () => {
+      const page = containerPage();
+
+      setCurrentBlock(page.c2);
+      shiftClick(page.b);
+
+      expect(blocks.filter((block) => block.selected).map((block) => block.id)).toEqual(['c2', 'c3', 'b']);
+    });
+
+    it('RULES C1: from a top-level block to a child of the next container stops at the container', () => {
+      const page = containerPage();
+
+      setCurrentBlock(page.a);
+      shiftClick(page.c2);
+
+      expect(blocks.filter((block) => block.selected).map((block) => block.id)).toEqual(['a', 't']);
+    });
+
     it('grows from a block the menu selected, not from the block a click left as anchor', () => {
       // A click in blocks[0] set the anchors; the block menu then selected blocks[2].
       setPrivate(crossBlockSelection, 'firstSelectedBlock', blocks[0]);

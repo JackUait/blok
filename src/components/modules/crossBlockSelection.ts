@@ -21,7 +21,7 @@ import { SELF_PLACING_PARENTS } from '../../tools/nested-blocks';
 import { announce } from '../utils/announcer';
 import { mouseButtons } from '../utils';
 import { horizontalArrowIntent } from './blockEvents/utils/keyboard';
-import { extendSelection } from './blockEvents/composers/selection-extend';
+import { extendSelection, rangeSelection } from './blockEvents/composers/selection-extend';
 import { SelectionTree } from '../utils/selection-tree';
 
 /**
@@ -374,7 +374,7 @@ export class CrossBlockSelection extends Module {
 
     const countBefore = this.Blok.BlockSelection.selectedBlocks.length;
 
-    this.selectBlockRange(anchorBlock, targetBlock);
+    this.selectShiftClickRange(anchorBlock, targetBlock);
 
     /**
      * Announce the new selection size — but only when the click actually
@@ -395,7 +395,7 @@ export class CrossBlockSelection extends Module {
    */
   private beginShiftDragWatch(baseSelected: Set<string>): void {
     this.shiftDragBaseSelected = baseSelected;
-    // selectBlockRange (via handleShiftClick) sets lastSelectedBlock to the clicked block.
+    // selectShiftClickRange (via handleShiftClick) sets lastSelectedBlock to the clicked block.
     this.shiftDragClickedBlock = this.lastSelectedBlock;
     this.shiftDragActive = false;
     this.shiftDragPointer = null;
@@ -612,17 +612,24 @@ export class CrossBlockSelection extends Module {
   }
 
   /**
-   * Select the inclusive range of blocks between two blocks (by flat index),
-   * clearing any prior selection. Reuses the same Math.min/max index-range logic
-   * the drag path uses. Records the anchor/target as first/last selected so a
-   * subsequent Shift+Arrow or Shift+Click keeps extending from the same anchor.
+   * Shift+click: the range from the anchor to the clicked block, stepping
+   * through the tree as Shift+Arrow does (RULES C1).
    * @param anchorBlock - the block the range starts from
-   * @param targetBlock - the block the range ends at
+   * @param targetBlock - the clicked block
    */
-  private selectBlockRange(anchorBlock: Block, targetBlock: Block): void {
-    if (!this.applySelectionRange(anchorBlock, targetBlock)) {
-      return;
+  private selectShiftClickRange(anchorBlock: Block, targetBlock: Block): void {
+    const { BlockManager, BlockSelection } = this.Blok;
+    const tree = new SelectionTree(BlockManager);
+    const nodes = rangeSelection(tree, anchorBlock, targetBlock, BlockManager.blocks);
+    const marked = new Set(tree.toSelection(nodes));
+
+    SelectionUtils.get()?.removeAllRanges();
+
+    for (const block of BlockManager.blocks) {
+      block.selected = marked.has(block);
     }
+
+    BlockSelection.clearCache();
 
     this.firstSelectedBlock = anchorBlock;
     this.lastSelectedBlock = targetBlock;

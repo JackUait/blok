@@ -435,9 +435,9 @@ test.describe('Add Row and Column Controls', () => {
 
     await page.mouse.up();
 
-    // Notion's steps (036ed58ff5): a column per 120px after 30px. A new column is half the 120px column.
+    // Notion's steps (036ed58ff5): a column per 120px after 30px. A new column is as wide as the 120px ones.
     positions.forEach(({ travel, growth, gap }) => {
-      expect(Math.abs(growth - Math.max(0, Math.ceil((travel - 30) / 120)) * 60), `growth after ${travel}px`).toBeLessThanOrEqual(1);
+      expect(Math.abs(growth - Math.max(0, Math.ceil((travel - 30) / 120)) * 120), `growth after ${travel}px`).toBeLessThanOrEqual(1);
       expect(Math.abs(gap - (start.buttonLeft - start.gridRight)), `button gap after ${travel}px`).toBeLessThanOrEqual(1);
     });
   });

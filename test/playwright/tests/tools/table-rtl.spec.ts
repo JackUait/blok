@@ -591,7 +591,7 @@ test.describe('table in RTL', () => {
     })).toBe(true);
   });
 
-  test('rtl: a corner held past the scroller\'s left edge scrolls and keeps adding columns', async ({ page }) => {
+  test('rtl: a corner held past the scroller\'s left edge adds columns without scrolling, as Notion', async ({ page }) => {
     const wide = Array.from({ length: 20 }, (_, i) => `C${i}`);
 
     await createBlok(page, tableData([wide, wide]), 'rtl');
@@ -605,7 +605,7 @@ test.describe('table in RTL', () => {
     await page.mouse.move(scroller.x - 160, corner.y, { steps: 5 });
 
     await expect.poll(async () => (await firstRowTexts(page)).length, { timeout: 5_000 }).toBeGreaterThan(parked);
-    await expect.poll(() => page.evaluate(() => document.querySelector<HTMLElement>('[data-blok-table-scroll]')?.scrollLeft ?? 0)).toBeLessThan(0);
+    expect(await page.evaluate(() => document.querySelector<HTMLElement>('[data-blok-table-scroll]')?.scrollLeft ?? 0)).toBe(0);
 
     await page.mouse.up();
   });

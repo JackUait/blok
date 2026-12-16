@@ -763,10 +763,8 @@ test.describe('table tool', () => {
       expect(newWidths[1]).toBeCloseTo(newWidths[0], 0);
       expect(newWidths[2]).toBeCloseTo(newWidths[0], 0);
 
-      // Each new column should be approximately half the initial column width
-      const expectedWidth = initialWidth / 2;
-
-      expect(newWidths[0]).toBeCloseTo(expectedWidth, 0);
+      // Notion adds an ordinary column, as wide as the table's columns.
+      expect(newWidths[0]).toBeCloseTo(initialWidth, 0);
     });
 
     test('new row data is saved correctly', async ({ page }) => {
@@ -1611,12 +1609,13 @@ test.describe('table tool', () => {
       await page.mouse.down();
       await page.mouse.move(startX, startY + 50, { steps: 5 });
 
-      // Notion: the carried row leaves a blank gap; the ghost shows what moves.
+      // Notion: the carried row leaves an empty gap that keeps its borders; the ghost shows what moves.
       const hiddenInFirstRow = await page
         .locator('[data-blok-table-row]')
         .first()
         .locator(CELL_SELECTOR)
-        .evaluateAll(cells => cells.filter(cell => getComputedStyle(cell).visibility === 'hidden').length);
+        .evaluateAll(cells => cells.filter(cell => getComputedStyle(cell).visibility === 'visible'
+          && Array.from(cell.children).every(child => getComputedStyle(child).visibility === 'hidden')).length);
 
       expect(hiddenInFirstRow).toBe(3);
 
@@ -1641,10 +1640,11 @@ test.describe('table tool', () => {
       await page.mouse.down();
       await page.mouse.move(startX + 40, startY, { steps: 5 });
 
-      // Scoped to real rows: the body-mounted drag ghost clones the same cells.
+      // Scoped to real rows: the drag ghost clones the same cells.
       const hiddenInColumn = await page
         .locator('[data-blok-table-row] [data-blok-table-cell-col="1"]')
-        .evaluateAll(cells => cells.filter(cell => getComputedStyle(cell).visibility === 'hidden').length);
+        .evaluateAll(cells => cells.filter(cell => getComputedStyle(cell).visibility === 'visible'
+          && Array.from(cell.children).every(child => getComputedStyle(child).visibility === 'hidden')).length);
 
       expect(hiddenInColumn).toBe(3);
 

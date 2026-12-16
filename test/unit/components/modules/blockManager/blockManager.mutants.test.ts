@@ -2076,6 +2076,8 @@ describe('BlockManager.indentation, history replay, teardown and binding', () =>
       },
     });
 
+    // A selection the drop-slot move does not take (a table's cell lines) takes the sibling move.
+    vi.spyOn(harness.blockManager as unknown as { moveSelectionBySlot: () => boolean }, 'moveSelectionBySlot').mockReturnValue(false);
     harness.blockManager.moveCurrentBlockUp();
 
     expect(selectBlock).toHaveBeenCalledWith(selected);

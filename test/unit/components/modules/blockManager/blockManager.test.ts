@@ -383,6 +383,17 @@ describe('BlockManager.moveCurrentBlockUp/Down (block selection)', () => {
     return { blockManager, moveUpSpy, moveDownSpy, selectBlockSpy };
   };
 
+  /**
+   * Whether the drop-slot move (RULES K25) takes the set. It does not for a
+   * table's cell lines, which keep the sibling move in `operations`. Its
+   * slots are covered in selection-move-slots.integration.test.ts.
+   * @param blockManager - the manager under test
+   * @param takes - what the slot move answers
+   */
+  const slotMoveTakes = (blockManager: BlockManager, takes: boolean): void => {
+    vi.spyOn(blockManager as unknown as { moveSelectionBySlot: () => boolean }, 'moveSelectionBySlot').mockReturnValue(takes);
+  };
+
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -391,25 +402,27 @@ describe('BlockManager.moveCurrentBlockUp/Down (block selection)', () => {
     vi.restoreAllMocks();
   });
 
-  it('passes the block selection to operations.moveCurrentBlockDown', () => {
+  it('passes a selection the slot move does not take to operations.moveCurrentBlockDown', () => {
     const selected = [
       { id: 'a', holder: document.createElement('div') },
       { id: 'b', holder: document.createElement('div') },
     ] as unknown as Block[];
     const { blockManager, moveDownSpy } = createBlockManagerWithSelection(selected);
 
+    slotMoveTakes(blockManager, false);
     blockManager.moveCurrentBlockDown();
 
     expect(moveDownSpy).toHaveBeenCalledWith(expect.anything(), selected);
   });
 
-  it('passes the block selection to operations.moveCurrentBlockUp', () => {
+  it('passes a selection the slot move does not take to operations.moveCurrentBlockUp', () => {
     const selected = [
       { id: 'a', holder: document.createElement('div') },
       { id: 'b', holder: document.createElement('div') },
     ] as unknown as Block[];
     const { blockManager, moveUpSpy } = createBlockManagerWithSelection(selected);
 
+    slotMoveTakes(blockManager, false);
     blockManager.moveCurrentBlockUp();
 
     expect(moveUpSpy).toHaveBeenCalledWith(expect.anything(), selected);
@@ -420,10 +433,12 @@ describe('BlockManager.moveCurrentBlockUp/Down (block selection)', () => {
       { id: 'a', holder: document.createElement('div') },
       { id: 'b', holder: document.createElement('div') },
     ] as unknown as Block[];
-    const { blockManager, selectBlockSpy } = createBlockManagerWithSelection(selected);
+    const { blockManager, selectBlockSpy, moveDownSpy } = createBlockManagerWithSelection(selected);
 
+    slotMoveTakes(blockManager, true);
     blockManager.moveCurrentBlockDown();
 
+    expect(moveDownSpy).not.toHaveBeenCalled();
     expect(selectBlockSpy).toHaveBeenCalledTimes(2);
     expect(selectBlockSpy).toHaveBeenCalledWith(selected[0]);
     expect(selectBlockSpy).toHaveBeenCalledWith(selected[1]);

@@ -53,6 +53,9 @@ import { holdsLockedRoot } from '../../utils/delete-confirm';
 import { captureDataKeySnapshot, type DataKeySnapshot } from '../yjs/document-store';
 import { agentAttribution, type Attribution } from '../../../shared/agent/attribution';
 import { REPARENT_IN_PLACE } from '../../utils/index-move-neighbours';
+import { announce } from '../../utils/announcer';
+import { SelectionTree } from '../../utils/selection-tree';
+import { planSelectionMove } from '../blockEvents/composers/selection-move';
 
 interface AgentScopeInput {
   ids: ReadonlySet<string>;
@@ -2310,6 +2313,12 @@ export class BlockManager extends Module {
       return;
     }
 
+    if (selectedBlocks !== undefined && this.moveSelectionBySlot(selectedBlocks, false)) {
+      this.reselectAfterMove(selectedBlocks);
+
+      return;
+    }
+
     this.moveCellBlock(selectedBlocks?.[0] ?? this.currentBlock, () => {
       this.operations.moveCurrentBlockUp(this.blocksStore, selectedBlocks);
     });
@@ -2332,11 +2341,76 @@ export class BlockManager extends Module {
       return;
     }
 
+    if (selectedBlocks !== undefined && this.moveSelectionBySlot(selectedBlocks, true)) {
+      this.reselectAfterMove(selectedBlocks);
+
+      return;
+    }
+
     this.moveCellBlock(selectedBlocks?.[0] ?? this.currentBlock, () => {
       this.operations.moveCurrentBlockDown(this.blocksStore, selectedBlocks);
     });
 
     this.reselectAfterMove(selectedBlocks);
+  }
+
+  /**
+   * Moves a block selection one drop slot (RULES K25, K26), as one undo step.
+   * @param selectedBlocks - the selected blocks
+   * @param down - true for Cmd+Shift+Down
+   * @returns false when these slots do not cover the set (a table's cell
+   *   lines), so the sibling move runs instead
+   */
+  private moveSelectionBySlot(selectedBlocks: Block[], down: boolean): boolean {
+    const tree = new SelectionTree(this);
+    const nodes = tree.roots(selectedBlocks);
+    const steps = planSelectionMove(this, tree, nodes, down);
+
+    if (steps === null) {
+      return false;
+    }
+
+    const { I18n, YjsManager } = this.Blok;
+
+    if (steps.length === 0) {
+      announce(I18n.t(down ? 'a11y.atBottom' : 'a11y.atTop'), { politeness: 'polite' });
+
+      return true;
+    }
+
+    // Undo gives the moved blocks back selected (Notion U111).
+    YjsManager.markBlocksBefore(selectedBlocks.map((block) => block.id));
+
+    const run = (): void => YjsManager.transactMoves(() => {
+      for (const step of steps) {
+        this.moveTo(step.block, step.placement());
+      }
+    });
+
+    // A column the move empties deletes itself a few microtasks later; that
+    // cleanup must land in the same undo step, as the drag's does.
+    const moved = new Set(steps.map((step) => step.block.id));
+    const emptiesColumn = steps.some((step) => {
+      const parent = step.block.parentId === null ? undefined : this.getBlockById(step.block.parentId);
+
+      return parent?.name === 'column' && parent.contentIds.every((id) => moved.has(id));
+    });
+
+    if (emptiesColumn) {
+      YjsManager.beginApiCall();
+      YjsManager.joinMovesToStep(() => this.transactForTool(run));
+    } else {
+      run();
+    }
+
+    const anchor = nodes[0];
+
+    announce(I18n.t(down ? 'a11y.movedDown' : 'a11y.movedUp', {
+      position: this.getBlockIndex(anchor) + 1,
+      total: this.blocks.length,
+    }), { politeness: 'assertive' });
+
+    return true;
   }
 
   /**

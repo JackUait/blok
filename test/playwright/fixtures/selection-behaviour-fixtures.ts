@@ -52,11 +52,27 @@ export interface ClickProbe {
 /**
  * Enter on one selected block (RULES K4–K7):
  * - `caret-end`: the caret goes to the end of the block's own text;
+ * - `caret-start`: the caret goes to the start of the block's own text (code, K4b);
  * - `own-line`: the caret goes to the end of the container's own line, not into a child;
  * - `edit`: the block opens its editor (formula, link or upload input);
- * - `new-line`: an empty text block is added after it, with the caret.
+ * - `new-line`: an empty text block is added after it, with the caret;
+ * - `none`: nothing changes.
  */
-export type EnterAction = 'caret-end' | 'own-line' | 'edit' | 'new-line';
+export type EnterAction = 'caret-end' | 'caret-start' | 'own-line' | 'edit' | 'new-line' | 'none';
+
+/**
+ * Cmd+Enter on a selection (RULES K9), through the tool's `activate()`:
+ * - `toggle-checked`: every selected to-do flips;
+ * - `toggle-open`: every selected toggle opens or closes;
+ * - `open`: the page opens (the host's `open` is called);
+ * - `full-screen` / `preview`: a full-screen viewer or a preview opens;
+ * - `edit`: the block opens its editor;
+ * - `none`: nothing changes.
+ */
+export type ActivateAction = 'none' | 'toggle-checked' | 'toggle-open' | 'open' | 'full-screen' | 'preview' | 'edit';
+
+/** Key cases the keys law runs on each row. */
+export type KeyCase = 'enter' | 'activate' | 'space' | 'type' | 'slash' | 'shift-enter';
 
 /**
  * A block menu row: its `data-blok-item-name`. Core adds `convert-to` (Turn into),
@@ -74,7 +90,14 @@ export interface SelectionBehaviourFixture {
   clicks: ClickProbe[];
   enter: EnterAction;
   /** RULES K9: what Cmd+Enter does on a selection of this kind. */
-  activate: 'none' | 'toggle-checked' | 'toggle-open' | 'open';
+  activate: ActivateAction;
+  /** A suffix of the block id Cmd+Enter is pressed on, when it is another block of the row. */
+  activateBlock?: string;
+  /**
+   * Key cases Blok fails today, with the RULES id each waits on. The keys law
+   * runs them as `test.fail()`, so the lane that fixes one must delete its line.
+   */
+  keysPending?: Partial<Record<KeyCase, string>>;
   /** RULES K32: Cmd+Alt+digit and Turn into act on it. */
   turnable: boolean;
   /** RULES M11: the Color submenu is offered. */
@@ -169,6 +192,7 @@ export const SELECTION_BEHAVIOUR_FIXTURES: SelectionBehaviourFixture[] = [
     },
     activate: 'toggle-open',
     menuTitle: 'Heading 2',
+    activateBlock: '-toggle',
   }),
   textKind('list', {
     blocks: (id) => [
@@ -186,6 +210,7 @@ export const SELECTION_BEHAVIOUR_FIXTURES: SelectionBehaviourFixture[] = [
     activate: 'toggle-checked',
     menuTitle: 'Bulleted list',
     // List format: the USER removed the list style rows (Heading Level Lab, 2026-11-18).
+    activateBlock: '-todo',
     keyExceptions: { 'ControlOrMeta+Enter': 'K9: a to-do toggles checked' },
   }),
   objectKind('table', {
@@ -216,7 +241,8 @@ export const SELECTION_BEHAVIOUR_FIXTURES: SelectionBehaviourFixture[] = [
   textKind('callout', {
     // Its text is its first child's, so the box points and the icon are its own.
     clicks: [ ...box('select', 'E2'), { at: 'icon', selector: '[data-blok-testid="callout-emoji-btn"]', expect: 'own' } ],
-    enter: 'own-line',
+    // K5/K6: its text line is a child block, so Enter adds a line after it.
+    enter: 'new-line',
     menuTitle: 'Callout',
     menuFirstGroup: [ 'convert-to', 'callout-color', 'callout-edit-icon' ],
     keyExceptions: { 'ControlOrMeta+Alt+0': 'K34: turning it into text unwraps it' },
@@ -224,15 +250,17 @@ export const SELECTION_BEHAVIOUR_FIXTURES: SelectionBehaviourFixture[] = [
   objectKind('database', {
     clickSelects: false,
     clicks: box('nothing', { 'top-space': 'E12' }),
-    enter: 'own-line',
+    enter: 'none',
     menuTitle: 'Database',
     // `database-turn-into-page` leads once the host can make pages (databasePages).
     menuFirstGroup: [ 'database-edit-icon', 'database-lock', 'more-options' ],
     keyExceptions: {
       Backspace: 'K10: asks before deleting',
       'ControlOrMeta+Shift+d': 'K30: duplicates without content',
-      Enter: 'not measured in Notion',
+      Enter: 'K7: nothing visible',
     },
+    // Blok adds a line after it today.
+    keysPending: { enter: 'K7' },
   }),
   objectKind('divider', {
     menuTitle: 'Divider',
@@ -264,27 +292,35 @@ export const SELECTION_BEHAVIOUR_FIXTURES: SelectionBehaviourFixture[] = [
   textKind('code', {
     clicks: [ { at: 'text', selector: '[data-blok-testid="code-content"]', expect: 'caret' }, ...box('select', 'E2'), { at: 'copy', selector: '[data-blok-testid="code-copy-btn"]', expect: 'own' } ],
     colorable: false,
+    enter: 'caret-start',
     menuTitle: 'Code',
     // No Caption or Wrap code: Blok's code block has neither.
     menuFirstGroup: [ 'convert-to', 'code-copy', 'code-language' ],
+    keyExceptions: { Enter: 'K4b: the caret goes to the start' },
   }),
   objectKind('image', {
     // E8 (USER 2026-12-15): the picture opens the preview.
     clicks: [ ...box('select', { 'left-band': 'E2' }), { at: 'picture', selector: 'img', expect: 'own' } ],
     fullScreen: true,
+    activate: 'full-screen',
     menuTitle: 'Image',
     // No Copy image. More options: Edit, View full screen, Copy URL.
     menuFirstGroup: [ 'image-replace', 'image-download', 'image-caption', 'image-alignment', 'more-options' ],
-    keyExceptions: { Space: 'K3: opens full screen', Enter: 'not measured in Notion' },
+    keyExceptions: { Space: 'K3: opens full screen', 'ControlOrMeta+Enter': 'K9: opens full screen' },
   }),
   objectKind('file', {
+    // A text file: Blok previews text, not pictures, so Cmd+Enter has a preview to open.
+    blocks: (id) => [ { id, type: 'file', data: { url: 'data:text/plain;base64,SGVsbG8sIEJsb2sh', fileName: 'notes.txt', mimeType: 'text/plain', size: 12 } } ],
     clicks: [ ...box('select', 'E2'), { at: 'file row', selector: '[data-role="file-card"]', expect: 'own' } ],
     enter: 'edit',
+    activate: 'preview',
     colorable: true,
     menuTitle: 'File',
     // No Color or Rename yet. `file-open-new-tab` (Notion's View original) follows Caption once the url is http(s).
     menuFirstGroup: [ 'file-replace', 'file-caption', 'more-options' ],
-    keyExceptions: { Enter: 'K7: opens the upload input when it has no file' },
+    keyExceptions: { Enter: 'K7: opens its upload input', 'ControlOrMeta+Enter': 'K9: opens the preview' },
+    // Blok has no upload editor for a file that has one; Enter adds a line after it.
+    keysPending: { enter: 'K7' },
   }),
   objectKind('audio', {
     clicks: [ ...box('select', 'E2'), { at: 'play', selector: '[data-role="audio-play"]', expect: 'own' } ],
@@ -305,11 +341,14 @@ export const SELECTION_BEHAVIOUR_FIXTURES: SelectionBehaviourFixture[] = [
   objectKind('embed', {
     clicks: [ ...box('select', 'E2'), { at: 'frame', selector: '[data-blok-testid="embed-frame"]', expect: 'own' } ],
     enter: 'edit',
+    activate: 'preview',
     fullScreen: true,
     menuTitle: 'Embed',
     // No Caption or Full screen rows yet. `embed-open-original` (Notion's View original) follows Replace once the source is http(s).
     menuFirstGroup: [ 'embed-replace', 'more-options' ],
-    keyExceptions: { Space: 'K3: opens full screen', Enter: 'K7: opens the link input when it has no source' },
+    keyExceptions: { Space: 'K3: opens full screen', Enter: 'K7: opens its link input', 'ControlOrMeta+Enter': 'K9: opens the preview' },
+    // Blok has no link editor, full-screen view or preview for an embed with a source yet.
+    keysPending: { enter: 'K7', activate: 'K9', space: 'K3' },
   }),
   objectKind('bookmark', {
     clicks: [ ...box('select', 'E2'), { at: 'card', selector: '[data-blok-testid="bookmark-card"]', expect: 'own' } ],
@@ -318,17 +357,20 @@ export const SELECTION_BEHAVIOUR_FIXTURES: SelectionBehaviourFixture[] = [
     menuTitle: 'Bookmark',
     // No Color or Caption yet; Blok's own rows stay.
     menuFirstGroup: [ 'bookmark-open-original', 'bookmark-copy-url' ],
-    keyExceptions: { Enter: 'K7: opens the link input when it has no source' },
+    keyExceptions: { Enter: 'K7: opens its link input' },
+    // Blok has no link editor for a bookmark with a source; Enter adds a line after it.
+    keysPending: { enter: 'K7' },
   }),
   objectKind('math', {
     blocks: (id) => [ { id, type: 'math', data: { latex: 'E = mc^2' } } ],
     clicks: [ ...box('select', 'E2'), { at: 'card', selector: '[data-blok-math-card]', expect: 'own' } ],
     enter: 'edit',
+    activate: 'edit',
     turnable: true,
     acceptsChildren: false,
     menuTitle: 'Block equation',
     menuFirstGroup: [ 'convert-to' ],
-    keyExceptions: { Enter: 'K7: opens the TeX editor' },
+    keyExceptions: { Enter: 'K7: opens the TeX editor', 'ControlOrMeta+Enter': 'K9: opens the TeX editor' },
   }),
   objectKind('page', {
     blocks: (id) => [ { id, type: 'page', data: { pageId: 'roadmap' } } ],
@@ -340,7 +382,7 @@ export const SELECTION_BEHAVIOUR_FIXTURES: SelectionBehaviourFixture[] = [
     acceptsChildren: false,
     menuTitle: 'Page',
     menuFirstGroup: [ 'convert-to', 'block-color', 'page-edit-icon', 'page-rename' ],
-    keyExceptions: { Backspace: 'K10: goes to Trash with a Restore toast' },
+    keyExceptions: { Backspace: 'K10: goes to Trash with a Restore toast', 'ControlOrMeta+Enter': 'K9: opens the page' },
   }),
   objectKind('page-link', {
     blocks: (id) => [ { id, type: 'page-link', data: { pageId: 'notes' } } ],
@@ -351,7 +393,7 @@ export const SELECTION_BEHAVIOUR_FIXTURES: SelectionBehaviourFixture[] = [
     menuTitle: 'Link to page',
     // No Color yet (RULES M11).
     menuFirstGroup: [],
-    keyExceptions: { Enter: 'not measured in Notion; K6 by analogy with a page' },
+    keyExceptions: { Enter: 'not measured in Notion; K6 by analogy with a page', 'ControlOrMeta+Enter': 'K9: opens the page' },
   }),
   objectKind('column_list', {
     blocks: (id) => [

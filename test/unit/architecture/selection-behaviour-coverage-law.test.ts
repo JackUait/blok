@@ -57,4 +57,12 @@ describe('every block tool is in the selection-behaviour registry', () => {
 
     expect(bad).toEqual([]);
   });
+
+  it('gives every pending key case a RULES id', () => {
+    const bad = SELECTION_BEHAVIOUR_FIXTURES.flatMap((row) => Object.entries(row.keysPending ?? {})
+      .filter(([ , id ]) => !/^[EKMCLH]\d+[a-z]?$/.test(id))
+      .map(([ key, id ]) => `${row.tool} ${key}: ${id}`));
+
+    expect(bad).toEqual([]);
+  });
 });

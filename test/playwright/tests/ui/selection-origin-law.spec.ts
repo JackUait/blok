@@ -55,7 +55,7 @@ const SET_OF: Record<Origin, string[]> = {
   'shift-click': [ 'p2', 'p3' ],
 };
 
-const KEYS = [ 'x', 'Enter', 'Backspace', 'Tab', 'ArrowDown', 'Shift+ArrowDown', 'ControlOrMeta+c', 'ControlOrMeta+d' ] as const;
+const KEYS = [ 'x', 'Enter', 'Backspace', 'Tab', 'ArrowDown', 'Shift+ArrowDown', 'ControlOrMeta+c', 'ControlOrMeta+d', 'Escape', 'ControlOrMeta+a' ] as const;
 
 type Key = typeof KEYS[number];
 
@@ -68,23 +68,6 @@ const ORIGIN_PENDING: Partial<Record<Origin, string>> = { 'box-click': 'E2' };
  * Delete a line when its lane lands; never add one to hide a new failure.
  */
 const PENDING: Partial<Record<`${Origin} | ${Key}`, string>> = {
-  'handle | x': 'K1',
-  'handle | Enter': 'K1',
-  'lasso | x': 'K1',
-  'lasso | Enter': 'K1',
-  'lasso | ArrowDown': 'K1',
-  'lasso | Shift+ArrowDown': 'K1',
-  'shift-arrow | x': 'K1',
-  'shift-arrow | Enter': 'K1',
-  'shift-arrow | ArrowDown': 'K1',
-  'shift-click | x': 'K1',
-  'shift-click | Enter': 'K1',
-  'shift-click | ArrowDown': 'K1',
-  'cmd-a | x': 'K1',
-  'cmd-a | Tab': 'K1',
-  'cmd-a | ControlOrMeta+c': 'K1',
-  'drop | x': 'K1',
-  'drop | Enter': 'K1',
   'box-click | x': 'E2',
   'box-click | Enter': 'E2',
   'box-click | Backspace': 'E2',
@@ -93,6 +76,8 @@ const PENDING: Partial<Record<`${Origin} | ${Key}`, string>> = {
   'box-click | Shift+ArrowDown': 'E2',
   'box-click | ControlOrMeta+c': 'E2',
   'box-click | ControlOrMeta+d': 'E2',
+  'box-click | Escape': 'E2',
+  'box-click | ControlOrMeta+a': 'E2',
 };
 
 const mount = async (page: Page, blocks: Blocks): Promise<void> => {

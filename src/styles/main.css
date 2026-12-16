@@ -334,6 +334,14 @@
   transform: translateY(-100%);
 }
 
+/* On a row that also shows the drop halo, the hint lines sit on its content
+ * (DragController.moveHintLinesToContent): the holder's ::after is the halo. */
+[data-drop-indicator-lead="content"]::after {
+  top: var(--drop-hint-top, 0px);
+  left: var(--drop-hint-left, 0px);
+  right: var(--drop-hint-right, 0px);
+}
+
 /* RTL: the container line reaches past the inline start on the right. */
 [data-drop-indicator-lead="right"]::after {
   left: calc(-1 * var(--drop-hint-end-reach, 0px));

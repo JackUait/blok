@@ -814,6 +814,10 @@ export class DragController extends Module {
       const rowIndent = listParent === null ? 0 : (getListItemDepth(listParent) ?? 0) * INDENT_PER_LEVEL;
 
       this.parentTint.show(tinted?.holder ?? null, tinted === null ? 0 : this.levelOf(tinted), rowIndent);
+
+      if (tinted !== null && tinted.holder === dropTarget.block.holder) {
+        this.moveHintLinesToContent(dropTarget.block);
+      }
     }
 
     this.announceDropPosition(dropTarget.block, dropTarget.edge, sourceBlocks, isDuplicate, appendInto);
@@ -1268,6 +1272,41 @@ export class DragController extends Module {
   }
 
   /**
+   * The halo of a row the drop nests under takes the holder's ::after, which
+   * also draws the hint lines. Those move to the row's content element, at the
+   * same place on the page, so the halo keeps the whole row.
+   */
+  private moveHintLinesToContent(block: Block): void {
+    const holder = block.holder;
+    const content = holder.querySelector(`:scope > [${DATA_ATTR.elementContent}]`);
+
+    if (!holder.hasAttribute('data-drop-indicator-lead') || !(content instanceof HTMLElement)) {
+      return;
+    }
+
+    const read = (name: string): number => parseFloat(holder.style.getPropertyValue(name)) || 0;
+    const isRtl = holder.getAttribute('data-drop-indicator-lead') === 'right';
+    const holderRect = holder.getBoundingClientRect();
+    const contentRect = content.getBoundingClientRect();
+    const startReach = read('--drop-hint-reach');
+    const endReach = read('--drop-hint-end-reach');
+    // The same box the holder's ::after had, in px from the content's edges.
+    const left = holderRect.left - (isRtl ? endReach : startReach) - contentRect.left;
+    const right = contentRect.right - holderRect.right - (isRtl ? startReach : endReach);
+    const lineHeight = parseFloat(getComputedStyle(holder).getPropertyValue('--blok-dnd-drop-indicator-thickness')) || 0;
+    const top = holder.getAttribute('data-drop-indicator') === 'top'
+      ? holderRect.top - lineHeight - contentRect.top
+      : holderRect.bottom - contentRect.top;
+
+    content.style.setProperty('--drop-hint-layers', holder.style.getPropertyValue('--drop-hint-layers'));
+    content.style.setProperty('--drop-hint-left', `${left}px`);
+    content.style.setProperty('--drop-hint-right', `${right}px`);
+    content.style.setProperty('--drop-hint-top', `${top}px`);
+    content.setAttribute('data-drop-indicator-lead', 'content');
+    holder.removeAttribute('data-drop-indicator-lead');
+  }
+
+  /**
    * Where the container line starts when `block` is the last shown child of a
    * container that wraps it, in px from the block holder's inline start, or null.
    */
@@ -1345,6 +1384,13 @@ export class DragController extends Module {
     block.holder.style.removeProperty('--drop-hint-end-reach');
     block.holder.style.removeProperty('--drop-indicator-step');
     block.holder.removeAttribute('data-drop-indicator-lead');
+
+    const content = block.holder.querySelector(`:scope > [${DATA_ATTR.elementContent}]`);
+
+    if (content instanceof HTMLElement && content.hasAttribute('data-drop-indicator-lead')) {
+      content.removeAttribute('data-drop-indicator-lead');
+      ['--drop-hint-layers', '--drop-hint-left', '--drop-hint-right', '--drop-hint-top'].forEach(name => content.style.removeProperty(name));
+    }
   }
 
   private onMouseUp(e: MouseEvent): void {

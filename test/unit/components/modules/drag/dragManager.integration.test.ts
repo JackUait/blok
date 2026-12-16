@@ -746,8 +746,11 @@ describe("DragManager - Component Integration", () => {
       document.dispatchEvent(
         createMouseEvent("mousemove", { clientX: 50, clientY: 240 }),
       );
-      expect(listTarget.holder).toHaveAttribute("data-drop-indicator-lead");
-      expect(listTarget.holder.style.getPropertyValue("--drop-hint-layers")).toContain("linear-gradient");
+      // The drop nests under this row, so it shows the halo and its hint lines sit on its content.
+      const listRowContent = listTarget.holder.querySelector("[data-blok-element-content]") as HTMLElement;
+
+      expect(listRowContent).toHaveAttribute("data-drop-indicator-lead");
+      expect(listRowContent.style.getPropertyValue("--drop-hint-layers")).toContain("linear-gradient");
 
       // Then move to a plain block -> the list block's lead-in is cleared and
       // the plain block never gets one.
@@ -758,6 +761,8 @@ describe("DragManager - Component Integration", () => {
 
       expect(plainTarget.holder).not.toHaveAttribute("data-drop-indicator-lead");
       expect(listTarget.holder).not.toHaveAttribute("data-drop-indicator-lead");
+      expect(listRowContent).not.toHaveAttribute("data-drop-indicator-lead");
+      expect(listRowContent.style.getPropertyValue("--drop-hint-layers")).toBe("");
 
       document.dispatchEvent(createMouseEvent("mouseup"));
     });
@@ -975,6 +980,10 @@ describe("DragManager - Component Integration", () => {
       expect(child.holder.getAttribute("data-drop-indicator")).toBe("bottom");
       expect(child.holder).toHaveAttribute("data-blok-drop-parent");
       expect(item.holder).not.toHaveAttribute("data-blok-drop-parent");
+      // The halo needs the holder's ::after for the whole row: the shallower
+      // lines move to the row's content, or they would squash the halo to a line.
+      expect(child.holder).not.toHaveAttribute("data-drop-indicator-lead");
+      expect(child.holder.querySelector("[data-blok-element-content]")).toHaveAttribute("data-drop-indicator-lead");
 
       document.dispatchEvent(createMouseEvent("mouseup"));
     });

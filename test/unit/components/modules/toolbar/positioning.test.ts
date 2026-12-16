@@ -593,6 +593,35 @@ describe('ToolbarPositioner', () => {
       expect(blockWithAnchor.getToolbarAnchorElement).toHaveBeenCalled();
     });
 
+    it('centres on a card\'s top row, past none of its padding, as Notion\'s callout and code handles', () => {
+      if (!mockNodes.plusButton) {
+        throw new Error('plusButton is undefined');
+      }
+
+      vi.stubGlobal('getComputedStyle', vi.fn((element: HTMLElement) => ({
+        ...actualGetComputedStyle(element),
+        paddingTop: element.hasAttribute('data-blok-frame-spans') ? '12px' : '0px',
+        borderTopWidth: '0px',
+        lineHeight: 'normal',
+        height: '24px',
+      })));
+
+      const holder = document.createElement('div');
+      const card = document.createElement('div');
+
+      card.setAttribute('data-blok-frame-spans', '');
+      holder.appendChild(card);
+      document.body.appendChild(holder);
+      vi.spyOn(holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 100, 700, 160));
+      vi.spyOn(card, 'getBoundingClientRect').mockReturnValue(new DOMRect(8, 108, 690, 146));
+
+      const block = { ...mockBlock, holder, pluginsContent: card, getToolbarAnchorElement: vi.fn(() => card) } as unknown as Block;
+      const y = positioner.calculateToolbarY({ targetBlock: block, hoveredTarget: null, isMobile: false }, mockNodes.plusButton);
+
+      // The handle's top sits on the card's top: 8px into the holder.
+      expect(y).toBe(8);
+    });
+
     it('falls back to editableDescendant when getToolbarAnchorElement returns undefined', () => {
       if (!mockNodes.plusButton) {
         throw new Error('plusButton is undefined');

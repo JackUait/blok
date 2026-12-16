@@ -1,3 +1,4 @@
+import { DATA_ATTR } from '../../constants';
 import type { Block } from '../../block';
 
 import { POSITION_TOLERANCE } from './constants';
@@ -126,8 +127,11 @@ export class ToolbarPositioner {
     const contentOffset = contentRect.top - holderRect.top;
 
     const contentStyle = window.getComputedStyle(contentElement);
+    // A card (a rounded frame across the column) takes the handle on its top
+    // row, past none of its padding, as Notion's callout and code do.
+    const isCard = toolbarAnchor !== undefined && contentElement === toolbarAnchor && toolbarAnchor.hasAttribute(DATA_ATTR.frameSpans);
     // A filled block turns most of its top padding into a clear border (main.css, "Block fill").
-    const contentPaddingTop = (parseInt(contentStyle.borderTopWidth, 10) || 0) + (parseInt(contentStyle.paddingTop, 10) || 0);
+    const contentPaddingTop = isCard ? 0 : (parseInt(contentStyle.borderTopWidth, 10) || 0) + (parseInt(contentStyle.paddingTop, 10) || 0);
     const lineHeight = parseFloat(contentStyle.lineHeight) || 24;
     const toolbarHeight = parseInt(window.getComputedStyle(plusButton).height, 10);
 

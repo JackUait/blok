@@ -87,6 +87,17 @@ describe('CalloutTool', () => {
     });
   });
 
+  describe('getToolbarAnchorElement()', () => {
+    it('anchors the handle on the card, as Notion puts a callout\'s handle on its top row', async () => {
+      const { CalloutTool } = await import('../../../../src/tools/callout');
+      const tool = new CalloutTool(createOptions());
+      const el = tool.render();
+
+      expect(tool.getToolbarAnchorElement()).toBe(el);
+      expect(el.hasAttribute('data-blok-frame-spans')).toBe(true);
+    });
+  });
+
   describe('rendered()', () => {
     it('mounts the children of a slotless child inside the callout body, right after their parent', async () => {
       const { CalloutTool } = await import('../../../../src/tools/callout');

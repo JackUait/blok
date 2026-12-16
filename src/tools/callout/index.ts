@@ -257,6 +257,11 @@ export class CalloutTool implements BlockTool {
     return dom.wrapper;
   }
 
+  /** The card: Notion's callout handle sits on its top row, not on the first line inside. */
+  public getToolbarAnchorElement(): HTMLElement | undefined {
+    return this._dom?.wrapper;
+  }
+
   /**
    * Attach every listener that only an editable callout needs.
    *

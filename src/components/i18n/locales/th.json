@@ -120,7 +120,7 @@
   "tools.header.toggleHeading5": "หัวข้อพับได้ 5",
   "tools.header.toggleHeading6": "หัวข้อพับได้ 6",
   "tools.list.placeholder": "รายการ",
-  "tools.list.todoPlaceholder": "พิมพ์ @ เพื่อมอบหมายหรือเพิ่มวันครบกำหนด",
+  "tools.list.todoPlaceholder": "พิมพ์ @ เพื่อเพิ่มผู้รับผิดชอบหรือวันครบกำหนด",
   "blockSettings.delete": "ลบ",
   "blockSettings.duplicate": "ทำซ้ำ",
   "blockSettings.duplicateWithContent": "ทำซ้ำพร้อมเนื้อหา",

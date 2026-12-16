@@ -120,7 +120,7 @@
   "tools.header.toggleHeading5": "Preklopni naslov 5",
   "tools.header.toggleHeading6": "Preklopni naslov 6",
   "tools.list.placeholder": "Seznam",
-  "tools.list.todoPlaceholder": "Vnesite @ za dodelitev ali dodajanje roka",
+  "tools.list.todoPlaceholder": "Vnesite @ za dodajanje izvajalca ali roka",
   "tools.paragraph.placeholder": "Napišite nekaj ali pritisnite / za izbiro orodja",
   "tools.paragraph.placeholderAi": "Pritisnite „preslednico“ za UI ali „/“ za ukaze",
   "tools.toggle.placeholder": "Preklop",

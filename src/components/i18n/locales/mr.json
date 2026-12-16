@@ -108,7 +108,7 @@
   "tools.header.toggleHeading5": "टॉगल शीर्षक 5",
   "tools.header.toggleHeading6": "टॉगल शीर्षक 6",
   "tools.list.placeholder": "यादी",
-  "tools.list.todoPlaceholder": "नियुक्त करण्यासाठी किंवा देय तारीख जोडण्यासाठी @ टाइप करा",
+  "tools.list.todoPlaceholder": "जबाबदार व्यक्ती किंवा देय तारीख जोडण्यासाठी @ टाइप करा",
   "blockSettings.delete": "हटवा",
   "blockSettings.duplicate": "प्रत बनवा",
   "blockSettings.duplicateWithContent": "मजकुरासह प्रत बनवा",

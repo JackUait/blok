@@ -120,7 +120,7 @@
   "tools.header.toggleHeading5": "عنوان قابل للطي 5",
   "tools.header.toggleHeading6": "عنوان قابل للطي 6",
   "tools.list.placeholder": "قائمة",
-  "tools.list.todoPlaceholder": "اكتب @ للتعيين أو لإضافة تاريخ استحقاق",
+  "tools.list.todoPlaceholder": "اكتب @ لإضافة مسؤول أو تاريخ استحقاق",
   "tools.paragraph.placeholder": "اكتب شيئاً أو اضغط / لاختيار أداة",
   "tools.paragraph.placeholderAi": "اضغط «مسافة» للذكاء الاصطناعي أو «/» للأوامر",
   "tools.toggle.placeholder": "قابل للطي",

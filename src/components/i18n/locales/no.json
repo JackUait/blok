@@ -120,7 +120,7 @@
   "tools.header.toggleHeading5": "Sammenleggbar overskrift 5",
   "tools.header.toggleHeading6": "Sammenleggbar overskrift 6",
   "tools.list.placeholder": "Liste",
-  "tools.list.todoPlaceholder": "Skriv @ for å tildele eller legge til en frist",
+  "tools.list.todoPlaceholder": "Skriv @ for å legge til en ansvarlig eller en frist",
   "tools.paragraph.placeholder": "Skriv noe, eller trykk på / for å velge et verktøy",
   "tools.paragraph.placeholderAi": "Trykk på «mellomrom» for KI eller «/» for kommandoer",
   "tools.toggle.placeholder": "Sammenleggbar liste",

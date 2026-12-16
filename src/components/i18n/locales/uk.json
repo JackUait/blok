@@ -120,7 +120,7 @@
   "tools.header.toggleHeading5": "Згортний заголовок 5",
   "tools.header.toggleHeading6": "Згортний заголовок 6",
   "tools.list.placeholder": "Список",
-  "tools.list.todoPlaceholder": "Введіть @, щоб призначити або додати термін",
+  "tools.list.todoPlaceholder": "Введіть @, щоб вказати виконавця або термін",
   "blockSettings.delete": "Видалити",
   "blockSettings.duplicate": "Дублювати",
   "blockSettings.duplicateWithContent": "Дублювати з вмістом",

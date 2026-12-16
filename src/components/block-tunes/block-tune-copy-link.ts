@@ -10,6 +10,8 @@ const liveTunes = new Set<CopyLinkTune>();
 /**
  * One document listener serves every tune: a listener per block made adding
  * and removing them grow with the document.
+ * Notion handles the key only when one block is selected (RULES K38). A
+ * selected parent's children are selected with it, so they do not count.
  * @param event - document keydown
  */
 const onDocumentKeydown = (event: KeyboardEvent): void => {
@@ -17,12 +19,15 @@ const onDocumentKeydown = (event: KeyboardEvent): void => {
     return;
   }
 
-  // A tune destroyed by an earlier one in this loop must not fire, as a removed listener would not.
-  [...liveTunes].forEach((tune) => {
-    if (liveTunes.has(tune)) {
-      tune.handleShortcut();
-    }
-  });
+  const selected = [...liveTunes].filter((tune) => tune.isSelected);
+  const selectedIds = new Set(selected.map((tune) => tune.blockId));
+  const roots = selected.filter((tune) => tune.parentId === null || !selectedIds.has(tune.parentId));
+
+  if (roots.length !== 1) {
+    return;
+  }
+  event.preventDefault();
+  void roots[0].handleClick();
 };
 
 /**
@@ -62,13 +67,17 @@ export class CopyLinkTune implements BlockTune {
     liveTunes.add(this);
   }
 
-  /**
-   * Copy the link on Ctrl+Cmd+L while this block is selected
-   */
-  public handleShortcut(): void {
-    if (this.block.selected) {
-      void this.handleClick();
-    }
+  /** True while this tune's block is selected. */
+  public get isSelected(): boolean {
+    return this.block.selected;
+  }
+
+  public get blockId(): string {
+    return this.block.id;
+  }
+
+  public get parentId(): string | null {
+    return this.block.parentId;
   }
 
   /**
@@ -106,15 +115,27 @@ export class CopyLinkTune implements BlockTune {
    * something else, like a page, copies that thing's url instead.
    */
   public async handleClick(): Promise<void> {
-    const copyLink = this.block.copyLink;
-    const baseUrl = window.location.href.split('#')[0];
-    const url = typeof copyLink === 'string' ? copyLink : `${baseUrl}#${encodeURIComponent(this.block.id)}`;
-
-    try {
-      await navigator.clipboard.writeText(url);
-      this.api.notifier.show({ message: this.api.i18n.t('blockSettings.copyLinkSuccess'), style: 'success', time: 2000 });
-    } catch {
-      this.api.notifier.show({ message: this.api.i18n.t('blockSettings.copyLinkError'), style: 'error', time: 3000 });
-    }
+    await copyBlockLinks(this.api, [this.block]);
   }
 }
+
+/**
+ * Copy links to blocks as one text, a blank line apart (Notion's "Copy links
+ * to all"), and show one toast. A block with a `copyLink` (a page) gives that
+ * url; any other block gives this page's url with its id as the anchor.
+ * @param api - Blok's API, for the toast
+ * @param blocks - the blocks, in order
+ */
+export const copyBlockLinks = async (api: API, blocks: ReadonlyArray<Pick<BlockAPI, 'id' | 'copyLink'>>): Promise<void> => {
+  const baseUrl = window.location.href.split('#')[0];
+  const text = blocks
+    .map(({ id, copyLink }) => (typeof copyLink === 'string' ? copyLink : `${baseUrl}#${encodeURIComponent(id)}`))
+    .join('\n\n');
+
+  try {
+    await navigator.clipboard.writeText(text);
+    api.notifier.show({ message: api.i18n.t('blockSettings.copyLinkSuccess'), style: 'success', time: 2000 });
+  } catch {
+    api.notifier.show({ message: api.i18n.t('blockSettings.copyLinkError'), style: 'error', time: 3000 });
+  }
+};

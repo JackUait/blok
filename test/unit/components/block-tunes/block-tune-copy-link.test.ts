@@ -2,7 +2,7 @@ import { IconLink20 } from '../../../../src/components/icons';
 import type { Mock } from 'vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CopyLinkTune } from '../../../../src/components/block-tunes/block-tune-copy-link';
+import { CopyLinkTune, copyBlockLinks } from '../../../../src/components/block-tunes/block-tune-copy-link';
 import type * as BrowserModule from '../../../../src/components/utils/browser';
 
 const osState = vi.hoisted(() => ({
@@ -213,7 +213,7 @@ describe('CopyLinkTune', () => {
       writable: true,
     });
 
-    const _tune = new CopyLinkTune({ api, block: focusedBlock });
+    const tune = new CopyLinkTune({ api, block: focusedBlock });
 
     const event = new KeyboardEvent('keydown', { metaKey: true, ctrlKey: true, code: 'KeyL' });
 
@@ -221,6 +221,7 @@ describe('CopyLinkTune', () => {
 
     // Give async handleClick a tick to complete
     await new Promise((resolve) => setTimeout(resolve, 0));
+    tune.destroy();
 
     expect(notifier.show).toHaveBeenCalledWith(
       expect.objectContaining({ style: 'success' })
@@ -355,11 +356,82 @@ describe('CopyLinkTune', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     tunes.forEach((tune) => tune.destroy());
 
-    // Earlier tests leave selected tunes alive, so only check these three.
-    const copied = writeTextMock.mock.calls.map(([url]) => url);
+    expect(writeTextMock.mock.calls.map(([url]) => url)).toEqual(['https://example.com/#two']);
+  });
 
-    expect(copied).toContain('https://example.com/#two');
-    expect(copied).not.toContain('https://example.com/#one');
-    expect(copied).not.toContain('https://example.com/#three');
+  // RULES K38: Notion handles the key only on one selected block.
+  it('does nothing when several blocks are selected', async () => {
+    const writeTextMock = vi.fn<(url: string) => Promise<void>>().mockResolvedValue(undefined);
+    const { api, notifier } = createMocks();
+
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: writeTextMock },
+      writable: true,
+    });
+
+    const tunes = ['one', 'two'].map((id) => new CopyLinkTune({ api, block: { id, parentId: null, selected: true } as unknown as BlockAPI }));
+    const event = new KeyboardEvent('keydown', { metaKey: true, ctrlKey: true, code: 'KeyL', cancelable: true });
+
+    document.dispatchEvent(event);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    tunes.forEach((tune) => tune.destroy());
+
+    expect(writeTextMock).not.toHaveBeenCalled();
+    expect(notifier.show).not.toHaveBeenCalled();
+    expect(event.defaultPrevented).toBe(false);
+  });
+
+  it('copies one link for a selected parent whose children are selected with it', async () => {
+    const writeTextMock = vi.fn<(url: string) => Promise<void>>().mockResolvedValue(undefined);
+    const { api, notifier } = createMocks();
+
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: writeTextMock },
+      writable: true,
+    });
+
+    Object.defineProperty(window, 'location', {
+      value: { href: 'https://example.com/' },
+      writable: true,
+    });
+
+    const tunes = [
+      new CopyLinkTune({ api, block: { id: 'parent', parentId: null, selected: true } as unknown as BlockAPI }),
+      new CopyLinkTune({ api, block: { id: 'child', parentId: 'parent', selected: true } as unknown as BlockAPI }),
+    ];
+    const event = new KeyboardEvent('keydown', { metaKey: true, ctrlKey: true, code: 'KeyL', cancelable: true });
+
+    document.dispatchEvent(event);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    tunes.forEach((tune) => tune.destroy());
+
+    expect(writeTextMock.mock.calls.map(([url]) => url)).toEqual(['https://example.com/#parent']);
+    expect(notifier.show).toHaveBeenCalledTimes(1);
+    expect(event.defaultPrevented).toBe(true);
+  });
+
+  // Notion's "Copy links to all" joins the links with a blank line (selection lab notion-code 8651.js tp()).
+  it('copies the links of several blocks as one text, a blank line apart, with one toast', async () => {
+    const writeTextMock = vi.fn<(url: string) => Promise<void>>().mockResolvedValue(undefined);
+    const { api, notifier } = createMocks();
+
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: writeTextMock },
+      writable: true,
+    });
+
+    Object.defineProperty(window, 'location', {
+      value: { href: 'https://example.com/doc#old' },
+      writable: true,
+    });
+
+    await copyBlockLinks(api, [
+      { id: 'one', copyLink: null },
+      { id: 'page', copyLink: 'https://example.com/roadmap' },
+    ]);
+
+    expect(writeTextMock.mock.calls.map(([text]) => text)).toEqual(['https://example.com/doc#one\n\nhttps://example.com/roadmap']);
+    expect(notifier.show).toHaveBeenCalledTimes(1);
+    expect(notifier.show).toHaveBeenCalledWith(expect.objectContaining({ style: 'success' }));
   });
 });

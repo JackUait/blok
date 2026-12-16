@@ -1,6 +1,8 @@
 import type { Block } from '../../../block';
+import type { BlokModules } from '../../../../types-internal/blok-modules';
 import { applyDirectedSpanningSelection, getEditingHost, textRangeDeletePlan } from '../../../selection/cross-block-range';
 import { SELF_PLACING_PARENTS } from '../../../../tools/nested-blocks';
+import { isInsideTableCell } from '../../../../tools/table/table-restrictions';
 import type { CrossBlockTextSelection } from '../../../selection/cross-block-range';
 import { SelectionUtils } from '../../../selection/index';
 import { createSelector, DATA_ATTR } from '../../../constants';
@@ -51,6 +53,8 @@ const isTyping = (event: KeyboardEvent): boolean => isPrintableKeyEvent(event)
   && !event.metaKey
   && !(event.ctrlKey && !event.altKey);
 
+const outsideTableCells = ({ roots }: SelectionKeyContext): boolean => roots.every((block) => !isInsideTableCell(block));
+
 const isTab = (event: KeyboardEvent): boolean => event.key === 'Tab' && !event.metaKey && !event.ctrlKey && !event.altKey;
 
 const isSelectAll = (event: KeyboardEvent): boolean => (event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey && event.code === 'KeyA';
@@ -71,6 +75,14 @@ const EDIT_KEYS = new Set(['Enter', 'Backspace', 'Delete', 'Tab']);
 export class BlockSelectionKeys extends BlockEventComposer {
   private readonly selectionActions = new SelectionKeyActions(this.Blok);
 
+  /**
+   * @param blok - the editor's modules; a composer's set has no BlockEvents
+   * @param extend - grows or shrinks the selection on Shift+Up/Down (BlockEvents.extendBlockSelection)
+   */
+  constructor(blok: BlokModules, private readonly extend: (event: KeyboardEvent) => void = () => undefined) {
+    super(blok);
+  }
+
   private selectionFormat?: SelectionFormat;
 
   private actionTable?: SelectionAction[];
@@ -86,7 +98,14 @@ export class BlockSelectionKeys extends BlockEventComposer {
     }
     const actions = this.selectionActions;
     const editable = (context: SelectionKeyContext): boolean => actions.canEdit(context);
-    const { CrossBlockSelection, BlockSelection } = this.Blok;
+    /**
+     * Arrowing from a caret onto a block with no text (a divider, an image)
+     * selects it on the way past; the next arrow goes on with the caret.
+     * TODO(selection-lab E30): Notion skips such a block outright.
+     */
+    const notCaretStop = ({ selected }: SelectionKeyContext): boolean =>
+      BlockSelection.navigationModeEnabled || selected.length !== 1 || selected[0].focusable;
+    const { BlockSelection } = this.Blok;
 
     this.selectionFormat ??= new SelectionFormat(this.Blok);
     const format = this.selectionFormat;
@@ -102,17 +121,16 @@ export class BlockSelectionKeys extends BlockEventComposer {
       // Space with focus on the page keeps its scroll.
       { id: 'type', keys: isTyping, run: () => undefined, keepDefault: ({ event }) => event.key === ' ' && !insideEditable(event.target) },
       { id: 'escape', keys: shortcut('Escape'), run: (context) => actions.escape(context) },
-      { id: 'up', keys: shortcut('ArrowUp'), run: (context) => actions.step(context, -1) },
-      { id: 'down', keys: shortcut('ArrowDown'), run: (context) => actions.step(context, 1) },
+      { id: 'up', keys: shortcut('ArrowUp'), checks: [ notCaretStop ], run: (context) => actions.step(context, -1) },
+      { id: 'down', keys: shortcut('ArrowDown'), checks: [ notCaretStop ], run: (context) => actions.step(context, 1) },
       { id: 'sibling-up', keys: shortcut('ArrowUp', { alt: true }), run: (context) => actions.sibling(context, -1) },
       { id: 'sibling-down', keys: shortcut('ArrowDown', { alt: true }), run: (context) => actions.sibling(context, 1) },
       { id: 'first', keys: shortcut('ArrowUp', { mod: true }), run: () => actions.edge('first') },
       { id: 'last', keys: shortcut('ArrowDown', { mod: true }), run: () => actions.edge('last') },
       { id: 'left', keys: shortcut('ArrowLeft'), run: (context) => actions.left(context) },
       { id: 'right', keys: shortcut('ArrowRight'), run: (context) => actions.right(context) },
-      // Shift+Up/Down grow or shrink the set (crossBlockSelection.ts).
-      { id: 'extend-up', keys: shortcut('ArrowUp', { shift: true }), run: () => CrossBlockSelection.toggleBlockSelectedState(false) },
-      { id: 'extend-down', keys: shortcut('ArrowDown', { shift: true }), run: () => CrossBlockSelection.toggleBlockSelectedState(true) },
+      // Shift+Up/Down grow or shrink the set. In a table cell the table's own cell selection takes them.
+      { id: 'extend', keys: shortcut([ 'ArrowUp', 'ArrowDown' ], { shift: true }), checks: [ outsideTableCells ], run: ({ event }) => this.extend(event) },
       { id: 'indent', keys: isTab, checks: [ editable ], run: ({ event }) => this.handleIndent(event) },
       { id: 'select-all', keys: isSelectAll, run: ({ roots }) => BlockSelection.selectNextStage(roots[0]) },
       // Shift+Enter and an edit key where editing is off do nothing (K8, L2).

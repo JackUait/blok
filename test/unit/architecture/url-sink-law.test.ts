@@ -164,8 +164,6 @@ const EXEMPT_SINKS: Record<string, string> = {
     'copyAsLink() builds the URL from safeHref(config.href(pageId)) and returns null when it refuses the scheme',
   'tools/page/index.ts » window.open: newTab.url':
     'copyAsLink() builds the URL from safeHref(config.href(pageId)) and returns null when it refuses the scheme',
-  "tools/page/index.ts » window.open: link.getAttribute('href') ?? ''":
-    'the only a[href] in the page block is its own link, whose href is set only from safeHref(config.href(pageId)); the title is textContent',
   'tools/page-link/index.ts » window.open: anchor.href':
     'the only a[href] in the page-link block is its own link, whose href is set only from safeHref(config.href(pageId)); the title is textContent',
   'tools/link/bookmark/index.ts » window.open: url':

@@ -137,11 +137,6 @@ const EXEMPT_SITES: ExemptSite[] = [
     reason: 'called only on list items (filtered by name), which are slotless',
   },
   {
-    file: 'src/components/modules/blockEvents/composers/blockSelectionKeys.ts',
-    snippet: "block.holder?.querySelector('input[type=\"checkbox\"]')",
-    reason: 'gated on name === list, and list items are slotless',
-  },
-  {
     file: 'src/components/modules/toolbar/index.ts',
     snippet: "targetBlock.holder.querySelector('[data-blok-toggle-arrow]')",
     reason: 'gated on name === header; a header without its own arrow is slotless and holds no child',

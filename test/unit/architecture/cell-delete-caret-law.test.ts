@@ -25,8 +25,8 @@ import { describe, expect, it } from 'vitest';
  * If this test failed because you added a new call site: capture the common
  * nested container BEFORE deleting (`findCommonNestedContainer`), and when no
  * replacement block is returned, call `scheduleCaretIntoNestedContainer`.
- * See `handleBackspace` in `uiControllers/controllers/keyboard.ts` for the
- * canonical shape.
+ * See `removeSelectedBlocks` in `blockEvents/composers/blockSelectionKeys.ts`
+ * for the canonical shape.
  */
 
 const SRC_ROOT = join(__dirname, '../../../src');
@@ -75,12 +75,12 @@ describe('cell-delete caret law', () => {
   it('finds the known call sites (guards against the scan going stale after a rename)', () => {
     const files = findCallSiteFiles().map((file) => relative(SRC_ROOT, file));
 
-    // The method definition plus at least the three known consumer files.
+    // The method definition plus at least the two known consumer files. Keys on
+    // a block selection delete through blockSelectionKeys only (RULES K1).
     // If deleteSelectedBlocksAndInsertReplacement was renamed, update
     // DELETE_CALL above so the law keeps scanning the real call sites.
-    expect(files.length).toBeGreaterThanOrEqual(4);
+    expect(files.length).toBeGreaterThanOrEqual(3);
     expect(files).toContain('components/modules/blockManager/blockManager.ts');
-    expect(files).toContain('components/modules/uiControllers/controllers/keyboard.ts');
     expect(files).toContain('components/modules/blockEvents/composers/blockSelectionKeys.ts');
     expect(files).toContain('components/modules/toolbar/blockSettings.ts');
   });

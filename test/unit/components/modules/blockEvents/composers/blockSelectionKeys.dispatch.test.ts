@@ -10,6 +10,7 @@ interface FakeBlock {
   name: string;
   parentId: string | null;
   contentIds: string[];
+  focusable: boolean;
   holder: HTMLElement;
   selected: boolean;
   tool: { isLineBreaksEnabled: boolean; isLayout: boolean; inlineTools: Map<string, unknown>; conversionConfig?: { export: string } };
@@ -51,6 +52,7 @@ const block = (id: string, options: { text?: boolean; parentId?: string; lineBre
     name: options.todo === true ? 'list' : 'paragraph',
     parentId: options.parentId ?? null,
     contentIds: [],
+    focusable: options.text !== false,
     holder,
     get selected(): boolean {
       return chosen.has(id);
@@ -69,6 +71,8 @@ const block = (id: string, options: { text?: boolean; parentId?: string; lineBre
     onNavigationFullScreen: vi.fn(() => false),
   };
 };
+
+const extend = vi.fn();
 
 const key = (init: KeyboardEventInit): KeyboardEvent => new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
 
@@ -136,7 +140,7 @@ const harness = (blocks: FakeBlock[], extra: { readOnly?: boolean; dragging?: bo
   } as unknown as BlokModules;
 
   return {
-    keys: new BlockSelectionKeys(modules),
+    keys: new BlockSelectionKeys(modules, extend),
     blocks,
     modules,
     select: (...ids) => {
@@ -382,6 +386,48 @@ describe('BlockSelectionKeys.dispatch: one action table for keys on a block sele
 
       expect(h.blocks[0].call).toHaveBeenCalledWith('collapse');
       expect(h.blocks[1].call).toHaveBeenCalledWith('expand');
+    });
+
+    it('leaves the arrow to the caret path past a block with no text that a caret arrow selected', () => {
+      const h = harness([ block('p1'), block('divider', { text: false }), block('p2') ]);
+
+      h.select('divider');
+
+      expect(h.keys.dispatch(key({ key: 'ArrowDown' }))).toBe(false);
+      expect(h.modules.BlockSelection.navigateTo).not.toHaveBeenCalled();
+    });
+
+    it('steps from a block with no text when Escape or an arrow selected it (navigation mode)', () => {
+      const h = harness([ block('p1'), block('divider', { text: false }), block('p2') ]);
+
+      Object.assign(h.modules.BlockSelection, { navigationModeEnabled: true });
+      h.select('divider');
+      h.keys.dispatch(key({ key: 'ArrowDown' }));
+
+      expect(h.modules.BlockSelection.navigateTo).toHaveBeenCalledWith(h.blocks[2]);
+    });
+
+    it('hands Shift+Up/Down to the caret path that grows the set', () => {
+      const h = harness([ block('p1'), block('p2') ]);
+      const event = key({ key: 'ArrowDown', shiftKey: true });
+
+      h.select('p1');
+      expect(h.keys.dispatch(event)).toBe(true);
+
+      expect(extend).toHaveBeenCalledWith(event);
+    });
+
+    it('leaves Shift+Up/Down in a table cell to the table\'s own cell selection', () => {
+      const h = harness([ block('cell-line') ]);
+      const cell = document.createElement('div');
+
+      cell.setAttribute('data-blok-table-cell-blocks', '');
+      h.modules.UI.nodes.wrapper.appendChild(cell);
+      cell.appendChild(h.blocks[0].holder);
+      h.select('cell-line');
+
+      expect(h.keys.dispatch(key({ key: 'ArrowDown', shiftKey: true }))).toBe(false);
+      expect(extend).not.toHaveBeenCalled();
     });
 
     it('jumps to the first and last top-level block on Cmd+Up/Down (K15)', () => {

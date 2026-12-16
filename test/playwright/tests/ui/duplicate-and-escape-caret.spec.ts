@@ -3,8 +3,8 @@
  *
  *   BUG #9  — after Cmd/Ctrl+D the caret must land in the NEW copy ready to edit,
  *             not leave the copy block-selected.
- *   BUG #19 — Escape after Cmd+A twice (select ALL blocks) must clear the
- *             highlight AND return a text caret.
+ *   Escape after select-all clears the highlight and brings back no caret
+ *             (selection lab RULES E27, measured in Notion; replaces BUG #19).
  *
  * NOTE FOR ORCHESTRATOR: these are e2e regression specs and are intentionally NOT
  * run by the authoring agent (port 4444 collision); run them serially.
@@ -156,7 +156,7 @@ test.describe('caret restoration regressions', () => {
     expect(await caretIsInEditor(page)).toBe(true);
   });
 
-  test('BUG #19: Escape after select-all-blocks clears the highlight and restores the caret', async ({ page }) => {
+  test('E27: Escape after select-all-blocks clears the highlight and brings back no caret', async ({ page }) => {
     await createParagraphBlok(page, ['First', 'Second']);
 
     const firstInput = getBlockWrapper(page, 0).locator('[contenteditable="true"]');
@@ -178,7 +178,7 @@ test.describe('caret restoration regressions', () => {
     await expect(getBlockWrapper(page, 0)).not.toHaveAttribute('data-blok-selected', 'true');
     await expect(getBlockWrapper(page, 1)).not.toHaveAttribute('data-blok-selected', 'true');
 
-    // ...and a text caret is returned to the editor.
-    expect(await caretIsInEditor(page)).toBe(true);
+    // ...and no caret comes back: Escape on any block selection only clears it.
+    expect(await caretIsInEditor(page)).toBe(false);
   });
 });

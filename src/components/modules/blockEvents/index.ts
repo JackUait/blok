@@ -97,7 +97,7 @@ export class BlockEvents extends Module {
    */
   private get blockSelectionKeys(): BlockSelectionKeys {
     if (!this._blockSelectionKeys) {
-      this._blockSelectionKeys = new BlockSelectionKeys(this.Blok);
+      this._blockSelectionKeys = new BlockSelectionKeys(this.Blok, (event) => this.extendBlockSelection(event));
     }
     return this._blockSelectionKeys;
   }
@@ -397,6 +397,19 @@ export class BlockEvents extends Module {
    */
   public handleCommandC(event: ClipboardEvent): void {
     this.blockSelectionKeys.handleCopy(event);
+  }
+
+  /**
+   * Shift+Up/Down on a block selection: grow or shrink it through the
+   * caret-navigation path, which holds the table-cell guard.
+   * @param event - the Shift+Arrow keydown
+   */
+  public extendBlockSelection(event: KeyboardEvent): void {
+    if (event.key === 'ArrowDown') {
+      this.keyboardNavigation.handleArrowRightAndDown(event);
+    } else {
+      this.keyboardNavigation.handleArrowLeftAndUp(event);
+    }
   }
 
   /**

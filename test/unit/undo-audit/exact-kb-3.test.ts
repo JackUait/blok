@@ -397,12 +397,16 @@ describe('undo exactness, KB part 3: Delete, Tab, block selection keys, shortcut
   }
 
   for (const ctx of ['top', 'toggle', 'callout']) {
-    it(`KB-74 a printable key over a block selection replaces it (${ctx})`, async () => {
+    // RULES K2: a letter on a block selection does nothing and adds no step.
+    it(`KB-74 a printable key over a block selection changes nothing (${ctx})`, async () => {
       const b = await boot(CONTAINERS[ctx]([P('a', 'A'), P('b', 'B'), P('c', 'C')]));
-      const { after } = await expectExactUndo(b, () => selectAndKey(b, ['b', 'c'], 'b', { key: 'x', code: 'KeyX', keyCode: 88 }));
+      const before = await snapshot(b.editor, b.root);
 
-      expect(byId(after.saved, 'c')).toBeUndefined();
-      expect(JSON.stringify(after.saved)).toContain('"x"');
+      await selectAndKey(b, ['b', 'c'], 'b', { key: 'x', code: 'KeyX', keyCode: 88 });
+      await settle();
+
+      expect(await snapshot(b.editor, b.root)).toEqual(before);
+      expect(b.editor.history.canUndo()).toBe(false);
     });
   }
 

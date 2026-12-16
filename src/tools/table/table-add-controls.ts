@@ -333,6 +333,7 @@ export class TableAddControls {
       // The thumb rail sits below this bar: tables.css gives it the room.
       this.addRowBtn.style.top = `${gridBottomRelativeToWrapper + ADD_BAR_GAP}px`;
       this.addRowBtn.style.bottom = '';
+      this.addRowBtn.style.height = `${this.rowHitHeight(gridRect.bottom + ADD_BAR_GAP)}px`;
     } else {
       // Pre-layout fallback (e.g. JSDOM where getBoundingClientRect returns zeros)
       this.addColBtn.style.height = '';
@@ -340,7 +341,25 @@ export class TableAddControls {
 
       this.addRowBtn.style.top = '';
       this.addRowBtn.style.bottom = ADD_BAR_OFFSET;
+      this.addRowBtn.style.height = `${ADD_BAR_HIT}px`;
     }
+  }
+
+  /**
+   * The add-row bar's hit height, cut to end at the table block's own box.
+   * Past it, the bar would take clicks meant for the block below (its top gap).
+   * @param barTop - the bar's top in client px
+   */
+  private rowHitHeight(barTop: number): number {
+    const holder = this.wrapper.closest(`[${DATA_ATTR.element}]`);
+
+    if (holder === null) {
+      return ADD_BAR_HIT;
+    }
+
+    const room = holder.getBoundingClientRect().bottom - barTop;
+
+    return Math.min(ADD_BAR_HIT, Math.max(ADD_BAR_THICKNESS, room));
   }
 
   /**

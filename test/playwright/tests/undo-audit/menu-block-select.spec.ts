@@ -353,6 +353,10 @@ test.describe('block menu actions leave a block selection (D3)', () => {
       await gap(page);
 
       await openTunes(page, 'tbl');
+      if (name === 'table-full-width') {
+        // Full width is one of Blok's own rows, under More options (selection lab RULES M7).
+        await page.locator('[data-blok-testid="block-tunes-popover"] [data-blok-item-name="more-options"]').click();
+      }
       await tune(page, name).click();
 
       await expect.poll(() => selectedIds(page)).toEqual(['tbl']);
@@ -366,6 +370,8 @@ test.describe('block menu actions leave a block selection (D3)', () => {
     await gap(page);
 
     await openTunes(page, 'tbl');
+    // Blok's own rows sit under More options (selection lab RULES M7).
+    await page.locator('[data-blok-testid="block-tunes-popover"] [data-blok-item-name="more-options"]').click();
     await tune(page, 'table-open-fullscreen').click();
     await expect(page.getByRole('dialog', { name: 'Table' })).toBeVisible();
     await gap(page, 300);

@@ -247,6 +247,8 @@ test.describe('TABLE part 1 (e2e): table edits undo exactly', () => {
       await hoverTable(page);
       const { after } = await expectExactUndoE2E(page, async () => {
         await openTableMenu(page);
+        // Blok's own rows sit under More options (selection lab RULES M7).
+        await page.locator('[data-blok-testid="block-tunes-popover"] [data-blok-item-name="more-options"]').click();
         await tune(page, 'table-full-width').click();
       }, { via: 'api' });
 

@@ -1040,6 +1040,8 @@ test.describe('new copy paths', () => {
     await page.evaluate(() => navigator.clipboard.writeText('EMPTY'));
     await page.locator('[data-blok-id="m"]').hover({ position: { x: 40, y: 10 } });
     await page.getByTestId('settings-toggler').first().click();
+    // Copy URL is one of Blok's own rows, under More options (selection lab RULES M7).
+    await page.locator('[data-blok-item-name="more-options"]').first().click();
     await page.locator(`[data-blok-item-name="${item}"]`).first().click({ timeout: 5000 });
     // eslint-disable-next-line playwright/no-wait-for-timeout -- clipboard write is async
     await page.waitForTimeout(300);

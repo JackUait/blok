@@ -91,7 +91,13 @@ const openTableSettings = async (page: Page): Promise<void> => {
   await expect(page.locator('[data-blok-item-name="table-fit-to-page-width"]')).toBeVisible();
 };
 
+// Full width, full screen and text size are Blok's own rows, under More options (selection lab RULES M7).
+const UNDER_MORE = new Set(['table-full-width', 'table-open-fullscreen', 'table-text-size']);
+
 const activateSetting = async (page: Page, name: string): Promise<void> => {
+  if (UNDER_MORE.has(name)) {
+    await page.locator('[data-blok-item-name="more-options"]').click();
+  }
   await page.locator(`[data-blok-item-name="${name}"]`).click();
 };
 

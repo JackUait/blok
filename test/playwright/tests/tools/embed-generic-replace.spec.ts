@@ -212,7 +212,8 @@ test.describe('Generic embed + replace source', () => {
     // Embed contributes its own items via renderSettings() — different content
     // from the image block, identical styling.
     await expect(tunes.locator('[data-blok-item-name="embed-replace"]')).toBeVisible();
-    await expect(tunes.locator('[data-blok-item-name="embed-copy-url"]')).toBeVisible();
+    // Copy URL is one of Blok's own rows, under More options (selection lab RULES M7).
+    await expect(tunes.locator('[data-blok-item-name="more-options"]')).toBeVisible();
 
     // Standard block tunes ride along for free.
     await expect(tunes.locator('[data-blok-item-name="delete"]')).toBeVisible();

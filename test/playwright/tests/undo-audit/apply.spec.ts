@@ -93,6 +93,8 @@ test.describe('undo audit: setData apply sweep', () => {
     const root = page.locator('[data-blok-id="v"] [data-blok-tool="video"]');
 
     await openTunesOn(page, 'v');
+    // Blok's own rows sit under More options (selection lab RULES M7).
+    await page.locator('[data-blok-testid="block-tunes-popover"] [data-blok-item-name="more-options"]').click();
     await tuneItem(page, 'video-alignment').hover();
     await page.locator('[data-blok-item-name="video-alignment-right"]').click();
     await settle(page);
@@ -111,6 +113,8 @@ test.describe('undo audit: setData apply sweep', () => {
   test('APL-1: undo of turning "Hide controls" off does not hide the controls again', async ({ page }) => {
     await createBlok(page, [anchor, { id: 'v', type: 'video', data: { url: VIDEO_URL, hideControls: true } }]);
     await openTunesOn(page, 'v');
+    // Blok's own rows sit under More options (selection lab RULES M7).
+    await page.locator('[data-blok-testid="block-tunes-popover"] [data-blok-item-name="more-options"]').click();
     await tuneItem(page, 'video-hide-controls').click();
     await settle(page);
     await press(page, UNDO_SHORTCUT);
@@ -123,10 +127,14 @@ test.describe('undo audit: setData apply sweep', () => {
   test('APL-2: undo after turning video Loop off reverts the earlier alignment change instead', async ({ page }) => {
     await createBlok(page, [anchor, { id: 'v', type: 'video', data: { url: VIDEO_URL, loop: true } }]);
     await openTunesOn(page, 'v');
+    // Blok's own rows sit under More options (selection lab RULES M7).
+    await page.locator('[data-blok-testid="block-tunes-popover"] [data-blok-item-name="more-options"]').click();
     await tuneItem(page, 'video-alignment').hover();
     await page.locator('[data-blok-item-name="video-alignment-left"]').click();
     await settle(page);
     await openTunesOn(page, 'v');
+    // Blok's own rows sit under More options (selection lab RULES M7).
+    await page.locator('[data-blok-testid="block-tunes-popover"] [data-blok-item-name="more-options"]').click();
     await tuneItem(page, 'video-loop').click();
     await settle(page);
     await press(page, UNDO_SHORTCUT);

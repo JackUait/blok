@@ -641,7 +641,7 @@ test.describe('multi-block conversion', () => {
   });
 
   test.describe('conversion availability', () => {
-    test('offers only "Turn into columns" when no common conversion target exists', async ({ page }) => {
+    test('offers no Turn into when the selected blocks cannot turn (selection lab RULES M14)', async ({ page }) => {
       const toolWithoutExport = `
         (() => {
           return class ToolWithoutExport {
@@ -681,19 +681,8 @@ test.describe('multi-block conversion', () => {
       await selectBlocksWithShift(page, 0, 2);
       await openBlockTunesForSelectedBlocks(page);
 
-      const convertToOption = page.locator(CONVERT_TO_OPTION_SELECTOR);
-
-      await expect(convertToOption).toBeVisible();
-
-      await convertToOption.dispatchEvent('mouseover');
-
-      const nestedItems = page.locator(`${NESTED_POPOVER_SELECTOR} [data-blok-testid="popover-item"]`);
-
-      await expect(nestedItems).toHaveCount(1);
-
-      const columnsOption = page.locator(`${NESTED_POPOVER_SELECTOR} [data-blok-item-name="turn-into-columns"]`);
-
-      await expect(columnsOption).toBeVisible();
+      await expect(page.locator('[data-blok-item-name="duplicate"]')).toBeVisible();
+      await expect(page.locator(CONVERT_TO_OPTION_SELECTOR)).toHaveCount(0);
     });
 
     test('shows convert option for mixed block types with common conversion target', async ({ page }) => {

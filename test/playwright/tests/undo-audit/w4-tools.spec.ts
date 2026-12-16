@@ -268,6 +268,8 @@ test.describe('W4T image', () => {
   test('W4T-8: undo of a circle crop removes the crop, redo restores it', async ({ page }) => {
     await mount(page, [ANCHOR, IMG]);
     await openTunesOn(page, 'img');
+    // Blok's own rows sit under More options (selection lab RULES M7).
+    await page.locator('[data-blok-testid="block-tunes-popover"] [data-blok-item-name="more-options"]').click();
     await tuneItem(page, 'image-crop').click();
     await page.locator('[data-ratio="circle"]').click();
     await expect(page.locator('[data-ratio="circle"]')).toHaveAttribute('aria-checked', 'true');
@@ -318,6 +320,8 @@ test.describe('W4T video', () => {
   test('W4T-11: undo and redo of Autoplay (edit mode never autoplays, so data only)', async ({ page }) => {
     await mount(page, [ANCHOR, VID]);
     await openTunesOn(page, 'v');
+    // Blok's own rows sit under More options (selection lab RULES M7).
+    await page.locator('[data-blok-testid="block-tunes-popover"] [data-blok-item-name="more-options"]').click();
     await tuneItem(page, 'video-autoplay').click();
     await settle(page);
     expect((await dataOf(page, 'v'))?.autoplay).toBe(true);
@@ -422,6 +426,8 @@ test.describe('W4T audio', () => {
   test('W4T-17c: control: undo of Loop turned on from the settings menu shows loop off', async ({ page }) => {
     await mount(page, [ANCHOR, AUD]);
     await openTunesOn(page, 'a');
+    // Blok's own rows sit under More options (selection lab RULES M7).
+    await page.locator('[data-blok-testid="block-tunes-popover"] [data-blok-item-name="more-options"]').click();
     await tuneItem(page, 'audio-loop').click();
     await settle(page);
     expect((await dataOf(page, 'a'))?.loop).toBe(true);
@@ -445,6 +451,8 @@ test.describe('W4T audio', () => {
   test('W4T-18: undo and redo of audio alignment', async ({ page }) => {
     await mount(page, [ANCHOR, AUD]);
     await openTunesOn(page, 'a');
+    // Blok's own rows sit under More options (selection lab RULES M7).
+    await page.locator('[data-blok-testid="block-tunes-popover"] [data-blok-item-name="more-options"]').click();
     await tuneItem(page, 'audio-alignment').hover();
     await page.locator('[data-blok-item-name="audio-alignment-right"]').click();
     await settle(page);

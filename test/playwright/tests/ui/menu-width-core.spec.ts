@@ -21,13 +21,16 @@ const widestLocale = (id: MenuWidthId): string => Object.keys(MENU_WIDTH_OVERRID
   .reduce((best, locale) => (menuWidth(id, locale) > menuWidth(id, best) ? locale : best), 'ru');
 
 /** Opens a block's ⋮⋮ menu by hovering `target`, then one of its submenus. */
-const toolSubmenu = async (page: Page, blocks: OutputBlockData[], target: (page: Page) => Locator, item: string): Promise<Locator> => {
+/** Opens the block menu, then each named row in turn; returns the last submenu. */
+const toolSubmenu = async (page: Page, blocks: OutputBlockData[], target: (page: Page) => Locator, ...items: string[]): Promise<Locator> => {
   await mountBlocks(page, blocks);
   await target(page).hover();
   await page.getByTestId('settings-toggler').click();
-  await page.getByRole('menuitem', { name: item, exact: true }).click();
+  for (const item of items) {
+    await page.getByRole('menuitem', { name: item, exact: true }).click();
+  }
 
-  return page.getByTestId('block-tunes-popover').locator('[data-blok-nested="true"]').getByTestId('popover-container');
+  return page.getByTestId('block-tunes-popover').locator('[data-blok-nested="true"]').last().getByTestId('popover-container').first();
 };
 
 const DATABASE: OutputBlockData[] = [
@@ -52,15 +55,18 @@ const EXTRA: Partial<Record<MenuWidthId, (page: Page) => Promise<Locator>>> = {
     page,
     [{ type: 'audio', data: { url: '/test/playwright/fixtures/audio/sample.mp3', title: 'Song' } }],
     (p) => p.locator('[data-blok-tool="audio"]'),
+    // Alignment is one of Blok's own rows, under More options (selection lab RULES M7).
+    'More options',
     'Alignment'
   ),
   'video-alignment': (page) => toolSubmenu(
     page,
     [{ type: 'video', data: { url: '/public/samples/big-buck-bunny.mp4', alignment: 'center' } }],
     (p) => p.locator('[data-blok-tool="video"]'),
+    'More options',
     'Alignment'
   ),
-  'table-text-size': (page) => toolSubmenu(page, TABLE, (p) => tableCell(p, 1, 1), 'Text size'),
+  'table-text-size': (page) => toolSubmenu(page, TABLE, (p) => tableCell(p, 1, 1), 'More options', 'Text size'),
   'code-block-language': (page) => toolSubmenu(
     page,
     [{ type: 'code', data: { code: 'const a = 1;', language: 'javascript' } }],

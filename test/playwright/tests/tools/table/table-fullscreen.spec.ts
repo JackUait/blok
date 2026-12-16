@@ -295,6 +295,8 @@ test.describe('Table full screen', () => {
     await createBlok(page);
     await page.locator(CELL_SELECTOR).first().click();
     await page.locator(SETTINGS_BUTTON_SELECTOR).click();
+    // Full screen is one of Blok's own rows, under More options (selection lab RULES M7).
+    await page.locator('[data-blok-item-name="more-options"]').click();
     await page.locator('[data-blok-item-name="table-open-fullscreen"]').click();
 
     await expect(page.getByRole('dialog', { name: 'Table' })).toBeVisible();

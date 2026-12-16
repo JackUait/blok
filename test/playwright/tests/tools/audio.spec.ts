@@ -495,6 +495,8 @@ test('user can remove a cover and the ink drop returns', async ({ page }) => {
   const settingsBtn = page.locator(SETTINGS_BUTTON_SELECTOR);
   await expect(settingsBtn).toBeVisible();
   await settingsBtn.click();
+  // Blok's own audio rows sit under More options (selection lab RULES M7).
+  await page.locator('[data-blok-item-name="more-options"]').click();
 
   // Click the "Remove cover" settings item.
   const removeItem = page.locator('[data-blok-item-name="audio-cover-remove"]');
@@ -516,6 +518,7 @@ test('the Compact setting hides the ridgeline and brings it back', async ({ page
   const openSettings = async (): Promise<void> => {
     await audioBlock.hover();
     await page.locator(SETTINGS_BUTTON_SELECTOR).click();
+    await page.locator('[data-blok-item-name="more-options"]').click();
     await expect(compactItem).toBeVisible();
   };
 
@@ -560,6 +563,7 @@ test('the compact player is one row: cover, play, title, then a wire that seeks'
   await expect(part('audio-waveform-canvas')).toBeVisible();
   await audioBlock.hover();
   await page.locator(SETTINGS_BUTTON_SELECTOR).click();
+  await page.locator('[data-blok-item-name="more-options"]').click();
   await compactItem.click();
 
   await expect(part('audio-wire')).toBeVisible();

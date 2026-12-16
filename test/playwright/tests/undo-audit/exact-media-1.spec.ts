@@ -153,6 +153,8 @@ const mountMedia = async (page: Page, blocks: Block[], mode: Mode = 'none'): Pro
 const openDarkroom = async (page: Page, image: Locator): Promise<Locator> => {
   await image.hover();
   await image.locator('[data-action="more"]').click();
+  // Edit is one of Blok's own rows, under More options (selection lab RULES M7).
+  await page.locator('[data-blok-item-name="more-options"]').click();
   await page.locator('[data-blok-item-name="image-crop"]').click();
   const dialog = page.getByRole('dialog', { name: 'Crop image' });
 

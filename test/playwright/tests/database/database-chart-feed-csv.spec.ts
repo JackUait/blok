@@ -419,9 +419,10 @@ test.describe('feed view', () => {
           .map((el) => el.getAttribute('data-blok-item-name') ?? '|'));
 
       // Round 65 §1: Edit icon comes before Lock database, Open in new tab after Open as page.
-      expect(layout.slice(0, 10)).toEqual([
-        'database-edit-icon', 'database-lock', 'database-rename', 'database-merge-csv', '|',
-        'database-open-as-page', 'database-open-in-new-tab', '|', 'copy-link', 'duplicate',
+      // Rename and Merge with CSV fold under More options, as in Notion (selection lab RULES M7).
+      expect(layout.slice(0, 9)).toEqual([
+        'block-menu-title', 'database-edit-icon', 'database-lock', 'more-options', '|',
+        'database-open-as-page', 'database-open-in-new-tab', '|', 'copy-link',
       ]);
     });
 
@@ -453,7 +454,8 @@ test.describe('feed view', () => {
 
     test('Rename closes the menu with the caret in the title', async ({ page }) => {
       await openMenu(page);
-      await row(page, 'database-rename').click();
+      await row(page, 'more-options').click();
+      await page.getByTestId('block-tunes-popover').locator('[data-blok-item-name="database-rename"]').click();
 
       await expect(menu(page)).toBeHidden();
       await expect(page.locator('[data-blok-database-title]').first()).toBeFocused();

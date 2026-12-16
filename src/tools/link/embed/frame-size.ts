@@ -48,3 +48,11 @@ export function embedMinWidthPx(service: string, type: EmbedServiceType | undefi
 
   return EMBED_MIN_WIDTH_PX;
 }
+
+/** Notion's custom (generic) embed stops at 100px tall; Drive, and every other kind here, at 96. */
+const GENERIC_MIN_HEIGHT_PX = 100;
+
+/** The smallest height a bottom-handle drag may give this embed. */
+export function embedMinHeightPx(service: string): number {
+  return service === '' ? GENERIC_MIN_HEIGHT_PX : MIN_HEIGHT_PX;
+}

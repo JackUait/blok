@@ -1764,6 +1764,26 @@ describe('Embed tool — link-card fallback and origin allowlist', () => {
     expect(editable.querySelector('[data-role="embed-link-card-actions"]')).not.toBeNull();
   });
 
+  it('stops a generic embed at Notion\'s 100px height floor', () => {
+    const tool = new Embed(
+      createOptions(genericData(), { allowedEmbedOrigins: ['dashboard.example.com'] })
+    );
+    const root = tool.render();
+    const handle = root.querySelector<HTMLElement>('[data-role="resize-handle"][data-edge="bottom"]');
+
+    if (!handle) {
+      throw new Error('bottom handle missing');
+    }
+
+    handle.setPointerCapture = (): void => undefined;
+    handle.releasePointerCapture = (): void => undefined;
+    handle.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientY: 1000, bubbles: true }));
+    handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientY: 0, bubbles: true }));
+    handle.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientY: 0, bubbles: true }));
+
+    expect(tool.save().height).toBe(100);
+  });
+
   it('frames a generic embed whose origin is allowlisted', () => {
     const tool = new Embed(
       createOptions(genericData(), { allowedEmbedOrigins: ['dashboard.example.com'] })

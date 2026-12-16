@@ -52,7 +52,7 @@ import { createEmbedWindow } from './empty-window';
 import { canFrameGeneric, genericEmbedPolicy, type GenericEmbedPolicy } from '../generic-embed-policy';
 import { embedCheckRefuses, type CheckEmbed } from '../check-embed';
 import { renderEmbedPreview } from './preview';
-import { DEFAULT_HEIGHT, DEFAULT_WIDTH, clampRatioHeight, embedFrameSize, embedMinWidthPx } from './frame-size';
+import { DEFAULT_HEIGHT, DEFAULT_WIDTH, clampRatioHeight, embedFrameSize, embedMinHeightPx, embedMinWidthPx } from './frame-size';
 import { overrideStatic } from '../../../components/utils/override-static';
 import type { LazySheet } from '../../../components/utils/lazy-styles';
 import { hugPlate } from '../../../components/utils/plate-hug';
@@ -1221,6 +1221,7 @@ export class Embed implements BlockTool {
     const detach = attachHeightResizeHandle({
       handle,
       figure,
+      minHeightPx: embedMinHeightPx(this.data.service),
       onStart: () => this.api.toolbar.close(),
       startHeight: () =>
         aspect?.getBoundingClientRect().height || this.data.height || DEFAULT_HEIGHT,

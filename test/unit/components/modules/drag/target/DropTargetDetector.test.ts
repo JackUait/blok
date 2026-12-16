@@ -1319,6 +1319,17 @@ describe('DropTargetDetector', () => {
         expect(det.determineDropTarget(next.holder, 300, 35, dragged)).toBeNull();
       });
 
+      it('a dragged list row is its 30px row, not its holder: the row above still takes the pointer where they overlap', () => {
+        const { dragged, next, det } = rows();
+
+        // A list row's box stops 5px inside its holder by a list sibling.
+        next.holder.style.setProperty('--_blok-plate-pull-top', '5px');
+        det.setSourceBlocks([next]);
+
+        expect(det.determineDropTarget(dragged.holder, 300, 33, next)).not.toBeNull();
+        expect(det.determineDropTarget(dragged.holder, 300, 36, next)).toBeNull();
+      });
+
       it('skips the slot right after the dragged block: the next block\'s top part takes its own bottom line', () => {
         const { dragged, next, det } = rows();
 
@@ -1394,7 +1405,7 @@ describe('DropTargetDetector', () => {
 
         det.setSourceBlocks([outsider]);
         vi.spyOn(above.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 720, 100));
-        vi.spyOn(tableBlock.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 100, 720, 160));
+        vi.spyOn(tableBlock.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 100, 720, 190));
         [130, 165, 200].forEach((top) => {
           const row = document.createElement('div');
 
@@ -1419,9 +1430,11 @@ describe('DropTargetDetector', () => {
       it('shows the side bar beside the table on every row, never a line', () => {
         const { tableBlock, outsider, det, gap } = table();
 
-        for (const y of [132, 160, 198, 232]) {
+        // Rows 130..235; the holder ends at 290, its bottom line takes the last 25px.
+        for (const y of [132, 160, 198, 232, 250, 264]) {
           expect(det.determineDropTarget(gap, 60, y, outsider)).toMatchObject({ block: tableBlock, edge: 'left' });
         }
+        expect(det.determineDropTarget(gap, 60, 280, outsider)?.edge).toBe('bottom');
         expect(det.determineDropTarget(gap, 200, 160, outsider)).toMatchObject({ block: tableBlock, edge: 'right' });
       });
     });
@@ -1458,13 +1471,14 @@ describe('DropTargetDetector', () => {
       it('a callout\'s first child is its fixed title line: nothing drops above it inside the callout', () => {
         const { box: callout, one, outsider, det } = box('callout', true);
 
-        // The title's top half, and the first-child slot from the callout's own top padding.
-        for (const [element, y] of [[one.holder, 45], [callout.holder, 30]] as const) {
-          const result = det.determineDropTarget(element, 300, y, outsider);
+        // The title's top half takes the slot after the title.
+        const result = det.determineDropTarget(one.holder, 300, 45, outsider);
 
-          expect(result?.block).toBe(one);
-          expect(result?.edge).toBe('bottom');
-        }
+        expect(result?.block).toBe(one);
+        expect(result?.edge).toBe('bottom');
+
+        // The card's own top padding, above the title text, is the slot above the callout.
+        expect(det.determineDropTarget(callout.holder, 300, 30, outsider)).toMatchObject({ block: callout, edge: 'top' });
       });
 
       it('the top part of the block after a container is the container\'s own bottom slot, as Notion\'s', () => {

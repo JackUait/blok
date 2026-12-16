@@ -187,7 +187,8 @@ describe('DragPreview — recorded mutants', () => {
         makeMultiBlock({ holderHeight: 40, contentWidth: 100, contentHeight: 30 }),
       ]);
 
-      expect(preview.style.width).toBe('100px');
+      // Notion's block box: the content plus 6px on each side.
+      expect(preview.style.width).toBe('112px');
       expect(preview.style.height).toBe('30px');
     });
 
@@ -209,7 +210,7 @@ describe('DragPreview — recorded mutants', () => {
       const second = preview.children[1];
 
       expect(first.style.position).toBe('absolute');
-      expect(first.style.left).toBe('0px');
+      expect(first.style.left).toBe('6px');
       expect(first.style.top).toBe('0px');
       expect(first.style.zIndex).toBe('2');
 
@@ -218,7 +219,7 @@ describe('DragPreview — recorded mutants', () => {
       }
 
       expect(second.style.top).toBe('40px');
-      expect(preview.style.width).toBe('100px');
+      expect(preview.style.width).toBe('112px');
       expect(preview.style.height).toBe('60px');
     });
 
@@ -230,7 +231,7 @@ describe('DragPreview — recorded mutants', () => {
 
       expect(preview.children).toHaveLength(1);
       expect(firstChildOf(preview).style.top).toBe('0px');
-      expect(preview.style.width).toBe('60px');
+      expect(preview.style.width).toBe('72px');
       expect(preview.style.height).toBe('20px');
     });
 
@@ -271,7 +272,7 @@ describe('DragPreview — recorded mutants', () => {
         throw new Error('expected a preview element');
       }
 
-      expect(element.style.left).toBe('140px');
+      expect(element.style.left).toBe('134px');
       expect(element.style.top).toBe('193px');
     });
   });

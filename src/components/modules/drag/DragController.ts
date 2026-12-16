@@ -133,10 +133,27 @@ export class DragController extends Module {
   public async prepare(): Promise<void> {
     // Initialization happens lazily; only the touch long-press needs a listener up front.
     document.addEventListener('touchstart', this.onTouchStart, { passive: true });
-    document.addEventListener('touchmove', this.onTouchMove, { passive: false });
-    document.addEventListener('touchend', this.onTouchEnd);
-    document.addEventListener('touchcancel', this.onTouchCancel);
   }
+
+  /**
+   * The rest of a press's listeners, only while a press is held: a non-passive
+   * touchmove on the document would make every scroll wait for script.
+   * Notion cancels a pending touch drag when a scroller moves.
+   */
+  private listenToTouchPress(on: boolean): void {
+    const method = on ? 'addEventListener' : 'removeEventListener';
+
+    document[method]('touchmove', this.onTouchMove, { passive: false });
+    document[method]('touchend', this.onTouchEnd);
+    document[method]('touchcancel', this.onTouchCancel);
+    document[method]('scroll', this.onTouchScroll, { capture: true, passive: true });
+  }
+
+  private readonly onTouchScroll = (): void => {
+    if (this.touchPress !== null && !this.touchPress.armed) {
+      this.cancelTouchPress();
+    }
+  };
 
   /** A touch held on a block: the long press arms a drag once it fires. */
   private touchPress: { timer: ReturnType<typeof setTimeout> | null; x: number; y: number; armed: boolean } | null = null;
@@ -169,6 +186,7 @@ export class DragController extends Module {
       this.preview.getElement()?.style.setProperty('opacity', String(TOUCH_GHOST_OPACITY));
     }, TOUCH_LONG_PRESS_MS);
     this.touchPress = press;
+    this.listenToTouchPress(true);
   };
 
   private readonly onTouchMove = (e: TouchEvent): void => {
@@ -203,11 +221,7 @@ export class DragController extends Module {
 
     const point = e.changedTouches[0] as Touch | undefined;
 
-    this.touchPress = null;
-
-    if (press.timer !== null) {
-      clearTimeout(press.timer);
-    }
+    this.cancelTouchPress();
 
     if (press.armed && point !== undefined) {
       this.boundHandlers?.onMouseUp(new MouseEvent('mouseup', { clientX: point.clientX, clientY: point.clientY }));
@@ -225,10 +239,15 @@ export class DragController extends Module {
   };
 
   private cancelTouchPress(): void {
-    if (this.touchPress?.timer != null) {
+    if (this.touchPress === null) {
+      return;
+    }
+
+    if (this.touchPress.timer !== null) {
       clearTimeout(this.touchPress.timer);
     }
     this.touchPress = null;
+    this.listenToTouchPress(false);
   }
 
   private lazyInit(): void {
@@ -2636,9 +2655,6 @@ export class DragController extends Module {
     finishColumnDropAnimations();
     this.cancelTouchPress();
     document.removeEventListener('touchstart', this.onTouchStart);
-    document.removeEventListener('touchmove', this.onTouchMove);
-    document.removeEventListener('touchend', this.onTouchEnd);
-    document.removeEventListener('touchcancel', this.onTouchCancel);
     this.stopDropFocusWatch();
     this.cleanup();
   }

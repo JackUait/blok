@@ -1021,6 +1021,36 @@ describe("DragManager - Component Integration", () => {
       dragManager.destroy();
     });
 
+    it("listens to touchmove only while a press is held, so page scrolling never waits for it", () => {
+      const add = vi.spyOn(document, "addEventListener");
+      const remove = vi.spyOn(document, "removeEventListener");
+      const { dragManager, blocks, wrapper } = createDragManager();
+
+      document.body.appendChild(wrapper);
+      blocks.forEach((block) => wrapper.appendChild(block.holder));
+
+      const touchmoves = (spy: typeof add): number => spy.mock.calls.filter(([type]) => type === "touchmove").length;
+
+      expect(touchmoves(add)).toBe(0);
+
+      const press = blocks[0].holder.querySelector("[data-blok-element-content]") as HTMLElement;
+      const start = new Event("touchstart", { bubbles: true });
+
+      Object.defineProperty(start, "touches", { value: [{ clientX: 50, clientY: 20, identifier: 1, target: press }] });
+      press.dispatchEvent(start);
+
+      expect(touchmoves(add)).toBe(1);
+
+      const end = new Event("touchend", { bubbles: true });
+
+      Object.defineProperty(end, "touches", { value: [] });
+      Object.defineProperty(end, "changedTouches", { value: [{ clientX: 50, clientY: 20, identifier: 1, target: press }] });
+      press.dispatchEvent(end);
+
+      expect(touchmoves(remove)).toBe(1);
+      dragManager.destroy();
+    });
+
     it("lets a touch that moves before the long press scroll, with no drag", () => {
       const { dragManager, blocks, wrapper } = createDragManager();
 

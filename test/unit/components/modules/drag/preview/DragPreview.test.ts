@@ -213,7 +213,7 @@ describe('DragPreview', () => {
 
       const preview = dragPreview.createMulti([block1, block2]);
 
-      expect(preview.style.width).toBe('100px');
+      expect(preview.style.width).toBe('112px');
       expect(preview.style.height).toBe('110px'); // 50 + 60 (second block's top offset)
       expect(dragPreview.exists()).toBe(true);
     });
@@ -368,8 +368,11 @@ describe('DragPreview', () => {
 
       const preview = dragPreview.getElement();
 
-      expect(preview?.style.left).toBe('70px');
+      // The ghost is Notion's block box: 6px past the content on each side.
+      expect(preview?.style.left).toBe('64px');
       expect(preview?.style.top).toBe('188px');
+      expect(preview?.style.paddingLeft).toBe('6px');
+      expect(preview?.style.paddingRight).toBe('6px');
     });
 
     it('puts the ghost at the pointer when no grab offset is set', () => {
@@ -379,7 +382,7 @@ describe('DragPreview', () => {
 
       const preview = dragPreview.getElement();
 
-      expect(preview?.style.left).toBe('100px');
+      expect(preview?.style.left).toBe('94px');
       expect(preview?.style.top).toBe('200px');
     });
 
@@ -500,7 +503,7 @@ describe('DragPreview', () => {
 
       // Update position
       dragPreview.updatePosition(50, 100);
-      expect(preview.style.left).toBe('50px');
+      expect(preview.style.left).toBe('44px');
       expect(preview.style.top).toBe('100px');
 
       // Show

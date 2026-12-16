@@ -526,7 +526,10 @@ export class DropTargetDetector {
     // Notion: a block up to 50px tall flips 60% down; a taller one keeps its
     // bottom line for the last 25px only.
     const split = ownHeight > DRAG_CONFIG.tallBlock ? ownBottom - DRAG_CONFIG.tallBlockEdgeBand : holderRect.top + ownHeight * 0.6;
-    const isTopHalf = clientY < split && !this.isFramedTitle(targetBlock);
+    // A callout's card pads its title: Notion keeps the slot above the callout
+    // down to the title's text.
+    const isFramedTop = firstChild !== null && clientY < ownBottom && findOwn(blockHolder, `[${DATA_ATTR.frameSpans}]`) !== null;
+    const isTopHalf = (clientY < split || isFramedTop) && !this.isFramedTitle(targetBlock);
 
     // Below the whole block (past its holder) of a container that would take a
     // bottom drop as its first child: after it, as its sibling.
@@ -611,8 +614,26 @@ export class DropTargetDetector {
     return this.sourceBlocks.some((block) => {
       const rect = block.holder.getBoundingClientRect();
 
-      return rect.height > 0 && clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY < rect.bottom;
+      if (rect.height === 0 || clientX < rect.left || clientX > rect.right) {
+        return false;
+      }
+
+      const { top, bottom } = this.blockBoxY(block.holder, rect);
+
+      return clientY >= top && clientY < bottom;
     });
+  }
+
+  /**
+   * A block box's top and bottom: the holder less the selection plate's pulls.
+   * By a list sibling it stops at the seam, so overlapping list rows do not
+   * share it (main.css "Block selection").
+   */
+  private blockBoxY(holder: HTMLElement, holderRect: DOMRect): { top: number; bottom: number } {
+    const style = getComputedStyle(holder);
+    const pull = (name: string): number => parseFloat(style.getPropertyValue(name)) || 0;
+
+    return { top: holderRect.top + pull('--_blok-plate-pull-top'), bottom: holderRect.bottom - pull('--_blok-plate-pull-bottom') };
   }
 
   /**
@@ -632,10 +653,7 @@ export class DropTargetDetector {
 
   /** Whether the pointer is in a closed toggle's onto band (see determineDropTarget). */
   private inOntoBand(holder: HTMLElement, holderRect: DOMRect, clientY: number): boolean {
-    const style = getComputedStyle(holder);
-    const pull = (name: string): number => parseFloat(style.getPropertyValue(name)) || 0;
-    const top = holderRect.top + pull('--_blok-plate-pull-top');
-    const bottom = holderRect.bottom - pull('--_blok-plate-pull-bottom');
+    const { top, bottom } = this.blockBoxY(holder, holderRect);
 
     return clientY > top + DRAG_CONFIG.ontoTopBand && clientY < bottom - DRAG_CONFIG.ontoBottomBand;
   }
@@ -987,13 +1005,16 @@ export class DropTargetDetector {
   }
 
   /**
-   * A table's side bar from anywhere on its grid: left of the grid's middle on
-   * the left, else on the right. Null off the grid, or when side drops cannot show.
+   * A table's side bar from anywhere on its grid, and below it down to its
+   * bottom band: left of the grid's middle on the left, else on the right.
+   * Null off the grid, or when side drops cannot show.
    */
   private tableGridTarget(tableBlock: Block, clientX: number, clientY: number): DropTarget | null {
     const grid = tableGridRect(tableBlock.holder);
+    // Below the grid the bar holds down to the table's bottom band, as on any tall block.
+    const barBottom = grid === null ? 0 : Math.max(grid.bottom, tableBlock.holder.getBoundingClientRect().bottom - DRAG_CONFIG.tallBlockEdgeBand);
 
-    if (grid === null || clientY < grid.top || clientY > grid.bottom || clientX < grid.left || clientX > grid.right) {
+    if (grid === null || clientY < grid.top || clientY >= barBottom || clientX < grid.left || clientX > grid.right) {
       return null;
     }
 

@@ -5,7 +5,7 @@
 import type { Block } from '../../../block';
 import { Dom as $ } from '../../../dom';
 import { twMerge } from '../../../utils/tw';
-import { PREVIEW_STYLES } from '../utils/drag.constants';
+import { DRAG_CONFIG, PREVIEW_STYLES } from '../utils/drag.constants';
 
 /** The selection plate and flash draw from these marks (main.css); a copy keeps them, so the ghost would show a plate. */
 const PLATE_MARKS = ['data-blok-plate', 'data-blok-plate-cover', 'data-blok-flash'];
@@ -79,6 +79,7 @@ export class DragPreview {
     }
 
     preview.appendChild(clone);
+    this.padToBlockBox(preview);
 
     // Show a subtle badge when dragging a block that has hidden children
     const childCount = block?.contentIds?.length ?? 0;
@@ -163,7 +164,7 @@ export class DragPreview {
       // Position with cumulative offset
       clone.style.position = 'absolute';
       clone.style.top = `${positions[index]}px`;
-      clone.style.left = '0';
+      clone.style.left = `${DRAG_CONFIG.blockBoxOutset}px`;
       clone.style.zIndex = `${blocks.length - index}`;
 
       preview.appendChild(clone);
@@ -171,8 +172,9 @@ export class DragPreview {
 
     // Set explicit dimensions on the preview container
     // This is necessary because absolutely positioned children don't contribute to parent size
-    preview.style.width = `${maxWidth}px`;
+    preview.style.width = `${maxWidth > 0 ? maxWidth + 2 * DRAG_CONFIG.blockBoxOutset : 0}px`;
     preview.style.height = `${totalHeight}px`;
+
 
     this.element = preview;
 
@@ -189,8 +191,15 @@ export class DragPreview {
       return;
     }
 
-    this.element.style.left = `${clientX - this.grabX}px`;
+    // The grab was measured from the content; the ghost starts at the block box.
+    this.element.style.left = `${clientX - this.grabX - DRAG_CONFIG.blockBoxOutset}px`;
     this.element.style.top = `${clientY - this.grabY}px`;
+  }
+
+  /** Notion's ghost is the block box: the content plus 6px on each side. */
+  private padToBlockBox(preview: HTMLElement): void {
+    preview.style.paddingLeft = `${DRAG_CONFIG.blockBoxOutset}px`;
+    preview.style.paddingRight = `${DRAG_CONFIG.blockBoxOutset}px`;
   }
 
   /**

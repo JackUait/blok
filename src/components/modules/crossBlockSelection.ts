@@ -672,12 +672,15 @@ export class CrossBlockSelection extends Module {
    * A plain click sets the anchors, and a later menu selection leaves them.
    * Growing a range from them would select blocks the user never picked, and
    * the next Backspace would delete them. So the selection becomes the anchor.
+   * With no anchor (⋮⋮ selected the block, Escape cleared the anchors) the
+   * selection is the anchor too: the press has already moved currentBlock to
+   * the clicked block (touch.ts), so falling back to it selects only that block.
    */
   private anchorOnSelection(): void {
     const selected = this.Blok.BlockSelection.selectedBlocks;
 
-    const stale = this.firstSelectedBlock !== null && !this.firstSelectedBlock.selected
-      && (this.lastSelectedBlock === null || !this.lastSelectedBlock.selected);
+    const stale = this.firstSelectedBlock === null || (!this.firstSelectedBlock.selected
+      && (this.lastSelectedBlock === null || !this.lastSelectedBlock.selected));
 
     if (selected.length > 0 && stale) {
       this.firstSelectedBlock = selected[0];

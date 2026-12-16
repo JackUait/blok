@@ -559,6 +559,25 @@ describe('CrossBlockSelection', () => {
       expect(blocks.map((block) => block.selected)).toEqual([false, false, true, true]);
     });
 
+    it('grows from a block the ⋮⋮ menu selected when no click set an anchor', () => {
+      // ⋮⋮ selected blocks[0] and Escape cleared the anchors; the press moved
+      // the current block to the clicked one before this handler runs.
+      const blokState = accessPrivate<CrossBlockSelection['Blok']>(crossBlockSelection, 'Blok');
+
+      (blokState.BlockManager as unknown as { currentBlock: Block }).currentBlock = blocks[2];
+      blocks[0].selected = true;
+      const event = {
+        button: _.mouseButtons.LEFT,
+        shiftKey: true,
+        target: blocks[2].holder,
+        preventDefault: vi.fn(),
+      } as unknown as MouseEvent;
+
+      enableCrossBlockSelection.call(crossBlockSelection, event);
+
+      expect(blocks.map((block) => block.selected)).toEqual([true, true, true, false]);
+    });
+
     it('selects the inclusive range upward when the anchor is below the clicked block', () => {
       const blokState = accessPrivate<CrossBlockSelection['Blok']>(crossBlockSelection, 'Blok');
 

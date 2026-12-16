@@ -849,7 +849,7 @@ describe('CrossBlockSelection — mutation coverage', () => {
       mouseDownOn(p[2], { shiftKey: true });
       mouseOverOn(p[2], p[2]);
 
-      expect(selectedIds()).toEqual(['p2']);
+      expect(selectedIds()).toEqual(['p0', 'p1', 'p2']);
     });
 
     it('toggles a single block in and out on Cmd+Shift+Click', () => {
@@ -1921,12 +1921,12 @@ describe('CrossBlockSelection — mutation coverage', () => {
       blockManagerState.currentBlock = p[2];
 
       mouseDownOn(p[2], { shiftKey: true });
-      expect(selectedIds()).toEqual(['p2']);
+      expect(selectedIds()).toEqual(['p0', 'p1', 'p2']);
 
       siblingRangeOverride = [];
       mouseOverOn(p[3], p[2]);
 
-      expect(selectedIds()).toEqual(['p2']);
+      expect(selectedIds()).toEqual(['p0', 'p1', 'p2']);
     });
   });
 

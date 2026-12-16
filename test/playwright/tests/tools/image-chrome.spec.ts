@@ -365,7 +365,7 @@ test('a dark picture gets graphite chrome and light handles, before any hover', 
     return [after.backgroundColor, after.borderTopColor];
   });
 
-  expect(pill).toEqual(['rgba(15, 15, 15, 0.6)', 'rgba(255, 255, 255, 0.9)']);
+  expect(pill).toEqual(['rgba(15, 15, 15, 0.6)', 'rgb(240, 239, 237)']);
 });
 
 test('a bright picture gets paper chrome', async ({ page }) => {

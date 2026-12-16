@@ -1151,6 +1151,31 @@ describe('CrossBlockSelection — mutation coverage', () => {
       expect(selectionRange).not.toBeNull();
     });
 
+    it('starts a new text selection at the press point when the press lands on a selection (Notion)', () => {
+      const standing = document.createRange();
+
+      standing.setStart(textNodeOf(p[1]), 1);
+      standing.setEnd(textNodeOf(p[1]), 3);
+      selectionRange = standing;
+      selectionAnchors.anchorNode = textNodeOf(p[1]);
+      selectionAnchors.anchorOffset = 1;
+      // The words' inline toolbar is open; a new drag closes it, as Notion's does.
+      uiState.someToolbarOpened = true;
+      inlineToolbarClose.mockImplementation(() => {
+        uiState.someToolbarOpened = false;
+      });
+
+      atPoint(10, 10, p[1], 2);
+      mouseDownOn(p[1], { clientX: 10,
+        clientY: 10 });
+      atPoint(20, 50, p[2], 2);
+      mouseMove(20, 50, p[2]);
+
+      expect(selectedIds()).toEqual([]);
+      expect(selectionRange?.startContainer).toBe(textNodeOf(p[1]));
+      expect(selectionRange?.startOffset).toBe(2);
+    });
+
     it('stands down when the tool took the drag (a table cell range)', () => {
       caretPoints.clear();
       atPoint(10, 10, cellABlocks[1], 1);

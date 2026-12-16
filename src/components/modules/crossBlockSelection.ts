@@ -80,6 +80,9 @@ export class CrossBlockSelection extends Module {
   /** See toolOwnsGesture. Reset on each press. */
   private gestureTakenByTool = false;
 
+  /** The press landed on text that was already selected. Reset on each press. */
+  private pressedOnRange = false;
+
   /**
    * Whether the current drag gesture has selected a multi-line child-block
    * range inside a nested-blocks container (several "lines" in one table
@@ -322,6 +325,16 @@ export class CrossBlockSelection extends Module {
     this.lastSelectedBlock = block;
     this.dragPressBlock = block;
     this.gestureTakenByTool = false;
+    this.pressedOnRange = this.rangeStandsIn(block);
+
+    /**
+     * A press on selected text keeps that selection until the button comes up
+     * (the engine waits for a possible text drag). As in Notion, a drag from it
+     * starts a new selection at the press point, so its toolbar goes now.
+     */
+    if (this.pressedOnRange) {
+      this.Blok.InlineToolbar.close();
+    }
     this.nestedRangeDragActive = false;
     this.textDragActive = false;
     this.textDragAnchor = null;
@@ -1320,12 +1333,21 @@ export class CrossBlockSelection extends Module {
    * A press on a control (a tab, a button) leaves the old caret where it was,
    * so a caret outside the pressed block is stale and is not the anchor.
    */
+  /** Whether a non-collapsed selection stands in this block's text. */
+  private rangeStandsIn(block: Block): boolean {
+    const selection = SelectionUtils.get();
+    const host = selection === null || selection.isCollapsed ? null : getEditingHost(selection.anchorNode);
+
+    return host !== null && this.Blok.BlockManager.getBlockByChildNode(host) === block;
+  }
+
   private resolveTextDragAnchor(): { node: Node; offset: number } | null {
     if (this.textDragAnchor !== null) {
       return this.textDragAnchor;
     }
 
-    const selection = SelectionUtils.get();
+    // A selection the press landed on is the old one, not this drag's start.
+    const selection = this.pressedOnRange ? null : SelectionUtils.get();
     const anchorNode = selection?.anchorNode ?? null;
     const anchorHost = getEditingHost(anchorNode);
 

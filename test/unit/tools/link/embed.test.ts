@@ -1213,6 +1213,33 @@ describe('Embed vertical resize (Google document embeds)', () => {
     expect(tool.save().height).toBe(680);
   });
 
+  it('hides the handles during a side drag but keeps them during a corner drag, as Notion', () => {
+    const tool = new Embed(createOptions(googleData()));
+    const root = tool.render();
+    const figure = root.querySelector<HTMLElement>('[data-role="embed-figure"]');
+    const side = root.querySelector<HTMLElement>('[data-role="resize-handle"][data-edge="right"]');
+    const corner = root.querySelector<HTMLElement>('[data-role="resize-handle"][data-edge="corner"]');
+
+    if (!figure || !side || !corner) {
+      throw new Error('figure or handles missing');
+    }
+
+    for (const handle of [side, corner]) {
+      handle.setPointerCapture = (): void => undefined;
+      handle.releasePointerCapture = (): void => undefined;
+    }
+
+    side.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 500, bubbles: true }));
+    side.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 400, bubbles: true }));
+    expect(figure.hasAttribute('data-resize-fade')).toBe(true);
+    side.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 400, bubbles: true }));
+
+    corner.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 2, clientX: 500, clientY: 500, bubbles: true }));
+    corner.dispatchEvent(new PointerEvent('pointermove', { pointerId: 2, clientX: 400, clientY: 450, bubbles: true }));
+    expect(figure.hasAttribute('data-resize-fade')).toBe(false);
+    corner.dispatchEvent(new PointerEvent('pointerup', { pointerId: 2, clientX: 400, clientY: 450, bubbles: true }));
+  });
+
   it('clamps a vertical drag at the floor and flags resize-blocked while pinned', () => {
     const tool = new Embed(createOptions(googleData()));
     const root = tool.render();

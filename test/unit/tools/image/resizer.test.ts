@@ -710,7 +710,7 @@ describe('resizing mark', () => {
 
     expect(figure.hasAttribute('data-resizing')).toBe(false);
 
-    handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 80, clientY: 50, bubbles: true }));
+    handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 80, bubbles: true }));
 
     expect(figure.hasAttribute('data-resizing')).toBe(true);
 
@@ -720,12 +720,35 @@ describe('resizing mark', () => {
     detach();
   });
 
-  // Notion's pills show on hover only, so they fade once the drag leaves the shrinking frame.
-  it('marks the figure away while the pointer is off its box, and clears it on release', () => {
+  // Notion hides the handles while a side drag of a video or an embed moves.
+  it('fades the handles while a fadeHandles drag moves, and clears it on release', () => {
     const { figure, handle } = setup();
+    const detach = attachResizeHandle({
+      handle,
+      figure,
+      container: figure.parentElement ?? figure,
+      edge: 'right',
+      fadeHandles: true,
+      onPreview: () => undefined,
+      onCommit: () => undefined,
+    });
 
-    Object.defineProperty(figure, 'getBoundingClientRect', { value: () => new DOMRect(0, 0, 100, 100) });
+    handle.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 100, bubbles: true }));
 
+    expect(figure.hasAttribute('data-resize-fade')).toBe(false);
+
+    handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 80, bubbles: true }));
+
+    expect(figure.hasAttribute('data-resize-fade')).toBe(true);
+
+    handle.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 80, bubbles: true }));
+
+    expect(figure.hasAttribute('data-resize-fade')).toBe(false);
+    detach();
+  });
+
+  it('keeps the handles on a drag that does not ask to fade them (a corner)', () => {
+    const { figure, handle } = setup();
     const detach = attachResizeHandle({
       handle,
       figure,
@@ -735,19 +758,12 @@ describe('resizing mark', () => {
       onCommit: () => undefined,
     });
 
-    handle.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 100, clientY: 50, bubbles: true }));
-    handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 200, clientY: 50, bubbles: true }));
+    handle.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 100, bubbles: true }));
+    handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 80, bubbles: true }));
 
-    expect(figure.hasAttribute('data-resize-away')).toBe(true);
+    expect(figure.hasAttribute('data-resize-fade')).toBe(false);
 
-    handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 90, clientY: 50, bubbles: true }));
-
-    expect(figure.hasAttribute('data-resize-away')).toBe(false);
-
-    handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 200, clientY: 50, bubbles: true }));
-    handle.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 200, bubbles: true }));
-
-    expect(figure.hasAttribute('data-resize-away')).toBe(false);
+    handle.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 80, bubbles: true }));
     detach();
   });
 

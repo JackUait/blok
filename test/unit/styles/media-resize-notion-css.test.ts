@@ -27,9 +27,9 @@ const video = read('src/styles/video.css');
 const cue = read('src/styles/resize-cue.css');
 
 describe('media resize, as Notion', () => {
-  it('fades the embed and video handles once a drag leaves the frame', () => {
-    expect(valueOf(embed, '[data-blok-tool="embed"] [data-role="embed-figure"][data-resize-away] [data-role="resize-handle"]', 'opacity')).toBe('0');
-    expect(valueOf(video, '[data-blok-tool="video"] .blok-video-inner[data-resize-away] [data-role="resize-handle"]', 'opacity')).toBe('0');
+  it('hides the embed and video handles during a side drag', () => {
+    expect(valueOf(embed, '[data-blok-tool="embed"] [data-role="embed-figure"][data-resize-fade] [data-role="resize-handle"]', 'opacity')).toBe('0');
+    expect(valueOf(video, '[data-blok-tool="video"] .blok-video-inner[data-resize-fade] [data-role="resize-handle"]', 'opacity')).toBe('0');
   });
 
   it('hides the embed toolbar while the frame is resized', () => {
@@ -41,5 +41,13 @@ describe('media resize, as Notion', () => {
 
     expect(valueOf(cue, `${corner}::before`, 'background')).toBe('color-mix(in srgb, var(--blok-icon-on-accent) 50%, transparent)');
     expect(valueOf(cue, `${corner}::after`, 'background')).toBe('hsl(from var(--blok-embed-block-resizer-inner-bg) h s l / calc(alpha + 0.05))');
+  });
+});
+
+describe('column gutter line, as Notion', () => {
+  const columns = read('src/styles/columns.css');
+
+  it('runs the full column list, through its 12px padding', () => {
+    expect(valueOf(columns, '[data-blok-column-resizer]::before', 'inset-block')).toBe('calc(-1 * var(--blok-gap-columns-padding))');
   });
 });

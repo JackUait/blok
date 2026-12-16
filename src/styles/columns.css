@@ -65,11 +65,11 @@
   touch-action: none;
 }
 
-/* Notion's line: 4px, the list's full height, 21px into the gutter, gray even while dragged. */
+/* Notion's line: 4px, the list's full height (its 12px padding too), 21px into the gutter, gray even while dragged. */
 [data-blok-column-resizer]::before {
   content: '';
   position: absolute;
-  inset-block: 0;
+  inset-block: calc(-1 * var(--blok-gap-columns-padding));
   inset-inline-start: 21px;
   width: 4px;
   background-color: var(--blok-gray-line-overlay);

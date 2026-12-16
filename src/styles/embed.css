@@ -40,8 +40,8 @@
 [data-blok-tool="embed"][data-settings-open="true"] [data-role="resize-handle"] {
   opacity: 1;
 }
-/* Notion shows the handles on hover only: a drag that leaves the frame fades them. */
-[data-blok-tool="embed"] [data-role="embed-figure"][data-resize-away] [data-role="resize-handle"] {
+/* Notion hides the handles while a side handle is dragged (a corner or bottom drag keeps them). */
+[data-blok-tool="embed"] [data-role="embed-figure"][data-resize-fade] [data-role="resize-handle"] {
   opacity: 0;
 }
 /* As in Notion, the pointer on the page inside lets go of the handles. */

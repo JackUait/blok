@@ -1187,6 +1187,8 @@ export class Embed implements BlockTool {
       minWidthPx: embedMinWidthPx(this.data.service, registryEntry(this.data.service)?.type),
       // Notion: an embed follows the pointer and snaps once it is let go.
       snap: 'release',
+      // A side drag hides the handles; a corner drag keeps them.
+      fadeHandles: handle.getAttribute('data-edge') !== 'corner',
       // Notion hides the + and drag handle while an embed is resized.
       onStart: () => this.api.toolbar.close(),
       onPreview: (percent) => {

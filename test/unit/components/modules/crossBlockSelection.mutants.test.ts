@@ -1150,6 +1150,28 @@ describe('CrossBlockSelection — mutation coverage', () => {
       expect(selectedIds()).toEqual([]);
       expect(selectionRange).not.toBeNull();
     });
+
+    it('stands down when the tool took the drag (a table cell range)', () => {
+      caretPoints.clear();
+      atPoint(10, 10, cellABlocks[1], 1);
+      mouseDownOn(cellABlocks[1], { clientX: 10,
+        clientY: 10 });
+      cellABlocks[1].holder.setAttribute(DATA_ATTR.gestureOwner, '');
+      atPoint(20, 50, p[0], 2);
+
+      mouseMove(20, 50, p[0]);
+
+      expect(selectedIds()).toEqual([]);
+      expect(selectionRange).toBeNull();
+      expect(highlights.has(HIGHLIGHT_NAME)).toBe(false);
+
+      // The tool lets go on its own pointerup, before this mouseup arrives.
+      cellABlocks[1].holder.removeAttribute(DATA_ATTR.gestureOwner);
+      mouseUp();
+
+      expect(selectedIds()).toEqual([]);
+      expect(selectionRange).toBeNull();
+    });
   });
   describe('an engine that reports no selection object', () => {
     beforeEach(async () => {

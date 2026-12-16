@@ -533,6 +533,10 @@ export const DATA_ATTR: {
    *  `detail.rect` is null once the band grows past the block again.
    *  Public authoring hook. */
   readonly selectionOwner: 'data-blok-selection-owner';
+  /** On a tool's subtree while it runs a pointer drag of its own that began
+   *  inside it (a table cell range). Blok's cross-block text and block
+   *  selection stand down for the rest of that drag. */
+  readonly gestureOwner: 'data-blok-gesture-owner';
   /** On a tool's own element while it holds a selection of its own with no
    *  caret (a table cell range). The value is that selection as JSON; undo
    *  and redo hand it back to the tool's `restoreHistorySelection`. */

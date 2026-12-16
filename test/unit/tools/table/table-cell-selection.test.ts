@@ -286,6 +286,41 @@ describe('TableCellSelection', () => {
     });
   });
 
+  describe('a range drag owns the gesture', () => {
+    const pressAndCross = (): void => {
+      const rows = grid.querySelectorAll(`[${ROW_ATTR}]`);
+      const startCell = rows[0].querySelectorAll(`[${CELL_ATTR}]`)[0] as HTMLElement;
+      const endCell = rows[1].querySelectorAll(`[${CELL_ATTR}]`)[1] as HTMLElement;
+
+      elementFromPointTarget = endCell;
+      startCell.dispatchEvent(new PointerEvent('pointerdown', { clientX: 5, clientY: 5, bubbles: true, button: 0 }));
+      document.dispatchEvent(new PointerEvent('pointermove', { clientX: 120, clientY: 50, bubbles: true }));
+    };
+
+    it('marks the grid as the gesture owner once the drag spans cells, until release', () => {
+      pressAndCross();
+
+      // Blok's cross-block selection reads this and paints no text past the table.
+      expect(grid.hasAttribute('data-blok-gesture-owner')).toBe(true);
+
+      document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+
+      expect(grid.hasAttribute('data-blok-gesture-owner')).toBe(false);
+    });
+
+    it('leaves the gesture to text selection while the press stays in one cell', () => {
+      const startCell = grid.querySelectorAll(`[${ROW_ATTR}]`)[0].querySelectorAll(`[${CELL_ATTR}]`)[0] as HTMLElement;
+
+      elementFromPointTarget = startCell;
+      startCell.dispatchEvent(new PointerEvent('pointerdown', { clientX: 5, clientY: 5, bubbles: true, button: 0 }));
+      document.dispatchEvent(new PointerEvent('pointermove', { clientX: 10, clientY: 6, bubbles: true }));
+
+      expect(grid.hasAttribute('data-blok-gesture-owner')).toBe(false);
+
+      document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+    });
+  });
+
   describe('overlay creation', () => {
     it('creates an overlay div when selection is made', () => {
       simulateDrag(grid, 0, 0, 1, 1);

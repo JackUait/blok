@@ -534,7 +534,7 @@ export class TableCellSelection {
     // Ensure Yjs sync suppression and userSelect are cleaned up if destroyed mid-drag.
     if (this.anchorCell) {
       this.onPointerDragActiveChange?.(false);
-      this.grid.style.userSelect = '';
+      this.setRangeDrag(false);
     }
     this.grid.removeEventListener('pointerdown', this.boundPointerDown);
     this.grid.removeEventListener('dragstart', this.boundPreventDragStart);
@@ -767,7 +767,7 @@ export class TableCellSelection {
 
       // Prevent native text selection from extending across cell boundaries.
       // We restore userSelect in handlePointerUp.
-      this.grid.style.userSelect = 'none';
+      this.setRangeDrag(true);
 
       // Clear any native text selection that may have formed within the anchor cell.
       window.getSelection()?.removeAllRanges();
@@ -778,6 +778,16 @@ export class TableCellSelection {
       this.extentCell = cell;
       this.paintSelection();
     }
+  }
+
+  /**
+   * A drag that spans cells is a range, not text: no native selection inside the
+   * grid, and Blok's cross-block selection stands down even once the pointer
+   * leaves the table. Notion paints no text highlight there.
+   */
+  private setRangeDrag(on: boolean): void {
+    this.grid.style.userSelect = on ? 'none' : '';
+    this.grid.toggleAttribute(DATA_ATTR.gestureOwner, on);
   }
 
   private handleCancelRectangle(_e: MouseEvent): void {
@@ -813,7 +823,7 @@ export class TableCellSelection {
 
     if (this.isSelecting) {
       // Restore userSelect that was set in handlePointerMove when crossing cells.
-      this.grid.style.userSelect = '';
+      this.setRangeDrag(false);
       this.hasSelection = true;
 
       if (this.lastPaintedRange) {
@@ -871,7 +881,7 @@ export class TableCellSelection {
     this.isSelecting = false;
     this.anchorCell = null;
     this.extentCell = null;
-    this.grid.style.userSelect = '';
+    this.setRangeDrag(false);
     // With no anchor and no drag, this only removes listeners and ends the drag flag.
     this.handlePointerUp();
 
@@ -1711,7 +1721,7 @@ export class TableCellSelection {
     this.anchorCell = { row: isTop ? range.maxRow : range.minRow, col: isStart ? range.maxCol : range.minCol };
     this.extentCell = { row: isTop ? range.minRow : range.maxRow, col: isStart ? range.minCol : range.maxCol };
     this.isSelecting = true;
-    this.grid.style.userSelect = 'none';
+    this.setRangeDrag(true);
     this.dragAxis = inlineAxis(getElementDirection(this.grid));
     this.onPointerDragActiveChange?.(true);
 

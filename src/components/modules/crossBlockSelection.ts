@@ -77,6 +77,9 @@ export class CrossBlockSelection extends Module {
    */
   private dragPressBlock: Block | null = null;
 
+  /** See toolOwnsGesture. Reset on each press. */
+  private gestureTakenByTool = false;
+
   /**
    * Whether the current drag gesture has selected a multi-line child-block
    * range inside a nested-blocks container (several "lines" in one table
@@ -318,6 +321,7 @@ export class CrossBlockSelection extends Module {
     this.firstSelectedBlock = block;
     this.lastSelectedBlock = block;
     this.dragPressBlock = block;
+    this.gestureTakenByTool = false;
     this.nestedRangeDragActive = false;
     this.textDragActive = false;
     this.textDragAnchor = null;
@@ -1076,7 +1080,8 @@ export class CrossBlockSelection extends Module {
       this.textDragOrigin === null ||
       DragManager.isDragging ||
       RectangleSelection.isRectActivated() ||
-      UI.someToolbarOpened
+      UI.someToolbarOpened ||
+      this.toolOwnsGesture
     ) {
       return;
     }
@@ -1529,6 +1534,18 @@ export class CrossBlockSelection extends Module {
   }
 
   /**
+   * The tool the press landed in took this drag (`data-blok-gesture-owner`).
+   * Latched: the tool lets go on its own pointerup, before our mouseup.
+   */
+  private get toolOwnsGesture(): boolean {
+    const holder = this.dragPressBlock?.holder;
+
+    this.gestureTakenByTool ||= holder !== undefined && holder.closest(`[${DATA_ATTR.gestureOwner}]`) !== null;
+
+    return this.gestureTakenByTool;
+  }
+
+  /**
    * Mouse over event handler
    * Gets target and related blocks and change selected state for blocks in between
    * @param {Event} event - mouse over event
@@ -1554,7 +1571,7 @@ export class CrossBlockSelection extends Module {
     /**
      * Skip cross-block selection when a drag operation is in progress
      */
-    if (DragManager.isDragging) {
+    if (DragManager.isDragging || this.toolOwnsGesture) {
       return;
     }
 

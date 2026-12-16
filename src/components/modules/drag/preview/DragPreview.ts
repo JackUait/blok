@@ -79,7 +79,9 @@ export class DragPreview {
     }
 
     preview.appendChild(clone);
-    this.padToBlockBox(preview);
+    // Notion's ghost is the block box: the content plus 6px on each side.
+    preview.style.paddingLeft = `${DRAG_CONFIG.blockBoxOutset}px`;
+    preview.style.paddingRight = `${DRAG_CONFIG.blockBoxOutset}px`;
 
     // Show a subtle badge when dragging a block that has hidden children
     const childCount = block?.contentIds?.length ?? 0;
@@ -194,12 +196,6 @@ export class DragPreview {
     // The grab was measured from the content; the ghost starts at the block box.
     this.element.style.left = `${clientX - this.grabX - DRAG_CONFIG.blockBoxOutset}px`;
     this.element.style.top = `${clientY - this.grabY}px`;
-  }
-
-  /** Notion's ghost is the block box: the content plus 6px on each side. */
-  private padToBlockBox(preview: HTMLElement): void {
-    preview.style.paddingLeft = `${DRAG_CONFIG.blockBoxOutset}px`;
-    preview.style.paddingRight = `${DRAG_CONFIG.blockBoxOutset}px`;
   }
 
   /**

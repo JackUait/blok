@@ -449,7 +449,7 @@ describe('DropTargetDetector — drop target resolution', () => {
 
     // The guard exists for selections of MORE than one block; a one-block
     // selection is already handled by the identity check above it.
-    detector.setSourceBlocks([mid]);
+    detector.setSourceBlocks([tail]);
 
     const result = detector.determineDropTarget(mid.holder, 370, 300, src);
 

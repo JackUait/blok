@@ -911,6 +911,34 @@ describe("DragManager - Component Integration", () => {
       expect(document.documentElement.style.cursor).toBe("");
     });
 
+    it("draws an empty quote's first-child line across its children slot, as Notion's nested line", () => {
+      const { dragManager, blocks, wrapper } = createDragManager();
+      const quote = blocks[2];
+
+      (quote as unknown as { name: string }).name = "quote";
+      const slot = document.createElement("div");
+
+      slot.setAttribute("data-blok-nested-blocks", "");
+      slot.getBoundingClientRect = vi.fn(() => new DOMRect(25, 140, 60, 0));
+      quote.holder.querySelector("[data-blok-element-content]")!.appendChild(slot);
+      document.body.appendChild(wrapper);
+      blocks.forEach((block) => wrapper.appendChild(block.holder));
+      (quote.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 100, 100, 40));
+
+      const dragHandle = document.createElement("div");
+
+      dragManager.setupDragHandle(dragHandle, blocks[0]);
+      dragHandle.dispatchEvent(createMouseEvent("mousedown", { clientX: 100, clientY: 300 }));
+      document.dispatchEvent(createMouseEvent("mousemove", { clientX: 110, clientY: 300 }));
+      vi.mocked(document.elementFromPoint).mockReturnValue(quote.holder);
+      document.dispatchEvent(createMouseEvent("mousemove", { clientX: 50, clientY: 135 }));
+
+      expect(quote.holder.getAttribute("data-drop-indicator")).toBe("bottom");
+      expect(quote.holder.style.getPropertyValue("--drop-indicator-side-left")).toBe("25px");
+
+      document.dispatchEvent(createMouseEvent("mouseup"));
+    });
+
     it("tints the list item a drop nests under, as Notion does", () => {
       const item = createBlockStub({ id: "item", name: "list", listDepth: 0, contentIds: ["child"] });
       const child = createBlockStub({ id: "child", name: "list", listDepth: 1, parentId: "item" });
@@ -967,6 +995,9 @@ describe("DragManager - Component Integration", () => {
       // (index 0) — the slot block-2 already occupies.
       const sourceBlock = blocks[1];
       const targetBlock = blocks[0];
+
+      // The dragged row sits below the target: the pointer is on the target, not on it.
+      (sourceBlock.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 50, 100, 50));
       const dragHandle = document.createElement("div");
 
       dragManager.setupDragHandle(dragHandle, sourceBlock);

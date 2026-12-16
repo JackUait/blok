@@ -185,6 +185,21 @@ describe('DragPreview', () => {
       }
     };
 
+    it('keeps the rows where they sit on the page, list rows that overlap included', () => {
+      const block1 = createMockBlock('block-1', 100, 50, false);
+      const block2 = createMockBlock('block-2', 100, 50, false);
+
+      // List rows: 40px holders that overlap by 10, so the text rows are 30 apart.
+      mockBlockRects(block1, new DOMRect(0, 0, 100, 40), new DOMRect(0, 1, 100, 38));
+      mockBlockRects(block2, new DOMRect(0, 30, 100, 40), new DOMRect(0, 31, 100, 38));
+
+      const preview = dragPreview.createMulti([block1, block2]);
+      const clones = Array.from(preview.children) as HTMLElement[];
+
+      expect(clones[1].style.top).toBe('30px');
+      expect(preview.style.height).toBe('68px');
+    });
+
     it('should create stacked preview for multiple blocks', () => {
       const block1 = createMockBlock('block-1', 100, 50, false);
       const block2 = createMockBlock('block-2', 100, 50, false);

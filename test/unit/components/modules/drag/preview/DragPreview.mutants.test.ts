@@ -191,10 +191,18 @@ describe('DragPreview — recorded mutants', () => {
       expect(preview.style.height).toBe('30px');
     });
 
-    it('stacks later blocks by the holder heights above them', () => {
+    it('stacks later blocks at their own place on the page, below the first', () => {
+      const lower = makeMultiBlock({ holderHeight: 50, contentWidth: 60, contentHeight: 20 });
+      const lowerContent = lower.holder.querySelector('[data-blok-element-content]');
+
+      if (!(lowerContent instanceof HTMLElement)) {
+        throw new Error('expected a content element');
+      }
+      vi.spyOn(lowerContent, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 40, 60, 20));
+
       const preview = dragPreview.createMulti([
         makeMultiBlock({ holderHeight: 40, contentWidth: 100, contentHeight: 30 }),
-        makeMultiBlock({ holderHeight: 50, contentWidth: 60, contentHeight: 20 }),
+        lower,
       ]);
 
       const first = firstChildOf(preview);

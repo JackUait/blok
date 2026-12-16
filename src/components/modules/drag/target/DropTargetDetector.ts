@@ -391,7 +391,7 @@ export class DropTargetDetector {
 
     const resolved = this.findDropTargetBlock(elementUnderCursor, clientX, clientY);
 
-    if (!resolved.holder || !resolved.block || resolved.block === sourceBlock) {
+    if (!resolved.holder || !resolved.block || resolved.block === sourceBlock || this.isOnDraggedBlock(clientX, clientY)) {
       return null;
     }
 
@@ -566,11 +566,26 @@ export class DropTargetDetector {
       return this.resolveToggleNesting({ block: previousBlock, edge: 'bottom', depth: targetDepth, parentId: null }, elementUnderCursor);
     }
 
-    // First block top half, or any block bottom half
-    const edge: 'top' | 'bottom' = isTopHalf ? 'top' : 'bottom';
+    // First block top half, or any block bottom half. Right after the dragged
+    // blocks the slot changes nothing: Notion offers the block's own bottom instead.
+    const afterDragged = targetIndex > 0 && previousBlock !== null && previousBlock !== undefined
+      && this.sourceBlocks.includes(previousBlock) && !takesDropAsFirstChild(targetBlock);
+    const edge: 'top' | 'bottom' = isTopHalf && !afterDragged ? 'top' : 'bottom';
     const targetDepth = this.calculateTargetDepth(targetBlock, edge, sourceBlock, clientX);
 
     return this.resolveToggleNesting({ block: targetBlock, edge, depth: targetDepth, parentId: null }, elementUnderCursor);
+  }
+
+  /**
+   * Whether the pointer is on a dragged block's holder. Notion offers no slot
+   * there, also where a neighbour's holder overlaps it (list rows do).
+   */
+  private isOnDraggedBlock(clientX: number, clientY: number): boolean {
+    return this.sourceBlocks.some((block) => {
+      const rect = block.holder.getBoundingClientRect();
+
+      return rect.height > 0 && clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY < rect.bottom;
+    });
   }
 
   /**

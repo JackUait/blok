@@ -664,6 +664,9 @@ export class DragController extends Module {
     const slotLevel = this.slotLevel(dropTarget.block, dropTarget.depth, dropTarget.parentId, dropsInto);
 
     if (verticalEdge !== null) {
+      if (dropTarget.parentId === dropTarget.block.id && !dropsInto) {
+        this.applyChildSlotLine(dropTarget.block);
+      }
       this.applyNestedLineEnd(dropTarget.block, slotLevel);
     } else {
       this.applyColumnGapBar(dropTarget.block, dropTarget.edge);
@@ -782,6 +785,26 @@ export class DragController extends Module {
     const overhang = parseFloat(getComputedStyle(block.holder).getPropertyValue('--blok-dnd-drop-indicator-overhang')) || 0;
 
     block.holder.style.setProperty(name, `${current + overhang}px`);
+  }
+
+  /**
+   * A first-child slot drawn on a container with no child to draw it on (an
+   * empty quote): Notion's line is the child's, so it spans the children slot.
+   */
+  private applyChildSlotLine(block: Block): void {
+    const slot = findOwn(block.holder, `[${DATA_ATTR.nestedBlocks}]`);
+    const slotRect = slot instanceof HTMLElement ? slot.getBoundingClientRect() : null;
+
+    if (slotRect === null || slotRect.width === 0) {
+      return;
+    }
+
+    const holderRect = block.holder.getBoundingClientRect();
+    const overhang = parseFloat(getComputedStyle(block.holder).getPropertyValue('--blok-dnd-drop-indicator-overhang')) || 0;
+
+    block.holder.style.setProperty('--drop-indicator-side-left', `${slotRect.left - holderRect.left + overhang}px`);
+    block.holder.style.setProperty('--drop-indicator-side-right', `${holderRect.right - slotRect.right + overhang}px`);
+    block.holder.style.setProperty('--drop-indicator-depth', '0');
   }
 
   /** Which inline sides of a block in a column face another column. */

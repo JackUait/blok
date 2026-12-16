@@ -1292,6 +1292,40 @@ describe('DropTargetDetector', () => {
       box.holder.remove();
     });
 
+    describe('around the dragged blocks (Notion offers no slot on or right after them)', () => {
+      /** Rows 0..40 (dragged), 30..70 (overlapping by 10, as list rows do), 70..110. */
+      const rows = (): { dragged: Block; next: Block; last: Block; det: DropTargetDetector } => {
+        const dragged = createToggleTestBlock({ id: 'dragged' });
+        const next = createToggleTestBlock({ id: 'next' });
+        const last = createToggleTestBlock({ id: 'last' });
+        const det = new DropTargetDetector(createToggleUIAdapter(), createToggleBlockManager([dragged, next, last]));
+
+        det.setSourceBlocks([dragged]);
+        vi.spyOn(dragged.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 600, 40));
+        vi.spyOn(next.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 30, 600, 40));
+        vi.spyOn(last.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 70, 600, 40));
+        document.body.append(dragged.holder, next.holder, last.holder);
+
+        return { dragged, next, last, det };
+      };
+
+      afterEach(() => {
+        document.body.innerHTML = '';
+      });
+
+      it('shows nothing while the pointer is on a dragged block, even where the next row overlaps it', () => {
+        const { dragged, next, det } = rows();
+
+        expect(det.determineDropTarget(next.holder, 300, 35, dragged)).toBeNull();
+      });
+
+      it('skips the slot right after the dragged block: the next block\'s top part takes its own bottom line', () => {
+        const { dragged, next, det } = rows();
+
+        expect(det.determineDropTarget(next.holder, 300, 45, dragged)).toMatchObject({ block: next, edge: 'bottom' });
+      });
+    });
+
     describe('over a tall block (Notion: no line there, so the side zone shows on the block)', () => {
       /** A paragraph 0..100, then an image-like block 100..586 with no editable text. */
       const tall = (): { image: Block; outsider: Block; det: DropTargetDetector } => {

@@ -111,44 +111,28 @@ export class DragPreview {
     preview.setAttribute('aria-hidden', 'true');
     preview.setAttribute('inert', '');
 
-    // Get block holder dimensions to capture actual spacing
+    // Each row keeps its place on the page, measured from the first row's top:
+    // list rows overlap their holders, so summed holder heights spread them out.
     const blockInfo = blocks.map((block) => {
-      const holderRect = block.holder.getBoundingClientRect();
       const contentElement = block.holder.querySelector('[data-blok-element-content]');
 
       if (!contentElement) {
-        return { width: 0, height: 0, element: null, holderHeight: 0 };
+        return { width: 0, top: 0, bottom: 0, element: null };
       }
 
       const contentRect = contentElement.getBoundingClientRect();
 
-      return {
-        width: contentRect.width,
-        height: contentRect.height,
-        element: contentElement,
-        holderHeight: holderRect.height, // Includes margins/padding
-      };
+      return { width: contentRect.width, top: contentRect.top, bottom: contentRect.bottom, element: contentElement };
     });
 
-    // Calculate cumulative top positions using actual block holder heights
-    const positions = blockInfo.reduce<number[]>((acc, _, index) => {
-      if (index === 0) {
-        acc.push(0);
-      } else {
-        const previousTop = acc[index - 1];
-        const previousHolderHeight = blockInfo[index - 1].holderHeight;
-
-        acc.push(previousTop + previousHolderHeight);
-      }
-
-      return acc;
-    }, []);
+    const measured = blockInfo.filter(info => info.element !== null);
+    const firstTop = measured.length > 0 ? measured[0].top : 0;
+    const positions = blockInfo.map(info => info.top - firstTop);
 
     // Calculate total dimensions
     const maxWidth = Math.max(...blockInfo.map(info => info.width), 0);
-    const lastIndex = blockInfo.length - 1;
-    const totalHeight = lastIndex >= 0
-      ? positions[lastIndex] + blockInfo[lastIndex].height
+    const totalHeight = measured.length > 0
+      ? Math.max(...measured.map(info => info.bottom)) - firstTop
       : 0;
 
     // Create stacked blocks

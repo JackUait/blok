@@ -46,32 +46,6 @@ export class CrossBlockSelection extends Module {
   private lastSelectedBlock: Block | null = null;
 
   /**
-   * Ids of the blocks that were already selected when a Shift+pointer gesture
-   * began. A Shift+DRAG must EXTEND this base set (Notion-additive), not replace
-   * it, so we snapshot it on mousedown and re-apply it on every drag move.
-   */
-  private shiftDragBaseSelected: Set<string> | null = null;
-
-  /**
-   * The block the Shift+pointer gesture started on — the pivot the drag range
-   * extends from.
-   */
-  private shiftDragClickedBlock: Block | null = null;
-
-  /**
-   * Whether the current Shift+pointer gesture became a drag (a mouseover reached
-   * a different block before mouseup). A pure Shift+CLICK leaves this false and
-   * the synchronous range-select from mousedown stands.
-   */
-  private shiftDragActive = false;
-
-  /**
-   * Last viewport point of a held Shift+drag, so a scroll under a still pointer
-   * can recompute the range. Null until the drag moves.
-   */
-  private shiftDragPointer: { x: number; y: number } | null = null;
-
-  /**
    * The block a plain drag was pressed on. When it has no text the drag has no
    * text anchor and is block-level from the start.
    */
@@ -403,170 +377,6 @@ export class CrossBlockSelection extends Module {
 
     return true;
   }
-
-  /**
-   * Start watching a Shift+pointer gesture for a drag after the synchronous
-   * range-click has been applied. Snapshots the base selection and the clicked
-   * pivot block so a subsequent drag can extend the selection additively.
-   * @param baseSelected - ids of blocks selected before this gesture began
-   */
-  private beginShiftDragWatch(baseSelected: Set<string>): void {
-    this.shiftDragBaseSelected = baseSelected;
-    // selectShiftClickRange (via handleShiftClick) sets lastSelectedBlock to the clicked block.
-    this.shiftDragClickedBlock = this.lastSelectedBlock;
-    this.shiftDragActive = false;
-    this.shiftDragPointer = null;
-
-    this.listeners.on(document, 'mouseover', this.onShiftDragOver);
-    this.listeners.on(document, 'mousemove', this.onShiftDragMove);
-    this.listeners.on(document, 'mouseup', this.onShiftDragUp);
-    this.listeners.on(document, 'scroll', this.onShiftDragScroll, DRAG_SCROLL_OPTIONS);
-  }
-
-  /**
-   * Mouse over handler for a Shift+DRAG.
-   * @param event - mouseover event
-   */
-  private onShiftDragOver = (event: Event): void => {
-    const mouseEvent = event as MouseEvent;
-
-    if ((mouseEvent.buttons & 1) === 0) {
-      this.endShiftDragReleasedOutside(mouseEvent);
-
-      return;
-    }
-
-    this.updateShiftDrag(mouseEvent.clientY, mouseEvent.target);
-  };
-
-  /**
-   * Mouse move handler for a Shift+DRAG. Keeps the pointer for a later scroll.
-   * @param event - mousemove event
-   */
-  private onShiftDragMove = (event: Event): void => {
-    const mouseEvent = event as MouseEvent;
-
-    if ((mouseEvent.buttons & 1) === 0) {
-      this.endShiftDragReleasedOutside(mouseEvent);
-
-      return;
-    }
-
-    this.shiftDragPointer = { x: mouseEvent.clientX,
-      y: mouseEvent.clientY };
-    this.updateShiftDrag(mouseEvent.clientY, mouseEvent.target);
-  };
-
-  /**
-   * The button came up outside the window, so no mouseup reached us. The
-   * pointer is dropped first: the mouseup handler would otherwise read this
-   * event's position as the release point and extend the range to it.
-   * @param event - the first move/over seen with no button held
-   */
-  private endShiftDragReleasedOutside(event: MouseEvent): void {
-    this.shiftDragPointer = null;
-    this.onShiftDragUp(event);
-  }
-
-  /**
-   * Content scrolled under a held Shift+drag. No mouse event fires for that, so
-   * the range is recomputed from the last pointer position.
-   */
-  private onShiftDragScroll = (): void => {
-    const pointer = this.shiftDragPointer;
-
-    if (pointer !== null) {
-      this.updateShiftDrag(pointer.y, document.elementFromPoint(pointer.x, pointer.y));
-    }
-  };
-
-  /**
-   * Re-select the union of the pre-gesture base selection and the inclusive
-   * range from the clicked pivot to the pointed block, so dragging EXTENDS the
-   * existing selection rather than replacing it. A pointer over no block (a
-   * gutter, below the last block) points at the nearest row by height.
-   * @param y - pointer viewport y
-   * @param under - the element under the pointer
-   */
-  private updateShiftDrag(y: number, under: EventTarget | null): void {
-    const { BlockManager, BlockSelection, DragManager } = this.Blok;
-    const pivot = this.shiftDragClickedBlock;
-
-    if (!pivot || !this.shiftDragBaseSelected || DragManager.isDragging) {
-      return;
-    }
-
-    const rawHover = (under instanceof Node ? BlockManager.getBlockByChildNode(under) : undefined) ??
-      this.nearestRowBlock(y, pivot);
-
-    if (!rawHover) {
-      return;
-    }
-
-    const hoverBlock = BlockManager.resolveToSelectableBlock(rawHover);
-
-    /** This runs on every move; the range is already there. */
-    if (hoverBlock === pivot || (this.shiftDragActive && hoverBlock === this.lastSelectedBlock)) {
-      return;
-    }
-
-    const draggedRange = BlockManager.getSelectionSiblingRange(pivot, hoverBlock);
-
-    if (draggedRange.length === 0) {
-      return;
-    }
-
-    const draggedIds = new Set(draggedRange.map((block) => block.id));
-
-    this.shiftDragActive = true;
-    SelectionUtils.get()?.removeAllRanges();
-
-    BlockManager.blocks.forEach((block, index) => {
-      const inBaseSelection = this.shiftDragBaseSelected?.has(block.id) ?? false;
-
-      BlockManager.blocks[index].selected = draggedIds.has(block.id) || inBaseSelection;
-    });
-
-    BlockSelection.clearCache();
-
-    this.firstSelectedBlock = pivot;
-    this.lastSelectedBlock = hoverBlock;
-
-    this.Blok.Toolbar.close();
-  }
-
-  /**
-   * Mouse up handler ending a Shift+pointer gesture. Tears down the drag-watch
-   * listeners and, when the gesture was a drag, re-opens the multi-block toolbar.
-   * @param event - mouseup event
-   */
-  private onShiftDragUp = (event: Event): void => {
-    const mouseEvent = event as MouseEvent;
-
-    /** A scroll right before release may not have reached us yet. */
-    if (this.shiftDragPointer !== null) {
-      this.updateShiftDrag(mouseEvent.clientY, mouseEvent.target);
-    }
-
-    this.listeners.off(document, 'mouseover', this.onShiftDragOver);
-    this.listeners.off(document, 'mousemove', this.onShiftDragMove);
-    this.listeners.off(document, 'mouseup', this.onShiftDragUp);
-    this.listeners.off(document, 'scroll', this.onShiftDragScroll, DRAG_SCROLL_OPTIONS);
-
-    const wasDrag = this.shiftDragActive;
-
-    this.shiftDragBaseSelected = null;
-    this.shiftDragClickedBlock = null;
-    this.shiftDragActive = false;
-    this.shiftDragPointer = null;
-
-    if (wasDrag && this.Blok.BlockSelection.anyBlockSelected) {
-      this.Blok.UI.disableHoverForCooldown();
-      this.Blok.UI.resetBlockHoverState();
-      this.Blok.Toolbar.moveAndOpenForMultipleBlocks();
-      this.announceSelectionCount();
-    }
-  };
 
   /**
    * Handle a Cmd/Ctrl+Shift+Click or Alt+Shift+Click: TOGGLE the clicked block
@@ -917,26 +727,21 @@ export class CrossBlockSelection extends Module {
      * clicked block — Notion parity. Handled before the native-selection clear so
      * the new range overrides any leftover text selection.
      *
-     * A Shift+mousedown is ambiguous: it may be a Shift+CLICK (range-select,
-     * handled synchronously here) or the start of a Shift+DRAG (which must EXTEND
-     * the existing selection additively). We resolve the range-click immediately
-     * so pure clicks keep working, but also snapshot the pre-gesture selection and
-     * start watching for a drag; if the pointer then reaches another block, the
-     * drag re-applies `base ∪ dragged-range` instead of the replaced range.
+     * The range is selected at once, so a plain Shift+click works. If the button
+     * then moves, the press drags the selected blocks, as Notion's does.
      */
     if (
       event.shiftKey &&
       !toolPicksItems &&
       event.button === mouseButtons.LEFT &&
-      UI.nodes.redactor.contains(event.target as Node)
+      UI.nodes.redactor.contains(event.target as Node) &&
+      this.handleShiftClick(event)
     ) {
-      const baseSelected = new Set(this.Blok.BlockSelection.selectedBlocks.map((block) => block.id));
-
-      if (this.handleShiftClick(event)) {
-        this.beginShiftDragWatch(baseSelected);
-
-        return;
+      if (this.lastSelectedBlock !== null) {
+        this.Blok.DragManager.trackSelectionDrag(event, this.lastSelectedBlock);
       }
+
+      return;
     }
 
     /**

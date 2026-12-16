@@ -178,6 +178,7 @@ describe('CrossBlockSelection', () => {
       },
       DragManager: {
         isDragging: false,
+        trackSelectionDrag: vi.fn(),
       },
       RectangleSelection: {
         isRectActivated: vi.fn().mockReturnValue(false),

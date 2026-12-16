@@ -117,6 +117,7 @@ describe('CrossBlockSelection — mutation coverage', () => {
   let toolbarClose: ReturnType<typeof vi.fn>;
   let toolbarOpenMultiple: ReturnType<typeof vi.fn>;
   let inlineToolbarClose: ReturnType<typeof vi.fn>;
+  let trackSelectionDrag: ReturnType<typeof vi.fn>;
   let clearCache: ReturnType<typeof vi.fn>;
   let clearSelection: ReturnType<typeof vi.fn>;
   let setToBlock: ReturnType<typeof vi.fn>;
@@ -228,6 +229,7 @@ describe('CrossBlockSelection — mutation coverage', () => {
     toolbarClose = vi.fn();
     toolbarOpenMultiple = vi.fn();
     inlineToolbarClose = vi.fn();
+    trackSelectionDrag = vi.fn();
     clearCache = vi.fn();
     clearSelection = vi.fn();
     setToBlock = vi.fn();
@@ -374,6 +376,7 @@ describe('CrossBlockSelection — mutation coverage', () => {
         get isDragging() {
           return dragState.isDragging;
         },
+        trackSelectionDrag,
       },
       RectangleSelection: { isRectActivated },
       I18n: { t: i18nT },
@@ -820,34 +823,17 @@ describe('CrossBlockSelection — mutation coverage', () => {
       expect(announce).not.toHaveBeenCalled();
     });
 
-    it('extends the existing selection additively on a Shift+DRAG', () => {
+    it('hands a Shift+press to the block drag, so moving drags the selection (Notion)', () => {
       p[0].selected = true;
       blockManagerState.currentBlock = p[2];
 
-      mouseDownOn(p[2], { shiftKey: true });
+      const press = mouseDownOn(p[2], { shiftKey: true });
+
+      expect(selectedIds()).toEqual(['p0', 'p1', 'p2']);
+      expect(trackSelectionDrag).toHaveBeenCalledWith(press, p[2]);
+
+      // The range does not grow under the held button any more.
       mouseOverOn(p[3], p[2]);
-
-      expect(selectedIds()).toEqual(['p0', 'p2', 'p3']);
-    });
-
-    it('opens the multi-block toolbar when the Shift gesture was a drag', () => {
-      p[0].selected = true;
-      blockManagerState.currentBlock = p[2];
-
-      mouseDownOn(p[2], { shiftKey: true });
-      mouseOverOn(p[3], p[2]);
-      toolbarOpenMultiple.mockClear();
-      mouseUp();
-
-      expect(toolbarOpenMultiple).toHaveBeenCalled();
-    });
-
-    it('leaves the selection untouched when the Shift drag hovers the pivot itself', () => {
-      p[0].selected = true;
-      blockManagerState.currentBlock = p[2];
-
-      mouseDownOn(p[2], { shiftKey: true });
-      mouseOverOn(p[2], p[2]);
 
       expect(selectedIds()).toEqual(['p0', 'p1', 'p2']);
     });
@@ -1219,7 +1205,8 @@ describe('CrossBlockSelection — mutation coverage', () => {
         mouseOverOn(cellABlocks[2], cellABlocks[1]);
       }).not.toThrow();
 
-      expect(selectedIds()).toEqual(['p0', 'p2', 'p3', 'c1', 'c2']);
+      // The Shift+press range p1..p3 stands: a move after it is the block drag's.
+      expect(selectedIds()).toEqual(['p0', 'p1', 'p2', 'p3', 'c1', 'c2']);
     });
 
     it('still steps the keyboard selection with no selection object to drop', () => {
@@ -1449,40 +1436,9 @@ describe('CrossBlockSelection — mutation coverage', () => {
     });
   });
 
-  describe('Shift+DRAG side effects', () => {
+  describe('Shift+CLICK side effects', () => {
     beforeEach(async () => {
       await module.prepare();
-    });
-
-    it('invalidates the selection cache and closes the toolbar as the range extends', () => {
-      blockManagerState.currentBlock = p[2];
-      p[0].selected = true;
-
-      mouseDownOn(p[2], { shiftKey: true });
-      clearCache.mockClear();
-      toolbarClose.mockClear();
-
-      mouseOverOn(p[3], p[2]);
-
-      expect(clearCache).toHaveBeenCalled();
-      expect(toolbarClose).toHaveBeenCalled();
-    });
-
-    it('reopens the multi-block toolbar and announces when the drag ends', () => {
-      blockManagerState.currentBlock = p[2];
-      mouseDownOn(p[2], { shiftKey: true });
-      mouseOverOn(p[3], p[2]);
-      disableHoverForCooldown.mockClear();
-      resetBlockHoverState.mockClear();
-      toolbarOpenMultiple.mockClear();
-      vi.mocked(announce).mockClear();
-
-      mouseUp();
-
-      expect(disableHoverForCooldown).toHaveBeenCalled();
-      expect(resetBlockHoverState).toHaveBeenCalled();
-      expect(toolbarOpenMultiple).toHaveBeenCalled();
-      expect(announce).toHaveBeenCalledWith('a11y.blocksSelected', { politeness: 'polite' });
     });
 
     it('does not reopen the toolbar when a Shift+CLICK never became a drag', () => {
@@ -1497,40 +1453,6 @@ describe('CrossBlockSelection — mutation coverage', () => {
       expect(disableHoverForCooldown).not.toHaveBeenCalled();
       expect(toolbarOpenMultiple).not.toHaveBeenCalled();
       expect(announce).not.toHaveBeenCalled();
-    });
-
-    it('stands down while a block drag is in progress', () => {
-      blockManagerState.currentBlock = p[2];
-      mouseDownOn(p[2], { shiftKey: true });
-      dragState.isDragging = true;
-
-      mouseOverOn(p[3], p[2]);
-
-      expect(selectedIds()).toEqual(['p2']);
-    });
-
-    it('ends the drag when the button was released outside the window', () => {
-      blockManagerState.currentBlock = p[2];
-      mouseDownOn(p[2], { shiftKey: true });
-      mouseOverOn(p[3], p[2]);
-      toolbarOpenMultiple.mockClear();
-
-      mouseOverOn(p[0], p[3], 0);
-      mouseOverOn(p[0], p[3]);
-
-      expect(selectedIds()).toEqual(['p2', 'p3']);
-      expect(toolbarOpenMultiple).toHaveBeenCalledTimes(1);
-    });
-
-    it('ends the drag on a buttonless move after a release outside the window', () => {
-      blockManagerState.currentBlock = p[2];
-      mouseDownOn(p[2], { shiftKey: true });
-      mouseMove(5, 5, p[3]);
-
-      mouseMove(5, 5, p[0], 0);
-      mouseOverOn(p[0], p[3]);
-
-      expect(selectedIds()).toEqual(['p2', 'p3']);
     });
   });
 
@@ -1941,18 +1863,6 @@ describe('CrossBlockSelection — mutation coverage', () => {
       await module.prepare();
     });
 
-    it('extends the Shift+drag base selection but drops it when no range resolves', () => {
-      p[0].selected = true;
-      blockManagerState.currentBlock = p[2];
-
-      mouseDownOn(p[2], { shiftKey: true });
-      expect(selectedIds()).toEqual(['p0', 'p1', 'p2']);
-
-      siblingRangeOverride = [];
-      mouseOverOn(p[3], p[2]);
-
-      expect(selectedIds()).toEqual(['p0', 'p1', 'p2']);
-    });
   });
 
   describe('cross-block TEXT drag — a point outside every editing host', () => {

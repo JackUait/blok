@@ -277,6 +277,21 @@ export class DragController extends Module {
     return cleanup;
   }
 
+  /**
+   * Track a press on a selected block as a drag of the whole selection, as
+   * Notion does for a Shift+press. It becomes a drag only past the threshold;
+   * a release before that is the click it was.
+   * @param e - the mousedown that pressed the block
+   * @param block - the pressed block; does nothing unless it is selected
+   */
+  public trackSelectionDrag(e: MouseEvent, block: Block): void {
+    if (!block.selected || isDragActive(this.stateMachine.getState())) {
+      return;
+    }
+
+    this.startDragTracking(e, block);
+  }
+
   /** Ids of shown blocks that have a hidden sibling, as an open tab does. */
   private shownBesideHidden(): string[] {
     const { BlockManager } = this.Blok;

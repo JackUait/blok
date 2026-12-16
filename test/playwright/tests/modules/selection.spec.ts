@@ -893,6 +893,35 @@ test.describe('modules/selection', () => {
     });
   });
 
+  // Notion: a Shift+press selects the range, and moving the held button drags it.
+  test('moving a Shift+press drags the range it selected', async ({ page }) => {
+    await createBlokWithBlocks(page, [
+      { type: 'paragraph', data: { text: 'First block' } },
+      { type: 'paragraph', data: { text: 'Second block' } },
+      { type: 'paragraph', data: { text: 'Third block' } },
+    ]);
+
+    const first = await getElementCenter(getParagraphByIndex(page, 0));
+    const second = await getElementCenter(getParagraphByIndex(page, 1));
+    const thirdBox = await getRequiredBoundingBox(getBlockByIndex(page, 2));
+
+    await page.mouse.click(first.x, first.y);
+    await page.keyboard.down('Shift');
+    await page.mouse.move(second.x, second.y);
+    await page.mouse.down();
+    await page.keyboard.up('Shift');
+
+    await expect(getBlockByIndex(page, 0)).toHaveAttribute('data-blok-selected', 'true');
+    await expect(getBlockByIndex(page, 1)).toHaveAttribute('data-blok-selected', 'true');
+
+    await page.mouse.move(second.x, thirdBox.y + thirdBox.height - 2, { steps: 12 });
+    await page.mouse.up();
+
+    await expect(getParagraphByIndex(page, 0)).toHaveText('Third block');
+    await expect(getParagraphByIndex(page, 1)).toHaveText('First block');
+    await expect(getParagraphByIndex(page, 2)).toHaveText('Second block');
+  });
+
   test('shift+drag adds to existing selection instead of replacing', async ({ page }) => {
     await createBlokWithBlocks(page, [
       {

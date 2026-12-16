@@ -318,6 +318,37 @@ describe('DragManager', () => {
     });
   });
 
+  // Notion: moving a Shift+press drags the selection it just made.
+  describe('trackSelectionDrag', () => {
+    it('drags a selected block once the press passes the threshold', () => {
+      const { dragManager, blocks, wrapper } = createDragManager();
+
+      document.body.appendChild(wrapper);
+      wrapper.appendChild(blocks[0].holder);
+      Object.assign(blocks[0], { selected: true });
+
+      dragManager.trackSelectionDrag(createMouseEvent('mousedown', { clientX: 100, clientY: 100 }), blocks[0]);
+      document.dispatchEvent(createMouseEvent('mousemove', { clientX: 110, clientY: 100 }));
+
+      expect(dragManager.isDragging).toBe(true);
+      document.dispatchEvent(createMouseEvent('mouseup'));
+    });
+
+    it('leaves a block that is not selected alone', () => {
+      const { dragManager, blocks, wrapper } = createDragManager();
+
+      document.body.appendChild(wrapper);
+      wrapper.appendChild(blocks[0].holder);
+      Object.assign(blocks[0], { selected: false });
+
+      dragManager.trackSelectionDrag(createMouseEvent('mousedown', { clientX: 100, clientY: 100 }), blocks[0]);
+      document.dispatchEvent(createMouseEvent('mousemove', { clientX: 110, clientY: 100 }));
+
+      expect(dragManager.isDragging).toBe(false);
+      document.dispatchEvent(createMouseEvent('mouseup'));
+    });
+  });
+
   // A body overlay paints under a top-layer panel, such as a database peek whose page body is dragged.
   describe('drag preview mount', () => {
     it('puts the preview in the top-layer panel that holds the dragged block', () => {

@@ -1842,17 +1842,26 @@ describe('MarkerInlineTool', () => {
     it('makes a picked swatch the colour Cmd+Shift+H applies to selected blocks', () => {
       resetLastUsedColor();
       container.innerHTML = 'hello world';
-      selectRange(container.firstChild!, 0, 5);
+
+      const text = container.firstChild;
+
+      if (text === null) {
+        throw new Error('Test setup failed: no text node');
+      }
+      selectRange(text, 0, 5);
 
       const config = tool.render() as WithChildren<PopoverItemDefaultBaseParams>;
-      const pickerEl = (config.children.items![0] as PopoverItemHtmlParams).element;
+      const item = config.children.items?.[0] as PopoverItemHtmlParams | undefined;
+
+      if (item === undefined) {
+        throw new Error('Test setup failed: no picker item');
+      }
+      const pickerEl = item.element;
 
       document.body.appendChild(pickerEl);
 
       try {
-        pickerEl
-          .querySelector<HTMLElement>('[data-blok-testid="marker-swatch-color-blue"]')!
-          .click();
+        pickerEl.querySelector<HTMLElement>('[data-blok-testid="marker-swatch-color-blue"]')?.click();
       } finally {
         document.body.removeChild(pickerEl);
       }

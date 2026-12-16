@@ -17,9 +17,11 @@ declare global {
   }
 }
 
+const PIXEL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+
 const turnInto = (digit: number): string => isMac ? `Meta+Alt+Digit${digit}` : `Control+Shift+Digit${digit}`;
 
-const createBlok = async (page: Page, blocks: Array<{ type: string; data: Record<string, unknown> }>): Promise<void> => {
+const createBlok = async (page: Page, blocks: Array<{ id?: string; type: string; data: Record<string, unknown>; content?: string[]; parent?: string }>): Promise<void> => {
   await page.evaluate(async ({ holder, blocks: initial }) => {
     if (window.blokInstance) {
       await window.blokInstance.destroy?.();
@@ -145,6 +147,32 @@ test.describe('modules/selection-format: format shortcuts act on every selected 
       await page.keyboard.press(turnInto(7));
 
       await expect.poll(() => shapes(page)).toEqual([{ type: 'toggle', text: 'Line' }]);
+    });
+
+    test('at a caret, digit 9 does nothing while the page tool cannot take text', async ({ page }) => {
+      await createBlok(page, [{ type: 'paragraph', data: { text: 'Line' } }]);
+
+      await page.locator(`${BLOK_INTERFACE_SELECTOR} [contenteditable="true"]`).first().click();
+      await page.keyboard.press(turnInto(9));
+
+      await settle(page);
+      expect(await shapes(page)).toEqual([{ type: 'paragraph', text: 'Line' }]);
+      await expect(page.locator('[data-blok-testid="notification-error"]')).toHaveCount(0);
+    });
+
+    test('an image in the set makes the key do nothing', async ({ page }) => {
+      await createBlok(page, [
+        { type: 'paragraph', data: { text: 'One' } },
+        { type: 'image', data: { url: PIXEL } },
+      ]);
+      const before = await shapes(page, []);
+
+      await selectFirst(page, 2);
+      await page.keyboard.press(turnInto(1));
+
+      await settle(page);
+      expect(await shapes(page, [])).toEqual(before);
+      await expect(page.locator(SELECTED)).toHaveCount(2);
     });
 
     test('digit 8 turns two text blocks into code', async ({ page }) => {
@@ -311,6 +339,21 @@ test.describe('modules/selection-format: format shortcuts act on every selected 
         await expect(page.locator(SELECTED)).toHaveCount(3);
       });
     }
+
+    test('Cmd+B on a selected toggle marks its own text, not its child', async ({ page }) => {
+      await createBlok(page, [
+        { id: 'tgl', type: 'toggle', data: { text: 'Parent', isOpen: true }, content: ['kid'] },
+        { id: 'kid', type: 'paragraph', data: { text: 'Child' }, parent: 'tgl' },
+      ]);
+
+      await page.locator(`${BLOK_INTERFACE_SELECTOR} [contenteditable="true"]`, { hasText: 'Parent' }).click();
+      await page.keyboard.press('Escape');
+      await expect(page.locator(SELECTED).first()).toBeVisible();
+
+      await page.keyboard.press(`${MOD}+b`);
+
+      await expect.poll(async () => (await shapes(page, ['text'])).map((block) => block.text)).toEqual(['<strong>Parent</strong>', 'Child']);
+    });
 
     test('a block with no text (divider) in the set makes Cmd+B do nothing', async ({ page }) => {
       await createBlok(page, [

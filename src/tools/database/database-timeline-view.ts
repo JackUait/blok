@@ -245,8 +245,8 @@ interface RowDrag {
   active: boolean;
   target: { row: HTMLElement; side: 'before' | 'after' } | null;
   line?: DatabaseDropLine;
-  /** A copy of the row's bar that follows the pointer. */
-  ghost?: { el: HTMLElement; top: number } | null;
+  /** Copies of the row's title row and bar that follow the pointer. */
+  ghosts?: Array<{ el: HTMLElement; top: number }>;
 }
 
 /**
@@ -1728,7 +1728,7 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
       this.partsOf(drag.rowId).forEach((el) => el.setAttribute('data-dragging', ''));
       if (drag.kind === 'row') {
         drag.line = new DatabaseDropLine(this.root ?? undefined);
-        drag.ghost = this.rowGhost(drag.rowId);
+        drag.ghosts = this.rowGhosts(drag.rowId);
       }
     }
 
@@ -1746,9 +1746,9 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
       return;
     }
 
-    if (drag.ghost !== undefined && drag.ghost !== null) {
-      drag.ghost.el.style.top = `${drag.ghost.top + event.clientY - drag.startY}px`;
-    }
+    drag.ghosts?.forEach(({ el, top }) => {
+      el.style.setProperty('top', `${top + event.clientY - drag.startY}px`);
+    });
     this.setRowTarget(this.rowTargetAt(drag, event.clientY));
   };
 
@@ -1776,26 +1776,41 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
     return svg;
   }
 
-  /** A copy of the dragged row's bar, kept where it was and moved with the pointer. */
-  private rowGhost(rowId: string): RowDrag['ghost'] {
-    const bar = this.rowsOf('[data-blok-database-timeline-bar]').find((el) => el.getAttribute('data-row-id') === rowId);
+  /** Notion: copies of the dragged row's title row and bar, kept where they were and moved with the pointer. */
+  private rowGhosts(rowId: string): Array<{ el: HTMLElement; top: number }> {
+    if (this.root === null) return [];
+    const of = (selector: string): HTMLElement | undefined => this.rowsOf(selector).find((el) => el.getAttribute('data-row-id') === rowId);
+    const title = of('[data-blok-database-timeline-table-row]');
+    const bar = of('[data-blok-database-timeline-bar]');
 
-    if (bar === undefined || this.root === null) return null;
-    const box = bar.getBoundingClientRect();
-    const el = bar.cloneNode(true) as HTMLElement;
+    return [title, bar].flatMap((source) => {
+      if (source === undefined || this.root === null) return [];
+      const box = source.getBoundingClientRect();
+      const el = source.cloneNode(true) as HTMLElement;
 
-    el.removeAttribute('data-dragging');
-    // Keeps the bar's look; without a row id no bar lookup finds it.
-    el.removeAttribute('data-row-id');
-    el.querySelectorAll('button, [data-blok-database-timeline-link-handle], [data-blok-database-timeline-resize]').forEach((child) => child.remove());
-    el.setAttribute('data-blok-database-timeline-row-ghost', '');
-    el.setAttribute('aria-hidden', 'true');
-    el.querySelectorAll('[id]').forEach((child) => child.removeAttribute('id'));
-    el.inert = true;
-    Object.assign(el.style, { position: 'fixed', left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px`, transform: 'none' });
-    this.root.appendChild(el);
+      el.removeAttribute('data-dragging');
+      // Keeps the look; without a row id no row or bar lookup finds it.
+      el.removeAttribute('data-row-id');
+      if (source === title) {
+        el.removeAttribute('data-blok-database-timeline-table-row');
+        el.setAttribute('data-blok-database-timeline-table-row-copy', '');
+      }
+      el.querySelectorAll('button, [data-blok-database-timeline-link-handle], [data-blok-database-timeline-resize], [data-blok-database-timeline-table-row-gutter]').forEach((child) => child.remove());
+      el.setAttribute('data-blok-database-timeline-row-ghost', '');
+      el.setAttribute('aria-hidden', 'true');
+      el.querySelectorAll('[id]').forEach((child) => child.removeAttribute('id'));
+      el.inert = true;
+      Object.assign(el.style, { position: 'fixed', left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px`, transform: 'none' });
+      // A bar scrolled under the title panel stays hidden there, as the bar itself is.
+      const view = source === bar ? source.closest('[data-blok-database-timeline-scroller]')?.getBoundingClientRect() : undefined;
 
-    return { el, top: box.top };
+      if (view !== undefined) {
+        el.style.clipPath = `inset(0 ${Math.max(0, box.right - view.right)}px 0 ${Math.max(0, view.left - box.left)}px)`;
+      }
+      this.root.appendChild(el);
+
+      return [{ el, top: box.top }];
+    });
   }
 
   private partsOf(rowId: string): HTMLElement[] {
@@ -2175,7 +2190,7 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
       if (drag.kind === 'row') {
         drag.target?.row.removeAttribute('data-drop');
         drag.line?.destroy();
-        drag.ghost?.el.remove();
+        drag.ghosts?.forEach((ghost) => ghost.el.remove());
       }
       this.clearDragMarks();
     }

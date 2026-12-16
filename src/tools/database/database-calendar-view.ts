@@ -35,8 +35,11 @@ export interface CalendarHandlers {
   openRow: (rowId: string) => void;
   /** Adds a row dated `day` (`YYYY-MM-DD`), and opens it when `open` is set. */
   addRow: (day: string, open?: boolean) => void;
-  /** The row's new date value, as a stored string. `landedOn` is the day a moved event was dropped on. */
-  setDate: (rowId: string, value: string, landedOn?: string) => void;
+  /**
+   * The row's new date value, as a stored string. `landedOn` is the day a moved event was dropped on.
+   * `dropped` marks a value a drag set (a resize lands on no day), so the redraw hides the day "+".
+   */
+  setDate: (rowId: string, value: string, landedOn?: string, dropped?: boolean) => void;
   /** Show the range around `anchor`, then focus `focusDay` when given. */
   navigate: (anchor: string, focusDay?: string) => void;
   /** Shift-click: select the event without opening it. Absent when read-only. */
@@ -179,8 +182,7 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
     root.addEventListener('keydown', this.onKeyDown);
     root.addEventListener('pointerdown', this.onPointerDown);
     if (this.options.afterDrop === true) {
-      root.setAttribute('data-dragging', 'drop');
-      root.addEventListener('pointermove', () => root.removeAttribute('data-dragging'), { once: true });
+      this.hidePlusUntilMove(root);
     }
 
     if (root.querySelector('[data-ink-from]') !== null) {
@@ -911,12 +913,21 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
     }
   };
 
+  /** Notion shows no day "+" under the pointer right after a drop or a drag box, until the pointer moves. */
+  private hidePlusUntilMove(root: HTMLElement | null = this.root): void {
+    root?.setAttribute('data-dragging', 'drop');
+    root?.addEventListener('pointermove', () => {
+      if (root.getAttribute('data-dragging') === 'drop') root.removeAttribute('data-dragging');
+    }, { once: true });
+  }
+
   private readonly endBox = (): void => {
     const drew = this.box !== null && this.box.el !== null;
 
     this.box?.el?.remove();
     this.box = null;
     if (this.root?.getAttribute('data-dragging') === 'lasso') this.root.removeAttribute('data-dragging');
+    if (drew) this.hidePlusUntilMove();
     document.removeEventListener('pointermove', this.onBoxMove);
     document.removeEventListener('pointerup', this.endBox);
     document.removeEventListener('pointercancel', this.endBox);
@@ -982,8 +993,6 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
         drag.ghost = carried?.ghost ?? null;
         drag.grabOffset = carried?.grabOffset ?? drag.grabOffset;
       }
-      this.noDatePanel?.close();
-      this.noDatePanel = null;
       if (drag.mode === 'move') {
         drag.ghost = this.createGhost(drag.rowId);
       }
@@ -1114,8 +1123,11 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
     this.guardNextClick(true);
 
     if (drag.mode === 'place') {
+      // Notion keeps the popover open while its row drags; the drop dates the row, so it goes.
+      this.noDatePanel?.close();
+      this.noDatePanel = null;
       if (drag.overDay !== null) {
-        this.options.handlers?.setDate(drag.rowId, drag.overDay);
+        this.options.handlers?.setDate(drag.rowId, drag.overDay, drag.overDay);
       }
 
       return;
@@ -1136,7 +1148,7 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
     if (next !== null && next !== value && drag.mode === 'move') {
       this.options.handlers?.setDate(drag.rowId, next, drag.overDay);
     } else if (next !== null && next !== value) {
-      this.options.handlers?.setDate(drag.rowId, next);
+      this.options.handlers?.setDate(drag.rowId, next, undefined, true);
     }
   };
 

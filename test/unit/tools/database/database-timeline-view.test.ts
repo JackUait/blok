@@ -2508,6 +2508,25 @@ describe('DatabaseTimelineView', () => {
       expect(root.querySelector('[data-blok-database-timeline-row-ghost]')).toBeNull();
     });
 
+    // research/verify/db2.json, db-timeline-row-reorder: Notion's copy is the title row and the bar, both faded.
+    it('carries a copy of the title row too, without its gutter, and drops both copies', () => {
+      const { root } = mount({ view: timelineView({ showTimelineTable: true }) });
+
+      layOutRows(root);
+      rect(root, 0, 80, 2000, 400);
+      pointer('pointerdown', handle(root, 'r1'), 5, 110);
+      pointer('pointermove', document, 5, 100 + 36 + 30);
+      const copies = [...root.querySelectorAll<HTMLElement>('[data-blok-database-timeline-row-ghost]')];
+      const title = copies.find((el) => el.hasAttribute('data-blok-database-timeline-table-row-copy'));
+
+      expect(copies).toHaveLength(2);
+      expect(title?.querySelector('[data-blok-database-timeline-table-row-gutter]')).toBeNull();
+      expect(title?.hasAttribute('data-blok-database-timeline-table-row')).toBe(false);
+      pointer('pointerup', document, 5, 100 + 36 + 30);
+
+      expect(root.querySelector('[data-blok-database-timeline-row-ghost]')).toBeNull();
+    });
+
     it('has no row handles in a sorted view', () => {
       const { root } = mount({ view: timelineView({ sorts: [{ propertyId: 'p-due', direction: 'asc' }] }) });
 

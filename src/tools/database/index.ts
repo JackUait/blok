@@ -7332,10 +7332,10 @@ export class DatabaseTool implements BlockTool {
 
           if (open === true && rowId !== undefined) this.handleRowClick(rowId);
         },
-        setDate: (rowId, value, landedOn) => {
+        setDate: (rowId, value, landedOn, dropped) => {
           if (dateId !== undefined) {
             this.commitTableCell(rowId, dateId, value);
-            this.calendarAfterDrop = landedOn !== undefined;
+            this.calendarAfterDrop = landedOn !== undefined || dropped === true;
             this.rerenderView({ keepDrawer: true });
             this.calendarAfterDrop = false;
             if (landedOn !== undefined) {
@@ -7474,7 +7474,11 @@ export class DatabaseTool implements BlockTool {
         }),
         renameRow: (rowId, title) => this.updateRowTitleBlock(rowId, titlePropId, title),
         writeDates: (rowId, write) => this.writeTimelineDates(rowId, write, startId, endId),
-        moveRow: (result) => this.handleTableRowDrop(result),
+        // Notion leaves a reordered row selected, its title and its bar.
+        moveRow: (result) => {
+          this.handleTableRowDrop(result);
+          this.landRow(result.rowId);
+        },
         setZoom: (zoom) => this.updateActiveView({ timelineZoom: zoom }),
         openZoomMenu: (anchor) => this.openTimelineZoomMenu(anchor, viewConfig),
         navigate: (day) => {

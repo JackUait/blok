@@ -163,3 +163,30 @@ describe('held part of a sortable list (research/verify/db2.json)', () => {
     expect(ruleBody(database, '[data-blok-database-panel-page="properties"] [data-blok-database-panel-handle]:hover')).toContain('background-color: var(--blok-fill-row-hover-overlay)');
   });
 });
+
+describe('form question and layout module copies (research/verify/db2.json)', () => {
+  // Notion's module drag draws the following copy at 0.18 (ghostOpacity), so the page shows through.
+  it('draws the copies see-through at 0.18', () => {
+    expect(ruleBody(database, '[data-blok-database-ghost="form-question"]')).toContain('opacity: 0.18');
+    expect(ruleBody(database, '[data-blok-database-ghost="layout-module"]')).toContain('opacity: 0.18');
+  });
+
+  // Notion rings no card under the pointer while a question drags.
+  it('keeps the hover ring off while a question drags', () => {
+    expect(database).toContain('[data-blok-database-form-question]:has(> [data-blok-database-form-question-header]):hover:not(:has([data-blok-database-form-gap]:hover)):not([data-blok-database-form-dragging] *) {');
+  });
+});
+
+describe('timeline row drag (research/verify/db2.json)', () => {
+  it('draws the row copies at 0.4 and hides the hovered row gutter', () => {
+    expect(ruleBody(database, '[data-blok-database-timeline-row-ghost]')).toContain('opacity: 0.4');
+    expect(ruleBody(database, '[data-blok-database-timeline][data-dragging="row"] [data-blok-database-timeline-table-row]:hover > [data-blok-database-timeline-table-row-gutter]')).toContain('opacity: 0');
+  });
+});
+
+describe('calendar "No date" row drag (research/verify/db2.json)', () => {
+  // Notion's carried row is faded: its ink reads about 170 on white, the 0.4 of the event copy.
+  it('fades the carried row like the event copy', () => {
+    expect(ruleBody(database, '[data-blok-database-calendar-ghost="row"]')).toContain('opacity: 0.4');
+  });
+});

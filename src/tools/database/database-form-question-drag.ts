@@ -55,6 +55,7 @@ export class DatabaseFormQuestionDrag {
     this.ghost?.remove();
     this.ghost = null;
     this.card?.removeAttribute('data-blok-database-drag-source');
+    this.form.removeAttribute('data-blok-database-form-dragging');
     this.card = null;
     this.dragging = false;
   };
@@ -74,6 +75,8 @@ export class DatabaseFormQuestionDrag {
       this.ghost = this.card === null ? null : this.createGhost(this.card);
       // database.css hides the gap "+" while a card drags over it.
       this.card?.setAttribute('data-blok-database-drag-source', '');
+      // database.css keeps the hover ring off every card while one drags.
+      this.form.setAttribute('data-blok-database-form-dragging', '');
       this.autoScroll = createDatabaseAutoScroll(this.card ?? this.form, 'y', listAutoScrollSpeed, () => this.paint(this.lastY));
     }
     if (!this.dragging) return;

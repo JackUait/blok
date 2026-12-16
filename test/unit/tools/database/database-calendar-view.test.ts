@@ -379,6 +379,9 @@ describe('DatabaseCalendarView', () => {
 
         expect([...(lassoRows.mock.lastCall?.[0] ?? [])].sort()).toEqual(['r1', 'r2']);
         expect(band(root)).toBeNull();
+        // research/verify/db2.json, db-calendar-lasso-events: Notion shows no day "+" after the release either.
+        expect(root.getAttribute('data-dragging')).toBe('drop');
+        root.dispatchEvent(new PointerEvent('pointermove', { bubbles: true }));
         expect(root.hasAttribute('data-dragging')).toBe(false);
         expect(handlers.addRow).not.toHaveBeenCalled();
         expect(handlers.openRow).not.toHaveBeenCalled();
@@ -993,8 +996,8 @@ describe('DatabaseCalendarView', () => {
       pointer('pointermove', document, 150, 210);
       pointer('pointerup', document, 150, 210);
 
-      expect(handlers.setDate).toHaveBeenCalledWith('r1', '2026-10-09/2026-10-12');
-      expect(vi.mocked(handlers.setDate).mock.calls[0]).toHaveLength(2);
+      // A resize lands nowhere, but its redraw keeps the day "+" hidden (research/verify/db2.json).
+      expect(handlers.setDate).toHaveBeenCalledWith('r1', '2026-10-09/2026-10-12', undefined, true);
     });
 
     it('stretches the event live while its edge is dragged, with no day tint, and snaps back on Escape', () => {
@@ -1058,7 +1061,7 @@ describe('DatabaseCalendarView', () => {
       pointer('pointermove', document, 250, 110);
       pointer('pointerup', document, 250, 110);
 
-      expect(handlers.setDate).toHaveBeenCalledWith('r1', '2026-10-06/2026-10-09');
+      expect(handlers.setDate).toHaveBeenCalledWith('r1', '2026-10-06/2026-10-09', undefined, true);
     });
 
     it('still opens the next clicked event after a drag that ended outside the calendar', async () => {
@@ -1196,21 +1199,24 @@ describe('DatabaseCalendarView', () => {
       expect(panel()).toBeNull();
     });
 
-    it('dates a page dragged from the popover onto a day, and closes the popover as the drag starts', () => {
+    // research/verify/db2.json, db-calendar-no-date-row-place: Notion keeps the popover open while the row drags.
+    it('dates a page dragged from the popover onto a day, keeping the popover open until the drop', () => {
       const { root, view, handlers } = mount();
 
       layOut(root);
       openPanel(view);
       pointer('pointerdown', items()[0], 900, 10);
       pointer('pointermove', document, 350, 210);
-      expect(panel()).toBeNull();
+      expect(panel()).not.toBeNull();
       expect(day(root, '2026-10-14').getAttribute('data-drop')).toBe('');
       // Notion carries a copy of the row with the pointer.
       expect(root.querySelector('[data-blok-database-calendar-ghost="row"]')?.textContent).toContain('Someday');
       pointer('pointerup', document, 350, 210);
       expect(root.querySelector('[data-blok-database-calendar-ghost]')).toBeNull();
+      expect(panel()).toBeNull();
 
-      expect(handlers.setDate).toHaveBeenCalledWith('r3', '2026-10-14');
+      // It lands on the day, so the tool picks it, as Notion halos the landed event.
+      expect(handlers.setDate).toHaveBeenCalledWith('r3', '2026-10-14', '2026-10-14');
       expect(handlers.openRow).not.toHaveBeenCalled();
     });
   });

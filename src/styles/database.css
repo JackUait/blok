@@ -4521,6 +4521,12 @@ button[data-blok-database-board-lane-count]:hover {
   opacity: 0.18;
 }
 
+/* Notion's module copy is see-through (ghostOpacity 0.18): the cards under it show. */
+[data-blok-database-ghost="layout-module"],
+[data-blok-database-ghost="form-question"] {
+  opacity: 0.18;
+}
+
 [data-blok-database-ghost="layout-module"] {
   box-shadow: var(--blok-blue-line-strong) 0 0 0 1.25px, var(--blok-blue-line-strong) 0 0 0 1.25px inset;
 }
@@ -15904,7 +15910,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   pointer-events: none;
 }
 
-/* Notion: a "No date" row is carried as the row itself, on the row hover fill. */
+/* Notion: a "No date" row is carried as the row itself, on the row hover fill, faded as the event copy is. */
 [data-blok-database-calendar-ghost="row"] {
   flex-wrap: nowrap;
   gap: var(--blok-space-1-5);
@@ -15912,7 +15918,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   box-shadow: none;
   background-color: var(--blok-fill-hover-overlay);
   color: var(--blok-text);
-  opacity: 1;
+  opacity: 0.4;
 }
 
 /* A bar cut by the week edge runs flush into the next row. */
@@ -16389,6 +16395,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 
 [data-blok-database-timeline-table-header],
 [data-blok-database-timeline-table-row],
+[data-blok-database-timeline-table-row-copy],
 [data-blok-database-timeline-table-group],
 [data-blok-database-timeline-table-footer] {
   display: grid;
@@ -16409,6 +16416,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
  */
 [data-blok-database-timeline-table-header],
 [data-blok-database-timeline-table-row],
+[data-blok-database-timeline-table-row-copy],
 [data-blok-database-timeline-table-footer] {
   grid-template-columns: 279px;
   grid-auto-columns: 200px;
@@ -16417,7 +16425,8 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 }
 
 [data-blok-database-timeline-table-header] > *,
-[data-blok-database-timeline-table-row] > :not([data-blok-database-timeline-table-row-gutter]) {
+[data-blok-database-timeline-table-row] > :not([data-blok-database-timeline-table-row-gutter]),
+[data-blok-database-timeline-table-row-copy] > * {
   padding-inline: var(--blok-space-2);
 }
 
@@ -16978,11 +16987,22 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   opacity: 1;
 }
 
+/* Notion's row copies (the title row and the bar) are a block-drag clone at 0.4. */
 [data-blok-database-timeline-row-ghost] {
   position: fixed;
   z-index: 50;
   margin: 0;
+  opacity: 0.4;
   pointer-events: none;
+}
+
+[data-blok-database-timeline-table-row-copy] {
+  border-block-end: none;
+}
+
+/* Notion shows no + ⋮⋮ on the row under a dragged row. */
+[data-blok-database-timeline][data-dragging="row"] [data-blok-database-timeline-table-row]:hover > [data-blok-database-timeline-table-row-gutter] {
+  opacity: 0;
 }
 
 /* findings C15: a resized bar stays opaque, with the gray selected halo and a dark marker on the moving edge. */
@@ -20460,7 +20480,7 @@ button[data-blok-database-feed-reaction]:hover,
 }
 
 /* Round 31 §1: the ring grows to 1.25 out and in. Gray, not Notion's blue. The "+" above is not the card. */
-[data-blok-database-form-question]:has(> [data-blok-database-form-question-header]):hover:not(:has([data-blok-database-form-gap]:hover)) {
+[data-blok-database-form-question]:has(> [data-blok-database-form-question-header]):hover:not(:has([data-blok-database-form-gap]:hover)):not([data-blok-database-form-dragging] *) {
   box-shadow: var(--blok-line-strong) 0 0 0 1.25px, var(--blok-line-strong) 0 0 0 1.25px inset;
 }
 

@@ -2759,6 +2759,43 @@ describe("DragManager - Component Integration", () => {
         document.dispatchEvent(createMouseEvent("mouseup"));
       });
 
+      it("steps a right-to-left list item's line in on its left, the end of its line", () => {
+        const callout = createBlockStub({ id: "co", name: "callout", contentIds: ["c1", "c2"] });
+        const c1 = createBlockStub({ id: "c1", name: "list", parentId: "co", listDepth: 0 });
+        const c2 = createBlockStub({ id: "c2", parentId: "co" });
+        const paragraph = createBlockStub({ id: "para" });
+        const content = c1.holder.querySelector("[data-blok-element-content]") as HTMLElement;
+        const item = document.createElement("div");
+        const text = document.createElement("div");
+
+        item.setAttribute("role", "listitem");
+        item.style.direction = "rtl";
+        text.setAttribute("data-blok-testid", "list-content-container");
+        item.appendChild(text);
+        content.appendChild(item);
+        nestHolders(callout, [c1, c2]);
+        (callout.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 0, 400, 200));
+        (c1.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 40, 400, 40));
+        (content.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(21, 40, 357, 40));
+        item.getBoundingClientRect = vi.fn(() => new DOMRect(21, 40, 357, 40));
+        text.getBoundingClientRect = vi.fn(() => new DOMRect(21, 40, 330, 40));
+
+        const { dragManager } = setup([paragraph, callout, c1, c2]);
+        const dragHandle = document.createElement("div");
+
+        dragManager.setupDragHandle(dragHandle, paragraph);
+        dragHandle.dispatchEvent(createMouseEvent("mousedown", { clientX: 100, clientY: 300 }));
+        document.dispatchEvent(createMouseEvent("mousemove", { clientX: 110, clientY: 300 }));
+        vi.mocked(document.elementFromPoint).mockReturnValue(c1.holder);
+        document.dispatchEvent(createMouseEvent("mousemove", { clientX: 370, clientY: 75 }));
+
+        expect(c1.holder.getAttribute("data-drop-indicator")).toBe("bottom");
+        // The line ends on the left in RTL: the content starts 21px in, plus one level.
+        expect(c1.holder.style.getPropertyValue("--drop-indicator-side-left")).toBe("27px");
+
+        document.dispatchEvent(createMouseEvent("mouseup"));
+      });
+
       it("ends the halo of a nested container 6px further in", () => {
         const outer = createBlockStub({ id: "out", name: "callout", contentIds: ["q"] });
         const quote = createBlockStub({ id: "q", name: "quote", parentId: "out", contentIds: ["c1"] });

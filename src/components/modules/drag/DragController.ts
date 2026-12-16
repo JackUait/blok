@@ -875,7 +875,9 @@ export class DragController extends Module {
    * stops at the column's content on a side that faces another column.
    */
   private applyNestedLineEnd(block: Block, level: number): void {
-    const isRtl = getElementDirection(block.holder) === 'rtl';
+    // A list item runs in its own text's direction, which may oppose the editor's.
+    const item = findOwn(block.holder, '[role="listitem"]');
+    const isRtl = getElementDirection(item instanceof HTMLElement ? item : block.holder) === 'rtl';
     const endName = isRtl ? '--drop-indicator-side-left' : '--drop-indicator-side-right';
     const startName = isRtl ? '--drop-indicator-side-right' : '--drop-indicator-side-left';
     const read = (name: string): number => parseFloat(block.holder.style.getPropertyValue(name)) || 0;

@@ -1,0 +1,353 @@
+import type { Page } from '@playwright/test';
+import type { Blok, OutputData } from '../../../../types';
+import { BLOK_INTERFACE_SELECTOR } from '../../../../src/components/constants';
+import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
+import { expect, gotoTestPage, test } from '../helpers/shared-page';
+import { blocksAsHtml } from '../helpers/saved-as-html';
+
+const HOLDER_ID = 'blok';
+const SELECTED = '[data-blok-selected="true"]';
+const isMac = process.platform === 'darwin';
+const MOD = isMac ? 'Meta' : 'Control';
+const UNDO = `${MOD}+z`;
+
+declare global {
+  interface Window {
+    blokInstance?: Blok;
+  }
+}
+
+const turnInto = (digit: number): string => isMac ? `Meta+Alt+Digit${digit}` : `Control+Shift+Digit${digit}`;
+
+const createBlok = async (page: Page, blocks: Array<{ type: string; data: Record<string, unknown> }>): Promise<void> => {
+  await page.evaluate(async ({ holder, blocks: initial }) => {
+    if (window.blokInstance) {
+      await window.blokInstance.destroy?.();
+      window.blokInstance = undefined;
+    }
+    document.getElementById(holder)?.remove();
+    const container = document.createElement('div');
+
+    container.id = holder;
+    container.setAttribute('data-blok-testid', holder);
+    document.body.appendChild(container);
+
+    const blok = new window.Blok({ holder, data: { blocks: initial } });
+
+    window.blokInstance = blok;
+    await blok.isReady;
+  }, { holder: HOLDER_ID, blocks });
+};
+
+type Shape = { type: string } & Record<string, unknown>;
+
+/** Type plus the data fields a test cares about, text as HTML. */
+const shapes = async (page: Page, fields: string[] = ['text', 'level', 'style', 'backgroundColor', 'textColor']): Promise<Shape[]> => {
+  const saved = await page.evaluate(async () => {
+    const data: OutputData | undefined = await window.blokInstance?.save();
+
+    return data?.blocks ?? [];
+  });
+
+  return blocksAsHtml(saved).map((block) => {
+    const data: Record<string, unknown> = block.data;
+    const picked: Shape = { type: block.type };
+
+    for (const field of fields) {
+      if (data[field] !== undefined) {
+        picked[field] = data[field];
+      }
+    }
+
+    return picked;
+  });
+};
+
+/** Lets a key that wrongly converted or recoloured finish before the check. */
+const settle = (page: Page): Promise<void> => page.evaluate(() => new Promise<void>((resolve) => {
+  setTimeout(resolve, 300);
+}));
+
+/** Selects blocks `0..count-1` the keyboard way: caret in the first, Escape, then Shift+Down. */
+const selectFirst = async (page: Page, count: number): Promise<void> => {
+  const first = page.locator(`${BLOK_INTERFACE_SELECTOR} [data-blok-testid="block-wrapper"]`).first();
+
+  await first.locator('[contenteditable="true"]').first().click();
+  await page.keyboard.press('Escape');
+  await expect(page.locator(SELECTED)).toHaveCount(1);
+
+  for (let index = 1; index < count; index += 1) {
+    await page.keyboard.press('Shift+ArrowDown');
+  }
+
+  await expect(page.locator(SELECTED)).toHaveCount(count);
+};
+
+test.describe('modules/selection-format: format shortcuts act on every selected block', () => {
+  test.beforeAll(() => ensureBlokBundleBuilt());
+  test.beforeEach(async ({ page }) => {
+    await gotoTestPage(page);
+  });
+
+  test.describe('turn into (Cmd+Alt+digit)', () => {
+    const MIXED = [
+      { type: 'paragraph', data: { text: 'One' } },
+      { type: 'header', data: { text: 'Two', level: 2 } },
+      { type: 'list', data: { text: 'Three', style: 'unordered' } },
+    ];
+
+    const cases: Array<{ digit: number; expected: (text: string) => Shape }> = [
+      { digit: 0, expected: (text) => ({ type: 'paragraph', text }) },
+      { digit: 1, expected: (text) => ({ type: 'header', text, level: 1 }) },
+      { digit: 2, expected: (text) => ({ type: 'header', text, level: 2 }) },
+      { digit: 3, expected: (text) => ({ type: 'header', text, level: 3 }) },
+      { digit: 7, expected: (text) => ({ type: 'toggle', text }) },
+    ];
+
+    for (const { digit, expected } of cases) {
+      test(`digit ${digit} turns all three mixed blocks, keeps them selected, and one undo restores`, async ({ page }) => {
+        await createBlok(page, MIXED);
+        const before = await shapes(page);
+
+        await selectFirst(page, 3);
+        await page.keyboard.press(turnInto(digit));
+
+        await expect.poll(() => shapes(page)).toEqual(['One', 'Two', 'Three'].map(expected));
+        await expect(page.locator(SELECTED)).toHaveCount(3);
+
+        await page.keyboard.press(UNDO);
+
+        await expect.poll(() => shapes(page)).toEqual(before);
+        await expect(page.locator(SELECTED)).toHaveCount(3);
+      });
+    }
+
+    test('a selection made with Cmd+A turns the same way', async ({ page }) => {
+      await createBlok(page, MIXED);
+
+      await page.locator(`${BLOK_INTERFACE_SELECTOR} [contenteditable="true"]`).first().click();
+      // Text, then the block, then every block.
+      await page.keyboard.press(`${MOD}+a`);
+      await page.keyboard.press(`${MOD}+a`);
+      await page.keyboard.press(`${MOD}+a`);
+      await expect(page.locator(SELECTED)).toHaveCount(3);
+
+      await page.keyboard.press(turnInto(1));
+
+      await expect.poll(async () => (await shapes(page)).map((block) => block.level)).toEqual([1, 1, 1]);
+      await expect(page.locator(SELECTED)).toHaveCount(3);
+    });
+
+    test('at a caret, digit 7 turns the line into a toggle', async ({ page }) => {
+      await createBlok(page, [{ type: 'paragraph', data: { text: 'Line' } }]);
+
+      await page.locator(`${BLOK_INTERFACE_SELECTOR} [contenteditable="true"]`).first().click();
+      await page.keyboard.press(turnInto(7));
+
+      await expect.poll(() => shapes(page)).toEqual([{ type: 'toggle', text: 'Line' }]);
+    });
+
+    test('digit 8 turns two text blocks into code', async ({ page }) => {
+      await createBlok(page, [
+        { type: 'paragraph', data: { text: 'alpha' } },
+        { type: 'toggle', data: { text: 'beta' } },
+      ]);
+
+      await selectFirst(page, 2);
+      await page.keyboard.press(turnInto(8));
+
+      await expect.poll(async () => (await shapes(page, [])).map((block) => block.type)).toEqual(['code', 'code']);
+      await expect(page.locator(SELECTED)).toHaveCount(2);
+    });
+
+    test('code turns into text, as in Notion', async ({ page }) => {
+      await createBlok(page, [
+        { type: 'quote', data: { text: 'Said' } },
+        { type: 'code', data: { code: 'let a = 1' } },
+      ]);
+
+      await selectFirst(page, 2);
+      await page.keyboard.press(turnInto(0));
+
+      await expect.poll(async () => (await shapes(page, [])).map((block) => block.type)).toEqual(['paragraph', 'paragraph']);
+      await expect(page.locator(SELECTED)).toHaveCount(2);
+    });
+
+    test('a block that cannot turn (divider) in the set makes the key do nothing', async ({ page }) => {
+      await createBlok(page, [
+        { type: 'paragraph', data: { text: 'One' } },
+        { type: 'divider', data: {} },
+        { type: 'paragraph', data: { text: 'Three' } },
+      ]);
+      const before = await shapes(page);
+
+      await selectFirst(page, 3);
+      await page.keyboard.press(turnInto(1));
+
+      await settle(page);
+      expect(await shapes(page)).toEqual(before);
+      await expect(page.locator(SELECTED)).toHaveCount(3);
+    });
+
+    test('a callout in the set makes the key do nothing', async ({ page }) => {
+      await createBlok(page, [
+        { type: 'paragraph', data: { text: 'One' } },
+        { type: 'callout', data: { text: 'Note' } },
+      ]);
+      const before = await shapes(page, []);
+
+      await selectFirst(page, 2);
+      await page.keyboard.press(turnInto(1));
+
+      await settle(page);
+      expect(await shapes(page, [])).toEqual(before);
+    });
+  });
+
+  test.describe('Cmd+Shift+H (last used colour)', () => {
+    test('colours every selected block, then clears it, each in one undo step', async ({ page }) => {
+      await createBlok(page, [
+        { type: 'paragraph', data: { text: 'One' } },
+        { type: 'header', data: { text: 'Two', level: 2 } },
+        { type: 'toggle', data: { text: 'Three' } },
+      ]);
+      const before = await shapes(page);
+
+      await selectFirst(page, 3);
+      await page.keyboard.press(`${MOD}+Shift+KeyH`);
+
+      // Notion's default last used colour is the yellow background.
+      await expect.poll(async () => (await shapes(page)).map((block) => block.backgroundColor)).toEqual(['yellow', 'yellow', 'yellow']);
+      await expect(page.locator(SELECTED)).toHaveCount(3);
+
+      await page.keyboard.press(`${MOD}+Shift+KeyH`);
+
+      await expect.poll(() => shapes(page)).toEqual(before);
+      await expect(page.locator(SELECTED)).toHaveCount(3);
+
+      await page.keyboard.press(UNDO);
+
+      await expect.poll(async () => (await shapes(page)).map((block) => block.backgroundColor)).toEqual(['yellow', 'yellow', 'yellow']);
+
+      await page.keyboard.press(UNDO);
+
+      await expect.poll(() => shapes(page)).toEqual(before);
+      await expect(page.locator(SELECTED)).toHaveCount(3);
+    });
+
+    test('a block with no block colour (divider) in the set makes it do nothing', async ({ page }) => {
+      await createBlok(page, [
+        { type: 'paragraph', data: { text: 'One' } },
+        { type: 'divider', data: {} },
+      ]);
+      const before = await shapes(page);
+
+      await selectFirst(page, 2);
+      await page.keyboard.press(`${MOD}+Shift+KeyH`);
+
+      await settle(page);
+      expect(await shapes(page)).toEqual(before);
+    });
+  });
+
+  test.describe('marks over the whole text', () => {
+    test('Cmd+B on two blocks, one already bold, bolds both; again unbolds both; one undo each', async ({ page }) => {
+      await createBlok(page, [
+        { type: 'paragraph', data: { text: 'plain' } },
+        { type: 'header', data: { text: '<strong>bold</strong>', level: 2 } },
+      ]);
+      const before = await shapes(page);
+
+      await selectFirst(page, 2);
+      await page.keyboard.press(`${MOD}+b`);
+
+      await expect.poll(async () => (await shapes(page)).map((block) => block.text)).toEqual(['<strong>plain</strong>', '<strong>bold</strong>']);
+      await expect(page.locator(SELECTED)).toHaveCount(2);
+
+      await page.keyboard.press(`${MOD}+b`);
+
+      await expect.poll(async () => (await shapes(page)).map((block) => block.text)).toEqual(['plain', 'bold']);
+      await expect(page.locator(SELECTED)).toHaveCount(2);
+
+      await page.keyboard.press(UNDO);
+
+      await expect.poll(async () => (await shapes(page)).map((block) => block.text)).toEqual(['<strong>plain</strong>', '<strong>bold</strong>']);
+
+      await page.keyboard.press(UNDO);
+
+      await expect.poll(() => shapes(page)).toEqual(before);
+      await expect(page.locator(SELECTED)).toHaveCount(2);
+    });
+
+    const MARKS: Array<{ key: string; tag: string }> = [
+      { key: `${MOD}+i`, tag: 'i' },
+      { key: `${MOD}+u`, tag: 'u' },
+      { key: `${MOD}+Shift+s`, tag: 's' },
+    ];
+
+    for (const { key, tag } of MARKS) {
+      test(`${key} marks the whole text of three mixed blocks, and one undo restores`, async ({ page }) => {
+        await createBlok(page, [
+          { type: 'paragraph', data: { text: 'One <strong>two</strong>' } },
+          { type: 'list', data: { text: 'Three', style: 'unordered' } },
+          { type: 'toggle', data: { text: 'Four' } },
+        ]);
+        const before = await shapes(page);
+
+        await selectFirst(page, 3);
+        await page.keyboard.press(key);
+
+        await expect.poll(async () => (await shapes(page)).map((block) => block.text)).toEqual([
+          // Saved rich text puts the bold outside the new mark.
+          `<${tag}>One </${tag}><strong><${tag}>two</${tag}></strong>`,
+          `<${tag}>Three</${tag}>`,
+          `<${tag}>Four</${tag}>`,
+        ]);
+        await expect(page.locator(SELECTED)).toHaveCount(3);
+
+        await page.keyboard.press(UNDO);
+
+        await expect.poll(() => shapes(page)).toEqual(before);
+        await expect(page.locator(SELECTED)).toHaveCount(3);
+      });
+    }
+
+    test('a block with no text (divider) in the set makes Cmd+B do nothing', async ({ page }) => {
+      await createBlok(page, [
+        { type: 'paragraph', data: { text: 'One' } },
+        { type: 'divider', data: {} },
+      ]);
+      const before = await shapes(page);
+
+      await selectFirst(page, 2);
+      await page.keyboard.press(`${MOD}+b`);
+
+      await settle(page);
+      expect(await shapes(page)).toEqual(before);
+      await expect(page.locator(SELECTED)).toHaveCount(2);
+    });
+  });
+
+  test('Cmd+Alt+T opens every toggle while blocks are selected, and the selection stays', async ({ page }) => {
+    await createBlok(page, [
+      { type: 'paragraph', data: { text: 'One' } },
+      { type: 'toggle', data: { text: 'Closed toggle' } },
+      { type: 'paragraph', data: { text: 'Three' } },
+    ]);
+
+    const toggle = page.locator(`${BLOK_INTERFACE_SELECTOR} [data-blok-toggle-open]`).first();
+
+    await expect(toggle).toHaveAttribute('data-blok-toggle-open', 'false');
+
+    await selectFirst(page, 2);
+    await page.keyboard.press(isMac ? 'Meta+Alt+KeyT' : 'Control+Alt+KeyT');
+
+    await expect(toggle).toHaveAttribute('data-blok-toggle-open', 'true');
+    await expect(page.locator(SELECTED)).toHaveCount(2);
+
+    await page.keyboard.press(isMac ? 'Meta+Alt+KeyT' : 'Control+Alt+KeyT');
+
+    await expect(toggle).toHaveAttribute('data-blok-toggle-open', 'false');
+    await expect(page.locator(SELECTED)).toHaveCount(2);
+  });
+});

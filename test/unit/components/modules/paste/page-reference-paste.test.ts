@@ -139,11 +139,15 @@ describe('a pasted link to a page this host knows', () => {
     target.focus();
     instance.caret.setToBlock('before', 'end');
     await loadPasteEngine();
+    const before = JSON.stringify((await instance.save()).blocks);
+
     target.dispatchEvent(Object.assign(new Event('paste', { bubbles: true, cancelable: true }), {
       clipboardData: { getData: (type: string): string => data[type] ?? '', types: Object.keys(data) },
     }));
-    // The Markdown converter loads on first use.
-    await new Promise<void>((resolve) => { setTimeout(resolve, 100); });
+    // The Markdown converter loads on first use, so wait for the paste to land, not a fixed time.
+    await vi.waitFor(async () => {
+      expect(JSON.stringify((await instance.save()).blocks)).not.toBe(before);
+    }, { timeout: 5000, interval: 20 });
 
     return instance.save();
   };

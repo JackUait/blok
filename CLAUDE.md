@@ -260,7 +260,41 @@ Every highlight on a block is one of these kinds, measured from Notion (USER, 20
 - Every value lives in a token in `src/styles/colors.css`. Never write a highlight colour by hand.
 - Notion's numbers and the evidence: `~/Packages/.blok-undo/highlight-lab/rules.md`. The playground's Design System → Highlights page shows each kind live.
 - A new block is not done until it is in the selection paint fixtures and the hover paint fixtures, and both specs are green.
-- A new block is also not done until it has a row in `test/playwright/fixtures/selection-behaviour-fixtures.ts`: how a click selects it, its parts, Enter, its menu's first group. `selection-behaviour-coverage-law.test.ts` enforces it. `selection-entry-law.spec.ts` clicks every row; `selection-origin-law.spec.ts` checks a key does the same whatever made the selection. A `pending` RULES id marks a case Blok fails today; delete it when you fix the case.
+- A new block is also not done until it meets "Block selection behaviour" below.
+
+### Block selection behaviour
+What a block selection does, measured from Notion (selection lab, `~/Packages/.blok-undo/selection-lab/RULES.md`; ids below are its ids). This is what main does today. The playground's Design System → Selection page shows it on real blocks.
+
+**Ways in.** Escape in a block's text selects that block; from a text range, every block it covers. A ⋮⋮ click selects the block and opens its menu; on a block already in the set the set stays. A lasso from the side of the page. Shift+Up/Down at the very start or end of a text selects blocks (USER F2, 2026-11-10). Shift+click makes a range; Cmd+Shift+click adds or removes one block. Cmd+A from a caret goes text, then the block (USER, 2026-11-12, three stages kept 2026-12-15). A click beside a narrow picture selects it; a click on the picture opens the preview (USER, 2026-12-15). An arrow from a caret onto a block with no text selects it on the way past (Notion skips it, E30). A drop, Cmd+D, a paste and a link to a block select what they made or found.
+
+**One action table** (`blockSelectionKeys.ts`, code in `selection-key-actions.ts`, `selection-format.ts`, `selection-extend.ts`). A key on a selection runs the first action whose shortcut matches and whose checks pass; a key no action takes does nothing. The result depends only on the set, never on how it was made (K1). An action acts on the top-most selected blocks only: a selected parent counts once, with its children (K0). Copy, cut, paste, Cmd+D, the move keys, Ctrl+Cmd+L, Cmd+Shift+P, Cmd+/ and Cmd+Alt+T have their own listeners. Cmd is Ctrl on Windows and Linux.
+
+- A letter or "/": nothing. Space: one block with a full-screen view opens it (`onNavigationFullScreen`), else nothing; outside a text field the page still scrolls. (Q5 is still open; this is what is built.)
+- Enter on the first block: its `onNavigationEnter` if it acts (equation editor); else the caret at the end of its own text (code: the start; a toggle: its title); else a new empty line after it and its children.
+- Shift+Enter: nothing. Enter, Backspace, Delete and Tab do nothing where editing is off.
+- Cmd+Enter: the first block that acts decides. To-dos flip together, toggles open or close together, else its `onNavigationActivate` (open a page, a preview). Cmd+Shift+Enter: that action as "new tab".
+- Backspace/Delete: every selected block goes, one undo step. A database asks first, a page goes to Trash with a toast, a locked block stays. Nothing is selected after; the next arrow selects the block before.
+- Escape: clears the selection, no caret. The next arrow selects the block it left.
+- Up/Down: the next block that shows, from the pivot (the moving end); stays at the page edges. Alt+Up/Down: next sibling. Cmd+Up/Down: first or last top-level block. Left: an open toggle closes, else the parent. Right: a closed toggle opens, else the first child. Columns and tabs are stepped through.
+- Shift+Up/Down: grow or shrink at the pivot. Down never steps into children; Up from a first child takes the parent. Not in a table cell.
+- Cmd+Shift+Up/Down: the set moves one drop slot; container edges are slots, a closed toggle is hopped (`selection-move.ts`, one undo step).
+- Tab nests each block under the block above; Shift+Tab moves it out after its parent.
+- Cmd+A: the next stage, whatever made the selection: subtree, container, every block.
+- Cmd+D: copies after the last selected block become the selection (Cmd+Shift+D: a database without rows). Cmd+C copies, read-only too; Cmd+X cuts; Cmd+V pastes after the last selected block and selects the paste.
+- Ctrl+Cmd+L: one selected block copies its link, with a toast; several do nothing. Cmd+Shift+P: Move to. Cmd+/: the block menu.
+- Cmd+Alt+digit (Windows: Ctrl+Shift+digit): 0 text, 1–6 H1–H6, 7 toggle, 8 code; 9 waits on the page tool's import. Cmd+Shift+5/6/7: bulleted, numbered, to-do. Every root must turn, or nothing happens; a callout stops it (no unwrap yet). Cmd+Shift+H: the last used colour, again to remove. Cmd+B/I/U/Shift+S: the mark over every block's whole text. All one undo step; the set stays selected.
+- Cmd+Alt+T: opens or closes every toggle on the page, selection or not. With several editors on a page only the last one made takes it.
+
+**The menu frame** (⋮⋮, right click, Cmd+/): Search actions… on top, then the title line (the kind, or "N blocks"), then Turn into ›, Color › where every block takes it, the tool's own rows, then Copy link, Duplicate, Move to, Delete. `blockMenu.rows` orders the tool's rows; past five, Turn into and Color counted, the rest go under More options ›. `blockMenu.lead` rows come before Turn into. `blockMenu.titleKey` names the title when toolbox entries do not.
+
+**A new block must declare** a row in `test/playwright/fixtures/selection-behaviour-fixtures.ts` (clicks, parts, Enter, Cmd+Enter, Space, menu title and first group), plus `onNavigationEnter`, `onNavigationActivate`, `onNavigationFullScreen` and `blockMenu.rows`/`titleKey` where it has them. `selection-behaviour-coverage-law.test.ts` fails without the row. `selection-entry-law.spec.ts` clicks it, `selection-keys-law.spec.ts` presses its keys, `selection-origin-law.spec.ts` checks every origin gives the same result, `selection-menu-law.spec.ts` opens its menu. A `pending` RULES id runs as `test.fail()`; delete it when you fix the case, never add one to hide a failure.
+
+**Pending** (not built; do not document them as built):
+- E2: a click on a block's box off its text line selects it. Built only around pictures, video and the breadcrumb.
+- E9–E12: the divider line, list marker and quote bar select; a table and a database never select on a click.
+- K7: Enter opens a file's, embed's or bookmark's input and does nothing on a database (today it adds a line). K3, K9: Space and Cmd+Enter on an embed.
+- Containers: Q1 column list as a unit, Q8 the table Escape ladder, Q9 database rows by arrow.
+- Q2–Q7, Q10, Q11 wait on the user: box clicks for third-party tools, drag vs lasso, text-edge Shift+arrow, typing, Tab children, the digit map, read-only menus, Ask AI in the menu.
 
 ### Hover
 A block never takes a hover fill, shadow or outline (Notion). Hovering a block shows only its gutter (+ and ⋮⋮) and its own controls.

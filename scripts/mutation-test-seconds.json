@@ -1178,6 +1178,8 @@
   "test/unit/tools/image/probe-dimensions.test.ts": 0.02,
   "test/unit/tools/image/resize-floor.test.ts": 0.018,
   "test/unit/tools/image/resizer.test.ts": 0.022,
+  "test/unit/tools/image/spring.mutants.test.ts": 0.007,
+  "test/unit/tools/image/spring.test.ts": 0.009,
   "test/unit/tools/image/ui.mutants.test.ts": 1.38,
   "test/unit/tools/image/ui.test.ts": 0.504,
   "test/unit/tools/image/uploader.mutants.test.ts": 0.038,

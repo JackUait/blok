@@ -127,12 +127,59 @@ describe('TableCornerDrag, Notion steps and look', () => {
     expect(mark?.querySelector('svg')).not.toBeNull();
     expect(mark?.style.opacity).toBe('0');
 
-    hit.parentElement?.dispatchEvent(new MouseEvent('mouseenter'));
+    hit.dispatchEvent(new MouseEvent('mouseenter'));
     expect(mark?.style.opacity).toBe('1');
 
-    hit.parentElement?.dispatchEvent(new MouseEvent('mouseleave'));
+    hit.dispatchEvent(new MouseEvent('mouseleave'));
     expect(mark?.style.opacity).toBe('0');
 
     corner.destroy();
+  });
+
+  it('shows the mark only near the corner, not on any table hover', () => {
+    const { corner, hit } = setup();
+    const mark = hit.querySelector<HTMLElement>('[data-blok-table-corner-mark]');
+
+    hit.parentElement?.dispatchEvent(new MouseEvent('mouseenter'));
+
+    expect(mark?.style.opacity).toBe('0');
+
+    corner.destroy();
+  });
+
+  it('keeps the table where it is while a drag adds columns', () => {
+    const { corner, hit } = setup();
+    const scroller = document.createElement('div');
+
+    Object.defineProperty(scroller, 'scrollWidth', { value: 2000 });
+    hit.parentElement?.appendChild(scroller);
+    corner.attachScrollContainer(scroller);
+
+    press(hit);
+    moveTo(hit, 400, 0);
+
+    expect(scroller.scrollLeft).toBe(0);
+
+    corner.destroy();
+  });
+
+  it('follows the grid when it grows by other means', () => {
+    const observed: Element[] = [];
+
+    vi.stubGlobal('ResizeObserver', class {
+      public observe(el: Element): void {
+        observed.push(el);
+      }
+
+      public disconnect(): void {}
+    });
+
+    const { corner, hit } = setup();
+    const grid = hit.parentElement?.firstElementChild;
+
+    expect(observed).toContain(grid);
+
+    corner.destroy();
+    vi.unstubAllGlobals();
   });
 });

@@ -587,8 +587,8 @@ describe('TableCornerDrag — surviving-mutant coverage', () => {
       corner = new TableCornerDrag(createOptions(wrapper, grid));
       corner.attachScrollContainer(view.el);
 
-      // Identity, not structural equality: two bare divs compare equal.
-      expect(RecordingResizeObserver.observed[0]).toBe(view.el);
+      // toContain compares by identity: two bare divs would compare equal structurally.
+      expect(RecordingResizeObserver.observed).toContain(view.el);
     });
 
     it('re-pins the handle when the container resizes', () => {
@@ -1442,7 +1442,8 @@ describe('TableCornerDrag — surviving-mutant coverage', () => {
       frames.step(1000);
       frames.step(2000);
 
-      expect(view.scrollLeft()).toBeGreaterThan(0);
+      // Notion scrolls neither the page nor the table.
+      expect(view.scrollLeft()).toBe(0);
       expect(scrollBy).not.toHaveBeenCalled();
     });
 
@@ -1459,7 +1460,8 @@ describe('TableCornerDrag — surviving-mutant coverage', () => {
       frames.step(1000);
       frames.step(2000);
 
-      expect(view.scrollLeft()).toBeGreaterThan(0);
+      // Notion scrolls neither the page nor the table.
+      expect(view.scrollLeft()).toBe(0);
       expect(scrollBy).not.toHaveBeenCalled();
     });
 
@@ -1478,7 +1480,8 @@ describe('TableCornerDrag — surviving-mutant coverage', () => {
       frames.step(2000);
       frames.step(3000);
 
-      expect(view.scrollLeft()).toBeGreaterThan(0);
+      // Notion scrolls neither the page nor the table.
+      expect(view.scrollLeft()).toBe(0);
       expect(options.onRemoveLastRow).not.toHaveBeenCalled();
     });
 

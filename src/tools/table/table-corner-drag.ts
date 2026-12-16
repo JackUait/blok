@@ -8,7 +8,7 @@ import { IconPlus20 } from '../../components/icons';
 
 import { columnSteps, rowSteps } from './table-add-steps';
 import { isTableBleeding } from './table-bleed';
-import { inlineAxis, scrollToInlineEnd } from './table-direction';
+import { inlineAxis } from './table-direction';
 import type { InlineAxis } from './table-direction';
 
 const CORNER_DRAG_ATTR = 'data-blok-table-corner-drag';
@@ -77,10 +77,10 @@ export class TableCornerDrag {
   private scrollContainer: HTMLElement | null = null;
   private boundScrollHandler: (() => void) | null = null;
   private scrollContainerResizeObserver: ResizeObserver | null = null;
+  /** The grid grows from the add bars and the menus too, not only from this drag. */
+  private gridResizeObserver: ResizeObserver | null = null;
   private readonly boundMouseEnter: () => void;
   private readonly mark: HTMLElement;
-  private readonly showMark = (): void => this.setMarkShown(true);
-  private readonly hideMark = (): void => this.setMarkShown(false);
   private readonly boundMouseLeave: () => void;
   private readonly boundPointerDown: (e: PointerEvent) => void;
   private readonly boundPointerMove: (e: PointerEvent) => void;
@@ -119,9 +119,6 @@ export class TableCornerDrag {
     });
     this.mark = this.buildMark();
     this.hitZone.appendChild(this.mark);
-    // Like Notion, the button shows while the pointer is on the table.
-    this.wrapper.addEventListener('mouseenter', this.showMark);
-    this.wrapper.addEventListener('mouseleave', this.hideMark);
 
     this.boundMouseEnter = this.handleMouseEnter.bind(this);
     this.boundMouseLeave = this.handleMouseLeave.bind(this);
@@ -136,6 +133,11 @@ export class TableCornerDrag {
 
     this.wrapper.appendChild(this.hitZone);
     this.syncPosition();
+
+    if (typeof ResizeObserver !== 'undefined') {
+      this.gridResizeObserver = new ResizeObserver(() => this.syncPosition());
+      this.gridResizeObserver.observe(this.gridEl);
+    }
   }
 
   private buildMark(): HTMLElement {
@@ -168,8 +170,8 @@ export class TableCornerDrag {
   }
 
   private setMarkShown(shown: boolean): void {
-    // A drag keeps it, even when the pointer leaves the table.
-    const next = shown || this.dragState?.didDrag === true ? '1' : '0';
+    // Notion hides it while the drag runs.
+    const next = shown && this.dragState?.didDrag !== true ? '1' : '0';
 
     if (this.mark.style.opacity !== next) {
       this.mark.style.opacity = next;
@@ -247,6 +249,8 @@ export class TableCornerDrag {
    * ever saying what the handle does.
    */
   private handleMouseEnter(): void {
+    // Like Notion, the button shows only near the corner.
+    this.setMarkShown(true);
     showTooltip(
       this.hitZone,
       createTooltipContent([this.i18n.t('tools.table.dragToAddRemoveRowsColumns')]),
@@ -255,6 +259,8 @@ export class TableCornerDrag {
   }
 
   private handleMouseLeave(): void {
+    this.setMarkShown(false);
+
     if (this.dragState !== null) {
       return;
     }
@@ -327,26 +333,22 @@ export class TableCornerDrag {
       }
 
       this.dragState.didDrag = true;
+      this.setMarkShown(false);
       document.body.style.cursor = this.resizeCursor(getElementDirection(this.gridEl) === 'rtl');
       document.body.style.userSelect = 'none';
       this.onDragStart();
     }
 
-    // Notion counts steps from the travel alone and never scrolls the page.
-    const colsAdded = this.resizeTo('col', this.dragState.startCols + columnSteps(dx));
-
+    // Notion counts steps from the travel alone and scrolls neither the page nor the table.
+    this.resizeTo('col', this.dragState.startCols + columnSteps(dx));
     this.resizeTo('row', this.dragState.startRows + rowSteps(dy));
-
-    if (colsAdded && this.scrollContainer !== null) {
-      scrollToInlineEnd(this.scrollContainer);
-    }
 
     this.updateTooltip();
     this.syncPosition();
   }
 
-  /** Add or remove rows/columns until there are `target`, at least one. Returns whether any were added. */
-  private resizeTo(kind: 'row' | 'col', target: number): boolean {
+  /** Add or remove rows/columns until there are `target`, at least one. */
+  private resizeTo(kind: 'row' | 'col', target: number): void {
     const count = (): number => (kind === 'row' ? this.getTableSize().rows : this.getTableSize().cols);
     const [add, remove, canRemove] = kind === 'row'
       ? [this.onAddRow, this.onRemoveLastRow, this.canRemoveLastRow]
@@ -368,8 +370,6 @@ export class TableCornerDrag {
 
       return count() !== before;
     });
-
-    return count() > start;
   }
 
   private handlePointerUp(_e: PointerEvent): void {
@@ -419,10 +419,10 @@ export class TableCornerDrag {
 
     this.scrollContainerResizeObserver?.disconnect();
     this.scrollContainerResizeObserver = null;
+    this.gridResizeObserver?.disconnect();
+    this.gridResizeObserver = null;
 
     this.hitZone.removeEventListener('mouseenter', this.boundMouseEnter);
-    this.wrapper.removeEventListener('mouseenter', this.showMark);
-    this.wrapper.removeEventListener('mouseleave', this.hideMark);
     this.hitZone.removeEventListener('mouseleave', this.boundMouseLeave);
     this.hitZone.removeEventListener('pointerdown', this.boundPointerDown);
     this.hitZone.removeEventListener('pointermove', this.boundPointerMove);

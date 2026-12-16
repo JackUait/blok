@@ -149,6 +149,26 @@ test.describe('a GIF video keeps playing when the page moves the editor', () => 
     await expect.poll(() => isPlaying(page)).toBe(true);
   });
 
+  // Chrome's own menu on a read-only player offers Pause and Show controls.
+  test('stays paused when the reader pauses it, and plays when they play it', async ({ page }) => {
+    await createOffPage(page, gifDocument(), { readOnly: true });
+    await expect.poll(() => isPlaying(page)).toBe(true);
+
+    const pausedLater = await page.locator(PLAYER).evaluate((el: HTMLVideoElement) => {
+      el.pause();
+
+      return new Promise<boolean>((resolve) => {
+        setTimeout(() => resolve(el.paused), 500);
+      });
+    });
+
+    expect(pausedLater).toBe(true);
+
+    await page.locator(PLAYER).evaluate((el: HTMLVideoElement) => el.play());
+
+    await expect.poll(() => isPlaying(page)).toBe(true);
+  });
+
   test('stops for good once the editor leaves the page for good', async ({ page }) => {
     await createOnPage(page, gifDocument());
     await expect.poll(() => isPlaying(page)).toBe(true);

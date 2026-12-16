@@ -14,15 +14,34 @@
  */
 export function keepPlayingWhileShown(video: HTMLVideoElement): () => void {
   if (typeof IntersectionObserver === 'undefined') return () => undefined;
-  const state = { shown: false };
+  const state = { shown: false, ownPause: false, held: false };
   const sync = (): void => {
     if (!state.shown || !video.isConnected) {
-      if (!video.paused) video.pause();
+      if (video.paused) return;
+      state.ownPause = true;
+      video.pause();
 
       return;
     }
     // An ended player without loop stays ended, as the browser leaves it.
-    if (video.paused && !video.ended) void video.play().catch(() => undefined);
+    if (video.paused && !video.ended && !state.held) void video.play().catch(() => undefined);
+  };
+  // Chrome's own menu on a read-only player offers Pause, so a pause on screen is the
+  // reader's: keep it until something plays the video. Chrome's pause of a removed
+  // player lands while it is out of the page, so it is not held.
+  const onPause = (): void => {
+    const own = state.ownPause;
+
+    state.ownPause = false;
+    if (!own && !video.ended && state.shown && video.isConnected) {
+      state.held = true;
+
+      return;
+    }
+    sync();
+  };
+  const onPlay = (): void => {
+    state.held = false;
   };
   const observer = new IntersectionObserver((entries) => {
     state.shown = entries[entries.length - 1].isIntersecting;
@@ -30,14 +49,15 @@ export function keepPlayingWhileShown(video: HTMLVideoElement): () => void {
   });
 
   observer.observe(video);
-  // A move that is over before the next frame never reaches the observer:
-  // `pause` covers a playing player, `canplay` one whose file was still loading.
-  video.addEventListener('pause', sync);
+  // A file still loading when the player came back never fires `pause`.
   video.addEventListener('canplay', sync);
+  video.addEventListener('pause', onPause);
+  video.addEventListener('play', onPlay);
 
   return () => {
     observer.disconnect();
-    video.removeEventListener('pause', sync);
     video.removeEventListener('canplay', sync);
+    video.removeEventListener('pause', onPause);
+    video.removeEventListener('play', onPlay);
   };
 }

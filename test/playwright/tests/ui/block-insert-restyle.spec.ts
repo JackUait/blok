@@ -180,6 +180,24 @@ test.describe('Block selection plate', () => {
     expect(clear, `of ${elements}`).toBeLessThan(SELECT_BUDGET);
   });
 
+  test('an arrow on a block selection restyles the two blocks it moves between, not the page', async ({ page }) => {
+    const elements = await mount(page);
+
+    await page.locator('[data-blok-id="p100"] [contenteditable="true"]').first().click();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-blok-id="p100"]')).toHaveAttribute('data-blok-selected', 'true');
+    await settle(page);
+
+    // The keys' action table runs on every key on a selection (RULES K1).
+    const styled = await countStyled(page, async () => {
+      await page.keyboard.press('ArrowDown');
+      await expect(page.locator('[data-blok-id="p101"]')).toHaveAttribute('data-blok-selected', 'true');
+      await settle(page);
+    });
+
+    expect(styled, `of ${elements}`).toBeLessThan(SELECT_BUDGET * 2);
+  });
+
   test('selecting a line in a big container restyles that line, not its siblings', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     const INSIDE = 300;

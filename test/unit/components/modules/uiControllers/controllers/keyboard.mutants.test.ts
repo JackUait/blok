@@ -152,6 +152,8 @@ const createHarness = (options?: {
 
   const blok = {
     API: { methods: apiMethods },
+    // Every turn-into target imports text, so the caret path converts.
+    Tools: { blockTools: { get: () => ({ conversionConfig: { import: 'text' } }) } },
     BlockManager: {
       get currentBlock(): Block | undefined {
         return state.currentBlock;

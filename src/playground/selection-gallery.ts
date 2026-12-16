@@ -61,11 +61,11 @@ export const SELECTION_KEYS: Array<{ key: string; does: string; actions: string[
 const ENTRIES: Array<{ way: string; result: string }> = [
   { way: 'Escape in a block\'s text', result: 'That block. From a text range: every block it covers.' },
   { way: 'Click ⋮⋮', result: 'The block, and its menu opens. On a block already in the set, the whole set stays.' },
-  { way: 'Lasso from the side of the page', result: 'Every block the rectangle reaches, grouped by parent.' },
-  { way: 'Shift+Up or Shift+Down at the very start or end of a text (USER F2)', result: 'The blocks, not a text range.' },
+  { way: 'A lasso drawn from beside the text', result: 'Every block the rectangle reaches, grouped by parent.' },
+  { way: 'Shift+Up or Shift+Down at the very start or end of a text (user decision, 2026-11-10)', result: 'The blocks, not a text range.' },
   { way: 'Shift+click, Cmd+Shift+click', result: 'A range from the first block; Cmd+Shift adds or removes one block.' },
-  { way: 'Cmd+A from a caret (USER 2026-11-12)', result: 'Three stages: the text, the block, then the next stage on each press.' },
-  { way: 'Click beside a narrow picture (USER 2026-12-15)', result: 'The picture block. A click on the picture opens the preview.' },
+  { way: 'Cmd+A from a caret (user decision, 2026-11-12)', result: 'Three stages: the text, the block, then the next stage on each press.' },
+  { way: 'Click beside a narrow picture (user decision, 2026-12-15)', result: 'The picture block. A click on the picture opens the preview.' },
   { way: 'Up or Down from a caret onto a block with no text', result: 'That block, on the way past. The next arrow goes on with the caret.' },
   { way: 'A drop, Cmd+D, a paste, undo of a block move, a link to a block', result: 'The moved, copied or pasted blocks, or the linked block.' },
 ];

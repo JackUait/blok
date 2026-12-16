@@ -1190,6 +1190,25 @@ describe('DropTargetDetector', () => {
       document.body.removeChild(toggle.holder);
     });
 
+    it('leaves an empty closed toggle to the empty-toggle rule: no onto band above its title', () => {
+      const above = createToggleTestBlock({ id: 'above' });
+      const toggle = createToggleTestBlock({ id: 'toggle-1', toggleOpen: false, contentIds: [], name: 'toggle' });
+      const paragraph = createToggleTestBlock({ id: 'para-1' });
+      const det = new DropTargetDetector(createToggleUIAdapter(), createToggleBlockManager([above, toggle, paragraph]));
+
+      det.setSourceBlocks([paragraph]);
+      // A heading-like holder: 30px of space above the title.
+      vi.spyOn(above.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, -40, 200, 40));
+      vi.spyOn(toggle.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 200, 70));
+      document.body.append(above.holder, toggle.holder);
+
+      const inner = toggle.holder.querySelector('[data-blok-toggle-open]') ?? toggle.holder;
+
+      expect(det.determineDropTarget(inner, 100, 20, paragraph)?.onto).toBeUndefined();
+
+      document.body.innerHTML = '';
+    });
+
     it('takes the first-child slot from the lower half of an open toggle title', () => {
       const toggle = createToggleTestBlock({ id: 'toggle-1', toggleOpen: true, contentIds: ['child-1'], name: 'toggle' });
       const child = createToggleTestBlock({ id: 'child-1', parentId: 'toggle-1' });

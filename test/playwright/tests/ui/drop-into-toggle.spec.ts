@@ -137,15 +137,20 @@ test.describe('drop into an empty toggle', () => {
       test(`an empty ${isOpen ? 'open' : 'closed'} ${kind} shows only the fill, and the drop lands inside`, async ({ page }) => {
         await createBlok(page, toggleOf(kind, isOpen));
         await watchFlashes(page);
+
+        const toggleState = page.locator('[data-blok-id="t"] [data-blok-toggle-open]').first();
+        const stateBefore = await toggleState.getAttribute('data-blok-toggle-open');
+
         await startDrag(page);
         // A quarter across: inside the side (new column) zone of other blocks.
         await hoverToggle(page, 0.25);
 
         await expect.poll(() => paint(page)).toEqual(FILL_ONLY);
 
-        // A closed toggle spring-loads open; the drop still goes into it, with the fill alone.
-        await expect(page.locator('[data-blok-id="t"] [data-blok-toggle-open]').first()).toHaveAttribute('data-blok-toggle-open', 'true');
+        // Notion never opens a toggle under a drag (no spring-open); the drop still
+        // goes into it, with the fill alone.
         await hoverToggle(page, 0.5);
+        await expect(toggleState).toHaveAttribute('data-blok-toggle-open', stateBefore ?? '');
 
         await expect.poll(() => paint(page)).toEqual(FILL_ONLY);
 

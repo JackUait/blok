@@ -115,7 +115,9 @@ const sideDrop = async (
 
   const content = target.holder.querySelector('[data-blok-element-content]') ?? target.holder;
   // Mocked rects put every content box at x 100..700, so these sit in the side zones.
-  const x = side === 'left' ? 105 : 695;
+  // Notion's side zones lie outside the block box (the 600px rect plus 6px):
+  // more than 27px out on the left, past it on the right.
+  const x = side === 'left' ? 54 : 726;
   const dropTarget = dragManager.targetDetector.determineDropTarget(content, x, 50, sources[0]);
 
   expect(dropTarget?.edge).toBe(side);
@@ -176,11 +178,12 @@ describe('side-drop creates columns inside a container', () => {
   it('a root block dropped beside a toggle child makes a row inside the toggle', async () => {
     const instance = await boot([T('tg', ['a', 'b']), P('a', 'tg'), P('b', 'tg'), P('src')]);
 
-    await sideDrop(instance, 'a', ['src'], 'left');
+    // Notion: a toggle child's own side zone is on its right; left of it is the toggle's.
+    await sideDrop(instance, 'a', ['src'], 'right');
 
     const saved = await instance.save();
 
-    expectRowInContainer(saved, 'tg', [['src'], ['a']]);
+    expectRowInContainer(saved, 'tg', [['a'], ['src']]);
     expect(byId(saved, 'tg')?.content?.[1]).toBe('b');
   });
 
@@ -227,23 +230,23 @@ describe('side-drop creates columns inside a container', () => {
   it('works for a grandchild in a toggle inside a toggle', async () => {
     const instance = await boot([T('t1', ['t2']), T('t2', ['a'], 't1'), P('a', 't2'), P('src')]);
 
-    await sideDrop(instance, 'a', ['src'], 'left');
+    await sideDrop(instance, 'a', ['src'], 'right');
 
-    expectRowInContainer(await instance.save(), 't2', [['src'], ['a']]);
+    expectRowInContainer(await instance.save(), 't2', [['a'], ['src']]);
   });
 
   it('a multi-block drag beside a toggle child moves every source into the new column', async () => {
     const instance = await boot([T('tg', ['a', 'b']), P('a', 'tg'), P('b', 'tg'), P('p')]);
 
-    await sideDrop(instance, 'b', ['a', 'p'], 'left');
+    await sideDrop(instance, 'b', ['a', 'p'], 'right');
 
-    expectRowInContainer(await instance.save(), 'tg', [['a', 'p'], ['b']]);
+    expectRowInContainer(await instance.save(), 'tg', [['b'], ['a', 'p']]);
   });
 
   it('mounts the row inside the toggle children slot', async () => {
     const instance = await boot([T('tg', ['a']), P('a', 'tg'), P('src')]);
 
-    await sideDrop(instance, 'a', ['src'], 'left');
+    await sideDrop(instance, 'a', ['src'], 'right');
 
     const list = instance.module.blockManager.blocks.find(block => block.name === 'column_list');
     const toggle = instance.module.blockManager.getBlockById('tg');

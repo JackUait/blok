@@ -508,7 +508,10 @@ export class DropTargetDetector {
     // it stops at the seam (main.css "Block selection").
     const holderRect = blockHolder.getBoundingClientRect();
 
-    if (isCollapsedToggleBlock(targetBlock) && this.inOntoBand(blockHolder, holderRect, clientY)) {
+    // An empty toggle is the empty-toggle rule's (USER): its title's top still drops above it.
+    const hasChildren = (): boolean => targetBlock.contentIds.length > 0 || this.blockManager.blocks.some(block => block.parentId === targetBlock.id);
+
+    if (isCollapsedToggleBlock(targetBlock) && hasChildren() && this.inOntoBand(blockHolder, holderRect, clientY)) {
       const onto = this.dropIntoTarget(targetBlock, sourceBlock);
 
       if (onto !== null) {

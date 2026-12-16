@@ -860,7 +860,12 @@ export class DragController extends Module {
    * its flat depth, and one more for a first-child slot drawn on the container itself.
    */
   private slotLevel(block: Block, depth: number, parentId: string | null, dropsInto: boolean): number {
-    const intoItself = parentId === block.id && !dropsInto ? 1 : 0;
+    // A fill into a block (a closed toggle, an empty tab) covers the block's own box.
+    if (dropsInto) {
+      return 0;
+    }
+
+    const intoItself = parentId === block.id ? 1 : 0;
 
     return containerLevel(block, id => this.Blok.BlockManager.getBlockById(id)) + depth + intoItself;
   }

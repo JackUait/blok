@@ -316,11 +316,18 @@ test.describe('drop line look', () => {
 
     const tint = await pseudoBox(page, '[data-blok-id="c"]', '::after');
 
-    // 2px inside the block box, which is 6px out of the content box.
+    // 2px inside the block box, which is 6px out of the content box. Top and
+    // bottom are the selection plate's: the holder 2px in (Notion's 158px halo).
+    const holder = await page.locator('[data-blok-id="c"]').boundingBox();
+
+    if (!holder) {
+      throw new Error('missing callout holder');
+    }
+
     expect(tint.left).toBeCloseTo(callout.x - 4, 1);
     expect(tint.right).toBeCloseTo(callout.x + callout.width + 4, 1);
-    expect(tint.top).toBeCloseTo(callout.y - 4, 1);
-    expect(tint.bottom).toBeCloseTo(callout.y + callout.height + 4, 1);
+    expect(tint.top).toBeCloseTo(holder.y + 2, 1);
+    expect(tint.bottom).toBeCloseTo(holder.y + holder.height - 2, 1);
     expect(tint.background).toBe(TINT_BG);
 
     // Leaving the callout fades the tint out, then drops the mark.

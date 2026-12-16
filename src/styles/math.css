@@ -74,7 +74,7 @@
 /* A parse error: the message in body text on a red fill, square like Notion's. */
 [data-blok-math-body][data-blok-math-error] {
   background: var(--blok-red-fill-soft);
-  color: var(--blok-text-primary);
+  color: var(--blok-text);
   font-size: 1rem;
   line-height: 1.5;
 }
@@ -86,7 +86,7 @@
   padding: var(--_blok-math-empty-pad) var(--_blok-math-empty-pad-end) var(--_blok-math-empty-pad) var(--_blok-math-empty-pad);
   border-radius: inherit;
   background: var(--blok-gray-fill-page-overlay);
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-soft);
   font-size: 14px;
   line-height: 21px;
 }
@@ -125,9 +125,9 @@
   flex-direction: column;
   overflow: hidden;
   border-radius: var(--blok-radius-surface);
-  background: var(--blok-popover-bg);
-  box-shadow: var(--blok-popover-box-shadow);
-  color: var(--blok-text-primary);
+  background: var(--blok-popover-fill);
+  box-shadow: var(--blok-shadow-outline-lg);
+  color: var(--blok-text);
 }
 
 [data-blok-math-editor-row] {

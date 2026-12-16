@@ -1578,7 +1578,7 @@
   --_blok-gap-top: var(--blok-gap-callout-above);
   --_blok-gap-bottom: var(--blok-gap-callout-below);
 }
-[data-blok-component="code"] {
+[data-blok-component="code"], [data-blok-component="math"] {
   --_blok-gap-top: var(--blok-gap-code-above);
   --_blok-gap-bottom: var(--blok-gap-code-below);
 }

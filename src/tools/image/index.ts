@@ -1489,7 +1489,13 @@ export class ImageTool implements BlockTool {
     const originEl = figure.querySelector<HTMLElement>('.blok-image-crop') ?? imgEl ?? undefined;
     if (imgEl) {
       imgEl.style.cursor = 'zoom-in';
-      imgEl.addEventListener('click', () => openLightbox({ url: this.data.url, alt: this.data.alt, fileName: this.data.fileName, crop: this.data.crop, ...pickEdits(this.data), origin: originEl, i18n: this.api.i18n, filters: this.filters, navigation: this.collectNavigation() }));
+      imgEl.addEventListener('click', (event) => {
+        // A Shift press is a block range pick (crossBlockSelection), not a zoom.
+        if (event.shiftKey) {
+          return;
+        }
+        openLightbox({ url: this.data.url, alt: this.data.alt, fileName: this.data.fileName, crop: this.data.crop, ...pickEdits(this.data), origin: originEl, i18n: this.api.i18n, filters: this.filters, navigation: this.collectNavigation() });
+      });
       this.reloadAttempts = 0;
       imgEl.addEventListener('error', () => this.handleImgLoadFailure(imgEl, figure));
       imgEl.addEventListener('load', () => {

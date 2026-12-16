@@ -987,6 +987,18 @@ describe('ImageTool — fullscreen triggers', () => {
     const dialog = document.querySelector('[role="dialog"]');
     if (dialog) simulateClick(dialog);
   });
+
+  it.each([
+    ['Shift', { shiftKey: true }],
+    ['Cmd+Shift', { shiftKey: true, metaKey: true }],
+  ])('a %s click on the image selects blocks and opens no lightbox', (_name, modifiers) => {
+    const tool = new ImageTool(createOptions({ url: 'https://x/y.png' }));
+    const root = tool.render();
+    const img = root.querySelector('img');
+    if (!img) throw new Error('img missing');
+    img.dispatchEvent(new MouseEvent('click', { bubbles: true, ...modifiers }));
+    expect(document.querySelector('[role="dialog"][aria-modal="true"]')).toBeNull();
+  });
 });
 
 describe('ImageTool — blob lifecycle', () => {

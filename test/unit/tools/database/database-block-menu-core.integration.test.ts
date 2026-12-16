@@ -522,7 +522,8 @@ describe('the database block menu in core', () => {
     const instance = await boot([...databaseBlocks('db', ['r1']), ...databaseBlocks('other', ['o1'])]);
     const order = names(await openMenu(instance, 'db'));
 
-    expect(order).toEqual(expect.arrayContaining(['database-edit-icon', 'database-lock', 'database-rename', 'duplicate', 'move-to', 'delete']));
+    // Rename folds under More options (selection lab RULES M7).
+    expect(order).toEqual(expect.arrayContaining(['database-edit-icon', 'database-lock', 'more-options', 'duplicate', 'move-to', 'delete']));
   });
 
   // notion-motion.md Round 68 §1: Notion rebuilds the open menu at once when it is locked from there.
@@ -552,7 +553,8 @@ describe('the database block menu in core', () => {
       await vi.waitFor(() => expect(currentRows()).not.toContain('database-lock'));
       await quiet();
 
-      const items = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('[data-blok-testid="block-tunes-popover"] > [data-blok-popover-container] > [data-blok-popover-items] > [data-blok-item-name]')];
+      // The title line heads the menu; rows follow it.
+      const items = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('[data-blok-testid="block-tunes-popover"] > [data-blok-popover-container] > [data-blok-popover-items] > [data-blok-item-name]:not([data-blok-item-name="block-menu-title"])')];
       const filled = (): string[] => items().filter((row) => row.getAttribute('data-blok-focused') === 'true').map((row) => row.getAttribute('data-blok-item-name') ?? '?');
 
       expect(document.body).toHaveFocus();

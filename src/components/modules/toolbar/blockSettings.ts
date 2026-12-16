@@ -1543,7 +1543,8 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
     if (active instanceof HTMLElement && element.contains(active)) {
       active.blur();
     }
-    const first = element.querySelector(`[${DATA_ATTR.popoverItems}] > [${DATA_ATTR.itemName}]:not([${DATA_ATTR.hidden}])`)?.getAttribute(DATA_ATTR.itemName);
+    // The title line is a label, not a row.
+    const first = element.querySelector(`[${DATA_ATTR.popoverItems}] > [${DATA_ATTR.itemName}]:not([${DATA_ATTR.hidden}]):not([${DATA_ATTR.itemName}="block-menu-title"])`)?.getAttribute(DATA_ATTR.itemName);
 
     if (first !== null && first !== undefined) {
       popover.focusItemByName(first);

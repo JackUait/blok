@@ -2944,9 +2944,11 @@ export class DatabaseTool implements BlockTool {
       },
     }];
 
-    return [[...turnIntoPage, ...editIcon, ...lock, ...rename, ...merge], [...openAsPage, ...openInNewTab]]
-      .filter((group) => group.length > 0)
-      .flatMap((group, index) => index === 0 ? group : [{ type: PopoverItemType.Separator }, ...group]);
+    const opens = [...openAsPage, ...openInNewTab];
+
+    // The separator marks the open group even when no edit row comes first:
+    // the block menu folds only the first group's undeclared rows.
+    return [...turnIntoPage, ...editIcon, ...lock, ...rename, ...merge, ...(opens.length === 0 ? [] : [{ type: PopoverItemType.Separator }, ...opens])];
   }
 
   /**

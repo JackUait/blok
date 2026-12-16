@@ -12,7 +12,7 @@ import { LIST_TOOL_NAME } from '../constants';
 import { isPrintableKeyEvent } from '../utils/keyboard';
 
 import { BlockEventComposer } from './__base';
-import { adoptFollowingSiblings, canOutdent, getIndentTarget } from './structural-siblings';
+import { adoptFollowingSiblings, canOutdent, getIndentTarget, openIndentTarget } from './structural-siblings';
 import { deletesChildren, isChildToolAllowed } from '../../../utils/child-tools';
 import { resolveCaretRange } from '../../collaboration/caret-position';
 import { hiddenAncestors } from '../../blockManager/new-block-placement';
@@ -354,6 +354,8 @@ export class BlockSelectionKeys extends BlockEventComposer {
     if (blocks.some((block) => block !== anchor && block.parentId === originalParentId && !isChildToolAllowed(anchor, block.name))) {
       return;
     }
+
+    openIndentTarget(anchor);
 
     for (const block of blocks) {
       if (block === anchor) {

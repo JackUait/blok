@@ -4,6 +4,7 @@ import { isChildToolAllowed } from '../../../utils/child-tools';
 import { carriesReadOnly, isBlockReadOnly } from '../../../utils/read-only-blocks';
 import { CHILD_SLOT_SELECTOR, SELF_PLACING_PARENTS } from '../../../../tools/nested-blocks';
 import { isCollapsedContainer } from '../../blockManager/new-block-placement';
+import { isCollapsedToggleBlock } from '../../drag/utils/toggleState';
 
 type BlockManager = BlokModules['BlockManager'];
 
@@ -92,6 +93,14 @@ const isUnderSelfPlacingParent = (BlockManager: BlockManager, block: Block): boo
 export const getIndentTarget = (BlockManager: BlockManager, block: Block): Block | null => {
   const precedingSibling = getPrecedingSibling(BlockManager, block);
   const getById = (id: string): Block | undefined => BlockManager.getBlockById(id);
+
+  // TODO(Q6, RULES K23): Notion's Tab refuses headings, the divider, code and
+  // media (image, video, audio, file, bookmark, embed), the table of contents
+  // and breadcrumb, a simple table, a column list and a database. Blok's
+  // tools still accept children, so Tab nests under them. The refusal is this
+  // one isChildToolAllowed check: it follows once those tools declare
+  // `acceptsChildren = false`, which waits on the user's Q6 call (saved
+  // documents with such children need a load rule).
 
   if (precedingSibling === null || precedingSibling.tool.ownsChildren || !isChildToolAllowed(precedingSibling, block.name)) {
     return null;
@@ -203,5 +212,17 @@ export const adoptFollowingSiblings = (BlockManager: BlockManager, block: Block)
 
   if (adopted.length > 0 && isCollapsedContainer(block)) {
     block.call('expand');
+  }
+};
+
+/**
+ * Tab into a closed toggle opens it, so the nested blocks stay in sight
+ * (RULES K23, Notion's `setOpen` on indent).
+ * @param target - the block the selection nests under
+ */
+export const openIndentTarget = (target: Block): void => {
+  // Some stubs and detached blocks have no holder yet.
+  if (target.holder instanceof HTMLElement && isCollapsedToggleBlock(target)) {
+    target.call('expand');
   }
 };

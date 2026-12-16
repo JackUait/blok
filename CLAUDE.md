@@ -257,6 +257,7 @@ Every highlight on a block is one of these kinds, measured from Notion (USER, 20
 - Every value lives in a token in `src/styles/colors.css`. Never write a highlight colour by hand.
 - Notion's numbers and the evidence: `~/Packages/.blok-undo/highlight-lab/rules.md`. The playground's Design System → Highlights page shows each kind live.
 - A new block is not done until it is in the selection paint fixtures and the hover paint fixtures, and both specs are green.
+- A new block is also not done until it has a row in `test/playwright/fixtures/selection-behaviour-fixtures.ts`: how a click selects it, its parts, Enter, its menu's first group. `selection-behaviour-coverage-law.test.ts` enforces it. `selection-entry-law.spec.ts` clicks every row; `selection-origin-law.spec.ts` checks a key does the same whatever made the selection. A `pending` RULES id marks a case Blok fails today; delete it when you fix the case.
 
 ### Hover
 A block never takes a hover fill, shadow or outline (Notion). Hovering a block shows only its gutter (+ and ⋮⋮) and its own controls.

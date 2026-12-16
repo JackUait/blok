@@ -34,6 +34,12 @@ const setPrivate = <T>(instance: CrossBlockSelection, key: string, value: T): vo
 
 let stubCounter = 0;
 
+/** The caret's block: where a Shift+Arrow with nothing selected starts. */
+const setCurrentBlockOn = (instance: CrossBlockSelection, block: Block): void => {
+  // eslint-disable-next-line no-param-reassign
+  (instance as unknown as { Blok: { BlockManager: { currentBlock: Block } } }).Blok.BlockManager.currentBlock = block;
+};
+
 const createBlockStub = (options: { id?: string; name?: string; parentId?: string | null; ownsChildren?: boolean } = {}): BlockWithSelection => {
   const holder = document.createElement('div');
 
@@ -203,6 +209,8 @@ describe('CrossBlockSelection', () => {
     vi.restoreAllMocks();
   });
 
+  const setCurrentBlock = (block: Block): void => setCurrentBlockOn(crossBlockSelection, block);
+
   describe('prepare', () => {
     it('subscribes to document mousedown and forwards events to enableCrossBlockSelection', async () => {
       const listeners = accessPrivate<Listeners>(crossBlockSelection, 'listeners');
@@ -339,6 +347,7 @@ describe('CrossBlockSelection', () => {
 
       setPrivate(crossBlockSelection, 'firstSelectedBlock', first);
       setPrivate(crossBlockSelection, 'lastSelectedBlock', first);
+      setCurrentBlock(first);
 
       crossBlockSelection.toggleBlockSelectedState(true);
 
@@ -360,12 +369,51 @@ describe('CrossBlockSelection', () => {
 
       setPrivate(crossBlockSelection, 'firstSelectedBlock', toggle);
       setPrivate(crossBlockSelection, 'lastSelectedBlock', toggle);
+      setCurrentBlock(toggle);
 
       crossBlockSelection.toggleBlockSelectedState(true);
 
       expect(toggle.selected).toBe(true);
       expect(after.selected).toBe(true);
       expect(toggleChild.selected).toBe(false);
+    });
+
+    it('RULES K19: Shift+Down from a last child adds the block after the container, not the container', () => {
+      const toggle = createBlockStub({ id: 'toggle', name: 'toggle' });
+      const child = createBlockStub({ id: 'child', parentId: 'toggle' });
+      const after = createBlockStub({ id: 'after' });
+
+      blocks.length = 0;
+      blocks.push(toggle, child, after);
+      child.selected = true;
+      setPrivate(crossBlockSelection, 'firstSelectedBlock', child);
+      setPrivate(crossBlockSelection, 'lastSelectedBlock', child);
+
+      crossBlockSelection.toggleBlockSelectedState(true);
+
+      expect(blocks.filter((block) => block.selected).map((block) => block.id)).toEqual(['child', 'after']);
+    });
+
+    it('RULES K20: Shift+Up from a first child selects the parent alone, then the block above', () => {
+      const before = createBlockStub({ id: 'before' });
+      const toggle = createBlockStub({ id: 'toggle', name: 'toggle' });
+      const first = createBlockStub({ id: 'first', parentId: 'toggle' });
+      const second = createBlockStub({ id: 'second', parentId: 'toggle' });
+
+      blocks.length = 0;
+      blocks.push(before, toggle, first, second);
+      first.selected = true;
+      second.selected = true;
+      setPrivate(crossBlockSelection, 'firstSelectedBlock', second);
+      setPrivate(crossBlockSelection, 'lastSelectedBlock', first);
+
+      crossBlockSelection.toggleBlockSelectedState(false);
+
+      expect(blocks.filter((block) => block.selected).map((block) => block.id)).toEqual(['toggle']);
+
+      crossBlockSelection.toggleBlockSelectedState(false);
+
+      expect(blocks.filter((block) => block.selected).map((block) => block.id)).toEqual(['before', 'toggle']);
     });
 
     it('grows from a block the menu selected, not from the block a click left as anchor', () => {

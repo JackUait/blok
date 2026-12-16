@@ -732,21 +732,21 @@ describe('CrossBlockSelection — mutation coverage', () => {
   });
 
   describe('toggleBlockSelectedState', () => {
-    it('climbs out of a container to its next sibling when the last child is reached', () => {
+    it('RULES K19: leaves the container from its last child and keeps the child selected', () => {
       blockManagerState.currentBlock = toggleChildren[1];
 
       module.toggleBlockSelectedState(true);
 
-      expect(selectedIds()).toEqual(['toggle', 'table']);
+      expect(selectedIds()).toEqual(['t1', 'table']);
       expect(table.holder.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
     });
 
-    it('climbs out backwards to the container previous sibling from the first child', () => {
+    it('RULES K20: Shift+Up from the first child selects the container alone', () => {
       blockManagerState.currentBlock = toggleChildren[0];
 
       module.toggleBlockSelectedState(false);
 
-      expect(selectedIds()).toEqual(['p3', 'toggle']);
+      expect(selectedIds()).toEqual(['toggle']);
     });
 
     it('steps to the next sibling at the same level', () => {
@@ -1903,17 +1903,6 @@ describe('CrossBlockSelection — mutation coverage', () => {
 
       expect(toolbarOpenMultiple).not.toHaveBeenCalled();
       expect(selectedIds()).toEqual([]);
-    });
-
-    it('stops the keyboard step that resolves to no range', () => {
-      blockManagerState.currentBlock = p[1];
-      siblingRangeOverride = [];
-      toolbarClose.mockClear();
-
-      module.toggleBlockSelectedState(true);
-
-      expect(toolbarClose).not.toHaveBeenCalled();
-      expect(p[2].holder.scrollIntoView).not.toHaveBeenCalled();
     });
 
     it('extends the Shift+drag base selection but drops it when no range resolves', () => {

@@ -21,6 +21,8 @@ import { SELF_PLACING_PARENTS } from '../../tools/nested-blocks';
 import { announce } from '../utils/announcer';
 import { mouseButtons } from '../utils';
 import { horizontalArrowIntent } from './blockEvents/utils/keyboard';
+import { extendSelection } from './blockEvents/composers/selection-extend';
+import { SelectionTree } from '../utils/selection-tree';
 
 /**
  * Capture so a scroll box's own scroll is seen (scroll does not bubble). One
@@ -702,38 +704,44 @@ export class CrossBlockSelection extends Module {
    * @param {boolean} next - if true, toggle next block. Previous otherwise
    */
   public toggleBlockSelectedState(next = true): void {
-    const { BlockManager } = this.Blok;
+    const { BlockManager, BlockSelection } = this.Blok;
 
     this.anchorOnSelection();
 
-    const anchorCandidate = this.lastSelectedBlock ?? BlockManager.currentBlock;
+    const tree = new SelectionTree(BlockManager);
+    const selected = BlockSelection.selectedBlocks;
+    // With nothing selected the caret's block starts; the anchors may be left from an earlier selection.
+    const start = BlockManager.currentBlock ?? this.lastSelectedBlock;
+    const startNodes = start === undefined || start === null ? [] : [BlockManager.resolveToSelectableBlock(start)];
+    const nodes = selected.length > 0 ? tree.roots(selected) : startNodes;
+    const last = this.lastSelectedBlock;
+    const pivot = nodes.find((node) => last !== null && (node === last || tree.isAncestor(node, last)))
+      ?? (next ? nodes.at(-1) : nodes[0]);
 
-    if (!anchorCandidate) {
+    if (pivot === undefined) {
       return;
     }
 
-    if (!this.lastSelectedBlock) {
-      this.lastSelectedBlock = this.firstSelectedBlock = anchorCandidate;
-    }
+    const result = extendSelection(tree, { nodes, pivot }, next);
 
-    const anchorBlock = this.firstSelectedBlock;
-    const movingEnd = this.lastSelectedBlock;
-
-    if (anchorBlock === null || movingEnd === null) {
+    if (result === null) {
       return;
     }
 
-    const nextBlock = this.siblingStep(movingEnd, next);
+    const marked = new Set(tree.toSelection(result.nodes));
 
-    if (nextBlock === null) {
-      return;
+    SelectionUtils.get()?.removeAllRanges();
+
+    for (const block of BlockManager.blocks) {
+      block.selected = marked.has(block);
     }
 
-    if (!this.applySelectionRange(anchorBlock, nextBlock)) {
-      return;
-    }
+    BlockSelection.clearCache();
 
-    this.lastSelectedBlock = nextBlock;
+    const pivotIsLast = result.nodes.at(-1) === result.pivot;
+
+    this.lastSelectedBlock = result.pivot;
+    this.firstSelectedBlock = (pivotIsLast ? result.nodes[0] : result.nodes.at(-1)) ?? result.pivot;
 
     /** close InlineToolbar when Blocks selected */
     this.Blok.InlineToolbar.close();
@@ -743,7 +751,7 @@ export class CrossBlockSelection extends Module {
      */
     this.Blok.Toolbar.close();
 
-    nextBlock.holder.scrollIntoView({
+    result.pivot.holder.scrollIntoView({
       block: 'nearest',
     });
 
@@ -758,32 +766,6 @@ export class CrossBlockSelection extends Module {
      * Announce the selection size as it grows via Shift+Arrow.
      */
     this.announceSelectionCount();
-  }
-
-  /**
-   * The block one step before/after `block` at ITS OWN level, climbing out of
-   * the container when there is no sibling left.
-   *
-   * Stepping by flat index instead walks INTO the next container: Shift+Down on
-   * a toggle heading landed on its first child, then on a table cell, so the
-   * selection appeared frozen while the user pressed the key.
-   * @param block - the moving end of the keyboard selection
-   * @param next - true to step forward, false to step back
-   */
-  private siblingStep(block: Block, next: boolean): Block | null {
-    const { BlockManager } = this.Blok;
-
-    const cursor = BlockManager.resolveToSelectableBlock(block);
-    const siblings = BlockManager.blocks.filter((candidate) => candidate.parentId === cursor.parentId);
-    const step = siblings[siblings.indexOf(cursor) + (next ? 1 : -1)];
-
-    if (step !== undefined) {
-      return step;
-    }
-
-    const parent = cursor.parentId === null ? undefined : BlockManager.getBlockById(cursor.parentId);
-
-    return parent === undefined ? null : this.siblingStep(parent, next);
   }
 
   /**

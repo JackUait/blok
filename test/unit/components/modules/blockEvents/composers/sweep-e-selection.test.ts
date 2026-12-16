@@ -664,8 +664,8 @@ describe('sweep E: selections across containers', () => {
 
       await press(target, 'ArrowDown', { shiftKey: true });
       expect(selectedIds(booted).filter(id => !visible(root, id))).toEqual([]);
-      // Climbs out of the tabs block, as out of an open toggle.
-      expect(selectedIds(booted)).toEqual(['tb', 'z']);
+      // RULES K19, C9: leaves the tabs block and keeps the child, as from an open toggle.
+      expect(selectedIds(booted)).toEqual(['t1q', 'z']);
     });
 
     it('E-bs-shift-down-in-active-tab: stays inside the tab', async () => {
@@ -676,12 +676,12 @@ describe('sweep E: selections across containers', () => {
       expect(selectedIds(booted)).toEqual(['t1p', 't1q']);
     });
 
-    it('E-bs-shift-down-from-column-end: selects both columns\' blocks', async () => {
+    it('E-bs-shift-down-from-column-end: RULES K21, adds the right column\'s first block in reading order', async () => {
       booted = await bootExact(COLUMNS());
       const target = caretAt(booted.root, 'cb', 'end');
 
       await press(target, 'ArrowDown', { shiftKey: true });
-      expect(selectedIds(booted)).toEqual(['ca', 'cb', 'cc']);
+      expect(selectedIds(booted)).toEqual(['cb', 'cc']);
     });
 
     it('E-bs-shift-down-over-table: selects the table, not its cell blocks', async () => {

@@ -1,0 +1,183 @@
+import type { Block } from '../block';
+
+/**
+ * The block tree as a block selection sees it (RULES K18-K26, C9).
+ *
+ * Its nodes are the selection units plus the column list. A column or a tab is
+ * a layout piece with no node of its own: its blocks are children of the node
+ * above it. So the blocks of all columns read as one run, left column first,
+ * and a tab's blocks are children of the tabs block. A column list is a node
+ * because Shift+Up from a column's first block lands on it (K21). A selection
+ * never holds it: it stands for all its blocks (see `withCoveredLayouts`).
+ */
+export interface SelectionTreeSource {
+  blocks: readonly Block[];
+  getBlockById(id: string): Block | undefined;
+  isSelectionUnit(block: Block): boolean;
+}
+
+/** One level of the tree: its nodes in order. */
+type Level = Block[];
+
+const isLayout = (block: Block): boolean => block.tool.isLayout;
+
+/** A layout piece with a node of its own: the column list. */
+const isGroup = (block: Block): boolean => isLayout(block) && block.tool.ownsChildren;
+
+/** A layout piece the tree sees through: a column, a tab, a database row. */
+const isTransparent = (block: Block): boolean => isLayout(block) && !isGroup(block);
+
+/**
+ * Whether the block's own holder is hidden: a collapsed toggle's child and an
+ * inactive tab carry the `hidden` class; a database keeps its rows in a
+ * `[hidden]` slot.
+ * @param block - the block to test
+ */
+const holderHidden = (block: Block): boolean =>
+  block.holder.classList.contains('hidden') || block.holder.parentElement?.closest('[hidden]') != null;
+
+export class SelectionTree {
+  constructor(private readonly source: SelectionTreeSource) {}
+
+  /**
+   * The node a block sits under, or null at the page level.
+   * @param block - a node
+   */
+  public parentOf(block: Block): Block | null {
+    const parent = block.parentId === null ? undefined : this.source.getBlockById(block.parentId);
+
+    if (parent === undefined) {
+      return null;
+    }
+
+    return isTransparent(parent) ? this.parentOf(parent) : parent;
+  }
+
+  /**
+   * The shown nodes under `parent` (null = the page), in reading order.
+   * @param parent - a node, or null
+   */
+  public childrenOf(parent: Block | null): Level {
+    const parentId = parent?.id ?? null;
+
+    return this.source.blocks
+      .filter((block) => block.parentId === parentId && !holderHidden(block))
+      .flatMap((block) => this.nodesAt(block));
+  }
+
+  /**
+   * Whether `ancestor` is above `block` in the tree.
+   * @param ancestor - the possible ancestor
+   * @param block - the block to test
+   */
+  public isAncestor(ancestor: Block, block: Block): boolean {
+    const parent = this.parentOf(block);
+
+    return parent !== null && (parent === ancestor || this.isAncestor(ancestor, parent));
+  }
+
+  /**
+   * The next node at the same level, or an ancestor's next sibling. Never a
+   * child (RULES K19).
+   * @param block - a node
+   */
+  public nextOut(block: Block): Block | null {
+    const parent = this.parentOf(block);
+    const level = this.childrenOf(parent);
+    const next = level[level.indexOf(block) + 1];
+
+    if (next !== undefined) {
+      return next;
+    }
+
+    return parent === null ? null : this.nextOut(parent);
+  }
+
+  /**
+   * The previous node at the same level, else the parent (`parent: true`).
+   * Null at the page top. A container above stays one node: Notion's code
+   * steps into its last child here, but that was never measured live.
+   * @param block - a node
+   */
+  public previousOrParent(block: Block): { block: Block; parent: boolean } | null {
+    const parent = this.parentOf(block);
+    const level = this.childrenOf(parent);
+    const previous = level[level.indexOf(block) - 1];
+
+    if (previous !== undefined) {
+      return { block: previous, parent: false };
+    }
+
+    return parent === null ? null : { block: parent, parent: true };
+  }
+
+  /**
+   * The selected nodes with no selected ancestor, in document order. A column
+   * list whose blocks are all selected stands for them.
+   * @param selected - the selected blocks
+   */
+  public roots(selected: readonly Block[]): Block[] {
+    const set = new Set(selected);
+    const covered = (group: Block): boolean => {
+      const units = this.unitsOf(group);
+
+      return units.length > 0 && units.every((unit) => set.has(unit));
+    };
+    const nodes = selected.map((block) => this.coveringGroup(block, covered) ?? block);
+    const unique = [...new Set(nodes)];
+
+    return unique
+      .filter((node) => !unique.some((other) => other !== node && this.isAncestor(other, node)))
+      .sort((a, b) => this.source.blocks.indexOf(a) - this.source.blocks.indexOf(b));
+  }
+
+  /**
+   * The blocks a selection of `nodes` marks: a column list marks its blocks.
+   * @param nodes - tree nodes
+   */
+  public toSelection(nodes: readonly Block[]): Block[] {
+    return nodes.flatMap((node) => isGroup(node) ? this.unitsOf(node) : [node]);
+  }
+
+  /**
+   * The selection units inside a column list, in reading order.
+   * @param group - a column list
+   */
+  private unitsOf(group: Block): Block[] {
+    return this.childrenOf(group).flatMap((node) => isGroup(node) ? this.unitsOf(node) : [node]);
+  }
+
+  /**
+   * The outermost column list above `block` that is wholly selected.
+   * @param block - a selected block
+   * @param covered - whether a column list is wholly selected
+   */
+  private coveringGroup(block: Block, covered: (group: Block) => boolean): Block | undefined {
+    const parent = this.parentOf(block);
+
+    if (parent === null) {
+      return undefined;
+    }
+
+    const outer = this.coveringGroup(parent, covered);
+
+    if (outer !== undefined) {
+      return outer;
+    }
+
+    return isGroup(parent) && covered(parent) ? parent : undefined;
+  }
+
+  /**
+   * The nodes a direct child stands for: itself, the blocks of a column or
+   * a tab, or nothing for a part a tool owns (a table's cell lines).
+   * @param block - a direct child
+   */
+  private nodesAt(block: Block): Level {
+    if (isTransparent(block)) {
+      return this.childrenOf(block);
+    }
+
+    return isGroup(block) || this.source.isSelectionUnit(block) ? [block] : [];
+  }
+}

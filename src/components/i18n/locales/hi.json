@@ -120,6 +120,7 @@
   "tools.header.toggleHeading5": "टॉगल शीर्षक 5",
   "tools.header.toggleHeading6": "टॉगल शीर्षक 6",
   "tools.list.placeholder": "सूची",
+  "tools.list.todoPlaceholder": "असाइन करने या नियत तारीख जोड़ने के लिए @ टाइप करें",
   "tools.paragraph.placeholder": "कुछ लिखें या कोई टूल चुनने के लिए / दबाएं",
   "tools.paragraph.placeholderAi": "AI के लिए “स्पेस” या कमांड के लिए “/” दबाएं",
   "tools.toggle.placeholder": "टॉगल",

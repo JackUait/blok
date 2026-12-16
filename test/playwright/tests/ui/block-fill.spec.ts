@@ -38,7 +38,8 @@ const boot = async (page: Page, blocks: Array<Record<string, unknown>>): Promise
   await page.evaluate(async ({ list, vivid }) => {
     const style = document.createElement('style');
 
-    style.textContent = `[data-blok-interface] { --blok-blue-fill-soft-overlay: ${vivid} !important; }`;
+    // A block fill paints blockFillVar (src/shared/color-presets.ts), not the highlight preset.
+    style.textContent = `[data-blok-interface] { --blok-blue-fill-soft: ${vivid} !important; }`;
     document.head.append(style);
     // Known corners, read the same way as the fills: the pixel reading of a corner runs a little short.
     for (const radius of [3, 4]) {

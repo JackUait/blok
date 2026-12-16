@@ -62,6 +62,16 @@ const stubRect = (element: HTMLElement, box: Box, shiftY: () => number = () => 0
  * Auto-scroll starts at 0.5 px per ms. The harness fakes `Date`, and a
  * re-queued setTimeout(0) ticks once per fake ms, so 20 ms scroll 10 px.
  */
+const titleOf = (box: Box, regions: HitRegion[]): HTMLElement => {
+  const title = document.createElement('h1');
+
+  stubRect(title, box);
+  document.body.appendChild(title);
+  regions.push({ box, element: title });
+
+  return title;
+};
+
 const scrolled = (scrollBy: Mock<(options: ScrollToOptions) => void>): number => scrollBy.mock.calls
   .reduce((sum, [ options ]) => sum + (options.top ?? 0), 0);
 
@@ -154,6 +164,8 @@ interface HarnessOptions {
   scrollTracksContent?: boolean;
   /** Makes the editor's holder an overflow box with this client rect. */
   scroller?: Box;
+  /** A page title above the redactor, with this client rect. */
+  title?: Box;
 }
 
 interface Harness {
@@ -480,6 +492,7 @@ const createHarness = (options: HarnessOptions = {}): Harness => {
       disableHoverForCooldown: vi.fn(),
       resetBlockHoverState: vi.fn(),
     },
+    PageTitle: options.title === undefined ? undefined : { titleElement: titleOf(options.title, hitRegions) },
     Toolbar: toolbar,
     BlockSelection: blockSelection,
     BlockManager: blockManager,
@@ -835,6 +848,39 @@ describe('RectangleSelection — surviving mutants', () => {
   });
 
   describe('startSelection — where a lasso may begin', () => {
+    it('arms in the gap between the page title and the first block, as in Notion', () => {
+      const h = createHarness({ title: { left: 300, top: 20, right: 900, bottom: 70 } });
+
+      // Viewport y 85: under the title, above the redactor (top 100).
+      h.rect.startSelection(250 + SCROLL_X, 85 + SCROLL_Y);
+
+      expect(h.rect.isRectActivated()).toBe(true);
+    });
+
+    it('arms beside the page title, in the page margin', () => {
+      const h = createHarness({ title: { left: 300, top: 20, right: 900, bottom: 100 } });
+
+      h.rect.startSelection(950 + SCROLL_X, 90 + SCROLL_Y);
+
+      expect(h.rect.isRectActivated()).toBe(true);
+    });
+
+    it('does not arm on the page title itself', () => {
+      const h = createHarness({ title: { left: 300, top: 20, right: 900, bottom: 70 } });
+
+      h.rect.startSelection(400 + SCROLL_X, 50 + SCROLL_Y);
+
+      expect(h.rect.isRectActivated()).toBe(false);
+    });
+
+    it('does not arm above the redactor when there is no page title', () => {
+      const h = createHarness();
+
+      h.rect.startSelection(250 + SCROLL_X, 85 + SCROLL_Y);
+
+      expect(h.rect.isRectActivated()).toBe(false);
+    });
+
     it('subtracts the page scroll before testing the editor vertical bounds', () => {
       const h = createHarness();
 

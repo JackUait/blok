@@ -121,9 +121,9 @@ describe('table card look', () => {
     });
   });
 
-  // The add-column bar is 16px wide and sits 6px past the grid; its hit area is 32px.
-  it('keeps the full-screen end room for the add-column bar and its 6px gap', () => {
-    expect(ruleBody('[data-blok-table-fullscreen] [data-blok-table-scroll]')).toMatch(/padding-inline-end:\s*calc\(var\(--_blok-table-pill-room\) \+ 38px\)/);
+  // The add-column bar's hit area is 32px and sits 9px past the grid (ADD_BAR_HIT + ADD_BAR_GAP).
+  it('keeps the full-screen end room for the add-column bar and its 9px gap', () => {
+    expect(ruleBody('[data-blok-table-fullscreen] [data-blok-table-scroll]')).toMatch(/padding-inline-end:\s*calc\(var\(--_blok-table-pill-room\) \+ 41px\)/);
   });
 
   // Measured from the reference column menu (2.17x capture): 265 wide, 29px row pitch,
@@ -198,7 +198,7 @@ describe('table card look', () => {
     it('paints idle, hovered and active grips from the tokens in every theme', () => {
       expect(ruleBody('[data-blok-table-grip]:not(.bg-gray-200):not(.bg-blue-500)')).toMatch(/background-color:\s*var\(--blok-icon-faint\)/);
       expect(ruleBody('[data-blok-table-grip].bg-gray-200')).toMatch(/background-color:\s*var\(--blok-fill-raised\)/);
-      expect(ruleBody('[data-blok-table-grip].bg-gray-200')).toMatch(/box-shadow:\s*inset 0 0 0 1px var\(--blok-line\)/);
+      expect(ruleBody('[data-blok-table-grip].bg-gray-200')).toMatch(/border-color:\s*var\(--blok-line\)/);
       expect(ruleBody('[data-blok-table-grip]:not(.bg-blue-500) svg')).toMatch(/color:\s*var\(--blok-icon-faint\)/);
       expect(ruleBody('[data-blok-table-grip].bg-blue-500')).toMatch(/background-color:\s*var\(--blok-blue-line-accent\)/);
       expect(ruleBody('[data-blok-table-selection-pill]')).toMatch(/background-color:\s*var\(--blok-blue-line-accent\)/);

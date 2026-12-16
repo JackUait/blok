@@ -87,6 +87,33 @@ test.describe('Page mention', () => {
     expect(text).toEqual([{ text: 'See' }, { embed: { page: { id: 'roadmap' } } }, { text: ' ' }]);
   });
 
+  // Notion's mention (lab shot, 2x): a 16px arrow in icon ink, its ink 7.5px right of the sheet's
+  // left edge and 8.5px under its top.
+  test('the link arrow is Notion\'s 16px arrow, in place on the icon', async ({ page }) => {
+    await pasteIntoParagraph(page);
+    await page.locator('[data-blok-item-name="paste-menu-mention"]').click();
+
+    const mention = page.locator('[data-blok-page-id="roadmap"]');
+    const arrow = mention.getByTestId('page-reference-arrow');
+
+    await expect(arrow).toBeVisible();
+
+    const box = await arrow.boundingBox();
+    const icon = await mention.getByTestId('page-reference-icon').boundingBox();
+
+    expect(box).not.toBeNull();
+    expect(icon).not.toBeNull();
+    if (box === null || icon === null) {
+      return;
+    }
+    expect([ box.width, box.height ]).toEqual([ 16, 16 ]);
+    // The arrow's box overhangs the icon box where Notion's ink lands.
+    // Within Chrome's 1/64px layout step.
+    expect(box.x + box.width - (icon.x + icon.width)).toBeCloseTo(3.4, 1);
+    expect(box.y + box.height - (icon.y + icon.height)).toBeCloseTo(3.65, 1);
+    await expect(arrow).toHaveCSS('color', 'rgb(56, 56, 54)');
+  });
+
   test('the icon sits on the title line and the hover fill hugs the mention', async ({ page }) => {
     const editable = await pasteIntoParagraph(page);
 

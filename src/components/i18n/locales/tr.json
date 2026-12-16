@@ -120,6 +120,7 @@
   "tools.header.toggleHeading5": "Açılır başlık 5",
   "tools.header.toggleHeading6": "Açılır başlık 6",
   "tools.list.placeholder": "Liste",
+  "tools.list.todoPlaceholder": "Atamak veya son tarih eklemek için @ yazın",
   "blockSettings.delete": "Sil",
   "blockSettings.duplicate": "Çoğalt",
   "blockSettings.duplicateWithContent": "İçerikle çoğalt",

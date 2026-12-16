@@ -65,17 +65,19 @@ export const TOGGLE_WRAPPER_STYLES = [...TOGGLE_HEADER_ROW_CLASSES, 'group/toggl
 /**
  * Styles for the toggle arrow button
  *
- * The pill is a FIXED 28px square (h-7 w-7) so its height never changes with the
+ * The pill is a FIXED 24px square (h-6 w-6), Notion's hover box at every level, so its height never changes with the
  * block's font-size — it looks identical for a paragraph toggle and every heading
  * level. To keep it on the FIRST line of a wrapping title, its center is offset
  * onto that line rather than sized to it: with the row using items-start the pill
  * top starts at the content top, and mt-[calc(0.75em-14px)] shifts it up by
  * (half a line − half the pill) so the pill's center coincides with the first
- * line's center (0.75em = half of leading-[1.5]; 14px = half of h-7). The same
+ * line's center (0.75em = half of leading-[1.5]; 12px = half of h-6). The same
  * bottom margin keeps the pill from making the row taller than its line, which
  * would add to the block's gap below (CLAUDE.md "Block gap rules"). em resolves
  * against the shared block font-size, so this stays correct if the font changes.
- * The 28px width and its 2px end margin put the title text 30px in, as in Notion;
+ * As in Notion, the box starts on the text edge (ms-0.5: the text sits 2px into the
+ * content box) and the title text starts 30px past the box (4px end margin + the
+ * title's own 2px start padding);
  * children (ps-8) start 2px past it.
  *
  * The triangle inside is the 16 px drawing at every level, as in Notion.
@@ -87,7 +89,7 @@ export const TOGGLE_WRAPPER_STYLES = [...TOGGLE_HEADER_ROW_CLASSES, 'group/toggl
  *
  * An empty toggle keeps the same ink and loses only the triangle's fill.
  */
-export const ARROW_STYLES = 'flex-shrink-0 w-7 h-7 me-0.5 mt-[calc(0.75em_-_14px)] mb-[calc(0.75em_-_14px)] flex items-center justify-center cursor-pointer select-none rounded-(--blok-radius-in-tab,var(--blok-radius-control)) can-hover:hover:bg-fill-row-hover-overlay can-hover:group-hover/toggle-row:bg-fill-hover-overlay transition-colors duration-200 ease-in-out focus-visible:ring-2 focus-visible:ring-blue-line-focus focus-visible:outline-none in-data-[blok-toggle-empty=true]:[&_path]:fill-none [&>svg]:size-4';
+export const ARROW_STYLES = 'flex-shrink-0 w-6 h-6 ms-0.5 me-1 mt-[calc(0.75em_-_12px)] mb-[calc(0.75em_-_12px)] flex items-center justify-center cursor-pointer select-none rounded-(--blok-radius-in-tab-text,var(--blok-radius-control)) can-hover:hover:bg-fill-row-hover-overlay can-hover:group-hover/toggle-row:bg-fill-hover-overlay transition-colors duration-200 ease-in-out focus-visible:ring-2 focus-visible:ring-blue-line-focus focus-visible:outline-none in-data-[blok-toggle-empty=true]:[&_path]:fill-none [&>svg]:size-4';
 
 export const ARROW_ICON = IconDisclosure16;
 
@@ -99,7 +101,7 @@ export const ARROW_ICON = IconDisclosure16;
  * clicking it to add a block causes no layout shift. The margin and padding split
  * keeps the hover fill hugging the text.
  *
- * ms-6 + px-1.5 (30px) aligns the placeholder text with the title text start (the 28px arrow pill and its 2px end margin).
+ * ms-6 + px-1.5 (30px) aligns the placeholder text with the title text start (2px + the 24px arrow pill + its 4px end margin).
  * The indent is margin, not padding, so the hover fill starts at the title, not under the arrow.
  */
 export const BODY_PLACEHOLDER_STYLES = 'hidden ms-6 px-1.5 my-[5px] py-[4px] text-text-off-overlay leading-[1.5] cursor-pointer select-none rounded-(--blok-radius-control) can-hover:hover:bg-fill-row-hover-overlay transition-colors';

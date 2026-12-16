@@ -616,3 +616,50 @@ describe('drawing springs home when the pointer leaves', () => {
     expect(preview.hasAttribute('data-leaving')).toBe(false);
   });
 });
+
+describe('one drop cue per placeholder (Notion)', () => {
+  const handlers = { onFile: vi.fn(), onUrl: vi.fn() };
+
+  it('lays a plate over an image placeholder and leaves its card and words alone', () => {
+    const el = renderImage(handlers);
+    const before = [title(el), hint(el)];
+
+    card(el).dispatchEvent(fileDrag('dragenter'));
+
+    expect(card(el).hasAttribute('data-blok-drop-plate')).toBe(true);
+    expect(card(el).classList.contains('is-dragover')).toBe(false);
+    expect([title(el), hint(el)]).toEqual(before);
+
+    card(el).dispatchEvent(fileDrag('dragleave'));
+    expect(card(el).hasAttribute('data-blok-drop-plate')).toBe(false);
+  });
+
+  it('marks an image placeholder so the insert line stays off it', () => {
+    const el = renderImage(handlers);
+
+    expect(card(el).getAttribute('data-blok-drop-cue')).toBe('plate');
+  });
+
+  it('leaves an audio placeholder untouched so only the insert line shows', () => {
+    const el = renderAudio(handlers);
+    const before = [title(el), hint(el)];
+
+    card(el).dispatchEvent(fileDrag('dragenter'));
+
+    expect(card(el).classList.contains('is-dragover')).toBe(false);
+    expect(card(el).hasAttribute('data-blok-drop-plate')).toBe(false);
+    expect([title(el), hint(el)]).toEqual(before);
+  });
+
+  it('still takes a file dropped on the image placeholder', () => {
+    const onFile = vi.fn();
+    const el = renderImage({ ...handlers, onFile });
+    const file = new File(['x'], 'a.png', { type: 'image/png' });
+
+    card(el).dispatchEvent(fileDrag('dragenter', [file]));
+    card(el).dispatchEvent(fileDrag('drop', [file]));
+
+    expect(onFile).toHaveBeenCalledWith(file);
+    expect(card(el).hasAttribute('data-blok-drop-plate')).toBe(false);
+  });
+});

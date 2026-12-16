@@ -7,17 +7,20 @@ import { twMerge } from '../../components/utils/tw';
 import { getElementDirection } from '../../components/utils/direction';
 import type { TextDirection } from '../../components/utils/direction';
 
-import { inlineAxis, measureLastColumnWidth, measureLastRowHeight, scrollToInlineEnd } from './table-direction';
+import { inlineAxis, scrollToInlineEnd } from './table-direction';
 import { isTableBleeding } from './table-bleed';
-import { AUTO_SCROLL_GAIN_PER_SECOND, AUTO_SCROLL_VIEWPORT_BAND, COLUMN_HOLD_FIRST_STEP_MS, COLUMN_HOLD_STEP_MS, revealBottom, verticalPort } from './table-scroll-port';
+import { columnSteps, rowSteps } from './table-add-steps';
+import { revealBottom } from './table-scroll-port';
 
 const ADD_ROW_ATTR = 'data-blok-table-add-row';
 const ADD_COL_ATTR = 'data-blok-table-add-col';
 const HIDE_DELAY_MS = 150;
-/** Space between the grid and each add bar. The bar overhangs the tool root's 20px end padding by 2px. */
-const ADD_BAR_GAP = 6;
+/** Space between the grid and each add bar (Notion). The bar overhangs the tool root's 20px end padding by 3px. */
+const ADD_BAR_GAP = 9;
 /** The add bars' hit area across the bar. */
 const ADD_BAR_HIT = 32;
+/** Notion's bar: 14px thick, 9px off the grid. */
+const ADD_BAR_THICKNESS = 14;
 const ADD_BAR_OFFSET = `-${ADD_BAR_HIT + ADD_BAR_GAP}px`;
 /** The thumb under a wide table (table-scroll-thumb.ts). While it is held, the bars stay hidden. */
 const HELD_THUMB_SELECTOR = ':scope > [data-blok-table-thumb-rail] > [data-blok-dragging]';
@@ -57,25 +60,12 @@ const MAX_STEPS_PER_MOVE = 200;
 interface DragState {
   axis: 'row' | 'col';
   startPos: number;
-  /**
-   * Grid height (row drag) or width (column drag) at pointerdown. A size, not
-   * an edge: adding a column scrolls the table to its end, which pins the
-   * right edge while the width keeps growing.
-   */
-  startSize: number;
+  /** Rows (row drag) or columns (column drag) at pointerdown. */
+  startCount: number;
   pointerId: number;
   didDrag: boolean;
   /** Pointer positions are mirrored in RTL, so outward is always positive. */
   direction: TextDirection;
-  /** Last pointer position: the auto-scroll keeps running without new events. */
-  pointerPos: number;
-  autoScrollFrame: number | null;
-  /** Timestamp of the previous auto-scroll frame; 0 before the first one. */
-  autoScrollAt: number;
-  /** Growth earned from holding the pointer at the edge, not yet spent on a whole row. */
-  pending: number;
-  /** When a held column drag takes its next step; 0 while not held. */
-  nextColumnAt: number;
 }
 
 /**
@@ -142,7 +132,6 @@ export class TableAddControls {
   private boundRowPointerDown: (e: PointerEvent) => void;
   private boundColPointerDown: (e: PointerEvent) => void;
   private getTableSize: () => { rows: number; cols: number };
-  private getNewColumnWidth: (() => number) | undefined;
   private scrollContainer: HTMLElement | null = null;
   private boundScrollHandler: (() => void) | null = null;
   /** Set while the table scrolls, and SCROLL_QUIET_MS after: the bars stay hidden. */
@@ -179,7 +168,6 @@ export class TableAddControls {
     this.onDragRemoveCol = options.onDragRemoveCol;
     this.onDragEnd = options.onDragEnd;
     this.getTableSize = options.getTableSize;
-    this.getNewColumnWidth = options.getNewColumnWidth;
     this.boundMouseMove = this.handleMouseMove.bind(this);
     this.boundDocumentMouseMove = this.handleDocumentMouseMove.bind(this);
     this.boundMouseLeave = this.handleMouseLeave.bind(this);
@@ -273,7 +261,7 @@ export class TableAddControls {
     const room = span.scrollEnd - span.gridEnd;
     const endOutOfView = room < -1;
     // With room for it, the bar keeps its gap and its hit area narrows to end at the
-    // scroller's end: the 16px bar is drawn at the hit area's start, so it still fits.
+    // scroller's end: the 14px bar is drawn at the hit area's start, so it still fits.
     // Without (the text column reaches the editor's end), it hangs past, as on a nested table.
     const width = !endOutOfView && room >= ADD_BAR_HIT ? Math.min(ADD_BAR_HIT, room - ADD_BAR_GAP) : ADD_BAR_HIT;
 
@@ -409,7 +397,6 @@ export class TableAddControls {
   }
 
   public destroy(): void {
-    this.stopAutoScroll();
     this.clearScrollQuiet();
     if (this.pageScrollTimeout !== null) {
       clearTimeout(this.pageScrollTimeout);
@@ -467,7 +454,7 @@ export class TableAddControls {
       ? { placement: 'bottom' as const, marginTop: -16 }
       : { placement: 'bottom' as const };
 
-    showReadout(target, `${size.cols}\u00D7${size.rows}`, opts);
+    showReadout(target, `${size.cols} \u00D7 ${size.rows}`, opts);
   }
 
   private handlePointerDown(axis: 'row' | 'col', e: PointerEvent): void {
@@ -482,15 +469,10 @@ export class TableAddControls {
     this.dragState = {
       axis,
       startPos: axis === 'row' ? e.clientY : inlineAxis(direction).x(e.clientX),
-      startSize: this.measureGridSize(axis),
+      startCount: this.countOf(axis),
       pointerId: e.pointerId,
       didDrag: false,
       direction,
-      pointerPos: axis === 'row' ? e.clientY : inlineAxis(direction).x(e.clientX),
-      autoScrollFrame: null,
-      autoScrollAt: 0,
-      pending: 0,
-      nextColumnAt: 0,
     };
 
     target.addEventListener('pointermove', this.boundPointerMove);
@@ -503,7 +485,7 @@ export class TableAddControls {
       return;
     }
 
-    const { axis, startPos, startSize, direction } = this.dragState;
+    const { axis, startPos, startCount, direction } = this.dragState;
     const currentPos = axis === 'row' ? e.clientY : inlineAxis(direction).x(e.clientX);
     const delta = currentPos - startPos;
 
@@ -518,10 +500,19 @@ export class TableAddControls {
       this.onDragStart();
     }
 
-    this.resizeTo(axis, startSize + delta, direction);
+    const added = this.resizeTo(axis, startCount + (axis === 'row' ? rowSteps(delta) : columnSteps(delta)));
+
+    // A new column can land past the scroller's end. The page itself never scrolls (Notion).
+    if (added && axis === 'col') {
+      this.reveal('col');
+    }
     this.showDimensionTooltip();
-    this.dragState.pointerPos = currentPos;
-    this.syncAutoScroll();
+  }
+
+  private countOf(axis: 'row' | 'col'): number {
+    const size = this.getTableSize();
+
+    return axis === 'row' ? size.rows : size.cols;
   }
 
   /** The new row (or column) and its add bar, scrolled into view. */
@@ -534,252 +525,33 @@ export class TableAddControls {
   }
 
   /**
-   * How far into the edge band of whatever scrolls the table (the window, or
-   * the full-screen modal) the pointer is held, in px: the pointer has run out
-   * of screen to drag with. Mid-screen, the bar follows the pointer on its own,
-   * and growing on top of that would move the table unasked.
-   *
-   * Negative when a column drag is held at the inline start while the table
-   * still reaches past the pointer: held growth has no limit, so pulling back
-   * must not stop where the screen ends.
+   * Add or remove rows/columns until the table has `target` of them. A refused
+   * remove (the last row/column has content) stops the run. Returns whether
+   * anything was added.
    */
-  private autoScrollOvershoot(): number {
-    const state = this.dragState;
-
-    if (state === null || !state.didDrag) {
-      return 0;
-    }
-    const port = verticalPort(this.grid);
-
-    if (state.axis === 'row') {
-      const lower = port.bottom - AUTO_SCROLL_VIEWPORT_BAND;
-
-      // Armed once one more row and the bar under it would not fit before the band.
-      if (this.grid.getBoundingClientRect().bottom + this.measureAddUnit('row') + this.addRowBtn.offsetHeight < lower) {
-        return 0;
-      }
-
-      return Math.max(0, state.pointerPos - lower);
-    }
-    const sc = this.scrollContainer;
-
-    if (sc === null) {
-      return 0;
-    }
-    const axis = inlineAxis(state.direction);
-    const band = axis.end(port) - AUTO_SCROLL_VIEWPORT_BAND;
-    const isClipped = sc.scrollWidth > sc.clientWidth + 1;
-    const startBand = axis.start(port) + AUTO_SCROLL_VIEWPORT_BAND;
-
-    if (state.pointerPos < startBand) {
-      return axis.end(this.grid.getBoundingClientRect()) > startBand ? state.pointerPos - startBand : 0;
-    }
-
-    // A grid that fits is armed once one more column and the bar would not fit
-    // before the band: in full screen the bar already sits by the window edge.
-    if (!isClipped && axis.end(this.grid.getBoundingClientRect()) + this.measureAddUnit('col') + this.addColBtn.offsetWidth < band) {
-      return 0;
-    }
-
-    return Math.max(0, state.pointerPos - band);
-  }
-
-  private syncAutoScroll(): void {
-    const state = this.dragState;
-
-    if (state === null) {
-      return;
-    }
-    if (this.autoScrollOvershoot() === 0) {
-      this.stopAutoScroll();
-
-      return;
-    }
-    if (state.autoScrollFrame === null) {
-      state.autoScrollFrame = requestAnimationFrame(timestamp => this.autoScrollTick(timestamp));
-    }
-  }
-
-  private stopAutoScroll(): void {
-    const state = this.dragState;
-
-    if (state === null) {
-      return;
-    }
-    if (state.autoScrollFrame !== null) {
-      cancelAnimationFrame(state.autoScrollFrame);
-      state.autoScrollFrame = null;
-    }
-    state.autoScrollAt = 0;
-    state.pending = 0;
-    state.nextColumnAt = 0;
-  }
-
-  /**
-   * Same feel as the corner drag: rows grow with how far past the edge the
-   * pointer is held, columns at one fixed pace both ways. Then the drag
-   * re-anchors so pulling back from the edge shrinks from where the table is.
-   */
-  private autoScrollTick(timestamp: number): void {
-    const state = this.dragState;
-
-    if (state === null) {
-      return;
-    }
-    state.autoScrollFrame = null;
-
-    const overshoot = this.autoScrollOvershoot();
-
-    if (overshoot === 0) {
-      this.stopAutoScroll();
-
-      return;
-    }
-
-    if (this.isStepDue(timestamp, overshoot)) {
-      const isShrinking = overshoot < 0;
-      const add = state.axis === 'row' ? this.onDragAddRow : this.onDragAddCol;
-
-      (isShrinking ? this.onDragRemoveCol : add)();
-      this.syncRowButtonWidth();
-      state.startSize = this.measureGridSize(state.axis) - (state.pointerPos - state.startPos);
-      this.showDimensionTooltip();
-    }
-
-    this.reveal(state.axis);
-    state.autoScrollFrame = requestAnimationFrame(next => this.autoScrollTick(next));
-  }
-
-  /** Whether this frame of a held drag adds or removes a row/column. */
-  private isStepDue(timestamp: number, overshoot: number): boolean {
-    const state = this.dragState;
-
-    if (state === null) {
-      return false;
-    }
-
-    if (state.axis === 'col') {
-      // The wait before the first step keeps a drag released just past the edge from adding.
-      if (state.nextColumnAt === 0) {
-        state.nextColumnAt = timestamp + COLUMN_HOLD_FIRST_STEP_MS;
-      }
-      if (timestamp < state.nextColumnAt) {
-        return false;
-      }
-      // From the due time, so frame lag does not slow the pace; after a stall, from now, so it does not burst.
-      state.nextColumnAt += COLUMN_HOLD_STEP_MS;
-      if (state.nextColumnAt <= timestamp) {
-        state.nextColumnAt = timestamp + COLUMN_HOLD_STEP_MS;
-      }
-
-      return true;
-    }
-
-    // The first frame only starts the clock: a drag released just past the edge adds nothing.
-    const elapsed = state.autoScrollAt === 0 ? 0 : (timestamp - state.autoScrollAt) / 1000;
-    const unit = this.measureAddUnit('row');
-
-    state.autoScrollAt = timestamp;
-    state.pending += Math.abs(overshoot) * AUTO_SCROLL_GAIN_PER_SECOND * elapsed;
-
-    if (unit <= 0 || state.pending < unit) {
-      return false;
-    }
-    state.pending -= unit;
-
-    return true;
-  }
-
-  /**
-   * Add or remove rows/columns until the grid's size is the closest whole
-   * row/column to `target`. Units are measured live: the last column may be
-   * one the user widened, the next one gets the new-column width.
-   */
-  private resizeTo(axis: 'row' | 'col', target: number, direction: TextDirection): void {
-    const changes = { count: 0 };
-
-    // `some` stops at the first step that returns true.
-    Array.from({ length: MAX_STEPS_PER_MOVE }).some(() => {
-      const size = this.measureGridSize(axis);
-
-      // No layout yet: nothing to measure the pointer against.
-      if (size === 0) {
-        return true;
-      }
-
-      const addUnit = this.measureAddUnit(axis);
-      const lastUnit = this.measureLastUnit(axis, direction);
-
-      // Nearest whole unit: the edge stays within half a row/column of the
-      // pointer. Every unit the pointer crossed goes in one step, measured
-      // once after: each measure lays out the whole table. A unit that came
-      // out a different size is corrected on the next turn.
-      const adds = addUnit > 0 ? Math.floor((target - size) / addUnit + 0.5) : 0;
-      const removes = lastUnit > 0 ? Math.ceil((size - target) / lastUnit - 0.5) : 0;
-      const changed = adds > 0
-        ? this.stepSize(axis, 'add', size, adds)
-        : removes > 0 && this.stepSize(axis, 'remove', size, removes);
-
-      if (!changed) {
-        return true;
-      }
-
-      changes.count += 1;
-
-      return false;
-    });
-
-    if (changes.count > 0) {
-      this.syncRowButtonWidth();
-    }
-  }
-
-  /**
-   * Up to `count` adds or removes. A refused one (the last row/column has
-   * content) stops the run; a run that does not change the size ends the loop.
-   */
-  private stepSize(axis: 'row' | 'col', kind: 'add' | 'remove', size: number, count: number): boolean {
+  private resizeTo(axis: 'row' | 'col', target: number): boolean {
     const [add, remove] = axis === 'row'
       ? [this.onDragAddRow, this.onDragRemoveRow]
       : [this.onDragAddCol, this.onDragRemoveCol];
-    const callback = kind === 'add' ? add : remove;
+    const start = this.countOf(axis);
+    const floor = Math.max(1, target);
+    const delta = floor - start;
+
+    if (delta === 0) {
+      return false;
+    }
 
     // `every` stops at the first refusal.
-    Array.from({ length: Math.min(count, MAX_STEPS_PER_MOVE) }).every(() => callback());
+    Array.from({ length: Math.min(Math.abs(delta), MAX_STEPS_PER_MOVE) }).every(() => (delta > 0 ? add() : remove()));
+    this.syncRowButtonWidth();
 
-    const next = this.measureGridSize(axis);
-
-    return kind === 'add' ? next > size : next < size;
-  }
-
-  private measureGridSize(axis: 'row' | 'col'): number {
-    const rect = this.grid.getBoundingClientRect();
-
-    return axis === 'row' ? rect.height : rect.width;
-  }
-
-  private measureAddUnit(axis: 'row' | 'col'): number {
-    if (axis === 'row') {
-      return measureLastRowHeight(this.grid);
-    }
-
-    return this.getNewColumnWidth?.() || measureLastColumnWidth(this.grid, this.grid.getBoundingClientRect(), inlineAxis(getElementDirection(this.grid)));
-  }
-
-  private measureLastUnit(axis: 'row' | 'col', direction: TextDirection): number {
-    if (axis === 'row') {
-      return measureLastRowHeight(this.grid);
-    }
-
-    return measureLastColumnWidth(this.grid, this.grid.getBoundingClientRect(), inlineAxis(direction));
+    return delta > 0;
   }
 
   private handlePointerUp(_e: PointerEvent): void {
     if (!this.dragState) {
       return;
     }
-
-    this.stopAutoScroll();
 
     const { axis, pointerId, didDrag } = this.dragState;
 
@@ -814,8 +586,6 @@ export class TableAddControls {
     if (!this.dragState) {
       return;
     }
-
-    this.stopAutoScroll();
 
     const { axis, didDrag } = this.dragState;
 
@@ -1110,7 +880,7 @@ export class TableAddControls {
 
     visual.className = twMerge(VISUAL_CLASSES);
     visual.style.width = '100%';
-    visual.style.height = '16px';
+    visual.style.height = `${ADD_BAR_THICKNESS}px`;
 
     this.appendIcon(visual);
     btn.appendChild(visual);
@@ -1142,7 +912,7 @@ export class TableAddControls {
     const visual = document.createElement('div');
 
     visual.className = twMerge(VISUAL_CLASSES);
-    visual.style.width = '16px';
+    visual.style.width = `${ADD_BAR_THICKNESS}px`;
     visual.style.height = '100%';
 
     this.appendIcon(visual);

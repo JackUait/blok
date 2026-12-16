@@ -11,7 +11,7 @@ import type {
   ToolboxPickContext,
 } from '../../../types';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
-import { IconArrowDiagonalSmall16, IconLock20, IconPageLink20 } from '../../components/icons';
+import { IconLock20, IconPageLink20 } from '../../components/icons';
 import { safeHref } from '../../components/utils/sanitize-url';
 import {
   PAGE_ICON_CLASSES,
@@ -27,6 +27,8 @@ import {
 } from '../page/constants';
 import { appendDraftBadge } from '../page/draft-badge';
 import { pageIconNode } from '../page/hover-preview';
+import { pageGlyph } from '../page/icon-node';
+import { buildLinkArrow, linkArrowCut } from '../page/link-arrow';
 import { PagePicker } from '../page/page-picker';
 import { searchVisiblePages } from '../page/search-pages';
 import type { PageConfig, PageInfo } from '../page/types';
@@ -40,28 +42,18 @@ export interface PageLinkData extends BlockToolData {
 
 type PageLinkState = 'unresolved' | 'normal' | 'untitled' | 'missing' | 'no-access';
 
-/**
- * The arrow's own drawing with a wider line: masked out of the glyph, it leaves 1.25px of clear
- * room around the arrow on any background. Placed where PAGE_LINK_ARROW_CLASSES puts the arrow.
- */
-const ARROW_CUT = `url("data:image/svg+xml,${encodeURIComponent(IconArrowDiagonalSmall16.replace('stroke-width="1.25"', 'stroke-width="3.75"').replace(/currentColor/g, '#000'))}")`;
-const GLYPH_MASK = `linear-gradient(#000 0 0) exclude, ${ARROW_CUT} right -2px bottom -1px / 16px 16px no-repeat`;
+/** Notion's arrow box reaches 2px past the icon box on the right and at the bottom. */
+const GLYPH_MASK = linkArrowCut(2, 2);
 
 /** The glyph with the arrow's place cut out, and the arrow on it. */
 const iconWithArrow = (glyph: Node): Node[] => {
   const holder = document.createElement('span');
-  const arrow = document.createElement('span');
 
   holder.className = PAGE_LINK_GLYPH_CLASSES;
   holder.style.setProperty('mask', GLYPH_MASK);
   holder.append(glyph);
-  arrow.className = PAGE_LINK_ARROW_CLASSES;
-  arrow.setAttribute(DATA_ATTR.testid, 'page-link-arrow');
-  arrow.setAttribute('aria-hidden', 'true');
-  // A trusted constant from the icon module, not user input.
-  arrow.innerHTML = IconArrowDiagonalSmall16;
 
-  return [holder, arrow];
+  return [holder, buildLinkArrow(PAGE_LINK_ARROW_CLASSES, 'page-link-arrow')];
 };
 
 /** A non-owning reference to a host page. */
@@ -393,12 +385,13 @@ export class PageLink implements BlockTool {
       icon.innerHTML = IconLock20;
     } else {
       icon.className = PAGE_LINK_ICON_CLASSES;
-      icon.append(...iconWithArrow(pageIconNode(this.isNavigable ? this.info?.icon : undefined)));
+      icon.append(...iconWithArrow(pageIconNode(this.isNavigable ? this.info?.icon : undefined, pageGlyph(this.isNavigable ? this.info?.empty : undefined))));
     }
 
     const title = document.createElement('span');
 
     title.className = state === 'normal' ? PAGE_TITLE_CLASSES : `${PAGE_TITLE_CLASSES} ${PAGE_TITLE_MUTED_CLASSES}`;
+    title.setAttribute(DATA_ATTR.testid, 'page-title');
     title.textContent = this.titleText(state);
     link.append(icon, title);
     // A denied or missing page must not reveal its status.

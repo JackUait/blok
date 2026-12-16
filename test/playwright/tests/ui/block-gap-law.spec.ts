@@ -50,7 +50,10 @@ const mount = async (page: Page, blocks: OutputData['blocks']): Promise<void> =>
 
     host.id = 'blok';
     document.body.appendChild(host);
-    const blok = new window.Blok({ holder: 'blok', data: { blocks: data } });
+    // test.html leaves page-link out of the default tools. A variable keeps tsc from resolving the built bundle.
+    const toolsUrl = '/dist/tools.mjs?_v=1';
+    const { PageLink } = (await import(toolsUrl)) as { PageLink: unknown };
+    const blok = new window.Blok({ holder: 'blok', data: { blocks: data }, tools: { 'page-link': { class: PageLink } } });
 
     window.blokInstance = blok;
     await blok.isReady;
@@ -93,7 +96,7 @@ for (const context of CONTEXTS) {
 }
 
 /** Tools in the pair matrix above: their fixtures here carry captions and children the matrix leaves out. */
-const MATRIX_TOOLS = new Set(['paragraph', 'header', 'list', 'toggle', 'quote', 'callout', 'code', 'divider', 'table', 'image', 'bookmark', 'table_of_contents', 'page', 'column_list']);
+const MATRIX_TOOLS = new Set(['paragraph', 'header', 'list', 'toggle', 'quote', 'callout', 'code', 'divider', 'table', 'image', 'bookmark', 'table_of_contents', 'page-link', 'column_list']);
 
 /** The spacer fixture's height, which is its whole space. */
 const SPACER_HEIGHT = 40;
@@ -294,11 +297,9 @@ type NestNode = { id: string; kind: GapKind; kids?: NestNode[] };
 
 const NESTED_CLOSER = 6;
 const LIST_CLOSE_UP = 10;
-/**
- * Notion (gap2 edge pages, s4 probe): a first page link child sits this much lower than the
- * nested pair rules put it, so its parent is as tall as with a first toggle child.
- */
-const PAGE_LINK_FIRST = 0.298;
+// The helper reads a text-line-to-painted-box pair about 0.4px off a direct read (font-dependent), which is why a correction existed.
+// Notion's 2026-12-16 recheck (gap2/n/edge-recheck-2026-12-16.json) and direct reads need none.
+const PAGE_LINK_FIRST = 0;
 const TOP = NOTION.contexts.top as Record<string, number>;
 const LIST_PARENTS: GapKind[] = ['UL', 'OL', 'TD'];
 
@@ -443,7 +444,6 @@ test('a toggle heading keeps a toggle or page link first child at the plain nest
 /**
  * Notion, 2026-12-14, line top to line top of the paragraphs around the container: a toggle
  * whose only child is a page link 110, a callout whose first child is a page link 162.
- * Its page link sits 0.298px lower than the same pair between siblings.
  */
 test('a page link first in a toggle or a callout keeps Notion\'s pitch', async ({ page }) => {
   await openPage(page, [

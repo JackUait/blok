@@ -817,12 +817,22 @@ export class TableSubsystems {
 
   }
 
+  private selectCarried(type: 'row' | 'col', index: number): void {
+    if (type === 'row') {
+      this.cellSelection?.selectRow(index);
+    } else {
+      this.cellSelection?.selectColumn(index);
+    }
+  }
+
   private initRowColControls(gridEl: HTMLElement): void {
     this.rowColControls?.destroy();
 
     if (!this.host.element) {
       return;
     }
+
+    const drag: { carried: { type: 'row' | 'col'; index: number } | null } = { carried: null };
 
     this.rowColControls = new TableRowColControls({
       grid: gridEl,
@@ -858,19 +868,21 @@ export class TableSubsystems {
         this.cornerDrag?.setDisplay(!isDragging);
 
         if (!isDragging) {
+          // A drop that moved nothing leaves the carried row selected, like a moved one.
+          if (drag.carried !== null && !this.cellSelection?.getSelectedRange()) {
+            this.selectCarried(drag.carried.type, drag.carried.index);
+          }
+          drag.carried = null;
+
           return;
         }
 
         this.host.api.toolbar.close({ setExplicitlyClosed: false });
 
-        // Paint the whole row/column as selected the moment it is picked up.
-        // Without it the only blue box on screen is the single focused cell,
-        // which reads as "this cell is moving" instead of the whole range.
-        if (dragType === 'row') {
-          this.cellSelection?.selectRow(dragIndex);
-        } else if (dragType === 'col') {
-          this.cellSelection?.selectColumn(dragIndex);
-        }
+        // The source row is hidden while carried and the ghost wears the blue
+        // frame, so a selection box there would frame an empty gap.
+        this.cellSelection?.clearActiveSelection();
+        drag.carried = dragType === null ? null : { type: dragType, index: dragIndex };
       },
       onGripClick: (type, index) => {
         if (type === 'row') {

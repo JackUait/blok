@@ -257,12 +257,11 @@ test.describe('table in RTL', () => {
       await expect(page.locator('[data-blok-table-grip-row="1"]')).toBeVisible();
 
       const grid = await box(page, GRID);
-      const colGrip = center(await box(page, '[data-blok-table-grip-col="0"]'));
-      const rowGrip = center(await box(page, '[data-blok-table-grip-row="1"]'));
       const startLine = direction === 'rtl' ? grid.x + grid.width - 0.5 : grid.x + 0.5;
 
-      expect(Math.abs(colGrip.y - (grid.y + 0.5))).toBeLessThan(0.25);
-      expect(Math.abs(rowGrip.x - startLine)).toBeLessThan(0.25);
+      // Polled: the grips grow in from 70% (Notion), and mid-way their box is not settled.
+      await expect.poll(async () => Math.abs(center(await box(page, '[data-blok-table-grip-col="0"]')).y - (grid.y + 0.5))).toBeLessThan(0.25);
+      await expect.poll(async () => Math.abs(center(await box(page, '[data-blok-table-grip-row="1"]')).x - startLine)).toBeLessThan(0.25);
     });
 
     test(`${direction}: grips fade in at pill size when the pointer comes back`, async ({ page }) => {
@@ -300,7 +299,8 @@ test.describe('table in RTL', () => {
 
       const heights = await page.evaluate(() => (window as unknown as { gripHeights: number[] }).gripHeights);
 
-      expect(Math.max(...heights)).toBeLessThanOrEqual(4.5);
+      // The idle pill is 6px tall (Notion); it never grows to the 14px handle on the way in.
+      expect(Math.max(...heights)).toBeLessThanOrEqual(6.5);
     });
 
     // The border between two columns is the physically-left cell's 1px
@@ -315,7 +315,8 @@ test.describe('table in RTL', () => {
       page.locator(`[data-blok-table-resize][data-col="${col}"]`).evaluate((handle) => {
         const lineStart = parseFloat(getComputedStyle(handle).getPropertyValue('--blok-table-resize-line-x'));
 
-        return handle.getBoundingClientRect().left + lineStart + 1;
+        // The line is 3px wide (Notion).
+        return handle.getBoundingClientRect().left + lineStart + 1.5;
       });
 
     test(`${direction}: the resize line is centred on the column border`, async ({ page }) => {

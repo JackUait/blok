@@ -434,6 +434,7 @@ const KNOWN_RED: Record<string, string> = {
   'collapsed-toggle plain': 'cross-context-plain-toggle-tabs-columns-header-toggle: Markdown has no toggle, tab or column, so they paste back as paragraphs (format limit)',
   'leaf-tabs plain': 'cross-context-plain-toggle-tabs-columns-header-toggle: Markdown has no toggle, tab or column, so they paste back as paragraphs (format limit)',
   'container-tab plain': 'cross-context-plain-toggle-tabs-columns-header-toggle: Markdown has no toggle, tab or column, so they paste back as paragraphs (format limit)',
+  'container-quote plain': 'cross-context-plain-quote-child: Markdown has no child block inside a quote, so the child does not paste back as its own block (format limit)',
   'container-column plain': 'cross-context-plain-toggle-tabs-columns-header-toggle: Markdown has no toggle, tab or column, so they paste back as paragraphs (format limit)',
   'leaf-tabs html': 'containers-html-tabs-loses-titles: html has no tabs, so they paste back as a bold title and paragraphs (format limit)',
   'container-tab html': 'containers-html-tabs-loses-titles: html has no tabs, so they paste back as a bold title and paragraphs (format limit)',

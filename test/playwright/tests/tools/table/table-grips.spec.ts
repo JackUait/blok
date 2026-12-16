@@ -661,7 +661,7 @@ test.describe('Row and Column Grip Controls', () => {
     await expect(page.getByText('Insert above')).toBeVisible();
   });
 
-  test('Column grip has 14x2 dimensions and row grip has 2x14 dimensions', async ({ page }) => {
+  test('Column grip has 18x6 dimensions and row grip has 6x18 dimensions', async ({ page }) => {
     // Initialize 2x2 table
     await createTable2x2(page);
 
@@ -675,22 +675,18 @@ test.describe('Row and Column Grip Controls', () => {
 
     await expect(colGrip).toBeVisible();
 
-    const colBox = assertBoundingBox(await colGrip.boundingBox(), 'Column grip');
-
-    // Column pill: 14px wide x 2px tall
-    expect(colBox.width).toBe(14);
-    expect(colBox.height).toBe(2);
+    // Column pill: 18px wide x 6px tall, its 2px ring inside the box. Polled: it grows in from 70%.
+    await expect.poll(async () => assertBoundingBox(await colGrip.boundingBox(), 'Column grip').width).toBe(18);
+    expect(assertBoundingBox(await colGrip.boundingBox(), 'Column grip').height).toBe(6);
 
     // Measure row grip dimensions
     const rowGrip = page.locator(`${ROW_GRIP_SELECTOR} >> nth=0`);
 
     await expect(rowGrip).toBeVisible();
 
-    const rowBox = assertBoundingBox(await rowGrip.boundingBox(), 'Row grip');
-
-    // Row pill: 2px wide x 14px tall
-    expect(rowBox.width).toBe(2);
-    expect(rowBox.height).toBe(14);
+    // Row pill: 6px wide x 18px tall.
+    await expect.poll(async () => assertBoundingBox(await rowGrip.boundingBox(), 'Row grip').height).toBe(18);
+    expect(assertBoundingBox(await rowGrip.boundingBox(), 'Row grip').width).toBe(6);
   });
 
   test('Pressing Escape closes an open grip popover', async ({ page }) => {

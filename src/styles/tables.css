@@ -284,12 +284,14 @@
  * from tokens here, which every theme sets. These un-layered rules beat the
  * layered utilities.
  */
+/* Notion: the idle pill's page-colored ring and the open handle's border sit inside the box. */
 [data-blok-table-grip]:not(.bg-gray-200):not(.bg-blue-500) {
   background-color: var(--blok-icon-faint);
+  border-color: var(--_blok-table-grip-outline);
 }
 [data-blok-table-grip].bg-gray-200 {
   background-color: var(--blok-fill-raised);
-  box-shadow: inset 0 0 0 1px var(--blok-line);
+  border-color: var(--blok-line);
 }
 /* Not the active grip: its dots stay text-white. */
 [data-blok-table-grip]:not(.bg-blue-500) svg {
@@ -298,6 +300,13 @@
 [data-blok-table-grip].bg-blue-500,
 [data-blok-table-selection-pill] {
   background-color: var(--blok-blue-line-accent);
+}
+[data-blok-table-grip].bg-blue-500 {
+  border-color: var(--blok-blue-line-accent);
+}
+/* The idle pill's 2px ring is a border inside its box (Notion). */
+[data-blok-table-selection-pill] {
+  border-color: var(--_blok-table-grip-outline);
 }
 
 /*
@@ -489,8 +498,8 @@
 
 /*
   The scroller reaches the box's start edge and holds the start gap itself, so the gap
-  scrolls away like the top one. The end holds the add-column bar's room: its 32px + 6px
-  gap (table-add-controls.ts).
+  scrolls away like the top one. The end holds the add-column bar's room: its 32px + 9px
+  gap (ADD_BAR_HIT + ADD_BAR_GAP in table-add-controls.ts).
 */
 [data-blok-table-fullscreen] [data-blok-table-scroll] {
   --_blok-table-bleed-start: 0px;
@@ -498,7 +507,7 @@
 
   margin-inline-start: calc(-1 * var(--blok-space-4));
   padding-inline-start: var(--blok-space-4);
-  padding-inline-end: calc(var(--_blok-table-pill-room) + 38px);
+  padding-inline-end: calc(var(--_blok-table-pill-room) + 41px);
 }
 
 [data-blok-table-fullscreen] > [data-blok-table-root]::after {

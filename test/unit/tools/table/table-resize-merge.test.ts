@@ -6,7 +6,7 @@ import type { CellContent } from '../../../../src/tools/table/types';
 import { cssValue } from '../../helpers/css-value';
 
 const ROW_HEIGHT = 40;
-const HIT_WIDTH = 16;
+const HIT_WIDTH = 3;
 
 const cell = (extra: Partial<CellContent> = {}): CellContent => ({ blocks: [], ...extra });
 

@@ -95,13 +95,13 @@ const release = (x: number, y: number): void => {
 
 const highlighted = (root: HTMLElement): string[] =>
   Array.from(root.querySelectorAll<HTMLElement>(`[${CELL_ATTR}]`))
-    .filter(cell => cell.style.opacity === '0.7')
+    .filter(cell => cell.style.visibility === 'hidden')
     .map(cell => cell.dataset.label ?? '');
 
 const ghostLabels = (): string[] => {
-  const ghost = document.querySelector('[data-blok-table-drag-ghost]');
+  const card = document.querySelector('[data-blok-table-drag-ghost-card]');
 
-  return Array.from(ghost?.children ?? []).map(el => (el as HTMLElement).dataset.label ?? '');
+  return Array.from(card?.children ?? []).map(el => (el as HTMLElement).dataset.label ?? '');
 };
 
 describe('TableRowColDrag with a nested table in the first outer row', () => {
@@ -129,7 +129,7 @@ describe('TableRowColDrag with a nested table in the first outer row', () => {
     expect(onAction).toHaveBeenCalledWith({ type: 'move-row', fromIndex: 2, toIndex: 1 });
   });
 
-  it('highlights and ghosts only the dragged outer row, never inner rows', () => {
+  it('hides and ghosts only the dragged outer row, never inner rows', () => {
     const drag = new TableRowColDrag({ grid: outer, onAction: vi.fn() });
 
     startDrag(drag, 'row', 2, 10, 250);
@@ -141,7 +141,7 @@ describe('TableRowColDrag with a nested table in the first outer row', () => {
     drag.cleanup();
   });
 
-  it('highlights and ghosts only outer cells of the dragged column', () => {
+  it('hides and ghosts only outer cells of the dragged column', () => {
     const drag = new TableRowColDrag({ grid: outer, onAction: vi.fn() });
 
     startDrag(drag, 'col', 1, 150, 10);

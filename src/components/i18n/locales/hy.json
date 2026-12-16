@@ -120,6 +120,7 @@
   "tools.header.toggleHeading5": "Ծալվող վերնագիր 5",
   "tools.header.toggleHeading6": "Ծալվող վերնագիր 6",
   "tools.list.placeholder": "Ցուցակ",
+  "tools.list.todoPlaceholder": "Մուտքագրեք @՝ հանձնարարելու կամ վերջնաժամկետ ավելացնելու համար",
   "tools.paragraph.placeholder": "Գրեք ինչ-որ բան կամ սեղմեք / գործիք ընտրելու համար",
   "tools.paragraph.placeholderAi": "Սեղմեք «բացատ»՝ ԱԲ-ի համար, կամ «/»՝ հրամանների համար",
   "tools.toggle.placeholder": "Ծալվող",

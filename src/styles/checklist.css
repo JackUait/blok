@@ -56,6 +56,11 @@
   text-decoration-color: color-mix(in srgb, currentColor 50%, transparent);
 }
 
+/* Notion: an empty checked to-do keeps a struck space, so a short dash shows while the caret is elsewhere. */
+[data-list-style="checklist"] [data-checked="true"]:is(:empty, [data-empty="true"]):not(:focus)::before {
+  content: "\00a0";
+}
+
 /*
   Checklist type scale. Checklist items share the list block root (and so the
   --blok-list-font-size utility on it), but hosts size checkboxes' rows

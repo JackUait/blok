@@ -454,7 +454,7 @@ test.describe('Column Resizing', () => {
     expect(secondColWidth).toBe('200px');
   });
 
-  test('Dragging a resize handle cannot shrink a column below 50px minimum width', async ({ page }) => {
+  test('Dragging a resize handle cannot shrink a column below 35px minimum width', async ({ page }) => {
     // Initialize editor with 2x2 table and explicit colWidths of 100px each
     await createBlok(page, {
       tools: defaultTools,
@@ -483,20 +483,20 @@ test.describe('Column Resizing', () => {
     const startX = handleBox.x + handleBox.width / 2;
     const startY = handleBox.y + handleBox.height / 2;
 
-    // Drag the resize handle 200px to the left — well past the 50px minimum
+    // Drag the resize handle 200px to the left — well past the 35px minimum (Notion)
     await page.mouse.move(startX, startY);
     await page.mouse.down();
     await page.mouse.move(startX - 200, startY, { steps: 5 });
     await page.mouse.up();
 
-    // Verify the first column's rendered width is at least 50px (the enforced minimum)
+    // Verify the first column's rendered width is at least 35px (the enforced minimum)
     const finalFirstWidth = await page.evaluate(() => {
       const cells = document.querySelectorAll('[data-blok-table-cell]');
 
       return (cells[0] as HTMLElement).getBoundingClientRect().width;
     });
 
-    expect(finalFirstWidth).toBeGreaterThanOrEqual(50);
+    expect(finalFirstWidth).toBeGreaterThanOrEqual(35);
   });
 
   test('First resize on a percent-width table transitions columns to pixel widths', async ({ page }) => {

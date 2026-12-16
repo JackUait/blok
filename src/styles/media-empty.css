@@ -10,7 +10,10 @@
   container-type: inline-size;
   color: var(--blok-text-soft);
   font-family: var(--blok-font-family, var(--blok-font-sans));
+  /* Chrome, not content: a text drag passing over it selects none of its words (Notion). */
+  user-select: none;
 }
+.blok-media-empty input { user-select: text; }
 
 .blok-media-empty__card {
   position: relative;
@@ -30,6 +33,14 @@
   outline-offset: 0;
   border-color: var(--blok-blue-line-focus);
   box-shadow: 0 0 0 2px var(--blok-blue-line-focus);
+}
+/* Notion's one cue for a file over an image placeholder: the plate's colour, square (highlight rule 6). */
+.blok-media-empty__card[data-blok-drop-plate]::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  background: var(--blok-blue-fill-selection-overlay);
+  pointer-events: none;
 }
 .blok-media-empty__card.is-dragover {
   border-color: var(--blok-blue-line-accent);

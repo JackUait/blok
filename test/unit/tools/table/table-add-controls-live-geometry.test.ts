@@ -263,72 +263,6 @@ describe('TableAddControls drag follows the live grid', () => {
     expect(ops.onDragRemoveCol).toHaveBeenCalledTimes(1);
   });
 
-  it('removes nothing when the pointer moves back less than half the last row', () => {
-    const geo: Geometry = { left: 0, top: 0, colWidths: [100], rowHeights: [30, 30, 30], scrollLeft: 0 };
-    const built = buildGrid(geo);
-
-    wrapper = built.wrapper;
-    installGeometry(built.wrapper, built.grid, geo);
-
-    const ops = wireOps(built.grid, geo);
-
-    controls = mount(built.wrapper, built.grid, ops, 45);
-
-    const btn = button(built.wrapper, 'row');
-
-    pointer(btn, 'pointerdown', 'row', 110);
-    pointer(btn, 'pointermove', 'row', 100);
-
-    expect(geo.rowHeights).toHaveLength(3);
-    expect(ops.onDragRemoveRow).not.toHaveBeenCalled();
-  });
-
-  it('keeps the grid edge within half a row of the pointer while dragging down and back', () => {
-    const geo: Geometry = { left: 0, top: 0, colWidths: [100], rowHeights: [30, 30], scrollLeft: 0 };
-    const built = buildGrid(geo);
-
-    wrapper = built.wrapper;
-    installGeometry(built.wrapper, built.grid, geo);
-
-    const ops = wireOps(built.grid, geo, { newRowHeight: 30 });
-
-    controls = mount(built.wrapper, built.grid, ops, 45);
-
-    const btn = button(built.wrapper, 'row');
-    const start = 75;
-
-    pointer(btn, 'pointerdown', 'row', start);
-
-    [20, 47, 80, 133, 96, 41, 8, -30].forEach((travel) => {
-      pointer(btn, 'pointermove', 'row', start + travel);
-
-      expect(Math.abs(sum(geo.rowHeights) - (60 + Math.max(travel, -30)))).toBeLessThanOrEqual(15);
-    });
-  });
-
-  it('counts column travel as width when the scroller is pinned to its end', () => {
-    const geo: Geometry = { left: 0, top: 0, colWidths: [90, 90], rowHeights: [30], scrollLeft: 0 };
-    const built = buildGrid(geo);
-
-    wrapper = built.wrapper;
-    installGeometry(built.wrapper, built.grid, geo);
-
-    const ops = wireOps(built.grid, geo, { newColWidth: 45, pinnedToEnd: true });
-
-    controls = mount(built.wrapper, built.grid, ops, 45);
-
-    const btn = button(built.wrapper, 'col');
-
-    pointer(btn, 'pointerdown', 'col', 190);
-    pointer(btn, 'pointermove', 'col', 280);
-
-    expect(geo.colWidths).toEqual([90, 90, 45, 45]);
-
-    pointer(btn, 'pointermove', 'col', 235);
-
-    expect(geo.colWidths).toEqual([90, 90, 45]);
-  });
-
   it('stops when the last column refuses to go, and adds no phantom column on the way back', () => {
     const geo: Geometry = { left: 0, top: 0, colWidths: [100, 100], rowHeights: [30], scrollLeft: 0 };
     const built = buildGrid(geo);
@@ -373,8 +307,9 @@ describe('TableAddControls drag follows the live grid', () => {
     pointer(btn, 'pointerdown', 'col', 190);
     pointer(btn, 'pointermove', 'col', 280);
 
-    expect(before).toBe('186px');
-    expect(btn.style.left).toBe('276px');
+    expect(before).toBe('189px');
+    // 90px of travel is one column under Notion's 30px + 120px rule.
+    expect(btn.style.left).toBe('234px');
   });
 
   it('shows the size readout after the button has moved', () => {
@@ -398,7 +333,7 @@ describe('TableAddControls drag follows the live grid', () => {
     pointer(btn, 'pointerdown', 'col', 190);
     pointer(btn, 'pointermove', 'col', 240);
 
-    expect(leftAtReadout.at(-1)).toBe('231px');
+    expect(leftAtReadout.at(-1)).toBe('234px');
   });
 
   it('opens the drag before the first column is added', () => {
@@ -430,122 +365,4 @@ describe('TableAddControls drag follows the live grid', () => {
     expect(order).toEqual(['start', 'add']);
   });
 
-  it('changes nothing while the grid has no layout', () => {
-    const geo: Geometry = { left: 0, top: 0, colWidths: [], rowHeights: [], scrollLeft: 0 };
-    const built = buildGrid(geo);
-
-    wrapper = built.wrapper;
-    installGeometry(built.wrapper, built.grid, geo);
-
-    const ops = callbacks();
-
-    controls = mount(built.wrapper, built.grid, ops, 45);
-
-    const btn = button(built.wrapper, 'row');
-
-    pointer(btn, 'pointerdown', 'row', 0);
-    pointer(btn, 'pointermove', 'row', 300);
-
-    expect(ops.onDragAddRow).not.toHaveBeenCalled();
-  });
-
-  // Each measure lays out the whole table: one per row crossed made a fast pull freeze.
-  it('measures the grid as often for a pull across ten rows as across two', () => {
-    const measuresFor = (rowsCrossed: number, axis: 'row' | 'col'): { measures: number; size: number } => {
-      const geo: Geometry = { left: 0, top: 0, colWidths: [100, 100], rowHeights: [30, 30], scrollLeft: 0 };
-      const built = buildGrid(geo);
-
-      wrapper?.remove();
-      wrapper = built.wrapper;
-      installGeometry(built.wrapper, built.grid, geo);
-
-      const ops = wireOps(built.grid, geo, { newRowHeight: 30, newColWidth: 100 });
-      const local = mount(built.wrapper, built.grid, ops, 100);
-      const btn = button(built.wrapper, axis);
-      const start = axis === 'row' ? 60 : 200;
-      const unit = axis === 'row' ? 30 : 100;
-      const rect = vi.mocked(HTMLElement.prototype.getBoundingClientRect);
-
-      pointer(btn, 'pointerdown', axis, start);
-      pointer(btn, 'pointermove', axis, start + 10);
-
-      const before = rect.mock.contexts.filter(context => context === built.grid).length;
-
-      pointer(btn, 'pointermove', axis, start + unit * rowsCrossed);
-
-      const measures = rect.mock.contexts.filter(context => context === built.grid).length - before;
-      const size = axis === 'row' ? geo.rowHeights.length : geo.colWidths.length;
-
-      local.destroy();
-      vi.restoreAllMocks();
-
-      return { measures, size };
-    };
-
-    const rowsFew = measuresFor(2, 'row');
-    const rowsMany = measuresFor(10, 'row');
-    const colsFew = measuresFor(2, 'col');
-    const colsMany = measuresFor(10, 'col');
-
-    expect([rowsFew.size, rowsMany.size, colsFew.size, colsMany.size]).toStrictEqual([4, 12, 4, 12]);
-    expect(rowsMany.measures).toBe(rowsFew.measures);
-    expect(colsMany.measures).toBe(colsFew.measures);
-  });
-
-  // One pull lands where adding one row at a time would. New rows can be taller than the rows above; an estimate from the last old row added one row too many.
-  it('adds the rows the one-at-a-time rule would when new rows are taller than the old ones', () => {
-    const existing = 30;
-    const fresh = 33;
-    // The rule before batching: one row per turn, both units read live.
-    const oneAtATime = (target: number): number => {
-      const rows = [existing, existing];
-
-      Array.from({ length: 200 }).some(() => {
-        const size = rows.reduce((total, height) => total + height, 0);
-        const last = rows.at(-1) ?? 0;
-
-        if (target - size >= last / 2) {
-          rows.push(fresh);
-
-          return false;
-        }
-        if (size - target > last / 2 && rows.length > 1) {
-          rows.pop();
-
-          return false;
-        }
-
-        return true;
-      });
-
-      return rows.length - 2;
-    };
-    const pulls = Array.from({ length: 41 }, (_, i) => existing * i / 4);
-    const results = pulls.map((pull) => {
-      const geo: Geometry = { left: 0, top: 0, colWidths: [100], rowHeights: [existing, existing], scrollLeft: 0 };
-      const built = buildGrid(geo);
-
-      wrapper?.remove();
-      wrapper = built.wrapper;
-      installGeometry(built.wrapper, built.grid, geo);
-
-      const ops = wireOps(built.grid, geo, { newRowHeight: fresh });
-      const local = mount(built.wrapper, built.grid, ops, 45);
-      const btn = button(built.wrapper, 'row');
-      const start = 300;
-
-      pointer(btn, 'pointerdown', 'row', start);
-      pointer(btn, 'pointermove', 'row', start + 6);
-      pointer(btn, 'pointermove', 'row', start + pull);
-
-      const added = geo.rowHeights.length - 2;
-
-      local.destroy();
-      vi.restoreAllMocks();
-
-      return added;
-    });
-
-    expect(results).toStrictEqual(pulls.map(pull => oneAtATime(existing * 2 + pull)));
-  });
 });

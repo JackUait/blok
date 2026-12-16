@@ -74,6 +74,12 @@ const maxScroll = (page: Page): Promise<number> => page.locator(SCROLL).first().
 /** Scrolls to the inline end, in either direction, and waits for the thumb to follow. */
 const scrollToEnd = async (page: Page): Promise<void> => {
   await page.locator(SCROLL).first().evaluate((el) => new Promise<void>((resolve) => {
+    // Already at the end, the scroll below fires no scroll event.
+    if (Math.abs(el.scrollLeft) >= el.scrollWidth - el.clientWidth - 1) {
+      requestAnimationFrame(() => resolve());
+
+      return;
+    }
     el.addEventListener('scroll', () => requestAnimationFrame(() => resolve()), { once: true });
     el.scrollTo({ left: getComputedStyle(el).direction === 'rtl' ? -el.scrollWidth : el.scrollWidth });
   }));
@@ -275,8 +281,9 @@ test.describe('a wide table on the page', () => {
     const rail = await box(page, RAIL);
     const bar = await box(page, `${ADD_ROW} > *`);
 
-    expect(bar.top - grid.bottom).toBeCloseTo(6, 0);
-    expect(rail.top - bar.bottom).toBeCloseTo(4, 0);
+    // Notion's 14px bar sits 9px off the grid (a94bbf7501).
+    expect(bar.top - grid.bottom).toBeCloseTo(9, 0);
+    expect(rail.top - bar.bottom).toBeCloseTo(3, 0);
   });
 
   test('scrolling the table hides both + bars', async ({ page }) => {

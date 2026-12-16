@@ -112,6 +112,7 @@
   "tools.header.toggleHeading5": "Toggle heading 5",
   "tools.header.toggleHeading6": "Toggle heading 6",
   "tools.list.placeholder": "List",
+  "tools.list.todoPlaceholder": "Type @ to assign or add a due date",
   "tools.paragraph.placeholder": "Write something or press / to select a tool",
   "tools.paragraph.placeholderAi": "Press ‘space’ for AI or ‘/’ for commands",
   "tools.toggle.placeholder": "Toggle",

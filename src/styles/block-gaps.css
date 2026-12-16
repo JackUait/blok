@@ -82,9 +82,6 @@
   --_blok-gap-first-in-toggle: -4px;
   --_blok-gap-last-in-toggle: -8px;
   --_blok-gap-after-list-in-toggle: -16px;
-  /* A first page link child sits this much lower than the pair rules put it, so it takes
-     the room a first toggle child takes (Notion, under every parent measured). */
-  --_blok-gap-page-link-first-child: 0.298px;
   /* Notion: 2.5px under the quote line's glyph box, which is the 2.5px of leading at its line box bottom. */
   --_blok-gap-quote-kids-top: 0px;
   --_blok-gap-toggle-heading-hint-top: -1.5px;
@@ -241,9 +238,14 @@
   --_blok-gap-bottom: calc(var(--blok-gap-breadcrumb-below) - 5.095px);
 }
 
+/* Notion's link to page is 40 tall: 6, its 28px row, 6. Its measured spaces run from the title
+   box (3.1px into the row) to the link arrow's foot (the row's bottom). Every Notion pair with a
+   page link allows the row 0.003 to 0.019px lower; Chrome's one layout step (1/64px) in that
+   range moves it down and takes the same off below, so the block stays 40. A first child's
+   own close-up (Nesting below) gives that step back: its pairs were already on Notion's. */
 :is([data-blok-component="page"], [data-blok-component="page-link"]) {
-  --_blok-gap-top: calc(var(--blok-gap-page-link-above) - 1.886px);
-  --_blok-gap-bottom: calc(var(--blok-gap-page-link-below) - 1.5px);
+  --_blok-gap-top: calc(var(--blok-gap-page-link-above) - 3.1px + 0.015625px);
+  --_blok-gap-bottom: calc(var(--blok-gap-page-link-below) - 0.015625px);
 }
 
 /* Only with columns in it: an empty column list draws nothing and takes no room. */
@@ -274,11 +276,11 @@
 }
 
 [data-blok-follows="parent-list"] {
-  margin-top: calc(-1 * var(--blok-gap-nested) + var(--_blok-gap-first-in-toggle) + var(--_blok-gap-page-link-first-child));
+  margin-top: calc(-1 * var(--blok-gap-nested) + var(--_blok-gap-first-in-toggle) - 0.015625px);
 }
 
 :is([data-blok-component="page"], [data-blok-component="page-link"])[data-blok-follows="parent"] {
-  margin-top: calc(-1 * var(--blok-gap-nested) + var(--_blok-gap-page-link-first-child));
+  margin-top: calc(-1 * var(--blok-gap-nested) - 0.015625px);
 }
 
 /* One rule per level, not a custom property: a custom property inherits into a container's
@@ -349,7 +351,7 @@
 [data-blok-component="header"] > [data-blok-element-content] > * > [data-blok-toggle-children] > :is([data-blok-component="page"], [data-blok-component="page-link"]):first-child,
 [data-blok-component="callout"] > [data-blok-element-content] > [data-blok-tool] > [data-blok-toggle-children] > :is([data-blok-component="page"], [data-blok-component="page-link"]):is(:first-child, :nth-child(2)),
 [data-blok-component="quote"] > [data-blok-element-content] > [data-blok-tool="quote"] > [data-blok-nested-blocks] > :is([data-blok-component="page"], [data-blok-component="page-link"]):first-child {
-  --_blok-gap-top: calc(var(--blok-gap-page-link-above) - 1.886px + var(--_blok-gap-page-link-first-child));
+  --_blok-gap-top: calc(var(--blok-gap-page-link-above) - 3.1px);
 }
 
 /* A toggle or page link last in a toggle does not add the 6px. Its margin folds

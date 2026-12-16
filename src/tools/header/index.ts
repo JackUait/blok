@@ -1005,7 +1005,7 @@ export class Header implements BlockTool {
    * completely outside the heading's contenteditable scope, allowing Chrome to
    * place a cursor and insert text without interference.
    *
-   * The pill keeps the shared fixed 28px square (h-7 w-7 from ARROW_STYLES) so its
+   * The pill keeps the shared fixed 24px square (h-6 w-6 from ARROW_STYLES) so its
    * height is identical at every heading level. To sit on the FIRST line of a
    * (possibly multi-line) heading its CENTER is anchored there, not its box sized
    * to it: top-[calc(var(--blok-block-padding-top,7px)+0.65em)] = the heading's
@@ -1028,7 +1028,7 @@ export class Header implements BlockTool {
       expand: this.api.i18n.t('tools.toggle.ariaLabelExpand'),
     });
 
-    arrow.className = twMerge(arrow.className, 'absolute start-0 top-[calc(var(--blok-block-padding-top,7px)_+_0.65em)] -translate-y-1/2 mt-0', textSizeClass);
+    arrow.className = twMerge(arrow.className, 'absolute start-0.5 top-[calc(var(--blok-block-padding-top,7px)_+_0.65em)] -translate-y-1/2 mt-0 ms-0', textSizeClass);
 
     return arrow;
   }

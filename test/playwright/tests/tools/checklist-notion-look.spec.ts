@@ -108,3 +108,43 @@ test('an empty to-do keeps its height in read-only mode', async ({ page }) => {
 
   expect(await emptyRowHeight()).toBe(editable);
 });
+
+test('an empty checked to-do shows a struck space when the caret is elsewhere, as Notion does', async ({ page }) => {
+  await page.evaluate(async (holder) => {
+    await window.blokInstance?.destroy?.();
+    document.getElementById(holder)?.remove();
+
+    const container = document.createElement('div');
+
+    container.id = holder;
+    document.body.appendChild(container);
+
+    const blok = new window.Blok({
+      holder,
+      data: {
+        blocks: [
+          { type: 'list', data: { style: 'checklist', text: '', checked: true } },
+          { type: 'paragraph', data: { text: 'Plain paragraph' } },
+        ],
+      },
+    });
+
+    window.blokInstance = blok;
+    await blok.isReady;
+  }, HOLDER_ID);
+
+  const text = page.locator(`${BLOK_INTERFACE_SELECTOR} [data-list-style="checklist"] [contenteditable]`).first();
+  const mark = async (): Promise<{ content: string; deco: string }> => text.evaluate((el) => ({
+    content: getComputedStyle(el, '::before').content,
+    deco: getComputedStyle(el).textDecorationLine,
+  }));
+
+  const resting = await mark();
+
+  expect(resting.content).toBe('" "');
+  expect(resting.deco).toBe('line-through');
+
+  await text.click();
+
+  expect((await mark()).content).not.toBe('" "');
+});

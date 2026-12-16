@@ -108,6 +108,7 @@
   "tools.header.toggleHeading5": "टगल शीर्षक ५",
   "tools.header.toggleHeading6": "टगल शीर्षक ६",
   "tools.list.placeholder": "सूची",
+  "tools.list.todoPlaceholder": "तोक्न वा अन्तिम मिति थप्न @ टाइप गर्नुहोस्",
   "blockSettings.delete": "मेटाउनुहोस्",
   "blockSettings.duplicate": "नक्कल बनाउनुहोस्",
   "blockSettings.duplicateWithContent": "सामग्रीसहित नक्कल बनाउनुहोस्",

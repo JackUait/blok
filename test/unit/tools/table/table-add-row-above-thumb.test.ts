@@ -64,14 +64,14 @@ describe('the add-row bar and the scroll thumb under a wide table', () => {
   });
 
   it('sits 6px under the grid when the table has no thumb rail', () => {
-    expect(mount(null).addRow.style.top).toBe('184px');
+    expect(mount(null).addRow.style.top).toBe('187px');
   });
 
   it('sits 6px under the grid while the rail is hidden: the table fits', () => {
-    expect(mount({ hidden: true, height: 14 }).addRow.style.top).toBe('184px');
+    expect(mount({ hidden: true, height: 14 }).addRow.style.top).toBe('187px');
   });
 
   it('stays 6px under the grid while the thumb is shown: the rail sits below the bar', () => {
-    expect(mount({ hidden: false, height: 14 }).addRow.style.top).toBe('184px');
+    expect(mount({ hidden: false, height: 14 }).addRow.style.top).toBe('187px');
   });
 });

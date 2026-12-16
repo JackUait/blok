@@ -7,7 +7,7 @@ import { sanitizeBlocks } from '../../../../src/components/utils/sanitizer';
 import { convertBlockDataToString } from '../../../../src/components/utils/blocks';
 import type { API, BlockOrigin, BlockToolConstructorOptions } from '../../../../types';
 import { log } from '../../../../src/components/utils/logger';
-import { IconTable20 } from '../../../../src/components/icons';
+import { IconPage20, IconPageEmpty20, IconTable20 } from '../../../../src/components/icons';
 import type * as Logger from '../../../../src/components/utils/logger';
 
 vi.mock('../../../../src/components/utils/logger', async (importOriginal) => ({
@@ -106,6 +106,39 @@ describe('Page tool', () => {
       expect(root.getAttribute('data-blok-mutation-free')).toBe('true');
       expect(anchorOf(root).getAttribute('href')).toBe('/pages/p1');
       expect(titleOf(root).textContent).toBe('Roadmap');
+    });
+
+    // Notion's row icon picks pageEmpty for a page with no content, page (with two lines) otherwise.
+    it('draws the bare sheet for an empty page and the lined sheet otherwise', async () => {
+      const parts = (markup: string): string | null => {
+        const holder = document.createElement('div');
+
+        holder.innerHTML = markup;
+
+        return holder.querySelector('svg')?.innerHTML.trim() ?? null;
+      };
+      const glyphOf = async (empty: boolean | undefined): Promise<Element | null> => {
+        const tool = new PageTool(createOptions({ config: { resolve: () => ({ title: 'Roadmap', ...(empty === undefined ? {} : { empty }) }) } }));
+        const root = await renderResolved(tool);
+
+        return root.querySelector('a svg');
+      };
+
+      expect((await glyphOf(true))?.innerHTML.trim()).toBe(parts(IconPageEmpty20));
+      expect((await glyphOf(false))?.innerHTML.trim()).toBe(parts(IconPage20));
+      expect((await glyphOf(undefined))?.innerHTML.trim()).toBe(parts(IconPage20));
+    });
+
+    // The icon README's one exception (USER, 2026-12-16): like Notion's fitToViewBox, the page
+    // sheet fills its svg box, so the drawing is framed on the sheet's own ink box.
+    it('frames the row\'s page sheet on its ink, as Notion fits its page icon', async () => {
+      const tool = new PageTool(createOptions({ config: { resolve: () => ({ title: 'Roadmap' }) } }));
+      const svg = (await renderResolved(tool)).querySelector('a svg');
+
+      expect(svg?.getAttribute('viewBox')).toBe('3.875 2.375 12.25 15.25');
+      expect(svg?.hasAttribute('data-blok-page-sheet')).toBe(true);
+      expect(svg?.hasAttribute('width')).toBe(false);
+      expect(svg?.hasAttribute('height')).toBe(false);
     });
 
     // Notion marks only a link to page with the arrow; a sub-page's own row has none.

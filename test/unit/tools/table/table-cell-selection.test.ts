@@ -646,7 +646,7 @@ describe('TableCellSelection', () => {
 
       const pill = grid.querySelector(`[${PILL_ATTR}]`) as HTMLElement;
 
-      expect(pill.style.width).toBe('2px');
+      expect(pill.style.width).toBe('6px');
       expect(pill.style.transform).toBe('translate(-50%, -50%)');
     });
 
@@ -661,7 +661,7 @@ describe('TableCellSelection', () => {
 
       simulateUnhover(pill);
 
-      expect(pill.style.width).toBe('2px');
+      expect(pill.style.width).toBe('6px');
     });
 
     it('pill has pointer-events auto so it is clickable', () => {
@@ -672,12 +672,13 @@ describe('TableCellSelection', () => {
       expect(pill.style.pointerEvents).toBe('auto');
     });
 
-    it('pill outline uses CSS variable so dark mode can override it', () => {
+    it('pill ring is a 2px border colored by CSS so dark mode can override it', () => {
       simulateDrag(grid, 0, 0, 1, 1);
 
       const pill = grid.querySelector(`[${PILL_ATTR}]`) as HTMLElement;
 
-      expect(pill.style.outline).toContain('var(--_blok-table-grip-outline');
+      expect(pill.style.borderWidth).toBe('2px');
+      expect(pill.style.borderColor).toBe('');
     });
 
     it('removes pill on click-away clear', () => {
@@ -2554,4 +2555,85 @@ describe('TableCellSelection', () => {
     });
   });
 
+});
+
+describe('TableCellSelection, Notion range look', () => {
+  let grid: HTMLElement;
+  let selection: TableCellSelection;
+  const i18n = { t: (key: string) => key, has: () => false, getEnglishTranslation: (key: string) => key, getLocale: () => 'en' };
+
+  const cellAt = (r: number, c: number): HTMLElement =>
+    grid.querySelectorAll(`[${ROW_ATTR}]`)[r].querySelectorAll<HTMLElement>(`[${CELL_ATTR}]`)[c];
+
+  const handle = (corner: string): HTMLElement | null =>
+    grid.querySelector<HTMLElement>(`[data-blok-table-range-handle="${corner}"]`);
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    elementFromPointTarget = null;
+    document.elementFromPoint = (_x: number, _y: number) => elementFromPointTarget;
+    grid = createGrid(3, 3);
+    mockBoundingRects(grid);
+    selection = new TableCellSelection({ grid, i18n });
+  });
+
+  afterEach(() => {
+    selection.destroy();
+    grid.remove();
+    vi.restoreAllMocks();
+  });
+
+  it('rounds the range frame by 2px, like Notion and highlight rule 7', () => {
+    simulateDrag(grid, 0, 0, 1, 1);
+
+    expect(grid.querySelector<HTMLElement>(`[${OVERLAY_ATTR}]`)?.style.borderRadius).toBe('var(--blok-radius-mark)');
+  });
+
+  it('draws the idle pill as a 6x12 box with its 2px ring inside', () => {
+    simulateDrag(grid, 0, 0, 1, 1);
+
+    const pill = grid.querySelector<HTMLElement>(`[${PILL_ATTR}]`);
+
+    expect([pill?.style.width, pill?.style.height, pill?.style.borderWidth]).toEqual(['6px', '12px', '2px']);
+  });
+
+  it('puts a 15px resize handle on each corner of a range, with resize cursors', () => {
+    simulateDrag(grid, 0, 0, 1, 1);
+
+    const cursors = ['top-start', 'top-end', 'bottom-start', 'bottom-end'].map(corner => {
+      const el = handle(corner);
+
+      expect(el?.style.width).toBe('15px');
+      expect(el?.style.height).toBe('15px');
+
+      return el?.style.cursor;
+    });
+
+    expect(cursors).toEqual(['nwse-resize', 'nesw-resize', 'nesw-resize', 'nwse-resize']);
+  });
+
+  it('grows the range from the opposite corner when a corner handle is dragged', () => {
+    simulateDrag(grid, 0, 0, 1, 1);
+
+    const corner = handle('bottom-end');
+
+    expect(corner).not.toBeNull();
+    corner?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: 210, clientY: 90 }));
+    elementFromPointTarget = cellAt(2, 2);
+    document.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: 260, clientY: 110 }));
+    document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+
+    expect(selection.getSelectedRange()).toEqual({ minRow: 0, maxRow: 2, minCol: 0, maxCol: 2 });
+  });
+
+  it('shrinks the range toward the opposite corner from the top-start handle', () => {
+    simulateDrag(grid, 0, 0, 2, 2);
+
+    handle('top-start')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: 10, clientY: 10 }));
+    elementFromPointTarget = cellAt(1, 1);
+    document.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: 160, clientY: 70 }));
+    document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+
+    expect(selection.getSelectedRange()).toEqual({ minRow: 1, maxRow: 2, minCol: 1, maxCol: 2 });
+  });
 });

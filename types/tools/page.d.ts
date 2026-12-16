@@ -84,6 +84,11 @@ export interface PageInfo {
    * shows nothing. A denied or missing page never shows it. Never saved.
    */
   status?: 'draft' | 'published';
+  /**
+   * `true` when the page has no content. Its default icon is then the bare
+   * sheet; a page with content shows the sheet with two lines. Never saved.
+   */
+  empty?: boolean;
 }
 
 /** A page the host offers for an inline reference. */

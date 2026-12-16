@@ -108,15 +108,15 @@ describe('table micro icons in the Blok Line family', () => {
     }
 
     expect(svg).toHaveClass('pointer-events-none', 'opacity-0', 'text-gray-400');
-    expect(grip.style[dimension]).toBe('2px');
+    expect(grip.style[dimension]).toBe('6px');
     grip.dispatchEvent(new MouseEvent('mouseenter'));
-    expect(grip.style[dimension]).toBe('15px');
+    expect(grip.style[dimension]).toBe('14px');
     expect(svg).toHaveClass('opacity-100');
-    // Only the thin idle pill wears the page-colored ring.
-    expect(grip.style.getPropertyValue('--_blok-table-grip-outline')).toBe('transparent');
+    // The idle pill wears a 2px ring, the open handle a 1px border.
+    expect(grip.style.borderWidth).toBe('1px');
     grip.dispatchEvent(new MouseEvent('mouseleave'));
-    expect(grip.style[dimension]).toBe('2px');
-    expect(grip.style.getPropertyValue('--_blok-table-grip-outline')).toBe('');
+    expect(grip.style[dimension]).toBe('6px');
+    expect(grip.style.borderWidth).toBe('2px');
     expect(svg).toHaveClass('opacity-0');
   });
 
@@ -139,17 +139,17 @@ describe('table micro icons in the Blok Line family', () => {
     }
 
     expect(svg).toHaveClass('pointer-events-none', 'opacity-0', 'text-white');
-    expect(pill.style.width).toBe('2px');
-    expect(pill.style.height).toBe('8px');
+    expect(pill.style.width).toBe('6px');
+    expect(pill.style.height).toBe('12px');
     pill.dispatchEvent(new MouseEvent('mouseenter'));
     expect(pill.style.width).toBe('12px');
     expect(pill.style.height).toBe('18px');
     expect(svg).toHaveClass('opacity-100');
-    expect(pill.style.getPropertyValue('--_blok-table-grip-outline')).toBe('transparent');
+    expect(pill.style.borderWidth).toBe('0px');
     pill.dispatchEvent(new MouseEvent('mouseleave'));
-    expect(pill.style.width).toBe('2px');
-    expect(pill.style.height).toBe('8px');
-    expect(pill.style.getPropertyValue('--_blok-table-grip-outline')).toBe('');
+    expect(pill.style.width).toBe('6px');
+    expect(pill.style.height).toBe('12px');
+    expect(pill.style.borderWidth).toBe('2px');
     expect(svg).toHaveClass('opacity-0');
     expect(selection.getSelectedRange()).toStrictEqual({ minRow: 0, maxRow: 0, minCol: 0, maxCol: 1 });
   });

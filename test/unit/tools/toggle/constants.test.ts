@@ -58,9 +58,9 @@ describe('TOGGLE_WRAPPER_STYLES (arrow sits on first line)', () => {
 });
 
 describe('ARROW_STYLES (fixed-size pill, first-line aligned)', () => {
-  it('uses a fixed 28px square (h-7 w-7) so the container height never changes', () => {
-    expect(ARROW_STYLES).toContain('h-7');
-    expect(ARROW_STYLES).toContain('w-7');
+  it('uses a fixed 24px square (h-6 w-6), Notion\'s hover box at every level', () => {
+    expect(ARROW_STYLES.split(' ')).toContain('h-6');
+    expect(ARROW_STYLES.split(' ')).toContain('w-6');
   });
 
   it('does NOT size the box with em units (would scale the pill with font-size)', () => {
@@ -73,21 +73,22 @@ describe('ARROW_STYLES (fixed-size pill, first-line aligned)', () => {
   });
 
   it('offsets the fixed pill so its center lands on the first line (leading-1.5)', () => {
-    expect(ARROW_STYLES).toContain('mt-[calc(0.75em_-_14px)]');
+    expect(ARROW_STYLES).toContain('mt-[calc(0.75em_-_12px)]');
   });
 
-  // Without it the 28px pill makes the row taller than its line and adds to the gap below.
+  // Without it the 24px pill makes the row taller than its line and adds to the gap below.
   it('pulls the bottom in by the same amount, so the row is one line tall', () => {
-    expect(ARROW_STYLES).toContain('mb-[calc(0.75em_-_14px)]');
+    expect(ARROW_STYLES).toContain('mb-[calc(0.75em_-_12px)]');
   });
 
-  it('keeps 2px after the pill, so the title text starts 30px in', () => {
-    expect(ARROW_STYLES.split(' ')).toContain('me-0.5');
+  it('starts on the text edge and keeps 4px after the pill, so the title text starts 30px past it', () => {
+    expect(ARROW_STYLES.split(' ')).toContain('ms-0.5');
+    expect(ARROW_STYLES.split(' ')).toContain('me-1');
   });
 });
 
 describe('TOGGLE_CHILDREN_STYLES (title alignment)', () => {
-  // The title text starts 30px in (28px arrow + 2px margin); children start 2px past it, as in Notion.
+  // The title text starts 30px in (2px + 24px arrow + 4px margin); children start 2px past it, as in Notion.
   it('uses ps-8 to start children 32px in', () => {
     expect(TOGGLE_CHILDREN_STYLES).toBe('ps-8');
   });

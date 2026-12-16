@@ -251,7 +251,8 @@ Every highlight on a block is one of these kinds, measured from Notion (USER, 20
    - The side bar is 4px wide, its outer edge 8px out of the block box, as tall as the holder (or the column row).
    - A drop into a block (an empty toggle of any kind, open or closed, or an empty tab) fills the block box with the plate's colour (`--blok-blue-fill-selection-overlay`), square, and draws nothing else: no line, no side bar, no tint. The top of a toggle's title still drops above it.
    - A side drop tints its container (`--blok-blue-fill-hover-overlay`), as Blok always did. After a drop the moved blocks are selected.
-7. **Rules for kinds Blok does not draw yet**, so a new feature starts from them: comments are yellow `rgb(255,203,0)` (rest 0.12 fill + 2px underline at 0.35; hovered or open 0.24 + solid underline; resolved nothing). A synced block shows a 2px `#f3ddcb` (dark `#53361f`) border, corner 6, only while the caret is in it. A database table cell range is Notion's (research/live-db-views-1.md): each cell in the range takes the 0.07 blue fill (`--blok-blue-fill-cell-selection-overlay`), the anchor cell an inset 2px ring (`--blok-blue-line-accent`; Notion measured `rgb(39,131,222) 0 0 0 2px inset`) with corner 2, and a range of several cells a 1px box. The fill handle is ringed in the same blue. Box-selected board cards and a selected list row take the `--blok-blue-fill-selection-overlay` plate, 2px in.
+   - A table row or column drag is Notion's own: its source hides, the ghost is a 0.9 page-color card with a 2px blue frame and the blue grip, and the 3px square line sits inside the hovered row on the edge facing the drag.
+7. **Rules for kinds Blok does not draw yet**, so a new feature starts from them: comments are yellow `rgb(255,203,0)` (rest 0.12 fill + 2px underline at 0.35; hovered or open 0.24 + solid underline; resolved nothing). A synced block shows a 2px `#f3ddcb` (dark `#53361f`) border, corner 6, only while the caret is in it. A database table cell range is Notion's (research/live-db-views-1.md): each cell in the range takes the 0.07 blue fill (`--blok-blue-fill-cell-selection-overlay`), the anchor cell an inset 2px ring (`--blok-blue-line-accent`; Notion measured `rgb(39,131,222) 0 0 0 2px inset`) with corner 2, and a range of several cells a 1px box. The fill handle is ringed in the same blue. A simple table's cell range is a 2px blue ring, corner 2, no fill. Box-selected board cards and a selected list row take the `--blok-blue-fill-selection-overlay` plate, 2px in.
 
 - Every value lives in a token in `src/styles/colors.css`. Never write a highlight colour by hand.
 - Notion's numbers and the evidence: `~/Packages/.blok-undo/highlight-lab/rules.md`. The playground's Design System → Highlights page shows each kind live.
@@ -325,7 +326,7 @@ The space between blocks follows Notion (USER, 2026-12-11), measured pair by pai
    - After a last child, each level it closes adds 6px. Stepping out of three levels adds 18.
    - The 6px sits inside the parent's box. A quote bar or callout card grows by it; the gap after the container stays the same.
    - Under a list item or a toggle, a list item or toggle child closes up like rule 3 (11px). A page link first child sits 10px closer. A last child that is a list item, toggle or page link adds nothing.
-   - A page link first child (or the page link right under a callout's line) sits 0.3px lower than the rules above put it. Its parent is then as tall as with a toggle first child, as in Notion (USER, 2026-12-14).
+   - A page link block is 40px tall, 6px above and below its 28px row. As a first child it takes the room a toggle first child takes, with no correction (Notion recheck, 2026-12-16).
    - Under a paragraph or toggle heading a first child never closes up, even a list item.
    - A list item pairs with its tree neighbour: the sibling above it, or its parent if it is the first child. Not with the last line of that sibling's children.
    - A column list nests like any other child (USER, 2026-12-14). Under a paragraph or list item it starts one indent step in and keeps its 46px gutter. Its own blocks keep their own spaces.
@@ -333,7 +334,7 @@ The space between blocks follows Notion (USER, 2026-12-11), measured pair by pai
 7. **Captions.** An empty caption takes no room until the caption button opens it. Caption text sits 7.5px under the picture.
    - Video, audio, embed and file captions follow Notion too (USER, 2026-12-14). The caption's line starts 5.95px under the frame or card. The audio caption sits under the card, not inside it.
    - From the caption's line to the next paragraph's line: video 22.255, audio and embed 22.45, file 14.45.
-8. **Fills** (USER, 2026-12-14). A block fill reaches 2px past its text line on every side; it never moves a gap. Across, it keeps a paragraph's edges, so a toggle's fill covers its arrow. A list item (bullet, numbered, to-do) can take a fill too (USER, 2026-12-14). Its fill covers the marker or checkbox: it starts 2px left of the marker and moves in with the level. Two filled blocks stay two plates. `[data-blok-block-fill]` in `main.css`; `block-fill.spec.ts` reads the pixels.
+8. **Fills** (USER, 2026-12-14). A block fill reaches 2px past its text line on every side; it never moves a gap. Across, it keeps a paragraph's edges, so a toggle's fill covers its arrow. A list item (bullet, numbered, to-do) can take a fill too (USER, 2026-12-14). Its fill covers the marker or checkbox and moves in with the level. A bullet or number fill starts 2px left of the marker. A to-do fill starts 6px left of its box: the box sits 4px in from the text edge, and the fill keeps the paragraph's edge, 2px left of that edge. Two filled blocks stay two plates. `[data-blok-block-fill]` in `main.css`; `block-fill.spec.ts` reads the pixels.
 
 - The numbers live in the `--blok-gap-*` tokens at the top of `src/styles/block-gaps.css`. The space sits in the block holder's padding. Never write a gap by hand in a tool.
 - Never pair two holders with a sibling selector (`A + B`): Chrome then restyles every following block when one is added or moved (a 40x8 table mount went from 20k to 109k styles). `src/components/utils/block-neighbors.ts` marks a holder with `data-blok-follows`; key a neighbour rule on that.
@@ -483,6 +484,7 @@ All icons live in `src/components/icons/index.ts` as exported SVG string constan
 **Size-true rules (USER, 2026-11-30).** An icon looks the same weight and size as its neighbours everywhere. The README's "Size-true rules" section is the contract. In short:
 
 - An icon is shown at 16, 20 or 24 px only. Never set a size in between in CSS.
+- One exception (USER, 2026-12-16): the page icon on page rows, page links and mentions fills its box like Notion's.
 - The line is 1.25 px at every size. Never scale a drawing to another size.
 - A 16 px icon has its own drawing on a 16-unit canvas: at most three features, strokes at least 1.5 clear apart.
 - A full-size drawing fills its box, sits on the centre, shares its family's frame, and stays inside the ink budget.

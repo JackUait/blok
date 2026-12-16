@@ -1056,7 +1056,7 @@ test.describe('modules/selection', () => {
     await firstBlock.click();
 
     // Wait for toolbar to open (check for data-blok-opened attribute)
-    const toolbar = page.locator('[data-blok-toolbar]');
+    const toolbar = page.getByTestId('toolbar');
 
     await expect(toolbar).toHaveAttribute('data-blok-opened', 'true');
 
@@ -1108,7 +1108,7 @@ test.describe('modules/selection', () => {
     await firstBlock.click();
 
     // Wait for toolbar to appear
-    const toolbar = page.locator('[data-blok-toolbar]');
+    const toolbar = page.getByTestId('toolbar');
 
     await expect(toolbar).toHaveAttribute('data-blok-opened', 'true');
 
@@ -1171,7 +1171,7 @@ test.describe('modules/selection', () => {
     await firstBlock.click();
 
     // Wait for toolbar to appear
-    const toolbar = page.locator('[data-blok-toolbar]');
+    const toolbar = page.getByTestId('toolbar');
 
     await expect(toolbar).toHaveAttribute('data-blok-opened', 'true');
 
@@ -1228,7 +1228,7 @@ test.describe('modules/selection', () => {
     await firstBlock.click();
 
     // Wait for toolbar to appear
-    const toolbar = page.locator('[data-blok-toolbar]');
+    const toolbar = page.getByTestId('toolbar');
 
     await expect(toolbar).toHaveAttribute('data-blok-opened', 'true');
 
@@ -1355,7 +1355,7 @@ test.describe('modules/selection', () => {
       await firstParagraph.click();
 
       // The last clicked block should have toolbar
-      const toolbar = page.locator('[data-blok-toolbar]');
+      const toolbar = page.getByTestId('toolbar');
 
       await expect(toolbar).toHaveAttribute('data-blok-opened', 'true');
 

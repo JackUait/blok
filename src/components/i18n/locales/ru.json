@@ -120,6 +120,7 @@
   "tools.header.toggleHeading5": "Сворачиваемый заголовок 5",
   "tools.header.toggleHeading6": "Сворачиваемый заголовок 6",
   "tools.list.placeholder": "Список",
+  "tools.list.todoPlaceholder": "Введите @, чтобы назначить или добавить срок",
   "tools.paragraph.placeholder": "Напишите что-нибудь или нажмите /, чтобы выбрать инструмент",
   "tools.paragraph.placeholderAi": "Нажмите «пробел» для ИИ или «/» для команд",
   "tools.toggle.placeholder": "Сворачиваемый список",

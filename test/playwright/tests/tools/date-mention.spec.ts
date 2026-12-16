@@ -116,7 +116,7 @@ test.describe('date mention', () => {
 
   test('a chip copied as a text range pastes back as a chip, not as its label', async ({ page }) => {
     await page.evaluate(async () => {
-      const blok = window.blokInstance as unknown as { render: (data: object) => Promise<void> };
+      const blok = window.blokInstance as unknown as { render: (data: Record<string, unknown>) => Promise<void> };
 
       await blok.render({ blocks: [{ id: 'target', type: 'paragraph', data: { text: 'Due <time data-blok-date="2026-12-12">December 12, 2026</time> ok' } }] });
     });

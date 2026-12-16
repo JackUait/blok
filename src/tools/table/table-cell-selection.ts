@@ -40,8 +40,16 @@ const SELECTION_BORDER = '2px solid var(--blok-blue-line-accent)';
 const PILL_ATTR = 'data-blok-table-selection-pill';
 const PILL_WIDTH = 12;
 const PILL_HEIGHT = 18;
-const PILL_IDLE_WIDTH = 2;
-const PILL_IDLE_HEIGHT = 8;
+/** Notion's idle pill: 6x12 with its 2px page-colored ring inside the box. */
+const PILL_IDLE_WIDTH = 6;
+const PILL_IDLE_HEIGHT = 12;
+const PILL_IDLE_RING = 2;
+
+const RANGE_HANDLE_ATTR = 'data-blok-table-range-handle';
+/** Notion: a 15px hit circle centred on each corner of a range drags that corner. */
+const RANGE_HANDLE_SIZE = 15;
+type RangeCorner = 'top-start' | 'top-end' | 'bottom-start' | 'bottom-end';
+const RANGE_CORNERS: RangeCorner[] = ['top-start', 'top-end', 'bottom-start', 'bottom-end'];
 
 const createCellMenuDotsSvg = (): SVGElement => {
   const svg = Dom.make('div', null, { innerHTML: IconTableCellMenuDots20 }).firstElementChild as SVGElement;
@@ -99,6 +107,8 @@ const PILL_CLASSES = [
   'overflow-hidden',
   'cursor-pointer',
   'bg-blue-500',
+  'border-solid',
+  'bg-clip-padding',
 ];
 
 export interface SelectionRange {
@@ -581,6 +591,9 @@ export class TableCellSelection {
    */
   public reposition(): void {
     this.repositionOverlay();
+    this.overlay?.querySelectorAll<HTMLElement>(`[${RANGE_HANDLE_ATTR}]`).forEach(handle => {
+      this.syncRangeHandleCursor(handle, handle.getAttribute(RANGE_HANDLE_ATTR) as RangeCorner);
+    });
   }
 
   /**
@@ -1532,9 +1545,20 @@ export class TableCellSelection {
       this.overlay.style.border = SELECTION_BORDER;
       this.overlay.style.pointerEvents = 'none';
       this.overlay.style.boxSizing = 'border-box';
-      // No borderRadius: the box stays square, like the table's own corners.
+      // Notion and highlight rule 7: a 2px ring with corner 2.
+      this.overlay.style.borderRadius = 'var(--blok-radius-mark)';
+      RANGE_CORNERS.forEach(corner => this.overlay?.appendChild(this.createRangeHandle(corner)));
       this.grid.appendChild(this.overlay);
     }
+
+    // Only a range of cells has corners worth dragging; a single box stays clickable to its edges.
+    this.overlay.querySelectorAll<HTMLElement>(`[${RANGE_HANDLE_ATTR}]`).forEach(handle => {
+      const display = this.selectedCells.length > 1 ? '' : 'none';
+
+      if (handle.style.display !== display) {
+        Object.assign(handle.style, { display });
+      }
+    });
 
     // Create pill once, reuse on subsequent paints
     if (!this.pill) {
@@ -1640,6 +1664,66 @@ export class TableCellSelection {
     }
   }
 
+  private createRangeHandle(corner: RangeCorner): HTMLElement {
+    const handle = document.createElement('div');
+    const isTop = corner.startsWith('top');
+    const isStart = corner.endsWith('start');
+    const offset = `${-RANGE_HANDLE_SIZE / 2}px`;
+
+    handle.setAttribute(RANGE_HANDLE_ATTR, corner);
+    handle.setAttribute('contenteditable', 'false');
+    Object.assign(handle.style, {
+      position: 'absolute',
+      width: `${RANGE_HANDLE_SIZE}px`,
+      height: `${RANGE_HANDLE_SIZE}px`,
+      pointerEvents: 'auto',
+    }, isTop ? { top: offset } : { bottom: offset }, isStart ? { insetInlineStart: offset } : { insetInlineEnd: offset });
+    this.syncRangeHandleCursor(handle, corner);
+    handle.addEventListener('pointerdown', (e) => this.startCornerResize(e, corner));
+
+    return handle;
+  }
+
+  /** The top-left and bottom-right corners pull diagonally down-right; RTL swaps which corner is the start. */
+  private syncRangeHandleCursor(handle: HTMLElement, corner: RangeCorner): void {
+    const isRtl = getElementDirection(this.grid) === 'rtl';
+    const isMainDiagonal = (corner === 'top-start' || corner === 'bottom-end') !== isRtl;
+    const cursor = isMainDiagonal ? 'nwse-resize' : 'nesw-resize';
+
+    if (handle.style.cursor !== cursor) {
+      Object.assign(handle.style, { cursor });
+    }
+  }
+
+  /** Drag a corner of the range: the opposite corner holds still, as in Notion. */
+  private startCornerResize(e: PointerEvent, corner: RangeCorner): void {
+    const range = this.lastPaintedRange;
+
+    if (e.button !== 0 || range === null) {
+      return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+
+    const isTop = corner.startsWith('top');
+    const isStart = corner.endsWith('start');
+
+    this.anchorCell = { row: isTop ? range.maxRow : range.minRow, col: isStart ? range.maxCol : range.minCol };
+    this.extentCell = { row: isTop ? range.minRow : range.maxRow, col: isStart ? range.minCol : range.maxCol };
+    this.isSelecting = true;
+    this.grid.style.userSelect = 'none';
+    this.dragAxis = inlineAxis(getElementDirection(this.grid));
+    this.onPointerDragActiveChange?.(true);
+
+    document.removeEventListener('pointerdown', this.boundClearSelection);
+    document.addEventListener('mousemove', this.boundCancelRectangle, true);
+    document.addEventListener('pointermove', this.boundPointerMove);
+    document.addEventListener('pointerup', this.boundPointerUp);
+    document.addEventListener('pointercancel', this.boundPointerCancel);
+    window.addEventListener('contextmenu', this.boundPointerCancel, true);
+    window.addEventListener('blur', this.boundPointerCancel);
+  }
+
   private createPill(): HTMLElement {
     const pill = document.createElement('div');
 
@@ -1654,7 +1738,7 @@ export class TableCellSelection {
     pill.style.height = `${PILL_IDLE_HEIGHT}px`;
     pill.style.pointerEvents = 'auto';
     pill.style.transform = 'translate(-50%, -50%)';
-    pill.style.outline = '2px solid var(--_blok-table-grip-outline, transparent)';
+    pill.style.borderWidth = `${PILL_IDLE_RING}px`;
 
     const svg = createCellMenuDotsSvg();
 
@@ -1889,7 +1973,7 @@ export class TableCellSelection {
     this.pill.style.width = `${PILL_WIDTH}px`;
     this.pill.style.height = `${PILL_HEIGHT}px`;
     // Only the thin idle pill wears the page-colored ring.
-    this.pill.style.setProperty('--_blok-table-grip-outline', 'transparent');
+    this.pill.style.borderWidth = '0px';
 
     const svg = this.pill.querySelector('svg');
 
@@ -1906,7 +1990,7 @@ export class TableCellSelection {
 
     this.pill.style.width = `${PILL_IDLE_WIDTH}px`;
     this.pill.style.height = `${PILL_IDLE_HEIGHT}px`;
-    this.pill.style.removeProperty('--_blok-table-grip-outline');
+    this.pill.style.borderWidth = `${PILL_IDLE_RING}px`;
 
     const svg = this.pill.querySelector('svg');
 

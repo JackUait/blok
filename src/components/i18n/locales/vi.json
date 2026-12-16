@@ -120,6 +120,7 @@
   "tools.header.toggleHeading5": "Tiêu đề thu gọn 5",
   "tools.header.toggleHeading6": "Tiêu đề thu gọn 6",
   "tools.list.placeholder": "Danh sách",
+  "tools.list.todoPlaceholder": "Nhập @ để giao việc hoặc thêm hạn chót",
   "tools.paragraph.placeholder": "Viết gì đó hoặc nhấn / để chọn công cụ",
   "tools.paragraph.placeholderAi": "Nhấn “dấu cách” để dùng AI hoặc “/” để mở lệnh",
   "tools.toggle.placeholder": "Thu gọn",

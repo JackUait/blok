@@ -57,6 +57,8 @@ export const CHECKBOX_STYLES = LIST_CHECKBOX_CLASSES.join(' ');
  * Placeholder translation key
  */
 export const PLACEHOLDER_KEY = 'tools.list.placeholder';
+/** A to-do's placeholder: Notion's wording. */
+export const TODO_PLACEHOLDER_KEY = 'tools.list.todoPlaceholder';
 
 /**
  * Tool name used when registering this tool with Blok

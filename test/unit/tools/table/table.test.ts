@@ -2979,7 +2979,7 @@ describe('Table Tool', () => {
       document.body.removeChild(element);
     });
 
-    it('selects the whole row when a row grip drag starts', () => {
+    it('hides the carried row and selects it again when the drop moves nothing', () => {
       const { element } = createDragWidthTable(
         [['A', 'B'], ['C', 'D']],
         [200, 200]
@@ -2999,14 +2999,19 @@ describe('Table Tool', () => {
 
       expect(draggedRowCells).toHaveLength(2);
       draggedRowCells.forEach(cellEl => {
-        expect(cellEl.hasAttribute('data-blok-table-cell-selected')).toBe(true);
+        expect((cellEl as HTMLElement).style.visibility).toBe('hidden');
+        expect(cellEl.hasAttribute('data-blok-table-cell-selected')).toBe(false);
       });
 
-      document.dispatchEvent(new PointerEvent('pointerup', {}));
+      document.dispatchEvent(new PointerEvent('pointerup', { clientX: 100, clientY: 120 }));
+
+      draggedRowCells.forEach(cellEl => {
+        expect(cellEl.hasAttribute('data-blok-table-cell-selected')).toBe(true);
+      });
       document.body.removeChild(element);
     });
 
-    it('selects the whole column when a column grip drag starts', () => {
+    it('hides the carried column and selects it again when the drop moves nothing', () => {
       const { element } = createDragWidthTable(
         [['A', 'B'], ['C', 'D']],
         [200, 200]
@@ -3027,10 +3032,15 @@ describe('Table Tool', () => {
 
       expect(draggedColCells).toHaveLength(2);
       draggedColCells.forEach(cellEl => {
-        expect(cellEl.hasAttribute('data-blok-table-cell-selected')).toBe(true);
+        expect((cellEl as HTMLElement).style.visibility).toBe('hidden');
+        expect(cellEl.hasAttribute('data-blok-table-cell-selected')).toBe(false);
       });
 
-      document.dispatchEvent(new PointerEvent('pointerup', {}));
+      document.dispatchEvent(new PointerEvent('pointerup', { clientX: 130, clientY: 100 }));
+
+      draggedColCells.forEach(cellEl => {
+        expect(cellEl.hasAttribute('data-blok-table-cell-selected')).toBe(true);
+      });
       document.body.removeChild(element);
     });
 

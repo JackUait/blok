@@ -120,6 +120,7 @@
   "tools.header.toggleHeading5": "Avattava otsikko 5",
   "tools.header.toggleHeading6": "Avattava otsikko 6",
   "tools.list.placeholder": "Lista",
+  "tools.list.todoPlaceholder": "Kirjoita @ määrittääksesi tai lisätäksesi määräpäivän",
   "tools.paragraph.placeholder": "Kirjoita jotain tai paina / valitaksesi työkalun",
   "tools.paragraph.placeholderAi": "Paina ”välilyöntiä” tekoälyä varten tai ”/” komentoja varten",
   "tools.toggle.placeholder": "Avattava lista",

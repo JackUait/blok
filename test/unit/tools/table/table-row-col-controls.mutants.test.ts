@@ -15,9 +15,9 @@ const GRIP_ROW_ATTR = 'data-blok-table-grip-row';
 const GRIP_VISIBLE_ATTR = 'data-blok-table-grip-visible';
 const HIDE_DELAY_MS = 150;
 /** GRIP_HOVER_SIZE from table-grip-visuals. */
-const HOVER_SIZE_PX = '15px';
+const HOVER_SIZE_PX = '14px';
 /** COL_PILL_HEIGHT / ROW_PILL_WIDTH: idle matches the visible pill, so a reveal only fades. */
-const IDLE_PILL_PX = '2px';
+const IDLE_PILL_PX = '6px';
 const CELL_WIDTH = 100;
 
 const mockI18n = {
@@ -1096,12 +1096,12 @@ describe('TableRowColControls — geometry and grip state', () => {
       expect(rowSvg?.querySelector('circle')?.hasAttribute('transform')).toBe(false);
     });
 
-    it('outlines the grip so it reads over a painted cell', () => {
+    it('rings the grip so it reads over a painted cell', () => {
       grid = createGrid(2, 2);
       controls = new TableRowColControls(baseOptions(grid, 2, 2));
 
-      expect(gripsIn(grid, GRIP_COL_ATTR)[0].style.outline)
-        .toBe('2px solid var(--_blok-table-grip-outline, transparent)');
+      // The ring is a 2px border inside the box; tables.css colors it per state.
+      expect(gripsIn(grid, GRIP_COL_ATTR)[0].style.borderWidth).toBe('2px');
     });
 
     it('returns a revealed column grip to its pill height on the vertical axis', () => {

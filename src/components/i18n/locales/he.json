@@ -120,6 +120,7 @@
   "tools.header.toggleHeading5": "כותרת מתקפלת 5",
   "tools.header.toggleHeading6": "כותרת מתקפלת 6",
   "tools.list.placeholder": "רשימה",
+  "tools.list.todoPlaceholder": "הקלידו @ כדי לשייך או להוסיף תאריך יעד",
   "tools.paragraph.placeholder": "כתוב משהו או הקש על / כדי לבחור כלי",
   "tools.paragraph.placeholderAi": "הקש על ”רווח” עבור ה-AI או על ”/” עבור פקודות",
   "tools.toggle.placeholder": "מקטע מתקפל",

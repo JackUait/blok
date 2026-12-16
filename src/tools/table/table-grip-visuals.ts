@@ -1,18 +1,21 @@
 import { Dom } from '../../components/dom';
 import { IconTableGripDots20 } from '../../components/icons';
 
-/** Thickness of a hovered or open grip. */
-export const GRIP_HOVER_SIZE = 15;
+/** Thickness of a hovered or open grip (Notion: 14x22). */
+export const GRIP_HOVER_SIZE = 14;
 /** Length of a hovered or open grip. */
-export const GRIP_HOVER_LENGTH = 24;
-/** The idle grip is a thin pill. */
-export const GRIP_PILL_THICKNESS = 2;
-export const GRIP_PILL_LENGTH = 14;
+export const GRIP_HOVER_LENGTH = 22;
+/** The idle grip is a thin pill: 6x18 with its 2px page-colored ring inside the box (Notion). */
+export const GRIP_PILL_THICKNESS = 6;
+export const GRIP_PILL_LENGTH = 18;
+/** The idle ring and the open border. Their colors come from tables.css per state. */
+const GRIP_PILL_RING = 2;
+const GRIP_OPEN_BORDER = 1;
 
 /**
  * Size a grip as the thin idle pill or the open handle (column grips lie
- * along the top line, row grips along the start line). Only the pill wears
- * the page-colored ring.
+ * along the top line, row grips along the start line). The pill wears a 2px
+ * page-colored ring, the open handle a 1px border.
  * Use this in full-state resets where the bg class is already handled by a className overwrite.
  */
 export const sizeGrip = (grip: HTMLElement, type: 'col' | 'row', open: boolean): void => {
@@ -22,12 +25,7 @@ export const sizeGrip = (grip: HTMLElement, type: 'col' | 'row', open: boolean):
   Object.assign(grip.style, type === 'col'
     ? { width: length, height: thickness }
     : { width: thickness, height: length });
-
-  if (open) {
-    grip.style.setProperty('--_blok-table-grip-outline', 'transparent');
-  } else {
-    grip.style.removeProperty('--_blok-table-grip-outline');
-  }
+  Object.assign(grip.style, { borderWidth: `${open ? GRIP_OPEN_BORDER : GRIP_PILL_RING}px` });
 };
 
 /**
@@ -62,7 +60,7 @@ export const createGripDotsSvg = (orientation: 'horizontal' | 'vertical'): SVGEl
 
 /**
  * Expand a grip element to the hover state.
- * It grows from the thin pill to the 24 × 15 handle.
+ * It grows from the thin pill to the 22 × 14 handle.
  */
 export const expandGrip = (grip: HTMLElement, type: 'col' | 'row'): void => {
   sizeGrip(grip, type, true);

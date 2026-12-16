@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { IconArrowDiagonalSmall16 } from '../../../../src/components/icons';
+import { IconArrowDiagonalSmall16, IconPageEmpty20 } from '../../../../src/components/icons';
 import { PageLink } from '../../../../src/tools';
 import type { PageConfig, PageInfo } from '../../../../src/tools/page/types';
 import type { API, BlockToolConstructorOptions } from '../../../../types';
@@ -215,6 +215,22 @@ describe('PageLink', () => {
     it('lays it on an emoji or an image icon too', async () => {
       expect(await arrowOf({ title: 'Roadmap', icon: { type: 'emoji', value: '🚀' } })).not.toBeNull();
       expect(await arrowOf({ title: 'Roadmap', icon: { type: 'image', url: 'https://example.com/i.png' } })).not.toBeNull();
+    });
+
+    it('lays it on the bare sheet of an empty page', async () => {
+      const link = new PageLink(options({ pageId: 'p1' }, { resolve: () => ({ title: 'Roadmap', empty: true }) }));
+      const root = link.render();
+
+      link.rendered();
+      await flush();
+
+      const sheet = root.querySelector('a svg');
+      const expected = document.createElement('div');
+
+      expected.innerHTML = IconPageEmpty20;
+      expect(sheet?.innerHTML.trim()).toBe(expected.querySelector('svg')?.innerHTML.trim());
+      expect(sheet?.getAttribute('viewBox')).toBe('3.875 2.375 12.25 15.25');
+      expect(root.querySelector('[data-blok-testid="page-link-arrow"]')).not.toBeNull();
     });
 
     it('leaves the lock of a page the reader cannot open bare', async () => {

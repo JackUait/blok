@@ -2116,7 +2116,7 @@ button[data-blok-database-board-lane-count]:hover {
 }
 
 [data-blok-database-title][data-placeholder]::before {
-  color: var(--blok-text-faint);
+  color: var(--blok-page-title-placeholder-text-color);
 }
 
 /* Database Tab Bar */
@@ -2980,6 +2980,12 @@ button[data-blok-database-board-lane-count]:hover {
    column (4, the --_blok-database-end fallback); a full-page one ends with the title's text. */
 [data-blok-database-title-row][data-single-view] > [data-blok-database-view-toolbar] {
   margin-inline-end: var(--_blok-database-end, var(--blok-space-1));
+}
+
+/* An inline database's New ends 6.5 inside its title plate, as Notion's (plate 1081, New 1074.5;
+   highlight-lab select-collection_view). A full page keeps its own end. */
+:not([data-blok-database-page]) > [data-blok-database-title-row][data-single-view] > [data-blok-database-view-toolbar] {
+  margin-inline-end: calc(var(--_blok-database-end, var(--blok-space-1)) + var(--blok-space-1) + 0.5px);
 }
 
 [data-blok-database-view-bar][data-blok-database-fold-new] > [data-blok-database-view-toolbar] > [data-blok-database-new],
@@ -11767,11 +11773,6 @@ button[data-blok-database-table-group-count]:hover {
 
 [data-blok-database-view-toolbar] > [data-blok-database-lock-badge][data-blok-database-relock] svg {
   color: inherit;
-}
-
-/* Notion's ⤢ points up-right and down-left (notion-motion.md Round 15 B); IconExpandDiagonal20 points the other way. */
-[data-blok-database-toolbar-full-page] svg {
-  transform: scaleX(-1);
 }
 
 /* Notion's search: borderless, no fill, after the magnifier; it grows open and fades in over 0.2s (findings V21, notion-motion.md "Search"). */

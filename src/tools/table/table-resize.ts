@@ -3,14 +3,17 @@ import { setGridBusy } from './table-grid-busy';
 import { getElementDirection, inlineDelta } from '../../components/utils/direction';
 import type { TextDirection } from '../../components/utils/direction';
 
-import { BORDER_WIDTH, CELL_ATTR, CELL_COL_ATTR, MIN_COL_WIDTH, ROW_ATTR } from './table-core';
+import { BORDER_WIDTH, CELL_ATTR, CELL_COL_ATTR, ROW_ATTR } from './table-core';
 import { gridX } from './table-direction';
 
 const RESIZE_ATTR = 'data-blok-table-resize';
 /** Set by TableCellSelection on the box it draws around the selected cells. */
 const SELECTION_OVERLAY_SELECTOR = ':scope > [data-blok-table-selection-overlay]';
-const HANDLE_HIT_WIDTH = 16;
-const RESIZE_LINE_WIDTH = 2;
+/** Notion: the 3px strip on the border is both the hit area and the line. */
+const HANDLE_HIT_WIDTH = 3;
+const RESIZE_LINE_WIDTH = 3;
+/** Notion lets a column shrink to 35px. Layout keeps its own floor (table-core MIN_COL_WIDTH). */
+const RESIZE_MIN_COL_WIDTH = 35;
 /** Two clicks on the same handle within this window count as a double-click. */
 const DBLCLICK_MS = 300;
 
@@ -150,7 +153,8 @@ export class TableResize {
     handle.style.setProperty('--blok-table-resize-line-x', `${this.getLineOffsetPx(colIndex)}px`);
     handle.style.background = `linear-gradient(to right, transparent var(--blok-table-resize-line-x), var(--blok-blue-line-accent) var(--blok-table-resize-line-x), var(--blok-blue-line-accent) calc(var(--blok-table-resize-line-x) + ${RESIZE_LINE_WIDTH}px), transparent calc(var(--blok-table-resize-line-x) + ${RESIZE_LINE_WIDTH}px))`;
     handle.style.opacity = '0';
-    handle.style.transition = 'opacity 150ms ease';
+    // Notion: 150ms, after a 50ms wait, so a pointer passing over does not flash it.
+    handle.style.transition = 'opacity 150ms ease 50ms';
     handle.setAttribute('contenteditable', 'false');
     this.roundOuterEdge(handle, colIndex);
 
@@ -350,7 +354,8 @@ export class TableResize {
    */
   private getHandleOffsetPx(colIndex: number): number {
     const gridWidth = this.colWidths.reduce((sum, w) => sum + w, 0);
-    const centred = this.getBorderX(colIndex) - HANDLE_HIT_WIDTH / 2;
+    // Centred on the 1px border line, which ends at the border x (Notion's strip sits 1px before the cell).
+    const centred = this.getBorderX(colIndex) - BORDER_WIDTH / 2 - HANDLE_HIT_WIDTH / 2;
 
     return Math.max(0, Math.min(centred, gridWidth - HANDLE_HIT_WIDTH));
   }
@@ -496,7 +501,7 @@ export class TableResize {
 
     const deltaPx = inlineDelta(e.clientX - this.dragStartX, this.dragDirection);
     const rawWidth = this.startColWidth + deltaPx;
-    const newWidth = Math.max(MIN_COL_WIDTH, rawWidth);
+    const newWidth = Math.max(RESIZE_MIN_COL_WIDTH, rawWidth);
 
     // Only a width-changing move counts as a drag. A 0-delta pointermove (some
     // browsers emit one between the clicks of a double-click) must NOT flag a

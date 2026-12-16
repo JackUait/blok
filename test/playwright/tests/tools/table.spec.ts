@@ -3,7 +3,6 @@ import type { Page } from '@playwright/test';
 import type { Blok, OutputData } from '@/types';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
 import { BLOK_INTERFACE_SELECTOR } from '../../../../src/components/constants';
-import { AUTO_SCROLL_VIEWPORT_BAND } from '../../../../src/tools/table/table-scroll-port';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
 import { savedAsHtml } from '../helpers/saved-as-html';
 import { countStyled } from '../helpers/style-trace';
@@ -1358,11 +1357,9 @@ test.describe('table tool', () => {
 
       await expect(colGrip).toBeVisible();
 
-      const colBox = await colGrip.boundingBox();
-
-      // Column pill: 14px wide x 2px tall (GRIP_PILL_LENGTH x GRIP_PILL_THICKNESS)
-      expect(colBox?.width).toBe(14);
-      expect(colBox?.height).toBe(2);
+      // Column pill: 18px wide x 6px tall, its 2px ring inside the box (Notion). Polled: it grows in from 70%.
+      await expect.poll(async () => (await colGrip.boundingBox())?.width).toBe(18);
+      expect((await colGrip.boundingBox())?.height).toBe(6);
     });
 
     test('row pill has vertical capsule dimensions', async ({ page }) => {
@@ -1379,11 +1376,9 @@ test.describe('table tool', () => {
 
       await expect(rowGrip).toBeVisible();
 
-      const rowBox = await rowGrip.boundingBox();
-
-      // Row pill: 2px wide x 14px tall
-      expect(rowBox?.width).toBe(2);
-      expect(rowBox?.height).toBe(14);
+      // Row pill: 6px wide x 18px tall. Polled: it grows in from 70%.
+      await expect.poll(async () => (await rowGrip.boundingBox())?.height).toBe(18);
+      expect((await rowGrip.boundingBox())?.width).toBe(6);
     });
 
     test('grips not present in readOnly mode', async ({ page }) => {
@@ -1598,7 +1593,7 @@ test.describe('table tool', () => {
       await expect(ghost).toHaveCount(0);
     });
 
-    test('dragging row grip selects the whole row', async ({ page }) => {
+    test('dragging row grip hides the carried row', async ({ page }) => {
       await createTable3x3(page);
 
       await page.locator(CELL_SELECTOR).first().click();
@@ -1616,19 +1611,19 @@ test.describe('table tool', () => {
       await page.mouse.down();
       await page.mouse.move(startX, startY + 50, { steps: 5 });
 
-      // Every cell of the dragged row carries the selection, so the user sees
-      // the whole row moving rather than a single boxed cell.
-      const selectedInFirstRow = page
+      // Notion: the carried row leaves a blank gap; the ghost shows what moves.
+      const hiddenInFirstRow = await page
         .locator('[data-blok-table-row]')
         .first()
-        .locator('[data-blok-table-cell-selected]');
+        .locator(CELL_SELECTOR)
+        .evaluateAll(cells => cells.filter(cell => getComputedStyle(cell).visibility === 'hidden').length);
 
-      await expect(selectedInFirstRow).toHaveCount(3);
+      expect(hiddenInFirstRow).toBe(3);
 
       await page.mouse.up();
     });
 
-    test('dragging column grip selects the whole column', async ({ page }) => {
+    test('dragging column grip hides the carried column', async ({ page }) => {
       await createTable3x3(page);
 
       await page.locator(CELL_SELECTOR).nth(1).locator('[contenteditable="true"]').first().click();
@@ -1646,11 +1641,12 @@ test.describe('table tool', () => {
       await page.mouse.down();
       await page.mouse.move(startX + 40, startY, { steps: 5 });
 
-      // Scoped to real rows: the body-mounted drag ghost clones the same cells,
-      // selection attribute and all.
-      const selectedInColumn = page.locator('[data-blok-table-row] [data-blok-table-cell-col="1"][data-blok-table-cell-selected]');
+      // Scoped to real rows: the body-mounted drag ghost clones the same cells.
+      const hiddenInColumn = await page
+        .locator('[data-blok-table-row] [data-blok-table-cell-col="1"]')
+        .evaluateAll(cells => cells.filter(cell => getComputedStyle(cell).visibility === 'hidden').length);
 
-      await expect(selectedInColumn).toHaveCount(3);
+      expect(hiddenInColumn).toBe(3);
 
       await page.mouse.up();
     });
@@ -1730,7 +1726,8 @@ test.describe('table tool', () => {
 
       await page.mouse.move(startX, startY);
       await page.mouse.down();
-      await page.mouse.move(startX, startY + rowHeight * 1.5, { steps: 10 });
+      // Into row 1: moving down drops after the row under the pointer.
+      await page.mouse.move(startX, startY + rowHeight, { steps: 10 });
       await page.mouse.up();
 
       // Row A should have moved down by one — B1 is now first row
@@ -1901,18 +1898,13 @@ test.describe('table tool', () => {
 
       await expect(addRowBtn).toBeVisible();
 
-      // Measure the height of a row for the drag distance
-       
-      const firstRow = page.locator('[data-blok-table-row]').first();
-      const rowBox = assertBoundingBox(await firstRow.boundingBox(), 'First row');
-
       const btnBox = assertBoundingBox(await addRowBtn.boundingBox(), 'Add row button');
 
       const startX = btnBox.x + btnBox.width / 2;
       const startY = btnBox.y + btnBox.height / 2;
 
-      // 2.25 rows, not 2.5: the edge snaps to the nearest whole row, and half a row is the tie that adds one more
-      const dragDistance = rowBox.height * 2.25;
+      // Notion: a row per 32px after an 8px dead zone, so 45px adds two.
+      const dragDistance = 45;
 
       await page.mouse.move(startX, startY);
       await page.mouse.down();
@@ -1949,24 +1941,13 @@ test.describe('table tool', () => {
 
       await expect(addColBtn).toBeVisible();
 
-      // Measure new column unit size — newly added columns are half the original width.
-      // The drag logic uses this as the unit size to determine how many columns to add.
-      const newColUnitSize = await page.evaluate(() => {
-        const row = document.querySelector('[data-blok-table-row]');
-        const cells = row?.querySelectorAll('[data-blok-table-cell]');
-        const lastCell = cells?.[cells.length - 1] as HTMLElement | undefined;
-
-        // New column width is half of the last existing column
-        return (lastCell?.offsetWidth ?? 200) / 2;
-      });
-
       const btnBox = assertBoundingBox(await addColBtn.boundingBox(), 'Add col button');
 
       const startX = btnBox.x + btnBox.width / 2;
       const startY = btnBox.y + btnBox.height / 2;
 
-      // Drag right by ~2.5 new-column-unit-sizes to add 2 columns
-      const dragDistance = newColUnitSize * 2.5;
+      // Notion: a column per 120px after a 30px dead zone, so 200px adds two.
+      const dragDistance = 200;
 
       await page.mouse.move(startX, startY);
       await page.mouse.down();
@@ -2337,9 +2318,7 @@ test.describe('table tool', () => {
       const startY = btnBox.y + btnBox.height / 2;
       const colWidth = cellBox.width;
       const innerWidth = await page.evaluate(() => window.innerWidth);
-      // Stop short of the screen's edge band. Inside it the bar auto-scrolls and
-      // adds columns per second held, so the count would follow CPU speed.
-      const endX = Math.min(startX + colWidth * 3, innerWidth - AUTO_SCROLL_VIEWPORT_BAND - 1);
+      const endX = Math.min(startX + colWidth * 3, innerWidth - 1);
 
       // Phase 1: Drag right to add columns
       await page.mouse.move(startX, startY);

@@ -333,25 +333,11 @@ test.describe('Add Row and Column Controls', () => {
     const startX = addColBox.x + addColBox.width / 2;
     const startY = addColBox.y + addColBox.height / 2;
 
-    // Measure the drag unit size: the implementation uses half the average column width
-    // (computeHalfAvgWidth) as the unit, so we must match that to get exactly 2 new columns.
-    const unitSize = await page.evaluate(() => {
-      const cells = document.querySelectorAll('[data-blok-table-cell]');
-      const row = document.querySelector('[data-blok-table-row]');
-      const cellsInRow = row ? row.querySelectorAll('[data-blok-table-cell]') : cells;
-      let totalWidth = 0;
-
-      for (const cell of Array.from(cellsInRow)) {
-        totalWidth += (cell as HTMLElement).offsetWidth;
-      }
-
-      return Math.round((totalWidth / cellsInRow.length / 2) * 100) / 100;
-    });
-
-    // 3. Press and hold the pointer on the add-column button, drag rightward by two unit sizes
+    // 3. Press and hold the pointer on the add-column button, drag rightward.
+    // Notion adds a column per 120px after a 30px dead zone (036ed58ff5): 210px adds two.
     await page.mouse.move(startX, startY);
     await page.mouse.down();
-    await page.mouse.move(startX + unitSize * 2, startY, { steps: 10 });
+    await page.mouse.move(startX + 210, startY, { steps: 10 });
     await page.mouse.up();
 
     // 4. Verify two new columns are appended (each row now has 4 cells)
@@ -400,7 +386,7 @@ test.describe('Add Row and Column Controls', () => {
     await expect(firstRow.locator(CELL_SELECTOR)).toHaveCount(2);
   });
 
-  test('The add-column button stays on the grid edge and the grid follows the pointer while dragging', async ({ page }) => {
+  test('The add-column button stays on the grid edge and adds a column per 120px after 30px while dragging', async ({ page }) => {
     // Explicit widths keep the table inside its container, so nothing scrolls.
     await createBlok(page, {
       tools: defaultTools,
@@ -449,9 +435,9 @@ test.describe('Add Row and Column Controls', () => {
 
     await page.mouse.up();
 
-    // A new column is half the 120px column, so the edge stays within 30px of the pointer.
+    // Notion's steps (036ed58ff5): a column per 120px after 30px. A new column is half the 120px column.
     positions.forEach(({ travel, growth, gap }) => {
-      expect(Math.abs(growth - travel), `growth after ${travel}px`).toBeLessThanOrEqual(31);
+      expect(Math.abs(growth - Math.max(0, Math.ceil((travel - 30) / 120)) * 60), `growth after ${travel}px`).toBeLessThanOrEqual(1);
       expect(Math.abs(gap - (start.buttonLeft - start.gridRight)), `button gap after ${travel}px`).toBeLessThanOrEqual(1);
     });
   });

@@ -95,10 +95,15 @@ export const GRIP_CAPSULE_CLASSES = [
   'absolute',
   'z-3',
   'rounded-(--blok-radius-control-sm)',
-  'cursor-grab',
+  'cursor-pointer',
   'select-none',
-  'transition-[opacity,background-color,width,height]',
-  'duration-150',
+  'border-solid',
+  'bg-clip-padding',
+  // The grip is placed with translate(-50%, -50%), so its top-left corner is its centre point.
+  'origin-top-left',
+  'transition-[opacity,scale,background-color,width,height]',
+  'duration-100',
+  'ease-in-out',
   'group',
   'flex',
   'items-center',
@@ -109,12 +114,14 @@ export const GRIP_CAPSULE_CLASSES = [
 export const GRIP_IDLE_CLASSES = [
   'bg-gray-300',
   'opacity-0',
+  'scale-70',
   'pointer-events-none',
 ];
 
 export const GRIP_VISIBLE_CLASSES = [
   'bg-gray-300',
   'opacity-100',
+  'scale-100',
   'pointer-events-auto',
 ];
 
@@ -122,6 +129,7 @@ export const GRIP_ACTIVE_CLASSES = [
   'bg-blue-500',
   'text-white',
   'opacity-100',
+  'scale-100',
   'pointer-events-auto',
 ];
 
@@ -541,7 +549,6 @@ export class TableRowColControls {
 
     sizeGrip(grip, type, false);
     grip.style.transform = CENTRED;
-    grip.style.outline = '2px solid var(--_blok-table-grip-outline, transparent)';
 
     grip.appendChild(createGripDotsSvg(type === 'col' ? 'horizontal' : 'vertical'));
 

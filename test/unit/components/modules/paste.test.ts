@@ -655,6 +655,39 @@ describe('Paste module', () => {
       expect(blockHolder.getAttribute('data-drop-indicator')).toBe('top');
     });
 
+    it('draws no insert line over a placeholder that shows its own plate', async () => {
+      const { paste, mocks } = createPaste();
+
+      await paste.prepare();
+      paste.toggleReadOnly(false);
+
+      const blockHolder = document.createElement('div');
+      const card = document.createElement('div');
+
+      blockHolder.setAttribute('data-blok-element', '');
+      card.setAttribute('data-blok-drop-cue', 'plate');
+      blockHolder.appendChild(card);
+      Object.defineProperty(blockHolder, 'getBoundingClientRect', {
+        value: () => ({ top: 0, bottom: 100, height: 100, left: 0, right: 100, width: 100, x: 0, y: 0, toJSON: () => ({}) }),
+      });
+      mocks.holder.appendChild(blockHolder);
+
+      const over = (target: HTMLElement): void => {
+        const event = new Event('dragover', { bubbles: true, cancelable: true });
+
+        Object.defineProperty(event, 'dataTransfer', { value: new MockDataTransfer({}, { length: 0 } as FileList, ['Files']) });
+        Object.defineProperty(event, 'clientX', { value: 50 });
+        Object.defineProperty(event, 'clientY', { value: 20 });
+        target.dispatchEvent(event);
+      };
+
+      over(blockHolder);
+      expect(blockHolder.getAttribute('data-drop-indicator')).toBe('top');
+
+      over(card);
+      expect(blockHolder.hasAttribute('data-drop-indicator')).toBe(false);
+    });
+
     it('switches data-drop-indicator edge based on pointer vertical position', async () => {
       const { paste, mocks } = createPaste();
 

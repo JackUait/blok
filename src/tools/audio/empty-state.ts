@@ -28,6 +28,7 @@ export function renderEmptyState(opts: EmptyStateOptions): EmptyStateElement {
     maxSize: opts.maxSize,
     sources: opts.sources,
     preview: 'audio',
+    dropCue: 'line',
     onFile: opts.onFile,
     onUrl: opts.onUrl,
     labels: {

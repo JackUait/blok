@@ -267,6 +267,25 @@ describe('DatabaseViewControls', () => {
     ]);
   });
 
+  // highlight-lab select-collection_view: Notion's Name-only database with one row shows every icon.
+  it('shows the icons on a title-only database once it has a row', () => {
+    let rows = false;
+    const props: PropertyDefinition[] = [schema[0]];
+    const { controls } = setup({
+      schema: () => props,
+      levers: { hasRows: () => rows, automations: { read: () => undefined, schema: () => props, views: () => [], writable: () => true, write: () => true } },
+    });
+    const shown = (): string[] => [...document.querySelectorAll<HTMLElement>('[data-blok-database-view-toolbar] > button:not([hidden])')]
+      .map((el) => el.getAttribute('data-blok-testid') ?? '');
+
+    expect(shown()).toEqual(['database-toolbar-settings']);
+
+    rows = true;
+    controls.refresh();
+
+    expect(shown()).toEqual(['database-toolbar-filter', 'database-toolbar-sort', 'database-toolbar-automations', 'database-toolbar-search', 'database-toolbar-settings']);
+  });
+
   // notion-motion.md Round 52 §2: Notion's Map toolbar has no Sort.
   it('hides Sort on a map view only', () => {
     const { controls, saved } = setup();

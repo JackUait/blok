@@ -120,6 +120,7 @@
   "tools.header.toggleHeading5": "Сгъваемо заглавие 5",
   "tools.header.toggleHeading6": "Сгъваемо заглавие 6",
   "tools.list.placeholder": "Списък",
+  "tools.list.todoPlaceholder": "Въведете @, за да възложите или добавите краен срок",
   "tools.paragraph.placeholder": "Напишете нещо или натиснете /, за да изберете инструмент",
   "tools.paragraph.placeholderAi": "Натиснете „интервал“ за ИИ или „/“ за команди",
   "tools.toggle.placeholder": "Сгъваем списък",

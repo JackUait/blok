@@ -120,6 +120,7 @@
   "tools.header.toggleHeading5": "折叠五级标题",
   "tools.header.toggleHeading6": "折叠六级标题",
   "tools.list.placeholder": "列表",
+  "tools.list.todoPlaceholder": "输入 @ 以分配或添加截止日期",
   "tools.paragraph.placeholder": "输入内容或按 / 选择工具",
   "tools.paragraph.placeholderAi": "按“空格”使用 AI，或按“/”使用命令",
   "tools.toggle.placeholder": "折叠",

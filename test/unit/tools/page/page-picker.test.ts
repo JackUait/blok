@@ -877,7 +877,7 @@ describe('PagePicker sections', () => {
 
   describe('People section', () => {
     const rows = options;
-    const people = (onPerson: (id: string) => void): NonNullable<Parameters<PagePicker['open']>[3]>['people'] => ({
+    const people = (onPerson: (id: string) => void): NonNullable<NonNullable<Parameters<PagePicker['open']>[3]>['people']> => ({
       label: 'People',
       you: '{name} (You)',
       guest: 'Guest',

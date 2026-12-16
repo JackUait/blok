@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { TableResize } from '../../../../src/tools/table/table-resize';
 import { isGridBusy } from '../../../../src/tools/table/table-grid-busy';
 
-const MIN_COL_WIDTH = 50;
+const MIN_COL_WIDTH = 35;
 
 /**
  * Simulate pointer entering an element (hover).
@@ -236,8 +236,8 @@ describe('TableResize', () => {
 
       const handle = grid.querySelector('[data-blok-table-resize]') as HTMLElement;
 
-      // Handle left = column width (300px) minus half handle hit width (8px) = 292px
-      expect(handle.style.left).toBe('292px');
+      // Handle left = column width (300px) minus half the 1px border minus half the 3px hit width = 298px
+      expect(handle.style.left).toBe('298px');
     });
 
     it('sets grid width to sum of column widths plus left border', () => {
@@ -328,7 +328,7 @@ describe('TableResize', () => {
   });
 
   describe('clamping', () => {
-    it('clamps column to 50px minimum', () => {
+    it('clamps column to 35px minimum', () => {
       grid = createGrid([100, 500]);
       const onChange = vi.fn();
 
@@ -912,7 +912,7 @@ describe('TableResize', () => {
    * table's own right border, so it is the one at risk.
    */
   describe('handle overhang (scroll overflow)', () => {
-    const HANDLE_HIT_WIDTH = 16;
+    const HANDLE_HIT_WIDTH = 3;
 
     const handleRightEdges = (gridEl: HTMLElement): number[] =>
       Array.from(gridEl.querySelectorAll<HTMLElement>('[data-blok-table-resize]'))
@@ -951,8 +951,8 @@ describe('TableResize', () => {
 
       const handles = grid.querySelectorAll<HTMLElement>('[data-blok-table-resize]');
 
-      expect(parseFloat(handles[0].style.left)).toBe(200 - HANDLE_HIT_WIDTH / 2);
-      expect(parseFloat(handles[1].style.left)).toBe(500 - HANDLE_HIT_WIDTH / 2);
+      expect(parseFloat(handles[0].style.left)).toBe(200 - 0.5 - HANDLE_HIT_WIDTH / 2);
+      expect(parseFloat(handles[1].style.left)).toBe(500 - 0.5 - HANDLE_HIT_WIDTH / 2);
     });
 
     it('keeps the last handle inside the grid after a resize drag', () => {

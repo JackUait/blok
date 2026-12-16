@@ -130,6 +130,8 @@ export {
   ToolNameMessageKey,
   I18nConfig,
   UserInfo,
+  MentionPeople,
+  MentionPerson,
   OnReadyHandler,
   OnChangeHandler,
   OnSaveHandler,

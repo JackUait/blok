@@ -91,9 +91,12 @@ test.describe('paste over a block selection with real keys', () => {
     if (from === null || to === null) {
       throw new Error('no boxes');
     }
-    await page.mouse.move(10, from.y + from.height / 2);
+    // Start right of the text column: x=10 is now on the gutter's + (f8e93fa59e), and a press there keeps the old selection.
+    const bandX = from.x + from.width - 10;
+
+    await page.mouse.move(bandX, from.y + from.height / 2);
     await page.mouse.down();
-    await page.mouse.move(10, to.y + to.height / 2, { steps: 12 });
+    await page.mouse.move(bandX, to.y + to.height / 2, { steps: 12 });
     await page.mouse.up();
     expect(await selectedIds(page)).toEqual(['x', 'y']);
     await realPaste(page);

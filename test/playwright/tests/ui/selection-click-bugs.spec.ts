@@ -66,6 +66,41 @@ test.describe('selection click bugs', () => {
     await expect.poll(() => selectedIds(page)).toEqual(['h1', 'h2', 'h3']);
   });
 
+  test('Shift+click in another block selects from the caret block', async ({ page }) => {
+    await createBlok(page, [
+      { id: 'a', type: 'paragraph', data: { text: 'Alpha line' } },
+      { id: 'b', type: 'paragraph', data: { text: 'Beta line' } },
+      { id: 'c', type: 'paragraph', data: { text: 'Gamma line' } },
+    ]);
+
+    await holder(page, 'a').getByText('Alpha line').click();
+    await holder(page, 'c').getByText('Gamma line').click({ modifiers: ['Shift'] });
+
+    await expect.poll(() => selectedIds(page)).toEqual(['a', 'b', 'c']);
+  });
+
+  test('Cmd+Shift+click adds and removes one block; Cmd+click alone places a caret', async ({ page }) => {
+    await createBlok(page, [
+      { id: 'a', type: 'paragraph', data: { text: 'Alpha line' } },
+      { id: 'b', type: 'paragraph', data: { text: 'Beta line' } },
+      { id: 'c', type: 'paragraph', data: { text: 'Gamma line' } },
+      { id: 'd', type: 'paragraph', data: { text: 'Delta line' } },
+    ]);
+
+    await holder(page, 'a').getByText('Alpha line').click();
+    await page.keyboard.press('Escape');
+    await expect.poll(() => selectedIds(page)).toEqual(['a']);
+    await holder(page, 'c').getByText('Gamma line').click({ modifiers: ['ControlOrMeta', 'Shift'] });
+    await expect.poll(() => selectedIds(page)).toEqual(['a', 'c']);
+
+    await holder(page, 'c').getByText('Gamma line').click({ modifiers: ['ControlOrMeta', 'Shift'] });
+    await expect.poll(() => selectedIds(page)).toEqual(['a']);
+
+    await holder(page, 'd').getByText('Delta line').click({ modifiers: ['ControlOrMeta'] });
+    await expect.poll(() => selectedIds(page)).toEqual([]);
+    expect(await page.evaluate(() => document.activeElement?.closest('[data-blok-id]')?.getAttribute('data-blok-id'))).toBe('d');
+  });
+
   test('Shift+click on a picture selects the range and opens no preview', async ({ page }) => {
     await createBlok(page, [
       { id: 'p', type: 'paragraph', data: { text: 'Before' } },

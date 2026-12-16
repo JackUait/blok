@@ -9,7 +9,7 @@ import { logLabeled } from '../../utils';
 import { CHILD_SLOT_SELECTOR, SELF_PLACING_PARENTS } from '../../../tools/nested-blocks';
 import { homeSlotElement, resolveHomeSlot } from '../../utils/home-slot';
 import { findOwn } from '../../utils/own-element';
-import { childrenInTreeOrder, flatIndexForPlacement, placementImpliedByFlat } from '../../utils/tree-order';
+import { childrenInTreeOrder, dfsOrder, flatIndexForPlacement, placementImpliedByFlat } from '../../utils/tree-order';
 import type { TreePlacement } from '../../utils/tree-order';
 import type { Blocks } from '../../blocks';
 
@@ -879,10 +879,13 @@ export class BlockHierarchy {
       throw new Error(`BlockHierarchy.placeBlock: block "${block.id}" cannot follow itself`);
     }
 
-    const moving = this.subtreeOf(block);
+    const getBlock = (id: string): Block | undefined => this.repository.getBlockById(id);
+    // Tree order, not flat order: a caller may have moved the block alone past
+    // its own children (a drag of a selected list item), and splicing the run
+    // in flat order would put a child before its parent.
+    const moving = dfsOrder({ blocks: this.subtreeOf(block), getById: getBlock });
     const movingSet = new Set(moving);
     const rest = blocks.filter(candidate => !movingSet.has(candidate));
-    const getBlock = (id: string): Block | undefined => this.repository.getBlockById(id);
     const tree = { blocks: rest, getById: getBlock };
     const target = flatIndexForPlacement(tree, placement);
     const newHome = resolveHomeSlot(parentId, getBlock);

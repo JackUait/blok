@@ -401,4 +401,33 @@ describe('BlockHierarchy.setBlockParent — holders in the DOM', () => {
     expect(vi.mocked(h.get('item').call).mock.calls.filter(([name]) => name === 'moved')).toHaveLength(1);
     expect(h.get('para').call).not.toHaveBeenCalled();
   });
+  // A drag of a selected list item moves the item alone, past its own child.
+  it('keeps a parent before its child when the parent was moved past it', () => {
+    const h = build(workingArea, [
+      { id: 'li', kind: 'list' },
+      { id: 'lc', kind: 'list', parentId: 'li' },
+      { id: 'z' },
+    ]);
+
+    reorder(h, ['lc', 'z', 'li']);
+    h.hierarchy.setBlockParent(h.get('li'), null);
+
+    expect(h.store.array.map(block => block.id)).toEqual(['z', 'li', 'lc']);
+    expect(holderIds(workingArea)).toEqual(['z', 'li', 'lc']);
+  });
+
+  it('keeps a parent before its child when it joins a container past that child', () => {
+    const h = build(workingArea, [
+      { id: 'li', kind: 'list' },
+      { id: 'lc', kind: 'list', parentId: 'li' },
+      { id: 'box', kind: 'callout' },
+      { id: 'a', parentId: 'box' },
+    ]);
+
+    reorder(h, ['lc', 'box', 'a', 'li']);
+    h.hierarchy.setBlockParent(h.get('li'), 'box');
+
+    expect(h.store.array.map(block => block.id)).toEqual(['box', 'a', 'li', 'lc']);
+    expect(holderIds(h.slotOf('box'))).toEqual(['a', 'li', 'lc']);
+  });
 });

@@ -327,7 +327,8 @@ describe('sweep G5: move shortcuts inside containers', () => {
       expect(hiddenIn(after, 'tk')).toBe(true);
     });
 
-    it('G5-8: Cmd+Shift+Up on a selected callout at the top of an open toggle in a column stays put', async () => {
+    // RULES K25 (containers.md rule 13, Notion live): a first child goes out above its container.
+    it('G5-8: Cmd+Shift+Up on a selected callout at the top of an open toggle in a column goes out above the toggle, in the column', async () => {
       booted = await bootExact([
         { id: 'cl', type: 'column_list', data: {}, content: ['k1', 'k2'] },
         { id: 'k1', type: 'column', data: {}, parent: 'cl', content: ['above', 'tg'] },
@@ -340,14 +341,19 @@ describe('sweep G5: move shortcuts inside containers', () => {
         P('r', 'right', 'k2'),
       ]);
       const b = booted;
+      let selectedAfterMove: string[] = [];
 
-      await expectNoOp(b, 'co', async () => {
+      const { after } = await expectExactUndo(b, async () => {
         select(b, ['co']);
         await pressOnDocument('ArrowUp');
+        selectedAfterMove = selectionOf(b).selectedBlocks.map(block => block.id);
+        selectionOf(b).clearSelection();
       });
 
-      expect(contentOf((await b.editor.save()).blocks, 'tg')).toEqual(['co', 'after']);
-      expect(selectionOf(b).selectedBlocks.map(block => block.id)).toContain('co');
+      expect(contentOf(after.saved, 'k1')).toEqual(['above', 'co', 'tg']);
+      expect(contentOf(after.saved, 'tg')).toEqual(['after']);
+      expect(contentOf(after.saved, 'co')).toEqual(['co1']);
+      expect(selectedAfterMove).toContain('co');
     });
 
     it('G5-8b: Cmd+Shift+Down on that callout swaps it with the next line inside the toggle, in one undo step', async () => {
@@ -405,7 +411,8 @@ describe('sweep G5: move shortcuts inside containers', () => {
   });
 
   describe('block selections', () => {
-    it('G5-11: Cmd+Shift+Up on two selected lines whose top is the first in a column stays put and keeps the selection', async () => {
+    // RULES K25 (containers.md rule 13, Notion live): a column's first block goes out above the column list.
+    it('G5-11: Cmd+Shift+Up on two selected lines whose top is the first in a column goes out above the column list and keeps the selection', async () => {
       booted = await bootExact([
         P('pre', 'above'),
         { id: 'cl', type: 'column_list', data: {}, content: ['k1', 'k2'] },
@@ -417,14 +424,20 @@ describe('sweep G5: move shortcuts inside containers', () => {
         P('r', 'right', 'k2'),
       ]);
       const b = booted;
+      let selectedAfterMove: string[] = [];
 
-      await expectNoOp(b, 'l1', async () => {
+      const { after } = await expectExactUndo(b, async () => {
         select(b, ['l1', 'l2']);
         await pressOnDocument('ArrowUp');
+        selectedAfterMove = selectionOf(b).selectedBlocks.map(block => block.id);
+        selectionOf(b).clearSelection();
       });
 
-      expect(contentOf((await b.editor.save()).blocks, 'k1')).toEqual(['l1', 'l2', 'l3']);
-      expect(selectionOf(b).selectedBlocks.map(block => block.id)).toEqual(['l1', 'l2']);
+      const roots = (after.saved as Saved[]).filter(block => block.parent === undefined).map(block => block.id);
+
+      expect(roots).toEqual(['pre', 'l1', 'l2', 'cl']);
+      expect(contentOf(after.saved, 'k1')).toEqual(['l3']);
+      expect(selectedAfterMove).toEqual(['l1', 'l2']);
     });
 
     it('G5-12: Cmd+Shift+Down on a selected collapsed toggle and the line after it moves both, toggle still collapsed', async () => {

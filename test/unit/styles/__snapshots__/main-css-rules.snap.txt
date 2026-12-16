@@ -24407,6 +24407,10 @@ button[data-blok-database-table-group-count]:hover {
   opacity: 1;
 }
 
+[data-blok-database-color-rules] [data-blok-database-panel-list-item][data-dragging] > [data-blok-database-panel-handle] {
+  opacity: 0;
+}
+
 [data-blok-database-property-visibility-header] {
   display: flex;
   align-items: center;

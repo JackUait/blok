@@ -196,3 +196,10 @@ describe('gallery card drag (research/verify/db1.json)', () => {
     expect(ruleBody(database, '[data-blok-database-gallery][data-blok-database-dragging] [data-blok-database-gallery-card]')).toContain('cursor: default');
   });
 });
+
+describe('conditional color rule drag (research/verify/db2.json)', () => {
+  // Notion hides the held card's ⋮⋮ from the drag start.
+  it('hides the held card handle', () => {
+    expect(ruleBody(database, '[data-blok-database-color-rules] [data-blok-database-panel-list-item][data-dragging] > [data-blok-database-panel-handle]')).toContain('opacity: 0');
+  });
+});

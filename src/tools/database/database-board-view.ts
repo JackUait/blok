@@ -250,9 +250,28 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
 
     if (isBand(band)) {
       event.preventDefault();
+      this.markBoxing(true);
+      // Core tells a taker only that the band left, not that it ended.
+      document.addEventListener('pointerup', this.endLasso, { once: true });
+      document.addEventListener('pointercancel', this.endLasso, { once: true });
+    } else {
+      this.endLasso();
     }
     this.settings.lassoRows?.(isBand(band) ? this.cardsIn(band) : []);
   };
+
+  private readonly endLasso = (): void => {
+    document.removeEventListener('pointerup', this.endLasso);
+    document.removeEventListener('pointercancel', this.endLasso);
+    this.markBoxing(false);
+  };
+
+  /** Cards under a running box take no hover: Notion shows no pill or hint while it runs. */
+  private markBoxing(on: boolean): void {
+    if (this.root !== null && this.root.hasAttribute('data-blok-database-boxing') !== on) {
+      this.root.toggleAttribute('data-blok-database-boxing', on);
+    }
+  }
 
   /** research/35:237: a drag box from empty board space picks every card it touches. */
   private readonly onBoxStart = (event: PointerEvent): void => {
@@ -292,8 +311,7 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
       // Fixed, in client coordinates: the board area scrolls sideways and is not positioned.
       Object.assign(box.el.style, { position: 'fixed', zIndex: '2', pointerEvents: 'none', backgroundColor: 'var(--blok-blue-fill-selection-overlay)' });
       this.root?.appendChild(box.el);
-      // Cards under the box take no hover: Notion shows no pill or hint while it runs.
-      this.root?.setAttribute('data-blok-database-boxing', '');
+      this.markBoxing(true);
     }
 
     const band = {
@@ -318,7 +336,7 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
 
   private readonly endBox = (): void => {
     this.box?.el?.remove();
-    this.root?.removeAttribute('data-blok-database-boxing');
+    this.markBoxing(false);
     this.box = null;
     document.removeEventListener('pointermove', this.onBoxMove);
     document.removeEventListener('pointerup', this.endBox);
@@ -328,6 +346,7 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
 
   destroy(): void {
     this.endBox();
+    this.endLasso();
   }
 
   /** Row ids of the shown cards a client-coordinate band touches, in board order. */

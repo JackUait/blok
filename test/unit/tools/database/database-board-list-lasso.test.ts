@@ -180,6 +180,19 @@ describe('board and list take a lasso', () => {
       expect(board.hasAttribute('data-blok-database-boxing')).toBe(false);
     });
 
+    // The same box from the page margin: core runs it and hands the band over.
+    it('marks the board while a margin lasso runs, and clears it on release or when the band leaves', () => {
+      const board = mount(vi.fn());
+
+      lasso(area(board), { left: 250, top: 100, right: 300, bottom: 160 });
+      expect(board.hasAttribute('data-blok-database-boxing')).toBe(true);
+      lasso(area(board), null);
+      expect(board.hasAttribute('data-blok-database-boxing')).toBe(false);
+      lasso(area(board), { left: 250, top: 100, right: 300, bottom: 160 });
+      pointer('pointerup', document, 300, 160);
+      expect(board.hasAttribute('data-blok-database-boxing')).toBe(false);
+    });
+
     it('a drag box stops the text selection the drag would start', () => {
       const board = mount(vi.fn());
 

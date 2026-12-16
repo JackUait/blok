@@ -6,6 +6,7 @@ import { deliverOnSubmit } from '../../../utils/on-submit';
 import { getCaretOffset } from '../../../utils/caret/selection';
 import { isEscapeConsumed, markEscapeConsumed } from '../../../utils/consumed-escape';
 import { runConvert } from '../../../utils/convert-refusal';
+import { isToolConvertable } from '../../../utils/tools';
 import { hasEscapeLayer } from '../../../utils/dismissable-layer';
 import { announceHistoryPress } from '../../../utils/history-announcement';
 import { historyKeyOf, type HistoryKey } from '../../../utils/history-keys';
@@ -496,6 +497,13 @@ export class KeyboardController extends Controller {
 
     event.preventDefault();
     event.stopPropagation();
+
+    // Converting into a tool that cannot import text (the page tool today) removes the block.
+    const targetTool = this.Blok.Tools.blockTools.get(target.tool);
+
+    if (targetTool === undefined || !isToolConvertable(targetTool, 'import')) {
+      return true;
+    }
 
     // Dedupe a single physical keypress that emits duplicate keydown events.
     const now = Date.now();

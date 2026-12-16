@@ -1,6 +1,8 @@
 import type { MarkSpec } from '../../../../../types/api';
 import type { Block } from '../../../block';
+import type { BlockToolAdapter } from '../../../tools/block';
 import type { BlockColorData } from '../../../shared/block-color';
+import { createSelector, DATA_ATTR } from '../../../constants';
 import { lastUsedColor } from '../../../shared/last-used-color';
 import { runConvert } from '../../../utils/convert-refusal';
 import { isBlockReadOnly } from '../../../utils/read-only-blocks';
@@ -18,6 +20,8 @@ export interface TurnIntoTarget {
 }
 
 const PAGE_TOOL_NAME = 'page';
+
+const BLOCK_HOLDER_SELECTOR = createSelector(DATA_ATTR.element);
 
 /** The default block takes digit 0 ("Text"). */
 const TEXT = Symbol('text');
@@ -61,6 +65,31 @@ export const turnIntoTarget = (code: string, defaultBlock: string): TurnIntoTarg
   }
 
   return { tool: entry.tool === TEXT ? defaultBlock : entry.tool, data: { ...entry.data } };
+};
+
+/** A selected block, as the turn-into check sees it. */
+export interface TurnIntoSource {
+  name: string;
+  tool: BlockToolAdapter | undefined;
+  inTableCell: boolean;
+}
+
+/**
+ * Notion's validator: the key runs only when EVERY selected block can turn.
+ * A block turns when its tool exports text and the target imports it.
+ * @param sources - the selected roots
+ * @param targetName - the target tool's name
+ * @param target - the target tool, if registered
+ */
+export const canTurnInto = (sources: TurnIntoSource[], targetName: string, target: BlockToolAdapter | undefined): boolean => {
+  if (target === undefined || !isToolConvertable(target, 'import')) {
+    return false;
+  }
+
+  return sources.every(({ name, tool, inTableCell }) => tool !== undefined
+    && isToolConvertable(tool, 'export')
+    && !UNWRAPS_ON_TURN_INTO.has(name)
+    && !(inTableCell && isRestrictedInTableCell(targetName)));
 };
 
 /**
@@ -134,6 +163,14 @@ export const toggleWholeTextMark = (hosts: HTMLElement[], spec: MarkSpec): boole
 };
 
 /**
+ * The block's own editable text: not a nested child block's (a selected toggle
+ * holds its children's holders), and not a native input.
+ * @param block - a selected block
+ */
+const ownTextInputs = (block: Block): HTMLElement[] =>
+  block.inputs.filter((input) => input.isContentEditable && input.closest(BLOCK_HOLDER_SELECTOR) === block.holder);
+
+/**
  * Format shortcuts on a block selection: turn into, Cmd+Shift+H and the mark
  * keys act on every selected block, as one undo step, and the blocks stay
  * selected (Notion). Each one runs only when every selected block can take it.
@@ -146,7 +183,8 @@ export class SelectionFormat extends BlockEventComposer {
   public handle(event: KeyboardEvent): boolean {
     const { BlockSelection, ReadOnly, DragManager } = this.Blok;
 
-    if (!BlockSelection.anyBlockSelected || ReadOnly.isEnabled || DragManager.isDragging) {
+    // Every format chord holds Cmd or Ctrl; other keys skip the set walk below.
+    if ((!event.metaKey && !event.ctrlKey) || !BlockSelection.anyBlockSelected || ReadOnly.isEnabled || DragManager.isDragging) {
       return false;
     }
 
@@ -182,20 +220,9 @@ export class SelectionFormat extends BlockEventComposer {
 
   private canTurnInto(roots: Block[], targetName: string): boolean {
     const { Tools } = this.Blok;
-    const target = Tools.blockTools.get(targetName);
+    const sources = roots.map((block) => ({ name: block.name, tool: Tools.blockTools.get(block.name), inTableCell: isInsideTableCell(block) }));
 
-    if (target === undefined || !isToolConvertable(target, 'import')) {
-      return false;
-    }
-
-    return roots.every((block) => {
-      const tool = Tools.blockTools.get(block.name);
-
-      return tool !== undefined
-        && isToolConvertable(tool, 'export')
-        && !UNWRAPS_ON_TURN_INTO.has(block.name)
-        && !(isInsideTableCell(block) && isRestrictedInTableCell(targetName));
-    });
+    return canTurnInto(sources, targetName, Tools.blockTools.get(targetName));
   }
 
   private async turnInto(roots: Block[], target: TurnIntoTarget): Promise<void> {
@@ -258,17 +285,24 @@ export class SelectionFormat extends BlockEventComposer {
   }
 
   private async toggleColor(roots: Block[]): Promise<void> {
-    const { BlockManager, BlockSelection } = this.Blok;
+    const { BlockManager, BlockSelection, YjsManager } = this.Blok;
     const { field, name } = lastUsedColor();
     const other: keyof BlockColorData = field === 'textColor' ? 'backgroundColor' : 'textColor';
     const datas: Array<Record<string, unknown>> = await Promise.all(roots.map((block) => block.data));
     const allHaveIt = datas.every((data) => data[field] === name);
     const ids = roots.map((block) => block.id);
 
-    // Notion keeps one block colour, so setting one clears the other kind.
-    await Promise.all(roots.map((block) => allHaveIt
-      ? BlockManager.update(block, {}, undefined, undefined, [field])
-      : BlockManager.update(block, { [field]: name }, undefined, undefined, [other])));
+    // The updates await tool code; the hold keeps them in one undo step.
+    YjsManager.holdCapture();
+
+    try {
+      // Notion keeps one block colour, so setting one clears the other kind.
+      await Promise.all(roots.map((block) => allHaveIt
+        ? BlockManager.update(block, {}, undefined, undefined, [field])
+        : BlockManager.update(block, { [field]: name }, undefined, undefined, [other])));
+    } finally {
+      YjsManager.releaseCapture();
+    }
 
     for (const id of ids) {
       const block = BlockManager.getBlockById(id);
@@ -287,7 +321,7 @@ export class SelectionFormat extends BlockEventComposer {
     }
 
     const spec = this.markSpecOf(roots[0], toolName);
-    const fits = spec !== undefined && roots.every((block) => block.tool.inlineTools.has(toolName) && block.inputs.length > 0);
+    const fits = spec !== undefined && roots.every((block) => block.tool.inlineTools.has(toolName) && ownTextInputs(block).length > 0);
 
     if (spec === undefined || !fits) {
       return false;
@@ -295,7 +329,7 @@ export class SelectionFormat extends BlockEventComposer {
 
     event.preventDefault();
     event.stopPropagation();
-    toggleWholeTextMark(roots.flatMap((block) => block.inputs), spec);
+    toggleWholeTextMark(roots.flatMap(ownTextInputs), spec);
 
     return true;
   }

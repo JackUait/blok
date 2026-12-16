@@ -53,6 +53,18 @@ interface BoundHandlers {
 const ancestorsBelow = (node: HTMLElement | null, stop: HTMLElement): HTMLElement[] =>
   node === null || node === stop ? [] : [node, ...ancestorsBelow(node.parentElement, stop)];
 
+/**
+ * No caret on a block selection. A Shift+Arrow selection keeps focus in an
+ * editable, and Chrome drops a caret there on the next key press.
+ * @param container - the editor wrapper; focus outside it is the host's
+ */
+const dropCaret = (container: HTMLElement): void => {
+  window.getSelection()?.removeAllRanges();
+  if (document.activeElement instanceof HTMLElement && container.contains(document.activeElement)) {
+    document.activeElement.blur();
+  }
+};
+
 export class DragController extends Module {
   private stateMachine: DragStateMachine = new DragStateMachine();
   private preview: DragPreview = new DragPreview();
@@ -2084,6 +2096,7 @@ export class DragController extends Module {
          */
         this.Blok.BlockSelection.clearSelection();
         duplicated.forEach((dup) => this.Blok.BlockSelection.selectBlock(dup));
+        dropCaret(this.Blok.UI.nodes.wrapper);
       } else if (this.Blok.Caret !== undefined) {
         /**
          * applyDuplicates block-selects the copies — correct for alt-drag, but the

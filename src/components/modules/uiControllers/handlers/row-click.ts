@@ -3,12 +3,15 @@ import { DATA_ATTR } from '../../../constants/data-attributes';
 import { getCaretPositionFromPoint } from '../../../utils/caret/navigation';
 
 /**
- * The input on the clicked row: the one whose box spans `y`, else the last
- * one above it, else the first.
- * @param inputs - the block's inputs
+ * The shown input on the clicked row: the one whose box spans `y`, else the
+ * last one above it, else the first.
+ * @param allInputs - the block's inputs
  * @param y - the click's client y
  */
-const inputOnRow = (inputs: HTMLElement[], y: number): HTMLElement | undefined => {
+const inputOnRow = (allInputs: HTMLElement[], y: number): HTMLElement | undefined => {
+  // A hidden input (a closed tab's) has an empty box at 0,0, so it would always
+  // be "above" the click. Engines without checkVisibility() count it as shown.
+  const inputs = allInputs.filter((input) => typeof input.checkVisibility !== 'function' || input.checkVisibility());
   const spanning = inputs.find((input) => {
     const rect = input.getBoundingClientRect();
 
@@ -68,8 +71,13 @@ export const placeCaretBesideRow = (blok: BlokModules, redactor: HTMLElement, ev
   }
 
   const rect = input.getBoundingClientRect();
+  const style = window.getComputedStyle(input);
+  // The text lines sit inside the padding. A point in the padding hit-tests to
+  // offset 0 in Chrome, so the clamp keeps y on the first or last line.
+  const top = rect.top + (parseFloat(style.paddingTop) || 0) + 1;
+  const bottom = rect.bottom - (parseFloat(style.paddingBottom) || 0) - 1;
   // Just inside the input's right edge, on the clicked line: the nearest caret there is that line's end.
-  const point = getCaretPositionFromPoint(rect.right - 1, Math.min(Math.max(event.clientY, rect.top + 1), rect.bottom - 1));
+  const point = getCaretPositionFromPoint(rect.right - 1, Math.min(Math.max(event.clientY, top), Math.max(top, bottom)));
 
   if (point === null || !input.contains(point.node) || selection === null) {
     blok.Caret.setToInput(input, blok.Caret.positions.END);

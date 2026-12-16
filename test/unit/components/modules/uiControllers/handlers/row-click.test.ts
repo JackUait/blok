@@ -15,11 +15,13 @@ describe('placeCaretBesideRow', () => {
   let setToInput: ReturnType<typeof vi.fn>;
   let anyBlockSelected: boolean;
   let readOnly: boolean;
+  let inputs: HTMLElement[];
 
   const blok = (): BlokModules => ({
     BlockManager: {
-      getBlockByChildNode: (node: Node) => (holder.contains(node) ? { id: 'b1', holder, inputs: [input] } : undefined),
-      blocks: [{ id: 'b1', holder, inputs: [input], parentId: null }],
+      getBlockByChildNode: (node: Node) => (holder.contains(node) ? { id: 'b1', holder, inputs } : undefined),
+      blocks: [{ id: 'b1', holder, inputs, parentId: null }],
+      setCurrentBlockByChildNode: vi.fn(),
     },
     BlockSelection: {
       get anyBlockSelected() {
@@ -56,6 +58,7 @@ describe('placeCaretBesideRow', () => {
     input.contentEditable = 'true';
     input.textContent = 'Alp xha';
     content.appendChild(input);
+    inputs = [input];
     holder.appendChild(content);
     redactor.appendChild(holder);
     document.body.appendChild(redactor);
@@ -63,8 +66,13 @@ describe('placeCaretBesideRow', () => {
 
   afterEach(() => {
     redactor.remove();
+    Reflect.deleteProperty(document, 'caretPositionFromPoint');
     vi.restoreAllMocks();
   });
+
+  const boxAt = (element: HTMLElement, top: number, bottom: number): void => {
+    vi.spyOn(element, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, top, 700, bottom - top));
+  };
 
   it('puts the caret at the line end of the block whose holder was clicked beside its content', () => {
     expect(placeCaretBesideRow(blok(), redactor, click(holder))).toBe(true);
@@ -115,5 +123,40 @@ describe('placeCaretBesideRow', () => {
     readOnly = true;
     expect(placeCaretBesideRow(blok(), redactor, click(holder))).toBe(false);
     expect(setToInput).not.toHaveBeenCalled();
+  });
+
+  it('never puts the caret in an input a hidden tab holds', () => {
+    // A hidden tab panel is display:none: its input has an empty box at 0,0,
+    // so "the last input above the click" would always pick it.
+    const hidden = document.createElement('div');
+
+    hidden.contentEditable = 'true';
+    content.appendChild(hidden);
+    inputs = [input, hidden];
+    boxAt(input, 100, 130);
+    boxAt(hidden, 0, 0);
+    Object.defineProperty(input, 'checkVisibility', { value: () => true });
+    Object.defineProperty(hidden, 'checkVisibility', { value: () => false });
+
+    expect(placeCaretBesideRow(blok(), redactor, click(holder, { clientY: 160 }))).toBe(true);
+    expect(setToInput).toHaveBeenCalledWith(input, 'end');
+  });
+
+  it('puts the caret at the line end for a click above the line, not in the top padding', () => {
+    // Chrome hit-tests the input's top padding to offset 0; only the text line gives its end.
+    const text = input.firstChild;
+
+    if (text === null) {
+      throw new Error('text missing');
+    }
+    input.style.padding = '7px 0';
+    boxAt(input, 100, 134);
+    Object.defineProperty(document, 'caretPositionFromPoint', {
+      configurable: true,
+      value: (_x: number, y: number) => ({ offsetNode: text, offset: y < 107 || y > 127 ? 0 : 7 }),
+    });
+
+    expect(placeCaretBesideRow(blok(), redactor, click(holder, { clientY: 90 }))).toBe(true);
+    expect(window.getSelection()?.focusOffset).toBe(7);
   });
 });

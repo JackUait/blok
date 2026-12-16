@@ -517,6 +517,22 @@ describe('CodeTool', () => {
       });
     });
 
+    it('offers Copy code, and declares it before Language in the menu (RULES M7)', async () => {
+      const { CodeTool } = await import('../../../../src/tools/code');
+      const tool = new CodeTool(createOptions({ code: 'let a = 1;', language: 'javascript' }));
+      const writeText = vi.fn(async () => undefined);
+
+      vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+      tool.render();
+      const copy = (tool.renderSettings() as Array<{ name?: string; onActivate?: () => void }>).find((item) => item.name === 'code-copy');
+
+      copy?.onActivate?.();
+
+      expect(writeText).toHaveBeenCalledWith('let a = 1;');
+      expect(CodeTool.blockMenu.rows).toEqual([ 'code-copy', 'code-language' ]);
+      vi.unstubAllGlobals();
+    });
+
     it('returns menu config with language submenu', async () => {
       const { CodeTool } = await import('../../../../src/tools/code');
       const tool = new CodeTool(createOptions({ language: 'javascript' }));

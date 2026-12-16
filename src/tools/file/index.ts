@@ -223,6 +223,11 @@ export class FileTool implements BlockTool {
     return linkClipboardHtml(data.url, [data.fileName], data);
   }
 
+  /** The menu's first group, in Notion's order; Blok's other rows go under More options (RULES M7). */
+  public static get blockMenu(): { rows: string[] } {
+    return { rows: ['file-replace', 'file-caption', 'file-open-new-tab'] };
+  }
+
   public static get toolbox(): ToolboxConfig {
     return {
       icon: IconFile20,

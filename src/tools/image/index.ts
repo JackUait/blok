@@ -354,6 +354,11 @@ export class ImageTool implements BlockTool {
     return imageClipboardHtml(data.url, data);
   }
 
+  /** The menu's first group, in Notion's order; Blok's other rows go under More options (RULES M7). */
+  public static get blockMenu(): { rows: string[] } {
+    return { rows: ['image-replace', 'image-download', 'image-caption', 'image-alignment'] };
+  }
+
   public static get toolbox(): ToolboxConfig {
     return {
       icon: IconImage20,

@@ -224,8 +224,13 @@ describe('the database block menu', () => {
     expect(layout(toolItems(instance))).not.toContain('database-open-in-new-tab');
   });
 
-  it('keeps every block\'s menu look: no class or width of its own, only Trash with no toast', () => {
-    expect((DatabaseTool as unknown as { blockMenu: unknown }).blockMenu).toEqual({ trash: true, trashToast: false });
+  it('keeps every block\'s menu look: no class or width of its own, only Trash with no toast, Notion\'s rows and title', () => {
+    expect((DatabaseTool as unknown as { blockMenu: unknown }).blockMenu).toEqual({
+      trash: true,
+      trashToast: false,
+      rows: ['database-turn-into-page', 'database-edit-icon', 'database-lock'],
+      titleKey: 'toolNames.database',
+    });
   });
 
   it('Delete asks first in Notion\'s "Move database to Trash?" dialog, and Cancel keeps it', async () => {

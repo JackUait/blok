@@ -629,6 +629,11 @@ export class Table implements BlockTool {
     return this.grid.createGrid(rows, cols, this.model.colWidths);
   }
 
+  /** The menu's first group, in Notion's order; Blok's other rows go under More options (RULES M7). */
+  public static get blockMenu(): { rows: string[] } {
+    return { rows: ['table-fit-to-page-width', 'table-heading-row', 'table-heading-column'] };
+  }
+
   public static get toolbox(): ToolboxConfig {
     return {
       icon: IconTable20,

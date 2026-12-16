@@ -260,6 +260,11 @@ export class Embed implements BlockTool {
     return linkClipboardHtml(data.source ?? data.embed, [], data);
   }
 
+  /** The menu's first group, in Notion's order; Blok's other rows go under More options (RULES M7). */
+  public static get blockMenu(): { rows: string[] } {
+    return { rows: ['embed-replace', 'embed-open-original'] };
+  }
+
   public static get toolbox(): ToolboxConfig {
     return {
       icon: IconGlobe20,

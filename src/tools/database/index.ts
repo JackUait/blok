@@ -710,8 +710,10 @@ export class DatabaseTool implements BlockTool {
    * Round 66 §1: Move to Trash sits beside Duplicate, and no toast follows.
    * No class or width: the menu keeps every block's look.
    */
-  public static get blockMenu(): { trash: true; trashToast: false } {
-    return { trash: true, trashToast: false };
+  public static get blockMenu(): { trash: true; trashToast: false; rows: string[]; titleKey: string } {
+    // Rename and Merge with CSV go under More options, as in Notion (RULES M7).
+    // The toolbox names views to create, not the block, so the title is "Database".
+    return { trash: true, trashToast: false, rows: ['database-turn-into-page', 'database-edit-icon', 'database-lock'], titleKey: 'toolNames.database' };
   }
 
   /** Deleting a database deletes its rows, sources and comments. Promoting them would drop rows into the parent. */

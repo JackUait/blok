@@ -775,6 +775,13 @@ export class CodeTool implements BlockTool {
         name: 'code-language',
         children: { items: childItems, width: menuWidthPx('code-block-language', this.api.i18n.getLocale?.()) },
       },
+      {
+        icon: IconCopy20,
+        title: this.api.i18n.t(COPY_CODE_KEY),
+        name: 'code-copy',
+        closeOnActivate: true,
+        onActivate: (): void => this.copyCode(),
+      },
     ];
   }
 
@@ -1393,6 +1400,11 @@ export class CodeTool implements BlockTool {
   /** Editor teardown: `editor.destroy()` calls this, never `removed()`. */
   public destroy(): void {
     this.removed();
+  }
+
+  /** The menu's first group after Turn into, in Notion's order (RULES M7). */
+  public static get blockMenu(): { rows: string[] } {
+    return { rows: ['code-copy', 'code-language'] };
   }
 
   public static get toolbox(): ToolboxConfig {

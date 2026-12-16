@@ -81,8 +81,9 @@ type SectionedToolboxEntry = {
 
 /**
  * The slash-search pill is painted around the editable's text line (its
- * content box grown by `--_blok-slash-search-pad`, see slash-search.css),
- * while the editable keeps its own padding so the block does not resize.
+ * content box grown by `--_blok-slash-search-pad` up and down and by
+ * `--_blok-slash-search-reach` past each side, see slash-search.css), while
+ * the editable keeps its own padding so the text and the block do not move.
  * Without that property the element's own box is the pill.
  * @param element - the element carrying the slash-search attribute
  */
@@ -96,10 +97,11 @@ const paintedPillRect = (element: HTMLElement): DOMRect => {
   }
 
   const px = (value: string): number => parseFloat(value) || 0;
+  const reach = px(styles.getPropertyValue('--_blok-slash-search-reach').trim());
   const top = rect.top + px(styles.borderTopWidth) + px(styles.paddingTop) - px(pad);
   const bottom = rect.bottom - px(styles.borderBottomWidth) - px(styles.paddingBottom) + px(pad);
 
-  return new DOMRect(rect.left, top, rect.width, bottom - top);
+  return new DOMRect(rect.left - reach, top, rect.width + 2 * reach, bottom - top);
 };
 
 /**

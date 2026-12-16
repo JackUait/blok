@@ -120,7 +120,7 @@
   "tools.header.toggleHeading5": "Título recolhível 5",
   "tools.header.toggleHeading6": "Título recolhível 6",
   "tools.list.placeholder": "Lista",
-  "tools.list.todoPlaceholder": "Digite @ para atribuir ou adicionar um prazo",
+  "tools.list.todoPlaceholder": "Digite @ para adicionar um responsável ou um prazo",
   "tools.paragraph.placeholder": "Escreva algo ou pressione / para selecionar uma ferramenta",
   "tools.paragraph.placeholderAi": "Pressione “espaço” para a IA ou “/” para comandos",
   "tools.toggle.placeholder": "Lista recolhível",

@@ -120,7 +120,7 @@
   "tools.header.toggleHeading5": "Titre dépliant 5",
   "tools.header.toggleHeading6": "Titre dépliant 6",
   "tools.list.placeholder": "Liste",
-  "tools.list.todoPlaceholder": "Tapez @ pour attribuer ou ajouter une échéance",
+  "tools.list.todoPlaceholder": "Tapez @ pour ajouter un responsable ou une échéance",
   "tools.paragraph.placeholder": "Écrivez quelque chose ou appuyez sur / pour choisir un outil",
   "tools.paragraph.placeholderAi": "Appuyez sur « espace » pour l’IA ou « / » pour les commandes",
   "tools.toggle.placeholder": "Liste dépliante",

@@ -120,7 +120,7 @@
   "tools.header.toggleHeading5": "Sakļaujams virsraksts 5",
   "tools.header.toggleHeading6": "Sakļaujams virsraksts 6",
   "tools.list.placeholder": "Saraksts",
-  "tools.list.todoPlaceholder": "Ierakstiet @, lai piešķirtu vai pievienotu termiņu",
+  "tools.list.todoPlaceholder": "Ierakstiet @, lai pievienotu atbildīgo vai termiņu",
   "blockSettings.delete": "Dzēst",
   "blockSettings.duplicate": "Dublēt",
   "blockSettings.duplicateWithContent": "Dublēt ar saturu",

@@ -15,20 +15,25 @@
  */
 [data-blok-slash-search],
 [data-blok-slash-search]:focus-visible {
-  @apply w-fit whitespace-nowrap px-2;
-  /* toolbox.ts reads this to anchor the popover at the painted pill. */
-  --_blok-slash-search-pad: 2px;
+  @apply w-fit whitespace-nowrap;
+  /* toolbox.ts reads both to anchor the popover at the painted pill.
+     Notion paints the pill as a 5.5px outline round the text, 3px past a 24px
+     line, so the text never moves. A paragraph's text sits 2px inside its
+     editable; 3.5px more past that box is Notion's 5.5px. */
+  --_blok-slash-search-pad: 3px;
+  --_blok-slash-search-reach: 3.5px;
   position: relative;
   isolation: isolate;
 }
 
 /* The pill itself. With no `top` it sits at its static position, which is
-   the first line's top, so it follows the text in every tool. */
+   the first line's top, so it follows the text in every tool. It reaches past
+   the editable's sides instead of padding them, or the text would shift. */
 [data-blok-slash-search][contenteditable]::before {
   content: '' !important;
   @apply bg-(--_blok-search-input-bg) rounded-(--blok-radius-control) pointer-events-none;
   position: absolute;
-  inset-inline: 0;
+  inset-inline: calc(-1 * var(--_blok-slash-search-reach));
   /* !important: an empty block also matches the placeholder's
      `empty:before:w-0`, which is more specific and would hide the pill. */
   width: auto !important;

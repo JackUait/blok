@@ -120,7 +120,7 @@
   "tools.header.toggleHeading5": "ჩაკეცვადი სათაური 5",
   "tools.header.toggleHeading6": "ჩაკეცვადი სათაური 6",
   "tools.list.placeholder": "სია",
-  "tools.list.todoPlaceholder": "აკრიფეთ @ მინიჭებისთვის ან ვადის დასამატებლად",
+  "tools.list.todoPlaceholder": "აკრიფეთ @ პასუხისმგებლის ან ვადის დასამატებლად",
   "blockSettings.delete": "წაშლა",
   "blockSettings.duplicate": "დუბლირება",
   "blockSettings.duplicateWithContent": "დუბლირება შიგთავსით",

@@ -1328,6 +1328,9 @@ describe('DropTargetDetector', () => {
 
         expect(det.determineDropTarget(dragged.holder, 300, 33, next)).not.toBeNull();
         expect(det.determineDropTarget(dragged.holder, 300, 36, next)).toBeNull();
+        // The dragged row's holder sits on top in the overlap, but outside its row
+        // the pointer is on the row above: that row's bottom, as Notion's.
+        expect(det.determineDropTarget(next.holder, 300, 33, next)).toMatchObject({ block: dragged, edge: 'bottom' });
       });
 
       it('skips the slot right after the dragged block: the next block\'s top part takes its own bottom line', () => {

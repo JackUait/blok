@@ -389,7 +389,7 @@ export class DropTargetDetector {
       return target === null ? null : { ...target, zone: named.zone };
     }
 
-    const resolved = this.findDropTargetBlock(elementUnderCursor, clientX, clientY);
+    const resolved = this.besideDraggedRow(this.findDropTargetBlock(elementUnderCursor, clientX, clientY), sourceBlock, clientX, clientY);
 
     if (!resolved.holder || !resolved.block || resolved.block === sourceBlock || this.isOnDraggedBlock(clientX, clientY)) {
       return null;
@@ -622,6 +622,31 @@ export class DropTargetDetector {
 
       return clientY >= top && clientY < bottom;
     });
+  }
+
+  /**
+   * A dragged list row's holder overlaps the row above it. Where the hit lands
+   * on the dragged holder but outside its row, the pointer is on the row above.
+   */
+  private besideDraggedRow(
+    resolved: { block: Block | undefined; holder: HTMLElement | null },
+    sourceBlock: Block,
+    clientX: number,
+    clientY: number
+  ): { block: Block | undefined; holder: HTMLElement | null } {
+    const hit = resolved.block;
+
+    if (hit === undefined || (hit !== sourceBlock && !this.sourceBlocks.includes(hit)) || this.isOnDraggedBlock(clientX, clientY)) {
+      return resolved;
+    }
+
+    const under = this.blockManager.blocks
+      .filter(block => block !== sourceBlock && !this.sourceBlocks.includes(block))
+      .map(block => ({ block, rect: block.holder.getBoundingClientRect() }))
+      .filter(({ rect }) => rect.height > 0 && clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY < rect.bottom)
+      .reduce<MeasuredBlock | null>((best, entry) => (best === null || entry.rect.height < best.rect.height ? entry : best), null);
+
+    return under === null ? resolved : { block: under.block, holder: under.block.holder };
   }
 
   /**

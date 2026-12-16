@@ -255,7 +255,7 @@ test.describe('Gutter', () => {
   });
 });
 
-/** Styles showing a to-do's Add buttons may cost: the box, its buttons and their icons, and the gutter's move (measured 36 to 64). */
+/** Styles moving into a to-do's box may cost: measured 36 to 64, against 12 for a move inside the text. A page restyle is thousands. */
 const TODO_BOX_BUDGET = 100;
 
 test.describe('To-do box', () => {

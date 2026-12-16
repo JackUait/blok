@@ -18,9 +18,8 @@ const isBlockToolClass = (value: unknown): value is BlockToolConstructable =>
   && typeof Reflect.get(value, 'prototype')?.render === 'function'
   && Reflect.get(value, 'isInline') !== true;
 
-const builtIns = Object.entries(builtInExports)
-  .filter((entry): entry is [string, BlockToolConstructable] => isBlockToolClass(entry[1]))
-  .map(([name, constructable]) => adapter(name.toLowerCase(), constructable));
+const builtIns = Object.entries(builtInExports).flatMap(([name, value]) =>
+  isBlockToolClass(value) ? [adapter(name.toLowerCase(), value)] : []);
 
 const header = builtIns.find((tool) => tool.name === 'header');
 

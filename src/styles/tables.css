@@ -345,11 +345,15 @@
 
 /* Add row/col bars. border-gray-300 is the hook; every theme sets the tokens. */
 :is([data-blok-table-add-row], [data-blok-table-add-col]) .border-gray-300 {
-  border-color: var(--blok-line-soft);
+  border-color: var(--blok-line);
   background-color: var(--blok-fill-raised);
 }
 :is([data-blok-table-add-row], [data-blok-table-add-col]):hover .border-gray-300 {
   background-color: hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha);
+}
+/* Held (a click or a drag): the press shade, 10 toward contrast. */
+:is([data-blok-table-add-row], [data-blok-table-add-col])[data-blok-dragging] .border-gray-300 {
+  background-color: hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 10) / alpha);
 }
 :is([data-blok-table-add-row], [data-blok-table-add-col]) .border-gray-300 svg {
   color: var(--blok-icon-faint);

@@ -24,6 +24,8 @@ const ADD_BAR_THICKNESS = 14;
 const ADD_BAR_OFFSET = `-${ADD_BAR_HIT + ADD_BAR_GAP}px`;
 /** The thumb under a wide table (table-scroll-thumb.ts). While it is held, the bars stay hidden. */
 const HELD_THUMB_SELECTOR = ':scope > [data-blok-table-thumb-rail] > [data-blok-dragging]';
+/** On a bar while it is pressed; tables.css gives it the pressed shade. */
+const HELD_ATTR = 'data-blok-dragging';
 /** How long a scroll must stop before the bars follow the pointer again. */
 const SCROLL_QUIET_MS = 150;
 const DRAG_THRESHOLD = 5;
@@ -482,6 +484,8 @@ export class TableAddControls {
     const target = axis === 'row' ? this.addRowBtn : this.addColBtn;
 
     target.setPointerCapture(e.pointerId);
+    // The pressed shade: the press calls preventDefault, so :active is not reliable.
+    target.setAttribute(HELD_ATTR, '');
 
     const direction = getElementDirection(this.grid);
 
@@ -577,6 +581,7 @@ export class TableAddControls {
     const target = axis === 'row' ? this.addRowBtn : this.addColBtn;
 
     target.releasePointerCapture(pointerId);
+    target.removeAttribute(HELD_ATTR);
     target.removeEventListener('pointermove', this.boundPointerMove);
     target.removeEventListener('pointerup', this.boundPointerUp);
     target.removeEventListener('pointercancel', this.boundPointerCancel);
@@ -610,6 +615,7 @@ export class TableAddControls {
 
     const target = axis === 'row' ? this.addRowBtn : this.addColBtn;
 
+    target.removeAttribute(HELD_ATTR);
     target.removeEventListener('pointermove', this.boundPointerMove);
     target.removeEventListener('pointerup', this.boundPointerUp);
     target.removeEventListener('pointercancel', this.boundPointerCancel);

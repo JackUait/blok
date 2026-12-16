@@ -49,7 +49,8 @@ const createSettings = (commonTunes: MenuConfigItem[], toolTunes: MenuConfigItem
     Toolbar: { close: vi.fn(), isDockedPhysicallyRight: false },
     DragManager: { duplicateBlocksInPlace: duplicate },
     I18n: {
-      t: (key: string) => translations[key] ?? key,
+      t: (key: string, vars: Record<string, string | number> = {}) => Object.entries(vars)
+        .reduce((text, [name, value]) => text.replace(`{${name}}`, String(value)), translations[key] ?? key),
       has: (key: string) => key in translations,
       getLocale: () => 'en',
       getEnglishTranslation: (key: string) => translations[key] ?? key,
@@ -77,7 +78,7 @@ describe('Block settings control groups', () => {
     vi.restoreAllMocks();
   });
 
-  it.each(['heading', 'color'])('starts with %s controls instead of a current-block label', async (firstControl) => {
+  it.each(['heading', 'color'])('heads the menu with the block kind, then %s controls (RULES M3)', async (firstControl) => {
     const { settings, block } = createSettings([], [
       { name: firstControl, title: firstControl === 'heading' ? 'Heading' : 'Color', onActivate: vi.fn() },
     ]);
@@ -86,7 +87,9 @@ describe('Block settings control groups', () => {
     const menu = document.querySelector('[data-blok-testid="block-tunes-popover"]');
     const items = menu?.querySelector('[data-blok-popover-items]');
 
-    expect(items?.firstElementChild?.getAttribute('data-blok-item-name')).toBe(firstControl);
+    expect(items?.firstElementChild?.querySelector('[data-blok-testid="block-menu-title"]')).not.toBeNull();
+    expect(items?.firstElementChild?.textContent).toBe('custom-heading');
+    expect(menu?.querySelector('[role="menuitem"]')?.getAttribute('data-blok-item-name')).toBe(firstControl);
     expect(menu?.textContent).not.toContain('Custom title');
     expect(menu?.querySelector('[data-blok-item-name="block-identity"]')).toBeNull();
   });
@@ -111,12 +114,13 @@ describe('Block settings control groups', () => {
     const menu = document.querySelector('[data-blok-testid="block-tunes-popover"]');
     const convert = menu?.querySelector('[data-blok-item-name="convert-to"]');
 
-    expect(convert?.previousElementSibling?.getAttribute('data-blok-item-name')).toBe('color');
-    expect(convert?.nextElementSibling?.getAttribute('role')).toBe('separator');
+    // Turn into leads the first group, the tool rows follow (RULES M5).
+    expect(convert?.previousElementSibling?.querySelector('[data-blok-testid="block-menu-title"]')).not.toBeNull();
+    expect(convert?.nextElementSibling?.getAttribute('data-blok-item-name')).toBe('heading');
     const items = Array.from(menu?.querySelectorAll('[role="menuitem"], [role="separator"]') ?? []);
 
     expect(items.map(item => item.getAttribute('data-blok-item-name') ?? item.getAttribute('role'))).toEqual([
-      'heading', 'color', 'convert-to', 'separator',
+      'convert-to', 'heading', 'color', 'separator',
       'first-custom', 'last-custom', 'duplicate', 'separator', 'delete', 'separator',
     ]);
   });
@@ -168,8 +172,42 @@ describe('Block settings control groups', () => {
     const items = Array.from(menu?.querySelectorAll('[role="menuitem"], [role="separator"]') ?? []);
 
     expect(items.map(item => item.getAttribute('data-blok-item-name') ?? item.getAttribute('role'))).toEqual([
-      'convert-to', 'separator', 'duplicate', 'separator', 'delete', 'separator',
+      'convert-to', 'separator', 'copy-links', 'duplicate', 'separator', 'delete', 'separator',
     ]);
+  });
+
+  it('titles a mixed selection "N blocks" and one kind by its name (RULES M3)', async () => {
+    const { settings, block, modules } = createSettings([]);
+
+    modules.BlockSelection.selectedBlocks = [block, { ...block, id: 'second', name: 'other-kind' } as Block];
+    await settings.open(block);
+
+    expect(document.querySelector('[data-blok-testid="block-menu-title"]')?.textContent).toBe('2 blocks');
+    settings.close();
+
+    modules.BlockSelection.selectedBlocks = [block, { ...block, id: 'second' } as Block];
+    await settings.open(block);
+
+    expect(Array.from(document.querySelectorAll('[data-blok-testid="block-menu-title"]')).at(-1)?.textContent).toBe('custom-heading');
+  });
+
+  it('copies one link per selected block with "Copy links to all" (RULES M15)', async () => {
+    const { settings, block, modules } = createSettings([]);
+    const writeText = vi.fn(async () => undefined);
+
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    Object.assign(modules.API.methods, { notifier: { show: vi.fn() } });
+    modules.BlockSelection.selectedBlocks = [block, { ...block, id: 'second' } as Block];
+    const items = await (settings as unknown as {
+      getTunesItems: (b: Block, common: MenuConfigItem[], tool: MenuConfigItem[]) => Promise<Array<{ name?: string; onActivate?: () => Promise<void> }>>;
+    }).getTunesItems(block, [], []);
+
+    await items.find((item) => item.name === 'copy-links')?.onActivate?.();
+
+    const base = window.location.href.split('#')[0];
+
+    expect(writeText).toHaveBeenCalledWith(`${base}#section\n${base}#second`);
+    vi.unstubAllGlobals();
   });
 
   it.each(['root', 'nested'] as const)('keeps Delete editing the %s search without deleting the block', async (level) => {

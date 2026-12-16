@@ -494,19 +494,24 @@ export interface BlockToolConstructable extends BaseToolConstructable {
   filterToolbox?(entries: ToolboxConfigEntry[], config: ToolConfig): ToolboxConfigEntry[];
 
   /**
-   * How this Tool's block menu is laid out.
-   * `titled` heads the menu with the Tool's toolbox title and puts Turn into
-   * before the Tool's own items, like Notion's page menu.
+   * How this Tool's block menu is laid out. Every menu is headed by the
+   * block's kind and starts with Turn into, then the Tool's own items.
+   * `titled` is kept for older Tools and changes nothing.
+   * `rows` names the Tool's own first-group items (by `name`), in order. The
+   * rest of that group goes under "More options". Without `rows`, every item
+   * is a first-group item. Past five first-group items, Turn into and Color
+   * counted, the rest go under "More options" too.
    * `trash` reads Delete as "Move to Trash", for a block that stands for
    * something the host keeps, like a page.
    * `trashToast: false` leaves out the "Moved to Trash" toast a trash delete shows.
-   * `lead` names the Tool's own items (by `name`) that come before Turn into
-   * in a titled menu.
+   * `lead` names the Tool's own items (by `name`) that come before Turn into.
+   * `titleKey` is the i18n key of the menu's heading, for a Tool whose
+   * toolbox entries do not name its blocks (they name creation choices).
    * `class` is added to the menu's popover, for the Tool's stylesheet.
    * `minWidth` (a CSS length) is a floor: the menu takes Blok's width for it
    * in the editor's language, or `minWidth` when that is wider.
    */
-  blockMenu?: { titled?: boolean; trash?: boolean; trashToast?: boolean; lead?: string[]; class?: string; minWidth?: string };
+  blockMenu?: { titled?: boolean; trash?: boolean; trashToast?: boolean; lead?: string[]; rows?: string[]; titleKey?: string; class?: string; minWidth?: string };
 
   /**
    * Set to true when Enter on this container's empty LAST child must create the

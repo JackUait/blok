@@ -540,6 +540,14 @@ describe('BlockToolAdapter', () => {
 
       expect(tool.blockMenu).toEqual({ titled: false, trash: true, lead: [], trashToast: false });
     });
+
+    it('reads the first-group rows a tool declares, names only', () => {
+      const constructable = createConstructable({ blockMenu: { rows: [ 'x-replace', 3, 'x-caption' ], titleKey: 'toolNames.x' } });
+      const { tool } = createBlockTool({ constructable });
+
+      expect(tool.blockMenu.rows).toEqual([ 'x-replace', 'x-caption' ]);
+      expect(tool.blockMenu.titleKey).toBe('toolNames.x');
+    });
   });
 
   describe('pick insert', () => {
@@ -691,6 +699,27 @@ describe('BlockToolAdapter', () => {
       expect(build({}).toolbox?.map(entry => entry.name)).toEqual(['base']);
       expect(build({ extra: true }).toolbox?.map(entry => entry.name)).toEqual(['base', 'extra']);
       expect(filterToolbox).toHaveBeenCalledWith(expect.any(Array), { extra: true });
+    });
+
+    it('keeps the entries that name the block when the toolbox hides them (RULES M3)', () => {
+      const { options } = createBlockTool();
+      const constructable = class {
+        public static toolbox = [{ title: 'Base', name: 'base' }];
+        public static filterToolbox = (): [] => [];
+        public render(): HTMLElement {
+          return document.createElement('div');
+        }
+        public save(): Record<string, never> {
+          return {};
+        }
+      } as unknown as BlockToolAdapterOptions['constructable'];
+      const hidden = new BlockToolAdapter({ ...options, constructable, config: { toolbox: false } });
+      const filtered = new BlockToolAdapter({ ...options, constructable, config: {} });
+
+      expect(hidden.toolbox).toBeUndefined();
+      expect(filtered.toolbox).toEqual([]);
+      expect(hidden.nameEntries?.map(entry => entry.name)).toEqual(['base']);
+      expect(filtered.nameEntries?.map(entry => entry.name)).toEqual(['base']);
     });
 
     it('returns user defined toolbox config wrapped in array', () => {

@@ -8,7 +8,7 @@ import { BlockAPI } from '../../block/api';
 import { Dom as $ } from '../../dom';
 import { BlockSettingsClosed, BlockSettingsOpened, BlokMobileLayoutToggled } from '../../events';
 import { Flipper } from '../../flipper';
-import { IconColumns20, IconCopy20, IconMoveTo20, IconReplace20, IconTrash20 } from '../../icons';
+import { IconColumns20, IconCopy20, IconDotsHorizontal20, IconLink20, IconMoveTo20, IconReplace20, IconTrash20 } from '../../icons';
 import { resolveColumnWrapRoots, wrapBlocksInColumns } from '../../../tools/column-drop';
 import { SelectionUtils } from '../../selection/index';
 import type { BlockToolAdapter } from '../../tools/block';
@@ -34,6 +34,8 @@ import { askBeforeDelete } from '../../utils/delete-confirm';
 import { assertCanMoveAll, type BlockTree } from '../api/block-placement';
 import { PagePicker } from '../../../tools/page/page-picker';
 import { filterMoveTargets, hasMoveTarget, listMoveTargets } from './move-to';
+import { layoutFirstGroups, takesBlockColor, titleEntryFor } from './block-menu-frame';
+import { buildBlockColorTunes } from '../../shared/block-color';
 
 import type { PopoverParams } from '@/types/utils/popover/popover';
 import { DATA_ATTR } from '../../constants';
@@ -743,35 +745,17 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
       return items;
     }
 
-    /**
-     * Tool-specific tunes come first (e.g. heading level selector). A tool that
-     * declares a titled menu instead heads it with its own name and puts Turn
-     * into first, like Notion's page menu.
-     */
     const hasToolTunes = !hasMultipleBlocksSelected && toolTunes !== undefined && toolTunes.length > 0;
     const blockMenu = hasMultipleBlocksSelected ? undefined : currentBlock.tool?.blockMenu;
-    const titled = blockMenu?.titled === true;
+    const selectedRoots = hasMultipleBlocksSelected ? selectionRoots(selectedBlocks) : [];
+    const roots = selectedRoots.length > 0 ? selectedRoots : [currentBlock];
 
-    if (titled) {
-      items.push({
-        type: PopoverItemType.Html,
-        element: this.createMenuTitle(currentBlock),
-        name: 'block-menu-title',
-      });
-    }
-
-    if (hasToolTunes && !titled) {
-      items.push(...toolTunes);
-    }
-
-    // Items the tool names in `lead` come before Turn into, like Notion's
-    // "Turn into inline database" on a database page link.
-    const lead = titled && hasToolTunes ? blockMenu?.lead ?? [] : [];
-    const isLead = (tune: MenuConfigItem): boolean => 'name' in tune && typeof tune.name === 'string' && lead.includes(tune.name);
-
-    if (lead.length > 0) {
-      items.push(...(toolTunes ?? []).filter(isLead));
-    }
+    // Every menu is headed by the block's kind, or "N blocks" (RULES M3).
+    items.push({
+      type: PopoverItemType.Html,
+      element: await this.createMenuTitle(roots),
+      name: 'block-menu-title',
+    });
 
     /**
      * Get convertible tools based on selection:
@@ -783,19 +767,25 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
     const cellTools = convertSources.some((block) => isInsideTableCell(block))
       ? allBlockTools.filter((tool) => !isRestrictedInTableCell(tool.name))
       : allBlockTools;
-    const convertibleTools = hasMultipleBlocksSelected
-      ? await getConvertibleToolsForBlocks(
-          selectedBlocks.map((block) => new BlockAPI(block, this.Blok.API)),
-          cellTools
-        )
-      : await getConvertibleToolsForBlock(new BlockAPI(currentBlock, this.Blok.API), cellTools, { keepCurrentVariant: true });
+    // A selection turns only when every root can (RULES M14): text + image has no Turn into.
+    // One block: getConvertibleToolsForBlock already checks its export.
+    const everyRootTurns = !hasMultipleBlocksSelected || roots.every((root) => {
+      const rootTool = this.Blok.Tools.blockTools.get(root.name);
+
+      return rootTool === undefined || isToolConvertable(rootTool, 'export');
+    });
+    const findConvertibleTools = (): Promise<BlockToolAdapter[]> => (hasMultipleBlocksSelected
+      ? getConvertibleToolsForBlocks(selectedBlocks.map((block) => new BlockAPI(block, this.Blok.API)), cellTools, { keepCurrentVariant: true })
+      : getConvertibleToolsForBlock(new BlockAPI(currentBlock, this.Blok.API), cellTools, { keepCurrentVariant: true }));
+    const convertibleTools = everyRootTurns ? await findConvertibleTools() : [];
 
     const convertToItems = buildConvertMenuItems(
       buildConvertMenuEntries(convertibleTools, this.Blok.I18n),
       async (entry) => {
         const { Caret, Toolbar } = this.Blok;
 
-        if (entry.isCurrent) {
+        // Several blocks: the check is only the first block's kind, so the rest still turn.
+        if (entry.isCurrent && !hasMultipleBlocksSelected) {
           Toolbar.close();
 
           return;
@@ -850,7 +840,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
      */
     const selectedBlockIds = selectedBlocks.map((selected) => selected.id);
 
-    if (hasMultipleBlocksSelected && resolveColumnWrapRoots(this.Blok.API.methods, selectedBlockIds) !== null) {
+    if (hasMultipleBlocksSelected && everyRootTurns && resolveColumnWrapRoots(this.Blok.API.methods, selectedBlockIds) !== null) {
       convertToItems.push({
         icon: IconColumns20,
         title: this.Blok.I18n.t('toolNames.columns'),
@@ -889,8 +879,8 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
     // The current type alone is not a choice.
     const hasConvert = convertToItems.some(item => !('isActive' in item && item.isActive === true));
 
-    if (hasConvert) {
-      items.push({
+    const turnInto: MenuConfigItem | null = hasConvert
+      ? {
         icon: IconReplace20,
         name: 'convert-to',
         title: this.Blok.I18n.t('popover.convertTo'),
@@ -898,16 +888,26 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
           items: convertToItems,
           width: menuWidthPx('block-menu-turn-into', this.Blok.I18n.getLocale()),
         },
-      });
-    }
+      }
+      : null;
+    const firstGroups = layoutFirstGroups({
+      turnInto,
+      color: hasMultipleBlocksSelected && roots.every((root) => root.tool !== undefined && takesBlockColor(root)) ? await this.createSelectionColorItem(roots) : null,
+      toolTunes: hasToolTunes ? toolTunes : [],
+      rows: blockMenu?.rows,
+      lead: blockMenu?.lead,
+      moreOptions: (folded) => ({
+        icon: IconDotsHorizontal20,
+        name: 'more-options',
+        title: this.Blok.I18n.t('tools.image.moreOptions'),
+        children: { items: folded },
+      }),
+    });
 
-    if (titled && hasToolTunes) {
-      items.push(...toolTunes.filter((tune) => !isLead(tune)));
-    }
+    items.push(...firstGroups);
 
-    // Formatting still needs a boundary before the actions when the block
-    // converts to nothing (image, table, file, audio).
-    if (hasConvert || hasToolTunes) {
+    // A line before the manage rows, unless the block has nothing of its own (divider).
+    if (firstGroups.length > 0) {
       items.push({
         type: PopoverItemType.Separator,
       });
@@ -1034,7 +1034,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
       // before the item runs (same as duplicateSelected above).
       const deleteSelected = [...selectedBlocks];
 
-      items.push(duplicateItem, ...moveTo, { type: PopoverItemType.Separator });
+      items.push(this.createCopyLinksItem(roots), duplicateItem, ...moveTo, { type: PopoverItemType.Separator });
       items.push({
         icon: IconTrash20,
         title: this.Blok.I18n.t('blockSettings.delete'),
@@ -1127,6 +1127,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
       icon: IconMoveTo20,
       title: I18n.t('blockSettings.moveTo'),
       name: 'move-to',
+      secondaryLabel: beautifyShortcut('CMD+SHIFT+P'),
       closeOnActivate: true,
       onActivate: () => {
         // Built at the pick, not at open: each page costs a walk of the whole document.
@@ -1136,6 +1137,29 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
         this.openMovePicker(rootIds, targets, anchor, rules);
       },
     };
+  }
+
+  /**
+   * Cmd+Shift+P (RULES K41): opens "Move to" for the selected blocks, or the
+   * caret's block. False when no page can take them.
+   */
+  public openMoveTo(): boolean {
+    const { BlockManager, BlockSelection } = this.Blok;
+    const selected = BlockSelection.selectedBlocks;
+    const current = BlockManager.currentBlock;
+    const caretBlock = current === undefined ? [] : [current];
+    const sources = selected.length > 0 ? selectionRoots(selected) : caretBlock;
+    const item = sources.length === 0 || this.Blok.ReadOnly.isEnabled ? null : this.createMoveToItem(sources);
+
+    if (item === null || !('onActivate' in item) || typeof item.onActivate !== 'function') {
+      return false;
+    }
+    if (this.opened) {
+      this.close();
+    }
+    item.onActivate({} as PopoverItemParams);
+
+    return true;
   }
 
   /**
@@ -1224,12 +1248,26 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
   }
 
   /**
-   * The section label heading a titled block menu: the tool's own name.
-   * @param block - the block the menu is for
+   * The section label heading the block menu (RULES M3): the block's kind,
+   * as its toolbox names it. Several blocks of one kind show that kind;
+   * mixed kinds show "N blocks".
+   * @param roots - the blocks the menu is for, without their descendants
    */
-  private createMenuTitle(block: Block): HTMLElement {
+  private async createMenuTitle(roots: Block[]): Promise<HTMLElement> {
     const element = document.createElement('div');
-    const entry = block.tool.toolbox?.[0];
+    const titles = await Promise.all(roots.map(async (block) => {
+      // A block whose data cannot be read still gets a menu, titled by its first entry.
+      const data: Record<string, unknown> | undefined = await Promise.resolve(block.data).catch(() => undefined);
+      const entry = titleEntryFor(block.tool?.nameEntries ?? block.tool?.toolbox, data ?? {});
+      const titleKey = block.tool?.blockMenu?.titleKey;
+
+      if (titleKey !== undefined) {
+        return this.Blok.I18n.t(titleKey);
+      }
+
+      return entry === undefined ? block.name : translateToolTitle(this.Blok.I18n, entry, block.name);
+    }));
+    const oneKind = titles.every((title) => title === titles[0]);
 
     // Same look as the toolbox section labels. Presentation, not separator:
     // the menu's list may only own items and groups.
@@ -1237,9 +1275,70 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
     element.setAttribute('role', 'presentation');
     element.setAttribute('data-blok-testid', 'block-menu-title');
     element.setAttribute(DATA_ATTR.menuLabel, '');
-    element.textContent = entry === undefined ? block.name : translateToolTitle(this.Blok.I18n, entry, block.name);
+    element.textContent = oneKind ? titles[0] : this.Blok.I18n.t('blockSettings.blocksSelected', { count: roots.length });
 
     return element;
+  }
+
+  /**
+   * "Copy links to all" (RULES M15): one link per selected block, one per line.
+   * @param roots - the selected blocks, without their descendants
+   */
+  private createCopyLinksItem(roots: Block[]): MenuConfigItem {
+    // Asked at the press: a page's link calls the host.
+    const urlOf = (root: Block): string => {
+      const copyLink = root.tool?.copyAsLink(root.preservedData)?.url;
+
+      return typeof copyLink === 'string' ? copyLink : `${window.location.href.split('#')[0]}#${encodeURIComponent(root.id)}`;
+    };
+
+    return {
+      icon: IconLink20,
+      title: this.Blok.I18n.t('blockSettings.copyLinks'),
+      name: 'copy-links',
+      closeOnActivate: true,
+      onActivate: async (): Promise<void> => {
+        const { notifier } = this.Blok.API.methods;
+
+        try {
+          await navigator.clipboard.writeText(roots.map(urlOf).join('\n'));
+          notifier.show({ message: this.Blok.I18n.t('blockSettings.copyLinkSuccess'), style: 'success', time: 2000 });
+        } catch {
+          notifier.show({ message: this.Blok.I18n.t('blockSettings.copyLinkError'), style: 'error', time: 3000 });
+        }
+      },
+    };
+  }
+
+  /**
+   * "Color ›" for several selected blocks: a pick colours every one of them in
+   * one undo step. The swatches show the first block's colours.
+   * @param roots - the selected blocks, without their descendants
+   */
+  private async createSelectionColorItem(roots: Block[]): Promise<MenuConfigItem> {
+    const { BlockManager, YjsManager } = this.Blok;
+    const ids = roots.map((root) => root.id);
+    const saved: Record<string, unknown> = (await roots[0].data) ?? {};
+    const data = {
+      textColor: typeof saved.textColor === 'string' ? saved.textColor : undefined,
+      backgroundColor: typeof saved.backgroundColor === 'string' ? saved.backgroundColor : undefined,
+    };
+
+    const tunes = buildBlockColorTunes({
+      data,
+      i18n: this.Blok.API.methods.i18n,
+      onPick: (field, value) => {
+        const blocks = ids.map((id) => BlockManager.getBlockById(id)).filter((block): block is Block => block !== undefined);
+
+        // The updates await tool code; the hold keeps them in one undo step.
+        YjsManager.holdCapture();
+        void Promise.all(blocks.map((block) => BlockManager.update(block, value === undefined ? {} : { [field]: value }, undefined, undefined, value === undefined ? [ field ] : [])))
+          .finally(() => YjsManager.releaseCapture())
+          .then(() => this.selectResult(ids.map((id) => BlockManager.getBlockById(id)).filter((block): block is Block => block !== undefined)));
+      },
+    });
+
+    return Array.isArray(tunes) ? tunes[0] : tunes;
   }
 
   /**

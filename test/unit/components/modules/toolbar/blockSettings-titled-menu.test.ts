@@ -81,6 +81,8 @@ vi.mock('@/types/utils/popover/popover-event', () => ({
 vi.mock('../../../../../src/components/icons', () => ({
   IconColumns20: '<svg data-blok-icon="columns" />',
   IconReplace20: '<svg data-blok-icon="replace" />',
+  IconLink20: '<svg data-blok-icon="link" />',
+  IconDotsHorizontal20: '<svg data-blok-icon="dots" />',
   IconTrash20: '<svg data-blok-icon="trash" />',
   IconCopy20: '<svg data-blok-icon="copy" />',
 }));
@@ -287,12 +289,12 @@ describe('BlockSettings — a tool that declares a titled block menu', () => {
     expect(copyAsLink).not.toHaveBeenCalled();
   });
 
-  it('leaves other tools in the default order', async () => {
+  it('heads every menu with the kind, then the tool rows (RULES M3)', async () => {
     getConvertibleToolsForBlockMock.mockResolvedValueOnce([]);
 
     const items = await tunesItems(createBlock(), [{ name: 'color', title: 'Color', onActivate: vi.fn() }]);
 
-    expect(layout(items)[0]).toBe('color');
+    expect(layout(items).slice(0, 2)).toEqual(['# toolNames.page', 'color']);
     expect((items as Named[]).find((item) => item.name === 'copy-link')?.title).toBe('Copy link');
     expect((items as Named[]).find((item) => item.name === 'delete')?.title).toBe('blockSettings.delete');
   });

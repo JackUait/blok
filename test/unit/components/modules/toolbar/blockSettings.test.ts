@@ -127,6 +127,8 @@ vi.mock('../../../../../src/components/icons', () => ({
   IconColumns20: '<svg data-blok-icon="columns" />',
   IconCopy20: '<svg data-blok-icon="copy" />',
   IconReplace20: '<svg data-blok-icon="replace" />',
+  IconLink20: '<svg data-blok-icon="link" />',
+  IconDotsHorizontal20: '<svg data-blok-icon="dots" />',
   IconTrash20: '<svg data-blok-icon="trash" />',
 }));
 
@@ -1074,7 +1076,7 @@ describe('BlockSettings', () => {
       .filter((item): item is PopoverItemParams & { name: string } => 'name' in item)
       .map((item) => item.name);
 
-    expect(tuneNames).toEqual(['move-up', 'move-down', 'edit-metadata']);
+    expect(tuneNames).toEqual(['block-menu-title', 'move-up', 'move-down', 'edit-metadata']);
   });
 
   describe('a switch that keeps the menu open (Notion U161)', () => {

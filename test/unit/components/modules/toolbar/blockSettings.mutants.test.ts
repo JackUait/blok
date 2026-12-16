@@ -938,14 +938,15 @@ describe('BlockSettings — mutation coverage', () => {
       ...overrides,
     });
 
-    it('orders a single-block menu: tool tunes, convert-to, common tunes, duplicate, isolated delete, footer', async () => {
+    it('orders a single-block menu: title, convert-to, tool tunes, common tunes, duplicate, isolated delete, footer', async () => {
       getConvertibleToolsForBlockMock.mockResolvedValue([asTool(headerTool)]);
 
       const items = await openWith(tunedBlock());
 
       expect(itemKeys(items)).toStrictEqual([
-        'tool-tune',
+        'block-menu-title',
         'convert-to',
+        'tool-tune',
         'separator',
         'move-up',
         'copy-link',
@@ -969,8 +970,9 @@ describe('BlockSettings — mutation coverage', () => {
       // One selected block must not be mistaken for a multi-selection: the tool
       // tunes stay and the common tunes are not replaced by a bulk delete.
       expect(itemKeys(items)).toStrictEqual([
-        'tool-tune',
+        'block-menu-title',
         'convert-to',
+        'tool-tune',
         'separator',
         'move-up',
         'copy-link',
@@ -995,6 +997,7 @@ describe('BlockSettings — mutation coverage', () => {
       }));
 
       expect(itemKeys(items)).toStrictEqual([
+        'block-menu-title',
         'convert-to',
         'separator',
         'duplicate',
@@ -1013,7 +1016,7 @@ describe('BlockSettings — mutation coverage', () => {
         getTunes: vi.fn(() => ({ commonTunes: [{ name: 'delete', title: 'Delete' }] as MenuConfigItem[] })),
       }));
 
-      expect(itemKeys(items)).toStrictEqual(['duplicate', 'separator', 'delete', 'separator', 'edit-metadata']);
+      expect(itemKeys(items)).toStrictEqual(['block-menu-title', 'duplicate', 'separator', 'delete', 'separator', 'edit-metadata']);
     });
 
     it('omits duplicate when the block offers no delete to sit beside', async () => {
@@ -1026,7 +1029,7 @@ describe('BlockSettings — mutation coverage', () => {
         })),
       }));
 
-      expect(itemKeys(items)).toStrictEqual(['move-up', 'separator', 'edit-metadata']);
+      expect(itemKeys(items)).toStrictEqual(['block-menu-title', 'move-up', 'separator', 'edit-metadata']);
     });
 
     it('shows only the copy-link tune and footer in read-only mode', async () => {
@@ -1060,8 +1063,10 @@ describe('BlockSettings — mutation coverage', () => {
       const items = lastPopover().params.items;
 
       expect(itemKeys(items)).toStrictEqual([
+        'block-menu-title',
         'convert-to',
         'separator',
+        'copy-links',
         'duplicate',
         'separator',
         'delete',
@@ -1647,20 +1652,14 @@ describe('BlockSettings — mutation coverage', () => {
       expect(blok.BlockManager.convert).toHaveBeenCalledTimes(2);
     });
 
-    it('skips a selected block whose tool refuses to export', async () => {
-      const convertible = createBlockStub();
-      const stubborn = createBlockStub({ name: 'image' });
-
+    it('offers no Turn into when a selected block cannot turn (RULES M14)', async () => {
       registerBlockTool('image', { name: 'image' });
       registerBlockTool('text', textTool);
-      blok.BlockManager.convert.mockResolvedValue(asBlock(createBlockStub()));
 
-      const items = await openMultiWith([textTool], [convertible, stubborn]);
+      const items = await openMultiWith([textTool], [createBlockStub(), createBlockStub({ name: 'image' })]);
 
-      await activatable(childrenOf(items, 'convert-to'), 'text').onActivate({});
-
-      expect(blok.BlockManager.convert).toHaveBeenCalledTimes(1);
-      expect(blok.BlockManager.convert.mock.calls[0][0]).toBe(asBlock(convertible));
+      expect(itemKeys(items)).not.toContain('convert-to');
+      expect(itemKeys(items)).not.toContain('turn-into-columns');
     });
 
     it('converts a selected block whose tool is not in the registry', async () => {
@@ -1678,7 +1677,7 @@ describe('BlockSettings — mutation coverage', () => {
       expect(blok.BlockManager.convert.mock.calls[1][0]).toBe(asBlock(unknown));
     });
 
-    it('converts nothing when every selected block refuses to export', async () => {
+    it('offers no Turn into when no selected block can turn', async () => {
       registerBlockTool('image', { name: 'image' });
       registerBlockTool('text', textTool);
 
@@ -1687,11 +1686,7 @@ describe('BlockSettings — mutation coverage', () => {
         createBlockStub({ name: 'image' }),
       ]);
 
-      await activatable(childrenOf(items, 'convert-to'), 'text').onActivate({});
-
-      expect(blok.BlockManager.convert).not.toHaveBeenCalled();
-      expect(blok.BlockManager.replace).not.toHaveBeenCalled();
-      expect(blok.Caret.setToBlock).not.toHaveBeenCalled();
+      expect(itemKeys(items)).not.toContain('convert-to');
     });
 
     it('warns about a failing conversion and selects only the successes', async () => {

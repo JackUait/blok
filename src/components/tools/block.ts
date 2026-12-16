@@ -164,15 +164,19 @@ export class BlockToolAdapter extends BaseToolAdapter<ToolType.Block, IBlockTool
   }
 
   /**
-   * How the block menu is laid out: `titled` heads it with the tool's name
-   * and puts Turn into first; `trash` reads Delete as "Move to Trash",
+   * How the block menu is laid out: `rows` are the tool's first-group items,
+   * in order (undefined: all of them); `lead` come before Turn into;
+   * `titleKey` heads the menu when the toolbox does not name the block;
+   * `trash` reads Delete as "Move to Trash",
    * with a toast unless `trashToast` is false;
    * `class` and `minWidth` go to the menu's popover.
    */
-  public get blockMenu(): { titled: boolean; trash: boolean; trashToast?: false; lead: string[]; class?: string; minWidth?: string } {
+  public get blockMenu(): { titled: boolean; trash: boolean; trashToast?: false; lead: string[]; rows?: string[]; titleKey?: string; class?: string; minWidth?: string } {
     const menu: unknown = (this.constructable as unknown as Record<string, unknown>)[InternalBlockToolSettings.BlockMenu];
     const field = (key: string): unknown => (typeof menu === 'object' && menu !== null ? (menu as Record<string, unknown>)[key] : undefined);
     const lead = field('lead');
+    const rows = field('rows');
+    const titleKey = field('titleKey');
     const menuClass = field('class');
     const minWidth = field('minWidth');
 
@@ -180,6 +184,8 @@ export class BlockToolAdapter extends BaseToolAdapter<ToolType.Block, IBlockTool
       titled: field('titled') === true,
       trash: field('trash') === true,
       lead: Array.isArray(lead) ? lead.filter((name): name is string => typeof name === 'string') : [],
+      ...(Array.isArray(rows) ? { rows: rows.filter((name): name is string => typeof name === 'string') } : {}),
+      ...(typeof titleKey === 'string' ? { titleKey } : {}),
       ...(typeof menuClass === 'string' ? { class: menuClass } : {}),
       ...(typeof minWidth === 'string' ? { minWidth } : {}),
       ...(field('trashToast') === false ? { trashToast: false as const } : {}),
@@ -463,25 +469,39 @@ export class BlockToolAdapter extends BaseToolAdapter<ToolType.Block, IBlockTool
   }
 
   public get toolbox(): ToolboxConfigEntry[] | undefined {
+    if (this.config[UserSettings.Toolbox] === false) {
+      return;
+    }
+
+    const entries = this.nameEntries;
+
+    if (entries === undefined) {
+      return;
+    }
+
+    const filterToolbox = (this.constructable as unknown as Record<string, unknown>)[InternalBlockToolSettings.FilterToolbox];
+
+    return typeof filterToolbox === 'function'
+      ? filterToolbox.call(this.constructable, entries, this.settings) as ToolboxConfigEntry[]
+      : entries;
+  }
+
+  /**
+   * The toolbox entries that name a block of this tool (its menu title), even
+   * when the toolbox hides them: a `toolbox: false` config or the tool's own
+   * filterToolbox.
+   */
+  public get nameEntries(): ToolboxConfigEntry[] | undefined {
     const toolToolboxSettings = this.constructable[InternalBlockToolSettings.Toolbox];
     const userToolboxSettings = this.config[UserSettings.Toolbox];
 
     if (!toolToolboxSettings || isEmpty(toolToolboxSettings)) {
       return;
     }
-    if (userToolboxSettings === false) {
-      return;
-    }
 
-    const mergedEntries = this.mergeToolboxSettings(toolToolboxSettings, userToolboxSettings);
-    const filteredByStyles = this.filterToolboxEntriesByStyles(mergedEntries);
+    const mergedEntries = this.mergeToolboxSettings(toolToolboxSettings, userToolboxSettings === false ? undefined : userToolboxSettings);
 
-    const entries = this.filterToolboxEntriesByLevels(filteredByStyles);
-    const filterToolbox = (this.constructable as unknown as Record<string, unknown>)[InternalBlockToolSettings.FilterToolbox];
-
-    return typeof filterToolbox === 'function'
-      ? filterToolbox.call(this.constructable, entries, this.settings) as ToolboxConfigEntry[]
-      : entries;
+    return this.filterToolboxEntriesByLevels(this.filterToolboxEntriesByStyles(mergedEntries));
   }
 
   /**

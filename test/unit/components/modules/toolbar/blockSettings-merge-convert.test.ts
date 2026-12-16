@@ -127,7 +127,7 @@ const buildSettings = (sources: Source[]) => {
       removeBlock: vi.fn(async () => undefined) },
     CrossBlockSelection: { isCrossBlockSelectionStarted: false },
     Tools: { blockTools: tools },
-    API: { methods: api },
+    API: { methods: api, blockDataForHost: (_tool: unknown, data: unknown) => data },
     Toolbar: { close: vi.fn(),
       isDockedPhysicallyRight: false },
     Caret: { setToBlock: vi.fn(),

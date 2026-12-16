@@ -322,6 +322,11 @@ export class BlockEvents extends Module {
       this.commandSlashPressed();
     }
 
+    // Cmd+Shift+P opens "Move to" (RULES K41); with no page to move to, the browser keeps the key.
+    if (event.code === 'KeyP' && (event.ctrlKey || event.metaKey) && event.shiftKey && !event.altKey && this.Blok.BlockSettings.openMoveTo()) {
+      event.preventDefault();
+    }
+
     /**
      * Shift+F10 opens the block context menu (Block Settings) for the current
      * block — the standard keyboard equivalent of a right-click. A keyboard-only

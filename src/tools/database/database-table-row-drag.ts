@@ -55,6 +55,7 @@ export class DatabaseTableRowDrag {
   /** Lines fading out after a slot change, each with the timer that removes it. */
   private readonly leaving = new Map<HTMLElement, number>();
   private target: { before: HTMLElement | null; after: HTMLElement | null; groupKey: string } | null = null;
+  private targetHeader: HTMLElement | null = null;
   private autoScroll: AutoScroll | null = null;
   private lastY = 0;
 
@@ -102,9 +103,9 @@ export class DatabaseTableRowDrag {
       if (Math.hypot(event.clientX - press.x, event.clientY - press.y) <= THRESHOLD) {
         return;
       }
-      // Notion selects the row when the drag starts; the press only darkens the handle.
-      this.onPress?.(press.rowEl.getAttribute('data-row-id') ?? '');
       this.start(press.rowEl);
+      // Notion selects the row when the drag starts, after it copied the row: a lone copy shows no check.
+      this.onPress?.(press.rowEl.getAttribute('data-row-id') ?? '');
     }
     event.preventDefault();
     this.copies.forEach((copy) => {
@@ -146,6 +147,8 @@ export class DatabaseTableRowDrag {
     this.ghost = this.copies[this.moving.indexOf(rowEl)]?.el ?? null;
 
     this.line = this.createLine();
+    // Notion hides every row's + ⋮⋮ and checkbox while a row drags; the copies keep theirs.
+    this.grid.setAttribute('data-row-dragging', '');
     this.state.busy = true;
     this.autoScroll = createDatabaseAutoScroll(this.grid, 'y', rowAutoScrollSpeed, () => this.track(this.lastY));
   }
@@ -166,6 +169,7 @@ export class DatabaseTableRowDrag {
     const groupKey = (before ?? after)?.getAttribute('data-group-key') ?? '';
 
     this.target = { before, after, groupKey };
+    this.markTargetGroup(groupKey);
 
     this.crossfade(before);
     const line = this.line;
@@ -179,6 +183,22 @@ export class DatabaseTableRowDrag {
     // notion-motion.md Round 9: the line's top sits on the boundary, not centred on it.
     line.style.top = `${edge - gridRect.top}px`;
     line.setAttribute('data-visible', '');
+  }
+
+  /** Notion shows the ⋯ and + of the group a row would land in. Written only when the group changes. */
+  private markTargetGroup(groupKey: string | null): void {
+    const header = groupKey === null || groupKey === ''
+      ? null
+      : [...this.grid.querySelectorAll<HTMLElement>('[data-blok-database-table-group][data-group-key]')]
+        .find((section) => section.getAttribute('data-group-key') === groupKey)
+        ?.querySelector<HTMLElement>(':scope > [data-blok-database-table-group-header]') ?? null;
+
+    if (header === this.targetHeader) {
+      return;
+    }
+    this.targetHeader?.removeAttribute('data-drop-target');
+    header?.setAttribute('data-drop-target', '');
+    this.targetHeader = header;
   }
 
   private createLine(): HTMLElement {
@@ -290,6 +310,8 @@ export class DatabaseTableRowDrag {
     this.autoScroll = null;
     this.press?.rowEl.removeAttribute('data-dragging');
     this.moving.forEach((el) => el.removeAttribute('data-dragging'));
+    this.grid.removeAttribute('data-row-dragging');
+    this.markTargetGroup(null);
     this.copies.forEach(({ el }) => el.remove());
     this.moving = [];
     this.copies = [];

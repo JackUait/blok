@@ -77,3 +77,47 @@ describe('selection highlights are Notion blue', () => {
       .toContain('background-color: var(--blok-blue-fill-selection-overlay)');
   });
 });
+
+describe('table row drag (research/verify/db1.json)', () => {
+  const hidden = [
+    '[data-blok-database-table-grid][data-row-dragging] [data-blok-database-table-row] > [data-blok-database-table-gutter] > :is([data-blok-database-table-row-add], [data-blok-database-table-row-handle], [data-blok-database-table-row-checkbox])',
+    '[data-blok-database-table-grid][data-row-dragging] [data-blok-database-table-header] > [data-blok-database-table-gutter] > [data-blok-database-table-select-all]',
+  ];
+
+  it('shows no + ⋮⋮ or checkbox on any row or the header while a row drags', () => {
+    hidden.forEach((selector) => expect(ruleBody(database, selector)).toContain('opacity: 0'));
+  });
+
+  // Notion draws a checked row's box inside its copy; its + and ⋮⋮ stay hidden, being unhovered.
+  it('keeps the gutter in a row copy', () => {
+    expect(ruleBody(database, '[data-blok-database-table-row-ghost] > [data-blok-database-table-gutter]')).not.toContain('display: none');
+  });
+
+  it('shows the target group header ⋯ and +', () => {
+    expect(ruleBody(database, '[data-blok-database-table-group-header][data-drop-target] > [data-blok-database-table-group-actions]')).not.toBe('');
+  });
+
+  // Notion's row starts 8px before its first cell, and the line spans the row: 752 from x 375 on a table at 383.
+  it('starts the drop line 8px before the first cell', () => {
+    expect(ruleBody(database, '[data-blok-database-table-drop-line]')).toContain('inset-inline-start: calc(-1 * var(--blok-space-2))');
+  });
+});
+
+describe('board card drag (research/verify/db1.json)', () => {
+  // Notion shows no edit/⋯ pill and no property fill on the card under a dragged card.
+  it('hides the hovered card pill and its property fill while a card drags', () => {
+    expect(ruleBody(database, '[data-blok-database-dragging] [data-blok-database-card]:hover [data-blok-database-card-actions]')).toContain('opacity: 0');
+    expect(ruleBody(database, '[data-blok-database-dragging] [data-blok-database-card] [data-blok-database-card-property]:hover')).toContain('background-color: transparent');
+  });
+});
+
+describe('list row press and drag (research/verify/db1.json)', () => {
+  it('darkens a pressed row by the press rule (alpha x2)', () => {
+    expect(ruleBody(database, '[data-blok-database-list-row]:active')).toContain('calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2))');
+  });
+
+  // Notion hides the + ⋮⋮ of the row under a dragged row.
+  it('hides the hovered row gutter while a row drags', () => {
+    expect(ruleBody(database, '[data-blok-database-list][data-blok-database-list-row-dragging] [data-blok-database-list-row]:hover > [data-blok-database-list-row-gutter]')).toContain('opacity: 0');
+  });
+});

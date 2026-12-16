@@ -14908,6 +14908,10 @@ button[data-blok-database-board-lane-count]:hover {
   background-color: var(--blok-fill-row-hover-overlay);
 }
 
+[data-blok-database-list-row]:active {
+  background-color: rgb(from var(--blok-fill-row-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
+}
+
 [data-blok-database-list-row-gutter], [data-blok-database-timeline-table-row-gutter] {
   position: absolute;
   inset-block: 0;
@@ -15300,6 +15304,10 @@ button[data-blok-database-board-lane-count]:hover {
 
 [data-blok-database-list][data-blok-database-list-row-dragging] * {
   cursor: default;
+}
+
+[data-blok-database-list][data-blok-database-list-row-dragging] [data-blok-database-list-row]:hover > [data-blok-database-list-row-gutter] {
+  opacity: 0;
 }
 
 [data-blok-database-list-row][data-blok-database-drag-source] {
@@ -21753,7 +21761,7 @@ button[data-blok-database-table-calc] > [data-blok-database-table-calc-box]:hove
   transition: opacity 100ms ease-in-out;
 }
 
-[data-blok-database-table-group-header]:hover > [data-blok-database-table-group-actions], [data-blok-database-table-group-header][data-popover-open] > [data-blok-database-table-group-actions], [data-blok-database-table-group-actions]:has(:focus-visible), [data-blok-database-board-lane-header]:hover > [data-blok-database-board-lane-actions], [data-blok-database-board-lane-header][data-popover-open] > [data-blok-database-board-lane-actions], [data-blok-database-board-lane-actions]:has(:focus-visible) {
+[data-blok-database-table-group-header]:hover > [data-blok-database-table-group-actions], [data-blok-database-table-group-header][data-drop-target] > [data-blok-database-table-group-actions], [data-blok-database-table-group-header][data-popover-open] > [data-blok-database-table-group-actions], [data-blok-database-table-group-actions]:has(:focus-visible), [data-blok-database-board-lane-header]:hover > [data-blok-database-board-lane-actions], [data-blok-database-board-lane-header][data-popover-open] > [data-blok-database-board-lane-actions], [data-blok-database-board-lane-actions]:has(:focus-visible) {
   opacity: 1;
   pointer-events: auto;
 }
@@ -21825,8 +21833,8 @@ button[data-blok-database-table-group-count]:hover {
   background-color: transparent;
 }
 
-[data-blok-database-table-row-ghost] > [data-blok-database-table-gutter] {
-  display: none;
+[data-blok-database-table-grid][data-row-dragging] [data-blok-database-table-row] > [data-blok-database-table-gutter] > :is([data-blok-database-table-row-add], [data-blok-database-table-row-handle], [data-blok-database-table-row-checkbox]), [data-blok-database-table-grid][data-row-dragging] [data-blok-database-table-header] > [data-blok-database-table-gutter] > [data-blok-database-table-select-all] {
+  opacity: 0;
 }
 
 [data-blok-database-table-column-ghost] {
@@ -21862,7 +21870,8 @@ button[data-blok-database-table-group-count]:hover {
 }
 
 [data-blok-database-table-drop-line] {
-  inset-inline: 0;
+  inset-inline-start: calc(-1 * var(--blok-space-2));
+  inset-inline-end: 0;
   height: 4px;
   box-shadow: -2px 0 0 0 var(--blok-fill-page);
 }
@@ -27162,6 +27171,15 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 
 [data-blok-database-card-property]:hover {
   background-color: var(--blok-fill-row-hover-overlay);
+}
+
+[data-blok-database-dragging] [data-blok-database-card]:hover [data-blok-database-card-actions] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+[data-blok-database-dragging] [data-blok-database-card] [data-blok-database-card-property]:hover {
+  background-color: transparent;
 }
 
 [data-blok-database-board][data-sub-grouped] {

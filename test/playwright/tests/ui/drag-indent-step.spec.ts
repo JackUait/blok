@@ -168,12 +168,13 @@ test.describe('dragging sideways steps by the indent the block lands at', () => 
     await gotoTestPage(page);
   });
 
-  test('a paragraph nests under a list item from half a 30px step', async ({ page }) => {
+  test('a paragraph nests under a list item once the pointer reaches its 30px line', async ({ page }) => {
     test.slow();
 
-    // 15.5px rounds to one 30px step but to zero 32px steps.
-    const root = await dropAt(page, LIST_HEAD, 'la', 14);
-    const nested = await dropAt(page, LIST_HEAD, 'la', 15.5);
+    // Depth 1's line starts one step in from the block box, which is 6px out
+    // of the content: 24.5px reaches a 30px step but not a 32px one.
+    const root = await dropAt(page, LIST_HEAD, 'la', 23);
+    const nested = await dropAt(page, LIST_HEAD, 'la', 24.5);
 
     expect(root.depth).toBe('0');
     expect(nested.depth).toBe('1');

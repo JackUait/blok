@@ -145,7 +145,8 @@ test.describe('drag highlights', () => {
 
     const ghost = await page.getByTestId('drag-preview').boundingBox();
 
-    expect(ghost?.x).toBeCloseTo(before.x + 20, 0);
+    // The ghost is Notion's block box, 6px out of the content box.
+    expect(ghost?.x).toBeCloseTo(before.x + 20 - 6, 0);
     expect(ghost?.y).toBeCloseTo(before.y + 20, 0);
 
     await page.mouse.up();

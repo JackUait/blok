@@ -268,7 +268,11 @@ test.describe('undo exactness, drag part 2 (e2e)', () => {
       });
 
       expect(parentOf(after.saved, 'l1')).toBe('box');
-      expect(order(after.saved).indexOf('l1')).toBe(order(after.saved).indexOf('box') + 1);
+      // A callout's first child is its title line, as Notion's own text is: the
+      // first slot inside the card is after it.
+      const anchor = ctx === 'callout' ? 'k1' : 'box';
+
+      expect(order(after.saved).indexOf('l1')).toBe(order(after.saved).indexOf(anchor) + 1);
     });
   }
 

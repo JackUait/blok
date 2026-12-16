@@ -1795,7 +1795,7 @@
    ],
    "kept": {
     "IconTableCellMenuDots20": "Kept: table dots are r 1.0625, measured from your table reference (icon-table-dots)",
-    "IconTableGripDots20": "Kept: table dots are r 1.0625, measured from your table reference (icon-table-dots)"
+    "IconTableGripDots20": "Kept: the grip dots are r 0.875, measured from Notion's live table grip (icon-table-dots)"
    }
   },
   {

@@ -659,15 +659,15 @@ export const IconDotsHorizontal20 = `
 </svg>
 `;
 
-// Table grip dots: the reference handle's 2 x 3 grid, 4 apart across and 5 along, smaller than IconMenu20
+// Table grip dots: the reference handle's 2 x 3 grid, 4 apart across and 5 along; r 0.875 is Notion's live grip
 export const IconTableGripDots20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <circle cx="8" cy="5" r="1.0625" fill="currentColor"/>
-  <circle cx="12" cy="5" r="1.0625" fill="currentColor"/>
-  <circle cx="8" cy="10" r="1.0625" fill="currentColor"/>
-  <circle cx="12" cy="10" r="1.0625" fill="currentColor"/>
-  <circle cx="8" cy="15" r="1.0625" fill="currentColor"/>
-  <circle cx="12" cy="15" r="1.0625" fill="currentColor"/>
+  <circle cx="8" cy="5" r="0.875" fill="currentColor"/>
+  <circle cx="12" cy="5" r="0.875" fill="currentColor"/>
+  <circle cx="8" cy="10" r="0.875" fill="currentColor"/>
+  <circle cx="12" cy="10" r="0.875" fill="currentColor"/>
+  <circle cx="8" cy="15" r="0.875" fill="currentColor"/>
+  <circle cx="12" cy="15" r="0.875" fill="currentColor"/>
 </svg>
 `;
 

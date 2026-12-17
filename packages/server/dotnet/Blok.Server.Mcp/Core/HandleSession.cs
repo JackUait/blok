@@ -44,6 +44,9 @@ internal sealed class StoredSession : IHandleSession
   private string? version;
   private bool stale;
 
+  /// <summary>Whether document, history, version or stale changed since Restore.</summary>
+  internal bool Dirty { get; private set; }
+
   private StoredSession(McpBundle bundle, IDocumentSource source, string documentId, bool write, JsonObject flags, JsonObject actor, string contractRevision, LoadedDocument first)
       : this(bundle, source, documentId, write, flags, actor, contractRevision, first.Raw, first.Version, !first.Missing)
   {
@@ -239,8 +242,10 @@ internal sealed class StoredSession : IHandleSession
       }
       OrphanedPages.Filter(outcome, document);
     }
-    var nextDocument = ran["document"]!.DeepClone();
-    var nextHistory = ran["history"] is JsonNode carried ? carried.DeepClone() : history;
+    var nextDocument = ran.Remove("document", out var docNode) && docNode is not null
+        ? docNode
+        : throw new InvalidOperationException("agentExecute did not return document.");
+    var nextHistory = ran.Remove("history", out var carried) && carried is not null ? carried : history;
 
     if (McpJson.Bool(ran["save"]) != true)
     {
@@ -251,6 +256,7 @@ internal sealed class StoredSession : IHandleSession
 
       document = nextDocument;
       history = nextHistory;
+      Dirty = true;
 
       return new McpExecuteOutcome(unsaved, null);
     }
@@ -258,6 +264,11 @@ internal sealed class StoredSession : IHandleSession
     // and a failed answer saved nothing a retry would repeat.
     JsonObject answer;
     string? saved;
+    var text = McpJson.String(ran["documentText"]) ?? throw new InvalidOperationException("agentExecute did not return documentText.");
+
+    // Drop the large agentExecute response envelope before awaiting host I/O.
+    ran.Remove("result");
+    ran = null!;
 
     try
     {
@@ -272,7 +283,6 @@ internal sealed class StoredSession : IHandleSession
           ["savedVersion"] = null,
         },
       }, cancellationToken);
-      var text = McpJson.String(ran["documentText"]) ?? throw new InvalidOperationException("agentExecute did not return documentText.");
 
       saved = await source.SaveAsync(documentId, text, version, cancellationToken);
     }
@@ -280,6 +290,7 @@ internal sealed class StoredSession : IHandleSession
     {
       // Drop the refused work. A failed reload retries on the next call.
       stale = true;
+      Dirty = true;
       try
       {
         await ReloadAsync(cancellationToken);
@@ -300,6 +311,7 @@ internal sealed class StoredSession : IHandleSession
       // The save may have stored the parent before it failed: only pages the stored parent does not
       // name are orphans. With no parent to read, none are reported, so the host never deletes a used page.
       stale = true;
+      Dirty = true;
       var linked = await TryReloadAsync(cancellationToken) ? OrphanedPages.Linked(document) : null;
       var unused = linked is null ? [] : created.Where(pageId => !linked.Contains(McpJson.String(pageId) ?? string.Empty)).Select(pageId => pageId!.DeepClone()).ToList();
 
@@ -311,11 +323,13 @@ internal sealed class StoredSession : IHandleSession
     {
       // The save may have landed before it failed, so the next call reloads.
       stale = true;
+      Dirty = true;
       throw;
     }
     version = saved;
     document = nextDocument;
     history = nextHistory;
+    Dirty = true;
     if (answer["structuredContent"]?["delivery"] is JsonObject delivery)
     {
       delivery["savedVersion"] = saved;
@@ -388,5 +402,6 @@ internal sealed class StoredSession : IHandleSession
     version = loaded.Version;
     history = new JsonObject();
     stale = false;
+    Dirty = true;
   }
 }

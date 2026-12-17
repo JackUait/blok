@@ -40,4 +40,6 @@ export interface HandleSession {
   close(reason: 'closed' | 'expired'): Promise<CloseSummary>;
   /** A stored session whose owner is known: the handle as a shared handle store keeps it. */
   snapshot?(): BlokMcpHandleRecord;
+  /** Whether the stored session's document, history, version or stale state changed since restore. */
+  isDirty?(): boolean;
 }

@@ -143,8 +143,12 @@ internal static partial class McpJson
         return list;
       case JsonValueKind.Null:
         return null;
-      case JsonValueKind.String when !TryString(element, out _):
-        return JsonValue.Create(Unescape(element.GetRawText()));
+      case JsonValueKind.True:
+        return JsonValue.Create(true);
+      case JsonValueKind.False:
+        return JsonValue.Create(false);
+      case JsonValueKind.String:
+        return JsonValue.Create(TryString(element, out var text) ? text : Unescape(element.GetRawText()));
       default:
         // A clone outlives the document and keeps the number's text.
         return JsonValue.Create(element.Clone());
@@ -243,7 +247,7 @@ internal static partial class McpJson
     return text.ToString();
   }
 
-  private static void WriteTo(System.Text.StringBuilder text, JsonNode? node)
+  internal static void WriteTo(System.Text.StringBuilder text, JsonNode? node)
   {
     switch (node)
     {
@@ -301,7 +305,7 @@ internal static partial class McpJson
   }
 
   // JSON.stringify's escapes: " and \, the short forms, other controls as lower-case \u00xx.
-  private static void Quote(System.Text.StringBuilder text, string value)
+  internal static void Quote(System.Text.StringBuilder text, string value)
   {
     text.Append('"');
     for (var at = 0; at < value.Length; at++)

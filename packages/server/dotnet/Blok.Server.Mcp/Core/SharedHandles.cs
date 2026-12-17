@@ -187,7 +187,6 @@ internal sealed partial class SharedHandles : IHandleTable
         throw McpHostError.Surface("VERSION_SKEW", "This handle was opened on a server with another tool contract. Call blok_open again.");
       }
       var session = await restore(record);
-      var before = ((StoredSession)session).Snapshot().ToJson();
 
       try
       {
@@ -195,7 +194,7 @@ internal sealed partial class SharedHandles : IHandleTable
       }
       finally
       {
-        await KeepAsync(lease, (StoredSession)session, before);
+        await KeepAsync(lease, (StoredSession)session);
       }
     });
   }
@@ -476,14 +475,14 @@ internal sealed partial class SharedHandles : IHandleTable
     }
   }
 
-  private async Task KeepAsync(IBlokMcpHandleLease lease, StoredSession session, string before)
+  private async Task KeepAsync(IBlokMcpHandleLease lease, StoredSession session)
   {
-    var after = session.Snapshot();
-
-    if (after.ToJson() == before)
+    if (!session.Dirty)
     {
       return;
     }
+    var after = session.Snapshot();
+
     try
     {
       await lease.SaveAsync(after, CancellationToken.None);

@@ -159,6 +159,14 @@ impl RawObject {
             .map(|(_, v)| v.as_ref())
     }
 
+    pub fn take(&mut self, key: &str) -> Option<Box<RawValue>> {
+        // The last copy wins, as in JSON.parse.
+        let pos = self.0.iter().rposition(|(k, _)| k == key)?;
+        let (_, val) = self.0.remove(pos);
+        self.0.retain(|(k, _)| k != key);
+        Some(val)
+    }
+
     pub fn has(&self, key: &str) -> bool {
         self.get(key).is_some()
     }

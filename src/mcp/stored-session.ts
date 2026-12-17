@@ -71,6 +71,7 @@ export const restoreStoredSession = (input: StoredSessionInput, record: BlokMcpH
 
 const storedSession = (input: StoredSessionInput, initial: StoredState, exists: boolean): HandleSession => {
   const state: StoredState = { ...initial };
+  let dirty = false;
   const readOnlyByName = new Map(input.contract.commands.map((entry) => [entry.name, entry.readOnly]));
   const writes = (batch: AgentBatch): boolean => isWriteBatch(batch, readOnlyByName);
 
@@ -80,6 +81,7 @@ const storedSession = (input: StoredSessionInput, initial: StoredState, exists: 
     state.agent = loaded.agent;
     state.version = loaded.version;
     state.stale = false;
+    dirty = true;
   };
 
   // A save can store the parent before it breaks, so the reload shows which pages it names. Unread: report none.
@@ -128,6 +130,10 @@ const storedSession = (input: StoredSessionInput, initial: StoredState, exists: 
 
       // An unchanged write (page.rename edits another document) has nothing to save.
       if (!result.ok || !writing || result.revision === before) {
+        if (result.revision !== before) {
+          dirty = true;
+        }
+
         return { ...result, delivery: NO_DELIVERY };
       }
       // A file this deep is one no port could open again. Memory drops the work, as after a refused save.
@@ -135,6 +141,7 @@ const storedSession = (input: StoredSessionInput, initial: StoredState, exists: 
 
       if (tooDeep !== null) {
         state.stale = true;
+        dirty = true;
         await reload().catch(() => undefined);
 
         return failedResult(tooDeep.agentError, result.warnings);
@@ -143,11 +150,13 @@ const storedSession = (input: StoredSessionInput, initial: StoredState, exists: 
         const saved = await input.source.save(input.documentId, state.agent.output(), { ifVersion: state.version });
 
         state.version = saved.version;
+        dirty = true;
 
         return { ...result, delivery: { durable: true, pending: false, serverSequence: null, savedVersion: saved.version } };
       } catch (thrown) {
         // Memory must match the source: drop the refused work. A failed reload retries on the next call.
         state.stale = true;
+        dirty = true;
         const reloaded = await reload().then(() => true, () => false);
 
         if (!isMcpSurfaceError(thrown)) {
@@ -158,7 +167,7 @@ const storedSession = (input: StoredSessionInput, initial: StoredState, exists: 
       }
     },
     close: async () => ({ unsavedBatches: 0, hostRecordLags: false }),
-    ...(owner !== undefined && { snapshot: () => snapshotOf(input, owner, state) }),
+    ...(owner !== undefined && { snapshot: () => snapshotOf(input, owner, state), isDirty: () => dirty }),
   };
 };
 

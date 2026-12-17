@@ -196,6 +196,7 @@ func (st *storedSession) execute(ctx context.Context, call *callContext, batch j
 	if err := st.server.agentExecute(ctx, input, &out, func(run func()) { run() }); err != nil {
 		return st.server.reportStopped(ctx, createdOf(made), st.document, nil, err)
 	}
+	input = nil
 	if out.Ask != nil {
 		return &executed{ask: out.Ask}, nil
 	}
@@ -217,7 +218,11 @@ func (st *storedSession) execute(ctx context.Context, call *callContext, batch j
 		st.stale = true
 		return st.server.reportStopped(ctx, createdOf(made), st.reloaded(ctx), out.Result, err)
 	}
-	saved, err := st.source.save(ctx, st.documentID, []byte(*out.DocumentText), st.version)
+	docBytes := []byte(*out.DocumentText)
+	out.DocumentText = nil
+	st.document = nil
+	st.history = nil
+	saved, err := st.source.save(ctx, st.documentID, docBytes, st.version)
 	if err != nil {
 		failure, ok := asSurface(err)
 		// The work was refused, so memory must match the source again. A

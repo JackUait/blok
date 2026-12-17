@@ -2476,7 +2476,7 @@ impl Mcp {
         // host makes it, and the batch runs again with one more answer.
         let mut answers = Vec::new();
         let mut reads = Vec::new();
-        let out = loop {
+        let mut out = loop {
             let mut call = input.clone();
             if let Some(uploads) = &self.uploads {
                 call = call.val("uploads", &uploads.input(&answers));
@@ -2497,6 +2497,7 @@ impl Mcp {
                 _ => break out,
             }
         };
+        drop(input);
         if let Some(ask) = out.value("ask") {
             return Ok(Outcome::Ask(Ask {
                 key: str_of(&ask, "key").unwrap_or_default().to_owned(),
@@ -2523,20 +2524,22 @@ impl Mcp {
         }
         // Memory takes a batch to save only once the source has it, so a
         // failed save leaves no edit and no undo step behind.
-        let keep = |stored: &mut Stored| {
-            if let Some(document) = out.text("document") {
-                stored.document = document.to_owned();
+        let next_document = out.take("document");
+        let next_history = out.take("history");
+        let keep = |stored: &mut Stored, next_doc: Option<Box<RawValue>>, next_hist: Option<Box<RawValue>>| {
+            if let Some(document) = next_doc {
+                stored.document = document.get().to_owned();
             }
-            if let Some(history) = out.text("history") {
-                stored.history = history.to_owned();
+            if let Some(history) = next_hist {
+                stored.history = history.get().to_owned();
             }
         };
         let mut answer = Obj::new().raw("result", &result);
         let mut refused = false;
         if out.value("save") == Some(Value::Bool(true)) {
             let Some(text) = out
-                .value("documentText")
-                .and_then(|v| v.as_str().map(str::to_owned))
+                .take("documentText")
+                .and_then(|raw| serde_json::from_str::<String>(raw.get()).ok())
             else {
                 stored.stale = true;
                 let fault = Fault::Internal("agentExecute gave no documentText".to_owned());
@@ -2544,6 +2547,7 @@ impl Mcp {
                     .orphaned(&work.created, Some(&stored.document), fault)
                     .await);
             };
+            drop(out);
             // As Node: the answer is built before the save, so nothing that can
             // fail follows it, and a failed answer saved nothing a retry repeats.
             let stand_in = saved_version_stand_in();
@@ -2568,6 +2572,11 @@ impl Mcp {
                         .await);
                 }
             };
+            // Drop old document and history before awaiting host I/O; both success and failure replace them.
+            stored.document.clear();
+            stored.document.shrink_to_fit();
+            stored.history.clear();
+            stored.history.shrink_to_fit();
             match source
                 .save(
                     document_id,
@@ -2578,7 +2587,7 @@ impl Mcp {
                 .await
             {
                 Ok(version) => {
-                    keep(stored);
+                    keep(stored, next_document, next_history);
                     let saved =
                         serde_json::to_string(&version).unwrap_or_else(|_| "null".to_owned());
                     stored.version = version;
@@ -2604,7 +2613,7 @@ impl Mcp {
                 }
             }
         } else {
-            keep(stored);
+            keep(stored, next_document, next_history);
         }
         if let Some(delivery) = unconfirmed_delivery(work.unconfirmed, &result, None) {
             answer = answer.val("delivery", &delivery);

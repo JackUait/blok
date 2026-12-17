@@ -142,12 +142,10 @@ export class SharedHandles implements HandleTable {
         console.error('blok-mcp: a handle from the handle store could not be rebuilt', thrown);
         throw unknownHandle();
       });
-      const before = JSON.stringify(session.snapshot?.());
-
       try {
         return await fn(session, record.documentId);
       } finally {
-        await this.keep(lease, session, before);
+        await this.keep(lease, session);
       }
     });
   }
@@ -258,10 +256,13 @@ export class SharedHandles implements HandleTable {
     return run;
   }
 
-  private async keep(lease: BlokMcpHandleLease, session: HandleSession, before: string): Promise<void> {
+  private async keep(lease: BlokMcpHandleLease, session: HandleSession): Promise<void> {
+    if (session.isDirty?.() === false) {
+      return;
+    }
     const after = session.snapshot?.();
 
-    if (after === undefined || JSON.stringify(after) === before) {
+    if (after === undefined) {
       return;
     }
     try {

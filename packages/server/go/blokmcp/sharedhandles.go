@@ -1,8 +1,8 @@
 package blokmcp
 
 import (
+	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"sync"
 	"time"
@@ -207,12 +207,14 @@ func (h *sharedHandles) use(ctx context.Context, handle, principal string, fn fu
 			return surfaceError("VERSION_SKEW", "This handle was opened on a server with another tool contract. Call blok_open again.")
 		}
 		sess := h.server.restoreStored(record)
-		before, _ := json.Marshal(sess.snapshot())
 		err := fn(sess, record.DocumentID)
-		after := sess.snapshot()
-		if written, _ := json.Marshal(after); string(written) == string(before) {
+		if bytes.Equal(sess.document, record.Document) &&
+			bytes.Equal(sess.history, record.History) &&
+			equalStringPtr(sess.version, record.Version) &&
+			sess.stale == record.Stale {
 			return err
 		}
+		after := sess.snapshot()
 		if saveErr := lease.Save(ctx, after); saveErr != nil {
 			// The source already has the work; a record left behind would
 			// save with an old version.
@@ -223,6 +225,13 @@ func (h *sharedHandles) use(ctx context.Context, handle, principal string, fn fu
 		}
 		return err
 	})
+}
+
+func equalStringPtr(a, b *string) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return *a == *b
 }
 
 // close checks access by the record's document, then removes the handle

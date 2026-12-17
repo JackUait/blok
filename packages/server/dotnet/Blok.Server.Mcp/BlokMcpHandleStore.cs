@@ -173,21 +173,58 @@ public sealed class BlokMcpHandleRecord
   /// <returns>The JSON text.</returns>
   public string ToJson()
   {
-    return McpJson.Write(new JsonObject
+    var text = new System.Text.StringBuilder(1024);
+
+    text.Append("{\"v\":");
+    text.Append(V.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    text.Append(",\"contractRevision\":");
+    McpJson.Quote(text, ContractRevision);
+    text.Append(",\"principal\":");
+    McpJson.Quote(text, Principal);
+    text.Append(",\"clientName\":");
+    McpJson.Quote(text, ClientName);
+    text.Append(",\"scopes\":");
+    if (Scopes is null)
     {
-      ["v"] = V,
-      ["contractRevision"] = ContractRevision,
-      ["principal"] = Principal,
-      ["clientName"] = ClientName,
-      ["scopes"] = Scopes is null ? null : new JsonArray([.. Scopes.Select(scope => (JsonNode)scope)]),
-      ["actor"] = Actor.DeepClone(),
-      ["documentId"] = DocumentId,
-      ["write"] = Write,
-      ["version"] = Version,
-      ["stale"] = Stale,
-      ["document"] = Document.DeepClone(),
-      ["history"] = History.DeepClone(),
-    });
+      text.Append("null");
+    }
+    else
+    {
+      text.Append('[');
+      for (var at = 0; at < Scopes.Count; at++)
+      {
+        if (at > 0)
+        {
+          text.Append(',');
+        }
+        McpJson.Quote(text, Scopes[at]);
+      }
+      text.Append(']');
+    }
+    text.Append(",\"actor\":");
+    McpJson.WriteTo(text, Actor);
+    text.Append(",\"documentId\":");
+    McpJson.Quote(text, DocumentId);
+    text.Append(",\"write\":");
+    text.Append(Write ? "true" : "false");
+    text.Append(",\"version\":");
+    if (Version is null)
+    {
+      text.Append("null");
+    }
+    else
+    {
+      McpJson.Quote(text, Version);
+    }
+    text.Append(",\"stale\":");
+    text.Append(Stale ? "true" : "false");
+    text.Append(",\"document\":");
+    McpJson.WriteTo(text, Document);
+    text.Append(",\"history\":");
+    McpJson.WriteTo(text, History);
+    text.Append('}');
+
+    return text.ToString();
   }
 
   /// <summary>Reads a record <see cref="ToJson"/> wrote.</summary>
@@ -202,6 +239,10 @@ public sealed class BlokMcpHandleRecord
       throw new JsonException("A handle record is a JSON object.");
     }
 
+    var actor = DetachObject(fields, "actor", "A handle record needs an actor object.");
+    var document = DetachObject(fields, "document", "A handle record needs a document object.");
+    var history = DetachObject(fields, "history", "A handle record needs a history object.");
+
     return new BlokMcpHandleRecord
     {
       V = (int)(McpJson.Number(fields["v"]) ?? 0),
@@ -209,14 +250,24 @@ public sealed class BlokMcpHandleRecord
       Principal = Text(fields, "principal"),
       ClientName = Text(fields, "clientName"),
       Scopes = fields["scopes"] is JsonArray scopes ? [.. scopes.Select(scope => McpJson.String(scope) ?? throw new JsonException("A scope is a string."))] : null,
-      Actor = fields["actor"] as JsonObject is { } actor ? (JsonObject)actor.DeepClone() : throw new JsonException("A handle record needs an actor object."),
+      Actor = actor,
       DocumentId = Text(fields, "documentId"),
       Write = McpJson.Bool(fields["write"]) == true,
       Version = McpJson.String(fields["version"]),
       Stale = McpJson.Bool(fields["stale"]) == true,
-      Document = fields["document"] as JsonObject is { } document ? (JsonObject)document.DeepClone() : throw new JsonException("A handle record needs a document object."),
-      History = fields["history"] as JsonObject is { } history ? (JsonObject)history.DeepClone() : throw new JsonException("A handle record needs a history object."),
+      Document = document,
+      History = history,
     };
+  }
+
+  private static JsonObject DetachObject(JsonObject fields, string name, string errorMessage)
+  {
+    if (!fields.Remove(name, out var node) || node is not JsonObject obj)
+    {
+      throw new JsonException(errorMessage);
+    }
+
+    return obj;
   }
 
   private static string Text(JsonObject fields, string name)

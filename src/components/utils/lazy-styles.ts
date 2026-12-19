@@ -209,12 +209,19 @@ export const whenIdle = (task: () => void): void => {
   if (typeof window === 'undefined') {
     return;
   }
+  const run = (): void => {
+    if (typeof window === 'undefined') {
+      return;
+    }
+    task();
+  };
+
   if (typeof window.requestIdleCallback === 'function') {
-    window.requestIdleCallback(task);
+    window.requestIdleCallback(run);
 
     return;
   }
-  setTimeout(task, 1);
+  setTimeout(run, 1);
 };
 
 /** Resolves when `promise` does, or after `ms`, whichever comes first. */

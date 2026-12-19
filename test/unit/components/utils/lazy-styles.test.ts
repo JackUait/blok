@@ -183,6 +183,22 @@ describe('lazy stylesheets', () => {
     }
   });
 
+  it('skips queued idle work when window is torn down before it fires', async () => {
+    const { whenIdle } = await lazyStyles();
+    const idle: Array<() => void> = [];
+    const task = vi.fn();
+
+    vi.stubGlobal('requestIdleCallback', (callback: () => void) => idle.push(callback));
+    try {
+      whenIdle(task);
+      vi.stubGlobal('window', undefined);
+      idle.forEach((callback) => callback());
+      expect(task).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('falls back to a timer for idle work', async () => {
     const { whenIdle } = await lazyStyles();
     const task = vi.fn();

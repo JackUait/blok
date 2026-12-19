@@ -290,7 +290,7 @@ describe('CI critical-path law', () => {
         name: 'TypeScript',
         if: "success() || steps.eslint.conclusion == 'failure'",
         run: 'node_modules/.bin/tsc --noEmit --incremental --tsBuildInfoFile node_modules/.cache/blok-lint.tsbuildinfo',
-        env: { NODE_OPTIONS: '--max-old-space-size=8192' },
+        env: { NODE_OPTIONS: '--max-old-space-size=12288' },
       },
       {
         name: 'Save lint cache',

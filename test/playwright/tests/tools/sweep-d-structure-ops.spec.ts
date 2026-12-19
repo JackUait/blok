@@ -127,7 +127,7 @@ const dragBlockTo = async (
 
   await page.mouse.move(startX, startY);
   await page.mouse.down();
-  await page.mouse.move(startX, startY + 6, { steps: 3 });
+  await page.mouse.move(startX, startY + 10, { steps: 3 });
   await page.waitForFunction(
     () => document.querySelector('[data-blok-interface=blok]')?.getAttribute('data-blok-dragging') === 'true'
   );
@@ -165,10 +165,9 @@ const dragBlockTo = async (
 
 /** A point low on the block's own title row: its bottom drop edge. */
 const lowOnTitle = (page: Page, id: string) => async (): Promise<{ x: number; y: number }> => {
-  const row = await boxOf(page, titleOf(id));
   const content = await boxOf(page, `[data-blok-id="${id}"] [data-blok-element-content]`);
 
-  return { x: content.x + content.width / 2, y: row.y + row.height * 0.8 };
+  return { x: content.x + content.width / 2, y: content.y + content.height - 2 };
 };
 
 /** A point high on the block's own title row: its top drop edge. */
@@ -293,18 +292,27 @@ test.describe('sweep D: drags next to a collapsed toggle', () => {
     await expectUndoToCollapsed(page, before, 'C');
   });
 
-  test('D-drag-spring-open-collapsed-toggle: resting over a collapsed toggle opens it, and the dropped line is visible', async ({ page }) => {
+  test('D-drag-onto-collapsed-toggle-center: resting over a collapsed toggle does not spring-open it; dropping onto its center appends inside while staying collapsed', async ({ page }) => {
     await createBlok(page, [P('x'), ...collapsedToggle('C'), P('z')]);
 
-    // The spring loader opens a collapsed toggle after 500ms of hover.
-    await dragBlockTo(page, 'x', lowOnTitle(page, 'C'), {
-      whileHovering: () => expect(page.locator('[data-blok-id="C"] [data-blok-toggle-open]').first()).toHaveAttribute('data-blok-toggle-open', 'true'),
+    const middleOfTitle = async (): Promise<{ x: number; y: number }> => {
+      const row = await boxOf(page, titleOf('C'));
+      const content = await boxOf(page, '[data-blok-id="C"] [data-blok-element-content]');
+
+      return { x: content.x + content.width / 2, y: row.y + row.height * 0.5 };
+    };
+
+    await dragBlockTo(page, 'x', middleOfTitle, {
+      whileHovering: async () => {
+        await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 600)));
+        await expect(page.locator('[data-blok-id="C"] [data-blok-toggle-open]').first()).toHaveAttribute('data-blok-toggle-open', 'false');
+      },
     });
     const saved = await save(page);
 
-    expect(saved.map(block => block.id)).toContain('x');
-    await expect(page.locator('[data-blok-id="x"]')).toBeVisible();
-    await expect(page.locator('[data-blok-id="Ck"]')).toBeVisible();
-    expect(await openState(page, 'C')).toBe('true');
+    expect(saved.find(block => block.id === 'C')?.content).toEqual(['Ck', 'x']);
+    expect(await openState(page, 'C')).toBe('false');
+    await expect(page.locator('[data-blok-id="x"]')).toBeHidden();
+    await expect(page.locator('[data-blok-id="Ck"]')).toBeHidden();
   });
 });

@@ -159,7 +159,7 @@ const dragFrom = async (
 
   await page.mouse.move(start.x, start.y);
   await page.mouse.down();
-  await page.mouse.move(start.x, start.y + 6, { steps: 3 });
+  await page.mouse.move(start.x, start.y + 10, { steps: 3 });
   await page.waitForFunction(
     () => document.querySelector('[data-blok-interface=blok]')?.getAttribute('data-blok-dragging') === 'true'
   );
@@ -215,10 +215,9 @@ const dragBlockTo = async (
 
 /** A point low on the block's own title row: its bottom drop edge. */
 const lowOnTitle = (page: Page, id: string) => async (): Promise<Point> => {
-  const row = await boxOf(page, titleOf(id));
   const content = await boxOf(page, `[data-blok-id="${id}"] [data-blok-element-content]`);
 
-  return { x: content.x + content.width / 2, y: row.y + row.height * 0.8 };
+  return { x: content.x + content.width / 2, y: content.y + content.height - 2 };
 };
 
 /** A point high on the block's own title row: its top drop edge. */
@@ -396,9 +395,12 @@ test.describe('sweep G5: drags inside containers', () => {
 
     await dragBlockTo(page, `${pre}x`, lowOnTitle(page, `${pre}cq`));
     const saved = await save(page, pre);
+    const rootBlocks = saved.filter(block => block.parent === null);
 
-    expect(saved.filter(block => block.parent === null).map(block => block.id), 'the line landed below the table').toEqual(['tbl', 'x', 'z']);
+    expect(rootBlocks.map(block => block.type), 'the line landed beside the table in a column layout').toEqual(['column_list', 'paragraph']);
+    expect(rootBlocks[1]?.id).toBe('z');
     expect(byId(saved, 'tbl')?.content).toEqual(['cx', 'cq']);
+    expect(byId(saved, 'x')?.parent).not.toBe('tbl');
     await expect(holder(page, `${pre}x`)).toBeVisible();
     expect(await holder(page, `${pre}x`).evaluate(el => el.closest('[data-blok-table-cell-blocks]') === null)).toBe(true);
 

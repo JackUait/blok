@@ -776,15 +776,21 @@ test.describe('yjs undo/redo', () => {
         await waitForDelay(page, YJS_CAPTURE_TIMEOUT);
 
         await expect(page.locator(targetSelector)).toHaveCount(1);
-        await expect(
-          page
+        const preservedText = target.type === 'math'
+          ? await page.evaluate(async () => {
+            const output = await window.blokInstance?.save();
+
+            return (output?.blocks[0]?.data as { latex?: string } | undefined)?.latex ?? '';
+          })
+          : await page
             .locator(targetSelector)
             // Code uses contenteditable="plaintext-only"; paragraph/header/list/etc. use "true".
             // This selector is portable across both. `.first()` grabs the text holder (callout
             // nests its child paragraph's editable, so the first match is the seeded child).
-             
             .locator('[contenteditable]:not([contenteditable="false"])').first()
-        ).toContainText(sourceText);
+            .innerText();
+
+        expect(preservedText).toContain(sourceText);
       });
 
       test(`undo after paragraph → ${target.label} restores original paragraph in a single step`, async ({ page }) => {
@@ -864,12 +870,18 @@ test.describe('yjs undo/redo', () => {
 
         await waitForDelay(page, YJS_CAPTURE_TIMEOUT);
         await expect(page.locator(targetSelector)).toHaveCount(1);
-        await expect(
-          page
+        const preservedText = target.type === 'math'
+          ? await page.evaluate(async () => {
+            const output = await window.blokInstance?.save();
+
+            return (output?.blocks[0]?.data as { latex?: string } | undefined)?.latex ?? '';
+          })
+          : await page
             .locator(targetSelector)
-             
             .locator('[contenteditable]:not([contenteditable="false"])').first()
-        ).toContainText(sourceText);
+            .innerText();
+
+        expect(preservedText).toContain(sourceText);
 
         await page.keyboard.press(UNDO_SHORTCUT);
         await waitForDelay(page, 200);

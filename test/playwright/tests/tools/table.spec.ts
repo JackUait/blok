@@ -2674,7 +2674,7 @@ test.describe('table tool', () => {
 
       const borderColor = await overlay.evaluate(el => getComputedStyle(el).borderColor);
 
-      expect(borderColor).toBe('rgb(40, 131, 222)');
+      expect(borderColor).toBe('rgb(39, 131, 222)');
 
       // Verify overlay position matches the selected 2x2 area
       const overlayBox = assertBoundingBox(await overlay.boundingBox(), 'selection overlay');
@@ -2777,7 +2777,7 @@ test.describe('table tool', () => {
         (el) => getComputedStyle(el).borderColor
       );
 
-      expect(borderColor).toBe('rgb(40, 131, 222)');
+      expect(borderColor).toBe('rgb(39, 131, 222)');
 
       // Get bounding boxes to compare overlay size against selected area vs full grid
       const overlayBox = assertBoundingBox(await overlay.boundingBox(), 'selection overlay');

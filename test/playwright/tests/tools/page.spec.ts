@@ -106,7 +106,7 @@ const enterPageFromNavigation = async (page: Page): Promise<void> => {
   await page.keyboard.press('ArrowDown');
   await expect(page.getByTestId('block-wrapper').filter({ has: page.getByTestId('page-link') }))
     .toHaveAttribute('data-blok-navigation-focused', 'true');
-  await page.keyboard.press('Enter');
+  await page.keyboard.press('ControlOrMeta+Enter');
 };
 
 test.describe('Page block', () => {

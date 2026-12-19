@@ -89,14 +89,22 @@ const finishDrag = async (page: Page): Promise<void> => {
     () => document.querySelector('[data-blok-testid="drag-preview"]') === null,
     { timeout: 2000 }
   );
+  await page.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
 };
 
-/** Drag the block showing `sourceText` onto a physical edge of the block showing `targetText`. */
+/**
+ * Drag the block showing `sourceText` onto a physical side of the block showing `targetText`.
+ * Outside side zones lie past the block box (content + 6px): >27px past the inline-start
+ * edge (where the drag handle sits) or past the inline-end edge. Pass `inside: true` to
+ * drop inside the target's content box (e.g. inner column edge, which stacks into it).
+ */
 const dropOnEdge = async (
   page: Page,
   sourceText: string,
   targetText: string,
-  side: 'left' | 'right'
+  side: 'left' | 'right',
+  dir: Direction,
+  inside = false
 ): Promise<void> => {
   const from = await handleOf(page, sourceText);
   const box = await page.getByTestId('block-wrapper').filter({ hasText: targetText }).last()
@@ -106,23 +114,33 @@ const dropOnEdge = async (
     throw new Error('missing target box');
   }
 
-  const x = side === 'right' ? box.x + box.width - 4 : box.x + 4;
+  let x: number;
+
+  if (inside) {
+    x = side === 'right' ? box.x + box.width - 4 : box.x + 4;
+  } else {
+    const isStart = side === physical('start', dir);
+    const outset = isStart ? 45 : 20;
+
+    x = side === 'right' ? box.x + box.width + outset : box.x - outset;
+  }
 
   await startDrag(page, from, x, box.y + box.height / 2);
   await finishDrag(page);
 };
 
 /** Drag the block showing `sourceText` into the editor margin beside the column row. */
-const dropInMargin = async (page: Page, sourceText: string, side: 'left' | 'right'): Promise<void> => {
+const dropInMargin = async (page: Page, sourceText: string, side: 'left' | 'right', dir: Direction): Promise<void> => {
   const from = await handleOf(page, sourceText);
-  const holderBox = await page.locator('[data-blok-element]:has([data-blok-columns])').first().boundingBox();
   const rowBox = await page.getByTestId('column-list').boundingBox();
 
-  if (!holderBox || !rowBox) {
+  if (!rowBox) {
     throw new Error('missing row box');
   }
 
-  const x = side === 'left' ? holderBox.x + 6 : holderBox.x + holderBox.width - 6;
+  const isStart = side === physical('start', dir);
+  const outset = isStart ? 50 : 25;
+  const x = side === 'left' ? rowBox.x - outset : rowBox.x + rowBox.width + outset;
 
   await startDrag(page, from, x, rowBox.y + rowBox.height / 2);
   await finishDrag(page);
@@ -187,7 +205,7 @@ for (const dir of ['ltr', 'rtl'] as const) {
           ],
         });
 
-        await dropOnEdge(page, 'Dragged', 'Target', physical(side, dir));
+        await dropOnEdge(page, 'Dragged', 'Target', physical(side, dir), dir);
 
         const expected = side === 'start' ? ['Dragged', 'Target'] : ['Target', 'Dragged'];
 
@@ -199,7 +217,7 @@ for (const dir of ['ltr', 'rtl'] as const) {
     test('the outer inline-start edge of the first column prepends a column', async ({ page }) => {
       await createBlok(page, dir, twoColumns());
 
-      await dropOnEdge(page, 'Newcomer', 'Col A', physical('start', dir));
+      await dropOnEdge(page, 'Newcomer', 'Col A', physical('start', dir), dir);
 
       const expected = ['Newcomer', 'Col A', 'Col B'];
 
@@ -210,7 +228,7 @@ for (const dir of ['ltr', 'rtl'] as const) {
     test('the outer inline-end edge of the last column appends a column', async ({ page }) => {
       await createBlok(page, dir, twoColumns());
 
-      await dropOnEdge(page, 'Newcomer', 'Col B', physical('end', dir));
+      await dropOnEdge(page, 'Newcomer', 'Col B', physical('end', dir), dir);
 
       const expected = ['Col A', 'Col B', 'Newcomer'];
 
@@ -221,7 +239,7 @@ for (const dir of ['ltr', 'rtl'] as const) {
     test('the inner edge of the first column stacks into it', async ({ page }) => {
       await createBlok(page, dir, twoColumns());
 
-      await dropOnEdge(page, 'Newcomer', 'Col A', physical('end', dir));
+      await dropOnEdge(page, 'Newcomer', 'Col A', physical('end', dir), dir, true);
 
       const saved = await saveBlok(page);
 
@@ -232,7 +250,7 @@ for (const dir of ['ltr', 'rtl'] as const) {
     test('the inner edge of the last column stacks into it', async ({ page }) => {
       await createBlok(page, dir, twoColumns());
 
-      await dropOnEdge(page, 'Newcomer', 'Col B', physical('start', dir));
+      await dropOnEdge(page, 'Newcomer', 'Col B', physical('start', dir), dir, true);
 
       const saved = await saveBlok(page);
 
@@ -244,7 +262,7 @@ for (const dir of ['ltr', 'rtl'] as const) {
       test(`the inline-${side} editor margin beside a row adds a column at the ${side}`, async ({ page }) => {
         await createBlok(page, dir, twoColumns());
 
-        await dropInMargin(page, 'Newcomer', physical(side, dir));
+        await dropInMargin(page, 'Newcomer', physical(side, dir), dir);
 
         const expected = side === 'start'
           ? ['Newcomer', 'Col A', 'Col B']
@@ -265,20 +283,28 @@ for (const dir of ['ltr', 'rtl'] as const) {
         throw new Error('missing gutter box');
       }
 
-      const gutterCenter = gutter.x + gutter.width / 2;
+      // Notion's between-column strip lies past the first column and before the next column's 27px line band.
+      const stripX = dir === 'ltr' ? gutter.x + 8 : gutter.x + gutter.width - 8;
 
-      await startDrag(page, from, gutterCenter, gutter.y + gutter.height / 2);
+      await startDrag(page, from, stripX, gutter.y + gutter.height / 2);
 
-      const barCenter = await page.evaluate(() => {
+      const bar = await page.evaluate(() => {
         const el = document.querySelector('[data-drop-indicator]');
+        const content = el?.querySelector('[data-blok-element-content]');
 
-        if (!(el instanceof HTMLElement)) {
+        if (!(el instanceof HTMLElement) || !(content instanceof HTMLElement)) {
           return null;
         }
 
         const before = getComputedStyle(el, '::before');
+        const holderRect = el.getBoundingClientRect();
+        const contentRect = content.getBoundingClientRect();
 
-        return el.getBoundingClientRect().left + parseFloat(before.left) + parseFloat(before.width) / 2;
+        return {
+          center: holderRect.left + parseFloat(before.left) + parseFloat(before.width) / 2,
+          contentLeft: contentRect.left,
+          contentRight: contentRect.right,
+        };
       });
 
       await finishDrag(page);
@@ -287,8 +313,11 @@ for (const dir of ['ltr', 'rtl'] as const) {
 
       expect(savedColumnTexts(await saveBlok(page))).toEqual(expected);
       expect(inStartOrder(await columnsLeftToRight(page), dir)).toEqual(expected);
-      expect(barCenter).not.toBeNull();
-      expect(Math.abs((barCenter ?? 0) - gutterCenter)).toBeLessThan(6);
+      expect(bar).not.toBeNull();
+      // Notion: between-column bar is 4px wide with outer edge 8px out of the next column's content box (center at 6px).
+      const expectedBarCenter = dir === 'ltr' ? (bar?.contentLeft ?? 0) - 6 : (bar?.contentRight ?? 0) + 6;
+
+      expect(Math.abs((bar?.center ?? 0) - expectedBarCenter)).toBeLessThan(2);
     });
 
     test('dragging the divider right grows the column on its left', async ({ page }) => {

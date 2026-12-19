@@ -718,7 +718,12 @@ test.describe('thinking toggle', () => {
     const look = (name: string): Promise<string[]> => page.getByRole('menuitemradio', { name })
       .evaluate((element) => [getComputedStyle(element).color, getComputedStyle(element).backgroundColor]);
 
-    expect(await look('High')).toEqual(await look('Low'));
+    const [highColor, highBg] = await look('High');
+    const [lowColor] = await look('Low');
+
+    // Active option keeps primary ink (never blue) and neutral gray hover fill.
+    expect(highColor).toBe(lowColor);
+    expect(highBg).not.toMatch(/rgb\(\s*35,\s*131,\s*226/i);
   });
 
   // The picker hides while the model writes, so a level can only change between prompts.

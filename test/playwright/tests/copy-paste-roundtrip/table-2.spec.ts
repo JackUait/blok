@@ -202,12 +202,21 @@ test.describe('table round trips: colspan, nested cell blocks, discriminators', 
     const points = await cellOf(page, 't1', 1, 0).evaluate((cell) => {
       const r = cell.getBoundingClientRect();
       const owner = (x: number, y: number): Element | null | undefined => document.elementFromPoint(x, y)?.closest('[data-blok-id]');
+      const findInRow = (y: number, ok: (x: number, y: number) => boolean): { x: number; y: number } | null => {
+        for (let x = r.right - 4; x > r.left; x -= 4) {
+          if (ok(x, y)) {
+            return { x, y };
+          }
+        }
+
+        return null;
+      };
       const find = (ok: (x: number, y: number) => boolean): { x: number; y: number } | null => {
         for (let y = r.bottom - 2; y > r.top; y -= 1) {
-          for (let x = r.right - 4; x > r.left; x -= 4) {
-            if (ok(x, y)) {
-              return { x, y };
-            }
+          const hit = findInRow(y, ok);
+
+          if (hit !== null) {
+            return hit;
           }
         }
 

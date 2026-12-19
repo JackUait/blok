@@ -137,7 +137,7 @@ const altDrag = async (page: Page, fromId: string, toId: string): Promise<void> 
 
   await page.mouse.move(start.x, start.y);
   await page.mouse.down();
-  await page.mouse.move(start.x, start.y + 6, { steps: 3 });
+  await page.mouse.move(start.x, start.y + 10, { steps: 3 });
   await page.waitForFunction(
     () => document.querySelector('[data-blok-interface=blok]')?.getAttribute('data-blok-dragging') === 'true'
   );

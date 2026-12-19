@@ -897,7 +897,7 @@ test.describe('row page layout', () => {
   // with a U-turn glyph, a ×, a 17px title and a grey borderless Cancel.
   // Notion's body grey and red fail AA, so Blok keeps its secondary ink and AA red.
   // research/36 §8.2: Reset's label is white in light; research/37:134: white in dark too.
-  for (const [scheme, body, label] of [['light', 'rgb(114, 111, 106)', 'rgb(255, 255, 255)'], ['dark', 'rgb(173, 169, 163)', 'rgb(255, 255, 255)']] as const) {
+  for (const [scheme, body, label] of [['light', 'rgb(107, 106, 101)', 'rgb(255, 255, 255)'], ['dark', 'rgb(173, 169, 163)', 'rgb(255, 255, 255)']] as const) {
     test(`the Reset confirm draws Notion's look in ${scheme}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme });
       await mount(page, blocks({ pageLayoutPlacements: [{ id: 'p-due', place: 'heading' }], pageLayoutSections: [] }));
@@ -1421,7 +1421,7 @@ test.describe('row page layout', () => {
       return path === null ? undefined : getComputedStyle(path).fill;
     });
 
-    await expect.poll(starFill).toBe('rgb(246, 192, 80)');
+    await expect.poll(starFill).toBe('rgb(216, 163, 47)');
     await page.mouse.move(0, 0);
     await star.hover();
     await expect(page.getByText('Remove from your favorites')).toBeVisible();

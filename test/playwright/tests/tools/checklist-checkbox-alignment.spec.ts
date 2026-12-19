@@ -70,7 +70,7 @@ const centreOffset = async (page: Page, index: number): Promise<number> => {
   const row = page.locator(`${BLOK_INTERFACE_SELECTOR} [data-list-style="checklist"] input[type="checkbox"]`).nth(index);
 
   return row.evaluate((checkbox) => {
-    const content = checkbox.nextElementSibling;
+    const content = checkbox.parentElement?.querySelector('[data-blok-testid="list-checklist-content"]') ?? checkbox.nextElementSibling;
 
     if (!(content instanceof HTMLElement)) {
       throw new Error('checklist content cell not found next to the checkbox');

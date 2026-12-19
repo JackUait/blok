@@ -204,7 +204,7 @@ test('a paused video always shows a play button at rest, so it never looks like 
   await expect(centerPlay).toHaveCSS('width', '56px');
   await expect(centerPlay).toHaveCSS('height', '56px');
   await expect(centerPlay).toHaveCSS('background-color', 'rgb(255, 255, 255)');
-  await expect(centerPlay).toHaveCSS('color', 'rgb(55, 53, 47)');
+  await expect(centerPlay).toHaveCSS('color', 'rgb(56, 56, 54)');
   await expect(centerPlay).toHaveCSS('backdrop-filter', 'none');
 
   // Played into, then paused part-way, pointer elsewhere: the button is back.
@@ -835,19 +835,19 @@ test.describe('resizing a video down', () => {
     return { width: size.width, height: size.height };
   };
 
-  test('a 16:9 video stops where it is still about 124px tall', async ({ page }) => {
+  test('a 16:9 video stops at Notion\'s 80px width floor (~45px tall)', async ({ page }) => {
     await createBlok(page, { blocks: [{ type: 'video', data: { url: SAMPLE_VIDEO_URL } }] });
 
     const { width, height } = await dragToSmallest(page);
 
-    // The width is saved as a whole percent, so it lands within a few px of the limit.
-    expect(height).toBeGreaterThan(121);
-    expect(height).toBeLessThan(128);
-    expect(width).toBeGreaterThan(180);
-    expect(width).toBeLessThan(440);
+    // Notion's video floor is an 80px player (96px block box); 16:9 at 80px is ~45px tall.
+    expect(width).toBeGreaterThan(76);
+    expect(width).toBeLessThan(90);
+    expect(height).toBeGreaterThan(42);
+    expect(height).toBeLessThan(52);
   });
 
-  test('a portrait video stops at about 180px wide', async ({ page }) => {
+  test('a portrait video stops at Notion\'s 80px width floor', async ({ page }) => {
     // 90x160. The block takes its shape from the file itself, so the sample will not do.
     const portraitUrl = new URL('/portrait-fixture.webm', TEST_PAGE_URL).href;
 
@@ -867,9 +867,9 @@ test.describe('resizing a video down', () => {
 
     const { width, height } = await dragToSmallest(page);
 
-    expect(width).toBeGreaterThan(176);
-    expect(width).toBeLessThan(185);
-    expect(height).toBeGreaterThan(300);
+    expect(width).toBeGreaterThan(76);
+    expect(width).toBeLessThan(90);
+    expect(height).toBeGreaterThan(135);
   });
 });
 

@@ -78,7 +78,10 @@ for (const direction of DIRECTIONS) {
         box(page.locator('[data-blok-element-content]').first()),
       ]);
 
-      expect(Math.abs(startOf(direction, menuBox) - startOf(direction, content))).toBeLessThanOrEqual(1);
+      // The slash-search pill extends 3.5px past the text edge (--_blok-slash-search-reach); the menu aligns with the pill start.
+      const pillStart = direction === 'rtl' ? content.right + 3.5 : content.left - 3.5;
+
+      expect(Math.abs(startOf(direction, menuBox) - pillStart)).toBeLessThanOrEqual(1);
       await expect(openPopover(page)).toHaveAttribute('dir', direction);
       await expect(openPopover(page)).toHaveAttribute('data-align', 'start');
     });

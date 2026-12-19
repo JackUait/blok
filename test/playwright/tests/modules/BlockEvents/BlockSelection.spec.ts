@@ -469,8 +469,8 @@ test.describe('block selection keyboard shortcuts', () => {
     });
   });
 
-  test.describe('arrow keys clear selection', () => {
-    test('clears block selection when ArrowLeft is pressed', async ({ page }) => {
+  test.describe('arrow keys on block selection (RULES K16)', () => {
+    test('keeps block selection when ArrowLeft is pressed on paragraphs', async ({ page }) => {
       await createParagraphBlok(page, ['First', 'Second', 'Third']);
 
       const secondBlock = getBlockByIndex(page, 1);
@@ -489,14 +489,14 @@ test.describe('block selection keyboard shortcuts', () => {
       await expect(secondBlockWrapper).toHaveAttribute('data-blok-selected', 'true');
       await expect(thirdBlockWrapper).toHaveAttribute('data-blok-selected', 'true');
 
-      // Press ArrowLeft to clear selection
+      // RULES K16: ArrowLeft collapses a toggle or steps to parent; on plain paragraphs selection stays.
       await page.keyboard.press('ArrowLeft');
 
-      await expect(secondBlockWrapper).not.toHaveAttribute('data-blok-selected', 'true');
-      await expect(thirdBlockWrapper).not.toHaveAttribute('data-blok-selected', 'true');
+      await expect(secondBlockWrapper).toHaveAttribute('data-blok-selected', 'true');
+      await expect(thirdBlockWrapper).toHaveAttribute('data-blok-selected', 'true');
     });
 
-    test('clears block selection when ArrowRight is pressed', async ({ page }) => {
+    test('keeps block selection when ArrowRight is pressed on paragraphs', async ({ page }) => {
       await createParagraphBlok(page, ['First', 'Second', 'Third']);
 
       const secondBlock = getBlockByIndex(page, 1);
@@ -515,11 +515,11 @@ test.describe('block selection keyboard shortcuts', () => {
       await expect(secondBlockWrapper).toHaveAttribute('data-blok-selected', 'true');
       await expect(thirdBlockWrapper).toHaveAttribute('data-blok-selected', 'true');
 
-      // Press ArrowRight to clear selection
+      // RULES K16: ArrowRight expands a toggle or steps to first child; on plain paragraphs selection stays.
       await page.keyboard.press('ArrowRight');
 
-      await expect(secondBlockWrapper).not.toHaveAttribute('data-blok-selected', 'true');
-      await expect(thirdBlockWrapper).not.toHaveAttribute('data-blok-selected', 'true');
+      await expect(secondBlockWrapper).toHaveAttribute('data-blok-selected', 'true');
+      await expect(thirdBlockWrapper).toHaveAttribute('data-blok-selected', 'true');
     });
   });
 });

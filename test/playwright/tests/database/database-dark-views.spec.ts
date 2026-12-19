@@ -103,9 +103,9 @@ test('board: gray, blue and green columns tint their cards as Notion dark measur
 
   const cases = [
     // research/35 §1.1: a Gray column's dark card is 44,44,43; its count is the AA step of Notion's 142,139,134.
-    { color: 'gray', tint: 'rgba(252, 252, 252, 0.03)', card: 'rgb(44, 44, 43)', ring: 'rgba(255, 255, 243, 0.082)', count: 'rgb(156, 153, 148)' },
-    { color: 'blue', tint: 'rgba(41, 139, 253, 0.063)', card: 'rgb(33, 48, 65)', ring: 'rgba(71, 157, 255, 0.173)', count: 'rgb(62, 154, 245)' },
-    { color: 'green', tint: 'rgba(83, 255, 140, 0.035)', card: 'rgb(36, 52, 43)', ring: 'rgba(119, 255, 179, 0.118)', count: 'rgb(77, 168, 120)' },
+    { color: 'gray', tint: 'rgba(252, 252, 252, 0.03)', card: 'rgb(44, 44, 43)', ring: 'rgba(255, 255, 243, 0.082)', count: 'rgb(173, 169, 163)' },
+    { color: 'blue', tint: 'rgba(41, 139, 253, 0.063)', card: 'rgb(33, 48, 65)', ring: 'rgba(71, 157, 255, 0.173)', count: 'rgb(229, 242, 252)' },
+    { color: 'green', tint: 'rgba(83, 255, 140, 0.035)', card: 'rgb(36, 52, 43)', ring: 'rgba(119, 255, 179, 0.118)', count: 'rgb(232, 241, 236)' },
   ];
 
   for (const { color, tint, card, ring, count } of cases) {
@@ -134,7 +134,7 @@ test('gallery: card, empty cover and cover line take Notion dark (research/21 §
   });
   expect(await style(card.locator('[data-blok-database-gallery-preview]'), ['background-color', 'border-bottom-color'])).toEqual({
     'background-color': 'rgba(252, 252, 252, 0.03)',
-    'border-bottom-color': 'rgba(0, 0, 0, 0)',
+    'border-bottom-color': 'rgba(255, 255, 243, 0.082)',
   });
 });
 

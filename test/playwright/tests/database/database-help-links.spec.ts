@@ -122,7 +122,7 @@ test('"Learn about reminders" is the date picker\'s last row, a 28px link to the
     };
   });
 
-  expect(look).toEqual({ height: 28, icon: '20px', iconInk: 'rgb(142, 139, 134)', ink: 'rgb(114, 111, 106)', last: true, line: '1px' });
+  expect(look).toEqual({ height: 28, icon: '20px', iconInk: 'rgb(142, 139, 134)', ink: 'rgb(107, 106, 101)', last: true, line: '1px' });
 });
 
 test('without config.helpLinks neither help link shows', async ({ page }) => {
@@ -151,7 +151,7 @@ test('"Learn about imports" sits 8px under Map CSV headers, centred and gray', a
   expect(box?.height).toBe(32);
   expect(Math.round((box?.y ?? 0) - ((map?.y ?? 0) + (map?.height ?? 0)))).toBe(8);
   expect(box?.width).toBe(map?.width);
-  await expect(link).toHaveCSS('color', 'rgb(142, 139, 134)');
+  await expect(link).toHaveCSS('color', 'rgb(112, 111, 108)');
   await expect(link).toHaveCSS('justify-content', 'center');
 });
 

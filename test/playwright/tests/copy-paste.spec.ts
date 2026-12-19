@@ -4304,7 +4304,7 @@ test.describe('buildin.ai paste (next-space-blocks lossless flavour)', () => {
       'quote',
       'callout',
       'code', // YAML
-      'code', // equation -> latex
+      'math', // equation -> math
       'header', 'header', 'header', 'header', // toggle headings
       'column_list', 'column_list',
       'image', 'bookmark', 'video', 'audio', 'file',

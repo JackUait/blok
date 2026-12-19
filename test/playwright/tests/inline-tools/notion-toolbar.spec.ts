@@ -138,8 +138,8 @@ test('the A cell shows the text color already applied to the selection', async (
 
   await marker.click();
   await page.getByTestId('marker-swatch-color-red').click();
-  // #d44c47 is the light 'red' preset's text color (color-presets.ts).
-  await expect(marker).toHaveCSS('color', 'rgb(212, 76, 71)');
+  // #cf5148 is the light 'red' preset's --blok-red-text-soft color.
+  await expect(marker).toHaveCSS('color', 'rgb(207, 81, 72)');
 });
 
 const selectionBottom = (page: Page): Promise<number> => page.evaluate(() => {

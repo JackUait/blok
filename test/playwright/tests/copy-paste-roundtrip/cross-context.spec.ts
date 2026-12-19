@@ -466,6 +466,8 @@ const KNOWN_RED: Record<string, string> = {
   'leaf-page full': 'cross-context-full-page-block: by design a page block pastes as a page reference',
   'leaf-page html': 'atomic-html-page-and-page-link: a page block pastes back as a link (format limit)',
   'leaf-page plain': 'atomic-html-page-and-page-link: a page block pastes back as a link (format limit)',
+  'leaf-math html': 'empty-math-fixture: an empty equation block has no TeX source to round-trip via HTML',
+  'leaf-math plain': 'empty-math-fixture: an empty equation block has no TeX source to round-trip via plain text',
   'nested-lists html': 'degraded-list-paste-flat-depth: a nested item pasted from html is saved under its parent item, but its holder stays at the root (possible regression from eb4f6f0b, not bisected)',
   'nested-lists plain': 'degraded-list-paste-flat-depth: a nested item pasted from plain text is saved under its parent item, but its holder stays at the root (possible regression from eb4f6f0b, not bisected)',
 };
@@ -566,15 +568,19 @@ test.describe('cross-context round trips', () => {
     if (!video) {
       throw new Error('no leaf-video entry');
     }
-    await createEditor(page, 'cc-a', { data: { blocks: video.blocks } });
-    const early = await layoutOf(page, 'cc-a', video.blocks);
+    const tinyBlocks = video.blocks.map((block) => (
+      block.type === 'video' ? { ...block, data: { ...block.data, width: 20 } } : block
+    ));
+
+    await createEditor(page, 'cc-a', { data: { blocks: tinyBlocks } });
+    const early = await layoutOf(page, 'cc-a', tinyBlocks);
 
     await page.waitForFunction(() => {
       const time = document.querySelector('#cc-a [data-role="time"]');
 
       return time !== null && getComputedStyle(time).visibility === 'hidden';
     });
-    const settled = await layoutOf(page, 'cc-a', video.blocks);
+    const settled = await layoutOf(page, 'cc-a', tinyBlocks);
 
     expect(textLines(early.text)).toEqual(textLines(settled.text));
     expect(textLines(settled.text)).toEqual(['A video', 'TAIL-SENTINEL']);

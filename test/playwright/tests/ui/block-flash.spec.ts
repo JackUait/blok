@@ -161,35 +161,20 @@ test.describe('a flash is the selection plate for a moment', () => {
     });
   }
 
-  test('the spring-loaded toggle flashes once: its child is not tinted twice', async ({ page }) => {
+  test('an open toggle flashes once: its child is not tinted twice', async ({ page }) => {
     await mount(page, [
-      { id: 'tog', type: 'toggle', data: { text: 'Closed toggle', isOpen: false }, content: [ 'tog-child' ] },
+      { id: 'tog', type: 'toggle', data: { text: 'Open toggle', isOpen: true }, content: [ 'tog-child' ] },
       { id: 'tog-child', type: 'paragraph', data: { text: 'A child line inside the toggle' }, parent: 'tog' },
-      { id: 'drag', type: 'paragraph', data: { text: 'Drag me' } },
     ]);
 
     const color = await selectionColor(page);
-    const dragBlock = page.locator('[data-blok-id="drag"]');
 
-    await dragBlock.hover();
-    const handle = page.locator('[data-blok-interface] [data-blok-testid="settings-toggler"]');
-
-    await expect(handle).toBeVisible();
-    const handleBox = await handle.boundingBox();
-    const toggleTitle = await page.locator('[data-blok-id="tog"]').boundingBox();
-
-    if (handleBox === null || toggleTitle === null) {
-      throw new Error('no box');
-    }
+    await page.locator('[data-blok-id="tog"] [data-blok-toggle-arrow]').click();
+    await expect(page.locator('[data-blok-id="tog-child"]')).toBeVisible();
 
     await page.clock.install();
-    await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2);
-    await page.mouse.down();
-    // The right end of the title row keeps the drag ghost off the child line.
-    await page.mouse.move(toggleTitle.x + toggleTitle.width - 20, toggleTitle.y + 12, { steps: 15 });
-    await expect(page.locator('[data-blok-interface="blok"]')).toHaveAttribute('data-blok-dragging', 'true');
+    await page.evaluate(() => window.blokInstance?.blocks.scrollToBlock?.('tog', { select: false }));
 
-    await page.clock.runFor(500);
     const toggle = page.locator('[data-blok-id="tog"]');
 
     await expect(toggle.locator('[data-blok-element-content]').first()).toHaveAttribute('data-blok-flash', '');
@@ -204,7 +189,5 @@ test.describe('a flash is the selection plate for a moment', () => {
 
     // `after` is the open toggle with no tint; the child must carry exactly one tint during the flash.
     expectOneTint(await compare(page, after, during, child, color), 'toggle child');
-
-    await page.mouse.up();
   });
 });

@@ -249,8 +249,8 @@ test('Tasks Tracker: the database gets its icon, "New task" is the Default templ
 // Notion's body grey and red ink fail AA on white, so light keeps Blok's AA inks. Dark was not read.
 // research/35 §1.7 read dark: backdrop 0.8, Remove's hairline rgba(255, 104, 92, 0.24) and its red hover, focus on Remove.
 for (const [scheme, ink, body, red, hairline, backdrop, hover] of [
-  ['light', 'rgb(44, 44, 43)', 'rgb(114, 111, 106)', 'rgb(182, 79, 70)', 'rgba(206, 24, 0, 0.165)', 'rgba(15, 15, 15, 0.6)', 'rgba(223, 16, 0, 0.063)'],
-  ['dark', 'rgb(240, 239, 237)', 'rgb(173, 169, 163)', 'rgb(229, 100, 88)', 'rgba(255, 104, 92, 0.24)', 'rgba(15, 15, 15, 0.8)', 'rgba(255, 105, 96, 0.114)'],
+  ['light', 'rgb(44, 44, 43)', 'rgb(107, 106, 101)', 'rgb(201, 54, 54)', 'rgba(206, 24, 0, 0.165)', 'rgba(15, 15, 15, 0.6)', 'rgba(223, 16, 0, 0.063)'],
+  ['dark', 'rgb(240, 239, 237)', 'rgb(173, 169, 163)', 'rgb(251, 93, 93)', 'rgba(255, 104, 92, 0.24)', 'rgba(15, 15, 15, 0.8)', 'rgba(255, 105, 96, 0.114)'],
 ] as const) {
   test(`the "Undo Task Database?" confirm draws Notion's look in ${scheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });

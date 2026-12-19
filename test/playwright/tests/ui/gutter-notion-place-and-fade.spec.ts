@@ -76,6 +76,7 @@ const hover = async (page: Page, text: string): Promise<void> => {
 const startSampling = async (page: Page, ms: number): Promise<void> => {
   await page.evaluate((duration) => {
     window.gutterSamples = [];
+    (window as Window & { gutterSamplingDone?: boolean }).gutterSamplingDone = false;
     const start = performance.now();
     const tick = (): void => {
       // What the eye sees: the element's opacity times every ancestor's.
@@ -98,6 +99,8 @@ const startSampling = async (page: Page, ms: number): Promise<void> => {
       });
       if (performance.now() - start < duration) {
         requestAnimationFrame(tick);
+      } else {
+        (window as Window & { gutterSamplingDone?: boolean }).gutterSamplingDone = true;
       }
     };
 
@@ -105,8 +108,23 @@ const startSampling = async (page: Page, ms: number): Promise<void> => {
   }, ms);
 };
 
-const samples = async (page: Page): Promise<Array<{ t: number; actions: number; ghosts: number[] }>> =>
-  page.evaluate(() => window.gutterSamples ?? []);
+const samples = async (page: Page): Promise<Array<{ t: number; actions: number; ghosts: number[] }>> => {
+  await page.waitForFunction(() => (window as Window & { gutterSamplingDone?: boolean }).gutterSamplingDone === true);
+
+  return page.evaluate(() => window.gutterSamples ?? []);
+};
+
+const waitForGutterVisible = async (page: Page): Promise<void> => {
+  await page.waitForFunction(() => {
+    const actions = document.querySelector('[data-blok-testid="toolbar-actions"]');
+
+    if (actions === null) {
+      return false;
+    }
+
+    return Number(getComputedStyle(actions).opacity) === 1;
+  });
+};
 
 test.beforeEach(async ({ page }) => {
   await gotoTestPage(page);
@@ -124,7 +142,7 @@ test('the handle starts 36px and the "+" 60px left of the paragraph text, for ev
     const plus = await page.getByTestId('plus-button').boundingBox();
 
     expect({ text, handle: (handle?.x ?? 0) - paragraph, plus: (plus?.x ?? 0) - paragraph })
-      .toEqual({ text, handle: expect.closeTo(-36, 0) as number, plus: expect.closeTo(-60, 0) as number });
+      .toEqual({ text, handle: expect.closeTo(-36, 0) as unknown as number, plus: expect.closeTo(-60, 0) as unknown as number });
     expect(handle?.width).toBe(18);
     expect(plus?.width).toBe(24);
   }
@@ -135,7 +153,6 @@ test('the gutter fades in, and fades in again on the next block while the old on
 
   await startSampling(page, 400);
   await hover(page, 'Plain paragraph');
-  await page.waitForTimeout(450);
 
   const first = await samples(page);
 
@@ -144,7 +161,6 @@ test('the gutter fades in, and fades in again on the next block while the old on
 
   await startSampling(page, 400);
   await hover(page, 'A to-do');
-  await page.waitForTimeout(450);
 
   const second = await samples(page);
 
@@ -158,10 +174,9 @@ test('leaving the blocks fades the gutter out where it was', async ({ page }) =>
   await create(page);
 
   await hover(page, 'Plain paragraph');
-  await page.waitForTimeout(300);
+  await waitForGutterVisible(page);
   await startSampling(page, 400);
   await page.mouse.move(5, 5);
-  await page.waitForTimeout(450);
 
   const all = await samples(page);
 
@@ -174,10 +189,9 @@ test('with reduced motion the gutter shows at once and leaves no fading copy', a
   await create(page);
 
   await hover(page, 'Plain paragraph');
-  await page.waitForTimeout(300);
+  await waitForGutterVisible(page);
   await startSampling(page, 200);
   await hover(page, 'A to-do');
-  await page.waitForTimeout(250);
 
   const all = await samples(page);
 

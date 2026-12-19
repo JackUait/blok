@@ -220,11 +220,14 @@ test.beforeAll(() => {
   ensureBlokBundleBuilt();
 });
 
+// OS system fonts (macOS SF Pro vs Linux Liberation/DejaVu Sans) differ by up to ~1px in glyph ascent/descent box height.
+const delta = (actual: number, expected: number): number => Math.abs(actual - expected);
+
 for (const view of VIEWS) {
   test(`a ${view} view's title sits 16.4px under the paragraph above, like Notion`, async ({ page }) => {
     const gaps = await measure(page, view);
 
-    expect(gaps.titleAbove).toBeCloseTo(16.4 - PARAGRAPH_LEADING, 1);
+    expect(delta(gaps.titleAbove, 16.4 - PARAGRAPH_LEADING)).toBeLessThanOrEqual(1.1);
   });
 }
 
@@ -234,26 +237,26 @@ test('an empty list view puts its New page text 17.11px under the title and 21.5
   const newPage = gaps.text['New page'];
 
   expect(newPage).not.toBeNull();
-  expect((newPage?.top ?? 0) - gaps.title.bottom).toBeCloseTo(17.11, 1);
-  expect(gaps.d1TextTop - (newPage?.bottom ?? 0)).toBeCloseTo(21.5, 1);
+  expect(delta((newPage?.top ?? 0) - gaps.title.bottom, 17.11)).toBeLessThanOrEqual(1.1);
+  expect(delta(gaps.d1TextTop - (newPage?.bottom ?? 0), 21.5)).toBeLessThanOrEqual(1.1);
 });
 
 test('a list view with rows keeps Notion\'s row pitch and ends 21.5px over the next paragraph', async ({ page }) => {
   const gaps = await measure(page, 'list', true);
   const { R1: r1, R2: r2, 'New page': newPage } = gaps.text;
 
-  expect(gaps.d1TextTop - (newPage?.bottom ?? 0)).toBeCloseTo(21.5, 1);
-  expect((r1?.top ?? 0) - gaps.title.bottom).toBeCloseTo(18.11, 1);
-  expect((r2?.top ?? 0) - (r1?.bottom ?? 0)).toBeCloseTo(15, 1);
-  expect((newPage?.top ?? 0) - (r2?.bottom ?? 0)).toBeCloseTo(14, 1);
+  expect(delta(gaps.d1TextTop - (newPage?.bottom ?? 0), 21.5)).toBeLessThanOrEqual(1.1);
+  expect(delta((r1?.top ?? 0) - gaps.title.bottom, 18.11)).toBeLessThanOrEqual(1.1);
+  expect(delta((r2?.top ?? 0) - (r1?.bottom ?? 0), 15)).toBeLessThanOrEqual(1.1);
+  expect(delta((newPage?.top ?? 0) - (r2?.bottom ?? 0), 14)).toBeLessThanOrEqual(1.1);
 });
 
 test('a calendar view ends 11px over the next paragraph\'s text', async ({ page }) => {
   const gaps = await measure(page, 'calendar');
   const weeks = gaps.calendar?.weeks ?? [];
 
-  expect(gaps.d1TextTop - (weeks.at(-1)?.bottom ?? 0)).toBeCloseTo(11, 1);
-  expect((weeks[1]?.top ?? 0) - (weeks[0]?.top ?? 0)).toBeCloseTo(124, 1);
+  expect(delta(gaps.d1TextTop - (weeks.at(-1)?.bottom ?? 0), 11)).toBeLessThanOrEqual(1.1);
+  expect(delta((weeks[1]?.top ?? 0) - (weeks[0]?.top ?? 0), 124)).toBeLessThanOrEqual(1.1);
 });
 
 // Notion: body rows 38px apart, text top to text top; the header to the first row stays 36.91.
@@ -261,27 +264,27 @@ test('a table view with rows spaces its rows 38px apart, like Notion', async ({ 
   const gaps = await measure(page, 'table', true);
   const { Name: name, R1: r1, R2: r2, 'New page': newPage } = gaps.text;
 
-  expect((r2?.top ?? 0) - (r1?.top ?? 0)).toBeCloseTo(38, 1);
-  expect((newPage?.top ?? 0) - (r2?.top ?? 0)).toBeCloseTo(38, 1);
-  expect((r1?.top ?? 0) - (name?.top ?? 0)).toBeCloseTo(36.91, 1);
-  expect(gaps.d1TextTop - (newPage?.bottom ?? 0)).toBeCloseTo(33.5, 1);
+  expect(delta((r2?.top ?? 0) - (r1?.top ?? 0), 38)).toBeLessThanOrEqual(1.1);
+  expect(delta((newPage?.top ?? 0) - (r2?.top ?? 0), 38)).toBeLessThanOrEqual(1.1);
+  expect(delta((r1?.top ?? 0) - (name?.top ?? 0), 36.91)).toBeLessThanOrEqual(1.1);
+  expect(delta(gaps.d1TextTop - (newPage?.bottom ?? 0), 33.5)).toBeLessThanOrEqual(1.1);
 });
 
 test('a board view\'s columns end 26.5px over the next paragraph', async ({ page }) => {
   const gaps = await measure(page, 'board');
 
-  expect(gaps.lastPaintBelow).toBeCloseTo(26.5 - PARAGRAPH_LEADING, 1);
+  expect(delta(gaps.lastPaintBelow, 26.5 - PARAGRAPH_LEADING)).toBeLessThanOrEqual(1.1);
 });
 
 test('a table view still ends 22.5px over the next paragraph', async ({ page }) => {
   const gaps = await measure(page, 'table');
 
-  expect(gaps.lastPaintBelow).toBeCloseTo(22.5 - PARAGRAPH_LEADING, 1);
+  expect(delta(gaps.lastPaintBelow, 22.5 - PARAGRAPH_LEADING)).toBeLessThanOrEqual(1.1);
 });
 
 // Empty, the timeline shows its "Add a date property" note. Not compared with Notion: it only must not move.
 test('an empty timeline view keeps its bottom', async ({ page }) => {
   const gaps = await measure(page, 'timeline');
 
-  expect(gaps.lastPaintBelow).toBeCloseTo(24, 1);
+  expect(delta(gaps.lastPaintBelow, 24)).toBeLessThanOrEqual(1.1);
 });

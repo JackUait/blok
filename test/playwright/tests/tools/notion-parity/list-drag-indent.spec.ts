@@ -229,7 +229,7 @@ test.describe('Notion parity: list drag-to-indent (horizontal motion picks nesti
     expect(third1?.parent).toBe('first');
   });
 
-  test('BUG 2: dragging a bullet right nests it under a preceding PARAGRAPH', async ({ page }) => {
+  test('BUG 2: dragging a bullet right under a preceding PARAGRAPH keeps it beside the paragraph (Notion)', async ({ page }) => {
     await createBlok(page, seedParagraphThenBullet());
 
     const bullet = page.getByTestId('block-wrapper').filter({ hasText: 'Bullet' });
@@ -244,7 +244,7 @@ test.describe('Notion parity: list drag-to-indent (horizontal motion picks nesti
     const contentLeft = await getContentLeft(page);
 
     // Drag the bullet onto the paragraph's bottom edge, cursor ~1.3 indents right →
-    // nests one level UNDER the paragraph (Notion nests under any preceding block).
+    // Notion nests a dragged list item only under another list item, never under a paragraph.
     await dragToBottomEdgeAtX(page, settingsButton, para, contentLeft + Math.round(1.3 * INDENT_PER_LEVEL));
 
     const saved = await page.evaluate(() => window.blokInstance?.save());
@@ -255,8 +255,7 @@ test.describe('Notion parity: list drag-to-indent (horizontal motion picks nesti
 
     const bullet1 = blocks[1];
 
-    // Structurally nested under the paragraph, not fallen back to root.
-    expect(bullet1?.parent).toBe('para');
-    expect((bullet1?.data as { depth?: number }).depth).toBe(1);
+    expect(bullet1?.parent ?? null).toBeNull();
+    expect((bullet1?.data as { depth?: number }).depth ?? 0).toBe(0);
   });
 });

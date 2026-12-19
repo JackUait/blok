@@ -103,7 +103,8 @@ test.describe('modules/selection-format: format shortcuts act on every selected 
       { digit: 1, expected: (text) => ({ type: 'header', text, level: 1 }) },
       { digit: 2, expected: (text) => ({ type: 'header', text, level: 2 }) },
       { digit: 3, expected: (text) => ({ type: 'header', text, level: 3 }) },
-      { digit: 7, expected: (text) => ({ type: 'toggle', text }) },
+      // On Win/Linux, Ctrl+Shift+7 is the checklist shortcut and wins over toggle (selection-format.ts).
+      { digit: 7, expected: (text) => (isMac ? { type: 'toggle', text } : { type: 'list', style: 'checklist', text }) },
     ];
 
     for (const { digit, expected } of cases) {
@@ -140,13 +141,15 @@ test.describe('modules/selection-format: format shortcuts act on every selected 
       await expect(page.locator(SELECTED)).toHaveCount(3);
     });
 
-    test('at a caret, digit 7 turns the line into a toggle', async ({ page }) => {
+    test('at a caret, digit 7 turns the line into a toggle (Mac) or checklist (Win/Linux)', async ({ page }) => {
       await createBlok(page, [{ type: 'paragraph', data: { text: 'Line' } }]);
 
       await page.locator(`${BLOK_INTERFACE_SELECTOR} [contenteditable="true"]`).first().click();
       await page.keyboard.press(turnInto(7));
 
-      await expect.poll(() => shapes(page)).toEqual([{ type: 'toggle', text: 'Line' }]);
+      await expect.poll(() => shapes(page)).toEqual([
+        isMac ? { type: 'toggle', text: 'Line' } : { type: 'list', style: 'checklist', text: 'Line' },
+      ]);
     });
 
     test('at a caret, digit 9 does nothing while the page tool cannot take text', async ({ page }) => {

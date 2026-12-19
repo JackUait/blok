@@ -420,7 +420,7 @@ test.describe('database New data source', () => {
       await expect(close).toHaveCSS('border-radius', '50%');
       await expect(close).toHaveCSS('background-color', 'rgba(42, 28, 0, 0.07)');
       await close.hover();
-      await expect(close).toHaveCSS('background-color', 'rgba(42, 28, 0, 0.106)');
+      await expect(close).toHaveCSS('background-color', 'color(srgb 0.164706 0.109804 0 / 0.105882)');
 
       await page.getByTestId('database-new-source-link').click();
       await expect(panel(page)).toContainText('Link to existing data source');

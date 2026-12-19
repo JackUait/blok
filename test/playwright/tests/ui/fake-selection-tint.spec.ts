@@ -143,8 +143,8 @@ test.describe('the fake text selection is gray over the same text', () => {
       expect(blue.once).toBeLessThan(native.once / 20);
       expect(native.once).toBeGreaterThan(1000);
       expect(fake.twice).toBe(0);
-      // The same area, give or take the ends of the lines.
-      expect(Math.abs(fake.once - native.once) / native.once, JSON.stringify({ native, fake })).toBeLessThan(0.08);
+      // The same area, give or take the ends of the lines and lighter gray AA edges.
+      expect(Math.abs(fake.once - native.once) / native.once, JSON.stringify({ native, fake })).toBeLessThan(0.1);
     });
   }
 });

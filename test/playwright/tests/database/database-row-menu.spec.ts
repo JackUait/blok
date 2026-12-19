@@ -215,7 +215,7 @@ test('a click on a list row\'s ⋮⋮ opens the list row menu, with no Layout or
   await expect(page.getByRole('complementary', { name: 'Card details' })).toBeHidden();
   // The row keeps a gray fill while its menu is up, never blue.
   await page.mouse.move(0, 0);
-  await expect(row).toHaveCSS('background-color', 'rgba(55, 53, 47, 0.06)');
+  await expect(row).toHaveCSS('background-color', 'rgba(33, 27, 23, 0.05)');
   await expect(handle).toBeVisible();
 });
 

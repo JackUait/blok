@@ -127,7 +127,7 @@ const dragByHandle = async (page: Page, id: string, targetY: () => Promise<numbe
 
   await page.mouse.move(startX, startY);
   await page.mouse.down();
-  await page.mouse.move(startX, startY + 6, { steps: 3 });
+  await page.mouse.move(startX, startY + 10, { steps: 3 });
   await page.waitForFunction(
     () => document.querySelector('[data-blok-interface=blok]')?.getAttribute('data-blok-dragging') === 'true'
   );

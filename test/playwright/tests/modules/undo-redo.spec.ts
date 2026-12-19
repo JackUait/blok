@@ -717,6 +717,7 @@ test.describe('yjs undo/redo', () => {
       { type: 'callout', componentAttr: 'callout', label: 'callout' },
       { type: 'quote', componentAttr: 'quote', label: 'quote' },
       { type: 'code', componentAttr: 'code', label: 'code' },
+      { type: 'math', componentAttr: 'math', label: 'math' },
     ];
 
     /**

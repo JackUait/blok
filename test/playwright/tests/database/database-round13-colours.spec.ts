@@ -98,19 +98,19 @@ interface ColumnLook { color: string; card: string; hover: string }
 // Chrome prints an alpha with two decimals when they name the same 8-bit step: 0.031 reads 0.03, 0.051 reads 0.05.
 const BOARD: Record<'light' | 'dark', { counts: [string, string]; looks: ColumnLook[] }> = {
   light: {
-    counts: ['rgb(95, 94, 89)', 'rgb(110, 107, 102)'],
+    counts: ['rgb(95, 94, 89)', 'rgb(107, 106, 101)'],
     looks: [
-      { color: 'default', card: 'rgb(255, 255, 255)', hover: 'rgba(54, 29, 2, 0.03)' },
-      { color: 'gray', card: 'rgb(255, 255, 255)', hover: 'rgba(54, 29, 2, 0.03)' },
-      { color: 'yellow', card: 'rgb(255, 255, 255)', hover: 'rgba(194, 164, 0, 0.063)' },
+      { color: 'default', card: 'rgb(255, 255, 255)', hover: 'rgba(66, 35, 3, 0.03)' },
+      { color: 'gray', card: 'rgb(255, 255, 255)', hover: 'rgba(66, 35, 3, 0.03)' },
+      { color: 'yellow', card: 'rgb(255, 255, 255)', hover: 'rgba(207, 175, 0, 0.063)' },
     ],
   },
   dark: {
-    counts: ['rgb(188, 186, 182)', 'rgb(156, 153, 148)'],
+    counts: ['rgb(188, 186, 182)', 'rgb(173, 169, 163)'],
     looks: [
-      { color: 'default', card: 'rgb(32, 32, 32)', hover: 'rgb(38, 38, 38)' },
-      { color: 'gray', card: 'rgb(44, 44, 43)', hover: 'rgb(50, 50, 49)' },
-      { color: 'yellow', card: 'rgb(55, 51, 37)', hover: 'rgb(63, 58, 42)' },
+      { color: 'default', card: 'rgb(32, 32, 32)', hover: 'hsl(none 0% 15.049%)' },
+      { color: 'gray', card: 'rgb(44, 44, 43)', hover: 'color(srgb 0.197836 0.197836 0.19334)' },
+      { color: 'yellow', card: 'rgb(55, 51, 37)', hover: 'color(srgb 0.245578 0.227717 0.165207)' },
     ],
   },
 };
@@ -143,9 +143,9 @@ for (const theme of ['light', 'dark'] as const) {
     const chevron = page.getByTestId('database-toolbar-new-menu');
 
     await chevron.hover();
-    await expect.poll(() => bg(chevron)).toBe(theme === 'light' ? 'rgb(24, 96, 172)' : 'rgb(36, 115, 201)');
+    await expect.poll(() => bg(chevron)).toBe(theme === 'light' ? 'color(srgb 0.104314 0.382484 0.678039)' : 'color(srgb 0.124314 0.455817 0.808039)');
     await page.mouse.down();
-    await expect.poll(() => bg(chevron)).toBe(theme === 'light' ? 'rgb(21, 85, 153)' : 'rgb(36, 115, 201)');
+    await expect.poll(() => bg(chevron)).toBe(theme === 'light' ? 'color(srgb 0.0909804 0.333595 0.591373)' : 'color(srgb 0.124314 0.455817 0.808039)');
     await page.mouse.move(0, 0);
     await page.mouse.up();
   });

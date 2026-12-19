@@ -450,7 +450,7 @@ test.describe('map view', () => {
     }));
 
     await page.emulateMedia({ colorScheme: 'light' });
-    expect(await fills()).toEqual(['rgb(70, 161, 113)', 'rgb(35, 131, 226)']);
+    expect(await fills()).toEqual(['rgb(70, 161, 113)', 'rgb(39, 131, 222)']);
     await page.emulateMedia({ colorScheme: 'dark' });
     expect((await fills())[0]).toBe('rgb(70, 161, 113)');
     await page.emulateMedia({ colorScheme: 'light' });

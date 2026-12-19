@@ -242,10 +242,11 @@ test('dragging a handle shows only the two handles, snaps to Notion\'s 48px step
   await expect(imageBlock(page).locator('[data-role="resize-handle"][data-edge="left"]')).toHaveCSS('opacity', '1');
 
   await page.mouse.up();
-  const saved = await page.evaluate(async () => {
+  const saved = await page.evaluate(async (): Promise<number | undefined> => {
     const out = await window.blokInstance?.save();
+    const width = out?.blocks.find((b) => b.id === 'img')?.data?.width;
 
-    return out?.blocks.find((b) => b.id === 'img')?.data?.width;
+    return typeof width === 'number' ? width : undefined;
   });
 
   // Notion snaps the block box (picture + 16px) to 48px steps of the content box.

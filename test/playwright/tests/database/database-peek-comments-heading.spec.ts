@@ -52,8 +52,8 @@ const mount = async (page: Page): Promise<void> => {
 
 const THEMES = [
   // Notion's heading ink rgb(125, 122, 117) is under 4.5:1 on white; the label token is its AA step.
-  { name: 'light' as const, ink: 'rgb(114, 111, 106)', line: 'rgba(55, 53, 47, 0.09)' },
-  { name: 'dark' as const, ink: 'rgb(173, 169, 163)', line: 'rgba(255, 255, 255, 0.094)' },
+  { name: 'light' as const, ink: 'rgb(107, 106, 101)', line: 'rgba(42, 28, 0, 0.07)' },
+  { name: 'dark' as const, ink: 'rgb(173, 169, 163)', line: 'rgba(255, 255, 243, 0.082)' },
 ];
 
 test.beforeAll(ensureBlokBundleBuilt);

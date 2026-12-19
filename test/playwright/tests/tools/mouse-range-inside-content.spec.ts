@@ -386,8 +386,8 @@ const CASES: Case[] = [
   {
     name: 'table cell -> line above the table (lab 3 card 3)',
     blocks: [p('a', 'alpha'), ...table()],
-    from: ['x2', 2], to: ['a', 2], texts: null,
-    outcome: { kind: 'split', after: { a: 'al', x2: 'llB' }, at: ['a', 2], gone: [], kept: ['tbl', 'x1', 'x3', 'x4'] },
+    from: ['x1', 2], to: ['a', 2], texts: null,
+    outcome: { kind: 'split', after: { a: 'al', x1: 'llA' }, at: ['a', 2], gone: [], kept: ['tbl', 'x2', 'x3', 'x4'] },
   },
   // Quote and list with nested children
   {

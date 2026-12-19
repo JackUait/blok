@@ -133,7 +133,7 @@ test.describe('horizontal arrows follow reading order', () => {
     await expect(page.locator(SELECTED_BLOCK_SELECTOR)).not.toHaveCount(0);
   });
 
-  test('RTL: leaving a block selection with ArrowLeft puts the caret at the end of the last block', async ({ page }) => {
+  test('RTL: ArrowLeft on a paragraph block selection keeps the selection (RULES K16)', async ({ page }) => {
     await createBlok(page, [ARABIC_FIRST, ARABIC_SECOND], 'rtl');
     await placeCaret(paragraph(page, 0), 'end');
     await page.keyboard.press('Shift+ArrowLeft');
@@ -142,11 +142,10 @@ test.describe('horizontal arrows follow reading order', () => {
 
     await page.keyboard.press('ArrowLeft');
 
-    await expect.poll(() => caretInfo(page)).toMatchObject({ block: 1, offset: ARABIC_SECOND.length });
-    await expect(page.locator(SELECTED_BLOCK_SELECTOR)).toHaveCount(0);
+    await expect(page.locator(SELECTED_BLOCK_SELECTOR)).toHaveCount(2);
   });
 
-  test('RTL: leaving a block selection with ArrowRight puts the caret at the start of the first block', async ({ page }) => {
+  test('RTL: ArrowRight on a paragraph block selection keeps the selection (RULES K16)', async ({ page }) => {
     await createBlok(page, [ARABIC_FIRST, ARABIC_SECOND], 'rtl');
     await placeCaret(paragraph(page, 0), 'end');
     await page.keyboard.press('Shift+ArrowDown');
@@ -155,7 +154,7 @@ test.describe('horizontal arrows follow reading order', () => {
 
     await page.keyboard.press('ArrowRight');
 
-    await expect.poll(() => caretInfo(page)).toMatchObject({ block: 0, offset: 0 });
+    await expect(page.locator(SELECTED_BLOCK_SELECTOR)).toHaveCount(2);
   });
 
   test('an LTR block inside an RTL editor moves by its own direction', async ({ page }) => {

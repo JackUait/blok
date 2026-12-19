@@ -170,7 +170,7 @@ test.describe('the block menu on a selection (RULES M13–M15)', () => {
     ]);
     await selectRange(page, 'a', 0);
     await openWithKey(page);
-    await expect(menu(page).locator('[data-blok-item-name="move-to"]')).toContainText(/⌘⇧P|Ctrl\+Shift\+P/);
+    await expect(menu(page).locator('[data-blok-item-name="move-to"]')).toContainText(/⌘⇧P|⌃⇧P|Ctrl\+Shift\+P/);
     await page.keyboard.press('Escape');
     await expect(menu(page)).toHaveCount(0);
     await expect(page.locator('[data-blok-id="a"]')).toHaveAttribute('data-blok-selected', 'true');

@@ -145,8 +145,8 @@ test.describe('link field: recent links as a list', () => {
     await expect(input).toHaveAttribute('placeholder', 'Paste link or search headings');
     await expect(input).toHaveCSS('height', '28px');
     await expect(input).toHaveCSS('border-radius', '7px');
-    await expect(input).toHaveCSS('background-color', 'rgba(55, 53, 47, 0.055)');
-    expect(await input.evaluate((element) => getComputedStyle(element, '::placeholder').color)).toBe('rgba(55, 53, 47, 0.7)');
+    await expect(input).toHaveCSS('background-color', 'rgba(66, 35, 3, 0.03)');
+    expect(await input.evaluate((element) => getComputedStyle(element, '::placeholder').color)).toBe('rgba(21, 14, 0, 0.286)');
 
     const popover = await box(page.locator('[data-blok-popover-container]', { has: input }).last());
     const field = await box(input);
@@ -181,7 +181,7 @@ test.describe('link field: recent links as a list', () => {
     // On the title's line, not the middle of the two-line row.
     expect(near(signBox.y - (await box(rows.nth(0))).y, 4)).toBe(true);
     // Icons are never half-transparent: the sign takes the card's primary ink, no alpha.
-    await expect(sign).toHaveCSS('color', 'rgb(55, 53, 47)');
+    await expect(sign).toHaveCSS('color', 'rgb(56, 56, 54)');
     // The 20-unit drawing's 13.65-unit square at 24px, never scaled to a size in between.
     expect(Math.abs(ink.width - 16.28)).toBeLessThan(0.3);
     expect(Math.abs(ink.height - 16.28)).toBeLessThan(0.3);
@@ -197,11 +197,11 @@ test.describe('link field: recent links as a list', () => {
     const title = row.locator('[data-link-recent-title]');
     const meta = row.locator('[data-link-recent-meta]');
 
-    await expect(title).toHaveCSS('color', 'rgb(55, 53, 47)');
+    await expect(title).toHaveCSS('color', 'rgb(44, 44, 43)');
     await expect(title).toHaveCSS('font-size', '14px');
     await expect(title).toHaveCSS('line-height', '20px');
     await expect(meta).toHaveText('video.example.test');
-    await expect(meta).toHaveCSS('color', 'rgba(55, 53, 47, 0.7)');
+    await expect(meta).toHaveCSS('color', 'rgb(112, 111, 108)');
     await expect(meta).toHaveCSS('font-size', '10.5px');
     await expect(meta).toHaveCSS('line-height', '16px');
     expect(await css(meta, 'font-family')).toMatch(/mono/i);
@@ -226,7 +226,7 @@ test.describe('link field: recent links as a list', () => {
     const mark = row.locator('[data-link-option-enter-hint]');
 
     await expect(row).toHaveAttribute('aria-selected', 'true');
-    await expect(row).toHaveCSS('background-color', 'rgba(55, 53, 47, 0.055)');
+    await expect(row).toHaveCSS('background-color', 'rgba(33, 27, 23, 0.05)');
     await expect(row).toHaveCSS('border-radius', '6px');
     await expect(mark).toBeVisible();
     await expect(rows.nth(0).locator('[data-link-option-enter-hint]')).toBeHidden();
@@ -331,7 +331,7 @@ test.describe('link field: recent links as a list', () => {
     await expect(label).toHaveCSS('letter-spacing', 'normal');
     await expect(label).toHaveCSS('font-size', '12px');
     await expect(label).toHaveCSS('font-weight', '500');
-    await expect(label).toHaveCSS('color', 'rgba(55, 53, 47, 0.7)');
+    await expect(label).toHaveCSS('color', 'rgb(107, 106, 101)');
     // line-height: normal, so the box is the text's box and the paddings land on the text.
     await expect(label).toHaveCSS('line-height', 'normal');
     await expect(label).toHaveCSS('padding', '6px 8px 8px');

@@ -184,14 +184,14 @@ for (const scheme of ['light', 'dark'] as const) {
 
       const title = await open(page, 'p-title');
 
-      expect([title.box.width, title.box.height]).toEqual([280, 38]);
+      expect([title.box.width, title.box.height]).toEqual([280, 39]);
       expect(Math.abs(title.box.x - (title.cell.x - 1))).toBeLessThan(0.5);
     });
 
     test('number: 240x38, right-aligned', async ({ page }) => {
       const { cell: at, box: measured } = await open(page, 'p-amount');
 
-      expect([measured.width, measured.height]).toEqual([240, 38]);
+      expect([measured.width, measured.height]).toEqual([240, 39]);
       expect(Math.abs(measured.y - (at.y - 1))).toBeLessThan(0.5);
       await expect(input(page)).toHaveCSS('text-align', 'end');
     });
@@ -450,7 +450,7 @@ test.describe('date picker submenus', () => {
     expect(geo.labelToRow[1]).toBeCloseTo(9, 0);
   });
 
-  for (const [scheme, ink] of [['light', { city: 'rgb(44, 44, 43)', muted: 'rgb(114, 111, 106)' }], ['dark', { city: 'rgb(240, 239, 237)', muted: 'rgb(173, 169, 163)' }]] as const) {
+  for (const [scheme, ink] of [['light', { city: 'rgb(44, 44, 43)', muted: 'rgb(107, 106, 101)' }], ['dark', { city: 'rgb(240, 239, 237)', muted: 'rgb(173, 169, 163)' }]] as const) {
     test(`Time zone in ${scheme}: city, offset and heading inks`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme });
       await openZones(page);

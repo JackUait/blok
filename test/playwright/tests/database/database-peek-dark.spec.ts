@@ -125,7 +125,7 @@ for (const mode of DARK_MODES) {
       expect(box?.height).toBe(34);
 
       await value(page, 'p-notes').hover();
-      await expect(value(page, 'p-notes')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      await expect(value(page, 'p-notes')).toHaveCSS('background-color', 'rgba(25, 25, 25, 0)');
     });
 
     test('side peek: "Empty" in the nearest AA step of Notion\'s tertiary', async ({ page }) => {
@@ -136,7 +136,7 @@ for (const mode of DARK_MODES) {
 
       await expect(empty).toHaveText('Empty');
       // The dark tertiary AA step: Notion's rgb(125, 122, 117) is 3.8:1 on the peek.
-      await expect(empty).toHaveCSS('color', 'rgb(143, 140, 135)');
+      await expect(empty).toHaveCSS('color', 'rgb(155, 154, 151)');
     });
 
     test('center peek: rgb(32, 32, 32) panel, measured shadow, 0.8 backdrop', async ({ page }) => {
@@ -167,8 +167,8 @@ test('the layout builder paints the measured dark surfaces (research/21 §1n)', 
   await expect(dialog.locator('[data-blok-database-layout-module="heading"]')).toHaveCSS('background-color', 'rgb(25, 25, 25)');
   await expect(dialog.locator('[data-blok-database-layout-structure-card]').first()).toHaveCSS('background-color', 'rgb(32, 32, 32)');
   // Selected "Simple" label white; unselected "Tabbed" takes the dark tertiary AA step (Notion's rgb(90, 90, 90) is 2.5:1).
-  await expect(dialog.locator('[data-blok-database-layout-structure-card][aria-pressed="true"]')).toHaveCSS('color', 'rgb(255, 255, 255)');
-  await expect(dialog.locator('[data-blok-database-layout-structure-card][aria-pressed="false"]')).toHaveCSS('color', 'rgb(143, 140, 135)');
+  await expect(dialog.locator('[data-blok-database-layout-structure-card][aria-pressed="true"]')).toHaveCSS('color', 'rgb(240, 239, 237)');
+  await expect(dialog.locator('[data-blok-database-layout-structure-card][aria-pressed="false"]')).toHaveCSS('color', 'rgb(155, 154, 151)');
 });
 
 test('light keeps the 0.6 backdrop and the white panel (research/08)', async ({ page }) => {

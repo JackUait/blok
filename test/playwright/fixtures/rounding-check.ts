@@ -288,9 +288,9 @@ export const checkRounding = (card: Element, options: RoundOptions): RoundBreak[
       if (hugged !== null) {
         const got = Math.max(...plate.radii);
 
-        if (hugged.expected !== null && Math.abs(got - hugged.expected) > 0.5) {
-          breaks.push({ what: `${name(el)}${part}`, size: `${Math.round(plate.width)}×${Math.round(plate.height)}`, got: Math.round(got * 100) / 100, want: hugged.expected, why: hugged.why });
-        }
+        breaks.push(...(hugged.expected !== null && Math.abs(got - hugged.expected) > 0.5
+          ? [{ what: `${name(el)}${part}`, size: `${Math.round(plate.width)}×${Math.round(plate.height)}`, got: Math.round(got * 100) / 100, want: hugged.expected, why: hugged.why }]
+          : []));
         continue;
       }
       const plateVerdict = rule({ ...plate, pseudo: 0, role: plateRole }, parent);

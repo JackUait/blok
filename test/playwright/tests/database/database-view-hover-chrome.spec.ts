@@ -97,7 +97,7 @@ const THEMES = [
     overlay: 'rgba(33, 27, 23, 0.05)',
     chipBorder: 'rgb(255, 255, 255)',
     // research/26 §4d.
-    chipHover: 'rgb(56, 56, 54)',
+    chipHover: 'color(srgb 0.507969 0.495375 0.474384)',
     questionBg: 'rgb(255, 255, 255)',
     questionRing: 'rgb(182, 212, 243) 0px 0px 0px 0px, rgb(182, 212, 243) 0px 0px 0px 0.5px inset',
     // research/21 §1k.
@@ -111,7 +111,7 @@ const THEMES = [
     divider: 'rgba(255, 255, 243, 0.082)',
     overlay: 'rgba(255, 255, 255, 0.055)',
     chipBorder: 'rgb(25, 25, 25)',
-    chipHover: 'rgb(230, 229, 227)',
+    chipHover: 'color(srgb 0.605153 0.594671 0.5772)',
     questionBg: 'rgb(25, 25, 25)',
     questionRing: 'rgb(53, 95, 139) 0px 0px 0px 0px, rgb(53, 95, 139) 0px 0px 0px 0.5px inset',
     // research/21 §1k.

@@ -138,10 +138,10 @@ test.describe('link field: pages', () => {
     await expect(emoji).toHaveCSS('filter', 'grayscale(0.5)');
     await expect(emoji).toHaveCSS('opacity', '0.8');
     // A solid text color: an emoji takes the alpha of its color.
-    await expect(emoji).toHaveCSS('color', 'rgb(55, 53, 47)');
+    await expect(emoji).toHaveCSS('color', 'rgb(44, 44, 43)');
     await expect(glyph).toHaveCSS('filter', 'none');
     await expect(glyph).toHaveCSS('opacity', '1');
-    await expect(glyph).toHaveCSS('color', 'rgba(55, 53, 47, 0.7)');
+    await expect(glyph).toHaveCSS('color', 'rgb(142, 139, 134)');
 
     await rows.nth(0).hover();
     await expect(emoji).toHaveCSS('filter', 'none');

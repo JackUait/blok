@@ -13,7 +13,6 @@ import {
 } from '../../components/icons';
 import { MODIFIER_KEY } from '../../components/constants';
 import { PopoverDesktop, PopoverItemType } from '../../components/utils/popover';
-import type { PopoverDesktopParams } from '../../components/utils/popover/popover-desktop';
 import { getElementDirection } from '../../components/utils/direction';
 
 import { createCellColorPicker } from './table-cell-color-picker';
@@ -271,7 +270,7 @@ const ROW_MENU_TOP = 1.5;
  * The grip grows to its open size with a transition, so the menu is placed on the open box, not the live one.
  * The box keeps the grip's centre.
  */
-const rowMenuPlacement = (grip: HTMLElement): Pick<PopoverDesktopParams, 'placeLeftOfAnchor' | 'asideSide' | 'asideFlip' | 'asideTopOffset' | 'offset' | 'viewportMargin' | 'position' | 'positionContext'> => {
+const rowMenuPlacement = (grip: HTMLElement) => {
   const rect = grip.getBoundingClientRect();
   const centerX = rect.left + rect.width / 2;
   const centerY = rect.top + rect.height / 2;
@@ -280,7 +279,7 @@ const rowMenuPlacement = (grip: HTMLElement): Pick<PopoverDesktopParams, 'placeL
     position: new DOMRect(centerX - GRIP_HOVER_SIZE / 2, centerY - GRIP_HOVER_LENGTH / 2, GRIP_HOVER_SIZE, GRIP_HOVER_LENGTH),
     positionContext: grip.parentElement ?? grip,
     placeLeftOfAnchor: true,
-    asideSide: getElementDirection(grip) === 'rtl' ? 'left' : 'right',
+    asideSide: getElementDirection(grip) === 'rtl' ? ('left' as const) : ('right' as const),
     asideFlip: true,
     asideTopOffset: ROW_MENU_TOP,
     offset: ROW_MENU_GAP,
@@ -317,19 +316,19 @@ export const createGripPopover = (
     ? buildColumnMenuItems(index, menuOptions, count)
     : buildRowMenuItems(index, menuOptions, count);
 
-  const popover = new PopoverDesktop({
+  const baseParams = {
     items,
     trigger: grip,
     flippable: true,
     searchable: true,
-    ...(type === 'row' ? rowMenuPlacement(grip) : {}),
     class: 'blok-table-menu',
     width: menuWidthPx(type === 'col' ? 'table-column-menu' : 'table-row-menu', menuOptions.i18n.getLocale?.()),
     messages: {
       search: menuOptions.i18n.t('tools.database.searchActions'),
       nothingFound: menuOptions.i18n.t('popover.nothingFound'),
     },
-  });
+  };
+  const popover = new PopoverDesktop(type === 'row' ? { ...baseParams, ...rowMenuPlacement(grip) } : baseParams);
 
   // Cmd/Ctrl+D runs Duplicate while the menu is open, as its label shows.
   popover.getElement().addEventListener('keydown', (event: KeyboardEvent) => {

@@ -41,8 +41,8 @@ const EMBED_MIN_WIDTH_PX = 230;
 const DRIVE_SERVICE = /^google(drive|docs|sheets|slides)/;
 
 /** The smallest width a resize may give this embed, after Notion's kinds. */
-export function embedMinWidthPx(service: string, type: EmbedServiceType | undefined): number {
-  if (DRIVE_SERVICE.test(service)) return DRIVE_MIN_WIDTH_PX;
+export function embedMinWidthPx(service: string | undefined, type: EmbedServiceType | undefined): number {
+  if (service !== undefined && DRIVE_SERVICE.test(service)) return DRIVE_MIN_WIDTH_PX;
   if (type === 'video' || type === 'audio' || type === 'map') return VIDEO_MIN_WIDTH_PX;
   if (type === 'social') return SOCIAL_MIN_WIDTH_PX;
 

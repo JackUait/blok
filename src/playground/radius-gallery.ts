@@ -37,6 +37,7 @@ export const RADIUS_ROLES: RadiusRole[] = [
   { token: '--blok-radius-checkbox', specimen: 'button', height: 16 },
   { token: '--blok-radius-block-fill', specimen: 'fill' },
   { token: '--blok-radius-selection', specimen: 'callout' },
+  { token: '--blok-radius-cell-selection', specimen: 'table' },
   { token: '--blok-radius-pill', specimen: 'pill' },
   { token: '--blok-radius-notch', specimen: 'caret' },
   { token: '--blok-radius-table', specimen: 'table' },

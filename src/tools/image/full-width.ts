@@ -15,10 +15,11 @@ export const FULL_WIDTH_MAX_HEIGHT_PX = 930;
 export const showFullWidth = (figure: HTMLElement, on: boolean, height: number | undefined): void => {
   figure.toggleAttribute('data-full-width', on);
   // renderImage zeroes the margin inline; image.css draws the full-width one.
-  figure.style.margin = on ? '' : '0';
   if (on) {
+    figure.style.removeProperty('margin');
     figure.style.setProperty('--blok-image-crop-height', `${height ?? FULL_WIDTH_HEIGHT_PX}px`);
   } else {
+    figure.style.setProperty('margin', '0');
     figure.style.removeProperty('--blok-image-crop-height');
   }
 };
@@ -33,7 +34,7 @@ export const showOverColumn = (figure: HTMLElement, root: HTMLElement, over: num
   const right = Math.min(over - left, sides.end);
 
   showFullWidth(figure, true, height);
-  figure.style.margin = `0 -${right}px 0 -${left}px`;
+  figure.style.setProperty('margin', `0 -${right}px 0 -${left}px`);
 };
 
 /** The editor a top-level block sits in; null inside another block, which clips it. */

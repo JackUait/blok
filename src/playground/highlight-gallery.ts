@@ -691,7 +691,7 @@ export const renderHighlightGallery = ({ container, mount }: { container: HTMLEl
   const selectOne = (id: string) => (_stage: HTMLElement, editor: HighlightEditor): void => editor.blocks.scrollToBlock?.(id, { select: true });
 
   // Plate corners: a plate over a rounded frame shares the frame's centre.
-  measured('Plate corners', 'Over a rounded frame the plate shares the frame\'s centre: its corner is the frame\'s corner plus the gap between them. A table\'s plate is its grid, so it is square. A block with no frame, a bookmark and an audio player keep the flat plate corner. Every value is read from the page.', CORNER_BLOCKS, {
+  measured('Plate corners', 'Over a curved frame the plate shares the frame\'s centre: its corner is the frame\'s corner plus the gap between them. A table\'s plate is its grid, so it is square. A block with no frame, a bookmark and an audio player keep the flat plate corner. Every value is read from the page.', CORNER_BLOCKS, {
     label: 'Select all',
     table: 'Plate corners',
     head: ['Block', 'Frame corner', 'Gap', 'Plate corner'],

@@ -141,12 +141,17 @@ export class DragController extends Module {
    * Notion cancels a pending touch drag when a scroller moves.
    */
   private listenToTouchPress(on: boolean): void {
-    const method = on ? 'addEventListener' : 'removeEventListener';
-
-    document[method]('touchmove', this.onTouchMove, { passive: false });
-    document[method]('touchend', this.onTouchEnd);
-    document[method]('touchcancel', this.onTouchCancel);
-    document[method]('scroll', this.onTouchScroll, { capture: true, passive: true });
+    if (on) {
+      document.addEventListener('touchmove', this.onTouchMove, { passive: false });
+      document.addEventListener('touchend', this.onTouchEnd);
+      document.addEventListener('touchcancel', this.onTouchCancel);
+      document.addEventListener('scroll', this.onTouchScroll, { capture: true, passive: true });
+    } else {
+      document.removeEventListener('touchmove', this.onTouchMove);
+      document.removeEventListener('touchend', this.onTouchEnd);
+      document.removeEventListener('touchcancel', this.onTouchCancel);
+      document.removeEventListener('scroll', this.onTouchScroll, { capture: true });
+    }
   }
 
   private readonly onTouchScroll = (): void => {

@@ -14,7 +14,7 @@ import { PopoverItemType } from '../utils/popover';
 import { createColorPicker } from '../shared/color-picker';
 import { lazyColorPicker } from '../shared/lazy-color-picker';
 import type { ColorPickerHandle } from '../shared/color-picker';
-import { colorVarName } from '../shared/color-presets';
+import { colorVarName, parsePresetColorVar, upgradeLegacyColorVars } from '../shared/color-presets';
 import { mapToNearestPresetName } from '../utils/color-mapping';
 import { rememberColor } from '../shared/last-used-color';
 import { DEFAULT_HIGHLIGHT_BACKGROUND } from '../../shared/agent/mark-input';
@@ -428,6 +428,10 @@ export class MarkerInlineTool implements InlineTool {
 
       if (!raw || raw === 'transparent') {
         return null;
+      }
+
+      if (parsePresetColorVar(raw) !== null) {
+        return upgradeLegacyColorVars(raw);
       }
 
       const computed = computedStyle.getPropertyValue(prop);

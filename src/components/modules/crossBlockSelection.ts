@@ -299,7 +299,7 @@ export class CrossBlockSelection extends Module {
     this.lastSelectedBlock = block;
     this.dragPressBlock = block;
     this.gestureTakenByTool = false;
-    this.pressedOnRange = this.rangeStandsIn(block);
+    this.pressedOnRange = event.detail <= 1 && this.rangeStandsIn(block);
 
     /**
      * A press on selected text keeps that selection until the button comes up

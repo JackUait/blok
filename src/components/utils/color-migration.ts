@@ -19,38 +19,44 @@ const PROP_MODE: Record<Prop, 'text' | 'bg'> = {
  *
  * @param container - Root element to search within (e.g. the editor redactor node)
  */
+const migrateMarkProp = (el: HTMLElement, prop: Prop): void => {
+  const value = el.style.getPropertyValue(prop);
+
+  if (!value || value === 'transparent') {
+    return;
+  }
+
+  if (value.startsWith('var(')) {
+    const upgraded = upgradeLegacyColorVars(value);
+
+    if (upgraded !== value) {
+      el.style.setProperty(prop, upgraded);
+    }
+
+    return;
+  }
+
+  /* Strip default page background-colors so persisted defaults don't render
+   * as a styled <mark>. mapToNearestPresetName already returns null for
+   * these inputs, but null only blocks substitution — it does not remove
+   * the existing inline value. */
+  if (prop === 'background-color' && (isDefaultWhiteBackground(value) || isDefaultDarkBackground(value))) {
+    el.style.removeProperty(prop);
+
+    return;
+  }
+
+  const name = mapToNearestPresetName(value, PROP_MODE[prop]);
+
+  if (name !== null) {
+    el.style.setProperty(prop, colorVarName(name, PROP_MODE[prop]));
+  }
+};
+
 export function migrateMarkColors(container: Element): void {
   container.querySelectorAll<HTMLElement>('mark').forEach((el) => {
     for (const prop of PROPS) {
-      const value = el.style.getPropertyValue(prop);
-
-      if (!value || value === 'transparent') {
-        continue;
-      }
-
-      if (value.startsWith('var(')) {
-        const upgraded = upgradeLegacyColorVars(value);
-
-        if (upgraded !== value) {
-          el.style.setProperty(prop, upgraded);
-        }
-        continue;
-      }
-
-      /* Strip default page background-colors so persisted defaults don't render
-       * as a styled <mark>. mapToNearestPresetName already returns null for
-       * these inputs, but null only blocks substitution — it does not remove
-       * the existing inline value. */
-      if (prop === 'background-color' && (isDefaultWhiteBackground(value) || isDefaultDarkBackground(value))) {
-        el.style.removeProperty(prop);
-        continue;
-      }
-
-      const name = mapToNearestPresetName(value, PROP_MODE[prop]);
-
-      if (name !== null) {
-        el.style.setProperty(prop, colorVarName(name, PROP_MODE[prop]));
-      }
+      migrateMarkProp(el, prop);
     }
   });
 }

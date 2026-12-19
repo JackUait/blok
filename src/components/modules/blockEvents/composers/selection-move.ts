@@ -79,7 +79,7 @@ export const planSelectionMove = (
   const accepts = (parentId: string | null): boolean => {
     const parent = byId(parentId);
 
-    return (parent === undefined || !isBlockReadOnly(parent, byId)) && nodes.every((node) => isChildToolAllowed(parent, node.name));
+    return (parent === undefined || (!isBlockReadOnly(parent, byId) && !parent.toolLocked)) && nodes.every((node) => isChildToolAllowed(parent, node.name));
   };
 
   const lastChildOf = (parentId: string): Block | undefined => childrenIn(parentId).at(-1);

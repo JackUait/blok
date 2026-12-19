@@ -5,7 +5,7 @@ import { prefersReducedMotion } from '../../components/utils/reduced-motion';
 import { PopoverItemType } from '../../components/utils/popover/components/popover-item';
 import { SearchInput, SearchInputEvent } from '../../components/utils/popover/components/search-input';
 import { PopoverEvent } from '../../../types/utils/popover/popover-event';
-import { PAGE_DRAFT_BADGE_CLASSES, PAGE_ICON_CLASSES, PAGE_PATH_CLASSES, PAGE_PATH_SEPARATOR } from './constants';
+import { PAGE_DRAFT_BADGE_CLASSES, PAGE_PATH_CLASSES, PAGE_PATH_SEPARATOR } from './constants';
 import { pageIconNode } from './icon-node';
 import { readIcon } from './page-values';
 import { personAvatar } from '../../components/ui/person-avatar';
@@ -174,6 +174,22 @@ const skeletonRow = (): HTMLElement => {
 
   return row;
 };
+
+/** Menu row icon box (20px), matching the Menu Geometry Law (4 · 12 · 40 · 28). */
+const PICKER_ICON_CLASSES = [
+  'flex-none',
+  'inline-flex',
+  'items-center',
+  'justify-center',
+  'size-5',
+  'leading-none',
+  'text-base',
+  'text-icon-soft',
+  '[&>svg]:size-5',
+  '[&>img]:size-4',
+  '[&>img]:object-cover',
+  '[&>img]:rounded-(--blok-radius-control-sm)',
+].join(' ');
 
 export class PagePicker {
   private readonly label: string;
@@ -970,7 +986,7 @@ export class PagePicker {
     option.setAttribute('role', 'option');
     option.setAttribute(DATA_ATTR.testid, testid);
     option.className = ROW_CLASSES;
-    slot.className = PAGE_ICON_CLASSES;
+    slot.className = PICKER_ICON_CLASSES;
     slot.setAttribute('aria-hidden', 'true');
     slot.setAttribute(DATA_ATTR.testid, 'page-picker-option-icon');
     slot.setAttribute('data-blok-page-picker-icon', '');

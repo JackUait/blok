@@ -51,7 +51,7 @@ const insideEditable = (target: EventTarget | null): boolean => target instanceo
 const isTyping = (event: KeyboardEvent): boolean => isPrintableKeyEvent(event)
   && event.key !== 'Enter'
   && !event.metaKey
-  && !(event.ctrlKey && !event.altKey);
+  && (!event.ctrlKey || (event.altKey && (event.getModifierState?.('AltGraph') || event.key.charCodeAt(0) > 127)));
 
 const outsideTableCells = ({ roots }: SelectionKeyContext): boolean => roots.every((block) => !isInsideTableCell(block));
 
@@ -127,8 +127,8 @@ export class BlockSelectionKeys extends BlockEventComposer {
       { id: 'sibling-down', keys: shortcut('ArrowDown', { alt: true }), run: (context) => actions.sibling(context, 1) },
       { id: 'first', keys: shortcut('ArrowUp', { mod: true }), run: () => actions.edge('first') },
       { id: 'last', keys: shortcut('ArrowDown', { mod: true }), run: () => actions.edge('last') },
-      { id: 'left', keys: shortcut('ArrowLeft'), run: (context) => actions.left(context) },
-      { id: 'right', keys: shortcut('ArrowRight'), run: (context) => actions.right(context) },
+      { id: 'left', keys: shortcut('ArrowLeft'), checks: [ notCaretStop ], run: (context) => actions.left(context) },
+      { id: 'right', keys: shortcut('ArrowRight'), checks: [ notCaretStop ], run: (context) => actions.right(context) },
       // Shift+Up/Down grow or shrink the set. In a table cell the table's own cell selection takes them.
       { id: 'extend', keys: shortcut([ 'ArrowUp', 'ArrowDown' ], { shift: true }), checks: [ outsideTableCells ], run: ({ event }) => this.extend(event) },
       { id: 'indent', keys: isTab, checks: [ editable ], run: ({ event }) => this.handleIndent(event) },

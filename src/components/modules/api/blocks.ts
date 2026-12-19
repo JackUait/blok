@@ -1250,10 +1250,11 @@ export class BlocksAPI extends Module {
       : this.Blok.BlockManager.getBlockById(target.blockId);
 
     // A selected block needs no flash: the plate is the cue, as in Notion.
-    if (block !== undefined && options.select !== false) {
+    // A database-row is opened by DatabaseTool in its row page drawer, never block-selected as a plate.
+    if (block !== undefined && options.select !== false && block.name !== 'database-row') {
       this.Blok.BlockSelection.clearSelection();
       this.Blok.BlockSelection.selectBlock(block);
-    } else if (block !== undefined) {
+    } else if (block !== undefined && block.name !== 'database-row') {
       flashBlock(block.holder);
     }
 

@@ -1528,7 +1528,7 @@ export class Toolbar extends Module<ToolbarNodes> {
     const { wrapper, content, actions, plusButton, settingsToggler } = this.nodes;
 
     if (!this.gutterShown || !wrapper?.parentElement || !content || !actions
-      || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true) {
+      || Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)) {
       return;
     }
 

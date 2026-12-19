@@ -952,7 +952,7 @@ class Blok {
   private static selectBlockById(blok: Core, id: string): void {
     const block = blok.moduleInstances.BlockManager.getBlockById(id);
 
-    if (block !== undefined) {
+    if (block !== undefined && block.name !== 'database-row') {
       blok.moduleInstances.BlockSelection.selectBlock(block);
     }
   }

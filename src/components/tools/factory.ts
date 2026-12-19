@@ -181,10 +181,12 @@ export class ToolsFactory {
       },
     };
 
-    return {
-      ...baseApi,
-      i18n: namespacedI18n,
-      [TODO_PEOPLE]: this.blokConfig.people !== undefined,
-    };
+    return Object.assign(
+      {
+        ...baseApi,
+        i18n: namespacedI18n,
+      },
+      { [TODO_PEOPLE]: this.blokConfig.people !== undefined }
+    );
   }
 }

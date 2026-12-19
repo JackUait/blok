@@ -146,7 +146,7 @@ const FILENAME_TEXT_STYLES = 'min-w-0 max-w-64 truncate px-1.5 py-0.5 font-mono 
 export const FILENAME_BUTTON_STYLES = [
   FILENAME_TEXT_STYLES,
   'text-start select-none rounded-(--blok-radius-control-sm) cursor-text bg-transparent border-0 transition-colors can-hover:hover:bg-fill-row-hover-overlay',
-  'data-[empty=true]:text-text-off-overlay',
+  'data-[empty=true]:text-text-soft',
 ].join(' ');
 export const FILENAME_LABEL_STYLES = FILENAME_TEXT_STYLES;
 export const FILENAME_INPUT_STYLES = [

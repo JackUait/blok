@@ -42,6 +42,7 @@
    height the bottom handle sets. full-width.ts writes the reach on the content element;
    physical sides, so RTL holds. */
 [data-blok-tool="image"] .blok-image-inner[data-full-width] {
+  --blok-image-crop-height: 320px;
   display: block;
   width: auto;
   max-width: none;

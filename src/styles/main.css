@@ -731,6 +731,10 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
  */
 /* Nesting inside a slot (toggle > p > p), where the step is 0: the step is
  * captured here, outside every slot, so the public knob still scales it. */
+:where([data-blok-interface=view]) {
+  color: var(--blok-text);
+}
+
 :where([data-blok-interface=blok]) {
   /* Notion's 30px step; a token so the default is written once. */
   --_blok-indent-step-default: 30px;

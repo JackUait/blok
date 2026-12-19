@@ -133,7 +133,7 @@
      Excludes <code> inside <pre> (block code tool), which paints its own surface. */
   :where([data-blok-interface], [data-blok-popover]) code:not(pre code) {
     background-color: var(--blok-fill-hover-overlay);
-    color: var(--blok-red-text-soft);
+    color: var(--blok-red-text-deep);
     padding: var(--blok-space-0-5) var(--blok-space-1);
     font-size: 0.875em;
     /* The mono font sits on the baseline differently, so its own line box can poke out of

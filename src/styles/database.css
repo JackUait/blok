@@ -13638,7 +13638,7 @@ button[data-blok-database-table-group-count]:hover {
 
 /* A chosen row: a checkmark in primary ink, never a fill (no-blue law). */
 [data-blok-database-panel-check] {
-  color: var(--blok-icon);
+  color: currentColor;
 }
 
 [data-blok-database-panel-icon] svg,
@@ -15245,7 +15245,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   /* The hover actions sit 8px in. */
   --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-space-2)));
   background-color: var(--blok-board-item-default-fill);
-  box-shadow: var(--blok-shadow-base-sm);
+  box-shadow: var(--blok-shadow-base-sm), var(--blok-line-soft-overlay) 0 0 0 1px;
   cursor: pointer;
   user-select: none;
   transition: background-color 0.1s ease-out, opacity 0.2s ease;
@@ -19609,7 +19609,7 @@ button[data-blok-database-feed-reaction]:hover,
 /* Round 47 §C: Notion's title block is 28.5 + 5 margin; Blok's is 26, and the card gap is 8. */
 [data-blok-database-feed-title] + [data-blok-database-feed-body],
 [data-blok-database-feed-head] + [data-blok-database-feed-body] {
-  margin-block-start: -0.5px;
+  margin-block-start: calc(-1 * var(--_blok-feed-tool-nudge));
 }
 
 /* Round 47 §C: the footer's 12 top padding, after the last line's 8 and the card gap. */

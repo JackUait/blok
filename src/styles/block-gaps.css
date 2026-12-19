@@ -278,11 +278,13 @@
 }
 
 [data-blok-follows="parent-list"] {
-  margin-top: calc(-1 * var(--blok-gap-nested) + var(--_blok-gap-first-in-toggle) - 0.015625px);
+  --_blok-subpixel: 0.015625px;
+  margin-top: calc(-1 * var(--blok-gap-nested) + var(--_blok-gap-first-in-toggle) - var(--_blok-subpixel));
 }
 
 :is([data-blok-component="page"], [data-blok-component="page-link"])[data-blok-follows="parent"] {
-  margin-top: calc(-1 * var(--blok-gap-nested) - 0.015625px);
+  --_blok-subpixel: 0.015625px;
+  margin-top: calc(-1 * var(--blok-gap-nested) - var(--_blok-subpixel));
 }
 
 /* One rule per level, not a custom property: a custom property inherits into a container's

@@ -488,7 +488,7 @@
   }
   :where([data-blok-interface], [data-blok-popover]) code:not(pre code) {
     background-color: var(--blok-fill-hover-overlay);
-    color: var(--blok-red-text-soft);
+    color: var(--blok-red-text-deep);
     padding: var(--blok-space-0-5) var(--blok-space-1);
     font-size: 0.875em;
     line-height: 0;
@@ -718,7 +718,6 @@
   --blok-gray-text-soft: #7d7a75;
   --blok-gray-fill-page-overlay: #42230308;
   --blok-gray-fill-soft-overlay: #2a1c0012;
-  --blok-red-text-soft: #cf5148;
   --blok-text: #2c2c2b;
   --blok-text-soft: #6b6a65;
   --blok-icon: #383836;
@@ -796,7 +795,6 @@
     --blok-gray-text-soft: #7d7a75;
     --blok-gray-fill-page-overlay: #fcfcfc08;
     --blok-gray-fill-soft-overlay: #ffffeb1a;
-    --blok-red-text-soft: #cf5148;
     --blok-text: #f0efed;
     --blok-text-soft: #ada9a3;
     --blok-icon: #e6e5e3;
@@ -874,7 +872,6 @@
   --blok-gray-text-soft: #7d7a75;
   --blok-gray-fill-page-overlay: #fcfcfc08;
   --blok-gray-fill-soft-overlay: #ffffeb1a;
-  --blok-red-text-soft: #cf5148;
   --blok-text: #f0efed;
   --blok-text-soft: #ada9a3;
   --blok-icon: #e6e5e3;
@@ -948,7 +945,6 @@
 :where(:root[data-blok-theme="light"][data-blok-contrast="high"] [data-blok-interface]), :where(:root[data-blok-theme="light"][data-blok-contrast="high"] [data-blok-popover]), :where(:root[data-blok-theme="light"][data-blok-contrast="high"] [data-blok-top-layer]:not([data-blok-interface] *)) {
   --blok-blue-icon-accent: #195ea7;
   --blok-gray-text-soft: #5f5e59;
-  --blok-red-text-soft: #ac3329;
   --blok-text: #202020;
   --blok-text-soft: #5f5e59;
   --blok-icon: #202020;
@@ -962,12 +958,12 @@
   --blok-blue-text-link: #034c8d;
   --blok-fill-row-hover-overlay: rgb(59 20 0 / 0.1275);
   --blok-line-code: #00000017;
+  --blok-red-text-deep: #370002;
 }
 @media (prefers-contrast: more) {
   :where(:root[data-blok-theme="light"]:not([data-blok-contrast="normal"]) [data-blok-interface]), :where(:root[data-blok-theme="light"]:not([data-blok-contrast="normal"]) [data-blok-popover]), :where(:root[data-blok-theme="light"]:not([data-blok-contrast="normal"]) [data-blok-top-layer]:not([data-blok-interface] *)) {
     --blok-blue-icon-accent: #195ea7;
     --blok-gray-text-soft: #5f5e59;
-    --blok-red-text-soft: #ac3329;
     --blok-text: #202020;
     --blok-text-soft: #5f5e59;
     --blok-icon: #202020;
@@ -981,13 +977,13 @@
     --blok-blue-text-link: #034c8d;
     --blok-fill-row-hover-overlay: rgb(59 20 0 / 0.1275);
     --blok-line-code: #00000017;
+    --blok-red-text-deep: #370002;
   }
 }
 @media (prefers-color-scheme: light) {
   :where(:root:not([data-blok-theme="dark"])[data-blok-contrast="high"] [data-blok-interface]), :where(:root:not([data-blok-theme="dark"])[data-blok-contrast="high"] [data-blok-popover]), :where(:root:not([data-blok-theme="dark"])[data-blok-contrast="high"] [data-blok-top-layer]:not([data-blok-interface] *)) {
     --blok-blue-icon-accent: #195ea7;
     --blok-gray-text-soft: #5f5e59;
-    --blok-red-text-soft: #ac3329;
     --blok-text: #202020;
     --blok-text-soft: #5f5e59;
     --blok-icon: #202020;
@@ -1001,13 +997,13 @@
     --blok-blue-text-link: #034c8d;
     --blok-fill-row-hover-overlay: rgb(59 20 0 / 0.1275);
     --blok-line-code: #00000017;
+    --blok-red-text-deep: #370002;
   }
 }
 @media (prefers-color-scheme: light) and (prefers-contrast: more) {
   :where(:root:not([data-blok-theme="dark"]):not([data-blok-contrast="normal"]) [data-blok-interface]), :where(:root:not([data-blok-theme="dark"]):not([data-blok-contrast="normal"]) [data-blok-popover]), :where(:root:not([data-blok-theme="dark"]):not([data-blok-contrast="normal"]) [data-blok-top-layer]:not([data-blok-interface] *)) {
     --blok-blue-icon-accent: #195ea7;
     --blok-gray-text-soft: #5f5e59;
-    --blok-red-text-soft: #ac3329;
     --blok-text: #202020;
     --blok-text-soft: #5f5e59;
     --blok-icon: #202020;
@@ -1021,13 +1017,13 @@
     --blok-blue-text-link: #034c8d;
     --blok-fill-row-hover-overlay: rgb(59 20 0 / 0.1275);
     --blok-line-code: #00000017;
+    --blok-red-text-deep: #370002;
   }
 }
 :where(:root[data-blok-theme="dark"][data-blok-contrast="high"] [data-blok-interface]), :where(:root[data-blok-theme="dark"][data-blok-contrast="high"] [data-blok-popover]), :where(:root[data-blok-theme="dark"][data-blok-contrast="high"] [data-blok-top-layer]:not([data-blok-interface] *)) {
   --blok-blue-icon-accent: #65a7ff;
   --blok-gray-text-soft: #d4d3cf;
   --blok-gray-fill-page-overlay: #fcfcfc07;
-  --blok-red-text-soft: #ffbaaf;
   --blok-text: #f9f8f7;
   --blok-text-soft: #d4d3cf;
   --blok-icon: #f9f8f7;
@@ -1041,13 +1037,13 @@
   --blok-fill-code: #222221df;
   --blok-fill-row-hover-overlay: #ffffff23;
   --blok-line-code: #ffffff65;
+  --blok-red-text-deep: #fffbfa;
 }
 @media (prefers-contrast: more) {
   :where(:root[data-blok-theme="dark"]:not([data-blok-contrast="normal"]) [data-blok-interface]), :where(:root[data-blok-theme="dark"]:not([data-blok-contrast="normal"]) [data-blok-popover]), :where(:root[data-blok-theme="dark"]:not([data-blok-contrast="normal"]) [data-blok-top-layer]:not([data-blok-interface] *)) {
     --blok-blue-icon-accent: #65a7ff;
     --blok-gray-text-soft: #d4d3cf;
     --blok-gray-fill-page-overlay: #fcfcfc07;
-    --blok-red-text-soft: #ffbaaf;
     --blok-text: #f9f8f7;
     --blok-text-soft: #d4d3cf;
     --blok-icon: #f9f8f7;
@@ -1061,6 +1057,7 @@
     --blok-fill-code: #222221df;
     --blok-fill-row-hover-overlay: #ffffff23;
     --blok-line-code: #ffffff65;
+    --blok-red-text-deep: #fffbfa;
   }
 }
 @media (prefers-color-scheme: dark) {
@@ -1068,7 +1065,6 @@
     --blok-blue-icon-accent: #65a7ff;
     --blok-gray-text-soft: #d4d3cf;
     --blok-gray-fill-page-overlay: #fcfcfc07;
-    --blok-red-text-soft: #ffbaaf;
     --blok-text: #f9f8f7;
     --blok-text-soft: #d4d3cf;
     --blok-icon: #f9f8f7;
@@ -1082,6 +1078,7 @@
     --blok-fill-code: #222221df;
     --blok-fill-row-hover-overlay: #ffffff23;
     --blok-line-code: #ffffff65;
+    --blok-red-text-deep: #fffbfa;
   }
 }
 @media (prefers-color-scheme: dark) and (prefers-contrast: more) {
@@ -1089,7 +1086,6 @@
     --blok-blue-icon-accent: #65a7ff;
     --blok-gray-text-soft: #d4d3cf;
     --blok-gray-fill-page-overlay: #fcfcfc07;
-    --blok-red-text-soft: #ffbaaf;
     --blok-text: #f9f8f7;
     --blok-text-soft: #d4d3cf;
     --blok-icon: #f9f8f7;
@@ -1103,6 +1099,7 @@
     --blok-fill-code: #222221df;
     --blok-fill-row-hover-overlay: #ffffff23;
     --blok-line-code: #ffffff65;
+    --blok-red-text-deep: #fffbfa;
   }
 }
 :where([data-blok-theme-scope="light"]) {
@@ -1111,7 +1108,6 @@
   --blok-gray-text-soft: #7d7a75;
   --blok-gray-fill-page-overlay: #42230308;
   --blok-gray-fill-soft-overlay: #2a1c0012;
-  --blok-red-text-soft: #cf5148;
   --blok-text: #2c2c2b;
   --blok-text-soft: #6b6a65;
   --blok-icon: #383836;
@@ -1185,7 +1181,6 @@
 :where(:root[data-blok-contrast="high"] [data-blok-theme-scope="light"]) {
   --blok-blue-icon-accent: #195ea7;
   --blok-gray-text-soft: #5f5e59;
-  --blok-red-text-soft: #ac3329;
   --blok-text: #202020;
   --blok-text-soft: #5f5e59;
   --blok-icon: #202020;
@@ -1199,12 +1194,12 @@
   --blok-blue-text-link: #034c8d;
   --blok-fill-row-hover-overlay: rgb(59 20 0 / 0.1275);
   --blok-line-code: #00000017;
+  --blok-red-text-deep: #370002;
 }
 @media (prefers-contrast: more) {
   :where(:root:not([data-blok-contrast="normal"]) [data-blok-theme-scope="light"]) {
     --blok-blue-icon-accent: #195ea7;
     --blok-gray-text-soft: #5f5e59;
-    --blok-red-text-soft: #ac3329;
     --blok-text: #202020;
     --blok-text-soft: #5f5e59;
     --blok-icon: #202020;
@@ -1218,6 +1213,7 @@
     --blok-blue-text-link: #034c8d;
     --blok-fill-row-hover-overlay: rgb(59 20 0 / 0.1275);
     --blok-line-code: #00000017;
+    --blok-red-text-deep: #370002;
   }
 }
 :where([data-blok-theme-scope="dark"]) {
@@ -1226,7 +1222,6 @@
   --blok-gray-text-soft: #7d7a75;
   --blok-gray-fill-page-overlay: #fcfcfc08;
   --blok-gray-fill-soft-overlay: #ffffeb1a;
-  --blok-red-text-soft: #cf5148;
   --blok-text: #f0efed;
   --blok-text-soft: #ada9a3;
   --blok-icon: #e6e5e3;
@@ -1301,7 +1296,6 @@
   --blok-blue-icon-accent: #65a7ff;
   --blok-gray-text-soft: #d4d3cf;
   --blok-gray-fill-page-overlay: #fcfcfc07;
-  --blok-red-text-soft: #ffbaaf;
   --blok-text: #f9f8f7;
   --blok-text-soft: #d4d3cf;
   --blok-icon: #f9f8f7;
@@ -1315,13 +1309,13 @@
   --blok-fill-code: #222221df;
   --blok-fill-row-hover-overlay: #ffffff23;
   --blok-line-code: #ffffff65;
+  --blok-red-text-deep: #fffbfa;
 }
 @media (prefers-contrast: more) {
   :where(:root:not([data-blok-contrast="normal"]) [data-blok-theme-scope="dark"]) {
     --blok-blue-icon-accent: #65a7ff;
     --blok-gray-text-soft: #d4d3cf;
     --blok-gray-fill-page-overlay: #fcfcfc07;
-    --blok-red-text-soft: #ffbaaf;
     --blok-text: #f9f8f7;
     --blok-text-soft: #d4d3cf;
     --blok-icon: #f9f8f7;
@@ -1335,6 +1329,7 @@
     --blok-fill-code: #222221df;
     --blok-fill-row-hover-overlay: #ffffff23;
     --blok-line-code: #ffffff65;
+    --blok-red-text-deep: #fffbfa;
   }
 }
 :where([data-blok-native-selection] [data-blok-theme-scope]), :where([data-blok-native-selection]) {
@@ -1394,6 +1389,9 @@
 :where([data-blok-toolbar-hidden]) {
   --blok-editor-gutter-start: 0px;
   --blok-editor-gutter-end: 0px;
+}
+:where([data-blok-interface=view]) {
+  color: var(--blok-text);
 }
 :where([data-blok-interface=blok]) {
   --_blok-indent-step-default: 30px;

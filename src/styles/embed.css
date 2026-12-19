@@ -596,7 +596,7 @@
 
 .blok-embed-linkcard__open {
   flex-shrink: 0;
-  color: var(--blok-icon-soft);
+  color: var(--blok-text-soft);
 }
 .blok-embed-linkcard__anchor:hover .blok-embed-linkcard__open {
   color: var(--blok-blue-icon-accent);

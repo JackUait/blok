@@ -17,7 +17,7 @@ export interface TodoBoxContext {
 
 // The box's size, the hover-only show and its fade live in src/styles/todo-box.css.
 const BOX_CLASSES = 'float-end flex items-center justify-end gap-1.5 min-w-[62px] min-h-[1.5em] -ms-0.5 pe-1.5 select-none';
-const CONTROL_CLASSES = 'h-6 items-center justify-center rounded-(--blok-radius-control) cursor-pointer enabled:can-hover:hover:bg-item-hover-bg disabled:cursor-default';
+const CONTROL_CLASSES = 'h-6 items-center justify-center rounded-(--blok-radius-control) cursor-pointer enabled:can-hover:hover:bg-fill-row-hover-overlay disabled:cursor-default';
 const ADD_CLASSES = `${CONTROL_CLASSES} w-6 text-(--blok-icon-soft)`;
 
 /**

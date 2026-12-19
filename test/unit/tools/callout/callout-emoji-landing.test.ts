@@ -181,6 +181,8 @@ describe('CalloutTool icon landing', () => {
   });
 
   it('flies a ghost as big as the callout\'s own emoji, so it lands without a jump in size', async () => {
+    // Pin a non-bubble landing so the test inspects the ghost span rather than the 1.75x bubble wrapper.
+    vi.spyOn(Math, 'random').mockReturnValue(0);
     const { button, face } = await renderCallout();
 
     face.style.fontSize = '16.8px';

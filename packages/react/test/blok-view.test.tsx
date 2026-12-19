@@ -319,7 +319,7 @@ describe('useBlokView', () => {
        */
       const holder = container.querySelector('[data-blok-element]');
 
-      expect(holder?.className).toContain('[&_a]:text-link');
+      expect(holder?.className).toContain('[&_a]:text-blue-text-link');
       expect(holder?.querySelector('.max-w-blok-content')).not.toBeNull();
     });
 

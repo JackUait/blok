@@ -1,7 +1,7 @@
 {
   "/": {
-    "hash": "141f3d3c99bfdcd1",
-    "date": "2026-12-15"
+    "hash": "3dd6a11c0e93c496",
+    "date": "2026-12-19"
   },
   "/404": {
     "hash": "9fd0cfe88182a0d1",
@@ -24,12 +24,12 @@
     "date": "2026-12-13"
   },
   "/docs": {
-    "hash": "7e38f556d94b24ca",
-    "date": "2026-12-15"
+    "hash": "c9b112c90b063f22",
+    "date": "2026-12-19"
   },
   "/docs/accessibility": {
-    "hash": "34c5d210a3cfa7bf",
-    "date": "2026-12-14"
+    "hash": "468e2c1ac08cfa58",
+    "date": "2026-12-19"
   },
   "/docs/agent-api": {
     "hash": "e0c74d5aa95ad766",
@@ -100,8 +100,8 @@
     "date": "2026-12-13"
   },
   "/docs/config": {
-    "hash": "28cda64c7dd8f233",
-    "date": "2026-12-15"
+    "hash": "612ee0dfae07007e",
+    "date": "2026-12-19"
   },
   "/docs/contrast-api": {
     "hash": "3cd165ff9c247086",
@@ -196,12 +196,16 @@
     "date": "2026-09-08"
   },
   "/docs/marker": {
-    "hash": "7eeade7cc7dadfce",
-    "date": "2026-11-25"
+    "hash": "fbc43a798a6e077a",
+    "date": "2026-12-19"
   },
   "/docs/marks-api": {
     "hash": "914869e7b8511051",
     "date": "2026-11-25"
+  },
+  "/docs/math": {
+    "hash": "ce1ef596a40c8203",
+    "date": "2026-12-19"
   },
   "/docs/notifier-api": {
     "hash": "21c4783ed82f1462",
@@ -268,8 +272,8 @@
     "date": "2026-10-07"
   },
   "/docs/styles-api": {
-    "hash": "9566a85857053068",
-    "date": "2026-12-15"
+    "hash": "e75c4b5ce1f956ce",
+    "date": "2026-12-19"
   },
   "/docs/supSub": {
     "hash": "f4182c1d77d1a87b",

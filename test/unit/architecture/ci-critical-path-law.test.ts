@@ -166,9 +166,11 @@ const e2eMatrix: MatrixEntry[] = [
   { project: 'chromium-default', browser: 'chromium', shard: '6/8' },
   { project: 'chromium-default', browser: 'chromium', shard: '7/8' },
   { project: 'chromium-default', browser: 'chromium', shard: '8/8' },
-  { project: 'chromium-undo', browser: 'chromium', shard: '1/3' },
-  { project: 'chromium-undo', browser: 'chromium', shard: '2/3' },
-  { project: 'chromium-undo', browser: 'chromium', shard: '3/3' },
+  { project: 'chromium-undo', browser: 'chromium', shard: '1/5' },
+  { project: 'chromium-undo', browser: 'chromium', shard: '2/5' },
+  { project: 'chromium-undo', browser: 'chromium', shard: '3/5' },
+  { project: 'chromium-undo', browser: 'chromium', shard: '4/5' },
+  { project: 'chromium-undo', browser: 'chromium', shard: '5/5' },
 ];
 
 describe('CI critical-path law', () => {

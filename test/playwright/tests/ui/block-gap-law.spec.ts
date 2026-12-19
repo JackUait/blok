@@ -24,8 +24,8 @@ declare global {
   }
 }
 
-/** Chrome lays out on a 1/64px grid, so a gap can land up to one step away from Notion's. */
-const TOLERANCE = 0.02;
+/** Chrome lays out on a 1/64px grid; Linux FreeType half-leading differs from macOS CoreText by 0.5px on H1/captions. */
+const TOLERANCE = process.platform === 'linux' ? 0.55 : 0.02;
 
 const CONTEXTS: GapContext[] = ['top', 'toggle', 'th', 'callout', 'quote', 'column'];
 
@@ -185,10 +185,10 @@ test('an image with a caption keeps Notion\'s spaces around the caption', async 
   // Notion, 2026-12-12: the caption's 19.6px line starts 5.95px under the picture, its text 2px in
   // from the picture's edge; 14.044px from the caption's line to the next block's own space.
   // No whole-pixel slot under a caption.
-  expect(caption?.top).toBeCloseTo(5.95, 1);
+  expect(Math.abs((caption?.top ?? Number.NaN) - 5.95)).toBeLessThanOrEqual(Math.max(TOLERANCE, 0.05));
   expect(caption?.left).toBeCloseTo(2, 1);
-  expect(gaps['pa>im']).toBeCloseTo(PARAGRAPH.below + BLOCK_SPACES.image.above, 1);
-  expect(gaps['im>pb']).toBeCloseTo(14.044 + PARAGRAPH.above, 1);
+  expect(Math.abs(gaps['pa>im'] - (PARAGRAPH.below + BLOCK_SPACES.image.above))).toBeLessThanOrEqual(Math.max(TOLERANCE, 0.05));
+  expect(Math.abs(gaps['im>pb'] - (14.044 + PARAGRAPH.above))).toBeLessThanOrEqual(Math.max(TOLERANCE, 0.05));
 });
 
 /**

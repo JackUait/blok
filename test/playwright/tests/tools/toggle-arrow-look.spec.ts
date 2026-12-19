@@ -56,7 +56,9 @@ const paint = async (page: Page, id: string): Promise<{ fill: string; stroke: st
 
     const style = getComputedStyle(path);
 
-    return { fill: style.fill, stroke: style.stroke, ink: getComputedStyle(document.body).color };
+    const inkHost = pill.closest('[data-blok-interface="blok"]') ?? document.body;
+
+    return { fill: style.fill, stroke: style.stroke, ink: getComputedStyle(inkHost).color };
   });
 
 // Notion's caret, measured 2026-12-15 in a toggle and in toggle headings 1-3:

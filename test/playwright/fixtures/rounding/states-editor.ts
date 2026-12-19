@@ -678,17 +678,14 @@ export const surfaces: Surface[] = [
   },
   {
     id: 'toggle-spring-loaded',
-    title: 'Closed toggle springing open under a drag',
+    title: 'Closed toggle drop-into highlight under a drag',
     group: 'Block states',
-    source: ['src/components/modules/drag/utils/ToggleSpringLoader.ts'],
+    source: ['src/components/modules/drag/DragController.ts'],
     open: async (page) => {
       await boot(page, [
         { id: 'tg', type: 'toggle', data: { text: 'Closed toggle' } },
         { id: 'p1', type: 'paragraph', data: { text: 'Drag me' } },
       ]);
-      // A paused clock holds the spring-open state still.
-      await page.clock.install();
-      await page.clock.pauseAt(new Date(Date.now() + 60000));
       await page.getByText('Drag me').hover();
       const handle = page.getByTestId('settings-toggler');
 
@@ -700,10 +697,7 @@ export const surfaces: Surface[] = [
       await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
       await page.mouse.down();
       await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 });
-      await page.locator('[data-blok-spring-loading]').waitFor({ state: 'attached' });
-      await page.clock.runFor(600);
-      // Under the drop-into fill the toggle opens with no flash (6343ad7874).
-      await page.locator('[data-blok-id="tg"] [data-blok-toggle-arrow][aria-expanded="true"]').first().waitFor({ state: 'attached' });
+      await page.waitForFunction(() => document.querySelector('[data-blok-interface="blok"]')?.getAttribute('data-blok-dragging') === 'true');
 
       return content(page, 'tg');
     },

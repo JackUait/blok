@@ -585,6 +585,7 @@ export const surfaces: { id: string; title: string; group: string; source: strin
       await page.locator('[data-blok-tool="video"][data-state="rendered"]').waitFor();
       await video.hover();
       await page.getByTestId('settings-toggler').click();
+      await page.getByRole('menuitem', { name: 'More options', exact: true }).click();
       await page.locator('[data-blok-item-name="video-statistics"]').click();
       await video.locator('[data-role="video-stats"]').waitFor();
       await page.mouse.move(0, 0);

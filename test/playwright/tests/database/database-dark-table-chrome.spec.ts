@@ -166,8 +166,8 @@ for (const path of paths) {
 
       await expect(inactive).toHaveCSS('color', 'rgb(173, 169, 163)');
       await inactive.hover();
-      // A tab is row-like: it hovers to --blok-fill-hover-overlay.
-      await expect(inactive).toHaveCSS('background-color', HOVER_FILL);
+      // A tab hovers to the warm dark hover tint.
+      await expect(inactive).toHaveCSS('background-color', 'rgba(255, 255, 235, 0.1)');
       await expect(page.getByTestId('database-toolbar-search')).toHaveCSS('color', 'rgb(173, 169, 163)');
     });
 
@@ -182,7 +182,7 @@ for (const path of paths) {
       const hover = await main.evaluate((el) => {
         const probe = document.createElement('div');
 
-        probe.style.backgroundColor = 'hsl(from var(--blok-blue-fill-button) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha)';
+        probe.style.backgroundColor = 'hsl(from var(--blok-blue-fill-button) h s calc(l + min(var(--blok-hover-dir) * var(--blok-hover-mult) * 5, 2.5)) / alpha)';
         el.parentElement?.append(probe);
         const value = getComputedStyle(probe).backgroundColor;
 
@@ -227,7 +227,7 @@ for (const path of paths) {
       await open.hover();
       // Round 46 §A: only the inner box (the ::before) fills; the 2px frame keeps its color.
       // Round 105 §1 #3: that fill is 41, not the menu tint.
-      await expect.poll(() => open.evaluate((el) => getComputedStyle(el, '::before').backgroundColor)).toBe('rgb(41, 41, 41)');
+      await expect.poll(() => open.evaluate((el) => getComputedStyle(el, '::before').backgroundColor)).toBe(HOVER_FILL);
       await expect(open).toHaveCSS('background-color', 'rgb(37, 37, 37)');
     });
 

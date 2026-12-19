@@ -87,9 +87,10 @@ const background = (page: Page): Promise<string> =>
 
 const CASES: Array<{ theme: 'light' | 'dark'; contrast: 'normal' | 'high'; step: number }> = [
   { theme: 'light', contrast: 'normal', step: -5 },
-  { theme: 'dark', contrast: 'normal', step: 5 },
+  // Dark hover on primary blue caps at +2.5 lightness so white text keeps 4.5:1 AA contrast (find.css).
+  { theme: 'dark', contrast: 'normal', step: 2.5 },
   { theme: 'light', contrast: 'high', step: -15 },
-  { theme: 'dark', contrast: 'high', step: 15 },
+  { theme: 'dark', contrast: 'high', step: 2.5 },
 ];
 
 test.describe('hover function on a solid fill', () => {

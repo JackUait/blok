@@ -174,7 +174,7 @@ test.describe('Blok\'s own map', () => {
     expect(box?.height).toBe(400);
     await expect(page.getByRole('button', { name: /zoom/i })).toHaveCount(0);
     await expect(beta).toHaveAttribute('href', '#r1');
-    expect(await beta.evaluate((el) => getComputedStyle(el, '::after').backgroundColor)).toBe('rgb(35, 131, 226)');
+    expect(await beta.evaluate((el) => getComputedStyle(el, '::after').backgroundColor)).toBe('rgb(39, 131, 222)');
 
     // MapLibre's "ⓘ" is a <summary>: it has no button role, only its label.
     const toggle = page.getByLabel('Toggle attribution');

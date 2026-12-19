@@ -129,6 +129,9 @@ test.describe('atomic/media: mixes, gestures, stale data, pattern hijack', () =>
       { id: 'target', type: 'paragraph', data: { text: '' } },
     ]);
 
+    await page.locator('[data-blok-id="tog"] [data-blok-toggle-arrow]').click();
+    await expect(page.locator('[data-blok-id="src"]')).toBeVisible();
+
     const before = await settledSave(page);
 
     await selectByKeyboard(page, 'anchor', 2);

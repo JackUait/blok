@@ -57,14 +57,17 @@ const mount = async (page: Page, blocks: Block[], opts: Opts = {}): Promise<void
   }, { input: blocks, o: opts });
 };
 
-/** Opens a block's ⋮⋮ menu by hovering `target`, then one of its submenus. */
-const toolSubmenu = async (page: Page, blocks: Block[], target: (page: Page) => Locator, item: string): Promise<Locator> => {
+/** Opens a block's ⋮⋮ menu by hovering `target`, then one of its submenus (optionally via "More options"). */
+const toolSubmenu = async (page: Page, blocks: Block[], target: (page: Page) => Locator, item: string, underMore = false): Promise<Locator> => {
   await mountBlocks(page, blocks);
   await target(page).hover();
   await page.getByTestId('settings-toggler').click();
+  if (underMore) {
+    await page.getByRole('menuitem', { name: 'More options', exact: true }).click();
+  }
   await page.getByRole('menuitem', { name: item, exact: true }).click();
 
-  return page.getByTestId('block-tunes-popover').locator('[data-blok-nested="true"]').getByTestId('popover-container');
+  return page.getByTestId('block-tunes-popover').locator('[data-blok-nested="true"]').last().getByTestId('popover-container');
 };
 
 const MORE_TOOLS = { supSub: 'BlokSupSub', equation: 'tools:Equation' };
@@ -135,21 +138,21 @@ export const surfaces: { id: string; title: string; group: string; source: strin
     title: 'Video block menu → Alignment',
     group: 'Block menus',
     source: ['src/tools/video/index.ts'],
-    open: (page) => toolSubmenu(page, [{ type: 'video', data: { url: VIDEO_URL, alignment: 'center' } }], (p) => p.locator('[data-blok-tool="video"]'), 'Alignment'),
+    open: (page) => toolSubmenu(page, [{ type: 'video', data: { url: VIDEO_URL, alignment: 'center' } }], (p) => p.locator('[data-blok-tool="video"]'), 'Alignment', true),
   },
   {
     id: 'audio-alignment',
     title: 'Audio block menu → Alignment',
     group: 'Block menus',
     source: ['src/tools/audio/index.ts'],
-    open: (page) => toolSubmenu(page, [{ type: 'audio', data: { url: AUDIO_URL, title: 'Song' } }], (p) => p.locator('[data-blok-tool="audio"]'), 'Alignment'),
+    open: (page) => toolSubmenu(page, [{ type: 'audio', data: { url: AUDIO_URL, title: 'Song' } }], (p) => p.locator('[data-blok-tool="audio"]'), 'Alignment', true),
   },
   {
     id: 'table-text-size',
     title: 'Table block menu → Text size',
     group: 'Block menus',
     source: ['src/tools/table/index.ts'],
-    open: (page) => toolSubmenu(page, TABLE, (p) => tableCell(p, 1, 1), 'Text size'),
+    open: (page) => toolSubmenu(page, TABLE, (p) => tableCell(p, 1, 1), 'Text size', true),
   },
   {
     id: 'code-block-language',

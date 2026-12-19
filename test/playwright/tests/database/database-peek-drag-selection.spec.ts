@@ -212,7 +212,7 @@ test.describe('side peek properties (research/08)', () => {
 
     expect(look[0].height).toBe(34);
     expect(look[1].top - look[0].top).toBe(38);
-    expect(look[0].color).toBe('rgb(114, 111, 106)');
+    expect(look[0].color).toBe('rgb(107, 106, 101)');
     expect(look[0].size).toBe('14px');
     expect(look[0].line).toBe('20px');
   });
@@ -271,7 +271,7 @@ test.describe('drag ghosts look like their source', () => {
 
     await expect(ghost).toBeVisible();
     expect((await ghost.boundingBox())?.height).toBeCloseTo(source.height, 1);
-    await expect(ghost.locator('[data-blok-database-card]')).toHaveCSS('background-color', 'rgba(55, 53, 47, 0.06)');
+    await expect(ghost.locator('[data-blok-database-card]')).toHaveCSS('background-color', 'rgba(42, 28, 0, 0.07)');
     await expect(ghost.locator('[data-blok-database-card-actions]')).toHaveCSS('opacity', '1');
     await page.mouse.up();
   });

@@ -32,6 +32,10 @@ const SKIP: { selector: string; reason: string }[] = [
     selector: '[data-blok-assistant-keep]',
     reason: 'USER 2026-12-05: Keep in the Ask AI bar wears Blok\'s own shape (his body\'s corner, 8px at 26px), and shows his eyes on hover. Rule 2 would make it 4.',
   },
+  {
+    selector: '[data-blok-page-cover-hint], [data-blok-database-drawer-cover-hint]',
+    reason: 'Notion\'s 180x25.2 cover reposition hint uses --blok-radius-control-sm (4px), enforced by cover-reposition-notion-css.test.ts.',
+  },
 ];
 
 /** What the returned root is: a block state, a dialog, the inline toolbar's own card, or a card. */

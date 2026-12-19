@@ -84,7 +84,7 @@ test('the search field is a soft fill with no glyph, and keeps the fill under th
   expect(await style(field, 'display', '::before')).toBe('none');
   expect(await style(field, 'border-top-color')).toBe('rgb(35, 131, 226)');
   expect(await style(field, 'box-shadow')).toBe('rgb(35, 131, 226) 0px 0px 0px 1px inset');
-  expect(await style(field, 'background-color')).toBe('rgba(55, 53, 47, 0.043)');
+  expect(await style(field, 'background-color')).toBe('rgba(66, 35, 3, 0.03)');
   expect(await style(field, 'border-radius')).toBe('7px');
   expect((await box(field)).height).toBe(28);
   expect(await style(input, 'font-size')).toBe('14px');
@@ -111,10 +111,10 @@ test('rows are 28px tall with regular 14px labels and 20px icons in the label in
   expect((await box(next)).y - (await box(row)).y).toBe(29);
   expect(await style(title, 'font-weight')).toBe('400');
   expect(await style(title, 'font-size')).toBe('14px');
-  expect(await style(title, 'color')).toBe('rgb(55, 53, 47)');
+  expect(await style(title, 'color')).toBe('rgb(44, 44, 43)');
   expect((await box(glyph)).width).toBe(20);
   expect((await box(glyph)).height).toBe(20);
-  expect(await style(glyph, 'color')).toBe('rgb(55, 53, 47)');
+  expect(await style(glyph, 'color')).toBe('rgb(56, 56, 54)');
 });
 
 test('shortcuts and submenu arrows sit close to the right edge', async ({ page }) => {
@@ -181,7 +181,7 @@ test('a row icon keeps the label ink at rest, pointed at, and focused by keys', 
   const container = await openMenu(page);
   const row = container.locator('[data-blok-item-name="duplicate"]');
   const glyph = row.getByTestId('popover-item-icon').getByRole('img', { includeHidden: true });
-  const label = 'rgb(55, 53, 47)';
+  const label = 'rgb(56, 56, 54)';
 
   await row.hover();
   await expect(glyph).toHaveCSS('color', label);
@@ -200,8 +200,8 @@ test('dark theme icons share the soft label ink', async ({ page }) => {
   const container = await openMenu(page);
   const row = container.locator('[data-blok-item-name="copy-link"]');
 
-  expect(await style(row.getByTestId('popover-item-title'), 'color')).toBe('rgb(214, 212, 207)');
-  expect(await style(row.getByTestId('popover-item-icon').getByRole('img', { includeHidden: true }), 'color')).toBe('rgb(214, 212, 207)');
+  expect(await style(row.getByTestId('popover-item-title'), 'color')).toBe('rgb(240, 239, 237)');
+  expect(await style(row.getByTestId('popover-item-icon').getByRole('img', { includeHidden: true }), 'color')).toBe('rgb(230, 229, 227)');
 });
 
 test('a submenu has the same rows as the menu', async ({ page }) => {
@@ -214,7 +214,7 @@ test('a submenu has the same rows as the menu', async ({ page }) => {
   // Layout height: the submenu may still be scaling in.
   expect(await row.evaluate(el => el instanceof HTMLElement ? el.offsetHeight : 0)).toBe(28);
   await expect(row.getByTestId('popover-item-title')).toHaveCSS('font-weight', '400');
-  await expect(row.getByTestId('popover-item-icon').getByRole('img', { includeHidden: true })).toHaveCSS('color', 'rgb(55, 53, 47)');
+  await expect(row.getByTestId('popover-item-icon').getByRole('img', { includeHidden: true })).toHaveCSS('color', 'rgb(56, 56, 54)');
 });
 
 test('a submenu keeps the same 4px plate inset', async ({ page }) => {

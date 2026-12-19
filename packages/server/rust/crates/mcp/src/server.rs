@@ -2527,7 +2527,9 @@ impl Mcp {
         // failed save leaves no edit and no undo step behind.
         let next_document = out.take("document");
         let next_history = out.take("history");
-        let keep = |stored: &mut Stored, next_doc: Option<Box<RawValue>>, next_hist: Option<Box<RawValue>>| {
+        let keep = |stored: &mut Stored,
+                    next_doc: Option<Box<RawValue>>,
+                    next_hist: Option<Box<RawValue>>| {
             if let Some(document) = next_doc {
                 stored.document = document.get().to_owned();
             }

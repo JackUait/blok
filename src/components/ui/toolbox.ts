@@ -768,7 +768,7 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
           // Its own idle task: each of the two styles the whole menu.
           whenIdle(() => {
             if (this.popover === popover && !this.opened) {
-              popover.premountClosed();
+              popover.premountClosed?.();
             }
           });
         }

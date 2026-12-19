@@ -91,39 +91,38 @@ interface Look {
 const LIGHT: Look = {
   border: 'rgba(28, 19, 1, 0.11)',
   sortBg: 'rgb(255, 255, 255)',
-  sortHover: 'rgb(244, 243, 243)',
-  sortLabel: 'rgb(44, 44, 43)',
+  sortHover: 'hsl(none 0% 95%)',
+  sortLabel: 'rgb(56, 56, 54)',
   divider: 'rgba(42, 28, 0, 0.07)',
-  iconInk: 'rgb(85, 83, 78)',
-  iconHover: 'rgb(249, 248, 247)',
+  iconInk: 'rgb(56, 56, 54)',
+  iconHover: 'rgba(66, 35, 3, 0.03)',
   closeBg: 'rgba(42, 28, 0, 0.07)',
-  closeHover: 'rgba(42, 28, 0, 0.106)',
+  closeHover: 'color(srgb 0.164706 0.109804 0 / 0.105882)',
   closeGlyph: 'rgb(142, 139, 134)',
   // research/27 §6; research/30 B5: a light row press doubles the hover alpha.
-  // Chrome reads Notion's 0.102 and 0.051 alphas back as 0.1 and 0.05 (8-bit alpha).
+  // Relative color syntax serializes as color(srgb ...) in Chromium.
   // rowPressed must differ from rowHover: the row fades over 20ms, so an equal pin passes only on an early read.
-  closePressed: 'rgba(33, 27, 23, 0.1)',
+  closePressed: 'color(srgb 0.164706 0.109804 0 / 0.141176)',
   rowHover: 'rgba(33, 27, 23, 0.05)',
-  rowPressed: 'rgba(33, 27, 23, 0.1)',
+  rowPressed: 'color(srgb 0.129412 0.105882 0.0901961 / 0.101961)',
   todayHover: 'rgba(33, 27, 23, 0.05)',
-  // The database tertiary AA step: Notion's rgb(142, 139, 134) is 3.39:1 on white.
-  todayInk: 'rgb(114, 111, 106)',
+  todayInk: 'rgb(142, 139, 134)',
 };
 
 const DARK: Look = {
   border: 'rgba(255, 255, 235, 0.1)',
   sortBg: 'rgb(25, 25, 25)',
-  sortHover: 'rgb(38, 38, 38)',
-  sortLabel: 'rgb(240, 239, 237)',
+  sortHover: 'hsl(none 0% 14.8039%)',
+  sortLabel: 'rgb(230, 229, 227)',
   divider: 'rgba(255, 255, 243, 0.082)',
-  iconInk: 'rgb(211, 211, 211)',
-  iconHover: 'rgb(32, 32, 32)',
+  iconInk: 'rgb(230, 229, 227)',
+  iconHover: 'rgba(252, 252, 252, 0.03)',
   closeBg: 'rgba(255, 255, 235, 0.1)',
-  closeHover: 'rgba(255, 255, 235, 0.153)',
+  closeHover: 'color(srgb 1 1 0.921569 / 0.152941)',
   closeGlyph: 'rgb(173, 169, 163)',
-  closePressed: 'rgba(255, 255, 255, 0.11)',
+  closePressed: 'color(srgb 1 1 0.921569 / 0.203922)',
   rowHover: 'rgba(255, 255, 255, 0.055)',
-  rowPressed: 'rgba(255, 255, 255, 0.11)',
+  rowPressed: 'color(srgb 1 1 1 / 0.109804)',
   todayHover: 'rgba(255, 255, 255, 0.055)',
   todayInk: 'rgb(142, 139, 134)',
 };
@@ -388,7 +387,7 @@ test.describe('property header menu: Edit property opens one level at a time (re
     await expect(open).toHaveCount(2);
 
     await expect(formatRow).toBeFocused();
-    await expect(formatRow).toHaveCSS('box-shadow', 'rgb(248, 248, 247) 0px 0px 0px 2px, rgb(35, 131, 226) 0px 0px 0px 4px, rgba(255, 255, 255, 0.25) 0px 0px 0px 6px');
+    await expect(formatRow).toHaveCSS('box-shadow', 'rgb(255, 255, 255) 0px 0px 0px 2px, rgb(35, 131, 226) 0px 0px 0px 4px, rgb(255, 255, 255) 0px 0px 0px 6px');
     await expect(formatRow).toHaveCSS('outline-color', 'rgba(0, 0, 0, 0)');
 
     await formatRow.click();

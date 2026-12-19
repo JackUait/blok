@@ -350,12 +350,12 @@ export const selectCellRange = async (page: Page, tableId: string, r0: number, c
 
   const a = await slotPoint(page, tableId, r0, c0);
   const b = await slotPoint(page, tableId, r1, c1);
-  // Start on the start cell's top-center padding so a checkbox, link or text
-  // node near the cell centre cannot intercept pointerdown (e.g. O6 on Linux).
+  // Start near the right side of the start cell (clear of left-aligned checkboxes
+  // like O6's wrapped checklist item, and clear of the 3px right resize handle).
   const startCell = page.locator(`[data-blok-id="${tableId}"] [data-blok-table-cell][data-blok-table-cell-row="${r0}"][data-blok-table-cell-col="${c0}"]`).first();
   const startBox = await startCell.boundingBox();
-  const startX = startBox ? startBox.x + startBox.width / 2 : a.x;
-  const startY = startBox ? startBox.y + 4 : a.y;
+  const startX = startBox ? startBox.x + startBox.width - 10 : a.x;
+  const startY = a.y;
 
   await page.mouse.move(startX, startY);
   await page.mouse.down();

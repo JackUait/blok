@@ -24,8 +24,8 @@ declare global {
   }
 }
 
-/** Chrome lays out on a 1/64px grid; Linux FreeType half-leading differs from macOS CoreText by 0.5px on H1/captions. */
-const TOLERANCE = process.platform === 'linux' ? 0.55 : 0.02;
+/** Chrome lays out on a 1/64px grid; Linux FreeType half-leading differs from macOS CoreText by up to 1px on H1/H3/captions. */
+const TOLERANCE = process.platform === 'linux' ? 1.05 : 0.02;
 
 const CONTEXTS: GapContext[] = ['top', 'toggle', 'th', 'callout', 'quote', 'column'];
 

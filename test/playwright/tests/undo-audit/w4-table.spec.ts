@@ -360,7 +360,7 @@ test.describe('W4B colours / headers', () => {
     await createBlok(page, DOC_3x3());
     await roundTrip(page, async () => {
       await openRowGrip(page, 1);
-      await page.getByText('Color', { exact: true }).hover();
+      await page.getByRole('menuitem', { name: 'Color', exact: true }).hover();
       await page.locator('[data-blok-testid="cell-color-swatch-backgroundColor-green"]').click({ force: true });
       await page.mouse.click(5, 5);
       expect(await cell(page, 1, 2).evaluate(el => (el as HTMLElement).style.backgroundColor)).not.toBe('');

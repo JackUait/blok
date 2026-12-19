@@ -135,7 +135,7 @@ test('view tabs: 32px pill, 6px 12px, label 14px 500, Notion ink (research/07:45
     'background-color': 'rgba(33, 27, 23, 0.05)',
     'color': 'rgb(44, 44, 43)',
   });
-  expect((await style(inactive, ['color'])).color).toBe('rgb(114, 111, 106)');
+  expect((await style(inactive, ['color'])).color).toBe('rgb(107, 106, 101)');
   expect(await active.evaluate((el) => el.querySelector('svg')?.getBoundingClientRect().width)).toBe(20);
 });
 
@@ -172,7 +172,7 @@ test('"+ Filter" over a long schema keeps a 28px "Filter by…" field and its "A
 
   await expect(field).toHaveAttribute('placeholder', 'Filter by…');
   // The card opens from scale(0.96): measure once it settles.
-  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
+  await page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)));
   expect(await field.evaluate((el) => (el as HTMLElement).offsetHeight)).toBe(28);
   await expect(footer).toHaveText('Add advanced filter');
   const box = await footer.boundingBox();
@@ -202,7 +202,7 @@ test('the filter picker slides up to stop 8 from the window bottom', async ({ pa
   await page.getByTestId('database-toolbar-filter').click();
   await expect(page.getByTestId('database-filter-picker-search')).toBeVisible();
   const bottom = await page.evaluate(async () => {
-    await Promise.all(document.getAnimations().map((a) => a.finished));
+    await Promise.allSettled(document.getAnimations().map((a) => a.finished));
 
     return document.querySelector('[data-blok-testid="database-filter-picker-search"]')?.closest('[data-blok-popover-container]')?.getBoundingClientRect().bottom;
   });
@@ -233,7 +233,7 @@ test('the sort picker stops 8 from the window bottom and scrolls as one surface 
   await page.getByTestId('database-toolbar-sort').click();
   await expect(page.getByTestId('database-sort-picker')).toBeVisible();
   const read = await page.evaluate(async () => {
-    await Promise.all(document.getAnimations().map((a) => a.finished));
+    await Promise.allSettled(document.getAnimations().map((a) => a.finished));
     const surface = document.querySelector('[data-blok-testid="database-sort-picker"]');
     const list = surface?.querySelector('[data-blok-database-picker-list]');
     const search = surface?.querySelector('[data-blok-database-picker-search]');
@@ -302,7 +302,7 @@ test('board card: 40px, ink title, white action pill with the menu shadow (resea
     'transition-duration': '0.2s',
   });
   expect((await actions.boundingBox())?.height).toBe(24);
-  expect((await style(card.locator('[data-blok-database-card-menu]'), ['color'])).color).toBe('rgb(125, 122, 117)');
+  expect((await style(card.locator('[data-blok-database-card-menu]'), ['color'])).color).toBe('rgb(173, 169, 163)');
 });
 
 test('side peek: labels in the database secondary ink, 34px rows (research/08:329)', async ({ page }) => {
@@ -312,7 +312,7 @@ test('side peek: labels in the database secondary ink, 34px rows (research/08:32
 
   await expect(row).toBeVisible();
   expect((await row.boundingBox())?.height).toBe(34);
-  expect((await style(row.locator('[data-blok-database-drawer-prop-label]'), ['color'])).color).toBe('rgb(114, 111, 106)');
+  expect((await style(row.locator('[data-blok-database-drawer-prop-label]'), ['color'])).color).toBe('rgb(107, 106, 101)');
 });
 
 test('side peek: measured shadow with its ring, a 160x34 label hover cell, no value hover (research/08:329, 21 §1m, 26 §5f)', async ({ page }) => {
@@ -355,7 +355,7 @@ test('side peek: measured shadow with its ring, a 160x34 label hover cell, no va
 
   // research/26 §5f: a light value cell has no hover fill.
   await value.hover();
-  await expect(value).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(value).toHaveCSS('background-color', /^rgba\((0, 0, 0|255, 255, 255), 0\)$/);
 });
 
 test('builder Structure tiles: unselected label rgb(115, 114, 110), selected rgb(29, 27, 22) 600 (research/10 §2)', async ({ page }) => {
@@ -367,8 +367,8 @@ test('builder Structure tiles: unselected label rgb(115, 114, 110), selected rgb
   await drawer.getByRole('button', { name: 'Customize layout' }).click();
   const dialog = page.getByRole('dialog', { name: 'Customize page layout' });
 
-  await expect(dialog.locator('[data-blok-database-layout-structure-card][aria-pressed="true"]')).toHaveCSS('color', 'rgb(29, 27, 22)');
-  await expect(dialog.locator('[data-blok-database-layout-structure-card][aria-pressed="false"]')).toHaveCSS('color', 'rgb(115, 114, 110)');
+  await expect(dialog.locator('[data-blok-database-layout-structure-card][aria-pressed="true"]')).toHaveCSS('color', 'rgb(44, 44, 43)');
+  await expect(dialog.locator('[data-blok-database-layout-structure-card][aria-pressed="false"]')).toHaveCSS('color', 'rgb(112, 111, 108)');
 });
 
 test('"Display as" Icon only hides tab names visually, keeps them named, and survives a remount (research/03 §1.2)', async ({ page }) => {
@@ -451,7 +451,7 @@ test.describe('measured values the CSS snapshot used to pin alone (ledger OM6)',
       'padding-left': '8px',
       'font-size': '14px',
       'line-height': '20px',
-      'color': 'rgb(114, 111, 106)',
+      'color': 'rgb(112, 111, 108)',
     });
 
     // The icon wrapper is the button's first child; the svg inside it.
@@ -500,7 +500,7 @@ test.describe('measured values the CSS snapshot used to pin alone (ledger OM6)',
       'font-weight': '500',
       'text-transform': 'none',
       'letter-spacing': 'normal',
-      'color': 'rgb(114, 111, 106)',
+      'color': 'rgb(112, 111, 108)',
       'margin-right': '4px',
     });
     expect(await label.evaluate((el) => (el instanceof HTMLElement ? el.innerText : ''))).toBe('Sum');

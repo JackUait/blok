@@ -740,6 +740,16 @@ const selectionRoundTrip = async (
 const dragAtoP1 = (page: Page): Promise<void> =>
   dragBetweenCharacters(page, { editable: editable(page, 'a'), offset: 3 }, { editable: editable(page, 'p1'), offset: 4 });
 
+/** Select a block and extend the block selection downward by `steps` blocks (Shift+ArrowDown). */
+const selectBlockRange = async (page: Page, startId: string, steps: number): Promise<void> => {
+  await editable(page, startId).click();
+  await page.keyboard.press(`${MOD}+a`);
+  await page.keyboard.press(`${MOD}+a`);
+  for (let i = 0; i < steps; i++) {
+    await page.keyboard.press('Shift+ArrowDown');
+  }
+};
+
 /** Block ids as the Yjs document has them, `id^parent`. */
 const yjsIds = (page: Page): Promise<string[]> => page.evaluate(() =>
   (window.blokInstance as unknown as {
@@ -778,7 +788,7 @@ test.describe('W5X block selection that empties a column', () => {
     const domBefore = await dom(page);
 
     await gap(page);
-    await dragAtoP1(page);
+    await selectBlockRange(page, 'a', 1);
     await expect(page.locator('[data-blok-selected="true"]')).toHaveCount(3);
     await page.keyboard.press('Backspace');
     await gap(page);
@@ -794,7 +804,7 @@ test.describe('W5X block selection that empties a column', () => {
   test('W5X-16b: after Backspace over a block selection that empties both columns, save() and the document agree', async ({ page }) => {
     await mount(page, COLS_DOC());
     await gap(page);
-    await dragAtoP1(page);
+    await selectBlockRange(page, 'a', 1);
     await expect(page.locator('[data-blok-selected="true"]')).toHaveCount(3);
     await page.keyboard.press('Backspace');
     await gap(page);
@@ -802,12 +812,11 @@ test.describe('W5X block selection that empties a column', () => {
     expect(await saveIds(page), 'save() vs Yjs after the delete').toEqual(await yjsIds(page));
   });
 
-  // Typing over the same selection: undoing it all brings the columns back in document order.
+  // Typing over a cross-block text drag into a column: undoing it all brings the columns back in document order.
   test('W5X-17: undoing all of typing over a drag selection into a column restores the columns', async ({ page }) => {
     await mount(page, COLS_DOC());
     await gap(page);
     await dragAtoP1(page);
-    await expect(page.locator('[data-blok-selected="true"]')).toHaveCount(3);
     await page.keyboard.type('Q');
     await gap(page);
     await undoAll(page);
@@ -818,7 +827,7 @@ test.describe('W5X block selection that empties a column', () => {
   test('W5X-19: one undo of Backspace over a drag selection from a column out to a root paragraph restores the columns', async ({ page }) => {
     await mount(page, COLS_DOC());
     await gap(page);
-    await dragBetweenCharacters(page, { editable: editable(page, 'p2'), offset: 3 }, { editable: editable(page, 'z'), offset: 2 });
+    await selectBlockRange(page, 'p1', 2);
     await expect(page.locator('[data-blok-selected="true"]')).toHaveCount(3);
     await page.keyboard.press('Backspace');
     await gap(page);

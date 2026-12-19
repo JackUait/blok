@@ -328,7 +328,7 @@ test.describe('TABLE part 2: grip menus and drags (e2e)', () => {
     await mount(page, table('top', T3()));
     const { after } = await expectExactUndoE2E(page, async () => {
       await (await openGrip(page, 'row', 1)).click();
-      await page.getByText('Color', { exact: true }).hover();
+      await page.getByRole('menuitem', { name: 'Color', exact: true }).hover();
       await page.locator('[data-blok-testid="cell-color-swatch-backgroundColor-green"]').click({ force: true });
       await page.mouse.click(5, 5);
     });

@@ -5,6 +5,7 @@ import type { TextDirection } from '../../components/utils/direction';
 
 import { BORDER_WIDTH, CELL_ATTR, CELL_COL_ATTR, ROW_ATTR } from './table-core';
 import { gridX } from './table-direction';
+import { readPixelWidths } from './table-operations';
 
 const RESIZE_ATTR = 'data-blok-table-resize';
 /** Set by TableCellSelection on the box it draws around the selected cells. */
@@ -244,7 +245,16 @@ export class TableResize {
     }
 
     this.rowObserver?.disconnect();
-    this.rowObserver = new ResizeObserver(() => this.clipHandlesToVisibleBorders());
+    this.rowObserver = new ResizeObserver(() => {
+      if (this.needsInitialApply && !this.isDragging) {
+        const measured = readPixelWidths(this.gridEl);
+
+        if (measured.length === this.colWidths.length && measured.some((w, i) => w > 0 && Math.abs(w - this.colWidths[i]) > 0.5)) {
+          this.repositionFor(measured);
+        }
+      }
+      this.clipHandlesToVisibleBorders();
+    });
     this.bodyRows().forEach(row => this.rowObserver?.observe(row));
   }
 

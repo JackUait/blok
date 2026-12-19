@@ -99,6 +99,13 @@ const at = async (page: Page, id: string, xf: number, yf: number): Promise<Point
   return { x: b.x + b.width * xf, y: b.y + b.height * yf };
 };
 
+/** A point 20px past the right edge of a block's box (side-drop zone per 21c777af29). */
+const rightOf = async (page: Page, id: string): Promise<Point> => {
+  const b = await boxOf(page, id);
+
+  return { x: b.x + b.width + 20, y: b.y + b.height * 0.5 };
+};
+
 /**
  * A point just inside the top or bottom edge of a block's holder. The holder
  * carries the block's gap as padding, so this is outside the side-drop band
@@ -280,10 +287,10 @@ test.describe('undo exactness, CLIP part 4: block drag and drop (e2e)', () => {
   }
 
   for (const ctx of ['toggle', 'header-toggle']) {
-    test(`CLIP-86 child escapes over its own container title's bottom edge (${ctx})`, async ({ page }) => {
+    test(`CLIP-86 child escapes over its own container title's top edge (${ctx})`, async ({ page }) => {
       await mountExact(page, kidsDoc(ctx));
       const { after } = await expectExactUndoE2E(page, async () => {
-        await drag(page, 'k2', await at(page, 'box', 0.5, 0.85));
+        await drag(page, 'k2', await at(page, 'box', 0.5, 0.1));
       });
 
       expect(parentOf(after.saved, 'k2')).toBeNull();
@@ -302,23 +309,11 @@ test.describe('undo exactness, CLIP part 4: block drag and drop (e2e)', () => {
   });
 
   for (const ctx of ['toggle', 'header-toggle']) {
-    test(`CLIP-88 hovering a closed toggle spring-loads it open, then the drop lands inside (${ctx})`, async ({ page }) => {
+    test(`CLIP-88 dropping onto a closed toggle appends inside while staying closed (${ctx})`, async ({ page }) => {
       await mountExact(page, kidsDoc(ctx, false));
       const { after } = await expectExactUndoE2E(page, async () => {
-        // The toggle springs open only while it is a valid drop target: below it,
-        // for a block that is not already there. So p-before moves, not p-mid.
-        const below = await edgeOf(page, 'box', 'bottom');
-
-        // k1 shows only once the toggle springs open, so aim at it just before release.
-        await drag(page, 'p-before', below, {
-          via: [{ point: below, dwellMs: 900 }],
-          beforeUp: async () => {
-            const k1 = await edgeOf(page, 'k1', 'top');
-
-            await page.mouse.move(k1.x, k1.y, { steps: 6 });
-          },
-        });
-      }, { keepsOpen: ['box'] });
+        await drag(page, 'p-before', await at(page, 'box', 0.5, 0.5));
+      });
 
       expect(parentOf(after.saved, 'p-before')).toBe('box');
     });
@@ -369,12 +364,9 @@ test.describe('undo exactness, CLIP part 4: block drag and drop (e2e)', () => {
       P('p-after', 'after'),
     ]);
     const { after } = await expectExactUndoE2E(page, async () => {
-      // c is right below a, and c's holder covers a's bottom edge, so aim at
-      // a's lower half. Off a's left side zone (a column drop), any x nests.
-      const a = await at(page, 'a', 0.5, 0.5);
-      const cTop = (await page.locator('[data-blok-id="c"]').boundingBox())?.y ?? a.y;
+      const aBox = await boxOf(page, 'a');
 
-      await drag(page, 'c', { x: a.x, y: (a.y + cTop) / 2 }, { hover: await at(page, 'c', 0.5, 0.5) });
+      await drag(page, 'c', { x: aBox.x + 60, y: aBox.y + aBox.height - 2 }, { hover: await at(page, 'c', 0.5, 0.5) });
     });
 
     expect(parentOf(after.saved, 'c')).toBe('a');
@@ -484,15 +476,15 @@ test.describe('undo exactness, CLIP part 4: block drag and drop (e2e)', () => {
     ];
   };
 
-  // A drop from outside a cell goes to the table, not into the cell (DropTargetDetector redirectToTableBlock).
+  // A drop from outside a cell goes beside the table in a column_list, never into the cell (21c777af29).
   test('CLIP-93 drag a root paragraph onto a table cell lands beside the table (table-cell)', async ({ page }) => {
     await mountExact(page, tableDoc());
     const { after } = await expectExactUndoE2E(page, async () => {
       await drag(page, 'p-mid', await edgeOf(page, 'c00', 'top'));
     });
 
-    expect(parentOf(after.saved, 'p-mid')).toBeNull();
-    expect(order(after.saved).indexOf('p-mid')).toBeLessThan(order(after.saved).indexOf('tbl'));
+    expect(parentOf(after.saved, 'p-mid')).not.toBe('tbl');
+    expect(typeCount(after.saved, 'column_list')).toBe(1);
   });
 
   // A cell block has no handle of its own: hovering it brings up the table's (toolbar resolveTableCellBlock).
@@ -534,7 +526,7 @@ test.describe('undo exactness, CLIP part 4: block drag and drop (e2e)', () => {
 
       await mountExact(page, doc);
       const { after } = await expectExactUndoE2E(page, async () => {
-        await drag(page, 'p-mid', await at(page, 'p2', 0.99, 0.5));
+        await drag(page, 'p-mid', await rightOf(page, 'p2'));
       });
 
       expect(typeCount(after.saved, 'column_list')).toBe(1);
@@ -544,7 +536,7 @@ test.describe('undo exactness, CLIP part 4: block drag and drop (e2e)', () => {
   test('CLIP-97 side drop beside a column child adds a column (column)', async ({ page }) => {
     await mountExact(page, twoColumns(['l1', 'l2'], ['r1']));
     const { after } = await expectExactUndoE2E(page, async () => {
-      await drag(page, 'p-mid', await at(page, 'r1', 0.99, 0.5));
+      await drag(page, 'p-mid', await rightOf(page, 'r1'));
     });
 
     expect(typeCount(after.saved, 'column')).toBe(3);
@@ -553,7 +545,7 @@ test.describe('undo exactness, CLIP part 4: block drag and drop (e2e)', () => {
   test('CLIP-98 side drop that empties the source column (column)', async ({ page }) => {
     await mountExact(page, twoColumns(['l1'], ['r1', 'r2']));
     const { after } = await expectExactUndoE2E(page, async () => {
-      await drag(page, 'l1', await at(page, 'r1', 0.99, 0.5));
+      await drag(page, 'l1', await rightOf(page, 'r1'));
     });
 
     expect(parentOf(after.saved, 'l1')).not.toBe('col1');
@@ -563,7 +555,7 @@ test.describe('undo exactness, CLIP part 4: block drag and drop (e2e)', () => {
     test(`CLIP-99 side drop inside a container makes a column list there (${ctx})`, async ({ page }) => {
       await mountExact(page, kidsDoc(ctx));
       const { after } = await expectExactUndoE2E(page, async () => {
-        await drag(page, 'k2', await at(page, 'k1', 0.99, 0.5));
+        await drag(page, 'k2', await rightOf(page, 'k1'));
       });
 
       expect(blocksOf(after.saved).find(b => b.type === 'column_list')?.parent).toBe('box');

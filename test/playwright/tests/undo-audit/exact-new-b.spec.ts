@@ -332,11 +332,9 @@ test.describe('undo exactness, new gestures part B (Chromium)', () => {
     test(`NEWB-8 drag a list item right to nest it under the item above (${ctx})`, async ({ page }) => {
       await mountExact(page, CONTAINERS[ctx]([L('a', 'Alpha'), L('c', 'Charlie')]));
       const { after } = await expectExactUndoE2E(page, async () => {
-        // c's holder covers a's bottom edge, so aim at a's lower half.
-        const a = await at(page, 'a', 0.5, 0.5);
-        const cTop = (await page.locator('[data-blok-id="c"]').boundingBox())?.y ?? a.y;
+        const aBox = await boxOf(page, 'a');
 
-        await drag(page, 'c', { x: a.x, y: (a.y + cTop) / 2 });
+        await drag(page, 'c', { x: aBox.x + 60, y: aBox.y + aBox.height - 2 });
       });
 
       expect(blockById(after.saved, 'c')?.parent).toBe('a');

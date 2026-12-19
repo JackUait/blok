@@ -318,7 +318,7 @@ test.describe('GES pointer drag', () => {
     const before = await domTree(page);
 
     await gap(page);
-    await dragTo(page, await grabHandle(page, 'p-mid'), 'p2', 0.99, 0.5);
+    await dragTo(page, await grabHandle(page, 'p-mid'), 'p2', 1.1, 0.5);
     await gap(page);
     await expect(page.locator('[data-blok-column]')).toHaveCount(3);
 

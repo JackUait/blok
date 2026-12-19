@@ -58,7 +58,7 @@ const P = (id: string, text: string): OutputData['blocks'][number] => ({ id, typ
 const IMAGE = (): OutputData['blocks'][number] => ({
   id: 'img',
   type: 'image',
-  data: { url: IMAGE_URL, alt: 'pic', naturalWidth: 800, naturalHeight: 600 },
+  data: { url: IMAGE_URL, alt: 'pic', captionVisible: true, naturalWidth: 800, naturalHeight: 600 },
 });
 
 test.beforeAll(() => {
@@ -71,7 +71,9 @@ test.describe('undo audit: native inputs and keyboard owners', () => {
     await mount(page, [P('p', 'alpha'), IMAGE()]);
     await typeAtEnd(page, 'alpha', 'X');
     await gap(page);
-    await page.locator('[data-blok-tool="image"]').getByRole('textbox').click();
+    await page.locator('[data-blok-tool="image"]').hover();
+    await page.locator('[data-blok-tool="image"]').getByRole('button', { name: 'Toggle caption' }).click();
+    await page.locator('[data-blok-tool="image"] [contenteditable="true"]').click();
     await page.keyboard.press(UNDO);
     await gap(page);
 
@@ -85,7 +87,9 @@ test.describe('undo audit: native inputs and keyboard owners', () => {
     await mount(page, [P('p', 'alpha'), IMAGE()]);
     await typeAtEnd(page, 'alpha', 'X');
     await gap(page);
-    const caption = page.locator('[data-blok-tool="image"]').getByRole('textbox');
+    await page.locator('[data-blok-tool="image"]').hover();
+    await page.locator('[data-blok-tool="image"]').getByRole('button', { name: 'Toggle caption' }).click();
+    const caption = page.locator('[data-blok-tool="image"] [contenteditable="true"]');
 
     await caption.click();
     await page.keyboard.type('cap');

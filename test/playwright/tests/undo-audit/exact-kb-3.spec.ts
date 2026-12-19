@@ -217,31 +217,36 @@ test.describe('undo exactness, KB part 3 (Chromium)', () => {
     expect(savedIds(after)).not.toContain('db');
   });
 
+  // RULES K2 (8bd6ace2c7): a letter over a block selection does nothing and adds no undo step.
   for (const ctx of ['top', 'toggle', 'callout']) {
-    test(`KB-74 typing a key over a block selection replaces it (${ctx})`, async ({ page }) => {
+    test(`KB-74 typing a key over a block selection does nothing (${ctx})`, async ({ page }) => {
       await mountExact(page, CONTAINERS[ctx](THREE()));
-      const { after } = await expectExactUndoE2E(page, async () => {
-        await caretIn(page, 'b');
-        await page.keyboard.press('Shift+ArrowDown');
-        await page.keyboard.press('Shift+ArrowDown');
-        await pause(page, 100);
-        await page.keyboard.type('x');
-      });
+      const before = await page.evaluate(async () => await window.blokInstance?.save());
 
-      expect(savedText(after)).toContain('"x"');
-      expect(savedIds(after)).not.toContain('c');
+      await caretIn(page, 'b');
+      await page.keyboard.press('Shift+ArrowDown');
+      await page.keyboard.press('Shift+ArrowDown');
+      await pause(page, 100);
+      await page.keyboard.type('x');
+      await pause(page, 100);
+
+      const after = await page.evaluate(async () => await window.blokInstance?.save());
+
+      expect(after?.blocks).toEqual(before?.blocks);
     });
   }
 
-  test('KB-74 typing a key over a rectangle block selection replaces it (top)', async ({ page }) => {
+  test('KB-74 typing a key over a rectangle block selection does nothing (top)', async ({ page }) => {
     await mountExact(page, CONTAINERS.top(THREE()));
-    const { after } = await expectExactUndoE2E(page, async () => {
-      await rectSelect(page, 'b', 'c');
-      await page.keyboard.type('x');
-    });
+    const before = await page.evaluate(async () => await window.blokInstance?.save());
 
-    expect(savedText(after)).toContain('"x"');
-    expect(savedIds(after)).not.toContain('c');
+    await rectSelect(page, 'b', 'c');
+    await page.keyboard.type('x');
+    await pause(page, 100);
+
+    const after = await page.evaluate(async () => await window.blokInstance?.save());
+
+    expect(after?.blocks).toEqual(before?.blocks);
   });
 
   for (const ctx of ['top', 'toggle', 'column']) {

@@ -1686,10 +1686,31 @@ export class DropTargetDetector {
       // takes no children, or, when the pointer picks the depth (a real drag),
       // one that is no list item: Notion lands it beside that block. Without a
       // pointer the list tool's own rule applies (a list may begin nested).
-      const parentSlot = candidates.find(candidate => candidate.depth <= depth - 1);
+      // Measure depth relative to the enclosing non-list container (toggle,
+      // callout, column) so a list item inside a container matches its sibling
+      // list item at relative depth 0 rather than skipping to the container.
+      const visitedAncestors = new Set<string>();
+      const findContainerBaseDepth = (ancestorId: string | null | undefined): number => {
+        if (ancestorId === null || ancestorId === undefined || visitedAncestors.has(ancestorId)) {
+          return 0;
+        }
+        visitedAncestors.add(ancestorId);
+        const ancestor = byId.get(ancestorId) ?? this.blockManager.getBlockById(ancestorId);
+
+        if (ancestor === undefined) {
+          return 0;
+        }
+
+        return ancestor.name !== 'list'
+          ? this.structuralDepthOf(ancestor, byId) + 1
+          : findContainerBaseDepth(ancestor.parentId);
+      };
+      const containerBaseDepth = findContainerBaseDepth(preceding[0]?.parentId);
+      const parentSlot = candidates.find(candidate => candidate.depth - containerBaseDepth <= depth - 1);
+      const relativeSlotDepth = parentSlot === undefined ? -1 : parentSlot.depth - containerBaseDepth;
       const refuses = parentSlot !== undefined && (!parentSlot.acceptsChildren || (pointerDriven && !parentSlot.isList));
 
-      return parentSlot?.depth === depth - 1 && refuses ? parentSlot.depth : depth;
+      return relativeSlotDepth === depth - 1 && refuses ? relativeSlotDepth : depth;
     }
 
     return deepestLegalStructuralDepth(false, depth, candidates);

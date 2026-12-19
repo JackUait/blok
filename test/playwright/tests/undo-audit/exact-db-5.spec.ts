@@ -211,9 +211,7 @@ test('DB-139 timeline: move a bar and shift the row it blocks, as one step (top)
 });
 
 test('DB-141 timeline: drag from a bar\'s handle onto another bar links them (top)', async ({ page }) => {
-  await mount(page, DEPENDENCY_DB({ timelineZoom: 'week' }));
-  // Week zoom is 180px a day, so Ship opens past the chart's end.
-  await page.locator('[data-blok-database-timeline-scroller]').evaluate((el) => el.scrollBy({ left: 360 }));
+  await mount(page, DEPENDENCY_DB({ timelineZoom: 'month' }));
   await pause(page);
 
   const { after } = await expectExactUndoE2E(page, async () => {

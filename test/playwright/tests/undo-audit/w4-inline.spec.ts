@@ -415,7 +415,7 @@ test.describe('undo audit W4: inline formatting', () => {
     await gap(page);
     expect(await savedText(page, 'p')).toContain('https://new.example.com');
 
-    await page.getByText('end').click();
+    await page.locator('[data-blok-tool="paragraph"]').getByText('end').click();
     await undo(page);
     expect(await savedText(page, 'p')).toContain('https://old.example.com');
     await expect(page.getByRole('link', { name: 'world' })).toHaveAttribute('href', 'https://old.example.com');
@@ -647,7 +647,7 @@ test.describe('undo audit W4: inline formatting', () => {
     await gap(page);
     expect(await savedText(page, 'p')).toBe('Hello world end');
 
-    await page.getByText('end').click();
+    await page.locator('[data-blok-tool="paragraph"]').getByText('end').click();
     await undo(page);
     await expect(page.getByTestId('blok').getByRole('link', { name: 'world' })).toHaveAttribute('href', 'https://example.com');
     expect(await savedText(page, 'p')).toContain('href="https://example.com"');
@@ -673,7 +673,7 @@ test.describe('undo audit W4: inline formatting', () => {
     expect(edited).toContain('globe');
     expect(edited).toContain('https://new.example.com');
 
-    await page.getByText('end').click();
+    await page.locator('[data-blok-tool="paragraph"]').getByText('end').click();
     await undo(page);
     expect(await savedText(page, 'p')).toBe(html);
     expect(await shownHtml(page, 'p')).toBe(html);

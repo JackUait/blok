@@ -366,6 +366,9 @@ test.describe('W10 Move to', () => {
     await moveToItem(page).click();
     await pickerRows(page).filter({ hasText: 'Card two' }).click();
     await landed(page);
+    // Clicking the popover/picker may scroll the viewport; reset to top so
+    // Chromium scroll-anchoring does not shift scrollY by p-a's height on undo.
+    await page.evaluate(() => window.scrollTo(0, 0));
     await gap(page, 500);
     const scrollBefore = await page.evaluate(() => window.scrollY);
 

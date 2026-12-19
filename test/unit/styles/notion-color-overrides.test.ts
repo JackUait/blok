@@ -42,7 +42,9 @@ describe('Notion color overrides', () => {
   });
 
   it('refuses an override for a token Notion does not have', () => {
-    expect(() => applyOverrides([], { '--blok-nope': { light: '#000', reason: 'x' } })).toThrow('--blok-nope');
+    expect(() => {
+      applyOverrides([], { '--blok-nope': { light: '#000', reason: 'x' } });
+    }).toThrow('--blok-nope');
   });
 
   it('ships the overrides in the generated sheet', () => {

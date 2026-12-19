@@ -48,14 +48,13 @@ describe('text-on-fill ink tokens', () => {
   });
 
   it.each(NAMES)('%s text reads at 4.5:1 or more on every fill, in both themes', (text) => {
-    for (const fill of NAMES) {
-      // The callout's solid fill, and the table cell's see-through one.
-      for (const token of [`--blok-${fill}-fill-soft`, `--blok-${fill}-fill-soft-overlay`]) {
-        for (const theme of ['light', 'dark'] as const) {
-          const ink = onPage(`--blok-${text}-text-deep`, theme);
+    const tokens = NAMES.flatMap((fill) => [`--blok-${fill}-fill-soft`, `--blok-${fill}-fill-soft-overlay`]);
 
-          expect(contrast(ink, onPage(token, theme)), `${theme} ${text} on ${token}`).toBeGreaterThanOrEqual(4.5);
-        }
+    for (const token of tokens) {
+      for (const theme of ['light', 'dark'] as const) {
+        const ink = onPage(`--blok-${text}-text-deep`, theme);
+
+        expect(contrast(ink, onPage(token, theme)), `${theme} ${text} on ${token}`).toBeGreaterThanOrEqual(4.5);
       }
     }
   });

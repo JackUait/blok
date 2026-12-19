@@ -45,8 +45,10 @@ const copyAll = async (instance: TestEditor): Promise<Map<string, string>> => {
     clipboardData: { setData: (type: string, value: string): void => void written.set(type, value) },
   } as unknown as ClipboardEvent;
 
-  instance.module.blockSelection.allBlocksSelected = true;
-  await instance.module.blockSelection.copySelectedBlocks(event);
+  const { blockSelection } = instance.module;
+
+  blockSelection.allBlocksSelected = true;
+  await blockSelection.copySelectedBlocks(event);
 
   return written;
 };

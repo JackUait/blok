@@ -19,6 +19,7 @@ import type { MockedFunction } from 'vitest';
 import { Blok } from '../../../../src/blok';
 import { Paragraph } from '../../../../src/tools/paragraph';
 import { Header } from '../../../../src/tools/header';
+import { ListItem } from '../../../../src/tools/list';
 import { BlockManager } from '../../../../src/components/modules/blockManager/blockManager';
 import { YjsManager } from '../../../../src/components/modules/yjs';
 import { handleBackspace as handleListBackspace, handleEnter as handleListEnter } from '../../../../src/tools/list/list-keyboard';
@@ -82,7 +83,8 @@ describe('a refused "turn into" at the keyboard shortcut', () => {
     const instance = new Blok({
       holder,
       tools: { paragraph: Paragraph,
-        header: Header },
+        header: Header,
+        list: ListItem },
       notifier: (options) => {
         notifications.push(options);
       },
@@ -151,26 +153,26 @@ describe('a refused "turn into" at the keyboard shortcut', () => {
     expect(unhandled).toEqual([]);
     // Without this the test would pass just as happily if the shortcut never
     // reached the conversion at all.
-    expect(convert).toHaveBeenCalledWith(expect.objectContaining({ id: 'one' }), 'header', { level: 2 });
+    expect(convert).toHaveBeenCalledWith(expect.objectContaining({ id: 'one' }), 'header', { level: 2 }, { skipSectionAdoption: false });
   });
 
   it('closes the undo group the heading shortcut opened, even when refused', async () => {
     await boot();
 
     const manager = requireLocal();
-    // Spy on the prototype and filter by receiver: an instance spy silently
-    // missed a call here, and a wrong count would "prove" the wrong thing.
-    const stopCapturing = vi.spyOn(YjsManager.prototype, 'stopCapturing');
+    const holdCapture = vi.spyOn(YjsManager.prototype, 'holdCapture');
+    const releaseCapture = vi.spyOn(YjsManager.prototype, 'releaseCapture');
 
     pressTurnInto('Digit2');
     await frame();
 
-    const ownCalls = stopCapturing.mock.contexts.filter((context) => context === manager).length;
+    const holds = holdCapture.mock.contexts.filter((context) => context === manager).length;
+    const releases = releaseCapture.mock.contexts.filter((context) => context === manager).length;
 
-    // The open call is paired with a close call. Leaving the group open folds
+    // The open hold is paired with a release. Leaving the group open folds
     // the user's NEXT edit into the undo entry of a conversion that never was.
-    expect(ownCalls % 2).toBe(0);
-    expect(ownCalls).toBeGreaterThan(0);
+    expect(holds).toBeGreaterThan(0);
+    expect(releases).toBe(holds);
     expect(convert).toHaveBeenCalled();
   });
 
@@ -195,7 +197,7 @@ describe('a refused "turn into" at the keyboard shortcut', () => {
 
     expect(unhandled).toEqual([]);
     expect(notifications.map((entry) => entry.message)).toContain(messages['blockSettings.convertFailed']);
-    expect(convert).toHaveBeenCalledWith(expect.objectContaining({ id: 'one' }), 'list', { style: 'unordered' });
+    expect(convert).toHaveBeenCalledWith(expect.objectContaining({ id: 'one' }), 'list', { style: 'unordered' }, { skipSectionAdoption: false });
   });
 });
 

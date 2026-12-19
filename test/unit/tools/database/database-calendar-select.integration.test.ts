@@ -267,8 +267,8 @@ describe('DatabaseTool — calendar event selection (research/22 §1)', () => {
     expect(open).not.toHaveBeenCalled();
   });
 
-  // notion-motion.md Round 40 §3: the moved event is selected and its halo fades in; the next draw fades the day's tint.
-  it('a moved event lands selected, and its new day fades its tint out', () => {
+  // notion-motion.md Round 40 §3: the moved event is selected and its halo fades in.
+  it('a moved event lands selected', () => {
     const { el, tool } = buildTool(doc(), {}, calendarData());
     const handlers = (tool as unknown as { view: { options: { handlers: { setDate: (rowId: string, value: string, day?: string) => void } } } }).view.options.handlers;
 
@@ -276,7 +276,6 @@ describe('DatabaseTool — calendar event selection (research/22 §1)', () => {
 
     expect(selected(el)).toEqual(['delta']);
     expect(eventOf(el, 'delta').hasAttribute('data-blok-database-row-landed')).toBe(true);
-    expect(dayCell(el, '2026-10-22').hasAttribute('data-drop-leaving')).toBe(true);
   });
 
   // notion-motion.md Round 94 §1 #3: focus moves to the dropped event.

@@ -1858,13 +1858,6 @@ describe('CrossBlockSelection — mutation coverage', () => {
     });
   });
 
-  describe('a range that cannot be resolved', () => {
-    beforeEach(async () => {
-      await module.prepare();
-    });
-
-  });
-
   describe('cross-block TEXT drag — a point outside every editing host', () => {
     beforeEach(async () => {
       await module.prepare();

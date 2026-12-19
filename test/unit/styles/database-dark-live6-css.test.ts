@@ -20,7 +20,7 @@ const ruleBody = (selector: string): string =>
     .join(';');
 
 /** A token's light, system dark and forced dark colors. */
-const paints = (token: string): string[] => resolveThemed(Array(3).fill(`var(${token})`));
+const paints = (token: string): string[] => resolveThemed(Array<string>(3).fill(`var(${token})`));
 
 /** A token's raw values in notion-colors.css source order: light, system dark, forced dark. */
 const NOTION = readFileSync(resolve(__dirname, '../../../src/styles/notion-colors.css'), 'utf8');

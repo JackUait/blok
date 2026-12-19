@@ -39,19 +39,21 @@ const runnerFor = (row: Row): { run: typeof it.skip; name: string } => {
 };
 
 /** Runs every CHUNKS-th row, starting at `chunk`. */
-export const describeChunk = (chunk: number): void => describe(`BuildIn paste equals native Blok (lane A, chunk ${chunk})`, () => {
-  beforeAll(async () => {
-    await warmUp();
-  }, 60_000);
+export const describeChunk = (chunk: number): void => {
+  describe(`BuildIn paste equals native Blok (lane A, chunk ${chunk})`, () => {
+    beforeAll(async () => {
+      await warmUp();
+    }, 60_000);
 
-  for (const row of selected.filter((_, i) => i % CHUNKS === chunk)) {
-    const { run, name } = runnerFor(row);
+    for (const row of selected.filter((_, i) => i % CHUNKS === chunk)) {
+      const { run, name } = runnerFor(row);
 
-    run(name, async () => {
-      const result = await pasteCase(row);
-      const found = { diffs: result.diffs, invariants: result.invariants };
+      run(name, async () => {
+        const result = await pasteCase(row);
+        const found = { diffs: result.diffs, invariants: result.invariants };
 
-      expect(found, JSON.stringify(found)).toEqual({ diffs: [], invariants: [] });
-    }, 30_000);
-  }
-});
+        expect(found, JSON.stringify(found)).toEqual({ diffs: [], invariants: [] });
+      }, 30_000);
+    }
+  });
+};

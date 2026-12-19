@@ -20,7 +20,7 @@ const ruleBody = (selector: string): string =>
     .join(';');
 
 /** A token's light, system dark and forced dark colors. */
-const paints = (token: string): string[] => resolveThemed(Array(3).fill(`var(${token})`));
+const paints = (token: string): string[] => resolveThemed(Array<string>(3).fill(`var(${token})`));
 
 /** A color with its alpha as the 0-255 byte, since Notion stores 8-digit hex. */
 const alphaByte = (color: string): string =>
@@ -41,7 +41,7 @@ describe('OPEN pill in dark (findings K06, live)', () => {
 describe('database switches in dark (findings K11, live)', () => {
   it('draw the off track in Notion\'s switch track gray and the knob in the ink on accent', () => {
     expect(paints('--blok-switcher-toggle-desktop-track-bg')).toEqual(['rgba(135, 131, 120, 0.4)', 'rgba(120, 129, 135, 0.4)', 'rgba(120, 129, 135, 0.4)']);
-    expect(paints('--blok-icon-on-accent')).toEqual(Array(3).fill('rgb(240, 239, 237)'));
+    expect(paints('--blok-icon-on-accent')).toEqual(Array<string>(3).fill('rgb(240, 239, 237)'));
     expect(ruleBody('[data-blok-database-switch-track]')).toContain('background-color: var(--blok-switcher-toggle-desktop-track-bg)');
     expect(ruleBody('[data-blok-database-switch-track] > span')).toContain('background-color: var(--blok-icon-on-accent)');
   });

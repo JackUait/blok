@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import type * as ColorPresetsModule from '../../../../src/components/shared/color-presets';
 
 const deps = vi.hoisted(() => ({
   presets: new Map<string, string | null>(),
@@ -20,7 +21,7 @@ vi.mock('../../../../src/components/utils/default-page-colors', () => ({
 }));
 
 vi.mock('../../../../src/components/shared/color-presets', async (importOriginal) => ({
-  upgradeLegacyColorVars: (await importOriginal<typeof import('../../../../src/components/shared/color-presets')>()).upgradeLegacyColorVars,
+  upgradeLegacyColorVars: (await importOriginal<typeof ColorPresetsModule>()).upgradeLegacyColorVars,
   colorVarName: (name: string, mode: string): string => `var(--mapped-${name}-${mode})`,
 }));
 

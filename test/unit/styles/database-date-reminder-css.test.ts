@@ -18,10 +18,6 @@ const rulesFor = (selector: string): string =>
     .map((match) => match[2])
     .join(' ');
 
-const tokenValues = (name: string): string[] =>
-  [ ...database.matchAll(new RegExp(`${name}: ([^;]+);`, 'g')) ].map((m) => m[1].trim());
-
-
 /** A Notion token's raw values in notion-colors.css: light, system dark, forced dark. */
 const NOTION_SHEET = readFileSync(resolve(__dirname, '../../../src/styles/notion-colors.css'), 'utf8');
 const notionValues = (name: string): string[] =>
@@ -55,8 +51,8 @@ describe('database date reminder css', () => {
 
       return (hi + 0.05) / (lo + 0.05);
     };
-    const [ink, darkInk] = resolveThemed(Array(3).fill('var(--blok-blue-text-reminder)'));
-    const [page, darkPage] = resolveThemed(Array(3).fill('var(--blok-fill-page)'));
+    const [ink, darkInk] = resolveThemed(Array<string>(3).fill('var(--blok-blue-text-reminder)'));
+    const [page, darkPage] = resolveThemed(Array<string>(3).fill('var(--blok-fill-page)'));
 
     expect(contrast(ink, page)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(darkInk, darkPage)).toBeGreaterThanOrEqual(4.5);
@@ -160,6 +156,6 @@ describe('database date reminder css', () => {
   it('"Learn about imports" keeps Notion\'s gray glyph in both themes and an AA label in dark', () => {
     expect(resolveThemed(notionValues('--blok-text-faint')))
       .toEqual(['rgb(112, 111, 108)', 'rgb(155, 154, 151)', 'rgb(155, 154, 151)']);
-    expect(resolveThemed(notionValues('--blok-gray-icon-accent'))).toEqual(Array(3).fill('rgb(142, 139, 134)'));
+    expect(resolveThemed(notionValues('--blok-gray-icon-accent'))).toEqual(Array<string>(3).fill('rgb(142, 139, 134)'));
   });
 });

@@ -1572,7 +1572,7 @@ describe('Paste module', () => {
         isEmpty: true,
       };
 
-      const insertedBlocks: Array<{ tool: string; data: unknown; replace: boolean }> = [];
+      const insertedBlocks: Array<{ tool?: string; data?: unknown; replace?: boolean }> = [];
 
       mocks.BlockManager.insert.mockImplementation((payload) => {
         insertedBlocks.push(payload);

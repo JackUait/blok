@@ -67,7 +67,7 @@ const contrast = (a: string, b: string): number => {
 };
 
 /** A token's light, system dark and forced dark colors. */
-const paints = (token: string): string[] => resolveThemed(Array(3).fill(`var(${token})`));
+const paints = (token: string): string[] => resolveThemed(Array<string>(3).fill(`var(${token})`));
 
 const BUTTON_BORDER_DARK = 'rgba(255, 255, 235, 0.1)';
 const MENU_BG_DARK = 'rgb(37, 37, 37)';

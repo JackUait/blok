@@ -99,6 +99,7 @@ describe('handlers.set', () => {
     }
 
     input.setAttribute('contenteditable', 'true');
+    booted.moduleInstances.BlockSelection.clearSelection();
 
     const range = document.createRange();
 

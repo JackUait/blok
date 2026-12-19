@@ -342,24 +342,31 @@ describe('"+ Filter" offset', () => {
   });
 });
 
-// notion-motion.md Round 52 §4 (r52-n-sort-rule-drag.raw): a rule passed by a drag slides over 200ms ease.
+// notion-motion.md Round 52 §4 & Round 92 §1: sort, property and group lists share the sortable list model
+// (startListReorder in src/styles/main.css): a passed row slides over 200ms ease via transform, not the dragged one.
+const mainCss = readFileSync(resolve(__dirname, '../../../src/styles/main.css'), 'utf8')
+  .replace(/\/\*[\s\S]*?\*\//g, '')
+  .replace(/\s+/g, ' ');
+
+const declaredInMain = (selector: string, prop: string): string[] =>
+  [...mainCss.matchAll(/(?<=^|\})\s*([^{}@]+)\{([^{}]*)\}/g)]
+    .filter((match) => match[1].split(',').some((part) => part.trim() === selector))
+    .flatMap((match) => [...match[2].matchAll(new RegExp(`(?:^|;)\\s*${prop}\\s*:\\s*([^;]+)`, 'g'))])
+    .map((match) => match[1].trim());
+
 describe('sort rule drag', () => {
   it('slides a passed rule over 200ms ease, not the dragged one', () => {
-    expect(declared('[data-blok-database-panel-page="sort"] [data-blok-database-panel-list-item]:not([data-dragging])', 'transition').at(0)).toBe('top 200ms ease');
-  });
-
-  // A transition from top: auto does not run; the rule jumps.
-  it('starts every rule at top 0 so the slide has a number to run from', () => {
-    expect(declared('[data-blok-database-panel-page="sort"] [data-blok-database-panel-list-item]', 'top')).toEqual(['0']);
+    expect(declaredInMain('[data-blok-list-reorder-row]', 'transition').at(0)).toBe('transform 200ms ease');
+    expect(declaredInMain('[data-blok-list-reorder-row][data-dragging]', 'transition').at(0)).toBe('none');
   });
 });
 
 // notion-motion.md Round 92 §1 #3, §3 (r92-n-prop-drag-down.raw, r92-n-grp-drag-down.raw): the property and group lists
 // slide a passed row the same way, over ~184 ms.
 describe('property and group list drag', () => {
-  it.each(['properties', 'group'])('slides a passed row on the %s page over 200ms ease, from top 0', (page) => {
-    expect(declared(`[data-blok-database-panel-page="${page}"] [data-blok-database-panel-list-item]:not([data-dragging])`, 'transition').at(0)).toBe('top 200ms ease');
-    expect(declared(`[data-blok-database-panel-page="${page}"] [data-blok-database-panel-list-item]`, 'top')).toEqual(['0']);
+  it('lifts the dragged row with z-index 1 and no transition', () => {
+    expect(declaredInMain('[data-blok-list-reorder-row][data-dragging]', 'z-index')).toEqual(['1']);
+    expect(declaredInMain('[data-blok-list-reorder-row][data-dragging]', 'position')).toEqual(['relative']);
   });
 
   // Round 92 §1 #4: a 16 handle glyph at +13 (y+6), the pill at +36, on rows 4 in from the panel.

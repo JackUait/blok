@@ -58,7 +58,7 @@ const notionValues = (name: string): string[] =>
   [ ...NOTION_SHEET.matchAll(new RegExp(`${name}: ([^;]+);`, 'g')) ].slice(0, 3).map((m) => m[1].trim());
 
 /** A token's light, system dark and forced dark colors. */
-const paints = (name: string): string[] => resolveThemed(Array(3).fill(`var(${name})`));
+const paints = (name: string): string[] => resolveThemed(Array<string>(3).fill(`var(${name})`));
 
 describe('database confirm dialog css', () => {
   it('dims the page behind with the measured backdrop', () => {

@@ -216,10 +216,10 @@ describe('pointer drag resize', () => {
 
     resizer.dispatchEvent(pointer('pointermove', 240));
 
-    // Separator moved +40 of a 500px pair with grow sum 5 → 340px / 160px.
-    expect(left.style.flexGrow).toBe('3.4');
-    expect(right.style.flexGrow).toBe('1.6');
-    expect(resizer.getAttribute('aria-valuenow')).toBe('68');
+    // Separator moved +40 of a 500px 2-column pair (step = 500/16 = 31.25) → snaps to 343.75px / 156.25px.
+    expect(left.style.flexGrow).toBe('3.4375');
+    expect(right.style.flexGrow).toBe('1.5625');
+    expect(resizer.getAttribute('aria-valuenow')).toBe('69');
   });
 
   it('pointerup releases the capture, unwires the gesture and flushes exactly once', () => {
@@ -238,8 +238,8 @@ describe('pointer drag resize', () => {
     resizer.dispatchEvent(pointer('pointerup', 400));
     resizer.dispatchEvent(pointer('pointercancel', 400));
 
-    expect(left.style.flexGrow).toBe('3.4');
-    expect(right.style.flexGrow).toBe('1.6');
+    expect(left.style.flexGrow).toBe('3.4375');
+    expect(right.style.flexGrow).toBe('1.5625');
     expect(releasePointerCapture).toHaveBeenCalledTimes(1);
     expect(flushCounts(columns)).toStrictEqual([ 1, 1 ]);
   });

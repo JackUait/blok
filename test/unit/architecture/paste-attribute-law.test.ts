@@ -47,6 +47,7 @@ import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { SanitizerConfigBuilder } from '../../../src/components/modules/paste/sanitizer-config';
+import { CALLOUT_EMOJI_ATTR } from '../../../src/components/modules/paste/callout-emoji-attr';
 import { CODE_FILENAME_ATTR, CODE_LANGUAGE_ATTR, STRUCTURAL_TAG_ATTRIBUTES } from '../../../src/components/modules/paste/constants';
 import { BLOK_HOSTED_IMAGE_ATTR } from '../../../src/shared/clipboard-html';
 import type { BlockToolAdapter } from '../../../src/components/tools/block';
@@ -178,6 +179,11 @@ const EXEMPT_READS: ExemptRead[] = [
     reason: 'read from the tool\'s own root to detect the error state, not pasted DOM',
   },
   {
+    file: 'src/tools/link/embed/index.ts',
+    attr: 'data-edge',
+    reason: 'read from the tool\'s own resize handle, not pasted DOM',
+  },
+  {
     file: 'src/tools/list/index.ts',
     attr: 'data-list-marker',
     reason: 'selector over the tool\'s own rendered bullet marker, not pasted DOM',
@@ -206,6 +212,14 @@ interface ExpectedDynamicReads {
 }
 
 const EXPECTED_DYNAMIC_READS: ExpectedDynamicReads[] = [
+  {
+    file: 'src/tools/callout/index.ts',
+    count: 1,
+    pastedAttrs: [CALLOUT_EMOJI_ATTR],
+    reason:
+      'onPaste reads the callout emoji stamped by the Notion and rendered-markdown ' +
+      'preprocessors. Whitelisted on ASIDE by the tool pasteConfig.',
+  },
   {
     file: 'src/tools/image/index.ts',
     count: 1,

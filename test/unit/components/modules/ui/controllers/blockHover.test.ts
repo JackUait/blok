@@ -15,6 +15,7 @@ const createBlokStub = (): BlokModules => {
     Toolbar: {
       opened: false,
       close: vi.fn(),
+      closeOnHoverLeave: vi.fn(),
       toolbox: { opened: false },
     },
     BlockSettings: {
@@ -512,7 +513,7 @@ describe('BlockHoverController', () => {
 
         dispatchMouseMoveAt(400, 200);
 
-        expect(blok.Toolbar.close).toHaveBeenCalled();
+        expect(blok.Toolbar.closeOnHoverLeave).toHaveBeenCalled();
         expect(eventsDispatcher.emit).not.toHaveBeenCalled();
       });
 
@@ -521,7 +522,7 @@ describe('BlockHoverController', () => {
 
         dispatchMouseMoveAt(400, 900);
 
-        expect(blok.Toolbar.close).toHaveBeenCalled();
+        expect(blok.Toolbar.closeOnHoverLeave).toHaveBeenCalled();
         expect(eventsDispatcher.emit).not.toHaveBeenCalled();
       });
 
@@ -530,7 +531,7 @@ describe('BlockHoverController', () => {
 
         dispatchMouseMoveAt(850, 400);
 
-        expect(blok.Toolbar.close).toHaveBeenCalled();
+        expect(blok.Toolbar.closeOnHoverLeave).toHaveBeenCalled();
       });
 
       it('keeps the controls when the pointer is in the gutter inside the editor', () => {
@@ -538,7 +539,7 @@ describe('BlockHoverController', () => {
 
         dispatchMouseMoveAt(150, 500);
 
-        expect(blok.Toolbar.close).not.toHaveBeenCalled();
+        expect(blok.Toolbar.closeOnHoverLeave).not.toHaveBeenCalled();
         expect(eventsDispatcher.emit).toHaveBeenCalledWith(BlockHovered, {
           block,
           target: block.holder,
@@ -557,7 +558,7 @@ describe('BlockHoverController', () => {
         document.dispatchEvent(event);
         vi.runAllTimers();
 
-        expect(blok.Toolbar.close).not.toHaveBeenCalled();
+        expect(blok.Toolbar.closeOnHoverLeave).not.toHaveBeenCalled();
       });
 
       it('keeps the controls while a menu is open', () => {
@@ -567,7 +568,7 @@ describe('BlockHoverController', () => {
 
         dispatchMouseMoveAt(400, 200);
 
-        expect(blok.Toolbar.close).not.toHaveBeenCalled();
+        expect(blok.Toolbar.closeOnHoverLeave).not.toHaveBeenCalled();
       });
     });
   });
@@ -762,7 +763,7 @@ describe('BlockHoverController', () => {
 
       moveOver(hint);
 
-      expect(blok.Toolbar.close).toHaveBeenCalled();
+      expect(blok.Toolbar.closeOnHoverLeave).toHaveBeenCalled();
       expect(eventsDispatcher.emit).not.toHaveBeenCalled();
     });
 
@@ -775,7 +776,7 @@ describe('BlockHoverController', () => {
       Object.assign(hint, { checkVisibility: () => false });
       moveOver(hint);
 
-      expect(blok.Toolbar.close).not.toHaveBeenCalled();
+      expect(blok.Toolbar.closeOnHoverLeave).not.toHaveBeenCalled();
     });
 
     // The hint sits inside its block, so leaving it for the block's own line
@@ -1707,7 +1708,7 @@ describe('BlockHoverController', () => {
       });
 
       /** and the first one gives up its controls instead of leaving them behind */
-      expect(first.blok.Toolbar.close).toHaveBeenCalled();
+      expect(first.blok.Toolbar.closeOnHoverLeave).toHaveBeenCalled();
       expect(first.eventsDispatcher.emit).not.toHaveBeenCalled();
     });
 
@@ -1741,8 +1742,8 @@ describe('BlockHoverController', () => {
 
       expect(first.eventsDispatcher.emit).not.toHaveBeenCalled();
       expect(second.eventsDispatcher.emit).not.toHaveBeenCalled();
-      expect(first.blok.Toolbar.close).toHaveBeenCalled();
-      expect(second.blok.Toolbar.close).toHaveBeenCalled();
+      expect(first.blok.Toolbar.closeOnHoverLeave).toHaveBeenCalled();
+      expect(second.blok.Toolbar.closeOnHoverLeave).toHaveBeenCalled();
     });
 
     it('keeps a single editor answering gutter hovers regardless of its rect', () => {
@@ -1765,7 +1766,7 @@ describe('BlockHoverController', () => {
         block,
         target: block.holder,
       });
-      expect(blok.Toolbar.close).not.toHaveBeenCalled();
+      expect(blok.Toolbar.closeOnHoverLeave).not.toHaveBeenCalled();
     });
 
     it('breaks an exact distance tie so side-by-side editors never both claim it', () => {
@@ -1862,7 +1863,7 @@ describe('BlockHoverController', () => {
 
       dispatchMouseMove(secondBlockWrapper, 400, 650);
 
-      expect(first.blok.Toolbar.close).not.toHaveBeenCalled();
+      expect(first.blok.Toolbar.closeOnHoverLeave).not.toHaveBeenCalled();
     });
   });
 

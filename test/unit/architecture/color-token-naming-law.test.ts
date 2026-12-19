@@ -75,20 +75,21 @@ describe('color token naming law', () => {
   it('declares only Notion role tokens and listed Blok-own tokens as colors', () => {
     const found = declarations();
     const colors = new Set<string>([...NOTION, ...OWN_NAMES]);
-    // A token is a color when a value holds a color literal or reads another color token.
-    let grew = true;
+    const isColorToken = (values: string[]): boolean =>
+      values.some((value) => COLOR_LITERAL.test(value)
+        || [...value.matchAll(/var\(\s*(--blok-[a-z0-9-]+)/g)].some((ref) => colors.has(ref[1])));
+    const growOnce = (): boolean => {
+      const additions = [...found.entries()]
+        .filter(([name, values]) => !colors.has(name) && !NOT_COLOR.test(name) && isColorToken(values))
+        .map(([name]) => name);
 
-    while (grew) {
-      grew = false;
-      for (const [name, values] of found) {
-        const isColor = values.some((value) => COLOR_LITERAL.test(value)
-          || [...value.matchAll(/var\(\s*(--blok-[a-z0-9-]+)/g)].some((ref) => colors.has(ref[1])));
+      additions.forEach((name) => colors.add(name));
 
-        if (!colors.has(name) && !NOT_COLOR.test(name) && isColor) {
-          colors.add(name);
-          grew = true;
-        }
-      }
+      return additions.length > 0;
+    };
+
+    while (growOnce()) {
+      // fixed-point loop
     }
 
     const strays = [...colors]
@@ -113,11 +114,11 @@ describe('color token naming law', () => {
       // A read with a fallback (`var(--blok-x, …)`) is allowed to be absent.
       const code = read(file).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 
-      for (const match of code.matchAll(/var\(\s*(--blok-[a-z0-9-]+)\s*\)/g)) {
-        if (!declared.has(match[1])) {
-          missing.add(`${file}: ${match[1]}`);
-        }
-      }
+      const unknown = [...code.matchAll(/var\(\s*(--blok-[a-z0-9-]+)\s*\)/g)]
+        .map((match) => match[1])
+        .filter((token) => !declared.has(token));
+
+      unknown.forEach((token) => missing.add(`${file}: ${token}`));
     }
 
     expect([...missing].sort()).toEqual([]);

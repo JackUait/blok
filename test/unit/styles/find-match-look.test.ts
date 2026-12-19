@@ -10,7 +10,7 @@ const find = read('find.css');
 const colors = read('colors.css');
 
 /** A token's light, system dark and forced dark colours. */
-const themed = (token: string): string[] => resolveThemed(Array(3).fill(`var(${token})`));
+const themed = (token: string): string[] => resolveThemed(Array<string>(3).fill(`var(${token})`));
 
 /** The body of the first rule in `css` whose selector list is exactly `selector`. */
 const rule = (css: string, selector: string): string => {
@@ -35,14 +35,14 @@ describe('find match look', () => {
 
     expect(active).toContain('background-color: var(--blok-find-highlight-match-selected-fill, #ffd84d);');
     expect(active).toContain('color: var(--blok-text-find-match, #1f1a00);');
-    expect(themed('--blok-find-highlight-match-selected-fill')).toEqual(Array(3).fill('rgba(255, 205, 56, 0.902)'));
+    expect(themed('--blok-find-highlight-match-selected-fill')).toEqual(Array<string>(3).fill('rgba(255, 205, 56, 0.902)'));
     // One ink for both themes: the fill under it is yellow either way.
-    expect(themed('--blok-text-find-match')).toEqual(Array(3).fill('rgb(31, 26, 0)'));
+    expect(themed('--blok-text-find-match')).toEqual(Array<string>(3).fill('rgb(31, 26, 0)'));
   });
 
   it('has a colour of its own for the line between touching matches', () => {
     expect(rule(find, '[data-blok-find-seam]')).toContain('background: var(--blok-yellow-line-accent);');
-    expect(themed('--blok-yellow-line-accent')).toEqual(Array(3).fill('rgb(216, 163, 47)'));
+    expect(themed('--blok-yellow-line-accent')).toEqual(Array<string>(3).fill('rgb(216, 163, 47)'));
   });
 
   it('no longer rings the current match', () => {

@@ -1468,9 +1468,8 @@ describe('MarkerInlineTool', () => {
 
       config.children.onOpen();
 
-      // Before the fix: setActiveColor is called with 'var(--blok-red-text-soft)' → assertion fails
-      // After the fix: getComputedStyle resolves the var, setActiveColor receives 'rgb(212, 76, 71)'
-      expect(setActiveColorSpy).toHaveBeenCalledWith('rgb(212, 76, 71)', 'color');
+      // Passes the canonical preset CSS var directly so color-picker matches regardless of theme RGB
+      expect(setActiveColorSpy).toHaveBeenCalledWith('var(--blok-red-text-soft)', 'color');
     });
 
     it('highlights background swatch (not text swatch) for a background-only mark', () => {
@@ -1526,7 +1525,7 @@ describe('MarkerInlineTool', () => {
       config.children.onOpen();
 
       // The picker must be activated with the background color, not the inherited text color.
-      expect(setActiveColorSpy).toHaveBeenCalledWith('rgb(253, 235, 236)', 'background-color');
+      expect(setActiveColorSpy).toHaveBeenCalledWith('var(--blok-red-fill-soft-overlay)', 'background-color');
       expect(setActiveColorSpy).not.toHaveBeenCalledWith('rgb(55, 53, 47)', 'color');
     });
 
@@ -1568,8 +1567,8 @@ describe('MarkerInlineTool', () => {
 
       config.children.onOpen();
 
-      expect(setActiveColorSpy).toHaveBeenCalledWith('rgb(212, 76, 71)', 'color');
-      expect(setActiveColorSpy).toHaveBeenCalledWith('rgb(251, 236, 221)', 'background-color');
+      expect(setActiveColorSpy).toHaveBeenCalledWith('var(--blok-red-text-soft)', 'color');
+      expect(setActiveColorSpy).toHaveBeenCalledWith('var(--blok-orange-fill-soft-overlay)', 'background-color');
     });
   });
 

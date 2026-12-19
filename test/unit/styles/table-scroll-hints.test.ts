@@ -131,7 +131,7 @@ describe('wide table scroll hints', () => {
 
   describe('thumb colours', () => {
     it('are a soft see-through ink at rest in light and both darks', () => {
-      resolveThemed(Array(3).fill('var(--blok-line-strong-overlay)')).forEach((color) => {
+      resolveThemed(Array<string>(3).fill('var(--blok-line-strong-overlay)')).forEach((color) => {
         expect(color).toMatch(/^rgba\(/);
       });
     });

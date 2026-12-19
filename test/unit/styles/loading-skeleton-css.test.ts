@@ -3,8 +3,6 @@ import { readMainCss } from './helpers/read-main-css';
 import { resolveColor, THEMES } from './helpers/notion-color';
 
 const css = readMainCss();
-const declarations = (token: string): string[] =>
-  [...css.matchAll(new RegExp(`${token}:\\s*([^;]+);`, 'g'))].map(match => match[1].trim());
 
 describe('loading skeleton styles', () => {
   it('paints the bar and its sheen from the soft gray fills', () => {

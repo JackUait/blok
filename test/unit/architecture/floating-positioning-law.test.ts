@@ -178,8 +178,9 @@ const MANUAL_POSITION_CLASSIFICATIONS: Record<string, string> = {
   'tools/database/database-table-column-drag.ts': 'Fixed pointer-following table header ghost refreshes coordinates on every drag pointer move.',
   'tools/database/database-filter-chip.ts': 'The "Invalid date" message is placed once, left of the day field\'s rect, in viewport coordinates; any scroll, an edit, a redraw or the popover closing removes it.',
   'tools/database/database-comment-mention-menu.ts': 'The "@" menu is placed from the comment box rect and the "@" x on open and on each redraw, in viewport coordinates; any scroll outside it, a blur, Escape or the box closing removes it.',
-  'tools/database/database-panel.ts': 'A dragged panel list row follows the pointer in flow, offset from its own box read at drag start.',
   'tools/database/database-table-row-drag.ts': 'Fixed pointer-following table row ghost refreshes coordinates on every drag pointer move.',
+  'tools/database/database-timeline-view.ts': 'Timeline view bar resize and drag place the bar and indicator inside the timeline track on pointer move.',
+  'tools/database/page-layout-builder.ts': 'Layout builder section drag places the dragged preview and drop line from local section rects on pointer move.',
   'tools/database/database-dashboard-editor.ts': 'Dashboard drop line, absolute inside the dashboard root, placed from row and widget rects on every drag pointer move and removed on drop or Escape.',
   'tools/database/database-property-type-popover.ts': 'Add a property re-places itself above or over its button (notion-spec-2 §18.5) after the shared placement; the tracker re-runs it.',
   'tools/spacer/alignment-guide.ts': 'Fixed alignment guide receives fresh viewport coordinates throughout pointer dragging.',
@@ -198,6 +199,7 @@ const MANUAL_POSITION_CLASSIFICATIONS: Record<string, string> = {
 const DYNAMIC_STYLE_ACCESS_CLASSIFICATIONS: Record<string, string> = {
   'tools/database/database-comment-mention-menu.ts': 'A hidden copy of the comment textarea takes its text styles by name, to find where the "@" sits; it is removed at once.',
   'tools/file/pptx/renderer/TableRenderer.ts': 'Writes a pptx table cell border side picked by name (borderTop…borderLeft); never a coordinate.',
+  'tools/image/full-width.ts': 'Writes --_blok-image-bleed-left/right and --blok-image-crop-height custom properties on the image figure; image.css computes layout, never viewport coordinates.',
   'components/modules/collaboration/agent-marker-layer.ts': 'Writes --blok-presence-color on the holder-local agent outline and name flag; presence.css supplies their placement without root mounts or JS coordinates.',
   'components/marks/mark-engine.ts': 'Writes/strips the style properties a MarkSpec declares while applying, splitting and sanitizing marks.',
   'components/modules/blockManager/hierarchy.ts': 'Writes the block-depth multiplier custom property; the indent itself is resolved by the stylesheet, never as a coordinate.',
@@ -207,6 +209,7 @@ const DYNAMIC_STYLE_ACCESS_CLASSIFICATIONS: Record<string, string> = {
   'components/modules/paste/preset-mark-colors-preprocessor.ts': 'Swaps preset mark colours for their tokens on detached pasted HTML; it never positions live editor DOM.',
   'components/modules/collaboration/presence-avatars.ts': 'Writes one presence colour custom property per gutter face, validated hex-only; where the strip sits is decided entirely by presence.css.',
   'components/modules/collaboration/presence-carets.ts': 'Writes one presence colour custom property per caret, validated hex-only; the caret line is shaped entirely by presence.css.',
+  'components/modules/drag/DragController.ts': 'Writes drag preview and drop-indicator custom properties on the editor overlay; coordinates are tracked per pointer move.',
   'components/utils/color-migration.ts': 'Writes a validated CSS custom-property name during legacy color migration.',
   'components/utils/notifier/draw.ts': 'Writes notifier CSS custom properties selected by the notifier layout implementation.',
   'components/utils/popover/popover-desktop.ts': 'Writes named popover CSS variables; physical top/left placement stays inventoried separately.',
@@ -239,6 +242,7 @@ const SHARED_POSITION_CALL_CLASSIFICATIONS: Record<string, string> = {
 
 const CAPTURE_SCROLL_CLASSIFICATIONS: Record<string, string> = {
   'tools/database/peek-page-pan.ts': 'Capture-phase listener reads only its own pan bar scroll and moves the page by a relative offset; it places no floating surface.',
+  'components/modules/drag/DragController.ts': 'Capture-phase scroll listener cancels a pending touch long-press drag when any scroller moves; it places no floating surface.',
   'components/ui/toolbox-preview.ts': 'Capture-phase scroll listener re-places the toolbox hover card when the menu list scrolls and closes it on any other scroll.',
   'components/utils/tooltip.ts': 'Capture-phase scroll listener intentionally dismisses the snapshot tooltip.',
   'components/utils/scroll-thumb.ts': 'Capture-phase listener catches its own scroll area (scroll does not bubble, and a part inside it may be the one scrolling) and moves the thumb inside its host card; it places no floating surface.',
@@ -298,6 +302,7 @@ const POPOVER_DESKTOP_CONSUMERS = [
 ].sort();
 
 const TRACKED_VIRTUAL_POSITION_CLASSIFICATIONS: Record<string, string> = {
+  'components/modules/blockEvents/composers/pageReferenceTrigger.ts': 'Caret rectangle for the inline "@" / "[[" page reference picker tracks the active block holder while open.',
   'components/modules/toolbar/blockSettings.ts': 'Context-menu and keyboard rectangles track the active block holder.',
   'components/ui/toolbox.ts': 'Caret and slash-search rectangles track the current block holder.',
   'tools/database/cells/cell-popover.ts': 'A table cell editor covers its cell: the 1px-grown cell rect tracks the cell element.',

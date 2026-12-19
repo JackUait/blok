@@ -93,10 +93,6 @@ describe('board column header actions', () => {
   });
 });
 
-// Board tokens live at the top of database.css, so view.css (built from colors.css) never carries them.
-const tokenValues = (name: string): string[] =>
-  [ ...database.matchAll(new RegExp(`${name}: ([^;]+);`, 'g')) ].map((m) => m[1].trim());
-
 /** A Notion token's light, system dark and forced dark declarations, as written in notion-colors.css. */
 const notionValues = (name: string): string[] =>
   [ ...notion.matchAll(new RegExp(`${name}: ([^;]+);`, 'g')) ].slice(0, 3).map((m) => m[1].trim());
@@ -326,11 +322,6 @@ describe('board column "Load more"', () => {
 });
 
 describe('board in dark (research/21 §1f)', () => {
-  /** The token's value in the media-query dark block, then the theme-attribute copy. */
-  const dark = (name: string): string[] => tokenValues(name).slice(-2);
-  /** The same, for a token declared in all three blocks, resolved through notion-colors.css. */
-  const darkResolved = (name: string): string[] => resolveThemed(tokenValues(name)).slice(-2);
-
   it('tints blue and green columns, their card rings, counts and cards as measured', () => {
     expect(themed(hueToken('blue', 'fill-page-overlay')).slice(-2)).toEqual(Array(2).fill('rgba(41, 139, 253, 0.063)'));
     expect(themed(hueToken('green', 'fill-page-overlay')).slice(-2)).toEqual(Array(2).fill('rgba(83, 255, 140, 0.035)'));

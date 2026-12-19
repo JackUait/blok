@@ -8,6 +8,6 @@ import { resolveThemed } from './helpers/notion-color';
 
 describe('page colour', () => {
   it('is white in light and Notion\'s #191919 in system dark and forced dark', () => {
-    expect(resolveThemed(Array(3).fill('var(--blok-fill-page)'))).toEqual(['rgb(255, 255, 255)', 'rgb(25, 25, 25)', 'rgb(25, 25, 25)']);
+    expect(resolveThemed(Array<string>(3).fill('var(--blok-fill-page)'))).toEqual(['rgb(255, 255, 255)', 'rgb(25, 25, 25)', 'rgb(25, 25, 25)']);
   });
 });

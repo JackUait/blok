@@ -44,7 +44,7 @@ const ROLES = 'dialog|surface|block|field|control-lg|control|control-sm|mark|pil
 // The last form is corner rule 2 inside a tab: the control's own role, or the tab's nested corner if smaller.
 const ALLOWED = new RegExp(
   `^(?:0|50%|inherit|var\\(--blok-radius-(?:${ROLES})\\)|var\\(--blok-radius-inner, var\\(--blok-radius-(?:${ROLES})\\)\\)` +
-  `|min\\(var\\(--blok-radius-(${ROLES})\\), var\\(--blok-radius-in-tab, var\\(--blok-radius-\\1\\)\\)\\))$`
+  `|min\\(var\\(--blok-radius-(${ROLES})\\), var\\(--blok-radius-in-tab(?:-framed)?, var\\(--blok-radius-\\1\\)\\)\\))$`
 );
 
 const role = (name: string): string => `var(--blok-radius-${name})`;

@@ -26,7 +26,7 @@ const ruleBody = (css: string, selector: string): string => {
 describe('database drop line css', () => {
   it('shares the table view measured drop-line token, light and dark', () => {
     // 0x6e / 255 = 0.43
-    expect(resolveThemed(Array(3).fill('var(--blok-blue-line-drop)'))).toEqual(Array(3).fill('rgba(35, 131, 226, 0.431)'));
+    expect(resolveThemed(Array<string>(3).fill('var(--blok-blue-line-drop)'))).toEqual(Array<string>(3).fill('rgba(35, 131, 226, 0.431)'));
   });
 
   it('paints the line with the token and fades its opacity over 200ms', () => {

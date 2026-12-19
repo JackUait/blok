@@ -108,7 +108,7 @@ describe('cell editor CSS', () => {
     });
 
     /** A token's light, system dark and forced dark colors. */
-    const themed = (token: string): string[] => resolveThemed(Array(3).fill(`var(${token})`));
+    const themed = (token: string): string[] => resolveThemed(Array<string>(3).fill(`var(${token})`));
 
     // notion-spec-2 §26.5 (`dark-formula.txt`, `dark-help-*.txt`).
     it('takes Notion\'s dark syntax colours, example border and ↩ ink', () => {
@@ -298,8 +298,8 @@ describe('cell editor CSS', () => {
       const hue = color === 'default' ? '' : `${color}-`;
       const ink = color === 'gray' ? '--blok-gray-text-main' : `--blok-${hue}text`;
 
-      expect(resolveThemed(Array(3).fill(`var(--blok-${hue}fill-strong-overlay)`))).toHaveLength(3);
-      expect(resolveThemed(Array(3).fill(`var(${ink})`))).toHaveLength(3);
+      expect(resolveThemed(Array<string>(3).fill(`var(--blok-${hue}fill-strong-overlay)`))).toHaveLength(3);
+      expect(resolveThemed(Array<string>(3).fill(`var(${ink})`))).toHaveLength(3);
     }
   );
 

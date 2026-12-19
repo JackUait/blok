@@ -180,7 +180,7 @@ describe('table card look', () => {
     it('paints the bars from the tokens in every theme', () => {
       const bar = ':is([data-blok-table-add-row], [data-blok-table-add-col]) .border-gray-300';
 
-      expect(ruleBody(bar)).toMatch(/border-color:\s*var\(--blok-line-soft\)/);
+      expect(ruleBody(bar)).toMatch(/border-color:\s*var\(--blok-line\)/);
       expect(ruleBody(`:is([data-blok-table-add-row], [data-blok-table-add-col]):hover .border-gray-300`)).toContain('background-color: hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha);');
     });
   });

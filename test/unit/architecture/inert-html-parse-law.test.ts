@@ -42,6 +42,9 @@ const EXEMPT: Record<string, Record<string, string>> = {
   'src/tools/table/table-add-controls.ts': {
     insertAdjacentHTML: 'inserts the IconPlus20 constant, never data',
   },
+  'src/tools/table/table-corner-drag.ts': {
+    insertAdjacentHTML: 'inserts the IconPlus20 constant, never data',
+  },
   'src/tools/table/table-fullscreen.ts': {
     header: 'holds the IconTable20 constant and two empty spans; the title goes in as textContent',
     button: 'swaps icon constants and a fixed Esc label, never data',

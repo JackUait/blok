@@ -21,7 +21,7 @@ describe('find bar look', () => {
     expect(rule('[data-blok-find-icon-button]')).toContain('color: var(--blok-icon-find);');
     expect(rule('[data-blok-find-icon-button]:hover:not(:disabled)')).not.toContain('color:');
     // One gray in light and dark alike.
-    expect(resolveThemed(Array(3).fill('var(--blok-icon-find)'))).toEqual(Array(3).fill('rgb(141, 139, 134)'));
+    expect(resolveThemed(Array<string>(3).fill('var(--blok-icon-find)'))).toEqual(Array<string>(3).fill('rgb(141, 139, 134)'));
   });
 
   it('makes the row 42px tall: 34px buttons inside 4px of padding', () => {

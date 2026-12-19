@@ -34,7 +34,7 @@ const notionValues = (name: string): string[] =>
   [ ...NOTION_SHEET.matchAll(new RegExp(`${name}: ([^;]+);`, 'g')) ].slice(0, 3).map((m) => m[1].trim());
 
 /** A token's light, system dark and forced dark colors. */
-const paints = (name: string): string[] => resolveThemed(Array(3).fill(`var(${name})`));
+const paints = (name: string): string[] => resolveThemed(Array<string>(3).fill(`var(${name})`));
 
 describe('view tabs (research/07:45-50, 222)', () => {
   it('are 6px 12px pills with a 14px/16.8px 500 label and a 20px icon', () => {
@@ -289,7 +289,7 @@ describe('row page peek in dark (research/21 §1m)', () => {
     expect(cell).toContain('min-inline-size: 160px');
     expect(cell).toContain('min-height: 34px');
     expect(cell).toContain('border-radius: var(--blok-radius-control)');
-    expect(ruleBody(`${head}:has(> [data-blok-database-drawer-prop-label][role="button"]:hover)`)).toContain('background-color: var(--blok-fill-row-hover-overlay)');
+    expect(ruleBody('[data-blok-database-drawer-prop-row]:not([data-blok-database-drawer-pin], [data-dragging]) > [data-blok-database-drawer-prop-head]:has(> [data-blok-database-drawer-prop-label][role="button"]:hover)')).toContain('background-color: var(--blok-fill-row-hover-overlay)');
     expect(ruleBody('[data-blok-database-drawer-prop-label][role="button"]:hover')).toBe('');
     // The label's hit area stretches over the cell, icon included, so the box and the click target match.
     expect(ruleBody(`${head} > [data-blok-database-drawer-prop-label][role="button"]::before`)).toContain('inset: 0');
@@ -470,7 +470,7 @@ describe('map pins (research/23 §5b)', () => {
     expect(resolveThemed(notionValues('--blok-green-icon-accent'))).toStrictEqual(['rgb(70, 161, 113)', 'rgb(70, 161, 113)', 'rgb(70, 161, 113)']);
     expect(ruleBody('[data-blok-database-map-pin]')).toContain('--_blok-database-map-pin: var(--blok-blue-icon-accent)');
     // research/35 B21 and 37 §4.2: one blue in dark too, not the lighter dark accent.
-    expect(paints('--blok-blue-icon-accent')).toStrictEqual(Array(3).fill('rgb(39, 131, 222)'));
+    expect(paints('--blok-blue-icon-accent')).toStrictEqual(Array<string>(3).fill('rgb(39, 131, 222)'));
   });
 });
 

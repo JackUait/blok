@@ -115,6 +115,11 @@ interface FocusExemption {
 
 const EXEMPT_FOCUS_SELECTORS: FocusExemption[] = [
   {
+    file: 'src/styles/checklist.css',
+    match: ':not(:focus)::before',
+    reason: 'Text-entry field: hides the empty checked to-do NBSP placeholder while the contenteditable text is focused.',
+  },
+  {
     file: 'index.html',
     match: '#locale-search:focus',
     reason: 'Text input: the language picker search field may look active however it was focused.',

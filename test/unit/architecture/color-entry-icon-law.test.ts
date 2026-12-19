@@ -24,6 +24,7 @@ type Site = { builds: 'entry' } | { inherits: string };
 
 const SITES: Record<string, Site> = {
   'src/components/inline-tools/inline-tool-marker.ts': { builds: 'entry' },
+  'src/components/modules/toolbar/blockSettings.ts': { inherits: 'buildBlockColorTunes builds the entry' },
   'src/components/shared/block-color.ts': { builds: 'entry' },
   'src/tools/callout/index.ts': { builds: 'entry' },
   'src/tools/table/table-row-col-popover.ts': { builds: 'entry' },

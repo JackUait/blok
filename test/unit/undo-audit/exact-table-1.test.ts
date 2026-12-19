@@ -37,7 +37,22 @@ const press = (el: HTMLElement): void => {
 
 /** Clicks the newest row of that name, so a submenu row wins over a same-named parent. */
 const pick = async (name: string): Promise<void> => {
-  const row = Array.from(document.querySelectorAll<HTMLElement>(`[data-blok-item-name="${name}"]`)).at(-1);
+  const findRow = (): HTMLElement | undefined =>
+    Array.from(document.querySelectorAll<HTMLElement>(`[data-blok-item-name="${name}"]`)).at(-1);
+
+  const openMore = async (): Promise<HTMLElement | undefined> => {
+    const more = document.querySelector<HTMLElement>('[data-blok-item-name="more-options"]');
+
+    if (more === null) {
+      return undefined;
+    }
+    press(more);
+    await settle();
+
+    return findRow();
+  };
+
+  const row = findRow() ?? await openMore();
 
   if (row === undefined) {
     const shown = Array.from(document.querySelectorAll('[data-blok-item-name]')).map(el => el.getAttribute('data-blok-item-name'));

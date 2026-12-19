@@ -169,7 +169,7 @@ describe('outer table add controls beside a nested table in row 0', () => {
 
     const saved = await editor?.save();
 
-    expect(saved?.blocks.find(block => block.id === 'outer')?.data.colWidths).toEqual([300, 300, 150]);
+    expect(saved?.blocks.find(block => block.id === 'outer')?.data.colWidths).toEqual([300, 300, 300]);
   });
 
   it('adds an outer row without adding blocks to the nested table', async () => {

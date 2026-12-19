@@ -58,7 +58,7 @@ const gutterHtml = (rowId: string): string =>
 const EDIT_HTML = `<button type="button" data-blok-database-list-row-edit="" aria-label="T(tools.database.editCardTitle)" tabindex="-1">${serialized(IconPencilLine16)}</button>`;
 
 const rowHtml = (rowId: string, title: string, tabindex = '0'): string =>
-  `<div data-blok-database-list-row="" data-row-id="${rowId}" role="listitem" tabindex="${tabindex}">`
+  `<div data-blok-database-list-row="" data-blok-own-controls="" data-row-id="${rowId}" role="listitem" tabindex="${tabindex}">`
   + gutterHtml(rowId)
   + `<span data-blok-database-page-icon-placeholder="" aria-hidden="true">${serialized(IconPageEmpty20)}</span>`
   + `<div data-blok-database-list-row-main=""><div data-blok-database-list-row-title="">${title}</div>${EDIT_HTML}</div>`

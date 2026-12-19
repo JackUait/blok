@@ -103,7 +103,7 @@ describe('marks and handles inside blocks', () => {
 
     expect(radiusOf(css, '[data-blok-column-resizer]::before')).toBeNull();
     expect(line).toMatch(/width:\s*4px;/);
-    expect(line).toMatch(/inset-block:\s*0;/);
+    expect(line).toMatch(/inset-block:\s*calc\(-1 \* var\(--blok-gap-columns-padding\)\);/);
     expect(line).toMatch(/inset-inline-start:\s*21px;/);
     expect(line).toMatch(/background-color:\s*var\(--blok-gray-line-overlay\);/);
     expect(css).not.toMatch(/\[data-dragging\]::before\s*\{[^}]*background/);
@@ -134,7 +134,7 @@ describe('code block header', () => {
     ['copy button', HEADER_BUTTON_STYLES],
     ['copy button beside the view-mode track', HEADER_BUTTON_MATCHED_STYLES],
   ])('the %s follows the card corner, or the tab\'s nested corner inside a tab', (_name, classes) => {
-    expect(roundedTokens(classes)).toEqual(['rounded-(--blok-radius-in-tab,var(--blok-radius-inner,var(--blok-radius-control)))']);
+    expect(roundedTokens(classes)).toEqual(['rounded-(--blok-radius-in-tab-framed,var(--blok-radius-inner,var(--blok-radius-control)))']);
   });
 
   it('the view-mode track is a 34px control that publishes its own inner radius', () => {

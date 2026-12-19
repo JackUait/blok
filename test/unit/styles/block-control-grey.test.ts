@@ -18,7 +18,7 @@ afterEach(() => vi.restoreAllMocks());
 
 describe('block control ink (--blok-icon-soft)', () => {
   it('is a solid neutral grey in every theme, with no blue cast', () => {
-    const values = resolveThemed(Array(3).fill('var(--blok-icon-soft)'));
+    const values = resolveThemed(Array<string>(3).fill('var(--blok-icon-soft)'));
 
     values.forEach(value => {
       expect(value).toMatch(/^rgb\(/);

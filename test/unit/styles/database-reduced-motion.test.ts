@@ -45,8 +45,13 @@ describe('database.css under prefers-reduced-motion', () => {
     expect(source).not.toMatch(/\[data-blok-database-column-reordering\] \[data-blok-database-column\] \{[^}]*margin-inline-start/);
   });
 
-  it.each(['sort', 'properties', 'group'])('drops the %s list slide', (page) => {
-    expect(reducedProp(`[data-blok-database-panel-page="${page}"] [data-blok-database-panel-list-item]:not([data-dragging])`, 'transition')).toBe('none');
+  it('drops the sortable list slide', () => {
+    const mainReduced = readFileSync(resolve(__dirname, '../../../src/styles/main.css'), 'utf-8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .match(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{([\s\S]*?)\n\}/g)
+      ?.join('\n') ?? '';
+
+    expect(mainReduced).toMatch(/\[data-blok-list-reorder-row\]\s*\{[^}]*transition:\s*none;/);
   });
 
   it('drops the property popover entrance animation', () => {

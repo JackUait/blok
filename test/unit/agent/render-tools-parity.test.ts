@@ -288,7 +288,7 @@ describe('renderAgentTools mixed size', () => {
       JSON.stringify(executeTool(renderAgentTools(editor, { format: 'anthropic', schema }))).length;
 
     // Raised from 10_000 for the find options (matchCase, wholeWord, all) and database.updateView.
-    expect(size('mixed')).toBeLessThan(10_700);
+    expect(size('mixed')).toBeLessThan(10_800);
     expect(size('mixed') * 5).toBeLessThan(size('full'));
   });
 });

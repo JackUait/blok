@@ -368,7 +368,7 @@ describe('database gallery and calendar styles', () => {
     const row = ruleBody('[data-blok-database-calendar-ghost="row"]');
 
     expect(row).toContain('background-color: var(--blok-fill-hover-overlay)');
-    expect(row).toContain('opacity: 1');
+    expect(row).toContain('opacity: 0.4');
   });
 
   // notion-motion.md Round 40 §3: the cursor over the day while an event is held reads `default`.

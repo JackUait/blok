@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const css = readFileSync(resolve(__dirname, '../../../src/styles/colors.css'), 'utf-8');
-const imageCss = readFileSync(resolve(__dirname, '../../../src/styles/image.css'), 'utf-8');
+const resizeCueCss = readFileSync(resolve(__dirname, '../../../src/styles/resize-cue.css'), 'utf-8');
 const notion = readFileSync(resolve(__dirname, '../../../src/styles/notion-colors.css'), 'utf-8');
 const sampler = readFileSync(resolve(__dirname, '../../../src/tools/image/tone-sampler.ts'), 'utf-8');
 
@@ -15,8 +15,8 @@ const value = (body: string, token: string): string | undefined =>
   body.match(new RegExp(`${token}:\\s*([^;]+);`))?.[1].trim();
 
 describe('image chrome tokens', () => {
-  it('lifts the resize handles with the shared small shadow', () => {
-    expect(imageCss).toMatch(/\[data-role="resize-handle"\] \{[^}]*box-shadow: var\(--blok-shadow-base-sm\)/);
+  it('draws the resize handle pill from the shared resize-cue tokens', () => {
+    expect(resizeCueCss).toMatch(/\[data-role="resize-handle"\]::after \{[^}]*background: var\(--blok-embed-block-resizer-inner-bg\)/);
   });
 
   it('has no ring or size-label tokens: the picture has neither', () => {

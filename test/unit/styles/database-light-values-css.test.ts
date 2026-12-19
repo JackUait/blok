@@ -46,7 +46,13 @@ const shiftLightness = ([r, g, b]: number[], step: number): number[] => {
   const l = (max + min) / 2;
   const d = max - min;
   const sat = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
-  const hue = d === 0 ? 0 : max === rn ? ((gn - bn) / d + 6) % 6 : max === gn ? (bn - rn) / d + 2 : (rn - gn) / d + 4;
+  const hue = ((): number => {
+    if (d === 0) return 0;
+    if (max === rn) return ((gn - bn) / d + 6) % 6;
+    if (max === gn) return (bn - rn) / d + 2;
+
+    return (rn - gn) / d + 4;
+  })();
   const nl = Math.min(1, Math.max(0, l + step / 100));
   const c = (1 - Math.abs(2 * nl - 1)) * sat;
   const x = c * (1 - Math.abs((hue % 2) - 1));
@@ -156,7 +162,7 @@ describe('peek (research/26 §1e, §5f)', () => {
     // Dark is the database hover fill, rgba(255, 255, 255, 0.055).
     expect(themed('var(--blok-fill-row-hover-overlay)'))
       .toEqual(['rgba(33, 27, 23, 0.051)', 'rgba(255, 255, 255, 0.055)', 'rgba(255, 255, 255, 0.055)']);
-    expect(ruleBody('[data-blok-database-drawer-prop-row]:not([data-blok-database-drawer-pin]) > [data-blok-database-drawer-prop-head]:has(> [data-blok-database-drawer-prop-label][role="button"]:hover)'))
+    expect(ruleBody('[data-blok-database-drawer-prop-row]:not([data-blok-database-drawer-pin], [data-dragging]) > [data-blok-database-drawer-prop-head]:has(> [data-blok-database-drawer-prop-label][role="button"]:hover)'))
       .toContain('background-color: var(--blok-fill-row-hover-overlay)');
     expect(ruleBody('[data-blok-database-drawer-add-prop]:hover')).toContain('background-color: var(--blok-fill-row-hover-overlay)');
     const valueHover = paint('[data-blok-database-drawer-prop-value][role="button"]:hover', 'background-color');

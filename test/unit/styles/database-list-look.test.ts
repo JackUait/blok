@@ -106,7 +106,7 @@ describe('list rows (research/07)', () => {
     const row = ruleBody(database, ':where(:root:not([data-blok-modality="pointer"])) :where([data-blok-focus-mark]):focus-visible:not(:not([data-blok-database-list-row]))');
 
     expect(row).toContain('0 0 0 4px var(--blok-blue-line-focus');
-    expect(resolveThemed(Array(3).fill('var(--blok-blue-line-focus)'))).toEqual(['rgb(35, 131, 226)', 'rgb(76, 159, 255)', 'rgb(76, 159, 255)']);
+    expect(resolveThemed(Array<string>(3).fill('var(--blok-blue-line-focus)'))).toEqual(['rgb(35, 131, 226)', 'rgb(76, 159, 255)', 'rgb(76, 159, 255)']);
   });
 
   // notion-motion.md Round 95 §1 #8: the row's ring sits outside it: a 2px gap, a 2px blue line, then a faint 2px halo.
@@ -334,7 +334,7 @@ describe('list title edit (findings-listgallery L05)', () => {
   it('inks the page glyph 125 in dark', () => {
     expect(ruleBody(database, '[data-blok-database-list-row] > [data-blok-database-page-icon-placeholder]'))
       .toContain('color: var(--blok-icon-faint)');
-    expect(resolveThemed(Array(3).fill('var(--blok-icon-faint)')).slice(1)).toEqual(['rgb(125, 122, 117)', 'rgb(125, 122, 117)']);
+    expect(resolveThemed(Array<string>(3).fill('var(--blok-icon-faint)')).slice(1)).toEqual(['rgb(125, 122, 117)', 'rgb(125, 122, 117)']);
   });
 
   // sweep9a/pixel-scans.txt (LIST ROW): Notion's glyph ink starts 8px into the row and its title 31px; Blok's were 6 and 34.
@@ -492,7 +492,7 @@ describe('conditional color fill on a table (notion-motion.md Round 20 §4)', ()
 
   it('has a dark fill for every colour, in both dark blocks', () => {
     for (const color of COLORS.filter((c) => c !== 'default')) {
-      const [, systemDark, dark] = resolveThemed(Array(3).fill(fillOf(color)));
+      const [, systemDark, dark] = resolveThemed(Array<string>(3).fill(fillOf(color)));
 
       expect(systemDark, color).toBe(dark);
       expect(systemDark, color).not.toBe(resolveColor(fillOf(color), 'light'));

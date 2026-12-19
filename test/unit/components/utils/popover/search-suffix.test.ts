@@ -138,7 +138,7 @@ describe('the "· Database" suffix ink (research/28 §1b light, research/30 B4 d
   });
 
   it('is rgb(112, 111, 108) in light and rgb(155, 154, 151) in both dark blocks', () => {
-    expect(resolveThemed(Array(3).fill('var(--blok-text-faint)'))).toEqual([ 'rgb(112, 111, 108)', 'rgb(155, 154, 151)', 'rgb(155, 154, 151)' ]);
+    expect(resolveThemed(Array<string>(3).fill('var(--blok-text-faint)'))).toEqual([ 'rgb(112, 111, 108)', 'rgb(155, 154, 151)', 'rgb(155, 154, 151)' ]);
   });
 });
 
@@ -156,7 +156,7 @@ describe('the "/" row text in Notion\'s size and dark ink (research/28 §1b, res
     const classes = row(popover, 'text')?.className.split(' ') ?? [];
 
     expect(classes).toContain('text-text');
-    expect(resolveThemed(Array(3).fill('var(--blok-text)'))).toEqual([ 'rgb(44, 44, 43)', 'rgb(240, 239, 237)', 'rgb(240, 239, 237)' ]);
+    expect(resolveThemed(Array<string>(3).fill('var(--blok-text)'))).toEqual([ 'rgb(44, 44, 43)', 'rgb(240, 239, 237)', 'rgb(240, 239, 237)' ]);
   });
 
   it('gives a selected row the same ink as an unselected one, on the gray fill', () => {

@@ -55,7 +55,7 @@ describe('peek header rules', () => {
   // notion-motion.md Round 81 §1 (r81-n-peek-header.raw): light rule ink.
   it('inks the light rule as Notion\'s', () => {
     expect(ruleBody('[data-blok-database-peek-separator]')).toContain('background-color: var(--blok-line-overlay)');
-    expect(resolveThemed(Array(3).fill('var(--blok-line-overlay)')).map(alphaByte))
+    expect(resolveThemed(Array<string>(3).fill('var(--blok-line-overlay)')).map(alphaByte))
       .toEqual(['rgba(28, 19, 1, 0.11)', 'rgba(255, 255, 235, 0.1)', 'rgba(255, 255, 235, 0.1)'].map(alphaByte));
   });
 });

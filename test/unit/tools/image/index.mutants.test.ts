@@ -2529,10 +2529,10 @@ describe('ImageTool — resize handles', () => {
     const root = tool.render();
     const figure = el<HTMLElement>(root, '.blok-image-inner');
 
-    resizeCalls()[0].onPreview(55);
+    resizeCalls()[0].onPreview(55, false, 0);
     expect(figure.style.getPropertyValue('width')).toBe('55%');
 
-    resizeCalls()[0].onCommit(55);
+    resizeCalls()[0].onCommit(55, false);
     expect(tool.save().width).toBe(55);
     expect(block.dispatchChange).toHaveBeenCalledTimes(1);
   });

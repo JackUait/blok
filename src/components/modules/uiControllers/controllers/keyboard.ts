@@ -738,7 +738,7 @@ export class KeyboardController extends Controller {
      * It sits after the menus and toolbars above (they are nearer the caret)
      * and before navigation mode, which would blur the caret.
      */
-    if (this.Blok.Find.isOpen) {
+    if (this.Blok.Find?.isOpen) {
       event.preventDefault();
       event.stopPropagation();
       this.Blok.Find.close();
@@ -753,7 +753,7 @@ export class KeyboardController extends Controller {
      * toolbar branches on purpose: one Escape dismisses exactly one layer, so
      * the formatting toolbar the selection opened goes first.
      */
-    if (this.Blok.CrossBlockSelection.selectBlocksOfTextSelection()) {
+    if (this.Blok.CrossBlockSelection?.selectBlocksOfTextSelection?.()) {
       event.preventDefault();
       event.stopPropagation();
 

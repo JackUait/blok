@@ -200,7 +200,7 @@ describe('database chart and feed styles', () => {
   // (the card gap gives 8); the footer's 12 top padding puts the chip 12 under the preview.
   it('spaces the preview under the title and the chip under the preview as Notion', () => {
     for (const before of ['title', 'head']) {
-      expect(ruleBody(`[data-blok-database-feed-${before}] + [data-blok-database-feed-body]`)).toContain('margin-block-start: -0.5px');
+      expect(ruleBody(`[data-blok-database-feed-${before}] + [data-blok-database-feed-body]`)).toContain('margin-block-start: calc(-1 * var(--_blok-feed-tool-nudge))');
     }
     expect(ruleBody('[data-blok-database-feed-body] + [data-blok-database-feed-reactions]')).toContain('margin-block-start: var(--blok-space-1)');
   });

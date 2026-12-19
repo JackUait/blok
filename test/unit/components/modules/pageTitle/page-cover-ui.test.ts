@@ -242,7 +242,7 @@ describe('page cover UI', () => {
       const rule = /\[data-blok-page-cover-hint\] \{([^}]*)\}/.exec(css)?.[1] ?? '';
 
       expect(rule).toContain('inline-size: 180px;');
-      expect(rule).toContain('padding: 0.3em 1.5em;');
+      expect(rule).toContain('padding: var(--_blok-cover-hint-pad-y) var(--_blok-cover-hint-pad-x);');
       expect(rule).toContain('border-radius: var(--blok-radius-control-sm);');
       expect(rule).toContain('text-align: center;');
     });

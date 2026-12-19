@@ -461,7 +461,7 @@ describe('database row page layout css', () => {
 
   // No-blue law: the chosen visibility is a checkmark in primary ink; the row keeps the unchosen rows' fill and ink.
   it('marks the chosen visibility with a primary-ink check and no fill', () => {
-    expect(ruleBody('[data-blok-database-panel-check]')).toContain('color: var(--blok-icon)');
+    expect(ruleBody('[data-blok-database-panel-check]')).toContain('color: currentColor');
     expect(database).not.toMatch(/\[data-blok-database-panel-row\]\[aria-checked[^{]*\{[^}]*(?:background|color)/);
   });
 

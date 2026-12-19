@@ -134,8 +134,8 @@ export const copyBlockLinks = async (api: API, blocks: ReadonlyArray<Pick<BlockA
 
   try {
     await navigator.clipboard.writeText(text);
-    api.notifier.show({ message: api.i18n.t('blockSettings.copyLinkSuccess'), style: 'success', time: 2000 });
+    api.notifier?.show({ message: api.i18n?.t('blockSettings.copyLinkSuccess') ?? '', style: 'success', time: 2000 });
   } catch {
-    api.notifier.show({ message: api.i18n.t('blockSettings.copyLinkError'), style: 'error', time: 3000 });
+    api.notifier?.show({ message: api.i18n?.t('blockSettings.copyLinkError') ?? '', style: 'error', time: 3000 });
   }
 };

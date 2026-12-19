@@ -84,7 +84,7 @@ jobs:
         if: success() || steps.eslint.conclusion == 'failure'
         run: node_modules/.bin/tsc --noEmit --incremental --tsBuildInfoFile node_modules/.cache/blok-lint.tsbuildinfo
         env:
-          NODE_OPTIONS: --max-old-space-size=8192
+          NODE_OPTIONS: --max-old-space-size=12288
 
       # Save only after a green lint: a failed run's ESLint cache carries the
       # error entries, and restoring one replays those stale errors for every

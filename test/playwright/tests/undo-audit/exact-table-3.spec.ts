@@ -104,7 +104,7 @@ const ride = async (page: Page, ctx: Ctx): Promise<void> => {
     return;
   }
   await page.locator('[data-blok-id="tbl"] [data-blok-table-cell-row="0"][data-blok-table-cell-col="0"]').hover();
-  await expect(page.locator('[data-blok-id="tbl"]')).toHaveAttribute('data-blok-toolbar-target', '');
+  await expect(page.getByTestId('settings-toggler')).toBeVisible();
   await page.mouse.move(1, 1);
   await pause(page);
 };

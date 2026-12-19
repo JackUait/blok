@@ -270,6 +270,9 @@ export const fireClipboard = async (page: Page, type: 'copy' | 'cut'): Promise<C
 
 /** Fire paste at the focused element (where the browser fires it) with the given MIME map. */
 export const firePaste = async (page: Page, data: Clip): Promise<void> => {
+  await page.evaluate(async () => {
+    await (window.blokInstance as unknown as { module?: { paste?: { load?: () => Promise<void> } } })?.module?.paste?.load?.();
+  });
   await page.evaluate((payload) => {
     const dt = new DataTransfer();
 

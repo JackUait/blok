@@ -302,7 +302,7 @@ test.describe('W4B merge / split', () => {
 test.describe('W4B colours / headers', () => {
   const pickCellColor = async (page: Page, mode: 'textColor' | 'backgroundColor', name: string): Promise<void> => {
     await openPill(page);
-    const item = page.getByText('Color', { exact: true });
+    const item = page.getByRole('menuitem', { name: 'Color', exact: true });
 
     await expect(item).toBeVisible();
     await item.hover();

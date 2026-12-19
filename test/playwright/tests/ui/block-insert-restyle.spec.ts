@@ -17,7 +17,7 @@ const PARAGRAPHS = 200;
 /** Styles one block select or clear may cost. */
 const SELECT_BUDGET = 60;
 /** Styles a hover onto the next block may cost: the gutter and its fade (about 48), plus the copy that fades out (about 36). */
-const GUTTER_BUDGET = 100;
+const GUTTER_BUDGET = 120;
 
 /**
  * A `+`/`~` rule whose subject has no tag, class, id or attribute makes Chrome

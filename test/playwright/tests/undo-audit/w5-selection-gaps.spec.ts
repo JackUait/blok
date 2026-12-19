@@ -132,7 +132,7 @@ const dropBeside = async (page: Page, sourceId: string, targetId: string): Promi
   }
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
   await page.mouse.down();
-  await page.mouse.move(to.x + to.width - 4, to.y + to.height / 2, { steps: 15 });
+  await page.mouse.move(to.x + to.width + 20, to.y + to.height / 2, { steps: 15 });
   await page.waitForFunction(() => document.querySelector('[data-blok-interface=blok]')?.getAttribute('data-blok-dragging') === 'true');
   await page.mouse.up();
   await page.waitForFunction(() => document.querySelector('[data-blok-testid="drag-preview"]') === null);

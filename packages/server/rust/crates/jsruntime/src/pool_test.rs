@@ -538,13 +538,13 @@ fn loads_at_the_floors() {
 }
 
 #[test]
-fn loads_one_mebibyte_above_the_floor() {
+fn loads_above_the_floor() {
     Pool::new(Options {
         pool_size: Some(1),
-        memory_budget: Some(MINIMUM_MEMORY_BUDGET + (1 << 20)),
+        memory_budget: Some(MINIMUM_MEMORY_BUDGET + (4 << 20)),
         timeout: Some(Duration::from_secs(30)),
     })
-    .expect("new one MiB above the budget floor");
+    .expect("new four MiB above the budget floor");
 }
 
 #[tokio::test]

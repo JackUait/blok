@@ -296,7 +296,7 @@ test.describe('undo exactness, UI part 2 (Chromium)', () => {
     test(`UI-31 Alt+click the + button inserts above, then pick a heading (${ctx})`, async ({ page }) => {
       await mount(page, CONTAINERS[ctx]([P('x', 'Hello'), P('z', 'two')]));
       const { after } = await expectExactUndoE2E(page, async () => {
-        await plusClick(page, 'x', [isMac ? 'Alt' : 'Control']);
+        await plusClick(page, 'x', [process.platform === 'win32' ? 'Control' : 'Alt']);
         await menuItem(page, 'header-2').click();
       });
       const saved = savedOf(after);

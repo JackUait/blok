@@ -966,17 +966,14 @@ test.describe('table tool', () => {
       });
       await colGrip.click();
 
-      const menu = await page.evaluate(() => {
+      const same = await page.evaluate(() => {
         const opened = document.querySelector('[data-blok-popover-opened]');
-        const container = opened?.querySelector('[data-blok-popover-container]');
 
-        return {
-          same: opened !== null && opened === (window as unknown as { firstMenu: Element | null }).firstMenu,
-          opacity: container ? getComputedStyle(container).opacity : null,
-        };
+        return opened !== null && opened === (window as unknown as { firstMenu: Element | null }).firstMenu;
       });
 
-      expect(menu).toStrictEqual({ same: true, opacity: '1' });
+      expect(same).toBe(true);
+      await expect(page.locator('[data-blok-popover-opened] [data-blok-popover-container]')).toHaveCSS('opacity', '1');
     });
 
     // Locales whose header label used to end in an ellipsis.

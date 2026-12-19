@@ -105,7 +105,16 @@ describe('BlocksCard', () => {
     const server = document.createElement('div');
 
     // Parsed first, so only the markup is compared and not how it is spelled.
-    server.innerHTML = html.replace(/<!--.*?-->/g, '');
+    server.innerHTML = html;
+    const walker = document.createTreeWalker(server, NodeFilter.SHOW_COMMENT);
+    const comments: Comment[] = [];
+
+    for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+      comments.push(node as Comment);
+    }
+    for (const comment of comments) {
+      comment.remove();
+    }
 
     expect(server.innerHTML).toBe(container.innerHTML);
     expect(html).toContain(`<b>${COUNT}</b>`);

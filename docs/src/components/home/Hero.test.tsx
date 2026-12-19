@@ -67,7 +67,7 @@ describe('Hero', () => {
       const tab = within(tile()).getByRole('link', { name: /see what is new/i });
 
       expect(tab).toHaveAttribute('href', '/changelog/');
-      expect(tab.querySelector('b')).toHaveTextContent(new RegExp(`^${rootPkg.version.replace(/\./g, '\\.')}$`));
+      expect(tab.querySelector('b')?.textContent).toBe(rootPkg.version);
     });
 
     // An archived 3.x page must still name the newest release, so the site's manifest has the last word.

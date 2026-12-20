@@ -693,9 +693,10 @@ export class DropTargetDetector {
     const lineStart = isRtl
       ? box.right + DRAG_CONFIG.blockBoxOutset - child * step
       : box.left - DRAG_CONFIG.blockBoxOutset + child * step;
-    // Left to right, the child line ends one nested step in from the row's box,
-    // and past its end the pointer is out of its band (Notion r6 item 12).
-    const [left, right] = isRtl ? [box.left, lineStart] : [lineStart, box.right - NEST_END_STEP];
+    // Left to right, past the child line's end the pointer is out of its band
+    // (Notion r6 item 12). The line ends 6px in from the row's box per level:
+    // on the content's edge on the page, 6px inside it in a callout.
+    const [left, right] = isRtl ? [box.left, lineStart] : [lineStart, box.right - this.wrappingLevels(block) * NEST_END_STEP];
     const inBand = clientX >= left - DRAG_CONFIG.lineBandReach && clientX <= right;
 
     return inBand ? child : byX;
@@ -2045,6 +2046,19 @@ export class DropTargetDetector {
     const right = rect.right - (parseFloat(style.paddingRight) || 0);
 
     return new DOMRect(left, rect.top, right - left, rect.height);
+  }
+
+  /** How many non-layout ancestors wrap the block's holder (toggle, callout, quote). */
+  private wrappingLevels(block: Block, seen: Set<string> = new Set()): number {
+    const parent = block.parentId === null || seen.has(block.id) ? undefined : this.blockManager.getBlockById(block.parentId);
+
+    if (parent === undefined) {
+      return 0;
+    }
+
+    const wraps = !LAYOUT_TOOLS.has(parent.name) && parent.holder !== block.holder && parent.holder.contains(block.holder);
+
+    return (wraps ? 1 : 0) + this.wrappingLevels(parent, seen.add(block.id));
   }
 
   /** The nearest non-list ancestor whose holder wraps the block's, unless it is layout. */

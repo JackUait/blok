@@ -688,6 +688,12 @@ test.describe('drop line look', () => {
     expect(line.top).toBeCloseTo(holder.y + holder.height - 6, 1);
     await expect(page.locator('[data-drop-indicator-lead]')).toHaveCount(0);
 
+    // The child line ends on the content's edge (its box ends 6px in): its band ends there too.
+    await page.mouse.move(content.x + content.width - 2, holder.y + holder.height - 6, { steps: 4 });
+    await expect(row).toHaveAttribute('data-blok-drop-parent', '');
+    await page.mouse.move(content.x + content.width + 2, holder.y + holder.height - 6, { steps: 2 });
+    await expect(row).not.toHaveAttribute('data-blok-drop-parent', '');
+
     // Nearer the root line: the root line, even well inside the child band.
     await page.mouse.move(content.x + 40, holder.y + holder.height - 1, { steps: 4 });
     await expect(row).not.toHaveAttribute('data-blok-drop-parent', '');

@@ -106,8 +106,8 @@ const BOX_START_BLOCKERS = [
   '[data-blok-database-card]', '[data-blok-database-column-header]', '[data-blok-database-board-heads]', '[data-blok-database-board-lane-header]',
   'button', 'a', 'input', 'textarea', '[role="button"]', '[contenteditable="true"]',
 ].join(', ');
-/** Pixels a press must move before it draws a box, as in the calendar. */
-const BOX_THRESHOLD = 4;
+/** Pixels a press must move before it draws a box. Notion's shows on the first pixel. */
+const BOX_THRESHOLD = 1;
 
 /** Tab stops in DOM order. A collapsed band hides its columns with CSS, not `hidden`. */
 const tabbables = (root: Element): HTMLElement[] => [...root.querySelectorAll<HTMLElement>('button, a[href], [tabindex]')]

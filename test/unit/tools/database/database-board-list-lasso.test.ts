@@ -180,6 +180,16 @@ describe('board and list take a lasso', () => {
       expect(board.hasAttribute('data-blok-database-boxing')).toBe(false);
     });
 
+    // dnd lab db-board-box-select-gesture: Notion's box shows on the first pixel of the drag.
+    it('draws the drag box after a 1px move', () => {
+      const board = mount(vi.fn());
+
+      pointer('pointerdown', column(board), 270, 300);
+      pointer('pointermove', document, 271, 300);
+      expect(board.querySelector('[data-blok-database-board-lasso]')).not.toBeNull();
+      pointer('pointerup', document, 271, 300);
+    });
+
     // The same box from the page margin: core runs it and hands the band over.
     it('marks the board while a margin lasso runs, and clears it on release or when the band leaves', () => {
       const board = mount(vi.fn());

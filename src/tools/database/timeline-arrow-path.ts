@@ -5,7 +5,7 @@ const CORNER = 16;
  * A saved dependency arrow, as Notion draws it (r5-notion.md §1, w1-saved.json
  * and w1-drag2.json): out of the source end 1px inside it, 5px along, then a
  * line through two turning points 16px past the source and 16px before the
- * target's run-in, each rounded over 16px of its sides, and an open chevron
+ * target's run-in, each curved over 16px of its sides, and an open chevron
  * whose tip stops 3px short of the target start. A target that starts before
  * the source ends gets the same pieces as an S.
  * @param x0 - the source bar's end

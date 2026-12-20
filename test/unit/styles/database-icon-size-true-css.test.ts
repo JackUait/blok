@@ -28,6 +28,7 @@ const targetsSvg = (selector: string): boolean => /(^|[\s>])svg(:[a-z-]+(\([^)]*
 const EXEMPT: Record<string, string> = {
   '[data-blok-database-number-ring] > svg': 'a gauge drawn in code, not an icon',
   '[data-blok-database-timeline-link-handle]:hover svg[data-blok-database-timeline-link-glyph]': 'a 6px mark inside a 10px dot, not an icon slot',
+  '[data-blok-database-timeline-arrows] > svg': 'the dependency arrows drawing over the whole canvas, not an icon',
 };
 
 const SIZE = /(?:^|[;\s])(width|height|inline-size|block-size):\s*([^;]+)/g;

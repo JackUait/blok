@@ -24,6 +24,7 @@ import { ancestorLevel, containerLevel, NEST_END_STEP } from './utils/nestLevel'
 import { tableGridRect } from './utils/tableGrid';
 import { finishColumnDropAnimations } from './utils/ColumnDropAnimation';
 import { DRAG_CONFIG, hasPassedThreshold } from './utils/drag.constants';
+import { raisesChildSlot } from './utils/raisedChildSlot';
 import { findScrollableAncestor } from './utils/findScrollableAncestor';
 import { ListItemDescendants } from './utils/ListItemDescendants';
 import { DEFAULT_BLOCK_INDENT_STEP, getBlockNestingDepth, getListItemDepth, readBlockIndentStep } from './utils/depthUtils';
@@ -60,9 +61,6 @@ const TOUCH_GHOST_OPACITY = 0.25;
 
 /** Notion's parent halo sits 2px inside its block's box. */
 const HALO_INSET = 2;
-
-/** Notion's line under a list row's last line of text sits 6px above its block's bottom edge. */
-const CHILD_SLOT_RISE = 6;
 
 /** Notion's title row of a toggle in a toggle is 30px; Blok's holder starts 4px above it. */
 const NESTED_TOGGLE_TOP = 4;
@@ -1516,19 +1514,13 @@ export class DragController extends Module {
     block.holder.style.setProperty('--drop-line-shift', `${shift}px`);
   }
 
-  /**
-   * Notion's child slot under a list row with no list row below sits on the
-   * row, 6px above the root line on the block's bottom edge.
-   */
+  /** How far a list row's child slot line sits above its root line (raisedChildSlot.ts). */
   private childSlotRise(block: Block, edge: 'top' | 'bottom' | 'left' | 'right', depth: number): number {
     if (edge !== 'bottom' || block.name !== 'list' || depth <= (getListItemDepth(block) ?? 0)) {
       return 0;
     }
 
-    // block-neighbors.ts: the row below closes up to this one.
-    const below = block.holder.getAttribute('data-blok-precedes');
-
-    return below === 'list' || below === 'list-tail' ? 0 : CHILD_SLOT_RISE;
+    return raisesChildSlot(block.holder) ? DRAG_CONFIG.childSlotRise : 0;
   }
 
   private clearContentIndicatorOffsets(block: Block): void {
@@ -1889,7 +1881,7 @@ export class DragController extends Module {
     // An append into a named zone showed depth 0; the target's flat neighbor
     // is its FIRST child, so measuring it would not match.
     const dropDepth = this.targetDetector && !appendInto
-      ? this.targetDetector.calculateTargetDepth(targetBlock, edge, sourceBlock, clientX)
+      ? this.targetDetector.calculateTargetDepth(targetBlock, edge, sourceBlock, clientX, this.dropPoint?.y)
       : 0;
 
     // Resolve the parent BEFORE the move: moveBlocks can mount a source holder
@@ -2113,9 +2105,10 @@ export class DragController extends Module {
 
   /**
    * A list item dropped inside its parent (a list, or a container such as a
-   * toggle), deeper than its own list depth, nests under the item above, as
-   * the same drop at the root does. Without this only the item's indent moves:
-   * the tree, and so the saved depth and undo, never see the change.
+   * toggle), or any block dropped inside a list item, deeper than its own list
+   * depth, nests under the item above, as the same drop at the root does.
+   * Without this only the item's indent moves: the tree, and so the saved depth
+   * and undo, never see the change.
    * @param block - the dragged block
    * @param parentId - the parent the drop resolved to
    * @param dropDepth - the visual depth the drop indicator showed
@@ -2132,8 +2125,10 @@ export class DragController extends Module {
     reparentedListIds: Set<string>
   ): void {
     const { BlockManager } = this.Blok;
+    // Any block nests under a list item: a paragraph beside a nested item, too.
+    const listParent = BlockManager.getBlockById(parentId)?.name === 'list';
 
-    if (block.name !== 'list' || block.parentId !== parentId) {
+    if ((block.name !== 'list' && !listParent) || block.parentId !== parentId) {
       return;
     }
 
@@ -2155,7 +2150,9 @@ export class DragController extends Module {
     BlockManager.setBlockParent(block, nestedParentId);
     affectedParentIds.add(parentId);
     affectedParentIds.add(nestedParentId);
-    reparentedListIds.add(block.id);
+    if (block.name === 'list') {
+      reparentedListIds.add(block.id);
+    }
   }
 
   /**

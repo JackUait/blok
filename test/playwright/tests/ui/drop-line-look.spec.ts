@@ -330,9 +330,11 @@ test.describe('drop line look', () => {
       throw new Error('missing holder box');
     }
 
+    const content = await contentBox(page, 'la');
+
     await startDrag(page);
-    // Right of the text: the drop nests under the bullet.
-    await page.mouse.move(holder.x + holder.width - 60, holder.y + holder.height * 0.85, { steps: 15 });
+    // Right of the text, 60px in from the block box's end: the drop nests under the bullet.
+    await page.mouse.move(content.x + content.width - 54, holder.y + holder.height * 0.85, { steps: 15 });
     await expect(page.locator('[data-blok-id="la"]')).toHaveAttribute('data-drop-indicator', 'bottom');
     await expect(page.locator('[data-blok-id="la"]')).toHaveAttribute('data-blok-drop-parent', '');
 
@@ -344,13 +346,56 @@ test.describe('drop line look', () => {
     await expect(page.locator('[data-drop-indicator-lead]')).toHaveCount(0);
     expect(halo.bottom).toBeCloseTo(line.top, 1);
 
-    // Left of the row the drop is a root one, on the holder's bottom.
-    await page.mouse.move(holder.x - 10, holder.y + holder.height * 0.85, { steps: 10 });
+    // Left of the child line's band the drop is a root one, on the holder's bottom.
+    await page.mouse.move(content.x - 10, holder.y + holder.height * 0.85, { steps: 10 });
     await expect(page.locator('[data-blok-id="la"]')).not.toHaveAttribute('data-blok-drop-parent', '');
 
     const root = await pseudoBox(page, '[data-blok-id="la"]', '::before');
 
     expect(root.top).toBeCloseTo(holder.y + holder.height, 1);
+
+    await page.mouse.up();
+  });
+
+  test('under a list row followed by a paragraph, the nearer line decides first, then its x band, as Notion', async ({ page }) => {
+    await createBlok(page, {
+      blocks: [
+        { id: 'src', type: 'paragraph', data: { text: 'Dragged' } },
+        { id: 'sp', type: 'paragraph', data: { text: 'Spacer paragraph' } },
+        { id: 'la', type: 'list', data: { text: 'Bullet alpha', style: 'unordered' } },
+        { id: 'lb', type: 'paragraph', data: { text: 'Paragraph beta' } },
+        { id: 'end', type: 'paragraph', data: { text: 'End' } },
+      ],
+    });
+    const holder = await page.locator('[data-blok-id="la"]').boundingBox();
+    const content = await contentBox(page, 'la');
+
+    if (!holder) {
+      throw new Error('missing holder box');
+    }
+
+    const row = page.locator('[data-blok-id="la"]');
+    const childLineY = holder.y + holder.height - 6;
+
+    await startDrag(page);
+    // On the child line, short of where it starts: Notion's band reaches 30px left of a line.
+    await page.mouse.move(content.x + 2, childLineY, { steps: 15 });
+    await expect(row).toHaveAttribute('data-drop-indicator', 'bottom');
+    await expect(row).toHaveAttribute('data-blok-drop-parent', '');
+
+    // Past the band: the root line.
+    await page.mouse.move(content.x - 10, childLineY, { steps: 4 });
+    await expect(row).not.toHaveAttribute('data-blok-drop-parent', '');
+
+    // Right of the child line's end: the root line.
+    await page.mouse.move(content.x + content.width + 3, childLineY, { steps: 10 });
+    await expect(row).toHaveAttribute('data-drop-indicator', 'bottom');
+    await expect(row).not.toHaveAttribute('data-blok-drop-parent', '');
+
+    // Nearer the root line than the child line: the root line, wherever the pointer is.
+    await page.mouse.move(content.x + 200, holder.y + holder.height - 1, { steps: 10 });
+    await expect(row).toHaveAttribute('data-drop-indicator', 'bottom');
+    await expect(row).not.toHaveAttribute('data-blok-drop-parent', '');
 
     await page.mouse.up();
   });

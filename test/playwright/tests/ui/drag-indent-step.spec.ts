@@ -18,17 +18,33 @@ const PARAGRAPH_CHILD: OutputData['blocks'] = [
   { id: 'mv', type: 'paragraph', data: { text: 'Mover paragraph' } },
 ];
 
-/** The target "la" is a root list item. */
+/**
+ * The target "la" is a root list item. A list row follows it, so its child line
+ * and root line stack and x picks between them (Notion).
+ */
 const LIST_HEAD: OutputData['blocks'] = [
   { id: 'la', type: 'list', data: { text: 'List head', style: 'unordered' } },
+  { id: 'lb', type: 'list', data: { text: 'List tail', style: 'unordered' } },
   { id: 'sp', type: 'paragraph', data: { text: 'Spacer paragraph' } },
   { id: 'mv', type: 'paragraph', data: { text: 'Mover paragraph' } },
 ];
 
-/** The target "ch" is a nested list item, its marker one 32px list step in. */
+/**
+ * The target "ch" is a nested list item, its marker one 32px list step in. A
+ * list row follows it, so x picks the depth (Notion).
+ */
 const LIST_CHILD: OutputData['blocks'] = [
   { id: 'la', type: 'list', data: { text: 'List head', style: 'unordered' }, content: ['ch'] },
   { id: 'ch', type: 'list', data: { text: 'Child item', style: 'unordered', depth: 1 }, parent: 'la' },
+  { id: 'lt', type: 'list', data: { text: 'List tail', style: 'unordered' } },
+  { id: 'mv', type: 'paragraph', data: { text: 'Mover paragraph' } },
+];
+
+/** The target "ch" is a nested list item with a paragraph below it. */
+const LIST_CHILD_LAST: OutputData['blocks'] = [
+  { id: 'la', type: 'list', data: { text: 'List head', style: 'unordered' }, content: ['ch'] },
+  { id: 'ch', type: 'list', data: { text: 'Child item', style: 'unordered', depth: 1 }, parent: 'la' },
+  { id: 'sp', type: 'paragraph', data: { text: 'Spacer paragraph' } },
   { id: 'mv', type: 'paragraph', data: { text: 'Mover paragraph' } },
 ];
 
@@ -186,6 +202,21 @@ test.describe('dragging sideways steps by the indent the block lands at', () => 
     const result = await dropAt(page, LIST_CHILD, 'ch', 30);
 
     expect(result.depth).toBe('1');
+    expect(Math.abs(result.lineStart - result.landedStart)).toBeLessThanOrEqual(1);
+  });
+
+  test('a paragraph lands as a nested list item\'s child where the drop line shows its child slot', async ({ page }) => {
+    // Two 30px steps in: the child slot of the depth-1 item.
+    const result = await dropAt(page, LIST_CHILD, 'ch', 64);
+
+    expect(result.depth).toBe('2');
+    expect(Math.abs(result.lineStart - result.landedStart)).toBeLessThanOrEqual(1);
+  });
+
+  test('a paragraph lands as the child of a nested list item with a paragraph below it', async ({ page }) => {
+    const result = await dropAt(page, LIST_CHILD_LAST, 'ch', 64);
+
+    expect(result.depth).toBe('2');
     expect(Math.abs(result.lineStart - result.landedStart)).toBeLessThanOrEqual(1);
   });
 

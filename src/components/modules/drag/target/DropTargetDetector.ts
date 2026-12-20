@@ -6,6 +6,7 @@ import type { Block } from '../../../block';
 import { DATA_ATTR, createSelector } from '../../../constants';
 import { getElementDirection, inlineStartOffset, logicalSide } from '../../../utils/direction';
 import { DRAG_CONFIG } from '../utils/drag.constants';
+import { raisesChildSlot } from '../utils/raisedChildSlot';
 import { DEFAULT_BLOCK_INDENT_STEP, getBlockNestingDepth, getListItemDepth } from '../utils/depthUtils';
 import { deepestLegalStructuralDepth } from '../utils/structuralParent';
 import { blockHasContent } from '../utils/blockHasContent';
@@ -616,9 +617,49 @@ export class DropTargetDetector {
     const afterDragged = targetIndex > 0 && previousBlock !== null && previousBlock !== undefined
       && this.sourceBlocks.includes(previousBlock) && !isToggleBlock(targetBlock);
     const edge: 'top' | 'bottom' = isTopHalf && !afterDragged ? 'top' : 'bottom';
-    const targetDepth = this.calculateTargetDepth(targetBlock, edge, sourceBlock, clientX);
+    const targetDepth = this.calculateTargetDepth(targetBlock, edge, sourceBlock, clientX, clientY);
 
     return this.resolveToggleNesting({ block: targetBlock, edge, depth: targetDepth, parentId: null }, elementUnderCursor);
+  }
+
+  /**
+   * Under a list row with a raised child slot (raisedChildSlot.ts), the two
+   * lines never stack, so x does not pick between them: the nearer line wins.
+   * The child line takes a pointer from 30px left of its start to its end.
+   * Null where the row takes no child or its slot is not raised.
+   */
+  private raisedSlotDepth(block: Block, sourceBlock: Block | undefined, clientX: number, clientY: number): number | null {
+    const content = block.holder.querySelector(`:scope > [${DATA_ATTR.elementContent}]`);
+
+    if (block.name !== 'list' || !raisesChildSlot(block.holder) || !(content instanceof HTMLElement)) {
+      return null;
+    }
+
+    const holderRect = block.holder.getBoundingClientRect();
+
+    const own = getListItemDepth(block) ?? 0;
+    const isRtl = getElementDirection(content) === 'rtl';
+    const child = Math.min(own + 1, this.calculateTargetDepth(block, 'bottom', sourceBlock, isRtl ? -Number.MAX_SAFE_INTEGER : Number.MAX_SAFE_INTEGER));
+
+    if (child <= own) {
+      return null;
+    }
+
+    const byX = Math.min(own, this.calculateTargetDepth(block, 'bottom', sourceBlock, clientX));
+
+    if (clientY >= holderRect.bottom - DRAG_CONFIG.childSlotRise / 2) {
+      return byX;
+    }
+
+    const step = sourceBlock !== undefined && getListItemDepth(sourceBlock) !== null ? INDENT_PER_LEVEL : this.blockIndentStep;
+    const box = content.getBoundingClientRect();
+    const lineStart = isRtl
+      ? box.right + DRAG_CONFIG.blockBoxOutset - child * step
+      : box.left - DRAG_CONFIG.blockBoxOutset + child * step;
+    const [left, right] = isRtl ? [box.left, lineStart] : [lineStart, box.right];
+    const inBand = clientX >= left - DRAG_CONFIG.lineBandReach && clientX <= right;
+
+    return inBand ? child : byX;
   }
 
   /**
@@ -1557,9 +1598,18 @@ export class DropTargetDetector {
    * @param targetEdge - Edge of target ('top' or 'bottom')
    * @param sourceBlock - Optional block being dragged (for accurate depth prediction)
    * @param clientX - Optional cursor X position to drive cursor-controlled depth
+   * @param clientY - Optional cursor Y position: under a list row with no list row below, the nearer line wins first
    * @returns The target depth (0 for root level, 1+ for nested)
    */
-  calculateTargetDepth(targetBlock: Block, targetEdge: 'top' | 'bottom', sourceBlock?: Block, clientX?: number): number {
+  calculateTargetDepth(targetBlock: Block, targetEdge: 'top' | 'bottom', sourceBlock?: Block, clientX?: number, clientY?: number): number {
+    const raised = targetEdge === 'bottom' && clientX !== undefined && clientY !== undefined
+      ? this.raisedSlotDepth(targetBlock, sourceBlock, clientX, clientY)
+      : null;
+
+    if (raised !== null) {
+      return raised;
+    }
+
     const targetIndex = this.blockManager.getBlockIndex(targetBlock);
     const dropIndex = targetEdge === 'top' ? targetIndex : targetIndex + 1;
 

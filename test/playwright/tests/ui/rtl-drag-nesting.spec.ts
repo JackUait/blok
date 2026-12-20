@@ -40,7 +40,8 @@ type DropResult = {
 
 /**
  * Drags "Mover item" onto the bottom edge of "Head item" with the pointer
- * `offset` px in from the content's inline-start edge, then drops.
+ * `offset` px in from the content's inline-start edge, then drops. -5 is still
+ * on the block box (6px out of the content) but past the child line's band: a root drop.
  */
 const dropAtOffset = async (
   page: Page,
@@ -90,7 +91,9 @@ const dropAtOffset = async (
 
   await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2);
   await page.mouse.down();
-  await page.mouse.move(x, geometry.bottom - 3, { steps: 15 });
+  // On the child line: under a list row with a paragraph below, Notion's child
+  // line sits 6px above the root line, and the nearer line wins before x does.
+  await page.mouse.move(x, geometry.bottom - 6, { steps: 15 });
   await page.waitForFunction(() => document.querySelector('[data-blok-id="a"][data-drop-indicator="bottom"]') !== null);
 
   const indicator = await page.evaluate(() => {
@@ -220,7 +223,7 @@ test.describe('RTL drag-to-nest measures from the inline start', () => {
     await gotoTestPage(page);
   });
 
-  test('a drop near the inline start stays at root and a drop one indent in nests, mirrored in RTL', async ({ page }) => {
+  test('a drop outside the inline start stays at root and a drop one indent in nests, mirrored in RTL', async ({ page }) => {
     // Four full drags in one editor take ~11s alone, close to the 15s budget.
     test.slow();
     await page.evaluate(async ({ holder, blocks }) => {
@@ -240,9 +243,9 @@ test.describe('RTL drag-to-nest measures from the inline start', () => {
 
     // LTR first, then flip the same editor: the drag layer is set up on the
     // first drag and must follow the direction change.
-    const ltrRoot = await dropAtOffset(page, 'ltr', 6);
+    const ltrRoot = await dropAtOffset(page, 'ltr', -5);
     const ltrNested = await dropAtOffset(page, 'ltr', 34);
-    const rtlRoot = await dropAtOffset(page, 'rtl', 6);
+    const rtlRoot = await dropAtOffset(page, 'rtl', -5);
     const rtlNested = await dropAtOffset(page, 'rtl', 34);
 
     expect(rtlRoot.saved).toEqual([[ 'Head item', 0, null ], [ 'Mover item', 0, null ], [ 'Spacer paragraph', 0, null ]]);
@@ -275,9 +278,9 @@ test.describe('RTL drag-to-nest measures from the inline start', () => {
     }, { holder: HOLDER_ID, blocks: BLOCKS });
 
     // RTL items in an LTR editor, then LTR items in an RTL editor.
-    const rtlTextRoot = await dropAtOffset(page, 'ltr', 6, 'rtl');
+    const rtlTextRoot = await dropAtOffset(page, 'ltr', -5, 'rtl');
     const rtlTextNested = await dropAtOffset(page, 'ltr', 34, 'rtl');
-    const ltrTextRoot = await dropAtOffset(page, 'rtl', 6, 'ltr');
+    const ltrTextRoot = await dropAtOffset(page, 'rtl', -5, 'ltr');
     const ltrTextNested = await dropAtOffset(page, 'rtl', 34, 'ltr');
 
     const root = [[ 'Head item', 0, null ], [ 'Mover item', 0, null ], [ 'Spacer paragraph', 0, null ]];

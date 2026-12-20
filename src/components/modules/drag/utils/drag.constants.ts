@@ -22,6 +22,13 @@ export const DRAG_CONFIG = {
    * 25-28px out of the box (beside a paragraph, a callout child, a column).
    */
   sideLineReach: 27,
+  /**
+   * Notion's child slot under a list row with no list row below sits this far
+   * above the root line on the block's bottom edge, so the two never stack.
+   */
+  childSlotRise: 6,
+  /** Notion's code: a line takes a pointer from this far left of its start. */
+  lineBandReach: 30,
   /** Notion's side zone reaches this far out from a block's edge. */
   sideReach: 200,
   /** Notion's "above the first block" zone reaches this far above it. */

@@ -386,7 +386,7 @@ export class TableAddControls {
     this.addColBtn.style.transition = 'none';
     this.recheckZones();
     // Commit the new opacity before the fade comes back.
-    void this.addRowBtn.offsetHeight;
+    this.addRowBtn.offsetHeight;
     this.addRowBtn.style.transition = '';
     this.addColBtn.style.transition = '';
   }

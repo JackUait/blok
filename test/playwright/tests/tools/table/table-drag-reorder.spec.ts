@@ -454,7 +454,9 @@ test.describe('After a row or column drop, with the pointer still (Notion)', () 
     await expect(page.locator(ADD_COL_SELECTOR)).toHaveCSS('opacity', '1');
     await expect(page.locator(`${ROW_GRIP_SELECTOR}[data-blok-table-grip-row="0"]`)).toHaveAttribute('data-blok-table-grip-visible', '');
     // Past the 500ms hint delay: a hint shows only for a control the pointer can see.
-    await page.waitForTimeout(900);
+    await page.evaluate(() => new Promise<void>((resolve) => {
+      setTimeout(resolve, 900);
+    }));
     await expect(page.getByText('Open in full screen')).toBeHidden();
   });
 });

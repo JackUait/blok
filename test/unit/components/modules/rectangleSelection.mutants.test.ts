@@ -611,7 +611,7 @@ const recordError = (event: Event): void => {
 
 /** A non-collapsed selection in `host`: a press on it is a drag from selected text. */
 const selectTextIn = (host: HTMLElement): void => {
-  host.textContent = 'Selected words';
+  host.replaceChildren(document.createTextNode('Selected words'));
   const range = document.createRange();
 
   range.selectNodeContents(host);

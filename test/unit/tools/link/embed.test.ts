@@ -979,6 +979,34 @@ describe('Embed sizing & resize', () => {
     expect(tool.save().widthPercent).toBe(60.8);
   });
 
+  it('snaps the width while the handle is still held, as Notion and image and video do', () => {
+    const tool = new Embed(createOptions(iframeData()));
+    const root = tool.render();
+    const figure = figureOf(root);
+
+    if (!figure) {
+      throw new Error('figure missing');
+    }
+
+    Object.defineProperty(root, 'getBoundingClientRect', { value: () => makeRect(1000, 0) });
+    Object.defineProperty(figure, 'getBoundingClientRect', { value: () => makeRect(1000, 0) });
+
+    const handle = root.querySelector<HTMLElement>('[data-role="resize-handle"][data-edge="right"]');
+
+    if (!handle) {
+      throw new Error('handle missing');
+    }
+    handle.setPointerCapture = (): void => undefined;
+    handle.releasePointerCapture = (): void => undefined;
+
+    // -200px doubles to 600 free; Notion's 48px step makes it 608 before the release.
+    handle.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 1000, bubbles: true }));
+    handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 800, bubbles: true }));
+
+    expect(figure.style.width).toBe('60.8%');
+    handle.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 800, bubbles: true }));
+  });
+
   it('stops a video embed at Notion\'s video floor, an 80px player', () => {
     const dispatchChange = vi.fn();
     const tool = new Embed(createOptions(iframeData(), { dispatchChange }));

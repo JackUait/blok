@@ -43,6 +43,8 @@
 /* Notion hides the handles while a side handle is dragged (a corner or bottom drag keeps them). */
 [data-blok-tool="embed"] [data-role="embed-figure"][data-resize-fade] [data-role="resize-handle"] {
   opacity: 0;
+  /* The held handle keeps its pointer capture; the others must not catch the pointer. */
+  pointer-events: none;
 }
 /* As in Notion, the pointer on the page inside lets go of the handles. */
 [data-blok-tool="embed"] [data-role="embed-aspect"]:has(> iframe:hover) [data-role="resize-handle"] {

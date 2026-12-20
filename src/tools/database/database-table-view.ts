@@ -35,6 +35,7 @@ import type { CountCap, OpenMenuOptions, RowFavorite } from './database-table-me
 import type { PopoverItemParams } from '@/types/utils/popover/popover-item';
 import { DatabaseTableColumnResize, MIN_COLUMN_WIDTH } from './database-table-resize';
 import { DatabaseTableColumnDrag } from './database-table-column-drag';
+import { DatabaseTableFreezeDrag } from './database-table-freeze-drag';
 import { DatabaseTableRowDrag } from './database-table-row-drag';
 import type { TableRowDropResult } from './database-table-row-drag';
 import { offHover, onHover } from '../../components/utils/tooltip';
@@ -456,6 +457,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
   private grid: DatabaseTableGrid | null = null;
   private resize: DatabaseTableColumnResize | null = null;
   private columnDrag: DatabaseTableColumnDrag | null = null;
+  private freezeDrag: DatabaseTableFreezeDrag | null = null;
   private rowDrag: DatabaseTableRowDrag | null = null;
   private root: HTMLDivElement | null = null;
   private gridEl: HTMLDivElement | null = null;
@@ -653,6 +655,14 @@ export class DatabaseTableView implements DatabaseViewRenderer {
         onCommit: (propertyId, width) => this.commitWidth(propertyId, width),
         measure: (propertyId) => this.measureContent(propertyId),
       });
+      this.freezeDrag?.destroy();
+      this.freezeDrag = new DatabaseTableFreezeDrag({
+        grid: gridEl,
+        state: this.state,
+        frozen: () => resolveFrozenColumnCount(this.options.view),
+        onCommit: (count) => this.handlers?.updateView({ frozenColumnCount: count }),
+        t: (key, vars) => this.t(key, vars),
+      });
       this.columnDrag = new DatabaseTableColumnDrag({
         grid: gridEl,
         state: this.state,
@@ -836,6 +846,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
     this.scrollerObserver = null;
     this.resize?.destroy();
     this.columnDrag?.destroy();
+    this.freezeDrag?.destroy();
     this.rowDrag?.destroy();
     this.endHeaderLasso();
     this.handleRelease();

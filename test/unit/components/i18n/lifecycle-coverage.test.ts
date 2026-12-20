@@ -305,7 +305,7 @@ const getLifecycle = (): ReturnType<typeof deriveLifecycle> => {
 };
 
 describe('current English catalog lifecycle coverage', () => {
-  it('rebuilds a disjoint 2290 + 146 + 633 + 12 closure for all 3081 keys', () => {
+  it('rebuilds a disjoint 2291 + 146 + 635 + 12 closure for all 3084 keys', () => {
     const { lifecycle } = getLifecycle();
     const counts = Object.fromEntries(
       ([
@@ -319,7 +319,7 @@ describe('current English catalog lifecycle coverage', () => {
       ])
     );
 
-    expect(lifecycle.size).toBe(3081);
+    expect(lifecycle.size).toBe(3084);
     expect(counts).toEqual({
       // tools.callout.editIcon moved finite-dynamic -> executable-literal when
       // the callout emoji button stopped being named by the emoji glyph and
@@ -615,7 +615,8 @@ describe('current English catalog lifecycle coverage', () => {
       // +1: a to-do's placeholder (tools.list.todoPlaceholder), by literal.
       // +6: the to-do's assignee and due date strings (TODO_KEYS in tools/list/constants.ts), by literal.
       // +5: the math block calls its four tools.math.* keys and toolbox.preview.math by literal.
-      'executable-literal': 2290,
+      // +1: the table freeze divider's hint (tools.database.tableFreezeDragHint), by literal.
+      'executable-literal': 2291,
       // +10: the tabs block calls its 9 tools.tabs.* keys and toolbox.preview.tabs by literal.
       // toolNames.page moved here from finite-dynamic when the page-reference picker called it directly.
       // -5: tools.video.back/on/off/speedDecrease/speedIncrease left i18nLabel
@@ -751,7 +752,8 @@ describe('current English catalog lifecycle coverage', () => {
       // +11: the read-only video menu's copy rows, Copied, and its statistics page, through tools.video.
       // +4: tools.video.back, speedDecrease, speedIncrease and speedNormal, above.
       // -9: the nine tools.table.placement* labels, called by literal again (see above).
-      'registered-namespace-compatible': 633,
+      // +2: tools.database.tableFreezeColumns_one/_other; the caller passes the base key with a count.
+      'registered-namespace-compatible': 635,
       // +1: Settings › Group's pin button names itself with groupPin through the panel's tools.database. prefix.
       // +1: tools.database.galleryFitImage, above. +1: tools.database.timelineEndBy, above.
       // +2: tools.database.rowLastEditedBy and rowWordCount, above.

@@ -472,6 +472,28 @@ describe('form builder question card (research/21 §1k)', () => {
     expect(band).not.toContain('border-radius');
   });
 
+  // r6-notion-b item 16: the freeze divider's handle, its line and pill, and the drag's lines.
+  it('draws the freeze handle: a grab strip, a 2px strong line, a 4x28 blue pill; the snap line 1px blue', () => {
+    const grip = ruleBody('[data-blok-database-table-freeze-handle]');
+
+    expect(grip).toContain('position: fixed');
+    expect(grip).toContain('cursor: grab');
+    const line = ruleBody('[data-blok-database-table-freeze-line]');
+
+    expect(line).toContain('inline-size: 2px');
+    expect(line).toContain('background-color: var(--blok-line-strong)');
+    const pill = ruleBody('[data-blok-database-table-freeze-pill]');
+
+    expect(pill).toContain('inline-size: 4px');
+    expect(pill).toContain('block-size: 28px');
+    expect(pill).toContain('border-radius: var(--blok-radius-control-sm)');
+    expect(pill).toContain('background-color: var(--blok-blue-line-accent)');
+    expect(ruleBody('[data-blok-database-table-freeze-drag-line]')).toContain('background-color: var(--blok-line-strong)');
+    expect(ruleBody('[data-blok-database-table-freeze-snap]'))
+      .toContain('background-color: rgb(from var(--blok-blue-fill-selection-overlay) r g b / calc(alpha * 1.5))');
+    expect(ruleBody('[data-blok-database-table-grid][data-freezing]')).toContain('cursor: grabbing');
+  });
+
   // r6-notion-b item 21: a file over a Files cell plates exactly the cell box in the selection blue.
   it('plates a Files cell a file is dragged over', () => {
     const plate = ruleBody('[data-blok-database-table-cell][data-blok-database-file-drop-plate]');

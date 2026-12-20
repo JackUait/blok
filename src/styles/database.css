@@ -15726,6 +15726,56 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 }
 
 /* The drag box from empty grid space: core's lasso look (research/23 §2c). */
+/* r6-notion-b item 16: the freeze divider. An 8px grab strip in the body, client coordinates. */
+[data-blok-database-table-freeze-handle] {
+  position: fixed;
+  z-index: 3;
+  cursor: grab;
+}
+
+[data-blok-database-table-freeze-line] {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 2px;
+  inline-size: 2px;
+  background-color: var(--blok-line-strong);
+}
+
+[data-blok-database-table-freeze-pill] {
+  position: absolute;
+  inset-inline-start: 1px;
+  inline-size: 4px;
+  block-size: 28px;
+  border-radius: var(--blok-radius-control-sm);
+  background-color: var(--blok-blue-line-accent);
+}
+
+[data-blok-database-table-freeze-drag-line],
+[data-blok-database-table-freeze-snap] {
+  position: fixed;
+  z-index: 3;
+  pointer-events: none;
+}
+
+[data-blok-database-table-freeze-drag-line] {
+  background-color: var(--blok-line-strong);
+}
+
+/* Notion's 0.21: the selection blue at the hover step. */
+[data-blok-database-table-freeze-snap] {
+  background-color: rgb(from var(--blok-blue-fill-selection-overlay) r g b / calc(alpha * 1.5));
+}
+
+/* While dragged, the line that follows the pointer spans the header too; the handle's own line goes. */
+[data-blok-database-table-grid][data-freezing] [data-blok-database-table-freeze-line] {
+  display: none;
+}
+
+[data-blok-database-table-grid][data-freezing],
+[data-blok-database-table-grid][data-freezing] * {
+  cursor: grabbing;
+}
+
 /* r6-notion-b item 21: a file over a Files cell plates the cell box; no line. */
 [data-blok-database-table-cell][data-blok-database-file-drop-plate] {
   background-image: linear-gradient(var(--blok-blue-fill-selection-overlay), var(--blok-blue-fill-selection-overlay));

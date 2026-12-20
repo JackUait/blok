@@ -25806,6 +25806,51 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   flex-direction: column;
 }
 
+[data-blok-database-table-freeze-handle] {
+  position: fixed;
+  z-index: 3;
+  cursor: grab;
+}
+
+[data-blok-database-table-freeze-line] {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 2px;
+  inline-size: 2px;
+  background-color: var(--blok-line-strong);
+}
+
+[data-blok-database-table-freeze-pill] {
+  position: absolute;
+  inset-inline-start: 1px;
+  inline-size: 4px;
+  block-size: 28px;
+  border-radius: var(--blok-radius-control-sm);
+  background-color: var(--blok-blue-line-accent);
+}
+
+[data-blok-database-table-freeze-drag-line], [data-blok-database-table-freeze-snap] {
+  position: fixed;
+  z-index: 3;
+  pointer-events: none;
+}
+
+[data-blok-database-table-freeze-drag-line] {
+  background-color: var(--blok-line-strong);
+}
+
+[data-blok-database-table-freeze-snap] {
+  background-color: rgb(from var(--blok-blue-fill-selection-overlay) r g b / calc(alpha * 1.5));
+}
+
+[data-blok-database-table-grid][data-freezing] [data-blok-database-table-freeze-line] {
+  display: none;
+}
+
+[data-blok-database-table-grid][data-freezing], [data-blok-database-table-grid][data-freezing] * {
+  cursor: grabbing;
+}
+
 [data-blok-database-table-cell][data-blok-database-file-drop-plate] {
   background-image: linear-gradient(var(--blok-blue-fill-selection-overlay), var(--blok-blue-fill-selection-overlay));
 }

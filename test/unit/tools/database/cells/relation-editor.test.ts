@@ -175,7 +175,8 @@ describe('relation editor', () => {
 
         vi.spyOn(first, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 100, 300, 28));
         vi.spyOn(second, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 132, 300, 28));
-        first.dispatchEvent(new PointerEvent('pointerdown', { clientY: 114, button: 0, bubbles: true, cancelable: true }));
+        // Notion drags a linked page from its ⋮⋮ only.
+        first.querySelector('[data-blok-database-relation-handle]')?.dispatchEvent(new PointerEvent('pointerdown', { clientY: 114, button: 0, bubbles: true, cancelable: true }));
         document.dispatchEvent(new PointerEvent('pointermove', { clientY: 140 }));
         expect(second.style.transform).toBe('translateY(-32px)');
         document.dispatchEvent(new PointerEvent('pointerup', { clientY: 140 }));
@@ -184,6 +185,33 @@ describe('relation editor', () => {
         expect(onCommit).toHaveBeenCalledTimes(1);
         expect(onCommit).toHaveBeenLastCalledWith([{ id: 'r2' }, { id: 'r1' }]);
         expect(options().slice(0, 2).map((o) => o.getAttribute('data-blok-database-relation-option'))).toEqual(['r2', 'r1']);
+      });
+
+      // Notion (dnd lab, db-relation-value-reorder): every linked page leads with a ⋮⋮; "Select more" rows have none.
+      it('gives every linked page a drag handle before its icon, and the others none', () => {
+        openCellEditor(relation(), [{ id: 'r1' }, { id: 'r2' }], makeAnchor(), makeEditorContext({
+          relationCandidates: () => candidates, relationScope: () => 'Tasks', coverCell: true,
+        }));
+        const handled = options().map((o) => o.firstElementChild?.hasAttribute('data-blok-database-relation-handle') ?? false);
+
+        expect(handled).toEqual([true, true, false]);
+      });
+
+      it('starts no drag from a linked page\'s body', () => {
+        const onCommit = vi.fn();
+
+        openCellEditor(relation(), [{ id: 'r1' }, { id: 'r2' }], makeAnchor(), makeEditorContext({
+          relationCandidates: () => candidates, relationScope: () => 'Tasks', coverCell: true, onCommit,
+        }));
+        const [first, second] = options();
+
+        vi.spyOn(first, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 100, 300, 28));
+        vi.spyOn(second, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 132, 300, 28));
+        first.dispatchEvent(new PointerEvent('pointerdown', { clientY: 114, button: 0, bubbles: true, cancelable: true }));
+        document.dispatchEvent(new PointerEvent('pointermove', { clientY: 140 }));
+
+        expect(second.style.transform).toBe('');
+        document.dispatchEvent(new PointerEvent('pointerup', { clientY: 140 }));
       });
 
       it('highlights the first linked page on open', () => {

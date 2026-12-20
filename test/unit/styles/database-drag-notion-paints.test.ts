@@ -297,3 +297,10 @@ describe('drawer property drop (research/r2-verify/db.json)', () => {
     expect(ruleBody(database, `${row} > [data-blok-database-drawer-prop-handle] + [data-blok-database-drawer-prop-icon]`)).toContain('opacity: 1');
   });
 });
+
+describe('relation value drag (dnd lab db-relation-value-reorder)', () => {
+  // Notion: a ⋮⋮ before each linked page, cursor grab.
+  it('gives the linked page handle a grab cursor', () => {
+    expect(ruleBody(database, '[data-blok-database-relation-handle]')).toContain('cursor: grab');
+  });
+});

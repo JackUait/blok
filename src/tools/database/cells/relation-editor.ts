@@ -1,4 +1,4 @@
-import { IconDatabase20, IconCross16, IconPlus16, IconMinus16 } from '../../../components/icons';
+import { IconDatabase20, IconCross16, IconPlus16, IconMinus16, IconMenu20 } from '../../../components/icons';
 import type { PropertyDefinition, PropertyValue, RelationValue } from '../types';
 import { startListReorder } from '../../../components/utils/list-reorder';
 import { relationIdsOf } from '../relation-values';
@@ -378,6 +378,18 @@ class RelationEditor implements CellEditorHandle {
 
       title.setAttribute('data-blok-database-relation-option-title', '');
       title.textContent = this.titleOf(candidate);
+      // Notion (dnd lab, db-relation-value-reorder): every linked page leads with a ⋮⋮, and drags from it only.
+      if (this.heading !== null && chosen) {
+        const handle = document.createElement('span');
+
+        handle.setAttribute('data-blok-database-relation-handle', '');
+        handle.setAttribute('aria-hidden', 'true');
+        handle.innerHTML = IconMenu20;
+        if (this.selected.length > 1) handle.addEventListener('pointerdown', (event) => this.startReorder(event, row));
+        // A press on the handle never unlinks the page.
+        handle.addEventListener('click', (event) => event.stopPropagation());
+        row.appendChild(handle);
+      }
       row.append(pagePlaceholderIcon(), title);
       if (this.heading !== null) {
         // notion-spec-2 §19.15: "+" links, "−" unlinks; a click on it is the row's click.
@@ -393,10 +405,6 @@ class RelationEditor implements CellEditorHandle {
         this.search.setAttribute('aria-activedescendant', row.id);
       }
       row.addEventListener('click', () => this.toggle(candidate.id));
-      // Notion: the linked pages drag into a new order, as a sortable list.
-      if (this.heading !== null && chosen && this.selected.length > 1) {
-        row.addEventListener('pointerdown', (event) => this.startReorder(event, row));
-      }
 
       return row;
     });

@@ -234,6 +234,14 @@ describe('Blok\'s own map (MapLibre)', () => {
     expect(reached).not.toHaveBeenCalled();
   });
 
+  // r6-notion-b item 17: the only card on a pin is its page card, which a press closes; core's link card stays off it.
+  it('a pin owns its link, so the editor\'s link hover card never opens over it', async () => {
+    draw();
+    await settle();
+
+    expect(env.markers[0].element.closest('[data-blok-link-owner]')).not.toBeNull();
+  });
+
   it('hovering a pin shows a page preview: the database, then the row title', async () => {
     draw();
     await settle();

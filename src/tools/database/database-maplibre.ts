@@ -181,6 +181,8 @@ export const drawMapLibreMap = (
       const pin = pinElement('a', item.color);
 
       pin.setAttribute('href', `#${encodeURIComponent(item.rowId)}`);
+      // The pin card below is its only card: core's link card would open over it and stay through a press.
+      pin.setAttribute(DATA_ATTR.linkOwner, '');
       pin.setAttribute('aria-label', item.title !== '' ? item.title : options.i18n.t('tools.database.mapMarker'));
       pin.addEventListener('click', (event) => {
         event.preventDefault();

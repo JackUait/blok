@@ -57,6 +57,9 @@ interface BoundHandlers {
 const TOUCH_LONG_PRESS_MS = 500;
 const TOUCH_GHOST_OPACITY = 0.25;
 
+/** Notion's parent halo sits 2px inside its block's box. */
+const HALO_INSET = 2;
+
 /** Must match the `blok-drop-fade-out` animation in main.css. */
 const DROP_LINE_FADE_OUT_MS = 200;
 
@@ -828,7 +831,13 @@ export class DragController extends Module {
       // A list item's row starts at its own indent, not at its full-width holder's.
       const rowIndent = listParent === null ? 0 : (getListItemDepth(listParent) ?? 0) * INDENT_PER_LEVEL;
 
-      this.parentTint.show(tinted?.holder ?? null, tinted === null ? 0 : this.levelOf(tinted), rowIndent, listParent === null ? 0 : this.flatSubtreeExtent(listParent));
+      this.parentTint.show(
+        tinted?.holder ?? null,
+        tinted === null ? 0 : this.levelOf(tinted),
+        rowIndent,
+        listParent === null ? 0 : this.flatSubtreeExtent(listParent),
+        tinted === null ? undefined : this.haloBox(tinted)
+      );
 
       if (tinted !== null && tinted.holder === dropTarget.block.holder) {
         this.moveHintLinesToContent(dropTarget.block);
@@ -886,6 +895,28 @@ export class DragController extends Module {
     const last = subtree[subtree.length - 1];
 
     return last === undefined ? 0 : Math.max(0, last.holder.getBoundingClientRect().bottom - parent.holder.getBoundingClientRect().bottom);
+  }
+
+  /**
+   * A toggle inside a toggle takes no plate inset (main.css "Block selection"),
+   * and its holder holds the space that closes its level. Notion's halo is its
+   * box 2px in: from its top to its last shown child's bottom.
+   */
+  private haloBox(block: Block): { top: number; bottom: number } | undefined {
+    const parent = block.parentId === null ? undefined : this.Blok.BlockManager.getBlockById(block.parentId);
+
+    if (block.name !== 'toggle' || (parent?.name !== 'toggle' && parent?.name !== 'list')) {
+      return undefined;
+    }
+    const shown = Array.from(block.holder.querySelectorAll<HTMLElement>(`[${DATA_ATTR.element}]`))
+      .filter(holder => holder.getBoundingClientRect().height > 0);
+    const last = shown[shown.length - 1] as HTMLElement | undefined;
+
+    if (last === undefined) {
+      return undefined;
+    }
+
+    return { top: HALO_INSET, bottom: block.holder.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom + HALO_INSET };
   }
 
   /** Non-layout ancestors of a block: how many steps its box is nested in. */

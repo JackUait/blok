@@ -30,6 +30,21 @@ describe('DropParentTint', () => {
     document.body.innerHTML = '';
   });
 
+  it('takes its own top and bottom when given: a nested toggle\'s halo ends at its last child, not its plate', () => {
+    const tint = new DropParentTint();
+    const holder = makeHolder();
+
+    tint.show(holder, 1, 0, 0, { top: 2, bottom: 8 });
+
+    expect(holder.style.getPropertyValue('--drop-parent-top')).toBe('2px');
+    expect(holder.style.getPropertyValue('--drop-parent-bottom')).toBe('8px');
+
+    tint.clear();
+
+    expect(holder.style.getPropertyValue('--drop-parent-top')).toBe('');
+    expect(holder.style.getPropertyValue('--drop-parent-bottom')).toBe('');
+  });
+
   it('marks the container and pulls the tint in to its content box', () => {
     const tint = new DropParentTint();
     const holder = makeHolder();

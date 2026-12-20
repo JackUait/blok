@@ -22,8 +22,9 @@ export class DropParentTint {
    * @param level - how many blocks the container is nested in: Notion's box ends 6px further in per level
    * @param startIndent - how far in from its content the container's own box starts (a list item's row)
    * @param extendBottom - how far below the holder the box ends (a list item's flat children)
+   * @param box - the halo's own insets from the holder's top and bottom, where they are not the plate's
    */
-  public show(holder: HTMLElement | null, level = 0, startIndent = 0, extendBottom = 0): void {
+  public show(holder: HTMLElement | null, level = 0, startIndent = 0, extendBottom = 0, box?: { top: number; bottom: number }): void {
     if (holder === this.current) {
       return;
     }
@@ -55,6 +56,13 @@ export class DropParentTint {
     holder.style.setProperty('--drop-parent-left', `${contentRect.left - holderRect.left + (isRtl ? endInset : startIndent)}px`);
     holder.style.setProperty('--drop-parent-right', `${holderRect.right - contentRect.right + (isRtl ? startIndent : endInset)}px`);
     holder.style.setProperty('--drop-parent-extend', `${extendBottom}px`);
+    if (box === undefined) {
+      holder.style.removeProperty('--drop-parent-top');
+      holder.style.removeProperty('--drop-parent-bottom');
+    } else {
+      holder.style.setProperty('--drop-parent-top', `${box.top}px`);
+      holder.style.setProperty('--drop-parent-bottom', `${box.bottom}px`);
+    }
     holder.setAttribute(DATA_ATTR.dropParent, '');
   }
 
@@ -86,5 +94,7 @@ export class DropParentTint {
     holder.style.removeProperty('--drop-parent-left');
     holder.style.removeProperty('--drop-parent-right');
     holder.style.removeProperty('--drop-parent-extend');
+    holder.style.removeProperty('--drop-parent-top');
+    holder.style.removeProperty('--drop-parent-bottom');
   }
 }

@@ -30348,7 +30348,16 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 }
 
 [data-blok-database-form-option][data-blok-list-reorder-row][data-dragging] {
-  background-color: transparent;
+  background-color: var(--blok-fill-row-hover-overlay);
+}
+
+[data-blok-database-form-option][data-blok-list-reorder-row][data-dragging] [data-blok-database-form-option-handle] {
+  visibility: visible;
+  background-color: rgb(from var(--blok-fill-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
+}
+
+[data-blok-database-form-option][data-blok-list-reorder-row][data-dragging] [data-blok-database-form-option-delete] {
+  visibility: hidden;
 }
 
 [@media (prefers-reduced-motion: reduce)] [data-blok-database-new] > button, [data-blok-database-subitem-toggle] svg {

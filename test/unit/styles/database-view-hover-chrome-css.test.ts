@@ -461,9 +461,13 @@ describe('form builder question card (research/21 §1k)', () => {
       .toContain('box-shadow: var(--blok-blue-line-strong) 0 0 0 1.25px');
   });
 
-  // Round 77 §4 "Option drag": passed rows slide with every sortable list; the dragged form option row has no fill.
-  it('keeps the dragged form option row unfilled', () => {
-    expect(ruleBody('[data-blok-database-form-option][data-blok-list-reorder-row][data-dragging]')).toContain('background-color: transparent');
+  // r6-notion-b item 18: the held option keeps its gray plate, and its grip takes the pressed fill (hover 0.051 to 0.102: alpha x2).
+  it('keeps the dragged form option row on its gray plate, its grip pressed', () => {
+    expect(ruleBody('[data-blok-database-form-option][data-blok-list-reorder-row][data-dragging]')).toContain('background-color: var(--blok-fill-row-hover-overlay)');
+    expect(ruleBody('[data-blok-database-form-option][data-blok-list-reorder-row][data-dragging] [data-blok-database-form-option-handle]'))
+      .toContain('background-color: rgb(from var(--blok-fill-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)))');
+    // Notion's mid-drag shot: the row's Delete option is gone while it is held.
+    expect(ruleBody('[data-blok-database-form-option][data-blok-list-reorder-row][data-dragging] [data-blok-database-form-option-delete]')).toContain('visibility: hidden');
   });
 
   // Round 77 §4 "Respondents": the label is 16px text 12 after the 18 box.

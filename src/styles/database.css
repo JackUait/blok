@@ -20863,9 +20863,19 @@ button[data-blok-database-feed-reaction]:hover,
   background: var(--blok-fill-hover-overlay);
 }
 
-/* notion-motion.md Round 77 §4 "Option drag": a form option row has no fill while dragged. */
+/* r6-notion-b item 18: the held option keeps its gray plate, its grip pressed (alpha x2) and no Delete. */
 [data-blok-database-form-option][data-blok-list-reorder-row][data-dragging] {
-  background-color: transparent;
+  background-color: var(--blok-fill-row-hover-overlay);
+}
+
+/* Specific enough to beat the row's :hover visibility rule further down. */
+[data-blok-database-form-option][data-blok-list-reorder-row][data-dragging] [data-blok-database-form-option-handle] {
+  visibility: visible;
+  background-color: rgb(from var(--blok-fill-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
+}
+
+[data-blok-database-form-option][data-blok-list-reorder-row][data-dragging] [data-blok-database-form-option-delete] {
+  visibility: hidden;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -137,6 +137,9 @@ export interface DatabaseTimelineViewOptions {
 
 const DRAG_THRESHOLD = 4;
 
+/** Half the height of the link curve's arrowhead, and its depth. */
+const LINK_ARROW = 4;
+
 const pillFormat = (locale: string): Intl.DateTimeFormat => new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' });
 
 /**
@@ -1740,8 +1743,11 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
       return;
     }
     if (drag.kind === 'link') {
-      this.setLinkTarget(this.linkTargetAt(event.clientX, event.clientY, drag.rowId));
-      drag.preview = this.drawLinkPreview(drag.rowId, drag.preview, event.clientX, event.clientY);
+      const target = this.linkTargetAt(event.clientX, event.clientY, drag.rowId);
+
+      this.setLinkTarget(target);
+      this.markLinkTargetDays(target);
+      drag.preview = this.drawLinkPreview(drag.rowId, drag.preview, event.clientX, event.clientY, target);
 
       return;
     }
@@ -1752,26 +1758,52 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
     this.setRowTarget(this.rowTargetAt(drag, event.clientY));
   };
 
-  /** Notion: a curve from the source bar's end to the pointer while a dependency is drawn. */
-  private drawLinkPreview(rowId: string, drawn: SVGSVGElement | undefined, x: number, y: number): SVGSVGElement | undefined {
+  /** Notion's header pill over the days of the bar a dependency would link to. */
+  private markLinkTargetDays(target: HTMLElement | null): void {
+    const row = target === null ? undefined : this.findRow(target.getAttribute('data-row-id') ?? '');
+    const span = row === undefined ? null : this.spanOf(row);
+
+    if (row === undefined || span === null || this.zoom === 'day') {
+      this.clearRange();
+
+      return;
+    }
+    this.showRange(span, this.zoom === 'hours' ? this.geometryOf(span, this.valuesOf(row)) : barGeometry(span, this.window.start, this.zoom), true, true);
+  }
+
+  /**
+   * Notion: a curve from the source bar's end to the pointer while a dependency is drawn.
+   * Over another bar it snaps to that bar's start and ends in an arrowhead.
+   */
+  private drawLinkPreview(rowId: string, drawn: SVGSVGElement | undefined, x: number, y: number, target: HTMLElement | null): SVGSVGElement | undefined {
     const bar = this.rowsOf('[data-blok-database-timeline-bar]').find((el) => el.getAttribute('data-row-id') === rowId);
 
     if (bar === undefined) return drawn;
     const box = bar.getBoundingClientRect();
     const rtl = getComputedStyle(bar).direction === 'rtl';
+    const dir = rtl ? -1 : 1;
     const x0 = rtl ? box.left : box.right;
     const y0 = box.top + box.height / 2;
-    const bend = Math.max(24, Math.abs(x - x0) / 2) * (rtl ? -1 : 1);
+    const targetBox = target?.getBoundingClientRect();
+    const x1 = targetBox === undefined ? x : (rtl ? targetBox.right : targetBox.left);
+    const y1 = targetBox === undefined ? y : targetBox.top + targetBox.height / 2;
+    const bend = Math.max(24, Math.abs(x1 - x0) / 2) * dir;
 
     const svg = drawn ?? document.createElementNS('http://www.w3.org/2000/svg', 'svg');
 
     if (drawn === undefined) {
+      const arrow = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+
       svg.setAttribute('data-blok-database-timeline-link-preview', '');
       svg.setAttribute('aria-hidden', 'true');
-      svg.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'path'));
+      arrow.setAttribute('data-arrow', '');
+      svg.append(document.createElementNS('http://www.w3.org/2000/svg', 'path'), arrow);
       (this.root ?? document.body).appendChild(svg);
     }
-    svg.firstElementChild?.setAttribute('d', `M ${x0} ${y0} C ${x0 + bend} ${y0}, ${x - bend} ${y}, ${x} ${y}`);
+    svg.firstElementChild?.setAttribute('d', `M ${x0} ${y0} C ${x0 + bend} ${y0}, ${x1 - bend} ${y1}, ${x1} ${y1}`);
+    svg.lastElementChild?.setAttribute('d', target === null
+      ? ''
+      : `M ${x1 - LINK_ARROW * dir} ${y1 - LINK_ARROW} L ${x1} ${y1} L ${x1 - LINK_ARROW * dir} ${y1 + LINK_ARROW}`);
 
     return svg;
   }

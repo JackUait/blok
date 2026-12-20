@@ -205,7 +205,10 @@ describe('database timeline styles', () => {
     expect(ruleBody('[data-blok-database-timeline]:is([data-dragging="row"], [data-dragging="link"]) [data-blok-database-timeline-bar][data-dragging]')).toContain('opacity: 1');
     expect(ruleBody('[data-blok-database-timeline-bar][data-link-target]')).toContain('var(--blok-fill-hover-overlay)');
     expect(ruleBody('[data-blok-database-timeline-bar][data-link-target]')).not.toContain('box-shadow');
-    expect(ruleBody('[data-blok-database-timeline-link-preview] path')).toContain('stroke: var(--blok-orange-icon-accent)');
+    // Notion hides the link circles while a dependency is drawn.
+    expect(ruleBody('[data-blok-database-timeline]:is([data-dragging="move"], [data-dragging="start"], [data-dragging="end"], [data-dragging="link"]) [data-blok-database-timeline-link-handle]')).toContain('opacity: 0');
+    // Notion's curve reads rgb(216,163,47).
+    expect(ruleBody('[data-blok-database-timeline-link-preview] path')).toContain('stroke: var(--blok-yellow-line-accent)');
   });
 
   // The link dot sits past the end handle, so the two never overlap.
@@ -347,11 +350,10 @@ describe('database timeline styles', () => {
     const shown = ruleBody('[data-blok-database-timeline-bar]:hover [data-blok-database-timeline-link-handle]');
 
     expect(shown).toContain('transition: none');
-    expect(ruleBody('[data-blok-database-timeline][data-dragging="link"] [data-blok-database-timeline-link-handle]')).toBe(shown);
     expect(handle).toContain('transition: opacity 0.2s ease-out');
     expect(handle).toContain('cursor: pointer');
     expect(handle).not.toContain('crosshair');
-    const dragging = css.indexOf('[data-blok-database-timeline]:is([data-dragging="move"], [data-dragging="start"], [data-dragging="end"]) [data-blok-database-timeline-link-handle] {');
+    const dragging = css.indexOf('[data-blok-database-timeline]:is([data-dragging="move"], [data-dragging="start"], [data-dragging="end"], [data-dragging="link"]) [data-blok-database-timeline-link-handle] {');
 
     expect(dragging).toBeGreaterThan(-1);
     expect(css.slice(dragging, css.indexOf('}', dragging))).toContain('transition: none');
@@ -810,7 +812,7 @@ describe('Hours zoom 15-minute lines and day period (Round 35)', () => {
     });
 
     it('hides the link handle while a bar moves', () => {
-      const at = css.indexOf('[data-blok-database-timeline]:is([data-dragging="move"], [data-dragging="start"], [data-dragging="end"]) [data-blok-database-timeline-link-handle] {');
+      const at = css.indexOf('[data-blok-database-timeline]:is([data-dragging="move"], [data-dragging="start"], [data-dragging="end"], [data-dragging="link"]) [data-blok-database-timeline-link-handle] {');
 
       expect(at).toBeGreaterThan(-1);
       expect(css.slice(at, css.indexOf('}', at))).toContain('opacity: 0');

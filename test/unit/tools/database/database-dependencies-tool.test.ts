@@ -119,8 +119,11 @@ describe('DatabaseTool — dependencies', () => {
     handle?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: 10, clientY: 10 }));
     document.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: 60, clientY: 40 }));
     doc.transact.mockClear();
-    // Notion draws a live curve from the source bar's end to the pointer.
-    expect(document.querySelector('[data-blok-database-timeline-link-preview] path')?.getAttribute('d')).toMatch(/^M .* C .* 60 40$/);
+    // Notion's live curve snaps to the start of the bar under the pointer and ends in an arrowhead (dnd lab).
+    expect(document.querySelector('[data-blok-database-timeline-link-preview] path')?.getAttribute('d')).toMatch(/^M .* C .* 0 0$/);
+    expect(document.querySelector('[data-blok-database-timeline-link-preview] [data-arrow]')?.getAttribute('d')).toMatch(/^M .* L 0 0 L .*$/);
+    // Notion marks the target's days in the header.
+    expect(el.querySelector('[data-blok-database-timeline-range]')).not.toBeNull();
     document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: 60, clientY: 40 }));
 
     expect(doc.row('c').properties.blockedBy).toEqual([{ id: 'b' }]);

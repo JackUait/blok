@@ -20253,8 +20253,7 @@ button[data-blok-database-feed-reaction]:hover,
   transition: opacity 0.2s ease-out;
 }
 
-[data-blok-database-timeline-bar]:hover [data-blok-database-timeline-link-handle],
-[data-blok-database-timeline][data-dragging="link"] [data-blok-database-timeline-link-handle] {
+[data-blok-database-timeline-bar]:hover [data-blok-database-timeline-link-handle] {
   opacity: 1;
   /* notion-motion.md Round 72 §2: Notion's dot is at full opacity in the first frame. */
   transition: none;
@@ -20272,7 +20271,8 @@ button[data-blok-database-feed-reaction]:hover,
 }
 
 /* A resize shows its readout there; a moving bar hides it (notion-motion.md Round 46 B). */
-[data-blok-database-timeline]:is([data-dragging="move"], [data-dragging="start"], [data-dragging="end"]) [data-blok-database-timeline-link-handle] {
+/* Notion also hides the link circles while a dependency is drawn. */
+[data-blok-database-timeline]:is([data-dragging="move"], [data-dragging="start"], [data-dragging="end"], [data-dragging="link"]) [data-blok-database-timeline-link-handle] {
   opacity: 0;
   transition: none;
 }
@@ -20351,7 +20351,7 @@ button[data-blok-database-feed-reaction]:hover,
 
 [data-blok-database-timeline-link-preview] path {
   fill: none;
-  stroke: var(--blok-orange-icon-accent);
+  stroke: var(--blok-yellow-line-accent);
   stroke-width: 1.5;
 }
 

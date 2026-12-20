@@ -304,7 +304,9 @@ test.describe('a wide board', () => {
 
     await scrollToEnd(page, BOARD);
 
-    const end = await page.locator(BOARD).evaluate((el) => el.lastElementChild?.getBoundingClientRect().right ?? 0);
+    // The last column stops at the text's end. "+ New group" sits past it, in the gutter, as Notion's does
+    // (dnd lab db-fullpage-board-card-within-column).
+    const end = await page.locator(BOARD).evaluate((el) => [...el.querySelectorAll(':scope > [data-blok-database-column]')].at(-1)?.getBoundingClientRect().right ?? 0);
 
     expect(end).toBeCloseTo(text.right, 0);
   });

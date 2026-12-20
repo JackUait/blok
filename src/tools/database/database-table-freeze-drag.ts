@@ -60,10 +60,15 @@ export class DatabaseTableFreezeDrag {
 
   private readonly handleHover = (event: PointerEvent): void => {
     if (this.drag !== null || this.options.state.busy) return;
+    if (this.options.frozen() === 0) {
+      this.removeHandle();
+
+      return;
+    }
     const edge = this.options.grid.querySelector('[data-blok-database-table-header] [data-blok-database-table-column-header][data-frozen-edge]');
     const header = this.options.grid.querySelector('[data-blok-database-table-header]')?.getBoundingClientRect();
 
-    if (this.options.frozen() === 0 || edge === null || header === undefined) {
+    if (edge === null || header === undefined) {
       this.removeHandle();
 
       return;

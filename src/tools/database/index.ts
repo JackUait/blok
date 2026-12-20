@@ -2602,9 +2602,11 @@ export class DatabaseTool implements BlockTool {
     this.boardContainer = boardContainer;
     wrapper.appendChild(boardContainer);
     this.fileDrop?.destroy();
+    const canUpload = !this.readOnly && this.cellContext().uploadFile !== undefined;
+
     this.fileDrop = this.readOnly ? null : new DatabaseFileDrop({
       container: boardContainer,
-      filesCell: (propertyId) => this.model.getProperty(propertyId)?.type === 'files' && this.cellContext().uploadFile !== undefined,
+      filesCell: (propertyId) => canUpload && this.model.getProperty(propertyId)?.type === 'files',
       onRow: (files, place) => this.dropFilesAsRows(files, place),
       onCell: (rowId, propertyId, files) => this.dropFilesOnCell(rowId, propertyId, files),
     });

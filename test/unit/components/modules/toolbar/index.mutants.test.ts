@@ -1306,6 +1306,42 @@ describe('Toolbar.resetExplicitlyClosed', () => {
 });
 
 describe('Toolbar BlockHovered handler', () => {
+  describe('a hover from a resting column resizer', () => {
+    const setUp = (): { h: Harness; blockA: ReturnType<typeof makeBlock>; controls: HTMLElement[] } => {
+      const h = createToolbar();
+      const blockA = makeBlock({ id: 'a' });
+      const { actions, plusButton, settingsToggler } = h.toolbar.nodes;
+
+      if (actions === undefined || plusButton === undefined || settingsToggler === undefined) {
+        throw new Error('toolbar nodes missing');
+      }
+      actions.append(plusButton, settingsToggler);
+      enableBindings(h);
+      vi.spyOn(h.toolbar, 'moveAndOpen').mockImplementation(() => undefined);
+
+      return { h, blockA, controls: [actions, plusButton, settingsToggler] };
+    };
+
+    it('lets the pointer through the + and drag handle, and a plain hover takes that back', () => {
+      const { h, blockA, controls } = setUp();
+
+      hover(h, { block: blockA, displayOnly: true });
+      expect(controls.map((el) => el.style.pointerEvents)).toStrictEqual(['none', 'none', 'none']);
+
+      hover(h, { block: blockA });
+      expect(controls.map((el) => el.style.pointerEvents)).toStrictEqual(['auto', '', '']);
+    });
+
+    it('keeps them display-only when another path shows the actions again', () => {
+      const { h, blockA, controls } = setUp();
+
+      hover(h, { block: blockA, displayOnly: true });
+      (h.toolbar as unknown as { open: () => void }).open();
+
+      expect(controls.map((el) => el.style.pointerEvents)).toStrictEqual(['none', 'none', 'none']);
+    });
+  });
+
   it('opens the toolbar beside the hovered block', () => {
     const h = createToolbar();
     const blockA = makeBlock({ id: 'a' });

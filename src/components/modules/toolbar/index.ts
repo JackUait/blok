@@ -428,6 +428,10 @@ export class Toolbar extends Module<ToolbarNodes> {
           for (const descendant of Array.from(this.nodes.actions.querySelectorAll<HTMLElement>('*'))) {
             descendant.style.pointerEvents = '';
           }
+          // A re-show while a resting resizer holds them keeps them display-only.
+          if (this.controlsDisplayOnly) {
+            this.writeControlsDisplayOnly(true);
+          }
         }
       },
     };
@@ -2121,7 +2125,14 @@ export class Toolbar extends Module<ToolbarNodes> {
     }
 
     this.controlsDisplayOnly = on;
+    this.writeControlsDisplayOnly(on);
+  }
 
+  /**
+   * Write the display-only switch onto the actions, the + and the ⋮⋮.
+   * @param on - true to let the pointer through them
+   */
+  private writeControlsDisplayOnly(on: boolean): void {
     if (this.nodes.actions !== undefined) {
       this.nodes.actions.style.pointerEvents = on ? 'none' : 'auto';
     }

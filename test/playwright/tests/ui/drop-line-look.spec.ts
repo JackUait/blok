@@ -314,6 +314,47 @@ test.describe('drop line look', () => {
     await page.mouse.up();
   });
 
+  test('under a list row followed by a paragraph, the child slot line sits 6px above the root line, with no hint, as Notion\'s', async ({ page }) => {
+    await createBlok(page, {
+      blocks: [
+        { id: 'src', type: 'paragraph', data: { text: 'Dragged' } },
+        { id: 'sp', type: 'paragraph', data: { text: 'Spacer paragraph' } },
+        { id: 'la', type: 'list', data: { text: 'Bullet alpha', style: 'unordered' } },
+        { id: 'lb', type: 'paragraph', data: { text: 'Paragraph beta' } },
+        { id: 'end', type: 'paragraph', data: { text: 'End' } },
+      ],
+    });
+    const holder = await page.locator('[data-blok-id="la"]').boundingBox();
+
+    if (!holder) {
+      throw new Error('missing holder box');
+    }
+
+    await startDrag(page);
+    // Right of the text: the drop nests under the bullet.
+    await page.mouse.move(holder.x + holder.width - 60, holder.y + holder.height * 0.85, { steps: 15 });
+    await expect(page.locator('[data-blok-id="la"]')).toHaveAttribute('data-drop-indicator', 'bottom');
+    await expect(page.locator('[data-blok-id="la"]')).toHaveAttribute('data-blok-drop-parent', '');
+
+    const line = await pseudoBox(page, '[data-blok-id="la"]', '::before');
+    const halo = await pseudoBox(page, '[data-blok-id="la"]', '::after');
+
+    // Notion: child line at 414, root line at 420, 6px apart, so it stacks no hint line.
+    expect(line.top).toBeCloseTo(holder.y + holder.height - 6, 1);
+    await expect(page.locator('[data-drop-indicator-lead]')).toHaveCount(0);
+    expect(halo.bottom).toBeCloseTo(line.top, 1);
+
+    // Left of the row the drop is a root one, on the holder's bottom.
+    await page.mouse.move(holder.x - 10, holder.y + holder.height * 0.85, { steps: 10 });
+    await expect(page.locator('[data-blok-id="la"]')).not.toHaveAttribute('data-blok-drop-parent', '');
+
+    const root = await pseudoBox(page, '[data-blok-id="la"]', '::before');
+
+    expect(root.top).toBeCloseTo(holder.y + holder.height, 1);
+
+    await page.mouse.up();
+  });
+
   test('a toggle nested in a toggle shows its halo from 4px under its holder top, as Notion\'s 30px title row', async ({ page }) => {
     await createBlok(page, {
       blocks: [

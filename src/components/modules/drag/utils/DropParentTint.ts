@@ -24,7 +24,7 @@ export class DropParentTint {
    * @param extendBottom - how far below the holder the box ends (a list item's flat children)
    * @param box - the halo's own insets from the holder's top and bottom, where they are not the plate's
    */
-  public show(holder: HTMLElement | null, level = 0, startIndent = 0, extendBottom = 0, box?: { top: number; bottom: number }): void {
+  public show(holder: HTMLElement | null, level = 0, startIndent = 0, extendBottom = 0, box?: { top?: number; bottom?: number }): void {
     if (holder === this.current) {
       return;
     }
@@ -56,12 +56,12 @@ export class DropParentTint {
     holder.style.setProperty('--drop-parent-left', `${contentRect.left - holderRect.left + (isRtl ? endInset : startIndent)}px`);
     holder.style.setProperty('--drop-parent-right', `${holderRect.right - contentRect.right + (isRtl ? startIndent : endInset)}px`);
     holder.style.setProperty('--drop-parent-extend', `${extendBottom}px`);
-    if (box === undefined) {
-      holder.style.removeProperty('--drop-parent-top');
-      holder.style.removeProperty('--drop-parent-bottom');
-    } else {
-      holder.style.setProperty('--drop-parent-top', `${box.top}px`);
-      holder.style.setProperty('--drop-parent-bottom', `${box.bottom}px`);
+    for (const [name, inset] of [['--drop-parent-top', box?.top], ['--drop-parent-bottom', box?.bottom]] as const) {
+      if (inset === undefined) {
+        holder.style.removeProperty(name);
+      } else {
+        holder.style.setProperty(name, `${inset}px`);
+      }
     }
     holder.setAttribute(DATA_ATTR.dropParent, '');
   }

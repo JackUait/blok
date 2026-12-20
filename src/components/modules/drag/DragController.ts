@@ -61,6 +61,9 @@ const TOUCH_GHOST_OPACITY = 0.25;
 /** Notion's parent halo sits 2px inside its block's box. */
 const HALO_INSET = 2;
 
+/** Notion's line under a list row's last line of text sits 6px above its block's bottom edge. */
+const CHILD_SLOT_RISE = 6;
+
 /** Notion's title row of a toggle in a toggle is 30px; Blok's holder starts 4px above it. */
 const NESTED_TOGGLE_TOP = 4;
 
@@ -794,7 +797,7 @@ export class DragController extends Module {
     // block — a header/paragraph/etc. nests into a list just like a list item,
     // so the preview must show the same indented slot the block will land at.
     this.applyContentIndicatorOffsets(dropTarget.block, dropTarget.edge, dropTarget.depth);
-    this.applyLineShift(dropTarget.block, dropTarget.edge, dropTarget.parentId === dropTarget.block.id);
+    this.applyLineShift(dropTarget.block, dropTarget.edge, dropTarget.parentId === dropTarget.block.id, dropTarget.depth);
 
     const slotLevel = this.slotLevel(dropTarget.block, dropTarget.depth, dropTarget.parentId, dropsInto);
 
@@ -813,7 +816,10 @@ export class DragController extends Module {
     // Keep a side bar clear of the container's border and icon.
     this.fitSideBarToRoom(dropTarget.block, dropTarget.edge);
 
-    if (verticalEdge !== null && !dropsInto) {
+    // Notion stacks only lines within 2px of the drop line; a raised child slot has none.
+    const slotRise = this.childSlotRise(dropTarget.block, dropTarget.edge, dropTarget.depth);
+
+    if (verticalEdge !== null && !dropsInto && slotRise === 0) {
       this.applyHintLines(dropTarget.block, verticalEdge, dropTarget.depth, sourceBlock, slotLevel);
     }
 
@@ -833,7 +839,7 @@ export class DragController extends Module {
         tinted === null ? 0 : this.levelOf(tinted),
         rowIndent,
         listParent === null ? 0 : this.flatSubtreeExtent(listParent),
-        tinted === null ? undefined : this.haloBox(tinted)
+        tinted === null ? undefined : this.haloBox(tinted) ?? this.raisedSlotHalo(tinted, dropTarget.block, slotRise)
       );
 
       if (tinted !== null && tinted.holder === dropTarget.block.holder) {
@@ -916,6 +922,11 @@ export class DragController extends Module {
     const top = parent?.name === 'toggle' ? NESTED_TOGGLE_TOP + HALO_INSET : HALO_INSET;
 
     return { top, bottom: block.holder.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom + HALO_INSET };
+  }
+
+  /** Over a raised child slot, Notion's halo ends where the line starts. */
+  private raisedSlotHalo(tinted: Block, target: Block, rise: number): { bottom: number } | undefined {
+    return rise > 0 && tinted === target ? { bottom: rise } : undefined;
   }
 
   /** Non-layout ancestors of a block: how many steps its box is nested in. */
@@ -1484,7 +1495,7 @@ export class DragController extends Module {
    * pulls (main.css "Block selection"). A childless quote's own slot is under
    * its text, inside the padding.
    */
-  private applyLineShift(block: Block, edge: 'top' | 'bottom' | 'left' | 'right', intoSelf: boolean): void {
+  private applyLineShift(block: Block, edge: 'top' | 'bottom' | 'left' | 'right', intoSelf: boolean, depth: number): void {
     if (edge !== 'top' && edge !== 'bottom') {
       return;
     }
@@ -1495,7 +1506,7 @@ export class DragController extends Module {
     const boxShift = edge === 'bottom' ? -pull('--_blok-plate-pull-bottom') : pull('--_blok-plate-pull-top');
     const shift = underText
       ? content.getBoundingClientRect().bottom - block.holder.getBoundingClientRect().bottom
-      : boxShift;
+      : boxShift - this.childSlotRise(block, edge, depth);
 
     if (shift === 0) {
       block.holder.style.removeProperty('--drop-line-shift');
@@ -1503,6 +1514,21 @@ export class DragController extends Module {
       return;
     }
     block.holder.style.setProperty('--drop-line-shift', `${shift}px`);
+  }
+
+  /**
+   * Notion's child slot under a list row with no list row below sits on the
+   * row, 6px above the root line on the block's bottom edge.
+   */
+  private childSlotRise(block: Block, edge: 'top' | 'bottom' | 'left' | 'right', depth: number): number {
+    if (edge !== 'bottom' || block.name !== 'list' || depth <= (getListItemDepth(block) ?? 0)) {
+      return 0;
+    }
+
+    // block-neighbors.ts: the row below closes up to this one.
+    const below = block.holder.getAttribute('data-blok-precedes');
+
+    return below === 'list' || below === 'list-tail' ? 0 : CHILD_SLOT_RISE;
   }
 
   private clearContentIndicatorOffsets(block: Block): void {

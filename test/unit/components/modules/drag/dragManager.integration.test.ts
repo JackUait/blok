@@ -713,6 +713,7 @@ describe("DragManager - Component Integration", () => {
       const listTarget = blocks[3];
       (listTarget as unknown as { name: string }).name = "list";
       listTarget.holder.setAttribute("data-list-depth", "1");
+      listTarget.holder.setAttribute("data-blok-precedes", "list");
       const listContent = listTarget.holder.querySelector(
         "[data-blok-element-content]",
       ) as HTMLElement;
@@ -769,9 +770,9 @@ describe("DragManager - Component Integration", () => {
 
     it("tucks the indicator (nested preview) when a non-list block is dropped after a deeper list item", () => {
       // Any block nests inside a list now. Dropping a non-list block after a
-      // depth-1 list item (no following list item) predicts depth 1, so the
-      // indicator tucks under the item's text (lead-in present) to preview the
-      // nested slot the block will actually land at.
+      // depth-1 list item predicts a deeper depth, so the indicator tucks under
+      // the item's text to preview the nested slot the block will land at. A
+      // list row follows, so the shallower lines share its y and show as hints.
       const { dragManager, blocks, wrapper } = createDragManager();
 
       document.body.appendChild(wrapper);
@@ -783,6 +784,7 @@ describe("DragManager - Component Integration", () => {
       // a non-list block; without it the drop would bail to root.
       (listTarget as unknown as { name: string }).name = "list";
       listTarget.holder.setAttribute("data-list-depth", "1");
+      listTarget.holder.setAttribute("data-blok-precedes", "list");
       const listContent = listTarget.holder.querySelector(
         "[data-blok-element-content]",
       ) as HTMLElement;
@@ -1011,6 +1013,8 @@ describe("DragManager - Component Integration", () => {
       document.body.appendChild(wrapper);
       all.forEach((block) => wrapper.appendChild(block.holder));
       (child.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 100, 100, 50));
+      // A list row below: the shallower lines share the drop line's y, so they show as hints.
+      child.holder.setAttribute("data-blok-precedes", "list");
 
       const dragHandle = document.createElement("div");
 

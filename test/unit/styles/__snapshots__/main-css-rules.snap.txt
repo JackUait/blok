@@ -24457,8 +24457,9 @@ button[data-blok-database-table-group-count]:hover {
   opacity: 1;
 }
 
-[data-blok-database-color-rules] [data-blok-database-panel-list-item][data-dragging] > [data-blok-database-panel-handle] {
+[data-blok-database-color-rules] [data-blok-database-panel-list-item][data-dragging][data-blok-list-reorder-moved] > [data-blok-database-panel-handle] {
   opacity: 0;
+  transition: opacity 200ms;
 }
 
 [data-blok-database-panel][data-resting] [data-blok-database-color-rules] [data-blok-database-panel-list-item]:hover > [data-blok-database-panel-handle] {

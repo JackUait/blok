@@ -236,9 +236,11 @@ describe('gallery card drag (research/verify/db1.json)', () => {
 });
 
 describe('conditional color rule drag (research/verify/db2.json)', () => {
-  // Notion hides the held card's ⋮⋮ from the drag start.
-  it('hides the held card handle', () => {
-    expect(ruleBody(database, '[data-blok-database-color-rules] [data-blok-database-panel-list-item][data-dragging] > [data-blok-database-panel-handle]')).toContain('opacity: 0');
+  // db-conditional-color-rule-reorder: Notion keeps the lifted card's ⋮⋮ at pickup (f1) and hides it once the card
+  // has left its slot (mid), fading over 0.2s.
+  it('keeps the held card handle until the card leaves its slot', () => {
+    expect(ruleBody(database, '[data-blok-database-color-rules] [data-blok-database-panel-list-item][data-dragging] > [data-blok-database-panel-handle]')).toBe('');
+    expect(ruleBody(database, '[data-blok-database-color-rules] [data-blok-database-panel-list-item][data-dragging][data-blok-list-reorder-moved] > [data-blok-database-panel-handle]')).toContain('opacity: 0');
   });
 
   // Notion shows no ⋮⋮ under the pointer after the drop, until it moves.

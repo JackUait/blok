@@ -50,6 +50,21 @@ describe('startListReorder', () => {
     up();
   });
 
+  it('marks the source once it has left its own slot, and clears the mark on release', () => {
+    const rows = makeRows();
+
+    press(rows[0], rows, 114);
+    move(125);
+    expect(rows[0].hasAttribute('data-blok-list-reorder-moved')).toBe(false);
+    move(160);
+    expect(rows[0].hasAttribute('data-blok-list-reorder-moved')).toBe(true);
+    move(120);
+    expect(rows[0].hasAttribute('data-blok-list-reorder-moved')).toBe(false);
+    move(160);
+    up();
+    expect(rows[0].hasAttribute('data-blok-list-reorder-moved')).toBe(false);
+  });
+
   it('marks every row so they slide, and clears the marks on release', () => {
     const rows = makeRows();
 

@@ -13,6 +13,9 @@ export const LIST_REORDER_THRESHOLD = 6;
 /** On every row while a drag runs; the source also gets `data-dragging`. */
 export const LIST_REORDER_ROW_ATTR = 'data-blok-list-reorder-row';
 
+/** On the source while it sits in another row's slot. */
+export const LIST_REORDER_MOVED_ATTR = 'data-blok-list-reorder-moved';
+
 export interface ListReorderOptions {
   /** Every row the drag may pass, in the order shown, the source among them. Headers may be rows too. */
   rows: HTMLElement[];
@@ -82,6 +85,7 @@ export const startListReorder = (event: PointerEvent, options: ListReorderOption
       row.style.transform = '';
     }
     source.removeAttribute('data-dragging');
+    source.removeAttribute(LIST_REORDER_MOVED_ATTR);
   };
   const move = (moveEvent: PointerEvent): void => {
     const delta = at(moveEvent) - start;
@@ -109,6 +113,7 @@ export const startListReorder = (event: PointerEvent, options: ListReorderOption
       state.slot += (passedOn ? 1 : 0) - (passedBack ? 1 : 0);
       row.style.transform = shift === 0 ? '' : `translate${axis}(${shift}px)`;
     }
+    source.toggleAttribute(LIST_REORDER_MOVED_ATTR, state.slot !== from);
   };
   const up = (): void => {
     const { dragging, slot } = state;

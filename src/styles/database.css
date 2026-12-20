@@ -14286,9 +14286,10 @@ button[data-blok-database-table-group-count]:hover {
   opacity: 1;
 }
 
-/* Notion hides the held card's ⋮⋮ from the drag start. */
-[data-blok-database-color-rules] [data-blok-database-panel-list-item][data-dragging] > [data-blok-database-panel-handle] {
+/* Notion keeps the held card's ⋮⋮ at pickup and fades it once the card leaves its slot (list-reorder.ts). */
+[data-blok-database-color-rules] [data-blok-database-panel-list-item][data-dragging][data-blok-list-reorder-moved] > [data-blok-database-panel-handle] {
   opacity: 0;
+  transition: opacity 200ms;
 }
 
 /* After a drop Notion shows no ⋮⋮ under the still pointer; database-panel.ts clears the mark on the next move. */

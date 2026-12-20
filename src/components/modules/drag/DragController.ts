@@ -831,13 +831,14 @@ export class DragController extends Module {
         : listParent ?? this.tintedParent(dropTarget.block, verticalEdge);
       // A list item's row starts at its own indent, not at its full-width holder's.
       const rowIndent = listParent === null ? 0 : (getListItemDepth(listParent) ?? 0) * INDENT_PER_LEVEL;
+      const subtree = listParent === null ? null : this.flatSubtree(listParent);
 
       this.parentTint.show(
         tinted?.holder ?? null,
         tinted === null ? 0 : this.levelOf(tinted),
         rowIndent,
-        listParent === null ? 0 : this.flatSubtreeExtent(listParent),
-        tinted === null ? undefined : this.haloBox(tinted) ?? this.raisedSlotHalo(tinted, dropTarget.block, slotRise)
+        subtree === null ? 0 : subtree.extent,
+        tinted === null ? undefined : this.haloBox(tinted) ?? subtree?.halo ?? this.raisedSlotHalo(tinted, dropTarget.block, slotRise)
       );
 
       if (tinted !== null && tinted.holder === dropTarget.block.holder) {
@@ -881,9 +882,10 @@ export class DragController extends Module {
 
   /**
    * How far below a list item's holder its flat children reach: Notion's halo
-   * on a parent row covers its whole subtree.
+   * on a parent row covers its whole subtree. The halo is the rows' box 2px in,
+   * as Notion's; null when the row has no flat children.
    */
-  private flatSubtreeExtent(parent: Block): number {
+  private flatSubtree(parent: Block): { extent: number; halo: { top: number; bottom: number } } | null {
     const { BlockManager } = this.Blok;
     const isUnder = (block: Block, seen: Set<string> = new Set()): boolean => {
       const up = block.parentId === null || seen.has(block.id) ? undefined : BlockManager.getBlockById(block.parentId);
@@ -894,8 +896,21 @@ export class DragController extends Module {
     const end = after.findIndex(block => !isUnder(block));
     const subtree = (end === -1 ? after : after.slice(0, end)).filter(block => !parent.holder.contains(block.holder));
     const last = subtree[subtree.length - 1];
+    const extent = last === undefined ? 0 : last.holder.getBoundingClientRect().bottom - parent.holder.getBoundingClientRect().bottom;
 
-    return last === undefined ? 0 : Math.max(0, last.holder.getBoundingClientRect().bottom - parent.holder.getBoundingClientRect().bottom);
+    if (last === undefined || extent <= 0) {
+      return null;
+    }
+
+    const pull = (block: Block, name: string): number => parseFloat(getComputedStyle(block.holder).getPropertyValue(name)) || 0;
+
+    return {
+      extent,
+      halo: {
+        top: pull(parent, '--_blok-plate-pull-top') + HALO_INSET,
+        bottom: pull(last, '--_blok-plate-pull-bottom') + HALO_INSET - extent,
+      },
+    };
   }
 
   /**
@@ -1501,7 +1516,10 @@ export class DragController extends Module {
     const pull = (name: string): number => parseFloat(style.getPropertyValue(name)) || 0;
     const content = block.holder.querySelector(`:scope > [${DATA_ATTR.elementContent}]`);
     const underText = edge === 'bottom' && intoSelf && block.name === 'quote' && content instanceof HTMLElement;
-    const boxShift = edge === 'bottom' ? -pull('--_blok-plate-pull-bottom') : pull('--_blok-plate-pull-top');
+    // Notion has a line above a block only for a container's first item. Any
+    // other top slot is the line under the block above: on the seam, not over it.
+    const underSeam = edge === 'top' && this.followsSibling(block) ? pull('--blok-dnd-drop-indicator-thickness') : 0;
+    const boxShift = edge === 'bottom' ? -pull('--_blok-plate-pull-bottom') : pull('--_blok-plate-pull-top') + underSeam;
     const shift = underText
       ? content.getBoundingClientRect().bottom - block.holder.getBoundingClientRect().bottom
       : boxShift - this.childSlotRise(block, edge, depth);
@@ -1512,6 +1530,15 @@ export class DragController extends Module {
       return;
     }
     block.holder.style.setProperty('--drop-line-shift', `${shift}px`);
+  }
+
+  /** Whether a block comes after a sibling in its container, not first in it. */
+  private followsSibling(block: Block): boolean {
+    const before = this.Blok.BlockManager.blocks.slice(0, this.Blok.BlockManager.getBlockIndex(block));
+    // The nearest block above that is either the parent or a sibling.
+    const near = before.reverse().find(previous => previous.id === block.parentId || previous.parentId === block.parentId);
+
+    return near !== undefined && near.id !== block.parentId;
   }
 
   /** How far a list row's child slot line sits above its root line (raisedChildSlot.ts). */

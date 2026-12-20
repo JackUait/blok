@@ -52,6 +52,19 @@ const FIXTURE: OutputData = {
   ],
 };
 
+/** A list row with a nested row, then a root row: Notion's list on the lab's core page. */
+const NESTED_LIST: OutputData = {
+  blocks: [
+    { id: 'src', type: 'paragraph', data: { text: 'Dragged' } },
+    { id: 'p2', type: 'paragraph', data: { text: 'Second' } },
+    { id: 'b1', type: 'list', data: { text: 'Bullet one', style: 'unordered' }, content: ['bc'] },
+    { id: 'bc', type: 'list', data: { text: 'Bullet child', style: 'unordered', depth: 1 }, parent: 'b1' },
+    { id: 'b2', type: 'list', data: { text: 'Bullet two', style: 'unordered' } },
+    { id: 'n1', type: 'list', data: { text: 'Number one', style: 'ordered' } },
+    { id: 'end', type: 'paragraph', data: { text: 'End' } },
+  ],
+};
+
 const createBlok = async (page: Page, data: OutputData = FIXTURE): Promise<void> => {
   await page.evaluate(async (initialData) => {
     if (window.blokInstance) {
@@ -310,6 +323,52 @@ test.describe('drop line look', () => {
 
     expect(line.top).toBeCloseTo(next.y + pull, 1);
     expect(line.top - halo.bottom).toBeCloseTo(1, 1);
+
+    await page.mouse.up();
+  });
+
+  test('the slot after a nested list row sits on the seam from the row below too, as Notion\'s line under the row above', async ({ page }) => {
+    await createBlok(page, NESTED_LIST);
+    const pullTop = await page.locator('[data-blok-id="b2"]').evaluate((el) => parseFloat(getComputedStyle(el).getPropertyValue('--_blok-plate-pull-top')));
+    const row = await page.locator('[data-blok-id="b2"]').boundingBox();
+    const content = await contentBox(page, 'b2');
+
+    if (!row) {
+      throw new Error('missing holder box');
+    }
+
+    await startDrag(page);
+    await page.mouse.move(content.x + 10, row.y + pullTop + 4, { steps: 15 });
+    await expect(page.locator('[data-blok-id="b2"]')).toHaveAttribute('data-drop-indicator', 'top');
+
+    const line = await pseudoBox(page, '[data-blok-id="b2"]', '::before');
+
+    expect(line.top).toBeCloseTo(row.y + pullTop, 1);
+
+    await page.mouse.up();
+  });
+
+  test('a list row\'s halo over its nested rows is their box 2px in, ending 2px above the line, as Notion\'s', async ({ page }) => {
+    await createBlok(page, NESTED_LIST);
+    const pullTop = await page.locator('[data-blok-id="b1"]').evaluate((el) => parseFloat(getComputedStyle(el).getPropertyValue('--_blok-plate-pull-top')));
+    const parent = await page.locator('[data-blok-id="b1"]').boundingBox();
+    const child = await page.locator('[data-blok-id="bc"]').boundingBox();
+    const text = await page.locator('[data-blok-id="bc"] [contenteditable="true"]').boundingBox();
+
+    if (!parent || !child || !text) {
+      throw new Error('missing box');
+    }
+
+    await startDrag(page);
+    // Under the nested row, at its own depth: the drop lands in Bullet one's subtree.
+    await page.mouse.move(text.x - 25, child.y + child.height - 9, { steps: 15 });
+    await expect(page.locator('[data-blok-id="b1"]')).toHaveAttribute('data-blok-drop-parent', '');
+
+    const halo = await pseudoBox(page, '[data-blok-id="b1"]', '::after');
+    const line = await pseudoBox(page, '[data-drop-indicator]', '::before');
+
+    expect(halo.top).toBeCloseTo(parent.y + pullTop + 2, 1);
+    expect(line.top - halo.bottom).toBeCloseTo(2, 1);
 
     await page.mouse.up();
   });

@@ -84,6 +84,7 @@ const OPEN_LABEL_MIN_WIDTH = 102;
 const OPEN_INSET = 4;
 /** notion-motion.md Round 46 §A: the frozen block sticks this far in from the scroller's edge (x 300, scroller at 270). The scroller's clip-path in database.css uses the same 30px. */
 const FROZEN_STICK_INSET = 30;
+const preventDefault = (event: Event): void => event.preventDefault();
 /** notion-motion.md Round 47 §B6: Notion's shadow comes on at 268, 29 after the stick (239). A fit to the measured numbers. */
 const FROZEN_SHADOW_AFTER_STICK = 29;
 /** notion-motion.md Round 65 §3: Notion's row element starts 8 left of its selection halo (531 vs 539). */
@@ -645,6 +646,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
     });
 
     if (this.editable) {
+      gridEl.addEventListener('pointerdown', this.handleGroupHeaderPress);
       this.resize = new DatabaseTableColumnResize({
         grid: gridEl,
         state: this.state,
@@ -830,6 +832,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
     this.resize?.destroy();
     this.columnDrag?.destroy();
     this.rowDrag?.destroy();
+    this.endHeaderLasso();
     this.handleRelease();
     this.removeSelectionBar();
   }
@@ -842,6 +845,69 @@ export class DatabaseTableView implements DatabaseViewRenderer {
     return this.state.editing || this.state.busy || this.pressing || this.bulkEditing
       || (this.menu !== null && this.menu === this.barMenu);
   }
+
+  /** A lasso started on a group header: where it began, its band once drawn, and the rows it picked last. */
+  private headerLasso: { x: number; y: number; band: HTMLElement | null; picked: string } | null = null;
+
+  /** r6-notion-b item 15: a group header does not drag; a press on it (its buttons aside) starts the row lasso. */
+  private readonly handleGroupHeaderPress = (event: PointerEvent): void => {
+    const target = event.target instanceof Element ? event.target : null;
+
+    if (target?.closest('[data-blok-database-table-group-header]') == null || target.closest('button, a, input, [role="button"]') !== null
+      || event.button !== 0 || event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) {
+      return;
+    }
+    this.endHeaderLasso();
+    this.headerLasso = { x: event.clientX, y: event.clientY, band: null, picked: '' };
+    window.getSelection()?.removeAllRanges();
+    document.addEventListener('selectstart', preventDefault);
+    document.addEventListener('pointermove', this.moveHeaderLasso);
+    document.addEventListener('pointerup', this.endHeaderLasso);
+    document.addEventListener('pointercancel', this.endHeaderLasso);
+  };
+
+  private readonly moveHeaderLasso = (event: PointerEvent): void => {
+    const lasso = this.headerLasso;
+
+    if (lasso === null) return;
+    if (lasso.band === null) {
+      lasso.band = document.createElement('div');
+      lasso.band.setAttribute('data-blok-database-table-lasso', '');
+      lasso.band.setAttribute('aria-hidden', 'true');
+      this.root?.appendChild(lasso.band);
+    }
+    const band = {
+      left: Math.min(lasso.x, event.clientX),
+      top: Math.min(lasso.y, event.clientY),
+      right: Math.max(lasso.x, event.clientX),
+      bottom: Math.max(lasso.y, event.clientY),
+    };
+
+    // Client coordinates (the band is fixed), never smaller than Notion's 2x2.
+    Object.assign(lasso.band.style, {
+      left: `${band.left}px`, top: `${band.top}px`, width: `${Math.max(2, band.right - band.left)}px`, height: `${Math.max(2, band.bottom - band.top)}px`,
+    });
+    const touched = [...this.root?.querySelectorAll<HTMLElement>('[data-blok-database-table-row]') ?? []].filter((rowEl) => {
+      const r = rowEl.getBoundingClientRect();
+
+      return r.right > band.left && r.left < band.right && r.bottom > band.top && r.top < band.bottom;
+    }).map((rowEl) => rowEl.getAttribute('data-row-id') ?? '');
+    const key = touched.join(' ');
+
+    if (key !== lasso.picked) {
+      lasso.picked = key;
+      this.grid?.selectRows(touched);
+    }
+  };
+
+  private readonly endHeaderLasso = (): void => {
+    this.headerLasso?.band?.remove();
+    this.headerLasso = null;
+    document.removeEventListener('selectstart', preventDefault);
+    document.removeEventListener('pointermove', this.moveHeaderLasso);
+    document.removeEventListener('pointerup', this.endHeaderLasso);
+    document.removeEventListener('pointercancel', this.endHeaderLasso);
+  };
 
   private readonly handlePress = (): void => {
     this.pressing = true;

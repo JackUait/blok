@@ -461,6 +461,17 @@ describe('form builder question card (research/21 §1k)', () => {
       .toContain('box-shadow: var(--blok-blue-line-strong) 0 0 0 1.25px');
   });
 
+  // r6-notion-b item 15 + highlight rule 3: the lasso from a table group header is the plate's colour, a 1px clear border, square.
+  it('draws the table group-header lasso as the shared lasso rectangle', () => {
+    const band = ruleBody('[data-blok-database-table-lasso]');
+
+    expect(band).toContain('position: fixed');
+    expect(band).toContain('border: 1px solid transparent');
+    expect(band).toContain('background-color: var(--blok-blue-fill-selection-overlay)');
+    expect(band).toContain('pointer-events: none');
+    expect(band).not.toContain('border-radius');
+  });
+
   // r6-notion-b item 18: the held option keeps its gray plate, and its grip takes the pressed fill (hover 0.051 to 0.102: alpha x2).
   it('keeps the dragged form option row on its gray plate, its grip pressed', () => {
     expect(ruleBody('[data-blok-database-form-option][data-blok-list-reorder-row][data-dragging]')).toContain('background-color: var(--blok-fill-row-hover-overlay)');

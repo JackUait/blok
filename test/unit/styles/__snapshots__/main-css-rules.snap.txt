@@ -25806,6 +25806,14 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   flex-direction: column;
 }
 
+[data-blok-database-table-lasso] {
+  position: fixed;
+  z-index: 2;
+  border: 1px solid transparent;
+  background-color: var(--blok-blue-fill-selection-overlay);
+  pointer-events: none;
+}
+
 [data-blok-database-calendar-lasso] {
   position: absolute;
   z-index: 2;

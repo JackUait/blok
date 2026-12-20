@@ -611,6 +611,18 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
     this.close();
   }
 
+  /**
+   * Close and leave the menu's blocks selected. Notion's press on the handle
+   * under its open menu, dragged away, closes the menu and keeps the block.
+   */
+  public closeKeepingSelection(): void {
+    if (this.opened && this.actedBlocks === null) {
+      this.actedBlocks = this.menuBlocks;
+    }
+
+    this.close();
+  }
+
   private readonly noteEscape = (event: KeyboardEvent): void => {
     if (event.key !== 'Escape') {
       return;

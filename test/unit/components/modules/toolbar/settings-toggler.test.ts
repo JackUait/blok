@@ -18,7 +18,7 @@ const exposeHandleClick = (handler: SettingsTogglerHandler): { handleClick: () =
 /**
  * Test helper type to mock BlockSettings open method
  */
-type MockBlockSettings = Partial<Pick<BlockSettings, 'open' | 'close'>> & {
+type MockBlockSettings = Partial<Pick<BlockSettings, 'open' | 'close' | 'closeKeepingSelection'>> & {
   opened: boolean;
 };
 
@@ -83,6 +83,7 @@ describe('SettingsTogglerHandler', () => {
       BlockSettings: {
         opened: false,
         close: vi.fn(),
+        closeKeepingSelection: vi.fn(),
         open: vi.fn(),
       } satisfies MockBlockSettings,
       BlockManager: {
@@ -386,13 +387,18 @@ describe('SettingsTogglerHandler', () => {
       expect(open).toHaveBeenCalledWith(mockBlock, expect.any(HTMLSpanElement));
     });
 
-    it('keeps the browser menu off the handle', () => {
+    it('keeps the browser menu and the editor\'s right-click menu off the handle', () => {
       const settingsToggler = makeToggler();
+      const editor = document.createElement('div');
+      const editorMenu = vi.fn();
       const event = new MouseEvent('contextmenu', { button: 2, bubbles: true, cancelable: true });
 
+      editor.appendChild(settingsToggler);
+      editor.addEventListener('contextmenu', editorMenu);
       settingsToggler.dispatchEvent(event);
 
       expect(event.defaultPrevented).toBe(true);
+      expect(editorMenu).not.toHaveBeenCalled();
     });
 
     it('opens nothing on a middle press and its release', () => {
@@ -526,7 +532,7 @@ describe('SettingsTogglerHandler', () => {
         settingsTogglerHandler.createMousedownHandler()(new MouseEvent('mousedown', { button: 0, clientX: 10, clientY: 10, cancelable: true }));
         document.dispatchEvent(new MouseEvent('mouseup', { button: 0, clientX: 10, clientY: 70 }));
 
-        expect(blockSettings.close).toHaveBeenCalledTimes(1);
+        expect(blockSettings.closeKeepingSelection).toHaveBeenCalledTimes(1);
         expect(blockSettings.open).not.toHaveBeenCalled();
       });
 
@@ -546,6 +552,7 @@ describe('SettingsTogglerHandler', () => {
         document.dispatchEvent(new MouseEvent('mouseup', { button: 0, clientX: 10, clientY: 70 }));
 
         expect(blockSettings.close).not.toHaveBeenCalled();
+        expect(blockSettings.closeKeepingSelection).not.toHaveBeenCalled();
         expect(blockSettings.open).not.toHaveBeenCalled();
       });
 

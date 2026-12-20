@@ -167,8 +167,12 @@ export class SettingsTogglerHandler {
       this.handleClick();
     });
 
-    // The right press opened the block menu; the browser's menu would cover it.
-    settingsToggler.addEventListener('contextmenu', (e: MouseEvent) => e.preventDefault());
+    // The right press already opened the block menu here: neither the browser's
+    // menu nor the editor's right-click menu (it would reopen at the cursor) may follow.
+    settingsToggler.addEventListener('contextmenu', (e: MouseEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+    });
 
     // eslint-disable-next-line no-param-reassign -- nodes is mutated by design
     nodes.settingsToggler = settingsToggler;
@@ -330,7 +334,7 @@ export class SettingsTogglerHandler {
           },
           onDrag: () => {
             if (menuOpenAtPress && this.isOwnMenuOpen()) {
-              this.getBlok().BlockSettings.close();
+              this.getBlok().BlockSettings.closeKeepingSelection();
             }
           },
         }

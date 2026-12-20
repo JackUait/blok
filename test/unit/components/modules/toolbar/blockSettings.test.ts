@@ -1317,6 +1317,16 @@ describe('BlockSettings', () => {
       expect(blokMock.BlockSelection.unselectBlock).toHaveBeenCalledWith(block);
     });
 
+    it('leaves the block selected when a drag away from its handle closes the menu, as Notion', async () => {
+      const { block } = await openWithTune(vi.fn());
+
+      blockSettings.closeKeepingSelection();
+
+      expect(blockSettings.opened).toBe(false);
+      expect(blokMock.BlockSelection.unselectBlock).not.toHaveBeenCalled();
+      expect(blokMock.BlockSelection.selectBlock).toHaveBeenCalledWith(block);
+    });
+
     it('lets go of another block left selected when the menu opens for this one', async () => {
       const other = createBlock();
 

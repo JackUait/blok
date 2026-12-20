@@ -19,6 +19,8 @@ export const PAGE_WRAPPER_CLASSES = SHARED_WRAPPER_CLASSES.join(' ');
  */
 export const PAGE_LINK_CLASSES = [
   ...SHARED_LINK_CLASSES,
+  // Two page rows close up: the next holder overlaps this row's bottom. Lifted, the row keeps its hover and click there.
+  'relative z-1',
   'rounded-(--blok-radius-in-tab,var(--blok-radius-control)) select-none',
   'transition-colors duration-120 ease-out motion-reduce:transition-none',
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-line-focus',

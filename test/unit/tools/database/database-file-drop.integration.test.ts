@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import type { API } from '../../../../types';
+import type { API, BlockAPI } from '../../../../types';
 import type { DatabaseData } from '../../../../src/tools/database/types';
 import { buildDatabase, destroyBuiltDatabases, makeDoc, rowSeed } from './structure-harness';
 
@@ -62,6 +62,28 @@ describe('a file dropped on a database view', () => {
 
   it('between rows: a new row named after the file, there, with the image as its first page block', () => {
     const doc = seed();
+    const inStep = { now: false, imageInStep: false, pasteInStep: false };
+
+    doc.transact.mockImplementation((fn: () => void) => {
+      inStep.now = true;
+      fn();
+      inStep.now = false;
+    });
+    const insertAt = doc.api.blocks.insertAt as ReturnType<typeof vi.fn>;
+    const insert = insertAt.getMockImplementation();
+
+    insertAt.mockImplementation((name: string, ...rest: unknown[]): BlockAPI | undefined => {
+      if (name === 'image') inStep.imageInStep = inStep.now;
+      const made = insert?.(name, ...rest) as BlockAPI | undefined;
+
+      if (name === 'image' && made !== undefined) {
+        vi.mocked(made.call).mockImplementation(() => {
+          inStep.pasteInStep = inStep.now;
+        });
+      }
+
+      return made;
+    });
     const { el } = buildDatabase(doc, 'db', data());
     const row = el.querySelector('[data-blok-database-table-row][data-row-id="r2"]');
     const cell = row?.querySelector('[role="gridcell"][data-property-id="title"]');
@@ -81,6 +103,29 @@ describe('a file dropped on a database view', () => {
 
     expect(doc.blocks.get(image)?.name).toBe('image');
     expect(doc.blocks.get(image)?.block.call).toHaveBeenCalledWith('onPaste', expect.objectContaining({ type: 'file', detail: { file: expect.any(File) } }));
+    // The row, its image block and the image's file pick are one undo step.
+    expect(inStep.imageInStep).toBe(true);
+    expect(inStep.pasteInStep).toBe(true);
+  });
+
+  it('in a view with its own row order, the new row lands on the line in that order', () => {
+    const doc = seed();
+    const own = data();
+
+    own.views[0] = { ...own.views[0], rowOrder: { r2: 'a0', r1: 'a1' } };
+    const { el } = buildDatabase(doc, 'db', own);
+    const shown = (): string[] => [...el.querySelectorAll('[data-blok-database-table-row]')].map((row) => row.getAttribute('data-row-id') ?? '');
+
+    expect(shown()).toEqual(['r2', 'r1']);
+    const row = el.querySelector('[data-blok-database-table-row][data-row-id="r1"]');
+    const cell = row?.querySelector('[role="gridcell"][data-property-id="title"]');
+
+    if (row === null || row === undefined || cell === null || cell === undefined) throw new Error('no row');
+    vi.spyOn(row, 'getBoundingClientRect').mockReturnValue(DOMRect.fromRect({ x: 0, y: 100, width: 600, height: 40 }));
+    drop(cell, 110, photo());
+    const added = doc.childrenOf('db').find((id) => id !== 'r1' && id !== 'r2') ?? '';
+
+    expect(shown()).toEqual(['r2', added, 'r1']);
   });
 
   it('on a Files cell: the file joins that cell, no row is made', async () => {

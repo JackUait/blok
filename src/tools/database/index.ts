@@ -9371,34 +9371,56 @@ export class DatabaseTool implements BlockTool {
 
     if (this.readOnly || this.destroyed || view === undefined) return;
     const titlePropId = this.titlePropertyId();
+    const ownOrder = this.structureDenied ? undefined : this.model.rowOrderOf(view);
+    // The line's neighbours, in the order the view shows: its own order when it keeps one.
+    const shown = ownOrder === undefined ? this.model.getOrderedRows() : this.model.getRowsInManualOrder(view);
+    const keyOf = (row: DatabaseRow | undefined): string | null => (row === undefined ? null : rowOrderKey(row, ownOrder));
+    const at = place.anchorRowId === null ? -1 : shown.findIndex((row) => row.id === place.anchorRowId);
+    const prev = at === -1 ? undefined : shown[place.side === 'after' ? at : at - 1];
+    const next = at === -1 ? shown[0] : shown[place.side === 'after' ? at + 1 : at];
     const ordered = this.model.getOrderedRows();
-    const at = place.anchorRowId === null ? -1 : ordered.findIndex((row) => row.id === place.anchorRowId);
-    const bounds = { before: at === -1 ? null : ordered[place.side === 'after' ? at : at - 1]?.position ?? null, after: at === -1 ? ordered[0]?.position ?? null : ordered[place.side === 'after' ? at + 1 : at]?.position ?? null };
+    const sharedAt = prev === undefined ? -1 : ordered.findIndex((row) => row.id === prev.id);
+    const shared = { before: sharedAt === -1 ? null : ordered[sharedAt].position, after: (sharedAt === -1 ? ordered[0] : ordered[sharedAt + 1])?.position ?? null };
+    const own = { before: keyOf(prev), after: keyOf(next) };
+    const rowOrder: Record<string, string> = { ...ownOrder };
     const tools = new Set(this.api.tools.getBlockTools().map((tool) => tool.name));
-    const made: Array<{ id: string; file: File; tool: string | undefined }> = [];
+    const made: Array<{ rowData: DatabaseRow; position: string; file: File }> = [];
 
+    files.forEach((file) => {
+      const groupBy = place.groupKey === null ? undefined : view.groupBy;
+      const properties = this.newRowProperties(titlePropId, groupBy, place.groupKey ?? NO_VALUE_GROUP_KEY, undefined, view);
+      const rowData = this.model.createRowData({ ...properties, [titlePropId]: file.name.replace(/\.[^.]+$/, '') || file.name });
+      const position = DatabaseModel.positionBetween(shared.before, shared.after);
+
+      shared.before = position;
+      if (ownOrder !== undefined) {
+        rowOrder[rowData.id] = DatabaseModel.positionBetween(own.before, own.after);
+        own.before = rowOrder[rowData.id];
+      }
+      made.push({ rowData, position, file });
+    });
+    // One undo step: the view's order, the rows, and each row's first block with its file pick.
     this.inOneStep(() => {
-      files.forEach((file) => {
-        const groupBy = place.groupKey === null ? undefined : view.groupBy;
-        const properties = this.newRowProperties(titlePropId, groupBy, place.groupKey ?? NO_VALUE_GROUP_KEY, undefined, view);
-        const rowData = this.model.createRowData({ ...properties, [titlePropId]: file.name.replace(/\.[^.]+$/, '') || file.name });
-        const position = DatabaseModel.positionBetween(bounds.before, bounds.after);
+      // The view write goes first: an insert opens a sync window that would read it as an echo.
+      if (ownOrder !== undefined) {
+        this.model.updateView(view.id, { rowOrder });
+        this.block.dispatchChange();
+      }
+      made.forEach(({ rowData, position, file }) => {
+        this.insertNewRow(rowData, position, null);
         const media = file.type.startsWith('image/') && tools.has('image') ? 'image' : undefined;
         const tool = media ?? (tools.has('file') ? 'file' : undefined);
 
-        bounds.before = position;
-        this.insertNewRow(rowData, position, null);
-        void this.sync.syncCreateRow({ id: rowData.id, properties: rowData.properties, position });
-        made.push({ id: rowData.id, file, tool });
+        // The upload belongs to the media tool: it gets the file as a paste, as a drop on the page would.
+        if (tool !== undefined) {
+          this.api.blocks.insertAt(tool, {}, { parentId: rowData.id, position: 'end' }).call('onPaste', new CustomEvent('file', { detail: { file } }));
+        }
       });
     });
-    // The upload belongs to the media tool: it gets the file as a paste, as a drop on the page would.
-    made.forEach(({ id, file, tool }) => {
-      if (tool === undefined) return;
-      this.api.blocks.insertAt(tool, {}, { parentId: id, position: 'end' }).call('onPaste', new CustomEvent('file', { detail: { file } }));
-    });
+    if (ownOrder !== undefined) void this.sync.syncUpdateView({ viewId: view.id, changes: { rowOrder: structuredClone(rowOrder) } });
+    made.forEach(({ rowData, position }) => void this.sync.syncCreateRow({ id: rowData.id, properties: rowData.properties, position }));
     this.rerenderView({ keepDrawer: true });
-    this.landPick(made.map(({ id }) => id), false);
+    this.landPick(made.map(({ rowData }) => rowData.id), false);
   }
 
   /** r6-notion-b item 21: dropped files join the cell's files, and its file popover opens. */

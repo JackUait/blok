@@ -477,7 +477,7 @@ describe('TableAddControls', () => {
       const addRowBtn = wrapper.querySelector(`[${ADD_ROW_ATTR}]`) as HTMLElement;
       const addColBtn = wrapper.querySelector(`[${ADD_COL_ATTR}]`) as HTMLElement;
 
-      // Notion splits the corner cell on its diagonal: one bar at a time.
+      // Notion shows one bar at a time near the corner; Blok picks the nearer edge.
       moveNear(wrapper, grid, 170, 95);
       expect(addRowBtn.style.opacity).toBe('1');
       expect(addColBtn.style.opacity).toBe('0');

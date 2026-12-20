@@ -1368,6 +1368,22 @@ describe('DropTargetDetector', () => {
         expect(det.determineDropTarget(next.holder, 300, 35, dragged)).toBeNull();
       });
 
+      it('shows nothing with the pointer on a dragged block\'s bottom edge (Notion counts the edge as on it)', () => {
+        const first = createToggleTestBlock({ id: 'first' });
+        const second = createToggleTestBlock({ id: 'second' });
+        const after = createToggleTestBlock({ id: 'after' });
+        const det = new DropTargetDetector(createToggleUIAdapter(), createToggleBlockManager([first, second, after]));
+
+        det.setSourceBlocks([first, second]);
+        vi.spyOn(first.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 600, 40));
+        vi.spyOn(second.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 40, 600, 40));
+        vi.spyOn(after.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 80, 600, 40));
+        document.body.append(first.holder, second.holder, after.holder);
+
+        expect(det.determineDropTarget(after.holder, 300, 80, first)).toBeNull();
+        expect(det.determineDropTarget(after.holder, 300, 81, first)).not.toBeNull();
+      });
+
       it('right after the dragged block, a quote\'s top part takes its first-child slot, never the slot that changes nothing', () => {
         const dragged = createToggleTestBlock({ id: 'dragged' });
         const quote = createToggleTestBlock({ id: 'q', name: 'quote' });

@@ -641,7 +641,8 @@ export class DropTargetDetector {
 
       const { top, bottom } = this.blockBoxY(block.holder, rect);
 
-      return clientY >= top && clientY < bottom;
+      // Notion counts the bottom edge as on the block.
+      return clientY >= top && clientY <= bottom;
     });
   }
 

@@ -1484,9 +1484,10 @@ export class DragController extends Module {
     const pull = (name: string): number => parseFloat(style.getPropertyValue(name)) || 0;
     const content = block.holder.querySelector(`:scope > [${DATA_ATTR.elementContent}]`);
     const underText = edge === 'bottom' && intoSelf && block.name === 'quote' && content instanceof HTMLElement;
+    const boxShift = edge === 'bottom' ? -pull('--_blok-plate-pull-bottom') : pull('--_blok-plate-pull-top');
     const shift = underText
       ? content.getBoundingClientRect().bottom - block.holder.getBoundingClientRect().bottom
-      : edge === 'bottom' ? -pull('--_blok-plate-pull-bottom') : pull('--_blok-plate-pull-top');
+      : boxShift;
 
     if (shift === 0) {
       block.holder.style.removeProperty('--drop-line-shift');

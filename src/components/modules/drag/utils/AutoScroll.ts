@@ -28,7 +28,7 @@ const NOTION_TICK_MS = 1000 / 60;
 /**
  * Notion's edge-scroll speed for a scroller of `size` px: a band of 10% of the
  * size (at least 20px), and a speed that rises with the square of the depth
- * into the band, from size/600 px per tick to at most size/25.
+ * into the band, from size/600 px per tick to at most size/26.
  * @param size - the scroller's height
  * @returns speed in px per ms for a distance from the edge
  */
@@ -43,9 +43,9 @@ export const notionEdgeScrollSpeed = (size: number) => (distance: number): numbe
   const slowest = size / 10 / 60;
   const perTick = slowest + (3 * size / 60 - slowest) * Math.min(depth * depth, 1);
 
-  // Live, Notion never passed size / 25 per tick (328-372px per 100ms 5px from
-  // a 1556px scroller's edge), short of its code's 3 * size / 60.
-  return Math.min(perTick, size / 25) / NOTION_TICK_MS;
+  // Live, Notion tops out near size / 26 per tick (328-372px per 100ms 5px
+  // from the edge, 365-376 at 20px), short of its code's 3 * size / 60.
+  return Math.min(perTick, size / 26) / NOTION_TICK_MS;
 };
 
 export class AutoScroll {

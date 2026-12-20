@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import type { Blok, OutputData } from '@/types';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
+import { openFixtureToggles } from '../helpers/toggle-open';
 
 /*
  * The drop line copies Notion's:
@@ -1038,5 +1039,116 @@ test.describe('drop into a block', () => {
     const saved = await page.evaluate(async () => window.blokInstance?.save());
 
     expect(saved?.blocks.find(block => block.id === 'src')?.parent).toBe('t1');
+  });
+});
+
+/*
+ * Notion r6 item 11: three open toggles and a last child. Each level's line
+ * holds x from its own start to its own end; the outermost toggle's level holds
+ * from 2px into its box, and only the gutter leaves it. Every line inside the
+ * outermost toggle is drawn with the deeper ones, on the last row's bottom.
+ */
+test.describe('drop under the last child of nested toggles', () => {
+  const toggle = (id: string, text: string, content: string[], parent?: string): OutputData['blocks'][number] => ({
+    id, type: 'toggle', data: { text, isOpen: true }, content, ...(parent === undefined ? {} : { parent }),
+  });
+
+  test.beforeAll(async () => {
+    await ensureBlokBundleBuilt();
+  });
+
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1200, height: 900 });
+    await gotoTestPage(page);
+    const data: OutputData = {
+      blocks: [
+        { id: 'src', type: 'paragraph', data: { text: 'Dragged' } },
+        toggle('t1', 'Level one', ['t2']),
+        toggle('t2', 'Level two', ['t3'], 't1'),
+        toggle('t3', 'Level three', ['d1', 'd2'], 't2'),
+        { id: 'd1', type: 'paragraph', data: { text: 'Deep child' }, parent: 't3' },
+        { id: 'd2', type: 'paragraph', data: { text: 'Deep last' }, parent: 't3' },
+        { id: 'end', type: 'paragraph', data: { text: 'After' } },
+      ],
+    };
+
+    await createBlok(page, data);
+    await openFixtureToggles(page, data);
+  });
+
+  const holderBox = async (page: Page, id: string): Promise<{ x: number; y: number; width: number; height: number }> => {
+    const box = await page.locator(`[data-blok-id="${id}"]`).boundingBox();
+
+    if (!box) {
+      throw new Error(`missing holder box for ${id}`);
+    }
+
+    return box;
+  };
+
+  const lineOn = async (page: Page, x: number, y: number): Promise<{ id: string | null; layers: number; top: number | null }> => {
+    await page.mouse.move(x, y, { steps: 3 });
+
+    return page.evaluate(() => {
+      const holder = document.querySelector('[data-drop-indicator="bottom"]');
+
+      if (!(holder instanceof HTMLElement)) {
+        return { id: null, layers: 0, top: null };
+      }
+      const lead = document.querySelector('[data-drop-indicator-lead]');
+      const layers = lead instanceof HTMLElement ? getComputedStyle(lead, '::after').backgroundImage.split('linear-gradient').length - 1 : 0;
+      const before = getComputedStyle(holder, '::before');
+      const shift = new DOMMatrix(before.transform).m42;
+
+      return { id: holder.getAttribute('data-blok-id'), layers, top: holder.getBoundingClientRect().bottom - parseFloat(before.height) + shift };
+    });
+  };
+
+  test('each level takes x from its line start, with the shallower lines stacked on the last row', async ({ page }) => {
+    await startDrag(page);
+
+    const last = await holderBox(page, 'd2');
+    const t1 = await contentBox(page, 't1');
+    const t3 = await contentBox(page, 't3');
+    const d2 = await contentBox(page, 'd2');
+    const y = last.y + last.height - 6;
+    const bottom = last.y + last.height;
+
+    await page.mouse.move(d2.x + 100, y, { steps: 10 });
+
+    expect(await lineOn(page, d2.x + 100, y)).toEqual({ id: 'd2', layers: 2, top: bottom });
+    // A level's line starts at its block box, 6px out of the content.
+    expect(await lineOn(page, d2.x - 5, y)).toEqual({ id: 'd2', layers: 2, top: bottom });
+    expect(await lineOn(page, d2.x - 8, y)).toEqual({ id: 't3', layers: 1, top: bottom });
+    expect(await lineOn(page, t3.x - 8, y)).toEqual({ id: 't2', layers: 0, top: bottom });
+    // On the outermost toggle's box, left of every child: still inside it.
+    expect((await lineOn(page, t1.x - 3, y)).id).toBe('t2');
+
+    // In the gutter: after the outermost toggle, never back to a deeper level.
+    const outer = await holderBox(page, 't1');
+
+    for (const x of [t1.x - 6, t1.x - 20]) {
+      expect(await lineOn(page, x, y)).toEqual({ id: 't1', layers: 0, top: outer.y + outer.height });
+    }
+
+    await page.mouse.up();
+  });
+
+  test('past each line\'s end a shallower level takes the pointer', async ({ page }) => {
+    await startDrag(page);
+
+    const last = await holderBox(page, 'd2');
+    const t1 = await contentBox(page, 't1');
+    const y = last.y + last.height - 6;
+    // The outermost box ends 6px past its content; each level in ends 6px sooner.
+    const end = t1.x + t1.width + 6;
+
+    await page.mouse.move(end - 40, y, { steps: 10 });
+
+    expect((await lineOn(page, end - 20, y)).id).toBe('d2');
+    expect((await lineOn(page, end - 15, y)).id).toBe('t3');
+    expect((await lineOn(page, end - 9, y)).id).toBe('t2');
+
+    await page.mouse.up();
   });
 });

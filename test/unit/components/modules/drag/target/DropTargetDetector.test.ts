@@ -2395,8 +2395,11 @@ describe('DropTargetDetector', () => {
       outer.holder.appendChild(last.holder);
       document.body.appendChild(outer.holder);
 
-      // elementFromPoint gives the toggle holder: the pointer is left of the child.
-      const out = det.determineDropTarget(outer.holder, 20, 95, outsider);
+      // elementFromPoint gives the toggle holder. Left of the child but on the
+      // toggle's box, Notion keeps the drop in the toggle; only the gutter leaves it.
+      expect(det.determineDropTarget(outer.holder, 20, 95, outsider)?.block).toBe(last);
+
+      const out = det.determineDropTarget(outer.holder, -5, 95, outsider);
 
       expect(out?.block).toBe(outer);
       expect(out?.after).toBe(true);
@@ -2475,10 +2478,13 @@ describe('DropTargetDetector', () => {
       outer.holder.appendChild(last.holder);
       document.body.appendChild(outer.holder);
 
-      const out = det.determineDropTarget(last.holder, 20, 95, outsider);
+      // Notion's toggle keeps the drop from 2px into its box; the gutter leaves it.
+      const out = det.determineDropTarget(last.holder, -5, 95, outsider);
 
       expect(out?.block).toBe(outer);
       expect(out?.after).toBe(true);
+
+      expect(det.determineDropTarget(last.holder, -3, 95, outsider)?.block).toBe(last);
 
       const stays = det.determineDropTarget(last.holder, 60, 95, outsider);
 
@@ -2486,6 +2492,85 @@ describe('DropTargetDetector', () => {
       expect(stays?.parentId).toBe('outer');
 
       document.body.removeChild(outer.holder);
+    });
+
+    /*
+     * Notion r6 item 11, in Blok's 6px block box: three open toggles, each 32px
+     * in, and a last child. Under that child each level's line holds x from its
+     * own start to its own end; the outermost toggle's level holds from 2px into
+     * its box, and only the gutter leaves it. Past the last line's end: the
+     * child's side bar.
+     */
+    describe('under the last child of nested toggles (Notion: one level per line by x)', () => {
+      const chain = (): { t1: Block; t2: Block; t3: Block; d: Block; outsider: Block; det: DropTargetDetector } => {
+        const t1 = createToggleTestBlock({ id: 't1', toggleOpen: true, contentIds: ['t2'], name: 'toggle' });
+        const t2 = createToggleTestBlock({ id: 't2', toggleOpen: true, parentId: 't1', contentIds: ['t3'], name: 'toggle' });
+        const t3 = createToggleTestBlock({ id: 't3', toggleOpen: true, parentId: 't2', contentIds: ['d'], name: 'toggle' });
+        const d = createToggleTestBlock({ id: 'd', parentId: 't3' });
+        const outsider = createToggleTestBlock({ id: 'outsider' });
+        const det = new DropTargetDetector({ contentRect: { left: 100, right: 800 } }, createToggleBlockManager([t1, t2, t3, d, outsider]));
+
+        det.setSourceBlocks([outsider]);
+        vi.spyOn(t1.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 0, 700, 200));
+        vi.spyOn(t2.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(132, 30, 668, 170));
+        vi.spyOn(t3.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(164, 60, 636, 140));
+        vi.spyOn(d.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(196, 150, 604, 40));
+        t1.holder.appendChild(t2.holder);
+        t2.holder.appendChild(t3.holder);
+        t3.holder.appendChild(d.holder);
+        document.body.appendChild(t1.holder);
+
+        return { t1, t2, t3, d, outsider, det };
+      };
+
+      afterEach(() => {
+        document.body.innerHTML = '';
+      });
+
+      it('takes each level from its line start, the outermost from 2px into its box', () => {
+        const { t1, t2, t3, d, outsider, det } = chain();
+        const at = (el: HTMLElement, x: number): DropTarget | null => det.determineDropTarget(el, x, 185, outsider);
+
+        expect(at(d.holder, 400)?.block).toBe(d);
+        expect(at(t3.holder, 191)?.block).toBe(d);
+        expect(at(t3.holder, 189)).toMatchObject({ block: t3, edge: 'bottom', after: true, parentId: 't2' });
+        expect(at(t3.holder, 159)?.block).toBe(t3);
+        expect(at(t2.holder, 157)).toMatchObject({ block: t2, after: true, parentId: 't1' });
+        expect(at(t2.holder, 127)?.block).toBe(t2);
+        // Left of the second line but still on the outermost toggle's box: inside it.
+        expect(at(t1.holder, 110)?.block).toBe(t2);
+        expect(at(t1.holder, 97)?.block).toBe(t2);
+      });
+
+      it('steps out of the outermost toggle in the gutter, never back to the deepest level', () => {
+        const { t1, d, outsider, det } = chain();
+
+        for (const x of [95, 90, 80, 72]) {
+          expect(det.determineDropTarget(d.holder, x, 185, outsider)).toMatchObject({ block: t1, edge: 'bottom', after: true, parentId: null });
+        }
+      });
+
+      it('drops after the outermost toggle from below the last row, at any x', () => {
+        const { t1, t3, d, outsider, det } = chain();
+
+        for (const x of [120, 400, 795]) {
+          expect(det.determineDropTarget(t3.holder, x, 194, outsider)).toMatchObject({ block: t1, after: true, parentId: null });
+        }
+        expect(det.determineDropTarget(d.holder, 400, 189, outsider)?.block).toBe(d);
+      });
+
+      it('takes a shallower level past each line\'s end, then the child\'s side bar', () => {
+        const { t2, t3, d, outsider, det } = chain();
+        const at = (x: number): DropTarget | null => det.determineDropTarget(d.holder, x, 185, outsider);
+
+        // The lines end 6px further in per level: 788, 794 and 800 (box end 806).
+        expect(at(788)?.block).toBe(d);
+        expect(at(789)?.block).toBe(t3);
+        expect(at(794)?.block).toBe(t3);
+        expect(at(795)?.block).toBe(t2);
+        expect(at(800)?.block).toBe(t2);
+        expect(at(801)).toMatchObject({ block: d, edge: 'right' });
+      });
     });
 
   });

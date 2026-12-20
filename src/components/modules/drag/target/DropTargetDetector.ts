@@ -8,6 +8,7 @@ import { getElementDirection, inlineStartOffset, logicalSide, type TextDirection
 import { DRAG_CONFIG } from '../utils/drag.constants';
 import { raisesChildSlot } from '../utils/raisedChildSlot';
 import { NEST_END_STEP } from '../utils/nestLevel';
+import { toggleChain } from '../utils/toggleChain';
 import { DEFAULT_BLOCK_INDENT_STEP, getBlockNestingDepth, getListItemDepth } from '../utils/depthUtils';
 import { deepestLegalStructuralDepth } from '../utils/structuralParent';
 import { blockHasContent } from '../utils/blockHasContent';
@@ -31,6 +32,8 @@ import { INDENT_PER_LEVEL } from '../../../../tools/list/constants';
 const QUOTE_FOOT = 3;
 /** Notion's child slot line sits 1px above the root line: the line above and it tie this much before the middle. */
 const NESTED_LINE_LEAD = 0.5;
+/** Notion keeps a drop inside the outermost toggle from 2px into its box: its halo's inset. */
+const HALO_INSET_X = 2;
 
 export interface DropTarget {
   block: Block;
@@ -584,7 +587,7 @@ export class DropTargetDetector {
     }
 
     // Under the last child, left of its start: Notion leaves the container.
-    const exit = this.containerExitTarget(targetBlock, blockHolder, clientX, clientY, isTopHalf);
+    const exit = this.containerExitTarget(targetBlock, blockHolder, clientX, clientY, isTopHalf, sourceBlock, elementUnderCursor);
 
     if (exit !== null) {
       return exit;
@@ -966,7 +969,7 @@ export class DropTargetDetector {
     }
 
     return this.determineHorizontalTarget(above, above.holder, clientX, clientY)
-      ?? this.containerExitTarget(above, above.holder, clientX, clientY, false)
+      ?? this.containerExitTarget(above, above.holder, clientX, clientY, false, sourceBlock, elementUnderCursor)
       ?? this.resolveToggleNesting({ block: above, edge: 'bottom', depth: this.calculateTargetDepth(above, 'bottom', sourceBlock, clientX, clientY), parentId: null }, elementUnderCursor);
   }
 
@@ -1038,11 +1041,14 @@ export class DropTargetDetector {
   /**
    * Notion's way out of a container: at the bottom of its last shown child,
    * a pointer left of that child's start drops after the container instead.
+   * Under the last child of open toggles, see toggleChainTarget.
    * @param targetBlock - the hovered block
    * @param blockHolder - its holder
    * @param clientX - Cursor X position
    * @param clientY - Cursor Y position
    * @param isTopHalf - whether the pointer is in the block's top half
+   * @param sourceBlock - the dragged block
+   * @param elementUnderCursor - the element under the pointer
    * @returns an "after the container" target, or null
    */
   private containerExitTarget(
@@ -1050,7 +1056,9 @@ export class DropTargetDetector {
     blockHolder: HTMLElement,
     clientX: number,
     clientY: number,
-    isTopHalf: boolean
+    isTopHalf: boolean,
+    sourceBlock: Block,
+    elementUnderCursor: Element
   ): DropTarget | null {
     const parent = targetBlock.parentId === null ? undefined : this.blockManager.getBlockById(targetBlock.parentId);
 
@@ -1059,12 +1067,14 @@ export class DropTargetDetector {
       return null;
     }
 
-    const shownChildren = this.blockManager.blocks.filter(
-      block => block.parentId === parent.id && block.holder.getBoundingClientRect().height > 0
-    );
-
-    if (shownChildren[shownChildren.length - 1] !== targetBlock) {
+    if (this.lastShownChild(parent) !== targetBlock) {
       return null;
+    }
+
+    const chain = this.toggleChainTarget(targetBlock, clientX, clientY, sourceBlock, elementUnderCursor);
+
+    if (chain !== undefined) {
+      return chain;
     }
 
     const content = blockHolder.querySelector('[data-blok-element-content]');
@@ -1075,6 +1085,116 @@ export class DropTargetDetector {
     }
 
     return { block: parent, edge: 'bottom', depth: 0, parentId: parent.parentId, after: true };
+  }
+
+  /** The last child of a container that shows inside its holder, if any. */
+  private lastShownChild(container: Block): Block | undefined {
+    return this.blockManager.blocks
+      .filter(block => block.parentId === container.id && container.holder.contains(block.holder) && block.holder.getBoundingClientRect().height > 0)
+      .pop();
+  }
+
+  /**
+   * Under the last child of open toggles, Notion (r6 items 11, 12) offers one
+   * level per line, picked by x:
+   * - each level holds x from its line's start to its line's end; a deeper
+   *   line starts 32px further in and ends 6px further in;
+   * - the outermost toggle's own level holds from 2px into its box, so only
+   *   the gutter leaves it (after the outermost toggle);
+   * - past the outermost level's end: the child's side bar.
+   * Columns keep the single step out.
+   * @returns a target, null for the child's own bottom slot, or undefined when not under such a chain
+   */
+  private toggleChainTarget(
+    hovered: Block,
+    clientX: number,
+    clientY: number,
+    sourceBlock: Block,
+    elementUnderCursor: Element
+  ): DropTarget | null | undefined {
+    const row = this.rowAt(hovered, clientY);
+    const chain = toggleChain(row, id => this.blockManager.getBlockById(id), block => this.lastShownChild(block));
+    const outermost = chain[chain.length - 1];
+
+    if (outermost === undefined || outermost.holder.closest('[data-blok-columns]') !== null) {
+      return undefined;
+    }
+
+    const isRtl = getElementDirection(row.holder) === 'rtl';
+    const box = (block: Block): { start: number; end: number } => {
+      const content = block.holder.querySelector('[data-blok-element-content]');
+      const rect = (content instanceof HTMLElement ? content : block.holder).getBoundingClientRect();
+
+      return isRtl
+        ? { start: -rect.right - DRAG_CONFIG.blockBoxOutset, end: -rect.left + DRAG_CONFIG.blockBoxOutset }
+        : { start: rect.left - DRAG_CONFIG.blockBoxOutset, end: rect.right + DRAG_CONFIG.blockBoxOutset };
+    };
+    const x = isRtl ? -clientX : clientX;
+    const outer = box(outermost);
+    // Level i: 0 stays after the row, i > 0 drops after chain[i - 1].
+    const levels = [row, ...chain];
+    const k = chain.length;
+
+    // Below the last row, in the space that closes the levels: after the outermost toggle, at any x.
+    if (clientY > this.lastRowBottom(row)) {
+      return this.chainLevelTarget(levels, k, clientX, clientY, sourceBlock, elementUnderCursor, hovered);
+    }
+    const reaches = (i: number): boolean => x >= box(levels[i]).start && x <= outer.end - (k - i) * NEST_END_STEP;
+    const deepest = levels.slice(0, k).findIndex((_, i) => reaches(i));
+    const at = (level: number): DropTarget | null => this.chainLevelTarget(levels, level, clientX, clientY, sourceBlock, elementUnderCursor, hovered);
+
+    if (deepest !== -1) {
+      return at(deepest);
+    }
+
+    if (x < outer.start + HALO_INSET_X) {
+      return at(k);
+    }
+
+    // Past the outermost level's end: the row's side bar, where a column may go.
+    const besideRow = x > outer.end - NEST_END_STEP && this.sideDropsAllowed(clientX) && blockHasContent(row, this.blockManager.blocks);
+
+    return besideRow
+      ? { block: row, edge: isRtl ? 'left' : 'right', depth: 0, parentId: this.findEnclosingColumnId(row) }
+      : at(k - 1);
+  }
+
+  /** The row under the pointer: down through open toggles to the last shown child level with it. */
+  private rowAt(block: Block, clientY: number): Block {
+    const last = isOpenToggleBlock(block) ? this.lastShownChild(block) : undefined;
+    const rect = last?.holder.getBoundingClientRect();
+
+    return last === undefined || rect === undefined || clientY < rect.top || clientY > rect.bottom ? block : this.rowAt(last, clientY);
+  }
+
+  /** The bottom of a block's deepest last shown row, through open toggles. */
+  private lastRowBottom(block: Block): number {
+    const last = isOpenToggleBlock(block) ? this.lastShownChild(block) : undefined;
+
+    return last === undefined ? block.holder.getBoundingClientRect().bottom : this.lastRowBottom(last);
+  }
+
+  private chainLevelTarget(
+    levels: Block[],
+    level: number,
+    clientX: number,
+    clientY: number,
+    sourceBlock: Block,
+    elementUnderCursor: Element,
+    hovered: Block
+  ): DropTarget | null {
+    const row = levels[0];
+
+    if (level > 0) {
+      const container = levels[level];
+
+      return { block: container, edge: 'bottom', depth: 0, parentId: container.parentId, after: true };
+    }
+
+    // The hovered row's own bottom slot is the caller's to build.
+    return row === hovered
+      ? null
+      : this.resolveToggleNesting({ block: row, edge: 'bottom', depth: this.calculateTargetDepth(row, 'bottom', sourceBlock, clientX, clientY), parentId: null }, elementUnderCursor);
   }
 
   /**

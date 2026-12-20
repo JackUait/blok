@@ -38,9 +38,10 @@ import { overlayMountFor } from '../../utils/top-layer';
 import {
   hasOwnDropIntoZone,
   isCollapsedToggleBlock,
-  isToggleBlock,
+  isOpenToggleBlock,
   takesDropAsFirstChild,
 } from './utils/toggleState';
+import { toggleChain } from './utils/toggleChain';
 import {
   hasLogicalSourceAncestor,
   isMoveTargetValid,
@@ -1377,11 +1378,11 @@ export class DragController extends Module {
       start: start - (depth - minDepth - i) * step,
       up: depth - minDepth - i,
     }));
-    const container = edge === 'bottom' ? this.lastChildContainer(block, holderRect, isRtl) : null;
+    const containers = edge === 'bottom' ? this.closedToggleLines(block, holderRect, isRtl) : [];
 
-    if (container !== null) {
+    containers.forEach((container) => {
       lines.unshift({ start: container.start - overhang, up: Math.max(0, level - this.levelOf(container.block)) });
-    }
+    });
 
     if (lines.length === 0) {
       return;
@@ -1452,38 +1453,47 @@ export class DragController extends Module {
   }
 
   /**
-   * Where the container line starts when `block` is the last shown child of a
-   * container that wraps it, in px from the block holder's inline start, or null.
+   * The lines drawn with a drop under the last child of open toggles (Notion
+   * r6 items 11, 12): one line after each toggle the slot closes, from the
+   * innermost out, but never after the outermost one. Each starts at its
+   * toggle's box, in px from the block holder's inline start.
    */
-  private lastChildContainer(block: Block, holderRect: DOMRect, isRtl: boolean): { block: Block; start: number } | null {
-    const parent = block.parentId === null ? undefined : this.Blok.BlockManager.getBlockById(block.parentId);
+  private closedToggleLines(block: Block, holderRect: DOMRect, isRtl: boolean): { block: Block; start: number }[] {
+    const chain = this.toggleChainOf(block);
 
-    // Notion draws this line under a toggle's last child only: under a callout's
-    // or quote's last child it shows the child line alone.
-    if (parent === undefined || !isToggleBlock(parent) || !parent.holder.contains(block.holder)) {
-      return null;
-    }
+    return chain.slice(0, -1).map((toggle) => {
+      const content = toggle.holder.querySelector(`[${DATA_ATTR.elementContent}]`);
+      const box = (content instanceof HTMLElement ? content : toggle.holder).getBoundingClientRect();
 
-    const shown = this.Blok.BlockManager.blocks.filter(
-      candidate => candidate.parentId === parent.id && candidate.holder.getBoundingClientRect().height > 0
-    );
-
-    if (shown[shown.length - 1] !== block) {
-      return null;
-    }
-
-    const content = parent.holder.querySelector(`[${DATA_ATTR.elementContent}]`);
-    const box = (content instanceof HTMLElement ? content : parent.holder).getBoundingClientRect();
-
-    return { block: parent, start: isRtl ? holderRect.right - box.right : box.left - holderRect.left };
+      return { block: toggle, start: isRtl ? holderRect.right - box.right : box.left - holderRect.left };
+    });
   }
 
+  private toggleChainOf(block: Block): Block[] {
+    const { BlockManager } = this.Blok;
+    const lastShown = (container: Block): Block | undefined => BlockManager.blocks
+      .filter(candidate => candidate.parentId === container.id && container.holder.contains(candidate.holder) && candidate.holder.getBoundingClientRect().height > 0)
+      .pop();
 
+    return toggleChain(block, id => BlockManager.getBlockById(id), lastShown);
+  }
 
+  /**
+   * How far a line after a toggle inside a toggle moves up to the last row's
+   * bottom: Notion's nested toggles end with their last row, and only the
+   * outermost one holds the space that closes the levels.
+   */
+  private closedToggleRise(block: Block, edge: 'top' | 'bottom' | 'left' | 'right'): number {
+    if (edge !== 'bottom' || this.toggleChainOf(block).length === 0 || !isOpenToggleBlock(block)) {
+      return 0;
+    }
 
+    const lastRow = Array.from(block.holder.querySelectorAll<HTMLElement>(`[${DATA_ATTR.element}]`))
+      .filter(holder => holder.getBoundingClientRect().height > 0)
+      .pop();
 
-
-
+    return lastRow === undefined ? 0 : Math.max(0, block.holder.getBoundingClientRect().bottom - lastRow.getBoundingClientRect().bottom);
+  }
 
   /**
    * For a left/right (column) drop whose target sits inside a column_list,
@@ -1578,7 +1588,7 @@ export class DragController extends Module {
     const boxShift = edge === 'bottom' ? -pull('--_blok-plate-pull-bottom') : pull('--_blok-plate-pull-top') + underSeam;
     const shift = underText
       ? content.getBoundingClientRect().bottom - block.holder.getBoundingClientRect().bottom
-      : boxShift - this.childSlotRise(block, edge, depth) - this.topLevelTail(block, edge, depth);
+      : boxShift - this.childSlotRise(block, edge, depth) - this.topLevelTail(block, edge, depth) - this.closedToggleRise(block, edge);
 
     if (shift === 0) {
       block.holder.style.removeProperty('--drop-line-shift');

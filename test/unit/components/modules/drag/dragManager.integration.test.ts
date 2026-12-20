@@ -3004,7 +3004,7 @@ describe("DragManager - Component Integration", () => {
         document.dispatchEvent(createMouseEvent("mouseup"));
       });
 
-      it("shows the toggle-level hint line under a toggle's last child, as Notion does", () => {
+      it("shows no root line under the last child of a toggle on the page, as Notion does", () => {
         const toggle = createBlockStub({ id: "t", name: "toggle", contentIds: ["c"] });
         const child = createBlockStub({ id: "c", parentId: "t" });
         const paragraph = createBlockStub({ id: "para" });
@@ -3025,10 +3025,86 @@ describe("DragManager - Component Integration", () => {
         document.dispatchEvent(createMouseEvent("mousemove", { clientX: 60, clientY: 95 }));
 
         expect(child.holder.getAttribute("data-drop-indicator")).toBe("bottom");
-        expect(child.holder).toHaveAttribute("data-drop-indicator-lead");
-        expect(child.holder.style.getPropertyValue("--drop-hint-reach")).toBe("32px");
+        expect(child.holder).not.toHaveAttribute("data-drop-indicator-lead");
 
         document.dispatchEvent(createMouseEvent("mouseup"));
+      });
+
+      /*
+       * Notion r6 item 11: three open toggles and a last child. Every line inside
+       * the outermost toggle is drawn with the deeper ones, all on the last row's
+       * bottom; the line after the outermost toggle never joins them.
+       */
+      describe("under the last child of nested toggles", () => {
+        const chainSetup = (): { t1: Block; t3: Block; d: Block; dragManager: ReturnType<typeof createDragManager>["dragManager"] } => {
+          const t1 = createBlockStub({ id: "t1", name: "toggle", contentIds: ["t2"] });
+          const t2 = createBlockStub({ id: "t2", name: "toggle", parentId: "t1", contentIds: ["t3"] });
+          const t3 = createBlockStub({ id: "t3", name: "toggle", parentId: "t2", contentIds: ["d"] });
+          const d = createBlockStub({ id: "d", parentId: "t3" });
+          const paragraph = createBlockStub({ id: "para" });
+          const place = (block: Block, rect: DOMRect): void => {
+            (block.holder.getBoundingClientRect as Mock).mockReturnValue(rect);
+            (block.holder.querySelector("[data-blok-element-content]")!.getBoundingClientRect as Mock).mockReturnValue(rect);
+          };
+
+          [t1, t2, t3].forEach((toggle) => markToggle(toggle, true));
+          nestHolders(t1, [t2]);
+          nestHolders(t2, [t3]);
+          nestHolders(t3, [d]);
+          // Only the outermost toggle holds the 6px that closes the levels.
+          place(t1, new DOMRect(0, 0, 650, 206));
+          place(t2, new DOMRect(32, 30, 618, 176));
+          place(t3, new DOMRect(64, 60, 586, 146));
+          place(d, new DOMRect(96, 160, 554, 40));
+
+          const { dragManager } = setup([paragraph, t1, t2, t3, d]);
+          const dragHandle = document.createElement("div");
+
+          dragManager.setupDragHandle(dragHandle, paragraph);
+          dragHandle.dispatchEvent(createMouseEvent("mousedown", { clientX: 100, clientY: 300 }));
+          document.dispatchEvent(createMouseEvent("mousemove", { clientX: 110, clientY: 300 }));
+
+          return { t1, t3, d, dragManager };
+        };
+        const layers = (el: HTMLElement): number => (el.style.getPropertyValue("--drop-hint-layers").match(/linear-gradient/g) ?? []).length;
+
+        it("stacks the lines of every level inside the outermost toggle under the deepest one", () => {
+          const { d } = chainSetup();
+
+          vi.mocked(document.elementFromPoint).mockReturnValue(d.holder);
+          document.dispatchEvent(createMouseEvent("mousemove", { clientX: 300, clientY: 195 }));
+
+          expect(d.holder.getAttribute("data-drop-indicator")).toBe("bottom");
+          expect(layers(d.holder)).toBe(2);
+
+          document.dispatchEvent(createMouseEvent("mouseup"));
+        });
+
+        it("draws a level's line on the last row's bottom, with the shallower lines", () => {
+          const { t3 } = chainSetup();
+
+          vi.mocked(document.elementFromPoint).mockReturnValue(t3.holder);
+          document.dispatchEvent(createMouseEvent("mousemove", { clientX: 70, clientY: 195 }));
+
+          expect(t3.holder.getAttribute("data-drop-indicator")).toBe("bottom");
+          expect(t3.holder.style.getPropertyValue("--drop-line-shift")).toBe("-6px");
+          expect(layers(t3.holder)).toBe(1);
+
+          document.dispatchEvent(createMouseEvent("mouseup"));
+        });
+
+        it("draws the line after the outermost toggle alone, on its own bottom", () => {
+          const { t1 } = chainSetup();
+
+          vi.mocked(document.elementFromPoint).mockReturnValue(t1.holder);
+          document.dispatchEvent(createMouseEvent("mousemove", { clientX: -10, clientY: 195 }));
+
+          expect(t1.holder.getAttribute("data-drop-indicator")).toBe("bottom");
+          expect(t1.holder.style.getPropertyValue("--drop-line-shift")).toBe("");
+          expect(t1.holder).not.toHaveAttribute("data-drop-indicator-lead");
+
+          document.dispatchEvent(createMouseEvent("mouseup"));
+        });
       });
 
       it("shows no container-level line under a callout's last child, as Notion does", () => {

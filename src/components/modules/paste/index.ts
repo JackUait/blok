@@ -576,12 +576,29 @@ export class Paste extends Module {
 
     if (event.dataTransfer) {
       const dropTarget = event.target instanceof Element ? event.target : undefined;
+      const before = new Set(BlockManager.blocks.map(block => block.id));
 
       await this.processDataTransfer(event.dataTransfer, dropTarget);
+      this.selectDropped(BlockManager.blocks.filter(block => !before.has(block.id)));
     }
 
     Toolbar.moveAndOpen();
   };
+
+  /**
+   * As in Notion, what a file drop puts in the page is selected, like the
+   * blocks a block drag moves.
+   */
+  private selectDropped(blocks: Block[]): void {
+    if (blocks.length === 0) {
+      return;
+    }
+
+    const { BlockSelection } = this.Blok;
+
+    BlockSelection.clearSelection();
+    blocks.forEach(block => BlockSelection.selectBlock(block));
+  }
 
   /**
    * Check if browser behavior suits better.

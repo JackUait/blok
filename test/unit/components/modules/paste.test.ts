@@ -631,6 +631,44 @@ describe('Paste module', () => {
       expect((pasteEvent.detail as { file: File }).file).toBe(file);
     });
 
+    it('selects the blocks a file drop inserts, as Notion', async () => {
+      const { paste, mocks } = createPaste();
+
+      mocks.Tools.blockTools.set('image', {
+        name: 'image',
+        pasteConfig: { files: { mimeTypes: ['image/*'] } },
+        hasOnPasteHandler: true,
+        baseSanitizeConfig: {},
+      } as unknown as BlockToolAdapter);
+
+      await paste.prepare();
+      paste.toggleReadOnly(false);
+
+      const currentBlock = { tool: { isDefault: true }, isEmpty: true, name: 'paragraph' };
+      const dropped = { id: 'img', selected: false, parentId: null };
+
+      mocks.BlockManager.blocks.push({ id: 'p0', selected: false, parentId: null });
+      mocks.BlockManager.currentBlock = currentBlock;
+      mocks.BlockManager.setCurrentBlockByChildNode.mockReturnValue(currentBlock);
+      mocks.BlockManager.paste.mockImplementation(() => {
+        mocks.BlockManager.blocks.push(dropped);
+
+        return dropped;
+      });
+
+      const file = new File(['content'], 'photo.png', { type: 'image/png' });
+      const fileList = { length: 1, item: (i: number): File | null => (i === 0 ? file : null), [0]: file } as unknown as FileList;
+      const event = new Event('drop', { bubbles: true, cancelable: true });
+
+      Object.defineProperty(event, 'dataTransfer', { value: new MockDataTransfer({}, fileList, ['Files']) });
+      mocks.holder.dispatchEvent(event);
+
+      await vi.waitFor(() => {
+        expect(mocks.BlockSelection.selectBlock).toHaveBeenCalledWith(dropped);
+      });
+      expect(mocks.BlockSelection.selectBlock).toHaveBeenCalledTimes(1);
+    });
+
     it('sets data-drop-indicator on the block under the pointer during file dragover', async () => {
       const { paste, mocks } = createPaste();
 

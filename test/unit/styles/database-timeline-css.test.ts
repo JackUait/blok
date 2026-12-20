@@ -643,6 +643,20 @@ describe('"+ New" lane (Round 24)', () => {
     expect(ghost).toMatch(/transition:\s*opacity 0\.2s ease-out/);
     expect(ruleBody('[data-blok-database-timeline-new-lane]:hover [data-blok-database-timeline-new-ghost][data-day]')).toMatch(/opacity:\s*1/);
   });
+
+  // r6-notion-b item 19: an undated row's placeholder is the same gray bar, named like a bar, shown on the hovered lane.
+  it('draws an undated row\'s placeholder as the ghost bar with the row name in bar type', () => {
+    const ghost = ruleBody('[data-blok-database-timeline-no-date-ghost]');
+
+    expect(ghost).toMatch(/block-size:\s*34px/);
+    expect(ghost).toMatch(/border-radius:\s*var\(--blok-radius-control\)/);
+    expect(ghost).toMatch(/background-color:\s*var\(--blok-fill-hover-overlay\)/);
+    expect(ghost).toMatch(/cursor:\s*crosshair/);
+    expect(ghost).toMatch(/opacity:\s*0/);
+    expect(ghost).toMatch(/font-weight:\s*500/);
+    expect(ghost).toMatch(/color:\s*var\(--blok-text\)/);
+    expect(ruleBody('[data-blok-database-timeline-row]:hover [data-blok-database-timeline-no-date-ghost][data-day]')).toMatch(/opacity:\s*1/);
+  });
 });
 
 // notion-motion.md Round 32 §3 Timeline: Today at y 319.7 and the month at 320.7. Round 47 A4: the toolbar block is 40

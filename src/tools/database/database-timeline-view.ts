@@ -1210,6 +1210,8 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
 
     if (span !== null) {
       line.appendChild(this.createBar(row, span, tabbable));
+    } else if (this.canEdit) {
+      this.addNoDatePlaceholder(line, row);
     }
 
     const end = document.createElement('div');
@@ -1220,6 +1222,42 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
 
     return line;
   }
+
+  /** The press on an undated row's placeholder, until its release places the bar. */
+  private placing: { rowId: string; day: string } | null = null;
+
+  /** r6-notion-b item 19: a hovered undated lane shows a bar named after the row, 5 days from the hovered day. */
+  private addNoDatePlaceholder(line: HTMLElement, row: DatabaseRow): void {
+    const ghost = document.createElement('div');
+
+    ghost.setAttribute('data-blok-database-timeline-no-date-ghost', '');
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.textContent = this.titleOf(row);
+    line.appendChild(ghost);
+    line.addEventListener('pointermove', (event) => {
+      if (this.placing === null) this.placeGhost(ghost, event.clientX);
+    });
+    line.addEventListener('pointerleave', () => {
+      if (this.placing !== null) return;
+      ghost.removeAttribute('data-day');
+      ghost.removeAttribute('data-time');
+      if (this.drag?.active !== true) this.clearDragMarks();
+    });
+  }
+
+  /** Notion places the placeholder's days on release, wherever the pointer is let go; a drag does not stretch it. */
+  private readonly placeOnRelease = (): void => {
+    const placing = this.placing;
+
+    this.stopPlacing();
+    if (placing !== null) this.options.handlers?.writeDates(placing.rowId, this.newBar(placing.day));
+  };
+
+  private readonly stopPlacing = (): void => {
+    this.placing = null;
+    document.removeEventListener('pointerup', this.placeOnRelease);
+    document.removeEventListener('pointercancel', this.stopPlacing);
+  };
 
   private createOffscreenArrow(side: 'before' | 'after'): HTMLElement {
     const arrow = document.createElement('button');
@@ -1687,6 +1725,19 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
         target: null,
       };
       this.listen();
+
+      return;
+    }
+
+    const placeholder = event.target.closest('[data-blok-database-timeline-no-date-ghost]');
+    const placeDay = placeholder?.getAttribute('data-day');
+    const placeRow = placeholder?.closest('[data-row-id]')?.getAttribute('data-row-id');
+
+    if (typeof placeDay === 'string' && typeof placeRow === 'string') {
+      this.stopPlacing();
+      this.placing = { rowId: placeRow, day: placeDay };
+      document.addEventListener('pointerup', this.placeOnRelease);
+      document.addEventListener('pointercancel', this.stopPlacing);
 
       return;
     }
@@ -2361,6 +2412,7 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
     clearTimeout(this.nowTimer);
     this.nowTimer = undefined;
     this.endDrag();
+    this.stopPlacing();
     this.dropHeldReadout();
     this.noDatePanel?.close();
     this.titleEditor?.close();

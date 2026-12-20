@@ -1119,6 +1119,60 @@ describe('DatabaseTimelineView', () => {
       expect(root.querySelector('[data-blok-database-timeline-table]')?.hasAttribute('data-no-dated')).toBe(false);
     });
 
+    // r6-notion-b item 19: an undated row's lane shows a 5-day placeholder bar at the hovered day; a press places it.
+    describe('undated row placeholder', () => {
+      const lane = (root: HTMLElement): HTMLElement => {
+        const el = root.querySelector<HTMLElement>('[data-blok-database-timeline-row][data-row-id="r3"]');
+
+        if (el === null) throw new Error('no undated lane');
+
+        return el;
+      };
+      const placeholder = (root: HTMLElement): HTMLElement | null => root.querySelector<HTMLElement>('[data-blok-database-timeline-no-date-ghost]');
+
+      it('puts a 5-day placeholder named after the row at the hovered day', () => {
+        const { root } = mount({ view: timelineView({ showTimelineTable: true }) });
+
+        rect(canvas(root), 0, 0, timelineWindow(CENTER, 'month').days * 40, 400);
+        pointer('pointermove', lane(root), px('2026-10-20') + 20, 100);
+
+        expect(placeholder(root)?.parentElement).toBe(lane(root));
+        expect(placeholder(root)?.getAttribute('data-day')).toBe('2026-10-20');
+        expect(placeholder(root)?.style.insetInlineStart).toBe(`${px('2026-10-20') + 2}px`);
+        expect(placeholder(root)?.style.width).toBe('197px');
+        expect(placeholder(root)?.textContent).toBe('Someday');
+        expect(root.querySelectorAll('[data-blok-database-timeline-no-date-ghost]')).toHaveLength(1);
+
+        lane(root).dispatchEvent(new PointerEvent('pointerleave'));
+        expect(placeholder(root)?.hasAttribute('data-day')).toBe(false);
+      });
+
+      it('a press on it sets those 5 days on release, wherever the pointer is let go', () => {
+        const { root, handlers } = mount({ view: timelineView({ showTimelineTable: true }) });
+
+        rect(canvas(root), 0, 0, timelineWindow(CENTER, 'month').days * 40, 400);
+        pointer('pointermove', lane(root), px('2026-10-20') + 20, 100);
+        const ghost = placeholder(root);
+
+        if (ghost === null) throw new Error('no placeholder');
+        pointer('pointerdown', ghost, px('2026-10-20') + 20, 100);
+        // The placeholder does not stretch or move with the pointer.
+        pointer('pointermove', document, px('2026-10-24') + 20, 100);
+        expect(ghost.getAttribute('data-day')).toBe('2026-10-20');
+        expect(handlers.writeDates).not.toHaveBeenCalled();
+
+        pointer('pointerup', document, px('2026-10-27') + 20, 100);
+        expect(handlers.writeDates).toHaveBeenCalledTimes(1);
+        expect(handlers.writeDates).toHaveBeenCalledWith('r3', { start: '2026-10-20/2026-10-24' });
+      });
+
+      it('read-only lanes show no placeholder', () => {
+        const { root } = mount({ readOnly: true, view: timelineView({ showTimelineTable: true }) });
+
+        expect(placeholder(root)).toBeNull();
+      });
+    });
+
     // notion-motion.md Round 24 §4 Timeline: hovering the "+ New" lane shows a 197x34 ghost bar at the hovered day.
     describe('"+ New" lane ghost bar', () => {
       const lane = (root: HTMLElement): HTMLElement => {

@@ -16449,6 +16449,34 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   opacity: 1;
 }
 
+/* r6-notion-b item 19: an undated row's placeholder, 5 days from the hovered day, named like a bar. */
+[data-blok-database-timeline-no-date-ghost] {
+  position: absolute;
+  inset-block-start: 1px;
+  block-size: 34px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  padding-inline: var(--blok-space-1-5);
+  padding-block-end: var(--blok-space-1);
+  overflow: hidden;
+  white-space: nowrap;
+  border-radius: var(--blok-radius-control);
+  background-color: var(--blok-fill-hover-overlay);
+  color: var(--blok-text);
+  font-size: 14px;
+  line-height: 21px;
+  font-weight: 500;
+  cursor: crosshair;
+  user-select: none;
+  opacity: 0;
+  transition: opacity 0.2s ease-out;
+}
+
+[data-blok-database-timeline-row]:hover [data-blok-database-timeline-no-date-ghost][data-day] {
+  opacity: 1;
+}
+
 [data-blok-database-timeline-empty] {
   padding: var(--blok-space-4) var(--blok-space-2);
   color: var(--blok-text-faint);
@@ -17360,6 +17388,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   [data-blok-database-timeline-toolbar] button,
   [data-blok-database-timeline-new],
   [data-blok-database-timeline-new-ghost],
+  [data-blok-database-timeline-no-date-ghost],
   [data-blok-database-timeline-load-more],
   [data-blok-database-timeline-row-handle],
   [data-blok-database-timeline-bar],

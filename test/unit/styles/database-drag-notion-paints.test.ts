@@ -131,10 +131,14 @@ describe('board card drag (research/verify/db1.json)', () => {
     expect(ruleBody(database, '[data-blok-database-card][data-blok-database-row-landed] [data-blok-database-card-property]:hover')).toContain('background-color: transparent');
   });
 
-  // db-board-card-between-lanes: after a drop the card under the still pointer shows only its hover fill.
-  it('shows no pill and no property fill on a card while the board rests after a drop', () => {
-    expect(ruleBody(database, '[data-blok-database-board-container][data-resting] [data-blok-database-card]:hover [data-blok-database-card-actions]')).toContain('opacity: 0');
-    expect(ruleBody(database, '[data-blok-database-board-container][data-resting] [data-blok-database-card] [data-blok-database-card-property]:hover')).toContain('background-color: transparent');
+  // db-board-card-between-lanes: after a drop another card under the still pointer shows only its hover fill.
+  // db-board-card-between-columns: the dropped card itself keeps its pill, as Notion's does.
+  it('shows no pill and no property fill on a card other than the dropped one while the board rests', () => {
+    const card = '[data-blok-database-card]:not([data-blok-database-row-landed])';
+
+    expect(ruleBody(database, `[data-blok-database-board-container][data-resting] ${card}:hover [data-blok-database-card-actions]`)).toContain('opacity: 0');
+    expect(ruleBody(database, `[data-blok-database-board-container][data-resting] ${card} [data-blok-database-card-property]:hover`)).toContain('background-color: transparent');
+    expect(ruleBody(database, '[data-blok-database-board-container][data-resting] [data-blok-database-card]:hover [data-blok-database-card-actions]')).toBe('');
   });
 });
 

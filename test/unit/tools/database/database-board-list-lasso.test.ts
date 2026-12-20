@@ -177,6 +177,17 @@ describe('board and list take a lasso', () => {
       pointer('pointermove', document, 250, 200);
       expect(board.hasAttribute('data-blok-database-boxing')).toBe(true);
       pointer('pointerup', document, 250, 200);
+      // dnd lab db-board-box-select-gesture: after the box Notion shows no pill or band under the still pointer.
+      expect(board.hasAttribute('data-blok-database-boxing')).toBe(true);
+      pointer('pointermove', document, 251, 200);
+      expect(board.hasAttribute('data-blok-database-boxing')).toBe(false);
+    });
+
+    it('clears the mark at once when a press drew no box', () => {
+      const board = mount(vi.fn());
+
+      pointer('pointerdown', column(board), 270, 300);
+      pointer('pointerup', document, 270, 300);
       expect(board.hasAttribute('data-blok-database-boxing')).toBe(false);
     });
 

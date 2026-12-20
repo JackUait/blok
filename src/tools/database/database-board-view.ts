@@ -354,8 +354,15 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
   };
 
   private readonly endBox = (): void => {
+    const drawn = this.box?.el !== null && this.box?.el !== undefined;
+
     this.box?.el?.remove();
-    this.markBoxing(false);
+    // After a box Notion shows no pill or band under the still pointer (dnd lab db-board-box-select-gesture).
+    if (drawn) {
+      document.addEventListener('pointermove', () => this.markBoxing(false), { once: true, capture: true });
+    } else {
+      this.markBoxing(false);
+    }
     this.box = null;
     document.removeEventListener('pointermove', this.onBoxMove);
     document.removeEventListener('pointerup', this.endBox);

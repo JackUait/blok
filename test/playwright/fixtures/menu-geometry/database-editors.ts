@@ -63,7 +63,12 @@ const DATABASE: OutputBlockData[] = [
   { id: 'r2', type: 'database-row', parent: 'db-1', ...META, data: { position: 'a1', title: 'Beta', properties: { 'p-title': 'Beta' } } },
 ] as OutputBlockData[];
 
-const mountDatabase = async (page: Page): Promise<void> => {
+// Alpha links both pages, so its relation picker shows linked rows with their ⋮⋮.
+const LINKED: OutputBlockData[] = DATABASE.map((block) => (block.id === 'r1'
+  ? { ...block, data: { ...block.data, properties: { ...(block.data as { properties: Record<string, unknown> }).properties, 'p-next': [{ id: 'r1' }, { id: 'r2' }] } } }
+  : block));
+
+const mountDatabase = async (page: Page, blocks: OutputBlockData[] = DATABASE): Promise<void> => {
   await page.evaluate(async (input) => {
     const win = window as unknown as {
       Blok: new (config: unknown) => { isReady: Promise<void>; destroy?: () => Promise<void> | void };
@@ -93,7 +98,7 @@ const mountDatabase = async (page: Page): Promise<void> => {
       },
     });
     await win.blokInstance.isReady;
-  }, DATABASE);
+  }, blocks);
   await page.getByRole('grid').first().waitFor();
 };
 
@@ -393,6 +398,29 @@ export const DATABASE_EDITORS: MenuSurface[] = [
       rows: '[data-blok-database-relation-option], [data-blok-database-relation-create]',
       icon: ':scope > [data-blok-database-page-icon-placeholder]',
       label: ':scope > [data-blok-database-relation-option-title]',
+      trailing: ':scope > [data-blok-database-relation-toggle]',
+      lines: '[data-blok-database-relation-divider]',
+      field: '[data-blok-database-relation-search-bar]',
+      texts: '[data-blok-database-relation-heading]',
+    },
+  },
+  {
+    // Linked pages lead with a ⋮⋮ (dnd lab db-relation-value-reorder): its box is on 12, the label (after two boxes) is not checked.
+    id: 'db-relation-editor-linked',
+    source: ['src/tools/database/cells/relation-editor.ts'],
+    open: async (page) => {
+      await mountDatabase(page, LINKED);
+      // The cell's free end: a click on a page chip would open the page.
+      const target = cell(page, 'r1', 'p-next');
+      const size = await target.boundingBox();
+
+      await target.click({ position: { x: (size?.width ?? 12) - 6, y: (size?.height ?? 12) / 2 } });
+
+      return cardOf(page, '[data-blok-database-relation-editor]');
+    },
+    parts: {
+      rows: '[data-blok-database-relation-option], [data-blok-database-relation-create]',
+      icon: ':scope > :is([data-blok-database-relation-handle], [data-blok-database-page-icon-placeholder]:first-child)',
       trailing: ':scope > [data-blok-database-relation-toggle]',
       lines: '[data-blok-database-relation-divider]',
       field: '[data-blok-database-relation-search-bar]',

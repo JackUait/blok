@@ -309,6 +309,12 @@ test.describe('a wide board', () => {
     const end = await page.locator(BOARD).evaluate((el) => [...el.querySelectorAll(':scope > [data-blok-database-column]')].at(-1)?.getBoundingClientRect().right ?? 0);
 
     expect(end).toBeCloseTo(text.right, 0);
+
+    // The scroll still reaches the whole "+ New group".
+    const add = await box(page, `${BOARD} > [data-blok-database-add-column]`);
+    const scrolled = await box(page, BOARD);
+
+    expect(add.right).toBeLessThanOrEqual(scrolled.right + 0.5);
   });
 });
 

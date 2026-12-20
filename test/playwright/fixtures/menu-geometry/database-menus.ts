@@ -343,6 +343,33 @@ export const DATABASE_MENUS: MenuSurface[] = [
     parts: DB_POPOVER,
   },
   {
+    // Two templates are sortable, so each leads with a ⋮⋮ (dnd lab db-template-reorder): its box is on 12, the
+    // label (after two boxes) is not checked.
+    id: 'database-templates-menu-sortable',
+    source: ['src/tools/database/index.ts', 'src/tools/database/database-template-menu.ts'],
+    open: async (page) => {
+      const blocks = databaseBlocks();
+
+      blocks[0].content = [...(blocks[0].content ?? []), 'tpl', 'tpl2'];
+      blocks.push({ id: 'tpl', type: 'database-row', parent: 'db-1', ...META, data: { position: 'a2', properties: { 'p-title': 'Standup' }, template: true } });
+      blocks.push({ id: 'tpl2', type: 'database-row', parent: 'db-1', ...META, data: { position: 'a3', properties: { 'p-title': 'Retro' }, template: true } });
+      await mountWith(page, blocks, 'none');
+      await page.locator('[data-blok-database-wrapper]').first().waitFor();
+      await page.getByTestId('database-toolbar-new-menu').first().click();
+      await page.locator('[data-blok-item-name="template-add"]').waitFor();
+
+      return page.locator('[data-blok-popover-opened] [data-blok-popover-container]:visible').last();
+    },
+    parts: {
+      rows: DB_POPOVER.rows,
+      icon: `:scope > [data-blok-popover-item-handle], ${DB_POPOVER.icon ?? ''}:first-child`,
+      ...(DB_POPOVER.trailing === undefined ? {} : { trailing: DB_POPOVER.trailing }),
+      ...(DB_POPOVER.lines === undefined ? {} : { lines: DB_POPOVER.lines }),
+      ...(DB_POPOVER.field === undefined ? {} : { field: DB_POPOVER.field }),
+      ...(DB_POPOVER.texts === undefined ? {} : { texts: DB_POPOVER.texts }),
+    },
+  },
+  {
     id: 'database-board-card-menu',
     source: ['src/tools/database/index.ts'],
     open: async (page) => {

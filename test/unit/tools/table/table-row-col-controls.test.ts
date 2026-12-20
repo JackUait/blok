@@ -2002,15 +2002,15 @@ describe('TableRowColControls', () => {
 
   describe('after a row or column drop, with the pointer still', () => {
     afterEach(() => {
-      Reflect.deleteProperty(document, 'elementFromPoint');
+      Reflect.deleteProperty(document, 'elementsFromPoint');
     });
 
     /** A grip drag from `from` to `to`; the move selects the landed row or column, as the table does. */
-    const dragGrip = (grip: HTMLElement, from: [number, number], to: [number, number], under: HTMLElement): void => {
+    const dragGrip = (grip: HTMLElement, from: [number, number], to: [number, number], under: HTMLElement, over: Element[] = []): void => {
       grip.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: from[0], clientY: from[1] }));
       document.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: to[0], clientY: to[1] }));
       // jsdom has no hit testing.
-      Object.defineProperty(document, 'elementFromPoint', { value: () => under, configurable: true });
+      Object.defineProperty(document, 'elementsFromPoint', { value: () => [...over, under], configurable: true });
       document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: to[0], clientY: to[1] }));
     };
 
@@ -2062,6 +2062,21 @@ describe('TableRowColControls', () => {
       expect(isGripVisible(rowGrips[0])).toBe(true);
       expect(isGripVisible(colGrips[2])).toBe(true);
       expect(isGripVisible(rowGrips[1])).toBe(false);
+    });
+
+    it('finds the cell under a table control the pointer rests on, such as the hidden full screen button', () => {
+      mount((action) => {
+        if (action.type === 'move-col' && action.toIndex !== undefined) {
+          controls.setActiveGrip('col', action.toIndex);
+        }
+      });
+      simulateMouseOver(getCell(grid, 0, 0));
+      const rowGrips = grid.querySelectorAll<HTMLElement>(`[${GRIP_ROW_ATTR}]`);
+      const colGrips = grid.querySelectorAll<HTMLElement>(`[${GRIP_COL_ATTR}]`);
+
+      dragGrip(colGrips[0], [50, 0], [280, 15], getCell(grid, 0, 2), [document.createElement('button')]);
+
+      expect(isGripVisible(rowGrips[0])).toBe(true);
     });
 
     it('hides that grip when the pointer leaves the table, and keeps the moved row\'s grip', () => {

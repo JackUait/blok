@@ -387,3 +387,68 @@ test.describe('Drag-to-Reorder Rows and Columns', () => {
     expect(finalWidth).toBeCloseTo(initialWidth, 0);
   });
 });
+
+test.describe('After a row or column drop, with the pointer still (Notion)', () => {
+  test.beforeAll(() => {
+    ensureBlokBundleBuilt();
+  });
+
+  test.beforeEach(async ({ page }) => {
+    await gotoTestPage(page);
+    await page.waitForFunction(() => typeof window.Blok === 'function');
+    await createBlok(page, {
+      tools: defaultTools,
+      data: {
+        blocks: [{
+          type: 'table',
+          data: {
+            withHeadings: true,
+            colWidths: [120, 120, 120],
+            content: [['Col A', 'Col B', 'Col C'], ['a1', 'b1', 'c1'], ['a2', 'b2', 'c2'], ['a3', 'b3', 'c3']],
+          },
+        }],
+      },
+    });
+  });
+
+  /** Hover `from`, press its grip, carry it to `to`, release, and keep the pointer there. */
+  const dropGrip = async (page: Page, grip: string, from: { row: number; col: number }, to: { x: number; y: number }): Promise<void> => {
+    const cell = assertBoundingBox(await getCell(page, from.row, from.col).boundingBox(), 'source cell');
+
+    await page.mouse.move(cell.x + 30, cell.y + 15, { steps: 4 });
+    const handle = page.locator(grip);
+
+    await expect(handle).toHaveAttribute('data-blok-table-grip-visible', '');
+    const box = assertBoundingBox(await handle.boundingBox(), 'grip');
+
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 3 });
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 12 });
+    await page.mouse.up();
+  };
+
+  test('a row dropped near the bottom edge shows the add-row bar and the cell\'s column grip, and no pill', async ({ page }) => {
+    const target = assertBoundingBox(await getCell(page, 3, 0).boundingBox(), 'a3');
+
+    await dropGrip(page, `${ROW_GRIP_SELECTOR}[data-blok-table-grip-row="1"]`, { row: 1, col: 0 }, { x: target.x + 30, y: target.y + target.height * 0.75 });
+
+    await expect(getCell(page, 3, 0)).toContainText('a1');
+    await expect(page.locator(ADD_ROW_SELECTOR)).toHaveCSS('opacity', '1');
+    await expect(page.locator(`${COL_GRIP_SELECTOR}[data-blok-table-grip-col="0"]`)).toHaveAttribute('data-blok-table-grip-visible', '');
+    await expect(page.locator('[data-blok-table-selection-overlay]')).toBeVisible();
+    await expect(page.locator('[data-blok-table-selection-pill]')).toHaveCount(0);
+  });
+
+  test('a column dropped near the end edge shows the add-column bar and no hint for the hidden full screen button', async ({ page }) => {
+    const target = assertBoundingBox(await getCell(page, 0, 2).boundingBox(), 'Col C');
+
+    await dropGrip(page, `${COL_GRIP_SELECTOR}[data-blok-table-grip-col="0"]`, { row: 0, col: 0 }, { x: target.x + target.width * 0.75, y: target.y + 15 });
+
+    await expect(getCell(page, 0, 2)).toContainText('Col A');
+    await expect(page.locator(ADD_COL_SELECTOR)).toHaveCSS('opacity', '1');
+    await expect(page.locator(`${ROW_GRIP_SELECTOR}[data-blok-table-grip-row="0"]`)).toHaveAttribute('data-blok-table-grip-visible', '');
+    // Past the 500ms hint delay: a hint shows only for a control the pointer can see.
+    await page.waitForTimeout(900);
+    await expect(page.getByText('Open in full screen')).toBeHidden();
+  });
+});

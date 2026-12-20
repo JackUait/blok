@@ -324,7 +324,10 @@ class Tooltip {
        * element that is no longer on screen.
        */
       // A hint never covers its trigger's own open submenu, which opens on hover before the delay ends.
-      if (!this.canAnchorTo(element) || this.isBehindOpenPopover(element) || element.getAttribute(DATA_ATTR.popoverItemChildrenOpen) === 'true') {
+      // A pointer can rest on a control not revealed yet (a table's full screen button after a drop).
+      const unseen = getComputedStyle(element).opacity === '0';
+
+      if (unseen || !this.canAnchorTo(element) || this.isBehindOpenPopover(element) || element.getAttribute(DATA_ATTR.popoverItemChildrenOpen) === 'true') {
         this.hide();
 
         return;

@@ -1173,8 +1173,10 @@ export class TableRowColControls {
    * other axis, next to the moved row's or column's selected grip.
    */
   private showDropHoverGrip(type: 'row' | 'col', point: DropPoint): void {
-    const hit = document.elementFromPoint(point.x, point.y);
-    const cell = hit === null ? null : this.findOwnCell(hit);
+    // The table's own controls (the full screen button) can sit over the cell.
+    const cell = document.elementsFromPoint(point.x, point.y)
+      .map(hit => this.findOwnCell(hit))
+      .find(found => found !== null) ?? null;
     const position = cell === null ? null : this.getPointerPosition(cell);
 
     if (position === null) {

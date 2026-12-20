@@ -1609,6 +1609,25 @@ describe('row/column actions', () => {
     expect(rowColMock().setActiveGrip).toHaveBeenCalledWith('col', 2);
   });
 
+  it('selects the row a drop landed on without the cell menu pill, as Notion', () => {
+    const harness = createHarness({ rows: 3 });
+
+    rowColOptions().onDragStateChange(true, 'row', 0);
+    run(harness, { type: 'move-row', fromIndex: 0, toIndex: 2 });
+
+    expect(cellSelectionMock().selectRow).toHaveBeenCalledWith(2, { pill: false });
+    expect(rowColMock().setActiveGrip).toHaveBeenCalledWith('row', 2);
+  });
+
+  it('selects the column a drop landed on without the cell menu pill', () => {
+    const harness = createHarness({ cols: 3 });
+
+    rowColOptions().onDragStateChange(true, 'col', 0);
+    run(harness, { type: 'move-col', fromIndex: 0, toIndex: 2 });
+
+    expect(cellSelectionMock().selectColumn).toHaveBeenCalledWith(2, { pill: false });
+  });
+
   it('selects nothing after a non-move action', () => {
     const harness = createHarness();
 
@@ -2515,7 +2534,7 @@ describe('row/column controls wiring', () => {
     rowColOptions().onDragStateChange(true, 'col', 2);
     rowColOptions().onDragStateChange(false, null, -1);
 
-    expect(cellSelectionMock().selectColumn).toHaveBeenCalledWith(2);
+    expect(cellSelectionMock().selectColumn).toHaveBeenCalledWith(2, { pill: false });
     expect(cellSelectionMock().selectRow).not.toHaveBeenCalled();
   });
 

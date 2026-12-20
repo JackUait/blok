@@ -640,6 +640,27 @@ describe('TableCellSelection', () => {
       expect(pill).not.toBeNull();
     });
 
+    it('leaves the pill out of a row selection that asks for none, as after a drop', () => {
+      selection.selectRow(1, { pill: false });
+
+      expect(grid.querySelector(`[${OVERLAY_ATTR}]`)).not.toBeNull();
+      expect(grid.querySelector(`[${PILL_ATTR}]`)).toBeNull();
+    });
+
+    it('leaves the pill out of a column selection that asks for none', () => {
+      selection.selectColumn(0, { pill: false });
+
+      expect(grid.querySelector(`[${OVERLAY_ATTR}]`)).not.toBeNull();
+      expect(grid.querySelector(`[${PILL_ATTR}]`)).toBeNull();
+    });
+
+    it('brings the pill back with the next selection', () => {
+      selection.selectRow(1, { pill: false });
+      selection.selectRow(0);
+
+      expect(grid.querySelector(`[${PILL_ATTR}]`)).not.toBeNull();
+    });
+
     it('creates a pill element for programmatic selectColumn', () => {
       selection.selectColumn(0);
 

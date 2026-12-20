@@ -809,11 +809,12 @@ export class TableSubsystems {
 
   }
 
+  /** Notion's row or column selected by a drop shows no cell menu pill: its grip is the menu. */
   private selectCarried(type: 'row' | 'col', index: number): void {
     if (type === 'row') {
-      this.cellSelection?.selectRow(index);
+      this.cellSelection?.selectRow(index, { pill: false });
     } else {
-      this.cellSelection?.selectColumn(index);
+      this.cellSelection?.selectColumn(index, { pill: false });
     }
   }
 
@@ -848,7 +849,7 @@ export class TableSubsystems {
           ? this.host.model.canMoveRow(fromIndex, toIndex)
           : this.host.model.canMoveColumn(fromIndex, toIndex)
       ),
-      onAction: (action: RowColAction) => this.handleRowColAction(gridEl, action),
+      onAction: (action: RowColAction) => this.handleRowColAction(gridEl, action, drag.carried !== null),
       onClearContents: (type, index, count) => this.clearRangeContents(type, index, count),
       onColorChange: (type, index, color, mode, count) => this.colorRange(type, index, color, mode, count),
       onDragStateChange: (isDragging: boolean, dragType: 'row' | 'col' | null, dragIndex: number) => {
@@ -1120,7 +1121,10 @@ export class TableSubsystems {
     });
   }
 
-  private handleRowColAction(gridEl: HTMLElement, action: RowColAction): void {
+  /**
+   * @param fromDrop - the action is a row or column drag's drop
+   */
+  private handleRowColAction(gridEl: HTMLElement, action: RowColAction, fromDrop = false): void {
     const generationAtStart = this.host.setDataGeneration;
 
     this.host.runTransactedStructuralOp(() => {
@@ -1204,7 +1208,9 @@ export class TableSubsystems {
       // After move operations, select the moved row/column to show where it landed
       const { type: moveType, index: moveIndex } = result.moveSelection;
 
-      if (moveType === 'row') {
+      if (fromDrop) {
+        this.selectCarried(moveType, moveIndex);
+      } else if (moveType === 'row') {
         this.cellSelection?.selectRow(moveIndex);
       } else {
         this.cellSelection?.selectColumn(moveIndex);

@@ -418,6 +418,8 @@ export class TableCellSelection {
   private selectedCells: HTMLElement[] = [];
   private overlay: HTMLElement | null = null;
   private pill: HTMLElement | null = null;
+  /** The current selection shows no pill. Reset by the next selection. */
+  private pillLeftOut = false;
   private pillPopover: PopoverDesktop | null = null;
   private resizeObserver: ResizeObserver | null = null;
 
@@ -556,21 +558,22 @@ export class TableCellSelection {
 
   /**
    * Programmatically select an entire row.
+   * `pill: false` leaves out the cell menu pill: Notion's row selected by a drop has none.
    */
-  public selectRow(rowIndex: number): void {
+  public selectRow(rowIndex: number, options: { pill?: boolean } = {}): void {
     const colCount = this.getLogicalColumnCount();
 
     if (colCount === 0) {
       return;
     }
 
-    this.showProgrammaticSelection(rowIndex, 0, rowIndex, colCount - 1);
+    this.showProgrammaticSelection(rowIndex, 0, rowIndex, colCount - 1, options.pill !== false);
   }
 
   /**
-   * Programmatically select an entire column.
+   * Programmatically select an entire column. `pill` as in {@link selectRow}.
    */
-  public selectColumn(colIndex: number): void {
+  public selectColumn(colIndex: number, options: { pill?: boolean } = {}): void {
     const rows = this.ownRows();
     const rowCount = rows.length;
 
@@ -578,7 +581,7 @@ export class TableCellSelection {
       return;
     }
 
-    this.showProgrammaticSelection(0, colIndex, rowCount - 1, colIndex);
+    this.showProgrammaticSelection(0, colIndex, rowCount - 1, colIndex, options.pill !== false);
   }
 
   /**
@@ -1391,6 +1394,8 @@ export class TableCellSelection {
       cell.removeAttribute(SELECTED_ATTR);
     });
 
+    this.pillLeftOut = false;
+
     if (this.pill) {
       this.pill.remove();
       this.pill = null;
@@ -1409,8 +1414,10 @@ export class TableCellSelection {
     fromCol: number,
     toRow: number,
     toCol: number,
+    withPill = true,
   ): void {
     this.clearSelection();
+    this.pillLeftOut = !withPill;
     this.anchorCell = { row: fromRow, col: fromCol };
     this.extentCell = { row: toRow, col: toCol };
     this.paintSelection();
@@ -1582,7 +1589,7 @@ export class TableCellSelection {
     });
 
     // Create pill once, reuse on subsequent paints
-    if (!this.pill) {
+    if (!this.pill && !this.pillLeftOut) {
       this.pill = this.createPill();
       this.grid.appendChild(this.pill);
     }

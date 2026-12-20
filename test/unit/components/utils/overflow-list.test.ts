@@ -403,6 +403,17 @@ describe('OverflowList fixed rows', () => {
     expect(row('c').style.transform).toBe('');
   });
 
+  // dnd lab db-view-overflow-row-reorder: Notion's search field loses its focus ring when a row is picked up.
+  it('takes the focus off the search field when a handle is pressed', () => {
+    const handle = row('c').querySelector<HTMLElement>(`[${P}-handle]`);
+
+    expect(document.activeElement?.tagName).toBe('INPUT');
+    handle?.dispatchEvent(new PointerEvent('pointerdown', { button: 0, bubbles: true, cancelable: true, clientY: 70 }));
+    document.dispatchEvent(new PointerEvent('pointerup', { clientY: 70 }));
+
+    expect(handle).toHaveFocus();
+  });
+
   it('drops a row dragged above a leading fixed row right after it', () => {
     row('c').querySelector(`[${P}-handle]`)?.dispatchEvent(new PointerEvent('pointerdown', { button: 0, bubbles: true, clientY: 70 }));
     document.dispatchEvent(new PointerEvent('pointermove', { clientY: 2 }));

@@ -388,7 +388,11 @@ export class OverflowList {
     } else if (!readOnly && onReorder !== undefined) {
       const handle = this.rowButton(`${prefix}-handle`, IconMenu20, labels.handle);
 
-      handle.addEventListener('pointerdown', (event) => this.startDrag(event, row.id, item));
+      handle.addEventListener('pointerdown', (event) => {
+        // Notion's search field loses its focus (and ring) when a row is picked up; the list stays open.
+        handle.focus({ preventScroll: true });
+        this.startDrag(event, row.id, item);
+      });
       item.append(handle);
     }
     item.append(iconSpan, nameSpan);

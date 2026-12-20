@@ -17454,6 +17454,16 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   background-color: transparent;
 }
 
+/* After a drop the card under the still pointer shows only its hover fill, until the pointer moves (rest-after-drop.ts). */
+[data-blok-database-board-container][data-resting] [data-blok-database-card]:hover [data-blok-database-card-actions] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+[data-blok-database-board-container][data-resting] [data-blok-database-card] [data-blok-database-card-property]:hover {
+  background-color: transparent;
+}
+
 [data-blok-database-board][data-sub-grouped] {
   flex-direction: column;
 }

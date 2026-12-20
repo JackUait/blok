@@ -60,6 +60,7 @@ import { DatabasePropertyMenu } from './database-property-menu';
 import { openRollupSetup } from './database-rollup-setup';
 import { propertyTypeMeta } from './database-property-types';
 import { DatabaseModel, NO_VALUE_GROUP_KEY } from './database-model';
+import { restUntilPointerMoves } from './rest-after-drop';
 import { openLinkedAddView, openLinkedPicker } from './database-linked-picker';
 import { openNewSourcePanel } from './database-new-source-panel';
 import { planAiSetup } from './database-ai-setup';
@@ -11946,7 +11947,11 @@ export class DatabaseTool implements BlockTool {
     } else if (isBoard) {
       this.cardDrag = new DatabaseCardDrag({
         wrapper: boardEl,
-        onDrop: (result) => this.handleRowDrop(result),
+        onDrop: (result) => {
+          // The drop redraws the board; the container stays, so it carries the mark.
+          restUntilPointerMoves(this.boardContainer);
+          this.handleRowDrop(result);
+        },
       });
     }
 

@@ -130,6 +130,12 @@ describe('board card drag (research/verify/db1.json)', () => {
   it('gives the dropped card property no hover fill', () => {
     expect(ruleBody(database, '[data-blok-database-card][data-blok-database-row-landed] [data-blok-database-card-property]:hover')).toContain('background-color: transparent');
   });
+
+  // db-board-card-between-lanes: after a drop the card under the still pointer shows only its hover fill.
+  it('shows no pill and no property fill on a card while the board rests after a drop', () => {
+    expect(ruleBody(database, '[data-blok-database-board-container][data-resting] [data-blok-database-card]:hover [data-blok-database-card-actions]')).toContain('opacity: 0');
+    expect(ruleBody(database, '[data-blok-database-board-container][data-resting] [data-blok-database-card] [data-blok-database-card-property]:hover')).toContain('background-color: transparent');
+  });
 });
 
 describe('list row press and drag (research/verify/db1.json)', () => {

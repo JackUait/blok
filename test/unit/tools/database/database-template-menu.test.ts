@@ -64,6 +64,14 @@ describe('template menu', () => {
     expect(reorder.mock.calls).toEqual([['t1', null], ['t2', 't1']]);
   });
 
+  // Notion shows the ⋮⋮ only on a movable template: a lone one has nothing to move past.
+  it('leaves a lone template unsortable', () => {
+    const items = templateMenuItems(host({ reorder: vi.fn(), templates: () => [{ id: 't1', title: 'Bug' }] }));
+    const row = items.find((item) => 'name' in item && item.name === 'template-t1') as { sortable?: unknown } | undefined;
+
+    expect(row?.sortable).toBeUndefined();
+  });
+
   it('heads the menu with "Templates for <database>", then the templates, "Empty" and "New template"', () => {
     const items = templateMenuItems(host({ databaseName: () => 'Tasks' })) as Item[];
 

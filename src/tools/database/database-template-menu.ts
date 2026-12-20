@@ -717,8 +717,8 @@ export const templateMenuItems = (host: TemplateMenuHost): PopoverItemParams[] =
       // research/33 §3.8: a click makes a row; research/30 X1: "…" opens the rest on click.
       closeOnActivate: true,
       onActivate: () => host.newFromTemplate(id),
-      // Notion (dnd lab, db-template-reorder): the templates drag into a new order.
-      ...(host.reorder === undefined ? {} : {
+      // Notion (dnd lab, db-template-reorder): the templates drag into a new order; a lone one has no ⋮⋮.
+      ...(host.reorder === undefined || templates.length < 2 ? {} : {
         sortable: {
           group: 'templates',
           onMove: (beforeName: string | null) => host.reorder?.(id, beforeName === null ? null : beforeName.replace(/^template-/, '')),

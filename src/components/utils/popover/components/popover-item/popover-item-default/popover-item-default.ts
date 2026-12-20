@@ -1,5 +1,5 @@
 import { DATA_ATTR } from '../../../../../constants/data-attributes';
-import { IconChevronRight16, IconDotsHorizontal16 } from '../../../../../icons';
+import { IconChevronRight16, IconDotsHorizontal16, IconMenu20 } from '../../../../../icons';
 import { makeShortcutHtml, shortcutToAriaKeyshortcuts, shortcutToReadable } from '../../../../key-icon';
 import { log } from '../../../../logger';
 import { startListReorder } from '../../../../list-reorder';
@@ -252,6 +252,14 @@ export class PopoverItemDefault extends PopoverItem {
    * The click a release makes is swallowed, so a drag never activates the row.
    */
   private makeSortable(root: HTMLElement, sortable: NonNullable<PopoverItemDefaultParams['sortable']>): void {
+    const handle = document.createElement('span');
+
+    // dnd lab db-template-reorder: Notion leads a movable row with a ⋮⋮, a 20px box on 12, cursor grab.
+    handle.className = 'flex shrink-0 items-center justify-center size-5 me-2 text-icon-faint cursor-grab touch-none [&_svg]:size-4';
+    handle.setAttribute(DATA_ATTR.popoverItemHandle, '');
+    handle.setAttribute('aria-hidden', 'true');
+    handle.innerHTML = IconMenu20;
+    root.prepend(handle);
     root.setAttribute(DATA_ATTR.popoverItemSortable, sortable.group);
     root.addEventListener('pointerdown', (event) => {
       const rows = [...(root.parentElement?.children ?? [])]

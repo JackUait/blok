@@ -70,6 +70,15 @@ describe('Popover: sortable items', () => {
     expect(onActivate).toHaveBeenCalledTimes(1);
   });
 
+  // dnd lab db-template-reorder: Notion leads each movable template with a ⋮⋮ (a 20px box on 12, cursor grab).
+  it('leads a sortable row with a drag handle, and others with none', () => {
+    open();
+
+    expect(itemEl('a').firstElementChild?.hasAttribute('data-blok-popover-item-handle')).toBe(true);
+    expect(itemEl('a').firstElementChild?.getAttribute('aria-hidden')).toBe('true');
+    expect(itemEl('new').querySelector('[data-blok-popover-item-handle]')).toBeNull();
+  });
+
   it('leaves rows without `sortable` out of the drag', () => {
     open();
 

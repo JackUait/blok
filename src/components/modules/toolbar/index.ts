@@ -110,6 +110,9 @@ export class Toolbar extends Module<ToolbarNodes> {
    */
   private hoveredBlockIsFromTableCell: boolean = false;
 
+  /** The + and ⋮⋮ let the pointer through: they were shown from a resting column resizer. */
+  private controlsDisplayOnly = false;
+
   /**
    * Toolbox class instance
    * It will be created in requestIdleCallback so it can be null in some period of time
@@ -1103,6 +1106,7 @@ export class Toolbar extends Module<ToolbarNodes> {
    */
   public close(options?: ToolbarCloseOptions): void {
     this.stopRiding();
+    this.setControlsDisplayOnly(false);
     // eslint-disable-next-line @typescript-eslint/no-deprecated
     this.nodes.wrapper?.classList.remove(this.CSS.toolbarOpened);
     // eslint-disable-next-line @typescript-eslint/no-deprecated
@@ -2072,6 +2076,7 @@ export class Toolbar extends Module<ToolbarNodes> {
          * For multi-block selection, only move toolbar if the hovered block is one of the selected blocks
          */
         if (isMultiBlockSelection && isHoveredBlockSelected) {
+          this.setControlsDisplayOnly(false);
           this.moveAndOpenForMultipleBlocks(hoveredBlock);
 
           return;
@@ -2084,7 +2089,12 @@ export class Toolbar extends Module<ToolbarNodes> {
           return;
         }
 
+        const displayOnly = (data as { displayOnly?: boolean }).displayOnly === true;
+
+        // Set after the open: showing the actions resets their pointer-events.
+        this.setControlsDisplayOnly(false);
         this.moveAndOpen(hoveredBlock, hoveredTarget);
+        this.setControlsDisplayOnly(displayOnly);
       });
     }
 
@@ -2098,6 +2108,29 @@ export class Toolbar extends Module<ToolbarNodes> {
      * Subscribe to block changes to reposition toolbar when block content changes
      */
     this.eventsDispatcher.on(BlockChanged, this.onBlockChanged);
+  }
+
+  /**
+   * Controls shown from a resting column resizer sit over it: they let its press through.
+   * @param on - true to let the pointer through the + and ⋮⋮
+   */
+  private setControlsDisplayOnly(on: boolean): void {
+    // Off undoes only this switch: a left-edge block sets its own pointer-events on them.
+    if (on === this.controlsDisplayOnly) {
+      return;
+    }
+
+    this.controlsDisplayOnly = on;
+
+    if (this.nodes.actions !== undefined) {
+      this.nodes.actions.style.pointerEvents = on ? 'none' : 'auto';
+    }
+
+    for (const control of [this.nodes.plusButton, this.nodes.settingsToggler]) {
+      if (control !== undefined) {
+        control.style.pointerEvents = on ? 'none' : '';
+      }
+    }
   }
 
   /**

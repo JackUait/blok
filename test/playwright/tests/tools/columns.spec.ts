@@ -398,6 +398,100 @@ test.describe('Columns tool', () => {
     await expect(handle).toBeHidden();
   });
 
+  test('on the separator at rest the next column shows its + and drag handle, and the separator keeps the press, as Notion', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 800 });
+    await createBlok(page, {
+      blocks: [
+        { id: 'cl1', type: 'column_list', data: {}, content: ['c1', 'c2'] },
+        { id: 'c1', type: 'column', data: {}, parent: 'cl1', content: ['p1'] },
+        { id: 'p1', type: 'paragraph', data: { text: 'Left column' }, parent: 'c1' },
+        { id: 'c2', type: 'column', data: {}, parent: 'cl1', content: ['p2'] },
+        { id: 'p2', type: 'paragraph', data: { text: 'Right column' }, parent: 'c2' },
+      ],
+    });
+
+    const resizer = page.getByTestId('column-resizer').first();
+    const box = await resizer.boundingBox();
+    const right = await page.getByText('Right column').boundingBox();
+
+    if (!box || !right) {
+      throw new Error('resizer or right text not found');
+    }
+
+    const y = right.y + right.height / 2;
+    const x = box.x + box.width / 2;
+    const handle = page.locator(SETTINGS_BUTTON);
+
+    await page.mouse.move(x, y - 60);
+    await page.mouse.move(x, y, { steps: 5 });
+
+    await expect(handle).toBeVisible();
+
+    const handleBox = await handle.boundingBox();
+
+    // Beside "Right column": on its line, before its text.
+    expect(Math.abs((handleBox?.y ?? 0) + (handleBox?.height ?? 0) / 2 - y)).toBeLessThan(12);
+    expect(handleBox?.x ?? Infinity).toBeLessThan(right.x);
+    // The separator stays on top, so the press still resizes.
+    expect(await page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.closest('[data-blok-testid="column-resizer"]') !== null, [x, y])).toBe(true);
+
+    await page.mouse.down();
+    await page.mouse.move(x - 100, y, { steps: 8 });
+    await page.mouse.up();
+
+    const moved = await resizer.boundingBox();
+
+    if (!moved) {
+      throw new Error('resizer not found');
+    }
+
+    expect(moved.x).toBeLessThan(box.x - 50);
+
+    await page.mouse.move(moved.x + moved.width / 2, y, { steps: 3 });
+    await page.mouse.dblclick(moved.x + moved.width / 2, y);
+
+    const widths = await page.locator('[data-blok-column]').evaluateAll(els => els.map(el => el.getBoundingClientRect().width));
+
+    expect(Math.abs(widths[0] - widths[1])).toBeLessThan(2);
+  });
+
+  test('the next column\'s drag handle still opens its menu when reached from its text', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 800 });
+    await createBlok(page, {
+      blocks: [
+        { id: 'cl1', type: 'column_list', data: {}, content: ['c1', 'c2'] },
+        { id: 'c1', type: 'column', data: {}, parent: 'cl1', content: ['p1'] },
+        { id: 'p1', type: 'paragraph', data: { text: 'Left column' }, parent: 'c1' },
+        { id: 'c2', type: 'column', data: {}, parent: 'cl1', content: ['p2'] },
+        { id: 'p2', type: 'paragraph', data: { text: 'Right column' }, parent: 'c2' },
+      ],
+    });
+
+    const right = await page.getByText('Right column').boundingBox();
+
+    if (!right) {
+      throw new Error('right text not found');
+    }
+
+    const y = right.y + right.height / 2;
+    const handle = page.locator(SETTINGS_BUTTON);
+
+    await page.mouse.move(right.x + 20, y, { steps: 3 });
+    await expect(handle).toBeVisible();
+
+    const handleBox = await handle.boundingBox();
+
+    if (!handleBox) {
+      throw new Error('handle not laid out');
+    }
+
+    // On the way to the handle the pointer crosses the separator: the handle must stay clickable.
+    await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2, { steps: 10 });
+    await page.mouse.click(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2);
+
+    await expect(page.locator('[data-blok-testid="block-tunes-popover"] [data-blok-testid="popover-container"]')).toBeVisible();
+  });
+
   test('a double-click on the separator just after a resize still evens the columns', async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 800 });
     await createBlok(page, {

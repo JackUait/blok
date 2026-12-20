@@ -45,6 +45,9 @@ export class BlockHoverController extends Controller {
   /** The controls are where a column resize put them. */
   private hoverFromResize = false;
 
+  /** The last hover came from a resting column resizer, so its controls must not take a press. */
+  private lastHoverDisplayOnly = false;
+
   private throttledHandleBlockHovered: ReturnType<typeof throttle> | null = null;
 
   /**
@@ -175,7 +178,10 @@ export class BlockHoverController extends Controller {
         return;
       }
 
-      if (resizeTarget !== undefined) {
+      const resizerDragging = BlockHoverController.resizerDragging(event);
+      const displayOnly = resizeTarget !== undefined && !resizerDragging;
+
+      if (resizeTarget !== undefined && resizerDragging) {
         this.hoverFromResize = true;
       }
 
@@ -258,15 +264,20 @@ export class BlockHoverController extends Controller {
        * For multi-block selection, still emit 'block-hovered' event so toolbar can follow the hovered block.
        * The toolbar module will handle the logic of whether to move or not.
        */
-      if (this.blockHoveredState.lastHoveredBlockId === block.id) {
+      // One way only: once a plain hover made the controls clickable, the resizer never takes that back.
+      const becomesClickable = this.lastHoverDisplayOnly && !displayOnly;
+
+      if (this.blockHoveredState.lastHoveredBlockId === block.id && !becomesClickable) {
         return;
       }
 
       this.blockHoveredState.lastHoveredBlockId = block.id;
+      this.lastHoverDisplayOnly = displayOnly;
 
       this.eventsDispatcher.emit(BlockHovered, {
         block,
         target: event.target as Element,
+        ...(displayOnly ? { displayOnly } : {}),
       });
     };
 
@@ -322,6 +333,7 @@ export class BlockHoverController extends Controller {
     }
 
     this.blockHoveredState.lastHoveredBlockId = nearestBlock.id;
+    this.lastHoverDisplayOnly = false;
 
     this.eventsDispatcher.emit(BlockHovered, {
       block: nearestBlock,
@@ -330,22 +342,35 @@ export class BlockHoverController extends Controller {
   }
 
   /**
-   * A dragged column resizer holds the pointer, so every move names it, and its
-   * 46px hit area moves along with the pointer. As in Notion, the block on the
-   * pointer's line in the column before the resizer takes the + and ⋮⋮, while
-   * the pointer is over that column or the resizer. Only that column: the next
-   * column's controls sit in the gutter, over the resizer, and would take its
-   * next press (a double-click reset).
+   * Which block gets the + and ⋮⋮ while the pointer is on a column resizer, as in Notion.
+   *
+   * At rest: the block on the pointer's line in the next column. Its controls sit
+   * in the gutter, over the resizer, so that hover marks them display-only and
+   * the resizer keeps its press and double-click.
+   *
+   * Dragged: the resizer holds the pointer, so every move names it, and its 46px
+   * hit area moves along with the pointer. The block on the pointer's line in the
+   * column before the resizer takes the controls, while the pointer is over that
+   * column or the resizer.
    * @param event - the mouse event
-   * @returns undefined when no resizer drags, null when no block takes the controls
+   * @returns undefined when the pointer is not on a resizer, or a resting one has no
+   * block on the pointer's line; null when no block takes the controls
    */
   private static resizeHoverTarget(event: MouseEvent): Element | null | undefined {
     const target = event.target instanceof Element ? event.target : null;
-    // Only while it drags: at rest the toolbar would cover the resizer and take its press.
-    const resizer = target?.closest(`[${DATA_ATTR.columnResizer}][data-dragging]`) ?? null;
+    const resizer = target?.closest(`[${DATA_ATTR.columnResizer}]`) ?? null;
 
     if (resizer === null) {
       return undefined;
+    }
+
+    if (!resizer.hasAttribute('data-dragging')) {
+      const next = resizer.nextElementSibling;
+      const nextBox = next?.getBoundingClientRect();
+      const under = nextBox === undefined ? null : document.elementFromPoint(nextBox.left + nextBox.width / 2, event.clientY);
+      const onLine = under !== null && next?.contains(under) === true && under.closest('[data-blok-testid="block-wrapper"]') !== null;
+
+      return onLine ? under : undefined;
     }
 
     const box = resizer.getBoundingClientRect();
@@ -360,6 +385,14 @@ export class BlockHoverController extends Controller {
     const beside = event.clientX >= Math.min(columnBox.left, box.left) && event.clientX <= Math.max(columnBox.right, box.right);
 
     return beside ? document.elementFromPoint(columnBox.left + columnBox.width / 2, event.clientY) : null;
+  }
+
+  /**
+   * Whether the pointer drags a column resizer.
+   * @param event - the mouse event
+   */
+  private static resizerDragging(event: MouseEvent): boolean {
+    return event.target instanceof Element && event.target.closest(`[${DATA_ATTR.columnResizer}][data-dragging]`) !== null;
   }
 
   /**

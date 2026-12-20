@@ -476,10 +476,25 @@ export class RectangleSelection extends Module {
     const contentRect = this.Blok.UI.contentRect;
     const withinEditorHorizontally = pointerX >= contentRect.left && pointerX <= contentRect.right;
 
-    // A drag in a table cell (a cell range) keeps the + and ⋮⋮ following the pointer, as in Notion.
-    if (withinEditorHorizontally && (mouseEvent.target as Element).closest(CELL_BLOCKS_SELECTOR) === null) {
+    /**
+     * Notion (r5-notion.md §5): a plain text drag keeps the + and ⋮⋮ following
+     * the block under the pointer. Only a press on selected text, whose menu
+     * stays open, hides them for the drag. A drag in a table cell (a cell
+     * range) always keeps them.
+     */
+    const target = mouseEvent.target as Element;
+
+    if (withinEditorHorizontally && target.closest(CELL_BLOCKS_SELECTOR) === null && this.pressOnSelection(target)) {
       this.mouseDownWithinBoundsFromContentEditable = true;
     }
+  }
+
+  /** Whether the press lands in the editable text that holds a non-collapsed selection. */
+  private pressOnSelection(target: Element): boolean {
+    const selection = window.getSelection();
+    const host = target.closest('[contenteditable="true"]');
+
+    return selection !== null && !selection.isCollapsed && host !== null && selection.anchorNode !== null && host.contains(selection.anchorNode);
   }
 
   /**

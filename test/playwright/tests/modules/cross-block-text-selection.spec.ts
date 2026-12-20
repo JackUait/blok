@@ -380,6 +380,34 @@ test.describe('cross-block text selection', () => {
     await expect.poll(() => editableByIndex(page, 1).innerHTML()).toMatch(/<(b|strong)>Second block text<\/(b|strong)>/);
   });
 
+  // r5-notion.md §5A: Notion's + and ⋮⋮ follow the block under the pointer through a plain text drag.
+  test('the + and drag handle follow the block under the pointer through a plain text drag, as Notion', async ({ page, browserName }) => {
+    test.skip(browserName === 'firefox', 'Firefox drags the selected text natively');
+    await createBlokWithBlocks(page, createParagraphs([
+      'First block text',
+      'Second block text',
+      'Third block text',
+    ]));
+
+    const handle = page.locator(`${BLOK_INTERFACE_SELECTOR} [data-blok-testid="settings-toggler"]`);
+    const press = await pointAtCharacter(editableByIndex(page, 0), 3);
+    const end = await pointAtCharacter(editableByIndex(page, 2), 8);
+
+    await page.mouse.move(press.x, press.y);
+    await page.mouse.down();
+    await page.mouse.move(end.x, end.y, { steps: 12 });
+
+    const third = await page.locator(BLOCK_WRAPPER_SELECTOR).nth(2).boundingBox();
+
+    await expect(handle).toBeVisible();
+    await expect.poll(async () => {
+      const box = await handle.boundingBox();
+
+      return box !== null && third !== null && box.y >= third.y && box.y < third.y + third.height;
+    }).toBe(true);
+    await page.mouse.up();
+  });
+
   test('mid-drag the toolbar sits at the drag\'s end, then goes back under the selection, as Notion', async ({ page, browserName }) => {
     test.skip(browserName === 'firefox', 'Firefox drags the selected text natively');
     await createBlokWithBlocks(page, createParagraphs([

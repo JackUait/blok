@@ -609,6 +609,16 @@ const recordError = (event: Event): void => {
   listenerErrors.push(String((event as ErrorEvent).message));
 };
 
+/** A non-collapsed selection in `host`: a press on it is a drag from selected text. */
+const selectTextIn = (host: HTMLElement): void => {
+  host.textContent = 'Selected words';
+  const range = document.createRange();
+
+  range.selectNodeContents(host);
+  window.getSelection()?.removeAllRanges();
+  window.getSelection()?.addRange(range);
+};
+
 describe('RectangleSelection — surviving mutants', () => {
   beforeAll(() => {
     Object.defineProperty(document, 'elementFromPoint', {
@@ -1059,6 +1069,7 @@ describe('RectangleSelection — surviving mutants', () => {
     it('forgets that the mouse went down inside the content bounds', () => {
       const h = createHarness();
 
+      selectTextIn(h.contentEditable);
       h.mouseDownAt(640, 500, h.contentEditable);
 
       expect(h.rect.isMouseDownWithinBounds).toBe(true);
@@ -1130,9 +1141,10 @@ describe('RectangleSelection — surviving mutants', () => {
       expect(h.rect.isRectActivated()).toBe(false);
     });
 
-    it('records the press when it lands inside the content column', () => {
+    it('records a press on selected text inside the content column', () => {
       const h = createHarness();
 
+      selectTextIn(h.contentEditable);
       h.mouseDownAt(640, 500, h.contentEditable);
 
       expect(h.rect.isMouseDownWithinBounds).toBe(true);
@@ -1141,6 +1153,7 @@ describe('RectangleSelection — surviving mutants', () => {
     it('removes the horizontal scroll before the content-column test', () => {
       const h = createHarness();
 
+      selectTextIn(h.contentEditable);
       h.mouseDownAt(900, 500, h.contentEditable);
 
       expect(h.rect.isMouseDownWithinBounds).toBe(true);
@@ -1165,6 +1178,7 @@ describe('RectangleSelection — surviving mutants', () => {
     it('records a press on the content column left edge exactly', () => {
       const h = createHarness();
 
+      selectTextIn(h.contentEditable);
       h.mouseDownAt(340, 500, h.contentEditable);
 
       expect(h.rect.isMouseDownWithinBounds).toBe(true);
@@ -1173,18 +1187,32 @@ describe('RectangleSelection — surviving mutants', () => {
     it('records a press on the content column right edge exactly', () => {
       const h = createHarness();
 
+      selectTextIn(h.contentEditable);
       h.mouseDownAt(940, 500, h.contentEditable);
 
       expect(h.rect.isMouseDownWithinBounds).toBe(true);
     });
 
-    it('closes the toolbar on the first drag out of the text', () => {
+    it('closes the toolbar on the first drag from selected text (its menu stays open), as Notion', () => {
       const h = createHarness();
 
+      selectTextIn(h.contentEditable);
       h.mouseDownAt(640, 500, h.contentEditable);
       h.moveTo(660, 520);
 
       expect(h.toolbar.close).toHaveBeenCalledTimes(1);
+    });
+
+    // r5-notion.md §5A: a plain press-drag from text lets the + and ⋮⋮ follow the block under the pointer.
+    it('keeps the toolbar and its hover during a plain text drag with nothing selected, as Notion', () => {
+      const h = createHarness();
+
+      window.getSelection()?.removeAllRanges();
+      h.mouseDownAt(640, 500, h.contentEditable);
+      h.moveTo(660, 520);
+
+      expect(h.toolbar.close).not.toHaveBeenCalled();
+      expect(h.rect.isMouseDownWithinBounds).toBe(false);
     });
 
     it('keeps the toolbar and its hover during a drag from a table cell, as Notion', () => {

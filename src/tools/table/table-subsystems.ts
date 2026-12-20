@@ -1698,19 +1698,24 @@ export class TableSubsystems {
         }
         this.addControls?.setInteractive(!isMultiCell);
         this.cornerDrag?.setInteractive(!isMultiCell);
-        this.rowColControls?.setGripsDisplay(!hasSelection);
+        // Notion keeps the grips through a range drag: the start cell's pair is pinned,
+        // and the hovered cell's pair follows the pointer.
+        this.rowColControls?.setGripsDisplay(!hasSelection || isMultiCell);
 
         // A merged cell pins one grip pair standing for all the rows/cols it covers.
         const caretRange = hasSelection && !isMultiCell ? this.cellSelection?.getSelectedRange() : null;
+        const rangeStart = hasSelection && isMultiCell ? this.cellSelection?.getRangeStart() : null;
 
-        this.rowColControls?.pinCell(caretRange
-          ? {
+        if (caretRange) {
+          this.rowColControls?.pinCell({
             row: caretRange.minRow,
             col: caretRange.minCol,
             rowSpan: caretRange.maxRow - caretRange.minRow + 1,
             colSpan: caretRange.maxCol - caretRange.minCol + 1,
-          }
-          : null);
+          });
+        } else {
+          this.rowColControls?.pinCell(rangeStart ?? null);
+        }
       },
       onSelectionRangeChange: () => {
         // Selection finalized — restore grips so hover works normally

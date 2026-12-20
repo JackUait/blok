@@ -236,6 +236,35 @@ test.describe('Cell Selection', () => {
     await expect(getCell(page, 2, 2)).not.toHaveAttribute('data-blok-table-cell-selected');
   });
 
+  test('A range drag shows the grips of its start cell and of the hovered cell, as Notion', async ({ page }) => {
+    await create3x3TableWithContent(page);
+
+    const visibleRowGrips = page.locator('[data-blok-table-grip-row][data-blok-table-grip-visible]');
+    const visibleColGrips = page.locator('[data-blok-table-grip-col][data-blok-table-grip-visible]');
+    const start = assertBoundingBox(await getCell(page, 0, 0).boundingBox(), 'cell [0,0]');
+    const end = assertBoundingBox(await getCell(page, 1, 1).boundingBox(), 'cell [1,1]');
+
+    await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(end.x + end.width / 2, end.y + end.height / 2, { steps: 10 });
+
+    await expect(visibleRowGrips).toHaveCount(2);
+    await expect(visibleColGrips).toHaveCount(2);
+    await expect(page.locator('[data-blok-table-grip-row="0"]')).toHaveAttribute('data-blok-table-grip-visible', '');
+    await expect(page.locator('[data-blok-table-grip-row="1"]')).toHaveAttribute('data-blok-table-grip-visible', '');
+    await expect(page.locator('[data-blok-table-grip-col="0"]')).toHaveAttribute('data-blok-table-grip-visible', '');
+    await expect(page.locator('[data-blok-table-grip-col="1"]')).toHaveAttribute('data-blok-table-grip-visible', '');
+    await expect(page.locator('[data-blok-table-grip-row="0"]')).toBeVisible();
+
+    // Off the table, only the start cell's grips stay.
+    await page.mouse.move(end.x + end.width / 2, end.y + 400, { steps: 4 });
+    await page.mouse.up();
+
+    await expect(page.locator('[data-blok-table-grip-row="0"]')).toBeVisible();
+    await expect(page.locator('[data-blok-table-grip-col="0"]')).toBeVisible();
+    await expect(page.locator('[data-blok-table-grip-row="1"]')).not.toHaveAttribute('data-blok-table-grip-visible', '');
+  });
+
   test('Pressing Delete clears content of all selected cells', async ({ page }) => {
     // 1. Initialize editor with a 3x3 table with content ['A1'..'C3']
     await create3x3TableWithContent(page);

@@ -247,7 +247,7 @@ export const remapSelectionRange = (
   return JSON.stringify(rangeCellIds(after, moved)) === JSON.stringify(boxed) ? moved : null;
 };
 
-interface CellCoord {
+export interface CellCoord {
   row: number;
   col: number;
 }
@@ -407,6 +407,8 @@ export class TableCellSelection {
   private i18n: I18n;
   private anchorCell: CellCoord | null = null;
   private extentCell: CellCoord | null = null;
+  /** The cell a pointer range was dragged from. It outlives the drag, until the range clears. */
+  private rangeStart: CellCoord | null = null;
   private isSelecting = false;
   /** The text selection in the grid when the press began, if any. */
   private pressSelection: Range | null = null;
@@ -604,6 +606,13 @@ export class TableCellSelection {
   }
 
   /**
+   * The cell a pointer range was dragged from, while that range lasts.
+   */
+  public getRangeStart(): CellCoord | null {
+    return this.rangeStart === null ? null : { ...this.rangeStart };
+  }
+
+  /**
    * Programmatically restore a selection range (e.g. after a DOM rebuild).
    */
   public selectRange(range: SelectionRange): void {
@@ -762,6 +771,7 @@ export class TableCellSelection {
     // Crossed into a different cell — start selection
     if (!this.isSelecting) {
       this.isSelecting = true;
+      this.rangeStart = { ...this.anchorCell };
       // Crossing a cell boundary is multi-cell by definition.
       this.onSelectionActiveChange?.(true, true);
 
@@ -1362,6 +1372,7 @@ export class TableCellSelection {
     this.restoreModifiedCells();
     this.hasSelection = false;
     this.lastPaintedRange = null;
+    this.rangeStart = null;
     this.focusBeforeMenu = null;
     this.keyboardAnchor = null;
     this.keyboardExtent = null;

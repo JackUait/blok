@@ -109,6 +109,7 @@ vi.mock('../../../../src/tools/table/table-cell-selection', () => ({
     public selectRange = vi.fn();
     public clearActiveSelection = vi.fn();
     public getSelectedRange = vi.fn(() => null);
+    public getRangeStart = vi.fn((): { row: number; col: number } | null => null);
 
     public constructor(options: unknown) {
       captured.cellSelection.push(options);
@@ -266,6 +267,7 @@ interface MockCellSelection {
   selectRow: Mock;
   selectColumn: Mock;
   getSelectedRange: Mock;
+  getRangeStart: Mock;
   clearActiveSelection: Mock;
 }
 
@@ -2342,7 +2344,8 @@ describe('corner-drag wiring', () => {
     expect(resize.destroy).toHaveBeenCalledTimes(1);
     expect(rowColMock().hideAllGrips).toHaveBeenCalledTimes(1);
     expect(rowColMock().setGripsDisplay).toHaveBeenCalledWith(false);
-    expect(addControlsMock().setDisplay).toHaveBeenCalledWith(false);
+    // The add bars stay for the hover to drive, as Notion's do mid-drag.
+    expect(addControlsMock().setDisplay).not.toHaveBeenCalled();
   });
 
   it('restores every affordance and closes the undo group on drag end', () => {
@@ -2354,7 +2357,6 @@ describe('corner-drag wiring', () => {
 
     expect(captured.resize).toHaveLength(1);
     expect(rowColMock().refresh).toHaveBeenCalledTimes(1);
-    expect(addControlsMock().setDisplay).toHaveBeenCalledWith(true);
     expect(addControlsMock().syncRowButtonWidth).toHaveBeenCalledTimes(1);
     expect(cornerDragMock().syncPosition).toHaveBeenCalledTimes(1);
     expect(harness.api.blocks.endTransaction).toHaveBeenCalledTimes(1);
@@ -2710,7 +2712,18 @@ describe('cell-selection wiring', () => {
     expect(rowColMock().pinCell).toHaveBeenLastCalledWith({ row: 1, col: 0, rowSpan: 2, colSpan: 2 });
   });
 
-  it('releases the pinned grips for a multi-cell range', () => {
+  it('pins the grips of the cell a multi-cell range was dragged from, and keeps the grips shown', () => {
+    createHarness();
+    cellSelectionMock().getSelectedRange.mockReturnValue({ minRow: 0, maxRow: 1, minCol: 0, maxCol: 1 });
+    cellSelectionMock().getRangeStart.mockReturnValue({ row: 1, col: 1 });
+
+    cellSelectionOptions().onSelectionActiveChange(true, true);
+
+    expect(rowColMock().pinCell).toHaveBeenLastCalledWith({ row: 1, col: 1 });
+    expect(rowColMock().setGripsDisplay).toHaveBeenLastCalledWith(true);
+  });
+
+  it('pins nothing for a multi-cell range that was not dragged', () => {
     createHarness();
     cellSelectionMock().getSelectedRange.mockReturnValue({ minRow: 0, maxRow: 1, minCol: 0, maxCol: 1 });
 

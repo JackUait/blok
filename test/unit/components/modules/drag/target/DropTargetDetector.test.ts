@@ -325,6 +325,67 @@ describe('DropTargetDetector', () => {
       document.body.removeChild(targetBlock.holder);
     });
 
+    describe('a touch drag over a list row, as Notion\'s phone', () => {
+      const overSecondRow = (touch: boolean, y: number): DropTarget | null => {
+        const sourceBlock = createMockBlock('source');
+        const first = createMockListBlock('first', 0);
+        const second = createMockListBlock('second', 0);
+
+        mockBlockManager.blocks = [first, second, sourceBlock];
+        mockBlockManager.getBlockIndex = vi.fn((block: Block) => mockBlockManager.blocks.indexOf(block));
+        mockBlockManager.getBlockByIndex = vi.fn((index: number) => mockBlockManager.blocks[index]);
+        vi.spyOn(first.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 100, 650, 40));
+        vi.spyOn(second.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 140, 650, 40));
+        document.body.append(first.holder, second.holder);
+        detector.setSourceBlocks([sourceBlock]);
+        detector.setTouchDrag(touch);
+
+        const result = detector.determineDropTarget(second.holder, 400, y, sourceBlock);
+
+        first.holder.remove();
+        second.holder.remove();
+
+        return result;
+      };
+
+      it('takes the row\'s own child slot from 40% down', () => {
+        expect(overSecondRow(true, 160)).toMatchObject({ edge: 'bottom', depth: 1 });
+        expect(overSecondRow(true, 160)?.block.id).toBe('second');
+      });
+
+      it('keeps the line above the row, at its depth, in its top 40%', () => {
+        expect(overSecondRow(true, 154)).toMatchObject({ edge: 'top', depth: 0 });
+        expect(overSecondRow(true, 154)?.block.id).toBe('second');
+      });
+
+      it('reads a pointer where the next block overlaps the row as still on the row', () => {
+        const sourceBlock = createMockBlock('source');
+        const row = createMockListBlock('row', 0);
+        const next = createMockBlock('next', 'toggle');
+
+        mockBlockManager.blocks = [sourceBlock, row, next];
+        mockBlockManager.getBlockIndex = vi.fn((block: Block) => mockBlockManager.blocks.indexOf(block));
+        mockBlockManager.getBlockByIndex = vi.fn((index: number) => mockBlockManager.blocks[index]);
+        vi.spyOn(row.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 100, 650, 40));
+        vi.spyOn(next.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 132, 650, 40));
+        document.body.append(row.holder, next.holder);
+        detector.setSourceBlocks([sourceBlock]);
+        detector.setTouchDrag(true);
+
+        const result = detector.determineDropTarget(next.holder, 400, 134, sourceBlock);
+
+        row.holder.remove();
+        next.holder.remove();
+
+        expect(result?.block.id).toBe('row');
+        expect(result).toMatchObject({ edge: 'bottom', depth: 1 });
+      });
+
+      it('still splits a mouse drag halfway', () => {
+        expect(overSecondRow(false, 158)?.block.id).toBe('first');
+      });
+    });
+
     it('should determine top edge for first block', () => {
       const sourceBlock = createMockBlock('source');
       const targetBlock = createMockBlock('target');
@@ -537,6 +598,47 @@ describe('DropTargetDetector', () => {
 
       // Clean up
       document.body.removeChild(tableBlock.holder);
+    });
+  });
+
+  describe('a touch drag: only y picks the depth, as Notion on a phone', () => {
+    const depthsAt = (previous: Block, next: Block | undefined, touch: boolean): number[] => {
+      const target = previous;
+      const source = createMockBlock('source');
+
+      mockBlockManager.blocks = next === undefined ? [previous, source] : [previous, next, source];
+      mockBlockManager.getBlockIndex = vi.fn((block: Block) => mockBlockManager.blocks.indexOf(block));
+      mockBlockManager.getBlockByIndex = vi.fn((index: number) => mockBlockManager.blocks[index]);
+      detector.setSourceBlocks([source]);
+      detector.setTouchDrag(touch);
+
+      return [0, 110, 140, 400, 10000].map((x) => detector.calculateTargetDepth(target, 'bottom', source, x));
+    };
+
+    it('lets the finger x pick the depth on a mouse drag', () => {
+      expect(new Set(depthsAt(createMockListBlock('bullet', 0), createMockListBlock('next', 0), false)).size).toBeGreaterThan(1);
+    });
+
+    it('nests under a list row at any finger x', () => {
+      expect(depthsAt(createMockListBlock('bullet', 0), createMockListBlock('next', 0), true)).toEqual([1, 1, 1, 1, 1]);
+    });
+
+    it('stays a sibling of a paragraph at any finger x', () => {
+      expect(depthsAt(createMockBlock('para'), undefined, true)).toEqual([0, 0, 0, 0, 0]);
+    });
+
+    it('keeps the line above a list row at that row\'s depth, as Notion\'s phone between two bullets', () => {
+      const first = createMockListBlock('first', 0);
+      const second = createMockListBlock('second', 0);
+      const source = createMockBlock('source');
+
+      mockBlockManager.blocks = [first, second, source];
+      mockBlockManager.getBlockIndex = vi.fn((block: Block) => mockBlockManager.blocks.indexOf(block));
+      mockBlockManager.getBlockByIndex = vi.fn((index: number) => mockBlockManager.blocks[index]);
+      detector.setSourceBlocks([source]);
+      detector.setTouchDrag(true);
+
+      expect([0, 400, 10000].map((x) => detector.calculateTargetDepth(second, 'top', source, x))).toEqual([0, 0, 0]);
     });
   });
 

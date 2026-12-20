@@ -155,11 +155,15 @@ const outsideSideEdge = (rect: DOMRect, clientX: number, clientY: number, direct
   return null;
 };
 
+/** Where a touch drag's list row flips to its child slot, as a share of its height (Notion's phone: 14 of 35px). */
+const TOUCH_ROW_SPLIT = 0.4;
+
 export class DropTargetDetector {
   private ui: UIAdapter;
   private blockManager: BlockManagerAdapter;
   private sourceBlocks: Block[] = [];
   private dragOriginX: number | null = null;
+  private touchDrag = false;
   private blockIndentStep = DEFAULT_BLOCK_INDENT_STEP;
   private isColumnsEnabled: () => boolean;
 
@@ -174,6 +178,16 @@ export class DropTargetDetector {
    */
   setSourceBlocks(blocks: Block[]): void {
     this.sourceBlocks = blocks;
+  }
+
+  /**
+   * A touch drag. Notion's phone picks the depth from y alone: a drop under a
+   * list row nests as its child, any other drop stays a sibling, and the
+   * finger's x never changes it. A phone has no side (column) drops.
+   * @param on - true while a touch drag runs
+   */
+  setTouchDrag(on: boolean): void {
+    this.touchDrag = on;
   }
 
   /**
@@ -397,7 +411,10 @@ export class DropTargetDetector {
       return target === null ? null : { ...target, zone: named.zone };
     }
 
-    const resolved = this.besideDraggedRow(this.findDropTargetBlock(elementUnderCursor, clientX, clientY), sourceBlock, clientX, clientY);
+    const resolved = this.onOverlappedBlock(
+      this.besideDraggedRow(this.findDropTargetBlock(elementUnderCursor, clientX, clientY), sourceBlock, clientX, clientY),
+      clientY
+    );
 
     if (!resolved.holder || !resolved.block || resolved.block === sourceBlock || this.isOnDraggedBlock(clientX, clientY)) {
       return null;
@@ -549,9 +566,12 @@ export class DropTargetDetector {
     const halfway = ownHeight <= DRAG_CONFIG.tallBlock && (targetBlock.name === 'list' || (targetBlock.name === 'quote' && firstChild === null));
     const box = this.blockBoxY(blockHolder, holderRect);
     const middle = (box.top + box.bottom) / 2;
-    const aboveSplit = !halfway
+    // Notion's phone: a list row's child slot starts 40% down; above it is the line over the row.
+    const touchRow = this.touchDrag && targetBlock.name === 'list' && ownHeight <= DRAG_CONFIG.tallBlock;
+    const mouseAboveSplit = (): boolean => (!halfway
       ? clientY < split
-      : clientY <= (this.inNestedLineBand(targetBlock, blockHolder, sourceBlock, clientX) ? this.nestedLineSplit(targetBlock, blockHolder, box, middle) : middle);
+      : clientY <= (this.inNestedLineBand(targetBlock, blockHolder, sourceBlock, clientX) ? this.nestedLineSplit(targetBlock, blockHolder, box, middle) : middle));
+    const aboveSplit = touchRow ? clientY < holderRect.top + ownHeight * TOUCH_ROW_SPLIT : mouseAboveSplit();
     const isTopHalf = (aboveSplit || isFramedTop) && !this.isFramedTitle(targetBlock);
 
     // Below the whole block (past its holder) of a container that would take a
@@ -593,7 +613,8 @@ export class DropTargetDetector {
       return { block: containerAbove, edge: 'bottom', depth: 0, parentId: containerAbove.parentId, after: true };
     }
 
-    if (isTopHalf && targetIndex > 0 && canUsePreviousBlock) {
+    // A touch drop over a block's top half is the line at that block's top, never a slot of the one above.
+    if (isTopHalf && targetIndex > 0 && canUsePreviousBlock && !this.touchDrag) {
       const targetDepth = this.calculateTargetDepth(previousBlock, 'bottom', sourceBlock, clientX, clientY);
 
       // The slot between two blocks is AFTER the upper one, even when the upper
@@ -804,6 +825,31 @@ export class DropTargetDetector {
   }
 
   /**
+   * A touch drop splits a block by its own height, so where the next holder
+   * overlaps the block above (list rows, toggles), the pointer is still on the
+   * block above. A mouse drop keeps the hit: its halves already agree there.
+   */
+  private onOverlappedBlock(
+    resolved: { block: Block | undefined; holder: HTMLElement | null },
+    clientY: number
+  ): { block: Block | undefined; holder: HTMLElement | null } {
+    const hit = resolved.block;
+
+    if (!this.touchDrag || hit === undefined) {
+      return resolved;
+    }
+
+    const index = this.blockManager.getBlockIndex(hit);
+    const above = index > 0 ? this.blockManager.getBlockByIndex(index - 1) : undefined;
+
+    if (above === undefined || this.sourceBlocks.includes(above) || above.parentId !== hit.parentId || clientY >= above.holder.getBoundingClientRect().bottom) {
+      return resolved;
+    }
+
+    return { block: above, holder: above.holder };
+  }
+
+  /**
    * A dragged list row's holder overlaps the row above it. Where the hit lands
    * on the dragged holder but outside its row, the pointer is on the row above.
    */
@@ -967,7 +1013,7 @@ export class DropTargetDetector {
     const parent = container.parentId === null ? undefined : this.blockManager.getBlockById(container.parentId);
     const takesSide = parent === undefined || parent.name === 'column' || isToggleBlock(parent);
 
-    if (!takesSide || !this.isColumnsEnabled() || window.innerWidth < 651 || !blockHasContent(container, this.blockManager.blocks)) {
+    if (!takesSide || this.touchDrag || !this.isColumnsEnabled() || window.innerWidth < 651 || !blockHasContent(container, this.blockManager.blocks)) {
       return null;
     }
 
@@ -1164,7 +1210,8 @@ export class DropTargetDetector {
     // Columns stack below 651px — no side-by-side layout.
     // The drag handle sits inside the left side zone, so without the sideways
     // travel a plain vertical drag from the handle would always make a column.
-    return this.isColumnsEnabled()
+    return !this.touchDrag
+      && this.isColumnsEnabled()
       && window.innerWidth >= 651
       && (this.dragOriginX === null || Math.abs(clientX - this.dragOriginX) >= DRAG_CONFIG.sideDropMinDisplacement);
   }
@@ -1707,6 +1754,13 @@ export class DropTargetDetector {
    * @returns The target depth (0 for root level, 1+ for nested)
    */
   calculateTargetDepth(targetBlock: Block, targetEdge: 'top' | 'bottom', sourceBlock?: Block, clientX?: number, clientY?: number): number {
+    return this.touchDrag && clientX !== undefined
+      ? this.depthAt(targetBlock, targetEdge, sourceBlock, this.touchDepthX(targetBlock, targetEdge))
+      : this.depthAt(targetBlock, targetEdge, sourceBlock, clientX, clientY);
+  }
+
+  /** {@link calculateTargetDepth} for a pointer at x, y. */
+  private depthAt(targetBlock: Block, targetEdge: 'top' | 'bottom', sourceBlock?: Block, clientX?: number, clientY?: number): number {
     const raised = targetEdge === 'bottom' && clientX !== undefined && clientY !== undefined
       ? this.raisedSlotDepth(targetBlock, sourceBlock, clientX, clientY)
       : null;
@@ -1811,6 +1865,19 @@ export class DropTargetDetector {
     });
 
     return this.clampToApplicableDepth(resolvedDepth, dropIndex, sourceBlock, pointerDepth !== undefined);
+  }
+
+  /**
+   * The x a touch drop reads its depth at (see {@link setTouchDrag}): the far
+   * end for the slot under a list row, its child slot; none elsewhere, for the
+   * neighbours' depth.
+   */
+  private touchDepthX(targetBlock: Block, targetEdge: 'top' | 'bottom'): number | undefined {
+    if (targetEdge !== 'bottom' || getListItemDepth(targetBlock) === null) {
+      return undefined;
+    }
+
+    return getElementDirection(targetBlock.holder) === 'rtl' ? -Number.MAX_SAFE_INTEGER : Number.MAX_SAFE_INTEGER;
   }
 
   /**

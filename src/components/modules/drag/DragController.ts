@@ -168,6 +168,9 @@ export class DragController extends Module {
     }
   };
 
+  /** The running drag came from a long press. */
+  private touchDrag = false;
+
   /** A touch held on a block: the long press arms a drag once it fires. */
   private touchPress: { timer: ReturnType<typeof setTimeout> | null; x: number; y: number; armed: boolean } | null = null;
 
@@ -195,6 +198,8 @@ export class DragController extends Module {
       press.timer = null;
       press.armed = true;
       this.startDragTracking(new MouseEvent('mousedown', { clientX: press.x, clientY: press.y }), block);
+      this.touchDrag = true;
+      this.targetDetector?.setTouchDrag(true);
       // Notion's ghost is fainter on a phone.
       this.preview.getElement()?.style.setProperty('opacity', String(TOUCH_GHOST_OPACITY));
     }, TOUCH_LONG_PRESS_MS);
@@ -685,7 +690,9 @@ export class DragController extends Module {
     );
   }
 
-  private updateDropTarget(clientX: number, clientY: number, isDuplicate = false): void {
+  private updateDropTarget(pointerX: number, clientY: number, isDuplicate = false): void {
+    // Notion's phone picks the drop by y alone: the finger's x never reaches the detector.
+    const clientX = this.touchDrag ? (this.Blok.UI.contentRect.left + this.Blok.UI.contentRect.right) / 2 : pointerX;
     const state = this.stateMachine.getState();
     const sourceBlock = this.stateMachine.getSourceBlock();
     const sourceBlocks = this.stateMachine.getSourceBlocks();
@@ -2920,9 +2927,12 @@ export class DragController extends Module {
     this.stateMachine.reset();
     this.carriesLock = false;
 
+    this.touchDrag = false;
+
     if (this.targetDetector) {
       this.targetDetector.setSourceBlocks([]);
       this.targetDetector.setDragOriginX(null);
+      this.targetDetector.setTouchDrag(false);
     }
 
     const blockAtPointer = this.blockUnderDropPoint();

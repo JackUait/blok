@@ -1126,6 +1126,39 @@ describe("DragManager - Component Integration", () => {
       dragManager.destroy();
     });
 
+    it("reads a touch drop at one x whatever the finger's x, as Notion's phone picks it by y", () => {
+      const { dragManager, blocks, wrapper } = createDragManager();
+
+      document.body.appendChild(wrapper);
+      blocks.forEach((block) => wrapper.appendChild(block.holder));
+      (blocks[2].holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 100, 100, 50));
+
+      const touch = (type: string, x: number, y: number, target: EventTarget): void => {
+        const event = new Event(type, { bubbles: true, cancelable: true });
+        const point = { clientX: x, clientY: y, identifier: 1, target };
+
+        Object.defineProperty(event, "touches", { value: type === "touchend" ? [] : [point] });
+        Object.defineProperty(event, "changedTouches", { value: [point] });
+        target.dispatchEvent(event);
+      };
+      const press = blocks[0].holder.querySelector("[data-blok-element-content]") as HTMLElement;
+
+      touch("touchstart", 50, 20, press);
+      vi.advanceTimersByTime(500);
+      vi.mocked(document.elementFromPoint).mockReturnValue(blocks[2].holder);
+      touch("touchmove", 5, 140, press);
+      touch("touchmove", 95, 140, press);
+
+      const xs = vi.mocked(document.elementFromPoint).mock.calls.map(([x]) => x);
+
+      expect(xs.length).toBeGreaterThan(1);
+      expect(new Set(xs).size).toBe(1);
+
+      touch("touchend", 95, 140, press);
+      vi.advanceTimersByTime(1);
+      dragManager.destroy();
+    });
+
     it("listens to touchmove only while a press is held, so page scrolling never waits for it", () => {
       const add = vi.spyOn(document, "addEventListener");
       const remove = vi.spyOn(document, "removeEventListener");

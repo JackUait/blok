@@ -217,6 +217,7 @@ describe('InlineToolbar (mutation coverage)', () => {
         contentRect: new DOMRect(0, 0, 1000, 600),
       },
       Toolbar: { hideBlockActions },
+      CrossBlockSelection: { textSelection: null },
       Tools: {
         inlineTools: registeredInlineTools,
         internal: { inlineTools: new Map() },

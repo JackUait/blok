@@ -184,6 +184,9 @@ describe('InlineToolbar.tryToShow error recovery', () => {
       Toolbar: {
         hideBlockActions: vi.fn(),
       },
+      CrossBlockSelection: {
+        textSelection: null,
+      },
       Tools: {
         inlineTools: new Map(),
         internal: { inlineTools: new Map() },

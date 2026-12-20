@@ -2550,12 +2550,14 @@ describe('DropTargetDetector', () => {
         }
       });
 
-      it('drops after the outermost toggle from below the last row, at any x', () => {
+      // Notion takes the nearer line: the last row's (190) or the one after the outermost toggle (200).
+      it('drops after the outermost toggle from halfway below the last row, at any x', () => {
         const { t1, t3, d, outsider, det } = chain();
 
         for (const x of [120, 400, 795]) {
-          expect(det.determineDropTarget(t3.holder, x, 194, outsider)).toMatchObject({ block: t1, after: true, parentId: null });
+          expect(det.determineDropTarget(t3.holder, x, 195, outsider)).toMatchObject({ block: t1, after: true, parentId: null });
         }
+        expect(det.determineDropTarget(t3.holder, 400, 194, outsider)?.block).toBe(d);
         expect(det.determineDropTarget(d.holder, 400, 189, outsider)?.block).toBe(d);
       });
 

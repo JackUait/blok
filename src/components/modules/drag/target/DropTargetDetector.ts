@@ -1116,11 +1116,13 @@ export class DropTargetDetector {
     sourceBlock: Block,
     elementUnderCursor: Element
   ): DropTarget | null | undefined {
-    const row = this.rowAt(hovered, clientY);
+    // Below the last row, in the space that closes the toggles, the row is still that last row.
+    const row = this.deepestLastRow(this.rowAt(hovered, clientY));
     const chain = toggleChain(row, id => this.blockManager.getBlockById(id), block => this.lastShownChild(block));
     const outermost = chain[chain.length - 1];
 
-    if (outermost === undefined || outermost.holder.closest('[data-blok-columns]') !== null) {
+    // Only level with the last row or below it: a toggle's own title keeps its slots.
+    if (outermost === undefined || clientY < row.holder.getBoundingClientRect().top || outermost.holder.closest('[data-blok-columns]') !== null) {
       return undefined;
     }
 
@@ -1139,8 +1141,11 @@ export class DropTargetDetector {
     const levels = [row, ...chain];
     const k = chain.length;
 
-    // Below the last row, in the space that closes the levels: after the outermost toggle, at any x.
-    if (clientY > this.lastRowBottom(row)) {
+    // Below the last row Notion takes the nearer line: the last row's, or the one
+    // after the outermost toggle, at any x. On the middle, the outer one.
+    const rowBottom = row.holder.getBoundingClientRect().bottom;
+
+    if (clientY >= (rowBottom + outermost.holder.getBoundingClientRect().bottom) / 2 && clientY > rowBottom) {
       return this.chainLevelTarget(levels, k, clientX, clientY, sourceBlock, elementUnderCursor, hovered);
     }
     const reaches = (i: number): boolean => x >= box(levels[i]).start && x <= outer.end - (k - i) * NEST_END_STEP;
@@ -1171,11 +1176,11 @@ export class DropTargetDetector {
     return last === undefined || rect === undefined || clientY < rect.top || clientY > rect.bottom ? block : this.rowAt(last, clientY);
   }
 
-  /** The bottom of a block's deepest last shown row, through open toggles. */
-  private lastRowBottom(block: Block): number {
+  /** A block's deepest last shown row, through open toggles. */
+  private deepestLastRow(block: Block): Block {
     const last = isOpenToggleBlock(block) ? this.lastShownChild(block) : undefined;
 
-    return last === undefined ? block.holder.getBoundingClientRect().bottom : this.lastRowBottom(last);
+    return last === undefined ? block : this.deepestLastRow(last);
   }
 
   private chainLevelTarget(

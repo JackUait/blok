@@ -21,6 +21,24 @@ const copyHeadingMark = (row: Element, target: HTMLElement): void => {
   }
 };
 
+/**
+ * A column's cells come from different rows, so the clones cannot share the
+ * heading row's mark: the heading cell keeps its own resolved look instead.
+ */
+const keepHeadingLook = (row: Element, cell: HTMLElement, clone: HTMLElement): void => {
+  if (!row.hasAttribute(HEADING_ATTR)) {
+    return;
+  }
+
+  const look = getComputedStyle(cell);
+
+  Object.assign(clone.style, {
+    backgroundColor: look.backgroundColor,
+    fontWeight: look.fontWeight,
+    color: look.color,
+  });
+};
+
 const clamp = (value: number, min: number, max: number): number => Math.min(Math.max(value, min), Math.max(min, max));
 const CURSOR_ATTR = 'data-blok-table-drag-cursor';
 const LINE_PX = 3;
@@ -656,14 +674,12 @@ export class TableRowColDrag {
       }
 
       const clone = cellEl.cloneNode(true) as HTMLElement;
-      const slot = document.createElement('div');
 
       clone.style.width = `${cellEl.offsetWidth}px`;
       clone.style.height = `${cellEl.offsetHeight}px`;
       clone.removeAttribute('contenteditable');
-      copyHeadingMark(row, slot);
-      slot.appendChild(clone);
-      this.ghostCard?.appendChild(slot);
+      keepHeadingLook(row, cellEl, clone);
+      this.ghostCard?.appendChild(clone);
     });
   }
 

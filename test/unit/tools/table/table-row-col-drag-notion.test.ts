@@ -382,15 +382,24 @@ describe('TableRowColDrag, Notion look and zones', () => {
     grid = createGrid(3, 3);
     grid.querySelector('[data-blok-table-row]')?.setAttribute('data-blok-table-heading', '');
 
+    const headingLook = document.createElement('style');
+
+    // Stands in for tables.css: the heading fill hangs off the row's mark.
+    headingLook.textContent = '[data-blok-table-heading] [data-blok-table-cell] { background-color: rgb(1, 2, 3); font-weight: 500; }';
+    document.head.appendChild(headingLook);
+
     const colDrag = new TableRowColDrag({ grid, onAction: vi.fn() });
 
     void colDrag.beginTracking('col', 0, 50, 10);
     move(60, 10);
 
-    const colClones = Array.from(ghost()?.querySelectorAll<HTMLElement>('[data-blok-table-cell]') ?? []);
+    // Clones stay the card's own children; the heading cell keeps its fill and weight.
+    const colClones = Array.from(ghost()?.querySelector('[data-blok-table-drag-ghost-card]')?.children ?? []) as HTMLElement[];
 
-    expect(colClones.map(cell => cell.matches('[data-blok-table-heading] [data-blok-table-cell]'))).toEqual([true, false, false]);
+    expect(colClones.map(cell => cell.style.backgroundColor)).toEqual(['rgb(1, 2, 3)', '', '']);
+    expect(colClones[0]?.style.fontWeight).toBe('500');
     colDrag.cleanup();
+    headingLook.remove();
 
     const rowDrag = new TableRowColDrag({ grid, onAction: vi.fn() });
 

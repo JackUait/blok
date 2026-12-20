@@ -27254,7 +27254,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   pointer-events: none;
 }
 
-[data-blok-database-dragging] [data-blok-database-card] [data-blok-database-card-property]:hover {
+[data-blok-database-dragging] [data-blok-database-card] [data-blok-database-card-property]:hover, [data-blok-database-card][data-blok-database-row-landed] [data-blok-database-card-property]:hover {
   background-color: transparent;
 }
 

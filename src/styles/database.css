@@ -17416,13 +17416,14 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   background-color: var(--blok-fill-row-hover-overlay);
 }
 
-/* Notion shows no pill and no property fill on the card under a dragged card. */
+/* Notion shows no pill and no property fill on the card under a dragged card, and no property fill on the card it just dropped. */
 [data-blok-database-dragging] [data-blok-database-card]:hover [data-blok-database-card-actions] {
   opacity: 0;
   pointer-events: none;
 }
 
-[data-blok-database-dragging] [data-blok-database-card] [data-blok-database-card-property]:hover {
+[data-blok-database-dragging] [data-blok-database-card] [data-blok-database-card-property]:hover,
+[data-blok-database-card][data-blok-database-row-landed] [data-blok-database-card-property]:hover {
   background-color: transparent;
 }
 

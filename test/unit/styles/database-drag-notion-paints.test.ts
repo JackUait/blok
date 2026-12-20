@@ -125,6 +125,11 @@ describe('board card drag (research/verify/db1.json)', () => {
     expect(ruleBody(database, '[data-blok-database-column-header][data-drop-target] [data-blok-database-column-actions]')).toContain('opacity: 1');
     expect(ruleBody(database, '[data-blok-database-board-lane-header][data-drop-target] > [data-blok-database-board-lane-actions]')).toContain('opacity: 1');
   });
+
+  // db-board-card-source-fill-blue: Notion's dropped card is one even blue under the pointer, with no property fill.
+  it('gives the dropped card property no hover fill', () => {
+    expect(ruleBody(database, '[data-blok-database-card][data-blok-database-row-landed] [data-blok-database-card-property]:hover')).toContain('background-color: transparent');
+  });
 });
 
 describe('list row press and drag (research/verify/db1.json)', () => {

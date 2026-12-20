@@ -59,6 +59,7 @@
   "popover.search": "アクションを検索…",
   "popover.nothingFound": "見つかりません",
   "popover.convertTo": "変換",
+  "popover.multipleTypes": "複数のタイプ",
   "emoji.search": "絵文字を検索",
   "emoji.nothingFound": "絵文字が見つかりません",
   "toolNames.text": "テキスト",

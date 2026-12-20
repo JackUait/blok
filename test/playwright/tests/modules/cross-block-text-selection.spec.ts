@@ -443,6 +443,42 @@ test.describe('cross-block text selection', () => {
     }).toBe(true);
   });
 
+  // Notion's f2: its turn-into row reads "Multiple Types" over a range across block types.
+  test('the turn-into row reads Multiple Types over a range across block types, and the type over one type, as Notion', async ({ page, browserName }) => {
+    test.skip(browserName === 'firefox', 'Firefox drags the selected text natively');
+    const convertRow = page.locator(
+      `${BLOK_INTERFACE_SELECTOR} [data-blok-testid="inline-toolbar"] [data-blok-item-name="convert-to"]`
+    );
+    const dragAcross = async (): Promise<void> => {
+      const press = await pointAtCharacter(editableByIndex(page, 0), 3);
+      const end = await pointAtCharacter(editableByIndex(page, 2), 8);
+
+      await page.mouse.move(press.x, press.y);
+      await page.mouse.down();
+      await page.mouse.move(end.x, end.y, { steps: 12 });
+      await page.mouse.up();
+    };
+
+    await createBlokWithBlocks(page, [
+      { type: 'paragraph', data: { text: 'First block text' } },
+      { type: 'header', data: { text: 'Heading block text', level: 2 } },
+      { type: 'paragraph', data: { text: 'Third block text' } },
+    ]);
+    await dragAcross();
+    await expect(convertRow).toBeVisible();
+    await expect(convertRow).toContainText('Multiple Types');
+
+    await createBlokWithBlocks(page, createParagraphs([
+      'First block text',
+      'Second block text',
+      'Third block text',
+    ]));
+    await dragAcross();
+    await expect(convertRow).toBeVisible();
+    await expect(convertRow).toContainText('Text');
+    await expect(convertRow).not.toContainText('Multiple Types');
+  });
+
   test('mid-drag the toolbar sits at the drag\'s end, then goes back under the selection, as Notion', async ({ page, browserName }) => {
     test.skip(browserName === 'firefox', 'Firefox drags the selected text natively');
     await createBlokWithBlocks(page, createParagraphs([

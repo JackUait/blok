@@ -63,6 +63,7 @@
   "toolbox.preview.tabs": "Switch between sections of content in tabs",
   "popover.nothingFound": "Nothing found",
   "popover.convertTo": "Turn into",
+  "popover.multipleTypes": "Multiple Types",
   "emoji.search": "Search emoji",
   "emoji.nothingFound": "No emoji found",
   "toolNames.text": "Text",

@@ -59,6 +59,7 @@
   "popover.search": "작업 검색…",
   "popover.nothingFound": "검색 결과 없음",
   "popover.convertTo": "변환",
+  "popover.multipleTypes": "여러 유형",
   "emoji.search": "이모지 검색",
   "emoji.nothingFound": "이모지를 찾을 수 없음",
   "toolNames.text": "텍스트",

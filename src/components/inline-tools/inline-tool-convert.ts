@@ -3,6 +3,7 @@ import type { InlineTool, API } from '../../../types';
 import type { Blocks, Selection, Tools, Caret, I18n, Notifier } from '../../../types/api';
 import type { MenuConfig } from '../../../types/tools';
 import { SelectionUtils } from '../selection/index';
+import { splitRangeByEditingHost } from '../selection/cross-block-range';
 import type { BlockToolAdapter } from '../tools/block';
 import { capitalize, isMobileScreen } from '../utils';
 import { getCaretOffset } from '../utils/caret/selection';
@@ -141,11 +142,12 @@ export class ConvertInlineTool implements InlineTool {
       ? translateToolTitle(this.i18nInstance, currentBlockToolboxItem, currentBlock.name)
       : translateToolName(this.i18nInstance, currentBlock.name, capitalize(currentBlock.name)));
     const isDesktop =  !isMobileScreen();
+    const title = this.rangeTypeCount() > 1 ? this.i18nAPI.t('popover.multipleTypes') : currentBlockTitle;
 
     return {
       name: 'convert-to',
       icon: currentBlockToolboxItem?.icon,
-      title: currentBlockTitle,
+      title,
        hint: {
         title: this.i18nAPI.t('popover.convertTo'),
       },
@@ -167,5 +169,26 @@ export class ConvertInlineTool implements InlineTool {
         },
       },
     };
+  }
+
+  /**
+   * How many block types the selection covers. A line in a table cell counts
+   * as its table, as Notion's range through a table reads "Multiple Types".
+   */
+  private rangeTypeCount(): number {
+    const range = SelectionUtils.range;
+
+    if (range === null || range.collapsed) {
+      return 0;
+    }
+    const names = new Set(splitRangeByEditingHost(range).map(({ input }) => {
+      const cell = input.closest('[data-blok-table-cell-blocks]');
+
+      return this.blocksAPI.getBlockByElement((cell ?? input) as HTMLElement)?.name;
+    }));
+
+    names.delete(undefined);
+
+    return names.size;
   }
 }

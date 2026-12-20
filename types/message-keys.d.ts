@@ -202,6 +202,7 @@ export type BlokMessageKey =
   | 'popover.actions'
   | 'popover.convertTo'
   | 'popover.filteredResults'
+  | 'popover.multipleTypes'
   | 'popover.nothingFound'
   | 'popover.search'
   | 'presence.agentFor'

@@ -59,6 +59,7 @@
   "popover.search": "Etsi toiminto…",
   "popover.nothingFound": "Ei tuloksia",
   "popover.convertTo": "Muunna muotoon",
+  "popover.multipleTypes": "Useita tyyppejä",
   "emoji.search": "Hae emojeja",
   "emoji.nothingFound": "Emojeja ei löytynyt",
   "toolNames.text": "Teksti",

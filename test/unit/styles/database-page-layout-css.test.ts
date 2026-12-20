@@ -539,8 +539,8 @@ describe('database row page layout css', () => {
     expect(ruleBody('[data-blok-database-layout-group-handle], [data-blok-database-layout-pin-handle], [data-blok-database-layout-section-handle]')).not.toContain('cursor: grab');
     // Rings show after keyboard use only.
     expect(database).toContain(':where(:root:not([data-blok-modality="pointer"])) :where([data-blok-focus-mark]):focus-visible:not(:not([data-blok-database-layout-section-row]))');
-    // Group rows move in Notion's sortable list: no dimmed row.
-    expect(ruleBody('[data-blok-database-layout-group-row][data-dragging]')).toBe('');
+    // Notion's held group row is see-through, like its drag copy.
+    expect(ruleBody('[data-blok-database-layout-group-row][data-dragging]')).toContain('opacity: 0.7');
   });
 
   // research/10 §6: a tertiary-grey prompt, an underlined "create a template", 32px picker rows with no fill at rest.

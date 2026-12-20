@@ -22106,10 +22106,16 @@ button[data-blok-database-feed-reaction]:hover,
    Lists Notion leaves at the hover fill (overflow views, linked pages, templates) are not here. */
 [data-blok-database-select-option][data-dragging],
 [data-blok-database-layout-pin-row][data-dragging],
+[data-blok-database-layout-group-row][data-dragging],
 [data-blok-database-file-row][data-dragging],
 [data-blok-database-drawer-prop-row][data-dragging] > [data-blok-database-drawer-prop-head],
 [data-blok-database-panel-page="properties"] [data-blok-database-panel-list-item][data-dragging] [data-blok-database-panel-handle] {
   background-color: rgb(from var(--blok-fill-row-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
+}
+
+/* Notion's held Property group row is also see-through: ink rgb(68,68,68), fill rgb(239,239,238). */
+[data-blok-database-layout-group-row][data-dragging] {
+  opacity: 0.7;
 }
 
 /* Notion's cursor over the cards stays default while a gallery card drags. */

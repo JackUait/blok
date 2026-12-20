@@ -173,6 +173,7 @@ describe('held part of a sortable list (research/verify/db2.json)', () => {
   const held = [
     '[data-blok-database-select-option][data-dragging]',
     '[data-blok-database-layout-pin-row][data-dragging]',
+    '[data-blok-database-layout-group-row][data-dragging]',
     '[data-blok-database-file-row][data-dragging]',
     '[data-blok-database-drawer-prop-row][data-dragging] > [data-blok-database-drawer-prop-head]',
     '[data-blok-database-panel-page="properties"] [data-blok-database-panel-list-item][data-dragging] [data-blok-database-panel-handle]',
@@ -180,6 +181,11 @@ describe('held part of a sortable list (research/verify/db2.json)', () => {
 
   it.each(held)('fills %s by the press step while held', (selector) => {
     expect(ruleBody(database, selector)).toContain(press);
+  });
+
+  // db-layout-group-row-section: Notion's held group row reads ink rgb(68,68,68) on rgb(239,239,238): 0.7 of the row.
+  it('fades a held layout group row to 0.7', () => {
+    expect(ruleBody(database, '[data-blok-database-layout-group-row][data-dragging]')).toContain('opacity: 0.7');
   });
 
   // After the drop the pointer still rests on it: Notion shows the hover fill.

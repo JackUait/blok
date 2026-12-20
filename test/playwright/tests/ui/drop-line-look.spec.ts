@@ -186,6 +186,37 @@ const pseudoBox = async (page: Page, selector: string, pseudo: '::before' | '::a
   }, { sel: selector, which: pseudo });
 };
 
+/** The hint lines' box (the lead's ::after) top, and each line's y in it and height. */
+const hintLines = async (page: Page): Promise<{ top: number; ys: number[]; heights: number[] } | null> => {
+  return page.evaluate(() => {
+    const lead = document.querySelector('[data-drop-indicator-lead]');
+
+    if (!(lead instanceof HTMLElement)) {
+      return null;
+    }
+    const style = getComputedStyle(lead, '::after');
+    const probe = document.createElement('div');
+
+    probe.style.position = 'absolute';
+    probe.style.left = style.left;
+    probe.style.right = style.right;
+    probe.style.top = style.top;
+    probe.style.bottom = style.bottom;
+    probe.style.height = style.height;
+    probe.style.transform = style.transform;
+    lead.appendChild(probe);
+    const box = probe.getBoundingClientRect();
+
+    probe.remove();
+
+    return {
+      top: box.top,
+      ys: style.backgroundPositionY.split(',').map((y) => parseFloat(y)),
+      heights: style.backgroundSize.split(',').map((size) => parseFloat(size.trim().split(' ')[1])),
+    };
+  });
+};
+
 test.describe('drop line look', () => {
   test.beforeAll(async () => {
     await ensureBlokBundleBuilt();
@@ -311,7 +342,7 @@ test.describe('drop line look', () => {
     await page.mouse.up();
   });
 
-  test('a list row\'s line sits on the seam with the next row, under its halo of the row box 2px in, as Notion\'s', async ({ page }) => {
+  test('a nested line under a top-level list row sits 1px over the seam, under its halo of the row box 2px in, as Notion\'s', async ({ page }) => {
     await createBlok(page, {
       blocks: [
         { id: 'src', type: 'paragraph', data: { text: 'Dragged' } },
@@ -341,11 +372,11 @@ test.describe('drop line look', () => {
     const line = await pseudoBox(page, '[data-blok-id="one"]', '::before');
     const halo = await pseudoBox(page, '[data-blok-id="one"]', '::after');
 
-    expect(line.top).toBeCloseTo(next.y + pull, 1);
-    // Notion's halo is the row's box 2px in. Its child line sits 1px over its root line; Blok draws
-    // both on the root line's y, the seam, so its halo ends 2px above it.
+    // Notion's child line sits 1px over its root line, which is on the seam (718.2 and 719.2).
+    expect(line.top).toBeCloseTo(next.y + pull - 1, 1);
+    // Notion's halo is the row's box 2px in, 1px above the child line (717.2).
     expect(halo.top).toBeCloseTo(own.y + ownPull + 2, 1);
-    expect(line.top - halo.bottom).toBeCloseTo(2, 1);
+    expect(line.top - halo.bottom).toBeCloseTo(1, 1);
 
     await page.mouse.up();
   });
@@ -388,14 +419,19 @@ test.describe('drop line look', () => {
     await expect(row).toHaveAttribute('data-blok-drop-parent', '');
 
     const halo = await pseudoBox(page, '[data-blok-id="bc"]', '::after');
+    // Blok draws the slot after Bullet child as the line on Bullet two's top.
+    const line = await pseudoBox(page, '[data-drop-indicator]', '::before');
+    const seam = await page.locator('[data-blok-id="b2"]').evaluate((el) => el.getBoundingClientRect().top + parseFloat(getComputedStyle(el).getPropertyValue('--_blok-plate-pull-top')));
 
     expect(halo.top).toBeCloseTo(holder.y + pullTop + 2, 1);
     expect(halo.bottom - halo.top).toBeCloseTo(26, 1);
+    // Bullet child ends Bullet one: its nested line sits 1px over the seam, as Notion's 598.2 over 599.2.
+    expect(line.top).toBeCloseTo(seam - 1, 1);
 
     await page.mouse.up();
   });
 
-  test('a list row\'s halo over its nested rows is their box 2px in, ending 2px above the line, as Notion\'s', async ({ page }) => {
+  test('a list row\'s halo over its nested rows is their box 2px in, ending 1px above the line, as Notion\'s', async ({ page }) => {
     await createBlok(page, NESTED_LIST);
     const pullTop = await page.locator('[data-blok-id="b1"]').evaluate((el) => parseFloat(getComputedStyle(el).getPropertyValue('--_blok-plate-pull-top')));
     const parent = await page.locator('[data-blok-id="b1"]').boundingBox();
@@ -415,7 +451,46 @@ test.describe('drop line look', () => {
     const line = await pseudoBox(page, '[data-drop-indicator]', '::before');
 
     expect(halo.top).toBeCloseTo(parent.y + pullTop + 2, 1);
-    expect(line.top - halo.bottom).toBeCloseTo(2, 1);
+    // The child line sits 1px over the root line at the end of a top-level block, as Notion's.
+    expect(line.top - halo.bottom).toBeCloseTo(1, 1);
+
+    // The root hint line stays on the seam with Bullet two.
+    const lines = await hintLines(page);
+    const seam = await page.locator('[data-blok-id="b2"]').evaluate((el) => el.getBoundingClientRect().top + parseFloat(getComputedStyle(el).getPropertyValue('--_blok-plate-pull-top')));
+
+    expect(lines?.ys).toHaveLength(1);
+    expect((lines?.top ?? 0) + (lines?.ys[0] ?? 0)).toBeCloseTo(seam, 1);
+
+    await page.mouse.up();
+  });
+
+  test('at the end of a top-level block the nested lines sit 1px over the root line, which stays on the seam, as Notion\'s', async ({ page }) => {
+    await createBlok(page, NESTED_LIST);
+    const next = await page.locator('[data-blok-id="n1"]').boundingBox();
+    const pull = await page.locator('[data-blok-id="n1"]').evaluate((el) => parseFloat(getComputedStyle(el).getPropertyValue('--_blok-plate-pull-top')));
+    const row = await page.locator('[data-blok-id="b2"]').boundingBox();
+    const text = await page.locator('[data-blok-id="b2"] [contenteditable="true"]').boundingBox();
+
+    if (!next || !row || !text) {
+      throw new Error('missing box');
+    }
+    const seam = next.y + pull;
+
+    await startDrag(page);
+    // Right of the text start: the drop nests under Bullet two, with the root line as a hint.
+    await page.mouse.move(text.x + 10, row.y + row.height - 9, { steps: 15 });
+    await expect(page.locator('[data-blok-id="b2"]')).toHaveAttribute('data-blok-drop-parent', '');
+
+    const line = await pseudoBox(page, '[data-blok-id="b2"]', '::before');
+    // Notion: child line 628.2, root line 629.2 on Number one's top.
+    const lines = await hintLines(page);
+
+    expect(line.top).toBeCloseTo(seam - 1, 1);
+    expect(lines).not.toBeNull();
+    // One hint: the root line, 1px under the child line, on the seam.
+    expect(lines?.ys).toHaveLength(1);
+    expect((lines?.top ?? 0) + (lines?.ys[0] ?? 0)).toBeCloseTo(seam, 1);
+    expect(lines?.heights[0]).toBeCloseTo(4, 1);
 
     await page.mouse.up();
   });

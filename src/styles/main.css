@@ -319,7 +319,8 @@
 [data-drop-indicator-lead]::after {
   @apply content-[''] absolute pointer-events-none;
   z-index: 9;
-  height: var(--blok-dnd-drop-indicator-thickness);
+  /* --drop-hint-tail: the root line sits this far under the nested ones (DragController.applyHintLines). */
+  height: calc(var(--blok-dnd-drop-indicator-thickness) + var(--drop-hint-tail, 0px));
   left: calc(-1 * var(--drop-hint-reach, 0px));
   right: calc(-1 * var(--drop-hint-end-reach, 0px));
   background: var(--drop-hint-layers, none);
@@ -331,9 +332,10 @@
   transform: translateY(calc(100% + var(--drop-line-shift, 0px)));
 }
 
+/* Its top is the line's top: the box is --drop-hint-tail taller than the line. */
 [data-drop-indicator-lead][data-drop-indicator="top"]::after {
   @apply top-0;
-  transform: translateY(calc(-100% + var(--drop-line-shift, 0px)));
+  transform: translateY(calc(-1 * var(--blok-dnd-drop-indicator-thickness) + var(--drop-line-shift, 0px)));
 }
 
 /* On a row that also shows the drop halo, the hint lines sit on its content

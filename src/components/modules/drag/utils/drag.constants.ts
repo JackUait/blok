@@ -27,6 +27,11 @@ export const DRAG_CONFIG = {
    * above the root line on the block's bottom edge, so the two never stack.
    */
   childSlotRise: 6,
+  /**
+   * Notion keeps this much of a top-level block under its last nested row, so at
+   * the end of a top-level block every nested line sits this far over the root line.
+   */
+  topLevelTail: 1,
   /** Notion's code: a line takes a pointer from this far left of its start. */
   lineBandReach: 30,
   /** Notion's side zone reaches this far out from a block's edge. */

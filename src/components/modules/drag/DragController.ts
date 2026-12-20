@@ -1355,15 +1355,22 @@ export class DragController extends Module {
     // holder stops where the child's box does).
     const endReach = Math.max(0, ...lines.map(({ up }) => up * NEST_END_STEP - end));
     const width = holderRect.width + reach;
+    // The ::after is `tail` px taller: the nested lines on its top, the root line under them.
+    const tail = this.topLevelTail(block, edge, depth);
+    const thickness = parseFloat(getComputedStyle(block.holder).getPropertyValue('--blok-dnd-drop-indicator-thickness')) || 0;
     const layers = lines.map(({ start: lineStart, up }) => {
       const from = lineStart + reach;
       const lineEnd = end - up * NEST_END_STEP;
       const span = Math.max(0, width - lineEnd - from);
       const left = isRtl ? lineEnd + endReach : from;
+      const top = depth - up === 0 ? tail : 0;
 
-      return `linear-gradient(var(--blok-blue-line-drop) 0 0) ${left}px 0 / ${span}px 100% no-repeat`;
+      return `linear-gradient(var(--blok-blue-line-drop) 0 0) ${left}px ${top}px / ${span}px ${thickness}px no-repeat`;
     });
 
+    if (tail > 0) {
+      block.holder.style.setProperty('--drop-hint-tail', `${tail}px`);
+    }
     block.holder.style.setProperty('--drop-hint-reach', `${reach}px`);
     block.holder.style.setProperty('--drop-hint-end-reach', `${endReach}px`);
     block.holder.style.setProperty('--drop-hint-layers', layers.join(', '));
@@ -1399,6 +1406,7 @@ export class DragController extends Module {
       : holderRect.bottom - contentRect.top) + shift;
 
     content.style.setProperty('--drop-hint-layers', holder.style.getPropertyValue('--drop-hint-layers'));
+    content.style.setProperty('--drop-hint-tail', holder.style.getPropertyValue('--drop-hint-tail') || '0px');
     content.style.setProperty('--drop-hint-left', `${left}px`);
     content.style.setProperty('--drop-hint-right', `${right}px`);
     content.style.setProperty('--drop-hint-top', `${top}px`);
@@ -1533,7 +1541,7 @@ export class DragController extends Module {
     const boxShift = edge === 'bottom' ? -pull('--_blok-plate-pull-bottom') : pull('--_blok-plate-pull-top') + underSeam;
     const shift = underText
       ? content.getBoundingClientRect().bottom - block.holder.getBoundingClientRect().bottom
-      : boxShift - this.childSlotRise(block, edge, depth);
+      : boxShift - this.childSlotRise(block, edge, depth) - this.topLevelTail(block, edge, depth);
 
     if (shift === 0) {
       block.holder.style.removeProperty('--drop-line-shift');
@@ -1561,6 +1569,58 @@ export class DragController extends Module {
     return raisesChildSlot(block.holder) ? DRAG_CONFIG.childSlotRise : 0;
   }
 
+  /**
+   * How far a nested line sits over the root line (DRAG_CONFIG.topLevelTail): at
+   * the end of a top-level block's flat subtree, for a drop deeper than the top
+   * level. That is the bottom of the subtree's last row, or the top of the next
+   * top-level row, whose line is the one under the row above. A raised child
+   * slot is already apart from the root line.
+   */
+  private topLevelTail(block: Block, edge: 'top' | 'bottom' | 'left' | 'right', depth: number): number {
+    if (depth <= 0 || !this.inTopLevelFlow(block)) {
+      return 0;
+    }
+    const depthOf = (holder: Element | null): number | null => holder instanceof HTMLElement && holder.hasAttribute(DATA_ATTR.element)
+      ? Number(holder.getAttribute('data-blok-depth') ?? 0)
+      : null;
+    // A container's children live in its own holder; its lines are not stacked with the root line.
+    const flatRow = (holder: Element | null): boolean => depthOf(holder) !== null
+      && holder?.querySelector(`[${DATA_ATTR.nestedBlocks}]`) === null;
+
+    if (edge === 'bottom') {
+      return flatRow(block.holder) && this.childSlotRise(block, edge, depth) === 0 && (depthOf(block.holder.nextElementSibling) ?? 0) === 0
+        ? DRAG_CONFIG.topLevelTail
+        : 0;
+    }
+
+    return edge === 'top' && depthOf(block.holder) === 0 && flatRow(block.holder.previousElementSibling)
+      ? DRAG_CONFIG.topLevelTail
+      : 0;
+  }
+
+  /** Whether a block and all its parents sit flat on the page, not inside a container's DOM. */
+  private inTopLevelFlow(block: Block): boolean {
+    const flow = block.holder.parentElement;
+
+    if (flow !== this.Blok.UI.nodes.redactor) {
+      return false;
+    }
+
+    for (let current = block; current.parentId !== null;) {
+      const parent = this.Blok.BlockManager.getBlockById(current.parentId);
+
+      if (parent === undefined) {
+        return true;
+      }
+      if (parent.holder.parentElement !== flow) {
+        return false;
+      }
+      current = parent;
+    }
+
+    return true;
+  }
+
   private clearContentIndicatorOffsets(block: Block): void {
     block.holder.style.removeProperty('--drop-line-shift');
     block.holder.style.removeProperty('--drop-indicator-side-left');
@@ -1570,6 +1630,7 @@ export class DragController extends Module {
     block.holder.style.removeProperty('--drop-hint-layers');
     block.holder.style.removeProperty('--drop-hint-reach');
     block.holder.style.removeProperty('--drop-hint-end-reach');
+    block.holder.style.removeProperty('--drop-hint-tail');
     block.holder.style.removeProperty('--drop-indicator-step');
     block.holder.removeAttribute('data-drop-indicator-lead');
 
@@ -1577,7 +1638,7 @@ export class DragController extends Module {
 
     if (content instanceof HTMLElement && content.hasAttribute('data-drop-indicator-lead')) {
       content.removeAttribute('data-drop-indicator-lead');
-      ['--drop-hint-layers', '--drop-hint-left', '--drop-hint-right', '--drop-hint-top'].forEach(name => content.style.removeProperty(name));
+      ['--drop-hint-layers', '--drop-hint-left', '--drop-hint-right', '--drop-hint-top', '--drop-hint-tail'].forEach(name => content.style.removeProperty(name));
     }
   }
 

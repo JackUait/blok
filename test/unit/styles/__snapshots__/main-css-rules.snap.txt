@@ -10078,7 +10078,7 @@
 
 [data-drop-indicator-lead]::after {
   z-index: 9;
-  height: var(--blok-dnd-drop-indicator-thickness);
+  height: calc(var(--blok-dnd-drop-indicator-thickness) + var(--drop-hint-tail, 0px));
   left: calc(-1 * var(--drop-hint-reach, 0px));
   right: calc(-1 * var(--drop-hint-end-reach, 0px));
   background: var(--drop-hint-layers, none);
@@ -10090,7 +10090,7 @@
 }
 
 [data-drop-indicator-lead][data-drop-indicator="top"]::after {
-  transform: translateY(calc(-100% + var(--drop-line-shift, 0px)));
+  transform: translateY(calc(-1 * var(--blok-dnd-drop-indicator-thickness) + var(--drop-line-shift, 0px)));
 }
 
 [data-drop-indicator-lead="content"]::after {

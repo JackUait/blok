@@ -403,8 +403,10 @@
   color: var(--_blok-group-accent, var(--blok-text-accent));
 }
 
-/* notion-motion.md Round 16 §3: "+ New group" is a plain 108x30 button; hover 0.051, press 0.102, 20ms ease-in. */
-[data-blok-database-add-column] {
+/* notion-motion.md Round 16 §3: "+ New group" is a plain 108x30 button; hover 0.051, press 0.102, 20ms ease-in.
+   The one under a sub-grouped board's lanes looks the same. */
+[data-blok-database-add-column],
+[data-blok-database-add-lane] {
   display: flex;
   align-items: center;
   align-self: flex-start;
@@ -442,11 +444,13 @@
   height: 16px;
 }
 
-[data-blok-database-add-column]:hover {
+[data-blok-database-add-column]:hover,
+[data-blok-database-add-lane]:hover {
   background-color: var(--blok-fill-row-hover-overlay);
 }
 
-[data-blok-database-add-column]:active {
+[data-blok-database-add-column]:active,
+[data-blok-database-add-lane]:active {
   background-color: rgb(from var(--blok-fill-row-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
 }
 

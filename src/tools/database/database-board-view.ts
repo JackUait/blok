@@ -67,6 +67,8 @@ interface DatabaseBoardViewOptions {
   pinnedGroups?: Array<{ option: SelectOption; count: number }>;
   /** The group property's name when the columns are checkbox states: each header shows a box and this name. */
   checkboxGroup?: string;
+  /** Lanes come from a Select or Multi-select: "+ New group" goes under them and adds a sub-group. */
+  laneAddable?: boolean;
 }
 
 /** A card title edit in progress, carried across a redraw so typed text is not lost. */
@@ -209,8 +211,12 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
 
     strip?.setAttribute('data-blok-database-group-strip', '');
 
+    // Notion's sub-grouped board ends on "+ New group" under its lanes, its last Tab stop (Round 98 §1 #2), and the
+    // header row has none. It adds a sub-group (dnd lab db-board-card-between-lanes: a Status board shows it too).
+    const laneButton = lanes !== undefined && this.settings.laneAddable === true;
+
     // Notion's Status board has no add-group button (findings-board B04); a locked one neither (Round 25 §2).
-    if (!this.readOnly && !this.isStatusBoard && this.settings.structureLocked !== true) {
+    if (!this.readOnly && !laneButton && !this.isStatusBoard && this.settings.structureLocked !== true) {
       const addColumnBtn = document.createElement('button');
 
       addColumnBtn.setAttribute('data-blok-database-add-column', '');
@@ -226,6 +232,18 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
     if (strip !== null) {
       strip.appendChild(this.createPinnedGroups(pinned));
       buttonRow.appendChild(strip);
+    }
+
+    if (laneButton && !this.readOnly && this.settings.structureLocked !== true) {
+      const addLane = document.createElement('button');
+      const icon = document.createElement('span');
+
+      addLane.setAttribute('data-blok-database-add-lane', '');
+      addLane.setAttribute('aria-label', this.i18n.t('tools.database.newGroup'));
+      icon.setAttribute('data-blok-database-add-column-icon', '');
+      icon.innerHTML = IconPlus16;
+      addLane.append(icon, this.i18n.t('tools.database.newGroup'));
+      boardArea.appendChild(addLane);
     }
 
     wrapper.appendChild(boardArea);

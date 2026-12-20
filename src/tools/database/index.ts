@@ -8185,12 +8185,15 @@ export class DatabaseTool implements BlockTool {
 
     const checkboxGroup = this.checkboxGroupProperty(groupByPropId);
 
+    const laneType = viewConfig?.subGroupBy === undefined ? undefined : this.model.getProperty(viewConfig.subGroupBy)?.type;
+
     this.view = new DatabaseBoardView({
       readOnly: this.readOnly,
       structureLocked: this.structureLocked(),
       i18n: this.api.i18n,
       options,
       ...(checkboxGroup !== undefined ? { checkboxGroup } : {}),
+      laneAddable: lanes !== null && (laneType === 'select' || laneType === 'multiSelect'),
       getRows: (optionId, subKey) => {
         const rows = groups.get(optionId) ?? [];
 
@@ -10686,6 +10689,14 @@ export class DatabaseTool implements BlockTool {
         return;
       }
 
+      const addLaneBtn = target.closest('[data-blok-database-add-lane]');
+
+      if (addLaneBtn instanceof HTMLElement) {
+        this.handleAddLane(addLaneBtn);
+
+        return;
+      }
+
       const cardMenuBtn = target.closest('[data-blok-database-card-menu]');
 
       if (cardMenuBtn instanceof HTMLElement) {
@@ -11463,6 +11474,37 @@ export class DatabaseTool implements BlockTool {
     field.input.placeholder = this.api.i18n.t('tools.database.newGroup');
     field.input.setAttribute('aria-label', field.input.placeholder);
     // Round 16 §3: 300 wide, its left edge on the button's and its top on the button's bottom.
+    this.showGroupPopover(anchor, [{ type: PopoverItemType.Html, element: field.wrap, name: 'new-group' }], anchor, {
+      class: `${DATABASE_MENU_CLASS} blok-database-new-group-menu`,
+      minWidth: '300px',
+      offset: 0,
+    });
+    field.input.focus();
+  }
+
+  /** "+ New group" under the lanes: a new option of the sub-group property, so a new lane. */
+  private handleAddLane(anchor: HTMLElement): void {
+    const view = this.shownView();
+    const propertyId = view?.subGroupBy;
+
+    if (propertyId === undefined || this.structureLocked()) return;
+    const field = this.groupNameField('', (label) => {
+      this.groupMenuPopover?.hide();
+      if (label === '' || this.destroyed || this.readOnly) return;
+      const prop = this.model.getProperty(propertyId);
+
+      if (prop?.config === undefined) return;
+      const existing = [...prop.config.options].sort((a, b) => (a.position < b.position ? -1 : 1));
+      const options = [...existing, { id: nanoid(), label, position: DatabaseModel.positionBetween(existing.at(-1)?.position ?? null, null) }];
+
+      this.model.updateProperty(propertyId, { config: { options } });
+      this.rerenderView({ keepDrawer: true });
+      void this.sync.syncUpdateProperty({ propertyId, changes: { config: { options } } });
+    });
+
+    field.wrap.setAttribute('data-blok-database-new-group', '');
+    field.input.placeholder = this.api.i18n.t('tools.database.newGroup');
+    field.input.setAttribute('aria-label', field.input.placeholder);
     this.showGroupPopover(anchor, [{ type: PopoverItemType.Html, element: field.wrap, name: 'new-group' }], anchor, {
       class: `${DATABASE_MENU_CLASS} blok-database-new-group-menu`,
       minWidth: '300px',

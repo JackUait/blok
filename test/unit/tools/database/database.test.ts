@@ -7276,6 +7276,36 @@ describe('DatabaseTool — board card parity', () => {
     tool.destroy();
   });
 
+  // dnd lab db-board-card-between-lanes, notion-motion.md Round 98 §1 #2: Notion's sub-grouped board ends on
+  // "+ New group" under its lanes, the last Tab stop; the header row has none.
+  it('ends a sub-grouped board on "+ New group" under its lanes', () => {
+    const { tool, element } = mount({ subGroupBy: 'prop-team' });
+    const board = queryByData(element, 'data-blok-database-board');
+
+    expect(board?.lastElementChild?.hasAttribute('data-blok-database-add-lane')).toBe(true);
+    expect(queryByData(element, 'data-blok-database-add-column')).toBeNull();
+
+    tool.destroy();
+  });
+
+  it('adds a sub-group from the "+ New group" under the lanes', () => {
+    const { tool, element } = mount({ subGroupBy: 'prop-team' });
+
+    queryByData(element, 'data-blok-database-add-lane')?.click();
+    const input = document.querySelector<HTMLInputElement>('[data-blok-database-new-group] input');
+
+    expect(input).not.toBeNull();
+    if (input === null) return;
+    input.value = 'C';
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    const team = tool.save(element).schema.find((p) => p.id === 'prop-team');
+
+    expect(team?.config?.options.map((o) => o.label)).toEqual(['A', 'B', 'C']);
+    expect(tool.save(element).schema.find((p) => p.id === 'prop-status')?.config?.options).toHaveLength(2);
+
+    tool.destroy();
+  });
+
   it('draws sub-groups as lanes, each with every column and only its own cards', () => {
     const { tool, element } = mount({ subGroupBy: 'prop-team' });
     const lanes = queryAllByData(element, 'data-blok-database-board-lane');
@@ -7487,12 +7517,14 @@ describe('DatabaseTool — board sub-group lanes', () => {
     tool.destroy();
   });
 
-  it('puts the add-group button after the columns, not below the lanes', () => {
+  // dnd lab db-board-card-between-lanes, notion-motion.md Round 98 §1 #2: with Select lanes "+ New group" sits
+  // under the lanes, not after the column heads.
+  it('puts the add-group button below the lanes, not after the columns', () => {
     const { tool, element } = mount();
     const heads = queryByData(element, 'data-blok-database-board-heads');
 
-    expect(heads?.lastElementChild?.hasAttribute('data-blok-database-add-column')).toBe(true);
-    expect(queryAllByData(element, 'data-blok-database-add-column')).toHaveLength(1);
+    expect(heads?.querySelector('[data-blok-database-add-column]')).toBeNull();
+    expect(queryAllByData(element, 'data-blok-database-add-lane')).toHaveLength(1);
 
     tool.destroy();
   });

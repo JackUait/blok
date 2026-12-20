@@ -239,6 +239,41 @@ describe('SelectionController', () => {
       expect(blok.InlineToolbar.tryToShow).toHaveBeenCalledWith(true);
     });
 
+    it('does not show the toolbar over the word a right press selects, as Notion', () => {
+      const { controller, blok, wrapper } = createSelectionController();
+
+      const blockContent = setupValidSelection(controller, blok, wrapper);
+
+      blockContent.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 2 }));
+      document.dispatchEvent(new Event('selectionchange'));
+      blockContent.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, button: 2 }));
+      vi.advanceTimersToNextFrame();
+      vi.runAllTimers();
+
+      expect(blok.InlineToolbar.tryToShow).not.toHaveBeenCalled();
+
+      blockContent.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
+      blockContent.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, button: 0 }));
+      vi.advanceTimersToNextFrame();
+
+      expect(blok.InlineToolbar.tryToShow).toHaveBeenCalledWith(true);
+    });
+
+    it('shows the toolbar again when a key changes the selection after a right press', () => {
+      const { controller, blok, wrapper } = createSelectionController();
+
+      const blockContent = setupValidSelection(controller, blok, wrapper);
+
+      blockContent.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 2 }));
+      blockContent.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, button: 2 }));
+      vi.advanceTimersToNextFrame();
+      blockContent.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowRight', shiftKey: true }));
+      document.dispatchEvent(new Event('selectionchange'));
+      vi.runAllTimers();
+
+      expect(blok.InlineToolbar.tryToShow).toHaveBeenCalledWith(true);
+    });
+
     it('restores the current block for a collapsed caret before a menu item click', () => {
       const { controller, blok, wrapper } = createSelectionController();
       const blockContent = document.createElement('div');

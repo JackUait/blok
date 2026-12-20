@@ -45,8 +45,16 @@ export class SelectionController extends Controller {
   // Range objects are live; preserve boundary values before the browser changes them.
   private pointerSelection: Pick<Range, 'startContainer' | 'startOffset' | 'endContainer' | 'endOffset'> | null = null;
 
+  /** The last press was a right press: its word selection gets the browser's menu only, as in Notion. */
+  private rightPress = false;
+
+  private clearRightPress = (): void => {
+    this.rightPress = false;
+  };
+
   private handlePointerDown = (event: Event): void => {
     this.isPointerDown = true;
+    this.rightPress = event instanceof MouseEvent && event.button === 2;
 
     // A fresh gesture retires any Escape dismissal, so re-selecting the very
     // same text shows the toolbar again.
@@ -126,6 +134,7 @@ export class SelectionController extends Controller {
     this.listeners.on(document, 'pointerdown', this.handlePointerDown);
     this.listeners.on(document, 'pointerup', this.handlePointerUp);
     this.listeners.on(document, 'pointercancel', this.handlePointerCancel);
+    this.listeners.on(document, 'keydown', this.clearRightPress, true);
   }
 
   /**
@@ -135,6 +144,7 @@ export class SelectionController extends Controller {
     this.isEnabled = false;
     this.selectionChangeDebounced.cancel();
     this.isPointerDown = false;
+    this.rightPress = false;
     this.pointerSelection = null;
     if (this.pointerUpFrame !== null) {
       cancelAnimationFrame(this.pointerUpFrame);
@@ -267,7 +277,7 @@ export class SelectionController extends Controller {
      * so it appears in one motion at the final selection rather than popping up
      * mid-drag.
      */
-    if (this.isPointerDown) {
+    if (this.isPointerDown || this.rightPress) {
       return;
     }
 

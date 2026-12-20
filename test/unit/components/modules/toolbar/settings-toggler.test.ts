@@ -365,6 +365,50 @@ describe('SettingsTogglerHandler', () => {
     });
   });
 
+  describe('mouse buttons on the handle', () => {
+    const makeToggler = (): HTMLElement => settingsTogglerHandler.make({
+      wrapper: undefined,
+      content: undefined,
+      actions: undefined,
+      plusButton: undefined,
+      settingsToggler: undefined,
+    });
+
+    it('opens the block menu at a right press, before the release, as Notion', () => {
+      makeToggler();
+      settingsTogglerHandler.setHoveredBlock(mockBlock);
+      const open = vi.fn();
+
+      (getBlok().BlockSettings as MockBlockSettings).open = open;
+
+      settingsTogglerHandler.createMousedownHandler()(new MouseEvent('mousedown', { button: 2, cancelable: true }));
+
+      expect(open).toHaveBeenCalledWith(mockBlock, expect.any(HTMLSpanElement));
+    });
+
+    it('keeps the browser menu off the handle', () => {
+      const settingsToggler = makeToggler();
+      const event = new MouseEvent('contextmenu', { button: 2, bubbles: true, cancelable: true });
+
+      settingsToggler.dispatchEvent(event);
+
+      expect(event.defaultPrevented).toBe(true);
+    });
+
+    it('opens nothing on a middle press and its release', () => {
+      makeToggler();
+      settingsTogglerHandler.setHoveredBlock(mockBlock);
+      const open = vi.fn();
+
+      (getBlok().BlockSettings as MockBlockSettings).open = open;
+
+      settingsTogglerHandler.createMousedownHandler()(new MouseEvent('mousedown', { button: 1, cancelable: true }));
+      document.dispatchEvent(new MouseEvent('mouseup', { button: 1 }));
+
+      expect(open).not.toHaveBeenCalled();
+    });
+  });
+
   describe('make - aria-keyshortcuts', () => {
     it('surfaces the Meta-based move shortcut on Mac', async () => {
       const { getUserOS } = await import('../../../../../src/components/utils');

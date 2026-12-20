@@ -167,6 +167,9 @@ export class SettingsTogglerHandler {
       this.handleClick();
     });
 
+    // The right press opened the block menu; the browser's menu would cover it.
+    settingsToggler.addEventListener('contextmenu', (e: MouseEvent) => e.preventDefault());
+
     // eslint-disable-next-line no-param-reassign -- nodes is mutated by design
     nodes.settingsToggler = settingsToggler;
 
@@ -285,8 +288,21 @@ export class SettingsTogglerHandler {
        * Without this, clicking the settings toggler steals DOM focus, causing subsequent
        * keystrokes to land in the wrong block (text-jumping bug).
        */
-      (e as MouseEvent).preventDefault();
+      const press = e as MouseEvent;
+
+      press.preventDefault();
       hide();
+
+      // Notion: a right press opens the menu at once; a middle press does nothing.
+      if (press.button === 2) {
+        this.handleClick();
+
+        return;
+      }
+
+      if (press.button !== 0) {
+        return;
+      }
 
       this.clickDragHandler.setup(
         e as MouseEvent,

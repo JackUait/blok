@@ -450,6 +450,10 @@ test.describe('drop line look', () => {
     await expect(quote).toHaveAttribute('data-drop-indicator', 'bottom');
     await expect(quote).toHaveAttribute('data-blok-drop-parent', '');
 
+    // Past the line's end (the slot's end, one nested step in from the block box): the line above again.
+    await page.mouse.move(slot.x + slot.width + 3, middle, { steps: 6 });
+    await expect(page.locator('[data-blok-id="p2"]')).toHaveAttribute('data-drop-indicator', 'bottom');
+
     await page.mouse.up();
   });
 

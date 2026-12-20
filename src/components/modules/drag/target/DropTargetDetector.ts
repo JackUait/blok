@@ -684,7 +684,7 @@ export class DropTargetDetector {
     }
 
     const isRtl = getElementDirection(content) === 'rtl';
-    const line = block.name === 'quote' ? this.intoQuoteLine(holder) : this.childSlotLine(block, content, sourceBlock, isRtl);
+    const line = block.name === 'quote' ? this.intoQuoteLine(holder, isRtl) : this.childSlotLine(block, content, sourceBlock, isRtl);
 
     if (line === null) {
       return false;
@@ -709,14 +709,18 @@ export class DropTargetDetector {
     return middle - NESTED_LINE_LEAD;
   }
 
-  /** A childless quote's into-quote line: its children slot, out to the block box. */
-  private intoQuoteLine(holder: HTMLElement): { left: number; right: number } | null {
+  /** A childless quote's into-quote line: from 6px out of its children slot's start to the slot's end (one nested step in). */
+  private intoQuoteLine(holder: HTMLElement, isRtl: boolean): { left: number; right: number } | null {
     const slot = findOwn(holder, `[${DATA_ATTR.nestedBlocks}]`);
     const rect = slot instanceof HTMLElement ? slot.getBoundingClientRect() : null;
 
-    return rect === null || rect.width === 0
-      ? null
-      : { left: rect.left - DRAG_CONFIG.blockBoxOutset, right: rect.right + DRAG_CONFIG.blockBoxOutset };
+    if (rect === null || rect.width === 0) {
+      return null;
+    }
+
+    return isRtl
+      ? { left: rect.left, right: rect.right + DRAG_CONFIG.blockBoxOutset }
+      : { left: rect.left - DRAG_CONFIG.blockBoxOutset, right: rect.right };
   }
 
   /** A list row's child slot line, or null where nothing may nest under it. */

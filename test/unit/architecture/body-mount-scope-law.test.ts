@@ -102,6 +102,9 @@ const EXEMPTIONS: Record<string, Exemption> = {
   'tools/spacer/alignment-guide.ts': {
     reason: 'guide line styled 100% inline (accent color resolved to a literal beforehand)',
   },
+  'tools/database/database-calendar-view.ts': {
+    reason: 'drop-day fade copy styled 100% inline (position, size, resolved colour), removed when the fade ends; no utilities',
+  },
   'tools/database/database-drop-line.ts': {
     reason: 'drop line styled inline (position, size, resolved colour) plus unscoped attribute CSS (database.css), no utilities',
   },

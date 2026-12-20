@@ -112,6 +112,7 @@ const ROOT_MOUNT_CLASSIFICATIONS: Record<string, string> = {
   'tools/audio/index.ts': 'Transient styleless download anchor clicked and removed synchronously.',
   'tools/callout/emoji-landing.ts': 'Viewport-sized fixed overlay (inset: 0, pointer-events: none) for one icon landing; removed when the last animation ends or the landing is cancelled. Not a surface positioned against a live anchor.',
   'tools/callout/index.ts': 'Mount owner for the tracked emoji-picker root surface.',
+  'tools/database/database-calendar-view.ts': 'Fixed copy of the drop day\'s tint, placed once from the day cell and faded out after a "No date" row lands; removed when the fade ends.',
   'tools/database/database-drop-line.ts': 'Fixed database drop line the drag code places on every pointer move.',
   'tools/database/database-form-question-drag.ts': 'Fixed form drop lines the question drag places in each gap on every pointer move.',
   'tools/database/database-property-type-popover.ts': 'Shared anchored root surface registered in ROOT_SURFACE_CONTRACTS.',

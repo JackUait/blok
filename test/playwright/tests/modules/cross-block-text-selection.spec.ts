@@ -340,7 +340,7 @@ test.describe('cross-block text selection', () => {
     await expect(page.locator(`${BLOCK_WRAPPER_SELECTOR}[data-blok-selected="true"]`)).toHaveCount(0);
   });
 
-  test('a drag from selected text keeps its toolbar open and moving with the new range, as Notion', async ({ page, browserName }) => {
+  test('a drag from selected text keeps its toolbar open, as Notion', async ({ page, browserName }) => {
     // Firefox starts its own drag of the selected text here, on main as well, so the range never moves.
     test.skip(browserName === 'firefox', 'Firefox drags the selected text natively');
     await createBlokWithBlocks(page, createParagraphs([
@@ -479,7 +479,8 @@ test.describe('cross-block text selection', () => {
     await expect(convertRow).not.toContainText('Multiple Types');
   });
 
-  test('mid-drag the toolbar sits at the drag\'s end, then goes back under the selection, as Notion', async ({ page, browserName }) => {
+  // r6-notion-b item 26: the card stays where it opened for the whole drag.
+  test('mid-drag the toolbar stays where it opened, then goes under the new selection, as Notion', async ({ page, browserName }) => {
     test.skip(browserName === 'firefox', 'Firefox drags the selected text natively');
     await createBlokWithBlocks(page, createParagraphs([
       'First block text',
@@ -498,25 +499,26 @@ test.describe('cross-block text selection', () => {
         offset: 11 }
     );
     await expect(inlineToolbar).toBeVisible();
+    // Measure after the entrance animation, which scales and shifts the card.
+    await inlineToolbar.evaluate((element) => Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished)));
 
+    const opened = await inlineToolbar.boundingBox();
     const press = await pointAtCharacter(editableByIndex(page, 0), 8);
     const end = await pointAtCharacter(editableByIndex(page, 1), 17);
 
     await page.mouse.move(press.x, press.y);
     await page.mouse.down();
+
     await page.mouse.move(end.x, end.y, { steps: 12 });
-
-    // Notion: the card's top-left at the end of the range, 14px above that line's middle.
-    await expect.poll(async () => {
-      const box = await inlineToolbar.boundingBox();
-
-      return box === null ? null : [Math.abs(box.x - end.x) <= 8, Math.abs(box.y - (end.y - 14)) <= 4];
-    }).toStrictEqual([true, true]);
+    // Once the new range has reached the second line, the card would have moved by now.
+    await expect.poll(async () => (await readTextSelectionState(page, BLOCK_WRAPPER_SELECTOR)).blockTexts).toStrictEqual(['ock text', 'Second block text']);
+    await page.evaluate(() => new Promise<void>((resolve) => setTimeout(resolve, 300)));
+    expect(await inlineToolbar.boundingBox()).toStrictEqual(opened);
 
     await page.mouse.up();
 
-    // Back under the selection start, the second line's start.
-    await expect.poll(async () => (await inlineToolbar.boundingBox())?.x ?? Infinity).toBeLessThan(end.x - 50);
+    // Under the new selection, which now ends on the second line.
+    await expect.poll(async () => (await inlineToolbar.boundingBox())?.y ?? 0).toBeGreaterThan(end.y);
   });
 
   test('a drag from selected text that the window cuts short leaves its toolbar clickable', async ({ page, browserName }) => {

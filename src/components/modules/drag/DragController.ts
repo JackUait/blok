@@ -1584,8 +1584,8 @@ export class DragController extends Module {
       ? Number(holder.getAttribute('data-blok-depth') ?? 0)
       : null;
     // A container's children live in its own holder; its lines are not stacked with the root line.
-    const flatRow = (holder: Element | null): boolean => depthOf(holder) !== null
-      && holder?.querySelector(`[${DATA_ATTR.nestedBlocks}]`) === null;
+    const flatRow = (holder: Element | null): boolean => holder instanceof HTMLElement && depthOf(holder) !== null
+      && findOwn(holder, `[${DATA_ATTR.nestedBlocks}]`) === null;
 
     if (edge === 'bottom') {
       return flatRow(block.holder) && this.childSlotRise(block, edge, depth) === 0 && (depthOf(block.holder.nextElementSibling) ?? 0) === 0

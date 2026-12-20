@@ -126,7 +126,9 @@ describe('block drop line follows Notion', () => {
     expect(declOf(main, '[data-drop-indicator-lead]::after', 'left')).toBe('calc(-1 * var(--drop-hint-reach, 0px))');
     expect(declOf(main, '[data-drop-indicator-lead]::after', 'right')).toBe('calc(-1 * var(--drop-hint-end-reach, 0px))');
     expect(declOf(main, '[data-drop-indicator-lead][data-drop-indicator="bottom"]::after', 'transform')).toBe('translateY(calc(100% + var(--drop-line-shift, 0px)))');
-    expect(declOf(main, '[data-drop-indicator-lead][data-drop-indicator="top"]::after', 'transform')).toBe('translateY(calc(-100% + var(--drop-line-shift, 0px)))');
+    // Its top is the line's top: the box is --drop-hint-tail taller, the root line under the nested ones.
+    expect(declOf(main, '[data-drop-indicator-lead][data-drop-indicator="top"]::after', 'transform')).toBe('translateY(calc(-1 * var(--blok-dnd-drop-indicator-thickness) + var(--drop-line-shift, 0px)))');
+    expect(declOf(main, '[data-drop-indicator-lead]::after', 'height')).toBe('calc(var(--blok-dnd-drop-indicator-thickness) + var(--drop-hint-tail, 0px))');
   });
 
   it('the cursor reads grabbing everywhere in the editor while a block is dragged', () => {

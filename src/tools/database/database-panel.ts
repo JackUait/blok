@@ -603,6 +603,13 @@ export const panelInput = (options: {
  * keys on the handle. `onMove(id, beforeId)` gets `null` for "to the end".
  * A `fixed` row keeps its place: its handle is an inert, unseen spacer, but others move past it.
  */
+/** Marks the panel `data-resting` until the next pointer move. The drop redraws the list, so the mark sits on the panel. */
+const restUntilPointerMoves = (panel: HTMLElement | null): void => {
+  if (panel === null) return;
+  panel.setAttribute('data-resting', '');
+  document.addEventListener('pointermove', () => panel.removeAttribute('data-resting'), { once: true, capture: true });
+};
+
 export const panelReorderList = (options: {
   testId: string;
   items: Array<{ id: string; element: HTMLElement; fixed?: boolean }>;
@@ -610,6 +617,8 @@ export const panelReorderList = (options: {
   onMove: (id: string, beforeId: string | null) => void;
   /** Eases a dropped row into its slot first (Notion's colour-rule cards). */
   settleMs?: number;
+  /** After a drop the panel shows no hover controls until the pointer moves (Notion's colour-rule cards). */
+  restAfterDrop?: boolean;
 }): HTMLElement => {
   const list = document.createElement('div');
 
@@ -649,7 +658,14 @@ export const panelReorderList = (options: {
         event.stopPropagation();
         moveBy(id, event.key === 'ArrowUp' ? -1 : 1);
       });
-      handle.addEventListener('pointerdown', (event) => startReorderDrag(event, list, id, options.onMove, undefined, options.settleMs));
+      const onMove = options.restAfterDrop === true
+        ? (moved: string, beforeId: string | null): void => {
+          restUntilPointerMoves(list.closest<HTMLElement>('[data-blok-database-panel]'));
+          options.onMove(moved, beforeId);
+        }
+        : options.onMove;
+
+      handle.addEventListener('pointerdown', (event) => startReorderDrag(event, list, id, onMove, undefined, options.settleMs));
     }
     row.append(handle, element);
     list.appendChild(row);

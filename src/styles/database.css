@@ -14282,6 +14282,11 @@ button[data-blok-database-table-group-count]:hover {
   opacity: 0;
 }
 
+/* After a drop Notion shows no ⋮⋮ under the still pointer; database-panel.ts clears the mark on the next move. */
+[data-blok-database-panel][data-resting] [data-blok-database-color-rules] [data-blok-database-panel-list-item]:hover > [data-blok-database-panel-handle] {
+  opacity: 0;
+}
+
 /* findings V14 (12-notion-propvis.png): "Shown in table" with a 12px "Hide all", then glyph, name, eye. */
 [data-blok-database-property-visibility-header] {
   display: flex;

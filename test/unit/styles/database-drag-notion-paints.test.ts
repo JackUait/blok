@@ -228,6 +228,11 @@ describe('conditional color rule drag (research/verify/db2.json)', () => {
   it('hides the held card handle', () => {
     expect(ruleBody(database, '[data-blok-database-color-rules] [data-blok-database-panel-list-item][data-dragging] > [data-blok-database-panel-handle]')).toContain('opacity: 0');
   });
+
+  // Notion shows no ⋮⋮ under the pointer after the drop, until it moves.
+  it('hides the hovered card handle while the panel rests after a drop', () => {
+    expect(ruleBody(database, '[data-blok-database-panel][data-resting] [data-blok-database-color-rules] [data-blok-database-panel-list-item]:hover > [data-blok-database-panel-handle]')).toContain('opacity: 0');
+  });
 });
 
 describe('timeline row drag Open button (research/verify/db2.json)', () => {

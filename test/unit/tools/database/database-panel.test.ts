@@ -139,6 +139,34 @@ describe('DatabasePanel', () => {
     expect(onMove.mock.calls).toEqual([['a', 'c'], ['c', 'b'], ['b', null]]);
   });
 
+  // dnd lab db-conditional-color-rule-reorder: after the drop Notion shows no ⋮⋮ under the still pointer.
+  it('marks its panel at rest after a drop until the pointer moves', () => {
+    const panel = document.createElement('div');
+    const onMove = vi.fn();
+    const list = panelReorderList({
+      testId: 'list',
+      handleLabel: 'Drag',
+      items: ['a', 'b', 'c'].map((id) => ({ id, element: document.createElement('span') })),
+      onMove,
+      restAfterDrop: true,
+    });
+    const pointer = (type: string, target: EventTarget, y: number): void => {
+      target.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: 0, clientY: y, button: 0, pointerId: 1 }));
+    };
+
+    panel.setAttribute('data-blok-database-panel', '');
+    panel.appendChild(list);
+    document.body.appendChild(panel);
+    pointer('pointerdown', list.querySelector<HTMLElement>('[data-blok-testid="list-handle-a"]') ?? list, 0);
+    pointer('pointermove', document, 20);
+    pointer('pointerup', document, 20);
+
+    expect(onMove).toHaveBeenCalled();
+    expect(panel.hasAttribute('data-resting')).toBe(true);
+    pointer('pointermove', document, 21);
+    expect(panel.hasAttribute('data-resting')).toBe(false);
+  });
+
   describe('docked placement (research/26 §1a: 290 wide at x 1210 of a 1512 window)', () => {
     const popoverOf = (): HTMLElement | null => document.querySelector('[data-blok-testid="panel"]')?.closest<HTMLElement>('[data-blok-popover-custom-class]') ?? null;
 

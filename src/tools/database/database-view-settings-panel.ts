@@ -3623,6 +3623,7 @@ export class ViewSettingsPages {
             items: cards,
             // Notion (dnd lab, db-conditional-color-rule-reorder): a dropped card eases into its slot over ~158ms.
             settleMs: COLOR_RULE_SETTLE_MS,
+            restAfterDrop: true,
             onMove: (id, beforeId) => {
               const all = rules();
               const moving = all.find((r) => r.id === id);

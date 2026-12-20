@@ -1511,6 +1511,23 @@ describe('Page tool', () => {
       expect(card?.style.boxSizing).toBe('border-box');
     });
 
+    it('shows no card while a block is dragged over the page, as Notion', async () => {
+      const editor = document.createElement('div');
+      const { root } = await mount({
+        data: { pageId: 'p1', cache: { title: 'Roadmap' } },
+        config: { resolve: () => ({ title: 'Roadmap' }) },
+      });
+
+      editor.setAttribute('data-blok-dragging', 'true');
+      document.body.appendChild(editor);
+      editor.appendChild(root);
+      vi.useFakeTimers();
+      hoverOver(anchorOf(root));
+      vi.advanceTimersByTime(600);
+
+      expect(preview()).toBeNull();
+    });
+
     it('shows the start of the page content, as plain lines', async () => {
       const preview = vi.fn(() => Promise.resolve([
         { type: 'header', data: { text: 'Goals', level: 2 } },

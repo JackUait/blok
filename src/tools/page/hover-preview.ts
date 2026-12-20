@@ -168,7 +168,8 @@ export class PageHoverPreview {
   private show(link: HTMLElement): void {
     const content = this.content();
 
-    if (content === null || !link.isConnected) {
+    // A block dragged over the page shows no card (Notion).
+    if (content === null || !link.isConnected || link.closest(`[${DATA_ATTR.dragging}="true"]`) !== null) {
       return;
     }
 

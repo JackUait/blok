@@ -12,6 +12,16 @@ const DRAG_THRESHOLD = 0;
 /** A merge-locked row is refused only after a clear drag, so a click still opens its menu. */
 const REJECT_THRESHOLD = 10;
 const GHOST_ATTR = 'data-blok-table-drag-ghost';
+const HEADING_ATTR = 'data-blok-table-heading';
+
+/** The heading fill hangs off the row's mark, so a cloned cell needs it on an ancestor. */
+const copyHeadingMark = (row: Element, target: HTMLElement): void => {
+  if (row.hasAttribute(HEADING_ATTR)) {
+    target.setAttribute(HEADING_ATTR, '');
+  }
+};
+
+const clamp = (value: number, min: number, max: number): number => Math.min(Math.max(value, min), Math.max(min, max));
 const CURSOR_ATTR = 'data-blok-table-drag-cursor';
 const LINE_PX = 3;
 /** Notion's ghost grip, long side along the row's start edge. */
@@ -613,6 +623,7 @@ export class TableRowColDrag {
 
     cardStyle.display = 'flex';
     cardStyle.height = `${sourceRow.offsetHeight}px`;
+    copyHeadingMark(sourceRow, this.ghostCard);
 
     const cells = ownCells(sourceRow);
 
@@ -645,11 +656,14 @@ export class TableRowColDrag {
       }
 
       const clone = cellEl.cloneNode(true) as HTMLElement;
+      const slot = document.createElement('div');
 
       clone.style.width = `${cellEl.offsetWidth}px`;
       clone.style.height = `${cellEl.offsetHeight}px`;
       clone.removeAttribute('contenteditable');
-      this.ghostCard?.appendChild(clone);
+      copyHeadingMark(row, slot);
+      slot.appendChild(clone);
+      this.ghostCard?.appendChild(slot);
     });
   }
 
@@ -659,14 +673,30 @@ export class TableRowColDrag {
     }
 
     const style = this.ghostEl.style;
+    const gridRect = this.grid.getBoundingClientRect();
 
+    // Notion's bounds: a row ghost stays from 8px above the table to 32px
+    // above its bottom; a column ghost may hang a third of its width past
+    // either edge.
     if (this.dragType === 'row') {
-      style.top = `${e.clientY - this.ghostOffsetY}px`;
+      const top = clamp(e.clientY - this.ghostOffsetY - gridRect.top, -8, gridRect.height - 32);
+
+      style.top = `${gridRect.top + top}px`;
     }
 
     if (this.dragType === 'col') {
-      style.left = `${e.clientX - this.ghostOffsetX}px`;
+      const width = this.getColSourceWidth();
+      const left = clamp(e.clientX - this.ghostOffsetX - gridRect.left, -width / 3, gridRect.width - (2 / 3) * width);
+
+      style.left = `${gridRect.left + left}px`;
     }
+  }
+
+  private getColSourceWidth(): number {
+    const firstRow = ownRows(this.grid)[0];
+    const cell = firstRow ? ownCellInCol(firstRow, this.dragFromIndex) : null;
+
+    return cell?.offsetWidth ?? 0;
   }
 
   /**

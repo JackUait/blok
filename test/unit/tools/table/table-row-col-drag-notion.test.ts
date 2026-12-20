@@ -341,4 +341,65 @@ describe('TableRowColDrag, Notion look and zones', () => {
 
     drag.cleanup();
   });
+
+  it('keeps a row ghost between 8px above the table and 32px above its bottom', () => {
+    grid = createGrid(3, 3);
+    const drag = new TableRowColDrag({ grid, onAction: vi.fn() });
+
+    // Grab 20px into row 0; the grid is 120 tall, so the lowest ghost top is 88.
+    void drag.beginTracking('row', 0, 10, 20);
+    move(10, 140);
+    expect(ghost()?.style.top).toBe('88px');
+
+    move(10, 0);
+    expect(ghost()?.style.top).toBe('-8px');
+
+    move(10, 60);
+    expect(ghost()?.style.top).toBe('40px');
+
+    drag.cleanup();
+  });
+
+  it('lets a column ghost hang a third of its width past either table edge', () => {
+    grid = createGrid(3, 3);
+    const drag = new TableRowColDrag({ grid, onAction: vi.fn() });
+
+    // Columns are 100 wide in a 300 grid: left stays in [-33.33, 233.33].
+    void drag.beginTracking('col', 0, 50, 10);
+    move(400, 10);
+    expect(parseFloat(ghost()?.style.left ?? '')).toBeCloseTo(233.33, 1);
+
+    move(-100, 10);
+    expect(parseFloat(ghost()?.style.left ?? '')).toBeCloseTo(-33.33, 1);
+
+    move(150, 10);
+    expect(ghost()?.style.left).toBe('100px');
+
+    drag.cleanup();
+  });
+
+  it('keeps the heading look on the carried heading cells', () => {
+    grid = createGrid(3, 3);
+    grid.querySelector('[data-blok-table-row]')?.setAttribute('data-blok-table-heading', '');
+
+    const colDrag = new TableRowColDrag({ grid, onAction: vi.fn() });
+
+    void colDrag.beginTracking('col', 0, 50, 10);
+    move(60, 10);
+
+    const colClones = Array.from(ghost()?.querySelectorAll<HTMLElement>('[data-blok-table-cell]') ?? []);
+
+    expect(colClones.map(cell => cell.matches('[data-blok-table-heading] [data-blok-table-cell]'))).toEqual([true, false, false]);
+    colDrag.cleanup();
+
+    const rowDrag = new TableRowColDrag({ grid, onAction: vi.fn() });
+
+    void rowDrag.beginTracking('row', 0, 10, 20);
+    move(10, 30);
+
+    const rowClones = Array.from(ghost()?.querySelectorAll<HTMLElement>('[data-blok-table-cell]') ?? []);
+
+    expect(rowClones.every(cell => cell.matches('[data-blok-table-heading] [data-blok-table-cell]'))).toBe(true);
+    rowDrag.cleanup();
+  });
 });

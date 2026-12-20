@@ -652,7 +652,7 @@ describe('TableRowColDrag mutation coverage', () => {
       move(450, 150);
 
       const card = getGhostCard();
-      const clones = Array.from(card.children).filter((child): child is HTMLElement => child instanceof HTMLElement);
+      const clones = Array.from(card.querySelectorAll<HTMLElement>(`[${CELL_ATTR}]`));
 
       expect(card.style.display).toBe('flex');
       expect(card.style.flexDirection).toBe('column');
@@ -706,10 +706,10 @@ describe('TableRowColDrag mutation coverage', () => {
       expect(ghost.style.top).toBe('175px');
 
       // Sideways pointer travel must not move a row ghost.
-      move(400, 305);
+      move(400, 235);
 
       expect(ghost.style.left).toBe('200px');
-      expect(ghost.style.top).toBe('275px');
+      expect(ghost.style.top).toBe('205px');
     });
 
     it('anchors a column ghost to the column it was lifted from and follows the pointer sideways', () => {

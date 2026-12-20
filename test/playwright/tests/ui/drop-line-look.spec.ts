@@ -314,6 +314,43 @@ test.describe('drop line look', () => {
     await page.mouse.up();
   });
 
+  test('a toggle nested in a toggle shows its halo from 4px under its holder top, as Notion\'s 30px title row', async ({ page }) => {
+    await createBlok(page, {
+      blocks: [
+        { id: 'src', type: 'paragraph', data: { text: 'Dragged' } },
+        { id: 'out', type: 'toggle', data: { text: 'Outer toggle', isOpen: true }, content: ['in'] },
+        { id: 'in', type: 'toggle', data: { text: 'Inner toggle', isOpen: true }, content: ['d1', 'd2'], parent: 'out' },
+        { id: 'd1', type: 'paragraph', data: { text: 'Deep one' }, parent: 'in' },
+        { id: 'd2', type: 'paragraph', data: { text: 'Deep two' }, parent: 'in' },
+        { id: 'end', type: 'paragraph', data: { text: 'End' } },
+      ],
+    });
+    // A loaded toggle starts closed (its open state is per browser).
+    await page.evaluate(() => {
+      window.blokInstance?.blocks.getById('out')?.call('expand');
+      window.blokInstance?.blocks.getById('in')?.call('expand');
+    });
+    const deep = await contentBox(page, 'd1');
+    const inner = await page.locator('[data-blok-id="in"]').boundingBox();
+    const last = await page.locator('[data-blok-id="d2"]').boundingBox();
+
+    if (!inner || !last) {
+      throw new Error('missing holder box');
+    }
+
+    await startDrag(page);
+    await page.mouse.move(deep.x + 300, deep.y + deep.height * 0.25, { steps: 15 });
+    await expect(page.locator('[data-blok-id="d1"]')).toHaveAttribute('data-drop-indicator', 'top');
+    await expect(page.locator('[data-blok-id="in"]')).toHaveAttribute('data-blok-drop-parent', '');
+
+    const halo = await pseudoBox(page, '[data-blok-id="in"]', '::after');
+
+    expect(halo.top).toBeCloseTo(inner.y + 6, 1);
+    expect(halo.bottom).toBeCloseTo(last.y + last.height - 2, 1);
+
+    await page.mouse.up();
+  });
+
   test('a side bar is 4px wide, 12px out from the content edge and as tall as the holder', async ({ page }) => {
     const target = await contentBox(page, 'p3');
     const holder = await page.locator('[data-blok-id="p3"]').boundingBox();

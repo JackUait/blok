@@ -61,6 +61,9 @@ const TOUCH_GHOST_OPACITY = 0.25;
 /** Notion's parent halo sits 2px inside its block's box. */
 const HALO_INSET = 2;
 
+/** Notion's title row of a toggle in a toggle is 30px; Blok's holder starts 4px above it. */
+const NESTED_TOGGLE_TOP = 4;
+
 /** Notion's side bar beside a table: its outer edge this far out of the grid. */
 const TABLE_BAR_GAP = 8;
 
@@ -910,7 +913,9 @@ export class DragController extends Module {
       return undefined;
     }
 
-    return { top: HALO_INSET, bottom: block.holder.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom + HALO_INSET };
+    const top = parent?.name === 'toggle' ? NESTED_TOGGLE_TOP + HALO_INSET : HALO_INSET;
+
+    return { top, bottom: block.holder.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom + HALO_INSET };
   }
 
   /** Non-layout ancestors of a block: how many steps its box is nested in. */

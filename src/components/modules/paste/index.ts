@@ -392,6 +392,8 @@ export class Paste extends Module {
     this.listeners.on(holder, 'drop', this.handleDropEventWrapper);
     this.listeners.on(holder, 'dragover', this.handleDragOverEventWrapper);
     this.listeners.on(holder, 'dragleave', this.handleDragLeaveEventWrapper);
+    this.listeners.on(holder, 'dragstart', this.noteOwnDragStart);
+    this.listeners.on(holder, 'dragend', this.noteOwnDragEnd);
   }
 
   /**
@@ -407,6 +409,9 @@ export class Paste extends Module {
     this.listeners.off(holder, 'drop', this.handleDropEventWrapper);
     this.listeners.off(holder, 'dragover', this.handleDragOverEventWrapper);
     this.listeners.off(holder, 'dragleave', this.handleDragLeaveEventWrapper);
+    this.listeners.off(holder, 'dragstart', this.noteOwnDragStart);
+    this.listeners.off(holder, 'dragend', this.noteOwnDragEnd);
+    this.ownDrag = false;
   }
 
   /**
@@ -451,10 +456,43 @@ export class Paste extends Module {
     return Boolean(dataTransfer.files?.length);
   }
 
+  /** A native drag started inside the editor (a text move): the browser keeps it. */
+  private ownDrag = false;
+
+  private noteOwnDragStart = (): void => {
+    this.ownDrag = true;
+  };
+
+  private noteOwnDragEnd = (): void => {
+    this.ownDrag = false;
+  };
+
+  /**
+   * Text or HTML dragged in from outside. Notion shows its block drop line for
+   * it and inserts nothing; a native field keeps its own text drop.
+   */
+  private isOutsideTextDrag(event: DragEvent): boolean {
+    const types = Array.from(event.dataTransfer?.types ?? []);
+
+    return !this.ownDrag
+      && !this.dataTransferHasFiles(event.dataTransfer)
+      && (types.includes('text/plain') || types.includes('text/html'))
+      // A link drag stays the browser's: Notion was measured with plain text and HTML only.
+      && !types.includes('text/uri-list')
+      && !(event.target instanceof Element && event.target.closest('input, textarea, select') !== null);
+  }
+
   private dropIndicatorHolder: HTMLElement | null = null;
 
   private handleDragOverEvent = (event: DragEvent): void => {
     const { dataTransfer } = event;
+
+    if (this.isOutsideTextDrag(event)) {
+      event.preventDefault();
+      this.updateDropIndicator(event);
+
+      return;
+    }
 
     if (!this.dataTransferHasFiles(dataTransfer)) {
       return;
@@ -554,6 +592,12 @@ export class Paste extends Module {
     this.clearDropIndicator();
 
     if (this.Blok.DragManager?.isDragging) {
+      return;
+    }
+
+    if (this.isOutsideTextDrag(event)) {
+      event.preventDefault();
+
       return;
     }
 

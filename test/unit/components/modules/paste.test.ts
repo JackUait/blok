@@ -555,24 +555,96 @@ describe('Paste module', () => {
       expect(dataTransfer.dropEffect).toBe('copy');
     });
 
-    it('does not prevent default on dragover without files', async () => {
-      const { paste, mocks } = createPaste();
-
-      await paste.prepare();
-      paste.toggleReadOnly(false);
-
-      const dataTransfer = new MockDataTransfer(
-        { 'text/plain': 'hello' },
+    describe('text dragged in from outside, as Notion', () => {
+      const textTransfer = (): MockDataTransfer => new MockDataTransfer(
+        { 'text/plain': 'hello', 'text/html': '<p>hello</p>' },
         { length: 0 } as FileList,
-        ['text/plain']
+        ['text/plain', 'text/html']
       );
-      const event = new Event('dragover', { bubbles: true, cancelable: true });
 
-      Object.defineProperty(event, 'dataTransfer', { value: dataTransfer });
+      const blockIn = (holder: HTMLElement): HTMLElement => {
+        const blockHolder = document.createElement('div');
 
-      mocks.holder.dispatchEvent(event);
+        blockHolder.setAttribute('data-blok-element', '');
+        Object.defineProperty(blockHolder, 'getBoundingClientRect', {
+          value: () => ({ top: 0, bottom: 100, height: 100, left: 0, right: 100, width: 100, x: 0, y: 0, toJSON: () => ({}) }),
+        });
+        holder.appendChild(blockHolder);
 
-      expect(event.defaultPrevented).toBe(false);
+        return blockHolder;
+      };
+
+      const fire = (type: string, target: HTMLElement, clientY = 80): Event => {
+        const event = new Event(type, { bubbles: true, cancelable: true });
+
+        Object.defineProperty(event, 'dataTransfer', { value: textTransfer() });
+        Object.defineProperty(event, 'clientX', { value: 50 });
+        Object.defineProperty(event, 'clientY', { value: clientY });
+        target.dispatchEvent(event);
+
+        return event;
+      };
+
+      it('shows the block drop line during the drag', async () => {
+        const { paste, mocks } = createPaste();
+
+        await paste.prepare();
+        paste.toggleReadOnly(false);
+
+        const blockHolder = blockIn(mocks.holder);
+        const event = fire('dragover', blockHolder);
+
+        expect(event.defaultPrevented).toBe(true);
+        expect(blockHolder.getAttribute('data-drop-indicator')).toBe('bottom');
+      });
+
+      it('inserts nothing on drop and clears the line', async () => {
+        const { paste, mocks } = createPaste();
+
+        await paste.prepare();
+        paste.toggleReadOnly(false);
+
+        const blockHolder = blockIn(mocks.holder);
+
+        fire('dragover', blockHolder);
+
+        const drop = fire('drop', blockHolder);
+
+        expect(drop.defaultPrevented).toBe(true);
+        expect(blockHolder.hasAttribute('data-drop-indicator')).toBe(false);
+        await Promise.resolve();
+        expect(mocks.BlockManager.paste).not.toHaveBeenCalled();
+      });
+
+      it('leaves a text drag that started in the editor to the browser', async () => {
+        const { paste, mocks } = createPaste();
+
+        await paste.prepare();
+        paste.toggleReadOnly(false);
+
+        const blockHolder = blockIn(mocks.holder);
+
+        blockHolder.dispatchEvent(new Event('dragstart', { bubbles: true }));
+
+        expect(fire('dragover', blockHolder).defaultPrevented).toBe(false);
+
+        blockHolder.dispatchEvent(new Event('dragend', { bubbles: true }));
+
+        expect(fire('dragover', blockHolder).defaultPrevented).toBe(true);
+      });
+
+      it('leaves a text drop into a native field to the field', async () => {
+        const { paste, mocks } = createPaste();
+
+        await paste.prepare();
+        paste.toggleReadOnly(false);
+
+        const input = document.createElement('input');
+
+        blockIn(mocks.holder).appendChild(input);
+
+        expect(fire('dragover', input).defaultPrevented).toBe(false);
+      });
     });
 
     it('inserts image block when an image file is dropped on the editor', async () => {

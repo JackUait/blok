@@ -239,7 +239,6 @@ export class DragController extends Module {
     if (press.armed && point !== undefined) {
       this.boundHandlers?.onMouseUp(new MouseEvent('mouseup', { clientX: point.clientX, clientY: point.clientY }));
       // Notion's phone drop leaves nothing selected.
-      this.stopDropFocusWatch();
       this.Blok.BlockSelection.clearSelection();
     }
   };

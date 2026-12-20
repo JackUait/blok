@@ -90,8 +90,8 @@ describe('database board', () => {
     expect(radiusOf('database.css', '[data-blok-database-column-actions] [data-blok-database-column-menu]')).toEqual([inner('control')]);
   });
 
-  it('the 30px add-column button is a control', () => {
-    expect(radiusOf('database.css', '[data-blok-database-add-column]')).toEqual([role('control')]);
+  it('the 30px add-column button, and its twin under the lanes, is a control', () => {
+    expect(radiusOf('database.css', '[data-blok-database-add-column], [data-blok-database-add-lane]')).toEqual([role('control')]);
   });
 
   // A board card's actions sit 8px inside its 10 corner, so they nest to 4.

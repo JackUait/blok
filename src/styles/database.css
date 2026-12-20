@@ -1572,7 +1572,7 @@
   border-radius: var(--blok-radius-control-sm);
   /* Notion's rgba(0, 0, 0, 0.4): two thirds of the 0.6 overlay. */
   background: color-mix(in srgb, var(--blok-popup-overlay-fill) 66.67%, transparent);
-  color: var(--blok-text-on-accent);
+  color: var(--blok-text-on-button);
   font-size: 12px;
   line-height: 18px;
   white-space: nowrap;

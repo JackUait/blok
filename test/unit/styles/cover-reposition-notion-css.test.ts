@@ -40,6 +40,12 @@ describe('cover reposition, as Notion', () => {
     expect(valueOf(database, '[data-blok-database-drawer-cover-hint]', 'border-radius')).toBe('var(--blok-radius-control-sm)');
   });
 
+  it('writes both hints in white in every theme, as Notion\'s', () => {
+    // Notion's hint ink is its palette white, not the theme's on-accent text (240).
+    expect(valueOf(page, '[data-blok-page-cover-hint]', 'color')).toBe('var(--blok-text-on-button)');
+    expect(valueOf(database, '[data-blok-database-drawer-cover-hint]', 'color')).toBe('var(--blok-text-on-button)');
+  });
+
   it('sets the cover buttons in Notion\'s 12px gray', () => {
     expect(valueOf(page, '[data-blok-page-cover-controls] > button', 'font-size')).toBe('12px');
     expect(valueOf(page, '[data-blok-page-cover-controls] > button', 'color')).toBe('var(--blok-icon-soft)');

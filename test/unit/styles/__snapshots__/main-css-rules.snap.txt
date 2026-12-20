@@ -13384,7 +13384,7 @@ span[data-blok-slash-search] {
   padding: 3.6px var(--blok-space-4-5);
   border-radius: var(--blok-radius-control-sm);
   background: color-mix(in srgb, var(--blok-popup-overlay-fill) 66.67%, transparent);
-  color: var(--blok-text-on-accent);
+  color: var(--blok-text-on-button);
   font-size: 12px;
   line-height: 18px;
   white-space: nowrap;
@@ -38256,7 +38256,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   padding: var(--_blok-cover-hint-pad-y) var(--_blok-cover-hint-pad-x);
   border-radius: var(--blok-radius-control-sm);
   background: color-mix(in srgb, var(--blok-popup-overlay-fill) 66.67%, transparent);
-  color: var(--blok-text-on-accent);
+  color: var(--blok-text-on-button);
   font-size: 12px;
   line-height: 18px;
   text-align: center;

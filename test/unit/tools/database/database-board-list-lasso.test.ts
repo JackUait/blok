@@ -185,9 +185,12 @@ describe('board and list take a lasso', () => {
       const board = mount(vi.fn());
 
       pointer('pointerdown', column(board), 270, 300);
-      pointer('pointermove', document, 271, 300);
-      expect(board.querySelector('[data-blok-database-board-lasso]')).not.toBeNull();
-      pointer('pointerup', document, 271, 300);
+      pointer('pointermove', document, 270, 299);
+      const lasso = board.querySelector<HTMLElement>('[data-blok-database-board-lasso]');
+
+      // Notion's box is never smaller than 2x2.
+      expect([lasso?.style.width, lasso?.style.height]).toEqual(['2px', '2px']);
+      pointer('pointerup', document, 270, 299);
     });
 
     // The same box from the page margin: core runs it and hands the band over.

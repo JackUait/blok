@@ -321,8 +321,9 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
       bottom: Math.max(box.startY, event.clientY),
     };
 
+    // Notion's box is never smaller than 2x2.
     Object.assign(box.el.style, {
-      left: `${band.left}px`, top: `${band.top}px`, width: `${band.right - band.left}px`, height: `${band.bottom - band.top}px`,
+      left: `${band.left}px`, top: `${band.top}px`, width: `${Math.max(2, band.right - band.left)}px`, height: `${Math.max(2, band.bottom - band.top)}px`,
     });
 
     const touched = this.cardsIn(band);

@@ -51,4 +51,9 @@ export interface ClickHandlerOptions {
    * Return false to abort the click.
    */
   beforeCallback?: () => boolean;
+
+  /**
+   * Called instead of the click callback when the press moved past the threshold.
+   */
+  onDrag?: () => void;
 }

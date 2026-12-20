@@ -509,6 +509,46 @@ describe('SettingsTogglerHandler', () => {
         expect(blockSettings.open).not.toHaveBeenCalled();
       });
 
+      it('closes the menu it opened when a press on it is dragged away and released, as Notion', () => {
+        const togglerElement = settingsTogglerHandler.make({
+          wrapper: undefined,
+          content: undefined,
+          actions: undefined,
+          plusButton: undefined,
+          settingsToggler: undefined,
+        });
+        const blockSettings = getBlok().BlockSettings as MockBlockSettings;
+
+        settingsTogglerHandler.setHoveredBlock(mockBlock);
+        blockSettings.opened = true;
+        registerOpenPopoverFor(togglerElement);
+
+        settingsTogglerHandler.createMousedownHandler()(new MouseEvent('mousedown', { button: 0, clientX: 10, clientY: 10, cancelable: true }));
+        document.dispatchEvent(new MouseEvent('mouseup', { button: 0, clientX: 10, clientY: 70 }));
+
+        expect(blockSettings.close).toHaveBeenCalledTimes(1);
+        expect(blockSettings.open).not.toHaveBeenCalled();
+      });
+
+      it('keeps a closed menu shut when a press on the handle is dragged away', () => {
+        settingsTogglerHandler.make({
+          wrapper: undefined,
+          content: undefined,
+          actions: undefined,
+          plusButton: undefined,
+          settingsToggler: undefined,
+        });
+        const blockSettings = getBlok().BlockSettings as MockBlockSettings;
+
+        settingsTogglerHandler.setHoveredBlock(mockBlock);
+
+        settingsTogglerHandler.createMousedownHandler()(new MouseEvent('mousedown', { button: 0, clientX: 10, clientY: 10, cancelable: true }));
+        document.dispatchEvent(new MouseEvent('mouseup', { button: 0, clientX: 10, clientY: 70 }));
+
+        expect(blockSettings.close).not.toHaveBeenCalled();
+        expect(blockSettings.open).not.toHaveBeenCalled();
+      });
+
       it('still closes the menu when it was opened from a different trigger', () => {
         settingsTogglerHandler.setHoveredBlock(mockBlock);
         const blok = getBlok();

@@ -304,6 +304,9 @@ export class SettingsTogglerHandler {
         return;
       }
 
+      // Notion's open menu covers the handle: a press there that moves away is an outside click.
+      const menuOpenAtPress = this.isOwnMenuOpen();
+
       this.clickDragHandler.setup(
         e as MouseEvent,
         () => {
@@ -325,9 +328,21 @@ export class SettingsTogglerHandler {
 
             return true;
           },
+          onDrag: () => {
+            if (menuOpenAtPress && this.isOwnMenuOpen()) {
+              this.getBlok().BlockSettings.close();
+            }
+          },
         }
       );
     };
+  }
+
+  /** Whether the open block menu is the one this handle opened. */
+  private isOwnMenuOpen(): boolean {
+    return this.getBlok().BlockSettings.opened
+      && this.settingsTogglerElement !== null
+      && PopoverRegistry.instance.isOpenTrigger(this.settingsTogglerElement);
   }
 
   /**

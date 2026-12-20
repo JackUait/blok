@@ -43,6 +43,8 @@ export class ClickDragHandler {
       );
 
       if (wasDragged) {
+        options?.onDrag?.();
+
         return;
       }
 

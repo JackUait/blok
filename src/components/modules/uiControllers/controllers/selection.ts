@@ -212,6 +212,16 @@ export class SelectionController extends Controller {
     const previousRange = this.pointerSelection;
     const range = Selection.range;
 
+    /**
+     * A drag that began on the selected text keeps its toolbar, as in Notion:
+     * the toolbar moves to the new range instead of closing until release.
+     */
+    if (this.isPointerDown && this.Blok.InlineToolbar.opened && this.Blok.CrossBlockSelection.dragsFromPressedRange) {
+      this.Blok.InlineToolbar.followSelection();
+
+      return;
+    }
+
     if (this.Blok.InlineToolbar.opened && previousRange &&
       (!range || range.startContainer !== previousRange.startContainer ||
         range.startOffset !== previousRange.startOffset ||

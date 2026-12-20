@@ -132,7 +132,7 @@ describe('CrossBlockSelection — mutation coverage', () => {
   let caretPoints: Map<string, { node: Node; offset: number }>;
   let highlights: Map<string, unknown>;
   let selectionRange: Range | null;
-  let uiState: { someToolbarOpened: boolean };
+  let uiState: { someToolbarOpened: boolean; blockSettingsOpened?: boolean };
   let dragState: { isDragging: boolean };
   let blockManagerState: { currentBlock: Block | undefined };
   let redactorHolder: { redactor: HTMLElement | undefined; wrapper: HTMLElement | undefined };
@@ -313,7 +313,7 @@ describe('CrossBlockSelection — mutation coverage', () => {
     } as unknown as BlocksStore);
 
     blockManagerState = { currentBlock: p[0] };
-    uiState = { someToolbarOpened: false };
+    uiState = { someToolbarOpened: false, blockSettingsOpened: false };
     dragState = { isDragging: false };
     redactorHolder = { redactor,
       wrapper };
@@ -352,11 +352,23 @@ describe('CrossBlockSelection — mutation coverage', () => {
           return blocks.filter((block) => block.selected);
         },
       },
-      InlineToolbar: { close: inlineToolbarClose },
+      InlineToolbar: {
+        close: inlineToolbarClose,
+        passPointerThrough: vi.fn(),
+        get opened() {
+          return uiState.someToolbarOpened && uiState.blockSettingsOpened !== true;
+        },
+      },
+      BlockSettings: {
+        get opened() {
+          return uiState.blockSettingsOpened === true;
+        },
+      },
       Toolbar: {
         close: toolbarClose,
         moveAndOpenForMultipleBlocks: toolbarOpenMultiple,
         nodes: { wrapper: toolbarWrapper },
+        toolbox: { opened: false },
       },
       Caret: {
         positions: { START: 'start',
@@ -1145,11 +1157,8 @@ describe('CrossBlockSelection — mutation coverage', () => {
       selectionRange = standing;
       selectionAnchors.anchorNode = textNodeOf(p[1]);
       selectionAnchors.anchorOffset = 1;
-      // The words' inline toolbar is open; a new drag closes it, as Notion's does.
+      // The words' inline toolbar is open. As in Notion it stays through the drag and follows the new range.
       uiState.someToolbarOpened = true;
-      inlineToolbarClose.mockImplementation(() => {
-        uiState.someToolbarOpened = false;
-      });
 
       atPoint(10, 10, p[1], 2);
       mouseDownOn(p[1], { clientX: 10,
@@ -1157,9 +1166,30 @@ describe('CrossBlockSelection — mutation coverage', () => {
       atPoint(20, 50, p[2], 2);
       mouseMove(20, 50, p[2]);
 
+      expect(inlineToolbarClose).not.toHaveBeenCalled();
       expect(selectedIds()).toEqual([]);
       expect(selectionRange?.startContainer).toBe(textNodeOf(p[1]));
       expect(selectionRange?.startOffset).toBe(2);
+    });
+
+    it('still stands down for another open menu when the press lands on a selection', () => {
+      const standing = document.createRange();
+
+      standing.setStart(textNodeOf(p[1]), 1);
+      standing.setEnd(textNodeOf(p[1]), 3);
+      selectionRange = standing;
+      selectionAnchors.anchorNode = textNodeOf(p[1]);
+      selectionAnchors.anchorOffset = 1;
+      uiState.someToolbarOpened = true;
+      uiState.blockSettingsOpened = true;
+
+      atPoint(10, 10, p[1], 2);
+      mouseDownOn(p[1], { clientX: 10,
+        clientY: 10 });
+      atPoint(20, 50, p[2], 2);
+      mouseMove(20, 50, p[2]);
+
+      expect(selectionRange).toBe(standing);
     });
 
     it('stands down when the tool took the drag (a table cell range)', () => {

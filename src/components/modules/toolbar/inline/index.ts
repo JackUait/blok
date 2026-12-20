@@ -322,6 +322,26 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
   }
 
   /**
+   * While a drag from the selected text runs, the open toolbar lets the pointer
+   * through, so the new range can reach the text under it.
+   * @param on - true while the drag runs
+   */
+  public passPointerThrough(on: boolean): void {
+    this.nodes.wrapper?.toggleAttribute('inert', on && this.opened);
+  }
+
+  /**
+   * Move the open toolbar to the current range, without rebuilding it.
+   */
+  public followSelection(): void {
+    const rect = this.opened ? this.popover?.getElement?.()?.getBoundingClientRect() : undefined;
+
+    if (rect !== undefined && rect.width > 0) {
+      this.applyPosition(rect.width, rect.height);
+    }
+  }
+
+  /**
    * Stay open over a range an undo or redo put back, with an open sub-menu,
    * and read the pressed states again: the marks under them changed.
    */
@@ -472,6 +492,7 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
     this.opened = false;
     this.openingPromise = null;
     this.closeCount++;
+    this.nodes.wrapper?.removeAttribute('inert');
 
     // Clean up any orphaned fake background elements left by inline tools (Link, Marker, Convert)
     this.selection.clearFakeBackground();

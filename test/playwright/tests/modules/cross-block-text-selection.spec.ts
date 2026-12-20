@@ -340,6 +340,42 @@ test.describe('cross-block text selection', () => {
     await expect(page.locator(`${BLOCK_WRAPPER_SELECTOR}[data-blok-selected="true"]`)).toHaveCount(0);
   });
 
+  test('a drag from selected text keeps its toolbar open and moving with the new range, as Notion', async ({ page, browserName }) => {
+    // Firefox starts its own drag of the selected text here, on main as well, so the range never moves.
+    test.skip(browserName === 'firefox', 'Firefox drags the selected text natively');
+    await createBlokWithBlocks(page, createParagraphs([
+      'First block text',
+      'Second block text',
+    ]));
+
+    const inlineToolbar = page.locator(
+      `${BLOK_INTERFACE_SELECTOR} [data-blok-testid="inline-toolbar"] [data-blok-testid="popover-container"]`
+    );
+
+    await dragBetweenCharacters(
+      page,
+      { editable: editableByIndex(page, 0),
+        offset: 6 },
+      { editable: editableByIndex(page, 0),
+        offset: 11 }
+    );
+    await expect(inlineToolbar).toBeVisible();
+
+    const press = await pointAtCharacter(editableByIndex(page, 0), 8);
+    const end = await pointAtCharacter(editableByIndex(page, 1), 17);
+
+    await page.mouse.move(press.x, press.y);
+    await page.mouse.down();
+    await page.mouse.move(end.x, end.y, { steps: 12 });
+
+    await expect(inlineToolbar).toBeVisible();
+    // The new range runs from the press point, not from the old words.
+    await expect.poll(async () => (await readTextSelectionState(page, BLOCK_WRAPPER_SELECTOR)).blockTexts).toStrictEqual(['ock text', 'Second block text']);
+
+    await page.mouse.up();
+    await expect(inlineToolbar).toBeVisible();
+  });
+
   test('Escape promotes the text selection to a selection of the same blocks', async ({ page }) => {
     await createBlokWithBlocks(page, createParagraphs([
       'First block text',

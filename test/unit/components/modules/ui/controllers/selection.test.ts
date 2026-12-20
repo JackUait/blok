@@ -345,6 +345,35 @@ describe('SelectionController', () => {
       expect(blok.InlineToolbar.tryToShow).toHaveBeenCalledWith(true);
     });
 
+    it('keeps the toolbar of a pressed range through the drag and moves it with the new range, as Notion', () => {
+      const { controller, blok, wrapper } = createSelectionController();
+      const blockContent = document.createElement('div');
+      const text = document.createTextNode('first second');
+      const selection = window.getSelection();
+
+      if (!selection) {
+        throw new Error('Selection is unavailable');
+      }
+
+      blockContent.setAttribute('contenteditable', 'true');
+      blockContent.setAttribute('data-blok-testid', 'block-content');
+      blockContent.appendChild(text);
+      wrapper.appendChild(blockContent);
+      selection.setBaseAndExtent(text, 0, text, 5);
+      blok.InlineToolbar.opened = true;
+      Object.assign(blok.InlineToolbar, { followSelection: vi.fn() });
+      Object.assign(blok.CrossBlockSelection, { dragsFromPressedRange: true });
+      controller.enable();
+
+      blockContent.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      selection.setBaseAndExtent(text, 2, text, 12);
+      document.dispatchEvent(new Event('selectionchange'));
+      vi.advanceTimersByTime(200);
+
+      expect(blok.InlineToolbar.close).not.toHaveBeenCalled();
+      expect(blok.InlineToolbar.followSelection).toHaveBeenCalledTimes(1);
+    });
+
     it('refreshes the original toolbar when a second pointer gesture retains the changed range before the next frame', () => {
       const { controller, blok, wrapper } = createSelectionController();
       const blockContent = document.createElement('div');

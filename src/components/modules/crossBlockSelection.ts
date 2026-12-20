@@ -58,6 +58,14 @@ export class CrossBlockSelection extends Module {
   private pressedOnRange = false;
 
   /**
+   * A live drag that began on selected text. Its inline toolbar stays open and
+   * follows the new range (the selection controller moves it).
+   */
+  public get dragsFromPressedRange(): boolean {
+    return this.pressedOnRange && this.textDragOrigin !== null;
+  }
+
+  /**
    * Whether the current drag gesture has selected a multi-line child-block
    * range inside a nested-blocks container (several "lines" in one table
    * cell). While false, a drag that stays on the anchor line is a plain
@@ -304,10 +312,11 @@ export class CrossBlockSelection extends Module {
     /**
      * A press on selected text keeps that selection until the button comes up
      * (the engine waits for a possible text drag). As in Notion, a drag from it
-     * starts a new selection at the press point, so its toolbar goes now.
+     * starts a new selection at the press point, and the open inline toolbar
+     * stays and follows it (see toolbarStopsDrag and the selection controller).
      */
     if (this.pressedOnRange) {
-      this.Blok.InlineToolbar.close();
+      this.Blok.InlineToolbar.passPointerThrough(true);
     }
     this.nestedRangeDragActive = false;
     this.textDragActive = false;
@@ -789,6 +798,10 @@ export class CrossBlockSelection extends Module {
     this.listeners.off(document, 'mouseup', this.onMouseUp);
     this.listeners.off(document, 'scroll', this.onDragScroll, DRAG_SCROLL_OPTIONS);
 
+    if (this.pressedOnRange) {
+      this.Blok.InlineToolbar.passPointerThrough(false);
+    }
+
     this.nestedRangeDragActive = false;
     this.textDragPointer = null;
     this.dragPressBlock = null;
@@ -891,7 +904,7 @@ export class CrossBlockSelection extends Module {
    * @param pointerMoved - true for a mousemove, which comes with a mouseover
    */
   private updateTextDrag(x: number, y: number, under: EventTarget | null, pointerMoved: boolean): void {
-    const { BlockManager, DragManager, RectangleSelection, UI } = this.Blok;
+    const { BlockManager, DragManager, RectangleSelection } = this.Blok;
 
     /**
      * `textDragOrigin`, not `firstSelectedBlock`, marks a live gesture: entering
@@ -903,7 +916,7 @@ export class CrossBlockSelection extends Module {
       this.textDragOrigin === null ||
       DragManager.isDragging ||
       RectangleSelection.isRectActivated() ||
-      UI.someToolbarOpened ||
+      this.toolbarStopsDrag() ||
       this.toolOwnsGesture
     ) {
       return;
@@ -1011,7 +1024,10 @@ export class CrossBlockSelection extends Module {
     if (!this.textDragActive) {
       this.textDragActive = true;
       this.deselectAllBlocks();
-      this.Blok.InlineToolbar.close();
+      // The pressed range's toolbar stays and follows the new selection, as in Notion.
+      if (!this.pressedOnRange) {
+        this.Blok.InlineToolbar.close();
+      }
       this.Blok.Toolbar.close();
     }
 
@@ -1143,6 +1159,20 @@ export class CrossBlockSelection extends Module {
    * A press on a control (a tab, a button) leaves the old caret where it was,
    * so a caret outside the pressed block is stale and is not the anchor.
    */
+  /**
+   * An open menu stops the drag, except the inline toolbar of the range the
+   * press landed on: as in Notion, it stays and follows the new selection.
+   */
+  private toolbarStopsDrag(): boolean {
+    const { UI, InlineToolbar, BlockSettings, Toolbar } = this.Blok;
+
+    if (!UI.someToolbarOpened) {
+      return false;
+    }
+
+    return !(this.pressedOnRange && InlineToolbar.opened && !BlockSettings.opened && !Toolbar.toolbox.opened);
+  }
+
   /** Whether a non-collapsed selection stands in this block's text. */
   private rangeStandsIn(block: Block): boolean {
     const selection = SelectionUtils.get();
@@ -1410,7 +1440,7 @@ export class CrossBlockSelection extends Module {
     /**
      * Skip cross-block selection when any toolbar/popover is open
      */
-    if (this.Blok.UI.someToolbarOpened) {
+    if (this.toolbarStopsDrag()) {
       return;
     }
 
@@ -1465,7 +1495,10 @@ export class CrossBlockSelection extends Module {
       return;
     }
 
-    this.Blok.InlineToolbar.close();
+    // The mouseover can come before the move that enters text mode; keep the pressed range's toolbar.
+    if (!this.pressedOnRange) {
+      this.Blok.InlineToolbar.close();
+    }
 
     /**
      * A drag that started inside a nested container (table cell) may have

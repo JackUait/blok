@@ -375,6 +375,11 @@ export class TableAddControls {
 
     this.addRowBtn.style.display = display;
     this.addColBtn.style.display = display;
+
+    // A row or column drag sends no mouse events, and none follow the release.
+    if (visible) {
+      this.recheckZones();
+    }
   }
 
   /**

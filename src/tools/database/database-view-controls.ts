@@ -1387,9 +1387,27 @@ export class DatabaseViewControls {
         const rest = filters.filter((f) => f.id !== filterId);
         const at = beforeId === null ? rest.length : rest.findIndex((f) => f.id === beforeId);
 
-        if (moving !== undefined) this.updatePersonal({ filters: [...rest.slice(0, at), moving, ...rest.slice(at)] });
+        if (moving === undefined) return;
+        this.updatePersonal({ filters: [...rest.slice(0, at), moving, ...rest.slice(at)] });
+        this.revealPill(filterId);
       },
     });
+  }
+
+  /**
+   * The drop can add Reset and narrow an overflowing strip. Its scroll keeps the dropped pill whole,
+   * so the strip's end never cuts it. Notion's bar with this much content is unmeasured.
+   */
+  private revealPill(filterId: string): void {
+    const strip = this.filterBar.querySelector<HTMLElement>('[data-blok-database-filter-pills]');
+    const pill = strip?.querySelector<HTMLElement>(`[data-filter-id="${CSS.escape(filterId)}"]`);
+
+    if (strip === null || strip === undefined || pill === null || pill === undefined) return;
+    const box = strip.getBoundingClientRect();
+    const own = pill.getBoundingClientRect();
+
+    if (own.right > box.right) strip.scrollLeft += own.right - box.right;
+    else if (own.left < box.left) strip.scrollLeft -= box.left - own.left;
   }
 
   private renderFilterBar(view: DatabaseViewConfig): void {

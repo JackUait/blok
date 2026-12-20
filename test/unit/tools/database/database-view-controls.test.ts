@@ -1016,6 +1016,30 @@ describe('DatabaseViewControls', () => {
     expect(saved.view.filters.map((f) => f.id)).toEqual(['f1', 'f2']);
   });
 
+  // dnd lab db-filter-bar-pill-reorder-wide: a drop that adds Reset narrows an overflowing strip; the dropped pill
+  // stays whole in view instead of being cut at the strip's end.
+  it('scrolls the pill strip so a dropped pill is whole in view', () => {
+    const { controls, saved } = setup();
+
+    saved.view = { ...saved.view, filters: [{ id: 'f1', propertyId: 'title', operator: 'contains', value: 'a' }, { id: 'f2', propertyId: 'num', operator: 'greater_than', value: 5 }] };
+    controls.refresh();
+    const real = HTMLElement.prototype.getBoundingClientRect;
+
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      if (this.hasAttribute('data-blok-database-filter-pills')) return new DOMRect(0, 0, 200, 28);
+      if (this.getAttribute('data-filter-id') === 'f1') return new DOMRect(this.parentElement?.firstElementChild === this ? 0 : 162, 0, 156, 28);
+      if (this.getAttribute('data-filter-id') === 'f2') return new DOMRect(this.parentElement?.firstElementChild === this ? 0 : 162, 0, 156, 28);
+
+      return real.call(this);
+    });
+    q('database-filter-pill-f1')?.dispatchEvent(new PointerEvent('pointerdown', { clientX: 78, clientY: 14, button: 0, bubbles: true, cancelable: true }));
+    document.dispatchEvent(new PointerEvent('pointermove', { clientX: 170, clientY: 14 }));
+    document.dispatchEvent(new PointerEvent('pointerup', { clientX: 170, clientY: 14 }));
+
+    expect(controls.effective(saved.view).filters.map((f) => f.id)).toEqual(['f2', 'f1']);
+    expect(document.querySelector<HTMLElement>('[data-blok-database-filter-pills]')?.scrollLeft).toBe(118);
+  });
+
   it('keeps a filter personal until Save for everyone', () => {
     const { controls, host, saved } = setup();
     const anchor = document.createElement('button');

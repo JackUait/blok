@@ -56,12 +56,15 @@ export class DropParentTint {
     holder.style.setProperty('--drop-parent-left', `${contentRect.left - holderRect.left + (isRtl ? endInset : startIndent)}px`);
     holder.style.setProperty('--drop-parent-right', `${holderRect.right - contentRect.right + (isRtl ? startIndent : endInset)}px`);
     holder.style.setProperty('--drop-parent-extend', `${extendBottom}px`);
-    for (const [name, inset] of [['--drop-parent-top', box?.top], ['--drop-parent-bottom', box?.bottom]] as const) {
-      if (inset === undefined) {
-        holder.style.removeProperty(name);
-      } else {
-        holder.style.setProperty(name, `${inset}px`);
-      }
+    if (box?.top === undefined) {
+      holder.style.removeProperty('--drop-parent-top');
+    } else {
+      holder.style.setProperty('--drop-parent-top', `${box.top}px`);
+    }
+    if (box?.bottom === undefined) {
+      holder.style.removeProperty('--drop-parent-bottom');
+    } else {
+      holder.style.setProperty('--drop-parent-bottom', `${box.bottom}px`);
     }
     holder.setAttribute(DATA_ATTR.dropParent, '');
   }

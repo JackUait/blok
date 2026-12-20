@@ -1606,19 +1606,13 @@ export class DragController extends Module {
       return false;
     }
 
-    for (let current = block; current.parentId !== null;) {
-      const parent = this.Blok.BlockManager.getBlockById(current.parentId);
+    const flat = (current: Block): boolean => {
+      const parent = current.parentId === null ? undefined : this.Blok.BlockManager.getBlockById(current.parentId);
 
-      if (parent === undefined) {
-        return true;
-      }
-      if (parent.holder.parentElement !== flow) {
-        return false;
-      }
-      current = parent;
-    }
+      return parent === undefined || (parent.holder.parentElement === flow && flat(parent));
+    };
 
-    return true;
+    return flat(block);
   }
 
   private clearContentIndicatorOffsets(block: Block): void {

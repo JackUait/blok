@@ -21,6 +21,8 @@ import { Controller } from './_base';
 /**
  * Input types that have no text undo of their own.
  */
+const LONE_MODIFIER_KEYS = new Set(['Alt', 'Shift', 'Control', 'Meta']);
+
 const NON_TEXT_INPUT_TYPES = new Set(['checkbox', 'radio', 'button', 'submit', 'reset', 'image', 'range', 'color', 'file', 'hidden']);
 
 const isTextEntry = (target: EventTarget | null): boolean =>
@@ -1045,6 +1047,11 @@ export class KeyboardController extends Controller {
      * Ignore keydowns on blok and meta keys
      */
     if (keyDownOnBlok || (currentBlock && isMetaKey)) {
+      return;
+    }
+
+    // A modifier held alone (Alt for a copy-drag) must keep the hovered handle.
+    if (LONE_MODIFIER_KEYS.has(event.key)) {
       return;
     }
 

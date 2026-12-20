@@ -580,6 +580,49 @@ describe("DragManager - Component Integration", () => {
     });
   });
 
+  describe("Alt over the dragged block itself", () => {
+    const rect = (top: number): DOMRect => ({
+      top, bottom: top + 50, left: 0, right: 100, width: 100, height: 50, x: 0, y: top, toJSON: () => ({}),
+    });
+
+    const dragOverSelf = (altKey: boolean): { source: Block; wrapper: HTMLElement } => {
+      const { dragManager, blocks, wrapper } = createDragManager();
+
+      document.body.appendChild(wrapper);
+      blocks.forEach((block, index) => {
+        wrapper.appendChild(block.holder);
+        (block.holder.getBoundingClientRect as Mock).mockReturnValue(rect(index * 50));
+      });
+
+      const source = blocks[1];
+      const dragHandle = document.createElement("div");
+
+      dragManager.setupDragHandle(dragHandle, source);
+      dragHandle.dispatchEvent(createMouseEvent("mousedown", { clientX: 50, clientY: 60 }));
+      vi.mocked(document.elementFromPoint).mockReturnValue(source.holder);
+      document.dispatchEvent(createMouseEvent("mousemove", { clientX: 50, clientY: 70 }));
+      document.dispatchEvent(createMouseEvent("mousemove", { altKey, clientX: 50, clientY: 80 }));
+
+      return { source, wrapper };
+    };
+
+    it("offers no slot over the dragged block without Alt", () => {
+      const { wrapper } = dragOverSelf(false);
+
+      expect(wrapper.querySelector("[data-drop-indicator]")).toBeNull();
+
+      document.dispatchEvent(createMouseEvent("mouseup"));
+    });
+
+    it("offers the slot above the dragged block with Alt, as Notion's copy above me", () => {
+      const { source } = dragOverSelf(true);
+
+      expect(source.holder).toHaveAttribute("data-drop-indicator", "top");
+
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    });
+  });
+
   describe("List item drop indicator alignment", () => {
     it("anchors the drop line from the list item marker to the block's end edge", () => {
       const { dragManager, blocks, wrapper } = createDragManager();

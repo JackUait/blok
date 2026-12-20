@@ -766,6 +766,25 @@ export class DropTargetDetector {
   }
 
   /**
+   * Notion's copy drag (Alt held) takes the dragged block's own area as the slot
+   * right above it: "copy above me". Without Alt that area is dead.
+   * @param clientX - pointer x
+   * @param clientY - pointer y
+   * @returns the slot above the top dragged block, or null off the dragged blocks
+   */
+  public ownSlotTarget(clientX: number, clientY: number): DropTarget | null {
+    if (!this.isOnDraggedBlock(clientX, clientY)) {
+      return null;
+    }
+
+    const top = this.sourceBlocks.reduce<Block | undefined>((first, block) => (
+      first === undefined || this.blockManager.getBlockIndex(block) < this.blockManager.getBlockIndex(first) ? block : first
+    ), undefined);
+
+    return top === undefined ? null : { block: top, edge: 'top', depth: getBlockNestingDepth(top) ?? 0, parentId: top.parentId };
+  }
+
+  /**
    * Whether the pointer is on a dragged block's holder. Notion offers no slot
    * there, also where a neighbour's holder overlaps it (list rows do).
    */

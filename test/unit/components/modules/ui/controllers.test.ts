@@ -504,6 +504,29 @@ describe('KeyboardController', () => {
     });
   });
 
+  describe('lone modifier keys', () => {
+    it.each(['Alt', 'Shift', 'Control', 'Meta'])('keeps the toolbar and the current block when %s goes down alone', (key) => {
+      const { controller, blok } = createKeyboardController();
+
+      (blok.BlockManager as { currentBlock: Block | undefined }).currentBlock = undefined;
+      controller.enable();
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+
+      expect(blok.Toolbar.close).not.toHaveBeenCalled();
+      expect(blok.BlockManager.unsetCurrentBlock).not.toHaveBeenCalled();
+    });
+
+    it('still closes the toolbar for a letter typed away from the editor', () => {
+      const { controller, blok } = createKeyboardController();
+
+      (blok.BlockManager as { currentBlock: Block | undefined }).currentBlock = undefined;
+      controller.enable();
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
+
+      expect(blok.Toolbar.close).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('Tab key handling', () => {
     it('delegates to default handler when no blocks selected', () => {
       const { controller } = createKeyboardController();

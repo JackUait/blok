@@ -715,12 +715,13 @@ export class DragController extends Module {
     }
 
     // Determine drop target
-    const dropTarget = this.targetDetector.determineDropTarget(
-      elementUnderCursor,
-      clientX,
-      clientY,
-      sourceBlock
-    );
+    const dropTarget = (isDuplicate ? this.targetDetector.ownSlotTarget(clientX, clientY) : null)
+      ?? this.targetDetector.determineDropTarget(
+        elementUnderCursor,
+        clientX,
+        clientY,
+        sourceBlock
+      );
 
     this.dropAfter = dropTarget?.after === true;
 

@@ -1785,7 +1785,8 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
     const x0 = rtl ? box.left : box.right;
     const y0 = box.top + box.height / 2;
     const targetBox = target?.getBoundingClientRect();
-    const x1 = targetBox === undefined ? x : (rtl ? targetBox.right : targetBox.left);
+    const targetStart = rtl ? targetBox?.right : targetBox?.left;
+    const x1 = targetStart ?? x;
     const y1 = targetBox === undefined ? y : targetBox.top + targetBox.height / 2;
     const bend = Math.max(24, Math.abs(x1 - x0) / 2) * dir;
 

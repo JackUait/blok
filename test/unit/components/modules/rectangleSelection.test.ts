@@ -2118,6 +2118,8 @@ describe('RectangleSelection', () => {
 
         internal.rectCrossesBlocks = true;
 
+        // A straight band over the column (100..700): in a column only the rows under it count.
+        Object.assign(internal, { startX: 150, mouseX: 150 });
         internal.startY = 5;
         internal.mouseY = 5;
         internal.trySelectNextBlock();
@@ -2422,6 +2424,61 @@ describe('RectangleSelection', () => {
        * column nor its row is ever a selection unit, so a band crossing them
        * selects the blocks INSIDE the columns.
        */
+      // Notion r6 item 5: a straight band over the left column takes only its rows.
+      it('takes only the rows of the column a straight band runs over', () => {
+        const { rectangleSelection, blockManager, blockSelection } = createRectangleSelection();
+        const rect = (el: HTMLElement, left: number, top: number, width: number, height: number): void => {
+          vi.spyOn(el, 'getBoundingClientRect').mockReturnValue(new DOMRect(left, top, width, height));
+        };
+        const row = Object.assign(createBlockWithPosition('row-1', 0, 100), { name: 'column_list', tool: { ownsChildren: true, isLayout: true } });
+        const left = Object.assign(createBlockWithPosition('col-l', 0, 100, 'row-1'), { name: 'column', tool: { ownsChildren: false, isLayout: true } });
+        const right = Object.assign(createBlockWithPosition('col-r', 0, 100, 'row-1'), { name: 'column', tool: { ownsChildren: false, isLayout: true } });
+        const l1 = createBlockWithPosition('l1', 10, 40, 'col-l');
+        const r1 = createBlockWithPosition('r1', 10, 40, 'col-r');
+
+        rect(left.holder, 100, 0, 280, 100);
+        rect(right.holder, 420, 0, 280, 100);
+        rect(l1.holder, 100, 10, 280, 40);
+        rect(r1.holder, 420, 10, 280, 40);
+        blockManager.blocks.push(row, left, l1, right, r1);
+
+        Object.assign(rectangleSelection, { startX: 200, mouseX: 200 });
+        dragBand(rectangleSelection, 5, 30, 2);
+
+        expect(blockSelection.selectBlockByIndex).toHaveBeenCalledWith(2);
+        expect(blockSelection.selectBlockByIndex).not.toHaveBeenCalledWith(4);
+      });
+
+      // Notion r6 item 5: over a column's empty area the band takes the whole list (here, its blocks).
+      it('takes every block of a column list when the band reaches a column but none of its rows', () => {
+        const { rectangleSelection, blockManager, blockSelection } = createRectangleSelection();
+        const rect = (el: HTMLElement, left: number, top: number, width: number, height: number): void => {
+          vi.spyOn(el, 'getBoundingClientRect').mockReturnValue(new DOMRect(left, top, width, height));
+        };
+        const row = Object.assign(createBlockWithPosition('row-1', 0, 120), { name: 'column_list', tool: { ownsChildren: true, isLayout: true } });
+        const left = Object.assign(createBlockWithPosition('col-l', 0, 120, 'row-1'), { name: 'column', tool: { ownsChildren: false, isLayout: true } });
+        const right = Object.assign(createBlockWithPosition('col-r', 0, 120, 'row-1'), { name: 'column', tool: { ownsChildren: false, isLayout: true } });
+        const l1 = createBlockWithPosition('l1', 10, 40, 'col-l');
+        const l2 = createBlockWithPosition('l2', 50, 40, 'col-l');
+        const r1 = createBlockWithPosition('r1', 10, 40, 'col-r');
+
+        rect(row.holder, 100, 0, 600, 120);
+        rect(left.holder, 100, 0, 280, 120);
+        rect(right.holder, 420, 0, 280, 120);
+        rect(l1.holder, 100, 10, 280, 40);
+        rect(l2.holder, 100, 50, 280, 40);
+        rect(r1.holder, 420, 10, 280, 40);
+        blockManager.isSelectionUnit = vi.fn((block: BlockType) => block.name !== 'column' && block.name !== 'column_list');
+        blockManager.blocks.push(row, left, l1, l2, right, r1);
+
+        // In the right column, under its only row.
+        Object.assign(rectangleSelection, { startX: 500, mouseX: 500 });
+        dragBand(rectangleSelection, 70, 100, 2);
+
+        [2, 3, 5].forEach(index => expect(blockSelection.selectBlockByIndex).toHaveBeenCalledWith(index));
+        expect(blockSelection.selectBlockByIndex).not.toHaveBeenCalledWith(0);
+      });
+
       it('selects the blocks inside a column, never the column or its row', () => {
         const { rectangleSelection, blockManager, blockSelection } = createRectangleSelection();
 
@@ -2437,6 +2494,7 @@ describe('RectangleSelection', () => {
 
         blockManager.blocks.push(row, column, inner);
 
+        Object.assign(rectangleSelection, { startX: 150, mouseX: 150 });
         dragBand(rectangleSelection, 20, 40, 2);
 
         expect(blockSelection.selectBlockByIndex).toHaveBeenCalledWith(2);

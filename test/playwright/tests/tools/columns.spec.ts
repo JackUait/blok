@@ -2470,3 +2470,92 @@ test.describe('Columns tool', () => {
     expect(saved.blocks.find(block => block.id === 'p5')?.data).toMatchObject({ text: 'Reused' });
   });
 });
+
+/*
+ * Notion r6 item 5: neither a column list nor a column has a ⋮⋮. Over a
+ * column's empty area no ⋮⋮ shows, and a press there starts a box selection.
+ * Notion's box selection there takes the whole column list; Blok selects the
+ * list's blocks, since a column list is not a selection unit (open user question Q1).
+ */
+test.describe('column list empty area', () => {
+  const DOC: OutputData = {
+    blocks: [
+      { id: 'pa', type: 'paragraph', data: { text: 'Alpha paragraph' } },
+      { id: 'cl', type: 'column_list', data: {}, content: ['c1', 'c2'] },
+      { id: 'c1', type: 'column', data: {}, parent: 'cl', content: ['l1', 'l2', 'l3'] },
+      { id: 'l1', type: 'paragraph', data: { text: 'Left one' }, parent: 'c1' },
+      { id: 'l2', type: 'paragraph', data: { text: 'Left two' }, parent: 'c1' },
+      { id: 'l3', type: 'paragraph', data: { text: 'Left three' }, parent: 'c1' },
+      { id: 'c2', type: 'column', data: {}, parent: 'cl', content: ['r1'] },
+      { id: 'r1', type: 'paragraph', data: { text: 'Right one' }, parent: 'c2' },
+      { id: 'pz', type: 'paragraph', data: { text: 'Last paragraph' } },
+    ],
+  };
+
+  const boxOf = async (page: Page, id: string): Promise<{ x: number; y: number; width: number; height: number }> => {
+    const box = await page.locator(`[data-blok-id="${id}"]`).boundingBox();
+
+    if (box === null) {
+      throw new Error(`missing box for ${id}`);
+    }
+
+    return box;
+  };
+
+  const selected = (page: Page): Promise<string[]> => page.evaluate(() =>
+    Array.from(document.querySelectorAll('[data-blok-selected="true"]')).map(el => el.getAttribute('data-blok-id') ?? ''));
+
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1200, height: 900 });
+    await gotoTestPage(page);
+    await createBlok(page, DOC);
+  });
+
+  test('shows no ⋮⋮ over a column\'s empty area', async ({ page }) => {
+    const l3 = await boxOf(page, 'l3');
+    const c2 = await boxOf(page, 'c2');
+    const handle = page.locator(SETTINGS_BUTTON);
+
+    await page.mouse.move(l3.x + 40, l3.y + l3.height / 2, { steps: 4 });
+    await expect(handle).toBeVisible();
+
+    await page.mouse.move(c2.x + c2.width / 2, l3.y + l3.height / 2, { steps: 4 });
+    await expect(handle).toBeHidden();
+  });
+
+  test('a press in a column\'s empty area draws the box selection and takes the list\'s blocks', async ({ page }) => {
+    const l3 = await boxOf(page, 'l3');
+    const c2 = await boxOf(page, 'c2');
+    const x = c2.x + c2.width / 2;
+    const y = l3.y + l3.height / 2;
+
+    await page.mouse.move(x, y, { steps: 3 });
+    await page.mouse.down();
+    await page.mouse.move(x, y + 15, { steps: 6 });
+
+    await expect(page.getByTestId('overlay-rectangle')).toBeVisible();
+    await expect.poll(() => selected(page)).toEqual(['l1', 'l2', 'l3', 'r1']);
+    expect(await page.evaluate(() => window.getSelection()?.toString() ?? '')).toBe('');
+
+    // Released in the empty area: the selection stays and no paragraph is added.
+    await page.mouse.up();
+    await expect.poll(() => selected(page)).toEqual(['l1', 'l2', 'l3', 'r1']);
+    await expect(page.locator('[data-blok-id="c2"] [data-blok-element]')).toHaveCount(1);
+  });
+
+  test('a box selection from the list\'s top padding over the left column takes only the blocks it crosses', async ({ page }) => {
+    const cl = await boxOf(page, 'cl');
+    const l1 = await boxOf(page, 'l1');
+    const l2 = await boxOf(page, 'l2');
+    const x = l1.x + 100;
+
+    await page.mouse.move(x, cl.y + 2, { steps: 3 });
+    await page.mouse.down();
+    await page.mouse.move(x, l2.y + l2.height / 2, { steps: 6 });
+
+    await expect(page.getByTestId('overlay-rectangle')).toBeVisible();
+    await expect.poll(() => selected(page)).toEqual(['l1', 'l2']);
+
+    await page.mouse.up();
+  });
+});

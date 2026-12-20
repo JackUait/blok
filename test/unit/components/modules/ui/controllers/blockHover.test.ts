@@ -1437,6 +1437,38 @@ describe('BlockHoverController', () => {
       expect(eventsDispatcher.emit).not.toHaveBeenCalled();
     });
 
+    // Notion r6 item 5: over a column's empty area or the list's padding no ⋮⋮ shows.
+    it('hides the controls over a column\'s empty area, instead of leaving the last block\'s', () => {
+      const { controller, blok, eventsDispatcher } = createBlockHoverController();
+      const columnBlock = createMockBlock('col-1', 100, 400);
+
+      (columnBlock as unknown as { name: string }).name = 'column';
+
+      const columnWrapper = columnBlock.holder;
+
+      columnWrapper.setAttribute('data-blok-testid', 'block-wrapper');
+      document.body.appendChild(columnWrapper);
+
+      (controller as unknown as { enable: () => void }).enable();
+
+      (blok.BlockManager as { blocks: typeof blok.BlockManager.blocks }).blocks = [columnBlock];
+      (blok.Toolbar as unknown as { opened: boolean }).opened = true;
+      vi.mocked(blok.BlockManager.getBlockByChildNode).mockReturnValue(columnBlock);
+
+      const event = new MouseEvent('mousemove', {
+        clientX: 200,
+        clientY: 200,
+        bubbles: true,
+      });
+      Object.defineProperty(event, 'target', { value: columnWrapper });
+
+      document.dispatchEvent(event);
+      vi.runAllTimers();
+
+      expect(blok.Toolbar.closeOnHoverLeave).toHaveBeenCalled();
+      expect(eventsDispatcher.emit).not.toHaveBeenCalled();
+    });
+
     it('does NOT emit a hover for any block whose tool declares isLayout', () => {
       const { controller, blok, eventsDispatcher } = createBlockHoverController();
       const tabBlock = { ...createMockBlock('tab-1', 100, 400), name: 'tab', tool: { isLayout: true } } as unknown as Block;

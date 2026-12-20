@@ -253,10 +253,13 @@ export class BlockHoverController extends Controller {
       }
 
       /**
-       * Layout pieces are not selectable blocks. Skip the event so none ever
-       * gets a toolbar — only the blocks inside them are (Notion-style).
+       * Layout pieces are not selectable blocks: none ever gets a toolbar, only
+       * the blocks inside them. Over a column's empty area or the list's padding
+       * Notion shows no ⋮⋮ at all, so the last block's controls go too.
        */
       if (BlockHoverController.isLayoutBlock(block)) {
+        this.releaseHover();
+
         return;
       }
 

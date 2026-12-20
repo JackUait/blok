@@ -182,6 +182,9 @@ export class RectangleSelection extends Module {
    */
   private rectCrossesBlocks = false;
 
+  /** The press began in a column's empty area or a column list's padding. */
+  private startedOnColumnLayout = false;
+
   /**
    * Selection rectangle
    */
@@ -299,7 +302,12 @@ export class RectangleSelection extends Module {
       INLINE_TOOLBAR_INTERFACE_SELECTOR,
     ];
 
-    const startsInSelectorToAvoid = selectorsToAvoid.some((selector) => !!elemWhereSelectionStart.closest(selector));
+    // A column's empty area and a column list's padding are no block's content:
+    // Notion starts a box selection there.
+    const startsOnColumnLayout = this.isColumnLayout(this.Blok.BlockManager.getBlockByChildNode(elemWhereSelectionStart));
+
+    this.startedOnColumnLayout = startsOnColumnLayout;
+    const startsInSelectorToAvoid = !startsOnColumnLayout && selectorsToAvoid.some((selector) => !!elemWhereSelectionStart.closest(selector));
 
     /**
      * If selection starts inside the blocks content or on Blok UI elements, do not handle it
@@ -351,6 +359,7 @@ export class RectangleSelection extends Module {
    */
   public endSelection(): void {
     this.mousedown = false;
+    this.startedOnColumnLayout = false;
     this.mouseDownWithinBoundsFromContentEditable = false;
     this.pendingToolbarClose = false;
     this.startX = 0;
@@ -588,6 +597,21 @@ export class RectangleSelection extends Module {
         this.Blok.I18n.t('a11y.blocksSelected', { count: selectedBlocks.length }),
         { politeness: 'polite' }
       );
+    }
+
+    /*
+     * A band released where it began fires a click on that column, which
+     * would add a paragraph there and drop the selection just made. Notion
+     * adds one, but no shot shows it, so Blok keeps the selection.
+     */
+    if (this.startedOnColumnLayout && this.isRectSelectionActivated) {
+      const swallow = (event: Event): void => {
+        event.preventDefault();
+        event.stopPropagation();
+      };
+
+      document.addEventListener('click', swallow, { capture: true, once: true });
+      setTimeout(() => document.removeEventListener('click', swallow, { capture: true }), 0);
     }
 
     this.clearSelection();
@@ -1063,13 +1087,18 @@ export class RectangleSelection extends Module {
       const hitLeft = rowBounds === null ? blockContentRect.left : Math.min(blockContentRect.left, rowBounds.left);
       const hitRight = rowBounds === null ? blockContentRect.right : Math.max(blockContentRect.right, rowBounds.right);
 
-      const xOverlaps = rubberBandMinX === rubberBandMaxX || (hitRight > rubberBandMinX && hitLeft < rubberBandMaxX);
+      // A straight vertical band crosses every page row, but in a column only the rows under it.
+      const xOverlaps = rubberBandMinX === rubberBandMaxX
+        ? rowBounds === null || !this.inColumn(block) || (hitLeft <= rubberBandMinX && rubberBandMinX <= hitRight)
+        : hitRight > rubberBandMinX && hitLeft < rubberBandMaxX;
 
       // Include blocks that have visual height and overlap the selection range
       if (blockRect.height > 0 && blockRect.bottom > minY && blockRect.top < maxY && xOverlaps) {
         crossedIndices.add(i);
       }
     });
+
+    this.addColumnListsCrossedEmpty(crossedIndices, band);
 
     const expectedIndices = this.dropRepresentedUnits(crossedIndices, minY, maxY);
 
@@ -1104,6 +1133,57 @@ export class RectangleSelection extends Module {
     this.stackOfSelected = Array.from(expectedIndices)
       .sort((a, b) => a - b)
       .map((index) => blocks[index]);
+  }
+
+  /** Whether a block is a column or a column list: layout with no content of its own. */
+  private isColumnLayout(block: Block | undefined): boolean {
+    return block !== undefined && block.tool.isLayout && (block.name === 'column' || block.name === 'column_list');
+  }
+
+  /** Whether a block sits inside a column. */
+  private inColumn(block: Block): boolean {
+    const parent = block.parentId === null ? undefined : this.Blok.BlockManager.getBlockById(block.parentId);
+
+    return parent !== undefined && (parent.name === 'column' || this.inColumn(parent));
+  }
+
+  /**
+   * Notion's box selection over a column's empty area takes the whole column
+   * list. A column list is not a selection unit here, so its blocks stand in
+   * for it: when the band reaches the columns' row but no block in any column
+   * under it, every block of the list is selected.
+   * @param crossedIndices - indices of the units the band crosses; grown in place
+   * @param band - the band, in client coordinates
+   */
+  private addColumnListsCrossedEmpty(crossedIndices: Set<number>, band: LassoRect): void {
+    const { BlockManager } = this.Blok;
+    const blocks = BlockManager.blocks;
+    const under = (block: Block, ancestor: Block): boolean => {
+      const parent = block.parentId === null ? undefined : BlockManager.getBlockById(block.parentId);
+
+      return parent !== undefined && (parent === ancestor || under(parent, ancestor));
+    };
+
+    blocks
+      .filter(list => list.name === 'column_list' && this.bandReaches(list.holder, band))
+      .forEach((list) => {
+        const columns = blocks.filter(block => block.parentId === list.id && block.name === 'column');
+        const units = blocks.filter(block => under(block, list) && BlockManager.isSelectionUnit(block));
+        // The list's padding above its first rows is no column's empty area.
+        const rowTop = Math.min(...units.map(unit => unit.holder.getBoundingClientRect().top));
+        const covered = columns.filter((column) => {
+          const rect = column.holder.getBoundingClientRect();
+
+          return band.left === band.right ? rect.left <= band.left && band.left <= rect.right : rect.right > band.left && rect.left < band.right;
+        });
+        const crossesNone = covered.every(column => !Array.from(crossedIndices).some(index => under(blocks[index], column)));
+
+        if (covered.length === 0 || band.bottom <= rowTop || !crossesNone) {
+          return;
+        }
+
+        units.forEach(unit => crossedIndices.add(blocks.indexOf(unit)));
+      });
   }
 
   /**

@@ -2905,7 +2905,7 @@ describe('Table Tool', () => {
       document.body.removeChild(element);
     });
 
-    it('closes toolbar when row/column grip drag starts', async () => {
+    it('keeps the block toolbar open when a row or column grip drag starts, as Notion', async () => {
       let insertCallCount = 0;
       const toolbarClose = vi.fn();
       const createBlock = (): { id: string; holder: HTMLElement } => {
@@ -2971,7 +2971,8 @@ describe('Table Tool', () => {
         clientY: 120,
       }));
 
-      expect(toolbarClose).toHaveBeenCalledWith({ setExplicitlyClosed: false });
+      expect(document.querySelector('[data-blok-interface="table-drag-ghost"]')).not.toBeNull();
+      expect(toolbarClose).not.toHaveBeenCalled();
 
       // Clean up
       document.dispatchEvent(new PointerEvent('pointerup', {}));

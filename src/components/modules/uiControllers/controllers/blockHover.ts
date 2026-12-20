@@ -1,5 +1,6 @@
 import type { Block } from '../../../block';
 import { DATA_ATTR } from '../../../constants/data-attributes';
+import { getElementDirection } from '../../../utils/direction';
 import { BlockHovered } from '../../../events/BlockHovered';
 import { throttle } from '../../../utils';
 import { resolveHoveredBlockWrapper } from '../hovered-block-resolution';
@@ -162,7 +163,7 @@ export class BlockHoverController extends Controller {
         return;
       }
 
-      const resolution = resolveHoveredBlockWrapper(event.target as Element | null, {
+      const resolution = resolveHoveredBlockWrapper(BlockHoverController.hoverTarget(event), {
         x: event.clientX,
         y: event.clientY,
       });
@@ -267,6 +268,18 @@ export class BlockHoverController extends Controller {
     }, {
       passive: true,
     });
+
+    /**
+     * A column resize cancels its pointerdown, so no mousemove comes until the
+     * release. Its pointermoves drive the hover instead.
+     */
+    this.readOnlyMutableListeners.on(document, 'pointermove', (event: Event) => {
+      if (event.target instanceof Element && event.target.closest(`[${DATA_ATTR.columnResizer}][data-dragging]`) !== null) {
+        this.throttledHandleBlockHovered?.(event);
+      }
+    }, {
+      passive: true,
+    });
   }
 
   /**
@@ -288,6 +301,35 @@ export class BlockHoverController extends Controller {
       block: nearestBlock,
       target: nearestBlock.holder,
     });
+  }
+
+  /**
+   * A dragged column resizer holds the pointer, so every move names it, and its
+   * 46px hit area moves along with the pointer. As in Notion, a block
+   * still takes the + and ⋮⋮: the one on the pointer's line in the column on
+   * the pointer's side of the resizer's centre (the next column at the centre).
+   * @param event - the mouse event
+   */
+  private static hoverTarget(event: MouseEvent): Element | null {
+    const target = event.target instanceof Element ? event.target : null;
+    // Only while it drags: at rest the toolbar would cover the resizer and take its press.
+    const resizer = target?.closest(`[${DATA_ATTR.columnResizer}][data-dragging]`) ?? null;
+
+    if (resizer === null) {
+      return target;
+    }
+
+    const box = resizer.getBoundingClientRect();
+    const towardStart = (event.clientX < box.left + box.width / 2) !== (getElementDirection(resizer) === 'rtl');
+    const column = towardStart ? resizer.previousElementSibling : resizer.nextElementSibling;
+
+    if (column === null) {
+      return target;
+    }
+
+    const columnBox = column.getBoundingClientRect();
+
+    return document.elementFromPoint(columnBox.left + columnBox.width / 2, event.clientY) ?? column;
   }
 
   /**

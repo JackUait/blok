@@ -311,6 +311,49 @@ test.describe('Columns tool', () => {
     await expect(resizers.first()).toHaveAttribute('aria-orientation', 'vertical');
   });
 
+  test('mid-resize the block under the pointer keeps its + and drag handle, as Notion', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 800 });
+    await createBlok(page, {
+      blocks: [
+        { id: 'cl1', type: 'column_list', data: {}, content: ['c1', 'c2'] },
+        { id: 'c1', type: 'column', data: {}, parent: 'cl1', content: ['p1'] },
+        { id: 'p1', type: 'paragraph', data: { text: 'Left column' }, parent: 'c1' },
+        { id: 'c2', type: 'column', data: {}, parent: 'cl1', content: ['p2'] },
+        { id: 'p2', type: 'paragraph', data: { text: 'Right column' }, parent: 'c2' },
+      ],
+    });
+
+    const box = await page.getByTestId('column-resizer').first().boundingBox();
+    const left = await page.getByText('Left column').boundingBox();
+
+    if (!box || !left) {
+      throw new Error('resizer or left text not found');
+    }
+
+    const y = left.y + left.height / 2;
+    const x = box.x + box.width / 2;
+
+    await page.mouse.move(x, y - 60);
+    await page.mouse.move(x, y, { steps: 5 });
+    await page.mouse.down();
+    for (let i = 1; i <= 4; i++) {
+      await page.mouse.move(x - 25 * i, y, { steps: 3 });
+    }
+
+    const handle = page.locator(SETTINGS_BUTTON);
+
+    await expect(handle).toBeVisible();
+
+    const handleBox = await handle.boundingBox();
+
+    expect(handleBox).not.toBeNull();
+    // Beside "Left column": on its line, before its text.
+    expect(Math.abs((handleBox?.y ?? 0) + (handleBox?.height ?? 0) / 2 - y)).toBeLessThan(12);
+    expect(handleBox?.x ?? Infinity).toBeLessThan(left.x);
+
+    await page.mouse.up();
+  });
+
   test('dragging a separator resizes the columns and persists across reload', async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 800 });
     await createBlok(page, {

@@ -175,6 +175,8 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
    */
   private shortcutManager: InlineShortcutManager;
   private positioner: InlinePositioner;
+  /** Ends the pointer pass-through when the drag ends without a mouseup. */
+  private passThroughEnd: AbortController | null = null;
   private toolsManager: InlineToolsManager;
   private selectionValidator: InlineSelectionValidator;
   private popoverBuilder: InlinePopoverBuilder;
@@ -327,7 +329,28 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
    * @param on - true while the drag runs
    */
   public passPointerThrough(on: boolean): void {
-    this.nodes.wrapper?.toggleAttribute('inert', on && this.opened);
+    this.passThroughEnd?.abort();
+    this.passThroughEnd = null;
+
+    const wrapper = this.nodes.wrapper;
+    const pass = on && this.opened && wrapper !== undefined;
+
+    wrapper?.toggleAttribute('inert', pass);
+
+    if (!pass) {
+      return;
+    }
+
+    // A gesture can end with no mouseup (a lost window, a context menu, a cancelled
+    // pointer): the toolbar must not stay unclickable then.
+    const end = new AbortController();
+    const release = (): void => this.passPointerThrough(false);
+
+    this.passThroughEnd = end;
+    window.addEventListener('blur', release, { signal: end.signal });
+    document.addEventListener('contextmenu', release, { capture: true, signal: end.signal });
+    document.addEventListener('pointercancel', release, { capture: true, signal: end.signal });
+    document.addEventListener('mouseup', release, { capture: true, signal: end.signal });
   }
 
   /**
@@ -492,7 +515,7 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
     this.opened = false;
     this.openingPromise = null;
     this.closeCount++;
-    this.nodes.wrapper?.removeAttribute('inert');
+    this.passPointerThrough(false);
 
     // Clean up any orphaned fake background elements left by inline tools (Link, Marker, Convert)
     this.selection.clearFakeBackground();
@@ -556,6 +579,8 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
    * Removes UI and its components
    */
   public destroy(): void {
+    this.passThroughEnd?.abort();
+    this.passThroughEnd = null;
     // Destroy tool instances still alive (toolbar destroyed while open):
     // close() empties this.tools after destroying, so this never double-fires.
     this.destroyToolsInstances();

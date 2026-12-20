@@ -117,6 +117,7 @@ describe('CrossBlockSelection — mutation coverage', () => {
   let toolbarClose: ReturnType<typeof vi.fn>;
   let toolbarOpenMultiple: ReturnType<typeof vi.fn>;
   let inlineToolbarClose: ReturnType<typeof vi.fn>;
+  let inlineToolbarPassThrough: ReturnType<typeof vi.fn>;
   let trackSelectionDrag: ReturnType<typeof vi.fn>;
   let clearCache: ReturnType<typeof vi.fn>;
   let clearSelection: ReturnType<typeof vi.fn>;
@@ -229,6 +230,7 @@ describe('CrossBlockSelection — mutation coverage', () => {
     toolbarClose = vi.fn();
     toolbarOpenMultiple = vi.fn();
     inlineToolbarClose = vi.fn();
+    inlineToolbarPassThrough = vi.fn();
     trackSelectionDrag = vi.fn();
     clearCache = vi.fn();
     clearSelection = vi.fn();
@@ -354,7 +356,7 @@ describe('CrossBlockSelection — mutation coverage', () => {
       },
       InlineToolbar: {
         close: inlineToolbarClose,
-        passPointerThrough: vi.fn(),
+        passPointerThrough: inlineToolbarPassThrough,
         get opened() {
           return uiState.someToolbarOpened && uiState.blockSettingsOpened !== true;
         },
@@ -1167,6 +1169,7 @@ describe('CrossBlockSelection — mutation coverage', () => {
       mouseMove(20, 50, p[2]);
 
       expect(inlineToolbarClose).not.toHaveBeenCalled();
+      expect(inlineToolbarPassThrough).toHaveBeenCalledWith(true);
       expect(selectedIds()).toEqual([]);
       expect(selectionRange?.startContainer).toBe(textNodeOf(p[1]));
       expect(selectionRange?.startOffset).toBe(2);

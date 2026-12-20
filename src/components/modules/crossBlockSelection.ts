@@ -798,10 +798,6 @@ export class CrossBlockSelection extends Module {
     this.listeners.off(document, 'mouseup', this.onMouseUp);
     this.listeners.off(document, 'scroll', this.onDragScroll, DRAG_SCROLL_OPTIONS);
 
-    if (this.pressedOnRange) {
-      this.Blok.InlineToolbar.passPointerThrough(false);
-    }
-
     this.nestedRangeDragActive = false;
     this.textDragPointer = null;
     this.dragPressBlock = null;

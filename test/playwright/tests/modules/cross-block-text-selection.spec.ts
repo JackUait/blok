@@ -374,6 +374,42 @@ test.describe('cross-block text selection', () => {
 
     await page.mouse.up();
     await expect(inlineToolbar).toBeVisible();
+
+    // Still clickable after the drag: the pointer passes through it only while the drag runs.
+    await page.locator(`${BLOK_INTERFACE_SELECTOR} [data-blok-item-name="bold"]`).click();
+    await expect.poll(() => editableByIndex(page, 1).innerHTML()).toMatch(/<(b|strong)>Second block text<\/(b|strong)>/);
+  });
+
+  test('a drag from selected text that the window cuts short leaves its toolbar clickable', async ({ page, browserName }) => {
+    test.skip(browserName === 'firefox', 'Firefox drags the selected text natively');
+    await createBlokWithBlocks(page, createParagraphs([
+      'First block text',
+      'Second block text',
+    ]));
+
+    const toolbarRoot = page.locator(`${BLOK_INTERFACE_SELECTOR} [data-blok-testid="inline-toolbar"]`);
+
+    await dragBetweenCharacters(
+      page,
+      { editable: editableByIndex(page, 0),
+        offset: 6 },
+      { editable: editableByIndex(page, 0),
+        offset: 11 }
+    );
+    await expect(toolbarRoot).toBeVisible();
+
+    const press = await pointAtCharacter(editableByIndex(page, 0), 8);
+    const end = await pointAtCharacter(editableByIndex(page, 1), 17);
+
+    await page.mouse.move(press.x, press.y);
+    await page.mouse.down();
+    await page.mouse.move(end.x, end.y, { steps: 6 });
+    await expect(toolbarRoot).toHaveAttribute('inert', '');
+
+    // No mouseup follows a lost window or a context menu.
+    await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+    await expect(toolbarRoot).not.toHaveAttribute('inert', '');
+    await page.mouse.up();
   });
 
   test('Escape promotes the text selection to a selection of the same blocks', async ({ page }) => {

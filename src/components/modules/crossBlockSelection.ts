@@ -23,6 +23,7 @@ import { mouseButtons } from '../utils';
 import { horizontalArrowIntent } from './blockEvents/utils/keyboard';
 import { extendSelection, rangeSelection } from './blockEvents/composers/selection-extend';
 import { SelectionTree } from '../utils/selection-tree';
+import { pressDragsSurface } from './drag/utils/dragSurface';
 
 /**
  * Capture so a scroll box's own scroll is seen (scroll does not bubble). One
@@ -292,6 +293,11 @@ export class CrossBlockSelection extends Module {
    */
   public watchSelection(event: MouseEvent): void {
     if (event.button !== mouseButtons.LEFT) {
+      return;
+    }
+
+    // A press on a picture, a divider row or a callout's padding drags the block.
+    if (pressDragsSurface(event.target)) {
       return;
     }
 

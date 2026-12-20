@@ -266,6 +266,41 @@ describe('CrossBlockSelection', () => {
       expect(accessPrivate<Block>(crossBlockSelection, 'lastSelectedBlock')).toBe(blocks[1]);
     });
 
+    it('leaves a press on a drag surface to the block drag', () => {
+      const listeners = accessPrivate<Listeners>(crossBlockSelection, 'listeners');
+      const onSpy = vi.spyOn(listeners, 'on');
+      const surface = document.createElement('div');
+
+      surface.setAttribute('data-blok-drag-surface', '');
+      blocks[1].holder.appendChild(surface);
+
+      crossBlockSelection.watchSelection({
+        button: _.mouseButtons.LEFT,
+        target: surface,
+      } as unknown as MouseEvent);
+
+      expect(onSpy).not.toHaveBeenCalled();
+    });
+
+    it('still watches a press on text inside a drag surface', () => {
+      const listeners = accessPrivate<Listeners>(crossBlockSelection, 'listeners');
+      const onSpy = vi.spyOn(listeners, 'on').mockReturnValue('listener-id');
+      const surface = document.createElement('div');
+      const text = document.createElement('div');
+
+      surface.setAttribute('data-blok-drag-surface', '');
+      text.setAttribute('contenteditable', 'true');
+      surface.appendChild(text);
+      blocks[1].holder.appendChild(surface);
+
+      crossBlockSelection.watchSelection({
+        button: _.mouseButtons.LEFT,
+        target: text,
+      } as unknown as MouseEvent);
+
+      expect(onSpy).toHaveBeenCalledWith(document, 'mouseover', expect.any(Function));
+    });
+
     it('ignores non-left mouse buttons', () => {
       const listeners = accessPrivate<Listeners>(crossBlockSelection, 'listeners');
       const onSpy = vi.spyOn(listeners, 'on');

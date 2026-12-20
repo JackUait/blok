@@ -21,6 +21,7 @@ import { PROPERTY_TYPE_META } from './database-property-types';
 import { syncCommentBadge } from './database-comment-badge';
 import type { CommentBadges } from './database-comment-badge';
 import { columnAccent, hueToken } from '../../shared/hue-token';
+import { restUntilPointerMoves } from './rest-after-drop';
 
 interface DatabaseBoardViewOptions {
   readOnly: boolean;
@@ -357,12 +358,10 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
     const drawn = this.box?.el !== null && this.box?.el !== undefined;
 
     this.box?.el?.remove();
+    // The cards take the pointer again at once, so a press right after the box still grabs one.
+    this.markBoxing(false);
     // After a box Notion shows no pill or band under the still pointer (dnd lab db-board-box-select-gesture).
-    if (drawn) {
-      document.addEventListener('pointermove', () => this.markBoxing(false), { once: true, capture: true });
-    } else {
-      this.markBoxing(false);
-    }
+    if (drawn) restUntilPointerMoves(this.root?.querySelector<HTMLElement>('[data-blok-database-board]') ?? null);
     this.box = null;
     document.removeEventListener('pointermove', this.onBoxMove);
     document.removeEventListener('pointerup', this.endBox);

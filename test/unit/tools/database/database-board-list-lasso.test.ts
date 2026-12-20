@@ -177,10 +177,22 @@ describe('board and list take a lasso', () => {
       pointer('pointermove', document, 250, 200);
       expect(board.hasAttribute('data-blok-database-boxing')).toBe(true);
       pointer('pointerup', document, 250, 200);
-      // dnd lab db-board-box-select-gesture: after the box Notion shows no pill or band under the still pointer.
-      expect(board.hasAttribute('data-blok-database-boxing')).toBe(true);
-      pointer('pointermove', document, 251, 200);
+      // The cards take the pointer again at once: a press right after the box must reach a card
+      // (dnd lab db-board-multi-card-drag drags a just-boxed card).
       expect(board.hasAttribute('data-blok-database-boxing')).toBe(false);
+    });
+
+    // dnd lab db-board-box-select-gesture: after the box Notion shows no pill or band under the still pointer.
+    it('rests the board after a drag box until the pointer moves', () => {
+      const board = mount(vi.fn());
+      const area = board.querySelector('[data-blok-database-board]');
+
+      pointer('pointerdown', column(board), 270, 300);
+      pointer('pointermove', document, 250, 200);
+      pointer('pointerup', document, 250, 200);
+      expect(area?.hasAttribute('data-resting')).toBe(true);
+      pointer('pointermove', document, 251, 200);
+      expect(area?.hasAttribute('data-resting')).toBe(false);
     });
 
     it('clears the mark at once when a press drew no box', () => {

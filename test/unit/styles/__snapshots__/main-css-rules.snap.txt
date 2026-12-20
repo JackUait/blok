@@ -27288,12 +27288,12 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   background-color: transparent;
 }
 
-[data-blok-database-board-container][data-resting] [data-blok-database-card]:not([data-blok-database-row-landed]):hover [data-blok-database-card-actions] {
+[data-blok-database-board-container][data-resting] [data-blok-database-card]:not([data-blok-database-row-landed]):hover [data-blok-database-card-actions], [data-blok-database-board][data-resting] [data-blok-database-card]:not([data-blok-database-row-landed]):hover [data-blok-database-card-actions] {
   opacity: 0;
   pointer-events: none;
 }
 
-[data-blok-database-board-container][data-resting] [data-blok-database-card]:not([data-blok-database-row-landed]) [data-blok-database-card-property]:hover {
+[data-blok-database-board-container][data-resting] [data-blok-database-card]:not([data-blok-database-row-landed]) [data-blok-database-card-property]:hover, [data-blok-database-board][data-resting] [data-blok-database-card]:not([data-blok-database-row-landed]) [data-blok-database-card-property]:hover {
   background-color: transparent;
 }
 

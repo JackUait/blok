@@ -140,6 +140,14 @@ describe('board card drag (research/verify/db1.json)', () => {
     expect(ruleBody(database, `[data-blok-database-board-container][data-resting] ${card} [data-blok-database-card-property]:hover`)).toContain('background-color: transparent');
     expect(ruleBody(database, '[data-blok-database-board-container][data-resting] [data-blok-database-card]:hover [data-blok-database-card-actions]')).toBe('');
   });
+
+  // db-board-box-select-gesture: after a drag box the card under the still pointer shows no pill and no band.
+  it('shows no pill and no property fill on a card while the board rests after a box', () => {
+    const card = '[data-blok-database-card]:not([data-blok-database-row-landed])';
+
+    expect(ruleBody(database, `[data-blok-database-board][data-resting] ${card}:hover [data-blok-database-card-actions]`)).toContain('opacity: 0');
+    expect(ruleBody(database, `[data-blok-database-board][data-resting] ${card} [data-blok-database-card-property]:hover`)).toContain('background-color: transparent');
+  });
 });
 
 describe('list row press and drag (research/verify/db1.json)', () => {

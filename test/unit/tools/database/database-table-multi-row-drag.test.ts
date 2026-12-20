@@ -93,6 +93,22 @@ describe('table row drag with several rows selected', () => {
     drag.destroy();
   });
 
+  // Notion shows OPEN only on the copy of the pressed row.
+  it('marks only the pressed row copy as held', () => {
+    const grid = table();
+    const state = createTableState();
+
+    state.selection = { kind: 'rows', rowIds: ['a', 'c'] };
+    const drag = new DatabaseTableRowDrag({ grid, state, onDrop: vi.fn() });
+
+    pointer('pointerdown', 84, handleOf(grid, 'c'));
+    pointer('pointermove', 130);
+    const ghosts = [...document.querySelectorAll<HTMLElement>('[data-blok-database-table-row-ghost]')];
+
+    expect(ghosts.map((g) => [g.getAttribute('data-row-id'), g.hasAttribute('data-held')])).toEqual([['a', false], ['c', true]]);
+    drag.destroy();
+  });
+
   it('moves only the pressed row when it is not in the selection', () => {
     const grid = table();
     const state = createTableState();

@@ -138,6 +138,9 @@ export class DatabaseTableRowDrag {
       ghost.style.left = `${rect.left}px`;
       ghost.style.top = `${rect.top}px`;
       ghost.style.width = `${rect.width}px`;
+      if (el === rowEl) {
+        ghost.setAttribute('data-held', '');
+      }
       copyGhostContext(el, el.closest('[data-blok-database-table-grid]'), ghost, { attributes: ['data-vertical-lines'] });
       mountGhost(el, ghost);
       el.setAttribute('data-dragging', '');

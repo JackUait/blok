@@ -101,6 +101,16 @@ describe('table row drag (research/verify/db1.json)', () => {
   it('starts the drop line 8px before the first cell', () => {
     expect(ruleBody(database, '[data-blok-database-table-drop-line]')).toContain('inset-inline-start: calc(-1 * var(--blok-space-2))');
   });
+
+  // Notion's row ends 6px past the header ⋯ (+ centred 16px and ⋯ 44px past the last cell), so its line is 752, not 746.
+  it('leaves 6px after the header ⋯, as Notion\'s row does', () => {
+    expect(ruleBody(database, '[data-blok-database-table-header] > [data-blok-database-table-property-visibility]')).toContain('margin-inline-end: var(--blok-space-1-5)');
+  });
+
+  // Notion's copy of the pressed row shows its OPEN; other copies show none.
+  it('shows Open on the held row copy', () => {
+    expect(ruleBody(database, '[data-blok-database-table-row-ghost][data-held] [data-blok-database-table-open]')).toContain('display: inline-flex');
+  });
 });
 
 describe('board card drag (research/verify/db1.json)', () => {

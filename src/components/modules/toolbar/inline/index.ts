@@ -31,6 +31,9 @@ import { InlineToolsManager } from './tools-manager';
 import { mountToolbarGhost } from './toolbar-ghost';
 import type { InlineToolbarNodes } from './types';
 
+/** Notion: mid text drag, the card's top start corner sits on the pointer, this far above it (one measured frame). */
+const DRAG_CARD_ABOVE_POINTER = 14;
+
 /**
  * Inline tool that applies its effect directly on its keyboard shortcut
  * (e.g. Marker re-applies the last-used color) instead of opening its popover.
@@ -329,8 +332,15 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
    * @param on - true while the drag runs
    */
   public passPointerThrough(on: boolean): void {
+    const dragEnded = !on && this.passThroughEnd !== null;
+
     this.passThroughEnd?.abort();
     this.passThroughEnd = null;
+
+    // The drag kept the card at the pointer; on release it goes back under the selection.
+    if (dragEnded) {
+      this.placeCard();
+    }
 
     const wrapper = this.nodes.wrapper;
     const pass = on && this.opened && wrapper !== undefined;
@@ -354,13 +364,22 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
   }
 
   /**
-   * Move the open toolbar to the current range, without rebuilding it.
+   * Move the open toolbar along with a drag from the selected text, without rebuilding it.
+   * @param pointer - the drag's pointer: the card sits on it, as in Notion; under the range when absent
    */
-  public followSelection(): void {
+  public followSelection(pointer?: { x: number; y: number }): void {
+    this.placeCard(pointer === undefined ? undefined : { x: pointer.x, y: pointer.y - DRAG_CARD_ABOVE_POINTER });
+  }
+
+  /**
+   * Move the open card without rebuilding it.
+   * @param at - a point for its top start corner; under the selection when absent
+   */
+  private placeCard(at?: { x: number; y: number }): void {
     const rect = this.opened ? this.popover?.getElement?.()?.getBoundingClientRect() : undefined;
 
     if (rect !== undefined && rect.width > 0) {
-      this.applyPosition(rect.width, rect.height);
+      this.applyPosition(rect.width, rect.height, at);
     }
   }
 
@@ -827,7 +846,7 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
   /**
    * Calculate and apply position to wrapper
    */
-  private applyPosition(popoverWidth: number, popoverHeight = 0): void {
+  private applyPosition(popoverWidth: number, popoverHeight = 0, at?: { x: number; y: number }): void {
     if (!this.nodes.wrapper) {
       return;
     }
@@ -851,6 +870,7 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
       popoverWidth,
       popoverHeight,
       direction,
+      at,
     });
 
     // The entrance grows out of the corner nearest the selection start.

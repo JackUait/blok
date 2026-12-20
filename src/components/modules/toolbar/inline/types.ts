@@ -26,6 +26,8 @@ export interface InlinePositioningOptions {
   popoverHeight?: number;
   /** Editor direction. In RTL the toolbar ends at the selection's right edge. */
   direction?: 'ltr' | 'rtl';
+  /** A viewport point the card's top start corner sits on, instead of under the selection. */
+  at?: { x: number; y: number };
 }
 
 /**

@@ -65,6 +65,11 @@ export class CrossBlockSelection extends Module {
     return this.pressedOnRange && this.textDragOrigin !== null;
   }
 
+  /** The pointer of a live text drag, in viewport coordinates. */
+  public get dragPointer(): { x: number; y: number } | undefined {
+    return this.textDragPointer ?? undefined;
+  }
+
   /**
    * Whether the current drag gesture has selected a multi-line child-block
    * range inside a nested-blocks container (several "lines" in one table

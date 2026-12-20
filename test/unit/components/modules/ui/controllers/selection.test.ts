@@ -362,7 +362,7 @@ describe('SelectionController', () => {
       selection.setBaseAndExtent(text, 0, text, 5);
       blok.InlineToolbar.opened = true;
       Object.assign(blok.InlineToolbar, { followSelection: vi.fn() });
-      Object.assign(blok.CrossBlockSelection, { dragsFromPressedRange: true });
+      Object.assign(blok.CrossBlockSelection, { dragsFromPressedRange: true, dragPointer: { x: 300, y: 140 } });
       controller.enable();
 
       blockContent.dispatchEvent(new Event('pointerdown', { bubbles: true }));
@@ -371,6 +371,8 @@ describe('SelectionController', () => {
       vi.advanceTimersByTime(200);
 
       expect(blok.InlineToolbar.close).not.toHaveBeenCalled();
+      // The card follows the pointer, as in Notion.
+      expect(blok.InlineToolbar.followSelection).toHaveBeenCalledWith({ x: 300, y: 140 });
       expect(blok.InlineToolbar.followSelection).toHaveBeenCalledTimes(1);
     });
 

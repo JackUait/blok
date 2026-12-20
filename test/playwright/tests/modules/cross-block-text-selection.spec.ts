@@ -380,6 +380,46 @@ test.describe('cross-block text selection', () => {
     await expect.poll(() => editableByIndex(page, 1).innerHTML()).toMatch(/<(b|strong)>Second block text<\/(b|strong)>/);
   });
 
+  test('mid-drag the toolbar sits at the drag\'s end, then goes back under the selection, as Notion', async ({ page, browserName }) => {
+    test.skip(browserName === 'firefox', 'Firefox drags the selected text natively');
+    await createBlokWithBlocks(page, createParagraphs([
+      'First block text',
+      'Second block text',
+    ]));
+
+    const inlineToolbar = page.locator(
+      `${BLOK_INTERFACE_SELECTOR} [data-blok-testid="inline-toolbar"] [data-blok-testid="popover-container"]`
+    );
+
+    await dragBetweenCharacters(
+      page,
+      { editable: editableByIndex(page, 0),
+        offset: 6 },
+      { editable: editableByIndex(page, 0),
+        offset: 11 }
+    );
+    await expect(inlineToolbar).toBeVisible();
+
+    const press = await pointAtCharacter(editableByIndex(page, 0), 8);
+    const end = await pointAtCharacter(editableByIndex(page, 1), 17);
+
+    await page.mouse.move(press.x, press.y);
+    await page.mouse.down();
+    await page.mouse.move(end.x, end.y, { steps: 12 });
+
+    // Notion: the card's top-left at the end of the range, 14px above that line's middle.
+    await expect.poll(async () => {
+      const box = await inlineToolbar.boundingBox();
+
+      return box === null ? null : [Math.abs(box.x - end.x) <= 8, Math.abs(box.y - (end.y - 14)) <= 4];
+    }).toStrictEqual([true, true]);
+
+    await page.mouse.up();
+
+    // Back under the selection start, the second line's start.
+    await expect.poll(async () => (await inlineToolbar.boundingBox())?.x ?? Infinity).toBeLessThan(end.x - 50);
+  });
+
   test('a drag from selected text that the window cuts short leaves its toolbar clickable', async ({ page, browserName }) => {
     test.skip(browserName === 'firefox', 'Firefox drags the selected text natively');
     await createBlokWithBlocks(page, createParagraphs([

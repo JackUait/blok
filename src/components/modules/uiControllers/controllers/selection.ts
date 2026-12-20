@@ -217,7 +217,7 @@ export class SelectionController extends Controller {
      * the toolbar moves to the new range instead of closing until release.
      */
     if (this.isPointerDown && this.Blok.InlineToolbar.opened && this.Blok.CrossBlockSelection.dragsFromPressedRange) {
-      this.Blok.InlineToolbar.followSelection();
+      this.Blok.InlineToolbar.followSelection(this.Blok.CrossBlockSelection.dragPointer);
 
       return;
     }

@@ -41,22 +41,20 @@ export class InlinePositioner {
    * @returns which side of the selection the toolbar landed on
    */
   public apply(options: InlinePositioningOptions): 'below' | 'above' {
-    const { wrapper, selectionRect, wrapperOffset, popoverWidth, popoverHeight = 0, direction = 'ltr' } = options;
-    const startX = direction === 'rtl' ? selectionRect.right - popoverWidth : selectionRect.x;
+    const { wrapper, selectionRect, wrapperOffset, popoverWidth, popoverHeight = 0, direction = 'ltr', at } = options;
+    const anchorX = at?.x ?? (direction === 'rtl' ? selectionRect.right : selectionRect.x);
+    const startX = direction === 'rtl' ? anchorX - popoverWidth : anchorX;
 
     const newCoords = {
       x: startX - wrapperOffset.x,
-      y: selectionRect.y +
-        selectionRect.height -
-        wrapperOffset.top +
-        this.toolbarVerticalMargin,
+      y: (at?.y ?? selectionRect.y + selectionRect.height + this.toolbarVerticalMargin) - wrapperOffset.top,
     };
 
     // Constrain to the viewport, not the editor column, to preserve selection alignment.
     newCoords.x = Math.max(8, Math.min(newCoords.x + wrapperOffset.x, window.innerWidth - popoverWidth - 8)) - wrapperOffset.x;
 
     const bottomTop = newCoords.y + wrapperOffset.top;
-    const side = popoverHeight > 0 && bottomTop + popoverHeight > window.innerHeight - 8 ? 'above' : 'below';
+    const side = at === undefined && popoverHeight > 0 && bottomTop + popoverHeight > window.innerHeight - 8 ? 'above' : 'below';
 
     if (popoverHeight > 0) {
       const top = side === 'above'

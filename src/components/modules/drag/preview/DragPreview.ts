@@ -6,6 +6,7 @@ import type { Block } from '../../../block';
 import { Dom as $ } from '../../../dom';
 import { twMerge } from '../../../utils/tw';
 import { DRAG_CONFIG, PREVIEW_STYLES } from '../utils/drag.constants';
+import { tableGridRect } from '../utils/tableGrid';
 
 /** The selection plate and flash draw from these marks (main.css); a copy keeps them, so the ghost would show a plate. */
 const PLATE_MARKS = ['data-blok-plate', 'data-blok-plate-cover', 'data-blok-flash'];
@@ -21,6 +22,9 @@ export class DragPreview {
   /** Pointer position inside the grabbed block, so the ghost keeps that spot under the pointer (Notion). */
   private grabX = 0;
   private grabY = 0;
+  /** How far the ghost's box starts left of and above the grabbed content. */
+  private boxX: number = DRAG_CONFIG.blockBoxOutset;
+  private boxY = 0;
 
   /**
    * Remember where in the block the pointer grabbed it.
@@ -79,12 +83,37 @@ export class DragPreview {
     }
 
     preview.appendChild(clone);
-    // Notion's ghost is the block box: the content plus 6px on each side.
-    preview.style.paddingLeft = `${DRAG_CONFIG.blockBoxOutset}px`;
-    preview.style.paddingRight = `${DRAG_CONFIG.blockBoxOutset}px`;
 
-    // Show a subtle badge when dragging a block that has hidden children
-    const childCount = block?.contentIds?.length ?? 0;
+    const grid = block?.name === 'table' ? tableGridRect(contentElement) : null;
+
+    if (grid !== null) {
+      // Notion's table ghost is its grid alone.
+      const content = contentElement.getBoundingClientRect();
+
+      this.boxX = content.left - grid.left;
+      this.boxY = content.top - grid.top;
+      preview.style.width = `${grid.width}px`;
+      preview.style.height = `${grid.height}px`;
+      preview.style.overflow = 'hidden';
+      clone.style.marginLeft = `${this.boxX}px`;
+      clone.style.marginTop = `${this.boxY}px`;
+    } else {
+      // Notion's ghost is the block box: the content plus 6px on each side,
+      // or less where the content already reaches the holder (a database).
+      const holderRect = block?.holder instanceof HTMLElement ? block.holder.getBoundingClientRect() : undefined;
+      const reach = holderRect !== undefined && holderRect.width > 0
+        ? contentElement.getBoundingClientRect().left - holderRect.left
+        : DRAG_CONFIG.blockBoxOutset;
+
+      this.boxX = Math.max(0, Math.min(DRAG_CONFIG.blockBoxOutset, reach));
+      this.boxY = 0;
+      preview.style.paddingLeft = `${this.boxX}px`;
+      preview.style.paddingRight = `${this.boxX}px`;
+    }
+
+    // Show a subtle badge when dragging a block that has hidden children.
+    // A table's cells are its grid, not children.
+    const childCount = block?.name === 'table' ? 0 : block?.contentIds?.length ?? 0;
 
     if (childCount > 0) {
       const badge = $.make('span', 'absolute bottom-1 right-1 text-xs text-gray-400 bg-white/80 px-1 rounded-(--blok-radius-control-sm)');
@@ -105,6 +134,9 @@ export class DragPreview {
    */
   createMulti(blocks: Block[]): HTMLElement {
     const preview = $.make('div', PREVIEW_STYLES.base);
+
+    this.boxX = DRAG_CONFIG.blockBoxOutset;
+    this.boxY = 0;
 
     preview.setAttribute('data-blok-testid', 'drag-preview');
     // Body-mounted: scope attribute required for scoped utilities — see createSingle.
@@ -194,8 +226,8 @@ export class DragPreview {
     }
 
     // The grab was measured from the content; the ghost starts at the block box.
-    this.element.style.left = `${clientX - this.grabX - DRAG_CONFIG.blockBoxOutset}px`;
-    this.element.style.top = `${clientY - this.grabY}px`;
+    this.element.style.left = `${clientX - this.grabX - this.boxX}px`;
+    this.element.style.top = `${clientY - this.grabY - this.boxY}px`;
   }
 
   /**

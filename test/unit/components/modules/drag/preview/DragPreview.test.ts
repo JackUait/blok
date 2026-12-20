@@ -386,6 +386,56 @@ describe('DragPreview', () => {
       expect(preview?.style.top).toBe('200px');
     });
 
+    it('is the block box: a block whose content spans its holder (a database) gets no extra 6px', () => {
+      const holder = document.createElement('div');
+      const contentElement = document.createElement('div');
+
+      holder.appendChild(contentElement);
+      vi.spyOn(holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(375, 100, 720, 160));
+      vi.spyOn(contentElement, 'getBoundingClientRect').mockReturnValue(new DOMRect(375, 100, 720, 160));
+      dragPreview.createSingle(contentElement, false, { id: 'db', holder, name: 'database', stretched: false, contentIds: [] } as unknown as Block);
+      dragPreview.setGrabOffset(30, 12);
+
+      dragPreview.updatePosition(100, 200);
+
+      const preview = dragPreview.getElement();
+
+      expect(preview?.style.paddingLeft).toBe('0px');
+      expect(preview?.style.left).toBe('70px');
+    });
+
+    it('is a table\'s grid alone, with no children badge: Notion\'s ghost shows only the grid', () => {
+      const holder = document.createElement('div');
+      const contentElement = document.createElement('div');
+      const rows = [0, 1].map(() => {
+        const row = document.createElement('div');
+
+        row.setAttribute('data-blok-table-row', '');
+        contentElement.appendChild(row);
+
+        return row;
+      });
+
+      holder.appendChild(contentElement);
+      vi.spyOn(holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(375, 100, 720, 154));
+      vi.spyOn(contentElement, 'getBoundingClientRect').mockReturnValue(new DOMRect(381, 116, 708, 106));
+      vi.spyOn(rows[0], 'getBoundingClientRect').mockReturnValue(new DOMRect(382, 117, 687, 35));
+      vi.spyOn(rows[1], 'getBoundingClientRect').mockReturnValue(new DOMRect(382, 152, 687, 35));
+      dragPreview.createSingle(contentElement, false, { id: 'tb', holder, name: 'table', stretched: false, contentIds: ['a', 'b'] } as unknown as Block);
+      dragPreview.setGrabOffset(30, 12);
+
+      dragPreview.updatePosition(100, 200);
+
+      const preview = dragPreview.getElement();
+
+      expect(preview?.querySelector('[data-blok-children-badge]')).toBeNull();
+      expect(preview?.style.width).toBe('687px');
+      expect(preview?.style.height).toBe('70px');
+      // The grid starts 1px right of and 1px below the content.
+      expect(preview?.style.left).toBe('71px');
+      expect(preview?.style.top).toBe('189px');
+    });
+
     it('should not throw when preview does not exist', () => {
       expect(() => {
         dragPreview.updatePosition(100, 200);

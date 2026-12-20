@@ -305,9 +305,10 @@ export class BlockHoverController extends Controller {
 
   /**
    * A dragged column resizer holds the pointer, so every move names it, and its
-   * 46px hit area moves along with the pointer. As in Notion, a block
-   * still takes the + and ⋮⋮: the one on the pointer's line in the column on
-   * the pointer's side of the resizer's centre (the next column at the centre).
+   * 46px hit area moves along with the pointer. As in Notion, the block on the
+   * pointer's line in the column before the resizer still takes the + and ⋮⋮.
+   * Only that column: the next column's controls sit in the gutter, over the
+   * resizer, and would take its next press (a double-click reset).
    * @param event - the mouse event
    */
   private static hoverTarget(event: MouseEvent): Element | null {
@@ -321,7 +322,7 @@ export class BlockHoverController extends Controller {
 
     const box = resizer.getBoundingClientRect();
     const towardStart = (event.clientX < box.left + box.width / 2) !== (getElementDirection(resizer) === 'rtl');
-    const column = towardStart ? resizer.previousElementSibling : resizer.nextElementSibling;
+    const column = towardStart ? resizer.previousElementSibling : null;
 
     if (column === null) {
       return target;

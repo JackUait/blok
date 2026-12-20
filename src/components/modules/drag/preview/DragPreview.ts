@@ -113,9 +113,8 @@ export class DragPreview {
       preview.style.paddingRight = `${this.boxX}px`;
     }
 
-    // Show a subtle badge when dragging a block that has hidden children.
-    // A table's cells are its grid, not children.
-    const childCount = block?.name === 'table' ? 0 : block?.contentIds?.length ?? 0;
+    // Show a subtle badge when dragging a block that has hidden children
+    const childCount = block?.contentIds?.length ?? 0;
 
     if (childCount > 0) {
       const badge = $.make('span', 'absolute bottom-1 right-1 text-xs text-gray-400 bg-white/80 px-1 rounded-(--blok-radius-control-sm)');

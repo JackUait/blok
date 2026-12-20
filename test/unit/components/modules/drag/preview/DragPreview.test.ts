@@ -402,7 +402,7 @@ describe('DragPreview', () => {
       expect(preview?.style.left).toBe('70px');
     });
 
-    it('is a table\'s grid alone, its border included, with no children badge: Notion\'s ghost shows only the grid', () => {
+    it('is a table\'s grid alone, its border included, and keeps Blok\'s children badge (USER rule)', () => {
       const holder = document.createElement('div');
       const contentElement = document.createElement('div');
       const table = document.createElement('table');
@@ -431,7 +431,7 @@ describe('DragPreview', () => {
 
       const preview = dragPreview.getElement();
 
-      expect(preview?.querySelector('[data-blok-children-badge]')).toBeNull();
+      expect(preview?.querySelector('[data-blok-children-badge]')?.textContent).toBe('+2');
       expect(preview?.style.width).toBe('688px');
       expect(preview?.style.height).toBe('72px');
       expect(preview?.style.left).toBe('70px');

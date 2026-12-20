@@ -423,10 +423,45 @@ test.describe('drop line look', () => {
     const line = await pseudoBox(page, '[data-drop-indicator]', '::before');
     const seam = await page.locator('[data-blok-id="b2"]').evaluate((el) => el.getBoundingClientRect().top + parseFloat(getComputedStyle(el).getPropertyValue('--_blok-plate-pull-top')));
 
-    expect(halo.top).toBeCloseTo(holder.y + pullTop + 2, 1);
-    expect(halo.bottom - halo.top).toBeCloseTo(26, 1);
     // Bullet child ends Bullet one: its nested line sits 1px over the seam, as Notion's 598.2 over 599.2.
     expect(line.top).toBeCloseTo(seam - 1, 1);
+    // Its row box ends 1px over the seam too, so the 26px halo keeps Notion's 2px gap (596.2 to 598.2).
+    expect(line.top - halo.bottom).toBeCloseTo(2, 1);
+    expect(halo.top).toBeCloseTo(holder.y + pullTop + 1, 1);
+    expect(halo.bottom - halo.top).toBeCloseTo(26, 1);
+
+    await page.mouse.up();
+  });
+
+  test('a nested row\'s halo over its own nested rows ends 2px above the line at the end of a top-level block, as Notion\'s', async ({ page }) => {
+    await createBlok(page, {
+      blocks: [
+        { id: 'src', type: 'paragraph', data: { text: 'Dragged' } },
+        { id: 'p2', type: 'paragraph', data: { text: 'Second' } },
+        { id: 'b1', type: 'list', data: { text: 'Bullet one', style: 'unordered' }, content: ['bc'] },
+        { id: 'bc', type: 'list', data: { text: 'Bullet child', style: 'unordered', depth: 1 }, parent: 'b1', content: ['bg'] },
+        { id: 'bg', type: 'list', data: { text: 'Bullet grandchild', style: 'unordered', depth: 2 }, parent: 'bc' },
+        { id: 'b2', type: 'list', data: { text: 'Bullet two', style: 'unordered' } },
+        { id: 'end', type: 'paragraph', data: { text: 'End' } },
+      ],
+    });
+    const grandchild = await page.locator('[data-blok-id="bg"]').boundingBox();
+    const text = await page.locator('[data-blok-id="bg"] [contenteditable="true"]').boundingBox();
+
+    if (!grandchild || !text) {
+      throw new Error('missing box');
+    }
+
+    await startDrag(page);
+    // Under the grandchild, at its own depth: the drop lands in Bullet child's subtree (Notion's holder left + 5).
+    await page.mouse.move(text.x - 25, grandchild.y + grandchild.height - 9, { steps: 15 });
+    await expect(page.locator('[data-blok-id="bc"]')).toHaveAttribute('data-blok-drop-parent', '');
+
+    const halo = await pseudoBox(page, '[data-blok-id="bc"]', '::after');
+    const line = await pseudoBox(page, '[data-drop-indicator]', '::before');
+
+    // Notion: Bullet child's halo ends 596.2, the line starts 598.2.
+    expect(line.top - halo.bottom).toBeCloseTo(2, 1);
 
     await page.mouse.up();
   });

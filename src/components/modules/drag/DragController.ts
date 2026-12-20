@@ -838,7 +838,7 @@ export class DragController extends Module {
         tinted === null ? 0 : this.levelOf(tinted),
         rowIndent,
         subtree === null ? 0 : subtree.extent,
-        tinted === null ? undefined : this.haloBox(tinted) ?? subtree?.halo ?? this.listRowHalo(tinted)
+        tinted === null ? undefined : this.haloBox(tinted) ?? this.liftNestedHalo(tinted, subtree?.halo ?? this.listRowHalo(tinted), subtree?.last ?? tinted)
       );
 
       if (tinted !== null && tinted.holder === dropTarget.block.holder) {
@@ -885,7 +885,7 @@ export class DragController extends Module {
    * on a parent row covers its whole subtree. The halo is the rows' box 2px in,
    * as Notion's; null when the row has no flat children.
    */
-  private flatSubtree(parent: Block): { extent: number; halo: { top: number; bottom: number } } | null {
+  private flatSubtree(parent: Block): { extent: number; last: Block; halo: { top: number; bottom: number } } | null {
     const { BlockManager } = this.Blok;
     const isUnder = (block: Block, seen: Set<string> = new Set()): boolean => {
       const up = block.parentId === null || seen.has(block.id) ? undefined : BlockManager.getBlockById(block.parentId);
@@ -906,6 +906,7 @@ export class DragController extends Module {
 
     return {
       extent,
+      last,
       halo: {
         top: pull(parent, '--_blok-plate-pull-top') + HALO_INSET,
         bottom: pull(last, '--_blok-plate-pull-bottom') + HALO_INSET - extent,
@@ -951,6 +952,29 @@ export class DragController extends Module {
     const pull = (name: string): number => parseFloat(style.getPropertyValue(name)) || 0;
 
     return { top: pull('--_blok-plate-pull-top') + HALO_INSET, bottom: pull('--_blok-plate-pull-bottom') + HALO_INSET };
+  }
+
+  /**
+   * Notion's nested rows end DRAG_CONFIG.topLevelTail over the seam at the end
+   * of a top-level block, so a halo on a nested row moves up with its lines and
+   * keeps its 2px gap to them. `last` is the halo's last row.
+   */
+  private liftNestedHalo(
+    tinted: Block,
+    halo: { top: number; bottom: number } | undefined,
+    last: Block
+  ): { top: number; bottom: number } | undefined {
+    const tail = DRAG_CONFIG.topLevelTail;
+    const nested = (getListItemDepth(tinted) ?? 0) > 0;
+    const next = last.holder.nextElementSibling;
+    const endsTopLevel = !(next instanceof HTMLElement && next.hasAttribute(DATA_ATTR.element))
+      || Number(next.getAttribute('data-blok-depth') ?? 0) === 0;
+
+    if (halo === undefined || !nested || !endsTopLevel || !this.inTopLevelFlow(tinted)) {
+      return halo;
+    }
+
+    return { top: halo.top - tail, bottom: halo.bottom + tail };
   }
 
   /** Non-layout ancestors of a block: how many steps its box is nested in. */

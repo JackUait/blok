@@ -527,8 +527,9 @@ export class DropTargetDetector {
       : Math.min(holderRect.bottom, Math.max(holderRect.top, firstChild.getBoundingClientRect().top));
     const ownHeight = ownBottom - holderRect.top;
     // Notion: a block up to 50px tall flips 60% down; a taller one keeps its
-    // bottom line for the last 25px only.
-    const split = ownHeight > DRAG_CONFIG.tallBlock ? ownBottom - DRAG_CONFIG.tallBlockEdgeBand : holderRect.top + ownHeight * 0.6;
+    // bottom line for the last 25px only. Rounded to the pixel: a holder top
+    // between pixels must not push a divider's flip one pixel down.
+    const split = Math.round(ownHeight > DRAG_CONFIG.tallBlock ? ownBottom - DRAG_CONFIG.tallBlockEdgeBand : holderRect.top + ownHeight * 0.6);
     // A callout's card pads its title: Notion keeps the slot above the callout
     // down to the title's text.
     const isFramedTop = firstChild !== null && clientY < ownBottom && findOwn(blockHolder, `[${DATA_ATTR.frameSpans}]`) !== null;

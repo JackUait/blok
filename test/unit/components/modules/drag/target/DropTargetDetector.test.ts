@@ -1002,7 +1002,7 @@ describe('DropTargetDetector', () => {
   });
 
   describe('top/bottom split, as Notion measures it', () => {
-    const splitAt = (height: number, y: number): DropTarget['edge'] | undefined => {
+    const splitAt = (height: number, y: number, top = 100): DropTarget['edge'] | undefined => {
       const first = createMockBlock('first');
       const target = createMockBlock('target');
       const source = createMockBlock('source');
@@ -1011,10 +1011,10 @@ describe('DropTargetDetector', () => {
       mockBlockManager.getBlockIndex = vi.fn((block: Block) => mockBlockManager.blocks.indexOf(block));
       mockBlockManager.getBlockByIndex = vi.fn((index: number) => mockBlockManager.blocks[index]);
       mockBlockManager.getBlockById = vi.fn((id: string) => mockBlockManager.blocks.find(b => b.id === id));
-      vi.spyOn(target.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 100, 600, height));
+      vi.spyOn(target.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, top, 600, height));
       document.body.appendChild(target.holder);
 
-      const result = detector.determineDropTarget(target.holder, 400, 100 + y, source);
+      const result = detector.determineDropTarget(target.holder, 400, Math.floor(top) + y, source);
 
       document.body.removeChild(target.holder);
 
@@ -1024,6 +1024,12 @@ describe('DropTargetDetector', () => {
     it('splits a short block 60% down', () => {
       expect(splitAt(40, 23)).toBe('top');
       expect(splitAt(40, 25)).toBe('bottom');
+    });
+
+    it('flips a divider on the pixel at 60% when its top sits between pixels', () => {
+      // 802.203125 + 13 * 0.6 = 810.003: the pointer on 810 is Notion's first bottom point.
+      expect(splitAt(13, 6, 802.203125)).toBe('top');
+      expect(splitAt(13, 8, 802.203125)).toBe('bottom');
     });
 
     it('gives a tall block its bottom line only in the last 25px', () => {

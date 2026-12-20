@@ -733,6 +733,11 @@ export class DatabaseTableView implements DatabaseViewRenderer {
     this.grid.selectRows(rowIds);
   }
 
+  /** Select a cell and open its editor, as a click on it does. */
+  openCellEditor(ref: CellRef): void {
+    this.grid?.clickCell(ref, false);
+  }
+
   /** The selected rows; none for a cell selection. */
   pickedRows(): string[] {
     const current = this.state.selection;

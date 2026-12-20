@@ -14,7 +14,7 @@ import { HistoryDraftsCommit, type HistoryDraftsCommitPayload } from '../../comp
 import type { HistoryDraft, HistoryStep } from '../../../types/api/history';
 import type { AutofillSettings, ButtonAction, ButtonCallbackAction, ButtonSendNotificationAction, DatabaseAdapter, DatabaseData, DatabaseIcon, FilterConfig, DatabaseSavedAutomations, DatabaseConfig, DatabaseFormSubmission, DatabasePerson, DatabaseRow, DatabaseRowData, DatabaseRowMeta, OpenPagesIn, FormSettings, PropertyDefinition, PropertySettingsV2, PropertyType, DatabaseSourceRef, DatabaseLinkedSourceSnapshot, RelationRole, RelationSettings, TemplateRepeat, ViewType, SelectOption, DatabaseViewConfig, DeletedPropertyDefinition, PropertyValue, DatabasePermissionAction, DashboardWidget, DashboardRow, PageVisibility, DatabaseBacklink, DateReminderOffset, DatabaseMapLngLat, PlaceValue, LoadLimit, ViewCalculation } from './types';
 import { countFilterRules } from './filter-tree';
-import { adapterRowValues, assignUniqueIds, createDefaultStatusOptions, createDefaultStatusSettings, orderedStatusOptions, personIdsOf, readPropertyValue, statusGroupsOf, isListValueType, withEmptyLists, isReadOnlyType } from './property-values';
+import { adapterRowValues, assignUniqueIds, createDefaultStatusOptions, createDefaultStatusSettings, filesOf, orderedStatusOptions, personIdsOf, readPropertyValue, statusGroupsOf, isListValueType, withEmptyLists, isReadOnlyType } from './property-values';
 import { isOutputData, isPlaceValue } from './tier3-values';
 import { DatabaseHostLevers } from './database-host-levers';
 import { DatabaseFormView, isAutoQuestion } from './database-form-view';
@@ -156,6 +156,8 @@ import type { PopoverDesktopParams } from '../../components/utils/popover/popove
 import { PopoverItemType } from '../../components/utils/popover/components/popover-item';
 import { PopoverEvent } from '@/types/utils/popover/popover-event';
 import { nanoid } from 'nanoid';
+import { DatabaseFileDrop } from './database-file-drop';
+import type { FileDropPlace } from './database-file-drop';
 import type { MenuConfigItem } from '../../../types/tools/menu-config';
 import { databasePageHost, movedDatabases, rowMoveHost, subtreeOf } from '../page/database-page-move';
 import type { PagePicker } from '../page/page-picker';
@@ -847,6 +849,7 @@ export class DatabaseTool implements BlockTool {
   private tabBar: DatabaseTabBar | null = null;
 
   private cardDrag: DatabaseCardDrag | null = null;
+  private fileDrop: DatabaseFileDrop | null = null;
   /** Group of the card the pointer pressed; a multiSelect drop replaces this option. */
   private cardDragFromOptionId: string | null = null;
   private cardDragFromSubGroup: string | null = null;
@@ -2406,6 +2409,8 @@ export class DatabaseTool implements BlockTool {
     this.titleRowFold = null;
     this.titleElement = null;
     this.titleRowElement = null;
+    this.fileDrop?.destroy();
+    this.fileDrop = null;
     this.boardContainer = null;
     [...this.element?.children ?? []].forEach((child) => {
       if (child !== this.rowPool && child !== this.layoutPool) child.remove();
@@ -2596,6 +2601,13 @@ export class DatabaseTool implements BlockTool {
     boardContainer.style.position = 'relative';
     this.boardContainer = boardContainer;
     wrapper.appendChild(boardContainer);
+    this.fileDrop?.destroy();
+    this.fileDrop = this.readOnly ? null : new DatabaseFileDrop({
+      container: boardContainer,
+      filesCell: (propertyId) => this.model.getProperty(propertyId)?.type === 'files' && this.cellContext().uploadFile !== undefined,
+      onRow: (files, place) => this.dropFilesAsRows(files, place),
+      onCell: (rowId, propertyId, files) => this.dropFilesOnCell(rowId, propertyId, files),
+    });
 
     this.syncRowsFromBlocks();
     this.initialProjectionPending &&= this.model.getOrderedRows().length === 0;
@@ -3364,6 +3376,8 @@ export class DatabaseTool implements BlockTool {
     this.sync.flushPendingPropertyUpdates();
     this.sync.destroy();
     this.element = null;
+    this.fileDrop?.destroy();
+    this.fileDrop = null;
     this.boardContainer = null;
     this.rowPool = null;
     this.layoutPool = null;
@@ -9346,6 +9360,68 @@ export class DatabaseTool implements BlockTool {
     if (context !== undefined) context.redraw();
     else if (whenIdle) this.redrawWhenIdle();
     else this.rerenderView({ keepDrawer: true });
+  }
+
+  /**
+   * r6-notion-b item 20: each dropped file becomes a row named after it, at the drop line,
+   * with the file as the first block of its page. One undo step; the new rows are left selected.
+   */
+  private dropFilesAsRows(files: File[], place: FileDropPlace): void {
+    const view = this.shownView();
+
+    if (this.readOnly || this.destroyed || view === undefined) return;
+    const titlePropId = this.titlePropertyId();
+    const ordered = this.model.getOrderedRows();
+    const at = place.anchorRowId === null ? -1 : ordered.findIndex((row) => row.id === place.anchorRowId);
+    const bounds = { before: at === -1 ? null : ordered[place.side === 'after' ? at : at - 1]?.position ?? null, after: at === -1 ? ordered[0]?.position ?? null : ordered[place.side === 'after' ? at + 1 : at]?.position ?? null };
+    const tools = new Set(this.api.tools.getBlockTools().map((tool) => tool.name));
+    const made: Array<{ id: string; file: File; tool: string | undefined }> = [];
+
+    this.inOneStep(() => {
+      files.forEach((file) => {
+        const groupBy = place.groupKey === null ? undefined : view.groupBy;
+        const properties = this.newRowProperties(titlePropId, groupBy, place.groupKey ?? NO_VALUE_GROUP_KEY, undefined, view);
+        const rowData = this.model.createRowData({ ...properties, [titlePropId]: file.name.replace(/\.[^.]+$/, '') || file.name });
+        const position = DatabaseModel.positionBetween(bounds.before, bounds.after);
+        const media = file.type.startsWith('image/') && tools.has('image') ? 'image' : undefined;
+        const tool = media ?? (tools.has('file') ? 'file' : undefined);
+
+        bounds.before = position;
+        this.insertNewRow(rowData, position, null);
+        void this.sync.syncCreateRow({ id: rowData.id, properties: rowData.properties, position });
+        made.push({ id: rowData.id, file, tool });
+      });
+    });
+    // The upload belongs to the media tool: it gets the file as a paste, as a drop on the page would.
+    made.forEach(({ id, file, tool }) => {
+      if (tool === undefined) return;
+      this.api.blocks.insertAt(tool, {}, { parentId: id, position: 'end' }).call('onPaste', new CustomEvent('file', { detail: { file } }));
+    });
+    this.rerenderView({ keepDrawer: true });
+    this.landPick(made.map(({ id }) => id), false);
+  }
+
+  /** r6-notion-b item 21: dropped files join the cell's files, and its file popover opens. */
+  private dropFilesOnCell(rowId: string, propertyId: string, files: File[]): void {
+    const upload = this.cellContext().uploadFile;
+
+    if (upload === undefined || this.readOnly) return;
+    void Promise.all(files.map((file) => upload(file).then((stored) => {
+      const url = safeHref(stored.url);
+
+      return url === null ? null : { id: nanoid(), name: stored.name ?? file.name, url };
+    }).catch(() => null))).then((stored) => {
+      const added = stored.filter((file) => file !== null);
+      const property = this.model.getProperty(propertyId);
+
+      if (added.length === 0 || this.destroyed || property === undefined) return;
+      const current = filesOf(this.model.getRow(rowId)?.properties[propertyId]);
+
+      this.commitTableCell(rowId, propertyId, property.files?.limit === 1 ? [added[added.length - 1]] : [...current, ...added]);
+      // The popover reads the drawn cell, so the view shows the new files first.
+      this.rerenderView({ keepDrawer: true });
+      if (this.view instanceof DatabaseTableView) this.view.openCellEditor({ rowId, propertyId });
+    });
   }
 
   /** Inserts a row block at the end, or right after `afterRowId`. */

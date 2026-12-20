@@ -25806,6 +25806,10 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   flex-direction: column;
 }
 
+[data-blok-database-table-cell][data-blok-database-file-drop-plate] {
+  background-image: linear-gradient(var(--blok-blue-fill-selection-overlay), var(--blok-blue-fill-selection-overlay));
+}
+
 [data-blok-database-table-lasso] {
   position: fixed;
   z-index: 2;

@@ -472,6 +472,13 @@ describe('form builder question card (research/21 §1k)', () => {
     expect(band).not.toContain('border-radius');
   });
 
+  // r6-notion-b item 21: a file over a Files cell plates exactly the cell box in the selection blue.
+  it('plates a Files cell a file is dragged over', () => {
+    const plate = ruleBody('[data-blok-database-table-cell][data-blok-database-file-drop-plate]');
+
+    expect(plate).toContain('background-image: linear-gradient(var(--blok-blue-fill-selection-overlay), var(--blok-blue-fill-selection-overlay))');
+  });
+
   // r6-notion-b item 18: the held option keeps its gray plate, and its grip takes the pressed fill (hover 0.051 to 0.102: alpha x2).
   it('keeps the dragged form option row on its gray plate, its grip pressed', () => {
     expect(ruleBody('[data-blok-database-form-option][data-blok-list-reorder-row][data-dragging]')).toContain('background-color: var(--blok-fill-row-hover-overlay)');

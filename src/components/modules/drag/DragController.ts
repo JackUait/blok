@@ -1131,6 +1131,21 @@ export class DragController extends Module {
       return;
     }
 
+    // A toggle has no border or icon on that side: as Notion's, the bar sits 8px
+    // out of the child's block box, which ends 6px further in per level.
+    if (isOpenToggleBlock(parent) && findOwn(parent.holder, `[${DATA_ATTR.frameSpans}]`) === null) {
+      const isStart = (edge === 'left') !== (getElementDirection(block.holder) === 'rtl');
+
+      if (!isStart) {
+        const name = edge === 'left' ? '--drop-indicator-side-left' : '--drop-indicator-side-right';
+        const current = parseFloat(block.holder.style.getPropertyValue(name)) || 0;
+
+        block.holder.style.setProperty(name, `${current + this.levelOf(block) * NEST_END_STEP}px`);
+      }
+
+      return;
+    }
+
     const contentRect = content.getBoundingClientRect();
     const frameRect = frame.getBoundingClientRect();
     const isLeft = edge === 'left';

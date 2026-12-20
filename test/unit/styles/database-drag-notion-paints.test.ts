@@ -223,6 +223,12 @@ describe('timeline row drag Open button (research/verify/db2.json)', () => {
 });
 
 describe('table column resize handle (research/verify/db1.json)', () => {
+  // Notion tints the header right of the edge (hover 0.05) and leaves the resized one plain.
+  it('tints the header right of the edge, not the resized one', () => {
+    expect(ruleBody(database, '[data-blok-database-table-grid][data-resizing] [data-blok-database-table-column-header]')).toContain('--_blok-database-header-tint: transparent');
+    expect(ruleBody(database, '[data-blok-database-table-grid][data-resizing] [data-blok-database-table-column-header][data-resize-neighbour]')).toContain('--_blok-database-header-tint: var(--blok-fill-row-hover-overlay)');
+  });
+
   // Notion's handle reads rgb(79,156,232) on white: the accent blue at 0.8.
   it('paints the handle in the accent blue at 0.8', () => {
     expect(ruleBody(database, '[data-blok-database-table-resize][data-active]')).toContain('background-color: rgb(from var(--blok-blue-fill-accent) r g b / 0.8)');

@@ -67,6 +67,12 @@ export class DatabaseTableColumnResize {
     };
     this.state.busy = true;
     found.handle.setAttribute('data-active', '');
+    // The pointer rides the edge, and Notion paints the header past it as hovered.
+    const next = found.header.nextElementSibling;
+
+    if (next?.hasAttribute('data-blok-database-table-column-header') === true) {
+      next.setAttribute('data-resize-neighbour', '');
+    }
     this.grid.setAttribute('data-resizing', '');
     document.addEventListener('pointermove', this.handleMove);
     document.addEventListener('pointerup', this.handleUp);
@@ -131,6 +137,7 @@ export class DatabaseTableColumnResize {
     document.removeEventListener('pointerup', this.handleUp);
     document.removeEventListener('pointercancel', this.handleCancel);
     this.grid.querySelector('[data-blok-database-table-resize][data-active]')?.removeAttribute('data-active');
+    this.grid.querySelector('[data-resize-neighbour]')?.removeAttribute('data-resize-neighbour');
     this.grid.removeAttribute('data-resizing');
     if (this.drag !== null) {
       this.drag = null;

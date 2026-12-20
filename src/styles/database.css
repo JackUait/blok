@@ -9551,6 +9551,15 @@ textarea[data-blok-database-cell-input] {
   transition: background-color 200ms ease-out;
 }
 
+/* While a column resizes, Notion leaves it plain and shows the header past the edge as hovered. */
+[data-blok-database-table-grid][data-resizing] [data-blok-database-table-column-header] {
+  --_blok-database-header-tint: transparent;
+}
+
+[data-blok-database-table-grid][data-resizing] [data-blok-database-table-column-header][data-resize-neighbour] {
+  --_blok-database-header-tint: var(--blok-fill-row-hover-overlay);
+}
+
 /* Notion's handle reads rgb(79,156,232) on white: the accent blue at 0.8. */
 [data-blok-database-table-resize]:hover,
 [data-blok-database-table-resize][data-active] {

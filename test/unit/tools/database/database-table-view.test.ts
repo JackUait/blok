@@ -2098,6 +2098,24 @@ describe('DatabaseTableView', () => {
       expect(changes.properties?.find((p) => p.id === 'p-notes')?.width).toBe(280);
     });
 
+    // dnd lab db-table-column-resize: while Name resizes, Notion tints the Owner header to its right, not Name.
+    it('marks the header right of the edge while a column resizes', () => {
+      const { root } = mount();
+      const handle = header(root, 'p-title').querySelector<HTMLElement>('[data-blok-database-table-resize]');
+
+      if (handle === null) {
+        throw new Error('no handle');
+      }
+      pointer(handle, 'pointerdown', 100);
+      pointer(document, 'pointermove', 140);
+
+      expect(header(root, 'p-notes').hasAttribute('data-resize-neighbour')).toBe(true);
+      expect(header(root, 'p-title').hasAttribute('data-resize-neighbour')).toBe(false);
+
+      pointer(document, 'pointerup', 140);
+      expect(root.querySelector('[data-resize-neighbour]')).toBeNull();
+    });
+
     // notion-motion.md Round 27 §3 "Column resize": min width 100, for the title column and the others.
     it('a resize stops at 100 however far the pointer goes', () => {
       const { root, handlers } = mount();

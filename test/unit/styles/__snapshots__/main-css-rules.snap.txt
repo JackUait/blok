@@ -20318,6 +20318,14 @@ textarea[data-blok-database-cell-input] {
   transition: background-color 200ms ease-out;
 }
 
+[data-blok-database-table-grid][data-resizing] [data-blok-database-table-column-header] {
+  --_blok-database-header-tint: transparent;
+}
+
+[data-blok-database-table-grid][data-resizing] [data-blok-database-table-column-header][data-resize-neighbour] {
+  --_blok-database-header-tint: var(--blok-fill-row-hover-overlay);
+}
+
 [data-blok-database-table-resize]:hover, [data-blok-database-table-resize][data-active] {
   background-color: rgb(from var(--blok-blue-fill-accent) r g b / 0.8);
 }

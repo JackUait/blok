@@ -999,10 +999,12 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
       backgroundColor: getComputedStyle(cell).getPropertyValue('--blok-blue-fill-selection-overlay').trim(),
     });
     document.body.appendChild(fade);
-    // Resolve the start first, or the fade has no start.
-    void getComputedStyle(fade).getPropertyValue('opacity');
-    fade.style.opacity = '0';
-    window.setTimeout(() => fade.remove(), DROP_DAY_FADE_MS);
+    // The fade starts once the redrawn grid has painted (two frames), so the drop day holds its tint
+    // while the landed event appears. Notion's f2 keeps about half the tint (dnd lab).
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      fade.style.opacity = '0';
+      window.setTimeout(() => fade.remove(), DROP_DAY_FADE_MS);
+    }));
   }
 
   private dayAt(x: number, y: number): string | null {

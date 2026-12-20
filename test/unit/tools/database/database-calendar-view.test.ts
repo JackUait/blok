@@ -1251,6 +1251,9 @@ describe('DatabaseCalendarView', () => {
         const fade = document.querySelector<HTMLElement>('[data-blok-database-calendar-drop-fade]');
 
         expect(fade).not.toBeNull();
+        // Full tint until the redrawn grid has painted (two frames), then the 200ms fade.
+        expect(fade?.style.opacity).not.toBe('0');
+        vi.advanceTimersByTime(40);
         expect(fade?.style.opacity).toBe('0');
         vi.advanceTimersByTime(200);
         expect(document.querySelector('[data-blok-database-calendar-drop-fade]')).toBeNull();

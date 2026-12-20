@@ -323,7 +323,10 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
       this.openingPromise = null;
     }
 
-    this.Blok.Toolbar.hideBlockActions();
+    // Notion keeps the + and ⋮⋮ beside the block under the pointer over a range across blocks.
+    if (this.Blok.CrossBlockSelection.textSelection === null) {
+      this.Blok.Toolbar.hideBlockActions();
+    }
   }
 
   /**

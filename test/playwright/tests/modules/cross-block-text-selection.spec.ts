@@ -408,6 +408,41 @@ test.describe('cross-block text selection', () => {
     await page.mouse.up();
   });
 
+  // Notion's f2: after the release the + and ⋮⋮ stay beside the block under the pointer, next to the menu.
+  test('after a plain text drag across blocks the + and drag handle stay beside the block under the pointer, as Notion', async ({ page, browserName }) => {
+    test.skip(browserName === 'firefox', 'Firefox drags the selected text natively');
+    await createBlokWithBlocks(page, createParagraphs([
+      'First block text',
+      'Second block text',
+      'Third block text',
+    ]));
+
+    const handle = page.locator(`${BLOK_INTERFACE_SELECTOR} [data-blok-testid="settings-toggler"]`);
+    const inlineToolbar = page.locator(
+      `${BLOK_INTERFACE_SELECTOR} [data-blok-testid="inline-toolbar"] [data-blok-testid="popover-container"]`
+    );
+    const press = await pointAtCharacter(editableByIndex(page, 0), 3);
+    const end = await pointAtCharacter(editableByIndex(page, 2), 8);
+
+    await page.mouse.move(press.x, press.y);
+    await page.mouse.down();
+    await page.mouse.move(end.x, end.y, { steps: 12 });
+    await page.mouse.up();
+    await expect(inlineToolbar).toBeVisible();
+
+    const third = await page.locator(BLOCK_WRAPPER_SELECTOR).nth(2).boundingBox();
+    const actions = page.locator(`${BLOK_INTERFACE_SELECTOR} [data-blok-testid="toolbar-actions"]`);
+
+    // toBeVisible ignores opacity: a hidden gutter keeps its box.
+    await expect(actions).toHaveAttribute('data-blok-opened', 'true');
+    await expect.poll(() => actions.evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
+    await expect.poll(async () => {
+      const box = await handle.boundingBox();
+
+      return box !== null && third !== null && box.y >= third.y && box.y < third.y + third.height;
+    }).toBe(true);
+  });
+
   test('mid-drag the toolbar sits at the drag\'s end, then goes back under the selection, as Notion', async ({ page, browserName }) => {
     test.skip(browserName === 'firefox', 'Firefox drags the selected text natively');
     await createBlokWithBlocks(page, createParagraphs([

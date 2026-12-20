@@ -57,6 +57,9 @@ interface BoundHandlers {
 const TOUCH_LONG_PRESS_MS = 500;
 const TOUCH_GHOST_OPACITY = 0.25;
 
+/** Must match the `blok-drop-fade-out` animation in main.css. */
+const DROP_LINE_FADE_OUT_MS = 200;
+
 /** Notion's side bar beside a table: its outer edge this far out of the grid. */
 const TABLE_BAR_GAP = 8;
 
@@ -91,6 +94,8 @@ export class DragController extends Module {
   /** The current target drops after its container, not into its first-child slot. Kept past mouseup for the async duplicate. */
   private dropAfter = false;
   private readonly parentTint = new DropParentTint();
+  /** Drop lines fading out after a drag ended, with their removal timers. */
+  private readonly leavingLines = new Map<Block, ReturnType<typeof setTimeout>>();
   /** The dragged blocks hold a locked one: no target is offered. */
   private carriesLock = false;
   /** Px per nesting level of a non-list block, read once per drag. */
@@ -773,6 +778,7 @@ export class DragController extends Module {
 
     this.dropsIntoTarget = dropTarget.into === true;
 
+    this.stopLineFade(dropTarget.block);
     dropTarget.block.holder.setAttribute('data-drop-indicator', dropsInto ? 'into' : dropTarget.edge);
     dropTarget.block.holder.style.setProperty('--drop-indicator-depth', String(dropTarget.depth));
 
@@ -1398,6 +1404,37 @@ export class DragController extends Module {
    *
    * @param block - The block to clear
    */
+  /**
+   * Notion's drop line fades out over 200ms when the drag ends. The line keeps
+   * its marks (it stays on the target's edge as the blocks move), then goes.
+   */
+  private fadeOutLine(block: Block): void {
+    if (!block.holder.hasAttribute('data-drop-indicator')) {
+      return;
+    }
+    this.stopLineFade(block);
+    block.holder.setAttribute('data-drop-indicator-leaving', '');
+    this.leavingLines.set(block, setTimeout(() => {
+      this.leavingLines.delete(block);
+      block.holder.removeAttribute('data-drop-indicator-leaving');
+      block.holder.removeAttribute('data-drop-indicator');
+      block.holder.style.removeProperty('--drop-indicator-depth');
+      this.clearContentIndicatorOffsets(block);
+    }, DROP_LINE_FADE_OUT_MS));
+  }
+
+  /** A block that shows a line again keeps it: its fade-out stops. */
+  private stopLineFade(block: Block): void {
+    const timer = this.leavingLines.get(block);
+
+    if (timer === undefined) {
+      return;
+    }
+    clearTimeout(timer);
+    this.leavingLines.delete(block);
+    block.holder.removeAttribute('data-drop-indicator-leaving');
+  }
+
   private clearContentIndicatorOffsets(block: Block): void {
     block.holder.style.removeProperty('--drop-indicator-side-left');
     block.holder.style.removeProperty('--drop-indicator-side-right');
@@ -2622,9 +2659,7 @@ export class DragController extends Module {
 
     const state = this.stateMachine.getState();
     if ((state.type === 'dragging' || state.type === 'dropped') && state.targetBlock) {
-      state.targetBlock.holder.removeAttribute('data-drop-indicator');
-      state.targetBlock.holder.style.removeProperty('--drop-indicator-depth');
-      this.clearContentIndicatorOffsets(state.targetBlock);
+      this.fadeOutLine(state.targetBlock);
     }
 
     this.clearDropZone();

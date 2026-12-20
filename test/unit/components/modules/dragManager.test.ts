@@ -1300,7 +1300,8 @@ describe('DragManager', () => {
       document.dispatchEvent(createMouseEvent('mouseup'));
     });
 
-    it('removes drop indicator on cleanup', () => {
+    it('fades the drop line out after the drop, then removes it (Notion\'s 200ms exit)', () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
       const { dragManager, blocks, wrapper } = createDragManager();
 
       document.body.appendChild(wrapper);
@@ -1349,7 +1350,14 @@ describe('DragManager', () => {
        
       document.dispatchEvent(createMouseEvent('mouseup'));
 
+      expect(blocks[2].holder).toHaveAttribute('data-drop-indicator', 'bottom');
+      expect(blocks[2].holder).toHaveAttribute('data-drop-indicator-leaving');
+
+      vi.advanceTimersByTime(200);
+
       expect(blocks[2].holder).not.toHaveAttribute('data-drop-indicator');
+      expect(blocks[2].holder).not.toHaveAttribute('data-drop-indicator-leaving');
+      vi.useRealTimers();
     });
   });
 

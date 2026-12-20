@@ -147,4 +147,21 @@ test.describe('a page row looks like Notion\'s', () => {
     expect((await lookOf(page, 'sub')).glyphLines).toBe(2);
     expect((await lookOf(page, 'link')).glyphLines).toBe(2);
   });
+
+  test('a row\'s bottom stays its own where the next page row closes up over it', async ({ page }) => {
+    await mount(page, [
+      { id: 'sub', type: 'page', data: { pageId: 'full' } },
+      { id: 'link', type: 'page-link', data: { pageId: 'full' } },
+    ]);
+    const row = page.locator('[data-blok-id="sub"] [data-blok-testid="page-link"]');
+    const box = await row.boundingBox();
+
+    if (box === null) {
+      throw new Error('no page row');
+    }
+    // The next holder starts 10px higher (two page rows sit 5px apart), over this row's last 4px.
+    await page.mouse.move(box.x + 70, box.y + box.height - 2);
+
+    expect(await row.evaluate((el) => el.matches(':hover'))).toBe(true);
+  });
 });

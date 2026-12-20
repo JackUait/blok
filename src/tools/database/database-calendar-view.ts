@@ -30,6 +30,7 @@ import { PopoverRegistry } from '../../components/utils/popover/popover-registry
 import { openNoDatePanel } from './database-no-date';
 import type { NoDateControl } from './database-no-date';
 import type { DatabasePanel } from './database-panel';
+import { prefersReducedMotion } from '../../components/utils/reduced-motion';
 
 export interface CalendarHandlers {
   openRow: (rowId: string) => void;
@@ -80,6 +81,9 @@ export interface DatabaseCalendarViewOptions {
 }
 
 const DRAG_THRESHOLD = 6;
+
+/** Matches the `transition: opacity` on `[data-blok-database-calendar-drop-fade]` in database.css. */
+const DROP_DAY_FADE_MS = 200;
 
 /** `place`: a row dragged out of the "No date" list. */
 type DragMode = 'move' | 'start' | 'end' | 'place';
@@ -960,6 +964,47 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
     document.addEventListener('keydown', this.onDragKeyDown);
   }
 
+  /** Notion tints no day while the pointer is over the "No date" popover that covers the grid. */
+  private overOtherSurface(x: number, y: number): boolean {
+    if (typeof document.elementFromPoint !== 'function') {
+      return false;
+    }
+    const hit = document.elementFromPoint(x, y);
+
+    return hit !== null && this.root?.contains(hit) !== true;
+  }
+
+  /**
+   * Notion's drop day fades its tint out after a "No date" row lands. The drop redraws the grid,
+   * so a copy on the page does the fade, as the table's drop line does.
+   */
+  private fadeDropDay(day: string): void {
+    const cell = this.dayCell(day);
+
+    if (cell === null || prefersReducedMotion()) {
+      return;
+    }
+    const box = cell.getBoundingClientRect();
+    const fade = document.createElement('div');
+
+    fade.setAttribute('data-blok-database-calendar-drop-fade', '');
+    fade.setAttribute('aria-hidden', 'true');
+    Object.assign(fade.style, {
+      position: 'fixed',
+      left: `${box.left}px`,
+      top: `${box.top}px`,
+      width: `${box.width}px`,
+      height: `${box.height}px`,
+      pointerEvents: 'none',
+      backgroundColor: getComputedStyle(cell).getPropertyValue('--blok-blue-fill-selection-overlay').trim(),
+    });
+    document.body.appendChild(fade);
+    // Resolve the start first, or the fade has no start.
+    void getComputedStyle(fade).getPropertyValue('opacity');
+    fade.style.opacity = '0';
+    window.setTimeout(() => fade.remove(), DROP_DAY_FADE_MS);
+  }
+
   private dayAt(x: number, y: number): string | null {
     for (const cell of this.root?.querySelectorAll<HTMLElement>('[data-blok-database-calendar-day]') ?? []) {
       const box = cell.getBoundingClientRect();
@@ -998,7 +1043,9 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
       }
     }
 
-    const over = this.dayAt(event.clientX, event.clientY);
+    const over = drag.mode === 'place' && this.overOtherSurface(event.clientX, event.clientY)
+      ? null
+      : this.dayAt(event.clientX, event.clientY);
 
     if (drag.mode === 'start' || drag.mode === 'end') {
       if (over !== null && over !== drag.overDay) {
@@ -1123,6 +1170,9 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
     this.guardNextClick(true);
 
     if (drag.mode === 'place') {
+      if (drag.overDay !== null) {
+        this.fadeDropDay(drag.overDay);
+      }
       // Notion keeps the popover open while its row drags; the drop dates the row, so it goes.
       this.noDatePanel?.close();
       this.noDatePanel = null;

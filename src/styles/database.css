@@ -15758,9 +15758,14 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   outline: 2px solid var(--blok-blue-line-focus);
 }
 
-/* Notion: a drop day takes the selection plate's blue, and its tint is gone at the drop. */
+/* Notion: a drop day takes the selection plate's blue. A moved event's tint is gone at the drop;
+   a "No date" row's day fades out (database-calendar-view.ts fadeDropDay). */
 [data-blok-database-calendar-day][data-drop] {
   background-color: var(--blok-blue-fill-selection-overlay);
+}
+
+[data-blok-database-calendar-drop-fade] {
+  transition: opacity 200ms ease;
 }
 
 /* notion-motion.md Round 32 §3 Calendar: a number is its text, 10px in ("2" ends at 726.4). */

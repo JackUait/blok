@@ -25842,6 +25842,10 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   background-color: var(--blok-blue-fill-selection-overlay);
 }
 
+[data-blok-database-calendar-drop-fade] {
+  transition: opacity 200ms ease;
+}
+
 [data-blok-database-calendar-day-number] {
   position: absolute;
   inset-block-start: 4px;

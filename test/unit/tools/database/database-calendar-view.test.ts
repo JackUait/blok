@@ -1219,5 +1219,44 @@ describe('DatabaseCalendarView', () => {
       expect(handlers.setDate).toHaveBeenCalledWith('r3', '2026-10-14', '2026-10-14');
       expect(handlers.openRow).not.toHaveBeenCalled();
     });
+
+    // dnd lab db-calendar-no-date-row-place f1: over the popover Notion tints no day, though one lies under it.
+    it('tints no day while the pointer is over the popover', () => {
+      const { root, view } = mount();
+
+      layOut(root);
+      openPanel(view);
+      Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: () => panel() });
+      try {
+        pointer('pointerdown', items()[0], 900, 10);
+        pointer('pointermove', document, 350, 210);
+        expect(root.querySelector('[data-drop]')).toBeNull();
+        pointer('pointerup', document, 350, 210);
+      } finally {
+        Reflect.deleteProperty(document, 'elementFromPoint');
+      }
+    });
+
+    // dnd lab db-calendar-no-date-row-place f2: Notion's drop day keeps its tint a moment after the drop, fading out.
+    it('fades the drop day tint out after the drop', () => {
+      vi.useFakeTimers();
+      try {
+        const { root, view } = mount();
+
+        layOut(root);
+        openPanel(view);
+        pointer('pointerdown', items()[0], 900, 10);
+        pointer('pointermove', document, 350, 210);
+        pointer('pointerup', document, 350, 210);
+        const fade = document.querySelector<HTMLElement>('[data-blok-database-calendar-drop-fade]');
+
+        expect(fade).not.toBeNull();
+        expect(fade?.style.opacity).toBe('0');
+        vi.advanceTimersByTime(200);
+        expect(document.querySelector('[data-blok-database-calendar-drop-fade]')).toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 });

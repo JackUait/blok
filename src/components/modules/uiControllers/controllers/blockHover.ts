@@ -42,6 +42,9 @@ export class BlockHoverController extends Controller {
    */
   private hoverDisabledUntil: number = 0;
 
+  /** The controls are where a column resize put them. */
+  private hoverFromResize = false;
+
   private throttledHandleBlockHovered: ReturnType<typeof throttle> | null = null;
 
   /**
@@ -163,7 +166,20 @@ export class BlockHoverController extends Controller {
         return;
       }
 
-      const resolution = resolveHoveredBlockWrapper(BlockHoverController.hoverTarget(event), {
+      const resizeTarget = BlockHoverController.resizeHoverTarget(event);
+
+      // Off the column, mid-resize, nothing owns the controls (Notion).
+      if (resizeTarget === null) {
+        this.releaseHover();
+
+        return;
+      }
+
+      if (resizeTarget !== undefined) {
+        this.hoverFromResize = true;
+      }
+
+      const resolution = resolveHoveredBlockWrapper(resizeTarget ?? event.target as Element | null, {
         x: event.clientX,
         y: event.clientY,
       });
@@ -269,6 +285,16 @@ export class BlockHoverController extends Controller {
       passive: true,
     });
 
+    // The controls a column resize drove go with its release, as on main.
+    this.readOnlyMutableListeners.on(document, 'pointerup', () => {
+      if (this.hoverFromResize) {
+        this.hoverFromResize = false;
+        this.releaseHover();
+      }
+    }, {
+      passive: true,
+    });
+
     /**
      * A column resize cancels its pointerdown, so no mousemove comes until the
      * release. Its pointermoves drive the hover instead.
@@ -306,18 +332,20 @@ export class BlockHoverController extends Controller {
   /**
    * A dragged column resizer holds the pointer, so every move names it, and its
    * 46px hit area moves along with the pointer. As in Notion, the block on the
-   * pointer's line in the column before the resizer still takes the + and ⋮⋮.
-   * Only that column: the next column's controls sit in the gutter, over the
-   * resizer, and would take its next press (a double-click reset).
+   * pointer's line in the column before the resizer takes the + and ⋮⋮, while
+   * the pointer is over that column or the resizer. Only that column: the next
+   * column's controls sit in the gutter, over the resizer, and would take its
+   * next press (a double-click reset).
    * @param event - the mouse event
+   * @returns undefined when no resizer drags, null when no block takes the controls
    */
-  private static hoverTarget(event: MouseEvent): Element | null {
+  private static resizeHoverTarget(event: MouseEvent): Element | null | undefined {
     const target = event.target instanceof Element ? event.target : null;
     // Only while it drags: at rest the toolbar would cover the resizer and take its press.
     const resizer = target?.closest(`[${DATA_ATTR.columnResizer}][data-dragging]`) ?? null;
 
     if (resizer === null) {
-      return target;
+      return undefined;
     }
 
     const box = resizer.getBoundingClientRect();
@@ -325,12 +353,13 @@ export class BlockHoverController extends Controller {
     const column = towardStart ? resizer.previousElementSibling : null;
 
     if (column === null) {
-      return target;
+      return null;
     }
 
     const columnBox = column.getBoundingClientRect();
+    const beside = event.clientX >= Math.min(columnBox.left, box.left) && event.clientX <= Math.max(columnBox.right, box.right);
 
-    return document.elementFromPoint(columnBox.left + columnBox.width / 2, event.clientY) ?? column;
+    return beside ? document.elementFromPoint(columnBox.left + columnBox.width / 2, event.clientY) : null;
   }
 
   /**

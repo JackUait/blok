@@ -486,6 +486,43 @@ describe('TableAddControls', () => {
       expect(addColBtn.style.opacity).toBe('1');
     });
 
+    it('during a corner drag shows a bar only while the pointer is on it, as Notion', () => {
+      vi.useFakeTimers();
+      ({ wrapper, grid } = createGridAndWrapper(2, 2));
+
+      const controls = new TableAddControls({
+        wrapper,
+        grid,
+        i18n: mockI18n,
+        onAddRow: vi.fn(),
+        onAddColumn: vi.fn(),
+        getTableSize: vi.fn(() => ({ rows: 2, cols: 2 })),
+        ...defaultDragCallbacks(),
+      });
+
+      const addRowBtn = wrapper.querySelector(`[${ADD_ROW_ATTR}]`) as HTMLElement;
+      const addColBtn = wrapper.querySelector(`[${ADD_COL_ATTR}]`) as HTMLElement;
+
+      // Grid 0..200 x 0..100; the column bar 209..241 down the grid, the row bar 109..141 under it.
+      vi.spyOn(addColBtn, 'getBoundingClientRect').mockReturnValue(new DOMRect(209, 0, 32, 100));
+      vi.spyOn(addRowBtn, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 109, 200, 32));
+      controls.setCornerDragging(true);
+
+      // 15px under the table but far to its right: near the bottom edge, on neither bar.
+      moveNear(wrapper, grid, 400, 115);
+      vi.advanceTimersByTime(500);
+      expect(addRowBtn.style.opacity).toBe('0');
+      expect(addColBtn.style.opacity).toBe('0');
+
+      // Just past the grid's end, in the gap before the column bar.
+      moveNear(wrapper, grid, 203, 60);
+      expect(addColBtn.style.opacity).toBe('1');
+      expect(addRowBtn.style.opacity).toBe('0');
+
+      controls.setCornerDragging(false);
+      vi.useRealTimers();
+    });
+
     it('shows neither bar while the pointer is on the corner handle', () => {
       vi.useFakeTimers();
       ({ wrapper, grid } = createGridAndWrapper(2, 2));

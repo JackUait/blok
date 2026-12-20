@@ -190,4 +190,22 @@ test.describe('Table corner drag resize', () => {
 
     await page.mouse.up();
   });
+
+  test('a corner drag held far right of the table shows no add-row bar', async ({ page }) => {
+    const addRow = page.locator('[data-blok-table-add-row]');
+    const box = await page.locator(CORNER_HANDLE_SELECTOR).boundingBox();
+    const lastRow = await page.locator('[data-blok-table-row]').last().boundingBox();
+
+    if (box === null || lastRow === null) {
+      throw new Error('corner or last row has no bounding box');
+    }
+
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    // As the autoscroll capture: far to the right, 15px under the table.
+    await page.mouse.move((page.viewportSize()?.width ?? 1200) - 5, lastRow.y + lastRow.height + 15, { steps: 12 });
+
+    await expect(addRow).toHaveCSS('opacity', '0');
+    await page.mouse.up();
+  });
 });

@@ -8,6 +8,7 @@ import { getElementDirection } from '../../components/utils/direction';
 import type { TextDirection } from '../../components/utils/direction';
 
 import { inlineAxis, scrollToInlineEnd } from './table-direction';
+import type { InlineAxis } from './table-direction';
 import { isTableBleeding } from './table-bleed';
 import { columnSteps, rowSteps } from './table-add-steps';
 import { revealBottom } from './table-scroll-port';
@@ -113,6 +114,7 @@ export class TableAddControls {
   private rowHideTimeout: ReturnType<typeof setTimeout> | null = null;
   private colHideTimeout: ReturnType<typeof setTimeout> | null = null;
   private rowVisible = false;
+  private cornerDragging = false;
   private colVisible = false;
   private interactive = true;
   private dragState: DragState | null = null;
@@ -638,6 +640,12 @@ export class TableAddControls {
       ? Math.min(axis.end(gridRect), axis.end(scrollContainer.getBoundingClientRect()))
       : axis.end(gridRect);
 
+    if (this.cornerDragging) {
+      this.showOnlyBarUnder(e, gridRect, visibleEnd, axis);
+
+      return;
+    }
+
     const distFromBottom = Math.abs(e.clientY - gridRect.bottom);
     const distFromEnd = Math.abs(axis.x(e.clientX) - visibleEnd);
     const nearBottom = distFromBottom <= PROXIMITY_PX;
@@ -655,6 +663,36 @@ export class TableAddControls {
     }
 
     if (showCol) {
+      this.showCol();
+    } else {
+      this.scheduleHideCol();
+    }
+  }
+
+  /**
+   * Notion freezes the cell hover while the corner drags: a bar shows only
+   * while the pointer is on it, the gap from the grid's edge included.
+   * @param on - true while the corner drag runs
+   */
+  public setCornerDragging(on: boolean): void {
+    this.cornerDragging = on;
+  }
+
+  private showOnlyBarUnder(e: Pick<MouseEvent, 'clientX' | 'clientY'>, gridRect: DOMRect, visibleEnd: number, axis: InlineAxis): void {
+    const col = this.addColBtn.getBoundingClientRect();
+    const row = this.addRowBtn.getBoundingClientRect();
+    const x = axis.x(e.clientX);
+    const colFar = Math.max(axis.x(col.left), axis.x(col.right));
+    const onCol = e.clientY >= col.top && e.clientY <= col.bottom && x >= visibleEnd && x <= colFar;
+    const onRow = e.clientX >= row.left && e.clientX <= row.right && e.clientY >= gridRect.bottom && e.clientY <= row.bottom;
+
+    if (onRow) {
+      this.showRow();
+    } else {
+      this.scheduleHideRow();
+    }
+
+    if (onCol) {
       this.showCol();
     } else {
       this.scheduleHideCol();

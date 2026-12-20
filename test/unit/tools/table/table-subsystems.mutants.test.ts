@@ -55,6 +55,7 @@ vi.mock('../../../../src/tools/table/table-add-controls', () => ({
     public destroy = vi.fn();
     public syncRowButtonWidth = vi.fn();
     public setDisplay = vi.fn();
+    public setCornerDragging = vi.fn();
     public setInteractive = vi.fn();
     public attachScrollContainer = vi.fn();
 
@@ -240,6 +241,7 @@ interface MockAddControls {
   destroy: Mock;
   syncRowButtonWidth: Mock;
   setDisplay: Mock;
+  setCornerDragging: Mock;
   setInteractive: Mock;
   attachScrollContainer: Mock;
 }
@@ -2346,6 +2348,7 @@ describe('corner-drag wiring', () => {
     expect(rowColMock().setGripsDisplay).toHaveBeenCalledWith(false);
     // The add bars stay for the hover to drive, as Notion's do mid-drag.
     expect(addControlsMock().setDisplay).not.toHaveBeenCalled();
+    expect(addControlsMock().setCornerDragging).toHaveBeenCalledWith(true);
   });
 
   it('restores every affordance and closes the undo group on drag end', () => {

@@ -354,6 +354,50 @@ test.describe('Columns tool', () => {
     await page.mouse.up();
   });
 
+  test('mid-resize the + and drag handle show only while the pointer is beside the block, and go on release', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 800 });
+    await createBlok(page, {
+      blocks: [
+        { id: 'cl1', type: 'column_list', data: {}, content: ['c1', 'c2'] },
+        { id: 'c1', type: 'column', data: {}, parent: 'cl1', content: ['p1'] },
+        { id: 'p1', type: 'paragraph', data: { text: 'Left column' }, parent: 'c1' },
+        { id: 'c2', type: 'column', data: {}, parent: 'cl1', content: ['p2'] },
+        { id: 'p2', type: 'paragraph', data: { text: 'Right column' }, parent: 'c2' },
+      ],
+    });
+
+    const box = await page.getByTestId('column-resizer').first().boundingBox();
+    const left = await page.getByText('Left column').boundingBox();
+
+    if (!box || !left) {
+      throw new Error('resizer or left text not found');
+    }
+
+    const y = left.y + left.height / 2;
+    const x = box.x + box.width / 2;
+    const handle = page.locator(SETTINGS_BUTTON);
+
+    await page.mouse.move(x, y - 60);
+    await page.mouse.move(x, y, { steps: 5 });
+    await page.mouse.down();
+    await page.mouse.move(x - 100, y, { steps: 8 });
+    await expect(handle).toBeVisible();
+
+    // Out in the page margin, past the floor: Notion shows no controls there.
+    await page.mouse.move(2, y, { steps: 10 });
+    await expect(handle).toBeHidden();
+
+    await page.mouse.move(x - 100, y, { steps: 10 });
+    await expect(handle).toBeVisible();
+
+    // Released on the resizer: the controls the drag drove go.
+    const moved = await page.getByTestId('column-resizer').first().boundingBox();
+
+    await page.mouse.move((moved?.x ?? 0) + (moved?.width ?? 0) / 2, y, { steps: 2 });
+    await page.mouse.up();
+    await expect(handle).toBeHidden();
+  });
+
   test('a double-click on the separator just after a resize still evens the columns', async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 800 });
     await createBlok(page, {

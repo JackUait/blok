@@ -286,7 +286,8 @@ export class DropTargetDetector {
     const last = measured.reduce((best, entry) => (entry.rect.bottom > best.rect.bottom ? entry : best));
     const first = measured.reduce((best, entry) => (entry.rect.top < best.rect.top ? entry : best));
 
-    if (clientY > last.rect.bottom) {
+    // On the bottom edge itself the point is outside the holder too.
+    if (clientY >= last.rect.bottom) {
       return last.block;
     }
 

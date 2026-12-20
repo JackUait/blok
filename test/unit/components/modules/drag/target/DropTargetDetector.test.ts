@@ -1358,6 +1358,21 @@ describe('DropTargetDetector', () => {
       }
     });
 
+    it('takes the last block on its own bottom edge, not only below it', () => {
+      // Notion shows the root line from 2px above a last row's bottom, down: no gap on the edge.
+      const box = createToggleTestBlock({ id: 'box' });
+      const outsider = createToggleTestBlock({ id: 'outsider' });
+      const det = new DropTargetDetector({ contentRect: { left: 300, right: 700 } }, createToggleBlockManager([box, outsider]));
+
+      det.setSourceBlocks([outsider]);
+      vi.spyOn(box.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(300, 0, 400, 40));
+      document.body.appendChild(box.holder);
+
+      expect(det.determineDropTarget(document.body, 500, 40, outsider)?.block).toBe(box);
+
+      box.holder.remove();
+    });
+
     it('keeps no target far to the side below the last block', () => {
       const box = createToggleTestBlock({ id: 'box' });
       const outsider = createToggleTestBlock({ id: 'outsider' });

@@ -580,6 +580,46 @@ describe("DragManager - Component Integration", () => {
     });
   });
 
+  describe("a press on a block's body (a drag surface), as Notion", () => {
+    const pressAndMove = (pressOn: (surface: HTMLElement) => HTMLElement): boolean => {
+      const { dragManager, blocks, wrapper } = createDragManager();
+
+      document.body.appendChild(wrapper);
+      blocks.forEach((block) => wrapper.appendChild(block.holder));
+
+      const surface = document.createElement("div");
+      const text = document.createElement("div");
+      const button = document.createElement("button");
+
+      surface.setAttribute(DATA_ATTR.dragSurface, "");
+      text.setAttribute("contenteditable", "true");
+      surface.append(text, button);
+      blocks[0].holder.querySelector("[data-blok-element-content]")?.appendChild(surface);
+      dragManager.setupDragHandle(surface, blocks[0]);
+
+      pressOn(surface).dispatchEvent(createMouseEvent("mousedown", { clientX: 50, clientY: 20 }));
+      document.dispatchEvent(createMouseEvent("mousemove", { clientX: 50, clientY: 80 }));
+
+      const dragging = dragManager.isDragging;
+
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+
+      return dragging;
+    };
+
+    it("drags the block from a press on the body itself", () => {
+      expect(pressAndMove((surface) => surface)).toBe(true);
+    });
+
+    it("leaves a press on text inside the body to the text", () => {
+      expect(pressAndMove((surface) => surface.querySelector("[contenteditable]") as HTMLElement)).toBe(false);
+    });
+
+    it("leaves a press on a control inside the body to the control", () => {
+      expect(pressAndMove((surface) => surface.querySelector("button") as HTMLElement)).toBe(false);
+    });
+  });
+
   describe("Alt over the dragged block itself", () => {
     const rect = (top: number): DOMRect => ({
       top, bottom: top + 50, left: 0, right: 100, width: 100, height: 50, x: 0, y: top, toJSON: () => ({}),

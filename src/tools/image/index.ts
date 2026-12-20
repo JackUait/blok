@@ -1533,6 +1533,8 @@ export class ImageTool implements BlockTool {
     const originEl = figure.querySelector<HTMLElement>('.blok-image-crop') ?? imgEl ?? undefined;
     if (imgEl) {
       imgEl.style.cursor = 'zoom-in';
+      // A press that moves drags the block (Notion); a click still opens the preview.
+      imgEl.setAttribute(DATA_ATTR.dragSurface, '');
       imgEl.addEventListener('click', (event) => {
         // A Shift press is a block range pick (crossBlockSelection), not a zoom.
         if (event.shiftKey) {

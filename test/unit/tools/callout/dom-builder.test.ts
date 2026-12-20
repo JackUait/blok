@@ -18,6 +18,13 @@ describe('buildCalloutDOM', () => {
     expect(result).not.toHaveProperty('dragZone');
   });
 
+  it('drags the callout from a press on its card padding, as Notion', async () => {
+    const { buildCalloutDOM } = await import('../../../../src/tools/callout/dom-builder');
+    const { wrapper } = buildCalloutDOM({ emoji: '💡', readOnly: false, addEmojiLabel: 'Add emoji' });
+
+    expect(wrapper).toHaveAttribute('data-blok-drag-surface');
+  });
+
   it('wrapper is a flex row with emoji and childContainer as direct children', async () => {
     const { buildCalloutDOM } = await import('../../../../src/tools/callout/dom-builder');
     const { wrapper, emojiButton, childContainer } = buildCalloutDOM({ emoji: '💡', readOnly: false, addEmojiLabel: 'Add emoji' });

@@ -69,6 +69,12 @@ describe('ImageTool — RENDERED state', () => {
     expect(img.getAttribute('src')).toBe('https://x/y.png');
   });
 
+  it('drags the image block from a press on the picture, as Notion', () => {
+    const root = new ImageTool(createOptions({ url: 'https://x/y.png' })).render();
+
+    expect(root.querySelector('img')).toHaveAttribute('data-blok-drag-surface');
+  });
+
   it('uses the localized caption placeholder when config does not override it', () => {
     const tool = new ImageTool({
       ...createOptions({ url: 'https://x/y.png' }),

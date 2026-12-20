@@ -49,6 +49,8 @@ export class DividerTool implements BlockTool {
 
     wrapper.className = twMerge(DIVIDER_WRAPPER_CLASSES);
     wrapper.setAttribute(DATA_ATTR.tool, 'divider');
+    // Notion drags the divider from a press anywhere on its row.
+    wrapper.setAttribute(DATA_ATTR.dragSurface, '');
 
     const hr = document.createElement('hr');
 

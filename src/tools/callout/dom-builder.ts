@@ -45,6 +45,8 @@ export function buildCalloutDOM(options: BuildCalloutDOMOptions): CalloutDOMRefs
   wrapper.className = WRAPPER_STYLES;
   wrapper.setAttribute(DATA_ATTR.tool, 'callout');
   wrapper.setAttribute(DATA_ATTR.frameSpans, '');
+  // Notion drags the callout from a press on its padding; its text and icon keep their presses.
+  wrapper.setAttribute(DATA_ATTR.dragSurface, '');
 
   // Emoji button — the emoji itself lives in an inner "face" span so the swap
   // animation can move it independently of the button (and of the knock-out ghost)

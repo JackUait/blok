@@ -46,6 +46,13 @@ describe('DividerTool', () => {
       expect(el.querySelector('hr')).toBeInstanceOf(HTMLHRElement);
     });
 
+    it('drags the divider from a press anywhere on its row, as Notion', async () => {
+      const { DividerTool } = await import('../../../../src/tools/divider');
+      const el = new DividerTool(createOptions()).render();
+
+      expect(el).toHaveAttribute('data-blok-drag-surface');
+    });
+
     it('has no contentEditable elements', async () => {
       const { DividerTool } = await import('../../../../src/tools/divider');
       const tool = new DividerTool(createOptions());

@@ -55,6 +55,21 @@ interface BoundHandlers {
 }
 
 /** `node` and its ancestors, up to but not including `stop`. */
+/** What inside a drag surface keeps its own press: text, controls, and child blocks. */
+const SURFACE_PRESS_OWNERS = `[contenteditable]:not([contenteditable="false"]), input, textarea, select, button, a, [role="button"], [${DATA_ATTR.element}]`;
+
+/**
+ * Whether a press on a drag surface drags its block. Text, a control or a child
+ * block inside the surface keeps the press, as in Notion.
+ * @param surface - the drag surface
+ * @param target - the pressed node
+ */
+const surfaceOwnsPress = (surface: HTMLElement, target: EventTarget | null): boolean => {
+  const owner = target instanceof Element ? target.closest(SURFACE_PRESS_OWNERS) : null;
+
+  return owner === null || !surface.contains(owner) || owner === surface;
+};
+
 /** Notion's touch drag starts after a press held this long (its raw drag module). */
 const TOUCH_LONG_PRESS_MS = 500;
 const TOUCH_GHOST_OPACITY = 0.25;
@@ -368,8 +383,12 @@ export class DragController extends Module {
         return;
       }
 
-      // A drag surface (a page title link) must not start a text selection.
+      // A drag surface (a page title link, a picture, a card) must not start a text selection.
       if (dragHandle.hasAttribute(DATA_ATTR.dragSurface)) {
+        if (!surfaceOwnsPress(dragHandle, e.target)) {
+          return;
+        }
+
         e.preventDefault();
       }
 

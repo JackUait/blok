@@ -61,12 +61,18 @@ describe('block drop line follows Notion', () => {
     expect(token('--blok-dnd-drop-indicator-overhang')).toBe('6px');
   });
 
+  // --drop-line-shift moves a line from the holder's edge to the block box's (list rows overlap their holders).
   it('a bottom line hangs fully below the block edge', () => {
-    expect(declOf(main, '[data-drop-indicator="bottom"]::before', 'transform')).toBe('translateY(100%)');
+    expect(declOf(main, '[data-drop-indicator="bottom"]::before', 'transform')).toBe('translateY(calc(100% + var(--drop-line-shift, 0px)))');
   });
 
   it('a top line sits fully above the block edge', () => {
-    expect(declOf(main, '[data-drop-indicator="top"]::before', 'transform')).toBe('translateY(-100%)');
+    expect(declOf(main, '[data-drop-indicator="top"]::before', 'transform')).toBe('translateY(calc(-100% + var(--drop-line-shift, 0px)))');
+  });
+
+  it('the line fades out over 200ms when the drag ends', () => {
+    expect(declOf(main, '[data-drop-indicator][data-drop-indicator-leaving]::before', 'animation')).toBe('blok-drop-fade-out 200ms ease');
+    expect(declOf(main, '[data-drop-indicator][data-drop-indicator-leaving]::before', 'opacity')).toBe('0');
   });
 
   it('line, fill and bar fade in over 200ms ease', () => {
@@ -92,9 +98,10 @@ describe('block drop line follows Notion', () => {
   });
 
   it('the parent halo has the selection plate\'s box: Notion draws both 2px inside the block box', () => {
-    expect(declOf(main, '[data-blok-drop-parent]::after', 'top')).toBe('calc(var(--_blok-plate-top) + var(--_blok-plate-pull-top))');
+    // --drop-parent-top/-bottom: a nested toggle's own box, where its plate takes no inset.
+    expect(declOf(main, '[data-blok-drop-parent]::after', 'top')).toBe('var(--drop-parent-top, calc(var(--_blok-plate-top) + var(--_blok-plate-pull-top)))');
     expect(declOf(main, '[data-blok-drop-parent]::after', 'bottom')).toBe(
-      'calc(var(--_blok-plate-bottom) + max(0px, var(--_blok-plate-pull-bottom) - var(--_blok-plate-nest)) + var(--_blok-plate-seam) * min(0px, var(--_blok-plate-pull-bottom) - var(--_blok-plate-nest)) - var(--drop-parent-extend, 0px))'
+      'var(--drop-parent-bottom, calc(var(--_blok-plate-bottom) + max(0px, var(--_blok-plate-pull-bottom) - var(--_blok-plate-nest)) + var(--_blok-plate-seam) * min(0px, var(--_blok-plate-pull-bottom) - var(--_blok-plate-nest)) - var(--drop-parent-extend, 0px)))'
     );
     expect(declOf(main, '[data-blok-drop-parent]::after', '--_blok-plate-pull-top')).toBe('inherit');
   });
@@ -114,8 +121,8 @@ describe('block drop line follows Notion', () => {
     expect(declOf(main, '[data-drop-indicator-lead]::after', 'background')).toBe('var(--drop-hint-layers, none)');
     expect(declOf(main, '[data-drop-indicator-lead]::after', 'left')).toBe('calc(-1 * var(--drop-hint-reach, 0px))');
     expect(declOf(main, '[data-drop-indicator-lead]::after', 'right')).toBe('calc(-1 * var(--drop-hint-end-reach, 0px))');
-    expect(declOf(main, '[data-drop-indicator-lead][data-drop-indicator="bottom"]::after', 'transform')).toBe('translateY(100%)');
-    expect(declOf(main, '[data-drop-indicator-lead][data-drop-indicator="top"]::after', 'transform')).toBe('translateY(-100%)');
+    expect(declOf(main, '[data-drop-indicator-lead][data-drop-indicator="bottom"]::after', 'transform')).toBe('translateY(calc(100% + var(--drop-line-shift, 0px)))');
+    expect(declOf(main, '[data-drop-indicator-lead][data-drop-indicator="top"]::after', 'transform')).toBe('translateY(calc(-100% + var(--drop-line-shift, 0px)))');
   });
 
   it('the cursor reads grabbing everywhere in the editor while a block is dragged', () => {

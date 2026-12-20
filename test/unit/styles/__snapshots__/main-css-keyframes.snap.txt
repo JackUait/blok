@@ -241,6 +241,10 @@
   from { opacity: 0 }
 }
 
+@keyframes blok-drop-fade-out {
+  from { opacity: 1 }
+}
+
 @keyframes blok-drop-parent-in {
   from { opacity: 0 }
 }

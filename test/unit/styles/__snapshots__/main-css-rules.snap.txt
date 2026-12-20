@@ -10065,11 +10065,11 @@
 }
 
 [data-drop-indicator="bottom"]::before {
-  transform: translateY(100%);
+  transform: translateY(calc(100% + var(--drop-line-shift, 0px)));
 }
 
 [data-drop-indicator="top"]::before {
-  transform: translateY(-100%);
+  transform: translateY(calc(-100% + var(--drop-line-shift, 0px)));
 }
 
 [data-blok-interface][data-blok-dragging="true"], [data-blok-interface][data-blok-dragging="true"] * {
@@ -10086,11 +10086,11 @@
 }
 
 [data-drop-indicator-lead][data-drop-indicator="bottom"]::after {
-  transform: translateY(100%);
+  transform: translateY(calc(100% + var(--drop-line-shift, 0px)));
 }
 
 [data-drop-indicator-lead][data-drop-indicator="top"]::after {
-  transform: translateY(-100%);
+  transform: translateY(calc(-100% + var(--drop-line-shift, 0px)));
 }
 
 [data-drop-indicator-lead="content"]::after {
@@ -10126,8 +10126,8 @@
   --_blok-plate-nest: inherit;
   --_blok-plate-seam: inherit;
   z-index: 9;
-  top: calc(var(--_blok-plate-top) + var(--_blok-plate-pull-top));
-  bottom: calc(var(--_blok-plate-bottom) + max(0px, var(--_blok-plate-pull-bottom) - var(--_blok-plate-nest)) + var(--_blok-plate-seam) * min(0px, var(--_blok-plate-pull-bottom) - var(--_blok-plate-nest)) - var(--drop-parent-extend, 0px));
+  top: var(--drop-parent-top, calc(var(--_blok-plate-top) + var(--_blok-plate-pull-top)));
+  bottom: var(--drop-parent-bottom, calc(var(--_blok-plate-bottom) + max(0px, var(--_blok-plate-pull-bottom) - var(--_blok-plate-nest)) + var(--_blok-plate-seam) * min(0px, var(--_blok-plate-pull-bottom) - var(--_blok-plate-nest)) - var(--drop-parent-extend, 0px)));
   left: calc(var(--drop-parent-left, 0px) - var(--blok-dnd-drop-parent-bleed));
   right: calc(var(--drop-parent-right, 0px) - var(--blok-dnd-drop-parent-bleed));
   border-radius: var(--blok-radius-selection);
@@ -10140,7 +10140,12 @@
   animation: blok-drop-parent-out 200ms ease;
 }
 
-[@media (prefers-reduced-motion: reduce)] [data-blok-drop-parent]::after, [data-drop-indicator]::before, [data-drop-indicator-lead]::after {
+[data-drop-indicator][data-drop-indicator-leaving]::before {
+  opacity: 0;
+  animation: blok-drop-fade-out 200ms ease;
+}
+
+[@media (prefers-reduced-motion: reduce)] [data-blok-drop-parent]::after, [data-drop-indicator]::before, [data-drop-indicator][data-drop-indicator-leaving]::before, [data-drop-indicator-lead]::after {
   animation: none;
 }
 

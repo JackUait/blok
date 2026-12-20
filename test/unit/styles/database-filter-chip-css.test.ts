@@ -399,3 +399,14 @@ describe('filter token ×', () => {
     expect(resolveColor('var(--blok-fill-hover-overlay)', 'light')).toBe('rgba(33, 27, 23, 0.051)');
   });
 });
+
+// r5-notion.md §3 (w3-pills.json): a filter with no value is plain text, filled only on hover.
+describe('an empty filter pill', () => {
+  it('has no fill at rest', () => {
+    expect(declared('[data-blok-database-filter-pill]', 'background-color').at(-1)).toBe('transparent');
+  });
+
+  it('takes the row hover fill on hover and while its popover is open', () => {
+    expect(declared('[data-blok-database-filter-pill]:not([data-active]):is(:hover, [data-popover-open])', 'background-color')).toEqual(['var(--blok-fill-hover-overlay)']);
+  });
+});

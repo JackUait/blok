@@ -1064,10 +1064,15 @@ describe("DragManager - Component Integration", () => {
       // Notion's ghost is fainter on a phone.
       expect(document.querySelector<HTMLElement>('[data-blok-testid="drag-preview"]')?.style.opacity).toBe("0.25");
 
+      vi.mocked(modules.BlockSelection.clearSelection).mockClear();
       touch("touchend", 50, 140, press);
 
       expect(dragManager.isDragging).toBe(false);
       expect(modules.BlockManager.move).toHaveBeenCalled();
+      // Notion's phone drop leaves nothing selected.
+      expect(modules.BlockSelection.clearSelection).toHaveBeenCalled();
+      expect(Math.max(...vi.mocked(modules.BlockSelection.clearSelection).mock.invocationCallOrder))
+        .toBeGreaterThan(Math.max(0, ...vi.mocked(modules.BlockSelection.selectBlock).mock.invocationCallOrder));
 
       // Let the drop's one-shot click guard expire, and drop the document listeners.
       vi.advanceTimersByTime(1);

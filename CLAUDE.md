@@ -251,7 +251,7 @@ Every highlight on a block is one of these kinds, measured from Notion (USER, 20
    - The side bar is 4px wide, its outer edge 8px out of the block box, as tall as the holder (or the column row). Beside a table it hugs the grid: as tall as the grid, 8px out of it. Between two columns it sits 8px out of the next column's box.
    - The drop halo has the selection plate's box.
    - A drop into a block (an empty toggle of any kind, open or closed, or an empty tab) fills the block box with the plate's colour (`--blok-blue-fill-selection-overlay`), square, and draws nothing else: no line, no side bar, no tint. The top of a toggle's title still drops above it.
-   - A side drop tints its container (`--blok-blue-fill-hover-overlay`), as Blok always did. After a drop the moved blocks are selected.
+   - A side drop tints its container (`--blok-blue-fill-hover-overlay`), as Blok always did. After a drop the moved blocks are selected; a touch drop leaves nothing selected, as Notion's phone does.
    - A table row or column drag is Notion's own: its source empties but keeps its borders and fill, the ghost is a 0.9 page-color card with a 2px blue frame and the blue grip, and the 3px square line sits inside the hovered row on the edge facing the drag, drawn over the ghost.
    - The line, its hint lines, the fill and the bar fade in over 200ms. Each shallower depth the drop could also take shows one more line, stacked.
    - A drop inside a container gives it a halo (`--blok-blue-fill-hover-overlay`) 2px inside its block box.

@@ -1196,7 +1196,8 @@ test.describe('drag and drop', () => {
 
       const targetBlock = page.getByTestId('block-wrapper').filter({ hasText: 'Bravo two' });
 
-      await performDragDrop(page, settingsButton, targetBlock, 'bottom');
+      // The last row on the page: its child slot is raised (Notion), so aim inside it, not at its last pixel.
+      await performDragDrop(page, settingsButton, targetBlock, 'bottom', undefined, 0.75);
 
       // Source list renumbers: the item left behind moves from 3. to 2.
       await expect(markerFor('Alpha one')).toHaveText('1.');
@@ -1244,7 +1245,8 @@ test.describe('drag and drop', () => {
 
       const targetBlock = page.getByTestId('block-wrapper').filter({ hasText: 'Second' });
 
-      await performDragDrop(page, settingsButton, targetBlock, 'bottom');
+      // The last row on the page: its child slot is raised (Notion), so aim inside it, not at its last pixel.
+      await performDragDrop(page, settingsButton, targetBlock, 'bottom', undefined, 0.75);
 
       const savedData = await page.evaluate(() => window.blokInstance?.save());
 

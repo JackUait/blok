@@ -937,9 +937,9 @@ export class DragController extends Module {
     return { top, bottom: block.holder.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom + HALO_INSET };
   }
 
-  /** Over a raised child slot, Notion's halo ends where the line starts. */
+  /** Over a raised child slot, Notion's halo is the holder 2px in: the line sits in its last 4px. */
   private raisedSlotHalo(tinted: Block, target: Block, rise: number): { bottom: number } | undefined {
-    return rise > 0 && tinted === target ? { bottom: rise } : undefined;
+    return rise > 0 && tinted === target ? { bottom: HALO_INSET } : undefined;
   }
 
   /** Non-layout ancestors of a block: how many steps its box is nested in. */

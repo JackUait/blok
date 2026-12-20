@@ -549,7 +549,7 @@ export class DropTargetDetector {
     const middle = (box.top + box.bottom) / 2;
     const aboveSplit = !halfway
       ? clientY < split
-      : clientY < middle - NESTED_LINE_LEAD || (clientY <= middle && !this.inNestedLineBand(targetBlock, blockHolder, sourceBlock, clientX));
+      : clientY <= (this.inNestedLineBand(targetBlock, blockHolder, sourceBlock, clientX) ? this.nestedLineSplit(targetBlock, blockHolder, box, middle) : middle);
     const isTopHalf = (aboveSplit || isFramedTop) && !this.isFramedTitle(targetBlock);
 
     // Below the whole block (past its holder) of a container that would take a
@@ -655,7 +655,8 @@ export class DropTargetDetector {
 
     const byX = Math.min(own, this.calculateTargetDepth(block, 'bottom', sourceBlock, clientX));
 
-    if (clientY >= holderRect.bottom - DRAG_CONFIG.childSlotRise / 2) {
+    // Halfway between the two lines they tie, and the upper one wins.
+    if (clientY > holderRect.bottom - DRAG_CONFIG.childSlotRise / 2) {
       return byX;
     }
 
@@ -692,6 +693,20 @@ export class DropTargetDetector {
     return isRtl
       ? clientX >= line.left && clientX <= line.right + DRAG_CONFIG.lineBandReach
       : clientX >= line.left - DRAG_CONFIG.lineBandReach && clientX <= line.right;
+  }
+
+  /**
+   * Where the line nested under a list row or quote takes over from the line
+   * above: halfway between the two. A raised child line sits 6px over the
+   * holder's bottom; any other child line sits 1px over the root line, as
+   * Notion's. The into-quote line takes over where Notion's walk flips it.
+   */
+  private nestedLineSplit(block: Block, holder: HTMLElement, box: { top: number; bottom: number }, middle: number): number {
+    if (block.name === 'list' && raisesChildSlot(holder)) {
+      return (box.top + holder.getBoundingClientRect().bottom - DRAG_CONFIG.childSlotRise) / 2;
+    }
+
+    return middle - NESTED_LINE_LEAD;
   }
 
   /** A childless quote's into-quote line: its children slot, out to the block box. */

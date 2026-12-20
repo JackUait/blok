@@ -483,7 +483,9 @@ test.describe('drop line look', () => {
     // Notion: child line at 414, root line at 420, 6px apart, so it stacks no hint line.
     expect(line.top).toBeCloseTo(holder.y + holder.height - 6, 1);
     await expect(page.locator('[data-drop-indicator-lead]')).toHaveCount(0);
-    expect(halo.bottom).toBeCloseTo(line.top, 1);
+    // Notion's halo is the holder 2px in: the child line sits in its last 4px.
+    expect(halo.top).toBeCloseTo(holder.y + 2, 1);
+    expect(halo.bottom).toBeCloseTo(line.bottom, 1);
 
     // Left of the child line's band the drop is a root one, on the holder's bottom.
     await page.mouse.move(content.x - 10, holder.y + holder.height * 0.85, { steps: 10 });
@@ -492,6 +494,79 @@ test.describe('drop line look', () => {
     const root = await pseudoBox(page, '[data-blok-id="la"]', '::before');
 
     expect(root.top).toBeCloseTo(holder.y + holder.height, 1);
+
+    await page.mouse.up();
+  });
+
+  test('under the last list row on the page the child slot is raised too, as Notion\'s', async ({ page }) => {
+    await createBlok(page, {
+      blocks: [
+        { id: 'src', type: 'paragraph', data: { text: 'Dragged' } },
+        { id: 'sp', type: 'paragraph', data: { text: 'Spacer paragraph' } },
+        { id: 'ln', type: 'list', data: { text: 'Bullet N', style: 'unordered' } },
+      ],
+    });
+    const row = page.locator('[data-blok-id="ln"]');
+    const holder = await row.boundingBox();
+    const content = await contentBox(page, 'ln');
+
+    if (!holder) {
+      throw new Error('missing holder box');
+    }
+
+    await startDrag(page);
+    await page.mouse.move(content.x + 40, holder.y + holder.height - 6, { steps: 15 });
+    await expect(row).toHaveAttribute('data-blok-drop-parent', '');
+
+    const line = await pseudoBox(page, '[data-blok-id="ln"]', '::before');
+
+    expect(line.top).toBeCloseTo(holder.y + holder.height - 6, 1);
+    await expect(page.locator('[data-drop-indicator-lead]')).toHaveCount(0);
+
+    // Nearer the root line: the root line, even well inside the child band.
+    await page.mouse.move(content.x + 40, holder.y + holder.height - 1, { steps: 4 });
+    await expect(row).not.toHaveAttribute('data-blok-drop-parent', '');
+
+    const root = await pseudoBox(page, '[data-blok-id="ln"]', '::before');
+
+    expect(root.top).toBeCloseTo(holder.y + holder.height, 1);
+
+    await page.mouse.up();
+  });
+
+  test('a raised child slot takes the pointer from 18px under the row\'s top to 3px above its bottom, as Notion\'s', async ({ page }) => {
+    await createBlok(page, {
+      blocks: [
+        { id: 'src', type: 'paragraph', data: { text: 'Dragged' } },
+        { id: 'sp', type: 'paragraph', data: { text: 'Spacer paragraph' } },
+        { id: 'la', type: 'list', data: { text: 'Bullet alpha', style: 'unordered' } },
+        { id: 'lb', type: 'paragraph', data: { text: 'Paragraph beta' } },
+      ],
+    });
+    const row = page.locator('[data-blok-id="la"]');
+    const first = await row.boundingBox();
+
+    if (!first) {
+      throw new Error('missing holder box');
+    }
+
+    // Notion's holder tops sit 0.2px past a whole pixel; a mouse event's y is a whole pixel.
+    const top = await shiftToFraction(page, first.y, 0.2);
+    const bottom = top + first.height;
+    const content = await contentBox(page, 'la');
+    const x = content.x + 40;
+
+    await startDrag(page);
+    // Notion (text top = holder top + 6): the line above to +11, the child slot from +12 to +31, the root line from +32.
+    await page.mouse.move(x, Math.floor(top) + 17, { steps: 15 });
+    await expect(row).not.toHaveAttribute('data-blok-drop-parent', '');
+    await page.mouse.move(x, Math.floor(top) + 18, { steps: 2 });
+    await expect(row).toHaveAttribute('data-blok-drop-parent', '');
+    await page.mouse.move(x, Math.floor(bottom) - 3, { steps: 2 });
+    await expect(row).toHaveAttribute('data-blok-drop-parent', '');
+    await page.mouse.move(x, Math.floor(bottom) - 2, { steps: 2 });
+    await expect(row).not.toHaveAttribute('data-blok-drop-parent', '');
+    await expect(row).toHaveAttribute('data-drop-indicator', 'bottom');
 
     await page.mouse.up();
   });

@@ -340,6 +340,8 @@ export const DATA_ATTR: {
   readonly popoverItemSortable: 'data-blok-popover-item-sortable';
   /** A sortable row's ⋮⋮, before its icon */
   readonly popoverItemHandle: 'data-blok-popover-item-handle';
+  /** A fixed row's room for a handle, so its icon lines up with the sortable rows' */
+  readonly popoverItemHandleSpace: 'data-blok-popover-item-handle-space';
   /** Item's child menu is currently open — keeps the trigger looking selected */
   readonly popoverItemChildrenOpen: 'data-blok-popover-item-children-open';
   /** Confirmation state */

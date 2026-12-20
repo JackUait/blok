@@ -64,6 +64,15 @@ describe('template menu', () => {
     expect(reorder.mock.calls).toEqual([['t1', null], ['t2', 't1']]);
   });
 
+  // dnd lab db-template-reorder: with movable templates, "Empty" keeps the handle's room so its icon lines up.
+  it('indents "Empty" past the handles while the templates are sortable', () => {
+    const empty = (h: TemplateMenuHost): unknown => (templateMenuItems(h).find((item) => 'name' in item && item.name === 'template-empty') as { handleSpace?: boolean } | undefined)?.handleSpace;
+
+    expect(empty(host({ reorder: vi.fn() }))).toBe(true);
+    expect(empty(host())).toBeUndefined();
+    expect(empty(host({ reorder: vi.fn(), templates: () => [{ id: 't1', title: 'Bug' }] }))).toBeUndefined();
+  });
+
   // Notion shows the ⋮⋮ only on a movable template: a lone one has nothing to move past.
   it('leaves a lone template unsortable', () => {
     const items = templateMenuItems(host({ reorder: vi.fn(), templates: () => [{ id: 't1', title: 'Bug' }] }));

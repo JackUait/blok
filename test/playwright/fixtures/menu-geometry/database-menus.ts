@@ -343,8 +343,8 @@ export const DATABASE_MENUS: MenuSurface[] = [
     parts: DB_POPOVER,
   },
   {
-    // Two templates are sortable, so each leads with a ⋮⋮ (dnd lab db-template-reorder): its box is on 12, the
-    // label (after two boxes) is not checked.
+    // Two templates are sortable, so each leads with a ⋮⋮ and Empty with its room (dnd lab db-template-reorder):
+    // that box is on 12, the label (after two boxes) is not checked.
     id: 'database-templates-menu-sortable',
     source: ['src/tools/database/index.ts', 'src/tools/database/database-template-menu.ts'],
     open: async (page) => {
@@ -362,7 +362,7 @@ export const DATABASE_MENUS: MenuSurface[] = [
     },
     parts: {
       rows: DB_POPOVER.rows,
-      icon: `:scope > [data-blok-popover-item-handle], ${DB_POPOVER.icon ?? ''}:first-child`,
+      icon: `:scope > :is([data-blok-popover-item-handle], [data-blok-popover-item-handle-space]), ${DB_POPOVER.icon ?? ''}:first-child`,
       ...(DB_POPOVER.trailing === undefined ? {} : { trailing: DB_POPOVER.trailing }),
       ...(DB_POPOVER.lines === undefined ? {} : { lines: DB_POPOVER.lines }),
       ...(DB_POPOVER.field === undefined ? {} : { field: DB_POPOVER.field }),

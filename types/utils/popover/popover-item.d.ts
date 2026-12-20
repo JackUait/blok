@@ -338,6 +338,12 @@ export interface PopoverItemDefaultBaseParams {
   };
 
   /**
+   * Keeps a drag handle's room before the icon of a row that has no handle,
+   * so its icon lines up with the sortable rows' icons.
+   */
+  handleSpace?: boolean;
+
+  /**
    * English title for multilingual search.
    * Used to search against English terms even when UI is in another language.
    */

@@ -1,5 +1,5 @@
 import { DATA_ATTR } from '../../../../../constants/data-attributes';
-import { IconChevronRight16, IconDotsHorizontal16, IconMenu20 } from '../../../../../icons';
+import { IconChevronRight16, IconDotsHorizontal16, IconMenu16 } from '../../../../../icons';
 import { makeShortcutHtml, shortcutToAriaKeyshortcuts, shortcutToReadable } from '../../../../key-icon';
 import { log } from '../../../../logger';
 import { startListReorder } from '../../../../list-reorder';
@@ -258,7 +258,7 @@ export class PopoverItemDefault extends PopoverItem {
     handle.className = 'flex shrink-0 items-center justify-center size-5 me-2 text-icon-faint cursor-grab touch-none [&_svg]:size-4';
     handle.setAttribute(DATA_ATTR.popoverItemHandle, '');
     handle.setAttribute('aria-hidden', 'true');
-    handle.innerHTML = IconMenu20;
+    handle.innerHTML = IconMenu16;
     root.prepend(handle);
     root.setAttribute(DATA_ATTR.popoverItemSortable, sortable.group);
     root.addEventListener('pointerdown', (event) => {
@@ -315,6 +315,13 @@ export class PopoverItemDefault extends PopoverItem {
     }
     if (params.sortable !== undefined) {
       this.makeSortable(root, params.sortable);
+    } else if (params.handleSpace === true) {
+      const space = document.createElement('span');
+
+      space.className = 'flex shrink-0 size-5 me-2';
+      space.setAttribute(DATA_ATTR.popoverItemHandleSpace, '');
+      space.setAttribute('aria-hidden', 'true');
+      root.prepend(space);
     }
     if (params.isDisabled) {
       root.setAttribute(DATA_ATTR.disabled, 'true');

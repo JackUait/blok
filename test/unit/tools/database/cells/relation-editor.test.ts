@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { IconMenu16 } from '../../../../../src/components/icons';
 
 import { openCellEditor } from '../../../../../src/tools/database/cells';
 import type { PropertyDefinition } from '../../../../../src/tools/database/types';
@@ -195,6 +196,11 @@ describe('relation editor', () => {
         const handled = options().map((o) => o.firstElementChild?.hasAttribute('data-blok-database-relation-handle') ?? false);
 
         expect(handled).toEqual([true, true, false]);
+        // Size-true icons: the 16px grip, never the 20 scaled down.
+        const holder = document.createElement('span');
+
+        holder.innerHTML = IconMenu16;
+        expect(options()[0].querySelector('[data-blok-database-relation-handle]')?.innerHTML).toBe(holder.innerHTML);
       });
 
       it('starts no drag from a linked page\'s body', () => {

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PopoverDesktop } from '../../../../../src/components/utils/popover/popover-desktop';
+import { IconMenu16 } from '../../../../../src/components/icons';
 import type { PopoverItemParams } from '../../../../../types/utils/popover/popover-item';
 
 const itemEl = (name: string): HTMLElement => {
@@ -77,6 +78,30 @@ describe('Popover: sortable items', () => {
     expect(itemEl('a').firstElementChild?.hasAttribute('data-blok-popover-item-handle')).toBe(true);
     expect(itemEl('a').firstElementChild?.getAttribute('aria-hidden')).toBe('true');
     expect(itemEl('new').querySelector('[data-blok-popover-item-handle]')).toBeNull();
+  });
+
+  // dnd lab db-template-reorder: Notion indents the fixed "Empty" row so its icon lines up with the templates'.
+  it('keeps a handle\'s room on a row that asks for it, so its icon lines up', () => {
+    const popover = new PopoverDesktop({ items: [
+      { title: 'A', name: 'a', icon: '<svg></svg>', sortable: { group: 't', onMove: vi.fn() } },
+      { title: 'Empty', name: 'empty', icon: '<svg></svg>', handleSpace: true },
+    ] });
+
+    popovers.push(popover);
+    document.body.appendChild(popover.getElement());
+    popover.show();
+
+    expect(itemEl('empty').firstElementChild?.hasAttribute('data-blok-popover-item-handle-space')).toBe(true);
+    expect(itemEl('empty').querySelector('[data-blok-popover-item-handle]')).toBeNull();
+  });
+
+  // Size-true icons: Notion's handle ink is 16px, so the 16px drawing, never the 20 scaled down.
+  it('draws the handle with the 16px grip', () => {
+    open();
+    const holder = document.createElement('span');
+
+    holder.innerHTML = IconMenu16;
+    expect(itemEl('a').querySelector('[data-blok-popover-item-handle]')?.innerHTML).toBe(holder.innerHTML);
   });
 
   it('leaves rows without `sortable` out of the drag', () => {

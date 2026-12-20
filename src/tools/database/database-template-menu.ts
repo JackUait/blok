@@ -757,6 +757,8 @@ export const templateMenuItems = (host: TemplateMenuHost): PopoverItemParams[] =
       title: emptyTitle,
       ...(emptyMarked === undefined ? {} : { titleEl: emptyMarked }),
       icon: IconPage20,
+      // dnd lab db-template-reorder: Notion lines Empty's icon up with the movable templates'.
+      ...(host.reorder === undefined || templates.length < 2 ? {} : { handleSpace: true }),
       closeOnActivate: true,
       onActivate: () => host.newEmpty(),
       children: {

@@ -1,4 +1,4 @@
-import { IconDatabase20, IconCross16, IconPlus16, IconMinus16, IconMenu20 } from '../../../components/icons';
+import { IconDatabase20, IconCross16, IconPlus16, IconMinus16, IconMenu16 } from '../../../components/icons';
 import type { PropertyDefinition, PropertyValue, RelationValue } from '../types';
 import { startListReorder } from '../../../components/utils/list-reorder';
 import { relationIdsOf } from '../relation-values';
@@ -384,7 +384,7 @@ class RelationEditor implements CellEditorHandle {
 
         handle.setAttribute('data-blok-database-relation-handle', '');
         handle.setAttribute('aria-hidden', 'true');
-        handle.innerHTML = IconMenu20;
+        handle.innerHTML = IconMenu16;
         if (this.selected.length > 1) handle.addEventListener('pointerdown', (event) => this.startReorder(event, row));
         // A press on the handle never unlinks the page.
         handle.addEventListener('click', (event) => event.stopPropagation());

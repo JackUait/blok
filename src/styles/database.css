@@ -460,6 +460,7 @@
 
 [data-blok-database-column]:hover [data-blok-database-column-actions],
 [data-blok-database-column-header]:hover [data-blok-database-column-actions],
+[data-blok-database-column-header][data-drop-target] [data-blok-database-column-actions],
 [data-blok-database-column-header][data-popover-open] [data-blok-database-column-actions],
 [data-blok-database-column-actions]:has(:focus-visible) {
   opacity: 1;
@@ -11241,6 +11242,7 @@ button[data-blok-database-table-calc] > [data-blok-database-table-calc-box]:hove
 [data-blok-database-table-group-header][data-popover-open] > [data-blok-database-table-group-actions],
 [data-blok-database-table-group-actions]:has(:focus-visible),
 [data-blok-database-board-lane-header]:hover > [data-blok-database-board-lane-actions],
+[data-blok-database-board-lane-header][data-drop-target] > [data-blok-database-board-lane-actions],
 [data-blok-database-board-lane-header][data-popover-open] > [data-blok-database-board-lane-actions],
 [data-blok-database-board-lane-actions]:has(:focus-visible) {
   opacity: 1;

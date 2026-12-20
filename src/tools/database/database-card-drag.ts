@@ -53,6 +53,7 @@ export class DatabaseCardDrag {
   private carried: string[] = [];
   private sourceCard: HTMLElement | null = null;
   private ghostOffsetX = 0;
+  private dropTargets: HTMLElement[] = [];
   private ghostOffsetY = 0;
   /** Where the card sat when the drag began, as a drop would describe it. */
   private origin: Omit<CardDragResult, 'rowId'> | null = null;
@@ -118,6 +119,7 @@ export class DatabaseCardDrag {
     this.carried = [];
 
     this.dropLine.hide();
+    this.markDropTargets(null);
     this.wrapper.removeAttribute('data-blok-database-dragging');
 
     if (this.sourceCard) {
@@ -302,9 +304,29 @@ export class DatabaseCardDrag {
     });
   }
 
+  /** Notion shows the ⋯ and + of the lane and column head a card would land in. Written only when they change. */
+  private markDropTargets(column: HTMLElement | null): void {
+    const lane = column?.closest('[data-blok-database-board-lane]');
+    const optionId = column?.getAttribute('data-option-id');
+    const next = lane === null || lane === undefined || optionId === null || optionId === undefined
+      ? []
+      : [
+        lane.querySelector<HTMLElement>(':scope > [data-blok-database-board-lane-header]'),
+        this.wrapper.querySelector<HTMLElement>(`[data-blok-database-board-column-head][data-option-id="${CSS.escape(optionId)}"] > [data-blok-database-column-header]`),
+      ].filter((el): el is HTMLElement => el !== null);
+
+    if (next.length === this.dropTargets.length && next.every((el, i) => el === this.dropTargets[i])) {
+      return;
+    }
+    this.dropTargets.forEach((el) => el.removeAttribute('data-drop-target'));
+    next.forEach((el) => el.setAttribute('data-drop-target', ''));
+    this.dropTargets = next;
+  }
+
   private updateDropIndicator(e: PointerEvent): void {
     const targetColumn = this.findTargetColumn(e.clientX, e.clientY);
 
+    this.markDropTargets(targetColumn);
     if (!targetColumn) {
       this.dropLine.hide();
 

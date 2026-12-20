@@ -119,6 +119,12 @@ describe('board card drag (research/verify/db1.json)', () => {
     expect(ruleBody(database, '[data-blok-database-dragging] [data-blok-database-card]:hover [data-blok-database-card-actions]')).toContain('opacity: 0');
     expect(ruleBody(database, '[data-blok-database-dragging] [data-blok-database-card] [data-blok-database-card-property]:hover')).toContain('background-color: transparent');
   });
+
+  // db-board-card-between-lanes: the target lane and column head show their ⋯ and +.
+  it('shows the ⋯ and + of the target lane and column head', () => {
+    expect(ruleBody(database, '[data-blok-database-column-header][data-drop-target] [data-blok-database-column-actions]')).toContain('opacity: 1');
+    expect(ruleBody(database, '[data-blok-database-board-lane-header][data-drop-target] > [data-blok-database-board-lane-actions]')).toContain('opacity: 1');
+  });
 });
 
 describe('list row press and drag (research/verify/db1.json)', () => {

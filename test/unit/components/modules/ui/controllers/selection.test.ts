@@ -380,7 +380,7 @@ describe('SelectionController', () => {
       expect(blok.InlineToolbar.tryToShow).toHaveBeenCalledWith(true);
     });
 
-    it('keeps the toolbar of a pressed range through the drag and moves it with the new range, as Notion', () => {
+    it('keeps the toolbar of a pressed range where it opened through the drag, as Notion', () => {
       const { controller, blok, wrapper } = createSelectionController();
       const blockContent = document.createElement('div');
       const text = document.createTextNode('first second');
@@ -396,8 +396,7 @@ describe('SelectionController', () => {
       wrapper.appendChild(blockContent);
       selection.setBaseAndExtent(text, 0, text, 5);
       blok.InlineToolbar.opened = true;
-      Object.assign(blok.InlineToolbar, { followSelection: vi.fn() });
-      Object.assign(blok.CrossBlockSelection, { dragsFromPressedRange: true, dragPointer: { x: 300, y: 140 } });
+      Object.assign(blok.CrossBlockSelection, { dragsFromPressedRange: true });
       controller.enable();
 
       blockContent.dispatchEvent(new Event('pointerdown', { bubbles: true }));
@@ -406,9 +405,8 @@ describe('SelectionController', () => {
       vi.advanceTimersByTime(200);
 
       expect(blok.InlineToolbar.close).not.toHaveBeenCalled();
-      // The card follows the pointer, as in Notion.
-      expect(blok.InlineToolbar.followSelection).toHaveBeenCalledWith({ x: 300, y: 140 });
-      expect(blok.InlineToolbar.followSelection).toHaveBeenCalledTimes(1);
+      // Notion keeps the card where it opened until the release.
+      expect(blok.InlineToolbar.tryToShow).not.toHaveBeenCalled();
     });
 
     it('refreshes the original toolbar when a second pointer gesture retains the changed range before the next frame', () => {

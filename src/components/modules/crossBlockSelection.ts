@@ -58,16 +58,11 @@ export class CrossBlockSelection extends Module {
   private pressedOnRange = false;
 
   /**
-   * A live drag that began on selected text. Its inline toolbar stays open and
-   * follows the new range (the selection controller moves it).
+   * A live drag that began on selected text. Its inline toolbar stays open
+   * where it opened until release (the selection controller keeps it).
    */
   public get dragsFromPressedRange(): boolean {
     return this.pressedOnRange && this.textDragOrigin !== null;
-  }
-
-  /** The pointer of a live text drag, in viewport coordinates. */
-  public get dragPointer(): { x: number; y: number } | undefined {
-    return this.textDragPointer ?? undefined;
   }
 
   /**

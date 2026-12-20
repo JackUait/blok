@@ -422,6 +422,15 @@
   transition: background-color 20ms ease-in;
 }
 
+/* Notion's board scrolls only to its last column plus the page margin; "+ New group" sits in that margin
+   (dnd lab db-fullpage-board-card-within-column). The -12px takes back the board's inline 12px gap
+   (database-board-view.ts), and the offset puts the button back where the gap left it. */
+[data-blok-database-board] > [data-blok-database-add-column] {
+  position: relative;
+  inset-inline-start: 12px;
+  margin-inline: -12px -100%;
+}
+
 [data-blok-database-add-column-icon] {
   display: flex;
   margin-inline-end: var(--blok-space-2);

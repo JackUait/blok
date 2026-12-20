@@ -552,3 +552,14 @@ describe('board group header pill (Round 32)', () => {
     expect(body).toContain('margin-inline-end: var(--blok-space-0-75)');
   });
 });
+
+// dnd lab db-fullpage-board-card-within-column: Notion's board scrolls only as far as its last column plus the page
+// margin (sw 1076 in a 930 frame); "+ New group" sits in that margin and adds no width.
+describe('board "+ New group" button', () => {
+  it('adds no scroll width past the last column and its margin', () => {
+    const body = ruleBody(database, '[data-blok-database-board] > [data-blok-database-add-column]');
+
+    expect(body).toContain('margin-inline: -12px -100%');
+    expect(body).toContain('inset-inline-start: 12px');
+  });
+});

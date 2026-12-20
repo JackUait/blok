@@ -12457,6 +12457,12 @@ span[data-blok-slash-search] {
   transition: background-color 20ms ease-in;
 }
 
+[data-blok-database-board] > [data-blok-database-add-column] {
+  position: relative;
+  inset-inline-start: 12px;
+  margin-inline: -12px -100%;
+}
+
 [data-blok-database-add-column-icon] {
   display: flex;
   margin-inline-end: var(--blok-space-2);

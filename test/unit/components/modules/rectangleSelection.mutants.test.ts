@@ -1186,6 +1186,21 @@ describe('RectangleSelection — surviving mutants', () => {
 
       expect(h.toolbar.close).toHaveBeenCalledTimes(1);
     });
+
+    it('keeps the toolbar and its hover during a drag from a table cell, as Notion', () => {
+      const h = createHarness();
+      const cell = document.createElement('div');
+
+      cell.setAttribute('data-blok-table-cell-blocks', '');
+      document.body.appendChild(cell);
+      cell.appendChild(h.contentEditable);
+
+      h.mouseDownAt(640, 500, h.contentEditable);
+      h.moveTo(660, 520);
+
+      expect(h.toolbar.close).not.toHaveBeenCalled();
+      expect(h.rect.isMouseDownWithinBounds).toBe(false);
+    });
   });
 
   describe('mousemove with no button held', () => {

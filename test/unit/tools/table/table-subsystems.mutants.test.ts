@@ -2500,10 +2500,11 @@ describe('row/column controls wiring', () => {
 
     rowColOptions().onDragStateChange(true, 'row', 1);
 
+    // Notion keeps the table's + and ⋮⋮ in the gutter through the drag.
+    expect(harness.api.toolbar.close).not.toHaveBeenCalled();
     expect(resizeMock().enabled).toBe(false);
     expect(addControlsMock().setDisplay).toHaveBeenCalledWith(false);
     expect(cornerDragMock().setDisplay).toHaveBeenCalledWith(false);
-    expect(harness.api.toolbar.close).toHaveBeenCalledWith({ setExplicitlyClosed: false });
     expect(cellSelectionMock().clearActiveSelection).toHaveBeenCalled();
     expect(cellSelectionMock().selectRow).not.toHaveBeenCalled();
   });
@@ -4055,7 +4056,7 @@ describe('gestures that outlive their subsystems', () => {
 
     expect(() => cellSelectionOptions().onSelectionActiveChange(true, true)).not.toThrow();
     expect(() => rowColOptions().onDragStateChange(true, 'row', 0)).not.toThrow();
-    expect(harness.api.toolbar.close).toHaveBeenCalledTimes(1);
+    expect(harness.api.toolbar.close).not.toHaveBeenCalled();
   });
 });
 

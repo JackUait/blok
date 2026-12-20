@@ -869,8 +869,6 @@ export class TableSubsystems {
           return;
         }
 
-        this.host.api.toolbar.close({ setExplicitlyClosed: false });
-
         // The source row is hidden while carried and the ghost wears the blue
         // frame, so a selection box there would frame an empty gap.
         this.cellSelection?.clearActiveSelection();

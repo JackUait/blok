@@ -476,7 +476,8 @@ export class RectangleSelection extends Module {
     const contentRect = this.Blok.UI.contentRect;
     const withinEditorHorizontally = pointerX >= contentRect.left && pointerX <= contentRect.right;
 
-    if (withinEditorHorizontally) {
+    // A drag in a table cell (a cell range) keeps the + and ⋮⋮ following the pointer, as in Notion.
+    if (withinEditorHorizontally && (mouseEvent.target as Element).closest(CELL_BLOCKS_SELECTOR) === null) {
       this.mouseDownWithinBoundsFromContentEditable = true;
     }
   }

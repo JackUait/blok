@@ -245,4 +245,73 @@ test.describe('Toolbar Visibility in Table Cells', () => {
     await expect(plusButton).toBeVisible();
     await expect(settingsButton).toBeVisible();
   });
+
+  test.describe('during a table gesture the + and drag handle stay in the gutter, as Notion', () => {
+    const data = {
+      blocks: [
+        {
+          type: 'table',
+          data: {
+            withHeadings: false,
+            content: [['Cell A', 'Cell B'], ['Cell C', 'Cell D'], ['Cell E', 'Cell F']],
+          },
+        },
+      ],
+    };
+
+    test('a cell range drag', async ({ page }) => {
+      await createBlok(page, { tools: defaultTools, data });
+
+      const from = await page.locator(CELL_SELECTOR).filter({ hasText: 'Cell A' }).boundingBox();
+      const to = await page.locator(CELL_SELECTOR).filter({ hasText: 'Cell D' }).boundingBox();
+
+      if (from === null || to === null) {
+        throw new Error('cells not laid out');
+      }
+
+      await page.mouse.move(from.x + 30, from.y + from.height / 2);
+      await expect(page.locator(SETTINGS_BUTTON_SELECTOR)).toBeVisible();
+      await page.mouse.down();
+      await page.mouse.move(to.x + 30, to.y + to.height / 2, { steps: 8 });
+
+      await expect(page.locator(SETTINGS_BUTTON_SELECTOR)).toBeVisible();
+      await expect(page.locator(PLUS_BUTTON_SELECTOR)).toBeVisible();
+
+      await page.mouse.up();
+      await expect(page.locator(SETTINGS_BUTTON_SELECTOR)).toBeVisible();
+    });
+
+    test('a row grip drag', async ({ page }) => {
+      await createBlok(page, { tools: defaultTools, data });
+
+      const cell = await page.locator(CELL_SELECTOR).filter({ hasText: 'Cell C' }).boundingBox();
+
+      if (cell === null) {
+        throw new Error('cell not laid out');
+      }
+
+      await page.mouse.move(cell.x + 30, cell.y + cell.height / 2);
+
+      const grip = page.locator('[data-blok-table-grip-row="1"]');
+
+      await expect(grip).toHaveAttribute('data-blok-table-grip-visible', /.*/);
+
+      const box = await grip.boundingBox();
+
+      if (box === null) {
+        throw new Error('grip not laid out');
+      }
+
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 60, { steps: 10 });
+
+      await expect(page.locator('[data-blok-table-drag-ghost]')).toBeAttached();
+      await expect(page.locator(SETTINGS_BUTTON_SELECTOR)).toBeVisible();
+      await expect(page.locator(PLUS_BUTTON_SELECTOR)).toBeVisible();
+
+      await page.mouse.up();
+      await expect(page.locator(SETTINGS_BUTTON_SELECTOR)).toBeVisible();
+    });
+  });
 });

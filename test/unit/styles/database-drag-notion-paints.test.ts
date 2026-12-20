@@ -258,3 +258,13 @@ describe('table column resize handle (research/verify/db1.json)', () => {
     expect(ruleBody(database, '[data-blok-database-table-resize][data-active]')).toContain('background-color: rgb(from var(--blok-blue-fill-accent) r g b / 0.8)');
   });
 });
+
+describe('calendar event hover area (research/r2-verify/db.json)', () => {
+  // db-calendar-event-resize-edge: Notion's event takes the pointer 2px above its pill, so it keeps its hover fill after a resize.
+  it('reaches half the 6px lane gap past the pill', () => {
+    const body = ruleBody(database, '[data-blok-database-calendar-event]::before');
+
+    expect(body).toContain('inset-block: -3px');
+    expect(body).toContain('inset-inline: 0');
+  });
+});

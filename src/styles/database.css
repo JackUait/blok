@@ -15881,6 +15881,14 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   transition: background-color 0.02s ease-in, opacity 0.2s ease;
 }
 
+/* Notion's event takes the pointer 2px above its pill. Half the 6px lane gap keeps lanes from overlapping. */
+[data-blok-database-calendar-event]::before {
+  content: "";
+  position: absolute;
+  inset-block: -3px;
+  inset-inline: 0;
+}
+
 /* Notion's stored event hover: rgba(84, 72, 49, 0.08) in light, rgb(55, 55, 55) in dark. */
 [data-blok-database-calendar-event]:hover {
   background-color: var(--blok-calendar-item-hover-fill);

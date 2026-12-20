@@ -25948,6 +25948,13 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   transition: background-color 0.02s ease-in, opacity 0.2s ease;
 }
 
+[data-blok-database-calendar-event]::before {
+  content: "";
+  position: absolute;
+  inset-block: -3px;
+  inset-inline: 0;
+}
+
 [data-blok-database-calendar-event]:hover {
   background-color: var(--blok-calendar-item-hover-fill);
 }

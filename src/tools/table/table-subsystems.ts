@@ -742,12 +742,11 @@ export class TableSubsystems {
         this.resize = null;
         this.rowColControls?.hideAllGrips();
         this.rowColControls?.setGripsDisplay(false);
-        this.addControls?.setDisplay(false);
+        // The add bars stay: as in Notion, the one the pointer passes shows mid-drag.
       },
       onDragEnd: () => {
         this.initResize(gridEl);
         this.rowColControls?.refresh();
-        this.addControls?.setDisplay(true);
         this.addControls?.syncRowButtonWidth();
         this.cornerDrag?.syncPosition();
         this.closeDragTransaction();

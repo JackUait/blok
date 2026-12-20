@@ -146,4 +146,48 @@ test.describe('Table corner drag resize', () => {
   test('paints no mark at the corner', async ({ page }) => {
     await expect(page.getByTestId('table-corner-grip')).toHaveCount(0);
   });
+
+  test('shows neither add bar on the corner, and mid-drag the bar the pointer is beside', async ({ page }) => {
+    const addRow = page.locator('[data-blok-table-add-row]');
+    const addCol = page.locator('[data-blok-table-add-col]');
+    const box = await page.locator(CORNER_HANDLE_SELECTOR).boundingBox();
+
+    if (box === null) {
+      throw new Error('corner handle has no bounding box');
+    }
+
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+
+    await page.mouse.move(x - 40, y - 40);
+    await page.mouse.move(x - 3, y - 3, { steps: 4 });
+
+    await expect(addRow).toHaveCSS('opacity', '0');
+    await expect(addCol).toHaveCSS('opacity', '0');
+
+    // Two rows' worth down, then 5px past the grid's end, as Notion's capture.
+    await page.mouse.down();
+    await page.mouse.move(x, y + 80, { steps: 8 });
+
+    const grid = await page.locator('[data-blok-table-row]').last().boundingBox();
+
+    if (grid === null) {
+      throw new Error('no last row');
+    }
+
+    await page.mouse.move(x + 2, grid.y - 10, { steps: 4 });
+
+    await expect(addCol).toBeVisible();
+    await expect(addCol).toHaveCSS('opacity', '1');
+    await expect(addRow).toHaveCSS('opacity', '0');
+
+    // The bar runs the whole grown grid, as Notion's.
+    const firstRow = await page.locator('[data-blok-table-row]').first().boundingBox();
+    const lastRow = await page.locator('[data-blok-table-row]').last().boundingBox();
+    const bar = await addCol.boundingBox();
+
+    expect(Math.abs((bar?.height ?? 0) - ((lastRow?.y ?? 0) + (lastRow?.height ?? 0) - (firstRow?.y ?? 0)))).toBeLessThan(2);
+
+    await page.mouse.up();
+  });
 });

@@ -54,9 +54,10 @@ const mount = (): { wrapper: HTMLElement; scroller: HTMLElement; rail: HTMLEleme
   return { wrapper, scroller, rail, addRow, addCol, onAddColumn };
 };
 
-/** Near the grid's bottom-right corner: both bars show. */
+/** Shows both bars: first near the bottom edge, then near the end edge, before the row bar's hide delay runs out. */
 const hoverCorner = (wrapper: HTMLElement): void => {
-  wrapper.dispatchEvent(new MouseEvent('mousemove', { clientX: 690, clientY: 270, bubbles: true }));
+  wrapper.dispatchEvent(new MouseEvent('mousemove', { clientX: 300, clientY: 270, bubbles: true }));
+  wrapper.dispatchEvent(new MouseEvent('mousemove', { clientX: 690, clientY: 120, bubbles: true }));
 };
 
 describe('the add bars while a wide table scrolls', () => {

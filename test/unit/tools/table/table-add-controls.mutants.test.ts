@@ -259,9 +259,15 @@ describe('TableAddControls — surviving-mutant coverage', () => {
   const rowButton = (): HTMLElement => requireElement(wrapper, `[${ADD_ROW_ATTR}]`);
   const colButton = (): HTMLElement => requireElement(wrapper, `[${ADD_COL_ATTR}]`);
 
-  /** Places the cursor at the grid's bottom-right corner, which reveals both buttons. */
+  /** Reveals both buttons: first near the bottom edge, then near the right edge, before the row's hide delay runs out. */
   const revealBoth = (): void => {
-    simulateMousemove(wrapper, { clientX: GRID_BOX.right, clientY: GRID_BOX.bottom });
+    simulateMousemove(wrapper, { clientX: GRID_BOX.left + 200, clientY: GRID_BOX.bottom });
+    simulateMousemove(wrapper, { clientX: GRID_BOX.right, clientY: GRID_BOX.top + 10 });
+  };
+
+  /** Near the bottom edge only: reveals the row button and nothing is left pending. */
+  const revealRow = (): void => {
+    simulateMousemove(wrapper, { clientX: GRID_BOX.left + 200, clientY: GRID_BOX.bottom });
   };
 
   const moveAwayFromBothEdges = (): void => {
@@ -370,16 +376,16 @@ describe('TableAddControls — surviving-mutant coverage', () => {
       expect(colButton().style.opacity).toBe('1');
     });
 
-    it('reveals both affordances at the right edge of the proximity box', () => {
+    it('reveals the column affordance at the right edge of the proximity box', () => {
       build();
 
       simulateMousemove(document.body, {
         clientX: GRID_BOX.right + PROXIMITY_PX,
-        clientY: GRID_BOX.bottom,
+        clientY: GRID_BOX.top,
       });
 
       expect(colButton().style.opacity).toBe('1');
-      expect(rowButton().style.opacity).toBe('1');
+      expect(rowButton().style.opacity).toBe('0');
     });
 
     it('reveals the column affordance at the bottom edge of the proximity box', () => {
@@ -995,15 +1001,14 @@ describe('TableAddControls — surviving-mutant coverage', () => {
       vi.useFakeTimers();
       build();
 
-      revealBoth();
+      revealRow();
       moveAwayFromBothEdges();
       vi.advanceTimersByTime(HIDE_DELAY_MS - 50);
       moveAwayFromBothEdges();
-      revealBoth();
+      revealRow();
       vi.advanceTimersByTime(HIDE_DELAY_MS * 2);
 
       expect(rowButton().style.opacity).toBe('1');
-      expect(colButton().style.opacity).toBe('1');
     });
 
     it('keeps the row affordance visible for the whole of a row drag', () => {
@@ -1011,7 +1016,7 @@ describe('TableAddControls — surviving-mutant coverage', () => {
       build();
       const button = rowButton();
 
-      revealBoth();
+      revealRow();
       stubPointerCapture(button);
       button.dispatchEvent(pointerEvent('pointerdown', 0, 0));
       moveAwayFromBothEdges();
@@ -1112,7 +1117,7 @@ describe('TableAddControls — surviving-mutant coverage', () => {
       stubRect(wrapper, WRAPPER_BOX);
       build();
 
-      revealBoth();
+      revealRow();
       colButton().focus();
       colButton().blur();
       vi.advanceTimersByTime(HIDE_DELAY_MS + 50);

@@ -286,13 +286,12 @@ test.describe('a wide table on the page', () => {
     expect(rail.top - bar.bottom).toBeCloseTo(3, 0);
   });
 
-  test('scrolling the table hides both + bars', async ({ page }) => {
+  test('scrolling the table hides the + bars', async ({ page }) => {
     const grid = await box(page, GRID);
     const scroller = await box(page, SCROLL);
 
-    // The bottom-right corner of the visible grid: both bars show.
-    await page.mouse.move(scroller.right - 30, grid.bottom - 30);
-    await expect(page.locator(ADD_ROW)).toHaveCSS('opacity', '1');
+    // Near the visible grid's end, nearer it than the bottom: the column bar shows.
+    await page.mouse.move(scroller.right - 10, grid.bottom - 30);
     await expect(page.locator('[data-blok-table-add-col]')).toHaveCSS('opacity', '1');
 
     // The pointer stays in the corner, so the bars come back once the scroll stops: read them on the first scroll event.

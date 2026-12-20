@@ -4,7 +4,6 @@ import { createTooltipContent } from '../../components/modules/toolbar/tooltip';
 import { show as showTooltip, showReadout, hide as hideTooltip } from '../../components/utils/tooltip';
 import { getElementDirection } from '../../components/utils/direction';
 
-import { IconPlus20 } from '../../components/icons';
 
 import { columnSteps, rowSteps } from './table-add-steps';
 import { isTableBleeding } from './table-bleed';
@@ -34,8 +33,6 @@ const DRAG_THRESHOLD = 5;
 /** Notion's corner button: 16px, centred on the grid's corner. */
 const CORNER_SIZE = 16;
 const CORNER_OFFSET = CORNER_SIZE / 2;
-/** The add bars draw their plus at 12px too. */
-const CORNER_ICON_SIZE = '12';
 
 /**
  * Upper bound on how many rows/columns a single pointermove may add or remove.
@@ -80,7 +77,6 @@ export class TableCornerDrag {
   /** The grid grows from the add bars and the menus too, not only from this drag. */
   private gridResizeObserver: ResizeObserver | null = null;
   private readonly boundMouseEnter: () => void;
-  private readonly mark: HTMLElement;
   private readonly boundMouseLeave: () => void;
   private readonly boundPointerDown: (e: PointerEvent) => void;
   private readonly boundPointerMove: (e: PointerEvent) => void;
@@ -117,8 +113,6 @@ export class TableCornerDrag {
       bottom: `-${CORNER_OFFSET}px`,
       right: `-${CORNER_OFFSET}px`,
     });
-    this.mark = this.buildMark();
-    this.hitZone.appendChild(this.mark);
 
     this.boundMouseEnter = this.handleMouseEnter.bind(this);
     this.boundMouseLeave = this.handleMouseLeave.bind(this);
@@ -137,44 +131,6 @@ export class TableCornerDrag {
     if (typeof ResizeObserver !== 'undefined') {
       this.gridResizeObserver = new ResizeObserver(() => this.syncPosition());
       this.gridResizeObserver.observe(this.gridEl);
-    }
-  }
-
-  private buildMark(): HTMLElement {
-    const mark = document.createElement('div');
-
-    mark.setAttribute('data-blok-table-corner-mark', '');
-    Object.assign(mark.style, {
-      boxSizing: 'border-box',
-      width: '100%',
-      height: '100%',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: 'var(--blok-gray-fill-hover-overlay)',
-      border: '1px solid var(--blok-gray-line-overlay)',
-      borderRadius: 'var(--blok-radius-control-sm)',
-      color: 'var(--blok-icon-soft)',
-      pointerEvents: 'none',
-      opacity: '0',
-      transition: 'opacity 150ms ease 50ms',
-    });
-    mark.insertAdjacentHTML('beforeend', IconPlus20);
-
-    const svg = mark.querySelector('svg');
-
-    svg?.setAttribute('width', CORNER_ICON_SIZE);
-    svg?.setAttribute('height', CORNER_ICON_SIZE);
-
-    return mark;
-  }
-
-  private setMarkShown(shown: boolean): void {
-    // Notion hides it while the drag runs.
-    const next = shown && this.dragState?.didDrag !== true ? '1' : '0';
-
-    if (this.mark.style.opacity !== next) {
-      this.mark.style.opacity = next;
     }
   }
 
@@ -249,8 +205,7 @@ export class TableCornerDrag {
    * ever saying what the handle does.
    */
   private handleMouseEnter(): void {
-    // Like Notion, the button shows only near the corner.
-    this.setMarkShown(true);
+    // Notion paints no button here: the cursor and this hint are the whole affordance.
     showTooltip(
       this.hitZone,
       createTooltipContent([this.i18n.t('tools.table.dragToAddRemoveRowsColumns')]),
@@ -259,8 +214,6 @@ export class TableCornerDrag {
   }
 
   private handleMouseLeave(): void {
-    this.setMarkShown(false);
-
     if (this.dragState !== null) {
       return;
     }
@@ -333,7 +286,6 @@ export class TableCornerDrag {
       }
 
       this.dragState.didDrag = true;
-      this.setMarkShown(false);
       document.body.style.cursor = this.resizeCursor(getElementDirection(this.gridEl) === 'rtl');
       document.body.style.userSelect = 'none';
       this.onDragStart();

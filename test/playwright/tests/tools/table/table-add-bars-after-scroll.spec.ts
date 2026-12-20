@@ -231,23 +231,24 @@ test.describe('after a wide table scrolls across', () => {
     await mount(page, [paragraph('Text'), wideTable(), paragraph('After')]);
   });
 
-  test('brings both bars back at once when the pointer stays in the corner zone', async ({ page }) => {
+  test('brings the nearer bar back at once when the pointer stays in the corner zone', async ({ page }) => {
     const grid = await box(page, GRID);
     const scroller = await box(page, SCROLL);
 
-    await page.mouse.move(scroller.right - 30, grid.bottom - 30);
-    await expect(page.locator(ADD_ROW)).toHaveCSS('opacity', '1');
+    // Nearer the end than the bottom: Notion shows the column bar only.
+    await page.mouse.move(scroller.right - 10, grid.bottom - 30);
     await expect(page.locator(ADD_COL)).toHaveCSS('opacity', '1');
+    await expect(page.locator(ADD_ROW)).toHaveCSS('opacity', '0');
     await logBars(page);
 
     await page.mouse.wheel(200, 0);
     await scrollSettled(page);
 
-    await expect(page.locator(ADD_ROW)).toHaveCSS('opacity', '1');
     await expect(page.locator(ADD_COL)).toHaveCSS('opacity', '1');
+    await expect(page.locator(ADD_ROW)).toHaveCSS('opacity', '0');
     expect(await page.locator(SCROLL).first().evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
     // Hidden once while it scrolled, shown once after: no flicker per frame.
-    expect(await barLog(page)).toEqual(['row:0', 'col:0', 'row:1', 'col:1']);
+    expect(await barLog(page)).toEqual(['col:0', 'col:1']);
   });
 
   test('keeps both bars hidden when the pointer is outside both zones', async ({ page }) => {

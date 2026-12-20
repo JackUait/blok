@@ -120,9 +120,10 @@ describe('the add bars after a scroll, with the pointer still', () => {
   });
 
   describe('when the table scrolls across', () => {
-    it('brings both bars back once the scroll stops, when the pointer is in the corner zone', () => {
+    it('brings back the nearer bar once the scroll stops, when the pointer is in the corner zone', () => {
       const { wrapper, scroller, addRow, addCol } = mount();
 
+      // 8px from the bottom, 10px from the end: Notion shows the row bar only.
       pointAt(wrapper, 690, 270);
       scrollTable(scroller);
       expect(addRow.style.opacity).toBe('0');
@@ -131,9 +132,8 @@ describe('the add bars after a scroll, with the pointer still', () => {
       vi.advanceTimersByTime(SETTLE_MS);
 
       expect(addRow.style.opacity).toBe('1');
-      expect(addCol.style.opacity).toBe('1');
+      expect(addCol.style.opacity).toBe('0');
       expect(addRow.style.pointerEvents).toBe('');
-      expect(addCol.style.pointerEvents).toBe('');
     });
 
     it('brings back only the add-row bar when the pointer is in the row zone', () => {

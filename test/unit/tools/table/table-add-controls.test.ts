@@ -461,7 +461,7 @@ describe('TableAddControls', () => {
       expect(addColBtn.style.opacity).toBe('1');
     });
 
-    it('both buttons visible when cursor is near the bottom-right corner', () => {
+    it('near the bottom-right corner shows only the bar whose edge is nearer', () => {
       ({ wrapper, grid } = createGridAndWrapper(2, 2));
 
       new TableAddControls({
@@ -474,14 +474,50 @@ describe('TableAddControls', () => {
         ...defaultDragCallbacks(),
       });
 
-      // Near both edges
-      moveNear(wrapper, grid, 190, 90);
+      const addRowBtn = wrapper.querySelector(`[${ADD_ROW_ATTR}]`) as HTMLElement;
+      const addColBtn = wrapper.querySelector(`[${ADD_COL_ATTR}]`) as HTMLElement;
+
+      // Notion splits the corner cell on its diagonal: one bar at a time.
+      moveNear(wrapper, grid, 170, 95);
+      expect(addRowBtn.style.opacity).toBe('1');
+      expect(addColBtn.style.opacity).toBe('0');
+
+      moveNear(wrapper, grid, 195, 70);
+      expect(addColBtn.style.opacity).toBe('1');
+    });
+
+    it('shows neither bar while the pointer is on the corner handle', () => {
+      vi.useFakeTimers();
+      ({ wrapper, grid } = createGridAndWrapper(2, 2));
+
+      const corner = document.createElement('div');
+
+      corner.setAttribute('data-blok-table-corner-drag', '');
+      vi.spyOn(corner, 'getBoundingClientRect').mockReturnValue(new DOMRect(192, 92, 16, 16));
+      wrapper.appendChild(corner);
+
+      new TableAddControls({
+        wrapper,
+        grid,
+        i18n: mockI18n,
+        onAddRow: vi.fn(),
+        onAddColumn: vi.fn(),
+        getTableSize: vi.fn(() => ({ rows: 2, cols: 2 })),
+        ...defaultDragCallbacks(),
+      });
 
       const addRowBtn = wrapper.querySelector(`[${ADD_ROW_ATTR}]`) as HTMLElement;
       const addColBtn = wrapper.querySelector(`[${ADD_COL_ATTR}]`) as HTMLElement;
 
+      moveNear(wrapper, grid, 170, 95);
       expect(addRowBtn.style.opacity).toBe('1');
-      expect(addColBtn.style.opacity).toBe('1');
+
+      moveNear(wrapper, grid, 195, 95);
+      vi.advanceTimersByTime(500);
+
+      expect(addRowBtn.style.opacity).toBe('0');
+      expect(addColBtn.style.opacity).toBe('0');
+      vi.useRealTimers();
     });
 
     it('buttons hide on wrapper mouseleave', () => {

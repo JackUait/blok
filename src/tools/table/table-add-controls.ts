@@ -33,6 +33,8 @@ const DRAG_THRESHOLD = 5;
  * the corresponding add button to appear.
  */
 const PROXIMITY_PX = 40;
+/** TableCornerDrag's hit zone. */
+const CORNER_SELECTOR = ':scope > [data-blok-table-corner-drag]';
 
 const HIT_AREA_CLASSES = [
   'flex',
@@ -638,18 +640,37 @@ export class TableAddControls {
 
     const distFromBottom = Math.abs(e.clientY - gridRect.bottom);
     const distFromEnd = Math.abs(axis.x(e.clientX) - visibleEnd);
+    const nearBottom = distFromBottom <= PROXIMITY_PX;
+    const nearEnd = distFromEnd <= PROXIMITY_PX;
+    const onCorner = nearBottom && nearEnd && this.isOnCornerHandle(e);
+    // Notion: the corner handle shows neither bar, and near both edges only one
+    // bar shows, the one whose edge is nearer (a tie goes to the column).
+    const showRow = nearBottom && !onCorner && (!nearEnd || distFromBottom < distFromEnd);
+    const showCol = nearEnd && !onCorner && (!nearBottom || distFromEnd <= distFromBottom);
 
-    if (distFromBottom <= PROXIMITY_PX) {
+    if (showRow) {
       this.showRow();
     } else {
       this.scheduleHideRow();
     }
 
-    if (distFromEnd <= PROXIMITY_PX) {
+    if (showCol) {
       this.showCol();
     } else {
       this.scheduleHideCol();
     }
+  }
+
+  private isOnCornerHandle(e: Pick<MouseEvent, 'clientX' | 'clientY'>): boolean {
+    const corner = this.wrapper.querySelector(CORNER_SELECTOR);
+
+    if (corner === null) {
+      return false;
+    }
+
+    const rect = corner.getBoundingClientRect();
+
+    return e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
   }
 
   private handleMouseLeave(): void {

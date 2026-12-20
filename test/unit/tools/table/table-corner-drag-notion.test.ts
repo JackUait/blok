@@ -112,37 +112,18 @@ describe('TableCornerDrag, Notion steps and look', () => {
     vi.useRealTimers();
   });
 
-  it('is a 16px hit area with a visible rounded mark', () => {
+  it('is a 16px hit area that paints nothing, even on its own hover', () => {
     const { corner, hit } = setup();
 
     expect(hit.style.width).toBe('16px');
     expect(hit.style.height).toBe('16px');
 
-    const mark = hit.querySelector<HTMLElement>('[data-blok-table-corner-mark]');
-
-    expect(mark?.style.backgroundColor).toBe('var(--blok-gray-fill-hover-overlay)');
-    expect(mark?.style.border).toBe('1px solid var(--blok-gray-line-overlay)');
-    expect(mark?.style.borderRadius).toBe('var(--blok-radius-control-sm)');
-    expect(mark?.style.color).toBe('var(--blok-icon-soft)');
-    expect(mark?.querySelector('svg')).not.toBeNull();
-    expect(mark?.style.opacity).toBe('0');
-
     hit.dispatchEvent(new MouseEvent('mouseenter'));
-    expect(mark?.style.opacity).toBe('1');
 
-    hit.dispatchEvent(new MouseEvent('mouseleave'));
-    expect(mark?.style.opacity).toBe('0');
-
-    corner.destroy();
-  });
-
-  it('shows the mark only near the corner, not on any table hover', () => {
-    const { corner, hit } = setup();
-    const mark = hit.querySelector<HTMLElement>('[data-blok-table-corner-mark]');
-
-    hit.parentElement?.dispatchEvent(new MouseEvent('mouseenter'));
-
-    expect(mark?.style.opacity).toBe('0');
+    // Notion keeps its corner button at opacity 0: only the cursor and the hint show.
+    expect(hit.childElementCount).toBe(0);
+    expect(hit.style.backgroundColor).toBe('');
+    expect(hit.style.border).toBe('');
 
     corner.destroy();
   });

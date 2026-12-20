@@ -1399,6 +1399,20 @@ describe('PageLayoutBuilder', () => {
       drawer.destroy();
     });
 
+    // Notion (dnd lab, db-layout-module-move): the dropped module is selected, with its ••• showing.
+    it('selects a module after its drop', () => {
+      const { drawer } = customize({ schema: [...schemaWith({ pageLayoutPlacements: [{ id: 'p-due', place: 'page' }, { id: 'p-status', place: 'page' }] })] });
+      const handle = propertyCard('p-due').querySelector<HTMLElement>('[data-blok-database-layout-module-handle]');
+
+      handle?.dispatchEvent(new PointerEvent('pointerdown', { button: 0, clientX: 10, clientY: 10, bubbles: true, cancelable: true }));
+      document.dispatchEvent(new PointerEvent('pointermove', { clientX: 10, clientY: 60, bubbles: true }));
+      document.dispatchEvent(new PointerEvent('pointerup', { clientX: 10, clientY: 60, bubbles: true }));
+
+      expect(propertyCard('p-due').hasAttribute('data-selected')).toBe(true);
+      expect(propertyCard('p-status').hasAttribute('data-selected')).toBe(false);
+      drawer.destroy();
+    });
+
     it('moves a module to the panel and back, and removes it, from its ••• menu', () => {
       const { drawer, options } = customize({ schema: [...schemaWith({ pageLayoutPlacements: [{ id: 'p-due', place: 'page' }] }), OWNER] });
 

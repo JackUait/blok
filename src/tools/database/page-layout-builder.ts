@@ -673,7 +673,11 @@ export class PageLayoutBuilder {
       this.root.removeAttribute('data-dragging');
       if (!state.dragging) return;
       this.swallowClick();
-      if (drop && state.target !== null) this.options.edit(placeBefore(id, state.target.place, state.target.beforeId, def));
+      if (drop && state.target !== null) {
+        this.options.edit(placeBefore(id, state.target.place, state.target.beforeId, def));
+        // Notion leaves the dropped module selected.
+        this.select(propertyKey(id));
+      }
     };
     const up = (): void => end(true);
     const cancel = (): void => end(false);

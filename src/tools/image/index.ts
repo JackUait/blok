@@ -40,7 +40,7 @@ import {
   IconImage20,
   IconReplace20,
 } from '../../components/icons';
-import { DEFAULT_RELOAD_ATTEMPTS, RESEND_STAGE_MS, URL_PATTERN } from './constants';
+import { DEFAULT_RELOAD_ATTEMPTS, MIN_UPLOAD_WIDTH_PERCENT, RESEND_STAGE_MS, URL_PATTERN } from './constants';
 import { syncMediaHeight } from './media-height';
 import { applyTones, pictureKey, sampleToneGrid, stampTones, type ToneMap } from './tone-sampler';
 import type { ToneGrid } from './tone';
@@ -196,6 +196,8 @@ export class ImageTool implements BlockTool {
   /** A broken image's Retry is reloading; the card stays up until it loads or fails. */
   private mending = false;
   private reloadAttempts = 0;
+  /** The next load is a fresh upload's: size the picture to its natural width once. */
+  private fitOnLoad = false;
   private converting = false;
   /** Counts GIF conversions; a conversion whose number is no longer current was cancelled or replaced. */
   private conversionJob = 0;
@@ -772,6 +774,7 @@ export class ImageTool implements BlockTool {
       return;
     }
     if (this.lastSource !== source || this.data.url !== fromUrl) return;
+    this.fitOnLoad = true;
     this.showResult(result);
     this.block.dispatchChange({ derived: true, from: ['fileName'] });
   }
@@ -961,6 +964,23 @@ export class ImageTool implements BlockTool {
     if (this.data.naturalWidth === w && this.data.naturalHeight === h) return;
     this.data.naturalWidth = w;
     this.data.naturalHeight = h;
+    this.block.dispatchChange({ derived: true, from: ['url'] });
+  }
+
+  /**
+   * Notion saves an uploaded picture at its natural width, so a small one stays
+   * small. Here the width is a percent of the column, kept in its 10–100 range.
+   */
+  private fitToNaturalWidth(imgEl: HTMLImageElement, figure: HTMLElement): void {
+    if (!this.fitOnLoad) return;
+    this.fitOnLoad = false;
+    if (this.data.width !== undefined || this.data.size !== undefined || this.data.fullWidth === true) return;
+    const column = figure.parentElement?.getBoundingClientRect().width ?? 0;
+    if (column <= 0 || imgEl.naturalWidth <= 0 || imgEl.naturalWidth >= column) return;
+    const percent = Math.max(MIN_UPLOAD_WIDTH_PERCENT, Math.round((imgEl.naturalWidth / column) * 10000) / 100);
+
+    this.data.width = percent;
+    figure.style.setProperty('width', `${percent}%`);
     this.block.dispatchChange({ derived: true, from: ['url'] });
   }
 
@@ -1532,6 +1552,7 @@ export class ImageTool implements BlockTool {
         figure.style.removeProperty('min-height');
         imgEl.style.removeProperty('min-height');
         this.cacheNaturalDimensions(imgEl);
+        this.fitToNaturalWidth(imgEl, figure);
         if (!this.readOnly) this.refreshTone(imgEl, figure);
       });
       if (imgEl.complete && imgEl.naturalWidth === 0) {

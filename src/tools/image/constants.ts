@@ -23,4 +23,7 @@ export const TABLE_CELL_ATTR = 'data-blok-table-cell';
 // error before surfacing the broken-image state. Overridable via config.
 export const DEFAULT_RELOAD_ATTEMPTS = 5;
 
+// ImageData.width is documented as 10–100.
+export const MIN_UPLOAD_WIDTH_PERCENT = 10;
+
 export const URL_PATTERN = /^https?:\/\/\S+\.(jpe?g|png|gif|webp|svg)(\?\S*)?$/i;

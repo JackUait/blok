@@ -1002,10 +1002,13 @@ describe('DropTargetDetector', () => {
   });
 
   describe('top/bottom split, as Notion measures it', () => {
-    const splitAt = (height: number, y: number, top = 100): DropTarget['edge'] | undefined => {
-      const first = createMockBlock('first');
-      const target = createMockBlock('target');
+    const dropAt = (height: number, y: number, top = 100, name = 'paragraph', pull = 0): DropTarget | null => {
+      const first = { ...createMockBlock('first'), parentId: null } as unknown as Block;
+      const target = { ...createMockBlock('target', name), parentId: null, contentIds: [] } as unknown as Block;
       const source = createMockBlock('source');
+
+      target.holder.style.setProperty('--_blok-plate-pull-top', `${pull}px`);
+      target.holder.style.setProperty('--_blok-plate-pull-bottom', `${pull}px`);
 
       mockBlockManager.blocks = [first, target, source];
       mockBlockManager.getBlockIndex = vi.fn((block: Block) => mockBlockManager.blocks.indexOf(block));
@@ -1018,7 +1021,12 @@ describe('DropTargetDetector', () => {
 
       document.body.removeChild(target.holder);
 
-      return result?.block === target ? result.edge : 'top';
+      return result;
+    };
+    const splitAt = (height: number, y: number, top = 100): DropTarget['edge'] | undefined => {
+      const result = dropAt(height, y, top);
+
+      return result?.block.id === 'target' ? result.edge : 'top';
     };
 
     it('splits a short block 60% down', () => {
@@ -1030,6 +1038,22 @@ describe('DropTargetDetector', () => {
       // 802.203125 + 13 * 0.6 = 810.003: the pointer on 810 is Notion's first bottom point.
       expect(splitAt(13, 6, 802.203125)).toBe('top');
       expect(splitAt(13, 8, 802.203125)).toBe('bottom');
+    });
+
+    it('splits a list row at the middle of its 30px box, not 60% down its 40px holder', () => {
+      // Notion's list rows flip at 15 of 30 (its walk: 13.8 above, 15 and 15.8 below).
+      expect(dropAt(40, 19, 100, 'list', 5)?.block.id).toBe('first');
+      expect(dropAt(40, 20, 100, 'list', 5)).toMatchObject({ block: { id: 'target' }, edge: 'bottom' });
+    });
+
+    it('splits a quote at its middle: Notion\'s into-quote line shows from halfway', () => {
+      expect(dropAt(40, 19, 100, 'quote')?.parentId).not.toBe('target');
+      expect(dropAt(40, 20, 100, 'quote')).toMatchObject({ block: { id: 'target' }, edge: 'bottom', parentId: 'target' });
+    });
+
+    it('gives a quote\'s last 2px to the slot after it, as Notion\'s root line', () => {
+      expect(dropAt(40, 37, 100, 'quote')).toMatchObject({ block: { id: 'target' }, edge: 'bottom', parentId: 'target' });
+      expect(dropAt(40, 38, 100, 'quote')).toMatchObject({ block: { id: 'target' }, edge: 'bottom', parentId: null });
     });
 
     it('gives a tall block its bottom line only in the last 25px', () => {

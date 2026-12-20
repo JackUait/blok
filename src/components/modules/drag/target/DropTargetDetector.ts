@@ -25,6 +25,9 @@ import { findOwn } from '../../../utils/own-element';
 import { resolveTargetDepth, selectPointerDepth } from '../../../../tools/list/depth-validator';
 import { INDENT_PER_LEVEL } from '../../../../tools/list/constants';
 
+/** Notion's seam walk: the last 2px of a childless quote drop after it, not into it. */
+const QUOTE_FOOT = 2;
+
 export interface DropTarget {
   block: Block;
   edge: 'top' | 'bottom' | 'left' | 'right';
@@ -529,7 +532,12 @@ export class DropTargetDetector {
     // Notion: a block up to 50px tall flips 60% down; a taller one keeps its
     // bottom line for the last 25px only. Rounded to the pixel: a holder top
     // between pixels must not push a divider's flip one pixel down.
-    const split = Math.round(ownHeight > DRAG_CONFIG.tallBlock ? ownBottom - DRAG_CONFIG.tallBlockEdgeBand : holderRect.top + ownHeight * 0.6);
+    // A list row and a childless quote flip halfway down their box: Notion's
+    // lines there sit on both edges and it takes the nearer one.
+    const box = this.blockBoxY(blockHolder, holderRect);
+    const flipsHalfway = targetBlock.name === 'list' || (targetBlock.name === 'quote' && firstChild === null);
+    const shortSplit = flipsHalfway ? (box.top + box.bottom) / 2 : holderRect.top + ownHeight * 0.6;
+    const split = Math.round(ownHeight > DRAG_CONFIG.tallBlock ? ownBottom - DRAG_CONFIG.tallBlockEdgeBand : shortSplit);
     // A callout's card pads its title: Notion keeps the slot above the callout
     // down to the title's text.
     const isFramedTop = firstChild !== null && clientY < ownBottom && findOwn(blockHolder, `[${DATA_ATTR.frameSpans}]`) !== null;
@@ -537,7 +545,10 @@ export class DropTargetDetector {
 
     // Below the whole block (past its holder) of a container that would take a
     // bottom drop as its first child: after it, as its sibling.
-    if (clientY > holderRect.bottom && takesDropAsFirstChild(targetBlock)) {
+    // A childless quote's last 2px are Notion's root line after it.
+    const quoteFoot = targetBlock.name === 'quote' && firstChild === null && clientY >= holderRect.bottom - QUOTE_FOOT;
+
+    if ((clientY > holderRect.bottom || quoteFoot) && takesDropAsFirstChild(targetBlock)) {
       return { block: targetBlock, edge: 'bottom', depth: this.calculateTargetDepth(targetBlock, 'bottom', sourceBlock, clientX), parentId: targetBlock.parentId, after: true };
     }
 

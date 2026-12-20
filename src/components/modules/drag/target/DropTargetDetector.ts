@@ -28,6 +28,8 @@ import { INDENT_PER_LEVEL } from '../../../../tools/list/constants';
 
 /** Notion's seam walk: the last 3px of a childless quote drop after it, not into it. */
 const QUOTE_FOOT = 3;
+/** Notion's child slot line sits 1px above the root line: the line above and it tie this much before the middle. */
+const NESTED_LINE_LEAD = 0.5;
 
 export interface DropTarget {
   block: Block;
@@ -533,16 +535,22 @@ export class DropTargetDetector {
     // Notion: a block up to 50px tall flips 60% down; a taller one keeps its
     // bottom line for the last 25px only. The short split is rounded to the
     // pixel: a holder top between pixels must not push a divider's flip down.
-    // A list row and a childless quote flip halfway down their box: Notion's
-    // lines there sit on both edges and it takes the nearer one.
-    const box = this.blockBoxY(blockHolder, holderRect);
-    const flipsHalfway = targetBlock.name === 'list' || (targetBlock.name === 'quote' && firstChild === null);
-    const shortSplit = flipsHalfway ? (box.top + box.bottom) / 2 : holderRect.top + ownHeight * 0.6;
-    const split = ownHeight > DRAG_CONFIG.tallBlock ? ownBottom - DRAG_CONFIG.tallBlockEdgeBand : Math.round(shortSplit);
+    const split = ownHeight > DRAG_CONFIG.tallBlock ? ownBottom - DRAG_CONFIG.tallBlockEdgeBand : Math.round(holderRect.top + ownHeight * 0.6);
     // A callout's card pads its title: Notion keeps the slot above the callout
     // down to the title's text.
     const isFramedTop = firstChild !== null && clientY < ownBottom && findOwn(blockHolder, `[${DATA_ATTR.frameSpans}]`) !== null;
-    const isTopHalf = (clientY < split || isFramedTop) && !this.isFramedTitle(targetBlock);
+    // A list row and a childless quote flip halfway down their box: Notion's
+    // lines there sit on both edges and it takes the nearer one. On the middle
+    // they tie and the upper one wins. In the band of the line nested under
+    // the block (a child row, the into-quote line) that line is nearer, so it
+    // takes over just before the middle.
+    const halfway = ownHeight <= DRAG_CONFIG.tallBlock && (targetBlock.name === 'list' || (targetBlock.name === 'quote' && firstChild === null));
+    const box = this.blockBoxY(blockHolder, holderRect);
+    const middle = (box.top + box.bottom) / 2;
+    const aboveSplit = !halfway
+      ? clientY < split
+      : clientY < middle - NESTED_LINE_LEAD || (clientY <= middle && !this.inNestedLineBand(targetBlock, blockHolder, sourceBlock, clientX));
+    const isTopHalf = (aboveSplit || isFramedTop) && !this.isFramedTitle(targetBlock);
 
     // Below the whole block (past its holder) of a container that would take a
     // bottom drop as its first child: after it, as its sibling.
@@ -660,6 +668,63 @@ export class DropTargetDetector {
     const inBand = clientX >= left - DRAG_CONFIG.lineBandReach && clientX <= right;
 
     return inBand ? child : byX;
+  }
+
+  /**
+   * Whether x is in the x band of the line nested under a list row (its child
+   * slot) or a childless quote (the into-quote line): from 30px before the
+   * line's inline start to its end. False when there is no such line.
+   */
+  private inNestedLineBand(block: Block, holder: HTMLElement, sourceBlock: Block, clientX: number): boolean {
+    const content = holder.querySelector(`:scope > [${DATA_ATTR.elementContent}]`);
+
+    if (!(content instanceof HTMLElement)) {
+      return false;
+    }
+
+    const isRtl = getElementDirection(content) === 'rtl';
+    const line = block.name === 'quote' ? this.intoQuoteLine(holder) : this.childSlotLine(block, content, sourceBlock, isRtl);
+
+    if (line === null) {
+      return false;
+    }
+
+    return isRtl
+      ? clientX >= line.left && clientX <= line.right + DRAG_CONFIG.lineBandReach
+      : clientX >= line.left - DRAG_CONFIG.lineBandReach && clientX <= line.right;
+  }
+
+  /** A childless quote's into-quote line: its children slot, out to the block box. */
+  private intoQuoteLine(holder: HTMLElement): { left: number; right: number } | null {
+    const slot = findOwn(holder, `[${DATA_ATTR.nestedBlocks}]`);
+    const rect = slot instanceof HTMLElement ? slot.getBoundingClientRect() : null;
+
+    return rect === null || rect.width === 0
+      ? null
+      : { left: rect.left - DRAG_CONFIG.blockBoxOutset, right: rect.right + DRAG_CONFIG.blockBoxOutset };
+  }
+
+  /** A list row's child slot line, or null where nothing may nest under it. */
+  private childSlotLine(block: Block, content: HTMLElement, sourceBlock: Block, isRtl: boolean): { left: number; right: number } | null {
+    const own = getListItemDepth(block);
+
+    if (block.name !== 'list' || own === null) {
+      return null;
+    }
+
+    const child = Math.min(own + 1, this.calculateTargetDepth(block, 'bottom', sourceBlock, isRtl ? -Number.MAX_SAFE_INTEGER : Number.MAX_SAFE_INTEGER));
+
+    if (child <= own) {
+      return null;
+    }
+
+    const step = getListItemDepth(sourceBlock) !== null ? INDENT_PER_LEVEL : this.blockIndentStep;
+    const box = content.getBoundingClientRect();
+    const outset = DRAG_CONFIG.blockBoxOutset;
+
+    return isRtl
+      ? { left: box.left, right: box.right + outset - child * step }
+      : { left: box.left - outset + child * step, right: box.right };
   }
 
   /**

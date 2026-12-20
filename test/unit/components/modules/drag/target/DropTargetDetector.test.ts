@@ -1041,14 +1041,15 @@ describe('DropTargetDetector', () => {
     });
 
     it('splits a list row at the middle of its 30px box, not 60% down its 40px holder', () => {
-      // Notion's list rows flip at 15 of 30 (its walk: 13.8 above, 15 and 15.8 below).
-      expect(dropAt(40, 19, 100, 'list', 5)?.block.id).toBe('first');
-      expect(dropAt(40, 20, 100, 'list', 5)).toMatchObject({ block: { id: 'target' }, edge: 'bottom' });
+      // Notion's list rows flip at 15 of 30. On the middle itself its two lines tie and the upper one
+      // wins; this row has no child line to be nearer (drop-line-look.spec.ts covers that band).
+      expect(dropAt(40, 20, 100, 'list', 5)?.block.id).toBe('first');
+      expect(dropAt(40, 21, 100, 'list', 5)).toMatchObject({ block: { id: 'target' }, edge: 'bottom' });
     });
 
-    it('splits a quote at its middle: Notion\'s into-quote line shows from halfway', () => {
-      expect(dropAt(40, 19, 100, 'quote')?.parentId).not.toBe('target');
-      expect(dropAt(40, 20, 100, 'quote')).toMatchObject({ block: { id: 'target' }, edge: 'bottom', parentId: 'target' });
+    it('splits a quote at its middle: Notion\'s into-quote line shows past halfway', () => {
+      expect(dropAt(40, 20, 100, 'quote')?.parentId).not.toBe('target');
+      expect(dropAt(40, 21, 100, 'quote')).toMatchObject({ block: { id: 'target' }, edge: 'bottom', parentId: 'target' });
     });
 
     it('gives a quote\'s last 3px to the slot after it, as Notion\'s root line', () => {

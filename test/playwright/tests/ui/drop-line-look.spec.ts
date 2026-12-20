@@ -86,6 +86,24 @@ const createBlok = async (page: Page, data: OutputData = FIXTURE): Promise<void>
   }, data);
 };
 
+/**
+ * Pads the editor down so `y` (a box middle) lands `fraction` past a whole
+ * pixel, as in the lab's pages. Returns the new `y`.
+ */
+const shiftToFraction = async (page: Page, y: number, fraction: number): Promise<number> => {
+  const shift = (((fraction - (y - Math.floor(y))) % 1) + 1) % 1;
+
+  await page.evaluate((px) => {
+    const holder = document.getElementById('blok');
+
+    if (holder) {
+      holder.style.paddingTop = `${px}px`;
+    }
+  }, shift);
+
+  return y + shift;
+};
+
 const startDrag = async (page: Page): Promise<void> => {
   const source = page.locator('[data-blok-id="src"]');
   const box = await source.boundingBox();
@@ -369,6 +387,68 @@ test.describe('drop line look', () => {
 
     expect(halo.top).toBeCloseTo(parent.y + pullTop + 2, 1);
     expect(line.top - halo.bottom).toBeCloseTo(2, 1);
+
+    await page.mouse.up();
+  });
+
+  test('on a list row\'s middle the line above wins, unless the pointer is in the child line\'s band, as Notion\'s', async ({ page }) => {
+    await createBlok(page, NESTED_LIST);
+    const holder = page.locator('[data-blok-id="b2"]');
+    const boxMiddle = (): Promise<number> => holder.evaluate((el) => {
+      const style = getComputedStyle(el);
+      const rect = el.getBoundingClientRect();
+
+      return (rect.top + parseFloat(style.getPropertyValue('--_blok-plate-pull-top')) + rect.bottom - parseFloat(style.getPropertyValue('--_blok-plate-pull-bottom'))) / 2;
+    });
+    const middle = await shiftToFraction(page, await boxMiddle(), 0.2);
+    const content = await contentBox(page, 'b2');
+
+    expect(middle - Math.floor(middle)).toBeCloseTo(0.2, 2);
+
+    await startDrag(page);
+    // A mouse event's y is a whole pixel: the pointer sits 0.2px above the middle.
+    // Notion's child line starts 30px in from the block box; its band 30px left of that.
+    await page.mouse.move(content.x - 15, Math.floor(middle), { steps: 15 });
+    await expect(holder).toHaveAttribute('data-drop-indicator', 'top');
+
+    await page.mouse.move(content.x + 10, Math.floor(middle), { steps: 6 });
+    await expect(holder).toHaveAttribute('data-drop-indicator', 'bottom');
+
+    await page.mouse.up();
+  });
+
+  test('on a childless quote\'s middle the into-quote line shows only in its band, as Notion\'s', async ({ page }) => {
+    await createBlok(page, {
+      blocks: [
+        { id: 'src', type: 'paragraph', data: { text: 'Dragged' } },
+        { id: 'p2', type: 'paragraph', data: { text: 'Second' } },
+        { id: 'q', type: 'quote', data: { text: 'Quote line here', size: 'default' } },
+        { id: 'end', type: 'paragraph', data: { text: 'End' } },
+      ],
+    });
+    const quote = page.locator('[data-blok-id="q"]');
+    const firstBox = await quote.boundingBox();
+
+    if (!firstBox) {
+      throw new Error('missing box');
+    }
+
+    const middle = Math.floor(await shiftToFraction(page, firstBox.y + firstBox.height / 2, 0.2));
+    const slot = await quote.locator('[data-blok-nested-blocks]').first().boundingBox();
+
+    if (!slot) {
+      throw new Error('missing box');
+    }
+
+    await startDrag(page);
+    // The into-quote line starts 6px out of the children slot; its band reaches 30px left of that.
+    await page.mouse.move(slot.x - 6 - 40, middle, { steps: 15 });
+    await expect(page.locator('[data-blok-id="p2"]')).toHaveAttribute('data-drop-indicator', 'bottom');
+    await expect(quote).not.toHaveAttribute('data-drop-indicator', /.*/);
+
+    await page.mouse.move(slot.x - 6 - 20, middle, { steps: 6 });
+    await expect(quote).toHaveAttribute('data-drop-indicator', 'bottom');
+    await expect(quote).toHaveAttribute('data-blok-drop-parent', '');
 
     await page.mouse.up();
   });

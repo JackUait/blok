@@ -376,10 +376,19 @@ export class TableAddControls {
     this.addRowBtn.style.display = display;
     this.addColBtn.style.display = display;
 
-    // A row or column drag sends no mouse events, and none follow the release.
-    if (visible) {
-      this.recheckZones();
+    if (!visible) {
+      return;
     }
+
+    // A row or column drag sends no mouse events, and none follow the release.
+    // Notion: a bar under the still pointer is there at once after a drop, with no fade.
+    this.addRowBtn.style.transition = 'none';
+    this.addColBtn.style.transition = 'none';
+    this.recheckZones();
+    // Commit the new opacity before the fade comes back.
+    void this.addRowBtn.offsetHeight;
+    this.addRowBtn.style.transition = '';
+    this.addColBtn.style.transition = '';
   }
 
   /**

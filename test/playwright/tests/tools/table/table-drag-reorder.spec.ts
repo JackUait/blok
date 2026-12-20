@@ -432,6 +432,12 @@ test.describe('After a row or column drop, with the pointer still (Notion)', () 
 
     await dropGrip(page, `${ROW_GRIP_SELECTOR}[data-blok-table-grip-row="1"]`, { row: 1, col: 0 }, { x: target.x + 30, y: target.y + target.height * 0.75 });
 
+    // Notion: the bar is there at full strength in the first frame after the release, with no fade.
+    const firstFrame = await page.evaluate(() => new Promise<string>((resolve) => {
+      requestAnimationFrame(() => resolve(getComputedStyle(document.querySelector('[data-blok-table-add-row]') ?? document.body).opacity));
+    }));
+
+    expect(firstFrame).toBe('1');
     await expect(getCell(page, 3, 0)).toContainText('a1');
     await expect(page.locator(ADD_ROW_SELECTOR)).toHaveCSS('opacity', '1');
     await expect(page.locator(`${COL_GRIP_SELECTOR}[data-blok-table-grip-col="0"]`)).toHaveAttribute('data-blok-table-grip-visible', '');

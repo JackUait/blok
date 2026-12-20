@@ -2965,7 +2965,8 @@ describe("DragManager - Component Integration", () => {
         dragHandle.dispatchEvent(createMouseEvent("mousedown", { clientX: 100, clientY: 300 }));
         document.dispatchEvent(createMouseEvent("mousemove", { clientX: 110, clientY: 300 }));
         vi.mocked(document.elementFromPoint).mockReturnValue(c1.holder);
-        document.dispatchEvent(createMouseEvent("mousemove", { clientX: 370, clientY: 75 }));
+        // Under the raised child line's half: the row's own line, not its child's.
+        document.dispatchEvent(createMouseEvent("mousemove", { clientX: 370, clientY: 79 }));
 
         expect(c1.holder.getAttribute("data-drop-indicator")).toBe("bottom");
         // The line ends on the left in RTL: the content starts 21px in, plus one level.

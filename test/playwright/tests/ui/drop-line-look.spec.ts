@@ -1152,3 +1152,125 @@ test.describe('drop under the last child of nested toggles', () => {
     await page.mouse.up();
   });
 });
+
+/*
+ * Notion r6 item 12: a bulleted list as the last child of a toggle and of a
+ * callout. Under the last bullet a block may nest as its child. In the toggle
+ * the child line stacks with the toggle-level line; in the callout the child
+ * line is raised to the bullet's text and stands alone. Indent 30 (USER).
+ */
+test.describe('drop under the last list row of a container', () => {
+  test.beforeAll(async () => {
+    await ensureBlokBundleBuilt();
+  });
+
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1200, height: 900 });
+    await gotoTestPage(page);
+
+    const data: OutputData = {
+      blocks: [
+        { id: 'src', type: 'paragraph', data: { text: 'Dragged' } },
+        { id: 'C', type: 'callout', data: { emoji: '', textColor: null, backgroundColor: null }, content: ['ct', 'cb1', 'cb2'] },
+        { id: 'ct', type: 'paragraph', data: { text: 'Callout title' }, parent: 'C' },
+        { id: 'cb1', type: 'list', data: { text: 'Callout bullet one', style: 'unordered' }, parent: 'C' },
+        { id: 'cb2', type: 'list', data: { text: 'Callout bullet two', style: 'unordered' }, parent: 'C' },
+        { id: 'T', type: 'toggle', data: { text: 'Toggle box', isOpen: true }, content: ['tb1', 'tb2'] },
+        { id: 'tb1', type: 'list', data: { text: 'Toggle bullet one', style: 'unordered' }, parent: 'T' },
+        { id: 'tb2', type: 'list', data: { text: 'Toggle bullet two', style: 'unordered' }, parent: 'T' },
+        { id: 'end', type: 'paragraph', data: { text: 'End' } },
+      ],
+    };
+
+    await createBlok(page, data);
+    await openFixtureToggles(page, data);
+  });
+
+  const holderBox = async (page: Page, id: string): Promise<{ x: number; y: number; width: number; height: number }> => {
+    const box = await page.locator(`[data-blok-id="${id}"]`).boundingBox();
+
+    if (!box) {
+      throw new Error(`missing holder box for ${id}`);
+    }
+
+    return box;
+  };
+
+  const stateAt = async (page: Page, x: number, y: number): Promise<{ id: string | null; left: number | null; lead: boolean; tint: string | null; rise: number }> => {
+    await page.mouse.move(x, y, { steps: 3 });
+
+    return page.evaluate(() => {
+      const holder = document.querySelector('[data-drop-indicator="bottom"]');
+      // A container that stops being the target keeps a fading mark for a moment.
+      const tint = document.querySelector('[data-blok-drop-parent=""]');
+
+      return {
+        id: holder?.getAttribute('data-blok-id') ?? null,
+        // A list row bakes the depth into the line's start: read where it is drawn.
+        left: holder instanceof HTMLElement ? holder.getBoundingClientRect().left + parseFloat(getComputedStyle(holder, '::before').left) : null,
+        lead: document.querySelector('[data-drop-indicator-lead]') !== null,
+        tint: tint?.getAttribute('data-blok-id') ?? null,
+        rise: holder instanceof HTMLElement ? parseFloat(holder.style.getPropertyValue('--drop-line-shift') || '0') : 0,
+      };
+    });
+  };
+
+  test('in a toggle, the child line under the last bullet stacks with the toggle-level line', async ({ page }) => {
+    await startDrag(page);
+
+    const row = await holderBox(page, 'tb2');
+    const text = await contentBox(page, 'tb2');
+    const y = row.y + row.height - 6;
+
+    await page.mouse.move(text.x + 200, y, { steps: 10 });
+
+    // The row's line starts on its block box, 6px out; the child line one step (30) in.
+    const child = await stateAt(page, text.x + 200, y);
+
+    expect(child).toMatchObject({ id: 'tb2', lead: true, tint: 'tb2' });
+    expect(child.left).toBeCloseTo(text.x - 6 + 30, 0);
+
+    // Left of the child line: the toggle-level line alone, and the toggle tinted.
+    const level = await stateAt(page, text.x + 10, y);
+
+    expect(level).toMatchObject({ id: 'tb2', lead: false, tint: 'T' });
+    expect(level.left).toBeCloseTo(text.x - 6, 0);
+
+    await page.mouse.move(text.x + 200, y, { steps: 3 });
+    await page.mouse.up();
+
+    const saved = await page.evaluate(async () => window.blokInstance?.save());
+
+    expect(saved?.blocks.find(block => block.id === 'src')?.parent).toBe('tb2');
+  });
+
+  test('in a callout, the child line under the last bullet is raised and stands alone', async ({ page }) => {
+    await startDrag(page);
+
+    const row = await holderBox(page, 'cb2');
+    const text = await contentBox(page, 'cb2');
+    const y = row.y + row.height - 6;
+
+    await page.mouse.move(text.x + 200, y, { steps: 10 });
+
+    const child = await stateAt(page, text.x + 200, y);
+
+    expect(child).toMatchObject({ id: 'cb2', lead: false, tint: 'cb2' });
+    expect(child.left).toBeCloseTo(text.x - 6 + 30, 0);
+    expect(child.rise).toBeLessThan(-4);
+
+    // The child line ends 6px before the row's box; past its end, the callout-level line.
+    const end = text.x + text.width;
+
+    expect(await stateAt(page, end - 7, y)).toMatchObject({ id: 'cb2', tint: 'cb2' });
+    expect(await stateAt(page, end - 4, y)).toMatchObject({ id: 'cb2', tint: 'C', rise: 0 });
+
+    await page.mouse.move(text.x + 200, y, { steps: 3 });
+
+    await page.mouse.up();
+
+    const saved = await page.evaluate(async () => window.blokInstance?.save());
+
+    expect(saved?.blocks.find(block => block.id === 'src')?.parent).toBe('cb2');
+  });
+});

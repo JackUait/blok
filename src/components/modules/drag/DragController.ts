@@ -878,20 +878,23 @@ export class DragController extends Module {
   /**
    * The list item a flat drop at `depth` nests under: the nearest block above
    * the slot that is no deeper than depth - 1, when it sits at exactly that
-   * depth and is a list item. Only for blocks outside containers.
+   * depth and is a list item. Columns keep their own count, so not inside them.
    */
   private flatListParent(block: Block, edge: 'top' | 'bottom', depth: number, sourceBlocks: Block[]): Block | null {
     const lookup = (id: string): Block | undefined => this.Blok.BlockManager.getBlockById(id);
+    // Inside a toggle, callout or quote the levels count from its children.
+    const base = containerLevel(block, lookup);
 
-    if (depth <= 0 || containerLevel(block, lookup) > 0) {
+    if (depth <= 0 || (base > 0 && block.holder.closest('[data-blok-columns]') !== null)) {
       return null;
     }
 
     const blocks = this.Blok.BlockManager.blocks;
     const slot = this.Blok.BlockManager.getBlockIndex(block) + (edge === 'bottom' ? 1 : 0);
-    const above = blocks.slice(0, slot).reverse().find(candidate => !sourceBlocks.includes(candidate) && this.levelOf(candidate) <= depth - 1);
+    const level = (candidate: Block): number => this.levelOf(candidate) - base;
+    const above = blocks.slice(0, slot).reverse().find(candidate => !sourceBlocks.includes(candidate) && level(candidate) <= depth - 1);
 
-    return above !== undefined && this.levelOf(above) === depth - 1 && above.name === 'list' ? above : null;
+    return above !== undefined && level(above) === depth - 1 && above.name === 'list' ? above : null;
   }
 
   /**
@@ -2265,10 +2268,10 @@ export class DragController extends Module {
     reparentedListIds: Set<string>
   ): void {
     const { BlockManager } = this.Blok;
-    // Any block nests under a list item: a paragraph beside a nested item, too.
-    const listParent = BlockManager.getBlockById(parentId)?.name === 'list';
 
-    if ((block.name !== 'list' && !listParent) || block.parentId !== parentId) {
+    // Any block nests under a list item: a paragraph beside a nested item, or
+    // one dropped under a list item in a toggle or callout.
+    if (block.parentId !== parentId) {
       return;
     }
 

@@ -32,6 +32,8 @@ import { INDENT_PER_LEVEL } from '../../../../tools/list/constants';
 const QUOTE_FOOT = 3;
 /** Notion's child slot line sits 1px above the root line: the line above and it tie this much before the middle. */
 const NESTED_LINE_LEAD = 0.5;
+/** Tools that declare `isLayout`: their children's depths count from the page, not from them. */
+const LAYOUT_TOOLS = new Set(['column', 'column_list', 'tab', 'database-row']);
 /** Notion keeps a drop inside the outermost toggle from 2px into its box: its halo's inset. */
 const HALO_INSET_X = 2;
 
@@ -691,7 +693,9 @@ export class DropTargetDetector {
     const lineStart = isRtl
       ? box.right + DRAG_CONFIG.blockBoxOutset - child * step
       : box.left - DRAG_CONFIG.blockBoxOutset + child * step;
-    const [left, right] = isRtl ? [box.left, lineStart] : [lineStart, box.right];
+    // Left to right, the child line ends one nested step in from the row's box,
+    // and past its end the pointer is out of its band (Notion r6 item 12).
+    const [left, right] = isRtl ? [box.left, lineStart] : [lineStart, box.right - NEST_END_STEP];
     const inBand = clientX >= left - DRAG_CONFIG.lineBandReach && clientX <= right;
 
     return inBand ? child : byX;
@@ -1958,16 +1962,18 @@ export class DropTargetDetector {
       ? targetBlock.holder.querySelector(createSelector(DATA_ATTR.elementContent)) ?? targetBlock.holder
       : targetBlock.holder;
     // Depth d's line starts d steps in from the block box, 6px out of the content.
+    // Inside a toggle, callout or quote the depths count from its children's slot.
     const direction = getElementDirection(axisElement);
+    const slot = this.containerSlotRect(targetBlock);
     const pointerDepth = clientX !== undefined
       ? Math.min(
         selectPointerDepth(
-          inlineStartOffset(clientX, this.ui.contentRect, direction),
+          inlineStartOffset(clientX, slot ?? this.ui.contentRect, direction),
           -DRAG_CONFIG.blockBoxOutset,
           // The zones match the indent the dragged block lands at.
           sourceIsList ? INDENT_PER_LEVEL : this.blockIndentStep
         ),
-        clientY === undefined ? Number.MAX_SAFE_INTEGER : this.deepestLineReaching(clientX, direction)
+        clientY === undefined ? Number.MAX_SAFE_INTEGER : this.deepestLineReaching(clientX, direction, slot)
       )
       : undefined;
 
@@ -2006,11 +2012,50 @@ export class DropTargetDetector {
    * Only for a live pointer: the reads for the deepest or shallowest depth pass
    * a far x and no y.
    */
-  private deepestLineReaching(clientX: number, direction: TextDirection): number {
-    const { left, right } = this.ui.contentRect;
-    const room = (direction === 'rtl' ? clientX - left : right - clientX) + DRAG_CONFIG.blockBoxOutset;
+  private deepestLineReaching(clientX: number, direction: TextDirection, slot: { left: number; right: number } | null = null): number {
+    const { left, right } = slot ?? this.ui.contentRect;
+    // A slot's children are one level in already: their box ends on the slot's edge.
+    const room = (direction === 'rtl' ? clientX - left : right - clientX) + (slot === null ? DRAG_CONFIG.blockBoxOutset : 0);
 
     return Math.max(0, Math.floor(room / NEST_END_STEP));
+  }
+
+  /**
+   * The children slot of the toggle, callout or quote a block's row sits in,
+   * or null at the top level and in columns and tabs, whose depths count from
+   * the editor's content column.
+   */
+  private containerSlotRect(block: Block): DOMRect | null {
+    const container = this.rowContainer(block);
+    const slot = container === null ? null : block.holder.parentElement?.closest(`[${DATA_ATTR.nestedBlocks}]`);
+
+    if (!(slot instanceof HTMLElement) || container === null || !container.holder.contains(slot)) {
+      return null;
+    }
+
+    // A toggle indents its children with the slot's padding: they start inside it.
+    const rect = slot.getBoundingClientRect();
+    const style = getComputedStyle(slot);
+    const left = rect.left + (parseFloat(style.paddingLeft) || 0);
+    const right = rect.right - (parseFloat(style.paddingRight) || 0);
+
+    return new DOMRect(left, rect.top, right - left, rect.height);
+  }
+
+  /** The nearest non-list ancestor whose holder wraps the block's, unless it is layout. */
+  private rowContainer(block: Block, seen: Set<string> = new Set()): Block | null {
+    const parent = block.parentId === null || seen.has(block.id) ? undefined : this.blockManager.getBlockById(block.parentId);
+
+    if (parent === undefined) {
+      return null;
+    }
+
+    if (parent.name === 'list' || !parent.holder.contains(block.holder)) {
+      return this.rowContainer(parent, seen.add(block.id));
+    }
+
+    // Layout pieces (their tools declare isLayout), read by name as the stubs carry no tool.
+    return LAYOUT_TOOLS.has(parent.name) ? null : parent;
   }
 
   /**
@@ -2053,31 +2098,32 @@ export class DropTargetDetector {
       depth: this.structuralDepthOf(block, byId),
     }));
 
+    // Measure depth relative to the enclosing non-list container (toggle,
+    // callout, column) so a block inside a container matches its sibling list
+    // item at relative depth 0 rather than skipping to the container.
+    const visitedAncestors = new Set<string>();
+    const findContainerBaseDepth = (ancestorId: string | null | undefined): number => {
+      if (ancestorId === null || ancestorId === undefined || visitedAncestors.has(ancestorId)) {
+        return 0;
+      }
+      visitedAncestors.add(ancestorId);
+      const ancestor = byId.get(ancestorId) ?? this.blockManager.getBlockById(ancestorId);
+
+      if (ancestor === undefined) {
+        return 0;
+      }
+
+      return ancestor.name !== 'list'
+        ? this.structuralDepthOf(ancestor, byId) + 1
+        : findContainerBaseDepth(ancestor.parentId);
+    };
+    const containerBaseDepth = findContainerBaseDepth(preceding[0]?.parentId);
+
     if (sourceBlock.name === 'list') {
       // A list item keeps its previewed depth, except right under a block that
       // takes no children, or, when the pointer picks the depth (a real drag),
       // one that is no list item: Notion lands it beside that block. Without a
       // pointer the list tool's own rule applies (a list may begin nested).
-      // Measure depth relative to the enclosing non-list container (toggle,
-      // callout, column) so a list item inside a container matches its sibling
-      // list item at relative depth 0 rather than skipping to the container.
-      const visitedAncestors = new Set<string>();
-      const findContainerBaseDepth = (ancestorId: string | null | undefined): number => {
-        if (ancestorId === null || ancestorId === undefined || visitedAncestors.has(ancestorId)) {
-          return 0;
-        }
-        visitedAncestors.add(ancestorId);
-        const ancestor = byId.get(ancestorId) ?? this.blockManager.getBlockById(ancestorId);
-
-        if (ancestor === undefined) {
-          return 0;
-        }
-
-        return ancestor.name !== 'list'
-          ? this.structuralDepthOf(ancestor, byId) + 1
-          : findContainerBaseDepth(ancestor.parentId);
-      };
-      const containerBaseDepth = findContainerBaseDepth(preceding[0]?.parentId);
       const parentSlot = candidates.find(candidate => candidate.depth - containerBaseDepth <= depth - 1);
       const relativeSlotDepth = parentSlot === undefined ? -1 : parentSlot.depth - containerBaseDepth;
       const refuses = parentSlot !== undefined && (!parentSlot.acceptsChildren || (pointerDriven && !parentSlot.isList));
@@ -2085,7 +2131,13 @@ export class DropTargetDetector {
       return relativeSlotDepth === depth - 1 && refuses ? relativeSlotDepth : depth;
     }
 
-    return deepestLegalStructuralDepth(false, depth, candidates);
+    // A block in a toggle, callout or quote nests under a list item there as at
+    // the top level. Columns keep the page's count: their zones measure from
+    // the editor, so a relative count there would nest at any x.
+    const inLayout = preceding[0] !== undefined && this.rowContainer(preceding[0]) === null;
+    const base = inLayout ? 0 : containerBaseDepth;
+
+    return deepestLegalStructuralDepth(false, depth, candidates.map(candidate => ({ ...candidate, depth: candidate.depth - base })));
   }
 
   /**
@@ -2208,7 +2260,8 @@ export class DropTargetDetector {
       if (parentBlock !== undefined && isOpenToggleBlock(parentBlock)) {
         const childDepth = this.getToggleChildIndicatorDepth(parentBlock);
 
-        return { ...target, parentId: parentBlock.id, depth: childDepth };
+        // Under a list item in the toggle the drop nests one step in, as on the page.
+        return { ...target, parentId: parentBlock.id, depth: Math.max(target.depth, childDepth) };
       }
     }
 

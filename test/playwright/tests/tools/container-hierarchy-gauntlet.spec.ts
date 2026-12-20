@@ -470,11 +470,13 @@ test.describe('Container hierarchy invariant gauntlet', () => {
 
     await expect(settingsButton).toBeVisible();
 
-    const toggleInner = page.locator('[data-blok-toggle-open="true"]');
+    // The bottom of the toggle's last child. Below it, in the space that closes
+    // the toggle, Notion drops after the toggle instead.
+    const lastChild = page.locator('[data-blok-id="body1"]');
 
-    await expect(toggleInner).toBeVisible();
+    await expect(lastChild).toBeVisible();
 
-    await performDragDrop(page, settingsButton, toggleInner, 'bottom');
+    await performDragDrop(page, settingsButton, lastChild, 'bottom');
 
     const afterReparent = await saveAndAssertInvariant(page, 'after reparent');
     const reparentedChild = afterReparent.blocks.find(b => b.id === 'p-root');

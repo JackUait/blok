@@ -5,6 +5,7 @@
 import { beforeEach, afterEach, describe, it, expect, vi } from 'vitest';
 import { DragPreview } from '../../../../../../src/components/modules/drag/preview/DragPreview';
 import type { Block } from '../../../../../../src/components/block';
+import { DATA_ATTR } from '../../../../../../src/components/constants/data-attributes';
 
 describe('DragPreview', () => {
   let dragPreview: DragPreview;
@@ -436,6 +437,31 @@ describe('DragPreview', () => {
       expect(preview?.style.height).toBe('72px');
       expect(preview?.style.left).toBe('70px');
       expect(preview?.style.top).toBe('188px');
+    });
+
+    it('is the part a block marks as its ghost (a database\'s view), with the grabbed spot kept and the badge (USER rule)', () => {
+      const holder = document.createElement('div');
+      const contentElement = document.createElement('div');
+      const title = document.createElement('div');
+      const view = document.createElement('div');
+
+      view.setAttribute(DATA_ATTR.dragGhost, '');
+      contentElement.append(title, view);
+      holder.appendChild(contentElement);
+      vi.spyOn(contentElement, 'getBoundingClientRect').mockReturnValue(new DOMRect(375, 100, 720, 239));
+      vi.spyOn(view, 'getBoundingClientRect').mockReturnValue(new DOMRect(381, 146, 708, 184));
+      dragPreview.createSingle(contentElement, true, { id: 'db', holder, name: 'database', stretched: true, contentIds: ['r1', 'r2', 'r3'] } as unknown as Block);
+      dragPreview.setGrabOffset(30, 12);
+
+      dragPreview.updatePosition(100, 200);
+
+      const preview = dragPreview.getElement();
+
+      expect(preview?.style.width).toBe('708px');
+      expect(preview?.style.height).toBe('184px');
+      expect(preview?.style.left).toBe('76px');
+      expect(preview?.style.top).toBe('234px');
+      expect(preview?.querySelector('[data-blok-children-badge]')?.textContent).toBe('+3');
     });
 
     it('should not throw when preview does not exist', () => {

@@ -3,6 +3,7 @@
  */
 
 import type { Block } from '../../../block';
+import { DATA_ATTR } from '../../../constants/data-attributes';
 import { Dom as $ } from '../../../dom';
 import { twMerge } from '../../../utils/tw';
 import { DRAG_CONFIG, PREVIEW_STYLES } from '../utils/drag.constants';
@@ -91,10 +92,13 @@ export class DragPreview {
 
     preview.appendChild(clone);
 
-    const grid = block?.name === 'table' ? tableGhostRect(contentElement) : null;
+    const part = contentElement.querySelector(`[${DATA_ATTR.dragGhost}]`);
+    const grid = block?.name === 'table'
+      ? tableGhostRect(contentElement)
+      : part?.getBoundingClientRect() ?? null;
 
     if (grid !== null) {
-      // Notion's table ghost is its grid alone.
+      // Notion's table ghost is its grid alone; a block may mark the part its ghost shows.
       const content = contentElement.getBoundingClientRect();
 
       this.boxX = content.left - grid.left;

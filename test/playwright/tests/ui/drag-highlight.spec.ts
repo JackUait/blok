@@ -18,6 +18,8 @@ declare global {
   interface Window {
     blokInstance?: Blok;
     Blok: new (...args: unknown[]) => Blok;
+    BlokDatabase: unknown;
+    BlokDatabaseRow: unknown;
   }
 }
 
@@ -214,5 +216,74 @@ test.describe('drag highlights', () => {
 
     await expect.poll(() => selectedIds(page)).toEqual(['p2']);
     await expect.poll(() => page.evaluate(() => (document.activeElement as HTMLElement | null)?.isContentEditable ?? false)).toBe(false);
+  });
+
+  // Notion's ghost of an inline database is its table alone (708x184), not the title and toolbar.
+  test('the ghost of an inline database is its view alone, with the +N badge', async ({ page }) => {
+    await page.evaluate(async () => {
+      await window.blokInstance?.destroy?.();
+      document.getElementById('blok')?.remove();
+
+      const container = document.createElement('div');
+
+      container.id = 'blok';
+      document.body.appendChild(container);
+
+      const blok = new window.Blok({
+        holder: 'blok',
+        tools: { database: { class: window.BlokDatabase }, 'database-row': { class: window.BlokDatabaseRow } },
+        data: { blocks: [
+          { id: 'p1', type: 'paragraph', data: { text: 'Above' } },
+          { id: 'db', type: 'database', data: {
+            title: 'Tasks',
+            schema: [{ id: 'name', name: 'Name', type: 'title', position: 'a0' }],
+            views: [{ id: 'v', name: 'Table', type: 'table', position: 'a0', sorts: [], filters: [], visibleProperties: ['name'] }],
+            activeViewId: 'v',
+          }, content: ['r1', 'r2'] },
+          { id: 'r1', type: 'database-row', parent: 'db', data: { position: 'a0', properties: { name: 'One' } } },
+          { id: 'r2', type: 'database-row', parent: 'db', data: { position: 'a1', properties: { name: 'Two' } } },
+          { id: 'p2', type: 'paragraph', data: { text: 'Below' } },
+        ] },
+      });
+
+      window.blokInstance = blok;
+      await blok.isReady;
+    });
+
+    const title = page.locator('[data-blok-id="db"] [data-blok-database-title-row]');
+
+    await title.hover();
+
+    const handle = page.locator(HANDLE);
+
+    await expect(handle).toBeVisible();
+
+    const handleBox = await handle.boundingBox();
+
+    if (!handleBox) {
+      throw new Error('missing handle box');
+    }
+
+    const view = await page.locator('[data-blok-id="db"] [data-blok-drag-ghost]').boundingBox();
+
+    await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(handleBox.x + handleBox.width / 2 + 20, handleBox.y + handleBox.height / 2 + 20, { steps: 5 });
+
+    const ghost = page.getByTestId('drag-preview');
+
+    await expect(ghost).toHaveCount(1);
+
+    const box = await ghost.boundingBox();
+
+    expect(view).not.toBeNull();
+    expect(box?.width).toBeCloseTo(view?.width ?? 0, 0);
+    expect(box?.height).toBeCloseTo(view?.height ?? 0, 0);
+    // The grabbed spot stays: the ghost sits where the view was, moved by the pointer's travel.
+    expect(box?.x).toBeCloseTo((view?.x ?? 0) + 20, 0);
+    expect(box?.y).toBeCloseTo((view?.y ?? 0) + 20, 0);
+    await expect(ghost.locator('[data-blok-children-badge]')).toHaveText('+2');
+
+    await page.mouse.up();
   });
 });

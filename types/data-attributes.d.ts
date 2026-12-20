@@ -525,6 +525,10 @@ export const DATA_ATTR: {
   /** On a `platePart`: the part is a framed picture or player (with its caption).
    *  Its plate hugs it, 6px out, with the corner of its frame (`frameRadius`) plus 6. */
   readonly plateHug: 'data-blok-plate-hug';
+  /** On a part inside a block: a drag of the block shows only this part in its
+   *  ghost (a database's view, as Notion's ghost is the table alone).
+   *  Public authoring hook. */
+  readonly dragGhost: 'data-blok-drag-ghost';
   /** On a tool root: keep the flat 4 plate corner over the tool's rounded frame,
    *  as Notion does for a bookmark and an audio player (USER, 2026-12-15). */
   readonly plateFlat: 'data-blok-plate-flat';

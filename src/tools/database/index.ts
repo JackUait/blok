@@ -6040,6 +6040,7 @@ export class DatabaseTool implements BlockTool {
     const view = this.buildActiveView();
 
     view.setAttribute(DATA_ATTR.platePart, '');
+    view.setAttribute(DATA_ATTR.dragGhost, '');
 
     return view;
   }

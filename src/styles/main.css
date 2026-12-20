@@ -292,14 +292,16 @@
 }
 
 /* Just outside the holder's edge, as Notion's `bottom: -4px` / `top: -4px`. */
+/* --drop-line-shift moves the line from the holder's edge to the block box's
+ * (DragController.applyLineShift). */
 [data-drop-indicator="bottom"]::before {
   @apply bottom-0;
-  transform: translateY(100%);
+  transform: translateY(calc(100% + var(--drop-line-shift, 0px)));
 }
 
 [data-drop-indicator="top"]::before {
   @apply top-0;
-  transform: translateY(-100%);
+  transform: translateY(calc(-100% + var(--drop-line-shift, 0px)));
 }
 
 /* Notion shows `grabbing` over everything while a block is dragged; it beats
@@ -326,12 +328,12 @@
 
 [data-drop-indicator-lead][data-drop-indicator="bottom"]::after {
   @apply bottom-0;
-  transform: translateY(100%);
+  transform: translateY(calc(100% + var(--drop-line-shift, 0px)));
 }
 
 [data-drop-indicator-lead][data-drop-indicator="top"]::after {
   @apply top-0;
-  transform: translateY(-100%);
+  transform: translateY(calc(-100% + var(--drop-line-shift, 0px)));
 }
 
 /* On a row that also shows the drop halo, the hint lines sit on its content

@@ -794,6 +794,7 @@ export class DragController extends Module {
     // block — a header/paragraph/etc. nests into a list just like a list item,
     // so the preview must show the same indented slot the block will land at.
     this.applyContentIndicatorOffsets(dropTarget.block, dropTarget.edge, dropTarget.depth);
+    this.applyLineShift(dropTarget.block, dropTarget.edge, dropTarget.parentId === dropTarget.block.id);
 
     const slotLevel = this.slotLevel(dropTarget.block, dropTarget.depth, dropTarget.parentId, dropsInto);
 
@@ -1327,9 +1328,10 @@ export class DragController extends Module {
     const left = holderRect.left - (isRtl ? endReach : startReach) - contentRect.left;
     const right = contentRect.right - holderRect.right - (isRtl ? startReach : endReach);
     const lineHeight = parseFloat(getComputedStyle(holder).getPropertyValue('--blok-dnd-drop-indicator-thickness')) || 0;
-    const top = holder.getAttribute('data-drop-indicator') === 'top'
+    const shift = parseFloat(holder.style.getPropertyValue('--drop-line-shift')) || 0;
+    const top = (holder.getAttribute('data-drop-indicator') === 'top'
       ? holderRect.top - lineHeight - contentRect.top
-      : holderRect.bottom - contentRect.top;
+      : holderRect.bottom - contentRect.top) + shift;
 
     content.style.setProperty('--drop-hint-layers', holder.style.getPropertyValue('--drop-hint-layers'));
     content.style.setProperty('--drop-hint-left', `${left}px`);
@@ -1438,7 +1440,34 @@ export class DragController extends Module {
     block.holder.removeAttribute('data-drop-indicator-leaving');
   }
 
+  /**
+   * Notion draws a line on its block's edge. Blok's line sits on the holder's,
+   * so it moves to the block box: list rows overlap their holders by the plate
+   * pulls (main.css "Block selection"). A childless quote's own slot is under
+   * its text, inside the padding.
+   */
+  private applyLineShift(block: Block, edge: 'top' | 'bottom' | 'left' | 'right', intoSelf: boolean): void {
+    if (edge !== 'top' && edge !== 'bottom') {
+      return;
+    }
+    const style = getComputedStyle(block.holder);
+    const pull = (name: string): number => parseFloat(style.getPropertyValue(name)) || 0;
+    const content = block.holder.querySelector(`:scope > [${DATA_ATTR.elementContent}]`);
+    const underText = edge === 'bottom' && intoSelf && block.name === 'quote' && content instanceof HTMLElement;
+    const shift = underText
+      ? content.getBoundingClientRect().bottom - block.holder.getBoundingClientRect().bottom
+      : edge === 'bottom' ? -pull('--_blok-plate-pull-bottom') : pull('--_blok-plate-pull-top');
+
+    if (shift === 0) {
+      block.holder.style.removeProperty('--drop-line-shift');
+
+      return;
+    }
+    block.holder.style.setProperty('--drop-line-shift', `${shift}px`);
+  }
+
   private clearContentIndicatorOffsets(block: Block): void {
+    block.holder.style.removeProperty('--drop-line-shift');
     block.holder.style.removeProperty('--drop-indicator-side-left');
     block.holder.style.removeProperty('--drop-indicator-side-right');
     block.holder.style.removeProperty('--drop-indicator-side-top');

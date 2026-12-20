@@ -280,6 +280,40 @@ test.describe('drop line look', () => {
     await page.mouse.up();
   });
 
+  test('a list row\'s line sits on the seam with the next row, 1px under its halo, as Notion\'s', async ({ page }) => {
+    await createBlok(page, {
+      blocks: [
+        { id: 'src', type: 'paragraph', data: { text: 'Dragged' } },
+        { id: 'p2', type: 'paragraph', data: { text: 'Second' } },
+        { id: 'one', type: 'list', data: { text: 'Todo one', style: 'checklist', checked: false } },
+        { id: 'two', type: 'list', data: { text: 'Todo two', style: 'checklist', checked: false } },
+        { id: 'end', type: 'paragraph', data: { text: 'End' } },
+      ],
+    });
+    const row = await contentBox(page, 'one');
+    const next = await page.locator('[data-blok-id="two"]').boundingBox();
+    // The next row's box starts 5px into its holder: list rows overlap by 10.
+    const pull = await page.locator('[data-blok-id="two"]').evaluate((el) => parseFloat(getComputedStyle(el).getPropertyValue('--_blok-plate-pull-top')));
+
+    if (!next) {
+      throw new Error('missing holder box');
+    }
+
+    await startDrag(page);
+    // Right of the text start: the drop nests under the to-do, which shows its halo.
+    await page.mouse.move(row.x + 80, row.y + row.height - 8, { steps: 15 });
+    await expect(page.locator('[data-blok-id="one"]')).toHaveAttribute('data-drop-indicator', 'bottom');
+    await expect(page.locator('[data-blok-id="one"]')).toHaveAttribute('data-blok-drop-parent', '');
+
+    const line = await pseudoBox(page, '[data-blok-id="one"]', '::before');
+    const halo = await pseudoBox(page, '[data-blok-id="one"]', '::after');
+
+    expect(line.top).toBeCloseTo(next.y + pull, 1);
+    expect(line.top - halo.bottom).toBeCloseTo(1, 1);
+
+    await page.mouse.up();
+  });
+
   test('a side bar is 4px wide, 12px out from the content edge and as tall as the holder', async ({ page }) => {
     const target = await contentBox(page, 'p3');
     const holder = await page.locator('[data-blok-id="p3"]').boundingBox();

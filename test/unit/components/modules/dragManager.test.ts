@@ -1300,6 +1300,30 @@ describe('DragManager', () => {
       document.dispatchEvent(createMouseEvent('mouseup'));
     });
 
+    it('draws a bottom line on the block box\'s edge, where list rows overlap their holders (Notion\'s seam)', () => {
+      const { dragManager, blocks, wrapper } = createDragManager();
+
+      document.body.appendChild(wrapper);
+      blocks.forEach(block => wrapper.appendChild(block.holder));
+
+      const dragHandle = document.createElement('div');
+
+      dragManager.setupDragHandle(dragHandle, blocks[0]);
+      dragHandle.dispatchEvent(createMouseEvent('mousedown', { clientX: 100, clientY: 100 }));
+      document.dispatchEvent(createMouseEvent('mousemove', { clientX: 110, clientY: 100 }));
+      vi.mocked(document.elementFromPoint).mockReturnValue(blocks[2].holder);
+      (blocks[2].holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 100, 100, 50));
+      // The row's box ends 5px above its holder: the next row's holder overlaps it.
+      blocks[2].holder.style.setProperty('--_blok-plate-pull-bottom', '5px');
+
+      document.dispatchEvent(createMouseEvent('mousemove', { clientX: 50, clientY: 140 }));
+
+      expect(blocks[2].holder).toHaveAttribute('data-drop-indicator', 'bottom');
+      expect(blocks[2].holder.style.getPropertyValue('--drop-line-shift')).toBe('-5px');
+
+      document.dispatchEvent(createMouseEvent('mouseup'));
+    });
+
     it('fades the drop line out after the drop, then removes it (Notion\'s 200ms exit)', () => {
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
       const { dragManager, blocks, wrapper } = createDragManager();

@@ -40,8 +40,10 @@ type DropResult = {
 
 /**
  * Drags "Mover item" onto the bottom edge of "Head item" with the pointer
- * `offset` px in from the content's inline-start edge, then drops. -5 is still
- * on the block box (6px out of the content) but past the child line's band: a root drop.
+ * `offset` px in from the content's inline-start edge, then drops. -5 is a root
+ * drop: the child line starts at +26 and its band reaches 30px further left only
+ * (to -4 for LTR text), and the block box ends at -6. Further out, in an editor
+ * running the other way, the side zone starts.
  */
 const dropAtOffset = async (
   page: Page,

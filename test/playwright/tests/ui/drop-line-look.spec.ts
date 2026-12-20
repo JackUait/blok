@@ -397,7 +397,22 @@ test.describe('drop line look', () => {
     await expect(row).toHaveAttribute('data-drop-indicator', 'bottom');
     await expect(row).not.toHaveAttribute('data-blok-drop-parent', '');
 
+    // On the top of the paragraph below, too, and the drop lands where the line shows.
+    await page.mouse.move(content.x + 200, holder.y + holder.height + 8, { steps: 10 });
+    await expect(row).toHaveAttribute('data-drop-indicator', 'bottom');
+    await expect(row).not.toHaveAttribute('data-blok-drop-parent', '');
+
+    const line = await pseudoBox(page, '[data-blok-id="la"]', '::before');
+
+    expect(line.top).toBeCloseTo(holder.y + holder.height, 1);
+
     await page.mouse.up();
+
+    const saved = await page.evaluate(async () => (await window.blokInstance?.save())?.blocks ?? []);
+    const ids = saved.map(block => block.id);
+
+    expect(saved.find(block => block.id === 'src')?.parent ?? null).toBeNull();
+    expect(ids.indexOf('src')).toBe(ids.indexOf('la') + 1);
   });
 
   test('a toggle nested in a toggle shows its halo from 4px under its holder top, as Notion\'s 30px title row', async ({ page }) => {

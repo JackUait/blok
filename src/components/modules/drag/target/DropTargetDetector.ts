@@ -550,7 +550,7 @@ export class DropTargetDetector {
     const quoteFoot = targetBlock.name === 'quote' && firstChild === null && clientY >= holderRect.bottom - QUOTE_FOOT;
 
     if ((clientY > holderRect.bottom || quoteFoot) && takesDropAsFirstChild(targetBlock)) {
-      return { block: targetBlock, edge: 'bottom', depth: this.calculateTargetDepth(targetBlock, 'bottom', sourceBlock, clientX), parentId: targetBlock.parentId, after: true };
+      return { block: targetBlock, edge: 'bottom', depth: this.calculateTargetDepth(targetBlock, 'bottom', sourceBlock, clientX, clientY), parentId: targetBlock.parentId, after: true };
     }
 
     // Under the last child, left of its start: Notion leaves the container.
@@ -584,7 +584,7 @@ export class DropTargetDetector {
     }
 
     if (isTopHalf && targetIndex > 0 && canUsePreviousBlock) {
-      const targetDepth = this.calculateTargetDepth(previousBlock, 'bottom', sourceBlock, clientX);
+      const targetDepth = this.calculateTargetDepth(previousBlock, 'bottom', sourceBlock, clientX, clientY);
 
       // The slot between two blocks is AFTER the upper one, even when the upper
       // one would take a bottom drop as its first child (an empty toggle, a quote).
@@ -607,7 +607,7 @@ export class DropTargetDetector {
       && !this.sourceBlocks.includes(flatFirstChild)
       && !targetBlock.holder.contains(flatFirstChild.holder)
     ) {
-      return { block: flatFirstChild, edge: 'top', depth: this.calculateTargetDepth(flatFirstChild, 'top', sourceBlock, clientX), parentId: null };
+      return { block: flatFirstChild, edge: 'top', depth: this.calculateTargetDepth(flatFirstChild, 'top', sourceBlock, clientX, clientY), parentId: null };
     }
 
     // First block top half, or any block bottom half. Right after the dragged
@@ -816,7 +816,7 @@ export class DropTargetDetector {
 
     return this.determineHorizontalTarget(above, above.holder, clientX, clientY)
       ?? this.containerExitTarget(above, above.holder, clientX, clientY, false)
-      ?? this.resolveToggleNesting({ block: above, edge: 'bottom', depth: this.calculateTargetDepth(above, 'bottom', sourceBlock, clientX), parentId: null }, elementUnderCursor);
+      ?? this.resolveToggleNesting({ block: above, edge: 'bottom', depth: this.calculateTargetDepth(above, 'bottom', sourceBlock, clientX, clientY), parentId: null }, elementUnderCursor);
   }
 
   /**

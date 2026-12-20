@@ -4,9 +4,10 @@
 
 import type { Block } from '../../../block';
 import { DATA_ATTR, createSelector } from '../../../constants';
-import { getElementDirection, inlineStartOffset, logicalSide } from '../../../utils/direction';
+import { getElementDirection, inlineStartOffset, logicalSide, type TextDirection } from '../../../utils/direction';
 import { DRAG_CONFIG } from '../utils/drag.constants';
 import { raisesChildSlot } from '../utils/raisedChildSlot';
+import { NEST_END_STEP } from '../utils/nestLevel';
 import { DEFAULT_BLOCK_INDENT_STEP, getBlockNestingDepth, getListItemDepth } from '../utils/depthUtils';
 import { deepestLegalStructuralDepth } from '../utils/structuralParent';
 import { blockHasContent } from '../utils/blockHasContent';
@@ -1763,12 +1764,16 @@ export class DropTargetDetector {
       ? targetBlock.holder.querySelector(createSelector(DATA_ATTR.elementContent)) ?? targetBlock.holder
       : targetBlock.holder;
     // Depth d's line starts d steps in from the block box, 6px out of the content.
+    const direction = getElementDirection(axisElement);
     const pointerDepth = clientX !== undefined
-      ? selectPointerDepth(
-        inlineStartOffset(clientX, this.ui.contentRect, getElementDirection(axisElement)),
-        -DRAG_CONFIG.blockBoxOutset,
-        // The zones match the indent the dragged block lands at.
-        sourceIsList ? INDENT_PER_LEVEL : this.blockIndentStep
+      ? Math.min(
+        selectPointerDepth(
+          inlineStartOffset(clientX, this.ui.contentRect, direction),
+          -DRAG_CONFIG.blockBoxOutset,
+          // The zones match the indent the dragged block lands at.
+          sourceIsList ? INDENT_PER_LEVEL : this.blockIndentStep
+        ),
+        clientY === undefined ? Number.MAX_SAFE_INTEGER : this.deepestLineReaching(clientX, direction)
       )
       : undefined;
 
@@ -1786,6 +1791,19 @@ export class DropTargetDetector {
     });
 
     return this.clampToApplicableDepth(resolvedDepth, dropIndex, sourceBlock, pointerDepth !== undefined);
+  }
+
+  /**
+   * The deepest depth whose line still reaches x: Notion's line at depth d ends
+   * 6px further in per level, and a pointer past a line's end is out of its band.
+   * Only for a live pointer: the reads for the deepest or shallowest depth pass
+   * a far x and no y.
+   */
+  private deepestLineReaching(clientX: number, direction: TextDirection): number {
+    const { left, right } = this.ui.contentRect;
+    const room = (direction === 'rtl' ? clientX - left : right - clientX) + DRAG_CONFIG.blockBoxOutset;
+
+    return Math.max(0, Math.floor(room / NEST_END_STEP));
   }
 
   /**

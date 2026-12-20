@@ -391,6 +391,27 @@ test.describe('drop line look', () => {
     await page.mouse.up();
   });
 
+  test('past a nested line\'s end the drop takes the shallower line, as Notion\'s x band', async ({ page }) => {
+    await createBlok(page, NESTED_LIST);
+    const child = await page.locator('[data-blok-id="bc"]').boundingBox();
+    const content = await contentBox(page, 'bc');
+
+    if (!child) {
+      throw new Error('missing box');
+    }
+
+    await startDrag(page);
+    // A nested line ends 6px further in per level; the root line runs to the block box's end, 6px past the content.
+    await page.mouse.move(content.x + content.width - 3, child.y + child.height - 9, { steps: 15 });
+    await expect(page.locator('[data-blok-id="b1"]')).toHaveAttribute('data-blok-drop-parent', '');
+
+    await page.mouse.move(content.x + content.width + 3, child.y + child.height - 9, { steps: 4 });
+    await expect(page.locator('[data-blok-drop-parent]')).toHaveCount(0);
+    await expect(page.locator('[data-drop-indicator]')).toHaveCount(1);
+
+    await page.mouse.up();
+  });
+
   test('on a list row\'s middle the line above wins, unless the pointer is in the child line\'s band, as Notion\'s', async ({ page }) => {
     await createBlok(page, NESTED_LIST);
     const holder = page.locator('[data-blok-id="b2"]');

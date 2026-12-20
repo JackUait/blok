@@ -94,7 +94,7 @@ const CLOSE_FALLBACK_MS = 300;
 const fading = new Map<string, () => void>();
 
 export class OverflowList {
-  private readonly options: OverflowListOptions;
+  private options: OverflowListOptions;
   private element: HTMLElement | null = null;
   private search: SearchInput | null = null;
   private tracker: PositionTracker | null = null;
@@ -173,13 +173,16 @@ export class OverflowList {
     document.body.appendChild(dropdown);
     // Above Customize layout, which is in the top layer too.
     promoteToTopLayer(dropdown);
+    // Reads the anchor each time: an owner that redraws its button hands the new one over (reanchor).
     const reposition = (): void => {
-      positionFixedAnchored(dropdown, anchor, { side: 'bottom', offset: 4 });
+      const current = this.options.anchor;
+
+      positionFixedAnchored(dropdown, current, { side: 'bottom', offset: 4 });
       const placeTop = this.options.placeTop;
 
       if (placeTop !== undefined) {
         // The opening scale shrinks the box; offsetHeight is the layout height (0 in jsdom).
-        dropdown.style.setProperty('top', `${placeTop(anchor.getBoundingClientRect(), dropdown.offsetHeight || dropdown.getBoundingClientRect().height)}px`);
+        dropdown.style.setProperty('top', `${placeTop(current.getBoundingClientRect(), dropdown.offsetHeight || dropdown.getBoundingClientRect().height)}px`);
       }
     };
 
@@ -200,6 +203,11 @@ export class OverflowList {
     search.focus();
     // Keyboard-only focus law: a mouse open tints no row.
     this.highlight(isKeyboardModality() ? this.currentRow() : null);
+  }
+
+  /** The owner redrew the button the list hangs from. */
+  public reanchor(anchor: HTMLElement): void {
+    this.options = { ...this.options, anchor };
   }
 
   public close(escape = false): void {

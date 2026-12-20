@@ -1117,6 +1117,8 @@ describe('DatabaseTabBar', () => {
 
       expect(bar.deferWhileOverflowOpen([...views.slice(1), { ...views[0], position: 'a9' }], rebuild)).toBe(true);
       expect(document.querySelector('[data-blok-database-tab-overflow-dropdown]:not([data-blok-closing])')).not.toBeNull();
+      // The strip shows the new order at once.
+      expect([...el.querySelectorAll('[data-blok-database-tab]')].map((tab) => tab.getAttribute('data-view-id'))).toEqual(['v1', 'v2', 'v3', 'v4', 'v5', 'v0']);
       expect(rebuild).not.toHaveBeenCalled();
 
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));

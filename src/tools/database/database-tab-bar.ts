@@ -1096,8 +1096,28 @@ export class DatabaseTabBar {
     if (this.overflowList?.isOpen !== true) return false;
     this.views.splice(0, this.views.length, ...views);
     this.afterOverflowClose = rebuild;
+    this.restackTabs();
 
     return true;
+  }
+
+  /** Puts the tabs in view order and folds the strip again, under the open list. */
+  private restackTabs(): void {
+    const bar = this.element;
+
+    if (bar === null) return;
+    const tabs = new Map([...bar.querySelectorAll<HTMLElement>('[data-blok-database-tab]')].map((tab) => [tab.getAttribute('data-view-id'), tab]));
+    const before = this.addBtnEl !== null && bar.contains(this.addBtnEl) ? this.addBtnEl : null;
+
+    [...this.views].sort((a, b) => (a.position < b.position ? -1 : 1)).forEach((view) => {
+      const tab = tabs.get(view.id);
+
+      if (tab !== undefined) bar.insertBefore(tab, before);
+    });
+    this.refold();
+    const anchor = this.moreBtnEl ?? this.compactBtnEl;
+
+    if (anchor !== null) this.overflowList?.reanchor(anchor);
   }
 
   /** Focus for a rebuilt bar whose "N more…" list Escape closed. */

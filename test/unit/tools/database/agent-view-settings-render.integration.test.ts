@@ -47,25 +47,30 @@ const schema: PropertyDefinition[] = [
 
 const ROWS = 12;
 
-const rows: OutputBlockData[] = Array.from({ length: ROWS }, (_, i) => ({
+const rowAt = (i: number, status: string | null = i % 3 === 0 ? 'o2' : 'o1'): OutputBlockData => ({
   id: `r${i}`,
   type: 'database-row',
   parent: 'db',
   data: {
     position: `a${i}`,
     title: `Row ${i}`,
-    properties: { t: `Row ${i}`, st: i % 3 === 0 ? 'o2' : 'o1', n: i, d: `2026-10-${String(i + 1).padStart(2, '0')}`, e: `2026-10-${String(i + 3).padStart(2, '0')}`, c: i % 2 === 0, dep: i === 1 ? [{ id: 'r0' }] : [] },
+    properties: { t: `Row ${i}`, st: status, n: i, d: `2026-10-${String(i + 1).padStart(2, '0')}`, e: `2026-10-${String(i + 3).padStart(2, '0')}`, c: i % 2 === 0, dep: i === 1 ? [{ id: 'r0' }] : [] },
   },
-}));
+});
+
+const rows: OutputBlockData[] = Array.from({ length: ROWS }, (_, i) => rowAt(i));
 
 const seedView = (type: ViewType, extra: Partial<DatabaseViewConfig> = {}): DatabaseViewConfig => ({
   id: 'v1', name: 'View', type, position: 'a0', sorts: [], filters: [], visibleProperties: [], ...(type === 'board' ? { groupBy: 'st' } : {}), ...extra,
 });
 
-const blocksOf = (view: DatabaseViewConfig, dbSchema: PropertyDefinition[] = schema): OutputBlockData[] => [
-  { id: 'db', type: 'database', content: rows.map(row => row.id ?? ''), data: { title: 'Tasks', schema: dbSchema, views: [view], activeViewId: 'v1' } },
-  ...rows,
+const blocksOf = (view: DatabaseViewConfig, dbSchema: PropertyDefinition[] = schema, seedRows: OutputBlockData[] = rows): OutputBlockData[] => [
+  { id: 'db', type: 'database', content: seedRows.map(row => row.id ?? ''), data: { title: 'Tasks', schema: dbSchema, views: [view], activeViewId: 'v1' } },
+  ...seedRows,
 ];
+
+// A board draws its "No Status" group only while some row has no status.
+const rowsWithNoStatus: OutputBlockData[] = rows.map((row, i) => (i === 0 ? rowAt(0, null) : row));
 
 const boot = async (blocks: OutputBlockData[]): Promise<Core> => {
   holder = document.createElement('div');
@@ -169,6 +174,8 @@ interface Case {
   agent: Record<string, unknown>;
   /** False: the setting draws nothing jsdom can see (host-only, a map, a page open, a color fill); saved data is compared alone. */
   drawn?: boolean;
+  /** Rows to seed instead of the shared ones. */
+  rows?: OutputBlockData[];
 }
 
 const prop = (id: string): PropertyDefinition => {
@@ -255,7 +262,7 @@ const CASES: Case[] = [
   { setting: 'hiddenGroups', view: 'board', ui: () => ({ hiddenGroups: [{ id: 'o2' }] }), agent: { hiddenGroups: [{ id: 'o2' }] } },
   { setting: 'collapsedGroups', view: seedView('table', { groupBy: 'st' }), ui: () => ({ collapsedGroups: [{ id: 'o1' }] }), agent: { collapsedGroups: [{ id: 'o1' }] } },
   { setting: 'groupOrder', view: 'board', ui: () => ({ groupOrder: { o2: 'Zz' } }), agent: { groupOrder: { o2: 'Zz' } } },
-  { setting: 'noValueGroupPosition', view: 'board', ui: () => ({ noValueGroupPosition: 'a' }), agent: { noValueGroupPosition: 'a' } },
+  { setting: 'noValueGroupPosition', view: 'board', rows: rowsWithNoStatus, ui: () => ({ noValueGroupPosition: 'a' }), agent: { noValueGroupPosition: 'a' } },
   { setting: 'hideGroupAggregation', view: 'board', ui: () => ({ hideGroupAggregation: true }), agent: { hideGroupAggregation: true } },
   { setting: 'groupCalculation', view: 'board', ui: () => ({ groupCalculation: { id: 'n', fn: 'sum' } }), agent: { groupCalculation: { id: 'n', fn: 'sum' } } },
   { setting: 'cardSize', view: 'gallery', ui: () => ({ cardSize: 'large' }), agent: { cardSize: 'large' } },
@@ -332,8 +339,8 @@ describe('a view the agent writes saves and renders as the editor\'s own write',
     vi.restoreAllMocks();
   });
 
-  it.each(CASES.map(each => [each.setting, each] as const))('%s', async (_setting, { view, ui, agent, drawn }) => {
-    const seed = blocksOf(viewFor(view));
+  it.each(CASES.map(each => [each.setting, each] as const))('%s', async (_setting, { view, ui, agent, drawn, rows: seedRows }) => {
+    const seed = blocksOf(viewFor(view), schema, seedRows);
     const before = await capture((await bootTouched(seed)).instance);
 
     await teardown();

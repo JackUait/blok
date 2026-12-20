@@ -161,6 +161,8 @@ export class DatabaseTabBar {
   private roving: RovingRadioGroup | null = null;
 
   private overflowList: OverflowList | null = null;
+  /** The owner's rebuild, held while the "N more…" list is open. */
+  private afterOverflowClose: ((escape: boolean) => void) | null = null;
   private moreBtnEl: HTMLElement | null = null;
   /** "Table ⌄": the current view as one button once fewer than two tabs fit. */
   private compactBtnEl: HTMLElement | null = null;
@@ -1045,6 +1047,15 @@ export class DatabaseTabBar {
       },
       onClose: (escape) => {
         this.closeViewPopover();
+        const after = this.afterOverflowClose;
+
+        this.afterOverflowClose = null;
+        if (after !== null) {
+          // The owner redraws this bar and gives the focus back itself.
+          after(escape);
+
+          return;
+        }
         // The list's search field held the focus; Escape hands it back to the button that opened it.
         if (escape && anchor.isConnected) (this.searchFieldBehind(anchor) ?? anchor).focus({ preventScroll: true });
       },
@@ -1075,6 +1086,23 @@ export class DatabaseTabBar {
     const beforeView = beforeViewId === null ? undefined : this.views.find((v) => v.id === beforeViewId);
 
     this.onReorder(viewId, positionBetween(afterView?.position ?? null, beforeView?.position ?? null));
+  }
+
+  /**
+   * A row dropped in the open "N more…" list: the list already shows the new order, and Notion keeps it open.
+   * Takes the new views for later drops and holds `rebuild` until the list closes. False when no list is open.
+   */
+  deferWhileOverflowOpen(views: DatabaseViewConfig[], rebuild: (escape: boolean) => void): boolean {
+    if (this.overflowList?.isOpen !== true) return false;
+    this.views.splice(0, this.views.length, ...views);
+    this.afterOverflowClose = rebuild;
+
+    return true;
+  }
+
+  /** Focus for a rebuilt bar whose "N more…" list Escape closed. */
+  focusOverflowButton(): void {
+    (this.moreBtnEl ?? this.compactBtnEl)?.focus({ preventScroll: true });
   }
 
   private closeOverflowDropdown(): void {
@@ -1231,6 +1259,8 @@ export class DatabaseTabBar {
   }
 
   destroy(): void {
+    // Whoever destroys the bar draws the next one.
+    this.afterOverflowClose = null;
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
     this.searchObserver?.disconnect();

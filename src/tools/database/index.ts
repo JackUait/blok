@@ -5803,7 +5803,13 @@ export class DatabaseTool implements BlockTool {
     if (this.structureLocked()) return;
     this.model.updateView(viewId, { position: newPosition });
     void this.sync.syncUpdateView({ viewId, changes: { position: newPosition } });
-    this.rebuildTabBar();
+    // Notion keeps the "N more…" list open after a row drop; the bar redraws once it closes.
+    const deferred = this.tabBar?.deferWhileOverflowOpen(localizeDatabaseViews(this.model.getTabViews(), this.api.i18n), (escape) => {
+      this.rebuildTabBar();
+      if (escape) this.tabBar?.focusOverflowButton();
+    }) === true;
+
+    if (!deferred) this.rebuildTabBar();
     this.block.dispatchChange();
   }
 

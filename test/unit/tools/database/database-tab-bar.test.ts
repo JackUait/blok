@@ -1100,6 +1100,51 @@ describe('DatabaseTabBar', () => {
       el.remove();
     });
 
+    // dnd lab db-view-overflow-row-reorder: Notion keeps the "N more…" list open after a row drop.
+    it('holds a rebuild while the overflow list is open, and runs it once the list closes', () => {
+      const views = Array.from({ length: 6 }, (_, i) =>
+        makeView({ id: `v${i}`, position: `a${i}` })
+      );
+      const bar = createTabBar(views, 'v0');
+      const el = bar.render();
+      const rebuild = vi.fn();
+
+      document.body.appendChild(el);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (bar as any).handleOverflow(3);
+      expect(bar.deferWhileOverflowOpen(views, rebuild)).toBe(false);
+      (el.querySelector('[data-blok-database-tab-more]') as HTMLElement).click();
+
+      expect(bar.deferWhileOverflowOpen([...views.slice(1), { ...views[0], position: 'a9' }], rebuild)).toBe(true);
+      expect(document.querySelector('[data-blok-database-tab-overflow-dropdown]:not([data-blok-closing])')).not.toBeNull();
+      expect(rebuild).not.toHaveBeenCalled();
+
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      expect(rebuild).toHaveBeenCalledWith(true);
+
+      bar.destroy();
+      el.remove();
+    });
+
+    it('drops a held rebuild when the bar is destroyed', () => {
+      const views = Array.from({ length: 6 }, (_, i) =>
+        makeView({ id: `v${i}`, position: `a${i}` })
+      );
+      const bar = createTabBar(views, 'v0');
+      const el = bar.render();
+      const rebuild = vi.fn();
+
+      document.body.appendChild(el);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (bar as any).handleOverflow(3);
+      (el.querySelector('[data-blok-database-tab-more]') as HTMLElement).click();
+      bar.deferWhileOverflowOpen(views, rebuild);
+      bar.destroy();
+
+      expect(rebuild).not.toHaveBeenCalled();
+      el.remove();
+    });
+
     it('calls onTabClick when overflow dropdown item is clicked', () => {
       const views = Array.from({ length: 6 }, (_, i) =>
         makeView({ id: `v${i}`, position: `a${i}` })

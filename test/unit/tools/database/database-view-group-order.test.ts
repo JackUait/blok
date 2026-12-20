@@ -78,9 +78,10 @@ describe('a view\'s own manual group order (research/31 §8: By Team)', () => {
     const doc = seed();
     const { tool, el } = buildDatabase(doc, 'db', data('board', { groupOrder: { hr: 'a1V' } }));
 
-    expect(boardColumns(el)).toEqual(['am', 'bd', 'hr', 'pd', NO_VALUE]);
+    // An empty "No X" column is left out of a select board, so 'pd' is the last column.
+    expect(boardColumns(el)).toEqual(['am', 'bd', 'hr', 'pd']);
     (tool as unknown as { handleGroupDrop: (r: { optionId: string; beforeOptionId: string | null; afterOptionId: string | null }) => void })
-      .handleGroupDrop({ optionId: 'am', beforeOptionId: NO_VALUE, afterOptionId: 'pd' });
+      .handleGroupDrop({ optionId: 'am', beforeOptionId: null, afterOptionId: 'pd' });
     const saved = tool.save(document.createElement('div'));
 
     expect(saved.schema[1].config?.options.map((o) => [o.id, o.position])).toEqual([['am', 'a0'], ['bd', 'a1'], ['pd', 'a2'], ['hr', 'a3']]);

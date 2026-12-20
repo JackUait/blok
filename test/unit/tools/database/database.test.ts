@@ -329,12 +329,13 @@ describe('DatabaseTool', () => {
       expect(element.getAttribute('data-blok-tool')).toBe('database');
     });
 
-    it('renders the no-value column plus 3 columns for default data with 3 select options', () => {
+    // An empty "No Status" column is left out, as in Notion's select board.
+    it('renders 3 columns for default data with 3 select options', () => {
       const tool = new DatabaseTool(createDatabaseOptions());
       const element = tool.render();
       const columns = queryAllByData(element, 'data-blok-database-column');
 
-      expect(columns).toHaveLength(4);
+      expect(columns).toHaveLength(3);
     });
 
     it('renders a title element with data-blok-database-title attribute', () => {
@@ -466,7 +467,8 @@ describe('DatabaseTool', () => {
 
       expect(titleEl?.getAttribute('data-placeholder')).toBe('Neue Datenbank');
       expect(viewName?.textContent).toBe('Tafel');
-      expect(queryByData(element, 'data-blok-database-no-value-label')?.textContent).toBe('tools.database.noValueGroup');
+      // Every row has a status, so the board draws no "No Status" column.
+      expect(queryByData(element, 'data-blok-database-no-value-label')).toBeNull();
       expect(columnTitles.map((column) => column.textContent)).toEqual([
         'Nicht begonnen',
         'In Arbeit',
@@ -1066,7 +1068,7 @@ describe('DatabaseTool', () => {
 
       const initialColumns = queryAllByData(element, 'data-blok-database-column');
 
-      expect(initialColumns).toHaveLength(4);
+      expect(initialColumns).toHaveLength(3);
 
       expect(queryByData(element, 'data-blok-database-add-column')).not.toBeNull();
 
@@ -1074,7 +1076,7 @@ describe('DatabaseTool', () => {
 
       const columns = queryAllByData(element, 'data-blok-database-column');
 
-      expect(columns).toHaveLength(5);
+      expect(columns).toHaveLength(4);
 
       const saved = tool.save(document.createElement('div'));
       const statusProp = saved.schema.find((p) => p.type === 'select');
@@ -3885,6 +3887,9 @@ describe('DatabaseTool', () => {
     const noValueColumn = (element: HTMLElement): HTMLElement | null =>
       queryByData(element, 'data-blok-database-no-value-group');
 
+    // A row with no value: the board draws the "No Status" column only while one exists.
+    const LOOSE = { id: 'row-loose', properties: { 'prop-title': 'Loose', 'prop-status': null } };
+
     it('shows a row with no group value on the board, in a last "No <property>" column', () => {
       const { tool, element } = renderBoard([
         { id: 'row-empty', properties: { 'prop-title': 'Loose', 'prop-status': null } },
@@ -3916,7 +3921,7 @@ describe('DatabaseTool', () => {
           id: 'view-1', name: 'Board', type: 'board', position: 'a0', groupBy: 'prop-status',
           sorts: [], filters: [], visibleProperties: [], noValueGroupPosition: 'a0V',
         }],
-      });
+      }, {}, { childBlocks: [createMockRowBlock({ ...LOOSE, position: 'a0' })] });
       const tool = new DatabaseTool(options);
       const element = tool.render();
 
@@ -3982,7 +3987,7 @@ describe('DatabaseTool', () => {
     });
 
     it('places a group added from "New group" after the no-value column, and keeps it there', () => {
-      const { tool, element } = renderBoard([]);
+      const { tool, element } = renderBoard([LOOSE]);
       addGroup(element);
 
       const ids = columnIds(element);
@@ -3991,7 +3996,7 @@ describe('DatabaseTool', () => {
       expect(ids).toHaveLength(5);
 
       const saved = tool.save(element);
-      const reloaded = new DatabaseTool(createDatabaseOptions(saved));
+      const reloaded = new DatabaseTool(createDatabaseOptions(saved, {}, { childBlocks: [createMockRowBlock({ ...LOOSE, position: 'a0' })] }));
       const reloadedElement = reloaded.render();
 
       reloaded.rendered();
@@ -4003,7 +4008,7 @@ describe('DatabaseTool', () => {
     });
 
     it('moves a column past the no-value column and keeps the no-value column in place', () => {
-      const { tool, element } = renderBoard([]);
+      const { tool, element } = renderBoard([LOOSE]);
       const columnDrag = (tool as unknown as { columnDrag: { onDrop: (r: GroupDragResult) => void } }).columnDrag;
 
       columnDrag.onDrop({ optionId: 'opt-todo', beforeOptionId: null, afterOptionId: NO_VALUE_GROUP_KEY });
@@ -4011,7 +4016,7 @@ describe('DatabaseTool', () => {
       expect(columnIds(element)).toEqual(['opt-doing', 'opt-done', NO_VALUE_GROUP_KEY, 'opt-todo']);
 
       const saved = tool.save(element);
-      const reloaded = new DatabaseTool(createDatabaseOptions(saved));
+      const reloaded = new DatabaseTool(createDatabaseOptions(saved, {}, { childBlocks: [createMockRowBlock({ ...LOOSE, position: 'a0' })] }));
       const reloadedElement = reloaded.render();
 
       reloaded.rendered();
@@ -4023,7 +4028,7 @@ describe('DatabaseTool', () => {
     });
 
     it('moves the last column to just before the no-value column', () => {
-      const { tool, element } = renderBoard([]);
+      const { tool, element } = renderBoard([LOOSE]);
       const columnDrag = (tool as unknown as { columnDrag: { onDrop: (r: GroupDragResult) => void } }).columnDrag;
 
       columnDrag.onDrop({ optionId: 'opt-todo', beforeOptionId: NO_VALUE_GROUP_KEY, afterOptionId: 'opt-done' });
@@ -4034,16 +4039,19 @@ describe('DatabaseTool', () => {
       tool.destroy();
     });
 
-    it('keeps the no-value column on an empty board so a card can be dropped into it', () => {
-      const { tool, element } = renderBoard([]);
+    // Notion's select board draws no "No Status" column while no row lacks a value.
+    it('leaves the no-value column out while every row has a value', () => {
+      const { tool, element } = renderBoard([
+        { id: 'row-todo', properties: { 'prop-title': 'Todo', 'prop-status': 'opt-todo' } },
+      ]);
 
-      expect(noValueColumn(element)).not.toBeNull();
+      expect(noValueColumn(element)).toBeNull();
 
       tool.destroy();
     });
 
     it('gives the no-value column no delete button and no rename', () => {
-      const { tool, element } = renderBoard([]);
+      const { tool, element } = renderBoard([LOOSE]);
       const column = noValueColumn(element);
 
       expect(column).not.toBeNull();
@@ -4059,7 +4067,7 @@ describe('DatabaseTool', () => {
     });
 
     it('creates a row with no group value from "+ New" in the no-value column', () => {
-      const { tool, element, options } = renderBoard([]);
+      const { tool, element, options } = renderBoard([LOOSE]);
       const column = noValueColumn(element);
       const addCard = queryByData(column ?? element, 'data-blok-database-add-card');
 
@@ -4080,6 +4088,7 @@ describe('DatabaseTool', () => {
     it('clears the group value when a card is dropped into the no-value column', () => {
       const { tool, element, options } = renderBoard([
         { id: 'row-todo', properties: { 'prop-title': 'Todo', 'prop-status': 'opt-todo' } },
+        LOOSE,
       ]);
       const column = noValueColumn(element);
       const toOptionId = column?.getAttribute('data-option-id') ?? 'missing';
@@ -4094,7 +4103,7 @@ describe('DatabaseTool', () => {
     });
 
     it('never starts a column drag from the no-value column header', () => {
-      const { tool, element } = renderBoard([]);
+      const { tool, element } = renderBoard([LOOSE]);
       const header = queryByData(noValueColumn(element) ?? element, 'data-blok-database-column-header');
       const columnDrag = (tool as unknown as { columnDrag: DatabaseColumnDrag }).columnDrag;
       const begin = vi.spyOn(columnDrag, 'beginTracking');
@@ -4143,14 +4152,16 @@ describe('DatabaseTool', () => {
       views: [{ id: 'view-1', name: 'Board', type: 'board', position: 'a0', groupBy: 'prop-tags', sorts: [], filters: [], visibleProperties: [] }],
     });
 
-    const renderTagsBoard = (tags: string[]): {
+    // `loose`: a second row with no tags, so the board draws its "No Tags" column.
+    const renderTagsBoard = (tags: string[], loose = false): {
       tool: DatabaseTool;
       element: HTMLElement;
       options: BlockToolConstructorOptions<DatabaseData, DatabaseConfig>;
       rowBlock: BlockAPI;
     } => {
       const rowBlock = createMockRowBlock({ id: 'row-1', properties: { 'prop-title': 'Task', 'prop-tags': tags }, position: 'a0' });
-      const options = createDatabaseOptions(tagsData(), {}, { childBlocks: [rowBlock] });
+      const childBlocks = loose ? [rowBlock, createMockRowBlock({ id: 'row-loose', properties: { 'prop-title': 'Loose' }, position: 'a1' })] : [rowBlock];
+      const options = createDatabaseOptions(tagsData(), {}, { childBlocks });
       const tool = new DatabaseTool(options);
       const element = tool.render();
 
@@ -4203,7 +4214,7 @@ describe('DatabaseTool', () => {
     });
 
     it('removes the dragged-from option when a card moves to the no-value group', () => {
-      const { tool, element, rowBlock } = renderTagsBoard(['opt-a', 'opt-b']);
+      const { tool, element, rowBlock } = renderTagsBoard(['opt-a', 'opt-b'], true);
       const noValueId = queryByData(element, 'data-blok-database-no-value-group')?.getAttribute('data-option-id') ?? 'missing';
 
       fireEvent.pointerDown(cardsIn(element, 'opt-b')[0], { clientX: 0, clientY: 0 });
@@ -4410,7 +4421,7 @@ describe('DatabaseTool', () => {
         const { tool, element } = board(false, boardView({ pinnedGroups: [{ id: 'opt-done' }, { id: 'opt-todo' }], hiddenGroups: [{ id: 'opt-done' }] }));
 
         expect(pinnedLines(element)).toEqual([['opt-todo', '2'], ['opt-done', '1']]);
-        expect(columnIds(element)).toEqual(['opt-todo', 'opt-doing', NO_VALUE_GROUP_KEY]);
+        expect(columnIds(element)).toEqual(['opt-todo', 'opt-doing']);
 
         tool.destroy();
       });
@@ -5017,8 +5028,8 @@ describe('DatabaseTool', () => {
 
       expect(queryByData(element, 'data-row-id', 'row-drop')).toBeNull();
       expect(queryByData(element, 'data-row-id', 'row-keep')).not.toBeNull();
-      // 3 options plus the no-value column.
-      expect(queryAllByData(element, 'data-blok-database-column')).toHaveLength(4);
+      // 3 options; every row has a status, so no "No Status" column.
+      expect(queryAllByData(element, 'data-blok-database-column')).toHaveLength(3);
     });
 
     it('orders list rows by a saved sort instead of by position', () => {
@@ -5204,7 +5215,8 @@ describe('DatabaseTool', () => {
 
       expect(columns()).toBe(10);
       queryByData(element, 'data-blok-database-load-more-groups')?.click();
-      expect(columns()).toBe(13);
+      // 12 options; no row lacks a value, so no "No Status" column.
+      expect(columns()).toBe(12);
       expect(queryByData(element, 'data-blok-database-load-more-groups')).toBeNull();
 
       tool.destroy();
@@ -7268,7 +7280,8 @@ describe('DatabaseTool — board card parity', () => {
     const { tool, element } = mount({ subGroupBy: 'prop-team' });
     const lanes = queryAllByData(element, 'data-blok-database-board-lane');
 
-    expect(lanes.map((lane) => lane.getAttribute('data-sub-group'))).toEqual(['team-a', 'team-b', expect.any(String)]);
+    // Every row has a team, so there is no "No Team" lane.
+    expect(lanes.map((lane) => lane.getAttribute('data-sub-group'))).toEqual(['team-a', 'team-b']);
     expect(lanes[0].querySelectorAll('[data-blok-database-column]')).toHaveLength(lanes[1].querySelectorAll('[data-blok-database-column]').length);
     expect([...lanes[0].querySelectorAll('[data-blok-database-card]')].map((c) => c.getAttribute('data-row-id'))).toEqual(['row-1']);
     expect([...lanes[1].querySelectorAll('[data-blok-database-card]')].map((c) => c.getAttribute('data-row-id'))).toEqual(['row-2']);

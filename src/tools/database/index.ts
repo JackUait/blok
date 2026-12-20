@@ -7702,6 +7702,22 @@ export class DatabaseTool implements BlockTool {
     return all;
   }
 
+  /**
+   * A select board draws its "No X" column or lane only while a row has no value, as Notion's does
+   * (dnd lab db-fullpage-board-card-within-column, db-board-card-between-lanes). Board only:
+   * Notion's Group settings still list "No X" when it is empty (db-group-reorder-in-menu).
+   * A Select with no options keeps it, so the board is not empty (notion-motion.md Round 30 §1).
+   */
+  private withoutEmptySelectNoValue(groupByPropId: string, view: DatabaseViewConfig, options: SelectOption[]): SelectOption[] {
+    const type = this.model.getProperty(groupByPropId)?.type;
+
+    if ((type !== 'select' && type !== 'multiSelect') || options.every((option) => option.id === NO_VALUE_GROUP_KEY)) return options;
+    const empty = (this.model.queryGroups({ ...view, groupBy: groupByPropId }, { search: this.controls.search })
+      .find((group) => group.key === NO_VALUE_GROUP_KEY)?.count ?? 0) === 0;
+
+    return empty ? options.filter((option) => option.id !== NO_VALUE_GROUP_KEY) : options;
+  }
+
   /** Groups the view shows: hidden ones dropped. */
   private shownGroupOptions(groupByPropId: string, view: DatabaseViewConfig | undefined, search = this.controls.search): SelectOption[] {
     return this.groupOptions(groupByPropId, view, search).filter((option) => !hasGroup(view?.hiddenGroups, option.id));
@@ -8138,7 +8154,9 @@ export class DatabaseTool implements BlockTool {
   }
 
   private renderBoardView(titlePropId: string, groupByPropId: string | undefined, viewConfig: DatabaseViewConfig | undefined): HTMLDivElement {
-    const allOptions = groupByPropId !== undefined ? this.groupOptions(groupByPropId, viewConfig) : [];
+    const allOptions = groupByPropId !== undefined && viewConfig !== undefined
+      ? this.withoutEmptySelectNoValue(groupByPropId, viewConfig, this.groupOptions(groupByPropId, viewConfig))
+      : [];
     const hidden = new Set((viewConfig?.hiddenGroups ?? []).map((group) => group.id));
     const shown = allOptions.filter((option) => !hidden.has(option.id));
     const options = shown.slice(0, this.groupLimits.get(this.activeViewId) ?? BOARD_GROUP_PAGE);
@@ -8397,7 +8415,7 @@ export class DatabaseTool implements BlockTool {
     );
 
     return {
-      lanes: this.groupOptions(subGroupBy, subView).filter((option) => !hasGroup(view.hiddenGroups, `sub:${option.id}`)).map((option) => ({
+      lanes: this.withoutEmptySelectNoValue(subGroupBy, subView, this.groupOptions(subGroupBy, subView)).filter((option) => !hasGroup(view.hiddenGroups, `sub:${option.id}`)).map((option) => ({
         key: option.id,
         label: option.label,
         collapsed: hasGroup(view.collapsedGroups, `sub:${option.id}`),

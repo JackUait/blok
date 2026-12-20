@@ -38,6 +38,8 @@ const ROWS = [
   { id: 'r1', properties: { 'p-name': 'Gamma', 'p-stage': 'o-todo' } },
   { id: 'r2', properties: { 'p-name': 'Alpha', 'p-stage': 'o-todo' } },
   { id: 'r3', properties: { 'p-name': 'Beta', 'p-stage': 'o-doing' } },
+  // No stage: a select board draws "No Stage" only while a row has no value.
+  { id: 'r4', properties: { 'p-name': 'Delta' } },
 ];
 
 const blocks = (): OutputBlockData[] => [
@@ -102,11 +104,11 @@ const card = (title: string): string[] => [`card ${title}`, 'Edit title', 'Card 
 
 /** "No Stage" has no pill stop: its name is not renamed. */
 const ORDER = [
-  ...header('Not started', '2'), ...header('In progress', '1'), ...header('Done', '0'), ...header(null, '0'),
+  ...header('Not started', '2'), ...header('In progress', '1'), ...header('Done', '0'), ...header(null, '1'),
   ...card('Gamma'), ...card('Alpha'), 'New page',
   ...card('Beta'), 'New page',
   'New page',
-  'New page',
+  ...card('Delta'), 'New page',
 ];
 
 test.beforeAll(ensureBlokBundleBuilt);
@@ -116,7 +118,7 @@ test.beforeEach(async ({ page }) => {
   await gotoTestPage(page);
   await page.waitForFunction(() => typeof window.Blok === 'function');
   await mount(page, blocks());
-  await expect(page.locator('[data-blok-database-card]')).toHaveCount(3);
+  await expect(page.locator('[data-blok-database-card]')).toHaveCount(4);
 });
 
 test('Tab walks every header, then each column\'s cards, card buttons and New page', async ({ page }) => {
@@ -270,10 +272,10 @@ test.describe('sub-grouped board', () => {
 
   test('Tab walks the headers, then each band, and ends on New group', async ({ page }) => {
     const order = [
-      ...header('Not started', '2'), ...header('In progress', '1'), ...header('Done', '0'), ...header(null, '0'),
+      ...header('Not started', '2'), ...header('In progress', '1'), ...header('Done', '0'), ...header(null, '1'),
       ...band('Red'), ...card('Gamma'), ...card('Alpha'), 'New page', 'New page', 'New page', 'New page',
       ...band('Blue'), 'New page', ...card('Beta'), 'New page', 'New page', 'New page',
-      ...band(null), 'New page', 'New page', 'New page', 'New page',
+      ...band(null), 'New page', 'New page', 'New page', ...card('Delta'), 'New page',
       'New group',
     ];
 

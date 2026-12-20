@@ -32,9 +32,10 @@ const quiet = async (): Promise<void> => {
   await new Promise<void>((resolve) => { setTimeout(resolve, 0); });
 };
 
+// The select tests keep a row with no stage, so the board draws its "No Stage" column.
 const doc = (view: Partial<DatabaseViewConfig> = {}): OutputBlockData[] => [
   {
-    id: 'db', type: 'database', content: ['r1'],
+    id: 'db', type: 'database', content: ['r1', 'r2'],
     data: {
       schema: [
         { id: 't', name: 'Name', type: 'title', position: 'a0' },
@@ -52,6 +53,7 @@ const doc = (view: Partial<DatabaseViewConfig> = {}): OutputBlockData[] => [
     },
   },
   { id: 'r1', type: 'database-row', parent: 'db', data: { properties: { t: 'One', st: 'b' }, position: 'a0' } },
+  { id: 'r2', type: 'database-row', parent: 'db', data: { properties: { t: 'Two' }, position: 'a1' } },
 ];
 
 const make = async (blocks: OutputBlockData[]): Promise<TestEditor> => {
@@ -181,6 +183,8 @@ describe('View settings › Group: reorder groups by their handle (notion-motion
       { id: 'dn', label: 'Done', color: 'green', position: 'a0', groupId: 'complete' },
     ] } };
     status[1].data = { properties: { t: 'One', st: 'ip' }, position: 'a0' };
+    status.splice(2, 1);
+    (status[0].content as string[]).splice(1, 1);
     const api = await make(status);
 
     expect(columns()).toEqual(['dn', 'ip', 'ns']);
@@ -204,6 +208,8 @@ describe('View settings › Group: reorder groups by their handle (notion-motion
     ] } };
     db.views[0].groupSettings = undefined;
     status[1].data = { properties: { t: 'One', st: 'ip' }, position: 'a0' };
+    status.splice(2, 1);
+    (status[0].content as string[]).splice(1, 1);
     const api = await make(status);
     const schema = JSON.stringify(((await api.save()).blocks.find((b) => b.id === 'db')?.data as DatabaseData).schema);
 

@@ -8,7 +8,7 @@ import type { CellColorMode } from './table-cell-color-picker';
 import { BORDER_WIDTH, CELL_ATTR, CELL_COL_ATTR, CELL_ROW_ATTR, ownRows } from './table-core';
 import { colEdgeX, gridX } from './table-direction';
 import { collapseGrip, createGripDotsSvg, expandGrip, GRIP_PILL_LENGTH, sizeGrip } from './table-grip-visuals';
-import { getCumulativeColEdges, TableRowColDrag } from './table-row-col-drag';
+import { getCumulativeColEdges, TableRowColDrag, type DropPoint } from './table-row-col-drag';
 import { createGripPopover } from './table-row-col-popover';
 import type { PopoverState } from './table-row-col-popover';
 
@@ -161,6 +161,10 @@ export class TableRowColControls {
   private rowGrips: HTMLElement[] = [];
   private popoverState: PopoverState = { popover: null, grip: null };
   private lockedGrip: HTMLElement | null = null;
+  /** The axis of the running row or column drag. */
+  private draggedType: 'row' | 'col' | null = null;
+  /** The other axis's grip a drop showed under the still pointer, while the moved grip is locked. */
+  private dropHoverType: 'row' | 'col' | null = null;
   private boundUnlockGrip: (e: PointerEvent) => void;
   private hideTimeout: ReturnType<typeof setTimeout> | null = null;
   private activeColGripIndex = -1;
@@ -209,8 +213,8 @@ export class TableRowColControls {
     this.drag = new TableRowColDrag({
       grid: this.grid,
       onAction: this.onAction,
-      onDragStateChange: (isDragging, dragType, dragIndex) => {
-        this.handleDragStateChange(isDragging, dragType);
+      onDragStateChange: (isDragging, dragType, dragIndex, dropPoint) => {
+        this.handleDragStateChange(isDragging, dragType, dropPoint);
         options.onDragStateChange?.(isDragging, dragType, dragIndex);
       },
       canDrag: options.canDrag,
@@ -376,6 +380,7 @@ export class TableRowColControls {
       this.applyIdleClasses(this.lockedGrip);
       this.lockedGrip = null;
     }
+    this.dropHoverType = null;
 
     this.showPinnedGrips();
 
@@ -399,6 +404,27 @@ export class TableRowColControls {
   private unlockGrip(): void {
     document.removeEventListener('pointerdown', this.boundUnlockGrip);
     this.lockedGrip = null;
+    this.dropHoverType = null;
+  }
+
+  /** The grip a drop showed goes with the pointer, as a hover grip does. The locked grip stays. */
+  private hideDropHoverGrip(): void {
+    const type = this.dropHoverType;
+
+    if (type === null) {
+      return;
+    }
+
+    this.dropHoverType = null;
+    this.clearHideTimeout();
+    this.hideTimeout = setTimeout(() => {
+      this.hideTimeout = null;
+      if (type === 'col') {
+        this.hideColGrip();
+      } else {
+        this.hideRowGrip();
+      }
+    }, HIDE_DELAY_MS);
   }
 
   /**
@@ -900,6 +926,8 @@ export class TableRowColControls {
 
   private handleMouseLeave(): void {
     if (this.isGripInteractionLocked()) {
+      this.hideDropHoverGrip();
+
       return;
     }
 
@@ -1118,12 +1146,51 @@ export class TableRowColControls {
     }
   }
 
-  private handleDragStateChange(isDragging: boolean, _dragType: 'row' | 'col' | null): void {
+  private handleDragStateChange(isDragging: boolean, dragType: 'row' | 'col' | null, dropPoint?: DropPoint): void {
     [...this.colGrips, ...this.rowGrips].forEach(grip => {
       const el: HTMLElement = grip;
 
       el.style.display = isDragging ? 'none' : '';
     });
+
+    if (isDragging) {
+      this.draggedType = dragType;
+
+      return;
+    }
+
+    const crossType = this.draggedType === 'row' ? 'col' : 'row';
+
+    this.draggedType = null;
+
+    if (dropPoint !== undefined && this.lockedGrip !== null) {
+      this.showDropHoverGrip(crossType, dropPoint);
+    }
+  }
+
+  /**
+   * Notion: after a drop the cell under the still pointer shows its grip on the
+   * other axis, next to the moved row's or column's selected grip.
+   */
+  private showDropHoverGrip(type: 'row' | 'col', point: DropPoint): void {
+    const hit = document.elementFromPoint(point.x, point.y);
+    const cell = hit === null ? null : this.findOwnCell(hit);
+    const position = cell === null ? null : this.getPointerPosition(cell);
+
+    if (position === null) {
+      return;
+    }
+
+    // The index from before the drag may still be set; showing the same index would then do nothing.
+    if (type === 'col') {
+      this.hideColGrip();
+      this.showColGrip(position.col, position.colSpan);
+    } else {
+      this.hideRowGrip();
+      this.showRowGrip(position.row, position.rowSpan);
+    }
+    this.dropHoverType = type;
+    this.isInsideTable = true;
   }
 
   private scheduleHideAll(): void {

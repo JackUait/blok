@@ -1999,4 +1999,87 @@ describe('TableRowColControls', () => {
       expect(isGripVisible(colGrips[2])).toBe(true);
     });
   });
+
+  describe('after a row or column drop, with the pointer still', () => {
+    afterEach(() => {
+      Reflect.deleteProperty(document, 'elementFromPoint');
+    });
+
+    /** A grip drag from `from` to `to`; the move selects the landed row or column, as the table does. */
+    const dragGrip = (grip: HTMLElement, from: [number, number], to: [number, number], under: HTMLElement): void => {
+      grip.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: from[0], clientY: from[1] }));
+      document.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: to[0], clientY: to[1] }));
+      // jsdom has no hit testing.
+      Object.defineProperty(document, 'elementFromPoint', { value: () => under, configurable: true });
+      document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: to[0], clientY: to[1] }));
+    };
+
+    const mount = (onMove: (action: { type: string; toIndex?: number }) => void): void => {
+      grid = createGrid(4, 3);
+      controls = new TableRowColControls({
+        grid,
+        getColumnCount: () => 3,
+        getRowCount: () => 4,
+        isHeadingRow: () => false,
+        isHeadingColumn: () => false,
+        onAction: (action) => onMove(action),
+        onClearContents: vi.fn(),
+        onColorChange: vi.fn(),
+        i18n: mockI18n,
+      });
+    };
+
+    it('shows the column grip of the cell under the pointer next to the moved row', () => {
+      mount((action) => {
+        if (action.type === 'move-row' && action.toIndex !== undefined) {
+          controls.setActiveGrip('row', action.toIndex);
+        }
+      });
+      simulateMouseOver(getCell(grid, 1, 0));
+      const rowGrips = grid.querySelectorAll<HTMLElement>(`[${GRIP_ROW_ATTR}]`);
+      const colGrips = grid.querySelectorAll<HTMLElement>(`[${GRIP_COL_ATTR}]`);
+
+      dragGrip(rowGrips[1], [0, 60], [30, 150], getCell(grid, 3, 0));
+
+      expect(isGripVisible(colGrips[0])).toBe(true);
+      expect(isGripVisible(colGrips[1])).toBe(false);
+      expect(isGripVisible(rowGrips[3])).toBe(true);
+      expect(isGripVisible(rowGrips[1])).toBe(false);
+    });
+
+    it('shows the row grip of the cell under the pointer next to the moved column', () => {
+      mount((action) => {
+        if (action.type === 'move-col' && action.toIndex !== undefined) {
+          controls.setActiveGrip('col', action.toIndex);
+        }
+      });
+      simulateMouseOver(getCell(grid, 0, 0));
+      const rowGrips = grid.querySelectorAll<HTMLElement>(`[${GRIP_ROW_ATTR}]`);
+      const colGrips = grid.querySelectorAll<HTMLElement>(`[${GRIP_COL_ATTR}]`);
+
+      dragGrip(colGrips[0], [50, 0], [280, 15], getCell(grid, 0, 2));
+
+      expect(isGripVisible(rowGrips[0])).toBe(true);
+      expect(isGripVisible(colGrips[2])).toBe(true);
+      expect(isGripVisible(rowGrips[1])).toBe(false);
+    });
+
+    it('hides that grip when the pointer leaves the table, and keeps the moved row\'s grip', () => {
+      mount((action) => {
+        if (action.type === 'move-row' && action.toIndex !== undefined) {
+          controls.setActiveGrip('row', action.toIndex);
+        }
+      });
+      simulateMouseOver(getCell(grid, 1, 0));
+      const rowGrips = grid.querySelectorAll<HTMLElement>(`[${GRIP_ROW_ATTR}]`);
+      const colGrips = grid.querySelectorAll<HTMLElement>(`[${GRIP_COL_ATTR}]`);
+
+      dragGrip(rowGrips[1], [0, 60], [30, 150], getCell(grid, 3, 0));
+      simulateMouseLeave(grid);
+      vi.advanceTimersByTime(HIDE_DELAY_MS + 10);
+
+      expect(isGripVisible(colGrips[0])).toBe(false);
+      expect(isGripVisible(rowGrips[3])).toBe(true);
+    });
+  });
 });

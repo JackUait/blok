@@ -95,6 +95,12 @@ export const getCumulativeColEdges = (grid: HTMLElement): number[] => {
   );
 };
 
+/** A release point, in viewport coordinates. */
+export interface DropPoint {
+  x: number;
+  y: number;
+}
+
 export interface TableDragOptions {
   grid: HTMLElement;
   onAction: (action: RowColAction) => void;
@@ -103,7 +109,7 @@ export interface TableDragOptions {
    * drag ended), so listeners can paint the whole range as selected — the user
    * needs to see WHAT is moving, not just that something is.
    */
-  onDragStateChange?: (isDragging: boolean, dragType: 'row' | 'col' | null, dragIndex: number) => void;
+  onDragStateChange?: (isDragging: boolean, dragType: 'row' | 'col' | null, dragIndex: number, dropPoint?: DropPoint) => void;
   /**
    * Can this row/column be picked up at all? False when it is part of a merge
    * that extends beyond it. The gesture is then rejected on sight instead of
@@ -128,7 +134,9 @@ export interface TableDragOptions {
 export class TableRowColDrag {
   private grid: HTMLElement;
   private onAction: (action: RowColAction) => void;
-  private onDragStateChange: ((isDragging: boolean, dragType: 'row' | 'col' | null, dragIndex: number) => void) | null;
+  private onDragStateChange: ((isDragging: boolean, dragType: 'row' | 'col' | null, dragIndex: number, dropPoint?: DropPoint) => void) | null;
+  /** Where a drag was let go. Nothing moves after the release, so the hover is read from here. */
+  private dropPoint: DropPoint | undefined;
   private canDrag: ((type: 'row' | 'col', index: number) => boolean) | null;
   private onDragRejected: ((type: 'row' | 'col', index: number) => void) | null;
   private canDrop: ((type: 'row' | 'col', fromIndex: number, toIndex: number) => boolean) | null;
@@ -221,7 +229,12 @@ export class TableRowColDrag {
     document.removeEventListener('pointerup', this.boundDocPointerUp);
     document.removeEventListener('pointercancel', this.boundDocPointerCancel);
 
-    this.onDragStateChange?.(false, null, -1);
+    if (this.dropPoint === undefined) {
+      this.onDragStateChange?.(false, null, -1);
+    } else {
+      this.onDragStateChange?.(false, null, -1, this.dropPoint);
+    }
+    this.dropPoint = undefined;
     this.isDragging = false;
     this.isDragRejected = false;
     this.isRejectionReported = false;
@@ -298,6 +311,7 @@ export class TableRowColDrag {
     document.removeEventListener('pointercancel', this.boundDocPointerCancel);
 
     if (this.isDragging) {
+      this.dropPoint = { x: e.clientX, y: e.clientY };
       this.finishDrag(e);
       this.resolveTracking?.(true);
     } else {

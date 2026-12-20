@@ -898,6 +898,9 @@ export class DatabaseTableGrid {
 
     handle.setAttribute('data-blok-database-table-fill-handle', '');
     handle.setAttribute('aria-hidden', 'true');
+    if (this.fillDrag !== null) {
+      handle.setAttribute('data-active', '');
+    }
     cellEl?.appendChild(handle);
   }
 
@@ -911,6 +914,7 @@ export class DatabaseTableGrid {
     }
     event.preventDefault();
     event.stopPropagation();
+    event.target.closest('[data-blok-database-table-fill-handle]')?.setAttribute('data-active', '');
     this.fillDrag = { start: bounds, reach: bounds.r1 };
     document.addEventListener('pointermove', this.handleFillMove);
     document.addEventListener('pointerup', this.handleFillEnd);
@@ -982,6 +986,7 @@ export class DatabaseTableGrid {
 
   private stopFill(): void {
     this.fillDrag = null;
+    this.root.querySelector('[data-blok-database-table-fill-handle][data-active]')?.removeAttribute('data-active');
     document.removeEventListener('pointermove', this.handleFillMove);
     document.removeEventListener('pointerup', this.handleFillEnd);
     document.removeEventListener('pointercancel', this.handleFillCancel);

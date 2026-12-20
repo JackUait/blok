@@ -222,6 +222,14 @@ describe('timeline row drag Open button (research/verify/db2.json)', () => {
   });
 });
 
+describe('table fill handle press (research/r2-verify/db.json)', () => {
+  // Notion's pressed handle reads matrix(1.26) mid-way through a 0.2s transform: its code scales to 1.3.
+  it('grows the pressed handle to 1.3 over 200ms', () => {
+    expect(ruleBody(database, '[data-blok-database-table-fill-handle]')).toContain('transition: transform 200ms');
+    expect(ruleBody(database, '[data-blok-database-table-fill-handle][data-active]')).toContain('transform: scale(1.3)');
+  });
+});
+
 describe('table column resize handle (research/verify/db1.json)', () => {
   // Notion tints the header right of the edge (hover 0.05) and leaves the resized one plain.
   it('tints the header right of the edge, not the resized one', () => {

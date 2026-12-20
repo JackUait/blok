@@ -763,6 +763,19 @@ describe('table bulk actions and clipboard', () => {
       expect(handles()).toEqual([]);
     });
 
+    // dnd lab db-table-fill-handle-drag: Notion grows the pressed handle (scale 1.3 over 200ms).
+    it('marks the fill handle active while it is pressed', () => {
+      const { root } = mount();
+      const handleOf = (): Element | null => cell(root, 'r1', 'p-notes').querySelector('[data-blok-database-table-fill-handle]');
+
+      selectCell(root, 'r1', 'p-notes');
+      handleOf()?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+      expect(handleOf()?.hasAttribute('data-active')).toBe(true);
+
+      document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+      expect(handleOf()?.hasAttribute('data-active')).toBe(false);
+    });
+
     // A touch scroll cancels the press; the next release anywhere must not fill.
     it('a cancelled fill-handle drag fills nothing', () => {
       const { root, handlers } = mount();

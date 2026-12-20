@@ -273,3 +273,13 @@ describe('calendar event hover area (research/r2-verify/db.json)', () => {
     expect(body).toContain('inset-inline: 0');
   });
 });
+
+describe('drawer property drop (research/r2-verify/db.json)', () => {
+  // db-drawer-property-reorder: after the drop Notion keeps the row fill and shows the glyph, not ⋮⋮, until the pointer moves.
+  it('shows the glyph, not the handle, on the hovered row while the drawer rests', () => {
+    const row = '[data-blok-database-drawer][data-resting] [data-blok-database-drawer-prop-row]:not([data-blok-database-drawer-pin]):hover > [data-blok-database-drawer-prop-head]';
+
+    expect(ruleBody(database, `${row} > [data-blok-database-drawer-prop-handle]:has(+ [data-blok-database-drawer-prop-icon])`)).toContain('opacity: 0');
+    expect(ruleBody(database, `${row} > [data-blok-database-drawer-prop-handle] + [data-blok-database-drawer-prop-icon]`)).toContain('opacity: 1');
+  });
+});

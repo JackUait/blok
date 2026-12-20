@@ -2,6 +2,7 @@ import type { I18n, OutputData } from '../../../types';
 import type { Events } from '../../../types/api/events';
 import type { ToolsConfig } from '../../../types/api/tools';
 import { startListReorder } from '../../components/utils/list-reorder';
+import { restUntilPointerMoves } from './rest-after-drop';
 import { databaseEnglish } from './database-english';
 import type { DatabaseRow, DatabaseRowPages, DateReminderOffset, OpenPagesIn, PageVisibility, PropertyDefinition, PropertyType, PropertyValue, SelectOption } from './types';
 import { bindFileNameHint, openCellEditor, renderCellValue } from './cells';
@@ -4230,6 +4231,7 @@ export class DatabaseCardDrawer {
       onDrop: (index) => {
         const order = rows.filter((row) => row !== source).map(idOf);
 
+        restUntilPointerMoves(list.closest<HTMLElement>('[data-blok-database-drawer]'));
         order.splice(index, 0, id);
         this.onPageLayoutChange?.(arrangeSection(id, list.closest('[data-blok-database-drawer-section]')?.getAttribute('data-section-id') ?? null, order));
       },

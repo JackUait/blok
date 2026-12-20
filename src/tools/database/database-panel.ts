@@ -4,6 +4,7 @@ import { hide as hideTooltip } from '../../components/utils/tooltip';
 import { startListReorder } from '../../components/utils/list-reorder';
 import { isHistoryKey } from './database-keyboard';
 import { menuWidth, type MenuWidthId } from '../../components/utils/popover/menu-width';
+import { restUntilPointerMoves } from './rest-after-drop';
 
 /**
  * One screen of a paged panel. `build` runs again on every refresh, so it
@@ -603,13 +604,6 @@ export const panelInput = (options: {
  * keys on the handle. `onMove(id, beforeId)` gets `null` for "to the end".
  * A `fixed` row keeps its place: its handle is an inert, unseen spacer, but others move past it.
  */
-/** Marks the panel `data-resting` until the next pointer move. The drop redraws the list, so the mark sits on the panel. */
-const restUntilPointerMoves = (panel: HTMLElement | null): void => {
-  if (panel === null) return;
-  panel.setAttribute('data-resting', '');
-  document.addEventListener('pointermove', () => panel.removeAttribute('data-resting'), { once: true, capture: true });
-};
-
 export const panelReorderList = (options: {
   testId: string;
   items: Array<{ id: string; element: HTMLElement; fixed?: boolean }>;

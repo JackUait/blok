@@ -367,6 +367,26 @@ describe('DatabaseCardDrawer — property drag handle', () => {
     expect(placements.every((p) => p.place === 'group')).toBe(true);
   });
 
+  // dnd lab db-drawer-property-reorder: after the drop Notion shows the glyph, not ⋮⋮, under the still pointer.
+  it('rests the drawer after a drop until the pointer moves', () => {
+    const options = createOptions({ onPageLayoutChange: vi.fn() });
+
+    createDrawer(options).open(ROW);
+    ['prop-id', 'prop-created', 'prop-owner'].forEach((id, i) => {
+      vi.spyOn(rowOf(options, id), 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 100 + i * 38, 600, 34));
+    });
+    const handle = rowOf(options, 'prop-owner').querySelector<HTMLElement>('[data-blok-database-drawer-prop-handle]');
+    const drawer = (): Element | null => document.querySelector('[data-blok-database-drawer]');
+
+    handle?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: 10, clientY: 190 }));
+    document.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: 10, clientY: 105 }));
+    document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: 10, clientY: 105 }));
+    expect(drawer()?.hasAttribute('data-resting')).toBe(true);
+
+    document.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: 11, clientY: 105 }));
+    expect(drawer()?.hasAttribute('data-resting')).toBe(false);
+  });
+
   it('a click on the handle opens the property menu, as Notion', () => {
     const onOpenPropertyMenu = vi.fn();
     const options = createOptions({ onOpenPropertyMenu, onPageLayoutChange: vi.fn() });

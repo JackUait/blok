@@ -13653,6 +13653,14 @@ span[data-blok-slash-search] {
   opacity: 0;
 }
 
+[@media (hover: hover)] [data-blok-database-drawer][data-resting] [data-blok-database-drawer-prop-row]:not([data-blok-database-drawer-pin]):hover > [data-blok-database-drawer-prop-head] > [data-blok-database-drawer-prop-handle]:has(+ [data-blok-database-drawer-prop-icon]) {
+  opacity: 0;
+}
+
+[@media (hover: hover)] [data-blok-database-drawer][data-resting] [data-blok-database-drawer-prop-row]:not([data-blok-database-drawer-pin]):hover > [data-blok-database-drawer-prop-head] > [data-blok-database-drawer-prop-handle] + [data-blok-database-drawer-prop-icon] {
+  opacity: 1;
+}
+
 [data-blok-database-drawer-prop-icon] svg {
   flex-shrink: 0;
   inline-size: 20px;

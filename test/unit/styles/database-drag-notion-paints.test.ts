@@ -149,6 +149,11 @@ describe('board multi-card drag (research/verify/db1.json)', () => {
   it('hides the selection plates of the cards being dragged', () => {
     expect(ruleBody(database, '[data-blok-database-dragging] [data-blok-database-card][data-blok-database-row-selected]::after')).toContain('opacity: 0');
   });
+
+  // Notion shows the ✎⋯ pill only on the copy under the pointer.
+  it('hides the pill on carried copies', () => {
+    expect(ruleBody(database, '[data-blok-database-ghost][data-carried] > [data-blok-database-card] [data-blok-database-card-actions]')).toContain('opacity: 0');
+  });
 });
 
 describe('held part of a sortable list (research/verify/db2.json)', () => {

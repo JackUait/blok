@@ -279,6 +279,7 @@ export class DatabaseCardDrag {
       const clone = card.cloneNode(true) as HTMLElement;
 
       clone.removeAttribute('data-blok-database-row-selected');
+      ghost.setAttribute('data-carried', '');
       ghost.appendChild(clone);
       ghost.style.width = `${rect.width}px`;
       mountGhost(card, ghost);

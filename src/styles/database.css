@@ -182,6 +182,11 @@
   opacity: 1;
 }
 
+/* Notion shows the pill only on the copy under the pointer. */
+[data-blok-database-ghost][data-carried] > [data-blok-database-card] [data-blok-database-card-actions] {
+  opacity: 0;
+}
+
 [data-blok-database-column-reordering] {
   cursor: grabbing;
 }

@@ -83,6 +83,18 @@ describe('board card drag with several cards selected', () => {
     drag.destroy();
   });
 
+  // Notion shows the ✎⋯ pill only on the copy under the pointer.
+  it('marks the copies other than the dragged one as carried', () => {
+    const drag = new DatabaseCardDrag({ wrapper: board(['a', 'c']), onDrop: vi.fn() });
+
+    drag.beginTracking('a', 20, 10);
+    pointer('pointermove', 20, 30);
+    const copies = [...document.querySelectorAll<HTMLElement>('[data-blok-database-ghost]')];
+
+    expect(copies.map((c) => c.hasAttribute('data-carried'))).toEqual([false, true]);
+    drag.destroy();
+  });
+
   it('carries only the dragged card when it is not selected', () => {
     const onDrop = vi.fn();
     const drag = new DatabaseCardDrag({ wrapper: board(['a', 'b']), onDrop });

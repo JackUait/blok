@@ -311,7 +311,7 @@ test.describe('drop line look', () => {
     await page.mouse.up();
   });
 
-  test('a list row\'s line sits on the seam with the next row, 1px under its halo, as Notion\'s', async ({ page }) => {
+  test('a list row\'s line sits on the seam with the next row, under its halo of the row box 2px in, as Notion\'s', async ({ page }) => {
     await createBlok(page, {
       blocks: [
         { id: 'src', type: 'paragraph', data: { text: 'Dragged' } },
@@ -325,8 +325,10 @@ test.describe('drop line look', () => {
     const next = await page.locator('[data-blok-id="two"]').boundingBox();
     // The next row's box starts 5px into its holder: list rows overlap by 10.
     const pull = await page.locator('[data-blok-id="two"]').evaluate((el) => parseFloat(getComputedStyle(el).getPropertyValue('--_blok-plate-pull-top')));
+    const own = await page.locator('[data-blok-id="one"]').boundingBox();
+    const ownPull = await page.locator('[data-blok-id="one"]').evaluate((el) => parseFloat(getComputedStyle(el).getPropertyValue('--_blok-plate-pull-top')));
 
-    if (!next) {
+    if (!next || !own) {
       throw new Error('missing holder box');
     }
 
@@ -340,7 +342,10 @@ test.describe('drop line look', () => {
     const halo = await pseudoBox(page, '[data-blok-id="one"]', '::after');
 
     expect(line.top).toBeCloseTo(next.y + pull, 1);
-    expect(line.top - halo.bottom).toBeCloseTo(1, 1);
+    // Notion's halo is the row's box 2px in. Its child line sits 1px over its root line; Blok draws
+    // both on the root line's y, the seam, so its halo ends 2px above it.
+    expect(halo.top).toBeCloseTo(own.y + ownPull + 2, 1);
+    expect(line.top - halo.bottom).toBeCloseTo(2, 1);
 
     await page.mouse.up();
   });
@@ -362,6 +367,30 @@ test.describe('drop line look', () => {
     const line = await pseudoBox(page, '[data-blok-id="b2"]', '::before');
 
     expect(line.top).toBeCloseTo(row.y + pullTop, 1);
+
+    await page.mouse.up();
+  });
+
+  test('a nested list row\'s halo is its row box 2px in, as Notion\'s 26px halo', async ({ page }) => {
+    await createBlok(page, NESTED_LIST);
+    const row = page.locator('[data-blok-id="bc"]');
+    const pullTop = await row.evaluate((el) => parseFloat(getComputedStyle(el).getPropertyValue('--_blok-plate-pull-top')));
+    const holder = await row.boundingBox();
+    const text = await page.locator('[data-blok-id="bc"] [contenteditable="true"]').boundingBox();
+
+    if (!holder || !text) {
+      throw new Error('missing box');
+    }
+
+    await startDrag(page);
+    // Right of the nested row's text start: the drop nests under it.
+    await page.mouse.move(text.x + 40, holder.y + holder.height - 9, { steps: 15 });
+    await expect(row).toHaveAttribute('data-blok-drop-parent', '');
+
+    const halo = await pseudoBox(page, '[data-blok-id="bc"]', '::after');
+
+    expect(halo.top).toBeCloseTo(holder.y + pullTop + 2, 1);
+    expect(halo.bottom - halo.top).toBeCloseTo(26, 1);
 
     await page.mouse.up();
   });

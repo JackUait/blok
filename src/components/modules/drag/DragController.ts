@@ -838,7 +838,7 @@ export class DragController extends Module {
         tinted === null ? 0 : this.levelOf(tinted),
         rowIndent,
         subtree === null ? 0 : subtree.extent,
-        tinted === null ? undefined : this.haloBox(tinted) ?? subtree?.halo ?? this.raisedSlotHalo(tinted, dropTarget.block, slotRise)
+        tinted === null ? undefined : this.haloBox(tinted) ?? subtree?.halo ?? this.listRowHalo(tinted)
       );
 
       if (tinted !== null && tinted.holder === dropTarget.block.holder) {
@@ -937,9 +937,20 @@ export class DragController extends Module {
     return { top, bottom: block.holder.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom + HALO_INSET };
   }
 
-  /** Over a raised child slot, Notion's halo is the holder 2px in: the line sits in its last 4px. */
-  private raisedSlotHalo(tinted: Block, target: Block, rise: number): { bottom: number } | undefined {
-    return rise > 0 && tinted === target ? { bottom: HALO_INSET } : undefined;
+  /**
+   * Notion's halo on a list row is its row box 2px in, whatever is around it.
+   * The plate's own inset is 1px by a list sibling and 0 under a list item.
+   * Over a raised child slot the line then sits in the halo's last 4px.
+   */
+  private listRowHalo(block: Block): { top: number; bottom: number } | undefined {
+    if (block.name !== 'list') {
+      return undefined;
+    }
+
+    const style = getComputedStyle(block.holder);
+    const pull = (name: string): number => parseFloat(style.getPropertyValue(name)) || 0;
+
+    return { top: pull('--_blok-plate-pull-top') + HALO_INSET, bottom: pull('--_blok-plate-pull-bottom') + HALO_INSET };
   }
 
   /** Non-layout ancestors of a block: how many steps its box is nested in. */

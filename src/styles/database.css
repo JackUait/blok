@@ -20229,63 +20229,79 @@ button[data-blok-database-feed-reaction]:hover,
   margin-inline-end: var(--blok-space-1-5);
 }
 
+/* Over the bars (z-index 1), as Notion's: its 16px stroke takes the hover even across a bar. */
 [data-blok-database-timeline-arrows] {
   position: absolute;
   inset: 0;
-  z-index: 0;
+  z-index: 2;
   pointer-events: none;
 }
 
-/* The view sets from, to, y1 and y2 on each arrow; these are only the fallbacks. */
+/* r5-notion.md §1: one svg over the canvas; the view writes each arrow's path from its rows. */
+[data-blok-database-timeline-arrows] > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* The view measures from the inline start, so RTL draws the same picture turned over. */
+[dir="rtl"] [data-blok-database-timeline-arrows] > svg {
+  transform: scaleX(-1);
+}
+
 [data-blok-database-timeline-arrow] {
-  --blok-database-arrow-from: 0px;
-  --blok-database-arrow-to: 0px;
-  --blok-database-arrow-y1: 0px;
-  --blok-database-arrow-y2: 0px;
-  --blok-database-arrow-head: 5px;
-  --_blok-database-arrow-ink: var(--blok-line-accent);
-  --blok-database-arrow-turn: calc(var(--blok-database-arrow-from) + 8px);
+  --_blok-database-arrow-ink: var(--blok-yellow-line-accent);
 }
 
 [data-blok-database-timeline-arrow][data-conflict] {
   --_blok-database-arrow-ink: var(--blok-red-line-accent);
 }
 
-[data-blok-database-timeline-arrow-part="out"],
-[data-blok-database-timeline-arrow-part="cross"],
-[data-blok-database-timeline-arrow-part="in"],
+[data-blok-database-timeline-arrow-part="line"],
 [data-blok-database-timeline-arrow-part="head"] {
-  position: absolute;
-  border: 0 solid var(--_blok-database-arrow-ink);
+  fill: none;
+  stroke: var(--_blok-database-arrow-ink);
+  stroke-width: 2px;
 }
 
-[data-blok-database-timeline-arrow-part="out"] {
-  inset-inline-start: var(--blok-database-arrow-from);
-  inset-block-start: var(--blok-database-arrow-y1, 0);
-  inline-size: 8px;
-  border-block-start-width: 1px;
+/* Notion's 16px clear stroke takes the pointer for the hover mark; the layer itself lets it through. */
+[data-blok-database-timeline-arrow-part="hit"] {
+  fill: none;
+  stroke: var(--_blok-database-arrow-ink);
+  stroke-opacity: 0;
+  stroke-width: 16px;
+  pointer-events: stroke;
 }
 
-[data-blok-database-timeline-arrow-part="cross"] {
-  inset-inline-start: var(--blok-database-arrow-turn);
-  inset-block-start: min(var(--blok-database-arrow-y1, 0px), var(--blok-database-arrow-y2, 0px));
-  block-size: calc(max(var(--blok-database-arrow-y1, 0px), var(--blok-database-arrow-y2, 0px)) - min(var(--blok-database-arrow-y1, 0px), var(--blok-database-arrow-y2, 0px)));
-  border-inline-start-width: 1px;
+[data-blok-database-timeline-arrow-part="remove"] {
+  display: none;
+  overflow: visible;
+  cursor: pointer;
+  pointer-events: all;
 }
 
-[data-blok-database-timeline-arrow-part="in"] {
-  inset-inline-start: min(var(--blok-database-arrow-turn), var(--blok-database-arrow-to));
-  inset-block-start: var(--blok-database-arrow-y2, 0);
-  inline-size: calc(max(var(--blok-database-arrow-turn), var(--blok-database-arrow-to)) - min(var(--blok-database-arrow-turn), var(--blok-database-arrow-to)));
-  border-block-start-width: 1px;
+[data-blok-database-timeline-arrow]:hover [data-blok-database-timeline-arrow-part="remove"] {
+  display: block;
 }
 
-[data-blok-database-timeline-arrow-part="head"] {
-  inset-inline-start: calc(var(--blok-database-arrow-to) - var(--blok-database-arrow-head));
-  inset-block-start: calc(var(--blok-database-arrow-y2, 0px) - var(--blok-database-arrow-head) + 1px);
-  border-block-width: calc(var(--blok-database-arrow-head) - 1px);
-  border-block-color: transparent;
-  border-inline-start-width: var(--blok-database-arrow-head);
+[data-blok-database-timeline-arrow]:hover [data-blok-database-timeline-arrow-part="head"] {
+  display: none;
+}
+
+[data-blok-database-timeline-arrow-part="remove"] span {
+  display: flex;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--blok-radius-pill);
+  background-color: var(--blok-fill-page);
+}
+
+[data-blok-database-timeline-arrow-part="remove"] svg {
+  width: 16px;
+  height: 16px;
+  color: var(--blok-red-icon-accent);
 }
 
 [data-blok-database-timeline-link-handle] {

@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { DatabaseTimelineView } from '../../../../src/tools/database/database-timeline-view';
 import type { DatabaseTimelineViewOptions, TimelineGroup, TimelineHandlers } from '../../../../src/tools/database/database-timeline-view';
 import { TIMELINE_DAY_WIDTH, timelineWindow } from '../../../../src/tools/database/timeline-dates';
+import { dependencyArrow } from '../../../../src/tools/database/timeline-arrow-path';
 import { daysBetween } from '../../../../src/tools/database/calendar-dates';
 import { IconArrowLeftSmall16, IconArrowRightSmall16, IconChevronDoubleRight16 } from '../../../../src/components/icons';
 import type { DatabaseRow, DatabaseViewConfig, PropertyDefinition, SelectOption } from '../../../../src/tools/database/types';
@@ -2566,6 +2567,33 @@ describe('DatabaseTimelineView', () => {
       const { root } = mount({ arrows: [{ from: 'r1', to: 'r3' }, { from: 'r1', to: 'r2' }] });
 
       expect(arrows(root)).toEqual(['r1>r2']);
+    });
+
+    // r5-notion.md §1: one 2px path with 16px corners, an open chevron, a 16px clear stroke that takes the pointer,
+    // and a remove mark shown on hover in the chevron's place.
+    it('draws each arrow as Notion\'s path, chevron, pointer stroke and hover mark', async () => {
+      const { root } = mount({
+        view: timelineView({ arrowsBy: 'p-notes' }),
+        arrows: [{ from: 'r1', to: 'r2' }],
+      });
+
+      root.querySelectorAll<HTMLElement>('[data-blok-database-timeline-row]').forEach((line, index) => {
+        Object.defineProperty(line, 'offsetTop', { value: index * 36, configurable: true });
+        Object.defineProperty(line, 'offsetHeight', { value: 36, configurable: true });
+      });
+      await Promise.resolve();
+
+      const arrow = root.querySelector<SVGElement>('[data-blok-database-timeline-arrow]');
+      const part = (name: string): Element | null => arrow?.querySelector(`[data-blok-database-timeline-arrow-part="${name}"]`) ?? null;
+      const from = parseFloat(arrow?.style.getPropertyValue('--blok-database-arrow-from') ?? '');
+      const to = parseFloat(arrow?.style.getPropertyValue('--blok-database-arrow-to') ?? '');
+      const drawn = dependencyArrow(from, 18, to, 54);
+
+      expect(arrow?.closest('svg')).not.toBeNull();
+      expect(part('line')?.getAttribute('d')).toBe(drawn.line);
+      expect(part('hit')?.getAttribute('d')).toBe(drawn.line);
+      expect(part('head')?.getAttribute('points')).toBe(drawn.head);
+      expect(part('remove')?.querySelector('svg')).not.toBeNull();
     });
 
     it('reads no arrowsBy itself: with no pairs given, it draws no arrow layer', () => {

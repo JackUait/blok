@@ -48,7 +48,8 @@ import { createRowGutter } from './database-row-gutter';
 import { openNoDatePanel } from './database-no-date';
 import type { NoDateControl } from './database-no-date';
 import type { DatabasePanel } from './database-panel';
-import { IconChevronDown20, IconChevronLeft20, IconChevronRight20, IconArrowLeftSmall16, IconArrowRightSmall16, IconCalendar16, IconChevronDoubleRight16, IconMenu16, IconPlus16 } from '../../components/icons';
+import { IconChevronDown20, IconChevronLeft20, IconChevronRight20, IconArrowLeftSmall16, IconArrowRightSmall16, IconCalendar16, IconChevronDoubleRight16, IconClearContentsFilled16, IconMenu16, IconPlus16 } from '../../components/icons';
+import { dependencyArrow } from './timeline-arrow-path';
 
 export interface TimelineGroup {
   /** '' when the timeline is not grouped. */
@@ -136,6 +137,8 @@ export interface DatabaseTimelineViewOptions {
 }
 
 const DRAG_THRESHOLD = 4;
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
 
 /** Half the height of the link curve's arrowhead, and its depth. */
 const LINK_ARROW = 4;
@@ -903,16 +906,18 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
   }
 
   /**
-   * One elbow per dependency: out of the blocker's end, down (or up) to the
-   * blocked row, into its start. Days place it across; rows place it down,
-   * once the canvas has a layout. An arrow into an item that starts before
-   * its blocker ends is a conflict.
+   * One arrow per dependency, as Notion draws it: out of the blocker's end,
+   * down (or up) to the blocked row, into its start. Days place it across;
+   * rows place it down, once the canvas has a layout. An arrow into an item
+   * that starts before its blocker ends is a conflict.
    */
   private createArrows(): HTMLElement {
     const layer = document.createElement('div');
+    const svg = document.createElementNS(SVG_NS, 'svg');
 
     layer.setAttribute('data-blok-database-timeline-arrows', '');
     layer.setAttribute('aria-hidden', 'true');
+    layer.appendChild(svg);
     for (const { from, to } of this.options.arrows ?? []) {
       const source = this.findRow(from);
       const target = this.findRow(to);
@@ -922,7 +927,7 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
       if (source === undefined || target === undefined || fromSpan === null || toSpan === null) continue;
       const out = barGeometry(this.drawnSpan(fromSpan, this.valuesOf(source)), this.window.start, this.zoom);
       const into = barGeometry(this.drawnSpan(toSpan, this.valuesOf(target)), this.window.start, this.zoom);
-      const arrow = document.createElement('div');
+      const arrow = document.createElementNS(SVG_NS, 'g');
 
       arrow.setAttribute('data-blok-database-timeline-arrow', '');
       arrow.setAttribute('data-from', from);
@@ -930,13 +935,21 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
       arrow.toggleAttribute('data-conflict', toSpan.start <= fromSpan.end);
       arrow.style.setProperty('--blok-database-arrow-from', `${out.offset + out.width}px`);
       arrow.style.setProperty('--blok-database-arrow-to', `${into.offset}px`);
-      for (const part of ['out', 'cross', 'in', 'head']) {
-        const segment = document.createElement('div');
+      // The clear stroke first: the drawn parts sit over it.
+      for (const [part, tag] of [['hit', 'path'], ['line', 'path'], ['head', 'polyline']]) {
+        const segment = document.createElementNS(SVG_NS, tag);
 
         segment.setAttribute('data-blok-database-timeline-arrow-part', part);
         arrow.appendChild(segment);
       }
-      layer.appendChild(arrow);
+      const remove = document.createElementNS(SVG_NS, 'foreignObject');
+
+      remove.setAttribute('data-blok-database-timeline-arrow-part', 'remove');
+      remove.setAttribute('width', '16');
+      remove.setAttribute('height', '16');
+      remove.innerHTML = `<span>${IconClearContentsFilled16}</span>`;
+      arrow.appendChild(remove);
+      svg.appendChild(arrow);
     }
     queueMicrotask(() => this.placeArrows(layer));
 
@@ -951,13 +964,22 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
       return line === undefined ? null : line.offsetTop + line.offsetHeight / 2;
     };
 
-    layer.querySelectorAll<HTMLElement>('[data-blok-database-timeline-arrow]').forEach((arrow) => {
+    layer.querySelectorAll<SVGGElement>('[data-blok-database-timeline-arrow]').forEach((arrow) => {
       const y1 = middle(arrow.getAttribute('data-from'));
       const y2 = middle(arrow.getAttribute('data-to'));
 
       if (y1 === null || y2 === null) return;
-      arrow.style.setProperty('--blok-database-arrow-y1', `${y1}px`);
-      arrow.style.setProperty('--blok-database-arrow-y2', `${y2}px`);
+      const x1 = parseFloat(arrow.style.getPropertyValue('--blok-database-arrow-from'));
+      const x2 = parseFloat(arrow.style.getPropertyValue('--blok-database-arrow-to'));
+      const { line, head } = dependencyArrow(x1, y1, x2, y2);
+      const part = (name: string): Element | null => arrow.querySelector(`[data-blok-database-timeline-arrow-part="${name}"]`);
+
+      part('hit')?.setAttribute('d', line);
+      part('line')?.setAttribute('d', line);
+      part('head')?.setAttribute('points', head);
+      // Notion's mark: a 16px box on the arrow's end, its centre 8px before the target and 2px above the row's middle.
+      part('remove')?.setAttribute('x', String(x2 - 16));
+      part('remove')?.setAttribute('y', String(y2 - 10));
     });
   }
 

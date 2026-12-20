@@ -24,7 +24,10 @@ const PAINTS: Array<[string, string, string]> = [
   ['[data-blok-database-new] > button', 'background-color', '--blok-blue-fill-button'],
   ['[data-blok-database-new] > button', 'color', '--blok-blue-text-on-accent'],
   ['[data-blok-database-new] > button:last-child', 'box-shadow', '--blok-line-overlay'],
-  ['[data-blok-database-timeline-arrow]', '--_blok-database-arrow-ink', '--blok-line-accent'],
+  // r5-notion.md §1: Notion's arrow is its yellow accent, rgb(216,163,47); the hover mark its red.
+  ['[data-blok-database-timeline-arrow]', '--_blok-database-arrow-ink', '--blok-yellow-line-accent'],
+  ['[data-blok-database-timeline-arrow-part="remove"] svg', 'color', '--blok-red-icon-accent'],
+  ['[data-blok-database-timeline-arrow-part="remove"] span', 'background-color', '--blok-fill-page'],
   ['[data-blok-database-timeline-arrow][data-conflict]', '--_blok-database-arrow-ink', '--blok-red-line-accent'],
 ];
 
@@ -57,9 +60,13 @@ describe('database structure styles', () => {
 
   it('draws each dependency arrow from its parts', () => {
     expect(ruleBody('[data-blok-database-timeline-arrows]')).toMatch(/pointer-events:\s*none/);
-    for (const part of ['out', 'cross', 'in', 'head']) {
-      expect(ruleBody(`[data-blok-database-timeline-arrow-part="${part}"]`), part).not.toBe('');
-    }
+    expect(ruleBody('[data-blok-database-timeline-arrow-part="line"]')).toMatch(/stroke-width:\s*2px/);
+    expect(ruleBody('[data-blok-database-timeline-arrow-part="head"]')).toMatch(/stroke-width:\s*2px/);
+    expect(ruleBody('[data-blok-database-timeline-arrow-part="hit"]')).toMatch(/stroke-width:\s*16px/);
+    expect(ruleBody('[data-blok-database-timeline-arrow-part="hit"]')).toMatch(/pointer-events:\s*stroke/);
+    expect(ruleBody('[data-blok-database-timeline-arrow-part="remove"]')).toMatch(/display:\s*none/);
+    expect(ruleBody('[data-blok-database-timeline-arrow]:hover [data-blok-database-timeline-arrow-part="remove"]')).toMatch(/display:\s*block/);
+    expect(ruleBody('[data-blok-database-timeline-arrow]:hover [data-blok-database-timeline-arrow-part="head"]')).toMatch(/display:\s*none/);
     expect(ruleBody('[data-blok-database-timeline-arrow][data-conflict]')).toContain('--_blok-database-arrow-ink: var(--blok-red-line-accent)');
   });
 

@@ -36864,6 +36864,10 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   pointer-events: none;
 }
 
+[data-blok-element]:has(> [data-blok-element-content] > [data-blok-tool="embed"] [data-role="embed-figure"][data-resize-fade]) {
+  cursor: text;
+}
+
 [data-blok-tool="embed"] [data-role="embed-aspect"]:has(> iframe:hover) [data-role="resize-handle"] {
   opacity: 0;
   pointer-events: none;

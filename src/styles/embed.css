@@ -46,6 +46,10 @@
   /* The held handle keeps its pointer capture; the others must not catch the pointer. */
   pointer-events: none;
 }
+/* Notion reads the text cursor beside the frame while a side handle is held. */
+[data-blok-element]:has(> [data-blok-element-content] > [data-blok-tool="embed"] [data-role="embed-figure"][data-resize-fade]) {
+  cursor: text;
+}
 /* As in Notion, the pointer on the page inside lets go of the handles. */
 [data-blok-tool="embed"] [data-role="embed-aspect"]:has(> iframe:hover) [data-role="resize-handle"] {
   opacity: 0;

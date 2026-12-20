@@ -1324,7 +1324,7 @@ describe('DragManager', () => {
       document.dispatchEvent(createMouseEvent('mouseup'));
     });
 
-    it('fades the drop line out where it was at release, even when the drop moves its block (Notion\'s 200ms exit)', () => {
+    it('fades the drop line out on its target\'s edge: a vertical drop that moves the target carries the line along (Notion\'s 200ms exit)', () => {
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
       const { dragManager, blocks, wrapper, modules } = createDragManager();
 
@@ -1359,11 +1359,14 @@ describe('DragManager', () => {
 
       document.dispatchEvent(createMouseEvent('mouseup', { clientX: 50, clientY: 130 }));
 
-      const fading = document.querySelector<HTMLElement>('[data-blok-drop-fade] > *');
+      const layer = document.querySelector<HTMLElement>('[data-blok-drop-fade]');
+      const fading = layer?.firstElementChild as HTMLElement | null | undefined;
 
+      // Measured at release, then moved with the target: Notion's line lives in the target's box.
       expect(fading?.style.top).toBe('150px');
       expect(fading?.style.left).toBe('0px');
       expect(fading?.style.width).toBe('100px');
+      expect(layer?.style.transform).toBe('translate(0px, 200px)');
       expect(blocks[2].holder).not.toHaveAttribute('data-drop-indicator');
 
       vi.advanceTimersByTime(200);

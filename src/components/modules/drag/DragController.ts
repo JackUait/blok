@@ -19,7 +19,7 @@ import { DragStateMachine, isActuallyDragging, isDragActive } from './state/Drag
 import { DropTargetDetector } from './target/DropTargetDetector';
 import { AutoScroll, notionEdgeScrollSpeed } from './utils/AutoScroll';
 import { DropParentTint } from './utils/DropParentTint';
-import { fadeOutPaint } from './utils/frozenPaint';
+import { fadeFrozen, freezePaint } from './utils/frozenPaint';
 import { ancestorLevel, containerLevel, NEST_END_STEP } from './utils/nestLevel';
 import { tableGridRect } from './utils/tableGrid';
 import { finishColumnDropAnimations } from './utils/ColumnDropAnimation';
@@ -1435,15 +1435,14 @@ export class DragController extends Module {
    * @param block - The block to clear
    */
   /**
-   * Notion's drop paint fades out over 200ms when the drag ends, where it was:
-   * a drop that moves the target (into a new column, down the page) must not
-   * carry it along. A copy fades; the marks go at once.
+   * Takes the drop paint off `block` and returns a frozen copy of it, measured
+   * where it is now (drag/utils/frozenPaint.ts), or null when it shows none.
    */
-  private fadeOutLine(block: Block): void {
+  private freezeLine(block: Block): HTMLElement | null {
     const holder = block.holder;
 
     if (!holder.hasAttribute('data-drop-indicator')) {
-      return;
+      return null;
     }
 
     const content = holder.querySelector(`:scope > [${DATA_ATTR.elementContent}]`);
@@ -1455,10 +1454,23 @@ export class DragController extends Module {
     if (content instanceof HTMLElement && content.hasAttribute('data-drop-indicator-lead')) {
       parts.push([content, '::after']);
     }
-    fadeOutPaint(overlayMountFor(holder), parts);
+
+    const frozen = freezePaint(parts);
+
     holder.removeAttribute('data-drop-indicator');
     holder.style.removeProperty('--drop-indicator-depth');
     this.clearContentIndicatorOffsets(block);
+
+    return frozen;
+  }
+
+  /** The drag ended with no move: the paint fades where it is. */
+  private fadeOutLine(block: Block): void {
+    const frozen = this.freezeLine(block);
+
+    if (frozen !== null) {
+      fadeFrozen(overlayMountFor(block.holder), frozen);
+    }
   }
 
   /**
@@ -1544,8 +1556,10 @@ export class DragController extends Module {
     const appendInto = this.dropZone !== null || this.dropsIntoTarget || this.dropOnto;
 
     this.stateMachine.drop();
-    // Before the drop moves anything: the fading paint stays where it was.
-    this.fadeOutLine(targetBlock);
+    // Measured before the drop moves anything.
+    const mount = overlayMountFor(targetBlock.holder);
+    const before = targetBlock.holder.getBoundingClientRect();
+    const frozen = this.freezeLine(targetBlock);
 
     if (!this.operations) {
       this.cleanup();
@@ -1556,6 +1570,10 @@ export class DragController extends Module {
     // never to moveBlocks — its signature stays 'top' | 'bottom'.
     if (targetEdge === 'left' || targetEdge === 'right') {
       this.handleColumnDrop(sourceBlock, sourceBlocks, targetBlock, targetEdge, targetParentId);
+      // The target is wrapped into a new column list: Notion's bar fades where it was.
+      if (frozen !== null) {
+        fadeFrozen(mount, frozen);
+      }
       this.cleanup(false, e.altKey);
       return;
     }
@@ -1566,6 +1584,12 @@ export class DragController extends Module {
       this.handleDrop(sourceBlock, sourceBlocks, targetBlock, targetEdge, e.clientX, appendInto);
     }
 
+    // Notion's line lives in its target's box: a target the move shifted carries it along.
+    if (frozen !== null) {
+      const after = targetBlock.holder.isConnected ? targetBlock.holder.getBoundingClientRect() : before;
+
+      fadeFrozen(mount, frozen, { x: after.left - before.left, y: after.top - before.top });
+    }
     this.cleanup(false, e.altKey);
   }
 

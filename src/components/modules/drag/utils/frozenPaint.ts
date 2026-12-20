@@ -44,16 +44,15 @@ const copyPseudo = (element: HTMLElement, pseudo: '::before' | '::after'): HTMLE
 };
 
 /**
- * Notion's drop paint fades out over 200ms where it was when the drag ended,
- * even when the drop moves its block. Copies what the given pseudo-elements
- * paint into a fixed layer that fades and then goes.
- * @param mount - where the layer goes (the drag ghost's mount)
+ * Copies what the given pseudo-elements paint, where they paint it now, into a
+ * fixed layer that is not mounted yet. Null when nothing paints, or when the
+ * user asks for no motion.
  * @param parts - the elements and pseudo-elements that paint the drop
  */
-export const fadeOutPaint = (mount: HTMLElement, parts: Array<[HTMLElement, '::before' | '::after']>): void => {
+export const freezePaint = (parts: Array<[HTMLElement, '::before' | '::after']>): HTMLElement | null => {
   // Some hosts (jsdom) have no matchMedia.
   if (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    return;
+    return null;
   }
 
   const copies = parts
@@ -61,7 +60,7 @@ export const fadeOutPaint = (mount: HTMLElement, parts: Array<[HTMLElement, '::b
     .filter((copy): copy is HTMLElement => copy !== null);
 
   if (copies.length === 0) {
-    return;
+    return null;
   }
 
   const layer = document.createElement('div');
@@ -72,9 +71,24 @@ export const fadeOutPaint = (mount: HTMLElement, parts: Array<[HTMLElement, '::b
   layer.style.position = 'fixed';
   layer.style.inset = '0';
   layer.style.zIndex = '10';
-  layer.style.opacity = '0';
-  layer.style.animation = `blok-drop-fade-out ${DROP_PAINT_FADE_OUT_MS}ms ease`;
   layer.append(...copies);
+
+  return layer;
+};
+
+/**
+ * Notion's drop paint fades out over 200ms. Mounts a frozen layer, moved by
+ * `shift` (a target the drop moved carries its line along), fades it, removes it.
+ * @param mount - where the layer goes (the drag ghost's mount)
+ * @param layer - from freezePaint
+ * @param shift - how far the paint's block moved since the freeze
+ */
+export const fadeFrozen = (mount: HTMLElement, layer: HTMLElement, shift: { x: number; y: number } = { x: 0, y: 0 }): void => {
+  if (shift.x !== 0 || shift.y !== 0) {
+    layer.style.setProperty('transform', `translate(${shift.x}px, ${shift.y}px)`);
+  }
+  layer.style.setProperty('opacity', '0');
+  layer.style.setProperty('animation', `blok-drop-fade-out ${DROP_PAINT_FADE_OUT_MS}ms ease`);
   mount.appendChild(layer);
   setTimeout(() => layer.remove(), DROP_PAINT_FADE_OUT_MS);
 };

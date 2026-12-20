@@ -386,14 +386,12 @@ describe('DragPreview', () => {
       expect(preview?.style.top).toBe('200px');
     });
 
-    it('is the block box: a block whose content spans its holder (a database) gets no extra 6px', () => {
+    it('is the block box: a stretched block (a database) already spans it, so no extra 6px', () => {
       const holder = document.createElement('div');
       const contentElement = document.createElement('div');
 
       holder.appendChild(contentElement);
-      vi.spyOn(holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(375, 100, 720, 160));
-      vi.spyOn(contentElement, 'getBoundingClientRect').mockReturnValue(new DOMRect(375, 100, 720, 160));
-      dragPreview.createSingle(contentElement, false, { id: 'db', holder, name: 'database', stretched: false, contentIds: [] } as unknown as Block);
+      dragPreview.createSingle(contentElement, true, { id: 'db', holder, name: 'database', stretched: true, contentIds: [] } as unknown as Block);
       dragPreview.setGrabOffset(30, 12);
 
       dragPreview.updatePosition(100, 200);

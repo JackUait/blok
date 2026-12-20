@@ -98,14 +98,9 @@ export class DragPreview {
       clone.style.marginLeft = `${this.boxX}px`;
       clone.style.marginTop = `${this.boxY}px`;
     } else {
-      // Notion's ghost is the block box: the content plus 6px on each side,
-      // or less where the content already reaches the holder (a database).
-      const holderRect = block?.holder instanceof HTMLElement ? block.holder.getBoundingClientRect() : undefined;
-      const reach = holderRect !== undefined && holderRect.width > 0
-        ? contentElement.getBoundingClientRect().left - holderRect.left
-        : DRAG_CONFIG.blockBoxOutset;
-
-      this.boxX = Math.max(0, Math.min(DRAG_CONFIG.blockBoxOutset, reach));
+      // Notion's ghost is the block box: the content plus 6px on each side.
+      // A stretched block (a database) already spans it.
+      this.boxX = isStretched ? 0 : DRAG_CONFIG.blockBoxOutset;
       this.boxY = 0;
       preview.style.paddingLeft = `${this.boxX}px`;
       preview.style.paddingRight = `${this.boxX}px`;

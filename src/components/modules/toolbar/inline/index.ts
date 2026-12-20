@@ -31,10 +31,8 @@ import { InlineToolsManager } from './tools-manager';
 import { mountToolbarGhost } from './toolbar-ghost';
 import type { InlineToolbarNodes } from './types';
 
-/** Notion: mid text drag, the card's top start corner sits this far above the pointer (one measured frame). */
+/** Notion: mid text drag, the card's top start corner sits on the pointer, this far above it (one measured frame). */
 const DRAG_CARD_ABOVE_POINTER = 14;
-/** And this far before it, toward the line's start (same frame: the card's edge 9px left of the pointer). */
-const DRAG_CARD_BEFORE_POINTER = 8;
 
 /**
  * Inline tool that applies its effect directly on its keyboard shortcut
@@ -370,15 +368,7 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
    * @param pointer - the drag's pointer: the card sits on it, as in Notion; under the range when absent
    */
   public followSelection(pointer?: { x: number; y: number }): void {
-    if (pointer === undefined) {
-      this.placeCard();
-
-      return;
-    }
-
-    const before = getElementDirection(this.Blok.UI.nodes.wrapper) === 'rtl' ? -DRAG_CARD_BEFORE_POINTER : DRAG_CARD_BEFORE_POINTER;
-
-    this.placeCard({ x: pointer.x - before, y: pointer.y - DRAG_CARD_ABOVE_POINTER });
+    this.placeCard(pointer === undefined ? undefined : { x: pointer.x, y: pointer.y - DRAG_CARD_ABOVE_POINTER });
   }
 
   /**

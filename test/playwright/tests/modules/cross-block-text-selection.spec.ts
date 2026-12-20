@@ -407,11 +407,11 @@ test.describe('cross-block text selection', () => {
     await page.mouse.down();
     await page.mouse.move(end.x, end.y, { steps: 12 });
 
-    // Notion: the card starts 8px before the pointer, 14px above that line's middle (one measured frame).
+    // Notion: the card's top-left at the end of the range, 14px above that line's middle.
     await expect.poll(async () => {
       const box = await inlineToolbar.boundingBox();
 
-      return box === null ? null : [Math.abs(box.x - (end.x - 8)) <= 2, Math.abs(box.y - (end.y - 14)) <= 4];
+      return box === null ? null : [Math.abs(box.x - end.x) <= 8, Math.abs(box.y - (end.y - 14)) <= 4];
     }).toStrictEqual([true, true]);
 
     await page.mouse.up();

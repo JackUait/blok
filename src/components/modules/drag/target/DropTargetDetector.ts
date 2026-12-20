@@ -25,8 +25,8 @@ import { findOwn } from '../../../utils/own-element';
 import { resolveTargetDepth, selectPointerDepth } from '../../../../tools/list/depth-validator';
 import { INDENT_PER_LEVEL } from '../../../../tools/list/constants';
 
-/** Notion's seam walk: the last 2px of a childless quote drop after it, not into it. */
-const QUOTE_FOOT = 2;
+/** Notion's seam walk: the last 3px of a childless quote drop after it, not into it. */
+const QUOTE_FOOT = 3;
 
 export interface DropTarget {
   block: Block;
@@ -545,7 +545,7 @@ export class DropTargetDetector {
 
     // Below the whole block (past its holder) of a container that would take a
     // bottom drop as its first child: after it, as its sibling.
-    // A childless quote's last 2px are Notion's root line after it.
+    // A childless quote's last 3px are Notion's root line after it.
     const quoteFoot = targetBlock.name === 'quote' && firstChild === null && clientY >= holderRect.bottom - QUOTE_FOOT;
 
     if ((clientY > holderRect.bottom || quoteFoot) && takesDropAsFirstChild(targetBlock)) {

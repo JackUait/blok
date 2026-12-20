@@ -1051,9 +1051,10 @@ describe('DropTargetDetector', () => {
       expect(dropAt(40, 20, 100, 'quote')).toMatchObject({ block: { id: 'target' }, edge: 'bottom', parentId: 'target' });
     });
 
-    it('gives a quote\'s last 2px to the slot after it, as Notion\'s root line', () => {
-      expect(dropAt(40, 37, 100, 'quote')).toMatchObject({ block: { id: 'target' }, edge: 'bottom', parentId: 'target' });
-      expect(dropAt(40, 38, 100, 'quote')).toMatchObject({ block: { id: 'target' }, edge: 'bottom', parentId: null });
+    it('gives a quote\'s last 3px to the slot after it, as Notion\'s root line', () => {
+      // Notion's quote ends at 794.2: its 1px walk shows the into-quote line at 791 and the root line at 792.
+      expect(dropAt(40, 37, 680.2, 'quote')).toMatchObject({ block: { id: 'target' }, edge: 'bottom', parentId: 'target' });
+      expect(dropAt(40, 38, 680.2, 'quote')).toMatchObject({ block: { id: 'target' }, edge: 'bottom', parentId: null });
     });
 
     it('keeps a tall block\'s bottom band unrounded: Heading two (67.2 tall) flips at 44, as Notion', () => {

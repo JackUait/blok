@@ -1056,6 +1056,12 @@ describe('DropTargetDetector', () => {
       expect(dropAt(40, 38, 100, 'quote')).toMatchObject({ block: { id: 'target' }, edge: 'bottom', parentId: null });
     });
 
+    it('keeps a tall block\'s bottom band unrounded: Heading two (67.2 tall) flips at 44, as Notion', () => {
+      // 305 + 67.2 - 25 = 347.2: the pointer on 347 is still above it.
+      expect(splitAt(67.2, 42, 305)).toBe('top');
+      expect(splitAt(67.2, 44, 305)).toBe('bottom');
+    });
+
     it('gives a tall block its bottom line only in the last 25px', () => {
       expect(splitAt(128, 102)).toBe('top');
       expect(splitAt(128, 104)).toBe('bottom');

@@ -530,14 +530,14 @@ export class DropTargetDetector {
       : Math.min(holderRect.bottom, Math.max(holderRect.top, firstChild.getBoundingClientRect().top));
     const ownHeight = ownBottom - holderRect.top;
     // Notion: a block up to 50px tall flips 60% down; a taller one keeps its
-    // bottom line for the last 25px only. Rounded to the pixel: a holder top
-    // between pixels must not push a divider's flip one pixel down.
+    // bottom line for the last 25px only. The short split is rounded to the
+    // pixel: a holder top between pixels must not push a divider's flip down.
     // A list row and a childless quote flip halfway down their box: Notion's
     // lines there sit on both edges and it takes the nearer one.
     const box = this.blockBoxY(blockHolder, holderRect);
     const flipsHalfway = targetBlock.name === 'list' || (targetBlock.name === 'quote' && firstChild === null);
     const shortSplit = flipsHalfway ? (box.top + box.bottom) / 2 : holderRect.top + ownHeight * 0.6;
-    const split = Math.round(ownHeight > DRAG_CONFIG.tallBlock ? ownBottom - DRAG_CONFIG.tallBlockEdgeBand : shortSplit);
+    const split = ownHeight > DRAG_CONFIG.tallBlock ? ownBottom - DRAG_CONFIG.tallBlockEdgeBand : Math.round(shortSplit);
     // A callout's card pads its title: Notion keeps the slot above the callout
     // down to the title's text.
     const isFramedTop = firstChild !== null && clientY < ownBottom && findOwn(blockHolder, `[${DATA_ATTR.frameSpans}]`) !== null;

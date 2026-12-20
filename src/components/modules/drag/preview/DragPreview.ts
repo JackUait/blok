@@ -17,6 +17,13 @@ const stripPlateMarks = (clone: HTMLElement): void => {
   });
 };
 
+/** A table's grid with its outer border: the table element draws that border, outside the rows. */
+const tableGhostRect = (content: HTMLElement): DOMRect | null => {
+  const table = content.querySelector('[data-blok-table-row]')?.closest('table');
+
+  return table instanceof HTMLElement ? table.getBoundingClientRect() : tableGridRect(content);
+};
+
 export class DragPreview {
   private element: HTMLElement | null = null;
   /** Pointer position inside the grabbed block, so the ghost keeps that spot under the pointer (Notion). */
@@ -84,7 +91,7 @@ export class DragPreview {
 
     preview.appendChild(clone);
 
-    const grid = block?.name === 'table' ? tableGridRect(contentElement) : null;
+    const grid = block?.name === 'table' ? tableGhostRect(contentElement) : null;
 
     if (grid !== null) {
       // Notion's table ghost is its grid alone.

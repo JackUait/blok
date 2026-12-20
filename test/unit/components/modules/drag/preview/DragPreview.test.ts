@@ -402,17 +402,22 @@ describe('DragPreview', () => {
       expect(preview?.style.left).toBe('70px');
     });
 
-    it('is a table\'s grid alone, with no children badge: Notion\'s ghost shows only the grid', () => {
+    it('is a table\'s grid alone, its border included, with no children badge: Notion\'s ghost shows only the grid', () => {
       const holder = document.createElement('div');
       const contentElement = document.createElement('div');
+      const table = document.createElement('table');
       const rows = [0, 1].map(() => {
-        const row = document.createElement('div');
+        const row = document.createElement('tr');
 
         row.setAttribute('data-blok-table-row', '');
-        contentElement.appendChild(row);
+        table.appendChild(row);
 
         return row;
       });
+
+      contentElement.appendChild(table);
+      // The table draws the outer border, 1px outside its rows.
+      vi.spyOn(table, 'getBoundingClientRect').mockReturnValue(new DOMRect(381, 116, 688, 72));
 
       holder.appendChild(contentElement);
       vi.spyOn(holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(375, 100, 720, 154));
@@ -427,11 +432,10 @@ describe('DragPreview', () => {
       const preview = dragPreview.getElement();
 
       expect(preview?.querySelector('[data-blok-children-badge]')).toBeNull();
-      expect(preview?.style.width).toBe('687px');
-      expect(preview?.style.height).toBe('70px');
-      // The grid starts 1px right of and 1px below the content.
-      expect(preview?.style.left).toBe('71px');
-      expect(preview?.style.top).toBe('189px');
+      expect(preview?.style.width).toBe('688px');
+      expect(preview?.style.height).toBe('72px');
+      expect(preview?.style.left).toBe('70px');
+      expect(preview?.style.top).toBe('188px');
     });
 
     it('should not throw when preview does not exist', () => {

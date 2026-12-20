@@ -416,12 +416,8 @@
   from { opacity: 0; }
 }
 
-/* The drag ended: the line fades out (DragController removes it after). */
-[data-drop-indicator][data-drop-indicator-leaving]::before {
-  opacity: 0;
-  animation: blok-drop-fade-out 200ms ease;
-}
-
+/* The drag ended: a copy of the drop paint fades out where it was
+ * (drag/utils/frozenPaint.ts, inline animation). */
 @keyframes blok-drop-fade-out {
   from { opacity: 1; }
 }
@@ -437,7 +433,6 @@
 @media (prefers-reduced-motion: reduce) {
   [data-blok-drop-parent]::after,
   [data-drop-indicator]::before,
-  [data-drop-indicator][data-drop-indicator-leaving]::before,
   [data-drop-indicator-lead]::after {
     animation: none;
   }

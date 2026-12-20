@@ -92,6 +92,8 @@ const EXEMPT_SINKS: Record<string, string> = {
     'renderLink takes an href every caller already gated: safeHref(url), or mailtoHref/telHref, which build the URL and return safeHref of it',
   'tools/page-link/index.ts » style: GLYPH_MASK':
     'a CSS mask whose only url() is a data:image/svg+xml built once at load from the IconArrowDiagonalSmall16 constant; no user data reaches it, and a mask image cannot run script',
+  'components/modules/drag/utils/frozenPaint.ts » style: style.backgroundImage':
+    'copies the computed background-image of Blok\'s own drop-line pseudo-element (linear-gradient hint layers from main.css); no user data reaches it',
   'tools/image/index.ts » src':
     'HTMLImageElement src — <img> is not a script-execution sink (javascript: URLs do not run in img)',
   'tools/file/docx/drawing.ts » url':

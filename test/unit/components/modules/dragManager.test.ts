@@ -1324,9 +1324,9 @@ describe('DragManager', () => {
       document.dispatchEvent(createMouseEvent('mouseup'));
     });
 
-    it('fades the drop line out after the drop, then removes it (Notion\'s 200ms exit)', () => {
+    it('fades the drop line out where it was at release, even when the drop moves its block (Notion\'s 200ms exit)', () => {
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-      const { dragManager, blocks, wrapper } = createDragManager();
+      const { dragManager, blocks, wrapper, modules } = createDragManager();
 
       document.body.appendChild(wrapper);
       blocks.forEach(block => wrapper.appendChild(block.holder));
@@ -1334,53 +1334,41 @@ describe('DragManager', () => {
       const dragHandle = document.createElement('div');
 
       dragManager.setupDragHandle(dragHandle, blocks[0]);
-
-      // Start drag
-      const mouseDownEvent = createMouseEvent('mousedown', { clientX: 100, clientY: 100 });
-
-       
-      dragHandle.dispatchEvent(mouseDownEvent);
-
-      // Move past threshold
-      const mouseMoveEvent = createMouseEvent('mousemove', { clientX: 110, clientY: 100 });
-
-       
-      document.dispatchEvent(mouseMoveEvent);
-
-      // Mock document.elementFromPoint
+      dragHandle.dispatchEvent(createMouseEvent('mousedown', { clientX: 100, clientY: 100 }));
+      document.dispatchEvent(createMouseEvent('mousemove', { clientX: 110, clientY: 100 }));
       vi.mocked(document.elementFromPoint).mockReturnValue(blocks[2].holder);
+      (blocks[2].holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 100, 100, 50));
 
-      (blocks[2].holder.getBoundingClientRect as Mock).mockReturnValue({
-        top: 100,
-        bottom: 150,
-        left: 0,
-        right: 100,
-        width: 100,
-        height: 50,
-        x: 0,
-        y: 100,
-        toJSON: () => ({}),
+      // jsdom has no pseudo-element boxes: the line paints 4px tall under the holder.
+      const realStyle = window.getComputedStyle.bind(window);
+
+      vi.spyOn(window, 'getComputedStyle').mockImplementation((element: Element, pseudo?: string | null) => {
+        if (element === blocks[2].holder && pseudo === '::before' && blocks[2].holder.hasAttribute('data-drop-indicator')) {
+          return { content: '""', display: 'block', left: '0px', top: '50px', width: '100px', height: '4px', transform: 'none', backgroundColor: 'rgba(35, 131, 226, 0.43)', backgroundImage: 'none', boxShadow: 'none', borderRadius: '0px' } as unknown as CSSStyleDeclaration;
+        }
+
+        return realStyle(element, pseudo);
+      });
+      // The drop moves the target block 200px down.
+      vi.mocked(modules.BlockManager.move).mockImplementation(() => {
+        (blocks[2].holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 300, 100, 50));
       });
 
-      // Move over target
-      const moveOverTarget = createMouseEvent('mousemove', { clientX: 50, clientY: 130 });
-
-       
-      document.dispatchEvent(moveOverTarget);
-
+      document.dispatchEvent(createMouseEvent('mousemove', { clientX: 50, clientY: 130 }));
       expect(blocks[2].holder).toHaveAttribute('data-drop-indicator', 'bottom');
 
-      // Drop
-       
-      document.dispatchEvent(createMouseEvent('mouseup'));
+      document.dispatchEvent(createMouseEvent('mouseup', { clientX: 50, clientY: 130 }));
 
-      expect(blocks[2].holder).toHaveAttribute('data-drop-indicator', 'bottom');
-      expect(blocks[2].holder).toHaveAttribute('data-drop-indicator-leaving');
+      const fading = document.querySelector<HTMLElement>('[data-blok-drop-fade] > *');
+
+      expect(fading?.style.top).toBe('150px');
+      expect(fading?.style.left).toBe('0px');
+      expect(fading?.style.width).toBe('100px');
+      expect(blocks[2].holder).not.toHaveAttribute('data-drop-indicator');
 
       vi.advanceTimersByTime(200);
 
-      expect(blocks[2].holder).not.toHaveAttribute('data-drop-indicator');
-      expect(blocks[2].holder).not.toHaveAttribute('data-drop-indicator-leaving');
+      expect(document.querySelector('[data-blok-drop-fade]')).toBeNull();
       vi.useRealTimers();
     });
   });

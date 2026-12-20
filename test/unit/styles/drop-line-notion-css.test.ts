@@ -70,9 +70,13 @@ describe('block drop line follows Notion', () => {
     expect(declOf(main, '[data-drop-indicator="top"]::before', 'transform')).toBe('translateY(calc(-100% + var(--drop-line-shift, 0px)))');
   });
 
-  it('the line fades out over 200ms when the drag ends', () => {
-    expect(declOf(main, '[data-drop-indicator][data-drop-indicator-leaving]::before', 'animation')).toBe('blok-drop-fade-out 200ms ease');
-    expect(declOf(main, '[data-drop-indicator][data-drop-indicator-leaving]::before', 'opacity')).toBe('0');
+  it('the fade-out keyframes the drag-end copy uses exist', () => {
+    const frames: string[] = [];
+
+    main.walkAtRules('keyframes', (rule) => {
+      frames.push(rule.params);
+    });
+    expect(frames).toContain('blok-drop-fade-out');
   });
 
   it('line, fill and bar fade in over 200ms ease', () => {

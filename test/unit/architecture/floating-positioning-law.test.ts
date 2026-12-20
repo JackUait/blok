@@ -181,6 +181,8 @@ const MANUAL_POSITION_CLASSIFICATIONS: Record<string, string> = {
   'tools/database/database-filter-chip.ts': 'The "Invalid date" message is placed once, left of the day field\'s rect, in viewport coordinates; any scroll, an edit, a redraw or the popover closing removes it.',
   'tools/database/database-comment-mention-menu.ts': 'The "@" menu is placed from the comment box rect and the "@" x on open and on each redraw, in viewport coordinates; any scroll outside it, a blur, Escape or the box closing removes it.',
   'tools/database/database-table-row-drag.ts': 'Fixed pointer-following table row ghost refreshes coordinates on every drag pointer move.',
+  'tools/database/database-table-freeze-drag.ts': 'Fixed freeze divider handle, the line and snap line that follow the pointer, placed from the grid and header boxes.',
+  'tools/database/database-table-view.ts': 'Fixed row lasso band from a group header press, drawn between the press point and the pointer.',
   'tools/database/database-timeline-view.ts': 'Timeline view bar resize and drag place the bar and indicator inside the timeline track on pointer move.',
   'tools/database/page-layout-builder.ts': 'Layout builder section drag places the dragged preview and drop line from local section rects on pointer move.',
   'tools/database/database-dashboard-editor.ts': 'Dashboard drop line, absolute inside the dashboard root, placed from row and widget rects on every drag pointer move and removed on drop or Escape.',

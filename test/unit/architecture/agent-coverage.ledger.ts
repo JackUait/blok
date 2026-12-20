@@ -125,6 +125,7 @@ const UI_FILE_ROWS: Record<CapabilityId, Coverage> = {
   'ui-file:src/tools/database/database-table-column-drag.ts': cmds(['database.updateView'], 'A column drag writes the order of the view\'s properties list.'),
   'ui-file:src/tools/database/database-view-settings-panel.ts': cmds(['database.updateView', 'database.setLayout', 'database.setLock'], 'Every saved view setting (sharing after a person approves), the layout type, and Lock database.'),
   'ui-file:src/tools/database/database-table-grid.ts': cmds(['database.setRowValues'], 'Cell keys, paste and fill-drag write cell values.'),
+  'ui-file:src/tools/database/database-table-freeze-drag.ts': cmds(['database.updateView'], 'A freeze divider drag writes the view\'s frozenColumnCount.'),
   'ui-file:src/tools/database/database-table-resize.ts': cmds(['database.updateView'], 'A column resize writes the width of the view\'s properties entry.'),
   'ui-file:src/tools/database/database-table-row-drag.ts': cmds(['database.moveRow'], 'Reorder rows in the table view.'),
   'ui-file:src/tools/database/database-table-view.ts': cmds(['database.addRow', 'database.setRowValues'], 'Add rows and open cell editors from the table view.'),

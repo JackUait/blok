@@ -2445,6 +2445,25 @@ describe('DatabaseTableView', () => {
       expect(states()).toEqual(['false', 'true']);
     });
 
+    // Each box shows its own group, so its click acts on its own group and leaves the rest of the selection alone.
+    it('a group header checkbox selects or clears only its own group\'s rows', () => {
+      const { root } = mount({ groups: groups() });
+      const box = (key: string): HTMLElement | null => root.querySelector<HTMLElement>(`[data-group-key="${key}"] [data-blok-database-table-select-all]`);
+      const selected = (): string[] => [...root.querySelectorAll('[data-blok-database-table-row][aria-selected="true"]')].map((el) => el.getAttribute('data-row-id') ?? '');
+
+      box('__none__')?.click();
+      expect(selected()).toEqual(['r2', 'r3']);
+
+      box('o-idea')?.click();
+      expect(selected()).toEqual(['r1', 'r2', 'r3']);
+
+      box('__none__')?.click();
+      expect(selected()).toEqual(['r1']);
+
+      box('o-idea')?.click();
+      expect(selected()).toEqual([]);
+    });
+
     it('resizing a column from a later group resizes it in every group', () => {
       const { root, handlers } = mount({ groups: groups() });
       const handle = root.querySelector<HTMLElement>('[data-group-key="__none__"] [data-blok-database-table-column-header][data-property-id="p-notes"] [data-blok-database-table-resize]');

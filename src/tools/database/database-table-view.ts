@@ -1780,6 +1780,22 @@ export class DatabaseTableView implements DatabaseViewRenderer {
     return footer;
   }
 
+  /** A group's box acts on its own rows, as it shows them; the ungrouped header on the whole table. */
+  private toggleSelectAll(box: Element): void {
+    const group = box.closest('[data-blok-database-table-group]');
+
+    if (group === null) {
+      this.grid?.toggleAll();
+
+      return;
+    }
+    const ids = [...group.querySelectorAll('[data-blok-database-table-row]')].map((rowEl) => rowEl.getAttribute('data-row-id') ?? '');
+    const current = this.state.selection?.kind === 'rows' ? this.state.selection.rowIds : [];
+    const all = ids.every((id) => current.includes(id));
+
+    this.grid?.selectRows(all ? current.filter((id) => !ids.includes(id)) : [...current, ...ids.filter((id) => !current.includes(id))]);
+  }
+
   // ─── Selection chrome ───
 
   private syncSelectionChrome(): void {
@@ -2235,8 +2251,10 @@ export class DatabaseTableView implements DatabaseViewRenderer {
 
       return;
     }
-    if (closest('[data-blok-database-table-select-all]') !== null) {
-      this.grid?.toggleAll();
+    const selectAll = closest('[data-blok-database-table-select-all]');
+
+    if (selectAll !== null) {
+      this.toggleSelectAll(selectAll);
 
       return;
     }

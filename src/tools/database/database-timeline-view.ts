@@ -1769,6 +1769,8 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
     if (this.drag.mode !== 'move') {
       if (this.zoom === 'hours') this.clearRange();
       this.options.handlers?.landRow?.(rowId);
+      // A hovered edge's readout now belongs to the drag: leaving the edge mid-resize must not drop it.
+      this.dropHeldReadout();
       this.readEdge(rowId, this.drag.mode);
     }
     this.listen();

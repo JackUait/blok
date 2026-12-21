@@ -2018,6 +2018,22 @@ describe('DatabaseTimelineView', () => {
       expect(root.querySelector('[data-blok-database-timeline-edge-readout]')).toBeNull();
     });
 
+    // The hovered edge's readout belongs to the drag once pressed: leaving the edge mid-resize keeps it.
+    it('keeps a hovered edge\'s readout through a press and a resize that leaves the edge', () => {
+      const { root } = mount();
+      const handle = bar(root, 'r1').querySelector('[data-blok-database-timeline-resize="end"]');
+
+      layOut(root);
+      if (handle === null) throw new Error('no handle');
+      handle.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, clientX: xOf('2026-10-09'), clientY: 50 }));
+      pointer('pointerdown', handle, xOf('2026-10-09'), 50);
+      pointer('pointermove', document, xOf('2026-10-11'), 50);
+      handle.dispatchEvent(new PointerEvent('pointerleave', { clientX: xOf('2026-10-11'), clientY: 50 }));
+
+      expect(bar(root, 'r1').querySelector('[data-blok-database-timeline-edge-readout="end"]')).not.toBeNull();
+      pointer('pointerup', document, xOf('2026-10-11'), 50);
+    });
+
     // notion-motion.md Round 50 §2: the kept readout lives while the pointer is on the edge. Escape and a press do not drop it there.
     it('drops the kept readout when the pointer leaves the edge, and keeps it on Escape while there', () => {
       const { root } = mount();

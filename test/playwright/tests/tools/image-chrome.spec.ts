@@ -454,3 +454,32 @@ for (const dark of DARK_PAGES) {
   });
 }
 
+
+test.describe('a tiny picture, as Notion', () => {
+  test('shows no alt tag and no side grips on a picture at the 10% floor', async ({ page }) => {
+    await createBlok(page, { blocks: [...ROOM_ABOVE, { id: 'img', type: 'image', data: { ...IMAGE, width: 10 } }] });
+    await hoverLoadedFigure(page);
+
+    const pictureWidth = (await box(figure(page), 'figure')).width;
+
+    expect(pictureWidth).toBeLessThan(80);
+    await expect(imageBlock(page).locator('[data-action="alt-edit"]')).toBeHidden();
+    await expect(imageBlock(page).locator('[data-role="resize-handle"][data-edge="left"]')).toBeHidden();
+    await expect(imageBlock(page).locator('[data-role="resize-handle"][data-edge="right"]')).toBeHidden();
+  });
+
+  test('keeps the alt tag and the side grips on a picture the tag fits on', async ({ page }) => {
+    await createBlok(page, { blocks: [...ROOM_ABOVE, { id: 'img', type: 'image', data: { ...IMAGE, width: 30 } }] });
+    await hoverLoadedFigure(page);
+
+    const tag = imageBlock(page).locator('[data-action="alt-edit"]');
+
+    await expect(tag).toHaveCSS('opacity', '1');
+    await expect(imageBlock(page).locator('[data-role="resize-handle"][data-edge="right"]')).toHaveCSS('opacity', '1');
+
+    const fig = await box(figure(page), 'figure');
+    const tagBox = await box(tag, 'alt tag');
+
+    expect(tagBox.x + tagBox.width).toBeLessThanOrEqual(fig.x + fig.width);
+  });
+});

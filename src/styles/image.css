@@ -188,8 +188,20 @@
   font-weight: 600;
 }
 [data-blok-tool="image"] .blok-image-alt-pill__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--blok-text-soft);
+}
+/* As Notion's tiny picture: no tag and no side grips on a picture narrower than
+   the English tag (80) and its two 8px insets. A drag keeps its grips.
+   Hidden, not removed: tone-sampler reads every handle's box. */
+@container (width < 96px) {
+  [data-blok-tool="image"] .blok-image-inner > .blok-image-alt-pill,
+  [data-blok-tool="image"]:not([data-resizing="true"]) .blok-image-inner > [data-role="resize-handle"] {
+    visibility: hidden;
+  }
 }
 
 /* toolbar base rule lives in main.css to satisfy direct readFileSync audits.

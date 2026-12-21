@@ -210,8 +210,14 @@ export interface SingleMoveEntry {
  */
 export type MoveHistoryEntry = SingleMoveEntry[];
 
-/** The other document's half of a step (see UndoHistory.bindOutsideStep). Each resolves whether it applied. */
+/**
+ * How the other document's half of a step went: `applied`; `gone` (the other
+ * document no longer exists); `failed` (it exists but could not be written).
+ */
+export type OutsideResult = 'applied' | 'gone' | 'failed';
+
+/** The other document's half of a step (see UndoHistory.bindOutsideStep). */
 export interface OutsideStepEffects {
-  undo(): Promise<boolean>;
-  redo(): Promise<boolean>;
+  undo(): Promise<OutsideResult>;
+  redo(): Promise<OutsideResult>;
 }

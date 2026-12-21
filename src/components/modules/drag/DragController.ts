@@ -49,8 +49,8 @@ import {
   resolveMoveDestination,
 } from './utils/moveDestination';
 import { surfaceOwnsPress } from './utils/dragSurface';
-import { blocksForPage, pageDropHost, pageMoveEffects } from './utils/pageDrop';
-import type { OutputBlockData } from '../../../../types';
+import { blocksForPage, pageDropHost, pageMoveEffects, type PageDropHost } from './utils/pageDrop';
+import type { OutputBlockData, OutputData } from '../../../../types';
 import { movedDatabases } from '../../../tools/page/database-page-move';
 import { logLabeled } from '../../utils/logger';
 
@@ -76,6 +76,8 @@ const NESTED_TOGGLE_TOP = 4;
 const TABLE_BAR_GAP = 8;
 /** Notion's line under a table: its top 4px under the grid (`bottom: -8px`, 4 tall). */
 const TABLE_LINE_GAP = 4;
+/** How many times a drop into a page writes the page while edits race its save. */
+const PAGE_SAVE_TRIES = 3;
 
 const ancestorsBelow = (node: HTMLElement | null, stop: HTMLElement): HTMLElement[] =>
   node === null || node === stop ? [] : [node, ...ancestorsBelow(node.parentElement, stop)];
@@ -1264,6 +1266,74 @@ export class DragController extends Module {
   }
 
   /**
+   * Writes the dragged blocks into the page. Null when nothing was written.
+   * @param host - the page tool's hooks
+   * @param pageId - the page
+   * @param ids - the dragged blocks
+   * @returns the page as it was, and the blocks it now holds
+   */
+  private async copyIntoPage(host: PageDropHost, pageId: string, ids: ReadonlySet<string>): Promise<{ original: OutputData; moved: OutputBlockData[] } | null> {
+    // `unknown`: a JS host may answer any value, and only `true` allows the move.
+    const allowed: unknown = host.canMoveInto === undefined ? true : await host.canMoveInto(pageId);
+
+    if (allowed !== true) {
+      logLabeled('Drop into a page: canMoveInto refused the page; nothing moved.', 'warn');
+
+      return null;
+    }
+    const original = await host.loadDocument(pageId);
+
+    if (original === null || original === undefined) {
+      return null;
+    }
+    const moved = await this.savePageCopy(host, pageId, original, ids, [], PAGE_SAVE_TRIES);
+
+    return moved.length === 0 ? null : { original, moved };
+  }
+
+  /**
+   * Saves the page with the dragged blocks as they are now. Read after the
+   * host's awaits, so text typed meanwhile goes with them; a save that raced
+   * an edit is written again, a few times at most.
+   * @param host - the page tool's hooks
+   * @param pageId - the page
+   * @param original - the page as loaded
+   * @param ids - the dragged blocks
+   * @param last - the blocks the last save wrote
+   * @param triesLeft - saves still allowed
+   * @returns the blocks the page holds
+   */
+  private async savePageCopy(
+    host: PageDropHost,
+    pageId: string,
+    original: OutputData,
+    ids: ReadonlySet<string>,
+    last: OutputBlockData[],
+    triesLeft: number
+  ): Promise<OutputBlockData[]> {
+    const saved = await this.Blok.Saver.save();
+    const snapshot = saved === undefined ? [] : blocksForPage(saved.blocks, ids);
+    const there = new Set(original.blocks.map(block => block.id));
+
+    if (snapshot.length === 0 || JSON.stringify(snapshot) === JSON.stringify(last)) {
+      return last;
+    }
+    // Same ids as here, as Turn into inline database keeps them. A clash (a
+    // drop again after undo) would merge two blocks into one.
+    if (snapshot.some(block => there.has(block.id))) {
+      logLabeled('Drop into a page: the page already holds a dragged block; nothing moved.', 'warn');
+
+      return last;
+    }
+    await host.saveDocument(pageId, { ...original, blocks: [...original.blocks, ...snapshot] });
+
+    // A later save that fails leaves this one in place: these blocks still leave this page.
+    return triesLeft > 1
+      ? this.savePageCopy(host, pageId, original, ids, snapshot, triesLeft - 1).catch(() => snapshot)
+      : snapshot;
+  }
+
+  /**
    * Moves the dragged blocks to the end of another page's document, through
    * the host's loadDocument and saveDocument, then removes them here as one
    * undo step. Nothing leaves this page unless the page's save resolved.
@@ -1275,58 +1345,40 @@ export class DragController extends Module {
    */
   private async moveIntoPage(owner: Block, pageId: string, sourceBlocks: Block[]): Promise<void> {
     const host = pageDropHost(owner.tool?.settings);
-    const ids = new Set(sourceBlocks.map(block => block.id));
 
     if (host === null) {
       return;
     }
-    const moved: OutputBlockData[] = [];
-
-    try {
-      // `unknown`: a JS host may answer any value, and only `true` allows the move.
-      const allowed: unknown = host.canMoveInto === undefined ? true : await host.canMoveInto(pageId);
-
-      if (allowed !== true) {
-        logLabeled('Drop into a page: canMoveInto refused the page; nothing moved.', 'warn');
-
-        return;
-      }
-      const saved = await this.Blok.Saver.save();
-      const document = await host.loadDocument(pageId);
-
-      if (saved === undefined || document === null || document === undefined) {
-        return;
-      }
-      moved.push(...blocksForPage(saved.blocks, ids));
-      const there = new Set(document.blocks.map(block => block.id));
-
-      if (moved.length === 0) {
-        return;
-      }
-      // Same ids as here, as Turn into inline database keeps them. A clash (a
-      // drop again after undo) would merge two blocks into one.
-      if (moved.some(block => there.has(block.id))) {
-        logLabeled('Drop into a page: the page already holds a dragged block; nothing moved.', 'warn');
-
-        return;
-      }
-      await host.saveDocument(pageId, { ...document, blocks: [...document.blocks, ...moved] });
-      // The page holds them now: removing this copy must not delete a database's rows.
-      moved.forEach(block => { if (block.id !== undefined) movedDatabases.add(block.id); });
-    } catch (error: unknown) {
+    const written = await this.copyIntoPage(host, pageId, new Set(sourceBlocks.map(block => block.id))).catch((error: unknown) => {
       logLabeled(`Drop into a page failed; nothing moved. ${String(error)}`, 'warn');
 
+      return null;
+    });
+
+    if (written === null) {
       return;
     }
+    const { original, moved } = written;
+
+    // Read-only turned on during the save: this page cannot change, so the page goes back.
     if (this.Blok.ReadOnly.isEnabled) {
+      await Promise.resolve(host.saveDocument(pageId, original)).catch((error: unknown) => {
+        logLabeled(`Drop into a page: could not put the page back. ${String(error)}`, 'warn');
+      });
+
       return;
     }
+    // The page holds them now: removing this copy must not delete a database's rows.
+    moved.forEach(block => { if (block.id !== undefined) movedDatabases.add(block.id); });
+
     const { BlockManager, YjsManager } = this.Blok;
-    // Last first: a child goes before its parent, so no child is promoted.
-    const live = [...ids]
-      .map(id => BlockManager.getBlockById(id))
+    // Every block the page took, descendants included. Last first: a child goes
+    // before its parent, so no child is promoted to stay here.
+    const live = moved
+      .map(block => (block.id === undefined ? undefined : BlockManager.getBlockById(block.id)))
       .filter((block): block is Block => block !== undefined)
       .sort((left, right) => BlockManager.getBlockIndex(right) - BlockManager.getBlockIndex(left));
+    const before = YjsManager.topUndoToken();
 
     YjsManager.beginApiCall();
     YjsManager.joinMovesToStep(() => BlockManager.transactForTool(() => {
@@ -1336,7 +1388,8 @@ export class DragController extends Module {
     const token = YjsManager.topUndoToken();
 
     // Notion's undo restores both pages: the step takes the blocks back out of the page first.
-    if (token !== undefined) {
+    // Only a step the removal made: an older one would carry the page effect too.
+    if (token !== undefined && token !== before) {
       YjsManager.bindOutsideStep(token, pageMoveEffects(host, pageId, moved));
     }
   }

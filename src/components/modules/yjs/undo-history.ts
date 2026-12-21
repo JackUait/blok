@@ -21,7 +21,8 @@ import {
   namesOnlyPaddingCells,
 } from './grid-padding';
 import { CAPTURE_TIMEOUT_MS, TYPING_WINDOW_MS } from './serializer';
-import type { BlockPlacement, CaretSnapshot, CaretHistoryEntry, MoveHistoryEntry, MoveReplayCallback, OutsideStepEffects, SingleMoveEntry, UndoScopeType } from './types';
+import type { BlockPlacement, CaretSnapshot, CaretHistoryEntry, MoveHistoryEntry, MoveReplayCallback, OutsideResult, OutsideStepEffects, SingleMoveEntry, UndoScopeType } from './types';
+import { logLabeled } from '../../utils/logger';
 
 type StackItem = Y.UndoManager['undoStack'][number];
 
@@ -1890,8 +1891,14 @@ export class UndoHistory {
 
   /**
    * Ties a step to an effect in another document. Undo and redo run that
-   * effect first and walk this document only when it resolves `true`. When
-   * the walk then cannot apply, the other effect puts the other document back.
+   * effect first, then walk this document:
+   * - `applied`: the walk follows. When it then cannot apply, the other effect
+   *   puts the other document back.
+   * - `gone` on undo: the other document no longer exists, so the walk
+   *   follows alone; the blocks come back here.
+   * - Otherwise the step leaves the stack unapplied, so the history moves on.
+   *   Each document then holds the blocks once: an undo that cannot write the
+   *   other page leaves them there, a redo that cannot leaves them here.
    * @param token - the step
    * @param effects - the other document's undo and redo
    */
@@ -1912,9 +1919,18 @@ export class UndoHistory {
       return;
     }
     this.outsideBusy = true;
-    void effects[direction]().catch(() => false).then((ok) => {
+    void effects[direction]().catch((): OutsideResult => 'failed').then((result) => {
       this.outsideBusy = false;
-      if (!ok) {
+      const walks = result === 'applied' || (direction === 'undo' && result === 'gone');
+
+      if (!walks) {
+        logLabeled(`The other page could not take the ${direction} (${result}); the step was dropped.`, 'warn');
+        if (direction === 'undo') {
+          this.discardUndoTop(token);
+        } else {
+          this.discardRedoTop(token);
+        }
+
         return;
       }
       this.passOutside = true;
@@ -1927,10 +1943,35 @@ export class UndoHistory {
       })();
 
       // No state may hold the blocks twice or nowhere.
-      if (!applied) {
-        void (direction === 'undo' ? effects.redo() : effects.undo()).catch(() => false);
+      if (!applied && result === 'applied') {
+        void (direction === 'undo' ? effects.redo() : effects.undo()).catch(() => 'failed');
       }
     });
+  }
+
+  /**
+   * Forget a step on top of the undo stack without undoing it.
+   * @param token - the step, only while it is on top
+   */
+  private discardUndoTop(token: CaretHistoryEntry): void {
+    if (this.caretUndoStack.at(-1) !== token) {
+      return;
+    }
+    if (token.kind === 'move') {
+      this.caretUndoStack.pop();
+      this.moveUndoStack.pop();
+
+      return;
+    }
+
+    const item = this.undoManager.undoStack.at(-1);
+
+    // Both go or neither, as in discardRedoTop.
+    if (item === undefined || this.entryByStackItem.get(item) !== token) {
+      return;
+    }
+    this.undoManager.undoStack.pop();
+    this.caretUndoStack.pop();
   }
 
   public topUndoToken(): CaretHistoryEntry | undefined {

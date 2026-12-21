@@ -1,4 +1,5 @@
 import type { OutputBlockData, OutputData } from '../../../../../types';
+import type { OutsideResult, OutsideStepEffects } from '../../yjs/types';
 
 /** The page tool hooks a drop into another page's document needs. */
 export interface PageDropHost {
@@ -66,8 +67,8 @@ export const blocksForPage = (saved: readonly OutputBlockData[], ids: ReadonlySe
 
 /**
  * The page's half of a drop's undo step: undo takes the moved blocks back out
- * of the page, redo puts them in again. Each resolves `false` when the page
- * cannot be read or saved, so this document is left as it is too.
+ * of the page, redo puts them in again. `gone` when the page no longer
+ * exists; `failed` when it cannot be written (see UndoHistory.bindOutsideStep).
  * @param host - the page tool's hooks
  * @param pageId - the page the blocks moved into
  * @param moved - the blocks as the drop saved them in the page
@@ -76,21 +77,25 @@ export const pageMoveEffects = (
   host: PageDropHost,
   pageId: string,
   moved: readonly OutputBlockData[]
-): { undo(): Promise<boolean>; redo(): Promise<boolean> } => {
+): OutsideStepEffects => {
   const ids = new Set(moved.map((block) => block.id));
-  const write = async (change: (blocks: OutputBlockData[]) => OutputBlockData[] | null): Promise<boolean> => {
+  const write = async (change: (blocks: OutputBlockData[]) => OutputBlockData[] | null): Promise<OutsideResult> => {
     try {
       const document = await host.loadDocument(pageId);
-      const blocks = document === null || document === undefined ? null : change(document.blocks);
 
-      if (document === null || document === undefined || blocks === null) {
-        return false;
+      if (document === null || document === undefined) {
+        return 'gone';
+      }
+      const blocks = change(document.blocks);
+
+      if (blocks === null) {
+        return 'failed';
       }
       await host.saveDocument(pageId, { ...document, blocks });
 
-      return true;
+      return 'applied';
     } catch {
-      return false;
+      return 'failed';
     }
   };
 

@@ -61,14 +61,14 @@ describe('pageDrop', () => {
       const saveDocument = vi.fn();
       const effects = pageMoveEffects({ loadDocument: () => ({ blocks: [{ id: 'a', type: 'paragraph', data: {} }] }), saveDocument }, 'p', [{ id: 'a', type: 'paragraph', data: {} }]);
 
-      await expect(effects.redo()).resolves.toBe(false);
+      await expect(effects.redo()).resolves.toBe('failed');
       expect(saveDocument).not.toHaveBeenCalled();
     });
 
-    it('reports a missing page as a failed undo', async () => {
+    it('reports a missing page as gone', async () => {
       const effects = pageMoveEffects({ loadDocument: () => null, saveDocument: vi.fn() }, 'p', [{ id: 'a', type: 'paragraph', data: {} }]);
 
-      await expect(effects.undo()).resolves.toBe(false);
+      await expect(effects.undo()).resolves.toBe('gone');
     });
   });
 });

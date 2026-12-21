@@ -5,6 +5,7 @@ import { YjsManager } from '../../../../../src/components/modules/yjs';
 import { Paragraph } from '../../../../../src/tools/paragraph';
 import type { API, OutputData } from '../../../../../types';
 import { htmlOf } from '../../../helpers/saved-as-html';
+import type { OutsideResult } from '../../../../../src/components/modules/yjs/types';
 
 class TestEditor extends Blok {
   declare public readonly blocks: API['blocks'];
@@ -88,13 +89,13 @@ const saved = async (instance: TestEditor) =>
 
 
 /** A promise the test settles by hand. */
-const gate = (): { promise: Promise<boolean>; settle: (ok: boolean) => void } => {
-  let settleGate = (_ok: boolean): void => {};
-  const promise = new Promise<boolean>((resolve) => {
+const gate = (): { promise: Promise<OutsideResult>; settle: (result: OutsideResult) => void } => {
+  let settleGate = (_result: OutsideResult): void => {};
+  const promise = new Promise<OutsideResult>((resolve) => {
     settleGate = resolve;
   });
 
-  releases.push(() => settleGate(false));
+  releases.push(() => settleGate('failed'));
 
   return { promise, settle: settleGate };
 };
@@ -128,6 +129,10 @@ describe('undo steps with an effect outside this document', () => {
   const removeB = async (): Promise<{ instance: TestEditor; yjs: YjsManager; token: NonNullable<ReturnType<YjsManager['topUndoToken']>> }> => {
     const { instance, blockManager, yjs } = await boot();
 
+    // An older step, so a stuck top would hide it.
+    await group(blockManager, yjs, () => {
+      instance.blocks.insert('paragraph', { text: 'C' }, undefined, 2, false, false, 'c');
+    });
     await group(blockManager, yjs, () => {
       const b = blockManager.getBlockById('b');
 
@@ -149,50 +154,73 @@ describe('undo steps with an effect outside this document', () => {
     const outside = gate();
     const undo = vi.fn(() => outside.promise);
 
-    yjs.bindOutsideStep(token, { undo, redo: vi.fn(() => Promise.resolve(true)) });
-    expect(await ids(instance)).toEqual(['a']);
+    yjs.bindOutsideStep(token, { undo, redo: vi.fn(() => Promise.resolve<OutsideResult>('applied')) });
+    expect(await ids(instance)).toEqual(['a', 'c']);
+
+    yjs.undo(true);
+    await settle();
+    expect(undo).toHaveBeenCalledTimes(1);
+    expect(await ids(instance)).toEqual(['a', 'c']);
+
+    outside.settle('applied');
+    await settle();
+    expect(await ids(instance)).toEqual(['a', 'b', 'c']);
+    expect(yjs.topRedoToken()).toBe(token);
+  });
+
+  // gate r10: a page that is gone left the step on top for good.
+  it('undoes this page alone when the other page is gone', async () => {
+    const { instance, yjs, token } = await removeB();
+
+    yjs.bindOutsideStep(token, { undo: () => Promise.resolve<OutsideResult>('gone'), redo: vi.fn(() => Promise.resolve<OutsideResult>('applied')) });
+    yjs.undo(true);
+    await settle();
+
+    expect(await ids(instance)).toEqual(['a', 'b', 'c']);
+    expect(yjs.topRedoToken()).toBe(token);
+  });
+
+  // The block then lives only in the other page; the next undo reaches the older step.
+  it('drops the step unapplied when the other page cannot be saved, so older steps still undo', async () => {
+    const { instance, yjs, token } = await removeB();
+    const undo = vi.fn(() => Promise.resolve<OutsideResult>('failed'));
+
+    yjs.bindOutsideStep(token, { undo, redo: vi.fn(() => Promise.resolve<OutsideResult>('applied')) });
+    yjs.undo(true);
+    await settle();
+
+    expect(await ids(instance)).toEqual(['a', 'c']);
+    expect(yjs.topUndoToken()).not.toBe(token);
+    expect(yjs.topRedoToken()).not.toBe(token);
 
     yjs.undo(true);
     await settle();
     expect(undo).toHaveBeenCalledTimes(1);
     expect(await ids(instance)).toEqual(['a']);
-
-    outside.settle(true);
-    await settle();
-    expect(await ids(instance)).toEqual(['a', 'b']);
-    expect(yjs.topRedoToken()).toBe(token);
   });
 
-  it('leaves this page unchanged when the outside undo fails', async () => {
-    const { instance, yjs, token } = await removeB();
+  it('redoes this page only after the outside redo succeeds, and drops the redo when it fails', async () => {
+    const first = await removeB();
+    const redo = vi.fn(() => Promise.resolve<OutsideResult>('applied'));
 
-    yjs.bindOutsideStep(token, { undo: () => Promise.resolve(false), redo: vi.fn(() => Promise.resolve(true)) });
-    yjs.undo(true);
+    first.yjs.bindOutsideStep(first.token, { undo: () => Promise.resolve<OutsideResult>('applied'), redo });
+    first.yjs.undo(true);
     await settle();
+    expect(await ids(first.instance)).toEqual(['a', 'b', 'c']);
 
-    expect(await ids(instance)).toEqual(['a']);
-    expect(yjs.topUndoToken()).toBe(token);
-  });
-
-  it('redoes this page only after the outside redo succeeds, and not when it fails', async () => {
-    const { instance, yjs, token } = await removeB();
-    const redo = vi.fn<() => Promise<boolean>>(() => Promise.resolve(false));
-
-    yjs.bindOutsideStep(token, { undo: () => Promise.resolve(true), redo });
-    yjs.undo(true);
-    await settle();
-    expect(await ids(instance)).toEqual(['a', 'b']);
-
-    yjs.redo();
+    first.yjs.redo();
     await settle();
     expect(redo).toHaveBeenCalledTimes(1);
-    expect(await ids(instance)).toEqual(['a', 'b']);
-    expect(yjs.topRedoToken()).toBe(token);
+    expect(await ids(first.instance)).toEqual(['a', 'c']);
+    expect(first.yjs.topUndoToken()).toBe(first.token);
 
-    redo.mockImplementation(() => Promise.resolve(true));
-    yjs.redo();
+    first.yjs.undo(true);
     await settle();
-    expect(await ids(instance)).toEqual(['a']);
-    expect(yjs.topUndoToken()).toBe(token);
+    redo.mockImplementation(() => Promise.resolve<OutsideResult>('failed'));
+    first.yjs.redo();
+    await settle();
+    // The block stays here, once; the redo is gone.
+    expect(await ids(first.instance)).toEqual(['a', 'b', 'c']);
+    expect(first.yjs.topRedoToken()).not.toBe(first.token);
   });
 });

@@ -4770,23 +4770,40 @@ describe("DragManager - Component Integration", () => {
 
   // USER 2026-12-21: a block dropped on a crumb moves into that page, as Notion (r9-notion item 8).
   describe("drop on a breadcrumb crumb", () => {
-    const crumbSetup = (settings: Record<string, unknown>, saved: Array<Record<string, unknown>> = [{ id: "block-1", type: "paragraph", data: { text: "Alpha" } }]) => {
-      const removeBlock = vi.fn(() => Promise.resolve());
+    const crumbSetup = (
+      settings: Record<string, unknown>,
+      saved: Array<Record<string, unknown>> = [{ id: "block-1", type: "paragraph", data: { text: "Alpha" } }],
+      target: "crumb" | "page" = "crumb",
+    ) => {
+      const token = { kind: "edit" };
+      const removed: { any: boolean } = { any: false };
+      const removeBlock = vi.fn((_block: Block, _addLastBlock?: boolean) => {
+        removed.any = true;
+
+        return Promise.resolve();
+      });
       const save = vi.fn(() => Promise.resolve({ blocks: saved }));
       const setup = createDragManager();
       const crumbBlock = setup.blocks[3];
+      const toolRoot = crumbBlock.holder.querySelector("[data-blok-element-content] > div") as HTMLElement;
       const crumb = document.createElement("a");
 
-      crumb.setAttribute("data-blok-crumb", "");
-      crumb.setAttribute(DATA_ATTR.dropPage, "top");
-      crumbBlock.holder.querySelector("[data-blok-element-content] > div")?.appendChild(crumb);
-      (crumbBlock as unknown as { name: string }).name = "breadcrumb";
+      if (target === "crumb") {
+        crumb.setAttribute("data-blok-crumb", "");
+        crumb.setAttribute(DATA_ATTR.dropPage, "top");
+        toolRoot.appendChild(crumb);
+        (crumbBlock as unknown as { name: string }).name = "breadcrumb";
+      } else {
+        toolRoot.setAttribute(DATA_ATTR.tool, "page");
+        toolRoot.setAttribute(DATA_ATTR.dropPage, "top");
+        (crumbBlock as unknown as { name: string }).name = "page";
+      }
       (crumbBlock as unknown as { tool: unknown }).tool = { isLayout: false, settings };
-      const token = { kind: "edit" };
       const bindOutsideStep = vi.fn();
 
       Object.assign(setup.modules.BlockManager, { removeBlock });
-      Object.assign(setup.modules.YjsManager, { topUndoToken: vi.fn(() => token), bindOutsideStep });
+      // The removal makes the step: before it the top is an older one.
+      Object.assign(setup.modules.YjsManager, { topUndoToken: vi.fn(() => (removed.any ? token : undefined)), bindOutsideStep });
       Object.assign(setup.modules, {
         Saver: { save },
         ReadOnly: { isEnabled: false },
@@ -4799,12 +4816,83 @@ describe("DragManager - Component Integration", () => {
       setup.dragManager.setupDragHandle(handle, setup.blocks[0]);
       handle.dispatchEvent(createMouseEvent("mousedown", { clientX: 100, clientY: 100 }));
       document.dispatchEvent(createMouseEvent("mousemove", { clientX: 110, clientY: 100 }));
-      vi.mocked(document.elementFromPoint).mockReturnValue(crumb);
+      vi.mocked(document.elementFromPoint).mockReturnValue(target === "crumb" ? crumb : toolRoot);
       (crumbBlock.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 200, 100, 44));
+      ((crumbBlock.holder.querySelector("[data-blok-element-content]") as HTMLElement).getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 200, 100, 44));
       document.dispatchEvent(createMouseEvent("mousemove", { clientX: 50, clientY: 222 }));
 
       return { ...setup, crumb, crumbBlock, removeBlock, save, token, bindOutsideStep };
     };
+
+    // gate r10: a dragged block's nested child went to the page and stayed here too.
+    it.each(["crumb", "page"] as const)("removes every block it saved into the page, children first, when dropped on a %s", async (target) => {
+      const saveDocument = vi.fn(() => Promise.resolve());
+      const saved = [
+        { id: "block-1", type: "paragraph", data: { text: "P" }, content: ["child"] },
+        { id: "child", type: "paragraph", data: { text: "C" }, parent: "block-1" },
+      ];
+      const { blocks, modules, removeBlock, crumbBlock } = crumbSetup({ loadDocument: vi.fn(() => ({ blocks: [] })), saveDocument }, saved, target);
+      const child = createBlockStub({ id: "child", parentId: "block-1" });
+
+      blocks.splice(1, 0, child);
+      expect(crumbBlock.holder.getAttribute("data-drop-indicator") === "into" || document.querySelector(`[${DATA_ATTR.dropIntoActive}]`) !== null).toBe(true);
+
+      document.dispatchEvent(createMouseEvent("mouseup", { clientX: 50, clientY: 222 }));
+      await vi.runAllTimersAsync();
+
+      expect(saveDocument).toHaveBeenCalledWith("top", { blocks: [saved[0], saved[1]] });
+      expect(removeBlock.mock.calls.map(([block]) => block.id)).toEqual(["child", "block-1"]);
+      expect(modules.BlockManager.move).not.toHaveBeenCalled();
+    });
+
+    // gate r10: read-only that turns on during the page save must not leave the block in both pages.
+    it("puts the page back when the editor turns read-only while the page saves", async () => {
+      const doc = { blocks: [{ id: "old", type: "paragraph", data: { text: "Old" } }] };
+      const setup: { modules?: BlokModules } = {};
+      const saveDocument = vi.fn(() => {
+        Object.assign(setup.modules?.ReadOnly ?? {}, { isEnabled: true });
+
+        return Promise.resolve();
+      });
+      const result = crumbSetup({ loadDocument: vi.fn(() => JSON.parse(JSON.stringify(doc)) as typeof doc), saveDocument });
+
+      setup.modules = result.modules;
+      document.dispatchEvent(createMouseEvent("mouseup", { clientX: 50, clientY: 222 }));
+      await vi.runAllTimersAsync();
+
+      expect(saveDocument).toHaveBeenLastCalledWith("top", doc);
+      expect(result.removeBlock).not.toHaveBeenCalled();
+    });
+
+    // gate r10: text typed while the host loads the page must reach the page.
+    it("saves the dragged blocks as they are after the page loads, not as they were at the drop", async () => {
+      const saveDocument = vi.fn(() => Promise.resolve());
+      const typed = { blocks: [{ id: "block-1", type: "paragraph", data: { text: "Alpha typed" } }] };
+      const edits: { save?: Mock } = {};
+      const loadDocument = vi.fn(() => {
+        // The user types while the host loads the page.
+        edits.save?.mockImplementation(() => Promise.resolve(typed));
+
+        return { blocks: [] };
+      });
+      const { save } = crumbSetup({ loadDocument, saveDocument });
+
+      edits.save = save;
+      document.dispatchEvent(createMouseEvent("mouseup", { clientX: 50, clientY: 222 }));
+      await vi.runAllTimersAsync();
+
+      expect(saveDocument).toHaveBeenLastCalledWith("top", { blocks: [{ id: "block-1", type: "paragraph", data: { text: "Alpha typed" } }] });
+    });
+
+    it("binds no page effect when the removal made no new undo step", async () => {
+      const { modules, bindOutsideStep, token } = crumbSetup({ loadDocument: vi.fn(() => ({ blocks: [] })), saveDocument: vi.fn(() => Promise.resolve()) });
+
+      vi.mocked(modules.YjsManager.topUndoToken).mockReturnValue(token as never);
+      document.dispatchEvent(createMouseEvent("mouseup", { clientX: 50, clientY: 222 }));
+      await vi.runAllTimersAsync();
+
+      expect(bindOutsideStep).not.toHaveBeenCalled();
+    });
 
     it("plates the crumb and moves the block into its page, then out of this one", async () => {
       const doc = { blocks: [{ id: "old", type: "paragraph", data: { text: "Old" } }] };
@@ -4868,25 +4956,25 @@ describe("DragManager - Component Integration", () => {
 
       expect(store.blocks.map((block) => block.id)).toEqual(["old", "block-1"]);
       expect(bindOutsideStep).toHaveBeenCalledWith(token, expect.any(Object));
-      const effects = bindOutsideStep.mock.calls[0][1] as { undo: () => Promise<boolean>; redo: () => Promise<boolean> };
+      const effects = bindOutsideStep.mock.calls[0][1] as { undo: () => Promise<string>; redo: () => Promise<string> };
 
-      await expect(effects.undo()).resolves.toBe(true);
+      await expect(effects.undo()).resolves.toBe("applied");
       expect(saveDocument).toHaveBeenLastCalledWith("top", { blocks: [{ id: "old", type: "paragraph", data: { text: "Old" } }] });
 
-      await expect(effects.redo()).resolves.toBe(true);
+      await expect(effects.redo()).resolves.toBe("applied");
       expect(store.blocks.map((block) => block.id)).toEqual(["old", "block-1"]);
     });
 
-    it("reports a failed undo when the page cannot be saved, so this page stays as it is", async () => {
+    it("reports a failed undo when the page cannot be saved", async () => {
       const saveDocument = vi.fn<() => Promise<void>>(() => Promise.resolve());
       const { bindOutsideStep } = crumbSetup({ loadDocument: vi.fn(() => ({ blocks: [] })), saveDocument });
 
       document.dispatchEvent(createMouseEvent("mouseup", { clientX: 50, clientY: 222 }));
       await vi.runAllTimersAsync();
-      const effects = bindOutsideStep.mock.calls[0][1] as { undo: () => Promise<boolean> };
+      const effects = bindOutsideStep.mock.calls[0][1] as { undo: () => Promise<string> };
 
       saveDocument.mockImplementation(() => Promise.reject(new Error("offline")));
-      await expect(effects.undo()).resolves.toBe(false);
+      await expect(effects.undo()).resolves.toBe("failed");
     });
 
     it("moves nothing when the page already holds a dragged block", async () => {

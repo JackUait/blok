@@ -25,6 +25,19 @@ describe('buildCalloutDOM', () => {
     expect(wrapper).toHaveAttribute('data-blok-drag-surface');
   });
 
+  it('shows a text cursor over its card padding while editing, as Notion; none in read-only', async () => {
+    const { buildCalloutDOM } = await import('../../../../src/tools/callout/dom-builder');
+
+    expect(buildCalloutDOM({ emoji: '💡', readOnly: false, addEmojiLabel: 'Add emoji' }).wrapper).toHaveClass('cursor-text');
+    expect(buildCalloutDOM({ emoji: '💡', readOnly: true, addEmojiLabel: 'Add emoji' }).wrapper).not.toHaveClass('cursor-text');
+  });
+
+  it('keeps the text cursor off its child blocks, so they keep their own', async () => {
+    const { buildCalloutDOM } = await import('../../../../src/tools/callout/dom-builder');
+
+    expect(buildCalloutDOM({ emoji: '💡', readOnly: false, addEmojiLabel: 'Add emoji' }).childContainer).toHaveClass('cursor-auto');
+  });
+
   it('wrapper is a flex row with emoji and childContainer as direct children', async () => {
     const { buildCalloutDOM } = await import('../../../../src/tools/callout/dom-builder');
     const { wrapper, emojiButton, childContainer } = buildCalloutDOM({ emoji: '💡', readOnly: false, addEmojiLabel: 'Add emoji' });

@@ -7,6 +7,7 @@ import {
   EMOJI_BUTTON_STYLES,
   EMOJI_FACE_STYLES,
   CHILDREN_STYLES,
+  EDITABLE_CARD_CURSOR,
 } from './constants';
 
 export interface CalloutDOMRefs {
@@ -47,6 +48,7 @@ export function buildCalloutDOM(options: BuildCalloutDOMOptions): CalloutDOMRefs
   wrapper.setAttribute(DATA_ATTR.frameSpans, '');
   // Notion drags the callout from a press on its padding; its text and icon keep their presses.
   wrapper.setAttribute(DATA_ATTR.dragSurface, '');
+  wrapper.classList.toggle(EDITABLE_CARD_CURSOR, !readOnly);
 
   // Emoji button — the emoji itself lives in an inner "face" span so the swap
   // animation can move it independently of the button (and of the knock-out ghost)
@@ -69,7 +71,8 @@ export function buildCalloutDOM(options: BuildCalloutDOMOptions): CalloutDOMRefs
 
   // Children container — holds all block children
   const childContainer = document.createElement('div');
-  childContainer.className = CHILDREN_STYLES;
+  // cursor is inherited: the card's text cursor must not reach the child blocks.
+  childContainer.className = `${CHILDREN_STYLES} cursor-auto`;
   childContainer.setAttribute(TOGGLE_ATTR.toggleChildren, '');
   childContainer.setAttribute(DATA_ATTR.nestedBlocks, '');
   childContainer.setAttribute('data-blok-child-toolbar', '');

@@ -44,6 +44,8 @@ export const FIRST_CALLOUT_BACKGROUND = 'gray';
  * the view emitter stamps the exact same set.
  */
 export const WRAPPER_STYLES = CALLOUT_WRAPPER_CLASSES.join(' ');
+/** Notion shows a text cursor over an editable card's padding. Tool side only: the static view keeps the shared wrapper classes. */
+export const EDITABLE_CARD_CURSOR = 'cursor-text';
 /**
  * Notion's emoji: a 16.8px glyph in a 20x26 box, 16.59px in from the card at a
  * 16px callout. Written in the glyph's own em (`/ 16.8`) so it scales with

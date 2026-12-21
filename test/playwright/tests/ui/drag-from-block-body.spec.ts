@@ -176,3 +176,36 @@ test('with the block menu open, a press-drag-release on another block\'s handle 
   await expect(menu).toBeHidden();
   expect(await savedIds(page)).toEqual(ids);
 });
+
+test('a callout\'s padding shows a text cursor, as Notion\'s; its child text keeps its own', async ({ page }) => {
+  await createBlok(page, {
+    blocks: [
+      { id: 'co', type: 'callout', data: { emoji: '', textColor: null, backgroundColor: null }, content: ['co-p', 'co-dv'] },
+      { id: 'co-p', type: 'paragraph', parent: 'co', data: { text: 'Callout text' } },
+      { id: 'co-dv', type: 'divider', parent: 'co', data: {} },
+    ],
+  });
+
+  const card = await block(page, 'co').locator('[data-blok-tool="callout"]').boundingBox();
+
+  if (card === null) {
+    throw new Error('no card');
+  }
+
+  const cursorAt = (x: number, y: number): Promise<string> => page.evaluate(([px, py]) => {
+    const element = document.elementFromPoint(px, py);
+
+    return element === null ? '' : getComputedStyle(element).cursor;
+  }, [x, y]);
+
+  expect(await cursorAt(card.x + 6, card.y + card.height / 2)).toBe('text');
+  expect(await cursorAt(card.x + 200, card.y + card.height - 4)).toBe('text');
+
+  const divider = await block(page, 'co-dv').locator('[data-blok-tool="divider"]').boundingBox();
+
+  if (divider === null) {
+    throw new Error('no divider');
+  }
+
+  expect(await cursorAt(divider.x + divider.width / 2, divider.y + divider.height / 2)).not.toBe('text');
+});

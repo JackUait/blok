@@ -186,8 +186,15 @@ describe('table card look', () => {
       expect(ruleBody(`:is([data-blok-table-add-row], [data-blok-table-add-col]):hover .border-gray-300`)).toContain('background-color: hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha);');
     });
 
-    it('shades a held bar by the press rule', () => {
-      expect(ruleBody(`:is([data-blok-table-add-row], [data-blok-table-add-col]):active .border-gray-300`)).toContain('background-color: hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 10) / alpha);');
+    // USER 2026-12-21: Notion's held bar is 238 on white, not the press rule's 230.
+    it('shades a held bar to Notion\'s 238 in light', () => {
+      const held = ruleBody(`:is([data-blok-table-add-row], [data-blok-table-add-col]):active .border-gray-300`);
+      const step = held.match(/calc\(l \+ var\(--blok-hover-dir\) \* var\(--blok-hover-mult\) \* ([\d.]+) \/ ([\d.]+)\)/);
+
+      expect(held).toContain('background-color: hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) *');
+      expect(step).not.toBeNull();
+      // White is lightness 100; one point of lightness is 2.55 of each channel.
+      expect(Math.round(255 * (1 - Number(step?.[1]) / Number(step?.[2]) / 100))).toBe(238);
     });
   });
 

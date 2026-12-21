@@ -268,6 +268,7 @@ When a user decision and Notion disagree, the decision wins. These stand today:
 - **Find bar icons** use `--blok-icon-find`, one solid gray in both themes.
 - **Callout deep ink.** Text on a filled callout or a colored table cell uses `--blok-<name>-text-deep`. `test/unit/styles/callout-deep-ink.test.ts`.
 - **The code card stays as it is.** Do not restyle it to Notion's. It reads `--blok-fill-code`, `--blok-line-code` and `--blok-text-code-<role>`.
+- **Held table add bar.** A held add-row or add-column bar moves the lightness of `--blok-fill-raised` by 20/3, not the press rule's 10: Notion's 238 on white (USER, 2026-12-21). `test/unit/styles/table-card-look.test.ts`.
 - **Field focus ring.** Every keyboard focus ring reads `--blok-blue-line-focus` (`#2383e2` light, `#4c9fff` dark). `test/unit/styles/focus-ring-token.test.ts`.
 
 A new decision goes in this list, with its test.

@@ -10908,7 +10908,7 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 }
 
 :is([data-blok-table-add-row], [data-blok-table-add-col]):active .border-gray-300 {
-  background-color: hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 10) / alpha);
+  background-color: hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 20 / 3) / alpha);
 }
 
 :is([data-blok-table-add-row], [data-blok-table-add-col]) .border-gray-300 svg {

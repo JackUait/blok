@@ -352,8 +352,9 @@
 :is([data-blok-table-add-row], [data-blok-table-add-col]):hover .border-gray-300 {
   background-color: hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha);
 }
+/* USER 2026-12-21: Notion's held bar, 238 on white, not the press rule's 10 (COLOR-TOKENS.md). */
 :is([data-blok-table-add-row], [data-blok-table-add-col]):active .border-gray-300 {
-  background-color: hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 10) / alpha);
+  background-color: hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 20 / 3) / alpha);
 }
 :is([data-blok-table-add-row], [data-blok-table-add-col]) .border-gray-300 svg {
   color: var(--blok-icon-faint);

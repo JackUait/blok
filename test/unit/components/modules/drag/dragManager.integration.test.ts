@@ -3005,7 +3005,33 @@ describe("DragManager - Component Integration", () => {
         document.dispatchEvent(createMouseEvent("mouseup"));
       });
 
-      it("shows no root line under the last child of a toggle on the page, as Notion does", () => {
+      it("shows no root line under the last child of a toggle whose box reaches 6px under it (a paragraph follows), as Notion does", () => {
+        const toggle = createBlockStub({ id: "t", name: "toggle", contentIds: ["c"] });
+        const child = createBlockStub({ id: "c", parentId: "t" });
+        const paragraph = createBlockStub({ id: "para" });
+
+        markToggle(toggle, true);
+        nestHolders(toggle, [child]);
+        (toggle.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 0, 100, 106));
+        (toggle.holder.querySelector("[data-blok-element-content]")!.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 0, 100, 100));
+        (child.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(32, 50, 68, 50));
+
+        const { dragManager } = setup([paragraph, toggle, child]);
+        const dragHandle = document.createElement("div");
+
+        dragManager.setupDragHandle(dragHandle, paragraph);
+        dragHandle.dispatchEvent(createMouseEvent("mousedown", { clientX: 100, clientY: 300 }));
+        document.dispatchEvent(createMouseEvent("mousemove", { clientX: 110, clientY: 300 }));
+        vi.mocked(document.elementFromPoint).mockReturnValue(child.holder);
+        document.dispatchEvent(createMouseEvent("mousemove", { clientX: 60, clientY: 95 }));
+
+        expect(child.holder.getAttribute("data-drop-indicator")).toBe("bottom");
+        expect(child.holder).not.toHaveAttribute("data-drop-indicator-lead");
+
+        document.dispatchEvent(createMouseEvent("mouseup"));
+      });
+
+      it("stacks the root line under the last child of a toggle that closes up on it (a toggle follows), as Notion does", () => {
         const toggle = createBlockStub({ id: "t", name: "toggle", contentIds: ["c"] });
         const child = createBlockStub({ id: "c", parentId: "t" });
         const paragraph = createBlockStub({ id: "para" });
@@ -3026,7 +3052,8 @@ describe("DragManager - Component Integration", () => {
         document.dispatchEvent(createMouseEvent("mousemove", { clientX: 60, clientY: 95 }));
 
         expect(child.holder.getAttribute("data-drop-indicator")).toBe("bottom");
-        expect(child.holder).not.toHaveAttribute("data-drop-indicator-lead");
+        expect(child.holder).toHaveAttribute("data-drop-indicator-lead");
+        expect(child.holder.style.getPropertyValue("--drop-hint-reach")).toBe("32px");
 
         document.dispatchEvent(createMouseEvent("mouseup"));
       });
@@ -3068,6 +3095,18 @@ describe("DragManager - Component Integration", () => {
           return { t1, t3, d, dragManager };
         };
         const layers = (el: HTMLElement): number => (el.style.getPropertyValue("--drop-hint-layers").match(/linear-gradient/g) ?? []).length;
+
+        it("adds the line after the outermost toggle when its box closes up on the last row", () => {
+          const { t1, d } = chainSetup();
+
+          (t1.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 0, 650, 200));
+          vi.mocked(document.elementFromPoint).mockReturnValue(d.holder);
+          document.dispatchEvent(createMouseEvent("mousemove", { clientX: 300, clientY: 195 }));
+
+          expect(layers(d.holder)).toBe(3);
+
+          document.dispatchEvent(createMouseEvent("mouseup"));
+        });
 
         it("stacks the lines of every level inside the outermost toggle under the deepest one", () => {
           const { d } = chainSetup();

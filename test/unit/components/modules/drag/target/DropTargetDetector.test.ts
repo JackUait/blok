@@ -2395,11 +2395,10 @@ describe('DropTargetDetector', () => {
       outer.holder.appendChild(last.holder);
       document.body.appendChild(outer.holder);
 
-      // elementFromPoint gives the toggle holder. Left of the child but on the
-      // toggle's box, Notion keeps the drop in the toggle; only the gutter leaves it.
-      expect(det.determineDropTarget(outer.holder, 20, 95, outsider)?.block).toBe(last);
-
-      const out = det.determineDropTarget(outer.holder, -5, 95, outsider);
+      // elementFromPoint gives the toggle holder: the pointer is left of the child.
+      // The toggle's box ends on its last row (a toggle follows, Notion r7 A), so
+      // left of the child's line the drop leaves it.
+      const out = det.determineDropTarget(outer.holder, 20, 95, outsider);
 
       expect(out?.block).toBe(outer);
       expect(out?.after).toBe(true);
@@ -2478,13 +2477,16 @@ describe('DropTargetDetector', () => {
       outer.holder.appendChild(last.holder);
       document.body.appendChild(outer.holder);
 
-      // Notion's toggle keeps the drop from 2px into its box; the gutter leaves it.
-      const out = det.determineDropTarget(last.holder, -5, 95, outsider);
+      // The toggle's box ends on its last row: left of the child's line the drop leaves it (Notion r7 A).
+      const out = det.determineDropTarget(last.holder, 20, 95, outsider);
 
       expect(out?.block).toBe(outer);
       expect(out?.after).toBe(true);
 
-      expect(det.determineDropTarget(last.holder, -3, 95, outsider)?.block).toBe(last);
+      // When the box reaches 6px under the last row (a paragraph follows), Notion keeps the drop inside from 2px into the box.
+      vi.spyOn(outer.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 200, 106));
+      expect(det.determineDropTarget(last.holder, 20, 95, outsider)?.block).toBe(last);
+      expect(det.determineDropTarget(last.holder, -5, 95, outsider)?.block).toBe(outer);
 
       const stays = det.determineDropTarget(last.holder, 60, 95, outsider);
 
@@ -2559,6 +2561,26 @@ describe('DropTargetDetector', () => {
         }
         expect(det.determineDropTarget(t3.holder, 400, 194, outsider)?.block).toBe(d);
         expect(det.determineDropTarget(d.holder, 400, 189, outsider)?.block).toBe(d);
+      });
+
+      /*
+       * Notion r7 recheck: when a toggle follows, the outer toggle's box ends on its last
+       * row (1px under it). Its level then starts at its own line, not 2px into the box.
+       */
+      it('leaves a toggle that closes up on its last row from left of the last row\'s line', () => {
+        const { t1, t2, d, outsider, det } = chain();
+
+        vi.spyOn(t1.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 0, 700, 191));
+        expect(det.determineDropTarget(t2.holder, 127, 185, outsider)?.block).toBe(t2);
+        expect(det.determineDropTarget(t1.holder, 110, 185, outsider)).toMatchObject({ block: t1, after: true, parentId: null });
+        expect(det.determineDropTarget(d.holder, 400, 185, outsider)?.block).toBe(d);
+      });
+
+      it('keeps a toggle heading\'s row below the last row, where main and Notion keep it', () => {
+        const { t1, d, outsider, det } = chain();
+
+        Object.assign(t1, { name: 'header' });
+        expect(det.determineDropTarget(d.holder, 400, 195, outsider)?.block).not.toBe(t1);
       });
 
       it('takes a shallower level past each line\'s end, then the child\'s side bar', () => {

@@ -41,7 +41,7 @@ import {
   isOpenToggleBlock,
   takesDropAsFirstChild,
 } from './utils/toggleState';
-import { toggleChain } from './utils/toggleChain';
+import { closesUpOnLastRow, toggleChain } from './utils/toggleChain';
 import {
   hasLogicalSourceAncestor,
   isMoveTargetValid,
@@ -1478,13 +1478,26 @@ export class DragController extends Module {
    */
   private closedToggleLines(block: Block, holderRect: DOMRect, isRtl: boolean): { block: Block; start: number }[] {
     const chain = this.toggleChainOf(block);
+    const outermost = chain[chain.length - 1];
+    const lastRow = outermost === undefined ? undefined : this.deepestLastRow(outermost);
+    // Notion r7: a toggle whose box closes up on its last row (a toggle follows) stacks its own line too.
+    const stacked = lastRow !== undefined && outermost !== undefined && closesUpOnLastRow(outermost, lastRow) ? chain : chain.slice(0, -1);
 
-    return chain.slice(0, -1).map((toggle) => {
+    return stacked.map((toggle) => {
       const content = toggle.holder.querySelector(`[${DATA_ATTR.elementContent}]`);
       const box = (content instanceof HTMLElement ? content : toggle.holder).getBoundingClientRect();
 
       return { block: toggle, start: isRtl ? holderRect.right - box.right : box.left - holderRect.left };
     });
+  }
+
+  /** A toggle's deepest last shown row, through open toggles. */
+  private deepestLastRow(block: Block): Block {
+    const holders = Array.from(block.holder.querySelectorAll<HTMLElement>(`[${DATA_ATTR.element}]`))
+      .filter(holder => holder.getBoundingClientRect().height > 0);
+    const last = holders[holders.length - 1];
+
+    return (last === undefined ? undefined : this.Blok.BlockManager.blocks.find(candidate => candidate.holder === last)) ?? block;
   }
 
   private toggleChainOf(block: Block): Block[] {

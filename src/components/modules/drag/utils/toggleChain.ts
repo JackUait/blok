@@ -24,3 +24,22 @@ export const toggleChain = (
 
   return [parent, ...toggleChain(parent, lookup, lastShown, seen.add(parent.id))];
 };
+
+/** Notion's box ends 1px under its last row when a toggle follows, 6px when a paragraph does. */
+const CLOSE_UP_GAP = 3;
+
+/**
+ * Whether the outermost toggle's box ends on its last row (Notion r7: a toggle
+ * follows it). Blok's holder keeps its space and the toggle below closes up over
+ * it instead, so the neighbour mark says it (block-neighbors.ts); the box is the
+ * fallback. Then the line after the toggle stacks with the lines inside, and its
+ * own level starts at its line, not 2px into the box.
+ * @param outermost - the outermost toggle of the chain
+ * @param row - its deepest last shown row
+ */
+export const closesUpOnLastRow = (outermost: Block, row: Block): boolean => {
+  const below = outermost.holder.getAttribute('data-blok-precedes');
+
+  return below === 'list' || below === 'list-tail'
+    || outermost.holder.getBoundingClientRect().bottom - row.holder.getBoundingClientRect().bottom < CLOSE_UP_GAP;
+};

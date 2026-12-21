@@ -1280,3 +1280,55 @@ test.describe('drop under the last list row of a container', () => {
     expect(saved?.blocks.find(block => block.id === 'src')?.parent).toBe('cb2');
   });
 });
+
+/*
+ * Notion r7 recheck: a toggle followed by another toggle ends its box on its last
+ * row. Under that row the page-level line stacks with the row's line, and the
+ * drop stays inside only from the row's line start; left of it, after the toggle.
+ */
+test.describe('drop under the last row of a toggle that a toggle follows', () => {
+  test.beforeAll(async () => {
+    await ensureBlokBundleBuilt();
+  });
+
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1200, height: 900 });
+    await gotoTestPage(page);
+
+    const data: OutputData = {
+      blocks: [
+        { id: 'src', type: 'paragraph', data: { text: 'Dragged' } },
+        { id: 'ot', type: 'toggle', data: { text: 'Open toggle', isOpen: true }, content: ['c1', 'c2'] },
+        { id: 'c1', type: 'paragraph', data: { text: 'OT child one' }, parent: 'ot' },
+        { id: 'c2', type: 'paragraph', data: { text: 'OT child two' }, parent: 'ot' },
+        { id: 'ct', type: 'toggle', data: { text: 'Closed toggle', isOpen: false }, content: [] },
+      ],
+    };
+
+    await createBlok(page, data);
+    await openFixtureToggles(page, data);
+  });
+
+  test('the page-level line stacks under the last row, and left of the row the drop leaves the toggle', async ({ page }) => {
+    await startDrag(page);
+
+    const row = await page.locator('[data-blok-id="c2"]').boundingBox();
+    const text = await contentBox(page, 'c2');
+
+    if (!row) {
+      throw new Error('missing row box');
+    }
+    const y = row.y + row.height - 6;
+
+    await page.mouse.move(text.x + 200, y, { steps: 10 });
+    await expect(page.locator('[data-blok-id="c2"]')).toHaveAttribute('data-drop-indicator', 'bottom');
+    await expect(page.locator('[data-drop-indicator-lead]')).toHaveCount(1);
+
+    // Left of the row's line (its block box, 6px out of the text): after the toggle.
+    await page.mouse.move(text.x - 9, y, { steps: 3 });
+    await expect(page.locator('[data-blok-id="ot"]')).toHaveAttribute('data-drop-indicator', 'bottom');
+    await expect(page.locator('[data-drop-indicator-lead]')).toHaveCount(0);
+
+    await page.mouse.up();
+  });
+});

@@ -8,7 +8,7 @@ import { getElementDirection, inlineStartOffset, logicalSide, type TextDirection
 import { DRAG_CONFIG } from '../utils/drag.constants';
 import { raisesChildSlot } from '../utils/raisedChildSlot';
 import { NEST_END_STEP } from '../utils/nestLevel';
-import { toggleChain } from '../utils/toggleChain';
+import { closesUpOnLastRow, toggleChain } from '../utils/toggleChain';
 import { DEFAULT_BLOCK_INDENT_STEP, getBlockNestingDepth, getListItemDepth } from '../utils/depthUtils';
 import { deepestLegalStructuralDepth } from '../utils/structuralParent';
 import { blockHasContent } from '../utils/blockHasContent';
@@ -1145,8 +1145,10 @@ export class DropTargetDetector {
     // Below the last row Notion takes the nearer line: the last row's, or the one
     // after the outermost toggle, at any x. On the middle, the outer one.
     const rowBottom = row.holder.getBoundingClientRect().bottom;
+    // A toggle heading keeps its rows down to its bottom, as on main and in Notion's walk.
+    const plainToggle = outermost.name === 'toggle';
 
-    if (clientY >= (rowBottom + outermost.holder.getBoundingClientRect().bottom) / 2 && clientY > rowBottom) {
+    if (plainToggle && clientY >= (rowBottom + outermost.holder.getBoundingClientRect().bottom) / 2 && clientY > rowBottom) {
       return this.chainLevelTarget(levels, k, clientX, clientY, sourceBlock, elementUnderCursor, hovered);
     }
     const reaches = (i: number): boolean => x >= box(levels[i]).start && x <= outer.end - (k - i) * NEST_END_STEP;
@@ -1157,8 +1159,16 @@ export class DropTargetDetector {
       return at(deepest);
     }
 
-    if (x < outer.start + HALO_INSET_X) {
+    // A toggle that closes up on its last row keeps its level only from that level's line.
+    const levelStart = closesUpOnLastRow(outermost, row) ? box(levels[k - 1]).start : outer.start + HALO_INSET_X;
+
+    if (x < levelStart) {
       return at(k);
+    }
+
+    // Past a toggle heading's inside: the line after it, up to its box's end (Notion r7, D and E).
+    if (!plainToggle && x > outer.end - NEST_END_STEP) {
+      return x < outer.end ? at(k) : undefined;
     }
 
     // Past the outermost level's end: the row's side bar, where a column may go.

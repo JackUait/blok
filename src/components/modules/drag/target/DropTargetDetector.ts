@@ -808,6 +808,11 @@ export class DropTargetDetector {
         ? this.gutterZones(container, holder, isRtl ? 'right' : 'left', clientX, clientY, sourceBlock, elementUnderCursor)
         : undefined;
     }
+    // A short callout's or quote's inline end keeps the older zones: the container
+    // bar there flips with each child's own bar, which waits on the user's answer.
+    if (!isToggle && holder.height < DRAG_CONFIG.gutterTallHolder) {
+      return undefined;
+    }
     const pastBox = x > box.end + DRAG_CONFIG.blockBoxOutset;
 
     if (pastBox && x - box.end - DRAG_CONFIG.blockBoxOutset > DRAG_CONFIG.sideReach) {
@@ -1256,7 +1261,7 @@ export class DropTargetDetector {
     }
 
     return this.determineHorizontalTarget(above, above.holder, clientX, clientY)
-      ?? (holderRect.height >= DRAG_CONFIG.rowSplitTallHolder ? this.upperRowSlot(above, clientX, clientY, sourceBlock, elementUnderCursor) : null)
+      ?? (holderRect.height >= DRAG_CONFIG.gutterTallHolder ? this.upperRowSlot(above, clientX, clientY, sourceBlock, elementUnderCursor) : null)
       ?? this.containerExitTarget(above, above.holder, clientX, clientY, false, sourceBlock, elementUnderCursor)
       ?? this.resolveToggleNesting({ block: above, edge: 'bottom', depth: this.calculateTargetDepth(above, 'bottom', sourceBlock, clientX, clientY), parentId: null }, elementUnderCursor);
   }

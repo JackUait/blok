@@ -2048,12 +2048,22 @@ describe('DropTargetDetector', () => {
         expect(walk(sig, 225, p.top ?? 260, p.height)).toEqual(expected);
       });
 
-      it('callout2 at x 956: the zones above and below its rows, each child\'s own bar beside them', () => {
+      it('right of a short callout\'s child, inside its block box: never the callout\'s right bar (no flip before the child\'s own bar)', () => {
         const { sig } = page({ kind: 'callout', height: 162, kids: 3 });
 
-        // Rows run 281..401; Blok keeps a child's own bar beside it (USER 12-10).
+        // Children end at 939, their own bar starts past 945. The callout's bar here
+        // made the bar flip from callout to child; it waits on the user's answer.
+        for (const x of [940, 942, 945]) {
+          expect(walk(sig, x, 260, 162).map(([, cue]) => cue)).not.toContain('bar:right');
+        }
+      });
+
+      it('callout2 at x 956: a short callout\'s inline end keeps the older zones (the right-edge bar waits on the user)', () => {
+        const { sig } = page({ kind: 'callout', height: 162, kids: 3 });
+
+        // Rows run 281..401. Under the last row, its own line, then after the callout in the last 10px.
         expect(walk(sig, 956, 260, 21)).toEqual([[260, 'above']]);
-        expect(walk(sig, 956, 402, 20)).toEqual([[402, 'below']]);
+        expect(walk(sig, 956, 402, 20)).toEqual([[402, 'k2:bottom'], [412, 'below']]);
       });
     });
 

@@ -54,10 +54,11 @@ export const DRAG_CONFIG = {
    */
   gutterNextMaxHeight: 40,
   /**
-   * Beside a child of a container this tall, the line above the child holds to
-   * 60% of it (r10 x 260). r10b's smallest container; shorter ones are not measured there.
+   * r10b's smallest container. From this height the line above a child holds to
+   * 60% of it (r10 x 260), and a callout's or quote's inline end takes the gutter
+   * zones. Shorter ones are not measured there and keep the older zones.
    */
-  rowSplitTallHolder: 202,
+  gutterTallHolder: 202,
   /** Notion's side zone reaches this far out from a block's edge. */
   sideReach: 200,
   /** Notion's "above the first block" zone reaches this far above it. */

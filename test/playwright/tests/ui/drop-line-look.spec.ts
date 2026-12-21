@@ -1770,6 +1770,9 @@ test.describe('the gutter beside a tall container', () => {
       { id: 'tg', type: 'toggle', data: { text: 'Toggle title', isOpen: true }, content: ['t1', 't2', 't3', 't4', 't5', 't6'] },
       ...kids('tg', 't'),
       { id: 'below-tg', type: 'paragraph', data: { text: 'Below toggle' } },
+      { id: 'qt', type: 'quote', data: { text: 'Quote title' }, content: ['q1', 'q2', 'q3', 'q4', 'q5', 'q6'] },
+      ...kids('qt', 'q'),
+      { id: 'below-qt', type: 'paragraph', data: { text: 'Below quote' } },
       // The source sits in a right column, so its press is far from every gutter.
       { id: 'cl', type: 'column_list', data: {}, content: ['cl-a', 'cl-b'] },
       { id: 'cl-a', type: 'column', data: {}, parent: 'cl', content: ['left'] },
@@ -1837,7 +1840,8 @@ test.describe('the gutter beside a tall container', () => {
   const expectThreeZones = async (page: Page, x: number, container: string, above: string, bar: string): Promise<void> => {
     const box = await holder(page, container);
     // Mouse events carry whole pixels.
-    const lastAbove = Math.floor(box.top + 125);
+    // Notion r10b: the line above while y < top + 126.
+    const lastAbove = Math.ceil(box.top + 126) - 1;
     const firstAfter = Math.ceil(box.bottom - 25);
 
     expect(await shown(page, x, lastAbove), 'top + 125').toEqual([above]);
@@ -1884,6 +1888,41 @@ test.describe('the gutter beside a tall container', () => {
 
     expect(await shown(page, box.left + 4, t3.top + 10)).toEqual(['t2:bottom', 'tint:tg']);
     expect(await shown(page, box.left + 4, t3.top + 30)).toEqual(['t3:bottom', 'tint:tg']);
+  });
+
+  test('left and right of a tall quote\'s children the same three zones show (Notion r10b)', async ({ page }) => {
+    const box = await holder(page, 'qt');
+    const child = await contentBox(page, 'q3');
+
+    expect(await shown(page, box.left - 15, Math.round((box.top + box.bottom) / 2))).toEqual(['qt:left']);
+    await expectThreeZones(page, box.left - 15, 'qt', 'below-tg:bottom', 'qt:left');
+    await expectThreeZones(page, child.x + child.width + 6, 'qt', 'below-tg:bottom', 'qt:right');
+  });
+
+  test('the gutter bar shows right after a press beside it, as Notion\'s (bar 4px from the press)', async ({ page }) => {
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+
+    const end = await contentBox(page, 'end');
+
+    await page.mouse.move(end.x + 60, end.y + end.height / 2);
+    const handle = page.locator(SETTINGS_BUTTON);
+
+    await expect(handle).toBeVisible();
+    const press = await handle.boundingBox();
+
+    if (!press) {
+      throw new Error('missing handle box');
+    }
+    const x = press.x + press.width / 2;
+
+    await page.mouse.move(x, press.y + press.height / 2);
+    await page.mouse.down();
+
+    const box = await holder(page, 'co');
+
+    expect(x + 4).toBeLessThan(box.left);
+    expect(await shown(page, x + 4, Math.round((box.top + box.bottom) / 2))).toEqual(['co:left']);
   });
 
   test('between the container\'s edge and a child, the line above the child holds to its 60%, as over the child (Notion x 260)', async ({ page }) => {

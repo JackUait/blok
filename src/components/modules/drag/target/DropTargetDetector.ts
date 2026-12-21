@@ -743,13 +743,13 @@ export class DropTargetDetector {
   }
 
   /**
-   * Notion's gutter beside a top-level callout or open toggle (r10 walks).
+   * Notion's gutter beside a top-level callout, quote or open toggle (r10, r10b walks).
    * Short of the children's line band on the inline start (up to 30px out of
    * the block box), or past the children's end inside the box: the line above
    * the container for 125px under its holder's top, the line after it in the
    * holder's last 25px, its side bar in between. Past the box: the side bar.
    * Level with a child on the inline end, past its block box, the child's own bar.
-   * @returns a target, null for none, or undefined where this rule does not apply
+   * @returns a target, or undefined where this rule does not apply
    */
   private containerGutterTarget(
     block: Block,
@@ -757,12 +757,12 @@ export class DropTargetDetector {
     clientY: number,
     sourceBlock: Block,
     elementUnderCursor: Element
-  ): DropTarget | null | undefined {
+  ): DropTarget | undefined {
     const container = this.outermostContainerOf(block);
     const parent = container.parentId === null ? undefined : this.blockManager.getBlockById(container.parentId);
     const isToggle = isOpenToggleBlock(container);
 
-    if (this.touchDrag || (parent !== undefined && parent.name !== 'column') || (!isToggle && container.name !== 'callout') || this.sourceBlocks.includes(container)) {
+    if (this.touchDrag || (parent !== undefined && parent.name !== 'column') || (!isToggle && container.name !== 'callout' && container.name !== 'quote') || this.sourceBlocks.includes(container)) {
       return undefined;
     }
     const children = this.blockManager.blocks.filter(
@@ -786,19 +786,20 @@ export class DropTargetDetector {
     const child = span(contentOf(children[0]));
     const startEdge = isRtl ? 'right' : 'left';
     const endEdge = isRtl ? 'left' : 'right';
-    // r10: a toggle's children take x 28px out of their box (Notion's code: 30); a callout's from 27 (r9 walk).
+    // A toggle's child line: Notion's code reach (r10: 28 out is a child's; r7: 2px into the box under the last row).
+    // A callout's or quote's: r9's walk beside a callout (25-28 out).
     const childReach = isToggle ? DRAG_CONFIG.lineBandReach : DRAG_CONFIG.sideLineReach;
     const besideChildRow = children.some(row => {
       const rect = row.holder.getBoundingClientRect();
 
       return clientY >= rect.top && clientY <= rect.bottom;
     });
-    // A callout child keeps its own bar past its block box: Blok's columns in a
-    // callout (USER 12-10). Notion shows the callout's zones there instead.
+    // A callout's or quote's child keeps its own bar past its block box: Blok's
+    // columns in a container (USER 12-10). Notion shows the container's zones there.
     const childBarFrom = isToggle ? child.end : child.end + DRAG_CONFIG.blockBoxOutset;
 
     if (x > box.end + DRAG_CONFIG.blockBoxOutset) {
-      return (isToggle && besideChildRow) || x - box.end - DRAG_CONFIG.blockBoxOutset > DRAG_CONFIG.sideReach ? undefined : this.gutterBar(container, endEdge, clientX);
+      return (isToggle && besideChildRow) || x - box.end - DRAG_CONFIG.blockBoxOutset > DRAG_CONFIG.sideReach ? undefined : this.gutterBar(container, endEdge);
     }
 
     if (x > child.end) {
@@ -821,7 +822,7 @@ export class DropTargetDetector {
     clientY: number,
     sourceBlock: Block,
     elementUnderCursor: Element
-  ): DropTarget | null | undefined {
+  ): DropTarget | undefined {
     const holder = container.holder.getBoundingClientRect();
     const fromTop = clientY - holder.top;
     const fromBottom = holder.bottom - clientY;
@@ -831,7 +832,7 @@ export class DropTargetDetector {
       return { block: container, edge: 'bottom', depth: 0, parentId: container.parentId, after: true };
     }
 
-    if (fromTop <= DRAG_CONFIG.gutterAboveReach) {
+    if (fromTop < DRAG_CONFIG.gutterAboveReach) {
       return this.lineAboveContainer(container, sourceBlock, clientX, clientY, elementUnderCursor);
     }
 
@@ -839,21 +840,15 @@ export class DropTargetDetector {
       return { block: container, edge: 'bottom', depth: 0, parentId: container.parentId, after: true };
     }
 
-    return this.gutterBar(container, edge, clientX);
+    return this.gutterBar(container, edge);
   }
 
   /**
-   * The container's side bar in its gutter. Held back by the sideways-travel
-   * gate, and then nothing shows: never a line at a child (Notion r10).
+   * The container's side bar in its gutter. Not held back by the sideways-travel
+   * gate: Notion r10 shows it 4px from the press, beside a tall container.
    */
-  private gutterBar(container: Block, edge: 'left' | 'right', clientX: number): DropTarget | null | undefined {
-    const bar = this.containerSideTarget(container, edge);
-
-    if (bar === null) {
-      return undefined;
-    }
-
-    return this.sideDropsAllowed(clientX) ? bar : null;
+  private gutterBar(container: Block, edge: 'left' | 'right'): DropTarget | undefined {
+    return this.containerSideTarget(container, edge) ?? undefined;
   }
 
   /** A row (no shown children of its own) right inside a top-level toggle. */

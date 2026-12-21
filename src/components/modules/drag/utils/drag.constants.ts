@@ -40,13 +40,12 @@ export const DRAG_CONFIG = {
   /** Notion's code: a line takes a pointer from this far left of its start. */
   lineBandReach: 30,
   /**
-   * Notion r10 walks beside a tall callout and toggle: in the gutter the line
-   * above the container holds while the pointer is up to this far under the
-   * holder's top. Notion's code has the same 125 leeway (pending a recheck on
-   * other heights).
+   * Notion r10/r10b: in the gutter beside a container the line above it holds
+   * while the pointer is less than this far under the holder's top. A fixed
+   * offset: holders 202-466px tall, moved, or at another viewport all gave 126.
    */
-  gutterAboveReach: 125,
-  /** Notion r10: in the gutter the holder's last px drop after the container (its code's 25px tall-block band). */
+  gutterAboveReach: 126,
+  /** Notion r10/r10b: in the gutter the holder's last px drop after the container. */
   gutterAfterBand: 25,
   /** Notion's side zone reaches this far out from a block's edge. */
   sideReach: 200,

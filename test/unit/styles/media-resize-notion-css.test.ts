@@ -40,6 +40,10 @@ describe('media resize, as Notion', () => {
     expect(valueOf(embed, '[data-blok-element]:has(> [data-blok-element-content] > [data-blok-tool="embed"] [data-role="embed-figure"][data-resize-fade])', 'cursor')).toBe('text');
   });
 
+  it('reads the text cursor beside a side-dragged video, as Notion', () => {
+    expect(valueOf(video, '[data-blok-element]:has(> [data-blok-element-content] > [data-blok-tool="video"] > .blok-video-inner[data-resize-fade])', 'cursor')).toBe('text');
+  });
+
   it('hides the embed toolbar while the frame is resized', () => {
     expect(valueOf(embed, '[data-blok-tool="embed"] [data-role="embed-figure"][data-resizing] .blok-embed-toolbar', 'opacity')).toBe('0');
   });

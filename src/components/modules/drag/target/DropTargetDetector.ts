@@ -1403,8 +1403,9 @@ export class DropTargetDetector {
 
     const content = holder.querySelector('[data-blok-element-content]');
     const box = (content instanceof HTMLElement ? content : holder).getBoundingClientRect();
-    // Notion's first block keeps its line above for 25px only; Blok keeps 125 for every block.
-    const top = box.top + DRAG_CONFIG.aboveFirstReach;
+    // Notion's first block keeps its line above for 25px only; Blok keeps 125 for
+    // every block. Counted from the holder's top: Notion's image bar starts 125.8 down it.
+    const top = holderRect.top + DRAG_CONFIG.aboveFirstReach;
 
     if (clientY <= top || clientY >= holderRect.bottom - DRAG_CONFIG.tallBlockEdgeBand) {
       return null;

@@ -1624,6 +1624,18 @@ describe('DropTargetDetector', () => {
         expect(det.determineDropTarget(image.holder, 360, 500, outsider)?.edge).not.toBe('left');
         expect(det.determineDropTarget(image.holder, 360, 500, outsider)?.edge).not.toBe('right');
       });
+
+      it('counts the 125px from the holder\'s top, not the picture\'s 8px under it, as Notion (side bar from 125.8)', () => {
+        const { image, outsider, det } = tall();
+        const content = document.createElement('div');
+
+        content.setAttribute('data-blok-element-content', '');
+        vi.spyOn(content, 'getBoundingClientRect').mockReturnValue(new DOMRect(6, 108, 708, 470));
+        image.holder.appendChild(content);
+
+        expect(det.determineDropTarget(image.holder, 20, 100 + 128, outsider)).toMatchObject({ block: image, edge: 'left' });
+        expect(det.determineDropTarget(image.holder, 20, 100 + 122, outsider)?.edge).toBe('bottom');
+      });
     });
 
     describe('over a table\'s grid (Notion: only a side bar there)', () => {

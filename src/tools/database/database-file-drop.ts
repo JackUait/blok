@@ -158,11 +158,13 @@ export class DatabaseFileDrop {
     const header = section.querySelector('[data-blok-database-table-header]')?.getBoundingClientRect();
 
     if (header === undefined) return null;
+    // As wide as the grid's lines: the header runs wider (r9-audit-media).
+    const span = section.querySelector('[data-blok-database-table-blank-row]')?.getBoundingClientRect() ?? header;
 
     return {
       kind: 'row',
       place: { groupKey: this.groupKeyOf(section), anchorRowId: null, side: 'after' },
-      line: { left: header.left, centerY: header.bottom, width: header.width },
+      line: { left: span.left, centerY: header.bottom, width: span.width },
     };
   }
 

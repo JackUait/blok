@@ -121,9 +121,13 @@ describe('database file drop', () => {
     const blank = container.querySelector('[data-blok-database-table-blank-row]');
 
     if (header === null || blank === null) throw new Error('no header');
-    box(header, 0, 100, 600, 36);
+    box(header, 0, 100, 1344, 36);
+    box(blank, 8, 136, 712, 37);
     fileEvent('dragover', blank, 170);
     expect(line()?.style.top).toBe('134px');
+    // r9-audit-media file-drop-on-database: the line spans the grid's lines, not the wider header.
+    expect(line()?.style.left).toBe('8px');
+    expect(line()?.style.width).toBe('712px');
     fileEvent('drop', blank, 170);
 
     expect(options.onRow).toHaveBeenCalledWith([expect.any(File)], { groupKey: null, anchorRowId: null, side: 'after' });

@@ -442,6 +442,49 @@ test.describe('Add Row and Column Controls', () => {
     });
   });
 
+  test('The size readout sits where Notion puts it while a bar is dragged', async ({ page }) => {
+    await createTable2x2(page);
+
+    const table = page.locator(TABLE_SELECTOR);
+    const readout = page.locator('[data-blok-interface="tooltip"]');
+    const measure = (axis: 'row' | 'col'): Promise<{ bar: DOMRect; readout: DOMRect }> => page.evaluate((k) => {
+      const bar = document.querySelector(`[data-blok-table-add-${k}] > div`)?.getBoundingClientRect() ?? new DOMRect();
+      const tip = document.querySelector('[data-blok-interface="tooltip"]')?.getBoundingClientRect() ?? new DOMRect();
+
+      return { bar: bar.toJSON() as DOMRect, readout: tip.toJSON() as DOMRect };
+    }, axis);
+
+    await hoverNearBottomEdge(page, table);
+    const rowBox = assertBoundingBox(await page.locator('[data-blok-table-add-row]').boundingBox(), 'Add-row button');
+
+    await page.mouse.move(rowBox.x + rowBox.width / 2, rowBox.y + rowBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(rowBox.x + rowBox.width / 2, rowBox.y + rowBox.height / 2 + 50, { steps: 6 });
+    await expect(readout).toHaveText(/\d+ × \d+/);
+    const row = await measure('row');
+
+    await page.mouse.up();
+
+    // Notion (r9-audit-media): the readout's top 6px under the bar's 1px ring, centred on the bar.
+    expect(row.readout.top - row.bar.bottom).toBeCloseTo(7, 0);
+    expect(row.readout.left + row.readout.width / 2).toBeCloseTo(row.bar.left + row.bar.width / 2, 0);
+
+    await hoverNearRightEdge(page, table);
+    const colBox = assertBoundingBox(await page.locator('[data-blok-table-add-col]').boundingBox(), 'Add-col button');
+
+    await page.mouse.move(colBox.x + colBox.width / 2, colBox.y + colBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(colBox.x + colBox.width / 2 + 60, colBox.y + colBox.height / 2, { steps: 6 });
+    await expect(readout).toHaveText(/\d+ × \d+/);
+    const col = await measure('col');
+
+    await page.mouse.up();
+
+    // Notion: 6px under the ring, its centre 4px before the bar's.
+    expect(col.readout.top - col.bar.bottom).toBeCloseTo(7, 0);
+    expect(col.readout.left + col.readout.width / 2).toBeCloseTo(col.bar.left + col.bar.width / 2 - 4, 0);
+  });
+
   test('Add controls are absent in read-only mode', async ({ page }) => {
     // 1. Initialize editor with a 2x2 table
     await createTable2x2(page);

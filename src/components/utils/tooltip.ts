@@ -21,6 +21,8 @@ export interface HintOptions extends TooltipOptions {
   align?: 'center' | 'start';
   /** Px between trigger and bubble. Defaults to 10. */
   gap?: number;
+  /** Px a centred top or bottom bubble moves along the inline axis; negative is toward the start. */
+  shift?: number;
   /** The content brings its own padding, alignment and line height. */
   bare?: boolean;
   /** The content paints its own surface: the bubble drops its fill, shadow, padding and ink. */
@@ -938,12 +940,16 @@ class Tooltip {
   private horizontalLeft(element: HTMLElement, showingOptions: HintOptions): number {
     const elementCoords = element.getBoundingClientRect();
     const width = this.nodes.wrapper?.offsetWidth ?? 0;
+    const rtl = (): boolean => window.getComputedStyle(element).direction === 'rtl';
 
     if (showingOptions.align !== 'start') {
-      return elementCoords.left + element.clientWidth / 2 - width / 2;
+      const shift = showingOptions.shift ?? 0;
+      const centred = elementCoords.left + element.clientWidth / 2 - width / 2;
+
+      return shift === 0 ? centred : centred + (rtl() ? -shift : shift);
     }
 
-    return window.getComputedStyle(element).direction === 'rtl' ? elementCoords.right - width : elementCoords.left;
+    return rtl() ? elementCoords.right - width : elementCoords.left;
   }
 
   /**

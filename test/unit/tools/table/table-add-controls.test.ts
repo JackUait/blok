@@ -1,4 +1,5 @@
 import type { I18n } from '../../../../types/api';
+import type { HintOptions } from '../../../../src/components/utils/tooltip';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import georgianDictionary from '../../../../src/components/i18n/locales/ka.json';
 import { TableAddControls } from '../../../../src/tools/table/table-add-controls';
@@ -1429,8 +1430,12 @@ describe('TableAddControls', () => {
       expect(mockShow).toHaveBeenCalledWith(
         addRowBtn,
         '2 \u00D7 3',
-        expect.objectContaining({ placement: 'bottom', marginTop: -16 }),
+        expect.objectContaining({ placement: 'bottom', gap: 7 }),
       );
+      const rowOptions: HintOptions = mockShow.mock.calls[0][2];
+
+      // Notion's readout hangs off the visible bar, not the taller hit strip.
+      expect(rowOptions.anchor?.(addRowBtn)).toBe(addRowBtn.firstElementChild);
     });
 
     it('shows dimension tooltip when column drag exceeds threshold', () => {
@@ -1469,8 +1474,11 @@ describe('TableAddControls', () => {
       expect(mockShow).toHaveBeenCalledWith(
         addColBtn,
         '2 \u00D7 3',
-        expect.objectContaining({ placement: 'bottom' }),
+        expect.objectContaining({ placement: 'bottom', gap: 7, shift: -4 }),
       );
+      const colOptions: HintOptions = mockShow.mock.calls[0][2];
+
+      expect(colOptions.anchor?.(addColBtn)).toBe(addColBtn.firstElementChild);
     });
 
     it('hides dimension tooltip on pointer up after drag', () => {

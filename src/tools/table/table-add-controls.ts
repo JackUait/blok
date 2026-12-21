@@ -76,6 +76,9 @@ interface DragState {
  * Write a button's insets from the wrapper's inline start and end. Both
  * physical sides are always written so a stale one cannot win after a flip.
  */
+/** The drawn bar inside an add button's hit strip. */
+const visualBar = (button: HTMLElement): HTMLElement => button.firstElementChild instanceof HTMLElement ? button.firstElementChild : button;
+
 const setInlineInsets = (el: HTMLElement, isRtl: boolean, start: string, end: string): void => {
   const { style } = el;
 
@@ -488,9 +491,10 @@ export class TableAddControls {
 
     const size = this.getTableSize();
     const target = this.dragState.axis === 'row' ? this.addRowBtn : this.addColBtn;
+    // Notion's readout hangs 6px under the visible bar's 1px ring; a column's sits 4px toward the start.
     const opts = this.dragState.axis === 'row'
-      ? { placement: 'bottom' as const, marginTop: -16 }
-      : { placement: 'bottom' as const };
+      ? { placement: 'bottom' as const, gap: 7, anchor: visualBar }
+      : { placement: 'bottom' as const, gap: 7, shift: -4, anchor: visualBar };
 
     showReadout(target, `${size.cols} \u00D7 ${size.rows}`, opts);
   }

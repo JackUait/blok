@@ -1159,6 +1159,21 @@ describe('Tooltip utility', () => {
       expect(placed(wrapper)).toEqual({ left: '192px', top: '346px' });
     });
 
+    it('moves a centred bubble along the inline axis by its shift, mirrored right to left', () => {
+      const { target, wrapper } = setUp();
+      const centred = (): number => parseFloat(wrapper.style.left);
+
+      showReadout(target, 'x', { placement: 'bottom' });
+      const base = centred();
+
+      showReadout(target, 'x', { placement: 'bottom', shift: -4 });
+      expect(centred()).toBe(base - 4);
+
+      target.style.direction = 'rtl';
+      showReadout(target, 'x', { placement: 'bottom', shift: -4 });
+      expect(centred()).toBe(base + 4);
+    });
+
     it('a surface hint drops the bubble fill and the hint ink, and the next plain hint brings them back', () => {
       const { target, wrapper } = setUp();
       const content = document.querySelector<HTMLElement>('[data-blok-testid="tooltip-content"]');

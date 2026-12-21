@@ -689,7 +689,7 @@ describe('TableAddControls — surviving-mutant coverage', () => {
       expect(mockShow).toHaveBeenCalledTimes(2);
     });
 
-    it('anchors the column dimension tooltip without a top margin', () => {
+    it('hangs the column dimension tooltip 7px under the visible bar, 4px toward the start', () => {
       build();
       const button = colButton();
 
@@ -697,10 +697,10 @@ describe('TableAddControls — surviving-mutant coverage', () => {
       button.dispatchEvent(pointerEvent('pointerdown', 0, 0));
       button.dispatchEvent(pointerEvent('pointermove', DRAG_THRESHOLD + 15, 0));
 
-      expect(mockShow.mock.calls[0][2]).toStrictEqual({ placement: 'bottom' });
+      expect(mockShow.mock.calls[0][2]).toStrictEqual({ placement: 'bottom', gap: 7, shift: -4, anchor: expect.any(Function) });
     });
 
-    it('anchors the row dimension tooltip above the row button', () => {
+    it('hangs the row dimension tooltip 7px under the visible bar', () => {
       build();
       const button = rowButton();
 
@@ -708,7 +708,7 @@ describe('TableAddControls — surviving-mutant coverage', () => {
       button.dispatchEvent(pointerEvent('pointerdown', 0, 0));
       button.dispatchEvent(pointerEvent('pointermove', 0, DRAG_THRESHOLD + 15));
 
-      expect(mockShow.mock.calls[0][2]).toStrictEqual({ placement: 'bottom', marginTop: -16 });
+      expect(mockShow.mock.calls[0][2]).toStrictEqual({ placement: 'bottom', gap: 7, anchor: expect.any(Function) });
     });
   });
 

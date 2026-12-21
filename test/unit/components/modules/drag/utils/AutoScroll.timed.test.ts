@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AutoScroll } from '../../../../../../src/components/modules/drag/utils/AutoScroll';
+import { AutoScroll, notionEdgeScrollSpeed } from '../../../../../../src/components/modules/drag/utils/AutoScroll';
 
 /** Frames queued by the helper, run by hand with a chosen timestamp. */
 let frames: Array<(now: number) => void> = [];
@@ -216,6 +216,35 @@ describe('AutoScroll with a speed option', () => {
 
     runFrame(72);
     expect(onStep).toHaveBeenCalledTimes(2);
+  });
+
+  it('scrolls up from the top band as fast as down from the bottom one, on Notion\'s 756px scroller (r10b)', () => {
+    const run = (jump: number, held: number): number => {
+      const el = scroller();
+
+      trackScroll(el);
+      el.scrollTop = 1000;
+      const bounds = { start: 44, end: 800 };
+      const auto = new AutoScroll(el, { bounds: () => bounds, speed: notionEdgeScrollSpeed(bounds.end - bounds.start), armOnSecondMove: true });
+
+      auto.start(jump);
+      auto.start(held);
+      runFrame(0);
+      runFrame(100);
+      auto.stop();
+
+      return el.scrollTop - 1000;
+    };
+    // Jump 75 from an edge, then 1px toward it: held 74 in, inside the 75.6px band.
+    const up = run(44 + 75, 44 + 74);
+    const down = run(800 - 75, 800 - 74);
+
+    expect(up).toBeLessThan(0);
+    expect(down).toBeCloseTo(-up, 5);
+    // Notion r10b: held 74 from the top, 11.6px per 100ms.
+    expect(Math.abs(-up - 11.6)).toBeLessThanOrEqual(2.5);
+    // A jump to 76 and 1px in: the move that enters the band only arms it, as Notion's 0.
+    expect(run(44 + 76, 44 + 75)).toBe(0);
   });
 
   it('stops scrolling on stop()', () => {

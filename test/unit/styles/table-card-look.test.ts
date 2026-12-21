@@ -188,7 +188,7 @@ describe('table card look', () => {
 
     // USER 2026-12-21: Notion's held bar is 238 on white, not the press rule's 230.
     it('shades a held bar to Notion\'s 238 in light', () => {
-      const held = ruleBody(`:is([data-blok-table-add-row], [data-blok-table-add-col]):active .border-gray-300`);
+      const held = ruleBody(`:is([data-blok-table-add-row], [data-blok-table-add-col]):active .border-gray-300`) ?? '';
       const step = held.match(/calc\(l \+ var\(--blok-hover-dir\) \* var\(--blok-hover-mult\) \* ([\d.]+) \/ ([\d.]+)\)/);
 
       expect(held).toContain('background-color: hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) *');

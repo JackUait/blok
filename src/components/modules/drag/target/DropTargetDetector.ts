@@ -765,6 +765,12 @@ export class DropTargetDetector {
     if (this.touchDrag || (parent !== undefined && parent.name !== 'column') || (!isToggle && container.name !== 'callout' && container.name !== 'quote') || this.sourceBlocks.includes(container)) {
       return undefined;
     }
+    // Over a child's content the pointer is inside the children's band: no rect reads needed.
+    const overContent = elementUnderCursor.closest(`[${DATA_ATTR.elementContent}]`)?.closest(`[${DATA_ATTR.id}]`);
+
+    if (overContent instanceof HTMLElement && overContent !== container.holder && container.holder.contains(overContent)) {
+      return undefined;
+    }
     const holder = container.holder.getBoundingClientRect();
 
     if (holder.height < DRAG_CONFIG.gutterTallHolder || clientY < holder.top || clientY > holder.bottom) {

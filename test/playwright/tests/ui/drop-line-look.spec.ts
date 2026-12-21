@@ -1126,6 +1126,41 @@ test.describe('drop line look', () => {
     await expect(page.locator('[data-blok-drop-parent]')).toHaveCount(0);
   });
 
+  test('an image shows no toolbar, alt text chip or grips while a block is dragged over it, as Notion\'s', async ({ page }) => {
+    await createBlok(page, {
+      blocks: [
+        { id: 'src', type: 'paragraph', data: { text: 'Dragged' } },
+        { id: 'im', type: 'image', data: { url: '/test/playwright/fixtures/image/photo.jpg', caption: '' } },
+        { id: 'end', type: 'paragraph', data: { text: 'End' } },
+      ],
+    });
+    const image = page.locator('[data-blok-id="im"]');
+
+    await expect(image.locator('img').first()).toBeVisible();
+    const box = await image.boundingBox();
+
+    if (!box) {
+      throw new Error('missing box');
+    }
+
+    await startDrag(page);
+    await page.mouse.move(box.x + 40, box.y + box.height / 2, { steps: 12 });
+    await page.mouse.move(box.x + 44, box.y + box.height / 2 + 4, { steps: 4 });
+    await expect(page.locator('[data-blok-dragging="true"]')).toHaveCount(1);
+
+    const shown = await image.evaluate((root) => Array.from(root.querySelectorAll('[data-role="image-overlay"], [data-action="alt-edit"], [data-role="resize-handle"]'))
+      .filter((el) => {
+        const style = getComputedStyle(el);
+
+        return style.visibility !== 'hidden' && style.display !== 'none' && parseFloat(style.opacity) > 0;
+      })
+      .map(el => el.getAttribute('data-role') ?? el.getAttribute('data-action')));
+
+    expect(shown).toEqual([]);
+
+    await page.mouse.up();
+  });
+
   test('the line under a table sits 4px under its grid, with no table controls showing, as Notion\'s', async ({ page }) => {
     await createBlok(page, {
       blocks: [

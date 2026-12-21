@@ -317,9 +317,11 @@
   cursor: grabbing !important;
 }
 
-/* Notion shows no table controls while a block is dragged. The bars' opacity
- * is an inline style (table-add-controls.ts), so this hides by visibility. */
-[data-blok-interface][data-blok-dragging="true"] :is([data-blok-table-add-row], [data-blok-table-add-col]) {
+/* Notion shows no table or image controls while a block is dragged. The table
+ * bars' opacity is an inline style (table-add-controls.ts), so this hides by
+ * visibility. */
+[data-blok-interface][data-blok-dragging="true"] :is([data-blok-table-add-row], [data-blok-table-add-col]),
+[data-blok-interface][data-blok-dragging="true"] :is([data-role="image-overlay"], [data-action="alt-edit"], [data-role="resize-handle"]) {
   visibility: hidden;
 }
 

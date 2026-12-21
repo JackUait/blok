@@ -10080,7 +10080,7 @@
   cursor: grabbing !important;
 }
 
-[data-blok-interface][data-blok-dragging="true"] :is([data-blok-table-add-row], [data-blok-table-add-col]) {
+[data-blok-interface][data-blok-dragging="true"] :is([data-blok-table-add-row], [data-blok-table-add-col]), [data-blok-interface][data-blok-dragging="true"] :is([data-role="image-overlay"], [data-action="alt-edit"], [data-role="resize-handle"]) {
   visibility: hidden;
 }
 

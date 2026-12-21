@@ -48,11 +48,16 @@ export const DRAG_CONFIG = {
   /** Notion r10/r10b: in the gutter the holder's last px drop after the container. */
   gutterAfterBand: 25,
   /**
-   * The gutter rule holds from this holder height: r10b's smallest container.
-   * Notion r6 item 12 shows a 152px callout's bar at top + 125, so a shorter
-   * container keeps the older zones (a Notion lane is measuring 120-202px).
+   * Notion r10c: in the gutter the line under the block after a container shows
+   * only while that block is at most this tall. A fit: 13px and 40px blocks
+   * showed it, 64px and 79px did not; the cutoff between is not measured.
    */
-  gutterTallHolder: 202,
+  gutterNextMaxHeight: 40,
+  /**
+   * Beside a child of a container this tall, the line above the child holds to
+   * 60% of it (r10 x 260). r10b's smallest container; shorter ones are not measured there.
+   */
+  rowSplitTallHolder: 202,
   /** Notion's side zone reaches this far out from a block's edge. */
   sideReach: 200,
   /** Notion's "above the first block" zone reaches this far above it. */

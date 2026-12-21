@@ -1771,12 +1771,11 @@ describe('DropTargetDetector', () => {
         expect(result?.after).toBe(true);
       });
 
-      it('beside a callout\'s child, left of the child\'s band: a side bar on the callout', () => {
+      it('beside a callout\'s child, left of the child\'s band: after the callout in its last 25px (Notion r10c)', () => {
         const { box: callout, outsider, det } = box('callout', true);
         const result = det.determineDropTarget(callout.holder, 80, 112, outsider);
 
-        expect(result?.block).toBe(callout);
-        expect(result?.edge).toBe('left');
+        expect(result).toMatchObject({ block: callout, edge: 'bottom', after: true });
       });
 
       it('just left of a callout\'s last child: that child\'s bottom line, not after the callout', () => {
@@ -1909,6 +1908,149 @@ describe('DropTargetDetector', () => {
       expect(result?.parentId).toBe('toggle-1');
 
       document.body.removeChild(toggle.holder);
+    });
+
+    /*
+     * Notion r10c (dnd-lab research/r10c-notion.md): 1px walks at x 225, 15px
+     * left of a top-level container's holder (240..960). Holder top 260 unless
+     * named; the blocks around it are 40px one-line paragraphs. Each row lists
+     * the cue from each switch pixel on: `above` the line above the container,
+     * `extra` the line under the block after it, `bar` its side bar, `below`
+     * the line after it.
+     */
+    describe('the gutter beside a short container (Notion r10c)', () => {
+      interface Page {
+        kind: 'callout' | 'quote' | 'toggle';
+        height: number;
+        kids: number;
+        top?: number;
+        nextHeight?: number;
+        source?: 'end' | 'directlyAbove' | 'next';
+      }
+
+      const page = (p: Page): { det: DropTargetDetector; container: Block; source: Block; sig: (x: number, y: number) => string } => {
+        const top = p.top ?? 260;
+        const bottom = top + p.height;
+        const kidIds = Array.from({ length: p.kids }, (_, i) => `k${i}`);
+        const container = createToggleTestBlock({ id: 'box', contentIds: kidIds, name: p.kind, ...(p.kind === 'toggle' ? { toggleOpen: true } : {}) });
+        const content = document.createElement('div');
+
+        content.setAttribute(DATA_ATTR.elementContent, '');
+        container.holder.appendChild(content);
+
+        if (p.kind === 'callout') {
+          const frame = document.createElement('div');
+
+          frame.setAttribute(DATA_ATTR.frameSpans, '');
+          content.appendChild(frame);
+        }
+        const kids = kidIds.map(id => createToggleTestBlock({ id, parentId: 'box' }));
+        const above = createToggleTestBlock({ id: 'above' });
+        const next = createToggleTestBlock({ id: 'next' });
+        const spacer = createToggleTestBlock({ id: 'spacer' });
+        const source = p.source === 'next' ? next : createToggleTestBlock({ id: 'src' });
+        const order = p.source === 'directlyAbove'
+          ? [source, container, ...kids, next, spacer]
+          : [above, container, ...kids, next, spacer, ...(p.source === 'next' ? [] : [source])];
+        const det = new DropTargetDetector({ contentRect: { left: 240, right: 960 } }, createToggleBlockManager(order));
+        const nextHeight = p.nextHeight ?? 40;
+
+        det.setSourceBlocks([source]);
+        vi.spyOn(above.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(240, top - 40, 720, 40));
+        vi.spyOn(container.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(240, top, 720, p.height));
+        vi.spyOn(content, 'getBoundingClientRect').mockReturnValue(new DOMRect(246, top, 708, p.height));
+        kids.forEach((kid, i) => {
+          vi.spyOn(kid.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(285, top + 21 + i * 40, 654, 40));
+          content.appendChild(kid.holder);
+        });
+        vi.spyOn(next.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(240, bottom, 720, nextHeight));
+        vi.spyOn(spacer.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(240, bottom + nextHeight, 720, 40));
+
+        if (p.source === 'directlyAbove') {
+          vi.spyOn(source.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(240, top - 40, 720, 40));
+        } else if (p.source !== 'next') {
+          vi.spyOn(source.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(240, bottom + nextHeight + 40, 720, 40));
+        }
+        document.body.append(...order.filter(block => block.parentId === null).map(block => block.holder));
+
+        const sig = (x: number, y: number): string => {
+          const target = det.determineDropTarget(container.holder, x, y, source);
+
+          if (target === null) {
+            return 'none';
+          }
+          if (target.block === container) {
+            return target.edge === 'bottom' && target.after === true ? 'below' : `bar:${target.edge}`;
+          }
+          if (target.block === above && target.edge === 'bottom') {
+            return 'above';
+          }
+          if (target.block === next && target.edge === 'bottom') {
+            return 'extra';
+          }
+
+          return `${target.block.id}:${target.edge}`;
+        };
+
+        return { det, container, source, sig };
+      };
+
+      /** The cue at every pixel of the holder, as [first y, cue] switches. */
+      const walk = (sig: (x: number, y: number) => string, x: number, top: number, height: number): Array<[number, string]> => {
+        const out: Array<[number, string]> = [];
+
+        for (let y = top; y < top + height; y++) {
+          const cue = sig(x, y);
+
+          if (out.length === 0 || out[out.length - 1][1] !== cue) {
+            out.push([y, cue]);
+          }
+        }
+
+        return out;
+      };
+
+      afterEach(() => {
+        document.body.innerHTML = '';
+      });
+
+      const rows: Array<[string, Page, Array<[number, string]>]> = [
+        ['quote0 (40px, no children)', { kind: 'quote', height: 40, kids: 0 }, [[260, 'above'], [281, 'below']]],
+        ['quote1 (80px)', { kind: 'quote', height: 80, kids: 1 }, [[260, 'above'], [315, 'below']]],
+        ['toggle1 (80px)', { kind: 'toggle', height: 80, kids: 1 }, [[260, 'above'], [315, 'below']]],
+        ['callout0 (82px, title only)', { kind: 'callout', height: 82, kids: 1 }, [[260, 'above'], [317, 'below']]],
+        ['quote2 (120px)', { kind: 'quote', height: 120, kids: 2 }, [[260, 'above'], [341, 'extra'], [355, 'below']]],
+        ['toggle2 (120px)', { kind: 'toggle', height: 120, kids: 2 }, [[260, 'above'], [341, 'extra'], [355, 'below']]],
+        ['callout1 (122px)', { kind: 'callout', height: 122, kids: 2 }, [[260, 'above'], [342, 'extra'], [357, 'below']]],
+        ['r6like (152px, the source directly above)', { kind: 'callout', height: 152, kids: 3, source: 'directlyAbove' }, [[260, 'bar:left'], [387, 'below']]],
+        ['quote3 (160px)', { kind: 'quote', height: 160, kids: 3 }, [[260, 'above'], [361, 'extra'], [386, 'bar:left'], [395, 'below']]],
+        ['toggle3 (160px)', { kind: 'toggle', height: 160, kids: 3 }, [[260, 'above'], [361, 'extra'], [386, 'bar:left'], [395, 'below']]],
+        ['callout2 (162px)', { kind: 'callout', height: 162, kids: 3 }, [[260, 'above'], [362, 'extra'], [386, 'bar:left'], [397, 'below']]],
+        ['srcAboveC2 (162px, holder top 300)', { kind: 'callout', height: 162, kids: 3, top: 300 }, [[300, 'above'], [402, 'extra'], [426, 'bar:left'], [437, 'below']]],
+        ['c2NextDivider (next 13px)', { kind: 'callout', height: 162, kids: 3, nextHeight: 13 }, [[260, 'above'], [348, 'extra'], [386, 'bar:left'], [397, 'below']]],
+        ['c2NextTall (next 64px)', { kind: 'callout', height: 162, kids: 3, nextHeight: 64 }, [[260, 'above'], [386, 'bar:left'], [397, 'below']]],
+        ['c2NextH1 (next 79px)', { kind: 'callout', height: 162, kids: 3, nextHeight: 79 }, [[260, 'above'], [386, 'bar:left'], [397, 'below']]],
+        ['c2NextSrc (the next block is the source)', { kind: 'callout', height: 162, kids: 3, source: 'next' }, [[260, 'above'], [386, 'bar:left'], [397, 'below']]],
+        ['c1NextDivider (122px, next 13px)', { kind: 'callout', height: 122, kids: 2, nextHeight: 13 }, [[260, 'above'], [328, 'extra'], [357, 'below']]],
+        ['callout3 (202px, the control)', { kind: 'callout', height: 202, kids: 4 }, [[260, 'above'], [382, 'extra'], [386, 'bar:left'], [437, 'below']]],
+        ['callout4 (242px)', { kind: 'callout', height: 242, kids: 5 }, [[260, 'above'], [386, 'bar:left'], [477, 'below']]],
+        ['r10 tall callout (322px)', { kind: 'callout', height: 322, kids: 7 }, [[260, 'above'], [386, 'bar:left'], [557, 'below']]],
+        ['r10 tall toggle (280px, holder top 662)', { kind: 'toggle', height: 280, kids: 6, top: 662 }, [[662, 'above'], [788, 'bar:left'], [917, 'below']]],
+      ];
+
+      it.each(rows)('%s at x 225', (_name, p, expected) => {
+        const { sig } = page(p);
+
+        expect(walk(sig, 225, p.top ?? 260, p.height)).toEqual(expected);
+      });
+
+      it('callout2 at x 956: the zones above and below its rows, each child\'s own bar beside them', () => {
+        const { sig } = page({ kind: 'callout', height: 162, kids: 3 });
+
+        // Rows run 281..401; Blok keeps a child's own bar beside it (USER 12-10).
+        expect(walk(sig, 956, 260, 21)).toEqual([[260, 'above']]);
+        expect(walk(sig, 956, 402, 20)).toEqual([[402, 'below']]);
+      });
     });
 
     describe('drop-into zone', () => {

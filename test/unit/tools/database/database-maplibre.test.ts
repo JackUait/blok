@@ -257,11 +257,12 @@ describe('Blok\'s own map (MapLibre)', () => {
   });
 
   // research/23 §5a: Notion shows the card ≈160ms after hover and hides it ≈55ms after leaving. The hint law keeps 300ms as the show floor.
+  // r8-audit-db db-map-pin-drag: Notion's card opens above the pin, 10px over it.
   it('shows the pin card after the shortest hint delay and hides it 55ms after the pointer leaves', async () => {
     draw();
     await settle();
 
-    expect(hover.mock.calls[0]?.[2]).toStrictEqual({ delay: 300, hideDelay: 55 });
+    expect(hover.mock.calls[0]?.[2]).toStrictEqual({ delay: 300, hideDelay: 55, placement: 'top' });
   });
 
   it('fits every pin once, at the first real size, not while hidden', async () => {

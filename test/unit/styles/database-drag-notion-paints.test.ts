@@ -42,6 +42,24 @@ describe('list row drag', () => {
   });
 });
 
+describe('filter bar pill reorder (r8-audit-db db-filter-bar-pill-reorder)', () => {
+  // Notion paints the press step while a pill is held: empty 0.051 -> 0.102, valued 0.141 -> 0.188.
+  it('paints the press step on a held empty pill', () => {
+    expect(ruleBody(database, '[data-blok-database-filter-pill]:not([data-active]):is(:active, [data-dragging])'))
+      .toContain('background-color: rgb(from var(--blok-fill-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)))');
+  });
+
+  it('paints the press step on a held pill with a value', () => {
+    expect(ruleBody(database, '[data-blok-database-filter-pill][data-active]:is(:active, [data-dragging])'))
+      .toContain('background-color: rgb(from var(--blok-fill-strong-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)))');
+  });
+
+  // Notion's pill strip ends right against Reset, 0px apart.
+  it('leaves no gap between the pill strip and Reset', () => {
+    expect(ruleBody(database, '[data-blok-database-filter-bar]')).toContain('gap: 0');
+  });
+});
+
 describe('table column headers', () => {
   it('show a grab cursor at rest', () => {
     expect(ruleBody(database, '[data-blok-database-table-column-header]')).toContain('cursor: grab');
@@ -320,5 +338,10 @@ describe('relation value drag (dnd lab db-relation-value-reorder)', () => {
   // Notion: a ⋮⋮ before each linked page, cursor grab.
   it('gives the linked page handle a grab cursor', () => {
     expect(ruleBody(database, '[data-blok-database-relation-handle]')).toContain('cursor: grab');
+  });
+
+  // Notion's handle ink is rgb(142,139,134) = --blok-icon-soft.
+  it('inks the handle with the soft icon color', () => {
+    expect(ruleBody(database, '[data-blok-database-relation-handle]')).toContain('color: var(--blok-icon-soft)');
   });
 });

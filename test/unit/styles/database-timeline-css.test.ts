@@ -203,8 +203,9 @@ describe('database timeline styles', () => {
   it('marks row and dependency drags the Notion way', () => {
     expect(css).not.toContain('[data-blok-database-timeline-row][data-drop="before"]');
     expect(ruleBody('[data-blok-database-timeline]:is([data-dragging="row"], [data-dragging="link"]) [data-blok-database-timeline-bar][data-dragging]')).toContain('opacity: 1');
-    expect(ruleBody('[data-blok-database-timeline-bar][data-link-target]')).toContain('var(--blok-fill-hover-overlay)');
-    expect(ruleBody('[data-blok-database-timeline-bar][data-link-target]')).not.toContain('box-shadow');
+    // One paint: the target fill is the hover layer itself, so a hovered target is 0.05, not 0.05 twice (r8-audit-db).
+    expect(ruleBody('[data-blok-database-timeline-bar][data-link-target]::before')).toContain('background-color: var(--blok-fill-row-hover-overlay)');
+    expect(ruleBody('[data-blok-database-timeline-bar][data-link-target]')).toBe('');
     // Notion hides the link circles while a dependency is drawn.
     expect(ruleBody('[data-blok-database-timeline]:is([data-dragging="move"], [data-dragging="start"], [data-dragging="end"], [data-dragging="link"]) [data-blok-database-timeline-link-handle]')).toContain('opacity: 0');
     // Notion's curve reads rgb(216,163,47).

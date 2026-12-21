@@ -104,6 +104,15 @@ describe('Popover: sortable items', () => {
     expect(itemEl('a').querySelector('[data-blok-popover-item-handle]')?.innerHTML).toBe(holder.innerHTML);
   });
 
+  // Notion's in-menu ⋮⋮ reads rgb(142,139,134), the soft icon ink (r8-audit-db db-template-reorder).
+  it('inks the handle with the soft icon color', () => {
+    open();
+    const handle = itemEl('a').querySelector('[data-blok-popover-item-handle]');
+
+    expect(handle?.classList.contains('text-icon-soft')).toBe(true);
+    expect(handle?.classList.contains('text-icon-faint')).toBe(false);
+  });
+
   it('leaves rows without `sortable` out of the drag', () => {
     open();
 

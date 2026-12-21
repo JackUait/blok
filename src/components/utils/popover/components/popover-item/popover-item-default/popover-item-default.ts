@@ -255,7 +255,7 @@ export class PopoverItemDefault extends PopoverItem {
     const handle = document.createElement('span');
 
     // dnd lab db-template-reorder: Notion leads a movable row with a ⋮⋮, a 20px box on 12, cursor grab.
-    handle.className = 'flex shrink-0 items-center justify-center size-5 me-2 text-icon-faint cursor-grab touch-none [&_svg]:size-4';
+    handle.className = 'flex shrink-0 items-center justify-center size-5 me-2 text-icon-soft cursor-grab touch-none [&_svg]:size-4';
     handle.setAttribute(DATA_ATTR.popoverItemHandle, '');
     handle.setAttribute('aria-hidden', 'true');
     handle.innerHTML = IconMenu16;

@@ -12061,10 +12061,11 @@ button[data-blok-database-table-group-count]:hover {
 
 /* Notion's chip bar is 45px under a 1px line (findings V16). Round 35 gap 5: the line sits 4px lower,
    the chips 13px under it, and in a page-wide editor the line spans the text column plus 8px each side. */
+/* Notion's pill strip ends right against Reset (r5-notion.md, 0px apart). */
 [data-blok-database-filter-bar] {
   display: flex;
   align-items: center;
-  gap: var(--blok-space-2);
+  gap: 0;
   min-block-size: 45px;
   margin-block-start: var(--blok-space-1);
   margin-inline: max(0px, calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--blok-frame-inset)) - var(--blok-space-2))) max(0px, calc(calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1))) - var(--blok-space-2)));
@@ -12209,6 +12210,15 @@ button[data-blok-database-table-group-count]:hover {
 
 [data-blok-database-filter-pill][data-active]:is(:hover, [data-popover-open]) {
   background-color: rgb(from var(--blok-fill-strong-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult))));
+}
+
+/* The press rule, kept while a pill is dragged (Notion: empty 0.051 -> 0.102, valued 0.141 -> 0.188). */
+[data-blok-database-filter-pill]:not([data-active]):is(:active, [data-dragging]) {
+  background-color: rgb(from var(--blok-fill-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
+}
+
+[data-blok-database-filter-pill][data-active]:is(:active, [data-dragging]) {
+  background-color: rgb(from var(--blok-fill-strong-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
 }
 
 /* A chip's popover head: "Name operator ▾" in 12px gray, then "…" (findings V17).
@@ -18089,7 +18099,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   justify-content: center;
   width: 20px;
   height: 20px;
-  color: var(--blok-icon-faint);
+  color: var(--blok-icon-soft);
   cursor: grab;
   touch-action: none;
 }
@@ -20531,9 +20541,10 @@ button[data-blok-database-feed-reaction]:hover,
   color: var(--blok-icon-faint);
 }
 
-/* Notion: the bar a dependency would link to takes the row hover fill, no ring. */
-[data-blok-database-timeline-bar][data-link-target] {
-  background-image: linear-gradient(var(--blok-fill-hover-overlay), var(--blok-fill-hover-overlay));
+/* Notion: the bar a dependency would link to takes the row hover fill, no ring. It is the hover layer
+   itself, so the pointer over the target does not paint the fill twice. */
+[data-blok-database-timeline-bar][data-link-target]::before {
+  background-color: var(--blok-fill-row-hover-overlay);
 }
 
 /* The live curve from the source bar's end to the pointer. */

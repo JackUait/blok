@@ -605,6 +605,20 @@ describe('DatabaseBoardView', () => {
       expect(column.style.backgroundColor).toBe('');
     });
 
+    // Notion's dark gray column draws its cards with the plain raised fill, 32 (38 hovered), not the gray one, 44.
+    it('gives a gray column\'s cards the plain raised fill', () => {
+      const options = [makeOption({ id: 'opt-1', color: 'gray' })];
+      const view = new DatabaseBoardView({ readOnly: false, i18n, options, getRows: () => [], titlePropertyId: 'title' });
+      const board = view.createView();
+
+      const column = board.querySelector('[data-blok-database-column]') as HTMLElement;
+
+      expect(column.style.getPropertyValue('--_blok-group-card')).toBe('var(--blok-fill-raised)');
+      expect(column.style.getPropertyValue('--_blok-group-card-hover-dark'))
+        .toBe('hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 2.5) / alpha)');
+      expect(column.style.getPropertyValue('--_blok-group-tint')).toBe('var(--blok-gray-fill-page-overlay)');
+    });
+
     it('leaves a colored column on the default tokens when the view turns "Color columns" off', () => {
       const options = [makeOption({ id: 'opt-1', color: 'green' })];
       const view = new DatabaseBoardView({

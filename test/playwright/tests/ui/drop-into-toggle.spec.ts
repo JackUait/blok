@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import type { Blok, OutputData } from '@/types';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
+import { openFixtureToggles } from '../helpers/toggle-open';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
 
 /*
@@ -162,6 +163,37 @@ test.describe('drop into an empty toggle', () => {
       });
     }
   }
+
+  test('an open empty toggle takes the drop from its title\'s middle, and its last 21px drop after it, as Notion\'s', async ({ page }) => {
+    await createBlok(page, toggleOf('toggle', true));
+    await openFixtureToggles(page, { blocks: [toggleOf('toggle', true)] });
+    await startDrag(page);
+
+    const content = await box(page, '[data-blok-id="t"] [data-blok-element-content]');
+    const title = await box(page, '[data-blok-id="t"] [contenteditable="true"]');
+    const holder = await box(page, '[data-blok-id="t"]');
+    const x = content.x + content.width / 2;
+    const middle = title.y + title.height / 2;
+    const bottom = holder.y + holder.height;
+
+    await page.mouse.move(x, middle - 3, { steps: 15 });
+    await expect.poll(() => paint(page).then(p => p.indicators)).toEqual(['mid:bottom']);
+
+    await page.mouse.move(x, middle + 2, { steps: 4 });
+    await expect.poll(() => paint(page)).toEqual(FILL_ONLY);
+
+    await page.mouse.move(x, bottom - 23, { steps: 4 });
+    await expect.poll(() => paint(page)).toEqual(FILL_ONLY);
+
+    await page.mouse.move(x, bottom - 19, { steps: 4 });
+    await expect.poll(() => paint(page).then(p => [p.indicators, p.tints])).toEqual([['t:bottom'], 0]);
+
+    await page.mouse.up();
+
+    const saved = await page.evaluate(async () => window.blokInstance?.save());
+
+    expect(saved?.blocks.map(block => [block.id, block.parent ?? null])).toEqual([['mid', null], ['t', null], ['src', null], ['end', null]]);
+  });
 
   test('the top edge of an empty toggle still drops above it, with a line', async ({ page }) => {
     await createBlok(page, toggleOf('h2', false));

@@ -2246,7 +2246,8 @@ export class DropTargetDetector {
   /**
    * The drop into an empty toggle (list or heading, open or closed), or null.
    * The top of the title row keeps the drop above the toggle, and so does the
-   * bottom of a closed one: there a drop below it is still a sibling.
+   * bottom of a closed one: there a drop below it is still a sibling. The
+   * bottom band of an open plain toggle drops after it.
    * @param block - the block under the pointer
    * @param clientY - pointer Y
    * @param sourceBlock - the primary dragged block
@@ -2263,7 +2264,13 @@ export class DropTargetDetector {
     }
 
     const titleRect = title.getBoundingClientRect();
-    const edgeBand = titleRect.height * (1 - DRAG_CONFIG.sideBandRatio) / 2;
+    // Notion's open empty toggle: into from its title's middle; its box's last px drop after it.
+    const openPlain = block.name === 'toggle' && isOpenToggleBlock(block);
+
+    if (openPlain && clientY >= this.blockBoxY(block.holder, block.holder.getBoundingClientRect()).bottom - DRAG_CONFIG.emptyToggleAfterBand) {
+      return { block, edge: 'bottom', depth: 0, parentId: block.parentId, after: true };
+    }
+    const edgeBand = openPlain ? titleRect.height / 2 : titleRect.height * (1 - DRAG_CONFIG.sideBandRatio) / 2;
     const belowTop = clientY >= titleRect.top + edgeBand;
     const aboveBottom = isOpenToggleBlock(block) || clientY <= titleRect.bottom - edgeBand;
 

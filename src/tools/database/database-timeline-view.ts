@@ -1964,6 +1964,15 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
 
       return;
     }
+    const edge = this.drag === null && event.target instanceof Element
+      ? event.target.closest('[data-blok-database-timeline-resize]')?.getAttribute('data-blok-database-timeline-resize')
+      : null;
+
+    // r9-notion item 2: an edge under the pointer reads its day, as a pressed one does, until the pointer leaves it.
+    if (row !== undefined && (edge === 'start' || edge === 'end')) {
+      this.readEdge(row.id, edge);
+      this.holdReadout(row.id, edge);
+    }
     if (this.drag?.active === true || row === undefined || span === null || this.zoom === 'day') {
       return;
     }

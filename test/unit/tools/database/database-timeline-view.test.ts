@@ -2004,6 +2004,20 @@ describe('DatabaseTimelineView', () => {
       expect(bar(root, 'r1').querySelector('[data-blok-database-timeline-edge-readout="end"]')?.textContent).toBe('Oct 9');
     });
 
+    // r9-notion item 2: hovering an edge, with no press, shows its day readout; leaving the edge drops it.
+    it('reads a hovered edge with no press, and drops the readout when the pointer leaves the edge', () => {
+      const { root } = mount();
+      const handle = bar(root, 'r1').querySelector('[data-blok-database-timeline-resize="end"]');
+
+      layOut(root);
+      if (handle === null) throw new Error('no handle');
+      handle.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, clientX: xOf('2026-10-09'), clientY: 50 }));
+      expect(bar(root, 'r1').querySelector('[data-blok-database-timeline-edge-readout="end"]')?.textContent).toBe('Oct 9');
+
+      handle.dispatchEvent(new PointerEvent('pointerleave', { clientX: xOf('2026-10-07'), clientY: 50 }));
+      expect(root.querySelector('[data-blok-database-timeline-edge-readout]')).toBeNull();
+    });
+
     // notion-motion.md Round 50 §2: the kept readout lives while the pointer is on the edge. Escape and a press do not drop it there.
     it('drops the kept readout when the pointer leaves the edge, and keeps it on Escape while there', () => {
       const { root } = mount();

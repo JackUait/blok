@@ -601,6 +601,29 @@ test.describe('timeline', () => {
     expect(await x()).toBeCloseTo(shown, 0);
   });
 
+  // r9-notion item 2: hovering a bar's end edge, no press: Notion's 3x22 dark marker 6px in, and the day readout 10px out.
+  test('hovering a bar\'s end edge shows the marker and the day readout', async ({ page }) => {
+    await mount(page, blocks({ type: 'timeline' }));
+    const target = bar(page, 'r2');
+    const box = await target.boundingBox();
+
+    if (box === null) throw new Error('no bar');
+    await page.mouse.move(box.x + box.width - 1, box.y + box.height / 2, { steps: 4 });
+
+    const handle = target.locator('[data-blok-database-timeline-resize="end"]');
+    const marker = await handle.evaluate((el) => {
+      const after = getComputedStyle(el, '::after');
+
+      return { content: after.content, width: after.width, top: after.top, bottom: after.bottom, fill: after.backgroundColor };
+    });
+
+    expect(marker).toEqual({ content: '""', width: '3px', top: '6px', bottom: '6px', fill: 'rgb(44, 44, 43)' });
+    const readout = target.locator('[data-blok-database-timeline-edge-readout="end"]');
+
+    await expect(readout).toBeVisible();
+    expect(((await readout.boundingBox())?.x ?? 0) - (box.x + box.width)).toBeCloseTo(10, 0);
+  });
+
   test('"Today" and clicking a bar open the row in a peek', async ({ page }) => {
     await mount(page, blocks({ type: 'timeline' }));
 

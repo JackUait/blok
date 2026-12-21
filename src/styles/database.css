@@ -17234,19 +17234,21 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   transition: none;
 }
 
+/* r9-notion item 2: a hovered edge shows the marker too, with no press. Notion's is 3 wide in its text ink (--c-texPri). */
 [data-blok-database-timeline][data-dragging="start"] [data-blok-database-timeline-bar][data-dragging] [data-blok-database-timeline-resize="start"]::after,
-[data-blok-database-timeline][data-dragging="end"] [data-blok-database-timeline-bar][data-dragging] [data-blok-database-timeline-resize="end"]::after {
+[data-blok-database-timeline][data-dragging="end"] [data-blok-database-timeline-bar][data-dragging] [data-blok-database-timeline-resize="end"]::after,
+[data-blok-database-timeline]:not([data-dragging]) [data-blok-database-timeline-resize]:hover::after {
   content: "";
   position: absolute;
   inset-block: var(--blok-space-1-5);
-  inline-size: 4px;
+  inline-size: 3px;
   border-radius: var(--blok-radius-pill);
-  background-color: var(--blok-icon);
+  background-color: var(--blok-text);
 }
 
-/* Each handle sits 4px out and 2px in: the marker straddles the edge. */
+/* Each handle sits 4px out and 2px in. Notion's end marker is 2px in and 1px out; the start one mirrors it (unmeasured). */
 [data-blok-database-timeline-resize="start"]::after {
-  inset-inline-start: 2px;
+  inset-inline-start: 3px;
 }
 
 [data-blok-database-timeline-resize="end"]::after {

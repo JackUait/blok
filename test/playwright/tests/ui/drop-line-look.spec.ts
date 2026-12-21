@@ -1136,7 +1136,8 @@ test.describe('drop line look', () => {
     });
     const image = page.locator('[data-blok-id="im"]');
 
-    await expect(image.locator('img').first()).toBeVisible();
+    // The picture has loaded once the block is taller than an empty line.
+    await expect.poll(async () => (await image.boundingBox())?.height ?? 0).toBeGreaterThan(100);
     const box = await image.boundingBox();
 
     if (!box) {

@@ -141,13 +141,12 @@ export class FilesHandler extends BasePasteHandler implements PasteHandler {
 
     if (placement !== undefined) {
       // Each file goes after the one before it, all at the line.
-      let at = placement;
-
-      for (const fileData of validFiles) {
+      await validFiles.reduce<Promise<TreePlacement>>(async (previous, fileData) => {
+        const at = await previous;
         const block = await BlockManager.paste(fileData.type, fileData.event, false, undefined, { placement: at });
 
-        at = { parentId: at.parentId, afterId: block.id };
-      }
+        return { parentId: at.parentId, afterId: block.id };
+      }, Promise.resolve(placement));
 
       return;
     }

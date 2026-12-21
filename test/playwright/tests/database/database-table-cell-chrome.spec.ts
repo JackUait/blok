@@ -240,7 +240,7 @@ test('the files box shows an image file as its picture, with "Download all" befo
   await cell(page, 'r1', 'p-file').click();
 
   const box = page.locator('[data-blok-database-files-editor]');
-  const thumb = box.locator('img[data-blok-database-file-thumb]');
+  const thumb = box.locator('[data-blok-database-file-thumb]');
 
   await expect(thumb).toBeVisible();
   await expect.poll(() => thumb.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(800);
@@ -257,9 +257,10 @@ test('the files box shows an image file as its picture, with "Download all" befo
   // The picture never widens the box past Notion's 240.
   expect(card.width).toBeLessThan(260);
 
-  const order = await box.evaluate((el) => [...el.querySelectorAll('[data-blok-database-file-row], [data-blok-database-files-download], [data-blok-database-files-add]')].map((r) => r.getAttribute('data-blok-database-files-download') !== null ? 'download' : r.hasAttribute('data-blok-database-files-add') ? 'add' : 'file'));
+  const order = await box.evaluate((el) => [...el.querySelectorAll('[data-blok-database-file-row], [data-blok-database-files-download], [data-blok-database-files-add]')]
+    .map((r) => ['data-blok-database-file-row', 'data-blok-database-files-download', 'data-blok-database-files-add'].find((name) => r.hasAttribute(name))));
 
-  expect(order).toEqual(['file', 'download', 'add']);
+  expect(order).toEqual(['data-blok-database-file-row', 'data-blok-database-files-download', 'data-blok-database-files-add']);
   // The box's rounded corner would leave the cell's ring showing at its corner.
   expect((await style(cell(page, 'r1', 'p-file'), ['box-shadow']))['box-shadow']).toBe('none');
 });

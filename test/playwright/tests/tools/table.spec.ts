@@ -1946,6 +1946,7 @@ test.describe('table tool', () => {
       await page.mouse.down();
       await page.mouse.move(startX, startY + 120, { steps: 12 });
       await page.mouse.up();
+      // eslint-disable-next-line playwright/no-wait-for-timeout -- outlast the bars' 150ms hide delay, which is the bug
       await page.waitForTimeout(400);
 
       const grid = assertBoundingBox(await page.locator('[data-blok-table-row]').last().boundingBox(), 'Last row');
@@ -1976,25 +1977,23 @@ test.describe('table tool', () => {
       await hoverNearBottomEdge(page, table);
 
       const addRowBtn = page.locator('[data-blok-table-add-row]');
-      const bar = addRowBtn.locator(':scope > div');
+      const barFill = (): Promise<string> => addRowBtn.evaluate((el) => (el.firstElementChild === null ? '' : getComputedStyle(el.firstElementChild).backgroundColor));
 
       await expect(addRowBtn).toBeVisible();
 
       const btnBox = assertBoundingBox(await addRowBtn.boundingBox(), 'Add row button');
 
       await page.mouse.move(btnBox.x + btnBox.width / 2, btnBox.y + btnBox.height / 2);
-      await page.waitForTimeout(250);
 
-      const hover = await bar.evaluate((el) => getComputedStyle(el).backgroundColor);
+      const rest = 'rgb(255, 255, 255)';
+
+      await expect.poll(barFill).not.toBe(rest);
+      const hover = await barFill();
 
       await page.mouse.down();
-      await page.waitForTimeout(250);
-
-      const held = await bar.evaluate((el) => getComputedStyle(el).backgroundColor);
+      await expect.poll(barFill).not.toBe(hover);
 
       await page.mouse.up();
-
-      expect(held).not.toBe(hover);
     });
 
     test('dragging add-col button right adds multiple columns', async ({ page }) => {

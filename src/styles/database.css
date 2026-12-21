@@ -21783,7 +21783,8 @@ button[data-blok-database-feed-reaction]:hover,
   --_blok-database-map-pin: var(--blok-blue-icon-accent);
   display: block;
   inline-size: 22px;
-  block-size: 26px;
+  /* r9-notion item 4: Notion's marker box is 31.5 tall with the drawing at its top, so the tip sits 5.5 over the point. */
+  block-size: 31.5px;
   filter: drop-shadow(rgb(from var(--blok-shadow-color) r g b / 0.35) 0 0 4px);
   cursor: pointer;
 }
@@ -21792,7 +21793,8 @@ button[data-blok-database-feed-reaction]:hover,
 [data-blok-database-map-pin]::after {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: 0 0 auto;
+  block-size: 26px;
 }
 
 [data-blok-database-map-pin]::before {

@@ -456,6 +456,31 @@ test.describe('map view', () => {
     await page.emulateMedia({ colorScheme: 'light' });
   });
 
+  // r9-notion item 4: Notion's marker box is 22x31.5 with the 22x26 drawing at its top, so the tip sits 5.5px over the map point.
+  test('draws the pin at the top of a 31.5px marker box, as Notion', async ({ page }) => {
+    await mount(page, blocks({ type: 'map' }), 'map');
+    const boxes = await page.locator('[data-blok-database-map]').evaluate((map) => {
+      const pin = document.createElement('span');
+
+      pin.setAttribute('data-blok-database-map-pin', '');
+      pin.style.position = 'absolute';
+      map.appendChild(pin);
+      const box = pin.getBoundingClientRect();
+      const part = (which: '::before' | '::after'): { top: string; height: string } => {
+        const style = getComputedStyle(pin, which);
+
+        return { top: style.top, height: style.height };
+      };
+      const result = { width: box.width, height: box.height, rim: part('::before'), fill: part('::after') };
+
+      pin.remove();
+
+      return result;
+    });
+
+    expect(boxes).toEqual({ width: 22, height: 31.5, rim: { top: '0px', height: '26px' }, fill: { top: '0px', height: '26px' } });
+  });
+
   test('the host draws the pins, and a pin opens its page in a center peek', async ({ page }) => {
     await mount(page, blocks({ type: 'map' }), 'map');
 

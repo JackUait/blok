@@ -410,6 +410,49 @@ test.describe('Link paste', () => {
     await expect(embedItem).toContainText('Google ドライブからドキュメントを埋め込む');
   });
 
+  // r9-notion item 6: Notion eases each 48px width step over 0.2s while a side handle is held, and drops it after.
+  test('a side resize eases each width step over 0.2s, only while the handle is held', async ({ page }) => {
+    await createBlok(page);
+    const editable = firstEditable(page);
+
+    await editable.click();
+    await pasteText(editable, 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+    await pickMenu(page, 'embed');
+
+    const figure = page.locator('[data-role="embed-figure"]');
+
+    await figure.hover();
+    const handle = figure.locator('[data-role="resize-handle"][data-edge="right"]');
+    const box = await handle.boundingBox();
+
+    if (!box) {
+      throw new Error('no handle box');
+    }
+    const transition = (): Promise<string> => figure.evaluate((el) => `${getComputedStyle(el).transitionProperty} ${getComputedStyle(el).transitionDuration} ${getComputedStyle(el).transitionTimingFunction}`);
+
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 - 60, box.y + box.height / 2, { steps: 6 });
+    expect(await transition()).toBe('width 0.2s ease');
+    await page.mouse.up();
+    expect(await transition()).toBe('all 0s ease');
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.mouse.move(box.x + box.width / 2 - 60, box.y + box.height / 2);
+    await figure.hover();
+    const again = await handle.boundingBox();
+
+    if (!again) {
+      throw new Error('no handle box');
+    }
+    await page.mouse.move(again.x + again.width / 2, again.y + again.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(again.x + again.width / 2 - 60, again.y + again.height / 2, { steps: 6 });
+    expect(await transition()).toBe('all 0s ease');
+    await page.mouse.up();
+    await page.emulateMedia({ reducedMotion: null });
+  });
+
   test('a chosen embed stretches to full width with side resize handles', async ({ page }) => {
     await createBlok(page);
     const editable = firstEditable(page);

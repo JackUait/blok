@@ -104,9 +104,10 @@ describe('table freeze divider drag', () => {
     at('pointerdown', grip, 975, 560);
     expect(state.busy).toBe(true);
 
-    // Past Stage's middle (1080): 3 columns, the snap line 8px inside Stage's end.
+    // Past Stage's middle (1080): 3 columns. Stage's border is its box's last pixel (1179); the snap
+    // line sits 8px left of it, as Notion's (r9-audit-db).
     at('pointermove', document, 1090, 560);
-    expect(snap()?.style.left).toBe('1172px');
+    expect(snap()?.style.left).toBe('1171px');
     expect(snap()?.style.top).toBe('385px');
     expect(snap()?.style.height).toBe('324px');
 

@@ -13,8 +13,8 @@ export interface FreezeDragOptions {
 /** r6-notion-b item 16: the 8px grab area ends 3px inside the last frozen column's edge. */
 const HANDLE_WIDTH = 8;
 const HANDLE_INSET = 11;
-/** The 1px snap line sits 8px inside the boundary the freeze will land on. */
-const SNAP_INSET = 8;
+/** The 1px snap line sits 8px left of the column's border, which is the box's last pixel (Notion: r9-audit-db). */
+const SNAP_INSET = 9;
 /** The gray line and the blue pill keep these offsets from the pointer while dragged. */
 const LINE_SHIFT = 3;
 const PILL_SHIFT = 4;

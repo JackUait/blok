@@ -1079,21 +1079,8 @@ test.describe('row page cover', () => {
     });
     expect(pill.x + pill.width / 2).toBeCloseTo(coverBox.x + coverBox.width / 2, 0);
     expect(pill.y + pill.height / 2).toBeCloseTo(coverBox.y + coverBox.height / 2, 0);
-    // Notion's rgba(0, 0, 0, 0.4), drawn as two thirds of the overlay token (15, 15, 15).
-    const hintFill = await hint.evaluate((el) => {
-      const probe = document.createElement('canvas').getContext('2d');
-
-      if (probe === null) {
-        return null;
-      }
-      probe.fillStyle = getComputedStyle(el).backgroundColor;
-      probe.fillRect(0, 0, 1, 1);
-
-      return Array.from(probe.getImageData(0, 0, 1, 1).data);
-    });
-
-    expect(hintFill?.[3]).toBeCloseTo(102, -1);
-    expect(Math.max(...(hintFill ?? [255]).slice(0, 3))).toBeLessThanOrEqual(16);
+    // Notion's rgba(0, 0, 0, 0.4); a relative colour serializes it in srgb.
+    await expect(hint).toHaveCSS('background-color', /^(rgba\(0, 0, 0, 0\.4\)|color\(srgb 0 0 0 \/ 0\.4\))$/);
     await expect(hint).toHaveCSS('font-size', '12px');
     await expect(hint).toHaveCSS('transition-property', 'opacity');
     await expect(hint).toHaveCSS('transition-duration', '0.2s');

@@ -26,7 +26,7 @@ const page = read('src/styles/page-title.css');
 const database = read('src/styles/database.css');
 
 // Notion's hint: rgba(0, 0, 0, 0.4), 180 x 25.2 (18px line, 3.6px padding), corner 4.
-const HINT_FILL = 'color-mix(in srgb, var(--blok-popup-overlay-fill) 66.67%, transparent)';
+const HINT_FILL = 'rgb(from var(--blok-fill-stage) r g b / 0.4)';
 
 describe('cover reposition, as Notion', () => {
   it('draws the page cover hint at Notion\'s fill and height', () => {

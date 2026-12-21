@@ -35,6 +35,11 @@ describe('cover reposition, as Notion', () => {
     expect(valueOf(page, '[data-blok-page-cover-hint]', 'border-radius')).toBe('var(--blok-radius-control-sm)');
   });
 
+  // Notion's pill top is 130 into a 280 cover, 2.6 under the centred 127.4.
+  it('sits the page cover hint 2.6px under the centre, as Notion', () => {
+    expect(valueOf(page, '[data-blok-page-cover-hint]', 'translate')).toBe('-50% calc(-50% + 2.6px)');
+  });
+
   it('draws the database drawer hint the same way', () => {
     expect(valueOf(database, '[data-blok-database-drawer-cover-hint]', 'background')).toBe(HINT_FILL);
     expect(valueOf(database, '[data-blok-database-drawer-cover-hint]', 'border-radius')).toBe('var(--blok-radius-control-sm)');

@@ -33970,6 +33970,10 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   opacity: 0;
 }
 
+[data-blok-element]:has(> [data-blok-element-content] > [data-blok-tool="video"] > .blok-video-inner[data-resize-fade]) {
+  cursor: text;
+}
+
 [data-blok-tool="video"] .blok-video-error-state {
   position: relative;
   isolation: isolate;
@@ -38398,7 +38402,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   position: absolute;
   inset-block-start: 50%;
   inset-inline-start: 50%;
-  translate: -50% -50%;
+  translate: -50% calc(-50% + 2.6px);
   inline-size: 180px;
   --_blok-cover-hint-pad-y: 0.3em;
   --_blok-cover-hint-pad-x: 1.5em;

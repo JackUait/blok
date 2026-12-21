@@ -262,6 +262,39 @@ test.describe('drop line look', () => {
     await expect(page.locator('[data-blok-id="p3"]')).toHaveAttribute('data-drop-indicator', 'top');
   });
 
+  test('a file over the upper part of a block draws the line under the block above, on the seam, as Notion\'s', async ({ page }) => {
+    const dragOver = async (id: string, fraction: number): Promise<void> => {
+      await page.locator(`[data-blok-id="${id}"] [data-blok-element-content]`).first().evaluate((element, f) => {
+        const dataTransfer = new DataTransfer();
+        const holder = element.closest('[data-blok-element]');
+        const box = (holder ?? element).getBoundingClientRect();
+
+        dataTransfer.items.add(new File(['x'], 'note.txt', { type: 'text/plain' }));
+
+        const event = new DragEvent('dragover', { bubbles: true, cancelable: true, clientX: element.getBoundingClientRect().left + 40, clientY: box.top + box.height * f });
+
+        Object.defineProperty(event, 'dataTransfer', { value: dataTransfer });
+        element.dispatchEvent(event);
+      }, fraction);
+    };
+    const holderTop = async (id: string): Promise<number> => (await page.locator(`[data-blok-id="${id}"]`).boundingBox())?.y ?? Number.NaN;
+
+    // p3 follows p2: Notion's line is p2's bottom line, from p3's top down 4px.
+    await dragOver('p3', 0.3);
+    await expect(page.locator('[data-blok-id="p3"]')).toHaveAttribute('data-drop-indicator', 'top');
+    const seam = await pseudoBox(page, '[data-blok-id="p3"]', '::before');
+
+    expect(seam.top).toBeCloseTo(await holderTop('p3'), 1);
+    expect(seam.bottom).toBeCloseTo(await holderTop('p3') + 4, 1);
+
+    // The first block on the page keeps its line just above it.
+    await dragOver('src', 0.3);
+    await expect(page.locator('[data-blok-id="src"]')).toHaveAttribute('data-drop-indicator', 'top');
+    const first = await pseudoBox(page, '[data-blok-id="src"]', '::before');
+
+    expect(first.bottom).toBeCloseTo(await holderTop('src'), 1);
+  });
+
   test('a root drop line is a 4px square rule as wide as the block box, 6px past the content box', async ({ page }) => {
     const target = await contentBox(page, 'p3');
 

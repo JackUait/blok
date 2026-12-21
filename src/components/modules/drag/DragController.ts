@@ -6,6 +6,7 @@ import { DATA_ATTR } from '../../constants';
 import { announce } from '../../utils/announcer';
 import { getElementDirection } from '../../utils/direction';
 import { flashBlock } from '../../utils/flash-block';
+import { followsSibling } from '../../utils/follows-sibling';
 import { hide as hideTooltip } from '../../utils/tooltip';
 
 import { addColumnToList, wrapInNewColumnList } from '../../../tools/column-drop';
@@ -1615,7 +1616,7 @@ export class DragController extends Module {
     const underText = edge === 'bottom' && intoSelf && block.name === 'quote' && content instanceof HTMLElement;
     // Notion has a line above a block only for a container's first item. Any
     // other top slot is the line under the block above: on the seam, not over it.
-    const underSeam = edge === 'top' && this.followsSibling(block) ? pull('--blok-dnd-drop-indicator-thickness') : 0;
+    const underSeam = edge === 'top' && followsSibling(this.Blok.BlockManager.blocks, block) ? pull('--blok-dnd-drop-indicator-thickness') : 0;
     const boxShift = edge === 'bottom' ? -pull('--_blok-plate-pull-bottom') : pull('--_blok-plate-pull-top') + underSeam;
     const shift = underText
       ? content.getBoundingClientRect().bottom - block.holder.getBoundingClientRect().bottom
@@ -1627,15 +1628,6 @@ export class DragController extends Module {
       return;
     }
     block.holder.style.setProperty('--drop-line-shift', `${shift}px`);
-  }
-
-  /** Whether a block comes after a sibling in its container, not first in it. */
-  private followsSibling(block: Block): boolean {
-    const before = this.Blok.BlockManager.blocks.slice(0, this.Blok.BlockManager.getBlockIndex(block));
-    // The nearest block above that is either the parent or a sibling.
-    const near = before.reverse().find(previous => previous.id === block.parentId || previous.parentId === block.parentId);
-
-    return near !== undefined && near.id !== block.parentId;
   }
 
   /** How far a list row's child slot line sits above its root line (raisedChildSlot.ts). */

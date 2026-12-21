@@ -1,6 +1,7 @@
 import { Module } from '../../__module';
 import { Dom as dom$ } from '../../dom';
 import { findOwn } from '../../utils/own-element';
+import { followsSibling } from '../../utils/follows-sibling';
 import { isAskingBeforeDelete } from '../../utils/delete-confirm';
 import { selectionRoots } from '../../utils/selection-roots';
 import { isSelfPlacedParent } from '../blockManager/new-block-placement';
@@ -541,7 +542,27 @@ export class Paste extends Module {
 
     blockHolder.setAttribute('data-drop-indicator', edge);
     blockHolder.style.setProperty('--drop-indicator-depth', String(this.computeDropDepth(blockHolder)));
+    this.applySeamShift(blockHolder, edge);
     this.dropIndicatorHolder = blockHolder;
+  }
+
+  /**
+   * Below a sibling, the top slot is the line under the block above, on the
+   * seam (DragController.applyLineShift does the same for a block drag).
+   */
+  private applySeamShift(blockHolder: HTMLElement, edge: 'top' | 'bottom'): void {
+    const { BlockManager } = this.Blok;
+    const block = BlockManager.blocks.find(candidate => candidate.holder === blockHolder);
+
+    if (edge !== 'top' || block === undefined || !followsSibling(BlockManager.blocks, block)) {
+      blockHolder.style.removeProperty('--drop-line-shift');
+
+      return;
+    }
+
+    const thickness = parseFloat(getComputedStyle(blockHolder).getPropertyValue('--blok-dnd-drop-indicator-thickness')) || 0;
+
+    blockHolder.style.setProperty('--drop-line-shift', `${thickness}px`);
   }
 
   private computeDropDepth(blockHolder: HTMLElement): number {
@@ -573,6 +594,7 @@ export class Paste extends Module {
       this.dropIndicatorHolder.style.removeProperty('--drop-indicator-depth');
       this.dropIndicatorHolder.style.removeProperty('--drop-indicator-side-left');
       this.dropIndicatorHolder.style.removeProperty('--drop-indicator-side-right');
+      this.dropIndicatorHolder.style.removeProperty('--drop-line-shift');
       this.dropIndicatorHolder = null;
     }
   }

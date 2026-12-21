@@ -20,7 +20,7 @@ const HIDE_DELAY_MS = 150;
 const ADD_BAR_GAP = 9;
 /** The add bars' hit area across the bar. */
 const ADD_BAR_HIT = 32;
-/** Notion's bar: 14px thick, 9px off the grid. */
+/** Notion's bar: 14px thick, 9px off the grid, with a 1px ring outside (tables.css). */
 const ADD_BAR_THICKNESS = 14;
 const ADD_BAR_OFFSET = `-${ADD_BAR_HIT + ADD_BAR_GAP}px`;
 /** The thumb under a wide table (table-scroll-thumb.ts). While it is held, the bars stay hidden. */
@@ -49,7 +49,6 @@ const VISUAL_CLASSES = [
   'flex',
   'items-center',
   'justify-center',
-  'border',
   'border-gray-300',
   'rounded-(--blok-radius-control-sm)',
   'group-hover/add:bg-gray-50',

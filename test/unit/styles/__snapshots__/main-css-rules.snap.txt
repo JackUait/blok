@@ -10880,12 +10880,16 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 }
 
 :is([data-blok-table-add-row], [data-blok-table-add-col]) .border-gray-300 {
-  border-color: var(--blok-line);
+  box-shadow: 0 0 0 var(--blok-border-width-hairline) var(--blok-line);
   background-color: var(--blok-fill-raised);
 }
 
 :is([data-blok-table-add-row], [data-blok-table-add-col]):hover .border-gray-300 {
   background-color: hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha);
+}
+
+:is([data-blok-table-add-row], [data-blok-table-add-col]):active .border-gray-300 {
+  background-color: hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 10) / alpha);
 }
 
 :is([data-blok-table-add-row], [data-blok-table-add-col]) .border-gray-300 svg {

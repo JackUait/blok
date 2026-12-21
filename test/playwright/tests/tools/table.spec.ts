@@ -1914,6 +1914,89 @@ test.describe('table tool', () => {
       await expect(rows).toHaveCount(4);
     });
 
+    test('keeps the add-row bar shown after a drag that ends near the new bottom edge, as Notion', async ({ page }) => {
+      await createBlok(page, {
+        tools: defaultTools,
+        data: {
+          blocks: [
+            {
+              type: 'table',
+              data: {
+                withHeadings: false,
+                content: [['A', 'B'], ['C', 'D']],
+              },
+            },
+          ],
+        },
+      });
+
+      const table = page.locator(TABLE_SELECTOR);
+
+      await hoverNearBottomEdge(page, table);
+
+      const addRowBtn = page.locator('[data-blok-table-add-row]');
+
+      await expect(addRowBtn).toBeVisible();
+
+      const btnBox = assertBoundingBox(await addRowBtn.boundingBox(), 'Add row button');
+      const startX = btnBox.x + btnBox.width / 2;
+      const startY = btnBox.y + btnBox.height / 2;
+
+      await page.mouse.move(startX, startY);
+      await page.mouse.down();
+      await page.mouse.move(startX, startY + 120, { steps: 12 });
+      await page.mouse.up();
+      await page.waitForTimeout(400);
+
+      const grid = assertBoundingBox(await page.locator('[data-blok-table-row]').last().boundingBox(), 'Last row');
+
+      // Within the bar's 40px reach of the bottom edge.
+      expect(Math.abs(startY + 120 - (grid.y + grid.height))).toBeLessThan(40);
+      await expect(addRowBtn).toHaveCSS('opacity', '1');
+    });
+
+    test('shades a held add bar a step darker than its hover', async ({ page }) => {
+      await createBlok(page, {
+        tools: defaultTools,
+        data: {
+          blocks: [
+            {
+              type: 'table',
+              data: {
+                withHeadings: false,
+                content: [['A', 'B'], ['C', 'D']],
+              },
+            },
+          ],
+        },
+      });
+
+      const table = page.locator(TABLE_SELECTOR);
+
+      await hoverNearBottomEdge(page, table);
+
+      const addRowBtn = page.locator('[data-blok-table-add-row]');
+      const bar = addRowBtn.locator(':scope > div');
+
+      await expect(addRowBtn).toBeVisible();
+
+      const btnBox = assertBoundingBox(await addRowBtn.boundingBox(), 'Add row button');
+
+      await page.mouse.move(btnBox.x + btnBox.width / 2, btnBox.y + btnBox.height / 2);
+      await page.waitForTimeout(250);
+
+      const hover = await bar.evaluate((el) => getComputedStyle(el).backgroundColor);
+
+      await page.mouse.down();
+      await page.waitForTimeout(250);
+
+      const held = await bar.evaluate((el) => getComputedStyle(el).backgroundColor);
+
+      await page.mouse.up();
+
+      expect(held).not.toBe(hover);
+    });
+
     test('dragging add-col button right adds multiple columns', async ({ page }) => {
       await createBlok(page, {
         tools: defaultTools,

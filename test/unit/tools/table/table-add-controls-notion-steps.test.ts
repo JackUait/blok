@@ -176,4 +176,13 @@ describe('TableAddControls, Notion bar size', () => {
 
     controls.destroy();
   });
+
+  it('keeps the ring outside the 14px box, so the bar reads 16px as Notion\'s', () => {
+    const { wrapper, controls } = setup();
+
+    expect((bar(wrapper, 'row').firstElementChild as HTMLElement).classList.contains('border')).toBe(false);
+    expect((bar(wrapper, 'col').firstElementChild as HTMLElement).classList.contains('border')).toBe(false);
+
+    controls.destroy();
+  });
 });

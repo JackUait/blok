@@ -180,8 +180,14 @@ describe('table card look', () => {
     it('paints the bars from the tokens in every theme', () => {
       const bar = ':is([data-blok-table-add-row], [data-blok-table-add-col]) .border-gray-300';
 
-      expect(ruleBody(bar)).toMatch(/border-color:\s*var\(--blok-line\)/);
+      // Notion's 14px bar wears a 1px ring outside its box, so it reads 16px.
+      expect(ruleBody(bar)).toContain('box-shadow: 0 0 0 var(--blok-border-width-hairline) var(--blok-line);');
+      expect(ruleBody(bar)).not.toMatch(/border-color/);
       expect(ruleBody(`:is([data-blok-table-add-row], [data-blok-table-add-col]):hover .border-gray-300`)).toContain('background-color: hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha);');
+    });
+
+    it('shades a held bar by the press rule', () => {
+      expect(ruleBody(`:is([data-blok-table-add-row], [data-blok-table-add-col]):active .border-gray-300`)).toContain('background-color: hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 10) / alpha);');
     });
   });
 

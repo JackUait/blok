@@ -2520,36 +2520,45 @@ describe('DatabaseTimelineView', () => {
     const layOutRows = (root: HTMLElement): void => {
       [...root.querySelectorAll<HTMLElement>('[data-blok-database-timeline-row]')].forEach((el, i) => rect(el, 0, 100 + i * 36, 2000, 36));
     };
+    // r8-notion.md §5: Notion's only row ⋮⋮ is the table panel's; the chart lanes have none.
     const handle = (root: HTMLElement, rowId: string): HTMLElement => {
-      const el = root.querySelector<HTMLElement>(`[data-blok-database-timeline-row][data-row-id="${rowId}"] [data-blok-database-timeline-row-handle]`);
+      const el = root.querySelector<HTMLElement>(`[data-blok-database-timeline-table-row][data-row-id="${rowId}"] [data-blok-database-timeline-table-row-handle]`);
 
       if (el === null) throw new Error('no handle');
 
       return el;
     };
+    const withTable = timelineView({ showTimelineTable: true });
+
+    it('shows no row handle in the chart lanes, only in the table panel', () => {
+      const { root } = mount({ view: withTable });
+
+      expect(root.querySelector('[data-blok-database-timeline-row] [data-blok-database-timeline-row-handle]')).toBeNull();
+      expect(root.querySelector('[data-blok-database-timeline-table-row] [data-blok-database-timeline-table-row-handle]')).not.toBeNull();
+    });
 
     it('drops a row below another by its handle', () => {
-      const { root, handlers } = mount();
+      const { root, handlers } = mount({ view: withTable });
 
       layOutRows(root);
       pointer('pointerdown', handle(root, 'r1'), 5, 110);
       pointer('pointermove', document, 5, 100 + 36 + 30);
       pointer('pointerup', document, 5, 100 + 36 + 30);
 
-      expect(handlers.moveRow).toHaveBeenCalledWith({ rowId: 'r1', afterRowId: 'r2', beforeRowId: null, groupKey: '', fromGroupKey: '' });
+      expect(handlers.moveRow).toHaveBeenCalledWith(expect.objectContaining({ rowId: 'r1', afterRowId: 'r2', groupKey: '', fromGroupKey: '' }));
     });
 
     // Notion (dnd lab, db-timeline-row-reorder): a 4px line across the whole row, and a copy of the bar follows
     // the pointer; the bar itself keeps its ink.
     it('marks the drop with a line across the row and carries a copy of the bar', () => {
-      const { root } = mount();
+      const { root } = mount({ view: withTable });
 
       layOutRows(root);
       rect(root, 0, 80, 2000, 400);
       pointer('pointerdown', handle(root, 'r1'), 5, 110);
       pointer('pointermove', document, 5, 100 + 36 + 30);
       const line = document.querySelector<HTMLElement>('[data-blok-database-drop-line]');
-      const ghost = root.querySelector<HTMLElement>('[data-blok-database-timeline-row-ghost]');
+      const ghost = root.querySelector<HTMLElement>('[data-blok-database-timeline-row-ghost]:not([data-blok-database-timeline-table-row-copy])');
 
       expect(line?.style.height).toBe('4px');
       expect(line?.style.width).toBe('2000px');
@@ -2584,10 +2593,15 @@ describe('DatabaseTimelineView', () => {
       expect(root.querySelector('[data-blok-database-timeline-row-ghost]')).toBeNull();
     });
 
-    it('has no row handles in a sorted view', () => {
-      const { root } = mount({ view: timelineView({ sorts: [{ propertyId: 'p-due', direction: 'asc' }] }) });
+    it('moves no row from its handle in a sorted view', () => {
+      const { root, handlers } = mount({ view: timelineView({ showTimelineTable: true, sorts: [{ propertyId: 'p-due', direction: 'asc' }] }) });
 
-      expect(root.querySelector('[data-blok-database-timeline-row-handle]')).toBeNull();
+      layOutRows(root);
+      pointer('pointerdown', handle(root, 'r1'), 5, 110);
+      pointer('pointermove', document, 5, 100 + 36 + 30);
+      pointer('pointerup', document, 5, 100 + 36 + 30);
+
+      expect(handlers.moveRow).not.toHaveBeenCalled();
     });
   });
 

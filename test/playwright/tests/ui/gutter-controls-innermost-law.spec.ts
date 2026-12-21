@@ -30,7 +30,6 @@ const HANDLE = [
   '[data-blok-database-table-row-handle]',
   '[data-blok-database-list-row-handle]',
   '[data-blok-database-timeline-table-row-handle]',
-  '[data-blok-database-timeline-row-handle]',
 ].join(', ');
 
 const database = (id: string, type: string): OutputData['blocks'] => [

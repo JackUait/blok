@@ -85,7 +85,6 @@ const PAINTS: Array<[string, string, string]> = [
   ['[data-blok-database-timeline-weekend]', 'background-color', '--blok-timeline-darker-fill'],
   ['[data-blok-database-timeline-empty]', 'color', '--blok-text-faint'],
   ['[data-blok-database-timeline]', 'color', '--blok-text'],
-  ['[data-blok-database-timeline-row-handle]', 'color', '--blok-icon-soft'],
   ['[data-blok-database-timeline-offscreen]', 'background-color', '--blok-gray-fill-accent'],
   ['[data-blok-database-timeline-offscreen]', 'color', '--blok-gray-icon-on-accent'],
   ['[data-blok-database-timeline-scroller]', 'background', '--blok-timeline-fill'],
@@ -473,11 +472,16 @@ describe('database timeline styles', () => {
     expect(layer).toContain('inline-size: 100%');
   });
 
+  // r8-notion.md §5: no ⋮⋮ in the chart lanes, so no style for one.
+  it('styles no chart lane handle', () => {
+    expect(timelineCss).not.toContain('[data-blok-database-timeline-row-handle]');
+  });
+
   it('turns every timeline transition off under reduced motion', () => {
     const reduced = timelineCss.slice(timelineCss.lastIndexOf('@media (prefers-reduced-motion: reduce)'));
 
     expect(timelineCss).toContain('transition');
-    for (const selector of ['[data-blok-database-timeline-bar]', '[data-blok-database-timeline-bar]::before', '[data-blok-database-timeline-row-handle]', '[data-blok-database-timeline-toggle-out]']) {
+    for (const selector of ['[data-blok-database-timeline-bar]', '[data-blok-database-timeline-bar]::before', '[data-blok-database-timeline-toggle-out]']) {
       expect(reduced).toContain(selector);
     }
     expect(reduced).toMatch(/transition:\s*none/);

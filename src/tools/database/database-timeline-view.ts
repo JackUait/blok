@@ -48,7 +48,7 @@ import { createRowGutter } from './database-row-gutter';
 import { openNoDatePanel } from './database-no-date';
 import type { NoDateControl } from './database-no-date';
 import type { DatabasePanel } from './database-panel';
-import { IconChevronDown20, IconChevronLeft20, IconChevronRight20, IconArrowLeftSmall16, IconArrowRightSmall16, IconCalendar16, IconChevronDoubleRight16, IconClearContentsFilled16, IconMenu16, IconPlus16 } from '../../components/icons';
+import { IconChevronDown20, IconChevronLeft20, IconChevronRight20, IconArrowLeftSmall16, IconArrowRightSmall16, IconCalendar16, IconChevronDoubleRight16, IconClearContentsFilled16, IconPlus16 } from '../../components/icons';
 import { dependencyArrow } from './timeline-arrow-path';
 
 export interface TimelineGroup {
@@ -1197,14 +1197,7 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
     const edge = document.createElement('div');
 
     edge.setAttribute('data-blok-database-timeline-row-edge', '');
-    if (this.canReorder) {
-      const handle = document.createElement('span');
-
-      handle.setAttribute('data-blok-database-timeline-row-handle', '');
-      handle.setAttribute('aria-hidden', 'true');
-      handle.innerHTML = IconMenu16;
-      edge.appendChild(handle);
-    }
+    // No ⋮⋮ in a lane: Notion's only row handle is the table panel's (r8-notion.md §5).
     edge.appendChild(this.createOffscreenArrow('before'));
     line.appendChild(edge);
 
@@ -1709,11 +1702,11 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
       return;
     }
 
-    // The panel row's ⋮⋮ drags the same row as the lane's; panel rows and lanes share their y.
-    const handle = event.target.closest('[data-blok-database-timeline-row-handle], [data-blok-database-timeline-table-row-handle]');
+    // The panel row's ⋮⋮ drags the row; panel rows and lanes share their y.
+    const handle = event.target.closest('[data-blok-database-timeline-table-row-handle]');
 
     if (handle !== null && this.canReorder) {
-      const line = handle.closest('[data-blok-database-timeline-row], [data-blok-database-timeline-table-row]');
+      const line = handle.closest('[data-blok-database-timeline-table-row]');
 
       this.drag = {
         kind: 'row',

@@ -17035,18 +17035,6 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   inset-inline-end: 0;
 }
 
-[data-blok-database-timeline-row-handle] {
-  display: inline-flex;
-  color: var(--blok-icon-soft);
-  cursor: grab;
-  opacity: 0;
-  transition: opacity 0.1s ease-out;
-}
-
-[data-blok-database-timeline-row]:hover [data-blok-database-timeline-row-handle] {
-  opacity: 1;
-}
-
 /* notion-motion.md Round 70 §3: no handle or dependency dot while a bar's name is typed.
    Not opacity: hover sets it to 1, and the edge (z-index 2) would still catch clicks on the field's start. */
 [data-blok-database-timeline-row]:has([data-blok-database-timeline-title-input]) > [data-blok-database-timeline-row-edge],
@@ -17456,7 +17444,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   cursor: col-resize;
 }
 
-[data-blok-database-timeline][data-dragging="row"] :is([data-blok-database-timeline-row-handle], [data-blok-database-timeline-table-row-handle]) {
+[data-blok-database-timeline][data-dragging="row"] [data-blok-database-timeline-table-row-handle] {
   cursor: grabbing;
 }
 
@@ -17466,7 +17454,6 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   [data-blok-database-timeline-new-ghost],
   [data-blok-database-timeline-no-date-ghost],
   [data-blok-database-timeline-load-more],
-  [data-blok-database-timeline-row-handle],
   [data-blok-database-timeline-bar],
   [data-blok-database-timeline-bar]::before,
   [data-blok-database-timeline-bar]::after,

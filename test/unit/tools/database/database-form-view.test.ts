@@ -1441,7 +1441,8 @@ describe('DatabaseFormView builder answers', () => {
       vi.advanceTimersByTime(HINT_DELAY);
       handle?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientY: 48, button: 0 }));
       document.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientY: 5 }));
-      document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientY: 5 }));
+      // Released over the grip (its mocked box is 600..720 x 300..320).
+      document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: 650, clientY: 310 }));
       expect(shownHint()).toBeNull();
 
       // The drop moves the row under the still pointer, which enters the grip again.
@@ -1451,6 +1452,32 @@ describe('DatabaseFormView builder answers', () => {
 
       handle?.dispatchEvent(new MouseEvent('mouseleave'));
       vi.advanceTimersByTime(1000);
+      handle?.dispatchEvent(new MouseEvent('mouseenter'));
+      vi.advanceTimersByTime(HINT_DELAY);
+      expect(shownHint()).toEqual({ text: 'blockSettings.dragToMove', placement: 'left' });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  // A drag that ends with the pointer off the grip leaves no leave to wait for: the next hover hints as usual.
+  it('the option handle hints on its next hover when a drag ends with the pointer off the grip', () => {
+    destroyTooltip();
+    vi.useFakeTimers();
+    try {
+      const { root } = build();
+      const rows = [...(question(root, 'pick')?.querySelectorAll<HTMLElement>('[data-blok-database-form-option]') ?? [])];
+
+      rows.forEach((row, index) => vi.spyOn(row, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, index * 32, 592, 32)));
+      const handle = rows[1]?.querySelector<HTMLElement>('[data-blok-database-form-option-handle]');
+
+      hover(handle);
+      vi.advanceTimersByTime(HINT_DELAY);
+      handle?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientY: 48, button: 0 }));
+      document.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: 1050, clientY: 5 }));
+      document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: 1050, clientY: 5 }));
+      expect(shownHint()).toBeNull();
+
       handle?.dispatchEvent(new MouseEvent('mouseenter'));
       vi.advanceTimersByTime(HINT_DELAY);
       expect(shownHint()).toEqual({ text: 'blockSettings.dragToMove', placement: 'left' });

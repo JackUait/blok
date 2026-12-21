@@ -828,11 +828,11 @@ export class DatabaseFormView implements DatabaseViewRenderer {
           moved.any = true;
           follow(handle, DRAG_HINT);
         };
-        const end = (): void => {
+        const end = (upEvent: PointerEvent): void => {
           document.removeEventListener('pointermove', move);
           document.removeEventListener('pointerup', end);
           document.removeEventListener('pointercancel', end);
-          if (moved.any) this.restDragHint(handle, dragHint);
+          if (moved.any) this.restDragHint(handle, dragHint, upEvent);
         };
 
         drag.start(event, owner.id);
@@ -958,9 +958,15 @@ export class DatabaseFormView implements DatabaseViewRenderer {
    * only after the pointer leaves the grip and returns.
    * @param handle - the option's grip
    * @param hint - its hint text
+   * @param up - the release; off the grip there is no leave to wait for, so the hint stays bound
    */
-  private restDragHint(handle: HTMLElement, hint: string): void {
+  private restDragHint(handle: HTMLElement, hint: string, up: PointerEvent): void {
     hideTooltip();
+    // Read after the drop: the reorder's own pointerup listener has already moved the row.
+    const box = handle.getBoundingClientRect();
+    const onGrip = up.clientX >= box.left && up.clientX <= box.right && up.clientY >= box.top && up.clientY <= box.bottom;
+
+    if (!onGrip) return;
     offHover(handle);
     handle.addEventListener('mouseleave', () => onHover(handle, hint, DRAG_HINT), { once: true });
   }

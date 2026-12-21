@@ -1183,16 +1183,17 @@ describe('TableAddControls — surviving-mutant coverage', () => {
       expect(rowButton().style.transform).toBe('');
     });
 
-    it('stretches the row visual across the width and the column visual down the height', () => {
+    // Notion's bar box is 1px short of the grid at each end, so its outside ring ends flush with the grid.
+    it('stretches the row visual across the width and the column visual down the height, a ring short of each end', () => {
       build();
 
       const rowVisual = requireElement(rowButton(), 'div');
       const colVisual = requireElement(colButton(), 'div');
 
-      expect(rowVisual.style.width).toBe('100%');
+      expect(rowVisual.style.width).toBe('calc(100% - 2px)');
       expect(rowVisual.style.height).toBe('14px');
       expect(colVisual.style.width).toBe('14px');
-      expect(colVisual.style.height).toBe('100%');
+      expect(colVisual.style.height).toBe('calc(100% - 2px)');
     });
 
     it('rescales the plus icon to the control size', () => {

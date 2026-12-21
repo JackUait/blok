@@ -22,6 +22,8 @@ const ADD_BAR_GAP = 9;
 const ADD_BAR_HIT = 32;
 /** Notion's bar: 14px thick, 9px off the grid, with a 1px ring outside (tables.css). */
 const ADD_BAR_THICKNESS = 14;
+/** The box ends 1px short of each grid end, so the 1px ring outside it ends flush with the grid (Notion). */
+const ADD_BAR_LENGTH = 'calc(100% - 2px)';
 const ADD_BAR_OFFSET = `-${ADD_BAR_HIT + ADD_BAR_GAP}px`;
 /** The thumb under a wide table (table-scroll-thumb.ts). While it is held, the bars stay hidden. */
 const HELD_THUMB_SELECTOR = ':scope > [data-blok-table-thumb-rail] > [data-blok-dragging]';
@@ -973,7 +975,7 @@ export class TableAddControls {
     const visual = document.createElement('div');
 
     visual.className = twMerge(VISUAL_CLASSES);
-    visual.style.width = '100%';
+    visual.style.width = ADD_BAR_LENGTH;
     visual.style.height = `${ADD_BAR_THICKNESS}px`;
 
     this.appendIcon(visual);
@@ -1007,7 +1009,7 @@ export class TableAddControls {
 
     visual.className = twMerge(VISUAL_CLASSES);
     visual.style.width = `${ADD_BAR_THICKNESS}px`;
-    visual.style.height = '100%';
+    visual.style.height = ADD_BAR_LENGTH;
 
     this.appendIcon(visual);
     btn.appendChild(visual);

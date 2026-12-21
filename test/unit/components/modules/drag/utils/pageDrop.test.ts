@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 
-import { blocksForPage, pageDropHost } from '../../../../../../src/components/modules/drag/utils/pageDrop';
+import { blocksForPage, pageDropHost, pageMoveEffects } from '../../../../../../src/components/modules/drag/utils/pageDrop';
 
 describe('pageDrop', () => {
   beforeEach(() => {
@@ -53,6 +53,22 @@ describe('pageDrop', () => {
 
     it('keeps several dragged roots in saved order', () => {
       expect(blocksForPage(saved, new Set(['z', 'a'])).map((block) => block.id)).toEqual(['a', 't', 'c1', 'c2', 'z']);
+    });
+  });
+
+  describe('pageMoveEffects', () => {
+    it('does not redo into a page that took one of the blocks meanwhile', async () => {
+      const saveDocument = vi.fn();
+      const effects = pageMoveEffects({ loadDocument: () => ({ blocks: [{ id: 'a', type: 'paragraph', data: {} }] }), saveDocument }, 'p', [{ id: 'a', type: 'paragraph', data: {} }]);
+
+      await expect(effects.redo()).resolves.toBe(false);
+      expect(saveDocument).not.toHaveBeenCalled();
+    });
+
+    it('reports a missing page as a failed undo', async () => {
+      const effects = pageMoveEffects({ loadDocument: () => null, saveDocument: vi.fn() }, 'p', [{ id: 'a', type: 'paragraph', data: {} }]);
+
+      await expect(effects.undo()).resolves.toBe(false);
     });
   });
 });

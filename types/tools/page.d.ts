@@ -304,8 +304,9 @@ export interface PageConfig {
    * Saves the page's document after an agent changed it. Called once per
    * agent batch that changed something. A rejection fails that batch.
    * A block dropped onto the page is saved here too; it leaves this document
-   * only after the save resolves. Undo brings it back here and leaves the
-   * page's copy as it is.
+   * only after the save resolves. Undo saves the page without it before it
+   * comes back here, and redo saves it in again; when that save fails, this
+   * document stays as it is.
    */
   saveDocument?(pageId: string, data: OutputData): void | Promise<void>;
 }

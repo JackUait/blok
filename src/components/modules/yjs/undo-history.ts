@@ -21,7 +21,7 @@ import {
   namesOnlyPaddingCells,
 } from './grid-padding';
 import { CAPTURE_TIMEOUT_MS, TYPING_WINDOW_MS } from './serializer';
-import type { BlockPlacement, CaretSnapshot, CaretHistoryEntry, MoveHistoryEntry, MoveReplayCallback, SingleMoveEntry, UndoScopeType } from './types';
+import type { BlockPlacement, CaretSnapshot, CaretHistoryEntry, MoveHistoryEntry, MoveReplayCallback, OutsideStepEffects, SingleMoveEntry, UndoScopeType } from './types';
 
 type StackItem = Y.UndoManager['undoStack'][number];
 
@@ -322,6 +322,15 @@ export class UndoHistory {
   private caretRedoStack: CaretHistoryEntry[] = [];
 
   private readonly stepTags = new WeakMap<CaretHistoryEntry, { actorId: string; sessionId: string }>();
+
+  /** Steps that also changed another document (a drop into another page). Their undo and redo change it first. */
+  private outsideSteps = new WeakMap<CaretHistoryEntry, OutsideStepEffects>();
+
+  /** An outside effect is running: presses wait for it. */
+  private outsideBusy = false;
+
+  /** The outside effect has run: the walk applies this document's part. */
+  private passOutside = false;
   private gestures = 0;
 
   /**
@@ -1879,6 +1888,51 @@ export class UndoHistory {
     return this.gestures;
   }
 
+  /**
+   * Ties a step to an effect in another document. Undo and redo run that
+   * effect first and walk this document only when it resolves `true`. When
+   * the walk then cannot apply, the other effect puts the other document back.
+   * @param token - the step
+   * @param effects - the other document's undo and redo
+   */
+  public bindOutsideStep(token: CaretHistoryEntry, effects: OutsideStepEffects): void {
+    this.outsideSteps.set(token, effects);
+  }
+
+  /**
+   * Runs the other document's half of a step, then this one's.
+   * @param token - the step on top
+   * @param direction - undo or redo
+   * @param keyPress - the user pressed the undo key
+   */
+  private runOutside(token: CaretHistoryEntry, direction: 'undo' | 'redo', keyPress: boolean): void {
+    const effects = this.outsideSteps.get(token);
+
+    if (effects === undefined || this.outsideBusy) {
+      return;
+    }
+    this.outsideBusy = true;
+    void effects[direction]().catch(() => false).then((ok) => {
+      this.outsideBusy = false;
+      if (!ok) {
+        return;
+      }
+      this.passOutside = true;
+      const applied = ((): boolean => {
+        try {
+          return direction === 'undo' ? this.undoStep(token, keyPress) : this.redoStep(token);
+        } finally {
+          this.passOutside = false;
+        }
+      })();
+
+      // No state may hold the blocks twice or nowhere.
+      if (!applied) {
+        void (direction === 'undo' ? effects.redo() : effects.undo()).catch(() => false);
+      }
+    });
+  }
+
   public topUndoToken(): CaretHistoryEntry | undefined {
     return this.caretUndoStack.at(-1);
   }
@@ -2045,6 +2099,14 @@ export class UndoHistory {
     this.applyHeldAfter();
     if (expectedToken !== undefined && !this.isTopStep('undo', expectedToken)) {
       return false;
+    }
+
+    const outsideTop = expectedToken ?? this.caretUndoStack.at(-1);
+
+    if (!this.passOutside && outsideTop !== undefined && this.outsideSteps.has(outsideTop)) {
+      this.runOutside(outsideTop, 'undo', keyPress);
+
+      return true;
     }
 
     this.replayedBlocks = null;
@@ -2428,6 +2490,14 @@ export class UndoHistory {
     this.applyHeldAfter();
     if (expectedToken !== undefined && !this.isTopStep('redo', expectedToken)) {
       return false;
+    }
+
+    const outsideTop = expectedToken ?? this.caretRedoStack.at(-1);
+
+    if (!this.passOutside && outsideTop !== undefined && this.outsideSteps.has(outsideTop)) {
+      this.runOutside(outsideTop, 'redo', false);
+
+      return true;
     }
 
     this.replayedBlocks = null;
@@ -4652,6 +4722,7 @@ export class UndoHistory {
     this.restoredCaret = null;
     this.typingInputKey = null;
     this.nothingUndoable = false;
+    this.outsideSteps = new WeakMap();
     // Holds are left alone: each holder still owns its release.
     this.undoManager.clear();
   }

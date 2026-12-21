@@ -49,7 +49,8 @@ import {
   resolveMoveDestination,
 } from './utils/moveDestination';
 import { surfaceOwnsPress } from './utils/dragSurface';
-import { blocksForPage, pageDropHost } from './utils/pageDrop';
+import { blocksForPage, pageDropHost, pageMoveEffects } from './utils/pageDrop';
+import type { OutputBlockData } from '../../../../types';
 import { movedDatabases } from '../../../tools/page/database-page-move';
 import { logLabeled } from '../../utils/logger';
 
@@ -1266,7 +1267,8 @@ export class DragController extends Module {
    * Moves the dragged blocks to the end of another page's document, through
    * the host's loadDocument and saveDocument, then removes them here as one
    * undo step. Nothing leaves this page unless the page's save resolved.
-   * Undo restores them here only: the page keeps its copy.
+   * The step's undo takes them out of the page first, and its redo puts them
+   * back (pageMoveEffects).
    * @param owner - the page block or breadcrumb whose tool holds the hooks
    * @param pageId - the page the blocks move into
    * @param sourceBlocks - the dragged blocks, descendants included
@@ -1278,6 +1280,8 @@ export class DragController extends Module {
     if (host === null) {
       return;
     }
+    const moved: OutputBlockData[] = [];
+
     try {
       // `unknown`: a JS host may answer any value, and only `true` allows the move.
       const allowed: unknown = host.canMoveInto === undefined ? true : await host.canMoveInto(pageId);
@@ -1293,7 +1297,7 @@ export class DragController extends Module {
       if (saved === undefined || document === null || document === undefined) {
         return;
       }
-      const moved = blocksForPage(saved.blocks, ids);
+      moved.push(...blocksForPage(saved.blocks, ids));
       const there = new Set(document.blocks.map(block => block.id));
 
       if (moved.length === 0) {
@@ -1328,6 +1332,13 @@ export class DragController extends Module {
     YjsManager.joinMovesToStep(() => BlockManager.transactForTool(() => {
       live.forEach(block => void BlockManager.removeBlock(block, true));
     }));
+
+    const token = YjsManager.topUndoToken();
+
+    // Notion's undo restores both pages: the step takes the blocks back out of the page first.
+    if (token !== undefined) {
+      YjsManager.bindOutsideStep(token, pageMoveEffects(host, pageId, moved));
+    }
   }
 
   /**

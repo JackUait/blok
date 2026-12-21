@@ -12,7 +12,7 @@ import { BlockObserver } from './block-observer';
 import { DocumentStore, type DataKeySnapshot } from './document-store';
 import { cleanPageField, readPageFields, writePageField, type PageFieldKey, type PageFieldValue, type PageFields } from './page-fields';
 import { YBlockSerializer, type YjsOutputBlockData } from './serializer';
-import type { AwarenessChange, BlockChangeCallback, BlockPlacement, CaretHistoryEntry, CaretSnapshot } from './types';
+import type { AwarenessChange, BlockChangeCallback, BlockPlacement, CaretHistoryEntry, CaretSnapshot, OutsideStepEffects } from './types';
 import { UndoHistory } from './undo-history';
 import type { ClosedStep, GestureKind } from './undo-history';
 import { BlockWriteBuffer, type BufferedBlockWriteFlush } from './write-buffer';
@@ -992,6 +992,11 @@ export class YjsManager extends Module {
   }
 
   // ========== Public API: Undo/Redo ==========
+
+  /** See {@link UndoHistory.bindOutsideStep}. */
+  public bindOutsideStep(token: CaretHistoryEntry, effects: OutsideStepEffects): void {
+    this.undoHistory.bindOutsideStep(token, effects);
+  }
 
   public topUndoToken(): CaretHistoryEntry | undefined {
     return this.undoHistory.topUndoToken();

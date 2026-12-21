@@ -209,3 +209,9 @@ export interface SingleMoveEntry {
  * Multi-block moves are stored as arrays to ensure they're undone atomically.
  */
 export type MoveHistoryEntry = SingleMoveEntry[];
+
+/** The other document's half of a step (see UndoHistory.bindOutsideStep). Each resolves whether it applied. */
+export interface OutsideStepEffects {
+  undo(): Promise<boolean>;
+  redo(): Promise<boolean>;
+}

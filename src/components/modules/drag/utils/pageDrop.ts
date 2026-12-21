@@ -63,3 +63,40 @@ export const blocksForPage = (saved: readonly OutputBlockData[], ids: ReadonlySe
       return top;
     });
 };
+
+/**
+ * The page's half of a drop's undo step: undo takes the moved blocks back out
+ * of the page, redo puts them in again. Each resolves `false` when the page
+ * cannot be read or saved, so this document is left as it is too.
+ * @param host - the page tool's hooks
+ * @param pageId - the page the blocks moved into
+ * @param moved - the blocks as the drop saved them in the page
+ */
+export const pageMoveEffects = (
+  host: PageDropHost,
+  pageId: string,
+  moved: readonly OutputBlockData[]
+): { undo(): Promise<boolean>; redo(): Promise<boolean> } => {
+  const ids = new Set(moved.map((block) => block.id));
+  const write = async (change: (blocks: OutputBlockData[]) => OutputBlockData[] | null): Promise<boolean> => {
+    try {
+      const document = await host.loadDocument(pageId);
+      const blocks = document === null || document === undefined ? null : change(document.blocks);
+
+      if (document === null || document === undefined || blocks === null) {
+        return false;
+      }
+      await host.saveDocument(pageId, { ...document, blocks });
+
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  return {
+    undo: () => write((blocks) => blocks.filter((block) => !ids.has(block.id))),
+    // A page that took one of them meanwhile would get a second block with the same id.
+    redo: () => write((blocks) => (blocks.some((block) => ids.has(block.id)) ? null : [...blocks, ...moved])),
+  };
+};

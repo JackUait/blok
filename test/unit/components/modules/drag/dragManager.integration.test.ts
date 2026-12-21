@@ -4782,7 +4782,11 @@ describe("DragManager - Component Integration", () => {
       crumbBlock.holder.querySelector("[data-blok-element-content] > div")?.appendChild(crumb);
       (crumbBlock as unknown as { name: string }).name = "breadcrumb";
       (crumbBlock as unknown as { tool: unknown }).tool = { isLayout: false, settings };
+      const token = { kind: "edit" };
+      const bindOutsideStep = vi.fn();
+
       Object.assign(setup.modules.BlockManager, { removeBlock });
+      Object.assign(setup.modules.YjsManager, { topUndoToken: vi.fn(() => token), bindOutsideStep });
       Object.assign(setup.modules, {
         Saver: { save },
         ReadOnly: { isEnabled: false },
@@ -4799,7 +4803,7 @@ describe("DragManager - Component Integration", () => {
       (crumbBlock.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 200, 100, 44));
       document.dispatchEvent(createMouseEvent("mousemove", { clientX: 50, clientY: 222 }));
 
-      return { ...setup, crumb, crumbBlock, removeBlock, save };
+      return { ...setup, crumb, crumbBlock, removeBlock, save, token, bindOutsideStep };
     };
 
     it("plates the crumb and moves the block into its page, then out of this one", async () => {
@@ -4846,6 +4850,43 @@ describe("DragManager - Component Integration", () => {
 
       expect(saveDocument).not.toHaveBeenCalled();
       expect(removeBlock).not.toHaveBeenCalled();
+    });
+
+    // Notion's undo restores both pages: the drop's step takes the block back out of the page.
+    it("ties the drop's undo step to the page: undo takes the block out of it, redo puts it back", async () => {
+      const store: { blocks: Array<{ id: string; type: string; data: Record<string, unknown> }> } = { blocks: [{ id: "old", type: "paragraph", data: { text: "Old" } }] };
+      const loadDocument = vi.fn(() => Promise.resolve(JSON.parse(JSON.stringify(store)) as typeof store));
+      const saveDocument = vi.fn((_id: string, data: typeof store) => {
+        store.blocks = data.blocks;
+
+        return Promise.resolve();
+      });
+      const { bindOutsideStep, token } = crumbSetup({ loadDocument, saveDocument });
+
+      document.dispatchEvent(createMouseEvent("mouseup", { clientX: 50, clientY: 222 }));
+      await vi.runAllTimersAsync();
+
+      expect(store.blocks.map((block) => block.id)).toEqual(["old", "block-1"]);
+      expect(bindOutsideStep).toHaveBeenCalledWith(token, expect.any(Object));
+      const effects = bindOutsideStep.mock.calls[0][1] as { undo: () => Promise<boolean>; redo: () => Promise<boolean> };
+
+      await expect(effects.undo()).resolves.toBe(true);
+      expect(saveDocument).toHaveBeenLastCalledWith("top", { blocks: [{ id: "old", type: "paragraph", data: { text: "Old" } }] });
+
+      await expect(effects.redo()).resolves.toBe(true);
+      expect(store.blocks.map((block) => block.id)).toEqual(["old", "block-1"]);
+    });
+
+    it("reports a failed undo when the page cannot be saved, so this page stays as it is", async () => {
+      const saveDocument = vi.fn<() => Promise<void>>(() => Promise.resolve());
+      const { bindOutsideStep } = crumbSetup({ loadDocument: vi.fn(() => ({ blocks: [] })), saveDocument });
+
+      document.dispatchEvent(createMouseEvent("mouseup", { clientX: 50, clientY: 222 }));
+      await vi.runAllTimersAsync();
+      const effects = bindOutsideStep.mock.calls[0][1] as { undo: () => Promise<boolean> };
+
+      saveDocument.mockImplementation(() => Promise.reject(new Error("offline")));
+      await expect(effects.undo()).resolves.toBe(false);
     });
 
     it("moves nothing when the page already holds a dragged block", async () => {

@@ -76,10 +76,18 @@
 }
 
 /* A block dragged onto a crumb moves into its page (DragController). Notion plates the
-   crumb's box, square, over its hover fill (r9-notion item 8). */
+   crumb's box, square, over its hover fill, and fades it in (r9-notion item 8). */
 [data-blok-breadcrumb] [data-blok-crumb][data-blok-drop-into-active] {
-  border-radius: 0;
-  background-image: linear-gradient(var(--blok-blue-fill-selection-overlay), var(--blok-blue-fill-selection-overlay));
+  position: relative;
+}
+
+[data-blok-breadcrumb] [data-blok-crumb][data-blok-drop-into-active]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-color: var(--blok-blue-fill-selection-overlay);
+  animation: blok-drop-fade-in 200ms ease;
 }
 
 [data-blok-crumb]:focus-visible,

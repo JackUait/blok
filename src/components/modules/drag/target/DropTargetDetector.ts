@@ -2408,6 +2408,10 @@ export class DropTargetDetector {
     if (sources.some(source => source === owner || source.holder.contains(owner.holder) || ownPageId(source) === pageId)) {
       return null;
     }
+    // A drag never takes a block out of its table cell.
+    if (sources.some(source => source.holder.closest('[data-blok-table-cell-blocks]') !== null)) {
+      return null;
+    }
 
     return { block: owner, edge: 'bottom', depth: 0, parentId: owner.parentId, page: { pageId, part } };
   }

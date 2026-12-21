@@ -3757,6 +3757,19 @@ describe('DropTargetDetector', () => {
       expect(target?.block).toBe(block);
     });
 
+    it('keeps the line for a block inside a table cell: a drag never takes it out of its cell', () => {
+      const source = createMockBlock('src');
+      const cell = document.createElement('div');
+      const { block, parent } = breadcrumb('bc');
+
+      cell.setAttribute('data-blok-table-cell-blocks', '');
+      cell.appendChild(source.holder);
+      document.body.appendChild(cell);
+      vi.spyOn(block.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 100, 650, 44));
+
+      expect(setUp([source, block], source).determineDropTarget(parent, 100, 122, source)?.page).toBeUndefined();
+    });
+
     it('keeps the line on the current page crumb', () => {
       const source = createMockBlock('src');
       const { block, current } = breadcrumb('bc');

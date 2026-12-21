@@ -4848,6 +4848,33 @@ describe("DragManager - Component Integration", () => {
       expect(removeBlock).not.toHaveBeenCalled();
     });
 
+    it("moves nothing when the page already holds a dragged block", async () => {
+      const saveDocument = vi.fn();
+      const loadDocument = vi.fn(() => ({ blocks: [{ id: "block-1", type: "paragraph", data: { text: "Alpha" } }] }));
+      const { removeBlock } = crumbSetup({ loadDocument, saveDocument });
+
+      document.dispatchEvent(createMouseEvent("mouseup", { clientX: 50, clientY: 222 }));
+      await vi.runAllTimersAsync();
+
+      expect(loadDocument).toHaveBeenCalledWith("top");
+      expect(saveDocument).not.toHaveBeenCalled();
+      expect(removeBlock).not.toHaveBeenCalled();
+    });
+
+    it("offers no page with Alt held: a copy into another page is not Notion-measured", async () => {
+      const saveDocument = vi.fn();
+      const { crumb, removeBlock } = crumbSetup({ loadDocument: vi.fn(() => ({ blocks: [] })), saveDocument });
+
+      document.dispatchEvent(createMouseEvent("mousemove", { clientX: 50, clientY: 223, altKey: true }));
+      expect(crumb).not.toHaveAttribute(DATA_ATTR.dropIntoActive);
+
+      document.dispatchEvent(createMouseEvent("mouseup", { clientX: 50, clientY: 223, altKey: true }));
+      await vi.runAllTimersAsync();
+
+      expect(saveDocument).not.toHaveBeenCalled();
+      expect(removeBlock).not.toHaveBeenCalled();
+    });
+
     it("keeps the block here when the host fails to save the page", async () => {
       const saveDocument = vi.fn(() => Promise.reject(new Error("offline")));
       const { removeBlock } = crumbSetup({ loadDocument: vi.fn(() => ({ blocks: [] })), saveDocument });

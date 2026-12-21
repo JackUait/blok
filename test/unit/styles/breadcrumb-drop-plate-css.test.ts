@@ -20,9 +20,19 @@ const ruleBody = (selector: string): string =>
 
 describe('breadcrumb drop plate', () => {
   it('plates the crumb a block would move into with the selection plate, square, over its hover fill', () => {
-    const plate = ruleBody('[data-blok-breadcrumb] [data-blok-crumb][data-blok-drop-into-active]');
+    const crumb = ruleBody('[data-blok-breadcrumb] [data-blok-crumb][data-blok-drop-into-active]');
+    const plate = ruleBody('[data-blok-breadcrumb] [data-blok-crumb][data-blok-drop-into-active]::after');
 
-    expect(plate).toContain('border-radius: 0');
-    expect(plate).toContain('background-image: linear-gradient(var(--blok-blue-fill-selection-overlay), var(--blok-blue-fill-selection-overlay))');
+    expect(crumb).toContain('position: relative');
+    expect(plate).toContain('position: absolute');
+    expect(plate).toContain('inset: 0');
+    expect(plate).toContain('pointer-events: none');
+    expect(plate).toContain('background-color: var(--blok-blue-fill-selection-overlay)');
+    expect(plate).not.toContain('border-radius');
+  });
+
+  // Highlight rule 6: the drop fill fades in over 200ms, as Notion's `transition: opacity 0.2s`.
+  it('fades the plate in like every drop fill', () => {
+    expect(ruleBody('[data-blok-breadcrumb] [data-blok-crumb][data-blok-drop-into-active]::after')).toContain('animation: blok-drop-fade-in 200ms ease');
   });
 });

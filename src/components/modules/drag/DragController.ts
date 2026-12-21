@@ -1240,11 +1240,12 @@ export class DragController extends Module {
    * @param owner - the page block or the breadcrumb
    * @param page - the page and the crumb that shows it
    * @param sourceBlocks - the dragged blocks
-   * @param isDuplicate - Alt is held
+   * @param isDuplicate - Alt is held: no page is offered
    */
   private showPageDrop(owner: Block, page: { pageId: string; part: HTMLElement | null }, sourceBlocks: Block[], isDuplicate: boolean): void {
     this.parentTint.show(null);
-    if (this.carriesLock) {
+    // A copy into another page is not measured in Notion: Alt offers no page.
+    if (this.carriesLock || isDuplicate) {
       this.stateMachine.updateTarget(null, null);
 
       return;
@@ -1264,14 +1265,13 @@ export class DragController extends Module {
   /**
    * Moves the dragged blocks to the end of another page's document, through
    * the host's loadDocument and saveDocument, then removes them here as one
-   * undo step. A copy (Alt) stays here. Nothing leaves this page unless the
-   * page's save resolved. Undo restores them here only: the page keeps its copy.
+   * undo step. Nothing leaves this page unless the page's save resolved.
+   * Undo restores them here only: the page keeps its copy.
    * @param owner - the page block or breadcrumb whose tool holds the hooks
    * @param pageId - the page the blocks move into
    * @param sourceBlocks - the dragged blocks, descendants included
-   * @param copy - Alt was held: copy, do not move
    */
-  private async moveIntoPage(owner: Block, pageId: string, sourceBlocks: Block[], copy: boolean): Promise<void> {
+  private async moveIntoPage(owner: Block, pageId: string, sourceBlocks: Block[]): Promise<void> {
     const host = pageDropHost(owner.tool?.settings);
     const ids = new Set(sourceBlocks.map(block => block.id));
 
@@ -1294,8 +1294,16 @@ export class DragController extends Module {
         return;
       }
       const moved = blocksForPage(saved.blocks, ids);
+      const there = new Set(document.blocks.map(block => block.id));
 
       if (moved.length === 0) {
+        return;
+      }
+      // Same ids as here, as Turn into inline database keeps them. A clash (a
+      // drop again after undo) would merge two blocks into one.
+      if (moved.some(block => there.has(block.id))) {
+        logLabeled('Drop into a page: the page already holds a dragged block; nothing moved.', 'warn');
+
         return;
       }
       await host.saveDocument(pageId, { ...document, blocks: [...document.blocks, ...moved] });
@@ -1306,7 +1314,7 @@ export class DragController extends Module {
 
       return;
     }
-    if (copy || this.Blok.ReadOnly.isEnabled) {
+    if (this.Blok.ReadOnly.isEnabled) {
       return;
     }
     const { BlockManager, YjsManager } = this.Blok;
@@ -1860,7 +1868,7 @@ export class DragController extends Module {
 
     if (pageDrop !== null) {
       this.stateMachine.drop();
-      void this.moveIntoPage(targetBlock, pageDrop.pageId, sourceBlocks, e.altKey);
+      void this.moveIntoPage(targetBlock, pageDrop.pageId, sourceBlocks);
       this.cleanup(false, e.altKey);
 
       return;

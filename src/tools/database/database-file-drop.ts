@@ -158,13 +158,15 @@ export class DatabaseFileDrop {
     const header = section.querySelector('[data-blok-database-table-header]')?.getBoundingClientRect();
 
     if (header === undefined) return null;
-    // As wide as the grid's lines: the header runs wider (r9-audit-media).
-    const span = section.querySelector('[data-blok-database-table-blank-row]')?.getBoundingClientRect() ?? header;
+    // The empty grid runs past the scroller; the line stops where the scroller cuts it (r9-audit-media).
+    const view = section.closest('[data-blok-database-table-scroller]')?.getBoundingClientRect();
+    const left = view === undefined ? header.left : Math.max(header.left, view.left);
+    const right = view === undefined ? header.right : Math.min(header.right, view.right);
 
     return {
       kind: 'row',
       place: { groupKey: this.groupKeyOf(section), anchorRowId: null, side: 'after' },
-      line: { left: span.left, centerY: header.bottom, width: span.width },
+      line: { left, centerY: header.bottom, width: right - left },
     };
   }
 

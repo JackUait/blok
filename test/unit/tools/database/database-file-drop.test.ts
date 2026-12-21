@@ -116,17 +116,19 @@ describe('database file drop', () => {
   });
 
   it('an empty table: the line under the header, and the drop makes the first row', () => {
-    const { container, options } = setup('<div data-blok-database-table-grid><div data-blok-database-table-header></div><div data-blok-database-table-blank-row></div></div>');
+    const { container, options } = setup('<div data-blok-database-table-scroller><div data-blok-database-table-grid><div data-blok-database-table-header></div><div data-blok-database-table-blank-row></div></div></div>');
+    const scroller = container.querySelector('[data-blok-database-table-scroller]');
     const header = container.querySelector('[data-blok-database-table-header]');
     const blank = container.querySelector('[data-blok-database-table-blank-row]');
 
-    if (header === null || blank === null) throw new Error('no header');
+    if (scroller === null || header === null || blank === null) throw new Error('no header');
+    box(scroller, -142, 100, 854, 159);
     box(header, 0, 100, 1344, 36);
-    box(blank, 8, 136, 712, 37);
+    box(blank, 0, 136, 1344, 37);
     fileEvent('dragover', blank, 170);
     expect(line()?.style.top).toBe('134px');
-    // r9-audit-media file-drop-on-database: the line spans the grid's lines, not the wider header.
-    expect(line()?.style.left).toBe('8px');
+    // r9-audit-media file-drop-on-database: the empty grid runs past the scroller, and the line stops where it is cut, as Notion's.
+    expect(line()?.style.left).toBe('0px');
     expect(line()?.style.width).toBe('712px');
     fileEvent('drop', blank, 170);
 

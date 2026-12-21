@@ -10080,6 +10080,10 @@
   cursor: grabbing !important;
 }
 
+[data-blok-interface][data-blok-dragging="true"] :is([data-blok-table-add-row], [data-blok-table-add-col]) {
+  visibility: hidden;
+}
+
 [data-drop-indicator-lead]::after {
   z-index: 9;
   height: calc(var(--blok-dnd-drop-indicator-thickness) + var(--drop-hint-tail, 0px));

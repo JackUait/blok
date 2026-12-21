@@ -317,6 +317,12 @@
   cursor: grabbing !important;
 }
 
+/* Notion shows no table controls while a block is dragged. The bars' opacity
+ * is an inline style (table-add-controls.ts), so this hides by visibility. */
+[data-blok-interface][data-blok-dragging="true"] :is([data-blok-table-add-row], [data-blok-table-add-col]) {
+  visibility: hidden;
+}
+
 /*
  * Hint lines: one line per shallower depth the drop could also land at, as in
  * Notion. DragController writes them as background layers in

@@ -70,6 +70,8 @@ const NESTED_TOGGLE_TOP = 4;
 
 /** Notion's side bar beside a table: its outer edge this far out of the grid. */
 const TABLE_BAR_GAP = 8;
+/** Notion's line under a table: its top 4px under the grid (`bottom: -8px`, 4 tall). */
+const TABLE_LINE_GAP = 4;
 
 const ancestorsBelow = (node: HTMLElement | null, stop: HTMLElement): HTMLElement[] =>
   node === null || node === stop ? [] : [node, ...ancestorsBelow(node.parentElement, stop)];
@@ -1616,6 +1618,13 @@ export class DragController extends Module {
     const pull = (name: string): number => parseFloat(style.getPropertyValue(name)) || 0;
     const content = block.holder.querySelector(`:scope > [${DATA_ATTR.elementContent}]`);
     const underText = edge === 'bottom' && intoSelf && block.name === 'quote' && content instanceof HTMLElement;
+    const grid = edge === 'bottom' && block.name === 'table' ? tableGridRect(block.holder) : null;
+
+    if (grid !== null) {
+      block.holder.style.setProperty('--drop-line-shift', `${grid.bottom + TABLE_LINE_GAP - block.holder.getBoundingClientRect().bottom}px`);
+
+      return;
+    }
     // Notion has a line above a block only for a container's first item. Any
     // other top slot is the line under the block above: on the seam, not over it.
     const underSeam = edge === 'top' && followsSibling(this.Blok.BlockManager.blocks, block) ? pull('--blok-dnd-drop-indicator-thickness') : 0;

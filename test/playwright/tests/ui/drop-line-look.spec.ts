@@ -1051,6 +1051,44 @@ test.describe('drop line look', () => {
 
     await expect(page.locator('[data-blok-drop-parent]')).toHaveCount(0);
   });
+
+  test('the line under a table sits 4px under its grid, with no table controls showing, as Notion\'s', async ({ page }) => {
+    await createBlok(page, {
+      blocks: [
+        { id: 'src', type: 'paragraph', data: { text: 'Dragged' } },
+        { id: 'tb', type: 'table', data: { withHeadings: true, withHeadingColumn: false, content: [['Col A', 'Col B'], ['a1', 'b1'], ['a2', 'b2']] } },
+        { id: 'end', type: 'paragraph', data: { text: 'End' } },
+      ],
+    });
+    const gridBox = async (): Promise<{ left: number; bottom: number }> => page.locator('[data-blok-id="tb"]').evaluate((holder) => {
+      const rows = Array.from(holder.querySelectorAll('[data-blok-table-row]')).map(row => row.getBoundingClientRect());
+
+      return { left: Math.min(...rows.map(r => r.left)), bottom: Math.max(...rows.map(r => r.bottom)) };
+    });
+    const grid = await gridBox();
+
+    await startDrag(page);
+    // Through the grid's last row first, as a pointer coming from above does.
+    await page.mouse.move(grid.left + 30, grid.bottom - 10, { steps: 10 });
+    await page.mouse.move(grid.left + 30, grid.bottom + 12, { steps: 6 });
+    await expect(page.locator('[data-blok-id="tb"]')).toHaveAttribute('data-drop-indicator', 'bottom');
+
+    const line = await pseudoBox(page, '[data-blok-id="tb"]', '::before');
+
+    expect(line.top).toBeCloseTo((await gridBox()).bottom + 4, 1);
+
+    for (const control of ['[data-blok-table-add-row]', '[data-blok-table-add-col]']) {
+      const shown = await page.locator(`[data-blok-id="tb"] ${control}`).evaluate((el) => {
+        const style = getComputedStyle(el);
+
+        return style.visibility !== 'hidden' && parseFloat(style.opacity) > 0;
+      });
+
+      expect(shown, control).toBe(false);
+    }
+
+    await page.mouse.up();
+  });
 });
 
 test.describe('drop into a block', () => {

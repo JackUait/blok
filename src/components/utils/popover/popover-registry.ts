@@ -444,6 +444,17 @@ export class PopoverRegistry {
       entriesToClose.push(entry);
     }
 
+    const releaseOwner = entriesToClose.find(entry => entry.popover.closesOnRelease !== null && entry.popover.getElement().isConnected);
+
+    if (releaseOwner !== undefined && event.button !== 1) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      swallowRestOfPress(event.button);
+      this.closeOnRelease(releaseOwner, entriesToClose);
+
+      return;
+    }
+
     // A popover no longer in the document (its editor was torn down) shows no backdrop.
     const backdrops = entriesToClose.filter(entry => entry.popover.swallowsOutsideClick && entry.popover.getElement().isConnected);
     const holds = backdrops.some(entry => entry.popover.holdsOnMiddleClick);
@@ -469,6 +480,36 @@ export class PopoverRegistry {
     if (active instanceof HTMLElement && active !== document.body) {
       active.blur();
     }
+  }
+
+  /**
+   * The release of a press on a held backdrop ({@link PopoverAbstract.closesOnRelease}):
+   * off every open popover it closes the popovers the press was away from, the owner
+   * through its callback; on one it closes nothing.
+   * @param owner - the entry whose popover holds the backdrop
+   * @param entriesToClose - the entries the press was away from, top first
+   */
+  private closeOnRelease(owner: PopoverRegistryEntry, entriesToClose: PopoverRegistryEntry[]): void {
+    const onRelease = (release: PointerEvent): void => {
+      window.removeEventListener('pointerup', onRelease, true);
+      window.removeEventListener('pointercancel', onCancel, true);
+
+      const target = release.target;
+
+      if (target instanceof Node && this.stack.some(entry => entry.popover.hasNode(target))) {
+        return;
+      }
+
+      entriesToClose.filter(entry => entry !== owner).forEach(entry => entry.popover.hide());
+      owner.popover.closesOnRelease?.();
+    };
+    const onCancel = (): void => {
+      window.removeEventListener('pointerup', onRelease, true);
+      window.removeEventListener('pointercancel', onCancel, true);
+    };
+
+    window.addEventListener('pointerup', onRelease, true);
+    window.addEventListener('pointercancel', onCancel, true);
   }
 
   /**

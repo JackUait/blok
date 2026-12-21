@@ -441,6 +441,8 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
 
       this.popover.on(PopoverEvent.Closed, this.onPopoverClose);
       this.popover.escapeClosesSubmenuFirst = true;
+      // Notion's backdrop: a press away does nothing; its release closes, the block kept.
+      this.popover.closesOnRelease = (): void => this.closeKeepingSelection();
       // Window capture runs before the popover registry's document capture.
       window.addEventListener('keydown', this.noteEscape, true);
 

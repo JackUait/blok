@@ -378,6 +378,13 @@ export abstract class PopoverAbstract<Nodes extends PopoverNodes = PopoverNodes>
   /** Opt-in, with swallowsOutsideClick: a middle click away keeps the popover open and reaches nothing under it. */
   public holdsOnMiddleClick = false;
 
+  /**
+   * Opt-in: a press away lands on a backdrop held until the release, as Notion's
+   * block menu. The press reaches nothing and closes nothing. A release off every
+   * open popover calls this, and the owner closes; a release on one keeps it open.
+   */
+  public closesOnRelease: (() => void) | null = null;
+
   /** True only inside {@link hideOnEscape}. */
   private hidingOnEscape = false;
 

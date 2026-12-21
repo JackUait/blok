@@ -139,6 +139,7 @@ test('a press on a picture that moves drags the image; a click still opens the p
   await expect(page.getByRole('dialog')).toBeVisible();
 });
 
+// Notion's backdrop (r8 item 7): the release off the menu closes it; a release on the menu would keep it open.
 test('with the block menu open, a press-drag-release on another block\'s handle spot closes the menu and drags nothing', async ({ page }) => {
   const ids = Array.from({ length: 10 }, (_, index) => `p${index}`);
 
@@ -166,7 +167,7 @@ test('with the block menu open, a press-drag-release on another block\'s handle 
 
   await page.mouse.move(spot.x, spot.y, { steps: 4 });
   await page.mouse.down();
-  await page.mouse.move(spot.x, spot.y - 120, { steps: 8 });
+  await page.mouse.move(menuBox.x + menuBox.width + 120, spot.y - 120, { steps: 8 });
 
   expect(await page.evaluate(() => document.querySelector('[data-blok-dragging="true"]') !== null)).toBe(false);
 

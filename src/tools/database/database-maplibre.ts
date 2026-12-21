@@ -191,8 +191,8 @@ export const drawMapLibreMap = (
         ctx.open(item.rowId);
       });
       // Notion shows after ≈160ms and hides ≈55ms after leaving (research/23 §5a); the hint-delay law makes 300ms the show floor.
-      // Its card opens above the pin.
-      onHover(pin, pinCard(item, options.breadcrumb), { delay: MIN_HINT_DELAY, hideDelay: 55, placement: 'top' });
+      // Its white card opens above the pin, 6px over the pin's box (r8-notion.md §6).
+      onHover(pin, pinCard(item, options.breadcrumb), { delay: MIN_HINT_DELAY, hideDelay: 55, placement: 'top', gap: 6, surface: true });
       new maplibre.Marker({ element: pin, anchor: 'bottom' }).setLngLat(point).addTo(map);
     });
 

@@ -806,6 +806,33 @@ describe('map view chrome', () => {
   });
 });
 
+// r8-notion.md §6: Notion's pin card is a white 260x119.4 card, radius 10: the 26px page icon at 16,21, the crumb line
+// at y 55 (12px/18px), the title line at 73 (18.4 tall), then an empty 24px row 4px down.
+describe('map pin card box (r8-notion.md §6)', () => {
+  it('is a white card with the surface corner and outline shadow', () => {
+    const body = ruleBody('[data-blok-database-map-pin-card]');
+
+    expect(body).toContain('background-color: var(--blok-popover-fill)');
+    expect(body).toContain('border-radius: var(--blok-radius-surface)');
+    expect(body).toContain('box-shadow: var(--blok-shadow-outline-lg)');
+    expect(body).toContain('color: var(--blok-text)');
+    expect(body).toContain('padding: 0 var(--blok-space-4) 28px');
+  });
+
+  it('puts the icon box at 16,21 and the crumb at y 55', () => {
+    const icon = ruleBody('[data-blok-database-map-pin-card-icon]');
+
+    expect(icon).toContain('margin-block-start: 21px');
+    // A page icon takes the soft icon ink (COLOR-TOKENS.md job table).
+    expect(icon).toContain('color: var(--blok-icon-soft)');
+    expect(icon).toContain('inline-size: 26px');
+    expect(icon).toContain('block-size: 26px');
+    expect(ruleBody('[data-blok-database-map-pin-card] > div')).toContain('margin-block-start: var(--blok-space-2)');
+    expect(ruleBody('[data-blok-database-map-pin-card-crumb]')).toContain('line-height: 18px');
+    expect(ruleBody('[data-blok-database-map-pin-card-title]')).toContain('min-block-size: 18.4px');
+  });
+});
+
 // notion-motion.md Round 59 §5: Edit property's add field is 276x28, 12 in from the 300 flyout, typed in the database ink.
 describe('options add field (Round 59 §5)', () => {
   it('is 28 tall, 8 in from the list (12 from the flyout), typed in the database ink, with an AA placeholder', () => {

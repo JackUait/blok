@@ -21801,19 +21801,38 @@ button[data-blok-database-feed-reaction]:hover,
 [data-blok-database-map-pin][data-color="pink"] { --_blok-database-map-pin: var(--blok-pink-text-soft); }
 [data-blok-database-map-pin][data-color="red"] { --_blok-database-map-pin: var(--blok-red-text-soft); }
 
-/* Measured (research/20 §1e): 260 wide; Round 31 §2: a 26px page icon stacked over the crumb and the row title. */
+/* r8-notion.md §6: Notion's white 260x119.4 card. The page icon box at 16,21, the crumb line at y 55,
+   the title line at 73, then Notion's empty 24px property row 4px down (the 28px bottom padding). */
 [data-blok-database-map-pin-card] {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--blok-space-1);
+  box-sizing: border-box;
   inline-size: 260px;
   max-inline-size: 100%;
+  padding: 0 var(--blok-space-4) 28px;
+  border-radius: var(--blok-radius-surface);
+  background-color: var(--blok-popover-fill);
+  box-shadow: var(--blok-shadow-outline-lg);
+  color: var(--blok-text);
   text-align: start;
 }
 
 [data-blok-database-map-pin-card] > div {
   min-inline-size: 0;
+  max-inline-size: 100%;
+  margin-block-start: var(--blok-space-2);
+}
+
+/* Notion's icon is 26; the drawing stays 24 (size-true rule), centred in Notion's box. */
+[data-blok-database-map-pin-card-icon] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 26px;
+  block-size: 26px;
+  margin-block-start: 21px;
+  color: var(--blok-icon-soft);
 }
 
 [data-blok-database-map-pin-card-icon] svg {
@@ -21831,11 +21850,13 @@ button[data-blok-database-feed-reaction]:hover,
   overflow: hidden;
   color: var(--blok-text-soft);
   font-size: 12px;
+  line-height: 18px;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
 [data-blok-database-map-pin-card-title] {
+  min-block-size: 18.4px;
   font-size: 13px;
   font-weight: 600;
   line-height: 14.95px;

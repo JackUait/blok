@@ -264,7 +264,7 @@ class FilesEditor implements CellEditorHandle {
     label.textContent = this.t('tools.database.filesDownloadAll');
     this.downloadRow.append(icon, label);
     this.downloadRow.addEventListener('click', () => {
-      for (const file of this.files) void downloadImage(file.url, file.name);
+      for (const file of this.files) void downloadImage(file.url, file.name, { fallback: 'new-tab' });
     });
   }
 

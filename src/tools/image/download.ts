@@ -13,7 +13,11 @@ import { createSafeObjectUrl } from '../../shared/safe-object-url';
  * The stored URL is scheme-gated first: that fallback anchor would otherwise
  * carry a persisted `javascript:` URL straight into a click (stored XSS).
  */
-export async function downloadImage(url: string, fileName?: string): Promise<void> {
+export async function downloadImage(
+  url: string,
+  fileName?: string,
+  options: { fallback?: 'same-tab' | 'new-tab' } = {}
+): Promise<void> {
   if (SVG_DATA.test(stripIgnoredUrlChars(url))) {
     downloadSvgData(url, fileName);
 
@@ -34,7 +38,7 @@ export async function downloadImage(url: string, fileName?: string): Promise<voi
     triggerAnchorDownload(objectUrl, fileName);
     URL.revokeObjectURL(objectUrl);
   } catch {
-    triggerAnchorDownload(safeUrl, fileName);
+    triggerAnchorDownload(safeUrl, fileName, options.fallback === 'new-tab');
   }
 }
 
@@ -64,7 +68,7 @@ function downloadSvgData(url: string, fileName?: string): void {
   }
 }
 
-function triggerAnchorDownload(href: string, fileName?: string): void {
+function triggerAnchorDownload(href: string, fileName?: string, newTab = false): void {
   // Both call sites pass an already-gated URL; re-gating here keeps the sink
   // safe by construction rather than by caller discipline.
   const safe = safeDownloadHref(href);
@@ -77,6 +81,12 @@ function triggerAnchorDownload(href: string, fileName?: string): void {
   a.href = safe;
   a.download = fileName ?? '';
   a.rel = 'noopener';
+  // A cross-origin link ignores `download` and navigates; with several files
+  // the first one would leave the editor, so those go to a new tab.
+  if (newTab) {
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+  }
   document.body.appendChild(a);
   a.click();
   a.remove();

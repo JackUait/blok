@@ -117,6 +117,19 @@ describe('downloadImage', () => {
     restore();
   });
 
+  it('with the new-tab fallback, a CORS-blocked fetch opens the file in a new tab, never this one', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
+    const { attrs, restore } = captureAnchors();
+
+    await downloadImage('https://x/y.png', 'pic.png', { fallback: 'new-tab' });
+
+    expect(attrs).toHaveLength(1);
+    expect(attrs[0].target).toBe('_blank');
+    expect(attrs[0].rel).toBe('noopener noreferrer');
+
+    restore();
+  });
+
   it('never puts a stored javascript: URL on the anchor (stored XSS)', async () => {
     // The CORS fallback path is the dangerous one: it points the anchor at the
     // raw stored URL.

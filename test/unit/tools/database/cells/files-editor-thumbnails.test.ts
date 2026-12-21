@@ -85,7 +85,10 @@ describe('files editor in a table cell, as Notion', () => {
 
     (rows[0] as HTMLElement).click();
 
-    expect(vi.mocked(downloadImage).mock.calls).toEqual([[PICTURE.url, PICTURE.name], [REPORT.url, REPORT.name]]);
+    expect(vi.mocked(downloadImage).mock.calls).toEqual([
+      [PICTURE.url, PICTURE.name, { fallback: 'new-tab' }],
+      [REPORT.url, REPORT.name, { fallback: 'new-tab' }],
+    ]);
   });
 
   it('has no "Download all" row on an empty cell', () => {

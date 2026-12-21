@@ -1949,6 +1949,7 @@
   "tools.database.personNotificationsUsersOnly": "Μόνο χρήστες",
   "tools.database.personNotificationsNone": "Κανένα",
   "tools.database.filesAdd": "Προσθήκη αρχείου ή εικόνας",
+  "tools.database.filesDownloadAll": "Λήψη όλων",
   "tools.database.filesUpload": "Μεταφόρτωση αρχείου",
   "tools.database.filesLinkLabel": "Σύνδεσμος αρχείου",
   "tools.database.filesLinkPlaceholder": "Επικόλληση https://…",

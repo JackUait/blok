@@ -1985,6 +1985,7 @@
   "tools.database.personNotificationsUsersOnly": "Pouze uživatelé",
   "tools.database.personNotificationsNone": "Žádné",
   "tools.database.filesAdd": "Přidat soubor nebo obrázek",
+  "tools.database.filesDownloadAll": "Stáhnout vše",
   "tools.database.filesUpload": "Nahrát soubor",
   "tools.database.filesLinkLabel": "Odkaz na soubor",
   "tools.database.filesLinkPlaceholder": "Vložte https://…",

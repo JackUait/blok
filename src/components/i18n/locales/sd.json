@@ -1949,6 +1949,7 @@
   "tools.database.personNotificationsUsersOnly": "رڳو استعمال ڪندڙ",
   "tools.database.personNotificationsNone": "ڪجهه به نه",
   "tools.database.filesAdd": "فائل يا تصوير شامل ڪريو",
+  "tools.database.filesDownloadAll": "سڀ ڊائون لوڊ ڪريو",
   "tools.database.filesUpload": "فائل اپلوڊ ڪريو",
   "tools.database.filesLinkLabel": "فائل جي لنڪ",
   "tools.database.filesLinkPlaceholder": "https://… پيسٽ ڪريو",

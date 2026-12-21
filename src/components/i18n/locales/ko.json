@@ -1949,6 +1949,7 @@
   "tools.database.personNotificationsUsersOnly": "사용자만",
   "tools.database.personNotificationsNone": "없음",
   "tools.database.filesAdd": "파일 또는 이미지 추가",
+  "tools.database.filesDownloadAll": "모두 다운로드",
   "tools.database.filesUpload": "파일 업로드",
   "tools.database.filesLinkLabel": "파일 링크",
   "tools.database.filesLinkPlaceholder": "https://… 붙여넣기",

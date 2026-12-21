@@ -1949,6 +1949,7 @@
   "tools.database.personNotificationsUsersOnly": "Watumiaji pekee",
   "tools.database.personNotificationsNone": "Hakuna",
   "tools.database.filesAdd": "Ongeza faili au picha",
+  "tools.database.filesDownloadAll": "Pakua zote",
   "tools.database.filesUpload": "Pakia faili",
   "tools.database.filesLinkLabel": "Kiungo cha faili",
   "tools.database.filesLinkPlaceholder": "Bandika https://…",

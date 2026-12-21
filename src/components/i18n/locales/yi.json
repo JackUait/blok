@@ -1949,6 +1949,7 @@
   "tools.database.personNotificationsUsersOnly": "נאָר באַניצער",
   "tools.database.personNotificationsNone": "גאָרנישט",
   "tools.database.filesAdd": "צולייגן אַ טעקע אָדער בילד",
+  "tools.database.filesDownloadAll": "אראפלאדן אלץ",
   "tools.database.filesUpload": "אַרויפֿלאָדן טעקע",
   "tools.database.filesLinkLabel": "טעקע־לינק",
   "tools.database.filesLinkPlaceholder": "אַרײַנקלעבן https://…",

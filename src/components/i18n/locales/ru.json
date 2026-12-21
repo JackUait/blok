@@ -1985,6 +1985,7 @@
   "tools.database.personNotificationsUsersOnly": "Только пользователи",
   "tools.database.personNotificationsNone": "Нет",
   "tools.database.filesAdd": "Добавить файл или изображение",
+  "tools.database.filesDownloadAll": "Скачать все",
   "tools.database.filesUpload": "Загрузить файл",
   "tools.database.filesLinkLabel": "Ссылка на файл",
   "tools.database.filesLinkPlaceholder": "Вставьте https://…",

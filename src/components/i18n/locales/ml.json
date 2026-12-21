@@ -1949,6 +1949,7 @@
   "tools.database.personNotificationsUsersOnly": "ഉപയോക്താക്കൾ മാത്രം",
   "tools.database.personNotificationsNone": "ഒന്നുമില്ല",
   "tools.database.filesAdd": "ഫയലോ ചിത്രമോ ചേർക്കുക",
+  "tools.database.filesDownloadAll": "എല്ലാം ഡൗൺലോഡ് ചെയ്യുക",
   "tools.database.filesUpload": "ഫയൽ അപ്‌ലോഡ് ചെയ്യുക",
   "tools.database.filesLinkLabel": "ഫയൽ ലിങ്ക്",
   "tools.database.filesLinkPlaceholder": "https://… ഒട്ടിക്കുക",

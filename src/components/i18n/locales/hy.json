@@ -1949,6 +1949,7 @@
   "tools.database.personNotificationsUsersOnly": "Միայն օգտատերեր",
   "tools.database.personNotificationsNone": "Ոչ մեկը",
   "tools.database.filesAdd": "Ավելացնել ֆայլ կամ պատկեր",
+  "tools.database.filesDownloadAll": "Ներբեռնել բոլորը",
   "tools.database.filesUpload": "Վերբեռնել ֆայլ",
   "tools.database.filesLinkLabel": "Ֆայլի հղում",
   "tools.database.filesLinkPlaceholder": "Տեղադրեք https://…",

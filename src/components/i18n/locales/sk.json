@@ -1985,6 +1985,7 @@
   "tools.database.personNotificationsUsersOnly": "Iba používatelia",
   "tools.database.personNotificationsNone": "Žiadne",
   "tools.database.filesAdd": "Pridať súbor alebo obrázok",
+  "tools.database.filesDownloadAll": "Stiahnuť všetko",
   "tools.database.filesUpload": "Nahrať súbor",
   "tools.database.filesLinkLabel": "Odkaz na súbor",
   "tools.database.filesLinkPlaceholder": "Vložte https://…",

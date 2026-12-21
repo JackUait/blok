@@ -1949,6 +1949,7 @@
   "tools.database.personNotificationsUsersOnly": "Endast användare",
   "tools.database.personNotificationsNone": "Ingen",
   "tools.database.filesAdd": "Lägg till en fil eller bild",
+  "tools.database.filesDownloadAll": "Ladda ner alla",
   "tools.database.filesUpload": "Ladda upp fil",
   "tools.database.filesLinkLabel": "Fillänk",
   "tools.database.filesLinkPlaceholder": "Klistra in https://…",

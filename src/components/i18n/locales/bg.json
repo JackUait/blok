@@ -1949,6 +1949,7 @@
   "tools.database.personNotificationsUsersOnly": "Само потребители",
   "tools.database.personNotificationsNone": "Няма",
   "tools.database.filesAdd": "Добави файл или изображение",
+  "tools.database.filesDownloadAll": "Изтегли всички",
   "tools.database.filesUpload": "Качи файл",
   "tools.database.filesLinkLabel": "Връзка към файла",
   "tools.database.filesLinkPlaceholder": "Поставете https://…",

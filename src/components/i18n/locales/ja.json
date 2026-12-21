@@ -1949,6 +1949,7 @@
   "tools.database.personNotificationsUsersOnly": "ユーザーのみ",
   "tools.database.personNotificationsNone": "なし",
   "tools.database.filesAdd": "ファイルまたは画像を追加",
+  "tools.database.filesDownloadAll": "すべてダウンロード",
   "tools.database.filesUpload": "ファイルをアップロード",
   "tools.database.filesLinkLabel": "ファイルのリンク",
   "tools.database.filesLinkPlaceholder": "https://… を貼り付け",

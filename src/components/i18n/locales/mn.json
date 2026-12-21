@@ -1949,6 +1949,7 @@
   "tools.database.personNotificationsUsersOnly": "Зөвхөн хэрэглэгчид",
   "tools.database.personNotificationsNone": "Байхгүй",
   "tools.database.filesAdd": "Файл эсвэл зураг нэмэх",
+  "tools.database.filesDownloadAll": "Бүгдийг татах",
   "tools.database.filesUpload": "Файл байршуулах",
   "tools.database.filesLinkLabel": "Файлын холбоос",
   "tools.database.filesLinkPlaceholder": "https://… буулгах",

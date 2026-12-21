@@ -1949,6 +1949,7 @@
   "tools.database.personNotificationsUsersOnly": "အသုံးပြုသူများသာ",
   "tools.database.personNotificationsNone": "မရှိ",
   "tools.database.filesAdd": "ဖိုင် သို့မဟုတ် ပုံ ထည့်ရန်",
+  "tools.database.filesDownloadAll": "အားလုံး ဒေါင်းလုဒ်လုပ်ရန်",
   "tools.database.filesUpload": "ဖိုင် အပ်လုဒ်လုပ်ရန်",
   "tools.database.filesLinkLabel": "ဖိုင်လင့်ခ်",
   "tools.database.filesLinkPlaceholder": "https://… ကို ကူးထည့်ပါ",

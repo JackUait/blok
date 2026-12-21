@@ -1967,6 +1967,7 @@
   "tools.database.personNotificationsUsersOnly": "Doar utilizatori",
   "tools.database.personNotificationsNone": "Niciuna",
   "tools.database.filesAdd": "Adaugă un fișier sau o imagine",
+  "tools.database.filesDownloadAll": "Descarcă tot",
   "tools.database.filesUpload": "Încarcă fișierul",
   "tools.database.filesLinkLabel": "Linkul fișierului",
   "tools.database.filesLinkPlaceholder": "Lipiți https://…",

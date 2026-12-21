@@ -1949,6 +1949,7 @@
   "tools.database.personNotificationsUsersOnly": "Nur Nutzer",
   "tools.database.personNotificationsNone": "Keine",
   "tools.database.filesAdd": "Datei oder Bild hinzufügen",
+  "tools.database.filesDownloadAll": "Alle herunterladen",
   "tools.database.filesUpload": "Datei hochladen",
   "tools.database.filesLinkLabel": "Dateilink",
   "tools.database.filesLinkPlaceholder": "https://… einfügen",

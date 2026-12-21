@@ -1949,6 +1949,7 @@
   "tools.database.personNotificationsUsersOnly": "Ainult kasutajad",
   "tools.database.personNotificationsNone": "Puudub",
   "tools.database.filesAdd": "Lisa fail või pilt",
+  "tools.database.filesDownloadAll": "Laadi kõik alla",
   "tools.database.filesUpload": "Laadi fail üles",
   "tools.database.filesLinkLabel": "Faili link",
   "tools.database.filesLinkPlaceholder": "Kleebi https://…",

@@ -1967,6 +1967,7 @@
   "tools.database.personNotificationsUsersOnly": "Tikai lietotāji",
   "tools.database.personNotificationsNone": "Nav",
   "tools.database.filesAdd": "Pievienot failu vai attēlu",
+  "tools.database.filesDownloadAll": "Lejupielādēt visu",
   "tools.database.filesUpload": "Augšupielādēt failu",
   "tools.database.filesLinkLabel": "Faila saite",
   "tools.database.filesLinkPlaceholder": "Ielīmēt https://…",

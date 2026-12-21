@@ -1967,6 +1967,7 @@
   "tools.database.personNotificationsUsersOnly": "משתמשים בלבד",
   "tools.database.personNotificationsNone": "ללא",
   "tools.database.filesAdd": "הוסף קובץ או תמונה",
+  "tools.database.filesDownloadAll": "הורד הכול",
   "tools.database.filesUpload": "העלה קובץ",
   "tools.database.filesLinkLabel": "קישור לקובץ",
   "tools.database.filesLinkPlaceholder": "הדבק https://…",

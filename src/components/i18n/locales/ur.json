@@ -1949,6 +1949,7 @@
   "tools.database.personNotificationsUsersOnly": "صرف صارفین",
   "tools.database.personNotificationsNone": "کوئی نہیں",
   "tools.database.filesAdd": "فائل یا تصویر شامل کریں",
+  "tools.database.filesDownloadAll": "سب ڈاؤن لوڈ کریں",
   "tools.database.filesUpload": "فائل اپ لوڈ کریں",
   "tools.database.filesLinkLabel": "فائل کا لنک",
   "tools.database.filesLinkPlaceholder": "https://… پیسٹ کریں",

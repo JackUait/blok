@@ -1985,6 +1985,7 @@
   "tools.database.personNotificationsUsersOnly": "Tylko użytkownicy",
   "tools.database.personNotificationsNone": "Brak",
   "tools.database.filesAdd": "Dodaj plik lub obraz",
+  "tools.database.filesDownloadAll": "Pobierz wszystko",
   "tools.database.filesUpload": "Prześlij plik",
   "tools.database.filesLinkLabel": "Link do pliku",
   "tools.database.filesLinkPlaceholder": "Wklej https://…",

@@ -1949,6 +1949,7 @@
   "tools.database.personNotificationsUsersOnly": "Kun brugere",
   "tools.database.personNotificationsNone": "Ingen",
   "tools.database.filesAdd": "Tilføj en fil eller et billede",
+  "tools.database.filesDownloadAll": "Hent alle",
   "tools.database.filesUpload": "Upload fil",
   "tools.database.filesLinkLabel": "Fillink",
   "tools.database.filesLinkPlaceholder": "Indsæt https://…",

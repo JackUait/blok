@@ -1949,6 +1949,7 @@
   "tools.database.personNotificationsUsersOnly": "მხოლოდ მომხმარებლები",
   "tools.database.personNotificationsNone": "არცერთი",
   "tools.database.filesAdd": "ფაილის ან სურათის დამატება",
+  "tools.database.filesDownloadAll": "ყველას ჩამოტვირთვა",
   "tools.database.filesUpload": "ფაილის ატვირთვა",
   "tools.database.filesLinkLabel": "ფაილის ბმული",
   "tools.database.filesLinkPlaceholder": "ჩასვით https://…",

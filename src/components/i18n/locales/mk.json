@@ -1949,6 +1949,7 @@
   "tools.database.personNotificationsUsersOnly": "Само корисници",
   "tools.database.personNotificationsNone": "Ништо",
   "tools.database.filesAdd": "Додај датотека или слика",
+  "tools.database.filesDownloadAll": "Преземи сè",
   "tools.database.filesUpload": "Прикачи датотека",
   "tools.database.filesLinkLabel": "Врска до датотеката",
   "tools.database.filesLinkPlaceholder": "Залепете https://…",

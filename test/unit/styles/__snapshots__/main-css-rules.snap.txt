@@ -27904,7 +27904,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   height: 20px;
 }
 
-[data-blok-database-files-editor][data-layout="table"] [data-blok-database-file-row], [data-blok-database-files-editor][data-layout="table"] [data-blok-database-files-add] {
+[data-blok-database-files-editor][data-layout="table"] [data-blok-database-file-row], [data-blok-database-files-editor][data-layout="table"] [data-blok-database-files-download], [data-blok-database-files-editor][data-layout="table"] [data-blok-database-files-add] {
   gap: var(--blok-menu-icon-gap);
   min-height: var(--blok-menu-row);
   padding: 0 var(--blok-menu-plate-pad);
@@ -27922,26 +27922,49 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   color: var(--blok-icon);
 }
 
-[data-blok-database-files-add] {
+[data-blok-database-files-add], [data-blok-database-files-download] {
   display: flex;
   align-items: center;
   color: var(--blok-text-soft);
   cursor: pointer;
 }
 
-[data-blok-database-files-add] > span[aria-hidden] {
+[data-blok-database-files-download] + [data-blok-database-files-add] {
+  margin-top: var(--blok-menu-row-gap);
+}
+
+:is([data-blok-database-files-add], [data-blok-database-files-download]) > span[aria-hidden] {
   display: inline-flex;
   flex: none;
   color: var(--blok-icon-soft);
 }
 
-[data-blok-database-files-add] svg {
+:is([data-blok-database-files-add], [data-blok-database-files-download]) svg {
   width: 20px;
   height: 20px;
 }
 
-[@media (hover: hover)] [data-blok-database-files-editor][data-layout="table"] [data-blok-database-files-add]:hover {
+[@media (hover: hover)] [data-blok-database-files-editor][data-layout="table"] :is([data-blok-database-files-add], [data-blok-database-files-download]):hover {
   background-color: var(--blok-fill-row-hover-overlay);
+}
+
+[data-blok-database-files-editor][data-layout="table"] [data-blok-database-file-row][data-thumb] {
+  align-items: flex-start;
+  padding-block: var(--blok-space-2);
+}
+
+[data-blok-database-file-thumb] {
+  display: block;
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  max-height: 240px;
+  object-fit: contain;
+  object-position: left top;
+}
+
+[data-blok-database-table-cell][data-blok-database-table-cell-anchor][data-blok-database-cell-covered] {
+  box-shadow: none;
 }
 
 [data-blok-database-file-menu] {

@@ -1949,6 +1949,7 @@
   "tools.database.personNotificationsUsersOnly": "فقط کاربران",
   "tools.database.personNotificationsNone": "هیچ‌کدام",
   "tools.database.filesAdd": "افزودن فایل یا تصویر",
+  "tools.database.filesDownloadAll": "دانلود همه",
   "tools.database.filesUpload": "بارگذاری فایل",
   "tools.database.filesLinkLabel": "پیوند فایل",
   "tools.database.filesLinkPlaceholder": "https://… را جای‌گذاری کنید",

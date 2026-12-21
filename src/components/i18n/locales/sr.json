@@ -1967,6 +1967,7 @@
   "tools.database.personNotificationsUsersOnly": "Само корисници",
   "tools.database.personNotificationsNone": "Ништа",
   "tools.database.filesAdd": "Додај датотеку или слику",
+  "tools.database.filesDownloadAll": "Преузми све",
   "tools.database.filesUpload": "Отпреми датотеку",
   "tools.database.filesLinkLabel": "Веза до датотеке",
   "tools.database.filesLinkPlaceholder": "Налепите https://…",

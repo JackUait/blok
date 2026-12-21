@@ -1949,6 +1949,7 @@
   "tools.database.personNotificationsUsersOnly": "பயனர்கள் மட்டும்",
   "tools.database.personNotificationsNone": "எதுவுமில்லை",
   "tools.database.filesAdd": "கோப்பு அல்லது படத்தைச் சேர்",
+  "tools.database.filesDownloadAll": "அனைத்தையும் பதிவிறக்கு",
   "tools.database.filesUpload": "கோப்பைப் பதிவேற்று",
   "tools.database.filesLinkLabel": "கோப்பு இணைப்பு",
   "tools.database.filesLinkPlaceholder": "https://… ஐ ஒட்டவும்",

@@ -453,7 +453,7 @@ export const DATABASE_EDITORS: MenuSurface[] = [
     },
     // A file row leads with its grip, then the file's glyph, so only the add row's label sits on 40.
     parts: {
-      rows: '[data-blok-database-file-row], [data-blok-database-files-add]',
+      rows: '[data-blok-database-file-row], [data-blok-database-files-download], [data-blok-database-files-add]',
       icon: ':scope > :is([data-blok-database-file-grip], span[aria-hidden])',
       trailing: ':scope > [data-blok-database-file-menu]',
     },

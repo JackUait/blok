@@ -1949,6 +1949,7 @@
   "tools.database.personNotificationsUsersOnly": "Chỉ người dùng",
   "tools.database.personNotificationsNone": "Không có",
   "tools.database.filesAdd": "Thêm tệp hoặc hình ảnh",
+  "tools.database.filesDownloadAll": "Tải xuống tất cả",
   "tools.database.filesUpload": "Tải lên tệp",
   "tools.database.filesLinkLabel": "Liên kết tệp",
   "tools.database.filesLinkPlaceholder": "Dán https://…",

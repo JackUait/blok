@@ -1949,6 +1949,7 @@
   "tools.database.personNotificationsUsersOnly": "प्रयोगकर्ता मात्र",
   "tools.database.personNotificationsNone": "केही पनि होइन",
   "tools.database.filesAdd": "फाइल वा तस्बिर थप्नुहोस्",
+  "tools.database.filesDownloadAll": "सबै डाउनलोड गर्नुहोस्",
   "tools.database.filesUpload": "फाइल अपलोड गर्नुहोस्",
   "tools.database.filesLinkLabel": "फाइल लिङ्क",
   "tools.database.filesLinkPlaceholder": "https://… टाँस्नुहोस्",

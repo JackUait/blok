@@ -1949,6 +1949,7 @@
   "tools.database.personNotificationsUsersOnly": "Csak felhasználók",
   "tools.database.personNotificationsNone": "Nincs",
   "tools.database.filesAdd": "Fájl vagy kép hozzáadása",
+  "tools.database.filesDownloadAll": "Összes letöltése",
   "tools.database.filesUpload": "Fájl feltöltése",
   "tools.database.filesLinkLabel": "Fájlhivatkozás",
   "tools.database.filesLinkPlaceholder": "https://… beillesztése",

@@ -1949,6 +1949,7 @@
   "tools.database.personNotificationsUsersOnly": "تەنها بەکارهێنەران",
   "tools.database.personNotificationsNone": "هیچ",
   "tools.database.filesAdd": "زیادکردنی فایل یان وێنە",
+  "tools.database.filesDownloadAll": "داگرتنی هەموو",
   "tools.database.filesUpload": "بارکردنی فایل",
   "tools.database.filesLinkLabel": "بەستەری فایل",
   "tools.database.filesLinkPlaceholder": "https://… بلکێنە",

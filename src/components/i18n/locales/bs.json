@@ -1967,6 +1967,7 @@
   "tools.database.personNotificationsUsersOnly": "Samo korisnici",
   "tools.database.personNotificationsNone": "Ništa",
   "tools.database.filesAdd": "Dodaj datoteku ili sliku",
+  "tools.database.filesDownloadAll": "Preuzmi sve",
   "tools.database.filesUpload": "Učitaj datoteku",
   "tools.database.filesLinkLabel": "Veza do datoteke",
   "tools.database.filesLinkPlaceholder": "Zalijepite https://…",

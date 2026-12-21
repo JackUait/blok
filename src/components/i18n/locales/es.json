@@ -1967,6 +1967,7 @@
   "tools.database.personNotificationsUsersOnly": "Solo usuarios",
   "tools.database.personNotificationsNone": "Ninguno",
   "tools.database.filesAdd": "Añadir un archivo o una imagen",
+  "tools.database.filesDownloadAll": "Descargar todo",
   "tools.database.filesUpload": "Subir archivo",
   "tools.database.filesLinkLabel": "Enlace del archivo",
   "tools.database.filesLinkPlaceholder": "Pega https://…",

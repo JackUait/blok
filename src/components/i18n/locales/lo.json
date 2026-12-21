@@ -1949,6 +1949,7 @@
   "tools.database.personNotificationsUsersOnly": "ສະເພາະຜູ້ໃຊ້",
   "tools.database.personNotificationsNone": "ບໍ່ມີ",
   "tools.database.filesAdd": "ເພີ່ມໄຟລ໌ ຫຼື ຮູບພາບ",
+  "tools.database.filesDownloadAll": "ດາວໂຫຼດທັງໝົດ",
   "tools.database.filesUpload": "ອັບໂຫຼດໄຟລ໌",
   "tools.database.filesLinkLabel": "ລິ້ງໄຟລ໌",
   "tools.database.filesLinkPlaceholder": "ວາງ https://…",

@@ -1949,6 +1949,7 @@
   "tools.database.personNotificationsUsersOnly": "Hanya pengguna",
   "tools.database.personNotificationsNone": "Tidak ada",
   "tools.database.filesAdd": "Tambah file atau gambar",
+  "tools.database.filesDownloadAll": "Unduh semua",
   "tools.database.filesUpload": "Unggah file",
   "tools.database.filesLinkLabel": "Tautan file",
   "tools.database.filesLinkPlaceholder": "Tempel https://…",

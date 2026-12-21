@@ -1949,6 +1949,7 @@
   "tools.database.personNotificationsUsersOnly": "ಬಳಕೆದಾರರು ಮಾತ್ರ",
   "tools.database.personNotificationsNone": "ಯಾವುದೂ ಇಲ್ಲ",
   "tools.database.filesAdd": "ಫೈಲ್ ಅಥವಾ ಚಿತ್ರ ಸೇರಿಸಿ",
+  "tools.database.filesDownloadAll": "ಎಲ್ಲವನ್ನೂ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
   "tools.database.filesUpload": "ಫೈಲ್ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ",
   "tools.database.filesLinkLabel": "ಫೈಲ್ ಲಿಂಕ್",
   "tools.database.filesLinkPlaceholder": "https://… ಅಂಟಿಸಿ",

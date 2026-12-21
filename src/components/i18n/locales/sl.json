@@ -1985,6 +1985,7 @@
   "tools.database.personNotificationsUsersOnly": "Samo uporabniki",
   "tools.database.personNotificationsNone": "Brez",
   "tools.database.filesAdd": "Dodaj datoteko ali sliko",
+  "tools.database.filesDownloadAll": "Prenesi vse",
   "tools.database.filesUpload": "Naloži datoteko",
   "tools.database.filesLinkLabel": "Povezava do datoteke",
   "tools.database.filesLinkPlaceholder": "Prilepite https://…",

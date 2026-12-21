@@ -1985,6 +1985,7 @@
   "tools.database.personNotificationsUsersOnly": "Tik naudotojai",
   "tools.database.personNotificationsNone": "Nėra",
   "tools.database.filesAdd": "Pridėti failą arba vaizdą",
+  "tools.database.filesDownloadAll": "Atsisiųsti viską",
   "tools.database.filesUpload": "Įkelti failą",
   "tools.database.filesLinkLabel": "Failo nuoroda",
   "tools.database.filesLinkPlaceholder": "Įklijuoti https://…",

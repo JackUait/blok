@@ -1949,6 +1949,7 @@
   "tools.database.personNotificationsUsersOnly": "ተጠቃሚዎች ብቻ",
   "tools.database.personNotificationsNone": "ምንም",
   "tools.database.filesAdd": "ፋይል ወይም ምስል ጨምር",
+  "tools.database.filesDownloadAll": "ሁሉንም አውርድ",
   "tools.database.filesUpload": "ፋይል ስቀል",
   "tools.database.filesLinkLabel": "የፋይል አገናኝ",
   "tools.database.filesLinkPlaceholder": "https://… ለጥፍ",

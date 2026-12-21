@@ -1949,6 +1949,7 @@
   "tools.database.personNotificationsUsersOnly": "តែអ្នកប្រើប៉ុណ្ណោះ",
   "tools.database.personNotificationsNone": "គ្មាន",
   "tools.database.filesAdd": "បន្ថែមឯកសារ ឬរូបភាព",
+  "tools.database.filesDownloadAll": "ទាញយកទាំងអស់",
   "tools.database.filesUpload": "បង្ហោះឯកសារ",
   "tools.database.filesLinkLabel": "តំណឯកសារ",
   "tools.database.filesLinkPlaceholder": "បិទភ្ជាប់ https://…",

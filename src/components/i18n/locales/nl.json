@@ -1949,6 +1949,7 @@
   "tools.database.personNotificationsUsersOnly": "Alleen gebruikers",
   "tools.database.personNotificationsNone": "Geen",
   "tools.database.filesAdd": "Bestand of afbeelding toevoegen",
+  "tools.database.filesDownloadAll": "Alles downloaden",
   "tools.database.filesUpload": "Bestand uploaden",
   "tools.database.filesLinkLabel": "Bestandslink",
   "tools.database.filesLinkPlaceholder": "Plak https://…",

@@ -1949,6 +1949,7 @@
   "tools.database.personNotificationsUsersOnly": "පරිශීලකයින් පමණි",
   "tools.database.personNotificationsNone": "කිසිවක් නැත",
   "tools.database.filesAdd": "ගොනුවක් හෝ රූපයක් එක් කරන්න",
+  "tools.database.filesDownloadAll": "සියල්ල බාගන්න",
   "tools.database.filesUpload": "ගොනුව උඩුගත කරන්න",
   "tools.database.filesLinkLabel": "ගොනු සබැඳිය",
   "tools.database.filesLinkPlaceholder": "https://… අලවන්න",

@@ -230,3 +230,36 @@ test('a checked box is a 16px blue square with no border (§18.1)', async ({ pag
 
   expect(inset).toBe(0);
 });
+
+// r6-notion-b item 21 (file-drop-files-property.retry-drop-after.png): an image file shows as its picture,
+// on the label column, 8px under the row's top; then "Download all" and the add row.
+test('the files box shows an image file as its picture, with "Download all" before the add row', async ({ page }) => {
+  const picture = 'http://localhost:4444/test/playwright/fixtures/image/shot.png';
+
+  await mount(page, [{ id: 'r1', properties: { 'p-title': 'A', 'p-file': [{ id: 'f1', name: 'shot.png', url: picture }] } }]);
+  await cell(page, 'r1', 'p-file').click();
+
+  const box = page.locator('[data-blok-database-files-editor]');
+  const thumb = box.locator('img[data-blok-database-file-thumb]');
+
+  await expect(thumb).toBeVisible();
+  await expect.poll(() => thumb.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(800);
+
+  const card = await box.boundingBox();
+  const row = await box.locator('[data-blok-database-file-row]').boundingBox();
+  const pic = await thumb.boundingBox();
+
+  if (card === null || row === null || pic === null) throw new Error('no box');
+  expect(Math.abs(pic.x - (card.x + 40))).toBeLessThan(0.5);
+  expect(Math.abs(pic.y - (row.y + 8))).toBeLessThan(0.5);
+  expect(Math.abs(row.y + row.height - (pic.y + pic.height + 8))).toBeLessThan(0.5);
+  expect(Math.abs(pic.height - pic.width * 600 / 800)).toBeLessThan(1);
+  // The picture never widens the box past Notion's 240.
+  expect(card.width).toBeLessThan(260);
+
+  const order = await box.evaluate((el) => [...el.querySelectorAll('[data-blok-database-file-row], [data-blok-database-files-download], [data-blok-database-files-add]')].map((r) => r.getAttribute('data-blok-database-files-download') !== null ? 'download' : r.hasAttribute('data-blok-database-files-add') ? 'add' : 'file'));
+
+  expect(order).toEqual(['file', 'download', 'add']);
+  // The box's rounded corner would leave the cell's ring showing at its corner.
+  expect((await style(cell(page, 'r1', 'p-file'), ['box-shadow']))['box-shadow']).toBe('none');
+});

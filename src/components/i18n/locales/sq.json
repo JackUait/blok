@@ -1949,6 +1949,7 @@
   "tools.database.personNotificationsUsersOnly": "Vetëm përdoruesit",
   "tools.database.personNotificationsNone": "Asnjë",
   "tools.database.filesAdd": "Shto një skedar ose imazh",
+  "tools.database.filesDownloadAll": "Shkarko të gjitha",
   "tools.database.filesUpload": "Ngarko skedarin",
   "tools.database.filesLinkLabel": "Lidhja e skedarit",
   "tools.database.filesLinkPlaceholder": "Ngjit https://…",

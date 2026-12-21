@@ -1949,6 +1949,7 @@
   "tools.database.personNotificationsUsersOnly": "Mga user lang",
   "tools.database.personNotificationsNone": "Wala",
   "tools.database.filesAdd": "Magdagdag ng file o larawan",
+  "tools.database.filesDownloadAll": "I-download lahat",
   "tools.database.filesUpload": "Mag-upload ng file",
   "tools.database.filesLinkLabel": "Link ng file",
   "tools.database.filesLinkPlaceholder": "I-paste ang https://…",

@@ -1949,6 +1949,7 @@
   "tools.database.personNotificationsUsersOnly": "Yalnızca kullanıcılar",
   "tools.database.personNotificationsNone": "Yok",
   "tools.database.filesAdd": "Dosya veya görsel ekle",
+  "tools.database.filesDownloadAll": "Tümünü indir",
   "tools.database.filesUpload": "Dosya yükle",
   "tools.database.filesLinkLabel": "Dosya bağlantısı",
   "tools.database.filesLinkPlaceholder": "https://… yapıştırın",

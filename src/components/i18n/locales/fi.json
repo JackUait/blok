@@ -1949,6 +1949,7 @@
   "tools.database.personNotificationsUsersOnly": "Vain käyttäjät",
   "tools.database.personNotificationsNone": "Ei mitään",
   "tools.database.filesAdd": "Lisää tiedosto tai kuva",
+  "tools.database.filesDownloadAll": "Lataa kaikki",
   "tools.database.filesUpload": "Lataa tiedosto",
   "tools.database.filesLinkLabel": "Tiedoston linkki",
   "tools.database.filesLinkPlaceholder": "Liitä https://…",

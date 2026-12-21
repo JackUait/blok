@@ -3,8 +3,7 @@ import { showAvatarsOnly } from './avatar-only';
 import type { I18n } from '../../../types';
 import type { DatabaseRow, OpenPagesIn, PropertyDefinition, PropertyValue, SelectOption } from './types';
 import type { DatabaseViewRenderer } from './database-view-renderer';
-import { filesOf, readPropertyValue } from './property-values';
-import { safeImageSrc } from '../../components/utils/sanitize-url';
+import { filesOf, fileThumbSrc, readPropertyValue } from './property-values';
 import { createGroupPill, renderCellValue } from './cells';
 import { checkboxGroupName } from './database-group-checkbox';
 import { NO_VALUE_GROUP_KEY } from './database-model';
@@ -950,14 +949,11 @@ export const pointerMenuPlacement = (rowEl: HTMLElement, event: Pick<MouseEvent,
   return { anchor: pointerAnchor(rowEl, { clientX: event.clientX, clientY: event.clientY + 1 }), coverFlipOffset: 1 };
 };
 
-/** Image file names and data URLs; any other file keeps its chip. */
-const IMAGE_FILE = /(\.(png|jpe?g|gif|webp|avif|svg|bmp)([?#].*)?$)|^data:image\//i;
-
 /** findings-listgallery L02: Notion's list shows an image file as a 30x20 thumbnail. */
 const showImageThumbnails = (cell: HTMLElement, value: PropertyValue | undefined): void => {
   for (const file of filesOf(value)) {
     const chip = cell.querySelector(`[data-blok-database-file-chip][data-file-id="${CSS.escape(file.id)}"]`);
-    const src = IMAGE_FILE.test(file.name) || IMAGE_FILE.test(file.url) ? safeImageSrc(file.url) : null;
+    const src = fileThumbSrc(file);
 
     if (chip !== null && src !== null) {
       const img = document.createElement('img');

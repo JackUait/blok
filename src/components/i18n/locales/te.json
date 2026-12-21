@@ -1949,6 +1949,7 @@
   "tools.database.personNotificationsUsersOnly": "వినియోగదారులు మాత్రమే",
   "tools.database.personNotificationsNone": "ఏదీ లేదు",
   "tools.database.filesAdd": "ఫైల్ లేదా చిత్రాన్ని జోడించండి",
+  "tools.database.filesDownloadAll": "అన్నీ డౌన్‌లోడ్ చేయండి",
   "tools.database.filesUpload": "ఫైల్‌ను అప్‌లోడ్ చేయండి",
   "tools.database.filesLinkLabel": "ఫైల్ లింక్",
   "tools.database.filesLinkPlaceholder": "https://… ను అతికించండి",

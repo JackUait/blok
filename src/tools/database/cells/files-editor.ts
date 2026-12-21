@@ -1,12 +1,13 @@
 import { menuWidthPx } from '../../../components/utils/popover/menu-width';
 import { nanoid } from 'nanoid';
-import { IconMenu20, IconPlus20, IconCross16, IconDotsHorizontal16 } from '../../../components/icons';
+import { IconMenu20, IconPlus20, IconCross16, IconDotsHorizontal16, IconDownload20 } from '../../../components/icons';
 import { safeHref } from '../../../components/utils/sanitize-url';
 import { promoteToTopLayer, removeFromTopLayer } from '../../../components/utils/top-layer';
 import { startReorderDrag } from '../database-panel';
 import { fileChipIcon } from '../page-icon';
 import type { FileValue, PropertyDefinition, PropertyValue } from '../types';
-import { filesOf } from '../property-values';
+import { filesOf, fileThumbSrc } from '../property-values';
+import { downloadImage } from '../../image/download';
 import { CellPopover, coverMinWidth } from './cell-popover';
 import type { CellEditorContext, CellEditorHandle } from './types';
 
@@ -33,6 +34,9 @@ type PanelTab = 'upload' | 'link';
 
 const tabIds = { next: 0 };
 
+/** On the table cell while the files box covers it; its ring hides (database.css). */
+const COVERED_ATTR = 'data-blok-database-cell-covered';
+
 /**
  * The files panel: the current files with a remove button each, then
  * Notion's "Add a file or image" tabs, Upload (only with a host uploader)
@@ -43,6 +47,8 @@ class FilesEditor implements CellEditorHandle {
   private readonly list = document.createElement('div');
   /** "Add a file or image", or "Replace a file or image" under Limit 1 file with a file present. */
   private readonly addLabel = document.createElement('div');
+  /** The table box's "Download all" row, there while the cell has files. */
+  private readonly downloadRow = document.createElement('div');
   private readonly popover: CellPopover;
   private files: FileValue[];
   private open = true;
@@ -56,7 +62,7 @@ class FilesEditor implements CellEditorHandle {
   constructor(
     private readonly property: PropertyDefinition,
     value: PropertyValue | undefined,
-    anchor: HTMLElement,
+    private readonly anchor: HTMLElement,
     private readonly ctx: CellEditorContext
   ) {
     this.files = filesOf(value);
@@ -64,6 +70,8 @@ class FilesEditor implements CellEditorHandle {
     this.root.setAttribute('data-blok-database-files-editor', '');
     this.list.setAttribute('data-blok-database-files-list', '');
     if (this.boxed) {
+      // The box's rounded corner would leave the cell's ring showing at its corner.
+      anchor.setAttribute(COVERED_ATTR, '');
       this.popover = this.buildTable(anchor);
       this.renderList();
       this.popover.show();
@@ -110,6 +118,7 @@ class FilesEditor implements CellEditorHandle {
   private finish(closePopover: boolean): void {
     if (!this.open) return;
     this.open = false;
+    this.anchor.removeAttribute(COVERED_ATTR);
     this.dropPanel();
     this.closeFileMenu();
     if (closePopover) this.popover.close();
@@ -224,6 +233,7 @@ class FilesEditor implements CellEditorHandle {
     add.addEventListener('click', () => {
       if (this.panel === null) this.openPanel();
     });
+    this.buildDownloadRow();
     this.root.append(this.list, add);
 
     return new CellPopover({
@@ -238,6 +248,23 @@ class FilesEditor implements CellEditorHandle {
         else this.finish(true);
       },
       onDismiss: () => this.finish(false),
+    });
+  }
+
+  /** Notion's "Download all", between the files and the add row. */
+  private buildDownloadRow(): void {
+    const icon = document.createElement('span');
+    const label = document.createElement('span');
+
+    this.downloadRow.setAttribute('data-blok-database-files-download', '');
+    this.downloadRow.setAttribute('role', 'button');
+    this.downloadRow.tabIndex = -1;
+    icon.setAttribute('aria-hidden', 'true');
+    icon.innerHTML = IconDownload20;
+    label.textContent = this.t('tools.database.filesDownloadAll');
+    this.downloadRow.append(icon, label);
+    this.downloadRow.addEventListener('click', () => {
+      for (const file of this.files) void downloadImage(file.url, file.name);
     });
   }
 
@@ -492,7 +519,9 @@ class FilesEditor implements CellEditorHandle {
         remove.addEventListener('click', () => this.openFileMenu(file, remove));
         row.setAttribute('data-item-id', file.id);
         // notion-spec-2 §19.17: the ⋮⋮ grip and the page glyph lead each file row in the table box.
-        row.append(this.buildGrip(file.id), fileChipIcon(), name, remove);
+        const thumb = this.buildThumb(file, row, name);
+
+        row.append(this.buildGrip(file.id), ...(thumb === null ? [fileChipIcon(), name] : [thumb]), remove);
 
         return row;
       }
@@ -504,6 +533,29 @@ class FilesEditor implements CellEditorHandle {
 
       return row;
     }));
+    if (!this.boxed) return;
+    if (this.files.length > 0) this.list.after(this.downloadRow);
+    else this.downloadRow.remove();
+  }
+
+  /** Notion shows an image file as its picture alone; one that will not load falls back to the named row. */
+  private buildThumb(file: FileValue, row: HTMLElement, name: HTMLElement): HTMLImageElement | null {
+    const src = fileThumbSrc(file);
+
+    if (src === null) return null;
+    const img = document.createElement('img');
+
+    img.setAttribute('data-blok-database-file-thumb', '');
+    img.alt = file.name;
+    img.draggable = false;
+    img.addEventListener('error', () => {
+      row.removeAttribute('data-thumb');
+      img.replaceWith(fileChipIcon(), name);
+    }, { once: true });
+    img.src = src;
+    row.setAttribute('data-thumb', '');
+
+    return img;
   }
 }
 

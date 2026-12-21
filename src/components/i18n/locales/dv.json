@@ -1949,6 +1949,7 @@
   "tools.database.personNotificationsUsersOnly": "ހަމައެކަނި ޔޫޒަރުން",
   "tools.database.personNotificationsNone": "އެއްވެސް ނޫން",
   "tools.database.filesAdd": "ފައިލެއް ނުވަތަ ފޮޓޯއެއް އިތުރުކުރޭ",
+  "tools.database.filesDownloadAll": "ހުރިހާ އެއްޗެއް ޑައުންލޯޑްކުރޭ",
   "tools.database.filesUpload": "ފައިލް އަޕްލޯޑްކުރޭ",
   "tools.database.filesLinkLabel": "ފައިލުގެ ލިންކް",
   "tools.database.filesLinkPlaceholder": "https://… ޕޭސްޓްކުރޭ",

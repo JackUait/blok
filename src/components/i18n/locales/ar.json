@@ -2021,6 +2021,7 @@
   "tools.database.personNotificationsUsersOnly": "المستخدمون فقط",
   "tools.database.personNotificationsNone": "بلا",
   "tools.database.filesAdd": "إضافة ملف أو صورة",
+  "tools.database.filesDownloadAll": "تنزيل الكل",
   "tools.database.filesUpload": "رفع ملف",
   "tools.database.filesLinkLabel": "رابط الملف",
   "tools.database.filesLinkPlaceholder": "الصق https://…",

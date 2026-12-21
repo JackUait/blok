@@ -1949,6 +1949,7 @@
   "tools.database.personNotificationsUsersOnly": "پەقەت ئىشلەتكۈچىلەر",
   "tools.database.personNotificationsNone": "يوق",
   "tools.database.filesAdd": "ھۆججەت ياكى رەسىم قوشۇش",
+  "tools.database.filesDownloadAll": "ھەممىنى چۈشۈرۈش",
   "tools.database.filesUpload": "ھۆججەت يۈكلەش",
   "tools.database.filesLinkLabel": "ھۆججەت ئۇلانمىسى",
   "tools.database.filesLinkPlaceholder": "https://… نى چاپلاڭ",

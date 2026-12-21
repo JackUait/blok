@@ -1949,6 +1949,7 @@
   "tools.database.personNotificationsUsersOnly": "仅用户",
   "tools.database.personNotificationsNone": "无",
   "tools.database.filesAdd": "添加文件或图片",
+  "tools.database.filesDownloadAll": "全部下载",
   "tools.database.filesUpload": "上传文件",
   "tools.database.filesLinkLabel": "文件链接",
   "tools.database.filesLinkPlaceholder": "粘贴 https://…",

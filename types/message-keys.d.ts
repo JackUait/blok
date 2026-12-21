@@ -963,6 +963,7 @@ export type BlokMessageKey =
   | 'tools.database.fileMoreActions'
   | 'tools.database.filesAdd'
   | 'tools.database.filesDelete'
+  | 'tools.database.filesDownloadAll'
   | 'tools.database.filesEmbed'
   | 'tools.database.filesLimitOne'
   | 'tools.database.filesLinkLabel'

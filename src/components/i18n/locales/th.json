@@ -1949,6 +1949,7 @@
   "tools.database.personNotificationsUsersOnly": "ผู้ใช้เท่านั้น",
   "tools.database.personNotificationsNone": "ไม่มี",
   "tools.database.filesAdd": "เพิ่มไฟล์หรือรูปภาพ",
+  "tools.database.filesDownloadAll": "ดาวน์โหลดทั้งหมด",
   "tools.database.filesUpload": "อัปโหลดไฟล์",
   "tools.database.filesLinkLabel": "ลิงก์ไฟล์",
   "tools.database.filesLinkPlaceholder": "วาง https://…",

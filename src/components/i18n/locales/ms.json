@@ -1949,6 +1949,7 @@
   "tools.database.personNotificationsUsersOnly": "Pengguna sahaja",
   "tools.database.personNotificationsNone": "Tiada",
   "tools.database.filesAdd": "Tambah fail atau imej",
+  "tools.database.filesDownloadAll": "Muat turun semua",
   "tools.database.filesUpload": "Muat naik fail",
   "tools.database.filesLinkLabel": "Pautan fail",
   "tools.database.filesLinkPlaceholder": "Tampal https://…",

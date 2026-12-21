@@ -141,7 +141,7 @@ describe('a file dropped on a database view', () => {
     await vi.waitFor(() => expect(doc.row('r1').properties.files).toEqual([{ id: expect.any(String), name: 'landscape.jpg', url: 'https://cdn.test/landscape.jpg' }]));
 
     expect(doc.childrenOf('db')).toEqual(['r1', 'r2']);
-    // Its file popover opens on the cell, listing the new file.
-    await vi.waitFor(() => expect(document.querySelector('[data-blok-database-files-editor], [data-blok-database-files-list]')?.textContent).toContain('landscape.jpg'));
+    // Its file popover opens on the cell, listing the new file: a picture shows as its thumbnail, as Notion's.
+    await vi.waitFor(() => expect(document.querySelector('[data-blok-database-files-editor] img[data-blok-database-file-thumb]')?.getAttribute('alt')).toBe('landscape.jpg'));
   });
 });

@@ -1,6 +1,7 @@
 import type { PasteEvent } from '../../../../types';
 import type { SanitizerRule } from '../../../../types/configs/sanitizer-config';
 import type { Block } from '../../block';
+import type { TreePlacement } from '../../utils/tree-order';
 import type { BlockToolAdapter } from '../../tools/block';
 
 /**
@@ -64,6 +65,8 @@ export interface HandlerContext {
   fromBlokClipboard?: boolean;
   /** Set only by the editor's own html import, never by a clipboard: page ids are not checked. */
   trustPageIds?: boolean;
+  /** A file drop at the line drawn above a block: where the files go. */
+  dropPlacement?: TreePlacement;
 }
 
 /**

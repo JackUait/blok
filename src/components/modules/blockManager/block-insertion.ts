@@ -59,6 +59,8 @@ export interface PasteOptions {
    * replaced block (a paste-menu pick swapping the pasted link).
    */
   ownStep?: boolean;
+  /** Where the block goes: a drop at the line drawn above a block. Never replaces. */
+  placement?: TreePlacement;
 }
 
 /**
@@ -1410,11 +1412,12 @@ export class BlockInsertion {
   private async pasteAndSync(
     toolName: string,
     pasteEvent: PasteEvent,
-    replace: boolean,
+    replaceAsked: boolean,
     blocksStore: BlocksStore,
     data: BlockToolData | undefined,
     options: PasteOptions
   ): Promise<Block> {
+    const replace = replaceAsked && options.placement === undefined;
     // Capture predecessor's parentId and id BEFORE insert. The predecessor is
     // the current block — whether we're replacing it in place or inserting
     // after it, the new block belongs to the same parent. Without this, pasting
@@ -1450,7 +1453,7 @@ export class BlockInsertion {
       : undefined;
     // Placed under the parent at once, so the tree is valid when the insert
     // returns. Tables and databases place their children themselves.
-    const placement = afterOwnSubtree ?? (!replace && currentBlock !== undefined && predecessorParent !== undefined
+    const placement = options.placement ?? afterOwnSubtree ?? (!replace && currentBlock !== undefined && predecessorParent !== undefined
       && !isSelfPlacedParent(predecessorParent, this.getBlock)
       ? {
         parentId: predecessorParent.id,

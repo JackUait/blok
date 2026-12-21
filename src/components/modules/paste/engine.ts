@@ -25,6 +25,7 @@ import { TextHandler } from './handlers/text-handler';
 import { SanitizerConfigBuilder } from './sanitizer-config';
 import type { ToolRegistry } from './tool-registry';
 import type { HandlerContext } from './types';
+import type { TreePlacement } from '../../utils/tree-order';
 import { pasteHtmlAsBlocks } from './html-import';
 import { htmlWithConfirmedPageReferences } from './pasted-page-gate';
 import { parseUntrustedHtml } from '../../utils/inert-html';
@@ -118,7 +119,7 @@ export class PasteEngine {
    * @param trustPageIds - skip the page id check: the agent's import runs its own
    *   checks on the result, and in its hidden editor every live page looks unknown
    */
-  public async processDataTransfer(dataTransfer: DataTransfer, pasteTarget?: Element, trustPageIds = false): Promise<void> {
+  public async processDataTransfer(dataTransfer: DataTransfer, pasteTarget?: Element, trustPageIds = false, dropPlacement?: TreePlacement): Promise<void> {
     const plainData = dataTransfer.getData('text/plain');
 
     // Give consumers a chance to transform or drop the raw clipboard HTML
@@ -153,7 +154,7 @@ export class PasteEngine {
     }
 
     // Route to handlers based on data type
-    const handled = await this.routeToHandlers(dataTransfer, plainData, rawHtmlData, blokData, pasteTarget, nativeBlokData !== '', trustPageIds);
+    const handled = await this.routeToHandlers(dataTransfer, plainData, rawHtmlData, blokData, pasteTarget, nativeBlokData !== '', trustPageIds, dropPlacement);
 
     if (handled) {
       return;
@@ -244,7 +245,8 @@ export class PasteEngine {
     blokData: string,
     pasteTarget?: Element,
     fromBlokClipboard = false,
-    trustPageIds = false
+    trustPageIds = false,
+    dropPlacement?: TreePlacement
   ): Promise<boolean> {
     const { BlockManager } = this.Blok;
     const currentBlock = BlockManager.currentBlock;
@@ -263,6 +265,7 @@ export class PasteEngine {
       pasteTarget,
       fromBlokClipboard,
       trustPageIds,
+      dropPlacement,
     };
 
     const memo: { cleaned?: string } = {};

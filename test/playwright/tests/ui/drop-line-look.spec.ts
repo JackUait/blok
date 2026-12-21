@@ -295,6 +295,31 @@ test.describe('drop line look', () => {
     expect(first.bottom).toBeCloseTo(await holderTop('src'), 1);
   });
 
+  test('a file dropped where the line shows above a block lands there, as Notion', async ({ page }) => {
+    const drop = async (id: string, fraction: number): Promise<void> => {
+      await page.locator(`[data-blok-id="${id}"] [data-blok-element-content]`).first().evaluate(async (element, f) => {
+        const blob = await (await fetch('/test/playwright/fixtures/image/photo.jpg')).blob();
+        const dataTransfer = new DataTransfer();
+        const holder = element.closest('[data-blok-element]') ?? element;
+        const box = holder.getBoundingClientRect();
+        const at = { bubbles: true, cancelable: true, clientX: element.getBoundingClientRect().left + 40, clientY: box.top + box.height * f };
+
+        dataTransfer.items.add(new File([blob], 'photo.jpg', { type: 'image/jpeg' }));
+        for (const type of ['dragenter', 'dragover', 'drop']) {
+          const event = new DragEvent(type, at);
+
+          Object.defineProperty(event, 'dataTransfer', { value: dataTransfer });
+          element.dispatchEvent(event);
+        }
+      }, fraction);
+    };
+    const order = async (): Promise<string[]> => page.evaluate(async () => (await window.blokInstance?.save())?.blocks.filter(block => block.parent === undefined || block.parent === null).map(block => block.type === 'image' ? 'IMG' : block.id ?? '') ?? []);
+
+    // p3's upper part: the line is p2's bottom line, so the picture lands between p2 and p3.
+    await drop('p3', 0.3);
+    await expect.poll(order).toEqual(['src', 'p2', 'IMG', 'p3', 'c', 'tail', 'empty', 'ec', 'end']);
+  });
+
   test('a root drop line is a 4px square rule as wide as the block box, 6px past the content box', async ({ page }) => {
     const target = await contentBox(page, 'p3');
 

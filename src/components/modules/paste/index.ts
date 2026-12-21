@@ -16,6 +16,7 @@ import { blokClipboardText } from './blok-clipboard-text';
 // Type only: the pipeline loads on the first paste.
 import type { PasteEngine } from './engine';
 import type { Block } from '../../block';
+import type { TreePlacement } from '../../utils/tree-order';
 import type { OutputBlockData } from '../../../../types/data-formats/output-data';
 
 /** How far down a block a dragged file flips from above it to below it. */
@@ -565,6 +566,30 @@ export class Paste extends Module {
     blockHolder.style.setProperty('--drop-line-shift', `${thickness}px`);
   }
 
+  /**
+   * Where a drop at the line drawn above a block goes: before that block, in
+   * its parent. Undefined for any other line (it goes after the block).
+   */
+  private linePlacement(): TreePlacement | undefined {
+    const holder = this.dropIndicatorHolder;
+
+    if (holder === null || holder.getAttribute('data-drop-indicator') !== 'top') {
+      return undefined;
+    }
+
+    const { BlockManager } = this.Blok;
+    const blocks = BlockManager.blocks;
+    const block = blocks.find(candidate => candidate.holder === holder);
+
+    if (block === undefined) {
+      return undefined;
+    }
+
+    const sibling = blocks.slice(0, blocks.indexOf(block)).reverse().find(previous => previous.parentId === block.parentId);
+
+    return { parentId: block.parentId, afterId: followsSibling(blocks, block) && sibling !== undefined ? sibling.id : null };
+  }
+
   private computeDropDepth(blockHolder: HTMLElement): number {
     const ancestorBlocks = blockHolder.parentElement?.closest('[data-blok-element]')
       ? this.countAncestorBlocks(blockHolder)
@@ -611,6 +636,8 @@ export class Paste extends Module {
   };
 
   private handleDropEvent = async (event: DragEvent): Promise<void> => {
+    const placement = this.linePlacement();
+
     this.clearDropIndicator();
 
     if (this.Blok.DragManager?.isDragging) {
@@ -644,7 +671,13 @@ export class Paste extends Module {
       const dropTarget = event.target instanceof Element ? event.target : undefined;
       const before = new Set(BlockManager.blocks.map(block => block.id));
 
-      await this.processDataTransfer(event.dataTransfer, dropTarget);
+      if (placement === undefined) {
+        await this.processDataTransfer(event.dataTransfer, dropTarget);
+      } else {
+        const snapshot = snapshotOf(event.dataTransfer);
+
+        await this.withEngine(snapshot, false, this.engineLoaded, engine => engine.processDataTransfer(snapshot, dropTarget, false, placement));
+      }
       this.selectDropped(BlockManager.blocks.filter(block => !before.has(block.id)));
     }
 

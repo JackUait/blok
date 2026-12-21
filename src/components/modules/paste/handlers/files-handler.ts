@@ -2,6 +2,7 @@ import type { BlokModules } from '../../../../types-internal/blok-modules';
 import type { SanitizerConfigBuilder } from '../sanitizer-config';
 import type { ToolRegistry } from '../tool-registry';
 import type { HandlerContext, ProcessedFile } from '../types';
+import type { TreePlacement } from '../../../utils/tree-order';
 
 import type { PasteHandler } from './base';
 import { BasePasteHandler } from './base';
@@ -40,7 +41,7 @@ export class FilesHandler extends BasePasteHandler implements PasteHandler {
     return this.containsFiles(data) ? 80 : 0;
   }
 
-  async handle(data: unknown, _context: HandlerContext): Promise<boolean> {
+  async handle(data: unknown, context: HandlerContext): Promise<boolean> {
     if (!isDataTransfer(data)) {
       return false;
     }
@@ -55,7 +56,7 @@ export class FilesHandler extends BasePasteHandler implements PasteHandler {
       return false;
     }
 
-    await this.processFiles(files);
+    await this.processFiles(files, context.dropPlacement);
 
     return true;
   }
@@ -126,7 +127,7 @@ export class FilesHandler extends BasePasteHandler implements PasteHandler {
   /**
    * Get files from data transfer object and insert related Tools.
    */
-  private async processFiles(items: FileList | File[]): Promise<void> {
+  private async processFiles(items: FileList | File[], placement?: TreePlacement): Promise<void> {
     const { BlockManager } = this.Blok;
 
     const fileProcessingResults = await Promise.all(
@@ -135,6 +136,19 @@ export class FilesHandler extends BasePasteHandler implements PasteHandler {
     const validFiles = fileProcessingResults.filter((result): result is ProcessedFile => result != null);
 
     if (validFiles.length === 0) {
+      return;
+    }
+
+    if (placement !== undefined) {
+      // Each file goes after the one before it, all at the line.
+      let at = placement;
+
+      for (const fileData of validFiles) {
+        const block = await BlockManager.paste(fileData.type, fileData.event, false, undefined, { placement: at });
+
+        at = { parentId: at.parentId, afterId: block.id };
+      }
+
       return;
     }
 

@@ -260,7 +260,8 @@ describe('database board card and calendar "No date" styles', () => {
     it('draws the filled 20px caret, its 20ms hover fill and the pill 3px into its slot, as the table group', () => {
       expect(ruleBody('[data-blok-database-board-lane-toggle] svg')).toMatch(/rotate:\s*90deg/);
       expect(ruleBody('[data-blok-database-board-lane-toggle]')).toMatch(/transition:\s*background-color 20ms ease-in/);
-      expect(ruleBody('[data-blok-database-board-lane-label]')).toBe(ruleBody('[data-blok-database-table-group-label]'));
+      // The table group's pill adds Notion's 26px button with its hover and press (r6-notion-b item 15); the band's is unmeasured.
+      expect(ruleBody('[data-blok-database-table-group-label]')).toContain(ruleBody('[data-blok-database-board-lane-label]'));
     });
 
     it('fades ⋯ and + in on hover over 100ms ease-in-out, as the table group', () => {

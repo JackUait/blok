@@ -32,6 +32,11 @@ export const DRAG_CONFIG = {
    * the end of a top-level block every nested line sits this far over the root line.
    */
   topLevelTail: 1,
+  /**
+   * Beside a container's children, Notion's side bar starts this far out of the
+   * outermost container's block box (r7 1px walk: bar to 31 out, line from 30).
+   */
+  containerSideReach: 30,
   /** Notion's code: a line takes a pointer from this far left of its start. */
   lineBandReach: 30,
   /** Notion's side zone reaches this far out from a block's edge. */

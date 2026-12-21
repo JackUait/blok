@@ -1541,3 +1541,150 @@ test.describe('drop under the last row of a toggle that a toggle follows', () =>
     await page.mouse.up();
   });
 });
+
+/*
+ * Notion r9 (block-side-drop-in-container, block-side-drop-toggle-child,
+ * block-drop-out-of-toggle-deep-by-x): left of a container's children, the
+ * side bar starts 30px out of the outermost container's block box (the box
+ * is the content box plus 6). Between that and the child's own line band, at
+ * a child's middle, the root line above the whole container shows, with no
+ * tint. Right of a toggle's child the bar starts at the toggle's box end less
+ * one nest step (6px), as under its last row.
+ */
+test.describe('the gutter beside a container\'s children', () => {
+  const data: OutputData = {
+    blocks: [
+      { id: 'before', type: 'paragraph', data: { text: 'Before' } },
+      { id: 'co', type: 'callout', data: { emoji: '' }, content: ['co-t', 'co1', 'co2'] },
+      { id: 'co-t', type: 'paragraph', data: { text: 'Callout title' }, parent: 'co' },
+      { id: 'co1', type: 'paragraph', data: { text: 'CO child one' }, parent: 'co' },
+      { id: 'co2', type: 'paragraph', data: { text: 'CO child two' }, parent: 'co' },
+      { id: 'ot', type: 'toggle', data: { text: 'Open toggle', isOpen: true }, content: ['ot1', 'ot2'] },
+      { id: 'ot1', type: 'paragraph', data: { text: 'OT child one' }, parent: 'ot' },
+      { id: 'ot2', type: 'paragraph', data: { text: 'OT child two' }, parent: 'ot' },
+      { id: 'st', type: 'toggle', data: { text: 'Source toggle', isOpen: true }, content: ['src'] },
+      { id: 'src', type: 'paragraph', data: { text: 'Dragged' }, parent: 'st' },
+      { id: 'end', type: 'paragraph', data: { text: 'End' } },
+    ],
+  };
+
+  test.beforeAll(async () => {
+    await ensureBlokBundleBuilt();
+  });
+
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1200, height: 900 });
+    await gotoTestPage(page);
+  });
+
+  /** Drags `id` from its ⋮⋮; a nested source keeps the press clear of the gutter's side zones. */
+  const dragFrom = async (page: Page, id: string): Promise<void> => {
+    const source = await contentBox(page, id);
+
+    await page.mouse.move(source.x + 60, source.y + source.height / 2);
+    const handle = page.locator(SETTINGS_BUTTON);
+
+    await expect(handle).toBeVisible();
+    const box = await handle.boundingBox();
+
+    if (!box) {
+      throw new Error('missing handle box');
+    }
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 200, box.y + 40, { steps: 6 });
+  };
+
+  const shown = async (page: Page, x: number, y: number): Promise<{ indicators: string[]; tints: number }> => {
+    await page.mouse.move(x, y, { steps: 3 });
+
+    return page.evaluate(() => ({
+      indicators: Array.from(document.querySelectorAll('[data-drop-indicator]'), el => `${el.getAttribute('data-blok-id') ?? ''}:${el.getAttribute('data-drop-indicator') ?? ''}`),
+      // A tint that is fading out keeps the attribute with a value.
+      tints: document.querySelectorAll('[data-blok-drop-parent=""]').length,
+    }));
+  };
+
+  const savedOrder = async (page: Page): Promise<Array<[string, string | null]>> => page.evaluate(async () => {
+    const saved = await window.blokInstance?.save();
+
+    return (saved?.blocks ?? []).map(block => [block.id ?? '', block.parent ?? null] as [string, string | null]);
+  });
+
+  test('beside a toggle\'s child, the root line above the toggle holds to 30px out of its box; the bar starts at its end less 6px', async ({ page }) => {
+    await createBlok(page, data);
+    await openFixtureToggles(page, data);
+    await dragFrom(page, 'src');
+
+    const toggle = await contentBox(page, 'ot');
+    const child = await contentBox(page, 'ot1');
+    const y = child.y + child.height / 2;
+    const boxLeft = toggle.x - 6;
+
+    expect((await shown(page, boxLeft - 31, y)).indicators).toEqual(['ot:left']);
+    expect(await shown(page, boxLeft - 29, y)).toEqual({ indicators: ['co:bottom'], tints: 0 });
+    expect(await shown(page, boxLeft - 10, y)).toEqual({ indicators: ['co:bottom'], tints: 0 });
+
+    const end = toggle.x + toggle.width;
+
+    expect((await shown(page, end - 1, y)).indicators).not.toContain('ot1:right');
+    expect((await shown(page, end + 1, y)).indicators).toEqual(['ot1:right']);
+
+    await shown(page, boxLeft - 10, y);
+    await page.mouse.up();
+
+    expect((await savedOrder(page)).filter(([id]) => ['co', 'src', 'ot'].includes(id))).toEqual([['co', null], ['src', null], ['ot', null]]);
+  });
+
+  test('beside a callout\'s child, the root line above the callout holds to 30px out of its box, with no tint', async ({ page }) => {
+    await createBlok(page, data);
+    await openFixtureToggles(page, data);
+    await dragFrom(page, 'src');
+
+    const callout = await contentBox(page, 'co');
+    const child = await contentBox(page, 'co1');
+    const y = child.y + child.height / 2;
+    const boxLeft = callout.x - 6;
+
+    expect((await shown(page, boxLeft - 31, y)).indicators).toEqual(['co:left']);
+    expect(await shown(page, boxLeft - 29, y)).toEqual({ indicators: ['before:bottom'], tints: 0 });
+    expect(await shown(page, boxLeft - 10, y)).toEqual({ indicators: ['before:bottom'], tints: 0 });
+
+    await page.mouse.up();
+
+    expect((await savedOrder(page)).slice(0, 3)).toEqual([['before', null], ['src', null], ['co', null]]);
+  });
+
+  test('under the last child of nested toggles, the bar starts 30px out of the outermost box, as on the page', async ({ page }) => {
+    const deep: OutputData = {
+      blocks: [
+        { id: 'pa', type: 'paragraph', data: { text: 'Alpha' } },
+        { id: 't1', type: 'toggle', data: { text: 'Level one', isOpen: true }, content: ['t2'] },
+        { id: 't2', type: 'toggle', data: { text: 'Level two', isOpen: true }, content: ['t3'], parent: 't1' },
+        { id: 't3', type: 'toggle', data: { text: 'Level three', isOpen: true }, content: ['d1', 'd2', 'd3'], parent: 't2' },
+        { id: 'd1', type: 'paragraph', data: { text: 'Deep one' }, parent: 't3' },
+        { id: 'd2', type: 'paragraph', data: { text: 'Deep two' }, parent: 't3' },
+        { id: 'd3', type: 'paragraph', data: { text: 'Deep three' }, parent: 't3' },
+        { id: 'pz', type: 'paragraph', data: { text: 'Last' } },
+      ],
+    };
+
+    await createBlok(page, deep);
+    await openFixtureToggles(page, deep);
+    await dragFrom(page, 'd1');
+
+    const outer = await contentBox(page, 't1');
+    const last = await page.locator('[data-blok-id="d3"]').boundingBox();
+
+    if (!last) {
+      throw new Error('missing box');
+    }
+    const y = last.y + last.height * 0.85;
+    const boxLeft = outer.x - 6;
+
+    expect((await shown(page, boxLeft - 31, y)).indicators).toEqual(['t1:left']);
+    expect((await shown(page, boxLeft - 29, y)).indicators).toEqual(['t1:bottom']);
+
+    await page.mouse.up();
+  });
+});

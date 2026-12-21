@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DATA_ATTR, TOOLTIP_INTERFACE_VALUE } from '../../../../src/components/constants';
-import { destroy, hide, HINT_DELAY, MIN_HINT_DELAY, offHover, onHover, show, showReadout } from '../../../../src/components/utils/tooltip';
+import { destroy, follow, hide, HINT_DELAY, MIN_HINT_DELAY, offHover, onHover, show, showReadout } from '../../../../src/components/utils/tooltip';
 import type { TooltipContent } from '../../../../src/components/utils/tooltip';
 import { resyncPortalDirections } from '../../../../src/components/utils/portal-direction';
 
@@ -653,6 +653,40 @@ describe('Tooltip utility', () => {
     expect(getTooltipWrapper()?.getAttribute('aria-hidden')).not.toBe('false');
     vi.advanceTimersByTime(100);
     expect(getTooltipWrapper()?.getAttribute('aria-hidden')).toBe('false');
+  });
+
+  // Every action is instant: following a moving trigger moves the bubble and writes nothing else.
+  it('follow only moves an open bubble: same content node, no other write, nothing when nothing moved', async () => {
+    vi.useFakeTimers();
+
+    const target = createTargetElement({ left: 300, top: 200 });
+
+    onHover(target, 'hint', { placement: 'left' });
+    target.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
+    vi.advanceTimersByTime(HINT_DELAY);
+    const wrapper = getTooltipWrapper();
+    const content = wrapper?.firstElementChild?.firstChild;
+
+    if (wrapper === null) {
+      throw new Error('no bubble');
+    }
+    const records: MutationRecord[] = [];
+    const observer = new MutationObserver((list) => records.push(...list));
+
+    observer.observe(wrapper, { attributes: true, childList: true, subtree: true, characterData: true });
+    follow(target, { placement: 'left' });
+    follow(target, { placement: 'left' });
+    await Promise.resolve();
+    expect(records).toHaveLength(0);
+
+    Object.defineProperty(target, 'getBoundingClientRect', { configurable: true, value: () => DOMRect.fromRect({ x: 300, y: 260, width: 100, height: 40 }) });
+    follow(target, { placement: 'left' });
+    await Promise.resolve();
+    observer.disconnect();
+
+    expect(records.length).toBeGreaterThan(0);
+    expect(records.map((record) => record.attributeName ?? record.type).filter((name) => name !== 'style')).toEqual([]);
+    expect(wrapper.firstElementChild?.firstChild).toBe(content);
   });
 
   it('offHover unbinds a hover hint', () => {

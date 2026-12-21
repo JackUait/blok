@@ -9,7 +9,7 @@ import { IconChevronUpDown20, IconMenu20, IconPlus20, IconTrash20, IconCalendar1
 import { formatBytes } from '../../components/utils/format-bytes';
 import { getUserOS } from '../../components/utils/browser';
 import { prefersReducedMotion } from '../../components/utils/reduced-motion';
-import { follow, onHover } from '../../components/utils/tooltip';
+import { follow, hide as hideTooltip, offHover, onHover } from '../../components/utils/tooltip';
 import type { I18n } from '../../../types';
 import { safeImageSrc } from '../../components/utils/sanitize-url';
 import { DEFAULT_MAX_SIZE } from '../file/constants';
@@ -823,11 +823,16 @@ export class DatabaseFormView implements DatabaseViewRenderer {
       handle.addEventListener('pointerdown', (event) => {
         if (owner.id === null || property.optionSort !== undefined) return;
         // Notion's "Drag to move" stays up through the drag and moves with the row.
-        const move = (): void => follow(handle, dragHint, DRAG_HINT);
+        const moved = { any: false };
+        const move = (): void => {
+          moved.any = true;
+          follow(handle, DRAG_HINT);
+        };
         const end = (): void => {
           document.removeEventListener('pointermove', move);
           document.removeEventListener('pointerup', end);
           document.removeEventListener('pointercancel', end);
+          if (moved.any) this.restDragHint(handle, dragHint);
         };
 
         drag.start(event, owner.id);
@@ -946,6 +951,18 @@ export class DatabaseFormView implements DatabaseViewRenderer {
     row.append(name, remove);
 
     return { row, name, handle, remove };
+  }
+
+  /**
+   * Notion shows no hint over a grip just dropped under the pointer: it hides at the drop and comes back
+   * only after the pointer leaves the grip and returns.
+   * @param handle - the option's grip
+   * @param hint - its hint text
+   */
+  private restDragHint(handle: HTMLElement, hint: string): void {
+    hideTooltip();
+    offHover(handle);
+    handle.addEventListener('mouseleave', () => onHover(handle, hint, DRAG_HINT), { once: true });
   }
 
   /** A radio or checkbox that only shows a question's kind in the builder. */

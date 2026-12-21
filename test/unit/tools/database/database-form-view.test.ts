@@ -1426,6 +1426,39 @@ describe('DatabaseFormView builder answers', () => {
     }
   });
 
+  // Notion's drop660 shot shows no hint over the dropped grip; it comes back only after the pointer leaves and returns.
+  it('the option handle hint does not come back after a drag until the pointer leaves the grip', () => {
+    destroyTooltip();
+    vi.useFakeTimers();
+    try {
+      const { root } = build();
+      const rows = [...(question(root, 'pick')?.querySelectorAll<HTMLElement>('[data-blok-database-form-option]') ?? [])];
+
+      rows.forEach((row, index) => vi.spyOn(row, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, index * 32, 592, 32)));
+      const handle = rows[1]?.querySelector<HTMLElement>('[data-blok-database-form-option-handle]');
+
+      hover(handle);
+      vi.advanceTimersByTime(HINT_DELAY);
+      handle?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientY: 48, button: 0 }));
+      document.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientY: 5 }));
+      document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientY: 5 }));
+      expect(shownHint()).toBeNull();
+
+      // The drop moves the row under the still pointer, which enters the grip again.
+      handle?.dispatchEvent(new MouseEvent('mouseenter'));
+      vi.advanceTimersByTime(HINT_DELAY * 2);
+      expect(shownHint()).toBeNull();
+
+      handle?.dispatchEvent(new MouseEvent('mouseleave'));
+      vi.advanceTimersByTime(1000);
+      handle?.dispatchEvent(new MouseEvent('mouseenter'));
+      vi.advanceTimersByTime(HINT_DELAY);
+      expect(shownHint()).toEqual({ text: 'blockSettings.dragToMove', placement: 'left' });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   // Notion's hover shot shows no hint, its mid-drag shot does: a press before the delay ends does not cancel it.
   it('the option handle hint still shows after its delay when the grip is pressed first', () => {
     destroyTooltip();

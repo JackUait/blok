@@ -369,6 +369,17 @@ class Tooltip {
     // A flip moves the anchor; the bubble goes rather than float at the old spot.
     syncPortalDirection(this.nodes.wrapper, { source: element, onResync: () => this.hide() });
 
+    this.place(element, showingOptions);
+    this.setDescribedBy(element);
+    this.reveal();
+  }
+
+  /**
+   * Places the bubble against `element` (or its anchor).
+   * @param {HTMLElement} element - the trigger
+   * @param {HintOptions} showingOptions - placement options
+   */
+  private place(element: HTMLElement, showingOptions: HintOptions): void {
     const anchor = showingOptions.anchor?.(element) ?? element;
     const resolvedPlacement = this.resolvePlacement(anchor, showingOptions.placement ?? 'bottom', this.gapOf(showingOptions));
 
@@ -390,9 +401,6 @@ class Tooltip {
         this.placeBottom(anchor, showingOptions);
         break;
     }
-
-    this.setDescribedBy(element);
-    this.reveal();
   }
 
   /**
@@ -672,16 +680,16 @@ class Tooltip {
   }
 
   /**
-   * Places an open bubble against `element` again, as its trigger moves (a dragged row). No-op when its hint is not shown.
+   * Moves an open bubble with its moving trigger (a dragged row). Writes the position only, so the
+   * content, state and top layer stay as they are. No-op when this trigger's hint is not shown.
    * @param element - the trigger
-   * @param content - the hint
    * @param options - the hint's options
    */
-  public follow(element: HTMLElement, content: TooltipContent, options: HintOptions = {}): void {
+  public follow(element: HTMLElement, options: HintOptions = {}): void {
     if (!this.showed || this.currentTarget !== element) {
       return;
     }
-    this.show(element, content, options);
+    this.place(element, options);
   }
 
   /** Drops the hover binding {@link onHover} made on `element`. */
@@ -785,13 +793,21 @@ class Tooltip {
      * to `visible`). Inline `!important` > author `!important` in the cascade.
      * When showing, normal priority is sufficient (no competing rule sets visible).
      */
-    this.nodes.wrapper.style.setProperty(
-      VISIBILITY_PROPERTY,
-      isShown ? VISIBILITY_VISIBLE : VISIBILITY_HIDDEN,
-      isShown ? '' : 'important'
-    );
-    this.nodes.wrapper.setAttribute(ARIA_HIDDEN_ATTRIBUTE, isShown ? ARIA_HIDDEN_FALSE : ARIA_HIDDEN_TRUE);
-    this.nodes.wrapper.setAttribute('data-blok-shown', isShown ? 'true' : 'false');
+    const wrapper = this.nodes.wrapper;
+    const visibility = isShown ? VISIBILITY_VISIBLE : VISIBILITY_HIDDEN;
+    const priority = isShown ? '' : 'important';
+    const setIfChanged = (name: string, value: string): void => {
+      if (wrapper.getAttribute(name) !== value) {
+        wrapper.setAttribute(name, value);
+      }
+    };
+
+    // The aria observer calls this on every attribute write, so a write that changes nothing must not happen.
+    if (wrapper.style.getPropertyValue(VISIBILITY_PROPERTY) !== visibility || wrapper.style.getPropertyPriority(VISIBILITY_PROPERTY) !== priority) {
+      wrapper.style.setProperty(VISIBILITY_PROPERTY, visibility, priority);
+    }
+    setIfChanged(ARIA_HIDDEN_ATTRIBUTE, isShown ? ARIA_HIDDEN_FALSE : ARIA_HIDDEN_TRUE);
+    setIfChanged('data-blok-shown', isShown ? 'true' : 'false');
   }
 
   /**
@@ -995,10 +1011,15 @@ class Tooltip {
       return;
     }
 
-    this.nodes.wrapper.setAttribute('data-blok-placement', place);
+    // Skip writes that change nothing: follow() places the bubble on every pointer move.
+    if (this.nodes.wrapper.getAttribute('data-blok-placement') !== place) {
+      this.nodes.wrapper.setAttribute('data-blok-placement', place);
+    }
     // `data-side` mirrors the resolved side for CSS animation/arrow styling,
     // matching the Radix convention.
-    this.nodes.wrapper.setAttribute('data-side', place);
+    if (this.nodes.wrapper.getAttribute('data-side') !== place) {
+      this.nodes.wrapper.setAttribute('data-side', place);
+    }
 
     /**
      * Clamp both axes to the viewport so the bubble never spills off-screen
@@ -1009,8 +1030,12 @@ class Tooltip {
     const clampedLeft = Math.max(0, Math.min(left, window.innerWidth - this.nodes.wrapper.offsetWidth));
     const clampedTop = Math.max(0, Math.min(top, window.innerHeight - this.nodes.wrapper.offsetHeight));
 
-    this.nodes.wrapper.style.left = `${clampedLeft}px`;
-    this.nodes.wrapper.style.top = `${clampedTop}px`;
+    if (this.nodes.wrapper.style.left !== `${clampedLeft}px`) {
+      this.nodes.wrapper.style.left = `${clampedLeft}px`;
+    }
+    if (this.nodes.wrapper.style.top !== `${clampedTop}px`) {
+      this.nodes.wrapper.style.top = `${clampedTop}px`;
+    }
   }
 
   /**
@@ -1117,11 +1142,10 @@ export const onHover = (element: HTMLElement, content: TooltipContent, options?:
 /**
  * Move an open hint along with its moving trigger; nothing when that hint is not shown.
  * @param {HTMLElement} element - the trigger
- * @param {TooltipContent} content - tooltip content
  * @param {TooltipOptions} options - tooltip options
  */
-export const follow = (element: HTMLElement, content: TooltipContent, options?: HintOptions): void => {
-  getTooltip().follow(element, content, options ?? {});
+export const follow = (element: HTMLElement, options?: HintOptions): void => {
+  getTooltip().follow(element, options ?? {});
 };
 
 /**

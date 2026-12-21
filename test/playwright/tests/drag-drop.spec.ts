@@ -2682,7 +2682,7 @@ test.describe('drag and drop', () => {
   });
 
   test.describe('drop inside toggle', () => {
-    test('should reparent block when dropped on bottom edge of open toggle', async ({ page }) => {
+    test('should reparent block when dropped inside an empty open toggle', async ({ page }) => {
       await createBlok(page, {
         data: {
           blocks: [
@@ -2708,7 +2708,8 @@ test.describe('drag and drop', () => {
       // with the next block's negative margins
       const toggleInner = page.locator('[data-blok-toggle-open="true"]');
 
-      await performDragDrop(page, settingsButton, toggleInner, 'bottom');
+      // An open empty toggle's last 21px drop after it (Notion), so aim at its middle.
+      await performDragDrop(page, settingsButton, toggleInner, 'top', 0.5);
 
       // Verify: the block is now a child of the toggle
       const savedData = await page.evaluate(() => window.blokInstance?.save());
@@ -2746,7 +2747,8 @@ test.describe('drag and drop', () => {
       await expect(settingsButton).toBeVisible();
 
       // Drag to the body placeholder
-      await performDragDrop(page, settingsButton, bodyPlaceholder, 'bottom');
+      // An open empty toggle's last 21px drop after it (Notion), so aim at its middle.
+      await performDragDrop(page, settingsButton, bodyPlaceholder, 'top', 0.5);
 
       // Verify reparenting
       const savedData = await page.evaluate(() => window.blokInstance?.save());
@@ -2974,7 +2976,8 @@ test.describe('drag and drop', () => {
       await expect(settingsButton).toBeVisible();
 
       // Drop on the body placeholder
-      await performDragDrop(page, settingsButton, bodyPlaceholder, 'bottom');
+      // An open empty toggle's last 21px drop after it (Notion), so aim at its middle.
+      await performDragDrop(page, settingsButton, bodyPlaceholder, 'top', 0.5);
 
       // Verify: body placeholder should now be hidden (toggle has a child)
       await expect(bodyPlaceholder).toBeHidden();
@@ -3015,7 +3018,8 @@ test.describe('drag and drop', () => {
       // Target the toggle's inner wrapper
       const toggleInner = page.locator('[data-blok-toggle-open="true"]');
 
-      await performDragDrop(page, settingsButton, toggleInner, 'bottom');
+      // An open empty toggle's last 21px drop after it (Notion), so aim at its middle.
+      await performDragDrop(page, settingsButton, toggleInner, 'top', 0.5);
 
       // Verify: the block is now nested inside the toggle children container (depth 1).
       // Toggle children are indented via DOM nesting, not margin-left inline style.
@@ -3091,8 +3095,8 @@ test.describe('drag and drop', () => {
 
       await expect(settingsButton).toBeVisible();
 
-      // Start drag and move to bottom edge of toggle's inner wrapper
-      // (not block-wrapper, to avoid overlap with next block's negative margins)
+      // Start drag and move to the middle of the toggle's inner wrapper: its
+      // last 21px drop after it (Notion).
       const settingsBox = await getBoundingBox(settingsButton);
       const toggleInner = page.locator('[data-blok-toggle-open="true"]');
       const toggleBox = await getBoundingBox(toggleInner);
@@ -3101,7 +3105,7 @@ test.describe('drag and drop', () => {
       await page.mouse.down();
       await page.mouse.move(
         toggleBox.x + toggleBox.width / 2,
-        toggleBox.y + toggleBox.height - 1,
+        toggleBox.y + toggleBox.height / 2,
         { steps: 15 }
       );
 

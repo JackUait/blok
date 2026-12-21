@@ -564,6 +564,34 @@ test.describe('drop line look', () => {
     await page.mouse.up();
   });
 
+  test('a line stacked on hint lines has no notch, so no gap shows in them, as Notion\'s', async ({ page }) => {
+    await createBlok(page, NESTED_LIST);
+    const row = await page.locator('[data-blok-id="b2"]').boundingBox();
+    const text = await page.locator('[data-blok-id="b2"] [contenteditable="true"]').boundingBox();
+
+    if (!row || !text) {
+      throw new Error('missing box');
+    }
+
+    await startDrag(page);
+    await page.mouse.move(text.x + 10, row.y + row.height - 9, { steps: 15 });
+    await expect(page.locator('[data-blok-id="b2"]')).toHaveAttribute('data-blok-drop-parent', '');
+    expect(await hintLines(page)).not.toBeNull();
+
+    const shadow = await page.locator('[data-blok-id="b2"]').evaluate((el) => getComputedStyle(el, '::before').boxShadow);
+
+    expect(shadow).toBe('none');
+
+    // Back on a lone root line, the notch returns.
+    const p2 = await contentBox(page, 'p2');
+
+    await page.mouse.move(p2.x + 40, p2.y + p2.height - 3, { steps: 10 });
+    await expect(page.locator('[data-blok-id="p2"]')).toHaveAttribute('data-drop-indicator', 'bottom');
+    expect(await page.locator('[data-blok-id="p2"]').evaluate((el) => getComputedStyle(el, '::before').boxShadow)).toBe(`${PAGE_BG} -2px 0px 0px 0px`);
+
+    await page.mouse.up();
+  });
+
   test('past a nested line\'s end the drop takes the shallower line, as Notion\'s x band', async ({ page }) => {
     await createBlok(page, NESTED_LIST);
     const child = await page.locator('[data-blok-id="bc"]').boundingBox();

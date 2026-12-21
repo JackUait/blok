@@ -1432,6 +1432,8 @@ export class DragController extends Module {
     block.holder.style.setProperty('--drop-hint-end-reach', `${endReach}px`);
     block.holder.style.setProperty('--drop-hint-layers', layers.join(', '));
     block.holder.setAttribute('data-drop-indicator-lead', isRtl ? 'right' : '');
+    // Stays on the holder when the lines move to the content (main.css drops the notch).
+    block.holder.setAttribute('data-drop-line-stacked', '');
   }
 
   /**
@@ -1697,6 +1699,7 @@ export class DragController extends Module {
     block.holder.style.removeProperty('--drop-hint-tail');
     block.holder.style.removeProperty('--drop-indicator-step');
     block.holder.removeAttribute('data-drop-indicator-lead');
+    block.holder.removeAttribute('data-drop-line-stacked');
 
     const content = block.holder.querySelector(`:scope > [${DATA_ATTR.elementContent}]`);
 

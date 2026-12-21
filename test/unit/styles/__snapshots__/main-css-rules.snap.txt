@@ -10053,6 +10053,10 @@
   box-shadow: calc(-2px * var(--_blok-inline-sign, 1)) 0 0 0 var(--blok-fill-page);
 }
 
+[data-drop-line-stacked][data-drop-indicator="top"]::before, [data-drop-line-stacked][data-drop-indicator="bottom"]::before {
+  box-shadow: none;
+}
+
 [data-drop-indicator="into"]::before {
   --_blok-plate-pull-top: inherit;
   --_blok-plate-pull-bottom: inherit;

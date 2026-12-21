@@ -276,6 +276,12 @@
   box-shadow: calc(-2px * var(--_blok-inline-sign, 1)) 0 0 0 var(--blok-fill-page);
 }
 
+/* Over hint lines the notch would cut a gap in them; Notion's stack has none. */
+[data-drop-line-stacked][data-drop-indicator="top"]::before,
+[data-drop-line-stacked][data-drop-indicator="bottom"]::before {
+  box-shadow: none;
+}
+
 /* A drop into a block: a square fill over its block box, no line. The box is the
  * selection plate without its inset: a toggle by a list sibling reaches only to
  * the seam, as Notion's 30px row does (main.css "Block selection"). */

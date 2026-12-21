@@ -71,6 +71,66 @@ describe('AutoScroll with a speed option', () => {
     expect(el.scrollTop).toBe(48);
   });
 
+  it('with armOnSecondMove, a pointer whose only move lands it in the band does not scroll (Notion)', () => {
+    const el = scroller();
+
+    trackScroll(el);
+    const auto = new AutoScroll(el, {
+      bounds: () => ({ start: 0, end: 450 }),
+      speed: (distance) => (distance <= 10 ? 1 : 0),
+      armOnSecondMove: true,
+    });
+
+    auto.start(300);
+    auto.start(445);
+    runFrame(1000);
+    runFrame(1100);
+    expect(el.scrollTop).toBe(0);
+  });
+
+  it('with armOnSecondMove, a further move inside the band starts the scroll, which goes on with the pointer still', () => {
+    const el = scroller();
+
+    trackScroll(el);
+    const auto = new AutoScroll(el, {
+      bounds: () => ({ start: 0, end: 450 }),
+      speed: (distance) => (distance <= 10 ? 1 : 0),
+      armOnSecondMove: true,
+    });
+
+    auto.start(300);
+    auto.start(445);
+    auto.start(446);
+    runFrame(1000);
+    runFrame(1100);
+    runFrame(1200);
+    expect(el.scrollTop).toBe(200);
+  });
+
+  it('with armOnSecondMove, leaving the band and jumping back in needs another move again', () => {
+    const el = scroller();
+
+    trackScroll(el);
+    const auto = new AutoScroll(el, {
+      bounds: () => ({ start: 0, end: 450 }),
+      speed: (distance) => (distance <= 10 ? 1 : 0),
+      armOnSecondMove: true,
+    });
+
+    auto.start(445);
+    auto.start(446);
+    runFrame(1000);
+    runFrame(1100);
+    expect(el.scrollTop).toBe(100);
+
+    auto.start(300);
+    runFrame(1200);
+    auto.start(445);
+    runFrame(1300);
+    runFrame(1400);
+    expect(el.scrollTop).toBe(100);
+  });
+
   it('follows the latest pointer position: slower further from the edge, stopped outside the zone', () => {
     const el = scroller();
 

@@ -789,6 +789,8 @@ test.describe('drag and drop', () => {
 
     // Move cursor to near the bottom edge of the viewport (within 50px auto-scroll zone)
     await page.mouse.move(settingsBox.x, viewportHeight - 25, { steps: 10 });
+    // Notion scrolls from the move after the one that enters the band.
+    await page.mouse.move(settingsBox.x + 1, viewportHeight - 25, { steps: 1 });
 
     // Wait for auto-scroll to happen (scroll position changes)
     await page.waitForFunction((initialY) => window.scrollY > initialY, initialScrollY, { timeout: 5000 });
@@ -800,6 +802,62 @@ test.describe('drag and drop', () => {
     expect(scrolledY).toBeGreaterThan(initialScrollY);
 
     // Clean up - release mouse
+    await page.mouse.up();
+  });
+
+  test('a pointer whose only move lands it in the bottom band does not scroll; a further move there does, as Notion\'s', async ({ page }) => {
+    const blocks = Array.from({ length: 40 }, (_, i) => ({
+      type: 'paragraph',
+      data: { text: `Block ${i}` },
+    }));
+
+    await createBlok(page, {
+      data: { blocks },
+    });
+
+    const viewportHeight = await page.evaluate(() => window.innerHeight);
+
+    await page.evaluate(() => window.scrollTo(0, 0));
+
+    const firstBlock = page.getByTestId('block-wrapper').filter({ hasText: 'Block 0' });
+
+    await firstBlock.hover();
+
+    const settingsButton = page.locator(SETTINGS_BUTTON_SELECTOR);
+
+    await expect(settingsButton).toBeVisible();
+
+    const settingsBox = await getBoundingBox(settingsButton);
+
+    await page.mouse.move(settingsBox.x + settingsBox.width / 2, settingsBox.y + settingsBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(settingsBox.x + 20, settingsBox.y + 20, { steps: 5 });
+
+    // One jump into the band, then still.
+    await page.mouse.move(settingsBox.x + 20, viewportHeight - 20, { steps: 1 });
+    // The highest scroll over 30 frames.
+    const scrolledWhileStill = await page.evaluate(() => new Promise<number>((resolve) => {
+      let frames = 0;
+      let highest = window.scrollY;
+      const tick = (): void => {
+        highest = Math.max(highest, window.scrollY);
+        frames += 1;
+        if (frames < 30) {
+          requestAnimationFrame(tick);
+        } else {
+          resolve(highest);
+        }
+      };
+
+      requestAnimationFrame(tick);
+    }));
+
+    expect(scrolledWhileStill).toBe(0);
+
+    // One more move inside the band starts it.
+    await page.mouse.move(settingsBox.x + 21, viewportHeight - 20, { steps: 1 });
+    await page.waitForFunction(() => window.scrollY > 0, null, { timeout: 2000 });
+
     await page.mouse.up();
   });
 
@@ -1091,6 +1149,7 @@ test.describe('drag and drop', () => {
 
     // Move cursor to near the top edge of the viewport (within 50px auto-scroll zone)
     await page.mouse.move(settingsBox.x, 25, { steps: 10 });
+    await page.mouse.move(settingsBox.x + 1, 25, { steps: 1 });
 
     // Wait for auto-scroll to happen (scroll position decreases)
     await page.waitForFunction((initialY) => window.scrollY < initialY, initialScrollY, { timeout: 5000 });

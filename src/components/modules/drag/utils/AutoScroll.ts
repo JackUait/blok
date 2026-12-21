@@ -20,6 +20,11 @@ export interface AutoScrollOptions {
   stepMs?: number;
   /** After a step that moved the scroller: a still pointer fires no move, so re-run hit tests here. */
   onStep?: () => void;
+  /**
+   * Notion's block drag: the move that enters the band does not scroll; the
+   * next move inside it does, and from then on a still pointer keeps scrolling.
+   */
+  armOnSecondMove?: boolean;
 }
 
 /**
@@ -58,6 +63,8 @@ export class AutoScroll {
   private coord = 0;
   /** Time of the last step; null until the loop's first frame. */
   private lastStep: number | null = null;
+  /** Whether the previous pointer position was in the band (armOnSecondMove). */
+  private wasInBand = false;
 
   constructor(scrollContainer: HTMLElement | null, options?: AutoScrollOptions) {
     this.scrollContainer = scrollContainer;
@@ -71,7 +78,10 @@ export class AutoScroll {
   start(clientY: number): void {
     if (this.options !== undefined) {
       this.coord = clientY;
-      if (this.animationFrameId === null) {
+      const armed = this.options.armOnSecondMove !== true || this.wasInBand;
+
+      this.wasInBand = this.options.armOnSecondMove === true && this.velocity() !== 0;
+      if (armed && this.animationFrameId === null) {
         this.animationFrameId = requestAnimationFrame(this.tick);
       }
 
@@ -114,6 +124,22 @@ export class AutoScroll {
     }
     this.scrollDirection = null;
     this.lastStep = null;
+    this.wasInBand = false;
+  }
+
+  /** px/ms toward the nearer edge at the latest pointer position; 0 outside the band. */
+  private velocity(): number {
+    const options = this.options;
+
+    if (options === undefined) {
+      return 0;
+    }
+    const axis = options.axis ?? 'y';
+    const { start, end } = options.bounds?.() ?? { start: 0, end: axis === 'y' ? window.innerHeight : window.innerWidth };
+    const toEnd = end - this.coord;
+    const toStart = this.coord - start;
+
+    return toEnd <= toStart ? options.speed(Math.max(0, toEnd)) : -options.speed(Math.max(0, toStart));
   }
 
   /** One frame of the speed-curve mode. */
@@ -124,10 +150,7 @@ export class AutoScroll {
       return;
     }
     const axis = options.axis ?? 'y';
-    const { start, end } = options.bounds?.() ?? { start: 0, end: axis === 'y' ? window.innerHeight : window.innerWidth };
-    const toEnd = end - this.coord;
-    const toStart = this.coord - start;
-    const velocity = toEnd <= toStart ? options.speed(Math.max(0, toEnd)) : -options.speed(Math.max(0, toStart));
+    const velocity = this.velocity();
 
     if (velocity === 0) {
       this.animationFrameId = null;

@@ -588,6 +588,7 @@ export class DragController extends Module {
 
         return notionEdgeScrollSpeed(end - start)(distance);
       },
+      armOnSecondMove: true,
     });
 
     this.blockIndentStep = readBlockIndentStep(this.Blok.UI.nodes.wrapper);

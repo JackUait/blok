@@ -1175,8 +1175,8 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
       if (drag.overDay !== null) {
         this.fadeDropDay(drag.overDay);
       }
-      // Notion keeps the popover open while its row drags; the drop dates the row, so it goes.
-      this.noDatePanel?.close();
+      // Notion keeps the popover open while its row drags; the drop dates the row, so it goes at once.
+      this.noDatePanel?.closeAtOnce();
       this.noDatePanel = null;
       if (drag.overDay !== null) {
         this.options.handlers?.setDate(drag.rowId, drag.overDay, drag.overDay);

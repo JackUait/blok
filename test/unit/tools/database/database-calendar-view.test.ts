@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 import { DatabaseCalendarView } from '../../../../src/tools/database/database-calendar-view';
+import { DatabasePanel } from '../../../../src/tools/database/database-panel';
 import type { CalendarHandlers, DatabaseCalendarViewOptions } from '../../../../src/tools/database/database-calendar-view';
 import type { DatabaseRow, DatabaseViewConfig, PropertyDefinition } from '../../../../src/tools/database/types';
 import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
@@ -1218,6 +1219,20 @@ describe('DatabaseCalendarView', () => {
       // It lands on the day, so the tool picks it, as Notion halos the landed event.
       expect(handlers.setDate).toHaveBeenCalledWith('r3', '2026-10-14', '2026-10-14');
       expect(handlers.openRow).not.toHaveBeenCalled();
+    });
+
+    // r8-audit-db db-calendar-no-date-row-place: 60ms after the drop Notion's popover is gone, with no fade.
+    it('closes the popover at once when a dragged row lands on a day', () => {
+      const { root, view } = mount();
+      const closeAtOnce = vi.spyOn(DatabasePanel.prototype, 'closeAtOnce');
+
+      layOut(root);
+      openPanel(view);
+      pointer('pointerdown', items()[0], 900, 10);
+      pointer('pointermove', document, 350, 210);
+      pointer('pointerup', document, 350, 210);
+
+      expect(closeAtOnce).toHaveBeenCalledTimes(1);
     });
 
     // dnd lab db-calendar-no-date-row-place f1: over the popover Notion tints no day, though one lies under it.

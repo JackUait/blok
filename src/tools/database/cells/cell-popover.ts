@@ -257,14 +257,20 @@ export class CellPopover {
     popover.show();
   }
 
-  /** Closes without calling onDismiss. */
-  close(): void {
+  /**
+   * Closes without calling onDismiss.
+   * @param atOnce - skip the fade-out
+   */
+  close(atOnce = false): void {
     const popover = this.popover;
 
     if (popover === null) {
       return;
     }
     this.teardown();
+    if (atOnce) {
+      popover.closesAtOnce = true;
+    }
     popover.destroy();
   }
 

@@ -266,6 +266,13 @@ export class DatabasePanel {
     this.finish(escape);
   }
 
+  /** Closes with no fade-out, as Notion's "No date" popover when a drop dates its row. */
+  closeAtOnce(): void {
+    if (this.closed) return;
+    this.popover.close(true);
+    this.finish();
+  }
+
   private finish(escape = false, away = false): void {
     if (this.closed) return;
     this.closed = true;

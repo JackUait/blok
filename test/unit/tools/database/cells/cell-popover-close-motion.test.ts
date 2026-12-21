@@ -103,6 +103,22 @@ describe('CellPopover close', () => {
     expect(card.isConnected).toBe(false);
   });
 
+  // Notion's "No date" popover is gone 60ms after a drop dates its row: no 120ms fade.
+  it('removes the panel at once when closed at once, though a fade would run', () => {
+    const { popover, card } = openPanel();
+    const fade = motion();
+    const container = card.querySelector<HTMLElement>('[data-blok-popover-container]');
+
+    if (container === null) {
+      throw new Error('panel container missing');
+    }
+    Object.defineProperty(container, 'getAnimations', { configurable: true, value: () => [fade.animation] });
+
+    popover.close(true);
+
+    expect(card.isConnected).toBe(false);
+  });
+
   it('removes the panel at once when nothing animates (a table cell editor)', () => {
     const { popover, card } = openPanel();
     const container = card.querySelector<HTMLElement>('[data-blok-popover-container]');

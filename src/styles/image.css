@@ -188,9 +188,6 @@
   font-weight: 600;
 }
 [data-blok-tool="image"] .blok-image-alt-pill__text {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--blok-text-soft);
 }

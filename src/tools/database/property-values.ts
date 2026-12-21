@@ -1,5 +1,5 @@
 import { nanoid } from 'nanoid';
-import { safeHref, safeImageSrc } from '../../components/utils/sanitize-url';
+import { safeHref } from '../../components/utils/sanitize-url';
 import {
   filesOf,
   isComputedType,
@@ -29,9 +29,8 @@ export { isListValueType, isReadOnlyType, createDefaultStatusSettings, filesOf, 
 /** Image file names and data URLs; any other file keeps its chip. */
 const IMAGE_FILE = /(\.(png|jpe?g|gif|webp|avif|svg|bmp)([?#].*)?$)|^data:image\//i;
 
-/** Where an image file's thumbnail loads from; null for any other file or an unsafe url. */
-export const fileThumbSrc = (file: FileValue): string | null =>
-  IMAGE_FILE.test(file.name) || IMAGE_FILE.test(file.url) ? safeImageSrc(file.url) : null;
+/** An image file, by its name or url; it shows as a thumbnail. */
+export const isImageFile = (file: FileValue): boolean => IMAGE_FILE.test(file.name) || IMAGE_FILE.test(file.url);
 
 /** A naive host `target[id] = value` swaps its prototype on these ids. */
 const UNSAFE_PROPERTY_IDS: ReadonlySet<string> = new Set(['__proto__', 'constructor', 'prototype']);

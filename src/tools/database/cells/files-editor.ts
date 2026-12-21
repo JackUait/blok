@@ -1,12 +1,12 @@
 import { menuWidthPx } from '../../../components/utils/popover/menu-width';
 import { nanoid } from 'nanoid';
 import { IconMenu20, IconPlus20, IconCross16, IconDotsHorizontal16, IconDownload20 } from '../../../components/icons';
-import { safeHref } from '../../../components/utils/sanitize-url';
+import { safeHref, safeImageSrc } from '../../../components/utils/sanitize-url';
 import { promoteToTopLayer, removeFromTopLayer } from '../../../components/utils/top-layer';
 import { startReorderDrag } from '../database-panel';
 import { fileChipIcon } from '../page-icon';
 import type { FileValue, PropertyDefinition, PropertyValue } from '../types';
-import { filesOf, fileThumbSrc } from '../property-values';
+import { filesOf, isImageFile } from '../property-values';
 import { downloadImage } from '../../image/download';
 import { CellPopover, coverMinWidth } from './cell-popover';
 import type { CellEditorContext, CellEditorHandle } from './types';
@@ -540,7 +540,7 @@ class FilesEditor implements CellEditorHandle {
 
   /** Notion shows an image file as its picture alone; one that will not load falls back to the named row. */
   private buildThumb(file: FileValue, row: HTMLElement, name: HTMLElement): HTMLImageElement | null {
-    const src = fileThumbSrc(file);
+    const src = isImageFile(file) ? safeImageSrc(file.url) : null;
 
     if (src === null) return null;
     const img = document.createElement('img');

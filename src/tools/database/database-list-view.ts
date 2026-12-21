@@ -3,7 +3,8 @@ import { showAvatarsOnly } from './avatar-only';
 import type { I18n } from '../../../types';
 import type { DatabaseRow, OpenPagesIn, PropertyDefinition, PropertyValue, SelectOption } from './types';
 import type { DatabaseViewRenderer } from './database-view-renderer';
-import { filesOf, fileThumbSrc, readPropertyValue } from './property-values';
+import { filesOf, isImageFile, readPropertyValue } from './property-values';
+import { safeImageSrc } from '../../components/utils/sanitize-url';
 import { createGroupPill, renderCellValue } from './cells';
 import { checkboxGroupName } from './database-group-checkbox';
 import { NO_VALUE_GROUP_KEY } from './database-model';
@@ -953,7 +954,7 @@ export const pointerMenuPlacement = (rowEl: HTMLElement, event: Pick<MouseEvent,
 const showImageThumbnails = (cell: HTMLElement, value: PropertyValue | undefined): void => {
   for (const file of filesOf(value)) {
     const chip = cell.querySelector(`[data-blok-database-file-chip][data-file-id="${CSS.escape(file.id)}"]`);
-    const src = fileThumbSrc(file);
+    const src = isImageFile(file) ? safeImageSrc(file.url) : null;
 
     if (chip !== null && src !== null) {
       const img = document.createElement('img');

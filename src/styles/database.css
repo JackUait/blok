@@ -15786,7 +15786,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   inset-block: 0;
   inset-inline-start: 2px;
   inline-size: 2px;
-  background-color: var(--blok-line-strong);
+  background-color: var(--blok-palette-gray-200);
 }
 
 [data-blok-database-table-freeze-pill] {
@@ -15806,7 +15806,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 }
 
 [data-blok-database-table-freeze-drag-line] {
-  background-color: var(--blok-line-strong);
+  background-color: var(--blok-palette-gray-200);
 }
 
 /* Notion's 0.21: the selection blue at the hover step. */

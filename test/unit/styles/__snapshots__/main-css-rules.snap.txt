@@ -2626,6 +2626,7 @@
   --blok-hover-mult: 1;
   --blok-palette-ui-blue-200: #2383e224;
   --blok-palette-ui-blue-600: #2383e2;
+  --blok-palette-gray-200: #51493c52;
   --blok-blue-text: #264a72;
   --blok-blue-text-soft: #387dc9;
   --blok-blue-text-faint: #83abe1;
@@ -3109,6 +3110,7 @@
   --blok-hover-dir: 1;
   --blok-palette-ui-blue-200: #2383e224;
   --blok-palette-ui-blue-600: #2383e2;
+  --blok-palette-gray-200: #252525;
   --blok-blue-text: #e5f2fc;
   --blok-blue-text-soft: #387dc9;
   --blok-blue-text-faint: #355f8b;
@@ -3592,6 +3594,7 @@
   --blok-hover-dir: 1;
   --blok-palette-ui-blue-200: #2383e224;
   --blok-palette-ui-blue-600: #2383e2;
+  --blok-palette-gray-200: #252525;
   --blok-blue-text: #e5f2fc;
   --blok-blue-text-soft: #387dc9;
   --blok-blue-text-faint: #355f8b;
@@ -4075,6 +4078,7 @@
   --blok-hover-mult: 3;
   --blok-palette-ui-blue-200: #3c9bff2a;
   --blok-palette-ui-blue-600: #004785;
+  --blok-palette-gray-200: #7569575c;
   --blok-blue-text: #14375f;
   --blok-blue-text-soft: #195ea7;
   --blok-blue-text-faint: #195ea7;
@@ -4472,6 +4476,7 @@
   --blok-hover-mult: 3;
   --blok-palette-ui-blue-200: #3c9bff2a;
   --blok-palette-ui-blue-600: #004785;
+  --blok-palette-gray-200: #7569575c;
   --blok-blue-text: #14375f;
   --blok-blue-text-soft: #195ea7;
   --blok-blue-text-faint: #195ea7;
@@ -4869,6 +4874,7 @@
   --blok-hover-mult: 3;
   --blok-palette-ui-blue-200: #3c9bff2a;
   --blok-palette-ui-blue-600: #004785;
+  --blok-palette-gray-200: #7569575c;
   --blok-blue-text: #14375f;
   --blok-blue-text-soft: #195ea7;
   --blok-blue-text-faint: #195ea7;
@@ -5266,6 +5272,7 @@
   --blok-hover-mult: 3;
   --blok-palette-ui-blue-200: #3c9bff2a;
   --blok-palette-ui-blue-600: #004785;
+  --blok-palette-gray-200: #7569575c;
   --blok-blue-text: #14375f;
   --blok-blue-text-soft: #195ea7;
   --blok-blue-text-faint: #195ea7;
@@ -7307,6 +7314,7 @@
   --blok-hover-dir: -1;
   --blok-palette-ui-blue-200: #2383e224;
   --blok-palette-ui-blue-600: #2383e2;
+  --blok-palette-gray-200: #51493c52;
   --blok-blue-text: #264a72;
   --blok-blue-text-soft: #387dc9;
   --blok-blue-text-faint: #83abe1;
@@ -7790,6 +7798,7 @@
   --blok-hover-mult: 3;
   --blok-palette-ui-blue-200: #3c9bff2a;
   --blok-palette-ui-blue-600: #004785;
+  --blok-palette-gray-200: #7569575c;
   --blok-blue-text: #14375f;
   --blok-blue-text-soft: #195ea7;
   --blok-blue-text-faint: #195ea7;
@@ -8187,6 +8196,7 @@
   --blok-hover-mult: 3;
   --blok-palette-ui-blue-200: #3c9bff2a;
   --blok-palette-ui-blue-600: #004785;
+  --blok-palette-gray-200: #7569575c;
   --blok-blue-text: #14375f;
   --blok-blue-text-soft: #195ea7;
   --blok-blue-text-faint: #195ea7;
@@ -8584,6 +8594,7 @@
   --blok-hover-dir: 1;
   --blok-palette-ui-blue-200: #2383e224;
   --blok-palette-ui-blue-600: #2383e2;
+  --blok-palette-gray-200: #252525;
   --blok-blue-text: #e5f2fc;
   --blok-blue-text-soft: #387dc9;
   --blok-blue-text-faint: #355f8b;
@@ -25869,7 +25880,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   inset-block: 0;
   inset-inline-start: 2px;
   inline-size: 2px;
-  background-color: var(--blok-line-strong);
+  background-color: var(--blok-palette-gray-200);
 }
 
 [data-blok-database-table-freeze-pill] {
@@ -25888,7 +25899,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 }
 
 [data-blok-database-table-freeze-drag-line] {
-  background-color: var(--blok-line-strong);
+  background-color: var(--blok-palette-gray-200);
 }
 
 [data-blok-database-table-freeze-snap] {

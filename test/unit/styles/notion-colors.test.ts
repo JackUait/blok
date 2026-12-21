@@ -129,16 +129,16 @@ describe('which Notion tokens Blok ships', () => {
     const declared = [...new Set([...SHEET.matchAll(/^\s*(--blok-[\w-]+):/gm)].map(([, name]) => name))].filter(name => !name.startsWith('--blok-hover-'));
 
     expect(declared.sort()).toEqual([...SHIPPED, ...OWN].map(color => color.name).sort());
-    expect(SHIPPED).toHaveLength(423);
+    expect(SHIPPED).toHaveLength(424);
   });
 
   it('lists only the tokens Blok ships', () => {
     const manifest: Array<{ name: string; path: string; tier: string }> = JSON.parse(read('scripts/design-tokens.json'));
     const dropped = COLORS.filter(color => TIERS[color.name].tier === 'dropped');
 
-    expect(dropped).toHaveLength(332);
+    expect(dropped).toHaveLength(331);
     expect(manifest.every(token => token.tier === 'blok')).toBe(true);
-    expect(manifest).toHaveLength(423);
+    expect(manifest).toHaveLength(424);
   });
 
   it('ships every Notion token that Blok code reads', () => {
@@ -273,7 +273,7 @@ describe('design token manifest', () => {
   const manifest: Array<Record<string, unknown>> = JSON.parse(read('scripts/design-tokens.json'));
 
   it('lists every token with the contract fields', () => {
-    expect(manifest).toHaveLength(423);
+    expect(manifest).toHaveLength(424);
     manifest.forEach(entry => expect(Object.keys(entry).filter(key => key !== 'override')).toEqual(['name', 'path', 'notion', 'group', 'class', 'tier', 'light', 'dark', 'hcLight', 'hcDark', 'hcSource', 'mappedBlok', 'use']));
   });
 

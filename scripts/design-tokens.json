@@ -30,6 +30,21 @@
   "use": "Step 600 of Notion's older ui blue scale; a new part takes a role token instead. (Notion code: numberCircleBase, avatarBorder, noteIcon; seen live as fill)"
  },
  {
+  "name": "--blok-palette-gray-200",
+  "path": "palette.gray.200",
+  "notion": "--cl-palGra200",
+  "group": "Palette",
+  "class": "base",
+  "tier": "blok",
+  "light": "#51493c52",
+  "dark": "#252525",
+  "hcLight": "#7569575c",
+  "hcDark": "#252525",
+  "hcSource": "derived",
+  "mappedBlok": [],
+  "use": "Database freeze divider: the gray line after the frozen columns, at rest and while dragged."
+ },
+ {
   "name": "--blok-blue-text",
   "path": "blue.text.primary",
   "notion": "--c-bluTexPri",

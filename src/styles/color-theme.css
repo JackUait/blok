@@ -253,6 +253,7 @@
   --color-outline-button-hover-fill: var(--blok-outline-button-hover-fill);
   --color-outline-button-pressed-fill: var(--blok-outline-button-pressed-fill);
   --color-page-title-placeholder-text-color: var(--blok-page-title-placeholder-text-color);
+  --color-palette-gray-200: var(--blok-palette-gray-200);
   --color-palette-ui-blue-200: var(--blok-palette-ui-blue-200);
   --color-palette-ui-blue-600: var(--blok-palette-ui-blue-600);
   --color-peek-timeline-fill: var(--blok-peek-timeline-fill);

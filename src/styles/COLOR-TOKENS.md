@@ -2,8 +2,8 @@
 
 How Blok's color tokens work, and how to pick one. Blok uses Notion's color system. Notion has 755 tokens. Each token has one tier in `scripts/notion-token-tiers.json`, with the reason:
 
-- `blok` (423): in Blok's CSS and on the playground's Design System → Colors page. Blok uses them now, needs them for a part it has, needs them for a planned feature (comments, synced blocks), or may need them.
-- `dropped` (332): not in Blok. Notion app screens Blok does not have, teal (Blok does not offer it), Notion's old palette scale, and duplicates of another token.
+- `blok` (424): in Blok's CSS and on the playground's Design System → Colors page. Blok uses them now, needs them for a part it has, needs them for a planned feature (comments, synced blocks), or may need them.
+- `dropped` (331): not in Blok. Notion app screens Blok does not have, teal (Blok does not offer it), Notion's old palette scale, and duplicates of another token.
 
 Every token in Blok has a light, dark and high contrast value. To move a token into Blok, set its tier to `blok` and run `node scripts/generate-notion-colors.mjs`. A token Blok code reads must be `blok`; `test/unit/styles/notion-colors.test.ts` fails otherwise.
 
@@ -132,6 +132,7 @@ Find the job, take its token. Each job below is what Notion paints with that tok
 | Control outlines: buttons, search field, select | `--blok-line-overlay` |
 | Breadcrumb separator, quote bar, strong dividers | `--blok-line-strong` |
 | Scrollbar thumb and track, radio circle | `--blok-line-strong-overlay` |
+| Database freeze divider: the gray line after the frozen columns, at rest and while dragged | `--blok-palette-gray-200` |
 | Popups and menus | `--blok-shadow-outline-lg` |
 | Tooltips, page cards | `--blok-shadow-outline-md` |
 | Small cards, grouped buttons, text inputs | `--blok-shadow-outline-sm` |

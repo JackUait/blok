@@ -473,7 +473,8 @@ describe('form builder question card (research/21 §1k)', () => {
   });
 
   // r6-notion-b item 16: the freeze divider's handle, its line and pill, and the drag's lines.
-  it('draws the freeze handle: a grab strip, a 2px strong line, a 4x28 blue pill; the snap line 1px blue', () => {
+  // r9-audit-db: the gray line is Notion's palette gray 200, rgba(81,73,60,0.32) (USER 2026-12-21).
+  it('draws the freeze handle: a grab strip, a 2px gray-200 line, a 4x28 blue pill; the snap line 1px blue', () => {
     const grip = ruleBody('[data-blok-database-table-freeze-handle]');
 
     expect(grip).toContain('position: fixed');
@@ -481,14 +482,15 @@ describe('form builder question card (research/21 §1k)', () => {
     const line = ruleBody('[data-blok-database-table-freeze-line]');
 
     expect(line).toContain('inline-size: 2px');
-    expect(line).toContain('background-color: var(--blok-line-strong)');
+    expect(line).toContain('background-color: var(--blok-palette-gray-200)');
     const pill = ruleBody('[data-blok-database-table-freeze-pill]');
 
     expect(pill).toContain('inline-size: 4px');
     expect(pill).toContain('block-size: 28px');
     expect(pill).toContain('border-radius: var(--blok-radius-control-sm)');
     expect(pill).toContain('background-color: var(--blok-blue-line-accent)');
-    expect(ruleBody('[data-blok-database-table-freeze-drag-line]')).toContain('background-color: var(--blok-line-strong)');
+    expect(ruleBody('[data-blok-database-table-freeze-drag-line]')).toContain('background-color: var(--blok-palette-gray-200)');
+    expect(notionValues('--blok-palette-gray-200')[0]).toBe('#51493c52');
     expect(ruleBody('[data-blok-database-table-freeze-snap]'))
       .toContain('background-color: rgb(from var(--blok-blue-fill-selection-overlay) r g b / calc(alpha * 1.5))');
     expect(ruleBody('[data-blok-database-table-grid][data-freezing]')).toContain('cursor: grabbing');

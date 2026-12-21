@@ -229,6 +229,7 @@
   "--blok-outline-button-hover-fill": "Hover fill of an outline button. Same value as --blok-button-hover-fill. (Notion code: buttonHovered, item, uploadButtonPressed; not seen live)",
   "--blok-outline-button-pressed-fill": "Press fill of an outline button. (Notion code: closeButton, closeButtonHovered; not seen live)",
   "--blok-page-title-placeholder-text-color": "Placeholder of an empty page title. (Notion code: placeholder; seen live as ink)",
+  "--blok-palette-gray-200": "Database freeze divider: the gray line after the frozen columns, at rest and while dragged.",
   "--blok-palette-ui-blue-200": "Step 200 of Notion's older ui blue scale; a new part takes a role token instead. (Notion code: buttonHovered, hoveredButton, button; not seen live)",
   "--blok-palette-ui-blue-600": "Step 600 of Notion's older ui blue scale; a new part takes a role token instead. (Notion code: numberCircleBase, avatarBorder, noteIcon; seen live as fill)",
   "--blok-peek-timeline-fill": "Fill of the timeline view in a peek. (Notion code: dateRange, container, timelineBackground; seen live as fill)",

@@ -208,8 +208,8 @@
   "why": "Notion's older palette scale; parts take role tokens"
  },
  "--blok-palette-gray-200": {
-  "tier": "dropped",
-  "why": "Notion's older palette scale; parts take role tokens"
+  "tier": "blok",
+  "why": "the database freeze divider's gray line, as Notion's (USER 2026-12-21)"
  },
  "--blok-palette-gray-300": {
   "tier": "dropped",

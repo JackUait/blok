@@ -130,8 +130,8 @@ describe('Color token use law: every color token says when to use it', () => {
     const names = readManifestNames();
     const uses = Object.keys(readUses());
 
-    // The 423 Notion tokens Blok ships (scripts/notion-token-tiers.json).
-    expect(names.length).toBe(423);
+    // The 424 Notion tokens Blok ships (scripts/notion-token-tiers.json).
+    expect(names.length).toBe(424);
     expect(names.filter((name) => !uses.includes(name)), 'tokens with no use').toEqual([]);
     expect(uses.filter((name) => !names.includes(name)), 'uses for unknown tokens').toEqual([]);
   });

@@ -1925,7 +1925,7 @@ describe('DropTargetDetector', () => {
         kids: number;
         top?: number;
         nextHeight?: number;
-        source?: 'end' | 'directlyAbove' | 'next';
+        source?: 'end' | 'directlyAbove' | 'twoAbove' | 'next';
       }
 
       const page = (p: Page): { det: DropTargetDetector; container: Block; source: Block; sig: (x: number, y: number) => string } => {
@@ -1949,9 +1949,13 @@ describe('DropTargetDetector', () => {
         const next = createToggleTestBlock({ id: 'next' });
         const spacer = createToggleTestBlock({ id: 'spacer' });
         const source = p.source === 'next' ? next : createToggleTestBlock({ id: 'src' });
-        const order = p.source === 'directlyAbove'
-          ? [source, container, ...kids, next, spacer]
-          : [above, container, ...kids, next, spacer, ...(p.source === 'next' ? [] : [source])];
+        const orders: Record<NonNullable<Page['source']>, Block[]> = {
+          end: [above, container, ...kids, next, spacer, source],
+          next: [above, container, ...kids, next, spacer],
+          directlyAbove: [source, container, ...kids, next, spacer],
+          twoAbove: [source, above, container, ...kids, next, spacer],
+        };
+        const order = orders[p.source ?? 'end'];
         const det = new DropTargetDetector({ contentRect: { left: 240, right: 960 } }, createToggleBlockManager(order));
         const nextHeight = p.nextHeight ?? 40;
 
@@ -1966,8 +1970,8 @@ describe('DropTargetDetector', () => {
         vi.spyOn(next.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(240, bottom, 720, nextHeight));
         vi.spyOn(spacer.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(240, bottom + nextHeight, 720, 40));
 
-        if (p.source === 'directlyAbove') {
-          vi.spyOn(source.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(240, top - 40, 720, 40));
+        if (p.source === 'directlyAbove' || p.source === 'twoAbove') {
+          vi.spyOn(source.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(240, top - (p.source === 'twoAbove' ? 80 : 40), 720, 40));
         } else if (p.source !== 'next') {
           vi.spyOn(source.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(240, bottom + nextHeight + 40, 720, 40));
         }
@@ -2026,7 +2030,7 @@ describe('DropTargetDetector', () => {
         ['quote3 (160px)', { kind: 'quote', height: 160, kids: 3 }, [[260, 'above'], [361, 'extra'], [386, 'bar:left'], [395, 'below']]],
         ['toggle3 (160px)', { kind: 'toggle', height: 160, kids: 3 }, [[260, 'above'], [361, 'extra'], [386, 'bar:left'], [395, 'below']]],
         ['callout2 (162px)', { kind: 'callout', height: 162, kids: 3 }, [[260, 'above'], [362, 'extra'], [386, 'bar:left'], [397, 'below']]],
-        ['srcAboveC2 (162px, holder top 300)', { kind: 'callout', height: 162, kids: 3, top: 300 }, [[300, 'above'], [402, 'extra'], [426, 'bar:left'], [437, 'below']]],
+        ['srcAboveC2 (162px, holder top 300)', { kind: 'callout', height: 162, kids: 3, top: 300, source: 'twoAbove' }, [[300, 'above'], [402, 'extra'], [426, 'bar:left'], [437, 'below']]],
         ['c2NextDivider (next 13px)', { kind: 'callout', height: 162, kids: 3, nextHeight: 13 }, [[260, 'above'], [348, 'extra'], [386, 'bar:left'], [397, 'below']]],
         ['c2NextTall (next 64px)', { kind: 'callout', height: 162, kids: 3, nextHeight: 64 }, [[260, 'above'], [386, 'bar:left'], [397, 'below']]],
         ['c2NextH1 (next 79px)', { kind: 'callout', height: 162, kids: 3, nextHeight: 79 }, [[260, 'above'], [386, 'bar:left'], [397, 'below']]],

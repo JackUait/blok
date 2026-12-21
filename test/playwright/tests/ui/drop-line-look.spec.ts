@@ -1954,40 +1954,45 @@ test.describe('the gutter beside a tall container', () => {
 });
 
 /*
- * Notion r6 item 12: a 152px callout with two bullets. At the last row's
- * bottom − 6 (holder top + 125), 15px left of the block box, Notion shows the
- * callout's left side bar, and the callout's right bar past its box. The 126px
- * line-above band is a tall container's (r10b measured from 202px).
+ * Notion r10c (dnd-lab research/r10c-notion.md): 1px walks 15px left of a
+ * short container's holder. The 126px band above and the 25px band below do
+ * not shrink; between the line above and the bar, the line under the block
+ * after the container shows from the middle between the holder's top and that
+ * block's bottom. Offsets are from the holder's top.
  */
 test.describe('the gutter beside a short container', () => {
-  const data: OutputData = {
-    blocks: [
-      { id: 'above', type: 'paragraph', data: { text: 'Above' } },
-      { id: 'co', type: 'callout', data: { emoji: '💡' }, content: ['co-t', 'cb1', 'cb2'] },
-      { id: 'co-t', type: 'paragraph', data: { text: 'Callout box' }, parent: 'co' },
-      { id: 'cb1', type: 'list', data: { text: 'CB one', style: 'unordered' }, parent: 'co' },
-      { id: 'cb2', type: 'list', data: { text: 'CB last', style: 'unordered' }, parent: 'co' },
-      { id: 'mid', type: 'paragraph', data: { text: 'Mid' } },
-      { id: 'cl', type: 'column_list', data: {}, content: ['cl-a', 'cl-b'] },
-      { id: 'cl-a', type: 'column', data: {}, parent: 'cl', content: ['left'] },
-      { id: 'left', type: 'paragraph', data: { text: 'Left column' }, parent: 'cl-a' },
-      { id: 'cl-b', type: 'column', data: {}, parent: 'cl', content: ['src'] },
-      { id: 'src', type: 'paragraph', data: { text: 'Dragged' }, parent: 'cl-b' },
-    ],
-  };
+  const box = (id: string, kids: string[], type: 'callout' | 'toggle'): OutputData['blocks'] => [
+    { id: `a-${id}`, type: 'paragraph', data: { text: `Above ${id}` } },
+    type === 'callout'
+      ? { id, type: 'callout', data: { emoji: '💡' }, content: [`${id}-t`, ...kids] }
+      : { id, type: 'toggle', data: { text: `Toggle ${id}`, isOpen: true }, content: kids },
+    ...(type === 'callout' ? [{ id: `${id}-t`, type: 'paragraph', data: { text: 'Callout title' }, parent: id }] : []),
+    ...kids.map(kid => ({ id: kid, type: 'paragraph', data: { text: kid.toUpperCase() }, parent: id })),
+    { id: `b-${id}`, type: 'paragraph', data: { text: `Below ${id}` } },
+    { id: `s-${id}`, type: 'paragraph', data: { text: 'Spacer one' } },
+  ];
+  // The source sits in a right column at the end, below every container, as on Notion's pages.
+  const far: OutputData['blocks'] = [
+    { id: 'cl', type: 'column_list', data: {}, content: ['cl-a', 'cl-b'] },
+    { id: 'cl-a', type: 'column', data: {}, parent: 'cl', content: ['left'] },
+    { id: 'left', type: 'paragraph', data: { text: 'Left column' }, parent: 'cl-a' },
+    { id: 'cl-b', type: 'column', data: {}, parent: 'cl', content: ['src'] },
+    { id: 'src', type: 'paragraph', data: { text: 'Dragged' }, parent: 'cl-b' },
+  ];
 
   test.beforeAll(async () => {
     await ensureBlokBundleBuilt();
   });
 
-  test('at the last row\'s bottom − 6 of a short callout, the callout\'s side bars show, as Notion\'s r6 item 12', async ({ page }) => {
-    await page.setViewportSize({ width: 1200, height: 900 });
+  const startFrom = async (page: Page, data: OutputData, source: string): Promise<void> => {
+    await page.setViewportSize({ width: 1200, height: 1400 });
     await gotoTestPage(page);
     await createBlok(page, data);
+    await openFixtureToggles(page, data);
 
-    const source = await contentBox(page, 'src');
+    const box = await contentBox(page, source);
 
-    await page.mouse.move(source.x + 60, source.y + source.height / 2);
+    await page.mouse.move(box.x + 60, box.y + box.height / 2);
     const handle = page.locator(SETTINGS_BUTTON);
 
     await expect(handle).toBeVisible();
@@ -1999,30 +2004,111 @@ test.describe('the gutter beside a short container', () => {
     await page.mouse.move(press.x + press.width / 2, press.y + press.height / 2);
     await page.mouse.down();
     await page.mouse.move(press.x - 40, press.y - 40, { steps: 6 });
+  };
 
-    const holder = await page.locator('[data-blok-id="co"]').boundingBox();
-    const last = await page.locator('[data-blok-id="cb2"]').boundingBox();
-    const content = await contentBox(page, 'co');
-
-    if (!holder || !last) {
-      throw new Error('missing box');
-    }
-    const y = Math.round(last.y + last.height - 6);
-
-    expect(holder.height).toBeLessThan(202);
-    expect(y - holder.y).toBeLessThan(126);
-
-    const shown = async (x: number): Promise<string[]> => {
-      await page.mouse.move(x, y, { steps: 3 });
-
-      return page.evaluate(() => Array.from(document.querySelectorAll('[data-drop-indicator]'), el => `${el.getAttribute('data-blok-id') ?? ''}:${el.getAttribute('data-drop-indicator') ?? ''}`));
-    };
-
-    expect(await shown(content.x - 6 - 15)).toEqual(['co:left']);
-    expect(await shown(content.x + content.width + 6 + 6)).toEqual(['co:right']);
-
+  test.afterEach(async ({ page }) => {
     await page.keyboard.press('Escape');
     await page.mouse.up();
   });
-});
 
+  const holder = async (page: Page, id: string): Promise<{ left: number; top: number; height: number }> => {
+    const rect = await page.locator(`[data-blok-id="${id}"]`).boundingBox();
+    const content = await contentBox(page, id);
+
+    if (!rect) {
+      throw new Error(`missing holder box for ${id}`);
+    }
+
+    return { left: content.x - 6, top: rect.y, height: rect.height };
+  };
+
+  const shown = async (page: Page, x: number, y: number): Promise<string[]> => {
+    await page.mouse.move(x, y, { steps: 2 });
+
+    return page.evaluate(() => [
+      ...Array.from(document.querySelectorAll('[data-drop-indicator]'), el => `${el.getAttribute('data-blok-id') ?? ''}:${el.getAttribute('data-drop-indicator') ?? ''}`),
+      ...Array.from(document.querySelectorAll('[data-blok-drop-parent=""]'), el => `tint:${el.getAttribute('data-blok-id') ?? ''}`),
+    ]);
+  };
+
+  /** Each switch as [offset from the holder's top, cue]: the cue at the switch and the one a pixel before it. */
+  const expectWalk = async (page: Page, id: string, switches: Array<[number, string]>): Promise<void> => {
+    const { left, top, height } = await holder(page, id);
+    const x = left - 15;
+    const y = (offset: number): number => Math.ceil(top + offset);
+
+    for (const [index, [offset, cue]] of switches.entries()) {
+      expect(await shown(page, x, y(offset)), `${id} at top + ${offset}`).toEqual([cue]);
+      if (index > 0) {
+        expect(await shown(page, x, y(offset) - 1), `${id} a pixel before top + ${offset}`).toEqual([switches[index - 1][1]]);
+      }
+    }
+    expect(await shown(page, x, Math.ceil(top + height) - 1), `${id} at its last pixel`).toEqual([switches[switches.length - 1][1]]);
+  };
+
+  test('a 122px and a 162px callout and a 120px toggle follow Notion\'s r10c walks', async ({ page }) => {
+    const data: OutputData = {
+      blocks: [
+        ...box('co1', ['co1-a'], 'callout'),
+        ...box('co2', ['co2-a', 'co2-b'], 'callout'),
+        ...box('tg2', ['tg2-a', 'tg2-b'], 'toggle'),
+        ...far,
+      ],
+    };
+
+    await startFrom(page, data, 'src');
+
+    for (const [id, height] of [['co1', 122], ['co2', 162], ['tg2', 120]] as const) {
+      expect((await holder(page, id)).height, `${id} holder height`).toBe(height);
+      expect((await holder(page, `b-${id}`)).height, `b-${id} holder height`).toBe(40);
+    }
+
+    // callout1: line above to t+81, the line under "Below" from t+82, after from t+97 (b − 25).
+    await expectWalk(page, 'co1', [[0, 'a-co1:bottom'], [82, 'b-co1:bottom'], [97, 'co1:bottom']]);
+    // callout2: the same, then the bar from t+126 to b − 26.
+    await expectWalk(page, 'co2', [[0, 'a-co2:bottom'], [102, 'b-co2:bottom'], [126, 'co2:left'], [137, 'co2:bottom']]);
+    // toggle2 (120px): the line under "Below" from t+81, after from t+95.
+    await expectWalk(page, 'tg2', [[0, 'a-tg2:bottom'], [81, 'b-tg2:bottom'], [95, 'tg2:bottom']]);
+  });
+
+  test('with the source right above a short callout, the bar runs from its top, as Notion\'s r6 item 12', async ({ page }) => {
+    const data: OutputData = {
+      blocks: [
+        { id: 'above', type: 'paragraph', data: { text: 'Above' } },
+        { id: 'src', type: 'paragraph', data: { text: 'Src para' } },
+        { id: 'co', type: 'callout', data: { emoji: '💡' }, content: ['co-t', 'cb1', 'cb2'] },
+        { id: 'co-t', type: 'paragraph', data: { text: 'Callout box' }, parent: 'co' },
+        { id: 'cb1', type: 'list', data: { text: 'CB one', style: 'unordered' }, parent: 'co' },
+        { id: 'cb2', type: 'list', data: { text: 'CB last', style: 'unordered' }, parent: 'co' },
+        { id: 'mid', type: 'paragraph', data: { text: 'Mid' } },
+      ],
+    };
+
+    await startFrom(page, data, 'src');
+    const { height } = await holder(page, 'co');
+
+    expect(height).toBeLessThan(202);
+    await expectWalk(page, 'co', [[0, 'co:left'], [height - 25, 'co:bottom']]);
+  });
+
+  test('with the source elsewhere, the same callout shows the line under the next block at top + 125', async ({ page }) => {
+    const data: OutputData = {
+      blocks: [
+        { id: 'above', type: 'paragraph', data: { text: 'Above' } },
+        { id: 'co', type: 'callout', data: { emoji: '💡' }, content: ['co-t', 'cb1', 'cb2'] },
+        { id: 'co-t', type: 'paragraph', data: { text: 'Callout box' }, parent: 'co' },
+        { id: 'cb1', type: 'list', data: { text: 'CB one', style: 'unordered' }, parent: 'co' },
+        { id: 'cb2', type: 'list', data: { text: 'CB last', style: 'unordered' }, parent: 'co' },
+        { id: 'mid', type: 'paragraph', data: { text: 'Mid' } },
+        ...far,
+      ],
+    };
+
+    await startFrom(page, data, 'src');
+    const { left, top, height } = await holder(page, 'co');
+
+    expect(height).toBeLessThan(160);
+    expect((await holder(page, 'mid')).height).toBeLessThanOrEqual(40);
+    expect(await shown(page, left - 15, Math.ceil(top + 125))).toEqual(['mid:bottom']);
+  });
+});

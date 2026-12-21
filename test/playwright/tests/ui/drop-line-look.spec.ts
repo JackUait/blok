@@ -1952,3 +1952,77 @@ test.describe('the gutter beside a tall container', () => {
     expect(await shown(page, box.right + 6, box.bottom - 2)).toEqual(['tg:right']);
   });
 });
+
+/*
+ * Notion r6 item 12: a 152px callout with two bullets. At the last row's
+ * bottom − 6 (holder top + 125), 15px left of the block box, Notion shows the
+ * callout's left side bar, and the callout's right bar past its box. The 126px
+ * line-above band is a tall container's (r10b measured from 202px).
+ */
+test.describe('the gutter beside a short container', () => {
+  const data: OutputData = {
+    blocks: [
+      { id: 'above', type: 'paragraph', data: { text: 'Above' } },
+      { id: 'co', type: 'callout', data: { emoji: '💡' }, content: ['co-t', 'cb1', 'cb2'] },
+      { id: 'co-t', type: 'paragraph', data: { text: 'Callout box' }, parent: 'co' },
+      { id: 'cb1', type: 'list', data: { text: 'CB one', style: 'unordered' }, parent: 'co' },
+      { id: 'cb2', type: 'list', data: { text: 'CB last', style: 'unordered' }, parent: 'co' },
+      { id: 'mid', type: 'paragraph', data: { text: 'Mid' } },
+      { id: 'cl', type: 'column_list', data: {}, content: ['cl-a', 'cl-b'] },
+      { id: 'cl-a', type: 'column', data: {}, parent: 'cl', content: ['left'] },
+      { id: 'left', type: 'paragraph', data: { text: 'Left column' }, parent: 'cl-a' },
+      { id: 'cl-b', type: 'column', data: {}, parent: 'cl', content: ['src'] },
+      { id: 'src', type: 'paragraph', data: { text: 'Dragged' }, parent: 'cl-b' },
+    ],
+  };
+
+  test.beforeAll(async () => {
+    await ensureBlokBundleBuilt();
+  });
+
+  test('at the last row\'s bottom − 6 of a short callout, the callout\'s side bars show, as Notion\'s r6 item 12', async ({ page }) => {
+    await page.setViewportSize({ width: 1200, height: 900 });
+    await gotoTestPage(page);
+    await createBlok(page, data);
+
+    const source = await contentBox(page, 'src');
+
+    await page.mouse.move(source.x + 60, source.y + source.height / 2);
+    const handle = page.locator(SETTINGS_BUTTON);
+
+    await expect(handle).toBeVisible();
+    const press = await handle.boundingBox();
+
+    if (!press) {
+      throw new Error('missing handle box');
+    }
+    await page.mouse.move(press.x + press.width / 2, press.y + press.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(press.x - 40, press.y - 40, { steps: 6 });
+
+    const holder = await page.locator('[data-blok-id="co"]').boundingBox();
+    const last = await page.locator('[data-blok-id="cb2"]').boundingBox();
+    const content = await contentBox(page, 'co');
+
+    if (!holder || !last) {
+      throw new Error('missing box');
+    }
+    const y = Math.round(last.y + last.height - 6);
+
+    expect(holder.height).toBeLessThan(202);
+    expect(y - holder.y).toBeLessThan(126);
+
+    const shown = async (x: number): Promise<string[]> => {
+      await page.mouse.move(x, y, { steps: 3 });
+
+      return page.evaluate(() => Array.from(document.querySelectorAll('[data-drop-indicator]'), el => `${el.getAttribute('data-blok-id') ?? ''}:${el.getAttribute('data-drop-indicator') ?? ''}`));
+    };
+
+    expect(await shown(content.x - 6 - 15)).toEqual(['co:left']);
+    expect(await shown(content.x + content.width + 6 + 6)).toEqual(['co:right']);
+
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+  });
+});
+

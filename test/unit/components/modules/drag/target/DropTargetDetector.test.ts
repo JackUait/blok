@@ -1771,11 +1771,12 @@ describe('DropTargetDetector', () => {
         expect(result?.after).toBe(true);
       });
 
-      it('beside a callout\'s child, left of the child\'s band: after the callout in its last 25px, the nearer line on a short one (Notion r10)', () => {
+      it('beside a callout\'s child, left of the child\'s band: a side bar on the callout', () => {
         const { box: callout, outsider, det } = box('callout', true);
         const result = det.determineDropTarget(callout.holder, 80, 112, outsider);
 
-        expect(result).toMatchObject({ block: callout, edge: 'bottom', after: true });
+        expect(result?.block).toBe(callout);
+        expect(result?.edge).toBe('left');
       });
 
       it('just left of a callout\'s last child: that child\'s bottom line, not after the callout', () => {

@@ -550,7 +550,7 @@ export class DropTargetDetector {
       return areaTarget;
     }
 
-    const horizontalTarget = this.determineHorizontalTarget(targetBlock, blockHolder, clientX, clientY);
+    const horizontalTarget = this.determineHorizontalTarget(targetBlock, blockHolder, clientX, clientY, sourceBlock, elementUnderCursor);
 
     if (horizontalTarget) {
       return horizontalTarget;
@@ -765,53 +765,66 @@ export class DropTargetDetector {
     if (this.touchDrag || (parent !== undefined && parent.name !== 'column') || (!isToggle && container.name !== 'callout' && container.name !== 'quote') || this.sourceBlocks.includes(container)) {
       return undefined;
     }
-    const children = this.blockManager.blocks.filter(
-      child => child.parentId === container.id && container.holder.contains(child.holder) && child.holder.getBoundingClientRect().height > 0
-    );
     const holder = container.holder.getBoundingClientRect();
 
-    if (children.length === 0 || clientY < holder.top || clientY > holder.bottom) {
+    if (holder.height < DRAG_CONFIG.gutterTallHolder || clientY < holder.top || clientY > holder.bottom) {
+      return undefined;
+    }
+    const firstChild = firstShownNestedChild(container);
+
+    if (firstChild === null) {
       return undefined;
     }
     const isRtl = getElementDirection(container.holder) === 'rtl';
-    const contentOf = (target: Block): DOMRect => {
-      const content = target.holder.querySelector('[data-blok-element-content]');
+    const contentOf = (element: HTMLElement): DOMRect => {
+      const content = element.querySelector('[data-blok-element-content]');
 
-      return (content instanceof HTMLElement ? content : target.holder).getBoundingClientRect();
+      return (content instanceof HTMLElement ? content : element).getBoundingClientRect();
     };
     // Logical x: grows toward the inline end in either direction.
     const span = (rect: DOMRect): { start: number; end: number } => (isRtl ? { start: -rect.right, end: -rect.left } : { start: rect.left, end: rect.right });
     const x = isRtl ? -clientX : clientX;
-    const box = span(contentOf(container));
-    const child = span(contentOf(children[0]));
-    const startEdge = isRtl ? 'right' : 'left';
+    const box = span(contentOf(container.holder));
+    const child = span(contentOf(firstChild));
     const endEdge = isRtl ? 'left' : 'right';
-    // A toggle's child line: Notion's code reach (r10: 28 out is a child's; r7: 2px into the box under the last row).
-    // A callout's or quote's: r9's walk beside a callout (25-28 out).
-    const childReach = isToggle ? DRAG_CONFIG.lineBandReach : DRAG_CONFIG.sideLineReach;
-    const besideChildRow = children.some(row => {
-      const rect = row.holder.getBoundingClientRect();
 
-      return clientY >= rect.top && clientY <= rect.bottom;
-    });
+    if (x <= child.end) {
+      // A toggle's child line: Notion's code reach (r10: 28 out is a child's; r7: 2px into the box under the last row).
+      // A callout's or quote's: r9's walk beside a callout (25-28 out).
+      const childReach = isToggle ? DRAG_CONFIG.lineBandReach : DRAG_CONFIG.sideLineReach;
+      const fromBox = box.start - DRAG_CONFIG.blockBoxOutset - x;
+      const fromChild = child.start - DRAG_CONFIG.blockBoxOutset - x;
+
+      return fromBox <= DRAG_CONFIG.containerSideReach && fromChild > childReach
+        ? this.gutterZones(container, isRtl ? 'right' : 'left', clientX, clientY, sourceBlock, elementUnderCursor)
+        : undefined;
+    }
+    const pastBox = x > box.end + DRAG_CONFIG.blockBoxOutset;
+
+    if (pastBox && x - box.end - DRAG_CONFIG.blockBoxOutset > DRAG_CONFIG.sideReach) {
+      return undefined;
+    }
     // A callout's or quote's child keeps its own bar past its block box: Blok's
     // columns in a container (USER 12-10). Notion shows the container's zones there.
-    const childBarFrom = isToggle ? child.end : child.end + DRAG_CONFIG.blockBoxOutset;
+    const childBar = isToggle || (!pastBox && x > child.end + DRAG_CONFIG.blockBoxOutset);
 
-    if (x > box.end + DRAG_CONFIG.blockBoxOutset) {
-      return (isToggle && besideChildRow) || x - box.end - DRAG_CONFIG.blockBoxOutset > DRAG_CONFIG.sideReach ? undefined : this.gutterBar(container, endEdge);
+    if (childBar && this.besideChildRow(container, clientY)) {
+      return undefined;
     }
 
-    if (x > child.end) {
-      return besideChildRow && x > childBarFrom ? undefined : this.gutterZones(container, endEdge, clientX, clientY, sourceBlock, elementUnderCursor);
-    }
+    return pastBox ? this.gutterBar(container, endEdge) : this.gutterZones(container, endEdge, clientX, clientY, sourceBlock, elementUnderCursor);
+  }
 
-    const fromBox = box.start - DRAG_CONFIG.blockBoxOutset - x;
-    const fromChild = child.start - DRAG_CONFIG.blockBoxOutset - x;
+  /** Whether the pointer is level with one of the container's shown children (its bottom pixel included). */
+  private besideChildRow(container: Block, clientY: number): boolean {
+    return this.blockManager.blocks.some(row => {
+      if (row.parentId !== container.id) {
+        return false;
+      }
+      const rect = row.holder.getBoundingClientRect();
 
-    return fromBox <= DRAG_CONFIG.containerSideReach && fromChild > childReach
-      ? this.gutterZones(container, startEdge, clientX, clientY, sourceBlock, elementUnderCursor)
-      : undefined;
+      return rect.height > 0 && clientY >= rect.top && clientY <= rect.bottom;
+    });
   }
 
   /** The three gutter zones of containerGutterTarget, by the pointer's height on the holder. */
@@ -854,6 +867,50 @@ export class DropTargetDetector {
   /** A row (no shown children of its own) right inside a top-level toggle. */
   private isToggleChildRow(block: Block, outermost: Block): boolean {
     return outermost !== block && block.parentId === outermost.id && isToggleBlock(outermost) && firstShownNestedChild(block) === null;
+  }
+
+  /**
+   * Left of a top-level toggle's child row, past the row's own line band but
+   * short of the toggle's side zone: Notion's root line above the toggle.
+   */
+  private toggleGutterLine(
+    targetBlock: Block,
+    clientX: number,
+    clientY: number,
+    sourceBlock: Block,
+    elementUnderCursor: Element
+  ): DropTarget | null {
+    const outermost = this.outermostContainerOf(targetBlock);
+
+    if (!this.isToggleChildRow(targetBlock, outermost) || !this.inRootGutterBand(outermost, targetBlock, clientX, clientY)) {
+      return null;
+    }
+    const content = targetBlock.holder.querySelector('[data-blok-element-content]');
+    const rect = (content instanceof HTMLElement ? content : targetBlock.holder).getBoundingClientRect();
+    const fromChild = getElementDirection(targetBlock.holder) === 'rtl'
+      ? clientX - rect.right - DRAG_CONFIG.blockBoxOutset
+      : rect.left - DRAG_CONFIG.blockBoxOutset - clientX;
+
+    return fromChild > DRAG_CONFIG.sideLineReach ? this.lineAboveContainer(outermost, sourceBlock, clientX, clientY, elementUnderCursor) : null;
+  }
+
+  /**
+   * Notion's gutter beside a container's child, measured at a child's middle:
+   * the child is not the container's last, the pointer is in its upper half, and
+   * within `containerSideReach` of the container's block box.
+   */
+  private inRootGutterBand(container: Block, child: Block, clientX: number, clientY: number): boolean {
+    // A tall container's gutter is containerGutterTarget's.
+    if (this.lastShownChild(container) === child || container.holder.getBoundingClientRect().height >= DRAG_CONFIG.gutterTallHolder) {
+      return false;
+    }
+    const isRtl = getElementDirection(container.holder) === 'rtl';
+    const content = container.holder.querySelector('[data-blok-element-content]');
+    const box = (content instanceof HTMLElement ? content : container.holder).getBoundingClientRect();
+    const fromBox = isRtl ? clientX - box.right - DRAG_CONFIG.blockBoxOutset : box.left - DRAG_CONFIG.blockBoxOutset - clientX;
+    const childRect = child.holder.getBoundingClientRect();
+
+    return fromBox <= DRAG_CONFIG.containerSideReach && clientY <= childRect.top + childRect.height / 2;
   }
 
   /**
@@ -1182,7 +1239,7 @@ export class DropTargetDetector {
         return null;
       }
 
-      const beside = above === undefined ? null : this.besideChildrenTarget(targetBlock, box, above, shown, clientX, clientY);
+      const beside = above === undefined ? null : this.besideChildrenTarget(targetBlock, box, above, shown, clientX, clientY, sourceBlock, elementUnderCursor);
 
       if (beside !== undefined) {
         return beside;
@@ -1193,8 +1250,8 @@ export class DropTargetDetector {
       return null;
     }
 
-    return this.determineHorizontalTarget(above, above.holder, clientX, clientY)
-      ?? this.upperRowSlot(above, clientX, clientY, sourceBlock, elementUnderCursor)
+    return this.determineHorizontalTarget(above, above.holder, clientX, clientY, sourceBlock, elementUnderCursor)
+      ?? (holderRect.height >= DRAG_CONFIG.gutterTallHolder ? this.upperRowSlot(above, clientX, clientY, sourceBlock, elementUnderCursor) : null)
       ?? this.containerExitTarget(above, above.holder, clientX, clientY, false, sourceBlock, elementUnderCursor)
       ?? this.resolveToggleNesting({ block: above, edge: 'bottom', depth: this.calculateTargetDepth(above, 'bottom', sourceBlock, clientX, clientY), parentId: null }, elementUnderCursor);
   }
@@ -1223,7 +1280,8 @@ export class DropTargetDetector {
    * of its block box). Under a quote's last child that line and the quote's own
    * bottom line coincide, so the quote's band (after the quote) still holds; a
    * callout's card pads its children, so its bottom line is not there. With no
-   * line left, the side zone beside the container takes the pointer.
+   * line left, the side zone beside the container takes the pointer. Beside a
+   * short top-level callout's child, inRootGutterBand gives the root line above it.
    * @returns a target, null for none, or undefined to go on as for any child
    */
   private besideChildrenTarget(
@@ -1232,7 +1290,9 @@ export class DropTargetDetector {
     above: Block,
     shown: Block[],
     clientX: number,
-    clientY: number
+    clientY: number,
+    sourceBlock: Block,
+    elementUnderCursor: Element
   ): DropTarget | null | undefined {
     const isRtl = getElementDirection(container.holder) === 'rtl';
     const childContent = above.holder.querySelector('[data-blok-element-content]');
@@ -1247,6 +1307,13 @@ export class DropTargetDetector {
     const aboveRect = above.holder.getBoundingClientRect();
     const underLast = shown[shown.length - 1] === above && clientY > aboveRect.top + aboveRect.height / 2;
     const framed = findOwn(container.holder, `[${DATA_ATTR.frameSpans}]`) !== null;
+    // Measured on a callout only: a quote keeps its side bar here.
+    const topLevel = container.parentId === null || this.blockManager.getBlockById(container.parentId)?.name === 'column';
+
+    if (framed && topLevel && this.inRootGutterBand(container, above, clientX, clientY)) {
+      return this.lineAboveContainer(container, sourceBlock, clientX, clientY, elementUnderCursor);
+    }
+
     if (underLast && !framed && fromBox <= DRAG_CONFIG.sideLineReach) {
       return { block: container, edge: 'bottom', depth: 0, parentId: container.parentId, after: true };
     }
@@ -1464,19 +1531,32 @@ export class DropTargetDetector {
    * Inside the box it falls through to top/bottom.
    * Side-drops are disabled below 651px (columns stack) and for container blocks
    * (column / column_list), which are never drop targets.
+   * In a short toggle's gutter, short of the toggle's side zone, it can return
+   * Notion's root line above the toggle instead (see toggleGutterLine).
    *
    * @param targetBlock - The resolved target block
    * @param blockHolder - The target block's holder element
    * @param clientX - Cursor X position
    * @param clientY - Cursor Y position
+   * @param sourceBlock - The primary dragged block
+   * @param elementUnderCursor - The element under the pointer
    * @returns A horizontal DropTarget, or null to fall through to top/bottom logic
    */
   private determineHorizontalTarget(
     targetBlock: Block,
     blockHolder: HTMLElement,
     clientX: number,
-    clientY: number
+    clientY: number,
+    sourceBlock: Block,
+    elementUnderCursor: Element
   ): DropTarget | null {
+    // Not a side drop, so the sideways-travel gate does not hold it back.
+    const gutterLine = this.toggleGutterLine(targetBlock, clientX, clientY, sourceBlock, elementUnderCursor);
+
+    if (gutterLine !== null) {
+      return gutterLine;
+    }
+
     if (!this.sideDropsAllowed(clientX)) {
       return null;
     }

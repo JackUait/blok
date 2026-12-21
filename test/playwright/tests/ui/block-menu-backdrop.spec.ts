@@ -123,4 +123,20 @@ test.describe('block menu backdrop', () => {
     await expect(page.locator(MENU)).toBeVisible();
     await expect(page.locator('[data-blok-id="b0"]')).toHaveAttribute('data-blok-selected', 'true');
   });
+
+  test('a right press away does nothing either: no word selection, no inline toolbar, and the release closes the menu', async ({ page }) => {
+    await openMenuOnAlpha(page);
+    const spot = await gammaSpot(page);
+
+    await page.mouse.move(spot.x, spot.y);
+    await page.mouse.down({ button: 'right' });
+    await expect(page.locator(MENU)).toBeVisible();
+    expect(await page.evaluate(() => window.getSelection()?.toString() ?? '')).toBe('');
+
+    await page.mouse.up({ button: 'right' });
+    await expect(page.locator(MENU)).toHaveCount(0);
+    await expect(page.locator('[data-blok-id="b0"]')).toHaveAttribute('data-blok-selected', 'true');
+    expect(await page.evaluate(() => window.getSelection()?.toString() ?? '')).toBe('');
+    await expect(page.locator('[data-blok-interface="inline-toolbar"]').getByRole('button').first()).toBeHidden();
+  });
 });

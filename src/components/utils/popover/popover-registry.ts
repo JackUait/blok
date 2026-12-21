@@ -32,12 +32,14 @@ const isInteractiveTriggerControl = (element: HTMLElement): boolean =>
  * the contextmenu, so that one eats the contextmenu once and ends on the next pointerdown.
  * The contextmenu keeps its default: the browser's own menu still opens, as in Notion.
  * @param button - the pressed button
+ * @param keepContextMenu - false: the contextmenu's default goes too (its word selection
+ *   would focus the text under the press and close a held backdrop at once)
  */
-const swallowRestOfPress = (button: number): void => {
+const swallowRestOfPress = (button: number, keepContextMenu = true): void => {
   const last = ['click', 'auxclick', 'contextmenu'][button] ?? 'click';
   const types = ['mousedown', 'mouseup', last];
   const swallow = (event: Event): void => {
-    if (event.type !== 'contextmenu') {
+    if (event.type !== 'contextmenu' || !keepContextMenu) {
       event.preventDefault();
     }
     event.stopImmediatePropagation();
@@ -449,7 +451,7 @@ export class PopoverRegistry {
     if (releaseOwner !== undefined && event.button !== 1) {
       event.preventDefault();
       event.stopImmediatePropagation();
-      swallowRestOfPress(event.button);
+      swallowRestOfPress(event.button, false);
       this.closeOnRelease(releaseOwner, entriesToClose);
 
       return;

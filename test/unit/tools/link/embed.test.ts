@@ -1112,6 +1112,51 @@ describe('Embed vertical resize (generic site embeds)', () => {
     expect(tool.save().widthPercent).toBe(22.4);
   });
 
+  it('keeps the shown height while a side handle changes the width, as Notion', () => {
+    const { tool, root, aspect } = render();
+    const figure = root.querySelector<HTMLElement>('[data-role="embed-figure"]');
+    const side = root.querySelector<HTMLElement>('[data-role="resize-handle"][data-edge="right"]');
+    if (!figure || !side) throw new Error('figure or side handle missing');
+    Object.defineProperty(root, 'getBoundingClientRect', { value: () => makeRect(1000, 0) });
+    Object.defineProperty(figure, 'getBoundingClientRect', { value: () => makeRect(1000, 0) });
+    // Shown 1000 x 100 at full width; the shown width follows the figure's percent.
+    Object.defineProperty(aspect, 'getBoundingClientRect', {
+      value: () => makeRect((parseFloat(figure.style.width) || 100) * 10),
+    });
+    side.setPointerCapture = (): void => undefined;
+    side.releasePointerCapture = (): void => undefined;
+
+    side.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 1000, bubbles: true }));
+    side.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 800, bubbles: true }));
+
+    expect(aspect.style.height).toBe('100px');
+    expect(aspect.style.aspectRatio).toBe('');
+
+    side.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 800, bubbles: true }));
+
+    // 100 px shown at 608 px wide is 95.39 at the saved 580 width.
+    expect(tool.save().widthPercent).toBe(60.8);
+    expect(tool.save().height).toBe(95.39);
+    expect(tool.save().width).toBe(580);
+    expect(aspect.style.height).toBe('');
+    expect(aspect.style.aspectRatio).toBe('580 / 95.39');
+  });
+
+  it('leaves the shape alone when a side handle is pressed without a move', () => {
+    const { tool, root, aspect } = render();
+    const side = root.querySelector<HTMLElement>('[data-role="resize-handle"][data-edge="right"]');
+    if (!side) throw new Error('side handle missing');
+    side.setPointerCapture = (): void => undefined;
+    side.releasePointerCapture = (): void => undefined;
+
+    side.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 1000, bubbles: true }));
+    side.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 1000, bubbles: true }));
+
+    expect(tool.save().height).toBe(320);
+    expect(aspect.style.height).toBe('');
+    expect(aspect.style.aspectRatio).toBe('580 / 320');
+  });
+
   it('resizes width and height together from a corner, as in Notion', () => {
     const { tool, root, aspect } = render();
     const figure = root.querySelector<HTMLElement>('[data-role="embed-figure"]');

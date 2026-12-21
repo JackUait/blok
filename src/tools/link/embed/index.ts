@@ -1178,6 +1178,12 @@ export class Embed implements BlockTool {
   }
 
   private attachWidthResize(figure: HTMLElement, handle: HTMLElement, edge: ResizeEdge): void {
+    const aspect = figure.querySelector<HTMLElement>('[data-role="embed-aspect"]');
+    const side = handle.getAttribute('data-edge') !== 'corner';
+    // Notion keeps a generic embed's height while a side handle moves its width.
+    const keepsHeight = side && !this.isHeightResizable() && this.embedRender().service === '';
+    const held = { height: 0 };
+
     const detach = attachResizeHandle({
       handle,
       figure,
@@ -1186,19 +1192,44 @@ export class Embed implements BlockTool {
       alignment: this.data.alignment ?? 'center',
       minWidthPx: embedMinWidthPx(this.data.service, registryEntry(this.data.service)?.type),
       // A side drag hides the handles; a corner drag keeps them.
-      fadeHandles: handle.getAttribute('data-edge') !== 'corner',
+      fadeHandles: side,
       // Notion hides the + and drag handle while an embed is resized.
-      onStart: () => this.api.toolbar.close(),
+      onStart: () => {
+        held.height = 0;
+        this.api.toolbar.close();
+      },
       onPreview: (percent) => {
+        if (keepsHeight && aspect !== null && held.height === 0) {
+          held.height = aspect.getBoundingClientRect().height;
+          aspect.style.setProperty('height', `${held.height}px`);
+          aspect.style.removeProperty('aspect-ratio');
+        }
         figure.style.setProperty('width', `${percent}%`);
       },
       onCommit: (percent) => {
         this.data.widthPercent = percent;
+        if (keepsHeight && aspect !== null && held.height > 0) {
+          this.keepShownHeight(aspect, held.height);
+        }
         this.block.dispatchChange();
       },
     });
 
     this.resizeDetach.push(detach);
+  }
+
+  /**
+   * Saved embeds stay ratio boxes, so the held height becomes the ratio
+   * height at the saved width for the new shown width.
+   */
+  private keepShownHeight(aspect: HTMLElement, shownHeight: number): void {
+    const { width } = embedFrameSize(this.data.width, this.data.height, false);
+    const shownWidth = aspect.getBoundingClientRect().width;
+    const height = shownWidth > 0 ? shownHeight * width / shownWidth : shownHeight;
+
+    this.data.height = Math.round(clampRatioHeight(width, height) * 100) / 100;
+    aspect.style.removeProperty('height');
+    aspect.style.setProperty('aspect-ratio', `${width} / ${this.data.height}`);
   }
 
   private isHeightResizable(): boolean {

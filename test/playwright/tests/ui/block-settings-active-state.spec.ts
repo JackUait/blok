@@ -130,4 +130,28 @@ test.describe('Block settings active state', () => {
 
     await expect(focusedItems).toHaveCount(0);
   });
+
+  test('with the menu open, the handle shows the plain cursor, hovered or pressed, as Notion\'s backdrop', async ({ page }) => {
+    await openBlockSettings(page);
+
+    const handle = page.locator(SETTINGS_BUTTON_SELECTOR);
+    const box = await handle.boundingBox();
+
+    if (!box) {
+      throw new Error('missing handle box');
+    }
+
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    expect(await handle.evaluate((el) => getComputedStyle(el).cursor)).toBe('auto');
+
+    await page.mouse.down();
+    expect(await handle.evaluate((el) => getComputedStyle(el).cursor)).toBe('auto');
+    await page.mouse.up();
+
+    // Once the menu is closed, the handle offers the drag again.
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-blok-block-settings-opened="true"]')).toHaveCount(0);
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 1);
+    expect(await handle.evaluate((el) => getComputedStyle(el).cursor)).toBe('grab');
+  });
 });

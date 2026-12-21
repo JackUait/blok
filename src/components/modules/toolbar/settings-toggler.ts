@@ -136,6 +136,8 @@ export class SettingsTogglerHandler {
         // shift the toolbar layout under the menu's anchor. Show the active
         // background instead.
         'group-data-[blok-block-settings-opened=true]:bg-(--blok-fill-hover-overlay)',
+        // Notion's open menu puts a backdrop over the page: no grab cursor on the handle.
+        'group-data-[blok-block-settings-opened=true]:hover:cursor-auto group-data-[blok-block-settings-opened=true]:active:cursor-auto',
         // Mobile styles (static positioning with overlay-pane appearance)
         'mobile:bg-popover-fill mobile:border mobile:border-line mobile:shadow-overlay-pane mobile:z-2',
         'mobile:w-toolbox-btn-mobile mobile:h-toolbox-btn-mobile'

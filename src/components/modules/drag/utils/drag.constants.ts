@@ -39,6 +39,15 @@ export const DRAG_CONFIG = {
   containerSideReach: 30,
   /** Notion's code: a line takes a pointer from this far left of its start. */
   lineBandReach: 30,
+  /**
+   * Notion r10 walks beside a tall callout and toggle: in the gutter the line
+   * above the container holds while the pointer is up to this far under the
+   * holder's top. Notion's code has the same 125 leeway (pending a recheck on
+   * other heights).
+   */
+  gutterAboveReach: 125,
+  /** Notion r10: in the gutter the holder's last px drop after the container (its code's 25px tall-block band). */
+  gutterAfterBand: 25,
   /** Notion's side zone reaches this far out from a block's edge. */
   sideReach: 200,
   /** Notion's "above the first block" zone reaches this far above it. */

@@ -1743,3 +1743,161 @@ test.describe('the gutter beside a container\'s children', () => {
     await page.mouse.up();
   });
 });
+
+/*
+ * Notion r10 (tall containers): in the gutter beside a top-level callout or
+ * toggle, the line above the container holds while the pointer is up to 125px
+ * under the holder's top, the line after it in the holder's last 25px, and the
+ * container's side bar in between. Never a line at a child.
+ * - Left: up to 30px out of the block box; a toggle's children take the
+ *   pointer from 30px left of their box, a callout's from its card.
+ * - Callout right: past its children the same three zones; past its box the
+ *   bar at every height.
+ * - Toggle right: a child's own bar level with the child; else the three
+ *   zones inside the box, and the toggle's bar past it.
+ */
+test.describe('the gutter beside a tall container', () => {
+  const kids = (parent: string, prefix: string): OutputData['blocks'] => [1, 2, 3, 4, 5, 6]
+    .map(i => ({ id: `${prefix}${i}`, type: 'paragraph', data: { text: `${prefix.toUpperCase()}${i}` }, parent }));
+  const data: OutputData = {
+    blocks: [
+      { id: 'above-co', type: 'paragraph', data: { text: 'Above callout' } },
+      { id: 'co', type: 'callout', data: { emoji: '💡' }, content: ['co-t', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6'] },
+      { id: 'co-t', type: 'paragraph', data: { text: 'Callout title' }, parent: 'co' },
+      ...kids('co', 'c'),
+      { id: 'below-co', type: 'paragraph', data: { text: 'Below callout' } },
+      { id: 'above-tg', type: 'paragraph', data: { text: 'Above toggle' } },
+      { id: 'tg', type: 'toggle', data: { text: 'Toggle title', isOpen: true }, content: ['t1', 't2', 't3', 't4', 't5', 't6'] },
+      ...kids('tg', 't'),
+      { id: 'below-tg', type: 'paragraph', data: { text: 'Below toggle' } },
+      // The source sits in a right column, so its press is far from every gutter.
+      { id: 'cl', type: 'column_list', data: {}, content: ['cl-a', 'cl-b'] },
+      { id: 'cl-a', type: 'column', data: {}, parent: 'cl', content: ['left'] },
+      { id: 'left', type: 'paragraph', data: { text: 'Left column' }, parent: 'cl-a' },
+      { id: 'cl-b', type: 'column', data: {}, parent: 'cl', content: ['src'] },
+      { id: 'src', type: 'paragraph', data: { text: 'Dragged' }, parent: 'cl-b' },
+      { id: 'end', type: 'paragraph', data: { text: 'End' } },
+    ],
+  };
+
+  test.beforeAll(async () => {
+    await ensureBlokBundleBuilt();
+  });
+
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1200, height: 1400 });
+    await gotoTestPage(page);
+    await createBlok(page, data);
+    await openFixtureToggles(page, data);
+
+    const source = await contentBox(page, 'src');
+
+    await page.mouse.move(source.x + 60, source.y + source.height / 2);
+    const handle = page.locator(SETTINGS_BUTTON);
+
+    await expect(handle).toBeVisible();
+    const box = await handle.boundingBox();
+
+    if (!box) {
+      throw new Error('missing handle box');
+    }
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x - 40, box.y - 40, { steps: 6 });
+  });
+
+  test.afterEach(async ({ page }) => {
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+  });
+
+  /** Notion's block box: the content box plus 6px across, the holder down. */
+  const holder = async (page: Page, id: string): Promise<{ left: number; right: number; top: number; bottom: number }> => {
+    const box = await page.locator(`[data-blok-id="${id}"]`).boundingBox();
+    const content = await contentBox(page, id);
+
+    if (!box) {
+      throw new Error(`missing holder box for ${id}`);
+    }
+
+    return { left: content.x - 6, right: content.x + content.width + 6, top: box.y, bottom: box.y + box.height };
+  };
+
+  const shown = async (page: Page, x: number, y: number): Promise<string[]> => {
+    await page.mouse.move(x, y, { steps: 2 });
+
+    return page.evaluate(() => [
+      ...Array.from(document.querySelectorAll('[data-drop-indicator]'), el => `${el.getAttribute('data-blok-id') ?? ''}:${el.getAttribute('data-drop-indicator') ?? ''}`),
+      // A tint that is fading out keeps the attribute with a value.
+      ...Array.from(document.querySelectorAll('[data-blok-drop-parent=""]'), el => `tint:${el.getAttribute('data-blok-id') ?? ''}`),
+    ]);
+  };
+
+  /** Notion's walk: above for 125px under the top, after in the last 25px, the bar between. */
+  const expectThreeZones = async (page: Page, x: number, container: string, above: string, bar: string): Promise<void> => {
+    const box = await holder(page, container);
+    // Mouse events carry whole pixels.
+    const lastAbove = Math.floor(box.top + 125);
+    const firstAfter = Math.ceil(box.bottom - 25);
+
+    expect(await shown(page, x, lastAbove), 'top + 125').toEqual([above]);
+    expect(await shown(page, x, lastAbove + 1), `top + 126 at x ${x}`).toEqual([bar]);
+    expect(await shown(page, x, Math.round((box.top + box.bottom) / 2)), 'middle').toEqual([bar]);
+    expect(await shown(page, x, firstAfter - 1), 'bottom - 26').toEqual([bar]);
+    expect(await shown(page, x, firstAfter), 'bottom - 25').toEqual([`${container}:bottom`]);
+  };
+
+  test('left of a tall callout, the bar shows beside every later child, never the line above (15px out and 4px in)', async ({ page }) => {
+    const box = await holder(page, 'co');
+    const c3 = await holder(page, 'c3');
+
+    // The upper part of a later child: main drew the line above the whole callout here.
+    expect(await shown(page, box.left - 15, Math.round(c3.top + (c3.bottom - c3.top) * 0.25))).toEqual(['co:left']);
+
+    await expectThreeZones(page, box.left - 15, 'co', 'above-co:bottom', 'co:left');
+    await expectThreeZones(page, box.left + 4, 'co', 'above-co:bottom', 'co:left');
+  });
+
+  test('right of a tall callout\'s children the same three zones show; past its box the bar shows at every height', async ({ page }) => {
+    const box = await holder(page, 'co');
+    const child = await contentBox(page, 'c3');
+    const c1 = await holder(page, 'c1');
+    const c6 = await holder(page, 'c6');
+
+    await expectThreeZones(page, child.x + child.width + 6, 'co', 'above-co:bottom', 'co:right');
+
+    // Past a child's block box its own bar stays (Blok's columns in a callout); the padding keeps the zones.
+    expect(await shown(page, box.right - 4, box.top + 4)).toEqual(['above-co:bottom']);
+    expect(await shown(page, box.right - 4, Math.round((c1.top + c1.bottom) / 2))).toEqual(['c1:right', 'tint:co']);
+    expect(await shown(page, box.right - 4, Math.ceil(c6.bottom) + 1)).toEqual(['co:bottom']);
+
+    expect(await shown(page, box.right + 6, box.top + 10)).toEqual(['co:right']);
+    expect(await shown(page, box.right + 6, box.bottom - 10)).toEqual(['co:right']);
+  });
+
+  test('left of a tall toggle the three zones show 15px out; 4px in, its children take the pointer', async ({ page }) => {
+    const box = await holder(page, 'tg');
+
+    await expectThreeZones(page, box.left - 15, 'tg', 'above-tg:bottom', 'tg:left');
+
+    const t3 = await holder(page, 't3');
+
+    expect(await shown(page, box.left + 4, t3.top + 10)).toEqual(['t2:bottom', 'tint:tg']);
+    expect(await shown(page, box.left + 4, t3.top + 30)).toEqual(['t3:bottom', 'tint:tg']);
+  });
+
+  test('right of a tall toggle, a child\'s row shows its bar; the title row and the bottom padding show the toggle\'s lines, or its bar past the box', async ({ page }) => {
+    const box = await holder(page, 'tg');
+    const t1 = await holder(page, 't1');
+    const t6 = await holder(page, 't6');
+
+    expect(await shown(page, box.right - 4, t1.top - 2)).toEqual(['above-tg:bottom']);
+    expect(await shown(page, box.right - 4, t1.top + 1)).toEqual(['t1:right', 'tint:tg']);
+    expect(await shown(page, box.right - 4, t6.bottom)).toEqual(['t6:right', 'tint:tg']);
+    expect(await shown(page, box.right - 4, t6.bottom + 1)).toEqual(['tg:bottom']);
+
+    expect(await shown(page, box.right + 6, t1.top - 2)).toEqual(['tg:right']);
+    expect(await shown(page, box.right + 6, t1.top + 1)).toEqual(['t1:right', 'tint:tg']);
+    expect(await shown(page, box.right + 6, box.bottom - 2)).toEqual(['tg:right']);
+  });
+});

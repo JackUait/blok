@@ -2892,6 +2892,7 @@ describe("DragManager - Component Integration", () => {
         nestHolders(callout, [c1, c2]);
         c1.holder.setAttribute("data-blok-depth", "1");
         (callout.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 0, 400, 200));
+        (callout.holder.querySelector("[data-blok-element-content]")!.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 0, 400, 200));
         (c1.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 40, 400, 40));
         (c1.holder.querySelector("[data-blok-element-content]")!.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(21, 40, 357, 40));
 
@@ -2918,6 +2919,7 @@ describe("DragManager - Component Integration", () => {
 
         nestHolders(callout, [c1, c2]);
         (callout.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 0, 400, 200));
+        (callout.holder.querySelector("[data-blok-element-content]")!.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 0, 400, 200));
         (c1.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 40, 400, 40));
         (c1.holder.querySelector("[data-blok-element-content]")!.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(21, 40, 357, 40));
 
@@ -2984,6 +2986,7 @@ describe("DragManager - Component Integration", () => {
         nestHolders(outer, [quote]);
         nestHolders(quote, [c1]);
         (outer.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 0, 400, 200));
+        (outer.holder.querySelector("[data-blok-element-content]")!.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 0, 400, 200));
         (quote.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(10, 20, 380, 100));
         (quote.holder.querySelector("[data-blok-element-content]")!.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(10, 20, 370, 100));
         (c1.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(20, 40, 360, 40));

@@ -113,4 +113,27 @@ describe('the add bars after a row or column drag, with the pointer still', () =
 
     expect(addRow.style.opacity).not.toBe('1');
   });
+
+  // A bar drag ends with the pointer captured; its release sends the wrapper a
+  // mouseleave when the pointer now sits just under the grid, and no move follows.
+  it('keeps the add-row bar when the pointer leaves the wrapper still near the bottom edge', () => {
+    const { addRow, controls } = mount();
+
+    dragTo(controls, 412, 374);
+    addRow.parentElement?.dispatchEvent(new MouseEvent('mouseleave', { clientX: 412, clientY: 384 }));
+    vi.advanceTimersByTime(500);
+
+    expect(addRow.style.opacity).toBe('1');
+  });
+
+  it('hides the bars when the pointer leaves the wrapper far from the grid', () => {
+    const { addRow, controls } = mount();
+
+    dragTo(controls, 412, 374);
+    addRow.parentElement?.dispatchEvent(new MouseEvent('mouseleave', { clientX: 412, clientY: 600 }));
+    vi.advanceTimersByTime(500);
+
+    expect(addRow.style.opacity).toBe('0');
+  });
 });
+

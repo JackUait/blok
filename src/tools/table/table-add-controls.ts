@@ -121,7 +121,7 @@ export class TableAddControls {
 
   private boundMouseMove: (e: MouseEvent) => void;
   private boundDocumentMouseMove: (e: MouseEvent) => void;
-  private boundMouseLeave: () => void;
+  private boundMouseLeave: (e: MouseEvent) => void;
   private boundAddRowClick: () => void;
   private boundAddColClick: () => void;
   private onDragStart: () => void;
@@ -725,9 +725,12 @@ export class TableAddControls {
     return e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
   }
 
-  private handleMouseLeave(): void {
-    this.scheduleHideRow();
-    this.scheduleHideCol();
+  /**
+   * A leave is an outside move at the leave point. A bar drag's release sends
+   * one with no move after it, so hiding here would drop a bar still in reach.
+   */
+  private handleMouseLeave(e: MouseEvent): void {
+    this.handleOutsideMove(e);
   }
 
   /**

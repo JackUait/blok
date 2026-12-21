@@ -3950,6 +3950,11 @@ button[data-blok-database-board-lane-count]:hover {
   display: none;
 }
 
+/* The copy is of the hovered row, so it keeps the Edit pencil, as Notion's copy does. It lives outside the list. */
+[data-blok-database-ghost] > [data-blok-database-list-row] [data-blok-database-list-row-edit] {
+  display: inline-flex;
+}
+
 /* Notion keeps the dragged row's 0.06 gray fill. */
 [data-blok-database-list-row][data-blok-database-drag-source] {
   background-color: var(--blok-fill-row-hover-overlay);
@@ -11376,6 +11381,11 @@ button[data-blok-database-table-group-count]:hover {
 }
 
 /* A row copy keeps its gutter: Notion draws a checked row's box with it. Its + and ⋮⋮ stay hidden, being unhovered. */
+
+/* The held copy is of the hovered row, so its empty box shows at the row hover's 0.7, as Notion's copy does. */
+[data-blok-database-table-row-ghost][data-held] > [data-blok-database-table-gutter] > [data-blok-database-table-row-checkbox]:not([aria-checked="true"]) {
+  opacity: 0.7;
+}
 
 /* Notion hides every row's + ⋮⋮ and checkbox, and the header's, while a row drags. */
 [data-blok-database-table-grid][data-row-dragging] [data-blok-database-table-row] > [data-blok-database-table-gutter] > :is([data-blok-database-table-row-add], [data-blok-database-table-row-handle], [data-blok-database-table-row-checkbox]),

@@ -288,6 +288,33 @@ test.describe('drag ghosts look like their source', () => {
     await page.mouse.up();
   });
 
+  // r9-audit-db db-dark-table-row-reorder: Notion's held copy shows the hovered row's empty box.
+  test('a table row ghost shows the held row\'s empty checkbox at its hover ink', async ({ page }) => {
+    await mount(page, blocks());
+    const row = tableRow(page, 'r1');
+
+    await row.hover();
+    await dragBy(page, row.locator('[data-blok-database-table-row-handle]'), 0, 60);
+    const held = page.locator('[data-blok-database-table-row-ghost][data-held]');
+
+    await expect(held.locator('[data-blok-database-table-row-checkbox]')).toHaveCSS('opacity', '0.7');
+    await expect(held.locator('[data-blok-database-table-row-handle]')).toHaveCSS('opacity', '0');
+    await page.mouse.up();
+  });
+
+  // r9-audit-db db-list-row-reorder: Notion's list row copy keeps the Edit pencil.
+  test('a list row ghost keeps the row\'s Edit pencil', async ({ page }) => {
+    await mount(page, blocks(), 'v3');
+    const row = page.locator('[data-blok-database-list-row][data-row-id="r1"]');
+
+    await row.hover();
+    await expect(row.locator('[data-blok-database-list-row-edit]')).toBeVisible();
+    await dragBy(page, row, 0, 60);
+
+    await expect(page.locator('[data-blok-database-ghost] [data-blok-database-list-row-edit]')).toBeVisible();
+    await page.mouse.up();
+  });
+
   for (const showVerticalLines of [true, false]) {
     test(`a table row ghost preserves vertical lines set to ${showVerticalLines}`, async ({ page }) => {
       await mount(page, blocks({ showVerticalLines }));

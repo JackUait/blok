@@ -1426,6 +1426,29 @@ describe('DatabaseFormView builder answers', () => {
     }
   });
 
+  // Notion's hover shot shows no hint, its mid-drag shot does: a press before the delay ends does not cancel it.
+  it('the option handle hint still shows after its delay when the grip is pressed first', () => {
+    destroyTooltip();
+    vi.useFakeTimers();
+    try {
+      const { root } = build();
+      const rows = [...(question(root, 'pick')?.querySelectorAll<HTMLElement>('[data-blok-database-form-option]') ?? [])];
+
+      rows.forEach((row, index) => vi.spyOn(row, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, index * 32, 592, 32)));
+      const handle = rows[1]?.querySelector<HTMLElement>('[data-blok-database-form-option-handle]');
+
+      hover(handle);
+      vi.advanceTimersByTime(300);
+      handle?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientY: 310, button: 0 }));
+      expect(shownHint()).toBeNull();
+      vi.advanceTimersByTime(HINT_DELAY - 300);
+      expect(shownHint()).toEqual({ text: 'blockSettings.dragToMove', placement: 'left' });
+      document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientY: 310 }));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   // notion-motion.md Round 76 §3 "Checkbox label": a textarea after the box, saved with the question, not the property.
   it('a checkbox question has a label field saved with the question', () => {
     const setQuestionSetting = vi.fn();

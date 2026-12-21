@@ -29,6 +29,8 @@ export interface HintOptions extends TooltipOptions {
   anchor?: (trigger: HTMLElement) => HTMLElement;
   /** A press on the trigger keeps an already shown bubble open. It still cancels one that has not shown yet. */
   keepOnPress?: boolean;
+  /** A press on the trigger lets a bubble still waiting for its delay show anyway, as Notion's drag grip hint. */
+  keepPendingOnPress?: boolean;
 }
 
 const DEFAULT_OFFSET = 10;
@@ -154,6 +156,8 @@ class Tooltip {
    * Store timeout before showing to clear it on hide
    */
   private showingTimeout: ReturnType<typeof setTimeout> | null = null;
+  /** The trigger {@link showingTimeout} waits to show. */
+  private pendingTarget: HTMLElement | null = null;
 
   /**
    * Deferred-hide timer armed when the pointer leaves the trigger. Cleared by
@@ -315,6 +319,7 @@ class Tooltip {
 
     const delay = Math.max(showingOptions.delay ?? HINT_DELAY, MIN_HINT_DELAY);
 
+    this.pendingTarget = element;
     this.showingTimeout = setTimeout(() => {
       this.showingTimeout = null;
 
@@ -643,6 +648,9 @@ class Tooltip {
     // A press usually opens a menu, and the hint would sit over it. Capture so a child's stopPropagation cannot skip it.
     const handlePointerDown = (): void => {
       if (options.keepOnPress === true && this.showed && this.currentTarget === element) {
+        return;
+      }
+      if (options.keepPendingOnPress === true && this.showingTimeout !== null && this.pendingTarget === element) {
         return;
       }
 

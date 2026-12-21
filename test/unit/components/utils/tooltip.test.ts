@@ -639,6 +639,22 @@ describe('Tooltip utility', () => {
     expect(getTooltipWrapper()?.getAttribute('aria-hidden')).not.toBe('false');
   });
 
+  // Notion's form option grip: the "Drag to move" hint still shows after its delay when the grip is pressed first.
+  it('lets a press keep a keepPendingOnPress hint that has not shown yet, still after the delay', () => {
+    vi.useFakeTimers();
+
+    const target = createTargetElement();
+
+    onHover(target, 'hint', { keepOnPress: true, keepPendingOnPress: true });
+    target.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
+    vi.advanceTimersByTime(HINT_DELAY - 100);
+    target.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+
+    expect(getTooltipWrapper()?.getAttribute('aria-hidden')).not.toBe('false');
+    vi.advanceTimersByTime(100);
+    expect(getTooltipWrapper()?.getAttribute('aria-hidden')).toBe('false');
+  });
+
   it('offHover unbinds a hover hint', () => {
     vi.useFakeTimers();
 

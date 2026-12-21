@@ -101,8 +101,8 @@ const MAX_SELECTION_PRESETS = [1, 2, 3, 4, 5, 10] as const;
 /** notion-motion.md Round 32 §1 (r32-a-movequestion-*): the Move question flyout is 280 wide. */
 const MOVE_FLYOUT_WIDTH = 280;
 const QUESTION_PANEL_GAP = 24;
-/** Notion's option grip hints on its left, 6px off (notion-r6 mid.png), and keeps the hint through the press. */
-const DRAG_HINT = { placement: 'left', gap: 6, keepOnPress: true } as const;
+/** Notion's option grip hints on its left, 6px off (notion-r6 mid.png), and keeps the hint, shown or pending, through the press. */
+const DRAG_HINT = { placement: 'left', gap: 6, keepOnPress: true, keepPendingOnPress: true } as const;
 
 /**
  * Multi-select and select default to a list (measured; select: notion-motion.md Round 32 §4).

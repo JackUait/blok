@@ -713,6 +713,35 @@ test.describe('drop line look', () => {
     expect(saved?.slice(0, 3)).toEqual([['q', null], ['src', null], ['c', null]]);
   });
 
+  test('a callout\'s last 10.2px drop after it, as Notion\'s 2px walk (root line at 71.8 of 82)', async ({ page }) => {
+    await createBlok(page, {
+      blocks: [
+        { id: 'src', type: 'paragraph', data: { text: 'Dragged' } },
+        { id: 'c', type: 'callout', data: { emoji: '' }, content: ['inner'] },
+        { id: 'inner', type: 'paragraph', data: { text: 'Callout row' }, parent: 'c' },
+        { id: 'end', type: 'paragraph', data: { text: 'End' } },
+      ],
+    });
+    const callout = page.locator('[data-blok-id="c"]');
+    const box = await callout.boundingBox();
+    const text = await page.locator('[data-blok-id="inner"] [contenteditable="true"]').boundingBox();
+
+    if (!box || !text) {
+      throw new Error('missing box');
+    }
+    const x = text.x + 10;
+    const bottom = box.y + box.height;
+
+    await startDrag(page);
+    await page.mouse.move(x, bottom - 12.2, { steps: 8 });
+    await expect(page.locator('[data-blok-id="inner"]')).toHaveAttribute('data-drop-indicator', 'bottom');
+
+    await page.mouse.move(x, bottom - 10.2, { steps: 2 });
+    await expect(callout).toHaveAttribute('data-drop-indicator', 'bottom');
+
+    await page.mouse.up();
+  });
+
   test('on a childless quote\'s middle the into-quote line shows only in its band, as Notion\'s', async ({ page }) => {
     await createBlok(page, {
       blocks: [

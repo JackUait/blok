@@ -55,8 +55,11 @@ export const DRAG_CONFIG = {
   tallBlockEdgeBand: 25,
   /** Notion: the last px of an open empty toggle's box drop after it (21 of its 75px box). */
   emptyToggleAfterBand: 21,
-  /** Notion: a callout's last px drop after it (its card pads its children). */
-  framedAfterBand: 10,
+  /**
+   * Notion: a callout's last px drop after it (its card pads its children).
+   * Its 2px walk shows the root line at 71.8 of 82 and its zone engine only flips late, so the band is over 10.2.
+   */
+  framedAfterBand: 11,
   /** Notion: a callout's first child block starts this far into its title row; above it the drop goes before the callout. */
   calloutTitleTopBand: 10,
   /** Notion: the last px of a column row drop after the whole row. */

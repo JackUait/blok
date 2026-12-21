@@ -22,13 +22,16 @@ export interface AutoScrollOptions {
   onStep?: () => void;
 }
 
-/** Notion scrolls in ticks of 1000/60 ms; speeds below are per ms. */
-const NOTION_TICK_MS = 1000 / 60;
+/**
+ * Notion's steps land about 72 times a second live, whatever the pointer
+ * does (r8: 37px steps and 269px per 100ms 50px in). Speeds below are per ms.
+ */
+const NOTION_TICK_MS = 1000 / 72;
 
 /**
  * Notion's edge-scroll speed for a scroller of `size` px: a band of 10% of the
  * size (at least 20px), and a speed that rises with the square of the depth
- * into the band, from size/600 px per tick to at most size/26.
+ * into the band, from size/600 px per tick to 3 * size / 60.
  * @param size - the scroller's height
  * @returns speed in px per ms for a distance from the edge
  */
@@ -43,9 +46,7 @@ export const notionEdgeScrollSpeed = (size: number) => (distance: number): numbe
   const slowest = size / 10 / 60;
   const perTick = slowest + (3 * size / 60 - slowest) * Math.min(depth * depth, 1);
 
-  // Live, Notion tops out near size / 26 per tick (328-372px per 100ms 5px
-  // from the edge, 365-376 at 20px), short of its code's 3 * size / 60.
-  return Math.min(perTick, size / 26) / NOTION_TICK_MS;
+  return perTick / NOTION_TICK_MS;
 };
 
 export class AutoScroll {

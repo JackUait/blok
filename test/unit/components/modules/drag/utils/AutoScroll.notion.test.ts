@@ -3,11 +3,12 @@ import { notionEdgeScrollSpeed } from '../../../../../../src/components/modules/
 
 /*
  * Notion's edge scroll (dnd-lab notion-part-blocks `block-drag-auto-scroll`):
- * band = max(20, 10% of the scroller size); per 1000/60 ms tick it moves
+ * band = max(20, 10% of the scroller size); per tick (about 1000/72 ms live) it moves
  * a + (3 * size / 60 - a) * min(o^2, 1), a = size / 600, o = (band - distance) / band.
  */
 describe('notionEdgeScrollSpeed', () => {
-  const tick = 1000 / 60;
+  // Steps land about 72 times a second live (r8: 37px steps, 269px per 100ms, 50px in).
+  const tick = 1000 / 72;
 
   it('does not scroll outside the band', () => {
     const speed = notionEdgeScrollSpeed(1556);
@@ -26,21 +27,14 @@ describe('notionEdgeScrollSpeed', () => {
     expect(perTick(50)).toBeGreaterThan(perTick(110));
   });
 
-  it('tops out at size / 26 per tick near the edge: Notion measured 328-372px per 100ms at 5px, 365-376 at 20px', () => {
+  it('matches Notion\'s still-pointer speeds on its 1556px scroller (r8: px per 100ms, top and bottom alike)', () => {
     const speed = notionEdgeScrollSpeed(1556);
+    // Mean of six runs each (research/r8-notion.md, item 2).
+    const measured: Array<[number, number]> = [[5, 525], [20, 429], [50, 269], [80, 151], [110, 66]];
 
-    expect(speed(0) * tick).toBeCloseTo(1556 / 26, 5);
-    expect(speed(5) * 100).toBeLessThanOrEqual(372);
-    expect(speed(5) * 100).toBeGreaterThanOrEqual(328);
-  });
-
-  it('stays in Notion\'s measured range on the lab\'s 1600px window', () => {
-    const speed = notionEdgeScrollSpeed(1600);
-
-    expect(speed(5) * 100).toBeLessThanOrEqual(372);
-    expect(speed(5) * 100).toBeGreaterThanOrEqual(328);
-    expect(speed(20) * 100).toBeGreaterThanOrEqual(365);
-    expect(speed(20) * 100).toBeLessThanOrEqual(376);
+    measured.forEach(([distance, per100]) => {
+      expect(Math.abs(speed(distance) * 100 - per100) / per100, `${distance}px`).toBeLessThan(0.06);
+    });
   });
 
   it('keeps a 20px band on a small scroller', () => {

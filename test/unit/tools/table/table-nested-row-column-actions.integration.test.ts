@@ -104,6 +104,8 @@ describe('outer table row and column actions beside a nested table', () => {
 
   beforeEach(async () => {
     vi.clearAllMocks();
+    // jsdom has no elementsFromPoint; a row or column drop reads it for the cross grip.
+    Object.defineProperty(document, 'elementsFromPoint', { configurable: true, value: () => [] });
     holder = document.createElement('div');
     document.body.appendChild(holder);
     editor = new Blok({
@@ -124,6 +126,7 @@ describe('outer table row and column actions beside a nested table', () => {
     editor?.destroy();
     holder.remove();
     vi.restoreAllMocks();
+    Reflect.deleteProperty(document, 'elementsFromPoint');
   });
 
   it('moves an outer cell block into the inner table without a stale outer reference', async () => {

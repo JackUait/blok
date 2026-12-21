@@ -145,6 +145,15 @@ const createTableOptions = (
 });
 
 describe('Table Tool', () => {
+  // jsdom has no elementsFromPoint; a row or column drop reads it for the cross grip.
+  beforeEach(() => {
+    Object.defineProperty(document, 'elementsFromPoint', { configurable: true, value: () => [] });
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(document, 'elementsFromPoint');
+  });
+
   describe('static properties', () => {
     it('has toolbox config with icon and titleKey', () => {
       const toolbox = Table.toolbox;

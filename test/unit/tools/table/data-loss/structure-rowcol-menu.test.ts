@@ -125,6 +125,8 @@ const menuAction = async (kind: 'row' | 'col', index: number, title: string, nth
 describe('row/column grip actions keep cell data', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // jsdom has no elementsFromPoint; a row or column drop reads it for the cross grip.
+    Object.defineProperty(document, 'elementsFromPoint', { configurable: true, value: () => [] });
     holder = document.createElement('div');
     document.body.appendChild(holder);
   });
@@ -135,6 +137,7 @@ describe('row/column grip actions keep cell data', () => {
     holder?.remove();
     holder = undefined;
     vi.restoreAllMocks();
+    Reflect.deleteProperty(document, 'elementsFromPoint');
   });
 
   it('duplicate row copies a two-block cell and its formatting', async () => {

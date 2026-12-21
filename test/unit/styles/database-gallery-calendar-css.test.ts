@@ -356,12 +356,19 @@ describe('database gallery and calendar styles', () => {
     expect(css).not.toContain('blok-database-calendar-drop-out');
   });
 
-  // Notion (dnd lab, db-calendar-event-resize-edge): the grab zone runs 8px in to 2px out; a resized event drops its hover fill.
-  it('sizes the resize zone and drops the hover fill while resizing', () => {
+  // Notion (dnd lab, db-calendar-event-resize-edge): the grab zone runs 8px in to 2px out.
+  // r8-notion.md §4: a resized event keeps its gray hover fill, rgba(84,72,49,0.08), from the press to after the release.
+  it('sizes the resize zone and keeps the hover fill while resizing', () => {
     expect(ruleBody('[data-blok-database-calendar-resize]')).toContain('inline-size: 10px');
     expect(ruleBody('[data-blok-database-calendar-resize="end"]')).toContain('inset-inline-end: -2px');
     expect(ruleBody('[data-blok-database-calendar]:is([data-dragging="start"], [data-dragging="end"]) [data-blok-database-calendar-event][data-dragging]'))
-      .toContain('background-color: var(--blok-calendar-item-fill)');
+      .toContain('background-color: var(--blok-calendar-item-hover-fill)');
+  });
+
+  // r8-notion.md §4: Notion sets no resize cursor on the page; the cursor is whatever lies under the pointer.
+  it('keeps the default cursor while an event is resized', () => {
+    expect(ruleBody('[data-blok-database-calendar][data-dragging="start"]')).toContain('cursor: default');
+    expect(ruleBody('[data-blok-database-calendar][data-dragging="end"]')).toContain('cursor: default');
   });
 
   it('carries a "No date" row as a row on the hover fill', () => {

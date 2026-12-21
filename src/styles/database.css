@@ -16052,9 +16052,9 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   background-color: hsl(from var(--blok-calendar-item-fill) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha);
 }
 
-/* Notion: an event being resized drops its hover fill. */
+/* r8-notion.md §4: an event being resized keeps its hover fill, from the press to after the release. */
 [data-blok-database-calendar]:is([data-dragging="start"], [data-dragging="end"]) [data-blok-database-calendar-event][data-dragging] {
-  background-color: var(--blok-calendar-item-fill);
+  background-color: var(--blok-calendar-item-hover-fill);
 }
 
 [data-blok-database-calendar-ghost] {
@@ -16190,9 +16190,10 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   cursor: default;
 }
 
+/* r8-notion.md §4: no resize cursor on the page while an edge is dragged. */
 [data-blok-database-calendar][data-dragging="start"],
 [data-blok-database-calendar][data-dragging="end"] {
-  cursor: col-resize;
+  cursor: default;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -703,6 +703,36 @@ export class DropTargetDetector {
       ?? this.resolveToggleNesting({ block: container, edge: 'top', depth: 0, parentId: null }, elementUnderCursor);
   }
 
+  /** A row (no shown children of its own) right inside a top-level toggle. */
+  private isToggleChildRow(block: Block, outermost: Block): boolean {
+    return outermost !== block && block.parentId === outermost.id && isToggleBlock(outermost) && firstShownNestedChild(block) === null;
+  }
+
+  /**
+   * Left of a top-level toggle's child row, past the row's own line band but
+   * short of the toggle's side zone: Notion's root line above the toggle.
+   */
+  private toggleGutterLine(
+    targetBlock: Block,
+    clientX: number,
+    clientY: number,
+    sourceBlock: Block,
+    elementUnderCursor: Element
+  ): DropTarget | null {
+    const outermost = this.outermostContainerOf(targetBlock);
+
+    if (!this.isToggleChildRow(targetBlock, outermost) || !this.inRootGutterBand(outermost, targetBlock, clientX, clientY)) {
+      return null;
+    }
+    const content = targetBlock.holder.querySelector('[data-blok-element-content]');
+    const rect = (content instanceof HTMLElement ? content : targetBlock.holder).getBoundingClientRect();
+    const fromChild = getElementDirection(targetBlock.holder) === 'rtl'
+      ? clientX - rect.right - DRAG_CONFIG.blockBoxOutset
+      : rect.left - DRAG_CONFIG.blockBoxOutset - clientX;
+
+    return fromChild > DRAG_CONFIG.sideLineReach ? this.lineAboveContainer(outermost, sourceBlock, clientX, clientY, elementUnderCursor) : null;
+  }
+
   /**
    * Notion's gutter beside a container's child, measured at a child's middle:
    * the child is not the container's last, the pointer is in its upper half, and
@@ -1321,7 +1351,7 @@ export class DropTargetDetector {
    * Side-drops are disabled below 651px (columns stack) and for container blocks
    * (column / column_list), which are never drop targets.
    * In a toggle's gutter, short of the toggle's side zone, it can return
-   * Notion's root line above the toggle instead (see inRootGutterBand).
+   * Notion's root line above the toggle instead (see toggleGutterLine).
    *
    * @param targetBlock - The resolved target block
    * @param blockHolder - The target block's holder element
@@ -1339,6 +1369,13 @@ export class DropTargetDetector {
     sourceBlock: Block,
     elementUnderCursor: Element
   ): DropTarget | null {
+    // Not a side drop, so the sideways-travel gate does not hold it back.
+    const gutterLine = this.toggleGutterLine(targetBlock, clientX, clientY, sourceBlock, elementUnderCursor);
+
+    if (gutterLine !== null) {
+      return gutterLine;
+    }
+
     if (!this.sideDropsAllowed(clientX)) {
       return null;
     }
@@ -1415,8 +1452,8 @@ export class DropTargetDetector {
     const outermost = this.outermostContainerOf(targetBlock);
     const outerContent = outermost.holder.querySelector('[data-blok-element-content]');
     const outerRect = (outerContent instanceof HTMLElement ? outerContent : outermost.holder).getBoundingClientRect();
-    // A toggle's child box ends one nest step in from the toggle's (Notion: bar from 1090).
-    const inToggle = outermost !== targetBlock && targetBlock.parentId === outermost.id && isToggleBlock(outermost);
+    // A toggle's child row ends one nest step in from the toggle's box (Notion: bar from 1090).
+    const inToggle = this.isToggleChildRow(targetBlock, outermost);
     const left = inToggle && direction === 'rtl' ? Math.max(rect.left, outerRect.left + NEST_END_STEP) : rect.left;
     const right = inToggle && direction !== 'rtl' ? Math.min(rect.right, outerRect.right - NEST_END_STEP) : rect.right;
     const edge = outsideSideEdge(new DOMRect(left, holderRect.top, right - left, holderRect.height), clientX, clientY, direction);
@@ -1429,14 +1466,8 @@ export class DropTargetDetector {
     // way out (see containerExitTarget) and, further out, the outermost
     // container's side.
     if (logicalSide(edge, direction) === 'start' && outermost !== targetBlock) {
-      if (outsideSideEdge(outerRect, clientX, clientY, direction, DRAG_CONFIG.containerSideReach) === edge) {
-        return blockHasContent(outermost, this.blockManager.blocks)
-          ? { block: outermost, edge, depth: 0, parentId: this.findEnclosingColumnId(outermost) }
-          : null;
-      }
-
-      return inToggle && this.inRootGutterBand(outermost, targetBlock, clientX, clientY)
-        ? this.lineAboveContainer(outermost, sourceBlock, clientX, clientY, elementUnderCursor)
+      return outsideSideEdge(outerRect, clientX, clientY, direction, DRAG_CONFIG.containerSideReach) === edge && blockHasContent(outermost, this.blockManager.blocks)
+        ? { block: outermost, edge, depth: 0, parentId: this.findEnclosingColumnId(outermost) }
         : null;
     }
 

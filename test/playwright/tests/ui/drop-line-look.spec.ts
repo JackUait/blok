@@ -1636,6 +1636,32 @@ test.describe('the gutter beside a container\'s children', () => {
     expect((await savedOrder(page)).filter(([id]) => ['co', 'src', 'ot'].includes(id))).toEqual([['co', null], ['src', null], ['ot', null]]);
   });
 
+  test('the root line beside a toggle\'s child is not a side drop: it shows right after a press in the gutter', async ({ page }) => {
+    await createBlok(page, data);
+    await openFixtureToggles(page, data);
+
+    const source = await contentBox(page, 'end');
+
+    await page.mouse.move(source.x + 60, source.y + source.height / 2);
+    const handle = page.locator(SETTINGS_BUTTON);
+
+    await expect(handle).toBeVisible();
+    const press = await handle.boundingBox();
+
+    if (!press) {
+      throw new Error('missing handle box');
+    }
+    await page.mouse.move(press.x + press.width / 2, press.y + press.height / 2);
+    await page.mouse.down();
+
+    const child = await contentBox(page, 'ot1');
+
+    // Within the 12px of sideways travel that holds side drops back.
+    expect(await shown(page, press.x + press.width / 2 + 4, child.y + child.height / 2)).toEqual({ indicators: ['co:bottom'], tints: 0 });
+
+    await page.mouse.up();
+  });
+
   test('beside a callout\'s child, the root line above the callout holds to 30px out of its box, with no tint', async ({ page }) => {
     await createBlok(page, data);
     await openFixtureToggles(page, data);

@@ -6,6 +6,8 @@ import type { DatabaseFormViewOptions } from '../../../../src/tools/database/dat
 import { IconChevronUpDown20 } from '../../../../src/components/icons';
 import type { DatabaseViewConfig, FormSettings, PropertyDefinition } from '../../../../src/tools/database/types';
 import { PopoverDesktop } from '../../../../src/components/utils/popover/popover-desktop';
+import { HINT_DELAY, destroy as destroyTooltip } from '../../../../src/components/utils/tooltip';
+import { hover, shownHint } from './hint-harness';
 
 /** An icon string as the DOM serializes it once it is set as innerHTML. */
 const markup = (svg: string): string => Object.assign(document.createElement('span'), { innerHTML: svg }).innerHTML;
@@ -1386,6 +1388,42 @@ describe('DatabaseFormView builder answers', () => {
 
     expect(propertyId).toBe('pick');
     expect((next.find((option) => option.id === 'o2')?.position ?? 'z') < 'a0').toBe(true);
+  });
+
+  // r8-audit-db db-form-select-option-reorder: Notion's grip hints "Drag to move" on its left after the hover delay,
+  // and the hint stays through the press and follows the dragged row.
+  it('the option handle hints "Drag to move" on its left, kept and following through a drag', () => {
+    destroyTooltip();
+    vi.useFakeTimers();
+    try {
+      const { root } = build();
+      const rows = [...(question(root, 'pick')?.querySelectorAll<HTMLElement>('[data-blok-database-form-option]') ?? [])];
+
+      rows.forEach((row, index) => vi.spyOn(row, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, index * 32, 592, 32)));
+      const handle = rows[1]?.querySelector<HTMLElement>('[data-blok-database-form-option-handle]');
+
+      hover(handle);
+      vi.advanceTimersByTime(HINT_DELAY - 1);
+      expect(shownHint()).toBeNull();
+      vi.advanceTimersByTime(1);
+      expect(shownHint()).toEqual({ text: 'blockSettings.dragToMove', placement: 'left' });
+
+      const wrapper = document.querySelector<HTMLElement>('[data-blok-testid="tooltip"]');
+      const topBefore = wrapper?.style.top;
+
+      // jsdom gives the bubble no width, so its left is the grip's left minus the 6px gap.
+      expect(wrapper?.style.left).toBe('594px');
+
+      handle?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientY: 310, button: 0 }));
+      vi.spyOn(handle as HTMLElement, 'getBoundingClientRect').mockReturnValue(DOMRect.fromRect({ x: 600, y: 340, width: 120, height: 20 }));
+      document.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientY: 350 }));
+
+      expect(shownHint()).toEqual({ text: 'blockSettings.dragToMove', placement: 'left' });
+      expect(wrapper?.style.top).not.toBe(topBefore);
+      document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientY: 350 }));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   // notion-motion.md Round 76 §3 "Checkbox label": a textarea after the box, saved with the question, not the property.

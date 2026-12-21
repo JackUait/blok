@@ -663,6 +663,19 @@ class Tooltip {
     });
   }
 
+  /**
+   * Places an open bubble against `element` again, as its trigger moves (a dragged row). No-op when its hint is not shown.
+   * @param element - the trigger
+   * @param content - the hint
+   * @param options - the hint's options
+   */
+  public follow(element: HTMLElement, content: TooltipContent, options: HintOptions = {}): void {
+    if (!this.showed || this.currentTarget !== element) {
+      return;
+    }
+    this.show(element, content, options);
+  }
+
   /** Drops the hover binding {@link onHover} made on `element`. */
   public offHover(element: HTMLElement): void {
     this.hoverBindings.get(element)?.();
@@ -1091,6 +1104,16 @@ export const hide = (): void => {
  */
 export const onHover = (element: HTMLElement, content: TooltipContent, options?: HintOptions): void => {
   getTooltip().onHover(element, content, options ?? {});
+};
+
+/**
+ * Move an open hint along with its moving trigger; nothing when that hint is not shown.
+ * @param {HTMLElement} element - the trigger
+ * @param {TooltipContent} content - tooltip content
+ * @param {TooltipOptions} options - tooltip options
+ */
+export const follow = (element: HTMLElement, content: TooltipContent, options?: HintOptions): void => {
+  getTooltip().follow(element, content, options ?? {});
 };
 
 /**

@@ -9,7 +9,7 @@ import { IconChevronUpDown20, IconMenu20, IconPlus20, IconTrash20, IconCalendar1
 import { formatBytes } from '../../components/utils/format-bytes';
 import { getUserOS } from '../../components/utils/browser';
 import { prefersReducedMotion } from '../../components/utils/reduced-motion';
-import { onHover } from '../../components/utils/tooltip';
+import { follow, onHover } from '../../components/utils/tooltip';
 import type { I18n } from '../../../types';
 import { safeImageSrc } from '../../components/utils/sanitize-url';
 import { DEFAULT_MAX_SIZE } from '../file/constants';
@@ -101,6 +101,8 @@ const MAX_SELECTION_PRESETS = [1, 2, 3, 4, 5, 10] as const;
 /** notion-motion.md Round 32 §1 (r32-a-movequestion-*): the Move question flyout is 280 wide. */
 const MOVE_FLYOUT_WIDTH = 280;
 const QUESTION_PANEL_GAP = 24;
+/** Notion's option grip hints on its left, 6px off (notion-r6 mid.png), and keeps the hint through the press. */
+const DRAG_HINT = { placement: 'left', gap: 6, keepOnPress: true } as const;
 
 /**
  * Multi-select and select default to a list (measured; select: notion-motion.md Round 32 §4).
@@ -812,13 +814,27 @@ export class DatabaseFormView implements DatabaseViewRenderer {
     // A row names an option; a new row gets its option on its first name, then renames it like the others.
     const nameRow = (optionId: string | null): HTMLElement => {
       const { row, name, handle, remove } = this.optionRow(kind);
+      const dragHint = this.options.i18n.t('blockSettings.dragToMove');
       const owner = { id: optionId };
       const saved = (): string => state.options.find((entry) => entry.id === owner.id)?.label ?? '';
 
       if (optionId !== null) row.setAttribute(ROW, optionId);
       // A sorted list puts a dropped option straight back, as in the property menu.
       handle.addEventListener('pointerdown', (event) => {
-        if (owner.id !== null && property.optionSort === undefined) drag.start(event, owner.id);
+        if (owner.id === null || property.optionSort !== undefined) return;
+        // Notion's "Drag to move" stays up through the drag and moves with the row.
+        const move = (): void => follow(handle, dragHint, DRAG_HINT);
+        const end = (): void => {
+          document.removeEventListener('pointermove', move);
+          document.removeEventListener('pointerup', end);
+          document.removeEventListener('pointercancel', end);
+        };
+
+        drag.start(event, owner.id);
+        // After the reorder's own listener, so the row has moved when the hint is placed.
+        document.addEventListener('pointermove', move);
+        document.addEventListener('pointerup', end);
+        document.addEventListener('pointercancel', end);
       });
       remove.addEventListener('click', () => {
         const doomed = owner.id;
@@ -912,6 +928,8 @@ export class DatabaseFormView implements DatabaseViewRenderer {
       return button;
     };
     const handle = control('data-blok-database-form-option-handle', IconMenu20, 'blockSettings.dragToMove');
+
+    onHover(handle, this.options.i18n.t('blockSettings.dragToMove'), DRAG_HINT);
     const remove = control('data-blok-database-form-option-delete', IconTrash20, 'tools.database.formDeleteOption');
 
     row.setAttribute('data-blok-database-form-option', '');

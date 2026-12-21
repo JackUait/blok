@@ -26095,7 +26095,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 }
 
 [data-blok-database-calendar]:is([data-dragging="start"], [data-dragging="end"]) [data-blok-database-calendar-event][data-dragging] {
-  background-color: var(--blok-calendar-item-fill);
+  background-color: var(--blok-calendar-item-hover-fill);
 }
 
 [data-blok-database-calendar-ghost] {
@@ -26222,7 +26222,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 }
 
 [data-blok-database-calendar][data-dragging="start"], [data-blok-database-calendar][data-dragging="end"] {
-  cursor: col-resize;
+  cursor: default;
 }
 
 [@media (prefers-reduced-motion: reduce)] [data-blok-database-calendar-nav] button, [data-blok-database-calendar-day-number], [data-blok-database-calendar-event] {
@@ -26922,18 +26922,6 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   inset-inline-end: 0;
 }
 
-[data-blok-database-timeline-row-handle] {
-  display: inline-flex;
-  color: var(--blok-icon-soft);
-  cursor: grab;
-  opacity: 0;
-  transition: opacity 0.1s ease-out;
-}
-
-[data-blok-database-timeline-row]:hover [data-blok-database-timeline-row-handle] {
-  opacity: 1;
-}
-
 [data-blok-database-timeline-row]:has([data-blok-database-timeline-title-input]) > [data-blok-database-timeline-row-edge], [data-blok-database-timeline-bar]:has([data-blok-database-timeline-title-input]) [data-blok-database-timeline-link-handle] {
   visibility: hidden;
 }
@@ -27287,11 +27275,11 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   cursor: col-resize;
 }
 
-[data-blok-database-timeline][data-dragging="row"] :is([data-blok-database-timeline-row-handle], [data-blok-database-timeline-table-row-handle]) {
+[data-blok-database-timeline][data-dragging="row"] [data-blok-database-timeline-table-row-handle] {
   cursor: grabbing;
 }
 
-[@media (prefers-reduced-motion: reduce)] [data-blok-database-timeline-toolbar] button, [data-blok-database-timeline-new], [data-blok-database-timeline-new-ghost], [data-blok-database-timeline-no-date-ghost], [data-blok-database-timeline-load-more], [data-blok-database-timeline-row-handle], [data-blok-database-timeline-bar], [data-blok-database-timeline-bar]::before, [data-blok-database-timeline-bar]::after, [data-blok-database-timeline-toolbar] [data-blok-database-timeline-table-toggle][data-swapped] > svg, [data-blok-database-timeline-toolbar] [data-blok-database-timeline-table-toggle] [data-blok-database-timeline-toggle-out] {
+[@media (prefers-reduced-motion: reduce)] [data-blok-database-timeline-toolbar] button, [data-blok-database-timeline-new], [data-blok-database-timeline-new-ghost], [data-blok-database-timeline-no-date-ghost], [data-blok-database-timeline-load-more], [data-blok-database-timeline-bar], [data-blok-database-timeline-bar]::before, [data-blok-database-timeline-bar]::after, [data-blok-database-timeline-toolbar] [data-blok-database-timeline-table-toggle][data-swapped] > svg, [data-blok-database-timeline-toolbar] [data-blok-database-timeline-table-toggle] [data-blok-database-timeline-toggle-out] {
   transition: none;
 }
 
@@ -31216,14 +31204,31 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--blok-space-1);
+  box-sizing: border-box;
   inline-size: 260px;
   max-inline-size: 100%;
+  padding: 0 var(--blok-space-4) 28px;
+  border-radius: var(--blok-radius-surface);
+  background-color: var(--blok-popover-fill);
+  box-shadow: var(--blok-shadow-outline-lg);
+  color: var(--blok-text);
   text-align: start;
 }
 
 [data-blok-database-map-pin-card] > div {
   min-inline-size: 0;
+  max-inline-size: 100%;
+  margin-block-start: var(--blok-space-2);
+}
+
+[data-blok-database-map-pin-card-icon] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 26px;
+  block-size: 26px;
+  margin-block-start: 21px;
+  color: var(--blok-icon-soft);
 }
 
 [data-blok-database-map-pin-card-icon] svg {
@@ -31240,11 +31245,13 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   overflow: hidden;
   color: var(--blok-text-soft);
   font-size: 12px;
+  line-height: 18px;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
 [data-blok-database-map-pin-card-title] {
+  min-block-size: 18.4px;
   font-size: 13px;
   font-weight: 600;
   line-height: 14.95px;

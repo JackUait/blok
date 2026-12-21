@@ -181,6 +181,33 @@ describe('DatabaseListRowDrag', () => {
     expect(onDrop).not.toHaveBeenCalled();
   });
 
+  // Notion keeps the held row at its 0.06 fill after Escape; without the mark the held button shows the 0.10 press.
+  it('keeps the source mark after Escape until the pointer is released', () => {
+    const row = wrapper.querySelector<HTMLElement>('[data-row-id="row-0"]');
+
+    drag.beginTracking('row-0', 0, 0);
+    document.dispatchEvent(new PointerEvent('pointermove', { clientX: 0, clientY: 80 }));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+
+    expect(row?.hasAttribute('data-blok-database-drag-source')).toBe(true);
+    expect(wrapper.hasAttribute('data-blok-database-list-row-dragging')).toBe(false);
+
+    document.dispatchEvent(new PointerEvent('pointerup', { clientX: 0, clientY: 80 }));
+
+    expect(row?.hasAttribute('data-blok-database-drag-source')).toBe(false);
+  });
+
+  it('drops the held source mark on destroy', () => {
+    const row = wrapper.querySelector<HTMLElement>('[data-row-id="row-0"]');
+
+    drag.beginTracking('row-0', 0, 0);
+    document.dispatchEvent(new PointerEvent('pointermove', { clientX: 0, clientY: 80 }));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    drag.destroy();
+
+    expect(row?.hasAttribute('data-blok-database-drag-source')).toBe(false);
+  });
+
   it('cancels on Escape while a block holds focus, as after a reload', () => {
     // Blok's editor hears keydown in capture on document; with a block focused it
     // stops an Escape there to enter navigation mode.

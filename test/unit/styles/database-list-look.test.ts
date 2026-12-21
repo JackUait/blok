@@ -40,6 +40,14 @@ describe('list width (notion-spec-2 §21.8, side-by-side-3 #1, Round 41)', () =>
     expect(body).toContain(`padding-inline-end: ${trail}`);
     expect(body).not.toMatch(/padding-(left|right)/);
   });
+
+  // Notion's inline list rows end under New's right edge: 692 wide at 383..1075 (r8-audit-db db-list-row-reorder).
+  it('ends an inline database\'s rows 8px further in, under New', () => {
+    const trail = 'calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1)) + var(--blok-space-2))';
+
+    expect(ruleBody(database, '[data-blok-database-wrapper]:not([data-blok-database-page]) [data-blok-database-list]'))
+      .toContain(`padding-inline-end: ${trail}`);
+  });
 });
 
 describe('list rows (research/07)', () => {

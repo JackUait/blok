@@ -30,6 +30,12 @@ describe('cursor during a card or row drag', () => {
 
 describe('list row drag', () => {
   // Notion keeps the dragged row's 0.06 gray fill (pressed 0.16, then 0.06 while it drags).
+  // Notion's hovered target row shows no Edit pencil while a row drags (r8-audit-db db-list-row-reorder).
+  it('hides the Edit pencil on every row while a row drags', () => {
+    expect(ruleBody(database, '[data-blok-database-list][data-blok-database-list-row-dragging] [data-blok-database-list-row-edit]'))
+      .toContain('display: none');
+  });
+
   it('keeps the hover fill on the row being dragged', () => {
     expect(ruleBody(database, '[data-blok-database-list-row][data-blok-database-drag-source]'))
       .toContain('background-color: var(--blok-fill-row-hover-overlay)');

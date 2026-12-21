@@ -3434,6 +3434,11 @@ button[data-blok-database-board-lane-count]:hover {
   padding-inline-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1)));
 }
 
+/* Notion's inline list rows end under New's right edge (692 wide, 383..1075), 8px inside the toolbar row's end. */
+[data-blok-database-wrapper]:not([data-blok-database-page]) [data-blok-database-list] {
+  padding-inline-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--blok-frame-inset) + var(--_blok-database-end, var(--blok-space-1)) + var(--blok-space-2));
+}
+
 /**
  * List row (research/07): 30px tall with a 1px margin, a 32px pitch and no
  * divider.
@@ -3938,6 +3943,11 @@ button[data-blok-database-board-lane-count]:hover {
 /* Notion hides the + ⋮⋮ of the row under a dragged row. */
 [data-blok-database-list][data-blok-database-list-row-dragging] [data-blok-database-list-row]:hover > [data-blok-database-list-row-gutter] {
   opacity: 0;
+}
+
+/* Notion shows no Edit pencil on the row under a dragged row. */
+[data-blok-database-list][data-blok-database-list-row-dragging] [data-blok-database-list-row-edit] {
+  display: none;
 }
 
 /* Notion keeps the dragged row's 0.06 gray fill. */

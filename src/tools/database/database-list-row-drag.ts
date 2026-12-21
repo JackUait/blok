@@ -53,6 +53,8 @@ export class DatabaseListRowDrag {
   private readonly boundPointerUp: (e: PointerEvent) => void;
   private readonly boundPointerCancel: () => void;
   private readonly boundKeyDown: (e: KeyboardEvent) => void;
+  private readonly boundReleaseHeld: () => void;
+  private heldSource: HTMLElement | null = null;
 
   constructor(options: ListRowDragOptions) {
     this.wrapper = options.wrapper;
@@ -63,6 +65,7 @@ export class DatabaseListRowDrag {
     this.boundPointerUp = this.handlePointerUp.bind(this);
     this.boundPointerCancel = this.handlePointerCancel.bind(this);
     this.boundKeyDown = this.handleKeyDown.bind(this);
+    this.boundReleaseHeld = this.releaseHeld.bind(this);
   }
 
   /**
@@ -84,6 +87,7 @@ export class DatabaseListRowDrag {
   }
 
   public cleanup(): void {
+    this.releaseHeld();
     document.removeEventListener('pointermove', this.boundPointerMove);
     document.removeEventListener('pointerup', this.boundPointerUp);
     document.removeEventListener('pointercancel', this.boundPointerCancel);
@@ -154,12 +158,38 @@ export class DatabaseListRowDrag {
     if (e.key !== 'Escape') {
       return;
     }
+    const held = this.isDragging ? this.sourceRow : null;
+
     if (this.isDragging) {
       e.preventDefault();
       e.stopPropagation();
       swallowClickAfterCancel();
     }
     this.cleanup();
+    if (held) {
+      this.holdSourceUntilRelease(held);
+    }
+  }
+
+  /**
+   * The button is still held after Escape, so :active would paint the 0.10 press.
+   * Notion keeps the row at its 0.06 fill until the release.
+   */
+  private holdSourceUntilRelease(row: HTMLElement): void {
+    row.setAttribute('data-blok-database-drag-source', '');
+    this.heldSource = row;
+    document.addEventListener('pointerup', this.boundReleaseHeld, true);
+    document.addEventListener('pointercancel', this.boundReleaseHeld, true);
+  }
+
+  private releaseHeld(): void {
+    if (!this.heldSource) {
+      return;
+    }
+    document.removeEventListener('pointerup', this.boundReleaseHeld, true);
+    document.removeEventListener('pointercancel', this.boundReleaseHeld, true);
+    this.heldSource.removeAttribute('data-blok-database-drag-source');
+    this.heldSource = null;
   }
 
   private startActiveDrag(e: PointerEvent): void {

@@ -639,6 +639,55 @@ test.describe('drop line look', () => {
     await page.mouse.up();
   });
 
+  test('over a callout\'s top under a childless quote the root line shows, then the callout nests from its title\'s middle, as Notion\'s', async ({ page }) => {
+    await createBlok(page, {
+      blocks: [
+        { id: 'src', type: 'paragraph', data: { text: 'Dragged' } },
+        { id: 'q', type: 'quote', data: { text: 'Quote line here', size: 'default' } },
+        { id: 'c', type: 'callout', data: { emoji: '' }, content: ['inner'] },
+        { id: 'inner', type: 'paragraph', data: { text: 'Callout row' }, parent: 'c' },
+        { id: 'end', type: 'paragraph', data: { text: 'End' } },
+      ],
+    });
+    const quote = page.locator('[data-blok-id="q"]');
+    const callout = await page.locator('[data-blok-id="c"]').boundingBox();
+    const text = await page.locator('[data-blok-id="inner"] [contenteditable="true"]').boundingBox();
+    const quoteContent = await contentBox(page, 'q');
+
+    if (!callout || !text) {
+      throw new Error('missing box');
+    }
+    const x = text.x + 10;
+
+    await startDrag(page);
+    // Notion: the root line between quote and callout from the callout's top to 10.6px under its title's text top.
+    // Coming down from the quote's into-quote line, as a pointer walking down does.
+    await page.mouse.move(x, callout.y - 6, { steps: 8 });
+    for (const y of [callout.y + 1, text.y + 8]) {
+      await page.mouse.move(x, y, { steps: 2 });
+      await expect(quote).toHaveAttribute('data-drop-indicator', 'bottom');
+      await expect(quote).not.toHaveAttribute('data-blok-drop-parent', /.*/);
+
+      const line = await pseudoBox(page, '[data-blok-id="q"]', '::before');
+
+      expect(line.left).toBeCloseTo(quoteContent.x - 6, 1);
+      expect(line.top).toBeCloseTo(callout.y, 1);
+    }
+
+    // Past the title's middle the drop nests into the callout.
+    await page.mouse.move(x, text.y + 13, { steps: 4 });
+    await expect(page.locator('[data-blok-id="inner"]')).toHaveAttribute('data-drop-indicator', 'bottom');
+
+    // Dropped at the callout's top, the block lands at the root between quote and callout.
+    await page.mouse.move(x, callout.y + 1, { steps: 4 });
+    await expect(quote).toHaveAttribute('data-drop-indicator', 'bottom');
+    await page.mouse.up();
+
+    const saved = await page.evaluate(async () => (await window.blokInstance?.save())?.blocks.map(block => [block.id, block.parent ?? null]));
+
+    expect(saved?.slice(0, 3)).toEqual([['q', null], ['src', null], ['c', null]]);
+  });
+
   test('on a childless quote\'s middle the into-quote line shows only in its band, as Notion\'s', async ({ page }) => {
     await createBlok(page, {
       blocks: [

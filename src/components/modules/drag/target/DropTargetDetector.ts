@@ -470,8 +470,11 @@ export class DropTargetDetector {
     // container's parentId). Redirect into the column instead: target its LAST
     // child with a bottom edge, so the single indicator and the drop both land at
     // the end of the column (stack INTO it), matching a drop over a real block.
-    const { block: targetBlock, holder: blockHolder } =
-      this.redirectColumnContainerTarget(resolved.block, resolved.holder);
+    const redirected = this.redirectColumnContainerTarget(resolved.block, resolved.holder);
+    // The top of a callout's title row still drops before the callout (Notion).
+    const titleOwner = this.calloutOverTitleTop(redirected.block, clientY);
+    const targetBlock = titleOwner ?? redirected.block;
+    const blockHolder = titleOwner?.holder ?? redirected.holder;
 
     // Prevent dropping into the middle of a multi-block selection
     if (this.sourceBlocks.length > 1 && this.sourceBlocks.includes(targetBlock)) {
@@ -562,7 +565,7 @@ export class DropTargetDetector {
     const split = ownHeight > DRAG_CONFIG.tallBlock ? ownBottom - DRAG_CONFIG.tallBlockEdgeBand : Math.round(holderRect.top + ownHeight * 0.6);
     // A callout's card pads its title: Notion keeps the slot above the callout
     // down to the title's text.
-    const isFramedTop = firstChild !== null && clientY < ownBottom && findOwn(blockHolder, `[${DATA_ATTR.frameSpans}]`) !== null;
+    const isFramedTop = firstChild !== null && clientY < this.childrenTop(targetBlock, firstChild) && findOwn(blockHolder, `[${DATA_ATTR.frameSpans}]`) !== null;
     // A list row and a childless quote flip halfway down their box: Notion's
     // lines there sit on both edges and it takes the nearer one. On the middle
     // they tie and the upper one wins. In the band of the line nested under
@@ -909,6 +912,28 @@ export class DropTargetDetector {
     return firstShownNestedChild(parent) === block.holder;
   }
 
+  /**
+   * Where a container's children take the pointer. A callout's title row keeps
+   * its top DRAG_CONFIG.calloutTitleTopBand px for the slot before the callout:
+   * Notion's first child block starts that far into the row.
+   */
+  private childrenTop(container: Block, firstChild: HTMLElement): number {
+    const top = firstChild.getBoundingClientRect().top;
+
+    return container.name === 'callout' ? top + DRAG_CONFIG.calloutTitleTopBand : top;
+  }
+
+  /** The callout whose title row's top band holds the pointer over its first child, or null. */
+  private calloutOverTitleTop(block: Block, clientY: number): Block | null {
+    const parent = block.parentId === null ? undefined : this.blockManager.getBlockById(block.parentId);
+
+    if (parent === undefined || parent.name !== 'callout' || !this.isFramedTitle(block)) {
+      return null;
+    }
+
+    return clientY < this.childrenTop(parent, block.holder) ? parent : null;
+  }
+
   /** Whether the pointer is in a closed toggle's onto band (see determineDropTarget). */
   private inOntoBand(holder: HTMLElement, holderRect: DOMRect, clientY: number): boolean {
     const { top, bottom } = this.blockBoxY(holder, holderRect);
@@ -932,7 +957,7 @@ export class DropTargetDetector {
     const firstChild = firstShownNestedChild(targetBlock);
     const holderRect = blockHolder.getBoundingClientRect();
 
-    if (firstChild === null || clientY < firstChild.getBoundingClientRect().top || clientY > holderRect.bottom) {
+    if (firstChild === null || clientY < this.childrenTop(targetBlock, firstChild) || clientY > holderRect.bottom) {
       return null;
     }
 

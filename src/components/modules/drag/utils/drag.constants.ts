@@ -50,6 +50,8 @@ export const DRAG_CONFIG = {
   tallBlockEdgeBand: 25,
   /** Notion: a callout's last px drop after it (its card pads its children). */
   framedAfterBand: 10,
+  /** Notion: a callout's first child block starts this far into its title row; above it the drop goes before the callout. */
+  calloutTitleTopBand: 10,
   /** Notion: the last px of a column row drop after the whole row. */
   columnRowBottomBand: 12,
   /**

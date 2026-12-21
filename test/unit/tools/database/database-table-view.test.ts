@@ -2433,14 +2433,16 @@ describe('DatabaseTableView', () => {
       expect(handlers.openPropertyMenu).toHaveBeenCalledWith('p-notes', header);
     });
 
-    it('every group header checkbox follows the row selection', () => {
+    // r9-audit-db: Notion's group header box shows its own group's rows: none, some ("−") or all.
+    it('each group header checkbox shows its own group\'s selection', () => {
       const { root } = mount({ groups: groups() });
+      const states = (): Array<string | null> => [...root.querySelectorAll('[data-blok-database-table-select-all]')].map((box) => box.getAttribute('aria-checked'));
 
       root.querySelector<HTMLElement>('[data-row-id="r2"] [data-blok-database-table-row-checkbox]')?.click();
-      const boxes = [...root.querySelectorAll('[data-blok-database-table-select-all]')];
+      expect(states()).toEqual(['false', 'mixed']);
 
-      expect(boxes).toHaveLength(2);
-      expect(boxes.map((box) => box.getAttribute('aria-checked'))).toEqual(['mixed', 'mixed']);
+      root.querySelector<HTMLElement>('[data-row-id="r3"] [data-blok-database-table-row-checkbox]')?.click();
+      expect(states()).toEqual(['false', 'true']);
     });
 
     it('resizing a column from a later group resizes it in every group', () => {

@@ -11257,6 +11257,24 @@ button[data-blok-database-table-calc] > [data-blok-database-table-calc-box]:hove
   font-weight: 500;
 }
 
+/* r6-notion-b item 15: Notion's pill sits in a 26px button with the row hover fill;
+   a press doubles it (press rule) and starts the row lasso. */
+[data-blok-database-table-group-label] {
+  display: inline-flex;
+  align-items: center;
+  block-size: 26px;
+  border-radius: var(--blok-radius-control);
+  cursor: pointer;
+}
+
+[data-blok-database-table-group-label]:hover {
+  background-color: var(--blok-fill-row-hover-overlay);
+}
+
+[data-blok-database-table-group-label]:active {
+  background-color: rgb(from var(--blok-fill-row-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
+}
+
 /* notion-motion.md Round 10: ⋯ then + right after the pill (6px), 24px, radius 6, only on this header's hover.
    Hidden ones take no clicks; opacity keeps them in the tab order so :focus-visible shows them.
    Round 29 §6: the board band's ⋯ and + are the same. */

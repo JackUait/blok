@@ -1796,11 +1796,17 @@ export class DatabaseTableView implements DatabaseViewRenderer {
     this.anchorOpen = anchorOpen;
     const selection = this.state.selection;
     const rowIds = selection?.kind === 'rows' ? selection.rowIds : [];
-    const total = gridEl.querySelectorAll('[data-blok-database-table-row]').length;
-    const someState = rowIds.length >= total ? 'true' : 'mixed';
+    const picked = new Set(rowIds);
 
+    // Each group's box counts its own rows (r9-audit-db); without groups, the whole table's.
     gridEl.querySelectorAll('[data-blok-database-table-select-all]').forEach((all) => {
-      all.setAttribute('aria-checked', rowIds.length > 0 ? someState : 'false');
+      const scope = all.closest('[data-blok-database-table-group]') ?? gridEl;
+      const rows = [...scope.querySelectorAll('[data-blok-database-table-row]')];
+      const count = rows.filter((rowEl) => picked.has(rowEl.getAttribute('data-row-id') ?? '')).length;
+      const state = count >= rows.length ? 'true' : 'mixed';
+      const next = count === 0 ? 'false' : state;
+
+      if (all.getAttribute('aria-checked') !== next) all.setAttribute('aria-checked', next);
     });
 
     if (rowIds.length === 0) {

@@ -846,13 +846,10 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
       el.style.setProperty('--_blok-group-tint', tint);
       el.style.setProperty('--_blok-group-ring', hueToken(c, 'line-soft-overlay'));
       el.style.setProperty('--_blok-group-accent', columnAccent(c));
-      // Notion's gray column draws its cards with the plain raised fill (dark 32, not gray's 44; light both white).
-      const card = hueToken(c === 'gray' ? 'default' : c, 'fill-raised');
-
-      el.style.setProperty('--_blok-group-card', card);
+      el.style.setProperty('--_blok-group-card', hueToken(c, 'fill-raised'));
       // database.css picks one per theme: Notion's light card hovers to the column tint, a dark one 2.5 lighter.
       el.style.setProperty('--_blok-group-card-hover-light', tint);
-      el.style.setProperty('--_blok-group-card-hover-dark', `hsl(from ${card} h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 2.5) / alpha)`);
+      el.style.setProperty('--_blok-group-card-hover-dark', `hsl(from ${hueToken(c, 'fill-raised')} h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 2.5) / alpha)`);
       el.style.setProperty('--_blok-group-add-hover', hueToken(c, 'fill-hover-overlay'));
       el.setAttribute('data-color', c);
     }

@@ -1199,8 +1199,27 @@ export class DropTargetDetector {
     }
 
     return this.determineHorizontalTarget(above, above.holder, clientX, clientY)
+      ?? this.upperRowSlot(above, clientX, clientY, sourceBlock, elementUnderCursor)
       ?? this.containerExitTarget(above, above.holder, clientX, clientY, false, sourceBlock, elementUnderCursor)
       ?? this.resolveToggleNesting({ block: above, edge: 'bottom', depth: this.calculateTargetDepth(above, 'bottom', sourceBlock, clientX, clientY), parentId: null }, elementUnderCursor);
+  }
+
+  /**
+   * Beside a one-line row, in its upper part: the slot above it, split as over
+   * the row itself (Notion r10, x 260: 25% and 50% above, 75% below).
+   * Null below the split, on a tall row, and on a callout's first line.
+   */
+  private upperRowSlot(row: Block, clientX: number, clientY: number, sourceBlock: Block, elementUnderCursor: Element): DropTarget | null {
+    const rect = row.holder.getBoundingClientRect();
+    const halfway = row.name === 'list' || row.name === 'quote';
+    const upper = halfway ? clientY <= rect.top + rect.height / 2 : clientY < Math.round(rect.top + rect.height * 0.6);
+
+    if (rect.height > DRAG_CONFIG.tallBlock || !upper || this.isFramedTitle(row)) {
+      return null;
+    }
+
+    return this.slotUnderBlockAbove(row, sourceBlock, clientX, clientY, elementUnderCursor)
+      ?? this.resolveToggleNesting({ block: row, edge: 'top', depth: this.calculateTargetDepth(row, 'top', sourceBlock, clientX, clientY), parentId: null }, elementUnderCursor);
   }
 
   /**

@@ -1886,6 +1886,18 @@ test.describe('the gutter beside a tall container', () => {
     expect(await shown(page, box.left + 4, t3.top + 30)).toEqual(['t3:bottom', 'tint:tg']);
   });
 
+  test('between the container\'s edge and a child, the line above the child holds to its 60%, as over the child (Notion x 260)', async ({ page }) => {
+    for (const [container, child, previous] of [['co', 'c3', 'c2'], ['tg', 't3', 't2']]) {
+      const row = await holder(page, child);
+      const x = row.left - 20;
+      const height = row.bottom - row.top;
+
+      expect(await shown(page, x, Math.round(row.top + height * 0.25)), `${child} 25%`).toEqual([`${previous}:bottom`, `tint:${container}`]);
+      expect(await shown(page, x, Math.round(row.top + height * 0.5)), `${child} 50%`).toEqual([`${previous}:bottom`, `tint:${container}`]);
+      expect(await shown(page, x, Math.round(row.top + height * 0.75)), `${child} 75%`).toEqual([`${child}:bottom`, `tint:${container}`]);
+    }
+  });
+
   test('right of a tall toggle, a child\'s row shows its bar; the title row and the bottom padding show the toggle\'s lines, or its bar past the box', async ({ page }) => {
     const box = await holder(page, 'tg');
     const t1 = await holder(page, 't1');

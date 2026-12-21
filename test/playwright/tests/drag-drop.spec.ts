@@ -861,6 +861,56 @@ test.describe('drag and drop', () => {
     await page.mouse.up();
   });
 
+  test('the auto-scroll band is 10% of the scroller: an 800px window scrolls 70px from its bottom, not 85px, as Notion\'s r10', async ({ page }) => {
+    await page.setViewportSize({ width: 1200, height: 800 });
+    await createBlok(page, {
+      data: { blocks: Array.from({ length: 60 }, (_, i) => ({ type: 'paragraph', data: { text: `Block ${i}` } })) },
+    });
+    await page.evaluate(() => window.scrollTo(0, 0));
+
+    const firstBlock = page.getByTestId('block-wrapper').filter({ hasText: 'Block 0' });
+
+    await firstBlock.hover();
+
+    const settingsButton = page.locator(SETTINGS_BUTTON_SELECTOR);
+
+    await expect(settingsButton).toBeVisible();
+
+    const settingsBox = await getBoundingBox(settingsButton);
+    const x = settingsBox.x + 20;
+
+    await page.mouse.move(settingsBox.x + settingsBox.width / 2, settingsBox.y + settingsBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(x, settingsBox.y + 20, { steps: 5 });
+
+    // 85px up is outside an 80px band: a jump and a further move there do not scroll.
+    await page.mouse.move(x, 800 - 85, { steps: 1 });
+    await page.mouse.move(x + 1, 800 - 85, { steps: 1 });
+    const highest = await page.evaluate(() => new Promise<number>((resolve) => {
+      let frames = 0;
+      let top = window.scrollY;
+      const tick = (): void => {
+        top = Math.max(top, window.scrollY);
+        frames += 1;
+        if (frames < 30) {
+          requestAnimationFrame(tick);
+        } else {
+          resolve(top);
+        }
+      };
+
+      requestAnimationFrame(tick);
+    }));
+
+    expect(highest).toBe(0);
+
+    await page.mouse.move(x, 800 - 70, { steps: 1 });
+    await page.mouse.move(x + 1, 800 - 70, { steps: 1 });
+    await page.waitForFunction(() => window.scrollY > 0, null, { timeout: 2000 });
+
+    await page.mouse.up();
+  });
+
   test('should show top drop indicator when hovering over top half of first block', async ({ page }) => {
     const blocks = [
       {

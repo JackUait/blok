@@ -37,6 +37,30 @@ describe('notionEdgeScrollSpeed', () => {
     });
   });
 
+  /*
+   * r10 (research/r10-notion.md item 2): held still after a jump and one 1px move,
+   * on a 1556px and a 756px scroller. Keys are the held distance from the edge.
+   */
+  const r10: Record<number, Array<[number, number]>> = {
+    1556: [[4, 521.2], [9, 481.8], [19, 422.1], [39, 329.9], [49, 274.4], [79, 154.9], [99, 91.6], [109, 69.0], [119, 50.4], [139, 25.2], [149, 18.8], [152, 19.0]],
+    756: [[4, 247.0], [9, 208.4], [19, 160.0], [39, 76.0], [49, 44.1], [59, 23.0], [64, 14.1], [69, 11.2], [72, 10.9]],
+  };
+
+  it.each([1556, 756])('matches Notion\'s r10 speeds on a %ipx scroller (px per 100ms)', (size) => {
+    const speed = notionEdgeScrollSpeed(size);
+
+    r10[size].forEach(([distance, per100]) => {
+      expect(Math.abs(speed(distance) * 100 - per100), `${distance}px`).toBeLessThanOrEqual(Math.max(per100 * 0.08, 2.5));
+    });
+  });
+
+  it('ends the band at 10% of the scroller, as Notion\'s r10 edges on 1556 and 756', () => {
+    expect(notionEdgeScrollSpeed(1556)(152)).toBeGreaterThan(0);
+    expect(notionEdgeScrollSpeed(1556)(156)).toBe(0);
+    expect(notionEdgeScrollSpeed(756)(72)).toBeGreaterThan(0);
+    expect(notionEdgeScrollSpeed(756)(76)).toBe(0);
+  });
+
   it('keeps a 20px band on a small scroller', () => {
     const speed = notionEdgeScrollSpeed(100);
 

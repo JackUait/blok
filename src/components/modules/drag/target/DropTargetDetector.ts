@@ -54,7 +54,14 @@ export interface DropTarget {
   /** A bottom drop that goes AFTER the container `block` as its sibling, not
    *  into its first-child slot. */
   after?: true;
+  /** A drop into another page: the blocks leave this document for `pageId`.
+   *  `part` is the crumb that shows the plate; null fills `block` itself. */
+  page?: { pageId: string; part: HTMLElement | null };
 }
+
+/** The page a page block opens, read from its tool root. Null for any other block. */
+export const ownPageId = (block: Block): string | null =>
+  block.holder.querySelector(`:scope > [${DATA_ATTR.elementContent}] > [${DATA_ATTR.dropPage}]`)?.getAttribute(DATA_ATTR.dropPage) ?? null;
 
 export interface ContentRect {
   left: number;
@@ -177,6 +184,7 @@ export class DropTargetDetector {
   private touchDrag = false;
   private blockIndentStep = DEFAULT_BLOCK_INDENT_STEP;
   private isColumnsEnabled: () => boolean;
+  private pageDropCheck: ((owner: Block, pageId: string) => boolean) | null = null;
 
   constructor(ui: UIAdapter, blockManager: BlockManagerAdapter, options: DropTargetDetectorOptions = {}) {
     this.ui = ui;
@@ -189,6 +197,14 @@ export class DropTargetDetector {
    */
   setSourceBlocks(blocks: Block[]): void {
     this.sourceBlocks = blocks;
+  }
+
+  /**
+   * Whether the host can move blocks into `pageId`. Without it every page and
+   * crumb keeps its line.
+   */
+  setPageDropCheck(check: ((owner: Block, pageId: string) => boolean) | null): void {
+    this.pageDropCheck = check;
   }
 
   /**
@@ -422,6 +438,13 @@ export class DropTargetDetector {
       return target === null ? null : { ...target, zone: named.zone };
     }
 
+    // A crumb above the current page takes the drop into its page (r9-notion item 8).
+    const crumb = this.pagePartTarget(elementUnderCursor, sourceBlock);
+
+    if (crumb !== null) {
+      return crumb;
+    }
+
     const resolved = this.onOverlappedBlock(
       this.besideDraggedRow(this.findDropTargetBlock(elementUnderCursor, clientX, clientY), sourceBlock, clientX, clientY),
       clientY
@@ -549,6 +572,16 @@ export class DropTargetDetector {
 
     // An empty toggle is the empty-toggle rule's (USER): its title's top still drops above it.
     const hasChildren = (): boolean => targetBlock.contentIds.length > 0 || this.blockManager.blocks.some(block => block.parentId === targetBlock.id);
+
+    // A page block takes the drop into its page from the same band (Notion's walk: 10px in, 5px out).
+    const ownPage = ownPageId(targetBlock);
+    const pageDrop = ownPage === null || !this.inOntoBand(blockHolder, holderRect, clientY)
+      ? null
+      : this.pageTarget(targetBlock, ownPage, null, sourceBlock);
+
+    if (pageDrop !== null) {
+      return pageDrop;
+    }
 
     if (isCollapsedToggleBlock(targetBlock) && hasChildren() && this.inOntoBand(blockHolder, holderRect, clientY)) {
       const onto = this.dropIntoTarget(targetBlock, sourceBlock);
@@ -2340,6 +2373,45 @@ export class DropTargetDetector {
    * @param owner - the block whose holder shows the zone
    * @param sourceBlock - the primary dragged block
    */
+  /**
+   * A drop on a part that names a page (a crumb), or null.
+   * @param element - the element under the pointer
+   * @param sourceBlock - the primary dragged block
+   */
+  private pagePartTarget(element: Element, sourceBlock: Block): DropTarget | null {
+    const part = element.closest(`[${DATA_ATTR.dropPage}]`);
+
+    // A tool root names its whole block; the block's band decides (determineDropTarget).
+    if (!(part instanceof HTMLElement) || part.hasAttribute(DATA_ATTR.tool)) {
+      return null;
+    }
+    const holder = part.closest(`[${DATA_ATTR.element}]`);
+    const owner = this.blockManager.blocks.find(block => block.holder === holder);
+
+    return owner === undefined ? null : this.pageTarget(owner, part.getAttribute(DATA_ATTR.dropPage) ?? '', part, sourceBlock);
+  }
+
+  /**
+   * The drop into `pageId`, or null when the host cannot take it or the drag
+   * carries that page itself, or the block that shows it.
+   * @param owner - the page block or the breadcrumb
+   * @param pageId - the page the blocks move into
+   * @param part - the crumb that shows the plate; null for the page block
+   * @param sourceBlock - the primary dragged block
+   */
+  private pageTarget(owner: Block, pageId: string, part: HTMLElement | null, sourceBlock: Block): DropTarget | null {
+    const sources = this.sourceBlocks.length > 0 ? this.sourceBlocks : [sourceBlock];
+
+    if (pageId === '' || this.pageDropCheck === null || !this.pageDropCheck(owner, pageId)) {
+      return null;
+    }
+    if (sources.some(source => source === owner || source.holder.contains(owner.holder) || ownPageId(source) === pageId)) {
+      return null;
+    }
+
+    return { block: owner, edge: 'bottom', depth: 0, parentId: owner.parentId, page: { pageId, part } };
+  }
+
   private dropIntoTarget(owner: Block, sourceBlock: Block): DropTarget | null {
     const sources = this.sourceBlocks.length > 0 ? this.sourceBlocks : [sourceBlock];
     const sourceIds = new Set(sources.map(block => block.id));

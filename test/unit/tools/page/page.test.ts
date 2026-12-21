@@ -95,6 +95,19 @@ describe('Page tool', () => {
   });
 
   describe('render', () => {
+    // A block dropped on an open page moves into it (USER 2026-12-21); core reads the page from the root.
+    it('names its page for a drop into it while the page opens', async () => {
+      const root = await renderResolved(new PageTool(createOptions({ config: { resolve: () => ({ title: 'Roadmap' }) } })));
+
+      expect(root.getAttribute('data-blok-drop-page')).toBe('p1');
+    });
+
+    it('names no page for a drop when the page is missing', async () => {
+      const root = await renderResolved(new PageTool(createOptions({ config: { resolve: () => null } })));
+
+      expect(root.hasAttribute('data-blok-drop-page')).toBe(false);
+    });
+
     it('renders a mutation-free page root with a link after resolution', async () => {
       const tool = new PageTool(createOptions({
         data: { pageId: 'p1', cache: { title: 'Stale roadmap' } },

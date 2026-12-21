@@ -1,3 +1,4 @@
+import { DATA_ATTR } from '../constants/data-attributes';
 import { safeHref } from '../utils/sanitize-url';
 import { pageIconNode } from '../../tools/page/icon-node';
 import type { PageSearchResult } from '../../tools/page/types';
@@ -57,6 +58,7 @@ const ancestorCrumb = (page: PageSearchResult, options: CrumbRowOptions): HTMLEl
 
   link.setAttribute('data-blok-crumb', '');
   link.setAttribute('data-blok-crumb-page', page.pageId);
+  link.setAttribute(DATA_ATTR.dropPage, page.pageId);
   if (href !== null && href !== '') {
     link.href = href;
   }

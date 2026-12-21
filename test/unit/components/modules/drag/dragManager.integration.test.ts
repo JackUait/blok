@@ -4767,4 +4767,96 @@ describe("DragManager - Component Integration", () => {
       field.remove();
     });
   });
+
+  // USER 2026-12-21: a block dropped on a crumb moves into that page, as Notion (r9-notion item 8).
+  describe("drop on a breadcrumb crumb", () => {
+    const crumbSetup = (settings: Record<string, unknown>, saved: Array<Record<string, unknown>> = [{ id: "block-1", type: "paragraph", data: { text: "Alpha" } }]) => {
+      const removeBlock = vi.fn(() => Promise.resolve());
+      const save = vi.fn(() => Promise.resolve({ blocks: saved }));
+      const setup = createDragManager();
+      const crumbBlock = setup.blocks[3];
+      const crumb = document.createElement("a");
+
+      crumb.setAttribute("data-blok-crumb", "");
+      crumb.setAttribute(DATA_ATTR.dropPage, "top");
+      crumbBlock.holder.querySelector("[data-blok-element-content] > div")?.appendChild(crumb);
+      (crumbBlock as unknown as { name: string }).name = "breadcrumb";
+      (crumbBlock as unknown as { tool: unknown }).tool = { isLayout: false, settings };
+      Object.assign(setup.modules.BlockManager, { removeBlock });
+      Object.assign(setup.modules, {
+        Saver: { save },
+        ReadOnly: { isEnabled: false },
+      });
+      document.body.appendChild(setup.wrapper);
+      setup.blocks.forEach((block) => setup.wrapper.appendChild(block.holder));
+
+      const handle = document.createElement("div");
+
+      setup.dragManager.setupDragHandle(handle, setup.blocks[0]);
+      handle.dispatchEvent(createMouseEvent("mousedown", { clientX: 100, clientY: 100 }));
+      document.dispatchEvent(createMouseEvent("mousemove", { clientX: 110, clientY: 100 }));
+      vi.mocked(document.elementFromPoint).mockReturnValue(crumb);
+      (crumbBlock.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 200, 100, 44));
+      document.dispatchEvent(createMouseEvent("mousemove", { clientX: 50, clientY: 222 }));
+
+      return { ...setup, crumb, crumbBlock, removeBlock, save };
+    };
+
+    it("plates the crumb and moves the block into its page, then out of this one", async () => {
+      const doc = { blocks: [{ id: "old", type: "paragraph", data: { text: "Old" } }] };
+      const loadDocument = vi.fn(() => Promise.resolve(doc));
+      const saveDocument = vi.fn(() => Promise.resolve());
+      const { crumb, crumbBlock, blocks, modules, removeBlock } = crumbSetup({ loadDocument, saveDocument });
+
+      expect(crumb).toHaveAttribute(DATA_ATTR.dropIntoActive);
+      expect(crumbBlock.holder).not.toHaveAttribute("data-drop-indicator");
+
+      document.dispatchEvent(createMouseEvent("mouseup", { clientX: 50, clientY: 222 }));
+      expect(crumb).not.toHaveAttribute(DATA_ATTR.dropIntoActive);
+      await vi.runAllTimersAsync();
+
+      expect(loadDocument).toHaveBeenCalledWith("top");
+      expect(saveDocument).toHaveBeenCalledWith("top", {
+        blocks: [doc.blocks[0], { id: "block-1", type: "paragraph", data: { text: "Alpha" } }],
+      });
+      expect(removeBlock).toHaveBeenCalledWith(blocks[0], true);
+      expect(saveDocument.mock.invocationCallOrder[0]).toBeLessThan(removeBlock.mock.invocationCallOrder[0]);
+      expect(modules.BlockManager.move).not.toHaveBeenCalled();
+    });
+
+    it("keeps the line, and the block on this page, when the host cannot write a page", async () => {
+      const { crumb, crumbBlock, modules, removeBlock } = crumbSetup({ loadDocument: vi.fn() });
+
+      expect(crumb).not.toHaveAttribute(DATA_ATTR.dropIntoActive);
+      expect(crumbBlock.holder.getAttribute("data-drop-indicator")).not.toBe("into");
+
+      document.dispatchEvent(createMouseEvent("mouseup", { clientX: 50, clientY: 222 }));
+      await vi.runAllTimersAsync();
+
+      expect(removeBlock).not.toHaveBeenCalled();
+      expect(modules.BlockManager.move).toHaveBeenCalled();
+    });
+
+    it("moves nothing when canMoveInto refuses the page", async () => {
+      const saveDocument = vi.fn();
+      const { removeBlock } = crumbSetup({ loadDocument: vi.fn(() => ({ blocks: [] })), saveDocument, canMoveInto: () => false });
+
+      document.dispatchEvent(createMouseEvent("mouseup", { clientX: 50, clientY: 222 }));
+      await vi.runAllTimersAsync();
+
+      expect(saveDocument).not.toHaveBeenCalled();
+      expect(removeBlock).not.toHaveBeenCalled();
+    });
+
+    it("keeps the block here when the host fails to save the page", async () => {
+      const saveDocument = vi.fn(() => Promise.reject(new Error("offline")));
+      const { removeBlock } = crumbSetup({ loadDocument: vi.fn(() => ({ blocks: [] })), saveDocument });
+
+      document.dispatchEvent(createMouseEvent("mouseup", { clientX: 50, clientY: 222 }));
+      await vi.runAllTimersAsync();
+
+      expect(saveDocument).toHaveBeenCalled();
+      expect(removeBlock).not.toHaveBeenCalled();
+    });
+  });
 });

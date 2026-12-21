@@ -476,6 +476,11 @@ export const DATA_ATTR = {
   /** Set by core on a named drop zone while it is the drop target. */
   dropIntoActive: 'data-blok-drop-into-active',
 
+  /** A page id, on a part a dragged block can move into: a page block's tool
+   *  root, or a breadcrumb crumb. The page's body lives in another document,
+   *  so the drop moves the blocks there through the page tool's hooks. */
+  dropPage: 'data-blok-drop-page',
+
   /** Set by core on the holder of the container a drag would drop into.
    *  Empty while shown, `leaving` while it fades out. */
   dropParent: 'data-blok-drop-parent',

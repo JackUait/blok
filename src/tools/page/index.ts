@@ -803,6 +803,11 @@ export class PageTool implements BlockTool {
     // The preview is anchored to the link being replaced.
     this.preview.hide();
     this.root?.replaceChildren(this.buildLink());
+    if (this.isNavigable) {
+      this.root?.setAttribute(DATA_ATTR.dropPage, this.data.pageId);
+    } else {
+      this.root?.removeAttribute(DATA_ATTR.dropPage);
+    }
   }
 
   private previewBody(): Promise<PagePreviewLine[]> | null {

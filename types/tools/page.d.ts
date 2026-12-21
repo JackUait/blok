@@ -281,7 +281,9 @@ export interface PageConfig {
   /**
    * The page's own document: its blocks, title and icon. With `saveDocument`,
    * the editor's agent (`editor.agent`, Ask AI) can read and edit a sub-page,
-   * and `page.rename` / `page.setIcon` work without `rename` / `setIcon`.
+   * and `page.rename` / `page.setIcon` work without `rename` / `setIcon`,
+   * and a block dragged onto the page block (or onto a breadcrumb crumb)
+   * moves to the end of that page's document, as in Notion.
    * Return `null` when the page is missing.
    */
   loadDocument?(pageId: string): OutputData | null | Promise<OutputData | null>;
@@ -293,11 +295,17 @@ export interface PageConfig {
    * so use it to refuse a page that people with access to this document must
    * not see. Without it, any page `loadDocument` returns a full-page database for
    * can move in.
+   *
+   * Also asked when a block is dropped onto the page block or its crumb, before
+   * the page's document is read and written. Any answer but `true` moves nothing.
    */
   canMoveInto?(pageId: string): boolean | Promise<boolean>;
   /**
    * Saves the page's document after an agent changed it. Called once per
    * agent batch that changed something. A rejection fails that batch.
+   * A block dropped onto the page is saved here too; it leaves this document
+   * only after the save resolves. Undo brings it back here and leaves the
+   * page's copy as it is.
    */
   saveDocument?(pageId: string, data: OutputData): void | Promise<void>;
 }

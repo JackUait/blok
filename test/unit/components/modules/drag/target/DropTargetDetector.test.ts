@@ -3689,6 +3689,123 @@ describe('DropTargetDetector', () => {
       document.body.removeChild(external.holder);
     });
   });
+
+  // USER 2026-12-21: a block dropped on a page, or a crumb, moves into that page, as Notion.
+  describe('drop into another page', () => {
+    afterEach(() => {
+      document.body.innerHTML = '';
+      vi.restoreAllMocks();
+    });
+
+    const pageBlock = (id: string, pageId: string | null, name = 'page'): Block => {
+      const holder = document.createElement('div');
+      const content = document.createElement('div');
+      const root = document.createElement('div');
+
+      holder.setAttribute(DATA_ATTR.element, 'block');
+      content.setAttribute(DATA_ATTR.elementContent, '');
+      root.setAttribute(DATA_ATTR.tool, name);
+      if (pageId !== null) {
+        root.setAttribute(DATA_ATTR.dropPage, pageId);
+      }
+      content.appendChild(root);
+      holder.appendChild(content);
+      document.body.appendChild(holder);
+
+      return { id, holder, name, parentId: null, contentIds: [], stretched: false, selected: false } as unknown as Block;
+    };
+
+    const breadcrumb = (id: string): { block: Block; parent: HTMLElement; current: HTMLElement } => {
+      const block = pageBlock(id, null, 'breadcrumb');
+      const root = block.holder.querySelector(`[${DATA_ATTR.tool}]`) as HTMLElement;
+      const parent = document.createElement('a');
+      const current = document.createElement('span');
+
+      parent.setAttribute('data-blok-crumb', '');
+      parent.setAttribute(DATA_ATTR.dropPage, 'top');
+      current.setAttribute('data-blok-crumb', '');
+      current.setAttribute('data-blok-crumb-current', '');
+      root.append(parent, current);
+
+      return { block, parent, current };
+    };
+
+    const setUp = (blocks: Block[], source: Block, accepts: (owner: Block, pageId: string) => boolean = () => true): DropTargetDetector => {
+      const manager: BlockManagerAdapter = {
+        blocks,
+        getBlockByIndex: (index: number) => blocks[index],
+        getBlockIndex: (block: Block) => blocks.indexOf(block),
+        getBlockById: (id: string) => blocks.find((block) => block.id === id),
+      };
+      const det = new DropTargetDetector({ contentRect: { left: 0, right: 650 } }, manager);
+
+      det.setSourceBlocks([source]);
+      det.setPageDropCheck(accepts);
+
+      return det;
+    };
+
+    it('takes a drop on a crumb above the current page into that page, painted on the crumb', () => {
+      const source = createMockBlock('src');
+      const { block, parent } = breadcrumb('bc');
+
+      document.body.appendChild(source.holder);
+      vi.spyOn(block.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 100, 650, 44));
+      const target = setUp([source, block], source).determineDropTarget(parent, 100, 122, source);
+
+      expect(target?.page).toEqual({ pageId: 'top', part: parent });
+      expect(target?.block).toBe(block);
+    });
+
+    it('keeps the line on the current page crumb', () => {
+      const source = createMockBlock('src');
+      const { block, current } = breadcrumb('bc');
+
+      document.body.appendChild(source.holder);
+      vi.spyOn(block.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 100, 650, 44));
+
+      expect(setUp([source, block], source).determineDropTarget(current, 100, 122, source)?.page).toBeUndefined();
+    });
+
+    it('keeps the line on a crumb when the host cannot move blocks into a page', () => {
+      const source = createMockBlock('src');
+      const { block, parent } = breadcrumb('bc');
+
+      document.body.appendChild(source.holder);
+      vi.spyOn(block.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 100, 650, 44));
+      const target = setUp([source, block], source, () => false).determineDropTarget(parent, 100, 122, source);
+
+      expect(target?.page).toBeUndefined();
+    });
+
+    it('takes a drop on a page block from 9px under its top to 7px over its bottom, filled over the block', () => {
+      const source = createMockBlock('src');
+      const page = pageBlock('pg', 'sub');
+
+      document.body.appendChild(source.holder);
+      vi.spyOn(page.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 100, 650, 40));
+      vi.spyOn(page.holder.firstElementChild as HTMLElement, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 100, 650, 40));
+      const det = setUp([source, page], source);
+      const root = page.holder.querySelector(`[${DATA_ATTR.dropPage}]`) as HTMLElement;
+
+      expect(det.determineDropTarget(root, 100, 108.5, source)?.page).toBeUndefined();
+      expect(det.determineDropTarget(root, 100, 109.5, source)?.page).toEqual({ pageId: 'sub', part: null });
+      expect(det.determineDropTarget(root, 100, 132.5, source)?.page).toEqual({ pageId: 'sub', part: null });
+      expect(det.determineDropTarget(root, 100, 133.5, source)?.page).toBeUndefined();
+    });
+
+    it('never moves a page block into its own page', () => {
+      const source = pageBlock('src', 'sub');
+      const page = pageBlock('pg', 'sub');
+
+      vi.spyOn(page.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 100, 650, 40));
+      vi.spyOn(page.holder.firstElementChild as HTMLElement, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 100, 650, 40));
+      const root = page.holder.querySelector(`[${DATA_ATTR.dropPage}]`) as HTMLElement;
+
+      expect(setUp([source, page], source).determineDropTarget(root, 100, 120, source)?.page).toBeUndefined();
+    });
+  });
+
 });
 
 /**

@@ -26,6 +26,16 @@ describe('buildCrumbRow', () => {
     vi.restoreAllMocks();
   });
 
+  // USER 2026-12-21: a block dropped on a crumb moves into that page; the current page takes no drop.
+  it('names the page of every crumb above the current one for a drop', () => {
+    const row = buildCrumbRow(trail(3), options());
+    const [root, middle, current] = crumbs(row);
+
+    expect(root.getAttribute('data-blok-drop-page')).toBe('p1');
+    expect(middle.getAttribute('data-blok-drop-page')).toBe('p2');
+    expect(current.hasAttribute('data-blok-drop-page')).toBe(false);
+  });
+
   it('links every page above the current one and marks the current one', () => {
     const row = buildCrumbRow(trail(3), options({ href: (id) => `/p/${id}` }));
     const [root, middle, current] = crumbs(row);

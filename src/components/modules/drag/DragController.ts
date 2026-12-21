@@ -49,6 +49,9 @@ import {
   resolveMoveDestination,
 } from './utils/moveDestination';
 import { surfaceOwnsPress } from './utils/dragSurface';
+import { blocksForPage, pageDropHost } from './utils/pageDrop';
+import { movedDatabases } from '../../../tools/page/database-page-move';
+import { logLabeled } from '../../utils/logger';
 
 interface BoundHandlers {
   onMouseMove: (e: MouseEvent) => void;
@@ -101,6 +104,8 @@ export class DragController extends Module {
   private dropsIntoTarget = false;
   /** The current target is Notion's onto drop (a closed toggle): append to its children. */
   private dropOnto = false;
+  /** The page a drop moves the dragged blocks into, and the crumb that shows it. */
+  private dropPage: { pageId: string; part: HTMLElement | null } | null = null;
   /** The current target drops after its container, not into its first-child slot. Kept past mouseup for the async duplicate. */
   private dropAfter = false;
   private readonly parentTint = new DropParentTint();
@@ -294,6 +299,8 @@ export class DragController extends Module {
         },
       }
     );
+    // A page or crumb takes a drop only when its tool's host can write that page.
+    this.targetDetector.setPageDropCheck((owner) => pageDropHost(owner.tool?.settings) !== null);
 
     this.operations = new DragOperations(
       this.Blok.BlockManager,
@@ -741,6 +748,12 @@ export class DragController extends Module {
       );
 
     this.dropAfter = dropTarget?.after === true;
+
+    if (dropTarget?.page !== undefined) {
+      this.showPageDrop(dropTarget.block, dropTarget.page, sourceBlocks, isDuplicate);
+
+      return;
+    }
 
     if (!dropTarget) {
       this.stateMachine.updateTarget(null, null);
@@ -1217,6 +1230,96 @@ export class DragController extends Module {
     this.dropZone?.removeAttribute(DATA_ATTR.dropIntoActive);
     this.dropZone = null;
     this.dropsIntoTarget = false;
+    this.dropPage?.part?.removeAttribute(DATA_ATTR.dropIntoActive);
+    this.dropPage = null;
+  }
+
+  /**
+   * A drop into another page (r9-notion item 8): the plate on the crumb, or the
+   * page block's fill, and nothing else.
+   * @param owner - the page block or the breadcrumb
+   * @param page - the page and the crumb that shows it
+   * @param sourceBlocks - the dragged blocks
+   * @param isDuplicate - Alt is held
+   */
+  private showPageDrop(owner: Block, page: { pageId: string; part: HTMLElement | null }, sourceBlocks: Block[], isDuplicate: boolean): void {
+    this.parentTint.show(null);
+    if (this.carriesLock) {
+      this.stateMachine.updateTarget(null, null);
+
+      return;
+    }
+    this.stateMachine.updateTarget(owner, 'bottom', owner.parentId);
+    this.dropPage = page;
+    if (page.part !== null) {
+      page.part.setAttribute(DATA_ATTR.dropIntoActive, '');
+    } else {
+      owner.holder.setAttribute('data-drop-indicator', 'into');
+      owner.holder.style.setProperty('--drop-indicator-depth', '0');
+      this.applyContentIndicatorOffsets(owner, 'bottom', 0);
+    }
+    this.announceDropPosition(owner, 'bottom', sourceBlocks, isDuplicate, true);
+  }
+
+  /**
+   * Moves the dragged blocks to the end of another page's document, through
+   * the host's loadDocument and saveDocument, then removes them here as one
+   * undo step. A copy (Alt) stays here. Nothing leaves this page unless the
+   * page's save resolved. Undo restores them here only: the page keeps its copy.
+   * @param owner - the page block or breadcrumb whose tool holds the hooks
+   * @param pageId - the page the blocks move into
+   * @param sourceBlocks - the dragged blocks, descendants included
+   * @param copy - Alt was held: copy, do not move
+   */
+  private async moveIntoPage(owner: Block, pageId: string, sourceBlocks: Block[], copy: boolean): Promise<void> {
+    const host = pageDropHost(owner.tool?.settings);
+    const ids = new Set(sourceBlocks.map(block => block.id));
+
+    if (host === null) {
+      return;
+    }
+    try {
+      // `unknown`: a JS host may answer any value, and only `true` allows the move.
+      const allowed: unknown = host.canMoveInto === undefined ? true : await host.canMoveInto(pageId);
+
+      if (allowed !== true) {
+        logLabeled('Drop into a page: canMoveInto refused the page; nothing moved.', 'warn');
+
+        return;
+      }
+      const saved = await this.Blok.Saver.save();
+      const document = await host.loadDocument(pageId);
+
+      if (saved === undefined || document === null || document === undefined) {
+        return;
+      }
+      const moved = blocksForPage(saved.blocks, ids);
+
+      if (moved.length === 0) {
+        return;
+      }
+      await host.saveDocument(pageId, { ...document, blocks: [...document.blocks, ...moved] });
+      // The page holds them now: removing this copy must not delete a database's rows.
+      moved.forEach(block => { if (block.id !== undefined) movedDatabases.add(block.id); });
+    } catch (error: unknown) {
+      logLabeled(`Drop into a page failed; nothing moved. ${String(error)}`, 'warn');
+
+      return;
+    }
+    if (copy || this.Blok.ReadOnly.isEnabled) {
+      return;
+    }
+    const { BlockManager, YjsManager } = this.Blok;
+    // Last first: a child goes before its parent, so no child is promoted.
+    const live = [...ids]
+      .map(id => BlockManager.getBlockById(id))
+      .filter((block): block is Block => block !== undefined)
+      .sort((left, right) => BlockManager.getBlockIndex(right) - BlockManager.getBlockIndex(left));
+
+    YjsManager.beginApiCall();
+    YjsManager.joinMovesToStep(() => BlockManager.transactForTool(() => {
+      live.forEach(block => void BlockManager.removeBlock(block, true));
+    }));
   }
 
   /**
@@ -1753,6 +1856,15 @@ export class DragController extends Module {
 
     // Read before cleanup clears it; the duplicate path resolves after an await.
     const appendInto = this.dropZone !== null || this.dropsIntoTarget || this.dropOnto;
+    const pageDrop = this.dropPage;
+
+    if (pageDrop !== null) {
+      this.stateMachine.drop();
+      void this.moveIntoPage(targetBlock, pageDrop.pageId, sourceBlocks, e.altKey);
+      this.cleanup(false, e.altKey);
+
+      return;
+    }
 
     this.stateMachine.drop();
     // Measured before the drop moves anything.

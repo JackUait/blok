@@ -75,6 +75,13 @@
   background-color: var(--blok-fill-row-hover-overlay);
 }
 
+/* A block dragged onto a crumb moves into its page (DragController). Notion plates the
+   crumb's box, square, over its hover fill (r9-notion item 8). */
+[data-blok-breadcrumb] [data-blok-crumb][data-blok-drop-into-active] {
+  border-radius: 0;
+  background-image: linear-gradient(var(--blok-blue-fill-selection-overlay), var(--blok-blue-fill-selection-overlay));
+}
+
 [data-blok-crumb]:focus-visible,
 [data-blok-crumb-more]:focus-visible {
   outline: 2px solid var(--blok-blue-line-focus);

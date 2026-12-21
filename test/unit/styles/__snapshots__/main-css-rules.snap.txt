@@ -48106,6 +48106,11 @@ textarea[data-blok-field] {
   background-color: var(--blok-fill-row-hover-overlay);
 }
 
+[data-blok-breadcrumb] [data-blok-crumb][data-blok-drop-into-active] {
+  border-radius: 0;
+  background-image: linear-gradient(var(--blok-blue-fill-selection-overlay), var(--blok-blue-fill-selection-overlay));
+}
+
 [data-blok-crumb]:focus-visible, [data-blok-crumb-more]:focus-visible {
   outline: 2px solid var(--blok-blue-line-focus);
   outline-offset: -2px;

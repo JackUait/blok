@@ -31207,7 +31207,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   box-sizing: border-box;
   inline-size: 260px;
   max-inline-size: 100%;
-  padding: 0 var(--blok-space-4) 28px;
+  padding: 0 var(--blok-space-4) calc(var(--blok-space-1) + var(--blok-space-6));
   border-radius: var(--blok-radius-surface);
   background-color: var(--blok-popover-fill);
   box-shadow: var(--blok-shadow-outline-lg);
@@ -31227,7 +31227,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   justify-content: center;
   inline-size: 26px;
   block-size: 26px;
-  margin-block-start: 21px;
+  margin-block-start: calc(var(--blok-space-5) + var(--blok-space-0-25));
   color: var(--blok-icon-soft);
 }
 

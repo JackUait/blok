@@ -816,13 +816,13 @@ describe('map pin card box (r8-notion.md §6)', () => {
     expect(body).toContain('border-radius: var(--blok-radius-surface)');
     expect(body).toContain('box-shadow: var(--blok-shadow-outline-lg)');
     expect(body).toContain('color: var(--blok-text)');
-    expect(body).toContain('padding: 0 var(--blok-space-4) 28px');
+    expect(body).toContain('padding: 0 var(--blok-space-4) calc(var(--blok-space-1) + var(--blok-space-6))');
   });
 
   it('puts the icon box at 16,21 and the crumb at y 55', () => {
     const icon = ruleBody('[data-blok-database-map-pin-card-icon]');
 
-    expect(icon).toContain('margin-block-start: 21px');
+    expect(icon).toContain('margin-block-start: calc(var(--blok-space-5) + var(--blok-space-0-25))');
     // A page icon takes the soft icon ink (COLOR-TOKENS.md job table).
     expect(icon).toContain('color: var(--blok-icon-soft)');
     expect(icon).toContain('inline-size: 26px');

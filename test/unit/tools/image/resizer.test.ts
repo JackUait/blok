@@ -747,6 +747,42 @@ describe('resizing mark', () => {
     detach();
   });
 
+  // The cursor rule keys on the holder's own attribute: a :has() on every holder restyles them all per insert.
+  it('marks its own block holder while a side drag moves, and clears it on release, cancel and detach', () => {
+    const { figure, handle } = setup();
+    const holder = document.createElement('div');
+
+    holder.setAttribute('data-blok-element', '');
+    holder.appendChild(figure.parentElement ?? figure);
+    const opts = {
+      handle,
+      figure,
+      container: figure.parentElement ?? figure,
+      edge: 'right' as const,
+      fadeHandles: true,
+      onPreview: (): void => undefined,
+      onCommit: (): void => undefined,
+    };
+    const detach = attachResizeHandle(opts);
+    const move = (): void => {
+      handle.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 100, bubbles: true }));
+      handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 80, bubbles: true }));
+    };
+
+    move();
+    expect(holder.hasAttribute('data-blok-side-resizing')).toBe(true);
+    handle.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 80, bubbles: true }));
+    expect(holder.hasAttribute('data-blok-side-resizing')).toBe(false);
+
+    move();
+    handle.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 1, clientX: 80, bubbles: true }));
+    expect(holder.hasAttribute('data-blok-side-resizing')).toBe(false);
+
+    move();
+    detach();
+    expect(holder.hasAttribute('data-blok-side-resizing')).toBe(false);
+  });
+
   it('keeps the handles on a drag that does not ask to fade them (a corner)', () => {
     const { figure, handle } = setup();
     const detach = attachResizeHandle({

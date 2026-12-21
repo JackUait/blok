@@ -194,10 +194,6 @@
 [data-blok-tool="video"] .blok-video-inner[data-resize-fade] [data-role="resize-handle"] {
   opacity: 0;
 }
-/* Notion reads the text cursor beside the frame while a side handle is held. */
-[data-blok-element]:has(> [data-blok-element-content] > [data-blok-tool="video"] > .blok-video-inner[data-resize-fade]) {
-  cursor: text;
-}
 
 /* ----- error state — the stream that lost its keyframe -----
    Same frame as a working player, so the failure reads as "this video", not a

@@ -1,4 +1,5 @@
 import type { ImageAlignment } from '../../../types/tools/image';
+import { DATA_ATTR } from '../../components/constants/data-attributes';
 
 export type ResizeEdge = 'left' | 'right';
 
@@ -120,6 +121,13 @@ const setMark = (figure: HTMLElement, attr: string, on: boolean): void => {
   if (figure.hasAttribute(attr) !== on) {
     figure.toggleAttribute(attr, on);
   }
+};
+
+/** Marks the block's own holder, so CSS needs no :has() over every holder (resize-cue.css). */
+const setHolderMark = (figure: HTMLElement, on: boolean): void => {
+  const holder = figure.closest<HTMLElement>(`[${DATA_ATTR.element}]`);
+
+  if (holder !== null) setMark(holder, DATA_ATTR.sideResizing, on);
 };
 
 export interface AttachResizeHandleOptions {
@@ -313,6 +321,7 @@ export function attachResizeHandle(opts: AttachResizeHandleOptions): () => void 
     state.lastX = event.clientX;
     setMark(opts.figure, RESIZING_ATTR, true);
     setMark(opts.figure, FADE_ATTR, opts.fadeHandles === true);
+    setHolderMark(opts.figure, opts.fadeHandles === true);
     if (result.clampedToMin) {
       opts.figure.setAttribute(RESIZE_BLOCKED_ATTR, 'true');
     } else {
@@ -327,6 +336,7 @@ export function attachResizeHandle(opts: AttachResizeHandleOptions): () => void 
     opts.figure.removeAttribute(RESIZE_BLOCKED_ATTR);
     setMark(opts.figure, RESIZING_ATTR, false);
     setMark(opts.figure, FADE_ATTR, false);
+    setHolderMark(opts.figure, false);
     opts.handle.releasePointerCapture(event.pointerId);
     if (state.lastPercent === undefined) return;
     if (opts.snap === 'release') {
@@ -345,6 +355,7 @@ export function attachResizeHandle(opts: AttachResizeHandleOptions): () => void 
   opts.handle.addEventListener('pointercancel', onUp);
 
   return () => {
+    setHolderMark(opts.figure, false);
     opts.handle.removeEventListener('pointerdown', onDown);
     opts.handle.removeEventListener('pointermove', onMove);
     opts.handle.removeEventListener('pointerup', onUp);

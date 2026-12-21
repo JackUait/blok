@@ -90,3 +90,9 @@
     animation: none;
   }
 }
+
+/* Notion reads the text cursor beside a video or embed frame while its side handle is held.
+   The resizer marks the block's own holder: a :has() over every holder restyles them all on each insert. */
+[data-blok-element][data-blok-side-resizing] {
+  cursor: text;
+}

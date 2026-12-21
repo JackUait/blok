@@ -448,6 +448,8 @@ export const DATA_ATTR = {
   /** Drag-to-resize separator between two adjacent columns. Present only in
    *  edit mode — the separators ARE the gutter there. */
   columnResizer: 'data-blok-column-resizer',
+  /** On a block holder while a side handle of its video or embed is held. Notion reads the text cursor beside the frame. */
+  sideResizing: 'data-blok-side-resizing',
   /** Present on a columns row whose gutter comes from the container's own
    *  column-gap instead of from resizer elements. Set in read-only mode, where
    *  no resizers are built — the discriminator between an editable row and a

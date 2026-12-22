@@ -615,8 +615,8 @@ export class DropTargetDetector {
     // Notion: a block up to 50px tall flips 60% down; a taller one keeps its
     // bottom line for the last 25px only. The short split is rounded to the
     // pixel: a holder top between pixels must not push a divider's flip down.
-    const tallBand = firstChild !== null && this.isOpenToggleHeadingOne(blockHolder) ? DRAG_CONFIG.toggleHeadingOneBand : DRAG_CONFIG.tallBlockEdgeBand;
-    const split = ownHeight > DRAG_CONFIG.tallBlock ? ownBottom - tallBand : Math.round(holderRect.top + ownHeight * 0.6);
+    const tallBand = (): number => firstChild !== null && this.isOpenToggleHeadingOne(blockHolder) ? DRAG_CONFIG.toggleHeadingOneBand : DRAG_CONFIG.tallBlockEdgeBand;
+    const split = ownHeight > DRAG_CONFIG.tallBlock ? ownBottom - tallBand() : Math.round(holderRect.top + ownHeight * 0.6);
     // A callout's card pads its title: Notion keeps the slot above the callout
     // down to the title's text.
     const isFramedTop = firstChild !== null && clientY < this.childrenTop(targetBlock, firstChild) && findOwn(blockHolder, `[${DATA_ATTR.frameSpans}]`) !== null;

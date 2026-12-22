@@ -862,6 +862,28 @@ describe('VideoTool — resize', () => {
     expect(block.dispatchChange).toHaveBeenCalled();
   });
 
+  it('leaves full width after 16px of travel, as Notion\'s player', () => {
+    const widthAfter = (travel: number): string => {
+      const tool = new VideoTool(createOptions({ url: 'u', width: 100 }));
+      const root = tool.render();
+      const figure = root.querySelector<HTMLElement>('[data-role="video-figure"]');
+      const handle = root.querySelector<HTMLElement>('[data-role="resize-handle"][data-edge="right"]');
+      if (!figure || !handle) throw new Error('figure or handle missing');
+      stubRect(root, 704);
+      stubRect(figure, 704);
+      handle.setPointerCapture = (): void => undefined;
+      handle.releasePointerCapture = (): void => undefined;
+      handle.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 1000, bubbles: true }));
+      handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 1000 - travel, bubbles: true }));
+
+      return figure.style.width;
+    };
+
+    expect(widthAfter(15)).toBe('100%');
+    // 656 of 704.
+    expect(widthAfter(16)).toBe('93.18%');
+  });
+
   it('stops the player at Notion\'s 80px, a 96px block box', () => {
     const block = createMockBlock();
     const tool = new VideoTool(createOptions({ url: 'u', width: 100 }, {}, block));

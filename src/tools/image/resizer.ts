@@ -11,6 +11,12 @@ const BLOCK_PAD_PX = 16;
 const SNAP_STEP_PX = 48;
 const SMALL_SNAP_STEP_PX = 12;
 const SMALL_SNAP_BELOW_PX = 144;
+/**
+ * Notion: a picture, video or embed leaves full width once it is this far under
+ * the column, the edge not counted (16px of travel on a centred 704px media).
+ * Measured with 48px steps only; under 144px the band stays one 12px step.
+ */
+const FULL_BAND_PX = 32;
 
 /** Notion's image floor: a 36px block box, so a 20px picture. */
 export const DEFAULT_MIN_WIDTH_PX = 20;
@@ -39,11 +45,6 @@ export interface ComputeWidthInput {
   snap?: boolean;
   /** The page width a full-width media takes. Omit where the media cannot leave its column. */
   bleedWidth?: number;
-  /**
-   * Px under the column width where the media still takes the full width, the
-   * edge itself not counted. Omit for one snap step, the edge counted.
-   */
-  fullBandPx?: number;
 }
 
 export interface WidthResult {
@@ -75,7 +76,7 @@ const snapWidth = (width: number): number => {
  * Edge-anchored (frac 0 or 1) → single side grows → width delta = 1× pointer delta.
  *
  * As in Notion, the block box snaps to 48px steps (12px under 144px), and
- * within one step of the container the media takes the full width.
+ * within FULL_BAND_PX of the container the media takes the full width.
  */
 export function computeWidthResult(input: ComputeWidthInput): WidthResult {
   if (input.containerWidth <= 0) return { percent: 100, clampedToMin: true, bleed: false, over: 0 };
@@ -88,9 +89,9 @@ export function computeWidthResult(input: ComputeWidthInput): WidthResult {
   // Notion's floors are block boxes, so the media floor gets the padding back first.
   const floor = (input.minWidthPx ?? DEFAULT_MIN_WIDTH_PX) + BLOCK_PAD_PX;
   const held = Math.max(raw, floor);
-  const full = input.fullBandPx === undefined
-    ? raw >= input.containerWidth - stepFor(held)
-    : raw > input.containerWidth - input.fullBandPx;
+  const full = stepFor(held) === SNAP_STEP_PX
+    ? raw > input.containerWidth - FULL_BAND_PX
+    : raw >= input.containerWidth - SMALL_SNAP_STEP_PX;
   const free = input.snap === false ? Math.max(raw, snapWidth(floor)) : snapWidth(held);
   const width = full ? input.containerWidth : Math.min(free, input.containerWidth);
 
@@ -151,8 +152,6 @@ export interface AttachResizeHandleOptions {
   minWidthPx?: number | (() => number | undefined);
   /** The page width at drag start, for media that may go full width. */
   bleedWidthPx?: () => number | undefined;
-  /** See ComputeWidthInput.fullBandPx. */
-  fullBandPx?: number;
   /** 'release': follow the pointer freely and snap once on release, as Notion's embeds do. Defaults to 'live'. */
   snap?: 'live' | 'release';
   /** Hide the handles while the drag moves, as Notion does for a side drag of a video or an embed. */
@@ -320,7 +319,6 @@ export function attachResizeHandle(opts: AttachResizeHandleOptions): () => void 
     minWidthPx: state.minWidthPx,
     snap,
     bleedWidth: state.bleedWidth,
-    fullBandPx: opts.fullBandPx,
   });
 
   const onMove = (event: PointerEvent): void => {

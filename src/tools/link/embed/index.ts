@@ -195,12 +195,6 @@ function resolveEmbedRender(
 }
 
 const FULL_WIDTH_PERCENT = 100;
-/**
- * Notion's generic embed leaves full width 32px under the column (16px of travel).
- * Its video, tweet, drive, maps and gist kinds take another path in Notion's
- * resizer and are not measured, so named services keep one 48px step.
- */
-const GENERIC_FULL_BAND_PX = 32;
 const IFRAME_ALLOW = 'encrypted-media; fullscreen; picture-in-picture';
 
 /**
@@ -1197,7 +1191,6 @@ export class Embed implements BlockTool {
       edge,
       alignment: this.data.alignment ?? 'center',
       minWidthPx: embedMinWidthPx(this.data.service, registryEntry(this.data.service)?.type),
-      fullBandPx: this.embedRender().service === '' ? GENERIC_FULL_BAND_PX : undefined,
       // A side drag hides the handles; a corner drag keeps them.
       fadeHandles: side,
       // Notion hides the + and drag handle while an embed is resized.

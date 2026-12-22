@@ -1012,9 +1012,9 @@ describe('Embed sizing & resize', () => {
     expect(widthAfter(generic, 16, true)).toBe('93.18%');
   });
 
-  it('keeps a video service embed full width for one 48px step: Notion\'s video kinds take another path', () => {
-    expect(widthAfter(iframeData(), 24)).toBe('100%');
-    expect(widthAfter(iframeData(), 25)).toBe('93.18%');
+  it('leaves full width after 16px of travel on a YouTube embed too, as Notion\'s', () => {
+    expect(widthAfter(iframeData(), 15)).toBe('100%');
+    expect(widthAfter(iframeData(), 16)).toBe('93.18%');
   });
 
   it('snaps the width while the handle is still held, as Notion and image and video do', () => {

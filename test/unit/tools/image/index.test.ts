@@ -3756,6 +3756,20 @@ describe('ImageTool — full width', () => {
     expect(tool.save().fullWidth).toBeUndefined();
   });
 
+  it('leaves the column width after 16px of travel, as Notion\'s picture', () => {
+    const widthAfter = (dx: number): string => {
+      const { figure } = mount({ width: 100 });
+      Object.defineProperty(figure, 'getBoundingClientRect', { value: () => rect(148, 704) });
+      drag(figure, dx);
+
+      return figure.style.width;
+    };
+
+    expect(widthAfter(-15)).toBe('100%');
+    // 656 of 704.
+    expect(widthAfter(-16)).toBe('93.18%');
+  });
+
   it('leaves full width when dragged in, and drops its height', () => {
     const { tool, figure } = mount({ fullWidth: true, fullWidthHeight: 400 });
     Object.defineProperty(figure, 'getBoundingClientRect', { value: () => rect(8, 984) });

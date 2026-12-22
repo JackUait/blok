@@ -127,6 +127,16 @@ describe('computeWidthResult', () => {
     expect(grow(12, over)).toBe(416);
   });
 
+  it('never goes under minPercent of the container, even where a step would land under it', () => {
+    const base = { edge: 'right' as const, containerWidth: 704, startWidth: 704, startX: 1000, alignFrac: 0.5, minPercent: 10 };
+
+    // 10% of 704 is 70.4. Without it, raw 70 snaps to 56 (7.95%), and a far drag to the 20px picture (2.84%).
+    expect(computeWidthResult({ ...base, currentX: 0 })).toMatchObject({ percent: 10, clampedToMin: true });
+    expect(computeWidthResult({ ...base, currentX: 1000 - 317 }).percent).toBe(10);
+    // Above the floor the 12px grid holds: raw 104 gives a 108 box, a 92px picture.
+    expect(computeWidthResult({ ...base, currentX: 1000 - 300 })).toMatchObject({ percent: 13.07, clampedToMin: false });
+  });
+
   it('keeps two decimals of the percent so a reload lands on the same pixel', () => {
     const result = computeWidthResult({
       edge: 'right', containerWidth: 703, startWidth: 608, startX: 0, currentX: 0, alignFrac: 0,

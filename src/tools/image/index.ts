@@ -40,7 +40,7 @@ import {
   IconImage20,
   IconReplace20,
 } from '../../components/icons';
-import { DEFAULT_RELOAD_ATTEMPTS, MIN_UPLOAD_WIDTH_PERCENT, RESEND_STAGE_MS, URL_PATTERN } from './constants';
+import { DEFAULT_RELOAD_ATTEMPTS, MIN_WIDTH_PERCENT, RESEND_STAGE_MS, URL_PATTERN } from './constants';
 import { syncMediaHeight } from './media-height';
 import { applyTones, pictureKey, sampleToneGrid, stampTones, type ToneMap } from './tone-sampler';
 import type { ToneGrid } from './tone';
@@ -977,7 +977,7 @@ export class ImageTool implements BlockTool {
     if (this.data.width !== undefined || this.data.size !== undefined || this.data.fullWidth === true) return;
     const column = figure.parentElement?.getBoundingClientRect().width ?? 0;
     if (column <= 0 || imgEl.naturalWidth <= 0 || imgEl.naturalWidth >= column) return;
-    const percent = Math.max(MIN_UPLOAD_WIDTH_PERCENT, Math.round((imgEl.naturalWidth / column) * 10000) / 100);
+    const percent = Math.max(MIN_WIDTH_PERCENT, Math.round((imgEl.naturalWidth / column) * 10000) / 100);
 
     this.data.width = percent;
     figure.style.setProperty('width', `${percent}%`);
@@ -1718,6 +1718,8 @@ export class ImageTool implements BlockTool {
         alignment: this.data.alignment ?? 'center',
         // Resolved at drag start: only known once the image sits in a table cell.
         minWidthPx: () => resizeFloorPx(figure),
+        // USER rule: a picture is never under 10% of its column.
+        minPercent: MIN_WIDTH_PERCENT,
         bleedWidthPx: () => (root === null ? undefined : pageWidthPx(root)),
         ease: 'after-first-move',
         // Notion hides the + and drag handle while a picture is resized.

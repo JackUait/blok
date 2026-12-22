@@ -41,6 +41,8 @@ export interface ComputeWidthInput {
   alignFrac?: number;
   /** Smallest media width in pixels, before snapping. Defaults to DEFAULT_MIN_WIDTH_PX. */
   minWidthPx?: number;
+  /** Smallest width as a percent of the container, after snapping: a step never lands under it. */
+  minPercent?: number;
   /** False: follow the pointer, only clamped. Defaults to true. */
   snap?: boolean;
   /** The page width a full-width media takes. Omit where the media cannot leave its column. */
@@ -95,7 +97,8 @@ export function computeWidthResult(input: ComputeWidthInput): WidthResult {
     ? raw > input.containerWidth - FULL_BAND_PX
     : raw >= input.containerWidth - SMALL_SNAP_STEP_PX;
   const free = input.snap === false ? Math.max(raw, snapWidth(floor)) : snapWidth(held);
-  const width = full ? input.containerWidth : Math.min(free, input.containerWidth);
+  const least = ((input.minPercent ?? 0) * input.containerWidth) / 100;
+  const width = full ? input.containerWidth : Math.max(Math.min(free, input.containerWidth), least);
 
   // Notion: within one step of the page width, the media takes all of it.
   // Notion: when the rounded block box comes within one step of the page's (the page plus
@@ -108,8 +111,8 @@ export function computeWidthResult(input: ComputeWidthInput): WidthResult {
     : 0;
 
   return {
-    percent: bleed ? 100 : Math.round((width / input.containerWidth) * 10000) / 100,
-    clampedToMin: raw < floor - BLOCK_PAD_PX,
+    percent: bleed ? 100 : Math.max(Math.round((width / input.containerWidth) * 10000) / 100, input.minPercent ?? 0),
+    clampedToMin: raw < Math.max(floor - BLOCK_PAD_PX, least),
     bleed,
     over,
   };
@@ -154,6 +157,8 @@ export interface AttachResizeHandleOptions {
    * known once the element is mounted.
    */
   minWidthPx?: number | (() => number | undefined);
+  /** Smallest width as a percent of the container (see ComputeWidthInput). */
+  minPercent?: number;
   /** The page width at drag start, for media that may go full width. */
   bleedWidthPx?: () => number | undefined;
   /** 'release': follow the pointer freely and snap once on release, as Notion's embeds do. Defaults to 'live'. */
@@ -329,6 +334,7 @@ export function attachResizeHandle(opts: AttachResizeHandleOptions): () => void 
     currentX,
     alignFrac,
     minWidthPx: state.minWidthPx,
+    minPercent: opts.minPercent,
     snap,
     bleedWidth: state.bleedWidth,
   });

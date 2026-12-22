@@ -3788,6 +3788,25 @@ describe('ImageTool — full width', () => {
     expect(figure.hasAttribute('data-resize-ease')).toBe(false);
   });
 
+  // USER rule: a picture is never under 10% of its column (ImageData.width is 10–100), on the drag path too.
+  it('stops a dragged picture at 10% of its column, live and on release', () => {
+    const { tool, figure } = mount({ width: 100 });
+    Object.defineProperty(figure, 'getBoundingClientRect', { value: () => rect(148, 704) });
+    const handle = figure.querySelector<HTMLElement>('[data-role="resize-handle"][data-edge="right"]');
+    if (!handle) throw new Error('handle missing');
+    handle.setPointerCapture = (): void => undefined;
+    handle.releasePointerCapture = (): void => undefined;
+
+    handle.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 500, bubbles: true }));
+    handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 100, bubbles: true }));
+    expect(figure.style.width).toBe('10%');
+    expect(figure.hasAttribute('data-resize-blocked')).toBe(true);
+    handle.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 100, bubbles: true }));
+
+    expect(figure.style.width).toBe('10%');
+    expect(tool.save().width).toBe(10);
+  });
+
   it('leaves full width when dragged in, and drops its height', () => {
     const { tool, figure } = mount({ fullWidth: true, fullWidthHeight: 400 });
     Object.defineProperty(figure, 'getBoundingClientRect', { value: () => rect(8, 984) });

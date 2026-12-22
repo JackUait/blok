@@ -2858,6 +2858,76 @@ describe('DropTargetDetector', () => {
       });
     });
 
+    describe('an open toggle heading with children (Notion r11)', () => {
+      /**
+       * A toggle heading holder 0..119 under a paragraph, its first child holder at 73,
+       * as on the r11 containers page.
+       */
+      const openHeading = (level: number): { heading: Block; det: DropTargetDetector; outsider: Block } => {
+        const above = createToggleTestBlock({ id: 'above' });
+        const heading = createToggleTestBlock({ id: 'heading', name: 'header', contentIds: ['child'] });
+        const outsider = createToggleTestBlock({ id: 'outsider' });
+        const title = document.createElement('h1');
+        const child = document.createElement('div');
+
+        title.setAttribute('data-blok-toggle-open', 'true');
+        title.setAttribute(DATA_ATTR.headingLevel, String(level));
+        child.setAttribute(DATA_ATTR.element, 'block');
+        heading.holder.append(title, child);
+
+        const det = new DropTargetDetector(createToggleUIAdapter(), createToggleBlockManager([above, heading, outsider]));
+
+        det.setSourceBlocks([outsider]);
+        vi.spyOn(above.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, -40, 720, 40));
+        vi.spyOn(heading.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 720, 119));
+        vi.spyOn(child, 'getBoundingClientRect').mockReturnValue(new DOMRect(32, 73, 688, 46));
+        document.body.append(above.holder, heading.holder);
+
+        return { heading, det, outsider };
+      };
+
+      afterEach(() => {
+        document.body.innerHTML = '';
+      });
+
+      it('takes the first-child slot of an H1 from 33px above its first child, as Notion (40 of 119)', () => {
+        const { heading, det, outsider } = openHeading(1);
+
+        expect(det.determineDropTarget(heading.holder, 360, 41, outsider)?.parentId).toBe('heading');
+        expect(det.determineDropTarget(heading.holder, 360, 39, outsider)?.parentId).not.toBe('heading');
+      });
+
+      it('keeps the 25px band on H2 and H3, which Notion has not measured', () => {
+        for (const level of [2, 3]) {
+          const { heading, det, outsider } = openHeading(level);
+
+          expect(det.determineDropTarget(heading.holder, 360, 47, outsider)?.parentId).not.toBe('heading');
+          expect(det.determineDropTarget(heading.holder, 360, 49, outsider)?.parentId).toBe('heading');
+          document.body.innerHTML = '';
+        }
+      });
+
+      it('keeps a standalone H1 flipping 25px over its bottom (54 of 79)', () => {
+        const above = createToggleTestBlock({ id: 'above' });
+        const heading = createToggleTestBlock({ id: 'heading', name: 'header' });
+        const outsider = createToggleTestBlock({ id: 'outsider' });
+        const title = document.createElement('h1');
+
+        title.setAttribute(DATA_ATTR.headingLevel, '1');
+        heading.holder.append(title);
+
+        const det = new DropTargetDetector(createToggleUIAdapter(), createToggleBlockManager([above, heading, outsider]));
+
+        det.setSourceBlocks([outsider]);
+        vi.spyOn(above.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, -40, 720, 40));
+        vi.spyOn(heading.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 720, 79));
+        document.body.append(above.holder, heading.holder);
+
+        expect(det.determineDropTarget(heading.holder, 360, 53, outsider)).not.toMatchObject({ block: heading, edge: 'bottom' });
+        expect(det.determineDropTarget(heading.holder, 360, 55, outsider)).toMatchObject({ block: heading, edge: 'bottom' });
+      });
+    });
+
   });
 
   describe('horizontal (side) drop detection', () => {

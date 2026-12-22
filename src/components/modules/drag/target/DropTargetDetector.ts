@@ -615,7 +615,8 @@ export class DropTargetDetector {
     // Notion: a block up to 50px tall flips 60% down; a taller one keeps its
     // bottom line for the last 25px only. The short split is rounded to the
     // pixel: a holder top between pixels must not push a divider's flip down.
-    const split = ownHeight > DRAG_CONFIG.tallBlock ? ownBottom - DRAG_CONFIG.tallBlockEdgeBand : Math.round(holderRect.top + ownHeight * 0.6);
+    const tallBand = firstChild !== null && this.isOpenToggleHeadingOne(blockHolder) ? DRAG_CONFIG.toggleHeadingOneBand : DRAG_CONFIG.tallBlockEdgeBand;
+    const split = ownHeight > DRAG_CONFIG.tallBlock ? ownBottom - tallBand : Math.round(holderRect.top + ownHeight * 0.6);
     // A callout's card pads its title: Notion keeps the slot above the callout
     // down to the title's text.
     const isFramedTop = firstChild !== null && clientY < this.childrenTop(targetBlock, firstChild) && findOwn(blockHolder, `[${DATA_ATTR.frameSpans}]`) !== null;
@@ -1263,6 +1264,14 @@ export class DropTargetDetector {
     const pull = (name: string): number => parseFloat(style.getPropertyValue(name)) || 0;
 
     return { top: holderRect.top + pull('--_blok-plate-pull-top'), bottom: holderRect.bottom - pull('--_blok-plate-pull-bottom') };
+  }
+
+  /**
+   * Whether the holder is an open H1 toggle heading. Notion walked only H1, so
+   * H2 and H3 keep the 25px band until it walks them.
+   */
+  private isOpenToggleHeadingOne(holder: HTMLElement): boolean {
+    return findOwn(holder, `[data-blok-toggle-open="true"][${DATA_ATTR.headingLevel}="1"]`) !== null;
   }
 
   /**

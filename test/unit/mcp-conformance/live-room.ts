@@ -544,6 +544,25 @@ export class FrameProxy {
     connection.client.write(serverFrame(2, Buffer.from(bytes)));
   }
 
+  /** The open agent sockets on the doc `user` edits; none while that user's frames are held. */
+  public agentsBeside(user: string): number[] {
+    const peer = [...this.connections].reverse().find((c) => c.user === user && !c.client.destroyed);
+
+    if (peer === undefined || peer.holding) {
+      return [];
+    }
+
+    return this.connections
+      .filter((c) => c.label === 'agent' && c.doc === peer.doc && !this.closing.has(c) && !c.client.destroyed)
+      .map((c) => c.id);
+  }
+
+  /** True once the host relayed an update to the socket after log position `since`, or the socket closed. */
+  public relayedSince(id: number, since: number): boolean {
+    return this.connections[id].client.destroyed || this.log.slice(since).some((entry) =>
+      entry.conn === id && entry.dir === 'in' && entry.bytes !== undefined && decode(entry.bytes).type === 'update');
+  }
+
   /** Closes the agent's newest socket with `code`, as if the host had. */
   public closeAgent(code: number): void {
     this.closeConnection(this.openAgent(), code);
@@ -879,6 +898,18 @@ const roomApi = (wsUrl: string, server: RunningServer, proxy: FrameProxy, cleanu
     return null;
   };
 
+  // A slow host relays an edit after the quiet window, and the agent's next step would miss it.
+  const relayed = async (agents: number[], since: number): Promise<void> => {
+    const deadline = Date.now() + SETTLE_LIMIT_MS;
+
+    while (!agents.every((id) => proxy.relayedSince(id, since))) {
+      if (Date.now() > deadline) {
+        throw new Error('live-room: a peer edit never reached the agent');
+      }
+      await sleep(25);
+    }
+  };
+
   const presenceSeenBy = (peer: Peer): unknown =>
     [...peer.store.getAwarenessStates().values()].filter((state) => state.agent !== undefined);
 
@@ -959,7 +990,11 @@ const roomApi = (wsUrl: string, server: RunningServer, proxy: FrameProxy, cleanu
     const peer = peerFor(action.peer);
 
     if (action.edit !== undefined) {
+      const agents = proxy.agentsBeside(peer.name);
+      const since = proxy.log.length;
+
       peer.store.transact(() => action.edit?.forEach((edit) => applyEdit(peer.store, edit)), 'local');
+      await relayed(agents, since);
       await settle();
 
       return null;

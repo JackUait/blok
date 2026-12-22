@@ -48,7 +48,7 @@ import {
   isMoveTargetValid,
   resolveMoveDestination,
 } from './utils/moveDestination';
-import { surfaceOwnsPress } from './utils/dragSurface';
+import { dropCaretOnBodyPress, surfaceOwnsPress } from './utils/dragSurface';
 import { blocksForPage, pageDropHost, pageMoveEffects, type PageDropHost } from './utils/pageDrop';
 import type { OutputBlockData, OutputData } from '../../../../types';
 import { movedDatabases } from '../../../tools/page/database-page-move';
@@ -391,15 +391,7 @@ export class DragController extends Module {
 
         e.preventDefault();
 
-        // preventDefault also leaves the caret where it was, so the next key would edit that block.
-        // The range goes too: a selection still in the old block makes it the current block again.
-        window.getSelection()?.removeAllRanges();
-
-        const active = document.activeElement;
-
-        if (active instanceof HTMLElement && active !== document.body) {
-          active.blur();
-        }
+        dropCaretOnBodyPress(dragHandle);
       }
 
       /**

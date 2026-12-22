@@ -25,3 +25,24 @@ export const pressDragsSurface = (target: EventTarget | null): boolean => {
 
   return surface !== null && surfaceOwnsPress(surface, target);
 };
+
+/**
+ * A press on a drag surface is prevented, so the browser leaves the caret in the
+ * old text and the next key would edit that block. The range goes too: a
+ * selection still in the old block makes it the current block again.
+ * A title link keeps the caret: a dialog it opens gives the focus back to that text.
+ * @param surface - the pressed drag surface
+ */
+export const dropCaretOnBodyPress = (surface: Element): void => {
+  if (surface.matches('a, button, [role="button"]')) {
+    return;
+  }
+
+  window.getSelection()?.removeAllRanges();
+
+  const active = document.activeElement;
+
+  if (active instanceof HTMLElement && active !== document.body) {
+    active.blur();
+  }
+};

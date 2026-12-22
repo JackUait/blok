@@ -4462,6 +4462,27 @@ describe("DragManager - Component Integration", () => {
       expect(click.defaultPrevented).toBe(true);
     });
 
+    // The dialog a denied page opens gives the focus back to the text the caret was in.
+    it("keeps the caret in the text on a press on a title link", () => {
+      const { dragManager, blocks, wrapper } = createDragManager();
+      const editable = document.createElement("div");
+      const surface = document.createElement("a");
+
+      document.body.append(wrapper, editable);
+      blocks.forEach((block) => wrapper.appendChild(block.holder));
+      surface.setAttribute("data-blok-drag-surface", "");
+      surface.href = "#";
+      blocks[0].holder.appendChild(surface);
+      dragManager.setupDragHandle(surface, blocks[0]);
+      editable.tabIndex = 0;
+      editable.focus();
+
+      surface.dispatchEvent(createMouseEvent("mousedown", { clientX: 100, clientY: 100 }));
+      document.dispatchEvent(createMouseEvent("mouseup", { clientX: 100, clientY: 100 }));
+
+      expect(editable).toHaveFocus();
+    });
+
     it("leaves a plain click on the surface alone", () => {
       const { dragManager, blocks, wrapper } = createDragManager();
 

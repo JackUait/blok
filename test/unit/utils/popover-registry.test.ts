@@ -21,6 +21,7 @@ const createMockPopover = (options: { focusHost?: HTMLElement | null } = {}): {
     hasNode: vi.fn((node: Node) => popoverEl.contains(node)),
     getElement: vi.fn(() => popoverEl),
     getFocusHost: vi.fn(() => options.focusHost ?? null),
+    closesOnRelease: null,
   } as unknown as PopoverAbstract;
 
   const trigger = document.createElement('button');

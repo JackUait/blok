@@ -131,6 +131,9 @@ describe('InlineToolbar', () => {
       close: ReturnType<typeof vi.fn>;
       hideBlockActions: ReturnType<typeof vi.fn>;
     };
+    CrossBlockSelection: {
+      textSelection: null;
+    };
     I18n: {
       t: ReturnType<typeof vi.fn>;
       has: ReturnType<typeof vi.fn>;
@@ -282,6 +285,9 @@ describe('InlineToolbar', () => {
       Toolbar: {
         close: vi.fn(),
         hideBlockActions: vi.fn(),
+      },
+      CrossBlockSelection: {
+        textSelection: null,
       },
       I18n: {
         t: vi.fn((key: string) => key),

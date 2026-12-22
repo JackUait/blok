@@ -376,4 +376,42 @@ describe('table range drag', () => {
 
     expect(selectedCells(root)).toEqual(['r1/p-notes', 'r1/p-title', 'r2/p-notes', 'r2/p-title']);
   });
+
+  // Notion (r11-audit-db db-table-cell-range-gesture): while a range of several cells is held, and after release,
+  // the hovered row shows only its checkbox. The grid mark lets CSS hide the row's + and grip.
+  it('marks the grid while a range of several cells exists, and not for one cell', async () => {
+    const { root } = mount();
+
+    pointer(cell(root, 'r1', 'p-notes'), 'pointerdown');
+    moveOver(cell(root, 'r2', 'p-amount'));
+
+    expect(grid(root).hasAttribute('data-cell-range')).toBe(true);
+
+    pointer(document, 'pointerup');
+
+    expect(grid(root).hasAttribute('data-cell-range')).toBe(true);
+
+    // A drag leaves a one-tick click swallow; a click after it lands on one cell.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    cell(root, 'r3', 'p-notes').click();
+
+    expect(selectedCells(root)).toEqual(['r3/p-notes']);
+    expect(grid(root).hasAttribute('data-cell-range')).toBe(false);
+  });
+
+  it('marks the grid while the fill handle grows the range', () => {
+    const { root } = mount();
+
+    cell(root, 'r1', 'p-notes').click();
+    const fill = root.querySelector<HTMLElement>('[data-blok-database-table-fill-handle]');
+
+    if (fill === null) {
+      throw new Error('no fill handle');
+    }
+    pointer(fill, 'pointerdown');
+    moveOver(cell(root, 'r2', 'p-notes'));
+
+    expect(grid(root).hasAttribute('data-cell-range')).toBe(true);
+    pointer(document, 'pointercancel');
+  });
 });

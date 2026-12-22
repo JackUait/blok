@@ -630,6 +630,9 @@ export class DatabaseTableGrid {
     const selectedRows = new Set(selection?.kind === 'rows' ? selection.rowIds : []);
     // A range of several cells gets Notion's 1px box: each cell on its edge draws its own sides.
     const bounds = inRange.size > 1 ? this.bounds() : null;
+
+    // Notion's hovered row shows only its checkbox while a range of several cells exists; CSS hides + and grip.
+    this.root.toggleAttribute('data-cell-range', inRange.size > 1);
     const rowIndex = new Map(this.rowIds().map((id, index) => [id, index]));
     const colIndex = new Map(this.columnIds().map((id, index) => [id, index]));
 

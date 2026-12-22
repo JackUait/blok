@@ -20504,7 +20504,7 @@ textarea[data-blok-database-cell-input] {
   text-overflow: ellipsis;
   border-block-end: 1px solid var(--blok-line-soft-overlay);
   outline: none;
-  cursor: default;
+  cursor: pointer;
   font-variant-numeric: lining-nums tabular-nums;
 }
 
@@ -21953,6 +21953,10 @@ button[data-blok-database-table-group-count]:hover {
 }
 
 [data-blok-database-table-grid][data-row-dragging] [data-blok-database-table-row] > [data-blok-database-table-gutter] > :is([data-blok-database-table-row-add], [data-blok-database-table-row-handle], [data-blok-database-table-row-checkbox]), [data-blok-database-table-grid][data-row-dragging] [data-blok-database-table-header] > [data-blok-database-table-gutter] > [data-blok-database-table-select-all] {
+  opacity: 0;
+}
+
+[data-blok-database-table-grid][data-cell-range] [data-blok-database-table-row] > [data-blok-database-table-gutter] > :is([data-blok-database-table-row-add], [data-blok-database-table-row-handle]) {
   opacity: 0;
 }
 

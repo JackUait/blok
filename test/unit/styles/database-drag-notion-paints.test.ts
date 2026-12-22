@@ -345,3 +345,20 @@ describe('relation value drag (dnd lab db-relation-value-reorder)', () => {
     expect(ruleBody(database, '[data-blok-database-relation-handle]')).toContain('color: var(--blok-icon-soft)');
   });
 });
+
+describe('table cell range (r11-audit-db db-table-cell-range-gesture, db-table-fill-handle-drag)', () => {
+  // Notion's hovered row shows only its checkbox while a range of several cells exists.
+  it('hides the row + and grip, not the checkbox, while the grid holds a range', () => {
+    const body = ruleBody(database, '[data-blok-database-table-grid][data-cell-range] [data-blok-database-table-row] > [data-blok-database-table-gutter] > :is([data-blok-database-table-row-add], [data-blok-database-table-row-handle])');
+
+    expect(body).toContain('opacity: 0');
+  });
+
+  // Notion's cursor over a table cell is `pointer`.
+  it('shows the pointer cursor over a table cell', () => {
+    const body = ruleBody(database, '[data-blok-database-table-cell]');
+
+    expect(body).toContain('cursor: pointer');
+    expect(body).not.toContain('cursor: default');
+  });
+});

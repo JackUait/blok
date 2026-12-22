@@ -9748,7 +9748,8 @@ textarea[data-blok-database-cell-input] {
   text-overflow: ellipsis;
   border-block-end: 1px solid var(--blok-line-soft-overlay);
   outline: none;
-  cursor: default;
+  /* Notion's cursor over a table cell (r11-audit-db db-table-cell-range-gesture). */
+  cursor: pointer;
   font-variant-numeric: lining-nums tabular-nums;
 }
 
@@ -11390,6 +11391,11 @@ button[data-blok-database-table-group-count]:hover {
 /* Notion hides every row's + ⋮⋮ and checkbox, and the header's, while a row drags. */
 [data-blok-database-table-grid][data-row-dragging] [data-blok-database-table-row] > [data-blok-database-table-gutter] > :is([data-blok-database-table-row-add], [data-blok-database-table-row-handle], [data-blok-database-table-row-checkbox]),
 [data-blok-database-table-grid][data-row-dragging] [data-blok-database-table-header] > [data-blok-database-table-gutter] > [data-blok-database-table-select-all] {
+  opacity: 0;
+}
+
+/* Notion keeps only the hovered row's checkbox while a range of several cells exists, held or released. */
+[data-blok-database-table-grid][data-cell-range] [data-blok-database-table-row] > [data-blok-database-table-gutter] > :is([data-blok-database-table-row-add], [data-blok-database-table-row-handle]) {
   opacity: 0;
 }
 

@@ -1,5 +1,7 @@
 import { isEscapeConsumed } from '../../../utils/consumed-escape';
 
+import type { Block } from '../../../block';
+
 import { BlockEventComposer } from './__base';
 
 /**
@@ -35,13 +37,31 @@ export class NavigationMode extends BlockEventComposer {
       return false;
     }
 
-    /**
-     * Enable navigation mode
-     */
     event.preventDefault();
     Toolbar.close();
+
+    if (this.ancestorClaimsEscape(event)) {
+      return true;
+    }
+
     BlockSelection.enableNavigationMode();
 
     return true;
+  }
+
+  /**
+   * A container may take the first Escape from a caret inside it, nearest first
+   * (a table selects the cell, RULES C6).
+   * @param event - the Escape keydown
+   */
+  private ancestorClaimsEscape(event: KeyboardEvent): boolean {
+    const { BlockManager } = this.Blok;
+    const parentOf = (block: Block): Block | undefined =>
+      block.parentId === null ? undefined : BlockManager.getBlockById(block.parentId);
+    const climb = (block: Block | undefined): boolean =>
+      block !== undefined && (block.onNavigationEscape(event) || climb(parentOf(block)));
+    const current = BlockManager.currentBlock;
+
+    return current !== undefined && climb(parentOf(current));
   }
 }

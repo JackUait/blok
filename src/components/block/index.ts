@@ -737,6 +737,15 @@ export class Block extends EventsDispatcher<BlockEvents> {
   }
 
   /**
+   * Runs the tool's `onNavigationEscape` for Escape from a caret inside one of its children (RULES C6).
+   * @param event - the Escape keydown
+   * @returns true only when the tool took the key
+   */
+  public onNavigationEscape(event: KeyboardEvent): boolean {
+    return this.askKeyHook('onNavigationEscape', event);
+  }
+
+  /**
    * Runs the tool's `onNavigationFullScreen` for Space on the selected block (RULES K3).
    * @returns true only when it opened
    */
@@ -758,7 +767,7 @@ export class Block extends EventsDispatcher<BlockEvents> {
    * @param name - the hook
    * @param event - the key that asked, if any
    */
-  private askKeyHook(name: 'onNavigationEnter' | 'onNavigationActivate' | 'onNavigationFullScreen' | 'onNavigationStep', event?: KeyboardEvent | NavigationStep): boolean {
+  private askKeyHook(name: 'onNavigationEnter' | 'onNavigationActivate' | 'onNavigationEscape' | 'onNavigationFullScreen' | 'onNavigationStep', event?: KeyboardEvent | NavigationStep): boolean {
     const hook: unknown = (this.toolInstance as unknown as Record<string, unknown>)[name];
 
     if (typeof hook !== 'function') {

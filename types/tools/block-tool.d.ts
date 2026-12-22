@@ -193,6 +193,15 @@ export interface BlockTool extends BaseTool {
   onNavigationActivate?(event: KeyboardEvent): boolean;
 
   /**
+   * Called when the user presses Escape with the caret in a block inside this
+   * one, nearest container first. Return true to take the key, as a table does
+   * to select the cell; otherwise the block with the caret is selected.
+   *
+   * @param event - the Escape keydown
+   */
+  onNavigationEscape?(event: KeyboardEvent): boolean;
+
+  /**
    * Called when the user presses Space with only this block selected. Open
    * the block's full-screen view here, as an image viewer does. Return true
    * when it opened; otherwise Space does nothing.

@@ -34,6 +34,10 @@ const createBlokModules = (overrides: Partial<BlokModules> = {}): BlokModules =>
     BlockSettings: {
       opened: false,
     } as unknown as BlokModules['BlockSettings'],
+    BlockManager: {
+      currentBlock: undefined,
+      getBlockById: vi.fn(() => undefined),
+    } as unknown as BlokModules['BlockManager'],
     InlineToolbar: {
       opened: false,
     } as unknown as BlokModules['InlineToolbar'],
@@ -174,6 +178,55 @@ describe('NavigationMode', () => {
       expect(result).toBe(true);
       expect(event.preventDefault).toHaveBeenCalledTimes(1);
       expect(close).toHaveBeenCalledTimes(1);
+      expect(enableNavigationMode).toHaveBeenCalledTimes(1);
+    });
+
+    // RULES C6: a container may own the first Escape from a caret inside it (a table cell).
+    it('lets an ancestor of the caret block claim the Escape', () => {
+      const enableNavigationMode = vi.fn();
+      const onNavigationEscape = vi.fn(() => true);
+      const table = { id: 'tbl', parentId: null, onNavigationEscape };
+      const line = { id: 'line', parentId: 'tbl', onNavigationEscape: vi.fn(() => false) };
+      const blok = createBlokModules({
+        BlockSelection: {
+          enableNavigationMode,
+          anyBlockSelected: false,
+        } as unknown as BlokModules['BlockSelection'],
+        BlockManager: {
+          currentBlock: line,
+          getBlockById: vi.fn((id: string) => (id === 'tbl' ? table : undefined)),
+        } as unknown as BlokModules['BlockManager'],
+      });
+      const navigationMode = new NavigationMode(blok);
+      const event = createKeyboardEvent({ key: 'Escape' });
+
+      const result = navigationMode.handleEscape(event);
+
+      expect(enableNavigationMode).not.toHaveBeenCalled();
+      expect(onNavigationEscape).toHaveBeenCalledWith(event);
+      expect(line.onNavigationEscape).not.toHaveBeenCalled();
+      expect(result).toBe(true);
+      expect(event.preventDefault).toHaveBeenCalledTimes(1);
+    });
+
+    it('selects the caret block when no ancestor claims the Escape', () => {
+      const enableNavigationMode = vi.fn();
+      const table = { id: 'tbl', parentId: null, onNavigationEscape: vi.fn(() => false) };
+      const line = { id: 'line', parentId: 'tbl', onNavigationEscape: vi.fn(() => false) };
+      const blok = createBlokModules({
+        BlockSelection: {
+          enableNavigationMode,
+          anyBlockSelected: false,
+        } as unknown as BlokModules['BlockSelection'],
+        BlockManager: {
+          currentBlock: line,
+          getBlockById: vi.fn((id: string) => (id === 'tbl' ? table : undefined)),
+        } as unknown as BlokModules['BlockManager'],
+      });
+      const navigationMode = new NavigationMode(blok);
+
+      expect(navigationMode.handleEscape(createKeyboardEvent({ key: 'Escape' }))).toBe(true);
+      expect(table.onNavigationEscape).toHaveBeenCalledTimes(1);
       expect(enableNavigationMode).toHaveBeenCalledTimes(1);
     });
 

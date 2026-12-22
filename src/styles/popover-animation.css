@@ -38,7 +38,9 @@
 
 /* ─── Popover entrance & exit animation ─────────────────────────────────── */
 
-[data-blok-popover][popover] {
+/* Closing only. On open, `overlay` would still be `none` for the first frame,
+   and the card would sit under the host's overlays. */
+[data-blok-popover][popover]:where(:not(:popover-open)) {
   transition: display 120ms allow-discrete, overlay 120ms allow-discrete;
 }
 

@@ -141,4 +141,23 @@ test.describe('Popover always renders above all other UI', () => {
 
     expect(await popoverIsOnTop(page)).toBe(true);
   });
+
+  // A transition on `overlay` keeps a card out of the top layer for its first frame, under host overlays.
+  test('the menu is in the top layer from its first frame', async ({ page }) => {
+    await createBlok(page, [{ type: 'paragraph', data: { text: 'Hello world' } }]);
+    await page.evaluate(() => {
+      const delayed: string[] = [];
+
+      Object.assign(window, { delayedOverlays: delayed });
+      document.addEventListener('transitionrun', (event) => {
+        if (event.propertyName === 'overlay' && event.target instanceof Element && event.target.matches(':popover-open')) {
+          delayed.push(event.target.getAttribute('data-blok-testid') ?? event.target.tagName);
+        }
+      });
+    });
+    await openToolbox(page);
+    await expect(page.locator(POPOVER_CONTAINER_SELECTOR)).toHaveCSS('transform', /^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
+
+    expect(await page.evaluate(() => (window as unknown as { delayedOverlays: string[] }).delayedOverlays)).toEqual([]);
+  });
 });

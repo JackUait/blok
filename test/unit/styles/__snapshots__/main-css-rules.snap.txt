@@ -27,7 +27,7 @@
   --blok-panel-line-label: 16px;
 }
 
-[data-blok-popover][popover] {
+[data-blok-popover][popover]:where(:not(:popover-open)) {
   transition: display 120ms allow-discrete, overlay 120ms allow-discrete;
 }
 
@@ -14164,7 +14164,7 @@ button[data-blok-database-board-lane-count]:hover {
   line-height: 16.8px;
 }
 
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-menu'] [data-blok-popover][data-blok-nested][popover] {
+[data-blok-popover][data-blok-popover-custom-class~='blok-database-menu'] [data-blok-popover][data-blok-nested][popover]:where(:not(:popover-open)) {
   transition: display 200ms allow-discrete, overlay 200ms allow-discrete;
 }
 
@@ -14273,7 +14273,7 @@ button[data-blok-database-board-lane-count]:hover {
   rotate: -90deg;
 }
 
-[data-blok-popover][popover][data-blok-popover-custom-class~='blok-database-menu'], [data-blok-popover][popover][data-blok-popover-custom-class~='blok-database-cell-editor'] {
+[data-blok-popover][popover][data-blok-popover-custom-class~='blok-database-menu']:where(:not(:popover-open)), [data-blok-popover][popover][data-blok-popover-custom-class~='blok-database-cell-editor']:where(:not(:popover-open)) {
   transition: display 200ms allow-discrete, overlay 200ms allow-discrete;
 }
 

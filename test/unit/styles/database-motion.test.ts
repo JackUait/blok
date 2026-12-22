@@ -38,7 +38,7 @@ describe('database menus', () => {
   });
 
   it('stay in the top layer for the whole 200ms close', () => {
-    expect(body(outsideReducedMotion, "[data-blok-popover][popover][data-blok-popover-custom-class~='blok-database-menu']"))
+    expect(body(outsideReducedMotion, "[data-blok-popover][popover][data-blok-popover-custom-class~='blok-database-menu']:where(:not(:popover-open))"))
       .toContain('transition: display 200ms allow-discrete, overlay 200ms allow-discrete');
   });
 
@@ -67,7 +67,7 @@ describe('database panels (Filter, Sort, pickers)', () => {
   it('open and close like the database menus: 200ms ease, from and back to scale .96', () => {
     expect(body(outsideReducedMotion, `${EDITOR} [data-blok-popover-container]`)).toContain('transition: opacity 200ms ease, transform 200ms ease');
     expect(body(outsideReducedMotion, `${EDITOR_CLOSED} [data-blok-popover-container]`)).toContain('transform: scale(0.96)');
-    expect(body(outsideReducedMotion, "[data-blok-popover][popover][data-blok-popover-custom-class~='blok-database-cell-editor']"))
+    expect(body(outsideReducedMotion, "[data-blok-popover][popover][data-blok-popover-custom-class~='blok-database-cell-editor']:where(:not(:popover-open))"))
       .toContain('transition: display 200ms allow-discrete, overlay 200ms allow-discrete');
   });
 

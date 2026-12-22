@@ -1149,9 +1149,8 @@ export class RectangleSelection extends Module {
 
   /**
    * Notion's box selection over a column's empty area takes the whole column
-   * list. A column list is not a selection unit here, so its blocks stand in
-   * for it: when the band reaches the columns' row but no block in any column
-   * under it, every block of the list is selected.
+   * list (RULES C5): when the band reaches the columns' row but no block in any
+   * column under it, the list itself is selected.
    * @param crossedIndices - indices of the units the band crosses; grown in place
    * @param band - the band, in client coordinates
    */
@@ -1182,7 +1181,7 @@ export class RectangleSelection extends Module {
           return;
         }
 
-        units.forEach(unit => crossedIndices.add(blocks.indexOf(unit)));
+        crossedIndices.add(blocks.indexOf(list));
       });
   }
 

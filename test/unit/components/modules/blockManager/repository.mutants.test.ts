@@ -288,14 +288,14 @@ describe('BlockRepository (mutants)', () => {
   });
 
   describe('isSelectionUnit', () => {
-    it('rejects both column containers and accepts their content', () => {
+    it('accepts the column list (RULES C5, Q1), rejects its column and accepts their content', () => {
       const list = makeBlock({ id: 'list', name: 'column_list', ownsChildren: true });
       const column = makeBlock({ id: 'col', name: 'column', parentId: 'list', ownsChildren: true });
       const child = makeBlock({ id: 'child', parentId: 'col' });
 
       repository.initialize(makeStore([list, column, child]));
 
-      expect(repository.isSelectionUnit(list)).toBe(false);
+      expect(repository.isSelectionUnit(list)).toBe(true);
       expect(repository.isSelectionUnit(column)).toBe(false);
       expect(repository.isSelectionUnit(child)).toBe(true);
     });
@@ -331,7 +331,7 @@ describe('BlockRepository (mutants)', () => {
       expect(idsOf(repository.getSelectionSiblingRange(table, table))).toStrictEqual(['table']);
     });
 
-    it('expands a column layout endpoint into the blocks inside its columns', () => {
+    it('keeps a column list endpoint as one unit, and expands a column endpoint into its blocks', () => {
       const list = makeBlock({ id: 'list', name: 'column_list', ownsChildren: true });
       const colA = makeBlock({ id: 'colA', name: 'column', parentId: 'list', ownsChildren: true });
       const colB = makeBlock({ id: 'colB', name: 'column', parentId: 'list', ownsChildren: true });
@@ -340,7 +340,8 @@ describe('BlockRepository (mutants)', () => {
 
       repository.initialize(makeStore([list, colA, colB, a1, b1]));
 
-      expect(idsOf(repository.getSelectionSiblingRange(list, list))).toStrictEqual(['a1', 'b1']);
+      expect(idsOf(repository.getSelectionSiblingRange(list, list))).toStrictEqual(['list']);
+      expect(idsOf(repository.getSelectionSiblingRange(colA, colB))).toStrictEqual(['a1', 'b1']);
     });
 
     it('returns the container alone when one endpoint contains the other', () => {

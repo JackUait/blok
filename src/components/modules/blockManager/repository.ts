@@ -283,7 +283,7 @@ export class BlockRepository {
    *
    * Layout is the exception: `column_list` owns its columns, but a column's
    * children are the selectable units, so the walk stops at any `isLayout`
-   * parent (and {@link isSelectionUnit} rejects layout blocks outright).
+   * parent. {@link isSelectionUnit} rejects a column; the list itself is a unit.
    * @param block - the block a gesture landed on
    * @returns {Block} the block that owns the gesture
    */
@@ -307,7 +307,18 @@ export class BlockRepository {
    * @returns {boolean}
    */
   public isSelectionUnit(block: Block): boolean {
-    return this.resolveToSelectableBlock(block) === block && !BlockRepository.isLayoutBlock(block);
+    return this.resolveToSelectableBlock(block) === block && (!BlockRepository.isLayoutBlock(block) || this.isLayoutGroup(block));
+  }
+
+  /**
+   * A layout that owns its pieces and is not itself a piece of its parent:
+   * the column list (RULES C5). It is selected as one block; its columns never are.
+   * @param block - the block to test
+   */
+  private isLayoutGroup(block: Block): boolean {
+    const parent = block.parentId === null ? undefined : this.getBlockById(block.parentId);
+
+    return BlockRepository.isLayoutBlock(block) && block.tool.ownsChildren && parent?.tool.ownsChildren !== true;
   }
 
   /**

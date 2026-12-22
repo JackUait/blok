@@ -192,7 +192,7 @@ export class SelectionKeyActions extends BlockEventComposer {
    */
   public step(context: SelectionKeyContext, step: 1 | -1): void {
     const pivot = this.pivot(context);
-    const target = stepFromPivot(this.Blok.BlockManager.blocks, pivot, step, (block) => this.shows(block));
+    const target = stepFromPivot(this.Blok.BlockManager.blocks, pivot, step, (block) => this.shows(block) && !this.isLayoutPiece(block));
 
     if (this.rows.enter(pivot, target, step, context.roots.length === 1 && context.roots[0] === pivot)) {
       this.forgetPivot();
@@ -200,6 +200,15 @@ export class SelectionKeyActions extends BlockEventComposer {
       return;
     }
     this.select(target);
+  }
+
+  /**
+   * A column or a tab: a layout piece an arrow steps through, never selects.
+   * The column list is a block of its own (RULES C5).
+   * @param block - the block to test
+   */
+  private isLayoutPiece(block: Block): boolean {
+    return block.tool.isLayout && !this.Blok.BlockManager.isSelectionUnit(block);
   }
 
   /**
@@ -302,13 +311,14 @@ export class SelectionKeyActions extends BlockEventComposer {
   }
 
   /**
-   * The parent an arrow can select: a layout piece (a column, a tab) is skipped.
+   * The parent an arrow can select: a layout piece (a column, a tab) is
+   * skipped; a column list is a block of its own (RULES C5).
    * @param block - the child
    */
   private selectableParent(block: Block): Block | undefined {
     const parent = block.parentId === null ? undefined : this.Blok.BlockManager.getBlockById(block.parentId);
 
-    if (parent === undefined || !parent.tool.isLayout) {
+    if (parent === undefined || !parent.tool.isLayout || this.Blok.BlockManager.isSelectionUnit(parent)) {
       return parent;
     }
 

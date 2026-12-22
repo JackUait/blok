@@ -254,10 +254,11 @@ export class BlockHoverController extends Controller {
 
       /**
        * Layout pieces are not selectable blocks: none ever gets a toolbar, only
-       * the blocks inside them. Over a column's empty area or the list's padding
-       * Notion shows no ⋮⋮ at all, so the last block's controls go too.
+       * the blocks inside them. Over a column's empty area Notion shows no ⋮⋮
+       * at all, so the last block's controls go too. The column list itself is
+       * a block (RULES C5): its own padding shows its ⋮⋮.
        */
-      if (BlockHoverController.isLayoutBlock(block)) {
+      if (this.isLayoutPiece(block)) {
         this.releaseHover();
 
         return;
@@ -412,6 +413,14 @@ export class BlockHoverController extends Controller {
   }
 
   /**
+   * A layout block that owns no toolbar: a column or a tab, not the column list.
+   * @param block - a hovered or candidate block
+   */
+  private isLayoutPiece(block: Block): boolean {
+    return BlockHoverController.isLayoutBlock(block) && !this.Blok.BlockManager.isSelectionUnit(block);
+  }
+
+  /**
    * Whether the cursor is in the extended hover zone: within the editor's
    * height, and within HOVER_ZONE_SIZE px of the content column's sides.
    * The sides use the content column, not the wrapper, so a wrapper tight
@@ -481,7 +490,7 @@ export class BlockHoverController extends Controller {
     const candidates = blocks
       .map(block => ({ block, rect: block.holder.getBoundingClientRect() }))
       .filter(({ block, rect }) =>
-        !BlockHoverController.isLayoutBlock(block)
+        !this.isLayoutPiece(block)
         && block.holder.closest('[data-blok-table-cell-blocks]') === null
         && rect.width > 0
         && rect.height > 0

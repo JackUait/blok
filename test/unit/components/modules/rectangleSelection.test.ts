@@ -138,7 +138,8 @@ const createRectangleSelection = (overrides: PartialModules = {}): RectangleSele
     resolveToRootBlock: vi.fn<(block: BlockType) => BlockType>((block: BlockType) => block),
     resolveToSelectableBlock: vi.fn<(block: BlockType) => BlockType>(resolveToSelectableBlock),
     isSelectionUnit: vi.fn<(block: BlockType) => boolean>(
-      (block: BlockType) => resolveToSelectableBlock(block) === block && !isColumnLayout(block)
+      // A column list is a unit (RULES C5); a column is not.
+      (block: BlockType) => resolveToSelectableBlock(block) === block && block.name !== 'column'
     ),
     getBlockDepth: vi.fn<(block: BlockType) => number>((block: BlockType) => {
       const parentId = block.parentId;
@@ -1994,6 +1995,20 @@ describe('RectangleSelection', () => {
       } as unknown as BlockType;
     };
 
+    /**
+     * Gives a column list the slot its columns mount into, from `slotTop` to its
+     * bottom. Above the slot is the list's own padding, its own line.
+     */
+    const withColumnsSlot = (list: BlockType, slotTop: number): void => {
+      const rect = list.holder.getBoundingClientRect();
+      const slot = document.createElement('div');
+
+      list.holder.setAttribute('data-blok-element', '');
+      slot.setAttribute('data-blok-nested-blocks', '');
+      slot.getBoundingClientRect = vi.fn(() => new DOMRect(rect.left, slotTop, rect.width, rect.bottom - slotTop));
+      list.holder.appendChild(slot);
+    };
+
     describe('trySelectNextBlock uses visual positions', () => {
       it('excludes blocks with zero height (hidden/collapsed) from selection', () => {
         const {
@@ -2084,11 +2099,7 @@ describe('RectangleSelection', () => {
         expect(blockSelection.selectBlockByIndex).not.toHaveBeenCalledWith(4);
       });
 
-      /**
-       * Column layout mirrors BlockHoverController.isColumnContainer: neither a
-       * column nor its row ever owns a toolbar, so the lasso selects the blocks
-       * INSIDE the columns and never the two containers.
-       */
+      /** A band over a block in a column selects that block, never the column or its list (RULES C5). */
       it('selects the blocks inside a column layout, never the layout containers', () => {
         const {
           rectangleSelection,
@@ -2106,6 +2117,7 @@ describe('RectangleSelection', () => {
         );
         const columnChild = createBlockWithPosition('column-child', 10, 40, 'column');
 
+        withColumnsSlot(columnList, 10);
         blockManager.blocks.push(columnList, column, columnChild);
 
         const internal = rectangleSelection as unknown as {
@@ -2120,8 +2132,8 @@ describe('RectangleSelection', () => {
 
         // A straight band over the column (100..700): in a column only the rows under it count.
         Object.assign(internal, { startX: 150, mouseX: 150 });
-        internal.startY = 5;
-        internal.mouseY = 5;
+        internal.startY = 15;
+        internal.mouseY = 15;
         internal.trySelectNextBlock();
         internal.mouseY = 115;
         internal.trySelectNextBlock();
@@ -2419,11 +2431,7 @@ describe('RectangleSelection', () => {
         expect(blockSelection.selectBlockByIndex).not.toHaveBeenCalledWith(1);
       });
 
-      /**
-       * Column layout mirrors BlockHoverController.isColumnContainer: neither a
-       * column nor its row is ever a selection unit, so a band crossing them
-       * selects the blocks INSIDE the columns.
-       */
+      /** A band over the rows of a column selects those rows, not the list (RULES C5). */
       // Notion r6 item 5: a straight band over the left column takes only its rows.
       it('takes only the rows of the column a straight band runs over', () => {
         const { rectangleSelection, blockManager, blockSelection } = createRectangleSelection();
@@ -2440,17 +2448,19 @@ describe('RectangleSelection', () => {
         rect(right.holder, 420, 0, 280, 100);
         rect(l1.holder, 100, 10, 280, 40);
         rect(r1.holder, 420, 10, 280, 40);
+        withColumnsSlot(row, 10);
         blockManager.blocks.push(row, left, l1, right, r1);
 
         Object.assign(rectangleSelection, { startX: 200, mouseX: 200 });
-        dragBand(rectangleSelection, 5, 30, 2);
+        dragBand(rectangleSelection, 15, 30, 2);
 
         expect(blockSelection.selectBlockByIndex).toHaveBeenCalledWith(2);
         expect(blockSelection.selectBlockByIndex).not.toHaveBeenCalledWith(4);
+        expect(blockSelection.selectBlockByIndex).not.toHaveBeenCalledWith(0);
       });
 
-      // Notion r6 item 5: over a column's empty area the band takes the whole list (here, its blocks).
-      it('takes every block of a column list when the band reaches a column but none of its rows', () => {
+      // Notion r6 item 5: over a column's empty area the band takes the whole list.
+      it('takes the column list itself when the band reaches a column but none of its rows (RULES C5)', () => {
         const { rectangleSelection, blockManager, blockSelection } = createRectangleSelection();
         const rect = (el: HTMLElement, left: number, top: number, width: number, height: number): void => {
           vi.spyOn(el, 'getBoundingClientRect').mockReturnValue(new DOMRect(left, top, width, height));
@@ -2468,15 +2478,15 @@ describe('RectangleSelection', () => {
         rect(l1.holder, 100, 10, 280, 40);
         rect(l2.holder, 100, 50, 280, 40);
         rect(r1.holder, 420, 10, 280, 40);
-        blockManager.isSelectionUnit = vi.fn((block: BlockType) => block.name !== 'column' && block.name !== 'column_list');
+        withColumnsSlot(row, 10);
         blockManager.blocks.push(row, left, l1, l2, right, r1);
 
         // In the right column, under its only row.
         Object.assign(rectangleSelection, { startX: 500, mouseX: 500 });
         dragBand(rectangleSelection, 70, 100, 2);
 
-        [2, 3, 5].forEach(index => expect(blockSelection.selectBlockByIndex).toHaveBeenCalledWith(index));
-        expect(blockSelection.selectBlockByIndex).not.toHaveBeenCalledWith(0);
+        expect(blockSelection.selectBlockByIndex).toHaveBeenCalledWith(0);
+        [2, 3, 5].forEach(index => expect(blockSelection.selectBlockByIndex).not.toHaveBeenCalledWith(index));
       });
 
       it('selects the blocks inside a column, never the column or its row', () => {
@@ -2492,6 +2502,7 @@ describe('RectangleSelection', () => {
         );
         const inner = createBlockWithPosition('inner-1', 10, 40, 'column-1');
 
+        withColumnsSlot(row, 10);
         blockManager.blocks.push(row, column, inner);
 
         Object.assign(rectangleSelection, { startX: 150, mouseX: 150 });
@@ -2677,11 +2688,12 @@ describe('RectangleSelection', () => {
 
         internal.rectCrossesBlocks = true;
 
-        // Band x 50-350 covers only the left column; y 50-250 covers both.
+        // Band x 50-350 covers only the left column; y 110-190 covers both rows, below the list's own top.
+        withColumnsSlot(blockManager.blocks[0], 100);
         internal.startX = 50;
         internal.mouseX = 350;
-        internal.startY = 50;
-        internal.mouseY = 250;
+        internal.startY = 110;
+        internal.mouseY = 190;
 
         internal.trySelectNextBlock();
 

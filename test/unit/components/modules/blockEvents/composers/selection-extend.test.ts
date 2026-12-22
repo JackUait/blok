@@ -36,7 +36,10 @@ const build = (specs: Spec[]): { tree: SelectionTree; get: (id: string) => Block
   const isSelectionUnit = (block: Block): boolean => {
     const parent = block.parentId === null ? undefined : byId(block.parentId);
 
-    return !block.tool.isLayout && !(parent !== undefined && parent.tool.ownsChildren && !parent.tool.isLayout && parent.name === 'table');
+    // A column list is a unit (RULES C5, Q1); a column or a tab is not.
+    const group = block.tool.isLayout && block.tool.ownsChildren && parent?.tool.ownsChildren !== true;
+
+    return (group || !block.tool.isLayout) && !(parent !== undefined && parent.tool.ownsChildren && !parent.tool.isLayout && parent.name === 'table');
   };
   const tree = new SelectionTree({ blocks, getBlockById: byId, isSelectionUnit });
 
@@ -162,11 +165,11 @@ describe('Shift+Arrow on a block selection', () => {
     expect(next === null ? null : ids(tree.toSelection(next.nodes))).toEqual(['l2', 'r1']);
   });
 
-  it('K21: Shift+Up from a column\'s first block selects the whole column list, then the block above', () => {
+  it('K21: Shift+Up from a column\'s first block selects the column list itself, then the block above', () => {
     const { tree, get } = columns();
     const first = extendSelection(tree, { nodes: [get('l1')], pivot: get('l1') }, false);
 
-    expect(first === null ? null : ids(tree.toSelection(first.nodes))).toEqual(['l1', 'l2', 'r1', 'r2']);
+    expect(first === null ? null : ids(tree.toSelection(first.nodes))).toEqual(['CL']);
 
     const roots = first === null ? [] : tree.roots(tree.toSelection(first.nodes));
 
@@ -174,7 +177,7 @@ describe('Shift+Arrow on a block selection', () => {
 
     const second = first === null ? null : extendSelection(tree, first, false);
 
-    expect(second === null ? null : ids(tree.toSelection(second.nodes))).toEqual(['p', 'l1', 'l2', 'r1', 'r2']);
+    expect(second === null ? null : ids(tree.toSelection(second.nodes))).toEqual(['p', 'CL']);
   });
 
   it('K21: Shift+Down from the right column\'s last block leaves the column list', () => {

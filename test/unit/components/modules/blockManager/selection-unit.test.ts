@@ -179,18 +179,15 @@ describe('BlockRepository — selection units', () => {
       expect(repository.isSelectionUnit(cell)).toBe(false);
     });
 
-    /**
-     * Column layout mirrors BlockHoverController.isColumnContainer — neither a
-     * column nor its row ever owns a toolbar, so neither may be selected either.
-     */
-    it('rejects the column layout containers and accepts the blocks inside them', () => {
+    /** A column list owns a toolbar and is selected as one block; a column never is. */
+    it('accepts a column list (RULES C5, Q1), rejects its columns and accepts the blocks inside them', () => {
       const row = createBlock({ id: 'row', name: 'column_list', ownsChildren: true });
       const column = createBlock({ id: 'column', name: 'column', parentId: 'row' });
       const child = createBlock({ id: 'child', parentId: 'column' });
 
       const repository = createRepository([row, column, child]);
 
-      expect(repository.isSelectionUnit(row)).toBe(false);
+      expect(repository.isSelectionUnit(row)).toBe(true);
       expect(repository.isSelectionUnit(column)).toBe(false);
       expect(repository.isSelectionUnit(child)).toBe(true);
     });

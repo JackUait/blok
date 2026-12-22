@@ -7,8 +7,7 @@ import type { Block } from '../block';
  * a layout piece with no node of its own: its blocks are children of the node
  * above it. So the blocks of all columns read as one run, left column first,
  * and a tab's blocks are children of the tabs block. A column list is a node
- * because Shift+Up from a column's first block lands on it (K21). A selection
- * never holds it: it stands for all its blocks (see `withCoveredLayouts`).
+ * and a selection unit (C5): Shift+Up from a column's first block selects it (K21).
  */
 export interface SelectionTreeSource {
   blocks: readonly Block[];
@@ -168,11 +167,11 @@ export class SelectionTree {
   }
 
   /**
-   * The blocks a selection of `nodes` marks: a column list marks its blocks.
+   * The blocks a selection of `nodes` marks: a column list that is not a unit marks its blocks.
    * @param nodes - tree nodes
    */
   public toSelection(nodes: readonly Block[]): Block[] {
-    return nodes.flatMap((node) => isGroup(node) ? this.unitsOf(node) : [node]);
+    return nodes.flatMap((node) => isGroup(node) && !this.source.isSelectionUnit(node) ? this.unitsOf(node) : [node]);
   }
 
   /**

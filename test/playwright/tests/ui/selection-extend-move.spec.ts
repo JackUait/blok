@@ -190,7 +190,7 @@ test.describe('extend and move a block selection (RULES lane C)', () => {
       expect(await selectedIds(page)).toEqual([ 'l2', 'r1' ]);
     });
 
-    test('K21: Shift+Up from a column\'s first block selects the whole column list, never the blocks around it', async ({ page }) => {
+    test('K21: Shift+Up from a column\'s first block selects the column list itself (C5, Q1), never the blocks around it', async ({ page }) => {
       await open(page, COLUMNS);
       await selectByEscape(page, 'r1');
 
@@ -199,7 +199,7 @@ test.describe('extend and move a block selection (RULES lane C)', () => {
 
       await selectByEscape(page, 'l1');
       await press(page, 'Shift+ArrowUp');
-      expect(await selectedIds(page)).toEqual([ 'l1', 'l2', 'r1', 'r2' ]);
+      expect(await selectedIds(page)).toEqual([ 'cl' ]);
     });
 
     test('C9: Shift+Up from a tab\'s first block selects the tabs block; Shift+Down from its last leaves it', async ({ page }) => {

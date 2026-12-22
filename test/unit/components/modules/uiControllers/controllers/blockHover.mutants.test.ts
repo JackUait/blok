@@ -241,6 +241,8 @@ describe('BlockHoverController mutants', () => {
         blocks,
         getBlockByChildNode: (node: Node): Block | undefined =>
           blocks.find(block => block.holder === node),
+        // Mirrors the real rule: a column list is a unit (RULES C5), a column is not.
+        isSelectionUnit: (block: Block): boolean => block.name !== 'column',
       } as unknown as BlokModules['BlockManager'],
       Toolbar: Toolbar as unknown as BlokModules['Toolbar'],
       BlockSettings: BlockSettings as unknown as BlokModules['BlockSettings'],
@@ -438,6 +440,24 @@ describe('BlockHoverController mutants', () => {
       editor.listener(mousemoveAt({ x: 50, y: 10 }, holder));
 
       expect(emittedBlockIds(editor.emit)).toStrictEqual(['b1']);
+    });
+
+    it('shows the column list\'s own controls over its padding (RULES C5)', () => {
+      const editor = createEditor();
+      const { holder } = editor.addBlock({ id: 'list', name: 'column_list' });
+
+      fire(editor, mousemoveAt({ x: 50, y: 10 }, holder));
+
+      expect(emittedBlockIds(editor.emit)).toStrictEqual(['list']);
+    });
+
+    it('shows no controls over a column\'s empty area', () => {
+      const editor = createEditor();
+      const { holder } = editor.addBlock({ id: 'column', name: 'column' });
+
+      fire(editor, mousemoveAt({ x: 50, y: 10 }, holder));
+
+      expect(emittedBlockIds(editor.emit)).toStrictEqual([]);
     });
 
     it('falls through to nearest-block detection when the event has no target', () => {

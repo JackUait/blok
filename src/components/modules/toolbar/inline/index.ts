@@ -837,6 +837,13 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
   }
 
   /**
+   * The page column now: the first block's content box, the box UI.contentRect caches.
+   */
+  private columnRect(): DOMRect | undefined {
+    return this.Blok.UI.nodes.wrapper.querySelector(`[${DATA_ATTR.elementContent}]`)?.getBoundingClientRect();
+  }
+
+  /**
    * The range's last line box, where the selection ends. Read right after the
    * selection's own rect, so layout is already clean.
    */
@@ -870,14 +877,16 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
     const direction = getElementDirection(uiWrapper);
 
     const across = this.Blok.CrossBlockSelection.textSelection !== null;
+    // Read fresh: UI.contentRect is cached until a resize, and the column can move without one.
+    const column = across ? this.columnRect() ?? contentRect : null;
 
     const side = this.positioner.apply({
       wrapper: this.nodes.wrapper,
       selectionRect,
       endRect: this.lastLineRect(),
-      column: across
-        ? { left: contentRect.left - INLINE_TOOLBAR_COLUMN_OUTSET, right: contentRect.right + INLINE_TOOLBAR_COLUMN_OUTSET }
-        : null,
+      column: column === null
+        ? null
+        : { left: column.left - INLINE_TOOLBAR_COLUMN_OUTSET, right: column.right + INLINE_TOOLBAR_COLUMN_OUTSET },
       wrapperOffset,
       contentRect,
       popoverWidth,

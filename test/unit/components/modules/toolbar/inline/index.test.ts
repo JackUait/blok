@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { InlineToolbar } from '../../../../../../src/components/modules/toolbar/inline/index';
 import type { BlokModules } from '../../../../../../src/types-internal/blok-modules';
 import { SelectionUtils } from '../../../../../../src/components/selection/index';
+import { DATA_ATTR } from '../../../../../../src/components/constants';
 import { IconDotsHorizontal20 } from '../../../../../../src/components/icons';
 
 /**
@@ -313,6 +314,21 @@ describe('InlineToolbar.tryToShow error recovery', () => {
       await inlineToolbar.tryToShow();
 
       expect(lastApply(inlineToolbar).column).toEqual({ left: 375, right: 1095 });
+    });
+
+    // gate r11: UI.contentRect is cached until a resize, so a column that moved left the card on its old spot.
+    it('reads the column where it is now, not where the cached rect last saw it', async () => {
+      const content = document.createElement('div');
+
+      content.setAttribute(DATA_ATTR.elementContent, '');
+      vi.spyOn(content, 'getBoundingClientRect').mockReturnValue(new DOMRect(481, 0, 708, 600));
+      mockBlok.UI.nodes.wrapper.appendChild(content);
+      Object.assign(mockBlok.UI, { contentRect: new DOMRect(381, 0, 708, 600) });
+      Object.assign(mockBlok.CrossBlockSelection, { textSelection: {} });
+      selectLines([new DOMRect(483, 0, 200, 20)]);
+      await inlineToolbar.tryToShow();
+
+      expect(lastApply(inlineToolbar).column).toEqual({ left: 475, right: 1195 });
     });
   });
 

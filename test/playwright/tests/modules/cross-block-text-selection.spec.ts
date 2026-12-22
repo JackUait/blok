@@ -487,6 +487,67 @@ test.describe('cross-block text selection', () => {
   });
 
   // r6-notion-b item 26: the card stays where it opened for the whole drag.
+  // gate r11: the column was read from a rect cached until a resize, so a moved editor left the card behind.
+  test('across blocks the card follows a column that moved with no resize', async ({ page, browserName }) => {
+    test.skip(browserName === 'firefox', 'Firefox drags the selected text natively');
+    await createBlokWithBlocks(page, createParagraphs([
+      'First block text',
+      'Second block text',
+      'Third block text',
+    ]));
+
+    const inlineToolbar = page.locator(
+      `${BLOK_INTERFACE_SELECTOR} [data-blok-testid="inline-toolbar"] [data-blok-testid="popover-container"]`
+    );
+    const dragAcross = async (): Promise<void> => {
+      const press = await pointAtCharacter(editableByIndex(page, 0), 3);
+      const end = await pointAtCharacter(editableByIndex(page, 1), 8);
+
+      await page.mouse.move(press.x, press.y);
+      await page.mouse.down();
+      await page.mouse.move(end.x, end.y, { steps: 12 });
+      await page.mouse.up();
+      await expect(inlineToolbar).toBeVisible();
+    };
+
+    // The first card fills the cache with the column where it is now.
+    await dragAcross();
+    await page.keyboard.press('ArrowRight');
+    await expect(inlineToolbar).toBeHidden();
+
+    // The editor moves right; the window keeps its size.
+    await page.evaluate((holder) => {
+      const element = document.getElementById(holder);
+
+      if (element !== null) {
+        element.style.marginLeft = '160px';
+      }
+    }, HOLDER_ID);
+    await dragAcross();
+    await inlineToolbar.evaluate((element) => Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished)));
+
+    const width = (await inlineToolbar.boundingBox())?.width ?? 0;
+    const expected = await page.evaluate((cardWidth) => {
+      const content = document.querySelector('[data-blok-testid="block-content"]')?.getBoundingClientRect();
+      const range = window.getSelection()?.getRangeAt(0).getBoundingClientRect();
+
+      if (content === undefined || range === undefined) {
+        throw new Error('No column or range');
+      }
+      const columnRight = content.right + 6;
+
+      return columnRight + 16 + cardWidth <= window.innerWidth - 8
+        ? { x: columnRight + 16, y: range.top - 3 }
+        : { x: columnRight - 16 - cardWidth, y: range.bottom + 16 };
+    }, width);
+
+    await expect.poll(async () => {
+      const box = await inlineToolbar.boundingBox();
+
+      return box !== null && Math.abs(box.x - expected.x) <= 2 && Math.abs(box.y - expected.y) <= 2;
+    }).toBe(true);
+  });
+
   test('mid-drag the toolbar stays where it opened, then goes beside the column, as Notion', async ({ page, browserName }) => {
     test.skip(dragsSelectedTextNatively(browserName), NATIVE_TEXT_DRAG);
     await createBlokWithBlocks(page, createParagraphs([

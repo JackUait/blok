@@ -923,6 +923,32 @@ describe('BlockHoverController mutants', () => {
     });
   });
 
+  describe('column resize release', () => {
+    it('drops the move still waiting in the throttle, so no controls come back after the release', () => {
+      const editor = createEditor();
+      const resizer = document.createElement('div');
+
+      resizer.setAttribute('data-blok-column-resizer', '');
+      resizer.setAttribute('data-dragging', '');
+      editor.wrapper.appendChild(resizer);
+      setRect(resizer, { top: 0, bottom: 20, left: 100, right: 146 });
+
+      const { holder } = editor.addBlock({ id: 'next-column-block' });
+
+      Object.defineProperty(document, 'elementFromPoint', { value: () => holder, configurable: true });
+      resizer.after(holder);
+
+      fire(editor, mousemoveAt({ x: 130, y: 10 }, resizer));
+      editor.listener(mousemoveAt({ x: 131, y: 10 }, resizer));
+      resizer.removeAttribute('data-dragging');
+      document.dispatchEvent(new MouseEvent('pointerup'));
+      vi.advanceTimersByTime(THROTTLE_MS * 5);
+      Reflect.deleteProperty(document, 'elementFromPoint');
+
+      expect(emittedBlockIds(editor.emit)).toStrictEqual([]);
+    });
+  });
+
   describe('yielding hover', () => {
     it('leaves a closed toolbar alone', () => {
       const first = createEditor();

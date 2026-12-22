@@ -5,7 +5,7 @@ import type {
   BlockTool,
   BlockToolConstructorOptions,
 } from '../../../types';
-import { COLUMN_ATTR, COLUMN_LIST_TOOL, rebuildColumnListResizers, unwrapColumnListIfCollapsed } from '../columns-shared';
+import { COLUMN_ATTR, COLUMN_LIST_TOOL, isColumnResizing, rebuildColumnListResizers, unwrapColumnListIfCollapsed } from '../columns-shared';
 import { mountChildBlocks, withSlotlessDescendants } from '../nested-blocks';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { twMerge } from '../../components/utils/tw';
@@ -258,7 +258,10 @@ export class Column implements BlockTool {
     // The resizer mutates the holder's flex-grow live, so the holder is the
     // source of truth once rendered. Fall back to the seeded data before the
     // holder exists. An even-split grow of 1 is the default — omit it.
-    const liveGrow = this.block.holder?.style.flexGrow;
+    // Mid-drag the grow is a preview: any save then (the + and drag handle move
+    // into the column) would split the resize into two undo steps.
+    const holder = this.block.holder as HTMLElement | undefined;
+    const liveGrow = holder === undefined || isColumnResizing(holder) ? undefined : holder.style.flexGrow;
     const ratio = liveGrow !== undefined && liveGrow !== ''
       ? Number(liveGrow)
       : this._data.widthRatio;

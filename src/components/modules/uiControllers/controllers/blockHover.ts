@@ -42,7 +42,7 @@ export class BlockHoverController extends Controller {
    */
   private hoverDisabledUntil: number = 0;
 
-  /** The controls are where a column resize put them. */
+  /** A column resize drives the hover, until its release. */
   private hoverFromResize = false;
 
   /** The last hover came from a resting column resizer, so its controls must not take a press. */
@@ -170,6 +170,11 @@ export class BlockHoverController extends Controller {
       }
 
       const resizeTarget = BlockHoverController.resizeHoverTarget(event);
+      const resizerDragging = BlockHoverController.resizerDragging(event);
+
+      if (resizerDragging) {
+        this.hoverFromResize = true;
+      }
 
       // Off the column, mid-resize, nothing owns the controls (Notion).
       if (resizeTarget === null) {
@@ -178,12 +183,7 @@ export class BlockHoverController extends Controller {
         return;
       }
 
-      const resizerDragging = BlockHoverController.resizerDragging(event);
       const displayOnly = resizeTarget !== undefined && !resizerDragging;
-
-      if (resizeTarget !== undefined && resizerDragging) {
-        this.hoverFromResize = true;
-      }
 
       const resolution = resolveHoveredBlockWrapper(resizeTarget ?? event.target as Element | null, {
         x: event.clientX,
@@ -303,6 +303,8 @@ export class BlockHoverController extends Controller {
     this.readOnlyMutableListeners.on(document, 'pointerup', () => {
       if (this.hoverFromResize) {
         this.hoverFromResize = false;
+        // A move still waiting would run after the release and show the next column's controls.
+        this.throttledHandleBlockHovered?.cancel();
         this.releaseHover();
       }
     }, {

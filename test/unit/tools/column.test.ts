@@ -150,6 +150,34 @@ describe('Column tool', () => {
     expect(column.save()).toEqual({ widthRatio: 1.6 });
   });
 
+  // The + and drag handle move into the column mid-resize, and that alone saves it.
+  it.each(['previous', 'next'])('saves the width from before the drag while its %s resizer is dragged', (side) => {
+    const api = createMockAPI({
+      blocks: {
+        getChildren: vi.fn().mockReturnValue([{ id: 'p', holder: document.createElement('div') }]),
+        getBlockIndex: vi.fn().mockReturnValue(0),
+        insertAt: vi.fn(),
+      },
+    } as unknown as Partial<API>);
+    const options = createColumnOptions({ widthRatio: 1.2 }, api);
+    const column = new Column(options);
+    const { holder } = options.block;
+    const resizer = document.createElement('div');
+
+    column.render();
+    column.rendered();
+    document.createElement('div').append(...(side === 'previous' ? [resizer, holder] : [holder, resizer]));
+    resizer.setAttribute('data-blok-column-resizer', '');
+    resizer.setAttribute('data-dragging', '');
+    holder.style.flexGrow = '1.6';
+
+    expect(column.save()).toEqual({ widthRatio: 1.2 });
+
+    resizer.removeAttribute('data-dragging');
+
+    expect(column.save()).toEqual({ widthRatio: 1.6 });
+  });
+
   it('saves an empty object when the holder grow is the default even split', () => {
     const api = createMockAPI({
       blocks: {

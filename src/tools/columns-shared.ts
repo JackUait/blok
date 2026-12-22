@@ -148,6 +148,15 @@ const applyResizeDelta = (
 const KEYBOARD_RESIZE_STEP = 16;
 
 /**
+ * Whether a separator beside this column is being dragged, so its flex-grow is
+ * only a preview of a width the user has not chosen yet.
+ * @param holder - the column's block holder
+ */
+export const isColumnResizing = (holder: HTMLElement): boolean =>
+  [holder.previousElementSibling, holder.nextElementSibling]
+    .some(sibling => sibling?.matches(`[${COLUMN_RESIZER_ATTR}][data-dragging]`) === true);
+
+/**
  * Flush the live flex-grow of the just-resized column holders into Yjs.
  *
  * The resizer writes flex-grow directly on each column's `block.holder`, which

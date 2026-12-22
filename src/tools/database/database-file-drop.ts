@@ -25,6 +25,8 @@ const CARD = '[data-blok-database-card]';
 const PLATE = 'data-blok-database-file-drop-plate';
 /** Core's file-drop line stands down inside an element with this cue (paste/index.ts). */
 const CUE = 'data-blok-drop-cue';
+/** r11-audit-blocks file-drop-on-database: Notion's row line, and the empty view's, start this far left of the grid. */
+const ROW_LINE_LEAD = 8;
 /** r6-notion-b item 20: a board card line sits 3px above the card, or 2px under it. */
 const CARD_LINE_ABOVE = 3;
 const CARD_LINE_BELOW = 2;
@@ -160,7 +162,7 @@ export class DatabaseFileDrop {
     if (header === undefined) return null;
     // The empty grid runs past the scroller; the line stops where the scroller cuts it (r9-audit-media).
     const view = section.closest('[data-blok-database-table-scroller]')?.getBoundingClientRect();
-    const left = view === undefined ? header.left : Math.max(header.left, view.left);
+    const left = view === undefined ? header.left - ROW_LINE_LEAD : Math.max(header.left - ROW_LINE_LEAD, view.left);
     const right = view === undefined ? header.right : Math.min(header.right, view.right);
 
     return {
@@ -182,11 +184,12 @@ export class DatabaseFileDrop {
     const box = item.getBoundingClientRect();
     const side = y <= box.top + box.height / 2 ? 'before' : 'after';
     const edge = side === 'before' ? box.top - (card ? CARD_LINE_ABOVE : 0) : box.bottom + (card ? CARD_LINE_BELOW : 0);
+    const lead = card ? 0 : ROW_LINE_LEAD;
 
     return {
       kind: 'row',
       place: { groupKey, anchorRowId: rowIdOf(item), side },
-      line: { left: box.left, centerY: edge, width: box.width },
+      line: { left: box.left - lead, centerY: edge, width: box.width + lead },
     };
   }
 }

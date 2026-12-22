@@ -75,7 +75,9 @@ describe('database file drop', () => {
     // Core's page line stands down over the view.
     expect(container.getAttribute('data-blok-drop-cue')).toBe('plate');
     expect(line()?.style.top).toBe('138px');
-    expect(line()?.style.width).toBe('600px');
+    // r11-audit-blocks file-drop-on-database: Notion's row line starts 8px left of the grid and ends with it.
+    expect(line()?.style.left).toBe('-8px');
+    expect(line()?.style.width).toBe('608px');
 
     const dropped = fileEvent('drop', cell, 150);
 
@@ -128,8 +130,9 @@ describe('database file drop', () => {
     fileEvent('dragover', blank, 170);
     expect(line()?.style.top).toBe('134px');
     // r9-audit-media file-drop-on-database: the empty grid runs past the scroller, and the line stops where it is cut, as Notion's.
-    expect(line()?.style.left).toBe('0px');
-    expect(line()?.style.width).toBe('712px');
+    // r11-audit-blocks: it starts 8px left of the grid, as Notion's.
+    expect(line()?.style.left).toBe('-8px');
+    expect(line()?.style.width).toBe('720px');
     fileEvent('drop', blank, 170);
 
     expect(options.onRow).toHaveBeenCalledWith([expect.any(File)], { groupKey: null, anchorRowId: null, side: 'after' });
@@ -147,6 +150,7 @@ describe('database file drop', () => {
     if (card === null || add === null) throw new Error('no card');
     box(card, 10, 100, 260, 40);
     fileEvent('dragover', card, 110);
+    expect(line()?.style.left).toBe('10px');
     expect(line()?.style.width).toBe('260px');
     fileEvent('drop', card, 110);
     expect(options.onRow).toHaveBeenLastCalledWith([expect.any(File)], { groupKey: 'o-done', anchorRowId: 'r4', side: 'before' });

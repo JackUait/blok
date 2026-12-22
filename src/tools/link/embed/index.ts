@@ -195,6 +195,8 @@ function resolveEmbedRender(
 }
 
 const FULL_WIDTH_PERCENT = 100;
+/** Notion's embed leaves full width 32px under the column (16px of travel), not one 48px step. */
+const EMBED_FULL_BAND_PX = 32;
 const IFRAME_ALLOW = 'encrypted-media; fullscreen; picture-in-picture';
 
 /**
@@ -1191,6 +1193,7 @@ export class Embed implements BlockTool {
       edge,
       alignment: this.data.alignment ?? 'center',
       minWidthPx: embedMinWidthPx(this.data.service, registryEntry(this.data.service)?.type),
+      fullBandPx: EMBED_FULL_BAND_PX,
       // A side drag hides the handles; a corner drag keeps them.
       fadeHandles: side,
       // Notion hides the + and drag handle while an embed is resized.

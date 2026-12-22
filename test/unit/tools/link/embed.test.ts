@@ -979,6 +979,35 @@ describe('Embed sizing & resize', () => {
     expect(tool.save().widthPercent).toBe(60.8);
   });
 
+  it('leaves full width after 16px of travel, as Notion\'s embed', () => {
+    const tool = new Embed(createOptions(iframeData()));
+    const root = tool.render();
+    const figure = figureOf(root);
+
+    if (!figure) {
+      throw new Error('figure missing');
+    }
+
+    Object.defineProperty(root, 'getBoundingClientRect', { value: () => makeRect(704, 0) });
+    Object.defineProperty(figure, 'getBoundingClientRect', { value: () => makeRect(704, 0) });
+
+    const handle = root.querySelector<HTMLElement>('[data-role="resize-handle"][data-edge="right"]');
+
+    if (!handle) {
+      throw new Error('handle missing');
+    }
+    handle.setPointerCapture = (): void => undefined;
+    handle.releasePointerCapture = (): void => undefined;
+
+    handle.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 1000, bubbles: true }));
+    handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 985, bubbles: true }));
+    expect(figure.style.width).toBe('100%');
+    handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 984, bubbles: true }));
+    // 656 of 704.
+    expect(figure.style.width).toBe('93.18%');
+    handle.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 984, bubbles: true }));
+  });
+
   it('snaps the width while the handle is still held, as Notion and image and video do', () => {
     const tool = new Embed(createOptions(iframeData()));
     const root = tool.render();

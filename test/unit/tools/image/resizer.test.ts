@@ -31,6 +31,31 @@ describe('computeWidthResult', () => {
     expect(notionDrag(1000 - 150)).toBe(368);
   });
 
+  it('keeps an image or video full width for one 48px step of travel, then snaps', () => {
+    // Centred, so the width moves 2px per pointer px: raw 656 at 24px, 654 at 25px.
+    expect(notionDrag(1000 - 24)).toBe(704);
+    expect(notionDrag(1000 - 25)).toBe(656);
+  });
+
+  it('leaves full width at 16px of travel with a 32px band, as Notion\'s embed (steps at 16, 29, 53)', () => {
+    const embedDrag = (travel: number): number => px(computeWidthResult({
+      edge: 'right',
+      containerWidth: NOTION_COLUMN,
+      startWidth: NOTION_COLUMN,
+      startX: 1000,
+      currentX: 1000 - travel,
+      alignFrac: 0.5,
+      fullBandPx: 32,
+    }).percent);
+
+    expect(embedDrag(15)).toBe(704);
+    expect(embedDrag(16)).toBe(656);
+    expect(embedDrag(28)).toBe(656);
+    expect(embedDrag(29)).toBe(608);
+    expect(embedDrag(52)).toBe(608);
+    expect(embedDrag(53)).toBe(560);
+  });
+
   it('snaps in 12px steps while the width is under 144px', () => {
     const result = computeWidthResult({
       edge: 'right', containerWidth: 1000, startWidth: 200, startX: 0, currentX: -100, alignFrac: 0,

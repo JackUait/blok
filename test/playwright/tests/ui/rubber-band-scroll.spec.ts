@@ -243,7 +243,8 @@ test.describe('rubber band selection while the page scrolls', () => {
       test('a quick drag released at once selects up to the release point', async ({ page }) => {
         await mount(page, mode, 30);
 
-        const endY = await centreY(page, 9);
+        // Row 7 is clear of the 40px auto-scroll zone at the bottom; row 9 sits on its edge.
+        const endY = await centreY(page, 7);
 
         await page.mouse.move(BAND_X, await centreY(page, 1));
         await page.mouse.down();
@@ -251,7 +252,7 @@ test.describe('rubber band selection while the page scrolls', () => {
         await page.mouse.move(await contentX(page), endY, { steps: 1 });
         await page.mouse.up();
 
-        expect(await selectedIndices(page)).toEqual(range(1, 9));
+        expect(await selectedIndices(page)).toEqual(range(1, 7));
       });
     });
   }

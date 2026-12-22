@@ -188,12 +188,15 @@ describe('database timeline styles', () => {
     expect(ruleBody('[data-blok-database-timeline-units] > [data-range-edge] [data-blok-database-timeline-day-number]')).toContain('color: var(--blok-text)');
   });
 
-  // Notion (dnd lab, db-timeline-bar-resize-edge): col-resize from 2px inside the bar edge to 4px outside it.
-  it('puts each resize handle 2px inside the bar edge and 4px outside', () => {
+  // Notion (dnd lab, db-timeline-bar-resize-edge): col-resize from 2px inside the bar edge. Its end resizer is 8px,
+  // 2 in to 6 out, so it meets the link handle (r9-notion.json); the start edge is unmeasured and stays 2 in to 4 out.
+  it('puts the start handle 2px in to 4px out, and the end handle 2px in to 6px out', () => {
     expect(ruleBody('[data-blok-database-timeline-resize]')).toMatch(/inline-size:\s*6px/);
     expect(ruleBody('[data-blok-database-timeline-resize]')).toMatch(/cursor:\s*col-resize/);
     expect(ruleBody('[data-blok-database-timeline-resize="start"]')).toMatch(/inset-inline-start:\s*-4px/);
-    expect(ruleBody('[data-blok-database-timeline-resize="end"]')).toMatch(/inset-inline-end:\s*-4px/);
+    expect(ruleBody('[data-blok-database-timeline-resize="end"]')).toMatch(/inset-inline-end:\s*-6px/);
+    expect(ruleBody('[data-blok-database-timeline-resize="end"]')).toMatch(/inline-size:\s*8px/);
+    expect(ruleBody('[data-blok-database-timeline-link-handle]')).toMatch(/inset-inline-end:\s*-16px/);
     expect(css).toMatch(/\[data-blok-database-timeline\]:is\(\[data-dragging="start"\], \[data-dragging="end"\]\) \[data-blok-database-timeline-bar\]\[data-dragging\] \* \{\s*cursor: col-resize;/);
   });
 

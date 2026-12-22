@@ -27306,7 +27306,8 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 }
 
 [data-blok-database-timeline-resize="end"] {
-  inset-inline-end: -4px;
+  inset-inline-end: -6px;
+  inline-size: 8px;
 }
 
 [data-blok-database-timeline-new] {

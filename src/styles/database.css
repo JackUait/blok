@@ -17252,7 +17252,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   background-color: var(--blok-text);
 }
 
-/* Each handle sits 4px out and 2px in. Notion's end marker is 2px in and 1px out; the start one mirrors it (unmeasured). */
+/* Each handle starts 2px in. Notion's end marker is 2px in and 1px out; the start one mirrors it (unmeasured). */
 [data-blok-database-timeline-resize="start"]::after {
   inset-inline-start: 3px;
 }
@@ -17446,7 +17446,8 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   white-space: nowrap;
 }
 
-/* Notion (dnd lab, db-timeline-bar-resize-edge): 2px inside the bar edge, 4px outside. */
+/* Notion (dnd lab, db-timeline-bar-resize-edge): 2px inside the bar edge. The end one is Notion's 8px resizer,
+   2 in to 6 out, so it meets the link handle; the start edge is unmeasured, so it keeps 4 out. */
 [data-blok-database-timeline-resize] {
   position: absolute;
   inset-block: 0;
@@ -17459,7 +17460,8 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 }
 
 [data-blok-database-timeline-resize="end"] {
-  inset-inline-end: -4px;
+  inset-inline-end: -6px;
+  inline-size: 8px;
 }
 
 [data-blok-database-timeline-new] {

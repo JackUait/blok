@@ -138,6 +138,36 @@ describe('database file drop', () => {
     expect(options.onRow).toHaveBeenCalledWith([expect.any(File)], { groupKey: null, anchorRowId: null, side: 'after' });
   });
 
+  // The row gutter sits on the inline-start side, so in RTL the 8px lead runs out of the grid's right edge.
+  it('RTL: the row line extends on the right, where the gutter is', () => {
+    const { container } = setup(`<div style="direction: rtl">${TABLE}</div>`);
+    const row = container.querySelector('[data-row-id="r2"]');
+    const cell = row?.querySelector('[data-property-id="p-title"]');
+
+    if (row === null || row === undefined || cell === null || cell === undefined) throw new Error('no row');
+    box(row, 331, 140, 700, 40);
+    fileEvent('dragover', cell, 150);
+
+    expect(line()?.style.left).toBe('331px');
+    expect(line()?.style.width).toBe('708px');
+  });
+
+  it('RTL: an empty table\'s line extends on the right too, and stops where the scroller cuts it', () => {
+    const { container } = setup('<div style="direction: rtl"><div data-blok-database-table-scroller><div data-blok-database-table-grid><div data-blok-database-table-header></div><div data-blok-database-table-blank-row></div></div></div></div>');
+    const scroller = container.querySelector('[data-blok-database-table-scroller]');
+    const header = container.querySelector('[data-blok-database-table-header]');
+    const blank = container.querySelector('[data-blok-database-table-blank-row]');
+
+    if (scroller === null || header === null || blank === null) throw new Error('no header');
+    box(scroller, 300, 100, 854, 159);
+    box(header, 331, 100, 700, 36);
+    box(blank, 331, 136, 700, 37);
+    fileEvent('dragover', blank, 170);
+
+    expect(line()?.style.left).toBe('331px');
+    expect(line()?.style.width).toBe('708px');
+  });
+
   it('a board card: the card line, and the drop makes a card in that column', () => {
     const { container, options } = setup(`
       <div data-blok-database-column data-option-id="o-done">

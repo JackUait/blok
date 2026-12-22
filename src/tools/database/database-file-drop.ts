@@ -1,3 +1,4 @@
+import { getElementDirection } from '../../components/utils/direction';
 import { DatabaseDropLine } from './database-drop-line';
 
 /** Where a dropped file's new row goes: next to `anchorRowId`, or first when there is none. */
@@ -27,6 +28,10 @@ const PLATE = 'data-blok-database-file-drop-plate';
 const CUE = 'data-blok-drop-cue';
 /** r11-audit-blocks file-drop-on-database: Notion's row line, and the empty view's, start this far left of the grid. */
 const ROW_LINE_LEAD = 8;
+
+/** The lead goes on the inline-start side, where the row gutter is: the right in RTL. */
+const leadOf = (el: Element): { left: number; right: number } =>
+  getElementDirection(el) === 'rtl' ? { left: 0, right: ROW_LINE_LEAD } : { left: ROW_LINE_LEAD, right: 0 };
 /** r6-notion-b item 20: a board card line sits 3px above the card, or 2px under it. */
 const CARD_LINE_ABOVE = 3;
 const CARD_LINE_BELOW = 2;
@@ -162,8 +167,9 @@ export class DatabaseFileDrop {
     if (header === undefined) return null;
     // The empty grid runs past the scroller; the line stops where the scroller cuts it (r9-audit-media).
     const view = section.closest('[data-blok-database-table-scroller]')?.getBoundingClientRect();
-    const left = view === undefined ? header.left - ROW_LINE_LEAD : Math.max(header.left - ROW_LINE_LEAD, view.left);
-    const right = view === undefined ? header.right : Math.min(header.right, view.right);
+    const lead = leadOf(section);
+    const left = view === undefined ? header.left - lead.left : Math.max(header.left - lead.left, view.left);
+    const right = view === undefined ? header.right + lead.right : Math.min(header.right + lead.right, view.right);
 
     return {
       kind: 'row',
@@ -184,12 +190,12 @@ export class DatabaseFileDrop {
     const box = item.getBoundingClientRect();
     const side = y <= box.top + box.height / 2 ? 'before' : 'after';
     const edge = side === 'before' ? box.top - (card ? CARD_LINE_ABOVE : 0) : box.bottom + (card ? CARD_LINE_BELOW : 0);
-    const lead = card ? 0 : ROW_LINE_LEAD;
+    const lead = card ? { left: 0, right: 0 } : leadOf(item);
 
     return {
       kind: 'row',
       place: { groupKey, anchorRowId: rowIdOf(item), side },
-      line: { left: box.left - lead, centerY: edge, width: box.width + lead },
+      line: { left: box.left - lead.left, centerY: edge, width: box.width + lead.left + lead.right },
     };
   }
 }

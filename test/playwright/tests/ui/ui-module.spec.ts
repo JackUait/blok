@@ -1196,7 +1196,7 @@ test.describe('ui module', () => {
       expect(toolbarOpenedAfter).toBe(true);
     });
 
-    test('toolbar closes when starting rubber band selection from inside editor horizontally', async ({ page }) => {
+    test('the + and drag handle stay through a plain text drag from inside the editor, as Notion', async ({ page }) => {
       // Create a centered editor with margins
       await page.evaluate(async ({ holder }) => {
         const existingHolder = document.getElementById(holder);
@@ -1250,11 +1250,7 @@ test.describe('ui module', () => {
 
       expect(toolbarOpenedBefore).toBe(true);
 
-      // Get the position to start selection - start from inside a paragraph (contentEditable)
-      // but within the editor's horizontal content bounds. The source fix in
-      // rectangleSelection.processMouseDown closes the toolbar even when starting from
-      // contentEditable, as long as the pointer is within the horizontal content bounds.
-      // Using locators for auto-waiting and better error messages
+      // Start inside a paragraph, within the editor's horizontal content bounds.
       const toolbarLocator = page.locator('[data-blok-testid="toolbar"]');
       const redactorLocator = page.locator('[data-blok-testid="redactor"]');
 
@@ -1270,20 +1266,15 @@ test.describe('ui module', () => {
       await page.mouse.move(startPos.x, startPos.y);
       await page.mouse.down();
 
-      // Move to right margin to trigger rectangle selection
       await page.mouse.move(startPos.x + 300, startPos.y + 100, { steps: 10 });
-
-      // Trigger one more single-pixel move
       await page.mouse.move(startPos.x + 301, startPos.y + 100);
 
-      // When starting from inside the editor horizontally, toolbar should close
       const toolbarOpenedDuring = await page.evaluate(() => {
         const toolbar = document.querySelector('[data-blok-testid="toolbar"]');
         return toolbar?.hasAttribute('data-blok-opened') ?? false;
       });
 
-      // Toolbar should be closed when selection starts from inside horizontal bounds
-      expect(toolbarOpenedDuring).toBe(false);
+      expect(toolbarOpenedDuring).toBe(true);
 
       await page.mouse.up();
     });

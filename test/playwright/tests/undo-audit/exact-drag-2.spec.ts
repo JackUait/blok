@@ -264,7 +264,8 @@ test.describe('undo exactness, drag part 2 (e2e)', () => {
         P('p-after', 'after'),
       ]);
       const { after } = await expectExactUndoE2E(page, async () => {
-        await drag(page, 'l1', await edgeOf(page, 'k1', 'top'));
+        // The top of a callout's title line is the slot before the callout (Notion), so aim at its bottom.
+        await drag(page, 'l1', await edgeOf(page, 'k1', ctx === 'callout' ? 'bottom' : 'top'));
       });
 
       expect(parentOf(after.saved, 'l1')).toBe('box');

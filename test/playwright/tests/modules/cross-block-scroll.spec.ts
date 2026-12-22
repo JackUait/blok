@@ -25,6 +25,8 @@ type Layout = {
   stickyHeader?: boolean;
   /** Make this block a divider, so a drag across it is a block-level selection. */
   dividerAt?: number;
+  /** Index of a block with no text that no press drags (a divider row drags its block). */
+  textlessAt?: number;
   /** A common host style: one-viewport-tall html/body, body clipping x. */
   clippedBody?: boolean;
 };
@@ -35,11 +37,15 @@ type Layout = {
  * after it so the page can scroll past the last block.
  */
 const createBlok = async (page: Page, layout: Layout = {}): Promise<void> => {
-  const blocks: OutputData['blocks'] = Array.from({ length: BLOCK_COUNT }, (_, index) => (
-    index === layout.dividerAt
-      ? { type: 'divider', data: {} }
-      : { type: 'paragraph', data: { text: `Block number ${index} with some text here` } }
-  ));
+  const blocks: OutputData['blocks'] = Array.from({ length: BLOCK_COUNT }, (_, index) => {
+    if (index === layout.dividerAt) {
+      return { type: 'divider', data: {} };
+    }
+
+    return index === layout.textlessAt
+      ? { type: 'textless', data: {} }
+      : { type: 'paragraph', data: { text: `Block number ${index} with some text here` } };
+  });
 
   await page.evaluate(async ({ holder, scrollerId, blokBlocks, withContainer, withHeader, withClippedBody }) => {
     if (window.blokInstance) {
@@ -95,8 +101,23 @@ const createBlok = async (page: Page, layout: Layout = {}): Promise<void> => {
     spacer.style.height = '300px';
     fixture.appendChild(spacer);
 
+    class TextlessTool {
+      public render(): HTMLElement {
+        const box = document.createElement('div');
+
+        box.style.height = '24px';
+
+        return box;
+      }
+
+      public save(): Record<string, never> {
+        return {};
+      }
+    }
+
     const blok = new window.Blok({
       holder,
+      tools: { textless: { class: TextlessTool } },
       data: { blocks: blokBlocks },
     });
 
@@ -453,7 +474,7 @@ for (const container of [false, true]) {
 
 /**
  * Start a block-level drag at `from` and move over `over`, holding the button.
- * It presses a divider at `from`, so the drag has no text anchor. (A Shift+press
+ * It presses a textless block at `from`, so the drag has no text anchor. (A Shift+press
  * no longer extends a range: moving it drags the selected blocks, as in Notion.)
  */
 const startBlockDrag = async (
@@ -497,7 +518,7 @@ for (const container of [false, true]) {
   test.describe(`${what} with scroll ${where}`, () => {
     const layoutFor = (anchor: number): Layout => ({
       container,
-      dividerAt: anchor,
+      textlessAt: anchor,
     });
 
     test.beforeAll(() => {

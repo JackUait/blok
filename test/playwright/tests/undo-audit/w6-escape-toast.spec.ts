@@ -231,7 +231,7 @@ test.describe('Escape from the block menu keeps the block selected (V3)', () => 
     expect(await selectedIds(page)).toEqual(['p2']);
   });
 
-  test('a click outside the menu still lets the selection go', async ({ page }) => {
+  test('a click outside the menu only closes it: the block stays selected, and the next click lets it go, as Notion', async ({ page }) => {
     await createBlok(page, BASE);
     await editable(page, 'p2').click();
     await gap(page);
@@ -240,7 +240,10 @@ test.describe('Escape from the block menu keeps the block selected (V3)', () => 
     await editable(page, 'p3').click();
     await expect(page.locator(TUNES_POPOVER)).toBeHidden();
     await gap(page, 300);
-    expect(await selectedIds(page)).toEqual([]);
+    expect(await selectedIds(page)).toEqual(['p2']);
+
+    await editable(page, 'p3').click();
+    await expect.poll(() => selectedIds(page)).toEqual([]);
   });
 });
 

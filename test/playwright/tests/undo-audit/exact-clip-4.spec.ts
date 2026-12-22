@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from '../helpers/shared-page';
-import { expectExactUndoE2E, mountExact, pause } from '../helpers/undo-exactness';
+import { expectExactUndoE2E, mountExact, pause, snapshotExact } from '../helpers/undo-exactness';
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
 const OPEN_DEFECTS = new Set<string>([
@@ -247,7 +247,8 @@ test.describe('undo exactness, CLIP part 4: block drag and drop (e2e)', () => {
     test(`CLIP-83 drag a block onto the bottom half of an open container title (${ctx})`, async ({ page }) => {
       await mountExact(page, kidsDoc(ctx));
       const { after } = await expectExactUndoE2E(page, async () => {
-        await drag(page, 'p-mid', await edgeOf(page, 'box', 'bottom'));
+        // Its title, not its box: a toggle's box ends under its last row, where the slot after it wins (Notion).
+        await drag(page, 'p-mid', await at(page, 'box', 0.5, 0.75));
       });
 
       expect(parentOf(after.saved, 'p-mid')).toBe('box');
@@ -377,7 +378,8 @@ test.describe('undo exactness, CLIP part 4: block drag and drop (e2e)', () => {
     const { after } = await expectExactUndoE2E(page, async () => {
       const a = await edgeOf(page, 'a', 'bottom');
 
-      await drag(page, 'c', { x: await contentLeft(page) + Math.round(1.3 * INDENT_PER_LEVEL), y: a.y });
+      // A paragraph follows the row, so its child line is raised (Notion) and its last 3px are the root line's.
+      await drag(page, 'c', { x: await contentLeft(page) + Math.round(1.3 * INDENT_PER_LEVEL), y: a.y - 4 });
     });
 
     expect(parentOf(after.saved, 'c')).toBe('a');
@@ -739,7 +741,7 @@ test.describe('undo exactness, CLIP part 4: native text drag and drop (e2e)', ()
     expect(JSON.stringify((await page.evaluate(() => window.blokInstance?.save()))?.blocks)).toBe(before);
   });
 
-  test('CLIP-104 text dragged in from outside the editor dropped into a block (top)', async ({ page }) => {
+  test('CLIP-104 text dragged in from outside the editor inserts nothing and leaves no undo step, as Notion (top)', async ({ page }) => {
     await mountExact(page, [P('a', 'alpha'), P('b', 'charlie')]);
     await page.evaluate(() => {
       const src = document.createElement('div');
@@ -754,16 +756,22 @@ test.describe('undo exactness, CLIP part 4: native text drag and drop (e2e)', ()
       });
       document.body.appendChild(src);
     });
-    const { after } = await expectExactUndoE2E(page, async () => {
-      const src = await page.getByTestId('outside-src').boundingBox();
+    const before = await snapshotExact(page);
+    const src = await page.getByTestId('outside-src').boundingBox();
 
-      if (src === null) {
-        throw new Error('no outside source');
-      }
-      await nativeDrag(page, { x: src.x + src.width / 2, y: src.y + src.height / 2 }, await at(page, 'b', 0.95, 0.5));
+    if (src === null) {
+      throw new Error('no outside source');
+    }
+    await page.evaluate(() => {
+      document.addEventListener('drop', () => document.body.setAttribute('data-drop-seen', ''), { capture: true, once: true });
     });
+    await nativeDrag(page, { x: src.x + src.width / 2, y: src.y + src.height / 2 }, await at(page, 'b', 0.95, 0.5));
+    await pause(page);
 
-    expect(JSON.stringify(after.saved)).toContain('dropped');
+    // The drop itself must reach the editor, or the test proves nothing.
+    expect(await page.evaluate(() => document.body.hasAttribute('data-drop-seen'))).toBe(true);
+    expect(await snapshotExact(page)).toEqual(before);
+    expect(await page.evaluate(() => window.blokInstance?.history.canUndo())).toBe(false);
   });
 
   test('CLIP-105 paste during a block drag is swallowed; one undo reverts the drop (top)', async ({ page }) => {

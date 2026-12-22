@@ -191,6 +191,14 @@ const pasteInto = async (locator: Locator, data: Record<string, string>): Promis
   }, data);
 };
 
+/**
+ * Firefox everywhere, and Chromium and WebKit on Linux, start their own drag of
+ * the selected text on the first move, so the range never changes. macOS waits
+ * for a held press first. CI runs on Linux, so these tests run on a Mac only.
+ */
+const dragsSelectedTextNatively = (browserName: string): boolean => browserName === 'firefox' || process.platform === 'linux';
+const NATIVE_TEXT_DRAG = 'The browser drags the selected text natively';
+
 test.describe('cross-block text selection', () => {
   test.beforeAll(() => {
     ensureBlokBundleBuilt();
@@ -341,8 +349,7 @@ test.describe('cross-block text selection', () => {
   });
 
   test('a drag from selected text keeps its toolbar open, as Notion', async ({ page, browserName }) => {
-    // Firefox starts its own drag of the selected text here, on main as well, so the range never moves.
-    test.skip(browserName === 'firefox', 'Firefox drags the selected text natively');
+    test.skip(dragsSelectedTextNatively(browserName), NATIVE_TEXT_DRAG);
     await createBlokWithBlocks(page, createParagraphs([
       'First block text',
       'Second block text',
@@ -481,7 +488,7 @@ test.describe('cross-block text selection', () => {
 
   // r6-notion-b item 26: the card stays where it opened for the whole drag.
   test('mid-drag the toolbar stays where it opened, then goes under the new selection, as Notion', async ({ page, browserName }) => {
-    test.skip(browserName === 'firefox', 'Firefox drags the selected text natively');
+    test.skip(dragsSelectedTextNatively(browserName), NATIVE_TEXT_DRAG);
     await createBlokWithBlocks(page, createParagraphs([
       'First block text',
       'Second block text',
@@ -522,7 +529,7 @@ test.describe('cross-block text selection', () => {
   });
 
   test('a drag from selected text that the window cuts short leaves its toolbar clickable', async ({ page, browserName }) => {
-    test.skip(browserName === 'firefox', 'Firefox drags the selected text natively');
+    test.skip(dragsSelectedTextNatively(browserName), NATIVE_TEXT_DRAG);
     await createBlokWithBlocks(page, createParagraphs([
       'First block text',
       'Second block text',

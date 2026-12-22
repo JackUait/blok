@@ -95,11 +95,15 @@ describe('CalloutTool read-only toggle rewires interaction', () => {
     const wrapper = tool.render();
     const card = wrapper.matches('[data-blok-tool="callout"]') ? wrapper : wrapper.querySelector('[data-blok-tool="callout"]');
 
+    const children = card?.querySelector('[data-blok-toggle-children]');
+
     expect(card).not.toHaveClass('cursor-text');
     tool.setReadOnly(false);
     expect(card).toHaveClass('cursor-text');
+    expect(children).toHaveClass('cursor-auto');
     tool.setReadOnly(true);
     expect(card).not.toHaveClass('cursor-text');
+    expect(children).not.toHaveClass('cursor-auto');
   });
 
   it('opens the emoji picker on click after a read-only render is toggled editable', () => {

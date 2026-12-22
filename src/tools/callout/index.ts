@@ -40,6 +40,7 @@ import {
   EMOJI_JUMP_IN_ANIMATION,
   EMOJI_GHOST_STYLES,
   EDITABLE_CARD_CURSOR,
+  EDITABLE_CHILDREN_CURSOR,
 } from './constants';
 import { overrideStatic } from '../../components/utils/override-static';
 
@@ -541,6 +542,7 @@ export class CalloutTool implements BlockTool {
 
     this._dom.emojiButton.disabled = state;
     this._dom.wrapper.classList.toggle(EDITABLE_CARD_CURSOR, !state);
+    this._dom.childContainer.classList.toggle(EDITABLE_CHILDREN_CURSOR, !state);
 
     if (state) {
       this.unwireEditableListeners();

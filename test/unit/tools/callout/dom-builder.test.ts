@@ -36,6 +36,8 @@ describe('buildCalloutDOM', () => {
     const { buildCalloutDOM } = await import('../../../../src/tools/callout/dom-builder');
 
     expect(buildCalloutDOM({ emoji: '💡', readOnly: false, addEmojiLabel: 'Add emoji' }).childContainer).toHaveClass('cursor-auto');
+    // Read-only has no text cursor to undo, and the static view renders no such class.
+    expect(buildCalloutDOM({ emoji: '💡', readOnly: true, addEmojiLabel: 'Add emoji' }).childContainer).not.toHaveClass('cursor-auto');
   });
 
   it('wrapper is a flex row with emoji and childContainer as direct children', async () => {

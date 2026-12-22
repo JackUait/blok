@@ -46,6 +46,8 @@ export const FIRST_CALLOUT_BACKGROUND = 'gray';
 export const WRAPPER_STYLES = CALLOUT_WRAPPER_CLASSES.join(' ');
 /** Notion shows a text cursor over an editable card's padding. Tool side only: the static view keeps the shared wrapper classes. */
 export const EDITABLE_CARD_CURSOR = 'cursor-text';
+/** cursor is inherited: the card's text cursor must not reach the child blocks. Goes on and off with EDITABLE_CARD_CURSOR. */
+export const EDITABLE_CHILDREN_CURSOR = 'cursor-auto';
 /**
  * Notion's emoji: a 16.8px glyph in a 20x26 box, 16.59px in from the card at a
  * 16px callout. Written in the glyph's own em (`/ 16.8`) so it scales with

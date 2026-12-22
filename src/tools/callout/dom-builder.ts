@@ -8,6 +8,7 @@ import {
   EMOJI_FACE_STYLES,
   CHILDREN_STYLES,
   EDITABLE_CARD_CURSOR,
+  EDITABLE_CHILDREN_CURSOR,
 } from './constants';
 
 export interface CalloutDOMRefs {
@@ -71,8 +72,8 @@ export function buildCalloutDOM(options: BuildCalloutDOMOptions): CalloutDOMRefs
 
   // Children container — holds all block children
   const childContainer = document.createElement('div');
-  // cursor is inherited: the card's text cursor must not reach the child blocks.
-  childContainer.className = `${CHILDREN_STYLES} cursor-auto`;
+  childContainer.className = CHILDREN_STYLES;
+  childContainer.classList.toggle(EDITABLE_CHILDREN_CURSOR, !readOnly);
   childContainer.setAttribute(TOGGLE_ATTR.toggleChildren, '');
   childContainer.setAttribute(DATA_ATTR.nestedBlocks, '');
   childContainer.setAttribute('data-blok-child-toolbar', '');

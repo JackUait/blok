@@ -12,6 +12,8 @@ import type { BlokEventMap } from "../../../../../src/components/events";
 import type { BlokModules } from "../../../../../src/types-internal/blok-modules";
 import type { Block } from "../../../../../src/components/block";
 import { DATA_ATTR } from "../../../../../src/components/constants";
+import { PageLink } from "../../../../../src/tools/page-link";
+import type { API } from "../../../../../types";
 import { flatIndexForPlacement } from "../../../../../src/components/utils/tree-order";
 import type { TreePlacement } from "../../../../../src/components/utils/tree-order";
 import * as tooltip from "../../../../../src/components/utils/tooltip";
@@ -4884,6 +4886,7 @@ describe("DragManager - Component Integration", () => {
       settings: Record<string, unknown>,
       saved: Array<Record<string, unknown>> = [{ id: "block-1", type: "paragraph", data: { text: "Alpha" } }],
       target: "crumb" | "page" | "page-link" = "crumb",
+      toolElement?: HTMLElement,
     ) => {
       const token = { kind: "edit" };
       const removed: { any: boolean } = { any: false };
@@ -4895,7 +4898,13 @@ describe("DragManager - Component Integration", () => {
       const save = vi.fn(() => Promise.resolve({ blocks: saved }));
       const setup = createDragManager();
       const crumbBlock = setup.blocks[3];
-      const toolRoot = crumbBlock.holder.querySelector("[data-blok-element-content] > div") as HTMLElement;
+      const stubRoot = crumbBlock.holder.querySelector("[data-blok-element-content] > div") as HTMLElement;
+      // A real tool's root, rendered by the test, stands in for the stub.
+      const toolRoot = toolElement ?? stubRoot;
+
+      if (toolElement !== undefined) {
+        stubRoot.replaceWith(toolElement);
+      }
       const crumb = document.createElement("a");
 
       if (target === "crumb") {
@@ -4904,8 +4913,10 @@ describe("DragManager - Component Integration", () => {
         toolRoot.appendChild(crumb);
         (crumbBlock as unknown as { name: string }).name = "breadcrumb";
       } else {
-        toolRoot.setAttribute(DATA_ATTR.tool, target);
-        toolRoot.setAttribute(DATA_ATTR.dropPage, "top");
+        if (toolElement === undefined) {
+          toolRoot.setAttribute(DATA_ATTR.tool, target);
+          toolRoot.setAttribute(DATA_ATTR.dropPage, "top");
+        }
         (crumbBlock as unknown as { name: string }).name = target;
       }
       (crumbBlock as unknown as { tool: unknown }).tool = { isLayout: false, settings };
@@ -4956,17 +4967,51 @@ describe("DragManager - Component Integration", () => {
     });
 
     // A Link to page may point at the page this editor shows; moving there would hold the block twice.
+    const renderLink = async (config: Record<string, unknown>): Promise<HTMLElement> => {
+      const link = new PageLink({
+        api: { i18n: { t: (key: string) => key } } as unknown as API,
+        block: { dispatchChange: vi.fn() } as never,
+        data: { pageId: "top" },
+        config: { resolve: () => ({ title: "Top" }), ...config },
+        origin: "load",
+        readOnly: false,
+      });
+      const root = link.render();
+
+      link.rendered();
+      await vi.runAllTimersAsync();
+
+      return root;
+    };
+
     it("moves nothing into the page this editor shows, which a link can name", async () => {
       const saveDocument = vi.fn(() => Promise.resolve());
       const loadDocument = vi.fn(() => ({ blocks: [] }));
       const trail = vi.fn(() => [{ pageId: "root", title: "Root" }, { pageId: "top", title: "Here" }]);
-      const { removeBlock } = crumbSetup({ loadDocument, saveDocument, trail }, undefined, "page-link");
+      const settings = { loadDocument, saveDocument, trail };
+      const { removeBlock, crumbBlock } = crumbSetup(settings, undefined, "page-link", await renderLink(settings));
 
+      expect(crumbBlock.holder.getAttribute("data-drop-indicator")).toBe("into");
       document.dispatchEvent(createMouseEvent("mouseup", { clientX: 50, clientY: 222 }));
       await vi.runAllTimersAsync();
 
       expect(saveDocument).not.toHaveBeenCalled();
       expect(removeBlock).not.toHaveBeenCalled();
+    });
+
+    // gate r11: with no trail a link to the page shown here would write that page's own stored document.
+    it("gives a Link to page a plain drop when the host has no trail", async () => {
+      const saveDocument = vi.fn(() => Promise.resolve());
+      const settings = { loadDocument: vi.fn(() => ({ blocks: [] })), saveDocument };
+      const { crumbBlock, modules, removeBlock } = crumbSetup(settings, undefined, "page-link", await renderLink(settings));
+
+      expect(crumbBlock.holder.getAttribute("data-drop-indicator")).not.toBe("into");
+      document.dispatchEvent(createMouseEvent("mouseup", { clientX: 50, clientY: 222 }));
+      await vi.runAllTimersAsync();
+
+      expect(saveDocument).not.toHaveBeenCalled();
+      expect(removeBlock).not.toHaveBeenCalled();
+      expect(modules.BlockManager.move).toHaveBeenCalled();
     });
 
     // gate r10: read-only that turns on during the page save must not leave the block in both pages.

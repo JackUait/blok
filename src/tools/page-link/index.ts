@@ -362,7 +362,8 @@ export class PageLink implements BlockTool {
   private renderView(): void {
     this.root?.replaceChildren(this.buildLink());
     // Core reads the page a drop moves into from the root, as for the page block.
-    if (this.isNavigable) {
+    // A link may name the page shown here; only the host's trail can tell, so no trail, no drop.
+    if (this.isNavigable && this.config.trail !== undefined) {
       this.root?.setAttribute(DATA_ATTR.dropPage, this.data.pageId);
     } else {
       this.root?.removeAttribute(DATA_ATTR.dropPage);

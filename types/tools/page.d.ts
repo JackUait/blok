@@ -285,6 +285,7 @@ export interface PageConfig {
    * and a block dragged onto the page block, a Link to page block or a
    * breadcrumb crumb moves to the end of that page's document, as in Notion.
    * Such a drop never writes the page `trail` ends with: this editor's page.
+   * A Link to page takes the drop only when its config also has `trail`.
    * Return `null` when the page is missing.
    */
   loadDocument?(pageId: string): OutputData | null | Promise<OutputData | null>;

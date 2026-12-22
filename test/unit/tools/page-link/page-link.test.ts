@@ -82,7 +82,7 @@ describe('PageLink', () => {
 
   // USER 2026-12-22: a block dropped on a Link to page moves into the linked page, as Notion.
   it('names its page for a drop into it while the page opens', async () => {
-    const link = new PageLink(options({ pageId: 'p1' }, { resolve: () => ({ title: 'Roadmap' }) }));
+    const link = new PageLink(options({ pageId: 'p1' }, { resolve: () => ({ title: 'Roadmap' }), trail: () => [] }));
     const root = link.render();
 
     link.rendered();
@@ -91,11 +91,22 @@ describe('PageLink', () => {
     expect(root.getAttribute('data-blok-drop-page')).toBe('p1');
   });
 
+  // Without the trail a link to the page shown here would write that page's stored document.
+  it('names no page for a drop when the host has no trail to tell the page shown here', async () => {
+    const link = new PageLink(options({ pageId: 'p1' }, { resolve: () => ({ title: 'Roadmap' }) }));
+    const root = link.render();
+
+    link.rendered();
+    await flush();
+
+    expect(root.hasAttribute('data-blok-drop-page')).toBe(false);
+  });
+
   it.each([
     ['missing', null],
     ['closed to the reader', { title: 'Secret', access: 'none' as const }],
   ])('names no page for a drop when the page is %s', async (_state, info) => {
-    const link = new PageLink(options({ pageId: 'p1' }, { resolve: () => info }));
+    const link = new PageLink(options({ pageId: 'p1' }, { resolve: () => info, trail: () => [] }));
     const root = link.render();
 
     link.rendered();

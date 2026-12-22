@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { dismiss, isClosed, resolve, RESOLVED_HOLD_MS, settle, show } from '../../../../src/components/utils/notifier/index';
+import { DUST_LIFE_MS, DUST_MS } from '../../../../src/components/utils/notifier/dust';
 import type { NotifierOptions } from '../../../../src/components/utils/notifier/types';
 
 const card = (message: string): NotifierOptions => ({
@@ -235,6 +236,24 @@ describe('Notifier card stack', () => {
     Reflect.deleteProperty(window, 'matchMedia');
 
     expect([ first?.hasAttribute('data-blok-toast-dust'), first?.classList.contains('animate-notify-slide-out') ]).toEqual([ true, false ]);
+  });
+
+  it('finishes a closing card without the global document, which a test run can take away first', () => {
+    Object.defineProperty(window, 'matchMedia', { configurable: true, value: (media: string) => ({ matches: false, media }) });
+    show(card('first'));
+    const wrapper = document.querySelector('[data-blok-testid="notifier-container"]');
+    const first = front();
+
+    closeFront();
+    Reflect.deleteProperty(window, 'matchMedia');
+    vi.stubGlobal('document', undefined);
+    try {
+      expect(() => vi.advanceTimersByTime(DUST_MS + DUST_LIFE_MS)).not.toThrow();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+
+    expect([ first?.isConnected, wrapper?.hasAttribute('data-blok-top-layer') ]).toEqual([ false, false ]);
   });
 
   describe('geometry', () => {

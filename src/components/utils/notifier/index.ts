@@ -122,9 +122,7 @@ const syncClearAll = (wrapper: HTMLElement): void => {
  * The edges follow the front card's box: mid-swap the wrapper also spans the leaving card.
  * Measured a microtask later, once a just-mounted card has its text.
  */
-const syncBehind = (): void => {
-  const wrapper = document.querySelector<HTMLElement>('[data-blok-testid="notifier-container"]');
-
+const syncBehind = (wrapper = document.querySelector<HTMLElement>('[data-blok-testid="notifier-container"]')): void => {
   if (wrapper === null) {
     return;
   }
@@ -486,15 +484,16 @@ const startToastLifecycle = (wrapper: HTMLElement, notify: HTMLElement, position
       }
     }
     // Release the Top Layer once the toast is gone and no other notification remains.
+    // These run on timers: they use the wrapper in hand, as the global document may be gone by then.
     const release = (): void => {
-      syncBehind();
+      syncBehind(wrapper);
       if (wrapper.querySelector(NOTIFICATION_SELECTOR) === null) {
         removeFromTopLayer(wrapper);
       }
     };
 
     // The wrapper shrinks once the leaving card is out of the layout, so the peeks re-measure.
-    if (notify.getAttribute('data-blok-toast') === 'card' && dissolve(notify, release, syncBehind)) {
+    if (notify.getAttribute('data-blok-toast') === 'card' && dissolve(notify, release, () => syncBehind(wrapper))) {
       return;
     }
     dismissWithAnimation(notify, position, release);

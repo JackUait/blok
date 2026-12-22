@@ -1925,6 +1925,8 @@ describe('DropTargetDetector', () => {
         kids: number;
         top?: number;
         nextHeight?: number;
+        /** The next block has one flat 40px child (a list item's child holder sits after it, not in it). */
+        nextKid?: boolean;
         source?: 'end' | 'directlyAbove' | 'twoAbove' | 'next';
       }
 
@@ -1949,15 +1951,18 @@ describe('DropTargetDetector', () => {
         const next = createToggleTestBlock({ id: 'next' });
         const spacer = createToggleTestBlock({ id: 'spacer' });
         const source = p.source === 'next' ? next : createToggleTestBlock({ id: 'src' });
+        const nextKid = createToggleTestBlock({ id: 'next-kid', parentId: 'next' });
+        const after = p.nextKid === true ? [next, nextKid, spacer] : [next, spacer];
         const orders: Record<NonNullable<Page['source']>, Block[]> = {
-          end: [above, container, ...kids, next, spacer, source],
-          next: [above, container, ...kids, next, spacer],
-          directlyAbove: [source, container, ...kids, next, spacer],
-          twoAbove: [source, above, container, ...kids, next, spacer],
+          end: [above, container, ...kids, ...after, source],
+          next: [above, container, ...kids, ...after],
+          directlyAbove: [source, container, ...kids, ...after],
+          twoAbove: [source, above, container, ...kids, ...after],
         };
         const order = orders[p.source ?? 'end'];
         const det = new DropTargetDetector({ contentRect: { left: 240, right: 960 } }, createToggleBlockManager(order));
         const nextHeight = p.nextHeight ?? 40;
+        const nextSpan = nextHeight + (p.nextKid === true ? 40 : 0);
 
         det.setSourceBlocks([source]);
         vi.spyOn(above.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(240, top - 40, 720, 40));
@@ -1968,12 +1973,13 @@ describe('DropTargetDetector', () => {
           content.appendChild(kid.holder);
         });
         vi.spyOn(next.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(240, bottom, 720, nextHeight));
-        vi.spyOn(spacer.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(240, bottom + nextHeight, 720, 40));
+        vi.spyOn(nextKid.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(270, bottom + nextHeight, 690, 40));
+        vi.spyOn(spacer.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(240, bottom + nextSpan, 720, 40));
 
         if (p.source === 'directlyAbove' || p.source === 'twoAbove') {
           vi.spyOn(source.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(240, top - (p.source === 'twoAbove' ? 80 : 40), 720, 40));
         } else if (p.source !== 'next') {
-          vi.spyOn(source.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(240, bottom + nextHeight + 40, 720, 40));
+          vi.spyOn(source.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(240, bottom + nextSpan + 40, 720, 40));
         }
         document.body.append(...order.filter(block => block.parentId === null).map(block => block.holder));
 
@@ -2035,6 +2041,7 @@ describe('DropTargetDetector', () => {
         ['c2NextTall (next 64px)', { kind: 'callout', height: 162, kids: 3, nextHeight: 64 }, [[260, 'above'], [386, 'bar:left'], [397, 'below']]],
         ['c2NextH1 (next 79px)', { kind: 'callout', height: 162, kids: 3, nextHeight: 79 }, [[260, 'above'], [386, 'bar:left'], [397, 'below']]],
         ['c2NextSrc (the next block is the source)', { kind: 'callout', height: 162, kids: 3, source: 'next' }, [[260, 'above'], [386, 'bar:left'], [397, 'below']]],
+        ['callout2, the next block a 40px bullet with a 40px child (its subtree is 80px: no zone)', { kind: 'callout', height: 162, kids: 3, nextKid: true }, [[260, 'above'], [386, 'bar:left'], [397, 'below']]],
         ['c1NextDivider (122px, next 13px)', { kind: 'callout', height: 122, kids: 2, nextHeight: 13 }, [[260, 'above'], [328, 'extra'], [357, 'below']]],
         ['callout3 (202px, the control)', { kind: 'callout', height: 202, kids: 4 }, [[260, 'above'], [382, 'extra'], [386, 'bar:left'], [437, 'below']]],
         ['callout4 (242px)', { kind: 'callout', height: 242, kids: 5 }, [[260, 'above'], [386, 'bar:left'], [477, 'below']]],

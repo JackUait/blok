@@ -2071,6 +2071,54 @@ test.describe('the gutter beside a short container', () => {
     await expectWalk(page, 'tg2', [[0, 'a-tg2:bottom'], [81, 'b-tg2:bottom'], [95, 'tg2:bottom']]);
   });
 
+  const saved = async (page: Page): Promise<Array<[string, string | null]>> => page.evaluate(async () =>
+    ((await window.blokInstance?.save())?.blocks ?? []).map(block => [block.id ?? '', block.parent ?? null] as [string, string | null]));
+
+  test('a drop in the zone under the block after a short callout lands right after that block', async ({ page }) => {
+    await startFrom(page, { blocks: [...box('co2', ['co2-a', 'co2-b'], 'callout'), ...far] }, 'src');
+    const { left, top } = await holder(page, 'co2');
+
+    expect(await shown(page, left - 15, Math.ceil(top + 110))).toEqual(['b-co2:bottom']);
+    await page.mouse.up();
+
+    await expect.poll(async () => {
+      const order = (await saved(page)).filter(([, parent]) => parent === null).map(([id]) => id);
+
+      return order.slice(order.indexOf('b-co2'), order.indexOf('b-co2') + 2);
+    }).toEqual(['b-co2', 'src']);
+    expect((await saved(page)).find(([id]) => id === 'src')?.[1]).toBeNull();
+  });
+
+  test('a next block with a child is past the 40px cutoff: the line above shows there, and the drop lands above the callout', async ({ page }) => {
+    const data: OutputData = {
+      blocks: [
+        { id: 'above', type: 'paragraph', data: { text: 'Above' } },
+        { id: 'co', type: 'callout', data: { emoji: '💡' }, content: ['co-t', 'c1', 'c2'] },
+        { id: 'co-t', type: 'paragraph', data: { text: 'Callout title' }, parent: 'co' },
+        { id: 'c1', type: 'paragraph', data: { text: 'C1' }, parent: 'co' },
+        { id: 'c2', type: 'paragraph', data: { text: 'C2' }, parent: 'co' },
+        { id: 'bl', type: 'list', data: { text: 'Below bullet', style: 'unordered' }, content: ['kid'] },
+        { id: 'kid', type: 'list', data: { text: 'Bullet kid', style: 'unordered' }, parent: 'bl' },
+        { id: 'spacer', type: 'paragraph', data: { text: 'Spacer one' } },
+        ...far,
+      ],
+    };
+
+    await startFrom(page, data, 'src');
+    const { left, top, height } = await holder(page, 'co');
+
+    expect(height).toBe(162);
+    expect(await shown(page, left - 15, Math.ceil(top + 110))).toEqual(['above:bottom']);
+    await page.mouse.up();
+
+    await expect.poll(async () => {
+      const ids = (await saved(page)).map(([id]) => id);
+
+      return ids.indexOf('src') - ids.indexOf('above');
+    }).toBe(1);
+    expect((await saved(page)).find(([id]) => id === 'src')?.[1]).toBeNull();
+  });
+
   test('left of a short toggle\'s first child, the root line holds to 31px out of the child\'s box, as Notion\'s r9 3px walk (377 root, 380 child)', async ({ page }) => {
     await startFrom(page, { blocks: [...box('tg2', ['tg2-a', 'tg2-b'], 'toggle'), ...far] }, 'src');
     const child = await contentBox(page, 'tg2-a');

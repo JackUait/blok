@@ -3316,6 +3316,74 @@ describe("DragManager - Component Integration", () => {
         );
       });
     });
+
+    /*
+     * Notion r10c: in the gutter beside a short callout, the line under the
+     * block after it. The drop must land where that line is drawn.
+     */
+    describe("a drop in the gutter's zone under the block after a short callout", () => {
+      const rect = (el: HTMLElement, x: number, y: number, w: number, h: number): void => {
+        vi.mocked(el.getBoundingClientRect).mockReturnValue(new DOMRect(x, y, w, h));
+      };
+
+      const dropBesideCallout = (withKid: boolean): { order: string[]; parents: Array<[string, string | null]> } => {
+        const above = createBlockStub({ id: "above" });
+        const callout = createBlockStub({ id: "co", name: "callout", contentIds: ["co-t", "c1", "c2"] });
+        const kids = ["co-t", "c1", "c2"].map((id) => createBlockStub({ id, parentId: "co" }));
+        const next = createBlockStub({ id: "next", name: withKid ? "list" : "paragraph", contentIds: withKid ? ["next-kid"] : [] });
+        const nextKid = createBlockStub({ id: "next-kid", name: "list", parentId: "next" });
+        const spacer = createBlockStub({ id: "spacer" });
+        const source = createBlockStub({ id: "src" });
+        const all = [above, callout, ...kids, next, ...(withKid ? [nextKid] : []), spacer, source];
+        const blockManagerMock = createBlockManagerMock(all);
+        const { dragManager, modules, wrapper } = createDragManager({ BlockManager: blockManagerMock });
+        const calloutContent = callout.holder.querySelector("[data-blok-element-content]") as HTMLElement;
+
+        // A 162px callout at 260 (block box 240..960), children 285..939, 40px rows.
+        rect(above.holder, 240, 220, 720, 40);
+        rect(callout.holder, 240, 260, 720, 162);
+        rect(calloutContent, 246, 260, 708, 162);
+        kids.forEach((kid, i) => {
+          rect(kid.holder, 285, 281 + i * 40, 654, 40);
+          rect(kid.holder.querySelector("[data-blok-element-content]") as HTMLElement, 285, 281 + i * 40, 654, 40);
+          calloutContent.appendChild(kid.holder);
+        });
+        rect(next.holder, 240, 422, 720, 40);
+        rect(nextKid.holder, 270, 462, 690, 40);
+        rect(spacer.holder, 240, withKid ? 502 : 462, 720, 40);
+        rect(source.holder, 240, withKid ? 542 : 502, 720, 40);
+        document.body.appendChild(wrapper);
+        [above, callout, next, ...(withKid ? [nextKid] : []), spacer, source].forEach((block) => wrapper.appendChild(block.holder));
+
+        const handle = document.createElement("div");
+
+        dragManager.setupDragHandle(handle, source);
+        handle.dispatchEvent(createMouseEvent("mousedown", { clientX: 230, clientY: 520 }));
+        document.dispatchEvent(createMouseEvent("mousemove", { clientX: 230, clientY: 510 }));
+        vi.mocked(document.elementFromPoint).mockReturnValue(callout.holder);
+        // x 225 (15px out of the box), y = top + 110: r10c's zone under "Below" for a 40px next block.
+        document.dispatchEvent(createMouseEvent("mousemove", { clientX: 225, clientY: 370 }));
+        document.dispatchEvent(createMouseEvent("mouseup", { altKey: false }));
+
+        const parents = vi.mocked(modules.BlockManager.setBlockParent).mock.calls.map(([block, parent]) => [block.id, parent ?? null] as [string, string | null]);
+
+        return { order: blockManagerMock.blocks.map((block) => block.id), parents };
+      };
+
+      it("a plain 40px next block: the source lands right after it, at the root", () => {
+        const { order, parents } = dropBesideCallout(false);
+
+        expect(order).toEqual(["above", "co", "co-t", "c1", "c2", "next", "src", "spacer"]);
+        expect(parents.filter(([id]) => id === "src").every(([, parent]) => parent === null)).toBe(true);
+      });
+
+      it("a next block with a child is taller than 40px: no zone, the source lands above the callout", () => {
+        const { order, parents } = dropBesideCallout(true);
+
+        expect(order).toEqual(["above", "src", "co", "co-t", "c1", "c2", "next", "next-kid", "spacer"]);
+        expect(parents.filter(([id]) => id === "src").every(([, parent]) => parent === null)).toBe(true);
+      });
+    });
   });
 
   describe("Duplicate parent-child relationship updates", () => {

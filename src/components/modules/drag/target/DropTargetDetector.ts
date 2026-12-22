@@ -180,6 +180,8 @@ export class DropTargetDetector {
   private ui: UIAdapter;
   private blockManager: BlockManagerAdapter;
   private sourceBlocks: Block[] = [];
+  /** Flat-list indexes read by the gutter, checked against the list on each read. */
+  private indexCache = new WeakMap<Block, number>();
   private dragOriginX: number | null = null;
   private touchDrag = false;
   private blockIndentStep = DEFAULT_BLOCK_INDENT_STEP;
@@ -197,6 +199,7 @@ export class DropTargetDetector {
    */
   setSourceBlocks(blocks: Block[]): void {
     this.sourceBlocks = blocks;
+    this.indexCache = new WeakMap();
   }
 
   /**
@@ -892,8 +895,12 @@ export class DropTargetDetector {
 
     if (next !== null && !this.sourceBlocks.includes(next)) {
       const nextRect = next.holder.getBoundingClientRect();
+      // The whole subtree counts: a list item's children are flat holders after it.
+      const last = this.lastDescendant(next);
+      const lastRect = last === null ? null : last.holder.getBoundingClientRect();
+      const nextBottom = lastRect === null || lastRect.height === 0 ? nextRect.bottom : Math.max(nextRect.bottom, lastRect.bottom);
 
-      if (nextRect.height <= DRAG_CONFIG.gutterNextMaxHeight && clientY >= top + Math.floor((nextRect.bottom - top) / 2) + 1) {
+      if (nextBottom - nextRect.top <= DRAG_CONFIG.gutterNextMaxHeight && clientY >= top + Math.floor((nextBottom - top) / 2) + 1) {
         return takesDropAsFirstChild(next)
           ? { block: next, edge: 'bottom', depth: 0, parentId: next.parentId, after: true }
           : this.resolveToggleNesting({ block: next, edge: 'bottom', depth: 0, parentId: null }, elementUnderCursor);
@@ -903,22 +910,78 @@ export class DropTargetDetector {
     return this.lineAboveContainer(container, sourceBlock, clientX, clientY, elementUnderCursor);
   }
 
+  /** The block's index in the flat list. Cached: the gutter asks on every move, and order rarely changes. */
+  private indexOf(block: Block): number {
+    const cached = this.indexCache.get(block);
+
+    if (cached !== undefined && this.blockManager.blocks[cached] === block) {
+      return cached;
+    }
+    const index = this.blockManager.getBlockIndex(block);
+
+    this.indexCache.set(block, index);
+
+    return index;
+  }
+
   /** The block before `block` with the same parent, or null when it is the first. */
   private siblingBefore(block: Block): Block | null {
-    const index = this.blockManager.getBlockIndex(block);
+    const blocks = this.blockManager.blocks;
     // Walking up, the parent comes before any earlier sibling of its own.
-    const hit = this.blockManager.blocks.slice(0, Math.max(index, 0)).reverse()
-      .find(candidate => candidate.parentId === block.parentId || candidate.id === block.parentId);
+    const walk = (index: number): Block | null => {
+      const candidate = index >= 0 ? blocks[index] : undefined;
 
-    return hit !== undefined && hit.parentId === block.parentId ? hit : null;
+      if (candidate === undefined || candidate.id === block.parentId) {
+        return null;
+      }
+
+      return candidate.parentId === block.parentId ? candidate : walk(index - 1);
+    };
+
+    return walk(this.indexOf(block) - 1);
   }
 
   /** The block after `block` and its subtree with the same parent, or null when it is the last. */
   private siblingAfter(block: Block): Block | null {
-    const index = this.blockManager.getBlockIndex(block);
-    const hit = index < 0 ? undefined : this.blockManager.blocks.slice(index + 1).find(candidate => !block.holder.contains(candidate.holder));
+    const blocks = this.blockManager.blocks;
+    const start = this.indexOf(block);
+    const walk = (index: number): Block | null => {
+      const candidate = blocks[index];
 
-    return hit !== undefined && hit.parentId === block.parentId ? hit : null;
+      if (candidate === undefined) {
+        return null;
+      }
+      if (this.isDescendantOf(candidate, block)) {
+        return walk(index + 1);
+      }
+
+      return candidate.parentId === block.parentId ? candidate : null;
+    };
+
+    return start < 0 ? null : walk(start + 1);
+  }
+
+  /** The last block of `block`'s subtree in the flat list, or null when it has none. */
+  private lastDescendant(block: Block): Block | null {
+    const blocks = this.blockManager.blocks;
+    const start = this.indexOf(block);
+    const walk = (index: number): Block | null => {
+      const candidate = blocks[index];
+
+      return candidate !== undefined && this.isDescendantOf(candidate, block) ? walk(index + 1) : blocks[index - 1] ?? null;
+    };
+    const last = start < 0 ? null : walk(start + 1);
+
+    return last === block ? null : last;
+  }
+
+  private isDescendantOf(candidate: Block, ancestor: Block): boolean {
+    if (ancestor.holder.contains(candidate.holder)) {
+      return true;
+    }
+    const parent = candidate.parentId === null ? undefined : this.blockManager.getBlockById(candidate.parentId);
+
+    return parent !== undefined && (parent === ancestor || this.isDescendantOf(parent, ancestor));
   }
 
   /**

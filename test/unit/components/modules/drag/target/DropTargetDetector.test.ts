@@ -2055,6 +2055,61 @@ describe('DropTargetDetector', () => {
         expect(walk(sig, 225, p.top ?? 260, p.height)).toEqual(expected);
       });
 
+      describe('beside a huge subtree (more than 20,000 blocks)', () => {
+        const callout = (id: string): { block: Block; kids: Block[] } => {
+          const block = createToggleTestBlock({ id, contentIds: [`${id}-a`], name: 'callout' });
+          const content = document.createElement('div');
+
+          content.setAttribute(DATA_ATTR.elementContent, '');
+          block.holder.appendChild(content);
+          const kid = createToggleTestBlock({ id: `${id}-a`, parentId: id });
+
+          content.appendChild(kid.holder);
+
+          return { block, kids: [kid] };
+        };
+        const huge = (id: string): Block[] => Array.from({ length: 20_001 }, (_, i) => createToggleTestBlock({ id: `${id}-${i}`, parentId: id }));
+
+        it('a callout before it: the zone check reads the subtree without overflowing the stack, and an 80px+ subtree shows no zone', () => {
+          const { block: co, kids } = callout('co');
+          const next = createToggleTestBlock({ id: 'next', name: 'paragraph' });
+          const subtree = huge('next');
+          const source = createToggleTestBlock({ id: 'src' });
+          const above = createToggleTestBlock({ id: 'above' });
+          const det = new DropTargetDetector({ contentRect: { left: 240, right: 960 } }, createToggleBlockManager([above, co, ...kids, next, ...subtree, source]));
+
+          det.setSourceBlocks([source]);
+          vi.spyOn(above.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(240, 220, 720, 40));
+          vi.spyOn(co.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(240, 260, 720, 122));
+          vi.spyOn(kids[0].holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(285, 281, 654, 40));
+          vi.spyOn(next.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(240, 382, 720, 40));
+          vi.spyOn(subtree[0].holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(270, 422, 690, 40));
+          vi.spyOn(subtree[subtree.length - 1].holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(270, 900, 690, 40));
+          document.body.append(above.holder, co.holder, next.holder);
+
+          // t + 90: the zone's band for a 40px next block.
+          expect(det.determineDropTarget(co.holder, 225, 350, source)).toMatchObject({ block: above, edge: 'bottom' });
+        });
+
+        it('a callout right after it: finding the block before the callout does not overflow the stack', () => {
+          const big = createToggleTestBlock({ id: 'big', name: 'paragraph' });
+          const subtree = huge('big');
+          const { block: co, kids } = callout('co');
+          const next = createToggleTestBlock({ id: 'next' });
+          const source = createToggleTestBlock({ id: 'src' });
+          const det = new DropTargetDetector({ contentRect: { left: 240, right: 960 } }, createToggleBlockManager([big, ...subtree, co, ...kids, next, source]));
+
+          det.setSourceBlocks([source]);
+          vi.spyOn(co.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(240, 260, 720, 162));
+          vi.spyOn(kids[0].holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(285, 281, 654, 40));
+          vi.spyOn(next.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(240, 422, 720, 40));
+          document.body.append(big.holder, co.holder, next.holder);
+
+          // t + 130: the bar, past the zones that need the block before.
+          expect(det.determineDropTarget(co.holder, 225, 390, source)).toMatchObject({ block: co, edge: 'left' });
+        });
+      });
+
       it('left of a short toggle\'s child: the child line takes x from 27px out of the child\'s block box (Notion r9: 377 root, 380 child)', () => {
         const { sig } = page({ kind: 'toggle', height: 120, kids: 2 });
         // The first child's box starts at 285 - 6 = 279; y is its upper half.

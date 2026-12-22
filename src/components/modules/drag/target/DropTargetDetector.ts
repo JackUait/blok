@@ -182,6 +182,7 @@ export class DropTargetDetector {
   private sourceBlocks: Block[] = [];
   /** Flat-list indexes read by the gutter, checked against the list on each read. */
   private indexCache = new WeakMap<Block, number>();
+  private walkCache = new WeakMap<Block, { length: number; values: Partial<Record<'before' | 'after' | 'last', Block | null>> }>();
   private dragOriginX: number | null = null;
   private touchDrag = false;
   private blockIndentStep = DEFAULT_BLOCK_INDENT_STEP;
@@ -200,6 +201,7 @@ export class DropTargetDetector {
   setSourceBlocks(blocks: Block[]): void {
     this.sourceBlocks = blocks;
     this.indexCache = new WeakMap();
+    this.walkCache = new WeakMap();
   }
 
   /**
@@ -896,7 +898,7 @@ export class DropTargetDetector {
     if (next !== null && !this.sourceBlocks.includes(next)) {
       const nextRect = next.holder.getBoundingClientRect();
       // The whole subtree counts: a list item's children are flat holders after it.
-      const last = this.lastDescendant(next);
+      const last = nextRect.height > DRAG_CONFIG.gutterNextMaxHeight ? null : this.lastDescendant(next);
       const lastRect = last === null ? null : last.holder.getBoundingClientRect();
       const nextBottom = lastRect === null || lastRect.height === 0 ? nextRect.bottom : Math.max(nextRect.bottom, lastRect.bottom);
 
@@ -924,64 +926,103 @@ export class DropTargetDetector {
     return index;
   }
 
+  /**
+   * A tree walk the gutter needs on every move, done once per drag per block.
+   * Reset per drag; an entry is dropped when the list's length changes.
+   */
+  private walked<T>(key: 'before' | 'after' | 'last', block: Block, walk: () => T): T {
+    const entry = this.walkCache.get(block);
+    const length = this.blockManager.blocks.length;
+
+    if (entry !== undefined && entry.length === length && key in entry.values) {
+      return entry.values[key] as T;
+    }
+    const value = walk();
+    const values = entry !== undefined && entry.length === length ? entry.values : {};
+
+    values[key] = value;
+    this.walkCache.set(block, { length, values });
+
+    return value;
+  }
+
   /** The block before `block` with the same parent, or null when it is the first. */
   private siblingBefore(block: Block): Block | null {
-    const blocks = this.blockManager.blocks;
-    // Walking up, the parent comes before any earlier sibling of its own.
-    const walk = (index: number): Block | null => {
-      const candidate = index >= 0 ? blocks[index] : undefined;
+    return this.walked('before', block, () => {
+      const blocks = this.blockManager.blocks;
 
-      if (candidate === undefined || candidate.id === block.parentId) {
-        return null;
+      // Walking up, the parent comes before any earlier sibling of its own.
+      // eslint-disable-next-line no-restricted-syntax -- a loop: a subtree can hold thousands of blocks
+      for (let index = this.indexOf(block) - 1; index >= 0; index--) {
+        const candidate = blocks[index];
+
+        if (candidate.id === block.parentId) {
+          return null;
+        }
+        if (candidate.parentId === block.parentId) {
+          return candidate;
+        }
       }
 
-      return candidate.parentId === block.parentId ? candidate : walk(index - 1);
-    };
-
-    return walk(this.indexOf(block) - 1);
+      return null;
+    });
   }
 
   /** The block after `block` and its subtree with the same parent, or null when it is the last. */
   private siblingAfter(block: Block): Block | null {
-    const blocks = this.blockManager.blocks;
-    const start = this.indexOf(block);
-    const walk = (index: number): Block | null => {
-      const candidate = blocks[index];
+    return this.walked('after', block, () => {
+      const blocks = this.blockManager.blocks;
+      const start = this.indexOf(block);
 
-      if (candidate === undefined) {
+      if (start < 0) {
         return null;
       }
-      if (this.isDescendantOf(candidate, block)) {
-        return walk(index + 1);
+      // eslint-disable-next-line no-restricted-syntax -- a loop: a subtree can hold thousands of blocks
+      for (let index = start + 1; index < blocks.length; index++) {
+        const candidate = blocks[index];
+
+        if (!this.isDescendantOf(candidate, block)) {
+          return candidate.parentId === block.parentId ? candidate : null;
+        }
       }
 
-      return candidate.parentId === block.parentId ? candidate : null;
-    };
-
-    return start < 0 ? null : walk(start + 1);
+      return null;
+    });
   }
 
   /** The last block of `block`'s subtree in the flat list, or null when it has none. */
   private lastDescendant(block: Block): Block | null {
-    const blocks = this.blockManager.blocks;
-    const start = this.indexOf(block);
-    const walk = (index: number): Block | null => {
-      const candidate = blocks[index];
+    return this.walked('last', block, () => {
+      const blocks = this.blockManager.blocks;
+      const start = this.indexOf(block);
 
-      return candidate !== undefined && this.isDescendantOf(candidate, block) ? walk(index + 1) : blocks[index - 1] ?? null;
-    };
-    const last = start < 0 ? null : walk(start + 1);
+      if (start < 0) {
+        return null;
+      }
+      // eslint-disable-next-line no-restricted-syntax -- a loop: a subtree can hold thousands of blocks
+      let index = start + 1;
 
-    return last === block ? null : last;
+      while (index < blocks.length && this.isDescendantOf(blocks[index], block)) {
+        index++;
+      }
+
+      return index - 1 > start ? blocks[index - 1] : null;
+    });
   }
 
   private isDescendantOf(candidate: Block, ancestor: Block): boolean {
     if (ancestor.holder.contains(candidate.holder)) {
       return true;
     }
-    const parent = candidate.parentId === null ? undefined : this.blockManager.getBlockById(candidate.parentId);
+    // eslint-disable-next-line no-restricted-syntax -- a loop: a nesting chain can be thousands deep
+    for (let parentId = candidate.parentId; parentId !== null; ) {
+      if (parentId === ancestor.id) {
+        return true;
+      }
+      parentId = this.blockManager.getBlockById(parentId)?.parentId ?? null;
+    }
 
-    return parent !== undefined && (parent === ancestor || this.isDescendantOf(parent, ancestor));
+    return false;
   }
 
   /**

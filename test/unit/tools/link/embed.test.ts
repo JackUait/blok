@@ -979,33 +979,42 @@ describe('Embed sizing & resize', () => {
     expect(tool.save().widthPercent).toBe(60.8);
   });
 
-  it('leaves full width after 16px of travel, as Notion\'s embed', () => {
-    const tool = new Embed(createOptions(iframeData()));
+  /** The figure width after a centred right-handle drag of `travel` px in a 704px column. */
+  const widthAfter = (data: Partial<EmbedData>, travel: number, allowGenericEmbed = false): string => {
+    const tool = new Embed(createOptions(data, { allowGenericEmbed }));
     const root = tool.render();
     const figure = figureOf(root);
+    const handle = root.querySelector<HTMLElement>('[data-role="resize-handle"][data-edge="right"]');
 
-    if (!figure) {
-      throw new Error('figure missing');
+    if (!figure || !handle) {
+      throw new Error('figure or handle missing');
     }
 
     Object.defineProperty(root, 'getBoundingClientRect', { value: () => makeRect(704, 0) });
     Object.defineProperty(figure, 'getBoundingClientRect', { value: () => makeRect(704, 0) });
-
-    const handle = root.querySelector<HTMLElement>('[data-role="resize-handle"][data-edge="right"]');
-
-    if (!handle) {
-      throw new Error('handle missing');
-    }
     handle.setPointerCapture = (): void => undefined;
     handle.releasePointerCapture = (): void => undefined;
-
     handle.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 1000, bubbles: true }));
-    handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 985, bubbles: true }));
-    expect(figure.style.width).toBe('100%');
-    handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 984, bubbles: true }));
+    handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 1000 - travel, bubbles: true }));
+
+    const width = figure.style.width;
+
+    handle.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 1000 - travel, bubbles: true }));
+
+    return width;
+  };
+
+  it('leaves full width after 16px of travel on a generic embed, as Notion\'s', () => {
+    const generic = { service: '', source: 'https://example.com/', embed: 'https://example.com/', kind: 'iframe' as const, width: 580, height: 320 };
+
+    expect(widthAfter(generic, 15, true)).toBe('100%');
     // 656 of 704.
-    expect(figure.style.width).toBe('93.18%');
-    handle.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 984, bubbles: true }));
+    expect(widthAfter(generic, 16, true)).toBe('93.18%');
+  });
+
+  it('keeps a video service embed full width for one 48px step: Notion\'s video kinds take another path', () => {
+    expect(widthAfter(iframeData(), 24)).toBe('100%');
+    expect(widthAfter(iframeData(), 25)).toBe('93.18%');
   });
 
   it('snaps the width while the handle is still held, as Notion and image and video do', () => {

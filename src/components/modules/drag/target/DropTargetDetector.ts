@@ -615,8 +615,12 @@ export class DropTargetDetector {
     // Notion: a block up to 50px tall flips 60% down; a taller one keeps its
     // bottom line for the last 25px only. The short split is rounded to the
     // pixel: a holder top between pixels must not push a divider's flip down.
-    const tallBand = (): number => firstChild !== null && this.isOpenToggleHeadingOne(blockHolder) ? DRAG_CONFIG.toggleHeadingOneBand : DRAG_CONFIG.tallBlockEdgeBand;
-    const split = ownHeight > DRAG_CONFIG.tallBlock ? ownBottom - tallBand() : Math.round(holderRect.top + ownHeight * 0.6);
+    // An open toggle heading's own part, and each short child in it, flip one
+    // px past their middle instead (Notion r11, H1-H3).
+    const middleSplit = (): boolean => (firstChild !== null
+      ? this.isOpenToggleHeading(blockHolder)
+      : ownHeight <= DRAG_CONFIG.tallBlock && this.isOpenToggleHeadingChild(targetBlock));
+    const split = ownHeight > DRAG_CONFIG.tallBlock ? ownBottom - DRAG_CONFIG.tallBlockEdgeBand : Math.round(holderRect.top + ownHeight * 0.6);
     // A callout's card pads its title: Notion keeps the slot above the callout
     // down to the title's text.
     const isFramedTop = firstChild !== null && clientY < this.childrenTop(targetBlock, firstChild) && findOwn(blockHolder, `[${DATA_ATTR.frameSpans}]`) !== null;
@@ -630,9 +634,13 @@ export class DropTargetDetector {
     const middle = (box.top + box.bottom) / 2;
     // Notion's phone: a list row's child slot starts 40% down; above it is the line over the row.
     const touchRow = this.touchDrag && targetBlock.name === 'list' && ownHeight <= DRAG_CONFIG.tallBlock;
-    const mouseAboveSplit = (): boolean => (!halfway
-      ? clientY < split
-      : clientY <= (this.inNestedLineBand(targetBlock, blockHolder, sourceBlock, clientX) ? this.nestedLineSplit(targetBlock, blockHolder, box, middle) : middle));
+    const mouseAboveSplit = (): boolean => {
+      if (halfway) {
+        return clientY <= (this.inNestedLineBand(targetBlock, blockHolder, sourceBlock, clientX) ? this.nestedLineSplit(targetBlock, blockHolder, box, middle) : middle);
+      }
+
+      return middleSplit() ? clientY <= holderRect.top + ownHeight / 2 : clientY < split;
+    };
     const aboveSplit = touchRow ? clientY < holderRect.top + ownHeight * TOUCH_ROW_SPLIT : mouseAboveSplit();
     const isTopHalf = (aboveSplit || isFramedTop) && !this.isFramedTitle(targetBlock);
 
@@ -1266,12 +1274,16 @@ export class DropTargetDetector {
     return { top: holderRect.top + pull('--_blok-plate-pull-top'), bottom: holderRect.bottom - pull('--_blok-plate-pull-bottom') };
   }
 
-  /**
-   * Whether the holder is an open H1 toggle heading. Notion walked only H1, so
-   * H2 and H3 keep the 25px band until it walks them.
-   */
-  private isOpenToggleHeadingOne(holder: HTMLElement): boolean {
-    return findOwn(holder, `[data-blok-toggle-open="true"][${DATA_ATTR.headingLevel}="1"]`) !== null;
+  /** Whether the holder is an open toggle heading, of any level. */
+  private isOpenToggleHeading(holder: HTMLElement): boolean {
+    return findOwn(holder, `[data-blok-toggle-open="true"][${DATA_ATTR.headingLevel}]`) !== null;
+  }
+
+  /** Whether the block sits shown inside an open toggle heading. */
+  private isOpenToggleHeadingChild(block: Block): boolean {
+    const parent = block.parentId === null ? undefined : this.blockManager.getBlockById(block.parentId);
+
+    return parent !== undefined && parent.holder.contains(block.holder) && this.isOpenToggleHeading(parent.holder);
   }
 
   /**
@@ -1348,6 +1360,11 @@ export class DropTargetDetector {
       if (lastChild === undefined || clientY > lastChild.holder.getBoundingClientRect().bottom) {
         return { block: targetBlock, edge: 'bottom', depth: 0, parentId: targetBlock.parentId, after: true };
       }
+    }
+
+    // Notion: an open toggle heading's last px, under its last child, drop after it.
+    if (clientY > holderRect.bottom - DRAG_CONFIG.toggleHeadingAfterBand && this.isOpenToggleHeading(blockHolder)) {
+      return { block: targetBlock, edge: 'bottom', depth: 0, parentId: targetBlock.parentId, after: true };
     }
 
     const content = blockHolder.querySelector('[data-blok-element-content]');

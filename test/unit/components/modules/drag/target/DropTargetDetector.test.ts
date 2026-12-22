@@ -2860,49 +2860,63 @@ describe('DropTargetDetector', () => {
 
     describe('an open toggle heading with children (Notion r11)', () => {
       /**
-       * A toggle heading holder 0..119 under a paragraph, its first child holder at 73,
-       * as on the r11 containers page.
+       * A toggle heading holder 0..height under a paragraph, its 40px children
+       * from `childTop`, as on Notion r11's th1/th2/th3 pages.
        */
-      const openHeading = (level: number): { heading: Block; det: DropTargetDetector; outsider: Block } => {
+      const openHeading = (level: number, height: number, childTop: number, children = 1): {
+        heading: Block; det: DropTargetDetector; outsider: Block; kids: Block[];
+      } => {
         const above = createToggleTestBlock({ id: 'above' });
-        const heading = createToggleTestBlock({ id: 'heading', name: 'header', contentIds: ['child'] });
+        const kids = Array.from({ length: children }, (_, i) => createToggleTestBlock({ id: `child${i + 1}`, parentId: 'heading' }));
+        const heading = createToggleTestBlock({ id: 'heading', name: 'header', contentIds: kids.map(kid => kid.id) });
         const outsider = createToggleTestBlock({ id: 'outsider' });
         const title = document.createElement('h1');
-        const child = document.createElement('div');
 
         title.setAttribute('data-blok-toggle-open', 'true');
         title.setAttribute(DATA_ATTR.headingLevel, String(level));
-        child.setAttribute(DATA_ATTR.element, 'block');
-        heading.holder.append(title, child);
+        heading.holder.append(title, ...kids.map(kid => kid.holder));
 
-        const det = new DropTargetDetector(createToggleUIAdapter(), createToggleBlockManager([above, heading, outsider]));
+        const det = new DropTargetDetector(createToggleUIAdapter(), createToggleBlockManager([above, heading, ...kids, outsider]));
 
         det.setSourceBlocks([outsider]);
         vi.spyOn(above.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, -40, 720, 40));
-        vi.spyOn(heading.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 720, 119));
-        vi.spyOn(child, 'getBoundingClientRect').mockReturnValue(new DOMRect(32, 73, 688, 46));
-        document.body.append(above.holder, heading.holder);
+        vi.spyOn(heading.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 720, height));
+        kids.forEach((kid, i) => vi.spyOn(kid.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, childTop + i * 40, 720, 40)));
+        document.body.append(above.holder, heading.holder, outsider.holder);
 
-        return { heading, det, outsider };
+        return { heading, det, outsider, kids };
       };
 
       afterEach(() => {
         document.body.innerHTML = '';
       });
 
-      it('takes the first-child slot of an H1 from 33px above its first child, as Notion (40 of 119)', () => {
-        const { heading, det, outsider } = openHeading(1);
+      it('takes the first-child slot past the middle of the heading\'s own part (H1 37, H2 31, H3 27)', () => {
+        for (const [level, height, childTop, first] of [[1, 119, 73, 37], [2, 147.2, 61.2, 31], [3, 138, 52, 27]]) {
+          const { heading, det, outsider } = openHeading(level, height, childTop);
 
-        expect(det.determineDropTarget(heading.holder, 360, 41, outsider)?.parentId).toBe('heading');
-        expect(det.determineDropTarget(heading.holder, 360, 39, outsider)?.parentId).not.toBe('heading');
+          expect(det.determineDropTarget(heading.holder, 360, first, outsider)?.parentId).toBe('heading');
+          expect(det.determineDropTarget(heading.holder, 360, first - 1, outsider)?.parentId).not.toBe('heading');
+          document.body.innerHTML = '';
+        }
       });
 
-      it('keeps the 25px band on H2 and H3, which Notion has not measured', () => {
-        for (const level of [2, 3]) {
-          const { heading, det, outsider } = openHeading(level);
+      it('flips a child to the line under it past its middle (H1 child +21, H2 child +20.8)', () => {
+        for (const [level, height, childTop, under] of [[1, 119, 73, 94], [2, 147.2, 61.2, 82]]) {
+          const { det, outsider, kids } = openHeading(level, height, childTop);
 
-          expect(det.determineDropTarget(heading.holder, 360, 47, outsider)?.parentId).not.toBe('heading');
-          expect(det.determineDropTarget(heading.holder, 360, 49, outsider)?.parentId).toBe('heading');
+          expect(det.determineDropTarget(kids[0].holder, 360, under, outsider)).toMatchObject({ block: kids[0], edge: 'bottom' });
+          expect(det.determineDropTarget(kids[0].holder, 360, under - 1, outsider)).not.toMatchObject({ block: kids[0], edge: 'bottom' });
+          document.body.innerHTML = '';
+        }
+      });
+
+      it('drops after the heading in its last 3px, under its last child (H1 117 of 119, H2 145 of 147.2)', () => {
+        for (const [level, height, childTop, children, after] of [[1, 119, 73, 1, 117], [2, 147.2, 61.2, 2, 145]]) {
+          const { heading, det, outsider } = openHeading(level, height, childTop, children);
+
+          expect(det.determineDropTarget(heading.holder, 360, after, outsider)).toMatchObject({ block: heading, edge: 'bottom', parentId: null, after: true });
+          expect(det.determineDropTarget(heading.holder, 360, after - 1, outsider)).not.toMatchObject({ block: heading, after: true });
           document.body.innerHTML = '';
         }
       });

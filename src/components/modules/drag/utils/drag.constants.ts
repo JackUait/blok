@@ -73,8 +73,8 @@ export const DRAG_CONFIG = {
   /** Notion: a block taller than this keeps its bottom line for the edge band only. */
   tallBlock: 50,
   tallBlockEdgeBand: 25,
-  /** Notion: an open H1 toggle heading with children takes its first-child slot from this far over the first child (40 of 119). */
-  toggleHeadingOneBand: 33,
+  /** Notion: the last px of an open toggle heading drop after it (117 of 119, 145 of 147.2, 136 of 138). */
+  toggleHeadingAfterBand: 3,
   /** Notion: the last px of an open empty toggle's box drop after it (21 of its 75px box). */
   emptyToggleAfterBand: 21,
   /**

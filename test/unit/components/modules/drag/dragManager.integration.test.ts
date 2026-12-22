@@ -611,6 +611,24 @@ describe("DragManager - Component Integration", () => {
       expect(pressAndMove((surface) => surface)).toBe(true);
     });
 
+    // preventDefault on the press also stops the browser from taking the focus away.
+    it("takes the caret out of the text it stood in, so the next key goes to the pressed block", () => {
+      const editable = document.createElement("div");
+
+      editable.setAttribute("contenteditable", "true");
+      editable.tabIndex = 0;
+      document.body.appendChild(editable);
+      editable.textContent = "text";
+      editable.focus();
+      window.getSelection()?.collapse(editable.firstChild, 2);
+      expect(editable).toHaveFocus();
+
+      pressAndMove((surface) => surface);
+
+      expect(window.getSelection()?.rangeCount).toBe(0);
+      expect(editable).not.toHaveFocus();
+    });
+
     it("leaves a press on text inside the body to the text", () => {
       expect(pressAndMove((surface) => surface.querySelector("[contenteditable]") as HTMLElement)).toBe(false);
     });

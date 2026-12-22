@@ -200,4 +200,38 @@ test('Escape in a table cell climbs cell, row, table and restyles only the table
   expect(cellStyled).toBeLessThanOrEqual(LADDER_BUDGETS.cell);
   expect(rowStyled).toBeLessThanOrEqual(LADDER_BUDGETS.row);
   expect(tableStyled).toBeLessThanOrEqual(arrowStyled + LADDER_BUDGETS.tableOverArrow);
+
+/** A press 2px inside p50's top edge: its box, off the text line (RULES E2). */
+const boxPoint = (page: Page): Promise<{ x: number; y: number }> => page.evaluate(() => {
+  const holder = document.querySelector('[data-blok-id="p50"]');
+  const rect = holder?.getBoundingClientRect();
+
+  if (rect === undefined) {
+    throw new Error('no p50');
+  }
+
+  return { x: rect.left + 40, y: rect.top + 2 };
+});
+
+// Measured on 100 paragraphs (about 1,100 elements): 11 in Chromium 159 and in Chrome for Testing 157.
+test('a click on a block box selects it and restyles only that block', async ({ page }) => {
+  const total = await mount(page);
+
+  await page.locator('[data-blok-id="p50"]').scrollIntoViewIfNeeded();
+  const point = await boxPoint(page);
+
+  await page.mouse.move(point.x, point.y);
+  await page.evaluate(() => new Promise<void>(resolve => {
+    setTimeout(resolve, 400);
+  }));
+
+  const styled = await countStyled(page, async () => {
+    await page.mouse.down();
+    await page.mouse.up();
+    await settle(page);
+  });
+
+  expect(await selectedIds(page)).toEqual([ 'p50' ]);
+  expect(total).toBeGreaterThan(500);
+  expect(styled).toBeLessThanOrEqual(25);
 });

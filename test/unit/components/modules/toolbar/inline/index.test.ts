@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { InlineToolbar } from '../../../../../../src/components/modules/toolbar/inline/index';
+import type { InlinePositioningOptions } from '../../../../../../src/components/modules/toolbar/inline/types';
 import type { BlokModules } from '../../../../../../src/types-internal/blok-modules';
 import { SelectionUtils } from '../../../../../../src/components/selection/index';
 import { DATA_ATTR } from '../../../../../../src/components/constants';
@@ -283,10 +284,10 @@ describe('InlineToolbar.tryToShow error recovery', () => {
 
   // USER 2026-12-22: the card is placed as Notion's, from the range's last line and, across blocks, the column.
   describe('what the card is placed from', () => {
-    const lastApply = (toolbar: InlineToolbar): { endRect?: DOMRect; column?: { left: number; right: number } | null } => {
+    const lastApply = (toolbar: InlineToolbar): Partial<InlinePositioningOptions> => {
       const apply = (toolbar as unknown as { positioner: { apply: ReturnType<typeof vi.fn> } }).positioner.apply;
 
-      return apply.mock.calls.at(-1)?.[0] as { endRect?: DOMRect; column?: { left: number; right: number } | null };
+      return apply.mock.calls.at(-1)?.[0] as Partial<InlinePositioningOptions>;
     };
     const selectLines = (rects: DOMRect[]): void => {
       vi.mocked(SelectionUtils.get).mockReturnValue({
@@ -305,6 +306,12 @@ describe('InlineToolbar.tryToShow error recovery', () => {
 
       expect(lastApply(inlineToolbar).endRect).toEqual(new DOMRect(10, 24, 80, 20));
       expect(lastApply(inlineToolbar).column).toBeNull();
+    });
+
+    it('does not place the text card as a tool\'s own menu', async () => {
+      await inlineToolbar.tryToShow();
+
+      expect(lastApply(inlineToolbar).underSelection).toBe(false);
     });
 
     it('passes the column, Notion\'s 720px block box, for a range across blocks', async () => {

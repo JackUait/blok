@@ -95,4 +95,13 @@ describe('InlinePositioner: Notion\'s place for the text card', () => {
 
     expect(place({ selectionRect: selection, endRect: selection }, true)).toEqual({ left: 100, top: 239, side: 'below' });
   });
+
+  // The USER's 2026-12-22 choice covers the text card, not a tool's own menu.
+  it('puts a tool\'s own menu right under the selection start, also across blocks', () => {
+    const selection = new DOMRect(652, 230, 88, 19);
+
+    expect(place({ selectionRect: selection, endRect: selection, underSelection: true })).toEqual({ left: 652, top: 255, side: 'below' });
+    expect(place({ selectionRect: selection, column: { left: 495, right: 1215 }, underSelection: true }).left).toBe(652);
+    expect(place({ selectionRect: selection, endRect: selection, underSelection: true, direction: 'rtl' }).left).toBe(740 - 192);
+  });
 });

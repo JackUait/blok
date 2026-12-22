@@ -52,8 +52,8 @@ export class InlinePositioner {
    * @returns which side of the selection the toolbar landed on
    */
   public apply(options: InlinePositioningOptions): 'below' | 'above' {
-    const { wrapper, selectionRect, wrapperOffset, popoverWidth, popoverHeight = 0, direction = 'ltr', at } = options;
-    const anchor: { x: number; y: number; beside?: true } = at ?? (this.isMobile
+    const { wrapper, selectionRect, wrapperOffset, popoverWidth, popoverHeight = 0, direction = 'ltr', at, underSelection = false } = options;
+    const anchor: { x: number; y: number; beside?: true } = at ?? (this.isMobile || underSelection
       ? {
         x: direction === 'rtl' ? selectionRect.right : selectionRect.x,
         y: selectionRect.bottom + this.toolbarVerticalMargin,

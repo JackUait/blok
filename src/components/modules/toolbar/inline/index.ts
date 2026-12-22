@@ -892,6 +892,7 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
       popoverWidth,
       popoverHeight,
       direction,
+      underSelection: this.hasDirectMenuOpen,
     });
 
     // The entrance grows out of the card's top or bottom start corner.

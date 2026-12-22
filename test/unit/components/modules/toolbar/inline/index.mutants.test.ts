@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DATA_ATTR, INLINE_TOOLBAR_INTERFACE_VALUE } from '../../../../../../src/components/constants';
 import { InlineToolbar } from '../../../../../../src/components/modules/toolbar/inline/index';
 import { INLINE_TOOLBAR_NOTION_GAP } from '../../../../../../src/components/modules/toolbar/inline/constants';
+import { InlinePositioner } from '../../../../../../src/components/modules/toolbar/inline/positioner';
 import { SelectionUtils } from '../../../../../../src/components/selection/index';
 import type { InlineToolAdapter } from '../../../../../../src/components/tools/inline';
 import { PopoverInline } from '../../../../../../src/components/utils/popover/popover-inline';
@@ -1006,6 +1007,22 @@ describe('InlineToolbar (mutation coverage)', () => {
 
       expect(toolbar.hasDirectMenuOpen).toBe(true);
       expect(linkChildren.onOpen).toHaveBeenCalledTimes(1);
+    });
+
+    it('places a tool\'s own menu under the selection, unlike the text card', async () => {
+      const apply = vi.spyOn(InlinePositioner.prototype, 'apply');
+
+      registerLinkTool({
+        name: 'link',
+        create: () => ({
+          render: () => ({ name: 'link', children: { items: [{ name: 'link-input' }] } }),
+        }),
+      });
+
+      await toolbar.editLink(anchorInBlock());
+
+      expect(apply).toHaveBeenCalled();
+      expect(apply.mock.calls.every(([options]) => options.underSelection === true)).toBe(true);
     });
 
     it('ignores applyShortcut on a non-object tool instance', async () => {

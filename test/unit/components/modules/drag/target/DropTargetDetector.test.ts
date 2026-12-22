@@ -2921,6 +2921,61 @@ describe('DropTargetDetector', () => {
         }
       });
 
+      it('never flips back under a nested open H3: under its child, after the H3, then after the outer H2', () => {
+        const above = createToggleTestBlock({ id: 'above' });
+        const outer = createToggleTestBlock({ id: 'outer', name: 'header', contentIds: ['inner'] });
+        const inner = createToggleTestBlock({ id: 'inner', name: 'header', parentId: 'outer', contentIds: ['kid'] });
+        const kid = createToggleTestBlock({ id: 'kid', parentId: 'inner' });
+        const outsider = createToggleTestBlock({ id: 'outsider' });
+        const title = (level: number): HTMLElement => {
+          const element = document.createElement('h1');
+
+          element.setAttribute('data-blok-toggle-open', 'true');
+          element.setAttribute(DATA_ATTR.headingLevel, String(level));
+
+          return element;
+        };
+
+        inner.holder.append(title(3), kid.holder);
+        outer.holder.append(title(2), inner.holder);
+
+        const det = new DropTargetDetector(createToggleUIAdapter(), createToggleBlockManager([above, outer, inner, kid, outsider]));
+
+        det.setSourceBlocks([outsider]);
+        // Outer H2 0..165.2; inner H3 at +61.2, 98 tall; its child 52 into it, 40 tall.
+        const rects: Array<[Block, DOMRect]> = [
+          [kid, new DOMRect(0, 113.2, 720, 40)],
+          [inner, new DOMRect(0, 61.2, 720, 98)],
+          [outer, new DOMRect(0, 0, 720, 165.2)],
+        ];
+
+        vi.spyOn(above.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, -40, 720, 40));
+        rects.forEach(([block, rect]) => vi.spyOn(block.holder, 'getBoundingClientRect').mockReturnValue(rect));
+        document.body.append(above.holder, outer.holder, outsider.holder);
+
+        const zone = (y: number): string => {
+          const [block] = rects.find(([, rect]) => y >= rect.top && y < rect.bottom) ?? [outer];
+          const target = det.determineDropTarget(block.holder, 360, y, outsider);
+
+          if (target?.after === true) {
+            return `after ${target.block.id}`;
+          }
+
+          return `${target?.block.id ?? 'none'} ${target?.edge ?? ''}`;
+        };
+        const zones: string[] = [];
+
+        for (let y = 134; y < 165.2; y++) {
+          const current = zone(y);
+
+          if (zones[zones.length - 1] !== current) {
+            zones.push(current);
+          }
+        }
+
+        expect(zones).toEqual(['kid bottom', 'after inner', 'after outer']);
+      });
+
       it('keeps a standalone H1 flipping 25px over its bottom (54 of 79)', () => {
         const above = createToggleTestBlock({ id: 'above' });
         const heading = createToggleTestBlock({ id: 'heading', name: 'header' });

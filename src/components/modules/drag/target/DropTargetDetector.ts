@@ -1400,6 +1400,12 @@ export class DropTargetDetector {
       return null;
     }
 
+    // Under a last child that is an open toggle heading, the zone after it
+    // holds down to this heading's own band, so it never flips back inside it.
+    if (this.isOpenToggleHeading(blockHolder) && this.isOpenToggleHeading(above.holder) && clientY > above.holder.getBoundingClientRect().bottom) {
+      return { block: above, edge: 'bottom', depth: 0, parentId: above.parentId, after: true };
+    }
+
     return this.determineHorizontalTarget(above, above.holder, clientX, clientY)
       ?? (holderRect.height >= DRAG_CONFIG.gutterTallHolder ? this.upperRowSlot(above, clientX, clientY, sourceBlock, elementUnderCursor) : null)
       ?? this.containerExitTarget(above, above.holder, clientX, clientY, false, sourceBlock, elementUnderCursor)

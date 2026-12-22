@@ -1930,7 +1930,7 @@ describe('DropTargetDetector', () => {
         source?: 'end' | 'directlyAbove' | 'twoAbove' | 'next';
       }
 
-      const page = (p: Page): { det: DropTargetDetector; container: Block; source: Block; sig: (x: number, y: number) => string } => {
+      const page = (p: Page): { det: DropTargetDetector; container: Block; source: Block; order: Block[]; sig: (x: number, y: number) => string } => {
         const top = p.top ?? 260;
         const bottom = top + p.height;
         const kidIds = Array.from({ length: p.kids }, (_, i) => `k${i}`);
@@ -2002,7 +2002,7 @@ describe('DropTargetDetector', () => {
           return `${target.block.id}:${target.edge}`;
         };
 
-        return { det, container, source, sig };
+        return { det, container, source, order, sig };
       };
 
       /** The cue at every pixel of the holder, as [first y, cue] switches. */
@@ -2053,6 +2053,28 @@ describe('DropTargetDetector', () => {
         const { sig } = page(p);
 
         expect(walk(sig, 225, p.top ?? 260, p.height)).toEqual(expected);
+      });
+
+      describe('the block list changes during the drag (a collaborator\'s move)', () => {
+        it('a reorder that keeps the block count: the zone follows the new next block', () => {
+          const { order, sig } = page({ kind: 'callout', height: 162, kids: 3 });
+
+          expect(sig(225, 370)).toBe('extra');
+          // "next" moves to the top; the spacer (its subtree 40px, bottom 502) now follows the callout.
+          const [next] = order.splice(order.findIndex(block => block.id === 'next'), 1);
+
+          order.unshift(next);
+          expect(sig(225, 370)).toBe('above');
+        });
+
+        it('a delete plus an insert: the zone follows the new next block', () => {
+          const { order, sig } = page({ kind: 'callout', height: 162, kids: 3 });
+
+          expect(sig(225, 370)).toBe('extra');
+          order.splice(order.findIndex(block => block.id === 'next'), 1);
+          order.push(createToggleTestBlock({ id: 'fresh' }));
+          expect(sig(225, 370)).toBe('above');
+        });
       });
 
       describe('beside a huge subtree (more than 20,000 blocks)', () => {

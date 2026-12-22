@@ -182,7 +182,9 @@ export class DropTargetDetector {
   private sourceBlocks: Block[] = [];
   /** Flat-list indexes read by the gutter, checked against the list on each read. */
   private indexCache = new WeakMap<Block, number>();
-  private walkCache = new WeakMap<Block, { length: number; values: Partial<Record<'before' | 'after' | 'last', Block | null>> }>();
+  /** The gutter's tree walks, per drag; each entry is checked against the list on read. */
+  private beforeCache = new WeakMap<Block, { at: number; index: number; block: Block }>();
+  private endCache = new WeakMap<Block, { at: number; end: number; last: Block; after: Block | undefined }>();
   private dragOriginX: number | null = null;
   private touchDrag = false;
   private blockIndentStep = DEFAULT_BLOCK_INDENT_STEP;
@@ -201,7 +203,8 @@ export class DropTargetDetector {
   setSourceBlocks(blocks: Block[]): void {
     this.sourceBlocks = blocks;
     this.indexCache = new WeakMap();
-    this.walkCache = new WeakMap();
+    this.beforeCache = new WeakMap();
+    this.endCache = new WeakMap();
   }
 
   /**
@@ -926,88 +929,76 @@ export class DropTargetDetector {
     return index;
   }
 
-  /**
-   * A tree walk the gutter needs on every move, done once per drag per block.
-   * Reset per drag; an entry is dropped when the list's length changes.
-   */
-  private walked<T>(key: 'before' | 'after' | 'last', block: Block, walk: () => T): T {
-    const entry = this.walkCache.get(block);
-    const length = this.blockManager.blocks.length;
-
-    if (entry !== undefined && entry.length === length && key in entry.values) {
-      return entry.values[key] as T;
-    }
-    const value = walk();
-    const values = entry !== undefined && entry.length === length ? entry.values : {};
-
-    values[key] = value;
-    this.walkCache.set(block, { length, values });
-
-    return value;
-  }
-
   /** The block before `block` with the same parent, or null when it is the first. */
   private siblingBefore(block: Block): Block | null {
-    return this.walked('before', block, () => {
-      const blocks = this.blockManager.blocks;
+    const blocks = this.blockManager.blocks;
+    const at = this.indexOf(block);
+    const cached = this.beforeCache.get(block);
 
-      // Walking up, the parent comes before any earlier sibling of its own.
-      // eslint-disable-next-line no-restricted-syntax -- a loop: a subtree can hold thousands of blocks
-      for (let index = this.indexOf(block) - 1; index >= 0; index--) {
-        const candidate = blocks[index];
+    // Valid while both blocks still sit where the walk found them; a block moved in between shifts `at`.
+    if (cached !== undefined && cached.at === at && blocks[cached.index] === cached.block) {
+      return cached.block;
+    }
+    // Walking up, the parent comes before any earlier sibling of its own.
+    // eslint-disable-next-line no-restricted-syntax -- a loop: a subtree can hold thousands of blocks
+    for (let index = at - 1; index >= 0; index--) {
+      const candidate = blocks[index];
 
-        if (candidate.id === block.parentId) {
-          return null;
-        }
-        if (candidate.parentId === block.parentId) {
-          return candidate;
-        }
+      if (candidate.id === block.parentId) {
+        return null;
       }
+      if (candidate.parentId === block.parentId) {
+        this.beforeCache.set(block, { at, index, block: candidate });
 
-      return null;
-    });
+        return candidate;
+      }
+    }
+
+    return null;
   }
 
   /** The block after `block` and its subtree with the same parent, or null when it is the last. */
   private siblingAfter(block: Block): Block | null {
-    return this.walked('after', block, () => {
-      const blocks = this.blockManager.blocks;
-      const start = this.indexOf(block);
+    const end = this.subtreeEnd(block);
+    const candidate = end === null ? undefined : this.blockManager.blocks[end];
 
-      if (start < 0) {
-        return null;
-      }
-      // eslint-disable-next-line no-restricted-syntax -- a loop: a subtree can hold thousands of blocks
-      for (let index = start + 1; index < blocks.length; index++) {
-        const candidate = blocks[index];
-
-        if (!this.isDescendantOf(candidate, block)) {
-          return candidate.parentId === block.parentId ? candidate : null;
-        }
-      }
-
-      return null;
-    });
+    return candidate !== undefined && candidate.parentId === block.parentId ? candidate : null;
   }
 
   /** The last block of `block`'s subtree in the flat list, or null when it has none. */
   private lastDescendant(block: Block): Block | null {
-    return this.walked('last', block, () => {
-      const blocks = this.blockManager.blocks;
-      const start = this.indexOf(block);
+    const end = this.subtreeEnd(block);
 
-      if (start < 0) {
-        return null;
-      }
-      // eslint-disable-next-line no-restricted-syntax -- a loop: a subtree can hold thousands of blocks
-      let index = start + 1;
+    return end === null || end - 1 <= this.indexOf(block) ? null : this.blockManager.blocks[end - 1];
+  }
 
-      while (index < blocks.length && this.isDescendantOf(blocks[index], block)) {
-        index++;
-      }
+  /**
+   * The index just past `block`'s subtree in the flat list, or null when the
+   * block is not in it. Cached per drag; an entry holds while the block, the
+   * subtree's last block and the block after it all sit where the walk found
+   * them, so any move, insert or delete at that edge walks again.
+   */
+  private subtreeEnd(block: Block): number | null {
+    const blocks = this.blockManager.blocks;
+    const at = this.indexOf(block);
 
-      return index - 1 > start ? blocks[index - 1] : null;
-    });
+    if (at < 0) {
+      return null;
+    }
+    const cached = this.endCache.get(block);
+
+    if (cached !== undefined && cached.at === at && blocks[cached.end - 1] === cached.last && blocks[cached.end] === cached.after && (cached.after !== undefined || blocks.length === cached.end)) {
+      return cached.end;
+    }
+    // eslint-disable-next-line no-restricted-syntax -- a loop: a subtree can hold thousands of blocks
+    let end = at + 1;
+
+    while (end < blocks.length && this.isDescendantOf(blocks[end], block)) {
+      end++;
+    }
+    this.endCache.set(block, { at, end, last: blocks[end - 1], after: blocks[end] });
+
+    return end;
   }
 
   private isDescendantOf(candidate: Block, ancestor: Block): boolean {

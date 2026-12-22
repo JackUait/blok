@@ -452,7 +452,7 @@ export class DragController extends Module {
    * @param block - the pressed block; does nothing unless it is selected
    */
   public trackSelectionDrag(e: MouseEvent, block: Block): void {
-    if (!block.selected || isDragActive(this.stateMachine.getState())) {
+    if (!block.selected || this.Blok.ReadOnly.isEnabled || isDragActive(this.stateMachine.getState())) {
       return;
     }
 
@@ -464,7 +464,7 @@ export class DragController extends Module {
 
       stop();
 
-      if (!block.selected || isDragActive(this.stateMachine.getState())) {
+      if (!block.selected || this.Blok.ReadOnly.isEnabled || isDragActive(this.stateMachine.getState())) {
         return;
       }
 
@@ -507,7 +507,8 @@ export class DragController extends Module {
       ? this.Blok.BlockSelection.selectedBlocks
       : [block];
 
-    if (this.anyReadOnly(initialBlocks)) {
+    // Nothing moves where editing is off, whichever press started the drag.
+    if (this.Blok.ReadOnly.isEnabled || this.anyReadOnly(initialBlocks)) {
       return;
     }
 
@@ -1913,6 +1914,13 @@ export class DragController extends Module {
     }
 
     this.swallowNextClick();
+
+    // Read-only turned on mid-drag: the drop moves nothing.
+    if (this.Blok.ReadOnly.isEnabled) {
+      this.cleanup();
+
+      return;
+    }
 
     const { targetBlock, targetEdge, targetParentId } = state as {
       targetBlock: Block | null;

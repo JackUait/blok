@@ -178,6 +178,7 @@ const createDragManager = (overrides: ModuleOverrides = {}): DragManagerSetup =>
     UI: ui as unknown as BlokModules['UI'],
     I18n: i18n as unknown as BlokModules['I18n'],
     Tools: tools as unknown as BlokModules['Tools'],
+    ReadOnly: { isEnabled: false } as unknown as BlokModules['ReadOnly'],
   };
 
   const yjsManager = {
@@ -352,6 +353,36 @@ describe('DragManager', () => {
 
       expect(dragManager.isDragging).toBe(false);
       expect((dragManager as unknown as { preview: DragPreview }).preview.getElement()).toBeNull();
+    });
+
+    it('never drags in a read-only editor', () => {
+      const { dragManager, blocks, wrapper } = createDragManager({ ReadOnly: { isEnabled: true } as unknown as BlokModules['ReadOnly'] });
+
+      document.body.appendChild(wrapper);
+      wrapper.appendChild(blocks[0].holder);
+      Object.assign(blocks[0], { selected: true });
+
+      dragManager.trackSelectionDrag(createMouseEvent('mousedown', { clientX: 100, clientY: 100 }), blocks[0]);
+      document.dispatchEvent(createMouseEvent('mousemove', { clientX: 140, clientY: 100 }));
+
+      expect(dragManager.isDragging).toBe(false);
+      document.dispatchEvent(createMouseEvent('mouseup'));
+    });
+
+    it('never drags from the handle in a read-only editor', () => {
+      const { dragManager, blocks, wrapper } = createDragManager({ ReadOnly: { isEnabled: true } as unknown as BlokModules['ReadOnly'] });
+      const handle = document.createElement('div');
+
+      document.body.appendChild(wrapper);
+      wrapper.appendChild(blocks[0].holder);
+      blocks[0].holder.appendChild(handle);
+      dragManager.setupDragHandle(handle, blocks[0]);
+
+      handle.dispatchEvent(createMouseEvent('mousedown', { clientX: 100, clientY: 100 }));
+      document.dispatchEvent(createMouseEvent('mousemove', { clientX: 140, clientY: 100 }));
+
+      expect(dragManager.isDragging).toBe(false);
+      document.dispatchEvent(createMouseEvent('mouseup'));
     });
 
     it('leaves a block that is not selected alone', () => {

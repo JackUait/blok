@@ -208,6 +208,7 @@ const createDragManager = (
     UI: ui as unknown as BlokModules["UI"],
     I18n: i18n as unknown as BlokModules["I18n"],
     Tools: tools as unknown as BlokModules["Tools"],
+    ReadOnly: { isEnabled: false } as unknown as BlokModules["ReadOnly"],
   };
 
   const yjsManager = {
@@ -5012,6 +5013,19 @@ describe("DragManager - Component Integration", () => {
       expect(saveDocument).not.toHaveBeenCalled();
       expect(removeBlock).not.toHaveBeenCalled();
       expect(modules.BlockManager.move).toHaveBeenCalled();
+    });
+
+    it("moves nothing when the editor turns read-only during the drag", async () => {
+      const saveDocument = vi.fn(() => Promise.resolve());
+      const settings = { loadDocument: vi.fn(() => ({ blocks: [] })), saveDocument };
+      const { modules, removeBlock } = crumbSetup(settings, undefined, "page-link", await renderLink(settings));
+
+      Object.assign(modules.ReadOnly, { isEnabled: true });
+      document.dispatchEvent(createMouseEvent("mouseup", { clientX: 50, clientY: 222 }));
+      await vi.runAllTimersAsync();
+
+      expect(modules.BlockManager.move).not.toHaveBeenCalled();
+      expect(removeBlock).not.toHaveBeenCalled();
     });
 
     // gate r10: read-only that turns on during the page save must not leave the block in both pages.

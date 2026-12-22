@@ -3439,4 +3439,51 @@ describe('RectangleSelection', () => {
       expect(internal.stackOfSelected).toEqual([]);
     });
   });
+
+  // RULES E2 + Q3: a press on a block's box selects it; past 6px it drags it, but never where editing is off.
+  describe('a press on a block box', () => {
+    const pressBox = (readOnly: boolean): { trackSelectionDrag: Mock; selectBlock: Mock; prevented: boolean } => {
+      const trackSelectionDrag = vi.fn();
+      const selectBlock = vi.fn();
+      const { rectangleSelection, blokWrapper, blockManager } = createRectangleSelection({
+        ReadOnly: { isEnabled: readOnly } as unknown as BlokModules['ReadOnly'],
+        DragManager: { trackSelectionDrag } as unknown as BlokModules['DragManager'],
+        BlockSelection: { selectBlock } as unknown as BlokModules['BlockSelection'],
+      });
+      const blockHolder = document.createElement('div');
+      const content = document.createElement('div');
+      const rect = (top: number, bottom: number): DOMRect => ({ left: 0, right: 400, top, bottom, x: 0, y: top, width: 400, height: bottom - top, toJSON: () => ({}) });
+
+      blockHolder.setAttribute('data-blok-id', 'b1');
+      content.setAttribute('data-blok-element-content', '');
+      blockHolder.appendChild(content);
+      blokWrapper.appendChild(blockHolder);
+      vi.spyOn(blockHolder, 'getBoundingClientRect').mockReturnValue(rect(0, 40));
+      vi.spyOn(content, 'getBoundingClientRect').mockReturnValue(rect(10, 30));
+      const block = { id: 'b1', holder: blockHolder, inputs: [], selected: false, tool: { clickSelects: true } } as unknown as BlockType;
+
+      blockManager.getBlockByChildNode.mockReturnValue(block);
+      const press = new MouseEvent('mousedown', { button: 0, clientX: 100, clientY: 5, cancelable: true, bubbles: true });
+
+      Object.defineProperty(press, 'target', { value: content });
+      (rectangleSelection as unknown as { processMouseDown: (event: MouseEvent) => void }).processMouseDown(press);
+
+      return { trackSelectionDrag, selectBlock, prevented: press.defaultPrevented };
+    };
+
+    it('selects the block and tracks the press as a drag where editing is on', () => {
+      const { trackSelectionDrag, selectBlock, prevented } = pressBox(false);
+
+      expect(selectBlock).toHaveBeenCalledTimes(1);
+      expect(prevented).toBe(true);
+      expect(trackSelectionDrag).toHaveBeenCalledTimes(1);
+    });
+
+    it('still selects the block on a read-only page, but never drags it', () => {
+      const { trackSelectionDrag, selectBlock } = pressBox(true);
+
+      expect(trackSelectionDrag).not.toHaveBeenCalled();
+      expect(selectBlock).toHaveBeenCalledTimes(1);
+    });
+  });
 });

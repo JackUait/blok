@@ -145,6 +145,7 @@ const createSetup = (
     UI: ui as unknown as BlokModules['UI'],
     I18n: i18n as unknown as BlokModules['I18n'],
     Tools: tools as unknown as BlokModules['Tools'],
+    ReadOnly: { isEnabled: false } as unknown as BlokModules['ReadOnly'],
     YjsManager: yjsManager as unknown as BlokModules['YjsManager'],
   } as BlokModules;
 

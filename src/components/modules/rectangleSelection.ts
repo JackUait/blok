@@ -557,7 +557,8 @@ export class RectangleSelection extends Module {
       BlockManager.currentBlock = block;
     }
     this.boxPress = block;
-    if (BOX_PRESS_DRAGS) {
+    // A read-only page selects but never moves a block.
+    if (BOX_PRESS_DRAGS && !this.Blok.ReadOnly.isEnabled) {
       this.Blok.DragManager.trackSelectionDrag(event, block);
     }
 

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { InlinePositioner } from '../../../../../../src/components/modules/toolbar/inline/positioner';
 
-describe('InlinePositioner selection-start alignment', () => {
+describe('InlinePositioner: 16px past the selection\'s end', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.stubGlobal('innerWidth', 1920);
@@ -13,10 +13,10 @@ describe('InlinePositioner selection-start alignment', () => {
   });
 
   it.each([
-    { name: 'narrow editor', selectionX: 666, contentRight: 928, wrapperX: 608, expectedLeft: '58px' },
-    { name: 'selection near the content edge', selectionX: 850, contentRight: 1000, wrapperX: 400, expectedLeft: '450px' },
-    { name: 'viewport-positioned toolbar', selectionX: 666, contentRight: 928, wrapperX: 0, expectedLeft: '666px' },
-  ])('starts at the selection in a $name when the viewport has room', ({ selectionX, contentRight, wrapperX, expectedLeft }) => {
+    { name: 'narrow editor', selectionX: 666, contentRight: 928, wrapperX: 608, expectedLeft: '224px' },
+    { name: 'selection near the content edge', selectionX: 850, contentRight: 1000, wrapperX: 400, expectedLeft: '616px' },
+    { name: 'viewport-positioned toolbar', selectionX: 666, contentRight: 928, wrapperX: 0, expectedLeft: '832px' },
+  ])('starts 16px past the selection end in a $name when the viewport has room', ({ selectionX, contentRight, wrapperX, expectedLeft }) => {
     const wrapper = document.createElement('div');
 
     new InlinePositioner(false).apply({
@@ -44,7 +44,7 @@ describe('InlinePositioner selection-start alignment', () => {
     expect(wrapper.style.left).toBe('62px');
   });
 
-  it('in RTL, ends at the selection right edge, the selection start', () => {
+  it('in RTL, ends 16px left of the selection\'s left edge, its end', () => {
     const wrapper = document.createElement('div');
 
     new InlinePositioner(false).apply({
@@ -56,8 +56,8 @@ describe('InlinePositioner selection-start alignment', () => {
       direction: 'rtl',
     });
 
-    // right edge 1050 - width 450 = 600 viewport, minus wrapper x 400
-    expect(wrapper.style.left).toBe('200px');
+    // right edge 900 - 16 = 884, minus width 450 = 434 viewport, minus wrapper x 400
+    expect(wrapper.style.left).toBe('34px');
   });
 
   it('in RTL, shifts right only as far as the viewport edge requires', () => {

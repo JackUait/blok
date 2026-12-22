@@ -1,4 +1,9 @@
-import { INLINE_TOOLBAR_VERTICAL_MARGIN_DESKTOP, INLINE_TOOLBAR_VERTICAL_MARGIN_MOBILE } from './constants';
+import {
+  INLINE_TOOLBAR_COLUMN_RISE,
+  INLINE_TOOLBAR_NOTION_GAP,
+  INLINE_TOOLBAR_VERTICAL_MARGIN_DESKTOP,
+  INLINE_TOOLBAR_VERTICAL_MARGIN_MOBILE,
+} from './constants';
 import type { InlinePositioningOptions } from './types';
 
 /** Gap between the selected text and a tethered menu. MUST match the stem height in popover-animation.css. */
@@ -6,6 +11,9 @@ const TETHER_GAP = 11;
 
 /** MUST match the 8px in the clamp in popover-animation.css. */
 const TETHER_VIEWPORT_MARGIN = 8;
+
+/** The card keeps this far from the window's sides. */
+const VIEWPORT_MARGIN = 8;
 
 interface TetherOptions {
   /** The toolbar wrapper; already placed by `apply`. */
@@ -32,7 +40,10 @@ export class InlinePositioner {
    */
   private readonly toolbarVerticalMargin: number;
 
+  private readonly isMobile: boolean;
+
   constructor(isMobile: boolean) {
+    this.isMobile = isMobile;
     this.toolbarVerticalMargin = isMobile ? INLINE_TOOLBAR_VERTICAL_MARGIN_MOBILE : INLINE_TOOLBAR_VERTICAL_MARGIN_DESKTOP;
   }
 
@@ -42,19 +53,25 @@ export class InlinePositioner {
    */
   public apply(options: InlinePositioningOptions): 'below' | 'above' {
     const { wrapper, selectionRect, wrapperOffset, popoverWidth, popoverHeight = 0, direction = 'ltr', at } = options;
-    const anchorX = at?.x ?? (direction === 'rtl' ? selectionRect.right : selectionRect.x);
-    const startX = direction === 'rtl' ? anchorX - popoverWidth : anchorX;
+    const anchor: { x: number; y: number; beside?: true } = at ?? (this.isMobile
+      ? {
+        x: direction === 'rtl' ? selectionRect.right : selectionRect.x,
+        y: selectionRect.bottom + this.toolbarVerticalMargin,
+      }
+      : this.notionAnchor(options));
+    const startX = direction === 'rtl' ? anchor.x - popoverWidth : anchor.x;
 
     const newCoords = {
       x: startX - wrapperOffset.x,
-      y: (at?.y ?? selectionRect.y + selectionRect.height + this.toolbarVerticalMargin) - wrapperOffset.top,
+      y: anchor.y - wrapperOffset.top,
     };
 
     // Constrain to the viewport, not the editor column, to preserve selection alignment.
-    newCoords.x = Math.max(8, Math.min(newCoords.x + wrapperOffset.x, window.innerWidth - popoverWidth - 8)) - wrapperOffset.x;
+    newCoords.x = Math.max(VIEWPORT_MARGIN, Math.min(newCoords.x + wrapperOffset.x, window.innerWidth - popoverWidth - VIEWPORT_MARGIN)) - wrapperOffset.x;
 
     const bottomTop = newCoords.y + wrapperOffset.top;
-    const side = at === undefined && popoverHeight > 0 && bottomTop + popoverHeight > window.innerHeight - 8 ? 'above' : 'below';
+    // Beside the column the card never covers the range, so it only slides up to fit.
+    const side = at === undefined && anchor.beside !== true && popoverHeight > 0 && bottomTop + popoverHeight > window.innerHeight - 8 ? 'above' : 'below';
 
     if (popoverHeight > 0) {
       const top = side === 'above'
@@ -68,6 +85,35 @@ export class InlinePositioner {
     wrapper.style.top = Math.floor(newCoords.y) + 'px';
 
     return side;
+  }
+
+  /**
+   * Notion's place for the card: 16px past the selection's end and 16px under
+   * it. Across blocks, 16px past the column and 3px above the range; when the
+   * window has no room there, 16px inside the column, under the range.
+   * Returns the card's start corner: its left edge, or in RTL its right edge.
+   */
+  private notionAnchor(options: InlinePositioningOptions): { x: number; y: number; beside?: true } {
+    const { selectionRect, endRect = selectionRect, column, popoverWidth, direction = 'ltr' } = options;
+    const gap = INLINE_TOOLBAR_NOTION_GAP;
+    const rtl = direction === 'rtl';
+
+    if (column === null || column === undefined) {
+      return { x: rtl ? endRect.left - gap : endRect.right + gap, y: endRect.bottom + gap };
+    }
+    const outside = rtl ? column.left - gap : column.right + gap;
+    const fits = rtl
+      ? outside - popoverWidth >= VIEWPORT_MARGIN
+      : outside + popoverWidth <= window.innerWidth - VIEWPORT_MARGIN;
+
+    if (fits) {
+      return { x: outside, y: selectionRect.top - INLINE_TOOLBAR_COLUMN_RISE, beside: true };
+    }
+
+    return {
+      x: rtl ? column.left + gap + popoverWidth : column.right - gap - popoverWidth,
+      y: selectionRect.bottom + gap,
+    };
   }
 
   /**

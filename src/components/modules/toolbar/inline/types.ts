@@ -16,6 +16,10 @@ export interface InlinePositioningOptions {
   wrapper: HTMLElement;
   /** Selection rectangle */
   selectionRect: DOMRect;
+  /** The selection's last line box: the card opens 16px past its end. Defaults to `selectionRect`. */
+  endRect?: DOMRect;
+  /** The page column (Notion's 720px block box) when the range spans blocks; the card then sits beside it. */
+  column?: { left: number; right: number } | null;
   /** Wrapper offset rectangle */
   wrapperOffset: DOMRect;
   /** Content area bounds */

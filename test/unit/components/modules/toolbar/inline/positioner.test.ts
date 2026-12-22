@@ -72,23 +72,20 @@ describe('InlinePositioner', () => {
       expect(mockWrapper.style.top).toBeDefined();
     });
 
-    it('positions toolbar below selection with margin', () => {
+    it('opens 16px under the selection, as Notion', () => {
       positioner = new InlinePositioner(false);
 
       positioner.apply(mockOptions);
 
-      // Y should be selection bottom + margin (6px for desktop)
-      const expectedY = 200 + 20 + 6; // selectionY + selectionHeight + margin
-      expect(mockWrapper.style.top).toBe(`${Math.floor(expectedY)}px`);
+      expect(mockWrapper.style.top).toBe(`${200 + 20 + 16}px`);
     });
 
-    it('aligns toolbar left with selection left', () => {
+    it('starts 16px past the selection\'s end, as Notion', () => {
       positioner = new InlinePositioner(false);
 
       positioner.apply(mockOptions);
 
-      // X should be selection left minus wrapper offset left
-      expect(mockWrapper.style.left).toBe('100px');
+      expect(mockWrapper.style.left).toBe(`${100 + 50 + 16}px`);
     });
 
     it('keeps an eight-pixel inset from the viewport right edge', () => {
@@ -143,7 +140,7 @@ describe('InlinePositioner', () => {
 
       positioner.apply(mockOptions);
 
-      expect(mockWrapper.style.left).toBe('90px'); // 100 - 10
+      expect(mockWrapper.style.left).toBe('156px'); // 100 + 50 + 16 - 10
       expect(mockWrapper.style.top).toBeDefined();
     });
 
@@ -156,8 +153,8 @@ describe('InlinePositioner', () => {
 
       positioner.apply(mockOptions);
 
-      // Should align with selection since it fits
-      expect(mockWrapper.style.left).toBe('300px');
+      // It fits, so it starts 16px past the selection's end.
+      expect(mockWrapper.style.left).toBe('366px');
     });
   });
 });

@@ -759,7 +759,8 @@ test.describe('inline toolbar', () => {
     });
   });
 
-  test('should align with the left coordinate of the selection range', async ({ page }) => {
+  // USER 2026-12-22, as Notion (dnd-lab r6-notion-b item 26): 16px right of the selection's end, 16px under it.
+  test('opens 16px right of the selection end and 16px under it', async ({ page }) => {
     await createBlok(page, {
       data: {
         blocks: [
@@ -793,13 +794,15 @@ test.describe('inline toolbar', () => {
       const rect = selection.getRangeAt(0).getBoundingClientRect();
 
       return {
-        left: rect.left,
+        right: rect.right,
+        bottom: rect.bottom,
       };
     });
 
     const toolbarBox = await getRequiredBoundingBox(toolbar);
 
-    expect(Math.abs(toolbarBox.x - selectionRect.left)).toBeLessThanOrEqual(2);
+    expect(Math.abs(toolbarBox.x - (selectionRect.right + 16))).toBeLessThanOrEqual(2);
+    expect(Math.abs(toolbarBox.y - (selectionRect.bottom + 16))).toBeLessThanOrEqual(2);
   });
 
   test('skips the shared popover transition and settles flat after its own entrance', async ({ page }) => {
@@ -873,22 +876,22 @@ test.describe('inline toolbar', () => {
     await expect(toolbar).toBeVisible();
 
     const toolbarBox = await getRequiredBoundingBox(toolbar);
-    const selectionLeft = await page.evaluate(() => {
+    const selectionRight = await page.evaluate(() => {
       const range = window.getSelection()?.getRangeAt(0);
 
-      return range?.getBoundingClientRect().x ?? null;
+      return range?.getBoundingClientRect().right ?? null;
     });
     const viewportWidth = page.viewportSize()?.width ?? 0;
 
-    expect(selectionLeft).not.toBeNull();
+    expect(selectionRight).not.toBeNull();
     expect(viewportWidth).toBeGreaterThan(0);
 
-    // The toolbar starts at the selection and is clamped to the VIEWPORT (with
-    // an 8px gutter), not to the editor column — see the inline positioner. A
-    // toolbar too wide for the space to its right may only shift left.
+    // The toolbar starts 16px past the selection's end and is clamped to the
+    // VIEWPORT (with an 8px gutter), not to the editor column — see the inline
+    // positioner. A toolbar too wide for the space to its right may only shift left.
     expect(toolbarBox.x).toBeGreaterThanOrEqual(7);
     expect(toolbarBox.x + toolbarBox.width).toBeLessThanOrEqual(viewportWidth - 7);
-    expect(toolbarBox.x).toBeLessThanOrEqual((selectionLeft ?? 0) + 1);
+    expect(toolbarBox.x).toBeLessThanOrEqual((selectionRight ?? 0) + 16 + 1);
   });
 
   test('should position toolbar near selection when page is scrolled', async ({ page }) => {

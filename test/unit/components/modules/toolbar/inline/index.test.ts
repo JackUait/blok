@@ -280,6 +280,42 @@ describe('InlineToolbar.tryToShow error recovery', () => {
     expect(items[1].hint?.title).toBe('a11y.moreOptions');
   });
 
+  // USER 2026-12-22: the card is placed as Notion's, from the range's last line and, across blocks, the column.
+  describe('what the card is placed from', () => {
+    const lastApply = (toolbar: InlineToolbar): { endRect?: DOMRect; column?: { left: number; right: number } | null } => {
+      const apply = (toolbar as unknown as { positioner: { apply: ReturnType<typeof vi.fn> } }).positioner.apply;
+
+      return apply.mock.calls.at(-1)?.[0] as { endRect?: DOMRect; column?: { left: number; right: number } | null };
+    };
+    const selectLines = (rects: DOMRect[]): void => {
+      vi.mocked(SelectionUtils.get).mockReturnValue({
+        rangeCount: 1,
+        getRangeAt: () => ({ getClientRects: () => rects }),
+      } as unknown as Selection);
+    };
+
+    afterEach(() => {
+      vi.mocked(SelectionUtils.get).mockReturnValue(null);
+    });
+
+    it('passes the range\'s last line box, skipping empty boxes, and no column in one block', async () => {
+      selectLines([new DOMRect(10, 0, 200, 20), new DOMRect(10, 24, 80, 20), new DOMRect(90, 24, 0, 20)]);
+      await inlineToolbar.tryToShow();
+
+      expect(lastApply(inlineToolbar).endRect).toEqual(new DOMRect(10, 24, 80, 20));
+      expect(lastApply(inlineToolbar).column).toBeNull();
+    });
+
+    it('passes the column, Notion\'s 720px block box, for a range across blocks', async () => {
+      Object.assign(mockBlok.UI, { contentRect: new DOMRect(381, 0, 708, 600) });
+      Object.assign(mockBlok.CrossBlockSelection, { textSelection: {} });
+      selectLines([new DOMRect(383, 0, 200, 20)]);
+      await inlineToolbar.tryToShow();
+
+      expect(lastApply(inlineToolbar).column).toEqual({ left: 375, right: 1095 });
+    });
+  });
+
   describe('selection inside a top-layer panel', () => {
     const selectInside = (host: HTMLElement): void => {
       const text = document.createTextNode('cell');

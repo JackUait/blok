@@ -487,7 +487,7 @@ test.describe('cross-block text selection', () => {
   });
 
   // r6-notion-b item 26: the card stays where it opened for the whole drag.
-  test('mid-drag the toolbar stays where it opened, then goes under the new selection, as Notion', async ({ page, browserName }) => {
+  test('mid-drag the toolbar stays where it opened, then goes beside the column, as Notion', async ({ page, browserName }) => {
     test.skip(dragsSelectedTextNatively(browserName), NATIVE_TEXT_DRAG);
     await createBlokWithBlocks(page, createParagraphs([
       'First block text',
@@ -524,8 +524,28 @@ test.describe('cross-block text selection', () => {
 
     await page.mouse.up();
 
-    // Under the new selection, which now ends on the second line.
-    await expect.poll(async () => (await inlineToolbar.boundingBox())?.y ?? 0).toBeGreaterThan(end.y);
+    // Notion: 16px past the column (its 720px block box), 3px above the range;
+    // with no room there, 16px inside the column, 16px under the range.
+    const expected = await page.evaluate(({ width }) => {
+      const content = document.querySelector('[data-blok-testid="block-content"]')?.getBoundingClientRect();
+      const range = window.getSelection()?.getRangeAt(0).getBoundingClientRect();
+
+      if (content === undefined || range === undefined) {
+        throw new Error('No column or range');
+      }
+      const columnRight = content.right + 6;
+      const beside = columnRight + 16 + width <= window.innerWidth - 8;
+
+      return beside
+        ? { x: columnRight + 16, y: range.top - 3 }
+        : { x: columnRight - 16 - width, y: range.bottom + 16 };
+    }, { width: opened?.width ?? 0 });
+
+    await expect.poll(async () => {
+      const box = await inlineToolbar.boundingBox();
+
+      return box !== null && Math.abs(box.x - expected.x) <= 2 && Math.abs(box.y - expected.y) <= 2;
+    }).toBe(true);
   });
 
   test('a drag from selected text that the window cuts short leaves its toolbar clickable', async ({ page, browserName }) => {

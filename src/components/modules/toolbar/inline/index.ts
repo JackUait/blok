@@ -19,6 +19,7 @@ import { isPromotedToTopLayer, promoteToTopLayer, removeFromTopLayer, TOP_LAYER_
 /**
  * Refactored InlineToolbar components
  */
+import { INLINE_TOOLBAR_COLUMN_OUTSET } from './constants';
 import { InlineKeyboardHandler } from './keyboard-handler';
 import { InlineLifecycleManager } from './lifecycle-manager';
 import { groupIntoMoreMenu } from './more-menu';
@@ -836,6 +837,20 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
   }
 
   /**
+   * The range's last line box, where the selection ends. Read right after the
+   * selection's own rect, so layout is already clean.
+   */
+  private lastLineRect(): DOMRect | undefined {
+    const selection = SelectionUtils.get();
+
+    if ((selection?.rangeCount ?? 0) === 0) {
+      return undefined;
+    }
+
+    return [...(selection as Selection).getRangeAt(0).getClientRects()].reverse().find((rect) => rect.width > 0);
+  }
+
+  /**
    * Calculate and apply position to wrapper
    */
   private applyPosition(popoverWidth: number, popoverHeight = 0): void {
@@ -854,9 +869,15 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
     // The toolbar follows the editor's direction, not the selected block's own `dir`.
     const direction = getElementDirection(uiWrapper);
 
+    const across = this.Blok.CrossBlockSelection.textSelection !== null;
+
     const side = this.positioner.apply({
       wrapper: this.nodes.wrapper,
       selectionRect,
+      endRect: this.lastLineRect(),
+      column: across
+        ? { left: contentRect.left - INLINE_TOOLBAR_COLUMN_OUTSET, right: contentRect.right + INLINE_TOOLBAR_COLUMN_OUTSET }
+        : null,
       wrapperOffset,
       contentRect,
       popoverWidth,

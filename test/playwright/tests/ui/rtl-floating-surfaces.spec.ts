@@ -156,7 +156,8 @@ for (const direction of DIRECTIONS) {
       expect([...lefts].sort((a, b) => a - b)).toEqual(lefts);
     });
 
-    test('the inline toolbar starts at the selection start edge', async ({ page }) => {
+    // USER 2026-12-22, as Notion: the card starts 16px past the selection's end.
+    test('the inline toolbar starts 16px past the selection end edge', async ({ page }) => {
       await createBlok(page, direction, [paragraph('Hello world here')]);
       const editable = page.locator('[data-blok-component="paragraph"]').first();
 
@@ -188,7 +189,9 @@ for (const direction of DIRECTIONS) {
         }),
       ]);
 
-      expect(Math.abs(startOf(direction, bar) - startOf(direction, selected))).toBeLessThanOrEqual(1);
+      const selectionEnd = direction === 'rtl' ? selected.left - 16 : selected.right + 16;
+
+      expect(Math.abs(startOf(direction, bar) - selectionEnd)).toBeLessThanOrEqual(1);
     });
 
     test('a Latin item title keeps its order in the language picker', async ({ page }) => {

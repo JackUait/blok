@@ -20,7 +20,7 @@ describe('InlinePositioner', () => {
       positioner = new InlinePositioner(false);
     });
 
-    it('should use desktop vertical margin (6px)', () => {
+    it('builds for desktop', () => {
       expect(positioner).toBeInstanceOf(InlinePositioner);
     });
 
@@ -69,10 +69,9 @@ describe('InlinePositioner', () => {
         popoverWidth,
       });
 
-      // X position: selectionRect.x - wrapperOffset.x = 100 - 0 = 100
-      expect(wrapper.style.left).toBe('100px');
-      // Y position: selectionRect.y + selectionRect.height - wrapperOffset.top + 6 = 100 + 20 - 0 + 6 = 126
-      expect(wrapper.style.top).toBe('126px');
+      // As Notion: 16px past the selection's end (150) and 16px under it (120).
+      expect(wrapper.style.left).toBe('166px');
+      expect(wrapper.style.top).toBe('136px');
     });
 
     it('should keep an eight-pixel inset from the viewport right edge', () => {
@@ -168,8 +167,8 @@ describe('InlinePositioner', () => {
       });
 
       // Should still set position even with 0 width
-      expect(wrapper.style.left).toBe('100px');
-      expect(wrapper.style.top).toBe('126px');
+      expect(wrapper.style.left).toBe('166px');
+      expect(wrapper.style.top).toBe('136px');
     });
   });
 
@@ -278,10 +277,10 @@ describe('InlinePositioner', () => {
         popoverWidth,
       });
 
-      // X position: 100 - 10 = 90
-      expect(wrapper.style.left).toBe('90px');
-      // Y position: 100 + 20 - 5 + 6 = 121
-      expect(wrapper.style.top).toBe('121px');
+      // X position: 150 + 16 - 10 = 156
+      expect(wrapper.style.left).toBe('156px');
+      // Y position: 120 + 16 - 5 = 131
+      expect(wrapper.style.top).toBe('131px');
     });
   });
 });

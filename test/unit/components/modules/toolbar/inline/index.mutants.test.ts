@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DATA_ATTR, INLINE_TOOLBAR_INTERFACE_VALUE } from '../../../../../../src/components/constants';
 import { InlineToolbar } from '../../../../../../src/components/modules/toolbar/inline/index';
-import { INLINE_TOOLBAR_VERTICAL_MARGIN_DESKTOP } from '../../../../../../src/components/modules/toolbar/inline/constants';
+import { INLINE_TOOLBAR_NOTION_GAP } from '../../../../../../src/components/modules/toolbar/inline/constants';
 import { SelectionUtils } from '../../../../../../src/components/selection/index';
 import type { InlineToolAdapter } from '../../../../../../src/components/tools/inline';
 import { PopoverInline } from '../../../../../../src/components/utils/popover/popover-inline';
@@ -871,11 +871,11 @@ describe('InlineToolbar (mutation coverage)', () => {
   });
 
   describe('positioning', () => {
-    it('places the wrapper under the selection', async () => {
+    it('places the wrapper past the selection\'s end and under it, as Notion', async () => {
       await toolbar.tryToShow();
 
-      expect(toolbar.nodes.wrapper?.style.left).toBe('100px');
-      expect(toolbar.nodes.wrapper?.style.top).toBe(`${40 + 20 + INLINE_TOOLBAR_VERTICAL_MARGIN_DESKTOP}px`);
+      expect(toolbar.nodes.wrapper?.style.left).toBe(`${100 + 50 + INLINE_TOOLBAR_NOTION_GAP}px`);
+      expect(toolbar.nodes.wrapper?.style.top).toBe(`${40 + 20 + INLINE_TOOLBAR_NOTION_GAP}px`);
     });
 
     it.each([
@@ -933,8 +933,8 @@ describe('InlineToolbar (mutation coverage)', () => {
 
       await toolbar.tryToShow();
 
-      expect(wrapper?.style.left).toBe('70px');
-      expect(wrapper?.style.top).toBe(`${40 + 20 - 15 + INLINE_TOOLBAR_VERTICAL_MARGIN_DESKTOP}px`);
+      expect(wrapper?.style.left).toBe(`${100 + 50 + INLINE_TOOLBAR_NOTION_GAP - 30}px`);
+      expect(wrapper?.style.top).toBe(`${40 + 20 - 15 + INLINE_TOOLBAR_NOTION_GAP}px`);
     });
 
     it('ignores the UI wrapper offset when it is not the containing block', async () => {
@@ -942,7 +942,7 @@ describe('InlineToolbar (mutation coverage)', () => {
 
       await toolbar.tryToShow();
 
-      expect(toolbar.nodes.wrapper?.style.left).toBe('100px');
+      expect(toolbar.nodes.wrapper?.style.left).toBe(`${100 + 50 + INLINE_TOOLBAR_NOTION_GAP}px`);
     });
   });
 

@@ -260,6 +260,8 @@ test.describe('annotation (Hint) inline tool', () => {
 
     const hint = page.locator(HINT_SELECTOR);
     const card = page.getByTestId('annotation-card');
+    // A closed card leaves the page, so count open cards instead of reading its state.
+    const openCards = page.locator('[data-blok-testid="annotation-card"][data-state="open"]');
 
     await hint.click();
     await expect(card).toHaveAttribute('data-state', 'open');
@@ -268,14 +270,14 @@ test.describe('annotation (Hint) inline tool', () => {
     await expect(card).toHaveAttribute('data-state', 'open');
 
     await page.keyboard.press('Escape');
-    await expect(card).not.toHaveAttribute('data-state', 'open');
+    await expect(openCards).toHaveCount(0);
 
     await hint.focus();
     await page.keyboard.press('Enter');
     await expect(card).toHaveAttribute('data-state', 'open');
 
     await page.mouse.click(600, 500);
-    await expect(card).not.toHaveAttribute('data-state', 'open');
+    await expect(openCards).toHaveCount(0);
   });
 
   test('a hovered card closes as soon as the pointer leaves, but not while the pointer crosses into it', async ({ page }) => {

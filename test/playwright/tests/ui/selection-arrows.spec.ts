@@ -10,7 +10,7 @@ declare global {
 }
 
 /**
- * Arrows and Cmd+Enter on a block selection (RULES K9, K11, K15, K16), through
+ * Arrows and Cmd+Enter on a block selection (RULES K9, K11, K13, K14, K15, K16), through
  * the one action table every origin shares (K1).
  */
 
@@ -125,6 +125,41 @@ test.describe('arrows and Cmd+Enter on a block selection', () => {
     await expect.poll(() => selectedIds(page)).toEqual([ 'before' ]);
   });
 
+  test('Alt+Down and Alt+Up step to the next sibling, past an open container\'s children (K14)', async ({ page }) => {
+    await mount(page, TOGGLE);
+    await select(page, 'tg');
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(() => openState(page, 'tg')).toBe('true');
+
+    await page.keyboard.press('Alt+ArrowDown');
+    await expect.poll(() => selectedIds(page)).toEqual([ 'after' ]);
+
+    await page.keyboard.press('Alt+ArrowUp');
+    await expect.poll(() => selectedIds(page)).toEqual([ 'tg' ]);
+
+    await page.keyboard.press('Alt+ArrowUp');
+    await expect.poll(() => selectedIds(page)).toEqual([ 'before' ]);
+  });
+
+  test('Alt+Down on a container\'s last child keeps the selection; it never leaves the container (K14)', async ({ page }) => {
+    await mount(page, [
+      { id: 'tg', type: 'toggle', data: { text: 'A toggle' }, content: [ 'k1', 'k2' ] },
+      { id: 'k1', type: 'paragraph', data: { text: 'First inside' }, parent: 'tg' },
+      { id: 'k2', type: 'paragraph', data: { text: 'Last inside' }, parent: 'tg' },
+      { id: 'after', type: 'paragraph', data: { text: 'After' } },
+    ]);
+    await select(page, 'tg');
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(() => openState(page, 'tg')).toBe('true');
+    await select(page, 'k1');
+
+    await page.keyboard.press('Alt+ArrowDown');
+    await expect.poll(() => selectedIds(page)).toEqual([ 'k2' ]);
+
+    await page.keyboard.press('Alt+ArrowDown');
+    await expect.poll(() => selectedIds(page)).toEqual([ 'k2' ]);
+  });
+
   test('after a delete nothing is selected, and the next arrow selects the block before (K11)', async ({ page }) => {
     await mount(page, [
       { id: 'p1', type: 'paragraph', data: { text: 'One' } },
@@ -141,6 +176,22 @@ test.describe('arrows and Cmd+Enter on a block selection', () => {
     await page.keyboard.press('ArrowDown');
 
     await expect.poll(() => selectedIds(page)).toEqual([ 'p1' ]);
+  });
+
+  test('Escape clears the selection, and the next arrow selects the block it left (K13)', async ({ page }) => {
+    await mount(page, [
+      { id: 'p1', type: 'paragraph', data: { text: 'One' } },
+      { id: 'p2', type: 'paragraph', data: { text: 'Two' } },
+      { id: 'p3', type: 'paragraph', data: { text: 'Three' } },
+    ]);
+    await select(page, 'p2');
+
+    await page.keyboard.press('Escape');
+    await expect.poll(() => selectedIds(page)).toEqual([]);
+
+    await page.keyboard.press('ArrowUp');
+
+    await expect.poll(() => selectedIds(page)).toEqual([ 'p2' ]);
   });
 
   test('Cmd+Enter flips both selected to-dos and keeps them selected (K9)', async ({ page }) => {

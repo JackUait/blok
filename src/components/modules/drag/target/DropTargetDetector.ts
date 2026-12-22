@@ -639,7 +639,15 @@ export class DropTargetDetector {
         return clientY <= (this.inNestedLineBand(targetBlock, blockHolder, sourceBlock, clientX) ? this.nestedLineSplit(targetBlock, blockHolder, box, middle) : middle);
       }
 
-      return middleSplit() ? clientY <= holderRect.top + ownHeight / 2 : clientY < split;
+      const pastMiddle = clientY > holderRect.top + ownHeight / 2;
+      const pastSplit = clientY >= split;
+
+      // The heading check runs only where the two splits disagree.
+      if (pastMiddle === pastSplit) {
+        return !pastSplit;
+      }
+
+      return middleSplit() ? !pastMiddle : !pastSplit;
     };
     const aboveSplit = touchRow ? clientY < holderRect.top + ownHeight * TOUCH_ROW_SPLIT : mouseAboveSplit();
     const isTopHalf = (aboveSplit || isFramedTop) && !this.isFramedTitle(targetBlock);

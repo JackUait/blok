@@ -49,7 +49,7 @@ import {
   resolveMoveDestination,
 } from './utils/moveDestination';
 import { dropCaretOnBodyPress, surfaceOwnsPress } from './utils/dragSurface';
-import { blocksForPage, pageDropHost, pageMoveEffects, type PageDropHost } from './utils/pageDrop';
+import { blocksForPage, isShownPage, pageDropHost, pageMoveEffects, type PageDropHost } from './utils/pageDrop';
 import type { OutputBlockData, OutputData } from '../../../../types';
 import { movedDatabases } from '../../../tools/page/database-page-move';
 import { logLabeled } from '../../utils/logger';
@@ -1280,6 +1280,11 @@ export class DragController extends Module {
 
     if (allowed !== true) {
       logLabeled('Drop into a page: canMoveInto refused the page; nothing moved.', 'warn');
+
+      return null;
+    }
+    if (await isShownPage(host, pageId)) {
+      logLabeled('Drop into a page: that page is this one; nothing moved.', 'warn');
 
       return null;
     }

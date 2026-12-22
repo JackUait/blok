@@ -4883,7 +4883,7 @@ describe("DragManager - Component Integration", () => {
     const crumbSetup = (
       settings: Record<string, unknown>,
       saved: Array<Record<string, unknown>> = [{ id: "block-1", type: "paragraph", data: { text: "Alpha" } }],
-      target: "crumb" | "page" = "crumb",
+      target: "crumb" | "page" | "page-link" = "crumb",
     ) => {
       const token = { kind: "edit" };
       const removed: { any: boolean } = { any: false };
@@ -4904,9 +4904,9 @@ describe("DragManager - Component Integration", () => {
         toolRoot.appendChild(crumb);
         (crumbBlock as unknown as { name: string }).name = "breadcrumb";
       } else {
-        toolRoot.setAttribute(DATA_ATTR.tool, "page");
+        toolRoot.setAttribute(DATA_ATTR.tool, target);
         toolRoot.setAttribute(DATA_ATTR.dropPage, "top");
-        (crumbBlock as unknown as { name: string }).name = "page";
+        (crumbBlock as unknown as { name: string }).name = target;
       }
       (crumbBlock as unknown as { tool: unknown }).tool = { isLayout: false, settings };
       const bindOutsideStep = vi.fn();
@@ -4935,7 +4935,7 @@ describe("DragManager - Component Integration", () => {
     };
 
     // gate r10: a dragged block's nested child went to the page and stayed here too.
-    it.each(["crumb", "page"] as const)("removes every block it saved into the page, children first, when dropped on a %s", async (target) => {
+    it.each(["crumb", "page", "page-link"] as const)("removes every block it saved into the page, children first, when dropped on a %s", async (target) => {
       const saveDocument = vi.fn(() => Promise.resolve());
       const saved = [
         { id: "block-1", type: "paragraph", data: { text: "P" }, content: ["child"] },
@@ -4953,6 +4953,20 @@ describe("DragManager - Component Integration", () => {
       expect(saveDocument).toHaveBeenCalledWith("top", { blocks: [saved[0], saved[1]] });
       expect(removeBlock.mock.calls.map(([block]) => block.id)).toEqual(["child", "block-1"]);
       expect(modules.BlockManager.move).not.toHaveBeenCalled();
+    });
+
+    // A Link to page may point at the page this editor shows; moving there would hold the block twice.
+    it("moves nothing into the page this editor shows, which a link can name", async () => {
+      const saveDocument = vi.fn(() => Promise.resolve());
+      const loadDocument = vi.fn(() => ({ blocks: [] }));
+      const trail = vi.fn(() => [{ pageId: "root", title: "Root" }, { pageId: "top", title: "Here" }]);
+      const { removeBlock } = crumbSetup({ loadDocument, saveDocument, trail }, undefined, "page-link");
+
+      document.dispatchEvent(createMouseEvent("mouseup", { clientX: 50, clientY: 222 }));
+      await vi.runAllTimersAsync();
+
+      expect(saveDocument).not.toHaveBeenCalled();
+      expect(removeBlock).not.toHaveBeenCalled();
     });
 
     // gate r10: read-only that turns on during the page save must not leave the block in both pages.

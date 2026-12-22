@@ -6,6 +6,8 @@ export interface PageDropHost {
   loadDocument(pageId: string): OutputData | null | Promise<OutputData | null>;
   saveDocument(pageId: string, data: OutputData): void | Promise<void>;
   canMoveInto?(pageId: string): boolean | Promise<boolean>;
+  /** The pages down to the one this editor shows, that page last. */
+  trail?(): readonly { pageId: string }[] | Promise<readonly { pageId: string }[]>;
 }
 
 /**
@@ -18,7 +20,7 @@ export const pageDropHost = (settings: unknown): PageDropHost | null => {
   if (typeof settings !== 'object' || settings === null) {
     return null;
   }
-  const { loadDocument, saveDocument, canMoveInto } = settings as Partial<Record<keyof PageDropHost, unknown>>;
+  const { loadDocument, saveDocument, canMoveInto, trail } = settings as Partial<Record<keyof PageDropHost, unknown>>;
 
   if (typeof loadDocument !== 'function' || typeof saveDocument !== 'function') {
     return null;
@@ -28,7 +30,20 @@ export const pageDropHost = (settings: unknown): PageDropHost | null => {
     loadDocument,
     saveDocument,
     ...(typeof canMoveInto === 'function' ? { canMoveInto } : {}),
+    ...(typeof trail === 'function' ? { trail } : {}),
   } as PageDropHost;
+};
+
+/**
+ * Whether `pageId` is the page this editor shows, by the host's trail. A Link
+ * to page can name it; the drop would then write this document from outside.
+ * @param host - the hooks
+ * @param pageId - the page a drop names
+ */
+export const isShownPage = async (host: PageDropHost, pageId: string): Promise<boolean> => {
+  const trail: readonly { pageId: string }[] = (await host.trail?.()) ?? [];
+
+  return trail.at(-1)?.pageId === pageId;
 };
 
 /**

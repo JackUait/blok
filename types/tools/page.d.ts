@@ -282,8 +282,9 @@ export interface PageConfig {
    * The page's own document: its blocks, title and icon. With `saveDocument`,
    * the editor's agent (`editor.agent`, Ask AI) can read and edit a sub-page,
    * and `page.rename` / `page.setIcon` work without `rename` / `setIcon`,
-   * and a block dragged onto the page block (or onto a breadcrumb crumb)
-   * moves to the end of that page's document, as in Notion.
+   * and a block dragged onto the page block, a Link to page block or a
+   * breadcrumb crumb moves to the end of that page's document, as in Notion.
+   * Such a drop never writes the page `trail` ends with: this editor's page.
    * Return `null` when the page is missing.
    */
   loadDocument?(pageId: string): OutputData | null | Promise<OutputData | null>;
@@ -296,7 +297,7 @@ export interface PageConfig {
    * not see. Without it, any page `loadDocument` returns a full-page database for
    * can move in.
    *
-   * Also asked when a block is dropped onto the page block or its crumb, before
+   * Also asked when a block is dropped onto the page block, a Link to page or a crumb, before
    * the page's document is read and written. Any answer but `true` moves nothing.
    */
   canMoveInto?(pageId: string): boolean | Promise<boolean>;

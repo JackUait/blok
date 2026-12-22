@@ -212,6 +212,11 @@ const ADVISORY_RULES: AdvisoryRule[] = [
     advisories: 'GHSA-hqmv-qgp3-jx75, GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4',
     isVulnerable: value => compareVersions(value, [7, 4, 0]) >= 0 && compareVersions(value, [11, 0, 7]) <= 0,
   },
+  {
+    packageName: 'probe-image-size',
+    advisories: 'GHSA-gvwc-5hr5-44p8, GHSA-7pqp-3q23-mwr8, GHSA-5v8x-rm7w-m4c7',
+    isVulnerable: value => compareVersions(value, [7, 4, 0]) <= 0,
+  },
 ];
 
 const ROOT_RULES = ADVISORY_RULES;
@@ -297,6 +302,11 @@ const ADVISORY_BOUNDARIES = [
     packageName: 'minimatch',
     vulnerable: ['7.4.0', '11.0.4', '11.0.7'],
     patched: ['7.3.0', '11.0.8'],
+  },
+  {
+    packageName: 'probe-image-size',
+    vulnerable: ['7.2.3', '7.4.0'],
+    patched: ['7.5.0'],
   },
 ] as const;
 

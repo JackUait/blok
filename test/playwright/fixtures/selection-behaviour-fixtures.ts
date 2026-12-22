@@ -405,11 +405,11 @@ export const SELECTION_BEHAVIOUR_FIXTURES: SelectionBehaviourFixture[] = [
       { id: `${id}-p1`, type: 'paragraph', data: { text: 'Left column' }, parent: `${id}-c1` },
       { id: `${id}-p2`, type: 'paragraph', data: { text: 'Right column' }, parent: `${id}-c2` },
     ],
-    // C5 (Q1) decides whether a column list is a selection unit; until then only its lines are clicked.
-    clickSelects: false,
-    clicks: [ { at: 'left column text', block: '-p1', selector: '[contenteditable="true"]', expect: 'caret' } ],
+    // A column list is a selection unit (C5, Q1); a click on its box selects it in Notion (E2).
+    clicks: [ ...box('select', 'E2'), { at: 'left column text', block: '-p1', selector: '[contenteditable="true"]', expect: 'caret' } ],
     menuTitle: 'Columns',
-    menuFirstGroup: [ 'convert-to' ],
+    // Notion offers Turn into ›; Blok has no conversion for a column list yet (M7).
+    menuFirstGroup: [],
   }),
 ];
 

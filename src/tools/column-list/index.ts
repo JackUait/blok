@@ -331,10 +331,19 @@ export class ColumnList implements BlockTool {
   }
 
   /**
-   * Pure layout: no toolbar, no selection, no indent for what is inside
+   * Layout: no indent for what is inside. The list itself is still a block
+   * you select (RULES C5); its columns are not.
    */
   public static get isLayout(): boolean {
     return true;
+  }
+
+  /**
+   * One menu title for every column count, as Notion's "Columns". The
+   * toolbox entries name a count ("2 columns").
+   */
+  public static get blockMenu(): { titleKey: string } {
+    return { titleKey: 'toolNames.columns' };
   }
 }
 

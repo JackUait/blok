@@ -109,6 +109,17 @@ export const LEAF_FIXTURES: LeafFixture[] = [
       { id: `${idPrefix}-p`, type: 'paragraph', data: { text: 'Inside the tab' }, parent: `${idPrefix}-t` },
     ],
   },
+  {
+    // A column list is a selection unit (RULES C5): its plate covers both columns.
+    tool: 'column_list',
+    blocks: (parentId, idPrefix) => [
+      top({ id: idPrefix, type: 'column_list', data: {}, content: [`${idPrefix}-c1`, `${idPrefix}-c2`] }, parentId),
+      { id: `${idPrefix}-c1`, type: 'column', data: {}, parent: idPrefix, content: [`${idPrefix}-p1`] },
+      { id: `${idPrefix}-p1`, type: 'paragraph', data: { text: 'Left column' }, parent: `${idPrefix}-c1` },
+      { id: `${idPrefix}-c2`, type: 'column', data: {}, parent: idPrefix, content: [`${idPrefix}-p2`] },
+      { id: `${idPrefix}-p2`, type: 'paragraph', data: { text: 'Right column' }, parent: `${idPrefix}-c2` },
+    ],
+  },
   // The frame is a codepen iframe: the figure renders offline, the page inside it needs the network.
   leaf('embed', { service: 'codepen', source: 'https://codepen.io/team/pen/abc123', embed: 'https://codepen.io/abc123?default-tab=result' }),
   leaf('bookmark', {
@@ -169,9 +180,15 @@ export const CONTAINER_FIXTURES: ContainerFixture[] = [
   },
 ];
 
+/**
+ * Pairs of a container and a leaf no user can make: a tab refuses a tabs child,
+ * and a column never holds another column list.
+ */
+export const isImpossiblePair = (container: string, leaf: string): boolean =>
+  (container === 'tab' && leaf === 'tabs') || (container === 'column' && leaf === 'column_list');
+
 /** Tools from defaultBlockTools deliberately not in either table, each with the reason. */
 export const FIXTURE_EXEMPTIONS: Record<string, string> = {
-  column_list: 'Layout (`isLayout`): never a selection unit. It renders as part of the `column` container fixture.',
   'database-row': 'Layout (`isLayout`) and lives only under a database: never a selection unit. The `database` leaf renders two rows.',
   'database-comment': 'An annotation (`isAnnotation`) drawn by its database, never page content.',
   'page-link': 'Draws the same row as the `page` fixture (shared PAGE_* classes in src/tools/page/constants.ts), and test.html does not register it.',

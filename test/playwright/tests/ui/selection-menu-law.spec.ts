@@ -20,9 +20,7 @@ const HOLDER_ID = 'blok';
 const EMBED_ROUTE = 'https://codepen.io/**';
 
 /** Tools whose menu the law cannot open, with the reason. */
-const NO_MENU: Record<string, string> = {
-  column_list: 'Has no ⋮⋮ of its own: hovering shows the handle of a block in a column (RULES C5, Q1).',
-};
+const NO_MENU: Record<string, string> = {};
 
 type Blocks = OutputData['blocks'];
 

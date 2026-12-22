@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import type { Blok, OutputData } from '@/types';
-import { CONTAINER_FIXTURES, LEAF_FIXTURES } from '../../fixtures/selection-paint-fixtures';
+import { CONTAINER_FIXTURES, isImpossiblePair, LEAF_FIXTURES } from '../../fixtures/selection-paint-fixtures';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
 import { openFixtureToggles } from '../helpers/toggle-open';
@@ -48,8 +48,7 @@ const documentBlocks = (): { blocks: OutputData['blocks']; containers: string[] 
   for (const container of CONTAINER_FIXTURES) {
     const prefix = `in-${container.tool}`;
     const parentId = container.childParentId(prefix);
-    // The tab block refuses a tabs child, so that pair is not a document a user can make.
-    const leaves = LEAF_FIXTURES.filter((leaf) => !(container.tool === 'tab' && leaf.tool === 'tabs'));
+    const leaves = LEAF_FIXTURES.filter((leaf) => !isImpossiblePair(container.tool, leaf.tool));
     const children = leaves.map((leaf) => leaf.blocks(parentId, `${prefix}-${leaf.tool}`)).flat();
     const childIds = children.filter((block) => block.parent === parentId).map((block) => block.id ?? '');
 

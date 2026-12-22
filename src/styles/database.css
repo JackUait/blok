@@ -3950,6 +3950,12 @@ button[data-blok-database-board-lane-count]:hover {
   display: none;
 }
 
+/* After a drop another row under the still pointer keeps its fill but shows no pencil until the pointer moves
+   (rest-after-drop.ts). The dropped row is the one selected row; it keeps its pencil, as Notion's does. */
+[data-blok-database-board-container][data-resting] [data-blok-database-list-row]:not([data-blok-database-row-selected]):hover [data-blok-database-list-row-edit] {
+  display: none;
+}
+
 /* The copy is of the hovered row, so it keeps the Edit pencil, as Notion's copy does. It lives outside the list. */
 [data-blok-database-ghost] > [data-blok-database-list-row] [data-blok-database-list-row-edit] {
   display: inline-flex;

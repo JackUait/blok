@@ -36,6 +36,17 @@ describe('list row drag', () => {
       .toContain('display: none');
   });
 
+  // r11-notion.md §3: after a drop another row under the still pointer keeps its fill but shows no pencil
+  // until the pointer moves. The dropped row (the one selected row) shows its pencil.
+  it('hides the Edit pencil on a row other than the dropped one while the list rests', () => {
+    const row = '[data-blok-database-list-row]:not([data-blok-database-row-selected])';
+
+    expect(ruleBody(database, `[data-blok-database-board-container][data-resting] ${row}:hover [data-blok-database-list-row-edit]`))
+      .toContain('display: none');
+    expect(ruleBody(database, '[data-blok-database-board-container][data-resting] [data-blok-database-list-row]:hover [data-blok-database-list-row-edit]'))
+      .toBe('');
+  });
+
   it('keeps the hover fill on the row being dragged', () => {
     expect(ruleBody(database, '[data-blok-database-list-row][data-blok-database-drag-source]'))
       .toContain('background-color: var(--blok-fill-row-hover-overlay)');

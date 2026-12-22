@@ -15389,6 +15389,10 @@ button[data-blok-database-board-lane-count]:hover {
   display: none;
 }
 
+[data-blok-database-board-container][data-resting] [data-blok-database-list-row]:not([data-blok-database-row-selected]):hover [data-blok-database-list-row-edit] {
+  display: none;
+}
+
 [data-blok-database-ghost] > [data-blok-database-list-row] [data-blok-database-list-row-edit] {
   display: inline-flex;
 }

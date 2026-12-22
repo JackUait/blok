@@ -12211,6 +12211,8 @@ export class DatabaseTool implements BlockTool {
     }
 
     releaseCaret();
+    // r11-notion.md §3: another row under the still pointer shows no pencil until the pointer moves.
+    restUntilPointerMoves(this.boardContainer);
     // notion-motion.md Round 94 §1 #2: the dropped row shows no bar, as on a board or calendar.
     this.barlessRowId = rowId;
     // Picked before the write, so the step records it and its undo picks the row again.

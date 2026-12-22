@@ -32,6 +32,13 @@ import { INDENT_PER_LEVEL } from '../../../../tools/list/constants';
 const QUOTE_FOOT = 3;
 /** Notion's child slot line sits 1px above the root line: the line above and it tie this much before the middle. */
 const NESTED_LINE_LEAD = 0.5;
+
+/** A line nested under a block: its x extent, and its top where the split needs it (the into-quote line). */
+interface NestedLine {
+  left: number;
+  right: number;
+  top?: number;
+}
 /** Tools that declare `isLayout`: their children's depths count from the page, not from them. */
 const LAYOUT_TOOLS = new Set(['column', 'column_list', 'tab', 'database-row']);
 /** Notion keeps a drop inside the outermost toggle from 2px into its box: its halo's inset. */
@@ -612,15 +619,11 @@ export class DropTargetDetector {
       ? holderRect.bottom
       : Math.min(holderRect.bottom, Math.max(holderRect.top, firstChild.getBoundingClientRect().top));
     const ownHeight = ownBottom - holderRect.top;
-    // Notion: a block up to 50px tall flips 60% down; a taller one keeps its
-    // bottom line for the last 25px only. The short split is rounded to the
-    // pixel: a holder top between pixels must not push a divider's flip down.
-    // An open toggle heading's own part, and each short child in it, flip one
-    // px past their middle instead (Notion r11, H1-H3).
-    const middleSplit = (): boolean => (firstChild !== null
-      ? this.isOpenToggleHeading(blockHolder)
-      : ownHeight <= DRAG_CONFIG.tallBlock && this.isOpenToggleHeadingChild(targetBlock));
-    const split = ownHeight > DRAG_CONFIG.tallBlock ? ownBottom - DRAG_CONFIG.tallBlockEdgeBand : Math.round(holderRect.top + ownHeight * 0.6);
+    // Notion (r12 fit): the line below shows once the pointer is past the
+    // middle AND within 25px of the bottom, whichever comes later. The two meet
+    // at 50px. An open toggle heading's own part flips past its middle alone
+    // (Notion r11, H1-H3).
+    const split = ownBottom - DRAG_CONFIG.tallBlockEdgeBand;
     // A callout's card pads its title: Notion keeps the slot above the callout
     // down to the title's text.
     const isFramedTop = firstChild !== null && clientY < this.childrenTop(targetBlock, firstChild) && findOwn(blockHolder, `[${DATA_ATTR.frameSpans}]`) !== null;
@@ -636,18 +639,17 @@ export class DropTargetDetector {
     const touchRow = this.touchDrag && targetBlock.name === 'list' && ownHeight <= DRAG_CONFIG.tallBlock;
     const mouseAboveSplit = (): boolean => {
       if (halfway) {
-        return clientY <= (this.inNestedLineBand(targetBlock, blockHolder, sourceBlock, clientX) ? this.nestedLineSplit(targetBlock, blockHolder, box, middle) : middle);
+        const nested = this.nestedLineInBand(targetBlock, blockHolder, sourceBlock, clientX);
+
+        return clientY <= (nested === null ? middle : this.nestedLineSplit(targetBlock, blockHolder, box, middle, nested));
       }
 
-      const pastMiddle = clientY > holderRect.top + ownHeight / 2;
-      const pastSplit = clientY >= split;
-
-      // The heading check runs only where the two splits disagree.
-      if (pastMiddle === pastSplit) {
-        return !pastSplit;
+      if (clientY <= holderRect.top + ownHeight / 2) {
+        return true;
       }
 
-      return middleSplit() ? !pastMiddle : !pastSplit;
+      // The heading check runs only where the two tests disagree.
+      return clientY < split && !(firstChild !== null && this.isOpenToggleHeading(blockHolder));
     };
     const aboveSplit = touchRow ? clientY < holderRect.top + ownHeight * TOUCH_ROW_SPLIT : mouseAboveSplit();
     const isTopHalf = (aboveSplit || isFramedTop) && !this.isFramedTitle(targetBlock);
@@ -1091,45 +1093,52 @@ export class DropTargetDetector {
   }
 
   /**
-   * Whether x is in the x band of the line nested under a list row (its child
-   * slot) or a childless quote (the into-quote line): from 30px before the
-   * line's inline start to its end. False when there is no such line.
+   * The line nested under a list row (its child slot) or a childless quote
+   * (the into-quote line), when x is in its band: from 30px before the line's
+   * inline start to its end. Null when there is no such line or x is outside.
    */
-  private inNestedLineBand(block: Block, holder: HTMLElement, sourceBlock: Block, clientX: number): boolean {
+  private nestedLineInBand(block: Block, holder: HTMLElement, sourceBlock: Block, clientX: number): NestedLine | null {
     const content = holder.querySelector(`:scope > [${DATA_ATTR.elementContent}]`);
 
     if (!(content instanceof HTMLElement)) {
-      return false;
+      return null;
     }
 
     const isRtl = getElementDirection(content) === 'rtl';
     const line = block.name === 'quote' ? this.intoQuoteLine(holder, isRtl) : this.childSlotLine(block, content, sourceBlock, isRtl);
 
     if (line === null) {
-      return false;
+      return null;
     }
 
-    return isRtl
+    const inBand = isRtl
       ? clientX >= line.left && clientX <= line.right + DRAG_CONFIG.lineBandReach
       : clientX >= line.left - DRAG_CONFIG.lineBandReach && clientX <= line.right;
+
+    return inBand ? line : null;
   }
 
   /**
    * Where the line nested under a list row or quote takes over from the line
    * above: halfway between the two. A raised child line sits 6px over the
    * holder's bottom; any other child line sits 1px over the root line, as
-   * Notion's. The into-quote line takes over where Notion's walk flips it.
+   * Notion's. The into-quote line sits on the empty children slot's top
+   * (Notion r12: it shows from +17 of a 40px quote, its line at +32).
    */
-  private nestedLineSplit(block: Block, holder: HTMLElement, box: { top: number; bottom: number }, middle: number): number {
+  private nestedLineSplit(block: Block, holder: HTMLElement, box: { top: number; bottom: number }, middle: number, line: NestedLine): number {
     if (block.name === 'list' && raisesChildSlot(holder)) {
       return (box.top + holder.getBoundingClientRect().bottom - DRAG_CONFIG.childSlotRise) / 2;
+    }
+
+    if (line.top !== undefined) {
+      return (box.top + line.top) / 2;
     }
 
     return middle - NESTED_LINE_LEAD;
   }
 
   /** A childless quote's into-quote line: from 6px out of its children slot's start to the slot's end (one nested step in). */
-  private intoQuoteLine(holder: HTMLElement, isRtl: boolean): { left: number; right: number } | null {
+  private intoQuoteLine(holder: HTMLElement, isRtl: boolean): NestedLine | null {
     const slot = findOwn(holder, `[${DATA_ATTR.nestedBlocks}]`);
     const rect = slot instanceof HTMLElement ? slot.getBoundingClientRect() : null;
 
@@ -1138,12 +1147,12 @@ export class DropTargetDetector {
     }
 
     return isRtl
-      ? { left: rect.left, right: rect.right + DRAG_CONFIG.blockBoxOutset }
-      : { left: rect.left - DRAG_CONFIG.blockBoxOutset, right: rect.right };
+      ? { left: rect.left, right: rect.right + DRAG_CONFIG.blockBoxOutset, top: rect.top }
+      : { left: rect.left - DRAG_CONFIG.blockBoxOutset, right: rect.right, top: rect.top };
   }
 
   /** A list row's child slot line, or null where nothing may nest under it. */
-  private childSlotLine(block: Block, content: HTMLElement, sourceBlock: Block, isRtl: boolean): { left: number; right: number } | null {
+  private childSlotLine(block: Block, content: HTMLElement, sourceBlock: Block, isRtl: boolean): NestedLine | null {
     const own = getListItemDepth(block);
 
     if (block.name !== 'list' || own === null) {
@@ -1285,13 +1294,6 @@ export class DropTargetDetector {
   /** Whether the holder is an open toggle heading, of any level. */
   private isOpenToggleHeading(holder: HTMLElement): boolean {
     return findOwn(holder, `[data-blok-toggle-open="true"][${DATA_ATTR.headingLevel}]`) !== null;
-  }
-
-  /** Whether the block sits shown inside an open toggle heading. */
-  private isOpenToggleHeadingChild(block: Block): boolean {
-    const parent = block.parentId === null ? undefined : this.blockManager.getBlockById(block.parentId);
-
-    return parent !== undefined && parent.holder.contains(block.holder) && this.isOpenToggleHeading(parent.holder);
   }
 
   /**

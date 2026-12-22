@@ -1131,15 +1131,27 @@ describe('DropTargetDetector', () => {
       return result?.block.id === 'target' ? result.edge : 'top';
     };
 
-    it('splits a short block 60% down', () => {
-      expect(splitAt(40, 23)).toBe('top');
-      expect(splitAt(40, 25)).toBe('bottom');
+    it('flips a 40px paragraph one px past its middle, as Notion (r12: +21)', () => {
+      expect(splitAt(40, 20)).toBe('top');
+      expect(splitAt(40, 21)).toBe('bottom');
     });
 
-    it('flips a divider on the pixel at 60% when its top sits between pixels', () => {
-      // 802.203125 + 13 * 0.6 = 810.003: the pointer on 810 is Notion's first bottom point.
+    it('flips a divider one px past its middle, as Notion (r12: +7 of 13)', () => {
+      expect(splitAt(13, 6)).toBe('top');
+      expect(splitAt(13, 7)).toBe('bottom');
+    });
+
+    it('does not round the middle: a holder top between pixels moves the flip with it', () => {
+      // 802.203125 + 6.5 = 808.703: 808 is above it, 809 past it.
       expect(splitAt(13, 6, 802.203125)).toBe('top');
-      expect(splitAt(13, 8, 802.203125)).toBe('bottom');
+      expect(splitAt(13, 7, 802.203125)).toBe('bottom');
+    });
+
+    it('takes the later of the middle and the last 25px, so 50px is where the two meet', () => {
+      expect(splitAt(50, 25)).toBe('top');
+      expect(splitAt(50, 26)).toBe('bottom');
+      expect(splitAt(64, 38)).toBe('top');
+      expect(splitAt(64, 39)).toBe('bottom');
     });
 
     it('splits a list row at the middle of its 30px box, not 60% down its 40px holder', () => {
@@ -1152,6 +1164,39 @@ describe('DropTargetDetector', () => {
     it('splits a quote at its middle: Notion\'s into-quote line shows past halfway', () => {
       expect(dropAt(40, 20, 100, 'quote')?.parentId).not.toBe('target');
       expect(dropAt(40, 21, 100, 'quote')).toMatchObject({ block: { id: 'target' }, edge: 'bottom', parentId: 'target' });
+    });
+
+    it('takes a childless quote\'s into-quote line where it is nearer than the line above (r12: +17 of 40)', () => {
+      // The into-quote line sits on the empty children slot's top, 32px down: halfway is 16.
+      const quoteAt = (y: number): DropTarget | null => {
+        const first = { ...createMockBlock('first'), parentId: null } as unknown as Block;
+        const target = { ...createMockBlock('target', 'quote'), parentId: null, contentIds: [] } as unknown as Block;
+        const source = createMockBlock('source');
+        const content = document.createElement('div');
+        const slot = document.createElement('div');
+
+        content.setAttribute(DATA_ATTR.elementContent, '');
+        slot.setAttribute(DATA_ATTR.nestedBlocks, '');
+        content.appendChild(slot);
+        target.holder.appendChild(content);
+        mockBlockManager.blocks = [first, target, source];
+        mockBlockManager.getBlockIndex = vi.fn((block: Block) => mockBlockManager.blocks.indexOf(block));
+        mockBlockManager.getBlockByIndex = vi.fn((index: number) => mockBlockManager.blocks[index]);
+        mockBlockManager.getBlockById = vi.fn((id: string) => mockBlockManager.blocks.find(b => b.id === id));
+        vi.spyOn(target.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 100, 600, 40));
+        vi.spyOn(content, 'getBoundingClientRect').mockReturnValue(new DOMRect(106, 108, 588, 24));
+        vi.spyOn(slot, 'getBoundingClientRect').mockReturnValue(new DOMRect(131, 132, 563, 0));
+        document.body.appendChild(target.holder);
+
+        const result = detector.determineDropTarget(target.holder, 400, 100 + y, source);
+
+        document.body.removeChild(target.holder);
+
+        return result;
+      };
+
+      expect(quoteAt(16)?.parentId).not.toBe('target');
+      expect(quoteAt(17)).toMatchObject({ block: { id: 'target' }, edge: 'bottom', parentId: 'target' });
     });
 
     it('gives a quote\'s last 3px to the slot after it, as Notion\'s root line', () => {
@@ -1330,7 +1375,7 @@ describe('DropTargetDetector', () => {
       document.body.removeChild(toggle.holder);
     });
 
-    it('takes onto from 9px under the block box top to 7px over its bottom, as Notion', () => {
+    it('takes onto from 8px under the block box top to 6px over its bottom, as Notion', () => {
       const toggle = createToggleTestBlock({ id: 'toggle-1', toggleOpen: false, contentIds: ['hidden'], name: 'toggle' });
       const paragraph = createToggleTestBlock({ id: 'para-1' });
       const det = new DropTargetDetector(createToggleUIAdapter(), createToggleBlockManager([toggle, paragraph]));
@@ -1344,12 +1389,13 @@ describe('DropTargetDetector', () => {
 
       const inner = toggle.holder.querySelector('[data-blok-toggle-open]') ?? toggle.holder;
 
-      // Notion's walks: onto starts 7.8-9.8px under the box top (8-10 on the
+      // Notion's 2px walks: onto starts 7.8-9.8px under the box top (8-10 on the
       // containers page) and its bottom line takes the last 5.2-7.2px (6-8).
-      expect(det.determineDropTarget(inner, 100, 13.5, paragraph)?.onto).toBeUndefined();
-      expect(det.determineDropTarget(inner, 100, 14.5, paragraph)?.onto).toBe(true);
-      expect(det.determineDropTarget(inner, 100, 27.5, paragraph)?.onto).toBe(true);
-      expect(det.determineDropTarget(inner, 100, 28.5, paragraph)?.onto).toBeUndefined();
+      // Its 1px walk on a page block (r12) puts the edges on 8 and 6.
+      expect(det.determineDropTarget(inner, 100, 12, paragraph)?.onto).toBeUndefined();
+      expect(det.determineDropTarget(inner, 100, 13, paragraph)?.onto).toBe(true);
+      expect(det.determineDropTarget(inner, 100, 28, paragraph)?.onto).toBe(true);
+      expect(det.determineDropTarget(inner, 100, 29, paragraph)?.onto).toBeUndefined();
 
       document.body.removeChild(toggle.holder);
     });
@@ -4179,7 +4225,7 @@ describe('DropTargetDetector', () => {
       expect(target?.page).toBeUndefined();
     });
 
-    it('takes a drop on a page block from 9px under its top to 7px over its bottom, filled over the block', () => {
+    it('takes a drop on a page block from 8px under its top to 6px over its bottom, as Notion (r12: +8..+33 of 40)', () => {
       const source = createMockBlock('src');
       const page = pageBlock('pg', 'sub');
 
@@ -4189,10 +4235,10 @@ describe('DropTargetDetector', () => {
       const det = setUp([source, page], source);
       const root = page.holder.querySelector(`[${DATA_ATTR.dropPage}]`) as HTMLElement;
 
-      expect(det.determineDropTarget(root, 100, 108.5, source)?.page).toBeUndefined();
-      expect(det.determineDropTarget(root, 100, 109.5, source)?.page).toEqual({ pageId: 'sub', part: null });
-      expect(det.determineDropTarget(root, 100, 132.5, source)?.page).toEqual({ pageId: 'sub', part: null });
-      expect(det.determineDropTarget(root, 100, 133.5, source)?.page).toBeUndefined();
+      expect(det.determineDropTarget(root, 100, 107, source)?.page).toBeUndefined();
+      expect(det.determineDropTarget(root, 100, 108, source)?.page).toEqual({ pageId: 'sub', part: null });
+      expect(det.determineDropTarget(root, 100, 133, source)?.page).toEqual({ pageId: 'sub', part: null });
+      expect(det.determineDropTarget(root, 100, 134, source)?.page).toBeUndefined();
     });
 
     it('never moves a page block into its own page', () => {

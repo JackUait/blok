@@ -862,7 +862,8 @@ test.describe('copy and paste', () => {
     const caretBefore = async (page: Page, id: string, needle: string): Promise<void> => {
       const editable = page.locator(`[data-blok-id="${id}"] [contenteditable="true"]`);
 
-      await editable.click();
+      // The text card of an earlier selection opens right of it and can cover the line's middle.
+      await editable.click({ position: { x: 2, y: 2 } });
       await editable.evaluate((host, text) => {
         const node = host.firstChild;
         const index = node?.textContent?.indexOf(text) ?? -1;

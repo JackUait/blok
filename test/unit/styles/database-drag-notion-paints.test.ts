@@ -352,6 +352,8 @@ describe('table cell range (r11-audit-db db-table-cell-range-gesture, db-table-f
     const body = ruleBody(database, '[data-blok-database-table-grid][data-cell-range] [data-blok-database-table-row] > [data-blok-database-table-gutter] > :is([data-blok-database-table-row-add], [data-blok-database-table-row-handle])');
 
     expect(body).toContain('opacity: 0');
+    // Hidden, they must not take a click: a click on the unseen + would add a row.
+    expect(body).toContain('pointer-events: none');
   });
 
   // Notion's cursor over a table cell is `pointer`.

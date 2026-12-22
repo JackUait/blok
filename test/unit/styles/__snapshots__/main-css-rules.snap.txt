@@ -21958,6 +21958,7 @@ button[data-blok-database-table-group-count]:hover {
 
 [data-blok-database-table-grid][data-cell-range] [data-blok-database-table-row] > [data-blok-database-table-gutter] > :is([data-blok-database-table-row-add], [data-blok-database-table-row-handle]) {
   opacity: 0;
+  pointer-events: none;
 }
 
 [data-blok-database-table-column-ghost] {

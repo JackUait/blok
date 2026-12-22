@@ -2071,6 +2071,16 @@ test.describe('the gutter beside a short container', () => {
     await expectWalk(page, 'tg2', [[0, 'a-tg2:bottom'], [81, 'b-tg2:bottom'], [95, 'tg2:bottom']]);
   });
 
+  test('left of a short toggle\'s first child, the root line holds to 31px out of the child\'s box, as Notion\'s r9 3px walk (377 root, 380 child)', async ({ page }) => {
+    await startFrom(page, { blocks: [...box('tg2', ['tg2-a', 'tg2-b'], 'toggle'), ...far] }, 'src');
+    const child = await contentBox(page, 'tg2-a');
+    const y = Math.round(child.y + child.height / 2);
+    const childFrom = Math.ceil(child.x - 6 - 27);
+
+    expect(await shown(page, childFrom - 3, y)).toEqual(['a-tg2:bottom']);
+    expect((await shown(page, childFrom, y)).some(cue => cue.startsWith('tg2-a:'))).toBe(true);
+  });
+
   test('with the source right above a short callout, the bar runs from its top, as Notion\'s r6 item 12', async ({ page }) => {
     const data: OutputData = {
       blocks: [

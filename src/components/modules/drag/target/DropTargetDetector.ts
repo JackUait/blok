@@ -801,7 +801,11 @@ export class DropTargetDetector {
     if (x <= child.end) {
       // A toggle's child line: Notion's code reach (r10: 28 out is a child's; r7: 2px into the box under the last row).
       // A callout's or quote's: r9's walk beside a callout (25-28 out).
-      const childReach = isToggle ? DRAG_CONFIG.lineBandReach : DRAG_CONFIG.sideLineReach;
+      // Beside a short toggle's earlier rows, r9's 27 (Notion's 3px walk: root line at 377, child line at 380).
+      // From its last row down, r7's 30: the outermost level holds from 2px into the box.
+      const childReach = isToggle && (holder.height >= DRAG_CONFIG.gutterTallHolder || this.fromLastChildRow(container, clientY))
+        ? DRAG_CONFIG.lineBandReach
+        : DRAG_CONFIG.sideLineReach;
       const fromChild = child.start - DRAG_CONFIG.blockBoxOutset - x;
 
       return fromBox <= DRAG_CONFIG.containerSideReach && fromChild > childReach
@@ -827,6 +831,13 @@ export class DropTargetDetector {
     }
 
     return pastBox ? this.gutterBar(container, endEdge) : this.gutterZones(container, holder, endEdge, clientX, clientY, sourceBlock, elementUnderCursor);
+  }
+
+  /** Whether the pointer is at or below the top of the container's last child. */
+  private fromLastChildRow(container: Block, clientY: number): boolean {
+    const last = this.blockManager.blocks.filter(block => block.parentId === container.id).pop();
+
+    return last !== undefined && clientY >= last.holder.getBoundingClientRect().top;
   }
 
   /** Whether the pointer is level with one of the container's shown children (its bottom pixel included). */

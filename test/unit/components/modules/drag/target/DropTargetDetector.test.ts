@@ -2048,6 +2048,15 @@ describe('DropTargetDetector', () => {
         expect(walk(sig, 225, p.top ?? 260, p.height)).toEqual(expected);
       });
 
+      it('left of a short toggle\'s child: the child line takes x from 27px out of the child\'s block box (Notion r9: 377 root, 380 child)', () => {
+        const { sig } = page({ kind: 'toggle', height: 120, kids: 2 });
+        // The first child's box starts at 285 - 6 = 279; y is its upper half.
+        const y = 260 + 21 + 10;
+
+        expect(sig(279 - 28, y)).toBe('above');
+        expect(sig(279 - 27, y)).not.toBe('above');
+      });
+
       it('right of a short callout\'s child, inside its block box: never the callout\'s right bar (no flip before the child\'s own bar)', () => {
         const { sig } = page({ kind: 'callout', height: 162, kids: 3 });
 

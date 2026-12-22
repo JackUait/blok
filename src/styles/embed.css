@@ -46,12 +46,6 @@
   /* The held handle keeps its pointer capture; the others must not catch the pointer. */
   pointer-events: none;
 }
-/* r9-notion item 6: Notion eases each 48px width step over 0.2s while a side handle is held; no transition after. */
-@media (prefers-reduced-motion: no-preference) {
-  [data-blok-tool="embed"] [data-role="embed-figure"][data-resize-fade] {
-    transition: width 0.2s ease;
-  }
-}
 /* As in Notion, the pointer on the page inside lets go of the handles. */
 [data-blok-tool="embed"] [data-role="embed-aspect"]:has(> iframe:hover) [data-role="resize-handle"] {
   opacity: 0;

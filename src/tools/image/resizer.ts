@@ -126,6 +126,8 @@ export const RESIZE_BLOCKED_ATTR = 'data-resize-blocked';
 const RESIZING_ATTR = 'data-resizing';
 /** On the figure while a `fadeHandles` drag moves it; video and embed hide their handles on it. */
 const FADE_ATTR = 'data-resize-fade';
+/** On the figure while its width steps ease (resize-cue.css). */
+const EASE_ATTR = 'data-resize-ease';
 
 const setMark = (figure: HTMLElement, attr: string, on: boolean): void => {
   if (figure.hasAttribute(attr) !== on) {
@@ -158,6 +160,11 @@ export interface AttachResizeHandleOptions {
   snap?: 'live' | 'release';
   /** Hide the handles while the drag moves, as Notion does for a side drag of a video or an embed. */
   fadeHandles?: boolean;
+  /**
+   * Ease each width step over 0.2s while the drag moves, as Notion does. 'after-first-move': a change
+   * made by the first move jumps, as Notion's picture and video. Omit for no easing.
+   */
+  ease?: 'every-move' | 'after-first-move';
   /** Runs on pointerdown, before any preview. */
   onStart?(): void;
   /** `over`: px past the column while dragged toward the page (see WidthResult). */
@@ -173,6 +180,7 @@ interface DragState {
   lastPercent: number | undefined;
   lastBleed: boolean;
   lastX: number;
+  moves: number;
   minWidthPx: number | undefined;
   bleedWidth: number | undefined;
 }
@@ -289,6 +297,7 @@ export function attachResizeHandle(opts: AttachResizeHandleOptions): () => void 
     lastPercent: undefined,
     lastBleed: false,
     lastX: 0,
+    moves: 0,
     minWidthPx: undefined,
     bleedWidth: undefined,
   };
@@ -304,6 +313,7 @@ export function attachResizeHandle(opts: AttachResizeHandleOptions): () => void 
     state.containerWidth = opts.container.getBoundingClientRect().width
       - (parseFloat(pad.paddingLeft) || 0) - (parseFloat(pad.paddingRight) || 0);
     state.lastPercent = undefined;
+    state.moves = 0;
     state.minWidthPx = typeof opts.minWidthPx === 'function' ? opts.minWidthPx() : opts.minWidthPx;
     state.bleedWidth = opts.bleedWidthPx?.();
     opts.handle.setPointerCapture(event.pointerId);
@@ -332,6 +342,9 @@ export function attachResizeHandle(opts: AttachResizeHandleOptions): () => void 
     setMark(opts.figure, RESIZING_ATTR, true);
     setMark(opts.figure, FADE_ATTR, opts.fadeHandles === true);
     setHolderMark(opts.figure, opts.fadeHandles === true);
+    // Set before the width is written: a mark that lands with the width in one style pass still eases it.
+    setMark(opts.figure, EASE_ATTR, opts.ease === 'every-move' || (opts.ease === 'after-first-move' && state.moves > 0));
+    state.moves += 1;
     if (result.clampedToMin) {
       opts.figure.setAttribute(RESIZE_BLOCKED_ATTR, 'true');
     } else {
@@ -346,6 +359,7 @@ export function attachResizeHandle(opts: AttachResizeHandleOptions): () => void 
     opts.figure.removeAttribute(RESIZE_BLOCKED_ATTR);
     setMark(opts.figure, RESIZING_ATTR, false);
     setMark(opts.figure, FADE_ATTR, false);
+    setMark(opts.figure, EASE_ATTR, false);
     setHolderMark(opts.figure, false);
     opts.handle.releasePointerCapture(event.pointerId);
     if (state.lastPercent === undefined) return;
@@ -366,6 +380,7 @@ export function attachResizeHandle(opts: AttachResizeHandleOptions): () => void 
 
   return () => {
     setHolderMark(opts.figure, false);
+    setMark(opts.figure, EASE_ATTR, false);
     opts.handle.removeEventListener('pointerdown', onDown);
     opts.handle.removeEventListener('pointermove', onMove);
     opts.handle.removeEventListener('pointerup', onUp);

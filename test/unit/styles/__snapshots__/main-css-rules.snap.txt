@@ -37065,10 +37065,6 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   pointer-events: none;
 }
 
-[@media (prefers-reduced-motion: no-preference)] [data-blok-tool="embed"] [data-role="embed-figure"][data-resize-fade] {
-  transition: width 0.2s ease;
-}
-
 [data-blok-tool="embed"] [data-role="embed-aspect"]:has(> iframe:hover) [data-role="resize-handle"] {
   opacity: 0;
   pointer-events: none;
@@ -45212,6 +45208,10 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   touch-action: none;
   opacity: 0;
   transition: opacity 200ms ease-in-out;
+}
+
+[@media (prefers-reduced-motion: no-preference)] :is([data-blok-tool="image"], [data-blok-tool="video"], [data-blok-tool="embed"]) [data-resize-ease] {
+  transition: width 0.2s ease;
 }
 
 :is([data-blok-tool="image"], [data-blok-tool="video"], [data-blok-tool="embed"]) [data-role="resize-handle"]::after {

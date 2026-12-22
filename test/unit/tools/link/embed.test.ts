@@ -1343,11 +1343,14 @@ describe('Embed vertical resize (Google document embeds)', () => {
     side.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 500, bubbles: true }));
     side.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 400, bubbles: true }));
     expect(figure.hasAttribute('data-resize-fade')).toBe(true);
+    // r9-notion item 6: a side drag eases each width step over 0.2s, from its first move.
+    expect(figure.hasAttribute('data-resize-ease')).toBe(true);
     side.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 400, bubbles: true }));
 
     corner.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 2, clientX: 500, clientY: 500, bubbles: true }));
     corner.dispatchEvent(new PointerEvent('pointermove', { pointerId: 2, clientX: 400, clientY: 450, bubbles: true }));
     expect(figure.hasAttribute('data-resize-fade')).toBe(false);
+    expect(figure.hasAttribute('data-resize-ease')).toBe(false);
     corner.dispatchEvent(new PointerEvent('pointerup', { pointerId: 2, clientX: 400, clientY: 450, bubbles: true }));
   });
 

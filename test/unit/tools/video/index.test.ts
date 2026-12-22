@@ -884,6 +884,27 @@ describe('VideoTool — resize', () => {
     expect(widthAfter(16)).toBe('93.18%');
   });
 
+  // r12-notion item 4: each step eases over 0.2s, but a change made by the first pointermove jumps.
+  it('eases its width steps from the second move of a side drag, as Notion\'s player', () => {
+    const tool = new VideoTool(createOptions({ url: 'u', width: 100 }));
+    const root = tool.render();
+    const figure = root.querySelector<HTMLElement>('[data-role="video-figure"]');
+    const handle = root.querySelector<HTMLElement>('[data-role="resize-handle"][data-edge="right"]');
+    if (!figure || !handle) throw new Error('figure or handle missing');
+    stubRect(root, 704);
+    stubRect(figure, 704);
+    handle.setPointerCapture = (): void => undefined;
+    handle.releasePointerCapture = (): void => undefined;
+
+    handle.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 1000, bubbles: true }));
+    handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 980, bubbles: true }));
+    expect(figure.hasAttribute('data-resize-ease')).toBe(false);
+    handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 970, bubbles: true }));
+    expect(figure.hasAttribute('data-resize-ease')).toBe(true);
+    handle.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 970, bubbles: true }));
+    expect(figure.hasAttribute('data-resize-ease')).toBe(false);
+  });
+
   it('stops the player at Notion\'s 80px, a 96px block box', () => {
     const block = createMockBlock();
     const tool = new VideoTool(createOptions({ url: 'u', width: 100 }, {}, block));

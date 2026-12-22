@@ -3770,6 +3770,24 @@ describe('ImageTool — full width', () => {
     expect(widthAfter(-16)).toBe('93.18%');
   });
 
+  // r12-notion item 4: each step eases over 0.2s, but a change made by the first pointermove jumps.
+  it('eases its width steps from the second move of a side drag, as Notion\'s picture', () => {
+    const { figure } = mount({ width: 100 });
+    Object.defineProperty(figure, 'getBoundingClientRect', { value: () => rect(148, 704) });
+    const handle = figure.querySelector<HTMLElement>('[data-role="resize-handle"][data-edge="right"]');
+    if (!handle) throw new Error('handle missing');
+    handle.setPointerCapture = (): void => undefined;
+    handle.releasePointerCapture = (): void => undefined;
+
+    handle.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 500, bubbles: true }));
+    handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 480, bubbles: true }));
+    expect(figure.hasAttribute('data-resize-ease')).toBe(false);
+    handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 470, bubbles: true }));
+    expect(figure.hasAttribute('data-resize-ease')).toBe(true);
+    handle.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 470, bubbles: true }));
+    expect(figure.hasAttribute('data-resize-ease')).toBe(false);
+  });
+
   it('leaves full width when dragged in, and drops its height', () => {
     const { tool, figure } = mount({ fullWidth: true, fullWidthHeight: 400 });
     Object.defineProperty(figure, 'getBoundingClientRect', { value: () => rect(8, 984) });

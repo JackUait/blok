@@ -1719,6 +1719,7 @@ export class ImageTool implements BlockTool {
         // Resolved at drag start: only known once the image sits in a table cell.
         minWidthPx: () => resizeFloorPx(figure),
         bleedWidthPx: () => (root === null ? undefined : pageWidthPx(root)),
+        ease: 'after-first-move',
         // Notion hides the + and drag handle while a picture is resized.
         onStart: () => {
           this.api.toolbar.close();

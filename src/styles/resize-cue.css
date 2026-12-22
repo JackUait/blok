@@ -14,6 +14,12 @@
   opacity: 0;
   transition: opacity 200ms ease-in-out;
 }
+/* Notion eases each width step over 0.2s while a side handle is held, and drops it on release (resizer.ts sets the mark). */
+@media (prefers-reduced-motion: no-preference) {
+  :is([data-blok-tool="image"], [data-blok-tool="video"], [data-blok-tool="embed"]) [data-resize-ease] {
+    transition: width 0.2s ease;
+  }
+}
 :is([data-blok-tool="image"], [data-blok-tool="video"], [data-blok-tool="embed"]) [data-role="resize-handle"]::after {
   content: '';
   position: absolute;

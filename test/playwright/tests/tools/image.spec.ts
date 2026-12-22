@@ -313,6 +313,63 @@ test('drops an image file onto the editor and inserts an image block', async ({ 
   await expect(imageBlock).toHaveAttribute('data-state', 'rendered');
 });
 
+// r12-notion item 4: Notion eases each width step over 0.2s while a side handle is held. A change made by the
+// gesture's first pointermove jumps in one frame; the release drops the transition.
+const resizeEaseCheck = async (page: Page, figure: Locator): Promise<void> => {
+  await figure.hover();
+  const handle = figure.locator('[data-role="resize-handle"][data-edge="right"]').first();
+  const box = await handle.boundingBox();
+
+  if (!box) {
+    throw new Error('no handle box');
+  }
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  const widthNextFrame = (): Promise<number> => figure.evaluate((el) => new Promise<number>((resolve) => {
+    requestAnimationFrame(() => resolve(el.getBoundingClientRect().width));
+  }));
+  const settled = (): Promise<number> => figure.evaluate(async (el) => {
+    await Promise.all(el.getAnimations().map((a) => a.finished));
+
+    return el.getBoundingClientRect().width;
+  });
+  const transition = (): Promise<string> => figure.evaluate((el) => `${getComputedStyle(el).transitionProperty} ${getComputedStyle(el).transitionDuration} ${getComputedStyle(el).transitionTimingFunction}`);
+  const start = await figure.evaluate((el) => el.getBoundingClientRect().width);
+
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 40, y);
+  const firstFrame = await widthNextFrame();
+  const first = await settled();
+
+  expect(first).toBeLessThan(start - 1);
+  expect(Math.abs(firstFrame - first)).toBeLessThan(0.5);
+
+  await page.mouse.move(x - 100, y);
+  const nextFrame = await widthNextFrame();
+
+  expect(await transition()).toBe('width 0.2s ease');
+  const second = await settled();
+
+  expect(second).toBeLessThan(first - 1);
+  expect(nextFrame).toBeGreaterThan(second + 1);
+  await page.mouse.up();
+  expect(await transition()).toBe('all 0s ease');
+};
+
+test('a side resize jumps on its first move and eases each later step over 0.2s, as Notion', async ({ page }) => {
+  await createBlok(page, {
+    blocks: [
+      { type: 'image', data: { url: SAMPLE_IMAGE_URL, alt: 'pic' } },
+    ],
+  });
+
+  const imageBlock = page.locator(IMAGE_BLOCK_SELECTOR);
+
+  await expect(imageBlock.getByRole('img')).toBeVisible();
+  await resizeEaseCheck(page, imageBlock.locator('[data-role="image-figure"]'));
+});
+
 test('read-only mode hides overlay and resize handles', async ({ page }) => {
   await createBlok(page, {
     blocks: [

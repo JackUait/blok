@@ -837,6 +837,92 @@ describe('resizing mark', () => {
     detach();
   });
 
+  // r12-notion item 4: Notion eases each width step of a picture or video over 0.2s, but a change
+  // made by the gesture's first pointermove jumps. The CSS transition keys on this mark.
+  describe('ease mark', () => {
+    const down = (handle: HTMLElement): void => {
+      handle.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 100, bubbles: true }));
+    };
+    const move = (handle: HTMLElement, clientX: number): void => {
+      handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX, bubbles: true }));
+    };
+
+    it('arms from the second move, so the first move\'s change jumps, and clears on release, cancel and detach', () => {
+      const { figure, handle } = setup();
+      const marked: boolean[] = [];
+      const detach = attachResizeHandle({
+        handle,
+        figure,
+        container: figure.parentElement ?? figure,
+        edge: 'right',
+        ease: 'after-first-move',
+        onPreview: () => marked.push(figure.hasAttribute('data-resize-ease')),
+        onCommit: () => undefined,
+      });
+
+      down(handle);
+      move(handle, 80);
+      move(handle, 60);
+      // The mark is in place before the second width is written, or that change would jump too.
+      expect(marked).toEqual([false, true]);
+
+      handle.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 60, bubbles: true }));
+      expect(figure.hasAttribute('data-resize-ease')).toBe(false);
+
+      down(handle);
+      move(handle, 80);
+      expect(figure.hasAttribute('data-resize-ease')).toBe(false);
+      move(handle, 60);
+      handle.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 1, clientX: 60, bubbles: true }));
+      expect(figure.hasAttribute('data-resize-ease')).toBe(false);
+
+      down(handle);
+      move(handle, 80);
+      move(handle, 60);
+      detach();
+      expect(figure.hasAttribute('data-resize-ease')).toBe(false);
+    });
+
+    it('arms on the first move when asked to ease every move (the embed)', () => {
+      const { figure, handle } = setup();
+      const detach = attachResizeHandle({
+        handle,
+        figure,
+        container: figure.parentElement ?? figure,
+        edge: 'right',
+        ease: 'every-move',
+        onPreview: () => undefined,
+        onCommit: () => undefined,
+      });
+
+      down(handle);
+      move(handle, 80);
+      expect(figure.hasAttribute('data-resize-ease')).toBe(true);
+      handle.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 80, bubbles: true }));
+      expect(figure.hasAttribute('data-resize-ease')).toBe(false);
+      detach();
+    });
+
+    it('never arms on a drag that does not ask to ease (an embed corner)', () => {
+      const { figure, handle } = setup();
+      const detach = attachResizeHandle({
+        handle,
+        figure,
+        container: figure.parentElement ?? figure,
+        edge: 'right',
+        onPreview: () => undefined,
+        onCommit: () => undefined,
+      });
+
+      down(handle);
+      move(handle, 80);
+      move(handle, 60);
+      expect(figure.hasAttribute('data-resize-ease')).toBe(false);
+      handle.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 60, bubbles: true }));
+      detach();
+    });
+  });
+
   it('marks the figure while a height drag moves, and clears it on cancel', () => {
     const { figure, handle } = setup();
     const detach = attachHeightResizeHandle({

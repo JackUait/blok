@@ -1193,6 +1193,8 @@ export class Embed implements BlockTool {
       minWidthPx: embedMinWidthPx(this.data.service, registryEntry(this.data.service)?.type),
       // A side drag hides the handles; a corner drag keeps them.
       fadeHandles: side,
+      // Notion eases a side drag's width steps (r9-notion item 6). Its first move is not measured, so it eases too.
+      ease: side ? 'every-move' : undefined,
       // Notion hides the + and drag handle while an embed is resized.
       onStart: () => {
         held.height = 0;

@@ -974,6 +974,7 @@ export class VideoTool implements BlockTool {
         alignment: this.data.alignment ?? 'center',
         minWidthPx: MIN_WIDTH_PX,
         fadeHandles: true,
+        ease: 'after-first-move',
         // Notion hides the + and drag handle while a player is resized.
         onStart: () => this.api.toolbar?.close(),
         onPreview: (percent) => {

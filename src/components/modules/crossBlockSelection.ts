@@ -876,7 +876,7 @@ export class CrossBlockSelection extends Module {
    * The button came up outside the window, so no mouseup reached us. The
    * pointer is dropped first: the mouseup handler would otherwise read this
    * event's position as the release point and extend the range to it.
-   * @param event - the first move/over seen with no button held
+   * @param event - the first move seen with no button held
    */
   private endDragReleasedOutside(event: MouseEvent): void {
     this.textDragPointer = null;
@@ -1418,9 +1418,12 @@ export class CrossBlockSelection extends Module {
     const mouseEvent = event as MouseEvent;
     const { BlockManager, DragManager } = this.Blok;
 
+    /**
+     * Not the end of the drag: WebKit sends such a mouseover while the button is
+     * held, when the page shifts under the pointer. After a release outside the
+     * window a mousemove follows, and that one ends the drag.
+     */
     if ((mouseEvent.buttons & 1) === 0) {
-      this.endDragReleasedOutside(mouseEvent);
-
       return;
     }
 

@@ -634,8 +634,9 @@ describe('CrossBlockSelection — mutation coverage', () => {
       mouseOverOn(p[3], p[1]);
       toolbarOpenMultiple.mockClear();
 
-      /** No mouseup reaches the page; the next hover reports no button held. */
+      /** No mouseup reaches the page; the pointer comes back with no button held. */
       mouseOverOn(p[0], p[3], 0);
+      mouseMove(5, 5, p[0], 0);
       /** A later held hover belongs to a press the page never saw. */
       mouseOverOn(p[0], p[3]);
 
@@ -972,6 +973,18 @@ describe('CrossBlockSelection — mutation coverage', () => {
       mouseMove(20, 50, p[2], 0);
 
       expect(selectionRange).toBeNull();
+    });
+
+    it('goes on after a hover the engine reports with no button while it is held', () => {
+      startDrag();
+      mouseOverOn(p[3], p[1]);
+      atPoint(20, 50, p[2], 2);
+
+      mouseOverOn(p[2], p[3], 0);
+      mouseMove(20, 50, p[2]);
+
+      expect(selectionRange?.endContainer).toBe(textNodeOf(p[2]));
+      expect(selectedIds()).toEqual([]);
     });
 
     it('stays ended when the pointer comes back with a button held after a release outside the window', () => {

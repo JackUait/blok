@@ -1416,13 +1416,13 @@ export class DropTargetDetector {
 
   /**
    * Beside a one-line row, in its upper part: the slot above it, split as over
-   * the row itself (Notion r10, x 260: 25% and 50% above, 75% below).
+   * the row itself, at its middle (Notion r10, x 260: 25% and 50% above, 75%
+   * below; r12: a short block flips one px past its middle).
    * Null below the split, on a tall row, and on a callout's first line.
    */
   private upperRowSlot(row: Block, clientX: number, clientY: number, sourceBlock: Block, elementUnderCursor: Element): DropTarget | null {
     const rect = row.holder.getBoundingClientRect();
-    const halfway = row.name === 'list' || row.name === 'quote';
-    const upper = halfway ? clientY <= rect.top + rect.height / 2 : clientY < Math.round(rect.top + rect.height * 0.6);
+    const upper = clientY <= rect.top + rect.height / 2;
 
     if (rect.height > DRAG_CONFIG.tallBlock || !upper || this.isFramedTitle(row)) {
       return null;

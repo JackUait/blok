@@ -1925,14 +1925,15 @@ test.describe('the gutter beside a tall container', () => {
     expect(await shown(page, x + 4, Math.round((box.top + box.bottom) / 2))).toEqual(['co:left']);
   });
 
-  test('between the container\'s edge and a child, the line above the child holds to its 60%, as over the child (Notion x 260)', async ({ page }) => {
+  test('between the container\'s edge and a child, the line above the child holds to its middle, as over the child (Notion x 260, r12)', async ({ page }) => {
     for (const [container, child, previous] of [['co', 'c3', 'c2'], ['tg', 't3', 't2']]) {
       const row = await holder(page, child);
       const x = row.left - 20;
       const height = row.bottom - row.top;
 
       expect(await shown(page, x, Math.round(row.top + height * 0.25)), `${child} 25%`).toEqual([`${previous}:bottom`, `tint:${container}`]);
-      expect(await shown(page, x, Math.round(row.top + height * 0.5)), `${child} 50%`).toEqual([`${previous}:bottom`, `tint:${container}`]);
+      expect(await shown(page, x, Math.floor(row.top + height * 0.5)), `${child} 50%`).toEqual([`${previous}:bottom`, `tint:${container}`]);
+      expect(await shown(page, x, Math.floor(row.top + height * 0.5) + 1), `${child} one px past 50%`).toEqual([`${child}:bottom`, `tint:${container}`]);
       expect(await shown(page, x, Math.round(row.top + height * 0.75)), `${child} 75%`).toEqual([`${child}:bottom`, `tint:${container}`]);
     }
   });

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from 'vitest';
 import type { API, BlockAPI } from '../../../../types';
 import type { DatabaseData } from '../../../../src/tools/database/types';
 import { buildDatabase, destroyBuiltDatabases, makeDoc, rowSeed } from './structure-harness';
@@ -69,12 +69,12 @@ describe('a file dropped on a database view', () => {
       fn();
       inStep.now = false;
     });
-    const insertAt = doc.api.blocks.insertAt as ReturnType<typeof vi.fn>;
+    const insertAt = doc.api.blocks.insertAt as unknown as Mock<(name: string, ...rest: unknown[]) => BlockAPI | undefined>;
     const insert = insertAt.getMockImplementation();
 
     insertAt.mockImplementation((name: string, ...rest: unknown[]): BlockAPI | undefined => {
       if (name === 'image') inStep.imageInStep = inStep.now;
-      const made = insert?.(name, ...rest) as BlockAPI | undefined;
+      const made = insert?.(name, ...rest);
 
       if (name === 'image' && made !== undefined) {
         vi.mocked(made.call).mockImplementation(() => {

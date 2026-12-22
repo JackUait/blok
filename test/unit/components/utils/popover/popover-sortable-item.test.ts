@@ -83,8 +83,8 @@ describe('Popover: sortable items', () => {
   // dnd lab db-template-reorder: Notion indents the fixed "Empty" row so its icon lines up with the templates'.
   it('keeps a handle\'s room on a row that asks for it, so its icon lines up', () => {
     const popover = new PopoverDesktop({ items: [
-      { title: 'A', name: 'a', icon: '<svg></svg>', sortable: { group: 't', onMove: vi.fn() } },
-      { title: 'Empty', name: 'empty', icon: '<svg></svg>', handleSpace: true },
+      { title: 'A', name: 'a', icon: '<svg></svg>', onActivate, sortable: { group: 't', onMove: vi.fn() } },
+      { title: 'Empty', name: 'empty', icon: '<svg></svg>', onActivate, handleSpace: true },
     ] });
 
     popovers.push(popover);

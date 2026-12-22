@@ -339,7 +339,7 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
     this.passThroughEnd?.abort();
     this.passThroughEnd = null;
 
-    // The drag kept the card where it opened; on release it goes under the new range.
+    // The drag kept the card where it opened; on release it takes its place for the new range.
     if (dragEnded) {
       this.placeCard();
     }
@@ -885,7 +885,7 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
       direction,
     });
 
-    // The entrance grows out of the corner nearest the selection start.
+    // The entrance grows out of the card's top or bottom start corner.
     const originX = direction === 'rtl' ? 'right' : 'left';
 
     this.nodes.wrapper.style.setProperty('--_blok-inline-toolbar-origin', `${originX} ${side === 'above' ? 'bottom' : 'top'}`);

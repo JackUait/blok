@@ -528,7 +528,8 @@ export const DisabledItem: Story = {
       // Wait for items to render then add disabled styling to first item
       await new Promise((resolve) => setTimeout(resolve, 150));
 
-      const popoverItem = document.querySelector(POPOVER_ITEM_TESTID);
+      // Closed menus stay in the page, so the first item of all may be a hidden one.
+      const popoverItem = document.querySelector(`${POPOVER_OPENED_SELECTOR} ${POPOVER_ITEM_TESTID}`);
 
       if (popoverItem) {
         // Add the proper disabled classes and attribute that match the real implementation
@@ -536,6 +537,7 @@ export const DisabledItem: Story = {
         // 'cursor-default pointer-events-none text-text-off'
         popoverItem.classList.add('cursor-default', 'pointer-events-none', 'text-text-off');
         popoverItem.setAttribute('data-blok-disabled', 'true');
+        popoverItem.setAttribute('aria-disabled', 'true');
       }
 
       await waitFor(

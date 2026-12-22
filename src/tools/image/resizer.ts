@@ -85,7 +85,9 @@ export function computeWidthResult(input: ComputeWidthInput): WidthResult {
   const multiplier = denom === 0 ? 1 : 1 / denom;
   const deltaX = input.currentX - input.startX;
   const signedDelta = multiplier * (input.edge === 'right' ? deltaX : -deltaX);
-  const raw = input.startWidth + signedDelta;
+  // Notion's widths are whole px. A saved percent draws a hair off its pixel (52.27% of 704 is
+  // 367.97), and without the rounding every step of a grow lands 1px late.
+  const raw = Math.round(input.startWidth) + signedDelta;
   // Notion's floors are block boxes, so the media floor gets the padding back first.
   const floor = (input.minWidthPx ?? DEFAULT_MIN_WIDTH_PX) + BLOCK_PAD_PX;
   const held = Math.max(raw, floor);

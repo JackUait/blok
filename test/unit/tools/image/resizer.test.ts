@@ -104,6 +104,29 @@ describe('computeWidthResult', () => {
     expect(computeWidthResult({ ...base, currentX: 5000 }).percent).toBe(100);
   });
 
+  // r12-notion item 3: from a 384 block (368 media), Notion steps at 20, 44 … 140px of travel.
+  // A saved 52.27% draws 367.97px, which must still step on Notion's pixel.
+  it('steps on Notion\'s travel when growing from a saved percent a hair under its pixel', () => {
+    const grow = (travel: number, startWidth: number): number => px(computeWidthResult({
+      edge: 'right', containerWidth: NOTION_COLUMN, startWidth, startX: 0, currentX: travel, alignFrac: 0.5,
+    }).percent);
+    const start = (52.27 * NOTION_COLUMN) / 100;
+
+    expect(grow(19, start)).toBe(368);
+    expect(grow(20, start)).toBe(416);
+    expect(grow(43, start)).toBe(416);
+    expect(grow(44, start)).toBe(464);
+    expect(grow(140, start)).toBe(656);
+    expect(grow(152, start)).toBe(656);
+    expect(grow(153, start)).toBe(704);
+    // A start a hair over its pixel (54.55% = 384.03) keeps Notion's absolute grid: 368 at once, 416 at 12.
+    const over = (54.55 * NOTION_COLUMN) / 100;
+
+    expect(grow(1, over)).toBe(368);
+    expect(grow(11, over)).toBe(368);
+    expect(grow(12, over)).toBe(416);
+  });
+
   it('keeps two decimals of the percent so a reload lands on the same pixel', () => {
     const result = computeWidthResult({
       edge: 'right', containerWidth: 703, startWidth: 608, startX: 0, currentX: 0, alignFrac: 0,

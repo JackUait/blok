@@ -764,6 +764,11 @@ export class CrossBlockSelection extends Module {
       return;
     }
 
+    // A press on a block's box selected the block: it is no text drag.
+    if (this.Blok.RectangleSelection.boxPressed) {
+      return;
+    }
+
     /**
      * Each mouse down on must disable selectAll state
      */

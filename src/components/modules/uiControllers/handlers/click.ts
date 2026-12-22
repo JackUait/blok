@@ -1,6 +1,7 @@
 import type { BlokModules } from '../../../../types-internal/blok-modules';
 import { Dom as $ } from '../../../dom';
 import { SelectionUtils as Selection } from '../../../selection/index';
+import { editorClickLayer, isPlainPress } from '../../../utils/click-layer';
 
 /**
  * Dependencies for the click handler
@@ -65,6 +66,21 @@ export const analyzeClickContext = (
 }
 
 /**
+ * RULES E20: a plain press on the box of a block that is already selected
+ * keeps the whole selection, so the set can be dragged.
+ * @param deps - Blok modules and DOM nodes
+ * @param event - the press
+ */
+const pressKeepsSelection = (deps: ClickHandlerDependencies, event: MouseEvent): boolean => {
+  if (!isPlainPress(event)) {
+    return false;
+  }
+  const layer = editorClickLayer(deps.nodes.redactor, (node) => deps.Blok.BlockManager.getBlockByChildNode(node), event);
+
+  return layer.kind === 'box' && layer.selects && layer.block.selected;
+};
+
+/**
  * Creates a document click handler
  *
  * Responsibilities:
@@ -121,7 +137,7 @@ export const createDocumentClickedHandler = (
      * to allow multi-block operations like conversion.
      * Also preserve selection when Shift is held (additive Shift+drag rubber band selection).
      */
-    if (!context.doNotProcess && !event.shiftKey) {
+    if (!context.doNotProcess && !event.shiftKey && !pressKeepsSelection(deps, event)) {
       Blok.BlockSelection.clearSelection(event);
     }
 

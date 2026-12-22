@@ -50,6 +50,19 @@ describe('every block tool is in the selection-behaviour registry', () => {
     expect(wrong).toEqual([]);
   });
 
+  it('declares clickSelects as the tool class does', () => {
+    // A block click-selects unless its tool says `clickSelects = false` or it is a layout piece.
+    const wrong = SELECTION_BEHAVIOUR_FIXTURES.flatMap((row) => {
+      const cls = classOf(row.tool);
+      const statics = typeof cls === 'function' ? cls as unknown as { clickSelects?: boolean; isLayout?: boolean } : {};
+      const declared = statics.clickSelects !== false && statics.isLayout !== true;
+
+      return declared === row.clickSelects ? [] : [ `${row.tool}: registry ${row.clickSelects}, class ${declared}` ];
+    });
+
+    expect(wrong).toEqual([]);
+  });
+
   it('gives every pending case a RULES id', () => {
     const bad = SELECTION_BEHAVIOUR_FIXTURES.flatMap((row) => row.clicks
       .filter((probe) => probe.pending !== undefined && !/^[EKMCLH]\d+[a-z]?$/.test(probe.pending))

@@ -141,7 +141,7 @@ const textKind = (tool: string, rest: Partial<SelectionBehaviourFixture> = {}): 
   // Lazy: a row that brings its own blocks needs no leaf fixture.
   blocks: (id) => fromLeaf(tool)(id),
   clickSelects: true,
-  clicks: [ TEXT, ...box('select', 'E2') ],
+  clicks: [ TEXT, ...box('select') ],
   enter: 'caret-end',
   activate: 'none',
   turnable: true,
@@ -159,7 +159,7 @@ const objectKind = (tool: string, rest: Partial<SelectionBehaviourFixture> = {})
   tool,
   blocks: (id) => fromLeaf(tool)(id),
   clickSelects: true,
-  clicks: box('select', 'E2'),
+  clicks: box('select'),
   enter: 'new-line',
   activate: 'none',
   turnable: false,
@@ -184,7 +184,7 @@ export const SELECTION_BEHAVIOUR_FIXTURES: SelectionBehaviourFixture[] = [
       ...fromLeaf('header')(id),
       { id: `${id}-toggle`, type: 'header', data: { text: 'A toggle heading', level: 2, isToggleable: true, isOpen: false } },
     ],
-    clicks: [ TEXT, ...box('select', 'E2'), { at: 'toggle arrow', block: '-toggle', selector: '[data-blok-toggle-arrow]', expect: 'own' } ],
+    clicks: [ TEXT, ...box('select'), { at: 'toggle arrow', block: '-toggle', selector: '[data-blok-toggle-arrow]', expect: 'own' } ],
     keyExceptions: {
       'ControlOrMeta+Enter': 'K9: a toggle heading opens or closes',
       ArrowLeft: 'K16: an open toggle heading closes',
@@ -203,8 +203,8 @@ export const SELECTION_BEHAVIOUR_FIXTURES: SelectionBehaviourFixture[] = [
     ],
     clicks: [
       TEXT,
-      ...box('select', 'E2'),
-      { at: 'marker', selector: '[data-list-marker]', expect: 'select', pending: 'E10' },
+      ...box('select'),
+      { at: 'marker', selector: '[data-list-marker]', expect: 'select' },
       { at: 'checkbox', block: '-todo', selector: 'input[type="checkbox"]', expect: 'own' },
     ],
     activate: 'toggle-checked',
@@ -216,7 +216,7 @@ export const SELECTION_BEHAVIOUR_FIXTURES: SelectionBehaviourFixture[] = [
   objectKind('table', {
     clickSelects: false,
     // A cell's line is a block of its own inside the table's holder.
-    clicks: [ { at: 'text', selector: '[contenteditable="true"]', expect: 'caret' }, ...box('nothing', { 'top-space': 'E11' }) ],
+    clicks: [ { at: 'text', selector: '[contenteditable="true"]', expect: 'caret' }, ...box('nothing') ],
     enter: 'own-line',
     acceptsChildren: true,
     menuTitle: 'Table',
@@ -229,7 +229,7 @@ export const SELECTION_BEHAVIOUR_FIXTURES: SelectionBehaviourFixture[] = [
   }),
   textKind('toggle', {
     menuTitle: 'Toggle list',
-    clicks: [ TEXT, ...box('select', 'E2'), { at: 'arrow', selector: '[data-blok-toggle-arrow]', expect: 'own' } ],
+    clicks: [ TEXT, ...box('select'), { at: 'arrow', selector: '[data-blok-toggle-arrow]', expect: 'own' } ],
     enter: 'own-line',
     activate: 'toggle-open',
     keyExceptions: {
@@ -240,7 +240,7 @@ export const SELECTION_BEHAVIOUR_FIXTURES: SelectionBehaviourFixture[] = [
   }),
   textKind('callout', {
     // Its text is its first child's, so the box points and the icon are its own.
-    clicks: [ ...box('select', 'E2'), { at: 'icon', selector: '[data-blok-testid="callout-emoji-btn"]', expect: 'own' } ],
+    clicks: [ ...box('select'), { at: 'icon', selector: '[data-blok-testid="callout-emoji-btn"]', expect: 'own' } ],
     // K5/K6: its text line is a child block, so Enter adds a line after it.
     enter: 'new-line',
     menuTitle: 'Callout',
@@ -249,7 +249,7 @@ export const SELECTION_BEHAVIOUR_FIXTURES: SelectionBehaviourFixture[] = [
   }),
   objectKind('database', {
     clickSelects: false,
-    clicks: box('nothing', { 'top-space': 'E12' }),
+    clicks: box('nothing'),
     enter: 'none',
     menuTitle: 'Database',
     // `database-turn-into-page` leads once the host can make pages (databasePages).
@@ -266,12 +266,16 @@ export const SELECTION_BEHAVIOUR_FIXTURES: SelectionBehaviourFixture[] = [
   }),
   objectKind('divider', {
     menuTitle: 'Divider',
-    clicks: [ ...box('select', 'E2'), { at: 'line', selector: '[data-blok-divider]', expect: 'select', pending: 'E9' } ],
+    clicks: [ ...box('select'), { at: 'line', selector: '[data-blok-divider]', expect: 'select' } ],
   }),
-  objectKind('spacer', { menuTitle: 'Spacer' }),
+  objectKind('spacer', {
+    menuTitle: 'Spacer',
+    // Its top and bottom room are the resize grips, whose pointerdown cancels the press.
+    clicks: box('select', { 'top-space': 'E2', 'bottom-space': 'E2' }),
+  }),
   objectKind('breadcrumb', {
     menuTitle: 'Breadcrumb',
-    clicks: [ ...box('select', { 'left-band': 'E2' }), { at: 'crumb', selector: '[data-blok-crumb]', expect: 'own' } ],
+    clicks: [ ...box('select'), { at: 'crumb', selector: '[data-blok-crumb]', expect: 'own' } ],
     acceptsChildren: false,
   }),
   objectKind('table_of_contents', {
@@ -279,20 +283,20 @@ export const SELECTION_BEHAVIOUR_FIXTURES: SelectionBehaviourFixture[] = [
       { id, type: 'table_of_contents', data: {} },
       { id: `${id}-h`, type: 'header', data: { text: 'Outlined heading', level: 2 } },
     ],
-    clicks: [ ...box('select', 'E2'), { at: 'contents row', selector: '[data-blok-toc-link]', expect: 'own' } ],
+    clicks: [ ...box('select'), { at: 'contents row', selector: '[data-blok-toc-link]', expect: 'own' } ],
     colorable: true,
     acceptsChildren: false,
     menuTitle: 'Table of contents',
     menuFirstGroup: [ 'block-color' ],
   }),
   textKind('quote', {
-    clicks: [ TEXT, ...box('select', 'E2'), { at: 'bar', selector: '[data-blok-tool="quote"]', point: 'left-edge', expect: 'select', pending: 'E10' } ],
+    clicks: [ TEXT, ...box('select'), { at: 'bar', selector: '[data-blok-tool="quote"]', point: 'left-edge', expect: 'select' } ],
     menuTitle: 'Quote',
     // No Color: the quote keeps no block colour yet (RULES M11).
     menuFirstGroup: [ 'convert-to', 'quote-size' ],
   }),
   textKind('code', {
-    clicks: [ { at: 'text', selector: '[data-blok-testid="code-content"]', expect: 'caret' }, ...box('select', 'E2'), { at: 'copy', selector: '[data-blok-testid="code-copy-btn"]', expect: 'own' } ],
+    clicks: [ { at: 'text', selector: '[data-blok-testid="code-content"]', expect: 'caret' }, ...box('select'), { at: 'copy', selector: '[data-blok-testid="code-copy-btn"]', expect: 'own' } ],
     colorable: false,
     enter: 'caret-start',
     menuTitle: 'Code',
@@ -302,7 +306,7 @@ export const SELECTION_BEHAVIOUR_FIXTURES: SelectionBehaviourFixture[] = [
   }),
   objectKind('image', {
     // E8 (USER 2026-12-15): the picture opens the preview.
-    clicks: [ ...box('select', { 'left-band': 'E2' }), { at: 'picture', selector: 'img', expect: 'own' } ],
+    clicks: [ ...box('select'), { at: 'picture', selector: 'img', expect: 'own' } ],
     fullScreen: true,
     activate: 'full-screen',
     menuTitle: 'Image',
@@ -313,7 +317,7 @@ export const SELECTION_BEHAVIOUR_FIXTURES: SelectionBehaviourFixture[] = [
   objectKind('file', {
     // A text file: Blok previews text, not pictures, so Cmd+Enter has a preview to open.
     blocks: (id) => [ { id, type: 'file', data: { url: 'data:text/plain;base64,SGVsbG8sIEJsb2sh', fileName: 'notes.txt', mimeType: 'text/plain', size: 12 } } ],
-    clicks: [ ...box('select', 'E2'), { at: 'file row', selector: '[data-role="file-card"]', expect: 'own' } ],
+    clicks: [ ...box('select'), { at: 'file row', selector: '[data-role="file-card"]', expect: 'own' } ],
     enter: 'edit',
     activate: 'preview',
     colorable: true,
@@ -325,13 +329,13 @@ export const SELECTION_BEHAVIOUR_FIXTURES: SelectionBehaviourFixture[] = [
     keysPending: { enter: 'K7' },
   }),
   objectKind('audio', {
-    clicks: [ ...box('select', 'E2'), { at: 'play', selector: '[data-role="audio-play"]', expect: 'own' } ],
+    clicks: [ ...box('select'), { at: 'play', selector: '[data-role="audio-play"]', expect: 'own' } ],
     // Blok's own rows (loop, playback statistics…) fold under More options.
     menuTitle: 'Audio',
     menuFirstGroup: [ 'audio-replace', 'audio-caption', 'more-options' ],
   }),
   objectKind('video', {
-    clicks: [ ...box('select', { 'left-band': 'E2' }), { at: 'poster', selector: '[data-role="video-media"]', expect: 'own' } ],
+    clicks: [ ...box('select'), { at: 'poster', selector: '[data-role="video-media"]', expect: 'own' } ],
     menuTitle: 'Video',
     menuFirstGroup: [ 'video-replace', 'video-caption', 'more-options' ],
   }),
@@ -341,7 +345,7 @@ export const SELECTION_BEHAVIOUR_FIXTURES: SelectionBehaviourFixture[] = [
     keyExceptions: { Enter: 'C9: a new line after it, by analogy with K6 (Blok only)' },
   }),
   objectKind('embed', {
-    clicks: [ ...box('select', 'E2'), { at: 'frame', selector: '[data-blok-testid="embed-frame"]', expect: 'own' } ],
+    clicks: [ ...box('select'), { at: 'frame', selector: '[data-blok-testid="embed-frame"]', expect: 'own' } ],
     enter: 'edit',
     activate: 'preview',
     fullScreen: true,
@@ -353,7 +357,7 @@ export const SELECTION_BEHAVIOUR_FIXTURES: SelectionBehaviourFixture[] = [
     keysPending: { enter: 'K7', activate: 'K9', space: 'K3' },
   }),
   objectKind('bookmark', {
-    clicks: [ ...box('select', 'E2'), { at: 'card', selector: '[data-blok-testid="bookmark-card"]', expect: 'own' } ],
+    clicks: [ ...box('select'), { at: 'card', selector: '[data-blok-testid="bookmark-card"]', expect: 'own' } ],
     enter: 'edit',
     colorable: true,
     menuTitle: 'Bookmark',
@@ -365,7 +369,7 @@ export const SELECTION_BEHAVIOUR_FIXTURES: SelectionBehaviourFixture[] = [
   }),
   objectKind('math', {
     blocks: (id) => [ { id, type: 'math', data: { latex: 'E = mc^2' } } ],
-    clicks: [ ...box('select', 'E2'), { at: 'card', selector: '[data-blok-math-card]', expect: 'own' } ],
+    clicks: [ ...box('select'), { at: 'card', selector: '[data-blok-math-card]', expect: 'own' } ],
     enter: 'edit',
     activate: 'edit',
     turnable: true,
@@ -388,7 +392,7 @@ export const SELECTION_BEHAVIOUR_FIXTURES: SelectionBehaviourFixture[] = [
   }),
   objectKind('page-link', {
     blocks: (id) => [ { id, type: 'page-link', data: { pageId: 'notes' } } ],
-    clicks: [ ...box('select', 'E2'), { at: 'page row', selector: PAGE_ROW, expect: 'own' } ],
+    clicks: [ ...box('select'), { at: 'page row', selector: PAGE_ROW, expect: 'own' } ],
     activate: 'open',
     colorable: true,
     acceptsChildren: false,

@@ -378,11 +378,6 @@ export class ImageTool implements BlockTool {
     return imageSanitize();
   }
 
-  /** Notion: a click beside a narrow picture selects the block. */
-  public static get selectsOnClick(): boolean {
-    return true;
-  }
-
   public static get isReadOnlySupported(): boolean {
     return true;
   }

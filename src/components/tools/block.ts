@@ -25,6 +25,12 @@ import type { BlockToolAdapter as BlockToolAdapterInterface } from '@/types/tool
 import { ToolType } from '@/types/tools/adapters/tool-type';
 
 /** A tool's link reaches an href on copy, paste and the copy-link tune. */
+/**
+ * RULES Q2: a block whose tool says nothing click-selects, third-party tools
+ * included. False: only tools declaring `clickSelects = true` do.
+ */
+const CLICK_SELECTS_BY_DEFAULT = true;
+
 const isLink = (value: unknown): value is { url: string; text: string } =>
   isObject(value) &&
   typeof value.url === 'string' &&
@@ -158,9 +164,14 @@ export class BlockToolAdapter extends BaseToolAdapter<ToolType.Block, IBlockTool
     return (this.constructable as unknown as Record<string, boolean | undefined>)[InternalBlockToolSettings.AcceptsChildren] !== false;
   }
 
-  /** True when a click on the block's empty room selects the block, as a click on Notion's breadcrumb does. */
-  public get selectsOnClick(): boolean {
-    return (this.constructable as unknown as Record<string, boolean | undefined>)[InternalBlockToolSettings.SelectsOnClick] === true;
+  /**
+   * True when a click on the block's box off its text line selects the block
+   * (RULES E2). A layout piece never does; a tool opts out with `clickSelects = false`.
+   */
+  public get clickSelects(): boolean {
+    const declared = (this.constructable as unknown as Record<string, boolean | undefined>)[InternalBlockToolSettings.ClickSelects];
+
+    return !this.isLayout && (declared ?? CLICK_SELECTS_BY_DEFAULT);
   }
 
   /**

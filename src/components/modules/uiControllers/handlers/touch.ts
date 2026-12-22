@@ -1,4 +1,5 @@
 import { DATA_ATTR } from '../../../constants/data-attributes';
+import { editorClickLayer, isPlainPress } from '../../../utils/click-layer';
 import { PopoverRegistry } from '../../../utils/popover/popover-registry';
 import { CHILD_STAND_IN_SELECTOR, getPointFromPointerEvent, resolveHoveredBlockWrapper } from '../hovered-block-resolution';
 
@@ -58,11 +59,20 @@ export const createRedactorTouchHandler = (
      * Select clicked Block as Current
      */
     const block = deps.Blok.BlockManager.setCurrentBlockByChildNode(clickedNode);
+    // A press that selects a block's box (RULES E2) puts no caret anywhere.
+    const selectsBox = (): boolean => {
+      if (!(event instanceof MouseEvent) || !isPlainPress(event)) {
+        return false;
+      }
+      const layer = editorClickLayer(deps.redactorElement, (node) => deps.Blok.BlockManager.getBlockByChildNode(node), event);
+
+      return layer.kind === 'box' && layer.selects;
+    };
 
     /**
      * If clicked outside first-level Blocks and it is not RectSelection, set Caret to the last empty Block
      */
-    if (!block && !deps.Blok.RectangleSelection.isRectActivated()) {
+    if (!block && !deps.Blok.RectangleSelection.isRectActivated() && !selectsBox()) {
       deps.Blok.Caret.setToTheLastBlock();
     }
 
@@ -72,7 +82,8 @@ export const createRedactorTouchHandler = (
      */
     const isBelowLastBlock = block !== undefined
       && block === deps.Blok.BlockManager.lastBlock
-      && isClickBelowLastBlockContent(block.holder, event);
+      && isClickBelowLastBlockContent(block.holder, event)
+      && !selectsBox();
 
     if (isBelowLastBlock && !deps.Blok.ReadOnly.isEnabled) {
       deps.Blok.Caret.setToTheLastBlock();

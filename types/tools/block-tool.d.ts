@@ -449,11 +449,12 @@ export interface BlockToolConstructable extends BaseToolConstructable {
   acceptsChildren?: boolean;
 
   /**
-   * True when a click on the block's own empty room selects the whole block,
-   * as in Notion's breadcrumb. A click on a link, button, field or editable
-   * text inside it does its own thing and selects nothing.
+   * Set false when a click on the block's box never selects it (a table, a
+   * database). By default a click on the box off the text line selects the
+   * block, as in Notion. A click on the text, a link, a button, a field or a
+   * part marked `data-blok-own-click` does its own thing and selects nothing.
    */
-  selectsOnClick?: boolean;
+  clickSelects?: boolean;
 
   /**
    * The data fields that hold inline rich text, such as `['text']`. Blok

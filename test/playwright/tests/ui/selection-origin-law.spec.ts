@@ -60,25 +60,14 @@ const KEYS = [ 'x', 'Enter', 'Backspace', 'Tab', 'ArrowDown', 'Shift+ArrowDown',
 type Key = typeof KEYS[number];
 
 /** Origins that do not make their set today, with the RULES id each waits on. */
-const ORIGIN_PENDING: Partial<Record<Origin, string>> = { 'box-click': 'E2' };
+const ORIGIN_PENDING: Partial<Record<Origin, string>> = {};
 
 /**
  * Cases Blok fails today, keyed `origin | key`, with the RULES id each waits on.
- * K1: the result differs from the reference. E2: the origin makes no selection yet.
+ * K1: the result differs from the reference.
  * Delete a line when its lane lands; never add one to hide a new failure.
  */
-const PENDING: Partial<Record<`${Origin} | ${Key}`, string>> = {
-  'box-click | x': 'E2',
-  'box-click | Enter': 'E2',
-  'box-click | Backspace': 'E2',
-  'box-click | Tab': 'E2',
-  'box-click | ArrowDown': 'E2',
-  'box-click | Shift+ArrowDown': 'E2',
-  'box-click | ControlOrMeta+c': 'E2',
-  'box-click | ControlOrMeta+d': 'E2',
-  'box-click | Escape': 'E2',
-  'box-click | ControlOrMeta+a': 'E2',
-};
+const PENDING: Partial<Record<`${Origin} | ${Key}`, string>> = {};
 
 const mount = async (page: Page, blocks: Blocks): Promise<void> => {
   await page.evaluate(async ({ holder, data }) => {

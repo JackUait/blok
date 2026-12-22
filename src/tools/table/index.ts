@@ -650,6 +650,11 @@ export class Table implements BlockTool {
     return true;
   }
 
+  /** Notion (RULES E11): a click never selects a table; the room around the grid does nothing. */
+  public static get clickSelects(): boolean {
+    return false;
+  }
+
   /** The tint fits the grid (table-selection-tint.ts), so it takes the grid's corners. */
   public static get frameRadius(): string {
     return 'var(--blok-radius-table)';

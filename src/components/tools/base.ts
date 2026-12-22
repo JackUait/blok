@@ -103,7 +103,11 @@ export enum InternalBlockToolSettings {
    * in another document). Core refuses every path that would nest a block in it.
    */
   AcceptsChildren = 'acceptsChildren',
-  SelectsOnClick = 'selectsOnClick',
+  /**
+   * False when a click on the block's box off its text never selects it
+   * (a table, a database). Unset: the default in BlockToolAdapter.
+   */
+  ClickSelects = 'clickSelects',
   /**
    * The link a copy carries instead of the block (a page must exist once).
    * Copy, Duplicate and Alt-drag insert it; a paste turns the block into it.

@@ -1,6 +1,7 @@
 import type { BlokModules } from '../../../../types-internal/blok-modules';
 import { DATA_ATTR } from '../../../constants/data-attributes';
 import { getCaretPositionFromPoint } from '../../../utils/caret/navigation';
+import { editorClickLayer } from '../../../utils/click-layer';
 
 /**
  * The shown input on the clicked row: the one whose box spans `y`, else the
@@ -54,6 +55,11 @@ export const placeCaretBesideRow = (blok: BlokModules, redactor: HTMLElement, ev
 
   // A drag over the empty area may have selected text.
   if (selection !== null && selection.rangeCount > 0 && !selection.isCollapsed) {
+    return false;
+  }
+
+  // A click on a block's box is the block's (RULES E2, E11, E12), never a caret beside it.
+  if (editorClickLayer(redactor, (node) => blok.BlockManager.getBlockByChildNode(node), event).kind === 'box') {
     return false;
   }
 

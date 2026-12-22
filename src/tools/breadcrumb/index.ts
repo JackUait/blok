@@ -60,11 +60,6 @@ export class BreadcrumbTool implements BlockTool {
     return { titled: true };
   }
 
-  /** Notion: a click beside the crumbs selects the block. */
-  public static get selectsOnClick(): boolean {
-    return true;
-  }
-
   /** Notion: Tab under a breadcrumb does not nest. */
   public static get acceptsChildren(): boolean {
     return false;

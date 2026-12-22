@@ -241,6 +241,11 @@ export class PageTool implements BlockTool {
     return true;
   }
 
+  /** The row opens the page; the room around it does nothing. */
+  public static get clickSelects(): boolean {
+    return false;
+  }
+
   /** The body lives in another document; exports skip a page's children. */
   public static get acceptsChildren(): boolean {
     return false;

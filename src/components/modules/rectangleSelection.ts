@@ -14,12 +14,18 @@ import {
 import { Dom as $ } from '../dom';
 import { SelectionUtils } from '../selection/index';
 import { announce } from '../utils/announcer';
-import { blockSelectedByPress } from '../utils/select-on-click';
+import { editorClickLayer, isPlainPress, wrapsOwnInput } from '../utils/click-layer';
 import { throttle } from '../utils';
 
 import { findScrollableAncestor } from './drag/utils/findScrollableAncestor';
 
 import { CELL_BLOCKS_SELECTOR, CHILD_TOOLBAR_SELECTOR, findChildToolbarLine } from './uiControllers/hovered-block-resolution';
+
+/**
+ * RULES Q3: a press on a block's box that moves past the drag threshold drags
+ * the block, as in Notion. False: it starts the lasso instead.
+ */
+const BOX_PRESS_DRAGS = true;
 
 /** Fired on a {@link DATA_ATTR.selectionOwner} element; see its doc. */
 const LASSO_EVENT = 'blok-lasso';
@@ -185,6 +191,9 @@ export class RectangleSelection extends Module {
   /** The press began in a column's empty area or a column list's padding. */
   private startedOnColumnLayout = false;
 
+  /** The block a plain press on its box selected, until the release. */
+  private boxPress: Block | null = null;
+
   /**
    * Selection rectangle
    */
@@ -284,15 +293,6 @@ export class RectangleSelection extends Module {
       this.Blok.BlockSelection.disableNavigationMode();
       this.clearSelection();
       this.stackOfSelected = [];
-      // A block that selects on click (the breadcrumb) is selected by this very press.
-      // Here, not on pointerdown: the clear just above would undo it.
-      const pressed = blockSelectedByPress((node) => this.Blok.BlockManager.getBlockByChildNode(node), elemWhereSelectionStart);
-
-      if (pressed !== undefined) {
-        window.getSelection()?.removeAllRanges();
-        this.Blok.BlockSelection.selectBlock(pressed);
-        this.Blok.BlockManager.currentBlock = pressed;
-      }
     }
 
     const selectorsToAvoid = [
@@ -359,6 +359,7 @@ export class RectangleSelection extends Module {
    */
   public endSelection(): void {
     this.mousedown = false;
+    this.boxPress = null;
     this.startedOnColumnLayout = false;
     this.mouseDownWithinBoundsFromContentEditable = false;
     this.pendingToolbarClose = false;
@@ -379,6 +380,11 @@ export class RectangleSelection extends Module {
    */
   public isRectActivated(): boolean {
     return this.isRectSelectionActivated || this.mousedown;
+  }
+
+  /** True from a plain press on a block's box until its release: the press is the block's, not a text drag. */
+  public get boxPressed(): boolean {
+    return this.boxPress !== null;
   }
 
   /**
@@ -461,6 +467,10 @@ export class RectangleSelection extends Module {
       return;
     }
 
+    if (this.pressBlockBox(mouseEvent)) {
+      return;
+    }
+
     /**
      * Do not enable the Rectangle Selection when mouse dragging started some editable input
      * Used to prevent Rectangle Selection on Block Tune wrappers' inputs that also can be inside the Block
@@ -496,6 +506,62 @@ export class RectangleSelection extends Module {
     if (withinEditorHorizontally && target.closest(CELL_BLOCKS_SELECTOR) === null && this.pressOnSelection(target)) {
       this.mouseDownWithinBoundsFromContentEditable = true;
     }
+  }
+
+  /**
+   * RULES E2: a plain press on a block's box off its text line selects the
+   * block, with no caret. A block already selected keeps the whole set (E20).
+   * Past the drag threshold the press drags the selection (Q3).
+   * @param event - the press
+   * @returns true when the press was the box's
+   */
+  private pressBlockBox(event: MouseEvent): boolean {
+    const { BlockManager, BlockSelection, UI } = this.Blok;
+    const redactor = UI.nodes.redactor;
+
+    if (!isPlainPress(event) || redactor === undefined) {
+      return false;
+    }
+    const layer = editorClickLayer(redactor, (node) => BlockManager.getBlockByChildNode(node), event);
+
+    if (layer.kind !== 'box') {
+      return false;
+    }
+    if (!layer.selects) {
+      if (event.target instanceof Element && wrapsOwnInput(layer.block, event.target)) {
+        event.preventDefault();
+      }
+
+      return false;
+    }
+    const { block } = layer;
+
+    event.preventDefault();
+    if (!BOX_PRESS_DRAGS) {
+      // Arms the lasso first: it clears the selection the press is about to make.
+      this.startSelection(event.pageX, event.pageY);
+    }
+    if (!block.selected) {
+      BlockSelection.allBlocksSelected = false;
+      BlockSelection.disableNavigationMode();
+      this.clearSelection();
+      this.stackOfSelected = [];
+      window.getSelection()?.removeAllRanges();
+      const active = document.activeElement;
+
+      // The caret's field keeps focus through a cancelled press; a selection has none.
+      if (active instanceof HTMLElement && redactor.contains(active)) {
+        active.blur();
+      }
+      BlockSelection.selectBlock(block);
+      BlockManager.currentBlock = block;
+    }
+    this.boxPress = block;
+    if (BOX_PRESS_DRAGS) {
+      this.Blok.DragManager.trackSelectionDrag(event, block);
+    }
+
+    return true;
   }
 
   /** Whether the press lands in the editable text that holds a non-collapsed selection. */

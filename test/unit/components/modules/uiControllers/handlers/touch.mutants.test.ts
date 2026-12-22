@@ -57,7 +57,8 @@ const build = ({
   const lastBlock = { holder };
   const setToTheLastBlock = vi.fn<() => void>();
   const moveAndOpen = vi.fn<(block?: unknown, node?: unknown) => void>();
-  const getBlockByChildNode = vi.fn<(node: unknown) => unknown>(() => ({ id: 'resolved' }));
+  // A block with a detached holder: no press lands in its box.
+  const getBlockByChildNode = vi.fn<(node: unknown) => unknown>(() => ({ id: 'resolved', holder: document.createElement('div'), inputs: [], tool: { clickSelects: true } }));
 
   const Blok = {
     BlockManager: {
@@ -149,6 +150,19 @@ describe('redactor touch handler mutants', () => {
 
       expect(fixture.setToTheLastBlock).toHaveBeenCalledTimes(1);
       expect(fixture.moveAndOpen.mock.calls).toStrictEqual([[fixture.lastBlock]]);
+    });
+
+    it('puts no caret when the press is in the last block box, which selects it (RULES E2)', () => {
+      const fixture = build();
+
+      Object.defineProperty(fixture.holder, 'getBoundingClientRect', {
+        value: () => ({ top: 0, bottom: CONTENT_BOTTOM + 10, left: 0, right: 100, width: 100, height: CONTENT_BOTTOM + 10, x: 0, y: 0, toJSON: () => ({}) }),
+        configurable: true,
+      });
+      fixture.getBlockByChildNode.mockReturnValue({ holder: fixture.holder, inputs: [], tool: { clickSelects: true } });
+      fixture.handler(mouseAt(fixture.content, CONTENT_BOTTOM + 5));
+
+      expect(fixture.setToTheLastBlock).not.toHaveBeenCalled();
     });
 
     it('only moves the caret when read-only', () => {

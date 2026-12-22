@@ -720,6 +720,11 @@ export class DatabaseTool implements BlockTool {
     return { trash: true, trashToast: false, rows: ['database-turn-into-page', 'database-edit-icon', 'database-lock'], titleKey: 'toolNames.database' };
   }
 
+  /** Notion (RULES E12): a click never selects an inline database; its padding does nothing. */
+  public static get clickSelects(): boolean {
+    return false;
+  }
+
   /** Deleting a database deletes its rows, sources and comments. Promoting them would drop rows into the parent. */
   public static get deletesChildren(): boolean {
     return true;

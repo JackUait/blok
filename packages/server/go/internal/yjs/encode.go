@@ -36,38 +36,38 @@ func writeRuns(w *writer, runs []encodedRun) {
 // when the transaction changed nothing. Only integrated structs are written.
 func updateFromTransaction(t *Transaction) []byte {
 	store := t.doc.store
-	after := t.afterState
-	if after == nil {
-		after = store.getStateVector()
-	}
-	if t.deleteSet.Len() == 0 && !advanced(t.beforeState, after) {
+	if !moved(t) {
 		return nil
 	}
 	t.deleteSet.sortAndMerge()
 	w := &writer{}
-	writeRuns(w, buildRuns(store, t.beforeState, false))
+	writeRuns(w, transactionRuns(store, t.before))
 	t.deleteSet.write(w)
 	return w.Bytes()
 }
 
-func advanced(before, after *StateVector) bool {
-	for _, client := range after.Clients() {
-		if before.Get(client) != after.Get(client) {
-			return true
+// transactionRuns is buildRuns from the state before a transaction, without
+// what is parked.
+func transactionRuns(store *Store, before *startState) []encodedRun {
+	touched := slices.Clone(before.touched)
+	slices.SortFunc(touched, func(a, b clientStart) int { return cmp.Compare(b.client, a.client) })
+	var runs []encodedRun
+	for _, start := range touched {
+		if start.known && store.getState(start.client) == start.clock {
+			continue
 		}
+		clock, written := appendIntegrated(store, start.client, start.clock, nil)
+		runs = append(runs, encodedRun{client: start.client, clock: clock, structs: written})
 	}
-	return false
+	return runs
 }
 
-// buildRuns turns the store, and optionally what is parked, into v1 client
+// buildRuns turns the store and what is parked into v1 client
 // runs: one group per client, descending, holes as Skips, overlaps written
 // at an offset.
-func buildRuns(store *Store, target *StateVector, includePending bool) []encodedRun {
+func buildRuns(store *Store, target *StateVector) []encodedRun {
 	starts := startClocks(store, target)
-	var parked map[uint64][]Struct
-	if includePending {
-		parked = parkedByClient(store, target)
-	}
+	parked := parkedByClient(store, target)
 	clients := make([]uint64, 0, len(starts)+len(parked))
 	for client := range starts {
 		clients = append(clients, client)

@@ -58,6 +58,7 @@ func TestDeletingABlockCascadesIntoNestedTypesAndMatchesYjsDeleteSet(t *testing.
 		seen = append(seen, txn.deleteSet)
 		return nil
 	}
+	runner.doc.OnUpdate(func(UpdateEvent) {})
 	for _, step := range runner.c.steps {
 		// The hook swallows the engine's bytes, so only deliveries run.
 		if step.kind != "engineWrites" {

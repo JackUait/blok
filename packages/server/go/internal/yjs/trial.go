@@ -28,7 +28,7 @@ func (d *Doc) Try(update *DecodedUpdate, look func(*Transaction) error) (err err
 		return errors.New("yjs: a trial cannot run inside a transaction")
 	}
 	store := d.store
-	t := &Transaction{doc: d, beforeState: store.getStateVector(), deleteSet: &DeleteSet{}}
+	t := &Transaction{doc: d, before: store.startTracking(), deleteSet: &DeleteSet{}}
 	d.current, store.trial = t, &trial{}
 	defer func() {
 		steps := store.trial.undo
@@ -129,9 +129,9 @@ func (t *Transaction) touched(p *placer, visit func(item *Item, at Place) error)
 		}
 		return nil
 	}
-	for _, client := range store.order {
-		if from, to := t.beforeState.Get(client), store.getState(client); from < to {
-			if err := between(client, max(from, store.clients[client][0].head().id.Clock), to); err != nil {
+	for _, start := range t.before.inStoreOrder() {
+		if from, to := start.clock, store.getState(start.client); from < to {
+			if err := between(start.client, max(from, store.clients[start.client][0].head().id.Clock), to); err != nil {
 				return err
 			}
 		}

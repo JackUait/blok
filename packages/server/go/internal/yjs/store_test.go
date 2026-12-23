@@ -37,7 +37,7 @@ func authorRun(doc *Doc, parent *Array, values ...any) *Item {
 }
 
 func remoteTransaction(doc *Doc) *Transaction {
-	return &Transaction{doc: doc, beforeState: doc.store.getStateVector(), deleteSet: &DeleteSet{}}
+	return &Transaction{doc: doc, before: doc.store.startTracking(), deleteSet: &DeleteSet{}}
 }
 
 func TestDeleteRangeSplitsBothEdgesAndParksTheUnappliableTail(t *testing.T) {

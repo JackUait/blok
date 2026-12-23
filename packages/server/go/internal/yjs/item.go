@@ -231,9 +231,11 @@ func (i *Item) integrate(t *Transaction, offset int) {
 // parent after i.left.
 func (i *Item) beforeLink(parent *typeCore) func() {
 	left, start, length := i.left, parent.start, parent.length
-	right := firstAt(parent, i.parentSub)
+	var right *Item
 	if left != nil {
 		right = left.right
+	} else {
+		right = firstAt(parent, i.parentSub)
 	}
 	var head *Item
 	if i.parentSub != nil {

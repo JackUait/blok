@@ -27,14 +27,53 @@ type Str []uint16
 // maximal subpart, as .NET's UTF-8 decoder does (Go's utf8 package counts
 // some truncated sequences differently).
 func FromString(s string) Str {
-	units, _ := appendUTF8(nil, []byte(s))
+	if s == "" {
+		return nil
+	}
+	if !isASCII(s) {
+		units, _ := appendUTF8(make(Str, 0, len(s)), []byte(s))
+		return units
+	}
+	units := make(Str, len(s))
+	for i := range units {
+		units[i] = uint16(s[i])
+	}
 	return units
 }
 
 // String converts to UTF-8. A lone surrogate becomes U+FFFD, as TextEncoder
 // and C#'s Encoding.UTF8 do.
 func (s Str) String() string {
-	return string(utf16.Decode(s))
+	var stack [64]byte
+	return string(s.AppendTo(stack[:0]))
+}
+
+// AppendTo appends the bytes String returns.
+func (s Str) AppendTo(dst []byte) []byte {
+	dst = slices.Grow(dst, len(s))
+	for i := 0; i < len(s); i++ {
+		unit := s[i]
+		switch {
+		case unit < utf8.RuneSelf:
+			dst = append(dst, byte(unit))
+		case isHigh(unit) && i+1 < len(s) && isLow(s[i+1]):
+			dst = utf8.AppendRune(dst, utf16.DecodeRune(rune(unit), rune(s[i+1])))
+			i++
+		default:
+			// AppendRune writes U+FFFD for a surrogate.
+			dst = utf8.AppendRune(dst, rune(unit))
+		}
+	}
+	return dst
+}
+
+func isASCII(s string) bool {
+	for i := 0; i < len(s); i++ {
+		if s[i] >= utf8.RuneSelf {
+			return false
+		}
+	}
+	return true
 }
 
 // Compare orders by UTF-16 code units, like JS sort() and C#

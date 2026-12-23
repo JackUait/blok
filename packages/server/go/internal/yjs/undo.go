@@ -24,7 +24,7 @@ type StackItem struct {
 // NewUndoManager tracks doc's captured transactions.
 func NewUndoManager(doc *Doc) *UndoManager {
 	u := &UndoManager{doc: doc}
-	u.stop = doc.onTransaction(u.afterTransaction)
+	u.stop = doc.OnTransaction(u.afterTransaction)
 	return u
 }
 
@@ -69,7 +69,7 @@ func (u *UndoManager) afterTransaction(t *Transaction) {
 	}
 	insertions := &DeleteSet{}
 	client := u.doc.clientID
-	before, after := t.beforeState.Get(client), t.afterState.Get(client)
+	before, after := t.before.get(client), t.doc.store.getState(client)
 	if after > before {
 		insertions.add(client, before, after-before)
 	}

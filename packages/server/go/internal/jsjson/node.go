@@ -496,7 +496,7 @@ func (n *Node) appendNET(dst []byte, sorted bool) ([]byte, error) {
 		value *Node
 	}
 	entries := make([]entry, 0, len(n.Members))
-	seen := map[string]struct{}{}
+	var seen Object
 	for _, member := range n.Members {
 		var key Str
 		if sorted {
@@ -505,10 +505,10 @@ func (n *Node) appendNET(dst []byte, sorted bool) ([]byte, error) {
 			if key, err = decodeStrict(member.raw); err != nil {
 				return nil, err
 			}
-			if _, dup := seen[keyOf(key)]; dup {
+			if seen.find(key) >= 0 {
 				return nil, fmt.Errorf("%w: %q", ErrDuplicate, key.String())
 			}
-			seen[keyOf(key)] = struct{}{}
+			seen.Set(key, nil)
 		} else if key, err = decodeForWrite(member.raw); err != nil {
 			return nil, err
 		}

@@ -31,7 +31,7 @@ func (r *Room) newDocLocked() {
 		r.unsubscribe()
 	}
 	r.doc = yjs.NewDoc(yjs.Options{})
-	r.unsubscribe = r.doc.OnUpdate(r.onLocalUpdate)
+	r.unsubscribe = r.doc.OnLocalUpdate(r.onLocalUpdate)
 }
 
 // onLocalUpdate captures what a LOCAL transaction produced; its caller

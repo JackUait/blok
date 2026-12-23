@@ -23,35 +23,58 @@ type Member struct {
 // nil (null), bool, float64, Str, *Object, []any or Undefined.
 type Object struct {
 	members []Member
-	index   map[string]int
+	// index is nil up to maxScanned members: a scan is cheaper there.
+	index map[string]int
 }
 
-func keyOf(key Str) string {
-	b := make([]byte, 0, 2*len(key))
+const maxScanned = 8
+
+// AppendKey appends key's exact map-key form, lone surrogates included.
+func AppendKey(dst []byte, key Str) []byte {
 	for _, unit := range key {
-		b = append(b, byte(unit>>8), byte(unit))
+		dst = append(dst, byte(unit>>8), byte(unit))
 	}
-	return string(b)
+	return dst
+}
+
+func (o *Object) find(key Str) int {
+	if o.index == nil {
+		for at := range o.members {
+			if slices.Equal(o.members[at].Key, key) {
+				return at
+			}
+		}
+		return -1
+	}
+	var stack [64]byte
+	if at, ok := o.index[string(AppendKey(stack[:0], key))]; ok {
+		return at
+	}
+	return -1
 }
 
 // Set adds key at the end, or replaces its value in place when it exists.
 func (o *Object) Set(key Str, value any) {
-	if o.index == nil {
-		o.index = map[string]int{}
-	}
-	k := keyOf(key)
-	if at, ok := o.index[k]; ok {
+	if at := o.find(key); at >= 0 {
 		o.members[at].Value = value
 		return
 	}
-	o.index[k] = len(o.members)
 	o.members = append(o.members, Member{Key: slices.Clone(key), Value: value})
+	switch {
+	case o.index != nil:
+		o.index[string(AppendKey(nil, key))] = len(o.members) - 1
+	case len(o.members) > maxScanned:
+		o.index = make(map[string]int, 2*len(o.members))
+		for at, member := range o.members {
+			o.index[string(AppendKey(nil, member.Key))] = at
+		}
+	}
 }
 
 // Get returns the value under key.
 func (o *Object) Get(key Str) (any, bool) {
-	at, ok := o.index[keyOf(key)]
-	if !ok {
+	at := o.find(key)
+	if at < 0 {
 		return nil, false
 	}
 	return o.members[at].Value, true

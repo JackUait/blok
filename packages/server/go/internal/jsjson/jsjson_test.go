@@ -353,3 +353,34 @@ func TestStringifyRefusesValuesWithNoJSONForm(t *testing.T) {
 		}
 	}
 }
+
+func TestObjectsFindTheirKeysAtEverySize(t *testing.T) {
+	object := &Object{}
+	for i := range 3 * maxScanned {
+		object.Set(Str{0xd800, uint16(i)}, float64(-1))
+		object.Set(Str{0xd800, uint16(i)}, float64(i))
+		if object.Len() != i+1 {
+			t.Fatalf("%d members after %d keys", object.Len(), i+1)
+		}
+		for j := range i + 1 {
+			if value, ok := object.Get(Str{0xd800, uint16(j)}); !ok || value != float64(j) {
+				t.Fatalf("key %d of %d reads %v", j, i+1, value)
+			}
+		}
+		if _, ok := object.Get(Str{0xd800}); ok {
+			t.Fatal("a prefix of a key was found")
+		}
+	}
+}
+
+func TestReadingAKeyAllocatesNothing(t *testing.T) {
+	for _, size := range []int{4, 100} {
+		object := &Object{}
+		for i := range size {
+			object.Set(Str{'k', uint16(i)}, nil)
+		}
+		if allocated := testing.AllocsPerRun(100, func() { object.Get(Str{'k', 3}) }); allocated != 0 {
+			t.Fatalf("%v allocations to read one of %d keys", allocated, size)
+		}
+	}
+}

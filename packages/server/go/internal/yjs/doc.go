@@ -14,8 +14,7 @@ import (
 type Transaction struct {
 	doc          *Doc
 	local        bool
-	beforeState  *StateVector
-	afterState   *StateVector
+	before       *startState
 	deleteSet    *DeleteSet
 	mergeStructs []Struct
 }
@@ -61,7 +60,7 @@ type Doc struct {
 	gc       bool
 	current  *Transaction
 	// listeners run in subscription order after each emitting transaction.
-	listeners []*func(UpdateEvent)
+	listeners []*updateListener
 	// encoder is replaceable by tests.
 	encoder func(*Transaction) []byte
 	// observers see each finished transaction before its update emits.
@@ -106,9 +105,23 @@ func (d *Doc) AdoptClientID(id uint64) { d.clientID = id }
 // HasPending reports parked structs or deletes.
 func (d *Doc) HasPending() bool { return d.store.hasPending || d.store.pendingDs != nil }
 
+type updateListener struct {
+	call      func(UpdateEvent)
+	localOnly bool
+}
+
 // OnUpdate subscribes to emitted updates and returns an unsubscribe func.
 func (d *Doc) OnUpdate(listener func(UpdateEvent)) func() {
-	entry := &listener
+	return d.listen(&updateListener{call: listener})
+}
+
+// OnLocalUpdate is OnUpdate for a listener that needs no bytes of a remote
+// change: that event has no Update, and encoding it is skipped.
+func (d *Doc) OnLocalUpdate(listener func(UpdateEvent)) func() {
+	return d.listen(&updateListener{call: listener, localOnly: true})
+}
+
+func (d *Doc) listen(entry *updateListener) func() {
 	d.listeners = append(d.listeners, entry)
 	return func() {
 		if at := slices.Index(d.listeners, entry); at >= 0 {
@@ -117,9 +130,9 @@ func (d *Doc) OnUpdate(listener func(UpdateEvent)) func() {
 	}
 }
 
-// onTransaction observes finished transactions; it returns an
-// unsubscribe func.
-func (d *Doc) onTransaction(observer func(*Transaction)) func() {
+// OnTransaction observes finished transactions, before their update is
+// emitted; it returns an unsubscribe func.
+func (d *Doc) OnTransaction(observer func(*Transaction)) func() {
 	entry := &observer
 	d.observers = append(d.observers, entry)
 	return func() {
@@ -209,7 +222,7 @@ func (d *Doc) EncodeStateAsUpdate(target []byte) (update []byte, err error) {
 		vector = decoded
 	}
 	w := &writer{}
-	writeRuns(w, buildRuns(d.store, vector, true))
+	writeRuns(w, buildRuns(d.store, vector))
 	d.deletedSoFar().write(w)
 	return w.Bytes(), nil
 }
@@ -266,7 +279,7 @@ func (d *Doc) transact(body func(*Transaction), local bool) ([]byte, bool) {
 		body(d.current)
 		return nil, false
 	}
-	t := &Transaction{doc: d, local: local, beforeState: d.store.getStateVector(), deleteSet: &DeleteSet{}}
+	t := &Transaction{doc: d, local: local, before: d.store.startTracking(), deleteSet: &DeleteSet{}}
 	d.current = t
 	func() {
 		defer func() { d.current = nil }()
@@ -281,17 +294,16 @@ func moved(t *Transaction) bool {
 	if t.deleteSet.Len() != 0 {
 		return true
 	}
-	after := t.afterState
-	if after == nil {
-		after = t.doc.store.getStateVector()
-	}
-	return advanced(t.beforeState, after)
+	return t.before.advanced()
 }
 
 // parkedCoverage is two unions, ADDED: clocks covered by parked structs plus
 // clocks covered by parked deletes. A sum of lengths or an identity test
 // gives false FALSEs.
 func (d *Doc) parkedCoverage() uint64 {
+	if len(d.store.pendingStructs) == 0 && d.store.pendingDs == nil {
+		return 0
+	}
 	structs := &DeleteSet{}
 	for _, waiting := range d.store.pendingStructs {
 		h := waiting.head()
@@ -446,26 +458,29 @@ func flatten(byClient *clientStructMap) []Struct {
 // cleanup is yjs's cleanupTransactions minus observers and merging.
 func (d *Doc) cleanup(t *Transaction) []byte {
 	t.deleteSet.sortAndMerge()
-	t.afterState = d.store.getStateVector()
 	if d.gc {
 		d.collectDeleted(t.deleteSet)
 	}
 	d.findDeletedEnds(t.deleteSet)
 	// yjs compares Map.get results, so a client first seen at clock 0 moved.
-	if !t.local && (t.afterState.Get(d.clientID) != t.beforeState.Get(d.clientID) ||
-		t.afterState.has(d.clientID) != t.beforeState.has(d.clientID)) {
+	if !t.local && t.before.changed(d.clientID) {
 		d.clientID = newClientID()
 	}
 	for _, observer := range slices.Clone(d.observers) {
 		(*observer)(t)
 	}
-	var update []byte
-	if d.encoder != nil {
-		update = d.encoder(t)
+	if !t.local && !slices.ContainsFunc(d.listeners, func(l *updateListener) bool { return !l.localOnly }) {
+		if moved(t) {
+			for _, listener := range d.listeners {
+				listener.call(UpdateEvent{})
+			}
+		}
+		return nil
 	}
+	update := d.encoder(t)
 	if update != nil {
 		for _, listener := range d.listeners {
-			(*listener)(UpdateEvent{Update: update, Local: t.local})
+			listener.call(UpdateEvent{Update: update, Local: t.local})
 		}
 	}
 	return update

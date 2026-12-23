@@ -1,6 +1,8 @@
 package yjs
 
 import (
+	"slices"
+
 	"github.com/JackUait/blok/packages/server/go/v3/internal/jsjson"
 	"github.com/JackUait/blok/packages/server/go/v3/internal/lib0"
 )
@@ -25,9 +27,10 @@ type typeCore struct {
 	doc      *Doc
 	rootName *jsjson.Str
 	entries  []mapEntry
-	index    map[string]int
-	start    *Item
-	length   int
+	// index is nil up to maxScanned keys.
+	index  map[string]int
+	start  *Item
+	length int
 }
 
 func (c *typeCore) core() *typeCore { return c }
@@ -36,15 +39,31 @@ func (*typeCore) integratePrelim(*Transaction) {}
 
 // unitsKey is an exact map key for a JS string, lone surrogates included.
 func unitsKey(s jsjson.Str) string {
-	b := make([]byte, 0, 2*len(s))
-	for _, unit := range s {
-		b = append(b, byte(unit>>8), byte(unit))
+	var stack [64]byte
+	return string(jsjson.AppendKey(stack[:0], s))
+}
+
+// maxScanned is how many keys a map finds by a scan, before it needs an index.
+const maxScanned = 8
+
+func (c *typeCore) entryAt(key jsjson.Str) int {
+	if c.index == nil {
+		for at := range c.entries {
+			if slices.Equal(c.entries[at].key, key) {
+				return at
+			}
+		}
+		return -1
 	}
-	return string(b)
+	var stack [64]byte
+	if at, ok := c.index[string(jsjson.AppendKey(stack[:0], key))]; ok {
+		return at
+	}
+	return -1
 }
 
 func (c *typeCore) mapGet(key jsjson.Str) *Item {
-	if at, ok := c.index[unitsKey(key)]; ok {
+	if at := c.entryAt(key); at >= 0 {
 		return c.entries[at].head
 	}
 	return nil
@@ -53,16 +72,20 @@ func (c *typeCore) mapGet(key jsjson.Str) *Item {
 // mapSetHead replaces a key's head in place, or adds the key at the end,
 // as a .NET Dictionary that is never removed from does.
 func (c *typeCore) mapSetHead(key jsjson.Str, head *Item) {
-	k := unitsKey(key)
-	if at, ok := c.index[k]; ok {
+	if at := c.entryAt(key); at >= 0 {
 		c.entries[at].head = head
 		return
 	}
-	if c.index == nil {
-		c.index = map[string]int{}
-	}
-	c.index[k] = len(c.entries)
 	c.entries = append(c.entries, mapEntry{key: key, head: head})
+	switch {
+	case c.index != nil:
+		c.index[unitsKey(key)] = len(c.entries) - 1
+	case len(c.entries) > maxScanned:
+		c.index = make(map[string]int, 2*len(c.entries))
+		for at, entry := range c.entries {
+			c.index[unitsKey(entry.key)] = at
+		}
+	}
 }
 
 // mapPutBack restores a key's head as mapGet had it: nil takes back the key
@@ -72,9 +95,14 @@ func (c *typeCore) mapPutBack(key jsjson.Str, head *Item) {
 		c.mapSetHead(key, head)
 		return
 	}
-	if k := unitsKey(key); c.index[k] == len(c.entries)-1 && len(c.entries) > 0 {
-		delete(c.index, k)
-		c.entries = c.entries[:len(c.entries)-1]
+	if at := c.entryAt(key); at >= 0 && at == len(c.entries)-1 {
+		if c.index != nil {
+			delete(c.index, unitsKey(key))
+		}
+		c.entries = c.entries[:at]
+		if len(c.entries) <= maxScanned {
+			c.index = nil
+		}
 	}
 }
 
@@ -538,7 +566,7 @@ func (c *ContentType) delete(t *Transaction) {
 
 func cascade(t *Transaction, item *Item, pending []AbstractType) []AbstractType {
 	if item.deleted {
-		if item.id.Clock < t.beforeState.Get(item.id.Client) {
+		if item.id.Clock < t.before.get(item.id.Client) {
 			t.mergeStructs = append(t.mergeStructs, item)
 		}
 		return pending

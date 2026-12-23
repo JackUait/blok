@@ -21,6 +21,90 @@ type Store struct {
 
 	// trial is set while an update is only being tried.
 	trial *trial
+	// tracking is where the open transaction found each client it adds to.
+	tracking *startState
+}
+
+type clientStart struct {
+	client uint64
+	clock  uint64
+	known  bool
+}
+
+// startState is the state a transaction started from. It names only the
+// clients the transaction added to, so a keypress costs the same however
+// many clients the document has; for the rest the store still answers.
+type startState struct {
+	store   *Store
+	touched []clientStart
+	index   map[uint64]int
+}
+
+func (s *Store) startTracking() *startState {
+	s.tracking = &startState{store: s}
+	return s.tracking
+}
+
+func (b *startState) find(client uint64) (clientStart, bool) {
+	// Structs arrive in runs of one client.
+	if last := len(b.touched) - 1; last >= 0 && b.touched[last].client == client {
+		return b.touched[last], true
+	}
+	if at, ok := b.index[client]; ok {
+		return b.touched[at], true
+	}
+	return clientStart{}, false
+}
+
+func (b *startState) record(client uint64) {
+	if _, ok := b.find(client); ok {
+		return
+	}
+	if len(b.touched) > 0 {
+		if b.index == nil {
+			b.index = map[uint64]int{b.touched[0].client: 0}
+		}
+		b.index[client] = len(b.touched)
+	}
+	_, known := b.store.clients[client]
+	b.touched = append(b.touched, clientStart{client, b.store.getState(client), known})
+}
+
+// get is the client's clock when the transaction started, 0 when unknown.
+func (b *startState) get(client uint64) uint64 {
+	if start, ok := b.find(client); ok {
+		return start.clock
+	}
+	return b.store.getState(client)
+}
+
+// changed reports a client that moved or is new.
+func (b *startState) changed(client uint64) bool {
+	start, ok := b.find(client)
+	return ok && (!start.known || b.store.getState(client) != start.clock)
+}
+
+func (b *startState) inStoreOrder() []clientStart {
+	if len(b.touched) < 2 {
+		return b.touched
+	}
+	ordered := make([]clientStart, 0, len(b.touched))
+	for _, client := range b.store.order {
+		if start, ok := b.find(client); ok {
+			ordered = append(ordered, start)
+		}
+	}
+	return ordered
+}
+
+// advanced reports whether any client's clock moved.
+func (b *startState) advanced() bool {
+	for _, start := range b.touched {
+		if b.store.getState(start.client) != start.clock {
+			return true
+		}
+	}
+	return false
 }
 
 func newStore() *Store { return &Store{clients: map[uint64][]Struct{}} }
@@ -133,6 +217,9 @@ func (s *Store) split(t *Transaction, client uint64, index int, item *Item, diff
 // clock; a later gap is refused, and no empty run is ever left behind.
 func (s *Store) addStruct(added Struct) {
 	id := added.head().id
+	if s.tracking != nil {
+		s.tracking.record(id.Client)
+	}
 	structs, ok := s.clients[id.Client]
 	if !ok {
 		s.clients[id.Client] = []Struct{added}
@@ -163,14 +250,6 @@ func (s *Store) addStruct(added Struct) {
 type StateVector struct {
 	clocks map[uint64]uint64
 	order  []uint64
-}
-
-func (v *StateVector) has(client uint64) bool {
-	if v == nil {
-		return false
-	}
-	_, ok := v.clocks[client]
-	return ok
 }
 
 // Get is the client's clock, 0 when unknown.

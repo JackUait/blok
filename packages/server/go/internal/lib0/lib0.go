@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 	"unicode/utf8"
 
 	"github.com/JackUait/blok/packages/server/go/v3/internal/jsjson"
@@ -193,6 +194,9 @@ type Writer struct{ buf []byte }
 // Bytes is what was written so far. It aliases the writer's buffer.
 func (w *Writer) Bytes() []byte { return w.buf }
 
+// Grow makes room for size more bytes.
+func (w *Writer) Grow(size int) { w.buf = slices.Grow(w.buf, size) }
+
 // Len is the number of bytes written.
 func (w *Writer) Len() int { return len(w.buf) }
 
@@ -238,9 +242,16 @@ func (w *Writer) WriteVarInt(integral float64) {
 // WriteVarString writes length-prefixed UTF-8. A lone surrogate becomes
 // U+FFFD, as TextEncoder writes it.
 func (w *Writer) WriteVarString(value jsjson.Str) {
-	text := value.String()
-	w.WriteVarUint(uint64(len(text)))
-	w.buf = append(w.buf, text...)
+	for _, unit := range value {
+		if unit >= utf8.RuneSelf {
+			text := value.String()
+			w.WriteVarUint(uint64(len(text)))
+			w.buf = append(w.buf, text...)
+			return
+		}
+	}
+	w.WriteVarUint(uint64(len(value)))
+	w.buf = value.AppendTo(w.buf)
 }
 
 // WriteVarBytes writes length-prefixed bytes.

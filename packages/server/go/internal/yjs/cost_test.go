@@ -1,6 +1,7 @@
 package yjs
 
 import (
+	"fmt"
 	"testing"
 	"time"
 
@@ -130,5 +131,26 @@ func TestMapsKeepTheirKeysPastTheScan(t *testing.T) {
 	}
 	if _, ok := m.Get(jsjson.Str{0xd800}); ok {
 		t.Fatal("a prefix of a key was found")
+	}
+}
+
+// A room encodes its whole document every 64 frames, so the lists it fills
+// are sized once and not grown from nothing.
+func TestAStateIsEncodedWithoutGrowingLists(t *testing.T) {
+	allocations := func(keys int) float64 {
+		doc := docWithID(1)
+		doc.Transact(func(txn *Transaction) {
+			for i := range keys {
+				doc.GetMap(s("m")).Set(txn, s(fmt.Sprintf("key %d", i)), true)
+			}
+		})
+		return testing.AllocsPerRun(5, func() {
+			if _, err := doc.EncodeStateAsUpdate(nil); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+	if few, many := allocations(100), allocations(20000); many > few+3 {
+		t.Errorf("%v allocations for 100 keys, %v for 20000", few, many)
 	}
 }

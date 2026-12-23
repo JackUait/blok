@@ -21,6 +21,12 @@ type encodedRun struct {
 // writeRuns is yjs's LazyStructWriter: per run the count, client, clock,
 // then the structs.
 func writeRuns(w *writer, runs []encodedRun) {
+	structs := 0
+	for _, run := range runs {
+		structs += len(run.structs)
+	}
+	// About what a struct of a page takes; more text only grows the buffer.
+	w.Grow(24 * structs)
 	w.WriteVarUint(uint64(len(runs)))
 	for _, run := range runs {
 		w.WriteVarUint(uint64(len(run.structs)))
@@ -121,6 +127,7 @@ func appendIntegrated(store *Store, client, start uint64, written []writtenStruc
 	structs := store.clients[client]
 	clock := max(start, structs[0].head().id.Clock)
 	first := store.findIndex(client, clock)
+	written = slices.Grow(written, len(structs)-first)
 	written = append(written, writtenStruct{structs[first], int(clock - structs[first].head().id.Clock)})
 	for _, s := range structs[first+1:] {
 		written = append(written, writtenStruct{s, 0})

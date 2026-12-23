@@ -4,8 +4,8 @@ use std::time::{Duration, SystemTime};
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use blok_collab_convert::{
-    DocConverter, EditOp, Error as ConvertError, HtmlReader, RichTextHtml, describe_structure,
-    read_page_maps,
+    DocConverter, EditOp, Error as ConvertError, ExportCache, HtmlReader, RichTextHtml,
+    describe_structure, read_page_maps,
 };
 use blok_collab_journal::{LineageInfo, RecordHeader};
 use blok_collab_operation::{Record, Source};
@@ -305,15 +305,17 @@ pub(crate) fn doc_of(update: &str) -> Doc {
 }
 
 pub(crate) fn exported_blocks(doc: &Doc) -> Vec<Value> {
-    let (blocks, slots) = no_html_converter()
-        .export_blocks(doc, &mut HashSet::new())
+    let exported = no_html_converter()
+        .export_blocks(doc, &mut HashSet::new(), &mut ExportCache::default())
         .unwrap_or_else(|err| panic!("{err}"));
     assert!(
-        slots.is_empty(),
-        "{} HTML slots: the fixture holds format-2 docs only",
-        slots.len()
+        exported.iter().all(|exported| exported.slots.is_empty()),
+        "HTML slots: the fixture holds format-2 docs only"
     );
-    blocks
+    exported
+        .iter()
+        .map(|exported| exported.block.clone())
+        .collect()
 }
 
 pub(crate) fn op_text(op: &EditOp) -> String {

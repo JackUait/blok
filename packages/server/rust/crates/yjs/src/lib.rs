@@ -65,8 +65,8 @@ pub use doc::{ApplyResult, Doc, Options, Outcome, Subscription, Transaction, Upd
 pub use store::{StateVector, decode_state_vector};
 pub use text::{Delta, Marks, marks};
 pub use types::{
-    Array, In, Map, MapEntry, Out, Text, TypeKind, TypeRef, XmlElement, XmlFragment, XmlHook,
-    XmlText,
+    Array, In, Map, MapEntry, Out, Place, Text, TypeKind, TypeRef, XmlElement, XmlFragment,
+    XmlHook, XmlText,
 };
 pub use undo::Direction;
 

@@ -1,8 +1,8 @@
 use std::collections::BTreeMap;
 
-use blok_jsjson::{Object, Value};
+use blok_jsjson::{Object, Str, Value};
 
-use crate::changes::{BlockChangeKind, diff_blocks};
+use crate::changes::{BlockChangeKind, diff_blocks, diff_in_place, diff_indexed};
 
 pub(crate) fn kind_name(kind: BlockChangeKind) -> &'static str {
     match kind {
@@ -77,4 +77,48 @@ pub(crate) fn diff_blocks_marks_every_kind_fixture_case() {
         }
     }
     assert!(failures.is_empty(), "{failures:#?}");
+}
+
+/// Steps of a replay share untouched blocks, so the short diff must answer
+/// as the full one does, repeated ids and absent parents included.
+#[test]
+fn a_diff_in_place_answers_as_the_full_diff() {
+    let mut state = 88_172_645_463_325_252_u64;
+    let mut below = |limit: u64| {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        state % limit
+    };
+    let name = |at: u64| Value::String(Str::from(["a", "b", "c", "d", "e", "f"][at as usize]));
+    let block = |below: &mut dyn FnMut(u64) -> u64| {
+        let (mut made, mut data) = (Object::new(), Object::new());
+        data.set(Str::from("n"), Value::Number(below(3) as f64));
+        if below(20) > 0 {
+            made.set(Str::from("id"), name(below(6)));
+        }
+        made.set(Str::from("data"), Value::Object(data));
+        if below(3) == 0 {
+            made.set(Str::from("parent"), name(below(2)));
+        }
+        Value::Object(made)
+    };
+    let mut short = 0;
+    for _ in 0..20_000 {
+        let made: Vec<Value> = (0..below(6)).map(|_| block(&mut below)).collect();
+        let replaced: Vec<Value> = (0..below(3)).map(|_| block(&mut below)).collect();
+        let before: Vec<&Value> = made.iter().collect();
+        let mut after = before.clone();
+        if !after.is_empty() {
+            for value in &replaced {
+                let at = below(after.len() as u64) as usize;
+                after[at] = value;
+            }
+        }
+        if let Some(got) = diff_in_place(&before, &after) {
+            short += 1;
+            assert_eq!(got, diff_indexed(&before, &after));
+        }
+    }
+    assert!(short > 1000, "only {short} short diffs");
 }

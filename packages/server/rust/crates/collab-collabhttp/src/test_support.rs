@@ -12,8 +12,8 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use blok_auth::{Authorization, BoxFuture as AuthFuture, Error as AuthError, User};
 use blok_collab::{BoxFuture, CloseReason, Member, Membership, OperationSource};
 use blok_collab_convert::{
-    DocConverter, EditError, EditOp, RichTextHtml, RichTextHtmlSlot, RuntimeHtmlReader, SlotStep,
-    TransientError,
+    DocConverter, EditError, EditOp, ExportCache, ExportedBlock, RichTextHtml, RichTextHtmlSlot,
+    RuntimeHtmlReader, SlotStep, TransientError,
 };
 use blok_collab_docendpoint::{Loaded, Projection};
 use blok_collab_journal::{Context, LineageDeleteOutcome, LineageInfo};
@@ -266,6 +266,30 @@ impl Converter for FailingConverter {
     }
 }
 
+fn rawblob_slot(block: &Value) -> Option<RichTextHtmlSlot> {
+    let Value::Object(object) = block else {
+        return None;
+    };
+    if object.get(&Str::from("type")) != Some(&Value::String(Str::from("rawblob"))) {
+        return None;
+    }
+    let Some(Value::Object(data)) = object.get(&Str::from("data")) else {
+        return None;
+    };
+    let Some(Value::String(html)) = data.get(&Str::from("blob")) else {
+        return None;
+    };
+    Some(RichTextHtmlSlot {
+        path: vec![SlotStep::Key(Str::from("data"))],
+        key: Str::from("blob"),
+        html: RichTextHtml {
+            kind: Str::from("rawblob"),
+            field: Str::from("blob"),
+            html: html.clone(),
+        },
+    })
+}
+
 impl HistoryConverter for FailingConverter {
     /// While a blob is set, every rawblob's blob reads as HTML, a row that
     /// grows only once its HTML is read.
@@ -273,40 +297,25 @@ impl HistoryConverter for FailingConverter {
         &self,
         doc: &Doc,
         warned: &mut HashSet<String>,
-    ) -> Result<(Vec<Value>, Vec<RichTextHtmlSlot>), Error> {
+        cache: &mut ExportCache,
+    ) -> Result<Vec<Arc<ExportedBlock>>, Error> {
         let (failure, blob) = self.state();
         if let Some(err) = failure_error(failure) {
             return Err(err);
         }
-        let (blocks, slots) = HistoryConverter::export_blocks(&self.inner, doc, warned)?;
+        let exported = HistoryConverter::export_blocks(&self.inner, doc, warned, cache)?;
         if blob.is_none() {
-            return Ok((blocks, slots));
+            return Ok(exported);
         }
-        let mut slots = Vec::new();
-        for (index, block) in blocks.iter().enumerate() {
-            let Value::Object(object) = block else {
-                continue;
-            };
-            if object.get(&Str::from("type")) != Some(&Value::String(Str::from("rawblob"))) {
-                continue;
-            }
-            let Some(Value::Object(data)) = object.get(&Str::from("data")) else {
-                continue;
-            };
-            let Some(Value::String(html)) = data.get(&Str::from("blob")) else {
-                continue;
-            };
-            slots.push(RichTextHtmlSlot {
-                path: vec![SlotStep::Index(index), SlotStep::Key(Str::from("data"))],
-                key: Str::from("blob"),
-                html: RichTextHtml {
-                    kind: Str::from("rawblob"),
-                    field: Str::from("blob"),
-                    html: html.clone(),
-                },
-            });
-        }
-        Ok((blocks, slots))
+        Ok(exported
+            .iter()
+            .map(|exported| {
+                Arc::new(ExportedBlock {
+                    block: exported.block.clone(),
+                    slots: rawblob_slot(&exported.block).into_iter().collect(),
+                })
+            })
+            .collect())
     }
 
     fn resolve<'a>(

@@ -124,6 +124,27 @@ impl TypeCore {
     }
 }
 
+/// Where an item sits: its root, then the map keys of the first two levels
+/// below it. A list position has no key and is None. `depth` counts every
+/// level.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct Place {
+    pub root: Str,
+    pub keys: [Option<Str>; 2],
+    pub depth: usize,
+}
+
+impl Place {
+    pub(crate) fn below(&self, key: Option<&Str>) -> Place {
+        let mut place = self.clone();
+        if let Some(slot) = place.keys.get_mut(self.depth) {
+            *slot = key.cloned();
+        }
+        place.depth += 1;
+        place
+    }
+}
+
 /// What a prelim type writes when its item integrates.
 pub(crate) enum Prelim {
     Empty,

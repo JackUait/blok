@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 
 use blok_jsjson::Str;
@@ -7,9 +7,9 @@ use crate::decode::{DecodedUpdate, decode};
 use crate::deleteset::{DeleteSet, copy_ranges, merge_delete_sets};
 use crate::encode::update_from_transaction;
 use crate::integrator::{ClientStructMap, flatten, group, merge_parked, to_runtime_structs};
-use crate::item::Runtime;
+use crate::item::{Parent, Runtime, Struct};
 use crate::store::{StartState, StateVector, Store};
-use crate::types::{Array, Map, Text, TypeKind, TypeRef};
+use crate::types::{Array, Map, Place, Text, TypeId, TypeKind, TypeRef};
 use crate::{EngineError, EngineResult};
 
 /// One emitted update.
@@ -78,6 +78,8 @@ pub(crate) struct DocState {
     /// The undo manager, once enable_undo turned it on.
     pub(crate) undo: Option<crate::undo::UndoState>,
     pub self_ref: Weak<DocShared>,
+    /// Once watched, the places transactions touched since the last take.
+    touched: Option<HashSet<Place>>,
 }
 
 pub(crate) struct DocShared {
@@ -174,6 +176,7 @@ impl Doc {
                 encoder: None,
                 undo: None,
                 self_ref: weak.clone(),
+                touched: None,
             }),
         }))
     }
@@ -379,6 +382,21 @@ impl Doc {
         Ok((update, moved))
     }
 
+    /// Starts collecting what [`Doc::take_touched`] returns.
+    pub fn watch_touched(&self) {
+        self.lock().touched.get_or_insert_default();
+    }
+
+    /// The places of every item added or deleted since the last call. A run
+    /// the document already collected has no place and is left out.
+    pub fn take_touched(&self) -> HashSet<Place> {
+        self.lock()
+            .touched
+            .as_mut()
+            .map(std::mem::take)
+            .unwrap_or_default()
+    }
+
     /// Turns on the undo manager. Nothing is captured until set_capturing.
     pub fn enable_undo(&self) {
         let mut st = self.lock();
@@ -482,6 +500,7 @@ impl Doc {
                     encoder: None,
                     undo: st.undo.clone(),
                     self_ref: weak.clone(),
+                    touched: None,
                 }),
             }
         })))
@@ -606,7 +625,6 @@ impl DocState {
     /// starting past the state parks whole, one reaching past it parks only
     /// its tail.
     pub(crate) fn apply_delete_set(&mut self, set: &DeleteSet) -> EngineResult<Option<DeleteSet>> {
-        use crate::item::Struct;
         let mut unapplied = DeleteSet::new();
         for entry in &set.clients {
             let client = entry.client;
@@ -664,7 +682,87 @@ impl DocState {
         if !t.local && t.started.changed(self.client_id, &self.store) {
             self.client_id = new_client_id();
         }
+        if let Some(mut touched) = self.touched.take() {
+            self.note_touched(t, &mut touched)?;
+            self.touched = Some(touched);
+        }
         Ok(())
+    }
+
+    fn note_touched(&self, t: &TxnState, touched: &mut HashSet<Place>) -> EngineResult<()> {
+        let mut places = HashMap::new();
+        for start in t.started.moved(&self.store) {
+            let first = self.store.head(self.store.clients[&start.client][0]).id;
+            let from = start.clock.max(first.clock);
+            let to = self.store.get_state(start.client);
+            self.note_range(start.client, from, to, &mut places, touched)?;
+        }
+        for entry in &t.delete_set.clients {
+            for r in &entry.ranges {
+                let to = r.clock + r.length;
+                self.note_range(entry.client, r.clock, to, &mut places, touched)?;
+            }
+        }
+        Ok(())
+    }
+
+    fn note_range(
+        &self,
+        client: u64,
+        from: u64,
+        to: u64,
+        places: &mut HashMap<TypeId, Place>,
+        touched: &mut HashSet<Place>,
+    ) -> EngineResult<()> {
+        if from >= to {
+            return Ok(());
+        }
+        let first = self.store.find_index(client, from)?;
+        for &s in &self.store.clients[&client][first..] {
+            if self.store.head(s).id.clock >= to {
+                break;
+            }
+            if let Struct::Item(at) = s {
+                let item = &self.store.items[at];
+                if let Parent::Type(parent) = item.parent {
+                    let place = self.place_of(parent, places);
+                    touched.insert(place.below(item.parent_sub.as_ref()));
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Remembers each type's place, so a deep change is climbed once and
+    /// not once per item.
+    fn place_of(&self, tid: TypeId, places: &mut HashMap<TypeId, Place>) -> Place {
+        let mut climb = Vec::new();
+        let mut at = tid;
+        let mut place = loop {
+            if let Some(place) = places.get(&at) {
+                break place.clone();
+            }
+            let core = &self.store.types[at];
+            let above = core.item.map(|holder| &self.store.items[holder].parent);
+            if let Some(Parent::Type(above)) = above {
+                climb.push(at);
+                at = *above;
+                continue;
+            }
+            let place = Place {
+                root: core.root_name.clone().unwrap_or_default(),
+                keys: [None, None],
+                depth: 0,
+            };
+            places.insert(at, place.clone());
+            break place;
+        };
+        for tid in climb.into_iter().rev() {
+            let holder = self.store.types[tid].item;
+            place = place.below(holder.and_then(|at| self.store.items[at].parent_sub.as_ref()));
+            places.insert(tid, place.clone());
+        }
+        place
     }
 
     fn encode_transaction(&mut self, t: &mut TxnState) -> EngineResult<Option<Vec<u8>>> {
@@ -698,7 +796,6 @@ impl DocState {
     /// yjs's tryGcDeleteSet. The struct at an index is re-read every step
     /// because collecting replaces entries in the same run.
     fn collect_deleted(&mut self, deleted: &DeleteSet) -> EngineResult<()> {
-        use crate::item::Struct;
         for entry in &deleted.clients {
             if !self.store.clients.contains_key(&entry.client) {
                 continue;

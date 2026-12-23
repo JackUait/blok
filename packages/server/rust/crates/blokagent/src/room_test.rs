@@ -3,7 +3,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use blok_collab::BoxFuture;
-use blok_collab_convert::{EditOp, RichTextHtmlSlot};
+use blok_collab_convert::{EditOp, ExportCache, ExportedBlock, RichTextHtmlSlot};
 use blok_collab_room::{
     Converter, EditStatus, Error as RoomError, HistoryConverter, HistoryStatus, StateStatus,
 };
@@ -634,8 +634,9 @@ impl HistoryConverter for Faulty {
         &self,
         doc: &Doc,
         warned: &mut std::collections::HashSet<String>,
-    ) -> Result<(Vec<Value>, Vec<RichTextHtmlSlot>), RoomError> {
-        HistoryConverter::export_blocks(&self.inner, doc, warned)
+        cache: &mut ExportCache,
+    ) -> Result<Vec<Arc<ExportedBlock>>, RoomError> {
+        HistoryConverter::export_blocks(&self.inner, doc, warned, cache)
     }
     fn resolve<'a>(
         &'a self,

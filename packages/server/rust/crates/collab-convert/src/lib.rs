@@ -8,6 +8,7 @@ mod docconverter;
 mod editops;
 mod error;
 mod export;
+mod exportcache;
 mod fields;
 mod graphemes;
 mod graphemes_table;
@@ -34,9 +35,10 @@ pub use editops::{
 };
 pub use error::{EDIT_FAILED_MID_WRITE, Error, NOT_UNICODE};
 pub use export::{
-    DataError, MAX_VALUE_DEPTH, PAGE_MAPS, RichTextHtml, RichTextHtmlSlot, SlotStep, export,
-    export_page, plain_json,
+    DataError, ExportedBlock, MAX_VALUE_DEPTH, PAGE_MAPS, RichTextHtml, RichTextHtmlSlot, SlotStep,
+    export, export_page, plain_json,
 };
+pub use exportcache::ExportCache;
 pub use fields::{FieldsError, RichTextFieldEntry, RichTextFields};
 pub use htmlreader::{HtmlReader, Invoker, MAX_CALL_CHARS, MAX_EDIT_HTML_CHARS, RuntimeHtmlReader};
 pub use keys::{DIFFABLE_TEXT_KEYS, ORDERED_ID_ARRAY_KEYS};
@@ -111,6 +113,8 @@ mod docconverter_test;
 mod editops_test;
 #[cfg(test)]
 mod export_test;
+#[cfg(test)]
+mod exportcache_test;
 #[cfg(test)]
 mod fields_test;
 #[cfg(test)]

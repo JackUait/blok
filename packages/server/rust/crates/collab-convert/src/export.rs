@@ -111,6 +111,13 @@ pub(crate) fn is_grid_map(m: &Map) -> bool {
             .is_some()
 }
 
+/// One exported block, and its HTML slots with paths that start inside it.
+#[derive(Clone, Debug)]
+pub struct ExportedBlock {
+    pub block: Value,
+    pub slots: Vec<RichTextHtmlSlot>,
+}
+
 /// First occurrence wins, keys with no row are dropped, rows missing from
 /// the order follow, sorted.
 pub(crate) fn grid_row_keys(order: &Array, rows: &Map) -> Vec<Str> {
@@ -223,100 +230,77 @@ fn read_entry(id: &Str, m: Map) -> BlockEntry {
     }
 }
 
-type Hierarchy = HashMap<Str, Option<Str>>;
+pub(crate) type Hierarchy = HashMap<Str, Option<Str>>;
 
-type Warn<'a> = Option<&'a mut dyn FnMut(&str)>;
+pub(crate) type Warn<'a> = Option<&'a mut dyn FnMut(&str)>;
 
-/// Doc -> JSON, mirroring the client's DocumentStore.toJSON.
-pub(crate) struct DocReader<'f, 'w> {
+/// The blocks and their order as the doc links them.
+pub(crate) struct BlockTree {
+    block_map: Map,
     root_order: Array,
-    fields: &'f RichTextFields,
-    warn: Warn<'w>,
-    /// This block's slots, their paths starting at the block object.
-    pending: Vec<RichTextHtmlSlot>,
-    path: Vec<String>,
     all_ids: HashSet<Str>,
     ids: Vec<Str>,
     entries: HashMap<Str, BlockEntry>,
 }
 
-impl<'f, 'w> DocReader<'f, 'w> {
-    pub(crate) fn new(
-        block_map: &Map,
-        root_order: Array,
-        fields: &'f RichTextFields,
-        warn: Warn<'w>,
-    ) -> DocReader<'f, 'w> {
-        let mut reader = DocReader {
+impl BlockTree {
+    pub(crate) fn new(block_map: Map, root_order: Array) -> BlockTree {
+        let ids = block_map.keys();
+        let mut tree = BlockTree {
+            block_map,
             root_order,
-            fields,
-            warn,
-            pending: Vec::new(),
-            path: Vec::new(),
-            all_ids: HashSet::new(),
-            ids: Vec::new(),
+            all_ids: ids.iter().cloned().collect(),
+            ids,
             entries: HashMap::new(),
         };
-        for key in block_map.keys() {
-            reader.all_ids.insert(key.clone());
-            reader.ids.push(key.clone());
-            if let Some(block) = block_map.get(&key[..]).and_then(|v| v.as_map()) {
-                let entry = read_entry(&key, block);
-                reader.entries.insert(key, entry);
+        for id in tree.ids.clone() {
+            tree.read_entry(id);
+        }
+        tree
+    }
+
+    fn read_entry(&mut self, id: Str) {
+        if let Some(block) = self.block_map.get(&id[..]).and_then(|v| v.as_map()) {
+            let entry = read_entry(&id, block);
+            self.entries.insert(id, entry);
+        }
+    }
+
+    /// Takes one key of the blocks map as it is now.
+    pub(crate) fn reread(&mut self, id: &Str) {
+        self.entries.remove(id);
+        if self.block_map.get(&id[..]).is_none() {
+            if self.all_ids.remove(id) {
+                self.ids.retain(|known| known != id);
             }
+            return;
         }
-        reader
-    }
-
-    fn export(&mut self) -> Result<(Vec<Value>, Vec<RichTextHtmlSlot>), DataError> {
-        let hierarchy = self.hierarchy_view();
-        let mut exported = Vec::new();
-        let mut slots = Vec::new();
-        for id in self.derive_ordered_ids(&hierarchy) {
-            if let Some(block) = self.read_block(&id)? {
-                for mut slot in self.pending.drain(..) {
-                    slot.path.insert(0, SlotStep::Index(exported.len()));
-                    slots.push(slot);
-                }
-                exported.push(Value::Object(project_hierarchy(&id, block, &hierarchy)));
-            }
+        if self.all_ids.insert(id.clone()) {
+            self.ids.push(id.clone());
         }
-        Ok((exported, slots))
+        self.read_entry(id.clone());
     }
 
-    fn read_block(&mut self, key: &Str) -> Result<Option<Object>, DataError> {
-        self.path.clear();
-        self.pending.clear();
-        self.y_block_to_output_data(key).map_err(|err| {
-            let at = if self.path.is_empty() {
-                "its fields".to_owned()
-            } else {
-                self.path.join(".")
-            };
-            DataError::new(format!("collab: block \"{key}\" at {at}: {err}"))
-        })
-    }
-
-    fn skip(&mut self, key: &Str, reason: &str) -> Option<Object> {
-        if let Some(warn) = self.warn.as_mut() {
-            warn(&format!(
-                "collab: block \"{key}\" was skipped on export: {reason}."
-            ));
-        }
-        None
-    }
-
-    fn enter(&mut self, key: String) {
-        self.path.push(key);
-    }
-
-    fn leave(&mut self) {
-        self.path.pop();
+    /// The string children [`project_hierarchy`] keeps.
+    pub(crate) fn owned_children(&self, id: &Str, hierarchy: &Hierarchy) -> Vec<Str> {
+        self.entries[id]
+            .content_ids
+            .iter()
+            .filter_map(|child| match child {
+                Out::Any(Value::String(child)) => Some(child),
+                _ => None,
+            })
+            .filter(|child| match hierarchy.get(*child) {
+                None => true,
+                Some(parent) => parent.as_ref() == Some(id),
+            })
+            .cloned()
+            .collect()
     }
 
     /// Every id's effective parent: its parentId, or None where a cycle
     /// broke the link. A dangling parent stays, for a peer not yet arrived.
-    fn hierarchy_view(&self) -> Hierarchy {
+    pub(crate) fn hierarchy_view(&self) -> Hierarchy {
         let broken = self.broken_cycle_members();
         self.all_ids
             .iter()
@@ -379,7 +363,7 @@ impl<'f, 'w> DocReader<'f, 'w> {
         }
     }
 
-    fn derive_ordered_ids(&self, hierarchy: &Hierarchy) -> Vec<Str> {
+    pub(crate) fn derive_ordered_ids(&self, hierarchy: &Hierarchy) -> Vec<Str> {
         let mut ordered = Vec::new();
         let mut seen = HashSet::new();
         self.main_pass(hierarchy, &mut seen, &mut ordered);
@@ -451,10 +435,94 @@ impl<'f, 'w> DocReader<'f, 'w> {
             }
         }
     }
+}
+
+/// Doc -> JSON, mirroring the client's DocumentStore.toJSON.
+pub(crate) struct DocReader<'t, 'f, 'w> {
+    tree: &'t BlockTree,
+    fields: &'f RichTextFields,
+    warn: Warn<'w>,
+    /// This block's slots, their paths starting at the block object.
+    pending: Vec<RichTextHtmlSlot>,
+    path: Vec<String>,
+}
+
+impl<'t, 'f, 'w> DocReader<'t, 'f, 'w> {
+    pub(crate) fn new(
+        tree: &'t BlockTree,
+        fields: &'f RichTextFields,
+        warn: Warn<'w>,
+    ) -> DocReader<'t, 'f, 'w> {
+        DocReader {
+            tree,
+            fields,
+            warn,
+            pending: Vec::new(),
+            path: Vec::new(),
+        }
+    }
+
+    fn export(&mut self) -> Result<(Vec<Value>, Vec<RichTextHtmlSlot>), DataError> {
+        let hierarchy = self.tree.hierarchy_view();
+        let mut exported = Vec::new();
+        let mut slots = Vec::new();
+        for id in self.tree.derive_ordered_ids(&hierarchy) {
+            if let Some(block) = self.read_block(&id)? {
+                for mut slot in self.pending.drain(..) {
+                    slot.path.insert(0, SlotStep::Index(exported.len()));
+                    slots.push(slot);
+                }
+                exported.push(Value::Object(project_hierarchy(&id, block, &hierarchy)));
+            }
+        }
+        Ok((exported, slots))
+    }
+
+    /// The block as the export writes it, None when it is skipped.
+    pub(crate) fn read_exported(
+        &mut self,
+        id: &Str,
+        hierarchy: &Hierarchy,
+    ) -> Result<Option<ExportedBlock>, DataError> {
+        Ok(self.read_block(id)?.map(|block| ExportedBlock {
+            block: Value::Object(project_hierarchy(id, block, hierarchy)),
+            slots: std::mem::take(&mut self.pending),
+        }))
+    }
+
+    fn read_block(&mut self, key: &Str) -> Result<Option<Object>, DataError> {
+        self.path.clear();
+        self.pending.clear();
+        self.y_block_to_output_data(key).map_err(|err| {
+            let at = if self.path.is_empty() {
+                "its fields".to_owned()
+            } else {
+                self.path.join(".")
+            };
+            DataError::new(format!("collab: block \"{key}\" at {at}: {err}"))
+        })
+    }
+
+    fn skip(&mut self, key: &Str, reason: &str) -> Option<Object> {
+        if let Some(warn) = self.warn.as_mut() {
+            warn(&format!(
+                "collab: block \"{key}\" was skipped on export: {reason}."
+            ));
+        }
+        None
+    }
+
+    fn enter(&mut self, key: String) {
+        self.path.push(key);
+    }
+
+    fn leave(&mut self) {
+        self.path.pop();
+    }
 
     fn y_block_to_output_data(&mut self, key: &Str) -> Result<Option<Object>, DataError> {
-        let m = self.entries[key].m.clone();
-        let content_ids = self.entries[key].content_ids.clone();
+        let m = self.tree.entries[key].m.clone();
+        let content_ids = self.tree.entries[key].content_ids.clone();
         let Some(id) = str_value(&m, "id") else {
             return Ok(self.skip(key, "its id is not a string"));
         };
@@ -731,7 +799,7 @@ impl<'f, 'w> DocReader<'f, 'w> {
     }
 }
 
-fn parent_of<'h>(hierarchy: &'h Hierarchy, id: &Str) -> Option<&'h Str> {
+pub(crate) fn parent_of<'h>(hierarchy: &'h Hierarchy, id: &Str) -> Option<&'h Str> {
     hierarchy.get(id).and_then(Option::as_ref)
 }
 
@@ -796,7 +864,8 @@ pub fn export(
 ) -> Result<(Vec<Value>, Vec<RichTextHtmlSlot>), Error> {
     let block_map = doc.get_map(BLOCKS_ROOT)?;
     let root_order = doc.get_array(ORDER_ROOT)?;
-    Ok(DocReader::new(&block_map, root_order, fields, warn).export()?)
+    let tree = BlockTree::new(block_map, root_order);
+    Ok(DocReader::new(&tree, fields, warn).export()?)
 }
 
 /// The page map's title, icon and cover, by the client's readPageFields; a

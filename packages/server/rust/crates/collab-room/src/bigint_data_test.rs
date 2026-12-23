@@ -1,12 +1,10 @@
-use std::collections::HashSet;
-
 use blok_collab_convert::describe_structure;
 use blok_jsjson::{Object, Value};
 use blok_yjs::{Array, Doc, In, Map, MapEntry, Options};
 
 use crate::changes::diff_blocks;
 use crate::csharp_changes_test::transact;
-use crate::history_fixture_test::no_html_converter;
+use crate::history_fixture_test::exported_blocks;
 use crate::restore::plan_restore;
 
 // A peer can write a bigint inside block data; the export keeps it. C#
@@ -86,9 +84,7 @@ fn a_restore_of_an_identical_doc_holding_a_peer_bigint_plans_nothing() {
         root.insert(txn, 0, vec![In::Any(Value::String("a".into()))])
             .unwrap_or_else(|err| panic!("{err}"));
     });
-    let (exported, _) = no_html_converter()
-        .export_blocks(&doc, &mut HashSet::new())
-        .unwrap_or_else(|err| panic!("{err}"));
+    let exported = exported_blocks(&doc);
 
     let ops = plan_restore(
         &exported,

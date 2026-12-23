@@ -3,7 +3,9 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::SystemTime;
 
 use blok_collab::BoxFuture;
-use blok_collab_convert::{DocConverter, EditOp, HtmlReader, RichTextHtmlSlot};
+use blok_collab_convert::{
+    DocConverter, EditOp, ExportCache, ExportedBlock, HtmlReader, RichTextHtmlSlot,
+};
 use blok_collab_docendpoint::{Loaded, Projection};
 use blok_collab_journal::{
     Context, LineageDeleteOutcome, LineageInfo, OpenOutcome, PurgeOutcome, RecordHeader,
@@ -121,11 +123,14 @@ pub trait Converter: Send + Sync {
 
 /// What the changes replay needs beyond Converter.
 pub trait HistoryConverter: Send + Sync {
+    /// `cache` holds the blocks no change touched since its last export of
+    /// this doc.
     fn export_blocks(
         &self,
         doc: &Doc,
         warned: &mut HashSet<String>,
-    ) -> Result<(Vec<Value>, Vec<RichTextHtmlSlot>), Error>;
+        cache: &mut ExportCache,
+    ) -> Result<Vec<Arc<ExportedBlock>>, Error>;
     /// Writes each slot's segments into `blocks`, the array they were
     /// exported with.
     fn resolve<'a>(
@@ -162,8 +167,9 @@ impl<R: HtmlReader + Send + Sync> HistoryConverter for DocConverter<R> {
         &self,
         doc: &Doc,
         warned: &mut HashSet<String>,
-    ) -> Result<(Vec<Value>, Vec<RichTextHtmlSlot>), Error> {
-        Ok(DocConverter::export_blocks(self, doc, warned)?)
+        cache: &mut ExportCache,
+    ) -> Result<Vec<Arc<ExportedBlock>>, Error> {
+        Ok(DocConverter::export_blocks(self, doc, warned, cache)?)
     }
     fn resolve<'a>(
         &'a self,

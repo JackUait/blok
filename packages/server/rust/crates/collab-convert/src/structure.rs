@@ -5,8 +5,7 @@ use blok_lib0::{Writer, write_any};
 use blok_yjs::{Doc, EngineError, Out};
 
 use crate::error::Error;
-use crate::export::{BLOCKS_ROOT, DocReader, ORDER_ROOT, PAGE_MAPS, PAGE_ROOT, to_json_node};
-use crate::fields::RichTextFields;
+use crate::export::{BLOCKS_ROOT, BlockTree, ORDER_ROOT, PAGE_MAPS, PAGE_ROOT, to_json_node};
 use crate::richtext::is;
 
 /// One of the PAGE_MAPS with its live top-level keys, raw: a value may be a
@@ -183,8 +182,7 @@ pub fn describe_structure(doc: &Doc) -> Result<DocStructure, EngineError> {
         .into_iter()
         .filter_map(|entry| string(Some(entry)))
         .collect();
-    let fields = RichTextFields::built_in();
-    let reached = DocReader::new(&block_map, root_order, &fields, None).main_pass_ids();
+    let reached = BlockTree::new(block_map, root_order).main_pass_ids();
     Ok(DocStructure {
         keys,
         root_order: order,

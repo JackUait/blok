@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 use std::fmt;
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use blok_jsjson::{Kind, Node, Object, Str, Value};
@@ -10,7 +10,10 @@ use blok_yjs::Doc;
 use crate::apply::{apply_ops, collect_ops_html};
 use crate::editops::{EditError, EditOp, member};
 use crate::error::Error;
-use crate::export::{DataError, RichTextHtml, RichTextHtmlSlot, export, export_page};
+use crate::export::{
+    DataError, ExportedBlock, RichTextHtml, RichTextHtmlSlot, export, export_page,
+};
+use crate::exportcache::ExportCache;
 use crate::fields::RichTextFields;
 use crate::htmlreader::{HtmlReader, MAX_EDIT_HTML_CHARS};
 use crate::migrate::{collect_legacy_rich_text, migrate_rich_text};
@@ -191,20 +194,23 @@ impl<R: HtmlReader + Sync> DocConverter<R> {
     }
 
     /// Exports with each distinct warning logged once per warned set.
+    /// `cache` holds the blocks no change touched since its last export of
+    /// this doc.
     pub fn export_blocks(
         &self,
         doc: &Doc,
         warned: &mut HashSet<String>,
-    ) -> Result<(Vec<Value>, Vec<RichTextHtmlSlot>), Error> {
+        cache: &mut ExportCache,
+    ) -> Result<Vec<Arc<ExportedBlock>>, Error> {
         let Some(log) = &self.log else {
-            return export(doc, self.fields(), None);
+            return cache.export(doc, self.fields(), None);
         };
         let mut warn = |message: &str| {
             if warned.insert(message.to_owned()) {
                 log(message);
             }
         };
-        export(doc, self.fields(), Some(&mut warn))
+        cache.export(doc, self.fields(), Some(&mut warn))
     }
 
     /// Reads each slot's HTML and writes the segments into `blocks`, the

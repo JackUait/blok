@@ -1,8 +1,10 @@
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
+use std::sync::Arc;
 use std::time::SystemTime;
 
 use blok_collab_convert::{
-    RichTextHtmlSlot, SlotStep, longest_kept_order, same_value, step_replay,
+    ExportCache, ExportedBlock, RichTextHtmlSlot, SlotStep, longest_kept_order, same_value,
+    step_replay,
 };
 use blok_collab_operation::Record;
 use blok_jsjson::{Object, Str, Value, stringify};
@@ -43,7 +45,8 @@ pub struct RecordChanges {
 }
 
 /// A change whose blocks are indexes into the two exports it compares.
-struct IndexedChange {
+#[derive(Debug, PartialEq)]
+pub(crate) struct IndexedChange {
     id: Str,
     kind_type: Option<Str>,
     kind: BlockChangeKind,
@@ -51,91 +54,55 @@ struct IndexedChange {
     after: Option<usize>,
 }
 
+/// A change that shares its blocks with the exports it compares.
+struct SharedChange {
+    id: Str,
+    kind_type: Option<Str>,
+    kind: BlockChangeKind,
+    before: Option<Arc<ExportedBlock>>,
+    after: Option<Arc<ExportedBlock>>,
+}
+
 struct StepExport {
-    /// The visit count, so a block is (step, index) across the replay.
-    step: usize,
-    blocks: Vec<Value>,
-    page: HashMap<Str, String>,
-    /// Each top-level block's HTML slots, by block index.
-    slots_by_block: HashMap<usize, Vec<RichTextHtmlSlot>>,
-    /// Blocks a kept change names; they move to the pool when the step
-    /// retires.
-    kept: BTreeSet<usize>,
-}
-
-fn export_step(
-    converter: &dyn HistoryConverter,
-    doc: &Doc,
-    warned: &mut HashSet<String>,
-    step: usize,
-) -> Result<StepExport, Error> {
-    let (blocks, slots) = match converter.export_blocks(doc, warned) {
-        Ok(exported) => exported,
-        Err(err) if is_transient(&err) || is_cancellation(&err) => return Err(err),
-        Err(err) => return Err(Error::ChangesExport(Box::new(err))),
-    };
-    let mut slots_by_block: HashMap<usize, Vec<RichTextHtmlSlot>> = HashMap::new();
-    for slot in slots {
-        if let Some(SlotStep::Index(index)) = slot.path.first()
-            && matches!(blocks.get(*index), Some(Value::Object(_)))
-        {
-            slots_by_block.entry(*index).or_default().push(slot);
-        }
-    }
-    // Outside the export's wrap, as C# reads PageFields outside its catch.
-    let page = page_fields(doc)?;
-    Ok(StepExport {
-        step,
-        blocks,
-        page,
-        slots_by_block,
-        kept: BTreeSet::new(),
-    })
-}
-
-impl StepExport {
-    fn keep(&mut self, index: usize, kept: &mut Vec<(usize, RichTextHtmlSlot)>) {
-        self.kept.insert(index);
-        if let Some(slots) = self.slots_by_block.get(&index) {
-            kept.extend(slots.iter().map(|slot| (self.step, slot.clone())));
-        }
-    }
+    blocks: Vec<Arc<ExportedBlock>>,
+    page: Arc<HashMap<Str, String>>,
 }
 
 struct Row {
     sequence: u64,
     committed_at: SystemTime,
     actor_id: Option<String>,
-    blocks: Vec<(IndexedChange, usize, usize)>,
+    blocks: Vec<SharedChange>,
     page: Vec<String>,
-    slots: Vec<(usize, RichTextHtmlSlot)>,
     size: i64,
-    before_step: usize,
 }
 
-/// The replay's state: Go shares each kept block between the change that
-/// shows it and its slot; here kept blocks move into `pool`, keyed by
-/// (step, index), once their step stops being diffed.
 #[derive(Default)]
 struct Replay {
     rows: VecDeque<Row>,
     total: i64,
-    pool: BTreeMap<(usize, usize), Value>,
-    freed_through: Option<usize>,
     previous: Option<StepExport>,
-    steps: usize,
+    cache: ExportCache,
     warned: HashSet<String>,
 }
 
 impl Replay {
-    fn retire(&mut self, mut step: StepExport) {
-        if self.freed_through.is_some_and(|freed| step.step <= freed) {
-            return;
-        }
-        for index in std::mem::take(&mut step.kept) {
-            let block = std::mem::take(&mut step.blocks[index]);
-            self.pool.insert((step.step, index), block);
-        }
+    fn export_step(
+        &mut self,
+        converter: &dyn HistoryConverter,
+        doc: &Doc,
+    ) -> Result<StepExport, Error> {
+        let blocks = match converter.export_blocks(doc, &mut self.warned, &mut self.cache) {
+            Ok(exported) => exported,
+            Err(err) if is_transient(&err) || is_cancellation(&err) => return Err(err),
+            Err(err) => return Err(Error::ChangesExport(Box::new(err))),
+        };
+        // Outside the export's wrap, as C# reads PageFields outside its catch.
+        let page = match (self.cache.take_page_touched(), &self.previous) {
+            (false, Some(previous)) => previous.page.clone(),
+            _ => Arc::new(page_fields(doc)?),
+        };
+        Ok(StepExport { blocks, page })
     }
 
     fn visit(
@@ -150,37 +117,24 @@ impl Replay {
         if sequence < first_before {
             return Ok(());
         }
-        let mut current = export_step(converter, doc, &mut self.warned, self.steps)?;
-        self.steps += 1;
-        if let (Some(record), Some(previous)) = (record, self.previous.as_mut())
+        let current = self.export_step(converter, doc)?;
+        if let (Some(record), Some(previous)) = (record, &self.previous)
             && record.sequence > first_before
         {
-            let changes = diff_indexed(&previous.blocks, &current.blocks);
-            let mut slots = Vec::new();
-            let mut size = 0;
-            for change in &changes {
-                if let Some(index) = change.before {
-                    previous.keep(index, &mut slots);
-                    size += json_bytes(&previous.blocks[index]);
-                }
-                if let Some(index) = change.after {
-                    current.keep(index, &mut slots);
-                    size += json_bytes(&current.blocks[index]);
-                }
-            }
-            let (before_step, after_step) = (previous.step, current.step);
+            let blocks = diff_steps(&previous.blocks, &current.blocks);
+            let size = blocks
+                .iter()
+                .flat_map(|change| [&change.before, &change.after])
+                .flatten()
+                .map(|exported| json_bytes(&exported.block))
+                .sum();
             self.rows.push_back(Row {
                 sequence: record.sequence,
                 committed_at: record.committed_at,
                 actor_id: record.actor_id.clone(),
-                blocks: changes
-                    .into_iter()
-                    .map(|change| (change, before_step, after_step))
-                    .collect(),
+                blocks,
                 page: diff_page(&previous.page, &current.page),
-                slots,
                 size,
-                before_step,
             });
             self.total += size;
             while self.total > max_bytes && self.rows.len() > 1 {
@@ -188,24 +142,60 @@ impl Replay {
                     break;
                 };
                 self.total -= dropped.size;
-                // Every kept row reads steps after this one.
-                self.pool.retain(|&(step, _), _| step > dropped.before_step);
-                self.freed_through = Some(dropped.before_step);
             }
-        }
-        if let Some(previous) = self.previous.take() {
-            self.retire(previous);
         }
         self.previous = Some(current);
         Ok(())
     }
 }
 
-/// A slot target's place, hashable: Go dedupes by target object and key.
-#[derive(PartialEq, Eq, Hash)]
-enum Place {
-    Index(usize),
-    Key(Str),
+fn diff_steps(before: &[Arc<ExportedBlock>], after: &[Arc<ExportedBlock>]) -> Vec<SharedChange> {
+    let left: Vec<&Value> = before.iter().map(|exported| &exported.block).collect();
+    let right: Vec<&Value> = after.iter().map(|exported| &exported.block).collect();
+    diff_in_place(&left, &right)
+        .unwrap_or_else(|| diff_indexed(&left, &right))
+        .into_iter()
+        .map(|change| SharedChange {
+            id: change.id,
+            kind_type: change.kind_type,
+            kind: change.kind,
+            before: change.before.map(|at| before[at].clone()),
+            after: change.after.map(|at| after[at].clone()),
+        })
+        .collect()
+}
+
+/// Where a change's blocks, before and after, sit in the gathered list.
+type Placed = (Option<usize>, Option<usize>);
+
+/// Every block the rows show, once, with its slots: rows share blocks, and a
+/// dropped record's HTML is never read.
+fn gather(rows: &VecDeque<Row>) -> (Vec<Value>, Vec<RichTextHtmlSlot>, Vec<Vec<Placed>>) {
+    let mut positions: HashMap<*const ExportedBlock, usize> = HashMap::new();
+    let (mut blocks, mut slots) = (Vec::new(), Vec::new());
+    let mut place = |exported: &Option<Arc<ExportedBlock>>| -> Option<usize> {
+        let exported = exported.as_ref()?;
+        Some(*positions.entry(Arc::as_ptr(exported)).or_insert_with(|| {
+            let position = blocks.len();
+            blocks.push(exported.block.clone());
+            for slot in &exported.slots {
+                let mut slot = slot.clone();
+                slot.path.insert(0, SlotStep::Index(position));
+                slots.push(slot);
+            }
+            position
+        }))
+    };
+    let placed = rows
+        .iter()
+        .map(|row| {
+            row.blocks
+                .iter()
+                .map(|change| (place(&change.before), place(&change.after)))
+                .collect()
+        })
+        .collect();
+    (blocks, slots, placed)
 }
 
 /// CollabVersionChanges.ReplayAsync: one replay from the baseline, each
@@ -227,67 +217,32 @@ pub async fn replay_changes(
         records,
         |record, doc| replay.visit(record, doc, first_before, converter, max_bytes),
     )?;
-    if let Some(previous) = replay.previous.take() {
-        replay.retire(previous);
-    }
-
-    let mut positions = HashMap::new();
-    let mut blocks = Vec::with_capacity(replay.pool.len());
-    for (at, block) in std::mem::take(&mut replay.pool) {
-        positions.insert(at, blocks.len());
-        blocks.push(block);
-    }
-    // Only the slots of records still kept: a dropped record's HTML is never read.
-    let mut seen = HashSet::new();
-    let mut kept = Vec::new();
-    for row in &replay.rows {
-        for (step, slot) in &row.slots {
-            let Some((SlotStep::Index(index), rest)) = slot.path.split_first() else {
-                continue;
-            };
-            let Some(&position) = positions.get(&(*step, *index)) else {
-                continue;
-            };
-            let place: Vec<Place> = std::iter::once(Place::Index(position))
-                .chain(rest.iter().map(|step| match step {
-                    SlotStep::Index(index) => Place::Index(*index),
-                    SlotStep::Key(key) => Place::Key(key.clone()),
-                }))
-                .collect();
-            if !seen.insert((place, slot.key.clone())) {
-                continue;
-            }
-            let mut moved = slot.clone();
-            moved.path[0] = SlotStep::Index(position);
-            kept.push(moved);
-        }
-    }
-    match converter.resolve(&mut blocks, &kept).await {
+    let (mut blocks, slots, placed) = gather(&replay.rows);
+    match converter.resolve(&mut blocks, &slots).await {
         Ok(()) => {}
         Err(err) if is_transient(&err) || is_cancellation(&err) => return Err(err),
         Err(err) => return Err(Error::ChangesExport(Box::new(err))),
     }
 
-    let block_at = |step: usize, index: Option<usize>| -> Option<Object> {
-        let position = positions.get(&(step, index?))?;
-        match &blocks[*position] {
-            Value::Object(block) => Some(block.clone()),
-            _ => None,
-        }
+    let block_at = |position: Option<usize>| match &blocks[position?] {
+        Value::Object(block) => Some(block.clone()),
+        _ => None,
     };
     Ok(replay
         .rows
         .into_iter()
-        .map(|row| RecordChanges {
+        .zip(placed)
+        .map(|(row, placed)| RecordChanges {
             sequence: row.sequence,
             committed_at: row.committed_at,
             actor_id: row.actor_id,
             blocks: row
                 .blocks
                 .into_iter()
-                .map(|(change, before_step, after_step)| BlockChange {
-                    before: block_at(before_step, change.before),
-                    after: block_at(after_step, change.after),
+                .zip(placed)
+                .map(|(change, (before, after))| BlockChange {
+                    before: block_at(before),
+                    after: block_at(after),
                     id: change.id,
                     kind_type: change.kind_type,
                     kind: change.kind,
@@ -310,7 +265,9 @@ pub fn diff_blocks(before: &[Value], after: &[Value]) -> Vec<BlockChange> {
         Some(Value::Object(block)) => Some(block.clone()),
         _ => None,
     };
-    diff_indexed(before, after)
+    let left: Vec<&Value> = before.iter().collect();
+    let right: Vec<&Value> = after.iter().collect();
+    diff_indexed(&left, &right)
         .into_iter()
         .map(|change| BlockChange {
             before: block(before, change.before),
@@ -322,7 +279,55 @@ pub fn diff_blocks(before: &[Value], after: &[Value]) -> Vec<BlockChange> {
         .collect()
 }
 
-fn diff_indexed(before: &[Value], after: &[Value]) -> Vec<IndexedChange> {
+/// Bounds the scans [`diff_in_place`] makes for an earlier block of the same id.
+const MAX_IN_PLACE: usize = 8;
+
+/// [`diff_indexed`] for two lists of the same ids and parents in the same
+/// places, else None. Steps of one replay share the blocks nothing touched,
+/// so this reads only the others.
+pub(crate) fn diff_in_place(before: &[&Value], after: &[&Value]) -> Option<Vec<IndexedChange>> {
+    if before.len() != after.len() {
+        return None;
+    }
+    let id_of = |value: &Value| match value {
+        Value::Object(block) => string_of(block, "id").cloned(),
+        _ => None,
+    };
+    let mut changes = Vec::new();
+    let mut others = 0;
+    for (index, (&old, &new)) in before.iter().zip(after).enumerate() {
+        if std::ptr::eq(old, new) {
+            continue;
+        }
+        let (Value::Object(old), Value::Object(block)) = (old, new) else {
+            return None;
+        };
+        let id = string_of(block, "id")?;
+        others += 1;
+        // Only the first block of an id counts.
+        if others > MAX_IN_PLACE
+            || string_of(old, "id") != Some(id)
+            || parent_of(old) != parent_of(block)
+            || after[..index]
+                .iter()
+                .any(|earlier| id_of(earlier).as_ref() == Some(id))
+        {
+            return None;
+        }
+        if is_block_changed(old, block) {
+            changes.push(IndexedChange {
+                id: id.clone(),
+                kind_type: type_of(block).cloned(),
+                kind: BlockChangeKind::Changed,
+                before: Some(index),
+                after: Some(index),
+            });
+        }
+    }
+    Some(changes)
+}
+
+pub(crate) fn diff_indexed(before: &[&Value], after: &[&Value]) -> Vec<IndexedChange> {
     let (before_by_id, before_order) = index_by_id(before);
     let (after_by_id, after_order) = index_by_id(after);
     let reordered = reordered_ids(&before_order, &after_order, &before_by_id);
@@ -407,10 +412,12 @@ fn reordered_ids<'a>(
 }
 
 /// Keeps the first block per id, in array order.
-fn index_by_id(blocks: &[Value]) -> (HashMap<&Str, Indexed<'_>>, Vec<(&Str, Indexed<'_>)>) {
+fn index_by_id<'a>(
+    blocks: &[&'a Value],
+) -> (HashMap<&'a Str, Indexed<'a>>, Vec<(&'a Str, Indexed<'a>)>) {
     let mut by_id = HashMap::new();
     let mut order = Vec::new();
-    for (index, item) in blocks.iter().enumerate() {
+    for (index, &item) in blocks.iter().enumerate() {
         let Value::Object(block) = item else {
             continue;
         };
@@ -429,6 +436,9 @@ fn index_by_id(blocks: &[Value]) -> (HashMap<&Str, Indexed<'_>>, Vec<(&Str, Inde
 /// A format-1 rich field is still raw HTML here, so two HTMLs that say the
 /// same thing read as changed.
 fn is_block_changed(before: &Object, after: &Object) -> bool {
+    if std::ptr::eq(before, after) {
+        return false;
+    }
     type_of(before) != type_of(after)
         || !same_data(data_of(before), data_of(after))
         || !same_data(&tunes_of(before), &tunes_of(after))

@@ -224,7 +224,7 @@ export const SELECTION_BEHAVIOUR_FIXTURES: SelectionBehaviourFixture[] = [
     menuFirstGroup: [ 'table-fit-to-page-width', 'table-heading-row', 'table-heading-column', 'more-options' ],
     keyExceptions: {
       Enter: 'C7: the caret goes to the end of the first cell',
-      Escape: 'C6 (Q8): Notion climbs cell, row, table; Blok selects the line in the cell',
+      Escape: 'C6: from a caret in a cell it climbs cell, row, table, then clears, as Notion',
     },
   }),
   textKind('toggle', {

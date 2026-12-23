@@ -60,6 +60,7 @@ export const SELECTION_KEYS: Array<{ key: string; does: string; actions: string[
 
 const ENTRIES: Array<{ way: string; result: string }> = [
   { way: 'Escape in a block\'s text', result: 'That block. From a text range: every block it covers.' },
+  { way: 'Escape in a table cell, then Escape again', result: 'The cell, with a blue ring and no caret. Then its row, then the table as a block, then nothing. Arrows and Tab move a selected cell and never leave the table; Backspace empties it; Enter or a letter puts the caret at its end. On a selected row, Up and Down move it, Backspace deletes it.' },
   { way: 'Click ⋮⋮', result: 'The block, and its menu opens. On a block already in the set, the whole set stays.' },
   { way: 'A lasso drawn from beside the text', result: 'Every block the rectangle reaches, grouped by parent.' },
   { way: 'Shift+Up or Shift+Down at the very start or end of a text (user decision, 2026-11-10)', result: 'The blocks, not a text range.' },
@@ -83,6 +84,7 @@ const MUST_DECLARE: Array<{ what: string; detail: string }> = [
   { what: 'A row in test/playwright/fixtures/selection-behaviour-fixtures.ts', detail: 'How a click selects it, its parts, Enter, Cmd+Enter, Space, its menu title and first group. selection-behaviour-coverage-law.test.ts fails without it.' },
   { what: 'onNavigationEnter', detail: 'If Enter should open the block\'s own editor. Return true when it acted.' },
   { what: 'onNavigationActivate', detail: 'If Cmd+Enter should open or start something. To-dos and toggles need none.' },
+  { what: 'onNavigationEscape', detail: 'If the block holds children and should take Escape from a caret in one of them, as a table selects the cell. Return true when it took the key.' },
   { what: 'onNavigationFullScreen', detail: 'If Space should open a full-screen view.' },
   { what: 'onNavigationStep', detail: 'If the block draws rows of its own that Up and Down should walk, as a database does.' },
   { what: 'blockMenu.rows', detail: 'The tool\'s own first-group menu rows, in order. The rest go under More options.' },
@@ -101,6 +103,8 @@ const PENDING: string[] = [
   'Q2, Q3: the box click for third-party tools; a press that moves drags the block or starts the lasso.',
   'Q4, Q5, Q7: Shift+arrow at a text edge, typing on a selection and the 4/5/6 digit map keep what is built until the user decides.',
   'Q6: which blocks refuse Tab children. Q8: tables. Q9: database rows in board, gallery, calendar and timeline views, and a row\'s own Page menu. Q10: menus on a read-only page. Q11: Ask AI in the block menu.',
+  'C6: Cmd+/ on a selected table cell or row opens the table menu, and a selected row shows its grip.',
+  'Q6: which blocks refuse Tab children. Q9: database rows. Q10: menus on a read-only page. Q11: Ask AI in the block menu.',
 ];
 
 const SPECIMEN: OutputBlockData[] = [

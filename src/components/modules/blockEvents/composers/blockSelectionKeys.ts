@@ -102,10 +102,11 @@ export class BlockSelectionKeys extends BlockEventComposer {
      * A caret move that is not an arrow (Caret.setToBlock) still selects a block
      * with no text; the next arrow goes on with the caret. Arrows pass such a
      * block (RULES E30, KeyboardNavigation.passBlocksWithoutText).
+     * Read-only has no caret, and its blocks no inputs (RULES L1).
      */
     const notCaretStop = ({ selected }: SelectionKeyContext): boolean =>
-      BlockSelection.navigationModeEnabled || selected.length !== 1 || selected[0].focusable;
-    const { BlockSelection } = this.Blok;
+      BlockSelection.navigationModeEnabled || ReadOnly.isEnabled || selected.length !== 1 || selected[0].focusable;
+    const { BlockSelection, ReadOnly } = this.Blok;
 
     this.selectionFormat ??= new SelectionFormat(this.Blok);
     const format = this.selectionFormat;

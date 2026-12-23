@@ -136,6 +136,9 @@ const createBlockSelection = (overrides: ModuleOverrides = {}): BlockSelectionSe
     ReadOnly: {
       isEnabled: false,
     } as unknown as BlokModules['ReadOnly'],
+    BlockEvents: {
+      handleSelectionKey: vi.fn(() => false),
+    } as unknown as BlokModules['BlockEvents'],
     UI: {
       nodes: {
         redactor,
@@ -1610,6 +1613,42 @@ describe('BlockSelection', () => {
 
       expect(blocks.some((block) => block.selected)).toBe(false);
       expect(event.defaultPrevented).toBe(false);
+      teardown(blockSelection);
+    });
+  });
+
+  describe('a key on a block selection in read-only (RULES L1)', () => {
+    const setup = (readOnly: boolean): ReturnType<typeof createBlockSelection> => {
+      const setupResult = createBlockSelection();
+
+      Object.defineProperty(setupResult.modules.ReadOnly, 'isEnabled', { value: readOnly, configurable: true });
+      document.body.appendChild(setupResult.redactor);
+      vi.spyOn(Shortcuts, 'add').mockImplementation(() => undefined);
+      setupResult.blockSelection.prepare();
+
+      return setupResult;
+    };
+
+    const teardown = (blockSelection: BlockSelection): void => {
+      (blockSelection as unknown as { listeners: { removeAll: () => void } }).listeners.removeAll();
+    };
+
+    it('reaches the selection action table, since the keyboard controller is off', () => {
+      const { blockSelection, modules } = setup(true);
+      const event = new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true });
+
+      document.body.dispatchEvent(event);
+
+      expect(modules.BlockEvents.handleSelectionKey).toHaveBeenCalledWith(event);
+      teardown(blockSelection);
+    });
+
+    it('leaves an editable page to the keyboard controller', () => {
+      const { blockSelection, modules } = setup(false);
+
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+
+      expect(modules.BlockEvents.handleSelectionKey).not.toHaveBeenCalled();
       teardown(blockSelection);
     });
   });

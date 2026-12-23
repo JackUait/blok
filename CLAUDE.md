@@ -292,6 +292,7 @@ What a block selection does, measured from Notion (selection lab, `~/Packages/.b
 - Ctrl+Cmd+L: one selected block copies its link, with a toast; several do nothing. Cmd+Shift+P: Move to. Cmd+/: the block menu.
 - Cmd+Alt+digit (Windows: Ctrl+Shift+digit): 0 text, 1–6 H1–H6, 7 toggle, 8 code; 9 waits on the page tool's import. Cmd+Shift+5/6/7: bulleted, numbered, to-do. Every root must turn, or nothing happens; a callout stops it (no unwrap yet). Cmd+Shift+H: the last used color, again to remove. Cmd+B/I/U/Shift+S: the mark over every block's whole text. All one undo step; the set stays selected.
 - Cmd+Alt+T: opens or closes every toggle on the page, selection or not.
+- Read-only (L1–L3): the keys reach the same table through a document listener (`BlockSelection`), as the keyboard controller is off there. Arrows, Shift+Up/Down, Escape and Cmd+A select as on an editable page. Every edit key does nothing; Cmd+C copies; Cmd+Enter opens a toggle but never checks a to-do. The ⋮⋮ menu offers only Copy link (Q10 keeps it). `selection-read-only-law.spec.ts` presses each key.
 
 **The menu frame** (⋮⋮, right click, Cmd+/): Search actions… on top, then the title line (the kind, or "N blocks"), then Turn into ›, Color › where every block takes it, the tool's own rows, then Copy link, Duplicate, Move to, Delete. `blockMenu.rows` orders the tool's rows; past five, Turn into and Color counted, the rest go under More options ›. `blockMenu.lead` rows come before Turn into. `blockMenu.titleKey` names the title when toolbox entries do not.
 
@@ -305,6 +306,8 @@ What a block selection does, measured from Notion (selection lab, `~/Packages/.b
 - Containers: Q1 column list as a unit, Q8 the table Escape ladder. Q9: database rows of board, gallery, calendar and timeline views by arrow, and a row's own "Page" menu.
 - Containers: Q1 column list as a unit, Q9 database rows by arrow. C6: Cmd+/ on a selected cell or row opens the table menu, and a selected row shows its grip.
 - Q2–Q7, Q10, Q11 wait on the user: box clicks for third-party tools, drag vs lasso, text-edge Shift+arrow, typing, Tab children, the digit map, read-only menus, Ask AI in the menu.
+- Containers: Q1 column list as a unit, Q8 the table Escape ladder, Q9 database rows by arrow.
+- Q2–Q7, Q10, Q11 wait on the user: box clicks for third-party tools, drag vs lasso, text-edge Shift+arrow, typing, Tab children, the digit map, whether read-only keeps the ⋮⋮ menu, Ask AI in the menu.
 
 ### Hover
 A block never takes a hover fill, shadow or outline (Notion). Hovering a block shows only its gutter (+ and ⋮⋮) and its own controls.

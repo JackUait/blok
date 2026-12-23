@@ -399,6 +399,15 @@ describe('BlockSelectionKeys.dispatch: one action table for keys on a block sele
       expect(h.modules.BlockSelection.navigateTo).not.toHaveBeenCalled();
     });
 
+    it('steps on a read-only page, whose blocks have no inputs (L1)', () => {
+      const h = harness([ block('p1', { text: false }), block('p2', { text: false }), block('p3', { text: false }) ], { readOnly: true });
+
+      h.select('p2');
+
+      expect(h.keys.dispatch(key({ key: 'ArrowDown' }))).toBe(true);
+      expect(h.modules.BlockSelection.navigateTo).toHaveBeenCalledWith(h.blocks[2]);
+    });
+
     it('steps from a block with no text when Escape or an arrow selected it (navigation mode)', () => {
       const h = harness([ block('p1'), block('divider', { text: false }), block('p2') ]);
 

@@ -449,6 +449,11 @@ export class BlockSelection extends Module {
       this.handleReadOnlyCommandA(event as KeyboardEvent);
     });
 
+    // Capture phase, so the selection's Cmd+A beats the shortcut above (RULES L1).
+    this.listeners.on(document, 'keydown', (event: Event) => {
+      this.handleReadOnlySelectionKey(event as KeyboardEvent);
+    }, true);
+
     this.listeners.on(this.Blok.UI.nodes.redactor, KEYBOARD_OWNER_EDGE_EVENT, (event: Event) => {
       this.handleOwnerEdge(event);
     });
@@ -477,6 +482,18 @@ export class BlockSelection extends Module {
     event.preventDefault();
     this._navigationModeEnabled = true;
     this.setNavigationFocus(index);
+  }
+
+  /**
+   * A key on a block selection in read-only. The keyboard controller that
+   * hands it to the action table is off there, and the table's own checks
+   * keep every edit key from acting (RULES L1, L2).
+   * @param event - keydown on the document
+   */
+  private handleReadOnlySelectionKey(event: KeyboardEvent): void {
+    if (this.Blok.ReadOnly.isEnabled) {
+      this.Blok.BlockEvents.handleSelectionKey(event);
+    }
   }
 
   /**

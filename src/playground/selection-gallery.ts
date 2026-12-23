@@ -50,13 +50,14 @@ export const SELECTION_KEYS: Array<{ key: string; does: string; actions: string[
   { key: 'Tab, Shift+Tab', does: 'Tab nests each block under the block above it. Shift+Tab moves it out, after its parent.', actions: [ 'indent' ] },
   { key: 'Cmd+A', does: 'The next stage: the block with its children, then its container\'s blocks, then every block.', actions: [ 'select-all' ] },
   { key: 'Cmd+D', does: 'Copies go after the last selected block and become the selection. Cmd+Shift+D copies a database without its rows.', actions: [] },
-  { key: 'Cmd+C, Cmd+X, Cmd+V', does: 'Copy works on a read-only page too. Cut takes the blocks. Paste goes after the last selected block, and the pasted blocks become the selection.', actions: [] },
+  { key: 'Cmd+C, Cmd+X, Cmd+V', does: 'Copy works on a read-only page too; cut and paste do nothing there. Cut takes the blocks. Paste goes after the last selected block, and the pasted blocks become the selection.', actions: [] },
   { key: 'Ctrl+Cmd+L', does: 'One selected block: its link goes on the clipboard, with a toast. Several: nothing.', actions: [] },
   { key: 'Cmd+Shift+P', does: 'Opens Move to, when there is a page to move to.', actions: [] },
   { key: 'Cmd+/', does: 'Opens the block menu for the selection.', actions: [] },
   { key: 'Cmd+Alt+0…9', does: 'Turns every selected block: 0 text, 1–6 headings 1–6, 7 toggle, 8 code. 9 (page) does nothing yet. Cmd+Shift+5/6/7 make bulleted, numbered and to-do lists. Only when every block can turn; a callout stops it. One undo step; the blocks stay selected. Windows and Linux: Ctrl+Shift+digit.', actions: [ 'format' ] },
   { key: 'Cmd+Shift+H', does: 'The last used color on every selected block. Pressed again, it comes off.', actions: [ 'format' ] },
   { key: 'Cmd+B, I, U, Shift+S', does: 'The mark over the whole text of every selected block, only when every one takes it.', actions: [ 'format' ] },
+  { key: 'Any key on a read-only page', does: 'Arrows, Shift+Up/Down, Escape and Cmd+A select as on an editable page. Every key that edits does nothing; Cmd+C still copies. Cmd+Enter opens a toggle but never checks a to-do.', actions: [] },
   { key: 'Cmd+Alt+T', does: 'Opens every toggle on the page, or closes them all when all are open. The selection does not matter.', actions: [] },
 ];
 
@@ -105,6 +106,7 @@ const PENDING: string[] = [
   'Q6: which blocks refuse Tab children. Q8: tables. Q9: database rows in board, gallery, calendar and timeline views, and a row\'s own Page menu. Q10: menus on a read-only page. Q11: Ask AI in the block menu.',
   'C6: Cmd+/ on a selected table cell or row opens the table menu, and a selected row shows its grip.',
   'Q6: which blocks refuse Tab children. Q9: database rows. Q10: menus on a read-only page. Q11: Ask AI in the block menu.',
+  'Q6: which blocks refuse Tab children. Q8, Q9: tables and database rows. Q10: whether a read-only page keeps the ⋮⋮ menu; today it offers only Copy link. Q11: Ask AI in the block menu.',
 ];
 
 const SPECIMEN: OutputBlockData[] = [

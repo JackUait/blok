@@ -443,7 +443,9 @@ public sealed class BlokAgentPageCreateTests
 
     public ValueTask<int> MigrateRichTextAsync(Blok.Server.Yjs.YDoc doc, CancellationToken cancellationToken = default) => inner.MigrateRichTextAsync(doc, cancellationToken);
 
-    public JsonArray ExportBlocks(Blok.Server.Yjs.YDoc doc, ISet<string> warned, out IReadOnlyList<RichTextHtmlSlot> slots) => inner.ExportBlocks(doc, warned, out slots);
+    public IReadOnlyList<JsonObject> ExportBlocks(
+        Blok.Server.Yjs.YDoc doc, ISet<string> warned, YDocConverter.ExportCache cache, out IReadOnlyList<RichTextHtmlSlot> slots) =>
+        inner.ExportBlocks(doc, warned, cache, out slots);
 
     public ValueTask ResolveAsync(IReadOnlyList<RichTextHtmlSlot> slots, CancellationToken cancellationToken = default) => inner.ResolveAsync(slots, cancellationToken);
   }

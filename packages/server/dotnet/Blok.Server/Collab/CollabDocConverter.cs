@@ -171,7 +171,8 @@ internal sealed class CollabDocConverter(
     return output;
   }
 
-  public JsonArray ExportBlocks(YDoc doc, ISet<string> warned, out IReadOnlyList<RichTextHtmlSlot> slots)
+  public IReadOnlyList<JsonObject> ExportBlocks(
+      YDoc doc, ISet<string> warned, YDocConverter.ExportCache cache, out IReadOnlyList<RichTextHtmlSlot> slots)
   {
     Action<string>? warn = log is { } sink
       ? message =>
@@ -183,7 +184,7 @@ internal sealed class CollabDocConverter(
       }
     : null;
 
-    return YDocConverter.Export(doc, fields, warn, out slots);
+    return cache.Export(doc, fields, warn, out slots);
   }
 
   public async ValueTask ResolveAsync(

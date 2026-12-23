@@ -28,6 +28,9 @@ internal sealed class YDoc
   /// </summary>
   public event Action<byte[]>? LocalUpdateEmitted;
 
+  /// <summary>Raised once per finished transaction, before its update is emitted.</summary>
+  internal event Action<YTransaction>? TransactionFinished;
+
   /// <summary>
   /// Regenerated when a remote transaction advances this client's own clock:
   /// another writer is using the same id, and keeping it would fork history.
@@ -631,6 +634,8 @@ internal sealed class YDoc
     {
       ClientId = NewClientId();
     }
+
+    TransactionFinished?.Invoke(transaction);
 
     if (!answered && UpdateEmitted is null)
     {

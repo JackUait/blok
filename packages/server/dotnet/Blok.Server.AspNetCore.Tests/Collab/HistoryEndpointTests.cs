@@ -1463,18 +1463,19 @@ public sealed partial class HistoryEndpointTests
       return inner.MigrateRichTextAsync(doc, cancellationToken);
     }
 
-    public JsonArray ExportBlocks(YDoc doc, ISet<string> warned, out IReadOnlyList<RichTextHtmlSlot> slots)
+    public IReadOnlyList<JsonObject> ExportBlocks(
+        YDoc doc, ISet<string> warned, YDocConverter.ExportCache cache, out IReadOnlyList<RichTextHtmlSlot> slots)
     {
       if (ExportFailure is { } failure)
       {
         throw failure;
       }
 
-      var blocks = inner.ExportBlocks(doc, warned, out slots);
+      var blocks = inner.ExportBlocks(doc, warned, cache, out slots);
 
       if (ResolvedBlob is not null)
       {
-        slots = [.. blocks.OfType<JsonObject>()
+        slots = [.. blocks
             .Where(block => block["type"]?.GetValue<string>() == "rawblob")
             .Select(block => new RichTextHtmlSlot(
                 block["data"]!.AsObject(), "blob", new RichTextHtml("rawblob", "blob", block["data"]!["blob"]!.GetValue<string>())))];

@@ -74,6 +74,7 @@ internal static class CollabVersionChanges
     long total = 0;
     var measure = new ArrayBufferWriter<byte>();
     var warned = new HashSet<string>(StringComparer.Ordinal);
+    var cache = new YDocConverter.ExportCache();
     StepExport? previous = null;
 
     await foreach (var (record, doc) in CollabHistoryReplay.StepAsync(baseline, records, ct).ConfigureAwait(false))
@@ -83,11 +84,11 @@ internal static class CollabVersionChanges
         continue;
       }
 
-      var current = StepExport.Of(converter, doc, warned);
+      var current = StepExport.Of(converter, doc, warned, cache, previous);
 
       if (record is not null && record.ServerSequence > firstBefore && previous is not null)
       {
-        var blocks = Blocks(previous.Blocks, current.Blocks);
+        var blocks = InPlace(previous.Blocks, current.Blocks) ?? Diff(previous.Blocks, current.Blocks);
         var slots = new List<RichTextHtmlSlot>();
         long size = 0;
 
@@ -117,11 +118,8 @@ internal static class CollabVersionChanges
         }
       }
 
-      previous?.DetachKept();
       previous = current;
     }
-
-    previous?.DetachKept();
 
     // Only the slots of records still kept: a dropped record's HTML is never read.
     var kept = new HashSet<RichTextHtmlSlot>(slotsByRecord.SelectMany(slots => slots), ReferenceEqualityComparer.Instance);
@@ -169,6 +167,56 @@ internal static class CollabVersionChanges
   /// so the server and the client mark the same blocks.
   /// </summary>
   internal static IReadOnlyList<CollabBlockChange> Blocks(JsonArray before, JsonArray after)
+  {
+    return Diff([.. before.OfType<JsonObject>()], [.. after.OfType<JsonObject>()]);
+  }
+
+  /// <summary>Bounds the scans <see cref="InPlace"/> makes for an earlier block of the same id.</summary>
+  private const int MaxInPlace = 8;
+
+  /// <summary>
+  /// <see cref="Diff"/> for two lists of the same ids and parents in the same
+  /// places, else null. Steps of one replay share the blocks nothing touched,
+  /// so this reads only the others.
+  /// </summary>
+  internal static IReadOnlyList<CollabBlockChange>? InPlace(
+      IReadOnlyList<JsonObject> before, IReadOnlyList<JsonObject> after)
+  {
+    if (before.Count != after.Count)
+    {
+      return null;
+    }
+
+    var changes = new List<CollabBlockChange>();
+    var others = 0;
+
+    for (var index = 0; index < after.Count; index++)
+    {
+      var (old, block) = (before[index], after[index]);
+
+      if (ReferenceEquals(old, block))
+      {
+        continue;
+      }
+
+      // Only the first block of an id counts.
+      if (StringOf(block["id"]) is not { } id || ++others > MaxInPlace || StringOf(old["id"]) != id ||
+          ParentOf(old) != ParentOf(block) || after.Take(index).Any(earlier => StringOf(earlier["id"]) == id))
+      {
+        return null;
+      }
+
+      if (IsChanged(old, block))
+      {
+        changes.Add(new CollabBlockChange(id, TypeOf(block), CollabBlockChangeKind.Changed, old, block));
+      }
+    }
+
+    return changes;
+  }
+
+  internal static IReadOnlyList<CollabBlockChange> Diff(
+      IReadOnlyList<JsonObject> before, IReadOnlyList<JsonObject> after)
   {
     var beforeById = IndexById(before);
     var afterById = IndexById(after);
@@ -258,8 +306,8 @@ internal static class CollabVersionChanges
 
   /// <summary>Ids of matched blocks that keep their parent but leave the longest kept order of its children.</summary>
   private static HashSet<string> Reordered(
-      JsonArray before,
-      JsonArray after,
+      IReadOnlyList<JsonObject> before,
+      IReadOnlyList<JsonObject> after,
       Dictionary<string, JsonObject> beforeById,
       Dictionary<string, JsonObject> afterById)
   {
@@ -312,11 +360,11 @@ internal static class CollabVersionChanges
   }
 
   /// <summary>First block per id, in array order. An export never repeats an id.</summary>
-  private static Dictionary<string, JsonObject> IndexById(JsonArray blocks)
+  private static Dictionary<string, JsonObject> IndexById(IReadOnlyList<JsonObject> blocks)
   {
     var byId = new Dictionary<string, JsonObject>(StringComparer.Ordinal);
 
-    foreach (var block in blocks.OfType<JsonObject>())
+    foreach (var block in blocks)
     {
       if (StringOf(block["id"]) is { } id)
       {
@@ -328,10 +376,10 @@ internal static class CollabVersionChanges
   }
 
   private static IEnumerable<(string Id, JsonObject Block)> InOrder(
-      JsonArray blocks,
+      IReadOnlyList<JsonObject> blocks,
       Dictionary<string, JsonObject> byId)
   {
-    foreach (var block in blocks.OfType<JsonObject>())
+    foreach (var block in blocks)
     {
       if (StringOf(block["id"]) is { } id && ReferenceEquals(byId[id], block))
       {
@@ -347,6 +395,11 @@ internal static class CollabVersionChanges
   /// </summary>
   private static bool IsChanged(JsonObject before, JsonObject after)
   {
+    if (ReferenceEquals(before, after))
+    {
+      return false;
+    }
+
     return TypeOf(before) != TypeOf(after) ||
         !JsonNode.DeepEquals(before["data"], after["data"]) ||
         !JsonNode.DeepEquals(before["tunes"] ?? new JsonObject(), after["tunes"] ?? new JsonObject());
@@ -364,95 +417,86 @@ internal static class CollabVersionChanges
   }
 }
 
-/// <summary>One step's export: its blocks, page fields, and the HTML slots of each block.</summary>
+/// <summary>One step's export: its blocks, page fields, and the HTML slots by the object they write into.</summary>
 internal sealed class StepExport
 {
+  private readonly IReadOnlyList<RichTextHtmlSlot> slots;
   private readonly Dictionary<JsonObject, List<RichTextHtmlSlot>> slotsByBlock;
-  private readonly HashSet<JsonObject> keptBlocks = new(ReferenceEqualityComparer.Instance);
 
   private StepExport(
-      JsonArray blocks,
+      IReadOnlyList<JsonObject> blocks,
       IReadOnlyDictionary<string, string> page,
+      IReadOnlyList<RichTextHtmlSlot> slots,
       Dictionary<JsonObject, List<RichTextHtmlSlot>> slotsByBlock)
   {
     Blocks = blocks;
     Page = page;
+    this.slots = slots;
     this.slotsByBlock = slotsByBlock;
   }
 
-  internal JsonArray Blocks { get; }
+  internal IReadOnlyList<JsonObject> Blocks { get; }
 
   internal IReadOnlyDictionary<string, string> Page { get; }
 
-  internal static StepExport Of(ICollabDocConverter converter, YDoc doc, ISet<string> warned)
+  internal static StepExport Of(
+      ICollabDocConverter converter, YDoc doc, ISet<string> warned, YDocConverter.ExportCache cache, StepExport? previous)
   {
-    JsonArray blocks;
+    IReadOnlyList<JsonObject> blocks;
     IReadOnlyList<RichTextHtmlSlot> slots;
 
     try
     {
-      blocks = converter.ExportBlocks(doc, warned, out slots);
+      blocks = converter.ExportBlocks(doc, warned, cache, out slots);
     }
     catch (Exception error) when (error is not (CollabTransientException or OperationCanceledException))
     {
       throw new CollabChangesExportException(error);
     }
 
-    var slotsByBlock = new Dictionary<JsonObject, List<RichTextHtmlSlot>>(ReferenceEqualityComparer.Instance);
+    var pageTouched = cache.TakePageTouched();
 
-    foreach (var slot in slots)
-    {
-      // A slot sits somewhere inside its block's data; climb to the block.
-      JsonNode node = slot.Target;
-
-      while (node.Parent is { } parent && !ReferenceEquals(parent, blocks))
-      {
-        node = parent;
-      }
-
-      if (node is JsonObject block && ReferenceEquals(node.Parent, blocks))
-      {
-        if (!slotsByBlock.TryGetValue(block, out var owned))
-        {
-          owned = [];
-          slotsByBlock[block] = owned;
-        }
-
-        owned.Add(slot);
-      }
-    }
-
-    return new StepExport(blocks, CollabVersionChanges.PageFields(doc), slotsByBlock);
+    return new StepExport(
+        blocks,
+        previous is null || pageTouched ? CollabVersionChanges.PageFields(doc) : previous.Page,
+        slots,
+        previous is not null && ReferenceEquals(previous.slots, slots) ? previous.slotsByBlock : ByBlock(slots));
   }
 
   internal void Keep(JsonObject? block, List<RichTextHtmlSlot> kept)
   {
-    if (block is null)
-    {
-      return;
-    }
-
-    keptBlocks.Add(block);
-
-    if (slotsByBlock.TryGetValue(block, out var owned))
+    if (block is not null && slotsByBlock.TryGetValue(block, out var owned))
     {
       kept.AddRange(owned);
     }
   }
 
-  /// <summary>
-  /// Takes kept blocks out of this export once no later step reads it, so
-  /// they stop holding the whole array alive. Their slots stay valid: a
-  /// slot points inside its block.
-  /// </summary>
-  internal void DetachKept()
+  private static Dictionary<JsonObject, List<RichTextHtmlSlot>> ByBlock(IReadOnlyList<RichTextHtmlSlot> slots)
   {
-    foreach (var block in keptBlocks)
+    var slotsByBlock = new Dictionary<JsonObject, List<RichTextHtmlSlot>>(ReferenceEqualityComparer.Instance);
+
+    foreach (var slot in slots)
     {
-      Blocks.Remove(block);
+      // A slot sits somewhere inside its block's data; the block has no parent.
+      JsonNode node = slot.Target;
+
+      while (node.Parent is { } parent)
+      {
+        node = parent;
+      }
+
+      var block = node.AsObject();
+
+      if (!slotsByBlock.TryGetValue(block, out var owned))
+      {
+        owned = [];
+        slotsByBlock[block] = owned;
+      }
+
+      owned.Add(slot);
     }
 
-    keptBlocks.Clear();
+    return slotsByBlock;
   }
 }
 

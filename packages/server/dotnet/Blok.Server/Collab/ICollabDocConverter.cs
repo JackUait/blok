@@ -45,12 +45,15 @@ internal interface ICollabDocConverter
   ValueTask<int> MigrateRichTextAsync(YDoc doc, CancellationToken cancellationToken = default);
 
   /// <summary>
-  /// The export's blocks, read synchronously. Rich fields still holding HTML
+  /// The export's blocks, read synchronously; <paramref name="cache"/> holds
+  /// the ones no change touched since its last export of this doc, and they
+  /// must not be changed. Rich fields still holding HTML
   /// are left as strings and listed in <paramref name="slots"/>; pass the
   /// ones you keep to <see cref="ResolveAsync"/>. A warning already in
   /// <paramref name="warned"/> is not logged again.
   /// </summary>
-  JsonArray ExportBlocks(YDoc doc, ISet<string> warned, out IReadOnlyList<RichTextHtmlSlot> slots) =>
+  IReadOnlyList<JsonObject> ExportBlocks(
+      YDoc doc, ISet<string> warned, YDocConverter.ExportCache cache, out IReadOnlyList<RichTextHtmlSlot> slots) =>
       throw new NotSupportedException("collab: this converter cannot export blocks step by step.");
 
   /// <summary>Writes each slot's segments into its block. Transient runtime limits throw <see cref="CollabTransientException"/>.</summary>

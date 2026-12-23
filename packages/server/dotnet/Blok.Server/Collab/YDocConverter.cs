@@ -39,7 +39,7 @@ namespace Blok.Server.Collab;
 /// <c>Seed</c> and the edit ops REJECT one anywhere, while
 /// <c>Export</c> carries whatever the document holds.
 /// </summary>
-internal static class YDocConverter
+internal static partial class YDocConverter
 {
   /// <summary>
   /// How deep a value inside a block's <c>data</c>/<c>tunes</c> may nest.
@@ -3651,9 +3651,9 @@ internal static class YDocConverter
   /// </summary>
   private sealed class DocReader
   {
+    private readonly YMap blockMap;
     private readonly YArray rootOrder;
     private readonly RichTextFields fields;
-    private readonly Action<string>? warn;
     private readonly List<RichTextHtmlSlot> slots = [];
 
     /// <summary>Keys from the block down to the value being read, for the error that names them.</summary>
@@ -3667,23 +3667,48 @@ internal static class YDocConverter
 
     internal DocReader(YMap blockMap, YArray rootOrder, RichTextFields fields, Action<string>? warn)
     {
+      this.blockMap = blockMap;
       this.rootOrder = rootOrder;
       this.fields = fields;
-      this.warn = warn;
+      Warn = warn;
 
-      foreach (var id in blockMap.Keys.ToArray())
+      foreach (var id in blockMap.Keys)
       {
-        allIds.Add(id);
+        Add(id);
+      }
+    }
 
-        if (Value(blockMap, id) is YMap block)
-        {
-          entries[id] = ReadEntry(id, block);
-        }
+    internal Action<string>? Warn { get; set; }
+
+    /// <summary>Takes one key of the blocks map as it is now.</summary>
+    internal void Reread(string id)
+    {
+      allIds.Remove(id);
+      entries.Remove(id);
+
+      if (blockMap.TryGet(id, out _))
+      {
+        Add(id);
+      }
+    }
+
+    private void Add(string id)
+    {
+      allIds.Add(id);
+
+      if (Value(blockMap, id) is YMap block)
+      {
+        entries[id] = ReadEntry(id, block);
       }
     }
 
     /// <summary>Rich fields the export left holding HTML; see <c>YDocConverter.Export</c>.</summary>
     internal IReadOnlyList<RichTextHtmlSlot> Slots => slots;
+
+    internal void ResetSlots()
+    {
+      slots.Clear();
+    }
 
     internal JsonArray Export()
     {
@@ -3692,13 +3717,30 @@ internal static class YDocConverter
 
       foreach (var id in DeriveOrderedIds(hierarchy))
       {
-        if (ReadBlock(id, entries[id]) is { } block)
+        if (ReadProjected(id, hierarchy) is { } block)
         {
-          exported.Add(ProjectHierarchy(id, block, hierarchy));
+          exported.Add(block);
         }
       }
 
       return exported;
+    }
+
+    /// <summary>One block as the export writes it, or null when it is skipped.</summary>
+    internal JsonObject? ReadProjected(string id, Dictionary<string, string?> hierarchy)
+    {
+      return ReadBlock(id, entries[id]) is { } block ? ProjectHierarchy(id, block, hierarchy) : null;
+    }
+
+    /// <summary>The children <see cref="ProjectHierarchy"/> keeps, as the doc holds them.</summary>
+    internal List<object?> OwnedChildren(string id, Dictionary<string, string?> hierarchy)
+    {
+      return (entries[id].ContentIds ?? [])
+          .Where(child =>
+              child is not string childId ||
+              !hierarchy.TryGetValue(childId, out var childParent) ||
+              string.Equals(childParent, id, StringComparison.Ordinal))
+          .ToList();
     }
 
     /// <summary>
@@ -3729,7 +3771,7 @@ internal static class YDocConverter
 
     private JsonObject? Skip(string key, string reason)
     {
-      warn?.Invoke($"collab: block \"{key}\" was skipped on export: {reason}.");
+      Warn?.Invoke($"collab: block \"{key}\" was skipped on export: {reason}.");
 
       return null;
     }
@@ -3769,7 +3811,7 @@ internal static class YDocConverter
     /// their value as-is — dangling is the orphan tolerance a not-yet-
     /// arrived peer depends on.
     /// </summary>
-    private Dictionary<string, string?> HierarchyView()
+    internal Dictionary<string, string?> HierarchyView()
     {
       var broken = BrokenCycleMembers();
       var hierarchy = new Dictionary<string, string?>(StringComparer.Ordinal);
@@ -3881,7 +3923,7 @@ internal static class YDocConverter
     /// first, then anything still unreached. Each pass takes a fresh sorted
     /// snapshot; the first pass is what makes the order round-trip.
     /// </summary>
-    private List<string> DeriveOrderedIds(Dictionary<string, string?> hierarchy)
+    internal List<string> DeriveOrderedIds(Dictionary<string, string?> hierarchy)
     {
       var ordered = new List<string>();
       var seen = new HashSet<string>(StringComparer.Ordinal);

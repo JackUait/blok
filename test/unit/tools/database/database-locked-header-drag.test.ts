@@ -82,4 +82,29 @@ describe('column headers of a locked database', () => {
 
     expect(select).toHaveBeenCalledTimes(1);
   });
+
+  it('a table header drag released on the same header opens no column menu', () => {
+    const { el } = build('table');
+    const header = el.querySelector('[data-blok-database-table-column-header][data-property-id="stage"]');
+
+    if (header === null) throw new Error('no header');
+    pointer('pointerdown', header, 100, 10);
+    pointer('pointermove', document, 150, 10);
+    pointer('pointerup', header, 150, 10);
+    header.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 150, clientY: 10 }));
+
+    expect(document.querySelector('[role="menu"]')).toBeNull();
+  });
+
+  it('a table header click without a drag still opens its column menu', () => {
+    const { el } = build('table');
+    const header = el.querySelector('[data-blok-database-table-column-header][data-property-id="stage"]');
+
+    if (header === null) throw new Error('no header');
+    pointer('pointerdown', header, 100, 10);
+    pointer('pointerup', header, 100, 10);
+    header.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 100, clientY: 10 }));
+
+    expect(document.querySelector('[role="menu"]')).not.toBeNull();
+  });
 });

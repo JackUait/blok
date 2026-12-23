@@ -535,6 +535,28 @@ describe('column resize persists widthRatio to Yjs (dispatchChange)', () => {
     expect(columns[0].dispatchChange).toHaveBeenCalledTimes(1);
     expect(columns[1].dispatchChange).toHaveBeenCalledTimes(1);
   });
+
+  it('puts both widths back on Escape mid-drag and saves nothing on release, as Notion', () => {
+    const { resizer, left, right, columns } = buildWithColumns();
+
+    resizer.dispatchEvent(new PointerEvent('pointerdown', { button: 0, clientX: 100, bubbles: true }));
+    resizer.dispatchEvent(new PointerEvent('pointermove', { clientX: 20, bubbles: true }));
+    expect(left.style.flexGrow).not.toBe('1');
+
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+
+    expect(left.style.flexGrow).toBe('1');
+    expect(right.style.flexGrow).toBe('1');
+    expect(resizer.getAttribute('aria-valuenow')).toBe('50');
+    expect(resizer.hasAttribute('data-dragging')).toBe(false);
+
+    resizer.dispatchEvent(new PointerEvent('pointermove', { clientX: 60, bubbles: true }));
+    resizer.dispatchEvent(new PointerEvent('pointerup', { clientX: 60, bubbles: true }));
+
+    expect(left.style.flexGrow).toBe('1');
+    expect(columns[0].dispatchChange).not.toHaveBeenCalled();
+    expect(columns[1].dispatchChange).not.toHaveBeenCalled();
+  });
 });
 
 describe('column resizer dblclick equalizes widths', () => {

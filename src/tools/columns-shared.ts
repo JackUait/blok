@@ -242,8 +242,9 @@ const startColumnResize = (
   const direction = getElementDirection(resizer);
   const leftWidth = leftEl.getBoundingClientRect().width;
   const rightWidth = rightEl.getBoundingClientRect().width;
-  const leftGrow = Number(leftEl.style.flexGrow) || 1;
-  const rightGrow = Number(rightEl.style.flexGrow) || 1;
+  const startGrow = { left: leftEl.style.flexGrow, right: rightEl.style.flexGrow };
+  const leftGrow = Number(startGrow.left) || 1;
+  const rightGrow = Number(startGrow.right) || 1;
   const minWidth = resolvePairMinWidth([ leftEl, rightEl ]);
   const columns = api.blocks.getChildren(columnListId).map(column => column.holder);
   const listWidth = columns.reduce((sum, holder) => sum + holder.getBoundingClientRect().width, 0);
@@ -251,7 +252,29 @@ const startColumnResize = (
   resizer.setPointerCapture(event.pointerId);
   resizer.setAttribute('data-dragging', '');
 
+  const drag = { cancelled: false };
+
+  // Notion: Escape mid-drag puts both widths back; the release then keeps them.
+  const onKeyDown = (keyEvent: KeyboardEvent): void => {
+    if (keyEvent.key !== 'Escape') {
+      return;
+    }
+    keyEvent.preventDefault();
+    keyEvent.stopPropagation();
+    window.removeEventListener('keydown', onKeyDown, true);
+    drag.cancelled = true;
+    leftEl.style.flexGrow = startGrow.left;
+    rightEl.style.flexGrow = startGrow.right;
+    updateResizerAria(resizer, leftEl, rightEl);
+    resizer.removeAttribute('data-dragging');
+  };
+
+  window.addEventListener('keydown', onKeyDown, true);
+
   const onMove = (moveEvent: PointerEvent): void => {
+    if (drag.cancelled) {
+      return;
+    }
     const next = resizeColumnGrow({
       leftWidth,
       rightWidth,
@@ -279,7 +302,10 @@ const startColumnResize = (
     resizer.removeEventListener('pointermove', onMove);
     resizer.removeEventListener('pointerup', onEnd);
     resizer.removeEventListener('pointercancel', onEnd);
-    persistColumnWidths(api, columnListId, [leftEl, rightEl]);
+    window.removeEventListener('keydown', onKeyDown, true);
+    if (!drag.cancelled) {
+      persistColumnWidths(api, columnListId, [leftEl, rightEl]);
+    }
   };
 
   resizer.addEventListener('pointermove', onMove);

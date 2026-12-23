@@ -43,6 +43,8 @@ export class TableResize {
   private lastClickTime = 0;
   private lastClickCol = -1;
   private dragColElements: HTMLElement[] | null = null;
+  /** Escape was pressed during this drag: later moves and the release change nothing. */
+  private dragCancelled = false;
   /** The width styles before the drag, put back if the resizer is torn down mid-drag. */
   private dragStartStyles: { width: string; minWidth: string; cols: string[] } | null = null;
   private handles: HTMLElement[] = [];
@@ -55,6 +57,19 @@ export class TableResize {
   private boundPointerUp: (e: PointerEvent) => void;
   private boundPointerCancel: (e: PointerEvent) => void;
   private readonly preventSelect = (e: Event): void => e.preventDefault();
+  /** Notion: Escape mid-drag puts the column back; the release then keeps it. */
+  private readonly cancelOnEscape = (e: KeyboardEvent): void => {
+    if (e.key !== 'Escape' || !this.isDragging || this.dragCancelled) {
+      return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    this.dragCancelled = true;
+    this.colWidths[this.dragColIndex] = this.startColWidth;
+    this.restoreDragStartStyles();
+    this.updateHandlePositions();
+    this.onDrag?.();
+  };
 
   public get enabled(): boolean {
     return this._enabled;
@@ -116,6 +131,7 @@ export class TableResize {
     document.removeEventListener('pointerup', this.boundPointerUp);
     document.removeEventListener('pointercancel', this.boundPointerCancel);
     document.removeEventListener('selectstart', this.preventSelect);
+    window.removeEventListener('keydown', this.cancelOnEscape, true);
     this.dragColElements = null;
 
     this.handles.forEach(handle => handle.remove());
@@ -476,6 +492,7 @@ export class TableResize {
 
     this.dragColIndex = colIndex;
     this.didDrag = false;
+    this.dragCancelled = false;
     this.isDragging = true;
     this.dragStartStyles = stylesBefore;
     this.dragStartX = e.clientX;
@@ -502,10 +519,11 @@ export class TableResize {
     // listeners, text selection blocked for good — and onChange never called,
     // so the widths already painted into the DOM never reach the model.
     document.addEventListener('pointercancel', this.boundPointerCancel);
+    window.addEventListener('keydown', this.cancelOnEscape, true);
   }
 
   private onPointerMove(e: PointerEvent): void {
-    if (!this.isDragging) {
+    if (!this.isDragging || this.dragCancelled) {
       return;
     }
 
@@ -560,9 +578,12 @@ export class TableResize {
     document.removeEventListener('pointerup', this.boundPointerUp);
     document.removeEventListener('pointercancel', this.boundPointerCancel);
     document.removeEventListener('selectstart', this.preventSelect);
+    window.removeEventListener('keydown', this.cancelOnEscape, true);
     this.dragColElements = null;
 
-    this.onChange([...this.colWidths]);
+    if (!this.dragCancelled) {
+      this.onChange([...this.colWidths]);
+    }
   }
 
   private restoreDragStartStyles(): void {

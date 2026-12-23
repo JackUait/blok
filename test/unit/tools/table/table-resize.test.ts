@@ -327,6 +327,54 @@ describe('TableResize', () => {
     });
   });
 
+  describe('Escape during a drag', () => {
+    it('puts the column back, ignores later moves and saves nothing on release, as Notion', () => {
+      grid = createGrid([300, 300]);
+      const onChange = vi.fn();
+
+      new TableResize(grid, [300, 300], onChange);
+
+      const handle = grid.querySelector('[data-blok-table-resize]') as HTMLElement;
+      const firstCol = grid.querySelector('colgroup col') as HTMLElement;
+
+      handle.dispatchEvent(new PointerEvent('pointerdown', { clientX: 300, bubbles: true }));
+      document.dispatchEvent(new PointerEvent('pointermove', { clientX: 380 }));
+      expect(firstCol.style.width).toBe('380px');
+
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+
+      expect(firstCol.style.width).toBe('300px');
+      expect(grid.style.width).toBe('601px');
+
+      document.dispatchEvent(new PointerEvent('pointermove', { clientX: 340 }));
+      document.dispatchEvent(new PointerEvent('pointerup', {}));
+
+      expect(firstCol.style.width).toBe('300px');
+      expect(onChange).not.toHaveBeenCalled();
+      expect(isGridBusy(grid)).toBe(false);
+    });
+
+    it('starts the next drag from the saved width', () => {
+      grid = createGrid([300, 300]);
+      const onChange = vi.fn();
+
+      new TableResize(grid, [300, 300], onChange);
+
+      const handle = grid.querySelector('[data-blok-table-resize]') as HTMLElement;
+
+      handle.dispatchEvent(new PointerEvent('pointerdown', { clientX: 300, bubbles: true }));
+      document.dispatchEvent(new PointerEvent('pointermove', { clientX: 380 }));
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      document.dispatchEvent(new PointerEvent('pointerup', {}));
+
+      handle.dispatchEvent(new PointerEvent('pointerdown', { clientX: 300, bubbles: true }));
+      document.dispatchEvent(new PointerEvent('pointermove', { clientX: 310 }));
+      document.dispatchEvent(new PointerEvent('pointerup', {}));
+
+      expect(onChange).toHaveBeenCalledWith([310, 300]);
+    });
+  });
+
   describe('clamping', () => {
     it('clamps column to 35px minimum', () => {
       grid = createGrid([100, 500]);

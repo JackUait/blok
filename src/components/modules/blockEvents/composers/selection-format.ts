@@ -234,8 +234,11 @@ export class SelectionFormat extends BlockEventComposer {
     event.preventDefault();
     event.stopPropagation();
 
-    if (this.canTurnInto(roots, target.tool)) {
-      void this.turnInto(roots, target);
+    // A column list rides along unchanged, as in the block menu (blockSettings' everyRootTurns).
+    const turning = roots.filter((block) => !block.tool.isLayout);
+
+    if (turning.length > 0 && this.canTurnInto(turning, target.tool)) {
+      void this.turnInto(turning, target);
     }
 
     return true;

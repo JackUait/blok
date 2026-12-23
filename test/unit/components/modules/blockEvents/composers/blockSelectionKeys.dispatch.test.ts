@@ -116,6 +116,8 @@ const harness = (blocks: FakeBlock[], extra: { readOnly?: boolean; dragging?: bo
     BlockManager: {
       blocks,
       getBlockById: vi.fn(byId),
+      // Mirrors the real rule: a column is never a unit; the column list is (RULES C5).
+      isSelectionUnit: vi.fn((target: FakeBlock) => target.name !== 'column'),
       insert: vi.fn(() => block('new-line')),
       update: vi.fn((target: FakeBlock) => Promise.resolve(target)),
       currentBlock: undefined,
@@ -378,6 +380,36 @@ describe('BlockSelectionKeys.dispatch: one action table for keys on a block sele
       expect(h.modules.BlockSelection.navigateTo).toHaveBeenLastCalledWith(child);
     });
 
+    it('selects a column list as a first child on ArrowRight, as ArrowLeft selects it from a column (RULES C5)', () => {
+      const quote = block('quote');
+      const list = block('list', { text: false, parentId: 'quote' });
+      const column = block('column', { text: false, parentId: 'list' });
+      const inner = block('inner', { parentId: 'column' });
+
+      list.name = 'column_list';
+      column.name = 'column';
+      list.tool.isLayout = true;
+      column.tool.isLayout = true;
+      quote.contentIds = [ 'list' ];
+      list.contentIds = [ 'column' ];
+      column.contentIds = [ 'inner' ];
+      const h = harness([ quote, list, column, inner ]);
+
+      // An arrow selected the list, so its keys are the selection's (not a caret stop).
+      Object.assign(h.modules.BlockSelection, { navigationModeEnabled: true });
+      h.select('quote');
+      h.keys.dispatch(key({ key: 'ArrowRight' }));
+      expect(h.modules.BlockSelection.navigateTo).toHaveBeenLastCalledWith(list);
+
+      h.select('inner');
+      h.keys.dispatch(key({ key: 'ArrowLeft' }));
+      expect(h.modules.BlockSelection.navigateTo).toHaveBeenLastCalledWith(list);
+
+      h.select('list');
+      h.keys.dispatch(key({ key: 'ArrowRight' }));
+      expect(h.modules.BlockSelection.navigateTo).toHaveBeenLastCalledWith(inner);
+    });
+
     it('closes an open toggle on ArrowLeft and opens a closed one on ArrowRight', () => {
       const h = harness([ block('open', { toggle: 'true' }), block('closed', { toggle: 'false' }) ]);
 
@@ -498,6 +530,40 @@ describe('BlockSelectionKeys.dispatch: one action table for keys on a block sele
       const h = harness([ block('p1') ]);
 
       expect(h.keys.dispatch(key({ key: 'ArrowDown' }))).toBe(false);
+    });
+  });
+
+  describe('turn into (RULES M14)', () => {
+    it('turns the text roots and lets a selected column list ride along, as the menu does', async () => {
+      const list = block('list', { text: false });
+
+      list.name = 'column_list';
+      list.tool.isLayout = true;
+      const h = harness([ block('p'), list ]);
+      const convert = vi.fn(() => Promise.resolve());
+
+      Object.assign(h.modules, {
+        Tools: {
+          defaultTool: { name: 'paragraph' },
+          blockTools: new Map([
+            [ 'paragraph', { conversionConfig: { export: 'text', import: 'text' } } ],
+            [ 'header', { conversionConfig: { export: 'text', import: 'text' } } ],
+            [ 'column_list', { isLayout: true } ],
+          ]),
+        },
+        YjsManager: { holdCapture: vi.fn(), releaseCapture: vi.fn() },
+        API: { methods: {} },
+      });
+      Object.assign(h.modules.BlockManager, { convert });
+      Object.assign(h.modules.BlockSelection, { selectBlock: vi.fn() });
+
+      h.select('p', 'list');
+      h.keys.dispatch(key({ key: '¡', code: 'Digit1', metaKey: true, altKey: true }));
+
+      await vi.waitFor(() => {
+        expect(convert).toHaveBeenCalledTimes(1);
+      });
+      expect(convert).toHaveBeenCalledWith(h.blocks[0], 'header', expect.anything(), expect.anything());
     });
   });
 

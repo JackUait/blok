@@ -326,8 +326,9 @@ export class SelectionKeyActions extends BlockEventComposer {
   }
 
   /**
-   * The first child an arrow can select. A layout piece is stepped into; a
-   * table's or a database's children are its own.
+   * The first child an arrow can select. A column or a tab is stepped into;
+   * a column list is a block of its own (RULES C5). A table's or a database's
+   * children are its own.
    * @param block - the parent
    */
   private firstSelectableChild(block: Block): Block | undefined {
@@ -340,7 +341,7 @@ export class SelectionKeyActions extends BlockEventComposer {
       if (child === undefined || !this.shows(child)) {
         continue;
       }
-      const found = child.tool.isLayout ? this.firstSelectableChild(child) : child;
+      const found = this.isLayoutPiece(child) ? this.firstSelectableChild(child) : child;
 
       if (found !== undefined) {
         return found;

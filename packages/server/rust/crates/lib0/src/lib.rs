@@ -205,6 +205,11 @@ impl Writer {
         Writer::default()
     }
 
+    /// Makes room for `size` more bytes.
+    pub fn reserve(&mut self, size: usize) {
+        self.buf.reserve(size);
+    }
+
     /// What was written so far.
     pub fn bytes(&self) -> &[u8] {
         &self.buf
@@ -269,9 +274,18 @@ impl Writer {
     /// Length-prefixed UTF-8. A lone surrogate becomes U+FFFD, as
     /// TextEncoder writes it.
     pub fn write_var_string(&mut self, value: &[u16]) {
-        let text = blok_jsjson::to_string_lossy(value);
-        self.write_var_uint(text.len() as u64);
-        self.buf.extend_from_slice(text.as_bytes());
+        if value.iter().all(|&unit| unit < 0x80) {
+            self.write_var_uint(value.len() as u64);
+            self.buf.extend(value.iter().map(|&unit| unit as u8));
+            return;
+        }
+        let chars = char::decode_utf16(value.iter().copied())
+            .map(|c| c.unwrap_or(char::REPLACEMENT_CHARACTER));
+        self.write_var_uint(chars.clone().map(char::len_utf8).sum::<usize>() as u64);
+        for c in chars {
+            self.buf
+                .extend_from_slice(c.encode_utf8(&mut [0; 4]).as_bytes());
+        }
     }
 
     /// Length-prefixed bytes.
@@ -295,3 +309,6 @@ impl Writer {
         self.buf.extend_from_slice(&value.to_be_bytes());
     }
 }
+
+#[cfg(test)]
+mod string_test;

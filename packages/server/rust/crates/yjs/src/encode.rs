@@ -37,6 +37,8 @@ pub(crate) fn write_runs(
     runs: &[EncodedRun<'_>],
     store: &Store,
 ) -> EngineResult<()> {
+    // About what a struct of a page takes; more text only grows the buffer.
+    w.reserve(24 * runs.iter().map(|run| run.structs.len()).sum::<usize>());
     w.write_var_uint(runs.len() as u64);
     for run in runs {
         w.write_var_uint(run.structs.len() as u64);
@@ -157,10 +159,9 @@ fn append_integrated<'a>(
     let clock = start.max(store.head(structs[0]).id.clock);
     let first = store.find_index(client, clock)?;
     let offset = (clock - store.head(structs[first]).id.clock) as usize;
+    written.reserve(structs.len() - first);
     written.push(Written::Stored(structs[first], offset));
-    for &s in &structs[first + 1..] {
-        written.push(Written::Stored(s, 0));
-    }
+    written.extend(structs[first + 1..].iter().map(|&s| Written::Stored(s, 0)));
     Ok(clock)
 }
 

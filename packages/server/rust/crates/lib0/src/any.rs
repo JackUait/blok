@@ -131,8 +131,9 @@ enum Step<'a> {
 
 /// Writes one Any value.
 pub fn write_any(w: &mut Writer, value: &Value) {
-    let mut todo = vec![Step::Value(value)];
-    while let Some(step) = todo.pop() {
+    let mut todo = Vec::new();
+    let mut next = Some(Step::Value(value));
+    while let Some(step) = next.take().or_else(|| todo.pop()) {
         let value = match step {
             Step::Key(key) => {
                 w.write_var_string(key);

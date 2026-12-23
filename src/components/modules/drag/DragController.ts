@@ -21,7 +21,7 @@ import { DropTargetDetector } from './target/DropTargetDetector';
 import { AutoScroll, notionEdgeScrollSpeed } from './utils/AutoScroll';
 import { DropParentTint, HALO_INSET, nestedToggleHalo } from './utils/DropParentTint';
 import { fadeFrozen, freezePaint } from './utils/frozenPaint';
-import { ancestorLevel, containerLevel, NEST_END_STEP } from './utils/nestLevel';
+import { ancestorLevel, boxLevel, containerLevel, NEST_END_STEP } from './utils/nestLevel';
 import { tableGridRect } from './utils/tableGrid';
 import { finishColumnDropAnimations } from './utils/ColumnDropAnimation';
 import { DRAG_CONFIG, hasPassedThreshold } from './utils/drag.constants';
@@ -1008,7 +1008,7 @@ export class DragController extends Module {
   }
 
   /**
-   * How deep a vertical drop slot is nested: the containers wrapping the target,
+   * How deep a vertical drop slot is nested: the target's box level,
    * its flat depth, and one more for a first-child slot drawn on the container itself.
    */
   private slotLevel(block: Block, depth: number, parentId: string | null, dropsInto: boolean): number {
@@ -1019,7 +1019,7 @@ export class DragController extends Module {
 
     const intoItself = parentId === block.id ? 1 : 0;
 
-    return containerLevel(block, id => this.Blok.BlockManager.getBlockById(id)) + depth + intoItself;
+    return boxLevel(block, id => this.Blok.BlockManager.getBlockById(id)) + depth + intoItself;
   }
 
   /**

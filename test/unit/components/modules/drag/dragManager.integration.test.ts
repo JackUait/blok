@@ -3024,6 +3024,37 @@ describe("DragManager - Component Integration", () => {
         document.dispatchEvent(createMouseEvent("mouseup"));
       });
 
+      // Notion r14: bullet > open toggle > child: the child line ends 12px in, two levels.
+      it("counts a container's own flat nesting in its children's line end", () => {
+        const bullet = createBlockStub({ id: "b1", name: "list" });
+        const callout = createBlockStub({ id: "co", name: "callout", parentId: "b1", contentIds: ["c1", "c2"] });
+        const c1 = createBlockStub({ id: "c1", parentId: "co" });
+        const c2 = createBlockStub({ id: "c2", parentId: "co" });
+        const paragraph = createBlockStub({ id: "para" });
+
+        nestHolders(callout, [c1, c2]);
+        (bullet.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, -40, 400, 40));
+        (callout.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(30, 0, 370, 200));
+        (callout.holder.querySelector("[data-blok-element-content]")!.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(30, 0, 370, 200));
+        (c1.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(30, 40, 370, 40));
+        (c1.holder.querySelector("[data-blok-element-content]")!.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(51, 40, 327, 40));
+
+        const { dragManager } = setup([paragraph, bullet, callout, c1, c2]);
+        const dragHandle = document.createElement("div");
+
+        dragManager.setupDragHandle(dragHandle, paragraph);
+        dragHandle.dispatchEvent(createMouseEvent("mousedown", { clientX: 100, clientY: 300 }));
+        document.dispatchEvent(createMouseEvent("mousemove", { clientX: 110, clientY: 300 }));
+        vi.mocked(document.elementFromPoint).mockReturnValue(c1.holder);
+        document.dispatchEvent(createMouseEvent("mousemove", { clientX: 200, clientY: 75 }));
+
+        expect(c1.holder.getAttribute("data-drop-indicator")).toBe("bottom");
+        // Content ends 22px before the holder; two levels in add 12.
+        expect(c1.holder.style.getPropertyValue("--drop-indicator-side-right")).toBe("34px");
+
+        document.dispatchEvent(createMouseEvent("mouseup"));
+      });
+
       it("steps a right-to-left list item's line in on its left, the end of its line", () => {
         const callout = createBlockStub({ id: "co", name: "callout", contentIds: ["c1", "c2"] });
         const c1 = createBlockStub({ id: "c1", name: "list", parentId: "co", listDepth: 0 });

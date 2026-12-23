@@ -163,7 +163,7 @@ public static class BlokServerServiceCollectionExtensions
                   DocEndpointRequestTimeout)),
           new CollabDocConverter(
               timeProvider,
-              new RuntimeRichTextHtmlReader(provider.GetRequiredService<IBlokRuntime>()),
+              new RuntimeRichTextHtmlReader(provider.GetRequiredService<IBlokRuntime>),
               RichTextFields.With(effectiveOptions.RichTextFields),
               CollabLog(provider)),
           new CollabRoomOptions

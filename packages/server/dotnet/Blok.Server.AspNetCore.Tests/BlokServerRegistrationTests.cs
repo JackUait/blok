@@ -23,6 +23,38 @@ public sealed class BlokServerRegistrationTests
   private static readonly string[] ReadMethods = ["GET", "OPTIONS"];
   private static readonly string[] WriteMethods = ["OPTIONS", "POST"];
 
+  // Building the engines takes about a second on a cold server, and a room
+  // needs one only to read a legacy HTML text.
+  [Fact]
+  public void RoomsStartWithoutBuildingTheRuntime()
+  {
+    var built = 0;
+    var directory = Directory.CreateTempSubdirectory("blok-lazy-runtime-");
+    try
+    {
+      var services = new ServiceCollection();
+      services.AddSingleton<Blok.Server.Runtime.IBlokRuntime>(_ =>
+      {
+        built++;
+        throw new InvalidOperationException("No engine is needed here.");
+      });
+      services.AddBlokServer(new BlokServerOptions
+      {
+        CollabEnabled = true,
+        CollabDirectory = directory.FullName,
+        DocEndpoint = "http://127.0.0.1:1/docs",
+      });
+      using var provider = services.BuildServiceProvider();
+
+      Assert.NotNull(provider.GetRequiredService<CollabRoomManager>());
+      Assert.Equal(0, built);
+    }
+    finally
+    {
+      directory.Delete(recursive: true);
+    }
+  }
+
   [Fact]
   public void DoesNotRegisterUnusedFutureServices()
   {

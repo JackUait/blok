@@ -22,7 +22,8 @@ internal interface IRichTextHtmlReader
 /// embedded runtime through its <c>htmlFieldsToSegments</c> op, one call per
 /// batch. A C# parser would be a second reader that drifts from the client's.
 /// </summary>
-internal sealed class RuntimeRichTextHtmlReader(IBlokRuntime runtime) : IRichTextHtmlReader
+/// <param name="runtime">Asked for on each read, so rooms with no HTML never build it.</param>
+internal sealed class RuntimeRichTextHtmlReader(Func<IBlokRuntime> runtime) : IRichTextHtmlReader
 {
   /// <summary>
   /// HTML characters one runtime call may carry. Each call holds a pooled
@@ -34,7 +35,13 @@ internal sealed class RuntimeRichTextHtmlReader(IBlokRuntime runtime) : IRichTex
   /// </summary>
   internal const int MaxCallChars = CollabDocConverter.MaxEditHtmlChars;
 
-  private readonly IBlokRuntime runtime = runtime ?? throw new ArgumentNullException(nameof(runtime));
+  private readonly Func<IBlokRuntime> runtime = runtime ?? throw new ArgumentNullException(nameof(runtime));
+
+  internal RuntimeRichTextHtmlReader(IBlokRuntime runtime)
+      : this(() => runtime)
+  {
+    ArgumentNullException.ThrowIfNull(runtime);
+  }
 
   public async ValueTask<IReadOnlyList<JsonArray>> ReadAsync(
       IReadOnlyList<RichTextHtml> fields,
@@ -85,7 +92,7 @@ internal sealed class RuntimeRichTextHtmlReader(IBlokRuntime runtime) : IRichTex
 
     // JsJson on both sides: it carries a lone surrogate the way JS does,
     // where System.Text.Json refuses one.
-    var answer = await runtime.InvokeAsync(
+    var answer = await runtime().InvokeAsync(
         "htmlFieldsToSegments", JsJson.Stringify(request), timeout, cancellationToken);
 
     if (JsJson.Parse(answer) is not AnyArray entries || entries.Count != end - start)

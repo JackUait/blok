@@ -265,7 +265,16 @@ export class DatabaseListRowDrag {
   }
 
   private updateDropIndicator(e: PointerEvent): void {
-    const beforeEl = this.getDropPosition(e.clientY).beforeEl;
+    const { beforeEl, endOf } = this.getDropPosition(e.clientY);
+
+    if (endOf !== undefined) {
+      const rect = endOf.getBoundingClientRect();
+
+      // The group itself names the slot: the line sits under its last row, not on that row's top.
+      this.dropLine.showHorizontal({ left: rect.left, centerY: rect.bottom, width: rect.width, slot: endOf.closest(GROUP) });
+
+      return;
+    }
 
     if (beforeEl instanceof HTMLElement) {
       const rect = beforeEl.getBoundingClientRect();
@@ -296,7 +305,12 @@ export class DatabaseListRowDrag {
       .filter((row) => row.closest(`${GROUP}[data-collapsed]`) === null);
   }
 
-  private getDropPosition(clientY: number): { beforeEl: Element | null } {
+  /**
+   * `endOf`: in a grouped list, the last row of the group the pointer is still in when the next row
+   * belongs to a later group (Notion's table walk keeps the line under a group's last row until the
+   * pointer reaches the next group).
+   */
+  private getDropPosition(clientY: number): { beforeEl: Element | null; endOf?: HTMLElement } {
     const rows = this.rowEls().filter((row) => row.getAttribute('data-row-id') !== this.rowId);
 
     for (const row of rows) {
@@ -304,7 +318,14 @@ export class DatabaseListRowDrag {
       const flip = rect.top + rect.height * (row === this.passed ? FLIP_UP : FLIP_DOWN);
 
       if (clientY < flip) {
-        this.passed = rows[rows.indexOf(row) - 1] ?? null;
+        const previous = rows[rows.indexOf(row) - 1] ?? null;
+
+        this.passed = previous;
+        const group = row.closest(GROUP);
+
+        if (previous !== null && group !== null && previous.closest(GROUP) !== group && clientY < group.getBoundingClientRect().top) {
+          return { beforeEl: null, endOf: previous };
+        }
 
         return { beforeEl: row };
       }
@@ -324,8 +345,8 @@ export class DatabaseListRowDrag {
 
     const beforeIndex = position.beforeEl ? rows.indexOf(position.beforeEl as HTMLElement) : -1;
 
-    const afterRowId = this.resolveAfterRowId(position.beforeEl, rows, beforeIndex);
-    const groupKey = groupKeyOf(position.beforeEl ?? rows.at(-1));
+    const afterRowId = position.endOf?.getAttribute('data-row-id') ?? this.resolveAfterRowId(position.beforeEl, rows, beforeIndex);
+    const groupKey = groupKeyOf(position.beforeEl ?? position.endOf ?? rows.at(-1));
 
     if (groupKey === null) {
       this.onDrop({ rowId: this.rowId, beforeRowId, afterRowId });

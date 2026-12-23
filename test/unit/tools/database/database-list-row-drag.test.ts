@@ -353,9 +353,14 @@ describe('DatabaseListRowDrag across groups', () => {
 
     return row;
   };
-  const groupOf = (wrapper: HTMLElement, optionId: string, collapsed = false): HTMLElement => {
+  const groupOf = (wrapper: HTMLElement, optionId: string, top: number, collapsed = false): HTMLElement => {
     const group = document.createElement('div');
     const rows = document.createElement('div');
+
+    Object.defineProperty(group, 'getBoundingClientRect', {
+      value: () => DOMRect.fromRect({ x: 0, y: top, width: 400, height: 100 }),
+      configurable: true,
+    });
 
     group.setAttribute('data-blok-database-list-group', '');
     group.setAttribute('data-option-id', optionId);
@@ -374,9 +379,9 @@ describe('DatabaseListRowDrag across groups', () => {
     vi.clearAllMocks();
     wrapper = document.createElement('div');
     document.body.appendChild(wrapper);
-    // Group a: a1 (0-40), a2 (40-80). Group b: b1 (120-160), b2 (160-200).
-    const a = groupOf(wrapper, 'a');
-    const b = groupOf(wrapper, 'b');
+    // Group a from 0: a1 (0-40), a2 (40-80). Group b from 100: b1 (120-160), b2 (160-200).
+    const a = groupOf(wrapper, 'a', 0);
+    const b = groupOf(wrapper, 'b', 100);
 
     rowIn(a, 'a1', 0);
     rowIn(a, 'a2', 40);
@@ -408,8 +413,26 @@ describe('DatabaseListRowDrag across groups', () => {
     expect(onDrop).toHaveBeenCalledWith({ rowId: 'a1', beforeRowId: 'b1', afterRowId: null, groupKey: 'b', fromGroupKey: 'a' });
   });
 
+  // Notion's table walk keeps the line under a group's last row until the pointer reaches the next group.
+  it('drops at the end of a group while the pointer is above the next group', () => {
+    drag.beginTracking('b2', 0, 170);
+    document.dispatchEvent(new PointerEvent('pointermove', { clientX: 0, clientY: 90 }));
+    document.dispatchEvent(new PointerEvent('pointerup', { clientX: 0, clientY: 90 }));
+
+    expect(onDrop).toHaveBeenCalledWith({ rowId: 'b2', beforeRowId: null, afterRowId: 'a2', groupKey: 'a', fromGroupKey: 'b' });
+  });
+
+  it('draws the line under the group\'s last row there', () => {
+    drag.beginTracking('b2', 0, 170);
+    document.dispatchEvent(new PointerEvent('pointermove', { clientX: 0, clientY: 90 }));
+    const line = document.querySelector<HTMLElement>('[data-blok-database-drop-line]');
+
+    expect(line?.style.top).toBe('78px');
+    document.dispatchEvent(new PointerEvent('pointerup', { clientX: 0, clientY: 90 }));
+  });
+
   it('skips the rows of a folded group', () => {
-    const folded = groupOf(wrapper, 'c', true);
+    const folded = groupOf(wrapper, 'c', 0, true);
 
     rowIn(folded, 'c1', 0);
     drag.beginTracking('a1', 0, 10);

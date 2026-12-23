@@ -122,11 +122,6 @@ const EXEMPT_SITES: ExemptSite[] = [
     reason: 'every caller checks name === list first, and list items are slotless',
   },
   {
-    file: 'src/tools/list/list-helpers.ts',
-    snippet: "blockHolder?.querySelector('[data-list-style=\"ordered\"]')",
-    reason: 'every caller checks name === list first, and list items are slotless',
-  },
-  {
     file: 'src/tools/list/ordered-marker-manager.ts',
     snippet: "block.holder?.querySelector('[data-list-style=\"ordered\"]')",
     reason: 'every caller checks name === list first, and list items are slotless',

@@ -54,12 +54,93 @@ interface NumberedMarker {
   text: string;
 }
 
+/** An item that asked for its marker after its run was counted. */
+interface LateItem {
+  numbers: RunNumbers;
+  indexOf: () => number | undefined;
+}
+
+/**
+ * The markers counted in this task. Opening a document draws every item in one
+ * task, and a list of a few hundred counted once per item takes minutes.
+ */
+const counted: { texts: Map<Element, string>; late: Map<Element, LateItem> } = { texts: new Map(), late: new Map() };
+
 const writeMarker = (numbered: NumberedMarker | null): void => {
   // An equal write still counts as a DOM change and costs a layout.
   if (numbered !== null && numbered.marker.textContent !== numbered.text) {
     numbered.marker.replaceChildren(numbered.text);
   }
 };
+
+/**
+ * Counts the items drawn in one task once per run of list blocks, not once per item.
+ */
+export class RunNumbers {
+  private manager: OrderedMarkerManager;
+
+  constructor(private blocks: BlocksAPI) {
+    this.manager = new OrderedMarkerManager(blocks);
+  }
+
+  /**
+   * Show an item's number or bullet, and the numbers around it. An item whose
+   * run was already counted is counted again when the task ends, before the
+   * page paints: the list may have changed since.
+   * @param marker - the item's own marker
+   * @param indexOf - reads the item's place in the document
+   */
+  show(marker: Element, indexOf: () => number | undefined): void {
+    const index = indexOf();
+
+    if (index === undefined) {
+      return;
+    }
+
+    const above = index > 0 ? this.manager.markerOf(this.blocks.getBlockByIndex(index - 1)) : null;
+
+    if (counted.texts.has(marker) || (above !== null && counted.texts.has(above))) {
+      writeMarker({ marker, text: counted.texts.get(marker) ?? marker.textContent ?? '' });
+      counted.late.set(marker, { numbers: this, indexOf });
+
+      return;
+    }
+
+    if (counted.texts.size === 0) {
+      queueMicrotask(RunNumbers.settle);
+    }
+    this.count(marker, index);
+  }
+
+  /** Counts the run around `index`; writes its numbers and the asking item's marker. */
+  private count(asking: Element, index: number): void {
+    this.manager.numberRun(index).forEach(({ marker, text, isNumber }) => {
+      counted.texts.set(marker, text);
+      // Another item's bullet waits for that item to ask.
+      if (isNumber || marker === asking) {
+        writeMarker({ marker, text });
+      }
+    });
+  }
+
+  private static settle(this: void): void {
+    const late = [...counted.late];
+
+    counted.texts.clear();
+    counted.late.clear();
+    late.forEach(([marker, { numbers, indexOf }]) => {
+      const index = indexOf();
+      const text = counted.texts.get(marker);
+
+      if (text !== undefined) {
+        writeMarker({ marker, text });
+      } else if (index !== undefined) {
+        numbers.count(marker, index);
+      }
+    });
+    counted.texts.clear();
+  }
+}
 
 /**
  * Manager for ordered list marker updates.
@@ -180,6 +261,51 @@ export class OrderedMarkerManager {
     const start = isNaN(outerStart) ? group.start : outerStart;
 
     return { marker, text: this.markerCalculator.formatNumber(start + group.count - 1, Math.max(0, depth - group.baseDepth)) };
+  }
+
+  /**
+   * The markers of the unbroken run of list blocks around `index`.
+   * @param index - a list block's place in the document
+   */
+  numberRun(index: number): Array<NumberedMarker & { isNumber: boolean }> {
+    const groups: OpenGroups = new Map();
+    const run: Array<NumberedMarker & { isNumber: boolean }> = [];
+
+    for (const at of this.placesFrom(this.findRunStart(index))) {
+      const block = this.blocks.getBlockByIndex(at);
+
+      if (block?.name !== TOOL_NAME) {
+        break;
+      }
+
+      const numbered = this.numberNext(block, at, groups);
+      const bullet = numbered === null && this.getBlockStyle(block) === 'unordered' ? this.markerOf(block) : null;
+
+      if (numbered !== null) {
+        run.push({ ...numbered, isNumber: true });
+      } else if (bullet !== null) {
+        const depth = this.depthValidator.getBlockDepth(block);
+        const base = [...groups.values()][0]?.baseDepth ?? depth;
+
+        run.push({ marker: bullet, text: this.markerCalculator.getBulletCharacter(Math.max(0, depth - base)), isNumber: false });
+      }
+    }
+
+    return run;
+  }
+
+  /** A list block's own number or bullet. */
+  markerOf(block: ReturnType<BlocksAPI['getBlockByIndex']>): Element | null {
+    // List items hold no other block's holder, so the first marker is their own.
+    return block?.name === TOOL_NAME ? block.holder?.querySelector('[data-list-marker]') ?? null : null;
+  }
+
+  private *placesFrom(start: number): Generator<number> {
+    const count = this.blocks.getBlocksCount();
+
+    for (const offset of Array(Math.max(0, count - start)).keys()) {
+      yield start + offset;
+    }
   }
 
   /**

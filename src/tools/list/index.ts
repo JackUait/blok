@@ -34,14 +34,11 @@ import {
   getBulletCharacter,
   getSiblingIndex,
   getOrderedMarkerText,
-  findListGroupStartIndex,
-  updateMarkersInRange,
-  updateAllOrderedListMarkers,
 } from './list-helpers';
 import { handleEnter, handleBackspace, handleIndent, handleOutdent, toggleChecklistChecked } from './list-keyboard';
 import { renderListItem } from './list-lifecycle';
 import { ListMarkerCalculator } from './marker-calculator';
-import { OrderedMarkerManager } from './ordered-marker-manager';
+import { OrderedMarkerManager, RunNumbers } from './ordered-marker-manager';
 import { isPasteEventHTMLElement, detectStyleFromPastedContent, extractPastedContent, extractDepthFromPastedContent, extractStartFromPastedContent } from './paste-handler';
 import { getListSanitizeConfig, getListPasteConfig, getListConversionConfig } from './static-configs';
 import { getToolboxConfig } from './style-config';
@@ -77,6 +74,7 @@ export class ListItem implements BlockTool {
   private depthValidator: ListDepthValidator;
   private markerCalculator: ListMarkerCalculator;
   private markerManager: OrderedMarkerManager | null;
+  private runNumbers: RunNumbers;
   private placeholderCleanup: (() => void) | null = null;
   private boundHandleKeyDown: ((event: KeyboardEvent) => void) | null = null;
   /** The checkbox whose change listener is attached. A read-only render attaches none. */
@@ -105,6 +103,7 @@ export class ListItem implements BlockTool {
     this.depthValidator = new ListDepthValidator(api.blocks);
     this.markerCalculator = new ListMarkerCalculator(api.blocks);
 
+    this.runNumbers = new RunNumbers(api.blocks);
     this.markerManager = null;
     this.syncMarkerManager();
 
@@ -317,9 +316,11 @@ export class ListItem implements BlockTool {
     if (derivedDepth !== null && derivedDepth !== (this._data.depth ?? 0)) {
       this.adjustDepthTo(derivedDepth);
       this.updateMarkerForDepth(derivedDepth, this._data.style);
-    } else if (this._data.style !== 'ordered') {
+    } else if (this._data.style === 'unordered') {
       // render() drew the bullet before the block had an index, so it could
       // not see its list group. A bullet shows its depth within the group.
+      this.showMarker();
+    } else if (this._data.style === 'checklist') {
       this.updateMarkerForDepth(this.getDepth(), this._data.style);
     }
 
@@ -445,8 +446,17 @@ export class ListItem implements BlockTool {
       return;
     }
 
-    this.updateMarker();
-    this.updateSiblingListMarkers();
+    this.showMarker();
+  }
+
+  private showMarker(): void {
+    const marker = this._element?.querySelector('[data-list-marker]');
+
+    if (marker) {
+      this.runNumbers.show(marker, () => this.blockId
+        ? this.api.blocks.getBlockIndex(this.blockId)
+        : this.api.blocks.getCurrentBlockIndex());
+    }
   }
 
   private validateAndAdjustDepthAfterMove(
@@ -488,36 +498,6 @@ export class ListItem implements BlockTool {
     this.api.events.off('block changed', this.handleBlockChanged);
 
     this.markerManager?.scheduleUpdateAll();
-  }
-
-  private updateAllOrderedListMarkers(): void {
-    updateAllOrderedListMarkers(this.api.blocks, this.depthValidator, this.markerCalculator);
-  }
-
-  private updateMarker(): void {
-    const marker = this._element?.querySelector('[data-list-marker]');
-    if (!marker) {
-      return;
-    }
-
-    const depth = this.getDepth();
-    const siblingIndex = getSiblingIndex(this.blockId, depth, this._data.style, this.api.blocks, this.markerCalculator);
-    const markerText = getOrderedMarkerText(siblingIndex, depth, this._data, this.blockId, this.api.blocks, this.markerCalculator);
-    marker.textContent = markerText;
-  }
-
-  private updateSiblingListMarkers(): void {
-    const currentBlockIndex = this.blockId
-      ? this.api.blocks.getBlockIndex(this.blockId) ?? this.api.blocks.getCurrentBlockIndex()
-      : this.api.blocks.getCurrentBlockIndex();
-
-    const currentDepth = this.getDepth();
-    const currentStyle = this._data.style;
-    const blocksCount = this.api.blocks.getBlocksCount();
-
-    const groupStartIndex = findListGroupStartIndex(currentBlockIndex, currentDepth, currentStyle, this.markerCalculator);
-
-    updateMarkersInRange(groupStartIndex, blocksCount, currentBlockIndex, currentDepth, currentStyle, this.api.blocks, this.depthValidator, this.markerCalculator);
   }
 
   private updateMarkerForDepth(newDepth: number, style: ListItemStyle): void {

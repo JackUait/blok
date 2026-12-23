@@ -1314,6 +1314,38 @@ describe("DragManager - Component Integration", () => {
       dragManager.destroy();
     });
 
+    it("ends the drag when a second finger lands, and moves nothing", () => {
+      const { dragManager, blocks, wrapper, modules } = createDragManager();
+
+      document.body.appendChild(wrapper);
+      blocks.forEach((block) => wrapper.appendChild(block.holder));
+      (blocks[2].holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 100, 100, 50));
+
+      const press = blocks[0].holder.querySelector("[data-blok-element-content]") as HTMLElement;
+      const touch = (type: string, points: Array<[number, number]>): void => {
+        const event = new Event(type, { bubbles: true, cancelable: true });
+
+        Object.defineProperty(event, "touches", {
+          value: points.map(([clientX, clientY], identifier) => ({ clientX, clientY, identifier, target: press })),
+        });
+        press.dispatchEvent(event);
+      };
+
+      touch("touchstart", [[50, 20]]);
+      vi.advanceTimersByTime(500);
+      vi.mocked(document.elementFromPoint).mockReturnValue(blocks[2].holder);
+      touch("touchmove", [[50, 140]]);
+
+      expect(dragManager.isDragging).toBe(true);
+
+      touch("touchstart", [[50, 140], [80, 60]]);
+
+      expect(dragManager.isDragging).toBe(false);
+      expect(document.querySelector('[data-blok-testid="drag-preview"]')).toBeNull();
+      expect(modules.BlockManager.move).not.toHaveBeenCalled();
+      dragManager.destroy();
+    });
+
     it("lets a touch that moves before the long press scroll, with no drag", () => {
       const { dragManager, blocks, wrapper } = createDragManager();
 

@@ -7542,7 +7542,10 @@ export class DatabaseTool implements BlockTool {
           selected: () => [...this.rowSelection],
           // research/r14-notion-db1-db2.md db-timeline-multi-bar-move: one undo step, all kept selected.
           writeDatesMany: (writes: Array<{ rowId: string; write: BarWrite }>) => {
-            this.inOneStep(() => writes.forEach(({ rowId, write }) => this.writeTimelineDates(rowId, write, startId, endId)));
+            // One place read and one redraw: a redraw between writes resets the scroll the next read takes.
+            this.keepTimelinePlace();
+            this.inOneStep(() => writes.forEach(({ rowId, write }) => this.writeTimelineDates(rowId, write, startId, endId, false)));
+            this.rerenderView({ keepDrawer: true });
             this.landRows(writes.map((w) => w.rowId));
           },
         }),
@@ -7609,7 +7612,7 @@ export class DatabaseTool implements BlockTool {
   }
 
   /** A moved bar may change both of its properties: one row write, one sync, one undo step. */
-  private writeTimelineDates(rowId: string, write: BarWrite, startId: string | undefined, endId: string | undefined): void {
+  private writeTimelineDates(rowId: string, write: BarWrite, startId: string | undefined, endId: string | undefined, redraw = true): void {
     if (this.readOnly || this.destroyed || startId === undefined) return;
     const changesOf = (w: BarWrite): Record<string, PropertyValue> => ({
       ...(w.start !== undefined ? { [startId]: w.start } : {}),
@@ -7635,6 +7638,7 @@ export class DatabaseTool implements BlockTool {
     if (this.cardDrawer?.openRowId === rowId) {
       this.cardDrawer.syncOpenRow(this.rowOrTemplate(rowId));
     }
+    if (!redraw) return;
     this.keepTimelinePlace();
     this.rerenderView({ keepDrawer: true });
   }

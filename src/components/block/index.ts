@@ -465,7 +465,8 @@ export class Block extends EventsDispatcher<BlockEvents> {
     this.mutationHandler = new MutationHandler(
       () => this.toolRenderer.toolRenderedElement,
       this.blokEventBus,
-      (mutations) => this.didMutated(mutations)
+      (mutations) => this.didMutated(mutations),
+      this.holder
     );
 
     // Initialize DataPersistenceManager

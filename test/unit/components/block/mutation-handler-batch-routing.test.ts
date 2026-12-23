@@ -284,4 +284,60 @@ describe('MutationHandler — placeholder writes are not edits', () => {
 
     spies.forEach(spy => expect(spy).not.toHaveBeenCalled());
   });
+
+  describe('blocks that give their holder', () => {
+    const watchHeld = (): { holder: HTMLElement; tool: HTMLElement; element: ReturnType<typeof vi.fn>; onMutation: ReturnType<typeof vi.fn> } => {
+      const holder = document.body.appendChild(document.createElement('div'));
+      const tool = holder.appendChild(document.createElement('div'));
+      const element = vi.fn(() => tool);
+      const onMutation = vi.fn();
+      const handler = new MutationHandler(element, bus, onMutation, holder);
+
+      handler.watch();
+      handlers.push(handler);
+
+      return { holder, tool, element, onMutation };
+    };
+
+    it('asks only the changed block, however many watch', () => {
+      const [first, second] = [watchHeld(), watchHeld()];
+      const change = record({ type: 'childList', target: second.tool.appendChild(document.createElement('b')) });
+
+      bus.emit(RedactorDomChanged, { mutations: [ change ] });
+
+      expect(second.onMutation).toHaveBeenCalledExactlyOnceWith([ change ]);
+      expect(first.element).not.toHaveBeenCalled();
+    });
+
+    it('reaches a parent block, in the order the blocks started watching', () => {
+      const [child, parent] = [watchHeld(), watchHeld()];
+      const calls: string[] = [];
+
+      parent.tool.append(child.holder);
+      child.onMutation.mockImplementation(() => calls.push('child'));
+      parent.onMutation.mockImplementation(() => calls.push('parent'));
+      bus.emit(RedactorDomChanged, { mutations: [ record({ type: 'childList', target: child.tool }) ] });
+
+      expect(calls).toEqual(['child', 'parent']);
+    });
+
+    it('still reaches a block whose tool element left its holder', () => {
+      const block = watchHeld();
+      const change = record({ type: 'childList', target: block.tool });
+
+      block.tool.remove();
+      bus.emit(RedactorDomChanged, { mutations: [ change ] });
+
+      expect(block.onMutation).toHaveBeenCalledExactlyOnceWith([ change ]);
+    });
+
+    it('stops when the block stops watching', () => {
+      const block = watchHeld();
+
+      handlers[0].destroy();
+      bus.emit(RedactorDomChanged, { mutations: [ record({ type: 'childList', target: block.tool }) ] });
+
+      expect(block.onMutation).not.toHaveBeenCalled();
+    });
+  });
 });

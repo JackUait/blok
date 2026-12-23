@@ -6,6 +6,8 @@ import type { EventsDispatcher } from '../utils/events';
 import { groupMutationsByElement, isMutationBelongsToElement } from '../utils/mutations';
 
 interface Watcher {
+  /** The block's holder. Its tool element is always inside. */
+  holder: Element | null;
   getToolElement: () => HTMLElement | null;
   onMutation: (mutations: MutationRecord[]) => void;
 }
@@ -16,8 +18,12 @@ interface Watcher {
  * a listener for every block of the document.
  */
 class MutationRouter {
-  /** In the order they started watching, which is the order they are called in. */
-  private readonly watchers = new Set<Watcher>();
+  /** Each watcher's place in line: they are called in the order they started watching. */
+  private readonly watchers = new Map<Watcher, number>();
+  private readonly byHolder = new Map<Element, Set<Watcher>>();
+  /** Watchers that gave no holder. Asked about every batch. */
+  private readonly unplaced = new Set<Watcher>();
+  private added = 0;
 
   constructor(private readonly bus: EventsDispatcher<BlokEventMap>) {}
 
@@ -25,29 +31,76 @@ class MutationRouter {
     if (this.watchers.size === 0) {
       this.bus.on(RedactorDomChanged, this.route);
     }
-    this.watchers.add(watcher);
+    this.watchers.set(watcher, this.added++);
+
+    if (watcher.holder === null) {
+      this.unplaced.add(watcher);
+
+      return;
+    }
+
+    const known = this.byHolder.get(watcher.holder);
+
+    if (known === undefined) {
+      this.byHolder.set(watcher.holder, new Set([ watcher ]));
+    } else {
+      known.add(watcher);
+    }
   }
 
   public remove(watcher: Watcher): void {
+    const known = watcher.holder === null ? this.unplaced : this.byHolder.get(watcher.holder);
+
+    known?.delete(watcher);
+    if (watcher.holder !== null && known?.size === 0) {
+      this.byHolder.delete(watcher.holder);
+    }
     if (this.watchers.delete(watcher) && this.watchers.size === 0) {
       this.bus.off(RedactorDomChanged, this.route);
     }
   }
 
-  private readonly route = ({ mutations }: RedactorDomChangedPayload): void => {
-    const watchers = [...this.watchers];
-    const elements = watchers.map(watcher => watcher.getToolElement());
-    const watched = new Set<Node>();
+  /**
+   * The watchers whose holder is at or above a changed node, in line order.
+   * All of them when a changed node hangs in a removed piece with no holder at
+   * its top: that piece may be some block's old tool element.
+   */
+  private watchersNear(mutations: MutationRecord[]): Watcher[] {
+    if (this.byHolder.size === 0) {
+      return [...this.watchers.keys()];
+    }
 
-    for (const element of elements) {
-      if (element !== null) {
-        watched.add(element);
+    const near = new Set<Watcher>(this.unplaced);
+    const seen = new Set<Node>();
+
+    for (const { target } of mutations) {
+      const step: { node: Node | null; top: Node } = { node: target, top: target };
+
+      while (step.node !== null && !seen.has(step.node)) {
+        seen.add(step.node);
+        this.byHolder.get(step.node as Element)?.forEach((watcher) => near.add(watcher));
+        step.top = step.node;
+        step.node = step.node.parentNode;
+      }
+
+      const endsInRemovedPiece = step.node === null
+        && step.top.nodeType !== Node.DOCUMENT_NODE
+        && !this.byHolder.has(step.top as Element);
+
+      if (endsInRemovedPiece) {
+        return [...this.watchers.keys()];
       }
     }
 
+    return [...near].sort((one, other) => (this.watchers.get(one) ?? 0) - (this.watchers.get(other) ?? 0));
+  }
+
+  private readonly route = ({ mutations }: RedactorDomChangedPayload): void => {
+    const watchers = this.watchersNear(mutations);
+    const elements = watchers.map(watcher => watcher.getToolElement());
+    const watched = new Set<Node>(elements.filter((element) => element !== null));
     const grouped = groupMutationsByElement(mutations, watched);
 
-    // forEach: this runs for every block on every DOM change, and an entries() iterator is several times slower.
     watchers.forEach((watcher, index) => {
       const element = watcher.getToolElement();
 
@@ -125,11 +178,13 @@ export class MutationHandler {
    * @param getToolElement - Getter for the current tool element (may change over time)
    * @param blokEventBus - Event bus for subscribing to DOM changes
    * @param onMutation - Callback when a relevant mutation occurs
+   * @param holder - the block's holder. With it, only batches inside the holder ask this block
    */
   constructor(
     private readonly getToolElement: () => HTMLElement | null,
     private readonly blokEventBus: EventsDispatcher<BlokEventMap> | null,
-    private readonly onMutation: (mutations: MutationRecord[] | undefined) => void
+    private readonly onMutation: (mutations: MutationRecord[] | undefined) => void,
+    private readonly holder: Element | null = null
   ) {}
 
   /**
@@ -141,7 +196,7 @@ export class MutationHandler {
       return;
     }
 
-    this.watcher = { getToolElement: this.getToolElement, onMutation: this.onMutation };
+    this.watcher = { holder: this.holder, getToolElement: this.getToolElement, onMutation: this.onMutation };
 
     if (this.blokEventBus !== null) {
       routerOf(this.blokEventBus).add(this.watcher);

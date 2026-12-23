@@ -1,3 +1,4 @@
+import { parseUntrustedHtml } from './inert-html';
 import type { InlineNode } from '../../shared/rich-text/inline-tree';
 import { inlineTreeToSegments } from '../../shared/rich-text/html-to-segments';
 import type { RichText } from '../../../types/rich-text';
@@ -21,16 +22,12 @@ const toNodes = (nodes: NodeListOf<ChildNode>): InlineNode[] => Array.from(nodes
 
 /** Inline HTML → parser-neutral tree through an inert document. */
 export const parseInlineHtmlWithDom = (html: string): InlineNode[] => {
-  // Every new table cell writes an empty text; a document per cell adds up.
+  // Every new table cell writes an empty text.
   if (html === '') {
     return [];
   }
 
-  const body = document.implementation.createHTMLDocument('').body;
-
-  body.innerHTML = html;
-
-  return toNodes(body.childNodes);
+  return toNodes(parseUntrustedHtml(html).childNodes);
 };
 
 /** Inline HTML → canonical segments (editor bundle). */

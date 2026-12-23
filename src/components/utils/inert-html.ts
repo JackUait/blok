@@ -7,6 +7,13 @@ const inertDocument = {
   current: undefined as Document | undefined,
 };
 
+/** A new `<div>` of the shared inert document, for parsing markup that must load nothing. */
+export const createInertDiv = (): HTMLElement => {
+  inertDocument.current ??= document.implementation.createHTMLDocument('');
+
+  return inertDocument.current.createElement('div');
+};
+
 /**
  * Parse untrusted HTML into a detached wrapper element.
  *
@@ -24,9 +31,7 @@ const inertDocument = {
  * @returns a detached wrapper holding the parsed markup
  */
 export function parseUntrustedHtml(html: string): HTMLElement {
-  inertDocument.current ??= document.implementation.createHTMLDocument('');
-
-  const wrapper = inertDocument.current.createElement('div');
+  const wrapper = createInertDiv();
 
   wrapper.innerHTML = html;
 

@@ -32,7 +32,7 @@ import type { TagConfig, ToolSanitizerConfig } from '../../../types/configs/sani
 import type { SavedData } from '../../../types/data-formats';
 import { protectPageReferenceAnchor } from '../../shared/page-reference';
 import { cleanHtml, isMarkupFree, type CleanerTags } from './html-cleaner';
-import { parseUntrustedHtml } from './inert-html';
+import { createInertDiv, parseUntrustedHtml } from './inert-html';
 import { isSafeAttribute, PLAINTEXT } from '../../shared/sanitize-rules';
 import {
   cloneSanitizerConfig,
@@ -185,7 +185,7 @@ export const stripUnsafeUrls = (value: string): string => {
   // A detached <div> of an inert document: the same context the cleaner and
   // a block's innerHTML parse in. A <template> parses a leading <col> in
   // column-group mode and drops every later tag, so it would miss them.
-  const root = document.implementation.createHTMLDocument('').createElement('div');
+  const root = createInertDiv();
 
   root.innerHTML = value;
 

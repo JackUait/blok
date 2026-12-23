@@ -11,37 +11,52 @@ export type ToolClass = BlockToolAdapter | InlineToolAdapter | BlockTuneAdapter;
  * Class to store Blok Tools
  */
 export class ToolsCollection<V extends ToolClass = ToolClass> extends Map<string, V> implements ToolsCollectionInterface<V> {
+  /** The by-type collections handed out since the last change. Saving asks for one per block. */
+  private views: Map<string, unknown> | undefined = new Map();
+
+  public override set(name: string, tool: V): this {
+    // Unset while Map's own constructor fills this collection.
+    this.views?.clear();
+
+    return super.set(name, tool);
+  }
+
+  public override delete(name: string): boolean {
+    this.views?.clear();
+
+    return super.delete(name);
+  }
+
+  public override clear(): void {
+    this.views?.clear();
+    super.clear();
+  }
+
   /**
    * Returns Block Tools collection
    */
   public get blockTools(): ToolsCollection<BlockToolAdapter> {
-    const tools = Array
+    return this.view('blockTools', () => new ToolsCollection<BlockToolAdapter>(Array
       .from(this.entries())
-      .filter(([, tool]) => tool.isBlock()) as [string, BlockToolAdapter][];
-
-    return new ToolsCollection<BlockToolAdapter>(tools);
+      .filter(([, tool]) => tool.isBlock()) as [string, BlockToolAdapter][]));
   }
 
   /**
    * Returns Inline Tools collection
    */
   public get inlineTools(): ToolsCollection<InlineToolAdapter> {
-    const tools = Array
+    return this.view('inlineTools', () => new ToolsCollection<InlineToolAdapter>(Array
       .from(this.entries())
-      .filter(([, tool]) => tool.isInline()) as [string, InlineToolAdapter][];
-
-    return new ToolsCollection<InlineToolAdapter>(tools);
+      .filter(([, tool]) => tool.isInline()) as [string, InlineToolAdapter][]));
   }
 
   /**
    * Returns Block Tunes collection
    */
   public get blockTunes(): ToolsCollection<BlockTuneAdapter> {
-    const tools = Array
+    return this.view('blockTunes', () => new ToolsCollection<BlockTuneAdapter>(Array
       .from(this.entries())
-      .filter(([, tool]) => tool.isTune()) as [string, BlockTuneAdapter][];
-
-    return new ToolsCollection<BlockTuneAdapter>(tools);
+      .filter(([, tool]) => tool.isTune()) as [string, BlockTuneAdapter][]));
   }
 
   /**
@@ -64,5 +79,17 @@ export class ToolsCollection<V extends ToolClass = ToolClass> extends Map<string
       .filter(([, tool]) => !tool.isInternal);
 
     return new ToolsCollection<V>(tools);
+  }
+
+  /** The collection made last time for `type`, or a new one. */
+  private view<T extends ToolClass>(type: string, make: () => ToolsCollection<T>): ToolsCollection<T> {
+    const known = this.views?.get(type) as ToolsCollection<T> | undefined;
+    const collection = known ?? make();
+
+    if (known === undefined) {
+      this.views?.set(type, collection);
+    }
+
+    return collection;
   }
 }

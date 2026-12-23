@@ -24,6 +24,7 @@
  * that reads its siblings or parent can see them stale.
  */
 
+import { createInertDiv } from './inert-html';
 import { isScriptCarryingAttribute } from '../../shared/url-policy';
 
 import { isClobbered } from './dom-clobbering';
@@ -471,8 +472,7 @@ export const cleanHtml = (html: string, tags: CleanerTags): string => {
     return html;
   }
 
-  const sandbox = document.implementation.createHTMLDocument('');
-  const root = sandbox.createElement('div');
+  const root = createInertDiv();
 
   root.innerHTML = html;
   new CleanerRun(tags).cleanChildren(root);

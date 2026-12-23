@@ -37,3 +37,24 @@ fn parse_matches_the_c_sharp_parser() {
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
+
+#[test]
+fn text_and_tags_moved_out_of_a_table_cost_the_same_each() {
+    let fastest = |count: usize| {
+        let page = format!("<table>{}", "<br>".repeat(count));
+        (0..3)
+            .map(|_| {
+                let start = std::time::Instant::now();
+                parse(page.as_bytes(), "https://example.com/");
+                start.elapsed()
+            })
+            .min()
+            .unwrap()
+    };
+    let (small, large) = (fastest(10_000), fastest(80_000));
+    // 8 times the tags: 8 times the work, or 64 when each looks past all others.
+    assert!(
+        large < small * 24,
+        "{small:?} for 10000, {large:?} for 80000"
+    );
+}

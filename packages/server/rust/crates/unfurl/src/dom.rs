@@ -62,7 +62,10 @@ impl Sink {
 
     fn detach(nodes: &mut [Node], child: usize) {
         if let Some(parent) = nodes[child].parent.take() {
-            nodes[parent].children.retain(|&c| c != child);
+            // From the end: nodes that move are nearly always the latest.
+            if let Some(at) = nodes[parent].children.iter().rposition(|&c| c == child) {
+                nodes[parent].children.remove(at);
+            }
         }
     }
 
@@ -248,7 +251,7 @@ impl TreeSink for Sink {
             let index = nodes[parent]
                 .children
                 .iter()
-                .position(|c| c == sibling)
+                .rposition(|c| c == sibling)
                 .unwrap_or(0);
             (parent, index)
         };
@@ -262,7 +265,7 @@ impl TreeSink for Sink {
                 let index = nodes[parent]
                     .children
                     .iter()
-                    .position(|c| c == sibling)
+                    .rposition(|c| c == sibling)
                     .unwrap_or(0);
                 drop(nodes);
                 self.insert(parent, index, new_node);

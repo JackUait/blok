@@ -10507,6 +10507,8 @@ export class DatabaseTool implements BlockTool {
 
     // r14 db-gallery-multi-card-drag: Notion keeps every carried card selected.
     if (gallery) this.selectRows(carried);
+    const reparents = this.rowsToReparent(carried, result.parentId);
+    const pair = this.model.subItemPair();
     const move = (): void => {
       carried.reduce<string | null>((after, id) => {
         const row = this.model.getRow(id);
@@ -10522,13 +10524,16 @@ export class DatabaseTool implements BlockTool {
           this.updateRowBlock(id, { [groupBy]: value });
           this.sync.syncUpdateRow({ rowId: id, properties: { [groupBy]: value } });
         }
+        if (reparents.includes(id)) this.commitRelation(id, pair?.forward ?? '', result.parentId === null || result.parentId === undefined ? [] : [{ id: result.parentId }]);
+        // r14: a drop into an empty group has no neighbours; the row keeps its place in the shared order.
+        if (groupBy !== undefined && after === null && beforeRowId === null) return id;
         this.placeRow(view, id, after, beforeRowId, context?.owner);
 
         return id;
       }, afterRowId);
     };
 
-    if (carried.length > 1 && this.api.blocks.transact !== undefined) this.api.blocks.transact(move);
+    if ((carried.length > 1 || reparents.length > 0) && this.api.blocks.transact !== undefined) this.api.blocks.transact(move);
     else move();
     if (context === undefined) this.rerenderView({ keepDrawer: true });
     else context.redraw();
@@ -10536,6 +10541,23 @@ export class DatabaseTool implements BlockTool {
       this.landRows(carried);
       this.focusLandedItem(rowId);
     }
+  }
+
+  /**
+   * r14 db-table-subitem-row-drag: the dropped rows whose "Parent item" changes. A row never becomes a
+   * sub-item of itself or of its own sub-items.
+   */
+  private rowsToReparent(rowIds: string[], parentId: string | null | undefined): string[] {
+    const pair = this.model.subItemPair();
+
+    if (pair === undefined || parentId === undefined) return [];
+    const rows = this.model.getOrderedRows();
+
+    return rowIds.filter((id) => {
+      const current = relationIdsOf(this.model.getRow(id)?.properties[pair.forward])[0] ?? null;
+
+      return current !== parentId && parentId !== id && (parentId === null || !descendantsOf(id, rows, pair.forward).includes(parentId));
+    });
   }
 
   /** Same as the drawer: a label the user kept goes back as the saved (unlocalized) one. */

@@ -20,6 +20,8 @@ export interface TableRowDropResult {
   groupKey: string;
   /** Group the row came from. */
   fromGroupKey: string;
+  /** Sub-items nested in the table: the row the dropped one becomes a sub-item of, or null for top level. */
+  parentId?: string | null;
 }
 
 export interface TableRowDragOptions {
@@ -54,7 +56,16 @@ export class DatabaseTableRowDrag {
   private lineSlot: HTMLElement | null = null;
   /** Lines fading out after a slot change, each with the timer that removes it. */
   private readonly leaving = new Map<HTMLElement, number>();
-  private target: { before: HTMLElement | null; after: HTMLElement | null; groupKey: string } | null = null;
+  private target: { before: HTMLElement | null; after: HTMLElement | null; groupKey: string; parentId?: string | null } | null = null;
+  /** The carried rows with their sub-items: none of them is a slot. */
+  private excluded = new Set<HTMLElement>();
+  /** Sub-items are nested in this table: a drop names its parent. */
+  private nested = false;
+  /**
+   * Open groups with no rows, measured from the grid's top at the start: Notion's slot runs from the
+   * group's title row down, and its line sits at the top of the group's body.
+   */
+  private emptyGroups: Array<{ section: HTMLElement; key: string; top: number; line: number }> = [];
   private targetHeader: HTMLElement | null = null;
   private autoScroll: AutoScroll | null = null;
   private lastY = 0;
@@ -150,10 +161,31 @@ export class DatabaseTableRowDrag {
     this.ghost = this.copies[this.moving.indexOf(rowEl)]?.el ?? null;
 
     this.line = this.createLine();
+    this.emptyGroups = this.measureEmptyGroups();
+    this.nested = this.grid.querySelector('[data-subitem-depth]') !== null;
+    this.excluded = this.nested ? this.subtreesOf(this.moving) : new Set(this.moving);
     // Notion hides every row's + ⋮⋮ and checkbox while a row drags; the copies keep theirs.
     this.grid.setAttribute('data-row-dragging', '');
     this.state.busy = true;
     this.autoScroll = createDatabaseAutoScroll(this.grid, 'y', rowAutoScrollSpeed, () => this.track(this.lastY));
+  }
+
+  private measureEmptyGroups(): Array<{ section: HTMLElement; key: string; top: number; line: number }> {
+    const gridTop = this.grid.getBoundingClientRect().top;
+
+    return [...this.grid.querySelectorAll<HTMLElement>('[data-blok-database-table-group]:not([data-collapsed])')]
+      .filter((section) => section.querySelector('[data-blok-database-table-row]') === null)
+      .flatMap((section) => {
+        const header = section.querySelector(':scope > [data-blok-database-table-group-header]');
+        const body = section.querySelector('[data-blok-database-table-add-row]') ?? section.querySelector('[data-blok-database-table-body]');
+
+        return header === null || body === null ? [] : [{
+          section,
+          key: section.getAttribute('data-group-key') ?? '',
+          top: header.getBoundingClientRect().top - gridTop,
+          line: body.getBoundingClientRect().top - gridTop,
+        }];
+      });
   }
 
   private rowEls(): HTMLElement[] {
@@ -161,31 +193,87 @@ export class DatabaseTableRowDrag {
   }
 
   private track(clientY: number): void {
-    const rows = this.rowEls().filter((el) => !this.moving.includes(el));
-    const before = rows.find((el) => {
+    // Rows and "+ New sub-item" lines, in table order; the carried rows' own sub-items move with them.
+    const slots = this.slotEls().filter((el) => !this.excluded.has(el));
+    const slot = slots.find((el) => {
       const rect = el.getBoundingClientRect();
 
       return clientY < rect.top + rect.height / 2;
     }) ?? null;
-    const index = before === null ? rows.length : rows.indexOf(before);
-    const after = index > 0 ? rows[index - 1] : null;
-    const groupKey = (before ?? after)?.getAttribute('data-group-key') ?? '';
+    const index = slot === null ? slots.length : slots.indexOf(slot);
+    const isRow = (el: HTMLElement): boolean => el.hasAttribute('data-blok-database-table-row');
+    const before = slots.slice(index).find(isRow) ?? null;
+    const after = slots.slice(0, index).reverse().find(isRow) ?? null;
+    const gridRect = this.grid.getBoundingClientRect();
+    const empty = this.emptyGroupAt(clientY - gridRect.top, before, after);
+    const groupKey = empty?.key ?? (before ?? after)?.getAttribute('data-group-key') ?? '';
+    const parentId = this.nested ? this.parentAt(slot) : undefined;
 
-    this.target = { before, after, groupKey };
+    this.target = empty === undefined
+      ? { before, after, groupKey, ...(parentId !== undefined ? { parentId } : {}) }
+      : { before: null, after: null, groupKey };
     this.markTargetGroup(groupKey);
 
-    this.crossfade(before);
+    this.crossfade(empty?.section ?? slot);
     const line = this.line;
 
     if (line === null) {
       return;
     }
-    const gridRect = this.grid.getBoundingClientRect();
-    const edge = before !== null ? before.getBoundingClientRect().top : after?.getBoundingClientRect().bottom ?? gridRect.top;
+    const slotTop = slot !== null ? slot.getBoundingClientRect().top : after?.getBoundingClientRect().bottom ?? gridRect.top;
+    const edge = empty !== undefined ? gridRect.top + empty.line : slotTop;
 
     // notion-motion.md Round 9: the line's top sits on the boundary, not centred on it.
     line.style.top = `${edge - gridRect.top}px`;
     line.setAttribute('data-visible', '');
+  }
+
+  private slotEls(): HTMLElement[] {
+    return [...this.grid.querySelectorAll<HTMLElement>('[data-blok-database-table-row], [data-blok-database-add-subitem]')];
+  }
+
+  /**
+   * r14 db-table-subitem-row-drag: the slot's own parent. A "+ New sub-item" line names it; a row's
+   * parent is the nearest row above it one level up; the end of the table is top level.
+   */
+  private parentAt(slot: HTMLElement | null): string | null {
+    if (slot === null) return null;
+    if (slot.hasAttribute('data-blok-database-add-subitem')) return slot.getAttribute('data-parent-id');
+    const depth = Number(slot.getAttribute('data-subitem-depth') ?? 0);
+
+    if (depth === 0) return null;
+    const rows = this.rowEls();
+    const above = rows.slice(0, rows.indexOf(slot)).reverse()
+      .find((el) => Number(el.getAttribute('data-subitem-depth') ?? 0) === depth - 1);
+
+    return above?.getAttribute('data-row-id') ?? null;
+  }
+
+  /** The carried rows and, below each, its sub-items and their "+ New sub-item" lines (a line sits one level in). */
+  private subtreesOf(moving: HTMLElement[]): Set<HTMLElement> {
+    const all = this.slotEls();
+    const depthOf = (el: HTMLElement): number =>
+      Number(el.getAttribute('data-subitem-depth') ?? (el.style.getPropertyValue('--blok-database-subitem-depth') || 0));
+    const out = new Set<HTMLElement>(moving);
+
+    moving.forEach((row) => {
+      const depth = depthOf(row);
+      const rest = all.slice(all.indexOf(row) + 1);
+      const end = rest.findIndex((el) => depthOf(el) <= depth);
+
+      (end === -1 ? rest : rest.slice(0, end)).forEach((el) => out.add(el));
+    });
+
+    return out;
+  }
+
+  /** The last empty group between the two rows whose title row the pointer has reached. */
+  private emptyGroupAt(y: number, before: HTMLElement | null, after: HTMLElement | null): { section: HTMLElement; key: string; line: number } | undefined {
+    return this.emptyGroups
+      .filter(({ section, top }) => y >= top
+        && (after === null || (after.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0)
+        && (before === null || (before.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_PRECEDING) !== 0))
+      .at(-1);
   }
 
   /** Notion shows the ⋯ and + of the group a row would land in. Written only when the group changes. */
@@ -269,6 +357,7 @@ export class DatabaseTableRowDrag {
       afterRowId: target.after?.getAttribute('data-group-key') === target.groupKey ? afterRowId : null,
       groupKey: target.groupKey,
       fromGroupKey: press.rowEl.getAttribute('data-group-key') ?? '',
+      ...(target.parentId !== undefined ? { parentId: target.parentId } : {}),
     });
   };
 
@@ -318,6 +407,9 @@ export class DatabaseTableRowDrag {
     this.copies.forEach(({ el }) => el.remove());
     this.moving = [];
     this.copies = [];
+    this.emptyGroups = [];
+    this.excluded = new Set();
+    this.nested = false;
     this.line?.remove();
     this.leaving.forEach((timer, el) => {
       window.clearTimeout(timer);

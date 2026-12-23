@@ -68,6 +68,26 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe('file card object', () => {
+  test('is drawn on screen and skipped far off it', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'reads what Chromium skips');
+    await createBlokWithFile(page, { url: `${REMOTE}/a.bin`, fileName: 'a.bin' });
+    const drawn = page.locator(`${FILE_BLOCK_SELECTOR} [data-file-object][aria-hidden="true"] > *`).first();
+    // Both frames: Chromium decides what to skip once per frame.
+    const isDrawn = (): Promise<boolean> => drawn.evaluate((element) => new Promise((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve(element.checkVisibility({ contentVisibilityAuto: true }))));
+    }));
+
+    await expect.poll(isDrawn).toBe(true);
+    await page.evaluate((holder) => {
+      const spacer = document.createElement('div');
+
+      spacer.style.height = '20000px';
+      document.getElementById(holder)?.before(spacer);
+      window.scrollTo(0, 0);
+    }, HOLDER_ID);
+    await expect.poll(isDrawn).toBe(false);
+  });
+
   test('a code file shows an editor tab with the first lines the file really has', async ({ page }) => {
     await serve(page, '/main.ts', 'export const answer = 42;\nconsole.log(answer);\n', 'text/plain');
     await createBlokWithFile(page, { url: `${REMOTE}/main.ts`, fileName: 'main.ts', size: 2048 });

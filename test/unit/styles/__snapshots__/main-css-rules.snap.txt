@@ -38869,6 +38869,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   position: absolute;
   inset: 0;
   overflow: hidden;
+  content-visibility: auto;
   border-radius: var(--blok-radius-inner, var(--blok-radius-block));
   pointer-events: none;
   font-family: inherit;

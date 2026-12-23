@@ -230,6 +230,8 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
+  /* One object is up to a thousand nodes; far off screen it is not drawn. */
+  content-visibility: auto;
   /* The card publishes its corner inside its 1px line. */
   border-radius: var(--blok-radius-inner, var(--blok-radius-block));
   pointer-events: none;

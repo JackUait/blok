@@ -182,6 +182,60 @@ test.describe('a column list is a selectable block (RULES C5, Q1)', () => {
     expect(await saved(page)).toBe('paragraph:p paragraph:q');
   });
 
+  test('arrows never stop on a column, so Backspace after them takes only the block they reached', async ({ page }) => {
+    await open(page, COLUMNS);
+    await selectByEscape(page, 'p');
+    await press(page, 'ArrowDown');
+    await press(page, 'ArrowDown');
+
+    await press(page, 'Backspace');
+    await settle(page);
+    const after = await saved(page);
+
+    expect(after).not.toContain('l1');
+    expect(after).toContain('L>l2');
+    expect(after).toContain('R>r1');
+    expect(after).toContain('R>r2');
+  });
+
+  test('one undo brings back a deleted column list with its columns (RULES C3)', async ({ page }) => {
+    await open(page, COLUMNS);
+    const before = await saved(page);
+
+    await selectByEscape(page, 'l1');
+    await press(page, 'Shift+ArrowUp');
+    await press(page, 'Backspace');
+    expect(await saved(page)).toBe('paragraph:p paragraph:q');
+
+    await press(page, 'ControlOrMeta+z');
+    await settle(page);
+    expect(await saved(page)).toBe(before);
+  });
+
+  test('Cmd+D copies a selected column list with its columns and selects the copy (RULES C4)', async ({ page }) => {
+    await open(page, COLUMNS);
+    await selectByEscape(page, 'l1');
+    await press(page, 'Shift+ArrowUp');
+
+    await press(page, 'ControlOrMeta+d');
+    await settle(page);
+    const types = await page.evaluate(async () => {
+      const output = await window.blokInstance?.save();
+
+      return (output?.blocks ?? []).map((block) => block.type);
+    });
+
+    expect(types.filter((type) => type === 'column_list')).toHaveLength(2);
+    expect(types.filter((type) => type === 'column')).toHaveLength(4);
+    expect(types.filter((type) => type === 'paragraph')).toHaveLength(10);
+    const selection = await page.evaluate(() => Array.from(document.querySelectorAll('[data-blok-selected="true"]'))
+      .map((el) => el.getAttribute('data-blok-component') ?? ''));
+
+    expect(selection).not.toContain('column');
+    expect(selection.filter((tool) => tool === 'column_list')).toHaveLength(1);
+    expect(await selectedIds(page)).not.toContain('cl');
+  });
+
   test('a selected column never takes the other column\'s blocks with it', async ({ page }) => {
     await open(page, THREE_COLUMNS);
     await page.evaluate(() => {

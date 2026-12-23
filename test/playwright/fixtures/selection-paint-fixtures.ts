@@ -180,12 +180,8 @@ export const CONTAINER_FIXTURES: ContainerFixture[] = [
   },
 ];
 
-/**
- * Pairs of a container and a leaf no user can make: a tab refuses a tabs child,
- * and a column never holds another column list.
- */
-export const isImpossiblePair = (container: string, leaf: string): boolean =>
-  (container === 'tab' && leaf === 'tabs') || (container === 'column' && leaf === 'column_list');
+/** Pairs of a container and a leaf no user can make: a tab refuses a tabs child (`TabTool.childTools`). */
+export const isImpossiblePair = (container: string, leaf: string): boolean => container === 'tab' && leaf === 'tabs';
 
 /** Tools from defaultBlockTools deliberately not in either table, each with the reason. */
 export const FIXTURE_EXEMPTIONS: Record<string, string> = {

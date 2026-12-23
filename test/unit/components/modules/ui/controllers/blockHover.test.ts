@@ -11,6 +11,8 @@ const createBlokStub = (): BlokModules => {
     BlockManager: {
       blocks: [],
       getBlockByChildNode: vi.fn(),
+      // Mirrors the real rule: a column or a tab is never a unit; the column list is (RULES C5).
+      isSelectionUnit: vi.fn((block: Block) => block.name !== 'column' && block.name !== 'tab'),
     },
     Toolbar: {
       opened: false,
@@ -1495,7 +1497,8 @@ describe('BlockHoverController', () => {
       expect(eventsDispatcher.emit).not.toHaveBeenCalled();
     });
 
-    it('does NOT emit a hover for a column_list block (container is not selectable)', () => {
+    // RULES C5: the column list is a block of its own, so its padding hovers it.
+    it('emits a hover for a column_list block', () => {
       const { controller, blok, eventsDispatcher } = createBlockHoverController();
       const columnListBlock = createMockBlock('cl-1', 100, 400);
 
@@ -1521,14 +1524,16 @@ describe('BlockHoverController', () => {
       document.dispatchEvent(event);
       vi.runAllTimers();
 
-      expect(eventsDispatcher.emit).not.toHaveBeenCalled();
+      expect(eventsDispatcher.emit).toHaveBeenCalledWith(BlockHovered, {
+        block: columnListBlock,
+        target: listWrapper,
+      });
     });
 
-    it('excludes column/column_list from nearest-block detection, keeping the inner child', () => {
+    it('picks the block inside a column from the gutter, never the column or its list', () => {
       /**
-       * When the cursor is in the left gutter beside a column, nearest-block
-       * detection must target the block INSIDE the column, never the column or
-       * its column_list wrapper.
+       * The list is a candidate (RULES C5) but its holder wraps the child, so
+       * the deeper child owns the gutter on its line.
        */
       const { controller, blok, eventsDispatcher } = createBlockHoverController();
       const columnListBlock = createMockBlock('cl-1', 100, 300);
@@ -1537,6 +1542,13 @@ describe('BlockHoverController', () => {
 
       (columnListBlock as unknown as { name: string }).name = 'column_list';
       (columnBlock as unknown as { name: string }).name = 'column';
+
+      for (const nested of [columnListBlock, columnBlock, childBlock]) {
+        nested.holder.setAttribute('data-blok-testid', 'block-wrapper');
+      }
+      columnListBlock.holder.appendChild(columnBlock.holder);
+      columnBlock.holder.appendChild(childBlock.holder);
+      document.body.appendChild(columnListBlock.holder);
 
       const nonBlockElement = document.createElement('div');
 

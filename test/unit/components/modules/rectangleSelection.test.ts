@@ -2459,6 +2459,32 @@ describe('RectangleSelection', () => {
         expect(blockSelection.selectBlockByIndex).not.toHaveBeenCalledWith(0);
       });
 
+      // RULES C5: the list's padding above its columns is its own line, so a band from there takes the list.
+      it('takes the column list itself when the band starts on its own line and runs into a column\'s rows', () => {
+        const { rectangleSelection, blockManager, blockSelection } = createRectangleSelection();
+        const rect = (el: HTMLElement, left: number, top: number, width: number, height: number): void => {
+          vi.spyOn(el, 'getBoundingClientRect').mockReturnValue(new DOMRect(left, top, width, height));
+        };
+        const row = Object.assign(createBlockWithPosition('row-1', 0, 100), { name: 'column_list', tool: { ownsChildren: true, isLayout: true } });
+        const left = Object.assign(createBlockWithPosition('col-l', 0, 100, 'row-1'), { name: 'column', tool: { ownsChildren: false, isLayout: true } });
+        const right = Object.assign(createBlockWithPosition('col-r', 0, 100, 'row-1'), { name: 'column', tool: { ownsChildren: false, isLayout: true } });
+        const l1 = createBlockWithPosition('l1', 10, 40, 'col-l');
+        const r1 = createBlockWithPosition('r1', 10, 40, 'col-r');
+
+        rect(left.holder, 100, 0, 280, 100);
+        rect(right.holder, 420, 0, 280, 100);
+        rect(l1.holder, 100, 10, 280, 40);
+        rect(r1.holder, 420, 10, 280, 40);
+        withColumnsSlot(row, 10);
+        blockManager.blocks.push(row, left, l1, right, r1);
+
+        Object.assign(rectangleSelection, { startX: 200, mouseX: 200 });
+        dragBand(rectangleSelection, 5, 30, 2);
+
+        expect(blockSelection.selectBlockByIndex).toHaveBeenCalledWith(0);
+        [1, 2, 3, 4].forEach(index => expect(blockSelection.selectBlockByIndex).not.toHaveBeenCalledWith(index));
+      });
+
       // Notion r6 item 5: over a column's empty area the band takes the whole list.
       it('takes the column list itself when the band reaches a column but none of its rows (RULES C5)', () => {
         const { rectangleSelection, blockManager, blockSelection } = createRectangleSelection();

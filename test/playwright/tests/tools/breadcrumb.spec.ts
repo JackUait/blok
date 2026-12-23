@@ -141,7 +141,7 @@ test.describe('Breadcrumb block', () => {
   test('a click on the row beside the crumbs selects the block, as in Notion', async ({ page }) => {
     await mount(page, trailOf(2), [{ type: 'paragraph', data: { text: 'Above' } }, { type: 'breadcrumb', data: {} }]);
     const holder = page.locator('[data-blok-component="breadcrumb"]');
-    const box = await holder.locator(':scope > [data-blok-element-content]').boundingBox();
+    const box = await holder.locator('[data-blok-element-content]').first().boundingBox();
 
     if (box === null) {
       throw new Error('no breadcrumb');

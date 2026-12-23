@@ -76,15 +76,7 @@ const onTextLine = (input: HTMLElement, x: number, y: number): boolean => {
     && y <= rect.bottom - pad(style.paddingBottom) + LINE_EDGE;
 };
 
-const depth = (node: Element): number => {
-  let count = 0;
-
-  for (let at: Element | null = node; at !== null; at = at.parentElement) {
-    count += 1;
-  }
-
-  return count;
-};
+const depth = (node: Element): number => (node.parentElement === null ? 1 : 1 + depth(node.parentElement));
 
 /**
  * The innermost block whose box holds the point. The side band lies outside

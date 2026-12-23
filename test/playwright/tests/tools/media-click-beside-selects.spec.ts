@@ -44,7 +44,7 @@ const holderOf = (page: Page, tool: string): Locator =>
 
 /** Clicks the row's empty room to the right of the picture, at the picture's middle, inside the block box (RULES E2). */
 const clickBeside = async (page: Page, holder: Locator, picture: Locator): Promise<void> => {
-  const row = await holder.locator(':scope > [data-blok-element-content]').boundingBox();
+  const row = await holder.locator('[data-blok-element-content]').first().boundingBox();
   const frame = await picture.boundingBox();
 
   if (row === null || frame === null) {

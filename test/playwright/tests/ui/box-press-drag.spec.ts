@@ -49,6 +49,11 @@ const order = (page: Page): Promise<string[]> => page.evaluate(() =>
 const selectedIds = (page: Page): Promise<string[]> => page.evaluate(() =>
   Array.from(document.querySelectorAll('[data-blok-selected="true"]')).map((el) => el.getAttribute('data-blok-id') ?? ''));
 
+/** Two frames: an editable page has moved the block by then. */
+const nextFrames = (page: Page): Promise<void> => page.evaluate(() => new Promise<void>((resolve) => {
+  requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+}));
+
 /** Presses the heading's top space and drags it below p2. */
 const dragHeadingDown = async (page: Page): Promise<void> => {
   const from = await headingTopSpace(page);
@@ -92,7 +97,7 @@ test('a press on the heading\'s space that moves drags the heading (RULES Q3)', 
 test('on a read-only page the same press-drag moves nothing', async ({ page }) => {
   await mount(page, true);
   await dragHeadingDown(page);
-  await page.waitForTimeout(300);
+  await nextFrames(page);
 
   expect(await order(page)).toEqual([ 'h1', 'p1', 'p2' ]);
 });

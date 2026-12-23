@@ -39,7 +39,7 @@ export const SELECTION_KEYS: Array<{ key: string; does: string; actions: string[
   { key: 'Cmd+Shift+Enter', does: 'The first block\'s own action, which a page reads as "open in a new tab".', actions: [ 'activate-new-tab' ] },
   { key: 'Backspace, Delete', does: 'Every selected block goes, in one undo step. A database asks first, a page goes to Trash with a toast, a locked block stays. Nothing is selected after.', actions: [ 'delete' ] },
   { key: 'Escape', does: 'Clears the selection. No caret comes back. The next arrow selects the block it left.', actions: [ 'escape' ] },
-  { key: 'Up, Down', does: 'Selects the next block that shows, in tree order. At the page edges the selection stays.', actions: [ 'up', 'down' ] },
+  { key: 'Up, Down', does: 'Selects the next block that shows, in tree order. At the page edges the selection stays. A database\'s table or list view is walked row by row: Up from the block below picks its last row, Down from the selected database its first, past the ends the database or the block after it.', actions: [ 'up', 'down' ] },
   { key: 'Alt+Up, Alt+Down', does: 'Selects the next sibling, skipping children.', actions: [ 'sibling-up', 'sibling-down' ] },
   { key: 'Cmd+Up, Cmd+Down', does: 'Selects the first or last top-level block of the page.', actions: [ 'first', 'last' ] },
   { key: 'Left, Right', does: 'Left closes an open toggle, else selects the parent. Right opens a closed toggle, else selects the first child. Columns and tabs are stepped through.', actions: [ 'left', 'right' ] },
@@ -84,6 +84,7 @@ const MUST_DECLARE: Array<{ what: string; detail: string }> = [
   { what: 'onNavigationEnter', detail: 'If Enter should open the block\'s own editor. Return true when it acted.' },
   { what: 'onNavigationActivate', detail: 'If Cmd+Enter should open or start something. To-dos and toggles need none.' },
   { what: 'onNavigationFullScreen', detail: 'If Space should open a full-screen view.' },
+  { what: 'onNavigationStep', detail: 'If the block draws rows of its own that Up and Down should walk, as a database does.' },
   { what: 'blockMenu.rows', detail: 'The tool\'s own first-group menu rows, in order. The rest go under More options.' },
   { what: 'blockMenu.titleKey', detail: 'Only when the toolbox entries do not name the block\'s kind.' },
   { what: 'The laws', detail: 'selection-entry-law.spec.ts clicks every row, selection-keys-law.spec.ts presses its keys, selection-origin-law.spec.ts checks a key does the same whatever made the selection, selection-menu-law.spec.ts opens its menu. A pending RULES id runs as test.fail(); delete it when the case is fixed.' },
@@ -99,7 +100,7 @@ const PENDING: string[] = [
   'Q1 (C5): a column list as a block you select.',
   'Q2, Q3: the box click for third-party tools; a press that moves drags the block or starts the lasso.',
   'Q4, Q5, Q7: Shift+arrow at a text edge, typing on a selection and the 4/5/6 digit map keep what is built until the user decides.',
-  'Q6: which blocks refuse Tab children. Q8, Q9: tables and database rows. Q10: menus on a read-only page. Q11: Ask AI in the block menu.',
+  'Q6: which blocks refuse Tab children. Q8: tables. Q9: database rows in board, gallery, calendar and timeline views, and a row\'s own Page menu. Q10: menus on a read-only page. Q11: Ask AI in the block menu.',
 ];
 
 const SPECIMEN: OutputBlockData[] = [

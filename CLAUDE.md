@@ -278,7 +278,7 @@ What a block selection does, measured from Notion (selection lab, `~/Packages/.b
 - Cmd+Enter: the first block that acts decides. To-dos flip together, toggles open or close together, else its `onNavigationActivate` (open a page, a preview). Cmd+Shift+Enter: that action as "new tab".
 - Backspace/Delete: every selected block goes, one undo step. A database asks first, a page goes to Trash with a toast, a locked block stays. Nothing is selected after; the next arrow selects the block before.
 - Escape: clears the selection, no caret. The next arrow selects the block it left.
-- Up/Down: the next block that shows, from the pivot (the moving end); stays at the page edges. Alt+Up/Down: next sibling. Cmd+Up/Down: first or last top-level block. Left: an open toggle closes, else the parent. Right: a closed toggle opens, else the first child. Columns and tabs are stepped through.
+- Up/Down: the next block that shows, from the pivot (the moving end); stays at the page edges. A database's table or list view is walked row by row: Up from the block below picks its last shown row, Down from the selected database its first, as its own row pick ("1 selected"); past the first row the database is selected, past the last the block after it (`onNavigationStep`). Other views stay one block. Alt+Up/Down: next sibling. Cmd+Up/Down: first or last top-level block. Left: an open toggle closes, else the parent. Right: a closed toggle opens, else the first child. Columns and tabs are stepped through.
 - Shift+Up/Down: grow or shrink at the pivot. Down never steps into children; Up from a first child takes the parent. Not in a table cell.
 - Cmd+Shift+Up/Down: the set moves one drop slot; container edges are slots, a closed toggle is hopped (`selection-move.ts`, one undo step).
 - Tab nests each block under the block above; Shift+Tab moves it out after its parent.
@@ -290,13 +290,13 @@ What a block selection does, measured from Notion (selection lab, `~/Packages/.b
 
 **The menu frame** (⋮⋮, right click, Cmd+/): Search actions… on top, then the title line (the kind, or "N blocks"), then Turn into ›, Color › where every block takes it, the tool's own rows, then Copy link, Duplicate, Move to, Delete. `blockMenu.rows` orders the tool's rows; past five, Turn into and Color counted, the rest go under More options ›. `blockMenu.lead` rows come before Turn into. `blockMenu.titleKey` names the title when toolbox entries do not.
 
-**A new block must declare** a row in `test/playwright/fixtures/selection-behaviour-fixtures.ts` (clicks, parts, Enter, Cmd+Enter, Space, menu title and first group), plus `onNavigationEnter`, `onNavigationActivate`, `onNavigationFullScreen` and `blockMenu.rows`/`titleKey` where it has them. `selection-behaviour-coverage-law.test.ts` fails without the row. `selection-entry-law.spec.ts` clicks it, `selection-keys-law.spec.ts` presses its keys, `selection-origin-law.spec.ts` checks every origin gives the same result, `selection-menu-law.spec.ts` opens its menu. A `pending` RULES id runs as `test.fail()`; delete it when you fix the case, never add one to hide a failure.
+**A new block must declare** a row in `test/playwright/fixtures/selection-behaviour-fixtures.ts` (clicks, parts, Enter, Cmd+Enter, Space, menu title and first group), plus `onNavigationEnter`, `onNavigationActivate`, `onNavigationFullScreen`, `onNavigationStep` (rows it draws itself) and `blockMenu.rows`/`titleKey` where it has them. `selection-behaviour-coverage-law.test.ts` fails without the row. `selection-entry-law.spec.ts` clicks it, `selection-keys-law.spec.ts` presses its keys, `selection-origin-law.spec.ts` checks every origin gives the same result, `selection-menu-law.spec.ts` opens its menu. A `pending` RULES id runs as `test.fail()`; delete it when you fix the case, never add one to hide a failure.
 
 **Pending** (not built; do not document them as built):
 - E2: a click on a block's box off its text line selects it. Built only around pictures, video and the breadcrumb.
 - E9–E12: the divider line, list marker and quote bar select; a table and a database never select on a click.
 - K7: Enter opens a file's, embed's or bookmark's input and does nothing on a database (today it adds a line). K3, K9: Space and Cmd+Enter on an embed.
-- Containers: Q1 column list as a unit, Q8 the table Escape ladder, Q9 database rows by arrow.
+- Containers: Q1 column list as a unit, Q8 the table Escape ladder. Q9: database rows of board, gallery, calendar and timeline views by arrow, and a row's own "Page" menu.
 - Q2–Q7, Q10, Q11 wait on the user: box clicks for third-party tools, drag vs lasso, text-edge Shift+arrow, typing, Tab children, the digit map, read-only menus, Ask AI in the menu.
 
 ### Hover

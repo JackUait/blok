@@ -115,6 +115,42 @@ test.describe('"/" menu restyle', () => {
     expect(styled).toBeLessThan(size / 2);
   });
 
+  test('opening and closing the menu never restyles the other text fields of the page', async ({ page }) => {
+    const count = 300;
+
+    await createEditor(page);
+    await page.locator(PARAGRAPH_SELECTOR).click();
+    await openMenu(page);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Backspace');
+    await settle(page);
+
+    const cycle = async (): Promise<void> => {
+      await openMenu(page);
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('Backspace');
+      await settle(page);
+    };
+    const alone = await countStyled(page, cycle);
+
+    await page.locator(PARAGRAPH_SELECTOR).first().evaluate((field, copies) => {
+      const extra = Array.from({ length: copies }, () => {
+        const copy = document.createElement('div');
+
+        copy.contentEditable = 'true';
+        copy.setAttribute('data-blok-placeholder-active', 'x');
+        copy.setAttribute('data-placeholder', 'x');
+
+        return copy;
+      });
+
+      field.closest('[data-blok-interface]')?.append(...extra);
+    }, count);
+    await settle(page);
+
+    expect(await countStyled(page, cycle)).toBeLessThan(alone + count / 2);
+  });
+
   test('typing a filter letter restyles the menu at most twice', async ({ page }) => {
     await createEditor(page);
     await page.locator(PARAGRAPH_SELECTOR).click();

@@ -51,12 +51,12 @@ import { watchBlockNeighbors } from '../utils/block-neighbors';
  * Both attributes must be covered; the historical `[data-blok-placeholder]` selector
  * matched neither and was inert, leaving the placeholder visible behind the + menu.
  * The slash-search editable is skipped: its ::before paints the search pill.
- * The placeholder attribute comes before `[contentEditable=true]`: Chrome restyles,
- * on each toolbox open and close, every descendant with the compound's first attribute.
+ * The focus mark comes first: on each toolbox open and close, Chrome restyles every
+ * descendant with the compound's first attribute, and only the focused field has that one.
  */
 export const PLACEHOLDER_HIDE_ON_TOOLBOX_CLASSES: string[] = [
-  '[&[data-blok-toolbox-opened=true]_[data-blok-placeholder-active][contentEditable=true]:not([data-blok-slash-search]):focus]:before:opacity-0!',
-  '[&[data-blok-toolbox-opened=true]_[data-placeholder][contentEditable=true]:not([data-blok-slash-search]):focus]:before:opacity-0!',
+  '[&[data-blok-toolbox-opened=true]_[data-blok-focus-mark][data-blok-placeholder-active][contentEditable=true]:not([data-blok-slash-search]):focus]:before:opacity-0!',
+  '[&[data-blok-toolbox-opened=true]_[data-blok-focus-mark][data-placeholder][contentEditable=true]:not([data-blok-slash-search]):focus]:before:opacity-0!',
 ];
 
 /**

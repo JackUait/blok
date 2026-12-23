@@ -14,7 +14,10 @@ export const css = {
 
   // Popover container - mobile styles (applied conditionally)
   // Reset left/top from base class since inset shorthand may not properly override them in twMerge
-  popoverContainerMobile: 'pointer-events-none fixed max-w-none min-w-[calc(100%-var(--offset)*2)] left-auto top-auto inset-[auto_var(--offset)_calc(var(--offset)+env(safe-area-inset-bottom))_var(--offset)]',
+  popoverContainerMobile: 'pointer-events-none fixed max-w-none min-w-[calc(100%-var(--offset)*2)] left-auto top-auto inset-[auto_var(--offset)_calc(var(--offset)+max(var(--_blok-sheet-covered,0px),env(safe-area-inset-bottom)))_var(--offset)]',
+
+  // Opened sheet: 44px of the page stay free above it.
+  popoverContainerMobileFit: 'max-h-[calc(var(--_blok-sheet-space)-max(44px,env(safe-area-inset-top))-var(--offset)-env(safe-area-inset-bottom))]',
 
   // Popover container - opened state
   // No top padding: item-list menus sit flush to the top edge. The search-input's top gap

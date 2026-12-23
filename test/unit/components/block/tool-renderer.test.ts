@@ -177,6 +177,51 @@ describe('ToolRenderer', () => {
       });
     });
 
+    describe('rendered() of blocks made together', () => {
+      afterEach(() => {
+        vi.restoreAllMocks();
+      });
+
+      const compose = (id: string, rendered: () => void): ToolRenderer => {
+        const tool = { render: () => document.createElement('div'), save: () => ({}), rendered } as unknown as BlockTool;
+        const renderer = new ToolRenderer(tool, 'paragraph', id, tunesManager, {});
+
+        renderer.compose();
+
+        return renderer;
+      };
+
+      it('shares one frame callback and keeps the order', async () => {
+        const frames = vi.spyOn(window, 'requestAnimationFrame');
+        const calls: string[] = [];
+        const renderers = ['a', 'b', 'c'].map(id => compose(id, () => calls.push(id)));
+
+        expect(frames).toHaveBeenCalledTimes(1);
+        await Promise.all(renderers.map(renderer => renderer.ready));
+        expect(calls).toEqual(['a', 'b', 'c']);
+      });
+
+      it('goes on after one that throws', async () => {
+        const last = vi.fn();
+        const renderers = [compose('a', () => {
+          throw new Error('broken');
+        }), compose('b', last)];
+
+        await Promise.all(renderers.map(renderer => renderer.ready));
+        expect(last).toHaveBeenCalledTimes(1);
+      });
+
+      it('asks for its own frame in a later task', async () => {
+        const frames = vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(0);
+
+        compose('a', vi.fn());
+        await Promise.resolve();
+        compose('b', vi.fn());
+
+        expect(frames).toHaveBeenCalledTimes(2);
+      });
+    });
+
     describe('Placeholder attributes', () => {
       it('adds placeholder for non-paragraph tools', () => {
         toolInstance.render = vi.fn(() => mockRenderedElement);

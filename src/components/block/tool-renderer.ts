@@ -30,6 +30,36 @@ const getScaffold = (): { wrapper: HTMLDivElement; content: HTMLElement } => {
   return { wrapper: scaffold.wrapper, content: scaffold.content };
 };
 
+/** The rendered() calls of the blocks made in this task, for one shared frame callback. */
+const drawn: { calls: Array<() => void> | null } = { calls: null };
+
+/**
+ * Run `call` in the next frame, after those of the blocks made before it. One
+ * callback for all: Chrome ends a task's work after each, so a list drawn over
+ * hundreds of callbacks was counted hundreds of times.
+ */
+const inNextFrame = (call: () => void): void => {
+  if (drawn.calls !== null) {
+    drawn.calls.push(call);
+
+    return;
+  }
+
+  const calls = [ call ];
+  const close = (): void => {
+    if (drawn.calls === calls) {
+      drawn.calls = null;
+    }
+  };
+
+  drawn.calls = calls;
+  queueMicrotask(close);
+  requestAnimationFrame(() => {
+    close();
+    calls.forEach(run => run());
+  });
+};
+
 /**
  * Handles tool element composition, rendering, and DOM lifecycle.
  * Manages the wrapper, content element, and tool rendered element.
@@ -233,7 +263,7 @@ export class ToolRenderer {
       const toolInstance = this.toolInstance;
       const name = this.name;
 
-      requestAnimationFrame(() => {
+      inNextFrame(() => {
         try {
           if (this.destroyed) {
             return;

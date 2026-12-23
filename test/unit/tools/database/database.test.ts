@@ -7054,6 +7054,32 @@ describe('DatabaseTool', () => {
         tool.destroy();
       });
 
+      // research/r14-notion-db1-db2.md db-timeline-multi-bar-move: the selected bars move in one step and all stay selected.
+      it('writes several dragged bars in one step and keeps them all selected', () => {
+        const children = rowsWithDates();
+        const { tool, element, options } = timelineTool({ timelineBy: 'prop-due' }, children);
+        const transact = vi.fn((fn: () => void) => fn());
+
+        Object.assign(options.api.blocks, { transact });
+        const handlers = handlersOf(tool) as unknown as {
+          lassoRows: (ids: string[]) => void; selected: () => string[];
+          writeDatesMany: (writes: Array<{ rowId: string; write: { start?: string } }>) => void;
+        };
+
+        handlers.lassoRows(['row-1', 'row-2']);
+        expect(handlers.selected()).toEqual(['row-1', 'row-2']);
+        transact.mockClear();
+        handlers.writeDatesMany([{ rowId: 'row-1', write: { start: '2026-10-11' } }, { rowId: 'row-2', write: { start: '2026-10-14/2026-10-15' } }]);
+
+        expect(transact.mock.calls.length).toBeGreaterThan(0);
+        expect(vi.mocked(children[0].call).mock.calls.filter(([method]) => method === 'updateProperties')).toEqual([['updateProperties', { 'prop-due': '2026-10-11' }]]);
+        expect(vi.mocked(children[1].call).mock.calls.filter(([method]) => method === 'updateProperties')).toEqual([['updateProperties', { 'prop-due': '2026-10-14/2026-10-15' }]]);
+        expect(queryAllByData(element, 'data-blok-database-timeline-row').filter((el) => el.hasAttribute('data-blok-database-row-selected')).map((el) => el.getAttribute('data-row-id')))
+          .toEqual(['row-1', 'row-2']);
+
+        tool.destroy();
+      });
+
       it('stores a picked zoom and the table toggle on the view', () => {
         const { tool, element } = timelineTool();
 

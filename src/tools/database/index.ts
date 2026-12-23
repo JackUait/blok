@@ -7512,6 +7512,14 @@ export class DatabaseTool implements BlockTool {
         }),
         renameRow: (rowId, title) => this.updateRowTitleBlock(rowId, titlePropId, title),
         writeDates: (rowId, write) => this.writeTimelineDates(rowId, write, startId, endId),
+        ...(this.readOnly ? {} : {
+          selected: () => [...this.rowSelection],
+          // research/r14-notion-db1-db2.md db-timeline-multi-bar-move: one undo step, all kept selected.
+          writeDatesMany: (writes: Array<{ rowId: string; write: BarWrite }>) => {
+            this.inOneStep(() => writes.forEach(({ rowId, write }) => this.writeTimelineDates(rowId, write, startId, endId)));
+            this.landRows(writes.map((w) => w.rowId));
+          },
+        }),
         // Notion leaves a reordered row selected, its title and its bar.
         moveRow: (result) => {
           if (this.handleViewRowDrop(result)) this.landRow(result.rowId);

@@ -40,6 +40,7 @@ import { resolveCalculations, resolveCountCaps, resolveShowTimelineTable, resolv
 import { createOpenButton, fillCalculationCell, paintOpenButton, pressOpenButton } from './database-table-view';
 import type { RowPeek } from './database-table-view';
 import { isHistoryKey } from './database-keyboard';
+import { listAutoScrollSpeed } from './database-auto-scroll';
 import { getElementDirection } from '../../components/utils/direction';
 import { startInlineRename } from '../../components/utils/inline-rename';
 import { syncCommentBadge } from './database-comment-badge';
@@ -80,6 +81,10 @@ export interface TimelineHandlers {
   renameRow?: (rowId: string, title: string) => void;
   /** New stored values for the start and/or end property. */
   writeDates: (rowId: string, write: BarWrite) => void;
+  /** The selected rows, so a drag of one selected bar carries the others. */
+  selected?: () => string[];
+  /** Several selected bars moved together: one write, and they stay selected. */
+  writeDatesMany?: (writes: Array<{ rowId: string; write: BarWrite }>) => void;
   moveRow: (result: GalleryDropResult) => void;
   setZoom: (zoom: TimelineZoom) => void;
   openZoomMenu: (anchor: HTMLElement) => void;
@@ -137,6 +142,8 @@ export interface DatabaseTimelineViewOptions {
 }
 
 const DRAG_THRESHOLD = 4;
+/** Notion's edge scroll was read with one pointer move per ~100ms (r14 db-timeline-bar-edge-autoscroll); a longer pause scrolls no more. */
+const EDGE_SCROLL_MAX_STEP_MS = 100;
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -230,6 +237,12 @@ interface BarDrag {
   active: boolean;
   overDay: string;
   overPx: number;
+  /** Other selected bars a move carries (Notion's db-timeline-multi-bar-move). */
+  carried: string[];
+  /** The chart's scroller and its box, read once when the drag starts. */
+  scroll?: { el: HTMLElement; left: number; right: number };
+  /** When the last pointer move came, for the edge scroll's step. */
+  movedAt?: number;
 }
 
 interface LinkDrag {
@@ -1753,10 +1766,13 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
     const grabDay = this.dayAt(event.clientX);
     const grabPx = this.canvasOffset(event.clientX);
 
+    const mode = edge === 'start' || edge === 'end' ? edge : 'move';
+    const selected = mode === 'move' && this.options.handlers?.writeDatesMany !== undefined ? this.options.handlers.selected?.() ?? [] : [];
+
     this.drag = {
       kind: 'bar',
       rowId,
-      mode: edge === 'start' || edge === 'end' ? edge : 'move',
+      mode,
       grabDay,
       grabPx,
       startX: event.clientX,
@@ -1764,6 +1780,7 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
       active: false,
       overDay: grabDay,
       overPx: grabPx,
+      carried: selected.includes(rowId) ? selected.filter((id) => id !== rowId && this.barValues(id) !== null) : [],
     };
     // notion-motion.md Round 48 A8: an edge press selects the bar at once; a moved bar only after the drop.
     if (this.drag.mode !== 'move') {
@@ -1798,6 +1815,13 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
       drag.active = true;
       this.root?.setAttribute('data-dragging', drag.kind === 'bar' ? drag.mode : drag.kind);
       this.partsOf(drag.rowId).forEach((el) => el.setAttribute('data-dragging', ''));
+      if (drag.kind === 'bar') {
+        drag.carried.forEach((id) => this.partsOf(id).forEach((el) => el.setAttribute('data-dragging', '')));
+        const scroller = this.root?.querySelector<HTMLElement>('[data-blok-database-timeline-scroller]');
+        const box = scroller?.getBoundingClientRect();
+
+        drag.scroll = scroller === null || scroller === undefined || box === undefined ? undefined : { el: scroller, left: box.left, right: box.right };
+      }
       if (drag.kind === 'row') {
         drag.line = new DatabaseDropLine(this.root ?? undefined);
         drag.ghosts = this.rowGhosts(drag.rowId);
@@ -1805,9 +1829,15 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
     }
 
     if (drag.kind === 'bar') {
+      const now = performance.now();
+      const step = drag.scroll === undefined ? 0 : this.edgeScrollStep(drag.scroll, now - (drag.movedAt ?? now), event.clientX);
+
+      if (step !== 0 && drag.scroll !== undefined) drag.scroll.el.scrollLeft += step;
+      drag.movedAt = now;
       drag.overDay = this.dayAt(event.clientX);
       drag.overPx = this.canvasOffset(event.clientX);
       this.previewBar(drag);
+      drag.carried.forEach((id) => this.previewBar({ ...drag, rowId: id, active: false }));
 
       return;
     }
@@ -1921,6 +1951,19 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
   private partsOf(rowId: string): HTMLElement[] {
     return this.rowsOf('[data-blok-database-timeline-bar], [data-blok-database-timeline-row]')
       .filter((el) => el.getAttribute('data-row-id') === rowId);
+  }
+
+  /**
+   * research/r14-notion-db1-db2.md db-timeline-bar-edge-autoscroll: near the scroller's side Notion scrolls the
+   * chart while the pointer moves, for a move and a stretch, and not while it holds still. So each move
+   * scrolls by the speed times the time since the last move, capped. Returns the px to scroll.
+   */
+  private edgeScrollStep(scroll: NonNullable<BarDrag['scroll']>, sinceLastMove: number, x: number): number {
+    const elapsed = Math.min(sinceLastMove, EDGE_SCROLL_MAX_STEP_MS);
+    const toEnd = scroll.right - x;
+    const toStart = x - scroll.left;
+
+    return elapsed <= 0 ? 0 : (toEnd < toStart ? 1 : -1) * listAutoScrollSpeed(Math.max(0, Math.min(toEnd, toStart))) * elapsed;
   }
 
   /**
@@ -2228,6 +2271,11 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
       return;
     }
 
+    if (drag.kind === 'bar' && drag.carried.length > 0) {
+      this.dropCarried(drag);
+
+      return;
+    }
     if (drag.kind === 'bar') {
       const write = this.writeFor(drag);
       const values = this.barValues(drag.rowId);
@@ -2266,6 +2314,26 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
     });
   };
 
+  /** Writes every carried bar with the pressed one, in chart order; puts them back when none changed. */
+  private dropCarried(drag: BarDrag): void {
+    const ids = new Set([drag.rowId, ...drag.carried]);
+    const order = this.rowsOf('[data-blok-database-timeline-bar]').map((el) => el.getAttribute('data-row-id') ?? '').filter((id) => ids.has(id));
+    const writes = order.flatMap((rowId) => {
+      const write = this.writeFor({ ...drag, rowId });
+      const values = this.barValues(rowId);
+      const changed = values !== null && ((write.start !== undefined && write.start !== values.start) || (write.end !== undefined && write.end !== values.end));
+
+      return changed ? [{ rowId, write }] : [];
+    });
+
+    if (writes.length === 0) {
+      [drag.rowId, ...drag.carried].forEach((rowId) => this.previewBar({ ...drag, rowId, mode: 'move', active: false, overDay: drag.grabDay, overPx: drag.grabPx }));
+
+      return;
+    }
+    this.options.handlers?.writeDatesMany?.(writes);
+  }
+
   private readonly onDragKeyDown = (event: KeyboardEvent): void => {
     // The editor's undo would rewrite rows under the drag.
     if (isHistoryKey(event)) {
@@ -2288,6 +2356,7 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
       if (span !== null) {
         this.previewBar({ ...drag, mode: 'move', active: false, overDay: drag.grabDay, overPx: drag.grabPx });
       }
+      drag.carried.forEach((rowId) => this.previewBar({ ...drag, rowId, mode: 'move', active: false, overDay: drag.grabDay, overPx: drag.grabPx }));
     }
     this.guardNextClick(wasActive);
   };
@@ -2297,6 +2366,7 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
 
     if (drag !== null) {
       this.partsOf(drag.rowId).forEach((el) => el.removeAttribute('data-dragging'));
+      if (drag.kind === 'bar') drag.carried.forEach((id) => this.partsOf(id).forEach((el) => el.removeAttribute('data-dragging')));
       if (drag.kind === 'link') {
         this.setLinkTarget(null);
         drag.preview?.remove();

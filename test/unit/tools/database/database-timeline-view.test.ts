@@ -1695,6 +1695,63 @@ describe('DatabaseTimelineView', () => {
       expect(handlers.writeDates).toHaveBeenCalledWith('r2', { start: '2026-10-14/2026-10-16' });
     });
 
+    // research/r14-notion-db1-db2.md db-timeline-bar-edge-autoscroll: near the scroller's edge Notion scrolls while the
+    // pointer moves, for a move and for a stretch, and not while it is held still.
+    it.each(['move', 'end'] as const)('scrolls the chart while a %s drag moves at its edge, and not while it holds still', (mode) => {
+      const { root, handlers } = mount();
+      const el = scroller(root);
+      const start = px('2026-10-12') - 300;
+      const now = vi.spyOn(performance, 'now').mockReturnValue(0);
+      const target = mode === 'move' ? bar(root, 'r2') : bar(root, 'r2').querySelector<HTMLElement>('[data-blok-database-timeline-resize="end"]');
+
+      if (target === null) throw new Error('no end handle');
+      el.scrollLeft = start;
+      rect(el, 0, 0, 700, 400);
+      Object.defineProperty(canvas(root), 'getBoundingClientRect', {
+        configurable: true,
+        value: () => ({ left: -el.scrollLeft, top: 0, width: 4000, height: 400, right: 4000 - el.scrollLeft, bottom: 400, x: -el.scrollLeft, y: 0, toJSON: () => ({}) }),
+      });
+      pointer('pointerdown', target, 320, 50);
+      pointer('pointermove', document, 698, 50);
+      now.mockReturnValue(100);
+      pointer('pointermove', document, 699, 50);
+      now.mockReturnValue(200);
+      pointer('pointermove', document, 698, 50);
+      const moved = el.scrollLeft;
+
+      expect(moved).toBeGreaterThan(start + 100);
+      now.mockReturnValue(1200);
+      expect(el.scrollLeft).toBe(moved);
+      pointer('pointerup', document, 698, 50);
+
+      const write = vi.mocked(handlers.writeDates).mock.calls.at(-1)?.[1];
+      // One date property: a stretch writes the range's end into `start`.
+      const written = mode === 'move' ? write?.start?.slice(0, 10) : write?.start?.split('/')[1];
+      const unscrolled = daysBetween(windowStart, '2026-10-12') + Math.floor((698 + start - px('2026-10-12')) / 40);
+
+      expect(daysBetween(windowStart, written ?? '2026-10-12')).toBeGreaterThan(unscrolled);
+    });
+
+    // research/r14-notion-db1-db2.md db-timeline-multi-bar-move: every selected bar moves by the same days, durations kept.
+    it('moves every selected bar by the days a selected bar is dragged, in one write', () => {
+      const writeDatesMany = vi.fn();
+      const handlers = { ...makeHandlers(), selected: () => ['r1', 'r2'], writeDatesMany };
+      const { root } = mount({ handlers });
+
+      layOut(root);
+      pointer('pointerdown', bar(root, 'r2'), xOf('2026-10-12'), 50);
+      pointer('pointermove', document, xOf('2026-10-14'), 50);
+
+      expect(bar(root, 'r1').style.insetInlineStart).toBe(`${px('2026-10-11') + 2}px`);
+      pointer('pointerup', document, xOf('2026-10-14'), 50);
+
+      expect(writeDatesMany).toHaveBeenCalledWith([
+        { rowId: 'r1', write: { start: '2026-10-11' } },
+        { rowId: 'r2', write: { start: '2026-10-14/2026-10-16' } },
+      ]);
+      expect(handlers.writeDates).not.toHaveBeenCalled();
+    });
+
     it('moves a timed bar by the hours it is dragged when zoomed to hours', () => {
       const hoursStart = timelineWindow(CENTER, 'hours').start;
       const hourPx = TIMELINE_DAY_WIDTH.hours / 24;

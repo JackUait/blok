@@ -34,6 +34,8 @@ export interface GalleryGroup {
 /** Same shape as a table row drop, so the tool moves both through one path. */
 export interface GalleryDropResult {
   rowId: string;
+  /** Every card the drag carries, in gallery order, when the pressed card was one of several selected. */
+  rowIds?: string[];
   /** Card now after the dropped one, or null at the end. */
   beforeRowId: string | null;
   /** Card now before the dropped one, or null at the start. */
@@ -98,6 +100,10 @@ interface DragState {
   ghost: HTMLElement | null;
   grabX: number;
   grabY: number;
+  /** The cards the drag carries: the pressed one, or every selected card when it is one of them. */
+  carried: HTMLElement[];
+  /** One copy per carried card, with its offset from the pressed card as they sat. */
+  copies: Array<{ el: HTMLElement; dx: number; dy: number }>;
 }
 
 /**
@@ -636,6 +642,8 @@ export class DatabaseGalleryView implements DatabaseViewRenderer {
       ghost: null,
       grabX: 0,
       grabY: 0,
+      carried: [card],
+      copies: [],
     };
     document.addEventListener('pointermove', this.onPointerMove);
     document.addEventListener('pointerup', this.onPointerUp);
@@ -655,15 +663,15 @@ export class DatabaseGalleryView implements DatabaseViewRenderer {
         return;
       }
       drag.active = true;
-      drag.card.setAttribute('data-dragging', '');
+      drag.carried = this.carriedCards(drag.card);
+      drag.carried.forEach((card) => card.setAttribute('data-dragging', ''));
       drag.card.closest('[data-blok-database-gallery]')?.setAttribute('data-blok-database-dragging', '');
-      Object.assign(drag, this.createGhost(drag));
+      Object.assign(drag, this.createGhosts(drag));
     }
 
-    if (drag.ghost !== null) {
-      drag.ghost.style.left = `${event.clientX - drag.grabX}px`;
-      drag.ghost.style.top = `${event.clientY - drag.grabY}px`;
-    }
+    drag.copies.forEach((copy) => {
+      Object.assign(copy.el.style, { left: `${event.clientX - drag.grabX + copy.dx}px`, top: `${event.clientY - drag.grabY + copy.dy}px` });
+    });
     this.setTarget(this.findTarget(event.clientX, event.clientY));
   };
 
@@ -672,10 +680,35 @@ export class DatabaseGalleryView implements DatabaseViewRenderer {
    * size, no shadow or transform on the wrapper. It mounts outside the view,
    * so the attribute rules it needs are repeated on the ghost in database.css.
    */
-  private createGhost(drag: DragState): Pick<DragState, 'ghost' | 'grabX' | 'grabY'> {
+  /** A pressed card that is one of several selected carries them all, in gallery order. */
+  private carriedCards(card: HTMLElement): HTMLElement[] {
+    const root = card.closest('[data-blok-database-gallery]');
+    const selected = card.hasAttribute(SELECTED_ATTR) && root !== null
+      ? [...root.querySelectorAll<HTMLElement>(`${CARD}[${SELECTED_ATTR}]`)]
+      : [];
+
+    return selected.length > 1 ? selected : [card];
+  }
+
+  private createGhosts(drag: DragState): Pick<DragState, 'ghost' | 'grabX' | 'grabY' | 'copies'> {
     const box = drag.card.getBoundingClientRect();
+    const copies = drag.carried.map((card) => {
+      const own = card === drag.card ? box : card.getBoundingClientRect();
+
+      return { el: this.createGhost(card, own), dx: own.left - box.left, dy: own.top - box.top };
+    });
+
+    return {
+      ghost: copies[drag.carried.indexOf(drag.card)]?.el ?? null,
+      grabX: drag.startX - box.left,
+      grabY: drag.startY - box.top,
+      copies,
+    };
+  }
+
+  private createGhost(card: HTMLElement, box: DOMRect): HTMLElement {
     const ghost = document.createElement('div');
-    const clone = drag.card.cloneNode(true) as HTMLElement;
+    const clone = card.cloneNode(true) as HTMLElement;
 
     clone.removeAttribute('data-dragging');
     clone.removeAttribute('data-drop');
@@ -691,12 +724,12 @@ export class DatabaseGalleryView implements DatabaseViewRenderer {
       width: `${box.width}px`,
       height: `${box.height}px`,
     });
-    copyGhostContext(drag.card, drag.card.closest('[data-blok-database-gallery]'), ghost, {
+    copyGhostContext(card, card.closest('[data-blok-database-gallery]'), ghost, {
       attributes: ['data-fit-image', 'data-card-layout'],
     });
-    mountGhost(drag.card, ghost);
+    mountGhost(card, ghost);
 
-    return { ghost, grabX: drag.startX - box.left, grabY: drag.startY - box.top };
+    return ghost;
   }
 
   private findTarget(x: number, y: number): DragState['target'] {
@@ -707,12 +740,15 @@ export class DatabaseGalleryView implements DatabaseViewRenderer {
     }
 
     const rtl = getElementDirection(root) === 'rtl';
-    const dragged = this.drag.card;
+    const carried = this.drag.carried;
 
     for (const card of root.querySelectorAll<HTMLElement>('[data-blok-database-gallery-card]')) {
+      if (carried.includes(card)) {
+        continue;
+      }
       const box = card.getBoundingClientRect();
 
-      if (card === dragged || x < box.left || x > box.right || y < box.top || y > box.bottom) {
+      if (x < box.left || x > box.right || y < box.top || y > box.bottom) {
         continue;
       }
 
@@ -729,7 +765,7 @@ export class DatabaseGalleryView implements DatabaseViewRenderer {
 
     for (const grid of root.querySelectorAll<HTMLElement>('[data-blok-database-gallery-grid]')) {
       const box = grid.getBoundingClientRect();
-      const empty = [...grid.querySelectorAll('[data-blok-database-gallery-card]')].every((card) => card === dragged);
+      const empty = [...grid.querySelectorAll<HTMLElement>('[data-blok-database-gallery-card]')].every((card) => carried.includes(card));
 
       if (empty && x >= box.left && x <= box.right && y >= box.top && y <= box.bottom) {
         return { card: grid, side: 'inside' };
@@ -747,7 +783,7 @@ export class DatabaseGalleryView implements DatabaseViewRenderer {
     }
 
     // The slot the card already holds is no move: Notion shows no line there.
-    const own = target !== null && target.card.parentElement === drag.card.parentElement
+    const own = target !== null && drag.carried.length === 1 && target.card.parentElement === drag.card.parentElement
       && (target.side === 'before' ? drag.card.nextElementSibling : drag.card.previousElementSibling) === target.card;
     const next = own ? null : target;
 
@@ -797,11 +833,12 @@ export class DatabaseGalleryView implements DatabaseViewRenderer {
     const groupKey = target.card.getAttribute('data-group-key') ?? '';
     const grid = target.side === 'inside' ? target.card : target.card.parentElement;
     const siblings = [...(grid?.querySelectorAll<HTMLElement>('[data-blok-database-gallery-card]') ?? [])]
-      .filter((card) => card !== drag.card);
+      .filter((card) => !drag.carried.includes(card));
     const at = target.side === 'inside' ? siblings.length : siblings.indexOf(target.card) + (target.side === 'after' ? 1 : 0);
 
     this.options.handlers?.moveRow({
       rowId: drag.rowId,
+      ...(drag.carried.length > 1 ? { rowIds: drag.carried.map((card) => card.getAttribute('data-row-id') ?? '') } : {}),
       afterRowId: siblings[at - 1]?.getAttribute('data-row-id') ?? null,
       beforeRowId: siblings[at]?.getAttribute('data-row-id') ?? null,
       groupKey,
@@ -828,9 +865,9 @@ export class DatabaseGalleryView implements DatabaseViewRenderer {
 
   private endDrag(): void {
     this.drag?.target?.card.removeAttribute('data-drop');
-    this.drag?.card.removeAttribute('data-dragging');
+    this.drag?.carried.forEach((card) => card.removeAttribute('data-dragging'));
     this.drag?.card.closest('[data-blok-database-gallery]')?.removeAttribute('data-blok-database-dragging');
-    this.drag?.ghost?.remove();
+    this.drag?.copies.forEach(({ el }) => el.remove());
     this.dropLine?.hide();
     this.drag = null;
     document.removeEventListener('pointermove', this.onPointerMove);

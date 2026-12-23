@@ -10502,10 +10502,11 @@ export class DatabaseTool implements BlockTool {
     releaseCaret();
     // notion-motion.md Round 92 §1: a Gallery drop picks the card, before the write so its undo picks it again.
     const gallery = context === undefined && this.view instanceof DatabaseGalleryView;
-
-    if (gallery) this.selectRows([rowId]);
     // Several checked rows land together, in table order, as one undo step.
     const carried = result.rowIds ?? [rowId];
+
+    // r14 db-gallery-multi-card-drag: Notion keeps every carried card selected.
+    if (gallery) this.selectRows(carried);
     const move = (): void => {
       carried.reduce<string | null>((after, id) => {
         const row = this.model.getRow(id);
@@ -10532,7 +10533,7 @@ export class DatabaseTool implements BlockTool {
     if (context === undefined) this.rerenderView({ keepDrawer: true });
     else context.redraw();
     if (gallery) {
-      this.landRow(rowId);
+      this.landRows(carried);
       this.focusLandedItem(rowId);
     }
   }

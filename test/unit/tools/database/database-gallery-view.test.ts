@@ -526,6 +526,60 @@ describe('DatabaseGalleryView', () => {
       expect(handlers.moveRow).toHaveBeenCalledWith({ rowId: 'r3', afterRowId: 'r1', beforeRowId: 'r2', groupKey: '', fromGroupKey: '' });
     });
 
+    // r14 db-gallery-multi-card-drag: Notion carries every selected card, in order, one copy each.
+    describe('with several cards selected', () => {
+      const four = (): GalleryGroup[] => single([row('r1', 'Alpha'), row('r2', 'Bravo'), row('r3', 'Charlie'), row('r4', 'Delta')]);
+      const pickFirstTwo = (root: HTMLElement): HTMLElement[] => {
+        const all = cards(root);
+
+        all.forEach((card, i) => rect(card, i * 120, 0));
+        all[0].setAttribute('data-blok-database-row-selected', '');
+        all[1].setAttribute('data-blok-database-row-selected', '');
+
+        return all;
+      };
+
+      it('moves every selected card together, in order', () => {
+        const { root, handlers } = mount({ groups: four() });
+        const all = pickFirstTwo(root);
+
+        pointer('pointerdown', all[1], 130, 10);
+        pointer('pointermove', document, 440, 10);
+        pointer('pointermove', document, 450, 10);
+        pointer('pointerup', document, 450, 10);
+
+        expect(handlers.moveRow).toHaveBeenCalledWith({
+          rowId: 'r2', rowIds: ['r1', 'r2'], afterRowId: 'r4', beforeRowId: null, groupKey: '', fromGroupKey: '',
+        });
+      });
+
+      it('draws one copy per selected card, spaced as the cards sat', () => {
+        const { root } = mount({ groups: four() });
+        const all = pickFirstTwo(root);
+
+        pointer('pointerdown', all[1], 130, 10);
+        pointer('pointermove', document, 300, 50);
+        const ghosts = [...document.querySelectorAll<HTMLElement>('[data-blok-database-ghost]')];
+
+        expect(ghosts.map((ghost) => [parseFloat(ghost.style.left), parseFloat(ghost.style.top)])).toEqual([[170, 40], [290, 40]]);
+        expect(all.slice(0, 2).every((card) => card.hasAttribute('data-dragging'))).toBe(true);
+        pointer('pointerup', document, 300, 50);
+        expect(document.querySelectorAll('[data-blok-database-ghost]')).toHaveLength(0);
+      });
+
+      it('moves only the pressed card when it is not selected', () => {
+        const { root, handlers } = mount({ groups: four() });
+        const all = pickFirstTwo(root);
+
+        pointer('pointerdown', all[2], 250, 10);
+        pointer('pointermove', document, 440, 10);
+        pointer('pointermove', document, 450, 10);
+        pointer('pointerup', document, 450, 10);
+
+        expect(handlers.moveRow).toHaveBeenCalledWith({ rowId: 'r3', afterRowId: 'r4', beforeRowId: null, groupKey: '', fromGroupKey: '' });
+      });
+    });
+
     it('starts the drag once the pointer is more than 6px away, as Notion does', () => {
       const { root } = mount({ groups: three() });
       const [first] = layOut(root);

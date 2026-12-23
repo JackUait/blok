@@ -96,6 +96,98 @@ test.describe('code block mermaid preview', () => {
     expect(await previewRoot(page)).toBe('svg');
   });
 
+  // These diagrams clone parsed statements or merge config through es-toolkit.
+  const DEPENDENCY_DIAGRAMS = [
+    { name: 'a state diagram with nested and parallel states', labels: ['Active', 'NumOff', 'CapsOff', 'Remember'], code: [
+      'stateDiagram-v2',
+      '  [*] --> Active',
+      '  state Active {',
+      '    [*] --> NumOff',
+      '    --',
+      '    [*] --> CapsOff',
+      '  }',
+      '  note right of Active : Remember',
+    ] },
+    { name: 'a block diagram', labels: ['Front', 'Inner', 'Back'], code: [
+      'block-beta',
+      '  columns 3',
+      '  a["Front"] space:1',
+      '  block:group',
+      '    b["Inner"]',
+      '  end',
+      '  c["Back"]',
+      '  a --> c',
+    ] },
+    { name: 'a pie chart', labels: ['Pets', 'Dogs', 'Cats'], code: ['pie title Pets', '  "Dogs" : 60', '  "Cats" : 40'] },
+    { name: 'a git graph', labels: ['develop', 'first', 'second'], code: [
+      'gitGraph', '  commit id: "first"', '  branch develop', '  commit id: "second"',
+    ] },
+    { name: 'an xy chart', labels: ['Sales', 'jan', 'feb'], code: [
+      'xychart-beta', '  title "Sales"', '  x-axis [jan, feb]', '  bar [10, 20]',
+    ] },
+    { name: 'a packet diagram', labels: ['Source', 'Target'], code: ['packet-beta', '  0-15: "Source"', '  16-31: "Target"'] },
+    { name: 'a radar chart', labels: ['Speed', 'Power', 'Range'], code: [
+      'radar-beta', '  axis s["Speed"], p["Power"], r["Range"]', '  curve a["First"]{3, 4, 5}',
+    ] },
+  ];
+
+  for (const { name, labels, code } of DEPENDENCY_DIAGRAMS) {
+    test(`renders ${name}`, async ({ page }) => {
+      await createBlok(page, [mermaidBlock(code.join('\n'))]);
+
+      await waitForDiagram(page, labels);
+      expect(await previewRoot(page)).toBe('svg');
+      await expect(diagram(page)).not.toContainText('Syntax error');
+      expect(await diagram(page).evaluate((element) => element.outerHTML)).not.toMatch(/\bNaN\b/);
+    });
+  }
+
+  test('paints flowchart class styles on their nodes only', async ({ page }) => {
+    await createBlok(page, [mermaidBlock([
+      'graph TD', '  A[Painted]:::hot-->B[Plain]', '  classDef hot fill:#ff0000,color:#00ff00',
+    ].join('\n'))]);
+
+    await waitForDiagram(page, ['Painted', 'Plain']);
+
+    const colors = await diagram(page).evaluate((element) => {
+      const read = (label: string): { fill?: string; color?: string } => {
+        const node = Array.from(element.querySelectorAll('g[id*="flowchart-"]')).find((group) => group.textContent?.trim() === label);
+        const shape = node?.querySelector('rect');
+        const text = node?.querySelector('span, p');
+
+        return {
+          fill: shape ? getComputedStyle(shape).fill : undefined,
+          color: text ? getComputedStyle(text).color : undefined,
+        };
+      };
+
+      return { painted: read('Painted'), plain: read('Plain') };
+    });
+
+    expect(colors.painted).toEqual({ fill: 'rgb(255, 0, 0)', color: 'rgb(0, 255, 0)' });
+    expect(colors.plain.fill).toMatch(/^rgb/);
+    expect(colors.plain.fill).not.toBe('rgb(255, 0, 0)');
+    expect(colors.plain.color).not.toBe('rgb(0, 255, 0)');
+  });
+
+  test('diagram config overrides one value and keeps the other defaults', async ({ page }) => {
+    const packet = (header: string): string => `${header}packet-beta\n  0-15: "Source"\n  16-31: "Target"`;
+    const readTexts = async (): Promise<string[]> =>
+      diagram(page).evaluate((element) => Array.from(element.querySelectorAll('text')).map((text) => text.textContent ?? ''));
+
+    await createBlok(page, [mermaidBlock(packet(''))]);
+    await waitForDiagram(page, ['Source', 'Target']);
+    expect(await readTexts()).toEqual(expect.arrayContaining(['0', '15', '16', '31']));
+
+    await createBlok(page, [mermaidBlock(packet('%%{init: {"packet": {"showBits": false}}}%%\n'))]);
+    await waitForDiagram(page, ['Source', 'Target']);
+
+    const texts = await readTexts();
+
+    expect(texts).toEqual(expect.arrayContaining(['Source', 'Target']));
+    expect(texts).not.toContain('15');
+  });
+
   test('shows an error instead of a diagram for invalid syntax', async ({ page }) => {
     await createBlok(page, [mermaidBlock('graph TD; A[Start-->')]);
 

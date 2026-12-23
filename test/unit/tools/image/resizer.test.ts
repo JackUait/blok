@@ -137,6 +137,39 @@ describe('computeWidthResult', () => {
     expect(computeWidthResult({ ...base, currentX: 1000 - 300 })).toMatchObject({ percent: 13.07, clampedToMin: false });
   });
 
+  // The whole-px start must never sit above the box itself, or a fractional box starts past full width.
+  it('keeps Notion\'s 16/29/53 shrink steps in a fractional 321.5px box', () => {
+    const shrink = (travel: number): number => computeWidthResult({
+      edge: 'right', containerWidth: 321.5, startWidth: 321.5, startX: 1000, currentX: 1000 - travel, alignFrac: 0.5,
+    }).percent;
+
+    expect(shrink(15)).toBe(100);
+    expect(shrink(16)).toBeLessThan(100);
+    expect(shrink(29)).toBeLessThan(shrink(28));
+    expect(shrink(53)).toBeLessThan(shrink(52));
+    expect(shrink(28)).toBe(shrink(16));
+    expect(shrink(52)).toBe(shrink(29));
+  });
+
+  it('does not reach past a fractional 695.7px column on a press with no movement', () => {
+    const result = computeWidthResult({
+      edge: 'right', containerWidth: 695.7, startWidth: 695.7, startX: 1000, currentX: 1000, alignFrac: 0.5, bleedWidth: 900,
+    });
+
+    expect(result).toMatchObject({ over: 0, bleed: false, percent: 100 });
+  });
+
+  // 10% of 704 is 70.4. Raw 89 snaps to 68, under it, so the width already stops there.
+  it('shows the can\'t-shrink cue from where the width stops at minPercent', () => {
+    const at = (raw: number): ReturnType<typeof computeWidthResult> => computeWidthResult({
+      edge: 'right', containerWidth: 704, startWidth: 704, startX: 1000, currentX: 1000 - (704 - raw), alignFrac: 0, minPercent: 10,
+    });
+
+    expect(at(89)).toMatchObject({ percent: 10, clampedToMin: true });
+    expect(at(90)).toMatchObject({ clampedToMin: false });
+    expect(at(90).percent).toBeGreaterThan(10);
+  });
+
   it('keeps two decimals of the percent so a reload lands on the same pixel', () => {
     const result = computeWidthResult({
       edge: 'right', containerWidth: 703, startWidth: 608, startX: 0, currentX: 0, alignFrac: 0,

@@ -88,8 +88,11 @@ export function computeWidthResult(input: ComputeWidthInput): WidthResult {
   const deltaX = input.currentX - input.startX;
   const signedDelta = multiplier * (input.edge === 'right' ? deltaX : -deltaX);
   // Notion's widths are whole px. A saved percent draws a hair off its pixel (52.27% of 704 is
-  // 367.97), and without the rounding every step of a grow lands 1px late.
-  const raw = Math.round(input.startWidth) + signedDelta;
+  // 367.97), and without the rounding every step of a grow lands 1px late. The rounding never
+  // carries a start across the container: a fractional box (321.5) would start past full width.
+  // A full-width picture starts wider than its column on purpose, and keeps that.
+  const whole = Math.round(input.startWidth);
+  const raw = (input.startWidth <= input.containerWidth ? Math.min(whole, input.containerWidth) : whole) + signedDelta;
   // Notion's floors are block boxes, so the media floor gets the padding back first.
   const floor = (input.minWidthPx ?? DEFAULT_MIN_WIDTH_PX) + BLOCK_PAD_PX;
   const held = Math.max(raw, floor);
@@ -112,7 +115,8 @@ export function computeWidthResult(input: ComputeWidthInput): WidthResult {
 
   return {
     percent: bleed ? 100 : Math.max(Math.round((width / input.containerWidth) * 10000) / 100, input.minPercent ?? 0),
-    clampedToMin: raw < Math.max(floor - BLOCK_PAD_PX, least),
+    // The cue starts where the width stops: under the pixel floor, or where a step lands at minPercent.
+    clampedToMin: raw < floor - BLOCK_PAD_PX || (!full && least > 0 && free <= least),
     bleed,
     over,
   };

@@ -52,6 +52,18 @@ describe('InlineToolEventManager', () => {
     });
   });
 
+  it('does not ask for the selection on a key that is no shortcut', () => {
+    const getSelection = vi.spyOn(window, 'getSelection');
+    const onShortcut = vi.fn();
+
+    InlineToolEventManager.getInstance().register('test-tool', { shortcut: { key: 'b', meta: true }, onShortcut });
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
+    const reads = getSelection.mock.calls.length;
+
+    getSelection.mockRestore();
+    expect(reads).toBe(0);
+  });
+
   describe('register/unregister', () => {
     it('registers a handler', () => {
       const manager = InlineToolEventManager.getInstance();

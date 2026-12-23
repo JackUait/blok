@@ -243,21 +243,21 @@ export class InlineToolEventManager {
    * Handle keydown events for shortcuts
    */
   private handleKeydown = (event: KeyboardEvent): void => {
+    const matching = [...this.handlers.values()]
+      .filter(({ shortcut, onShortcut }) => shortcut && onShortcut && this.matchesShortcut(event, shortcut));
+
+    if (matching.length === 0) {
+      return;
+    }
+
+    // Read after the match: with nothing selected, this read forces a page layout.
     const selection = this.getSelection();
 
     if (!selection || !selection.rangeCount) {
       return;
     }
 
-    this.handlers.forEach((handler) => {
-      if (!handler.shortcut || !handler.onShortcut) {
-        return;
-      }
-
-      if (!this.matchesShortcut(event, handler.shortcut)) {
-        return;
-      }
-
+    matching.forEach((handler) => {
       if (handler.isRelevant && !handler.isRelevant(selection)) {
         return;
       }
@@ -280,7 +280,7 @@ export class InlineToolEventManager {
       event.stopPropagation();
       event.stopImmediatePropagation();
 
-      handler.onShortcut(event, selection);
+      handler.onShortcut?.(event, selection);
     });
   };
 

@@ -10,6 +10,8 @@ namespace Blok.Server.Yjs;
 /// </summary>
 internal sealed class StructStore
 {
+  private StartState? tracking;
+
   public Dictionary<ulong, List<YStruct>> Clients { get; } = [];
 
   /// <summary>Decoded structs waiting for a dependency, kept as structs rather than v2 bytes.</summary>
@@ -32,6 +34,12 @@ internal sealed class StructStore
     var last = structs[^1];
 
     return last.Id.Clock + (ulong)last.Length;
+  }
+
+  /// <summary>Notes, from now on, where each client stood before it got a struct.</summary>
+  internal StartState StartTracking()
+  {
+    return tracking = new StartState(this);
   }
 
   /// <summary>Integrated state only; anything parked is deliberately not counted.</summary>
@@ -180,6 +188,7 @@ internal sealed class StructStore
   public void AddStruct(YStruct added)
   {
     ArgumentNullException.ThrowIfNull(added);
+    tracking?.Record(added.Id.Client);
 
     if (!Clients.TryGetValue(added.Id.Client, out var structs))
     {

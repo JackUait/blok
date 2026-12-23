@@ -143,6 +143,7 @@ public sealed class IntegrationTests
 
       return null;
     };
+    runner.Doc.UpdateEmitted += _ => { };
 
     runner.RunAll();
 

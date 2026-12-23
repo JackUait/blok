@@ -22,17 +22,25 @@ internal sealed record EncodedRun(
 internal static class PendingNormalizer
 {
   /// <summary>
-  /// The integrated structs only, as yjs's writeClientsStructs computes them:
-  /// a client the target has seen part of is written from that clock, a client
-  /// it has never heard of from the beginning, and a client it is level with
-  /// is left out.
+  /// The integrated structs a transaction added, as yjs's writeClientsStructs
+  /// computes them from its before-state.
   /// </summary>
-  public static IReadOnlyList<EncodedRun> StoreRuns(StructStore store, StateVector target)
+  public static IReadOnlyList<EncodedRun> TransactionRuns(StructStore store, StartState start)
   {
     ArgumentNullException.ThrowIfNull(store);
-    ArgumentNullException.ThrowIfNull(target);
+    ArgumentNullException.ThrowIfNull(start);
 
-    return Build(store, target, includePending: false);
+    var runs = new List<EncodedRun>();
+
+    foreach (var (client, from) in start.Moved())
+    {
+      var written = new List<(YStruct Struct, int Offset)>();
+      var clock = AppendIntegrated(store, client, from, written);
+
+      runs.Add(new EncodedRun(client, clock, written));
+    }
+
+    return runs;
   }
 
   /// <summary>The integrated structs with everything parked folded in.</summary>
@@ -41,14 +49,8 @@ internal static class PendingNormalizer
     ArgumentNullException.ThrowIfNull(store);
     ArgumentNullException.ThrowIfNull(target);
 
-    return Build(store, target, includePending: true);
-  }
-
-  private static List<EncodedRun> Build(
-      StructStore store, StateVector target, bool includePending)
-  {
     var starts = StartClocks(store, target);
-    var parked = includePending ? ParkedByClient(store, target) : [];
+    var parked = ParkedByClient(store, target);
     var clients = new HashSet<ulong>(starts.Keys);
 
     clients.UnionWith(parked.Keys);

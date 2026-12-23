@@ -11,15 +11,18 @@ internal sealed class YTransaction
   {
     Doc = doc;
     Local = local;
-    BeforeState = doc.Store.GetStateVector();
+    BeforeState = doc.Store.StartTracking();
   }
 
   public YDoc Doc { get; }
 
-  /// <summary>Snapshot taken before the body ran; the diff starts here.</summary>
-  public StateVector BeforeState { get; }
+  /// <summary>Where the document stood before the body ran; the diff starts here.</summary>
+  public StartState BeforeState { get; }
 
-  /// <summary>Filled at cleanup, once nothing more can be integrated.</summary>
+  /// <summary>
+  /// The clocks reached by the clients this transaction added to, and no
+  /// others. Filled at cleanup, once nothing more can be integrated.
+  /// </summary>
   public StateVector? AfterState { get; internal set; }
 
   /// <summary>Deletions made in this transaction, not the store's whole history.</summary>

@@ -23,6 +23,12 @@ internal sealed class YDoc
   public event Action<YUpdateEvent>? UpdateEmitted;
 
   /// <summary>
+  /// <see cref="UpdateEmitted"/> for a listener of this document's own
+  /// writes. With no other listener, a remote change is never encoded.
+  /// </summary>
+  public event Action<byte[]>? LocalUpdateEmitted;
+
+  /// <summary>
   /// Regenerated when a remote transaction advances this client's own clock:
   /// another writer is using the same id, and keeping it would fork history.
   /// </summary>
@@ -255,7 +261,7 @@ internal sealed class YDoc
       CurrentTransaction = null;
     }
 
-    var update = Cleanup(transaction);
+    var update = Cleanup(transaction, answered: local);
     moved = Moved(transaction);
 
     return update;
@@ -297,6 +303,11 @@ internal sealed class YDoc
   /// </remarks>
   private ulong ParkedCoverage()
   {
+    if (Store.PendingStructs is null && Store.PendingDs is null)
+    {
+      return 0;
+    }
+
     var structs = new DeleteSet();
 
     foreach (var waiting in Store.PendingStructs ?? [])
@@ -354,24 +365,14 @@ internal sealed class YDoc
   /// deriving the answer from whether that hook produced bytes would make
   /// correctness depend on which encoder happens to be installed.
   /// </remarks>
-  private static bool Moved(YTransaction transaction)
+  internal static bool Moved(YTransaction transaction)
   {
     if (transaction.DeleteSet.Count != 0)
     {
       return true;
     }
 
-    var after = transaction.AfterState ?? transaction.Doc.Store.GetStateVector();
-
-    foreach (var (client, clock) in after)
-    {
-      if (transaction.BeforeState.Get(client) != clock)
-      {
-        return true;
-      }
-    }
-
-    return false;
+    return transaction.BeforeState.Advanced();
   }
 
   /// <summary>
@@ -611,10 +612,12 @@ internal sealed class YDoc
   /// collect deleted content, re-mint the client id if a remote writer used
   /// it, then emit one update.
   /// </summary>
-  private byte[]? Cleanup(YTransaction transaction)
+  /// <param name="transaction">The finished transaction.</param>
+  /// <param name="answered">Whether the caller reads the update; if not, only a listener does.</param>
+  private byte[]? Cleanup(YTransaction transaction, bool answered)
   {
     transaction.DeleteSet.SortAndMerge();
-    transaction.AfterState = Store.GetStateVector();
+    transaction.AfterState = transaction.BeforeState.Reached();
 
     if (Gc)
     {
@@ -624,11 +627,14 @@ internal sealed class YDoc
     FindDeletedEnds(transaction.DeleteSet);
 
     // yjs compares Map.get results, so a client first seen at clock 0 moved.
-    if (!transaction.Local &&
-        (transaction.AfterState.Get(ClientId) != transaction.BeforeState.Get(ClientId) ||
-         transaction.AfterState.Has(ClientId) != transaction.BeforeState.Has(ClientId)))
+    if (!transaction.Local && transaction.BeforeState.Changed(ClientId))
     {
       ClientId = NewClientId();
+    }
+
+    if (!answered && UpdateEmitted is null)
+    {
+      return null;
     }
 
     var update = UpdateEncoder?.Invoke(transaction);
@@ -636,6 +642,11 @@ internal sealed class YDoc
     if (update is not null)
     {
       UpdateEmitted?.Invoke(new YUpdateEvent(update, transaction.Local));
+
+      if (transaction.Local)
+      {
+        LocalUpdateEmitted?.Invoke(update);
+      }
     }
 
     return update;

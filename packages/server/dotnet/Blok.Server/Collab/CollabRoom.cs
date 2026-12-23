@@ -952,13 +952,8 @@ internal sealed class CollabRoom : IDisposable
     scratch.AdoptClientId(live.ClientId);
     // The emitted update, not a state diff: a diff carries the doc's whole
     // delete set, and the room broadcasts only the transaction's own update.
-    scratch.UpdateEmitted += update =>
-    {
-      if (update.Local)
-      {
-        frameBytes += SyncWire.Encode(new SyncUpdateFrame(update.Update)).Length;
-      }
-    };
+    scratch.LocalUpdateEmitted += update =>
+        frameBytes += SyncWire.Encode(new SyncUpdateFrame(update)).Length;
 
     await converter.ApplyOpsAsync(scratch, ops, cancellationToken);
 
@@ -1476,7 +1471,7 @@ internal sealed class CollabRoom : IDisposable
 
     if (doc is not null)
     {
-      doc.UpdateEmitted -= OnLocalUpdate;
+      doc.LocalUpdateEmitted -= OnLocalUpdate;
       doc = null;
     }
   }
@@ -1759,7 +1754,7 @@ internal sealed class CollabRoom : IDisposable
   private void NewDocLocked()
   {
     doc = new YDoc();
-    doc.UpdateEmitted += OnLocalUpdate;
+    doc.LocalUpdateEmitted += OnLocalUpdate;
   }
 
   private async Task<CollabDocumentOpenOutcome> TryOpenJournalLocked()
@@ -2192,13 +2187,7 @@ internal sealed class CollabRoom : IDisposable
     var loaded = await endpoint.LoadAsync(DocId, lifetime.Token);
     var baseline = new List<ReadOnlyMemory<byte>>();
     var resetDoc = new YDoc();
-    resetDoc.UpdateEmitted += update =>
-    {
-      if (update.Local)
-      {
-        baseline.Add(update.Update);
-      }
-    };
+    resetDoc.LocalUpdateEmitted += update => baseline.Add(update);
 
     if (loaded.Data is not null)
     {
@@ -2392,12 +2381,9 @@ internal sealed class CollabRoom : IDisposable
   /// first. A remote update is appended and relayed by the receive path, which
   /// knows who sent it; echoing it here would send it back to its own author.
   /// </summary>
-  private void OnLocalUpdate(YUpdateEvent updateEvent)
+  private void OnLocalUpdate(byte[] update)
   {
-    if (updateEvent.Local)
-    {
-      localUpdates.Add(updateEvent.Update);
-    }
+    localUpdates.Add(update);
   }
 
   /// <summary>Appends and relays everything the last local transaction emitted.</summary>

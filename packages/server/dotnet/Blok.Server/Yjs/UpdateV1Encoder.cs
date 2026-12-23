@@ -19,10 +19,7 @@ internal static class UpdateV1Encoder
   {
     ArgumentNullException.ThrowIfNull(transaction);
 
-    var store = transaction.Doc.Store;
-    var after = transaction.AfterState ?? store.GetStateVector();
-
-    if (transaction.DeleteSet.Count == 0 && !Advanced(transaction.BeforeState, after))
+    if (!YDoc.Moved(transaction))
     {
       return null;
     }
@@ -31,7 +28,7 @@ internal static class UpdateV1Encoder
 
     var writer = new Lib0Writer();
 
-    WriteRuns(writer, PendingNormalizer.StoreRuns(store, transaction.BeforeState));
+    WriteRuns(writer, PendingNormalizer.TransactionRuns(transaction.Doc.Store, transaction.BeforeState));
     transaction.DeleteSet.Write(writer);
 
     return writer.ToArray();
@@ -82,18 +79,5 @@ internal static class UpdateV1Encoder
         WriteStruct(writer, current, offset);
       }
     }
-  }
-
-  private static bool Advanced(StateVector before, StateVector after)
-  {
-    foreach (var (client, clock) in after)
-    {
-      if (before.Get(client) != clock)
-      {
-        return true;
-      }
-    }
-
-    return false;
   }
 }

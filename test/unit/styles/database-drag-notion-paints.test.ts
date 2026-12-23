@@ -386,6 +386,14 @@ describe('column drag with frozen columns', () => {
       .toContain('box-shadow: inset -4px 0 0 0 rgb(from var(--blok-blue-line-drop) r g b / 0.5)');
   });
 
+  // The header's own bottom line stays under the edge.
+  it('keeps the header\'s bottom line while the edge shows', () => {
+    ['start', 'end'].forEach((side) => {
+      expect(ruleBody(database, `[data-blok-database-table-column-header][data-drop-edge="${side}"]`))
+        .toContain('inset 0 -1px 0 var(--blok-line-soft-overlay)');
+    });
+  });
+
   it('mirrors the edge in RTL', () => {
     expect(ruleBody(database, '[dir="rtl"] [data-blok-database-table-column-header][data-drop-edge="start"]')).toContain('inset -4px');
     expect(ruleBody(database, '[dir="rtl"] [data-blok-database-table-column-header][data-drop-edge="end"]')).toContain('inset 4px');

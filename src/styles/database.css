@@ -11438,16 +11438,16 @@ button[data-blok-database-table-group-count]:hover {
 
 /* The header under the pointer takes a 4px inset edge on the side the column lands, at Notion's 0.5 drop blue. */
 [data-blok-database-table-column-header][data-drop-edge="start"] {
-  box-shadow: inset 4px 0 0 0 rgb(from var(--blok-blue-line-drop) r g b / 0.5);
+  box-shadow: inset 4px 0 0 0 rgb(from var(--blok-blue-line-drop) r g b / 0.5), inset 0 -1px 0 var(--blok-line-soft-overlay);
 }
 
 [data-blok-database-table-column-header][data-drop-edge="end"],
 [dir="rtl"] [data-blok-database-table-column-header][data-drop-edge="start"] {
-  box-shadow: inset -4px 0 0 0 rgb(from var(--blok-blue-line-drop) r g b / 0.5);
+  box-shadow: inset -4px 0 0 0 rgb(from var(--blok-blue-line-drop) r g b / 0.5), inset 0 -1px 0 var(--blok-line-soft-overlay);
 }
 
 [dir="rtl"] [data-blok-database-table-column-header][data-drop-edge="end"] {
-  box-shadow: inset 4px 0 0 0 rgb(from var(--blok-blue-line-drop) r g b / 0.5);
+  box-shadow: inset 4px 0 0 0 rgb(from var(--blok-blue-line-drop) r g b / 0.5), inset 0 -1px 0 var(--blok-line-soft-overlay);
 }
 
 /* The other headers slide aside over 200ms ease while a header drags; the body stays put. */

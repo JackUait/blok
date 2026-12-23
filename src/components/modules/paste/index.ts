@@ -586,6 +586,12 @@ export class Paste extends Module {
     const tinted = parent === undefined || parent.tool.isLayout || parent.name === 'list' || parent.name === 'table' || !parent.holder.contains(blockHolder)
       ? null
       : parent;
+
+    // The halo box reads layout: only when the container changes, not on every dragover.
+    if ((tinted?.holder ?? null) === this.parentTint.target) {
+      return;
+    }
+
     const lookup = (id: string): Block | undefined => BlockManager.getBlockById(id);
 
     this.parentTint.show(

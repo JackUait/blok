@@ -50,6 +50,11 @@ export class DropParentTint {
   private current: HTMLElement | null = null;
   private readonly leaving = new Map<HTMLElement, ReturnType<typeof setTimeout>>();
 
+  /** The holder the tint shows on now, or null. */
+  public get target(): HTMLElement | null {
+    return this.current;
+  }
+
   /**
    * Shows the tint on `holder`, or on nothing when it is null.
    * @param holder - the drop parent's holder

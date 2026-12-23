@@ -870,7 +870,7 @@ describe('Paste module', () => {
     });
 
     describe('a file over a block of the tool it goes to, as Notion', () => {
-      const pictureBlock = (holder: HTMLElement): { blockHolder: HTMLElement; picture: HTMLElement; block: { id: string; name: string; holder: HTMLElement; parentId: null; tool: { isDefault: boolean }; isEmpty: boolean } } => {
+      const pictureBlock = (holder: HTMLElement): { blockHolder: HTMLElement; picture: HTMLElement; block: { id: string; name: string; holder: HTMLElement; parentId: null; selected: boolean; tool: { isDefault: boolean }; isEmpty: boolean } } => {
         const blockHolder = document.createElement('div');
         const content = document.createElement('div');
         const root = document.createElement('div');
@@ -889,7 +889,7 @@ describe('Paste module', () => {
         });
         holder.appendChild(blockHolder);
 
-        return { blockHolder, picture, block: { id: 'im', name: 'image', holder: blockHolder, parentId: null, tool: { isDefault: false }, isEmpty: false } };
+        return { blockHolder, picture, block: { id: 'im', name: 'image', holder: blockHolder, parentId: null, selected: false, tool: { isDefault: false }, isEmpty: false } };
       };
 
       const fileTransfer = (type: string): MockDataTransfer => {
@@ -994,7 +994,7 @@ describe('Paste module', () => {
     });
 
     describe('a file over a child of a container, as Notion', () => {
-      type TreeBlock = { id: string; name: string; holder: HTMLElement; parentId: string | null; tool: { isLayout: boolean; isDefault: boolean }; isEmpty: boolean };
+      type TreeBlock = { id: string; name: string; holder: HTMLElement; parentId: string | null; selected: boolean; tool: { isLayout: boolean; isDefault: boolean }; isEmpty: boolean };
 
       const holderIn = (parent: HTMLElement): HTMLElement => {
         const holder = document.createElement('div');
@@ -1004,6 +1004,7 @@ describe('Paste module', () => {
         content.setAttribute('data-blok-element-content', '');
         holder.appendChild(content);
         Object.defineProperty(holder, 'getBoundingClientRect', {
+          configurable: true,
           value: () => ({ top: 0, bottom: 100, height: 100, left: 0, right: 100, width: 100, x: 0, y: 0, toJSON: () => ({}) }),
         });
         parent.appendChild(holder);
@@ -1021,13 +1022,13 @@ describe('Paste module', () => {
         const child = holderIn(container);
         const root = holderIn(mocks.holder);
         const blocks: TreeBlock[] = [
-          { id: 'c', name: containerName, holder: container, parentId: null, tool: { isLayout, isDefault: false }, isEmpty: false },
-          { id: 'c-1', name: 'paragraph', holder: child, parentId: 'c', tool: { isLayout: false, isDefault: true }, isEmpty: false },
-          { id: 'r', name: 'paragraph', holder: root, parentId: null, tool: { isLayout: false, isDefault: true }, isEmpty: false },
+          { id: 'c', name: containerName, holder: container, parentId: null, selected: false, tool: { isLayout, isDefault: false }, isEmpty: false },
+          { id: 'c-1', name: 'paragraph', holder: child, parentId: 'c', selected: false, tool: { isLayout: false, isDefault: true }, isEmpty: false },
+          { id: 'r', name: 'paragraph', holder: root, parentId: null, selected: false, tool: { isLayout: false, isDefault: true }, isEmpty: false },
         ];
 
         mocks.BlockManager.blocks.push(...blocks);
-        mocks.BlockManager.getBlockById.mockImplementation((id: string) => blocks.find(block => block.id === id));
+        mocks.BlockManager.getBlockById.mockImplementation((id: string) => mocks.BlockManager.blocks.find(block => block.id === id));
 
         return { mocks, container, child, root };
       };
@@ -1072,6 +1073,29 @@ describe('Paste module', () => {
         mocks.holder.dispatchEvent(leave);
 
         expect(container.hasAttribute('data-blok-drop-parent')).toBe(false);
+      });
+
+      it('reads no layout again while the line stays in the same container', async () => {
+        const { mocks, container, child } = await setUp('toggle', false);
+        const outer = holderIn(mocks.holder);
+
+        const inner = mocks.BlockManager.blocks.find(block => block.id === 'c');
+
+        if (inner === undefined) {
+          throw new Error('the container block is missing');
+        }
+        outer.appendChild(container);
+        inner.parentId = 'o';
+        mocks.BlockManager.blocks.push({ id: 'o', name: 'toggle', holder: outer, parentId: null, selected: false, tool: { isLayout: false, isDefault: false }, isEmpty: false } as TreeBlock);
+
+        over(child, 90);
+
+        const reads = vi.spyOn(container, 'getBoundingClientRect');
+
+        over(child, 90);
+        over(child, 92);
+
+        expect(reads).not.toHaveBeenCalled();
       });
 
       it('never tints a layout piece such as a column', async () => {

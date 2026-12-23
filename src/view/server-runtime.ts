@@ -740,8 +740,8 @@ interface ServerSetup {
   restores: boolean;
 }
 
-/** The C# server's own call: its services, custom tools and runtime tag. */
-const serverSetup = (input: Record<string, unknown>): ServerSetup => {
+/** The server's own call: its services, custom tools and runtime tag. */
+const buildServerSetup = (input: Record<string, unknown>): ServerSetup => {
   const customTools = input.customTools === undefined ? undefined : readCustomToolsFile(input.customTools);
   const services = Array.isArray(input.services)
     ? input.services.filter((service: unknown): service is HostService =>
@@ -763,6 +763,32 @@ const serverSetup = (input: Record<string, unknown>): ServerSetup => {
   const restores = input.restores === true;
 
   return { ...createHeadlessAgentSetup({ customTools, overrides, services, ...contractWhere(input), restores }), restores };
+};
+
+// Each one keeps about 3 MiB in every engine (measured in goja).
+const SERVER_SETUPS_KEPT = 4;
+const serverSetups = new Map<string, ServerSetup>();
+
+/**
+ * Kept across calls: building the contract is 97% of a small batch (measured in goja). The key
+ * is everything buildServerSetup reads; a field it reads without a place here gets a stale contract.
+ */
+const serverSetup = (input: Record<string, unknown>): ServerSetup => {
+  // An object, not a list: a list would write a missing field and a null one the same.
+  const key = JSON.stringify({
+    customTools: input.customTools, overrides: input.overrides, services: input.services, restores: input.restores === true, where: contractWhere(input),
+  });
+  const setup = serverSetups.get(key) ?? buildServerSetup(input);
+  const oldest = serverSetups.keys().next();
+
+  // Set again, so the last one used is the newest.
+  serverSetups.delete(key);
+  serverSetups.set(key, setup);
+  if (serverSetups.size > SERVER_SETUPS_KEPT && oldest.done !== true) {
+    serverSetups.delete(oldest.value);
+  }
+
+  return setup;
 };
 
 /**

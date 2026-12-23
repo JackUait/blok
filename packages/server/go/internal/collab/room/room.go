@@ -111,7 +111,9 @@ type Room struct {
 	persistTimer roomTimer
 
 	localUpdates [][]byte
-	unsubscribe  func()
+	// docChanges counts doc's changes, local and remote.
+	docChanges  uint64
+	unsubscribe func()
 
 	state   roomState
 	tag     workingset.Tag

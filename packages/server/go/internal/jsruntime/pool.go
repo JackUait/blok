@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"runtime"
+	"sync"
 	"time"
 
 	"github.com/dop251/goja"
@@ -168,7 +169,12 @@ func ValidatePoolSize(size *int) error {
 
 // Pool is a fixed set of engines with the bundle loaded.
 type Pool struct {
-	engines chan *Runtime
+	// free holds one token per idle engine.
+	free chan struct{}
+	mu   sync.Mutex
+	// idle is a stack: an engine keeps what the bundle built for its last
+	// call, so the one used last serves the next call fastest.
+	idle    []*Runtime
 	timeout time.Duration
 	budget  int64
 	load    func() (*Runtime, error)
@@ -224,16 +230,39 @@ func newPool(program *goja.Program, size int, timeout time.Duration, budget int6
 	if budget == 0 {
 		budget = DefaultMemoryBudget
 	}
-	p := &Pool{engines: make(chan *Runtime, size), timeout: timeout, budget: budget}
+	p := &Pool{free: make(chan struct{}, size), timeout: timeout, budget: budget}
 	p.load = func() (*Runtime, error) { return loadGuarded(program, p.timeout, p.budget) }
 	for range size {
 		engine, err := p.load()
 		if err != nil {
 			return nil, err
 		}
-		p.engines <- engine
+		p.put(engine)
 	}
 	return p, nil
+}
+
+// put never blocks: free has room for a token of every engine.
+func (p *Pool) put(engine *Runtime) {
+	p.mu.Lock()
+	p.idle = append(p.idle, engine)
+	p.mu.Unlock()
+	p.free <- struct{}{}
+}
+
+func (p *Pool) take(ctx context.Context) (*Runtime, error) {
+	select {
+	case <-p.free:
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	last := len(p.idle) - 1
+	engine := p.idle[last]
+	p.idle[last] = nil
+	p.idle = p.idle[:last]
+	return engine, nil
 }
 
 func loadGuarded(program *goja.Program, timeout time.Duration, budget int64) (*Runtime, error) {
@@ -285,11 +314,9 @@ func (p *Pool) Invoke(ctx context.Context, op, input string, timeout *time.Durat
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
-	var engine *Runtime
-	select {
-	case engine = <-p.engines:
-	case <-ctx.Done():
-		return "", ctx.Err()
+	engine, err := p.take(ctx)
+	if err != nil {
+		return "", err
 	}
 
 	result, reusable, err := engine.guardedInvoke(ctx, op, input, limit, p.budget)
@@ -300,8 +327,7 @@ func (p *Pool) Invoke(ctx context.Context, op, input string, timeout *time.Durat
 			engine = fresh
 		}
 	}
-	// Never blocks: the channel holds exactly the engines taken from it.
-	p.engines <- engine
+	p.put(engine)
 	return result, err
 }
 

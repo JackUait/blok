@@ -1508,10 +1508,12 @@ export class BlockInsertion {
     // Update the current block AFTER insert (and handleBlockMutation) completes.
     this.ctx.setCurrentBlockRaw(block);
 
-    // Wait for the block to be fully rendered before calling onPaste,
-    // because onPaste may change the tool's root element and needs
-    // mutation watchers to be bound first.
-    await block.ready;
+    // onPaste needs the tool's element. A tool that drew itself at once has it,
+    // and the insert above already ran its rendered(). `ready` comes a frame
+    // later, so waiting for it would paste a list one item per frame.
+    if (!block.isDrawn) {
+      await block.ready;
+    }
 
     // Call onPaste within atomic operation so child blocks created
     // during cell initialization also skip Yjs sync.

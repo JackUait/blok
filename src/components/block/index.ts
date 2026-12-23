@@ -1298,6 +1298,11 @@ export class Block extends EventsDispatcher<BlockEvents> {
   }
 
 
+  /** Whether the tool's element is in place. False while a tool draws itself later. */
+  public get isDrawn(): boolean {
+    return this.toolRenderer.toolRenderedElement !== null;
+  }
+
   /**
    * Returns Plugins content
    * @returns {HTMLElement}

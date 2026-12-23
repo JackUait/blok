@@ -296,6 +296,32 @@ describe('TableCellSelection, the Escape ladder (RULES C6)', () => {
     expect(selectedCoords(grid)).toEqual([]);
   });
 
+  it('ends when a click puts the caret back in the selected cell', () => {
+    caretIn(grid, 1, 1);
+    selection.escapeFromCaret();
+
+    const input = cellAt(grid, 1, 1).querySelector<HTMLElement>('[contenteditable="true"]');
+
+    input?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));
+    caretIn(grid, 1, 1);
+    document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0 }));
+
+    expect(press('Backspace').defaultPrevented).toBe(false);
+    expect(onClearContent).not.toHaveBeenCalled();
+    expect(press('ArrowRight').defaultPrevented).toBe(false);
+    press('x');
+    expect(onCaretToCellEnd).not.toHaveBeenCalled();
+  });
+
+  it('ends when focus comes back into the grid without a click', () => {
+    caretIn(grid, 1, 1);
+    selection.escapeFromCaret();
+    caretIn(grid, 1, 1);
+
+    expect(press('Delete').defaultPrevented).toBe(false);
+    expect(onClearContent).not.toHaveBeenCalled();
+  });
+
   it('leaves a caret-only box alone: Backspace and arrows stay text keys', () => {
     caretIn(grid, 1, 1);
     selection.selectRange({ minRow: 1, maxRow: 1, minCol: 1, maxCol: 1 });

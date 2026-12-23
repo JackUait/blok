@@ -982,6 +982,11 @@ export class TableCellSelection {
    * programmatic caret moves behave the same way.
    */
   private handleFocusIn(e: FocusEvent): void {
+    // A rung has no caret, so a caret back in the grid (a click into the cell) ends the ladder.
+    if (this.ladder !== null && e.target instanceof Node && this.grid.contains(e.target)) {
+      this.endLadder();
+    }
+
     if (this.isReturningFocus || this.isSelecting || this.anchorCell !== null || this.keyboardAnchor !== null) {
       return;
     }
@@ -1403,6 +1408,13 @@ export class TableCellSelection {
     this.dropCaret();
   }
 
+  /** Leave the ladder but keep the box. The keyboard anchor goes too, or focusin stays inert. */
+  private endLadder(): void {
+    this.ladder = null;
+    this.keyboardAnchor = null;
+    this.keyboardExtent = null;
+  }
+
   /** A rung has no caret, as in Notion: focus leaves the grid. */
   private dropCaret(): void {
     const active = document.activeElement;
@@ -1417,6 +1429,13 @@ export class TableCellSelection {
 
   private handleLadderKeyDown(e: KeyboardEvent): void {
     if (this.ladder === null || !this.hasSelection || isOtherInteractionActive(this.grid)) {
+      return;
+    }
+
+    // The caret is back in the grid: its keys edit text again.
+    if (this.grid.contains(document.activeElement)) {
+      this.endLadder();
+
       return;
     }
 

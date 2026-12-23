@@ -24,7 +24,7 @@ const BLOCKS: OutputBlockData[] = [
   { id: 'below', type: 'paragraph', data: { text: 'Below' } },
 ];
 
-const mount = async (page: Page): Promise<void> => {
+const mount = async (page: Page, blocks: OutputBlockData[] = BLOCKS, cells = 9): Promise<void> => {
   await page.evaluate(async ({ holder, blocks }) => {
     document.getElementById(holder)?.remove();
 
@@ -38,8 +38,8 @@ const mount = async (page: Page): Promise<void> => {
 
     window.blokInstance = blok;
     await blok.isReady;
-  }, { holder: HOLDER_ID, blocks: BLOCKS });
-  await expect(page.locator('[data-blok-table-cell]')).toHaveCount(9);
+  }, { holder: HOLDER_ID, blocks });
+  await expect(page.locator('[data-blok-table-cell]')).toHaveCount(cells);
 };
 
 const cell = (page: Page, row: number, col: number): ReturnType<Page['locator']> =>
@@ -187,4 +187,42 @@ test('a selected table: Enter puts the caret in a cell, Cmd+Shift+Up moves it', 
 
   await page.keyboard.press('Enter');
   await expect.poll(() => caretCell(page)).toBe('A');
+});
+
+test('a click back into the selected cell ends the ladder: keys edit the text again', async ({ page }) => {
+  await selectCell(page, 0, 0);
+  await expect.poll(() => selectedCells(page)).toEqual([ 'A' ]);
+
+  await cell(page, 0, 0).locator('[contenteditable="true"]').first().click();
+  await page.keyboard.press('End');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.type('x');
+
+  await expect.poll(() => tableTexts(page)).toEqual([ 'xA|B|C', 'D|E|F', 'G|H|' ]);
+  expect(await caretCell(page)).toBe('xA');
+});
+
+test('typing on a selected cell lands at the end of its last shown line, not in a closed toggle', async ({ page }) => {
+  await mount(page, [
+    {
+      id: 'tbl',
+      type: 'table',
+      data: { withHeadings: false, content: [ [ { blocks: [ 't' ] }, { blocks: [ 'p' ] } ] ] },
+      content: [ 't', 'p' ],
+    },
+    { id: 't', type: 'toggle', data: { text: 'Title', isOpen: false }, parent: 'tbl', content: [ 'tc' ] },
+    { id: 'tc', type: 'paragraph', data: { text: 'Hidden' }, parent: 't' },
+    { id: 'p', type: 'paragraph', data: { text: 'B' }, parent: 'tbl' },
+  ], 2);
+  await expect(page.getByText('Hidden')).toBeHidden();
+
+  await cell(page, 0, 0).getByText('Title').click();
+  await page.keyboard.press('End');
+  await page.keyboard.press('Escape');
+  await expect.poll(() => selectedCells(page)).toEqual([ 'Title' ]);
+
+  await page.keyboard.type('x');
+
+  await expect(cell(page, 0, 0).getByText('Titlex')).toBeVisible();
+  await expect(page.getByText('Hidden')).toBeHidden();
 });

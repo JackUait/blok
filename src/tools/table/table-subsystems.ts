@@ -79,6 +79,17 @@ const MARK_TAGS: Record<CellMark, string[]> = {
 /** How long the paste after a pasted table may hold its undo step open. */
 const PASTE_CONTINUATION_TIMEOUT_MS = 5000;
 
+/** A closed toggle hides its children with the `hidden` class. Engines without checkVisibility() rely on that alone. */
+const isHiddenInCell = (holder: HTMLElement, cell: HTMLElement): boolean => {
+  if (typeof holder.checkVisibility === 'function' && !holder.checkVisibility()) {
+    return true;
+  }
+
+  const hider = holder.closest<HTMLElement>('[hidden], .hidden');
+
+  return hider !== null && cell.contains(hider);
+};
+
 /**
  * Child nodes that carry meaning (whitespace-only text nodes don't).
  */
@@ -954,19 +965,23 @@ export class TableSubsystems {
   }
 
   /**
-   * Merge and split rebuild the tbody, and the menu that held focus is gone
-   * too, so the caret must be put back by hand.
+   * The caret goes to the end of the cell's last shown line. A closed toggle's
+   * children are in the DOM but hidden: a caret there types into nothing.
    */
-  /** The caret goes to the end of the cell's last line. */
   private caretToCellEnd(cell: HTMLElement): void {
-    const holders = cell.querySelectorAll<HTMLElement>(`[${CELL_BLOCKS_ATTR}] [data-blok-id]`);
-    const id = holders[holders.length - 1]?.getAttribute('data-blok-id');
+    const holders = Array.from(cell.querySelectorAll<HTMLElement>(`[${CELL_BLOCKS_ATTR}] [data-blok-id]`));
+    const shown = holders.filter(holder => !isHiddenInCell(holder, cell));
+    const id = shown[shown.length - 1]?.getAttribute('data-blok-id');
 
     if (id) {
       this.host.api.caret.setToBlock(id, 'end');
     }
   }
 
+  /**
+   * Merge and split rebuild the tbody, and the menu that held focus is gone
+   * too, so the caret must be put back by hand.
+   */
   private focusCellAfterMenuAction(row: number, col: number): void {
     const gridEl = this.host.gridElement;
     const cell = gridEl === null ? null : this.cellAt(gridEl, row, col);

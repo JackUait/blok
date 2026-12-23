@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BoldInlineTool } from '../../../../src/components/inline-tools/inline-tool-bold';
 import type { PopoverItemDefaultBaseParams } from '../../../../types/utils/popover';
 
@@ -253,4 +253,22 @@ describe('BoldInlineTool', () => {
     expect(block.textContent).toBe('hello world ');
   });
 
+  it('reads the selection after a change only when the page holds a <b>', async () => {
+    const { block } = setupBlok('text');
+
+    new BoldInlineTool().render();
+    await Promise.resolve();
+    const read = vi.spyOn(window, 'getSelection');
+
+    block.append(document.createElement('span'));
+    await Promise.resolve();
+    expect(read).not.toHaveBeenCalled();
+
+    block.append(document.createElement('b'));
+    block.querySelector('b')?.append('legacy');
+    await Promise.resolve();
+    read.mockRestore();
+    expect(block.querySelector('b')).toBeNull();
+    expect(block.querySelector('strong')?.textContent).toBe('legacy');
+  });
 });

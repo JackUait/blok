@@ -341,6 +341,13 @@ export class BoldInlineTool implements InlineTool {
       return;
     }
 
+    // Reading the selection can lay out the whole page, and this runs on every letter.
+    if (document.getElementsByTagName('b').item(0) === null) {
+      BoldInlineTool.keptForCaret = [];
+
+      return;
+    }
+
     // Never convert the <b> holding the caret (see BoldNormalizationPass):
     // reparenting it mid-typing displaces the caret.
     const preserveNode = pageSelection()?.anchorNode ?? null;

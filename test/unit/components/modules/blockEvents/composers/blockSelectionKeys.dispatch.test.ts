@@ -480,6 +480,20 @@ describe('BlockSelectionKeys.dispatch: one action table for keys on a block sele
       expect(h.modules.BlockSelection.navigateTo).toHaveBeenLastCalledWith(h.blocks[0]);
     });
 
+    it('leaves the arrow to another editor on the page that has a selection', () => {
+      const h = harness([ block('p1'), block('p2') ]);
+      const other = document.createElement('div');
+
+      other.setAttribute('data-blok-selected', 'true');
+      document.body.appendChild(other);
+      h.select('p2');
+      h.keys.dispatch(key({ key: 'Escape' }));
+
+      expect(h.keys.dispatch(key({ key: 'ArrowDown' }))).toBe(false);
+      expect(h.modules.BlockSelection.navigateTo).not.toHaveBeenCalled();
+      expect(h.blocks.every((b) => !b.selected)).toBe(true);
+    });
+
     it('leaves an arrow alone when nothing is selected and no pivot is left', () => {
       const h = harness([ block('p1') ]);
 

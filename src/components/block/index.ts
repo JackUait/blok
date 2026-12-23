@@ -732,8 +732,13 @@ export class Block extends EventsDispatcher<BlockEvents> {
   public onNavigationActivate(event: KeyboardEvent): boolean {
     const own = (this.toolInstance as unknown as Record<string, unknown>).onNavigationActivate;
 
+    if (typeof own === 'function') {
+      return this.askKeyHook('onNavigationActivate', event);
+    }
+
     // Cmd+Enter reached onNavigationEnter before this hook existed; an older tool keeps that.
-    return this.askKeyHook(typeof own === 'function' ? 'onNavigationActivate' : 'onNavigationEnter', event);
+    // Never in read-only: that hook opens the block's editor.
+    return !this.readOnly && this.askKeyHook('onNavigationEnter', event);
   }
 
   /**

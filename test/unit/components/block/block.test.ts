@@ -1563,6 +1563,37 @@ describe('Block', () => {
       expect(onNavigationEnter).toHaveBeenCalledWith(event);
     });
 
+    it('never gives a read-only block the Enter hook, which opens an editor', () => {
+      const { block } = createBlock({ readOnly: true });
+      const onNavigationEnter = vi.fn(() => true);
+
+      Object.assign(tool(block), { onNavigationEnter });
+
+      expect(block.onNavigationActivate(cmdEnter())).toBe(false);
+      expect(onNavigationEnter).not.toHaveBeenCalled();
+    });
+
+    it('stops the Enter fallback once the block turns read-only', () => {
+      const { block } = createBlock();
+      const onNavigationEnter = vi.fn(() => true);
+
+      Object.assign(tool(block), { onNavigationEnter });
+      block.setReadOnly(true);
+
+      expect(block.onNavigationActivate(cmdEnter())).toBe(false);
+      expect(onNavigationEnter).not.toHaveBeenCalled();
+    });
+
+    it('still asks a read-only block\'s own Cmd+Enter hook', () => {
+      const { block } = createBlock({ readOnly: true });
+      const onNavigationActivate = vi.fn(() => true);
+
+      Object.assign(tool(block), { onNavigationActivate });
+
+      expect(block.onNavigationActivate(cmdEnter())).toBe(true);
+      expect(onNavigationActivate).toHaveBeenCalled();
+    });
+
     it('does not fall back when the tool\'s own hook declines', () => {
       const { block } = createBlock();
       const onNavigationEnter = vi.fn(() => true);

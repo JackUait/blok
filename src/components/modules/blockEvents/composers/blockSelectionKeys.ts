@@ -218,7 +218,7 @@ export class BlockSelectionKeys extends BlockEventComposer {
     if (!shortcut([ 'ArrowUp', 'ArrowDown' ])(event)) {
       return false;
     }
-    if (insideEditable(document.activeElement) || !this.selectionActions.selectPivot(event.key === 'ArrowDown' ? 1 : -1)) {
+    if (insideEditable(document.activeElement) || this.selectionElsewhere() || !this.selectionActions.selectPivot(event.key === 'ArrowDown' ? 1 : -1)) {
       this.selectionActions.forgetPivot();
 
       return false;
@@ -228,6 +228,16 @@ export class BlockSelectionKeys extends BlockEventComposer {
     event.stopImmediatePropagation();
 
     return true;
+  }
+
+  /**
+   * Whether another editor on the page holds a block selection. Every editor
+   * hears a key on <body>; a stale pivot here must not take it from that one.
+   */
+  private selectionElsewhere(): boolean {
+    const wrapper = this.Blok.UI.nodes.wrapper;
+
+    return Array.from(document.querySelectorAll(createSelector(DATA_ATTR.selected, 'true'))).some((node) => !wrapper.contains(node));
   }
 
   /**

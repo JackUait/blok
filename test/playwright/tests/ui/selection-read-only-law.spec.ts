@@ -7,6 +7,7 @@ declare global {
   interface Window {
     blokInstance?: Blok;
     __copied?: Record<string, string>;
+    __enterHook?: number;
   }
 }
 
@@ -18,6 +19,7 @@ declare global {
  */
 
 const HOLDER_ID = 'blok';
+const SECOND_ID = 'second';
 const SETTLE_MS = 250;
 
 type Blocks = OutputData['blocks'];
@@ -29,10 +31,19 @@ const LINES: Blocks = [
   { id: 'p4', type: 'paragraph', data: { text: 'Fourth line' } },
 ];
 
-const mount = async (page: Page, blocks: Blocks): Promise<void> => {
+/** A tool with only the Enter hook, which opens an editor: read-only must never call it. */
+const ENTER_ONLY_TOOL = `class EnterOnly {
+  static get isReadOnlySupported() { return true; }
+  constructor({ data }) { this.data = data; }
+  render() { const el = document.createElement('div'); el.textContent = this.data.text; return el; }
+  save() { return this.data; }
+  onNavigationEnter() { window.__enterHook = (window.__enterHook ?? 0) + 1; return true; }
+}`;
+
+const mount = async (page: Page, blocks: Blocks, toolCode?: string): Promise<void> => {
   await gotoTestPage(page);
   await page.context().grantPermissions([ 'clipboard-read', 'clipboard-write' ]);
-  await page.evaluate(async ({ holder, data }) => {
+  await page.evaluate(async ({ holder, data, code }) => {
     const host = document.createElement('div');
 
     host.id = holder;
@@ -54,11 +65,13 @@ const mount = async (page: Page, blocks: Blocks): Promise<void> => {
     }
     window.__copied = {};
 
-    const blok = new window.Blok({ holder, readOnly: true, data: { blocks: data } });
+    // eslint-disable-next-line no-new-func, @typescript-eslint/no-unsafe-call -- a custom tool goes in as source (CLAUDE.md)
+    const tools = code === null ? {} : { enterOnly: { class: new Function(`return (${code});`)() as unknown } };
+    const blok = new window.Blok({ holder, readOnly: true, tools, data: { blocks: data } });
 
     window.blokInstance = blok;
     await blok.isReady;
-  }, { holder: HOLDER_ID, data: blocks });
+  }, { holder: HOLDER_ID, data: blocks, code: toolCode ?? null });
 };
 
 const settle = async (page: Page): Promise<void> => {
@@ -72,19 +85,22 @@ const holder = (page: Page, id: string) => page.locator(`[data-blok-id="${id}"]`
 const selectedIds = (page: Page): Promise<string[]> => page.evaluate(() =>
   Array.from(document.querySelectorAll('[data-blok-selected="true"]')).map((el) => el.getAttribute('data-blok-id') ?? ''));
 
-interface Snapshot { id: string; tool: string; parent: string | null; depth: string | null; html: string; checked: string | null }
+interface Snapshot { id: string; tool: string; parent: string | null; depth: string | null; html: string; style: string | null; checked: string | null }
 
 /** The document as the page shows it: save() refuses to run in read-only. */
 const saved = (page: Page): Promise<Snapshot[]> => page.evaluate((id) =>
   Array.from(document.querySelectorAll(`#${id} [data-blok-id]`)).map((block) => {
     const content = block.querySelector('[data-blok-element-content]');
+    const text = content?.querySelector('[contenteditable]');
 
     return {
       id: block.getAttribute('data-blok-id') ?? '',
       tool: block.getAttribute('data-blok-component') ?? '',
       parent: block.parentElement?.closest('[data-blok-id]')?.getAttribute('data-blok-id') ?? null,
       depth: block.getAttribute('data-blok-depth'),
-      html: content?.querySelector('[contenteditable]')?.innerHTML ?? '',
+      html: text?.innerHTML ?? '',
+      // A block color is an inline style on this element, which innerHTML leaves out.
+      style: text?.getAttribute('style') ?? null,
       checked: content?.querySelector('[data-checked]')?.getAttribute('data-checked') ?? null,
     };
   }), HOLDER_ID);
@@ -102,9 +118,9 @@ const plant = async (page: Page, text: string): Promise<void> => {
 };
 
 /** A lasso from the page margin across one block's text line. */
-const lasso = async (page: Page, id: string): Promise<void> => {
+const lasso = async (page: Page, id: string, editor = HOLDER_ID): Promise<void> => {
   const box = await holder(page, id).locator('[data-blok-element-content]').first().boundingBox();
-  const left = await page.locator(`#${HOLDER_ID}`).evaluate((el) => el.getBoundingClientRect().left);
+  const left = await page.locator(`#${editor}`).evaluate((el) => el.getBoundingClientRect().left);
 
   if (box === null) {
     throw new Error(`no box for ${id}`);
@@ -142,9 +158,17 @@ const EDITS = [
   'ControlOrMeta+x',
   'ControlOrMeta+v',
   'ControlOrMeta+d',
+  'ControlOrMeta+Shift+d',
+  'ControlOrMeta+Shift+p',
+  'ControlOrMeta+Shift+Enter',
+  'ControlOrMeta+Shift+5',
+  'ControlOrMeta+Shift+6',
   'ControlOrMeta+Alt+1',
   'ControlOrMeta+Shift+7',
   'ControlOrMeta+b',
+  'ControlOrMeta+i',
+  'ControlOrMeta+u',
+  'ControlOrMeta+Shift+s',
   'ControlOrMeta+Shift+h',
   'ControlOrMeta+Shift+ArrowUp',
   'ControlOrMeta+Shift+ArrowDown',
@@ -191,6 +215,37 @@ test.describe('a block selection on a read-only page (RULES L1–L4)', () => {
     await settle(page);
 
     expect(await selectedIds(page)).toEqual([ 'p2' ]);
+  });
+
+  test('an arrow goes to the editor with the selection, not one left with a pivot (L1, K11)', async ({ page }) => {
+    await mount(page, LINES);
+    await page.evaluate(async (id) => {
+      const host = document.createElement('div');
+
+      host.id = id;
+      host.style.width = '650px';
+      host.style.margin = '40px auto';
+      document.body.appendChild(host);
+      const second = new window.Blok({ holder: id, readOnly: true, data: { blocks: [
+        { id: 'b1', type: 'paragraph', data: { text: 'B first' } },
+        { id: 'b2', type: 'paragraph', data: { text: 'B second' } },
+        { id: 'b3', type: 'paragraph', data: { text: 'B third' } },
+      ] } });
+
+      await second.isReady;
+    }, SECOND_ID);
+    await lasso(page, 'p2');
+    await page.keyboard.press('Escape');
+    await settle(page);
+    expect(await selectedIds(page), 'Escape clears, leaving a pivot on p2').toEqual([]);
+
+    await lasso(page, 'b2', SECOND_ID);
+    expect(await selectedIds(page), 'the lasso selects b2').toEqual([ 'b2' ]);
+
+    await page.keyboard.press('ArrowDown');
+    await settle(page);
+
+    expect(await selectedIds(page)).toEqual([ 'b3' ]);
   });
 
   for (const key of EDITS) {
@@ -271,6 +326,25 @@ test.describe('a block selection on a read-only page (RULES L1–L4)', () => {
 
     expect(after.find((block) => block.id === 'd1')?.checked).toBe(before.find((block) => block.id === 'd1')?.checked);
   });
+
+  for (const key of [ 'ControlOrMeta+Enter', 'ControlOrMeta+Shift+Enter' ]) {
+    test(`${key} never runs a tool's Enter hook, which opens its editor (L2)`, async ({ page }) => {
+      await mount(page, [
+        { id: 'f1', type: 'enterOnly', data: { text: 'A formula' } },
+        { id: 'p1', type: 'paragraph', data: { text: 'After' } },
+      ], ENTER_ONLY_TOOL);
+      await page.evaluate(() => {
+        window.__enterHook = 0;
+      });
+      await lasso(page, 'f1');
+      expect(await selectedIds(page), 'the lasso selects the block').toEqual([ 'f1' ]);
+
+      await page.keyboard.press(key);
+      await settle(page);
+
+      expect(await page.evaluate(() => window.__enterHook)).toBe(0);
+    });
+  }
 
   test('the ⋮⋮ menu on a selection offers no row that edits (L4, Q10 keeps the menu)', async ({ page }) => {
     await mount(page, LINES);

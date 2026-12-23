@@ -186,7 +186,8 @@ export interface BlockTool extends BaseTool {
    * calls it too, for "open in a new tab".
    *
    * Return true when it acted. A tool without it gets `onNavigationEnter`
-   * instead, as before this hook existed.
+   * instead, as before this hook existed, except in read-only: that hook
+   * opens an editor, so there Cmd+Enter does nothing for such a tool.
    *
    * @param event - the keydown
    */

@@ -918,6 +918,12 @@ describe('RectangleSelection', () => {
       expect(scrolledAt(73, 100)).toBe(0);
     });
 
+    it('keeps scrolling at full speed while the pointer is dragged out of the window', () => {
+      expect(scrolledAt(1005, 100)).toBeGreaterThanOrEqual(scrolledAt(1000, 100));
+      expect(scrolledAt(1005, 100)).toBeGreaterThan(0);
+      expect(scrolledAt(-5, 100)).toBeGreaterThan(0);
+    });
+
     it('does not scroll while the pointer is above the scroller, as Notion over its top bar', () => {
       const clock = fakeClock();
       const { internal, steps } = holdAtEdge();

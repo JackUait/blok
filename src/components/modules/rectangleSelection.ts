@@ -96,7 +96,7 @@ export class RectangleSelection extends Module {
    * tick rate follows the CPU.
    */
   private zoneY = 0;
-  private scrollArea = { top: 0, bottom: 0 };
+  private scrollArea = { top: 0, bottom: 0, viewportBottom: 0 };
 
   /**
    *  Scroll zone type indicators
@@ -680,7 +680,7 @@ export class RectangleSelection extends Module {
    */
   private scrollByZones(clientY: number): void {
     this.zoneY = clientY;
-    this.scrollArea = this.visibleScrollArea();
+    this.scrollArea = { ...this.visibleScrollArea(), viewportBottom: document.documentElement.clientHeight };
 
     const velocity = this.zoneVelocity();
 
@@ -702,19 +702,21 @@ export class RectangleSelection extends Module {
   /**
    * Notion's lasso speed in px per ms at the last pointer position, its sign
    * the direction: faster the deeper the pointer is in the band. A pointer
-   * outside the scroll area (over a top bar) does not scroll, as in Notion.
+   * past the scroll area but still in the window (over a top bar) does not
+   * scroll, as in Notion; one dragged out of the window scrolls at full speed.
    */
   private zoneVelocity(): number {
-    const { top, bottom } = this.scrollArea;
+    const { top, bottom, viewportBottom } = this.scrollArea;
     const y = this.zoneY;
+    const outOfWindow = y < 0 || y > viewportBottom;
 
-    if (y < top || y > bottom) {
+    if (!outOfWindow && (y < top || y > bottom)) {
       return 0;
     }
 
     const speed = notionSelectionScrollSpeed(bottom - top);
-    const toTop = y - top;
-    const toBottom = bottom - y;
+    const toTop = Math.max(0, y - top);
+    const toBottom = Math.max(0, bottom - y);
 
     return toBottom <= toTop ? speed(toBottom) : -speed(toTop);
   }

@@ -496,12 +496,40 @@ func (r *Room) publishLocalUpdatesLocked() {
 // applyRemoteLocked screens and applies an update. Only Malformed and
 // TooDeep are refused, with a log and a drop.
 func (r *Room) applyRemoteLocked(update []byte) (yjs.ApplyResult, bool) {
+	decoded, ok := r.screenLocked(update)
+	if !ok {
+		return yjs.ApplyResult{}, false
+	}
+	return r.applyDecodedLocked(decoded)
+}
+
+// applyWriteLocked is applyRemoteLocked for a member's own write, which its
+// change check may refuse. A non-empty refusal is the rejection code.
+func (r *Room) applyWriteLocked(membership *Membership, update []byte) (applied yjs.ApplyResult, refusal string) {
+	decoded, ok := r.screenLocked(update)
+	if ok {
+		if check := membership.member.ChangeCheck(); check != nil && !r.allowsLocked(check, decoded) {
+			return yjs.ApplyResult{}, changeRefused
+		}
+		applied, ok = r.applyDecodedLocked(decoded)
+	}
+	if !ok {
+		return yjs.ApplyResult{}, "invalid-update"
+	}
+	return applied, ""
+}
+
+func (r *Room) screenLocked(update []byte) (*yjs.DecodedUpdate, bool) {
 	inspection := yjs.Inspect(update, yjs.DefaultInspectDepth)
 	if inspection.Verdict != yjs.VerdictOK || inspection.Decoded == nil {
 		r.logf(`collab: room "` + r.docID + `" dropped an update it could not read: ` + inspection.Reason)
-		return yjs.ApplyResult{}, false
+		return nil, false
 	}
-	applied, err := r.doc.ApplyDecoded(inspection.Decoded)
+	return inspection.Decoded, true
+}
+
+func (r *Room) applyDecodedLocked(decoded *yjs.DecodedUpdate) (yjs.ApplyResult, bool) {
+	applied, err := r.doc.ApplyDecoded(decoded)
 	if err != nil {
 		r.logf(`collab: room "` + r.docID + `" dropped an update it could not apply: ` + err.Error())
 		return yjs.ApplyResult{}, false

@@ -3,7 +3,11 @@
 // room lane implements Rooms; the endpoint (synchttp) implements Member.
 package collab
 
-import "context"
+import (
+	"context"
+
+	"github.com/JackUait/blok/packages/server/go/v3/internal/auth"
+)
 
 // CloseReason is why a room closes a member: CollabCloseReason. The endpoint
 // maps it to a close code and reason.
@@ -39,6 +43,9 @@ const (
 type Member interface {
 	// CanWrite false drops the member's SyncStep2 and Update frames.
 	CanWrite() bool
+	// ChangeCheck judges each of the member's writes. Nil lets it write
+	// anything.
+	ChangeCheck() auth.ChangeCheck
 	// AcceptsControlFrames is true when a blok-sync subprotocol was
 	// negotiated: the room sends the control frame first.
 	AcceptsControlFrames() bool

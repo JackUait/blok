@@ -52,7 +52,7 @@ func (h *Handlers) State(w http.ResponseWriter, r *http.Request) {
 // Reset is POST /sync/{doc}/reset: read and write gates.
 func (h *Handlers) Reset(w http.ResponseWriter, r *http.Request) {
 	doc, _, _, ok := h.admit(w, r, true)
-	if !ok {
+	if !ok || !unlimited(w, r) {
 		return
 	}
 	manager, ok := h.manager(w)

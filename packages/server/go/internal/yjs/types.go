@@ -65,6 +65,19 @@ func (c *typeCore) mapSetHead(key jsjson.Str, head *Item) {
 	c.entries = append(c.entries, mapEntry{key: key, head: head})
 }
 
+// mapPutBack restores a key's head as mapGet had it: nil takes back the key
+// that was added last.
+func (c *typeCore) mapPutBack(key jsjson.Str, head *Item) {
+	if head != nil {
+		c.mapSetHead(key, head)
+		return
+	}
+	if k := unitsKey(key); c.index[k] == len(c.entries)-1 && len(c.entries) > 0 {
+		delete(c.index, k)
+		c.entries = c.entries[:len(c.entries)-1]
+	}
+}
+
 func (c *typeCore) mapClear() {
 	c.entries = nil
 	c.index = nil

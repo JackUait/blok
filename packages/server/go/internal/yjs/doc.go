@@ -140,6 +140,9 @@ func (d *Doc) Get(name jsjson.Str) AbstractType {
 	placeholder.rootName = &root
 	placeholder.integrateCore(d, nil)
 	d.share[k] = placeholder
+	if d.store.trial != nil {
+		d.store.trial.onUndo(func() { delete(d.share, k) })
+	}
 	return placeholder
 }
 

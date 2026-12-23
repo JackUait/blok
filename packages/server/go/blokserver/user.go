@@ -28,3 +28,13 @@ func WithUser(ctx context.Context, u User) context.Context { return auth.WithUse
 // UserFrom returns the user the request carries. In ticket mode the guard
 // sets it from the verified pass.
 func UserFrom(ctx context.Context) (User, bool) { return auth.UserFrom(ctx) }
+
+// ChangeLimiter is optional too: it limits what a writer may change. See
+// internal/auth for when it is asked.
+type (
+	ChangeLimiter = auth.ChangeLimiter
+	ChangeCheck   = auth.ChangeCheck
+	Change        = auth.Change
+	BlockChange   = auth.BlockChange
+	Block         = auth.Block
+)

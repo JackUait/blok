@@ -97,6 +97,9 @@ func (e *Executor) ExecuteInRoom(ctx context.Context, docID, batchJSON string, a
 	if e.rooms == nil {
 		return unavailable("Live rooms need collaboration on this server.")
 	}
+	if options != nil && options.CheckChange != nil {
+		ctx = room.WithChangeCheck(ctx, options.CheckChange)
+	}
 	parsed, err := parse(batchJSON)
 	if err != nil {
 		return Execution{}, err

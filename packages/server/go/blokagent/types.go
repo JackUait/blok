@@ -12,7 +12,11 @@
 // rooms does.
 package blokagent
 
-import "context"
+import (
+	"context"
+
+	"github.com/JackUait/blok/packages/server/go/v3/internal/auth"
+)
 
 // Actor is the agent a batch runs as.
 type Actor struct {
@@ -54,6 +58,10 @@ type Options struct {
 	// editors keep comments in their own system. C#'s BuiltInComments is
 	// true by default; this is its inverse, so the zero value matches.
 	DisableBuiltInComments bool
+	// CheckChange, when set, judges what a batch, an undo, a redo or a
+	// restore in a room would change, as blokserver.ChangeLimiter does for a
+	// socket. Execute does not ask it.
+	CheckChange auth.ChangeCheck
 	// mcpJSON and approvalJSON are the bundle's mcp and approval inputs,
 	// set only by blokmcp through internal/agentbridge.
 	mcpJSON      *string

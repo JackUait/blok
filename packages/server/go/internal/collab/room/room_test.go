@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/JackUait/blok/packages/server/go/v3/internal/auth"
 	"github.com/JackUait/blok/packages/server/go/v3/internal/collab"
 	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/convert"
 	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/docendpoint"
@@ -112,6 +113,7 @@ type fakeMember struct {
 	actor  string
 	source collab.OperationSource
 	write  bool
+	check  auth.ChangeCheck
 
 	mu      sync.Mutex
 	frames  [][]byte
@@ -121,6 +123,7 @@ type fakeMember struct {
 }
 
 func (m *fakeMember) CanWrite() bool                         { return m.write }
+func (m *fakeMember) ChangeCheck() auth.ChangeCheck          { return m.check }
 func (m *fakeMember) AcceptsControlFrames() bool             { return true }
 func (m *fakeMember) ActorID() string                        { return m.actor }
 func (m *fakeMember) ProtocolSource() collab.OperationSource { return m.source }

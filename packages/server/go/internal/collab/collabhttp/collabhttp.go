@@ -48,7 +48,8 @@ func New(config Config) *Handlers { return &Handlers{config: config} }
 const badDocument = "document ids must be a single path segment\n"
 
 // admit is the door every route shares: the doc id, the ticket's doc claim,
-// then the hook. write asks the write gate too.
+// then the hook. write asks the write gate too, and puts the caller's change
+// check in the request's context.
 func (h *Handlers) admit(w http.ResponseWriter, r *http.Request, write bool) (doc string, user auth.User, hasUser bool, ok bool) {
 	doc = r.PathValue("doc")
 	if !synchttp.IsSingleSegment(doc) {
@@ -64,6 +65,12 @@ func (h *Handlers) admit(w http.ResponseWriter, r *http.Request, write bool) (do
 		allowed, err := hook.CanReadDocument(r.Context(), user, doc)
 		if err == nil && allowed && write {
 			allowed, err = hook.CanWriteDocument(r.Context(), user, doc)
+			if err == nil && allowed {
+				var check auth.ChangeCheck
+				if check, err = auth.LimitChanges(r.Context(), hook, user, doc); check != nil {
+					*r = *r.WithContext(room.WithChangeCheck(r.Context(), check))
+				}
+			}
 		}
 		if err != nil {
 			internalError(w)
@@ -75,6 +82,16 @@ func (h *Handlers) admit(w http.ResponseWriter, r *http.Request, write bool) (do
 		}
 	}
 	return doc, user, hasUser, true
+}
+
+// unlimited refuses a caller with a change check: it is for a write no check
+// can judge.
+func unlimited(w http.ResponseWriter, r *http.Request) bool {
+	if room.ChangeCheckFrom(r.Context()) == nil {
+		return true
+	}
+	synchttp.Refuse(w, http.StatusForbidden, "forbidden\n")
+	return false
 }
 
 func (h *Handlers) manager(w http.ResponseWriter) (*room.Manager, bool) {

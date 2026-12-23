@@ -469,7 +469,7 @@ func queryBlock(r *http.Request) (*string, bool) {
 // HistoryDelete is DELETE /sync/{doc}/history/{lineage}.
 func (h *Handlers) HistoryDelete(w http.ResponseWriter, r *http.Request) {
 	a, ok := h.admitHistory(w, r, true, false)
-	if !ok {
+	if !ok || !unlimited(w, r) {
 		return
 	}
 	lineage, ok := historyLineage(w, r)

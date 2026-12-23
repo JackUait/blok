@@ -18,6 +18,9 @@ type Store struct {
 	hasPending     bool
 	pendingDs      *DeleteSet
 	pendingMissing *StateVector
+
+	// trial is set while an update is only being tried.
+	trial *trial
 }
 
 func newStore() *Store { return &Store{clients: map[uint64][]Struct{}} }
@@ -114,6 +117,10 @@ func (s *Store) replaceStruct(existing, replacement Struct) {
 
 // split cuts item and files the right half straight after it.
 func (s *Store) split(t *Transaction, client uint64, index int, item *Item, diff int) *Item {
+	if s.trial != nil {
+		s.trial.onUndo(item.beforeSplit())
+		s.trial.onUndo(func() { s.clients[client] = slices.Delete(s.clients[client], index+1, index+2) })
+	}
 	right := item.splitAt(diff)
 	s.clients[client] = slices.Insert(s.clients[client], index+1, Struct(right))
 	if t != nil {
@@ -130,12 +137,25 @@ func (s *Store) addStruct(added Struct) {
 	if !ok {
 		s.clients[id.Client] = []Struct{added}
 		s.order = append(s.order, id.Client)
+		if s.trial != nil {
+			s.trial.onUndo(func() {
+				delete(s.clients, id.Client)
+				s.order = s.order[:len(s.order)-1]
+			})
+		}
 		return
 	}
 	if end := structs[len(structs)-1].head().end(); end != id.Clock {
 		fail("yjs: client %d jumps from clock %d to %d.", id.Client, end, id.Clock)
 	}
 	s.clients[id.Client] = append(structs, added)
+	if s.trial != nil {
+		s.trial.onUndo(func() {
+			grown := s.clients[id.Client]
+			grown[len(grown)-1] = nil
+			s.clients[id.Client] = grown[:len(grown)-1]
+		})
+	}
 }
 
 // StateVector is, per client, the next clock that client has not produced.

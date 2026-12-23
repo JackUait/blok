@@ -121,6 +121,8 @@ func WriteEditResult(w http.ResponseWriter, result room.EditResult, retryAfter t
 		refuseRetryLater(w, retryAfter, "the server ran past its limits reading this edit's rich text, retry\n")
 	case room.EditTooLarge:
 		synchttp.Refuse(w, http.StatusRequestEntityTooLarge, message("collab: the edit's rich text is too large to read.")+"\n")
+	case room.EditForbidden:
+		synchttp.Refuse(w, http.StatusForbidden, "this change is not allowed\n")
 	case room.EditPurged:
 		synchttp.Refuse(w, http.StatusForbidden, "forbidden\n")
 	case room.EditUnavailable:

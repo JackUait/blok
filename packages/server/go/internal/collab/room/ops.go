@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"strconv"
 
+	"github.com/JackUait/blok/packages/server/go/v3/internal/auth"
 	"github.com/JackUait/blok/packages/server/go/v3/internal/collab"
 	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/convert"
 	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/docendpoint"
@@ -35,6 +36,8 @@ const (
 	// EditPreviewed: a dry run planned the edit and applied nothing. The
 	// receipt is the head it planned against.
 	EditPreviewed
+	// EditForbidden: the writer's change check refused it; nothing was written.
+	EditForbidden
 )
 
 // Precondition is the journal head an edit expects (If-Match).
@@ -74,7 +77,7 @@ func (r *Room) edit(ctx context.Context, plan PlanOps, gateFrameSize bool, opera
 	actorID string, expect *Precondition, applied Applied, note *RecordNote) (*EditResult, error) {
 	var result *EditResult
 	err := r.run(ctx, func() (err error) {
-		result, err = r.editLocked(plan, gateFrameSize, operationID, digest, actorID, expect, applied, false, note)
+		result, err = r.editLocked(plan, gateFrameSize, operationID, digest, actorID, expect, applied, false, note, ChangeCheckFrom(ctx))
 		return err
 	})
 	return result, err
@@ -85,14 +88,14 @@ func (r *Room) edit(ctx context.Context, plan PlanOps, gateFrameSize bool, opera
 func (r *Room) preview(ctx context.Context, plan PlanOps, expect *Precondition) (*EditResult, error) {
 	var result *EditResult
 	err := r.run(ctx, func() (err error) {
-		result, err = r.editLocked(plan, false, "", nil, "", expect, nil, true, nil)
+		result, err = r.editLocked(plan, false, "", nil, "", expect, nil, true, nil, nil)
 		return err
 	})
 	return result, err
 }
 
 func (r *Room) editLocked(plan PlanOps, gateFrameSize bool, operationID string, digest []byte,
-	actorID string, expect *Precondition, applied Applied, dryRun bool, note *RecordNote) (*EditResult, error) {
+	actorID string, expect *Precondition, applied Applied, dryRun bool, note *RecordNote, check auth.ChangeCheck) (*EditResult, error) {
 	if r.purgeRequested.Load() {
 		return &EditResult{Status: EditPurged}, nil
 	}
@@ -148,6 +151,14 @@ func (r *Room) editLocked(plan PlanOps, gateFrameSize bool, operationID string, 
 		if err == nil && !fits {
 			r.updateEvictionLocked(-1)
 			return &EditResult{Status: EditTooLarge, Err: &convert.EditError{Message: "collab: the restore is larger than one update may be."}}, nil
+		}
+	}
+	if err == nil && check != nil && len(ops) > 0 {
+		var allowed bool
+		allowed, err = r.allowsOpsLocked(check, ops)
+		if err == nil && !allowed {
+			r.updateEvictionLocked(-1)
+			return &EditResult{Status: EditForbidden}, nil
 		}
 	}
 	if err != nil {
@@ -285,28 +296,39 @@ func PlannedFrameBytes(ctx context.Context, live *yjs.Doc, converter Converter, 
 // applyToScratch applies ops to a copy of live and counts the frames it
 // would broadcast.
 func applyToScratch(ctx context.Context, live *yjs.Doc, converter Converter, ops []convert.EditOp) (*yjs.Doc, int64, error) {
+	scratch, updates, err := applyToCopy(ctx, live, converter, ops)
+	var frameBytes int64
+	for _, update := range updates {
+		if frame, err := wire.Encode(wire.SyncUpdate{Update: update}); err == nil {
+			frameBytes += int64(len(frame))
+		}
+	}
+	return scratch, frameBytes, err
+}
+
+// applyToCopy applies ops to a copy of live, with the same client id, and
+// answers the updates that made.
+func applyToCopy(ctx context.Context, live *yjs.Doc, converter Converter, ops []convert.EditOp) (*yjs.Doc, [][]byte, error) {
 	scratch := yjs.NewDoc(yjs.Options{})
 	whole, err := live.EncodeStateAsUpdate(nil)
 	if err != nil {
-		return nil, 0, err
+		return nil, nil, err
 	}
 	if _, err := scratch.ApplyUpdate(whole); err != nil {
-		return nil, 0, err
+		return nil, nil, err
 	}
 	scratch.AdoptClientID(live.ClientID())
-	var frameBytes int64
+	var updates [][]byte
 	unsubscribe := scratch.OnUpdate(func(event yjs.UpdateEvent) {
 		if event.Local {
-			if frame, err := wire.Encode(wire.SyncUpdate{Update: event.Update}); err == nil {
-				frameBytes += int64(len(frame))
-			}
+			updates = append(updates, event.Update)
 		}
 	})
 	defer unsubscribe()
 	if err := converter.ApplyOps(ctx, scratch, ops); err != nil {
-		return nil, 0, err
+		return nil, nil, err
 	}
-	return scratch, frameBytes, nil
+	return scratch, updates, nil
 }
 
 // StateStatus is CollabStateStatus.
@@ -647,7 +669,7 @@ func (r *Room) drain(ctx context.Context) {
 // String is the C# CollabEditStatus name, which agent answers print.
 func (s EditStatus) String() string {
 	names := [...]string{"Applied", "Conflict", "Draining", "Invalid", "Overloaded", "TooLarge", "Purged",
-		"SeedFailed", "Unavailable", "PreconditionFailed", "PreconditionRequired"}
+		"SeedFailed", "Unavailable", "PreconditionFailed", "PreconditionRequired", "Previewed", "Forbidden"}
 	if int(s) < len(names) && s >= 0 {
 		return names[s]
 	}

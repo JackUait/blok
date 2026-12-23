@@ -196,6 +196,9 @@ func (i *Item) integrate(t *Transaction, offset int) {
 	if (i.left == nil && (i.right == nil || i.right.left != nil)) || (i.left != nil && i.left.right != i.right) {
 		i.scanForConflicts(store, parent)
 	}
+	if store.trial != nil {
+		store.trial.onUndo(i.beforeLink(parent))
+	}
 	if i.left != nil {
 		i.right = i.left.right
 		i.left.right = i
@@ -224,6 +227,46 @@ func (i *Item) integrate(t *Transaction, offset int) {
 	}
 }
 
+// beforeLink is how to unlink the item that integrate is about to link into
+// parent after i.left.
+func (i *Item) beforeLink(parent *typeCore) func() {
+	left, start, length := i.left, parent.start, parent.length
+	right := firstAt(parent, i.parentSub)
+	if left != nil {
+		right = left.right
+	}
+	var head *Item
+	if i.parentSub != nil {
+		head = parent.mapGet(*i.parentSub)
+	}
+	return func() {
+		if left != nil {
+			left.right = right
+		}
+		if right != nil {
+			right.left = left
+		}
+		parent.start, parent.length = start, length
+		if i.parentSub != nil {
+			parent.mapPutBack(*i.parentSub, head)
+		}
+	}
+}
+
+// beforeSplit is how to join the item again after splitAt.
+func (i *Item) beforeSplit() func() {
+	// splitAt cuts the content in place, so a copy keeps it whole.
+	right, length, content := i.right, i.length, i.content.copy()
+	return func() {
+		i.right, i.length, i.content = right, length, content
+		if right != nil {
+			right.left = i
+		} else if i.parentSub != nil {
+			i.parent.(AbstractType).core().mapSetHead(*i.parentSub, i)
+		}
+	}
+}
+
 // delete marks the item deleted and cascades into a nested type.
 func (i *Item) delete(t *Transaction) {
 	if i.deleteHere(t) {
@@ -240,6 +283,10 @@ func (i *Item) deleteHere(t *Transaction) bool {
 	parent, ok := i.parent.(AbstractType)
 	if !ok {
 		fail("yjs: %v was deleted before its parent was resolved.", i.id)
+	}
+	if trial := t.doc.store.trial; trial != nil {
+		core, length := parent.core(), parent.core().length
+		trial.onUndo(func() { core.length, i.deleted = length, false })
 	}
 	if i.countable() && i.parentSub == nil {
 		parent.core().length -= i.length

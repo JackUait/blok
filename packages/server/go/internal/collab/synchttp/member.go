@@ -7,6 +7,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/JackUait/blok/packages/server/go/v3/internal/auth"
 	"github.com/JackUait/blok/packages/server/go/v3/internal/collab"
 	"github.com/JackUait/blok/packages/server/go/v3/internal/ws"
 )
@@ -56,6 +57,9 @@ type MemberOptions struct {
 type SocketMember struct {
 	options MemberOptions
 
+	// check is what the last access check answered.
+	check atomic.Pointer[auth.ChangeCheck]
+
 	queuedBytes    atomic.Int64
 	requestedClose atomic.Pointer[CloseFrame]
 
@@ -79,7 +83,13 @@ func NewSocketMember(o MemberOptions) *SocketMember {
 	return &SocketMember{options: o, signal: make(chan struct{}, 1)}
 }
 
-func (m *SocketMember) CanWrite() bool                         { return m.options.CanWrite }
+func (m *SocketMember) CanWrite() bool { return m.options.CanWrite }
+func (m *SocketMember) ChangeCheck() auth.ChangeCheck {
+	if check := m.check.Load(); check != nil {
+		return *check
+	}
+	return nil
+}
 func (m *SocketMember) AcceptsControlFrames() bool             { return m.options.AcceptsControlFrames }
 func (m *SocketMember) ActorID() string                        { return m.options.ActorID }
 func (m *SocketMember) ProtocolSource() collab.OperationSource { return m.options.ProtocolSource }

@@ -141,9 +141,9 @@ func (r *Room) commitFromMemberLocked(membership *Membership, op wire.Operation)
 		r.rejectLocked(membership, op, "operation-id-conflict")
 		return
 	}
-	applied, ok := r.applyRemoteLocked(op.Update)
-	if !ok {
-		r.rejectLocked(membership, op, "invalid-update")
+	applied, refusal := r.applyWriteLocked(membership, op.Update)
+	if refusal != "" {
+		r.rejectLocked(membership, op, refusal)
 		return
 	}
 	// A reload's residual round resends the whole delete set (see the v1
@@ -270,14 +270,15 @@ func (r *Room) applyFromMemberLocked(membership *Membership, update []byte) {
 	if !membership.member.CanWrite() {
 		return
 	}
-	if r.session == nil {
-		if _, ok := r.applyRemoteLocked(update); ok {
-			r.publishFromMemberLocked(membership, update)
+	applied, refusal := r.applyWriteLocked(membership, update)
+	if refusal != "" {
+		if refusal == changeRefused {
+			r.logf(`collab: room "` + r.docID + `" dropped a v1 write: ` + refusal)
 		}
 		return
 	}
-	applied, ok := r.applyRemoteLocked(update)
-	if !ok {
+	if r.session == nil {
+		r.publishFromMemberLocked(membership, update)
 		return
 	}
 	// The ENGINE decides whether anything changed, never the bytes.

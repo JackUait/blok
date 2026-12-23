@@ -116,6 +116,7 @@ func (e *Endpoint) serve(w http.ResponseWriter, r *http.Request, doc string, a a
 	}
 	defer lease.Release()
 
+	var member *SocketMember
 	var recheck func(context.Context) (bool, error)
 	if hook := e.config.Authorization; hook != nil {
 		// C# rechecks with the handshake's principal; here that is the
@@ -129,10 +130,21 @@ func (e *Endpoint) serve(w http.ResponseWriter, r *http.Request, doc string, a a
 			if !a.canWrite {
 				return true, nil
 			}
-			return hook.CanWriteDocument(ctx, a.user, doc)
+			ok, err := hook.CanWriteDocument(ctx, a.user, doc)
+			if err != nil || !ok {
+				return false, err
+			}
+			check, err := auth.LimitChanges(ctx, hook, a.user, doc)
+			if err != nil {
+				return false, err
+			}
+			// The room asks this before the join too, so no write is
+			// judged by a check that was never set.
+			member.check.Store(&check)
+			return true, nil
 		}
 	}
-	member := NewSocketMember(MemberOptions{
+	member = NewSocketMember(MemberOptions{
 		CanWrite:             a.canWrite,
 		AcceptsControlFrames: a.subProtocol != "",
 		MaxQueuedBytes:       outboundQueueFactor * int64(e.config.MaxMessageBytes),

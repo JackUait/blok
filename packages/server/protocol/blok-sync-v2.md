@@ -532,6 +532,14 @@ never silently drops them. `read-only` is on that list deliberately — a write
 verdict that flips mid-typing must leave the typed content recoverable rather
 than lost.
 
+A server whose host limits what a writer may change can also send
+`change-not-allowed`: the update does more than this writer may do, or the
+server could not tell what it does. An update that needs parts the server does
+not hold is one it could not tell. This code is not in the table, because only
+the Go server sends it so far. It is final, like any code a client does not
+know. The server decides before it applies, stores or relays the update. A
+protocol 1 write gets no answer, as with a read-only writer: it is dropped.
+
 `lineage-mismatch` is resolved by the lineage-reset path: before adopting a new
 lineage the client flushes its write buffer, waits for every outstanding local
 append, then atomically moves every old-lineage pending row and a recovery

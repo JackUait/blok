@@ -513,12 +513,7 @@ export class Dom {
   public static containsOnlyInlineElements(data: string | HTMLElement): boolean {
     const wrapper = isString(data) ? parseUntrustedHtml(data) : data;
 
-    const check = (element: Element): boolean => {
-      return !Dom.blockElements.includes(element.tagName.toLowerCase()) &&
-        Array.from(element.children).every(check);
-    };
-
-    return Array.from(wrapper.children).every(check);
+    return wrapper.querySelector(Dom.blockElements.join(',')) === null;
   }
 
   /**

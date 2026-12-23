@@ -31,6 +31,7 @@ const LINES: Blocks = [
 
 const mount = async (page: Page, blocks: Blocks): Promise<void> => {
   await gotoTestPage(page);
+  await page.context().grantPermissions([ 'clipboard-read', 'clipboard-write' ]);
   await page.evaluate(async ({ holder, data }) => {
     const host = document.createElement('div');
 
@@ -87,6 +88,18 @@ const saved = (page: Page): Promise<Snapshot[]> => page.evaluate((id) =>
       checked: content?.querySelector('[data-checked]')?.getAttribute('data-checked') ?? null,
     };
   }), HOLDER_ID);
+
+/** Puts text on the real clipboard through a real copy, so a paste has something to paste. */
+const plant = async (page: Page, text: string): Promise<void> => {
+  await page.evaluate((value) => {
+    window.addEventListener('copy', (event) => {
+      event.clipboardData?.setData('text/plain', value);
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }, { capture: true, once: true });
+  }, text);
+  await page.keyboard.press('ControlOrMeta+c');
+};
 
 /** A lasso from the page margin across one block's text line. */
 const lasso = async (page: Page, id: string): Promise<void> => {
@@ -185,6 +198,9 @@ test.describe('a block selection on a read-only page (RULES L1–L4)', () => {
       await mount(page, LINES);
       const before = await saved(page);
 
+      if (key === 'ControlOrMeta+v') {
+        await plant(page, 'Pasted line');
+      }
       await lasso(page, 'p2');
       expect(await selectedIds(page), 'the lasso selects p2').toEqual([ 'p2' ]);
       await page.evaluate(() => {

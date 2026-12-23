@@ -1643,6 +1643,21 @@ describe('BlockSelection', () => {
       teardown(blockSelection);
     });
 
+    it('stands down inside a keyboard owner', () => {
+      const { blockSelection, modules, redactor } = setup(true);
+      const owner = document.createElement('div');
+      const field = document.createElement('div');
+
+      owner.setAttribute('data-blok-keyboard-owner', '');
+      field.tabIndex = 0;
+      owner.appendChild(field);
+      redactor.appendChild(owner);
+      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+
+      expect(modules.BlockEvents.handleSelectionKey).not.toHaveBeenCalled();
+      teardown(blockSelection);
+    });
+
     it('leaves an editable page to the keyboard controller', () => {
       const { blockSelection, modules } = setup(false);
 

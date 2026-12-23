@@ -43,6 +43,7 @@ import type { TableData } from '../../shared/table/types';
 import { getElementDirection } from '../utils/direction';
 import { isInAnnotation } from './blockManager/new-block-placement';
 import { cutBlockToRange, sliceHtmlByText, type BlockCut } from '../utils/range-cut';
+import { isInsideKeyboardOwner } from './blockEvents/utils/keyboard';
 
 /**
  * A run of consecutive selected blocks for clipboard serialization: either a
@@ -487,11 +488,12 @@ export class BlockSelection extends Module {
   /**
    * A key on a block selection in read-only. The keyboard controller that
    * hands it to the action table is off there, and the table's own checks
-   * keep every edit key from acting (RULES L1, L2).
+   * keep every edit key from acting (RULES L1, L2). A keyboard owner keeps
+   * its keys here too, as the controller would let it.
    * @param event - keydown on the document
    */
   private handleReadOnlySelectionKey(event: KeyboardEvent): void {
-    if (this.Blok.ReadOnly.isEnabled) {
+    if (this.Blok.ReadOnly.isEnabled && !isInsideKeyboardOwner(event.target)) {
       this.Blok.BlockEvents.handleSelectionKey(event);
     }
   }

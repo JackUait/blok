@@ -226,7 +226,7 @@ export class TableAddControls {
    * The grid's visible part along the inline axis, measured from the wrapper's
    * inline start, and where the scroller ends. Null before layout (and in jsdom).
    */
-  private visibleSpan(direction: TextDirection): { start: number; end: number; gridEnd: number; scrollEnd: number } | null {
+  private visibleSpan(direction: TextDirection): { start: number; end: number; gridEnd: number; scrollEnd: number; windowEnd: number } | null {
     const scroller = this.grid.parentElement;
     const wrapperRect = this.wrapper.getBoundingClientRect();
 
@@ -244,6 +244,7 @@ export class TableAddControls {
       end: Math.min(axis.end(gridRect), axis.end(scrollRect)) - origin,
       gridEnd: axis.end(gridRect) - origin,
       scrollEnd: axis.end(scrollRect) - origin,
+      windowEnd: axis.end({ left: 0, right: document.documentElement.clientWidth }) - origin,
     };
   }
 
@@ -254,13 +255,17 @@ export class TableAddControls {
    * scrolled out of view, like Notion's: placed past the clip, it would stick
    * out of the editor.
    */
-  private placeToSpan(span: { start: number; end: number; gridEnd: number; scrollEnd: number }, isRtl: boolean): void {
+  private placeToSpan(span: { start: number; end: number; gridEnd: number; scrollEnd: number; windowEnd: number }, isRtl: boolean): void {
     this.addRowBtn.style.width = `${span.end - span.start}px`;
     setInlineInsets(this.addRowBtn, isRtl, `${span.start}px`, '');
 
+    // Past the window's end the unseen hit area would let the page scroll sideways on a phone.
+    const fitWindow = (width: number, barStart: number): number =>
+      Math.min(width, Math.max(ADD_BAR_THICKNESS, span.windowEnd - barStart));
+
     if (!isTableBleeding(this.wrapper)) {
       this.addColBtn.style.visibility = '';
-      this.addColBtn.style.width = `${ADD_BAR_HIT}px`;
+      this.addColBtn.style.width = `${fitWindow(ADD_BAR_HIT, span.end + ADD_BAR_GAP)}px`;
       setInlineInsets(this.addColBtn, isRtl, `${span.end + ADD_BAR_GAP}px`, '');
 
       return;
@@ -274,7 +279,7 @@ export class TableAddControls {
     const width = !endOutOfView && room >= ADD_BAR_HIT ? Math.min(ADD_BAR_HIT, room - ADD_BAR_GAP) : ADD_BAR_HIT;
 
     this.addColBtn.style.visibility = endOutOfView && this.dragState?.axis !== 'col' ? 'hidden' : '';
-    this.addColBtn.style.width = `${width}px`;
+    this.addColBtn.style.width = `${endOutOfView ? width : fitWindow(width, span.gridEnd + ADD_BAR_GAP)}px`;
     setInlineInsets(this.addColBtn, isRtl, `${endOutOfView ? span.scrollEnd - ADD_BAR_HIT : span.gridEnd + ADD_BAR_GAP}px`, '');
   }
 

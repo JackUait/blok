@@ -7796,6 +7796,14 @@ textarea[data-blok-database-cell-input] {
   min-height: 38px;
 }
 
+/* iOS Safari zooms the page into a focused field under 16px. */
+@media (hover: none) and (pointer: coarse) {
+  [data-blok-database-cell-input],
+  [data-blok-database-select-search] {
+    font-size: 16px;
+  }
+}
+
 [data-blok-database-cell-input][aria-invalid="true"] {
   color: var(--blok-red-text-destructive);
 }

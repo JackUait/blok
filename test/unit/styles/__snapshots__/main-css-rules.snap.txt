@@ -10734,6 +10734,10 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   font-size: var(--blok-table-comfortable-font-size, 1rem);
 }
 
+[@media (hover: none) and (pointer: coarse)] [data-blok-table-cell]:focus-within {
+  font-size: max(16px, var(--blok-table-comfortable-font-size, 1rem));
+}
+
 [data-blok-table-cell] [data-blok-table-cell-blocks] [contenteditable]:is([data-placeholder], [data-blok-placeholder-active])::before {
   content: none;
 }
@@ -18879,6 +18883,10 @@ textarea[data-blok-database-cell-input] {
 
 [data-blok-popover-custom-class~='blok-database-value-editor'] [data-blok-database-cell-input], [data-blok-popover-custom-class~='blok-database-point-editor'] [data-blok-database-cell-input] {
   min-height: 38px;
+}
+
+[@media (hover: none) and (pointer: coarse)] [data-blok-database-cell-input], [data-blok-database-select-search] {
+  font-size: 16px;
 }
 
 [data-blok-database-cell-input][aria-invalid="true"] {

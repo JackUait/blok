@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { splitIsSubjects } from '../../../scripts/scope-utilities/split-is-subjects.mjs';
 
-const split = (selector: string): string => (splitIsSubjects(`${selector}{color:red}`) as string).replace(/\s*\{[\s\S]*$/, '');
+const split = (selector: string): string => splitIsSubjects(`${selector}{color:red}`).replace(/\s*\{[\s\S]*$/, '');
 
 /**
  * Chrome files a rule under a class, attribute or tag of its last part and only

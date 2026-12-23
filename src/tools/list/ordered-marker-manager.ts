@@ -36,6 +36,31 @@ export const setPendingMarkerUpdate = (value: boolean): void => {
   pendingState.value = value;
 };
 
+/** The items counted so far in one list group at one depth. */
+interface NumberedGroup {
+  style: ListItemStyle | null;
+  count: number;
+  /** The start value of the group's first item. */
+  start: number;
+  /** Depth of the first item in the unbroken run of list blocks. */
+  baseDepth: number;
+}
+
+/** The group still open at each depth. */
+type OpenGroups = Map<number, NumberedGroup>;
+
+interface NumberedMarker {
+  marker: Element;
+  text: string;
+}
+
+const writeMarker = (numbered: NumberedMarker | null): void => {
+  // An equal write still counts as a DOM change and costs a layout.
+  if (numbered !== null && numbered.marker.textContent !== numbered.text) {
+    numbered.marker.replaceChildren(numbered.text);
+  }
+};
+
 /**
  * Manager for ordered list marker updates.
  * Only instantiated for ordered lists; bullet/checklist use static helpers.
@@ -106,22 +131,55 @@ export class OrderedMarkerManager {
    * Called when a list item is removed to ensure correct renumbering.
    */
   updateAllMarkers(): void {
+    const groups: OpenGroups = new Map();
     const blocksCount = this.blocks.getBlocksCount();
 
-    for (const i of Array.from({ length: blocksCount }, (_, idx) => idx)) {
-      const block = this.blocks.getBlockByIndex(i);
-      if (!block || block.name !== TOOL_NAME) {
-        continue;
-      }
+    Array.from({ length: blocksCount }).forEach((_, index) => {
+      writeMarker(this.numberNext(this.blocks.getBlockByIndex(index), index, groups));
+    });
+  }
 
-      const blockHolder = block.holder;
-      const listItemEl = blockHolder?.querySelector('[data-list-style="ordered"]');
-      if (!listItemEl) {
-        continue; // Not an ordered list
-      }
+  /**
+   * Numbers one block, given the groups open right before it. Walking the list
+   * once keeps a long list from recounting itself for each item.
+   * @param block - the block at `index`
+   * @param index - its place in the document
+   * @param groups - the open group per depth; updated for the next block
+   * @returns the marker and its text, or null when the block has no number
+   */
+  private numberNext(block: ReturnType<BlocksAPI['getBlockByIndex']>, index: number, groups: OpenGroups): NumberedMarker | null {
+    if (!block || block.name !== TOOL_NAME) {
+      groups.clear();
 
-      this.updateBlockMarker(block);
+      return null;
     }
+
+    const depth = this.depthValidator.getBlockDepth(block);
+    const style = this.getBlockStyle(block);
+    const known = groups.get(depth);
+    const continues = known !== undefined && known.style === (style ?? 'ordered');
+    const group = continues
+      ? { ...known, count: known.count + 1 }
+      : { style, count: 1, start: this.markerCalculator.getBlockStartValue(index), baseDepth: [...groups.values()][0]?.baseDepth ?? depth };
+
+    // An item with no style of its own still ends the group it interrupts.
+    groups.set(depth, { ...group, style });
+    [...groups.keys()].filter((open) => open > depth).forEach((open) => groups.delete(open));
+
+    const item = block.holder?.querySelector('[data-list-style="ordered"]');
+    const marker = item?.querySelector('[data-list-marker]');
+
+    if (!item || !marker) {
+      return null;
+    }
+
+    // A first item's start may sit on an element around the styled one.
+    const outerStart = group.count === 1 && group.start === 1
+      ? parseInt(item.closest('[data-list-start]')?.getAttribute('data-list-start') ?? '', 10)
+      : NaN;
+    const start = isNaN(outerStart) ? group.start : outerStart;
+
+    return { marker, text: this.markerCalculator.formatNumber(start + group.count - 1, Math.max(0, depth - group.baseDepth)) };
   }
 
   /**
@@ -160,14 +218,24 @@ export class OrderedMarkerManager {
     targetDepth: number,
     targetStyle: ListItemStyle
   ): void {
+    const groups: OpenGroups = new Map();
+    const runStart = this.findRunStart(startIndex);
+
+    // Counted from the start of the run: earlier items decide the depth style.
+    Array.from({ length: startIndex - runStart }).forEach((_, offset) => {
+      this.numberNext(this.blocks.getBlockByIndex(runStart + offset), runStart + offset, groups);
+    });
+
     const indices = Array.from({ length: endIndex - startIndex }, (_, idx) => startIndex + idx);
 
     for (const i of indices) {
+      const block = this.blocks.getBlockByIndex(i);
+      const numbered = this.numberNext(block, i, groups);
+
       if (i === skipIndex) {
         continue;
       }
 
-      const block = this.blocks.getBlockByIndex(i);
       if (!block || block.name !== TOOL_NAME) {
         return; // Stop when we hit a non-list block
       }
@@ -189,8 +257,19 @@ export class OrderedMarkerManager {
       }
 
       // Same depth and same style - update marker and continue
-      this.updateBlockMarker(block);
+      writeMarker(numbered);
     }
+  }
+
+  /** The first block of the unbroken run of list blocks that holds `index`. */
+  private findRunStart(index: number): number {
+    const state = { index };
+
+    while (state.index > 0 && this.blocks.getBlockByIndex(state.index - 1)?.name === TOOL_NAME) {
+      state.index--;
+    }
+
+    return state.index;
   }
 
   /**
@@ -198,53 +277,5 @@ export class OrderedMarkerManager {
    */
   private getBlockStyle(block: ReturnType<BlocksAPI['getBlockByIndex']>): ListItemStyle | null {
     return this.markerCalculator.getBlockStyle(block);
-  }
-
-  /**
-   * Update the marker of a specific block.
-   */
-  private updateBlockMarker(block: ReturnType<BlocksAPI['getBlockByIndex']>): void {
-    if (!block) {
-      return;
-    }
-
-    const blockHolder = block.holder;
-    const listItemEl = blockHolder?.querySelector('[data-list-style="ordered"]');
-    if (!listItemEl) {
-      return; // Not an ordered list
-    }
-
-    const marker = listItemEl.querySelector('[data-list-marker]');
-    if (!marker) {
-      return;
-    }
-
-    const blockIndex = this.blocks.getBlockIndex(block.id);
-    if (blockIndex === undefined || blockIndex === null) {
-      return;
-    }
-
-    const blockDepth = this.depthValidator.getBlockDepth(block);
-    const blockStyle = this.getBlockStyle(block) || 'ordered';
-    const siblingIndex = this.markerCalculator.getSiblingIndex(blockIndex, blockDepth, blockStyle);
-    const startValue = this.markerCalculator.getGroupStartValue(blockIndex, blockDepth, siblingIndex, blockStyle);
-
-    // If this is the first item in the group, read its start value from the data attribute
-    // The data-list-start attribute is on the wrapper (parent of listItemEl)
-    const actualStartValue = (siblingIndex === 0 && startValue === 1)
-      ? (() => {
-        const wrapper = listItemEl.closest('[data-list-start]');
-        const startAttr = wrapper?.getAttribute('data-list-start');
-        if (!startAttr) return startValue;
-        const parsedStart = parseInt(startAttr, 10);
-        return isNaN(parsedStart) ? startValue : parsedStart;
-      })()
-      : startValue;
-
-    const actualNumber = actualStartValue + siblingIndex;
-    const visualDepth = this.markerCalculator.getVisualDepth(blockIndex, blockDepth);
-    const markerText = this.markerCalculator.formatNumber(actualNumber, visualDepth);
-
-    marker.textContent = markerText;
   }
 }

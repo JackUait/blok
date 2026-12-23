@@ -292,15 +292,6 @@ describe('OrderedMarkerManager mutants', () => {
       expect(markerOf(blocks[1])).toBe('2.');
     });
 
-    it('leaves a block whose index cannot be resolved untouched', () => {
-      const blocks = [orderedBlock('a')];
-      const manager = new OrderedMarkerManager(makeBlocksAPI(blocks, { indexOf: () => undefined }));
-
-      manager.updateAllMarkers();
-
-      expect(markerOf(blocks[0])).toBe('X');
-    });
-
     it('reads the start value off the holder when the item opens the group', () => {
       const blocks = [orderedBlock('a', {}, 4)];
       const manager = new OrderedMarkerManager(makeBlocksAPI(blocks));

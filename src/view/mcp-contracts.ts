@@ -1,3 +1,4 @@
+import { getBlokVersion } from '../components/utils/version';
 import { buildHeadlessManifest, createHeadlessAgentSetup, type HeadlessManifestInput } from './agent-runtime';
 
 import type { AgentContract, BlokCustomToolsFile, BlokToolManifest, ManifestOverrides } from '../../types/tool-manifest';
@@ -30,7 +31,7 @@ const lastManifest: { key?: string; manifest?: BlokToolManifest } = {};
 
 /** Kept for the next contract: a server asks for both modes with the same options. */
 const manifestFor = (input: HeadlessManifestInput): BlokToolManifest => {
-  const key = JSON.stringify(input);
+  const key = JSON.stringify([getBlokVersion(), input]);
   const manifest = lastManifest.key === key && lastManifest.manifest !== undefined ? lastManifest.manifest : buildHeadlessManifest(input);
 
   lastManifest.key = key;

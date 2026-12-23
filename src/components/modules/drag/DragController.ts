@@ -107,8 +107,6 @@ export class DragController extends Module {
   /** The current target drops after its container, not into its first-child slot. Kept past mouseup for the async duplicate. */
   private dropAfter = false;
   private readonly parentTint = new DropParentTint();
-  /** The dragged blocks hold a locked one: no target is offered. */
-  private carriesLock = false;
   /** Px per nesting level of a non-list block, read once per drag. */
   private blockIndentStep = DEFAULT_BLOCK_INDENT_STEP;
   /** Px per nesting level of the dragged block: a list item's own, else the block step. */
@@ -523,9 +521,6 @@ export class DragController extends Module {
       ? [block, ...descendants]
       : initialBlocks;
 
-    // Notion still lifts a locked database but offers no drop (notion-motion.md Round 68 §1).
-    this.carriesLock = blocksToMove.some((member) => member.toolLocked);
-
     // Notion's ghost: one clone per dragged block at its own spot. A block whose
     // holder sits inside another dragged block's holder (a toggle's or callout's
     // child, a table cell block) is already in that clone, so it is left out.
@@ -805,7 +800,7 @@ export class DragController extends Module {
         : isMoveTargetValid(blocks, sourceBlocks, dropTarget.block)
     );
 
-    if (this.carriesLock || !hasValidMoveDestination || this.dropTouchesReadOnly(dropTarget, verticalEdge, sourceBlocks, appendInto)) {
+    if (!hasValidMoveDestination || this.dropTouchesReadOnly(dropTarget, verticalEdge, sourceBlocks, appendInto)) {
       this.stateMachine.updateTarget(null, null);
       this.parentTint.show(null);
       return;
@@ -1241,7 +1236,7 @@ export class DragController extends Module {
   private showPageDrop(owner: Block, page: { pageId: string; part: HTMLElement | null }, sourceBlocks: Block[], isDuplicate: boolean): void {
     this.parentTint.show(null);
     // A copy into another page is not measured in Notion: Alt offers no page.
-    if (this.carriesLock || isDuplicate) {
+    if (isDuplicate) {
       this.stateMachine.updateTarget(null, null);
 
       return;
@@ -3168,7 +3163,6 @@ export class DragController extends Module {
 
     const sourceBlock = this.stateMachine.getSourceBlock();
     this.stateMachine.reset();
-    this.carriesLock = false;
 
     this.touchDrag = false;
 

@@ -14,6 +14,7 @@ import { ToolNotFoundError } from '../../errors/tool-not-found';
 import { richTextInputToHtml } from '../../utils/rich-text-input';
 import { isInsideTableCell, isRestrictedInTableCell } from '../../../tools/table/table-restrictions';
 import { acceptsChildren, resolveChildTool } from '../../utils/child-tools';
+import { childrenIn } from '../../utils/block-structure';
 import { subtreeEndIndex } from '../../utils/blocks-tree';
 import { SELF_PLACING_PARENTS } from '../../../tools/nested-blocks';
 import { findOwn } from '../../utils/own-element';
@@ -693,7 +694,7 @@ export class BlockInsertion {
     }
 
     const siblings = parent?.contentIds
-      ?? this.repository.blocks.filter(candidate => candidate.parentId === null).map(candidate => candidate.id);
+      ?? childrenIn(this.repository.blocks, null).map(candidate => candidate.id);
     const position = siblings.indexOf(block.id);
     const before = position === -1 ? siblings : siblings.slice(0, position);
     const afterId = [...before].reverse().find(id => this.dependencies.YjsManager.getBlockById(id) !== undefined);

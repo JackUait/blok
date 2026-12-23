@@ -198,18 +198,10 @@ export const updateBodyPlaceholderVisibility = (
     return;
   }
 
-  if (readOnly) {
-    bodyPlaceholder.classList.add('hidden');
+  const isHidden = readOnly || !isOpen || api.blocks.getChildren(blockId).length > 0;
 
-    return;
-  }
-
-  const children = api.blocks.getChildren(blockId);
-  const shouldShow = isOpen && children.length === 0;
-
-  if (shouldShow) {
-    bodyPlaceholder.classList.remove('hidden');
-  } else {
-    bodyPlaceholder.classList.add('hidden');
+  // Even an equal class write reports the toggle as changed.
+  if (bodyPlaceholder.classList.contains('hidden') !== isHidden) {
+    bodyPlaceholder.classList.toggle('hidden', isHidden);
   }
 };

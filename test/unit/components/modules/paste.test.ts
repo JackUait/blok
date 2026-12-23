@@ -993,6 +993,96 @@ describe('Paste module', () => {
       });
     });
 
+    describe('a file over a child of a container, as Notion', () => {
+      type TreeBlock = { id: string; name: string; holder: HTMLElement; parentId: string | null; tool: { isLayout: boolean; isDefault: boolean }; isEmpty: boolean };
+
+      const holderIn = (parent: HTMLElement): HTMLElement => {
+        const holder = document.createElement('div');
+        const content = document.createElement('div');
+
+        holder.setAttribute('data-blok-element', '');
+        content.setAttribute('data-blok-element-content', '');
+        holder.appendChild(content);
+        Object.defineProperty(holder, 'getBoundingClientRect', {
+          value: () => ({ top: 0, bottom: 100, height: 100, left: 0, right: 100, width: 100, x: 0, y: 0, toJSON: () => ({}) }),
+        });
+        parent.appendChild(holder);
+
+        return holder;
+      };
+
+      const setUp = async (containerName: string, isLayout: boolean): Promise<{ mocks: ReturnType<typeof createPaste>['mocks']; container: HTMLElement; child: HTMLElement; root: HTMLElement }> => {
+        const { paste, mocks } = createPaste();
+
+        await paste.prepare();
+        paste.toggleReadOnly(false);
+
+        const container = holderIn(mocks.holder);
+        const child = holderIn(container);
+        const root = holderIn(mocks.holder);
+        const blocks: TreeBlock[] = [
+          { id: 'c', name: containerName, holder: container, parentId: null, tool: { isLayout, isDefault: false }, isEmpty: false },
+          { id: 'c-1', name: 'paragraph', holder: child, parentId: 'c', tool: { isLayout: false, isDefault: true }, isEmpty: false },
+          { id: 'r', name: 'paragraph', holder: root, parentId: null, tool: { isLayout: false, isDefault: true }, isEmpty: false },
+        ];
+
+        mocks.BlockManager.blocks.push(...blocks);
+        mocks.BlockManager.getBlockById.mockImplementation((id: string) => blocks.find(block => block.id === id));
+
+        return { mocks, container, child, root };
+      };
+
+      const over = (target: HTMLElement, clientY: number): void => {
+        const event = new Event('dragover', { bubbles: true, cancelable: true });
+
+        Object.defineProperty(event, 'dataTransfer', { value: new MockDataTransfer({}, { length: 0 } as FileList, ['Files']) });
+        Object.defineProperty(event, 'clientX', { value: 50 });
+        Object.defineProperty(event, 'clientY', { value: clientY });
+        target.dispatchEvent(event);
+      };
+
+      it('tints the container the file lands in, at either line', async () => {
+        const { container, child } = await setUp('toggle', false);
+
+        over(child, 90);
+        expect(child.getAttribute('data-drop-indicator')).toBe('bottom');
+        expect(container.getAttribute('data-blok-drop-parent')).toBe('');
+
+        over(child, 10);
+        expect(container.getAttribute('data-blok-drop-parent')).toBe('');
+      });
+
+      it('fades the tint out when the line moves to the page', async () => {
+        const { container, root } = await setUp('callout', false);
+
+        over(container.querySelector<HTMLElement>('[data-blok-element]') ?? container, 90);
+        over(root, 90);
+
+        expect(container.getAttribute('data-blok-drop-parent')).toBe('leaving');
+      });
+
+      it('takes the tint off when the drag leaves the editor', async () => {
+        const { mocks, container, child } = await setUp('toggle', false);
+
+        over(child, 90);
+
+        const leave = new Event('dragleave', { bubbles: true, cancelable: true });
+
+        Object.defineProperty(leave, 'relatedTarget', { value: null });
+        mocks.holder.dispatchEvent(leave);
+
+        expect(container.hasAttribute('data-blok-drop-parent')).toBe(false);
+      });
+
+      it('never tints a layout piece such as a column', async () => {
+        const { container, child } = await setUp('column', true);
+
+        over(child, 90);
+
+        expect(container.hasAttribute('data-blok-drop-parent')).toBe(false);
+      });
+    });
+
     it('switches data-drop-indicator edge based on pointer vertical position', async () => {
       const { paste, mocks } = createPaste();
 

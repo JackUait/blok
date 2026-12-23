@@ -1,11 +1,45 @@
 import { DATA_ATTR } from '../../../constants';
 import { getElementDirection } from '../../../utils/direction';
+import type { Block } from '../../../block';
 import { NEST_END_STEP } from './nestLevel';
 
 /** Must match the `blok-drop-parent-out` animation in main.css. */
 export const DROP_PARENT_FADE_OUT_MS = 100;
 
 const LEAVING = 'leaving';
+
+/** Notion's parent halo sits 2px inside its block's box. */
+export const HALO_INSET = 2;
+
+/** Notion's title row of a toggle in a toggle is 30px; Blok's holder starts 4px above it. */
+const NESTED_TOGGLE_TOP = 4;
+
+/**
+ * A toggle inside a toggle or a list item takes no plate inset (main.css
+ * "Block selection"), and its holder holds the space that closes its level.
+ * Notion's halo is its box 2px in: from its top to its last shown child's
+ * bottom. Undefined for any other block: its halo is the plate's box.
+ * @param block - the tinted container
+ * @param getById - the block lookup
+ */
+export const nestedToggleHalo = (block: Block, getById: (id: string) => Block | undefined): { top: number; bottom: number } | undefined => {
+  const parent = block.parentId === null ? undefined : getById(block.parentId);
+
+  if (block.name !== 'toggle' || (parent?.name !== 'toggle' && parent?.name !== 'list')) {
+    return undefined;
+  }
+  const shown = Array.from(block.holder.querySelectorAll<HTMLElement>(`[${DATA_ATTR.element}]`))
+    .filter(holder => holder.getBoundingClientRect().height > 0);
+  const last = shown[shown.length - 1] as HTMLElement | undefined;
+
+  if (last === undefined) {
+    return undefined;
+  }
+
+  const top = parent?.name === 'toggle' ? NESTED_TOGGLE_TOP + HALO_INSET : HALO_INSET;
+
+  return { top, bottom: block.holder.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom + HALO_INSET };
+};
 
 /**
  * Tints the container a drag would drop into, as Notion does. The tint is the

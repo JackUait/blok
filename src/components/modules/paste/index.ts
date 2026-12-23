@@ -9,6 +9,8 @@ import { recordPasteHandling } from '../../utils/paste-continuation';
 import { log } from '../../utils/logger';
 import { waitAtMost } from '../../utils/lazy-styles';
 import { rangeAtTextOffsets, textOffsetOf } from '../../utils/caret/selection';
+import { DropParentTint, nestedToggleHalo } from '../drag/utils/DropParentTint';
+import { ancestorLevel } from '../drag/utils/nestLevel';
 
 import { BLOK_MIME_TYPE, NEXT_SPACE_MIMES, NOTION_BLOCKS_V3_MIME } from './constants';
 import { ToolRegistry } from './tool-registry';
@@ -414,6 +416,8 @@ export class Paste extends Module {
     this.listeners.off(holder, 'dragstart', this.noteOwnDragStart);
     this.listeners.off(holder, 'dragend', this.noteOwnDragEnd);
     this.ownDrag = false;
+    this.clearDropIndicator();
+    this.parentTint.clear();
   }
 
   /**
@@ -484,6 +488,7 @@ export class Paste extends Module {
 
   private dropIndicatorHolder: HTMLElement | null = null;
   private dropPlate: HTMLElement | null = null;
+  private readonly parentTint = new DropParentTint();
 
   private handleDragOverEvent = (event: DragEvent): void => {
     const { dataTransfer } = event;
@@ -492,6 +497,7 @@ export class Paste extends Module {
       // A part that took the drag (an empty bookmark's link drop) keeps its own cue.
       if (event.defaultPrevented) {
         this.clearDropIndicator();
+        this.parentTint.show(null);
 
         return;
       }
@@ -521,6 +527,7 @@ export class Paste extends Module {
     // A placeholder that draws its own plate is the only cue, as in Notion.
     if (!(blockHolder instanceof HTMLElement) || target?.closest('[data-blok-drop-cue="plate"]')) {
       this.clearDropIndicator();
+      this.parentTint.show(null);
 
       return;
     }
@@ -528,6 +535,7 @@ export class Paste extends Module {
     const plate = this.replacePlate(event, blockHolder);
 
     if (plate !== null) {
+      this.parentTint.show(null);
       if (plate !== this.dropPlate) {
         this.clearDropIndicator();
         plate.setAttribute('data-blok-drop-plate', '');
@@ -562,6 +570,31 @@ export class Paste extends Module {
     blockHolder.style.setProperty('--drop-indicator-depth', String(this.computeDropDepth(blockHolder)));
     this.applySeamShift(blockHolder, edge);
     this.dropIndicatorHolder = blockHolder;
+    this.tintLandingParent(blockHolder);
+  }
+
+  /**
+   * Notion's halo on the container a file lands in, as for a block drag. A
+   * file at either line lands in the block's own parent. Not on layout pieces
+   * (columns, tabs) or a table, and not on a list item: its children are flat
+   * holders, and the halo over them is the block drag's own geometry.
+   */
+  private tintLandingParent(blockHolder: HTMLElement): void {
+    const { BlockManager } = this.Blok;
+    const block = BlockManager.blocks.find(candidate => candidate.holder === blockHolder);
+    const parent = block?.parentId == null ? undefined : BlockManager.getBlockById(block.parentId);
+    const tinted = parent === undefined || parent.tool.isLayout || parent.name === 'list' || parent.name === 'table' || !parent.holder.contains(blockHolder)
+      ? null
+      : parent;
+    const lookup = (id: string): Block | undefined => BlockManager.getBlockById(id);
+
+    this.parentTint.show(
+      tinted?.holder ?? null,
+      tinted === null ? 0 : ancestorLevel(tinted, lookup),
+      0,
+      0,
+      tinted === null ? undefined : nestedToggleHalo(tinted, lookup)
+    );
   }
 
   /**
@@ -673,12 +706,14 @@ export class Paste extends Module {
     }
 
     this.clearDropIndicator();
+    this.parentTint.clear();
   };
 
   private handleDropEvent = async (event: DragEvent): Promise<void> => {
     const placement = this.linePlacement();
 
     this.clearDropIndicator();
+    this.parentTint.clear();
 
     if (this.Blok.DragManager?.isDragging) {
       return;

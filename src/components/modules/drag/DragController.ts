@@ -19,7 +19,7 @@ import { DragPreview } from './preview/DragPreview';
 import { DragStateMachine, isActuallyDragging, isDragActive } from './state/DragStateMachine';
 import { DropTargetDetector } from './target/DropTargetDetector';
 import { AutoScroll, notionEdgeScrollSpeed } from './utils/AutoScroll';
-import { DropParentTint } from './utils/DropParentTint';
+import { DropParentTint, HALO_INSET, nestedToggleHalo } from './utils/DropParentTint';
 import { fadeFrozen, freezePaint } from './utils/frozenPaint';
 import { ancestorLevel, containerLevel, NEST_END_STEP } from './utils/nestLevel';
 import { tableGridRect } from './utils/tableGrid';
@@ -66,11 +66,6 @@ interface BoundHandlers {
 const TOUCH_LONG_PRESS_MS = 500;
 const TOUCH_GHOST_OPACITY = 0.25;
 
-/** Notion's parent halo sits 2px inside its block's box. */
-const HALO_INSET = 2;
-
-/** Notion's title row of a toggle in a toggle is 30px; Blok's holder starts 4px above it. */
-const NESTED_TOGGLE_TOP = 4;
 
 /** Notion's side bar beside a table: its outer edge this far out of the grid. */
 const TABLE_BAR_GAP = 8;
@@ -875,7 +870,7 @@ export class DragController extends Module {
         tinted === null ? 0 : this.levelOf(tinted),
         rowIndent,
         subtree === null ? 0 : subtree.extent,
-        tinted === null ? undefined : this.haloBox(tinted) ?? this.liftNestedHalo(tinted, subtree?.halo ?? this.listRowHalo(tinted), subtree?.last ?? tinted)
+        tinted === null ? undefined : nestedToggleHalo(tinted, id => this.Blok.BlockManager.getBlockById(id)) ?? this.liftNestedHalo(tinted, subtree?.halo ?? this.listRowHalo(tinted), subtree?.last ?? tinted)
       );
 
       if (tinted !== null && tinted.holder === dropTarget.block.holder) {
@@ -952,30 +947,6 @@ export class DragController extends Module {
         bottom: pull(last, '--_blok-plate-pull-bottom') + HALO_INSET - extent,
       },
     };
-  }
-
-  /**
-   * A toggle inside a toggle takes no plate inset (main.css "Block selection"),
-   * and its holder holds the space that closes its level. Notion's halo is its
-   * box 2px in: from its top to its last shown child's bottom.
-   */
-  private haloBox(block: Block): { top: number; bottom: number } | undefined {
-    const parent = block.parentId === null ? undefined : this.Blok.BlockManager.getBlockById(block.parentId);
-
-    if (block.name !== 'toggle' || (parent?.name !== 'toggle' && parent?.name !== 'list')) {
-      return undefined;
-    }
-    const shown = Array.from(block.holder.querySelectorAll<HTMLElement>(`[${DATA_ATTR.element}]`))
-      .filter(holder => holder.getBoundingClientRect().height > 0);
-    const last = shown[shown.length - 1] as HTMLElement | undefined;
-
-    if (last === undefined) {
-      return undefined;
-    }
-
-    const top = parent?.name === 'toggle' ? NESTED_TOGGLE_TOP + HALO_INSET : HALO_INSET;
-
-    return { top, bottom: block.holder.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom + HALO_INSET };
   }
 
   /**

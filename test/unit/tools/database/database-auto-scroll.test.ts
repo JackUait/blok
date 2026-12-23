@@ -664,3 +664,73 @@ describe('database drags scroll near an edge', () => {
     expect(scroller.scrollLeft).toBe(0);
   });
 });
+
+// Gate probe-frozen-wheel: a wheel or trackpad scroll during a frozen-column drag moves the unfrozen
+// headers under the pointer. The edge must follow the header now under the pointer, not the old one.
+describe('frozen column drag while the table scrolls by wheel', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    document.body.replaceChildren();
+    vi.restoreAllMocks();
+  });
+
+  /** Eight 200-wide headers; c0 and c1 are frozen and stay at x 0 and 200. */
+  const frozenFixture = (): { scroller: HTMLElement; grid: HTMLElement; drag: DatabaseTableColumnDrag; onDrop: ReturnType<typeof vi.fn> } => {
+    const scroller = document.createElement('div');
+    const grid = document.createElement('div');
+    const row = document.createElement('div');
+
+    makeScroller(scroller, 'x', 700);
+    stubRect(scroller, () => rect(0, 44, 900, 406));
+    for (let i = 0; i < 8; i++) {
+      const header = document.createElement('div');
+
+      header.setAttribute('data-blok-database-table-column-header', '');
+      header.setAttribute('data-property-id', `c${i}`);
+      stubRect(header, () => rect(i * 200 - (i < 2 ? 0 : scroller.scrollLeft), 100, 200, 36));
+      row.appendChild(header);
+    }
+    stubRect(grid, () => rect(-scroller.scrollLeft, 100, 1600, 400));
+    grid.appendChild(row);
+    scroller.appendChild(grid);
+    document.body.appendChild(scroller);
+    const onDrop = vi.fn();
+    const drag = new DatabaseTableColumnDrag({ grid, state: createTableState(), onDrop, frozen: () => 2 });
+
+    return { scroller, grid, drag, onDrop };
+  };
+  const edgeOf = (grid: HTMLElement, id: string): string | null =>
+    grid.querySelector(`[data-property-id="${id}"]`)?.getAttribute('data-drop-edge') ?? null;
+
+  it('moves the edge to the header the scroll brought under the pointer', () => {
+    const { scroller, grid, drag } = frozenFixture();
+
+    pointer('pointerdown', 620, 110, grid.querySelector('[data-property-id="c3"]') as HTMLElement);
+    pointer('pointermove', 450, 110);
+    expect(edgeOf(grid, 'c2')).toBe('start');
+
+    scroller.scrollLeft = 400;
+    scroller.dispatchEvent(new Event('scroll'));
+
+    expect(edgeOf(grid, 'c2')).toBeNull();
+    expect(edgeOf(grid, 'c4')).toBe('end');
+    drag.destroy();
+  });
+
+  it('drops after the header under the pointer once the table scrolled', () => {
+    const { scroller, grid, drag, onDrop } = frozenFixture();
+
+    pointer('pointerdown', 620, 110, grid.querySelector('[data-property-id="c3"]') as HTMLElement);
+    pointer('pointermove', 450, 110);
+    scroller.scrollLeft = 400;
+    scroller.dispatchEvent(new Event('scroll'));
+    pointer('pointermove', 450, 110);
+    pointer('pointerup', 450, 110);
+
+    expect(onDrop).toHaveBeenCalledWith('c3', 'c5');
+    drag.destroy();
+  });
+});

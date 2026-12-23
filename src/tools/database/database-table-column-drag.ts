@@ -181,13 +181,11 @@ export class DatabaseTableColumnDrag {
     this.scrollOrigin = this.scroller?.scrollLeft ?? 0;
     // A table that fits its frame has nothing to scroll; the window never scrolls sideways for it.
     this.autoScroll = this.scroller === null ? null : createDatabaseAutoScroll(this.grid, 'x', rowAutoScrollSpeed, () => {
-      // Frozen headers stick while the rest scroll, so the edge model reads the boxes again.
-      if (this.edgeMode) {
-        this.slots = this.slots.map(({ el }) => ({ el, rect: el.getBoundingClientRect() }));
-        this.scrollOrigin = this.scroller?.scrollLeft ?? 0;
-      }
+      this.remeasureEdges();
       this.follow();
     });
+    // A wheel or trackpad scroll moves the unfrozen headers under a still pointer too.
+    this.scroller?.addEventListener('scroll', this.handleScroll, { passive: true });
     // Window capture runs before Blok's own keydown capture on document, so its Escape never enters navigation mode.
     window.addEventListener('keydown', this.handleKey, true);
     // The copy takes the pointer, so the press's text selection would run on into it and the page below.
@@ -199,6 +197,24 @@ export class DatabaseTableColumnDrag {
     this.grid.setAttribute('data-column-dragging', '');
     this.state.busy = true;
   }
+
+  /**
+   * Frozen headers stick while the rest scroll, so the edge model reads the boxes again.
+   * The auto-scroll tick measures first, so the scroll event it fires then finds nothing new.
+   */
+  private remeasureEdges(): boolean {
+    const left = this.scroller?.scrollLeft ?? 0;
+
+    if (!this.edgeMode || left === this.scrollOrigin) return false;
+    this.slots = this.slots.map(({ el }) => ({ el, rect: el.getBoundingClientRect() }));
+    this.scrollOrigin = left;
+
+    return true;
+  }
+
+  private readonly handleScroll = (): void => {
+    if (this.remeasureEdges()) this.follow();
+  };
 
   /** `left` is the copy's left edge. A neighbour swaps once the copy has travelled its whole width. */
   private track(left: number): void {
@@ -274,6 +290,7 @@ export class DatabaseTableColumnDrag {
     document.removeEventListener('selectstart', preventDefault);
     this.autoScroll?.destroy();
     this.autoScroll = null;
+    this.scroller?.removeEventListener('scroll', this.handleScroll);
     this.scroller = null;
     this.ghost?.remove();
     // The slide transition goes first, so the headers jump back instead of sliding.

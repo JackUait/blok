@@ -699,6 +699,25 @@ describe('BlockYjsSync — remote reconciliation through the binary seam (integr
     });
   });
 
+  describe('cost of a remote edit', () => {
+    const ids = Array.from({ length: 60 }, (_, index) => `b${index}`);
+
+    it('does not test every block of the page for each block a peer removes', async () => {
+      createHarness(ids.map((id) => paragraph(id)));
+      syncPeerUp();
+      ids.slice(10).forEach((id) => peer.removeBlock(id));
+
+      const contains = vi.spyOn(Node.prototype, 'contains');
+
+      applyPeerToLocal();
+      expect(contains.mock.calls.length).toBeLessThan(300);
+      contains.mockRestore();
+      await flush();
+      expect(memoryIds()).toEqual(ids.slice(0, 10));
+    });
+
+  });
+
   describe('dangling-parent tolerance end-to-end', () => {
     it('renders an orphan at the end without throwing, then adopts it when the parent arrives', async () => {
       createHarness([paragraph('b1')]);

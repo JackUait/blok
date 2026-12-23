@@ -15,6 +15,7 @@ import { logLabeled } from '../../utils';
 import { acceptsChildren, isChildToolAllowed } from '../../utils/child-tools';
 import { moveElementAfter, moveElementBefore } from '../../utils/html';
 import { equals } from '../../utils/object';
+import { pageSelection } from '../../utils/page-selection';
 import { sanitizeBlocks, stripUnsafeUrlsDeep } from '../../utils/sanitizer';
 import { dfsOrder, flatIndexForPlacement, subtreeEnd, type TreePlacement } from '../../utils/tree-order';
 import type { YjsManager } from '../yjs';
@@ -2426,8 +2427,8 @@ export class BlockYjsSync {
     // A peer deleted the block holding our caret. Removing the holder moves
     // the range without a selectionchange, so presence would keep publishing
     // a caret in a block that no longer exists.
-    const selection = document.getSelection();
-    const loseCaret = origin === 'remote' && selection?.anchorNode != null && block.holder.contains(selection.anchorNode);
+    const selection = origin === 'remote' ? pageSelection() : null;
+    const loseCaret = selection?.anchorNode != null && block.holder.contains(selection.anchorNode);
 
     const index = this.handlers.getBlockIndex(block);
 
@@ -2530,10 +2531,9 @@ export class BlockYjsSync {
       // still inside this subtree, outermost only (a nested survivor rides
       // along inside its surviving container), same immediate-container guard.
       if (parentHolderInDom) {
-        const strays = this.repository.blocks.filter((candidate) =>
-          candidate !== block &&
-          block.holder.contains(candidate.holder) &&
-          this.isLiftableFromRemovedSubtree(candidate.holder)
+        const nested = new Set<Element>(block.holder.querySelectorAll(`[${DATA_ATTR.element}]`));
+        const strays = nested.size === 0 ? [] : this.repository.blocks.filter((candidate) =>
+          nested.has(candidate.holder) && this.isLiftableFromRemovedSubtree(candidate.holder)
         );
         const outermost = strays.filter((candidate) =>
           !strays.some((other) => other !== candidate && other.holder.contains(candidate.holder))

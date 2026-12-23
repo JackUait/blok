@@ -186,16 +186,32 @@ export class DatabaseListView implements DatabaseViewRenderer {
     const band = typeof detail === 'object' && detail !== null && 'rect' in detail ? detail.rect : null;
 
     if (!isBand(band)) {
+      this.markLassoing(false);
       this.settings.lassoRows?.([]);
 
       return;
     }
     event.preventDefault();
+    this.markLassoing(true);
     const touched = [...(this.wrapper?.querySelectorAll<HTMLElement>(ROW_SELECTOR) ?? [])]
       .filter((rowEl) => rowEl.closest('[data-blok-database-list-group][data-collapsed]') === null && touches(rowEl, band))
       .map((rowEl) => rowEl.getAttribute('data-row-id') ?? '');
 
     this.settings.lassoRows?.([...new Set(touched)]);
+  };
+
+  /** r14 db-list-box-select-gesture: Notion's cursor over rows mid-lasso is default; the mark goes on release. */
+  private markLassoing(on: boolean): void {
+    const wrapper = this.wrapper;
+
+    if (wrapper === null || wrapper.hasAttribute('data-lassoing') === on) return;
+    wrapper.toggleAttribute('data-lassoing', on);
+    if (on) document.addEventListener('mouseup', this.endLasso, { once: true, capture: true });
+    else document.removeEventListener('mouseup', this.endLasso, { capture: true });
+  }
+
+  private readonly endLasso = (): void => {
+    this.markLassoing(false);
   };
 
   /** Redraws these rows' properties from the given rows, as a bulk edit types (research/35:235). */

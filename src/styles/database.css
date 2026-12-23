@@ -3458,6 +3458,11 @@ button[data-blok-database-board-lane-count]:hover {
   transition: background-color 20ms ease-in;
 }
 
+/* r14 db-list-box-select-gesture: Notion's cursor over rows is default while a lasso runs. */
+[data-blok-database-list][data-lassoing] [data-blok-database-list-row] {
+  cursor: default;
+}
+
 [data-blok-database-list-row]:hover,
 [data-blok-database-list-row][data-popover-open] {
   background-color: var(--blok-fill-row-hover-overlay);

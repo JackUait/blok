@@ -105,6 +105,24 @@ describe('board and list take a lasso', () => {
       expect(lassoRows).toHaveBeenLastCalledWith([]);
     });
 
+    // r14 db-list-box-select-gesture: Notion's cursor over the rows mid-lasso is default, not pointer.
+    it('marks the list while a lasso reaches it, and clears the mark on release', () => {
+      const list = mount(vi.fn());
+
+      lasso(list, { left: 600, top: 10, right: 760, bottom: 40 });
+      expect(list.hasAttribute('data-lassoing')).toBe(true);
+      document.dispatchEvent(new MouseEvent('mouseup'));
+      expect(list.hasAttribute('data-lassoing')).toBe(false);
+    });
+
+    it('clears the lasso mark when the band leaves for other blocks', () => {
+      const list = mount(vi.fn());
+
+      lasso(list, { left: 600, top: 10, right: 760, bottom: 40 });
+      lasso(list, null);
+      expect(list.hasAttribute('data-lassoing')).toBe(false);
+    });
+
     it('leaves the band to core when read-only', () => {
       const list = mount();
 

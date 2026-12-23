@@ -30,6 +30,12 @@ const fillOf = (color: string): string => {
   return color === 'gray' ? 'var(--blok-fill-strong)' : `var(--blok-${color}-fill-soft)`;
 };
 
+describe('list lasso cursor (r14 db-list-box-select-gesture)', () => {
+  it('shows the default cursor over rows while a lasso runs', () => {
+    expect(ruleBody(database, '[data-blok-database-list][data-lassoing] [data-blok-database-list-row]')).toContain('cursor: default');
+  });
+});
+
 describe('list width (notion-spec-2 §21.8, side-by-side-3 #1, Round 41)', () => {
   it('starts rows at the text column and ends them with the view toolbar at the column\'s end', () => {
     const body = ruleBody(database, '[data-blok-database-list]');

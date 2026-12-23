@@ -15421,10 +15421,15 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   opacity: 0;
 }
 
+/* r14 db-gallery-card-between-groups: Notion lays a square selection plate over the empty group's row, no line. */
 [data-blok-database-gallery-grid][data-drop="inside"] {
-  outline: 2px solid var(--blok-blue-line-drop);
-  outline-offset: -2px;
-  border-radius: var(--blok-radius-block);
+  background-color: var(--blok-blue-fill-selection-overlay);
+  border-radius: 0;
+}
+
+/* The pointer sits on the New page tile there; Notion paints only the plate. */
+[data-blok-database-dragging] [data-blok-database-gallery-new]:hover {
+  background-color: transparent;
 }
 
 /* Every card size's cover is 9/16 of the card width (notion-motion.md "Round 6"; medium measured again, USER 2026-12-14). */

@@ -471,8 +471,17 @@ describe('database gallery and calendar styles', () => {
 });
 
 describe('gallery drop into an empty group', () => {
-  it('rings the empty grid with the drop line color (Notion unmeasured)', () => {
-    expect(ruleBody('[data-blok-database-gallery-grid][data-drop="inside"]')).toContain('var(--blok-blue-line-drop)');
+  // r14 db-gallery-card-between-groups: Notion lays a square 0.14 plate over the empty row, with no line.
+  it('lays the selection plate over the empty grid, square, with no outline', () => {
+    const body = ruleBody('[data-blok-database-gallery-grid][data-drop="inside"]');
+
+    expect(body).toContain('background-color: var(--blok-blue-fill-selection-overlay)');
+    expect(body).toContain('border-radius: 0');
+    expect(body).not.toContain('outline');
+  });
+
+  it('gives the New page tile no hover fill while a card drags', () => {
+    expect(ruleBody('[data-blok-database-dragging] [data-blok-database-gallery-new]:hover')).toContain('background-color: transparent');
   });
 });
 

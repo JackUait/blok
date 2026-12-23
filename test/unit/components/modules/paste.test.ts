@@ -633,6 +633,75 @@ describe('Paste module', () => {
         expect(fire('dragover', blockHolder).defaultPrevented).toBe(true);
       });
 
+      const linkTransfer = (types: string[]): MockDataTransfer => new MockDataTransfer(
+        { 'text/uri-list': 'https://example.com/article', 'text/plain': 'https://example.com/article', 'text/html': '<img src="https://example.com/a.jpg">' },
+        { length: 0 } as FileList,
+        types
+      );
+
+      const fireLink = (type: string, target: HTMLElement, types: string[]): Event => {
+        const event = new Event(type, { bubbles: true, cancelable: true });
+
+        Object.defineProperty(event, 'dataTransfer', { value: linkTransfer(types) });
+        Object.defineProperty(event, 'clientX', { value: 50 });
+        Object.defineProperty(event, 'clientY', { value: 80 });
+        target.dispatchEvent(event);
+
+        return event;
+      };
+
+      it('shows the line for a dragged link and inserts nothing on drop', async () => {
+        const { paste, mocks } = createPaste();
+
+        await paste.prepare();
+        paste.toggleReadOnly(false);
+
+        const blockHolder = blockIn(mocks.holder);
+
+        expect(fireLink('dragover', blockHolder, ['text/uri-list', 'text/plain']).defaultPrevented).toBe(true);
+        expect(blockHolder.getAttribute('data-drop-indicator')).toBe('bottom');
+
+        const drop = fireLink('drop', blockHolder, ['text/uri-list', 'text/plain']);
+
+        expect(drop.defaultPrevented).toBe(true);
+        expect(blockHolder.hasAttribute('data-drop-indicator')).toBe(false);
+        await Promise.resolve();
+        expect(mocks.BlockManager.paste).not.toHaveBeenCalled();
+        expect(mocks.BlockManager.insert).not.toHaveBeenCalled();
+      });
+
+      // A real drag of a page's <img> carries only these two types to the page.
+      it('takes a picture dragged from a web page with no file', async () => {
+        const { paste, mocks } = createPaste();
+
+        await paste.prepare();
+        paste.toggleReadOnly(false);
+
+        const blockHolder = blockIn(mocks.holder);
+
+        expect(fireLink('dragover', blockHolder, ['text/uri-list', 'text/html']).defaultPrevented).toBe(true);
+        expect(blockHolder.getAttribute('data-drop-indicator')).toBe('bottom');
+      });
+
+      it('draws no line where a part of a block already took the drag', async () => {
+        const { paste, mocks } = createPaste();
+
+        await paste.prepare();
+        paste.toggleReadOnly(false);
+
+        const blockHolder = blockIn(mocks.holder);
+        const card = document.createElement('div');
+
+        blockHolder.appendChild(card);
+        card.addEventListener('dragover', event => event.preventDefault());
+
+        fireLink('dragover', blockHolder, ['text/uri-list', 'text/plain']);
+        expect(blockHolder.getAttribute('data-drop-indicator')).toBe('bottom');
+
+        fireLink('dragover', card, ['text/uri-list', 'text/plain']);
+        expect(blockHolder.hasAttribute('data-drop-indicator')).toBe(false);
+      });
+
       it('leaves a text drop into a native field to the field', async () => {
         const { paste, mocks } = createPaste();
 
@@ -939,7 +1008,8 @@ describe('Paste module', () => {
       expect(blockHolder.hasAttribute('data-drop-indicator')).toBe(false);
     });
 
-    it('leaves a URL-only drop to the browser, so it never becomes an embed', async () => {
+    // Notion, measured: a dragged link shows the line and its drop inserts nothing.
+    it('takes a URL-only drop and inserts nothing, so it never becomes an embed or inline text', async () => {
       const { paste, mocks } = createPaste();
       const patternCheck = vi.spyOn(PatternHandler.prototype, 'canHandle');
 
@@ -962,7 +1032,7 @@ describe('Paste module', () => {
 
       await new Promise((resolve) => setTimeout(resolve, 0));
 
-      expect(drop.defaultPrevented).toBe(false);
+      expect(drop.defaultPrevented).toBe(true);
       expect(patternCheck).not.toHaveBeenCalled();
       expect(mocks.BlockManager.paste).not.toHaveBeenCalled();
       expect(mocks.BlockManager.insert).not.toHaveBeenCalled();

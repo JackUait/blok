@@ -470,17 +470,15 @@ export class Paste extends Module {
   };
 
   /**
-   * Text or HTML dragged in from outside. Notion shows its block drop line for
-   * it and inserts nothing; a native field keeps its own text drop.
+   * Text, HTML or a link dragged in from outside. Notion shows its block drop
+   * line for it and inserts nothing; a native field keeps its own text drop.
    */
   private isOutsideTextDrag(event: DragEvent): boolean {
     const types = Array.from(event.dataTransfer?.types ?? []);
 
     return !this.ownDrag
       && !this.dataTransferHasFiles(event.dataTransfer)
-      && (types.includes('text/plain') || types.includes('text/html'))
-      // A link drag stays the browser's: Notion was measured with plain text and HTML only.
-      && !types.includes('text/uri-list')
+      && ['text/plain', 'text/html', 'text/uri-list'].some(type => types.includes(type))
       && !(event.target instanceof Element && event.target.closest('input, textarea, select') !== null);
   }
 
@@ -490,6 +488,12 @@ export class Paste extends Module {
     const { dataTransfer } = event;
 
     if (this.isOutsideTextDrag(event)) {
+      // A part that took the drag (an empty bookmark's link drop) keeps its own cue.
+      if (event.defaultPrevented) {
+        this.clearDropIndicator();
+
+        return;
+      }
       event.preventDefault();
       this.updateDropIndicator(event);
 

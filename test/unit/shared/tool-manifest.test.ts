@@ -470,6 +470,27 @@ describe('structuralDataSchema', () => {
 });
 
 describe('canonicalHash', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it.each([
+    [{ b: 1, a: ['x', null, undefined] }, '91cd8011'],
+    ['漢😀\ud800', '3afea69f'],
+    [undefined, '77074ba4'],
+  ])('hashes UTF-16 units: %j', (value, hash) => {
+    expect(canonicalHash(value)).toBe(hash);
+  });
+
+  // The servers' JavaScript engines pay for each one.
+  it('makes no string per character', () => {
+    const split = vi.spyOn(String.prototype, 'split');
+
+    canonicalHash({ text: 'a'.repeat(10_000) });
+
+    expect(split).not.toHaveBeenCalled();
+  });
+
   it('uses sorted-key JSON and FNV-1a 32-bit, pinned independently', () => {
     expect(canonicalHash({})).toBe('5465b825');
     expect(canonicalHash({ b: [2], a: 1 })).toBe('85e10599');

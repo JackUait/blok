@@ -1,6 +1,6 @@
-import { createHeadlessAgentSetup } from './agent-runtime';
+import { buildHeadlessManifest, createHeadlessAgentSetup, type HeadlessManifestInput } from './agent-runtime';
 
-import type { AgentContract, BlokCustomToolsFile, ManifestOverrides } from '../../types/tool-manifest';
+import type { AgentContract, BlokCustomToolsFile, BlokToolManifest, ManifestOverrides } from '../../types/tool-manifest';
 import type { HostService } from '../../types/tools/tool-description';
 import type { ToolRuntimeRegistry } from '../shared/tool-actions/runtime';
 
@@ -26,6 +26,19 @@ export interface McpContractInput {
   comments?: boolean;
 }
 
+const lastManifest: { key?: string; manifest?: BlokToolManifest } = {};
+
+/** Kept for the next contract: a server asks for both modes with the same options. */
+const manifestFor = (input: HeadlessManifestInput): BlokToolManifest => {
+  const key = JSON.stringify(input);
+  const manifest = lastManifest.key === key && lastManifest.manifest !== undefined ? lastManifest.manifest : buildHeadlessManifest(input);
+
+  lastManifest.key = key;
+  lastManifest.manifest = manifest;
+
+  return manifest;
+};
+
 /** One mode's contract. Both modes get the same inputs; only the runtime tag differs. */
 const setupFor = (input: McpContractInput, runtime: 'node' | 'node-live'): ReturnType<typeof createHeadlessAgentSetup> => {
   // With a sync URL every handle is live (resolveMode), so the listed stored contract may name the history reads too.
@@ -35,10 +48,11 @@ const setupFor = (input: McpContractInput, runtime: 'node' | 'node-live'): Retur
     ...(input.uploadsFiles === true ? ['uploader' as const] : []),
   ];
 
+  const shared = { customTools: input.manifest, overrides: input.overrides, services };
+
   return createHeadlessAgentSetup({
-    customTools: input.manifest,
-    overrides: input.overrides,
-    services,
+    ...shared,
+    manifest: manifestFor(shared),
     runtime,
     ...(input.createsPages === true && input.pageTitles === 'page-map' && { prepares: ['page'] }),
     // The sync server's history restores too.

@@ -766,7 +766,23 @@ const buildServerSetup = (input: Record<string, unknown>): ServerSetup => {
 };
 
 // Each one keeps about 3 MiB in every engine (measured in goja).
-const SERVER_SETUPS_KEPT = 4;
+const SETUPS_KEPT = 4;
+
+/** `kept`'s setup for `key`, built if it has none; only the newest few stay. */
+const keptSetup = (kept: Map<string, ServerSetup>, key: string, build: () => ServerSetup): ServerSetup => {
+  const setup = kept.get(key) ?? build();
+  const oldest = kept.keys().next();
+
+  // Set again, so the last one used is the newest.
+  kept.delete(key);
+  kept.set(key, setup);
+  if (kept.size > SETUPS_KEPT && oldest.done !== true) {
+    kept.delete(oldest.value);
+  }
+
+  return setup;
+};
+
 const serverSetups = new Map<string, ServerSetup>();
 
 /**
@@ -778,34 +794,18 @@ const serverSetup = (input: Record<string, unknown>): ServerSetup => {
   const key = JSON.stringify({
     customTools: input.customTools, overrides: input.overrides, services: input.services, restores: input.restores === true, where: contractWhere(input),
   });
-  const setup = serverSetups.get(key) ?? buildServerSetup(input);
-  const oldest = serverSetups.keys().next();
 
-  // Set again, so the last one used is the newest.
-  serverSetups.delete(key);
-  serverSetups.set(key, setup);
-  if (serverSetups.size > SERVER_SETUPS_KEPT && oldest.done !== true) {
-    serverSetups.delete(oldest.value);
-  }
-
-  return setup;
+  return keptSetup(serverSetups, key, () => buildServerSetup(input));
 };
 
 /**
  * An MCP handle's call: the contract blok-mcp serves for its start options (`mcp`, as mcpSurface
  * takes them) and the handle's mode, so the contract revision and the commands match Node's.
  */
-const mcpSetups = new WeakMap<Record<string, unknown>, ServerSetup>();
-
-// Memoized per input object: one call asks for it several times, and a contract costs a manifest build.
-const mcpSetup = (options: Record<string, unknown>): ServerSetup => {
-  const known = mcpSetups.get(options);
-
-  if (known !== undefined) {
-    return known;
-  }
+const buildMcpSetup = (options: Record<string, unknown>): ServerSetup => {
   const built = mcpContractFor(contractFlagsOf(options), options.mode === 'live' ? 'live' : 'stored');
-  const setup: ServerSetup = {
+
+  return {
     contract: built.contract,
     tools: built.runtimes,
     ports: createHeadlessPorts({
@@ -817,8 +817,26 @@ const mcpSetup = (options: Record<string, unknown>): ServerSetup => {
     // buildMcpContracts lets a sync URL's history restore.
     restores: options.sync === true,
   };
+};
 
-  mcpSetups.set(options, setup);
+const mcpSetups = new Map<string, ServerSetup>();
+// One call asks for its setup several times.
+const mcpSetupOf = new WeakMap<Record<string, unknown>, ServerSetup>();
+
+/** Kept across calls, as serverSetup: the key is every option buildMcpSetup reads. */
+const mcpSetup = (options: Record<string, unknown>): ServerSetup => {
+  const known = mcpSetupOf.get(options);
+
+  if (known !== undefined) {
+    return known;
+  }
+  const { manifest, overrides, pageTitles, richTextFields, sync, source, uploads, comments, mediaOrigins } = options;
+  const key = JSON.stringify({
+    manifest, overrides, pageTitles, richTextFields, sync, source, uploads, comments, mediaOrigins, live: options.mode === 'live',
+  });
+  const setup = keptSetup(mcpSetups, key, () => buildMcpSetup(options));
+
+  mcpSetupOf.set(options, setup);
 
   return setup;
 };

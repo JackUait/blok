@@ -1,4 +1,4 @@
-import type { AgentContract, BlokCustomToolsFile, HostService, ManifestOverrides } from '../../types';
+import type { AgentContract, BlokCustomToolsFile, BlokToolManifest, HostService, ManifestOverrides } from '../../types';
 import type { AgentWarning } from '../../types/agent';
 import type { SanitizerConfig, ToolSanitizerConfig } from '../../types/configs/sanitizer-config';
 import type { OutputBlockData, OutputData } from '../../types/data-formats/output-data';
@@ -185,10 +185,21 @@ export const loadStoredDocument = (
   return { ...doc, blocks: outputBlocksToSegments(blocks, richTextFieldsFor, htmlToSegmentsNode) };
 };
 
-export const createHeadlessAgentSetup = (options: {
+/** What the tool manifest is built from. */
+export interface HeadlessManifestInput {
   customTools?: BlokCustomToolsFile;
   overrides?: ManifestOverrides;
   services?: HostService[];
+}
+
+export const buildHeadlessManifest = (input: HeadlessManifestInput): BlokToolManifest => buildToolManifest(
+  snapshotWithCustomTools(buildBuiltInSnapshot({ blokVersion: getBlokVersion(), services: input.services ?? [] }), input.customTools),
+  input.overrides
+);
+
+export const createHeadlessAgentSetup = (options: HeadlessManifestInput & {
+  /** buildHeadlessManifest's answer for these same options, when the caller has it. */
+  manifest?: BlokToolManifest;
   runtime?: 'node' | 'jint' | 'node-live' | 'csharp-live';
   globalSanitizer?: SanitizerConfig;
   openPageDocument?: AgentPorts['openPageDocument'];
@@ -210,11 +221,7 @@ export const createHeadlessAgentSetup = (options: {
   richTextFieldsFor(type: string): string[];
 } => {
   const services = options.services ?? [];
-  const snapshot = snapshotWithCustomTools(
-    buildBuiltInSnapshot({ blokVersion: getBlokVersion(), services }),
-    options.customTools
-  );
-  const manifest = buildToolManifest(snapshot, options.overrides);
+  const manifest = options.manifest ?? buildHeadlessManifest(options);
   const contract = buildAgentContract(manifest, COMMANDS, {
     runtime: options.runtime ?? 'node', services, ...(options.prepares !== undefined && { prepares: options.prepares }),
     ...(options.carriesHistory === true && { carriesHistory: true }),

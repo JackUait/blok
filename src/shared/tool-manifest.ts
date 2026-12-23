@@ -50,12 +50,15 @@ const canonicalJson = (value: unknown): string => {
 
 export const canonicalHash = (value: unknown): string => {
   const text = canonicalJson(value);
-  const hash = text.split('').reduce(
-    (current, character) => Math.imul(current ^ character.charCodeAt(0), 0x01000193) >>> 0,
-    0x811c9dc5
-  );
+  // eslint-disable-next-line no-restricted-syntax -- a closure per character is most of a manifest build in the servers' engines
+  let hash = 0x811c9dc5;
 
-  return hash.toString(16).padStart(8, '0');
+  // eslint-disable-next-line no-restricted-syntax -- index of the same loop
+  for (let at = 0; at < text.length; at += 1) {
+    hash = Math.imul(hash ^ text.charCodeAt(at), 0x01000193);
+  }
+
+  return (hash >>> 0).toString(16).padStart(8, '0');
 };
 
 export const structuralDataSchema = (richTextFields: string[]): BlokSchema => ({

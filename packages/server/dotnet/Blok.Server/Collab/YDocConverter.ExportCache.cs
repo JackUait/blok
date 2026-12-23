@@ -14,6 +14,12 @@ internal static partial class YDocConverter
   internal sealed class ExportCache
   {
     private readonly Dictionary<string, CachedBlock> blocks = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Blocks whose parent or children changed, until the next export: one
+    /// update may change one block's links many times.
+    /// </summary>
+    private readonly HashSet<string> stale = new(StringComparer.Ordinal);
     private List<CachedBlock> order = [];
     private Dictionary<string, string?> hierarchy = [];
     private IReadOnlyList<RichTextHtmlSlot> slots = [];
@@ -26,6 +32,9 @@ internal static partial class YDocConverter
 
     /// <summary>Blocks read from the doc so far.</summary>
     internal int Reads { get; private set; }
+
+    /// <summary>Blocks whose parent and children were read again.</summary>
+    internal int LinkReads { get; private set; }
 
     /// <summary>Whether a page or values field may have changed since this was last asked.</summary>
     internal bool TakePageTouched()
@@ -46,6 +55,14 @@ internal static partial class YDocConverter
       }
 
       reader!.Warn = warn;
+
+      foreach (var id in stale)
+      {
+        LinkReads++;
+        reader.Reread(id);
+      }
+
+      stale.Clear();
 
       if (linksTouched)
       {
@@ -105,6 +122,7 @@ internal static partial class YDocConverter
       doc = source;
       reader = new DocReader(source.GetMap(BlocksRoot), source.GetArray(OrderRoot), fields, null);
       blocks.Clear();
+      stale.Clear();
       linksTouched = pageTouched = true;
       source.TransactionFinished += transaction => transaction.VisitTouched(Touch);
     }
@@ -125,7 +143,7 @@ internal static partial class YDocConverter
         {
           linksTouched = true;
           blocks.Remove(id);
-          reader!.Reread(id);
+          stale.Add(id);
 
           return;
         }
@@ -138,7 +156,7 @@ internal static partial class YDocConverter
         if (at.Second is "parentId" or "contentIds")
         {
           linksTouched = true;
-          reader!.Reread(id);
+          stale.Add(id);
         }
       }
     }

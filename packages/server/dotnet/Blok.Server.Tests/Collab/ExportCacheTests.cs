@@ -59,6 +59,52 @@ public class ExportCacheTests
     Assert.Same(before[199], inserted[200]);
   }
 
+  /// <summary>
+  /// One update may hold any number of link changes to one block, and each
+  /// reading of the block walks all its children.
+  /// </summary>
+  [Theory]
+  [InlineData("children")]
+  [InlineData("parent")]
+  [InlineData("block")]
+  public void ManyLinkChangesReadABlockOnce(string change)
+  {
+    const int Changes = 300;
+    var doc = new YDoc();
+    var cache = new YDocConverter.ExportCache();
+
+    doc.Transact(transaction =>
+    {
+      for (var index = 0; index <= Changes; index++)
+      {
+        AddBlock(doc, transaction, $"b{index}", "paragraph", "x");
+      }
+    });
+    cache.Export(doc, RichTextFields.BuiltIn, null, out _);
+    doc.Transact(transaction =>
+    {
+      for (var index = 1; index <= Changes; index++)
+      {
+        switch (change)
+        {
+          case "children":
+            Block(doc, "b0")!.TryGet("contentIds", out var children);
+            ((YArray)children!).Insert(transaction, 0, [$"b{index}"]);
+            break;
+          case "parent":
+            Block(doc, "b0")!.Set(transaction, "parentId", $"b{index}");
+            break;
+          default:
+            doc.GetMap("blocks").Set(transaction, "b0", (double)index);
+            break;
+        }
+      }
+    });
+    cache.Export(doc, RichTextFields.BuiltIn, null, out _);
+
+    Assert.Equal(1, cache.LinkReads);
+  }
+
   /// <summary>Repeated ids, missing ids and moved parents included.</summary>
   [Fact]
   public void ADiffInPlaceAnswersAsTheFullDiff()

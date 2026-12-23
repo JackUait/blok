@@ -1,4 +1,6 @@
 import type { AutoScroll } from '../../components/modules/drag/utils/AutoScroll';
+import { TouchHold } from '../../components/utils/touch-hold';
+import type { HeldPoint } from '../../components/utils/touch-hold';
 import { copyGhostContext, copyGhostRadius, mountGhost } from './copy-ghost-radius';
 import { cardAutoScrollSpeed, cardVerticalAutoScrollSpeed, createDatabaseAutoScroll } from './database-auto-scroll';
 import { DatabaseDropLine } from './database-drop-line';
@@ -60,7 +62,8 @@ export class DatabaseCardDrag {
   private readonly dropLine: DatabaseDropLine;
   private autoScroll: AutoScroll | null = null;
   private pageAutoScroll: AutoScroll | null = null;
-  private lastPointer: PointerEvent | null = null;
+  private lastPointer: HeldPoint | null = null;
+  private readonly touchHold = new TouchHold();
   /** The card the pointer last passed, so the flip back up waits for FLIP_UP. */
   private passed: HTMLElement | null = null;
 
@@ -85,16 +88,49 @@ export class DatabaseCardDrag {
    * A multiSelect board draws one card per option, so pass the pressed card.
    */
   public beginTracking(rowId: string, startX: number, startY: number, sourceCard?: HTMLElement): void {
-    this.cleanup();
-    this.rowId = rowId;
-    this.startX = startX;
-    this.startY = startY;
-    this.isDragging = false;
-    this.sourceCard = sourceCard ?? this.wrapper.querySelector(`[data-row-id="${rowId}"]`);
+    this.track(rowId, startX, startY, sourceCard);
 
     document.addEventListener('pointermove', this.boundPointerMove);
     document.addEventListener('pointerup', this.boundPointerUp);
     document.addEventListener('pointercancel', this.boundPointerCancel);
+  }
+
+  /**
+   * Start a drag by touch: a held card lifts and follows the finger, a finger that moves first scrolls.
+   * @param onHeldInPlace - the card was held and let go where it was
+   */
+  public beginTouch(event: TouchEvent, rowId: string, sourceCard: HTMLElement, onHeldInPlace: (point: HeldPoint) => void): void {
+    this.touchHold.begin(event, {
+      onHold: (point) => {
+        this.track(rowId, point.clientX, point.clientY, sourceCard);
+        this.startActiveDrag(point);
+      },
+      onMove: (point) => this.handlePointerMove(point),
+      onRelease: (point, release) => {
+        const moved = this.isDragging;
+
+        // The browser may make a click of this release, which would open the card.
+        release.preventDefault();
+        if (moved) {
+          this.commitDrop(point);
+        }
+        this.cleanup();
+        if (!moved) {
+          onHeldInPlace(point);
+        }
+      },
+      onCancel: () => this.cleanup(),
+    }, { ownMenu: true });
+  }
+
+  /** Forget the last drag and remember this one's card and start. */
+  private track(rowId: string, startX: number, startY: number, sourceCard?: HTMLElement): void {
+    this.cleanup();
+    this.rowId = rowId;
+    this.startX = startX;
+    this.startY = startY;
+    this.sourceCard = sourceCard ?? this.wrapper.querySelector(`[data-row-id="${rowId}"]`);
+
     // Window capture runs before Blok's own keydown capture on document, so its Escape never enters navigation mode.
     window.addEventListener('keydown', this.boundKeyDown, true);
   }
@@ -141,16 +177,20 @@ export class DatabaseCardDrag {
 
   /** A drop rebuilds the board and tears this down before the line fades, so the line is hidden, not destroyed. */
   public destroy(): void {
+    this.touchHold.cancel();
     this.cleanup();
   }
 
-  private handlePointerMove(e: PointerEvent): void {
+  private handlePointerMove(e: HeldPoint): void {
     const dx = Math.abs(e.clientX - this.startX);
     const dy = Math.abs(e.clientY - this.startY);
 
     if (!this.isDragging && (dx > DRAG_THRESHOLD || dy > DRAG_THRESHOLD)) {
       this.isDragging = true;
-      this.startActiveDrag(e);
+      // A held card is lifted before it moves.
+      if (this.ghostEl === null) {
+        this.startActiveDrag(e);
+      }
     }
 
     if (this.isDragging) {
@@ -162,7 +202,7 @@ export class DatabaseCardDrag {
     }
   }
 
-  private handlePointerUp(e: PointerEvent): void {
+  private handlePointerUp(e: HeldPoint): void {
     if (this.isDragging) {
       // A drag is not a click: a card dropped back stays in the DOM and would open its page.
       swallowReleaseClick();
@@ -185,10 +225,11 @@ export class DatabaseCardDrag {
       e.stopPropagation();
       swallowClickAfterCancel();
     }
+    this.touchHold.cancel();
     this.cleanup();
   }
 
-  private startActiveDrag(e: PointerEvent): void {
+  private startActiveDrag(e: HeldPoint): void {
     if (this.sourceCard) {
       const rect = this.sourceCard.getBoundingClientRect();
 
@@ -211,7 +252,7 @@ export class DatabaseCardDrag {
     this.pageAutoScroll = createDatabaseAutoScroll(this.sourceCard ?? this.wrapper, 'y', cardVerticalAutoScrollSpeed, follow);
   }
 
-  private createGhost(e: PointerEvent): void {
+  private createGhost(e: HeldPoint): void {
     const ghost = document.createElement('div');
 
     ghost.setAttribute('data-blok-database-ghost', '');
@@ -256,7 +297,7 @@ export class DatabaseCardDrag {
    * Notion moves every box-selected card with the dragged one: one copy each, spaced as they sat, no badge.
    * A card that is not selected moves alone.
    */
-  private carrySelected(e: PointerEvent): void {
+  private carrySelected(e: HeldPoint): void {
     const source = this.sourceCard;
 
     if (source === null || !source.hasAttribute('data-blok-database-row-selected')) {
@@ -290,7 +331,7 @@ export class DatabaseCardDrag {
     this.updateGhostPosition(e);
   }
 
-  private updateGhostPosition(e: PointerEvent): void {
+  private updateGhostPosition(e: HeldPoint): void {
     if (!this.ghostEl) {
       return;
     }
@@ -323,7 +364,7 @@ export class DatabaseCardDrag {
     this.dropTargets = next;
   }
 
-  private updateDropIndicator(e: PointerEvent): void {
+  private updateDropIndicator(e: HeldPoint): void {
     const targetColumn = this.findTargetColumn(e.clientX, e.clientY);
 
     this.markDropTargets(targetColumn);
@@ -417,7 +458,7 @@ export class DatabaseCardDrag {
     return cards.length > 0 ? cards[cards.length - 1].getAttribute('data-row-id') : null;
   }
 
-  private commitDrop(e: PointerEvent): void {
+  private commitDrop(e: HeldPoint): void {
     const targetColumn = this.findTargetColumn(e.clientX, e.clientY);
 
     if (!targetColumn) {

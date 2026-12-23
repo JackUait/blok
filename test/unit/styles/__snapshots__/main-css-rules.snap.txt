@@ -12245,6 +12245,17 @@ span[data-blok-slash-search] {
   transition: background-color 100ms ease-out;
 }
 
+[@media (hover: none)] [data-blok-database-card] {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+[@media (hover: none)] [data-blok-database-card] :is(input, textarea, [contenteditable="true"]) {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
 [data-blok-database-card]:hover {
   background-color: var(--_blok-group-card-hover, hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 2.5) / alpha));
 }

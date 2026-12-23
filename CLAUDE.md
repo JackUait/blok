@@ -296,7 +296,7 @@ What a block selection does, measured from Notion (selection lab, `~/Packages/.b
 - Cmd+Alt+T: opens or closes every toggle on the page, selection or not.
 - Read-only (L1–L3): the keys reach the same table through a document listener (`BlockSelection`), as the keyboard controller is off there. Arrows, Shift+Up/Down, Escape and Cmd+A select as on an editable page. Every edit key does nothing; Cmd+C copies; Cmd+Enter opens a toggle but never checks a to-do. The ⋮⋮ menu offers only Copy link (Q10 keeps it). `selection-read-only-law.spec.ts` presses each key.
 
-**A column list is a block** (C5, Q1). Its padding shows its own ⋮⋮, its menu is titled "Columns", and one plate covers both columns. Left from a block in a column selects it. A column is never selected. Deleting the blocks of one column keeps the other columns; the list goes whole only when it is selected itself.
+**A column list is a block** (C5, Q1). Its padding shows its own ⋮⋮, its menu is titled "Columns", and one plate covers both columns. Left from a block in a column selects it. A column is never selected. Deleting a column's blocks removes that column; the other columns' blocks stay, and a list left with one column dissolves into its blocks (C3). The whole list goes only when it is selected itself.
 
 **The menu frame** (⋮⋮, right click, Cmd+/): Search actions… on top, then the title line (the kind, or "N blocks"), then Turn into ›, Color › where every block takes it, the tool's own rows, then Copy link, Duplicate, Move to, Delete. `blockMenu.rows` orders the tool's rows; past five, Turn into and Color counted, the rest go under More options ›. `blockMenu.lead` rows come before Turn into. `blockMenu.titleKey` names the title when toolbox entries do not.
 

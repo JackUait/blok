@@ -311,20 +311,30 @@ describe('video controls — the flash on a small player', () => {
     h.destroy();
   });
 
-  it('tells the stylesheet how tall the frame is, so the resize handles can keep clear of the controls', () => {
+  // Written on the handles that read it: on the figure it would restyle the whole player every eased resize frame.
+  it('tells the resize handles how tall the frame is, so they can keep clear of the controls', () => {
     const h = mount(320, 180);
+    const handle = document.createElement('div');
 
-    expect(h.figure.style.getPropertyValue('--blok-video-frame-h')).toBe('180px');
+    handle.setAttribute('data-role', 'resize-handle');
+    h.figure.appendChild(handle);
+    h.resize(320, 180);
+    expect(handle.style.getPropertyValue('--blok-video-frame-h')).toBe('180px');
     h.resize(320, 124);
-    expect(h.figure.style.getPropertyValue('--blok-video-frame-h')).toBe('124px');
+    expect(handle.style.getPropertyValue('--blok-video-frame-h')).toBe('124px');
+    expect(h.figure.style.getPropertyValue('--blok-video-frame-h')).toBe('');
     h.destroy();
   });
 
   it('says nothing about a frame it has not measured', () => {
     const h = mount(320, 180);
+    const handle = document.createElement('div');
 
+    handle.setAttribute('data-role', 'resize-handle');
+    h.figure.appendChild(handle);
+    h.resize(320, 180);
     h.resize(320, 0);
-    expect(h.figure.style.getPropertyValue('--blok-video-frame-h')).toBe('');
+    expect(handle.style.getPropertyValue('--blok-video-frame-h')).toBe('');
     h.destroy();
   });
 

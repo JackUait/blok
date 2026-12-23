@@ -170,6 +170,14 @@
   --_blok-gap-bottom: var(--blok-gap-media-below);
 }
 
+/* The slot changes on every frame of an eased resize step. It does not inherit, so a
+   change restyles the tool root alone, not the whole picture under it. */
+@property --_blok-image-slot {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
 /* On the page Notion rounds a block's height up to a whole pixel; the image tool
    measures the rest (observeSlot). Nested blocks are not rounded. */
 [data-blok-component="image"]:not([data-blok-nested-blocks] *) > [data-blok-element-content] > [data-blok-tool="image"] {

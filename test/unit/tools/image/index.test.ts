@@ -2980,7 +2980,12 @@ describe('ImageTool — chrome sized to the picture, not the caption', () => {
 
     img.dispatchEvent(new Event('load'));
 
-    expect(figure.style.getPropertyValue('--blok-image-media-height')).toBe('320px');
+    // Written on the parts that read it: on the figure it would restyle the whole picture every eased resize frame.
+    const readers = figure.querySelectorAll<HTMLElement>(':scope > [data-role="resize-handle"], :scope > .blok-image-alt-pill');
+
+    expect(readers.length).toBeGreaterThan(1);
+    readers.forEach((el) => expect(el.style.getPropertyValue('--blok-image-media-height')).toBe('320px'));
+    expect(figure.style.getPropertyValue('--blok-image-media-height')).toBe('');
   });
 });
 

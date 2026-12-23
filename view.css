@@ -1592,6 +1592,11 @@
   --_blok-gap-top: var(--blok-gap-media-above);
   --_blok-gap-bottom: var(--blok-gap-media-below);
 }
+@property --_blok-image-slot {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
 [data-blok-component="video"], [data-blok-component="audio"], [data-blok-component="embed"] {
   --_blok-gap-top: var(--blok-gap-media-above);
   --_blok-gap-bottom: var(--blok-gap-media-below);
@@ -1790,6 +1795,7 @@
       --tw-content: "";
       --blok-image-mend-angle: 0deg;
       --_blok-image-mend-surface: transparent;
+      --_blok-image-slot: 0px;
       --_blok-link-fade-top: 0;
       --_blok-link-fade-bottom: 0;
       --_blok-spotlight-tint: transparent;

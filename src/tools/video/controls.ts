@@ -1256,8 +1256,11 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
     const tier = playerTier(width);
     const capsule = tier !== 'full';
     // video.css places the resize handles by this; they sit on the figure, which is taller by the caption.
-    if (height > 0) figure.style.setProperty('--blok-video-frame-h', `${height}px`);
-    else figure.style.removeProperty('--blok-video-frame-h');
+    // Written on the handles only: on the figure it would restyle the whole player every eased resize frame.
+    const frameH = height > 0 ? `${height}px` : '';
+    figure.querySelectorAll<HTMLElement>(':scope > [data-role="resize-handle"]').forEach((handle) => {
+      if (handle.style.getPropertyValue('--blok-video-frame-h') !== frameH) handle.style.setProperty('--blok-video-frame-h', frameH);
+    });
     const under = (limit: number): boolean => height > 0 && height < limit;
     if (tier !== tierState.tier) {
       // An open card or row would change shape, or lose its button.

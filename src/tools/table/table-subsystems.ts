@@ -141,6 +141,8 @@ export interface TableHost {
   rebuildTableBody(): void;
   /** Reset column widths to evenly distributed, page-fitted (Notion "Fit to page width"). */
   fitToPageWidth(): void;
+  /** Select the table as a block, the ladder's last rung (RULES C6). */
+  selectBlock?(): void;
 }
 
 /**
@@ -955,6 +957,16 @@ export class TableSubsystems {
    * Merge and split rebuild the tbody, and the menu that held focus is gone
    * too, so the caret must be put back by hand.
    */
+  /** The caret goes to the end of the cell's last line. */
+  private caretToCellEnd(cell: HTMLElement): void {
+    const holders = cell.querySelectorAll<HTMLElement>(`[${CELL_BLOCKS_ATTR}] [data-blok-id]`);
+    const id = holders[holders.length - 1]?.getAttribute('data-blok-id');
+
+    if (id) {
+      this.host.api.caret.setToBlock(id, 'end');
+    }
+  }
+
   private focusCellAfterMenuAction(row: number, col: number): void {
     const gridEl = this.host.gridElement;
     const cell = gridEl === null ? null : this.cellAt(gridEl, row, col);
@@ -1785,6 +1797,19 @@ export class TableSubsystems {
       },
       onFormatCells: (cells, mark) => {
         this.handleCellFormat(cells, mark);
+      },
+      onSelectTable: () => {
+        this.host.selectBlock?.();
+      },
+      onDeleteRows: (minRow, maxRow) => {
+        this.handleRowColAction(gridEl, { type: 'delete-row', index: minRow, count: maxRow - minRow + 1 });
+        this.pendingHighlight = null;
+        // Notion: the row above is selected next, with no caret. After a frame: the delete puts
+        // the caret in a neighbour cell, and a merge rebuild makes a new selection, so read it again.
+        requestAnimationFrame(() => this.cellSelection?.selectLadderRows(Math.max(minRow - 1, 0)));
+      },
+      onCaretToCellEnd: (cell) => {
+        this.caretToCellEnd(cell);
       },
       onFillCells: (cells, range, direction) => {
         this.handleCellFill(range, direction);

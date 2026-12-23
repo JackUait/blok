@@ -5,6 +5,7 @@ import type { Block } from '../../../../../src/components/block';
 import type { BlokModules } from '../../../../../src/types-internal/blok-modules';
 import type { BlokConfig } from '../../../../../types';
 import type { ModuleConfig } from '../../../../../src/types-internal/module-config';
+import { isEscapeConsumed } from '../../../../../src/components/utils/consumed-escape';
 import { PopoverRegistry } from '../../../../../src/components/utils/popover/popover-registry';
 import type { PopoverAbstract } from '../../../../../src/components/utils/popover/popover-abstract';
 import { getCaretOffset } from '../../../../../src/components/utils/caret/selection';
@@ -501,6 +502,33 @@ describe('KeyboardController', () => {
       expect(blok.InlineToolbar.dismiss).toHaveBeenCalledTimes(1);
       // Dismissal does not prevent default - the event propagates normally
       expect(event.defaultPrevented).toBe(false);
+    });
+  });
+
+  // RULES C6: a table takes the first Escape from a caret in a cell and selects the cell.
+  describe('Escape from a caret inside a container', () => {
+    it('lets an ancestor block take the Escape instead of selecting the caret block', () => {
+      const { controller, blok, redactor } = createKeyboardController();
+      const input = document.createElement('div');
+      const onNavigationEscape = vi.fn(() => true);
+      const table = { id: 'tbl', parentId: null, onNavigationEscape };
+
+      redactor.appendChild(input);
+      controller.enable();
+      Object.assign(blok.BlockManager, {
+        currentBlock: { id: 'line', parentId: 'tbl', onNavigationEscape: vi.fn(() => false) },
+        getBlockById: vi.fn((id: string) => (id === 'tbl' ? table : undefined)),
+      });
+
+      const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+
+      input.dispatchEvent(event);
+
+      expect(onNavigationEscape).toHaveBeenCalledWith(event);
+      expect(blok.BlockSelection.enableNavigationMode).not.toHaveBeenCalled();
+      expect(event.defaultPrevented).toBe(true);
+      // One Escape, one rung: the table's own listener must not climb again on this press.
+      expect(isEscapeConsumed(event)).toBe(true);
     });
   });
 

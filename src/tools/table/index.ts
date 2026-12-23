@@ -281,6 +281,7 @@ export class Table implements BlockTool {
       ensureScrollContainer: (): HTMLDivElement => self.ensureScrollContainer(),
       rebuildTableBody: (): void => self.rebuildTableBody(),
       fitToPageWidth: (): void => self.fitToPageWidth(),
+      selectBlock: (): void => self.block?.select?.(),
     };
   }
 
@@ -1939,6 +1940,11 @@ export class Table implements BlockTool {
     const first = this.getBlockIdsInRow(0)[0];
 
     return first !== undefined && this.api.caret.setToBlock(first, 'end');
+  }
+
+  /** Escape from a caret in a cell selects the cell, not the cell's line (RULES C6). */
+  public onNavigationEscape(): boolean {
+    return this.subsystems.cellSelectionSubsystem?.escapeFromCaret() ?? false;
   }
 
   /** Cmd+Enter on the selected table does nothing (RULES K9); without this it would get onNavigationEnter. */

@@ -4,6 +4,7 @@ import { isIosDevice } from '../../../utils/browser';
 import { deliverOnSubmit } from '../../../utils/on-submit';
 import { getCaretOffset } from '../../../utils/caret/selection';
 import { isEscapeConsumed, markEscapeConsumed } from '../../../utils/consumed-escape';
+import { ancestorClaimsEscape } from '../../../utils/escape-claim';
 import { runConvert } from '../../../utils/convert-refusal';
 import { isToolConvertable } from '../../../utils/tools';
 import { hasEscapeLayer } from '../../../utils/dismissable-layer';
@@ -794,7 +795,10 @@ export class KeyboardController extends Controller {
        */
       event.stopPropagation();
       this.Blok.Toolbar.close();
-      this.Blok.BlockSelection.enableNavigationMode();
+
+      if (!ancestorClaimsEscape(this.Blok.BlockManager, event)) {
+        this.Blok.BlockSelection.enableNavigationMode();
+      }
 
       return;
     }

@@ -13,6 +13,7 @@ import {
   IconCellTopRight20,
   IconClearContents20, IconTableCellMenuDots20, IconPaintRoller20, IconMergeCells20, IconSplitCell20 } from '../../components/icons';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
+import { isEscapeConsumed } from '../../components/utils/consumed-escape';
 import { PopoverDesktop, PopoverItemType } from '../../components/utils/popover';
 import { twMerge } from '../../components/utils/tw';
 
@@ -25,6 +26,8 @@ import { CELL_BLOCKS_ATTR } from './table-cell-blocks';
 import { createCellColorPicker } from './table-cell-color-picker';
 import type { CellColorMode } from './table-cell-color-picker';
 import { inlineAxis } from './table-direction';
+import { stepCell, tabCell } from './table-cell-ladder';
+import type { Ladder, LadderLevel } from './table-cell-ladder';
 import type { InlineAxis } from './table-direction';
 import type { CellPlacement, LegacyCellContent } from './types';
 import { isCellWithBlocks } from './types';
@@ -392,6 +395,12 @@ interface CellSelectionOptions {
   getCellSpan?: (row: number, col: number) => { colspan: number; rowspan: number };
   /** Returns the origin of the merge covering (row, col), or null when the cell is not merged. Used to expand the rect UP/LEFT onto merge origins. */
   getMergeOrigin?: (row: number, col: number) => [number, number] | null;
+  /** Escape on a selected row selects the table as a block (RULES C6). */
+  onSelectTable?: () => void;
+  /** Backspace on selected rows deletes them, as one undo step (RULES C6). */
+  onDeleteRows?: (minRow: number, maxRow: number) => void;
+  /** Enter or a typed key on a selected cell puts the caret at the end of the cell (RULES C6). */
+  onCaretToCellEnd?: (cell: HTMLElement) => void;
   /** Toggle an inline mark across every block of every selected cell, as one undo step. */
   onFormatCells?: (cells: HTMLElement[], mark: CellMark) => void;
   /** Fill the leftmost column right / the top row down across the selected rectangle, as one undo step. */
@@ -440,6 +449,11 @@ export class TableCellSelection {
   private getCellSpan: ((row: number, col: number) => { colspan: number; rowspan: number }) | undefined;
   private getMergeOrigin: ((row: number, col: number) => [number, number] | null) | undefined;
   private onFormatCells: ((cells: HTMLElement[], mark: CellMark) => void) | undefined;
+  private onSelectTable: (() => void) | undefined;
+  private onDeleteRows: ((minRow: number, maxRow: number) => void) | undefined;
+  private onCaretToCellEnd: ((cell: HTMLElement) => void) | undefined;
+  /** The Escape ladder's rung, while cells or rows are selected with no caret (RULES C6). */
+  private ladder: Ladder | null = null;
   private onFillCells: ((cells: HTMLElement[], range: SelectionRange, direction: FillDirection) => void) | undefined;
   private lastPaintedRange: SelectionRange | null = null;
   private focusBeforeMenu: HTMLElement | null = null;
@@ -461,6 +475,7 @@ export class TableCellSelection {
   private boundCancelRectangle: (e: MouseEvent) => void;
   private boundKeyDown: (e: KeyboardEvent) => void;
   private boundKeyDownCapture: (e: KeyboardEvent) => void;
+  private boundLadderKeyDown: (e: KeyboardEvent) => void;
   private boundCopyHandler: (e: ClipboardEvent) => void;
   private boundCutHandler: (e: ClipboardEvent) => void;
   private boundPreventDragStart: (e: Event) => void;
@@ -488,6 +503,9 @@ export class TableCellSelection {
     this.getCellSpan = options.getCellSpan;
     this.getMergeOrigin = options.getMergeOrigin;
     this.onFormatCells = options.onFormatCells;
+    this.onSelectTable = options.onSelectTable;
+    this.onDeleteRows = options.onDeleteRows;
+    this.onCaretToCellEnd = options.onCaretToCellEnd;
     this.onFillCells = options.onFillCells;
     this.i18n = options.i18n;
     this.grid.style.position = 'relative';
@@ -500,6 +518,7 @@ export class TableCellSelection {
     this.boundCancelRectangle = this.handleCancelRectangle.bind(this);
     this.boundKeyDown = this.handleKeyDown.bind(this);
     this.boundKeyDownCapture = this.handleKeyDownCapture.bind(this);
+    this.boundLadderKeyDown = this.handleLadderKeyDown.bind(this);
     this.boundCopyHandler = this.handleCopy.bind(this);
     this.boundCutHandler = this.handleCut.bind(this);
     this.boundPreventDragStart = this.handleDragStart.bind(this);
@@ -527,6 +546,12 @@ export class TableCellSelection {
      */
     document.addEventListener('keydown', this.boundKeyDownCapture, true);
     document.addEventListener('keydown', this.boundKeyDown);
+    /**
+     * A rung has no caret, so its keys target <body>. The editor's own document
+     * capture listener reads a body Enter as "add a block" and an arrow as
+     * "select a block", so the ladder claims its keys on window, before it.
+     */
+    window.addEventListener('keydown', this.boundLadderKeyDown, true);
     document.addEventListener('copy', this.boundCopyHandler);
     document.addEventListener('cut', this.boundCutHandler);
   }
@@ -552,6 +577,7 @@ export class TableCellSelection {
     document.removeEventListener('mousemove', this.boundCancelRectangle, true);
     document.removeEventListener('keydown', this.boundKeyDownCapture, true);
     document.removeEventListener('keydown', this.boundKeyDown);
+    window.removeEventListener('keydown', this.boundLadderKeyDown, true);
     document.removeEventListener('copy', this.boundCopyHandler);
     document.removeEventListener('cut', this.boundCutHandler);
   }
@@ -620,6 +646,42 @@ export class TableCellSelection {
    */
   public selectRange(range: SelectionRange): void {
     this.showProgrammaticSelection(range.minRow, range.minCol, range.maxRow, range.maxCol);
+  }
+
+  /**
+   * Escape from a caret in a cell selects that cell and drops the caret: the
+   * first rung of the ladder (RULES C6).
+   * @returns false when the caret is not in this grid
+   */
+  public escapeFromCaret(): boolean {
+    const caret = this.resolveCaretCell();
+
+    if (caret === null) {
+      return false;
+    }
+
+    const cell = this.ownCellOf(caret.input);
+
+    // The caret's box is already this cell: keep it, a repaint restyles the grips for nothing.
+    if (this.hasSelection && this.selectedCells.length === 1 && this.selectedCells[0] === cell) {
+      this.keyboardAnchor = caret.coord;
+      this.keyboardExtent = caret.coord;
+      this.ladder = { level: 'cell', anchor: caret.coord, extent: caret.coord };
+    } else {
+      this.setLadder('cell', caret.coord, caret.coord);
+    }
+    this.dropCaret();
+
+    return true;
+  }
+
+  /**
+   * Select rows as the ladder's second rung.
+   * @param minRow - first row
+   * @param maxRow - last row, inclusive
+   */
+  public selectLadderRows(minRow: number, maxRow: number = minRow): void {
+    this.setLadder('row', { row: minRow, col: 0 }, { row: maxRow, col: 0 });
   }
 
   /**
@@ -1321,6 +1383,208 @@ export class TableCellSelection {
     return shrunk ?? at(stop);
   }
 
+  /**
+   * Paint a rung: one cell or rectangle at `cell`, whole rows at `row`.
+   * No pill, so Escape climbs instead of closing a menu.
+   */
+  private setLadder(level: LadderLevel, anchor: CellCoord, extent: CellCoord): void {
+    const minRow = Math.min(anchor.row, extent.row);
+    const maxRow = Math.max(anchor.row, extent.row);
+
+    if (level === 'row') {
+      this.showProgrammaticSelection(minRow, 0, maxRow, this.getLogicalColumnCount() - 1, false);
+    } else {
+      this.showProgrammaticSelection(minRow, Math.min(anchor.col, extent.col), maxRow, Math.max(anchor.col, extent.col), false);
+      this.keyboardAnchor = anchor;
+      this.keyboardExtent = extent;
+    }
+
+    this.ladder = { level, anchor, extent };
+    this.dropCaret();
+  }
+
+  /** A rung has no caret, as in Notion: focus leaves the grid. */
+  private dropCaret(): void {
+    const active = document.activeElement;
+
+    if (!(active instanceof HTMLElement) || !this.grid.contains(active)) {
+      return;
+    }
+
+    window.getSelection()?.removeAllRanges();
+    active.blur();
+  }
+
+  private handleLadderKeyDown(e: KeyboardEvent): void {
+    if (this.ladder === null || !this.hasSelection || isOtherInteractionActive(this.grid)) {
+      return;
+    }
+
+    if (e.target instanceof Element && e.target.closest(`[${DATA_ATTR.popover}]`) !== null) {
+      return;
+    }
+
+    if (this.handleLadderKey(e, this.ladder)) {
+      e.stopPropagation();
+    }
+  }
+
+  /**
+   * A key on a rung (RULES C6). Keys taken here never leave the table.
+   * @returns true when the key was taken; it is already prevented unless it types
+   */
+  private handleLadderKey(e: KeyboardEvent, ladder: Ladder): boolean {
+    if (e.metaKey || e.ctrlKey || e.altKey || isEscapeConsumed(e)) {
+      return false;
+    }
+
+    const range = this.lastPaintedRange;
+
+    if (range === null) {
+      return false;
+    }
+
+    const rows = this.ownRows().length;
+    const take = (): true => {
+      e.preventDefault();
+
+      return true;
+    };
+
+    if (ladder.level === 'row') {
+      return this.handleLadderRowKey(e, ladder, range, rows) && take();
+    }
+
+    if (e.key.length === 1) {
+      this.leaveLadderForCaret();
+
+      return true;
+    }
+
+    return this.handleLadderCellKey(e, ladder, range, rows) && take();
+  }
+
+  private handleLadderCellKey(e: KeyboardEvent, ladder: Ladder, range: SelectionRange, rows: number): boolean {
+    const cols = this.getLogicalColumnCount();
+
+    switch (e.key) {
+      case 'Escape':
+        this.setLadder('row', { row: range.minRow, col: 0 }, { row: range.maxRow, col: 0 });
+
+        return true;
+      case 'Enter':
+        this.leaveLadderForCaret();
+
+        return true;
+      case 'Backspace':
+      case 'Delete':
+        this.onClearContent?.([ ...this.selectedCells ], { keepRange: true });
+        this.setLadder('cell', ladder.anchor, ladder.extent);
+
+        return true;
+      case 'Tab': {
+        const next = tabCell(range, e.shiftKey, rows, cols);
+
+        if (next !== null) {
+          this.setLadder('cell', next, next);
+        }
+
+        return true;
+      }
+      default:
+        break;
+    }
+
+    const arrow = this.ladderArrow(e.key);
+
+    if (arrow === null) {
+      return false;
+    }
+
+    if (e.shiftKey) {
+      this.tryExtendKeyboardSelection(arrow, e.key);
+      this.ladder = { level: 'cell', anchor: ladder.anchor, extent: this.keyboardExtent ?? ladder.extent };
+
+      return true;
+    }
+
+    const next = stepCell(range, arrow, rows, cols);
+
+    if (next !== null) {
+      this.setLadder('cell', next, next);
+    }
+
+    return true;
+  }
+
+  private handleLadderRowKey(e: KeyboardEvent, ladder: Ladder, range: SelectionRange, rows: number): boolean {
+    switch (e.key) {
+      case 'Escape':
+        this.clearSelection();
+        this.onSelectTable?.();
+
+        return true;
+      case 'Backspace':
+      case 'Delete':
+        // A table keeps at least one row.
+        if (range.maxRow - range.minRow + 1 < rows) {
+          this.onDeleteRows?.(range.minRow, range.maxRow);
+        }
+
+        return true;
+      case 'ArrowUp':
+      case 'ArrowDown': {
+        const step = e.key === 'ArrowUp' ? -1 : 1;
+
+        if (e.shiftKey) {
+          const row = clamp(ladder.extent.row + step, 0, rows - 1);
+
+          this.setLadder('row', ladder.anchor, { row, col: 0 });
+
+          return true;
+        }
+
+        const row = step < 0 ? range.minRow - 1 : range.maxRow + 1;
+
+        if (row >= 0 && row < rows) {
+          this.selectLadderRows(row);
+        }
+
+        return true;
+      }
+      // Notion: nothing, and the row stays selected.
+      case 'Enter':
+      case 'Tab':
+      case 'ArrowLeft':
+      case 'ArrowRight':
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  /** Arrow keys in grid order: Left and Right follow the grid's direction. */
+  private ladderArrow(key: string): ArrowDirection | null {
+    const inline = logicalArrow(key, getElementDirection(this.grid));
+
+    if (inline !== null) {
+      return inline === 'forward' ? 'right' : 'left';
+    }
+
+    return VERTICAL_ARROWS[key] ?? null;
+  }
+
+  /** Enter or a typed key: the caret goes to the end of the first selected cell, and the ladder ends. */
+  private leaveLadderForCaret(): void {
+    const cell = this.selectedCells[0];
+
+    this.clearSelection();
+
+    if (cell !== undefined) {
+      this.onCaretToCellEnd?.(cell);
+    }
+  }
+
   private handleCopy(e: ClipboardEvent): void {
     if (!this.hasSelection || !e.clipboardData) {
       return;
@@ -1379,6 +1643,7 @@ export class TableCellSelection {
     this.focusBeforeMenu = null;
     this.keyboardAnchor = null;
     this.keyboardExtent = null;
+    this.ladder = null;
 
     if (hadSelection) {
       this.onSelectionActiveChange?.(false, false);

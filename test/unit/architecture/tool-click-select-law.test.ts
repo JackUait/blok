@@ -13,7 +13,11 @@ const TOOLS_DIR = path.resolve(__dirname, '../../../src/tools');
 const files = (dir: string): string[] => readdirSync(dir).flatMap((name) => {
   const full = path.join(dir, name);
 
-  return statSync(full).isDirectory() ? files(full) : (full.endsWith('.ts') ? [ full ] : []);
+  if (statSync(full).isDirectory()) {
+    return files(full);
+  }
+
+  return full.endsWith('.ts') ? [ full ] : [];
 });
 
 const SELECTS_A_BLOCK = /\bBlockSelection\b|\.selectBlock\s*\(/;

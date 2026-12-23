@@ -39,6 +39,7 @@ const createBlockStub = (id: string): Block => {
     stretched: false,
     contentIds: [] as string[],
     parentId: null as string | null,
+    tool: { isLayout: false },
     call: vi.fn(),
     save: vi.fn().mockResolvedValue({ data: { text: id }, tunes: {} }),
   };
@@ -70,6 +71,7 @@ type DupSetup = {
   blockSelection: { selectedBlocks: Block[]; clearSelection: Mock; selectBlock: Mock };
   tools: Record<string, unknown> & { blockTools: Map<string, unknown> };
   insert: Mock;
+  isSelectionUnit: Mock;
 };
 
 const createSetup = (
@@ -95,6 +97,7 @@ const createSetup = (
     insert: vi.fn(() => dupQueue[insertCount++] ?? dupQueue[dupQueue.length - 1]),
     setBlockParent: vi.fn(),
     setBlockIndent: vi.fn(),
+    isSelectionUnit: vi.fn(() => true),
   };
 
   const clearSelection = vi.fn();
@@ -153,7 +156,7 @@ const createSetup = (
   dragManager.state = state;
   void dragManager.prepare();
 
-  return { dragManager, blocks, caret, clearSelection, selectBlock, moveAndOpen, blockSelection, tools, insert: blockManager.insert };
+  return { dragManager, blocks, caret, clearSelection, selectBlock, moveAndOpen, blockSelection, tools, insert: blockManager.insert, isSelectionUnit: blockManager.isSelectionUnit };
 };
 
 describe('duplicateBlocksInPlace caret placement (BUG #9)', () => {
@@ -305,5 +308,28 @@ describe('duplicateBlocksInPlace caret placement (BUG #9)', () => {
     expect(selectBlock).toHaveBeenCalledWith(dup1);
     expect(selectBlock).toHaveBeenCalledWith(dup2);
     expect(caret.setToBlock).not.toHaveBeenCalled();
+  });
+
+  it('never selects a copied column, only the copied column list (RULES C5)', async () => {
+    const listCopy = createBlockStub('list-copy');
+    const columnCopy = createBlockStub('column-copy');
+    const { dragManager, blocks, selectBlock, clearSelection, blockSelection, isSelectionUnit } = createSetup([listCopy, columnCopy]);
+
+    Object.assign(listCopy, { tool: { isLayout: true } });
+    Object.assign(columnCopy, { tool: { isLayout: true } });
+    isSelectionUnit.mockImplementation((block: Block) => block !== columnCopy);
+    for (const block of blocks) {
+      block.selected = true;
+    }
+    blockSelection.selectedBlocks = blocks;
+
+    await dragManager.duplicateBlocksInPlace(blocks[0]);
+
+    const cleared = Math.max(...clearSelection.mock.invocationCallOrder);
+    const kept = selectBlock.mock.calls
+      .filter((_, index) => selectBlock.mock.invocationCallOrder[index] > cleared)
+      .map(([block]) => block);
+
+    expect(kept).toEqual([listCopy]);
   });
 });

@@ -3050,7 +3050,10 @@ export class DragController extends Module {
          * copies so a follow-up Cmd+D acts on them, not the originals too.
          */
         this.Blok.BlockSelection.clearSelection();
-        duplicated.forEach((dup) => this.Blok.BlockSelection.selectBlock(dup));
+        // A copied column is a layout piece and is never selected (RULES C5); its list is.
+        duplicated
+          .filter((dup) => !dup.tool.isLayout || this.Blok.BlockManager.isSelectionUnit(dup))
+          .forEach((dup) => this.Blok.BlockSelection.selectBlock(dup));
         dropCaret(this.Blok.UI.nodes.wrapper);
       } else if (this.Blok.Caret !== undefined) {
         /**

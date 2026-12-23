@@ -121,3 +121,83 @@ test('Cmd+Shift+P on a selected block with no page to move to restyles almost no
   expect(total).toBeGreaterThan(100);
   expect(styled).toBeLessThanOrEqual(10);
 });
+
+/*
+ * The table's Escape ladder (selection lab RULES C6) on a 10x5 table between
+ * 100 paragraphs, about 1,500 elements. Measured in Chromium 159: 5 (cell),
+ * 40 (row), 928 (table). Selecting the table by an arrow costs 828 too: a
+ * selected table restyles its cell blocks, whichever way it got selected.
+ */
+const LADDER_BUDGETS = { cell: 20, row: 80, tableOverArrow: 200 };
+
+test('Escape in a table cell climbs cell, row, table and restyles only the table', async ({ page }) => {
+  await page.evaluate(async ({ holder, blocks }) => {
+    document.getElementById(holder)?.remove();
+
+    const container = document.createElement('div');
+
+    container.id = holder;
+    document.body.appendChild(container);
+
+    const content = Array.from({ length: 10 }, (_, row) => Array.from({ length: 5 }, (__, col) => `R${row}C${col}`));
+    const classes = (window as unknown as Record<string, Record<string, unknown>>).Blok;
+    const blok = new window.Blok({
+      holder,
+      tools: { table: { class: classes.Table } },
+      data: { blocks: [ ...blocks.slice(0, 50), { id: 'tbl', type: 'table', data: { withHeadings: false, content } }, ...blocks.slice(50) ] },
+    });
+
+    window.blokInstance = blok;
+    await blok.isReady;
+  }, { holder: HOLDER_ID, blocks: BLOCKS });
+  await expect(page.locator('[data-blok-table-cell]')).toHaveCount(50);
+
+  const total = await page.evaluate(() => document.querySelectorAll('*').length);
+  const pause = (): Promise<void> => page.evaluate(() => new Promise<void>(resolve => {
+    setTimeout(resolve, 400);
+  }));
+  const escape = (): Promise<number> => countStyled(page, async () => {
+    await page.keyboard.press('Escape');
+    await settle(page);
+  });
+
+  // The reference: Escape from a caret in a paragraph selects it.
+  await page.locator('[data-blok-id="p10"] [contenteditable="true"]').click();
+  await page.keyboard.press('End');
+  await pause();
+  const paragraphStyled = await escape();
+
+  expect(await selectedIds(page)).toEqual([ 'p10' ]);
+
+  await page.keyboard.press('Escape');
+  await page.locator('[data-blok-table-row]').nth(5).locator('[data-blok-table-cell]').nth(2).locator('[contenteditable="true"]').first().click();
+  await page.keyboard.press('End');
+  await pause();
+
+  const cellStyled = await escape();
+
+  await expect(page.locator('[data-blok-table-cell-selected]')).toHaveCount(1);
+  await pause();
+  const rowStyled = await escape();
+
+  await expect(page.locator('[data-blok-table-cell-selected]')).toHaveCount(5);
+  await pause();
+  const tableStyled = await escape();
+
+  expect(await selectedIds(page)).toEqual([ 'tbl' ]);
+
+  // The reference for the last rung: the same table selected by an arrow, not by the ladder.
+  await page.keyboard.press('Escape');
+  await pause();
+  const arrowStyled = await countStyled(page, async () => {
+    await page.keyboard.press('ArrowDown');
+    await settle(page);
+  });
+
+  expect(await selectedIds(page)).toEqual([ 'tbl' ]);
+  expect(paragraphStyled).toBeLessThanOrEqual(LADDER_BUDGETS.cell);
+  expect(total).toBeGreaterThan(LADDER_BUDGETS.row * 10);
+  expect(cellStyled).toBeLessThanOrEqual(LADDER_BUDGETS.cell);
+  expect(rowStyled).toBeLessThanOrEqual(LADDER_BUDGETS.row);
+  expect(tableStyled).toBeLessThanOrEqual(arrowStyled + LADDER_BUDGETS.tableOverArrow);
+});

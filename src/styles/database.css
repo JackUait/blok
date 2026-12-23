@@ -16277,7 +16277,11 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 
 /* r8-notion.md §4: no resize cursor on the page while an edge is dragged. */
 [data-blok-database-calendar][data-dragging="start"],
-[data-blok-database-calendar][data-dragging="end"] {
+[data-blok-database-calendar][data-dragging="end"],
+[data-blok-database-calendar][data-dragging="start"] [data-blok-database-calendar-event],
+[data-blok-database-calendar][data-dragging="end"] [data-blok-database-calendar-event],
+[data-blok-database-calendar][data-dragging="start"] [data-blok-database-calendar-resize],
+[data-blok-database-calendar][data-dragging="end"] [data-blok-database-calendar-resize] {
   cursor: default;
 }
 

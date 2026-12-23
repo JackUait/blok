@@ -335,6 +335,16 @@ describe('calendar event hover area (research/r2-verify/db.json)', () => {
   });
 });
 
+describe('calendar edge stretch cursor (research/r14-notion-db1-db2.md db-calendar-event-escape)', () => {
+  // Notion's cursor is `default` at the pointer while an edge is stretched, over the held event and its edge strip too.
+  it.each(['start', 'end'])('shows `default` over events and edge strips while the %s edge drags', (edge) => {
+    const scope = `[data-blok-database-calendar][data-dragging="${edge}"]`;
+
+    expect(ruleBody(database, `${scope} [data-blok-database-calendar-event]`)).toContain('cursor: default');
+    expect(ruleBody(database, `${scope} [data-blok-database-calendar-resize]`)).toContain('cursor: default');
+  });
+});
+
 describe('drawer property drop (research/r2-verify/db.json)', () => {
   // db-drawer-property-reorder: after the drop Notion keeps the row fill and shows the glyph, not ⋮⋮, until the pointer moves.
   it('shows the glyph, not the handle, on the hovered row while the drawer rests', () => {

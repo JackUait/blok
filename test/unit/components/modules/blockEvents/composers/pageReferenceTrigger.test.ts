@@ -191,6 +191,21 @@ describe('PageReferenceTrigger', () => {
     expect(trigger.opened).toBe(false);
   });
 
+  it('keeps the open menu and follows the query while a keyboard composes it', async () => {
+    const { block, search, trigger } = setup('@');
+
+    current = trigger;
+    await trigger.handleInput(inputEvent(block.currentInput as HTMLElement));
+    expect(trigger.opened).toBe(true);
+
+    (block.currentInput as HTMLElement).textContent = '@ro';
+    setCaret(block, 3);
+    await trigger.handleInput(inputEvent(block.currentInput as HTMLElement, true));
+
+    expect(trigger.opened).toBe(true);
+    expect(search).toHaveBeenLastCalledWith('ro');
+  });
+
   it.each(['a', 'code'])('does not open inside an existing %s span', async (tag) => {
     const { block, search, trigger } = setup('@road');
 

@@ -227,7 +227,8 @@ export interface TableHandlers {
   groupCalculationMenu?: (anchor: HTMLElement, header: HTMLElement) => void;
   /** Redraw from the model, keeping the table state. */
   rerender: () => void;
-  optionsChange?: (propertyId: string, options: SelectOption[]) => void;
+  /** `manual`: a drop in a list sorted by name; the property's option Sort becomes Manual. */
+  optionsChange?: (propertyId: string, options: SelectOption[], manual?: boolean) => void;
   /** A cell editor's "Edit property": open that column's property menu. */
   editProperty?: (propertyId: string) => void;
   /** A click on a formula cell opens "Edit formula" at the cell. */
@@ -629,7 +630,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
         rowCommand: (rowId, command) => this.rowCommand(rowId, command),
         rowsEscaped: () => this.handlers?.rowsEscaped?.(),
         ...(this.handlers?.optionsChange !== undefined
-          ? { optionsChange: (propertyId: string, next: SelectOption[]) => this.handlers?.optionsChange?.(propertyId, next) }
+          ? { optionsChange: (propertyId: string, next: SelectOption[], manual?: boolean) => (manual === true ? this.handlers?.optionsChange?.(propertyId, next, true) : this.handlers?.optionsChange?.(propertyId, next)) }
           : {}),
         ...(this.handlers?.editProperty !== undefined
           ? { editProperty: (propertyId: string) => this.handlers?.editProperty?.(propertyId) }
@@ -2029,7 +2030,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
       options: property.config?.options ?? [],
       ...(this.options.locale !== undefined ? { locale: this.options.locale } : {}),
       ...(handlers.optionsChange !== undefined
-        ? { onOptionsChange: (next: SelectOption[]) => handlers.optionsChange?.(propertyId, next) }
+        ? { onOptionsChange: (next: SelectOption[], manual?: boolean) => (manual === true ? handlers.optionsChange?.(propertyId, next, true) : handlers.optionsChange?.(propertyId, next)) }
         : {}),
       ...(handlers.editProperty !== undefined ? { onEditProperty: () => handlers.editProperty?.(propertyId) } : {}),
       ...(property.type === 'date' ? { bulk: true } : {}),

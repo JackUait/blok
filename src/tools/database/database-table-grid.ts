@@ -74,7 +74,7 @@ export interface GridCallbacks {
   /** `toast`: show "Moved to Trash" with Restore. */
   deleteRows: (rowIds: string[], toast?: boolean) => void;
   duplicateRows: (rowIds: string[]) => void;
-  optionsChange?: (propertyId: string, options: SelectOption[]) => void;
+  optionsChange?: (propertyId: string, options: SelectOption[], manual?: boolean) => void;
   /** A cell editor's "Edit property" footer. */
   editProperty?: (propertyId: string) => void;
   /** A click on a formula cell: Notion opens "Edit formula" (notion-spec-2 §18.3). */
@@ -347,7 +347,7 @@ export class DatabaseTableGrid {
       ...(initialText !== undefined ? { initialText } : {}),
       ...(onDateDisplayChange !== undefined ? { onDateDisplayChange } : {}),
       ...(this.callbacks.optionsChange !== undefined
-        ? { onOptionsChange: (next: SelectOption[]) => this.callbacks.optionsChange?.(ref.propertyId, next) }
+        ? { onOptionsChange: (next: SelectOption[], manual?: boolean) => (manual === true ? this.callbacks.optionsChange?.(ref.propertyId, next, true) : this.callbacks.optionsChange?.(ref.propertyId, next)) }
         : {}),
       ...(this.callbacks.editProperty !== undefined ? { onEditProperty: () => this.callbacks.editProperty?.(ref.propertyId) } : {}),
       onCommit: (value) => {

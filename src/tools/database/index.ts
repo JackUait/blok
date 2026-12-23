@@ -9265,7 +9265,7 @@ export class DatabaseTool implements BlockTool {
       rerender: () => context === undefined ? this.rerenderView({ keepDrawer: true }) : context.redraw(),
       // Locked: no option edits, so the select editor offers no "Create" (research/05 §12), and no rollup setup.
       ...(this.structureLocked() ? {} : {
-        optionsChange: (propertyId: string, options: SelectOption[]) => { if (writable()) this.handleTableOptionsChange(propertyId, options); },
+        optionsChange: (propertyId: string, options: SelectOption[], manual?: boolean) => { if (writable()) this.handleTableOptionsChange(propertyId, options, manual); },
         configureRollup: (propertyId: string, cell: HTMLElement) => { if (writable()) this.openRollupSetup({ cell, propertyId }); },
       }),
     };

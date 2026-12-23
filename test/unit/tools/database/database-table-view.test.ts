@@ -2044,6 +2044,57 @@ describe('DatabaseTableView', () => {
       expect(handlers.commitCell).toHaveBeenCalledWith('r1', 'p-stage', 'o-build');
     });
 
+    // research/r14-notion-db1-db2.md db-option-reorder-while-sorted: the drop turns the option Sort to Manual.
+    describe('an option dropped in a list sorted by name', () => {
+      const sortedSchema = (): PropertyDefinition[] =>
+        schema.map((p) => (p.id === 'p-stage' ? { ...p, optionSort: 'alphabetical' } : p));
+
+      // Shown Build, Idea: drag Idea above Build.
+      const dragIdeaToTop = (): void => {
+        const optionRow = (id: string): HTMLElement => {
+          const el = document.querySelector<HTMLElement>(`[data-blok-database-select-option="${id}"]`);
+
+          if (el === null) throw new Error(`no option ${id}`);
+
+          return el;
+        };
+
+        ['o-build', 'o-idea'].forEach((id, index) => {
+          vi.spyOn(optionRow(id), 'getBoundingClientRect').mockReturnValue(new DOMRect(0, index * 28, 200, 28));
+        });
+        const handle = optionRow('o-idea').querySelector('[data-blok-database-select-option-handle]');
+
+        if (handle === null) throw new Error('no handle');
+        const at = (target: EventTarget, type: string, clientY: number): void => {
+          target.dispatchEvent(new PointerEvent(type, { bubbles: true, clientY, pointerId: 1, button: 0 }));
+        };
+
+        at(handle, 'pointerdown', 42);
+        at(document, 'pointermove', 5);
+        at(document, 'pointerup', 5);
+      };
+
+      it('from a cell editor, saves it with the Sort turned Manual', () => {
+        const { root, handlers } = mount({ schema: sortedSchema() });
+
+        cell(root, 'r1', 'p-stage').click();
+        dragIdeaToTop();
+
+        expect(handlers.optionsChange).toHaveBeenLastCalledWith('p-stage', expect.any(Array), true);
+      });
+
+      it('from the bulk editor, saves it with the Sort turned Manual', () => {
+        const { root, handlers, view } = mount({ schema: sortedSchema() });
+
+        root.querySelector<HTMLElement>('[data-blok-database-table-select-all]')?.click();
+        root.querySelector<HTMLElement>('[data-blok-database-table-selection-property][data-property-id="p-stage"]')?.click();
+        dragIdeaToTop();
+
+        expect(handlers.optionsChange).toHaveBeenLastCalledWith('p-stage', expect.any(Array), true);
+        view.destroy();
+      });
+    });
+
     it('Enter on a new row title commits it and keeps that title cell selected', async () => {
       const state = createTableState();
       const [first, ...rest] = rows();

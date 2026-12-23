@@ -2771,8 +2771,10 @@ export class UndoHistory {
     if (position === 'after' && !this.caretAtRedoPress && this.undoneByKeyPress.has(entry) && (atUndo === null || atUndo.blocks !== undefined)) {
       // A block selection the undo gave goes too: the redo may hide it in a
       // closed toggle (Notion r14: a redone drop onto one selects nothing).
-      if (this.blok?.BlockSelection.anyBlockSelected === true) {
-        this.blok.BlockSelection.clearSelection();
+      const selection = this.blok?.BlockSelection;
+
+      if (selection?.anyBlockSelected) {
+        selection.clearSelection();
       }
       this.caretJustRestored = false;
       this.restoredCaret = null;

@@ -95,6 +95,7 @@ type YjsStub = {
   transactWithoutCapture: Mock;
   transactMoves: Mock;
   removeBlock: Mock;
+  removeBlocks: (ids: readonly string[]) => void;
   addBlock: Mock;
   addBlockAt: Mock;
   addBlocksAt: Mock;
@@ -184,6 +185,11 @@ const createHarness = (options: HarnessOptions): Harness => {
     transactWithoutCapture: vi.fn((fn: () => void) => fn()),
     transactMoves: vi.fn((fn: () => void) => fn()),
     removeBlock: vi.fn(),
+    removeBlocks(ids: readonly string[]): void {
+      ids.forEach((id) => {
+        this.removeBlock(id);
+      });
+    },
     addBlock: vi.fn(),
     addBlockAt: vi.fn(),
     addBlocksAt: vi.fn(),

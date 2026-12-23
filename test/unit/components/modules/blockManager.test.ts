@@ -229,6 +229,11 @@ const createBlockManager = (
       addBlock: vi.fn(),
       addBlockAt: vi.fn(),
       removeBlock: vi.fn(),
+      removeBlocks(ids: readonly string[]): void {
+        ids.forEach((id) => {
+          this.removeBlock(id);
+        });
+      },
       moveBlockTo: vi.fn(),
       applyBlockPlacement: vi.fn(),
       replaceBlockContent: vi.fn(() => true),
@@ -756,6 +761,11 @@ describe('BlockManager', () => {
     const yjsManagerMock = {
       addBlock: vi.fn(),
       removeBlock: vi.fn(),
+      removeBlocks(ids: readonly string[]): void {
+        ids.forEach((id) => {
+          this.removeBlock(id);
+        });
+      },
       stopCapturing: vi.fn(),
       transact: vi.fn((fn: () => void) => {
         state.depth++;
@@ -1085,6 +1095,11 @@ describe('BlockManager', () => {
       addBlock: vi.fn(),
       addBlockAt: vi.fn(),
       removeBlock: vi.fn(),
+      removeBlocks(ids: readonly string[]): void {
+        ids.forEach((id) => {
+          this.removeBlock(id);
+        });
+      },
       updateBlockData: vi.fn(),
       pruneBlockData: vi.fn(() => false),
       beginPendingBlockDataWrite: vi.fn(() => vi.fn()),
@@ -1166,6 +1181,11 @@ describe('BlockManager', () => {
       addBlock: vi.fn(),
       addBlockAt: vi.fn(),
       removeBlock: vi.fn(),
+      removeBlocks(ids: readonly string[]): void {
+        ids.forEach((id) => {
+          this.removeBlock(id);
+        });
+      },
       updateBlockData: vi.fn(() => true),
       pruneBlockData: vi.fn(() => false),
       beginPendingBlockDataWrite: vi.fn(() => vi.fn()),
@@ -1721,6 +1741,11 @@ describe('BlockManager', () => {
         YjsManager: {
           addBlock: vi.fn(),
           removeBlock: vi.fn(),
+          removeBlocks(ids: readonly string[]): void {
+            ids.forEach((id) => {
+              this.removeBlock(id);
+            });
+          },
           // Return true to indicate the data actually changed — this is what
           // syncBlockDataToYjs uses as the signal to bump edit metadata.
           updateBlockData: vi.fn(() => true),
@@ -1846,6 +1871,11 @@ describe('BlockManager', () => {
         YjsManager: {
           addBlock: vi.fn(),
           removeBlock: vi.fn(),
+          removeBlocks(ids: readonly string[]): void {
+            ids.forEach((id) => {
+              this.removeBlock(id);
+            });
+          },
           updateBlockData: updateBlockDataMock,
           pruneBlockData: vi.fn(() => false),
           updateBlockMetadata: updateBlockMetadataMock,

@@ -544,6 +544,17 @@ export class YjsManager extends Module {
   }
 
   /**
+   * Remove many blocks (see `DocumentStore.removeBlocks`).
+   * @param ids - Block ids to remove
+   */
+  public removeBlocks(ids: readonly string[]): void {
+    this.flushPendingBlockWrites();
+    this.undoHistory.markCaretBeforeChange();
+
+    this.documentStore.removeBlocks(ids);
+  }
+
+  /**
    * Replace a block's tool TYPE and DATA in place (turn-into / markdown
    * conversion), preserving its id, position, parentId, contentIds and tunes.
    * Emits an `update` event so undo/redo re-renders the correct tool — unlike a

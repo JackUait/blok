@@ -1,4 +1,5 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+import * as Y from 'yjs';
 
 import { DocumentStore } from '../../../../../src/components/modules/yjs/document-store';
 import { YBlockSerializer } from '../../../../../src/components/modules/yjs/serializer';
@@ -156,4 +157,58 @@ describe('DocumentStore — removing a block with many duplicate order entries',
     expect(store.blocksMap.has('dup')).toBe(false);
     expect(store.rootOrder.toArray()).toEqual(['keep']);
   }, SLOW);
+});
+
+describe('DocumentStore — removing many blocks', () => {
+  it('reads each order array a fixed number of times, however many blocks go', () => {
+    const readsToRemove = (count: number): number => {
+      const store = createStore();
+      const ids = Array.from({ length: count }, (_, index) => `b${index}`);
+
+      store.fromJSON([...ids, 'kept'].map((id) => ({ id, type: 'paragraph', data: { text: id } })));
+      const toArray = vi.spyOn(Y.Array.prototype, 'toArray');
+
+      store.removeBlocks(ids);
+      const reads = toArray.mock.calls.length;
+
+      toArray.mockRestore();
+      expect(store.toJSON().map((block) => block.id)).toEqual(['kept']);
+
+      return reads;
+    };
+
+    expect(readsToRemove(40)).toBe(readsToRemove(4));
+  });
+
+  it('leaves the same document as removing them one by one, children and duplicates included', () => {
+    const blocks: OutputBlockData[] = [
+      { id: 'a', type: 'toggle', data: {}, content: ['a1', 'a2'] },
+      { id: 'a1', type: 'paragraph', data: {}, parent: 'a' },
+      { id: 'a2', type: 'paragraph', data: {}, parent: 'a' },
+      { id: 'b', type: 'paragraph', data: {} },
+      { id: 'c', type: 'toggle', data: {}, content: ['c1'] },
+      { id: 'c1', type: 'paragraph', data: {}, parent: 'c' },
+    ];
+    const batch = createStore();
+    const single = createStore();
+
+    batch.fromJSON(blocks);
+    single.fromJSON(blocks);
+    batch.removeBlocks(['c1', 'c', 'a2', 'missing']);
+    ['c1', 'c', 'a2', 'missing'].forEach((id) => single.removeBlock(id));
+
+    expect(batch.toJSON()).toEqual(single.toJSON());
+    expect(batch.toJSON().map((block) => block.id)).toEqual(['a', 'a1', 'b']);
+  });
+
+  it('writes nothing when it knows none of the ids', () => {
+    const store = createStore();
+
+    store.fromJSON([{ id: 'a', type: 'paragraph', data: {} }]);
+    const before = store.getStateVector();
+
+    store.removeBlocks(['x', 'y']);
+
+    expect(store.getStateVector()).toEqual(before);
+  });
 });

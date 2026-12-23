@@ -846,6 +846,25 @@ export class DocumentStore {
   }
 
   /**
+   * {@link removeBlock} for many blocks: every order array is read once.
+   * @param ids - Block ids to remove
+   */
+  public removeBlocks(ids: readonly string[]): void {
+    const doomed = new Set(ids);
+    const isKnown = ids.some((id) => this.yBlocksMap.has(id)) ||
+      this.orderArrays().some((order) => order.toArray().some((id) => doomed.has(id)));
+
+    if (!isKnown) {
+      return;
+    }
+
+    this.transact(() => {
+      doomed.forEach((id) => this.yBlocksMap.delete(id));
+      this.orderArrays().forEach((order) => this.removeAllOccurrences(order, doomed));
+    }, 'local');
+  }
+
+  /**
    * Replace a block's tool TYPE and DATA in place, keeping the SAME Y.Map entry
    * — and therefore the same block id, Yjs item identity, position, parentId,
    * contentIds and tunes.
@@ -1167,7 +1186,7 @@ export class DocumentStore {
    */
   private removeFromOrderArrays(id: string): void {
     for (const order of this.orderArrays()) {
-      this.removeAllOccurrences(order, id);
+      this.removeAllOccurrences(order, new Set([id]));
     }
   }
 
@@ -1176,11 +1195,11 @@ export class DocumentStore {
    * contiguous run per delete. Never recurse or re-read per occurrence:
    * concurrent moves can leave thousands of duplicates in one array.
    */
-  private removeAllOccurrences(order: Y.Array<string>, id: string): void {
+  private removeAllOccurrences(order: Y.Array<string>, ids: ReadonlySet<string>): void {
     // Walked from the right, so runs come out highest-index first and each
     // run grows leftwards.
     const runs = order.toArray().reduceRight<Array<{ start: number; length: number }>>((acc, entryId, index) => {
-      if (entryId !== id) {
+      if (!ids.has(entryId)) {
         return acc;
       }
 

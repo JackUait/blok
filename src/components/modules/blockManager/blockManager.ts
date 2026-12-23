@@ -1331,9 +1331,7 @@ export class BlockManager extends Module {
 
     // Single Yjs transaction for all removals + insertion (single undo entry)
     this.Blok.YjsManager.transact(() => {
-      for (const id of blockIds) {
-        this.Blok.YjsManager.removeBlock(id);
-      }
+      this.Blok.YjsManager.removeBlocks(blockIds);
 
       if (newBlockId !== undefined && placement !== undefined) {
         this.Blok.YjsManager.addBlockAt({ id: newBlockId, type: defaultToolName, data: {} }, placement);
@@ -1431,9 +1429,7 @@ export class BlockManager extends Module {
 
     // Single Yjs transaction for all removals (single undo entry)
     this.Blok.YjsManager.transact(() => {
-      for (const id of blockIds) {
-        this.Blok.YjsManager.removeBlock(id);
-      }
+      this.Blok.YjsManager.removeBlocks(blockIds);
     });
 
     // DOM cleanup - remove all blocks (from end to avoid index shifting)
@@ -2251,9 +2247,7 @@ export class BlockManager extends Module {
 
     // Single Yjs transaction for all removals + default block add (single undo entry)
     const syncRemovalsToYjs = (): void => this.Blok.YjsManager.transact(() => {
-      for (const id of blockIds) {
-        this.Blok.YjsManager.removeBlock(id);
-      }
+      this.Blok.YjsManager.removeBlocks(blockIds);
 
       // Include default block in transaction so undo removes it along with restoring original blocks
       if (needToAddDefaultBlock && defaultBlockId !== undefined && defaultToolName !== undefined) {

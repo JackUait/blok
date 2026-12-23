@@ -453,6 +453,24 @@ describe('BlockSelectionKeys.dispatch: one action table for keys on a block sele
       expect(h.modules.BlockSelection.navigateTo).toHaveBeenLastCalledWith(h.blocks[1]);
     });
 
+    it('with the pivot gone, Up selects the last top-level block and Down the first (K13)', () => {
+      const h = harness([ block('p1'), block('p2'), block('kid', { parentId: 'p2' }), block('p3') ]);
+
+      h.select('p2');
+      h.keys.dispatch(key({ key: 'Escape' }));
+      h.blocks.splice(1, 2);
+
+      expect(h.keys.dispatch(key({ key: 'ArrowUp' }))).toBe(true);
+      expect(h.modules.BlockSelection.navigateTo).toHaveBeenLastCalledWith(h.blocks[1]);
+
+      h.select('p3');
+      h.keys.dispatch(key({ key: 'Escape' }));
+      h.blocks.splice(1, 1);
+
+      expect(h.keys.dispatch(key({ key: 'ArrowDown' }))).toBe(true);
+      expect(h.modules.BlockSelection.navigateTo).toHaveBeenLastCalledWith(h.blocks[0]);
+    });
+
     it('leaves an arrow alone when nothing is selected and no pivot is left', () => {
       const h = harness([ block('p1') ]);
 

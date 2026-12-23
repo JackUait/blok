@@ -32,8 +32,9 @@ export class SelectionKeyActions extends BlockEventComposer {
   /**
    * The block an arrow selects when nothing is selected and no caret shows
    * (RULES K11): the one before a deleted set, or the pivot Escape left.
+   * null: a clear with no pivot, so Up takes the last block and Down the first (K13).
    */
-  private pivotAfterClear: Block | undefined;
+  private pivotAfterClear: Block | null | undefined;
 
   /** Rows a block draws itself, picked by Up and Down (RULES C8). */
   public readonly rows = new SelectionRows(this.Blok);
@@ -148,21 +149,26 @@ export class SelectionKeyActions extends BlockEventComposer {
     const before = siblings.filter((block) => order.indexOf(block) < order.indexOf(first)).at(-1);
     const after = siblings.find((block) => order.indexOf(block) > order.indexOf(last));
 
-    this.pivotAfterClear = before ?? after;
+    this.pivotAfterClear = before ?? after ?? null;
   }
 
   /**
    * Up or Down with nothing selected and no caret (RULES K11): selects the
-   * pivot a delete or an Escape left.
+   * pivot a delete or an Escape left. With the pivot gone, Up selects the
+   * last top-level block and Down the first (K13).
+   * @param step - 1 for down, -1 for up
    * @returns true when it selected one
    */
-  public selectPivot(): boolean {
+  public selectPivot(step: 1 | -1): boolean {
     const pivot = this.pivotAfterClear;
 
     this.pivotAfterClear = undefined;
 
-    if (pivot === undefined || !this.Blok.BlockManager.blocks.includes(pivot) || !this.shows(pivot)) {
+    if (pivot === undefined) {
       return false;
+    }
+    if (pivot === null || !this.Blok.BlockManager.blocks.includes(pivot) || !this.shows(pivot)) {
+      return this.edge(step === 1 ? 'first' : 'last');
     }
     this.select(pivot);
 
@@ -211,14 +217,18 @@ export class SelectionKeyActions extends BlockEventComposer {
   /**
    * Cmd+Up/Down (RULES K15): the first or last top-level block of the page.
    * @param edge - which end
+   * @returns false when no block shows
    */
-  public edge(edge: 'first' | 'last'): void {
+  public edge(edge: 'first' | 'last'): boolean {
     const top = this.Blok.BlockManager.blocks.filter((block) => block.parentId === null && this.shows(block));
     const target = edge === 'first' ? top[0] : top.at(-1);
 
-    if (target !== undefined) {
-      this.select(target);
+    if (target === undefined) {
+      return false;
     }
+    this.select(target);
+
+    return true;
   }
 
   /**

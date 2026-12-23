@@ -125,8 +125,8 @@ export class BlockSelectionKeys extends BlockEventComposer {
       { id: 'down', keys: shortcut('ArrowDown'), checks: [ notCaretStop ], run: (context) => actions.step(context, 1) },
       { id: 'sibling-up', keys: shortcut('ArrowUp', { alt: true }), run: (context) => actions.sibling(context, -1) },
       { id: 'sibling-down', keys: shortcut('ArrowDown', { alt: true }), run: (context) => actions.sibling(context, 1) },
-      { id: 'first', keys: shortcut('ArrowUp', { mod: true }), run: () => actions.edge('first') },
-      { id: 'last', keys: shortcut('ArrowDown', { mod: true }), run: () => actions.edge('last') },
+      { id: 'first', keys: shortcut('ArrowUp', { mod: true }), run: () => { actions.edge('first'); } },
+      { id: 'last', keys: shortcut('ArrowDown', { mod: true }), run: () => { actions.edge('last'); } },
       { id: 'left', keys: shortcut('ArrowLeft'), checks: [ notCaretStop ], run: (context) => actions.left(context) },
       { id: 'right', keys: shortcut('ArrowRight'), checks: [ notCaretStop ], run: (context) => actions.right(context) },
       // Shift+Up/Down grow or shrink the set. In a table cell the table's own cell selection takes them.
@@ -210,14 +210,14 @@ export class BlockSelectionKeys extends BlockEventComposer {
   }
 
   /**
-   * Up or Down with nothing selected and no caret in a block (RULES K11).
+   * Up or Down with nothing selected and no caret in a block (RULES K11, K13).
    * @param event - the keydown
    */
   private arrowToPivot(event: KeyboardEvent): boolean {
     if (!shortcut([ 'ArrowUp', 'ArrowDown' ])(event)) {
       return false;
     }
-    if (insideEditable(document.activeElement) || !this.selectionActions.selectPivot()) {
+    if (insideEditable(document.activeElement) || !this.selectionActions.selectPivot(event.key === 'ArrowDown' ? 1 : -1)) {
       this.selectionActions.forgetPivot();
 
       return false;

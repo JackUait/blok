@@ -40,6 +40,8 @@ export const SELECTION_KEYS: Array<{ key: string; does: string; actions: string[
   { key: 'Backspace, Delete', does: 'Every selected block goes, in one undo step. A database asks first, a page goes to Trash with a toast, a locked block stays. Nothing is selected after.', actions: [ 'delete' ] },
   { key: 'Escape', does: 'Clears the selection. No caret comes back. The next arrow selects the block it left.', actions: [ 'escape' ] },
   { key: 'Up, Down', does: 'Selects the next block that shows, in tree order. At the page edges the selection stays. A database\'s table or list view is walked row by row: Up from the block below picks its last row, Down from the selected database its first, past the ends the database or the block after it.', actions: [ 'up', 'down' ] },
+  { key: 'Escape', does: 'Clears the selection. No caret comes back. The next arrow selects the block it left; if it is gone, Up selects the last block and Down the first.', actions: [ 'escape' ] },
+  { key: 'Up, Down', does: 'Selects the next block that shows, in tree order. At the page edges the selection stays.', actions: [ 'up', 'down' ] },
   { key: 'Alt+Up, Alt+Down', does: 'Selects the next sibling, skipping children.', actions: [ 'sibling-up', 'sibling-down' ] },
   { key: 'Cmd+Up, Cmd+Down', does: 'Selects the first or last top-level block of the page.', actions: [ 'first', 'last' ] },
   { key: 'Left, Right', does: 'Left closes an open toggle, else selects the parent. Right opens a closed toggle, else selects the first child. Columns and tabs are stepped through.', actions: [ 'left', 'right' ] },

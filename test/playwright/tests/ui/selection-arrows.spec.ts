@@ -194,6 +194,35 @@ test.describe('arrows and Cmd+Enter on a block selection', () => {
     await expect.poll(() => selectedIds(page)).toEqual([ 'p2' ]);
   });
 
+  test('with the pivot gone, Up selects the last block and Down the first (K13)', async ({ page }) => {
+    await mount(page, [
+      { id: 'p1', type: 'paragraph', data: { text: 'One' } },
+      { id: 'p2', type: 'paragraph', data: { text: 'Two' } },
+      { id: 'p3', type: 'paragraph', data: { text: 'Three' } },
+      { id: 'p4', type: 'paragraph', data: { text: 'Four' } },
+    ]);
+    const dropAfterEscape = async (id: string): Promise<void> => {
+      await select(page, id);
+      await page.keyboard.press('Escape');
+      await expect.poll(() => selectedIds(page)).toEqual([]);
+      // No caret move: a delete that sets one would end the selection mode.
+      await page.evaluate(async (blockId) => {
+        const blok = window.blokInstance;
+
+        await blok?.blocks.delete(blok.blocks.getBlockIndex(blockId), false);
+      }, id);
+      await expect(page.locator(`[data-blok-id="${id}"]`)).toHaveCount(0);
+    };
+
+    await dropAfterEscape('p2');
+    await page.keyboard.press('ArrowUp');
+    await expect.poll(() => selectedIds(page)).toEqual([ 'p4' ]);
+
+    await dropAfterEscape('p3');
+    await page.keyboard.press('ArrowDown');
+    await expect.poll(() => selectedIds(page)).toEqual([ 'p1' ]);
+  });
+
   test('Cmd+Enter flips both selected to-dos and keeps them selected (K9)', async ({ page }) => {
     await mount(page, [
       { id: 't1', type: 'list', data: { text: 'One', style: 'checklist', checked: false } },

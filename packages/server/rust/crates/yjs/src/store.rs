@@ -21,6 +21,67 @@ pub(crate) struct Store {
     pub has_pending: bool,
     pub pending_ds: Option<DeleteSet>,
     pub pending_missing: Option<StateVector>,
+    /// Where the open transaction found each client it adds to.
+    pub started: StartState,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct ClientStart {
+    pub client: u64,
+    pub clock: u64,
+    known: bool,
+}
+
+/// The state a transaction started from. It names only the clients the
+/// transaction added to, so a keypress costs the same however many clients
+/// the document has; for the rest the store still answers.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct StartState {
+    touched: Vec<ClientStart>,
+    index: HashMap<u64, usize>,
+}
+
+impl StartState {
+    fn find(&self, client: u64) -> Option<ClientStart> {
+        // Structs arrive in runs of one client.
+        match self.touched.last() {
+            Some(last) if last.client == client => Some(*last),
+            _ => self.index.get(&client).map(|&at| self.touched[at]),
+        }
+    }
+
+    fn record(&mut self, start: ClientStart) {
+        if let Some(first) = self.touched.first() {
+            self.index.entry(first.client).or_insert(0);
+            self.index.insert(start.client, self.touched.len());
+        }
+        self.touched.push(start);
+    }
+
+    /// Whether the client moved or is new.
+    pub fn changed(&self, client: u64, store: &Store) -> bool {
+        self.find(client)
+            .is_some_and(|start| !start.known || store.get_state(client) != start.clock)
+    }
+
+    /// Whether any client's clock moved.
+    pub fn advanced(&self, store: &Store) -> bool {
+        self.touched
+            .iter()
+            .any(|start| store.get_state(start.client) != start.clock)
+    }
+
+    /// The clients that moved or are new, highest id first.
+    pub fn moved(&self, store: &Store) -> Vec<ClientStart> {
+        let mut moved: Vec<ClientStart> = self
+            .touched
+            .iter()
+            .filter(|start| !start.known || store.get_state(start.client) != start.clock)
+            .copied()
+            .collect();
+        moved.sort_by_key(|start| std::cmp::Reverse(start.client));
+        moved
+    }
 }
 
 impl Store {
@@ -215,6 +276,13 @@ impl Store {
     /// a later gap is refused, and no empty run is ever left behind.
     pub fn add_struct(&mut self, added: Struct) -> EngineResult<()> {
         let id = self.head(added).id;
+        if self.started.find(id.client).is_none() {
+            self.started.record(ClientStart {
+                client: id.client,
+                clock: self.get_state(id.client),
+                known: self.clients.contains_key(&id.client),
+            });
+        }
         let Some(structs) = self.clients.get(&id.client) else {
             self.clients.insert(id.client, vec![added]);
             self.order.push(id.client);

@@ -33,7 +33,7 @@ impl Room {
         }
         let doc = Doc::new(blok_yjs::Options::default());
         let captured = self.local_updates.clone();
-        st.subscription = Some(doc.on_update(move |event| {
+        st.subscription = Some(doc.on_local_update(move |event| {
             if event.local {
                 captured
                     .lock()
@@ -371,7 +371,7 @@ impl Room {
         let reset_doc = Doc::new(blok_yjs::Options::default());
         let baseline = Arc::new(std::sync::Mutex::new(Vec::new()));
         let captured = baseline.clone();
-        let subscription = reset_doc.on_update(move |event| {
+        let subscription = reset_doc.on_local_update(move |event| {
             if event.local {
                 captured
                     .lock()

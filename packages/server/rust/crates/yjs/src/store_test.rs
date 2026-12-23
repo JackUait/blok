@@ -41,8 +41,7 @@ fn author_run(st: &mut DocState, parent: &Array, values: Vec<blok_jsjson::Value>
 fn remote_transaction(st: &mut DocState) {
     st.current = Some(TxnState {
         local: false,
-        before_state: st.store.get_state_vector(),
-        after_state: None,
+        started: Default::default(),
         delete_set: DeleteSet::new(),
     });
 }

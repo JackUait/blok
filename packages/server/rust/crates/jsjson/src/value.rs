@@ -42,9 +42,12 @@ pub struct Member<V = Value> {
 #[derive(Clone)]
 pub struct Object<V = Value> {
     members: Vec<Member<V>>,
+    /// Empty up to [`MAX_SCANNED`] members: a scan is cheaper there.
     index: HashMap<Str, usize>,
     identity: u64,
 }
+
+const MAX_SCANNED: usize = 8;
 
 static NEXT_IDENTITY: AtomicU64 = AtomicU64::new(1);
 
@@ -67,7 +70,6 @@ impl<V: fmt::Debug> fmt::Debug for Object<V> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("Object")
             .field("members", &self.members)
-            .field("index", &self.index)
             .finish()
     }
 }
@@ -91,21 +93,33 @@ impl<V> Object<V> {
     /// Adds key at the end, or replaces its value in place when it exists.
     pub fn set(&mut self, key: Str, value: V) {
         self.identity = fresh_identity();
-        if let Some(&at) = self.index.get(&key) {
+        if let Some(at) = self.find(&key) {
             self.members[at].value = value;
             return;
         }
-        self.index.insert(key.clone(), self.members.len());
         self.members.push(Member { key, value });
+        let unindexed = self.index.len();
+        if self.members.len() > MAX_SCANNED {
+            let added = self.members[unindexed..].iter().enumerate();
+            self.index
+                .extend(added.map(|(at, member)| (member.key.clone(), unindexed + at)));
+        }
+    }
+
+    fn find(&self, key: &Str) -> Option<usize> {
+        if self.members.len() > MAX_SCANNED {
+            return self.index.get(key).copied();
+        }
+        self.members.iter().position(|member| member.key == *key)
     }
 
     pub fn get(&self, key: &Str) -> Option<&V> {
-        self.index.get(key).map(|&at| &self.members[at].value)
+        self.find(key).map(|at| &self.members[at].value)
     }
 
     pub fn get_mut(&mut self, key: &Str) -> Option<&mut V> {
         self.identity = fresh_identity();
-        self.index.get(key).map(|&at| &mut self.members[at].value)
+        self.find(key).map(|at| &mut self.members[at].value)
     }
 
     pub fn len(&self) -> usize {

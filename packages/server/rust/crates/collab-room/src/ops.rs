@@ -192,7 +192,7 @@ pub(crate) async fn apply_to_scratch(
     scratch.adopt_client_id(live.client_id());
     let frame_bytes = Arc::new(Mutex::new(0i64));
     let counted = frame_bytes.clone();
-    let subscription = scratch.on_update(move |event| {
+    let subscription = scratch.on_local_update(move |event| {
         if event.local
             && let Ok(frame) = blok_collab_wire::encode(&Message::SyncUpdate {
                 update: event.update.clone(),

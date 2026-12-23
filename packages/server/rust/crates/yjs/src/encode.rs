@@ -2,9 +2,9 @@ use std::collections::HashMap;
 
 use blok_lib0::Writer;
 
-use crate::doc::{TxnState, advanced};
+use crate::doc::{TxnState, moved};
 use crate::item::{Runtime, Struct, write_gc, write_skip};
-use crate::store::{StateVector, Store};
+use crate::store::{StartState, StateVector, Store};
 use crate::{EngineResult, Header, Id};
 
 pub(crate) enum Written<'a> {
@@ -62,34 +62,44 @@ pub(crate) fn update_from_transaction(
     t: &mut TxnState,
     store: &Store,
 ) -> EngineResult<Option<Vec<u8>>> {
-    let after = match &t.after_state {
-        Some(after) => after.clone(),
-        None => store.get_state_vector(),
-    };
-    if t.delete_set.is_empty() && !advanced(&t.before_state, &after) {
+    if !moved(t, store) {
         return Ok(None);
     }
     t.delete_set.sort_and_merge();
     let mut w = Writer::new();
-    let runs = build_runs(store, &t.before_state, false)?;
+    let runs = transaction_runs(store, &t.started)?;
     write_runs(&mut w, &runs, store)?;
     t.delete_set.write(&mut w);
     Ok(Some(w.into_bytes()))
 }
 
-/// The store, and optionally what is parked, as v1 client runs: one group
+/// [`build_runs`] from the state before a transaction, without what is
+/// parked.
+fn transaction_runs<'a>(
+    store: &'a Store,
+    started: &StartState,
+) -> EngineResult<Vec<EncodedRun<'a>>> {
+    let mut runs = Vec::new();
+    for start in started.moved(store) {
+        let mut structs = Vec::new();
+        let clock = append_integrated(store, start.client, start.clock, &mut structs)?;
+        runs.push(EncodedRun {
+            client: start.client,
+            clock,
+            structs,
+        });
+    }
+    Ok(runs)
+}
+
+/// The store and what is parked, as v1 client runs: one group
 /// per client, descending, holes as Skips, overlaps written at an offset.
 pub(crate) fn build_runs<'a>(
     store: &'a Store,
     target: &StateVector,
-    include_pending: bool,
 ) -> EngineResult<Vec<EncodedRun<'a>>> {
     let starts = start_clocks(store, target);
-    let parked = if include_pending {
-        parked_by_client(store, target)
-    } else {
-        HashMap::new()
-    };
+    let parked = parked_by_client(store, target);
     let mut clients: Vec<u64> = starts.keys().copied().collect();
     clients.extend(parked.keys().filter(|c| !starts.contains_key(c)));
     clients.sort_by(|a, b| b.cmp(a));

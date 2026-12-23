@@ -2403,7 +2403,7 @@ const HISTORY_UNREACHABLE: &str = "The sync server could not be reached: fetch f
 fn watch(doc: &Doc, local: &Arc<Mutex<Vec<Vec<u8>>>>, count: &Arc<AtomicU64>) {
     let (local, count) = (local.clone(), count.clone());
     // Kept for the life of the doc: the subscription is never dropped.
-    std::mem::forget(doc.on_update(move |event| {
+    std::mem::forget(doc.on_local_update(move |event| {
         count.fetch_add(1, Ordering::SeqCst);
         if event.local {
             local

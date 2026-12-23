@@ -56,15 +56,11 @@ impl DocState {
 
     fn capture_into(&mut self, um: &mut UndoState, t: &TxnState) -> EngineResult<()> {
         let tracked = um.undoing || um.redoing || (um.capturing && t.local);
-        let Some(after) = &t.after_state else {
-            return Ok(());
-        };
         let mut insertions = DeleteSet::new();
-        for client in after.clients() {
-            let start = t.before_state.get(client);
-            let end = after.get(client);
-            if end > start {
-                insertions.add(client, start, end - start);
+        for start in t.started.moved(&self.store) {
+            let end = self.store.get_state(start.client);
+            if end > start.clock {
+                insertions.add(start.client, start.clock, end - start.clock);
             }
         }
         if !tracked || (insertions.is_empty() && t.delete_set.is_empty()) {

@@ -68,10 +68,14 @@ pub(crate) struct TypeCore {
     pub item_id: Option<Id>,
     pub root_name: Option<Str>,
     pub entries: Vec<(Str, ItemId)>,
-    pub index: HashMap<Str, usize>,
+    /// Empty up to [`MAX_SCANNED`] keys.
+    index: HashMap<Str, usize>,
     pub start: Option<ItemId>,
     pub length: i64,
 }
+
+/// How many keys a map finds by a scan, before it needs an index.
+const MAX_SCANNED: usize = 8;
 
 impl TypeCore {
     pub fn new(kind: TypeKind) -> TypeCore {
@@ -88,18 +92,30 @@ impl TypeCore {
     }
 
     pub fn map_get(&self, key: &Str) -> Option<ItemId> {
-        self.index.get(key).map(|&at| self.entries[at].1)
+        self.entry_at(key).map(|at| self.entries[at].1)
+    }
+
+    fn entry_at(&self, key: &Str) -> Option<usize> {
+        if self.entries.len() > MAX_SCANNED {
+            return self.index.get(key).copied();
+        }
+        self.entries.iter().position(|(known, _)| known == key)
     }
 
     /// Replaces a key's head in place, or adds the key at the end, as a
     /// .NET Dictionary that is never removed from does.
     pub fn map_set_head(&mut self, key: Str, head: ItemId) {
-        if let Some(&at) = self.index.get(&key) {
+        if let Some(at) = self.entry_at(&key) {
             self.entries[at].1 = head;
             return;
         }
-        self.index.insert(key.clone(), self.entries.len());
         self.entries.push((key, head));
+        let unindexed = self.index.len();
+        if self.entries.len() > MAX_SCANNED {
+            let added = self.entries[unindexed..].iter().enumerate();
+            self.index
+                .extend(added.map(|(at, (key, _))| (key.clone(), unindexed + at)));
+        }
     }
 
     pub fn map_clear(&mut self) {

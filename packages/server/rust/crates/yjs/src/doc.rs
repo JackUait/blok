@@ -8,13 +8,14 @@ use crate::deleteset::{DeleteSet, copy_ranges, merge_delete_sets};
 use crate::encode::update_from_transaction;
 use crate::integrator::{ClientStructMap, flatten, group, merge_parked, to_runtime_structs};
 use crate::item::Runtime;
-use crate::store::{StateVector, Store};
+use crate::store::{StartState, StateVector, Store};
 use crate::types::{Array, Map, Text, TypeKind, TypeRef};
 use crate::{EngineError, EngineResult};
 
 /// One emitted update.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct UpdateEvent {
+    /// Empty for a remote change when every listener asked for local ones.
     pub update: Vec<u8>,
     pub local: bool,
 }
@@ -46,13 +47,19 @@ pub struct Options {
     pub no_gc: bool,
 }
 
-type Listener = Arc<Mutex<dyn FnMut(&UpdateEvent) + Send>>;
+type Callback = Arc<Mutex<dyn FnMut(&UpdateEvent) + Send>>;
+
+struct Listener {
+    id: u64,
+    local_only: bool,
+    call: Callback,
+}
 
 /// The per-transaction state; the open one lives in DocState.current.
 pub(crate) struct TxnState {
     pub local: bool,
-    pub before_state: StateVector,
-    pub after_state: Option<StateVector>,
+    /// Filled when the transaction ends.
+    pub started: StartState,
     pub delete_set: DeleteSet,
 }
 
@@ -64,7 +71,7 @@ pub(crate) struct DocState {
     pub share: HashMap<Str, TypeRef>,
     pub gc: bool,
     pub current: Option<TxnState>,
-    listeners: Vec<(u64, Listener)>,
+    listeners: Vec<Listener>,
     next_listener: u64,
     /// Replaces update_from_transaction in tests.
     pub encoder: Option<EncoderHook>,
@@ -137,7 +144,7 @@ impl Subscription {
         if let Some(shared) = self.doc.upgrade() {
             DocShared::lock(&shared)
                 .listeners
-                .retain(|(id, _)| *id != self.id);
+                .retain(|listener| listener.id != self.id);
         }
     }
 }
@@ -203,10 +210,31 @@ impl Doc {
     /// Subscribes to emitted updates. Listeners run in subscription order
     /// after each emitting transaction, outside the document's lock.
     pub fn on_update(&self, listener: impl FnMut(&UpdateEvent) + Send + 'static) -> Subscription {
+        self.listen(false, listener)
+    }
+
+    /// [`Doc::on_update`] for a listener that needs no bytes of a remote
+    /// change: encoding it is skipped.
+    pub fn on_local_update(
+        &self,
+        listener: impl FnMut(&UpdateEvent) + Send + 'static,
+    ) -> Subscription {
+        self.listen(true, listener)
+    }
+
+    fn listen(
+        &self,
+        local_only: bool,
+        listener: impl FnMut(&UpdateEvent) + Send + 'static,
+    ) -> Subscription {
         let mut st = self.lock();
         let id = st.next_listener;
         st.next_listener += 1;
-        st.listeners.push((id, Arc::new(Mutex::new(listener))));
+        st.listeners.push(Listener {
+            id,
+            local_only,
+            call: Arc::new(Mutex::new(listener)),
+        });
         Subscription {
             doc: Arc::downgrade(&self.0),
             id,
@@ -303,11 +331,10 @@ impl Doc {
                 body(&txn)?;
                 return Ok((None, false));
             }
-            let before_state = st.store.get_state_vector();
+            st.store.started = StartState::default();
             st.current = Some(TxnState {
                 local,
-                before_state,
-                after_state: None,
+                started: StartState::default(),
                 delete_set: DeleteSet::new(),
             });
         }
@@ -323,16 +350,26 @@ impl Doc {
         let mut st = self.lock();
         let mut t = st.current.take().expect("the transaction is open");
         result?;
-        let update = st.cleanup(&mut t)?;
+        st.cleanup(&mut t)?;
         let moved = moved(&t, &st.store);
-        let listeners: Vec<Listener> = match update {
-            Some(_) => st.listeners.iter().map(|(_, l)| l.clone()).collect(),
-            None => Vec::new(),
+        // The bytes have a reader when the caller gets them or a listener
+        // takes every change.
+        let read = local || st.encoder.is_some() || st.listeners.iter().any(|l| !l.local_only);
+        let update = if read {
+            st.encode_transaction(&mut t)?
+        } else {
+            None
+        };
+        let emitted = if read { update.is_some() } else { moved };
+        let listeners: Vec<Callback> = if emitted {
+            st.listeners.iter().map(|l| l.call.clone()).collect()
+        } else {
+            Vec::new()
         };
         drop(st);
-        if let Some(update) = &update {
+        if !listeners.is_empty() {
             let event = UpdateEvent {
-                update: update.clone(),
+                update: update.clone().unwrap_or_default(),
                 local: t.local,
             };
             for listener in listeners {
@@ -458,22 +495,8 @@ impl Doc {
 }
 
 /// Must agree with update_from_transaction's "nothing to emit" test.
-fn moved(t: &TxnState, store: &Store) -> bool {
-    if !t.delete_set.is_empty() {
-        return true;
-    }
-    let after = match &t.after_state {
-        Some(after) => after.clone(),
-        None => store.get_state_vector(),
-    };
-    advanced(&t.before_state, &after)
-}
-
-pub(crate) fn advanced(before: &StateVector, after: &StateVector) -> bool {
-    after
-        .clients()
-        .into_iter()
-        .any(|client| before.get(client) != after.get(client))
+pub(crate) fn moved(t: &TxnState, store: &Store) -> bool {
+    !t.delete_set.is_empty() || t.started.advanced(store)
 }
 
 impl DocState {
@@ -492,6 +515,9 @@ impl DocState {
     /// covered by parked deletes. A sum of lengths or an identity test gives
     /// false FALSEs.
     pub(crate) fn parked_coverage(&self) -> u64 {
+        if self.store.pending_structs.is_empty() && self.store.pending_ds.is_none() {
+            return 0;
+        }
         let mut structs = DeleteSet::new();
         for waiting in &self.store.pending_structs {
             let h = waiting.header();
@@ -626,24 +652,22 @@ impl DocState {
     }
 
     /// yjs's cleanupTransactions minus observers and merging.
-    fn cleanup(&mut self, t: &mut TxnState) -> EngineResult<Option<Vec<u8>>> {
+    fn cleanup(&mut self, t: &mut TxnState) -> EngineResult<()> {
         t.delete_set.sort_and_merge();
-        let after = self.store.get_state_vector();
-        t.after_state = Some(after.clone());
+        t.started = std::mem::take(&mut self.store.started);
         self.capture_step(t)?;
         if self.gc {
             self.collect_deleted(&t.delete_set)?;
         }
         self.find_deleted_ends(&t.delete_set)?;
         // yjs compares Map.get results, so a client first seen at clock 0 moved.
-        let own = self.client_id;
-        if !t.local
-            && (after.get(own) != t.before_state.get(own)
-                || after.has(own) != t.before_state.has(own))
-        {
+        if !t.local && t.started.changed(self.client_id, &self.store) {
             self.client_id = new_client_id();
         }
-        t.after_state = Some(after);
+        Ok(())
+    }
+
+    fn encode_transaction(&mut self, t: &mut TxnState) -> EngineResult<Option<Vec<u8>>> {
         match self.encoder.as_mut() {
             Some(hook) => Ok(hook(t)),
             None => update_from_transaction(t, &self.store),
@@ -707,7 +731,7 @@ impl DocState {
             crate::store::decode_state_vector(target)?
         };
         let mut w = blok_lib0::Writer::new();
-        let runs = crate::encode::build_runs(&self.store, &vector, true)?;
+        let runs = crate::encode::build_runs(&self.store, &vector)?;
         crate::encode::write_runs(&mut w, &runs, &self.store)?;
         self.deleted_so_far().write(&mut w);
         Ok(w.into_bytes())

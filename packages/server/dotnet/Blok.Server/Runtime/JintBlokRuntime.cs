@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Reflection;
 using System.Threading.Channels;
+using Acornima.Ast;
 using Blok.Server.Documents;
 using Jint;
 using Jint.Constraints;
@@ -107,6 +108,10 @@ internal sealed class JintBlokRuntime : IBlokRuntime
   internal static readonly TimeSpan MinimumTimeout = TimeSpan.FromMilliseconds(100);
 
   private readonly string script;
+
+  // For every engine but the first: parsing is most of a load. The first runs the text itself, so
+  // a budget or timeout too small for a load is refused as it always was.
+  private readonly Lazy<Prepared<Script>> parsed;
   private readonly TimeSpan timeout;
   private readonly long allocationBudgetBytes;
   // The engine used last is taken first: it keeps what earlier calls built.
@@ -130,6 +135,7 @@ internal sealed class JintBlokRuntime : IBlokRuntime
     }
 
     this.script = script;
+    parsed = new Lazy<Prepared<Script>>(() => Engine.PrepareScript(script));
     this.timeout = timeout ?? DefaultTimeout;
     this.allocationBudgetBytes = allocationBudgetBytes ?? DefaultAllocationBudgetBytes;
 
@@ -145,7 +151,7 @@ internal sealed class JintBlokRuntime : IBlokRuntime
        */
       try
       {
-        engine = CreateEngine();
+        engine = CreateEngine(first: index == 0);
       }
       catch (MemoryLimitExceededException exception)
       {
@@ -414,8 +420,9 @@ internal sealed class JintBlokRuntime : IBlokRuntime
    * budget. It also covers the whole call: the bundle's entry point is async,
    * and the built-in timeout re-arms on every top-level entry.
    */
-  private Engine CreateEngine()
+  private Engine CreateEngine(bool first = false)
   {
+    var ready = first ? default : parsed.Value;
     var deadline = new OperationDeadlineConstraint();
     var engine = new Engine(options =>
     {
@@ -428,7 +435,9 @@ internal sealed class JintBlokRuntime : IBlokRuntime
 
     try
     {
-      return engine.Execute(Prelude).Execute(script);
+      engine.Execute(Prelude);
+
+      return first ? engine.Execute(script) : engine.Execute(ready);
     }
     finally
     {

@@ -7,6 +7,24 @@ namespace Blok.Server.Tests.Runtime;
 
 public sealed class JintBlokRuntimeTests
 {
+  // Parsing the bundle is most of an engine's load, and every engine runs the same text.
+  [Fact]
+  public void AllEnginesAfterTheFirstShareOneParse()
+  {
+    var one = AllocatedByAPoolOf(1);
+    var eight = AllocatedByAPoolOf(8);
+
+    Assert.True(eight < one * 5, $"1 engine: {one} bytes, 8 engines: {eight} bytes");
+  }
+
+  private static long AllocatedByAPoolOf(int size)
+  {
+    var before = GC.GetAllocatedBytesForCurrentThread();
+    _ = JintBlokRuntime.FromEmbeddedResource(poolSize: size);
+
+    return GC.GetAllocatedBytesForCurrentThread() - before;
+  }
+
   // An engine keeps what earlier calls built, so the next call takes the one used last.
   [Fact]
   public async Task OneCallAtATimeStaysOnOneEngine()

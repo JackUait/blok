@@ -156,6 +156,70 @@ describe('resolveClickLayer', () => {
     expect(resolveClickLayer({ findBlock }, holder, 150, 120).kind).toBe('outside');
   });
 
+  /** Lays the text of every element under `root` on one line box, as a range over it reports. */
+  const layText = (box: Box): void => {
+    const [ left, top, right, bottom ] = box;
+    const rect = { left, top, right, bottom, x: left, y: top, width: right - left, height: bottom - top, toJSON: () => ({}) };
+
+    Object.defineProperty(Range.prototype, 'getClientRects', {
+      configurable: true,
+      value: () => [ rect ],
+    });
+  };
+
+  afterEach(() => {
+    Reflect.deleteProperty(Range.prototype, 'getClientRects');
+  });
+
+  it('gives no select on the rendered text of a read-only line, whose field is no longer an input', () => {
+    const { block, input } = mountBlock('p');
+
+    input.setAttribute('contenteditable', 'false');
+    Object.assign(block, { inputs: [] });
+    blocks.push(block);
+    layText([ 200, 108, 260, 132 ]);
+
+    expect(resolveClickLayer({ findBlock }, input, 210, 120).kind).toBe('text');
+  });
+
+  it('gives no select on plain text a tool renders outside its inputs', () => {
+    const { block, holder } = mountBlock('p');
+    const note = document.createElement('p');
+
+    note.textContent = 'A plain sentence';
+    holder.querySelector('[data-blok-element-content]')?.appendChild(note);
+    blocks.push(block);
+    layText([ 300, 136, 400, 139 ]);
+
+    expect(resolveClickLayer({ findBlock }, note, 350, 137).kind).toBe('text');
+  });
+
+  it('still selects beside rendered text, and on text that cannot be selected (a list marker)', () => {
+    const { block, holder, input } = mountBlock('p');
+    const marker = holder.querySelector('i') as HTMLElement;
+
+    input.setAttribute('contenteditable', 'false');
+    Object.assign(block, { inputs: [] });
+    marker.style.userSelect = 'none';
+    blocks.push(block);
+    layText([ 200, 108, 260, 132 ]);
+
+    expect(resolveClickLayer({ findBlock }, input, 600, 120)).toEqual({ kind: 'box', block, selects: true });
+    expect(resolveClickLayer({ findBlock }, marker, 210, 120)).toEqual({ kind: 'box', block, selects: true });
+  });
+
+  it('leaves a focusable custom control or an ARIA widget to its own press, so it takes focus', () => {
+    const { block, holder } = mountBlock('p');
+    const content = holder.querySelector('[data-blok-element-content]') as HTMLElement;
+
+    content.insertAdjacentHTML('beforeend', '<div tabindex="0" id="focus-me"></div><div role="option" id="opt"></div><div role="slider" id="knob"></div>');
+    blocks.push(block);
+
+    [ 'focus-me', 'opt', 'knob' ].forEach((id) => {
+      expect(resolveClickLayer({ findBlock }, holder.querySelector(`#${id}`) as HTMLElement, 400, 138).kind).toBe('own');
+    });
+  });
+
   it('is outside when no block is under the press', () => {
     const lone = document.createElement('div');
 

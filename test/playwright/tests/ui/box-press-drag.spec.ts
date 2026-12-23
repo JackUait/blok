@@ -110,3 +110,99 @@ test('on a read-only page a click on the heading\'s space still selects it', asy
 
   await expect.poll(() => selectedIds(page)).toEqual([ 'h1' ]);
 });
+
+/** Drags from 5px into an element's text 145px along its line; returns the text it selected. */
+const dragAcrossText = async (page: Page, selector: string): Promise<string> => {
+  const box = await page.locator(selector).evaluate((el) => {
+    const range = document.createRange();
+
+    range.selectNodeContents(el);
+    const rect = range.getBoundingClientRect();
+
+    return { x: rect.left + 5, y: rect.top + rect.height / 2 };
+  });
+
+  await page.mouse.move(box.x, box.y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 145, box.y, { steps: 10 });
+  await page.mouse.up();
+
+  return page.evaluate(() => window.getSelection()?.toString() ?? '');
+};
+
+test('on a read-only page a drag across a line\'s text selects the text, not the block (RULES L1)', async ({ page }) => {
+  await mount(page, true);
+
+  const text = await dragAcrossText(page, '[data-blok-id="p1"] [contenteditable]');
+
+  expect(text.length).toBeGreaterThan(0);
+  expect(await selectedIds(page)).toEqual([]);
+});
+
+test('on a read-only page a click on a line\'s text selects nothing', async ({ page }) => {
+  await mount(page, true);
+  const point = await page.locator('[data-blok-id="p1"] [contenteditable]').evaluate((el) => {
+    const range = document.createRange();
+
+    range.selectNodeContents(el);
+    const rect = range.getBoundingClientRect();
+
+    return { x: rect.left + 5, y: rect.top + rect.height / 2 };
+  });
+
+  await page.mouse.click(point.x, point.y);
+  await nextFrames(page);
+
+  expect(await selectedIds(page)).toEqual([]);
+});
+
+test('a third-party tool\'s focusable control takes focus and its plain text stays selectable', async ({ page }) => {
+  await page.evaluate(async ({ holder }) => {
+    document.getElementById(holder)?.remove();
+    const host = document.createElement('div');
+
+    host.id = holder;
+    host.style.width = '650px';
+    host.style.margin = '40px auto';
+    document.body.appendChild(host);
+
+    class WidgetTool {
+      public render(): HTMLElement {
+        const root = document.createElement('div');
+
+        root.innerHTML = '<p data-blok-testid="widget-text">A plain sentence a reader may copy</p><div tabindex="0" data-blok-testid="widget-control" style="height:24px">Pick</div>';
+
+        return root;
+      }
+
+      public save(): Record<string, never> {
+        return {};
+      }
+    }
+
+    const blok = new window.Blok({
+      holder,
+      tools: { widget: { class: WidgetTool } },
+      data: { blocks: [ { id: 'w1', type: 'widget', data: {} } ] },
+    });
+
+    window.blokInstance = blok;
+    await blok.isReady;
+  }, { holder: HOLDER_ID });
+
+  const control = page.getByTestId('widget-control');
+  const box = await control.boundingBox();
+
+  if (box === null) {
+    throw new Error('no control box');
+  }
+  await page.mouse.click(box.x + box.width - 10, box.y + box.height / 2);
+
+  await expect(control).toBeFocused();
+  expect(await selectedIds(page)).toEqual([]);
+
+  const text = await dragAcrossText(page, '[data-blok-testid="widget-text"]');
+
+  expect(text.length).toBeGreaterThan(0);
+  expect(await selectedIds(page)).toEqual([]);
+});

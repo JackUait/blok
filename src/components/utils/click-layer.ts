@@ -1,14 +1,21 @@
 import type { Block } from '../block';
 import { DATA_ATTR } from '../constants/data-attributes';
 
+/** ARIA widgets take focus and act on their own press, as native controls do. */
+const WIDGET_ROLES = [
+  'button', 'link', 'checkbox', 'radio', 'switch', 'slider', 'spinbutton', 'option', 'tab',
+  'combobox', 'textbox', 'searchbox', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'treeitem', 'gridcell',
+];
+
 /**
  * A press on one of these inside a block is the part's own, never a block select.
+ * A focusable part (`tabindex`) must keep its press, or a cancelled press leaves it unfocused.
  * The toolbar and popovers mount inside the hovered block's holder. A keyboard
  * owner (the breadcrumb) owns keys only, so its empty room still selects.
  */
 const OWN_CLICK = [
   'a', 'button', 'input', 'textarea', 'select', 'label', 'iframe', 'video', 'audio', 'canvas',
-  '[role="button"]', '[role="link"]', '[draggable="true"]',
+  '[tabindex]', '[draggable="true"]', ...WIDGET_ROLES.map((role) => `[role="${role}"]`),
   `[${DATA_ATTR.ownClick}]`, `[${DATA_ATTR.toolbar}]`, `[${DATA_ATTR.popover}]`,
 ].join(', ');
 
@@ -76,6 +83,33 @@ const onTextLine = (input: HTMLElement, x: number, y: number): boolean => {
     && y <= rect.bottom - pad(style.paddingBottom) + LINE_EDGE;
 };
 
+/**
+ * Whether the press lies on text drawn right in the pressed element: a read-only
+ * field (no longer an input) or a tool's plain text. It keeps the text selectable.
+ * Text that cannot be selected (a list marker) stays part of the box.
+ */
+const onRenderedText = (target: Element, x: number, y: number): boolean => {
+  const style = window.getComputedStyle(target);
+
+  // Safari reads only the prefixed name.
+  if ((style.userSelect || style.getPropertyValue('-webkit-user-select')) === 'none') {
+    return false;
+  }
+
+  return Array.from(target.childNodes).some((node) => {
+    if (node.nodeType !== Node.TEXT_NODE || (node.textContent ?? '').trim() === '') {
+      return false;
+    }
+    const range = document.createRange();
+
+    range.selectNodeContents(node);
+
+    // jsdom has no range geometry.
+    return typeof range.getClientRects === 'function' && Array.from(range.getClientRects()).some((rect) =>
+      x >= rect.left - LINE_EDGE && x <= rect.right + LINE_EDGE && y >= rect.top - LINE_EDGE && y <= rect.bottom + LINE_EDGE);
+  });
+};
+
 const depth = (node: Element): number => (node.parentElement === null ? 1 : 1 + depth(node.parentElement));
 
 /**
@@ -139,7 +173,7 @@ export const resolveClickLayer = (ctx: ClickLayerContext, pressed: Element, x: n
   if (editable instanceof HTMLElement && block.holder.contains(editable) && !block.inputs.includes(editable)) {
     return { kind: 'own' };
   }
-  if (inputs.some((input) => onTextLine(input, x, y))) {
+  if (inputs.some((input) => onTextLine(input, x, y)) || onRenderedText(target, x, y)) {
     return { kind: 'text', block };
   }
 

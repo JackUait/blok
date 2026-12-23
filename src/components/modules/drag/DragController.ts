@@ -106,6 +106,8 @@ export class DragController extends Module {
   private dropPage: { pageId: string; part: HTMLElement | null } | null = null;
   /** The current target drops after its container, not into its first-child slot. Kept past mouseup for the async duplicate. */
   private dropAfter = false;
+  /** Where the last pointer move found its target, for retarget. */
+  private lastPointer: { x: number; y: number; alt: boolean } | null = null;
   private readonly parentTint = new DropParentTint();
   /** Px per nesting level of a non-list block, read once per drag. */
   private blockIndentStep = DEFAULT_BLOCK_INDENT_STEP;
@@ -142,6 +144,21 @@ export class DragController extends Module {
 
   public get isDragging(): boolean {
     return isActuallyDragging(this.stateMachine.getState());
+  }
+
+  /**
+   * Finds the drop target again at the last pointer, as a move there would.
+   * Undo and redo run under a held drag (Notion), and their step may move or
+   * remove the block the target names.
+   */
+  public retarget(): void {
+    const pointer = this.lastPointer;
+
+    if (pointer === null || !this.isDragging) {
+      return;
+    }
+
+    this.updateDropTarget(pointer.x, pointer.y, pointer.alt);
   }
 
   public async prepare(): Promise<void> {
@@ -724,6 +741,7 @@ export class DragController extends Module {
   }
 
   private updateDropTarget(pointerX: number, clientY: number, isDuplicate = false): void {
+    this.lastPointer = { x: pointerX, y: clientY, alt: isDuplicate };
     // Notion's phone picks the drop by y alone: the finger's x never reaches the detector.
     const clientX = this.touchDrag ? (this.Blok.UI.contentRect.left + this.Blok.UI.contentRect.right) / 2 : pointerX;
     const state = this.stateMachine.getState();
@@ -3170,6 +3188,7 @@ export class DragController extends Module {
 
     const sourceBlock = this.stateMachine.getSourceBlock();
     this.stateMachine.reset();
+    this.lastPointer = null;
 
     this.touchDrag = false;
 

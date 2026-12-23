@@ -3296,6 +3296,43 @@ describe("DragManager - Component Integration", () => {
         dragManager.cancelTracking();
       });
 
+      // Notion r14: undo under a held drag may move the blocks, so the drag finds its target again.
+      it("finds its target again at the last pointer when asked, after a history step", () => {
+        const first = createBlockStub({ id: "a" });
+        const second = createBlockStub({ id: "b" });
+        const paragraph = createBlockStub({ id: "para" });
+
+        (first.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 0, 400, 40));
+        (first.holder.querySelector("[data-blok-element-content]")!.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 0, 400, 40));
+        (second.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 40, 400, 40));
+        (second.holder.querySelector("[data-blok-element-content]")!.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 40, 400, 40));
+
+        const { dragManager } = setup([paragraph, first, second]);
+        const dragHandle = document.createElement("div");
+
+        dragManager.setupDragHandle(dragHandle, paragraph);
+        dragHandle.dispatchEvent(createMouseEvent("mousedown", { clientX: 100, clientY: 300 }));
+        document.dispatchEvent(createMouseEvent("mousemove", { clientX: 110, clientY: 300 }));
+        vi.mocked(document.elementFromPoint).mockReturnValue(first.holder);
+        document.dispatchEvent(createMouseEvent("mousemove", { clientX: 200, clientY: 35 }));
+
+        expect(first.holder.getAttribute("data-drop-indicator")).toBe("bottom");
+
+        // The step put "b" under the pointer.
+        (first.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 40, 400, 40));
+        (first.holder.querySelector("[data-blok-element-content]")!.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 40, 400, 40));
+        (second.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 0, 400, 40));
+        (second.holder.querySelector("[data-blok-element-content]")!.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 0, 400, 40));
+        vi.mocked(document.elementFromPoint).mockReturnValue(second.holder);
+        dragManager.retarget();
+
+        expect(first.holder).not.toHaveAttribute("data-drop-indicator");
+        expect(second.holder.getAttribute("data-drop-indicator")).toBe("bottom");
+        expect(dragManager.isDragging).toBe(true);
+
+        document.dispatchEvent(createMouseEvent("mouseup"));
+      });
+
       // Notion r14: beside a flat nested child the bar is the root parent's, as tall as its whole subtree.
       it("puts the side bar of a flat nested child on its root parent, over the whole subtree", () => {
         const parent = createBlockStub({ id: "b1", name: "list" });

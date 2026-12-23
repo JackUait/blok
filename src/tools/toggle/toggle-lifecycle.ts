@@ -7,7 +7,7 @@
 import type { API } from '../../../types';
 
 import { mountChildBlocks, withSlotlessDescendants } from '../nested-blocks';
-import { textWithoutChrome } from '../../components/utils/own-element';
+import { isTextBlankWithoutChrome } from '../../components/utils/own-element';
 import { setupPlaceholder } from '../../components/utils/placeholder';
 
 import { hide as hideTooltip, show as showTooltip } from '../../components/utils/tooltip';
@@ -62,10 +62,13 @@ export const updateToggleEmptyState = (
   }
 
   // A nested toggle's arrow and body placeholder are chrome, not content.
-  const text = childContainer === null ? '' : textWithoutChrome(childContainer);
-  const isEmpty = text.trim() === '';
+  const isEmpty = String(childContainer === null || isTextBlankWithoutChrome(childContainer));
 
-  wrapper.setAttribute(TOGGLE_ATTR.toggleEmpty, String(isEmpty));
+  // Every toggle runs this on every add or remove in the document. Writing an
+  // equal value still reports the toggle itself as changed.
+  if (wrapper.getAttribute(TOGGLE_ATTR.toggleEmpty) !== isEmpty) {
+    wrapper.setAttribute(TOGGLE_ATTR.toggleEmpty, isEmpty);
+  }
 };
 
 /**

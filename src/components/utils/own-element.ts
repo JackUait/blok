@@ -75,15 +75,58 @@ export const ownClone = (root: HTMLElement): HTMLElement => {
 };
 
 /**
+ * Calls `visit` with each text node under `root` that is not inside tool
+ * chrome, in document order, until it returns false. `root` itself may be chrome.
+ */
+const visitTextWithoutChrome = (root: Node, visit: (text: string) => boolean): boolean => {
+  for (const node of root.childNodes) {
+    if (!visitNode(node, visit)) {
+      return false;
+    }
+  }
+
+  return true;
+};
+
+const visitNode = (node: Node, visit: (text: string) => boolean): boolean => {
+  if (node.nodeType === Node.TEXT_NODE || node.nodeType === Node.CDATA_SECTION_NODE) {
+    return visit((node as CharacterData).data);
+  }
+
+  return !(node instanceof Element) || node.matches(CHROME_SELECTOR) || visitTextWithoutChrome(node, visit);
+};
+
+/**
  * The text of `root` without tool chrome. Nested child blocks' text stays.
  * @param root - a block's holder, tool root or child container
  */
 export const textWithoutChrome = (root: Element): string => {
-  const clone = root.cloneNode(true) as Element;
+  const parts: string[] = [];
 
-  clone.querySelectorAll(CHROME_SELECTOR).forEach((chrome) => chrome.remove());
+  visitTextWithoutChrome(root, (text) => {
+    parts.push(text);
 
-  return clone.textContent ?? '';
+    return true;
+  });
+
+  return parts.join('');
+};
+
+/**
+ * Whether {@link textWithoutChrome} is empty or only whitespace. Stops at the
+ * first visible character.
+ * @param root - a block's holder, tool root or child container
+ */
+export const isTextBlankWithoutChrome = (root: Element): boolean => {
+  const state = { blank: true };
+
+  visitTextWithoutChrome(root, (text) => {
+    state.blank = text.trim() === '';
+
+    return state.blank;
+  });
+
+  return state.blank;
 };
 
 /**

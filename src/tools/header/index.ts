@@ -1,3 +1,4 @@
+import { oncePerTask } from '../../components/utils/once-per-task';
 import { describeHeader } from '../../shared/tool-descriptions/header';
 import { headerSanitize } from '../../shared/tool-descriptions/sanitize/blocks';
 /**
@@ -502,6 +503,7 @@ export class Header implements BlockTool {
    */
   public removed(): void {
     this.api.events.off('block changed', this.handleBlockChanged);
+    this.refreshBodyState.cancel();
     this._element.removeEventListener('keydown', this.handleKeyDown);
     this.stopFollowingPersonalOpen();
   }
@@ -538,6 +540,7 @@ export class Header implements BlockTool {
 
       if (!wasReadOnly) {
         this.api.events.off('block changed', this.handleBlockChanged);
+        this.refreshBodyState.cancel();
       }
 
       if (this.placeholderCleanup) {
@@ -1285,13 +1288,16 @@ export class Header implements BlockTool {
   /**
    * Handle 'block changed' events to refresh body placeholder visibility.
    */
+  /** Once per batch, before paint: deleting many blocks reports each one to every toggle. */
+  private readonly refreshBodyState = oncePerTask(() => this.updateBodyPlaceholderVisibility());
+
   private handleBlockChanged = (data: unknown): void => {
     if (!this.isBlockChangedPayload(data)) {
       return;
     }
 
     if (data.event.type === 'block-removed' || data.event.type === 'block-added') {
-      this.updateBodyPlaceholderVisibility();
+      this.refreshBodyState();
     }
   };
 

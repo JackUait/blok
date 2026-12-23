@@ -1,3 +1,4 @@
+import { oncePerTask } from '../../components/utils/once-per-task';
 import { describeToggle } from '../../shared/tool-descriptions/toggle';
 import { toggleSanitize } from '../../shared/tool-descriptions/sanitize/blocks';
 /**
@@ -346,6 +347,7 @@ export class ToggleItem implements BlockTool {
     // Manage block changed event subscription
     if (state && !wasReadOnly) {
       this.api.events.off('block changed', this.handleBlockChanged);
+      this.refreshBodyState.cancel();
     } else if (!state && wasReadOnly) {
       this.api.events.on('block changed', this.handleBlockChanged);
     }
@@ -356,6 +358,7 @@ export class ToggleItem implements BlockTool {
 
   public removed(): void {
     this.api.events.off('block changed', this.handleBlockChanged);
+    this.refreshBodyState.cancel();
     this.stopFollowingPersonalOpen();
   }
 
@@ -385,13 +388,16 @@ export class ToggleItem implements BlockTool {
     this.unsubscribeOpen = null;
   }
 
+  /** Once per batch, before paint: deleting many blocks reports each one to every toggle. */
+  private readonly refreshBodyState = oncePerTask(() => this.updateBodyPlaceholderVisibility());
+
   private handleBlockChanged = (data: unknown): void => {
     if (!this.isBlockChangedPayload(data)) {
       return;
     }
 
     if (data.event.type === 'block-removed' || data.event.type === 'block-added') {
-      this.updateBodyPlaceholderVisibility();
+      this.refreshBodyState();
     }
   };
 

@@ -171,7 +171,7 @@ describe('Bug 10: Toggle arrow click guard in read-only mode', () => {
 // ---------------------------------------------------------------------------
 
 describe('Bug 9: Body placeholder reappears after last child block is deleted', () => {
-  it('placeholder becomes visible when block-changed(block-removed) fires and toggle has no children', () => {
+  it('placeholder becomes visible when block-changed(block-removed) fires and toggle has no children', async () => {
     // Setup: toggle starts with one child so placeholder is hidden.
     const childHolder = document.createElement('div');
     const child = { id: 'child-1', holder: childHolder };
@@ -212,6 +212,7 @@ describe('Bug 9: Body placeholder reappears after last child block is deleted', 
 
     // Fire the event as if a child block was removed
     handler?.({ event: { type: 'block-removed' } });
+    await Promise.resolve();
 
     // Now placeholder must be visible
     expect(placeholder.classList.contains('hidden')).toBe(false);
@@ -503,7 +504,7 @@ describe('setData() keeps the personal open state', () => {
 // ---------------------------------------------------------------------------
 
 describe('Bug: handleBlockChanged hides body placeholder on block-added event', () => {
-  it('hides body placeholder when a child block is added (toggle)', () => {
+  it('hides body placeholder when a child block is added (toggle)', async () => {
     // Create an open toggle with NO children — body placeholder should be visible
     const { toggle, api, blocks } = createToggle({ text: 'test' }, { storedOpen: true });
     blocks.getChildren.mockReturnValue([]);
@@ -525,12 +526,13 @@ describe('Bug: handleBlockChanged hides body placeholder on block-added event', 
     // Simulate a child being added (e.g., via undo restoring a deleted child)
     blocks.getChildren.mockReturnValue([{ id: 'child-1' }]);
     handleBlockChanged({ event: { type: 'block-added' } });
+    await Promise.resolve();
 
     // Placeholder should now be hidden (toggle has children)
     expect(placeholder.classList.contains('hidden')).toBe(true);
   });
 
-  it('hides body placeholder when a child block is added (header toggle)', () => {
+  it('hides body placeholder when a child block is added (header toggle)', async () => {
     // Create an open toggle heading with NO children
     const { header, api, blocks } = createHeader(
       { text: 'test', level: 2, isToggleable: true, isOpen: true }
@@ -549,6 +551,7 @@ describe('Bug: handleBlockChanged hides body placeholder on block-added event', 
     // Simulate a child being added
     blocks.getChildren.mockReturnValue([{ id: 'child-1' }]);
     handleBlockChanged({ event: { type: 'block-added' } });
+    await Promise.resolve();
 
     // Verify placeholder is hidden — header toggle's placeholder should be hidden when children exist
     const rendered = header.render();

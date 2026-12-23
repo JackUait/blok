@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { findAllOwn, findOwn, ownClone } from '../../../../src/components/utils/own-element';
+import { DATA_ATTR } from '../../../../src/components/constants/data-attributes';
+import { findAllOwn, findOwn, isTextBlankWithoutChrome, ownClone, textWithoutChrome } from '../../../../src/components/utils/own-element';
 
 const makeHolder = (): HTMLElement => {
   const holder = document.createElement('div');
@@ -132,5 +133,32 @@ describe('ownClone', () => {
     holder.append(content, toolbar);
 
     expect(ownClone(holder).innerHTML).toBe('<div><div contenteditable="true">See <b>it</b> </div></div>');
+  });
+});
+
+describe('text without tool chrome', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  const root = (html: string): HTMLElement => {
+    const element = document.createElement('div');
+
+    element.innerHTML = html;
+
+    return element;
+  };
+
+  it('reads nested text in document order and leaves chrome out', () => {
+    const element = root(`a<b>b<i>c</i></b><!-- no --><span ${DATA_ATTR.chrome}>arrow</span>d`);
+
+    expect(textWithoutChrome(element)).toBe('abcd');
+    expect(isTextBlankWithoutChrome(element)).toBe(false);
+  });
+
+  it('is blank for whitespace, chrome only, or nothing', () => {
+    expect(isTextBlankWithoutChrome(root(''))).toBe(true);
+    expect(isTextBlankWithoutChrome(root('<p> \n</p><p></p>'))).toBe(true);
+    expect(isTextBlankWithoutChrome(root(`<span ${DATA_ATTR.chrome}>arrow</span>`))).toBe(true);
   });
 });

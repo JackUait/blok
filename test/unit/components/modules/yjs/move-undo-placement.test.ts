@@ -62,6 +62,28 @@ describe('placement-based move undo/redo', () => {
 
   const orderedIds = (): string[] => manager.toJSON().map((block) => block.id ?? '');
 
+  it('reads the document order once for an undo that brings back many blocks', () => {
+    const idsCopied = (count: number): number => {
+      const own = createYjsManager();
+      const ids = Array.from({ length: count }, (_, index) => `b${index}`);
+
+      own.fromJSON(ids.map((id) => paragraph(id, id)));
+      own.transact(() => ids.slice(1).forEach((id) => own.removeBlock(id)));
+
+      const toArray = vi.spyOn(Y.Array.prototype, 'toArray');
+
+      own.undo();
+      const copied = toArray.mock.results.reduce((sum, { value }) => sum + (value as unknown[]).length, 0);
+
+      toArray.mockRestore();
+      expect(own.toJSON().map((block) => block.id)).toEqual(ids);
+
+      return copied;
+    };
+
+    expect(idsCopied(40)).toBe(40);
+  });
+
   describe('remote index-shifting interleave (acceptance)', () => {
     it('undo lands the block after its original sibling even after a remote insert shifted flat indices', () => {
       manager.fromJSON([

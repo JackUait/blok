@@ -470,6 +470,19 @@ describe('SelectionUtils (Facade)', () => {
       expect(utils.savedSelectionRange?.toString()).toBe('Hello');
     });
 
+    it('asks the browser for the selection once when many saves in a row find none', () => {
+      ensureSelection().removeAllRanges();
+      const rangeCount = vi.spyOn(Selection.prototype, 'rangeCount', 'get');
+      const utils = new SelectionUtils();
+
+      Array.from({ length: 5 }).forEach(() => utils.save());
+      const reads = rangeCount.mock.calls.length;
+
+      rangeCount.mockRestore();
+      expect(reads).toBe(1);
+      expect(utils.savedSelectionRange).toBeNull();
+    });
+
     it('restores saved selection range', () => {
       const utils = new SelectionUtils();
       const { textNode } = createContentEditable();

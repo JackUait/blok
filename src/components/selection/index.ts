@@ -3,6 +3,7 @@ import { SelectionCursor } from './cursor';
 import { FakeBackgroundManager } from './fake-background';
 import { SelectionFakeCursor } from './fake-cursor';
 import { SelectionNavigation } from './navigation';
+import { pageSelection } from '../utils/page-selection';
 
 /**
  * Working with selection
@@ -235,7 +236,7 @@ export class SelectionUtils {
    * Save Selection's range
    */
   public save(): void {
-    this.savedSelectionRange = SelectionCore.getRange();
+    this.savedSelectionRange = pageSelection()?.getRangeAt(0) ?? null;
   }
 
   /**

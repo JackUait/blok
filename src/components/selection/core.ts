@@ -1,6 +1,7 @@
 import { DATA_ATTR, createSelector } from '../constants';
 import { Dom as $ } from '../dom';
 import { log } from '../utils';
+import { pageSelection } from '../utils/page-selection';
 
 /**
  * Core browser Selection wrappers and utilities.
@@ -12,8 +13,7 @@ export class SelectionCore {
    * {@link https://developer.mozilla.org/en-US/docs/Web/API/Selection/anchorNode}
    */
   static getAnchorNode(): Node | null {
-    const selection = window.getSelection();
-    return selection ? selection.anchorNode : null;
+    return pageSelection()?.anchorNode ?? null;
   }
 
   /**

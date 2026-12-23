@@ -413,9 +413,13 @@ describe('UndoHistory', () => {
         .getBlockByChildNode.mockImplementation((node: Node) =>
           (node === liveTextNode ? liveBlock : undefined));
 
+      const range = document.createRange();
+
+      range.setStart(liveTextNode, 0);
       const getSelectionSpy = vi.spyOn(window, 'getSelection').mockReturnValue({
         anchorNode: liveTextNode,
-        rangeCount: 0,
+        rangeCount: 1,
+        getRangeAt: () => range,
       } as unknown as Selection);
 
       const snapshot = history.captureCaretSnapshot();

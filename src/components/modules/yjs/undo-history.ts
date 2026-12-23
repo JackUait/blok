@@ -1226,10 +1226,12 @@ export class UndoHistory {
    *   editor put it), `from` for a redo (where the undo put it back)
    */
   private groupWasDisplacedSince(group: MoveHistoryEntry, expected: 'from' | 'to'): boolean {
+    const placementOf = this.placementReader();
+
     return group.some((move) => {
       const stamped = this.replayAnchors.get(move);
       const anchor = stamped?.placement ?? move[expected];
-      const placement = this.currentPlacement(move.blockId, stamped?.known ?? null);
+      const placement = placementOf(move.blockId, stamped?.known ?? null);
 
       // Gone from the doc: nothing to reverse, and nothing to overrule.
       if (placement === null || !this.placementAnchorsExist(anchor)) {
@@ -1252,9 +1254,10 @@ export class UndoHistory {
    */
   private stampReplayAnchor(group: MoveHistoryEntry): void {
     const known = new Set<string>(this.blocksScope === null ? [] : this.blocksScope.keys());
+    const placementOf = this.placementReader();
 
     group.forEach((move) => this.replayAnchors.set(move, {
-      placement: this.currentPlacement(move.blockId),
+      placement: placementOf(move.blockId),
       known,
     }));
   }
@@ -1279,29 +1282,48 @@ export class UndoHistory {
    *   that did not exist when the caller's reference placement was recorded
    */
   private currentPlacement(blockId: string, known: Set<string> | null = null): BlockPlacement | null {
-    const block = this.blocksScope?.get(blockId);
+    return this.placementReader()(blockId, known);
+  }
 
-    if (!(block instanceof Y.Map)) {
-      return null;
-    }
+  /**
+   * {@link currentPlacement} for many blocks: reads the order once. Valid until
+   * the document changes.
+   */
+  private placementReader(): (blockId: string, known?: Set<string> | null) => BlockPlacement | null {
+    const slots = new Map<string, { ids: string[]; index: number }>();
 
-    const rawParentId = block.get('parentId');
-    const parentId = typeof rawParentId === 'string' ? rawParentId : null;
-
-    for (const order of this.orderArrays()) {
+    this.orderArrays().forEach((order) => {
       const ids = order.toArray();
-      const index = ids.indexOf(blockId);
 
-      if (index !== -1) {
-        const preceding = ids.slice(0, index).filter((id) => known === null || known.has(id));
+      ids.forEach((id, index) => {
+        if (!slots.has(id)) {
+          slots.set(id, { ids, index });
+        }
+      });
+    });
 
-        return { parentId,
-          afterId: preceding.at(-1) ?? null };
+    return (blockId, known = null) => {
+      const block = this.blocksScope?.get(blockId);
+
+      if (!(block instanceof Y.Map)) {
+        return null;
       }
-    }
 
-    return { parentId,
-      afterId: null };
+      const rawParentId = block.get('parentId');
+      const parentId = typeof rawParentId === 'string' ? rawParentId : null;
+      const slot = slots.get(blockId);
+
+      if (slot === undefined || slot.index === 0) {
+        return { parentId, afterId: null };
+      }
+
+      const before = slot.ids[slot.index - 1];
+      const afterId = known === null || known.has(before)
+        ? before
+        : slot.ids.slice(0, slot.index).filter((id) => known.has(id)).at(-1) ?? null;
+
+      return { parentId, afterId };
+    };
   }
 
   /**
@@ -1707,10 +1729,14 @@ export class UndoHistory {
 
   /**
    * Re-place one restored block, see {@link putBackRestoredBlocks}.
+   * @returns whether the document changed
    */
-  private putBackRestoredBlock(id: string, target: BlockPlacement | undefined, direction: 'undo' | 'redo'): void {
-    const current = this.currentPlacement(id);
-
+  private putBackRestoredBlock(
+    id: string,
+    current: BlockPlacement | null,
+    target: BlockPlacement | undefined,
+    direction: 'undo' | 'redo'
+  ): boolean {
     if (
       target !== undefined
       && current !== null
@@ -1719,7 +1745,11 @@ export class UndoHistory {
       && this.placementAnchorsExist(target)
     ) {
       this.placementCallback(id, target, direction === 'undo' ? 'move-undo' : 'move-redo');
+
+      return true;
     }
+
+    return false;
   }
 
   /**
@@ -1754,6 +1784,8 @@ export class UndoHistory {
       transactions.push(transaction);
     };
 
+    const reader = { placementOf: this.placementReader() };
+
     doc.on('afterTransaction', collect);
     try {
       while (pending.length > 0) {
@@ -1765,7 +1797,9 @@ export class UndoHistory {
         });
         const [id] = pending.splice(Math.max(ready, 0), 1);
 
-        this.putBackRestoredBlock(id, recorded.get(id), direction);
+        const moved = this.putBackRestoredBlock(id, reader.placementOf(id), recorded.get(id), direction);
+
+        reader.placementOf = moved ? this.placementReader() : reader.placementOf;
       }
     } finally {
       doc.off('afterTransaction', collect);
@@ -4182,10 +4216,8 @@ export class UndoHistory {
     // blocks like table cell paragraphs).
     // The range start, not the anchor: a backward range is recorded from its
     // start, so offset/end/endIn mean the same both ways, and marked `backward`.
-    const liveSelection = window.getSelection();
-    const startNode = liveSelection !== null && liveSelection.rangeCount > 0
-      ? liveSelection.getRangeAt(0).startContainer
-      : liveSelection?.anchorNode ?? null;
+    const liveSelection = pageSelection();
+    const startNode = liveSelection?.getRangeAt(0).startContainer ?? null;
     const selectionBlock = startNode !== null
       ? BlockManager.getBlockByChildNode(startNode)
       : undefined;

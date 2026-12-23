@@ -6,6 +6,7 @@ import type { MenuConfig } from '../../../types/tools';
 import { DATA_ATTR, createSelector } from '../constants';
 import { IconBold20 } from '../icons';
 import { hasMark, toggleMark } from '../marks/mark-engine';
+import { pageSelection } from '../utils/page-selection';
 
 import { BoldNormalizationPass } from './services/bold-normalization-pass';
 import { InlineToolEventManager } from './services/inline-tool-event-manager';
@@ -342,7 +343,7 @@ export class BoldInlineTool implements InlineTool {
 
     // Never convert the <b> holding the caret (see BoldNormalizationPass):
     // reparenting it mid-typing displaces the caret.
-    const preserveNode = window.getSelection()?.anchorNode ?? null;
+    const preserveNode = pageSelection()?.anchorNode ?? null;
     const pass = new BoldNormalizationPass({ mergeAdjacent: false, removeEmpty: false, normalizeWhitespace: false, preserveNode });
 
     roots.forEach((root) => {

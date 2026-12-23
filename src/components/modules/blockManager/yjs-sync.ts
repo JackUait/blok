@@ -27,7 +27,7 @@ import type { BlockChangeEvent, BlockReplayCapture, TransactionOrigin } from '..
 import type { BlockFactory } from './factory';
 import { findOwn } from '../../utils/own-element';
 import { hiddenAncestors, hideUnderCollapsedParent, isCollapsedContainer, isSelfPlacedParent, slotlessRun } from './new-block-placement';
-import { adjustCaretOffset, captureCaretAcrossMove, captureCaretAcrossRewrite } from './remote-edit-caret';
+import { adjustCaretOffset, captureCaretAcrossMove, captureCaretAcrossRebuild, captureCaretAcrossRewrite } from './remote-edit-caret';
 import type { BlockOperations } from './operations';
 import type { BlockRepository } from './repository';
 import type { BlocksStore, ComposeBlockOptions } from './types';
@@ -1695,6 +1695,9 @@ export class BlockYjsSync {
     });
 
     const oldHolder = target.holder;
+    const restoreCaret = record.replaySource === 'remote'
+      ? captureCaretAcrossRebuild(target, document.getSelection())
+      : null;
     // A closed toggle hid its children with a class the new tool knows nothing about.
     const hidByClosedToggle = record.tool !== target.name && findOwn(oldHolder, '[data-blok-toggle-open="false"]') !== null;
 
@@ -1724,6 +1727,7 @@ export class BlockYjsSync {
     // tool (a tool without setData). A new tool may also mount the children
     // in its own slot after they were indented for the old one.
     this.handlers.reindentSubtree?.(newBlock);
+    restoreCaret?.(newBlock);
   }
 
   /**

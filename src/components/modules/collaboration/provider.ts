@@ -413,6 +413,13 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     // `undefined` means "every state we know", which is what a queryAwareness
     // asks for and what a reconnect must re-announce.
     const update = yjs.encodeAwarenessUpdate(full ? undefined : clients);
+    // The server learns whose client id this is only from a frame with that one
+    // id. A newcomer already knows the others when it is first asked.
+    const own = full && yjs.getAwarenessStates().size > 1 ? yjs.encodeLocalAwarenessUpdate() : null;
+
+    if (own !== null) {
+      send(socket, { type: 'awareness', update: own });
+    }
 
     send(socket, { type: 'awareness', update });
   };
@@ -795,6 +802,30 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
       teardownGeneration(true);
       scheduleReconnect(undefined, `${docId} did not acknowledge an operation`);
     }, ACK_TIMEOUT_MS);
+  };
+
+  /** See `CollabProvider.sendUnsent`. No deadline and no retry: the page is closing, and a page that comes back drains as usual. */
+  const sendUnsent = (): void => {
+    const { socket, announcedMaxBytes } = state;
+
+    if (socket === null || state.phase !== 'ready' || state.protocol !== 'v2' || !state.synced) {
+      return;
+    }
+
+    for (const row of options.outbox?.unsent?.() ?? []) {
+      if (row.lineage !== state.lineage || row.format !== SUPPORTED_FORMAT || row.operationId === state.inFlight?.operationId) {
+        continue;
+      }
+
+      const bytes = encode({ type: 'operation', lineage: row.lineage, operationId: row.operationId, update: row.bytes });
+
+      // Later edits may build on one that cannot go.
+      if (announcedMaxBytes !== null && bytes.byteLength > announcedMaxBytes) {
+        return;
+      }
+
+      sendBytes(socket, bytes);
+    }
   };
 
   /**
@@ -1705,6 +1736,7 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
 
       openGeneration();
     },
+    sendUnsent,
     announceDeparture: (): void => {
       announceDeparture();
     },

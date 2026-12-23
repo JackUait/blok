@@ -2794,6 +2794,17 @@ export class DocumentStore {
     return encodeAwarenessUpdate(awareness, known);
   }
 
+  /** This client's own state alone. Null while it has none. */
+  public encodeLocalAwarenessUpdate(): Uint8Array | null {
+    const awareness = this.awareness;
+
+    if (awareness === null || !awareness.states.has(awareness.clientID)) {
+      return null;
+    }
+
+    return encodeAwarenessUpdate(awareness, [awareness.clientID]);
+  }
+
   /**
    * The frame that tells the room this client is gone: its id, its current
    * clock, and a null state. y-protocols asks for exactly this — "before a

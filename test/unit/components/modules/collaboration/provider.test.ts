@@ -144,6 +144,7 @@ const seamFor = (store: DocumentStore): CollabDocSeam => ({
   onAwarenessChange: (callback) => store.onAwarenessChange(callback),
   onAwarenessUpdate: (callback) => store.onAwarenessUpdate(callback),
   encodeAwarenessUpdate: (clients) => store.encodeAwarenessUpdate(clients),
+  encodeLocalAwarenessUpdate: () => store.encodeLocalAwarenessUpdate(),
   encodeLocalAwarenessDeparture: () => store.encodeLocalAwarenessDeparture(),
   applyAwarenessUpdate: (update, origin) => store.applyAwarenessUpdate(update, origin),
   clearRemoteAwarenessStates: () => store.clearRemoteAwarenessStates(),
@@ -1235,6 +1236,42 @@ describe('createCollabProvider', () => {
       vi.advanceTimersByTime(500);
 
       expect(socket.frameTypes).toHaveLength(before);
+    });
+
+    // The server ties a client id to a person only from a frame with that one
+    // id in it. A newcomer is asked right after joining, when it already knows
+    // the others, so without a frame of its own it stays nameless.
+    it('announces itself alone before it repeats what it knows of the others', () => {
+      const harness = createHarness({ awarenessThrottleMs: 100 });
+      const socket = connectAndHandshake(harness);
+      const peer = new DocumentStore(new YBlockSerializer());
+
+      stores.push(peer);
+      peer.enableAwareness();
+      peer.setAwarenessField('user', { name: 'Bob' });
+      harness.store.setAwarenessField('user', { name: 'Ada' });
+      socket.deliver({ type: 'awareness', update: peer.encodeAwarenessUpdate() });
+      socket.deliver({ type: 'queryAwareness' });
+      vi.advanceTimersByTime(100);
+
+      const heard = socket.frames.flatMap((frame) => {
+        if (frame.type !== 'awareness') {
+          return [];
+        }
+        const listener = new DocumentStore(new YBlockSerializer());
+
+        stores.push(listener);
+        listener.enableAwareness();
+        listener.applyAwarenessUpdate(frame.update, 'remote');
+
+        return [Array.from(listener.getAwarenessStates().values()).flatMap((entry) => {
+          const { user } = entry as { user?: { name: string } };
+
+          return user === undefined ? [] : [user.name];
+        }).sort()];
+      });
+
+      expect(heard).toEqual([['Ada'], ['Ada', 'Bob']]);
     });
 
     it('answers a queryAwareness burst with ONE throttled awareness frame', () => {
@@ -2592,6 +2629,55 @@ describe('createCollabProvider', () => {
         'a v2 session answered the server SyncStep1 with a raw SyncStep2, putting history on the wire outside an operation envelope'
       ).not.toContain('syncStep2');
       expect(socket.frameTypes).toEqual(['syncStep1', 'activity', 'syncStep1']);
+    });
+
+    describe('a page that closes', () => {
+      const unsent = (outbox: FakeOutbox): OutboxRow[] => outbox.rows;
+      const typing = async (): Promise<{ outbox: FakeOutbox; harness: Harness; socket: MockSocket; rows: OutboxRow[] }> => {
+        const outbox = new FakeOutbox(LINEAGE_A);
+        const { harness, socket } = v2Handshake(Object.assign(outbox, { unsent: () => unsent(outbox) }));
+
+        serverFirstSync(harness, socket, newPeer());
+        await settle();
+
+        const rows = [outbox.seed(new Uint8Array([1])), outbox.seed(new Uint8Array([2])), outbox.seed(new Uint8Array([3]))];
+
+        return { outbox, harness, socket, rows };
+      };
+
+      it('puts everything not sent yet on the wire at once, in order', async () => {
+        const { harness, socket, rows } = await typing();
+
+        harness.provider.sendUnsent();
+
+        expect(operationIds(socket)).toEqual(rows.map((row) => row.operationId));
+      });
+
+      it('does not repeat the operation that waits for its acknowledgement', async () => {
+        const { harness, socket, rows } = await typing();
+
+        harness.provider.drain();
+        await settle();
+        expect(operationIds(socket)).toEqual([rows[0].operationId]);
+        harness.provider.sendUnsent();
+
+        expect(operationIds(socket)).toEqual(rows.map((row) => row.operationId));
+      });
+
+      it('sends nothing of another lineage, and nothing before the first sync', async () => {
+        const { outbox, harness, socket } = await typing();
+
+        outbox.rows = outbox.rows.map((row) => ({ ...row, lineage: LINEAGE_B }));
+        harness.provider.sendUnsent();
+        expect(operationFrames(socket)).toHaveLength(0);
+
+        const early = new FakeOutbox(LINEAGE_A);
+        const other = v2Handshake(Object.assign(early, { unsent: () => unsent(early) }));
+
+        early.seed(new Uint8Array([1]));
+        other.harness.provider.sendUnsent();
+        expect(operationFrames(other.socket)).toHaveLength(0);
+      });
     });
 
     it('drains only after applying the server SyncStep2', async () => {

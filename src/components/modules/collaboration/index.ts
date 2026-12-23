@@ -489,6 +489,7 @@ export class Collaboration extends Module {
     return {
       appendLocal: (update) => store.appendLocal(update),
       oldestPending: () => store.oldestPending(),
+      unsent: () => store.unsent(),
       acknowledge: (operationId) => store.acknowledge(operationId).then(() => {
         void this.refreshSave();
       }),
@@ -756,6 +757,7 @@ export class Collaboration extends Module {
     // synchronous save on the tool contract.
     this.flushOnPageHide = (): void => {
       this.Blok.YjsManager.flushPendingBlockWrites();
+      this.provider?.sendUnsent();
       // The document first, then the goodbye. Nothing else tells the room this
       // tab is gone: a reload comes back under a NEW client id, so the entry
       // left behind is drawn as a second person for the 30s a peer takes to
@@ -1159,6 +1161,7 @@ export class Collaboration extends Module {
       onAwarenessChange: (callback) => yjs.onAwarenessChange(callback),
       onAwarenessUpdate: (callback) => yjs.onAwarenessUpdate(callback),
       encodeAwarenessUpdate: (clients) => yjs.encodeAwarenessUpdate(clients),
+      encodeLocalAwarenessUpdate: () => yjs.encodeLocalAwarenessUpdate(),
       encodeLocalAwarenessDeparture: () => yjs.encodeLocalAwarenessDeparture(),
       applyAwarenessUpdate: (update, origin) => yjs.applyAwarenessUpdate(update, origin),
       clearRemoteAwarenessStates: () => yjs.clearRemoteAwarenessStates(),

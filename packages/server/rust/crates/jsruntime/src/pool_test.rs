@@ -273,6 +273,17 @@ async fn returns_the_callers_cancellation_unwrapped() {
     want_count(&pool, "1").await;
 }
 
+/// An engine keeps what earlier calls built, so the next call takes the one
+/// used last.
+#[tokio::test]
+async fn one_call_at_a_time_stays_on_one_engine() {
+    let pool = counting_pool(3, Duration::from_secs(30), 0);
+    for call in 1..=200 {
+        want_count(&pool, &call.to_string()).await;
+    }
+    assert_eq!(pool.free_engines().await, 3);
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn cancellation_ends_the_wait_for_an_engine() {
     let pool = Arc::new(counting_pool(1, Duration::from_secs(30), 0));

@@ -218,13 +218,26 @@ type LoadFn = Arc<dyn Fn() -> Result<Engine, StartupError> + Send + Sync>;
 
 struct Shared {
     load: Mutex<LoadFn>,
-    free: mpsc::UnboundedSender<Worker>,
+    /// The engine used last is taken first: it keeps what earlier calls built.
+    idle: Mutex<Vec<Worker>>,
+    /// One token for each idle engine.
+    free: mpsc::UnboundedSender<()>,
+}
+
+impl Shared {
+    fn put(&self, worker: Worker) {
+        self.idle
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .push(worker);
+        let _ = self.free.send(());
+    }
 }
 
 /// A fixed set of engines with the bundle loaded, each on its own thread.
 pub struct Pool {
     shared: Arc<Shared>,
-    free: tokio::sync::Mutex<mpsc::UnboundedReceiver<Worker>>,
+    free: tokio::sync::Mutex<mpsc::UnboundedReceiver<()>>,
     #[cfg(test)]
     size: usize,
     timeout: Duration,
@@ -327,16 +340,17 @@ impl Pool {
         let (name, source) = (name.to_owned(), source.to_owned());
         let load: LoadFn = Arc::new(move || load_guarded(&name, &source, timeout, budget));
         let (free, waiting) = mpsc::unbounded_channel();
+        let shared = Arc::new(Shared {
+            load: Mutex::new(load.clone()),
+            idle: Mutex::default(),
+            free,
+        });
         for _ in 0..size {
             let load = load.clone();
-            let worker = Worker::spawn(move || load()).map_err(PoolError::Startup)?;
-            let _ = free.send(worker);
+            shared.put(Worker::spawn(move || load()).map_err(PoolError::Startup)?);
         }
         Ok(Pool {
-            shared: Arc::new(Shared {
-                load: Mutex::new(load),
-                free,
-            }),
+            shared,
             free: tokio::sync::Mutex::new(waiting),
             #[cfg(test)]
             size,
@@ -394,7 +408,13 @@ impl Pool {
             let mut free = self.free.lock().await;
             free.recv()
                 .await
-                .expect("jsruntime: the pool holds its own sender")
+                .expect("jsruntime: the pool holds its own sender");
+            self.shared
+                .idle
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .pop()
+                .expect("jsruntime: each token has an engine")
         };
 
         let cancel = Arc::new(AtomicBool::new(false));
@@ -421,8 +441,12 @@ impl Pool {
                 run = Err(Error::Stopped(Stop::Timeout));
             }
             let (result, reusable) = classify(run);
-            let _ = reply.send(result);
-            if !reusable {
+            if reusable {
+                // Before the answer, so the caller's next call finds it.
+                shared.put(slot);
+                let _ = reply.send(result);
+            } else {
+                let _ = reply.send(result);
                 // A slot that is not refilled is lost for good, so a rebuild
                 // that fails or panics keeps the spent engine.
                 let load = shared
@@ -433,8 +457,8 @@ impl Pool {
                 if let Ok(Ok(fresh)) = catch_unwind(AssertUnwindSafe(|| load())) {
                     *engine = fresh;
                 }
+                shared.put(slot);
             }
-            let _ = shared.free.send(slot);
         }));
         let result = answer.await;
         on_drop.0 = None;

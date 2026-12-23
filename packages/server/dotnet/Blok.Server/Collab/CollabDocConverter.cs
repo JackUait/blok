@@ -66,9 +66,10 @@ internal sealed class CollabDocConverter(
   public async ValueTask ApplyOpsAsync(
       YDoc doc, IReadOnlyList<CollabEditOp> ops, CancellationToken cancellationToken = default)
   {
-    var input = await ReadOpsHtmlAsync(doc, ops, cancellationToken);
-
-    YDocConverter.ApplyOps(doc, ops, input);
+    if (YDocConverter.ApplyOpsUnlessHtml(doc, ops, fields) is { } found)
+    {
+      YDocConverter.ApplyOps(doc, ops, await ReadFoundHtmlAsync(found, cancellationToken));
+    }
   }
 
   /// <summary>
@@ -76,13 +77,18 @@ internal sealed class CollabDocConverter(
   /// their rich-text HTML, writing nothing. A caller that must wrap the apply
   /// in its own transaction applies the result with YDocConverter.ApplyOps.
   /// </summary>
-  internal async ValueTask<RichTextInput> ReadOpsHtmlAsync(
+  internal ValueTask<RichTextInput> ReadOpsHtmlAsync(
       YDoc doc, IReadOnlyList<CollabEditOp> ops, CancellationToken cancellationToken = default)
   {
     // Collecting plans the whole request, so a refusal is thrown before any
     // HTML is read. ApplyOps plans again after the await, against the doc as
     // it is then: a doc that moved in between can only cause a refusal.
-    var found = YDocConverter.CollectOpsHtml(doc, ops, fields);
+    return ReadFoundHtmlAsync(YDocConverter.CollectOpsHtml(doc, ops, fields), cancellationToken);
+  }
+
+  private async ValueTask<RichTextInput> ReadFoundHtmlAsync(
+      IReadOnlyList<RichTextHtml> found, CancellationToken cancellationToken)
+  {
     RichTextInput input;
 
     if (found.FirstOrDefault(html => html.Html.Length > MaxEditHtmlChars) is { } huge)

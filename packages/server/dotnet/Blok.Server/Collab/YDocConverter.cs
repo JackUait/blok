@@ -495,14 +495,43 @@ internal static partial class YDocConverter
   internal static IReadOnlyList<RichTextHtml> CollectOpsHtml(
       YDoc doc, IReadOnlyList<CollabEditOp> ops, RichTextFields fields)
   {
+    PlanCollecting(doc, ops, fields, out var found);
+
+    return found;
+  }
+
+  /// <summary>
+  /// Applies ops that carry no HTML and answers null, or writes nothing and
+  /// answers the HTML to read first, as <see cref="CollectOpsHtml"/> does.
+  /// </summary>
+  internal static IReadOnlyList<RichTextHtml>? ApplyOpsUnlessHtml(
+      YDoc doc, IReadOnlyList<CollabEditOp> ops, RichTextFields fields)
+  {
+    var steps = PlanCollecting(doc, ops, fields, out var found);
+
+    if (found.Count > 0)
+    {
+      return found;
+    }
+
+    RunSteps(doc, steps);
+
+    return null;
+  }
+
+  /// <summary>The steps are the ones an apply would run, unless HTML was found.</summary>
+  private static List<EditStep> PlanCollecting(
+      YDoc doc, IReadOnlyList<CollabEditOp> ops, RichTextFields fields, out IReadOnlyList<RichTextHtml> found)
+  {
     ArgumentNullException.ThrowIfNull(doc);
     ArgumentNullException.ThrowIfNull(ops);
 
     var input = RichTextInput.Collecting(fields);
+    var steps = new EditPlanner(doc, doc.GetMap(BlocksRoot), doc.GetArray(OrderRoot), input).Plan(ops);
 
-    new EditPlanner(doc, doc.GetMap(BlocksRoot), doc.GetArray(OrderRoot), input).Plan(ops);
+    found = input.Found;
 
-    return input.Found;
+    return steps;
   }
 
   /// <summary>
@@ -527,12 +556,22 @@ internal static partial class YDocConverter
       return;
     }
 
-    var blockMap = doc.GetMap(BlocksRoot);
-    var rootOrder = doc.GetArray(OrderRoot);
-    var planner = new EditPlanner(doc, blockMap, rootOrder, input);
+    var planner = new EditPlanner(doc, doc.GetMap(BlocksRoot), doc.GetArray(OrderRoot), input);
     var steps = planner.Plan(ops);
 
     visited = planner.Visited;
+    RunSteps(doc, steps);
+  }
+
+  private static void RunSteps(YDoc doc, List<EditStep> steps)
+  {
+    if (steps.Count == 0)
+    {
+      return;
+    }
+
+    var blockMap = doc.GetMap(BlocksRoot);
+    var rootOrder = doc.GetArray(OrderRoot);
 
     try
     {
@@ -1020,7 +1059,14 @@ internal static partial class YDocConverter
 
     internal List<EditStep> Plan(IReadOnlyList<CollabEditOp> ops)
     {
-      ReadDoc();
+      if (OnlyInside(ops) is { } ids)
+      {
+        ReadBlocks(ids);
+      }
+      else
+      {
+        ReadDoc();
+      }
 
       var steps = new List<EditStep>();
 
@@ -1041,6 +1087,66 @@ internal static partial class YDocConverter
       }
 
       return steps;
+    }
+
+    /// <summary>
+    /// The blocks the ops write when none of them moves, adds or removes a
+    /// block: such a plan reads no other block and no order. Else null.
+    /// </summary>
+    private static List<string>? OnlyInside(IReadOnlyList<CollabEditOp> ops)
+    {
+      var ids = new List<string>();
+
+      foreach (var op in ops)
+      {
+        switch (op)
+        {
+          case CollabEditOp.Update { Id: var id }:
+            ids.Add(id);
+            break;
+          case CollabEditOp.Retype { Id: var id }:
+            ids.Add(id);
+            break;
+          case CollabEditOp.SetTunes { Id: var id }:
+            ids.Add(id);
+            break;
+          case CollabEditOp.SetMetadata { Id: var id }:
+            ids.Add(id);
+            break;
+          case CollabEditOp.PatchMaps or CollabEditOp.SetPageField:
+            break;
+          default:
+            return null;
+        }
+      }
+
+      return ids;
+    }
+
+    /// <summary>
+    /// <see cref="ReadDoc"/> for a plan that only asks whether these blocks
+    /// exist and what type they have.
+    /// </summary>
+    private void ReadBlocks(List<string> ids)
+    {
+      foreach (var id in ids)
+      {
+        if (!blockMap.TryGet(id, out var value))
+        {
+          continue;
+        }
+
+        parents[id] = null;
+
+        if (value is YMap block)
+        {
+          types[id] = ReadString(block, "type");
+        }
+        else
+        {
+          notBlocks.Add(id);
+        }
+      }
     }
 
     /// <summary>

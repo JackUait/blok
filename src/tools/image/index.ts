@@ -1700,7 +1700,7 @@ export class ImageTool implements BlockTool {
     const root = this.root;
     const endDrag = (): void => this.root?.removeAttribute('data-resizing');
     // The figure as it was before the drag, put back on Escape.
-    const start = { style: '', fullWidth: false };
+    const start = { width: '', margin: '', crop: '', fullWidth: false };
     const edges: ResizeEdge[] = ['left', 'right'];
     for (const edge of edges) {
       const handle = this.createResizeHandle(edge);
@@ -1721,14 +1721,19 @@ export class ImageTool implements BlockTool {
         ease: 'after-first-move',
         // Notion hides the + and drag handle while a picture is resized.
         onStart: () => {
-          start.style = figure.getAttribute('style') ?? '';
+          start.width = figure.style.getPropertyValue('width');
+          start.margin = figure.style.getPropertyValue('margin');
+          start.crop = figure.style.getPropertyValue('--blok-image-crop-height');
           start.fullWidth = figure.hasAttribute('data-full-width');
           this.api.toolbar.close();
           this.watchFullWidth();
         },
         onCancel: () => {
           endDrag();
-          figure.setAttribute('style', start.style);
+          // An empty value removes the property. Only these three change during a drag (full-width.ts).
+          figure.style.setProperty('width', start.width);
+          figure.style.setProperty('margin', start.margin);
+          figure.style.setProperty('--blok-image-crop-height', start.crop);
           figure.toggleAttribute('data-full-width', start.fullWidth);
         },
         onPreview: (percent, bleed, over) => {

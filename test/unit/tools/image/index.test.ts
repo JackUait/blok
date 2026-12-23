@@ -954,6 +954,7 @@ describe('ImageTool — resize', () => {
     handle.setPointerCapture = (): void => undefined;
     handle.releasePointerCapture = (): void => undefined;
     const before = figure.style.width;
+    const beforeStyle = figure.getAttribute('style');
 
     handle.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 1000, bubbles: true }));
     handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 800, bubbles: true }));
@@ -961,6 +962,7 @@ describe('ImageTool — resize', () => {
     document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
 
     expect(figure.style.width).toBe(before);
+    expect(figure.getAttribute('style')).toBe(beforeStyle);
     expect(root.hasAttribute('data-resizing')).toBe(false);
     handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 900, bubbles: true }));
     handle.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 900, bubbles: true }));

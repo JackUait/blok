@@ -180,11 +180,6 @@ const EXEMPT_READS: ExemptRead[] = [
   },
   {
     file: 'src/tools/image/index.ts',
-    attr: 'style',
-    reason: 'read from the tool\'s own figure at a resize start, put back on Escape; not pasted DOM',
-  },
-  {
-    file: 'src/tools/image/index.ts',
     attr: 'data-full-width',
     reason: 'read from the tool\'s own figure at a resize start, put back on Escape; not pasted DOM',
   },

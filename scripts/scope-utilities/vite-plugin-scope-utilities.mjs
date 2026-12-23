@@ -1,9 +1,11 @@
 import { scopeUtilitiesLayer } from './scope-tailwind-utilities.mjs';
+import { splitIsSubjects } from './split-is-subjects.mjs';
 
 /**
  * Vite plugin: scope Blok's compiled Tailwind utilities to Blok's interface
  * roots and hoist them out of `@layer utilities`. See
- * scope-tailwind-utilities.mjs for the full rationale.
+ * scope-tailwind-utilities.mjs for the full rationale. It also splits
+ * `:is(a, b)` subjects in every Blok sheet, see split-is-subjects.mjs.
  *
  * main.css is imported with `?inline` (see src/components/modules/ui.ts), so
  * Vite generates the utilities via @tailwindcss/vite (a `pre` transform), then
@@ -19,7 +21,11 @@ export default function scopeUtilitiesPlugin() {
     name: 'blok:scope-tailwind-utilities',
     enforce: 'post',
     transform(code, id) {
-      if (!id.includes('styles/main.css')) return null;
+      const isMain = id.includes('styles/main.css');
+
+      if (!isMain && !/\/src\/styles\/.*\.css(\?|$)/.test(id)) return null;
+
+      const rewrite = (css) => splitIsSubjects(isMain && hasUtilitiesLayer(css) ? scopeUtilitiesLayer(css) : css);
 
       // `?inline` shape: the module body is exactly `export default "<css>"`.
       const trimmed = code.trim();
@@ -32,13 +38,12 @@ export default function scopeUtilitiesPlugin() {
         } catch {
           return null;
         }
-        if (!hasUtilitiesLayer(css)) return null;
-        return { code: `${prefix}${JSON.stringify(scopeUtilitiesLayer(css))};`, map: null };
+        return { code: `${prefix}${JSON.stringify(rewrite(css))};`, map: null };
       }
 
       // Raw-CSS shape (defensive).
-      if (hasUtilitiesLayer(code)) {
-        return { code: scopeUtilitiesLayer(code), map: null };
+      if (isMain && hasUtilitiesLayer(code)) {
+        return { code: rewrite(code), map: null };
       }
 
       return null;

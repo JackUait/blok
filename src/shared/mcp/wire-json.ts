@@ -8,8 +8,14 @@ import { surfaceError, type McpSurfaceError } from './errors';
 const isHigh = (unit: number): boolean => unit >= 0xd800 && unit <= 0xdbff;
 const isLow = (unit: number): boolean => unit >= 0xdc00 && unit <= 0xdfff;
 
+// Older engines, and the TypeScript target, lack it.
+const isWellFormed: unknown = Reflect.get(String.prototype, 'isWellFormed');
+
 // By hand, not toWellFormed or a lookbehind regex: the ports' JS engines may lack them.
 const wellFormedString = (text: string): string => {
+  if (typeof isWellFormed === 'function' && Reflect.apply(isWellFormed, text, []) === true) {
+    return text;
+  }
   const out: { parts: string[]; from: number; at: number } = { parts: [], from: 0, at: 0 };
 
   while (out.at < text.length) {
@@ -45,7 +51,14 @@ const fixed = (value: unknown): unknown => {
     return value.map(fixed);
   }
   if (typeof value === 'object' && value !== null) {
-    return Object.fromEntries(Object.entries(value).map(([key, item]) => [wellFormedString(key), fixed(item)]));
+    const copy: Record<string, unknown> = {};
+
+    for (const [key, item] of Object.entries(value)) {
+      // Defined, not assigned: "__proto__" is a key like any other.
+      Object.defineProperty(copy, wellFormedString(key), { value: fixed(item), enumerable: true, writable: true, configurable: true });
+    }
+
+    return copy;
   }
 
   return value;
@@ -75,29 +88,54 @@ export const nestsDeeperThan = (value: unknown, limit: number): boolean => {
   return Object.values(value).some(item => nestsDeeperThan(item, limit - 1));
 };
 
+const [SPACE, QUOTE, OPEN_BRACE, CLOSE_BRACE, OPEN_BRACKET, CLOSE_BRACKET] = Array.from(' "{}[]', char => char.charCodeAt(0));
+
+/** Where the JSON string that starts at `from` ends: past its closing quote, or the text's end. */
+const stringEnd = (text: string, from: number): number => {
+  const scan = { quote: text.indexOf('"', from), slash: 0 };
+
+  while (scan.quote !== -1) {
+    scan.slash = scan.quote;
+    while (scan.slash > from && text[scan.slash - 1] === '\\') {
+      scan.slash -= 1;
+    }
+    // After an odd number of backslashes the quote is text.
+    if ((scan.quote - scan.slash) % 2 === 0) {
+      return scan.quote + 1;
+    }
+    scan.quote = text.indexOf('"', scan.quote + 1);
+  }
+
+  return text.length;
+};
+
 /** Whether JSON text nests deeper than `limit`. Brackets inside strings do not count. Valid JSON is not checked here. */
 export const textNestsDeeperThan = (text: string, limit: number): boolean => {
-  const scan = { depth: 0, inString: false, at: 0 };
+  /* eslint-disable no-restricted-syntax -- runs per character of a whole file in the ports' engines.
+     Not a global regex: goja starts each search of non-ASCII text at its first character. */
+  let depth = 0;
+  let at = 0;
 
-  while (scan.at < text.length) {
-    const char = text[scan.at];
+  while (at < text.length) {
+    const unit = text.charCodeAt(at);
 
-    if (scan.inString) {
-      // Skips the escaped char, so \" does not end the string.
-      scan.at += char === '\\' ? 1 : 0;
-      scan.inString = char !== '"';
-    } else if (char === '"') {
-      scan.inString = true;
-    } else if (char === '{' || char === '[') {
-      scan.depth += 1;
-    } else if (char === '}' || char === ']') {
-      scan.depth -= 1;
+    at += 1;
+    // A saved file is mostly indentation.
+    if (unit === SPACE) {
+      continue;
     }
-    if (scan.depth > limit) {
+    if (unit === QUOTE) {
+      at = stringEnd(text, at);
+    } else if (unit === OPEN_BRACE || unit === OPEN_BRACKET) {
+      depth += 1;
+    } else if (unit === CLOSE_BRACE || unit === CLOSE_BRACKET) {
+      depth -= 1;
+    }
+    if (depth > limit) {
       return true;
     }
-    scan.at += 1;
   }
+  /* eslint-enable no-restricted-syntax */
 
   return false;
 };

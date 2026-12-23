@@ -7,7 +7,7 @@ use blok_jsjson::{Kind, Node, Object, Str, Value};
 use blok_jsruntime::{Error as RuntimeError, Failure, InvokeError, Kind as FailureKind};
 use blok_yjs::Doc;
 
-use crate::apply::{apply_ops, collect_ops_html};
+use crate::apply::{apply_ops, plan_collecting, run_steps};
 use crate::editops::{EditError, EditOp, member};
 use crate::error::Error;
 use crate::export::{
@@ -114,7 +114,7 @@ impl<R: HtmlReader + Sync> DocConverter<R> {
     /// whole request, so a refusal comes before any read; apply_ops plans
     /// again against the doc as it is after the read.
     pub async fn apply_ops(&self, doc: &Doc, ops: &[EditOp]) -> Result<(), Error> {
-        let found = collect_ops_html(doc, ops, self.fields())?;
+        let (steps, found) = plan_collecting(doc, ops, self.fields())?;
         if let Some(huge) = found.iter().find(|h| h.html.len() > MAX_EDIT_HTML_CHARS) {
             // The room answers 413 only for this inner failure.
             return Err(EditError {
@@ -132,6 +132,10 @@ impl<R: HtmlReader + Sync> DocConverter<R> {
             }
             .into());
         }
+        if found.is_empty() {
+            return run_steps(doc, steps);
+        }
+        drop(steps);
         let read = match self.read(&found, None).await {
             Ok(read) => read,
             Err(err) if is_transient(&err) && !is_too_large(&err) => {

@@ -110,6 +110,8 @@ mod deepassign_test;
 #[cfg(test)]
 mod docconverter_test;
 #[cfg(test)]
+mod editcost_test;
+#[cfg(test)]
 mod editops_test;
 #[cfg(test)]
 mod export_test;

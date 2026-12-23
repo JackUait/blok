@@ -39,9 +39,18 @@ pub fn collect_ops_html(
     ops: &[EditOp],
     fields: &RichTextFields,
 ) -> Result<Vec<RichTextHtml>, Error> {
+    plan_collecting(doc, ops, fields).map(|(_, found)| found)
+}
+
+/// Its steps are the ones apply_ops would run, unless it found HTML.
+pub(crate) fn plan_collecting(
+    doc: &Doc,
+    ops: &[EditOp],
+    fields: &RichTextFields,
+) -> Result<(Vec<Step>, Vec<RichTextHtml>), Error> {
     let mut input = RichTextInput::collecting(fields);
-    Planner::new(doc, &mut input)?.plan(ops)?;
-    Ok(input.found().to_vec())
+    let steps = Planner::new(doc, &mut input)?.plan(ops)?;
+    Ok((steps, input.found().to_vec()))
 }
 
 /// apply_ops, also reporting how many blocks the removal walks visited.
@@ -67,6 +76,9 @@ pub(crate) type Step = Box<dyn FnOnce(&Transaction<'_>, &Map, &Array) -> Result<
 /// Writes every step in one transaction. A failing step ends it without
 /// cleanup or emit, and what earlier steps wrote stays in the doc.
 pub(crate) fn run_steps(doc: &Doc, steps: Vec<Step>) -> Result<(), Error> {
+    if steps.is_empty() {
+        return Ok(());
+    }
     let block_map = doc.get_map(BLOCKS_ROOT)?;
     let root_order = doc.get_array(ORDER_ROOT)?;
     let mut failure = None;
@@ -167,6 +179,23 @@ fn read_content_ids(block: &Map) -> Option<Vec<Str>> {
     )
 }
 
+/// The blocks ops writes when none of them moves, adds or removes a block:
+/// such a plan reads no other block and no order.
+fn only_inside(ops: &[EditOp]) -> Option<Vec<&Str>> {
+    let mut ids = Vec::new();
+    for op in ops {
+        match op {
+            EditOp::Update { id, .. }
+            | EditOp::Retype { id, .. }
+            | EditOp::SetTunes { id, .. }
+            | EditOp::SetMetadata { id, .. } => ids.push(id),
+            EditOp::PatchMaps { .. } | EditOp::SetPageField { .. } => {}
+            _ => return None,
+        }
+    }
+    Some(ids)
+}
+
 impl<'p, 'f> Planner<'p, 'f> {
     fn new(doc: &'p Doc, input: &'p mut RichTextInput<'f>) -> Result<Planner<'p, 'f>, Error> {
         Ok(Planner {
@@ -186,7 +215,10 @@ impl<'p, 'f> Planner<'p, 'f> {
     }
 
     fn plan(&mut self, ops: &[EditOp]) -> Result<Vec<Step>, Error> {
-        self.read_doc();
+        match only_inside(ops) {
+            Some(ids) => self.read_blocks(ids),
+            None => self.read_doc(),
+        }
         let mut steps = Vec::new();
         for (index, op) in ops.iter().enumerate() {
             match self.plan_one(op, index) {
@@ -198,6 +230,25 @@ impl<'p, 'f> Planner<'p, 'f> {
             }
         }
         Ok(steps)
+    }
+
+    /// read_doc for a plan that only asks whether these blocks exist and
+    /// what type they have.
+    fn read_blocks(&mut self, ids: Vec<&Str>) {
+        for id in ids {
+            let Some(value) = self.block_map.get(&id[..]) else {
+                continue;
+            };
+            self.parents.insert(id.clone(), None);
+            match value.as_map() {
+                Some(block) => {
+                    self.types.insert(id.clone(), str_value(&block, "type"));
+                }
+                None => {
+                    self.not_blocks.insert(id.clone());
+                }
+            }
+        }
     }
 
     fn read_doc(&mut self) {

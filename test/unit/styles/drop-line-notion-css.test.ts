@@ -16,6 +16,7 @@ const read = (file: string): postcss.Root => postcss.parse(readFileSync(resolve(
 
 const main = read('src/styles/main.css');
 const colors = read('src/styles/colors.css');
+const image = read('src/styles/image.css');
 
 const normalize = (selector: string): string => selector.replace(/\s+/g, ' ').trim();
 
@@ -131,14 +132,20 @@ describe('block drop line follows Notion', () => {
     expect(declOf(main, '[data-drop-indicator-lead]::after', 'height')).toBe('calc(var(--blok-dnd-drop-indicator-thickness) + var(--drop-hint-tail, 0px))');
   });
 
-  // Notion: a file over a filled picture, a 0.14 plate exactly over it, square, no line.
-  it('a file that replaces a picture plates the picture itself, square', () => {
+  // Notion: a file over a filled picture, a 0.14 plate exactly over it, no line.
+  // Flush on the frame, so it takes the frame's corner (ui-look.md corner rules).
+  it('a file that replaces a picture plates the picture itself, with its corner', () => {
     const sel = '[data-blok-plate-hug][data-blok-drop-plate]::before';
 
     expect(declOf(main, sel, 'background-color')).toBe('var(--blok-blue-fill-selection-overlay)');
     expect(declOf(main, sel, 'inset')).toBe('0');
-    expect(declOf(main, sel, 'border-radius')).toBeUndefined();
+    expect(declOf(main, sel, 'border-radius')).toBe('var(--blok-radius-frame)');
     expect(declOf(main, sel, 'pointer-events')).toBe('none');
+  });
+
+  it('the replace plate is square on a square picture', () => {
+    expect(declOf(image, '[data-blok-tool="image"][data-rounded="off"]', '--blok-radius-frame')).toBe('0');
+    expect(declOf(image, '[data-blok-tool="image"] .blok-image-inner[data-full-width][data-blok-drop-plate]::before', 'border-radius')).toBe('0');
   });
 
   it('the cursor reads grabbing everywhere in the editor while a block is dragged', () => {

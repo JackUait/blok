@@ -298,12 +298,14 @@
 }
 
 /* A file that replaces a picture (paste/index.ts replacePlate): Notion's plate
- * exactly over the picture, square, with no line. ::before, as the hug part's
- * ::after is its selection plate. */
+ * exactly over the picture, with no line. Flush on the frame, so it takes the
+ * frame's corner (a square picture sets it to 0, image.css). ::before, as the
+ * hug part's ::after is its selection plate. */
 [data-blok-plate-hug][data-blok-drop-plate]::before {
   content: '';
   position: absolute;
   inset: 0;
+  border-radius: var(--blok-radius-frame);
   z-index: 10;
   background-color: var(--blok-blue-fill-selection-overlay);
   pointer-events: none;

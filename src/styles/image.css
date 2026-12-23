@@ -55,6 +55,7 @@
   aspect-ratio: auto;
   object-fit: cover;
 }
+[data-blok-tool="image"] .blok-image-inner[data-full-width][data-blok-drop-plate]::before { border-radius: 0; }
 [data-blok-tool="image"] .blok-image-inner img {
   display: block;
   width: 100%;

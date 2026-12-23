@@ -179,6 +179,16 @@ const EXEMPT_READS: ExemptRead[] = [
     reason: 'read from the tool\'s own root to detect the error state, not pasted DOM',
   },
   {
+    file: 'src/tools/image/index.ts',
+    attr: 'style',
+    reason: 'read from the tool\'s own figure at a resize start, put back on Escape; not pasted DOM',
+  },
+  {
+    file: 'src/tools/image/index.ts',
+    attr: 'data-full-width',
+    reason: 'read from the tool\'s own figure at a resize start, put back on Escape; not pasted DOM',
+  },
+  {
     file: 'src/tools/link/embed/index.ts',
     attr: 'data-edge',
     reason: 'read from the tool\'s own resize handle, not pasted DOM',

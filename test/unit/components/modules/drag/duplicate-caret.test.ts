@@ -328,7 +328,7 @@ describe('duplicateBlocksInPlace caret placement (BUG #9)', () => {
     const cleared = Math.max(...clearSelection.mock.invocationCallOrder);
     const kept = selectBlock.mock.calls
       .filter((_, index) => selectBlock.mock.invocationCallOrder[index] > cleared)
-      .map(([block]) => block);
+      .map(([block]) => block as unknown);
 
     expect(kept).toEqual([listCopy]);
   });

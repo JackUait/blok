@@ -1,6 +1,7 @@
 /**
  * HTML manipulation utilities
  */
+import { pageSelection } from './page-selection';
 
 /**
  * Strips editor-only wrapper elements from HTML content: the inline toolbar's
@@ -102,11 +103,11 @@ const selectionInside = (node: Node): { anchorNode: Node; anchorOffset: number; 
     return null;
   }
 
-  const selection = typeof window === 'undefined' ? null : window.getSelection();
+  const selection = pageSelection();
   const anchorNode = selection?.anchorNode ?? null;
   const focusNode = selection?.focusNode ?? null;
 
-  if (selection === null || selection.rangeCount === 0 || anchorNode === null || focusNode === null || !node.contains(anchorNode) || !node.contains(focusNode)) {
+  if (selection === null || anchorNode === null || focusNode === null || !node.contains(anchorNode) || !node.contains(focusNode)) {
     return null;
   }
 

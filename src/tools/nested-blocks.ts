@@ -1,4 +1,5 @@
 import { DATA_ATTR } from '../components/constants/data-attributes';
+import { pageSelection } from '../components/utils/page-selection';
 import { moveElementBefore, moveElementToEnd } from '../components/utils/html';
 
 /**
@@ -31,8 +32,7 @@ const captureCaretWithin = (holder: HTMLElement): CaretSnapshot | null => {
   const focused =
     activeElement instanceof HTMLElement && holder.contains(activeElement) ? activeElement : null;
 
-  const selection = ownerDocument.defaultView?.getSelection() ?? null;
-  const range = selection !== null && selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
+  const range = pageSelection()?.getRangeAt(0) ?? null;
   const rangeInside =
     range !== null && holder.contains(range.startContainer) && holder.contains(range.endContainer);
 

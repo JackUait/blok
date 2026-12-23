@@ -210,6 +210,7 @@ copyAndRewrite('src/components/errors/tool-not-found.ts',     'components/errors
 copyAndRewrite('src/components/constants/data-attributes.ts', 'components/constants/data-attributes.ts');
 copyAndRewrite('src/components/events/BlockChildrenMounted.ts', 'components/events/BlockChildrenMounted.ts');
 copyAndRewrite('src/components/utils/html.ts',                'components/utils/html.ts');
+copyAndRewrite('src/components/utils/page-selection.ts',      'components/utils/page-selection.ts');
 copyAndRewrite('src/tools/nested-blocks.ts',                  'tools/nested-blocks.ts');
 copyAndRewrite('src/tools/child-decoration.ts',               'tools/child-decoration.ts');
 

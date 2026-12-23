@@ -1,6 +1,6 @@
+import { pageSelection } from '../utils/page-selection';
 import { Dom as $ } from '../dom';
 
-import { SelectionCore } from './core';
 
 /**
  * Cursor positioning utilities.
@@ -68,13 +68,10 @@ export class SelectionCursor {
    * @param container - where range should be
    */
   static isRangeInsideContainer(container: HTMLElement): boolean {
-    const range = SelectionCore.getRange();
+    // Select all asks this once per block.
+    const range = pageSelection()?.getRangeAt(0) ?? null;
 
-    if (range === null) {
-      return false;
-    }
-
-    return container.contains(range.startContainer);
+    return range !== null && container.contains(range.startContainer);
   }
 
   /**

@@ -16,6 +16,9 @@ export class SelectionManager {
   /** Matches the plate's fade-out in main.css. */
   private static readonly FADE_OUT_MS = 200;
 
+  /** Mirrors the holder's attribute. Every keystroke asks every block, and a DOM read costs far more. */
+  private isSelected = false;
+
   private leavingTimer: ReturnType<typeof setTimeout> | null = null;
 
   /**
@@ -38,7 +41,9 @@ export class SelectionManager {
    * @param state - true to select, false to remove selection
    */
   public set selected(state: boolean) {
-    const wasSelected = this.selected;
+    const wasSelected = this.isSelected;
+
+    this.isSelected = state;
 
     // Toggle data attribute
     if (state) {
@@ -78,7 +83,7 @@ export class SelectionManager {
    * Get selected state
    */
   public get selected(): boolean {
-    return this.holder.getAttribute(DATA_ATTR.selected) === 'true';
+    return this.isSelected;
   }
 
   /**

@@ -57,9 +57,12 @@ describe('SelectionManager', () => {
       expect(selectionManager.selected).toBe(false);
     });
 
-    it('returns true when selected attribute is set', () => {
-      holder.setAttribute(DATA_ATTR.selected, 'true');
+    it('returns true once selected, without reading the DOM', () => {
+      selectionManager.selected = true;
+      const read = vi.spyOn(holder, 'getAttribute');
+
       expect(selectionManager.selected).toBe(true);
+      expect(read).not.toHaveBeenCalled();
     });
   });
 

@@ -239,8 +239,11 @@ interface BarDrag {
   overPx: number;
   /** Other selected bars a move carries (Notion's db-timeline-multi-bar-move). */
   carried: string[];
-  /** The chart's scroller and its box, read once when the drag starts. */
-  scroll?: { el: HTMLElement; left: number; right: number };
+  /**
+   * The chart's scroller and its box, read once when the drag starts. `armed`: the last move was in the edge
+   * zone; `running`: a move in the zone has scrolled.
+   */
+  scroll?: { el: HTMLElement; left: number; right: number; armed: boolean; running: boolean };
   /** When the last pointer move came, for the edge scroll's step. */
   movedAt?: number;
 }
@@ -1820,7 +1823,7 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
         const scroller = this.root?.querySelector<HTMLElement>('[data-blok-database-timeline-scroller]');
         const box = scroller?.getBoundingClientRect();
 
-        drag.scroll = scroller === null || scroller === undefined || box === undefined ? undefined : { el: scroller, left: box.left, right: box.right };
+        drag.scroll = scroller === null || scroller === undefined || box === undefined ? undefined : { el: scroller, left: box.left, right: box.right, armed: false, running: false };
       }
       if (drag.kind === 'row') {
         drag.line = new DatabaseDropLine(this.root ?? undefined);
@@ -1830,9 +1833,12 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
 
     if (drag.kind === 'bar') {
       const now = performance.now();
-      const step = drag.scroll === undefined ? 0 : this.edgeScrollStep(drag.scroll, now - (drag.movedAt ?? now), event.clientX);
+      const edge = drag.scroll === undefined ? undefined : this.edgeScrollStep(drag.scroll, now - (drag.movedAt ?? now), event.clientX);
 
-      if (step !== 0 && drag.scroll !== undefined) drag.scroll.el.scrollLeft += step;
+      if (drag.scroll !== undefined && edge !== undefined) {
+        drag.scroll = { ...drag.scroll, armed: edge.armed, running: edge.running };
+      }
+      if (drag.scroll !== undefined && edge !== undefined && edge.px !== 0) drag.scroll.el.scrollLeft += edge.px;
       drag.movedAt = now;
       drag.overDay = this.dayAt(event.clientX);
       drag.overPx = this.canvasOffset(event.clientX);
@@ -1956,15 +1962,32 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
   /**
    * research/r14-notion-db1-db2.md db-timeline-bar-edge-autoscroll: near the scroller's side Notion scrolls the
    * chart while the pointer moves, for a move and a stretch, and not while it holds still. So each move
-   * scrolls by the speed times the time since the last move, capped. Returns the px to scroll.
+   * scrolls by the speed times the time since the last move, capped. As the shared auto-scroll
+   * (database-auto-scroll.ts): the move that enters the zone does not scroll, and none starts past the edge,
+   * so a drag that jumps past the side keeps the day it shows. Returns the px to scroll and the new zone state.
    */
-  private edgeScrollStep(scroll: NonNullable<BarDrag['scroll']>, sinceLastMove: number, x: number): number {
+  private edgeScrollStep(
+    scroll: NonNullable<BarDrag['scroll']>, sinceLastMove: number, x: number
+  ): { px: number; armed: boolean; running: boolean } {
     const elapsed = Math.min(sinceLastMove, EDGE_SCROLL_MAX_STEP_MS);
     const toEnd = scroll.right - x;
     const toStart = x - scroll.left;
+    const distance = Math.min(toEnd, toStart);
+    const sign = toEnd < toStart ? 1 : -1;
 
-    return elapsed <= 0 ? 0 : (toEnd < toStart ? 1 : -1) * listAutoScrollSpeed(Math.max(0, Math.min(toEnd, toStart))) * elapsed;
+    if (distance < 0) {
+      return { px: scroll.running && elapsed > 0 ? sign * listAutoScrollSpeed(0) * elapsed : 0, armed: scroll.armed, running: scroll.running };
+    }
+    if (listAutoScrollSpeed(distance) === 0) {
+      return { px: 0, armed: false, running: false };
+    }
+    if (!scroll.armed) {
+      return { px: 0, armed: true, running: false };
+    }
+
+    return { px: elapsed <= 0 ? 0 : sign * listAutoScrollSpeed(distance) * elapsed, armed: true, running: true };
   }
+
 
   /**
    * Writes the bar's would-be place on the bar itself while dragging. At

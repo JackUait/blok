@@ -1732,6 +1732,58 @@ describe('DatabaseTimelineView', () => {
       expect(daysBetween(windowStart, written ?? '2026-10-12')).toBeGreaterThan(unscrolled);
     });
 
+    /** A 700-wide chart scrolled to `start`, with the canvas following the scroll. */
+    const edgeChart = (root: HTMLElement, start: number): HTMLElement => {
+      const el = scroller(root);
+
+      el.scrollLeft = start;
+      rect(el, 0, 0, 700, 400);
+      Object.defineProperty(canvas(root), 'getBoundingClientRect', {
+        configurable: true,
+        value: () => ({ left: -el.scrollLeft, top: 0, width: 4000, height: 400, right: 4000 - el.scrollLeft, bottom: 400, x: -el.scrollLeft, y: 0, toJSON: () => ({}) }),
+      });
+
+      return el;
+    };
+
+    // database-auto-scroll.ts (notion-motion.md Round 17 §1, Round 18 §1): the move that enters the edge zone does
+    // not scroll, and none starts past the edge. A drag that ends past the chart's side keeps the day it shows.
+    it('does not scroll when a bar drag jumps past the chart edge, or on the move that enters the edge zone', () => {
+      const { root } = mount();
+      const start = px('2026-10-12') - 300;
+      const el = edgeChart(root, start);
+      const now = vi.spyOn(performance, 'now').mockReturnValue(0);
+
+      pointer('pointerdown', bar(root, 'r2'), 320, 50);
+      pointer('pointermove', document, 400, 50);
+      now.mockReturnValue(100);
+      pointer('pointermove', document, 690, 50);
+      expect(el.scrollLeft).toBe(start);
+      now.mockReturnValue(200);
+      pointer('pointermove', document, 740, 50);
+      now.mockReturnValue(300);
+      pointer('pointermove', document, 760, 50);
+      expect(el.scrollLeft).toBe(start);
+    });
+
+    it('keeps a started edge scroll going while the pointer moves past the edge', () => {
+      const { root } = mount();
+      const start = px('2026-10-12') - 300;
+      const el = edgeChart(root, start);
+      const now = vi.spyOn(performance, 'now').mockReturnValue(0);
+
+      pointer('pointerdown', bar(root, 'r2'), 320, 50);
+      pointer('pointermove', document, 690, 50);
+      now.mockReturnValue(100);
+      pointer('pointermove', document, 692, 50);
+      const started = el.scrollLeft;
+
+      expect(started).toBeGreaterThan(start);
+      now.mockReturnValue(200);
+      pointer('pointermove', document, 740, 50);
+      expect(el.scrollLeft).toBeGreaterThan(started);
+    });
+
     // research/r14-notion-db1-db2.md db-timeline-multi-bar-move: every selected bar moves by the same days, durations kept.
     it('moves every selected bar by the days a selected bar is dragged, in one write', () => {
       const writeDatesMany = vi.fn();

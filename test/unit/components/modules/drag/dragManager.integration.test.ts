@@ -3265,6 +3265,36 @@ describe("DragManager - Component Integration", () => {
         dragManager.cancelTracking();
       });
 
+      // Notion r14: beside a flat nested child the bar is the root parent's, as tall as its whole subtree.
+      it("puts the side bar of a flat nested child on its root parent, over the whole subtree", () => {
+        const parent = createBlockStub({ id: "b1", name: "list" });
+        const child = createBlockStub({ id: "b1c", name: "list", parentId: "b1" });
+        const paragraph = createBlockStub({ id: "para" });
+
+        document.body.append(parent.holder, child.holder);
+        (parent.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 0, 400, 30));
+        (parent.holder.querySelector("[data-blok-element-content]")!.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 0, 400, 30));
+        (child.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 30, 400, 40));
+        (child.holder.querySelector("[data-blok-element-content]")!.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 30, 400, 40));
+
+        const { dragManager } = setup([paragraph, parent, child]);
+        const dragHandle = document.createElement("div");
+
+        dragManager.setupDragHandle(dragHandle, paragraph);
+        dragHandle.dispatchEvent(createMouseEvent("mousedown", { clientX: 100, clientY: 300 }));
+        document.dispatchEvent(createMouseEvent("mousemove", { clientX: 110, clientY: 300 }));
+        vi.mocked(document.elementFromPoint).mockReturnValue(child.holder);
+        document.dispatchEvent(createMouseEvent("mousemove", { clientX: 440, clientY: 50 }));
+
+        expect(parent.holder.getAttribute("data-drop-indicator")).toBe("right");
+        expect(child.holder).not.toHaveAttribute("data-drop-indicator");
+        expect(parent.holder.style.getPropertyValue("--drop-indicator-side-bottom")).toBe("-40px");
+
+        dragManager.cancelTracking();
+        parent.holder.remove();
+        child.holder.remove();
+      });
+
       it("shows no container-level line under a callout's last child, as Notion does", () => {
         const callout = createBlockStub({ id: "co", name: "callout", contentIds: ["c"] });
         const child = createBlockStub({ id: "c", parentId: "co" });

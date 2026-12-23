@@ -1718,6 +1718,13 @@ export class DragController extends Module {
     const columns = block.holder.closest('[data-blok-columns]');
 
     if (!(columns instanceof HTMLElement)) {
+      // Notion's bar beside a block with flat children spans its whole subtree.
+      const subtree = this.flatSubtree(block);
+
+      if (subtree !== null) {
+        block.holder.style.setProperty('--drop-indicator-side-bottom', `${-subtree.extent}px`);
+      }
+
       return;
     }
 

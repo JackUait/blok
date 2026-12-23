@@ -1788,12 +1788,27 @@ export class DropTargetDetector {
         : null;
     }
 
+    // Notion's side of a flat nested child (a list item's child, an indented
+    // paragraph) is its root parent's: the column takes the whole subtree.
+    const root = this.flatRootOf(targetBlock);
+
     return {
-      block: targetBlock,
+      block: root,
       edge,
       depth: 0,
-      parentId: this.findEnclosingColumnId(targetBlock),
+      parentId: this.findEnclosingColumnId(root),
     };
+  }
+
+  /** The block a flat child hangs from: up through parents whose holder does not wrap it. */
+  private flatRootOf(block: Block, seen: Set<string> = new Set()): Block {
+    const parent = block.parentId === null ? undefined : this.blockManager.getBlockById(block.parentId);
+
+    if (parent === undefined || seen.has(parent.id) || LAYOUT_TOOLS.has(parent.name) || parent.holder.contains(block.holder)) {
+      return block;
+    }
+
+    return this.flatRootOf(parent, seen.add(block.id));
   }
 
   /**

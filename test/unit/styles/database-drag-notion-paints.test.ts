@@ -394,6 +394,18 @@ describe('column drag with frozen columns', () => {
     });
   });
 
+  // The last frozen header (Notion's measured "into" target) has a stronger shadow rule; the edge must win there too.
+  it('draws the edge on the last frozen header, keeping its frozen shadow', () => {
+    const scoped = '[data-blok-database-table-scroller] [data-blok-database-table-column-header][data-frozen-edge]';
+
+    expect(ruleBody(database, `${scoped}[data-drop-edge="start"]`))
+      .toContain('inset 4px 0 0 0 rgb(from var(--blok-blue-line-drop) r g b / 0.5), inset 0 -1px 0 var(--blok-line-soft-overlay), var(--_blok-database-frozen-shadow)');
+    expect(ruleBody(database, `${scoped}[data-drop-edge="end"]`))
+      .toContain('inset -4px 0 0 0 rgb(from var(--blok-blue-line-drop) r g b / 0.5), inset 0 -1px 0 var(--blok-line-soft-overlay), var(--_blok-database-frozen-shadow)');
+    expect(ruleBody(database, `[dir="rtl"] ${scoped}[data-drop-edge="start"]`)).toContain('inset -4px');
+    expect(ruleBody(database, `[dir="rtl"] ${scoped}[data-drop-edge="end"]`)).toContain('inset 4px');
+  });
+
   it('mirrors the edge in RTL', () => {
     expect(ruleBody(database, '[dir="rtl"] [data-blok-database-table-column-header][data-drop-edge="start"]')).toContain('inset -4px');
     expect(ruleBody(database, '[dir="rtl"] [data-blok-database-table-column-header][data-drop-edge="end"]')).toContain('inset 4px');

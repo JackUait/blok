@@ -11450,6 +11450,20 @@ button[data-blok-database-table-group-count]:hover {
   box-shadow: inset 4px 0 0 0 rgb(from var(--blok-blue-line-drop) r g b / 0.5), inset 0 -1px 0 var(--blok-line-soft-overlay);
 }
 
+/* The last frozen header keeps its frozen shadow under the edge; its own rule outranks the two above. */
+[data-blok-database-table-scroller] [data-blok-database-table-column-header][data-frozen-edge][data-drop-edge="start"] {
+  box-shadow: inset 4px 0 0 0 rgb(from var(--blok-blue-line-drop) r g b / 0.5), inset 0 -1px 0 var(--blok-line-soft-overlay), var(--_blok-database-frozen-shadow);
+}
+
+[data-blok-database-table-scroller] [data-blok-database-table-column-header][data-frozen-edge][data-drop-edge="end"],
+[dir="rtl"] [data-blok-database-table-scroller] [data-blok-database-table-column-header][data-frozen-edge][data-drop-edge="start"] {
+  box-shadow: inset -4px 0 0 0 rgb(from var(--blok-blue-line-drop) r g b / 0.5), inset 0 -1px 0 var(--blok-line-soft-overlay), var(--_blok-database-frozen-shadow);
+}
+
+[dir="rtl"] [data-blok-database-table-scroller] [data-blok-database-table-column-header][data-frozen-edge][data-drop-edge="end"] {
+  box-shadow: inset 4px 0 0 0 rgb(from var(--blok-blue-line-drop) r g b / 0.5), inset 0 -1px 0 var(--blok-line-soft-overlay), var(--_blok-database-frozen-shadow);
+}
+
 /* The other headers slide aside over 200ms ease while a header drags; the body stays put. */
 [data-blok-database-table-grid][data-column-dragging] {
   user-select: none;

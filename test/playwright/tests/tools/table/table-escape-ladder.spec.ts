@@ -33,7 +33,8 @@ const mount = async (page: Page): Promise<void> => {
     container.id = holder;
     document.body.appendChild(container);
 
-    const blok = new window.Blok({ holder, tools: { table: { class: window.Blok.Table } }, data: { blocks } });
+    const classes = (window as unknown as Record<string, Record<string, unknown>>).Blok;
+    const blok = new window.Blok({ holder, tools: { table: { class: classes.Table } }, data: { blocks } });
 
     window.blokInstance = blok;
     await blok.isReady;

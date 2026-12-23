@@ -143,6 +143,29 @@ export class Caret extends Module {
   }
 
   /**
+   * Set by a plain arrow from a caret (KeyboardNavigation.passBlocksWithoutText,
+   * RULES E30). While set, a move onto a block with no text makes it current
+   * without selecting it and marks `stopped`.
+   */
+  public arrowPass: { stopped: boolean } | null = null;
+
+  /**
+   * While an arrow passes (arrowPass), a block with no text becomes current
+   * without being selected, and the caret range stays put.
+   * @param block - the block with no text the move reached
+   * @returns true when the move is passing it
+   */
+  private passBlockWithoutText(block: Block): boolean {
+    if (this.arrowPass === null) {
+      return false;
+    }
+    this.arrowPass.stopped = true;
+    this.Blok.BlockManager.currentBlock = block;
+
+    return true;
+  }
+
+  /**
    * Method gets Block instance and puts caret to the text node with offset
    * There two ways that method applies caret position:
    * - first found text node: sets at the beginning, but you can pass an offset
@@ -170,6 +193,9 @@ export class Caret extends Module {
     /**
      * If Block is not focusable, just select (highlight) it
      */
+    if (!block.focusable && this.passBlockWithoutText(block)) {
+      return;
+    }
     if (!block.focusable) {
       /**
        * Hide current cursor
@@ -326,6 +352,9 @@ export class Caret extends Module {
 
     BlockSelection.clearSelection();
 
+    if (!block.focusable && this.passBlockWithoutText(block)) {
+      return;
+    }
     if (!block.focusable) {
       window.getSelection()?.removeAllRanges();
 
@@ -908,7 +937,7 @@ export class Caret extends Module {
 
     if (targetBlock.focusable) {
       this.setToBlockAtXPosition(targetBlock, null, atFirstLine);
-    } else {
+    } else if (!this.passBlockWithoutText(targetBlock)) {
       BlockSelection.selectBlock(targetBlock);
       BlockManager.currentBlock = targetBlock;
     }

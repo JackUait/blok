@@ -1770,7 +1770,7 @@ export class KeyboardNavigation extends BlockEventComposer {
       !event.ctrlKey &&
       !event.altKey;
 
-    const isNavigated = (() => {
+    const isNavigated = this.passBlocksWithoutText(() => {
       if (isDownKey) {
         /**
          * Arrow Down: Notion-style vertical navigation
@@ -1791,7 +1791,7 @@ export class KeyboardNavigation extends BlockEventComposer {
       }
 
       return false;
-    })();
+    });
 
     if (isNavigated) {
       /**
@@ -2177,7 +2177,7 @@ export class KeyboardNavigation extends BlockEventComposer {
       !event.ctrlKey &&
       !event.altKey;
 
-    const isNavigated = (() => {
+    const isNavigated = this.passBlocksWithoutText(() => {
       if (isUpKey) {
         /**
          * Arrow Up: Notion-style vertical navigation
@@ -2195,7 +2195,7 @@ export class KeyboardNavigation extends BlockEventComposer {
       }
 
       return false;
-    })();
+    });
 
     if (isNavigated) {
       /**
@@ -2356,4 +2356,47 @@ export class KeyboardNavigation extends BlockEventComposer {
     Toolbar.moveAndOpen(block);
   }
 
+  /**
+   * A plain arrow from a caret never selects a block (RULES E30). It goes on
+   * past blocks with no text (a divider, a page link). With no text past them,
+   * the caret stays where it was.
+   * @param move - one caret move; returns true when it moved
+   * @returns true when the key was used
+   */
+  private passBlocksWithoutText(move: () => boolean): boolean {
+    const { BlockManager, BlockSelection, Caret } = this.Blok;
+    const from = BlockManager.currentBlock;
+
+    if (from?.focusable !== true || BlockSelection.anyBlockSelected) {
+      return move();
+    }
+    const pass = { stopped: false };
+    const run = (passed: boolean, hops: number): 'landed' | 'unmoved' | 'stuck' => {
+      pass.stopped = false;
+      const moved = move();
+
+      if (moved && !pass.stopped) {
+        return 'landed';
+      }
+      if (!moved && !passed) {
+        return 'unmoved';
+      }
+
+      return !moved || hops <= 0 ? 'stuck' : run(true, hops - 1);
+    };
+
+    Caret.arrowPass = pass;
+    try {
+      const result = run(false, BlockManager.blocks.length);
+
+      // The caret range never moved, so only the current block goes back.
+      if (result === 'stuck') {
+        BlockManager.currentBlock = from;
+      }
+
+      return result !== 'unmoved';
+    } finally {
+      Caret.arrowPass = null;
+    }
+  }
 }

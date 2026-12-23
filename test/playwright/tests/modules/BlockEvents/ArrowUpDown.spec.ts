@@ -603,38 +603,9 @@ test.describe('arrow up/down keydown - Notion-style vertical navigation', () => 
     });
   });
 
+  // RULES E30: a plain arrow from a caret never selects a block; it passes one with no text.
   test.describe('contentless block handling', () => {
-    test('should select contentless block when navigating down to it', async ({ page }) => {
-      await createBlokWithContentlessBlock(page);
-
-      const firstParagraph = getParagraphByIndex(page, 0);
-      const contentlessBlock = page.locator(BLOCK_SELECTOR, {
-        has: page.locator(CONTENTLESS_TOOL_SELECTOR),
-      });
-
-      await firstParagraph.click();
-      await page.keyboard.press('End');
-      await page.keyboard.press('ArrowDown');
-
-      await expect(contentlessBlock).toHaveAttribute('data-blok-selected', 'true');
-    });
-
-    test('should select contentless block when navigating up to it', async ({ page }) => {
-      await createBlokWithContentlessBlock(page);
-
-      const lastParagraph = getParagraphByIndex(page, 1);
-      const contentlessBlock = page.locator(BLOCK_SELECTOR, {
-        has: page.locator(CONTENTLESS_TOOL_SELECTOR),
-      });
-
-      await lastParagraph.click();
-      await page.keyboard.press('Home');
-      await page.keyboard.press('ArrowUp');
-
-      await expect(contentlessBlock).toHaveAttribute('data-blok-selected', 'true');
-    });
-
-    test('should navigate past contentless block with ArrowDown', async ({ page }) => {
+    test('ArrowDown passes a contentless block and puts the caret in the block after it', async ({ page }) => {
       await createBlokWithContentlessBlock(page);
 
       const firstParagraph = getParagraphByIndex(page, 0);
@@ -647,23 +618,12 @@ test.describe('arrow up/down keydown - Notion-style vertical navigation', () => 
       await page.keyboard.press('End');
       await page.keyboard.press('ArrowDown');
 
-      await expect(contentlessBlock).toHaveAttribute('data-blok-selected', 'true');
-
-      // Press ArrowDown again to move past the contentless block
-      await page.keyboard.press('ArrowDown');
-
-      // The contentless block should no longer be selected
-      await expect(contentlessBlock).not.toHaveAttribute('data-blok-selected', 'true');
-
-      // The caret should now be inside the last paragraph (block index 2)
       await waitForCaretInBlock(page, lastParagraph, 2);
-
-      const caretInfo = await getCaretInfoOrThrow(lastParagraph);
-
-      expect(caretInfo.inside).toBe(true);
+      await expect(contentlessBlock).not.toHaveAttribute('data-blok-selected', 'true');
+      await expect(page.locator('[data-blok-selected="true"]')).toHaveCount(0);
     });
 
-    test('should navigate past contentless block with ArrowUp', async ({ page }) => {
+    test('ArrowUp passes a contentless block and puts the caret in the block before it', async ({ page }) => {
       await createBlokWithContentlessBlock(page);
 
       const firstParagraph = getParagraphByIndex(page, 0);
@@ -676,20 +636,69 @@ test.describe('arrow up/down keydown - Notion-style vertical navigation', () => 
       await page.keyboard.press('Home');
       await page.keyboard.press('ArrowUp');
 
-      await expect(contentlessBlock).toHaveAttribute('data-blok-selected', 'true');
-
-      // Press ArrowUp again to move past the contentless block
-      await page.keyboard.press('ArrowUp');
-
-      // The contentless block should no longer be selected
-      await expect(contentlessBlock).not.toHaveAttribute('data-blok-selected', 'true');
-
-      // The caret should now be inside the first paragraph (block index 0)
       await waitForCaretInBlock(page, firstParagraph, 0);
+      await expect(contentlessBlock).not.toHaveAttribute('data-blok-selected', 'true');
+      await expect(page.locator('[data-blok-selected="true"]')).toHaveCount(0);
+    });
 
-      const caretInfo = await getCaretInfoOrThrow(firstParagraph);
+    test('ArrowDown passes several contentless blocks in a row', async ({ page }) => {
+      await createBlokWithBlocks(page, [
+        { id: 'p1', type: 'paragraph', data: { text: 'First paragraph' } },
+        { id: 'd1', type: 'divider', data: {} },
+        { id: 'd2', type: 'divider', data: {} },
+        { id: 'p2', type: 'paragraph', data: { text: 'Last paragraph' } },
+      ]);
 
-      expect(caretInfo.inside).toBe(true);
+      const firstParagraph = getParagraphByIndex(page, 0);
+      const lastParagraph = getParagraphByIndex(page, 1);
+
+      await firstParagraph.click();
+      await page.keyboard.press('End');
+      await page.keyboard.press('ArrowDown');
+
+      await waitForCaretInBlock(page, lastParagraph, 3);
+      await expect(page.locator('[data-blok-selected="true"]')).toHaveCount(0);
+    });
+
+    test('ArrowDown from a toggle child passes a contentless last child and leaves the toggle', async ({ page }) => {
+      await createBlokWithBlocks(page, [
+        { id: 'tg', type: 'toggle', data: { text: 'A toggle', isOpen: true }, content: [ 'kid', 'line' ] },
+        { id: 'kid', type: 'paragraph', data: { text: 'Inside' }, parent: 'tg' },
+        { id: 'line', type: 'divider', data: {}, parent: 'tg' },
+        { id: 'after', type: 'paragraph', data: { text: 'After' } },
+      ]);
+
+      const inside = page.locator(`${BLOK_INTERFACE_SELECTOR} [data-blok-id="kid"] [contenteditable="true"]`);
+      const after = page.locator(`${BLOK_INTERFACE_SELECTOR} [data-blok-id="after"] [contenteditable="true"]`);
+
+      // A toggle's open state is the reader's own: open it with ArrowRight on the selected toggle.
+      await page.evaluate(() => window.blokInstance?.blocks.getById('tg')?.select?.());
+      await page.keyboard.press('ArrowRight');
+      await expect(page.locator(`${BLOK_INTERFACE_SELECTOR} [data-blok-id="line"]`)).toBeVisible();
+      await inside.click();
+      await page.keyboard.press('End');
+      await page.keyboard.press('ArrowDown');
+
+      await waitForCaretInBlock(page, after, 3);
+      await expect(page.locator('[data-blok-selected="true"]')).toHaveCount(0);
+    });
+
+    test('ArrowDown with only a contentless block below keeps the caret where it is and adds no block', async ({ page }) => {
+      await createBlokWithBlocks(page, [
+        { id: 'p1', type: 'paragraph', data: { text: 'Only paragraph' } },
+        { id: 'd1', type: 'divider', data: {} },
+      ]);
+
+      const paragraph = getParagraphByIndex(page, 0);
+
+      await paragraph.click();
+      await page.keyboard.press('End');
+      await page.keyboard.press('ArrowDown');
+
+      await expect(page.locator('[data-blok-selected="true"]')).toHaveCount(0);
+      await waitForCaretInBlock(page, paragraph, 0);
+      expect((await getCaretInfoOrThrow(paragraph)).offset).toBe('Only paragraph'.length);
+      expect(await page.evaluate(() => window.blokInstance?.blocks.getBlocksCount())).toBe(2);
     });
   });
 

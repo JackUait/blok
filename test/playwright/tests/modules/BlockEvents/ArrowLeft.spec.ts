@@ -349,7 +349,7 @@ test.describe('arrowLeft keydown', () => {
     });
   });
 
-  test('should move caret to previous block when focused block is contentless', async ({ page }) => {
+  test('ArrowLeft at a line start passes a contentless block into the block before it', async ({ page }) => {
     await createBlokWithDelimiter(page);
 
     // Focus on third block's input and position caret at start
@@ -382,17 +382,7 @@ test.describe('arrowLeft keydown', () => {
       return await page.evaluate(() => window.blokInstance?.blocks.getCurrentBlockIndex?.() ?? -1);
     }).toBe(2);
 
-    // Move left to cross block boundary to contentless block
-    await page.keyboard.press('ArrowLeft');
-
-    // Wait for the contentless block to become current (index 1)
-    await expect.poll(async () => {
-      return await page.evaluate(() => window.blokInstance?.blocks.getCurrentBlockIndex?.() ?? -1);
-    }, {
-      message: 'Expected to navigate to contentless block (index 1)',
-    }).toBe(1);
-
-    // Continue navigation to previous block
+    // RULES E30: one press passes the contentless block, and nothing is selected.
     await page.keyboard.press('ArrowLeft');
 
     const firstParagraph = getParagraphByIndex(page, 0);
@@ -402,6 +392,7 @@ test.describe('arrowLeft keydown', () => {
     const caretInfo = await ensureCaretInfo(firstParagraph);
 
     expect(caretInfo.inside).toBe(true);
+    await expect(page.locator('[data-blok-selected="true"]')).toHaveCount(0);
   });
 
   test.describe('Cmd+ArrowLeft (line-start within a block, boundary no-op at the start)', () => {

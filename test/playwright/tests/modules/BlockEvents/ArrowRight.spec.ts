@@ -344,7 +344,8 @@ test.describe('arrow right keydown', () => {
     });
   });
 
-  test('should move caret to next block if currently focused block is contentless', async ({ page }) => {
+  // RULES E30: a plain arrow from a caret never selects a block; it passes one with no text.
+  test('ArrowRight at a line end passes a contentless block into the block after it', async ({ page }) => {
     await createBlokWithContentlessBlock(page);
 
     const firstParagraph = getParagraphByIndex(page, 0);
@@ -357,17 +358,12 @@ test.describe('arrow right keydown', () => {
     await firstParagraph.press('End');
     await page.keyboard.press('ArrowRight');
 
-    await expect(contentlessBlock).toHaveAttribute('data-blok-selected', 'true');
-
-    await page.keyboard.press('ArrowRight');
-
-    await expect(contentlessBlock).not.toHaveAttribute('data-blok-selected', 'true');
-
     await waitForCaretInBlock(page, lastParagraph, 2);
+    await expect(contentlessBlock).not.toHaveAttribute('data-blok-selected', 'true');
 
     const caretInfo = await getCaretInfoOrThrow(lastParagraph);
 
-    expect(caretInfo.inside).toBe(true);
+    expect(caretInfo.offset).toBe(0);
   });
 
   test.describe('Cmd+ArrowRight (line-end within a block, boundary no-op at the end)', () => {

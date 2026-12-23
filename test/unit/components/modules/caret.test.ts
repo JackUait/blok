@@ -246,6 +246,51 @@ describe('Caret module', () => {
     });
   });
 
+  describe('arrowPass (RULES E30)', () => {
+    it('makes a block with no text current without selecting it while an arrow passes', () => {
+      const { caret, blockSelection, blockManager } = createCaret();
+      const divider = createBlock({ focusable: false });
+      const paragraph = document.createElement('div');
+
+      paragraph.textContent = 'text';
+      document.body.appendChild(paragraph);
+      setCollapsedSelection(paragraph.firstChild as Node, 2);
+      caret.arrowPass = { stopped: false };
+
+      caret.setToBlock(divider);
+      caret.setToBlockAtXPosition(divider, null, true);
+
+      expect(blockSelection.selectBlock).not.toHaveBeenCalled();
+      expect(caret.arrowPass.stopped).toBe(true);
+      expect(blockManager.currentBlock).toBe(divider);
+      expect(window.getSelection()?.focusNode).toBe(paragraph.firstChild);
+      expect(window.getSelection()?.focusOffset).toBe(2);
+    });
+
+    it('passes a block with no text reached from another one without selecting it', () => {
+      const { caret, blockSelection, blockManager } = createCaret();
+      const first = createBlock({ focusable: false });
+      const second = createBlock({ focusable: false });
+
+      blockManager.currentBlock = first;
+      blockManager.nextVisibleBlock = second;
+      caret.arrowPass = { stopped: false };
+
+      expect(caret.navigateVerticalNext(false)).toBe(true);
+      expect(blockSelection.selectBlock).not.toHaveBeenCalled();
+      expect(blockManager.currentBlock).toBe(second);
+    });
+
+    it('selects a block with no text when no arrow is passing, as before', () => {
+      const { caret, blockSelection } = createCaret();
+      const divider = createBlock({ focusable: false });
+
+      caret.setToBlock(divider);
+
+      expect(blockSelection.selectBlock).toHaveBeenCalledWith(divider);
+    });
+  });
+
   describe('setToBlockAtXPosition', () => {
     it('blurs stale focused input when highlighting a non-focusable block', () => {
       const { caret, blockSelection, blockManager } = createCaret();

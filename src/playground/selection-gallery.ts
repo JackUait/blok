@@ -67,7 +67,6 @@ const ENTRIES: Array<{ way: string; result: string }> = [
   { way: 'Shift+click, Cmd+Shift+click', result: 'A range from the first block; Cmd+Shift adds or removes one block.' },
   { way: 'Cmd+A from a caret (user decision, 2026-11-12)', result: 'Three stages: the text, the block, then the next stage on each press.' },
   { way: 'Click beside a narrow picture (user decision, 2026-12-15)', result: 'The picture block. A click on the picture opens the preview.' },
-  { way: 'Up or Down from a caret onto a block with no text', result: 'That block, on the way past. The next arrow goes on with the caret.' },
   { way: 'A drop, Cmd+D, a paste, undo of a block move, a link to a block', result: 'The moved, copied or pasted blocks, or the linked block.' },
 ];
 
@@ -96,7 +95,6 @@ const PENDING: string[] = [
   'E2: a click on a block\'s box off its text line selects the block. Built only around pictures, video and the breadcrumb.',
   'E9, E10: the divider line, a list marker and the quote bar select their block.',
   'E11, E12: a table and a database declare that a click never selects them.',
-  'E30: an arrow from a caret skips a block with no text, as in Notion.',
   'K7: Enter opens the upload or link input of a file, embed or bookmark, and does nothing on a database. Today it adds a line after them.',
   'K3, K9: Space and Cmd+Enter on an embed open its full-screen view and preview.',
   'Q1 (C5): a column list as a block you select.',

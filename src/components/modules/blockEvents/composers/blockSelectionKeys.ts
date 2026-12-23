@@ -99,9 +99,9 @@ export class BlockSelectionKeys extends BlockEventComposer {
     const actions = this.selectionActions;
     const editable = (context: SelectionKeyContext): boolean => actions.canEdit(context);
     /**
-     * Arrowing from a caret onto a block with no text (a divider, an image)
-     * selects it on the way past; the next arrow goes on with the caret.
-     * TODO(selection-lab E30): Notion skips such a block outright.
+     * A caret move that is not an arrow (Caret.setToBlock) still selects a block
+     * with no text; the next arrow goes on with the caret. Arrows pass such a
+     * block (RULES E30, KeyboardNavigation.passBlocksWithoutText).
      */
     const notCaretStop = ({ selected }: SelectionKeyContext): boolean =>
       BlockSelection.navigationModeEnabled || selected.length !== 1 || selected[0].focusable;

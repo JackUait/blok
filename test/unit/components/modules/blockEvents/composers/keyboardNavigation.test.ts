@@ -3518,6 +3518,58 @@ describe('KeyboardNavigation', () => {
     });
   });
 
+  describe('a plain arrow passes blocks with no text (RULES E30)', () => {
+    const setup = (moves: boolean[]): { blok: BlokModules; move: ReturnType<typeof vi.fn>; from: Block } => {
+      const from = createBlock({ id: 'from', focusable: true } as Partial<Block>);
+      const divider = createBlock({ id: 'divider', focusable: false } as Partial<Block>);
+      const state: { blok?: BlokModules } = {};
+      const move = vi.fn(() => {
+        const moved = moves.shift() ?? false;
+        const caret = state.blok?.Caret;
+
+        // The first move stops on the divider, as Caret does while arrowPass is set.
+        if (moved && caret?.arrowPass !== null && caret?.arrowPass !== undefined && move.mock.calls.length === 1) {
+          caret.arrowPass.stopped = true;
+          if (state.blok !== undefined) {
+            state.blok.BlockManager.currentBlock = divider;
+          }
+        }
+
+        return moved;
+      });
+      const blok = createBlokModules({
+        BlockManager: { currentBlock: from } as unknown as BlokModules['BlockManager'],
+        Caret: { navigateVerticalNext: move, arrowPass: null } as unknown as BlokModules['Caret'],
+      });
+
+      state.blok = blok;
+
+      return { blok, move, from };
+    };
+
+    it('moves again past the block with no text and takes the key', () => {
+      const { blok, move } = setup([true, true]);
+      const event = createKeyboardEvent({ key: 'ArrowDown', keyCode: keyCodes.DOWN });
+
+      new KeyboardNavigation(blok).handleArrowRightAndDown(event);
+
+      expect(move).toHaveBeenCalledTimes(2);
+      expect(event.preventDefault).toHaveBeenCalled();
+      expect(blok.Caret.arrowPass).toBeNull();
+    });
+
+    it('keeps the caret\'s block when nothing with text lies past it', () => {
+      const { blok, move, from } = setup([true, false]);
+      const event = createKeyboardEvent({ key: 'ArrowDown', keyCode: keyCodes.DOWN });
+
+      new KeyboardNavigation(blok).handleArrowRightAndDown(event);
+
+      expect(move).toHaveBeenCalledTimes(2);
+      expect(blok.BlockManager.currentBlock).toBe(from);
+      expect(event.preventDefault).toHaveBeenCalled();
+    });
+  });
+
   describe('handleArrowLeftAndUp', () => {
     it('returns early when keyCode is null', () => {
       const blok = createBlokModules();

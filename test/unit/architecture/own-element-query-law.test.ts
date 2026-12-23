@@ -128,7 +128,7 @@ const EXEMPT_SITES: ExemptSite[] = [
   },
   {
     file: 'src/tools/list/ordered-marker-manager.ts',
-    snippet: "blockHolder?.querySelector('[data-list-style=\"ordered\"]')",
+    snippet: "block.holder?.querySelector('[data-list-style=\"ordered\"]')",
     reason: 'every caller checks name === list first, and list items are slotless',
   },
   {

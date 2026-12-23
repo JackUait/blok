@@ -321,18 +321,20 @@ export class DatabaseListRowDrag {
         const previous = rows[rows.indexOf(row) - 1] ?? null;
 
         this.passed = previous;
-        const group = row.closest(GROUP);
 
-        if (previous !== null && group !== null && previous.closest(GROUP) !== group && clientY < group.getBoundingClientRect().top) {
-          return { beforeEl: null, endOf: previous };
-        }
-
-        return { beforeEl: row };
+        return this.stillInGroupOf(previous, row, clientY) ? { beforeEl: null, endOf: previous ?? undefined } : { beforeEl: row };
       }
     }
     this.passed = rows.at(-1) ?? null;
 
     return { beforeEl: null };
+  }
+
+  /** The pointer has not reached `row`'s group yet, and `previous` ends an earlier one. */
+  private stillInGroupOf(previous: HTMLElement | null, row: HTMLElement, clientY: number): boolean {
+    const group = row.closest(GROUP);
+
+    return previous !== null && group !== null && previous.closest(GROUP) !== group && clientY < group.getBoundingClientRect().top;
   }
 
   private commitDrop(e: PointerEvent): void {

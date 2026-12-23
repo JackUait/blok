@@ -3,7 +3,7 @@ import type { Mock } from 'vitest';
 import { fireEvent, queryAllByAttribute } from '@testing-library/dom';
 import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
 import type { API, BlockAPI, BlockToolConstructorOptions, OutputData } from '../../../../types';
-import type { DatabaseAdapter, DatabaseData, DatabaseConfig, DatabaseRow, DatabaseRowData, DatabaseViewConfig, PropertyDefinition, PropertyValue } from '../../../../src/tools/database/types';
+import type { DatabaseAdapter, DatabaseData, DatabaseConfig, DatabaseRow, DatabaseRowData, DatabaseViewConfig, PropertyDefinition, PropertyValue, SelectOption } from '../../../../src/tools/database/types';
 import { DatabaseTool } from '../../../../src/tools/database';
 import { DatabaseRowTool } from '../../../../src/tools/database-row';
 import { DatabaseCardDrawer } from '../../../../src/tools/database/database-card-drawer';
@@ -7948,6 +7948,29 @@ describe('DatabaseTool — property operations', () => {
   };
 
   const schemaOf = (tool: DatabaseTool): PropertyDefinition[] => (tool as unknown as { model: DatabaseModel }).model.getSchema();
+
+  // research/r14-notion-db1-db2.md db-option-reorder-while-sorted: the drop's list and the Manual sort are one write.
+  it('saves a list dropped in a sorted option list with the Sort turned Manual', () => {
+    const options = createDatabaseOptions();
+    const data = options.data;
+
+    data.schema = data.schema.map((p) => (p.id === 'prop-status' ? { ...p, optionSort: 'alphabetical' } : p));
+    const tool = new DatabaseTool(options);
+
+    tool.render();
+    const next = [
+      { id: 'opt-todo', label: 'Todo', color: 'gray', position: 'a0' },
+      { id: 'opt-doing', label: 'Doing', color: 'blue', position: 'a1' },
+      { id: 'opt-done', label: 'Done', color: 'green', position: 'a2' },
+    ];
+
+    (tool as unknown as { handleTableOptionsChange: (id: string, o: SelectOption[], manual?: boolean) => void }).handleTableOptionsChange('prop-status', next, true);
+    const saved = schemaOf(tool).find((p) => p.id === 'prop-status');
+
+    expect(saved?.optionSort).toBeUndefined();
+    expect(saved !== undefined && 'optionSort' in saved).toBe(false);
+    expect(saved?.config?.options).toEqual(next);
+  });
 
   it('adds a named property of a type, after a given property, as one change', () => {
     const { tool, options } = build([]);

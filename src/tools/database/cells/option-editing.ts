@@ -5,6 +5,7 @@ import { startListReorder } from '../../../components/utils/list-reorder';
 import { openDatabaseConfirm } from '../database-confirm-dialog';
 import type { DatabaseConfirmOptions } from '../database-confirm-dialog';
 import { DatabaseModel } from '../database-model';
+import { positionsBetween } from '../positions';
 import { statusGroupOf } from '../property-values';
 import type { PropertyDefinition, SelectOption } from '../types';
 import { OPTION_COLORS, optionColorLabelKey, optionColorOf, pickOptionColor } from './option-colors';
@@ -163,7 +164,9 @@ export const confirmOptionDelete = (
  * A status option joins the group of the row above the drop (or below, at
  * the top), and its position is taken from neighbours in that group only.
  */
-export const placeDroppedOption = (property: PropertyDefinition, others: SelectOption[], index: number, dragged: SelectOption): SelectOption => {
+export const placeDroppedOption = (
+  property: PropertyDefinition, others: SelectOption[], index: number, dragged: SelectOption, intoGroup?: string
+): SelectOption => {
   const after = others[index - 1];
   const before = others[index];
 
@@ -171,7 +174,7 @@ export const placeDroppedOption = (property: PropertyDefinition, others: SelectO
     return { ...dragged, position: DatabaseModel.positionBetween(after?.position ?? null, before?.position ?? null) };
   }
   const anchor = after ?? before;
-  const groupId = anchor === undefined ? dragged.groupId : statusGroupOf(property, anchor.id)?.id;
+  const groupId = intoGroup ?? (anchor === undefined ? dragged.groupId : statusGroupOf(property, anchor.id)?.id);
   const inGroup = (option: SelectOption | undefined): SelectOption | undefined =>
     option !== undefined && statusGroupOf(property, option.id)?.id === groupId ? option : undefined;
 
@@ -181,6 +184,20 @@ export const placeDroppedOption = (property: PropertyDefinition, others: SelectO
     position: DatabaseModel.positionBetween(inGroup(after)?.position ?? null, inGroup(before)?.position ?? null),
   };
 };
+
+/**
+ * A drop in a sorted list (Notion's db-option-reorder-while-sorted): the list
+ * keeps the order it showed, with the dragged option at `index`, as fresh keys.
+ * The caller turns the Sort to Manual, so the shown order holds.
+ */
+export const placeAsManual = (others: SelectOption[], index: number, dragged: SelectOption): SelectOption[] => {
+  const order = [...others.slice(0, index), dragged, ...others.slice(index)];
+  const keys = positionsBetween(null, null, order.length);
+
+  return order.map((option, at) => ({ ...option, position: keys[at] }));
+};
+
+const HEADING_ATTR = 'data-blok-database-status-group-heading';
 
 /**
  * Drag ⋮⋮ to reorder option rows (`[data-blok-database-select-option]`) inside `body`.
@@ -193,7 +210,8 @@ export class OptionDrag {
   constructor(
     private readonly body: HTMLElement,
     private readonly shown: () => SelectOption[],
-    private readonly onDrop: (id: string, others: SelectOption[], index: number) => void,
+    /** `intoGroup`: the status group whose heading sits above the slot. */
+    private readonly onDrop: (id: string, others: SelectOption[], index: number, intoGroup?: string) => void,
     private readonly onEnd: () => void,
     /** The attribute that names a row's option id. */
     private readonly rowAttr = 'data-blok-database-select-option'
@@ -201,19 +219,36 @@ export class OptionDrag {
 
   start(event: PointerEvent, id: string): void {
     const options = this.shown();
-    const rows = options.map((option) => this.row(option.id)).filter((row): row is HTMLElement => row !== null);
+    const optionRows = options.map((option) => this.row(option.id)).filter((row): row is HTMLElement => row !== null);
     const source = this.row(id);
 
     if (source === null) return;
     const others = options.filter((option) => option.id !== id);
     const gap = source.parentElement === null ? 0 : Number.parseFloat(getComputedStyle(source.parentElement).rowGap) || 0;
+    // research/r14-notion-db1-db2.md db-status-option-across-groups: Notion slides the status group headings like rows.
+    // The first heading stays put: nothing drops above it.
+    const headings = [...this.body.querySelectorAll<HTMLElement>(`[${HEADING_ATTR}]`)];
+    const rows = headings.length === 0
+      ? optionRows
+      : [...headings.slice(1), ...optionRows].sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+    const firstGroup = headings[0]?.getAttribute(HEADING_ATTR) ?? undefined;
 
     this.cancel = startListReorder(event, {
       rows,
       source,
       // One row, even across a status group heading (notion-motion.md Round 57 §4).
       pitch: source.getBoundingClientRect().height + gap,
-      onDrop: (index) => this.onDrop(id, others, index),
+      onDrop: (slot) => {
+        if (headings.length === 0) {
+          this.onDrop(id, others, slot);
+
+          return;
+        }
+        const above = rows.filter((row) => row !== source).slice(0, slot);
+        const heading = above.filter((row) => row.hasAttribute(HEADING_ATTR)).at(-1);
+
+        this.onDrop(id, others, above.filter((row) => row.hasAttribute(this.rowAttr)).length, heading?.getAttribute(HEADING_ATTR) ?? firstGroup);
+      },
       onEnd: () => {
         this.cancel = null;
         this.onEnd();

@@ -9,7 +9,7 @@ import { sortedSelectOptions } from '../../../shared/database/value-helpers';
 import type { PropertyDefinition, SelectOption } from '../types';
 import { createOptionPill } from './display';
 import { pickOptionColor, shownStatusOption } from './option-colors';
-import { OptionDrag, buildOptionPanel, confirmOptionDelete, placeDroppedOption } from './option-editing';
+import { OptionDrag, buildOptionPanel, confirmOptionDelete, placeAsManual, placeDroppedOption } from './option-editing';
 import { CellPopover } from './cell-popover';
 import { openDatabaseConfirm } from '../database-confirm-dialog';
 import { dbMenuWidthPx } from '../database-menu-width';
@@ -19,8 +19,8 @@ export interface OptionsEditorOptions {
   property: PropertyDefinition;
   /** `getLocale` sizes its menus from the menu width table. */
   i18n: Pick<I18n, 't'> & Partial<Pick<I18n, 'getLocale'>>;
-  /** The whole new list after each add, rename, recolour, delete or move. */
-  onChange: (options: SelectOption[]) => void;
+  /** The whole new list after each add, rename, recolour, delete or move. `manual`: a drop in a sorted list; the Sort becomes Manual. */
+  onChange: (options: SelectOption[], manual?: boolean) => void;
   /** Status only: "Set as default" picked another option (research/30 §10f). */
   onSetDefault?: (optionId: string) => void;
   /**
@@ -72,6 +72,8 @@ class OptionsEditor {
   private adding: string | null = null;
   private readonly drag: OptionDrag;
   private defaultId: string | undefined;
+  /** A drop in a sorted list turned the Sort to Manual; the property passed in still names the old Sort. */
+  private manual = false;
   private flyout: Flyout | null = null;
   /** Takes the delete confirm away when the menu around closes under it, or its modal leaves the page inert. */
   private deleteConfirm: AbortController | null = null;
@@ -83,14 +85,19 @@ class OptionsEditor {
     this.root.setAttribute('data-blok-keyboard-owner', '');
     // "Options" opens a labeled group, so core keeps the line before it 9 under the rows above.
     this.root.setAttribute(DATA_ATTR.menuGroupStart, '');
-    this.drag = new OptionDrag(this.root, () => this.options, (id, others, index) => {
+    this.drag = new OptionDrag(this.root, () => this.options, (id, others, index, intoGroup) => {
       const dragged = this.options.find((option) => option.id === id);
 
-      if (dragged !== undefined) {
-        const placed = placeDroppedOption(this.withOptions(this.options), others, index, dragged);
+      if (dragged === undefined) return;
+      if (!this.isStatus && this.opts.property.optionSort !== undefined && !this.manual) {
+        this.manual = true;
+        this.set(placeAsManual(others, index, dragged), true);
 
-        this.set(this.options.map((option) => (option.id === id ? placed : option)));
+        return;
       }
+      const placed = placeDroppedOption(this.withOptions(this.options), others, index, dragged, intoGroup);
+
+      this.set(this.options.map((option) => (option.id === id ? placed : option)));
     }, () => this.render());
     opts.onHostClose?.(() => {
       this.deleteConfirm?.abort();
@@ -112,12 +119,15 @@ class OptionsEditor {
   }
 
   private sorted(options: SelectOption[]): SelectOption[] {
-    return this.isStatus ? orderedStatusOptions(this.withOptions(options)) : sortedSelectOptions(this.opts.property, options);
+    if (this.isStatus) return orderedStatusOptions(this.withOptions(options));
+
+    return sortedSelectOptions(this.manual ? { ...this.opts.property, optionSort: undefined } : this.opts.property, options);
   }
 
-  private set(options: SelectOption[]): void {
+  private set(options: SelectOption[], manual?: boolean): void {
     this.options = this.sorted(options);
-    this.opts.onChange(options);
+    if (manual === true) this.opts.onChange(options, true);
+    else this.opts.onChange(options);
   }
 
   /**
@@ -251,10 +261,7 @@ class OptionsEditor {
     const menu = button('data-blok-database-select-option-menu', IconChevronRight16, this.t('tools.database.optionMenu'));
 
     row.setAttribute('data-blok-database-select-option', option.id);
-    // A sorted list puts a dropped option straight back, so only Manual drags.
-    handle.addEventListener('pointerdown', (event) => {
-      if (this.isStatus || this.opts.property.optionSort === undefined) this.drag.start(event, option.id);
-    });
+    handle.addEventListener('pointerdown', (event) => this.drag.start(event, option.id));
     handle.addEventListener('click', (event) => event.stopPropagation());
     label.setAttribute('data-blok-database-select-option-label', '');
     const pill = createOptionPill(this.isStatus ? shownStatusOption(option) : option);

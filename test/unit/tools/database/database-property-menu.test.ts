@@ -1642,6 +1642,38 @@ describe('DatabasePropertyMenu', () => {
       expect(cb.onUpdate).toHaveBeenNthCalledWith(2, 'p', { optionSort: undefined });
     });
 
+    // research/r14-notion-db1-db2.md db-option-reorder-while-sorted: a drop in a sorted list sends the list as Manual,
+    // and Edit property shows "Sort Manual" over the new order at once.
+    it('a drop in a sorted list sends it as Manual and shows Sort Manual over the new order', () => {
+      const cb = open(prop('select', { config: { options }, optionSort: 'alphabetical' }));
+      const list = byName(byName(lastItems(), 'editProperty').children?.items ?? [], 'options').element;
+
+      if (list === undefined) throw new Error('no options list');
+      document.body.appendChild(list);
+      // Shown Build, Idea.
+      ['o2', 'o1'].forEach((id, index) => {
+        const row = list.querySelector(`[data-blok-database-select-option="${id}"]`);
+
+        if (row !== null) vi.spyOn(row, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, index * 28, 200, 28));
+      });
+      list.querySelector('[data-blok-database-select-option="o1"] [data-blok-database-select-option-handle]')
+        ?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientY: 38, button: 0 }));
+      document.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientY: 2 }));
+      document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientY: 2 }));
+
+      const call = (cb.onOptionsChange as ReturnType<typeof vi.fn>).mock.calls.at(-1) ?? [];
+      const sent = (call[1] ?? []) as typeof options;
+
+      expect(call[2]).toBe(true);
+      expect([...sent].sort((a, b) => (a.position < b.position ? -1 : 1)).map((o) => o.id)).toEqual(['o1', 'o2']);
+      expect(cb.onUpdate).not.toHaveBeenCalled();
+      const edit = byName(lastItems(), 'editProperty').children?.items ?? [];
+      const shown = byName(edit, 'options').element;
+
+      expect(byName(edit, 'optionSort').valueLabel).toBe('tools.database.groupSortManual');
+      expect([...(shown?.querySelectorAll('[data-blok-database-select-option]') ?? [])].map((row) => row.getAttribute('data-blok-database-select-option'))).toEqual(['o1', 'o2']);
+    });
+
     // R112 (notion-motion.md §1 #5): Sort opens with its current row in the hover tint, after a keyboard open only.
     describe('Sort list starting highlight', () => {
       const openSort = async (optionSort?: 'alphabetical'): Promise<string[]> => {

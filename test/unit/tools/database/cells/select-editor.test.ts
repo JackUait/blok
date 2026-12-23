@@ -688,16 +688,26 @@ describe('select cell editor', () => {
       expect(rowIds()).toEqual(['o2', 'o3', 'o1']);
     });
 
-    it('does not drag while the property sorts its options by name', () => {
-      const ctx = makeEditorContext({ options: OPTIONS, onOptionsChange: vi.fn() });
+    // research/r14-notion-db1-db2.md db-option-reorder-while-sorted: the drop turns the sort to Manual.
+    it('drags while the property sorts its options by name, and the drop turns the sort to Manual', () => {
+      const onOptionsChange = vi.fn<(options: SelectOption[], manual?: boolean) => void>();
+      const ctx = makeEditorContext({ options: OPTIONS, onOptionsChange });
 
       openCellEditor({ ...makeProperty('select'), optionSort: 'alphabetical' }, null, makeAnchor(), ctx);
-      stubRows();
+      // Shown Doing, Done, Todo.
+      ['o2', 'o3', 'o1'].forEach((id, index) => {
+        vi.spyOn(row(id), 'getBoundingClientRect').mockReturnValue(new DOMRect(0, index * 28, 200, 28));
+      });
       pointer(q('[data-blok-database-select-option="o1"] [data-blok-database-select-option-handle]'), 'pointerdown', 70);
       pointer(document, 'pointermove', 5);
       pointer(document, 'pointerup', 5);
 
-      expect(ctx.onOptionsChange).not.toHaveBeenCalled();
+      const [options, manual] = onOptionsChange.mock.calls.at(-1) ?? [];
+      const byPosition = [...(options ?? [])].sort((a, b) => (a.position < b.position ? -1 : 1)).map((o) => o.id);
+
+      expect(manual).toBe(true);
+      expect(byPosition).toEqual(['o1', 'o2', 'o3']);
+      expect(rowIds()).toEqual(['o1', 'o2', 'o3']);
     });
 
     it('dragging the last option between the first two places it there', () => {

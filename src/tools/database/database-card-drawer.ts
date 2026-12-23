@@ -313,7 +313,7 @@ export interface CardDrawerOptions {
   /** The date picker's format rows. Returns undefined where the property may not change: no rows then. */
   dateDisplayChanger?: (propertyId: string) => ((change: DateDisplayChange) => void) | undefined;
   /** The whole new option list of a select property, with saved labels. */
-  onOptionsChange?: (propertyId: string, options: SelectOption[]) => void;
+  onOptionsChange?: (propertyId: string, options: SelectOption[], manual?: boolean) => void;
   /**
    * The saved options of a property. `schema` holds localized labels; option
    * edits put the saved label back on every option the user did not rename,
@@ -3986,12 +3986,15 @@ export class DatabaseCardDrawer {
         : {}),
       ...(onOptionsChange !== undefined
         ? {
-          onOptionsChange: (next: SelectOption[]): void => {
+          onOptionsChange: (next: SelectOption[], manual?: boolean): void => {
             const saved = this.withSavedLabels(propertyId, shownOptions.list, next);
 
             shownOptions.list = next;
-            this.schema = this.schema.map((p) => (p.id === propertyId ? { ...p, config: { ...p.config, options: next } } : p));
-            onOptionsChange(propertyId, saved);
+            this.schema = this.schema.map((p) => (p.id === propertyId
+              ? { ...p, ...(manual === true ? { optionSort: undefined } : {}), config: { ...p.config, options: next } }
+              : p));
+            if (manual === true) onOptionsChange(propertyId, saved, true);
+            else onOptionsChange(propertyId, saved);
           },
         }
         : {}),

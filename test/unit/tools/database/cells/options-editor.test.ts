@@ -34,8 +34,8 @@ const statusProp = (): PropertyDefinition => ({
   ] },
 });
 
-const mount = (property: PropertyDefinition): { root: HTMLElement; onChange: ReturnType<typeof vi.fn<(options: SelectOption[]) => void>> } => {
-  const onChange = vi.fn<(options: SelectOption[]) => void>();
+const mount = (property: PropertyDefinition): { root: HTMLElement; onChange: ReturnType<typeof vi.fn<(options: SelectOption[], manual?: boolean) => void>> } => {
+  const onChange = vi.fn<(options: SelectOption[], manual?: boolean) => void>();
   const root = createOptionsEditor({ property, i18n, onChange });
 
   document.body.appendChild(root);
@@ -63,7 +63,7 @@ const settle = async (): Promise<void> => {
   await Promise.resolve();
 };
 
-const last = (onChange: { mock: { calls: Array<[SelectOption[]]> } }): SelectOption[] => onChange.mock.calls[onChange.mock.calls.length - 1]?.[0] ?? [];
+const last = (onChange: { mock: { calls: Array<[SelectOption[], boolean?]> } }): SelectOption[] => onChange.mock.calls[onChange.mock.calls.length - 1]?.[0] ?? [];
 
 const press = (target: Element, key: string): KeyboardEvent => {
   const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
@@ -350,8 +350,9 @@ describe('options editor (Edit property for select, multi-select and status)', (
     expect(rowIds(root)).toEqual(['o3', 'o1', 'o2']);
   });
 
-  // A drop would move an option the sort puts back at once.
-  it('does not drag an option while the list is sorted by name', () => {
+  // research/r14-notion-db1-db2.md db-option-reorder-while-sorted: Notion lets the drag run; the drop lands
+  // the option where it was dropped, keeps the others in the sorted order, and turns the sort to Manual.
+  it('drags an option while the list is sorted by name, and the drop turns the sort to Manual', () => {
     const { root, onChange } = mount({ ...selectProp(), optionSort: 'alphabetical' });
 
     ['o2', 'o1', 'o3'].forEach((id, index) => {
@@ -364,7 +365,12 @@ describe('options editor (Edit property for select, multi-select and status)', (
     document.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientY: 5 }));
     document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientY: 5 }));
 
-    expect(onChange).not.toHaveBeenCalled();
+    const [options, manual] = onChange.mock.calls.at(-1) ?? [];
+    const byPosition = [...(options ?? [])].sort((a, b) => (a.position < b.position ? -1 : 1)).map((o) => o.id);
+
+    expect(manual).toBe(true);
+    expect(byPosition).toEqual(['o3', 'o2', 'o1']);
+    expect(rowIds(root)).toEqual(['o3', 'o2', 'o1']);
   });
 
   describe('status', () => {
@@ -425,20 +431,45 @@ describe('options editor (Edit property for select, multi-select and status)', (
       expect(last(onChange).find((o) => o.label === 'Doing')?.groupId).toBe('inProgress');
     });
 
+    /** Headings and rows stacked 28 apart: To-do, n, In progress, i, Complete, d. */
+    const stack = (root: HTMLElement): void => {
+      [...root.querySelectorAll('[data-blok-database-status-group-heading], [data-blok-database-select-option]')].forEach((el, index) => {
+        vi.spyOn(el, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, index * 28, 200, 28));
+      });
+    };
+
     it('a drag into another group moves the option to that group', () => {
       const { root, onChange } = mount(statusProp());
 
-      ['n', 'i', 'd'].forEach((id, index) => {
-        const row = root.querySelector(`[data-blok-database-select-option="${id}"]`);
-
-        if (row !== null) vi.spyOn(row, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, index * 60, 200, 28));
-      });
+      stack(root);
       root.querySelector('[data-blok-database-select-option="n"] [data-blok-database-select-option-handle]')
-        ?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientY: 10, button: 0 }));
+        ?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientY: 40, button: 0 }));
       document.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientY: 100 }));
       document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientY: 100 }));
 
       expect(last(onChange).find((o) => o.id === 'n')?.groupId).toBe('inProgress');
+    });
+
+    // research/r14-notion-db1-db2.md db-status-option-across-groups: Done dragged up under the "In progress" heading.
+    // The headings it passes slide like rows, and it joins In progress, above the "In progress" option.
+    it('slides a passed group heading like a row, and a slot under a heading joins that group', () => {
+      const { root, onChange } = mount(statusProp());
+      const heading = (id: string): HTMLElement | null => root.querySelector<HTMLElement>(`[data-blok-database-status-group-heading="${id}"]`);
+
+      stack(root);
+      root.querySelector('[data-blok-database-select-option="d"] [data-blok-database-select-option-handle]')
+        ?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientY: 150, button: 0 }));
+      document.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientY: 90 }));
+
+      expect(heading('complete')?.style.transform).toBe('translateY(28px)');
+      expect(heading('inProgress')?.style.transform).toBe('');
+      document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientY: 90 }));
+
+      const done = last(onChange).find((o) => o.id === 'd');
+      const inProgress = last(onChange).find((o) => o.id === 'i');
+
+      expect(done?.groupId).toBe('inProgress');
+      expect((done?.position ?? 'z') < (inProgress?.position ?? '')).toBe(true);
     });
 
     // A passed row slides to the slot it takes, so it jumps the group heading instead of sliding over it.
@@ -453,6 +484,11 @@ describe('options editor (Edit property for select, multi-select and status)', (
 
         if (el !== null) vi.spyOn(el, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, Number(top), 292, 28));
       });
+      [['todo', 257], ['inProgress', 318], ['complete', 379]].forEach(([id, top]) => {
+        const el = root.querySelector(`[data-blok-database-status-group-heading="${String(id)}"]`);
+
+        if (el !== null) vi.spyOn(el, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, Number(top), 292, 33));
+      });
       row('d')?.querySelector('[data-blok-database-select-option-handle]')
         ?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientY: 426, button: 0 }));
       document.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientY: 280 }));
@@ -460,6 +496,9 @@ describe('options editor (Edit property for select, multi-select and status)', (
       expect(row('n')?.style.transform).toBe('translateY(28px)');
       expect(row('i')?.style.transform).toBe('translateY(28px)');
       expect(row('d')?.style.transform).toBe('translateY(-122px)');
+      // research/r14-notion-db1-db2.md db-status-option-across-groups: the headings slide one row too.
+      expect(root.querySelector<HTMLElement>('[data-blok-database-status-group-heading="inProgress"]')?.style.transform).toBe('translateY(28px)');
+      expect(root.querySelector<HTMLElement>('[data-blok-database-status-group-heading="complete"]')?.style.transform).toBe('translateY(28px)');
       document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientY: 280 }));
       // Where it lands is unchanged: the top of the list, in the first group.
       expect(rowIds(root)).toEqual(['d', 'n', 'i']);

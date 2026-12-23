@@ -129,8 +129,8 @@ export interface PropertyMenuCallbacks {
   onChangeType: (propertyId: string, type: PropertyType) => void;
   onDuplicate: (propertyId: string) => void;
   onDelete: (propertyId: string) => void;
-  /** The whole option list after an edit in Edit property (select, multi-select, status). */
-  onOptionsChange?: (propertyId: string, options: SelectOption[]) => void;
+  /** The whole option list after an edit in Edit property (select, multi-select, status). `manual`: the Sort becomes Manual too. */
+  onOptionsChange?: (propertyId: string, options: SelectOption[], manual?: boolean) => void;
   onClose?: () => void;
 }
 
@@ -317,6 +317,8 @@ export class DatabasePropertyMenu {
   private saveMirrorName: (() => void) | null = null;
   /** The row whose list the next number pick comes from: it keeps the highlight after the redraw (notion-spec-2 §8). */
   private pickedRow: string | null = null;
+  /** Draws the open menu again with a patch the host already saved. */
+  private redrawWith: ((patch: Partial<PropertyDefinition>) => void) | null = null;
   /** Hints for rows of the menu being drawn, bound once its rows exist. */
   private rowHints: Array<() => void> = [];
   /** Lists whose tint already follows the pointer. */
@@ -389,12 +391,15 @@ export class DatabasePropertyMenu {
     this.anchor = anchor;
     this.rowHints = [];
     const name = this.nameField(property, property.type !== 'title');
-    const update = this.showAsUpdate(property, name, (patch, kept) => {
+    const redraw = (patch: Partial<PropertyDefinition>, kept: string | undefined): void => {
       this.swap();
       this.drawHeaderMenu({ ...property, ...patch }, this.options.liveAnchor?.() ?? anchor, viewItems, { ...shown, ...patch }, kept);
       // The tiles live in the Edit property submenu: open it again.
       this.popover?.activateItemByName('editProperty');
-    });
+    };
+    const update = this.showAsUpdate(property, name, redraw);
+
+    this.redrawWith = (patch) => redraw(patch, this.savedName(name));
     const entries = propertyMenuEntries(property);
     // notion-live-7/90-editprop-Status.png: Display as follows Wrap content.
     const head = entries.filter((entry): entry is HeaderEntry => HEAD_ENTRIES.has(entry) && entry !== 'displayAs');
@@ -461,6 +466,15 @@ export class DatabasePropertyMenu {
    * on the pick come or go. Without the redraw the next pick writes the old settings back.
    * Divide by writes through `numberItems`' quiet path instead: it lands on blur, often from a click elsewhere in the menu.
    */
+  /** The old name field goes away without a blur: save its name first, as leaving it would. */
+  private savedName(name: HTMLElement): string | undefined {
+    const input = name.querySelector('input');
+
+    input?.dispatchEvent(new Event('change'));
+
+    return input?.value;
+  }
+
   private showAsUpdate(property: PropertyDefinition, name: HTMLElement, redraw: (patch: Partial<PropertySettingsV2>, typed: string | undefined) => void): (patch: Partial<PropertySettingsV2>) => void {
     return (patch) => {
       this.options.onUpdate(property.id, patch);
@@ -572,6 +586,8 @@ export class DatabasePropertyMenu {
     const has = (entry: PropertyMenuEntry): boolean => entries.includes(entry);
     const name = this.nameField(property, property.type !== 'title');
     const update = this.showAsUpdate(property, name, (patch, kept) => this.openRowPageEdit({ ...property, ...patch }, anchor, extras, kept));
+
+    this.redrawWith = (patch) => this.openRowPageEdit({ ...property, ...patch }, anchor, extras, this.savedName(name));
     const settings: PopoverItemParams[] = [];
 
     if (EDITABLE_SETTINGS.has(property.type)) {
@@ -1484,9 +1500,16 @@ export class DatabasePropertyMenu {
     const element = createOptionsEditor({
       property: shown,
       i18n: this.options.i18n,
-      onChange: (options) => {
-        this.options.onOptionsChange?.(property.id, options);
-        this.followLiveHeader();
+      onChange: (options, manual) => {
+        if (manual !== true) {
+          this.options.onOptionsChange?.(property.id, options);
+          this.followLiveHeader();
+
+          return;
+        }
+        // The host saves the list and the Manual sort together; the menu then shows "Sort Manual".
+        this.options.onOptionsChange?.(property.id, options, true);
+        this.redrawWith?.({ optionSort: undefined, config: { ...property.config, options } });
       },
       ...(property.type === 'status'
         ? { onSetDefault: (defaultOptionId: string) => update({ status: { groups: status?.groups ?? [], ...status, defaultOptionId } }) }

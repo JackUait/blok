@@ -8478,7 +8478,7 @@ export class DatabaseTool implements BlockTool {
         ? { onReminderChange: (next: DateReminderOffset | null) => { if (context === undefined || context.writable()) this.commitReminder(rowId, propertyId, next); } }
         : {}),
       ...(changeDisplay !== undefined ? { onDateDisplayChange: changeDisplay } : {}),
-      onOptionsChange: (options) => { if (context === undefined || context.writable()) this.handleTableOptionsChange(propertyId, options); },
+      onOptionsChange: (options, manual) => { if (context === undefined || context.writable()) this.handleTableOptionsChange(propertyId, options, manual); },
       onCommit: (value) => { if (context === undefined || context.writable()) this.commitTableCell(rowId, propertyId, value); },
       onClose: () => {
         if (context === undefined) {
@@ -10576,7 +10576,8 @@ export class DatabaseTool implements BlockTool {
   }
 
   /** Same as the drawer: a label the user kept goes back as the saved (unlocalized) one. */
-  private handleTableOptionsChange(propertyId: string, options: SelectOption[]): void {
+  /** `manual`: a drop in a sorted list; the Sort turns Manual in the same write (Notion's db-option-reorder-while-sorted). */
+  private handleTableOptionsChange(propertyId: string, options: SelectOption[], manual?: boolean): void {
     if (this.readOnly || this.destroyed || this.structureLocked()) return;
     const saved = this.model.getProperty(propertyId)?.config?.options ?? [];
     const shown = localizeDatabaseSchema(this.model.getSchema(), this.api.i18n).find((p) => p.id === propertyId)?.config?.options ?? [];
@@ -10589,11 +10590,13 @@ export class DatabaseTool implements BlockTool {
         : option;
     });
 
+    const changes = { config: { options: next }, ...(manual === true ? { optionSort: undefined } : {}) };
+
     this.clearRemovedOptions(propertyId, next);
-    this.model.updateProperty(propertyId, { config: { options: next } });
+    this.model.updateProperty(propertyId, changes);
     this.writeSchema();
     this.cardDrawer?.setSchema(localizeDatabaseSchema(this.model.getSchema(), this.api.i18n));
-    void this.sync.syncUpdateProperty({ propertyId, changes: { config: { options: next } } });
+    void this.sync.syncUpdateProperty({ propertyId, changes });
   }
 
   private renderListView(titlePropId: string, groupByPropId: string | undefined, viewConfig: DatabaseViewConfig): HTMLDivElement {
@@ -11984,14 +11987,16 @@ export class DatabaseTool implements BlockTool {
         },
         onReminderChange: (rowId, propertyId, reminder) => { if (writable()) this.commitReminder(rowId, propertyId, reminder, true); },
         dateDisplayChanger: (propertyId) => writable() ? this.dateDisplayChanger(propertyId) : undefined,
-        onOptionsChange: (propertyId, options) => {
+        onOptionsChange: (propertyId, options, manual) => {
           if (this.readOnly || this.destroyed || this.structureLocked()) return;
+          const changes = { config: { options }, ...(manual === true ? { optionSort: undefined } : {}) };
+
           this.clearRemovedOptions(propertyId, options);
-          this.model.updateProperty(propertyId, { config: { options } });
+          this.model.updateProperty(propertyId, changes);
           this.writeSchema();
           this.cardDrawer?.setSchema(localizeDatabaseSchema(this.model.getSchema(), this.api.i18n));
           this.rerenderView({ keepDrawer: true });
-          void this.sync.syncUpdateProperty({ propertyId, changes: { config: { options } } });
+          void this.sync.syncUpdateProperty({ propertyId, changes });
         },
         savedOptionsOf: (propertyId) => this.model.getProperty(propertyId)?.config?.options,
         rowBody: {
@@ -13121,7 +13126,7 @@ export class DatabaseTool implements BlockTool {
         } }
         : {}),
       options: this.model.getProperty(propertyId)?.config?.options ?? [],
-      onOptionsChange: (options) => this.handleTableOptionsChange(propertyId, options),
+      onOptionsChange: (options, manual) => this.handleTableOptionsChange(propertyId, options, manual),
       ...(property.type === 'text' ? { onDraft: showDraft } : {}),
       onCommit: (value) => {
         written.any = true;
@@ -14835,9 +14840,9 @@ export class DatabaseTool implements BlockTool {
       onDuplicate: (id) => { if (parentWritable()) this.duplicateProperty(id, context); },
       // Answered in a dialog after the menu has closed, so it cannot ask for an open menu.
       onDelete: (id) => { if (editable()) this.deleteProperty(id); },
-      onOptionsChange: (id, options) => {
+      onOptionsChange: (id, options, manual) => {
         if (!parentWritable()) return;
-        this.handleTableOptionsChange(id, options);
+        this.handleTableOptionsChange(id, options, manual);
         this.rerenderView({ keepDrawer: true });
       },
       computed: {

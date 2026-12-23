@@ -6,7 +6,7 @@ import type { PropertyDefinition, PropertyValue, SelectOption } from '../types';
 import { CellPopover, coverMinWidth } from './cell-popover';
 import { createOptionPill, optionsFor } from './display';
 import { pickOptionColor, shownStatusOption } from './option-colors';
-import { OptionDrag, buildOptionPanel, confirmOptionDelete, newSelectOption, placeDroppedOption } from './option-editing';
+import { OptionDrag, buildOptionPanel, confirmOptionDelete, newSelectOption, placeAsManual, placeDroppedOption } from './option-editing';
 import type { CellEditorContext, CellEditorHandle } from './types';
 import { dbMenuWidthPx } from '../database-menu-width';
 
@@ -40,6 +40,8 @@ class SelectEditor {
   private options: SelectOption[];
   private selected: string[];
   private query = '';
+  /** A drop in a sorted list turned the Sort to Manual; `property` still names the old Sort. */
+  private manual = false;
   private activeIndex = -1;
   private open = true;
   private readonly listId = `blok-database-select-${++listIds.next}`;
@@ -60,14 +62,19 @@ class SelectEditor {
   private readonly drag = new OptionDrag(
     this.body,
     () => this.options,
-    (id, others, index) => {
+    (id, others, index, intoGroup) => {
       const dragged = this.options.find((option) => option.id === id);
 
-      if (dragged !== undefined) {
-        const placed = placeDroppedOption(this.property, others, index, dragged);
+      if (dragged === undefined) return;
+      if (this.sortedByName) {
+        this.manual = true;
+        this.setOptions(placeAsManual(others, index, dragged), true);
 
-        this.setOptions(this.options.map((option) => (option.id === id ? placed : option)));
+        return;
       }
+      const placed = placeDroppedOption(this.property, others, index, dragged, intoGroup);
+
+      this.setOptions(this.options.map((option) => (option.id === id ? placed : option)));
     },
     () => this.renderList()
   );
@@ -185,16 +192,22 @@ class SelectEditor {
     this.ctx.onCommit(this.multi ? [...this.selected] : this.selected[0] ?? null);
   }
 
-  /** Status options go by group, then by position; the others by the property's Sort. */
-  private sorted(options: SelectOption[]): SelectOption[] {
-    return this.property.type === 'status'
-      ? orderedStatusOptions({ ...this.property, config: { ...this.property.config, options } })
-      : sortedSelectOptions(this.property, options);
+  /** A select or multi-select whose options the Sort orders by name, until a drop turns it Manual. */
+  private get sortedByName(): boolean {
+    return this.property.type !== 'status' && this.property.optionSort !== undefined && !this.manual;
   }
 
-  private setOptions(options: SelectOption[]): void {
+  /** Status options go by group, then by position; the others by the property's Sort. */
+  private sorted(options: SelectOption[]): SelectOption[] {
+    if (this.property.type === 'status') return orderedStatusOptions({ ...this.property, config: { ...this.property.config, options } });
+
+    return sortedSelectOptions(this.manual ? { ...this.property, optionSort: undefined } : this.property, options);
+  }
+
+  private setOptions(options: SelectOption[], manual?: boolean): void {
     this.options = this.sorted(options);
-    this.ctx.onOptionsChange?.(options);
+    if (manual === true) this.ctx.onOptionsChange?.(options, true);
+    else this.ctx.onOptionsChange?.(options);
   }
 
   private pick(id: string): void {
@@ -462,10 +475,7 @@ class SelectEditor {
     if (this.canEditOptions) {
       const handle = iconButton('data-blok-database-select-option-handle', IconMenu16, this.t('tools.database.dragOption'));
 
-      // A sorted list puts a dropped option straight back, so only Manual drags.
-      handle.addEventListener('pointerdown', (event) => {
-        if (this.property.type === 'status' || this.property.optionSort === undefined) this.drag.start(event, option.id);
-      });
+      handle.addEventListener('pointerdown', (event) => this.drag.start(event, option.id));
       handle.addEventListener('click', (event) => event.stopPropagation());
       row.appendChild(handle);
     }

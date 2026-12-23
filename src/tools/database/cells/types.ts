@@ -28,8 +28,9 @@ export interface CellContext {
    * Receives the whole new option list after a create, rename, recolor, delete
    * or reorder. Each option keeps a unique `id`; `position` is a fractional key.
    * Without it, the select editor cannot create or edit options.
+   * `manual`: a drop in a sorted list; the property's Sort becomes Manual.
    */
-  onOptionsChange?: (options: SelectOption[]) => void;
+  onOptionsChange?: (options: SelectOption[], manual?: boolean) => void;
   /** BCP 47 tag for date text and the calendar. Defaults to `navigator.language`. */
   locale?: string;
   /** First day of the week, 0 = Sunday … 6 = Saturday. Defaults to the locale's. */

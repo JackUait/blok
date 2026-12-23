@@ -143,6 +143,7 @@ import { DatabaseColumnDrag } from './database-column-drag';
 import type { GroupDragResult } from './database-column-drag';
 import { DatabaseColumnControls } from './database-column-controls';
 import { DatabaseListRowDrag } from './database-list-row-drag';
+import { watchLockedHeaderDrag } from './locked-header-drag';
 import type { ListRowDragResult } from './database-list-row-drag';
 import { DatabaseCardDrawer } from './database-card-drawer';
 import { DatabasePageTakeover, readRowPageHash } from './row-page-takeover';
@@ -8948,6 +8949,8 @@ export class DatabaseTool implements BlockTool {
     const readOnly = context === undefined ? this.readOnly : !context.writable();
     const renderer: DatabaseTableView = new DatabaseTableView({
       readOnly,
+      // r14 db-locked-database-drags: a header press-drag under the lock selects the database block.
+      ...((context?.owner ?? this).structureLocked() ? { structureLocked: true, lockedHeaderDrag: () => this.block.select?.() } : {}),
       i18n: this.api.i18n,
       locale: editorLocale(this.api.i18n),
       get view() { return context?.view ?? viewConfig; },
@@ -12138,6 +12141,12 @@ export class DatabaseTool implements BlockTool {
       const columnHeader = target.closest('[data-blok-database-column-header]');
 
       if (columnHeader !== null) {
+        // r14 db-locked-database-drags: under the lock Notion's header press-drag selects the database.
+        if (this.columnDrag === null && !this.readOnly && this.structureLocked()) {
+          watchLockedHeaderDrag(e, () => this.block.select?.());
+
+          return;
+        }
         // Do not start drag when the click originates from the pill (title element or its input)
         // or from a header button.
         // The count stays a drag handle: a press without a move is still a click that opens its menu.

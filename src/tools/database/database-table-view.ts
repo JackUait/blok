@@ -35,6 +35,7 @@ import type { CountCap, OpenMenuOptions, RowFavorite } from './database-table-me
 import type { PopoverItemParams } from '@/types/utils/popover/popover-item';
 import { DatabaseTableColumnResize, MIN_COLUMN_WIDTH } from './database-table-resize';
 import { DatabaseTableColumnDrag } from './database-table-column-drag';
+import { watchLockedHeaderDrag } from './locked-header-drag';
 import { DatabaseTableFreezeDrag } from './database-table-freeze-drag';
 import { DatabaseTableRowDrag } from './database-table-row-drag';
 import type { TableRowDropResult } from './database-table-row-drag';
@@ -248,6 +249,12 @@ export interface TableNesting {
 }
 
 export interface DatabaseTableViewOptions {
+  /**
+   * Lock database: no column resize, reorder or freeze drag. Rows still drag (r14 db-locked-database-drags).
+   * A header press-drag calls `lockedHeaderDrag` instead, which Notion answers by selecting the database block.
+   */
+  structureLocked?: boolean;
+  lockedHeaderDrag?: () => void;
   /** Opens a row page without any write handler: what a read-only viewer gets. */
   openRow?: (rowId: string) => void;
   /** The row shown in the side peek, if any, and how to close it: its OPEN reads CLOSE (notion-spec-2 §25.3). */
@@ -649,13 +656,19 @@ export class DatabaseTableView implements DatabaseViewRenderer {
 
     if (this.editable) {
       gridEl.addEventListener('pointerdown', this.handleGroupHeaderPress);
+    }
+    if (this.editable && this.options.structureLocked === true) {
+      gridEl.addEventListener('pointerdown', this.handleLockedHeaderPress);
+    }
+    this.freezeDrag?.destroy();
+    this.freezeDrag = null;
+    if (this.editable && this.options.structureLocked !== true) {
       this.resize = new DatabaseTableColumnResize({
         grid: gridEl,
         state: this.state,
         onCommit: (propertyId, width) => this.commitWidth(propertyId, width),
         measure: (propertyId) => this.measureContent(propertyId),
       });
-      this.freezeDrag?.destroy();
       this.freezeDrag = new DatabaseTableFreezeDrag({
         grid: gridEl,
         state: this.state,
@@ -671,6 +684,8 @@ export class DatabaseTableView implements DatabaseViewRenderer {
           properties: withPropertyOrder(this.options.view, this.options.schema, propertyId, beforeId),
         }),
       });
+    }
+    if (this.editable) {
       this.rowDrag = new DatabaseTableRowDrag({
         grid: gridEl,
         state: this.state,
@@ -1102,7 +1117,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
       cell.appendChild(sparkle);
     }
 
-    if (this.editable) {
+    if (this.editable && this.options.structureLocked !== true) {
       const handle = document.createElement('div');
 
       handle.setAttribute('data-blok-database-table-resize', '');
@@ -1639,6 +1654,12 @@ export class DatabaseTableView implements DatabaseViewRenderer {
       this.rowMap.set(rowId, { ...row, properties: { ...row.properties, [update.propertyId]: update.value } });
     }
     this.fillCell(cell, rowId);
+  };
+
+  private readonly handleLockedHeaderPress = (event: PointerEvent): void => {
+    const header = event.target instanceof Element ? event.target.closest('[data-blok-database-table-column-header]') : null;
+
+    if (header !== null && event.button === 0) watchLockedHeaderDrag(event, () => this.options.lockedHeaderDrag?.());
   };
 
   // ─── Groups ───

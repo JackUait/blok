@@ -415,6 +415,17 @@ export class BlockRepository {
   }
 
   /**
+   * The selection units inside a block, not the block itself: for a column
+   * list, the blocks of its columns.
+   * @param block - the block to look inside
+   */
+  public unitsInside(block: Block): Block[] {
+    return this.blocks
+      .filter((candidate) => candidate.parentId === block.id)
+      .flatMap((candidate) => this.expandToSelectionUnits(candidate));
+  }
+
+  /**
    * The block on `chain` that is a direct child of `commonAncestor` (or the
    * chain's outermost block when the two endpoints share no ancestor).
    * @param chain - a block's ancestor chain, innermost first

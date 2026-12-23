@@ -222,8 +222,10 @@ describe('database permissions reach core block actions', () => {
       BlockSelection.selectBlock(block(instance, 'cl'));
       BlockManager.deleteSelectedBlocksAndInsertReplacement();
       await quiet();
+      // The list is a block of its own (RULES C5): its writable blocks go, the database stays.
+      const left = await ids(instance);
 
-      expect(await ids(instance)).toEqual(expect.arrayContaining(['cl', 'c1', 'db', 'r1', 'body1']));
+      expect([left.includes('q'), ['db', 'r1', 'body1'].every((id) => left.includes(id))]).toEqual([false, true]);
     });
 
     it('the agent cannot move a block that holds the database', async () => {

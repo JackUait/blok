@@ -1256,7 +1256,18 @@ export class BlockManager extends Module {
     // Read-only blocks drop out before the layout lift, so a layout holding one
     // is never covered and never deleted with it.
     const isWritable = (block: Block): boolean => !carriesReadOnly(block, (id) => this.getBlockById(id));
-    const expandedBlocks = this.withFlatIndentFollowers(this.withCoveredLayouts(this.blocks.filter((block) => block.selected && isWritable(block))))
+    // A selected column list that holds a read-only block stays; its other blocks go, nested lists too.
+    const writableUnits = (block: Block): Block[] => {
+      if (isWritable(block)) {
+        return [block];
+      }
+
+      return block.tool.isLayout ? this.repository.unitsInside(block).flatMap(writableUnits) : [];
+    };
+    const writableSelected = this.blocks
+      .filter((block) => block.selected)
+      .flatMap(writableUnits);
+    const expandedBlocks = this.withFlatIndentFollowers(this.withCoveredLayouts(writableSelected))
       .filter(isWritable);
     const selectedBlockEntries = expandedBlocks
       .map((block) => ({ block, index: this.blocks.indexOf(block) }))

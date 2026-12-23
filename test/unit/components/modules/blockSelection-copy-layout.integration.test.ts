@@ -235,6 +235,35 @@ describe('delete of a range across a column layout', () => {
     });
   });
 
+  it('deletes the other blocks of a column list nested in a column when it holds a read-only block', async () => {
+    const instance = await boot([
+      P('pre', 'Before'),
+      { id: 'cl', type: 'column_list', data: {}, content: ['c1', 'c2'] },
+      { id: 'c1', type: 'column', data: {}, parent: 'cl', content: ['c1p', 'in'] },
+      P('c1p', 'Left col', 'c1'),
+      { id: 'in', type: 'column_list', data: {}, parent: 'c1', content: ['i1', 'i2'] },
+      { id: 'i1', type: 'column', data: {}, parent: 'in', content: ['i1p'] },
+      { id: 'i1p', type: 'locked', data: { text: 'Locked' }, parent: 'i1' },
+      { id: 'i2', type: 'column', data: {}, parent: 'in', content: ['i2p'] },
+      P('i2p', 'Inner right', 'i2'),
+      { id: 'c2', type: 'column', data: {}, parent: 'cl', content: ['c2p'] },
+      P('c2p', 'Right col', 'c2'),
+      P('post', 'After'),
+    ]);
+    const { blockManager } = instance.module;
+
+    for (const selected of blockManager.getSelectionSiblingRange(block(instance, 'pre'), block(instance, 'post'))) {
+      selected.selected = true;
+    }
+    blockManager.deleteSelectedBlocksAndInsertReplacement();
+
+    await vi.waitFor(() => {
+      const ids = blockManager.blocks.map((live) => live.id);
+
+      expect([ids.includes('i1p'), ids.some((id) => ['pre', 'c1p', 'i2p', 'c2p', 'post'].includes(id))]).toEqual([true, false]);
+    });
+  });
+
   it('comes back whole on undo', async () => {
     const instance = await boot(columnsDoc());
     const { blockManager } = instance.module;

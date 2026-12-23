@@ -29,11 +29,18 @@ func ApplyOps(doc *yjs.Doc, ops []EditOp, input *RichTextInput) error {
 // plans the request as ApplyOps does, writes nothing, and fails where
 // ApplyOps would.
 func CollectOpsHTML(doc *yjs.Doc, ops []EditOp, fields *RichTextFields) ([]RichTextHTML, error) {
+	_, found, err := planCollecting(doc, ops, fields)
+	return found, err
+}
+
+// planCollecting's steps are the ones ApplyOps would run, unless it found HTML.
+func planCollecting(doc *yjs.Doc, ops []EditOp, fields *RichTextFields) ([]step, []RichTextHTML, error) {
 	input := Collecting(fields)
-	if _, err := newPlanner(doc, input).plan(ops); err != nil {
-		return nil, err
+	steps, err := newPlanner(doc, input).plan(ops)
+	if err != nil {
+		return nil, nil, err
 	}
-	return input.Found(), nil
+	return steps, input.Found(), nil
 }
 
 // applyOps also reports how many blocks the removal walks visited.
@@ -51,6 +58,9 @@ func applyOps(doc *yjs.Doc, ops []EditOp, input *RichTextInput) (int, error) {
 
 // runSteps writes every step in one transaction.
 func runSteps(doc *yjs.Doc, steps []step) (err error) {
+	if len(steps) == 0 {
+		return nil
+	}
 	blockMap := doc.GetMap(str(blocksRoot))
 	rootOrder := doc.GetArray(str(orderRoot))
 	defer func() {
@@ -125,7 +135,11 @@ func where(index int, message string) error {
 }
 
 func (p *planner) plan(ops []EditOp) ([]step, error) {
-	p.readDoc()
+	if ids, ok := onlyInside(ops); ok {
+		p.readBlocks(ids)
+	} else {
+		p.readDoc()
+	}
 	var steps []step
 	for index, op := range ops {
 		planned, err := p.planOne(op, index)
@@ -141,6 +155,46 @@ func (p *planner) plan(ops []EditOp) ([]step, error) {
 		steps = append(steps, planned...)
 	}
 	return steps, nil
+}
+
+// onlyInside names the blocks ops writes when none of them moves, adds or
+// removes a block: such a plan reads no other block and no order.
+func onlyInside(ops []EditOp) (ids []string, ok bool) {
+	for _, op := range ops {
+		switch op := op.(type) {
+		case Update:
+			ids = append(ids, op.ID)
+		case Retype:
+			ids = append(ids, op.ID)
+		case SetTunes:
+			ids = append(ids, op.ID)
+		case SetMetadata:
+			ids = append(ids, op.ID)
+		case PatchMaps, SetPageField:
+		default:
+			return nil, false
+		}
+	}
+	return ids, true
+}
+
+// readBlocks is readDoc for a plan that only asks whether these blocks
+// exist and what type they have.
+func (p *planner) readBlocks(ids []string) {
+	for _, id := range ids {
+		key := str(id)
+		v, ok := p.blockMap.Get(key)
+		if !ok {
+			continue
+		}
+		at := unitKey(key)
+		p.parents[at] = nil
+		if block, ok := v.(*yjs.Map); ok {
+			p.types[at] = keyPtr(strValue(block, "type"))
+		} else {
+			p.notBlocks[at] = true
+		}
+	}
 }
 
 func keyPtr(s jsjson.Str, ok bool) *string {

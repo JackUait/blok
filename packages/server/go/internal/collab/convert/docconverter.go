@@ -81,7 +81,7 @@ func (c *DocConverter) Seed(ctx context.Context, doc *yjs.Doc, outputData *jsjso
 // whole request, so a refusal comes before any read; ApplyOps plans again
 // against the doc as it is after the read.
 func (c *DocConverter) ApplyOps(ctx context.Context, doc *yjs.Doc, ops []EditOp) error {
-	found, err := CollectOpsHTML(doc, ops, c.fields())
+	steps, found, err := planCollecting(doc, ops, c.fields())
 	if err != nil {
 		return err
 	}
@@ -93,6 +93,9 @@ func (c *DocConverter) ApplyOps(ctx context.Context, doc *yjs.Doc, ops []EditOp)
 				Err:     &jsruntime.Failure{Kind: jsruntime.KindDocumentTooLarge, Err: errors.New("the HTML is past the edit cap")},
 			}
 		}
+	}
+	if len(found) == 0 {
+		return runSteps(doc, steps)
 	}
 	read, err := c.read(ctx, found, nil)
 	if err != nil {

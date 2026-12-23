@@ -708,6 +708,26 @@ export class DragController extends Module {
     );
   }
 
+  /**
+   * What is under the pointer, past the drag preview. The preview takes no
+   * pointer events; it hides only for content that turns them back on, since
+   * hiding it lays out the page twice per move.
+   */
+  private elementUnderPointer(clientX: number, clientY: number): Element | null {
+    const element = document.elementFromPoint(clientX, clientY);
+
+    if (element === null || this.preview.getElement()?.contains(element) !== true) {
+      return element;
+    }
+
+    this.preview.hide();
+    const behind = document.elementFromPoint(clientX, clientY);
+
+    this.preview.show();
+
+    return behind;
+  }
+
   private updateDropTarget(pointerX: number, clientY: number, isDuplicate = false): void {
     // Notion's phone picks the drop by y alone: the finger's x never reaches the detector.
     const clientX = this.touchDrag ? (this.Blok.UI.contentRect.left + this.Blok.UI.contentRect.right) / 2 : pointerX;
@@ -728,10 +748,7 @@ export class DragController extends Module {
     }
     this.clearDropZone();
 
-    // Find element under cursor (temporarily hide preview)
-    this.preview.hide();
-    const elementUnderCursor = document.elementFromPoint(clientX, clientY);
-    this.preview.show();
+    const elementUnderCursor = this.elementUnderPointer(clientX, clientY);
 
     if (!elementUnderCursor) {
       this.stateMachine.updateTarget(null, null);
@@ -815,7 +832,6 @@ export class DragController extends Module {
 
     this.dropsIntoTarget = dropTarget.into === true;
 
-    dropTarget.block.holder.setAttribute('data-drop-indicator', dropsInto ? 'into' : dropTarget.edge);
     dropTarget.block.holder.style.setProperty('--drop-indicator-depth', String(dropTarget.depth));
 
     // Confine the indicator to the visible content box. The holder spans the
@@ -874,9 +890,12 @@ export class DragController extends Module {
       );
 
       if (tinted !== null && tinted.holder === dropTarget.block.holder) {
-        this.moveHintLinesToContent(dropTarget.block);
+        this.moveHintLinesToContent(dropTarget.block, dropTarget.edge);
       }
     }
+
+    // Last: the line is a new box, so any measurement after it lays out the page again.
+    dropTarget.block.holder.setAttribute('data-drop-indicator', dropsInto ? 'into' : dropTarget.edge);
 
     this.announceDropPosition(dropTarget.block, dropTarget.edge, sourceBlocks, isDuplicate, appendInto);
   }
@@ -1598,7 +1617,7 @@ export class DragController extends Module {
    * also draws the hint lines. Those move to the row's content element, at the
    * same place on the page, so the halo keeps the whole row.
    */
-  private moveHintLinesToContent(block: Block): void {
+  private moveHintLinesToContent(block: Block, edge: 'top' | 'bottom' | 'left' | 'right'): void {
     const holder = block.holder;
     const content = holder.querySelector(`:scope > [${DATA_ATTR.elementContent}]`);
 
@@ -1617,7 +1636,7 @@ export class DragController extends Module {
     const right = contentRect.right - holderRect.right - (isRtl ? startReach : endReach);
     const lineHeight = parseFloat(getComputedStyle(holder).getPropertyValue('--blok-dnd-drop-indicator-thickness')) || 0;
     const shift = parseFloat(holder.style.getPropertyValue('--drop-line-shift')) || 0;
-    const top = (holder.getAttribute('data-drop-indicator') === 'top'
+    const top = (edge === 'top'
       ? holderRect.top - lineHeight - contentRect.top
       : holderRect.bottom - contentRect.top) + shift;
 

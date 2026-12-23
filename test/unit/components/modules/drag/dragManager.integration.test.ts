@@ -278,6 +278,70 @@ describe("DragManager - Component Integration", () => {
     vi.useRealTimers();
   });
 
+  describe("layout work per mouse move", () => {
+    const rect = { top: 200, bottom: 250, left: 0, right: 100, width: 100, height: 50, x: 0, y: 200, toJSON: () => ({}) };
+    // The drop looks under the pointer once more, after the preview is gone.
+    const preview = (): HTMLElement | null => document.querySelector<HTMLElement>('[data-blok-testid="drag-preview"]');
+    const startDrag = (): Block[] => {
+      const { dragManager, blocks } = createDragManager();
+      const handle = document.createElement("div");
+
+      dragManager.setupDragHandle(handle, blocks[0]);
+      handle.dispatchEvent(createMouseEvent("mousedown", { clientX: 100, clientY: 100 }));
+      document.dispatchEvent(createMouseEvent("mousemove", { clientX: 110, clientY: 100 }));
+
+      return blocks;
+    };
+
+    it("leaves the preview shown: it takes no pointer, so the hit test looks past it", () => {
+      const blocks = startDrag();
+      const shown: string[] = [];
+
+      vi.mocked(document.elementFromPoint).mockImplementation(() => {
+        shown.push(preview()?.style.display ?? "gone");
+
+        return blocks[3].holder;
+      });
+      document.dispatchEvent(createMouseEvent("mousemove", { clientX: 50, clientY: 240 }));
+
+      expect(shown).toEqual(["block"]);
+      document.dispatchEvent(createMouseEvent("mouseup"));
+    });
+
+    it("looks again without the preview when something in it does take the pointer", () => {
+      const blocks = startDrag();
+
+      (blocks[3].holder.getBoundingClientRect as Mock).mockReturnValue(rect);
+      vi.mocked(document.elementFromPoint).mockImplementation(() =>
+        preview()?.style.display === "block" ? preview()?.firstElementChild ?? null : blocks[3].holder
+      );
+      document.dispatchEvent(createMouseEvent("mousemove", { clientX: 50, clientY: 240 }));
+
+      expect(blocks[3].holder).toHaveAttribute("data-drop-indicator");
+      expect(preview()?.style.display).toBe("block");
+      document.dispatchEvent(createMouseEvent("mouseup"));
+    });
+
+    it("measures the target before it shows the line", () => {
+      const blocks = startDrag();
+      const target = blocks[3].holder;
+      const measured: boolean[] = [];
+
+      (target.getBoundingClientRect as Mock).mockImplementation(() => {
+        measured.push(target.hasAttribute("data-drop-indicator"));
+
+        return rect;
+      });
+      vi.mocked(document.elementFromPoint).mockReturnValue(target);
+      document.dispatchEvent(createMouseEvent("mousemove", { clientX: 50, clientY: 240 }));
+
+      expect(target).toHaveAttribute("data-drop-indicator");
+      expect(measured.length).toBeGreaterThan(0);
+      expect(measured).not.toContain(true);
+      document.dispatchEvent(createMouseEvent("mouseup"));
+    });
+  });
+
   describe("duplicateBlocksInPlace (Cmd+D)", () => {
     it("duplicates a single block right below it and opens the toolbar on the copy", async () => {
       const { dragManager, blocks, modules } = createDragManager();

@@ -5147,17 +5147,24 @@ describe("DragManager - Component Integration", () => {
       return root;
     };
 
-    it("moves nothing into the page this editor shows, which a link can name", async () => {
+    // Notion r14: a drop on a link to the shown page moves the block to this page's end, selected.
+    // The page's stored document is never written: this editor holds it.
+    it("moves the block to the end of this page, selected, on a link to the page this editor shows", async () => {
       const saveDocument = vi.fn(() => Promise.resolve());
       const loadDocument = vi.fn(() => ({ blocks: [] }));
       const trail = vi.fn(() => [{ pageId: "root", title: "Root" }, { pageId: "top", title: "Here" }]);
       const settings = { loadDocument, saveDocument, trail };
-      const { removeBlock, crumbBlock } = crumbSetup(settings, undefined, "page-link", await renderLink(settings));
+      const { removeBlock, crumbBlock, modules, blocks } = crumbSetup(settings, undefined, "page-link", await renderLink(settings));
+      const moveTo = vi.fn();
 
+      Object.assign(modules.BlockManager, { moveTo });
       expect(crumbBlock.holder.getAttribute("data-drop-indicator")).toBe("into");
       document.dispatchEvent(createMouseEvent("mouseup", { clientX: 50, clientY: 222 }));
       await vi.runAllTimersAsync();
 
+      expect(moveTo).toHaveBeenCalledWith(blocks[0], { parentId: null, afterId: blocks[blocks.length - 1].id });
+      expect(modules.BlockSelection.selectBlock).toHaveBeenCalledWith(blocks[0]);
+      expect(loadDocument).not.toHaveBeenCalled();
       expect(saveDocument).not.toHaveBeenCalled();
       expect(removeBlock).not.toHaveBeenCalled();
     });

@@ -49,7 +49,7 @@ import {
   resolveMoveDestination,
 } from './utils/moveDestination';
 import { dropCaretOnBodyPress, surfaceOwnsPress } from './utils/dragSurface';
-import { blocksForPage, isShownPage, pageDropHost, pageMoveEffects, type PageDropHost } from './utils/pageDrop';
+import { blocksForPage, pageDropHost, pageMoveEffects, pageVerdict, type PageDropHost } from './utils/pageDrop';
 import type { OutputBlockData, OutputData } from '../../../../types';
 import { movedDatabases } from '../../../tools/page/database-page-move';
 import { logLabeled } from '../../utils/logger';
@@ -1279,19 +1279,6 @@ export class DragController extends Module {
    * @returns the page as it was, and the blocks it now holds
    */
   private async copyIntoPage(host: PageDropHost, pageId: string, ids: ReadonlySet<string>): Promise<{ original: OutputData; moved: OutputBlockData[] } | null> {
-    // `unknown`: a JS host may answer any value, and only `true` allows the move.
-    const allowed: unknown = host.canMoveInto === undefined ? true : await host.canMoveInto(pageId);
-
-    if (allowed !== true) {
-      logLabeled('Drop into a page: canMoveInto refused the page; nothing moved.', 'warn');
-
-      return null;
-    }
-    if (await isShownPage(host, pageId)) {
-      logLabeled('Drop into a page: that page is this one; nothing moved.', 'warn');
-
-      return null;
-    }
     const original = await host.loadDocument(pageId);
 
     if (original === null || original === undefined) {
@@ -1345,6 +1332,33 @@ export class DragController extends Module {
   }
 
   /**
+   * Moves the dragged blocks to the end of this page, after its last top-level
+   * block, as one undo step, and selects them.
+   * @param sourceBlocks - the dragged blocks, descendants included
+   */
+  private moveToPageEnd(sourceBlocks: Block[]): void {
+    const { BlockManager, YjsManager } = this.Blok;
+    const ids = new Set(sourceBlocks.map(block => block.id));
+    const roots = sourceBlocks.filter(block => block.parentId === null || !ids.has(block.parentId));
+    const last = [...BlockManager.blocks].reverse().find(block => block.parentId === null && !ids.has(block.id));
+    const rootIds = roots.map(block => block.id);
+    const tail = BlockManager.blocks.filter(block => block.parentId === null).map(block => block.id).slice(-rootIds.length);
+    const alreadyLast = tail.length === rootIds.length && tail.every((id, index) => id === rootIds[index]);
+
+    if (last !== undefined && !alreadyLast) {
+      YjsManager.markBlocksBefore?.(rootIds, this.shownAtPickup);
+      YjsManager.transactMoves(() => {
+        roots.reduce((afterId, root) => {
+          BlockManager.moveTo(root, { parentId: null, afterId });
+
+          return root.id;
+        }, last.id);
+      }, true);
+    }
+    this.selectDropped(rootIds);
+  }
+
+  /**
    * Moves the dragged blocks to the end of another page's document, through
    * the host's loadDocument and saveDocument, then removes them here as one
    * undo step. Nothing leaves this page unless the page's save resolved.
@@ -1358,6 +1372,22 @@ export class DragController extends Module {
     const host = pageDropHost(owner.tool?.settings);
 
     if (host === null) {
+      return;
+    }
+    const verdict = await pageVerdict(host, pageId).catch((error: unknown) => {
+      logLabeled(`Drop into a page failed; nothing moved. ${String(error)}`, 'warn');
+
+      return 'refused' as const;
+    });
+
+    if (verdict === 'refused') {
+      return;
+    }
+    // Notion moves the block to the end of the page it is on. This editor holds
+    // that page, so its stored document is never written: the next save would lose the block.
+    if (verdict === 'shown') {
+      this.moveToPageEnd(sourceBlocks);
+
       return;
     }
     const written = await this.copyIntoPage(host, pageId, new Set(sourceBlocks.map(block => block.id))).catch((error: unknown) => {

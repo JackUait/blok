@@ -569,6 +569,73 @@ export const pointAtInputBoundary = (
     offset: range.startOffset };
 };
 
+/** What a held drag extends by: a plain press, a double press or a triple press. */
+export type DragGranularity = 'character' | 'word' | 'block';
+
+type DragPoint = { node: Node; offset: number };
+
+/** Made on first use: an Intl object at module load slows every page that loads Blok. */
+const wordSegmenter: { value: Intl.Segmenter | null } = { value: null };
+
+/**
+ * The start or end of the word at `point`, when the point is in a text node
+ * inside or right after a word. Any other point is given back as is.
+ */
+const wordEdge = (point: DragPoint, toEnd: boolean): DragPoint => {
+  if (!(point.node instanceof Text)) {
+    return point;
+  }
+
+  wordSegmenter.value ??= new Intl.Segmenter(undefined, { granularity: 'word' });
+
+  const segments = wordSegmenter.value.segment(point.node.data);
+  const at = segments.containing(point.offset);
+  const word = at?.isWordLike === true ? at : segments.containing(point.offset - 1);
+
+  if (word?.isWordLike !== true) {
+    return point;
+  }
+
+  return { node: point.node,
+    offset: toEnd ? word.index + word.segment.length : word.index };
+};
+
+/**
+ * A double-press drag extends by whole words and a triple-press drag by whole
+ * blocks in every block it reaches, as Notion's (and the browser's own within
+ * one block). The anchor keeps the whole word or block that was pressed.
+ * @param anchor - where the drag started
+ * @param focus - where the pointer is
+ * @param granularity - what the press selects
+ */
+export const snapDragPoints = (
+  anchor: DragPoint,
+  focus: DragPoint,
+  granularity: DragGranularity
+): { anchor: DragPoint; focus: DragPoint } => {
+  if (granularity === 'character') {
+    return { anchor, focus };
+  }
+
+  const order = anchor.node === focus.node
+    ? Math.sign(focus.offset - anchor.offset)
+    : (anchor.node.compareDocumentPosition(focus.node) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 ? 1 : -1;
+  const forward = order >= 0;
+
+  if (granularity === 'word') {
+    return { anchor: wordEdge(anchor, !forward),
+      focus: wordEdge(focus, forward) };
+  }
+
+  const anchorHost = getEditingHost(anchor.node);
+  const focusHost = getEditingHost(focus.node);
+
+  return {
+    anchor: anchorHost === null ? anchor : pointAtInputBoundary(anchorHost, !forward),
+    focus: focusHost === null ? focus : pointAtInputBoundary(focusHost, forward),
+  };
+};
+
 /**
  * Which end of a block a drag focus should snap to when the caret hit test
  * found no character under the pointer.

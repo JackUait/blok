@@ -12,10 +12,11 @@ import {
   nearestRowIndex,
   pointAtInputBoundary,
   resolveCrossBlockTextSelection,
+  snapDragPoints,
   textRangeDeletePlan,
   visibleVerticalBounds
 } from '../selection/cross-block-range';
-import type { CrossBlockTextSelection } from '../selection/cross-block-range';
+import type { CrossBlockTextSelection, DragGranularity } from '../selection/cross-block-range';
 import { SelectionUtils } from '../selection/index';
 import { SELF_PLACING_PARENTS } from '../../tools/nested-blocks';
 import { announce } from '../utils/announcer';
@@ -33,6 +34,15 @@ import { findScrollableAncestor } from './drag/utils/findScrollableAncestor';
  */
 const DRAG_SCROLL_OPTIONS: AddEventListenerOptions = { capture: true,
   passive: true };
+
+/** A press's click count read as what its drag extends by. */
+const granularityOfPress = (detail: number): DragGranularity => {
+  if (detail >= 3) {
+    return 'block';
+  }
+
+  return detail === 2 ? 'word' : 'character';
+};
 
 /**
  *
@@ -105,6 +115,9 @@ export class CrossBlockSelection extends Module {
    * of the same gesture and must never both run.
    */
   private textDragActive = false;
+
+  /** What the press selects: a double press drags by words, a triple press by blocks. */
+  private dragGranularity: DragGranularity = 'character';
 
   /**
    * The spanning range the drag last asked for, plus a one-shot permit to
@@ -323,6 +336,7 @@ export class CrossBlockSelection extends Module {
     this.dragPressBlock = block;
     this.gestureTakenByTool = false;
     this.pressedOnRange = event.detail <= 1 && this.rangeStandsIn(block);
+    this.dragGranularity = granularityOfPress(event.detail);
 
     /**
      * A press on selected text keeps that selection until the button comes up
@@ -1061,15 +1075,16 @@ export class CrossBlockSelection extends Module {
       return;
     }
 
-    const applied = applySpanningSelection(anchor, focus.point);
+    const points = snapDragPoints(anchor, focus.point, this.dragGranularity);
+    const applied = applySpanningSelection(points.anchor, points.focus);
 
     if (applied === null) {
       return;
     }
 
     this.textDragIntent = {
-      anchor,
-      focus: focus.point,
+      anchor: points.anchor,
+      focus: points.focus,
       applied: {
         startContainer: applied.startContainer,
         startOffset: applied.startOffset,

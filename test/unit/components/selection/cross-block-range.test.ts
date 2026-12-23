@@ -9,6 +9,7 @@ import {
   hasCrossHostSelectionWithin,
   nearestRowIndex,
   resolveCrossBlockTextSelection,
+  snapDragPoints,
   splitRangeByEditingHost,
   textRangeDeletePlan
 } from '../../../../src/components/selection/cross-block-range';
@@ -429,5 +430,68 @@ describe('cross-block-range', () => {
       expect(textRangeDeletePlan(all, cells[0], otherCell)?.mode).toBe('none');
       expect(textRangeDeletePlan(all, below, row)?.mode).toBe('none');
     });
+  });
+});
+
+describe('snapDragPoints', () => {
+  const host = (text: string): { el: HTMLElement; node: Text } => {
+    const el = document.createElement('div');
+
+    el.setAttribute('contenteditable', 'true');
+    el.textContent = text;
+    document.body.appendChild(el);
+
+    return { el, node: el.firstChild as Text };
+  };
+
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  it('leaves a plain drag on the characters', () => {
+    const a = host('some words');
+    const b = host('Second paragraph');
+    const snapped = snapDragPoints({ node: a.node, offset: 1 }, { node: b.node, offset: 10 }, 'character');
+
+    expect(snapped.anchor.offset).toBe(1);
+    expect(snapped.focus.offset).toBe(10);
+  });
+
+  it('a word drag ends on whole words: forward from the word start to the end of the word under the pointer', () => {
+    const a = host('First paragraph with some words to drag.');
+    const b = host('Second paragraph here.');
+    const snapped = snapDragPoints({ node: a.node, offset: 22 }, { node: b.node, offset: 10 }, 'word');
+
+    expect(snapped.anchor).toEqual({ node: a.node, offset: 21 });
+    expect(snapped.focus).toEqual({ node: b.node, offset: 16 });
+  });
+
+  it('a backward word drag keeps the whole pressed word and starts at the word under the pointer', () => {
+    const a = host('Second paragraph here.');
+    const b = host('First paragraph with some words to drag.');
+    const snapped = snapDragPoints({ node: b.node, offset: 21 }, { node: a.node, offset: 10 }, 'word');
+
+    expect(snapped.anchor).toEqual({ node: b.node, offset: 25 });
+    expect(snapped.focus).toEqual({ node: a.node, offset: 7 });
+  });
+
+  it('a block drag takes whole blocks', () => {
+    const a = host('First paragraph.');
+    const b = host('Second paragraph here.');
+    const text = (from: { node: Node; offset: number }, to: { node: Node; offset: number }): string => {
+      const range = document.createRange();
+
+      range.setStart(from.node, from.offset);
+      range.setEnd(to.node, to.offset);
+
+      return range.toString();
+    };
+    const forward = snapDragPoints({ node: a.node, offset: 5 }, { node: b.node, offset: 3 }, 'block');
+
+    expect(text(forward.anchor, forward.focus)).toBe('First paragraph.Second paragraph here.');
+
+    const backward = snapDragPoints({ node: b.node, offset: 3 }, { node: a.node, offset: 5 }, 'block');
+
+    expect(text(backward.focus, backward.anchor)).toBe('First paragraph.Second paragraph here.');
   });
 });

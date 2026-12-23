@@ -233,6 +233,53 @@ test.describe('cross-block text selection', () => {
     expect(state.blockTexts).toStrictEqual(['block text', 'Second block text', 'Third ']);
   });
 
+  test('a double-press drag extends by whole words past the first block, as Notion', async ({ page }) => {
+    await createBlokWithBlocks(page, createParagraphs([
+      'First paragraph with some words to drag.',
+      'Second paragraph here.',
+      'Third paragraph after.',
+    ]));
+
+    const press = await pointAtCharacter(editableByIndex(page, 0), 22);
+    const inSecond = await pointAtCharacter(editableByIndex(page, 1), 10);
+    const inThird = await pointAtCharacter(editableByIndex(page, 2), 2);
+
+    await page.mouse.move(press.x, press.y);
+    await page.mouse.down();
+    await page.mouse.up();
+    await page.mouse.down({ clickCount: 2 });
+    await page.mouse.move(inSecond.x, inSecond.y, { steps: 8 });
+
+    expect((await readSelectionState(page)).blockTexts).toStrictEqual(['some words to drag.', 'Second paragraph']);
+
+    await page.mouse.move(inThird.x, inThird.y, { steps: 8 });
+    await page.mouse.up();
+
+    expect((await readSelectionState(page)).blockTexts).toStrictEqual(['some words to drag.', 'Second paragraph here.', 'Third']);
+  });
+
+  test('a triple-press drag extends by whole blocks, as Notion', async ({ page }) => {
+    await createBlokWithBlocks(page, createParagraphs([
+      'First paragraph with some words to drag.',
+      'Second paragraph here.',
+      'Third paragraph after.',
+    ]));
+
+    const press = await pointAtCharacter(editableByIndex(page, 0), 22);
+    const inSecond = await pointAtCharacter(editableByIndex(page, 1), 10);
+
+    await page.mouse.move(press.x, press.y);
+    await page.mouse.down();
+    await page.mouse.up();
+    await page.mouse.down({ clickCount: 2 });
+    await page.mouse.up({ clickCount: 2 });
+    await page.mouse.down({ clickCount: 3 });
+    await page.mouse.move(inSecond.x, inSecond.y, { steps: 8 });
+    await page.mouse.up({ clickCount: 3 });
+
+    expect((await readSelectionState(page)).blockTexts).toStrictEqual(['First paragraph with some words to drag.', 'Second paragraph here.']);
+  });
+
   test('crossing the seam between two blocks never flashes a whole-block share', async ({ page }) => {
     await createBlokWithBlocks(page, createParagraphs([
       'First block text',

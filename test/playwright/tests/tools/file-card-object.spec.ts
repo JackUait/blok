@@ -71,7 +71,7 @@ test.describe('file card object', () => {
   test('is drawn on screen and skipped far off it', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'reads what Chromium skips');
     await createBlokWithFile(page, { url: `${REMOTE}/a.bin`, fileName: 'a.bin' });
-    const drawn = page.locator(`${FILE_BLOCK_SELECTOR} [data-file-object][aria-hidden="true"] > *`).first();
+    const drawn = page.locator(FILE_BLOCK_SELECTOR).locator('[data-role="file-object-punch-head"]');
     // Both frames: Chromium decides what to skip once per frame.
     const isDrawn = (): Promise<boolean> => drawn.evaluate((element) => new Promise((resolve) => {
       requestAnimationFrame(() => requestAnimationFrame(() => resolve(element.checkVisibility({ contentVisibilityAuto: true }))));

@@ -185,7 +185,7 @@ const createHarness = (options: HarnessOptions): Harness => {
     transactWithoutCapture: vi.fn((fn: () => void) => fn()),
     transactMoves: vi.fn((fn: () => void) => fn()),
     removeBlock: vi.fn(),
-    removeBlocks(ids: readonly string[]): void {
+    removeBlocks(this: { removeBlock: (id: string) => void }, ids: readonly string[]): void {
       ids.forEach((id) => {
         this.removeBlock(id);
       });

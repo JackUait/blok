@@ -229,7 +229,7 @@ const createBlockManager = (
       addBlock: vi.fn(),
       addBlockAt: vi.fn(),
       removeBlock: vi.fn(),
-      removeBlocks(ids: readonly string[]): void {
+      removeBlocks(this: { removeBlock: (id: string) => void }, ids: readonly string[]): void {
         ids.forEach((id) => {
           this.removeBlock(id);
         });
@@ -761,7 +761,7 @@ describe('BlockManager', () => {
     const yjsManagerMock = {
       addBlock: vi.fn(),
       removeBlock: vi.fn(),
-      removeBlocks(ids: readonly string[]): void {
+      removeBlocks(this: { removeBlock: (id: string) => void }, ids: readonly string[]): void {
         ids.forEach((id) => {
           this.removeBlock(id);
         });
@@ -1095,7 +1095,7 @@ describe('BlockManager', () => {
       addBlock: vi.fn(),
       addBlockAt: vi.fn(),
       removeBlock: vi.fn(),
-      removeBlocks(ids: readonly string[]): void {
+      removeBlocks(this: { removeBlock: (id: string) => void }, ids: readonly string[]): void {
         ids.forEach((id) => {
           this.removeBlock(id);
         });
@@ -1181,7 +1181,7 @@ describe('BlockManager', () => {
       addBlock: vi.fn(),
       addBlockAt: vi.fn(),
       removeBlock: vi.fn(),
-      removeBlocks(ids: readonly string[]): void {
+      removeBlocks(this: { removeBlock: (id: string) => void }, ids: readonly string[]): void {
         ids.forEach((id) => {
           this.removeBlock(id);
         });
@@ -1741,7 +1741,7 @@ describe('BlockManager', () => {
         YjsManager: {
           addBlock: vi.fn(),
           removeBlock: vi.fn(),
-          removeBlocks(ids: readonly string[]): void {
+          removeBlocks(this: { removeBlock: (id: string) => void }, ids: readonly string[]): void {
             ids.forEach((id) => {
               this.removeBlock(id);
             });
@@ -1871,7 +1871,7 @@ describe('BlockManager', () => {
         YjsManager: {
           addBlock: vi.fn(),
           removeBlock: vi.fn(),
-          removeBlocks(ids: readonly string[]): void {
+          removeBlocks(this: { removeBlock: (id: string) => void }, ids: readonly string[]): void {
             ids.forEach((id) => {
               this.removeBlock(id);
             });

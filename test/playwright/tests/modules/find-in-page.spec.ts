@@ -1764,12 +1764,13 @@ test.describe('find in page', () => {
       const code = page.getByTestId('code-content');
 
       // Prism paints token spans; the replace must be followed by that repaint.
+      // `null` is a keyword, so the repaint has a new span to add.
       await expect.poll(() => code.evaluate((element) => element.querySelector('span') !== null)).toBe(true);
       await code.click();
       await page.keyboard.press(REPLACE_KEY);
       await page.getByTestId('find-input').fill('hello');
       await expect(page.getByTestId('find-counter')).toHaveText('1 of 2');
-      await page.getByTestId('find-replace-input').fill('bye');
+      await page.getByTestId('find-replace-input').fill('null');
       await code.evaluate((element) => {
         const flag = element as HTMLElement & { __repainted?: boolean };
 
@@ -1788,7 +1789,7 @@ test.describe('find in page', () => {
       await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 
       await expect(page.getByTestId('find-replace-input')).toBeFocused();
-      await expect(code).toHaveText('const bye = "hello";');
+      await expect(code).toHaveText('const null = "hello";');
     });
   });
 

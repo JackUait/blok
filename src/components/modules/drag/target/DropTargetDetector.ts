@@ -1692,7 +1692,8 @@ export class DropTargetDetector {
     clientX: number,
     clientY: number
   ): DropTarget | null {
-    if (!this.sideDropsAllowed(clientX)) {
+    // Notion never offers a side bar beside a database.
+    if (!this.sideDropsAllowed(clientX) || targetBlock.name === 'database') {
       return null;
     }
 
@@ -1821,7 +1822,7 @@ export class DropTargetDetector {
     const parent = block.parentId === null ? undefined : this.blockManager.getBlockById(block.parentId);
     const takesSide = parent === undefined || isToggleBlock(parent);
 
-    if (!takesSide || block.name === 'table' || block.name === 'column_list' || firstShownNestedChild(block) !== null || !this.sideDropsAllowed(clientX)) {
+    if (!takesSide || block.name === 'table' || block.name === 'column_list' || block.name === 'database' || firstShownNestedChild(block) !== null || !this.sideDropsAllowed(clientX)) {
       return null;
     }
 

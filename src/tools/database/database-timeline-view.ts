@@ -1780,7 +1780,8 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
     document.addEventListener('pointermove', this.onPointerMove);
     document.addEventListener('pointerup', this.onPointerUp);
     document.addEventListener('pointercancel', this.cancelDrag);
-    document.addEventListener('keydown', this.onDragKeyDown);
+    // Window capture: an edge press picks the bar, and the pick's document-capture Escape would take the key first.
+    window.addEventListener('keydown', this.onDragKeyDown, true);
   }
 
   private readonly onPointerMove = (event: PointerEvent): void => {
@@ -2312,7 +2313,7 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
     document.removeEventListener('pointermove', this.onPointerMove);
     document.removeEventListener('pointerup', this.onPointerUp);
     document.removeEventListener('pointercancel', this.cancelDrag);
-    document.removeEventListener('keydown', this.onDragKeyDown);
+    window.removeEventListener('keydown', this.onDragKeyDown, true);
   }
 
   /**

@@ -100,6 +100,47 @@ describe('timeline bar drop selection', () => {
     expect(holder?.querySelector('[data-blok-database-timeline-row][data-row-id="r1"]')?.hasAttribute('data-blok-database-row-selected')).toBe(false);
   });
 
+  // research/r14-notion-db1-db2.md db-timeline-bar-escape: Escape puts a stretched bar back, and the release saves nothing.
+  // The edge press picks the bar first, so the pick's own Escape must not take the key from the drag.
+  it('cancels an end-edge stretch on Escape, and the release keeps the dates', async () => {
+    const blok = new Blok({
+      holder,
+      dataModel: 'hierarchical',
+      tools: { paragraph: Paragraph, database: { class: DatabaseTool, config: {} }, 'database-row': DatabaseRowTool },
+      data: { blocks: doc() },
+    } as never) as unknown as { isReady: Promise<unknown>; destroy: () => void; save: () => Promise<OutputData> };
+
+    editor = blok;
+    await blok.isReady;
+    await quiet();
+
+    const canvas = holder?.querySelector<HTMLElement>('[data-blok-database-timeline-canvas]');
+    const handle = holder?.querySelector<HTMLElement>('[data-blok-database-timeline-bar][data-row-id="r2"] [data-blok-database-timeline-resize="end"]');
+    const timeline = holder?.querySelector<HTMLElement>('[data-blok-database-timeline]');
+
+    if (canvas === null || canvas === undefined || handle === null || handle === undefined || timeline === null || timeline === undefined) throw new Error('no timeline');
+    const days = timelineWindow(today(), 'month').days;
+
+    vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue({
+      left: 0, top: 0, width: days * TIMELINE_DAY_WIDTH.month, height: 400, right: days * TIMELINE_DAY_WIDTH.month, bottom: 400, x: 0, y: 0, toJSON: () => ({}),
+    });
+    const xOf = (day: string): number => daysBetween(timelineWindow(today(), 'month').start, day) * TIMELINE_DAY_WIDTH.month + 20;
+
+    pointer('pointerdown', handle, xOf(today()));
+    pointer('pointermove', document, xOf(addDays(today(), 2)));
+    expect(timeline.getAttribute('data-dragging')).toBe('end');
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+
+    expect(timeline.hasAttribute('data-dragging')).toBe(false);
+    pointer('pointermove', document, xOf(addDays(today(), 3)));
+    pointer('pointerup', document, xOf(addDays(today(), 3)));
+    await quiet();
+
+    const saved = (await blok.save()).blocks.find((block) => block.id === 'r2');
+
+    expect((saved?.data as { properties: Record<string, unknown> }).properties.due).toBe(today());
+  });
+
   // notion-motion.md Round 50 §2, Round 51 §5: a click outside the database clears a selected bar; one on the timeline header keeps it.
   it('clears a bar selected by an edge press on a click outside the database, and keeps it on one inside', async () => {
     editor = new Blok({

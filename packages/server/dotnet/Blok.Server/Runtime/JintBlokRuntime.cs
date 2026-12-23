@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Reflection;
 using System.Threading.Channels;
 using Blok.Server.Documents;
@@ -108,7 +109,11 @@ internal sealed class JintBlokRuntime : IBlokRuntime
   private readonly string script;
   private readonly TimeSpan timeout;
   private readonly long allocationBudgetBytes;
-  private readonly Channel<Engine> engines;
+  // The engine used last is taken first: it keeps what earlier calls built.
+  private readonly ConcurrentStack<Engine> engines = new();
+
+  // One token for each engine in the stack.
+  private readonly Channel<bool> free = Channel.CreateUnbounded<bool>();
 
   internal JintBlokRuntime(
       string script,
@@ -127,12 +132,6 @@ internal sealed class JintBlokRuntime : IBlokRuntime
     this.script = script;
     this.timeout = timeout ?? DefaultTimeout;
     this.allocationBudgetBytes = allocationBudgetBytes ?? DefaultAllocationBudgetBytes;
-    engines = Channel.CreateBounded<Engine>(new BoundedChannelOptions(poolSize)
-    {
-      FullMode = BoundedChannelFullMode.Wait,
-      SingleReader = false,
-      SingleWriter = false,
-    });
 
     for (var index = 0; index < poolSize; index++)
     {
@@ -174,10 +173,7 @@ internal sealed class JintBlokRuntime : IBlokRuntime
             exception);
       }
 
-      if (!engines.Writer.TryWrite(engine))
-      {
-        throw new InvalidOperationException("Could not initialize the Blok runtime pool.");
-      }
+      Return(engine);
     }
   }
 
@@ -231,7 +227,7 @@ internal sealed class JintBlokRuntime : IBlokRuntime
       ArgumentOutOfRangeException.ThrowIfLessThan(budget, MinimumTimeout, nameof(timeout));
     }
 
-    var engine = await engines.Reader.ReadAsync(cancellationToken);
+    var engine = await TakeAsync(cancellationToken);
     var deadline = Deadline(engine);
     var callTimeout = timeout ?? this.timeout;
 
@@ -242,7 +238,6 @@ internal sealed class JintBlokRuntime : IBlokRuntime
      */
     using var waitLimit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
     var reusable = true;
-    var returned = false;
     var running = false;
     string result;
 
@@ -356,15 +351,25 @@ internal sealed class JintBlokRuntime : IBlokRuntime
         returnedEngine = engine;
       }
 
-      returned = engines.Writer.TryWrite(returnedEngine);
-    }
-
-    if (!returned)
-    {
-      throw new InvalidOperationException("Could not return an engine to the Blok runtime pool.");
+      Return(returnedEngine);
     }
 
     return result;
+  }
+
+  private void Return(Engine engine)
+  {
+    engines.Push(engine);
+    free.Writer.TryWrite(true);
+  }
+
+  private async ValueTask<Engine> TakeAsync(CancellationToken cancellationToken)
+  {
+    await free.Reader.ReadAsync(cancellationToken);
+
+    return engines.TryPop(out var engine)
+        ? engine
+        : throw new InvalidOperationException("The Blok runtime pool lost an engine.");
   }
 
   /*

@@ -7,6 +7,19 @@ namespace Blok.Server.Tests.Runtime;
 
 public sealed class JintBlokRuntimeTests
 {
+  // An engine keeps what earlier calls built, so the next call takes the one used last.
+  [Fact]
+  public async Task OneCallAtATimeStaysOnOneEngine()
+  {
+    var runtime = new JintBlokRuntime(
+        "let calls = 0; globalThis.blokServerInvoke = () => String(++calls);", poolSize: 3);
+
+    for (var call = 1; call <= 20; call++)
+    {
+      Assert.Equal(call.ToString(System.Globalization.CultureInfo.InvariantCulture), await runtime.InvokeAsync("count", "{}"));
+    }
+  }
+
   [Fact]
   public async Task ImportsMarkdown()
   {

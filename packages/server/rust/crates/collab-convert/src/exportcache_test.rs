@@ -232,3 +232,44 @@ fn a_page_field_change_is_reported_once() {
     cache.export(&doc, &fields, None).unwrap();
     assert!(cache.take_page_touched() && !cache.take_page_touched());
 }
+
+/// One update may hold any number of link changes to one block, and each
+/// reading of the block walks all its children.
+#[test]
+fn many_link_changes_read_a_block_once() {
+    const CHANGES: usize = 300;
+    for change in ["children", "parent", "nested", "block"] {
+        let doc = Doc::new(Options::default());
+        doc.transact(|txn| {
+            for at in 0..=CHANGES {
+                add_block(&doc, txn, &format!("b{at}"), "paragraph", "x");
+            }
+            Ok(())
+        })
+        .unwrap();
+        let fields = RichTextFields::built_in();
+        let mut cache = ExportCache::default();
+        cache.export(&doc, &fields, None).unwrap();
+        doc.transact(|txn| {
+            let parent = block(&doc, "b0").unwrap();
+            let children = parent.get("contentIds").unwrap().as_array().unwrap();
+            let mut inner = children.clone();
+            for at in 1..=CHANGES {
+                let id = text(&format!("b{at}"));
+                match change {
+                    "children" => children.insert(txn, 0, vec![id])?,
+                    "parent" => parent.set(txn, "parentId", id)?,
+                    "nested" => {
+                        inner.insert(txn, 0, vec![Array::new(Vec::new()).into()])?;
+                        inner = inner.get(0).unwrap().as_array().unwrap();
+                    }
+                    _ => doc.get_map("blocks")?.set(txn, "b0", id)?,
+                }
+            }
+            Ok(())
+        })
+        .unwrap();
+        cache.export(&doc, &fields, None).unwrap();
+        assert_eq!(cache.link_reads, 1, "{change}");
+    }
+}

@@ -266,19 +266,24 @@ impl BlockTree {
         }
     }
 
-    /// Takes one key of the blocks map as it is now.
-    pub(crate) fn reread(&mut self, id: &Str) {
-        self.entries.remove(id);
-        if self.block_map.get(&id[..]).is_none() {
-            if self.all_ids.remove(id) {
-                self.ids.retain(|known| known != id);
+    /// Takes these keys of the blocks map as they are now.
+    pub(crate) fn reread(&mut self, ids: &HashSet<Str>) {
+        let mut removed = false;
+        for id in ids {
+            self.entries.remove(id);
+            if self.block_map.get(&id[..]).is_none() {
+                removed |= self.all_ids.remove(id);
+                continue;
             }
-            return;
+            if self.all_ids.insert(id.clone()) {
+                self.ids.push(id.clone());
+            }
+            self.read_entry(id.clone());
         }
-        if self.all_ids.insert(id.clone()) {
-            self.ids.push(id.clone());
+        if removed {
+            let all_ids = &self.all_ids;
+            self.ids.retain(|known| all_ids.contains(known));
         }
-        self.read_entry(id.clone());
     }
 
     /// The string children [`project_hierarchy`] keeps.

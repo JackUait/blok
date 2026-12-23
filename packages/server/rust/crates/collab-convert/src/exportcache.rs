@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use blok_jsjson::Str;
@@ -25,6 +25,8 @@ pub struct ExportCache {
     page_touched: bool,
     /// Blocks read from the doc so far.
     pub(crate) reads: usize,
+    /// Blocks whose parent and children were read again.
+    pub(crate) link_reads: usize,
 }
 
 #[derive(Default)]
@@ -97,15 +99,21 @@ impl ExportCache {
         if let Some((known, tree)) = &mut self.source
             && known == doc
         {
+            // Read once at the end: one update may change one block's links
+            // many times.
+            let mut stale = HashSet::new();
             for place in doc.take_touched() {
                 if place.root.to_string() == ORDER_ROOT {
                     self.links_touched = true;
                 } else if PAGE_MAPS.contains(&place.root.to_string().as_str()) {
                     self.page_touched = true;
                 } else if place.root.to_string() == BLOCKS_ROOT {
-                    self.links_touched |= touch_block(tree, &mut self.blocks, &place);
+                    stale.extend(touch_block(&mut self.blocks, place));
                 }
             }
+            self.links_touched |= !stale.is_empty();
+            self.link_reads += stale.len();
+            tree.reread(&stale);
             return Ok(());
         }
         doc.watch_touched();
@@ -116,33 +124,25 @@ impl ExportCache {
             links_touched: true,
             page_touched: true,
             reads: self.reads,
+            link_reads: self.link_reads,
             ..ExportCache::default()
         };
         Ok(())
     }
 }
 
-/// Answers whether the block's links may have changed.
-fn touch_block(
-    tree: &mut BlockTree,
-    blocks: &mut HashMap<Str, CachedBlock>,
-    place: &Place,
-) -> bool {
-    let Some(id) = &place.keys[0] else {
-        return false;
+/// Answers the block when its links may have changed.
+fn touch_block(blocks: &mut HashMap<Str, CachedBlock>, place: Place) -> Option<Str> {
+    let [Some(id), field] = place.keys else {
+        return None;
     };
     if place.depth == 1 {
-        blocks.remove(id);
-        tree.reread(id);
-        return true;
+        blocks.remove(&id);
+        return Some(id);
     }
-    if let Some(block) = blocks.get_mut(id) {
+    if let Some(block) = blocks.get_mut(&id) {
         block.fresh = false;
     }
-    let field = place.keys[1].as_ref().map(Str::to_string);
-    let links = matches!(field.as_deref(), Some("parentId" | "contentIds"));
-    if links {
-        tree.reread(id);
-    }
-    links
+    let field = field.map(|field| field.to_string());
+    matches!(field.as_deref(), Some("parentId" | "contentIds")).then_some(id)
 }

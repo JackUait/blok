@@ -39,6 +39,33 @@ public class TransactionCostTests
     Assert.Equal([written], local);
   }
 
+  /// <summary>
+  /// A room encodes its whole document every 64 frames, so the lists it
+  /// fills are sized once and not grown from nothing.
+  /// </summary>
+  [Fact]
+  public void AStateIsEncodedWithoutGrowingLists()
+  {
+    const int Keys = 20_000;
+    var doc = new YDoc(1);
+
+    doc.Transact(transaction =>
+    {
+      for (var key = 0; key < Keys; key++)
+      {
+        doc.GetMap("m").Set(transaction, $"key {key}", true);
+      }
+    });
+    doc.EncodeStateAsUpdate();
+
+    var before = GC.GetAllocatedBytesForCurrentThread();
+    var state = doc.EncodeStateAsUpdate();
+    var spent = GC.GetAllocatedBytesForCurrentThread() - before;
+
+    // The answer, 24 bytes a struct to write it into, 16 to list it.
+    Assert.InRange(spent, 0, state.Length + (24 + 16) * Keys + 4096);
+  }
+
   private static byte[] Write(YDoc doc, string key, object value)
   {
     var map = doc.GetMap("m");

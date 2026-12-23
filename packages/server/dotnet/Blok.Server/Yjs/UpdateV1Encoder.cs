@@ -66,6 +66,8 @@ internal static class UpdateV1Encoder
     ArgumentNullException.ThrowIfNull(writer);
     ArgumentNullException.ThrowIfNull(runs);
 
+    // About what a struct of a page takes; more text only grows the buffer.
+    writer.Reserve((int)Math.Min(24L * runs.Sum(run => (long)run.Structs.Count), Array.MaxLength / 2));
     writer.WriteVarUint((ulong)runs.Count);
 
     foreach (var run in runs)

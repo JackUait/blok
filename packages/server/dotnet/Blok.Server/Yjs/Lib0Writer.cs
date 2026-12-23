@@ -1,4 +1,3 @@
-using System.Buffers;
 using System.Buffers.Binary;
 using System.Numerics;
 using System.Text;
@@ -25,12 +24,35 @@ internal sealed class Lib0Writer
       encoderShouldEmitUTF8Identifier: false,
       throwOnInvalidBytes: false);
 
-  private readonly ArrayBufferWriter<byte> buffer = new();
+  private byte[] buffer = [];
+  private int length;
+
+  /// <summary>Makes room for <paramref name="size"/> more bytes.</summary>
+  public void Reserve(int size)
+  {
+    if (buffer.Length - length < size)
+    {
+      Array.Resize(ref buffer, Math.Max(length + size, (int)Math.Min(2L * Math.Max(buffer.Length, 32), Array.MaxLength)));
+    }
+  }
+
+  /// <summary>The next <paramref name="size"/> bytes, for the caller to fill.</summary>
+  private Span<byte> Take(int size)
+  {
+    Reserve(size);
+    length += size;
+
+    return buffer.AsSpan(length - size, size);
+  }
 
   public void WriteUint8(byte value)
   {
-    buffer.GetSpan(1)[0] = value;
-    buffer.Advance(1);
+    if (length == buffer.Length)
+    {
+      Reserve(1);
+    }
+
+    buffer[length++] = value;
   }
 
   public void WriteVarUint(ulong value)
@@ -79,40 +101,35 @@ internal sealed class Lib0Writer
   {
     ArgumentNullException.ThrowIfNull(value);
 
-    var length = SubstitutingUtf8.GetByteCount(value);
+    var size = SubstitutingUtf8.GetByteCount(value);
 
-    WriteVarUint((ulong)length);
-    SubstitutingUtf8.GetBytes(value, buffer.GetSpan(length));
-    buffer.Advance(length);
+    WriteVarUint((ulong)size);
+    SubstitutingUtf8.GetBytes(value, Take(size));
   }
 
   public void WriteVarBytes(ReadOnlySpan<byte> value)
   {
     WriteVarUint((ulong)value.Length);
-    value.CopyTo(buffer.GetSpan(value.Length));
-    buffer.Advance(value.Length);
+    value.CopyTo(Take(value.Length));
   }
 
   public void WriteFloat32BigEndian(float value)
   {
-    BinaryPrimitives.WriteSingleBigEndian(buffer.GetSpan(4), value);
-    buffer.Advance(4);
+    BinaryPrimitives.WriteSingleBigEndian(Take(4), value);
   }
 
   public void WriteFloat64BigEndian(double value)
   {
-    BinaryPrimitives.WriteDoubleBigEndian(buffer.GetSpan(8), value);
-    buffer.Advance(8);
+    BinaryPrimitives.WriteDoubleBigEndian(Take(8), value);
   }
 
   public void WriteBigInt64BigEndian(BigInteger value)
   {
-    BinaryPrimitives.WriteInt64BigEndian(buffer.GetSpan(8), (long)value);
-    buffer.Advance(8);
+    BinaryPrimitives.WriteInt64BigEndian(Take(8), (long)value);
   }
 
   public byte[] ToArray()
   {
-    return buffer.WrittenSpan.ToArray();
+    return buffer.AsSpan(0, length).ToArray();
   }
 }

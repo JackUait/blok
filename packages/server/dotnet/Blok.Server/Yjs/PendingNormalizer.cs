@@ -123,6 +123,7 @@ internal static class PendingNormalizer
     var clock = Math.Max(start, structs[0].Id.Clock);
     var first = store.FindIndex(client, clock);
 
+    written.EnsureCapacity(written.Count + structs.Count - first);
     written.Add((structs[first], (int)(clock - structs[first].Id.Clock)));
 
     for (var index = first + 1; index < structs.Count; index++)

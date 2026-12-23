@@ -122,6 +122,20 @@ describe('lazy stylesheets', () => {
     expect(sheetText()).toBe('.a{}\n.db{}');
   });
 
+  it('writes sheets loaded together in one go, so the browser parses the CSS once', async () => {
+    const { mountStyles, loadSheets } = await lazyStyles();
+
+    mountStyles(`${marker('fonts')}${marker('database')}${marker('presence')}.end{}`, undefined);
+    const write = vi.spyOn(Node.prototype, 'textContent', 'set');
+
+    await loadSheets(['fonts', 'database', 'presence']);
+    const writes = write.mock.calls.length;
+
+    write.mockRestore();
+    expect(writes).toBe(1);
+    expect(document.getElementById('blok-styles')?.textContent).toBe('@font-face{font-family:Probe}.db{}.pr{}.end{}');
+  });
+
   it('shares one load between callers', async () => {
     const { loadSheet } = await lazyStyles();
 

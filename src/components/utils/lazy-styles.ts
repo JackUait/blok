@@ -88,27 +88,31 @@ const partsOf = (name: string, sheet: string, index = 1): Array<[string, string]
     : [[marker, sheet.slice(0, found.index)], ...partsOf(name, sheet.slice(found.index + found[0].length), index + 1)];
 };
 
-const write = (name: string): void => {
+/**
+ * Writes every loaded sheet that is not in #blok-styles yet, in one go: each
+ * write makes the browser parse all of Blok's CSS again.
+ */
+export const writeLoadedSheets = (): void => {
   const { css, written } = registry();
-  const sheet = css.get(name);
   const tag = typeof document === 'undefined' ? null : document.getElementById(EAGER_ID);
 
-  if (sheet === undefined || tag === null) {
+  if (tag === null) {
     return;
   }
 
   const done = written.get(tag) ?? new Set<string>();
+  const missing = [...css].filter(([name]) => !done.has(name));
 
-  if (done.has(name)) {
+  if (missing.length === 0) {
     return;
   }
 
-  tag.textContent = partsOf(name, sheet).reduce((text, [marker, part]) => {
+  tag.textContent = missing.flatMap(([name, sheet]) => partsOf(name, sheet)).reduce((text, [marker, part]) => {
     const pattern = markerOf(marker);
 
     return pattern.test(text) ? text.replace(pattern, () => part) : `${text}\n${part}`;
   }, tag.textContent ?? '');
-  done.add(name);
+  missing.forEach(([name]) => done.add(name));
   written.set(tag, done);
 };
 
@@ -128,32 +132,38 @@ export const mountStyles = (css: string, nonce: string | undefined): void => {
     document.head.prepend(tag);
   }
 
-  [...registry().css.keys()].forEach(write);
+  writeLoadedSheets();
 };
 
 /**
- * Loads a lazy sheet once per page. Never rejects: a failed load leaves the
- * marker in place. It is not retried, because browsers keep a failed import's
- * result.
+ * Loads lazy sheets, each once per page, and writes the new ones together when
+ * the last has arrived. Never rejects: a failed load leaves the marker in
+ * place. It is not retried, because browsers keep a failed import's result.
  */
-export const loadSheet = (name: LazySheet): Promise<void> => {
+export const loadSheets = async (names: readonly LazySheet[]): Promise<void> => {
   const { css, loads } = registry();
-  const known = loads.get(name);
+  const fresh = [...new Set(names)].filter((name) => !loads.has(name));
+  const arrived = Promise.all(fresh.map((name) => LOADERS[name]()
+    .then((module) => {
+      css.set(name, module.default);
+    })
+    .catch(() => undefined))).then(writeLoadedSheets);
+
+  fresh.forEach((name) => loads.set(name, arrived));
+
+  await Promise.all(names.map((name) => loads.get(name)));
+};
+
+/** {@link loadSheets} for one sheet. */
+export const loadSheet = (name: LazySheet): Promise<void> => {
+  const known = registry().loads.get(name);
 
   if (known !== undefined) {
     return known;
   }
+  void loadSheets([ name ]);
 
-  const load = LOADERS[name]()
-    .then((module) => {
-      css.set(name, module.default);
-      write(name);
-    })
-    .catch(() => undefined);
-
-  loads.set(name, load);
-
-  return load;
+  return registry().loads.get(name) ?? Promise.resolve();
 };
 
 export const isSheetLoaded = (name: LazySheet): boolean => registry().css.has(name);

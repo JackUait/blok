@@ -43,6 +43,7 @@ const mockLoadSheet = vi.hoisted(() => vi.fn((_name: string) => Promise.resolve(
 vi.mock('../../../src/components/utils/lazy-styles', async (importOriginal) => ({
   ...(await importOriginal<typeof LazyStyles>()),
   loadSheet: mockLoadSheet,
+  loadSheets: (names: string[]) => Promise.all(names.map((name) => mockLoadSheet(name))),
 }));
 
 vi.mock('../../../src/components/dom', () => ({

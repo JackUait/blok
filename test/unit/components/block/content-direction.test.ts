@@ -27,7 +27,10 @@ interface TestEditor {
   save: () => Promise<OutputData>;
   destroy: () => void;
   readOnly: { toggle: (state?: boolean) => Promise<boolean> };
-  blocks: { update: (id: string, data: Record<string, unknown>) => Promise<unknown> };
+  blocks: {
+    update: (id: string, data: Record<string, unknown>) => Promise<unknown>;
+    insert: (type: string, data: Record<string, unknown>, config?: unknown, index?: number, needToFocus?: boolean, replace?: boolean, id?: string) => unknown;
+  };
   history: { undo: () => void; redo: () => void; canUndo: () => boolean };
   module: {
     yjsManager: {
@@ -253,6 +256,15 @@ describe('per-block content direction', () => {
       expect(content('en').getAttribute('dir')).toBe('ltr');
       expect(content('num').hasAttribute('dir')).toBe(false);
       expect(content('empty').hasAttribute('dir')).toBe(false);
+    });
+
+    // A stamp written later restyles every line that something already laid out.
+    it('stamps a new block in the same task that adds it', async () => {
+      const instance = await boot([P('en', 'Hello!')]);
+
+      instance.blocks.insert('paragraph', { text: 'مرحبا' }, undefined, 1, false, false, 'ar');
+
+      expect(content('ar').getAttribute('dir')).toBe('rtl');
     });
 
     it('lets neutral and empty blocks follow an RTL editor', async () => {

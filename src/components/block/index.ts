@@ -432,6 +432,9 @@ export class Block extends EventsDispatcher<BlockEvents> {
     this.holder = this.toolRenderer.compose();
     registerBlockHolder(this.holder, this);
     this.ready = this.toolRenderer.ready;
+    // Now, not only when ready: a stamp written after the page was styled
+    // restyles the whole block.
+    this.syncContentDirection();
 
     // Not page content: its owner draws it elsewhere (a row's comments).
     if (this.isAnnotation) {

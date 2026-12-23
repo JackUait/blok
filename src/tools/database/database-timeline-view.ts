@@ -312,7 +312,7 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
   }
 
   private get canReorder(): boolean {
-    return this.canEdit && this.options.view.sorts.length === 0;
+    return this.canEdit;
   }
 
   private get rtl(): boolean {

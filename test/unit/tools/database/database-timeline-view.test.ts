@@ -2623,15 +2623,17 @@ describe('DatabaseTimelineView', () => {
       expect(root.querySelector('[data-blok-database-timeline-row-ghost]')).toBeNull();
     });
 
-    it('moves no row from its handle in a sorted view', () => {
+    // research/r14-notion-db1-db2.md db-gallery-timeline-reorder-sorted-refused: Notion shows the line in a sorted timeline; the tool asks to remove sorting.
+    it('drags a row from its handle in a sorted view, line and all, and hands the drop to the tool', () => {
       const { root, handlers } = mount({ view: timelineView({ showTimelineTable: true, sorts: [{ propertyId: 'p-due', direction: 'asc' }] }) });
 
       layOutRows(root);
       pointer('pointerdown', handle(root, 'r1'), 5, 110);
       pointer('pointermove', document, 5, 100 + 36 + 30);
+      expect(document.querySelector('[data-blok-database-drop-line]')).not.toBeNull();
       pointer('pointerup', document, 5, 100 + 36 + 30);
 
-      expect(handlers.moveRow).not.toHaveBeenCalled();
+      expect(handlers.moveRow).toHaveBeenCalledWith(expect.objectContaining({ rowId: 'r1' }));
     });
   });
 

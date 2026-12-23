@@ -5247,7 +5247,7 @@ describe('DatabaseTool', () => {
     };
 
     const sortedTool = (
-      type: 'board' | 'list' | 'table',
+      type: 'board' | 'list' | 'table' | 'gallery' | 'timeline',
       otherViews: DatabaseViewConfig[] = [],
       setup: { sorts?: DatabaseViewConfig['sorts']; personal?: Record<string, unknown>; groupBy?: string; config?: DatabaseConfig } = {},
     ): {
@@ -5736,6 +5736,31 @@ describe('DatabaseTool', () => {
       const { tool, element, childBlocks } = sortedTool('table');
 
       dropTableRow(tool, { rowId: 'row-x', beforeRowId: 'row-b', afterRowId: 'row-a', groupKey: '', fromGroupKey: '' });
+
+      expect(confirmTitle()).toBe('tools.database.removeSortingTitle');
+      expect(childBlocks.flatMap((block) => callsNamed(block, 'updatePosition'))).toHaveLength(0);
+
+      answer('confirm');
+      await Promise.resolve();
+
+      expect(tool.save(element).views[0].sorts).toEqual([]);
+      expect(manualOrder(childBlocks)).toEqual(['row-a', 'row-x', 'row-b', 'row-e']);
+
+      tool.destroy();
+    });
+
+    /** The drop a gallery or timeline view hands its tool. */
+    const dropViewRow = (tool: DatabaseTool, result: TableRowDropResult): void => {
+      const view = (tool as unknown as { view: { options: { handlers?: { moveRow?: (r: TableRowDropResult) => void } } } }).view;
+
+      view.options.handlers?.moveRow?.(result);
+    };
+
+    // research/r14-notion-db1-db2.md db-gallery-timeline-reorder-sorted-refused: Notion asks, as in a sorted table and list.
+    it.each(['gallery', 'timeline'] as const)('asks to remove sorting when a row is dropped in a sorted %s, and "Remove" lands it', async (type) => {
+      const { tool, element, childBlocks } = sortedTool(type);
+
+      dropViewRow(tool, { rowId: 'row-x', beforeRowId: 'row-b', afterRowId: 'row-a', groupKey: '', fromGroupKey: '' });
 
       expect(confirmTitle()).toBe('tools.database.removeSortingTitle');
       expect(childBlocks.flatMap((block) => callsNamed(block, 'updatePosition'))).toHaveLength(0);

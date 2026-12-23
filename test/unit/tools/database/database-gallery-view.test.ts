@@ -797,15 +797,18 @@ describe('DatabaseGalleryView', () => {
       expect(handlers.openRow).toHaveBeenCalledWith('r1');
     });
 
-    it('does not drag in a sorted view (D7) or when read-only', () => {
+    // research/r14-notion-db1-db2.md db-gallery-timeline-reorder-sorted-refused: Notion drags in a sorted gallery; the tool asks to remove sorting.
+    it('drags in a sorted view, and hands the drop to the tool', () => {
       const sorted = mount({ groups: three(), view: galleryView({ sorts: [{ propertyId: 'p-title', direction: 'asc' }] }) });
       const [first] = layOut(sorted.root);
 
       pointer('pointerdown', first, 10, 10);
       pointer('pointermove', document, 250, 10);
       pointer('pointerup', document, 250, 10);
-      expect(sorted.handlers.moveRow).not.toHaveBeenCalled();
+      expect(sorted.handlers.moveRow).toHaveBeenCalledWith(expect.objectContaining({ rowId: 'r1' }));
+    });
 
+    it('does not drag when read-only', () => {
       const readOnly = mount({ groups: three(), readOnly: true });
       const [card] = layOut(readOnly.root);
 

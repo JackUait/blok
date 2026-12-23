@@ -144,7 +144,7 @@ export class DatabaseGalleryView implements DatabaseViewRenderer {
   }
 
   private get canDrag(): boolean {
-    return !this.options.readOnly && this.options.handlers !== undefined && this.options.view.sorts.length === 0;
+    return !this.options.readOnly && this.options.handlers !== undefined;
   }
 
   createView(): HTMLDivElement {

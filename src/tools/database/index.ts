@@ -6671,7 +6671,7 @@ export class DatabaseTool implements BlockTool {
 
           if (rowId !== null) this.handleRowClick(rowId);
         },
-        moveRow: (result) => this.handleTableRowDrop(result),
+        moveRow: (result) => this.handleViewRowDrop(result),
         loadMore: (groupKey) => {
           shown.set(groupKey, (shown.get(groupKey) ?? limit) + limit);
           this.galleryShown.set(viewConfig.id, shown);
@@ -7514,8 +7514,7 @@ export class DatabaseTool implements BlockTool {
         writeDates: (rowId, write) => this.writeTimelineDates(rowId, write, startId, endId),
         // Notion leaves a reordered row selected, its title and its bar.
         moveRow: (result) => {
-          this.handleTableRowDrop(result);
-          this.landRow(result.rowId);
+          if (this.handleViewRowDrop(result)) this.landRow(result.rowId);
         },
         setZoom: (zoom) => this.updateActiveView({ timelineZoom: zoom }),
         openZoomMenu: (anchor) => this.openTimelineZoomMenu(anchor, viewConfig),
@@ -10491,6 +10490,22 @@ export class DatabaseTool implements BlockTool {
     else context.redraw();
     // The view settings "View name" field renames through here; the tabs show the name.
     if (changes.name !== undefined) owner.rebuildTabBar();
+  }
+
+  /**
+   * A gallery or timeline drop. Notion drags in a sorted one too and asks
+   * to remove sorting on the drop, as in a sorted table and list.
+   * Returns false when the drop waits on that question.
+   */
+  private handleViewRowDrop(result: TableRowDropResult): boolean {
+    if (this.sortsShown(this.shownView()).length > 0) {
+      this.onSortedRowDrop(result);
+
+      return false;
+    }
+    this.handleTableRowDrop(result);
+
+    return true;
   }
 
   private handleTableRowDrop(result: TableRowDropResult, context?: NativeWidgetContext): void {

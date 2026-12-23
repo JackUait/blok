@@ -9,17 +9,17 @@ import { MoveEvent } from './hook-events';
 import { MenuConfig } from './menu-config';
 
 /**
- * What a Tool's `pickInsert` gets from the toolbox.
- *
- * @see BlockToolConstructable.pickInsert
- */
-/**
  * What an Up or Down arrow asks a block that draws rows of its own (a
  * database): pick its first or last row, move the pick, report whether it
  * still holds the pick an arrow made, or drop it.
  */
 export type NavigationStep = 'enter-first' | 'enter-last' | 'next' | 'previous' | 'holds' | 'leave';
 
+/**
+ * What a Tool's `pickInsert` gets from the toolbox.
+ *
+ * @see BlockToolConstructable.pickInsert
+ */
 export interface ToolboxPickContext {
   /** The editor's API, for translations and the like. */
   api: API;

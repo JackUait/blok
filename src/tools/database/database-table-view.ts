@@ -743,6 +743,30 @@ export class DatabaseTableView implements DatabaseViewRenderer {
     this.grid.selectRows(rowIds);
   }
 
+  /** The rows the grid shows, top to bottom: a collapsed group's rows are not mounted. */
+  shownRowIds(): string[] {
+    return [...this.root?.querySelectorAll<HTMLElement>('[data-blok-database-table-row]') ?? []]
+      .map((rowEl) => rowEl.getAttribute('data-row-id') ?? '');
+  }
+
+  /** The row picked alone, or null when no row or several are. */
+  pickedRow(): string | null {
+    const selection = this.state.selection;
+
+    return selection?.kind === 'rows' && selection.rowIds.length === 1 ? selection.rowIds[0] : null;
+  }
+
+  /**
+   * Picks one row, or none, as a click on its checkbox does, and scrolls it into view.
+   * @param rowId - the row, or null to drop the pick
+   */
+  pickRow(rowId: string | null): void {
+    this.grid?.selectRows(rowId === null ? [] : [rowId]);
+    if (rowId !== null) {
+      this.root?.querySelector(`[data-blok-database-table-row][data-row-id="${CSS.escape(rowId)}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+  }
+
   /** Select a cell and open its editor, as a click on it does. */
   openCellEditor(ref: CellRef): void {
     this.grid?.clickCell(ref, false);

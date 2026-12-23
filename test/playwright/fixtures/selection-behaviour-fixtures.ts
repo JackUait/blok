@@ -255,6 +255,8 @@ export const SELECTION_BEHAVIOUR_FIXTURES: SelectionBehaviourFixture[] = [
     // `database-turn-into-page` leads once the host can make pages (databasePages).
     menuFirstGroup: [ 'database-edit-icon', 'database-lock', 'more-options' ],
     keyExceptions: {
+      // Up from the block below picks the last row the same way; selection-database-rows.spec.ts presses both.
+      ArrowDown: 'C8: a table or list view picks its first row, not the block below',
       Backspace: 'K10: asks before deleting',
       'ControlOrMeta+Shift+d': 'K30: duplicates without content',
       Enter: 'K7: nothing visible',
@@ -415,6 +417,6 @@ export const SELECTION_BEHAVIOUR_FIXTURES: SelectionBehaviourFixture[] = [
 export const SELECTION_BEHAVIOUR_EXEMPTIONS: Record<string, string> = {
   column: 'Lives only inside a column_list; the column_list row renders two of them.',
   tab: 'Lives only inside tabs; the tabs row renders one.',
-  'database-row': 'Lives only inside a database and is never a block selection today (C8, Q9).',
+  'database-row': 'Lives only inside a database. Up and Down reach it as the view\'s row pick, never as a block selection (C8); the database row and selection-database-rows.spec.ts cover it.',
   'database-comment': 'An annotation drawn by its database, never page content.',
 };

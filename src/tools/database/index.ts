@@ -7,7 +7,7 @@ import { DATABASE_COMMENT_HANDLERS } from '../../shared/tool-actions/database-co
 import { databaseSanitize } from '../../shared/tool-descriptions/sanitize/blocks';
 import { INLINE_TEXT_SANITIZE } from '../../shared/inline-text-sanitize';
 import { clean as cleanHtml } from '../../components/utils/sanitizer';
-import type { API, BlockAPI, BlockTool, BlockToolConstructorOptions, BlockToolData, OutputData, PageHeaderAction, ToolboxConfig, ToolboxConfigEntry, ToolSanitizerConfig } from '../../../types';
+import type { API, BlockAPI, BlockTool, BlockToolConstructorOptions, BlockToolData, NavigationStep, OutputData, PageHeaderAction, ToolboxConfig, ToolboxConfigEntry, ToolSanitizerConfig } from '../../../types';
 import type { AgentRun } from '../../../types/api';
 import type { BlockReplayCapture } from '../../../types/events/editor-events';
 import { HistoryDraftsCommit, type HistoryDraftsCommitPayload } from '../../components/events/HistoryDraftsCommit';
@@ -82,6 +82,7 @@ import { DatabaseBoardView } from './database-board-view';
 import type { BoardLane } from './database-board-view';
 import { DatabaseListView, editPointAnchor, editsAtPoint, pointerAnchor, pointerMenuPlacement } from './database-list-view';
 import { DatabaseTableView, createTableState } from './database-table-view';
+import { rowPickAfter } from './row-steps';
 import { DatabaseGalleryView } from './database-gallery-view';
 import type { GalleryGroup } from './database-gallery-view';
 import { DatabaseCalendarView } from './database-calendar-view';
@@ -939,6 +940,8 @@ export class DatabaseTool implements BlockTool {
   private readonly groupLimits = new Map<string, number>();
   /** Board and list rows picked with Cmd/Ctrl- or Shift-click. Session only. */
   private readonly rowSelection = new Set<string>();
+  /** The row an Up or Down arrow picked (RULES C8); the pick is the arrow's while it is this row alone. */
+  private arrowRow: string | null = null;
   /** The last row a click picked: a Shift-click selects from it. */
   private selectionAnchor: string | null = null;
   private bulkEditor: CellEditorHandle | null = null;
@@ -12822,6 +12825,54 @@ export class DatabaseTool implements BlockTool {
       this.rowSelection.clear();
     }
     this.pickRow(rowId, false, []);
+  }
+
+  /**
+   * Up and Down from the blocks around walk into the rows of a table or list
+   * view (RULES C8): the view's own pick shows the row, as a click on its
+   * checkbox does. Other views stay one block.
+   * @param move - what the arrow asks
+   */
+  public onNavigationStep(move: NavigationStep): boolean {
+    const rows = this.arrowRows();
+    const held = rows !== null && this.arrowRow !== null && rows.picked() === this.arrowRow;
+
+    if (move === 'holds' || move === 'leave') {
+      if (move === 'leave' && held) rows.pick(null);
+      if (move === 'leave' || !held) this.arrowRow = null;
+
+      return held;
+    }
+    const next = rows === null ? null : rowPickAfter(rows.ids(), move.startsWith('enter') ? null : this.arrowRow, move);
+
+    if (rows === null || next === null) return false;
+    rows.pick(next);
+    this.arrowRow = next;
+
+    return true;
+  }
+
+  /** The shown view's rows in the order it shows them, and its pick; null for a view arrows do not enter. */
+  private arrowRows(): { ids: () => string[]; picked: () => string | null; pick: (rowId: string | null) => void } | null {
+    const view = this.view;
+
+    if (view instanceof DatabaseTableView) {
+      return { ids: () => view.shownRowIds(), picked: () => view.pickedRow(), pick: (rowId) => view.pickRow(rowId) };
+    }
+    if (this.shownView()?.type !== 'list') return null;
+    const rowEl = (rowId: string): HTMLElement | null =>
+      this.viewRoot()?.querySelector<HTMLElement>(`[data-blok-database-list-row][data-row-id="${CSS.escape(rowId)}"]`) ?? null;
+
+    return {
+      ids: () => [...this.viewRoot()?.querySelectorAll<HTMLElement>('[data-blok-database-list-row]') ?? []]
+        .filter((el) => el.closest('[data-blok-database-list-group][data-collapsed]') === null)
+        .map((el) => el.getAttribute('data-row-id') ?? ''),
+      picked: () => this.rowSelection.size === 1 ? [...this.rowSelection][0] : null,
+      pick: (rowId) => {
+        this.selectRows(rowId === null ? [] : [rowId]);
+        if (rowId !== null) rowEl(rowId)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      },
+    };
   }
 
   /** Gallery arrow keys and the board, list and calendar lassos: the selection becomes exactly these rows. */

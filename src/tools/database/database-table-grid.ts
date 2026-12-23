@@ -220,6 +220,7 @@ export class DatabaseTableGrid {
     // Bubble phase: Blok's capture pass closes a popover or leaves navigation mode first.
     document.addEventListener('keydown', this.handleBodyEscape);
     document.addEventListener('keydown', this.handleBodyArrow);
+    document.addEventListener('keydown', this.handleBodyDelete);
   }
 
   destroy(): void {
@@ -237,6 +238,7 @@ export class DatabaseTableGrid {
     window.removeEventListener('keydown', this.recordKey, true);
     document.removeEventListener('keydown', this.handleBodyEscape);
     document.removeEventListener('keydown', this.handleBodyArrow);
+    document.removeEventListener('keydown', this.handleBodyDelete);
     this.editor?.close();
   }
 
@@ -1170,6 +1172,17 @@ export class DatabaseTableGrid {
     if (event.key !== 'Escape' || event.target !== document.body || event.defaultPrevented || isEscapeConsumed(event)) return;
     if (this.state.selection?.kind !== 'rows' || this.isEditing || this.state.busy) return;
     this.escape(event);
+  };
+
+  /** Rows picked with focus on the page (an arrow from a block, RULES C8; a drop): Delete or Backspace trashes them, as from a checkbox. */
+  private readonly handleBodyDelete = (event: KeyboardEvent): void => {
+    if ((event.key !== 'Backspace' && event.key !== 'Delete') || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.target !== document.body || event.defaultPrevented || !this.root.isConnected) return;
+    const selection = this.state.selection;
+
+    if (selection?.kind !== 'rows' || this.readOnly || this.isEditing || this.state.busy) return;
+    event.preventDefault();
+    this.callbacks.deleteRows(selection.rowIds, true);
   };
 
   /** notion-motion.md Round 56 §3: after a Tab left no cell selected, ArrowDown selects the edited row, then the next one. */

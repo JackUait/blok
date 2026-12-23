@@ -200,6 +200,7 @@ test('Escape in a table cell climbs cell, row, table and restyles only the table
   expect(cellStyled).toBeLessThanOrEqual(LADDER_BUDGETS.cell);
   expect(rowStyled).toBeLessThanOrEqual(LADDER_BUDGETS.row);
   expect(tableStyled).toBeLessThanOrEqual(arrowStyled + LADDER_BUDGETS.tableOverArrow);
+});
 
 /** A press 2px inside p50's top edge: its box, off the text line (RULES E2). */
 const boxPoint = (page: Page): Promise<{ x: number; y: number }> => page.evaluate(() => {

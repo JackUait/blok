@@ -201,12 +201,12 @@ describe('top-level block enumeration law', () => {
       'BlockRepository.lastBlock must skip nested children — either by filtering on ' +
       'block.parentId === null or by deriving from topLevelBlocks. Reverting it to the ' +
       'raw store tail puts the caret inside a trailing table cell.'
-    ).toMatch(/parentId\s*===\s*null|topLevelBlocks/);
+    ).toMatch(/parentId\s*===\s*null|childrenIn\([^()]*, null\)|topLevelBlocks/);
 
     expect(
       topLevelBlocks,
       'BlockRepository.topLevelBlocks must filter on parentId === null.'
-    ).toMatch(/parentId\s*===\s*null/);
+    ).toMatch(/parentId\s*===\s*null|childrenIn\([^()]*, null\)/);
   });
 
   it('LAW C: insertAtEnd appends at the document root (forceTopLevel)', () => {

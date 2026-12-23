@@ -18,6 +18,7 @@ import { sanitizeBlocks, stripUnsafeUrlsDeep } from '../../utils/sanitizer';
 import { applyBlockMigration } from '../../migration/block-migrations';
 import { announce } from '../../utils/announcer';
 import { prefersReducedMotion } from '../../utils/reduced-motion';
+import { childrenIn } from '../../utils/block-structure';
 import { cloneOutputBlocks } from '../../utils/clone-output-blocks';
 import { normalizeTableChildParents } from '../../utils/data-model-transform';
 import { equalsOutputData, normalizeOutputBlocks } from '../../../shared/output-data';
@@ -196,11 +197,7 @@ export class BlocksAPI extends Module {
    * @param parentId - id of the parent block
    */
   public getChildren(parentId: string): BlockAPIInterface[] {
-    const children = this.Blok.BlockManager.blocks.filter(
-      (block) => block.parentId === parentId
-    );
-
-    return children.map((block) => new BlockAPI(block, this.Blok.API));
+    return childrenIn(this.Blok.BlockManager.blocks, parentId).map((block) => new BlockAPI(block, this.Blok.API));
   }
 
 

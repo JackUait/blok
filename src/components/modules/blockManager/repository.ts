@@ -7,6 +7,8 @@ import type { Block } from '../../block';
 import { DATA_ATTR, createSelector } from '../../constants';
 import { Dom as $ } from '../../dom';
 
+import { blockOfHolder, childrenIn } from '../../utils/block-structure';
+
 import type { BlocksStore } from './types';
 
 /**
@@ -64,7 +66,7 @@ export class BlockRepository {
    * @returns {Block[]} top-level blocks in document order
    */
   public get topLevelBlocks(): Block[] {
-    return this.blocksStore.array.filter((block) => block.parentId === null);
+    return [...childrenIn(this.blocksStore.array, null)];
   }
 
   /**
@@ -78,9 +80,7 @@ export class BlockRepository {
    * @returns {Block | undefined}
    */
   public get lastBlock(): Block | undefined {
-    const topLevel = this.topLevelBlocks;
-
-    return topLevel[topLevel.length - 1];
+    return childrenIn(this.blocksStore.array, null).at(-1);
   }
 
   /**
@@ -162,7 +162,7 @@ export class BlockRepository {
       return undefined;
     }
 
-    return this.blocks.find((block) => block.holder === firstLevelBlock);
+    return this.blockAtHolder(firstLevelBlock);
   }
 
   /**
@@ -190,7 +190,18 @@ export class BlockRepository {
       return undefined;
     }
 
-    return this.blocks.find((block) => block.holder === firstLevelBlock);
+    return this.blockAtHolder(firstLevelBlock);
+  }
+
+  private blockAtHolder(holder: Element): Block | undefined {
+    const owner = blockOfHolder(holder);
+
+    // The holder may belong to another editor or to a block that was removed.
+    if (owner !== undefined && this.getBlockById(owner.id) === owner) {
+      return owner;
+    }
+
+    return this.blocks.find((block) => block.holder === holder);
   }
 
   /**
@@ -416,8 +427,7 @@ export class BlockRepository {
       return [block];
     }
 
-    return this.blocks
-      .filter((candidate) => candidate.parentId === block.id)
+    return childrenIn(this.blocks, block.id)
       .flatMap((candidate) => this.expandToSelectionUnits(candidate));
   }
 

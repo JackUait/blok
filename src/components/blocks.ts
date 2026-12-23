@@ -2,6 +2,7 @@ import type { Block } from './block';
 import { BlockToolAPI } from './block';
 import { BlockRendered } from './events';
 import type { BlokEventMap } from './events';
+import { noteStructureChange, registerBlockArray } from './utils/block-structure';
 import type { EventsDispatcher } from './utils/events';
 import { moveElementBefore, moveElementToEnd } from './utils/html';
 import { isDeletedLocally } from './utils/local-delete';
@@ -15,7 +16,8 @@ import { isDeletedLocally } from './utils/local-delete';
  */
 export class Blocks {
   /**
-   * Array of Block instances in order of addition
+   * Array of Block instances in order of addition. Call noteStructureChange()
+   * after every write: childrenIn() indexes this array.
    */
   public blocks: Block[];
 
@@ -46,6 +48,7 @@ export class Blocks {
    */
   constructor(workingArea: HTMLElement, eventsDispatcher?: EventsDispatcher<BlokEventMap>) {
     this.blocks = [];
+    registerBlockArray(this.blocks);
     this.workingArea = workingArea;
     this.eventsDispatcher = eventsDispatcher;
   }
@@ -139,6 +142,7 @@ export class Blocks {
    */
   public push(block: Block): void {
     this.blocks.push(block);
+    noteStructureChange();
     this.track(block);
     this.insertToDOM(block);
   }
@@ -175,6 +179,7 @@ export class Blocks {
      * @see https://stackoverflow.com/a/44932690/1238150
      */
     const block = this.blocks.splice(fromIndex, 1)[0];
+    noteStructureChange();
 
     // Blocks whose holders are nested inside another block's container (e.g., table cell
     // blocks inside the table's rendered container) must not have their DOM position
@@ -189,6 +194,7 @@ export class Blocks {
 
     // move in array
     this.blocks.splice(toIndex, 0, block);
+    noteStructureChange();
 
     // Re-sort any nested blocks (whose holders live inside block.holder) so they
     // immediately follow the moved block in the flat array, matching DOM nesting.
@@ -258,6 +264,7 @@ export class Blocks {
       blockToReplace.holder.replaceWith(block.holder);
 
       this.blocks.splice(insertIndex, 1, block);
+      noteStructureChange();
       this.untrack(blockToReplace);
       this.track(block);
       this.callRenderedHook(block);
@@ -266,6 +273,7 @@ export class Blocks {
     }
 
     this.blocks.splice(insertIndex, 0, block);
+    noteStructureChange();
     this.track(block);
 
     /**
@@ -392,6 +400,7 @@ export class Blocks {
     prevBlock.holder.replaceWith(block.holder);
 
     this.blocks[index] = block;
+    noteStructureChange();
     this.untrack(prevBlock);
     this.track(block);
 
@@ -423,6 +432,7 @@ export class Blocks {
 
     if (!this.length) {
       this.blocks.push(...blocks);
+      noteStructureChange();
       blocks.forEach((block) => this.track(block));
       this.workingArea.appendChild(fragment);
 
@@ -451,6 +461,7 @@ export class Blocks {
      * Insert blocks to the array at the specified index
      */
     this.blocks.splice(index, 0, ...blocks);
+    noteStructureChange();
     blocks.forEach((block) => this.track(block));
 
     /**
@@ -492,6 +503,7 @@ export class Blocks {
     blockToRemove.holder.remove();
 
     this.blocks.splice(removeIndex, 1);
+    noteStructureChange();
     this.untrack(blockToRemove);
   }
 
@@ -510,6 +522,7 @@ export class Blocks {
 
     this.workingArea.innerHTML = '';
     this.blocks.length = 0;
+    noteStructureChange();
     this.byId.clear();
   }
 
@@ -553,6 +566,7 @@ export class Blocks {
     const insertIndex = index > this.length ? this.length : index;
 
     this.blocks.splice(insertIndex, 0, block);
+    noteStructureChange();
     this.track(block);
   }
 
@@ -581,6 +595,7 @@ export class Blocks {
    */
   public reorder(order: Block[]): void {
     this.blocks.splice(0, this.blocks.length, ...order);
+    noteStructureChange();
   }
 
   /**
@@ -851,11 +866,13 @@ export class Blocks {
 
     // Remove from current positions — highest index first to avoid index shifting
     [...indices].sort((a, b) => b - a).forEach((i) => this.blocks.splice(i, 1));
+    noteStructureChange();
 
     // Find block's new index (may have shifted after removals) and re-insert right after it
     const newIdx = this.blocks.indexOf(block);
 
     this.blocks.splice(newIdx + 1, 0, ...nested);
+    noteStructureChange();
   }
 
 }

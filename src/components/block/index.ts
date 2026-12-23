@@ -23,6 +23,7 @@ import type { ToolsCollection } from '../tools/collection';
 import type { BlockTuneAdapter } from '../tools/tune';
 import { generateBlockId, isFunction, log } from '../utils';
 import { syncAnnotationFocus } from '../utils/annotation-focus';
+import { noteStructureChange, registerBlockHolder } from '../utils/block-structure';
 import { isSameBlockData } from '../utils/blocks';
 import { joinTouchingMarks } from '../utils/mark-joins';
 import { EventsDispatcher } from '../utils/events';
@@ -181,7 +182,18 @@ export class Block extends EventsDispatcher<BlockEvents> {
    * Parent block id for hierarchical structure (Notion-like flat-with-references model).
    * Null if this is a root-level block.
    */
-  public parentId: string | null;
+  public get parentId(): string | null {
+    return this.parentIdValue;
+  }
+
+  public set parentId(parentId: string | null) {
+    if (this.parentIdValue !== parentId) {
+      this.parentIdValue = parentId;
+      noteStructureChange();
+    }
+  }
+
+  private parentIdValue: string | null = null;
 
   /**
    * Array of child block ids (Notion-like flat-with-references model).
@@ -417,6 +429,7 @@ export class Block extends EventsDispatcher<BlockEvents> {
 
     // Compose the block and get the holder
     this.holder = this.toolRenderer.compose();
+    registerBlockHolder(this.holder, this);
     this.ready = this.toolRenderer.ready;
 
     // Not page content: its owner draws it elsewhere (a row's comments).

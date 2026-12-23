@@ -3,12 +3,13 @@ import { DATA_ATTR } from '../constants/data-attributes';
 
 /**
  * A press on one of these inside a block is the part's own, never a block select.
- * The toolbar and popovers mount inside the hovered block's holder.
+ * The toolbar and popovers mount inside the hovered block's holder. A keyboard
+ * owner (the breadcrumb) owns keys only, so its empty room still selects.
  */
 const OWN_CLICK = [
   'a', 'button', 'input', 'textarea', 'select', 'label', 'iframe', 'video', 'audio', 'canvas',
   '[role="button"]', '[role="link"]', '[draggable="true"]',
-  `[${DATA_ATTR.ownClick}]`, `[${DATA_ATTR.toolbar}]`, `[${DATA_ATTR.popover}]`, `[${DATA_ATTR.keyboardOwner}]`,
+  `[${DATA_ATTR.ownClick}]`, `[${DATA_ATTR.toolbar}]`, `[${DATA_ATTR.popover}]`,
 ].join(', ');
 
 const EDITABLE = '[contenteditable="true"], [contenteditable="plaintext-only"]';

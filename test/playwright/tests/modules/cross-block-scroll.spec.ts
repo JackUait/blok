@@ -102,6 +102,11 @@ const createBlok = async (page: Page, layout: Layout = {}): Promise<void> => {
     fixture.appendChild(spacer);
 
     class TextlessTool {
+      // Opts out of the box click (RULES Q2), so a press that moves selects a range instead of dragging the block.
+      public static get clickSelects(): boolean {
+        return false;
+      }
+
       public render(): HTMLElement {
         const box = document.createElement('div');
 

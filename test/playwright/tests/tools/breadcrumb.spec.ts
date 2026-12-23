@@ -141,12 +141,12 @@ test.describe('Breadcrumb block', () => {
   test('a click on the row beside the crumbs selects the block, as in Notion', async ({ page }) => {
     await mount(page, trailOf(2), [{ type: 'paragraph', data: { text: 'Above' } }, { type: 'breadcrumb', data: {} }]);
     const holder = page.locator('[data-blok-component="breadcrumb"]');
-    const box = await holder.boundingBox();
+    const box = await holder.locator(':scope > [data-blok-element-content]').boundingBox();
 
     if (box === null) {
       throw new Error('no breadcrumb');
     }
-    // Empty room to the right of the last crumb.
+    // Empty room to the right of the last crumb, inside the block box (RULES E2).
     await page.mouse.click(box.x + box.width - 40, box.y + box.height / 2);
 
     await expect(holder).toHaveAttribute('data-blok-selected', 'true');

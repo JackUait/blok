@@ -80,6 +80,16 @@ describe('resolveClickLayer', () => {
     expect(resolveClickLayer({ findBlock }, marker, 400, 138)).toEqual({ kind: 'box', block, selects: true });
   });
 
+  it('selects on empty room inside a part that owns only the keyboard (the breadcrumb)', () => {
+    const { block, holder } = mountBlock('p');
+    const marker = holder.querySelector('i') as HTMLElement;
+
+    marker.setAttribute('data-blok-keyboard-owner', '');
+    blocks.push(block);
+
+    expect(resolveClickLayer({ findBlock }, marker, 400, 138)).toEqual({ kind: 'box', block, selects: true });
+  });
+
   it('leaves controls and parts marked data-blok-own-click to their own press, at any depth', () => {
     const { block, holder } = mountBlock('p');
 

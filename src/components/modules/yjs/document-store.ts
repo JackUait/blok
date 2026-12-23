@@ -3,6 +3,7 @@ import * as Y from 'yjs';
 
 import { getUnixTime } from './clock';
 import { GRID_ORDER_KEY, GRID_ROWS_KEY, isDiffableTextKey, isListSlotMapKey, isOrderedIdArrayKey, stripNul, toSerializableValue, type YBlockSerializer, type YjsOutputBlockData, stripNulIfString } from './serializer';
+import { StructureWatch } from './structure-watch';
 import { writeRichText } from './rich-text-write';
 import { diffText } from './text-diff';
 import { readPageFields, writePageField, type PageFields } from './page-fields';
@@ -164,6 +165,8 @@ export class DocumentStore {
    * The document's built-in page fields (title, icon).
    */
   private yPage: Y.Map<unknown> = this.ydoc.getMap('page');
+
+  private structure = new StructureWatch(this.ydoc, this.yBlocksMap);
 
   /**
    * Serializer for converting between Yjs and OutputBlockData formats
@@ -452,7 +455,13 @@ export class DocumentStore {
    * order. Silent about malformed blocks — `toJSON` owns the warning.
    */
   public orderedIds(): string[] {
-    return this.deriveOrderedIds().filter((id) => this.serializer.isWellFormedBlock(this.yBlocksMap.get(id)));
+    return [...this.kept('orderedIds', () =>
+      this.deriveOrderedIds().filter((id) => this.serializer.isWellFormedBlock(this.yBlocksMap.get(id))))];
+  }
+
+  /** `compute()`, remembered while the block tree stays the same. */
+  private kept<T>(name: string, compute: () => T): T {
+    return this.structure.isOf(this.ydoc) ? this.structure.keep(name, compute) : compute();
   }
 
   /**
@@ -1284,12 +1293,18 @@ export class DocumentStore {
    * @param origin - the remote origin the triggering update carried
    */
   private reconcileStructure(before: StructuralSnapshot, origin: unknown): void {
+    if (this.structure.isSound) {
+      return;
+    }
+
     const compaction = this.planOrderCompaction(before);
     const rehoming = this.planRehoming(before);
 
     // Nothing to do is the common case; an empty transaction would still make
     // the observer dispatch a change.
     if (compaction.length === 0 && rehoming.length === 0) {
+      this.structure.markSound();
+
       return;
     }
 
@@ -2587,7 +2602,7 @@ export class DocumentStore {
     // inside Y.applyUpdate, so a late add would echo the first message.
     this.rememberRemoteOrigin(effectiveOrigin);
 
-    const before = this.structuralSnapshot();
+    const before = this.kept('snapshot', () => this.structuralSnapshot());
 
     Y.applyUpdate(this.ydoc, update, effectiveOrigin);
 
@@ -2933,6 +2948,7 @@ export class DocumentStore {
     this.yRootOrder = this.ydoc.getArray('root');
     this.yValues = this.ydoc.getMap('values');
     this.yPage = this.ydoc.getMap('page');
+    this.structure = new StructureWatch(this.ydoc, this.yBlocksMap);
 
     previous.destroy();
 

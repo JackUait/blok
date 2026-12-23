@@ -4,6 +4,7 @@ import { getCaretOffset } from '../../../components/utils/caret/index';
 import { resolveCaretRange } from '../collaboration/caret-position';
 import { applyDirectedSpanningSelection } from '../../selection/cross-block-range';
 import { DATA_ATTR } from '../../constants/data-attributes';
+import { pageSelection } from '../../utils/page-selection';
 import { AttributeWatch } from '../../utils/attribute-watch';
 import { hiddenAncestors, isCollapsedContainer } from '../blockManager/new-block-placement';
 import { carriesReadOnly, isBlockReadOnly } from '../../utils/read-only-blocks';
@@ -4288,7 +4289,8 @@ export class UndoHistory {
   /** The caret in the page title, or null when it is elsewhere. */
   private titleCaretSnapshot(): CaretSnapshot | null {
     const title = this.blok.PageTitle?.titleElement ?? null;
-    const anchorNode = window.getSelection()?.anchorNode ?? null;
+    // Loading a document asks once per block.
+    const anchorNode = title === null ? null : pageSelection()?.anchorNode ?? null;
 
     if (title === null || anchorNode === null || !title.contains(anchorNode)) {
       return null;

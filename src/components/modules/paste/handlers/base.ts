@@ -374,7 +374,11 @@ export abstract class BasePasteHandler implements PasteHandler {
           // applied here via BlockManager.update (carrier read from content).
           const block = await this.applyListStyleOverride(pastedBlock, pasteData.content);
 
-          Caret.setToBlock(block, Caret.positions.END);
+          if (index < linesToInsert.length - 1) {
+            Caret.setToBlock(block, Caret.positions.END, 0, { onlyCurrent: true });
+          } else {
+            Caret.setToBlock(block, Caret.positions.END);
+          }
           insertedByIndex.push(block);
 
           this.applyPastedBlockParent(block, pasteData, insertedByIndex, BlockManager, contextParentId);

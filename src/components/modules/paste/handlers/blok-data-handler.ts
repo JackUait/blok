@@ -792,6 +792,15 @@ export class BlokDataHandler extends BasePasteHandler implements PasteHandler {
       };
     };
 
+    // Only the last block gets the real caret: each placement lays out the page.
+    const placeCaret = (block: Block, isLast: boolean): void => {
+      if (isLast) {
+        Caret.setToBlock(block, Caret.positions.END);
+      } else {
+        Caret.setToBlock(block, Caret.positions.END, 0, { onlyCurrent: true });
+      }
+    };
+
     const runInsertPasses = (): void => {
       if (splitsAtCaret) {
         splitCaretBlock();
@@ -801,7 +810,7 @@ export class BlokDataHandler extends BasePasteHandler implements PasteHandler {
       // owning table block is inserted with its (remapped) content references.
       // At the root: a cell left in the caret's container slot, or under its column,
       // is copied by the table as another owner's block, and the original lands in a cell too.
-      tableCells.forEach(({ sanitized, original }) => {
+      tableCells.forEach(({ sanitized, original }, idx) => {
         const block = insertOrStub({ tool: sanitized.tool,
           data: remapDatabaseViewIds(sanitized.tool, original.id, sanitized.data, copiedViewIds),
           forceTopLevel: true,
@@ -809,7 +818,7 @@ export class BlokDataHandler extends BasePasteHandler implements PasteHandler {
           ...this.tunesOf(sanitized.tool, original) });
 
         oldIdToEntry.set(original.id, { newBlock: block, original });
-        Caret.setToBlock(block, Caret.positions.END);
+        placeCaret(block, documentFlow.length === 0 && idx === tableCells.length - 1);
       });
 
       // Build old→new string map for remapping ID references inside parent data.
@@ -853,7 +862,7 @@ export class BlokDataHandler extends BasePasteHandler implements PasteHandler {
         }
 
         oldIdToEntry.set(original.id, { newBlock: block, original });
-        Caret.setToBlock(block, Caret.positions.END);
+        placeCaret(block, idx === documentFlow.length - 1);
       });
 
       /**

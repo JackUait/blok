@@ -174,8 +174,16 @@ export class Caret extends Module {
    * @param {string} position - position where to set caret.
    *                            If default - leave default behaviour and apply offset if it's passed
    * @param {number} offset - caret offset regarding to the block content
+   * @param options - `onlyCurrent` makes the block and its input current but leaves the page's
+   *   caret alone. For the blocks a paste passes on its way to the last one: placing a real
+   *   caret lays out the whole page.
    */
-  public setToBlock(block: Block, position: string = this.positions.DEFAULT, offset = 0): void {
+  public setToBlock(
+    block: Block,
+    position: string = this.positions.DEFAULT,
+    offset = 0,
+    { onlyCurrent = false }: { onlyCurrent?: boolean } = {}
+  ): void {
     /**
      * A non-vertical caret placement (edit, click handler, programmatic move)
      * resets the sticky vertical goal column. Vertical navigation preserves the
@@ -184,6 +192,17 @@ export class Caret extends Module {
     this.resetGoalColumn();
 
     const { BlockManager, BlockSelection } = this.Blok;
+
+    if (onlyCurrent) {
+      const input = block.focusable ? this.findEdgeInput(block, position === this.positions.START) : undefined;
+
+      BlockManager.currentBlock = block;
+      if (input !== undefined) {
+        BlockManager.currentBlock.currentInput = input;
+      }
+
+      return;
+    }
 
     /**
      * Clear previous selection since we possible will select the new Block

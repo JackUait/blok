@@ -4337,8 +4337,7 @@ export class UndoHistory {
    * @param input - the input the range starts in
    */
   private selectionEndInOtherBlock(input: HTMLElement): CaretSnapshot['endIn'] | null {
-    const selection = window.getSelection();
-    const range = selection !== null && selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
+    const range = pageSelection()?.getRangeAt(0) ?? null;
 
     if (range === null || range.collapsed || !input.contains(range.startContainer) || input.contains(range.endContainer)) {
       return null;
@@ -4365,8 +4364,7 @@ export class UndoHistory {
    * @param input - the input the snapshot is taken in
    */
   private static selectionEndIn(input: HTMLElement): number | null {
-    const selection = window.getSelection();
-    const range = selection !== null && selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
+    const range = pageSelection()?.getRangeAt(0) ?? null;
 
     if (range === null || range.collapsed || !input.contains(range.startContainer) || !input.contains(range.endContainer)) {
       return null;

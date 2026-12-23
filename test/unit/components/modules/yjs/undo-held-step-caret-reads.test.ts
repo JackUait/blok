@@ -40,6 +40,7 @@ describe('UndoHistory caret reads in a held step', () => {
   let ydoc: Y.Doc;
   let yblocks: Y.Array<Y.Map<unknown>>;
   let blocks: FakeBlock[];
+  let current: (block: FakeBlock) => void;
 
   const write = (id: string): void => {
     history.markCaretBeforeChange();
@@ -61,12 +62,15 @@ describe('UndoHistory caret reads in a held step', () => {
     yblocks = ydoc.getArray('blocks');
 
     const blockManager = {
-      currentBlock: undefined,
+      currentBlock: undefined as FakeBlock | undefined,
       getBlockById: (id: string) => blocks.find((block) => block.id === id),
       getBlockByChildNode: (node: Node) => blocks.find((block) => block.inputs[0].contains(node)),
       setCurrentBlockByChildNode: vi.fn(),
     };
 
+    current = (block) => {
+      blockManager.currentBlock = block;
+    };
     history = new UndoHistory([yblocks as unknown as UndoScopeType], {
       BlockManager: blockManager,
       BlockSelection: { clearSelection: vi.fn() },
@@ -98,6 +102,18 @@ describe('UndoHistory caret reads in a held step', () => {
 
     expect(thirty).toBe(one);
     expect(history.undoManager.undoStack).toHaveLength(2);
+  });
+
+  it('reads a page without a selection once, however many writes a step merges', () => {
+    // Tab over selected blocks: no caret on the page, a block still current.
+    current(blocks[0]);
+    window.getSelection()?.removeAllRanges();
+    const reads = vi.spyOn(window, 'getSelection');
+
+    Array.from({ length: 30 }, (_, i) => `cell-${i}`).forEach(write);
+
+    expect(reads).toHaveBeenCalledTimes(1);
+    expect(internals().caretUndoStack.at(-1)?.after).toMatchObject({ blockId: 'a', offset: 0 });
   });
 
   it('records the caret where the task left it as the step caret-after', async () => {

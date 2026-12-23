@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { getCaretOffset } from '../../../../src/components/utils/caret';
 import { pageSelection } from '../../../../src/components/utils/page-selection';
 
 describe('pageSelection', () => {
@@ -39,5 +40,13 @@ describe('pageSelection', () => {
     window.getSelection()?.collapse(field.firstChild, 1);
 
     expect(pageSelection()?.anchorOffset).toBe(1);
+  });
+
+  it('getCaretOffset shares the one read', () => {
+    const read = vi.spyOn(window, 'getSelection');
+
+    expect(getCaretOffset(field)).toBe(0);
+    expect(getCaretOffset(field)).toBe(0);
+    expect(read).toHaveBeenCalledTimes(1);
   });
 });

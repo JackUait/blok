@@ -6,6 +6,7 @@
  */
 
 import { Dom } from '../../dom';
+import { pageSelection } from '../page-selection';
 
 /**
  * Returns TextNode containing a caret and a caret offset in it.
@@ -66,9 +67,10 @@ export const getCaretNodeAndOffset = (): [Node | null, number] => {
  * @returns Offset in text characters, or 0 if no selection
  */
 export const getCaretOffset = (input?: HTMLElement): number => {
-  const selection = window.getSelection();
+  // An undo step asks this after each block it moves.
+  const selection = pageSelection();
 
-  if (selection === null || selection.rangeCount === 0) {
+  if (selection === null) {
     return 0;
   }
 

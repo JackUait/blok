@@ -151,12 +151,15 @@ export class BlockSelectionKeys extends BlockEventComposer {
     const { BlockSelection } = this.Blok;
     const selecting = BlockSelection.anyBlockSelected;
 
-    if ((!selecting && !this.selectionActions.hasPivot()) || !this.mayDispatch(event)) {
+    const { rows } = this.selectionActions;
+
+    if ((!selecting && !this.selectionActions.hasPivot() && !rows.active) || !this.mayDispatch(event)) {
       return false;
     }
     if (!selecting) {
-      return this.arrowToPivot(event);
+      return rows.key(event) || this.arrowToPivot(event);
     }
+    rows.drop();
     if (MODIFIER_KEYS.has(event.key)) {
       return false;
     }

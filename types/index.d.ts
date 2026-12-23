@@ -76,6 +76,7 @@ export {
   BlockToolConstructorOptions,
   PageHeaderAction,
   BlockTool,
+  NavigationStep,
   BlockToolData,
   BlockOrigin,
   AssetKind,

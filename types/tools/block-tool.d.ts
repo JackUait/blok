@@ -13,6 +13,13 @@ import { MenuConfig } from './menu-config';
  *
  * @see BlockToolConstructable.pickInsert
  */
+/**
+ * What an Up or Down arrow asks a block that draws rows of its own (a
+ * database): pick its first or last row, move the pick, report whether it
+ * still holds the pick an arrow made, or drop it.
+ */
+export type NavigationStep = 'enter-first' | 'enter-last' | 'next' | 'previous' | 'holds' | 'leave';
+
 export interface ToolboxPickContext {
   /** The editor's API, for translations and the like. */
   api: API;
@@ -191,6 +198,24 @@ export interface BlockTool extends BaseTool {
    * when it opened; otherwise Space does nothing.
    */
   onNavigationFullScreen?(): boolean;
+
+  /**
+   * Lets Up and Down walk into rows the block draws itself, as a database's
+   * rows. Blok selects no block while a row is picked: the tool shows the pick.
+   *
+   * - `enter-last`: Up from the block below. `enter-first`: Down with only
+   *   this block selected. Pick that row and return true, or return false to
+   *   be selected as a block, as without this method.
+   * - `next`, `previous`: move the pick one row. Return false at the last or
+   *   first row; Blok then drops the pick and selects the block after this
+   *   one, or this block.
+   * - `holds`: whether the pick an arrow made is still the tool's selection.
+   *   Return false once a click, Escape or a delete ended it.
+   * - `leave`: drop the pick.
+   *
+   * @param move - what the arrow asks
+   */
+  onNavigationStep?(move: NavigationStep): boolean;
 
   /**
    * Called when read-only mode is toggled without re-rendering the block.

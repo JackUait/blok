@@ -3,6 +3,7 @@ import { signal, type Type, type WritableSignal } from '@angular/core';
 
 import type { API } from '@/types';
 import type { BlockAPI } from '@/types/api';
+import type { NavigationStep } from '@/types/tools/block-tool';
 import type {
   BlockOrigin,
   BlockToolConstructable,
@@ -167,6 +168,14 @@ export interface CreateAngularBlockSpec<Data = BlockToolData> {
    */
   onNavigationFullScreen?: (block: BlockAPI) => boolean;
   /**
+   * Up and Down into rows this block draws itself — core's `onNavigationStep`
+   * hook. Return true when the block picked or moved a row, or, for `holds`,
+   * still holds the pick an arrow made.
+   * @param move - what the arrow asks
+   * @param block - this block's per-block API
+   */
+  onNavigationStep?: (move: NavigationStep, block: BlockAPI) => boolean;
+  /**
    * Core's `isReadOnly` hook: true when this block takes no edits from the
    * user or an agent while the editor stays editable (no delete, move, merge,
    * nesting or undo into it). Asked on each gesture; a throw counts as true.
@@ -263,6 +272,7 @@ export function createAngularBlock<Data = BlockToolData>(
   onNavigationEnter(event: KeyboardEvent): boolean;
   onNavigationActivate(event: KeyboardEvent): boolean;
   onNavigationFullScreen(): boolean;
+  onNavigationStep(move: NavigationStep): boolean;
   isReadOnly(): boolean;
   isDataReadOnly(): boolean;
   rendered(): void;
@@ -495,6 +505,11 @@ export function createAngularBlock<Data = BlockToolData>(
     /** Core's Space hook. Only a real `true` counts. */
     public onNavigationFullScreen(): boolean {
       return spec.onNavigationFullScreen?.(this.blockApi) === true;
+    }
+
+    /** Core's Up/Down hook for rows the block draws. Only a real `true` counts. */
+    public onNavigationStep(move: NavigationStep): boolean {
+      return spec.onNavigationStep?.(move, this.blockApi) === true;
     }
 
     /** No catch here: core counts a throw as read-only. */

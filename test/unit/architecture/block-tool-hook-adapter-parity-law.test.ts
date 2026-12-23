@@ -15,7 +15,7 @@ import { describe, expect, it } from 'vitest';
 const REPO_ROOT = resolve(__dirname, '..', '..', '..');
 const read = (relative: string): string => readFileSync(join(REPO_ROOT, relative), 'utf-8');
 
-const HOOKS = ['isReadOnly', 'isDataReadOnly', 'onNavigationEnter', 'onNavigationActivate', 'onNavigationFullScreen', 'getToolbarAnchorElement'];
+const HOOKS = ['isReadOnly', 'isDataReadOnly', 'onNavigationEnter', 'onNavigationActivate', 'onNavigationFullScreen', 'onNavigationStep', 'getToolbarAnchorElement'];
 
 const FACTORIES = [
   'packages/react/src/createReactBlock.tsx',

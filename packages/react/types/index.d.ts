@@ -1,6 +1,6 @@
 import type { BlokConfig, BlockToolData, OutputBlockData, OutputData, LooseOutputData } from '@bloklabs/core';
 import type { BlocksToHtmlOptions } from '@bloklabs/core/view';
-import type { BlockAPI, BlockOrigin, BlockToolConstructable, ToolboxConfigEntry } from '@bloklabs/core';
+import type { BlockAPI, BlockOrigin, BlockToolConstructable, NavigationStep, ToolboxConfigEntry } from '@bloklabs/core';
 import type { InlineToolConstructable, SanitizerConfig } from '@bloklabs/core';
 import type { API, MarkSnapshot, MarkSpec } from '@bloklabs/core';
 import type { Blok, EditorWidth, BlockRenderedPayload, BlocksRenderedPayload } from '@bloklabs/core';
@@ -1009,6 +1009,14 @@ export interface CreateReactBlockSpec<
    * @param block - this block's per-block API
    */
   onNavigationFullScreen?: (block: BlockAPI) => boolean;
+  /**
+   * Up and Down into rows this block draws itself — core's `onNavigationStep`
+   * hook. Return true when the block picked or moved a row, or, for `holds`,
+   * still holds the pick an arrow made.
+   * @param move - what the arrow asks
+   * @param block - this block's per-block API
+   */
+  onNavigationStep?: (move: NavigationStep, block: BlockAPI) => boolean;
   /**
    * Core's `isReadOnly` hook: true when this block takes no edits from the
    * user or an agent while the editor stays editable (no delete, move, merge,

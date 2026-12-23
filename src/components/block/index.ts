@@ -12,6 +12,7 @@ import type {
 import type { BlockTuneData } from '../../../types/block-tunes/block-tune-data';
 import type { BlockTuneRenderContext } from '../../../types/block-tunes/block-tune';
 import type { SavedData } from '../../../types/data-formats';
+import type { NavigationStep } from '../../../types/tools/block-tool';
 import { DATA_ATTR } from '../constants/data-attributes';
 import { isAnnotationType } from '../../shared/annotation-blocks';
 import { toggleEmptyMark } from '../dom';
@@ -744,11 +745,20 @@ export class Block extends EventsDispatcher<BlockEvents> {
   }
 
   /**
+   * Runs the tool's `onNavigationStep` for Up/Down into rows the tool draws itself (RULES C8).
+   * @param move - what the arrow asks
+   * @returns true only when the tool acted, or for `holds`, holds a pick
+   */
+  public onNavigationStep(move: NavigationStep): boolean {
+    return this.askKeyHook('onNavigationStep', move);
+  }
+
+  /**
    * Calls an optional tool hook for a key on the selected block.
    * @param name - the hook
    * @param event - the key that asked, if any
    */
-  private askKeyHook(name: 'onNavigationEnter' | 'onNavigationActivate' | 'onNavigationFullScreen', event?: KeyboardEvent): boolean {
+  private askKeyHook(name: 'onNavigationEnter' | 'onNavigationActivate' | 'onNavigationFullScreen' | 'onNavigationStep', event?: KeyboardEvent | NavigationStep): boolean {
     const hook: unknown = (this.toolInstance as unknown as Record<string, unknown>)[name];
 
     if (typeof hook !== 'function') {

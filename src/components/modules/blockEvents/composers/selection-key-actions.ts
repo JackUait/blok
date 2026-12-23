@@ -8,6 +8,7 @@ import { LIST_TOOL_NAME } from '../constants';
 
 import { BlockEventComposer } from './__base';
 import { stepFromPivot, type SelectionKeyContext } from './selection-actions';
+import { SelectionRows } from './selection-rows';
 
 // The code block's editable is plaintext-only.
 /**
@@ -33,6 +34,9 @@ export class SelectionKeyActions extends BlockEventComposer {
    * (RULES K11): the one before a deleted set, or the pivot Escape left.
    */
   private pivotAfterClear: Block | undefined;
+
+  /** Rows a block draws itself, picked by Up and Down (RULES C8). */
+  public readonly rows = new SelectionRows(this.Blok);
 
   /**
    * Whether every root takes edits: the editor is editable and no root sits in
@@ -182,8 +186,14 @@ export class SelectionKeyActions extends BlockEventComposer {
    */
   public step(context: SelectionKeyContext, step: 1 | -1): void {
     const pivot = this.pivot(context);
+    const target = stepFromPivot(this.Blok.BlockManager.blocks, pivot, step, (block) => this.shows(block));
 
-    this.select(stepFromPivot(this.Blok.BlockManager.blocks, pivot, step, (block) => this.shows(block)));
+    if (this.rows.enter(pivot, target, step, context.roots.length === 1 && context.roots[0] === pivot)) {
+      this.forgetPivot();
+
+      return;
+    }
+    this.select(target);
   }
 
   /**

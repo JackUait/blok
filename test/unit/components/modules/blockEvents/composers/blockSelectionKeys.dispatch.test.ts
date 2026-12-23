@@ -18,6 +18,7 @@ interface FakeBlock {
   onNavigationEnter: ReturnType<typeof vi.fn>;
   onNavigationActivate: ReturnType<typeof vi.fn>;
   onNavigationFullScreen: ReturnType<typeof vi.fn>;
+  onNavigationStep: ReturnType<typeof vi.fn>;
 }
 
 /** Ids of the selected fakes: a getter keeps the code's `block.selected` reads and writes real. */
@@ -69,6 +70,7 @@ const block = (id: string, options: { text?: boolean; parentId?: string; lineBre
     onNavigationEnter: vi.fn(() => false),
     onNavigationActivate: vi.fn(() => false),
     onNavigationFullScreen: vi.fn(() => false),
+    onNavigationStep: vi.fn(() => false),
   };
 };
 

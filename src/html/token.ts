@@ -61,7 +61,8 @@ export interface EOFToken {
 /**
  * A run of characters of one kind. Whitespace (tab, LF, FF, space), NUL and
  * every other character come as separate runs: the tree builder treats each
- * kind differently, so a run never mixes them.
+ * kind differently, so a run never mixes them. The one exception: a handler
+ * whose `mergesText` answers true gets whitespace after text in the same run.
  */
 export interface CharacterToken {
   type: TokenType.CHARACTER | TokenType.NULL_CHARACTER | TokenType.WHITESPACE_CHARACTER;
@@ -79,6 +80,8 @@ export interface TokenHandler {
   onComment(token: CommentToken): void;
   onDoctype(token: DoctypeToken): void;
   onEof(token: EOFToken): void;
+  /** Whether whitespace that follows text may arrive inside its CHARACTER run. */
+  mergesText?(): boolean;
 }
 
 /** The value of an attribute. The tokenizer drops repeated names, so there is at most one. */

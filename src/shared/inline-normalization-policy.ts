@@ -118,6 +118,10 @@ const BLANK_STYLE_VALUES = new Set(['', 'none', 'transparent', 'initial', 'unset
  * @param view - element view to fingerprint
  */
 export const wrapperSignature = (view: InlineElementView): string => {
+  if (view.attributes.length === 0 && view.styleDeclarations.length === 0) {
+    return `${view.tagName}||`;
+  }
+
   const attributes = view.attributes
     .filter((attribute) => attribute.name.toLowerCase() !== 'style')
     .map((attribute) => `${attribute.name.toLowerCase()}=${attribute.value}`)
@@ -185,7 +189,8 @@ export const decoratesNothing = (view: InlineElementView): boolean => {
  * @param right - second sibling's view
  */
 export const areInterchangeable = (left: InlineElementView, right: InlineElementView): boolean => {
-  if (!MERGEABLE_TAGS.has(left.tagName) || carriesIdentity(left) || carriesIdentity(right)) {
+  // The signature starts with the tag, so wrappers with other tags never match.
+  if (left.tagName !== right.tagName || !MERGEABLE_TAGS.has(left.tagName) || carriesIdentity(left) || carriesIdentity(right)) {
     return false;
   }
 
@@ -198,7 +203,7 @@ export const areInterchangeable = (left: InlineElementView, right: InlineElement
  * @param ancestorViews - views of its ancestors, innermost first
  */
 export const duplicatesAncestor = (view: InlineElementView, ancestorViews: InlineElementView[]): boolean => {
-  if (!MERGEABLE_TAGS.has(view.tagName) || carriesIdentity(view)) {
+  if (ancestorViews.length === 0 || !MERGEABLE_TAGS.has(view.tagName) || carriesIdentity(view)) {
     return false;
   }
 

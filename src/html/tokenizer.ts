@@ -133,6 +133,7 @@ class Run {
 const WHITESPACE_RUN = new Run(/[^\t\n\f ]/g);
 const NUL_RUN = new Run(/[^\0]/g);
 const DATA_RUN = new Run(/[\t\n\f <&\0]/g);
+const MIXED_TEXT_RUN = new Run(/[<&\0]/g);
 const RAWTEXT_RUN = new Run(/[\t\n\f <\0]/g);
 const PLAINTEXT_RUN = new Run(/[\t\n\f \0]/g);
 const TAG_NAME_RUN = new Run(/[\t\n\f />\0]/g);
@@ -459,8 +460,9 @@ export class Tokenizer implements TokenizerControl {
       default: {
         // cp is text here, so the run is at least one character long.
         const start = this.pos - 1;
+        const run = this.handler.mergesText?.() === true ? MIXED_TEXT_RUN : DATA_RUN;
 
-        this.pos = DATA_RUN.end(this.html, start);
+        this.pos = run.end(this.html, start);
         this.emitChars(CHARACTER, this.html.slice(start, this.pos));
       }
     }

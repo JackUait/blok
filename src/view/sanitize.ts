@@ -230,6 +230,10 @@ interface StyleProperty {
  * @param styleText - raw style attribute value
  */
 const parseStyleText = (styleText: string): StyleProperty[] => {
+  if (styleText === '') {
+    return [];
+  }
+
   return styleText.split(';').flatMap((declaration) => {
     const separatorIndex = declaration.indexOf(':');
 
@@ -382,6 +386,9 @@ const createClassListFacade = (node: HtmlElement): DOMTokenList => {
  * @param node - element backing the facade
  */
 const createElementFacade = (node: HtmlElement, texts: TextCache): Element => {
+  // Built on first read: most rules look at neither. The setters keep an
+  // assignment harmless, as it is on a plain object.
+  const lazy: { style?: unknown; classList?: unknown } = {};
   const facade = {
     get tagName(): string {
       return node.tagName.toUpperCase();
@@ -415,8 +422,18 @@ const createElementFacade = (node: HtmlElement, texts: TextCache): Element => {
       node.childNodes.splice(0, node.childNodes.length, textNode);
       texts.noteEdit();
     },
-    style: createStyleFacade(node),
-    classList: createClassListFacade(node),
+    get style(): unknown {
+      return lazy.style ??= createStyleFacade(node);
+    },
+    set style(value: unknown) {
+      lazy.style = value;
+    },
+    get classList(): unknown {
+      return lazy.classList ??= createClassListFacade(node);
+    },
+    set classList(value: unknown) {
+      lazy.classList = value;
+    },
   };
 
   return facade as unknown as Element;
@@ -479,6 +496,11 @@ const resolveRule = (rule: SanitizerRule | undefined, node: HtmlElement, texts: 
  * @param decision - attribute decision from {@link resolveRule}
  */
 const filterAttributes = (node: HtmlElement, decision: AttrDecision): void => {
+  // Only a function rule's forced values can add to an empty list.
+  if (node.attrs.length === 0 && !(decision.kind === 'map' && decision.forceStrings)) {
+    return;
+  }
+
   // Same check as html-cleaner.ts, so both sanitizers drop the same attributes.
   // href/src are left to applyUrlPolicy, which runs the URL rewrite first.
   replaceAttrs(node, node.attrs.filter((attr) => {
@@ -583,6 +605,10 @@ const rewriteOnce = (
  * @param rewritten - rewrites so far in this sanitize call
  */
 const applyUrlPolicy = (node: HtmlElement, transform: FragmentUrlTransform | undefined, rewritten: RewriteMemo): void => {
+  if (!node.attrs.some((attr) => attr.name === 'href' || attr.name === 'src')) {
+    return;
+  }
+
   replaceAttrs(node, node.attrs.flatMap((attr) => {
     if (attr.name !== 'href' && attr.name !== 'src') {
       return [attr];
@@ -677,7 +703,7 @@ class CleanRun {
     }
 
     // Taken before the rule runs: a function rule may rewrite both.
-    const attrsBefore = node.attrs.map(({ name, value }) => ({ name, value }));
+    const attrsBefore = node.attrs.length === 0 ? [] : node.attrs.map(({ name, value }) => ({ name, value }));
     const rule = Object.hasOwn(this.config, tagName) ? this.config[tagName] : undefined;
     const childrenBefore = typeof rule === 'function' ? [ ...node.childNodes ] : node.childNodes;
     const resolution = resolveRule(rule, node, this.texts);
@@ -1134,17 +1160,32 @@ const subtreeHasVoidContent = (node: HtmlElement, memo: SweepMemo): boolean =>
     && (VOID_CONTENT_TAGS.has(child.tagName.toUpperCase()) || memo.hasVoidContent.get(child) === true)));
 
 /**
- * Build the shared normalization policy's element view from an element.
- * @param node - element to describe
- * @param memo - sweep cache for the lazy subtree facts
+ * The shared normalization policy's view of an element. A class, not an object
+ * of closures: the servers' engines pay for every function created.
  */
-const inlineViewOf = (node: HtmlElement, memo: SweepMemo): InlineElementView => ({
-  tagName: node.tagName.toUpperCase(),
-  attributes: node.attrs.map((attr) => ({ name: attr.name, value: attr.value })),
-  styleDeclarations: parseStyleText(getAttr(node, 'style') ?? ''),
-  text: () => subtreeText(node, memo),
-  hasVoidContentDescendant: () => subtreeHasVoidContent(node, memo),
-});
+class ElementView implements InlineElementView {
+  public readonly tagName: string;
+  public readonly attributes: HtmlElement['attrs'];
+  public readonly styleDeclarations: StyleProperty[];
+
+  /**
+   * @param node - element to describe
+   * @param memo - sweep cache for the lazy subtree facts
+   */
+  constructor(private readonly node: HtmlElement, private readonly memo: SweepMemo) {
+    this.tagName = node.tagName.toUpperCase();
+    this.attributes = node.attrs;
+    this.styleDeclarations = parseStyleText(getAttr(node, 'style') ?? '');
+  }
+
+  public text(): string {
+    return subtreeText(this.node, this.memo);
+  }
+
+  public hasVoidContentDescendant(): boolean {
+    return subtreeHasVoidContent(this.node, this.memo);
+  }
+}
 
 /**
  * Replace a parent's children in place (the array is mutated, not reassigned).
@@ -1172,11 +1213,13 @@ const adopt = (parent: HtmlParentNode, children: HtmlChildNode[]): void => {
  * lookup needs it: most sweeps never look one up.
  */
 class AncestorIndex {
-  private readonly entered: InlineElementView[] = [];
+  private readonly entered: HtmlElement[] = [];
   /** How many of `entered`, from the outermost, have a signature in `bySignature`. */
   private indexed = 0;
   private readonly bySignature = new Map<string, { view: InlineElementView; count: number }>();
   private readonly signatures: string[] = [];
+
+  constructor(private readonly memo: SweepMemo) {}
 
   /**
    * An enclosing wrapper with the same signature as `view`, if any.
@@ -1187,7 +1230,8 @@ class AncestorIndex {
       return undefined;
     }
 
-    for (const view of this.entered.slice(this.indexed)) {
+    for (const node of this.entered.slice(this.indexed)) {
+      const view = new ElementView(node, this.memo);
       const key = wrapperSignature(view);
       const entry = this.bySignature.get(key) ?? { view, count: 0 };
 
@@ -1202,10 +1246,10 @@ class AncestorIndex {
 
   /**
    * Add a wrapper the sweep enters.
-   * @param view - the wrapper's view
+   * @param node - the wrapper
    */
-  public enter(view: InlineElementView): void {
-    this.entered.push(view);
+  public enter(node: HtmlElement): void {
+    this.entered.push(node);
   }
 
   /** Drop the innermost wrapper, as the sweep leaves it. */
@@ -1228,6 +1272,28 @@ class AncestorIndex {
 }
 
 /**
+ * Whether a wrapper decorates nothing or repeats an ancestor.
+ * @param node - candidate wrapper
+ * @param ancestors - the enclosing wrappers
+ * @param memo - sweep cache
+ */
+const isRedundant = (node: HtmlElement, ancestors: AncestorIndex, memo: SweepMemo): boolean => {
+  if (!MERGEABLE_TAGS.has(node.tagName.toUpperCase())) {
+    return false;
+  }
+  const view = new ElementView(node, memo);
+
+  if (decoratesNothing(view)) {
+    return true;
+  }
+
+  // Only an ancestor with the same signature can match, so the policy gets just that one.
+  const match = ancestors.matching(view);
+
+  return match !== undefined && duplicatesAncestor(view, [ match ]);
+};
+
+/**
  * Unwrap the children of `parent` that decorate nothing or repeat an ancestor.
  * A hoisted child is checked next, in its wrapper's place.
  * @param parent - element whose children are checked
@@ -1236,48 +1302,38 @@ class AncestorIndex {
  * @returns whether anything was unwrapped
  */
 const unwrapRedundantChildren = (parent: HtmlParentNode, ancestors: AncestorIndex, memo: SweepMemo): boolean => {
-  /**
-   * Whether a wrapper decorates nothing or repeats an ancestor.
-   * @param node - candidate wrapper
-   */
-  const isRedundant = (node: HtmlElement): boolean => {
-    if (!MERGEABLE_TAGS.has(node.tagName.toUpperCase())) {
-      return false;
-    }
-    const view = inlineViewOf(node, memo);
-
-    if (decoratesNothing(view)) {
-      return true;
-    }
-
-    // Only an ancestor with the same signature can match, so the policy gets just that one.
-    const match = ancestors.matching(view);
-
-    return duplicatesAncestor(view, match === undefined ? [] : [ match ]);
-  };
+  if (!parent.childNodes.some((node) => isElementNode(node) && isRedundant(node, ancestors, memo))) {
+    return false;
+  }
 
   const pending = [ ...parent.childNodes ].reverse();
   const kept: HtmlChildNode[] = [];
-  const result = { changed: false };
 
   while (pending.length > 0) {
     const node = pending.pop() as HtmlChildNode;
 
-    if (isElementNode(node) && isRedundant(node)) {
+    if (isElementNode(node) && isRedundant(node, ancestors, memo)) {
       adopt(parent, node.childNodes);
       [ ...node.childNodes ].reverse().forEach((child) => pending.push(child));
-      result.changed = true;
     } else {
       kept.push(node);
     }
   }
 
-  if (result.changed) {
-    replaceChildren(parent, kept);
-  }
+  replaceChildren(parent, kept);
 
-  return result.changed;
+  return true;
 };
+
+/**
+ * Whether two neighbours are elements that express the same formatting.
+ * @param left - kept child
+ * @param right - the child after it
+ * @param memo - sweep cache
+ */
+const isMergeable = (left: HtmlChildNode, right: HtmlChildNode, memo: SweepMemo): left is HtmlElement =>
+  isElementNode(left) && isElementNode(right) && left.tagName === right.tagName
+  && areInterchangeable(new ElementView(left, memo), new ElementView(right, memo));
 
 /**
  * Merge adjacent children of `parent` that express the same formatting: each
@@ -1287,26 +1343,26 @@ const unwrapRedundantChildren = (parent: HtmlParentNode, ancestors: AncestorInde
  * @returns whether anything was merged
  */
 const mergeAdjacentChildren = (parent: HtmlParentNode, memo: SweepMemo): boolean => {
+  if (!parent.childNodes.some((node, index, all) => index > 0 && isMergeable(all[index - 1], node, memo))) {
+    return false;
+  }
+
   const kept: HtmlChildNode[] = [];
-  const result = { changed: false };
 
   for (const right of parent.childNodes) {
     const left = kept[kept.length - 1];
 
-    if (left !== undefined && isElementNode(left) && isElementNode(right) && areInterchangeable(inlineViewOf(left, memo), inlineViewOf(right, memo))) {
+    if (left !== undefined && isElementNode(right) && isMergeable(left, right, memo)) {
       adopt(left, right.childNodes);
       right.childNodes.forEach((child) => left.childNodes.push(child));
-      result.changed = true;
     } else {
       kept.push(right);
     }
   }
 
-  if (result.changed) {
-    replaceChildren(parent, kept);
-  }
+  replaceChildren(parent, kept);
 
-  return result.changed;
+  return true;
 };
 
 /** One element the sweep is inside: its children were unwrapped, and are visited one by one. */
@@ -1337,7 +1393,7 @@ interface SweepFrame {
  */
 const normalizeInlineSweep = (root: HtmlParentNode): boolean => {
   const memo: SweepMemo = { text: new Map(), hasVoidContent: new Map() };
-  const ancestors = new AncestorIndex();
+  const ancestors = new AncestorIndex(memo);
   const open = (parent: HtmlParentNode, isAncestor: boolean): SweepFrame => {
     const changed = unwrapRedundantChildren(parent, ancestors, memo);
 
@@ -1354,7 +1410,7 @@ const normalizeInlineSweep = (root: HtmlParentNode): boolean => {
     frame.next += 1;
 
     if (child !== undefined && isElementNode(child)) {
-      ancestors.enter(inlineViewOf(child, memo));
+      ancestors.enter(child);
       frames.push(open(child, true));
     }
 

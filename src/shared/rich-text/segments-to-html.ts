@@ -7,8 +7,12 @@ import type { RichText, RichTextMarks, RichTextSegment } from '../../../types/ri
 
 const PRESET_NAMES = new Set(COLOR_PRESETS.map(preset => preset.name));
 
-const escapeText = (value: string): string =>
-  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+// Most text holds none of these; one scan is cheaper than three replaces.
+const NEEDS_ESCAPE = /[&<>]/;
+
+const escapeText = (value: string): string => (NEEDS_ESCAPE.test(value)
+  ? value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  : value);
 
 const escapeAttr = (value: string): string => escapeText(value).replace(/"/g, '&quot;');
 
@@ -105,11 +109,19 @@ const sortKeys = (value: unknown): unknown => {
 };
 
 /** Key order must not matter, or equal marks split into two wrappers. */
-const stableKey = (value: unknown): string => JSON.stringify(sortKeys(value)) ?? 'undefined';
+const stableKey = (value: unknown): string => {
+  if (value === undefined || value === true) {
+    return String(value);
+  }
+
+  return JSON.stringify(sortKeys(value)) ?? 'undefined';
+};
 
 const leaf = (segment: RichTextSegment): string => {
   if (isTextSegment(segment)) {
-    return escapeText(segment.text).replace(/\n/g, '<br>');
+    const text = escapeText(segment.text);
+
+    return text.includes('\n') ? text.replace(/\n/g, '<br>') : text;
   }
 
   const { embed } = segment;
@@ -133,20 +145,25 @@ interface Group {
   runs: RichTextSegment[];
 }
 
-const groupRuns = (segments: RichTextSegment[], wrapper: Wrapper): Group[] =>
-  segments.reduce<Group[]>((groups, segment) => {
-    const value = wrapper.read(segment.marks ?? {});
+const NO_MARKS: RichTextMarks = {};
+
+const groupRuns = (segments: RichTextSegment[], wrapper: Wrapper): Group[] => {
+  const groups: Group[] = [];
+
+  for (const segment of segments) {
+    const value = wrapper.read(segment.marks ?? NO_MARKS);
     const key = stableKey(value);
     const last = groups[groups.length - 1];
 
     if (last !== undefined && last.key === key) {
       last.runs.push(segment);
-
-      return groups;
+    } else {
+      groups.push({ value, key, runs: [segment] });
     }
+  }
 
-    return [...groups, { value, key, runs: [segment] }];
-  }, []);
+  return groups;
+};
 
 const render = (segments: RichTextSegment[], wrappers: Wrapper[], depth: number): string => {
   if (depth === wrappers.length) {
@@ -154,14 +171,25 @@ const render = (segments: RichTextSegment[], wrappers: Wrapper[], depth: number)
   }
 
   const wrapper = wrappers[depth];
+  const parts: string[] = [];
 
-  return groupRuns(segments, wrapper)
-    .map(({ value, runs }) => {
-      const inner = render(runs, wrappers, depth + 1);
+  for (const { value, runs } of groupRuns(segments, wrapper)) {
+    const inner = render(runs, wrappers, depth + 1);
 
-      return value === undefined ? inner : `${wrapper.open(value)}${inner}${wrapper.close}`;
-    })
-    .join('');
+    parts.push(value === undefined ? inner : `${wrapper.open(value)}${inner}${wrapper.close}`);
+  }
+
+  return parts.join('');
+};
+
+const isUsed = (wrapper: Wrapper, marked: RichTextMarks[]): boolean => {
+  for (const marks of marked) {
+    if (wrapper.read(marks) !== undefined) {
+      return true;
+    }
+  }
+
+  return false;
 };
 
 const isCustomKey = (key: string): key is `tag:${string}` =>
@@ -173,9 +201,11 @@ const isCustomKey = (key: string): key is `tag:${string}` =>
  */
 export const segmentsToHtml = (input: RichText): string => {
   const rich = canonicalizeSegments(input);
-  const customKeys = new Set(rich.flatMap(segment => Object.keys(segment.marks ?? {})).filter(isCustomKey));
-  const wrappers = [...FIXED_WRAPPERS, ...[...customKeys].sort().map(customWrapper)];
-  const html = render(rich, wrappers, 0);
+  const marked = rich.flatMap(({ marks }) => marks ?? []);
+  const customKeys = new Set(marked.flatMap(marks => Object.keys(marks)).filter(isCustomKey));
+  const wrappers = customKeys.size === 0 ? FIXED_WRAPPERS : [...FIXED_WRAPPERS, ...[...customKeys].sort().map(customWrapper)];
+  // A wrapper no run has a mark for changes nothing, and costs a pass over every run.
+  const html = render(rich, wrappers.filter(wrapper => isUsed(wrapper, marked)), 0);
   // Read after canonicalizing: an empty run after "a\n" must not hide the typed break.
   const last = rich[rich.length - 1];
 

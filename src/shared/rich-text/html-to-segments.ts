@@ -118,11 +118,17 @@ const markValue = (key: string, value: unknown): unknown => {
 
 const orderMarks = (marks: RichTextMarks): RichTextMarks | undefined => {
   const record = marks as Record<string, unknown>;
-  const unknownKeys = Object.keys(record).filter(name => !MARK_ORDER.includes(name as keyof RichTextMarks)).sort();
+  const names = Object.keys(record);
+
+  if (names.length === 0) {
+    return undefined;
+  }
+
+  const unknownKeys = names.filter(name => !MARK_ORDER.includes(name as keyof RichTextMarks)).sort();
   const ordered: Record<string, unknown> = {};
 
-  for (const key of [...MARK_ORDER, ...unknownKeys]) {
-    const value = markValue(key, record[key]);
+  for (const key of unknownKeys.length === 0 ? MARK_ORDER : [...MARK_ORDER, ...unknownKeys]) {
+    const value = record[key] === undefined ? undefined : markValue(key, record[key]);
 
     if (value !== undefined) {
       ordered[key] = value;
@@ -225,7 +231,7 @@ const walk = (roots: InlineNode[], rootMarks: RichTextMarks, out: RichTextSegmen
     if (node.kind === 'text') {
       // HTML renders a raw newline as a space; only <br> is a line break.
       // Match whole runs, then test for \n: `\s*\n\s*` backtracks to quadratic on a long run with no \n.
-      out.push(withMarks({ text: node.value.replace(/[ \t\n\r\f]+/g, (run) => (run.includes('\n') ? ' ' : run)) }, marksOf(layer)));
+      out.push(withMarks({ text: node.value.includes('\n') ? node.value.replace(/[ \t\n\r\f]+/g, (run) => (run.includes('\n') ? ' ' : run)) : node.value }, marksOf(layer)));
       continue;
     }
 
@@ -269,9 +275,17 @@ const sortKeys = (value: unknown): unknown => {
   return Object.fromEntries(Object.keys(record).sort().map(key => [key, sortKeys(record[key])]));
 };
 
-/** Key order inside nested values (`tag:*` attrs, link) must not split equal marks. */
-const sameMarks = (a: RichTextSegment, b: RichTextSegment): boolean =>
-  JSON.stringify(sortKeys(a.marks ?? {})) === JSON.stringify(sortKeys(b.marks ?? {}));
+/**
+ * Key order inside nested values (`tag:*` attrs, link) must not split equal
+ * marks. Takes only what `withMarks` made: a run without marks has no `marks`.
+ */
+const sameMarks = (a: RichTextSegment, b: RichTextSegment): boolean => {
+  if (a.marks === undefined || b.marks === undefined) {
+    return a.marks === b.marks;
+  }
+
+  return JSON.stringify(sortKeys(a.marks)) === JSON.stringify(sortKeys(b.marks));
+};
 
 // `'text' in` alone is true for a present-but-undefined key that an embed item may carry.
 export const isTextSegment = (segment: RichTextSegment): segment is RichTextTextSegment =>

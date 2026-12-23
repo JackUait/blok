@@ -746,6 +746,23 @@ export class Parser implements TokenHandler, StackHandler {
         return SPECIAL_ELEMENTS[ns].has(id);
     }
 
+    /**
+     * In these modes text and whitespace do the same, except that text also
+     * clears `framesetOk` and `skipNextNewLine`. Whitespace after text finds both clear.
+     *
+     * @internal
+     */
+    mergesText(): boolean {
+        const mode = this.insertionMode;
+
+        return (
+            mode === InsertionMode.IN_BODY ||
+            mode === InsertionMode.IN_TEMPLATE ||
+            mode === InsertionMode.IN_CELL ||
+            mode === InsertionMode.IN_CAPTION
+        );
+    }
+
     /** @internal */
     onCharacter(token: CharacterToken): void {
         this.skipNextNewLine = false;

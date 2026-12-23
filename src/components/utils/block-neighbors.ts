@@ -39,6 +39,9 @@ const PLATE_COVER = 'data-blok-plate-cover';
 const PLATE_REACH = 'data-blok-plate-reach';
 const PLATE_INDENT = 'data-blok-plate-indent';
 
+/** Start and end index, end not included. */
+type Range = [number, number];
+
 /** Set for 200ms on a block just deselected, while its plate fades out (selection-manager.ts). */
 export const PLATE_LEAVING = 'data-blok-plate-leaving';
 
@@ -120,17 +123,21 @@ const write = (holder: HTMLElement, mark: string | null, nestOut: number): void 
   put(holder, NEST_OUT, nestOut > 0 ? String(Math.min(nestOut, MAX_NEST_OUT)) : null);
 };
 
+/** Starts at 0 and never goes below it or down by more than one level at a time. */
+const isTreeOrder = (levels: number[]): boolean =>
+  levels.every((level, index) => level >= 0 && level <= (index === 0 ? 0 : levels[index - 1] + 1));
+
 /**
  * Each holder's level in the list, from 0. Under a layout block (columns, tabs) a list item keeps
  * its depth in the whole document while every other block is 0, so the marks cannot be a tree:
  * then the list is read as flat, the way Blok draws it there.
  */
-const levelsOf = (holders: HTMLElement[]): number[] => {
+const levelsOf = (holders: HTMLElement[]): { levels: number[]; isTree: boolean; base: number } => {
   const base = holders.length === 0 ? 0 : depthOf(holders[0]);
   const levels = holders.map((holder) => depthOf(holder) - base);
-  const isTree = levels.every((level, index) => level >= 0 && level <= (index === 0 ? 0 : levels[index - 1] + 1));
+  const isTree = isTreeOrder(levels);
 
-  return isTree ? levels : levels.map(() => 0);
+  return { levels: isTree ? levels : levels.map(() => 0), isTree, base };
 };
 
 /** A list item or toggle edge: 1px by a list sibling, else 0px under a list parent, else the default 2px. */
@@ -191,7 +198,7 @@ const joinOf = (top: boolean, bottom: boolean): string | null => {
  * - plate-join, plate-cover, plate-reach: a selected parent and its flat children read as one plate.
  *   Delete and copy take a parent's flat children with it, so they are under its plate too.
  */
-const markPlates = (list: Element, holders: HTMLElement[], levels: number[], marks: Array<string | null>): void => {
+const markPlates = (list: Element, holders: HTMLElement[], levels: number[], marks: Array<string | null>, [from, to]: Range): void => {
   const owner = list.parentElement?.closest(HOLDER);
   const nextSiblings = nextSiblingsOf(holders, levels);
   const open: HTMLElement[] = [];
@@ -210,7 +217,9 @@ const markPlates = (list: Element, holders: HTMLElement[], levels: number[], mar
     const parentState = level > 0 ? states[level - 1] : null;
 
     bottoms[index] = listInset(holder, nextSiblings[index], parent);
-    put(holder, PLATE_TOP, listInset(holder, open[level], parent));
+    if (index >= from && index < to) {
+      put(holder, PLATE_TOP, listInset(holder, open[level], parent));
+    }
 
     open[level] = holder;
     open.length = level + 1;
@@ -224,6 +233,9 @@ const markPlates = (list: Element, holders: HTMLElement[], levels: number[], mar
   });
 
   holders.forEach((holder, index) => {
+    if (index < from || index >= to) {
+      return;
+    }
     const top = joined[index];
     const join = joinOf(top, index + 1 < joined.length && joined[index + 1]);
     const root = holders[rootOf[index]];
@@ -250,9 +262,11 @@ const markPlates = (list: Element, holders: HTMLElement[], levels: number[], mar
   });
 };
 
-const markList = (list: Element): void => {
-  const holders = [...list.children].filter((child): child is HTMLElement => child instanceof HTMLElement && child.matches(HOLDER));
-  const levels = levelsOf(holders);
+/**
+ * Writes the marks of `holders[from..to)`. The others are only read: they are
+ * the neighbours those marks depend on.
+ */
+const markHolders = (list: Element, holders: HTMLElement[], levels: number[], [from, to]: Range): void => {
   // The latest holder seen at each depth: its ancestors and its tree siblings.
   const open: HTMLElement[] = [];
   const marks: Array<string | null> = [];
@@ -262,38 +276,157 @@ const markList = (list: Element): void => {
     const tool = toolOf(holder);
     const sibling = open[depth];
     const parent = depth > 0 ? open[depth - 1] : undefined;
-    const mark = markOf(tool, sibling, parent);
     const nextDepth = levels[index + 1] ?? 0;
 
+    marks[index] = markOf(tool, sibling, parent);
     open[depth] = holder;
     open.length = depth + 1;
-    marks[index] = mark;
 
-    const nestOut = open.slice(nextDepth, depth).filter((ancestor, level) => addsSpaceAfter(ancestor, open[nextDepth + level + 1])).length;
+    if (index >= from && index < to) {
+      const nestOut = open.slice(nextDepth, depth).filter((ancestor, level) => addsSpaceAfter(ancestor, open[nextDepth + level + 1])).length;
 
-    write(holder, mark, nestOut);
+      write(holder, marks[index], nestOut);
+    }
   });
 
-  markPlates(list, holders, levels, marks);
+  markPlates(list, holders, levels, marks, [from, to]);
 };
 
-/** The block lists a change in this one can affect: itself, its owner's list, and lists it just gained. */
-const affectedLists = (record: MutationRecord): Element[] => {
+const isHolder = (node: Node | null): node is HTMLElement => node instanceof HTMLElement && node.matches(HOLDER);
+
+/** What the last full pass saw, so a small change can be marked on its own. */
+const treeLists = new WeakMap<Element, { base: number }>();
+
+const markList = (list: Element): void => {
+  const holders = [...list.children].filter(isHolder);
+  const { levels, isTree, base } = levelsOf(holders);
+
+  if (isTree) {
+    treeLists.set(list, { base });
+  } else {
+    treeLists.delete(list);
+  }
+  markHolders(list, holders, levels, [0, holders.length]);
+};
+
+/**
+ * The holders next to `start` on one side, nearest first, until `groups`
+ * level-0 holders are among them. `atEdge` means the list ended first.
+ */
+const groupsBeside = (
+  start: HTMLElement,
+  side: 'previousElementSibling' | 'nextElementSibling',
+  levelOf: (holder: HTMLElement) => number,
+  groups: number
+): { holders: HTMLElement[]; atEdge: boolean } => {
+  const holders: HTMLElement[] = [];
+  const walk: { at: Element | null; left: number } = { at: start[side], left: groups };
+
+  while (walk.at !== null && walk.left > 0) {
+    if (isHolder(walk.at)) {
+      holders.push(walk.at);
+      walk.left -= levelOf(walk.at) === 0 ? 1 : 0;
+    }
+    walk.at = walk.at[side];
+  }
+
+  return { holders, atEdge: walk.left > 0 };
+};
+
+/**
+ * Marks again only what a change of `changed` can reach: its top-level group
+ * (a level-0 holder and what is nested under it) and the group on each side.
+ * One more group out on each side is read but not written. Returns false when
+ * the list needs a full pass.
+ */
+const markAround = (list: Element, changed: HTMLElement): boolean => {
+  const known = treeLists.get(list);
+
+  if (known === undefined || (list.firstElementChild === changed && depthOf(changed) !== known.base)) {
+    return false;
+  }
+
+  const levelOf = (holder: HTMLElement): number => depthOf(holder) - known.base;
+  // Its own group's start, the group above, and the one above that.
+  const before = groupsBeside(changed, 'previousElementSibling', levelOf, levelOf(changed) === 0 ? 2 : 3);
+  const after = groupsBeside(changed, 'nextElementSibling', levelOf, 3);
+  const holders = [...before.holders.reverse(), changed, ...after.holders];
+  const levels = holders.map(levelOf);
+
+  if (!isTreeOrder(levels)) {
+    return false;
+  }
+
+  // An unread holder further out bounds each side; at the list's own edge there is none.
+  const from = before.atEdge ? 0 : levels.indexOf(0, 1);
+  const to = after.atEdge ? holders.length : holders.length - 1;
+
+  markHolders(list, holders, levels, [from, to]);
+
+  return true;
+};
+
+/** Past this many changed holders in one list, one full pass is cheaper. */
+const MAX_CHANGED = 16;
+
+/** The changed holders of each list, or null where the whole list needs a pass. */
+type Changes = Map<Element, Set<HTMLElement> | null>;
+
+const addChange = (changes: Changes, list: Element, holder: HTMLElement | null): void => {
+  const known = changes.get(list);
+
+  if (known === null) {
+    return;
+  }
+  if (holder === null || (known !== undefined && known.size >= MAX_CHANGED)) {
+    changes.set(list, null);
+  } else if (known === undefined) {
+    changes.set(list, new Set([ holder ]));
+  } else {
+    known.add(holder);
+  }
+};
+
+const collectChanges = (record: MutationRecord, changes: Changes): void => {
   const target = record.target;
 
+  if (!(target instanceof Element)) {
+    return;
+  }
   if (record.type === 'attributes') {
-    const list = target instanceof Element ? target.parentElement : null;
+    const list = target.parentElement;
 
-    return list?.matches(BLOCK_LIST) === true ? [list] : [];
+    if (list?.matches(BLOCK_LIST) === true && isHolder(target)) {
+      addChange(changes, list, target);
+    }
+
+    return;
   }
-  if (!(target instanceof Element) || !target.matches(BLOCK_LIST)) {
-    return [];
+  if (!target.matches(BLOCK_LIST)) {
+    return;
   }
+
+  // A holder that has left since is not lost: the record of its leaving names its neighbours.
+  const near = [record.previousSibling, record.nextSibling, ...record.addedNodes]
+    .filter((node): node is HTMLElement => isHolder(node) && node.parentElement === target);
+
+  if (near.length === 0) {
+    addChange(changes, target, null);
+  }
+  near.forEach((holder) => addChange(changes, target, holder));
+
   // A changed last child changes how the owner's next neighbour closes up.
-  const ownerList = target.closest(HOLDER)?.parentElement;
-  const added = [...record.addedNodes].flatMap((node) => (node instanceof Element ? [...node.querySelectorAll(BLOCK_LIST)] : []));
+  const owner = target.closest(HOLDER);
 
-  return [target, ...(ownerList?.matches(BLOCK_LIST) === true ? [ownerList] : []), ...added];
+  if (isHolder(owner) && owner.parentElement?.matches(BLOCK_LIST) === true) {
+    addChange(changes, owner.parentElement, owner);
+  }
+
+  for (const node of record.addedNodes) {
+    if (node instanceof Element) {
+      node.querySelectorAll(BLOCK_LIST).forEach((list) => addChange(changes, list, null));
+    }
+  }
 };
 
 /**
@@ -312,7 +445,14 @@ export const watchBlockNeighbors = (root: HTMLElement): (() => void) => {
   markAll(root);
 
   const observer = new MutationObserver((records) => {
-    new Set(records.flatMap(affectedLists)).forEach(markList);
+    const changes: Changes = new Map();
+
+    records.forEach((record) => collectChanges(record, changes));
+    changes.forEach((holders, list) => {
+      if (holders === null || ![...holders].every((holder) => holder.parentElement !== list || markAround(list, holder))) {
+        markList(list);
+      }
+    });
   });
 
   // Tab and Shift+Tab change only a holder's depth; a selection change moves the plate marks.

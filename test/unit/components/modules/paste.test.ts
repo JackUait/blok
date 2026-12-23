@@ -869,6 +869,130 @@ describe('Paste module', () => {
       expect(blockHolder.hasAttribute('data-drop-indicator')).toBe(false);
     });
 
+    describe('a file over a block of the tool it goes to, as Notion', () => {
+      const pictureBlock = (holder: HTMLElement): { blockHolder: HTMLElement; picture: HTMLElement; block: { id: string; name: string; holder: HTMLElement; parentId: null; tool: { isDefault: boolean }; isEmpty: boolean } } => {
+        const blockHolder = document.createElement('div');
+        const content = document.createElement('div');
+        const root = document.createElement('div');
+        const picture = document.createElement('figure');
+
+        blockHolder.setAttribute('data-blok-element', '');
+        content.setAttribute('data-blok-element-content', '');
+        root.setAttribute('data-blok-plate-parts', '');
+        picture.setAttribute('data-blok-plate-part', '');
+        picture.setAttribute('data-blok-plate-hug', '');
+        root.appendChild(picture);
+        content.appendChild(root);
+        blockHolder.appendChild(content);
+        Object.defineProperty(blockHolder, 'getBoundingClientRect', {
+          value: () => ({ top: 0, bottom: 100, height: 100, left: 0, right: 100, width: 100, x: 0, y: 0, toJSON: () => ({}) }),
+        });
+        holder.appendChild(blockHolder);
+
+        return { blockHolder, picture, block: { id: 'im', name: 'image', holder: blockHolder, parentId: null, tool: { isDefault: false }, isEmpty: false } };
+      };
+
+      const fileTransfer = (type: string): MockDataTransfer => {
+        const file = new File(['x'], 'drop.bin', { type });
+        const transfer = new MockDataTransfer({}, { length: 1, item: (i: number): File | null => (i === 0 ? file : null), [0]: file } as unknown as FileList, ['Files']);
+
+        transfer.items = [{ kind: 'file', type, getAsFile: () => file }] as unknown as DataTransferItemList;
+
+        return transfer;
+      };
+
+      const fireFile = (type: string, target: HTMLElement, mime: string, clientY: number): Event => {
+        const event = new Event(type, { bubbles: true, cancelable: true });
+
+        Object.defineProperty(event, 'dataTransfer', { value: fileTransfer(mime) });
+        Object.defineProperty(event, 'clientX', { value: 50 });
+        Object.defineProperty(event, 'clientY', { value: clientY });
+        target.dispatchEvent(event);
+
+        return event;
+      };
+
+      const setUp = async (): Promise<ReturnType<typeof createPaste> & ReturnType<typeof pictureBlock>> => {
+        const created = createPaste();
+
+        created.mocks.Tools.blockTools.set('image', {
+          name: 'image',
+          pasteConfig: { files: { mimeTypes: ['image/*'] } },
+          hasOnPasteHandler: true,
+          baseSanitizeConfig: {},
+        } as unknown as BlockToolAdapter);
+        created.mocks.Tools.blockTools.set('file', {
+          name: 'file',
+          pasteConfig: { files: { mimeTypes: ['application/*'] } },
+          hasOnPasteHandler: true,
+          baseSanitizeConfig: {},
+        } as unknown as BlockToolAdapter);
+        await created.paste.prepare();
+        created.paste.toggleReadOnly(false);
+
+        const parts = pictureBlock(created.mocks.holder);
+
+        created.mocks.BlockManager.blocks.push(parts.block);
+        created.mocks.BlockManager.currentBlock = parts.block;
+        created.mocks.BlockManager.setCurrentBlockByChildNode.mockReturnValue(parts.block);
+        created.mocks.BlockManager.getBlockById.mockReturnValue(parts.block);
+
+        return { ...created, ...parts };
+      };
+
+      it('plates the picture and draws no line, at the top as at the bottom', async () => {
+        const { blockHolder, picture } = await setUp();
+
+        fireFile('dragover', picture, 'image/png', 20);
+        expect(picture.hasAttribute('data-blok-drop-plate')).toBe(true);
+        expect(blockHolder.hasAttribute('data-drop-indicator')).toBe(false);
+
+        fireFile('dragover', picture, 'image/png', 90);
+        expect(picture.hasAttribute('data-blok-drop-plate')).toBe(true);
+        expect(blockHolder.hasAttribute('data-drop-indicator')).toBe(false);
+      });
+
+      it('replaces the picture on a drop at the top, not inserting above it', async () => {
+        const { picture, mocks } = await setUp();
+
+        fireFile('dragover', picture, 'image/png', 20);
+        fireFile('drop', picture, 'image/png', 20);
+
+        // The pipeline loads on the first drop.
+        await vi.waitFor(() => {
+          expect(mocks.BlockManager.paste).toHaveBeenCalledTimes(1);
+        }, { timeout: 10000 });
+        expect(mocks.BlockManager.paste.mock.calls[0][0]).toBe('image');
+        expect(mocks.BlockManager.paste.mock.calls[0][2]).toBe(true);
+        expect(picture.hasAttribute('data-blok-drop-plate')).toBe(false);
+      }, 15000);
+
+      it('keeps the line for a file that goes to another tool', async () => {
+        const { blockHolder, picture } = await setUp();
+
+        fireFile('dragover', picture, 'application/pdf', 20);
+        expect(picture.hasAttribute('data-blok-drop-plate')).toBe(false);
+        expect(blockHolder.getAttribute('data-drop-indicator')).toBe('top');
+      });
+
+      it('takes the plate off when the drag moves to another block', async () => {
+        const { picture, mocks } = await setUp();
+        const other = document.createElement('div');
+
+        other.setAttribute('data-blok-element', '');
+        Object.defineProperty(other, 'getBoundingClientRect', {
+          value: () => ({ top: 0, bottom: 100, height: 100, left: 0, right: 100, width: 100, x: 0, y: 0, toJSON: () => ({}) }),
+        });
+        mocks.holder.appendChild(other);
+
+        fireFile('dragover', picture, 'image/png', 20);
+        fireFile('dragover', other, 'image/png', 90);
+
+        expect(picture.hasAttribute('data-blok-drop-plate')).toBe(false);
+        expect(other.getAttribute('data-drop-indicator')).toBe('bottom');
+      });
+    });
+
     it('switches data-drop-indicator edge based on pointer vertical position', async () => {
       const { paste, mocks } = createPaste();
 

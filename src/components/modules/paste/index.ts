@@ -483,6 +483,7 @@ export class Paste extends Module {
   }
 
   private dropIndicatorHolder: HTMLElement | null = null;
+  private dropPlate: HTMLElement | null = null;
 
   private handleDragOverEvent = (event: DragEvent): void => {
     const { dataTransfer } = event;
@@ -524,13 +525,25 @@ export class Paste extends Module {
       return;
     }
 
+    const plate = this.replacePlate(event, blockHolder);
+
+    if (plate !== null) {
+      if (plate !== this.dropPlate) {
+        this.clearDropIndicator();
+        plate.setAttribute('data-blok-drop-plate', '');
+        this.dropPlate = plate;
+      }
+
+      return;
+    }
+
     const rect = blockHolder.getBoundingClientRect();
     // Notion's file-drop split: 26px down a 40px line, and below at 75% of its
     // 65px audio card. Not the block drag's 25px edge band.
     const split = rect.top + rect.height * FILE_DROP_SPLIT;
     const edge = event.clientY < split ? 'top' : 'bottom';
 
-    if (this.dropIndicatorHolder && this.dropIndicatorHolder !== blockHolder) {
+    if (this.dropPlate !== null || (this.dropIndicatorHolder && this.dropIndicatorHolder !== blockHolder)) {
       this.clearDropIndicator();
     }
 
@@ -549,6 +562,26 @@ export class Paste extends Module {
     blockHolder.style.setProperty('--drop-indicator-depth', String(this.computeDropDepth(blockHolder)));
     this.applySeamShift(blockHolder, edge);
     this.dropIndicatorHolder = blockHolder;
+  }
+
+  /**
+   * The picture a dragged file would replace, or null. Notion plates a filled
+   * picture and replaces it from any height. The drop replaces a block whose
+   * tool the first file goes to (FilesHandler), so the cue follows that rule.
+   * Only the MIME type is readable during a drag, not the file name.
+   */
+  private replacePlate(event: DragEvent, blockHolder: HTMLElement): HTMLElement | null {
+    const picture = findOwn(blockHolder, '[data-blok-plate-hug]');
+    const item = Array.from(event.dataTransfer?.items ?? []).find(candidate => candidate.kind === 'file');
+    const block = this.Blok.BlockManager.blocks.find(candidate => candidate.holder === blockHolder);
+
+    if (!(picture instanceof HTMLElement) || item === undefined || block === undefined) {
+      return null;
+    }
+
+    const tool = this.toolRegistry.findToolForFile(new File([], '', { type: item.type }), block.name);
+
+    return tool === block.name ? picture : null;
   }
 
   /**
@@ -618,6 +651,9 @@ export class Paste extends Module {
   }
 
   private clearDropIndicator(): void {
+    this.dropPlate?.removeAttribute('data-blok-drop-plate');
+    this.dropPlate = null;
+
     if (this.dropIndicatorHolder) {
       this.dropIndicatorHolder.removeAttribute('data-drop-indicator');
       this.dropIndicatorHolder.style.removeProperty('--drop-indicator-depth');

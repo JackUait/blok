@@ -131,6 +131,16 @@ describe('block drop line follows Notion', () => {
     expect(declOf(main, '[data-drop-indicator-lead]::after', 'height')).toBe('calc(var(--blok-dnd-drop-indicator-thickness) + var(--drop-hint-tail, 0px))');
   });
 
+  // Notion: a file over a filled picture, a 0.14 plate exactly over it, square, no line.
+  it('a file that replaces a picture plates the picture itself, square', () => {
+    const sel = '[data-blok-plate-hug][data-blok-drop-plate]::before';
+
+    expect(declOf(main, sel, 'background-color')).toBe('var(--blok-blue-fill-selection-overlay)');
+    expect(declOf(main, sel, 'inset')).toBe('0');
+    expect(declOf(main, sel, 'border-radius')).toBeUndefined();
+    expect(declOf(main, sel, 'pointer-events')).toBe('none');
+  });
+
   it('the cursor reads grabbing everywhere in the editor while a block is dragged', () => {
     expect(declOf(main, '[data-blok-interface][data-blok-dragging="true"] *', 'cursor')).toBe('grabbing !important');
     expect(declOf(main, '[data-blok-interface][data-blok-dragging="true"]', 'cursor')).toBe('grabbing !important');

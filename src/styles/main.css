@@ -297,6 +297,19 @@
   background-color: var(--blok-blue-fill-selection-overlay);
 }
 
+/* A file that replaces a picture (paste/index.ts replacePlate): Notion's plate
+ * exactly over the picture, square, with no line. ::before, as the hug part's
+ * ::after is its selection plate. */
+[data-blok-plate-hug][data-blok-drop-plate]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  background-color: var(--blok-blue-fill-selection-overlay);
+  pointer-events: none;
+  animation: blok-drop-fade-in 200ms ease;
+}
+
 /* Just outside the holder's edge, as Notion's `bottom: -4px` / `top: -4px`. */
 /* --drop-line-shift moves the line from the holder's edge to the block box's
  * (DragController.applyLineShift). */
@@ -448,6 +461,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   [data-blok-drop-parent]::after,
+  [data-blok-plate-hug][data-blok-drop-plate]::before,
   [data-drop-indicator]::before,
   [data-drop-indicator-lead]::after {
     animation: none;

@@ -1,4 +1,5 @@
 import { isPageCover } from '../page-cover';
+import { copyRecord, copyValue } from './snapshot';
 
 import type { Edit, PlannedBlock } from '../../../types/agent';
 import type { DocSnapshot, SnapBlock } from './snapshot';
@@ -10,25 +11,6 @@ export interface EditStamp {
   with?: string;
   at: number;
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-const isArray = (value: unknown): value is unknown[] => Array.isArray(value);
-
-// Edit payloads are JSON values, not host objects.
-const copyValue = (value: unknown): unknown => {
-  if (isArray(value)) {
-    return value.map(copyValue);
-  }
-  if (isRecord(value)) {
-    return copyRecord(value);
-  }
-
-  return value;
-};
-
-const copyRecord = (value: Record<string, unknown>): Record<string, unknown> =>
-  Object.fromEntries(Object.entries(value).map(([key, item]): [string, unknown] => [key, copyValue(item)]));
 
 const isAnonymousAnswer = (block: SnapBlock): boolean =>
   block.type === 'database-row' && block.data.anonymous === true;

@@ -13,7 +13,7 @@ export interface SnapBlock {
   rest: Record<string, unknown>;
 }
 
-const BLOCK_KEYS = new Set(['id', 'type', 'data', 'tunes', 'parent', 'content']);
+const BLOCK_KEYS = ['id', 'type', 'data', 'tunes', 'parent', 'content'];
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 const isArray = (value: unknown): value is unknown[] => Array.isArray(value);
@@ -24,14 +24,28 @@ export const copyValue = (value: unknown): unknown => {
     return value.map(copyValue);
   }
   if (isRecord(value)) {
-    return Object.fromEntries(Object.entries(value).map(([key, item]): [string, unknown] => [key, copyValue(item)]));
+    return copyRecord(value);
   }
 
   return value;
 };
 
-const copyRecord = (value: Record<string, unknown>): Record<string, unknown> =>
-  Object.fromEntries(Object.entries(value).map(([key, item]): [string, unknown] => [key, copyValue(item)]));
+export const copyRecord = (value: Record<string, unknown>): Record<string, unknown> => {
+  const copy: Record<string, unknown> = {};
+
+  for (const key of Object.keys(value)) {
+    const item = copyValue(value[key]);
+
+    // Assigning this one would set the prototype.
+    if (key === '__proto__') {
+      Object.defineProperty(copy, key, { value: item, enumerable: true, writable: true, configurable: true });
+    } else {
+      copy[key] = item;
+    }
+  }
+
+  return copy;
+};
 
 export const cloneRecord = (value: Record<string, unknown>): Record<string, unknown> => {
   const clone = globalThis.structuredClone;
@@ -98,7 +112,10 @@ export class DocSnapshot {
       }
 
       const fields: Record<string, unknown> = { ...raw };
-      const rest = Object.fromEntries(Object.entries(fields).filter(([key]) => !BLOCK_KEYS.has(key)));
+
+      for (const key of BLOCK_KEYS) {
+        Reflect.deleteProperty(fields, key);
+      }
       const block: SnapBlock = {
         id,
         type: raw.type,
@@ -106,7 +123,7 @@ export class DocSnapshot {
         ...(raw.tunes !== undefined && { tunes: copyRecord(raw.tunes) }),
         parent: typeof raw.parent === 'string' && raw.parent !== id ? raw.parent : null,
         content: [],
-        rest: copyRecord(rest),
+        rest: copyRecord(fields),
       };
 
       blocks.set(id, block);

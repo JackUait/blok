@@ -46,6 +46,12 @@ export interface CalendarHandlers {
   pickRow?: (rowId: string) => void;
   /** A margin lasso across the grid: these events become the selection. Absent when read-only. */
   lassoRows?: (rowIds: string[]) => void;
+  /** The selected rows, so a drag of one selected event carries the others. */
+  selected?: () => string[];
+  /** Several selected events moved to `landedOn`: one write, and they stay selected. */
+  setDates?: (writes: Array<{ rowId: string; value: string }>, landedOn: string) => void;
+  /** An Alt drag: a copy of the event lands on `landedOn` with `value`; the event stays. */
+  duplicateTo?: (rowId: string, value: string, landedOn: string) => void;
 }
 
 export interface DatabaseCalendarViewOptions {
@@ -99,6 +105,8 @@ interface DragState {
   /** The press point inside the event, so the ghost keeps it under the pointer. */
   grabOffset: { x: number; y: number };
   ghost: HTMLElement | null;
+  /** Other selected events a move carries, each ghost kept at its place from the pressed one (db-calendar-multi-event-drag). */
+  carried: Array<{ rowId: string; ghost: HTMLElement | null; dx: number; dy: number }>;
 }
 
 /**
@@ -307,7 +315,7 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
           pick: (rowId) => handlers.setDate(rowId, this.options.today),
           open: (rowId) => handlers.openRow(rowId),
           press: (rowId, event) => {
-            this.drag = { rowId, mode: 'place', grabDay: '', startX: event.clientX, startY: event.clientY, active: false, overDay: null, grabOffset: { x: 0, y: 0 }, ghost: null };
+            this.drag = { rowId, mode: 'place', grabDay: '', startX: event.clientX, startY: event.clientY, active: false, overDay: null, grabOffset: { x: 0, y: 0 }, ghost: null, carried: [] };
             this.listenForDrag();
           },
         });
@@ -845,10 +853,12 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
       return;
     }
     const box = eventEl.getBoundingClientRect();
+    const mode = edge === 'start' || edge === 'end' ? edge : 'move';
+    const selected = mode === 'move' && this.options.handlers?.setDates !== undefined ? this.options.handlers.selected?.() ?? [] : [];
 
     this.drag = {
       rowId,
-      mode: edge === 'start' || edge === 'end' ? edge : 'move',
+      mode,
       grabDay,
       startX: event.clientX,
       startY: event.clientY,
@@ -856,6 +866,9 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
       overDay: grabDay,
       grabOffset: { x: event.clientX - box.left, y: event.clientY - box.top },
       ghost: null,
+      carried: selected.includes(rowId)
+        ? selected.filter((id) => id !== rowId && this.eventParts(id).length > 0).map((id) => ({ rowId: id, ghost: null, dx: 0, dy: 0 }))
+        : [],
     };
     this.listenForDrag();
   };
@@ -1041,6 +1054,15 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
       }
       if (drag.mode === 'move') {
         drag.ghost = this.createGhost(drag.rowId);
+        const from = this.eventParts(drag.rowId)[0]?.getBoundingClientRect();
+
+        drag.carried = drag.carried.map(({ rowId: carriedId }) => {
+          const at = this.eventParts(carriedId)[0]?.getBoundingClientRect();
+
+          this.eventParts(carriedId).forEach((el) => el.setAttribute('data-dragging', ''));
+
+          return { rowId: carriedId, ghost: this.createGhost(carriedId), dx: (at?.left ?? 0) - (from?.left ?? 0), dy: (at?.top ?? 0) - (from?.top ?? 0) };
+        });
       }
     }
 
@@ -1119,9 +1141,12 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
     if (ghost === null || origin === undefined) {
       return;
     }
-    Object.assign(ghost.style, {
-      left: `${x - drag.grabOffset.x - origin.left}px`,
-      top: `${y - drag.grabOffset.y - origin.top}px`,
+    const left = x - drag.grabOffset.x - origin.left;
+    const top = y - drag.grabOffset.y - origin.top;
+
+    Object.assign(ghost.style, { left: `${left}px`, top: `${top}px` });
+    drag.carried.forEach((item) => {
+      if (item.ghost !== null) Object.assign(item.ghost.style, { left: `${left + item.dx}px`, top: `${top + item.dy}px` });
     });
   }
 
@@ -1159,7 +1184,7 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
       .filter((el) => el.getAttribute('data-row-id') === rowId);
   }
 
-  private readonly onPointerUp = (): void => {
+  private readonly onPointerUp = (event: PointerEvent): void => {
     const drag = this.drag;
 
     this.endDrag();
@@ -1196,13 +1221,40 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
     const next = drag.mode === 'move'
       ? moveDateValue(value, drag.overDay === drag.grabDay ? span.start : drag.overDay)
       : resizeDateValue(value, drag.mode, drag.overDay);
+    const duplicateTo = this.options.handlers?.duplicateTo;
 
+    // research/r14-notion-db1-db2.md db-calendar-event-modifier-duplicate: Alt at the release copies the event instead.
+    if (drag.mode === 'move' && event.altKey && duplicateTo !== undefined && next !== null && drag.overDay !== drag.grabDay) {
+      duplicateTo(drag.rowId, next, drag.overDay);
+
+      return;
+    }
+    if (drag.mode === 'move' && drag.carried.length > 0) {
+      this.dropCarried(drag, drag.overDay, dateId);
+
+      return;
+    }
     if (next !== null && next !== value && drag.mode === 'move') {
       this.options.handlers?.setDate(drag.rowId, next, drag.overDay);
     } else if (next !== null && next !== value) {
       this.options.handlers?.setDate(drag.rowId, next, undefined, true);
     }
   };
+
+  /** Every carried event lands on `day` with the pressed one, in view order (Notion drops their offsets). */
+  private dropCarried(drag: DragState, day: string, dateId: string): void {
+    const ids = new Set([drag.rowId, ...drag.carried.map((item) => item.rowId)]);
+
+    if (day === drag.grabDay) return;
+    const writes = this.options.rows.filter((row) => ids.has(row.id)).flatMap((row) => {
+      const value = row.properties[dateId];
+      const next = eventSpan(value) === null ? null : moveDateValue(value, day);
+
+      return next === null || next === value ? [] : [{ rowId: row.id, value: next }];
+    });
+
+    if (writes.length > 0) this.options.handlers?.setDates?.(writes, day);
+  }
 
   private readonly onDragKeyDown = (event: KeyboardEvent): void => {
     // The editor's undo would rewrite rows under the drag.
@@ -1229,6 +1281,10 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
         this.dayCell(drag.overDay)?.removeAttribute('data-drop');
       }
       drag.ghost?.remove();
+      drag.carried.forEach((item) => {
+        item.ghost?.remove();
+        this.eventParts(item.rowId).forEach((el) => el.removeAttribute('data-dragging'));
+      });
       if (this.preview !== null) {
         this.preview = null;
         this.redrawEvents();

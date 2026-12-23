@@ -7382,6 +7382,32 @@ export class DatabaseTool implements BlockTool {
             }
           }
         },
+        ...(this.readOnly ? {} : {
+          selected: () => [...this.rowSelection],
+          // research/r14-notion-db1-db2.md db-calendar-multi-event-drag: one undo step, all kept selected.
+          setDates: (writes: Array<{ rowId: string; value: string }>, landedOn: string) => {
+            if (dateId === undefined) return;
+            this.calendarAfterDrop = true;
+            this.commitTableCells(writes.map(({ rowId, value }) => ({ rowId, propertyId: dateId, value })), []);
+            this.calendarAfterDrop = false;
+            this.landRows(writes.map((w) => w.rowId));
+            this.focusLandedItem(writes[0].rowId, landedOn);
+          },
+          duplicateTo: (rowId: string, value: string, landedOn: string) => {
+            if (dateId === undefined) return;
+            const title = this.model.getRow(rowId)?.properties[titlePropId];
+            // research/r14-notion-db1-db2.md db-calendar-event-modifier-duplicate: Notion names the copy "Delta (1)".
+            const named = typeof title === 'string' && title !== '' ? { [titlePropId]: `${title} (1)` } : {};
+
+            this.calendarAfterDrop = true;
+            const copyId = this.duplicateTableRow(rowId, { ...named, [dateId]: value });
+
+            this.calendarAfterDrop = false;
+            if (copyId === undefined) return;
+            this.landRow(copyId);
+            this.focusLandedItem(copyId, landedOn);
+          },
+        }),
         navigate: (anchor, focus) => {
           this.calendarInkFrom = this.calendarAnchor(viewConfig.id, today);
           this.setCalendarAnchor(viewConfig.id, anchor);
@@ -9587,10 +9613,11 @@ export class DatabaseTool implements BlockTool {
    * Duplicates a row with its page body. A parent's sub-items are
    * duplicated too, under the copy (research/05 §11.1). One undo step.
    */
-  private duplicateTableRow(rowId: string): void {
+  /** `overrides`: values the copy of `rowId` itself takes (its sub-items keep theirs). Returns the copy's id. */
+  private duplicateTableRow(rowId: string, overrides: Record<string, PropertyValue> = {}): string | undefined {
     const row = this.model.getRow(rowId);
 
-    if (row === undefined || this.readOnly) return;
+    if (row === undefined || this.readOnly) return undefined;
     const ordered = this.model.getOrderedRows();
     const pair = this.model.subItemPair();
     const subItems = pair === undefined ? [] : descendantsOf(rowId, ordered, pair.forward);
@@ -9607,7 +9634,7 @@ export class DatabaseTool implements BlockTool {
       const id = copies.get(sourceId);
 
       if (source === undefined || id === undefined) return;
-      const properties = withEmptyLists(this.model.getSchema(), structuredClone(source.properties));
+      const properties = { ...withEmptyLists(this.model.getSchema(), structuredClone(source.properties)), ...(sourceId === rowId ? structuredClone(overrides) : {}) };
 
       if (pair !== undefined) {
         properties[pair.backward] = remap(source.properties[pair.backward]);
@@ -9673,6 +9700,8 @@ export class DatabaseTool implements BlockTool {
     if (view !== undefined && placed !== undefined) void this.viewOwner().sync.syncUpdateView({ viewId: view.id, changes: { rowOrder: structuredClone(placed) } });
     this.syncRowsFromBlocks();
     this.rerenderView({ keepDrawer: true });
+
+    return copies.get(rowId);
   }
 
   /** A button cell's click: its actions in order, the writes as one undo step. */

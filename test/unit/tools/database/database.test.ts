@@ -6960,6 +6960,50 @@ describe('DatabaseTool', () => {
         tool.destroy();
       });
 
+      // research/r14-notion-db1-db2.md db-calendar-multi-event-drag: every selected event lands, all stay selected, one undo step.
+      it('writes every carried event in one step and keeps them all selected', () => {
+        const children = rowsWithDates();
+        const { tool, element, options } = calendarTool({}, {}, children);
+        const transact = vi.fn((fn: () => void) => fn());
+
+        Object.assign(options.api.blocks, { transact });
+        const handlers = (tool as unknown as { view: { options: { handlers: {
+          selected: () => string[]; lassoRows: (ids: string[]) => void; setDates: (writes: Array<{ rowId: string; value: string }>, day: string) => void;
+        } } } }).view.options.handlers;
+
+        handlers.lassoRows(['row-1', 'row-2']);
+        expect(handlers.selected()).toEqual(['row-1', 'row-2']);
+        handlers.setDates([{ rowId: 'row-1', value: '2026-10-21' }, { rowId: 'row-2', value: '2026-10-21/2026-10-22' }], '2026-10-21');
+
+        expect(transact).toHaveBeenCalledTimes(1);
+        expect(children[0].call).toHaveBeenCalledWith('updateProperties', { 'prop-due': '2026-10-21' });
+        expect(children[1].call).toHaveBeenCalledWith('updateProperties', { 'prop-due': '2026-10-21/2026-10-22' });
+        expect(queryAllByData(element, 'data-blok-database-calendar-event').filter((el) => el.hasAttribute('data-blok-database-row-selected')).map((el) => el.getAttribute('data-row-id')))
+          .toEqual(expect.arrayContaining(['row-1', 'row-2']));
+
+        tool.destroy();
+      });
+
+      // research/r14-notion-db1-db2.md db-calendar-event-modifier-duplicate: "Delta" Alt-dragged leaves "Delta (1)" on the drop day.
+      it('copies an Alt-dragged event to the drop day as "<name> (1)"', () => {
+        const children = rowsWithDates();
+        const { tool, options } = calendarTool({}, {}, children);
+        const handlers = (tool as unknown as { view: { options: { handlers: { duplicateTo: (rowId: string, value: string, day: string) => void } } } }).view.options.handlers;
+
+        // Rows have no body here; the mock's default would list the rows as every block's children.
+        vi.mocked(options.api.blocks.getChildren).mockImplementation((parentId) => (parentId === 'test-block-id' ? children : []));
+
+        handlers.duplicateTo('row-1', '2026-10-10', '2026-10-10');
+
+        expect(options.api.blocks.insertAt).toHaveBeenCalledWith(
+          'database-row',
+          expect.objectContaining({ title: 'First (1)', properties: expect.objectContaining({ 'prop-due': '2026-10-10', 'prop-title': 'First (1)' }) }),
+          expect.objectContaining({ parentId: 'test-block-id' }),
+        );
+
+        tool.destroy();
+      });
+
       it('shows a message when no date property exists', () => {
         const options = createDatabaseOptions({ views: [calendarView], activeViewId: 'view-cal' });
         const tool = new DatabaseTool(options);

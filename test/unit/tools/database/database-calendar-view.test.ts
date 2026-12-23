@@ -987,6 +987,61 @@ describe('DatabaseCalendarView', () => {
       expect(handlers.setDate).toHaveBeenCalledWith('r2', '2026-10-23/2026-10-25', '2026-10-23');
     });
 
+    // research/r14-notion-db1-db2.md db-calendar-multi-event-drag: every selected event moves, one ghost each,
+    // and all land on the pointer day (offsets dropped), in one write.
+    it('moves every selected event to the drop day, one ghost each, when a selected event is dragged', () => {
+      const setDates = vi.fn();
+      const handlers = { ...makeHandlers(), selected: () => ['r1', 'r2'], setDates };
+      const { root } = mount({ handlers });
+
+      layOut(root);
+      pointer('pointerdown', events(root, 'r1')[0], 550, 110);
+      pointer('pointermove', document, 550, 310);
+
+      expect(root.querySelectorAll('[data-blok-database-calendar-ghost]')).toHaveLength(2);
+      pointer('pointerup', document, 550, 310);
+
+      expect(setDates).toHaveBeenCalledWith([
+        { rowId: 'r1', value: '2026-10-23' },
+        { rowId: 'r2', value: '2026-10-23/2026-10-25' },
+      ], '2026-10-23');
+      expect(handlers.setDate).not.toHaveBeenCalled();
+    });
+
+    it('moves only the pressed event when it is not in the selection', () => {
+      const setDates = vi.fn();
+      const handlers = { ...makeHandlers(), selected: () => ['r2'], setDates };
+      const { root } = mount({ handlers });
+
+      layOut(root);
+      pointer('pointerdown', events(root, 'r1')[0], 550, 110);
+      pointer('pointermove', document, 550, 310);
+
+      expect(root.querySelectorAll('[data-blok-database-calendar-ghost]')).toHaveLength(1);
+      pointer('pointerup', document, 550, 310);
+
+      expect(setDates).not.toHaveBeenCalled();
+      expect(handlers.setDate).toHaveBeenCalledWith('r1', '2026-10-23', '2026-10-23');
+    });
+
+    // research/r14-notion-db1-db2.md db-calendar-event-modifier-duplicate: Alt held, the original stays and a copy lands on the drop day.
+    it('copies the event to the drop day when Alt is held at the release', () => {
+      const duplicateTo = vi.fn();
+      const handlers = { ...makeHandlers(), duplicateTo };
+      const { root } = mount({ handlers });
+      const alt = (type: string, target: EventTarget, x: number, y: number): void => {
+        target.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: x, clientY: y, button: 0, pointerId: 1, altKey: true }));
+      };
+
+      layOut(root);
+      alt('pointerdown', events(root, 'r1')[0], 550, 110);
+      alt('pointermove', document, 550, 310);
+      alt('pointerup', document, 550, 310);
+
+      expect(duplicateTo).toHaveBeenCalledWith('r1', '2026-10-23', '2026-10-23');
+      expect(handlers.setDate).not.toHaveBeenCalled();
+    });
+
     it('drags the end edge to span more days', () => {
       const { root, handlers } = mount();
 

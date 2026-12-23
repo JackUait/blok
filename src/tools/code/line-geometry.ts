@@ -17,13 +17,13 @@ export function rowHeight(code: HTMLElement): number {
   return parseFloat(style.fontSize) * 1.2 || 0;
 }
 
-interface TextRun {
+export interface TextRun {
   node: Text;
   start: number;
 }
 
 /** Every text node under `root` with its starting offset, from one walk. */
-function textRuns(root: Node): TextRun[] {
+export function textRuns(root: Node): TextRun[] {
   const walker = (root.ownerDocument ?? document).createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const runs: TextRun[] = [];
   const total = { offset: 0 };
@@ -40,7 +40,7 @@ function textRuns(root: Node): TextRun[] {
 }
 
 /** The run holding `target`, by binary search. A boundary offset resolves to the earlier run's end. */
-function positionIn(runs: TextRun[], target: number): { node: Text; offset: number } | null {
+export function positionIn(runs: TextRun[], target: number): { node: Text; offset: number } | null {
   if (runs.length === 0) {
     return null;
   }

@@ -212,4 +212,53 @@ describe('prism-applier', () => {
     expect(read).toHaveBeenCalledTimes(1);
     read.mockRestore();
   });
+
+  describe('highlighting again after an edit', () => {
+    const line = (text: string): string => `<span class="token keyword">const</span> ${text} <span class="token punctuation">;</span>\n`;
+
+    it('keeps the elements of the lines that did not change', () => {
+      applyPrismHighlight(codeEl, line('a') + line('b') + line('c'));
+      const [first, , middle, , last] = Array.from(codeEl.children);
+
+      applyPrismHighlight(codeEl, line('a') + line('b2') + line('c'));
+
+      expect(codeEl.children[0]).toBe(first);
+      expect(codeEl.children[2]).toBe(middle);
+      expect(codeEl.children[4]).toBe(last);
+      expect(codeEl.innerHTML).toBe(line('a') + line('b2') + line('c'));
+    });
+
+    it('drops the line break the block adds after a final newline', () => {
+      applyPrismHighlight(codeEl, line('a'));
+      const first = codeEl.children[0];
+      codeEl.appendChild(document.createElement('br'));
+
+      applyPrismHighlight(codeEl, line('a') + line('b'));
+
+      expect(codeEl.children[0]).toBe(first);
+      expect(codeEl.innerHTML).toBe(line('a') + line('b'));
+    });
+
+    it('leaves exactly the new markup after any edit', () => {
+      const seed = { value: 7 };
+      const random = (max: number): number => {
+        seed.value = (seed.value * 16807) % 2147483647;
+
+        return seed.value % max;
+      };
+      const pieces = ['a', ' ', '\n', 'b\n', '<span class="token string">s</span>', '<span class="token string">t</span>', '<span class="token tag"><span class="token name">n</span></span>'];
+      const pick = (): string => pieces[random(pieces.length)];
+
+      Array.from({ length: 300 }).forEach(() => {
+        const before = Array.from({ length: random(12) }, pick);
+        const after = [...before];
+
+        after.splice(random(before.length + 1), random(4), ...Array.from({ length: random(4) }, pick));
+        applyPrismHighlight(codeEl, before.join(''));
+        applyPrismHighlight(codeEl, after.join(''));
+
+        expect(codeEl.innerHTML).toBe(after.join(''));
+      });
+    });
+  });
 });

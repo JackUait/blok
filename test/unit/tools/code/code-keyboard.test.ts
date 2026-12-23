@@ -432,4 +432,66 @@ describe('handleCodeKeydown — Enter with non-collapsed selection', () => {
     expect(codeElement.textContent).toBe('  hello\n  world');
     expect(caretOffsetIn(codeElement)).toBe(10);
   });
+
+  describe('in highlighted code', () => {
+    const HIGHLIGHTED = '<span>const</span> a <span>= {}</span>\n\t<span>let</span> b<span>;</span>\n<span>end</span>';
+
+    const press = async (init: KeyboardEventInit, content: (el: HTMLElement) => void, start: number, end = start): Promise<HTMLElement> => {
+      const { handleCodeKeydown } = await import('../../../../src/tools/code/code-keyboard');
+      const { positionIn, textRuns } = await import('../../../../src/tools/code/line-geometry');
+      const el = setupCodeElement('');
+
+      content(el);
+
+      const runs = textRuns(el);
+      const from = positionIn(runs, start);
+      const to = positionIn(runs, end);
+      const selection = window.getSelection();
+
+      if (from === null || to === null || selection === null) {
+        throw new Error('no text to put the caret in');
+      }
+      selection.setBaseAndExtent(from.node, from.offset, to.node, to.offset);
+      handleCodeKeydown(new KeyboardEvent('keydown', init), el, () => undefined);
+
+      return el;
+    };
+    const highlighted = (el: HTMLElement): void => {
+      el.replaceChildren(document.createRange().createContextualFragment(HIGHLIGHTED));
+    };
+    const plain = (el: HTMLElement): void => {
+      el.replaceChildren(document.createRange().createContextualFragment(HIGHLIGHTED).textContent ?? '');
+    };
+
+    it.each([
+      ['Enter', { key: 'Enter' }],
+      ['Shift+Tab', { key: 'Tab', shiftKey: true }],
+    ])('%s leaves the text and the caret it leaves in plain code', async (_name, init) => {
+      const length = document.createRange().createContextualFragment(HIGHLIGHTED).textContent?.length ?? 0;
+
+      for (const start of Array.from({ length: length + 1 }, (_, index) => index)) {
+        for (const end of [start, Math.min(start + 7, length)]) {
+          const expected = await press(init, plain, start, end);
+          const expectedState = [expected.textContent, caretOffsetIn(expected)];
+          const actual = await press(init, highlighted, start, end);
+
+          expect([actual.textContent, caretOffsetIn(actual)]).toEqual(expectedState);
+          expected.remove();
+          actual.remove();
+        }
+      }
+    });
+
+    it('Enter keeps the elements of the other lines', async () => {
+      const lastOf = (el: HTMLElement): Element | null => el.lastElementChild;
+      const seen: { last: Element | null } = { last: null };
+      const el = await press({ key: 'Enter' }, (code) => {
+        highlighted(code);
+        seen.last = lastOf(code);
+      }, 9);
+
+      expect(seen.last?.textContent).toBe('end');
+      expect(lastOf(el)).toBe(seen.last);
+    });
+  });
 });

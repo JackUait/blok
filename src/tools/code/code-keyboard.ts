@@ -1,4 +1,5 @@
 import { INDENT_UNIT } from './constants';
+import { positionIn, textRuns } from './line-geometry';
 
 /**
  * Handle keydown events inside the code block.
@@ -73,11 +74,7 @@ function insertNewline(codeElement: HTMLElement): void {
     betweenMatchedPair: expectedCloser !== undefined && charAfter === expectedCloser,
   });
 
-  while (codeElement.firstChild) {
-    codeElement.removeChild(codeElement.firstChild);
-  }
-  codeElement.appendChild(document.createTextNode(before + inserted + after));
-
+  replaceText(codeElement, startOffset, endOffset, inserted);
   restoreCaretOffset(codeElement, startOffset + caretDelta);
 }
 
@@ -168,43 +165,60 @@ function removeTab(codeElement: HTMLElement): void {
 
   if (spacesToRemove === 0) return;
 
-  const before = textContent.substring(0, lineStart);
-  const after = textContent.substring(lineStart + spacesToRemove);
-  const updated = before + after;
-
-  // Replace text by clearing children and inserting a new text node
-  while (codeElement.firstChild) {
-    codeElement.removeChild(codeElement.firstChild);
-  }
-  codeElement.appendChild(document.createTextNode(updated));
+  replaceText(codeElement, lineStart, lineStart + spacesToRemove, '');
 
   const newCaretOffset = Math.max(lineStart, caretOffset - spacesToRemove);
   restoreCaretOffset(codeElement, newCaretOffset);
 }
 
+/**
+ * Puts `inserted` in place of the text from `start` to `end`. Highlighted code
+ * keeps its elements: a long file is tens of thousands of them, and making
+ * them again on each Enter is felt.
+ */
+function replaceText(codeElement: HTMLElement, start: number, end: number, inserted: string): void {
+  const text = codeElement.textContent ?? '';
+  const runs = textRuns(codeElement);
+  const from = positionIn(runs, start);
+  const to = positionIn(runs, end);
+
+  if (codeElement.firstElementChild === null || from === null || to === null) {
+    codeElement.replaceChildren(text.substring(0, start) + inserted + text.substring(end));
+
+    return;
+  }
+
+  const range = document.createRange();
+
+  range.setStart(from.node, from.offset);
+  range.setEnd(to.node, to.offset);
+  range.deleteContents();
+
+  if (inserted === '') {
+    return;
+  }
+  if (end === text.length) {
+    // Right before the block's own line break, where WebKit needs the caret.
+    const last = codeElement.lastChild;
+
+    codeElement.insertBefore(document.createTextNode(inserted), last instanceof HTMLBRElement ? last : null);
+
+    return;
+  }
+
+  range.insertNode(document.createTextNode(inserted));
+}
+
 function restoreCaretOffset(element: HTMLElement, offset: number): void {
   const selection = window.getSelection();
-  if (!selection) return;
+  const position = positionIn(textRuns(element), offset);
 
-  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+  if (!selection || !position) return;
 
-  const findNode = (accumulated: number): void => {
-    const current = walker.nextNode();
-    if (!current) return;
+  const range = document.createRange();
 
-    const nodeLength = (current.textContent ?? '').length;
-
-    if (accumulated + nodeLength >= offset) {
-      const range = document.createRange();
-      range.setStart(current, offset - accumulated);
-      range.collapse(true);
-      selection.removeAllRanges();
-      selection.addRange(range);
-      return;
-    }
-
-    findNode(accumulated + nodeLength);
-  };
-
-  findNode(0);
+  range.setStart(position.node, position.offset);
+  range.collapse(true);
+  selection.removeAllRanges();
+  selection.addRange(range);
 }

@@ -1018,26 +1018,31 @@ export class CodeTool implements BlockTool {
     const currentCount = gutter.children.length;
 
     if (currentCount !== lineCount) {
-      this.rebuildGutter(lineCount);
+      this.resizeGutter(lineCount);
     }
 
     this.scheduleLineGeometry();
   }
 
-  private rebuildGutter(lineCount: number): void {
+  private resizeGutter(lineCount: number): void {
     if (!this._dom) {
       return;
     }
 
     const gutter = this._dom.gutterElement;
 
-    // Rebuild gutter lines
-    gutter.innerHTML = '';
-    Array.from({ length: lineCount }, (_, idx) => {
+    const drawn = gutter.children.length;
+
+    if (this._activeLineIndex !== null) {
+      gutter.children[this._activeLineIndex]?.removeAttribute('data-active');
+    }
+    Array.from(gutter.children).slice(lineCount).forEach((line) => line.remove());
+    Array.from({ length: Math.max(0, lineCount - drawn) }, (_, added) => {
       const lineEl = document.createElement('div');
+
       lineEl.className = GUTTER_LINE_STYLES;
-      lineEl.textContent = String(idx + 1);
-      lineEl.setAttribute('data-line-index', String(idx));
+      lineEl.textContent = String(drawn + added + 1);
+      lineEl.setAttribute('data-line-index', String(drawn + added));
       gutter.appendChild(lineEl);
     });
     this._lineRows = [];

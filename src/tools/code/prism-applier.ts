@@ -256,6 +256,47 @@ function setCaretOffset(el: HTMLElement, offset: number): void {
   sel?.addRange(range);
 }
 
+/** How many nodes at the start of `current` already equal the ones in `next`. */
+function equalAtStart(current: Node[], next: Node[]): number {
+  const changed = current.findIndex((node, index) => index >= next.length || !node.isEqualNode(next[index]));
+
+  return changed === -1 ? current.length : changed;
+}
+
+/**
+ * Makes `html` the content of `el`, leaving the nodes at both ends that
+ * already match. A long file is tens of thousands of spans, and new ones are
+ * styled and laid out again on every letter.
+ */
+function replaceChanged(el: HTMLElement, html: string): void {
+  // The block's own line break at the end is not part of the highlighted text.
+  if (el.lastChild instanceof HTMLBRElement) {
+    el.lastChild.remove();
+  }
+
+  const fresh = el.cloneNode(false) as HTMLElement;
+
+  fresh.innerHTML = html;
+
+  const current = Array.from(el.childNodes);
+  const next = Array.from(fresh.childNodes);
+  const start = equalAtStart(current, next);
+  const end = equalAtStart(current.slice(start).reverse(), next.slice(start).reverse());
+
+  // Nothing worth keeping: one swap is cheaper than taking nodes out one by one.
+  if (start + end < current.length / 2) {
+    // eslint-disable-next-line no-param-reassign -- intentional DOM mutation to apply highlighting
+    el.innerHTML = html;
+
+    return;
+  }
+
+  const after = current[current.length - end] ?? null;
+
+  current.slice(start, current.length - end).forEach((node) => node.remove());
+  next.slice(start, next.length - end).forEach((node) => el.insertBefore(node, after));
+}
+
 /**
  * Apply Prism-highlighted HTML to a code element.
  * Saves and restores caret position. Returns a dispose function
@@ -273,8 +314,7 @@ export function applyPrismHighlight(el: HTMLElement, highlightedHtml: string, la
   if (lang) {
     el.classList.add(`lang-${lang}`);
   }
-  // eslint-disable-next-line no-param-reassign -- intentional DOM mutation to apply highlighting
-  el.innerHTML = highlightedHtml;
+  replaceChanged(el, highlightedHtml);
 
   setCaretOffset(el, caretOffset);
 

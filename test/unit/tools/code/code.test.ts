@@ -1152,6 +1152,27 @@ describe('CodeTool', () => {
       tool.removed();
     });
 
+    it('keeps the numbers already drawn when lines are added or removed', async () => {
+      const { CodeTool } = await import('../../../../src/tools/code');
+      const el = new CodeTool(createOptions({ code: 'a\nb\nc' })).render();
+      const code = el.querySelector<HTMLElement>('[data-blok-testid="code-content"]')!;
+      const gutter = el.querySelector('[data-blok-testid="code-gutter"]')!;
+      const first = gutter.children[0];
+      const type = (text: string): void => {
+        code.textContent = text;
+        simulateInput(code);
+      };
+
+      type('a\nb\nc\nd\ne');
+      expect(gutter.children[0]).toBe(first);
+      expect(Array.from(gutter.children, (line) => line.textContent)).toEqual(['1', '2', '3', '4', '5']);
+      expect(Array.from(gutter.children, (line) => line.getAttribute('data-line-index'))).toEqual(['0', '1', '2', '3', '4']);
+
+      type('a\nb');
+      expect(gutter.children[0]).toBe(first);
+      expect(Array.from(gutter.children, (line) => line.textContent)).toEqual(['1', '2']);
+    });
+
     it('updates gutter immediately when Enter creates a new line', async () => {
       const { CodeTool } = await import('../../../../src/tools/code');
       const tool = new CodeTool(createOptions({ code: 'line 1' }));

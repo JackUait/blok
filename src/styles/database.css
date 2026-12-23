@@ -10123,6 +10123,37 @@ textarea[data-blok-database-cell-input] {
   background-color: rgb(from var(--blok-fill-row-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
 }
 
+/* No hover brings OPEN up on a touch screen, and a tap on the title edits it. So every row shows it, as an
+   icon in room of its own at the cell's end, the whole cell high. The label stays, hidden, as its name. */
+@media (hover: none) {
+  [data-blok-database-table-row] > [data-blok-database-table-cell][data-type="title"] {
+    padding-inline-end: 44px;
+  }
+
+  [data-blok-database-table-row] > [data-blok-database-table-cell] > [data-blok-database-table-open],
+  [data-blok-database-table-row] > [data-blok-database-table-cell] > [data-blok-database-table-open][data-compact] {
+    display: inline-flex;
+    justify-content: center;
+    inset-block: 0;
+    inset-inline-end: 0;
+    width: 44px;
+    height: auto;
+    padding: 0;
+    background-color: transparent;
+    box-shadow: none;
+    pointer-events: auto;
+  }
+
+  [data-blok-database-table-row] > [data-blok-database-table-cell] > [data-blok-database-table-open] > span:last-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 /* ─── URL, email and phone cells: hover pill with Comment and Copy (research/16 §4) ─── */
 
 /* Notion: 52x24 at the cell's right edge, radius 6, the OPEN button's shadow; hover only, no delay (notion-spec-2 §19.23). */

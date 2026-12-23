@@ -932,6 +932,11 @@ export class Caret extends Module {
     }
 
     const { BlockManager, BlockSelection } = this.Blok;
+    const from = BlockManager.currentBlock;
+
+    if (from !== undefined && this.leavesModal(from, targetBlock.holder)) {
+      return false;
+    }
 
     BlockSelection.clearSelection();
 
@@ -965,7 +970,7 @@ export class Caret extends Module {
      * For non-focusable blocks (images, embeds, contentless), navigate to next block
      */
     if (!currentBlock.focusable) {
-      return this.navigateToBlock(nextBlock, true);
+      return this.navigateToBlock(this.neighbourInLayout(currentBlock, nextBlock, 'next'), true);
     }
 
     /**
@@ -1111,7 +1116,9 @@ export class Caret extends Module {
      */
     if (!currentBlock.focusable) {
       // No caret column in a selected non-focusable block: land at the title end.
-      return previousBlock === null ? this.toPageTitle(null) : this.navigateToBlock(previousBlock, false);
+      const target = this.neighbourInLayout(currentBlock, previousBlock, 'previous');
+
+      return target === null ? this.toPageTitle(null) : this.navigateToBlock(target, false);
     }
 
     /**
@@ -1206,6 +1213,33 @@ export class Caret extends Module {
     }
 
     return this.toPageTitle(caretX);
+  }
+
+  /**
+   * The block a vertical move from a block with no text goes to. Like a move
+   * from text, it never slides into a sibling column or table cell: it leaves
+   * the whole layout. A plain arrow passes such blocks, so without this one
+   * press from text could end in the next column (RULES E30).
+   * @param block - the block with no text
+   * @param neighbour - its flat-order neighbour in the move direction
+   * @param direction - the move direction
+   */
+  private neighbourInLayout(block: Block, neighbour: Block | null, direction: 'next' | 'previous'): Block | null {
+    if (block.parentId === null || neighbour === null) {
+      return neighbour;
+    }
+    if (block.holder.parentElement !== null && block.holder.parentElement === neighbour.holder.parentElement) {
+      return neighbour;
+    }
+    const containerId = this.resolveContainerToExit(block.parentId);
+
+    if (!this.shouldExitContainer(block, neighbour, containerId)) {
+      return neighbour;
+    }
+
+    return direction === 'next'
+      ? this.findFirstBlockAfterParent(containerId)
+      : this.findFirstBlockBeforeParent(containerId);
   }
 
   /** ArrowUp past the first block lands in the page title, when there is one. */

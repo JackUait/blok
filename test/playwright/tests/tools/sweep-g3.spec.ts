@@ -181,6 +181,20 @@ test.describe('sweep G3: row page comments and blocks that take no children', ()
     expect(await caretBlock(page), 'the caret left the side peek for the line beside it').toBe('b2');
   });
 
+  for (const mode of ['center', 'side'] as const) {
+    test(`G3-pw-5d-${mode}-divider: ArrowDown past a divider that ends the body keeps the caret in the row page`, async ({ page }) => {
+      await createBlok(page, rowPage(mode, [P('b1', 'one', 'r1'), { id: 'd1', type: 'divider', parent: 'r1', data: {} }]));
+      await openRow(page, mode);
+
+      await lineOf(page, 'b1').click();
+      await page.keyboard.press('End');
+      await page.keyboard.press('ArrowDown');
+
+      expect(await caretBlock(page), 'the caret left the row page for the line behind it').toBe('b1');
+      await expect(page.locator('[data-blok-selected="true"]')).toHaveCount(0);
+    });
+  }
+
   test('G3-pw-7: select all in a side peek then Backspace keeps the comment threads', async ({ page }) => {
     await createBlok(page, rowPage('side', [comment('c0'), P('b1', 'one', 'r1'), P('b2', 'two', 'r1'), comment('c1', 2)]));
     await openRow(page, 'side');

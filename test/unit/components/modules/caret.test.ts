@@ -281,6 +281,32 @@ describe('Caret module', () => {
       expect(blockManager.currentBlock).toBe(second);
     });
 
+    it.each([
+      ['Down', 'nextVisibleBlock', 'navigateVerticalNext'],
+      ['Up', 'previousVisibleBlock', 'navigateVerticalPrevious'],
+    ] as const)('%s from a block with no text in a row page never reaches a block behind it', (_key, neighbour, method) => {
+      const { caret, blockSelection, blockManager } = createCaret();
+      const drawer = document.createElement('div');
+      const divider = createBlock({ focusable: false });
+      const out = createBlock();
+
+      drawer.setAttribute('data-blok-database-drawer', '');
+      drawer.appendChild(divider.holder);
+      document.body.append(drawer, out.holder);
+      blockManager.currentBlock = divider;
+      blockManager[neighbour] = out;
+      vi.spyOn(caret, 'setToBlockAtXPosition').mockImplementation(() => undefined);
+
+      for (const pass of [{ stopped: false }, null]) {
+        caret.arrowPass = pass;
+
+        expect(caret[method]()).toBe(false);
+        expect(blockSelection.selectBlock).not.toHaveBeenCalled();
+        expect(caret.setToBlockAtXPosition).not.toHaveBeenCalled();
+        expect(blockManager.currentBlock).toBe(divider);
+      }
+    });
+
     it('selects a block with no text when no arrow is passing, as before', () => {
       const { caret, blockSelection } = createCaret();
       const divider = createBlock({ focusable: false });
@@ -1062,6 +1088,34 @@ describe('Caret module', () => {
       // Lands at the root block BELOW the whole layout — not in the right column.
       expect(setToBlockAtXPosition).toHaveBeenCalledWith(below, 50, true);
       expect(setToBlockAtXPosition).not.toHaveBeenCalledWith(r1, expect.anything(), expect.anything());
+    });
+
+    it.each([
+      ['Down', 'nextVisibleBlock', 'navigateVerticalNext', 'c2', 'below'],
+      ['Up', 'previousVisibleBlock', 'navigateVerticalPrevious', 'l1', 'above'],
+    ] as const)('%s from a block with no text in a column exits past the column_list', (_key, neighbour, method, flatNeighbour, landing) => {
+      const { caret, blockManager, blockSelection } = createCaret();
+      const layout = buildColumnLayout({ above: true, below: true });
+      const divider = createBlock({ id: 'd', parentId: method === 'navigateVerticalNext' ? 'c1' : 'c2', focusable: false });
+      const host = method === 'navigateVerticalNext' ? layout.l1 : layout.r1;
+
+      host.holder.parentElement?.appendChild(divider.holder);
+      if (method === 'navigateVerticalPrevious') {
+        host.holder.parentElement?.prepend(divider.holder);
+      }
+      const blocks = [ ...layout.blocks ];
+
+      blocks.splice(blocks.indexOf(host) + (method === 'navigateVerticalNext' ? 1 : 0), 0, divider);
+      blockManager.blocks = blocks;
+      blockManager.getBlockById.mockImplementation((id: string) => id === 'd' ? divider : layout.getBlockById(id));
+      blockManager.currentBlock = divider;
+      blockManager[neighbour] = layout.getBlockById(flatNeighbour) ?? null;
+
+      const setToBlockAtXPosition = vi.spyOn(caret, 'setToBlockAtXPosition').mockImplementation(() => undefined);
+
+      expect(caret[method]()).toBe(true);
+      expect(setToBlockAtXPosition).toHaveBeenCalledWith(layout[landing], null, method === 'navigateVerticalNext');
+      expect(blockSelection.selectBlock).not.toHaveBeenCalled();
     });
 
     it('ArrowUp from the first block of a column exits past the column_list to the root above', () => {

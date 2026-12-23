@@ -155,3 +155,64 @@ test('Backspace on an arrow-picked row trashes that row only', async ({ page }) 
   await expect(page.getByText('Below the database')).toBeVisible();
   await expect(page.getByText('Tasks')).toBeVisible();
 });
+
+test('a row ticked by its checkbox stays after a click outside the editor and a Backspace', async ({ page }) => {
+  await mount(page, 'table');
+  await page.locator('[data-row-id="r1"] [data-blok-database-table-row-checkbox]').click();
+  await expect.poll(() => pickedRows(page, 'table')).toEqual([ 'r1' ]);
+  await page.mouse.click(5, 5);
+  await expect.poll(() => page.evaluate(() => document.activeElement === document.body)).toBe(true);
+
+  await page.keyboard.press('Backspace');
+  await expect.poll(() => page.evaluate(async () => (await window.blokInstance?.save())?.blocks.map((block) => block.id))).toContain('r1');
+  await expect(page.getByText('First row')).toBeVisible();
+});
+
+test('Backspace on an arrow-picked row leaves a ticked row in another table alone', async ({ page }) => {
+  const table = (id: string, rows: string[]): OutputBlockData[] => [
+    {
+      id,
+      type: 'database',
+      data: {
+        title: id,
+        schema: [ { id: 'name', name: 'Name', type: 'title', position: 'a0' } ],
+        views: [ { id: `${id}-v`, name: 'Table', type: 'table', position: 'a0', sorts: [], filters: [], visibleProperties: [] } ],
+        activeViewId: `${id}-v`,
+      },
+      content: rows,
+    },
+    ...rows.map((rowId, index): OutputBlockData => ({ id: rowId, type: 'database-row', parent: id, data: { position: `a${index}`, properties: { name: `Row ${rowId}` } } })),
+  ];
+
+  await page.evaluate(async ({ holder, data }) => {
+    document.getElementById(holder)?.remove();
+    const container = document.createElement('div');
+
+    container.id = holder;
+    document.body.appendChild(container);
+    const blok = new window.Blok({ holder, data: { blocks: data } });
+
+    window.blokInstance = blok;
+    await blok.isReady;
+  }, {
+    holder: HOLDER_ID,
+    data: [
+      { id: 'above', type: 'paragraph', data: { text: 'Above' } },
+      ...table('A', [ 'a1', 'a2' ]),
+      { id: 'mid', type: 'paragraph', data: { text: 'Middle' } },
+      ...table('B', [ 'b1', 'b2' ]),
+      { id: 'below', type: 'paragraph', data: { text: 'Below the tables' } },
+    ],
+  });
+  await expect(page.getByText('Row b2')).toBeVisible();
+
+  await page.locator('[data-row-id="a1"] [data-blok-database-table-row-checkbox]').click();
+  await expect.poll(() => pickedRows(page, 'table')).toEqual([ 'a1' ]);
+  await select(page, 'below');
+  await page.keyboard.press('ArrowUp');
+  await expect.poll(() => pickedRows(page, 'table')).toContain('b2');
+
+  await page.keyboard.press('Backspace');
+  await expect(page.getByText('Row b2')).toHaveCount(0);
+  await expect(page.getByText('Row a1')).toBeVisible();
+});

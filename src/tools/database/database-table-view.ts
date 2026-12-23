@@ -761,7 +761,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
    * @param rowId - the row, or null to drop the pick
    */
   pickRow(rowId: string | null): void {
-    this.grid?.selectRows(rowId === null ? [] : [rowId]);
+    this.grid?.pickByArrow(rowId === null ? [] : [rowId]);
     if (rowId !== null) {
       this.root?.querySelector(`[data-blok-database-table-row][data-row-id="${CSS.escape(rowId)}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }

@@ -52,6 +52,8 @@ export interface TableState {
   droppedRowId?: string;
   /** The row a Tab out of a changed Text editor left, and the selection it left. ArrowDown on the page picks up from it. */
   arrowRow?: { rowId: string; selection: TableSelection | null };
+  /** The selection an arrow from a block picked (RULES C8). Delete with focus on the page acts only while it is still this one. */
+  blockArrowPick?: TableSelection;
 }
 
 export const createTableState = (): TableState => ({
@@ -615,6 +617,12 @@ export class DatabaseTableGrid {
     this.paint();
   }
 
+  /** As selectRows, for an arrow from a block (RULES C8): Delete or Backspace on the page then trashes these rows. */
+  pickByArrow(rowIds: string[]): void {
+    this.selectRows(rowIds);
+    this.state.blockArrowPick = this.state.selection ?? undefined;
+  }
+
   /** Header checkbox: all rows, or none when all are already selected. */
   toggleAll(): void {
     const all = this.rowIds();
@@ -1174,13 +1182,17 @@ export class DatabaseTableGrid {
     this.escape(event);
   };
 
-  /** Rows picked with focus on the page (an arrow from a block, RULES C8; a drop): Delete or Backspace trashes them, as from a checkbox. */
+  /**
+   * Rows an arrow from a block picked (RULES C8) have focus on the page: Delete or Backspace trashes them.
+   * Only that pick: every grid listens on document, and a checkbox pick left behind must not go.
+   */
   private readonly handleBodyDelete = (event: KeyboardEvent): void => {
     if ((event.key !== 'Backspace' && event.key !== 'Delete') || event.metaKey || event.ctrlKey || event.altKey) return;
     if (event.target !== document.body || event.defaultPrevented || !this.root.isConnected) return;
     const selection = this.state.selection;
 
-    if (selection?.kind !== 'rows' || this.readOnly || this.isEditing || this.state.busy) return;
+    if (selection?.kind !== 'rows' || selection !== this.state.blockArrowPick) return;
+    if (this.readOnly || this.isEditing || this.state.busy) return;
     event.preventDefault();
     this.callbacks.deleteRows(selection.rowIds, true);
   };

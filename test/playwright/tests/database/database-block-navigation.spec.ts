@@ -1,6 +1,7 @@
 /**
  * Block navigation past a database (findings-darkkeys K09): the row blocks the
- * database keeps in its hidden pool are never selected.
+ * database keeps in its hidden pool are never selected. A gallery view, as
+ * arrows walk into the rows of a table or list (selection-database-rows.spec.ts).
  */
 
 import type { Page } from '@playwright/test';
@@ -65,7 +66,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('ArrowDown steps from the database to the block below, not into a hidden row', async ({ page }) => {
-  await mount(page, blocks({ type: 'list' }));
+  await mount(page, blocks({ type: 'gallery' }));
   await page.getByText('Above', { exact: true }).click();
   await page.keyboard.press('Escape');
   await page.keyboard.press('ArrowDown');
@@ -76,7 +77,7 @@ test('ArrowDown steps from the database to the block below, not into a hidden ro
 });
 
 test('ArrowUp from the block below selects the database, not a hidden row', async ({ page }) => {
-  await mount(page, blocks({ type: 'list' }));
+  await mount(page, blocks({ type: 'gallery' }));
   await page.getByText('Below', { exact: true }).click();
   await page.keyboard.press('Escape');
   await page.keyboard.press('ArrowUp');

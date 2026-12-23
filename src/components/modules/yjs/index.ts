@@ -197,6 +197,16 @@ export class YjsManager extends Module {
       this.Blok
     );
 
+    // Carried text belongs to the step that typed it: undo takes it back from where it is now.
+    this.documentStore.carriedTextWriter = (write, typedIn) => this.undoHistory.withoutCaretMark(() => {
+      if (typedIn === null) {
+        write();
+      } else {
+        this.undoHistory.addToStepThatInserted(typedIn, write);
+      }
+    });
+    this.documentStore.onDeletionSettled = (deleted) => this.undoHistory.forgetDeletions(deleted);
+
     // ONE placement callback replays recorded moves during move-undo /
     // move-redo (parent restore + position, see replayMovePlacement).
     this.undoHistory.setPlacementCallback((blockId, placement, origin) => {
@@ -1548,7 +1558,16 @@ export class YjsManager extends Module {
    */
   public applyRemoteUpdate(update: Uint8Array, origin?: unknown): void {
     this.flushPendingBlockWrites();
-    this.documentStore.applyRemoteUpdate(update, origin);
+
+    // Read before the update: it can take the caret's block off the page.
+    const caret = this.Blok?.BlockManager?.localCaret?.() ?? null;
+    const moved = this.documentStore.applyRemoteUpdate(update, origin);
+    const anchor = caret === null ? null : moved.follow(caret.blockId, caret.anchor);
+    const head = caret === null ? null : moved.follow(caret.blockId, caret.head);
+
+    if (head !== null) {
+      this.Blok.BlockManager.followCaret(anchor?.blockId === head.blockId ? anchor : head, head);
+    }
   }
 
   /**

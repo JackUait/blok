@@ -142,18 +142,18 @@ const EASE_ATTR = 'data-resize-ease';
  * nothing. On the window in capture, so it runs before Blok's own Escape handling.
  */
 const escapeCanceller = (
-  state: { cancelled: boolean },
   clearMarks: () => void,
   onCancel: (() => void) | undefined
-): { arm(): void; disarm(): void } => {
+): { arm(): void; disarm(): void; isCancelled(): boolean } => {
   const listener = { stop: (): void => undefined };
+  const flag = { cancelled: false };
   const disarm = (): void => listener.stop();
   const onKeyDown = (event: KeyboardEvent): void => {
     if (event.key !== 'Escape') return;
     event.preventDefault();
     event.stopPropagation();
     disarm();
-    state.cancelled = true;
+    flag.cancelled = true;
     clearMarks();
     onCancel?.();
   };
@@ -161,11 +161,12 @@ const escapeCanceller = (
   return {
     arm: (): void => {
       disarm();
-      state.cancelled = false;
+      flag.cancelled = false;
       window.addEventListener('keydown', onKeyDown, true);
       listener.stop = () => window.removeEventListener('keydown', onKeyDown, true);
     },
     disarm,
+    isCancelled: () => flag.cancelled,
   };
 };
 
@@ -218,8 +219,6 @@ export interface AttachResizeHandleOptions {
 
 interface DragState {
   active: boolean;
-  /** Escape was pressed during this drag. */
-  cancelled: boolean;
   startX: number;
   startWidth: number;
   containerWidth: number;
@@ -283,12 +282,12 @@ export interface AttachHeightResizeHandleOptions {
 }
 
 export function attachHeightResizeHandle(opts: AttachHeightResizeHandleOptions): () => void {
-  const state = { active: false, cancelled: false, startY: 0, startHeight: 0, lastHeight: undefined as number | undefined };
+  const state = { active: false, startY: 0, startHeight: 0, lastHeight: undefined as number | undefined };
   const clearMarks = (): void => {
     opts.figure.removeAttribute(RESIZE_BLOCKED_ATTR);
     setMark(opts.figure, RESIZING_ATTR, false);
   };
-  const escape = escapeCanceller(state, clearMarks, opts.onCancel);
+  const escape = escapeCanceller(clearMarks, opts.onCancel);
 
   const onDown = (event: PointerEvent): void => {
     state.active = true;
@@ -302,7 +301,7 @@ export function attachHeightResizeHandle(opts: AttachHeightResizeHandleOptions):
   };
 
   const onMove = (event: PointerEvent): void => {
-    if (!state.active || state.cancelled) return;
+    if (!state.active || escape.isCancelled()) return;
     const result = computeHeightResult({
       startHeight: state.startHeight,
       startY: state.startY,
@@ -326,7 +325,7 @@ export function attachHeightResizeHandle(opts: AttachHeightResizeHandleOptions):
     escape.disarm();
     clearMarks();
     opts.handle.releasePointerCapture(event.pointerId);
-    if (!state.cancelled && state.lastHeight !== undefined) opts.onCommit(state.lastHeight);
+    if (!escape.isCancelled() && state.lastHeight !== undefined) opts.onCommit(state.lastHeight);
   };
 
   opts.handle.addEventListener('pointerdown', onDown);
@@ -346,7 +345,6 @@ export function attachHeightResizeHandle(opts: AttachHeightResizeHandleOptions):
 export function attachResizeHandle(opts: AttachResizeHandleOptions): () => void {
   const state: DragState = {
     active: false,
-    cancelled: false,
     startX: 0,
     startWidth: 0,
     containerWidth: 0,
@@ -366,7 +364,7 @@ export function attachResizeHandle(opts: AttachResizeHandleOptions): () => void 
     setMark(opts.figure, EASE_ATTR, false);
     setHolderMark(opts.figure, false);
   };
-  const escape = escapeCanceller(state, clearMarks, opts.onCancel);
+  const escape = escapeCanceller(clearMarks, opts.onCancel);
 
   const onDown = (event: PointerEvent): void => {
     state.active = true;
@@ -400,7 +398,7 @@ export function attachResizeHandle(opts: AttachResizeHandleOptions): () => void 
   });
 
   const onMove = (event: PointerEvent): void => {
-    if (!state.active || state.cancelled) return;
+    if (!state.active || escape.isCancelled()) return;
     const result = widthAt(event.clientX, opts.snap !== 'release');
     state.lastPercent = result.percent;
     state.lastBleed = result.bleed;
@@ -425,7 +423,7 @@ export function attachResizeHandle(opts: AttachResizeHandleOptions): () => void 
     escape.disarm();
     clearMarks();
     opts.handle.releasePointerCapture(event.pointerId);
-    if (state.cancelled || state.lastPercent === undefined) return;
+    if (escape.isCancelled() || state.lastPercent === undefined) return;
     if (opts.snap === 'release') {
       const snapped = widthAt(state.lastX, true);
 

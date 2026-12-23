@@ -349,7 +349,7 @@ describe('CrossBlockSelection', () => {
 
       vi.spyOn(window, 'scrollBy').mockImplementation(((_x: number, y: number) => {
         steps.push(y);
-      }) as typeof window.scrollBy);
+      }));
       crossBlockSelection.watchSelection({
         button: _.mouseButtons.LEFT,
         target: blocks[1].holder,

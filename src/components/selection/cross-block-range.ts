@@ -617,10 +617,9 @@ export const snapDragPoints = (
     return { anchor, focus };
   }
 
-  const order = anchor.node === focus.node
-    ? Math.sign(focus.offset - anchor.offset)
-    : (anchor.node.compareDocumentPosition(focus.node) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 ? 1 : -1;
-  const forward = order >= 0;
+  const forward = anchor.node === focus.node
+    ? focus.offset >= anchor.offset
+    : (anchor.node.compareDocumentPosition(focus.node) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 
   if (granularity === 'word') {
     return { anchor: wordEdge(anchor, !forward),

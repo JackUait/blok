@@ -71,12 +71,12 @@ func (c *failingConverter) Export(ctx context.Context, doc *yjs.Doc) (*jsjson.Ob
 
 // ExportBlocks: while resolvedBlob is set, every rawblob's blob reads as
 // HTML, a row that grows only once its HTML is read.
-func (c *failingConverter) ExportBlocks(doc *yjs.Doc, warned map[string]bool) ([]any, []convert.RichTextHTMLSlot, error) {
+func (c *failingConverter) ExportBlocks(doc *yjs.Doc, warned map[string]bool, cache *convert.ExportCache) ([]any, []convert.RichTextHTMLSlot, error) {
 	failure, blob := c.state()
 	if failure != nil {
 		return nil, nil, failure
 	}
-	blocks, slots, err := c.DocConverter.ExportBlocks(doc, warned)
+	blocks, slots, err := c.DocConverter.ExportBlocks(doc, warned, cache)
 	if err != nil || blob == nil {
 		return blocks, slots, err
 	}

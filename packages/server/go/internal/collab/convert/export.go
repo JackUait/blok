@@ -150,22 +150,21 @@ type blockEntry struct {
 
 // docReader is doc -> JSON, mirroring the client's DocumentStore.toJSON.
 type docReader struct {
+	blockMap  *yjs.Map
 	rootOrder *yjs.Array
 	fields    *RichTextFields
 	warn      func(string)
 	slots     []RichTextHTMLSlot
 	path      []string
 	allIDs    map[string]bool
-	ids       []string
 	entries   map[string]*blockEntry
 }
 
 func newDocReader(blockMap *yjs.Map, rootOrder *yjs.Array, fields *RichTextFields, warn func(string)) *docReader {
-	r := &docReader{rootOrder: rootOrder, fields: fields, warn: warn, allIDs: map[string]bool{}, entries: map[string]*blockEntry{}}
+	r := &docReader{blockMap: blockMap, rootOrder: rootOrder, fields: fields, warn: warn, allIDs: map[string]bool{}, entries: map[string]*blockEntry{}}
 	for _, key := range blockMap.Keys() {
 		id := unitKey(key)
 		r.allIDs[id] = true
-		r.ids = append(r.ids, id)
 		if block, ok := blockMap.Get(key); ok {
 			if block, ok := block.(*yjs.Map); ok {
 				r.entries[id] = readEntry(id, block)
@@ -251,8 +250,9 @@ func (r *docReader) rawParentID(id string) *string {
 
 func (r *docReader) brokenCycleMembers() map[string]bool {
 	broken := map[string]bool{}
-	state := map[string]bool{}
-	for _, id := range r.ids {
+	state := make(map[string]bool, len(r.allIDs))
+	// The start order does not matter: a loop is broken by its members' ids.
+	for id := range r.allIDs {
 		r.markParentChain(id, state, broken)
 	}
 	return broken
@@ -335,7 +335,7 @@ func (r *docReader) mainPass(hierarchy map[string]*string, seen map[string]bool,
 
 func (r *docReader) unreached(seen map[string]bool) []string {
 	var ids []string
-	for _, id := range r.ids {
+	for id := range r.allIDs {
 		if !seen[id] {
 			ids = append(ids, id)
 		}
@@ -540,7 +540,10 @@ func lookupObject(object *jsjson.Object, key string) (*jsjson.Object, bool) {
 // that name this block as theirs. Ids with no entry stay; nothing is
 // deduplicated. Both keys keep their place, as a JsonObject set does.
 func projectHierarchy(id string, block *jsjson.Object, hierarchy map[string]*string) *jsjson.Object {
-	parent := hierarchy[id]
+	return withLinks(block, hierarchy[id], ownedChildren(id, block, hierarchy))
+}
+
+func ownedChildren(id string, block *jsjson.Object, hierarchy map[string]*string) []any {
 	content, _ := lookupValue(block, "content").([]any)
 	var owned []any
 	for _, child := range content {
@@ -554,6 +557,10 @@ func projectHierarchy(id string, block *jsjson.Object, hierarchy map[string]*str
 			owned = append(owned, child)
 		}
 	}
+	return owned
+}
+
+func withLinks(block *jsjson.Object, parent *string, owned []any) *jsjson.Object {
 	projected := &jsjson.Object{}
 	for _, m := range block.Members() {
 		switch m.Key.String() {

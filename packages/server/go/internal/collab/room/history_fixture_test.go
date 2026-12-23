@@ -329,7 +329,7 @@ func docOf(t *testing.T, update string) *yjs.Doc {
 
 func exportedBlocks(t *testing.T, doc *yjs.Doc) []any {
 	t.Helper()
-	blocks, slots, err := (&convert.DocConverter{Now: time.Now}).ExportBlocks(doc, map[string]bool{})
+	blocks, slots, err := (&convert.DocConverter{Now: time.Now}).ExportBlocks(doc, map[string]bool{}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

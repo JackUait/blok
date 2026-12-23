@@ -1,8 +1,11 @@
 package room
 
 import (
+	"math/rand/v2"
 	"os"
 	"path/filepath"
+	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/JackUait/blok/packages/server/go/v3/internal/jsjson"
@@ -74,5 +77,46 @@ func TestDiffBlocksMarksEveryKindFixtureCase(t *testing.T) {
 				break
 			}
 		}
+	}
+}
+
+// Steps of a replay share untouched blocks, so the short diff must answer as
+// the full one does, repeated ids and absent parents included.
+func TestDiffBlocksInPlaceAnswersAsTheFullDiff(t *testing.T) {
+	r := rand.New(rand.NewPCG(1, 2))
+	block := func() any {
+		made := &jsjson.Object{}
+		data := &jsjson.Object{}
+		data.Set(jsjson.FromString("n"), float64(r.IntN(3)))
+		if r.IntN(20) > 0 {
+			made.Set(jsjson.FromString("id"), jsjson.FromString(string(rune('a'+r.IntN(6)))))
+		}
+		made.Set(jsjson.FromString("data"), data)
+		if r.IntN(3) == 0 {
+			made.Set(jsjson.FromString("parent"), jsjson.FromString(string(rune('a'+r.IntN(2)))))
+		}
+		return made
+	}
+	short := 0
+	for range 20000 {
+		var before []any
+		for range r.IntN(6) {
+			before = append(before, block())
+		}
+		after := slices.Clone(before)
+		for range r.IntN(3) {
+			if len(after) > 0 {
+				after[r.IntN(len(after))] = block()
+			}
+		}
+		if got, ok := diffInPlace(before, after); ok {
+			short++
+			if want := diffByID(before, after); !reflect.DeepEqual(got, want) {
+				t.Fatalf("got %v, want %v", got, want)
+			}
+		}
+	}
+	if short < 1000 {
+		t.Fatalf("only %d short diffs", short)
 	}
 }

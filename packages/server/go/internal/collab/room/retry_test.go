@@ -343,7 +343,7 @@ func storedDocument(t *testing.T, store *memoryStore, doc string) string {
 		}
 		notes = `"k":` + text
 	}
-	blocks, _, err := (&convert.DocConverter{Now: time.Now}).ExportBlocks(replica, map[string]bool{})
+	blocks, _, err := (&convert.DocConverter{Now: time.Now}).ExportBlocks(replica, map[string]bool{}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

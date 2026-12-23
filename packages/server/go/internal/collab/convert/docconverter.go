@@ -142,7 +142,8 @@ func (c *DocConverter) Export(ctx context.Context, doc *yjs.Doc) (*jsjson.Object
 }
 
 // ExportBlocks exports with each distinct warning logged once per warned set.
-func (c *DocConverter) ExportBlocks(doc *yjs.Doc, warned map[string]bool) ([]any, []RichTextHTMLSlot, error) {
+// cache, when not nil, is kept for the next export of the same doc.
+func (c *DocConverter) ExportBlocks(doc *yjs.Doc, warned map[string]bool, cache *ExportCache) ([]any, []RichTextHTMLSlot, error) {
 	var warn func(string)
 	if c.Log != nil {
 		warn = func(message string) {
@@ -151,6 +152,9 @@ func (c *DocConverter) ExportBlocks(doc *yjs.Doc, warned map[string]bool) ([]any
 				c.Log(message)
 			}
 		}
+	}
+	if cache != nil {
+		return cache.export(doc, c.fields(), warn)
 	}
 	return Export(doc, c.fields(), warn)
 }

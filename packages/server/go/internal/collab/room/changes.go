@@ -3,6 +3,7 @@ package room
 import (
 	"context"
 	"iter"
+	"slices"
 	"sort"
 	"strconv"
 	"time"
@@ -55,64 +56,63 @@ func (e *ChangesExportError) Unwrap() error { return e.Err }
 
 // HistoryConverter is what the changes replay needs beyond Converter.
 type HistoryConverter interface {
-	ExportBlocks(doc *yjs.Doc, warned map[string]bool) ([]any, []convert.RichTextHTMLSlot, error)
+	ExportBlocks(doc *yjs.Doc, warned map[string]bool, cache *convert.ExportCache) ([]any, []convert.RichTextHTMLSlot, error)
 	Resolve(ctx context.Context, slots []convert.RichTextHTMLSlot) error
 }
 
 type stepExport struct {
 	blocks []any
 	page   map[string]string
-	// slotsByBlock: each top-level block's HTML slots.
-	slotsByBlock map[*jsjson.Object][]convert.RichTextHTMLSlot
+	slots  map[*jsjson.Object][]convert.RichTextHTMLSlot
+	// source is the list slots was built from.
+	source []convert.RichTextHTMLSlot
 }
 
-func exportStep(converter HistoryConverter, doc *yjs.Doc, warned map[string]bool) (*stepExport, error) {
-	blocks, slots, err := converter.ExportBlocks(doc, warned)
+func exportStep(converter HistoryConverter, doc *yjs.Doc, warned map[string]bool, cache *convert.ExportCache, previous *stepExport) (*stepExport, error) {
+	blocks, slots, err := converter.ExportBlocks(doc, warned, cache)
 	if err != nil {
 		if isTransient(err) || isCancellation(err) {
 			return nil, err
 		}
 		return nil, &ChangesExportError{err}
 	}
-	// A slot sits somewhere inside its block's data: find the block that
-	// holds its target.
-	owner := map[*jsjson.Object]*jsjson.Object{}
-	for _, item := range blocks {
-		if block, ok := item.(*jsjson.Object); ok {
-			markObjects(block, block, owner)
+	step := &stepExport{blocks: blocks, source: slots}
+	if previous != nil && len(slots) == len(previous.source) && (len(slots) == 0 || &slots[0] == &previous.source[0]) {
+		step.slots = previous.slots
+	} else {
+		step.slots = map[*jsjson.Object][]convert.RichTextHTMLSlot{}
+		for _, slot := range slots {
+			step.slots[slot.Target] = append(step.slots[slot.Target], slot)
 		}
 	}
-	byBlock := map[*jsjson.Object][]convert.RichTextHTMLSlot{}
-	for _, slot := range slots {
-		if block := owner[slot.Target]; block != nil {
-			byBlock[block] = append(byBlock[block], slot)
-		}
+	if touched := cache.PageTouched(); touched || previous == nil {
+		step.page = PageFields(doc)
+	} else {
+		step.page = previous.page
 	}
-	return &stepExport{blocks: blocks, page: PageFields(doc), slotsByBlock: byBlock}, nil
+	return step, nil
 }
 
-func markObjects(value any, block *jsjson.Object, owner map[*jsjson.Object]*jsjson.Object) {
+// keep adds the HTML slots that sit anywhere inside block.
+func (s *stepExport) keep(value any, kept []convert.RichTextHTMLSlot) []convert.RichTextHTMLSlot {
+	if len(s.slots) == 0 {
+		return kept
+	}
 	switch v := value.(type) {
 	case *jsjson.Object:
-		if _, seen := owner[v]; seen {
-			return
+		if v == nil {
+			return kept
 		}
-		owner[v] = block
+		kept = append(kept, s.slots[v]...)
 		for _, member := range v.Members() {
-			markObjects(member.Value, block, owner)
+			kept = s.keep(member.Value, kept)
 		}
 	case []any:
 		for _, item := range v {
-			markObjects(item, block, owner)
+			kept = s.keep(item, kept)
 		}
 	}
-}
-
-func (s *stepExport) keep(block *jsjson.Object, kept []convert.RichTextHTMLSlot) []convert.RichTextHTMLSlot {
-	if block == nil {
-		return kept
-	}
-	return append(kept, s.slotsByBlock[block]...)
+	return kept
 }
 
 // ReplayChanges is CollabVersionChanges.ReplayAsync: one replay from the
@@ -127,6 +127,7 @@ func ReplayChanges(ctx context.Context, baseline [][]byte, records iter.Seq2[ope
 	var total int64
 	warned := map[string]bool{}
 	var previous *stepExport
+	cache := &convert.ExportCache{}
 
 	err := convert.StepReplay(ctx, baseline, records, func(record *operation.Record, doc *yjs.Doc) error {
 		var sequence uint64
@@ -136,7 +137,7 @@ func ReplayChanges(ctx context.Context, baseline [][]byte, records iter.Seq2[ope
 		if sequence < firstBefore {
 			return nil
 		}
-		current, err := exportStep(converter, doc, warned)
+		current, err := exportStep(converter, doc, warned, cache, previous)
 		if err != nil {
 			return err
 		}
@@ -215,6 +216,13 @@ type indexedBlock struct {
 // after order, then removed in before order. Moved follows the client's
 // diff-output-data.ts.
 func DiffBlocks(before, after []any) []BlockChange {
+	if changes, ok := diffInPlace(before, after); ok {
+		return changes
+	}
+	return diffByID(before, after)
+}
+
+func diffByID(before, after []any) []BlockChange {
 	beforeById, beforeOrder := indexByID(before)
 	afterById, afterOrder := indexByID(after)
 	reordered := reorderedIDs(beforeOrder, afterOrder, beforeById)
@@ -236,6 +244,46 @@ func DiffBlocks(before, after []any) []BlockChange {
 		}
 	}
 	return changes
+}
+
+// diffInPlace answers for two lists of the same ids and parents in the same
+// places. Steps of one replay share the blocks nothing touched, so this reads
+// only the others.
+func diffInPlace(before, after []any) ([]BlockChange, bool) {
+	if len(before) != len(after) {
+		return nil, false
+	}
+	changes, others := []BlockChange{}, 0
+	for i := range after {
+		old, wasBlock := before[i].(*jsjson.Object)
+		block, isBlock := after[i].(*jsjson.Object)
+		if !wasBlock || !isBlock {
+			return nil, false
+		}
+		if old == block {
+			continue
+		}
+		id := stringOf(block, "id")
+		// Only the first block of an id counts.
+		if id == nil || others == maxInPlace || !sameStr(stringOf(old, "id"), id) ||
+			!sameStr(parentOf(old), parentOf(block)) || hasID(after[:i], *id) {
+			return nil, false
+		}
+		others++
+		if isBlockChanged(old, block) {
+			changes = append(changes, BlockChange{*id, typeOf(block), BlockChanged, old, block})
+		}
+	}
+	return changes, true
+}
+
+// maxInPlace bounds the scans for an earlier block of the same id.
+const maxInPlace = 8
+
+func hasID(blocks []any, id jsjson.Str) bool {
+	return slices.ContainsFunc(blocks, func(block any) bool {
+		return sameStr(stringOf(block.(*jsjson.Object), "id"), &id)
+	})
 }
 
 // reorderedIDs: matched blocks that keep their parent but leave the longest
@@ -311,10 +359,16 @@ func isBlockChanged(before, after *jsjson.Object) bool {
 	}
 	beforeData, _ := before.Get(jsjson.FromString("data"))
 	afterData, _ := after.Get(jsjson.FromString("data"))
-	if !sameData(beforeData, afterData) {
+	if !sameObject(beforeData, afterData) && !sameData(beforeData, afterData) {
 		return true
 	}
 	return !sameData(tunesOf(before), tunesOf(after))
+}
+
+func sameObject(a, b any) bool {
+	left, ok := a.(*jsjson.Object)
+	right, _ := b.(*jsjson.Object)
+	return ok && left == right
 }
 
 func tunesOf(block *jsjson.Object) any {

@@ -119,6 +119,20 @@ describe('table row drag into an empty group', () => {
     drag.destroy();
   });
 
+  it.each([340, 380, 415])('drops into the next group, not the empty one above it, at y %i', (y) => {
+    const onDrop = vi.fn();
+    const drag = new DatabaseTableRowDrag({ grid, state: createTableState(), onDrop });
+
+    press();
+    pointer('pointermove', y);
+
+    expect(grid.querySelector<HTMLElement>('[data-blok-database-table-drop-line][data-visible]')?.style.top).toBe('410px');
+    pointer('pointerup', y);
+
+    expect(onDrop).toHaveBeenCalledWith(expect.objectContaining({ groupKey: 'b', beforeRowId: 'b1' }));
+    drag.destroy();
+  });
+
   it('never targets a folded group', () => {
     grid.replaceChildren();
     section(grid, 'a', 0, ['a1', 'a2']);

@@ -65,7 +65,7 @@ export class DatabaseTableRowDrag {
    * Open groups with no rows, measured from the grid's top at the start: Notion's slot runs from the
    * group's title row down, and its line sits at the top of the group's body.
    */
-  private emptyGroups: Array<{ section: HTMLElement; key: string; top: number; line: number }> = [];
+  private emptyGroups: Array<{ section: HTMLElement; key: string; top: number; bottom: number; line: number }> = [];
   private targetHeader: HTMLElement | null = null;
   private autoScroll: AutoScroll | null = null;
   private lastY = 0;
@@ -170,19 +170,25 @@ export class DatabaseTableRowDrag {
     this.autoScroll = createDatabaseAutoScroll(this.grid, 'y', rowAutoScrollSpeed, () => this.track(this.lastY));
   }
 
-  private measureEmptyGroups(): Array<{ section: HTMLElement; key: string; top: number; line: number }> {
+  private measureEmptyGroups(): Array<{ section: HTMLElement; key: string; top: number; bottom: number; line: number }> {
     const gridTop = this.grid.getBoundingClientRect().top;
+    const sections = [...this.grid.querySelectorAll<HTMLElement>('[data-blok-database-table-group]')];
+    const headerTop = (section: HTMLElement | undefined): number | undefined =>
+      section?.querySelector(':scope > [data-blok-database-table-group-header]')?.getBoundingClientRect().top;
 
-    return [...this.grid.querySelectorAll<HTMLElement>('[data-blok-database-table-group]:not([data-collapsed])')]
-      .filter((section) => section.querySelector('[data-blok-database-table-row]') === null)
+    return sections
+      .filter((section) => !section.hasAttribute('data-collapsed') && section.querySelector('[data-blok-database-table-row]') === null)
       .flatMap((section) => {
-        const header = section.querySelector(':scope > [data-blok-database-table-group-header]');
+        const top = headerTop(section);
         const body = section.querySelector('[data-blok-database-table-add-row]') ?? section.querySelector('[data-blok-database-table-body]');
+        // The next group's title row belongs to that group, so the empty group ends there.
+        const next = headerTop(sections[sections.indexOf(section) + 1]);
 
-        return header === null || body === null ? [] : [{
+        return top === undefined || body === null ? [] : [{
           section,
           key: section.getAttribute('data-group-key') ?? '',
-          top: header.getBoundingClientRect().top - gridTop,
+          top: top - gridTop,
+          bottom: next === undefined ? Infinity : next - gridTop,
           line: body.getBoundingClientRect().top - gridTop,
         }];
       });
@@ -267,10 +273,10 @@ export class DatabaseTableRowDrag {
     return out;
   }
 
-  /** The last empty group between the two rows whose title row the pointer has reached. */
+  /** The last empty group between the two rows whose title row the pointer has reached, above the next group's title row. */
   private emptyGroupAt(y: number, before: HTMLElement | null, after: HTMLElement | null): { section: HTMLElement; key: string; line: number } | undefined {
     return this.emptyGroups
-      .filter(({ section, top }) => y >= top
+      .filter(({ section, top, bottom }) => y >= top && y < bottom
         && (after === null || (after.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0)
         && (before === null || (before.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_PRECEDING) !== 0))
       .at(-1);

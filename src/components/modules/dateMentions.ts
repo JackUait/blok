@@ -10,11 +10,15 @@ import { DATE_MENTION_CLASSES } from '../../shared/tool-classes/date-mention';
 import type { DateDisplay, DateFormat, PropertyDefinition, TimeFormat } from '../../shared/database/types';
 import { applyDateDisplayChange, formatDateDisplay, HOUR_CYCLES } from '../../tools/database/cells/date-format';
 import type { CellEditorHandle } from '../../tools/database/cells/types';
+import { mayAddMatch } from '../utils/added-match';
 import { loadSheet } from '../utils/lazy-styles';
 import { DateMentionCard } from '../ui/date-mention-card';
 import { PERSON_MENTION_ATTR } from '../../shared/person-mention';
 import { PERSON_CHIP_SELECTOR } from './personMentions';
 import { TODO_ASSIGNEE_SELECTOR } from './todoMeta';
+
+// One scan for every kind of chip, and a to-do's assignees: this observer runs on every keystroke.
+const CHIPS_SELECTOR = `time[${DATE_MENTION_ATTR}], ${PERSON_CHIP_SELECTOR}, ${TODO_ASSIGNEE_SELECTOR}`;
 
 /** A chip with no Date format shows the relative one: Notion's "@today" stores `relative`. */
 const displayOf = (chip: Element): DateDisplay => ({
@@ -38,6 +42,9 @@ export class DateMentions extends Module {
   private observer: MutationObserver | null = null;
   private picker: CellEditorHandle | null = null;
 
+  /** Whether the last scan found a chip. Without one, only an added chip needs a new scan. */
+  private hasChips = false;
+
   // Notion's card shows the form the chip does not: the full date under a
   // relative label, the relative day under any other format.
   private readonly card = new DateMentionCard((chip) => {
@@ -49,7 +56,11 @@ export class DateMentions extends Module {
   public prepare(): void {
     const wrapper = this.Blok.UI.nodes.wrapper;
 
-    this.observer = new MutationObserver(() => this.sync());
+    this.observer = new MutationObserver((records) => {
+      if (this.hasChips || mayAddMatch(records, CHIPS_SELECTOR)) {
+        this.sync();
+      }
+    });
     this.observer.observe(wrapper, {
       childList: true,
       subtree: true,
@@ -117,8 +128,10 @@ export class DateMentions extends Module {
     const people: HTMLElement[] = [];
     const assignees: HTMLElement[] = [];
 
-    // One scan for every kind of chip, and a to-do's assignees: this observer runs on every keystroke.
-    for (const chip of wrapper.querySelectorAll<HTMLElement>(`time[${DATE_MENTION_ATTR}], ${PERSON_CHIP_SELECTOR}, ${TODO_ASSIGNEE_SELECTOR}`)) {
+    const chips = wrapper.querySelectorAll<HTMLElement>(CHIPS_SELECTOR);
+
+    this.hasChips = chips.length > 0;
+    for (const chip of chips) {
       // A nested editor paints its own.
       if (chip.closest(`[${DATA_ATTR.editor}]`) !== wrapper) {
         continue;

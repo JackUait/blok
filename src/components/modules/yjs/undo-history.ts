@@ -4,6 +4,7 @@ import { getCaretOffset } from '../../../components/utils/caret/index';
 import { resolveCaretRange } from '../collaboration/caret-position';
 import { applyDirectedSpanningSelection } from '../../selection/cross-block-range';
 import { DATA_ATTR } from '../../constants/data-attributes';
+import { AttributeWatch } from '../../utils/attribute-watch';
 import { hiddenAncestors, isCollapsedContainer } from '../blockManager/new-block-placement';
 import { carriesReadOnly, isBlockReadOnly } from '../../utils/read-only-blocks';
 import type { BlokModules } from '../../../types-internal/blok-modules';
@@ -446,6 +447,9 @@ export class UndoHistory {
    * start sets its `after`: the caret is still where this gesture left it.
    */
   private openEntry: CaretHistoryEntry | null = null;
+
+  /** Watches the redactor for `toolSelection` marks. See {@link hasToolSelectionMark}. */
+  private toolMarks: AttributeWatch | null = null;
 
   /** Set when an undo/redo placed a caret, for {@link restoreScrollIfJumped} to reveal. */
   private caretJustRestored = false;
@@ -4225,9 +4229,23 @@ export class UndoHistory {
     };
   }
 
+  /** Whether any element under `root` carries a `toolSelection` mark. Every keystroke asks. */
+  private hasToolSelectionMark(root: HTMLElement | Document): boolean {
+    if (this.toolMarks?.root !== root) {
+      this.toolMarks?.disconnect();
+      this.toolMarks = new AttributeWatch(root, DATA_ATTR.toolSelection);
+    }
+
+    return this.toolMarks.hasMatch;
+  }
+
   /** A selection one of this editor's tools holds itself, read from its `toolSelection` mark. */
   private liveToolSelection(): NonNullable<CaretSnapshot['toolSelection']> | null {
-    const root: ParentNode = this.blok.UI?.nodes?.redactor ?? document;
+    const root = this.blok.UI?.nodes?.redactor ?? document;
+
+    if (!this.hasToolSelectionMark(root)) {
+      return null;
+    }
 
     for (const element of Array.from(root.querySelectorAll(`[${DATA_ATTR.toolSelection}]`))) {
       const block = this.blok.BlockManager.getBlockByChildNode(element);
@@ -4773,6 +4791,8 @@ export class UndoHistory {
    */
   public destroy(): void {
     document.removeEventListener('selectionchange', this.selectionChangeHandler);
+    this.toolMarks?.disconnect();
+    this.toolMarks = null;
     this.stopDocWatch?.();
     this.stopDocWatch = null;
     this.clear();

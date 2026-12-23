@@ -1375,7 +1375,7 @@ describe('DropTargetDetector', () => {
       document.body.removeChild(toggle.holder);
     });
 
-    it('takes onto from 8px under the block box top to 6px over its bottom, as Notion', () => {
+    it('takes onto from 9px under the block box top to 7px over its bottom, as Notion', () => {
       const toggle = createToggleTestBlock({ id: 'toggle-1', toggleOpen: false, contentIds: ['hidden'], name: 'toggle' });
       const paragraph = createToggleTestBlock({ id: 'para-1' });
       const det = new DropTargetDetector(createToggleUIAdapter(), createToggleBlockManager([toggle, paragraph]));
@@ -1389,13 +1389,13 @@ describe('DropTargetDetector', () => {
 
       const inner = toggle.holder.querySelector('[data-blok-toggle-open]') ?? toggle.holder;
 
-      // Notion's 2px walks: onto starts 7.8-9.8px under the box top (8-10 on the
+      // Notion's walks: onto starts 7.8-9.8px under the box top (8-10 on the
       // containers page) and its bottom line takes the last 5.2-7.2px (6-8).
-      // Its 1px walk on a page block (r12) puts the edges on 8 and 6.
-      expect(det.determineDropTarget(inner, 100, 12, paragraph)?.onto).toBeUndefined();
-      expect(det.determineDropTarget(inner, 100, 13, paragraph)?.onto).toBe(true);
-      expect(det.determineDropTarget(inner, 100, 28, paragraph)?.onto).toBe(true);
-      expect(det.determineDropTarget(inner, 100, 29, paragraph)?.onto).toBeUndefined();
+      expect(det.determineDropTarget(inner, 100, 13, paragraph)?.onto).toBeUndefined();
+      expect(det.determineDropTarget(inner, 100, 13.5, paragraph)?.onto).toBeUndefined();
+      expect(det.determineDropTarget(inner, 100, 14.5, paragraph)?.onto).toBe(true);
+      expect(det.determineDropTarget(inner, 100, 27.5, paragraph)?.onto).toBe(true);
+      expect(det.determineDropTarget(inner, 100, 28.5, paragraph)?.onto).toBeUndefined();
 
       document.body.removeChild(toggle.holder);
     });
@@ -4225,7 +4225,7 @@ describe('DropTargetDetector', () => {
       expect(target?.page).toBeUndefined();
     });
 
-    it('takes a drop on a page block from 8px under its top to 6px over its bottom, as Notion (r12: +8..+33 of 40)', () => {
+    it('takes a drop on a page block from past 7px under its top to 7px over its bottom', () => {
       const source = createMockBlock('src');
       const page = pageBlock('pg', 'sub');
 
@@ -4237,8 +4237,25 @@ describe('DropTargetDetector', () => {
 
       expect(det.determineDropTarget(root, 100, 107, source)?.page).toBeUndefined();
       expect(det.determineDropTarget(root, 100, 108, source)?.page).toEqual({ pageId: 'sub', part: null });
-      expect(det.determineDropTarget(root, 100, 133, source)?.page).toEqual({ pageId: 'sub', part: null });
-      expect(det.determineDropTarget(root, 100, 134, source)?.page).toBeUndefined();
+      expect(det.determineDropTarget(root, 100, 132, source)?.page).toEqual({ pageId: 'sub', part: null });
+      expect(det.determineDropTarget(root, 100, 133, source)?.page).toBeUndefined();
+    });
+
+    it('matches Notion\'s 1px walk on its own geometry: a page holder at 637.59, whole-px pointer (r12: into +8..+33)', () => {
+      // Chrome hands mousemove a clientY rounded down, so Notion's walk at y .59 reached it as whole px.
+      const source = createMockBlock('src');
+      const page = pageBlock('pg', 'sub');
+
+      document.body.appendChild(source.holder);
+      vi.spyOn(page.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 637.59, 650, 40));
+      vi.spyOn(page.holder.firstElementChild as HTMLElement, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 637.59, 650, 40));
+      const det = setUp([source, page], source);
+      const root = page.holder.querySelector(`[${DATA_ATTR.dropPage}]`) as HTMLElement;
+
+      expect(det.determineDropTarget(root, 100, 644, source)?.page).toBeUndefined();
+      expect(det.determineDropTarget(root, 100, 645, source)?.page).toEqual({ pageId: 'sub', part: null });
+      expect(det.determineDropTarget(root, 100, 670, source)?.page).toEqual({ pageId: 'sub', part: null });
+      expect(det.determineDropTarget(root, 100, 671, source)?.page).toBeUndefined();
     });
 
     it('never moves a page block into its own page', () => {

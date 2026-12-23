@@ -65,12 +65,17 @@ export const DRAG_CONFIG = {
   aboveFirstReach: 125,
   /**
    * Notion's onto zone starts past this far under the block box's top and ends
-   * this far over its bottom. Its 2px walks put the edges 7.8-9.8 and 5.2-7.2px
-   * in on the core page, 8-10 and 6-8 on the containers page; its 1px walk on a
-   * page block (r12) gives 8 and 6.
+   * this far over its bottom. Its walks put the edges 7.8-9.8 and 5.2-7.2px in
+   * on the core page, 8-10 and 6-8 on the containers page.
    */
-  ontoTopBand: 7,
-  ontoBottomBand: 6,
+  ontoTopBand: 9,
+  ontoBottomBand: 7,
+  /**
+   * A page block's drop into its page starts sooner: past 7px under its top.
+   * Notion's 1px walk (r12, holder at 637.59, whole-px mousemove y) is into from
+   * 645 and not at 644, so the band is 6.41-7.41 there.
+   */
+  pageOntoTopBand: 7,
   /** Notion: a block taller than this keeps its bottom line for the edge band only. */
   tallBlock: 50,
   tallBlockEdgeBand: 25,

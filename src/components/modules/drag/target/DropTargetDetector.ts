@@ -596,7 +596,7 @@ export class DropTargetDetector {
 
     // A page block takes the drop into its page from the same band (Notion's walk: 10px in, 5px out).
     const ownPage = ownPageId(targetBlock);
-    const pageDrop = ownPage === null || !this.inOntoBand(blockHolder, holderRect, clientY)
+    const pageDrop = ownPage === null || !this.inOntoBand(blockHolder, holderRect, clientY, DRAG_CONFIG.pageOntoTopBand)
       ? null
       : this.pageTarget(targetBlock, ownPage, null, sourceBlock);
 
@@ -1334,10 +1334,10 @@ export class DropTargetDetector {
   }
 
   /** Whether the pointer is in a closed toggle's onto band (see determineDropTarget). */
-  private inOntoBand(holder: HTMLElement, holderRect: DOMRect, clientY: number): boolean {
+  private inOntoBand(holder: HTMLElement, holderRect: DOMRect, clientY: number, topBand: number = DRAG_CONFIG.ontoTopBand): boolean {
     const { top, bottom } = this.blockBoxY(holder, holderRect);
 
-    return clientY > top + DRAG_CONFIG.ontoTopBand && clientY < bottom - DRAG_CONFIG.ontoBottomBand;
+    return clientY > top + topBand && clientY < bottom - DRAG_CONFIG.ontoBottomBand;
   }
 
   /**

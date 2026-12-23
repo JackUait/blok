@@ -247,8 +247,21 @@ describe('VideoTool — read-only playback menu', () => {
 });
 
 describe('VideoTool — theater mode', () => {
+  const tools: VideoTool[] = [];
+  const make = (data: Partial<VideoData>): VideoTool => {
+    const tool = new VideoTool(createOptions(data));
+
+    tools.push(tool);
+
+    return tool;
+  };
+
   beforeEach(() => vi.clearAllMocks());
-  afterEach(() => vi.restoreAllMocks());
+  // Theater holds a window Escape listener until the block is removed; left on, it swallows Escape in later tests.
+  afterEach(() => {
+    tools.splice(0).forEach((tool) => tool.removed());
+    vi.restoreAllMocks();
+  });
 
   const figureOf = (root: HTMLElement): HTMLElement => {
     const fig = root.querySelector<HTMLElement>('[data-role="video-figure"]');
@@ -260,7 +273,7 @@ describe('VideoTool — theater mode', () => {
   };
 
   it('never persists theater state in save()', () => {
-    const tool = new VideoTool(createOptions({ url: 'https://x/y.mp4', width: 50 }));
+    const tool = make({ url: 'https://x/y.mp4', width: 50 });
     const root = tool.render();
     enterTheater(root);
     expect(tool.save(root)).not.toHaveProperty('theater');
@@ -268,7 +281,7 @@ describe('VideoTool — theater mode', () => {
   });
 
   it('re-applies theater after a re-render (read-only toggle)', () => {
-    const tool = new VideoTool(createOptions({ url: 'https://x/y.mp4' }));
+    const tool = make({ url: 'https://x/y.mp4' });
     const root = tool.render();
     enterTheater(root);
     tool.setReadOnly(true);
@@ -276,7 +289,7 @@ describe('VideoTool — theater mode', () => {
   });
 
   it('does not corrupt the saved width when theater toggles', () => {
-    const tool = new VideoTool(createOptions({ url: 'https://x/y.mp4', width: 50 }));
+    const tool = make({ url: 'https://x/y.mp4', width: 50 });
     const root = tool.render();
     const fig = figureOf(root);
     expect(fig.style.width).toBe('50%');
@@ -860,6 +873,31 @@ describe('VideoTool — resize', () => {
     handle.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 800, bubbles: true }));
     expect(tool.save().width).toBe(60.8);
     expect(block.dispatchChange).toHaveBeenCalled();
+  });
+
+  it('puts the width back on Escape mid-drag and saves nothing on release, as Notion', () => {
+    const block = createMockBlock();
+    const tool = new VideoTool(createOptions({ url: 'u', width: 80 }, {}, block));
+    const root = tool.render();
+    const figure = root.querySelector<HTMLElement>('[data-role="video-figure"]');
+    if (!figure) throw new Error('figure missing');
+    stubRect(root, 1000);
+    stubRect(figure, 800);
+    const handle = root.querySelector<HTMLElement>('[data-role="resize-handle"][data-edge="right"]');
+    if (!handle) throw new Error('handle missing');
+    handle.setPointerCapture = (): void => undefined;
+    handle.releasePointerCapture = (): void => undefined;
+    const before = figure.style.width;
+
+    handle.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 1000, bubbles: true }));
+    handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 800, bubbles: true }));
+    expect(figure.style.width).not.toBe(before);
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+
+    expect(figure.style.width).toBe(before);
+    handle.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 900, bubbles: true }));
+    expect(tool.save().width).toBe(80);
+    expect(block.dispatchChange).not.toHaveBeenCalled();
   });
 
   it('leaves full width after 16px of travel, as Notion\'s player', () => {

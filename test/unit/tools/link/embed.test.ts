@@ -1180,6 +1180,51 @@ describe('Embed vertical resize (generic site embeds)', () => {
     expect(aspect.style.aspectRatio).toBe('580 / 95.39');
   });
 
+  it('puts the width and the shape back on Escape mid-drag, and saves nothing on release', () => {
+    const { tool, root, aspect } = render();
+    const figure = root.querySelector<HTMLElement>('[data-role="embed-figure"]');
+    const side = root.querySelector<HTMLElement>('[data-role="resize-handle"][data-edge="right"]');
+    if (!figure || !side) throw new Error('figure or side handle missing');
+    Object.defineProperty(root, 'getBoundingClientRect', { value: () => makeRect(1000, 0) });
+    Object.defineProperty(figure, 'getBoundingClientRect', { value: () => makeRect(1000, 0) });
+    Object.defineProperty(aspect, 'getBoundingClientRect', {
+      value: () => makeRect((parseFloat(figure.style.width) || 100) * 10),
+    });
+    side.setPointerCapture = (): void => undefined;
+    side.releasePointerCapture = (): void => undefined;
+    const width = figure.style.width;
+
+    side.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 1000, bubbles: true }));
+    side.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 800, bubbles: true }));
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+
+    expect(figure.style.width).toBe(width);
+    expect(aspect.style.height).toBe('');
+    expect(aspect.style.aspectRatio).toBe('580 / 320');
+
+    side.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 900, bubbles: true }));
+    expect(tool.save().widthPercent).toBeUndefined();
+    expect(tool.save().height).toBe(320);
+  });
+
+  it('puts the height back on Escape mid-drag of the bottom handle', () => {
+    const dispatchChange = vi.fn();
+    const { tool, aspect, handle } = render(dispatchChange);
+    Object.defineProperty(aspect, 'getBoundingClientRect', { value: () => makeRect(580) });
+    handle.setPointerCapture = (): void => undefined;
+    handle.releasePointerCapture = (): void => undefined;
+
+    handle.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientY: 500, bubbles: true }));
+    handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientY: 600, bubbles: true }));
+    expect(aspect.style.aspectRatio).not.toBe('580 / 320');
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+
+    expect(aspect.style.aspectRatio).toBe('580 / 320');
+    handle.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientY: 650, bubbles: true }));
+    expect(tool.save().height).toBe(320);
+    expect(dispatchChange).not.toHaveBeenCalled();
+  });
+
   it('leaves the shape alone when a side handle is pressed without a move', () => {
     const { tool, root, aspect } = render();
     const side = root.querySelector<HTMLElement>('[data-role="resize-handle"][data-edge="right"]');

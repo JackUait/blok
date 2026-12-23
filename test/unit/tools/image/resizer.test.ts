@@ -987,3 +987,112 @@ describe('resizing mark', () => {
     detach();
   });
 });
+
+describe('Escape during a resize', () => {
+  const setup = (): { container: HTMLElement; figure: HTMLElement; handle: HTMLElement } => {
+    const container = document.createElement('div');
+    const figure = document.createElement('figure');
+    const handle = document.createElement('div');
+
+    container.appendChild(figure);
+    figure.appendChild(handle);
+    document.body.appendChild(container);
+    Object.defineProperty(container, 'getBoundingClientRect', { value: () => ({ width: 704, left: 0 }) });
+    Object.defineProperty(figure, 'getBoundingClientRect', { value: () => ({ width: 704, left: 0 }) });
+    handle.setPointerCapture = (): void => undefined;
+    handle.releasePointerCapture = (): void => undefined;
+
+    return { container, figure, handle };
+  };
+
+  const escape = (): KeyboardEvent => {
+    const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+
+    document.body.dispatchEvent(event);
+
+    return event;
+  };
+
+  it('puts the width back, ignores later moves and commits nothing on release, as Notion', () => {
+    const { container, figure, handle } = setup();
+    const previews: number[] = [];
+    const commits: number[] = [];
+    const cancels: number[] = [];
+    const detach = attachResizeHandle({
+      handle,
+      figure,
+      container,
+      edge: 'right',
+      onPreview: (percent) => previews.push(percent),
+      onCommit: (percent) => commits.push(percent),
+      onCancel: () => cancels.push(1),
+    });
+
+    handle.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 1000, bubbles: true }));
+    handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 800, bubbles: true }));
+    expect(figure.hasAttribute('data-resizing')).toBe(true);
+
+    const event = escape();
+
+    expect(cancels).toHaveLength(1);
+    expect(event.defaultPrevented).toBe(true);
+    expect(figure.hasAttribute('data-resizing')).toBe(false);
+
+    const before = previews.length;
+
+    handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 900, bubbles: true }));
+    handle.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 900, bubbles: true }));
+
+    expect(previews).toHaveLength(before);
+    expect(commits).toEqual([]);
+    detach();
+    container.remove();
+  });
+
+  it('leaves Escape alone when no drag is held', () => {
+    const { container, figure, handle } = setup();
+    const cancels: number[] = [];
+    const detach = attachResizeHandle({
+      handle,
+      figure,
+      container,
+      edge: 'right',
+      onPreview: () => undefined,
+      onCommit: () => undefined,
+      onCancel: () => cancels.push(1),
+    });
+
+    handle.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 1000, bubbles: true }));
+    handle.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 1000, bubbles: true }));
+
+    expect(escape().defaultPrevented).toBe(false);
+    expect(cancels).toEqual([]);
+    detach();
+    container.remove();
+  });
+
+  it('cancels a height drag the same way', () => {
+    const { container, figure, handle } = setup();
+    const commits: number[] = [];
+    const cancels: number[] = [];
+    const detach = attachHeightResizeHandle({
+      handle,
+      figure,
+      startHeight: () => 320,
+      onPreview: () => undefined,
+      onCommit: (height) => commits.push(height),
+      onCancel: () => cancels.push(1),
+    });
+
+    handle.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientY: 500, bubbles: true }));
+    handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientY: 600, bubbles: true }));
+    escape();
+    handle.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientY: 650, bubbles: true }));
+
+    expect(cancels).toHaveLength(1);
+    expect(commits).toEqual([]);
+    expect(figure.hasAttribute('data-resizing')).toBe(false);
+    detach();
+    container.remove();
+  });
+});

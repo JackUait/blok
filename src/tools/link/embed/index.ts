@@ -1182,7 +1182,7 @@ export class Embed implements BlockTool {
     const side = handle.getAttribute('data-edge') !== 'corner';
     // Notion keeps a generic embed's height while a side handle moves its width.
     const keepsHeight = side && !this.isHeightResizable() && this.embedRender().service === '';
-    const held = { height: 0 };
+    const held = { height: 0, width: '' };
 
     const detach = attachResizeHandle({
       handle,
@@ -1198,6 +1198,7 @@ export class Embed implements BlockTool {
       // Notion hides the + and drag handle while an embed is resized.
       onStart: () => {
         held.height = 0;
+        held.width = figure.style.width;
         this.api.toolbar.close();
       },
       onPreview: (percent) => {
@@ -1214,6 +1215,12 @@ export class Embed implements BlockTool {
           this.keepShownHeight(aspect, held.height);
         }
         this.block.dispatchChange();
+      },
+      onCancel: () => {
+        figure.style.setProperty('width', held.width);
+        if (keepsHeight && aspect !== null && held.height > 0) {
+          this.restoreSavedShape(aspect);
+        }
       },
     });
 
@@ -1232,6 +1239,19 @@ export class Embed implements BlockTool {
     this.data.height = Math.round(clampRatioHeight(width, height) * 100) / 100;
     aspect.style.removeProperty('height');
     aspect.style.setProperty('aspect-ratio', `${width} / ${this.data.height}`);
+  }
+
+  /** The aspect box drawn from saved data, as before a drag. */
+  private restoreSavedShape(aspect: HTMLElement): void {
+    const fixedHeight = this.isHeightResizable();
+    const { width, height } = embedFrameSize(this.data.width, this.data.height, fixedHeight);
+
+    if (fixedHeight) {
+      aspect.style.setProperty('height', `${height}px`);
+    } else {
+      aspect.style.removeProperty('height');
+      aspect.style.setProperty('aspect-ratio', `${width} / ${height}`);
+    }
   }
 
   private isHeightResizable(): boolean {
@@ -1268,6 +1288,11 @@ export class Embed implements BlockTool {
       onCommit: (heightPx) => {
         this.data.height = fixedHeight ? heightPx : ratioHeight(heightPx);
         this.block.dispatchChange();
+      },
+      onCancel: () => {
+        if (aspect !== null) {
+          this.restoreSavedShape(aspect);
+        }
       },
     });
 

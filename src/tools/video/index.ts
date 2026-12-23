@@ -956,6 +956,8 @@ export class VideoTool implements BlockTool {
 
   private attachResizeHandles(figure: HTMLElement): void {
     const edges: ResizeEdge[] = ['left', 'right'];
+    // The width before the drag, put back on Escape.
+    const startWidth = { value: '' };
     for (const edge of edges) {
       const handle = document.createElement('div');
       handle.setAttribute('data-role', 'resize-handle');
@@ -971,9 +973,15 @@ export class VideoTool implements BlockTool {
         fadeHandles: true,
         ease: 'after-first-move',
         // Notion hides the + and drag handle while a player is resized.
-        onStart: () => this.api.toolbar?.close(),
+        onStart: () => {
+          startWidth.value = figure.style.width;
+          this.api.toolbar?.close();
+        },
         onPreview: (percent) => {
           figure.style.setProperty('width', `${percent}%`);
+        },
+        onCancel: () => {
+          figure.style.setProperty('width', startWidth.value);
         },
         onCommit: (percent) => {
           this.data.width = percent;

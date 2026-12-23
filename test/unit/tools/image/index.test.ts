@@ -941,6 +941,34 @@ describe('ImageTool — resize', () => {
     expect(block.dispatchChange).toHaveBeenCalled();
   });
 
+  it('puts the width back on Escape mid-drag and saves nothing on release, as Notion', () => {
+    const block = createMockBlock();
+    const tool = new ImageTool(createOptions({ url: 'u', width: 80 }, {}, block));
+    const root = tool.render();
+    const figure = root.querySelector('figure');
+    if (!figure) throw new Error('figure missing');
+    stubRect(root, 1000);
+    stubRect(figure, 800);
+    const handle = root.querySelector<HTMLElement>('[data-role="resize-handle"][data-edge="right"]');
+    if (!handle) throw new Error('handle missing');
+    handle.setPointerCapture = (): void => undefined;
+    handle.releasePointerCapture = (): void => undefined;
+    const before = figure.style.width;
+
+    handle.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 1000, bubbles: true }));
+    handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 800, bubbles: true }));
+    expect(figure.style.width).not.toBe(before);
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+
+    expect(figure.style.width).toBe(before);
+    expect(root.hasAttribute('data-resizing')).toBe(false);
+    handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 900, bubbles: true }));
+    handle.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 900, bubbles: true }));
+    expect(figure.style.width).toBe(before);
+    expect(tool.save().width).toBe(80);
+    expect(block.dispatchChange).not.toHaveBeenCalled();
+  });
+
   it('uses parent root width as the 100% reference, not the figure width', () => {
     const block = createMockBlock();
     const tool = new ImageTool(createOptions({ url: 'u' }, {}, block));

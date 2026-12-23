@@ -136,6 +136,39 @@ const FADE_ATTR = 'data-resize-fade';
 /** On the figure while its width steps ease (resize-cue.css). */
 const EASE_ATTR = 'data-resize-ease';
 
+/**
+ * Escape while a drag is held cancels it, as Notion's grips do: the marks go,
+ * `onCancel` puts the saved size back, and later moves and the release do
+ * nothing. On the window in capture, so it runs before Blok's own Escape handling.
+ */
+const escapeCanceller = (
+  state: { cancelled: boolean },
+  clearMarks: () => void,
+  onCancel: (() => void) | undefined
+): { arm(): void; disarm(): void } => {
+  const listener = { stop: (): void => undefined };
+  const disarm = (): void => listener.stop();
+  const onKeyDown = (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    event.stopPropagation();
+    disarm();
+    state.cancelled = true;
+    clearMarks();
+    onCancel?.();
+  };
+
+  return {
+    arm: (): void => {
+      disarm();
+      state.cancelled = false;
+      window.addEventListener('keydown', onKeyDown, true);
+      listener.stop = () => window.removeEventListener('keydown', onKeyDown, true);
+    },
+    disarm,
+  };
+};
+
 const setMark = (figure: HTMLElement, attr: string, on: boolean): void => {
   if (figure.hasAttribute(attr) !== on) {
     figure.toggleAttribute(attr, on);
@@ -179,10 +212,14 @@ export interface AttachResizeHandleOptions {
   /** `over`: px past the column while dragged toward the page (see WidthResult). */
   onPreview(percent: number, bleed: boolean, over: number): void;
   onCommit(percent: number, bleed: boolean): void;
+  /** Escape mid-drag: put the saved size back. Later moves and the release then do nothing. */
+  onCancel?(): void;
 }
 
 interface DragState {
   active: boolean;
+  /** Escape was pressed during this drag. */
+  cancelled: boolean;
   startX: number;
   startWidth: number;
   containerWidth: number;
@@ -241,10 +278,17 @@ export interface AttachHeightResizeHandleOptions {
   onStart?(): void;
   onPreview(heightPx: number): void;
   onCommit(heightPx: number): void;
+  /** Escape mid-drag: put the saved height back. Later moves and the release then do nothing. */
+  onCancel?(): void;
 }
 
 export function attachHeightResizeHandle(opts: AttachHeightResizeHandleOptions): () => void {
-  const state = { active: false, startY: 0, startHeight: 0, lastHeight: undefined as number | undefined };
+  const state = { active: false, cancelled: false, startY: 0, startHeight: 0, lastHeight: undefined as number | undefined };
+  const clearMarks = (): void => {
+    opts.figure.removeAttribute(RESIZE_BLOCKED_ATTR);
+    setMark(opts.figure, RESIZING_ATTR, false);
+  };
+  const escape = escapeCanceller(state, clearMarks, opts.onCancel);
 
   const onDown = (event: PointerEvent): void => {
     state.active = true;
@@ -253,11 +297,12 @@ export function attachHeightResizeHandle(opts: AttachHeightResizeHandleOptions):
     state.lastHeight = undefined;
     opts.handle.setPointerCapture(event.pointerId);
     event.preventDefault();
+    escape.arm();
     opts.onStart?.();
   };
 
   const onMove = (event: PointerEvent): void => {
-    if (!state.active) return;
+    if (!state.active || state.cancelled) return;
     const result = computeHeightResult({
       startHeight: state.startHeight,
       startY: state.startY,
@@ -278,10 +323,10 @@ export function attachHeightResizeHandle(opts: AttachHeightResizeHandleOptions):
   const onUp = (event: PointerEvent): void => {
     if (!state.active) return;
     state.active = false;
-    opts.figure.removeAttribute(RESIZE_BLOCKED_ATTR);
-    setMark(opts.figure, RESIZING_ATTR, false);
+    escape.disarm();
+    clearMarks();
     opts.handle.releasePointerCapture(event.pointerId);
-    if (state.lastHeight !== undefined) opts.onCommit(state.lastHeight);
+    if (!state.cancelled && state.lastHeight !== undefined) opts.onCommit(state.lastHeight);
   };
 
   opts.handle.addEventListener('pointerdown', onDown);
@@ -290,6 +335,7 @@ export function attachHeightResizeHandle(opts: AttachHeightResizeHandleOptions):
   opts.handle.addEventListener('pointercancel', onUp);
 
   return () => {
+    escape.disarm();
     opts.handle.removeEventListener('pointerdown', onDown);
     opts.handle.removeEventListener('pointermove', onMove);
     opts.handle.removeEventListener('pointerup', onUp);
@@ -300,6 +346,7 @@ export function attachHeightResizeHandle(opts: AttachHeightResizeHandleOptions):
 export function attachResizeHandle(opts: AttachResizeHandleOptions): () => void {
   const state: DragState = {
     active: false,
+    cancelled: false,
     startX: 0,
     startWidth: 0,
     containerWidth: 0,
@@ -312,6 +359,14 @@ export function attachResizeHandle(opts: AttachResizeHandleOptions): () => void 
   };
 
   const alignFrac = alignmentFraction(opts.alignment ?? 'center');
+  const clearMarks = (): void => {
+    opts.figure.removeAttribute(RESIZE_BLOCKED_ATTR);
+    setMark(opts.figure, RESIZING_ATTR, false);
+    setMark(opts.figure, FADE_ATTR, false);
+    setMark(opts.figure, EASE_ATTR, false);
+    setHolderMark(opts.figure, false);
+  };
+  const escape = escapeCanceller(state, clearMarks, opts.onCancel);
 
   const onDown = (event: PointerEvent): void => {
     state.active = true;
@@ -327,6 +382,7 @@ export function attachResizeHandle(opts: AttachResizeHandleOptions): () => void 
     state.bleedWidth = opts.bleedWidthPx?.();
     opts.handle.setPointerCapture(event.pointerId);
     event.preventDefault();
+    escape.arm();
     opts.onStart?.();
   };
 
@@ -344,7 +400,7 @@ export function attachResizeHandle(opts: AttachResizeHandleOptions): () => void 
   });
 
   const onMove = (event: PointerEvent): void => {
-    if (!state.active) return;
+    if (!state.active || state.cancelled) return;
     const result = widthAt(event.clientX, opts.snap !== 'release');
     state.lastPercent = result.percent;
     state.lastBleed = result.bleed;
@@ -366,13 +422,10 @@ export function attachResizeHandle(opts: AttachResizeHandleOptions): () => void 
   const onUp = (event: PointerEvent): void => {
     if (!state.active) return;
     state.active = false;
-    opts.figure.removeAttribute(RESIZE_BLOCKED_ATTR);
-    setMark(opts.figure, RESIZING_ATTR, false);
-    setMark(opts.figure, FADE_ATTR, false);
-    setMark(opts.figure, EASE_ATTR, false);
-    setHolderMark(opts.figure, false);
+    escape.disarm();
+    clearMarks();
     opts.handle.releasePointerCapture(event.pointerId);
-    if (state.lastPercent === undefined) return;
+    if (state.cancelled || state.lastPercent === undefined) return;
     if (opts.snap === 'release') {
       const snapped = widthAt(state.lastX, true);
 
@@ -389,6 +442,7 @@ export function attachResizeHandle(opts: AttachResizeHandleOptions): () => void 
   opts.handle.addEventListener('pointercancel', onUp);
 
   return () => {
+    escape.disarm();
     setHolderMark(opts.figure, false);
     setMark(opts.figure, EASE_ATTR, false);
     opts.handle.removeEventListener('pointerdown', onDown);

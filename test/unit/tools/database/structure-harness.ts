@@ -56,7 +56,7 @@ const makeBlock = (doc: () => Doc, id: string, name: string, parentId: string | 
 
         entry.data = { ...entry.data, title, properties: { ...row.properties, [titlePropertyId]: title } };
       }
-      if (method === 'updatePosition') entry.data = { ...entry.data, position: param };
+      if (method === 'updatePosition') entry.data = { ...entry.data, position: (param as { position: string }).position };
       if (method === 'updateRepeat') {
         const { repeat } = param as { repeat: unknown };
 

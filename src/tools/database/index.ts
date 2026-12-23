@@ -12210,10 +12210,26 @@ export class DatabaseTool implements BlockTool {
   }
 
   private handleListRowDrop(result: ListRowDragResult): void {
-    const { rowId, beforeRowId, afterRowId } = result;
+    const { rowId, beforeRowId, afterRowId, groupKey, fromGroupKey } = result;
+    const view = this.shownView();
+    const groupBy = view?.groupBy;
+    // r14 db-list-row-between-groups: a drop in another group takes that group's value.
+    const regroup = groupBy !== undefined && groupKey !== undefined && fromGroupKey !== undefined && groupKey !== fromGroupKey
+      ? (() => {
+        this.cardDragFromOptionId = fromGroupKey;
 
-    if (this.sortsShown(this.shownView()).length > 0) {
-      this.askToRemoveSorting(rowId, beforeRowId, afterRowId);
+        return this.changedValues(rowId, { [groupBy]: this.droppedGroupValue(groupBy, rowId, groupKey, view) });
+      })()
+      : undefined;
+
+    if (this.sortsShown(view).length > 0) {
+      // As a sorted table and board: a move to another group writes the group only (list unmeasured in Notion).
+      if (regroup !== undefined) {
+        this.writeRowValues(rowId, regroup);
+        this.landRow(rowId);
+      } else {
+        this.askToRemoveSorting(rowId, beforeRowId, afterRowId);
+      }
 
       return;
     }
@@ -12225,7 +12241,10 @@ export class DatabaseTool implements BlockTool {
     this.barlessRowId = rowId;
     // Picked before the write, so the step records it and its undo picks the row again.
     this.selectRows([rowId]);
-    this.placeRow(this.shownView(), rowId, afterRowId, beforeRowId);
+    this.placeRow(view, rowId, afterRowId, beforeRowId, this, regroup === undefined ? {} : {
+      write: () => this.updateRowBlock(rowId, regroup),
+      sync: () => this.sync.syncUpdateRow({ rowId, properties: regroup }),
+    });
     this.rerenderView();
     this.landRow(rowId);
     this.focusLandedItem(rowId);

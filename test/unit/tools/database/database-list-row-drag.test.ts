@@ -337,3 +337,85 @@ describe('DatabaseListRowDrag', () => {
     expect(lines.map((line) => [line.style.top, line.style.opacity])).toEqual([['78px', '0'], ['118px', '']]);
   });
 });
+
+// r14 db-list-row-between-groups: Notion moves a row dropped in another group into that group.
+describe('DatabaseListRowDrag across groups', () => {
+  const rowIn = (group: HTMLElement, id: string, top: number): HTMLElement => {
+    const row = document.createElement('div');
+
+    row.setAttribute('data-blok-database-list-row', '');
+    row.setAttribute('data-row-id', id);
+    Object.defineProperty(row, 'getBoundingClientRect', {
+      value: () => DOMRect.fromRect({ x: 0, y: top, width: 400, height: 40 }),
+      configurable: true,
+    });
+    group.querySelector('[data-blok-database-list-rows]')?.appendChild(row);
+
+    return row;
+  };
+  const groupOf = (wrapper: HTMLElement, optionId: string, collapsed = false): HTMLElement => {
+    const group = document.createElement('div');
+    const rows = document.createElement('div');
+
+    group.setAttribute('data-blok-database-list-group', '');
+    group.setAttribute('data-option-id', optionId);
+    group.toggleAttribute('data-collapsed', collapsed);
+    rows.setAttribute('data-blok-database-list-rows', '');
+    group.appendChild(rows);
+    wrapper.appendChild(group);
+
+    return group;
+  };
+  let wrapper: HTMLDivElement;
+  let onDrop: ReturnType<typeof vi.fn<(result: ListRowDragResult) => void>>;
+  let drag: DatabaseListRowDrag;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    wrapper = document.createElement('div');
+    document.body.appendChild(wrapper);
+    // Group a: a1 (0-40), a2 (40-80). Group b: b1 (120-160), b2 (160-200).
+    const a = groupOf(wrapper, 'a');
+    const b = groupOf(wrapper, 'b');
+
+    rowIn(a, 'a1', 0);
+    rowIn(a, 'a2', 40);
+    rowIn(b, 'b1', 120);
+    rowIn(b, 'b2', 160);
+    onDrop = vi.fn<(result: ListRowDragResult) => void>();
+    drag = new DatabaseListRowDrag({ wrapper, onDrop });
+  });
+
+  afterEach(() => {
+    drag.destroy();
+    wrapper.remove();
+    vi.restoreAllMocks();
+  });
+
+  it('names the group of the row below the line and the group the row came from', () => {
+    drag.beginTracking('a1', 0, 10);
+    document.dispatchEvent(new PointerEvent('pointermove', { clientX: 0, clientY: 165 }));
+    document.dispatchEvent(new PointerEvent('pointerup', { clientX: 0, clientY: 165 }));
+
+    expect(onDrop).toHaveBeenCalledWith({ rowId: 'a1', beforeRowId: 'b2', afterRowId: 'b1', groupKey: 'b', fromGroupKey: 'a' });
+  });
+
+  it('drops a neighbour from another group at the top of a group', () => {
+    drag.beginTracking('a1', 0, 10);
+    document.dispatchEvent(new PointerEvent('pointermove', { clientX: 0, clientY: 125 }));
+    document.dispatchEvent(new PointerEvent('pointerup', { clientX: 0, clientY: 125 }));
+
+    expect(onDrop).toHaveBeenCalledWith({ rowId: 'a1', beforeRowId: 'b1', afterRowId: null, groupKey: 'b', fromGroupKey: 'a' });
+  });
+
+  it('skips the rows of a folded group', () => {
+    const folded = groupOf(wrapper, 'c', true);
+
+    rowIn(folded, 'c1', 0);
+    drag.beginTracking('a1', 0, 10);
+    document.dispatchEvent(new PointerEvent('pointermove', { clientX: 0, clientY: 400 }));
+    document.dispatchEvent(new PointerEvent('pointerup', { clientX: 0, clientY: 400 }));
+
+    expect(onDrop).toHaveBeenCalledWith({ rowId: 'a1', beforeRowId: null, afterRowId: 'b2', groupKey: 'b', fromGroupKey: 'a' });
+  });
+});

@@ -18,7 +18,15 @@ export interface ListRowDragResult {
   rowId: string;
   beforeRowId: string | null;
   afterRowId: string | null;
+  /** Grouped lists only: the group the row lands in, and the one it came from. */
+  groupKey?: string;
+  fromGroupKey?: string;
 }
+
+const GROUP = '[data-blok-database-list-group]';
+
+const groupKeyOf = (el: Element | null | undefined): string | null =>
+  el?.closest(GROUP)?.getAttribute('data-option-id') ?? null;
 
 export interface ListRowDragOptions {
   wrapper: HTMLElement;
@@ -269,7 +277,7 @@ export class DatabaseListRowDrag {
     }
 
     // The source row stays in place, so it can be the last row the line sits under.
-    const last = Array.from(this.wrapper.querySelectorAll<HTMLElement>('[data-blok-database-list-row]')).at(-1);
+    const last = this.rowEls().at(-1);
 
     if (last === undefined) {
       this.dropLine.hide();
@@ -282,10 +290,14 @@ export class DatabaseListRowDrag {
     this.dropLine.showHorizontal({ left: rect.left, centerY: rect.bottom, width: rect.width, slot: 'end' });
   }
 
+  /** Rows a drop can land by: a folded group keeps its rows in the DOM with empty boxes. */
+  private rowEls(): HTMLElement[] {
+    return Array.from(this.wrapper.querySelectorAll<HTMLElement>('[data-blok-database-list-row]'))
+      .filter((row) => row.closest(`${GROUP}[data-collapsed]`) === null);
+  }
+
   private getDropPosition(clientY: number): { beforeEl: Element | null } {
-    const rows = Array.from(
-      this.wrapper.querySelectorAll<HTMLElement>('[data-blok-database-list-row]')
-    ).filter((row) => row.getAttribute('data-row-id') !== this.rowId);
+    const rows = this.rowEls().filter((row) => row.getAttribute('data-row-id') !== this.rowId);
 
     for (const row of rows) {
       const rect = row.getBoundingClientRect();
@@ -304,9 +316,7 @@ export class DatabaseListRowDrag {
 
   private commitDrop(e: PointerEvent): void {
     const position = this.getDropPosition(e.clientY);
-    const rows = Array.from(
-      this.wrapper.querySelectorAll<HTMLElement>('[data-blok-database-list-row]')
-    ).filter((row) => row.getAttribute('data-row-id') !== this.rowId);
+    const rows = this.rowEls().filter((row) => row.getAttribute('data-row-id') !== this.rowId);
 
     const beforeRowId: string | null = position.beforeEl
       ? position.beforeEl.getAttribute('data-row-id')
@@ -315,8 +325,23 @@ export class DatabaseListRowDrag {
     const beforeIndex = position.beforeEl ? rows.indexOf(position.beforeEl as HTMLElement) : -1;
 
     const afterRowId = this.resolveAfterRowId(position.beforeEl, rows, beforeIndex);
+    const groupKey = groupKeyOf(position.beforeEl ?? rows.at(-1));
 
-    this.onDrop({ rowId: this.rowId, beforeRowId, afterRowId });
+    if (groupKey === null) {
+      this.onDrop({ rowId: this.rowId, beforeRowId, afterRowId });
+
+      return;
+    }
+    const after = rows.find((row) => row.getAttribute('data-row-id') === afterRowId);
+
+    // A neighbour across a group seam is not a neighbour in the row's new group.
+    this.onDrop({
+      rowId: this.rowId,
+      beforeRowId,
+      afterRowId: groupKeyOf(after) === groupKey ? afterRowId : null,
+      groupKey,
+      fromGroupKey: groupKeyOf(this.sourceRow) ?? '',
+    });
   }
 
   private resolveAfterRowId(

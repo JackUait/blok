@@ -338,8 +338,9 @@ const groupsBeside = (
  * (a level-0 holder and what is nested under it) and the group on each side.
  * One more group out on each side is read but not written. Returns false when
  * the list needs a full pass.
+ * @param done - level-0 holders whose groups this batch already marked
  */
-const markAround = (list: Element, changed: HTMLElement): boolean => {
+const markAround = (list: Element, changed: HTMLElement, done: Set<Element>): boolean => {
   const known = treeLists.get(list);
 
   if (known === undefined || (list.firstElementChild === changed && depthOf(changed) !== known.base)) {
@@ -347,6 +348,12 @@ const markAround = (list: Element, changed: HTMLElement): boolean => {
   }
 
   const levelOf = (holder: HTMLElement): number => depthOf(holder) - known.base;
+  const head = levelOf(changed) === 0 ? changed : groupsBeside(changed, 'previousElementSibling', levelOf, 1).holders.at(-1);
+
+  if (head !== undefined && done.has(head)) {
+    return true;
+  }
+
   // Its own group's start, the group above, and the one above that.
   const before = groupsBeside(changed, 'previousElementSibling', levelOf, levelOf(changed) === 0 ? 2 : 3);
   const after = groupsBeside(changed, 'nextElementSibling', levelOf, 3);
@@ -362,6 +369,9 @@ const markAround = (list: Element, changed: HTMLElement): boolean => {
   const to = after.atEdge ? holders.length : holders.length - 1;
 
   markHolders(list, holders, levels, [from, to]);
+  if (head !== undefined) {
+    done.add(head);
+  }
 
   return true;
 };
@@ -449,7 +459,9 @@ export const watchBlockNeighbors = (root: HTMLElement): (() => void) => {
 
     records.forEach((record) => collectChanges(record, changes));
     changes.forEach((holders, list) => {
-      if (holders === null || ![...holders].every((holder) => holder.parentElement !== list || markAround(list, holder))) {
+      const done = new Set<Element>();
+
+      if (holders === null || ![...holders].every((holder) => holder.parentElement !== list || markAround(list, holder, done))) {
         markList(list);
       }
     });

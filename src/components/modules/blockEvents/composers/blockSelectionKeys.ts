@@ -336,11 +336,11 @@ export class BlockSelectionKeys extends BlockEventComposer {
       .filter((index): index is number => index >= 0)
       .sort((a, b) => a - b);
 
-    for (const blockIndex of blockIndices) {
+    const updateAt = async (blockIndex: number): Promise<void> => {
       const block = BlockManager.getBlockByIndex(blockIndex);
 
       if (!block) {
-        continue;
+        return;
       }
 
       // A partial patch: update merges it into the block's data. (Spreading
@@ -350,7 +350,16 @@ export class BlockSelectionKeys extends BlockEventComposer {
       });
 
       newBlock.selected = select;
+    };
+    const [first, ...rest] = blockIndices;
+
+    // The caller nests the other selected blocks while the first item updates,
+    // and the rest must read their depth after that. They go together: one
+    // after another, each re-marks the spacing of the whole group.
+    if (first !== undefined) {
+      await updateAt(first);
     }
+    await Promise.all(rest.map(updateAt));
 
     BlockSelection.clearCache();
   }

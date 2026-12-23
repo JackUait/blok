@@ -136,4 +136,35 @@ describe('watchBlockNeighbors after small changes', () => {
 
     expect(await readsFor(400)).toBe(await readsFor(40));
   });
+
+  it('reads a group once when several of its blocks change together', async () => {
+    const readsFor = async (changed: number): Promise<number> => {
+      const root = document.createElement('div');
+
+      root.setAttribute('data-blok-redactor', '');
+      root.append(...Array.from({ length: 200 }, (_, index) => {
+        const holder = document.createElement('div');
+
+        holder.setAttribute('data-blok-element', '');
+        holder.setAttribute('data-blok-component', 'paragraph');
+        holder.setAttribute('data-blok-depth', index === 0 ? '0' : '1');
+
+        return holder;
+      }));
+      const stop = watchBlockNeighbors(root);
+
+      [...root.children].slice(50, 50 + changed).forEach((holder) => holder.setAttribute('data-blok-depth', '2'));
+      const reads = vi.spyOn(Element.prototype, 'getAttribute');
+
+      await Promise.resolve();
+      const count = reads.mock.calls.length;
+
+      reads.mockRestore();
+      stop();
+
+      return count;
+    };
+
+    expect(await readsFor(10)).toBeLessThan(2 * await readsFor(1));
+  });
 });

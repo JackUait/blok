@@ -1,3 +1,5 @@
+import { pageSelection } from '../../components/utils/page-selection';
+
 /** Prism CSS class-based highlight applier.
  * Injects highlighted HTML into a <code> element and manages
  * the custom stylesheet for token colors.
@@ -223,8 +225,8 @@ export function ensurePrismStyles(): void {
 }
 
 function getCaretOffset(el: HTMLElement): number {
-  const sel = window.getSelection();
-  if (!sel || sel.rangeCount === 0) return -1;
+  const sel = pageSelection();
+  if (!sel) return -1;
   // A caret elsewhere (another block, a host input) is not ours to move.
   if (!el.contains(sel.getRangeAt(0).endContainer)) return -1;
   const range = sel.getRangeAt(0).cloneRange();

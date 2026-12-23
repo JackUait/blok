@@ -86,4 +86,20 @@ describe('CodeTool language picker popover messages', () => {
     expect(params.messages?.actions).toBe('popover.actions');
     expect(params.messages?.searchResults).toBe('a11y.searchResults');
   });
+
+  it('builds the picker when it is opened, not when the block is drawn', () => {
+    const tool = new CodeTool(createOptions());
+    const root = tool.render();
+    const button = root.querySelector('[aria-haspopup]');
+
+    tool.setData({ code: 'a', language: 'javascript' });
+
+    expect(popoverMock.constructorParams).toHaveLength(0);
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+
+    (button as HTMLElement).click();
+
+    expect(popoverMock.constructorParams).toHaveLength(1);
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+  });
 });

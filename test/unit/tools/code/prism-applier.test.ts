@@ -200,4 +200,16 @@ describe('prism-applier', () => {
       expect(document.adoptedStyleSheets.length).toBe(countBefore - 1);
     });
   });
+
+  it('reads the page selection once for blocks highlighted in one task', () => {
+    window.getSelection()?.removeAllRanges();
+    const read = vi.spyOn(window, 'getSelection');
+
+    Array.from({ length: 5 }).forEach(() => {
+      applyPrismHighlight(document.createElement('code'), '<span>a</span>');
+    });
+
+    expect(read).toHaveBeenCalledTimes(1);
+    read.mockRestore();
+  });
 });

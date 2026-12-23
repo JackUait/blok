@@ -160,9 +160,7 @@ export class CodeTool implements BlockTool {
 
     const dom = this.buildDOM();
 
-    if (!this.readOnly) {
-      this.ensureLanguagePicker();
-    }
+    this.readyLanguageButton();
 
     return dom.wrapper;
   }
@@ -355,8 +353,7 @@ export class CodeTool implements BlockTool {
     this._dom = { ...fresh, wrapper: host };
     this._builtReadOnly = false;
 
-    // The picker aligns to the wrapper, so build it after the swap.
-    this.ensureLanguagePicker();
+    this.readyLanguageButton();
 
     if (this._resizeObserver) {
       this._resizeObserver.disconnect();
@@ -613,12 +610,28 @@ export class CodeTool implements BlockTool {
     return this._picker;
   }
 
-  private ensureLanguagePicker(): void {
-    if (this._picker || !this._dom) {
+  /**
+   * Gets the language button ready to open its picker. The picker itself is
+   * built by the click: every open builds a fresh one.
+   */
+  private readyLanguageButton(): void {
+    if (this.readOnly) {
       return;
     }
 
-    this._picker = this.buildLanguagePicker(this._dom.languageButton, this._dom.wrapper);
+    this.setLanguagePickerExpanded(false);
+
+    if (loadedLanguageLogos() === null) {
+      // Loaded ahead, so the first open already shows them.
+      loadLanguageLogos().catch(() => { /* logos unavailable: the monograms stay */ });
+    }
+  }
+
+  /** Drops a picker whose rows no longer match the block. */
+  private dropLanguagePicker(): void {
+    this._picker?.destroy();
+    this._picker = null;
+    this.setLanguagePickerExpanded(false);
   }
 
   public save(_blockContent: HTMLElement): CodeData {
@@ -708,10 +721,7 @@ export class CodeTool implements BlockTool {
       }
     }
 
-    if (this._picker) {
-      this._picker.destroy();
-    }
-    this._picker = this.buildLanguagePicker(this._dom.languageButton, this._dom.wrapper);
+    this.dropLanguagePicker();
   }
 
   /**
@@ -863,11 +873,7 @@ export class CodeTool implements BlockTool {
         this.applyViewMode();
       }
 
-      // Rebuild the language picker so the selected language check icon updates
-      if (this._picker) {
-        this._picker.destroy();
-      }
-      this._picker = this.buildLanguagePicker(this._dom.languageButton, this._dom.wrapper);
+      this.dropLanguagePicker();
     }
 
     void this.highlightCode();
@@ -1216,13 +1222,7 @@ export class CodeTool implements BlockTool {
           return;
         }
         this._detectedLanguage = detected;
-        // Rebuild picker so the detected language section updates
-        if (this._dom) {
-          if (this._picker) {
-            this._picker.destroy();
-          }
-          this._picker = this.buildLanguagePicker(this._dom.languageButton, this._dom.wrapper);
-        }
+        this.dropLanguagePicker();
       });
     }, 600);
   }

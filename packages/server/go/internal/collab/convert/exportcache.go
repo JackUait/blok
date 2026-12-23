@@ -18,9 +18,14 @@ type ExportCache struct {
 	// links is set when an order, a parent or the set of blocks changed.
 	links bool
 	page  bool
+	// stale holds the blocks whose parent or children changed, until the
+	// next export: one update may change one block's links many times.
+	stale map[string]jsjson.Str
 	slots []RichTextHTMLSlot
 	// reads counts blocks read from the doc.
 	reads int
+	// linkReads counts blocks whose parent and children were read again.
+	linkReads int
 }
 
 type cachedBlock struct {
@@ -44,6 +49,7 @@ func (c *ExportCache) PageTouched() bool {
 
 func (c *ExportCache) attach(doc *yjs.Doc, fields *RichTextFields) {
 	c.doc, c.links, c.page = doc, true, true
+	c.stale = map[string]jsjson.Str{}
 	c.reader = newDocReader(doc.GetMap(str(blocksRoot)), doc.GetArray(str(orderRoot)), fields, nil)
 	c.blocks = make(map[string]*cachedBlock, len(c.reader.entries))
 	doc.OnTransaction(func(t *yjs.Transaction) {
@@ -66,7 +72,7 @@ func (c *ExportCache) touch(at yjs.Place) {
 		if at.Depth == 1 {
 			c.links = true
 			delete(c.blocks, id)
-			c.reader.reread(*at.Keys[0])
+			c.stale[id] = *at.Keys[0]
 			return
 		}
 		if block := c.blocks[id]; block != nil {
@@ -74,7 +80,7 @@ func (c *ExportCache) touch(at yjs.Place) {
 		}
 		if field := at.Keys[1]; field != nil && (field.String() == "parentId" || field.String() == "contentIds") {
 			c.links = true
-			c.reader.reread(*at.Keys[0])
+			c.stale[id] = *at.Keys[0]
 		}
 	}
 }
@@ -100,6 +106,11 @@ func (c *ExportCache) export(doc *yjs.Doc, fields *RichTextFields, warn func(str
 	}
 	r := c.reader
 	r.warn = warn
+	for _, key := range c.stale {
+		c.linkReads++
+		r.reread(key)
+	}
+	clear(c.stale)
 	var hierarchy map[string]*string
 	if c.links {
 		hierarchy = r.hierarchyView()

@@ -208,3 +208,50 @@ func TestACachedExportReadsOnlyTheTouchedBlocks(t *testing.T) {
 		}
 	}
 }
+
+func pageOf(t *testing.T, blocks int) *yjs.Doc {
+	var all []string
+	for i := range blocks {
+		all = append(all, fmt.Sprintf(`{"id":"b%d","type":"paragraph","data":{"text":[{"text":"x"}]}}`, i))
+	}
+	return seeded(t, all...)
+}
+
+// One update may hold any number of link changes to one block, and each
+// reading of the block walks all its children.
+func TestManyLinkChangesReadABlockOnce(t *testing.T) {
+	const n = 300
+	blocks := func(doc *yjs.Doc) *yjs.Map { return doc.GetMap(str(blocksRoot)) }
+	for name, change := range map[string]func(txn *yjs.Transaction, doc *yjs.Doc){
+		"children": func(txn *yjs.Transaction, doc *yjs.Doc) {
+			parent, _ := blockOf(blocks(doc), str("b0"))
+			children := value(parent, "contentIds").(*yjs.Array)
+			for i := range n {
+				children.Insert(txn, 0, []any{str(fmt.Sprintf("b%d", i+1))})
+			}
+		},
+		"parent": func(txn *yjs.Transaction, doc *yjs.Doc) {
+			child, _ := blockOf(blocks(doc), str("b0"))
+			for i := range n {
+				child.Set(txn, str("parentId"), str(fmt.Sprintf("b%d", i+1)))
+			}
+		},
+		"block": func(txn *yjs.Transaction, doc *yjs.Doc) {
+			for i := range n {
+				blocks(doc).Set(txn, str("b0"), float64(i))
+			}
+		},
+	} {
+		doc, cache := pageOf(t, n+1), &ExportCache{}
+		if _, _, err := cache.export(doc, BuiltInRichTextFields(), nil); err != nil {
+			t.Fatal(err)
+		}
+		doc.Transact(func(txn *yjs.Transaction) { change(txn, doc) })
+		if _, _, err := cache.export(doc, BuiltInRichTextFields(), nil); err != nil {
+			t.Fatal(err)
+		}
+		if cache.linkReads != 1 {
+			t.Errorf("%s: %d changes to one block read its links %d times, want 1", name, n, cache.linkReads)
+		}
+	}
+}

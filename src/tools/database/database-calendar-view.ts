@@ -10,7 +10,6 @@ import { resolveLocale, toLocalDate } from './cells/date-format';
 import {
   addDays,
   calendarWeeks,
-  daysBetween,
   eventSpan,
   isWeekend,
   layoutWeek,
@@ -1193,8 +1192,9 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
       return;
     }
 
+    // Notion's day drop starts the event on that day and keeps its span; the grab day does not count.
     const next = drag.mode === 'move'
-      ? moveDateValue(value, addDays(span.start, daysBetween(drag.grabDay, drag.overDay)))
+      ? moveDateValue(value, drag.overDay === drag.grabDay ? span.start : drag.overDay)
       : resizeDateValue(value, drag.mode, drag.overDay);
 
     if (next !== null && next !== value && drag.mode === 'move') {

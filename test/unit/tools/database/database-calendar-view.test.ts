@@ -974,7 +974,8 @@ describe('DatabaseCalendarView', () => {
       expect(undo.defaultPrevented).toBe(true);
     });
 
-    it('keeps the range length and the grabbed day under the pointer', () => {
+    // research/r14-notion-db1-db2.md db-calendar-multiday-event-across-weeks: Notion's day drop sets the start to that day.
+    it('keeps the range length and starts it on the drop day, wherever it was grabbed', () => {
       const { root, handlers } = mount();
 
       layOut(root);
@@ -983,7 +984,7 @@ describe('DatabaseCalendarView', () => {
       pointer('pointermove', document, 550, 310);
       pointer('pointerup', document, 550, 310);
 
-      expect(handlers.setDate).toHaveBeenCalledWith('r2', '2026-10-22/2026-10-24', '2026-10-23');
+      expect(handlers.setDate).toHaveBeenCalledWith('r2', '2026-10-23/2026-10-25', '2026-10-23');
     });
 
     it('drags the end edge to span more days', () => {

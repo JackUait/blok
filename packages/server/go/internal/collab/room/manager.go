@@ -52,8 +52,10 @@ type Manager struct {
 	mu         sync.Mutex
 	rooms      map[string]*Room
 	purgeLanes map[string]*lane
-	cooldowns  map[string]cooldown
-	draining   atomic.Bool
+	// commands queue each doc's commands; see QueueCommand.
+	commands  map[string]*commandLine
+	cooldowns map[string]cooldown
+	draining  atomic.Bool
 
 	replacedMu sync.Mutex
 	replaced   []func(docID string)
@@ -72,6 +74,7 @@ func NewManager(o ManagerOptions) *Manager {
 		notes:      o.Notes,
 		rooms:      map[string]*Room{},
 		purgeLanes: map[string]*lane{},
+		commands:   map[string]*commandLine{},
 		cooldowns:  map[string]cooldown{},
 	}
 	m.signals = newSignalHub(o.Activity, m)

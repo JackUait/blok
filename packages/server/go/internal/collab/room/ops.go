@@ -153,13 +153,11 @@ func (r *Room) editLocked(plan PlanOps, gateFrameSize bool, operationID string, 
 	if err != nil {
 		// Planning only reads the live doc, so the room stays open.
 		r.updateEvictionLocked(-1)
-		if refusal, ok := isEditRefusal(err); ok {
-			return &EditResult{Status: refusalStatus(refusal), Err: refusal}, nil
+		result, err := planRefusal(err)
+		if err != nil {
+			return nil, err
 		}
-		if isTransient(err) {
-			return &EditResult{Status: EditOverloaded, Err: err}, nil
-		}
-		return nil, err
+		return &result, nil
 	}
 
 	if dryRun {

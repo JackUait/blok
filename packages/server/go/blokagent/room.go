@@ -83,9 +83,12 @@ func (e *Executor) roomCommon(options *Options) (*jsjson.Node, error) {
 	return input, nil
 }
 
-// ExecuteInRoom runs a batch on a live room. The bundle plans it inside the
-// room lane against the live document, and the revision is the journal
-// head "lineage:sequence", never the bundle's content hash. Without Rooms
+// ExecuteInRoom runs a batch on a live room. The bundle plans it on a copy
+// while people keep editing, and plans again when the document changed
+// before the batch applied. The revision is the journal head
+// "lineage:sequence", never the bundle's content hash. A batch that carries
+// one as expectRevision is refused with STALE once the document moved past
+// it. A ctx that ends before the batch applies writes nothing. Without Rooms
 // it answers COMMAND_UNAVAILABLE and never runs the bundle.
 func (e *Executor) ExecuteInRoom(ctx context.Context, docID, batchJSON string, actor Actor, options *Options) (Execution, error) {
 	if docID == "" {
@@ -229,7 +232,7 @@ func (e *Executor) ExecuteInRoom(ctx context.Context, docID, batchJSON string, a
 					return e.staleWithCurrent(ctx, docID, input, current)
 				}
 				// Made outside the room lane, so a slow host never holds
-				// the room. The lane run checks the count again.
+				// the room. The plan checks the count again.
 				input.Members = append(input.Members, member("document", state))
 				made, refusal, err := e.createPages(ctx, input, options, actor, docID)
 				if err != nil {
@@ -247,17 +250,22 @@ func (e *Executor) ExecuteInRoom(ctx context.Context, docID, batchJSON string, a
 	var planned *jsjson.Node
 	var before *jsjson.Object
 	var beforeMaps pageMaps
-	wrote := false
+	readHead := ""
 	operationID := newGUID()
 	digest := sha256.Sum256([]byte("agent\n" + actor.ID + "\n" + batchJSON))
-	edit, err := e.rooms.manager.AgentEdit(ctx, docID, func(ctx context.Context, doc *yjs.Doc) ([]convert.EditOp, error) {
+	read := func(ctx context.Context, doc *yjs.Doc, head *room.Receipt) error {
 		exported, err := e.rooms.manager.Converter().Export(ctx, doc)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		before = exported
 		beforeMaps = convert.ReadPageMaps(doc)
-		document, err := toNodeJSON(exported)
+		readHead = receiptHead(head)
+		return nil
+	}
+	plan := func(ctx context.Context) ([]convert.EditOp, error) {
+		planned = nil
+		document, err := toNodeJSON(before)
 		if err != nil {
 			return nil, err
 		}
@@ -286,6 +294,7 @@ func (e *Executor) ExecuteInRoom(ctx context.Context, docID, batchJSON string, a
 		if ok, err := isTrue(result, "ok"); err != nil {
 			return nil, err
 		} else if !ok {
+			readHead = ""
 			return nil, errNoRoomWrite
 		}
 		edits, err := field(output, "edits")
@@ -294,6 +303,10 @@ func (e *Executor) ExecuteInRoom(ctx context.Context, docID, batchJSON string, a
 		}
 		if edits == nil || edits.Kind != jsjson.KindArray {
 			return nil, noAnswer("edits")
+		}
+		// A read answers for the document it read, however the room moved on.
+		if len(edits.Items) == 0 {
+			return nil, errNoRoomWrite
 		}
 		after, err := field(output, "document")
 		if err != nil {
@@ -306,17 +319,14 @@ func (e *Executor) ExecuteInRoom(ctx context.Context, docID, batchJSON string, a
 		if err != nil {
 			return nil, err
 		}
-		// A journal room answers zero ops with its head and writes nothing;
-		// a plain room would persist.
+		// A plain room would persist zero ops.
 		if len(ops) == 0 && !e.rooms.manager.HasJournal() {
 			return nil, errNoRoomWrite
 		}
-		// A read is no step, as the stored session marks only batches with
-		// edits.
-		wrote = len(edits.Items) > 0
 		return ops, nil
-	}, operationID, digest[:], actor.ID, expect, func(ctx context.Context, doc *yjs.Doc, receipt *room.Receipt) error {
-		if !wrote || before == nil {
+	}
+	edit, err := e.rooms.manager.AgentCommand(ctx, docID, room.Command{Read: read, Plan: plan}, operationID, digest[:], actor.ID, expect, func(ctx context.Context, doc *yjs.Doc, receipt *room.Receipt) error {
+		if before == nil {
 			return nil
 		}
 		after, err := e.rooms.manager.Converter().Export(ctx, doc)
@@ -341,13 +351,13 @@ func (e *Executor) ExecuteInRoom(ctx context.Context, docID, batchJSON string, a
 	}
 	if err != nil {
 		if errors.Is(err, errNoRoomWrite) && planned != nil {
-			// A refusal, or a read with no journal head. The bundle's
-			// content hash means nothing in a room.
+			// A refusal carries no revision: the bundle's content hash means
+			// nothing in a room. A read carries the head it read.
 			written, err := write(planned)
 			if err != nil {
 				return Execution{}, err
 			}
-			return withHead(Execution{ResultJSON: written}, "")
+			return withHead(Execution{ResultJSON: written}, readHead)
 		}
 		if len(created) > 0 && !errors.Is(err, errNoRoomWrite) {
 			// The room may have written before the error, and a page it
@@ -389,8 +399,8 @@ func (e *Executor) ExecuteInRoom(ctx context.Context, docID, batchJSON string, a
 	return e.roomRefusal(ctx, edit, docID, input, head)
 }
 
-// errNoRoomWrite stops the plan inside the lane when there is nothing to
-// write, so the room writes nothing.
+// errNoRoomWrite stops the plan when there is nothing to write, so the room
+// writes nothing.
 var errNoRoomWrite = errors.New("blokagent: nothing to write in the room")
 
 // roomRefusal is the answer for a batch edit the room did not apply.
@@ -744,8 +754,8 @@ func toNodeJSON(exported *jsjson.Object) (*jsjson.Node, error) {
 	return parse(string(written))
 }
 
-// askError carries a bundle question out of the room lane: the batch
-// applied nothing.
+// askError carries a bundle question out of the plan: the batch applied
+// nothing.
 type askError struct{ json string }
 
 func (e *askError) Error() string { return "the batch waits on a person's approval" }

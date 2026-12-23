@@ -37,6 +37,7 @@ func (r *Room) newDocLocked() {
 // onLocalUpdate captures what a LOCAL transaction produced; its caller
 // decides when that becomes observable.
 func (r *Room) onLocalUpdate(event yjs.UpdateEvent) {
+	r.docChanges++
 	if event.Local {
 		r.localUpdates = append(r.localUpdates, event.Update)
 	}

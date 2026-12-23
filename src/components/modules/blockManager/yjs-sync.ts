@@ -312,6 +312,9 @@ export class BlockYjsSync {
    */
   private replayAnnouncement: { blockId: string; data: BlockToolData } | null = null;
 
+  /** Data a block's setData is still taking in: until it settles, `preservedData` is older than the screen. */
+  private readonly applyingData = new Map<string, BlockToolData>();
+
   // Captured before setData awaits, not inferred from live block data.
   private readonly replayParticipation = new Map<string, 'history' | 'remote'>();
 
@@ -1445,7 +1448,7 @@ export class BlockYjsSync {
     // this ran. Stale it can only be when the user has typed since the last
     // save, and then skipping is what you want anyway: the local text is
     // newer than the doc, and its own write is already on its way.
-    if (this.holdsSameContent(record.data, data, block.preservedData)) {
+    if (this.holdsSameContent(record.data, data, this.applyingData.get(blockId) ?? block.preservedData)) {
       // A container whose children moved in the doc while its own data did
       // not — a peer adding or removing a child block produces exactly that.
       // The only path that re-homes those children is `rematerialize`, which
@@ -1466,6 +1469,7 @@ export class BlockYjsSync {
     // The window stays open through setData and one RAF so the DOM mutation
     // observers cannot write back to Yjs and clear the redo stack.
     this.markRewrittenFromDocument(blockId, data);
+    this.applyingData.set(blockId, data);
     void this.withAtomicOperationAsync(async () => {
       const replaySource = replaySourceOf(origin);
 
@@ -1482,7 +1486,10 @@ export class BlockYjsSync {
         ? captureCaretAcrossRewrite(block, document.getSelection())
         : null;
       const rebaseHistory = origin === 'remote' ? this.captureHistoryCaretsAcrossRewrite(block) : null;
-      const success = await block.setData(data);
+      const success = await block.setData(data).finally(() => {
+        // A later update may have started its own.
+        if (this.applyingData.get(blockId) === data) this.applyingData.delete(blockId);
+      });
 
       if (success) {
         restoreCaret?.();

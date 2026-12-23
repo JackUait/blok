@@ -333,6 +333,15 @@ func TestHandlesConcurrentCallsWithoutSharingAnEngine(t *testing.T) {
 	}
 }
 
+// An engine keeps what the bundle built for the last call, so the next call
+// must get that engine, not a cold one.
+func TestACallTakesTheEngineUsedLast(t *testing.T) {
+	p := newCountingPool(t, 3, 0, 0)
+	for _, want := range []string{"1", "2", "3", "4"} {
+		wantCount(t, p, want)
+	}
+}
+
 func TestCallersWaitWhenEveryEngineIsBusy(t *testing.T) {
 	p := newCountingPool(t, 2, 30*time.Second, 0)
 	start := time.Now()
@@ -523,8 +532,8 @@ func TestTakesTheDefaultsForZeroOptions(t *testing.T) {
 	if p.timeout != 10*time.Second || p.budget != 1<<30 {
 		t.Fatalf("timeout = %v, budget = %d", p.timeout, p.budget)
 	}
-	if want := max(1, min(runtime.NumCPU(), 4)); cap(p.engines) != want || len(p.engines) != want {
-		t.Fatalf("pool holds %d of %d engines, want %d", len(p.engines), cap(p.engines), want)
+	if want := max(1, min(runtime.NumCPU(), 4)); cap(p.free) != want || len(p.idle) != want {
+		t.Fatalf("pool holds %d of %d engines, want %d", len(p.idle), cap(p.free), want)
 	}
 }
 

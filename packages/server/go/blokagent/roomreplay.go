@@ -33,6 +33,12 @@ func (r *historyRefusal) Error() string { return r.message }
 // write, so it tries three times; the caller's own expectRevision is never
 // retried.
 func (e *Executor) runRoomHistory(ctx context.Context, docID string, undo bool, actor Actor, expect *room.Precondition) (Execution, error) {
+	// A command still being planned came first, and may be the step to undo.
+	leave, err := e.rooms.manager.QueueCommand(ctx, docID)
+	if err != nil {
+		return Execution{}, err
+	}
+	defer leave()
 	for attempt := 0; ; attempt++ {
 		execution, err := e.runRoomHistoryOnce(ctx, docID, undo, actor, expect)
 		if err != nil {

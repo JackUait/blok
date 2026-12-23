@@ -247,6 +247,33 @@ describe('page cover UI', () => {
       expect(rule).toContain('text-align: center;');
     });
 
+    it('Escape mid-drag freezes the image; the release puts the saved position back and leaves reposition, as Notion', async () => {
+      const editor = await boot({}, { ...DOC, cover: IMAGE });
+
+      byTestId('page-cover-reposition').click();
+      const target = strip();
+      const image = target?.querySelector('img');
+
+      if (!target || !image) {
+        throw new Error('no cover image');
+      }
+      vi.spyOn(target, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 100));
+      target.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientY: 50, pointerId: 1 }));
+      target.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientY: 60, pointerId: 1 }));
+      const frozen = image.style.objectPosition;
+
+      expect(frozen).not.toBe('center 30%');
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      target.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientY: 90, pointerId: 1 }));
+
+      expect(image.style.objectPosition).toBe(frozen);
+      target.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientY: 90, pointerId: 1 }));
+
+      expect(strip()?.querySelector('img')?.style.objectPosition).toBe('center 30%');
+      expect(strip()?.hasAttribute(DATA_ATTR.pageCoverRepositioning)).toBe(false);
+      expect(editor.title.cover.get()).toEqual(IMAGE);
+    });
+
     it('Cancel keeps the saved position', async () => {
       const editor = await boot({}, { ...DOC, cover: IMAGE });
 

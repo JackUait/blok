@@ -430,6 +430,7 @@ export const createCoverControl = (header: HTMLElement, host: CoverControlHost):
       state.draft = Math.round(position);
       paintPosition(state.draft);
     },
+    cancel: () => cancelRepositioning(),
   });
 
   addButton.addEventListener('click', () => {

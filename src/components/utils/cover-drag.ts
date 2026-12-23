@@ -23,9 +23,26 @@ export const shownImageHeight = (img: HTMLImageElement, cover: HTMLElement): num
  */
 export const trackCoverDrag = (
   surface: HTMLElement,
-  options: { start(event: PointerEvent): CoverDragStart | null; move(position: number): void }
+  options: {
+    start(event: PointerEvent): CoverDragStart | null;
+    move(position: number): void;
+    /**
+     * Notion: Escape mid-drag freezes the image, and the release then leaves
+     * reposition without saving. Without it, Escape is left alone.
+     */
+    cancel?(): void;
+  }
 ): (() => void) => {
-  const state: { drag: (CoverDragStart & { y: number }) | null } = { drag: null };
+  const state: { drag: (CoverDragStart & { y: number }) | null; frozen: boolean } = { drag: null, frozen: false };
+
+  const onKeyDown = (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape' || state.drag === null) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    state.frozen = true;
+  };
 
   const onPointerDown = (event: PointerEvent): void => {
     const start = event.button === 0 ? options.start(event) : null;
@@ -36,10 +53,14 @@ export const trackCoverDrag = (
     event.preventDefault();
     surface.setPointerCapture?.(event.pointerId);
     state.drag = { ...start, height: start.height || 1, y: event.clientY };
+    state.frozen = false;
+    if (options.cancel !== undefined) {
+      window.addEventListener('keydown', onKeyDown, true);
+    }
   };
 
   const onPointerMove = (event: PointerEvent): void => {
-    if (state.drag === null) {
+    if (state.drag === null || state.frozen) {
       return;
     }
     const moved = ((event.clientY - state.drag.y) / state.drag.height) * 100;
@@ -48,7 +69,14 @@ export const trackCoverDrag = (
   };
 
   const onEnd = (): void => {
+    const cancelled = state.drag !== null && state.frozen;
+
     state.drag = null;
+    state.frozen = false;
+    window.removeEventListener('keydown', onKeyDown, true);
+    if (cancelled) {
+      options.cancel?.();
+    }
   };
 
   surface.addEventListener('pointerdown', onPointerDown);
@@ -59,6 +87,8 @@ export const trackCoverDrag = (
   surface.addEventListener('lostpointercapture', onEnd);
 
   return (): void => {
+    // Torn down, not released: no cancel.
+    state.drag = null;
     onEnd();
     surface.removeEventListener('pointerdown', onPointerDown);
     surface.removeEventListener('pointermove', onPointerMove);

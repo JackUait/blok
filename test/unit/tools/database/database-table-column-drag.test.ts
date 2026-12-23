@@ -104,3 +104,66 @@ describe('DatabaseTableColumnDrag, Notion model', () => {
     expect(onDrop).toHaveBeenCalledWith('c', 'b');
   });
 });
+
+/**
+ * r14 db-table-column-reorder-frozen: with frozen columns Notion stops sliding headers. The header
+ * under the pointer takes a 4px inset edge on the side the column lands: its start when it is before
+ * the dragged column, its end when after. Over the dragged column's own slot there is no edge.
+ */
+describe('DatabaseTableColumnDrag with frozen columns', () => {
+  let grid: HTMLElement;
+  let onDrop: ReturnType<typeof vi.fn<(propertyId: string, beforeId: string | null) => void>>;
+  let drag: DatabaseTableColumnDrag;
+  const edgeOf = (id: string): string | null =>
+    grid.querySelector(`[data-property-id="${id}"]`)?.getAttribute('data-drop-edge') ?? null;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    grid = headerRow();
+    onDrop = vi.fn<(propertyId: string, beforeId: string | null) => void>();
+    drag = new DatabaseTableColumnDrag({ grid, state: createTableState(), onDrop, frozen: () => 1 });
+  });
+
+  afterEach(() => {
+    drag.destroy();
+    document.body.replaceChildren();
+    vi.restoreAllMocks();
+  });
+
+  it('slides no header and keeps the dragged header in place', () => {
+    pointer('pointerdown', 250, 118, grid.children[1]);
+    pointer('pointermove', 450, 118);
+
+    expect([...grid.children].map((el) => (el as HTMLElement).style.transform)).toEqual(['', '', '']);
+    expect(grid.children[1].hasAttribute('data-dragging')).toBe(false);
+    expect(grid.children[1].hasAttribute('data-drag-held')).toBe(true);
+  });
+
+  it('marks the end of a header after the dragged one, anywhere on it, and drops after it', () => {
+    pointer('pointerdown', 250, 118, grid.children[1]);
+    pointer('pointermove', 410, 118);
+
+    expect(edgeOf('c')).toBe('end');
+    pointer('pointerup', 410, 118);
+    expect(onDrop).toHaveBeenCalledWith('b', null);
+  });
+
+  it('marks the start of a header before the dragged one and drops before it', () => {
+    pointer('pointerdown', 250, 118, grid.children[1]);
+    pointer('pointermove', 190, 118);
+
+    expect(edgeOf('a')).toBe('start');
+    pointer('pointerup', 190, 118);
+    expect(onDrop).toHaveBeenCalledWith('b', 'a');
+  });
+
+  it('shows no edge over the dragged column\'s own slot, and a drop there moves nothing', () => {
+    pointer('pointerdown', 250, 118, grid.children[1]);
+    pointer('pointermove', 450, 118);
+    pointer('pointermove', 300, 118);
+
+    expect(['a', 'b', 'c'].map(edgeOf)).toEqual([null, null, null]);
+    pointer('pointerup', 300, 118);
+    expect(onDrop).not.toHaveBeenCalled();
+  });
+});

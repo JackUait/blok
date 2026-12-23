@@ -3,6 +3,7 @@ import { cardAutoScrollSpeed, listAutoScrollSpeed, rowAutoScrollSpeed } from '..
 import { DatabaseCardDrag } from '../../../../src/tools/database/database-card-drag';
 import { DatabaseListRowDrag } from '../../../../src/tools/database/database-list-row-drag';
 import { DatabaseTableRowDrag } from '../../../../src/tools/database/database-table-row-drag';
+import { DatabaseTableColumnDrag } from '../../../../src/tools/database/database-table-column-drag';
 import { createTableState } from '../../../../src/tools/database/database-table-grid';
 
 let frames: Array<(now: number) => void> = [];
@@ -597,5 +598,69 @@ describe('database drags scroll near an edge', () => {
     runFrames(0, 240);
 
     expect(scroller.scrollTop).toBeGreaterThan(1.39 * 192);
+  });
+  // r14 db-table-column-drag-autoscroll: Notion scrolls the table while a header is dragged at the frame's
+  // edge (0 to the end in about 0.9s) and then drops the column last.
+  const columnFixture = (): { scroller: HTMLElement; grid: HTMLElement; drag: DatabaseTableColumnDrag; onDrop: ReturnType<typeof vi.fn> } => {
+    const scroller = document.createElement('div');
+    const grid = document.createElement('div');
+    const row = document.createElement('div');
+
+    makeScroller(scroller, 'x', 1500);
+    stubRect(scroller, () => rect(0, 44, 900, 406));
+    grid.setAttribute('data-blok-database-table-grid', '');
+    // Twelve 200-wide headers from x 0: the last ends at 2400, past the 900 frame.
+    for (let i = 0; i < 12; i++) {
+      const header = document.createElement('div');
+
+      header.setAttribute('data-blok-database-table-column-header', '');
+      header.setAttribute('data-property-id', `c${i}`);
+      stubRect(header, () => rect(i * 200 - scroller.scrollLeft, 100, 200, 36));
+      row.appendChild(header);
+    }
+    stubRect(grid, () => rect(-scroller.scrollLeft, 100, 2400, 400));
+    grid.appendChild(row);
+    scroller.appendChild(grid);
+    document.body.appendChild(scroller);
+    const onDrop = vi.fn();
+    const drag = new DatabaseTableColumnDrag({ grid, state: createTableState(), onDrop });
+
+    return { scroller, grid, drag, onDrop };
+  };
+
+  it('a column header dragged to the frame\'s right edge scrolls the table', () => {
+    const { scroller, grid } = columnFixture();
+    const header = grid.querySelector('[data-property-id="c1"]') as HTMLElement;
+
+    pointer('pointerdown', 300, 110, header);
+    enter(890, 110, 'x');
+    runFrames(0, 240);
+
+    expect(scroller.scrollLeft).toBeGreaterThan(100);
+  });
+
+  it('after the scroll reaches the end, the column drops last', () => {
+    const { scroller, grid, onDrop } = columnFixture();
+    const header = grid.querySelector('[data-property-id="c1"]') as HTMLElement;
+
+    pointer('pointerdown', 300, 110, header);
+    enter(890, 110, 'x');
+    runFrames(0, 4000);
+    pointer('pointermove', 890, 110);
+    pointer('pointerup', 890, 110);
+
+    expect(scroller.scrollLeft).toBe(1500);
+    expect(onDrop).toHaveBeenCalledWith('c1', null);
+  });
+
+  it('a column header held in the middle does not scroll', () => {
+    const { scroller, grid } = columnFixture();
+    const header = grid.querySelector('[data-property-id="c1"]') as HTMLElement;
+
+    pointer('pointerdown', 300, 110, header);
+    enter(450, 110, 'x');
+    runFrames(0, 240);
+
+    expect(scroller.scrollLeft).toBe(0);
   });
 });

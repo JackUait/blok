@@ -666,6 +666,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
       this.columnDrag = new DatabaseTableColumnDrag({
         grid: gridEl,
         state: this.state,
+        frozen: () => resolveFrozenColumnCount(this.options.view),
         onDrop: (propertyId, beforeId) => this.handlers?.updateView({
           properties: withPropertyOrder(this.options.view, this.options.schema, propertyId, beforeId),
         }),

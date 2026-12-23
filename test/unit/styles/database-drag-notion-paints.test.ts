@@ -375,3 +375,26 @@ describe('table cell range (r11-audit-db db-table-cell-range-gesture, db-table-f
     expect(body).not.toContain('cursor: default');
   });
 });
+
+// r14 db-table-column-reorder-frozen: Notion measured rgba(35,131,226,0.5) "4px 0 0 0 inset" (before) and
+// "-4px 0 0 0 inset" (after), and the held header's fill going 0.05 to 0.10.
+describe('column drag with frozen columns', () => {
+  it('draws a 4px inset edge at 0.5 drop blue on the side the column lands', () => {
+    expect(ruleBody(database, '[data-blok-database-table-column-header][data-drop-edge="start"]'))
+      .toContain('box-shadow: inset 4px 0 0 0 rgb(from var(--blok-blue-line-drop) r g b / 0.5)');
+    expect(ruleBody(database, '[data-blok-database-table-column-header][data-drop-edge="end"]'))
+      .toContain('box-shadow: inset -4px 0 0 0 rgb(from var(--blok-blue-line-drop) r g b / 0.5)');
+  });
+
+  it('mirrors the edge in RTL', () => {
+    expect(ruleBody(database, '[dir="rtl"] [data-blok-database-table-column-header][data-drop-edge="start"]')).toContain('inset -4px');
+    expect(ruleBody(database, '[dir="rtl"] [data-blok-database-table-column-header][data-drop-edge="end"]')).toContain('inset 4px');
+  });
+
+  it('keeps the held header in place at the press fill', () => {
+    const body = ruleBody(database, '[data-blok-database-table-column-header][data-drag-held]');
+
+    expect(body).toContain('var(--blok-fill-hover-overlay)');
+    expect(body).not.toContain('visibility');
+  });
+});

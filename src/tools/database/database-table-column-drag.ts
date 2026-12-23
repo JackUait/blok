@@ -1,4 +1,7 @@
+import type { AutoScroll } from '../../components/modules/drag/utils/AutoScroll';
+import { findScrollableAncestor } from '../../components/modules/drag/utils/findScrollableAncestor';
 import { copyGhostContext, mountGhost } from './copy-ghost-radius';
+import { createDatabaseAutoScroll, rowAutoScrollSpeed } from './database-auto-scroll';
 import { disarm, swallowClickAfterCancel, swallowReleaseClick } from './drag-click-guard';
 import type { TableState } from './database-table-grid';
 
@@ -12,6 +15,8 @@ export interface TableColumnDragOptions {
   state: TableState;
   /** `beforeId` is the column now after the moved one, or null for the end. */
   onDrop: (propertyId: string, beforeId: string | null) => void;
+  /** Frozen column count: with any, the drag marks a target header instead of sliding them. */
+  frozen?: () => number;
 }
 
 /**
@@ -26,16 +31,28 @@ export class DatabaseTableColumnDrag {
   private readonly grid: HTMLElement;
   private readonly state: TableState;
   private readonly onDrop: (propertyId: string, beforeId: string | null) => void;
+  private readonly frozen: (() => number) | undefined;
+  /** r14 db-table-column-reorder-frozen: Notion's model with frozen columns, an edge on the target header. */
+  private edgeMode = false;
+  private edgeTarget: HTMLElement | null = null;
+  private lastX = 0;
   private press: { header: HTMLElement; x: number; y: number; offsetX: number } | null = null;
   private ghost: HTMLElement | null = null;
   /** Header boxes at the start: the slid headers' live boxes would move the target under the pointer. */
   private slots: Array<{ el: HTMLElement; rect: DOMRect }> = [];
   private beforeId: string | null | undefined = undefined;
+  /** r14 db-table-column-drag-autoscroll: the table scrolls under a header held at the frame's edge. */
+  private autoScroll: AutoScroll | null = null;
+  private scroller: HTMLElement | null = null;
+  /** The scroller's scrollLeft when the slots were measured. */
+  private scrollOrigin = 0;
+  private lastLeft = 0;
 
   constructor(options: TableColumnDragOptions) {
     this.grid = options.grid;
     this.state = options.state;
     this.onDrop = options.onDrop;
+    this.frozen = options.frozen;
     this.grid.addEventListener('pointerdown', this.handleDown);
   }
 
@@ -78,8 +95,49 @@ export class DatabaseTableColumnDrag {
       this.start(press.header);
     }
     event.preventDefault();
-    this.track(this.place(event.clientX - press.offsetX));
+    this.lastLeft = event.clientX - press.offsetX;
+    this.lastX = event.clientX;
+    this.follow();
+    this.autoScroll?.start(event.clientX);
   };
+
+  private follow(): void {
+    const left = this.place(this.lastLeft);
+
+    if (this.edgeMode) this.trackEdge(this.lastX);
+    else this.track(left);
+  }
+
+  /**
+   * The header under the pointer is the target, wherever on it the pointer is
+   * (db-table-column-reorder-frozen.out walk: the edge holds across each 140px header).
+   */
+  private trackEdge(x: number): void {
+    const source = this.press?.header;
+    const sourceIndex = this.slots.findIndex((slot) => slot.el === source);
+    const index = this.slots.findIndex(({ rect }) => x >= rect.left && x < rect.right);
+
+    if (index === -1) return;
+    const target = index === sourceIndex ? null : this.slots[index].el;
+    const after = index > sourceIndex;
+    const others = this.slots.filter((slot) => slot.el !== source);
+    const at = others.findIndex((slot) => slot.el === target);
+
+    const landsBefore = after ? others[at + 1]?.el ?? null : target;
+
+    this.beforeId = target === null ? undefined : landsBefore?.getAttribute('data-property-id') ?? null;
+    if (target !== this.edgeTarget) this.edgeTarget?.removeAttribute('data-drop-edge');
+    this.edgeTarget = target;
+    // Start and end are logical: database.css mirrors the edge in RTL.
+    if (target !== null && target.getAttribute('data-drop-edge') !== (after ? 'end' : 'start')) {
+      target.setAttribute('data-drop-edge', after ? 'end' : 'start');
+    }
+  }
+
+  /** How far the table scrolled since the slots were measured: their boxes sit this much further left now. */
+  private scrolled(): number {
+    return this.scroller === null ? 0 : this.scroller.scrollLeft - this.scrollOrigin;
+  }
 
   /** Puts the copy at `left`, kept inside the header row, and returns where it went. */
   private place(left: number): number {
@@ -90,8 +148,9 @@ export class DatabaseTableColumnDrag {
     if (source === undefined || first === undefined || last === undefined) {
       return left;
     }
-    const start = Math.min(first.left, last.left);
-    const end = Math.max(first.right, last.right) - source.rect.width;
+    const scrolled = this.scrolled();
+    const start = Math.min(first.left, last.left) - scrolled;
+    const end = Math.max(first.right, last.right) - source.rect.width - scrolled;
     const clamped = Math.min(Math.max(left, start), end);
 
     if (this.ghost !== null) {
@@ -118,12 +177,25 @@ export class DatabaseTableColumnDrag {
     mountGhost(header, ghost);
     this.ghost = ghost;
     this.slots = this.headers().map((el) => ({ el, rect: el.getBoundingClientRect() }));
+    this.scroller = findScrollableAncestor(this.grid, 'x');
+    this.scrollOrigin = this.scroller?.scrollLeft ?? 0;
+    // A table that fits its frame has nothing to scroll; the window never scrolls sideways for it.
+    this.autoScroll = this.scroller === null ? null : createDatabaseAutoScroll(this.grid, 'x', rowAutoScrollSpeed, () => {
+      // Frozen headers stick while the rest scroll, so the edge model reads the boxes again.
+      if (this.edgeMode) {
+        this.slots = this.slots.map(({ el }) => ({ el, rect: el.getBoundingClientRect() }));
+        this.scrollOrigin = this.scroller?.scrollLeft ?? 0;
+      }
+      this.follow();
+    });
     // Window capture runs before Blok's own keydown capture on document, so its Escape never enters navigation mode.
     window.addEventListener('keydown', this.handleKey, true);
     // The copy takes the pointer, so the press's text selection would run on into it and the page below.
     document.addEventListener('selectstart', preventDefault);
     window.getSelection()?.removeAllRanges();
-    header.setAttribute('data-dragging', '');
+    this.edgeMode = (this.frozen?.() ?? 0) > 0;
+    // Sliding keeps the slot empty; with frozen columns Notion keeps the header there at the press fill.
+    header.setAttribute(this.edgeMode ? 'data-drag-held' : 'data-dragging', '');
     this.grid.setAttribute('data-column-dragging', '');
     this.state.busy = true;
   }
@@ -137,7 +209,7 @@ export class DatabaseTableColumnDrag {
     const width = this.slots[sourceIndex]?.rect.width ?? 0;
     const origin = this.slots[sourceIndex]?.rect.left ?? left;
     // Travel toward the end of the row; in RTL the end is on the left.
-    const travel = (left - origin) * (rtl ? -1 : 1);
+    const travel = (left + this.scrolled() - origin) * (rtl ? -1 : 1);
     // How many neighbours on one side the copy has fully travelled past.
     const passed = (step: number): number => {
       const side = step > 0 ? this.slots.slice(sourceIndex + 1) : this.slots.slice(0, sourceIndex).reverse();
@@ -200,11 +272,18 @@ export class DatabaseTableColumnDrag {
     document.removeEventListener('pointercancel', this.handleCancel);
     window.removeEventListener('keydown', this.handleKey, true);
     document.removeEventListener('selectstart', preventDefault);
+    this.autoScroll?.destroy();
+    this.autoScroll = null;
+    this.scroller = null;
     this.ghost?.remove();
     // The slide transition goes first, so the headers jump back instead of sliding.
     this.grid.removeAttribute('data-column-dragging');
     this.slots.forEach(({ el }) => el.style.removeProperty('transform'));
     this.press?.header.removeAttribute('data-dragging');
+    this.press?.header.removeAttribute('data-drag-held');
+    this.edgeTarget?.removeAttribute('data-drop-edge');
+    this.edgeTarget = null;
+    this.edgeMode = false;
     if (this.ghost !== null) {
       this.state.busy = false;
     }

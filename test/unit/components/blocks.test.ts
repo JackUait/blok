@@ -1066,6 +1066,23 @@ describe('Blocks', () => {
   });
 
   describe('insertMany', () => {
+    it('reads the selection before the blocks are on the page, where the read is cheap', () => {
+      const blocks = createBlocks();
+      const onPage: number[] = [];
+      const real = window.getSelection.bind(window);
+      const spy = vi.spyOn(window, 'getSelection').mockImplementation(() => {
+        onPage.push(workingArea.childElementCount);
+
+        return real();
+      });
+
+      real()?.removeAllRanges();
+      blocks.insertMany([createMockBlock('first'), createMockBlock('second')], 0);
+      spy.mockRestore();
+
+      expect(onPage[0]).toBe(0);
+    });
+
     it('should insert multiple blocks at specified index', () => {
       const blocks = createBlocks();
       const block1 = createMockBlock('block-1');

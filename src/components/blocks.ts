@@ -5,6 +5,7 @@ import type { BlokEventMap } from './events';
 import { noteStructureChange, registerBlockArray } from './utils/block-structure';
 import type { EventsDispatcher } from './utils/events';
 import { moveElementBefore, moveElementToEnd } from './utils/html';
+import { pageSelection } from './utils/page-selection';
 import { isDeletedLocally } from './utils/local-delete';
 
 
@@ -423,6 +424,10 @@ export class Blocks {
     if (index < 0) {
       return;
     }
+
+    // Tools ask for the selection as they mount. With none, Chrome lays the page
+    // out to answer, so ask now: the answer is kept for this task.
+    pageSelection();
 
     const fragment = new DocumentFragment();
 

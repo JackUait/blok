@@ -738,7 +738,7 @@ describe('RectangleSelection', () => {
   it('scrolls vertically while mouse button is pressed in a scroll zone', () => {
     const { rectangleSelection } = createRectangleSelection();
     const internal = rectangleSelection as unknown as {
-      scrollVertical: (speed: number) => void;
+      scrollByZones: (clientY: number) => void;
       inScrollZone: number | null;
       mousedown: boolean;
       mouseY: number;
@@ -753,10 +753,10 @@ describe('RectangleSelection', () => {
     let now = 1_000_000;
 
     vi.spyOn(Date, 'now').mockImplementation(() => now);
+    Object.defineProperty(document.documentElement, 'clientHeight', { configurable: true, value: 1000 });
 
-    internal.inScrollZone = 1;
     internal.mousedown = true;
-    internal.mouseY = 100;
+    internal.mouseY = 995;
 
     let yOffset = 0;
 
@@ -768,7 +768,7 @@ describe('RectangleSelection', () => {
       }
     });
 
-    internal.scrollVertical(0.5);
+    internal.scrollByZones(995);
     now += 20;
     vi.runOnlyPendingTimers();
 
@@ -776,10 +776,10 @@ describe('RectangleSelection', () => {
     vi.runOnlyPendingTimers();
     vi.useRealTimers();
 
-    // 0.5 px per ms for 20 ms, in whole pixels.
-    expect(scrollBySpy).toHaveBeenCalledWith({ top: 10, behavior: 'instant' });
+    // 5px from the bottom of a 1000px viewport: Notion's curve gives 3.26 px per ms, 65px in 20 ms.
+    expect(scrollBySpy).toHaveBeenCalledWith({ top: 65, behavior: 'instant' });
     // The pointer stays put on screen; the band follows via the moving anchor.
-    expect(internal.mouseY).toBe(100);
+    expect(internal.mouseY).toBe(995);
     expect(changeSpy).toHaveBeenCalledWith();
 
     scrollBySpy.mockRestore();
@@ -789,8 +789,7 @@ describe('RectangleSelection', () => {
   it('stops auto-scrolling when the page cannot scroll any further', () => {
     const { rectangleSelection } = createRectangleSelection();
     const internal = rectangleSelection as unknown as {
-      scrollVertical: (speed: number) => void;
-      inScrollZone: number | null;
+      scrollByZones: (clientY: number) => void;
       mousedown: boolean;
       isScrolling: boolean;
     };
@@ -799,15 +798,15 @@ describe('RectangleSelection', () => {
     let now = 1_000_000;
 
     vi.spyOn(Date, 'now').mockImplementation(() => now);
+    Object.defineProperty(document.documentElement, 'clientHeight', { configurable: true, value: 1000 });
 
-    internal.inScrollZone = 1;
     internal.mousedown = true;
-    internal.isScrolling = true;
+    internal.isScrolling = false;
 
     vi.spyOn(window, 'scrollY', 'get').mockReturnValue(400);
     const scrollBySpy = vi.spyOn(window, 'scrollBy').mockImplementation(() => undefined);
 
-    internal.scrollVertical(0.5);
+    internal.scrollByZones(995);
     now += 20;
     vi.runOnlyPendingTimers();
 
@@ -826,6 +825,7 @@ describe('RectangleSelection', () => {
       inScrollZone: number | null;
       mousedown: boolean;
       isScrolling: boolean;
+      scroller: HTMLElement | null;
     };
 
     /** Holds the button down over a 1000px viewport and records every scroll step. */
@@ -871,68 +871,67 @@ describe('RectangleSelection', () => {
       };
     };
 
+    /** Px scrolled in `ms` with the pointer held at `clientY`. */
+    const scrolledAt = (clientY: number, ms: number): number => {
+      const clock = fakeClock();
+      const { internal, steps } = holdAtEdge();
+
+      internal.scrollByZones(clientY);
+      clock.run(ms);
+      internal.inScrollZone = null;
+      clock.run(10);
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+
+      return Math.abs(steps.reduce((sum, step) => sum + step, 0));
+    };
+
     afterEach(() => {
       vi.useRealTimers();
     });
 
-    it('speeds up while the band stays at the edge, then holds a top speed', () => {
-      const clock = fakeClock();
-      const { internal, steps } = holdAtEdge();
-
-      internal.scrollByZones(995);
-      clock.run(6000);
-      internal.inScrollZone = null;
-      clock.run(50);
-
-      const first = steps[0];
-      const last = steps[steps.length - 1];
-
-      // 0.5 px per ms over a 10 ms tick, up to 2.5 px per ms.
-      expect(first).toBe(5);
-      expect(last).toBe(25);
-      // A top speed, not endless growth: the last second of steps is flat.
-      expect(new Set(steps.slice(-100)).size).toBe(1);
+    it('scrolls faster the deeper the pointer is in the band, as Notion', () => {
+      expect(scrolledAt(995, 100)).toBeGreaterThan(scrolledAt(960, 100) * 1.5);
+      expect(scrolledAt(5, 100)).toBeGreaterThan(scrolledAt(40, 100) * 1.5);
     });
 
-    it('starts over at the default speed after the pointer leaves the edge, button still held', () => {
+    it('keeps one speed while the pointer holds still, with no ramp over time', () => {
       const clock = fakeClock();
       const { internal, steps } = holdAtEdge();
 
       internal.scrollByZones(995);
       clock.run(3000);
-      internal.scrollByZones(500);
-      clock.run(50);
-
-      const before = steps.length;
-
-      internal.scrollByZones(995);
-      clock.run(10);
       internal.inScrollZone = null;
       clock.run(50);
 
-      expect(steps[before - 1]).toBe(25);
-      expect(steps[before]).toBe(5);
+      const early = steps.slice(0, 10).reduce((sum, step) => sum + step, 0);
+      const late = steps.slice(-10).reduce((sum, step) => sum + step, 0);
+
+      expect(Math.abs(late - early)).toBeLessThanOrEqual(1);
     });
 
-    it('starts over at the default speed after the page could not scroll further', () => {
+    it('starts the band 7.25% in from each edge, as Notion\'s lasso (110-116px on 1556)', () => {
+      // 72.5px on a 1000px viewport.
+      expect(scrolledAt(1000 - 72, 100)).toBeGreaterThan(0);
+      expect(scrolledAt(1000 - 73, 100)).toBe(0);
+      expect(scrolledAt(72, 100)).toBeGreaterThan(0);
+      expect(scrolledAt(73, 100)).toBe(0);
+    });
+
+    it('does not scroll while the pointer is above the scroller, as Notion over its top bar', () => {
       const clock = fakeClock();
-      const { internal, steps, atEnd } = holdAtEdge();
+      const { internal, steps } = holdAtEdge();
+      const scroller = document.createElement('div');
 
-      internal.scrollByZones(995);
-      clock.run(3000);
-      atEnd.value = true;
-      clock.run(50);
-      atEnd.value = false;
+      vi.spyOn(scroller, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 44, 800, 956));
+      Object.defineProperty(scroller, 'scrollBy', { configurable: true, value: vi.fn() });
+      internal.scroller = scroller;
 
-      const before = steps.length;
+      internal.scrollByZones(5);
+      clock.run(200);
 
-      internal.scrollByZones(995);
-      clock.run(10);
-      internal.inScrollZone = null;
-      clock.run(50);
-
-      expect(steps[before - 1]).toBe(25);
-      expect(steps[before]).toBe(5);
+      expect(steps).toEqual([]);
+      expect(internal.isScrolling).toBe(false);
     });
 
     it('scrolls the same distance in the same time on a slow machine as on a fast one', () => {
@@ -951,7 +950,6 @@ describe('RectangleSelection', () => {
         return steps.reduce((sum, step) => sum + step, 0);
       };
 
-      // Early in the run, and at top speed.
       for (const span of [500, 3000]) {
         const fast = scrolledIn(span, 5);
         const slow = scrolledIn(span, 25);

@@ -54,6 +54,26 @@ export const notionEdgeScrollSpeed = (size: number) => (distance: number): numbe
   return perTick / NOTION_TICK_MS;
 };
 
+/**
+ * Notion's lasso and text-drag bands end between 110 and 116px in on a 1556px
+ * scroller (r14: none at 116 and 120, a scroll at 106 and 110), not at the block
+ * drag's 10%. A fit from one scroller height.
+ */
+const SELECTION_BAND_FRACTION = 0.0725;
+
+/**
+ * Notion's edge-scroll speed for a lasso or a text drag: the block drag's
+ * speeds, in a narrower band.
+ * @param size - the scroller's height
+ * @returns speed in px per ms for a distance from the edge
+ */
+export const notionSelectionScrollSpeed = (size: number) => {
+  const speed = notionEdgeScrollSpeed(size);
+  const band = size * SELECTION_BAND_FRACTION;
+
+  return (distance: number): number => distance < band ? speed(distance) : 0;
+};
+
 export class AutoScroll {
   private scrollContainer: HTMLElement | null;
   private animationFrameId: number | null = null;

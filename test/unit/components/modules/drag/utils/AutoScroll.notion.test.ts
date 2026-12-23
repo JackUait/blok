@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { notionEdgeScrollSpeed } from '../../../../../../src/components/modules/drag/utils/AutoScroll';
+import { notionEdgeScrollSpeed, notionSelectionScrollSpeed } from '../../../../../../src/components/modules/drag/utils/AutoScroll';
 
 /*
  * Notion's edge scroll (dnd-lab notion-part-blocks `block-drag-auto-scroll`):
@@ -66,5 +66,32 @@ describe('notionEdgeScrollSpeed', () => {
 
     expect(speed(19)).toBeGreaterThan(0);
     expect(speed(20)).toBe(0);
+  });
+});
+
+/*
+ * Notion's lasso and text-drag edge scroll (dnd-lab research/r14ts-raw/selection-*-auto-scroll.speed.txt,
+ * scroller 44..1600, 1556 tall): the block drag's speeds, but the band ends 110-116px in, not 155.
+ */
+describe('notionSelectionScrollSpeed', () => {
+  it('ends the band between 110 and 116px in on a 1556px scroller, as Notion\'s lasso and text drag', () => {
+    const speed = notionSelectionScrollSpeed(1556);
+
+    // Bottom: no scroll at y 1480 (120 in), a scroll at 1490 (110 in). Top: none at 116 in, a scroll at 106.
+    expect(speed(120)).toBe(0);
+    expect(speed(116)).toBe(0);
+    expect(speed(110)).toBeGreaterThan(0);
+    expect(speed(106)).toBeGreaterThan(0);
+  });
+
+  it('matches Notion\'s speeds inside the band (px per 100ms)', () => {
+    const speed = notionSelectionScrollSpeed(1556);
+    // 110: text drag 276.5px in 400ms. 40: text 1936px in 631ms, lasso 1144px in 379ms.
+    // 16 (y 60 under the 44 bar): text 1890px in 443ms, lasso 1323px in 331ms.
+    const measured: Array<[number, number]> = [[110, 69], [40, 304], [16, 413]];
+
+    measured.forEach(([distance, per100]) => {
+      expect(Math.abs(speed(distance) * 100 - per100) / per100, `${distance}px`).toBeLessThan(0.12);
+    });
   });
 });

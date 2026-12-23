@@ -18,6 +18,7 @@ import { editorClickLayer, isPlainPress, wrapsOwnInput } from '../utils/click-la
 import { throttle } from '../utils';
 
 import { findScrollableAncestor } from './drag/utils/findScrollableAncestor';
+import { notionSelectionScrollSpeed } from './drag/utils/AutoScroll';
 
 import { CELL_BLOCKS_SELECTOR, CHILD_TOOLBAR_SELECTOR, findChildToolbarLine } from './uiControllers/hovered-block-resolution';
 
@@ -68,20 +69,6 @@ export class RectangleSelection extends Module {
   private isRectSelectionActivated = false;
 
   /**
-   * Speed of an auto-scroll run when it starts, in px per ms. Speeds are per
-   * ms, not per loop tick: the tick rate follows the CPU, so a per-tick step
-   * scrolls slower on a busy or slow machine.
-   */
-  private readonly SCROLL_SPEED: number = 0.5;
-
-  /**
-   * An unbroken auto-scroll run speeds up from SCROLL_SPEED to this over
-   * SCROLL_RAMP_MS, so a long way off-screen is reached without a slow crawl.
-   */
-  private readonly MAX_SCROLL_SPEED = 2.5;
-  private readonly SCROLL_RAMP_MS = 2000;
-
-  /**
    * Longest gap between two ticks that counts in full. After a longer stall
    * the band moves this much, not a jump of hundreds of px. A 6x CPU-throttled
    * Chrome ticks about every 50 ms here, so a lower cap slows slow machines again.
@@ -96,18 +83,20 @@ export class RectangleSelection extends Module {
   private scrollRemainder = 0;
 
   /**
-   * The current auto-scroll run and when it began. A run ends when the pointer
-   * leaves the edge zone, the button is released or the scroller cannot move;
-   * the next one starts at SCROLL_SPEED again. A loop whose run is no longer
-   * current stops, so re-entering the zone never leaves two loops scrolling.
+   * The current auto-scroll run. A run ends when the pointer leaves the edge
+   * zone, the button is released or the scroller cannot move. A loop whose run
+   * is no longer current stops, so re-entering the zone never leaves two loops
+   * scrolling.
    */
   private scrollRun = 0;
-  private scrollRunStart = 0;
 
   /**
-   *  Height of scroll zone on boundary of screen
+   * The pointer's client y and the visible scroll area at the last move. Each
+   * tick reads its speed from them; speeds are per ms, not per tick, since the
+   * tick rate follows the CPU.
    */
-  private readonly HEIGHT_OF_SCROLL_ZONE = 40;
+  private zoneY = 0;
+  private scrollArea = { top: 0, bottom: 0 };
 
   /**
    *  Scroll zone type indicators
@@ -690,26 +679,44 @@ export class RectangleSelection extends Module {
    * @param {number} clientY - Y coord of mouse
    */
   private scrollByZones(clientY: number): void {
-    const visible = this.visibleScrollArea();
+    this.zoneY = clientY;
+    this.scrollArea = this.visibleScrollArea();
 
-    this.inScrollZone = null;
-    if (clientY <= visible.top + this.HEIGHT_OF_SCROLL_ZONE) {
-      this.inScrollZone = this.TOP_SCROLL_ZONE;
-    }
-    if (visible.bottom - clientY <= this.HEIGHT_OF_SCROLL_ZONE) {
-      this.inScrollZone = this.BOTTOM_SCROLL_ZONE;
-    }
+    const velocity = this.zoneVelocity();
 
-    if (!this.inScrollZone) {
+    if (velocity === 0) {
+      this.inScrollZone = null;
       this.isScrolling = false;
 
       return;
     }
 
+    this.inScrollZone = velocity < 0 ? this.TOP_SCROLL_ZONE : this.BOTTOM_SCROLL_ZONE;
+
     if (!this.isScrolling) {
       this.isScrolling = true;
-      this.scrollVertical(this.inScrollZone === this.TOP_SCROLL_ZONE ? -this.SCROLL_SPEED : this.SCROLL_SPEED);
+      this.scrollVertical(velocity);
     }
+  }
+
+  /**
+   * Notion's lasso speed in px per ms at the last pointer position, its sign
+   * the direction: faster the deeper the pointer is in the band. A pointer
+   * outside the scroll area (over a top bar) does not scroll, as in Notion.
+   */
+  private zoneVelocity(): number {
+    const { top, bottom } = this.scrollArea;
+    const y = this.zoneY;
+
+    if (y < top || y > bottom) {
+      return 0;
+    }
+
+    const speed = notionSelectionScrollSpeed(bottom - top);
+    const toTop = y - top;
+    const toBottom = bottom - y;
+
+    return toBottom <= toTop ? speed(toBottom) : -speed(toTop);
   }
 
   /**
@@ -788,7 +795,7 @@ export class RectangleSelection extends Module {
 
   /**
    * Starts an auto-scroll run, or continues `run`, while the pointer is held in a scroll zone
-   * @param {number} speed - starting speed of the run in px per ms, its sign the direction
+   * @param {number} speed - speed of the run's first tick in px per ms, its sign the direction
    * @param run - the run this tick belongs to; omitted to start a new run
    */
   private scrollVertical(speed: number, run?: number): void {
@@ -796,7 +803,6 @@ export class RectangleSelection extends Module {
 
     if (run === undefined) {
       this.scrollRun++;
-      this.scrollRunStart = now;
       this.scrollLastTick = now;
       this.scrollRemainder = 0;
     } else if (run !== this.scrollRun) {
@@ -805,14 +811,13 @@ export class RectangleSelection extends Module {
 
     const currentRun = this.scrollRun;
 
-    if (!(this.inScrollZone && this.mousedown)) {
+    const velocity = this.zoneVelocity();
+
+    if (!(this.inScrollZone && this.mousedown) || velocity === 0) {
       this.isScrolling = false;
 
       return;
     }
-
-    const ramp = Math.min(1, (now - this.scrollRunStart) / this.SCROLL_RAMP_MS);
-    const velocity = Math.sign(speed) * (Math.abs(speed) + (this.MAX_SCROLL_SPEED - Math.abs(speed)) * ramp);
 
     this.scrollRemainder += velocity * Math.min(now - this.scrollLastTick, this.MAX_SCROLL_TICK_MS);
     this.scrollLastTick = now;

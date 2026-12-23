@@ -59,8 +59,9 @@ const stubRect = (element: HTMLElement, box: Box, shiftY: () => number = () => 0
 
 /**
  * Distance an auto-scroll moved, summed over the scrollBy calls it made.
- * Auto-scroll starts at 0.5 px per ms. The harness fakes `Date`, and a
- * re-queued setTimeout(0) ticks once per fake ms, so 20 ms scroll 10 px.
+ * The band is 7.25% of the scroll area (58px of the 800px viewport). The
+ * harness fakes `Date`, and a re-queued setTimeout(0) ticks once per fake ms;
+ * 40px in from the edge of 800 that is 0.79 px per ms, 15px in 20 ms.
  */
 const titleOf = (box: Box, regions: HitRegion[]): HTMLElement => {
   const title = document.createElement('h1');
@@ -1243,40 +1244,44 @@ describe('RectangleSelection — surviving mutants', () => {
   });
 
   describe('scroll zones of the window', () => {
-    it('scrolls up on the exact top scroll-zone edge', () => {
+    it('scrolls up on the last pixel of the top scroll zone', () => {
       const h = createHarness();
 
       h.rect.startSelection(640, 500);
-      h.moveTo(660, 100);
-      vi.advanceTimersByTime(20);
+      // 57px under the top of the window.
+      h.moveTo(660, 117);
+      vi.advanceTimersByTime(100);
 
-      expect(scrolled(h.scrollBy)).toBe(-10);
+      expect(scrolled(h.scrollBy)).toBeLessThan(0);
     });
 
     it('does not scroll one pixel below the top scroll zone', () => {
       const h = createHarness();
 
       h.rect.startSelection(640, 500);
-      h.moveTo(660, 101);
+      h.moveTo(660, 118);
+      vi.advanceTimersByTime(100);
 
       expect(h.scrollBy).not.toHaveBeenCalled();
     });
 
-    it('scrolls down on the exact bottom scroll-zone edge', () => {
+    it('scrolls down on the last pixel of the bottom scroll zone', () => {
       const h = createHarness();
 
       h.rect.startSelection(640, 500);
-      h.moveTo(660, 820);
-      vi.advanceTimersByTime(20);
+      // 57px over the bottom of the window.
+      h.moveTo(660, 803);
+      vi.advanceTimersByTime(100);
 
-      expect(scrolled(h.scrollBy)).toBe(10);
+      expect(scrolled(h.scrollBy)).toBeGreaterThan(0);
     });
 
     it('does not scroll one pixel above the bottom scroll zone', () => {
       const h = createHarness();
 
       h.rect.startSelection(640, 500);
-      h.moveTo(660, 819);
+      h.moveTo(660, 802);
+      vi.advanceTimersByTime(100);
 
       expect(h.scrollBy).not.toHaveBeenCalled();
     });
@@ -1288,29 +1293,28 @@ describe('RectangleSelection — surviving mutants', () => {
       h.moveTo(660, 100);
 
       vi.advanceTimersByTime(20);
-      expect(scrolled(h.scrollBy)).toBe(-10);
+      expect(scrolled(h.scrollBy)).toBe(-15);
 
       vi.advanceTimersByTime(20);
-      expect(scrolled(h.scrollBy)).toBe(-20);
+      expect(scrolled(h.scrollBy)).toBe(-31);
     });
 
-    it('keeps the running auto-scroll loop and its speed on a move inside it', () => {
+    it('speeds the running loop up at once on a move deeper into the band, with one loop', () => {
       const h = createHarness();
 
       h.rect.startSelection(640, 500);
       h.moveTo(660, 820);
-      /** Half the ramp: the run is at 1.5 px per ms, three times a fresh run. */
-      vi.advanceTimersByTime(1000);
+      vi.advanceTimersByTime(100);
 
-      /** Past the move throttle, so the move runs at once. */
-      h.moveTo(660, 760 + h.scroll.y);
+      /** Past the move throttle, so the move runs at once. 5px over the window bottom. */
+      h.moveTo(660, 795 + h.scroll.y);
 
       const before = scrolled(h.scrollBy);
 
       vi.advanceTimersByTime(20);
 
-      /** A restarted run would scroll 10 px here. */
-      expect(scrolled(h.scrollBy) - before).toBe(30);
+      /** 2.54 px per ms 5px in, against 0.79 at 40px. */
+      expect(scrolled(h.scrollBy) - before).toBeGreaterThanOrEqual(50);
       expect(vi.getTimerCount()).toBe(1);
     });
 
@@ -1354,8 +1358,7 @@ describe('RectangleSelection — surviving mutants', () => {
       h.moveTo(660, 70);
       vi.advanceTimersByTime(20);
 
-      expect(h.scroll.y).toBe(20);
-      expect(h.scrollBy).toHaveBeenCalledTimes(11);
+      expect(h.scroll.y).toBe(15);
     });
 
     it('re-derives the band on each tick, since the anchor moves with the content', () => {
@@ -1365,12 +1368,12 @@ describe('RectangleSelection — surviving mutants', () => {
       h.moveTo(700, 820);
       vi.advanceTimersByTime(20);
 
-      /** 10 px scrolled: the anchor rose 10 px, the pointer did not move. */
-      expect(h.overlayRectangle.style.top).toBe('412px');
-      expect(h.overlayRectangle.style.height).toBe('330px');
+      /** 15 px scrolled: the anchor rose 15 px, the pointer did not move. */
+      expect(scrolled(h.scrollBy)).toBe(15);
+      expect(h.overlayRectangle.style.top).toBe('407px');
+      expect(h.overlayRectangle.style.height).toBe('335px');
       expect(h.overlayRectangle.style.left).toBe('576px');
       expect(h.overlayRectangle.style.width).toBe('60px');
-      expect(scrolled(h.scrollBy)).toBe(10);
     });
   });
 
@@ -1380,14 +1383,15 @@ describe('RectangleSelection — surviving mutants', () => {
       right: 1050,
       bottom: 650 };
 
-    it('scrolls the box up on the exact top edge of its zone', () => {
+    /* The box is 500 tall, so its band is 36.25px. */
+    it('scrolls the box up on the last pixel of its top zone', () => {
       const h = createHarness({ scroller: BOX });
 
       h.rect.startSelection(640, 500);
-      h.moveTo(660, 250);
-      vi.advanceTimersByTime(20);
+      h.moveTo(660, 246);
+      vi.advanceTimersByTime(100);
 
-      expect(scrolled(h.scrollerScrollBy)).toBe(-10);
+      expect(scrolled(h.scrollerScrollBy)).toBeLessThan(0);
       expect(h.scrollBy).not.toHaveBeenCalled();
     });
 
@@ -1395,20 +1399,21 @@ describe('RectangleSelection — surviving mutants', () => {
       const h = createHarness({ scroller: BOX });
 
       h.rect.startSelection(640, 500);
-      h.moveTo(660, 251);
+      h.moveTo(660, 247);
+      vi.advanceTimersByTime(100);
 
       expect(h.scrollerScrollBy).not.toHaveBeenCalled();
       expect(h.scrollBy).not.toHaveBeenCalled();
     });
 
-    it('scrolls the box down on the exact bottom edge of its zone', () => {
+    it('scrolls the box down on the last pixel of its bottom zone', () => {
       const h = createHarness({ scroller: BOX });
 
       h.rect.startSelection(640, 500);
-      h.moveTo(660, 670);
-      vi.advanceTimersByTime(20);
+      h.moveTo(660, 674);
+      vi.advanceTimersByTime(100);
 
-      expect(scrolled(h.scrollerScrollBy)).toBe(10);
+      expect(scrolled(h.scrollerScrollBy)).toBeGreaterThan(0);
       expect(h.scrollBy).not.toHaveBeenCalled();
     });
 
@@ -1416,7 +1421,19 @@ describe('RectangleSelection — surviving mutants', () => {
       const h = createHarness({ scroller: BOX });
 
       h.rect.startSelection(640, 500);
-      h.moveTo(660, 669);
+      h.moveTo(660, 673);
+      vi.advanceTimersByTime(100);
+
+      expect(h.scrollerScrollBy).not.toHaveBeenCalled();
+      expect(h.scrollBy).not.toHaveBeenCalled();
+    });
+
+    it('does not scroll while the pointer is above the box, as Notion over its top bar', () => {
+      const h = createHarness({ scroller: BOX });
+
+      h.rect.startSelection(640, 500);
+      h.moveTo(660, 150);
+      vi.advanceTimersByTime(100);
 
       expect(h.scrollerScrollBy).not.toHaveBeenCalled();
       expect(h.scrollBy).not.toHaveBeenCalled();
@@ -1426,13 +1443,15 @@ describe('RectangleSelection — surviving mutants', () => {
       const h = createHarness({ scroller: BOX });
 
       h.rect.startSelection(640, 500);
-      h.moveTo(660, 670);
+      h.moveTo(660, 690);
 
       vi.advanceTimersByTime(20);
-      expect(scrolled(h.scrollerScrollBy)).toBe(10);
+      const first = scrolled(h.scrollerScrollBy);
+
+      expect(first).toBeGreaterThan(0);
 
       vi.advanceTimersByTime(20);
-      expect(scrolled(h.scrollerScrollBy)).toBe(20);
+      expect(Math.abs(scrolled(h.scrollerScrollBy) - 2 * first)).toBeLessThanOrEqual(1);
       expect(h.scrollBy).not.toHaveBeenCalled();
     });
 
@@ -1446,7 +1465,7 @@ describe('RectangleSelection — surviving mutants', () => {
       h.moveTo(660, 100);
       vi.advanceTimersByTime(20);
 
-      expect(scrolled(h.scrollerScrollBy)).toBe(-10);
+      expect(scrolled(h.scrollerScrollBy)).toBe(-15);
 
       h.rect.endSelection();
       h.releaseThrottle();
@@ -1455,7 +1474,7 @@ describe('RectangleSelection — surviving mutants', () => {
       h.moveTo(660, 820);
       vi.advanceTimersByTime(20);
 
-      expect(scrolled(h.scrollerScrollBy)).toBe(10);
+      expect(scrolled(h.scrollerScrollBy)).toBe(15);
     });
   });
 

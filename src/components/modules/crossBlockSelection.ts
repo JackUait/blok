@@ -24,6 +24,8 @@ import { horizontalArrowIntent } from './blockEvents/utils/keyboard';
 import { extendSelection, rangeSelection } from './blockEvents/composers/selection-extend';
 import { SelectionTree } from '../utils/selection-tree';
 import { pressDragsSurface } from './drag/utils/dragSurface';
+import { AutoScroll, notionSelectionScrollSpeed } from './drag/utils/AutoScroll';
+import { findScrollableAncestor } from './drag/utils/findScrollableAncestor';
 
 /**
  * Capture so a scroll box's own scroll is seen (scroll does not bubble). One
@@ -135,6 +137,12 @@ export class CrossBlockSelection extends Module {
   private engineClampsDragRange = false;
 
   /**
+   * Notion's edge scroll for a held text drag: the lasso's band and speeds.
+   * The scroller's box is read once per press, so a move reads no layout.
+   */
+  private textDragAutoScroll: AutoScroll | null = null;
+
+  /**
    * Module preparation
    * @returns {Promise}
    */
@@ -160,6 +168,7 @@ export class CrossBlockSelection extends Module {
    * that is no longer there.
    */
   public override markDestroyed(): void {
+    this.stopTextDragAutoScroll();
     clearCrossBlockHighlight(this);
     this.Blok.UI?.nodes?.wrapper?.removeAttribute(DATA_ATTR.crossSelection);
 
@@ -329,6 +338,7 @@ export class CrossBlockSelection extends Module {
     this.textDragAnchor = null;
     this.textDragIntent = null;
     this.textDragPointer = null;
+    this.stopTextDragAutoScroll();
 
     const redactorBox = this.Blok.UI.nodes.redactor.getBoundingClientRect();
 
@@ -339,6 +349,30 @@ export class CrossBlockSelection extends Module {
     this.listeners.on(document, 'mousemove', this.onMouseMove);
     this.listeners.on(document, 'mouseup', this.onMouseUp);
     this.listeners.on(document, 'scroll', this.onDragScroll, DRAG_SCROLL_OPTIONS);
+  }
+
+  /** The edge scroll for the held press, made on its first move so a plain click reads no layout. */
+  private textDragEdgeScroll(): AutoScroll {
+    if (this.textDragAutoScroll !== null) {
+      return this.textDragAutoScroll;
+    }
+
+    const scroller = findScrollableAncestor(this.Blok.UI.nodes.redactor);
+    const box = scroller?.getBoundingClientRect();
+    const bounds = {
+      start: box === undefined ? 0 : Math.max(0, box.top),
+      end: box === undefined ? window.innerHeight : Math.min(window.innerHeight, box.bottom),
+    };
+    const speed = notionSelectionScrollSpeed(bounds.end - bounds.start);
+
+    this.textDragAutoScroll = new AutoScroll(scroller, { bounds: () => bounds, speed });
+
+    return this.textDragAutoScroll;
+  }
+
+  private stopTextDragAutoScroll(): void {
+    this.textDragAutoScroll?.destroy();
+    this.textDragAutoScroll = null;
   }
 
   /**
@@ -808,6 +842,7 @@ export class CrossBlockSelection extends Module {
     this.listeners.off(document, 'mousemove', this.onMouseMove);
     this.listeners.off(document, 'mouseup', this.onMouseUp);
     this.listeners.off(document, 'scroll', this.onDragScroll, DRAG_SCROLL_OPTIONS);
+    this.stopTextDragAutoScroll();
 
     this.nestedRangeDragActive = false;
     this.textDragPointer = null;
@@ -875,7 +910,24 @@ export class CrossBlockSelection extends Module {
     this.textDragPointer = { x: mouseEvent.clientX,
       y: mouseEvent.clientY };
     this.updateTextDrag(mouseEvent.clientX, mouseEvent.clientY, mouseEvent.target, true);
+
+    if (this.textDragHeld()) {
+      this.textDragEdgeScroll().start(mouseEvent.clientY);
+    } else {
+      this.textDragAutoScroll?.stop();
+    }
   };
+
+  /** A held press that is this module's text drag: no block drag, lasso or tool owns it. */
+  private textDragHeld(): boolean {
+    const { DragManager, RectangleSelection } = this.Blok;
+
+    return this.textDragOrigin !== null &&
+      !DragManager.isDragging &&
+      !RectangleSelection.isRectActivated() &&
+      !this.toolbarStopsDrag() &&
+      !this.toolOwnsGesture;
+  }
 
   /**
    * The button came up outside the window, so no mouseup reached us. The

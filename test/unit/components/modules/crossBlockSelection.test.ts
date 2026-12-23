@@ -317,6 +317,85 @@ describe('CrossBlockSelection', () => {
     });
   });
 
+  describe('text drag edge scroll', () => {
+    let frames: Array<(now: number) => void> = [];
+    const runFrame = (now: number): void => {
+      const queued = frames;
+
+      frames = [];
+      queued.forEach((callback) => callback(now));
+    };
+
+    beforeEach(() => {
+      frames = [];
+      vi.stubGlobal('requestAnimationFrame', (callback: (now: number) => void) => {
+        frames.push(callback);
+
+        return frames.length;
+      });
+      vi.stubGlobal('cancelAnimationFrame', () => {
+        frames = [];
+      });
+      Object.defineProperty(window, 'innerHeight', { configurable: true, value: 1000 });
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    /** Presses in block 1, moves to `clientY` with the button held, and runs frames for `ms`. */
+    const dragTo = (clientY: number, ms: number): number[] => {
+      const steps: number[] = [];
+
+      vi.spyOn(window, 'scrollBy').mockImplementation(((_x: number, y: number) => {
+        steps.push(y);
+      }) as typeof window.scrollBy);
+      crossBlockSelection.watchSelection({
+        button: _.mouseButtons.LEFT,
+        target: blocks[1].holder,
+        clientX: 100,
+        clientY: 500,
+        detail: 1,
+      } as unknown as MouseEvent);
+      document.dispatchEvent(new MouseEvent('mousemove', { clientX: 100, clientY, buttons: 1 }));
+      for (let now = 0; now <= ms; now += 16) {
+        runFrame(now);
+      }
+
+      return steps;
+    };
+
+    it('scrolls the page while the pointer is held near the bottom edge, as Notion', () => {
+      const steps = dragTo(995, 160);
+
+      expect(steps.length).toBeGreaterThan(0);
+      expect(steps.every((step) => step > 0)).toBe(true);
+    });
+
+    it('scrolls up near the top edge', () => {
+      const steps = dragTo(5, 160);
+
+      expect(steps.length).toBeGreaterThan(0);
+      expect(steps.every((step) => step < 0)).toBe(true);
+    });
+
+    it('does not scroll outside the 7.25% band', () => {
+      expect(dragTo(1000 - 80, 160)).toEqual([]);
+    });
+
+    it('stops when the button comes up', () => {
+      dragTo(995, 32);
+      document.dispatchEvent(new MouseEvent('mouseup', { clientX: 100, clientY: 995 }));
+      const scrollBy = vi.mocked(window.scrollBy);
+
+      scrollBy.mockClear();
+      runFrame(48);
+      runFrame(64);
+
+      expect(scrollBy).not.toHaveBeenCalled();
+    });
+  });
+
   describe('isCrossBlockSelectionStarted', () => {
     it('returns true when selection spans multiple blocks', () => {
       setPrivate(crossBlockSelection, 'firstSelectedBlock', blocks[0]);

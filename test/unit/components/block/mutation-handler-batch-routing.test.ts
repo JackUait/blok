@@ -184,6 +184,49 @@ describe('MutationHandler — routing cost of a big batch', () => {
     expect(spyB).toHaveBeenCalledExactlyOnceWith([editB]);
   });
 
+  it('subscribes to the bus once however many blocks watch', () => {
+    const on = vi.spyOn(bus, 'on');
+    const tools = Array.from({ length: 50 }, () => document.body.appendChild(document.createElement('div')));
+
+    tools.forEach(tool => watch(() => tool));
+
+    expect(on).toHaveBeenCalledTimes(1);
+  });
+
+  it('skips a block an earlier one stopped watching, and one that started watching during the batch', () => {
+    const toolA = document.body.appendChild(document.createElement('div'));
+    const toolB = document.body.appendChild(document.createElement('div'));
+    const toolC = document.body.appendChild(document.createElement('div'));
+    const mutations = [toolA, toolB, toolC].map(target => record({ type: 'attributes', target, attributeName: 'class' }));
+    const late: Array<ReturnType<typeof vi.fn>> = [];
+
+    watch(() => toolA).mockImplementation(() => {
+      handlers[1].unwatch();
+      late.push(watch(() => toolC));
+    });
+    const spyB = watch(() => toolB);
+
+    bus.emit(RedactorDomChanged, { mutations });
+
+    expect(spyB).not.toHaveBeenCalled();
+    expect(late[0]).not.toHaveBeenCalled();
+  });
+
+  it('calls blocks in the order they started watching, not in record order', () => {
+    const outer = document.body.appendChild(document.createElement('div'));
+    const inner = outer.appendChild(document.createElement('div'));
+    const order: string[] = [];
+
+    watch(() => outer).mockImplementation(() => order.push('outer'));
+    watch(() => inner).mockImplementation(() => order.push('inner'));
+    handlers[0].unwatch();
+    handlers[0].watch();
+
+    bus.emit(RedactorDomChanged, { mutations: [record({ type: 'attributes', target: inner, attributeName: 'class' })] });
+
+    expect(order).toEqual(['inner', 'outer']);
+  });
+
   it('looks for a replaced tool root only in records that removed nodes', () => {
     const tool = document.body.appendChild(document.createElement('div'));
     const reads = { count: 0 };

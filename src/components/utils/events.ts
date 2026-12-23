@@ -27,6 +27,9 @@ export class EventsDispatcher<EventMap> {
    */
   private subscribers = <Subscriptions<EventMap>>{};
 
+  /** Counts unsubscribes, so an emit re-checks its listeners only after one. */
+  private removals = 0;
+
   /**
    * Subscribe any event on callback
    * @param eventName - event name
@@ -58,6 +61,7 @@ export class EventsDispatcher<EventMap> {
 
       if (indexOfHandler !== -1) {
         this.subscribers[eventName].splice(indexOfHandler, 1);
+        this.removals++;
       }
 
       return result;
@@ -81,8 +85,10 @@ export class EventsDispatcher<EventMap> {
     // Public api.events behaviour since editor.js; pinned by row-move-to's
     // "replacement-payload forwarding" test. Internal listeners must return nothing.
     // The "still subscribed" check runs per listener, so one removed mid-emit is skipped.
+    const removalsBefore = this.removals;
+
     [...(this.subscribers[eventName] ?? [])].reduce<EventMap[Name] | undefined>((payload, callback) => {
-      if (!this.subscribers[eventName]?.includes(callback)) {
+      if (this.removals !== removalsBefore && !this.subscribers[eventName]?.includes(callback)) {
         return payload;
       }
       const next = callback(payload as EventMap[Name]);
@@ -109,9 +115,11 @@ export class EventsDispatcher<EventMap> {
    * https://dom.spec.whatwg.org/#concept-event-listener-inner-invoke
    */
   private *listenersToInvoke<Name extends keyof EventMap>(eventName: Name): Generator<Listener<EventMap[Name]>> {
+    const removalsBefore = this.removals;
+
     for (const callback of [...(this.subscribers[eventName] ?? [])]) {
       // Re-read the field: destroy() replaces the whole map mid-emit.
-      if (this.subscribers[eventName]?.includes(callback)) {
+      if (this.removals === removalsBefore || this.subscribers[eventName]?.includes(callback)) {
         yield callback;
       }
     }
@@ -138,6 +146,7 @@ export class EventsDispatcher<EventMap> {
     }
 
     subscribers.splice(indexOfCallback, 1);
+    this.removals++;
   }
 
   /**
@@ -146,5 +155,6 @@ export class EventsDispatcher<EventMap> {
    */
   public destroy(): void {
     this.subscribers = {} as Subscriptions<EventMap>;
+    this.removals++;
   }
 }

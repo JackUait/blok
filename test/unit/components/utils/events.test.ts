@@ -34,6 +34,38 @@ describe('EventsDispatcher', () => {
       expect(secondHandler).toHaveBeenCalledWith('payload');
     });
 
+    it('does not look each listener up in the list while nobody unsubscribes', () => {
+      const listeners = Array.from({ length: 300 }, () => vi.fn());
+
+      listeners.forEach(listener => dispatcher.on('simple', listener));
+      const includes = vi.spyOn(Array.prototype, 'includes');
+
+      dispatcher.emit('simple', 'start');
+      const lookups = includes.mock.calls.filter(([value]) => typeof value === 'function').length;
+
+      includes.mockRestore();
+
+      expect(lookups).toBe(0);
+      listeners.forEach(listener => expect(listener).toHaveBeenCalledExactlyOnceWith('start'));
+    });
+
+    it.each(['off', 'destroy'] as const)('skips a listener an earlier one removed with %s during the emit', (way) => {
+      const later = vi.fn();
+
+      dispatcher.on('simple', () => {
+        if (way === 'off') {
+          dispatcher.off('simple', later);
+        } else {
+          dispatcher.destroy();
+        }
+      });
+      dispatcher.on('simple', later);
+
+      dispatcher.emit('simple', 'start');
+
+      expect(later).not.toHaveBeenCalled();
+    });
+
     it('pipes returned data between listeners', () => {
       const firstHandler = vi.fn((value: string) => `${value} -> first`);
       const secondHandler = vi.fn((value: string) => `${value} -> second`);

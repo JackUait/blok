@@ -5,52 +5,87 @@ import type { RedactorDomChangedPayload } from '../events/RedactorDomChanged';
 import type { EventsDispatcher } from '../utils/events';
 import { groupMutationsByElement, isMutationBelongsToElement } from '../utils/mutations';
 
-/**
- * Tool element getters of the handlers watching each bus. Keyed by the bus so
- * a dropped editor's blocks are not kept alive here.
- */
-const watchedToolsByBus = new WeakMap<EventsDispatcher<BlokEventMap>, Set<() => HTMLElement | null>>();
+interface Watcher {
+  getToolElement: () => HTMLElement | null;
+  onMutation: (mutations: MutationRecord[]) => void;
+}
 
 /**
- * Every block's handler receives the same batch array, so the batch is
- * grouped once, for the tool elements watched when the first handler ran.
+ * Routes each DOM batch of one bus to the blocks it touched. One bus
+ * subscription for the whole editor: with one per block, every keystroke ran
+ * a listener for every block of the document.
  */
-const groupedBatches = new WeakMap<MutationRecord[], { watched: Set<Node>; grouped: Map<Node, MutationRecord[]> }>();
+class MutationRouter {
+  /** In the order they started watching, which is the order they are called in. */
+  private readonly watchers = new Set<Watcher>();
 
-const groupBatch = (mutations: MutationRecord[], bus: EventsDispatcher<BlokEventMap>): { watched: Set<Node>; grouped: Map<Node, MutationRecord[]> } => {
-  const cached = groupedBatches.get(mutations);
+  constructor(private readonly bus: EventsDispatcher<BlokEventMap>) {}
 
-  if (cached !== undefined) {
-    return cached;
+  public add(watcher: Watcher): void {
+    if (this.watchers.size === 0) {
+      this.bus.on(RedactorDomChanged, this.route);
+    }
+    this.watchers.add(watcher);
   }
 
-  const watched = new Set<Node>();
-
-  for (const getToolElement of watchedToolsByBus.get(bus) ?? []) {
-    const element = getToolElement();
-
-    if (element !== null) {
-      watched.add(element);
+  public remove(watcher: Watcher): void {
+    if (this.watchers.delete(watcher) && this.watchers.size === 0) {
+      this.bus.off(RedactorDomChanged, this.route);
     }
   }
 
-  const batch = { watched, grouped: groupMutationsByElement(mutations, watched) };
+  private readonly route = ({ mutations }: RedactorDomChangedPayload): void => {
+    const watchers = [...this.watchers];
+    const elements = watchers.map(watcher => watcher.getToolElement());
+    const watched = new Set<Node>();
 
-  groupedBatches.set(mutations, batch);
+    for (const element of elements) {
+      if (element !== null) {
+        watched.add(element);
+      }
+    }
 
-  return batch;
-};
+    const grouped = groupMutationsByElement(mutations, watched);
 
-const recordsOf = (mutations: MutationRecord[], toolElement: HTMLElement, bus: EventsDispatcher<BlokEventMap>): MutationRecord[] => {
-  const batch = groupBatch(mutations, bus);
+    // forEach: this runs for every block on every DOM change, and an entries() iterator is several times slower.
+    watchers.forEach((watcher, index) => {
+      const element = watcher.getToolElement();
 
-  // Swapped in by an earlier handler of this batch: the grouping never saw it.
-  if (!batch.watched.has(toolElement)) {
-    return mutations.filter(mutation => isMutationBelongsToElement(mutation, toolElement));
+      if (element === null) {
+        return;
+      }
+
+      // Swapped in by an earlier block of this batch: the grouping never saw it.
+      const records = element === elements[index]
+        ? grouped.get(element)
+        : mutations.filter(mutation => isMutationBelongsToElement(mutation, element));
+
+      // An earlier block of this batch may have stopped this one from watching.
+      if (records === undefined || records.length === 0 || !this.watchers.has(watcher)) {
+        return;
+      }
+
+      // A copy: two blocks can share one element, and the receiver owns its array.
+      watcher.onMutation([...records]);
+    });
+  };
+}
+
+/** Keyed by the bus so a dropped editor's blocks are not kept alive here. */
+const routers = new WeakMap<EventsDispatcher<BlokEventMap>, MutationRouter>();
+
+const routerOf = (bus: EventsDispatcher<BlokEventMap>): MutationRouter => {
+  const existing = routers.get(bus);
+
+  if (existing !== undefined) {
+    return existing;
   }
 
-  // A copy: the receiver owns the array it gets, as it did with filter().
-  return [...(batch.grouped.get(toolElement) ?? [])];
+  const router = new MutationRouter(bus);
+
+  routers.set(bus, router);
+
+  return router;
 };
 
 const includesNode = (list: NodeList, node: Node): boolean => {
@@ -83,10 +118,8 @@ export interface MutationHandleResult {
  * Watches for DOM changes via the blok event bus and detects tool root element changes.
  */
 export class MutationHandler {
-  /**
-   * Callback reference for cleanup
-   */
-  private redactorDomChangedCallback: ((payload: RedactorDomChangedPayload) => void) | null = null;
+  /** Set while watching. */
+  private watcher: Watcher | null = null;
 
   /**
    * @param getToolElement - Getter for the current tool element (may change over time)
@@ -103,55 +136,29 @@ export class MutationHandler {
    * Start watching for mutations via the blok event bus
    */
   public watch(): void {
-    /**
-     * Idempotency guard: a second watch() without an unwatch() in between
-     * would subscribe a duplicate callback to the event bus, making every
-     * mutation fire didMutated twice for this block.
-     */
-    if (this.redactorDomChangedCallback !== null) {
+    // A second watch() without an unwatch() would fire didMutated twice per mutation.
+    if (this.watcher !== null) {
       return;
     }
 
-    const bus = this.blokEventBus;
+    this.watcher = { getToolElement: this.getToolElement, onMutation: this.onMutation };
 
-    this.redactorDomChangedCallback = (payload) => {
-      const { mutations } = payload;
-      const toolElement = this.getToolElement();
-
-      if (toolElement === null || bus === null) {
-        return;
-      }
-
-      const blockMutations = recordsOf(mutations, toolElement, bus);
-
-      if (blockMutations.length > 0) {
-        this.onMutation(blockMutations);
-      }
-    };
-
-    if (bus === null) {
-      return;
+    if (this.blokEventBus !== null) {
+      routerOf(this.blokEventBus).add(this.watcher);
     }
-
-    bus.on(RedactorDomChanged, this.redactorDomChangedCallback);
-
-    const watched = watchedToolsByBus.get(bus) ?? new Set();
-
-    watched.add(this.getToolElement);
-    watchedToolsByBus.set(bus, watched);
   }
 
   /**
    * Stop watching for mutations
    */
   public unwatch(): void {
-    if (this.redactorDomChangedCallback) {
-      this.blokEventBus?.off(RedactorDomChanged, this.redactorDomChangedCallback);
-      this.redactorDomChangedCallback = null;
-      if (this.blokEventBus !== null) {
-        watchedToolsByBus.get(this.blokEventBus)?.delete(this.getToolElement);
-      }
+    if (this.watcher === null) {
+      return;
     }
+    if (this.blokEventBus !== null) {
+      routerOf(this.blokEventBus).remove(this.watcher);
+    }
+    this.watcher = null;
   }
 
   /**

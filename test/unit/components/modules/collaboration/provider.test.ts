@@ -1239,22 +1239,22 @@ describe('createCollabProvider', () => {
     });
 
     // The server ties a client id to a person only from a frame with that one
-    // id in it. A newcomer is asked right after joining, when it already knows
-    // the others, so without a frame of its own it stays nameless.
-    it('announces itself alone before it repeats what it knows of the others', () => {
-      const harness = createHarness({ awarenessThrottleMs: 100 });
-      const socket = connectAndHandshake(harness);
-      const peer = new DocumentStore(new YBlockSerializer());
+    // id in it, and a newcomer may know the others before it first speaks.
+    describe('a newcomer that already knows a peer', () => {
+      const join = (): MockSocket => {
+        const harness = createHarness({ awarenessThrottleMs: 100 });
+        const socket = connectAndHandshake(harness);
+        const peer = new DocumentStore(new YBlockSerializer());
 
-      stores.push(peer);
-      peer.enableAwareness();
-      peer.setAwarenessField('user', { name: 'Bob' });
-      harness.store.setAwarenessField('user', { name: 'Ada' });
-      socket.deliver({ type: 'awareness', update: peer.encodeAwarenessUpdate() });
-      socket.deliver({ type: 'queryAwareness' });
-      vi.advanceTimersByTime(100);
+        stores.push(peer);
+        peer.enableAwareness();
+        peer.setAwarenessField('user', { name: 'Bob' });
+        harness.store.setAwarenessField('user', { name: 'Ada' });
+        socket.deliver({ type: 'awareness', update: peer.encodeAwarenessUpdate() });
 
-      const heard = socket.frames.flatMap((frame) => {
+        return socket;
+      };
+      const heard = (socket: MockSocket): string[][] => socket.frames.flatMap((frame) => {
         if (frame.type !== 'awareness') {
           return [];
         }
@@ -1271,7 +1271,25 @@ describe('createCollabProvider', () => {
         }).sort()];
       });
 
-      expect(heard).toEqual([['Ada'], ['Ada', 'Bob']]);
+      it('announces itself alone before it repeats what it knows of the others', () => {
+        const socket = join();
+
+        socket.deliver({ type: 'queryAwareness' });
+        vi.advanceTimersByTime(100);
+
+        expect(heard(socket)).toEqual([['Ada'], ['Ada', 'Bob']]);
+      });
+
+      it('joins with one frame, and answers a later question with one', () => {
+        const socket = join();
+
+        vi.advanceTimersByTime(100);
+        expect(heard(socket)).toEqual([['Ada']]);
+
+        socket.deliver({ type: 'queryAwareness' });
+        vi.advanceTimersByTime(100);
+        expect(heard(socket)).toEqual([['Ada'], ['Ada', 'Bob']]);
+      });
     });
 
     it('answers a queryAwareness burst with ONE throttled awareness frame', () => {

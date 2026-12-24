@@ -181,8 +181,10 @@ interface ProviderState {
   reconnectTimer: ReturnType<typeof setTimeout> | null;
   awarenessTimer: ReturnType<typeof setTimeout> | null;
   awarenessClients: Set<number>;
-  /** A queryAwareness reply (or a reconnect) needs every state, not just the deltas. */
+  /** A queryAwareness reply needs every state, not just the deltas. */
   awarenessFull: boolean;
+  /** This connection still owes the room a frame with this client's state alone. */
+  awarenessJoin: boolean;
   attempt: number;
   /** Counters run since the LAST COMPLETED SYNC, not since the last close. */
   unauthorizedSinceSync: number;
@@ -323,6 +325,7 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     awarenessTimer: null,
     awarenessClients: new Set<number>(),
     awarenessFull: false,
+    awarenessJoin: false,
     attempt: 0,
     unauthorizedSinceSync: 0,
     oversizedSinceSync: 0,
@@ -397,29 +400,34 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
   const flushAwareness = (): void => {
     const socket = state.socket;
     const full = state.awarenessFull;
+    const joining = state.awarenessJoin;
     const clients = Array.from(state.awarenessClients);
 
     state.awarenessFull = false;
+    state.awarenessJoin = false;
     state.awarenessClients.clear();
 
     if (socket === null || state.phase !== 'ready') {
       return;
     }
 
-    if (!full && clients.length === 0) {
-      return;
-    }
-
-    // `undefined` means "every state we know", which is what a queryAwareness
-    // asks for and what a reconnect must re-announce.
-    const update = yjs.encodeAwarenessUpdate(full ? undefined : clients);
     // The server learns whose client id this is only from a frame with that one
-    // id. A newcomer already knows the others when it is first asked.
-    const own = full && yjs.getAwarenessStates().size > 1 ? yjs.encodeLocalAwarenessUpdate() : null;
+    // id, and by now this client may already know the others.
+    const own = joining ? yjs.encodeLocalAwarenessUpdate() : null;
 
     if (own !== null) {
       send(socket, { type: 'awareness', update: own });
     }
+
+    const others = yjs.getAwarenessStates().size > 1;
+
+    if (own !== null ? !(full && others) : !full && clients.length === 0) {
+      return;
+    }
+
+    // `undefined` means "every state we know", which is what a queryAwareness
+    // asks for.
+    const update = yjs.encodeAwarenessUpdate(full ? undefined : clients);
 
     send(socket, { type: 'awareness', update });
   };
@@ -588,6 +596,7 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     state.wholeRoomOwed = false;
     state.awarenessClients.clear();
     state.awarenessFull = false;
+    state.awarenessJoin = false;
 
     const socket = state.socket;
 
@@ -1392,7 +1401,8 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
 
     // Re-announce our own presence to a server that has never heard it.
     if (yjs.getAwarenessStates().size > 0) {
-      scheduleAwareness(true);
+      state.awarenessJoin = true;
+      scheduleAwareness(false);
     }
 
     // AFTER the drain: a buffered SyncStep2 completes the sync right here, and

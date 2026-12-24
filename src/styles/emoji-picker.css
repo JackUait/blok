@@ -86,7 +86,7 @@
 
 @media (max-width: 650px) {
   [data-blok-emoji-picker] :is([data-emoji-picker-skin-toggle], [data-emoji-picker-random], [data-emoji-picker-remove]) {
-    height: 36px;
+    height: var(--blok-phone-field);
   }
 }
 

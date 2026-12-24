@@ -17,6 +17,19 @@
 @layer theme, base, components, utilities;
 /*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.com */
 @layer properties;
+:where([data-blok-interface]), :where([data-blok-popover]), :where([data-blok-top-layer]:not([data-blok-interface] *)) {
+  --blok-phone-menu-row: 44px;
+  --blok-phone-field: 36px;
+  --blok-phone-tool: 2.5rem;
+  --blok-phone-link-row: 2rem;
+  --blok-phone-link-icon: 1.5rem;
+  --blok-phone-link-label: 32px;
+  --blok-touch-target: 44px;
+  --blok-touch-text: 16px;
+  --blok-touch-rail: 24px;
+  --blok-touch-thumb: 4px;
+  --blok-touch-thumb-held: 6px;
+}
 :root, :host {
   --font-mono: var(--blok-font-mono, 'JetBrains Mono', 'Fira Code', ui-monospace, Menlo, Monaco, 'Courier New', monospace);
   --color-gray-200: oklch(92.8% 0.006 264.531);

@@ -239,7 +239,7 @@
 @media (max-width: 650px) {
   :is([data-blok-testid='block-tunes-popover'] > [data-blok-popover-container], [data-blok-popover-container]:has(> [data-blok-popover-items] > [data-blok-convert-item]:not([data-blok-promoted-item])))
     > [data-blok-popover-items] > [data-blok-popover-item]:not([data-blok-hidden]) {
-    min-height: 44px;
+    min-height: var(--blok-phone-menu-row);
   }
 }
 

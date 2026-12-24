@@ -7800,7 +7800,7 @@ textarea[data-blok-database-cell-input] {
 @media (hover: none) and (pointer: coarse) {
   [data-blok-database-cell-input],
   [data-blok-database-select-search] {
-    font-size: 16px;
+    font-size: var(--blok-touch-text);
   }
 }
 

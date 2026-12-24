@@ -91,7 +91,7 @@
 /* iOS Safari zooms the page into focused text under 16px. */
 @media (hover: none) and (pointer: coarse) {
   [data-blok-table-cell]:has([contenteditable="true"]:focus-visible) {
-    font-size: max(16px, var(--blok-table-comfortable-font-size, 1rem));
+    font-size: max(var(--blok-touch-text), var(--blok-table-comfortable-font-size, 1rem));
   }
 }
 
@@ -406,19 +406,19 @@
 /* No hover (phones): the thumb is always there, on a taller rail for a finger. It thickens only while dragged. */
 @media (hover: none) {
   [data-blok-table-thumb-rail] {
-    height: 24px;
+    height: var(--blok-touch-rail);
     margin-top: 0;
     opacity: 1;
   }
   [data-blok-table-thumb-rail] > [data-blok-scroll-thumb="x"],
   [data-blok-table-thumb-rail]:hover > [data-blok-scroll-thumb="x"] {
-    top: 10px;
-    height: 4px;
+    top: calc((var(--blok-touch-rail) - var(--blok-touch-thumb)) / 2);
+    height: var(--blok-touch-thumb);
     background: var(--blok-line-strong-overlay);
   }
   [data-blok-table-thumb-rail] > [data-blok-scroll-thumb="x"][data-blok-dragging] {
-    top: 9px;
-    height: 6px;
+    top: calc((var(--blok-touch-rail) - var(--blok-touch-thumb-held)) / 2);
+    height: var(--blok-touch-thumb-held);
     background: rgb(from var(--blok-line-strong-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
   }
 }

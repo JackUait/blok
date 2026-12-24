@@ -410,7 +410,7 @@
 }
 [data-blok-field].blok-embed-empty__bar:has(> input[aria-invalid='true']) { border-color: var(--blok-red-line-accent); }
 @media (max-width: 650px) {
-  [data-blok-field].blok-embed-empty__bar { min-height: 36px; }
+  [data-blok-field].blok-embed-empty__bar { min-height: var(--blok-phone-field); }
 }
 .blok-embed-empty__bar > :is(.blok-media-empty__embed-mirror, .blok-embed-empty__input) { grid-row: 1; grid-column: 2; }
 /* The mirror must use the input's own size, or the caret drifts off its glyph. */

@@ -234,7 +234,7 @@
 
   /* Phones: tall enough to tap. */
   @media (max-width: 650px) {
-    height: 36px;
+    height: var(--blok-phone-field);
   }
 }
 
@@ -468,7 +468,7 @@
   margin-inline-end: 0;
 
   @media (max-width: 650px) {
-    height: calc(36px + var(--blok-space-2));
+    height: calc(var(--blok-phone-field) + var(--blok-space-2));
   }
 }
 

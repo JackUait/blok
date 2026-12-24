@@ -1,4 +1,5 @@
 [data-blok-sheet='fonts'] { --blok-sheet: fonts; }
+@import './phone-tokens.css';
 @import './popover-animation.css';
 @import './keyframes.css';
 [data-blok-sheet='media'] { --blok-sheet: media; }

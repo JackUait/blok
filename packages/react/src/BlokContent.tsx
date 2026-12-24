@@ -1,8 +1,10 @@
 import { useEffect, useRef, forwardRef } from 'react';
+import { setContainer } from './container-map';
 import { getHolder } from './holder-map';
 import { getRegistry } from './registry-map';
 import { BlockPortalHost } from './BlockPortalHost';
 import { BlokInstanceContext } from './blok-instance-context';
+import { useMergedRef } from './use-merged-ref';
 import type { Blok } from '@/types';
 import type { BlokContentProps } from './types';
 
@@ -51,16 +53,7 @@ export const BlokContent = forwardRef<HTMLDivElement, BlokContentProps>(
   function BlokContent({ editor, ...divProps }, ref) {
     const containerRef = useRef<HTMLDivElement | null>(null);
 
-    const setRefs = (node: HTMLDivElement | null): void => {
-      containerRef.current = node;
-      if (typeof ref === 'function') {
-        ref(node);
-      } else if (ref !== null && ref !== undefined) {
-        const mutableRef = ref;
-
-        mutableRef.current = node;
-      }
-    };
+    const setRefs = useMergedRef(containerRef, ref);
 
     useEffect(() => {
       if (editor === null || containerRef.current === null) {
@@ -74,6 +67,7 @@ export const BlokContent = forwardRef<HTMLDivElement, BlokContentProps>(
       }
 
       containerRef.current.appendChild(holder);
+      setContainer(editor, containerRef.current);
 
       // The editor rendered its seeded content into this holder while it was
       // still detached from the document, so the boot-time URL-hash scroll —

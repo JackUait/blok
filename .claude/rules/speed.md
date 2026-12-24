@@ -12,6 +12,7 @@ Every action must be fast in a heavy document, not only on a demo page (USER, 20
 
 - An action on one block costs the same in a long document.
 - An action on every block grows no faster than the document.
+- A big table counts as a heavy document too: 2,000 cells are 2,000 blocks.
 - A new action a user can do gets a row there. Never raise a budget to get green: find the walk first.
 
 **In the editor**
@@ -21,7 +22,7 @@ Every action must be fast in a heavy document, not only on a demo page (USER, 20
 - Never call `indexOf`, `filter` or `find` over all blocks once per block. Use `indexIn`, `childrenIn`, `knownChildren` and `nearestChildBefore` from `src/components/utils/block-structure.ts`, or build one `Map` before the loop.
 - Never read a block's `contentIds` or the root order straight from the shared document on a write path. Use `OrderMirror`, and write order arrays only through it.
 - Never add a listener per block that does work for every change. Check cheaply, then do the work once per task (`oncePerTask`).
-- Work done per mouse move must only look near the pointer or between the two ends of a selection. Remember what does not change during the gesture; `structureStamp` says when a block moved.
+- Work done per mouse move must only look near the pointer or between the two ends of a selection. Remember what does not change during the gesture; `structureStamp` says when a block moved. To find blocks at a height, use `blocksBetween`: never measure every holder.
 - Never hang a `*` rule, or an inherited property such as `cursor`, off a mark on the editor root: setting the mark restyles every element. Mark the parts near the pointer, as `DragCursor` does.
 - A `[mark] + [mark] > X` rule rechecks every `X` in later blocks when a marked block moves. Name something only marked blocks have.
 - One plain pass over the blocks per action is fine. A DOM read or a second loop inside that pass is not.

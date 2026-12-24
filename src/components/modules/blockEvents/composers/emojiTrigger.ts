@@ -467,14 +467,16 @@ export class EmojiTrigger extends BlockEventComposer {
    * at the block's start.
    */
   private insertNative(native: string, swallowClosingColon = false): void {
-    const currentBlock = this.Blok.BlockManager.currentBlock;
+    const selection = window.getSelection();
+    const caretNode = selection?.anchorNode ?? null;
+    // A tap on the menu is a click outside the editor, which clears the current block. The caret is still in it.
+    const currentBlock = this.Blok.BlockManager.currentBlock ??
+      (caretNode === null ? undefined : this.Blok.BlockManager.setCurrentBlockByChildNode(caretNode));
     const currentInput = currentBlock?.currentInput;
 
     if (currentBlock === undefined || currentInput === undefined) {
       return;
     }
-
-    const selection = window.getSelection();
 
     if (selection === null || !selection.isCollapsed || selection.rangeCount === 0) {
       return;

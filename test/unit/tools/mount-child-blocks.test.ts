@@ -358,4 +358,35 @@ describe('mountChildBlocks', () => {
     expect(holder.parentElement).toBe(deadSlot);
     container.remove();
   });
+
+  it('reads each child a fixed number of times when it fills an empty container', async () => {
+    const { mountChildBlocks } = await import('../../../src/tools/nested-blocks');
+    const reads = { count: 0 };
+    const children = Array.from({ length: 300 }, (_, index) => {
+      const holder = createHolder(`block-${index}`);
+
+      return {
+        get holder(): HTMLElement {
+          reads.count++;
+
+          return holder;
+        },
+      };
+    });
+
+    mountChildBlocks(createContainer(), children);
+
+    expect(reads.count).toBeLessThanOrEqual(300 * 10);
+  });
+
+  it('keeps model order around a child that was already mounted', async () => {
+    const { mountChildBlocks } = await import('../../../src/tools/nested-blocks');
+    const container = createContainer();
+    const children = ['a', 'b', 'c', 'd', 'e'].map(id => ({ holder: createHolder(id) }));
+
+    container.append(children[1].holder, children[3].holder);
+    mountChildBlocks(container, children);
+
+    expect(Array.from(container.children).map(child => child.getAttribute('data-blok-id'))).toEqual(['a', 'b', 'c', 'd', 'e']);
+  });
 });

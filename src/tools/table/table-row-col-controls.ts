@@ -651,8 +651,11 @@ export class TableRowColControls {
     const direction = getElementDirection(this.grid);
     const frame = this.getGripFrame(direction);
 
+    // Every read before the first write: a read after one lays out the whole table.
+    const centers = this.rowGrips.map((_, i) => this.rowCenter(i, rows));
+
     this.colGrips.forEach((grip, i) => this.placeColGrip(grip, i, edges, direction, frame));
-    this.rowGrips.forEach((grip, i) => this.placeRowGrip(grip, i, rows, frame));
+    this.rowGrips.forEach((grip, i) => this.placeRowGrip(grip, centers[i], frame));
   }
 
   private positionGrip(type: 'row' | 'col', index: number): void {
@@ -666,7 +669,7 @@ export class TableRowColControls {
     const frame = this.getGripFrame(direction);
 
     if (type === 'row') {
-      this.placeRowGrip(grip, index, ownRows(this.grid), frame);
+      this.placeRowGrip(grip, this.rowCenter(index, ownRows(this.grid)), frame);
     } else {
       this.placeColGrip(grip, index, getCumulativeColEdges(this.grid), direction, frame);
     }
@@ -717,16 +720,25 @@ export class TableRowColControls {
     style.left = `${left + (fixed?.originLeft ?? 0)}px`;
   }
 
-  private placeRowGrip(grip: HTMLElement, i: number, rows: ArrayLike<HTMLElement>, frame: GripFrame): void {
+  /** Where row grip `i` centers on its rows, or null when its row is gone. */
+  private rowCenter(i: number, rows: ArrayLike<HTMLElement>): number | null {
     if (i >= rows.length) {
-      return;
+      return null;
     }
 
     // Only a grip standing for a merged cell spans rows; an idle one stays in
     // its own row, or grip 0 of a rowspan would sit on top of grip 1.
     const first = rows[i];
     const last = rows[Math.min(i + this.getGripSpan('row', i), rows.length) - 1];
-    const centerY = (first.offsetTop + last.offsetTop + last.offsetHeight) / 2;
+
+    return (first.offsetTop + last.offsetTop + last.offsetHeight) / 2;
+  }
+
+  private placeRowGrip(grip: HTMLElement, centerY: number | null, frame: GripFrame): void {
+    if (centerY === null) {
+      return;
+    }
+
     const style = grip.style;
 
     const fixed = frame.rowFixed;

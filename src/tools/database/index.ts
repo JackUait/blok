@@ -3690,11 +3690,14 @@ export class DatabaseTool implements BlockTool {
   private storeUniqueIds(before: DatabaseRow[], after: DatabaseRow[], children: BlockAPI[]): void {
     const idProperties = this.model.getSchema().filter((property) => property.type === 'uniqueId').map((property) => property.id);
 
+    if (idProperties.length === 0) return;
+    const childById = new Map(children.map((block) => [block.id, block]));
+
     after.forEach((row, index) => {
       const changes = Object.fromEntries(idProperties
         .filter((id) => before[index]?.properties[id] !== row.properties[id])
         .map((id) => [id, row.properties[id]]));
-      const child = children.find((block) => block.id === row.id);
+      const child = childById.get(row.id);
 
       if (Object.keys(changes).length === 0 || child === undefined) return;
       child.call('updateProperties', changes);

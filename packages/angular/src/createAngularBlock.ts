@@ -448,6 +448,8 @@ export function createAngularBlock<Data = BlockToolData, Config = Record<string,
      */
     private mirror: Readonly<Data>;
     private hostEl: HTMLElement | null = null;
+    /** Where the component sits: the host, or an element inside it when the component can be swapped. */
+    private mountEl: HTMLElement | null = null;
     /** Last host passed to ctx.mountChildren, re-mounted on each data change. */
     private childHost: HTMLElement | null = null;
     /** The host before {@link childHost}; holders left inside it are claimed back. */
@@ -532,11 +534,21 @@ export function createAngularBlock<Data = BlockToolData, Config = Record<string,
     }
 
     private mountComponent(host: HTMLElement): void {
+      // Angular takes a component's own element out of the page when it destroys the component.
+      const mountEl = spec.viewComponent === undefined ? host : host.appendChild(document.createElement('div'));
+
+      const previousEl = this.mountEl;
+
+      this.mountEl = mountEl;
       this.registry?.register(this.blockApi.id, {
-        hostEl: host,
+        hostEl: mountEl,
         component: this.currentComponent(),
         context: this.ctx as AngularBlockRenderContext<unknown>,
       });
+      // Still there when the previous component never got built.
+      if (previousEl !== mountEl) {
+        previousEl?.remove();
+      }
     }
 
     private currentComponent(): Type<unknown> {
@@ -725,7 +737,7 @@ export function createAngularBlock<Data = BlockToolData, Config = Record<string,
       // the SAME id) before it tears this one down, so an unqualified unregister
       // here would destroy the live componentRef and blank the block.
       this.releaseChildren();
-      this.registry?.unregister(this.blockApi.id, this.hostEl ?? undefined);
+      this.registry?.unregister(this.blockApi.id, this.mountEl ?? undefined);
       this.cancelPendingDispatch();
       spec.onRemoved?.(this.blockApi, removal);
     }
@@ -733,7 +745,7 @@ export function createAngularBlock<Data = BlockToolData, Config = Record<string,
     public destroy(): void {
       // Idempotent with removed(); unregister is safe when already absent.
       this.releaseChildren();
-      this.registry?.unregister(this.blockApi.id, this.hostEl ?? undefined);
+      this.registry?.unregister(this.blockApi.id, this.mountEl ?? undefined);
       this.cancelPendingDispatch();
     }
 

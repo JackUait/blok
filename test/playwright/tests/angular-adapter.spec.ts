@@ -265,13 +265,17 @@ test.describe('Angular adapter tools', () => {
     await expect(page.getByTestId('note-edit').filter({ hasText: 'pasted HR' })).toHaveCount(1);
   });
 
-  test('Backspace joins the next block to a block with merge', async ({ page }) => {
+  test('Backspace joins the next block to a block with merge, and one undo splits them', async ({ page }) => {
     await paragraph(page).click();
     await page.keyboard.press('Home');
     await page.keyboard.press('Backspace');
 
     await expect(page.getByTestId('note-edit')).toHaveText('note+Mark this!');
     await expect(paragraph(page)).toHaveCount(0);
+
+    await page.evaluate(() => window.__blokEditors?.features?.history.undo());
+    await expect(page.getByTestId('note-edit')).toHaveText('note!');
+    await expect(paragraph(page)).toHaveText('Mark this');
   });
 
   test('an inline tool marks the selection, its icon follows, and <blok-view> shows it', async ({ page }) => {

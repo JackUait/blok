@@ -254,4 +254,32 @@ describe('emoji locale files', () => {
     const importers = esFiles.filter((file) => readFileSync(file, 'utf-8').includes('./emoji-locale-keys-'))
     expect(importers).toHaveLength(emojiLocales.length)
   })
+
+  it('the /locales entry gives the names of every language, in a plain node process', () => {
+    const script = `
+const { join } = require('node:path')
+;(async () => {
+  const { ALL_LOCALE_CODES, loadEmojiNames } = await import(join(process.argv[1], 'locales.mjs'))
+  const out = {}
+  for (const code of ALL_LOCALE_CODES) out[code] = (await loadEmojiNames(code))['🐶'].name
+  process.stdout.write(JSON.stringify(out))
+})()
+`
+    const names = JSON.parse(execFileSync(process.execPath, ['-e', script, dist], { encoding: 'utf-8' })) as Record<string, string>
+    const wrong = emojiLocales.filter((code) => {
+      const source = JSON.parse(readFileSync(resolve(emojiSources, `${code}.json`), 'utf-8')) as Record<string, { n: string }>
+      return names[code] !== source['🐶'].n
+    })
+    expect(wrong).toEqual([])
+    expect(Object.keys(names).filter((code) => names[code] === names.en).sort()).toEqual(['dv', 'en', 'ku', 'yi'])
+  })
+
+  it('/locales loads no emoji names, and no list of their files, before a host asks', () => {
+    const eager = eagerFrom('locales.mjs').map((file) => readFileSync(file, 'utf-8')).join('\n')
+    // The entry names one lazy file for each language: its messages. A second one is the emoji file.
+    const twice = emojiLocales.filter((code) => new Set(eager.match(new RegExp(`/${code}-[A-Za-z0-9_-]{8}\\.mjs`, 'g'))).size !== 1)
+    expect(twice).toEqual([])
+    expect(eager).not.toContain('emoji-locale-keys-')
+    expect(eager).not.toContain('Hundred Points')
+  })
 })

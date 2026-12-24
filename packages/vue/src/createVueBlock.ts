@@ -1,13 +1,17 @@
 // src/vue/createVueBlock.ts
 import {
   defineComponent,
+  effect,
   h,
   nextTick,
+  onBeforeUnmount,
+  onBeforeUpdate,
   onMounted,
   onUpdated,
   ref,
   shallowRef,
   toRaw,
+  watch,
   type Component,
   type ComponentPublicInstance,
   type PropType,
@@ -17,12 +21,15 @@ import {
 
 import type { API } from '@/types';
 import type { BlockAPI } from '@/types/api';
-import type { NavigationStep } from '@/types/tools/block-tool';
+import type { BlockTool, NavigationStep, PageHeaderAction } from '@/types/tools/block-tool';
 import type {
   BlockOrigin,
   BlockToolConstructable,
   BlockToolConstructorOptions,
   BlockToolData,
+  MenuConfig,
+  MoveEvent,
+  PasteEvent,
   ToolboxConfig,
 } from '@/types/tools';
 import {
@@ -32,14 +39,15 @@ import {
   DATA_ATTR,
   deepEqual,
   mountChildBlocks,
+  syncContentDirection,
   withSlotlessDescendants,
 } from '@bloklabs/core/adapters';
 import { describeFromPropSchema, fillDefaults, type PropSchema } from '@bloklabs/core/adapters';
 
-import {
-  BLOK_PORTAL_REGISTRY_CONFIG_KEY,
-  type BlockPortalRegistry,
-} from './block-portal-registry';
+import { readBridge, type BlockPortalRegistry } from './block-portal-registry';
+
+import { takeSnapshot } from './snapshot';
+import { buildPortalToolbox, createToolboxReader, type VueToolboxConfig } from './vue-toolbox';
 
 export type { PropSchema, PropSchemaEntry } from '@bloklabs/core/adapters';
 
@@ -58,7 +66,31 @@ export type { PropSchema, PropSchemaEntry } from '@bloklabs/core/adapters';
 export type BlockToolStatics = Omit<BlockToolConstructable, 'toolbox' | 'isReadOnlySupported'>;
 
 /** Statics the generated class owns; an authored `statics` bag can never take them over. */
-const RESERVED_STATICS: readonly string[] = ['toolbox', 'isReadOnlySupported', '__isBlokVueBlock'];
+const RESERVED_STATICS: readonly string[] = [
+  'toolbox',
+  'isReadOnlySupported',
+  '__isBlokVueBlock',
+  '__buildPortalToolbox',
+];
+
+/**
+ * Core acts on the presence of these: a tool with `merge` is mergeable, one
+ * with `onPaste` gets the pasted tags. So a class has only the ones in its spec.
+ */
+const OPTIONAL_HOOKS = [
+  'onPaste',
+  'merge',
+  'validate',
+  'renderSettings',
+  'getContentOffset',
+  'onNavigationEscape',
+  'pageHeaderActions',
+  'confirmDelete',
+  'contentBlockIds',
+  'isLocked',
+] as const satisfies readonly (keyof BlockTool)[];
+
+type OptionalHook = (typeof OPTIONAL_HOOKS)[number];
 
 /**
  * Origins that mean "the author just made this block" — the only ones that fire
@@ -109,8 +141,33 @@ const emitChildrenMounted = (api: API, blockId: string, children: BlockAPI[]): v
   });
 };
 
+/**
+ * How a block and its child slot agree on one child pass per update. The slot
+ * runs the pass, but Vue skips the slot when its props did not change, so the
+ * block runs it then.
+ */
+class ChildPass {
+  /** The mounted slot's pass, or null without a slot. */
+  public run: (() => void) | null = null;
+  /** True once the pass ran in the block's current update. */
+  public done = false;
+  /** True while the slot is about to redraw and run the pass itself. */
+  public queued = false;
+
+  public startUpdate(): void {
+    this.done = false;
+  }
+
+  /** Runs the pass, unless the slot ran it or is about to. */
+  public finishUpdate(): void {
+    if (!this.done && !this.queued) {
+      this.run?.();
+    }
+  }
+}
+
 /** Context handed to a Vue block's `setup` (the only data write path is `commit`). */
-export interface VueBlockRenderProps<Data> {
+export interface VueBlockRenderProps<Data, Config = Record<string, unknown>> {
   /** Reactive, FROZEN snapshot of the block data. Read `data.value`; never mutate. */
   data: ShallowRef<Readonly<Data>>;
   /** The ONLY data write path: merge a partial patch and sync once. */
@@ -136,6 +193,12 @@ export interface VueBlockRenderProps<Data> {
    * the editor is read-only (same contract as a vanilla tool's `setReadOnly`).
    */
   readOnly: Readonly<ShallowRef<boolean>>;
+  /**
+   * The tool's options from your `tools` map. Read `config.value` in render: a
+   * changed option reaches a mounted block in place. A function in it always
+   * calls the one you pass now.
+   */
+  config: Readonly<ShallowRef<Readonly<Partial<Config>>>>;
   /**
    * Engine-owned child slot — render `h(BlockChildren)` for a container block.
    *
@@ -189,6 +252,12 @@ export interface VueBlockRenderProps<Data> {
   toolbarAnchorRef: (element: Element | ComponentPublicInstance | null) => void;
 }
 
+/** What {@link CreateVueBlockSpec.viewSetup} gets: no write path, and no flag that is always true. */
+export type VueBlockViewProps<Data, Config = Record<string, unknown>> = Omit<
+  VueBlockRenderProps<Data, Config>,
+  'commit' | 'readOnly'
+>;
+
 /**
  * Second argument of {@link CreateVueBlockSpec.onMounted} and
  * {@link CreateVueBlockSpec.onCreated} — everything the block cannot read off
@@ -204,20 +273,52 @@ export interface VueBlockMountedContext {
    * all. Defaults to `'api'` when the constructor was handed no origin.
    */
   origin: BlockOrigin;
+  /**
+   * Set only with `origin: 'replay'`: `'history'` is this client's own undo or
+   * redo, `'remote'` is a peer's change. Work only the acting client should do
+   * belongs to `'history'`.
+   */
+  replaySource?: 'history' | 'remote';
   /** The editor-level API (`api.blocks`, `api.caret`, `api.events`…). */
   api: API;
 }
 
+/**
+ * First argument of the tool hooks core calls outside Vue (`onPaste`, `merge`,
+ * `renderSettings` and so on). Built for each call, so its values are current
+ * then. Do not keep it.
+ */
+export interface VueBlockToolContext<Data, Config = Record<string, unknown>> {
+  /** The block data now. Never mutate it, use `commit`. */
+  data: Readonly<Data>;
+  /** Merge a partial patch into the data. */
+  commit: (patch: Partial<Data>) => void;
+  /** This block's per-block API. */
+  block: BlockAPI;
+  /** The editor-level API. */
+  api: API;
+  /** True while the block takes no edits. */
+  readOnly: boolean;
+  /** The tool's options from your `tools` map. */
+  config: Readonly<Partial<Config>>;
+}
+
 /** Spec for {@link createVueBlock}. Authored as a `.ts` render function (no SFC). */
-export interface CreateVueBlockSpec<Data = BlockToolData> {
+export interface CreateVueBlockSpec<Data = BlockToolData, Config = Record<string, unknown>> {
   /** Tool type name (registered key). */
   type: string;
-  /** Optional toolbox entry. */
-  toolbox?: ToolboxConfig;
+  /** Its entry, or entries, in the toolbox. `icon` and `title` may be drawn by Vue. */
+  toolbox?: VueToolboxConfig;
   /** Declarative defaults that also define the exact `save()` key set. */
   propSchema: PropSchema;
   /** Returns a render function (the `defineComponent` + `setup`-returns-`h` shape). */
-  setup: (props: VueBlockRenderProps<Data>) => () => VNodeChild;
+  setup: (props: VueBlockRenderProps<Data, Config>) => () => VNodeChild;
+  /**
+   * Draws the block instead of `setup` while the editor is read-only. A switch
+   * replaces the component, so its local state is lost. Without it, `setup`
+   * stays and `readOnly` flips in place.
+   */
+  viewSetup?: (props: VueBlockViewProps<Data, Config>) => () => VNodeChild;
   /**
    * Static members of core's tool contract, forwarded verbatim onto the
    * generated tool class — the single channel for everything core reads off the
@@ -294,6 +395,43 @@ export interface CreateVueBlockSpec<Data = BlockToolData> {
    * @param block - this block's per-block API
    */
   isDataReadOnly?: (block: BlockAPI) => boolean;
+  /**
+   * Core's `onPaste` hook: fill this block from pasted content that
+   * `statics.pasteConfig` claimed (a tag, a file or a pattern). Write the data
+   * with `context.commit`. Without this hook core ignores `pasteConfig`.
+   * @param context - this block, see {@link VueBlockToolContext}
+   * @param event - what was pasted
+   */
+  onPaste?: (context: VueBlockToolContext<Data, Config>, event: PasteEvent) => void;
+  /**
+   * Core's `merge` hook: Backspace at the start of the next block joins it to
+   * this one. Commit the joined data before you return. Without this hook, or
+   * without an editable field to hold the caret, nothing can be joined.
+   */
+  merge?: (context: VueBlockToolContext<Data, Config>, data: Partial<Data>) => void;
+  /** Core's `validate` hook. Return false to leave the block out of the saved document. */
+  validate?: (context: VueBlockToolContext<Data, Config>, data: Data) => boolean;
+  /** Core's `renderSettings` hook: this block's own items in the block menu. Called each time it opens. */
+  renderSettings?: (context: VueBlockToolContext<Data, Config>) => HTMLElement | MenuConfig;
+  /** Core's `getContentOffset` hook: how far the content under the pointer is inset from the block's edges, in px. */
+  getContentOffset?: (
+    context: VueBlockToolContext<Data, Config>,
+    hoveredElement: Element
+  ) => { left: number; right?: number } | undefined;
+  /** Core's `onNavigationEscape` hook: Escape with the caret in a block inside this one. Return true to take the key. */
+  onNavigationEscape?: (context: VueBlockToolContext<Data, Config>, event: KeyboardEvent) => boolean;
+  /** Core's `pageHeaderActions` hook: buttons for the row over the page title. Asked only of a page's first block. */
+  pageHeaderActions?: (context: VueBlockToolContext<Data, Config>) => PageHeaderAction[];
+  /**
+   * Core's `confirmDelete` hook, asked before a user deletes the block. Return
+   * false to keep it. A throw or a rejection deletes it. `blockIds` are the top
+   * blocks the delete removes.
+   */
+  confirmDelete?: (context: VueBlockToolContext<Data, Config>, blockIds: string[]) => boolean | Promise<boolean>;
+  /** Core's `contentBlockIds` hook: the blocks under this one that "Duplicate without content" leaves out. */
+  contentBlockIds?: (context: VueBlockToolContext<Data, Config>) => string[];
+  /** Core's `isLocked` hook: true while the user has locked this block. A throw counts as true. */
+  isLocked?: (context: VueBlockToolContext<Data, Config>) => boolean;
   /** Optional lifecycle callbacks mapped from Blok's block hooks. */
   onRendered?: (block: BlockAPI) => void;
   /**
@@ -345,7 +483,8 @@ export interface CreateVueBlockSpec<Data = BlockToolData> {
    * ```
    */
   onCreated?: (block: BlockAPI, context: VueBlockMountedContext) => void;
-  onMoved?: (block: BlockAPI) => void;
+  /** `event` tells where the block came from and whether it moved with a group. */
+  onMoved?: (block: BlockAPI, event: MoveEvent) => void;
   /** `removal.deleted` is true when a local edit deleted the block (see BlockTool.removed). */
   onRemoved?: (block: BlockAPI, removal?: { deleted: boolean }) => void;
 }
@@ -367,8 +506,8 @@ export interface CreateVueBlockSpec<Data = BlockToolData> {
  * - `commit()` merges a patch and fires `dispatchChange` exactly once.
  * - `removed()`/`destroy()` unregister the portal (deterministic unmount).
  */
-export function createVueBlock<Data = BlockToolData>(
-  spec: CreateVueBlockSpec<Data>
+export function createVueBlock<Data = BlockToolData, Config = Record<string, unknown>>(
+  spec: CreateVueBlockSpec<Data, Config>
 ): (new (options: BlockToolConstructorOptions) => {
   render(): HTMLElement;
   save(): BlockToolData;
@@ -382,14 +521,18 @@ export function createVueBlock<Data = BlockToolData>(
   isReadOnly(): boolean;
   isDataReadOnly(): boolean;
   rendered(): void;
-  moved(): void;
+  moved(event: MoveEvent): void;
   removed(removal?: { deleted: boolean }): void;
   destroy(): void;
-}) & BlockToolStatics & {
+} & Pick<BlockTool, OptionalHook>) & BlockToolStatics & {
   readonly __isBlokVueBlock: true;
   readonly toolbox: ToolboxConfig | undefined;
   readonly isReadOnlySupported: boolean;
+  /** Adapter-internal: a toolbox whose Vue titles are live in `registry`. */
+  __buildPortalToolbox(registry: BlockPortalRegistry, toolName: string): ToolboxConfig | undefined;
 } {
+  const readToolbox = createToolboxReader(spec.toolbox);
+
   /**
    * One wrapped component definition per BLOCK INSTANCE.
    *
@@ -404,25 +547,69 @@ export function createVueBlock<Data = BlockToolData>(
    * Within one instance the type is stable, so in-place prop updates still never
    * remount.
    */
-  const defineWrappedComponent = (): Component =>
+  const setupBlock = (
+    ctx: VueBlockRenderProps<Data, Config>,
+    onSetupFailed: (() => void) | undefined
+  ): (() => VNodeChild) => {
+    const { viewSetup } = spec;
+    const guard = (setup: () => () => VNodeChild): (() => VNodeChild) => {
+      try {
+        return setup();
+      } catch (error) {
+        onSetupFailed?.();
+        throw error;
+      }
+    };
+
+    if (viewSetup === undefined) {
+      return guard(() => spec.setup(ctx));
+    }
+
+    const Edit = defineComponent({ name: `VueBlockEdit(${spec.type})`, setup: () => guard(() => spec.setup(ctx)) });
+    const View = defineComponent({
+      name: `VueBlockView(${spec.type})`,
+      setup: () => {
+        const { commit: _commit, readOnly: _readOnly, ...viewProps } = ctx;
+
+        return guard(() => viewSetup(viewProps));
+      },
+    });
+
+    return () => h(ctx.readOnly.value ? View : Edit);
+  };
+
+  const defineWrappedComponent = (childPass: ChildPass): Component =>
     defineComponent({
       name: `VueBlock(${spec.type})`,
       props: {
-        ctx: { type: Object as PropType<VueBlockRenderProps<Data>>, required: true },
+        ctx: { type: Object as PropType<VueBlockRenderProps<Data, Config>>, required: true },
         /**
          * Adapter-internal: the tool instance's post-commit notifier. Declared as
          * a prop (not part of `ctx`) so it never reaches the authored `setup`.
          */
         notifyMounted: { type: Function as PropType<() => void>, default: undefined },
+        /** Adapter-internal: the block's own text may have changed on the page. */
+        notifyDrawn: { type: Function as PropType<() => void>, default: undefined },
+        /** Adapter-internal: the authored `setup` threw. */
+        notifySetupFailed: { type: Function as PropType<() => void>, default: undefined },
       },
       setup(props) {
         // The block's DOM exists from here on — this is the first commit core's
         // `rendered()` hook could not wait for.
-        onMounted(() => props.notifyMounted?.());
+        onMounted(() => {
+          props.notifyDrawn?.();
+          props.notifyMounted?.();
+        });
+
+        // `post`, not `onUpdated`: this component does not update when only the view inside it does.
+        watch([props.ctx.data, props.ctx.readOnly, props.ctx.config], () => props.notifyDrawn?.(), { flush: 'post' });
+
+        onBeforeUpdate(() => childPass.startUpdate());
+        onUpdated(() => childPass.finishUpdate());
 
         // props is shallow-reactive: `props.ctx` is the raw context object, so the
         // `data` ref inside it is NOT unwrapped (no reactive ref-unwrap gotcha).
-        return spec.setup(props.ctx);
+        return setupBlock(props.ctx, props.notifySetupFailed);
       },
     });
 
@@ -430,8 +617,36 @@ export function createVueBlock<Data = BlockToolData>(
     /** Marker so `useBlok` can detect vue-block tools and inject the registry. */
     public static readonly __isBlokVueBlock = true as const;
 
+    // On the prototype: core looks for `onPaste` there, before it builds a block.
+    static {
+      for (const name of OPTIONAL_HOOKS) {
+        const hook = spec[name] as
+          | ((context: VueBlockToolContext<Data, Config>, ...args: unknown[]) => unknown)
+          | undefined;
+
+        if (hook === undefined) {
+          continue;
+        }
+
+        Object.defineProperty(this.prototype, name, {
+          value(this: VueBlockTool, ...args: unknown[]): unknown {
+            const result = hook(this.toolContext(), ...args);
+
+            // Core puts the caret into the joined block next, so it waits for Vue to draw.
+            return name === 'merge' ? nextTick() : result;
+          },
+          writable: true,
+          configurable: true,
+        });
+      }
+    }
+
     public static get toolbox(): ToolboxConfig | undefined {
-      return spec.toolbox;
+      return readToolbox();
+    }
+
+    public static __buildPortalToolbox(registry: BlockPortalRegistry, toolName: string): ToolboxConfig | undefined {
+      return buildPortalToolbox(spec.toolbox, registry, toolName);
     }
 
     /**
@@ -452,11 +667,16 @@ export function createVueBlock<Data = BlockToolData>(
     private readonly dataRef: ShallowRef<Readonly<Data>>;
     /** Reactive read-only flag handed to setup; flipped in place by setReadOnly. */
     private readonly readOnlyRef: ShallowRef<boolean>;
+    private readonly configRef: ShallowRef<Readonly<Partial<Config>>>;
     private readonly childrenComponent: Component;
     /** This instance's own wrapper type — see {@link defineWrappedComponent}. */
-    private readonly wrappedComponent: Component = defineWrappedComponent();
+    private wrappedComponent: Component;
+    private readonly childPass = new ChildPass();
+    /** True when the authored setup threw: Vue never runs setup again, so new data needs a new mount. */
+    private setupFailed = false;
     /** Why core built this instance — gates `onCreated`, handed to `onMounted`. */
     private readonly origin: BlockOrigin;
+    private readonly replaySource: 'history' | 'remote' | undefined;
     /** True once the post-mount hooks fired; a re-mounted teleport must not re-fire them. */
     private mountSignalled = false;
     private mirror: Readonly<Data>;
@@ -489,10 +709,12 @@ export function createVueBlock<Data = BlockToolData>(
 
     public constructor(options: BlockToolConstructorOptions) {
       this.blockApi = options.block;
+      this.wrappedComponent = defineWrappedComponent(this.childPass);
 
-      const config = (options.config ?? {}) as Record<string, unknown>;
+      const { registry, config } = readBridge(options.config as Record<string, unknown> | undefined);
 
-      this.registry = config[BLOK_PORTAL_REGISTRY_CONFIG_KEY] as BlockPortalRegistry | undefined;
+      this.registry = registry;
+      this.configRef = config as ShallowRef<Readonly<Partial<Config>>>;
 
       this.api = options.api;
 
@@ -502,16 +724,18 @@ export function createVueBlock<Data = BlockToolData>(
 
       this.pointerDrag = (): boolean => drag?.blocks?.isPointerDragActive === true;
 
-      this.mirror = fillDefaults<Data>(spec.propSchema, toRaw(options.data ?? {}) as Record<string, unknown>);
+      this.mirror = Object.freeze(takeSnapshot(fillDefaults<Data>(spec.propSchema, toRaw(options.data ?? {}) as Record<string, unknown>)));
       this.lastRendered = this.mirror;
       this.dataRef = shallowRef(this.mirror);
       this.readOnlyRef = shallowRef(options.readOnly);
       // Absent origin means a caller that predates the signal; 'api' is core's
       // own default, so it is never mistaken for a user gesture.
       this.origin = options.origin ?? 'api';
+      this.replaySource = options.replaySource;
 
       const blockApi = this.blockApi;
       const api = this.api;
+      const childPass = this.childPass;
       // Outlives one BlockChildren mount: a host that unmounts the slot (collapse)
       // takes the child holders with it, and the next slot must claim them back.
       const lastSlot: { current: HTMLElement | null } = { current: null };
@@ -534,28 +758,72 @@ export function createVueBlock<Data = BlockToolData>(
           const slot = ref<HTMLElement | null>(null);
           // What the last decoration pass wrote, so a dropped key is cleaned up.
           const ledger = createChildDecorationLedger();
+          const redraw = shallowRef(0);
+          const decoration: {
+            children: BlockAPI[];
+            callbacks: { childAttributes?: ChildAttributesFn; childContentAttributes?: ChildAttributesFn };
+            run: (() => void) | null;
+          } = { children: [], callbacks: {}, run: null };
+          // An effect, so a ref the callbacks read stamps the children again
+          // when it changes. The redraw ends in `mountKids`. Read props outside
+          // it: tracked, a new callback would redraw twice.
+          const decorate = (): void => {
+            if (decoration.run !== null) {
+              decoration.run();
+
+              return;
+            }
+
+            decoration.run = effect(() => {
+              applyChildDecoration(ledger, decoration.children, decoration.callbacks);
+            }, {
+              scheduler: () => {
+                childPass.queued = true;
+                redraw.value += 1;
+              },
+            });
+          };
           const mountKids = (): void => {
+            childPass.done = true;
+            childPass.queued = false;
+
             if (slot.value === null) {
               return;
             }
 
             const children = blockApi.getChildren();
 
+            decoration.children = children;
+            decoration.callbacks = {
+              childAttributes: props.childAttributes,
+              childContentAttributes: props.childContentAttributes,
+            };
+
             // A slotless child's own children live in this slot too. Decoration
             // and the mounted event stay per DIRECT child.
             mountChildBlocks(slot.value, withSlotlessDescendants(children, id => api.blocks.getChildren(id)), lastSlot.current);
             lastSlot.current = slot.value;
-            applyChildDecoration(ledger, children, {
-              childAttributes: props.childAttributes,
-              childContentAttributes: props.childContentAttributes,
-            });
+            decorate();
             emitChildrenMounted(api, blockApi.id, children);
           };
 
-          onMounted(mountKids);
+          onMounted(() => {
+            childPass.run = mountKids;
+            mountKids();
+          });
           onUpdated(mountKids);
+          onBeforeUnmount(() => {
+            if (childPass.run === mountKids) {
+              childPass.run = null;
+              childPass.queued = false;
+            }
+          });
 
-          return () => h('div', { ref: slot, [DATA_ATTR.nestedBlocks]: '' });
+          return () => {
+            redraw.value;
+
+            return h('div', { ref: slot, [DATA_ATTR.nestedBlocks]: '' });
+          };
         },
       });
     }
@@ -568,13 +836,21 @@ export function createVueBlock<Data = BlockToolData>(
       // Vue's reconciliation never registers as a user edit.
       host.setAttribute('data-blok-mutation-free', 'true');
       this.hostEl = host;
+      this.mount(host);
 
-      const ctx: VueBlockRenderProps<Data> = {
+      // Returned synchronously; Vue flushes the teleport on the next tick.
+      return host;
+    }
+
+    /** Puts the component into the registry, which teleports it into the host. */
+    private mount(host: HTMLElement): void {
+      const ctx: VueBlockRenderProps<Data, Config> = {
         data: this.dataRef,
         commit: this.commit,
         block: this.blockApi,
         api: this.api,
         readOnly: this.readOnlyRef,
+        config: this.configRef,
         BlockChildren: this.childrenComponent,
         toolbarAnchorRef: this.toolbarAnchorRef,
       };
@@ -582,11 +858,41 @@ export function createVueBlock<Data = BlockToolData>(
       this.registry?.register(this.blockApi.id, {
         hostEl: host,
         component: this.wrappedComponent,
-        props: { ctx, notifyMounted: this.notifyMounted },
+        props: {
+          ctx,
+          notifyMounted: this.notifyMounted,
+          notifyDrawn: this.notifyDrawn,
+          notifySetupFailed: this.notifySetupFailed,
+        },
       });
+    }
 
-      // Returned synchronously; Vue flushes the teleport on the next tick.
-      return host;
+    /** Core stamps the text direction before Vue draws, and skips what changes in our host later. */
+    private readonly notifyDrawn = (): void => {
+      const host = this.hostEl;
+      const holder = host?.closest<HTMLElement>(`[${DATA_ATTR.element}]`) ?? null;
+      const content = host?.closest<HTMLElement>(`[${DATA_ATTR.elementContent}]`) ?? null;
+
+      if (host !== null && holder !== null && content !== null) {
+        syncContentDirection(content, host, holder, this.readOnlyRef.value);
+      }
+    };
+
+    private readonly notifySetupFailed = (): void => {
+      this.setupFailed = true;
+    };
+
+    /** Shows new data. A component whose setup threw is replaced by a new one. */
+    private show(next: Readonly<Data>): void {
+      this.mirror = next;
+      this.lastRendered = next;
+      this.dataRef.value = next;
+
+      if (this.setupFailed && this.hostEl !== null) {
+        this.setupFailed = false;
+        this.wrappedComponent = defineWrappedComponent(this.childPass);
+        this.mount(this.hostEl);
+      }
     }
 
     public rendered(): void {
@@ -606,7 +912,11 @@ export function createVueBlock<Data = BlockToolData>(
 
       this.mountSignalled = true;
 
-      const context = { origin: this.origin, api: this.api };
+      const context: VueBlockMountedContext = {
+        origin: this.origin,
+        ...(this.replaySource === undefined ? {} : { replaySource: this.replaySource }),
+        api: this.api,
+      };
 
       spec.onMounted?.(this.blockApi, context);
 
@@ -631,9 +941,7 @@ export function createVueBlock<Data = BlockToolData>(
         return true;
       }
 
-      this.mirror = next;
-      this.lastRendered = next;
-      this.dataRef.value = next;
+      this.show(Object.freeze(takeSnapshot(next)));
 
       // Await Vue's commit. Core drives setData asynchronously inside its
       // RAF-extended Yjs-suppression window, so awaiting nextTick lands the
@@ -719,9 +1027,9 @@ export function createVueBlock<Data = BlockToolData>(
       return spec.isDataReadOnly?.(this.blockApi) === true;
     }
 
-    public moved(): void {
+    public moved(event: MoveEvent): void {
       // No remount: Blok relocates the host element; the teleport follows it.
-      spec.onMoved?.(this.blockApi);
+      spec.onMoved?.(this.blockApi, event);
     }
 
     public removed(removal?: { deleted: boolean }): void {
@@ -739,6 +1047,18 @@ export function createVueBlock<Data = BlockToolData>(
       this.cancelPendingDispatch();
     }
 
+    /** What the hooks core calls outside Vue get as their first argument. */
+    private toolContext(): VueBlockToolContext<Data, Config> {
+      return {
+        data: this.mirror,
+        commit: this.commit,
+        block: this.blockApi,
+        api: this.api,
+        readOnly: this.readOnlyRef.value,
+        config: this.configRef.value,
+      };
+    }
+
     /**
      * The only data write path. Merges the patch into the frozen mirror, swaps
      * the reactive snapshot, records the dedup baseline, and fires
@@ -748,7 +1068,8 @@ export function createVueBlock<Data = BlockToolData>(
     private readonly commit = (patch: Partial<Data>): void => {
       const next = fillDefaults<Data>(spec.propSchema, {
         ...(this.mirror as Record<string, unknown>),
-        ...(patch as Record<string, unknown>),
+        // A copy: the block may commit its own reactive array and edit it again.
+        ...(takeSnapshot(patch) as Record<string, unknown>),
       });
 
       // Idempotent: a patch that changes nothing is a full no-op — no reactive
@@ -758,9 +1079,7 @@ export function createVueBlock<Data = BlockToolData>(
         return;
       }
 
-      this.mirror = next;
-      this.lastRendered = next;
-      this.dataRef.value = next;
+      this.show(next);
 
       this.flushDispatch();
     };
@@ -824,10 +1143,13 @@ export function createVueBlock<Data = BlockToolData>(
 
   // An authored describe wins; otherwise agents get the propSchema shape.
   if (spec.statics?.describe === undefined) {
+    const title = spec.toolbox !== undefined && !Array.isArray(spec.toolbox) ? spec.toolbox.title : undefined;
+    const stringTitle = typeof title === 'string' ? title : undefined;
+
     Object.defineProperty(VueBlockTool, 'describe', {
       value: () => describeFromPropSchema({
         type: spec.type,
-        title: spec.toolbox !== undefined && !Array.isArray(spec.toolbox) ? spec.toolbox.title : undefined,
+        title: stringTitle,
         propSchema: spec.propSchema,
         richTextFields: spec.statics?.richTextFields,
       }),

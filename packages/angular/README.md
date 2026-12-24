@@ -12,7 +12,7 @@ npm install @bloklabs/angular @bloklabs/core
 
 ## Usage
 
-`BlokEditorComponent` is a standalone component: it mounts the editor, manages its lifecycle, and takes every editor config option as an input.
+`BlokEditorComponent` is a standalone component: it mounts the editor, manages its lifecycle, and takes the editor config as inputs. Every config option has an input or an output. `[config]` takes a whole config object, for a config that you build in code; an input wins over it.
 
 ```typescript
 import { Component } from '@angular/core';
@@ -34,6 +34,16 @@ export class EditorComponent {
 }
 ```
 
+## Changing options later
+
+These options update the open editor, both as inputs and inside `[config]`: `readOnly`, `theme`, `contrast`, `width`, `placeholder`, `hideToolbar`, `toolbarPosition`, `inlineToolbar`, `i18n`, `tools` (see below), the style tokens (`[styleTokens]`, or `style.tokens` in `[config]`) and the callbacks. `[data]` updates it too, but `data` inside `[config]` is read once.
+
+`[locale]` changes the language and keeps the messages of `i18n`. It is only an input: in `[config]`, write `i18n.locale`.
+
+Of `tools`, the open editor takes a changed tool config and a changed `toolbox` setting. Functions in a tool config are always the latest ones. Blocks made with `createAngularBlock` show a changed value at once. Other tools get changed values only in a new editor. Adding or removing a tool needs a new editor too.
+
+Every other option is read when the editor is built. Change `[recreateKey]` to build a new editor.
+
 ## Saving
 
 The `(save)` output fires with the latest content on every change, so you never have to call `save()` by hand.
@@ -47,7 +57,101 @@ onSave(data: OutputData) {
 }
 ```
 
+When `[recreateKey]` changes, the old editor saves its last edit once more. `(save)` fires for it after your component already moved on to the next document. To save each document under its own id, use `onSave` in `[config]` and create the config per document. The old editor keeps the function it was opened with. This works when `(save)`, `(dataChange)` and form bindings are not used.
+
 The component also implements `ControlValueAccessor`, so it works with `[(ngModel)]` and reactive forms.
+
+## Methods
+
+Get the component with `#ed="blok"` or `@ViewChild`:
+
+- `instance()`: the core editor, or `null` until it is ready.
+- `render(data)`: shows another document.
+- `clear()`: removes every block.
+- `setReadOnly(state)`: turns read-only mode on or off. Without an argument it switches the mode.
+- `focus(atEnd?)`, `save$()`, `confirmLeave()`.
+
+## Your own blocks
+
+`createAngularBlock` makes a tool from a standalone component. The component reads the block through `inject(BLOK_BLOCK_CONTEXT)`: `data()`, `config()` and `readOnly()` are signals, and `commit()` is the only way to write.
+
+```typescript
+import { Component, inject } from '@angular/core';
+import { BLOK_BLOCK_CONTEXT, createAngularBlock, type AngularBlockRenderContext } from '@bloklabs/angular';
+
+type NoteData = { text: string };
+type NoteConfig = { placeholder: string };
+
+@Component({
+  selector: 'app-note',
+  standalone: true,
+  template: `
+    <textarea
+      [value]="ctx.data().text"
+      [placeholder]="ctx.config().placeholder ?? ''"
+      [readOnly]="ctx.readOnly()"
+      (input)="ctx.commit({ text: $any($event.target).value })"
+    ></textarea>
+  `,
+})
+export class NoteComponent {
+  readonly ctx = inject(BLOK_BLOCK_CONTEXT) as AngularBlockRenderContext<NoteData, NoteConfig>;
+}
+
+export const Note = createAngularBlock<NoteData, NoteConfig>({
+  type: 'note',
+  toolbox: { title: 'Note', icon: '<svg>…</svg>' },
+  propSchema: { text: { default: '' } },
+  component: NoteComponent,
+  merge: ({ data, commit }, next) => commit({ text: data.text + (next.text ?? '') }),
+});
+```
+
+- `viewComponent` draws the block instead of `component` while the editor is read-only.
+- `toolbox.icon` and `toolbox.title` can be a component or a `TemplateRef`. An icon is drawn once. A title stays live, so it can follow your own translations. Set `titleKey` with it.
+- `onPaste`, `merge`, `validate`, `renderSettings`, `getContentOffset`, `onNavigationEscape`, `pageHeaderActions`, `confirmDelete`, `contentBlockIds` and `isLocked` are the hooks of a core tool. Each gets `{ data, commit, block, api, readOnly, config }` first, as plain values, and then what core passes. Leave out a hook you do not need: core checks whether it is there.
+- `statics` holds what core reads off the class, such as `pasteConfig` and `conversionConfig`.
+
+## Your own inline tools
+
+`createAngularInlineTool` makes a tool for the toolbar over selected text. Its component is the icon.
+
+```typescript
+import { Component } from '@angular/core';
+import { createAngularInlineTool, injectInlineTool } from '@bloklabs/angular';
+
+@Component({
+  selector: 'app-highlight-icon',
+  standalone: true,
+  template: `<span [class.on]="tool.active()">H</span>`,
+})
+export class HighlightIcon {
+  readonly tool = injectInlineTool();
+}
+
+export const Highlight = createAngularInlineTool({
+  type: 'highlight',
+  title: 'Highlight',
+  shortcut: 'CMD+SHIFT+H',
+  component: HighlightIcon,
+  mark: { tag: 'mark', className: 'highlight' },
+});
+```
+
+`mark` gives the action, the active state and the sanitizer rules. Use `surround`, `checkState` and `sanitize` to do one of these yourself.
+
+## Showing a document without an editor
+
+`<blok-view>` draws a saved document. It is much lighter than a read-only editor and works on the server.
+
+```typescript
+import { BlokViewComponent } from '@bloklabs/angular';
+import '@bloklabs/core/view.css';
+
+// template: <blok-view [data]="article" />
+```
+
+Set `[classes]="false"` for plain markup without the CSS file.
 
 ## Page title
 
@@ -65,7 +169,8 @@ The component also implements `ControlValueAccessor`, so it works with `[(ngMode
 - `BlokContentDirective` (`[blokContent]`) — the mount point, if you drive the editor yourself.
 - `BlokTitleComponent` (`<blok-title>`) — places the page title in your own layout.
 - `injectBlocks()` — a reactive snapshot of the block tree plus a manipulation API.
-- `createAngularBlock` — author block tools as Angular components.
+- `injectBlokInstance()` and `injectBlokReady()` — the editor around a component, and when it is ready.
+- `getDirection(locale)` and `normalizeLocale(tag)` — for `dir` on your page, and for a tag such as `ru-RU`.
 - `provideBlok` / `BLOK_DEFAULT_CONFIG` — share default editor config through DI.
 
 ## Docs

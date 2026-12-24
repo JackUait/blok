@@ -1,9 +1,19 @@
 export { BlokEditorComponent } from './blok-editor.component';
 export { BlokContentDirective } from './blok-content.directive';
+export { BlokViewComponent } from './blok-view.component';
 export { BlokTitleComponent } from './blok-title.component';
 export { BreadcrumbsComponent } from './breadcrumbs.component';
 export { provideBlok, BLOK_DEFAULT_CONFIG } from './provide-blok';
 export { createAngularBlock } from './createAngularBlock';
+export { createAngularInlineTool, injectInlineTool } from './createAngularInlineTool';
+export type {
+  AngularInlineTool,
+  AngularInlineToolContext,
+  CreateAngularInlineToolSpec,
+  InlineToolMarkOps,
+  InlineToolStatics,
+} from './createAngularInlineTool';
+export { getDirection, normalizeLocale } from '@bloklabs/core/locales';
 export { injectBlocks } from './useBlocks';
 export type { InjectBlocksOptions } from './useBlocks';
 export { injectBlokReady } from './useBlokReady';
@@ -18,6 +28,9 @@ export type {
 } from './block-context';
 export type {
   AngularBlockMountedContext,
+  AngularBlockToolContext,
+  AngularToolboxConfig,
+  AngularToolboxConfigEntry,
   BlockToolStatics,
   CreateAngularBlockSpec,
 } from './createAngularBlock';

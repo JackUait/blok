@@ -20,7 +20,7 @@ export type ChildAttributesFn = (child: BlockAPI, index: number) => ChildAttribu
  * outside Angular and the signal-input() form does not compile under the repo's
  * JIT test harness. The ONLY data write path is `commit`.
  */
-export interface AngularBlockRenderContext<Data> {
+export interface AngularBlockRenderContext<Data, Config = Record<string, unknown>> {
   /** Reactive, FROZEN snapshot of the block data. Read `data()`; never mutate. */
   data: Signal<Readonly<Data>>;
   /** The ONLY data write path: merge a partial patch and sync once. */
@@ -46,6 +46,8 @@ export interface AngularBlockRenderContext<Data> {
    * read-only (same contract as a vanilla tool's `setReadOnly`).
    */
   readOnly: Signal<boolean>;
+  /** The tool's options from your `tools` map. A changed value reaches mounted blocks. */
+  config: Signal<Readonly<Partial<Config>>>;
   /**
    * Container blocks only: append this block's real child holders into `host`
    * (a `data-blok-nested` element the author owns). Call it once in

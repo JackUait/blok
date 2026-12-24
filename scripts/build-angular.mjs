@@ -50,14 +50,22 @@ mkdirSync(stagingDir, { recursive: true });
 
 // 1. Flatten the public `@bloklabs/core` types into a single self-contained
 //    declaration file so the library program never pulls core `.ts` sources.
+//    The subpaths the adapter imports get a file each.
 const coreTypesFile = path.resolve(stagingDir, 'blok-core.d.ts');
-const bundle = await rollup({
-  input: path.resolve(root, 'types/index.d.ts'),
-  plugins: [dts({ respectExternal: false })],
-  onwarn: () => {},
-});
-await bundle.write({ file: coreTypesFile, format: 'es' });
-await bundle.close();
+const flattenTypes = async (input, file) => {
+  const bundle = await rollup({
+    input: path.resolve(root, input),
+    plugins: [dts({ respectExternal: false })],
+    onwarn: () => {},
+  });
+
+  await bundle.write({ file, format: 'es' });
+  await bundle.close();
+};
+
+await flattenTypes('types/index.d.ts', coreTypesFile);
+await flattenTypes('types/view.d.ts', path.resolve(stagingDir, 'blok-view.d.ts'));
+await flattenTypes('types/locales.d.ts', path.resolve(stagingDir, 'blok-locales.d.ts'));
 
 // 2. Stage the adapter + its shared dependency under one root. The entry file
 //    sits at the staging root so ng-packagr's rootDir covers both `angular/`
@@ -377,6 +385,8 @@ writeFileSync(
         paths: {
           '@bloklabs/core': ['./blok-core.d.ts'],
           '@bloklabs/core/markdown': ['./blok-markdown.d.ts'],
+          '@bloklabs/core/view': ['./blok-view.d.ts'],
+          '@bloklabs/core/locales': ['./blok-locales.d.ts'],
         },
       },
       angularCompilerOptions: {

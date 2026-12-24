@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blok Vue Adapter Recreate E2E Test</title>
+  <script type="importmap">
+  {
+    "imports": {
+      "vue": "/test/playwright/fixtures/vendor/vue.mjs",
+      "@bloklabs/core": "/dist/blok.mjs?_v=1",
+      "@bloklabs/core/adapters": "/dist/adapters.mjs?_v=1"
+    }
+  }
+  </script>
+  <style>
+    body { font-family: sans-serif; padding: 20px; }
+    /* Fixed, so the buttons stay in view after the page scrolls. */
+    #controls { position: fixed; top: 0; right: 0; z-index: 10; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="module">
+    import { createApp, defineComponent, h, ref, shallowRef } from 'vue';
+    import { BlokContent, BlokEditor, createVueBlock, useBlocks, useBlok } from '/packages/vue/dist/index.mjs?_v=1';
+
+    const { Paragraph } = await import('/dist/tools.mjs?_v=1');
+
+    const paragraph = (id, text) => ({ id, type: 'paragraph', data: { text } });
+    const filler = (from) => Array.from({ length: 40 }, (_, index) => paragraph(`${from}${index}`, `Line ${index}`));
+    const docs = {
+      a: {
+        blocks: [
+          paragraph('text', 'Document A'),
+          { id: 'list', type: 'tasks', data: { items: [] } },
+          { id: 'broken', type: 'broken', data: {} },
+          { id: 'steps', type: 'steps', data: {}, content: ['step1', 'step2'] },
+          { ...paragraph('step1', 'First step'), parent: 'steps' },
+          { ...paragraph('step2', 'Second step'), parent: 'steps' },
+          ...filler('before'),
+          paragraph('target', 'The linked block'),
+          ...filler('after'),
+        ],
+      },
+      b: { blocks: [paragraph('text', 'Document B')] },
+    };
+
+    // Commits its own ref array, as Vue code usually does.
+    const Tasks = createVueBlock({
+      type: 'tasks',
+      propSchema: { items: { default: [] } },
+      setup({ data, commit }) {
+        const items = ref([...data.value.items]);
+
+        return () => h('button', {
+          'data-blok-testid': 'add-task',
+          onClick: () => {
+            items.value.push(`task ${items.value.length + 1}`);
+            commit({ items: items.value });
+          },
+        }, 'Add task');
+      },
+    });
+
+    const Broken = createVueBlock({
+      type: 'broken',
+      propSchema: {},
+      setup: () => () => h('button', {
+        'data-blok-testid': 'break',
+        onClick: () => { throw new Error('broken block'); },
+      }, 'Break'),
+    });
+
+    // Defines its child attributes once, in setup.
+    const Steps = createVueBlock({
+      type: 'steps',
+      propSchema: {},
+      setup({ BlockChildren }) {
+        const active = ref(0);
+        const childAttributes = (_child, index) => ({ 'data-active': index === active.value });
+
+        return () => h('div', [
+          h('button', {
+            'data-blok-testid': 'next-step',
+            onClick: () => { active.value += 1; },
+          }, 'Next step'),
+          h(BlockChildren, { childAttributes }),
+        ]);
+      },
+    });
+
+    const tools = { paragraph: { class: Paragraph }, tasks: Tasks, broken: Broken, steps: Steps };
+
+    /** The documented pair: useBlok with useBlocks on the same editor. */
+    const ComposablePage = defineComponent({
+      setup() {
+        const editor = useBlok(() => ({ tools, data: docs.b }));
+        const blocks = useBlocks(editor);
+
+        return () => h('section', [
+          h('output', { 'data-blok-testid': 'block-count' }, String(blocks.getBlocksCount())),
+          h(BlokContent, { editor: editor.value }),
+        ]);
+      },
+    });
+
+    const errors = ref([]);
+    const App = {
+      setup() {
+        const page = ref('editor');
+        const docId = ref('a');
+        const version = ref(1);
+        const model = shallowRef(docs.a);
+        const readyCount = ref(0);
+        const saves = ref([]);
+        const firstChanges = ref(0);
+
+        const control = (name, onClick) => h('button', { 'data-blok-testid': name, onClick }, name);
+        const editorPage = () => {
+          const id = docId.value;
+
+          return h(BlokEditor, {
+            'data-blok-testid': 'editor-container',
+            tools,
+            data: model.value,
+            recreateKey: `${id}-${version.value}`,
+            onReady: () => { readyCount.value += 1; },
+            onChangeOnce: () => { firstChanges.value += 1; },
+            'onUpdate:data': (data) => { model.value = data; },
+            onSave: (data) => {
+              saves.value = [...saves.value, `${id}: ${data.blocks[0].data.text.map(({ text }) => text).join('')}`];
+            },
+          });
+        };
+
+        return () => h('main', [
+          h('div', { id: 'controls' }, [
+            control('reload', () => { version.value += 1; }),
+            control('open-b', () => {
+              model.value = docs.b;
+              docId.value = 'b';
+            }),
+            control('show-composable', () => { page.value = 'composable'; }),
+            control('leave', () => { page.value = 'next'; }),
+          ]),
+          h('output', { 'data-blok-testid': 'ready-count' }, String(readyCount.value)),
+          h('output', { 'data-blok-testid': 'first-changes' }, String(firstChanges.value)),
+          h('output', { 'data-blok-testid': 'saves' }, JSON.stringify(saves.value)),
+          h('output', { 'data-blok-testid': 'model-tasks' },
+            model.value.blocks.find(({ type }) => type === 'tasks')?.data.items.join(', ')),
+          h('output', { 'data-blok-testid': 'errors' }, JSON.stringify(errors.value)),
+          page.value === 'editor' ? editorPage() : null,
+          page.value === 'composable' ? h(ComposablePage) : null,
+          page.value === 'next' ? h('p', 'The next page') : null,
+        ]);
+      },
+    };
+
+    const app = createApp(App);
+
+    app.config.errorHandler = (error) => { errors.value = [...errors.value, String(error)]; };
+    app.mount('#root');
+  </script>
+</body>
+</html>

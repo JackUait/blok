@@ -44,12 +44,13 @@
 .d-fw button.on { background: var(--paper); color: var(--ink); }
 
 /* ---- Article ---- */
-.d-art { padding: 40px 34px 44px; min-width: 0; container: art / inline-size; }
+/* break-word, not anywhere: anywhere also shrinks the columns of a table. */
+.d-art { padding: 40px 34px 44px; min-width: 0; overflow-wrap: break-word; container: art / inline-size; }
 .d-art [id] { scroll-margin-top: 16px; }
 .d-crumbs { font-size: 13.5px; color: var(--ink2); display: flex; flex-wrap: wrap; gap: 0 8px; }
 .d-crumbs a:hover { color: var(--ink); }
 .d-crumbs b { color: var(--ink); font-weight: 500; }
-.d-art h1 { font-size: 42px; line-height: 1.12; overflow-wrap: break-word; }
+.d-art h1 { font-size: 42px; line-height: 1.12; }
 .d-lead { font-size: 18px; color: var(--ink2); margin-top: 12px; }
 .d-lead p { color: inherit; }
 .d-meta { font-size: 13px; color: var(--ink2); margin-top: 10px; display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: center; }

@@ -121,6 +121,25 @@ describe('live tool config in Vue', () => {
     expect([callAt(one.run), callAt(two.run)]).toEqual(['new', 'new']);
   });
 
+  it('lets a method of a nested option object read and write what the host holds', async () => {
+    const uploader = {
+      token: 'old',
+      uses: 0,
+      upload(): string {
+        this.uses += 1;
+
+        return this.token;
+      },
+    };
+
+    await mountTools({ a: { class: Vanilla, config: { uploader } } });
+    const given = coreTool('a').config.uploader as typeof uploader;
+
+    uploader.token = 'new';
+
+    expect([given.token, given.upload(), uploader.uses]).toEqual(['new', 'new', 1]);
+  });
+
   it('shows a changed option in a mounted block, and ignores an equal one', async () => {
     const renders: unknown[] = [];
     const Card = createVueBlock<{ text: string }, { size: number; onPick: () => string }>({

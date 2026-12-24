@@ -55,34 +55,91 @@ const sameEntries = (a: Container, b: unknown): boolean => {
   );
 };
 
+const at = (root: unknown, path: Path): unknown => path.reduce(childOf, root);
+
+const bindFunction = (original: AnyFunction, readLatest: () => unknown, path: Path): AnyFunction => {
+  const parentPath = path.slice(0, -1);
+  const key = path[path.length - 1];
+  const live: AnyFunction = new Proxy(original, {
+    apply(_target, self: unknown, args: unknown[]): unknown {
+      const root = readLatest();
+      const latest = at(root, path);
+
+      if (typeof latest !== 'function') {
+        return Reflect.apply(original, self, args);
+      }
+
+      // A method called on our copy: `this` must be the host's object, or its state goes stale.
+      // Options themselves stay out, since core copies those anyway.
+      const isMethodCall = parentPath.length > 0 && childOf(self, key) === live;
+
+      return Reflect.apply(latest as AnyFunction, isMethodCall ? at(root, parentPath) : self, args);
+    },
+  });
+
+  return live;
+};
+
+/**
+ * Makes the plain values of a bound copy read and write the host's object.
+ * @param copy - what {@link mapEntries} made of `node`
+ * @param node - the host's object at construction
+ * @param readHost - reads the host's object now
+ */
+const linkValues = (copy: Container, node: Container, readHost: () => unknown): Container => {
+  if (copy === node || Array.isArray(copy) || Array.isArray(node)) {
+    return copy;
+  }
+
+  const host = (): Record<string, unknown> => {
+    const latest = readHost();
+
+    return isContainer(latest) && !Array.isArray(latest) ? latest : node;
+  };
+
+  for (const key of Object.keys(copy).filter((name) => Object.is(copy[name], node[name]))) {
+    Object.defineProperty(copy, key, {
+      get: () => host()[key],
+      set: (value: unknown) => {
+        host()[key] = value;
+      },
+      enumerable: true,
+      configurable: true,
+    });
+  }
+
+  return copy;
+};
+
 /**
  * Makes every function in `node` live. The host's objects are never changed.
  * @param node - the options to wrap
  * @param readLatest - reads the options the host passes now
+ * @param linksValues - also keep the values next to a nested function in step.
+ *   Not for options that go through {@link mergeLatest}: it could not see them change.
  * @param path - where `node` sits in them
  * @param above - the objects around `node`, to stop at a cycle
  */
 export const bindFunctions = (
   node: unknown,
   readLatest: () => unknown,
+  linksValues = false,
   path: Path = [],
   above: readonly unknown[] = []
 ): unknown => {
   if (isLiveFunction(node)) {
-    return new Proxy(node, {
-      apply(original, self: unknown, args: unknown[]): unknown {
-        const latest = path.reduce(childOf, readLatest());
-
-        return Reflect.apply(typeof latest === 'function' ? (latest as AnyFunction) : original, self, args);
-      },
-    });
+    return bindFunction(node, readLatest, path);
   }
 
   if (!isContainer(node) || above.includes(node)) {
     return node;
   }
 
-  return mapEntries(node, (value, key) => bindFunctions(value, readLatest, [...path, key], [...above, node]));
+  const bound = mapEntries(node, (value, key) =>
+    bindFunctions(value, readLatest, linksValues, [...path, key], [...above, node])
+  );
+
+  return linksValues && path.length > 0 ? linkValues(bound, node, () => at(readLatest(), path)) : bound;
 };
 
 /**

@@ -589,8 +589,8 @@ describe('createSvelteBlock', () => {
       const Own = createSvelteBlock<CounterData>({ ...counterSpec, statics: { describe: () => own } });
       const Titled = createSvelteBlock<CounterData>({ ...counterSpec, toolbox: { title: 'Counter' } });
 
-      expect(Titled.describe?.()).toMatchObject({ summary: 'Counter block', defaultData: { count: 0, label: 'n' } });
-      expect(Own.describe?.()).toBe(own);
+      expect(Titled.describe?.({})).toMatchObject({ summary: 'Counter block', defaultData: { count: 0, label: 'n' } });
+      expect(Own.describe?.({})).toBe(own);
     });
   });
 });

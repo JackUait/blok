@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import type { API } from '@/types';
 import { createChildWatch, type ContainerWatcher } from '../src/child-watch.js';
 
@@ -14,13 +14,13 @@ describe('the child watch of an editor', () => {
     },
   } as unknown as API;
   const reads = vi.fn();
-  const watcher = (id: string): ContainerWatcher & { onChange: ReturnType<typeof vi.fn> } => ({
+  const watcher = (id: string): ContainerWatcher & { onChange: Mock<() => void> } => ({
     get id() {
       reads();
 
       return id;
     },
-    onChange: vi.fn(),
+    onChange: vi.fn<() => void>(),
   });
   const emit = (type: string, id: string, replaySource?: string): void =>
     listeners.forEach((listener) => listener({ event: { type, detail: { target: { id }, replaySource } } }));

@@ -1,8 +1,8 @@
 /**
  * Checked by `yarn lint:svelte`, never run: the hand-written `types/index.d.ts`
- * must describe what `src/index.ts` exports.
+ * must describe what `src/index.ts` exports. The components are checked in
+ * `PublishedComponentsCheck.svelte`.
  */
-import type { ComponentProps } from 'svelte';
 import type { BlockToolConstructable, InlineToolConstructable } from '@bloklabs/core';
 import type * as published from '@bloklabs/svelte';
 import type * as source from '../src/index.js';
@@ -51,7 +51,6 @@ type Functions =
   | 'useInlineTool'
   | 'getDirection'
   | 'normalizeLocale';
-type Components = 'BlokContent' | 'BlokEditor' | 'BlokTitle' | 'BlokView' | 'Breadcrumbs';
 
 type Data = { text: string };
 type Config = { accent: string };
@@ -60,7 +59,6 @@ type State = { color: string };
 export const checks: {
   names: Equal<keyof typeof published, keyof typeof source>;
   functions: { [K in Functions]: Same<(typeof published)[K], (typeof source)[K]> };
-  components: { [K in Components]: Same<ComponentProps<(typeof published)[K]>, ComponentProps<(typeof source)[K]>> };
   config: Equal<published.UseBlokConfig, UseBlokConfig>;
   editorProps: Equal<published.BlokEditorProps, BlokEditorProps>;
   editorExports: Equal<published.BlokEditorExports, BlokEditorExports>;
@@ -103,13 +101,6 @@ export const checks: {
     useInlineTool: true,
     getDirection: true,
     normalizeLocale: true,
-  },
-  components: {
-    BlokContent: true,
-    BlokEditor: true,
-    BlokTitle: true,
-    BlokView: true,
-    Breadcrumbs: true,
   },
   config: true,
   editorProps: true,

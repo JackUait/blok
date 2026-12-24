@@ -11,6 +11,7 @@ import {
   ref,
   shallowRef,
   toRaw,
+  watch,
   type Component,
   type ComponentPublicInstance,
   type PropType,
@@ -38,6 +39,7 @@ import {
   DATA_ATTR,
   deepEqual,
   mountChildBlocks,
+  syncContentDirection,
   withSlotlessDescendants,
 } from '@bloklabs/core/adapters';
 import { describeFromPropSchema, fillDefaults, type PropSchema } from '@bloklabs/core/adapters';
@@ -586,13 +588,21 @@ export function createVueBlock<Data = BlockToolData, Config = Record<string, unk
          * a prop (not part of `ctx`) so it never reaches the authored `setup`.
          */
         notifyMounted: { type: Function as PropType<() => void>, default: undefined },
+        /** Adapter-internal: the block's own text may have changed on the page. */
+        notifyDrawn: { type: Function as PropType<() => void>, default: undefined },
         /** Adapter-internal: the authored `setup` threw. */
         notifySetupFailed: { type: Function as PropType<() => void>, default: undefined },
       },
       setup(props) {
         // The block's DOM exists from here on — this is the first commit core's
         // `rendered()` hook could not wait for.
-        onMounted(() => props.notifyMounted?.());
+        onMounted(() => {
+          props.notifyDrawn?.();
+          props.notifyMounted?.();
+        });
+
+        // `post`, not `onUpdated`: this component does not update when only the view inside it does.
+        watch([props.ctx.data, props.ctx.readOnly, props.ctx.config], () => props.notifyDrawn?.(), { flush: 'post' });
 
         onBeforeUpdate(() => childPass.startUpdate());
         onUpdated(() => childPass.finishUpdate());
@@ -848,9 +858,25 @@ export function createVueBlock<Data = BlockToolData, Config = Record<string, unk
       this.registry?.register(this.blockApi.id, {
         hostEl: host,
         component: this.wrappedComponent,
-        props: { ctx, notifyMounted: this.notifyMounted, notifySetupFailed: this.notifySetupFailed },
+        props: {
+          ctx,
+          notifyMounted: this.notifyMounted,
+          notifyDrawn: this.notifyDrawn,
+          notifySetupFailed: this.notifySetupFailed,
+        },
       });
     }
+
+    /** Core stamps the text direction before Vue draws, and skips what changes in our host later. */
+    private readonly notifyDrawn = (): void => {
+      const host = this.hostEl;
+      const holder = host?.closest<HTMLElement>(`[${DATA_ATTR.element}]`) ?? null;
+      const content = host?.closest<HTMLElement>(`[${DATA_ATTR.elementContent}]`) ?? null;
+
+      if (host !== null && holder !== null && content !== null) {
+        syncContentDirection(content, host, holder, this.readOnlyRef.value);
+      }
+    };
 
     private readonly notifySetupFailed = (): void => {
       this.setupFailed = true;

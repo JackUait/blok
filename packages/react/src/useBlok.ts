@@ -60,6 +60,17 @@ interface EditorInstanceState {
 const drives = (state: EditorInstanceState, editor: Blok): boolean => state.editor === editor && !state.isDestroyed;
 
 /**
+ * Whether `deps` moved on to a document of its own. Not so when `data` stayed
+ * the same or is still loading: then the old editor's last save is the newest
+ * version of the document on screen.
+ */
+const swapsDocument = (old: ConfigBox, live: ConfigBox): boolean => {
+  const { data } = live.current;
+
+  return old !== live && data !== undefined && data !== null && !deepEqual(data, old.current.data);
+};
+
+/**
  * Warning text for a controlled `data` change the adapter refuses to render
  * under collaboration. Kept verbatim in all three adapters (they share no code).
  * @param doc - the collaboration document id, for the reset endpoint in the text
@@ -270,6 +281,12 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
   // the editor never actually showed.
   const pendingDataRef = useRef<{ data: UseBlokConfig['data'] } | null>(null);
   const snapshotRef = useRef<ContentSnapshot | null>(null);
+  // The box of the latest commit, for an old editor that still saves.
+  const liveBoxRef = useRef(box);
+  // The last save of an editor whose document was swapped for another one. A
+  // host with one `setData` for every document hands it back as `data`, and
+  // drawing it would put the old document into the new one's editor.
+  const leftBehindRef = useRef<OutputData | null>(null);
   // The tokens and i18n the live editor has, from its constructor or a later push.
   const appliedTokensRef = useRef<Record<string, string> | undefined>(config.style?.tokens);
   const appliedI18nRef = useRef<UseBlokConfig['i18n']>(config.i18n);
@@ -332,6 +349,10 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
         deferDestroy(state, setEditor, snapshotRef);
       };
     }
+
+    // Before the destroy below: it flushes the old editor's last save.
+    liveBoxRef.current = box;
+    leftBehindRef.current = null;
 
     // Destroy leftover editor from a previous deps cycle
     if (state.editor !== null && !state.isDestroyed) {
@@ -418,6 +439,9 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
         if (state.editor === blok) {
           lastRenderedDataRef.current = args[0];
           echoWindowRef.current.record(args[0]);
+        }
+        if (swapsDocument(box, liveBoxRef.current)) {
+          leftBehindRef.current = args[0];
         }
         box.current.onSave?.(...args);
       },
@@ -925,6 +949,10 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
       return;
     }
 
+    if (leftBehindRef.current !== null && equalsOutputData(data, leftBehindRef.current)) {
+      return;
+    }
+
     // Skip when the editor already reflects this content (last SUCCESSFUL render)
     // OR a render of the same content is already queued/in-flight — re-rendering
     // identical content would needlessly reset the caret.
@@ -974,6 +1002,7 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
     // Genuinely external content takes over: earlier emitted payloads are moot,
     // and keeping them could wrongly no-op a later deliberate revert to one.
     echoWindowRef.current.clear();
+    leftBehindRef.current = null;
 
     // Mark the content in-flight, but DON'T advance the success baseline until the
     // render actually resolves. A failed render leaves the editor on its last

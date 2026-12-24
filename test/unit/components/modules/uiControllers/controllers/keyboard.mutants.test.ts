@@ -241,6 +241,7 @@ const createHarness = (options?: {
       get isDragging(): boolean {
         return state.isDragging;
       },
+      retarget: vi.fn(),
     },
     PageReferences: { ownsTarget: vi.fn(() => false) },
     Find: { isOpen: false, close: vi.fn() },
@@ -1641,14 +1642,19 @@ describe('KeyboardController — mutation coverage', () => {
       expect(harness.blok.BlockManager.unsetCurrentBlock).toHaveBeenCalledTimes(1);
     });
 
-    it('swallows undo while a drag is in progress', () => {
+    // Notion r14: Cmd+Z and Cmd+Shift+Z run while a block drag is held, and the drag goes on.
+    it.each([
+      ['undo', { key: 'z', ctrlKey: true }],
+      ['redo', { key: 'z', ctrlKey: true, shiftKey: true }],
+    ] as const)('runs %s while a drag is held and has the drag find its target again', (direction, init) => {
       const harness = enabledHarness();
 
       harness.state.isDragging = true;
 
-      const { event, reachedTarget } = harness.press(harness.outside, { key: 'z', ctrlKey: true });
+      const { event, reachedTarget } = harness.press(harness.outside, init);
 
-      expect(harness.blok.YjsManager.undo).not.toHaveBeenCalled();
+      expect(harness.blok.YjsManager[direction]).toHaveBeenCalledTimes(1);
+      expect(harness.blok.DragManager.retarget).toHaveBeenCalledTimes(1);
       expect(event.defaultPrevented).toBe(true);
       expect(reachedTarget).toBe(false);
     });
@@ -1733,14 +1739,15 @@ describe('KeyboardController — mutation coverage', () => {
       expect(harness.blok.YjsManager.redo).not.toHaveBeenCalled();
     });
 
-    it('swallows the Ctrl+Y redo while a drag is in progress', () => {
+    it('runs the Ctrl+Y redo while a drag is held', () => {
       const harness = enabledHarness();
 
       harness.state.isDragging = true;
 
       const { event, reachedTarget } = harness.press(harness.outside, { key: 'y', code: 'KeyY', ctrlKey: true });
 
-      expect(harness.blok.YjsManager.redo).not.toHaveBeenCalled();
+      expect(harness.blok.YjsManager.redo).toHaveBeenCalledTimes(1);
+      expect(harness.blok.DragManager.retarget).toHaveBeenCalledTimes(1);
       expect(event.defaultPrevented).toBe(true);
       expect(reachedTarget).toBe(false);
     });
@@ -2117,14 +2124,14 @@ describe('KeyboardController — mutation coverage', () => {
       expect(harness.blok.YjsManager.undo).toHaveBeenCalledTimes(1);
     });
 
-    it('swallows the key while a drag is in progress', () => {
+    it('runs the undo while a drag is held', () => {
       const harness = enabledHarness();
       const { field } = ownedInside(harness);
 
       harness.state.isDragging = true;
       harness.press(field, { key: 'z', code: 'KeyZ', ctrlKey: true });
 
-      expect(harness.blok.YjsManager.undo).not.toHaveBeenCalled();
+      expect(harness.blok.YjsManager.undo).toHaveBeenCalledTimes(1);
     });
 
     it('ignores an owner inside another editor', () => {
@@ -2302,14 +2309,14 @@ describe('KeyboardController — mutation coverage', () => {
       expect(harness.blok.YjsManager.undo).not.toHaveBeenCalled();
     });
 
-    it('swallows Cmd+Y while a drag is in progress', () => {
+    it('runs the Cmd+Y redo while a drag is held', () => {
       const harness = enabledHarness();
 
       harness.state.isDragging = true;
 
       const { event } = harness.press(harness.inside, { key: 'y', code: 'KeyY', metaKey: true });
 
-      expect(harness.blok.YjsManager.redo).not.toHaveBeenCalled();
+      expect(harness.blok.YjsManager.redo).toHaveBeenCalledTimes(1);
       expect(event.defaultPrevented).toBe(true);
     });
 

@@ -92,7 +92,8 @@ const sideDrop = async (
   instance: TestEditor,
   targetId: string,
   sourceIds: string[],
-  side: 'left' | 'right'
+  side: 'left' | 'right',
+  resolvedId = targetId
 ): Promise<void> => {
   const { blockManager, dragManager } = instance.module;
 
@@ -121,7 +122,7 @@ const sideDrop = async (
   const dropTarget = dragManager.targetDetector.determineDropTarget(content, x, 50, sources[0]);
 
   expect(dropTarget?.edge).toBe(side);
-  expect(dropTarget?.block.id).toBe(targetId);
+  expect(dropTarget?.block.id).toBe(resolvedId);
 
   if (dropTarget === null || (dropTarget.edge !== 'left' && dropTarget.edge !== 'right')) {
     return;
@@ -215,16 +216,22 @@ describe('side-drop creates columns inside a container', () => {
     expectRowInContainer(await instance.save(), 'co', [['b'], ['a']]);
   });
 
-  it('works for a block nested under a list item', async () => {
+  // Notion r14: beside a list item's child the bar is the root item's, and the row takes its whole subtree.
+  it('beside a block nested under a list item, wraps the root item with its child', async () => {
     const instance = await boot([
       { id: 'l1', type: 'list', data: { text: 'l1', style: 'unordered' }, content: ['a'] },
       P('a', 'l1'),
       P('src'),
     ]);
 
-    await sideDrop(instance, 'a', ['src'], 'left');
+    await sideDrop(instance, 'a', ['src'], 'left', 'l1');
 
-    expectRowInContainer(await instance.save(), 'l1', [['src'], ['a']]);
+    const saved = await instance.save();
+    const list = saved.blocks.find(block => block.type === 'column_list');
+
+    expect(list?.parent).toBeUndefined();
+    expect((list?.content ?? []).map(columnId => byId(saved, columnId)?.content)).toEqual([['src'], ['l1']]);
+    expect(byId(saved, 'l1')?.content).toEqual(['a']);
   });
 
   it('works for a grandchild in a toggle inside a toggle', async () => {

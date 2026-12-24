@@ -17,7 +17,7 @@ import type { CodeData } from '../../../types/tools/code';
 import { IconCodeBlock20, IconCheck20, IconCopy20, IconWand20 } from '../../components/icons';
 import { buildCodeDOM, setActiveViewMode, setBreadcrumb, setFilenameDisplay } from './dom-builder';
 import { codeBreadcrumb } from './breadcrumb';
-import { caretLineIndex, measureLineRows, rowHeight } from './line-geometry';
+import { caretLineIndex, LineRowMeter, rowHeight } from './line-geometry';
 import type { CodeDOMRefs } from './dom-builder';
 import { handleCodeKeydown } from './code-keyboard';
 import { PopoverDesktop } from '../../components/utils/popover';
@@ -128,6 +128,7 @@ export class CodeTool implements BlockTool {
   private _detectedLanguage: string | null = null;
   private _detectionTimeoutId: ReturnType<typeof setTimeout> | null = null;
   private _detectionRun = 0;
+  private readonly _lineRowMeter = new LineRowMeter();
   private _highlightCleanup: (() => void) | null = null;
   private _highlightedLang: string | null = null;
   private _lineRows: number[] = [];
@@ -1071,7 +1072,7 @@ export class CodeTool implements BlockTool {
       return;
     }
 
-    const rows = measureLineRows(this._dom.codeElement);
+    const rows = this._lineRowMeter.measure(this._dom.codeElement);
     const changed = rows.length !== this._lineRows.length || rows.some((r, i) => r !== this._lineRows[i]);
     const row = rowHeight(this._dom.codeElement);
 

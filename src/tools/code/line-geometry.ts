@@ -87,33 +87,86 @@ function rowsOf(code: HTMLElement, runs: TextRun[], start: number, end: number, 
   return Math.max(1, Math.round((bottom - top) / row));
 }
 
+/** How many items at the start of both lists are equal. */
+const equalAtStart = (a: string[], b: string[]): number => {
+  const changed = a.findIndex((line, index) => line !== b[index]);
+
+  return changed === -1 ? a.length : changed;
+};
+
 /**
  * Visual rows per logical line. Skips per-line measuring when the text has no
- * wrapped line at all, which is the common case and keeps typing cheap.
+ * wrapped line at all. When one wraps, only the lines that changed since the
+ * last call are measured: typing asks on every letter.
  */
-export function measureLineRows(code: HTMLElement): number[] {
-  const text = code.textContent ?? '';
-  const lines = text.split('\n');
-  const row = rowHeight(code);
-  const style = getComputedStyle(code);
-  const contentHeight = code.clientHeight - parseFloat(style.paddingTop || '0') - parseFloat(style.paddingBottom || '0');
+export class LineRowMeter {
+  private known: { lines: string[]; rows: number[]; width: number; row: number } | null = null;
 
-  if (row <= 0 || Math.round(contentHeight / row) <= lines.length) {
-    return lines.map(() => 1);
+  public measure(code: HTMLElement): number[] {
+    const lines = (code.textContent ?? '').split('\n');
+    const row = rowHeight(code);
+    const style = getComputedStyle(code);
+    const contentHeight = code.clientHeight - parseFloat(style.paddingTop || '0') - parseFloat(style.paddingBottom || '0');
+    const total = Math.round(contentHeight / row);
+    const width = code.clientWidth;
+
+    if (row <= 0 || total <= lines.length) {
+      const rows = lines.map(() => 1);
+
+      this.known = row <= 0 ? null : { lines, rows, width, row };
+
+      return rows;
+    }
+
+    const kept = this.known?.width === width && this.known.row === row
+      ? this.rowsFromKnown(code, lines, row, this.known)
+      : null;
+    // A line can wrap anew with the same text, when a highlight makes it bold.
+    const rows = kept !== null && kept.reduce((sum, count) => sum + count, 0) === total
+      ? kept
+      : rowsBetween(code, lines, row, 0, lines.length);
+
+    this.known = { lines, rows, width, row };
+
+    return rows;
+  }
+
+  private rowsFromKnown(code: HTMLElement, lines: string[], row: number, known: { lines: string[]; rows: number[] }): number[] {
+    const start = equalAtStart(lines, known.lines);
+    const end = equalAtStart(lines.slice(start).reverse(), known.lines.slice(start).reverse());
+
+    return [
+      ...known.rows.slice(0, start),
+      ...rowsBetween(code, lines, row, start, lines.length - end),
+      ...known.rows.slice(known.rows.length - end),
+    ];
+  }
+}
+
+/** Visual rows of the lines from `from` up to `to`, read from the page. */
+function rowsBetween(code: HTMLElement, lines: string[], row: number, from: number, to: number): number[] {
+  if (from >= to) {
+    return [];
   }
 
   const runs = textRuns(code);
-  const starts = lines.reduce<number[]>((acc, _line, index) => {
-    acc.push(index === 0 ? 0 : acc[index - 1] + lines[index - 1].length + 1);
-
-    return acc;
-  }, []);
-
   // Client rects carry ancestor transforms (a dialog opening from scale(0.92))
   // and the line-height does not, so scale the row to match the rects.
   const scale = code.offsetHeight > 0 ? code.getBoundingClientRect().height / code.offsetHeight : 1;
+  const place = { start: lines.slice(0, from).reduce((sum, line) => sum + line.length + 1, 0) };
 
-  return lines.map((line, index) => (line === '' ? 1 : rowsOf(code, runs, starts[index], starts[index] + line.length, row * scale)));
+  return lines.slice(from, to).map((line) => {
+    const { start } = place;
+
+    place.start += line.length + 1;
+
+    return line === '' ? 1 : rowsOf(code, runs, start, start + line.length, row * scale);
+  });
+}
+
+/** Visual rows per logical line, for code that is measured once. */
+export function measureLineRows(code: HTMLElement): number[] {
+  return new LineRowMeter().measure(code);
 }
 
 /** Logical line holding a collapsed caret inside `code`, or null when there is none. */

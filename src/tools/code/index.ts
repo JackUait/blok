@@ -17,7 +17,7 @@ import type { CodeData } from '../../../types/tools/code';
 import { IconCodeBlock20, IconCheck20, IconCopy20, IconWand20 } from '../../components/icons';
 import { buildCodeDOM, setActiveViewMode, setBreadcrumb, setFilenameDisplay } from './dom-builder';
 import { codeBreadcrumb } from './breadcrumb';
-import { caretLineIndex, LineRowMeter, rowHeight } from './line-geometry';
+import { caretLineIndex, LineRowMeter, rowHeight, textPosition } from './line-geometry';
 import type { CodeDOMRefs } from './dom-builder';
 import { handleCodeKeydown } from './code-keyboard';
 import { PopoverDesktop } from '../../components/utils/popover';
@@ -54,6 +54,7 @@ import type { CodeViewMode } from './constants';
 import { renderLatex } from '../../shared/katex';
 import { renderMermaid } from './mermaid-loader';
 import { tokenizePrism, isHighlightable } from './prism-loader';
+import { LineGroups } from './line-groups';
 import { applyPrismHighlight, disposePrismStyles } from './prism-applier';
 import {
   buildLanguagePickerItems as buildPickerItems,
@@ -71,32 +72,6 @@ import { SELF_PLACING_PARENTS } from '../nested-blocks';
 import { menuWidthPx } from '../../components/utils/popover/menu-width';
 
 const COPIED_FEEDBACK_DURATION = 1500;
-
-/**
- * Walk text nodes under root to resolve a flat character offset into a
- * (node, offset) pair usable with Range. Recurses instead of mutating locals.
- */
-function findTextPosition(root: Node, targetOffset: number): { node: Node; offset: number } {
-  const doc = root.ownerDocument ?? document;
-  const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-  const step = (consumed: number): { node: Node; offset: number } => {
-    const next = walker.nextNode() as Text | null;
-
-    if (!next) {
-      return { node: root, offset: 0 };
-    }
-
-    const len = next.nodeValue?.length ?? 0;
-
-    if (consumed + len >= targetOffset) {
-      return { node: next, offset: targetOffset - consumed };
-    }
-
-    return step(consumed + len);
-  };
-
-  return step(0);
-}
 
 export class CodeTool implements BlockTool {
   public static get 'blok.runtimePartsOwner'(): string {
@@ -128,6 +103,7 @@ export class CodeTool implements BlockTool {
   private _detectedLanguage: string | null = null;
   private _detectionTimeoutId: ReturnType<typeof setTimeout> | null = null;
   private _detectionRun = 0;
+  private _lineGroups: { of: HTMLElement; groups: LineGroups } | null = null;
   private readonly _lineRowMeter = new LineRowMeter();
   private _highlightCleanup: (() => void) | null = null;
   private _highlightedLang: string | null = null;
@@ -251,7 +227,14 @@ export class CodeTool implements BlockTool {
         this.focusLineEnd(idx);
       });
 
+      dom.codeElement.addEventListener('beforeinput', (event) => this.lineGroups?.beforeInput(event));
+
       dom.codeElement.addEventListener('keydown', (event: KeyboardEvent) => {
+        // 229: a composed word is about to replace the selection.
+        if (event.key === 'Enter' || event.key === 'Tab' || event.keyCode === 229) {
+          this.lineGroups?.joinAtSelection(event.keyCode === 229);
+        }
+
         const handled = handleCodeKeydown(event, dom.codeElement, () => this.exitBlock());
 
         if (handled) {
@@ -1205,6 +1188,19 @@ export class CodeTool implements BlockTool {
     sel.addRange(fixed);
   }
 
+  private get lineGroups(): LineGroups | null {
+    const code = this._dom?.codeElement;
+
+    if (!code) {
+      return null;
+    }
+    if (this._lineGroups?.of !== code) {
+      this._lineGroups = { of: code, groups: new LineGroups(code) };
+    }
+
+    return this._lineGroups.groups;
+  }
+
   private scheduleHighlight(): void {
     if (this._highlightRafId !== null) {
       return;
@@ -1266,7 +1262,7 @@ export class CodeTool implements BlockTool {
       this._highlightCleanup = null;
     }
 
-    this._highlightCleanup = applyPrismHighlight(this._dom.codeElement, html, lang);
+    this._highlightCleanup = applyPrismHighlight(this._dom.codeElement, html, lang, (next) => this.lineGroups?.write(next));
     this._highlightedLang = lang;
 
     // applyPrismHighlight rewrites innerHTML, dropping the trailing <br>
@@ -1308,7 +1304,7 @@ export class CodeTool implements BlockTool {
       return;
     }
 
-    const position = findTextPosition(codeEl, offset);
+    const position = textPosition(codeEl, offset) ?? { node: codeEl, offset: 0 };
     const range = codeEl.ownerDocument.createRange();
 
     range.setStart(position.node, position.offset);
@@ -1333,7 +1329,7 @@ export class CodeTool implements BlockTool {
       .slice(0, clamped)
       .reduce((acc, line) => acc + line.length + 1, 0) + lines[clamped].length;
 
-    const position = findTextPosition(codeEl, targetOffset);
+    const position = textPosition(codeEl, targetOffset) ?? { node: codeEl, offset: 0 };
     const range = codeEl.ownerDocument.createRange();
 
     range.setStart(position.node, position.offset);

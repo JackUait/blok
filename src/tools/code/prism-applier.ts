@@ -1,4 +1,5 @@
 import { pageSelection } from '../../components/utils/page-selection';
+import { textPosition } from './line-geometry';
 
 /** Prism CSS class-based highlight applier.
  * Injects highlighted HTML into a <code> element and manages
@@ -237,19 +238,10 @@ function getCaretOffset(el: HTMLElement): number {
 
 function setCaretOffset(el: HTMLElement, offset: number): void {
   if (offset < 0) return;
-  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-  // eslint-disable-next-line no-restricted-syntax -- TreeWalker requires iteration with nextNode()
-  let remaining = offset;
-  // eslint-disable-next-line no-restricted-syntax -- accumulator updated inside TreeWalker loop
-  let node: Text | null = null;
-  while (walker.nextNode()) {
-    const n = walker.currentNode as Text;
-    if (n.length >= remaining) { node = n; break; }
-    remaining -= n.length;
-  }
-  if (!node) return;
+  const position = textPosition(el, offset);
+  if (!position) return;
   const range = document.createRange();
-  range.setStart(node, remaining);
+  range.setStart(position.node, position.offset);
   range.collapse(true);
   const sel = window.getSelection();
   sel?.removeAllRanges();
@@ -268,7 +260,7 @@ function equalAtStart(current: Node[], next: Node[]): number {
  * already match. A long file is tens of thousands of spans, and new ones are
  * styled and laid out again on every letter.
  */
-function replaceChanged(el: HTMLElement, html: string): void {
+export function replaceChanged(el: HTMLElement, html: string): void {
   // The block's own line break at the end is not part of the highlighted text.
   if (el.lastChild instanceof HTMLBRElement) {
     el.lastChild.remove();
@@ -303,8 +295,14 @@ function replaceChanged(el: HTMLElement, html: string): void {
  * that reverts the element to its plain-text content.
  * The optional `lang` parameter adds a `lang-{language}` class used
  * to scope language-specific CSS rules (e.g. Mermaid token colors).
+ * `write` puts the HTML in place, for a caller that draws it its own way.
  */
-export function applyPrismHighlight(el: HTMLElement, highlightedHtml: string, lang?: string): () => void {
+export function applyPrismHighlight(
+  el: HTMLElement,
+  highlightedHtml: string,
+  lang?: string,
+  write: (html: string) => void = (html) => replaceChanged(el, html)
+): () => void {
   ensurePrismStyles();
 
   const plainText = el.textContent ?? '';
@@ -314,7 +312,7 @@ export function applyPrismHighlight(el: HTMLElement, highlightedHtml: string, la
   if (lang) {
     el.classList.add(`lang-${lang}`);
   }
-  replaceChanged(el, highlightedHtml);
+  write(highlightedHtml);
 
   setCaretOffset(el, caretOffset);
 

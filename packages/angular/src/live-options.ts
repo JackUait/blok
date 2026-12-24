@@ -1,0 +1,190 @@
+import { deepEqual, normalizeReadOnlyConfig } from '@bloklabs/core/adapters';
+import type { Blok, LiveHandlers } from '@bloklabs/core';
+
+import { clonePlain } from './clone-plain';
+import type { BlokAngularConfig } from './types';
+
+/** Config values core can change on a live editor. */
+export interface LiveOptions {
+  readOnly: BlokAngularConfig['readOnly'];
+  hideToolbar: BlokAngularConfig['hideToolbar'];
+  toolbarPosition: BlokAngularConfig['toolbarPosition'];
+  inlineToolbar: BlokAngularConfig['inlineToolbar'];
+  theme: BlokAngularConfig['theme'];
+  contrast: BlokAngularConfig['contrast'];
+  width: BlokAngularConfig['width'];
+  placeholder: BlokAngularConfig['placeholder'];
+  tokens: Record<string, string> | undefined;
+  i18n: BlokAngularConfig['i18n'];
+}
+
+export type LiveOptionKey = keyof LiveOptions;
+
+/**
+ * Reads the live options out of a config.
+ * @param config - a merged editor config
+ */
+export const readLiveOptions = (config: Partial<BlokAngularConfig>): LiveOptions => ({
+  readOnly: config.readOnly,
+  hideToolbar: config.hideToolbar,
+  toolbarPosition: config.toolbarPosition,
+  inlineToolbar: config.inlineToolbar,
+  theme: config.theme,
+  contrast: config.contrast,
+  width: config.width,
+  placeholder: config.placeholder,
+  tokens: config.style?.tokens,
+  i18n: config.i18n,
+});
+
+export const LIVE_OPTION_KEYS: readonly LiveOptionKey[] = [
+  'readOnly',
+  'hideToolbar',
+  'toolbarPosition',
+  'inlineToolbar',
+  'theme',
+  'contrast',
+  'width',
+  'placeholder',
+  'tokens',
+  'i18n',
+];
+
+/** Sends one value to the editor. Returns false when there was nothing to send. */
+type Push<Value> = (editor: Blok, value: Value, previous: Value) => boolean;
+
+/** An option with no value left alone: core has no "back to the default" call for it. */
+const whenDefined = <Value>(send: (editor: Blok, value: NonNullable<Value>) => void): Push<Value> =>
+  (editor, value) => {
+    if (value === undefined || value === null) {
+      return false;
+    }
+    send(editor, value);
+
+    return true;
+  };
+
+const PUSH: { readonly [Key in LiveOptionKey]: Push<LiveOptions[Key]> } = {
+  readOnly: (editor, value) => {
+    const { enabled, hideControls } = normalizeReadOnlyConfig(value);
+
+    // The boolean form takes one argument, so it never clears a hideControls set earlier.
+    if (typeof value === 'object' && value !== null) {
+      void editor.readOnly.set(enabled, { hideControls });
+    } else {
+      void editor.readOnly.set(enabled);
+    }
+
+    return true;
+  },
+  hideToolbar: whenDefined((editor, value) => editor.toolbar.setHidden(value)),
+  toolbarPosition: whenDefined((editor, value) => editor.toolbar.setPosition(value)),
+  inlineToolbar: whenDefined((editor, value) => editor.tools.setInlineToolbar(value)),
+  theme: whenDefined((editor, value) => editor.theme.set(value)),
+  contrast: whenDefined((editor, value) => editor.contrast.set(value)),
+  width: whenDefined((editor, value) => editor.width.set(value)),
+  placeholder: whenDefined((editor, value) => editor.placeholder.set(value)),
+  tokens: whenDefined((editor, value) => editor.tokens.set(value)),
+  i18n: (editor, value, previous) => {
+    if (value === undefined && previous?.direction === undefined) {
+      return false;
+    }
+
+    const { locale, messages, direction } = value ?? {};
+    // A dropped direction must be cleared, or the editor keeps the old one.
+    const nextDirection = direction ?? (previous?.direction === undefined ? undefined : null);
+
+    void editor.i18n.update({
+      ...(locale === undefined ? {} : { locale }),
+      ...(messages === undefined ? {} : { messages }),
+      ...(nextDirection === undefined ? {} : { direction: nextDirection }),
+    });
+
+    return true;
+  },
+};
+
+/** Remembers what one editor shows and sends it only what changed. */
+export class LiveOptionSync {
+  private readonly applied: LiveOptions;
+
+  /**
+   * @param editor - the live editor
+   * @param constructed - the config that editor was built from
+   */
+  public constructor(private readonly editor: Blok, constructed: Partial<BlokAngularConfig>) {
+    this.applied = clonePlain(readLiveOptions(constructed));
+  }
+
+  /**
+   * @param key - the option
+   * @param value - the value the host wants now
+   * @param force - send it even when the editor already has it
+   */
+  public sync<Key extends LiveOptionKey>(key: Key, value: LiveOptions[Key], force = false): void {
+    const previous = this.applied[key];
+
+    if (!force && deepEqual(value, previous)) {
+      return;
+    }
+
+    if (PUSH[key](this.editor, value, previous)) {
+      // A copy: a host that edits its object in place must not edit the baseline too.
+      this.applied[key] = clonePlain(value);
+    }
+  }
+}
+
+/**
+ * Handlers that differ from the installed ones. A dropped handler is written as
+ * `undefined`, because in core its presence alone changes behavior.
+ * @param next - handlers the host wants now
+ * @param installed - handlers on the live editor
+ * @returns the change to send, or null when there is none
+ */
+export const diffLiveHandlers = (next: LiveHandlers, installed: LiveHandlers): LiveHandlers | null => {
+  const diff: LiveHandlers = {
+    ...(next.onChange === installed.onChange ? {} : { onChange: next.onChange }),
+    ...(next.onSave === installed.onSave ? {} : { onSave: next.onSave }),
+    ...(next.onEnter === installed.onEnter ? {} : { onEnter: next.onEnter }),
+    ...(next.onSubmit === installed.onSubmit ? {} : { onSubmit: next.onSubmit }),
+    ...(next.onBeforeRender === installed.onBeforeRender ? {} : { onBeforeRender: next.onBeforeRender }),
+    ...(next.onAfterRender === installed.onAfterRender ? {} : { onAfterRender: next.onAfterRender }),
+  };
+
+  return Object.keys(diff).length === 0 ? null : diff;
+};
+
+/**
+ * Hooks core reads once, wrapped to call the latest one. Only hooks present now
+ * are wrapped: core has no call that installs one later.
+ * @param initial - the config the editor is built from
+ * @param latest - reads the host's current config
+ */
+export const bindLatestHooks = (
+  initial: Partial<BlokAngularConfig>,
+  latest: () => Partial<BlokAngularConfig>
+): Partial<BlokAngularConfig> => ({
+  ...(initial.onBeforePaste === undefined ? {} : {
+    onBeforePaste: (html): string | null => {
+      const hook = latest().onBeforePaste;
+
+      return hook === undefined ? html : hook(html);
+    },
+  }),
+  ...(initial.onError === undefined ? {} : {
+    onError: (...args): void => latest().onError?.(...args),
+  }),
+  ...(initial.onImageFailure === undefined ? {} : {
+    onImageFailure: (...args): boolean | void => latest().onImageFailure?.(...args),
+  }),
+  ...(initial.resolveUser === undefined ? {} : {
+    resolveUser: (id) => latest().resolveUser?.(id) ?? null,
+  }),
+  ...(initial.onThemeChange === undefined ? {} : {
+    onThemeChange: (...args): void => latest().onThemeChange?.(...args),
+  }),
+  ...(initial.onContrastChange === undefined ? {} : {
+    onContrastChange: (...args): void => latest().onContrastChange?.(...args),
+  }),
+});

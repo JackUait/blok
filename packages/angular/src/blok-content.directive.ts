@@ -9,16 +9,21 @@ import {
   ApplicationRef,
   EnvironmentInjector,
   ErrorHandler,
+  InjectionToken,
+  Injector,
   afterNextRender,
+  effect,
   inject,
   signal,
+  type OnChanges,
   type OnDestroy,
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 // Imported via the package's public specifier so ng-packagr externalizes the
 // core as a peer dependency (consumers share a single Blok instance + CSS).
-import { Blok as BlokRuntime, type Blok } from '@bloklabs/core';
-import { BLOK_DEFAULT_CONFIG } from './provide-blok';
+import { Blok as BlokRuntime, type Blok, type LiveHandlers } from '@bloklabs/core';
+import { bindLatestHooks, diffLiveHandlers, LIVE_OPTION_KEYS, LiveOptionSync, readLiveOptions } from './live-options';
+import { BLOK_DEFAULT_CONFIG, mergeBlokDefaults } from './provide-blok';
 import type { BlokAngularConfig } from './types';
 import {
   BLOK_PORTAL_REGISTRY_CONFIG_KEY,
@@ -28,35 +33,20 @@ import {
 import { removeRegistry, setRegistry } from './registry-map';
 
 /**
- * The `collaboration` config each live editor was CONSTRUCTED with, keyed by the
- * editor itself. Written in `build()` from the very object handed to
- * `new BlokRuntime`, so a later `[config]` rebuild cannot change the answer —
- * `collaboration` is mount-fixed, and a host that drops the key from `[config]`
- * is still driving a live collaborative session.
- *
- * WeakMap → no leak when the editor is destroyed.
+ * Set by `BlokEditorComponent` for the directive in its own template: the
+ * component merges the defaults and updates the live editor itself.
  */
-const constructedCollaborations = new WeakMap<WeakKey, BlokAngularConfig['collaboration']>();
+export const BLOK_CONFIG_OWNED = new InjectionToken<true>('BLOK_CONFIG_OWNED');
+
+/** The config each live editor was built from. A later `[config]` cannot change it. */
+const constructedConfigs = new WeakMap<WeakKey, Partial<BlokAngularConfig>>();
 
 /**
- * The `collaboration` the given editor was constructed with.
+ * The config the given editor was constructed with.
  * @param editor - a Blok instance built by `BlokContentDirective`
- * @returns the mount-time collaboration config, `undefined` when there was none
  */
-export function getConstructedCollaboration(editor: WeakKey): BlokAngularConfig['collaboration'] {
-  return constructedCollaborations.get(editor);
-}
-
-/** The `data` each live editor was constructed with, keyed by the editor. */
-const constructedData = new WeakMap<WeakKey, BlokAngularConfig['data']>();
-
-/**
- * The `data` the given editor was constructed with.
- * @param editor - a Blok instance built by `BlokContentDirective`
- * @returns the mount-time data, `undefined` when there was none
- */
-export function getConstructedData(editor: WeakKey): BlokAngularConfig['data'] {
-  return constructedData.get(editor);
+export function getConstructedConfig(editor: WeakKey): Partial<BlokAngularConfig> {
+  return constructedConfigs.get(editor) ?? {};
 }
 
 /**
@@ -81,7 +71,7 @@ export function getConstructedData(editor: WeakKey): BlokAngularConfig['data'] {
   selector: '[blokContent]',
   standalone: true,
 })
-export class BlokContentDirective implements OnDestroy {
+export class BlokContentDirective implements OnChanges, OnDestroy {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly ngZone = inject(NgZone);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
@@ -97,18 +87,36 @@ export class BlokContentDirective implements OnDestroy {
   private readonly envInjector = inject(EnvironmentInjector);
   private readonly appRef = inject(ApplicationRef);
   private readonly errorHandler = inject(ErrorHandler);
+  /** Parent of every block's injector, so a block sees what the host component provides. */
+  private readonly injector = inject(Injector);
+  // `host` keeps an editor nested inside a block from inheriting the flag.
+  private readonly owned = inject(BLOK_CONFIG_OWNED, { optional: true, host: true }) === true;
 
-  /** Construction-time Blok config (everything except `holder`, which the directive owns). */
-  @Input() config: Partial<BlokAngularConfig> = {};
+  private readonly config$ = signal<Partial<BlokAngularConfig>>({});
+
+  /**
+   * Blok config (everything except `holder`, which the directive owns). A new
+   * object updates the live editor where core can: `readOnly`, `theme`,
+   * `contrast`, `width`, `placeholder`, `hideToolbar`, `toolbarPosition`,
+   * `inlineToolbar`, `style.tokens`, `i18n` and the callbacks. Every other key,
+   * `data` included, is read when the editor is built.
+   */
+  @Input() set config(value: Partial<BlokAngularConfig>) {
+    this.config$.set(value);
+  }
+  get config(): Partial<BlokAngularConfig> {
+    return this.config$();
+  }
 
   /** Changing this input's identity (after the first build) destroys + recreates the editor. */
   @Input() set recreateKey(value: unknown) {
-    const changed = this.built && value !== this.currentKey;
+    this.rebuildDue = this.rebuildDue || (this.built && !Object.is(value, this.currentKey));
     this.currentKey = value;
 
-    if (changed) {
-      this.current?.destroy();
-      this.build();
+    // A template rebuilds in ngOnChanges, once [config] is set too. Code that
+    // assigns the property gets no ngOnChanges.
+    if (this.rebuildDue) {
+      queueMicrotask(() => this.rebuildIfDue());
     }
   }
 
@@ -123,6 +131,12 @@ export class BlokContentDirective implements OnDestroy {
   private destroyed = false;
   private built = false;
   private currentKey: unknown;
+  private rebuildDue = false;
+  /** The config the current editor's hooks read. A replaced editor keeps its last one. */
+  private live: { config: Partial<BlokAngularConfig> } = { config: {} };
+
+  /** The `recreateKey` the current editor was built for. */
+  readonly builtKey = signal<unknown>(undefined);
   /** The portal registry for the current editor (Angular-block mounting). */
   private registry: BlockPortalRegistry | undefined;
 
@@ -139,6 +153,69 @@ export class BlokContentDirective implements OnDestroy {
       this.build();
       this.built = true;
     });
+
+    if (!this.owned) {
+      this.syncLiveConfig();
+    }
+  }
+
+  ngOnChanges(): void {
+    if (this.rebuildDue) {
+      this.rebuildIfDue();
+
+      return;
+    }
+    this.live.config = this.mergedConfig();
+  }
+
+  private rebuildIfDue(): void {
+    if (!this.rebuildDue || this.destroyed) {
+      return;
+    }
+    this.rebuildDue = false;
+    this.current?.destroy();
+    this.build();
+  }
+
+  private mergedConfig(): Partial<BlokAngularConfig> {
+    return this.owned ? { ...this.config } : mergeBlokDefaults(this.defaults, this.config ?? {});
+  }
+
+  /** Sends a changed `[config]` to the live editor. */
+  private syncLiveConfig(): void {
+    const state: { editor: Blok | null; options: LiveOptionSync | null; handlers: LiveHandlers } = {
+      editor: null,
+      options: null,
+      handlers: {},
+    };
+
+    effect(() => {
+      const editor = this.instance();
+      const config = this.mergedConfig();
+
+      if (editor === null || this.rebuildDue) {
+        return;
+      }
+
+      this.live.config = config;
+
+      if (state.editor !== editor) {
+        state.editor = editor;
+        state.options = new LiveOptionSync(editor, getConstructedConfig(editor));
+        state.handlers = getConstructedConfig(editor);
+      }
+
+      const options = readLiveOptions(config);
+
+      LIVE_OPTION_KEYS.forEach((key) => state.options?.sync(key, options[key]));
+
+      const handlers = diffLiveHandlers(config, state.handlers);
+
+      state.handlers = config;
+      if (handlers !== null) {
+        editor.handlers.set(handlers);
+      }
+    });
   }
 
   /** Construct a Blok into the host element and publish it once ready. */
@@ -150,13 +227,11 @@ export class BlokContentDirective implements OnDestroy {
     // building a new one.
     this.registry?.destroyAll();
 
-    // Merge provideBlok defaults under the bound config (instance wins; tools
-    // registries compose across both layers rather than replacing).
-    const merged: Partial<BlokAngularConfig> = { ...this.defaults, ...this.config };
+    const merged = this.mergedConfig();
+    const live = { config: merged };
 
-    if (this.defaults.tools !== undefined || this.config.tools !== undefined) {
-      merged.tools = { ...this.defaults.tools, ...this.config.tools };
-    }
+    this.live = live;
+    this.builtKey.set(this.currentKey);
 
     // Create the editor-scoped portal registry and thread it into every
     // Angular-block tool's config (vanilla tools pass through untouched).
@@ -168,28 +243,29 @@ export class BlokContentDirective implements OnDestroy {
       this.envInjector,
       this.appRef,
       this.errorHandler,
-      this.instance
+      this.instance,
+      this.injector
     );
 
     this.registry = registry;
-    merged.tools = injectPortalRegistry(merged.tools, registry);
+    const constructed: Partial<BlokAngularConfig> = {
+      ...merged,
+      ...bindLatestHooks(merged, () => live.config),
+      tools: injectPortalRegistry(merged.tools, registry),
+    };
 
     // Construct outside Angular's zone so the editor's internal DOM churn never
     // schedules change detection.
     const blok = this.ngZone.runOutsideAngular(
       () =>
         new BlokRuntime({
-          ...merged,
+          ...constructed,
           holder: this.host.nativeElement,
         }) as unknown as Blok
     );
 
     this.current = blok;
-    // Captured from `merged` — the exact object this editor was built from —
-    // rather than re-read later from `this.config`, which the host may have
-    // rebuilt by then. See `constructedCollaborations`.
-    constructedCollaborations.set(blok, merged.collaboration);
-    constructedData.set(blok, merged.data);
+    constructedConfigs.set(blok, merged);
     setRegistry(blok, registry);
 
     void blok.isReady.then(() =>

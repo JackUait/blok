@@ -5,6 +5,7 @@ import type { Blok } from '@/types';
 import { changeTouchesSubtree, createBlocksApiForEditor, EMPTY_API } from '@bloklabs/core/adapters';
 
 import type { UseBlocksApi } from './blocks-snapshot';
+import { safeOff } from './editor-events';
 
 const BLOCK_CHANGED_EVENT = 'block changed';
 
@@ -88,17 +89,22 @@ export function injectBlocks(
 
   // The API bound to the CURRENT editor; EMPTY_API while null. A signal so the
   // facade's reads track the editor-identity swap.
-  const bound = signal<UseBlocksApi>(EMPTY_API);
+  const boundApi = signal<UseBlocksApi>(EMPTY_API);
+  // The re-binding effect runs later, so until then `boundApi` can still point
+  // at a destroyed editor.
+  const bound = (): UseBlocksApi => (editor() === null ? EMPTY_API : boundApi());
 
   // One subscription record (no `let` reassignment), re-bound on editor change.
   const sub: { editor: Blok | null; handler: ((payload?: unknown) => void) | null } = { editor: null, handler: null };
 
   const unsubscribe = (): void => {
-    if (sub.editor !== null && sub.handler !== null) {
-      sub.editor.off(BLOCK_CHANGED_EVENT, sub.handler);
-    }
+    const { editor: previous, handler } = sub;
+
     sub.editor = null;
     sub.handler = null;
+    if (previous !== null && handler !== null) {
+      safeOff(previous, BLOCK_CHANGED_EVENT, handler);
+    }
   };
 
   /**
@@ -117,7 +123,7 @@ export function injectBlocks(
     version.update((v) => v + 1);
 
     if (ed === null) {
-      bound.set(EMPTY_API);
+      boundApi.set(EMPTY_API);
 
       return;
     }
@@ -135,7 +141,7 @@ export function injectBlocks(
     ed.on(BLOCK_CHANGED_EVENT, handler);
     sub.editor = ed;
     sub.handler = handler;
-    bound.set(createBlocksApiForEditor(ed, touch));
+    boundApi.set(createBlocksApiForEditor(ed, touch));
   };
 
   // Run the initial binding SYNCHRONOUSLY so the returned facade is immediately

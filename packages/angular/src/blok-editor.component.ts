@@ -3,6 +3,7 @@ import {
   Component,
   EventEmitter,
   Input,
+  Injector,
   NgZone,
   Output,
   ViewChild,
@@ -15,13 +16,14 @@ import {
   type DoCheck,
   type OnDestroy,
 } from '@angular/core';
-import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
-import { BlokContentDirective, getConstructedCollaboration, getConstructedData } from './blok-content.directive';
-import { BLOK_DEFAULT_CONFIG } from './provide-blok';
+import { NG_VALUE_ACCESSOR, NgControl, NgModel, type ControlValueAccessor } from '@angular/forms';
+import { BLOK_CONFIG_OWNED, BlokContentDirective, getConstructedConfig } from './blok-content.directive';
+import { safeOff } from './editor-events';
+import { diffLiveHandlers, LiveOptionSync, readLiveOptions, type LiveOptionKey, type LiveOptions } from './live-options';
+import { BLOK_DEFAULT_CONFIG, mergeBlokDefaults } from './provide-blok';
 import { createEmittedEchoWindow } from '@bloklabs/core/adapters';
 import { deepEqual } from '@bloklabs/core/adapters';
 import { equalsOutputData } from '@bloklabs/core/adapters';
-import { normalizeReadOnlyConfig } from '@bloklabs/core/adapters';
 import { toRenderableData } from '@bloklabs/core/adapters';
 import type {
   API,
@@ -88,6 +90,54 @@ class SaveEmitter<T> extends EventEmitter<T> {
   }
 }
 
+type EditorData = OutputData | LooseOutputData | null;
+
+/**
+ * Everything that belongs to one editor. A `recreateKey` change opens a new
+ * session, so a late save of the old editor cannot touch the state of the new one.
+ */
+interface EditorSession {
+  /** The `recreateKey` this session was opened for. */
+  readonly key: unknown;
+  /** Stable wrappers, so only the presence of a handler has to be synced. */
+  readonly handlers: Required<LiveHandlers>;
+  /** What the host had bound while this session was current. */
+  host: {
+    config: Partial<BlokAngularConfig>;
+    data: EditorData | undefined;
+    onFormChange: ((data: OutputData) => void) | undefined;
+  };
+  /**
+   * Content the editor shows: what it was built from, rendered last, or saved
+   * last. `undefined` means "nothing recorded yet", never an empty document.
+   */
+  baseline: EditorData | undefined;
+  /**
+   * The render queued or in flight. Kept apart from `baseline`: a failed render
+   * must not be recorded as shown, or the host's retry would be skipped.
+   */
+  pending: { readonly data: EditorData } | null;
+  /**
+   * Recent saves. A host that persists and refetches can hand back an EARLIER
+   * save after the user typed more; rendering it would drop that text.
+   */
+  readonly emittedEcho: ReturnType<typeof createEmittedEchoWindow>;
+  /** True once the data effect has seen this session's editor. */
+  seeded: boolean;
+  /** The ignored-`data` warning is shown once per editor. */
+  collaborationWarned: boolean;
+  /** Handlers installed on the editor, or null before the first sync. */
+  installed: LiveHandlers | null;
+  renderChain: Promise<void>;
+}
+
+/** Listeners read at destroy, for a final save that arrives after Angular removed them. */
+interface SaveTargets {
+  dataChange: Array<(data: OutputData) => void>;
+  save: Array<(data: OutputData) => void>;
+  forms: Array<(data: OutputData) => void>;
+}
+
 /**
  * The blessed all-in-one Angular component for embedding Blok (mirrors React's
  * `BlokEditor`). Delegates instance lifecycle to an internal `BlokContentDirective`
@@ -102,8 +152,10 @@ class SaveEmitter<T> extends EventEmitter<T> {
  * `styleTokens` through `editor.tokens.set()` (replace semantics),
  * `i18n` through `editor.i18n.update()` (deep-equal–deduped; seeded at
  * construction so the locale resolves during boot) and `data`
- * through `editor.render()` (content-deduped via `equalsOutputData`); everything
- * else seeds construction.
+ * through `editor.render()` (content-deduped via `equalsOutputData`). The same
+ * options are synced when they come from `config`, except `data` and
+ * `autofocus`; everything else seeds construction. A new `recreateKey` builds a
+ * new editor.
  *
  * Implementation note: classic `@Input()`/`@ViewChild()` decorators are used
  * (not signal `input()`/`viewChild()`) for JIT compatibility — see
@@ -124,9 +176,11 @@ class SaveEmitter<T> extends EventEmitter<T> {
       multi: true,
     },
   ],
+  viewProviders: [{ provide: BLOK_CONFIG_OWNED, useValue: true }],
 })
 export class BlokEditorComponent implements AfterViewInit, DoCheck, OnDestroy, ControlValueAccessor {
   private readonly ngZone = inject(NgZone);
+  private readonly injector = inject(Injector);
   /** App-wide defaults from `provideBlok()`; merged UNDER per-instance inputs. */
   private readonly defaults = inject(BLOK_DEFAULT_CONFIG, { optional: true }) ?? {};
 
@@ -198,6 +252,8 @@ export class BlokEditorComponent implements AfterViewInit, DoCheck, OnDestroy, C
   // Accepts the object form (`{ hideControls }`) too — it flows through
   // buildConfig unchanged and the effect expands it to
   // `readOnly.set(enabled, { hideControls })`.
+  /** The form control's disabled state. Kept apart from the input: forms report "enabled" on attach. */
+  private readonly formDisabled$ = signal(false);
   private readonly readOnly$ = signal<BlokConfig['readOnly'] | undefined>(undefined);
   @Input() set readOnly(value: BlokConfig['readOnly'] | undefined) {
     this.readOnly$.set(value);
@@ -276,155 +332,171 @@ export class BlokEditorComponent implements AfterViewInit, DoCheck, OnDestroy, C
   /** Host-supplied per-type block migrations applied at load (merged across layers). */
   @Input() migrations?: BlokConfig['migrations'];
 
+  private readonly config$ = signal<Partial<BlokAngularConfig> | undefined>(undefined);
   /**
    * Escape hatch: a full config object for keys without a dedicated input
    * (sanitizer, minHeight, …). Layered between provideBlok
-   * defaults and the discrete inputs.
+   * defaults and the discrete inputs. A new object updates the options listed
+   * on this class in place; the other keys, `data` included, are read when the
+   * editor is built.
    */
-  @Input() config?: Partial<BlokAngularConfig>;
+  @Input() set config(value: Partial<BlokAngularConfig> | undefined) {
+    this.config$.set(value);
+  }
+  get config(): Partial<BlokAngularConfig> | undefined {
+    return this.config$();
+  }
 
+  private readonly recreateKey$ = signal<unknown>(undefined);
   /** Changing this input's identity destroys and recreates the editor (≙ React `deps`). */
-  @Input() recreateKey: unknown;
+  @Input() set recreateKey(value: unknown) {
+    this.recreateKey$.set(value);
+  }
+  get recreateKey(): unknown {
+    return this.recreateKey$();
+  }
 
-  /**
-   * Content the editor currently reflects. Set when seeded, when the data effect
-   * renders, when the editor emits its own output (`coreOnSave`) and when the
-   * imperative `render()` facade lands. A controlled `data` echo that
-   * content-equals this baseline is a no-op, so it won't clobber the caret.
-   * Renders are serialized via `renderChain`. `undefined` means "nothing recorded
-   * yet" — never an empty document.
-   */
-  private lastRenderedData?: OutputData | LooseOutputData | null;
-  /**
-   * Content of the render currently queued or in flight — distinct from
-   * `lastRenderedData`, which names the last SUCCESSFUL one. The data effect
-   * dedupes against both, so an echo arriving mid-render is suppressed without
-   * the baseline having to move before the render resolves (a failed render
-   * would then strand it on content the editor never showed, and the host's
-   * retry of that same content would be deduped away forever).
-   * `undefined` means "nothing in flight".
-   */
-  private pendingData?: OutputData | LooseOutputData | null;
-  /**
-   * Window of recently emitted `onSave` payloads. `lastRenderedData` remembers
-   * only the LAST one, but a host that persists on save and refetches can echo
-   * an EARLIER save back after a newer one already replaced the baseline (the
-   * user kept typing). That stale echo is still the editor's own output, and
-   * rendering it is a whole-document replace — it would drop every character
-   * typed between the two saves and hand the rewound document to the next save,
-   * making the loss permanent in the host's store. Every `[data]` path funnels
-   * through the `data$` signal (the template input AND `writeValue`), so the one
-   * check in the data effect covers `patchValue` / `setValue` / `reset` too.
-   */
-  private readonly emittedEcho = createEmittedEchoWindow();
-
-  /** Last token set pushed through `tokens.set`, for deep-equal deduping. */
-  private appliedTokens?: Record<string, string>;
-  /** Last i18n config pushed through `i18n.update`, for deep-equal deduping. */
-  private appliedI18n?: BlokConfig['i18n'];
-  /** Editor instance the i18n baseline above belongs to. */
-  private i18nAppliedFor: Blok | null = null;
-  /** Last value pushed through `tools.setInlineToolbar`, for content-compare deduping. */
-  private appliedInlineToolbar?: boolean | string[];
-  private seededEditor: Blok | null = null;
-  private renderChain: Promise<void> = Promise.resolve();
-  /**
-   * Editor the single collaboration warning has already been emitted for. Keyed
-   * by the editor, not a boolean, so the editor a `recreateKey` bump creates
-   * warns on its own first ignored `data` change instead of inheriting the
-   * previous editor's "already warned" flag and going silent.
-   */
-  private collaborationWarnedFor: Blok | null = null;
+  private session: EditorSession = this.createSession(undefined);
 
   /** Registered by `ControlValueAccessor.registerOnChange` (Angular forms). */
   private cvaOnChange?: (data: OutputData) => void;
   private cvaOnTouched?: () => void;
 
+  /** Documents the form wrote. The same object again is a reset, not a refetched echo. */
+  private readonly formWrites = new WeakSet<WeakKey>();
+  private readonly emittedDocuments = new WeakSet<WeakKey>();
+  private formReset: EditorData | undefined;
+
+  private createSession(key: unknown): EditorSession {
+    const session: EditorSession = {
+      key,
+      host: { config: {}, data: undefined, onFormChange: undefined },
+      baseline: undefined,
+      pending: null,
+      emittedEcho: createEmittedEchoWindow(),
+      seeded: false,
+      collaborationWarned: false,
+      installed: null,
+      renderChain: Promise.resolve(),
+      handlers: {
+        onSave: (data, api) => this.deliverSave(session, data, api),
+        onChange: (api, event) => {
+          if (this.change.observed) {
+            this.ngZone.run(() => this.change.emit({ api, event }));
+
+            return;
+          }
+          this.hostConfig(session).onChange?.(api, event);
+        },
+        onAfterRender: (api) => {
+          if (this.afterRender.observed) {
+            this.ngZone.run(() => this.afterRender.emit(api));
+
+            return;
+          }
+          this.hostConfig(session).onAfterRender?.(api);
+        },
+        // Runs inside core's render pipeline and returns a value: never wrap it in ngZone.run.
+        onBeforeRender: (blocks) =>
+          (this.onBeforeRender ?? this.hostConfig(session).onBeforeRender)?.(blocks) ?? blocks,
+        onEnter: (event, api) => this.hostConfig(session).onEnter?.(event, api),
+        onSubmit: (data, api) => this.hostConfig(session).onSubmit?.(data, api),
+      },
+    };
+
+    return session;
+  }
+
+  /** False from the moment the host sets a new `recreateKey`, before the old editor is destroyed. */
+  private isCurrent(session: EditorSession): boolean {
+    return session === this.session && Object.is(session.key, this.recreateKey);
+  }
+
+  /** The host's config for this session: a replaced editor keeps the callbacks it was opened with. */
+  private hostConfig(session: EditorSession): Partial<BlokAngularConfig> {
+    return this.isCurrent(session) ? this.escapeHatchConfig() : session.host.config;
+  }
+
   /**
-   * Core `onSave` wrapper. Records the editor's own serialized output as the
-   * rendered baseline BEFORE notifying Angular, so a controlled consumer echoing
-   * it straight back into `data` deep-equals the baseline and is deduped to a
-   * no-op (no redundant render, no caret reset). Re-enters the Angular zone since
-   * the editor runs outside it.
-   *
-   * Falls back to an escape-hatch `[config]` callback when nothing Angular-side
-   * consumes the save — the baseline is recorded either way, so the controlled
-   * `data` dedupe works on both paths.
+   * Core `onSave`. Records the save as this session's baseline BEFORE telling
+   * the host, so a host that writes it straight back into `data` causes no
+   * render. Falls back to the `[config]` callback when nothing Angular-side
+   * consumes the save.
    */
-  private readonly coreOnSave = (data: OutputData, api: API): void => {
-    this.lastRenderedData = data;
-    this.emittedEcho.record(data);
+  private deliverSave(session: EditorSession, data: OutputData, api: API): void {
+    session.baseline = data;
+    session.emittedEcho.record(data);
+    this.emittedDocuments.add(data);
 
-    const handlersAtDestroy = this.saveHandlersAtDestroy;
+    // A replaced editor may still save, but not over a document opened after it.
+    const writesModel = this.isCurrent(session) || !this.hostOpenedAnotherDocument(session);
+    const targets = this.saveTargetsAtDestroy;
 
-    if (handlersAtDestroy.length > 0) {
-      this.ngZone.run(() => handlersAtDestroy.forEach((handler) => handler(data)));
+    if (targets !== null) {
+      const handlers = [
+        ...(writesModel ? targets.dataChange : []),
+        ...targets.save,
+        ...(writesModel ? targets.forms : []),
+      ];
+
+      if (handlers.length > 0) {
+        this.ngZone.run(() => handlers.forEach((handler) => handler(data)));
+
+        return;
+      }
+    }
+
+    if (!this.hasSaveConsumer()) {
+      this.hostConfig(session).onSave?.(data, api);
 
       return;
     }
 
-    if (this.hasSaveConsumer()) {
-      this.ngZone.run(() => {
+    this.ngZone.run(() => {
+      if (writesModel) {
         this.dataChange.emit(data);
-        this.save.emit(data);
-        this.cvaOnChange?.(data);
-        this.cvaOnTouched?.();
-      });
+      }
+      this.save.emit(data);
+      this.notifyForm(session, data, writesModel);
+    });
+  }
 
+  private notifyForm(session: EditorSession, data: OutputData, writesModel: boolean): void {
+    const onChange = this.isCurrent(session) ? this.cvaOnChange : session.host.onFormChange;
+
+    if (onChange === undefined) {
       return;
     }
 
-    this.escapeHatchConfig().onSave?.(data, api);
-  };
-
-  /**
-   * Stable wrappers for the remaining live callbacks. Each resolves its target
-   * at call time (an observed output, else the `[config]` escape hatch), so a
-   * pushed handler never goes stale and only PRESENCE has to be synced.
-   */
-  private readonly coreOnChange = (
-    api: API,
-    event: BlockMutationEvent | BlockMutationEvent[]
-  ): void => {
-    if (this.change.observed) {
-      this.ngZone.run(() => this.change.emit({ api, event }));
-
-      return;
+    if (onChange === this.cvaOnChange) {
+      if (!writesModel || (!this.isCurrent(session) && this.hasPendingModelWrite())) {
+        return;
+      }
+      // Forms never write a user edit back, so record it here. Otherwise a
+      // reset() to the last written value looks like no change.
+      this.data$.set(data);
     }
+    onChange(data);
+    this.cvaOnTouched?.();
+  }
 
-    this.escapeHatchConfig().onChange?.(api, event);
-  };
+  /** `ngModel` writes its new document a microtask later; until then the control holds the old one. */
+  private hasPendingModelWrite(): boolean {
+    const control = this.injector.get(NgControl, null, { optional: true, self: true });
 
-  private readonly coreOnAfterRender = (api: API): void => {
-    if (this.afterRender.observed) {
-      this.ngZone.run(() => this.afterRender.emit(api));
+    return control instanceof NgModel && control.viewModel !== control.control.value;
+  }
 
-      return;
-    }
+  private hostOpenedAnotherDocument(session: EditorSession): boolean {
+    const now = this.data$();
+    const then = session.host.data;
 
-    this.escapeHatchConfig().onAfterRender?.(api);
-  };
-
-  /*
-   * Transforms run synchronously inside core's render pipeline and must return a
-   * value — never wrap them in ngZone.run.
-   */
-  private readonly coreOnBeforeRender = (blocks: OutputBlockData[]): OutputBlockData[] => {
-    const transform = this.onBeforeRender ?? this.escapeHatchConfig().onBeforeRender;
-
-    return transform?.(blocks) ?? blocks;
-  };
-
-  private readonly coreOnEnter = (event: KeyboardEvent, api: API): boolean | void =>
-    this.escapeHatchConfig().onEnter?.(event, api);
-
-  private readonly coreOnSubmit = (data: OutputData, api: API): void => {
-    this.escapeHatchConfig().onSubmit?.(data, api);
-  };
+    return now !== then && !equalsOutputData(now, then) && !session.emittedEcho.matches(now);
+  }
 
   /** provideBlok defaults merged under the `[config]` escape hatch. */
   private escapeHatchConfig(): Partial<BlokAngularConfig> {
-    return { ...this.defaults, ...this.config };
+    return mergeBlokDefaults(this.defaults, this.config ?? {});
   }
 
   /** True when an output, a two-way binding or Angular forms consumes `onSave`. */
@@ -445,28 +517,52 @@ export class BlokEditorComponent implements AfterViewInit, DoCheck, OnDestroy, C
    */
   private liveHandlers(): LiveHandlers {
     const cfg = this.escapeHatchConfig();
+    const { handlers } = this.session;
 
     return {
-      onChange: this.change.observed || cfg.onChange !== undefined ? this.coreOnChange : undefined,
-      onSave: this.hasSaveConsumer() || cfg.onSave !== undefined ? this.coreOnSave : undefined,
-      onEnter: cfg.onEnter !== undefined ? this.coreOnEnter : undefined,
-      onSubmit: cfg.onSubmit !== undefined ? this.coreOnSubmit : undefined,
+      onChange: this.change.observed || cfg.onChange !== undefined ? handlers.onChange : undefined,
+      onSave: this.hasSaveConsumer() || cfg.onSave !== undefined ? handlers.onSave : undefined,
+      onEnter: cfg.onEnter !== undefined ? handlers.onEnter : undefined,
+      onSubmit: cfg.onSubmit !== undefined ? handlers.onSubmit : undefined,
       onBeforeRender:
         this.onBeforeRender !== undefined || cfg.onBeforeRender !== undefined
-          ? this.coreOnBeforeRender
+          ? handlers.onBeforeRender
           : undefined,
       onAfterRender:
         this.afterRender.observed || cfg.onAfterRender !== undefined
-          ? this.coreOnAfterRender
+          ? handlers.onAfterRender
           : undefined,
     };
   }
 
-  /** Handler presence installed on the live editor (the sync dedupe baseline). */
-  private appliedHandlers: LiveHandlers = {};
-
   /** Live Blok instance, or null until `isReady` resolves / after destroy. */
   readonly instance = computed<Blok | null>(() => this.content()?.instance() ?? null);
+
+  /**
+   * The editor the current inputs belong to. Null between a `recreateKey` change
+   * and the new editor being ready, so new values never go to the old editor.
+   */
+  private readonly liveEditor = computed<Blok | null>(() => {
+    const content = this.content();
+    const editor = content?.instance() ?? null;
+
+    return editor !== null && Object.is(content?.builtKey(), this.recreateKey$()) ? editor : null;
+  });
+
+  private readonly layeredOptions = computed(() => readLiveOptions(this.escapeHatchConfig()));
+
+  /** `readOnly` as the input or a disabled form control sets it, else undefined. */
+  private readonly ownReadOnly = computed<BlokConfig['readOnly'] | undefined>(() => {
+    const own = this.readOnly$() ?? undefined;
+
+    if (!this.formDisabled$()) {
+      return own;
+    }
+    const resolved = own ?? this.layeredOptions().readOnly;
+
+    // The object form is always read-only and carries hideControls.
+    return typeof resolved === 'object' && resolved !== null ? resolved : true;
+  });
 
   /** Guards `ready` to one emission per editor instance. */
   private lastReadyInstance: Blok | null = null;
@@ -478,11 +574,18 @@ export class BlokEditorComponent implements AfterViewInit, DoCheck, OnDestroy, C
    */
   buildConfig(): Partial<BlokAngularConfig> {
     // Precedence: provideBlok defaults < [config] escape hatch < discrete inputs.
-    const cfg: Partial<BlokAngularConfig> = { ...this.defaults, ...this.config };
+    const layered = this.escapeHatchConfig();
+    const cfg: Partial<BlokAngularConfig> = { ...layered };
 
-    // The object form ({ hideControls }) is preserved as-is; the readOnly
-    // effect expands it into `readOnly.set(enabled, { hideControls })`.
-    cfg.readOnly = this.readOnly$() ?? this.config?.readOnly ?? this.defaults.readOnly ?? false;
+    if (!Object.is(this.session.key, this.recreateKey)) {
+      this.session = this.createSession(this.recreateKey);
+    }
+
+    const session = this.session;
+
+    session.host = { config: layered, data: this.data$(), onFormChange: this.cvaOnChange };
+
+    cfg.readOnly = this.ownReadOnly() ?? layered.readOnly ?? false;
 
     const hideToolbar = this.hideToolbar$();
 
@@ -502,24 +605,14 @@ export class BlokEditorComponent implements AfterViewInit, DoCheck, OnDestroy, C
       cfg.inlineToolbar = inlineToolbar;
     }
 
-    // tools registries are MERGED (not replaced) across all three layers so a
-    // shared registry composes with per-instance additions.
-    if (
-      this.tools !== undefined ||
-      this.config?.tools !== undefined ||
-      this.defaults.tools !== undefined
-    ) {
-      cfg.tools = { ...this.defaults.tools, ...this.config?.tools, ...this.tools };
+    // Registries are merged across all three layers, so shared entries compose
+    // with per-instance ones.
+    if (this.tools !== undefined) {
+      cfg.tools = { ...layered.tools, ...this.tools };
     }
 
-    // migration registries merge like tools: shared defaults compose with
-    // per-instance rules.
-    if (
-      this.migrations !== undefined ||
-      this.config?.migrations !== undefined ||
-      this.defaults.migrations !== undefined
-    ) {
-      cfg.migrations = { ...this.defaults.migrations, ...this.config?.migrations, ...this.migrations };
+    if (this.migrations !== undefined) {
+      cfg.migrations = { ...layered.migrations, ...this.migrations };
     }
 
     const data = this.data$();
@@ -560,6 +653,12 @@ export class BlokEditorComponent implements AfterViewInit, DoCheck, OnDestroy, C
       cfg.i18n = i18n;
     }
 
+    const tokens = this.styleTokens$();
+
+    if (tokens !== undefined) {
+      cfg.style = { ...cfg.style, tokens };
+    }
+
     // Opt-in: only attach each live callback when the consumer actually consumes
     // it (an observed output, a registered forms hook, a provided transform or an
     // escape-hatch config callback). Their mere presence makes the core serialize
@@ -574,29 +673,27 @@ export class BlokEditorComponent implements AfterViewInit, DoCheck, OnDestroy, C
     cfg.onBeforeRender = handlers.onBeforeRender;
     cfg.onAfterRender = handlers.onAfterRender;
 
-    this.appliedHandlers = handlers;
-
     // Always every wrapper: core captures them once, and no channel pushes a later presence flip.
     // A falsy pageTitle stays as-is, since any object switches the title on.
     if (cfg.pageTitle) {
       cfg.pageTitle = {
         ...(typeof cfg.pageTitle === 'object' ? cfg.pageTitle : {}),
         onChange: (...args: Parameters<NonNullable<TitleConfig['onChange']>>): void => {
-          const latest = this.escapeHatchConfig().pageTitle;
+          const latest = this.hostConfig(session).pageTitle;
 
           if (latest !== null && typeof latest === 'object' && latest.onChange !== undefined) {
             this.ngZone.run(() => latest.onChange?.(...args));
           }
         },
         onIconChange: (...args: Parameters<NonNullable<TitleConfig['onIconChange']>>): void => {
-          const latest = this.escapeHatchConfig().pageTitle;
+          const latest = this.hostConfig(session).pageTitle;
 
           if (latest !== null && typeof latest === 'object' && latest.onIconChange !== undefined) {
             this.ngZone.run(() => latest.onIconChange?.(...args));
           }
         },
         onCoverChange: (...args: Parameters<NonNullable<TitleConfig['onCoverChange']>>): void => {
-          const latest = this.escapeHatchConfig().pageTitle;
+          const latest = this.hostConfig(session).pageTitle;
 
           if (latest !== null && typeof latest === 'object' && latest.onCoverChange !== undefined) {
             this.ngZone.run(() => latest.onCoverChange?.(...args));
@@ -615,25 +712,11 @@ export class BlokEditorComponent implements AfterViewInit, DoCheck, OnDestroy, C
         this.ngZone.run(() => this.contrastChange.emit(resolved));
     }
 
-    // Transforms run synchronously inside core's paste pipeline and must return a
-    // value — never wrap them in ngZone.run.
-    const beforePaste = this.onBeforePaste;
-
-    if (beforePaste !== undefined) {
-      cfg.onBeforePaste = (html: string): string | null => beforePaste(html);
-    }
-
-    const onError = this.onError;
-
-    if (onError !== undefined) {
-      cfg.onError = onError;
-    }
-
-    const onImageFailure = this.onImageFailure;
-
-    if (onImageFailure !== undefined) {
-      cfg.onImageFailure = onImageFailure;
-    }
+    // The directive makes these three call the latest function. They return
+    // values to core, so never wrap them in ngZone.run.
+    cfg.onBeforePaste = this.onBeforePaste ?? cfg.onBeforePaste;
+    cfg.onError = this.onError ?? cfg.onError;
+    cfg.onImageFailure = this.onImageFailure ?? cfg.onImageFailure;
 
     return cfg;
   }
@@ -642,26 +725,25 @@ export class BlokEditorComponent implements AfterViewInit, DoCheck, OnDestroy, C
     this.content.set(this.contentQuery ?? null);
   }
 
-  /** Save consumers captured at destroy, for core's final save. */
-  private saveHandlersAtDestroy: Array<(data: OutputData) => void> = [];
+  private saveTargetsAtDestroy: SaveTargets | null = null;
 
   // Runs before Angular unsubscribes the host's output listeners and before
   // the forms directive swaps the registered CVA callbacks for noops.
   ngOnDestroy(): void {
     const { cvaOnChange, cvaOnTouched } = this;
-    const forms = cvaOnChange === undefined
-      ? []
-      : [(data: OutputData): void => {
-        cvaOnChange(data);
-        cvaOnTouched?.();
-      }];
+    const handlersOf = (emitter: EventEmitter<OutputData>): Array<(data: OutputData) => void> =>
+      emitter instanceof SaveEmitter ? emitter.liveHandlers() : [];
 
-    this.saveHandlersAtDestroy = [
-      ...[this.dataChange, this.save].flatMap((emitter) =>
-        emitter instanceof SaveEmitter ? emitter.liveHandlers() : []
-      ),
-      ...forms,
-    ];
+    this.saveTargetsAtDestroy = {
+      dataChange: handlersOf(this.dataChange),
+      save: handlersOf(this.save),
+      forms: cvaOnChange === undefined
+        ? []
+        : [(data: OutputData): void => {
+          cvaOnChange(data);
+          cvaOnTouched?.();
+        }],
+    };
   }
 
   /**
@@ -682,47 +764,18 @@ export class BlokEditorComponent implements AfterViewInit, DoCheck, OnDestroy, C
    * wrappers, so an unchanged cycle pushes nothing.
    */
   ngDoCheck(): void {
-    const editor = this.instance();
+    const editor = this.liveEditor();
 
     if (editor === null) {
       return;
     }
 
-    const desired = this.liveHandlers();
-    const applied = this.appliedHandlers;
-    const diff: LiveHandlers = {};
-    const changed: { value: boolean } = { value: false };
+    const { session } = this;
+    const next = this.liveHandlers();
+    const diff = diffLiveHandlers(next, session.installed ?? getConstructedConfig(editor));
 
-    const sync = <K extends keyof LiveHandlers>(key: K, write: (value: LiveHandlers[K]) => void): void => {
-      if (desired[key] === applied[key]) {
-        return;
-      }
-
-      applied[key] = desired[key];
-      changed.value = true;
-      write(desired[key]);
-    };
-
-    sync('onChange', (value) => {
-      diff.onChange = value;
-    });
-    sync('onSave', (value) => {
-      diff.onSave = value;
-    });
-    sync('onEnter', (value) => {
-      diff.onEnter = value;
-    });
-    sync('onSubmit', (value) => {
-      diff.onSubmit = value;
-    });
-    sync('onBeforeRender', (value) => {
-      diff.onBeforeRender = value;
-    });
-    sync('onAfterRender', (value) => {
-      diff.onAfterRender = value;
-    });
-
-    if (changed.value) {
+    session.installed = next;
+    if (diff !== null) {
       editor.handlers.set(diff);
     }
   }
@@ -756,168 +809,80 @@ export class BlokEditorComponent implements AfterViewInit, DoCheck, OnDestroy, C
    */
   render(data: OutputData | LooseOutputData): Promise<void> | undefined {
     const editor = this.instance();
+    const { session } = this;
 
     if (editor === null) {
       return undefined;
     }
 
     return editor.render(data).then(() => {
-      this.lastRenderedData = data;
+      session.baseline = data;
       // Out-of-band content: nothing the reactive effect queued describes the
       // editor any more, and neither does anything it emitted earlier — a later
       // `[data]` set back to one of those payloads must render, not be dismissed
       // as an echo.
-      this.pendingData = undefined;
-      this.emittedEcho.clear();
+      session.pending = null;
+      session.emittedEcho.clear();
+    });
+  }
+
+  private optionSync: { editor: Blok; sync: LiveOptionSync } | null = null;
+
+  private optionSyncOf(editor: Blok): LiveOptionSync {
+    if (this.optionSync?.editor !== editor) {
+      this.optionSync = { editor, sync: new LiveOptionSync(editor, getConstructedConfig(editor)) };
+    }
+
+    return this.optionSync.sync;
+  }
+
+  /**
+   * Keeps one option of the live editor equal to its input, or to `[config]`
+   * and `provideBlok()` while the input is not set.
+   * @param key - the option
+   * @param own - the input's value
+   * @param resend - when to send a value the new editor was already built with
+   */
+  private syncOption<Key extends LiveOptionKey>(
+    key: Key,
+    own: () => LiveOptions[Key],
+    resend: 'always' | 'input' | 'never'
+  ): void {
+    const state: { editor: Blok | null } = { editor: null };
+
+    effect(() => {
+      const editor = this.liveEditor();
+      const input = own();
+      const value = input ?? this.layeredOptions()[key];
+
+      if (editor === null) {
+        return;
+      }
+
+      const isNew = state.editor !== editor;
+
+      const force = isNew && (resend === 'always' || (resend === 'input' && input !== undefined && input !== null));
+
+      state.editor = editor;
+      this.optionSyncOf(editor).sync(key, value, force);
     });
   }
 
   constructor() {
-    // Each effect reads `instance()` so it re-applies once the editor appears
-    // (the Angular analog of React's `editor` effect-dependency).
-    effect(() => {
-      const editor = this.instance();
-      const readOnly = this.readOnly$() ?? this.config?.readOnly;
-
-      if (editor) {
-        const { enabled, hideControls } = normalizeReadOnlyConfig(readOnly);
-
-        // Only the object form carries options; the boolean form keeps the
-        // one-argument call so it never clobbers a config-seeded hideControls.
-        if (typeof readOnly === 'object' && readOnly !== null) {
-          void editor.readOnly.set(enabled, { hideControls });
-        } else {
-          void editor.readOnly.set(enabled);
-        }
-      }
-    });
+    this.syncOption('readOnly', this.ownReadOnly, 'always');
+    this.syncOption('hideToolbar', this.hideToolbar$, 'input');
+    this.syncOption('toolbarPosition', this.toolbarPosition$, 'input');
+    this.syncOption('inlineToolbar', this.inlineToolbar$, 'input');
+    this.syncOption('theme', this.theme$, 'input');
+    this.syncOption('contrast', this.contrast$, 'input');
+    this.syncOption('width', this.width$, 'input');
+    this.syncOption('placeholder', this.placeholder$, 'input');
+    this.syncOption('tokens', this.styleTokens$, 'never');
+    // Sending the locale again would reload it and flash the default language.
+    this.syncOption('i18n', this.i18n$, 'never');
 
     effect(() => {
-      const editor = this.instance();
-      const hideToolbar = this.hideToolbar$();
-
-      if (editor && hideToolbar !== undefined) {
-        editor.toolbar.setHidden(hideToolbar);
-      }
-    });
-
-    effect(() => {
-      const editor = this.instance();
-      const toolbarPosition = this.toolbarPosition$();
-
-      if (editor && toolbarPosition !== undefined) {
-        editor.toolbar.setPosition(toolbarPosition);
-      }
-    });
-
-    // Content-compared (not identity): a new array with the same tool names is
-    // a no-op, so template-inline array literals don't thrash the assignment.
-    effect(() => {
-      const editor = this.instance();
-      const inlineToolbar = this.inlineToolbar$();
-
-      if (
-        !editor ||
-        inlineToolbar === undefined ||
-        deepEqual(inlineToolbar, this.appliedInlineToolbar)
-      ) {
-        return;
-      }
-
-      this.appliedInlineToolbar = Array.isArray(inlineToolbar) ? [...inlineToolbar] : inlineToolbar;
-      editor.tools.setInlineToolbar(inlineToolbar);
-    });
-
-    effect(() => {
-      const editor = this.instance();
-      const theme = this.theme$();
-
-      if (editor && theme !== undefined) {
-        editor.theme.set(theme);
-      }
-    });
-
-    effect(() => {
-      const editor = this.instance();
-      const contrast = this.contrast$();
-
-      if (editor && contrast !== undefined) {
-        editor.contrast.set(contrast);
-      }
-    });
-
-    effect(() => {
-      const editor = this.instance();
-      const width = this.width$();
-
-      if (editor && width !== undefined) {
-        editor.width.set(width);
-      }
-    });
-
-    effect(() => {
-      const editor = this.instance();
-      const placeholder = this.placeholder$();
-
-      if (editor && placeholder !== undefined) {
-        editor.placeholder.set(placeholder);
-      }
-    });
-
-    effect(() => {
-      const editor = this.instance();
-      const tokens = this.styleTokens$() ?? this.config?.style?.tokens;
-
-      if (!editor || tokens === undefined || deepEqual(tokens, this.appliedTokens)) {
-        return;
-      }
-
-      this.appliedTokens = { ...tokens };
-      editor.tokens.set(tokens);
-    });
-
-    effect(() => {
-      const editor = this.instance();
-      const i18n = this.i18n$() ?? this.config?.i18n;
-
-      if (!editor) {
-        return;
-      }
-
-      /*
-       * A freshly constructed editor already resolved this config during its
-       * own boot (buildConfig seeds it), so record the baseline and push
-       * nothing — re-applying it here would reload the locale after mount and
-       * flash the default language.
-       */
-      if (this.i18nAppliedFor !== editor) {
-        this.i18nAppliedFor = editor;
-        this.appliedI18n = i18n === undefined ? undefined : { ...i18n };
-
-        return;
-      }
-
-      const previous = this.appliedI18n;
-
-      if ((i18n === undefined && previous?.direction === undefined) || deepEqual(i18n, previous)) {
-        return;
-      }
-
-      this.appliedI18n = i18n === undefined ? undefined : { ...i18n };
-
-      const { locale, messages, direction } = i18n ?? {};
-      // A dropped direction must be cleared, or the editor keeps the old one.
-      const nextDirection = direction ?? (previous?.direction === undefined ? undefined : null);
-
-      void editor.i18n.update({
-        ...(locale === undefined ? {} : { locale }),
-        ...(messages === undefined ? {} : { messages }),
-        ...(nextDirection === undefined ? {} : { direction: nextDirection }),
-      });
-    });
-
-    effect(() => {
-      const editor = this.instance();
+      const editor = this.liveEditor();
 
       if (editor && this.autofocus$()) {
         editor.focus();
@@ -929,117 +894,85 @@ export class BlokEditorComponent implements AfterViewInit, DoCheck, OnDestroy, C
     // and serialized, so an unchanged reference — including the editor's own
     // echoed output — is a no-op and never clobbers the caret).
     effect(() => {
-      const editor = this.instance();
+      const editor = this.liveEditor();
       const data = this.data$();
+      const { session } = this;
 
-      if (!editor || data === undefined) {
+      if (editor === null) {
         return;
       }
 
-      // A freshly created editor was already seeded at construction. When
-      // `data` still matches that seed, record it without re-rendering; when it
-      // changed before the editor was ready, render it.
-      if (this.seededEditor !== editor) {
-        this.seededEditor = editor;
-        // A render still pending on a PRIOR editor is moot for this fresh one;
-        // clear it so its content cannot dedupe a needed render here.
-        this.pendingData = undefined;
-        // Payloads emitted by a PRIOR editor are likewise moot for this one.
-        this.emittedEcho.clear();
+      const constructed = getConstructedConfig(editor);
+      // Changed while the editor booted. Compared strictly: the looser check
+      // below does not see every field, such as the cover.
+      const changedInBoot = !session.seeded && data !== undefined && !deepEqual(data, constructed.data);
 
-        if (deepEqual(data, getConstructedData(editor))) {
-          this.lastRenderedData = data;
-
+      // Before the `undefined` return: saves made while `data` is still
+      // undefined must stay in the echo window.
+      if (!session.seeded) {
+        session.seeded = true;
+        session.baseline = session.baseline ?? constructed.data;
+        if (!changedInBoot) {
           return;
         }
       }
 
-      // Structural comparison (`equalsOutputData`, not a raw deep-equal): a host
-      // that persists the editor's own document and hands back a stripped copy —
-      // fresh `time`, dropped ids, no `lastEditedAt` stamp — is still echoing
-      // content the editor already shows, and re-rendering it would reset the
-      // caret for zero visual change. `undefined` means "nothing recorded yet",
-      // which is NOT an empty document, so it must never match.
-      const baseline = this.lastRenderedData;
-
-      if (baseline !== undefined && equalsOutputData(data, baseline)) {
+      if (data === undefined) {
         return;
       }
 
-      // Same content already queued or in flight: re-rendering it would reset
-      // the caret for zero visual change.
-      if (this.pendingData !== undefined && equalsOutputData(data, this.pendingData)) {
+      // While a render is on its way, the editor is about to show THAT document.
+      const shown = session.pending === null ? session.baseline : session.pending.data;
+      const isReset = data !== null && data === this.formReset;
+
+      this.formReset = undefined;
+
+      // `equalsOutputData`, not deepEqual: a host may hand back a saved document
+      // with a fresh `time` or without ids, and rendering it would move the caret.
+      if (!changedInBoot && shown !== undefined && equalsOutputData(data, shown)) {
         return;
       }
 
-      // Skip stale echoes: content the editor itself emitted via `onSave`
-      // recently, arriving back reshaped (fresh envelope, stripped ids) and/or
-      // late — after a newer save already replaced the baseline above. Checked
-      // WITHOUT touching `pendingData`, so an echo landing mid-render still
-      // leaves that render owning its own in-flight marker.
-      if (this.emittedEcho.matches(data)) {
+      if (session.pending === null && !isReset && session.emittedEcho.matches(data)) {
         return;
       }
 
-      // Under collaboration the document belongs to the sync service, and
-      // render() refuses a wholesale replace — so don't attempt one. The input's
-      // premise ("this value IS the document") does not hold here. Read from
-      // what the DIRECTIVE built this very editor with, never from the current
-      // `[config]`: `collaboration` is mount-fixed, so a host that rebuilds the
-      // config without the key (a template literal recomputed by change
-      // detection, an async config signal landing) is still driving a live
-      // collaboration session and deserves the warning rather than a silently
-      // rejected render.
-      const collaboration = getConstructedCollaboration(editor);
+      // The sync service owns a shared document and render() refuses to replace
+      // it. Read from the constructed config: `collaboration` is fixed at mount,
+      // so a host that drops the key still drives a shared document.
+      const { collaboration } = constructed;
 
       if (collaboration !== undefined) {
-        if (this.collaborationWarnedFor !== editor) {
-          this.collaborationWarnedFor = editor;
+        if (!session.collaborationWarned) {
+          session.collaborationWarned = true;
           console.warn(collaborationDataIgnoredMessage(collaboration.doc));
         }
 
         return;
       }
 
-      // Genuinely external content takes over: earlier emitted payloads are
-      // moot, and keeping them could wrongly no-op a later deliberate revert to
-      // one of them.
-      this.emittedEcho.clear();
+      // External content takes over: a later return to an earlier save must render.
+      session.emittedEcho.clear();
 
-      // Marked in flight, but the SUCCESS baseline does not move until the
-      // render actually lands — a failed render leaves the editor on its previous
-      // content, so claiming otherwise would dedupe away the host's retry.
-      this.pendingData = data;
-      // `data` may be null (a controlled "clear to empty"); render() throws on
-      // null, so normalize null → { blocks: [] } at the boundary.
-      // The rejection handler OWNS a failed render: without it the rejection sits
-      // in `renderChain` with no handler until the next `data` change attaches
-      // one, which the runtime reports as an unhandled rejection. Swallowing it
-      // here also leaves the chain resolved, so the next queued render still runs.
-      this.renderChain = this.renderChain
+      const pending = { data };
+
+      session.pending = pending;
+      session.renderChain = session.renderChain
         // A render queued behind a slow one may run after this editor was
         // destroyed or replaced; it must not reach the dead editor.
         .then(async () => {
           if (this.instance() !== editor) {
-            return false;
+            return;
           }
           await editor.render(toRenderableData(data));
-
-          return true;
+          session.baseline = data;
         })
-        .then(
-          (rendered) => {
-            if (rendered) {
-              this.lastRenderedData = data;
-            }
-          },
-          () => undefined
-        )
+        // Swallowed so the next queued render still runs. The baseline did not move.
+        .catch(() => undefined)
         .then(() => {
-          // Clear the in-flight marker unless a newer render has claimed it —
-          // that newer one owns the clear.
-          if (this.pendingData === data) {
-            this.pendingData = undefined;
+          // A newer render clears its own marker.
+          if (session.pending === pending) {
+            session.pending = null;
           }
         });
     });
@@ -1085,7 +1018,7 @@ export class BlokEditorComponent implements AfterViewInit, DoCheck, OnDestroy, C
 
       onCleanup(() => {
         for (const [name, handler] of handlers) {
-          editor.off(name, handler);
+          safeOff(editor, name, handler);
         }
       });
     });
@@ -1095,19 +1028,29 @@ export class BlokEditorComponent implements AfterViewInit, DoCheck, OnDestroy, C
 
   /** Seeds/renders an externally-set form value through the same dedup machinery. */
   writeValue(value: OutputData | LooseOutputData | null): void {
+    if (value !== null && value !== undefined) {
+      this.formReset = this.formWrites.has(value) ? value : undefined;
+      if (!this.emittedDocuments.has(value)) {
+        this.formWrites.add(value);
+      }
+    }
     this.data$.set(value ?? undefined);
   }
 
   registerOnChange(fn: (data: OutputData) => void): void {
     this.cvaOnChange = fn;
+    // The template is not refreshed when only the bound control changes.
+    if (this.isCurrent(this.session)) {
+      this.session.host.onFormChange = fn;
+    }
   }
 
   registerOnTouched(fn: () => void): void {
     this.cvaOnTouched = fn;
   }
 
-  /** Form disabled state maps to the editor's read-only mode (via the readOnly effect). */
+  /** A disabled control makes the editor read-only. An enabled one leaves `readOnly` as it is set. */
   setDisabledState(isDisabled: boolean): void {
-    this.readOnly$.set(isDisabled);
+    this.formDisabled$.set(isDisabled);
   }
 }

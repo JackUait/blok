@@ -1,6 +1,6 @@
 ---
 name: parallel-lint-fixes
-description: Use when fixing lint, type, or formatter issues (errors OR warnings) across multiple files. Symptoms: ESLint/TSC/Prettier errors/warnings, "files have lint issues," or need to run --fix on multiple files.
+description: 'Use when fixing lint, type, or formatter issues (errors OR warnings) across multiple files. Symptoms: ESLint/TSC/Prettier errors/warnings, "files have lint issues," or need to run --fix on multiple files.'
 ---
 
 # Parallel Lint Fixes

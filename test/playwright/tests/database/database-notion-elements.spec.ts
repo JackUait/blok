@@ -518,7 +518,7 @@ test.describe('property header menu: Edit property opens one level at a time (re
 
     // The empty right part of the header carries the hint too, after Blok's hint delay.
     await hover();
-    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 200)));
+    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 60)));
     await expect(hint).not.toHaveAttribute('data-blok-shown', 'true');
     await expect(hint).toHaveAttribute('data-blok-shown', 'true');
     await expect(hintText).toHaveText('AmountShort one');

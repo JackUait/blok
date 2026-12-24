@@ -108,6 +108,29 @@ describe('@blok scope rename', () => {
     expect(sveltePkg.peerDependenciesMeta).toBeUndefined();
   });
 
+  it('@bloklabs/solid is a workspace whose only optional peer is @solidjs/web; core has no ./solid export', () => {
+    const pkg = JSON.parse(readFileSync('package.json', 'utf-8')) as {
+      exports: Record<string, unknown>;
+    };
+
+    expect(pkg.exports['./solid']).toBeUndefined();
+
+    const solidPkg = JSON.parse(readFileSync('packages/solid/package.json', 'utf-8')) as {
+      name: string;
+      peerDependencies?: Record<string, string>;
+      peerDependenciesMeta?: unknown;
+    };
+
+    expect(solidPkg.name).toBe('@bloklabs/solid');
+    expect(solidPkg.peerDependencies).toMatchObject({
+      'solid-js': expect.any(String) as string,
+      '@solidjs/web': expect.any(String) as string,
+      '@bloklabs/core': expect.any(String) as string,
+    });
+    // Solid 1 has no @solidjs/web. As a hard peer it would block the install of a Solid 1 app.
+    expect(solidPkg.peerDependenciesMeta).toEqual({ '@solidjs/web': { optional: true } });
+  });
+
   it('@bloklabs/angular is a workspace with hard peers; core has no ./angular export', () => {
     const pkg = JSON.parse(readFileSync('package.json', 'utf-8')) as {
       exports: Record<string, unknown>;

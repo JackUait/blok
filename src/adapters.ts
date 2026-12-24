@@ -1,6 +1,6 @@
 /**
  * Internal contract for the first-party framework adapters
- * (@bloklabs/react, @bloklabs/vue, @bloklabs/angular).
+ * (@bloklabs/react, @bloklabs/vue, @bloklabs/svelte, @bloklabs/angular).
  *
  * These are the shared utilities the adapters build on so that every
  * framework exposes the IDENTICAL blocks API over one implementation.

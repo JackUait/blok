@@ -1,5 +1,5 @@
 // packages/angular/src/createAngularBlock.ts
-import { signal, type Type, type WritableSignal } from '@angular/core';
+import { signal, untracked, type Type, type WritableSignal } from '@angular/core';
 
 import type { API } from '@/types';
 import type { BlockAPI } from '@/types/api';
@@ -23,6 +23,7 @@ import { mountChildBlocks, withSlotlessDescendants } from '@bloklabs/core/adapte
 
 import type { AngularBlockRenderContext, ChildAttributesFn } from './block-context';
 import { BLOK_PORTAL_REGISTRY_CONFIG_KEY, type BlockPortalRegistry } from './block-portal-registry';
+import { clonePlain } from './clone-plain';
 
 /**
  * Every STATIC member of core's block-tool contract an Angular block may declare
@@ -310,9 +311,11 @@ export function createAngularBlock<Data = BlockToolData>(
     private readonly dataSig: WritableSignal<Readonly<Data>>;
     private readonly readOnlySig: WritableSignal<boolean>;
     private readonly ctx: AngularBlockRenderContext<Data>;
+    /**
+     * The saved data. A copy: the component may keep editing the array it
+     * committed, and must not change the baseline the next commit is compared with.
+     */
     private mirror: Readonly<Data>;
-    /** Dedup baseline: skip a redundant flush of identical data. */
-    private lastRendered: Readonly<Data>;
     private hostEl: HTMLElement | null = null;
     /** Last host passed to ctx.mountChildren, re-mounted on each data change. */
     private childHost: HTMLElement | null = null;
@@ -327,6 +330,9 @@ export function createAngularBlock<Data = BlockToolData>(
      */
     private childAttributes: ChildAttributesFn | undefined;
     private childContentAttributes: ChildAttributesFn | undefined;
+    /** Bumped for new decorators, so the watcher tracks what the new ones read. */
+    private readonly decoratorsVersion = signal(0);
+    private watchesDecorators = false;
     /** What the last decoration pass wrote, so a dropped key is cleaned up. */
     private readonly childLedger = createChildDecorationLedger();
     /** Why core built this instance — gates `onCreated`, handed to `onMounted`. */
@@ -353,9 +359,10 @@ export function createAngularBlock<Data = BlockToolData>(
 
       this.pointerDrag = (): boolean => drag?.blocks?.isPointerDragActive === true;
 
-      this.mirror = fillDefaults<Data>(spec.propSchema, (options.data ?? {}) as Record<string, unknown>);
-      this.lastRendered = this.mirror;
-      this.dataSig = signal(this.mirror);
+      const initial = fillDefaults<Data>(spec.propSchema, (options.data ?? {}) as Record<string, unknown>);
+
+      this.mirror = Object.freeze(clonePlain(initial));
+      this.dataSig = signal(initial);
       this.readOnlySig = signal(options.readOnly);
       // Absent origin means a caller that predates the signal; 'api' is core's
       // own default, so it is never mistaken for a user gesture.
@@ -390,6 +397,8 @@ export function createAngularBlock<Data = BlockToolData>(
     }
 
     public rendered(): void {
+      // The component mounted inside render(), before core gave this block its children.
+      this.remountChildren();
       spec.onRendered?.(this.blockApi);
 
       // register() mounted the component and ran its first change detection
@@ -426,12 +435,11 @@ export function createAngularBlock<Data = BlockToolData>(
 
       // Dedup: identical data → skip the flush, but still return true so core
       // keeps the block in place (no remount).
-      if (deepEqual(next, this.lastRendered)) {
+      if (deepEqual(next, this.mirror)) {
         return true;
       }
 
-      this.mirror = next;
-      this.lastRendered = next;
+      this.mirror = Object.freeze(clonePlain(next));
       this.dataSig.set(next);
       // Synchronous CD: core drives setData outside NgZone, so nothing else
       // schedules a render. Never throw (a throw would make core remount).
@@ -540,6 +548,7 @@ export function createAngularBlock<Data = BlockToolData>(
       // Ownership-scoped: core composes a REPLACEMENT block (which mounts under
       // the SAME id) before it tears this one down, so an unqualified unregister
       // here would destroy the live componentRef and blank the block.
+      this.releaseChildren();
       this.registry?.unregister(this.blockApi.id, this.hostEl ?? undefined);
       this.cancelPendingDispatch();
       spec.onRemoved?.(this.blockApi, removal);
@@ -547,8 +556,19 @@ export function createAngularBlock<Data = BlockToolData>(
 
     public destroy(): void {
       // Idempotent with removed(); unregister is safe when already absent.
+      this.releaseChildren();
       this.registry?.unregister(this.blockApi.id, this.hostEl ?? undefined);
       this.cancelPendingDispatch();
+    }
+
+    /**
+     * Frees child holders from a slot that left the page. A block that replaces
+     * this one never takes a holder out of another block's slot.
+     */
+    private releaseChildren(): void {
+      if (this.childHost !== null && !this.childHost.isConnected) {
+        this.childHost.replaceChildren();
+      }
     }
 
     /**
@@ -566,8 +586,11 @@ export function createAngularBlock<Data = BlockToolData>(
         this.previousChildHost = this.childHost;
       }
       this.childHost = host;
-      this.childAttributes = childAttributes;
-      this.childContentAttributes = childContentAttributes;
+      if (this.childAttributes !== childAttributes || this.childContentAttributes !== childContentAttributes) {
+        this.childAttributes = childAttributes;
+        this.childContentAttributes = childContentAttributes;
+        this.decoratorsVersion.update((version) => version + 1);
+      }
       host.setAttribute(DATA_ATTR.nestedBlocks, '');
       this.remountChildren();
     };
@@ -582,11 +605,28 @@ export function createAngularBlock<Data = BlockToolData>(
       // A slotless child's own children live in this slot too. Decoration and
       // the mounted event stay per DIRECT child.
       mountChildBlocks(this.childHost, withSlotlessDescendants(children, id => this.api.blocks.getChildren(id)), this.previousChildHost);
+      this.decorateChildren(children);
+      this.watchDecorators();
+      emitChildrenMounted(this.api, this.blockApi.id, children);
+    }
+
+    private decorateChildren(children: BlockAPI[]): void {
       applyChildDecoration(this.childLedger, children, {
         childAttributes: this.childAttributes,
         childContentAttributes: this.childContentAttributes,
       });
-      emitChildrenMounted(this.api, this.blockApi.id, children);
+    }
+
+    /** Decorates again when a signal the decorators read changes. */
+    private watchDecorators(): void {
+      if (this.watchesDecorators || (this.childAttributes === undefined && this.childContentAttributes === undefined)) {
+        return;
+      }
+
+      this.watchesDecorators = this.registry?.watch(this.blockApi.id, () => {
+        this.decoratorsVersion();
+        this.decorateChildren(this.blockApi.getChildren());
+      }) ?? false;
     }
 
     /**
@@ -597,7 +637,7 @@ export function createAngularBlock<Data = BlockToolData>(
      */
     private readonly commit = (patch: Partial<Data>): void => {
       const next = fillDefaults<Data>(spec.propSchema, {
-        ...(this.mirror as Record<string, unknown>),
+        ...(untracked(this.dataSig) as Record<string, unknown>),
         ...(patch as Record<string, unknown>),
       });
 
@@ -608,8 +648,7 @@ export function createAngularBlock<Data = BlockToolData>(
         return;
       }
 
-      this.mirror = next;
-      this.lastRendered = next;
+      this.mirror = Object.freeze(clonePlain(next));
       this.dataSig.set(next);
       this.registry?.flush(this.blockApi.id);
       this.remountChildren();

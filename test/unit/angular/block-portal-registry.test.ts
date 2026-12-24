@@ -35,6 +35,62 @@ class ThrowingProbe {
   }
 }
 
+const countOrThrow = (count: number): number => {
+  if (count < 0) {
+    throw new Error('bad count');
+  }
+
+  return count;
+};
+
+@Component({
+  changeDetection: ChangeDetectionStrategy.Default,
+  standalone: true,
+  template: `<span class="view">{{ ctx.data().count }}</span>`,
+})
+class FragileConstructorProbe {
+  readonly ctx = inject(BLOK_BLOCK_CONTEXT) as AngularBlockRenderContext<{ count: number }>;
+
+  constructor() {
+    countOrThrow(this.ctx.data().count);
+  }
+}
+
+@Component({
+  changeDetection: ChangeDetectionStrategy.Default,
+  standalone: true,
+  template: `<span class="view">{{ count() }}</span>`,
+})
+class FragileTemplateProbe {
+  readonly ctx = inject(BLOK_BLOCK_CONTEXT) as AngularBlockRenderContext<{ count: number }>;
+
+  count(): number {
+    return countOrThrow(this.ctx.data().count);
+  }
+}
+
+@Component({
+  changeDetection: ChangeDetectionStrategy.Default,
+  selector: 'app-fragile-child',
+  standalone: true,
+  template: '',
+})
+class FragileChildProbe {
+  constructor() {
+    countOrThrow((inject(BLOK_BLOCK_CONTEXT) as AngularBlockRenderContext<{ count: number }>).data().count);
+  }
+}
+
+@Component({
+  changeDetection: ChangeDetectionStrategy.Default,
+  standalone: true,
+  imports: [FragileChildProbe],
+  template: `<span class="view">{{ ctx.data().count }}</span><app-fragile-child />`,
+})
+class FragileParentProbe {
+  readonly ctx = inject(BLOK_BLOCK_CONTEXT) as AngularBlockRenderContext<{ count: number }>;
+}
+
 const makeCtx = (
   count: WritableSignal<{ count: number }>
 ): AngularBlockRenderContext<{ count: number }> =>
@@ -136,6 +192,60 @@ describe('createBlockPortalRegistry', () => {
       })
     ).not.toThrow();
     expect(spy).toHaveBeenCalled();
+  });
+
+  it.each([
+    ['the constructor', FragileConstructorProbe],
+    ['the template', FragileTemplateProbe],
+    ['a child component', FragileParentProbe],
+  ])('shows a block again once its data is fixed after %s threw', (_name, component) => {
+    vi.spyOn(errorHandler, 'handleError').mockImplementation(() => undefined);
+    const registry = createBlockPortalRegistry(envInjector, appRef, errorHandler);
+    const host = document.createElement('div');
+    const data = signal({ count: -1 });
+
+    registry.register('b1', { hostEl: host, component, context: makeCtx(data) });
+    data.set({ count: 2 });
+    registry.flush('b1');
+    expect(Array.from(host.querySelectorAll('.view'), (el) => el.textContent)).toEqual(['2']);
+
+    data.set({ count: 3 });
+    registry.flush('b1');
+    expect(Array.from(host.querySelectorAll('.view'), (el) => el.textContent)).toEqual(['3']);
+  });
+
+  it('keeps a component whose first render failed on a binding', () => {
+    vi.spyOn(errorHandler, 'handleError').mockImplementation(() => undefined);
+    const registry = createBlockPortalRegistry(envInjector, appRef, errorHandler);
+    const host = document.createElement('div');
+    const data = signal({ count: -1 });
+
+    registry.register('b1', { hostEl: host, component: FragileTemplateProbe, context: makeCtx(data) });
+    const view = host.querySelector('.view');
+
+    data.set({ count: 2 });
+    registry.flush('b1');
+
+    expect(view).not.toBeNull();
+    expect(host.querySelector('.view')).toBe(view);
+  });
+
+  it('keeps the mounted component when one later update throws', () => {
+    vi.spyOn(errorHandler, 'handleError').mockImplementation(() => undefined);
+    const registry = createBlockPortalRegistry(envInjector, appRef, errorHandler);
+    const host = document.createElement('div');
+    const data = signal({ count: 1 });
+
+    registry.register('b1', { hostEl: host, component: FragileTemplateProbe, context: makeCtx(data) });
+    const view = host.querySelector('.view');
+
+    data.set({ count: -1 });
+    registry.flush('b1');
+    data.set({ count: 2 });
+    registry.flush('b1');
+
+    expect(host.querySelector('.view')).toBe(view);
+    expect(view?.textContent).toBe('2');
   });
 
   it('destroyAll unmounts every registered block', () => {

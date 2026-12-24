@@ -12,7 +12,7 @@ npm install @bloklabs/angular @bloklabs/core
 
 ## Usage
 
-`BlokEditorComponent` is a standalone component: it mounts the editor, manages its lifecycle, and takes every editor config option as an input.
+`BlokEditorComponent` is a standalone component: it mounts the editor, manages its lifecycle, and takes the editor config as inputs. Options without an input of their own go in `[config]`.
 
 ```typescript
 import { Component } from '@angular/core';
@@ -33,6 +33,12 @@ export class EditorComponent {
   };
 }
 ```
+
+## Changing options later
+
+These options update the open editor, both as inputs and inside `[config]`: `readOnly`, `theme`, `contrast`, `width`, `placeholder`, `hideToolbar`, `toolbarPosition`, `inlineToolbar`, `i18n`, the style tokens (`[styleTokens]`, or `style.tokens` in `[config]`) and the callbacks. `[data]` updates it too, but `data` inside `[config]` is read once.
+
+Every other option is read when the editor is built. Change `[recreateKey]` to build a new editor.
 
 ## Saving
 

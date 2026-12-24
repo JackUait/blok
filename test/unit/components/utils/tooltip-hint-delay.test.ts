@@ -294,6 +294,22 @@ describe('Tooltip hint delay law: hints show on hover after a delay', () => {
     expect(isShown()).toBe(true);
   });
 
+  it('shows on a control that starts to fade in as the pointer lands on it, and not on one that stays hidden', () => {
+    const target = createTarget();
+
+    target.style.opacity = '0';
+    onHover(target, 'hint', { atOnce: true });
+    target.dispatchEvent(new MouseEvent('mouseenter'));
+    vi.advanceTimersByTime(0);
+    expect(isShown()).toBe(false);
+
+    // jsdom runs no transitions.
+    target.getAnimations = (): Animation[] => [Object.assign(new EventTarget(), { transitionProperty: 'opacity' }) as unknown as Animation];
+    target.dispatchEvent(new MouseEvent('mouseenter'));
+    vi.advanceTimersByTime(0);
+    expect(isShown()).toBe(true);
+  });
+
   it('shows no hint over an open menu, but does when a closing menu gives the focus back', () => {
     const target = createTarget();
     const menu = document.createElement('div');

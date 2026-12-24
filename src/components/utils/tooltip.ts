@@ -342,7 +342,7 @@ class Tooltip {
       // A pointer can rest on a control not revealed yet (a table's full screen button after a drop).
       // Keyboard focus is what reveals such a control, so it may still be fading in.
       const focusedByKey = isKeyboardModality() && document.activeElement === element;
-      const unseen = !focusedByKey && getComputedStyle(element).opacity === '0';
+      const unseen = !focusedByKey && getComputedStyle(element).opacity === '0' && !this.isFading(element);
 
       if (unseen || !this.canAnchorTo(element) || this.isBehindOpenPopover(element) || element.getAttribute(DATA_ATTR.popoverItemChildrenOpen) === 'true') {
         this.hide();
@@ -470,6 +470,17 @@ class Tooltip {
       }
     });
     this.detachObserver.observe(document.body, { childList: true, subtree: true });
+  }
+
+  /**
+   * A control hidden at rest runs no fade, so opacity 0 with a fade means it is coming in.
+   * Without this a hint with no wait is lost when the pointer goes straight to such a control.
+   * @param {HTMLElement} element - the trigger
+   */
+  private isFading(element: HTMLElement): boolean {
+    // jsdom has no getAnimations.
+    return typeof element.getAnimations === 'function'
+      && element.getAnimations().some((animation) => 'transitionProperty' in animation && animation.transitionProperty === 'opacity');
   }
 
   /**

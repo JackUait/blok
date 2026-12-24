@@ -61,8 +61,9 @@ export const createRangeTextWalker = (range: Range): Pick<TreeWalker, 'currentNo
     : container;
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const state = { reached: false, current: root };
+  const before = nodeBeforeStart(range);
 
-  walker.currentNode = root.contains(nodeBeforeStart(range)) ? nodeBeforeStart(range) : root;
+  walker.currentNode = root.contains(before) ? before : root;
 
   return {
     get currentNode(): Node {

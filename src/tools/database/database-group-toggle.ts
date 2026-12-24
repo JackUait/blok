@@ -1,3 +1,5 @@
+import { isModKey } from '../../components/utils/mod-key';
+
 /**
  * Cmd/Ctrl+Alt+T opens and closes every database group on the page
  * (notion.com/releases/2022-08-11). One document listener serves every
@@ -15,7 +17,7 @@ const targets = new Set<GroupToggleTarget>();
 
 /** `code`, not `key`: on a Mac, Alt+T types "†". */
 const isToggleAllKey = (event: KeyboardEvent): boolean =>
-  event.code === 'KeyT' && event.altKey && (event.metaKey || event.ctrlKey) && !event.shiftKey;
+  event.code === 'KeyT' && event.altKey && isModKey(event) && !event.shiftKey;
 
 const handleKeydown = (event: KeyboardEvent): void => {
   if (!isToggleAllKey(event) || event.defaultPrevented) return;

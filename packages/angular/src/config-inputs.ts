@@ -25,6 +25,7 @@ export const CONFIG_INPUT_KEYS = [
   'user',
   'resolveUser',
   'people',
+  'dates',
   'notifierPosition',
   'notifier',
   'uploader',
@@ -89,6 +90,8 @@ export abstract class BlokConfigInputs {
   @Input() resolveUser?: BlokAngularConfig['resolveUser'];
   /** The people `@` can mention. */
   @Input() people?: BlokAngularConfig['people'];
+  /** `false` when your app has its own dates: `@` and to-dos then offer none. */
+  @Input() dates?: BlokAngularConfig['dates'];
   /** Where notifications appear. */
   @Input() notifierPosition?: BlokAngularConfig['notifierPosition'];
   /** Shows notifications your own way. */

@@ -138,6 +138,15 @@ describe('bindTitleKeyboard', () => {
     expect(press(title, { key, ctrlKey: true }).defaultPrevented).toBe(true);
   });
 
+  // Control+B moves the caret one letter back.
+  it.each(['b', 'i', 'u'])('on macOS, Control+%s is left to the text and Command stays blocked', (key) => {
+    macOS.value = true;
+    const { title } = setup('Hi', 1);
+
+    expect(press(title, { key, ctrlKey: true }).defaultPrevented).toBe(false);
+    expect(press(title, { key, metaKey: true }).defaultPrevented).toBe(true);
+  });
+
   it('on macOS, Cmd+Y redoes (Notion keys)', () => {
     macOS.value = true;
     const { title, host } = setup('Hi', 2);
@@ -150,12 +159,21 @@ describe('bindTitleKeyboard', () => {
   it.each([
     ['Ctrl+Z', { key: 'z', ctrlKey: true }],
     ['Ctrl+Shift+Z', { key: 'z', ctrlKey: true, shiftKey: true }],
-    ['Ctrl+Y', { key: 'y', ctrlKey: true }],
   ] as const)('on macOS, %s does not walk history and cancels its default', (_name, init) => {
     macOS.value = true;
     const { title, host } = setup('Hi', 2);
 
     expect(press(title, init).defaultPrevented).toBe(true);
+    expect(host.undo).not.toHaveBeenCalled();
+    expect(host.redo).not.toHaveBeenCalled();
+  });
+
+  // The system puts back what Control+K cut.
+  it('on macOS, Ctrl+Y is left to the text and does not walk history', () => {
+    macOS.value = true;
+    const { title, host } = setup('Hi', 2);
+
+    expect(press(title, { key: 'y', ctrlKey: true }).defaultPrevented).toBe(false);
     expect(host.undo).not.toHaveBeenCalled();
     expect(host.redo).not.toHaveBeenCalled();
   });

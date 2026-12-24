@@ -45,9 +45,10 @@ import { getToolboxConfig } from './style-config';
 import type { ListItemStyle, ListItemConfig, ListItemData } from './types';
 import { overrideStatic } from '../../components/utils/override-static';
 import { readPasteFill } from '../../components/modules/paste/paste-fill';
-import { TODO_PEOPLE, todoMetaFields, type TodoAssignee } from '../../shared/todo-meta';
+import { TODO_DATES, TODO_PEOPLE, todoMetaFields, type TodoAssignee } from '../../shared/todo-meta';
 import { paintTodoBox } from './todo-box';
 import { editorLocale } from '../database/cells/date-format';
+import { isModKey } from '../../components/utils/mod-key';
 
 /** A moved() event that may carry the neighbours of an index move core no longer makes. */
 type IndexMoveEvent = MoveEvent & { [INDEX_MOVE_NEIGHBOURS]?: IndexMoveNeighbours; [REPARENT_IN_PLACE]?: true; [REPLAYED_ORDER]?: true };
@@ -163,7 +164,7 @@ export class ListItem implements BlockTool {
   }
 
   /** What a to-do's box needs; a non-checklist item gets none and has no box. */
-  private get todoContext(): { t: API['i18n']['t']; locale: string; people: boolean } | undefined {
+  private get todoContext(): { t: API['i18n']['t']; locale: string; people: boolean; dates: boolean } | undefined {
     if (this._data.style !== 'checklist') {
       return undefined;
     }
@@ -172,6 +173,7 @@ export class ListItem implements BlockTool {
       t: (key, vars) => this.api.i18n.t(key, vars),
       locale: editorLocale(this.api.i18n),
       people: (this.api as unknown as Record<symbol, unknown>)[TODO_PEOPLE] === true,
+      dates: (this.api as unknown as Record<symbol, unknown>)[TODO_DATES] !== false,
     };
   }
 
@@ -549,7 +551,7 @@ export class ListItem implements BlockTool {
   private handleKeyDown(event: KeyboardEvent): void {
     // Notion parity (m-11): Cmd/Ctrl+Enter toggles a to-do's checkbox IN PLACE,
     // it does not split or create a new item.
-    if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && this._data.style === 'checklist') {
+    if (event.key === 'Enter' && isModKey(event) && this._data.style === 'checklist') {
       event.preventDefault();
       void this.toggleChecked();
 

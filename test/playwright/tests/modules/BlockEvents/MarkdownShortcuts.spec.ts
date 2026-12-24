@@ -405,7 +405,7 @@ test.describe('markdown shortcuts', () => {
       const childInput = childBlock.locator('[contenteditable="true"]');
 
       await childInput.click();
-      await page.keyboard.press('Control+a');
+      await page.keyboard.press('ControlOrMeta+a');
       await page.keyboard.type('- ');
 
       // Should convert to list but preserve depth 1

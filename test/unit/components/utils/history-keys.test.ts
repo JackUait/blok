@@ -42,7 +42,8 @@ describe('historyKeyOf', () => {
       ['Ctrl+Z', key('z', { ctrlKey: true }), 'blocked'],
       ['Ctrl+Shift+Z', key('z', { ctrlKey: true, shiftKey: true }), 'blocked'],
       ['Ctrl+Cmd+Z', key('z', { ctrlKey: true, metaKey: true }), 'blocked'],
-      ['Ctrl+Y', key('y', { ctrlKey: true }), 'blocked'],
+      // The system's own yank: it puts back what Control+K cut.
+      ['Ctrl+Y', key('y', { ctrlKey: true }), null],
       ['Cmd+Shift+Y', key('y', { metaKey: true, shiftKey: true }), null],
       ['Ctrl+Shift+Y', key('y', { ctrlKey: true, shiftKey: true }), null],
       ['plain z', key('z'), null],

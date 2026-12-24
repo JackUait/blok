@@ -972,7 +972,7 @@ test.describe('inline tool marker', () => {
      * must win, whatever floats over it.
      */
     test('no color is click-shielded while a recent tile hint is open', async ({ page }) => {
-      // 8 hovers, each waiting out the 500ms hint delay.
+      // 8 hovers, each waiting out the hint delay.
       test.setTimeout(45_000);
       await createBlokWithBlocks(page, [
         {

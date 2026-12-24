@@ -217,6 +217,11 @@ export interface PopoverItemDefaultBaseParams {
   type?: PopoverItemType.Default;
 
   /**
+   * Name for screen readers of an item that shows only an icon and has no hint.
+   */
+  ariaLabel?: string;
+
+  /**
    * Displayed text.
    */
   title?: string;

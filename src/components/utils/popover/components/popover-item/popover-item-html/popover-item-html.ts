@@ -146,8 +146,8 @@ export class PopoverItemHtml extends PopoverItem {
     if (params.hint !== undefined && renderParams?.hint?.enabled !== false) {
       this.addHint(root, {
         ...params.hint,
-        position: renderParams?.hint?.position || 'right',
-        alignment: renderParams?.hint?.alignment || 'center',
+        position: params.hint.position ?? renderParams?.hint?.position ?? 'right',
+        alignment: renderParams?.hint?.alignment ?? 'start',
       });
     }
 

@@ -11,7 +11,7 @@ import { foldMenuTop, planViewBarFold } from './database-view-bar-fold';
 import { PopoverEvent } from '@/types/utils/popover/popover-event';
 import type { PopoverItemParams } from '@/types/utils/popover/popover-item';
 import { startInlineRename } from '../../components/utils/inline-rename';
-import { onHover } from '../../components/utils/tooltip';
+import { onHover, TAB_HINT_DELAY } from '../../components/utils/tooltip';
 import { rovingRadioGroup, type RovingRadioGroup } from '../../components/utils/roving-radio-group';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { isKeyboardModality } from '../../components/utils/input-modality';
@@ -587,7 +587,7 @@ export class DatabaseTabBar {
 
       hint.replaceChildren(propertyHint(view.name, detail));
     });
-    onHover(tab, hint, { bare: true, placement: 'bottom' });
+    onHover(tab, hint, { bare: true, placement: 'bottom', align: 'start', delay: TAB_HINT_DELAY });
   }
 
   private openContextPopover(tab: HTMLElement, viewId: string): void {

@@ -115,6 +115,20 @@
   transition: background-color 100ms ease-out;
 }
 
+/* A long press lifts the card: it must select no text and open no system callout. */
+@media (hover: none) {
+  [data-blok-database-card] {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  [data-blok-database-card] :is(input, textarea, [contenteditable="true"]) {
+    user-select: text;
+    -webkit-user-select: text;
+  }
+}
+
 [data-blok-database-card]:hover {
   background-color: var(--_blok-group-card-hover, hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 2.5) / alpha));
 }
@@ -7780,6 +7794,14 @@ textarea[data-blok-database-cell-input] {
 [data-blok-popover-custom-class~='blok-database-value-editor'] [data-blok-database-cell-input],
 [data-blok-popover-custom-class~='blok-database-point-editor'] [data-blok-database-cell-input] {
   min-height: 38px;
+}
+
+/* iOS Safari zooms the page into a focused field under 16px. */
+@media (hover: none) and (pointer: coarse) {
+  [data-blok-database-cell-input],
+  [data-blok-database-select-search] {
+    font-size: 16px;
+  }
 }
 
 [data-blok-database-cell-input][aria-invalid="true"] {

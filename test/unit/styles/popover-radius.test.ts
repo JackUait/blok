@@ -198,8 +198,8 @@ describe('popover family sources use only radius roles', () => {
     }
   );
 
-  it('the tooltip and the link hover card are surfaces', () => {
-    expect(roundedTokens(readSource('src/components/utils/tooltip.ts'))).toEqual(['rounded-(--blok-radius-surface)']);
+  it('a hint has the corner of a control, the link hover card is a surface', () => {
+    expect(roundedTokens(readSource('src/components/utils/tooltip.ts'))).toEqual(['rounded-(--blok-radius-control)']);
     expect(roundedTokens(readSource('src/components/utils/link-hover-card.ts'))).toEqual([
       INNER_ITEM,
       'rounded-(--blok-radius-surface)',

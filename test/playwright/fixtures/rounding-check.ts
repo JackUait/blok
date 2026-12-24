@@ -8,7 +8,7 @@ import type { RoundBox, RoundParent, RoundRole, RoundVerdict } from './rounding-
 
 export interface RoundOptions {
   /** What the root is. A block's content wrapper is not judged, only its parts; a toolbar takes its height like any control. */
-  card: 'card' | 'inline-card' | 'dialog' | 'block' | 'toolbar';
+  card: 'card' | 'inline-card' | 'dialog' | 'block' | 'toolbar' | 'hint';
   /** Elements the rules do not judge, each with a reason, as selectors matched against the element. */
   skip?: { selector: string; reason: string }[];
 }

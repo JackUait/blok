@@ -77,9 +77,9 @@ test.describe('Tooltip stays anchored to its trigger on a scrolled page', () => 
    * anchors to the viewport regardless of top-layer state, scroll position,
    * or ancestor transforms. This test pins the invariant by scrolling the
    * page a meaningful amount before hovering — without the fix the tooltip
-   * ends up ~scrollY pixels above the trigger; with the fix it stays below.
+   * ends up ~scrollY pixels away from the trigger; with the fix it stays on it.
    */
-  test('image alignment tooltip remains below its trigger after the page is scrolled', async ({ page }) => {
+  test('image alignment tooltip remains 6px above its trigger after the page is scrolled', async ({ page }) => {
     /**
      * Prepend a tall spacer so the image sits far enough down the document
      * that a 300px scroll is possible. The image itself would fit in a
@@ -130,11 +130,8 @@ test.describe('Tooltip stays anchored to its trigger on a scrolled page', () => 
 
     const tooltipBox = await requireBoundingBox(tooltip, 'Tooltip');
 
-    // Tooltip should sit BELOW the trigger (placement: bottom), horizontally
-    // centered on it. Before the fix, on a scrolled page the tooltip landed
-    // at viewport-Y = triggerBottom + 10 - scrollY — far above the trigger.
-    expect(tooltipBox.y).toBeGreaterThanOrEqual(triggerBox.y + triggerBox.height);
-    expect(tooltipBox.y).toBeLessThanOrEqual(triggerBox.y + triggerBox.height + 30);
+    // Document coordinates in place of viewport ones would move it by scrollY.
+    expect(Math.abs(triggerBox.y - (tooltipBox.y + tooltipBox.height) - 6)).toBeLessThanOrEqual(1);
 
     const tooltipCenterX = tooltipBox.x + tooltipBox.width / 2;
     const triggerCenterX = triggerBox.x + triggerBox.width / 2;

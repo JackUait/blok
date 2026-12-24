@@ -310,6 +310,28 @@ describe('PopoverInline — mutation residue', () => {
       vi.advanceTimersByTime(tooltip.HINT_DELAY);
     };
 
+    it('starts both lines of a hint at the start edge', () => {
+      hover(makeHinted());
+
+      expect(document.querySelector('[data-blok-testid="tooltip-content"] [data-alignment]')).toHaveAttribute('data-alignment', 'start');
+    });
+
+    it('starts the hint of an item with its own content at the start edge too', () => {
+      const element = document.createElement('button');
+
+      element.setAttribute('data-own-content', '');
+      const popover = new PopoverInline({ items: [ { type: PopoverItemType.Html, name: 'own', element, hint: { title: 'Link', description: 'CMD+K' } } ] });
+
+      popover.show();
+      const item = popover.getElement().querySelector('[data-own-content]')?.closest<HTMLElement>(`[${DATA_ATTR.popoverItemHtml}]`);
+
+      if (item === null || item === undefined) throw new Error('no item');
+      vi.useFakeTimers();
+      item.dispatchEvent(new MouseEvent('mouseenter'));
+      vi.advanceTimersByTime(tooltip.HINT_DELAY);
+      expect(document.querySelector('[data-blok-testid="tooltip-content"] [data-alignment]')).toHaveAttribute('data-alignment', 'start');
+    });
+
     it('points the hint bubble above the toolbar row, never sideways', () => {
       const popover = makeHinted();
 

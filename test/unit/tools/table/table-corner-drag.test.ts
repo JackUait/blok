@@ -340,7 +340,7 @@ describe('TableCornerDrag', () => {
 
       expect(target).toBe(hitZone);
       expect((content as HTMLElement).textContent).toBe(DRAG_HINT_TEXT);
-      expect(opts).toEqual(expect.objectContaining({ placement: 'bottom' }));
+      expect(opts).toEqual({ placement: 'bottom', atOnce: true });
     });
 
     it('emphasises the verb the way the add-control tooltips do', () => {

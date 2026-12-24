@@ -9,8 +9,8 @@
  * anchor.
  *
  * The fix is a channel FROM inside the component: `toolbarAnchorRef` (React,
- * Vue) and `ctx.setToolbarAnchor` (Angular, which has no ref props). All three
- * must have it — an ergonomic escape hatch present in one adapter and not the
+ * Vue), the `toolbarAnchor` attachment (Svelte) and `ctx.setToolbarAnchor`
+ * (Angular, which has no ref props). Every adapter must have it — an ergonomic escape hatch present in one adapter and not the
  * others is exactly the drift the shared contract exists to prevent — and the
  * hand-authored published `.d.ts` files must declare it, or it is unreachable
  * for a TypeScript consumer.
@@ -26,6 +26,7 @@ describe('toolbar anchor from inside the component — adapter parity', () => {
   it.each([
     ['packages/react/src/createReactBlock.tsx', 'toolbarAnchorRef'],
     ['packages/vue/src/createVueBlock.ts', 'toolbarAnchorRef'],
+    ['packages/svelte/src/createSvelteBlock.ts', 'toolbarAnchor'],
     ['packages/angular/src/block-context.ts', 'setToolbarAnchor'],
   ])('%s offers %s', (path, member) => {
     expect(read(path), `${path} has no ${member} channel`).toContain(member);
@@ -34,6 +35,7 @@ describe('toolbar anchor from inside the component — adapter parity', () => {
   it.each([
     ['packages/react/src/createReactBlock.tsx'],
     ['packages/vue/src/createVueBlock.ts'],
+    ['packages/svelte/src/createSvelteBlock.ts'],
     ['packages/angular/src/createAngularBlock.ts'],
   ])('%s refuses a DETACHED anchor rather than positioning against a zero rect', (path) => {
     const source = read(path);
@@ -47,6 +49,7 @@ describe('toolbar anchor from inside the component — adapter parity', () => {
   it.each([
     ['packages/react/types/index.d.ts', 'toolbarAnchorRef'],
     ['packages/vue/types/index.d.ts', 'toolbarAnchorRef'],
+    ['packages/svelte/types/index.d.ts', 'toolbarAnchor'],
   ])('%s publishes %s', (path, member) => {
     expect(read(path), `${path} does not publish ${member}`).toContain(member);
   });

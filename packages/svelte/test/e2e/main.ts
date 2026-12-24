@@ -6,6 +6,8 @@ export interface AppProps {
   tools: BlokConfig['tools'];
   /** Turn the page title on and place it with BlokTitle. */
   withTitle: boolean;
+  /** Start with the blocks of tools.ts in the document. */
+  withBlocks: boolean;
   onEditor: (editor: Blok) => void;
 }
 

@@ -29,10 +29,14 @@
 
     const { Paragraph, Header } = await import('/dist/tools.mjs?_v=1');
 
+    const query = new URLSearchParams(window.location.search);
+
     start(document.getElementById('root'), {
       tools: { paragraph: { class: Paragraph }, header: { class: Header } },
       // ?title=1 turns the page title on and places it with BlokTitle.
-      withTitle: new URLSearchParams(window.location.search).has('title'),
+      withTitle: query.has('title'),
+      // ?blocks=1 starts with custom blocks in the document.
+      withBlocks: query.has('blocks'),
       onEditor: (editor) => {
         window.__blokEditor = editor;
       },

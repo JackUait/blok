@@ -17,15 +17,18 @@ const read = (relative: string): string => readFileSync(join(REPO_ROOT, relative
 
 const HOOKS = ['isReadOnly', 'isDataReadOnly', 'onNavigationEnter', 'onNavigationActivate', 'onNavigationFullScreen', 'onNavigationStep', 'getToolbarAnchorElement'];
 
-const FACTORIES = [
-  'packages/react/src/createReactBlock.tsx',
-  'packages/vue/src/createVueBlock.ts',
-  'packages/angular/src/createAngularBlock.ts',
+/** The generated class, and the file that types its spec. */
+const FACTORIES: [factory: string, spec: string][] = [
+  ['packages/react/src/createReactBlock.tsx', 'packages/react/src/createReactBlock.tsx'],
+  ['packages/vue/src/createVueBlock.ts', 'packages/vue/src/createVueBlock.ts'],
+  ['packages/svelte/src/createSvelteBlock.ts', 'packages/svelte/src/block-types.ts'],
+  ['packages/angular/src/createAngularBlock.ts', 'packages/angular/src/createAngularBlock.ts'],
 ];
 
 const PUBLISHED_SPECS = [
   'packages/react/types/index.d.ts',
   'packages/vue/types/index.d.ts',
+  'packages/svelte/types/index.d.ts',
 ];
 
 describe('core BlockTool hooks reach every framework adapter', () => {
@@ -33,11 +36,11 @@ describe('core BlockTool hooks reach every framework adapter', () => {
     expect(read('types/tools/block-tool.d.ts')).toMatch(new RegExp(`\\n\\s+${hook}\\?\\(`));
   });
 
-  it.each(FACTORIES.flatMap((path) => HOOKS.map((hook) => [path, hook])))('%s forwards %s', (path, hook) => {
+  it.each(FACTORIES.flatMap(([path, spec]) => HOOKS.map((hook) => [path, hook, spec])))('%s forwards %s', (path, hook, spec) => {
     const source = read(path);
 
     expect(source, `${path} has no ${hook} method on the generated class`).toMatch(new RegExp(`public ${hook}\\(`));
-    expect(source, `${path} has no ${hook} in its spec`).toMatch(new RegExp(`\\n\\s+${hook}\\?: \\(`));
+    expect(read(spec), `${spec} has no ${hook} in the spec`).toMatch(new RegExp(`\\n\\s+${hook}\\?: \\(`));
   });
 
   it.each(PUBLISHED_SPECS.flatMap((path) => HOOKS.map((hook) => [path, hook])))('%s publishes %s', (path, hook) => {
@@ -49,12 +52,12 @@ describe('core BlockTool hooks reach every framework adapter', () => {
     expect(read('types/tools/block-tool.d.ts')).toMatch(/\n\s+removed\?\(removal\?: \{ deleted: boolean \}\)/);
   });
 
-  it.each(FACTORIES)('%s forwards removed()\'s argument to onRemoved', (path) => {
+  it.each(FACTORIES)('%s forwards removed()\'s argument to onRemoved', (path, spec) => {
     const source = read(path);
 
     expect(source).toMatch(/public removed\(removal\?: \{ deleted: boolean \}\)/);
     expect(source).toMatch(/spec\.onRemoved\?\.\(this\.blockApi, removal\)/);
-    expect(source).toMatch(/\n\s+onRemoved\?: \(block: BlockAPI, removal\?: \{ deleted: boolean \}\) => void/);
+    expect(read(spec)).toMatch(/\n\s+onRemoved\?: \(block: BlockAPI, removal\?: \{ deleted: boolean \}\) => void/);
   });
 
   it.each(PUBLISHED_SPECS)('%s publishes onRemoved with the removal argument', (path) => {

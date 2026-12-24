@@ -1,14 +1,28 @@
 <script lang="ts">
   import { BlokEditor, BlokTitle } from '@bloklabs/svelte';
   import type { OutputData } from '@bloklabs/core';
+  import { setContext } from 'svelte';
   import type { AppProps } from './main.js';
+  import { CounterTool, HighlightTool, PanelTool } from './tools.js';
 
-  let { tools, withTitle, onEditor }: AppProps = $props();
+  let { tools, withTitle, withBlocks, onEditor }: AppProps = $props();
 
   const page = (id: string, text: string): OutputData => ({ blocks: [{ id, type: 'paragraph', data: { text } }] });
 
+  const customBlocks: OutputData = {
+    blocks: [
+      { id: 'text1', type: 'paragraph', data: { text: 'Mark this' } },
+      { id: 'counter1', type: 'counter', data: { count: 3 } },
+      { id: 'panel1', type: 'panel', data: { name: 'steps' }, content: ['inner1'] },
+      { id: 'inner1', type: 'paragraph', data: { text: 'First step' }, parent: 'panel1' },
+    ],
+  };
+
+  setContext('team', 'Docs team');
+
   let ed = $state<BlokEditor>();
-  let doc = $state.raw(page('block1', 'Hello from Svelte'));
+  // svelte-ignore state_referenced_locally
+  let doc = $state.raw(withBlocks ? customBlocks : page('block1', 'Hello from Svelte'));
   let status = $state('loading');
   let output = $state('');
   let titleLog = $state('');
@@ -18,6 +32,7 @@
   let showTitle = $state(true);
   let showEditor = $state(true);
 
+  const allTools = $derived({ ...tools, counter: CounterTool, panel: PanelTool, highlight: HighlightTool });
   const pageTitle = $derived(
     withTitle
       ? {
@@ -54,7 +69,7 @@
   <BlokEditor
     bind:this={ed}
     bind:data={doc}
-    {tools}
+    tools={allTools}
     {pageTitle}
     {readOnly}
     {theme}

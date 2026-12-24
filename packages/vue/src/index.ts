@@ -9,6 +9,7 @@ export { BlokEditor } from './BlokEditor';
 export { provideBlok, useBlokDefaults, BLOK_DEFAULT_CONFIG } from './provide-blok';
 export { useBlokInstance, BLOK_EDITOR_INSTANCE } from './blok-instance';
 export { createVueBlock } from './createVueBlock';
+export { createVueInlineTool, useInlineTool } from './createVueInlineTool';
 export type { UseBlokConfig, BlokContentProps, BlokTitleProps, BreadcrumbsProps } from './types';
 export type { UseBlokReadyOptions } from './useBlokReady';
 export type {
@@ -31,4 +32,13 @@ export type {
   VueBlockMountedContext,
   VueBlockRenderProps,
   VueBlockToolContext,
+  VueBlockViewProps,
 } from './createVueBlock';
+export type { VueToolboxConfig, VueToolboxConfigEntry, VueToolboxContent } from './vue-toolbox';
+export type {
+  CreateVueInlineToolSpec,
+  InlineToolHandle,
+  InlineToolMarkOps,
+  InlineToolStatics,
+  VueInlineTool,
+} from './createVueInlineTool';

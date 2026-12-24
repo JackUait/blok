@@ -10,10 +10,12 @@ import {
   type ComponentInternalInstance,
   type PropType,
 } from 'vue';
+import { EMPTY_OUTPUT_DATA } from '@bloklabs/core/adapters';
 import { useBlok } from './useBlok';
 import { BlokContent } from './BlokContent';
 import { getContentBaseline } from './content-baseline-map';
 import { BLOK_EDITOR_CONFIG_KEYS } from './config-keys';
+import { useBlokDefaults } from './provide-blok';
 import { reportError } from './report-error';
 import { safeOff } from './safe-off';
 import type {
@@ -134,6 +136,8 @@ export const BlokEditor = defineComponent({
     // or dev-warned — it always means read-only enabled (reactive contract).
     readOnly: { type: [Boolean, Object] as PropType<BlokConfig['readOnly']>, default: undefined },
     i18n: { type: Object as PropType<BlokConfig['i18n']>, default: undefined },
+    /** Short for `i18n.locale`. It wins over the one in `i18n`, and changes the language in place. */
+    locale: { type: String, default: undefined },
     link: { type: Object as PropType<BlokConfig['link']>, default: undefined },
     linkPaste: { type: Object as PropType<BlokConfig['linkPaste']>, default: undefined },
     inlineToolbar: { type: [Array, Boolean] as PropType<string[] | boolean>, default: undefined },
@@ -201,6 +205,7 @@ export const BlokEditor = defineComponent({
   },
   setup(props, { emit, expose, attrs }) {
     const instance = getCurrentInstance();
+    const defaults = useBlokDefaults();
 
     /**
      * The `onXxx` keys currently on the component's vnode, as a sorted, stable
@@ -281,6 +286,11 @@ export const BlokEditor = defineComponent({
         if (value !== undefined) {
           config[key] = value;
         }
+      }
+
+      if (props.locale !== undefined) {
+        // `provideBlok` messages too: an own `i18n` replaces the provided one.
+        config.i18n = { ...(props.i18n ?? defaults.i18n), locale: props.locale };
       }
 
       if (hasListener('onChange')) {
@@ -425,6 +435,21 @@ export const BlokEditor = defineComponent({
         return ed.render(data).then(() => {
           getContentBaseline(ed)?.markRendered(data);
         });
+      },
+      /** Removes all content. Like `render`, safe to mix with a controlled `data` prop. */
+      clear: async (): Promise<void> => {
+        const ed = editor.value;
+
+        if (ed !== null) {
+          await ed.clear();
+          getContentBaseline(ed)?.markRendered(EMPTY_OUTPUT_DATA);
+        }
+      },
+      /** Sets read-only mode, or toggles it without `state`. Resolves to the new state. */
+      setReadOnly: async (state?: boolean): Promise<boolean> => {
+        const ed = editor.value;
+
+        return ed === null ? false : ed.readOnly.set(state ?? !ed.readOnly.isEnabled);
       },
     });
 

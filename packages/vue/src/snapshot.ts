@@ -1,6 +1,6 @@
 import { isRef, toRaw } from 'vue';
 
-const isPlainObject = (value: unknown): value is Record<string, unknown> => {
+export const isPlainObject = (value: unknown): value is Record<string, unknown> => {
   if (typeof value !== 'object' || value === null) {
     return false;
   }

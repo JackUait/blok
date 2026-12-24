@@ -43,6 +43,7 @@ import {
   resolveMoveDestination,
 } from '../../../../../../src/components/modules/drag/utils/moveDestination';
 import type { Block } from '../../../../../../src/components/block';
+import { DATA_ATTR } from '../../../../../../src/components/constants';
 
 /**
  * How many `parentId` reads the ancestor walk gets before the fixture calls it
@@ -60,6 +61,15 @@ interface TestBlock {
 
 const asBlock = (block: TestBlock): Block => block as unknown as Block;
 
+const createHolder = (): HTMLElement => {
+  const holder = document.createElement('div');
+
+  // Every block's holder carries this mark.
+  holder.setAttribute(DATA_ATTR.element, '');
+
+  return holder;
+};
+
 const createBlock = (
   id: string,
   options: { parentId?: string | null; holder?: HTMLElement } = {}
@@ -68,7 +78,7 @@ const createBlock = (
   name: 'paragraph',
   parentId: options.parentId ?? null,
   contentIds: [],
-  holder: options.holder ?? document.createElement('div'),
+  holder: options.holder ?? createHolder(),
 });
 
 interface CyclicPair {
@@ -94,7 +104,7 @@ const createCyclicPair = (): CyclicPair => {
     id,
     name: 'paragraph',
     contentIds: [],
-    holder: document.createElement('div'),
+    holder: createHolder(),
     get parentId(): string | null {
       return guardedRead(parentId);
     },

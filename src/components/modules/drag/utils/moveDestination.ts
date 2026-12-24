@@ -1,4 +1,5 @@
 import type { Block } from '../../../block';
+import { createSelector, DATA_ATTR } from '../../../constants';
 import { byIdIn, indexIn, structureStamp } from '../../../utils/block-structure';
 
 export type VerticalDropEdge = 'top' | 'bottom';
@@ -19,12 +20,6 @@ interface MoveParticipants {
 
 const uniqueBlocks = (blocks: readonly Block[]): Block[] =>
   blocks.filter((block, index) => blocks.indexOf(block) === index);
-
-const isCarriedByRoot = (
-  block: Block,
-  root: Block
-): boolean =>
-  block === root || root.holder.contains(block.holder);
 
 const hasSourceIdAncestor = (
   block: Block,
@@ -95,10 +90,14 @@ const resolveCarried = (blocks: readonly Block[], sourceBlocks: readonly Block[]
     )
     .sort((left, right) => blocks.indexOf(left) - blocks.indexOf(right));
 
+  const roots = new Set(sourceRoots);
+  // Most dragged blocks hold no element of another block, so only these are asked about the whole document.
+  const containers = sourceRoots.filter(root => root.holder.querySelector(createSelector(DATA_ATTR.element)) !== null);
+
   return {
     sourceRoots,
     footprint: blocks.filter(block =>
-      sourceRoots.some(root => isCarriedByRoot(block, root))
+      roots.has(block) || containers.some(root => root.holder.contains(block.holder))
     ),
     sourceIds: new Set(deduplicatedSources.map(block => block.id)),
   };

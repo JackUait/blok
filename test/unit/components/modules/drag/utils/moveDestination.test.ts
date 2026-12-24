@@ -1,18 +1,36 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { resolveMoveDestination } from '../../../../../../src/components/modules/drag/utils/moveDestination';
+import { DATA_ATTR } from '../../../../../../src/components/constants';
 import type { Block } from '../../../../../../src/components/block';
 import { noteStructureChange, registerBlockArray } from '../../../../../../src/components/utils/block-structure';
+
+const createHolder = (): HTMLElement => {
+  const holder = document.createElement('div');
+
+  // Every block's holder carries this mark.
+  holder.setAttribute(DATA_ATTR.element, '');
+
+  return holder;
+};
 
 const createBlock = (id: string, parentId: string | null = null): Block => ({
   id,
   name: 'paragraph',
   parentId,
   contentIds: [],
-  holder: document.createElement('div'),
+  holder: createHolder(),
 } as unknown as Block);
 
 describe('resolveMoveDestination', () => {
+  it('asks no other block whether a block without nested ones carries it', () => {
+    const blocks = Array.from({ length: 30 }, (_, index) => createBlock(`b${index}`));
+    const holders = vi.spyOn(blocks[2].holder, 'contains');
+
+    expect(resolveMoveDestination(blocks, [blocks[2]], blocks[20], 'bottom')?.footprint).toEqual([blocks[2]]);
+    expect(holders).not.toHaveBeenCalled();
+  });
+
   it.each([
     {
       name: 'single source before target',

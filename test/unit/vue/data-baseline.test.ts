@@ -206,6 +206,22 @@ describe('a recreated editor', () => {
     expect(lastBlok().readOnly.set).toHaveBeenLastCalledWith(true);
   });
 
+  it('gives nothing of the next document to the editor it replaces', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const collaboration = { doc: 'a' } as unknown as UseBlokConfig['collaboration'];
+    const { config, key } = mountUseBlok({ data: doc('A'), collaboration, onSave: () => undefined });
+
+    await ready();
+    const old = lastBlok();
+
+    old.readOnly.set.mockClear();
+    Object.assign(config, { data: doc('B'), readOnly: true, theme: 'dark', onSave: undefined });
+    key.value = 2;
+    await nextTick();
+
+    expect([old.readOnly.set, old.theme.set, old.handlers.set, old.render, warn].map((spy) => spy.mock.calls)).toEqual([[], [], [], [], []]);
+  });
+
   it('sends the last callbacks of the old editor to the config it had', async () => {
     const calls: string[] = [];
     const id = ref('a');

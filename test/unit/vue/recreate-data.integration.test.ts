@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, ref, shallowRef, type Ref } from 'vue';
 import { enableAutoUnmount, mount, type VueWrapper } from '@vue/test-utils';
-import { BlokEditor } from '../../../packages/vue/src';
+import { BlokContent, BlokEditor, useBlok } from '../../../packages/vue/src';
 import { Paragraph } from '../../../src/tools/paragraph';
 import type { OutputData } from '@/types';
 
@@ -104,5 +104,33 @@ describe('recreating the editor with the real core', () => {
     await wrapper.setProps({ data: doc('Hello') });
 
     await until(() => expect(shown(wrapper)).toBe('Hello'));
+  }, TIMEOUT);
+
+  it('delivers the last edit when the next document has no save listener', async () => {
+    const id = ref('docA');
+    const onReady = vi.fn();
+    const onSave = vi.fn();
+    const wrapper = mount(defineComponent({
+      setup() {
+        const editor = useBlok(() => ({
+          tools,
+          data: doc(id.value),
+          onReady,
+          ...(id.value === 'docA' ? { onSave } : {}),
+        }), id);
+
+        return () => h(BlokContent, { editor: editor.value });
+      },
+    }), { attachTo: document.body });
+
+    await until(() => expect(onReady).toHaveBeenCalledTimes(1));
+    await settle();
+    type(wrapper, 'docA edited');
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    id.value = 'docB';
+    await until(() => expect(onReady).toHaveBeenCalledTimes(2));
+    await settle();
+
+    expect(JSON.stringify(onSave.mock.calls)).toContain('docA edited');
   }, TIMEOUT);
 });

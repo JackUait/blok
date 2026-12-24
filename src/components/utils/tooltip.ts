@@ -1,5 +1,6 @@
 import { DATA_ATTR, TOOLTIP_INTERFACE_VALUE } from '../constants';
 
+import { isKeyboardModality } from './input-modality';
 import { shouldFlip } from './popover/popover-position';
 import { syncPortalDirection } from './portal-direction';
 import {
@@ -41,9 +42,9 @@ const DEFAULT_OFFSET = 6;
 /** Px a bubble keeps clear of the window's edges. */
 const WINDOW_EDGE = 4;
 /**
- * The only hint times in Blok (USER, 2026-12-24). A hint never shows instantly:
- * a host can ask for longer, never for less. Only {@link showReadout} and
- * {@link HintOptions.atOnce} skip the wait. Pinned by test/unit/architecture/hint-delay-law.test.ts.
+ * The only hint times in Blok (USER, 2026-12-24). A pointer never gets one instantly:
+ * a host can ask for longer, never for less. Only {@link showReadout}, {@link HintOptions.atOnce}
+ * and keyboard focus skip the wait. Pinned by test/unit/architecture/hint-delay-law.test.ts.
  */
 export const HINT_DELAY = 180;
 export const MIN_HINT_DELAY = HINT_DELAY;
@@ -109,7 +110,7 @@ class Tooltip {
          * exactly like the `visibility` case in updateTooltipVisibility().
          */
         'select-none',
-        'rounded-(--blok-radius-surface) shadow-tooltip',
+        'rounded-(--blok-radius-control) shadow-tooltip',
         // Tailwind's `ease-out` is a cubic-bezier; Notion fades with the plain keyword.
         'transition-opacity duration-[50ms] ease-[ease-out]',
         'mobile:hidden'
@@ -339,7 +340,9 @@ class Tooltip {
        */
       // A hint never covers its trigger's own open submenu, which opens on hover before the delay ends.
       // A pointer can rest on a control not revealed yet (a table's full screen button after a drop).
-      const unseen = getComputedStyle(element).opacity === '0';
+      // Keyboard focus is what reveals such a control, so it may still be fading in.
+      const focusedByKey = isKeyboardModality() && document.activeElement === element;
+      const unseen = !focusedByKey && getComputedStyle(element).opacity === '0';
 
       if (unseen || !this.canAnchorTo(element) || this.isBehindOpenPopover(element) || element.getAttribute(DATA_ATTR.popoverItemChildrenOpen) === 'true') {
         this.hide();
@@ -379,7 +382,7 @@ class Tooltip {
     syncPortalDirection(this.nodes.wrapper, { source: element, onResync: () => this.hide() });
 
     this.place(element, showingOptions);
-    this.setDescribedBy(element);
+    this.setDescribedBy(element, this.nodes.content.textContent);
     this.reveal();
   }
 
@@ -473,15 +476,22 @@ class Tooltip {
    * Point the target's `aria-describedby` at the singleton tooltip. Clears the
    * attribute from any previously-described element first, since the singleton
    * can describe only one target at a time.
+   * A hint that only repeats the name is left out: a screen reader would say it twice.
    * @param {HTMLElement} element - the element the tooltip now describes
+   * @param {string} text - what the tooltip says
    */
-  private setDescribedBy(element: HTMLElement): void {
+  private setDescribedBy(element: HTMLElement, text: string): void {
     if (this.currentTarget && this.currentTarget !== element) {
       this.currentTarget.removeAttribute(ARIA_DESCRIBEDBY_ATTRIBUTE);
     }
 
     this.currentTarget = element;
-    element.setAttribute(ARIA_DESCRIBEDBY_ATTRIBUTE, TOOLTIP_ID);
+
+    if (text.trim() === (element.getAttribute('aria-label') ?? element.textContent).trim()) {
+      element.removeAttribute(ARIA_DESCRIBEDBY_ATTRIBUTE);
+    } else {
+      element.setAttribute(ARIA_DESCRIBEDBY_ATTRIBUTE, TOOLTIP_ID);
+    }
   }
 
   /**
@@ -674,17 +684,51 @@ class Tooltip {
       this.hide();
     };
 
-    // No focus listener on purpose: hints show on hover only, so a click that focuses the trigger shows nothing.
+    // Enter and Space arrive as a click with no pointer behind it.
+    const handleKeyPress = (event: MouseEvent): void => {
+      if (event.detail === 0) {
+        handlePointerDown();
+      }
+    };
+    const focusState = { windowLeft: false };
+    // A press focuses its target too, so only a focus by key shows the hint.
+    const handleFocus = (): void => {
+      const returned = focusState.windowLeft;
+
+      focusState.windowLeft = false;
+      if (returned || options.surface === true || !isKeyboardModality()) {
+        return;
+      }
+
+      // Through the timer, so that a menu closing in this same task is gone when it is checked.
+      this.show(element, content, { ...options, atOnce: true });
+    };
+    const handleBlur = (): void => {
+      // When the whole window loses the focus, the control stays the active element.
+      focusState.windowLeft = document.activeElement === element;
+      const waiting = this.showingTimeout !== null && this.pendingTarget === element;
+
+      if (waiting || this.currentTarget === element) {
+        this.hide();
+      }
+    };
+
     element.addEventListener('pointerenter', handlePointerEnter);
     element.addEventListener('mouseenter', handleMouseEnter);
     element.addEventListener('mouseleave', handleMouseLeave);
     element.addEventListener('pointerdown', handlePointerDown, { capture: true });
+    element.addEventListener('click', handleKeyPress, { capture: true });
+    element.addEventListener('focus', handleFocus);
+    element.addEventListener('blur', handleBlur);
 
     this.hoverBindings.set(element, () => {
       element.removeEventListener('pointerenter', handlePointerEnter);
       element.removeEventListener('mouseenter', handleMouseEnter);
       element.removeEventListener('mouseleave', handleMouseLeave);
       element.removeEventListener('pointerdown', handlePointerDown, { capture: true });
+      element.removeEventListener('click', handleKeyPress, { capture: true });
+      element.removeEventListener('focus', handleFocus);
+      element.removeEventListener('blur', handleBlur);
     });
   }
 
@@ -1142,7 +1186,7 @@ export const hide = (): void => {
 };
 
 /**
- * Show tooltip on hover (mouseenter/mouseleave)
+ * Show tooltip on hover after its wait, and on keyboard focus at once
  * @param {HTMLElement} element - target element to place tooltip near
  * @param {TooltipContent} content - tooltip content
  * @param {TooltipOptions} options - tooltip options

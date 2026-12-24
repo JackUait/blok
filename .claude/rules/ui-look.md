@@ -43,15 +43,18 @@ A block never takes a hover fill, shadow or outline (Notion). Hovering a block s
 - `test/playwright/tests/ui/hover-paint-law.spec.ts` hovers every tool. `test/unit/architecture/hover-paint-coverage-law.test.ts` fails when a block tool is missing from its registry (`test/playwright/fixtures/hover-paint-fixtures.ts`).
 - Kept on purpose: the toggle arrow tints when the pointer is anywhere on the title row (USER, 2026-08-19), and the spacer's dashed outline (exempt in the law).
 
-### Hints show on hover only, after a delay
-A hint (tooltip) NEVER shows instantly. It shows only when the pointer hovers its trigger, and only after a delay. Focus never shows a hint, because a click focuses its target and the hint would pop up at once.
+### Hints show on hover after a wait, and on keyboard focus at once
+A pointer NEVER gets a hint (tooltip) instantly: it rests on the control first. A focus that a press caused shows none, because a click would open the hint at once. Tab shows it with no wait, as in Notion (USER, 2026-12-24).
 
 - Use `onHover` or `show` from `src/components/utils/tooltip.ts`. They wait `HINT_DELAY`, 180ms, as Notion does (USER, 2026-12-24): long enough that a pointer passing by opens nothing, short enough to feel ready. A shorter `delay` from a host is raised to it. A hint leaves 60ms after the pointer. There is no warm window, so moving to the next trigger waits again.
 - The plus button and the block handle wait `PASSING_HINT_DELAY`, 330ms (USER, 2026-12-24): the pointer crosses them on its way to the text. Nothing else does.
 - A view tab waits `TAB_HINT_DELAY`, 510ms: its name already shows. The table's add bars and its corner pass `atOnce` and wait for nothing: they show only near the pointer, so reaching one is on purpose (USER, 2026-12-24).
 - These are the only hint times. A call site passes no number and no constant of its own, not for leaving either.
 - `showReadout` skips the wait. Use it only for live feedback during a gesture, like the table's `3×4` size readout while dragging. Never use it for a hover hint.
-- Do not add a `focus`/`focusin` listener that shows a hint.
+- `onHover` also handles the keyboard: a call site adds no `focus`/`focusin` listener of its own. The hint follows the same switch as the focus ring (`isKeyboardModality`), so ring and hint come together.
+- **It goes away** when the pointer or the focus leaves, on a press by pointer or key, and on Escape, which leaves the focus where it is. Other keys leave it. It stays away while a menu it is not part of is open, and when the window gets the focus back.
+- A hover card (`surface: true`) is not a hint and does not open on focus.
+- A hint is a description for screen readers only when it says more than the control's name.
 - Hover cards with their own timer follow the same rule: the toolbox preview card (`src/components/ui/toolbox-preview.ts`) and the link hover card. No warm window. One exception (USER, 2026-10-07): an open toolbox preview card moves to the next row and swaps its drawing at once, and stays open over a section label; only its first open waits.
 - One exception (USER, 2026-12-14): the breadcrumb navigator (`src/components/breadcrumbs/navigator.ts`) is a menu, not a hint. As in Notion, a crumb's menu opens 115ms after hover, a row's children 110ms, and every card closes 200ms after the pointer leaves.
 - `test/unit/architecture/hint-delay-law.test.ts` enforces this. A new `showReadout` user goes in its `READOUT_USERS` with a reason. The playground's Hints page (`/design-system/hints`) shows both waits live.
@@ -118,6 +121,7 @@ Every rounded thing in Blok, now and in future, takes its corner from these rule
 - `test/playwright/tests/ui/rounding-law.spec.ts` opens every surface in `test/playwright/fixtures/rounding-surfaces.ts` and judges every rounded element in it, at rest and with every hover, focus and selected style on. `rounding-blocks-law.spec.ts` does the same for every block tool. The rules are one pure function, `test/playwright/fixtures/rounding-rules.ts`, unit-tested in `rounding-rules.test.ts`.
 - `test/unit/architecture/rounding-coverage-law.test.ts` fails when a file that builds a floating surface is not in that registry. A new surface is not done until it is there and green.
 - The law cannot tell a button from a chip, so it accepts any pill. Rule 5 for buttons is on you.
+- A hint is not a card: its corner is 6 at any height, `--blok-radius-control` (USER, 2026-12-24). Hover cards and menus stay 10. The law knows it as the `hint` role.
 - One exception (USER, 2026-12-14): a block's background fill is 3 (`--blok-radius-block-fill`) at any height. Notion's is 6, but the user wants it less round. The law knows it as the `block-fill` role.
 
 ### A scrollbar never runs into a rounded corner

@@ -5,20 +5,21 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 /**
- * ARCHITECTURE LAW — a hint never shows instantly.
+ * ARCHITECTURE LAW — a pointer never gets a hint instantly.
  *
- * A hint (tooltip) appears only on hover, and only after a delay. The tooltip
- * module enforces it at runtime; this law keeps call sites from working around
- * it:
+ * A hint (tooltip) shows on hover after a wait, and on keyboard focus at once.
+ * A focus that a press caused shows none. The tooltip module enforces it at
+ * runtime; this law keeps call sites from working around it:
  *
  * 1. `showReadout` (no delay) is for live feedback during a gesture, never for
  *    a hover hint. Only the files in READOUT_USERS may import it, each with a
  *    reason.
  * 2. Every time comes from the tooltip module (USER, 2026-12-24): 180ms, and
- *    330ms for the controls in PASSED_CONTROLS. No number and no constant of
+ *    330ms for the controls in PASSED_CONTROLS. A view tab waits longer and the
+ *    table's add bars not at all: hint-place-law.test.ts holds those. No number and no constant of
  *    its own at a call site, for showing or for leaving.
- * 3. No `focus` / `focusin` listener shows a hint. A click focuses its target,
- *    so a focus-driven hint opens at once on click.
+ * 3. No `focus` / `focusin` listener of a call site shows a hint. A click focuses
+ *    its target too, and only the module's one listener tells the two apart.
  */
 
 const SRC_ROOT = join(__dirname, '../../../src');
@@ -40,6 +41,7 @@ const PASSED_CONTROLS: Record<string, string> = {
 const TIME_OWNERS = new Set(['components/utils/tooltip.ts', 'components/modules/api/tooltip.ts']);
 
 const HINT_EXPORTS = new Set(['show', 'onHover']);
+const SHARED_WAITS = new Set(['PASSING_HINT_DELAY', 'TAB_HINT_DELAY']);
 const FOCUS_EVENTS = new Set(['focus', 'focusin']);
 
 const collect = (dir: string, out: string[] = []): string[] => {
@@ -183,7 +185,7 @@ const privateTimes = (scanned: FileScan): string[] => {
     for (const name of named.has('duration') ? [] : ['delay', 'hideDelay']) {
       const property = named.get(name);
       const shared = property !== undefined && ts.isPropertyAssignment(property) && ts.isIdentifier(property.initializer)
-        && scanned.bindings.get(property.initializer.text) === 'PASSING_HINT_DELAY';
+        && SHARED_WAITS.has(scanned.bindings.get(property.initializer.text) ?? '');
 
       if (property !== undefined && !shared) {
         found.push(`${scanned.rel}:${lineOf(scanned, property)} ${property.getText()}`);
@@ -194,7 +196,7 @@ const privateTimes = (scanned: FileScan): string[] => {
   return found;
 };
 
-describe('hint delay law: hints show on hover only, after a delay', () => {
+describe('hint delay law: hints wait for a pointer, and come at once for a key', () => {
   it('scans the files that use the tooltip', () => {
     expect(files.filter((f) => f.bindings.size > 0).length).toBeGreaterThan(10);
   });
@@ -228,8 +230,9 @@ describe('hint delay law: hints show on hover only, after a delay', () => {
     expect(privateTimes(scanText(join(SRC_ROOT, 'tools/sample.ts'), `import { show, onHover } from '../components/utils/tooltip';\n${code}`))).toHaveLength(1);
   });
 
-  it('shows no hint from a focus listener', () => {
+  it('shows a hint on focus from one place only, which asks for a key first', () => {
     const offenders: string[] = [];
+    const inModule: string[] = [];
 
     for (const scanned of files) {
       const isTooltipModule = scanned.rel === relative(SRC_ROOT, TOOLTIP_MODULE);
@@ -251,13 +254,15 @@ describe('hint delay law: hints show on hover only, after a delay', () => {
 
         const body = listenerBody(scanned, handler);
 
-        // Inside the tooltip module every listener belongs to a hint trigger.
-        if (isTooltipModule || (body !== null && callsHint(scanned, body))) {
+        if (isTooltipModule) {
+          inModule.push(body?.getText() ?? '');
+        } else if (body !== null && callsHint(scanned, body)) {
           offenders.push(`${scanned.rel}:${lineOf(scanned, node)} '${event.text}' listener`);
         }
       });
     }
 
     expect(offenders).toStrictEqual([]);
+    expect(inModule).toStrictEqual([expect.stringContaining('isKeyboardModality()')]);
   });
 });

@@ -5,6 +5,7 @@ import {
   hide,
   HINT_DELAY,
   MIN_HINT_DELAY,
+  offHover,
   onHover,
   PASSING_HINT_DELAY,
   show,
@@ -35,7 +36,25 @@ const hoverOut = (element: HTMLElement): void => {
   element.dispatchEvent(new MouseEvent('mouseleave', { bubbles: true }));
 };
 
-describe('Tooltip hint delay law: hints show on hover only, after a delay', () => {
+const pressKey = (key: string): void => {
+  (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+};
+
+/** Focus as Tab moves it: the key first, then the focus. */
+const tabTo = (element: HTMLElement): void => {
+  pressKey('Tab');
+  element.focus();
+  vi.advanceTimersByTime(0);
+};
+
+/** Focus as a press moves it. */
+const pressOn = (element: HTMLElement): void => {
+  element.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'mouse', bubbles: true }));
+  element.focus();
+  vi.advanceTimersByTime(0);
+};
+
+describe('Tooltip hint delay law: hints show on hover after a delay', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.useFakeTimers();
@@ -188,15 +207,145 @@ describe('Tooltip hint delay law: hints show on hover only, after a delay', () =
     expect(isShown()).toBe(true);
   });
 
-  it('never opens a hint on focus, so a click on the trigger shows nothing at once', () => {
+  it('shows at once on a focus by key, never on a focus by a press', () => {
     const target = createTarget();
 
     onHover(target, 'hint');
-    target.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
-
+    pressOn(target);
     vi.advanceTimersByTime(HINT_DELAY * 2);
-
     expect(isShown()).toBe(false);
+
+    target.blur();
+    tabTo(target);
+    expect(isShown()).toBe(true);
+    expect(getWrapper()?.textContent).toBe('hint');
+  });
+
+  it('hides on Escape and leaves the focus where it is; other keys leave the hint', () => {
+    const target = createTarget();
+
+    onHover(target, 'hint');
+    tabTo(target);
+    pressKey('ArrowDown');
+    expect(isShown()).toBe(true);
+
+    pressKey('Escape');
+    vi.advanceTimersByTime(HINT_DELAY * 2);
+    expect(isShown()).toBe(false);
+    expect(document.activeElement).toBe(target);
+  });
+
+  it('hides when the focus leaves, and when a key presses the control', () => {
+    const target = createTarget();
+
+    onHover(target, 'hint');
+    tabTo(target);
+    expect(isShown()).toBe(true);
+    target.blur();
+    expect(isShown()).toBe(false);
+
+    tabTo(target);
+    expect(isShown()).toBe(true);
+    // The browser turns Enter and Space on a button into a click.
+    target.click();
+    expect(isShown()).toBe(false);
+  });
+
+  it('keeps the hint under the pointer when the focus leaves another control', () => {
+    const focused = createTarget();
+    const hovered = createTarget();
+
+    onHover(focused, 'focused');
+    onHover(hovered, 'hovered');
+    tabTo(focused);
+    expect(getWrapper()?.textContent).toBe('focused');
+    hoverIn(hovered);
+    vi.advanceTimersByTime(HINT_DELAY);
+    focused.blur();
+    expect(isShown()).toBe(true);
+    expect(getWrapper()?.textContent).toBe('hovered');
+  });
+
+  it('shows nothing when the window gets the focus back, since nobody moved it', () => {
+    const target = createTarget();
+
+    onHover(target, 'hint');
+    tabTo(target);
+    expect(isShown()).toBe(true);
+
+    // Leaving the window blurs the control, which stays the active element.
+    target.dispatchEvent(new FocusEvent('blur'));
+    expect(isShown()).toBe(false);
+    target.dispatchEvent(new FocusEvent('focus'));
+    vi.advanceTimersByTime(HINT_DELAY * 2);
+    expect(isShown()).toBe(false);
+
+    target.blur();
+    tabTo(target);
+    expect(isShown()).toBe(true);
+  });
+
+  it('shows on a control that is still see-through, since its focus is what reveals it', () => {
+    const target = createTarget();
+
+    target.style.opacity = '0';
+    onHover(target, 'hint');
+    tabTo(target);
+    expect(isShown()).toBe(true);
+  });
+
+  it('shows no hint over an open menu, but does when a closing menu gives the focus back', () => {
+    const target = createTarget();
+    const menu = document.createElement('div');
+
+    menu.setAttribute('data-blok-popover-opened', 'true');
+    document.body.append(menu);
+    onHover(target, 'hint');
+    tabTo(target);
+    expect(isShown()).toBe(false);
+
+    target.blur();
+    pressKey('Escape');
+    target.focus();
+    menu.remove();
+    vi.advanceTimersByTime(0);
+    expect(isShown()).toBe(true);
+  });
+
+  it('leaves a hover card to the pointer: only a hint shows on focus', () => {
+    const [card, target] = [createTarget(), createTarget()];
+
+    onHover(card, 'card', { surface: true });
+    onHover(target, 'hint');
+    tabTo(card);
+    vi.advanceTimersByTime(HINT_DELAY * 2);
+    expect(isShown()).toBe(false);
+    tabTo(target);
+    expect(isShown()).toBe(true);
+  });
+
+  it('drops the focus with the hover when the hint is taken off', () => {
+    const target = createTarget();
+
+    onHover(target, 'hint');
+    tabTo(target);
+    expect(isShown()).toBe(true);
+    target.blur();
+    offHover(target);
+    tabTo(target);
+    expect(isShown()).toBe(false);
+  });
+
+  it('describes a control only when the hint says more than its name', () => {
+    const target = createTarget();
+
+    target.setAttribute('aria-label', 'Copy link');
+    showReadout(target, 'Copy link');
+    expect(target.hasAttribute('aria-describedby')).toBe(false);
+    showReadout(target, 'Copy link to this block');
+    expect(target.getAttribute('aria-describedby')).toBe('blok-tooltip');
+    showReadout(target, 'Copy link');
+    expect(target.hasAttribute('aria-describedby')).toBe(false);
   });
 
   it('shows a drag readout at once, since it is live feedback and not a hover hint', () => {

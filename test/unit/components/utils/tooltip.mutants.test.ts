@@ -22,8 +22,7 @@ const HOVER_EVENT_NAMES = [
   'pointerenter',
   'mouseenter',
   'mouseleave',
-  'pointerdown',
-] as const;
+  'pointerdown', 'click', 'focus', 'blur' ] as const;
 
 type AnchorRect = {
   left: number;
@@ -152,7 +151,7 @@ describe('Tooltip utility — mutation coverage', () => {
         'data-[blok-tooltip-surface]:bg-transparent',
         'data-[blok-tooltip-surface]:shadow-none',
         'select-none',
-        'rounded-(--blok-radius-surface)',
+        'rounded-(--blok-radius-control)',
         'shadow-tooltip',
         'transition-opacity',
         'duration-[50ms]',

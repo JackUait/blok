@@ -268,6 +268,7 @@ describe('DatabaseTableView', () => {
 
         // jsdom lays out nothing; room above the header keeps the hint on top.
         vi.spyOn(cellEl, 'getBoundingClientRect').mockReturnValue(DOMRect.fromRect({ x: 100, y: 300, width: 200, height: 33 }));
+        cellEl.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
         cellEl.dispatchEvent(new FocusEvent('focus'));
         vi.advanceTimersByTime(HINT_DELAY);
         expect(shownHint()).toBeNull();

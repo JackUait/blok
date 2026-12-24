@@ -38,7 +38,7 @@ export interface TooltipOptions {
 
   /**
    * Milliseconds to wait before the hint shows. Defaults to 180.
-   * Values below 180 are raised to 180: a hint never shows instantly.
+   * Values below 180 are raised to 180: a pointer never gets a hint instantly.
    */
   delay?: number;
 
@@ -64,8 +64,9 @@ export interface Tooltip {
   hide: () => void;
 
   /**
-   * Show the tooltip when the pointer hovers `element`, after `delay`.
-   * Focus does not show it. Pressing the element hides it.
+   * Show the tooltip when the pointer hovers `element`, after `delay`, and at once
+   * when the keyboard moves the focus to it. A focus that a press caused does not
+   * show it. Pressing the element, leaving it and Escape hide it.
    *
    * @param {HTMLElement} element
    * @param {TooltipContent} content

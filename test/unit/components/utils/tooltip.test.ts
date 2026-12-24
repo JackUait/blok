@@ -1271,6 +1271,20 @@ describe('Tooltip utility', () => {
     expect(wrapper.style.top).toBe('624px');
   });
 
+  it('stays 4px clear of the top and the start edge of the window', () => {
+    const target = createTargetElement({ left: 0, top: 0, width: 20, height: 20 });
+
+    showReadout(target, 'edge');
+    const wrapper = getTooltipWrapper();
+
+    if (wrapper === null) throw new Error('Tooltip wrapper should exist');
+    setWrapperSize(wrapper, 200, 30);
+    showReadout(target, 'edge', { placement: 'bottom' });
+    expect(wrapper.style.left).toBe('4px');
+    showReadout(target, 'edge', { placement: 'right' });
+    expect(wrapper.style.top).toBe('4px');
+  });
+
   it('clamps a bottom-placed tooltip horizontally so it stays within the viewport', () => {
     const target = createTargetElement({
       left: 1000,

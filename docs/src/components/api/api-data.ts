@@ -4580,7 +4580,7 @@ const listItemBlock: OutputBlockData = {
     badge: "Adapters",
     title: "BlokEditor component",
     description:
-      "The all-in-one editor component shipped by the framework adapters. It is <BlokEditor> in @bloklabs/react and @bloklabs/vue, and <blok-editor> (BlokEditorComponent) in @bloklabs/angular.\n\nReact and Vue accept every editor config option as a prop. They forward unknown props and attributes to the container div.\n\nAngular works differently. It declares a fixed set of `@Input()`s: tools, data, readOnly, hideToolbar, toolbarPosition, inlineToolbar, theme, width, placeholder, styleTokens, i18n, autofocus, migrations, onBeforeRender, onBeforePaste and onError.\n\nEvery other config key goes through the `[config]` escape hatch. That covers sanitizer, minHeight, defaultBlock, dataModel, link, linkPaste, tunes, user, resolveUser, uploader, server, ticket, persistence, collaboration, notifier, logLevel, onEnter, onSubmit, scrollToBlock and so on. Angular also does not forward host attributes onto the container div.\n\nYou read the live Blok instance in each adapter.\n\n- In React use ref/onReady.\n- In Vue use the `instance` on a template ref or the `@ready` emit.\n- In Angular use the `instance` signal or the `(ready)` output.\n\nThe props below cover the adapter-specific surface. Everything else matches the Configuration options.",
+      "The all-in-one editor component shipped by the framework adapters. It is <BlokEditor> in @bloklabs/react and @bloklabs/vue, and <blok-editor> (BlokEditorComponent) in @bloklabs/angular.\n\nReact and Vue accept every editor config option as a prop. They forward unknown props and attributes to the container div.\n\nIn Angular every config option has an input or an output. The style tokens are `[styleTokens]`, and the other `style` keys go through `[config]`.\n\nAngular's `[config]` takes a whole config object, for a config you build in code. An input wins over it. A new `[config]` object updates the open editor where core can change the option in place. Its `data` is read once. Angular does not forward host attributes onto the container div.\n\nYou read the live Blok instance in each adapter.\n\n- In React use ref/onReady.\n- In Vue use the `instance` on a template ref or the `@ready` emit.\n- In Angular use the `instance` signal or the `(ready)` output.\n\nThe props below cover the adapter-specific surface. Everything else matches the Configuration options.",
     example: `import { useState } from 'react';
 import { BlokEditor } from '@bloklabs/react';
 import { Header, Paragraph, List } from '@bloklabs/core/tools';
@@ -4682,7 +4682,7 @@ bootstrapApplication(AppComponent, {
         type: "Record<string, ToolConstructable | ToolSettings>",
         default: "—",
         description:
-          "Block tools to register. React only: functions anywhere inside a tool's config (for example an uploader callback) are re-bound to the latest render automatically. So inline closures are safe, and only a changed tool class needs a `deps` entry.\n\nVue and Angular have no equivalent. There a closure in a tool config is captured when the editor is constructed, and then goes stale. Keep it in a stable ref/field, or force a rebuild by changing `recreateKey`.",
+          "Block tools to register. In React and Angular, functions anywhere inside a tool's config (for example an uploader callback) are re-bound to the latest render automatically. So inline closures are safe, and only a changed tool class needs a `deps` entry (`recreateKey` in Angular).\n\nVue has no equivalent. There a closure in a tool config is captured when the editor is constructed, and then goes stale. Keep it in a stable ref/field, or force a rebuild by changing `recreateKey`.",
       },
       {
         option: "data",
@@ -4717,7 +4717,7 @@ bootstrapApplication(AppComponent, {
         type: "DependencyList (React) | unknown (Vue, Angular)",
         default: "[] (React)",
         description:
-          "Values whose identity change destroys and recreates the editor. Use it for structural config like tool classes.\n- React takes an array, `deps`, and recreates when any entry's identity changes.\n- Vue (`:recreate-key`) and Angular ([recreateKey]) take a single value instead.\n  - They recreate when that value's identity changes, so pass a fresh object/array literal or a bumped counter.\n  - `deps` does not exist on Vue/Angular.\n\nKeep each value referentially stable. Functions inside tool configs do not belong here on React. They are re-bound to the latest render automatically.",
+          "Values whose identity change destroys and recreates the editor. Use it for structural config like tool classes.\n- React takes an array, `deps`, and recreates when any entry's identity changes.\n- Vue (`:recreate-key`) and Angular ([recreateKey]) take a single value instead.\n  - They recreate when that value's identity changes, so pass a fresh object/array literal or a bumped counter.\n  - `deps` does not exist on Vue/Angular.\n\nKeep each value referentially stable. Functions inside tool configs do not belong here on React and Angular. They are re-bound to the latest render automatically.",
       },
       {
         option: "readOnly",
@@ -4775,14 +4775,14 @@ bootstrapApplication(AppComponent, {
         type: "string",
         default: "—",
         description:
-          "React only. A library-neutral BCP-47 shorthand for `i18n.locale`. It is folded into the i18n config and applied in place via editor.i18n.update({ locale }), so a language switch keeps caret, focus and undo history.\n\nWhen both are given, it wins over `i18n.locale`. Pair it with `getDirection` / `normalizeLocale`, re-exported from @bloklabs/react, to compute `dir` and validate tags yourself.\n\nVue and Angular have no such prop. There you pass the locale inside the `i18n` prop/input.",
+          "React and Angular. A library-neutral BCP-47 shorthand for `i18n.locale`. It is folded into the i18n config and applied in place via editor.i18n.update({ locale }), so a language switch keeps caret, focus and undo history.\n\nWhen both are given, it wins over `i18n.locale`. Pair it with `getDirection` / `normalizeLocale`, re-exported from @bloklabs/react and @bloklabs/angular, to compute `dir` and validate tags yourself.\n\nVue has no such prop. There you pass the locale inside the `i18n` prop.",
       },
       {
         option: "pageTitle",
         type: "boolean | TitleConfig",
         default: "—",
         description:
-          "Turns on the page title above the first block. It is read once, when the editor is created. Later changes go through `editor.title`, and `BlokTitle` places the title elsewhere.\n\nThe `onChange` and `onIconChange` callbacks stay live. The adapters wrap them, so a new closure from a later render is the one that gets called.\n\n- React and Angular read the latest props or `[config]`.\n- Vue reads the latest value of the config getter. A plain object passed to `useBlok` stays a snapshot.\n\nAngular has no `pageTitle` input. Pass it through `[config]`.",
+          "Turns on the page title above the first block. It is read once, when the editor is created. Later changes go through `editor.title`, and `BlokTitle` places the title elsewhere.\n\nThe `onChange` and `onIconChange` callbacks stay live. The adapters wrap them, so a new closure from a later render is the one that gets called.\n\n- React and Angular read the latest props or `[config]`.\n- Vue reads the latest value of the config getter. A plain object passed to `useBlok` stays a snapshot.\n\nIn Angular it is the `[pageTitle]` input.",
       },
       {
         option: "autofocus",

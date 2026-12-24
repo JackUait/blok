@@ -396,6 +396,27 @@ describe('CrossBlockSelection', () => {
     });
   });
 
+  describe('dropping the block selection when a text drag starts', () => {
+    it('writes only to the selected blocks', () => {
+      const written: Block[] = [];
+
+      blocks[1].selected = true;
+      blocks.forEach((block) => {
+        const wasSelected = block.selected;
+
+        Object.defineProperty(block, 'selected', {
+          configurable: true,
+          get: () => wasSelected,
+          set: () => written.push(block),
+        });
+      });
+
+      accessPrivate<() => void>(crossBlockSelection, 'deselectAllBlocks').call(crossBlockSelection);
+
+      expect(written).toStrictEqual([blocks[1]]);
+    });
+  });
+
   describe('isCrossBlockSelectionStarted', () => {
     it('returns true when selection spans multiple blocks', () => {
       setPrivate(crossBlockSelection, 'firstSelectedBlock', blocks[0]);

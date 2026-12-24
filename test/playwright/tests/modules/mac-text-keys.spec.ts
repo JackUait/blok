@@ -25,8 +25,7 @@ interface FieldState {
   end: number;
 }
 
-const block = (page: Page, id: string): Locator => page.locator(`[data-blok-id="${id}"]`);
-const textOf = (page: Page, id: string): Locator => block(page, id).getByRole('textbox');
+const textOf = (page: Page, id: string): Locator => page.locator(`[data-blok-id="${id}"] [contenteditable="true"]`);
 const code = (page: Page): Locator => textOf(page, 'a').locator('code');
 const findBar = (page: Page): Locator => page.getByTestId('find-bar');
 

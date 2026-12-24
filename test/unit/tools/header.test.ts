@@ -455,7 +455,7 @@ describe('Header Tool - Custom Configurations', () => {
         expect(arrow?.className).toMatch(/\btext-(?:xs|sm|base|lg|xl|\dxl)\b/);
       });
 
-      it('wires an Expand/Collapse tooltip on the arrow', () => {
+      it('gives the arrow a name and no hint', () => {
         const options = createHeaderOptions({ text: 'Toggle Heading', level: 2, isToggleable: true });
         const header = new Header(options);
         const element = header.render();
@@ -467,7 +467,8 @@ describe('Header Tool - Custom Configurations', () => {
 
         arrow.dispatchEvent(new MouseEvent('mouseenter'));
 
-        expect(tooltipShow).toHaveBeenCalledWith(arrow, arrow.getAttribute('aria-label'), expect.anything());
+        expect(arrow.getAttribute('aria-label')).not.toBeNull();
+        expect(tooltipShow).not.toHaveBeenCalled();
       });
 
       it('re-adds its OWN missing arrow even when a nested toggle child has one', () => {

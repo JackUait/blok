@@ -290,7 +290,7 @@ describe('Blok parts that paint the same element as Notion', () => {
   const normal = (token: string): string[] => declarations(token, SHEET).slice(0, 3);
 
   it('draws tooltip text in the inverse ink', () => {
-    expect(read('src/components/utils/tooltip.ts')).toContain("'text-text-on-accent text-xs text-center'");
+    expect(read('src/components/utils/tooltip.ts')).toContain("'text-text-on-accent text-xs text-start'");
     expect(read('src/components/modules/toolbar/tooltip.ts')).toContain("span.style.color = 'var(--blok-text-on-accent)';");
   });
 

@@ -122,7 +122,12 @@ export class PageReferenceTrigger extends BlockEventComposer {
     const input = block?.currentInput;
     const page = this.pageConfig;
 
-    if (event.isComposing || this.Blok.ReadOnly.isEnabled ||
+    // Composed text opens no menu, as it may still change. An open menu follows it: Android keyboards compose every word.
+    if (event.isComposing && !this.opened) {
+      return false;
+    }
+
+    if (this.Blok.ReadOnly.isEnabled ||
       block === undefined || input === undefined || !isTextLikeBlock(block.tool) ||
       Dom.isNativeInput(event.target) || isInsideKeyboardOwner(event.target) ||
       !(event.target instanceof Node) || !input.contains(event.target)) {

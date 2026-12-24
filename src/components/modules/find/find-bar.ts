@@ -961,7 +961,7 @@ export class FindBar {
         ? [label]
         : [label, { text: '  ', highlight: false }, { text: shortcut, highlight: false, direction: 'ltr' as const }]];
 
-    onHover(element, createTooltipContent(lines), { placement: 'bottom', delay: 400 });
+    onHover(element, createTooltipContent(lines), { placement: 'bottom' });
   }
 
   /**

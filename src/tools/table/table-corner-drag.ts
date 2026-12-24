@@ -209,7 +209,7 @@ export class TableCornerDrag {
     showTooltip(
       this.hitZone,
       createTooltipContent([this.i18n.t('tools.table.dragToAddRemoveRowsColumns')]),
-      { placement: 'bottom' }
+      { placement: 'bottom', atOnce: true }
     );
   }
 

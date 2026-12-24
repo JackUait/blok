@@ -4,6 +4,7 @@
  * tone into the dot as a circle.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { onHover } from '../../../../../src/components/utils/tooltip';
 import { EmojiPicker } from '../../../../../src/tools/callout/emoji-picker';
 
 vi.mock('../../../../../src/components/utils/tooltip', () => ({
@@ -104,6 +105,14 @@ describe('EmojiPicker skin-tone Arc', () => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
     localStorage.clear();
+  });
+
+  it('names the button in a hint under it, with no browser title', () => {
+    const toggle = element.querySelector('[data-emoji-picker-skin-toggle]');
+    const call = vi.mocked(onHover).mock.calls.find(([target]) => target === toggle);
+
+    expect(call?.slice(1)).toEqual([toggle?.getAttribute('aria-label'), { placement: 'bottom' }]);
+    expect(toggle?.hasAttribute('title')).toBe(false);
   });
 
   it('shows the current tone on the toggle as a coloured dot, not a hand', () => {

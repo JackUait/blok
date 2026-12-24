@@ -22,7 +22,7 @@ const ruleBody = (css: string, selector: string): string =>
 
 /** The part of tables.css inside `@media (hover: none)`. */
 const touch = ((): string => {
-  const start = tables.indexOf('@media (hover: none)');
+  const start = tables.indexOf('@media (hover: none) {');
 
   return start === -1 ? '' : tables.slice(start, tables.indexOf('\n}\n', start));
 })();

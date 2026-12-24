@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import * as icons from '../../../../../src/components/icons';
-import { destroy as destroyTooltip } from '../../../../../src/components/utils/tooltip';
+import { HINT_DELAY, destroy as destroyTooltip } from '../../../../../src/components/utils/tooltip';
 import { EmojiPicker } from '../../../../../src/tools/callout/emoji-picker';
 
 const CATEGORIES = [
@@ -94,29 +94,30 @@ describe('EmojiPicker category tooltips (inline picker)', () => {
     expect(nav(id).innerHTML.trim()).toBe(expected.innerHTML.trim());
   });
 
-  it.each(CATEGORIES)('shows the translated $id label above its button after 300ms hover', ({ id, key }) => {
+  it.each(CATEGORIES)('shows the translated $id label below its button, start edges in line, after the hint delay', ({ id, key }) => {
     const button = nav(id);
 
     expect(picker.getElement().querySelectorAll('[data-emoji-nav]')).toHaveLength(9);
     button.dispatchEvent(new MouseEvent('mouseenter'));
-    vi.advanceTimersByTime(299);
+    vi.advanceTimersByTime(HINT_DELAY - 1);
     expect(tooltip).toHaveAttribute('aria-hidden', 'true');
 
     vi.advanceTimersByTime(1);
     expect(tooltip).toHaveAttribute('aria-hidden', 'false');
     expect(tooltip.textContent).toBe(`[translated:${key}]`);
-    expect(tooltip).toHaveAttribute('data-blok-placement', 'top');
+    expect(tooltip).toHaveAttribute('data-blok-placement', 'bottom');
+    expect(tooltip.style.left).toBe('100px');
     expect(button).toHaveAttribute('aria-label', `[translated:${key}]`);
     expect(button).not.toHaveAttribute('title');
   });
 
-  it.each([250, 299])('never reveals after leaving a pending category hint at %sms', (elapsed) => {
+  it.each([130, HINT_DELAY - 1])('never reveals after leaving a pending category hint at %sms', (elapsed) => {
     const button = nav('people');
 
     button.dispatchEvent(new MouseEvent('mouseenter'));
     vi.advanceTimersByTime(elapsed);
     button.dispatchEvent(new MouseEvent('mouseleave'));
-    vi.advanceTimersByTime(300 - elapsed);
+    vi.advanceTimersByTime(HINT_DELAY - elapsed);
 
     expect.soft(tooltip).toHaveAttribute('aria-hidden', 'true');
     vi.advanceTimersByTime(1000);
@@ -128,7 +129,7 @@ describe('EmojiPicker category tooltips (inline picker)', () => {
     const button = nav('people');
 
     button.dispatchEvent(new MouseEvent('mouseenter'));
-    vi.advanceTimersByTime(250);
+    vi.advanceTimersByTime(130);
     button.dispatchEvent(new MouseEvent('mouseleave'));
     vi.advanceTimersByTime(25);
     button.dispatchEvent(new MouseEvent('mouseenter'));
@@ -136,7 +137,7 @@ describe('EmojiPicker category tooltips (inline picker)', () => {
     expect(tooltip).toHaveAttribute('aria-hidden', 'true');
     vi.advanceTimersByTime(25);
     expect(tooltip).toHaveAttribute('aria-hidden', 'true');
-    vi.advanceTimersByTime(274);
+    vi.advanceTimersByTime(154);
     expect(tooltip).toHaveAttribute('aria-hidden', 'true');
     vi.advanceTimersByTime(1);
     expect(tooltip).toHaveAttribute('aria-hidden', 'false');
@@ -147,9 +148,9 @@ describe('EmojiPicker category tooltips (inline picker)', () => {
     const nextButton = nav('nature');
 
     button.dispatchEvent(new MouseEvent('mouseenter'));
-    vi.advanceTimersByTime(300);
+    vi.advanceTimersByTime(HINT_DELAY);
     button.dispatchEvent(new MouseEvent('mouseleave'));
-    vi.advanceTimersByTime(99);
+    vi.advanceTimersByTime(59);
 
     expect(tooltip).toHaveAttribute('aria-hidden', 'false');
     vi.advanceTimersByTime(1);
@@ -158,7 +159,7 @@ describe('EmojiPicker category tooltips (inline picker)', () => {
     nextButton.dispatchEvent(new MouseEvent('mouseenter'));
     expect(tooltip).toHaveAttribute('aria-hidden', 'true');
     expect(nextButton).not.toHaveAttribute('aria-describedby');
-    vi.advanceTimersByTime(299);
+    vi.advanceTimersByTime(HINT_DELAY - 1);
     expect(tooltip).toHaveAttribute('aria-hidden', 'true');
     vi.advanceTimersByTime(1);
     expect(tooltip).toHaveAttribute('aria-hidden', 'false');
@@ -170,7 +171,7 @@ describe('EmojiPicker category tooltips (inline picker)', () => {
     const nextButton = nav('nature');
 
     button.dispatchEvent(new MouseEvent('mouseenter'));
-    vi.advanceTimersByTime(300);
+    vi.advanceTimersByTime(HINT_DELAY);
     button.dispatchEvent(new MouseEvent('mouseleave'));
     vi.advanceTimersByTime(50);
     expect(tooltip).toHaveAttribute('aria-hidden', 'false');
@@ -178,19 +179,19 @@ describe('EmojiPicker category tooltips (inline picker)', () => {
     nextButton.dispatchEvent(new MouseEvent('mouseenter'));
     expect(tooltip).toHaveAttribute('aria-hidden', 'true');
     expect(button).not.toHaveAttribute('aria-describedby');
-    vi.advanceTimersByTime(299);
+    vi.advanceTimersByTime(HINT_DELAY - 1);
     expect(tooltip).toHaveAttribute('aria-hidden', 'true');
     vi.advanceTimersByTime(1);
     expect(tooltip).toHaveAttribute('aria-hidden', 'false');
     expect(tooltip.textContent).toBe('[translated:tools.callout.emojiCategoryNature]');
-    expect(nextButton).toHaveAttribute('aria-describedby', 'blok-tooltip');
+    expect(nextButton).not.toHaveAttribute('aria-describedby');
   });
 
   it('keeps an open hint open when its own category is re-entered inside the grace period', () => {
     const button = nav('people');
 
     button.dispatchEvent(new MouseEvent('mouseenter'));
-    vi.advanceTimersByTime(300);
+    vi.advanceTimersByTime(HINT_DELAY);
     button.dispatchEvent(new MouseEvent('mouseleave'));
     vi.advanceTimersByTime(50);
     button.dispatchEvent(new MouseEvent('mouseenter'));
@@ -201,19 +202,21 @@ describe('EmojiPicker category tooltips (inline picker)', () => {
     expect(tooltip.textContent).toBe('[translated:tools.callout.emojiCategoryPeople]');
   });
 
-  it('shows no category hint on keyboard focus, even after the hover delay', () => {
+  it('shows a category hint at once on keyboard focus', () => {
     const button = nav('people');
 
     button.focus();
-    vi.advanceTimersByTime(1000);
+    vi.advanceTimersByTime(0);
 
-    expect(tooltip).toHaveAttribute('aria-hidden', 'true');
+    expect(tooltip).toHaveAttribute('aria-hidden', 'false');
+    expect(tooltip.textContent).toBe('[translated:tools.callout.emojiCategoryPeople]');
+    // It only repeats the button's name.
     expect(button).not.toHaveAttribute('aria-describedby');
   });
 
   describe.each([
     { state: 'pending', elapsed: 100 },
-    { state: 'visible', elapsed: 300 },
+    { state: 'visible', elapsed: HINT_DELAY },
   ])('$state hints', ({ state, elapsed }) => {
     let button: HTMLButtonElement;
 
@@ -223,7 +226,7 @@ describe('EmojiPicker category tooltips (inline picker)', () => {
       vi.advanceTimersByTime(elapsed);
       // A pending hint writes nothing to the trigger until its delay ends.
       if (state === 'visible') {
-        expect(button).toHaveAttribute('aria-describedby', 'blok-tooltip');
+        expect(tooltip.textContent).toBe('[translated:tools.callout.emojiCategoryPeople]');
         expect(tooltip).toHaveAttribute('aria-hidden', 'false');
       } else {
         expect(button).not.toHaveAttribute('aria-describedby');

@@ -155,6 +155,61 @@ describe('PopoverMobile', () => {
     vi.restoreAllMocks();
   });
 
+  describe('visible space', () => {
+    const view = Object.assign(new EventTarget(), { height: 800, offsetTop: 0, scale: 1 });
+    const space = (popover: PopoverMobile): Array<string> => {
+      const { style } = getNodes(popover).popoverContainer;
+
+      return [style.getPropertyValue('--_blok-sheet-space'), style.getPropertyValue('--_blok-sheet-covered')];
+    };
+
+    beforeEach(() => {
+      Object.assign(view, { height: 800, offsetTop: 0, scale: 1 });
+      vi.stubGlobal('innerHeight', 800);
+      vi.stubGlobal('visualViewport', view);
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it('limits the sheet to the window, and follows a keyboard that covers its lower part', () => {
+      const { popover } = createPopover();
+
+      popover.show();
+      expect(space(popover)).toEqual(['800px', '0px']);
+      expect(getNodes(popover).popoverContainer.className).toMatch(/max-h-\[calc\(var\(--_blok-sheet-space\)/);
+
+      view.height = 460;
+      view.dispatchEvent(new Event('resize'));
+      expect(space(popover)).toEqual(['460px', '340px']);
+
+      view.offsetTop = 100;
+      view.dispatchEvent(new Event('scroll'));
+      expect(space(popover)).toEqual(['460px', '240px']);
+    });
+
+    it('takes a pinch zoom for no keyboard', () => {
+      const { popover } = createPopover();
+
+      Object.assign(view, { height: 400, offsetTop: 50, scale: 2 });
+      popover.show();
+
+      expect(space(popover)).toEqual(['800px', '0px']);
+    });
+
+    it('stops listening once closed', () => {
+      const { popover } = createPopover();
+
+      popover.show();
+      popover.hide();
+      view.height = 300;
+      view.dispatchEvent(new Event('resize'));
+
+      expect(space(popover)).toEqual(['800px', '0px']);
+    });
+  });
+
   describe('constructor', () => {
     it('creates overlay, attaches click to hide, and stores initial state in history', () => {
       const { popover, params } = createPopover();

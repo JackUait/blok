@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { once } from 'node:events';
-import { connect, createServer, type Server, type Socket } from 'node:net';
+import { connect, createServer, Socket, type Server } from 'node:net';
 import { afterEach, expect, it, vi } from 'vitest';
 
 import { FrameProxy } from './live-room';
@@ -12,6 +12,7 @@ const HOST_CLOSE = Buffer.from([0x88, 0x02, 0x03, 0xe8]);
 const cleanups: Array<() => void | Promise<void>> = [];
 
 afterEach(async () => {
+  vi.restoreAllMocks();
   for (const cleanup of cleanups.splice(0).reverse()) {
     await cleanup();
   }
@@ -98,4 +99,15 @@ it('drops the host side at once when the client goes without a close', async () 
   client.destroy();
 
   await vi.waitFor(() => expect(host.sockets[0].destroyed).toBe(true));
+});
+
+it('sends small frames on at once, in both directions', async () => {
+  const setNoDelay = vi.spyOn(Socket.prototype, 'setNoDelay');
+  const host = await startHost(() => undefined);
+  const { proxy } = await joinThrough(host.port);
+  const { client, upstream } = proxy.connections[0];
+  const atOnce = setNoDelay.mock.contexts.filter((_, call) => setNoDelay.mock.calls[call][0] !== false);
+
+  expect(atOnce).toContain(client);
+  expect(atOnce).toContain(upstream);
 });

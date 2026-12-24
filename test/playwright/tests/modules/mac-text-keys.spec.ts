@@ -26,7 +26,7 @@ interface FieldState {
 }
 
 const textOf = (page: Page, id: string): Locator => page.locator(`[data-blok-id="${id}"] [contenteditable="true"]`);
-const code = (page: Page): Locator => textOf(page, 'a').locator('code');
+const code = (page: Page): Locator => textOf(page, 'a').getByRole('code');
 const findBar = (page: Page): Locator => page.getByTestId('find-bar');
 
 /** Puts the caret inside the text, as a click between two letters does. */

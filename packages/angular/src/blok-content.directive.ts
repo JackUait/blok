@@ -25,11 +25,8 @@ import { Blok as BlokRuntime, type Blok, type LiveHandlers } from '@bloklabs/cor
 import { bindLatestHooks, diffLiveHandlers, LIVE_OPTION_KEYS, LiveOptionSync, readLiveOptions } from './live-options';
 import { BLOK_DEFAULT_CONFIG, mergeBlokDefaults } from './provide-blok';
 import type { BlokAngularConfig } from './types';
-import {
-  BLOK_PORTAL_REGISTRY_CONFIG_KEY,
-  createBlockPortalRegistry,
-  type BlockPortalRegistry,
-} from './block-portal-registry';
+import { createBlockPortalRegistry, type BlockPortalRegistry } from './block-portal-registry';
+import { LiveTools } from './live-tools';
 import { removeRegistry, setRegistry } from './registry-map';
 
 /**
@@ -98,8 +95,9 @@ export class BlokContentDirective implements OnChanges, OnDestroy {
    * Blok config (everything except `holder`, which the directive owns). A new
    * object updates the live editor where core can: `readOnly`, `theme`,
    * `contrast`, `width`, `placeholder`, `hideToolbar`, `toolbarPosition`,
-   * `inlineToolbar`, `style.tokens`, `i18n` and the callbacks. Every other key,
-   * `data` included, is read when the editor is built.
+   * `inlineToolbar`, `style.tokens`, `i18n`, the callbacks, and the config and
+   * `toolbox` of the tools it was built with. Every other key, `data` included,
+   * is read when the editor is built.
    */
   @Input() set config(value: Partial<BlokAngularConfig>) {
     this.config$.set(value);
@@ -135,6 +133,8 @@ export class BlokContentDirective implements OnChanges, OnDestroy {
   /** The config the current editor's hooks read. A replaced editor keeps its last one. */
   private live: { config: Partial<BlokAngularConfig> } = { config: {} };
 
+  private tools: LiveTools | null = null;
+
   /** The `recreateKey` the current editor was built for. */
   readonly builtKey = signal<unknown>(undefined);
   /** The portal registry for the current editor (Angular-block mounting). */
@@ -157,6 +157,18 @@ export class BlokContentDirective implements OnChanges, OnDestroy {
     if (!this.owned) {
       this.syncLiveConfig();
     }
+
+    effect(() => {
+      const editor = this.instance();
+      const config = this.mergedConfig();
+
+      // A replaced editor keeps the tools it had.
+      if (this.rebuildDue || this.tools === null) {
+        return;
+      }
+      this.live.config = config;
+      this.tools.sync(editor, config.tools);
+    });
   }
 
   ngOnChanges(): void {
@@ -233,8 +245,8 @@ export class BlokContentDirective implements OnChanges, OnDestroy {
     this.live = live;
     this.builtKey.set(this.currentKey);
 
-    // Create the editor-scoped portal registry and thread it into every
-    // Angular-block tool's config (vanilla tools pass through untouched).
+    // Create the editor-scoped portal registry. LiveTools threads it into the
+    // config of every Angular tool.
     // `this.instance` is handed over at creation: it is a SIGNAL, so blocks
     // mounted during boot read null and re-read the real editor once isReady
     // resolves — no ordering problem, and `injectBlokInstance()` inside a block
@@ -248,10 +260,11 @@ export class BlokContentDirective implements OnChanges, OnDestroy {
     );
 
     this.registry = registry;
+    this.tools = new LiveTools(merged.tools, registry, () => live.config.tools);
     const constructed: Partial<BlokAngularConfig> = {
       ...merged,
       ...bindLatestHooks(merged, () => live.config),
-      tools: injectPortalRegistry(merged.tools, registry),
+      tools: this.tools.constructed,
     };
 
     // Construct outside Angular's zone so the editor's internal DOM churn never
@@ -294,6 +307,7 @@ export class BlokContentDirective implements OnChanges, OnDestroy {
       }
       this.current = null;
       this.registry = undefined;
+      this.tools = null;
       this.instance.set(null);
     });
   }
@@ -309,43 +323,7 @@ export class BlokContentDirective implements OnChanges, OnDestroy {
     this.current?.destroy();
     this.current = null;
     this.registry = undefined;
+    this.tools = null;
     this.instance.set(null);
   }
-}
-
-/**
- * Return a NEW tools map (never mutate the consumer's config) where each
- * Angular-block tool carries the portal registry under
- * BLOK_PORTAL_REGISTRY_CONFIG_KEY in its `config`. Vanilla tools are returned
- * unchanged. Handles both entry shapes: a bare constructor and `{ class, config }`.
- */
-function injectPortalRegistry(
-  tools: BlokAngularConfig['tools'],
-  registry: BlockPortalRegistry
-): BlokAngularConfig['tools'] {
-  if (tools === undefined) {
-    return tools;
-  }
-
-  const result: Record<string, unknown> = {};
-
-  for (const [name, entry] of Object.entries(tools)) {
-    const asObject = entry as { class?: unknown; config?: Record<string, unknown> } | undefined;
-    const toolClass = (typeof entry === 'function' ? entry : asObject?.class) as
-      | { __isBlokAngularBlock?: boolean }
-      | undefined;
-
-    if (toolClass?.__isBlokAngularBlock === true) {
-      const base = typeof entry === 'function' ? { class: entry } : { ...asObject };
-
-      result[name] = {
-        ...base,
-        config: { ...(base.config ?? {}), [BLOK_PORTAL_REGISTRY_CONFIG_KEY]: registry },
-      };
-    } else {
-      result[name] = entry;
-    }
-  }
-
-  return result as BlokAngularConfig['tools'];
 }

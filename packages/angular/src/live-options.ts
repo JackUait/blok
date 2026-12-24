@@ -1,5 +1,5 @@
 import { deepEqual, normalizeReadOnlyConfig } from '@bloklabs/core/adapters';
-import type { Blok, LiveHandlers } from '@bloklabs/core';
+import type { Blok, LiveHandlers, TitleConfig } from '@bloklabs/core';
 
 import { clonePlain } from './clone-plain';
 import type { BlokAngularConfig } from './types';
@@ -155,6 +155,9 @@ export const diffLiveHandlers = (next: LiveHandlers, installed: LiveHandlers): L
   return Object.keys(diff).length === 0 ? null : diff;
 };
 
+const titleHooks = ({ pageTitle }: Partial<BlokAngularConfig>): TitleConfig =>
+  typeof pageTitle === 'object' && pageTitle !== null ? pageTitle : {};
+
 /**
  * Hooks core reads once, wrapped to call the latest one. The theme and contrast
  * hooks are always installed, so the host can add one later. The others are
@@ -181,6 +184,18 @@ export const bindLatestHooks = (
   }),
   ...(initial.resolveUser === undefined ? {} : {
     resolveUser: (id) => latest().resolveUser?.(id) ?? null,
+  }),
+  ...(initial.onReady === undefined ? {} : {
+    onReady: (...args): void => latest().onReady?.(...args),
+  }),
+  // A falsy pageTitle stays as it is, since any object switches the title on.
+  ...(!initial.pageTitle ? {} : {
+    pageTitle: {
+      ...(typeof initial.pageTitle === 'object' ? initial.pageTitle : {}),
+      onChange: (...args): void => titleHooks(latest()).onChange?.(...args),
+      onIconChange: (...args): void => titleHooks(latest()).onIconChange?.(...args),
+      onCoverChange: (...args): void => titleHooks(latest()).onCoverChange?.(...args),
+    },
   }),
   onThemeChange: (...args): void => latest().onThemeChange?.(...args),
   onContrastChange: (...args): void => latest().onContrastChange?.(...args),

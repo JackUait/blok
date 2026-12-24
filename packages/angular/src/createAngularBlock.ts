@@ -277,10 +277,7 @@ export interface CreateAngularBlockSpec<Data = BlockToolData, Config = Record<st
   /** This block's own items in the block menu. Called each time the menu opens. */
   renderSettings?: (context: AngularBlockToolContext<Data, Config>) => HTMLElement | MenuConfig;
   /** How far the content under the pointer is inset from the block's edges, in px. */
-  getContentOffset?: (
-    context: AngularBlockToolContext<Data, Config>,
-    hoveredElement: Element
-  ) => { left: number; right?: number } | undefined;
+  getContentOffset?: (context: AngularBlockToolContext<Data, Config>, hoveredElement: Element) => { left: number; right?: number } | undefined;
   /** Escape with the caret in a block inside this one. Return true to take the key. */
   onNavigationEscape?: (context: AngularBlockToolContext<Data, Config>, event: KeyboardEvent) => boolean;
   /** Buttons for the row over the page title. Asked only of the first block of a page. */

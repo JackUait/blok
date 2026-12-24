@@ -734,6 +734,11 @@ export const createBlocksApiForEditor = (
       return [];
     }
 
+    // destroy() deletes the editor's API, and the conversion may outlive it.
+    if ((editor as Partial<Blok>).blocks === undefined) {
+      return [];
+    }
+
     const blocks = conversion.blocks;
 
     // Empty / whitespace-only markdown opens no transaction (no undo boundary).

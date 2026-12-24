@@ -441,8 +441,8 @@ export interface EqualsOutputDataOptions {
 }
 
 /**
- * Structural equality for saved documents. Compares the page `title` and
- * `icon` (absent, `''` and `null` all mean none) and the `blocks` arrays
+ * Structural equality for saved documents. Compares the page `title`, `icon`
+ * and `cover` (absent, `''` and `null` all mean none) and the `blocks` arrays
  * deeply; the volatile `time` and `version` envelope fields are ignored, so a
  * document round-tripped through `save()` compares equal to its echo. Block
  * ids participate only when BOTH sides carry one — the editor mints fresh ids
@@ -478,7 +478,8 @@ export function isEmptyOutputData(data: OutputData | LooseOutputData | null | un
 /**
  * Normalizes a whole loose wire document into the strict saved
  * {@link OutputData} shape at an input boundary. A nullish document becomes
- * `{ blocks: [] }`; `null` envelope fields (`time`/`version`) are dropped; each
+ * `{ blocks: [] }`; `null` envelope fields (`time`/`version`/`title`/`icon`/`cover`)
+ * are dropped; each
  * block is normalized (see {@link normalizeOutputBlocks}), so `null`/missing
  * `data` becomes `{}`, `null`/empty ids are dropped for regeneration and
  * nullish/empty `parent`/`content` references are dropped as absent.

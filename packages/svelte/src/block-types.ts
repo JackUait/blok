@@ -193,7 +193,7 @@ export interface CreateSvelteBlockSpec<Data = BlockToolData, Config = Record<str
    * ```ts
    * onCreated: (block, { api }) => {
    *   if (block.getChildren().length === 0) {
-   *     api.blocks.insertInsideParent(block.id);
+   *     api.blocks.insertAt('paragraph', { text: '' }, { parentId: block.id });
    *   }
    * }
    * ```

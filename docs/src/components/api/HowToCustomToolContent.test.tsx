@@ -184,6 +184,17 @@ describe('HowToCustomToolContent', () => {
     );
 
     it.each(['react', 'vue', 'svelte', 'angular'])(
+      'adds %s children by naming the parent, not by a flat document index',
+      (framework) => {
+        const { container } = renderHowTo(framework);
+        const code = container.textContent ?? '';
+        // insertInsideParent takes a flat index, so a child count puts the step in the wrong place.
+        expect(code).not.toContain('insertInsideParent');
+        expect(code).toContain('blocks.insertAt(');
+      }
+    );
+
+    it.each(['react', 'vue', 'svelte', 'angular'])(
       'never shows %s containers the origin === user seeding gate',
       (framework) => {
         const { container } = renderHowTo(framework);

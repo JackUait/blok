@@ -264,7 +264,7 @@ export const StepsTool = createReactBlock<{ title: string }>({
   // \`context.origin\` here only for finer decisions.
   onCreated: (block, { api }) => {
     if (block.getChildren().length === 0) {
-      api.blocks.insertInsideParent(block.id);
+      api.blocks.insertAt('paragraph', { text: '' }, { parentId: block.id });
     }
   },
   component: ({ data, block, api, BlockChildren, toolbarAnchorRef }) => {
@@ -303,7 +303,7 @@ export const StepsTool = createReactBlock<{ title: string }>({
           })}
         />
         <button
-          onClick={() => api.blocks.insertInsideParent(block.id, steps.length)}
+          onClick={() => api.blocks.insertAt('paragraph', { text: '' }, { parentId: block.id })}
         >
           Add step
         </button>
@@ -336,7 +336,7 @@ export const StepsTool = createVueBlock<{ title: string }>({
   // api and turn-into paths.
   onCreated: (block, { api }) => {
     if (block.getChildren().length === 0) {
-      api.blocks.insertInsideParent(block.id);
+      api.blocks.insertAt('paragraph', { text: '' }, { parentId: block.id });
     }
   },
   setup({ data, block, api, BlockChildren, toolbarAnchorRef }) {
@@ -371,7 +371,7 @@ export const StepsTool = createVueBlock<{ title: string }>({
         }),
         h(
           'button',
-          { onClick: () => api.blocks.insertInsideParent(block.id, steps.value.length) },
+          { onClick: () => api.blocks.insertAt('paragraph', { text: '' }, { parentId: block.id }) },
           'Add step'
         ),
       ]);
@@ -415,7 +415,7 @@ export const StepsTool = createVueBlock<{ title: string }>({
     })}
   />
 
-  <button onclick={() => api.blocks.insertInsideParent(block.id, steps.length)}>
+  <button onclick={() => api.blocks.insertAt('paragraph', { text: '' }, { parentId: block.id })}>
     Add step
   </button>
 </section>`,
@@ -440,7 +440,7 @@ export const StepsTool = createSvelteBlock<{ title: string }>({
   // that gate drops the api and turn-into paths.
   onCreated: (block, { api }) => {
     if (block.getChildren().length === 0) {
-      api.blocks.insertInsideParent(block.id);
+      api.blocks.insertAt('paragraph', { text: '' }, { parentId: block.id });
     }
   },
 });`,
@@ -495,7 +495,7 @@ export class StepsComponent implements AfterViewInit {
   }
 
   add() {
-    this.ctx.api.blocks.insertInsideParent(this.ctx.block.id, this.steps().length);
+    this.ctx.api.blocks.insertAt('paragraph', { text: '' }, { parentId: this.ctx.block.id });
   }
 }
 
@@ -516,7 +516,7 @@ export const StepsTool = createAngularBlock<{ title: string }>({
   // keystroke origin: that gate drops the api and turn-into paths.
   onCreated: (block, { api }) => {
     if (block.getChildren().length === 0) {
-      api.blocks.insertInsideParent(block.id);
+      api.blocks.insertAt('paragraph', { text: '' }, { parentId: block.id });
     }
   },
 });`,

@@ -790,7 +790,8 @@ describe('PageLayoutBuilder', () => {
         if (info === null || info === undefined) throw new Error(`no ${name} hint`);
         switchNamed(name).focus();
         switchNamed(name).dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
-        info.dispatchEvent(new FocusEvent('focus'));
+        info.focus();
+        expect(info).not.toHaveFocus();
         vi.advanceTimersByTime(HINT_DELAY);
         expect(shownHint()).toBeNull();
 

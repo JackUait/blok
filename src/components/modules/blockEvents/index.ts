@@ -1,6 +1,7 @@
 /**
  * Contains keyboard and mouse events bound on each Block by Block Manager
  */
+import type { ModuleConfig } from '../../../types-internal/module-config';
 import { Module } from '../../__module';
 import { Dom as $ } from '../../dom';
 import { keyCodes } from '../../utils';
@@ -52,6 +53,25 @@ export class BlockEvents extends Module {
   private _keyboardNavigation?: KeyboardNavigation;
   private _emojiTrigger?: EmojiTrigger;
   private _pageReferenceTrigger?: PageReferenceTrigger;
+
+  /** The last key pressed since the last input. A tool may stop its keydown, so it is read in the capture phase. */
+  private lastKey: string | null = null;
+
+  /** A "/" that came as text, with no key, is about to land where the menu opens. */
+  private slashTextComing = false;
+
+  constructor(options: ModuleConfig) {
+    super(options);
+
+    this.listeners.on(document, 'keydown', (event) => {
+      this.lastKey = event instanceof KeyboardEvent ? event.key : null;
+    }, true);
+    this.listeners.on(document, 'beforeinput', (event) => {
+      if (event instanceof InputEvent) {
+        this.beforeTextInput(event);
+      }
+    });
+  }
 
   /**
    * Get the NavigationMode composer instance
@@ -379,6 +399,13 @@ export class BlockEvents extends Module {
      */
     this.Blok.Caret.resetGoalColumn();
 
+    if (this.slashTextComing) {
+      this.slashTextComing = false;
+      this.openToolboxAtSlash();
+
+      return;
+    }
+
     /**
      * Markdown shortcuts first: a markdown conversion rewrites the block, and
      * an emoji span resolved against the pre-conversion text would be stale.
@@ -389,6 +416,54 @@ export class BlockEvents extends Module {
       void this.emojiTrigger.handleInput(event);
     }
     void this.pageReferenceTrigger.handleInput(event);
+  }
+
+  /**
+   * The end of composed text. The triggers skip text that is still composed,
+   * and no input event follows, so its last character is read here.
+   * @param event - compositionend event
+   */
+  public compositionend(event: CompositionEvent): void {
+    const { target } = event;
+    const typed = event.data.slice(-1);
+
+    if (typed === '' || !(target instanceof HTMLElement) || isInsideKeyboardOwner(target) || $.isNativeInput(target)) {
+      return;
+    }
+
+    this.Blok.BlockManager.setCurrentBlockByChildNode(target);
+
+    if (typed === '/' && this.slashOpensToolbox(target, typed)) {
+      this.openToolboxAtSlash();
+
+      return;
+    }
+
+    const asTyped = new InputEvent('input', { inputType: 'insertText', data: typed });
+
+    Object.defineProperty(asTyped, 'target', { value: target });
+    this.markdownShortcuts.handleInput(asTyped);
+    if (isInlineEmojiEnabled(this.config)) {
+      void this.emojiTrigger.handleInput(asTyped);
+    }
+    void this.pageReferenceTrigger.handleInput(asTyped);
+  }
+
+  /**
+   * On-screen keyboards send "/" as text, with no key to read. The step is
+   * split here, before the "/" is in the text, as `slashPressed` does.
+   * @param event - beforeinput event
+   */
+  private beforeTextInput(event: InputEvent): void {
+    const byKey = this.lastKey === '/';
+
+    this.lastKey = null;
+    this.slashTextComing = event.data === '/' && event.inputType === 'insertText' && !event.isComposing && !byKey &&
+      !event.defaultPrevented && this.slashOpensToolbox(event.target);
+
+    if (this.slashTextComing) {
+      this.Blok.YjsManager.startSubStep();
+    }
   }
 
   /**
@@ -545,36 +620,7 @@ export class BlockEvents extends Module {
    * @param event - keydown
    */
   private slashPressed(event: KeyboardEvent): void {
-    const wasEventTriggeredInsideBlok = this.Blok.UI.nodes.wrapper.contains(event.target as Node);
-
-    // With a "/" search already open, more slashes are just part of the query.
-    if (!wasEventTriggeredInsideBlok || this.Blok.Toolbar.toolbox.openedBySlash) {
-      return;
-    }
-
-    /**
-     * Eagerly update currentBlock from the event target.
-     * The debounced selectionchange handler (180ms) may not have fired yet
-     * if '/' was typed quickly after clicking into a different block (e.g. a table cell).
-     * Without this, currentBlockIndex is stale and the toolbox checks
-     * the wrong block for table-cell containment, failing to hide restricted tools.
-     */
-    if (event.target instanceof Node) {
-      this.Blok.BlockManager.setCurrentBlockByChildNode(event.target);
-    }
-
-    /**
-     * Notion parity: "/" only opens the command menu in text-like blocks. In
-     * blocks such as Code (or Table) "/" is a literal character — the menu must
-     * not open. Bail out (without preventing default) so the slash is typed
-     * normally. Generalizes to ALL non-text blocks via the tool's own settings.
-     */
-    if (!isTextLikeBlock(this.Blok.BlockManager.currentBlock?.tool)) {
-      return;
-    }
-
-    // Notion U060, U173: "/" right after a letter is plain text.
-    if (this.isCaretRightAfterLetter()) {
+    if (!this.slashOpensToolbox(event.target)) {
       return;
     }
 
@@ -584,7 +630,7 @@ export class BlockEvents extends Module {
 
     /**
      * Notion parity: "/" opens the toolbox in empty and non-empty blocks,
-     * unless it comes right after a letter (see above). On an empty (or
+     * unless it comes right after a letter. On an empty (or
      * slash-only) block the chosen tool
      * replaces the block in place; on a non-empty block it inserts a NEW block
      * after the current one and strips the typed "/query" (handled by the
@@ -600,7 +646,50 @@ export class BlockEvents extends Module {
     // The slash command is its own undo step: typing before it stays apart.
     this.Blok.YjsManager.startSubStep();
     this.Blok.Caret.insertContentAtCaretPosition('/');
+    this.openToolboxAtSlash();
+  }
 
+  /**
+   * Whether a "/" typed in `target` opens the toolbox.
+   * @param target - where it is typed
+   * @param typed - text of this input that is already before the caret
+   */
+  private slashOpensToolbox(target: EventTarget | null, typed = ''): boolean {
+    if (!(target instanceof Node) || !(this.Blok.UI?.nodes.wrapper?.contains(target) ?? false) || isInsideKeyboardOwner(target) || $.isNativeInput(target)) {
+      return false;
+    }
+
+    // With a "/" search already open, more slashes are just part of the query.
+    if (this.Blok.Toolbar.toolbox.openedBySlash) {
+      return false;
+    }
+
+    /**
+     * Eagerly update currentBlock from the event target.
+     * The debounced selectionchange handler (180ms) may not have fired yet
+     * if '/' was typed quickly after clicking into a different block (e.g. a table cell).
+     * Without this, currentBlockIndex is stale and the toolbox checks
+     * the wrong block for table-cell containment, failing to hide restricted tools.
+     */
+    this.Blok.BlockManager.setCurrentBlockByChildNode(target);
+
+    /**
+     * Notion parity: "/" only opens the command menu in text-like blocks. In
+     * blocks such as Code (or Table) "/" is a literal character — the menu must
+     * not open. Generalizes to ALL non-text blocks via the tool's own settings.
+     */
+    if (!isTextLikeBlock(this.Blok.BlockManager.currentBlock?.tool)) {
+      return false;
+    }
+
+    // Notion U060, U173: "/" right after a letter is plain text.
+    return !this.isCaretRightAfterLetter(typed);
+  }
+
+  /**
+   * Open the toolbox on the "/" just before the caret.
+   */
+  private openToolboxAtSlash(): void {
     /**
      * Drop the plus-button focus-restoration context: the user has committed
      * to the new block by pressing '/'. activateToolbox() calls moveAndOpen(),
@@ -615,8 +704,9 @@ export class BlockEvents extends Module {
 
   /**
    * Whether the text just before the caret, in an editable inside this editor, ends with a letter.
+   * @param typed - text at the caret to leave out
    */
-  private isCaretRightAfterLetter(): boolean {
+  private isCaretRightAfterLetter(typed: string): boolean {
     const selection = window.getSelection();
 
     if (selection === null || selection.rangeCount === 0) {
@@ -637,7 +727,9 @@ export class BlockEvents extends Module {
     before.selectNodeContents(input);
     before.setEnd(node, range.startOffset);
 
-    return /\p{L}$/u.test(textOnCaretLine(before.cloneContents()));
+    const line = textOnCaretLine(before.cloneContents());
+
+    return /\p{L}$/u.test(line.endsWith(typed) ? line.slice(0, line.length - typed.length) : line);
   }
 
   /**

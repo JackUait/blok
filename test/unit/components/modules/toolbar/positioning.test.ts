@@ -154,6 +154,16 @@ describe('ToolbarPositioner', () => {
       expect(result).toBeTypeOf('number');
     });
 
+    it('puts the phone buttons on the first line of the block, not on the line above it', () => {
+      if (!mockNodes.plusButton) {
+        throw new Error('plusButton is undefined');
+      }
+      const y = (isMobile: boolean): number | null =>
+        positioner.calculateToolbarY({ targetBlock: mockBlock, hoveredTarget: null, isMobile }, mockNodes.plusButton as HTMLElement);
+
+      expect(y(true)).toBe(y(false));
+    });
+
     it('calculates Y position for desktop', () => {
       if (!mockNodes.plusButton) {
         throw new Error('plusButton is undefined');
@@ -692,6 +702,32 @@ describe('ToolbarPositioner', () => {
 
       // List item special-case takes priority, so getToolbarAnchorElement should not be used
       expect(blockWithAnchor.getToolbarAnchorElement).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('dockOnPhone', () => {
+    const line = (left: number, top: number, width: number): DOMRect => new DOMRect(left, top, width, 24);
+    const base = { content: new DOMRect(16, 0, 358, 48), barWidth: 72, windowWidth: 390, rtl: false };
+
+    it('uses the margin beside the text when the buttons fit there', () => {
+      expect(positioner.dockOnPhone({ ...base, content: new DOMRect(72, 0, 300, 48), lines: [line(72, 0, 300)] })).toEqual({ dock: 'margin', line: 0 });
+      expect(positioner.dockOnPhone({ ...base, content: new DOMRect(71, 0, 300, 48), lines: [line(71, 0, 100)] })).toEqual({ dock: 'line-end', line: 0 });
+      expect(positioner.dockOnPhone({ ...base, rtl: true, content: new DOMRect(18, 0, 300, 48), lines: [line(18, 0, 300)] })).toEqual({ dock: 'margin', line: 0 });
+    });
+
+    it('leaves the margin when the host docks the buttons at the far edge', () => {
+      expect(positioner.dockOnPhone({ ...base, dockedToEnd: true, content: new DOMRect(72, 0, 300, 48), lines: [line(72, 0, 100)] })).toEqual({ dock: 'line-end', line: 0 });
+    });
+
+    it('else ends the first line with free room, or the last one', () => {
+      expect(positioner.dockOnPhone({ ...base, lines: [line(16, 0, 286), line(16, 24, 10)] })).toEqual({ dock: 'line-end', line: 0 });
+      expect(positioner.dockOnPhone({ ...base, lines: [line(16, 0, 287), line(16, 24, 10)] })).toEqual({ dock: 'line-end', line: 1 });
+      expect(positioner.dockOnPhone({ ...base, rtl: true, lines: [line(87, 0, 287), line(300, 24, 74)] })).toEqual({ dock: 'line-end', line: 1 });
+    });
+
+    it('stays on the first line when no line has room, and for an empty block', () => {
+      expect(positioner.dockOnPhone({ ...base, lines: [line(16, 0, 350), line(16, 24, 350)] })).toEqual({ dock: 'line-end', line: 0 });
+      expect(positioner.dockOnPhone({ ...base, lines: [] })).toEqual({ dock: 'line-end', line: 0 });
     });
   });
 });

@@ -133,6 +133,7 @@ vi.mock('../../../../../src/components/utils', () => ({
 }));
 
 vi.mock('../../../../../src/components/utils/tooltip', () => ({
+  PASSING_HINT_DELAY: 330,
   hide: vi.fn(),
   onHover: vi.fn(),
 }));

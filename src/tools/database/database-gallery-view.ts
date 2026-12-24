@@ -344,7 +344,7 @@ export class DatabaseGalleryView implements DatabaseViewRenderer {
       el.setAttribute('data-row-id', rowId);
       el.setAttribute('aria-label', label);
       el.innerHTML = icon;
-      onHover(el, label);
+      onHover(el, label, { placement: 'top' });
       actions.appendChild(el);
 
       return el;

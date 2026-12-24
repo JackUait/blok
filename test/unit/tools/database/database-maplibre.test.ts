@@ -91,7 +91,6 @@ vi.mock('../../../../src/tools/database/maplibre-loader', () => ({
 const hover = vi.fn();
 
 vi.mock('../../../../src/components/utils/tooltip', () => ({
-  MIN_HINT_DELAY: 300,
   onHover: (...args: unknown[]): void => {
     hover(...args);
   },
@@ -256,13 +255,12 @@ describe('Blok\'s own map (MapLibre)', () => {
     expect(card.querySelector('[data-blok-database-map-pin-card-icon]')?.innerHTML).toBe(asHtml(IconPageEmpty20));
   });
 
-  // research/23 §5a: Notion shows the card ≈160ms after hover and hides it ≈55ms after leaving. The hint law keeps 300ms as the show floor.
   // r8-notion.md §6: Notion's white card opens above the pin, its bottom 6px over the pin's box.
-  it('shows the pin card after the shortest hint delay and hides it 55ms after the pointer leaves', async () => {
+  it('shows the pin card with the shared hint times, above the pin', async () => {
     draw();
     await settle();
 
-    expect(hover.mock.calls[0]?.[2]).toStrictEqual({ delay: 300, hideDelay: 55, placement: 'top', gap: 6, surface: true });
+    expect(hover.mock.calls[0]?.[2]).toStrictEqual({ placement: 'top', surface: true });
   });
 
   it('fits every pin once, at the first real size, not while hidden', async () => {

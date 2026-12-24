@@ -2,7 +2,7 @@
  * Playground routes. The gallery pages live under one Design System page:
  * /design-system/<section>/<subpath>. The old /<section> URLs still open them.
  */
-export const DESIGN_SECTIONS = ['icons', 'colors', 'rounding', 'spacing', 'highlights', 'selection', 'previews', 'menus', 'mascots'] as const;
+export const DESIGN_SECTIONS = ['icons', 'colors', 'rounding', 'spacing', 'highlights', 'selection', 'previews', 'menus', 'mascots', 'hints'] as const;
 
 export type DesignSection = typeof DESIGN_SECTIONS[number];
 

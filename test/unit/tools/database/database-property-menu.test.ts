@@ -2500,13 +2500,22 @@ describe('row page menu hints', () => {
     menu.destroy();
   });
 
-  it('focus alone shows no hint', () => {
+  it('a press on the item shows no hint, focus by a key shows it at once', () => {
     const menu = newMenu();
+    const shown = (): string | null | undefined => document.querySelector('[data-blok-testid="tooltip"]')?.getAttribute('data-blok-shown');
 
     menu.openRowPage(prop('number'), document.createElement('div'));
-    row('editProperty').dispatchEvent(new FocusEvent('focus'));
+    const item = row('editProperty');
+
+    item.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    item.dispatchEvent(new FocusEvent('focus'));
     vi.advanceTimersByTime(HINT_DELAY * 2);
-    expect(document.querySelector('[data-blok-testid="tooltip"]')?.getAttribute('data-blok-shown')).not.toBe('true');
+    expect(shown()).not.toBe('true');
+
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+    item.dispatchEvent(new FocusEvent('focus'));
+    vi.advanceTimersByTime(0);
+    expect(shown()).toBe('true');
     menu.destroy();
   });
 });

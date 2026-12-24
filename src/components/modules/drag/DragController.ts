@@ -8,6 +8,7 @@ import { getElementDirection } from '../../utils/direction';
 import { flashBlock } from '../../utils/flash-block';
 import { followsSibling } from '../../utils/follows-sibling';
 import { hide as hideTooltip } from '../../utils/tooltip';
+import { TouchHold } from '../../utils/touch-hold';
 
 import { addColumnToList, wrapInNewColumnList } from '../../../tools/column-drop';
 import { SELF_PLACING_PARENTS } from '../../../tools/nested-blocks';
@@ -62,8 +63,6 @@ interface BoundHandlers {
 }
 
 /** `node` and its ancestors, up to but not including `stop`. */
-/** Notion's touch drag starts after a press held this long (its raw drag module). */
-const TOUCH_LONG_PRESS_MS = 500;
 const TOUCH_GHOST_OPACITY = 0.25;
 
 
@@ -180,45 +179,16 @@ export class DragController extends Module {
     document.addEventListener('touchstart', this.onTouchStart, { passive: true });
   }
 
-  /**
-   * The rest of a press's listeners, only while a press is held: a non-passive
-   * touchmove on the document would make every scroll wait for script.
-   * Notion cancels a pending touch drag when a scroller moves.
-   */
-  private listenToTouchPress(on: boolean): void {
-    if (on) {
-      document.addEventListener('touchmove', this.onTouchMove, { passive: false });
-      document.addEventListener('touchend', this.onTouchEnd);
-      document.addEventListener('touchcancel', this.onTouchCancel);
-      document.addEventListener('scroll', this.onTouchScroll, { capture: true, passive: true });
-    } else {
-      document.removeEventListener('touchmove', this.onTouchMove);
-      document.removeEventListener('touchend', this.onTouchEnd);
-      document.removeEventListener('touchcancel', this.onTouchCancel);
-      document.removeEventListener('scroll', this.onTouchScroll, { capture: true });
-    }
-  }
-
-  private readonly onTouchScroll = (): void => {
-    if (this.touchPress !== null && !this.touchPress.armed) {
-      this.cancelTouchPress();
-    }
-  };
-
   /** The running drag came from a long press. */
   private touchDrag = false;
 
-  /** A touch held on a block: the long press arms a drag once it fires. */
-  private touchPress: { timer: ReturnType<typeof setTimeout> | null; x: number; y: number; armed: boolean } | null = null;
+  private readonly touchHold = new TouchHold();
 
   private readonly onTouchStart = (e: TouchEvent): void => {
-    this.cancelTouchPress();
-
-    const point = e.touches.length === 1 ? e.touches[0] : undefined;
     const target = e.target;
     const wrapper = this.Blok.UI?.nodes.wrapper;
 
-    if (point === undefined || !(target instanceof Element) || wrapper === undefined || !wrapper.contains(target) || this.Blok.ReadOnly?.isEnabled) {
+    if (!(target instanceof Element) || wrapper === undefined || !wrapper.contains(target) || this.Blok.ReadOnly?.isEnabled) {
       return;
     }
 
@@ -229,83 +199,27 @@ export class DragController extends Module {
       return;
     }
 
-    const press = { timer: null as ReturnType<typeof setTimeout> | null, x: point.clientX, y: point.clientY, armed: false };
-
-    press.timer = setTimeout(() => {
-      press.timer = null;
-      press.armed = true;
-      this.startDragTracking(new MouseEvent('mousedown', { clientX: press.x, clientY: press.y }), block);
-      this.touchDrag = true;
-      this.targetDetector?.setTouchDrag(true);
-      // Notion's ghost is fainter on a phone.
-      this.preview.getElement()?.style.setProperty('opacity', String(TOUCH_GHOST_OPACITY));
-    }, TOUCH_LONG_PRESS_MS);
-    this.touchPress = press;
-    this.listenToTouchPress(true);
+    this.touchHold.begin(e, {
+      onHold: (point) => {
+        this.startDragTracking(new MouseEvent('mousedown', { clientX: point.clientX, clientY: point.clientY }), block);
+        this.touchDrag = true;
+        this.targetDetector?.setTouchDrag(true);
+        // Notion's ghost is fainter on a phone.
+        this.preview.getElement()?.style.setProperty('opacity', String(TOUCH_GHOST_OPACITY));
+      },
+      onMove: (point) => {
+        // A held touch that does not move keeps the platform's text selection.
+        window.getSelection()?.removeAllRanges();
+        this.boundHandlers?.onMouseMove(new MouseEvent('mousemove', { clientX: point.clientX, clientY: point.clientY }));
+      },
+      onRelease: (point) => {
+        this.boundHandlers?.onMouseUp(new MouseEvent('mouseup', { clientX: point.clientX, clientY: point.clientY }));
+        // Notion's phone drop leaves nothing selected.
+        this.Blok.BlockSelection.clearSelection();
+      },
+      onCancel: () => this.cleanup(),
+    });
   };
-
-  private readonly onTouchMove = (e: TouchEvent): void => {
-    const press = this.touchPress;
-    const point = e.touches[0] as Touch | undefined;
-
-    if (press === null || point === undefined) {
-      return;
-    }
-
-    if (!press.armed) {
-      // Moving before the long press is a scroll, not a drag.
-      if (Math.hypot(point.clientX - press.x, point.clientY - press.y) > DRAG_CONFIG.dragThreshold) {
-        this.cancelTouchPress();
-      }
-
-      return;
-    }
-
-    // A held touch that does not move keeps the platform's text selection.
-    e.preventDefault();
-    window.getSelection()?.removeAllRanges();
-    this.boundHandlers?.onMouseMove(new MouseEvent('mousemove', { clientX: point.clientX, clientY: point.clientY }));
-  };
-
-  private readonly onTouchEnd = (e: TouchEvent): void => {
-    const press = this.touchPress;
-
-    if (press === null) {
-      return;
-    }
-
-    const point = e.changedTouches[0] as Touch | undefined;
-
-    this.cancelTouchPress();
-
-    if (press.armed && point !== undefined) {
-      this.boundHandlers?.onMouseUp(new MouseEvent('mouseup', { clientX: point.clientX, clientY: point.clientY }));
-      // Notion's phone drop leaves nothing selected.
-      this.Blok.BlockSelection.clearSelection();
-    }
-  };
-
-  private readonly onTouchCancel = (): void => {
-    const armed = this.touchPress?.armed === true;
-
-    this.cancelTouchPress();
-
-    if (armed) {
-      this.cleanup();
-    }
-  };
-
-  private cancelTouchPress(): void {
-    if (this.touchPress === null) {
-      return;
-    }
-
-    if (this.touchPress.timer !== null) {
-      clearTimeout(this.touchPress.timer);
-    }
-    this.touchPress = null;
-    this.listenToTouchPress(false);
-  }
 
   private lazyInit(): void {
     if (this.targetDetector && this.operations && this.a11y && this.listItemDescendants) {
@@ -3325,7 +3239,7 @@ export class DragController extends Module {
     // A settling ghost / row interpolation is detached from the preview's
     // lifecycle; finish it now so nothing outlives the editor instance.
     finishColumnDropAnimations();
-    this.cancelTouchPress();
+    this.touchHold.cancel();
     document.removeEventListener('touchstart', this.onTouchStart);
     this.stopDropFocusWatch();
     this.cleanup();

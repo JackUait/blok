@@ -50,6 +50,16 @@ describe('DatabaseBoardView column count hint', () => {
     expect(call?.[2]).toEqual({ placement: 'top' });
   });
 
+  it('names the group\'s "+" above it, and gives its "⋯" no hint', () => {
+    const view = new DatabaseBoardView({ readOnly: false, i18n, options: [{ id: 'opt-1', label: 'To Do', position: 'a0' }], getRows: () => [], titlePropertyId: 'title' });
+    const board = view.createView();
+    const add = board.querySelector('[data-blok-database-column-new-page]');
+    const call = vi.mocked(onHover).mock.calls.find(([target]) => target === add);
+
+    expect(call?.slice(1)).toEqual(['tools.database.newPage', { placement: 'top' }]);
+    expect(hintsOn(board.querySelector<HTMLElement>('[data-blok-database-column-menu]'))).toEqual([]);
+  });
+
   it('puts the hint above the value in a sub-grouped board too', () => {
     const view = new DatabaseBoardView({
       readOnly: false, i18n, options: [{ id: 'opt-1', label: 'To Do', position: 'a0' }], getRows: () => [], titlePropertyId: 'title',

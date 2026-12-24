@@ -12,6 +12,7 @@ import { onHover } from '../../../../../src/components/utils/tooltip';
 import type { BlokModules } from '../../../../../src/types-internal/blok-modules';
 
 vi.mock('../../../../../src/components/utils/tooltip', () => ({
+  PASSING_HINT_DELAY: 330,
   onHover: vi.fn(),
   hide: vi.fn(),
 }));
@@ -261,7 +262,7 @@ describe('PlusButtonHandler — mutation coverage', () => {
 
       expect(element.getAttribute('aria-label')).toBe('a11y.insertBlock');
       expect(createTooltipContent).toHaveBeenCalledWith(['toolbox.addBelow', 'toolbox.ctrlAddAbove']);
-      expect(onHover).toHaveBeenCalledWith(element, expect.anything(), { delay: 500 });
+      expect(onHover).toHaveBeenCalledWith(element, expect.anything(), { delay: 330 });
     });
 
     it('builds the tooltip with the Option hint off Windows', () => {

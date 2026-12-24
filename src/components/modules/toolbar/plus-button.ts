@@ -7,7 +7,7 @@ import { SelectionUtils } from '../../selection/index';
 import { getUserOS } from '../../utils';
 import { PopoverRegistry } from '../../utils/popover/popover-registry';
 import { subtreeEnd } from '../../utils/tree-order';
-import { onHover } from '../../utils/tooltip';
+import { onHover, PASSING_HINT_DELAY } from '../../utils/tooltip';
 import { twJoin } from '../../utils/tw';
 
 import { createTooltipContent } from './tooltip';
@@ -201,7 +201,7 @@ export class PlusButtonHandler {
       blok.I18n.t('toolbox.addBelow'),
       modifierClickText,
     ]), {
-      delay: 500,
+      delay: PASSING_HINT_DELAY,
     });
   }
 

@@ -50,17 +50,17 @@ const readHandlerPresence = (config: UseBlokConfig): HandlerPresence => ({
   onAfterRender: config.onAfterRender !== undefined,
 });
 
-/** Callbacks core reads from its config on each use, with no way to replace them later. */
-const FIXED_CALLBACKS = [
-  'onBeforePaste',
-  'onError',
-  'onImageFailure',
-  'resolveUser',
-  'onThemeChange',
-  'onContrastChange',
-] as const satisfies readonly (keyof UseBlokConfig)[];
+/**
+ * Callbacks core reads from its config on each use, with no way to replace them
+ * later. Core changes behavior when one of the `OPT_IN` ones is set, so those are
+ * passed only when the host gave one at creation.
+ */
+const ALWAYS_PASSED_CALLBACKS = ['onBeforePaste', 'onThemeChange', 'onContrastChange'] as const satisfies readonly (keyof UseBlokConfig)[];
+const OPT_IN_CALLBACKS = ['onError', 'onImageFailure', 'resolveUser'] as const satisfies readonly (keyof UseBlokConfig)[];
 
-type FixedCallbacks = Required<Pick<UseBlokConfig, (typeof FIXED_CALLBACKS)[number]>>;
+type FixedCallbacks = Required<
+  Pick<UseBlokConfig, (typeof ALWAYS_PASSED_CALLBACKS)[number] | (typeof OPT_IN_CALLBACKS)[number]>
+>;
 
 /**
  * One editor's link to the host. Destroying an editor delivers its last save
@@ -72,6 +72,8 @@ interface EditorSession {
   readonly key: unknown;
   /** The last config read while `recreateKey` still had that value. */
   config: UseBlokConfig;
+  /** The config its callbacks go to: the newest one, or `config` once `recreateKey` moved on. */
+  latestConfig(): UseBlokConfig;
   handlers: Required<LiveHandlers>;
   /** Which live callbacks the editor has now. */
   presence: HandlerPresence;
@@ -229,26 +231,13 @@ export function useBlok(
   const readRecreateKey = (): unknown => toValue(recreateKey);
 
   /**
-   * The config an editor's callbacks go to: the newest one, or the last one the
-   * editor had once `recreateKey` moved on.
-   * @param session - the editor's session
-   */
-  const configOf = (session: EditorSession): UseBlokConfig => {
-    if (Object.is(readRecreateKey(), session.key)) {
-      session.config = { ...mergedConfig() };
-    }
-
-    return session.config;
-  };
-
-  /**
    * Stable wrappers for the live callback config. Each forwards to the LATEST
-   * config through `configOf()`, so callback identity never goes stale and
+   * config through `latestConfig()`, so callback identity never goes stale and
    * only PRESENCE has to be synced after mount (the watcher below).
    */
   const createHandlers = (session: () => EditorSession): Required<LiveHandlers> => ({
     onChange: (...args: Parameters<NonNullable<UseBlokConfig['onChange']>>): void => {
-      configOf(session()).onChange?.(...args);
+      session().latestConfig().onChange?.(...args);
     },
     onSave: (...args: Parameters<NonNullable<UseBlokConfig['onSave']>>): void => {
       // Record the editor's own serialized output as the dedup baseline BEFORE
@@ -261,20 +250,20 @@ export function useBlok(
         state.lastRenderedData = emitted;
         emittedEcho.record(emitted);
       }
-      configOf(session()).onSave?.(...args);
+      session().latestConfig().onSave?.(...args);
     },
     // Forward the return value: it is the "handled" signal the core acts on.
     onEnter: (...args: Parameters<NonNullable<UseBlokConfig['onEnter']>>): boolean | void =>
-      configOf(session()).onEnter?.(...args),
+      session().latestConfig().onEnter?.(...args),
     onSubmit: (...args: Parameters<NonNullable<UseBlokConfig['onSubmit']>>): void => {
-      configOf(session()).onSubmit?.(...args);
+      session().latestConfig().onSubmit?.(...args);
     },
     onBeforeRender: (
       ...args: Parameters<NonNullable<UseBlokConfig['onBeforeRender']>>
     ): ReturnType<NonNullable<UseBlokConfig['onBeforeRender']>> =>
-      configOf(session()).onBeforeRender?.(...args) ?? args[0],
+      session().latestConfig().onBeforeRender?.(...args) ?? args[0],
     onAfterRender: (...args: Parameters<NonNullable<UseBlokConfig['onAfterRender']>>): void => {
-      configOf(session()).onAfterRender?.(...args);
+      session().latestConfig().onAfterRender?.(...args);
     },
   });
 
@@ -285,20 +274,20 @@ export function useBlok(
    */
   const createFixedCallbacks = (session: EditorSession): FixedCallbacks => ({
     onBeforePaste: (html) => {
-      const { onBeforePaste } = configOf(session);
+      const { onBeforePaste } = session.latestConfig();
 
       return onBeforePaste === undefined ? html : onBeforePaste(html);
     },
     onError: (...args) => {
-      configOf(session).onError?.(...args);
+      session.latestConfig().onError?.(...args);
     },
-    onImageFailure: (...args) => configOf(session).onImageFailure?.(...args),
-    resolveUser: (id) => configOf(session).resolveUser?.(id),
+    onImageFailure: (...args) => session.latestConfig().onImageFailure?.(...args),
+    resolveUser: (id) => session.latestConfig().resolveUser?.(id),
     onThemeChange: (...args) => {
-      configOf(session).onThemeChange?.(...args);
+      session.latestConfig().onThemeChange?.(...args);
     },
     onContrastChange: (...args) => {
-      configOf(session).onContrastChange?.(...args);
+      session.latestConfig().onContrastChange?.(...args);
     },
   });
 
@@ -307,6 +296,13 @@ export function useBlok(
     const session: EditorSession = {
       key: readRecreateKey(),
       config,
+      latestConfig: () => {
+        if (Object.is(readRecreateKey(), session.key)) {
+          session.config = { ...mergedConfig() };
+        }
+
+        return session.config;
+      },
       handlers: createHandlers(() => session),
       presence: readHandlerPresence(config),
     };
@@ -385,7 +381,10 @@ export function useBlok(
 
     const fixedCallbacks = createFixedCallbacks(session);
 
-    for (const key of FIXED_CALLBACKS) {
+    for (const key of ALWAYS_PASSED_CALLBACKS) {
+      snapshot[key] = fixedCallbacks[key];
+    }
+    for (const key of OPT_IN_CALLBACKS) {
       if (session.config[key] !== undefined) {
         snapshot[key] = fixedCallbacks[key];
       }
@@ -397,7 +396,7 @@ export function useBlok(
 
     if (pageTitle) {
       const latestTitle = (): TitleConfig => {
-        const latest = configOf(session).pageTitle;
+        const latest = session.latestConfig().pageTitle;
 
         return latest !== null && typeof latest === 'object' ? latest : {};
       };

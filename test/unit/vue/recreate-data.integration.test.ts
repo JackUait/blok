@@ -10,10 +10,11 @@ const tools = { paragraph: { class: Paragraph } };
 const doc = (text: string): OutputData => ({ blocks: [{ id: 'p', type: 'paragraph', data: { text } }] });
 const until = (check: () => void): Promise<void> => vi.waitFor(check, { timeout: 15_000 });
 const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 600));
-const shown = (wrapper: VueWrapper): string => wrapper.element.querySelector('[data-blok-id="p"]')?.textContent?.trim() ?? '';
+const find = (wrapper: VueWrapper, selector: string): Element | null => (wrapper.element as Element).querySelector(selector);
+const shown = (wrapper: VueWrapper): string => find(wrapper, '[data-blok-id="p"]')?.textContent?.trim() ?? '';
 
 const type = (wrapper: VueWrapper, text: string): void => {
-  const line = wrapper.element.querySelector('[data-blok-id="p"] [data-blok-tool="paragraph"]');
+  const line = find(wrapper, '[data-blok-id="p"] [data-blok-tool="paragraph"]');
 
   if (line === null) {
     throw new Error('no paragraph to type into');

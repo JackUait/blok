@@ -75,13 +75,22 @@ describe('callbacks replaced after mount', () => {
     expect(calls).toEqual(['second']);
   });
 
-  it('leaves these callbacks out when the host passes none', () => {
+  it.each(['onThemeChange', 'onContrastChange', 'onBeforePaste'])('calls %s added after mount', async (key) => {
+    const late = vi.fn();
+    const wrapper = mount(BlokEditor);
+
+    await ready();
+    await wrapper.setProps({ [key]: late });
+    callConfig(key, 'x');
+
+    expect(late).toHaveBeenCalledWith('x');
+  });
+
+  // Core changes behavior when these are set.
+  it.each(['onError', 'onImageFailure', 'resolveUser'])('leaves %s out when the host passes none', (key) => {
     mount(BlokEditor);
 
-    const { config } = lastBlok();
-
-    expect(['onBeforePaste', 'onError', 'onImageFailure', 'resolveUser', 'onThemeChange', 'onContrastChange']
-      .filter((key) => config[key] !== undefined)).toEqual([]);
+    expect(lastBlok().config[key]).toBeUndefined();
   });
 
   it('joins migrations from provideBlok and the prop', () => {

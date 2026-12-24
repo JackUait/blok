@@ -9,6 +9,9 @@ import type { Blok, OutputData } from '@/types';
 const TIMEOUT = 60_000;
 const until = (check: () => void): Promise<void> => vi.waitFor(check, { timeout: 15_000 });
 
+const attributeOf = (wrapper: VueWrapper, id: string, name: string): string | null | undefined =>
+  (wrapper.element as Element).querySelector(`[data-blok-id="${id}"]`)?.getAttribute(name);
+
 const press = (wrapper: VueWrapper, name: string): void => {
   const button = wrapper.element.querySelector(`[data-testid="${name}"]`);
 
@@ -108,8 +111,7 @@ describe('Vue blocks with the real core', () => {
       { id: 'b', type: 'paragraph', parent: 't', data: { text: 'B' } },
     ]);
     const settled = vi.fn();
-    const active = (): Array<string | null | undefined> => ['a', 'b'].map((id) =>
-      wrapper.element.querySelector(`[data-blok-id="${id}"]`)?.getAttribute('data-active'));
+    const active = (): Array<string | null | undefined> => ['a', 'b'].map((id) => attributeOf(wrapper, id, 'data-active'));
 
     await until(() => expect(active()).toEqual(['true', 'false']));
     editor.on('block:childrenMounted', settled);
@@ -138,7 +140,7 @@ describe('Vue blocks with the real core', () => {
       { id: 's', type: 'steps', data: { mark: 'x' }, content: ['a'] },
       { id: 'a', type: 'paragraph', parent: 's', data: { text: 'A' } },
     ]);
-    const mark = (): string | null | undefined => wrapper.element.querySelector('[data-blok-id="a"]')?.getAttribute('data-mark');
+    const mark = (): string | null | undefined => attributeOf(wrapper, 'a', 'data-mark');
     const settled = vi.fn();
 
     await until(() => expect(mark()).toBe('x'));

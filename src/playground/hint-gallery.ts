@@ -23,7 +23,7 @@ const element = (tag: string, className: string, text: string): HTMLElement => {
 export const renderHintGallery = (container: HTMLElement): void => {
   const rows = WAITS.map(({ kind, wait, label, why, options }) => {
     const row = element('section', 'mb-8', '');
-    const button = element('button', 'mb-2 rounded-lg border border-line px-3 py-1.5 text-sm', `${label}: ${wait} ms`);
+    const button = element('button', 'hg-btn mb-2', `${label}: ${wait} ms`);
 
     button.setAttribute('data-hint-demo', kind);
     onHover(button, label, options);

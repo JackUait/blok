@@ -18,6 +18,7 @@ import {
   BLOK_TOOL_NAME_CONFIG_KEY,
   type BlockPortalRegistry,
 } from './block-portal-registry';
+import { copyPlain } from './copy-plain';
 import { isInsideReactEffect } from './effect-scope';
 import type { API, MenuConfig, PageHeaderAction } from '@/types';
 import type { BlockAPI } from '@/types/api';
@@ -131,6 +132,7 @@ export interface ReactBlockRenderProps<Data, Config = Record<string, unknown>> {
    * is part of the public contract — a patch that changes nothing is a FULL
    * no-op (no re-render, no change event), so effects may echo current values
    * through `commit` on any render, including mount, without a guard.
+   * `data` then holds the very objects you passed, so they keep their identity.
    */
   commit: (patch: Partial<Data>) => void;
   /** This block's per-block API (id, connection methods, dispatchChange…). */
@@ -384,7 +386,8 @@ export interface CreateReactBlockSpec<Data = BlockToolData, Config = Record<stri
   /**
    * Cmd/Ctrl+Enter on this block while it is selected — core's
    * `onNavigationActivate` hook (open a page, start a viewer). Return true
-   * when it acted. Without it, Cmd+Enter goes to `onNavigationEnter`.
+   * when it acted. Without it, Cmd+Enter goes to `onNavigationEnter`, but not
+   * in read-only.
    * @param event - the keydown
    * @param block - this block's per-block API
    */
@@ -556,7 +559,7 @@ export interface CreateReactBlockSpec<Data = BlockToolData, Config = Record<stri
  * - `render()` creates the host and registers the portal entry (returned sync).
  * - `setData()` dedups, pushes the new snapshot, and flushes React's commit
  *   before resolving `true` — defeating core's default remount.
- * - `save()` returns the complete frozen mirror (never the DOM, never partial).
+ * - `save()` returns a frozen copy of the complete mirror (never the DOM, never partial).
  * - `commit()` merges a patch and fires `dispatchChange` exactly once.
  * - `removed()`/`destroy()` unregister the portal (deterministic unmount).
  */
@@ -865,8 +868,11 @@ export function createReactBlock<Data = BlockToolData, Config = Record<string, u
     /** True once the post-mount hooks fired; keeps a StrictMode remount from re-firing them. */
     private mountSignalled = false;
     private mirror: Readonly<Data>;
-    /** Dedup baseline: skip a redundant render of identical data. */
-    private lastRendered: Readonly<Data>;
+    /**
+     * Copy of `mirror`, for `save()` and the dedup. The mirror holds the
+     * caller's own objects, which the caller may edit in place.
+     */
+    private saved: Readonly<Data>;
     /** Read-only flag mirrored into the entry props by setReadOnly. */
     private readOnly: boolean;
     private hostEl: HTMLElement | null = null;
@@ -914,7 +920,7 @@ export function createReactBlock<Data = BlockToolData, Config = Record<string, u
       this.pointerDrag = (): boolean => drag?.blocks?.isPointerDragActive === true;
 
       this.mirror = fillDefaults<Data>(spec.propSchema, (options.data ?? {}) as Record<string, unknown>);
-      this.lastRendered = this.mirror;
+      this.saved = copyPlain(this.mirror);
       this.readOnly = options.readOnly;
       // Absent origin means a caller that predates the signal; 'api' is core's
       // own default, so it is never mistaken for a user gesture.
@@ -1037,6 +1043,11 @@ export function createReactBlock<Data = BlockToolData, Config = Record<string, u
       host.setAttribute('data-blok-mutation-free', 'true');
       this.hostEl = host;
 
+      // Core never destroys a probe, so a component in it would stay mounted.
+      if (this.origin === 'probe') {
+        return host;
+      }
+
       this.registry?.register(this.blockApi.id, {
         hostEl: host,
         component: this.entryComponent as unknown as ComponentType<Record<string, unknown>>,
@@ -1053,8 +1064,8 @@ export function createReactBlock<Data = BlockToolData, Config = Record<string, u
     }
 
     public save(): BlockToolData {
-      // The complete, frozen mirror — never the DOM, never partial.
-      return this.mirror;
+      // The complete, frozen data — never the DOM, never partial.
+      return this.saved;
     }
 
     public async setData(newData: BlockToolData): Promise<boolean> {
@@ -1062,12 +1073,11 @@ export function createReactBlock<Data = BlockToolData, Config = Record<string, u
 
       // Dedup: identical data → skip the render entirely, but still return true
       // so core keeps the block in place (no remount).
-      if (deepEqual(next, this.lastRendered)) {
+      if (this.isCurrent(next)) {
         return true;
       }
 
-      this.mirror = next;
-      this.lastRendered = next;
+      this.keep(next);
 
       // Flush React's commit before resolving. Core drives setData inside its
       // RAF-extended Yjs-suppression window, so the re-render must land before
@@ -1128,11 +1138,14 @@ export function createReactBlock<Data = BlockToolData, Config = Record<string, u
       return spec.onNavigationEnter?.(event, this.blockApi) === true;
     }
 
-    /** Core's Cmd/Ctrl+Enter hook. A spec without it gets its Enter hook, as before. Only a real `true` counts. */
+    /** Core's Cmd/Ctrl+Enter hook. Only a real `true` counts. */
     public onNavigationActivate(event: KeyboardEvent): boolean {
-      const hook = spec.onNavigationActivate ?? spec.onNavigationEnter;
+      if (spec.onNavigationActivate !== undefined) {
+        return spec.onNavigationActivate(event, this.blockApi) === true;
+      }
 
-      return hook?.(event, this.blockApi) === true;
+      // Core's rule for a tool without this hook: `onNavigationEnter` opens an editor.
+      return !this.readOnly && this.onNavigationEnter(event);
     }
 
     /** Core's Space hook. Only a real `true` counts. */
@@ -1229,6 +1242,16 @@ export function createReactBlock<Data = BlockToolData, Config = Record<string, u
       });
     }
 
+    /** Both are checked: an edit in place changes the mirror and not the copy. */
+    private isCurrent(next: Readonly<Data>): boolean {
+      return deepEqual(next, this.saved) && deepEqual(next, this.mirror);
+    }
+
+    private keep(next: Readonly<Data>): void {
+      this.mirror = next;
+      this.saved = copyPlain(next);
+    }
+
     /**
      * The only data write path. Merges the patch into the frozen mirror, pushes
      * the new snapshot, records the dedup baseline, and fires dispatchChange
@@ -1252,12 +1275,11 @@ export function createReactBlock<Data = BlockToolData, Config = Record<string, u
       // push, no dispatchChange. This is what makes an effect that echoes the
       // current value back through commit safe without a consumer-side guard
       // (an unguarded echo would otherwise loop commit → render → effect).
-      if (deepEqual(next, this.mirror)) {
+      if (this.isCurrent(next)) {
         return;
       }
 
-      this.mirror = next;
-      this.lastRendered = next;
+      this.keep(next);
       push({ data: next });
 
       this.flushDispatch();

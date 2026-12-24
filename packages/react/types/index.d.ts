@@ -46,9 +46,9 @@ export { getDirection, normalizeLocale } from '@bloklabs/core/locales';
  *   leaving a stale one behind. Callback IDENTITY is always live — the adapter
  *   forwards to the latest render, so you never need to memoize them.
  * - `onError`, `onBeforePaste`, `onImageFailure`, `resolveUser`,
- *   `onThemeChange`, `onContrastChange` — a new function replaces the old one.
- *   `onError`, `onImageFailure` and `resolveUser` must be set when the editor
- *   is created; adding one later has no effect.
+ *   `onThemeChange`, `onContrastChange`, `notifier` — a new function replaces
+ *   the old one. `resolveUser` and `notifier` must be set when the editor is
+ *   created; adding one later has no effect.
  *
  * All other config is consumed once at editor creation.
  */
@@ -145,8 +145,8 @@ export type BreadcrumbsProps = Omit<BreadcrumbsOptions, 'holder'> & Omit<React.H
 
 /**
  * Notion's breadcrumb bar in a div of your own: the core `Breadcrumbs`, kept
- * in step with the props. A new `trail` array is drawn in place. A new `trail`
- * function is read again, so keep its identity stable (`useCallback`). `pages`
+ * in step with the props. A changed `trail` array is drawn in place, also one
+ * edited in place. A new `trail` function is read again, so keep its identity stable (`useCallback`). `pages`
  * hooks are read live. A change to `look`, `navigator`, `label`, `messages` or
  * `nonce` rebuilds the bar.
  *
@@ -816,6 +816,7 @@ export interface ReactBlockRenderProps<Data, Config = Record<string, unknown>> {
    * The ONLY data write path: merge a partial patch and sync once. Idempotent —
    * a patch that changes nothing is a full no-op (no re-render, no change
    * event), so effects may safely echo current values without a guard.
+   * `data` then holds the very objects you passed, so they keep their identity.
    */
   commit: (patch: Partial<Data>) => void;
   /** This block's per-block API. */
@@ -1012,7 +1013,8 @@ export interface CreateReactBlockSpec<
   /**
    * Cmd/Ctrl+Enter on this block while it is selected — core's
    * `onNavigationActivate` hook (open a page, start a viewer). Return true
-   * when it acted. Without it, Cmd+Enter goes to `onNavigationEnter`.
+   * when it acted. Without it, Cmd+Enter goes to `onNavigationEnter`, but not
+   * in read-only.
    * @param event - the keydown
    * @param block - this block's per-block API
    */

@@ -8,6 +8,7 @@ import {
 } from 'react';
 import { useBlok } from './useBlok';
 import { BlokContent } from './BlokContent';
+import { useBlokDefaults } from './provide-blok';
 import { USE_BLOK_CONFIG_KEYS } from './config-keys';
 import { removeEditorListener } from './editor-liveness';
 import type { Blok, BlockRenderedPayload, BlocksRenderedPayload } from '@/types';
@@ -110,6 +111,7 @@ const CONFIG_KEY_SET = new Set<string>(USE_BLOK_CONFIG_KEYS);
  */
 export const BlokEditor = forwardRef<Blok | null, BlokEditorProps>(
   function BlokEditor({ deps, onReady, locale, onBlocksRendered, onBlockRendered, ...rest }, ref) {
+    const defaults = useBlokDefaults();
     const config: Record<string, unknown> = {};
     const divProps: Record<string, unknown> = {};
 
@@ -128,9 +130,8 @@ export const BlokEditor = forwardRef<Blok | null, BlokEditorProps>(
     // `i18n.update` path in `useBlok` carries it — no separate resolver. A fresh
     // object each render is fine: that path is deep-equal–deduped.
     if (locale !== undefined) {
-      const existingI18n = config.i18n as Record<string, unknown> | undefined;
-
-      config.i18n = { ...existingI18n, locale };
+      // The provider's messages too: an own `i18n` replaces the provided one.
+      config.i18n = { ...((config.i18n as UseBlokConfig['i18n']) ?? defaults.i18n), locale };
     }
 
     const editor = useBlok(config, deps);

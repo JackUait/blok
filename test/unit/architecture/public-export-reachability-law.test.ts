@@ -44,36 +44,39 @@ const exportedNamesOf = (entry: string): Set<string> => {
   return new Set(checker.getExportsOfModule(moduleSymbol).map((symbol) => symbol.getName()));
 };
 
-/** Literal members of a `type X = 'a' | 'b'` union declared in a file, sorted. */
-const unionMembers = (file: string, typeName: string): string[] => {
-  const program = ts.createProgram([ file ], {
+/** Literal members of a `type X = 'a' | 'b'` union, sorted, for each file that declares it. One program reads them all. */
+const unionMembers = (files: string[], typeName: string): string[][] => {
+  const program = ts.createProgram(files, {
     noEmit: true,
     skipLibCheck: true,
     target: ts.ScriptTarget.ESNext,
     module: ts.ModuleKind.ESNext,
     moduleResolution: ts.ModuleResolutionKind.Bundler,
   });
-  const source = program.getSourceFile(file);
-
-  if (source === undefined) {
-    throw new Error(`Could not load ${file}`);
-  }
-
   const checker = program.getTypeChecker();
-  const declaration = source.statements.find(
-    (statement): statement is ts.TypeAliasDeclaration =>
-      ts.isTypeAliasDeclaration(statement) && statement.name.text === typeName
-  );
 
-  if (declaration === undefined) {
-    throw new Error(`${file} declares no type alias \`${typeName}\``);
-  }
+  return files.map((file) => {
+    const source = program.getSourceFile(file);
 
-  const type = checker.getTypeAtLocation(declaration.type);
+    if (source === undefined) {
+      throw new Error(`Could not load ${file}`);
+    }
 
-  return (type.isUnion() ? type.types : [ type ])
-    .map((member) => checker.typeToString(member))
-    .sort();
+    const declaration = source.statements.find(
+      (statement): statement is ts.TypeAliasDeclaration =>
+        ts.isTypeAliasDeclaration(statement) && statement.name.text === typeName
+    );
+
+    if (declaration === undefined) {
+      throw new Error(`${file} declares no type alias \`${typeName}\``);
+    }
+
+    const type = checker.getTypeAtLocation(declaration.type);
+
+    return (type.isUnion() ? type.types : [ type ])
+      .map((member) => checker.typeToString(member))
+      .sort();
+  });
 };
 
 describe('embed registry declared on the ./tools entry', () => {
@@ -93,14 +96,10 @@ describe('embed registry declared on the ./tools entry', () => {
   // EmbedServiceType is hand-transcribed into types/ (the Published-types law
   // forbids re-exporting from src/), so pin both copies against each other.
   it('keeps the published EmbedServiceType union identical to the registry one', () => {
-    const published = unionMembers(
+    const [ published, source ] = unionMembers([
       join(REPO_ROOT, 'types', 'tools', 'embed.d.ts'),
-      'EmbedServiceType'
-    );
-    const source = unionMembers(
       join(REPO_ROOT, 'src', 'tools', 'link', 'registry.ts'),
-      'EmbedServiceType'
-    );
+    ], 'EmbedServiceType');
 
     expect(published).toEqual(source);
   });

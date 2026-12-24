@@ -13,7 +13,7 @@ import {
 import { BlocksProbe, ReadyProbe, UseBlokHost } from './fixtures/components.js';
 
 /** Markup without the hydration comments. */
-const html = (body: string): string => body.replace(/<!--[\s\S]*?-->/g, '').trim();
+const html = (body: string): string => body.split('<!--').map((part, i) => (i === 0 ? part : part.slice(part.indexOf('-->') + 3))).join('').trim();
 
 describe('on the server', () => {
   it('has no document', () => {

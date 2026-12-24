@@ -22,31 +22,69 @@ const nodeIntersectsRange = (range: Range, node: Node): boolean => {
   }
 };
 
+const lastDescendantOf = (node: Node): Node => {
+  const cursor = { node };
+
+  while (cursor.node.lastChild !== null) {
+    cursor.node = cursor.node.lastChild;
+  }
+
+  return cursor.node;
+};
+
+/** The node a walk in document order visits right before the first one the range can reach. */
+const nodeBeforeStart = ({ startContainer, startOffset }: Range): Node => {
+  const isElement = startContainer.nodeType === Node.ELEMENT_NODE || startContainer.nodeType === Node.DOCUMENT_FRAGMENT_NODE;
+  const previous = isElement ? startContainer.childNodes[startOffset - 1] : startContainer.previousSibling;
+
+  if (previous !== undefined && previous !== null) {
+    return lastDescendantOf(previous);
+  }
+
+  return isElement ? startContainer : startContainer.parentNode ?? startContainer;
+};
+
 /**
- * Create a TreeWalker that iterates text nodes intersecting a range
+ * Walks the text nodes intersecting a range. It starts at the range and stops
+ * at its end: a selection over two blocks has the whole document as its common
+ * ancestor, and each inline tool walks it.
  * @param range - The range to iterate within
  */
-export const createRangeTextWalker = (range: Range): TreeWalker => {
+export const createRangeTextWalker = (range: Range): Pick<TreeWalker, 'currentNode' | 'nextNode'> => {
   // When commonAncestorContainer is a text node, it has no descendants —
   // the TreeWalker would find nothing. Use the parent element as root so
   // the text node itself is reachable as a child. The nodeIntersectsRange
-  // filter still restricts results to nodes within the range.
+  // check still restricts results to nodes within the range.
   const container = range.commonAncestorContainer;
   const root = container.nodeType === Node.TEXT_NODE
     ? (container.parentNode ?? container)
     : container;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const state = { reached: false, current: root };
 
-  return document.createTreeWalker(
-    root,
-    NodeFilter.SHOW_TEXT,
-    {
-      acceptNode: (node) => {
-        return nodeIntersectsRange(range, node)
-          ? NodeFilter.FILTER_ACCEPT
-          : NodeFilter.FILTER_REJECT;
-      },
-    }
-  );
+  walker.currentNode = root.contains(nodeBeforeStart(range)) ? nodeBeforeStart(range) : root;
+
+  return {
+    get currentNode(): Node {
+      return state.current;
+    },
+    nextNode(): Node | null {
+      while (walker.nextNode() !== null) {
+        if (nodeIntersectsRange(range, walker.currentNode)) {
+          state.reached = true;
+          state.current = walker.currentNode;
+
+          return state.current;
+        }
+        // Past the end: nothing later can be in the range.
+        if (state.reached) {
+          return null;
+        }
+      }
+
+      return null;
+    },
+  };
 };
 
 /**

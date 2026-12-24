@@ -184,4 +184,50 @@ describe('switching documents with deps', () => {
     expect(JSON.stringify(host.data)).toContain('old new');
     expect(view.getByTestId('editor').textContent).toContain('old new');
   });
+
+  it('keeps the next document on screen when one setter holds every document', async () => {
+    const host: { open: () => void; data: OutputData; editor: Blok | null } = { open: () => undefined, data: doc('docA'), editor: null };
+    const received: string[] = [];
+    const Page = (): ReactElement => {
+      const [data, setData] = useState(host.data);
+      const [id, setId] = useState('A');
+
+      host.data = data;
+      host.open = () => {
+        setId('B');
+        setData(doc('docB'));
+      };
+
+      return (
+        <BlokEditor
+          data-testid="editor"
+          tools={TOOLS}
+          data={data}
+          deps={[id]}
+          onSave={(output) => {
+            received.push(JSON.stringify(output.blocks));
+            setData(output);
+          }}
+          onReady={(editor) => { host.editor = editor; }}
+        />
+      );
+    };
+    const view = render(<Page />);
+
+    await ready(() => host.editor);
+    typeInto(view.getByTestId('editor'), 'docA edited');
+    await settle(20);
+    act(() => host.open());
+    await settle(1200);
+
+    // The edit still reaches the host; only the screen must not go back to document A.
+    expect(received.join()).toContain('docA edited');
+    expect(view.getByTestId('editor').textContent).toContain('docB');
+
+    typeInto(view.getByTestId('editor'), 'docB edited');
+    await settle(900);
+
+    expect(JSON.stringify(host.data)).toContain('docB edited');
+    expect(view.getByTestId('editor').textContent).toContain('docB edited');
+  });
 });

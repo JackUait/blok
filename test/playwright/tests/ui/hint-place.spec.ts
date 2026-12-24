@@ -103,7 +103,8 @@ test('Tab shows the hint of a control at once, Escape hides it and the focus sta
       activeViewId: 'v1',
     },
   }]);
-  const [first, second] = [page.getByTestId('database-toolbar-filter'), page.getByTestId('database-toolbar-sort')];
+  // Filter and Sort are hidden here: the view has no rules.
+  const [first, second] = [page.getByTestId('database-toolbar-full-page'), page.getByTestId('database-toolbar-settings')];
 
   await first.focus();
   await page.keyboard.press('Tab');

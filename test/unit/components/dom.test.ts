@@ -271,6 +271,31 @@ describe('Dom helper utilities', () => {
       expect(Dom.isEmpty(wrapper)).toBe(false);
     });
 
+    it('stops isEmpty() at the first text, however many elements follow', () => {
+      const wrapper = document.createElement('div');
+
+      wrapper.innerHTML = '<span>a</span>'.repeat(500);
+
+      const isLeaf = vi.spyOn(Dom, 'isLeaf');
+
+      expect(Dom.isEmpty(wrapper)).toBe(false);
+      expect(isLeaf.mock.calls.length).toBeLessThan(5);
+      isLeaf.mockRestore();
+    });
+
+    it('finds content at any depth with isEmpty()', () => {
+      const wrapper = document.createElement('div');
+
+      wrapper.innerHTML = '<p><b></b><br></p><p><i><u></u></i></p>';
+      expect(Dom.isEmpty(wrapper)).toBe(true);
+
+      wrapper.querySelector('u')?.append('deep');
+      expect(Dom.isEmpty(wrapper)).toBe(false);
+
+      wrapper.innerHTML = '<p></p><p><img></p>';
+      expect(Dom.isEmpty(wrapper)).toBe(false);
+    });
+
     it('checks leaf nodes', () => {
       const leaf = document.createElement('span');
       const parent = document.createElement('div');

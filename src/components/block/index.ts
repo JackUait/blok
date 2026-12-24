@@ -1214,11 +1214,10 @@ export class Block extends EventsDispatcher<BlockEvents> {
      * longer needs it: Toolbox decides in-place replacement from
      * `blockHasOnlySlashQuery`/`slashQuerySpan`, not from `isEmpty`.
      */
-    const emptyText = isContentEmpty(this.pluginsContent);
-    // Not `hasMedia`: a checklist's checkbox is an <input> but is chrome, not content.
-    const emptyMedia = !hasContentMatching(this.holder, MEDIA_SELECTOR);
-
-    return emptyText && emptyMedia;
+    // The text answers first: looking for media walks the whole block.
+    return isContentEmpty(this.pluginsContent)
+      // Not `hasMedia`: a checklist's checkbox is an <input> but is chrome, not content.
+      && !hasContentMatching(this.holder, MEDIA_SELECTOR);
   }
 
   /**

@@ -178,6 +178,26 @@ export const mountChildBlocks = (
   children: { holder: HTMLElement }[],
   previousSlot: Element | null = null,
 ): void => {
+  const mounted: { next: Array<HTMLElement | null> | null } = { next: null };
+
+  /**
+   * For each position, the holder of the first child from there on that was
+   * already in the container. One walk, on the first mount: a search per child
+   * made a container of thousands cost their square.
+   */
+  const nextMounted = (): Array<HTMLElement | null> => {
+    if (mounted.next === null) {
+      const next = new Array<HTMLElement | null>(children.length + 1).fill(null);
+
+      [...children.entries()].reverse().forEach(([at, { holder }]) => {
+        next[at] = holder.parentElement === container ? holder : next[at + 1];
+      });
+      mounted.next = next;
+    }
+
+    return mounted.next;
+  };
+
   /**
    * Places a holder at its MODEL position: before the first later child that is
    * already mounted here, or at the end when there is none. A plain appendChild
@@ -194,9 +214,7 @@ export const mountChildBlocks = (
    * @param index - the holder's position in `children`
    */
   const mountAtModelPosition = (holder: HTMLElement, index: number): void => {
-    const anchor = children
-      .slice(index + 1)
-      .find(next => next.holder.parentElement === container)?.holder ?? null;
+    const anchor = nextMounted()[index + 1];
 
     const caret = captureCaretWithin(holder);
 

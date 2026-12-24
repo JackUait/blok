@@ -2523,7 +2523,7 @@ test.describe('column list empty area', () => {
     await expect(handle).toBeHidden();
   });
 
-  test('a press in a column\'s empty area draws the box selection and takes the list\'s blocks', async ({ page }) => {
+  test('a press in a column\'s empty area draws the box selection and takes the column list', async ({ page }) => {
     const l3 = await boxOf(page, 'l3');
     const c2 = await boxOf(page, 'c2');
     const x = c2.x + c2.width / 2;
@@ -2534,16 +2534,16 @@ test.describe('column list empty area', () => {
     await page.mouse.move(x, y + 15, { steps: 6 });
 
     await expect(page.getByTestId('overlay-rectangle')).toBeVisible();
-    await expect.poll(() => selected(page)).toEqual(['l1', 'l2', 'l3', 'r1']);
+    await expect.poll(() => selected(page)).toEqual(['cl']);
     expect(await page.evaluate(() => window.getSelection()?.toString() ?? '')).toBe('');
 
     // Released in the empty area: the selection stays and no paragraph is added.
     await page.mouse.up();
-    await expect.poll(() => selected(page)).toEqual(['l1', 'l2', 'l3', 'r1']);
+    await expect.poll(() => selected(page)).toEqual(['cl']);
     await expect(page.locator('[data-blok-id="c2"] [data-blok-element]')).toHaveCount(1);
   });
 
-  test('a box selection from the list\'s top padding over the left column takes only the blocks it crosses', async ({ page }) => {
+  test('a box selection from the list\'s top padding over the left column takes the column list', async ({ page }) => {
     const cl = await boxOf(page, 'cl');
     const l1 = await boxOf(page, 'l1');
     const l2 = await boxOf(page, 'l2');
@@ -2554,7 +2554,7 @@ test.describe('column list empty area', () => {
     await page.mouse.move(x, l2.y + l2.height / 2, { steps: 6 });
 
     await expect(page.getByTestId('overlay-rectangle')).toBeVisible();
-    await expect.poll(() => selected(page)).toEqual(['l1', 'l2']);
+    await expect.poll(() => selected(page)).toEqual(['cl']);
 
     await page.mouse.up();
   });

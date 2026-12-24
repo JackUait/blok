@@ -20,6 +20,7 @@ import type { CrossBlockTextSelection, DragGranularity } from '../selection/cros
 import { SelectionUtils } from '../selection/index';
 import { SELF_PLACING_PARENTS } from '../../tools/nested-blocks';
 import { announce } from '../utils/announcer';
+import { selectOnly } from '../utils/selected-blocks';
 import { mouseButtons } from '../utils';
 import { horizontalArrowIntent } from './blockEvents/utils/keyboard';
 import { extendSelection, rangeSelection } from './blockEvents/composers/selection-extend';
@@ -515,9 +516,7 @@ export class CrossBlockSelection extends Module {
 
     SelectionUtils.get()?.removeAllRanges();
 
-    for (const block of BlockManager.blocks) {
-      block.selected = marked.has(block);
-    }
+    selectOnly(BlockManager.blocks, marked);
 
     BlockSelection.clearCache();
 
@@ -556,11 +555,7 @@ export class CrossBlockSelection extends Module {
 
     SelectionUtils.get()?.removeAllRanges();
 
-    const selectedIds = new Set(range.map((block) => block.id));
-
-    for (const block of BlockManager.blocks) {
-      block.selected = selectedIds.has(block.id);
-    }
+    selectOnly(BlockManager.blocks, new Set(range));
 
     BlockSelection.clearCache();
 
@@ -634,9 +629,7 @@ export class CrossBlockSelection extends Module {
 
     SelectionUtils.get()?.removeAllRanges();
 
-    for (const block of BlockManager.blocks) {
-      block.selected = marked.has(block);
-    }
+    selectOnly(BlockManager.blocks, marked);
 
     BlockSelection.clearCache();
 
@@ -1236,6 +1229,8 @@ export class CrossBlockSelection extends Module {
   /**
    * An open menu stops the drag, except the inline toolbar of the range the
    * press landed on: as in Notion, it stays and follows the new selection.
+   * A double or triple press can come while the toolbar of the press before it
+   * is open; entering text mode closes that one.
    */
   private toolbarStopsDrag(): boolean {
     const { UI, InlineToolbar, BlockSettings, Toolbar } = this.Blok;
@@ -1244,7 +1239,9 @@ export class CrossBlockSelection extends Module {
       return false;
     }
 
-    return !(this.pressedOnRange && InlineToolbar.opened && !BlockSettings.opened && !Toolbar.toolbox.opened);
+    const dragsPastToolbar = this.pressedOnRange || this.dragGranularity !== 'character';
+
+    return !(dragsPastToolbar && InlineToolbar.opened && !BlockSettings.opened && !Toolbar.toolbox.opened);
   }
 
   /** Whether a non-collapsed selection stands in this block's text. */

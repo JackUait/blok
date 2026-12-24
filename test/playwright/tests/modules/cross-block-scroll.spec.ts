@@ -681,7 +681,9 @@ test.describe('cross-block text selection leaving the editor upward', () => {
 
     expect(released.collapsed).toBe(false);
     expect(released.endBlock).toBe(22);
-    expect(released.startBlock).toBe(held.startBlock);
+    // The held pointer is in the edge band, so the page scrolled on until the release.
+    expect(released.startBlock).toBeLessThanOrEqual(held.startBlock);
+    expect(Math.abs(released.startBlock - await rowAt(page, 30))).toBeLessThanOrEqual(1);
   });
 
   test('a gutter drag on a page whose body is one viewport tall reaches the row level with the pointer', async ({ page }) => {

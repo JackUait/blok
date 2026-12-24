@@ -352,6 +352,8 @@ export function buildCodeDOM(options: BuildCodeDOMOptions): CodeDOMRefs {
   codeBody.className = CODE_BODY_STYLES;
   // Source code reads LTR in any editor direction; the gutter stays on its left.
   codeBody.setAttribute('dir', 'ltr');
+  // The gutter and the empty end of a line put the caret on that line, never select the block.
+  codeBody.setAttribute(DATA_ATTR.ownClick, '');
 
   const activeLine = readOnly ? null : buildActiveLine();
 

@@ -863,7 +863,10 @@ test.describe('copy and paste', () => {
       const editable = page.locator(`[data-blok-id="${id}"] [contenteditable="true"]`);
 
       // The text card of an earlier selection opens right of it and can cover the line's middle.
-      await editable.click({ position: { x: 2, y: 2 } });
+      // Halfway down: the padding above the line is the block box, and a click there selects the block.
+      const height = await editable.evaluate((host: HTMLElement) => host.offsetHeight);
+
+      await editable.click({ position: { x: 2, y: height / 2 } });
       await editable.evaluate((host, text) => {
         const node = host.firstChild;
         const index = node?.textContent?.indexOf(text) ?? -1;

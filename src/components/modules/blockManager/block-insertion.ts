@@ -14,7 +14,7 @@ import { ToolNotFoundError } from '../../errors/tool-not-found';
 import { richTextInputToHtml } from '../../utils/rich-text-input';
 import { isInsideTableCell, isRestrictedInTableCell } from '../../../tools/table/table-restrictions';
 import { acceptsChildren, resolveChildTool } from '../../utils/child-tools';
-import { childrenIn } from '../../utils/block-structure';
+import { nearestChildBefore } from '../../utils/block-structure';
 import { subtreeEndIndex } from '../../utils/blocks-tree';
 import { SELF_PLACING_PARENTS } from '../../../tools/nested-blocks';
 import { findOwn } from '../../utils/own-element';
@@ -204,7 +204,7 @@ export class BlockInsertion {
     // places its children itself, so inserts under one keep the index path.
     if (slot !== undefined && impliedParent !== undefined && (impliedParent === null || !isSelfPlacedParent(impliedParent, this.getBlock))) {
       const parentId = impliedParent?.id ?? null;
-      const afterId = this.repository.blocks.slice(0, targetIndex).filter(candidate => candidate.parentId === parentId).pop()?.id ?? null;
+      const afterId = nearestChildBefore(this.repository.blocks, parentId, targetIndex)?.id ?? null;
       const block = this.insertAtPlacement({
         ...options,
         index: undefined,
@@ -693,13 +693,23 @@ export class BlockInsertion {
       return;
     }
 
-    const siblings = parent?.contentIds
-      ?? childrenIn(this.repository.blocks, null).map(candidate => candidate.id);
-    const position = siblings.indexOf(block.id);
-    const before = position === -1 ? siblings : siblings.slice(0, position);
-    const afterId = [...before].reverse().find(id => this.dependencies.YjsManager.getBlockById(id) !== undefined);
+    const { blocks } = this.repository;
+    const isInDoc = (id: string): boolean => this.dependencies.YjsManager.getBlockById(id) !== undefined;
+    const rootBefore = (end: number): string | null => {
+      const candidate = nearestChildBefore(blocks, null, end);
 
-    this.dependencies.YjsManager.addBlockAt(blockData, { parentId: block.parentId, afterId: afterId ?? null });
+      return candidate === undefined || isInDoc(candidate.id)
+        ? candidate?.id ?? null
+        : rootBefore(this.repository.getBlockIndex(candidate));
+    };
+    const position = parent?.contentIds.indexOf(block.id) ?? -1;
+    const before = position === -1 ? parent?.contentIds : parent?.contentIds.slice(0, position);
+    const place = this.repository.getBlockIndex(block);
+    const afterId = before === undefined
+      ? rootBefore(place === -1 ? blocks.length : place)
+      : [...before].reverse().find(isInDoc) ?? null;
+
+    this.dependencies.YjsManager.addBlockAt(blockData, { parentId: block.parentId, afterId });
   }
 
   /**

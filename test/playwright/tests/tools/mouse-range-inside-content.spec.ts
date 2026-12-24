@@ -825,7 +825,7 @@ test.describe('drags the card 15 change must leave as they were', () => {
     await page.mouse.click(target.x, target.y);
     await page.keyboard.up('Shift');
 
-    await expect.poll(() => selectedIds(page)).toEqual(['a', 'l1', 'l2', 'r1', 'z']);
+    await expect.poll(() => selectedIds(page)).toEqual(['a', 'cl', 'z']);
     expect(await page.evaluate(() => window.getSelection()?.isCollapsed ?? true)).toBe(true);
   });
 

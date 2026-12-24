@@ -166,6 +166,31 @@ describe('TableRowColControls — geometry and grip state', () => {
       expect(rowGrips[2].style.top).toBe('');
       expect(rowGrips[1].style.top).toBe('60px');
     });
+
+    // A read after a write lays out the whole table: 1,000 rows took a second.
+    it('reads every row before it moves the first grip', () => {
+      grid = createGrid(3, 2);
+      controls = new TableRowColControls(baseOptions(grid, 3, 2));
+
+      const rowGrips = gripsIn(grid, GRIP_ROW_ATTR);
+      const topAtRead: string[] = [];
+
+      Array.from(grid.querySelectorAll<HTMLElement>('[data-blok-table-row]')).forEach((row, index) => {
+        Object.defineProperty(row, 'offsetTop', {
+          configurable: true,
+          get: () => {
+            topAtRead.push(rowGrips[0].style.top);
+
+            return 100 + index * 40;
+          },
+        });
+      });
+      controls.positionGrips();
+
+      expect(topAtRead.length).toBeGreaterThanOrEqual(3);
+      expect(new Set(topAtRead)).toEqual(new Set(['20px']));
+      expect(rowGrips.map(grip => grip.style.top)).toEqual(['120px', '160px', '200px']);
+    });
   });
 
   describe('horizontally scrolled tables', () => {

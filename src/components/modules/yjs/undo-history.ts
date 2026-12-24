@@ -440,6 +440,12 @@ export class UndoHistory {
    */
   private joiningDepth = 0;
 
+  /**
+   * One live write per step that proves undoing it changes something. A paste
+   * or a copy lands one derived write per block, and each asks again.
+   */
+  private readonly liveWriteOf = new WeakMap<StackItem, Y.ID>();
+
   /** The step {@link joinStepThatWrote} is adding a write to right now. */
   private stepBeingJoined: StackItem | undefined = undefined;
 
@@ -2763,6 +2769,13 @@ export class UndoHistory {
     // The undo key was pressed with nothing live, or with blocks the redo removed: leave nothing live (Notion U047, U048).
     // A caret the undo itself gave stays live, and a replay moves it, so it goes to the step end.
     if (position === 'after' && !this.caretAtRedoPress && this.undoneByKeyPress.has(entry) && (atUndo === null || atUndo.blocks !== undefined)) {
+      // A block selection the undo gave goes too: the redo may hide it in a
+      // closed toggle (Notion r14: a redone drop onto one selects nothing).
+      const selection = this.blok?.BlockSelection;
+
+      if (selection?.anyBlockSelected) {
+        selection.clearSelection();
+      }
       this.caretJustRestored = false;
       this.restoredCaret = null;
 
@@ -3144,11 +3157,21 @@ export class UndoHistory {
    *   upload putting back the link it was started from)
    */
   private changesNothing(step: StackItem): boolean {
+    const proof = this.liveWriteOf.get(step);
+
+    if (proof !== undefined && this.isLive(proof)) {
+      return false;
+    }
+
     const inserted = this.itemsIn(step.insertions);
     const live = inserted.filter((item) => !item.deleted && !isEditMetadata(item));
 
     // Text, list or block content: checked first, it keeps a large step cheap.
-    if (live.some((item) => item.parentSub === null)) {
+    const content = live.find((item) => item.parentSub === null);
+
+    if (content !== undefined) {
+      this.liveWriteOf.set(step, content.id);
+
       return false;
     }
 
@@ -3156,8 +3179,30 @@ export class UndoHistory {
     const replaced = this.itemsIn(step.deletions).filter((item) => !written.has(item) && !isEditMetadata(item));
     const sameEntry = (a: Y.Item, b: Y.Item): boolean => a.parent === b.parent && a.parentSub === b.parentSub;
 
-    return live.every((item) => replaced.some((old) => sameEntry(old, item) && sameValue(old, item)))
-      && replaced.every((old) => live.some((item) => sameEntry(old, item)));
+    const changed = live.find((item) => !replaced.some((old) => sameEntry(old, item) && sameValue(old, item)));
+
+    if (changed !== undefined) {
+      this.liveWriteOf.set(step, changed.id);
+
+      return false;
+    }
+
+    return replaced.every((old) => live.some((item) => sameEntry(old, item)));
+  }
+
+  /** Whether the write at `id` is still in the document. Looked up again: yjs merges items. */
+  private isLive(id: Y.ID): boolean {
+    const { store } = this.undoManager.doc;
+    const structs = store.clients.get(id.client) ?? [];
+    const last = structs.at(-1);
+
+    if (last === undefined || id.clock >= last.id.clock + last.length) {
+      return false;
+    }
+
+    const item = structs[Y.findIndexSS(structs, id.clock)];
+
+    return item instanceof Y.Item && !item.deleted;
   }
 
   /**
@@ -4615,13 +4660,17 @@ export class UndoHistory {
     // The next edit and the toolbar follow the current block.
     BlockManager.currentBlock = found[0];
     const foundIds = new Set(found.map(block => block.id));
+    const hasAncestorIn = (block: Block): boolean => {
+      const parent = block.parentId === null ? undefined : BlockManager.getBlockById(block.parentId);
+
+      return parent !== undefined && (foundIds.has(parent.id) || hasAncestorIn(parent));
+    };
 
     found.forEach((block) => {
-      const hidden = hiddenAncestors(block, id => BlockManager.getBlockById(id));
-
       // Inside another found block it opens nothing: a collapsed toggle in the selection stays collapsed.
-      if (!hidden.some(parent => foundIds.has(parent.id))) {
-        hidden
+      // Every ancestor counts, not only the hidden ones: a selected database shows, its closed row does not.
+      if (!hasAncestorIn(block)) {
+        hiddenAncestors(block, id => BlockManager.getBlockById(id))
           .reverse()
           .forEach(parent => parent.call('expand'));
       }

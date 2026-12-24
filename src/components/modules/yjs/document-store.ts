@@ -3,7 +3,9 @@ import * as Y from 'yjs';
 
 import { getUnixTime } from './clock';
 import { GRID_ORDER_KEY, GRID_ROWS_KEY, isDiffableTextKey, isListSlotMapKey, isOrderedIdArrayKey, stripNul, toSerializableValue, type YBlockSerializer, type YjsOutputBlockData, stripNulIfString } from './serializer';
+import { OrderMirror } from './order-mirror';
 import { StructureWatch } from './structure-watch';
+import type { StructuralSnapshot, TreeOrder } from './structure-watch';
 import { writeRichText } from './rich-text-write';
 import { diffText } from './text-diff';
 import { readPageFields, writePageField, type PageFields } from './page-fields';
@@ -121,15 +123,6 @@ interface Rehoming {
   attach: boolean;
 }
 
-/**
- * The order arrays as they stood before a remote update: which ids were in
- * SOME array, and how many copies of each id each array held.
- */
-interface StructuralSnapshot {
-  placed: Set<string>;
-  counts: Map<Y.Array<string>, Map<string, number>>;
-}
-
 export class DocumentStore {
   /**
    * Yjs document instance.
@@ -166,7 +159,8 @@ export class DocumentStore {
    */
   private yPage: Y.Map<unknown> = this.ydoc.getMap('page');
 
-  private structure = new StructureWatch(this.ydoc, this.yBlocksMap);
+  private structure = new StructureWatch(this.ydoc, this.yBlocksMap, this.yRootOrder);
+  private orders = new OrderMirror(this.ydoc, this.yBlocksMap, this.yRootOrder);
 
   /**
    * Serializer for converting between Yjs and OutputBlockData formats
@@ -455,13 +449,19 @@ export class DocumentStore {
    * order. Silent about malformed blocks — `toJSON` owns the warning.
    */
   public orderedIds(): string[] {
-    return [...this.kept('orderedIds', () =>
-      this.deriveOrderedIds().filter((id) => this.serializer.isWellFormedBlock(this.yBlocksMap.get(id))))];
+    const read = (): TreeOrder => this.readTreeOrder();
+
+    return [...(this.structure.isOf(this.ydoc) ? this.structure.keepOrder(read) : read()).ids];
   }
 
-  /** `compute()`, remembered while the block tree stays the same. */
-  private kept<T>(name: string, compute: () => T): T {
-    return this.structure.isOf(this.ydoc) ? this.structure.keep(name, compute) : compute();
+  private readTreeOrder(): TreeOrder {
+    const hierarchy = this.hierarchyView();
+    const reachable = this.deriveReachableIds(hierarchy);
+    const isAllReached = reachable.length === hierarchy.size;
+    const ids = this.deriveOrderedIds(hierarchy, reachable).filter((id) => this.serializer.isWellFormedBlock(this.yBlocksMap.get(id)));
+    const entries = this.orders.arrays().reduce((total, order) => total + order.length, 0);
+
+    return { ids, plain: isAllReached && ids.length === hierarchy.size && entries === hierarchy.size };
   }
 
   /**
@@ -629,8 +629,10 @@ export class DocumentStore {
    *   descendant would emit it ahead of its own parent, and reloading that
    *   JSON would then produce a different order.
    */
-  private deriveOrderedIds(hierarchy: Map<string, string | null> = this.hierarchyView()): string[] {
-    const ordered = this.deriveReachableIds(hierarchy);
+  private deriveOrderedIds(
+    hierarchy: Map<string, string | null> = this.hierarchyView(),
+    ordered: string[] = this.deriveReachableIds(hierarchy)
+  ): string[] {
     const seen = new Set(ordered);
     const unreached = (): string[] => Array.from(this.yBlocksMap.keys())
       .filter((id) => !seen.has(id))
@@ -737,14 +739,14 @@ export class DocumentStore {
       const flatIds = this.deriveReachableIds();
       const desired = Math.max(0, Math.min(index ?? flatIds.length, flatIds.length));
 
-      this.yBlocksMap.set(id, yblock);
+      this.orders.setBlock(id, yblock);
 
       // Stripped like the map key and the yblock's parentId field, or a NUL in the
       // parent id misses the parent and orphans the child.
       const target = this.resolveTargetOrder(stripNulIfString(blockData.parent));
 
       if (target !== null) {
-        target.insert(this.orderSlotForFlatIndex(target, flatIds, desired), [id]);
+        this.orders.insert(target, this.orderSlotForFlatIndex(target, flatIds, desired), [id]);
       }
     }, 'local');
 
@@ -780,7 +782,7 @@ export class DocumentStore {
     const wouldCycle = parentId !== null && this.wouldFormCycle(id, parentId);
 
     this.transact(() => {
-      this.yBlocksMap.set(id, yblock);
+      this.orders.setBlock(id, yblock);
 
       if (wouldCycle) {
         return;
@@ -793,7 +795,7 @@ export class DocumentStore {
       const target = this.resolveTargetOrder(parentId ?? undefined);
 
       if (target !== null) {
-        target.insert(this.placementSlot(target, placement.afterId), [id]);
+        this.orders.insert(target, this.placementSlot(target, placement.afterId), [id]);
       }
     }, 'local');
 
@@ -821,7 +823,9 @@ export class DocumentStore {
     const placed = entries.filter(({ id }) => parentId === null || !this.wouldFormCycle(id, parentId));
 
     this.transact(() => {
-      entries.forEach(({ id, yblock }) => this.yBlocksMap.set(id, yblock));
+      entries.forEach(({ id, yblock }) => {
+        this.orders.setBlock(id, yblock);
+      });
 
       if (parentId !== null) {
         placed.forEach(({ yblock }) => yblock.set('parentId', parentId));
@@ -830,7 +834,7 @@ export class DocumentStore {
       const target = this.resolveTargetOrder(parentId ?? undefined);
 
       if (target !== null && placed.length > 0) {
-        target.insert(this.placementSlot(target, placement.afterId), placed.map(({ id }) => id));
+        this.orders.insert(target, this.placementSlot(target, placement.afterId), placed.map(({ id }) => id));
       }
     }, 'local');
   }
@@ -841,15 +845,14 @@ export class DocumentStore {
    * @param id - Block id to remove
    */
   public removeBlock(id: string): void {
-    const isKnown = this.yBlocksMap.has(id) ||
-      this.orderArrays().some((order) => order.toArray().includes(id));
+    const isKnown = this.yBlocksMap.has(id) || this.orders.holding(id).length > 0;
 
     if (!isKnown) {
       return;
     }
 
     this.transact(() => {
-      this.yBlocksMap.delete(id);
+      this.orders.deleteBlock(id);
       this.removeFromOrderArrays(id);
     }, 'local');
   }
@@ -860,16 +863,18 @@ export class DocumentStore {
    */
   public removeBlocks(ids: readonly string[]): void {
     const doomed = new Set(ids);
-    const isKnown = ids.some((id) => this.yBlocksMap.has(id)) ||
-      this.orderArrays().some((order) => order.toArray().some((id) => doomed.has(id)));
+    const isKnown = ids.some((id) => this.yBlocksMap.has(id) || this.orders.holding(id).length > 0);
 
     if (!isKnown) {
       return;
     }
 
     this.transact(() => {
-      doomed.forEach((id) => this.yBlocksMap.delete(id));
-      this.orderArrays().forEach((order) => this.removeAllOccurrences(order, doomed));
+      doomed.forEach((id) => this.orders.deleteBlock(id));
+
+      const held = new Set(ids.flatMap((id) => this.orders.holding(id)));
+
+      held.forEach((order) => this.orders.remove(order, doomed));
     }, 'local');
   }
 
@@ -992,7 +997,7 @@ export class DocumentStore {
     return current !== null &&
       current.parentId === parentId &&
       current.afterId === placement.afterId &&
-      this.orderArrays().some((order) => order.toArray().includes(id));
+      this.orders.holding(id).length > 0;
   }
 
   /**
@@ -1052,7 +1057,7 @@ export class DocumentStore {
         return;
       }
 
-      target.insert(this.placementSlot(target, placement.afterId), [id]);
+      this.orders.insert(target, this.placementSlot(target, placement.afterId), [id]);
 
       // A replay must stay a pure 'move'; the keys went on the first move in.
       if (origin !== 'move-undo' && origin !== 'move-redo' && this.isInAnonymousAnswer(id)) {
@@ -1154,38 +1159,15 @@ export class DocumentStore {
     const rawParentId = yblock.get('parentId');
     const parentId = typeof rawParentId === 'string' ? rawParentId : null;
 
-    for (const order of this.orderArrays()) {
-      const ids = order.toArray();
-      const index = ids.indexOf(id);
+    const order = this.orders.holding(id).at(0);
 
-      if (index !== -1) {
-        return { parentId, afterId: index > 0 ? ids[index - 1] : null };
-      }
+    if (order === undefined) {
+      return { parentId, afterId: null };
     }
 
-    return { parentId, afterId: null };
-  }
+    const ids = this.orders.idsIn(order);
 
-  /**
-   * Every order array in the doc: the root order plus each block's
-   * contentIds Y.Array.
-   */
-  private orderArrays(): Y.Array<string>[] {
-    const arrays: Y.Array<string>[] = [this.yRootOrder];
-
-    this.yBlocksMap.forEach((yblock) => {
-      if (!(yblock instanceof Y.Map)) {
-        return;
-      }
-
-      const contentIds = yblock.get('contentIds');
-
-      if (contentIds instanceof Y.Array) {
-        arrays.push(contentIds as Y.Array<string>);
-      }
-    });
-
-    return arrays;
+    return { parentId, afterId: ids[ids.indexOf(id) - 1] ?? null };
   }
 
   /**
@@ -1194,39 +1176,7 @@ export class DocumentStore {
    * half of the read-side dedupe). Must run inside a transaction.
    */
   private removeFromOrderArrays(id: string): void {
-    for (const order of this.orderArrays()) {
-      this.removeAllOccurrences(order, new Set([id]));
-    }
-  }
-
-  /**
-   * One read, then deletes back-to-front so earlier indices stay valid, a
-   * contiguous run per delete. Never recurse or re-read per occurrence:
-   * concurrent moves can leave thousands of duplicates in one array.
-   */
-  private removeAllOccurrences(order: Y.Array<string>, ids: ReadonlySet<string>): void {
-    // Walked from the right, so runs come out highest-index first and each
-    // run grows leftwards.
-    const runs = order.toArray().reduceRight<Array<{ start: number; length: number }>>((acc, entryId, index) => {
-      if (!ids.has(entryId)) {
-        return acc;
-      }
-
-      const current = acc.at(-1);
-
-      if (current !== undefined && current.start === index + 1) {
-        current.start = index;
-        current.length += 1;
-      } else {
-        acc.push({ start: index, length: 1 });
-      }
-
-      return acc;
-    }, []);
-
-    for (const run of runs) {
-      order.delete(run.start, run.length);
-    }
+    this.orders.holding(id).forEach((order) => this.orders.remove(order, new Set([ id ])));
   }
 
   /**
@@ -1257,7 +1207,7 @@ export class DocumentStore {
     const placed = new Set<string>();
     const counts = new Map<Y.Array<string>, Map<string, number>>();
 
-    for (const order of this.orderArrays()) {
+    for (const order of this.orders.arrays()) {
       const perArray = new Map<string, number>();
 
       for (const entryId of order.toArray().filter((entry) => typeof entry === 'string')) {
@@ -1359,7 +1309,7 @@ export class DocumentStore {
   private planOrderCompaction(before: StructuralSnapshot): Array<{ order: Y.Array<string>; indices: number[] }> {
     const plan: Array<{ order: Y.Array<string>; indices: number[] }> = [];
 
-    for (const order of this.orderArrays()) {
+    for (const order of this.orders.arrays()) {
       const known = before.counts.get(order);
       const allowance = new Map(known ?? []);
       const indices: number[] = [];
@@ -1426,7 +1376,7 @@ export class DocumentStore {
    */
   private planRehoming(before: StructuralSnapshot): Rehoming[] {
     const placed = new Set(
-      this.orderArrays()
+      this.orders.arrays()
         .flatMap((order) => order.toArray())
         .filter((entryId) => typeof entryId === 'string' && !this.isTombstonedBlock(entryId))
     );
@@ -1487,6 +1437,7 @@ export class DocumentStore {
     const created = new Y.Array<string>();
 
     parent.set('contentIds', created);
+    this.orders.drop();
 
     return created;
   }
@@ -1512,7 +1463,7 @@ export class DocumentStore {
     // document that already arrived duplicated placing correctly.
     const counted = new Set<string>();
 
-    return order.toArray().reduce<number>((slot, entryId, position) => {
+    return this.orders.idsIn(order).reduce<number>((slot, entryId, position) => {
       if (counted.has(entryId)) {
         return slot;
       }
@@ -1533,7 +1484,7 @@ export class DocumentStore {
       return 0;
     }
 
-    const anchor = order.toArray().indexOf(afterId);
+    const anchor = this.orders.idsIn(order).indexOf(afterId);
 
     return anchor === -1 ? order.length : anchor + 1;
   }
@@ -2602,7 +2553,8 @@ export class DocumentStore {
     // inside Y.applyUpdate, so a late add would echo the first message.
     this.rememberRemoteOrigin(effectiveOrigin);
 
-    const before = this.kept('snapshot', () => this.structuralSnapshot());
+    const read = (): StructuralSnapshot => this.structuralSnapshot();
+    const before = this.structure.isOf(this.ydoc) ? this.structure.keepSnapshot(read) : read();
 
     Y.applyUpdate(this.ydoc, update, effectiveOrigin);
 
@@ -2948,7 +2900,8 @@ export class DocumentStore {
     this.yRootOrder = this.ydoc.getArray('root');
     this.yValues = this.ydoc.getMap('values');
     this.yPage = this.ydoc.getMap('page');
-    this.structure = new StructureWatch(this.ydoc, this.yBlocksMap);
+    this.structure = new StructureWatch(this.ydoc, this.yBlocksMap, this.yRootOrder);
+    this.orders = new OrderMirror(this.ydoc, this.yBlocksMap, this.yRootOrder);
 
     previous.destroy();
 

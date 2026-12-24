@@ -1284,9 +1284,14 @@ export class TableCellBlocks {
   public fillCellsWithUnresolvedBlocks(paddedCells: ReadonlySet<string> = new Set()): void {
     this.gridElement.querySelectorAll<HTMLElement>(`[${CELL_ATTR}]`).forEach(cell => {
       const container = cell.querySelector<HTMLElement>(`[${CELL_BLOCKS_ATTR}]`);
+      if (!container || container.querySelector('[data-blok-id]') !== null) {
+        return;
+      }
+
+      // Asked only for an empty cell: finding a row's index counts the rows above it.
       const pos = this.getCellPosition(cell);
 
-      if (!container || !pos || container.querySelector('[data-blok-id]') !== null) {
+      if (!pos) {
         return;
       }
 

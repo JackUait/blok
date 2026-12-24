@@ -147,17 +147,24 @@ const openBlockMenu = async (page: Page, id: string): Promise<void> => {
  * Selects block `id` as a whole: its menu, then Escape. A table cell's lines
  * and a callout's first line get no ⋮⋮ (toolbar/index.ts overlapsCalloutEmoji).
  * There: a click in the title, then Escape; a callout has no title, so Escape
- * on its first line, then ArrowUp to the callout.
+ * on its first line, then ArrowUp to the callout. In a cell Escape selects the
+ * cell, so Cmd+A twice selects the line instead.
  */
 const selectBlock = async (page: Page, id: string, ctx: string): Promise<void> => {
   if (ctx === 'cell' || ctx === 'callout') {
+    const selectLine = async (line: string): Promise<void> => {
+      await editable(page, line).click();
+      if (ctx === 'cell') {
+        await page.keyboard.press('ControlOrMeta+a');
+        await page.keyboard.press('ControlOrMeta+a');
+      } else {
+        await page.keyboard.press('Escape');
+      }
+    };
+
+    await selectLine(id === 'co' ? 'k1' : id);
     if (id === 'co') {
-      await editable(page, 'k1').click();
-      await page.keyboard.press('Escape');
       await page.keyboard.press('ArrowUp');
-    } else {
-      await editable(page, id).click();
-      await page.keyboard.press('Escape');
     }
   } else {
     await openBlockMenu(page, id);

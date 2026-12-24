@@ -632,7 +632,7 @@ isolatedTest.describe('framework adapters', () => {
     await expect(page.getByTestId('rc-value')).toHaveText('0');
   });
 
-  // Open/close is personal state: it never reaches onSave data, and undo does not reopen it.
+  // Open/close is personal state: it never reaches saved data, and undo does not reopen it.
   isolatedTest('control: a vanilla toggle collapse never saves isOpen, and undo does not reopen it', async ({ page }) => {
     await page.goto('http://localhost:4444/test/playwright/fixtures/test.html');
     await page.waitForFunction(() => typeof window.Blok === 'function');
@@ -641,7 +641,6 @@ isolatedTest.describe('framework adapters', () => {
 
       d.id = 'blok';
       document.body.appendChild(d);
-      const w = window as unknown as { __saved?: unknown };
       const blok = new window.Blok({
         holder: 'blok',
         data: { blocks: [
@@ -649,9 +648,6 @@ isolatedTest.describe('framework adapters', () => {
           { id: 't', type: 'toggle', data: { text: 'Tog', isOpen: true }, content: ['c'] },
           { id: 'c', type: 'paragraph', data: { text: 'Child' }, parent: 't' },
         ] },
-        onSave: (out: OutputData) => {
-          w.__saved = out.blocks.find(b => b.id === 't')?.data;
-        },
       });
 
       window.blokInstance = blok;
@@ -664,16 +660,17 @@ isolatedTest.describe('framework adapters', () => {
     await expect(arrow).toHaveAttribute('aria-expanded', 'true');
     await arrow.click();
     await gap(page, SAVE_SETTLE);
-    const read = (): Promise<unknown> => page.evaluate(() => (window as unknown as { __saved?: unknown }).__saved);
+    // Saved on demand: opening or closing a toggle is not a change, so onSave never runs.
+    const read = async (): Promise<unknown> => (await save(page)).find(b => b.id === 't')?.data;
 
     await expect(arrow).toHaveAttribute('aria-expanded', 'false');
-    expect(await read()).toEqual({ text: [{ text: 'Tog' }] });
+    expect(await read()).toEqual({ text: 'Tog' });
     await editable(page, 'top').click();
     await undo(page);
     await gap(page, SAVE_SETTLE);
 
     await expect(arrow).toHaveAttribute('aria-expanded', 'false');
-    expect(await read()).toEqual({ text: [{ text: 'Tog' }] });
+    expect(await read()).toEqual({ text: 'Tog' });
   });
 
   // Vue v-model is covered by W4N-5.

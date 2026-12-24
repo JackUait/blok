@@ -24,7 +24,7 @@ import type { ToolsCollection } from '../tools/collection';
 import type { BlockTuneAdapter } from '../tools/tune';
 import { generateBlockId, isFunction, log } from '../utils';
 import { syncAnnotationFocus } from '../utils/annotation-focus';
-import { noteStructureChange, registerBlockHolder } from '../utils/block-structure';
+import { noteParentChange, registerBlockHolder } from '../utils/block-structure';
 import { isSameBlockData } from '../utils/blocks';
 import { joinTouchingMarks } from '../utils/mark-joins';
 import { EventsDispatcher } from '../utils/events';
@@ -189,8 +189,10 @@ export class Block extends EventsDispatcher<BlockEvents> {
 
   public set parentId(parentId: string | null) {
     if (this.parentIdValue !== parentId) {
+      const previous = this.parentIdValue;
+
       this.parentIdValue = parentId;
-      noteStructureChange();
+      noteParentChange(this, previous);
     }
   }
 

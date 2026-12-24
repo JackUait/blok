@@ -51,8 +51,16 @@ const toDepthFirstOrder = (blocks: OutputBlockData[]): OutputBlockData[] => {
   for (const block of blocks) {
     const parentId = parentIdOf(block);
 
-    if (parentId !== null) {
-      childrenOf.set(parentId, [...(childrenOf.get(parentId) ?? []), block]);
+    if (parentId === null) {
+      continue;
+    }
+
+    const siblings = childrenOf.get(parentId);
+
+    if (siblings === undefined) {
+      childrenOf.set(parentId, [ block ]);
+    } else {
+      siblings.push(block);
     }
   }
 
@@ -73,8 +81,10 @@ const toDepthFirstOrder = (blocks: OutputBlockData[]): OutputBlockData[] => {
       ordered.push(block);
 
       const children = typeof block.id === 'string' ? childrenOf.get(block.id) ?? [] : [];
-      const listed = (block.content ?? []).flatMap(id => children.filter(child => child.id === id));
-      const rest = children.filter(child => !listed.includes(child));
+      const childById = new Map(children.map(child => [child.id, child]));
+      const listed = (block.content ?? []).flatMap(id => childById.get(id) ?? []);
+      const isListed = new Set(listed);
+      const rest = children.filter(child => !isListed.has(child));
 
       if (rest.length > 0 && !SELF_PLACING_PARENTS.has(block.type)) {
         unlisted.set(block, rest.flatMap(child => typeof child.id === 'string' ? [child.id] : []));

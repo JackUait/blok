@@ -7,6 +7,8 @@ import { SelectionCore } from './core';
  * Fake cursor management utilities.
  */
 export class SelectionFakeCursor {
+  private static readonly placed = new Set<Element>();
+
   /**
    * Adds fake cursor to the current range
    */
@@ -24,6 +26,18 @@ export class SelectionFakeCursor {
 
     range.collapse();
     range.insertNode(fakeCursor);
+    this.placed.add(fakeCursor);
+  }
+
+  /** Whether any editor on the page shows a fake cursor. */
+  static isPlaced(): boolean {
+    this.placed.forEach((cursor) => {
+      if (!cursor.isConnected) {
+        this.placed.delete(cursor);
+      }
+    });
+
+    return this.placed.size > 0;
   }
 
   /**

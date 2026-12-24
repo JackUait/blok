@@ -40,6 +40,7 @@ const pushViolation = (violations: HierarchyViolation[], v: HierarchyViolation):
 const checkParentLinks = (
   block: OutputBlockData,
   blockById: Map<BlockId, OutputBlockData>,
+  listedBy: (parent: OutputBlockData) => ReadonlySet<unknown>,
   violations: HierarchyViolation[]
 ): void => {
   if (block.parent === undefined || block.parent === null) {
@@ -57,7 +58,7 @@ const checkParentLinks = (
 
     return;
   }
-  if (block.id === undefined || !Array.isArray(parent.content) || !parent.content.includes(block.id)) {
+  if (block.id === undefined || !listedBy(parent).has(block.id)) {
     pushViolation(violations, {
       kind: 'child-not-in-parent-content',
       blockId: block.id,
@@ -121,8 +122,17 @@ export const validateHierarchy = (blocks: OutputBlockData[]): HierarchyViolation
     }
   }
 
+  const listed = new Map<OutputBlockData, ReadonlySet<unknown>>();
+  const listedBy = (parent: OutputBlockData): ReadonlySet<unknown> => {
+    const known = listed.get(parent) ?? new Set<unknown>(Array.isArray(parent.content) ? parent.content : []);
+
+    listed.set(parent, known);
+
+    return known;
+  };
+
   for (const block of blocks) {
-    checkParentLinks(block, blockById, violations);
+    checkParentLinks(block, blockById, listedBy, violations);
     checkContentArray(block, blockById, violations);
   }
 

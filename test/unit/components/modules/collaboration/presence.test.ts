@@ -1061,6 +1061,10 @@ describe('readActiveAt', () => {
 });
 
 describe('presence — redraw for late blocks', () => {
+  const nextFrame = (): Promise<void> => new Promise((resolve) => {
+    requestAnimationFrame(() => resolve());
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -1069,7 +1073,7 @@ describe('presence — redraw for late blocks', () => {
     vi.restoreAllMocks();
   });
 
-  it('redraw() re-renders the current states once per burst', async () => {
+  it('redraw() re-renders the current states once per frame, however many tasks ask', async () => {
     const states = new Map<number, Record<string, unknown>>([
       [5, { user: { name: 'Ann' }, agentCursor: { actorId: 'bot', name: 'Bot', blockId: 'late' } }],
     ]);
@@ -1079,8 +1083,9 @@ describe('presence — redraw for late blocks', () => {
     renderer.renders.splice(0);
     presence.redraw();
     presence.redraw();
-    presence.redraw();
     await Promise.resolve();
+    presence.redraw();
+    await nextFrame();
 
     expect(renderer.renders).toHaveLength(1);
     expect(renderer.renders[0].states[0]).toMatchObject({ clientId: 5 });
@@ -1091,7 +1096,7 @@ describe('presence — redraw for late blocks', () => {
     const { presence, renderer } = setupWith(new Map([[5, { user: { name: 'Ann' } }]]));
 
     presence.redraw();
-    await Promise.resolve();
+    await nextFrame();
 
     expect(renderer.renders).toHaveLength(0);
   });
@@ -1103,7 +1108,7 @@ describe('presence — redraw for late blocks', () => {
     presence.redraw();
     presence.stop();
     renderer.renders.splice(0);
-    await Promise.resolve();
+    await nextFrame();
 
     expect(renderer.renders).toHaveLength(0);
   });

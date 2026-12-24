@@ -102,19 +102,11 @@ export class SelectionRows extends BlockEventComposer {
    * Whether `block` sits under `ancestor`.
    * @param block - the candidate descendant
    * @param ancestor - the ancestor
+   * @param seen - blocks already walked, so a parent cycle ends
    */
-  private isUnder(block: Block, ancestor: Block): boolean {
-    const seen = new Set<string>();
-    let parentId = block.parentId;
+  private isUnder(block: Block, ancestor: Block, seen: readonly Block[] = []): boolean {
+    const parent = block.parentId === null ? undefined : this.Blok.BlockManager.getBlockById(block.parentId);
 
-    while (parentId !== null && !seen.has(parentId)) {
-      if (parentId === ancestor.id) {
-        return true;
-      }
-      seen.add(parentId);
-      parentId = this.Blok.BlockManager.getBlockById(parentId)?.parentId ?? null;
-    }
-
-    return false;
+    return parent !== undefined && !seen.includes(parent) && (parent === ancestor || this.isUnder(parent, ancestor, [...seen, parent]));
   }
 }

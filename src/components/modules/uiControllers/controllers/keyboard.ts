@@ -923,22 +923,10 @@ export class KeyboardController extends Controller {
     }
 
     /**
-     * Layer 18: block undo/redo while a drag is in progress.
-     *
-     * Regression: "wrong block dropped" family. `moveUndoStack` entries capture
-     * `fromIndex`/`toIndex` at record time. Replaying them synchronously while
-     * DragController still holds a live source/target reference mutates the
-     * flat blocks array under the drag's feet — subsequent `handleDrop` then
-     * operates on stale indices and silently drops an unrelated block.
-     *
-     * The Escape handler already guards on `DragManager.isDragging` (see
-     * handleEscape above). Mirror that here: swallow the keystroke so the
-     * drag completes cleanly, then the user can undo.
-     *
-     * A blocked key is swallowed the same way: its default could be the
-     * browser's own undo, which would rewind block DOM behind Yjs.
+     * A blocked key is swallowed: its default could be the browser's own
+     * undo, which would rewind block DOM behind Yjs.
      */
-    if (history === 'blocked' || this.Blok.DragManager.isDragging) {
+    if (history === 'blocked') {
       event.preventDefault();
       event.stopPropagation();
 
@@ -956,6 +944,13 @@ export class KeyboardController extends Controller {
     event.stopPropagation();
 
     this.runHistory(history);
+
+    // Notion runs undo and redo under a held drag, and the drag goes on. The
+    // step may move or remove the target, so the drag finds it again: a drop
+    // on the old one would land at a stale place.
+    if (this.Blok.DragManager.isDragging) {
+      this.Blok.DragManager.retarget();
+    }
   }
 
   /**

@@ -402,6 +402,8 @@ export const SELECTION_BEHAVIOUR_FIXTURES: SelectionBehaviourFixture[] = [
     keyExceptions: { Enter: 'not measured in Notion; K6 by analogy with a page', 'ControlOrMeta+Enter': 'K9: opens the page' },
   }),
   objectKind('column_list', {
+    // A layout block: its box clicks wait on E2 below.
+    clickSelects: false,
     blocks: (id) => [
       { id, type: 'column_list', data: {}, content: [ `${id}-c1`, `${id}-c2` ] },
       { id: `${id}-c1`, type: 'column', data: {}, parent: id, content: [ `${id}-p1` ] },

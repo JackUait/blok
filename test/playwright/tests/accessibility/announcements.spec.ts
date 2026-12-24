@@ -10,10 +10,11 @@
  */
 import type { Locator, Page } from '@playwright/test';
 import type { Blok, OutputData } from '@/types';
-import { BLOK_INTERFACE_SELECTOR, MODIFIER_KEY } from '../../../../src/components/constants';
+import { BLOK_INTERFACE_SELECTOR } from '../../../../src/components/constants';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
 import { expectSingleByRole } from '../helpers/a11y';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
+import { modKey } from '../helpers/mod-key';
 
 const HOLDER_ID = 'blok';
 const SECOND_HOLDER_ID = 'blok-second';
@@ -411,9 +412,9 @@ test.describe('screen reader announcements', () => {
       await page.getByText('First block').click();
 
       // Notion-style escalation: text -> this block -> every block.
-      await page.keyboard.press(`${MODIFIER_KEY}+a`);
-      await page.keyboard.press(`${MODIFIER_KEY}+a`);
-      await page.keyboard.press(`${MODIFIER_KEY}+a`);
+      await page.keyboard.press(`${await modKey(page)}+a`);
+      await page.keyboard.press(`${await modKey(page)}+a`);
+      await page.keyboard.press(`${await modKey(page)}+a`);
 
       await expect(page.locator(POLITE_ANNOUNCER)).toHaveText(expected);
     });
@@ -440,7 +441,7 @@ test.describe('screen reader announcements', () => {
       expect(expected).not.toBe('');
 
       await page.getByText('First block').click();
-      await page.keyboard.press(`${MODIFIER_KEY}+Shift+ArrowDown`);
+      await page.keyboard.press(`${await modKey(page)}+Shift+ArrowDown`);
 
       await expect(page.locator(ASSERTIVE_ANNOUNCER)).toHaveText(expected);
     });
@@ -462,7 +463,7 @@ test.describe('screen reader announcements', () => {
       expect(expected).not.toBe('');
 
       await page.getByText('First block').click();
-      await page.keyboard.press(`${MODIFIER_KEY}+Shift+ArrowUp`);
+      await page.keyboard.press(`${await modKey(page)}+Shift+ArrowUp`);
 
       await expect(page.locator(POLITE_ANNOUNCER)).toHaveText(expected);
     });
@@ -654,7 +655,7 @@ test.describe('screen reader announcements', () => {
       }, { holder: HOLDER_ID });
 
       await selectAllText(page.locator(PARAGRAPH_CONTENT).first());
-      await page.keyboard.press(`${MODIFIER_KEY}+Shift+KeyE`);
+      await page.keyboard.press(`${await modKey(page)}+Shift+KeyE`);
 
       const input = page.getByTestId('inline-equation-input');
 
@@ -686,7 +687,7 @@ test.describe('screen reader announcements', () => {
       expect(reason).not.toBe('');
 
       await selectAllText(page.locator(PARAGRAPH_CONTENT).first());
-      await page.keyboard.press(`${MODIFIER_KEY}+KeyK`);
+      await page.keyboard.press(`${await modKey(page)}+KeyK`);
 
       const input = page.getByTestId('inline-tool-input');
 

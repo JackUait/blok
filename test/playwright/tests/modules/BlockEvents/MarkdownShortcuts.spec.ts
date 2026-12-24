@@ -4,6 +4,7 @@ import { ensureBlokBundleBuilt } from '../../helpers/ensure-build';
 import { BLOK_INTERFACE_SELECTOR } from '../../../../../src/components/constants';
 import { expect, gotoTestPage, test } from '../../helpers/shared-page';
 import { savedAsHtml } from '../../helpers/saved-as-html';
+import { modKey } from '../../helpers/mod-key';
 
 const HOLDER_ID = 'blok';
 const PARAGRAPH_SELECTOR = `${BLOK_INTERFACE_SELECTOR} [data-blok-tool="paragraph"]`;
@@ -405,7 +406,7 @@ test.describe('markdown shortcuts', () => {
       const childInput = childBlock.locator('[contenteditable="true"]');
 
       await childInput.click();
-      await page.keyboard.press('Control+a');
+      await page.keyboard.press(`${await modKey(page)}+a`);
       await page.keyboard.type('- ');
 
       // Should convert to list but preserve depth 1

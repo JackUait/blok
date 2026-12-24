@@ -12,6 +12,7 @@ import type { Blok, OutputData } from '@/types';
 import { BLOK_INTERFACE_SELECTOR } from '../../../../../src/components/constants';
 import { expect, gotoTestPage, test } from '../../helpers/shared-page';
 import { savedAsHtml } from '../../helpers/saved-as-html';
+import { modKey } from '../../helpers/mod-key';
 
 const HOLDER_ID = 'blok';
 const TABLE_SELECTOR = `${BLOK_INTERFACE_SELECTOR} [data-blok-tool="table"]`;
@@ -1129,7 +1130,7 @@ test.describe('Paste into existing table cell — content integrity', () => {
     await expect(sourceCellEditable).toBeFocused({ timeout: 2000 });
 
     // Select all text in source cell
-    await page.keyboard.press('Control+a');
+    await page.keyboard.press(`${await modKey(page)}+a`);
 
     // Capture the clipboard HTML that the browser would produce for this selection.
     // We use a synthetic copy event to intercept the data without actually

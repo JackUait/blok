@@ -1188,6 +1188,33 @@ describe('CrossBlockSelection — mutation coverage', () => {
       expect(selectionRange?.startOffset).toBe(2);
     });
 
+    it.each([ true, false ])('drags from a triple press while the double press\'s toolbar is still open (another menu open: %s)', (menuOpen) => {
+      const word = document.createRange();
+
+      word.setStart(textNodeOf(p[1]), 1);
+      word.setEnd(textNodeOf(p[1]), 3);
+      selectionRange = word;
+      selectionAnchors.anchorNode = textNodeOf(p[1]);
+      selectionAnchors.anchorOffset = 1;
+      uiState.someToolbarOpened = true;
+      uiState.blockSettingsOpened = menuOpen;
+
+      atPoint(10, 10, p[1], 2);
+      mouseDownOn(p[1], { clientX: 10,
+        clientY: 10,
+        detail: 3 });
+      atPoint(20, 50, p[2], 2);
+      mouseMove(20, 50, p[2]);
+
+      if (menuOpen) {
+        expect(selectionRange).toBe(word);
+
+        return;
+      }
+      expect(selectionRange?.startContainer).not.toBe(selectionRange?.endContainer);
+      expect(inlineToolbarClose).toHaveBeenCalled();
+    });
+
     it('still stands down for another open menu when the press lands on a selection', () => {
       const standing = document.createRange();
 

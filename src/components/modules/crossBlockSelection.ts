@@ -1236,6 +1236,8 @@ export class CrossBlockSelection extends Module {
   /**
    * An open menu stops the drag, except the inline toolbar of the range the
    * press landed on: as in Notion, it stays and follows the new selection.
+   * A double or triple press can come while the toolbar of the press before it
+   * is open; entering text mode closes that one.
    */
   private toolbarStopsDrag(): boolean {
     const { UI, InlineToolbar, BlockSettings, Toolbar } = this.Blok;
@@ -1244,7 +1246,9 @@ export class CrossBlockSelection extends Module {
       return false;
     }
 
-    return !(this.pressedOnRange && InlineToolbar.opened && !BlockSettings.opened && !Toolbar.toolbox.opened);
+    const dragsPastToolbar = this.pressedOnRange || this.dragGranularity !== 'character';
+
+    return !(dragsPastToolbar && InlineToolbar.opened && !BlockSettings.opened && !Toolbar.toolbox.opened);
   }
 
   /** Whether a non-collapsed selection stands in this block's text. */

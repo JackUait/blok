@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { resolveMoveDestination } from '../../../../../../src/components/modules/drag/utils/moveDestination';
 import type { Block } from '../../../../../../src/components/block';
+import { noteStructureChange, registerBlockArray } from '../../../../../../src/components/utils/block-structure';
 
 const createBlock = (id: string, parentId: string | null = null): Block => ({
   id,
@@ -132,5 +133,34 @@ describe('resolveMoveDestination', () => {
 
     expect(resolveMoveDestination([source, target], [stale], target, 'top')).toBeNull();
     expect(resolveMoveDestination([source], [source], target, 'top')).toBeNull();
+  });
+});
+
+describe('resolveMoveDestination while one drag goes on', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('works out what the drag carries once, until a block moves', () => {
+    const blocks = Array.from({ length: 50 }, (_, index) => createBlock(`b${index}`));
+    const sources = [ blocks[0] ];
+    const contains = vi.spyOn(blocks[0].holder, 'contains');
+
+    registerBlockArray(blocks);
+    expect(resolveMoveDestination(blocks, sources, blocks[5], 'bottom')?.finalFirstIndex).toBe(5);
+
+    const first = contains.mock.calls.length;
+
+    expect(resolveMoveDestination(blocks, sources, blocks[9], 'bottom')?.finalFirstIndex).toBe(9);
+    expect(resolveMoveDestination(blocks, sources, blocks[0], 'bottom')).toBeNull();
+    expect(contains.mock.calls.length).toBe(first);
+
+    // A block from outside now sits in the dragged one.
+    blocks[0].holder.appendChild(blocks[1].holder);
+    blocks[1].parentId = 'b0';
+    noteStructureChange();
+
+    expect(resolveMoveDestination(blocks, sources, blocks[1], 'bottom')).toBeNull();
+    expect(resolveMoveDestination(blocks, sources, blocks[5], 'bottom')?.footprint).toEqual([blocks[0], blocks[1]]);
   });
 });

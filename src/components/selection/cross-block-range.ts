@@ -2,6 +2,7 @@ import { SELF_PLACING_PARENTS } from '../../tools/nested-blocks';
 import { CELL_ATTR } from '../../tools/table/table-core';
 import type { Block } from '../block';
 import { isHiddenInTree, isInAnnotation } from '../modules/blockManager/new-block-placement';
+import { byIdIn } from '../utils/block-structure';
 
 /**
  * One block's share of a cross-block text selection: the part of the selection
@@ -111,6 +112,34 @@ export interface HostSubRange {
 }
 
 /**
+ * The hosts a range can reach, out of all `hosts` in document order: from the
+ * one it starts in to the one it ends in, with any host around the first or
+ * inside the last. All of them when an end is in no host.
+ */
+const hostsNear = (range: Range, hosts: HTMLElement[]): HTMLElement[] => {
+  const [first, last] = [getEditingHost(range.startContainer), getEditingHost(range.endContainer)];
+  const from = first === null ? -1 : hosts.indexOf(first);
+  const to = last === null ? -1 : hosts.indexOf(last);
+
+  if (first === null || last === null || from === -1 || to < from) {
+    return hosts;
+  }
+
+  const around: HTMLElement[] = [];
+  const cursor = { host: getEditingHost(first.parentElement), end: to + 1 };
+
+  while (cursor.host !== null) {
+    around.unshift(cursor.host);
+    cursor.host = getEditingHost(cursor.host.parentElement);
+  }
+  while (cursor.end < hosts.length && last.contains(hosts[cursor.end])) {
+    cursor.end++;
+  }
+
+  return [...around.filter((host) => hosts.includes(host)), ...hosts.slice(from, cursor.end)];
+};
+
+/**
  * Split a range into one sub-range per editing host it covers, each clamped to
  * that host.
  *
@@ -152,7 +181,7 @@ export const splitRangeByEditingHost = (range: Range, root?: Element): HostSubRa
     hosts.unshift(ownHost);
   }
 
-  return hosts.reduce<HostSubRange[]>((accumulator, input) => {
+  return hostsNear(range, hosts).reduce<HostSubRange[]>((accumulator, input) => {
     if (!range.intersectsNode(input)) {
       return accumulator;
     }
@@ -292,7 +321,7 @@ export const textRangeDeletePlan = (
   }
 
   const [start, end] = fromIndex < toIndex ? [from, to] : [to, from];
-  const byId = new Map(blocks.map((block) => [block.id, block]));
+  const byId = byIdIn(blocks);
   const ancestorsOf = (block: Block, chain: Block[] = []): Block[] => {
     const parent = block.parentId === null ? undefined : byId.get(block.parentId);
 

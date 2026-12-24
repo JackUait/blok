@@ -13,6 +13,7 @@ import { DEFAULT_BLOCK_INDENT_STEP, getBlockNestingDepth, getListItemDepth } fro
 import { deepestLegalStructuralDepth } from '../utils/structuralParent';
 import { blockHasContent } from '../utils/blockHasContent';
 import { tableGridRect } from '../utils/tableGrid';
+import { blocksBetween } from '../../../utils/blocks-between';
 import { isChildToolAllowed } from '../../../utils/child-tools';
 import { isBlockReadOnly } from '../../../utils/read-only-blocks';
 import {
@@ -329,9 +330,7 @@ export class DropTargetDetector {
       return null;
     }
 
-    const measured = this.blockManager.blocks
-      .filter(block => !this.sourceBlocks.includes(block))
-      .map(block => ({ block, rect: block.holder.getBoundingClientRect() }))
+    const measured = [...this.measureAt(-Infinity), ...this.measureAt(Infinity)]
       .filter(({ rect }) => rect.height > 0);
 
     if (measured.length === 0) {
@@ -355,6 +354,20 @@ export class DropTargetDetector {
   }
 
   /**
+   * The blocks around a height, without the dragged ones.
+   * @param clientY - the height; infinite for the first or last blocks
+   */
+  private measureAt(clientY: number): MeasuredBlock[] {
+    const { blocks } = this.blockManager;
+    const isTarget = (block: Block): boolean => !this.sourceBlocks.includes(block);
+    const { from, to } = blocksBetween(blocks, clientY, clientY, isTarget);
+
+    return blocks.slice(from, to)
+      .filter(isTarget)
+      .map(block => ({ block, rect: block.holder.getBoundingClientRect() }));
+  }
+
+  /**
    * Resolves a cursor sitting on the seam between two stacked holders, limited
    * to the blocks whose holder spans the cursor horizontally — so a point off to
    * the side of the content never picks one up. See {@link resolveSeamBlock}.
@@ -364,9 +377,12 @@ export class DropTargetDetector {
    * @returns The nearer adjacent block, or null when the point is not on a seam
    */
   private findBlockAcrossSeam(clientX: number, clientY: number): Block | null {
-    const candidates = this.blockManager.blocks
+    const spans = (rect: DOMRect): boolean => clientX >= rect.left && clientX <= rect.right;
+    const { blocks } = this.blockManager;
+    const { from, to } = blocksBetween(blocks, clientY, clientY, (_, rect) => spans(rect));
+    const candidates = blocks.slice(from, to)
       .map(block => ({ block, rect: block.holder.getBoundingClientRect() }))
-      .filter(({ rect }) => clientX >= rect.left && clientX <= rect.right);
+      .filter(({ rect }) => spans(rect));
 
     return resolveSeamBlock(candidates, clientY);
   }
@@ -389,10 +405,7 @@ export class DropTargetDetector {
     }
 
     // Find block by Y position
-    const candidates = this.blockManager.blocks
-      // Skip source blocks
-      .filter(block => !this.sourceBlocks.includes(block))
-      .map(block => ({ block, rect: block.holder.getBoundingClientRect() }));
+    const candidates = this.measureAt(clientY);
 
     // Notion's side zones belong to root blocks and to a toggle's children, so
     // the innermost such block level with the pointer takes the margin.

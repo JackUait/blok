@@ -3520,8 +3520,8 @@ describe('KeyboardNavigation', () => {
 
   describe('a plain arrow passes blocks with no text (RULES E30)', () => {
     const setup = (moves: boolean[]): { blok: BlokModules; move: ReturnType<typeof vi.fn>; from: Block } => {
-      const from = createBlock({ id: 'from', focusable: true } as Partial<Block>);
-      const divider = createBlock({ id: 'divider', focusable: false } as Partial<Block>);
+      const from = createBlock({ id: 'from', focusable: true });
+      const divider = createBlock({ id: 'divider', focusable: false });
       const state: { blok?: BlokModules } = {};
       const move = vi.fn(() => {
         const moved = moves.shift() ?? false;

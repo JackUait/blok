@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { DatabaseTableRowDrag } from '../../../../src/tools/database/database-table-row-drag';
+import { DatabaseTableRowDrag, type TableRowDropResult } from '../../../../src/tools/database/database-table-row-drag';
 import { createTableState } from '../../../../src/tools/database/database-table-view';
 
 /**
@@ -58,13 +58,13 @@ const table = (): HTMLElement => {
 
 describe('table row drag with sub-items', () => {
   let grid: HTMLElement;
-  let onDrop: ReturnType<typeof vi.fn>;
+  let onDrop: ReturnType<typeof vi.fn<(result: TableRowDropResult) => void>>;
   let drag: DatabaseTableRowDrag;
 
   beforeEach(() => {
     vi.clearAllMocks();
     grid = table();
-    onDrop = vi.fn();
+    onDrop = vi.fn<(result: TableRowDropResult) => void>();
     drag = new DatabaseTableRowDrag({ grid, state: createTableState(), onDrop });
   });
 

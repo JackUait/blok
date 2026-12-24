@@ -33,6 +33,19 @@
 
   $effect(() => childWatch.watch(api, watcher));
 
+  // Undo of a new order moves the holders and sends no event. Our own moves are
+  // dropped at the end of each pass.
+  const order: { observer: MutationObserver | null } = { observer: null };
+
+  $effect(() => {
+    const observer = new MutationObserver(watcher.onChange);
+
+    order.observer = observer;
+    observer.observe(slot, { childList: true });
+
+    return () => observer.disconnect();
+  });
+
   $effect(() => {
     void passes;
     // Untracked: core reads and moves DOM here, only the callbacks below are the block's own.
@@ -43,6 +56,7 @@
 
       mountChildBlocks(slot, hosted, lastSlot.current);
       lastSlot.current = slot;
+      order.observer?.takeRecords();
       childWatch.setHosted(
         watcher,
         hosted.map((child) => child.id)

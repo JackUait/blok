@@ -192,6 +192,18 @@ describe('a Svelte container in the real core', () => {
     expect(slotIds(view.target)).toHaveLength(3);
   }, 20_000);
 
+  it('marks its children again after undo and redo of a new order', async () => {
+    const { view, editor } = await start({ data: boxDoc() });
+    const steps = (): (string | null | undefined)[] => slotIds(view.target).map((id) => step(view.target, String(id)));
+
+    editor.blocks.moveTo('b', { parentId: 'box', position: 'start' });
+    await vi.waitFor(() => expect([slotIds(view.target), steps()]).toEqual([['b', 'a'], ['0', '1']]));
+    editor.history.undo();
+    await vi.waitFor(() => expect([slotIds(view.target), steps()]).toEqual([['a', 'b'], ['0', '1']]));
+    editor.history.redo();
+    await vi.waitFor(() => expect([slotIds(view.target), steps()]).toEqual([['b', 'a'], ['0', '1']]));
+  }, 20_000);
+
   it('has its children again after undo and redo of a removal', async () => {
     const { view, editor } = await start({ data: boxDoc() });
 

@@ -160,6 +160,7 @@ Detailed rules live in `.claude/rules/`. They load by themselves when you read o
 - **`published-types.md`**: nothing under `types/` may import or re-export from `src/`.
 - **`server.md`**: every backend feature ships in Go, C# and Rust, with tests.
 - **`mutation-tests.md`**: when a live mutant deserves a test.
+- **`speed.md`**: every action stays fast at 4,000 blocks. An action on one block never costs more in a long document. Never write to the DOM of a block that does not change. Never scan all blocks once per block. A new user action gets a row in the speed law.
 
 A new block, menu, floating surface or icon is not done until it is in its law's registry and the law is green. The rule files name each one.
 

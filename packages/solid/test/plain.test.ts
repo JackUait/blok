@@ -168,6 +168,44 @@ describe('shareStructure', () => {
     expect(after[0]).not.toBe(after[1]);
   });
 
+  describe('in a deep tree', () => {
+    interface Item { text: string; children: Item[] }
+
+    const depth = 8;
+    const reads = { count: 0 };
+
+    /** Three rows on each level, the middle one goes deeper. The text is on the last level. */
+    const tree = (level: number, text: string, rows = 3): Item => {
+      const leaf = (name: string): Item => ({ text: name, children: [] });
+      const children = level === 0 ? [] : [leaf('a'), tree(level - 1, text, rows), leaf('b')].slice(0, rows);
+
+      return {
+        text: level === 0 ? text : 'x',
+        get children() {
+          reads.count += 1;
+
+          return children;
+        },
+      };
+    };
+
+    it.each([
+      ['one text changed', 3, 4],
+      ['each level also lost a row', 2, 4 * depth],
+    ])('reads an item only a few times when %s', (_what, rows, limit) => {
+      const [before, next] = [tree(depth, 'old'), tree(depth, 'new', rows)];
+      const expected = structuredClone(next);
+
+      reads.count = 0;
+      const after = shareStructure(before, next);
+
+      expect(reads.count).toBeLessThanOrEqual(limit * (depth + 1));
+      expect(after).toEqual(expected);
+      expect(after.children[0]).toBe(before.children[0]);
+      expect(after.children[1].children[0]).toBe(before.children[1].children[0]);
+    });
+  });
+
   it('follows removed and undefined keys, and a changed kind', () => {
     expect(shareStructure<unknown>({ a: 1, b: 2 }, { a: 1 })).toEqual({ a: 1 });
     expect(Object.keys(shareStructure<Record<string, unknown>>({ a: 1, b: 2 }, { a: 1, c: undefined }))).toEqual(['a', 'c']);

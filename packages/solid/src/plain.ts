@@ -80,30 +80,49 @@ export function snapshot<T>(value: T): T {
   return Object.fromEntries(Object.keys(value).map((key) => [key, snapshot(value[key])])) as T;
 }
 
+/** Stops at the first difference. */
+const isEqual = (previous: unknown, next: unknown): boolean => {
+  if (Object.is(previous, next)) {
+    return true;
+  }
+
+  if (Array.isArray(previous) && Array.isArray(next)) {
+    return previous.length === next.length && previous.every((item, index) => isEqual(item, next[index]));
+  }
+
+  if (!isPlainObject(previous) || !isPlainObject(next)) {
+    return false;
+  }
+  const keys = Object.keys(next);
+
+  return (
+    keys.length === Object.keys(previous).length && keys.every((key) => key in previous && isEqual(previous[key], next[key]))
+  );
+};
+
 /** How many items from one end are equal, up to `limit`. `at` gives the two items at a step. */
 const equalRun = (limit: number, at: (step: number) => [unknown, unknown]): number => {
   const run = { length: 0 };
 
-  while (run.length < limit) {
-    const [previous, next] = at(run.length);
-
-    if (!Object.is(shareStructure(previous, next), previous)) {
-      break;
-    }
+  while (run.length < limit && isEqual(...at(run.length))) {
     run.length += 1;
   }
 
   return run.length;
 };
 
-/** Match rows from both ends, so one added or removed row leaves the others as they were. */
+/**
+ * Match rows from both ends, so one added or removed row leaves the others as they were.
+ * Call `shareStructure` once per row: a second call doubles the time on each level of a tree.
+ */
 const shareList = (previous: unknown[], next: unknown[]): unknown[] => {
+  if (previous.length === next.length) {
+    const shared = next.map((item, index) => shareStructure(previous[index], item));
+
+    return shared.every((item, index) => Object.is(item, previous[index])) ? previous : shared;
+  }
   const shorter = Math.min(previous.length, next.length);
   const head = equalRun(shorter, (step) => [previous[step], next[step]]);
-
-  if (head === previous.length && head === next.length) {
-    return previous;
-  }
   const tail = equalRun(shorter - head, (step) => [previous[previous.length - 1 - step], next[next.length - 1 - step]]);
   const changed = next
     .slice(head, next.length - tail)

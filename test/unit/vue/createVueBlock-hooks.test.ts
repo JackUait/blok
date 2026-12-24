@@ -177,4 +177,21 @@ describe('viewSetup of createVueBlock', () => {
     expect(host.querySelector('[data-testid="view"]')).toBeNull();
     expect(host.querySelector('[data-testid="edit"]')?.textContent).toBe('one');
   });
+
+  it.each([true, false])('draws again once the data that broke the setup is fixed (read-only: %s)', async (readOnly) => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const draw = ({ data }: { data: { value: Readonly<NoteData> } }): (() => ReturnType<typeof h>) => {
+      if (data.value.text === 'bad') {
+        throw new Error('bad data');
+      }
+
+      return () => h('p', data.value.text);
+    };
+    const { tool, host } = build(defineNote({ setup: draw, viewSetup: draw }), { data: { text: 'bad' }, readOnly });
+
+    await nextTick();
+    await call(tool, 'setData', { text: 'good' });
+
+    expect(host.textContent).toBe('good');
+  });
 });

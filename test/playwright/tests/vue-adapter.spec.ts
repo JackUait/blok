@@ -4,6 +4,7 @@ import { ensureBlokBundleBuilt } from './helpers/ensure-build';
 import { definePageTitleTests } from './helpers/adapter-page-title';
 
 const VUE_TEST_URL = 'http://localhost:4444/test/playwright/fixtures/vue-test.html';
+const VUE_TOOLS_URL = 'http://localhost:4444/test/playwright/fixtures/vue-tools-test.html';
 const VUE_RECREATE_URL = 'http://localhost:4444/test/playwright/fixtures/vue-recreate-test.html';
 
 const placeCaretAtEnd = async (editable: Locator): Promise<void> => {
@@ -186,5 +187,113 @@ test.describe('Vue adapter, recreate and leave', () => {
     await page.getByTestId('break').click();
 
     await expect(page.getByTestId('errors')).toHaveText('["Error: broken block"]');
+  });
+});
+
+test.describe('Vue adapter, tools drawn by Vue', () => {
+  test.beforeAll(() => {
+    ensureBlokBundleBuilt();
+  });
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto(VUE_TOOLS_URL);
+    await expect(page.getByTestId('ready-count')).toHaveText('1');
+    await expect(page.getByTestId('note')).toHaveText('note one');
+  });
+
+  const textOf = (page: Page): Locator => block(page, 'text1').locator('[contenteditable]');
+
+  const openMenuOf = async (page: Page, target: Locator): Promise<Locator> => {
+    await target.hover();
+    await page.getByTestId('settings-toggler').click();
+
+    return page.getByTestId('block-tunes-popover');
+  };
+
+  const openToolbox = async (page: Page): Promise<Locator> => {
+    await textOf(page).click();
+    await page.keyboard.press('End');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('/');
+
+    return page.getByTestId('toolbox-popover');
+  };
+
+  test('Backspace joins the next block to a Vue block through merge', async ({ page }) => {
+    await textOf(page).click();
+    await page.keyboard.press('Home');
+    await page.keyboard.press('Backspace');
+
+    await expect(page.getByTestId('note')).toHaveText('note one+body one');
+    await expect(block(page, 'text1')).toHaveCount(0);
+  });
+
+  test('a Vue block adds a menu item and may refuse a delete', async ({ page }) => {
+    const note = page.getByTestId('note');
+
+    await (await openMenuOf(page, note)).locator('[data-blok-item-name=delete]:visible').click();
+    await expect(page.getByTestId('asked')).toHaveText('["note1"]');
+    await expect(note).toHaveText('note one');
+
+    await page.keyboard.press('Escape');
+    await page.mouse.move(0, 0);
+    await (await openMenuOf(page, note)).getByRole('menuitem', { name: 'Clear note one' }).click();
+    await expect(note).toHaveText('cleared');
+  });
+
+  test('changed tool options reach a mounted block without a new editor', async ({ page }) => {
+    await expect(page.getByTestId('label')).toHaveText('label 1');
+    await page.getByTestId('next-step').click();
+    await expect(page.getByTestId('label')).toHaveText('label 2');
+    await page.getByTestId('pick').click();
+
+    await expect(page.getByTestId('note')).toHaveText('picked 2');
+    await expect(page.getByTestId('ready-count')).toHaveText('1');
+  });
+
+  test('the toolbox shows a live Vue title, and follows the toolbox setting', async ({ page }) => {
+    await page.getByTestId('hide-note').click();
+    const popover = await openToolbox(page);
+
+    await expect(popover.locator('[data-blok-item-name="paragraph"]')).toBeVisible();
+    await expect(popover.locator('[data-blok-item-name="note"]')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+
+    await page.getByTestId('show-note').click();
+    await page.getByTestId('rename').click();
+    await expect((await openToolbox(page)).locator('[data-blok-item-name="note"]')).toContainText('Vue Notiz');
+  });
+
+  test('a Vue inline tool marks the selection and draws its state', async ({ page }) => {
+    await textOf(page).selectText();
+    const icon = page.getByTestId('highlight-icon');
+
+    await expect(icon).toHaveText('team color1 off');
+    await icon.click();
+    await expect(icon).toHaveText('team color1 on');
+
+    await page.getByTestId('save').click();
+    await expect(page.getByTestId('output')).toContainText('note-highlight');
+  });
+
+  test('setReadOnly() draws viewSetup, and clear() empties the document', async ({ page }) => {
+    await page.getByTestId('switch-read-only').click();
+    await expect(page.getByTestId('note-view')).toHaveText('note one');
+    await expect(page.getByTestId('note')).toHaveCount(0);
+
+    await page.getByTestId('switch-read-only').click();
+    await expect(page.getByTestId('note')).toHaveText('note one');
+
+    await page.getByTestId('clear').click();
+    await expect(block(page, 'note1')).toHaveCount(0);
+    await expect(block(page, 'text1')).toHaveCount(0);
+  });
+
+  test('the locale prop relabels the running editor', async ({ page }) => {
+    await page.getByTestId('german').click();
+    const menu = await openMenuOf(page, page.getByTestId('note'));
+
+    await expect(menu.locator('[data-blok-item-name=delete]:visible')).toContainText('Löschen');
+    await expect(page.getByTestId('ready-count')).toHaveText('1');
   });
 });

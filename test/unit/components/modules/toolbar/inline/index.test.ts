@@ -266,7 +266,7 @@ describe('InlineToolbar.tryToShow error recovery', () => {
     expect(wrapper.style.getPropertyValue('--_blok-inline-toolbar-origin')).toBe('left top');
   });
 
-  it('moves Equation into a ⋯ button with its own icon and hint', async () => {
+  it('moves Equation into a ⋯ button with its own icon and name', async () => {
     const builder = (inlineToolbar as unknown as { popoverBuilder: { build: ReturnType<typeof vi.fn> } }).popoverBuilder;
 
     builder.build.mockResolvedValue([
@@ -276,11 +276,11 @@ describe('InlineToolbar.tryToShow error recovery', () => {
 
     await inlineToolbar.tryToShow();
 
-    const items = (popoverHolder.params as { items: Array<{ name?: string; icon?: string; hint?: { title?: string } }> }).items;
+    const items = (popoverHolder.params as { items: Array<{ name?: string; icon?: string; ariaLabel?: string }> }).items;
 
     expect(items.map((item) => item.name)).toEqual(['bold', 'more']);
     expect(items[1].icon).toBe(IconDotsHorizontal20);
-    expect(items[1].hint?.title).toBe('a11y.moreOptions');
+    expect(items[1].ariaLabel).toBe('a11y.moreOptions');
   });
 
   describe('when the window changes size', () => {

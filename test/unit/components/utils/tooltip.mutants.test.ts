@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DATA_ATTR, TOOLTIP_INTERFACE_VALUE } from '../../../../src/components/constants';
 import { TOP_LAYER_MARKER_ATTR } from '../../../../src/components/utils/top-layer';
-import { destroy, hide, HINT_DELAY, MIN_HINT_DELAY, onHover, show, showReadout } from '../../../../src/components/utils/tooltip';
+import { destroy, hide, HINT_DELAY, MIN_HINT_DELAY, onHover, PASSING_HINT_DELAY, show, showReadout } from '../../../../src/components/utils/tooltip';
 
 /**
  * Placement math reads `window.innerWidth/innerHeight` directly, so every
@@ -14,7 +14,7 @@ const VIEWPORT_WIDTH = 1024;
 const VIEWPORT_HEIGHT = 768;
 
 /** Mirrors DEFAULT_OFFSET in the module: every space calculation subtracts it. */
-const ANCHOR_OFFSET = 10;
+const ANCHOR_OFFSET = 6;
 
 const TOOLTIP_SELECTOR = `[${DATA_ATTR.interface}="${TOOLTIP_INTERFACE_VALUE}"]`;
 
@@ -22,8 +22,7 @@ const HOVER_EVENT_NAMES = [
   'pointerenter',
   'mouseenter',
   'mouseleave',
-  'pointerdown',
-] as const;
+  'pointerdown', 'click', 'focus', 'blur' ] as const;
 
 type AnchorRect = {
   left: number;
@@ -152,7 +151,7 @@ describe('Tooltip utility — mutation coverage', () => {
         'data-[blok-tooltip-surface]:bg-transparent',
         'data-[blok-tooltip-surface]:shadow-none',
         'select-none',
-        'rounded-(--blok-radius-surface)',
+        'rounded-(--blok-radius-control)',
         'shadow-tooltip',
         'transition-opacity',
         'duration-[50ms]',
@@ -164,7 +163,7 @@ describe('Tooltip utility — mutation coverage', () => {
         'py-[5px]',
         'text-text-on-accent',
         'text-xs',
-        'text-center',
+        'text-start',
         'leading-[16.8px]',
         'box-border',
         'w-max',
@@ -550,17 +549,17 @@ describe('Tooltip utility — mutation coverage', () => {
         height: 40 });
 
       show(anchor, 'first', { delay: MIN_HINT_DELAY });
-      show(anchor, 'second', { delay: HINT_DELAY });
+      show(anchor, 'second', { delay: PASSING_HINT_DELAY });
 
       vi.advanceTimersByTime(MIN_HINT_DELAY);
 
-      // Asserted before the second timer can fire: the stale 100ms timer must
+      // Asserted before the second timer can fire: the first timer must
       // not reveal a bubble the user already moved away from.
       const wrapper = requireWrapper();
 
       expect(wrapper.getAttribute('aria-hidden')).toBe('true');
 
-      vi.advanceTimersByTime(HINT_DELAY - MIN_HINT_DELAY);
+      vi.advanceTimersByTime(PASSING_HINT_DELAY - MIN_HINT_DELAY);
 
       expect(wrapper.getAttribute('aria-hidden')).toBe('false');
       expect(wrapper.textContent).toBe('second');
@@ -583,9 +582,9 @@ describe('Tooltip utility — mutation coverage', () => {
       expect(wrapper.getAttribute('aria-hidden')).toBe('false');
 
       anchor.dispatchEvent(new MouseEvent('mouseleave', { bubbles: true }));
-      vi.advanceTimersByTime(50);
+      vi.advanceTimersByTime(40);
       anchor.dispatchEvent(new MouseEvent('mouseleave', { bubbles: true }));
-      vi.advanceTimersByTime(50);
+      vi.advanceTimersByTime(40);
 
       // The first exit's timer would fire right here if it had not been
       // cancelled, cutting the grace window in half.
@@ -693,7 +692,7 @@ describe('Tooltip utility — mutation coverage', () => {
         height: 40 });
 
       onHover(anchor, 'stale', { delay: MIN_HINT_DELAY });
-      onHover(anchor, 'fresh', { delay: HINT_DELAY });
+      onHover(anchor, 'fresh', { delay: PASSING_HINT_DELAY });
 
       dispatchHover(anchor, 'mouse');
       vi.advanceTimersByTime(MIN_HINT_DELAY);
@@ -703,7 +702,7 @@ describe('Tooltip utility — mutation coverage', () => {
       // The stale binding's shorter delay must not open the hint.
       expect(wrapper.getAttribute('aria-hidden')).toBe('true');
 
-      vi.advanceTimersByTime(HINT_DELAY - MIN_HINT_DELAY);
+      vi.advanceTimersByTime(PASSING_HINT_DELAY - MIN_HINT_DELAY);
 
       expect(wrapper.getAttribute('aria-hidden')).toBe('false');
       expect(wrapper.textContent).toBe('fresh');
@@ -864,7 +863,7 @@ describe('Tooltip utility — mutation coverage', () => {
       showReadout(anchor, 'bottom clamp', { placement: 'right' });
 
       // Unclamped this lands at 745px and the bubble hangs off-screen.
-      expect(wrapper.style.top).toBe(`${VIEWPORT_HEIGHT - 30}px`);
+      expect(wrapper.style.top).toBe(`${VIEWPORT_HEIGHT - 30 - 4}px`);
     });
 
     it('defaults to bottom, including when placement is passed as undefined', () => {

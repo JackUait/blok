@@ -312,7 +312,7 @@ test('alt: hint on hover, no hint while editing, Enter saves', async ({ page }) 
   await expect(pill).toHaveCSS('opacity', '0');
   await expect(page.getByText('What is alt text?')).toBeHidden();
   await pill.dispatchEvent('mouseenter');
-  // Outlast the hint's 350ms hover delay inside the page before checking it never appeared.
+  // Outlast the hint's hover delay inside the page before checking it never appeared.
   await page.evaluate(() => new Promise((resolve) => { setTimeout(resolve, 500); }));
   await expect(page.getByText('What is alt text?')).toBeHidden();
 

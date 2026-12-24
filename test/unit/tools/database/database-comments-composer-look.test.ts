@@ -60,7 +60,7 @@ describe('comment composer buttons (notion-motion.md Round 62 §2)', () => {
     const section = ui().section('r1');
 
     buttons(section).forEach((button) => {
-      expect(onHover).toHaveBeenCalledWith(button, button.getAttribute('aria-label'), { placement: 'top', gap: 6 });
+      expect(onHover).toHaveBeenCalledWith(button, button.getAttribute('aria-label'), { placement: 'top' });
     });
   });
 

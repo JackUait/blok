@@ -993,7 +993,7 @@ export class TableAddControls {
     onHover(btn, createTooltipContent([
       this.i18n.t('tools.table.clickToAddRow'),
       this.i18n.t('tools.table.dragToAddRemoveRows'),
-    ]), { placement: 'bottom', marginTop: -16 });
+    ]), { placement: 'bottom', atOnce: true, anchor: visualBar });
 
     return btn;
   }
@@ -1026,7 +1026,7 @@ export class TableAddControls {
     onHover(btn, createTooltipContent([
       this.i18n.t('tools.table.clickToAddColumn'),
       this.i18n.t('tools.table.dragToAddRemoveColumns'),
-    ]), { placement: 'bottom' });
+    ]), { placement: 'bottom', atOnce: true, anchor: visualBar });
 
     return btn;
   }

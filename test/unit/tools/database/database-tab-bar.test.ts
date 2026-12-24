@@ -150,7 +150,7 @@ vi.mock('../../../../src/tools/database/database-view-popover', () => {
 import { DatabaseTabBar } from '../../../../src/tools/database/database-tab-bar';
 import { IconChart20, IconGallery20, IconTable20, IconViewCalendar20, IconViewFeed20 } from '../../../../src/components/icons';
 import { resyncPortalDirections } from '../../../../src/components/utils/portal-direction';
-import { HINT_DELAY, destroy as destroyTooltip } from '../../../../src/components/utils/tooltip';
+import { HINT_DELAY, TAB_HINT_DELAY, destroy as destroyTooltip } from '../../../../src/components/utils/tooltip';
 import { hover, shownHint } from './hint-harness';
 import type { DatabaseViewConfig, ViewType } from '../../../../src/tools/database/types';
 import type { API } from '../../../../types';
@@ -216,7 +216,7 @@ describe('DatabaseTabBar', () => {
     });
   };
 
-  // notion-motion.md Round 9: the "+" hints "Add a new view"; Blok keeps its 500ms hover delay.
+  // notion-motion.md Round 9: the "+" hints "Add a new view"; Blok keeps its hint delay.
   describe('the tab-bar "+" hint', () => {
     afterEach(() => {
       destroyTooltip();
@@ -253,7 +253,7 @@ describe('DatabaseTabBar', () => {
       },
     } as unknown as API;
 
-    it('names the view, then its layout and the database, after the hover delay', () => {
+    it('names the view, then its layout and the database, after the longer wait of a tab', () => {
       destroyTooltip();
       vi.useFakeTimers();
       const view = makeView({ type: 'table', name: 'Tasks' });
@@ -264,11 +264,13 @@ describe('DatabaseTabBar', () => {
 
       document.body.appendChild(el);
       hover(el.querySelector('[data-blok-database-tab]'));
-      vi.advanceTimersByTime(HINT_DELAY - 1);
+      vi.advanceTimersByTime(TAB_HINT_DELAY - 1);
       expect(shownHint()).toBeNull();
       vi.advanceTimersByTime(1);
       expect(shownHint()?.text).toBe('Taskstools.database.tabViewOf:{"layout":"tools.database.viewTypeTable","database":"Projects"}');
       expect(shownHint()?.placement).toBe('bottom');
+      // `hover` puts the tab at x 600: the start edges line up.
+      expect(document.querySelector<HTMLElement>('[data-blok-testid="tooltip"]')?.style.left).toBe('600px');
       el.remove();
     });
 
@@ -284,7 +286,7 @@ describe('DatabaseTabBar', () => {
 
       document.body.appendChild(el);
       hover(el.querySelector('[data-blok-database-tab]'));
-      vi.advanceTimersByTime(HINT_DELAY);
+      vi.advanceTimersByTime(TAB_HINT_DELAY);
       expect(shownHint()?.text).toBe('Dashboardtools.database.tabView:{"layout":"tools.database.viewTypeDashboard"}');
       el.remove();
     });

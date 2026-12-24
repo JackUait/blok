@@ -1422,7 +1422,7 @@ export class DatabaseCardDrawer {
         download.type = 'button';
         download.setAttribute('data-blok-database-drawer-download-cover', '');
         download.setAttribute('aria-label', this.label('tools.database.downloadCover'));
-        onHover(download, this.label('tools.image.download'), { placement: 'top', gap: 6 });
+        onHover(download, this.label('tools.image.download'), { placement: 'top' });
         // A trusted constant from the icon module.
         download.innerHTML = IconDownload16;
         download.addEventListener('click', () => void downloadImage(src));
@@ -3837,7 +3837,7 @@ export class DatabaseCardDrawer {
       pill.setAttribute('data-blok-database-drawer-prop-pill', '');
       // notion-spec-2 §15.1: measured on Select and Multi-select only.
       if (def.type === 'select' || def.type === 'multiSelect') {
-        onHover(pill, pill.textContent ?? '', { placement: 'top', gap: 6 });
+        onHover(pill, pill.textContent ?? '', { placement: 'top' });
       }
     });
     // R29: the page glyph before a file name, as the table draws it.
@@ -4129,7 +4129,7 @@ export class DatabaseCardDrawer {
 
     head.setAttribute('data-blok-database-drawer-prop-head', '');
     // research/35 §4: the name, plus the description. Notion puts it 6px outside the cell, clear of the icon.
-    onPropertyHover(head, def.name, def.description, 6);
+    onPropertyHover(head, def.name, def.description);
     // Outside the label: callers read the label's text as the property name.
     if (this.propertyIcons) {
       head.appendChild(this.propertyIcon(def));

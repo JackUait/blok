@@ -198,6 +198,7 @@ export function manageBlok(
       tokens: snapshot(built.style?.tokens),
       i18n: snapshot(built.i18n),
       inlineToolbar: snapshot(built.inlineToolbar),
+      hidesControls: normalizeReadOnlyConfig(built.readOnly).hideControls,
       hideToolbarSet: built.hideToolbar !== undefined,
       toolboxes: new Map(Object.entries(tools ?? {}).map(([name, entry]) => [name, toolboxOf(entry)])),
       toolConfigs,
@@ -260,13 +261,19 @@ export function manageBlok(
   const hasReadOnlyOptions = $derived(typeof readOnly === 'object' && readOnly !== null);
 
   $effect(() => {
-    const ed = readySession()?.blok;
+    const session = readySession();
     const enabled = readOnlyEnabled;
-    const options = hasReadOnlyOptions ? { hideControls } : undefined;
+    const hidden = hideControls;
+    const hasOptions = hasReadOnlyOptions;
 
-    if (ed === undefined) {
+    if (session === null) {
       return;
     }
+    // Core keeps the last `hideControls` it got, so a plain `true` must reset it.
+    const options = hasOptions || session.hidesControls ? { hideControls: hidden } : undefined;
+    const ed = session.blok;
+
+    session.hidesControls = hidden;
     untrack(() => void (options === undefined ? ed.readOnly.set(enabled) : ed.readOnly.set(enabled, options)));
   });
 

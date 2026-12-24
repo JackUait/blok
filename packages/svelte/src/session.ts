@@ -40,6 +40,7 @@ export interface Session {
   tokens: Record<string, string> | undefined;
   i18n: UseBlokConfig['i18n'];
   inlineToolbar: UseBlokConfig['inlineToolbar'];
+  hidesControls: boolean;
   hideToolbarSet: boolean;
   readonly toolboxes: Map<string, unknown>;
   readonly toolConfigs: Map<string, Record<string, unknown>>;

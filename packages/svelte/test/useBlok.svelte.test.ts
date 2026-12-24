@@ -240,6 +240,9 @@ describe('live keys', () => {
     expect(blok.readOnly.set).toHaveBeenLastCalledWith(false);
     view.set({ config: { readOnly: { hideControls: true } } });
     expect(blok.readOnly.set).toHaveBeenLastCalledWith(true, { hideControls: true });
+    // Core keeps the last `hideControls` it was given.
+    view.set({ config: { readOnly: true } });
+    expect(blok.readOnly.set).toHaveBeenLastCalledWith(true, { hideControls: false });
     expect(bloks.instances).toHaveLength(1);
   });
 

@@ -18,7 +18,7 @@ export interface MountedRoot {
    * with the new values: it may have read them untracked.
    */
   update(write: () => void): void;
-  /** Never throws. Leaves the host empty. */
+  /** Never throws. Leaves the host empty. An error in a cleanup goes to `onError`. */
   dispose(): void;
 }
 
@@ -60,14 +60,8 @@ export interface SolidRuntime {
   isStore(value: WeakKey): boolean;
   /** One `map` call per item reference. A kept item keeps its result. */
   mapList<T, R>(list: () => readonly T[], map: (item: T) => R): Accessor<R[]>;
-  /** Land the host's pending writes, so a write of ours does not join their wait. */
+  /** Land all pending writes and draw them. Inside an effect the DOM is right only when it ends. */
   settle(): void;
-  /**
-   * Draw now.
-   * @param landed - reads whether the written values can be seen
-   * @returns `landed()`. False inside an effect: the DOM is right when it ends.
-   */
-  drain(landed: () => boolean): boolean;
   /** A write that a pending fetch of the host cannot hold back. */
   later(write: () => void): void;
   /** Draws before it returns, except while the page hydrates. Null scope: no contexts. */

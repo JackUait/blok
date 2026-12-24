@@ -95,6 +95,9 @@ const rootOwner = (): Owner | null => createRoot((_dispose) => getOwner());
  */
 const detachedOwner = rootOwner();
 
+/** Each waiting block has a timer, so not on every task. */
+const NEXT_TRY_MS = 16;
+
 const callRef = (ref: unknown, value: unknown): void => {
   if (Array.isArray(ref)) {
     ref.forEach((item) => callRef(item, value));
@@ -146,11 +149,6 @@ export const solid: SolidRuntime = {
   isStore: (value) => $PROXY in (value as Props),
   mapList: (list, map) => mapArray(list, (item) => map(item)),
   settle: flushHost,
-  drain: (landed) => {
-    flushHost();
-
-    return untrack(landed);
-  },
   later: (write) => onFlush(write),
   mountRoot: (scope, host, view, onError): MountedRoot => {
     const root: { dispose: (() => void) | null; drawAgain: (() => void) | null; ended: boolean } = {
@@ -193,13 +191,15 @@ export const solid: SolidRuntime = {
       );
     };
 
-    const mount = (): void => {
+    const mount = (wait: (again: () => void) => void): void => {
       if (root.ended) {
         return;
       }
       // A block drawn now would look for server HTML that is not there, and stay empty.
       if (isHydrating()) {
-        queueMicrotask(mount);
+        // Then in tasks: a page can hydrate until its modules load, and microtasks alone would keep them out.
+        // Not `onHydrationEnd`: it also waits for data that is still on its way.
+        wait(() => mount((again) => void setTimeout(again, NEXT_TRY_MS)));
 
         return;
       }
@@ -211,7 +211,7 @@ export const solid: SolidRuntime = {
     };
     // Solid 2 hears `onClick` only under a root it knows. Core's holder may be outside of one.
     registerDelegatedContainer(host);
-    mount();
+    mount(queueMicrotask);
 
     return {
       update: (write) => {

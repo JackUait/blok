@@ -68,21 +68,20 @@ export class BlockEntry {
   }
 
   /**
-   * Change props and draw now.
-   * @returns false when the DOM is not drawn yet: core called from inside an
-   * effect of the host, and it is right when that effect ends
+   * Change props and draw now. When core calls from inside an effect of the host,
+   * the DOM is right only when that effect ends.
    */
-  public patch(next: Record<string, unknown>): boolean {
+  public patch(next: Record<string, unknown>): void {
     Object.assign(this.latest, next);
     if (!this.isLive) {
       this.renew(Object.keys(next));
 
-      return true;
+      return;
     }
+    // First the writes of the host, so ours does not join their wait for a fetch.
     solid.settle();
     this.write(Object.keys(next));
-
-    return solid.drain(() => Object.keys(next).every((key) => Object.is(this.cells.get(key)?.get(), this.latest[key])));
+    solid.settle();
   }
 
   /**

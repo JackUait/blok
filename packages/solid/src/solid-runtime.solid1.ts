@@ -49,6 +49,27 @@ const callRef = (ref: unknown, value: unknown): void => {
   }
 };
 
+/**
+ * Solid 1 stops at the first cleanup that throws, and the components after it live on.
+ * Rows of a `<For>` are roots of their own and not in this tree: there it still stops.
+ */
+const guardCleanups = (owner: Owner, onError: (error: unknown) => void): void => {
+  const { cleanups } = owner;
+
+  if (cleanups !== null) {
+    Object.assign(owner, {
+      cleanups: cleanups.map((stop) => () => {
+        try {
+          stop();
+        } catch (error) {
+          onError(error);
+        }
+      }),
+    });
+  }
+  owner.owned?.forEach((child) => guardCleanups(child, onError));
+};
+
 const tagged = (component: string, props: WeakKey): JSX.Element =>
   createComponent(dynamicTag, mergeProps(props as Props, { component }));
 
@@ -92,14 +113,23 @@ export const solid: SolidRuntime = {
   mapList: (list, map) => createMemo(mapArray(list, (item) => map(item))),
   // A write is in the DOM at once here, unless an effect or a batch is running.
   settle: () => undefined,
-  drain: (landed) => untrack(landed),
   later: (write) => write(),
   mountRoot: (scope, host, view, onError): MountedRoot => {
-    const root: { dispose: (() => void) | null; reset: (() => void) | null } = { dispose: null, reset: null };
+    const root: { dispose: (() => void) | null; reset: (() => void) | null } = {
+      dispose: null,
+      reset: null,
+    };
 
     runWithOwner(scope as unknown as Owner | null, () =>
       createRoot((dispose) => {
-        root.dispose = dispose;
+        const owner = getOwner();
+
+        root.dispose = () => {
+          if (owner !== null) {
+            guardCleanups(owner, onError);
+          }
+          dispose();
+        };
         insert(
           host,
           createComponent(ErrorBoundary, {

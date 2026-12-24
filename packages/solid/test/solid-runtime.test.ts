@@ -322,23 +322,13 @@ describe('the Solid runtime', () => {
       expect(target.textContent).toBe('new');
     });
 
-    it('drain draws now', () => {
-      const cell = solid.cell('old');
-      const { target } = renderView(() => el('p', { get children() { return cell.get(); } }));
-
-      cell.set('new');
-
-      expect(solid.drain(() => cell.get() === 'new')).toBe(true);
-      expect(target.textContent).toBe('new');
-    });
-
-    it('drain in an effect draws when the effect ends', () => {
+    it('settle in an effect draws when the effect ends', () => {
       const [go, cell] = [solid.cell(false), solid.cell('old')];
       const { target } = renderView(() => {
         solid.effect(() => go.get(), (on) => {
           if (on) {
             cell.set('new');
-            solid.drain(() => cell.get() === 'new');
+            solid.settle();
           }
         });
 
@@ -351,7 +341,7 @@ describe('the Solid runtime', () => {
       expect(target.textContent).toBe('new');
     });
 
-    it.runIf(isSolid2)('says so when Solid refuses to draw, and draws later', async () => {
+    it.runIf(isSolid2)('draws later, with no error, when Solid refuses to draw', async () => {
       const cell = solid.cell('old');
       const { target } = renderView(() => el('p', { get children() { return cell.get(); } }));
       const report = vi.fn();
@@ -359,8 +349,8 @@ describe('the Solid runtime', () => {
       vi.stubGlobal('reportError', report);
       const save = Solid.action(function* () {
         cell.set('new');
-        expect(solid.drain(() => cell.get() === 'new')).toBe(false);
         solid.settle();
+        expect(target.textContent).toBe('old');
         yield Promise.resolve();
       });
 
@@ -396,8 +386,8 @@ describe('the Solid runtime', () => {
 
       write(1);
       cell.set('new');
+      solid.settle();
 
-      expect(solid.drain(() => cell.get() === 'new')).toBe(true);
       expect(target.querySelector('p')?.textContent).toBe('new');
       expect(report).toHaveBeenCalledExactlyOnceWith(new Error('host cleanup'));
     });
@@ -563,6 +553,37 @@ describe('the Solid runtime', () => {
 
       expect(onError).toHaveBeenCalledExactlyOnceWith(new Error('cleanup broke'));
       expect(host.childNodes).toHaveLength(0);
+    });
+
+    it('ends every component of a root when some of their cleanups throw', async () => {
+      const host = makeHost();
+      const n = solid.cell(0);
+      const [run, stopped] = [vi.fn(), vi.fn()];
+      const good = (): unknown => {
+        solid.effect(() => n.get(), run);
+        Solid.onCleanup(stopped);
+
+        return el('p');
+      };
+      const bad = (): unknown => {
+        Solid.onCleanup(stopped);
+        Solid.onCleanup(() => {
+          throw new Error('cleanup broke');
+        });
+
+        return null;
+      };
+      const root = mount(appScope(), host, () => [good, bad, good].map((part) => solid.component(part, {})));
+
+      await settle();
+      root.dispose();
+      run.mockClear();
+      n.set(1);
+      await settle();
+
+      expect(run).not.toHaveBeenCalled();
+      expect(stopped).toHaveBeenCalledTimes(3);
+      expect(onError).toHaveBeenCalledExactlyOnceWith(new Error('cleanup broke'));
     });
 
     it('keeps an error in its own root, and draws again on an update, at once', () => {

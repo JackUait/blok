@@ -283,6 +283,28 @@ describe('PageReferenceTrigger', () => {
       expect(trigger.opened).toBe(true);
       expect(Array.from(document.querySelectorAll('[role="option"]')).map((row) => row.textContent)).toEqual(['Today']);
     });
+
+    it('offers no dates when the host turned them off, and still finds pages', async () => {
+      const { block, modules, search } = setup('See @tod');
+      const trigger = new PageReferenceTrigger({ ...modules, DateMentions: { enabled: false } } as unknown as BlokModules);
+
+      current = trigger;
+      search.mockResolvedValue([{ pageId: 'p1', title: 'Todos' }]);
+      await trigger.handleInput(inputEvent(block.currentInput as HTMLElement));
+
+      expect(document.querySelector('[data-blok-page-picker-section="date"]')).toBeNull();
+      expect(Array.from(document.querySelectorAll('[role="option"]')).map((row) => row.textContent)).toContain('Todos');
+    });
+
+    it('stays closed for "@today" with dates off and no page search', async () => {
+      const { block, modules } = setup('@today');
+      const trigger = new PageReferenceTrigger({ ...modules, DateMentions: { enabled: false }, Tools: { blockTools: new Map() } } as unknown as BlokModules);
+
+      current = trigger;
+      await trigger.handleInput(inputEvent(block.currentInput as HTMLElement));
+
+      expect(trigger.opened).toBe(false);
+    });
   });
 
   describe('in a to-do', () => {

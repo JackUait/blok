@@ -1,4 +1,5 @@
 import type { Block } from '../../../block';
+import { isModKey } from '../../../utils/mod-key';
 
 /**
  * One ordered action table for keys on a block selection, like Notion's:
@@ -44,7 +45,7 @@ export const shortcut = (keys: string | string[], modifiers: Modifiers = {}) => 
   const list = typeof keys === 'string' ? [ keys ] : keys;
 
   return (event: KeyboardEvent): boolean => list.includes(event.key)
-    && (event.metaKey || event.ctrlKey) === (modifiers.mod === true)
+    && (modifiers.mod === true ? isModKey(event) : !event.metaKey && !event.ctrlKey)
     && event.shiftKey === (modifiers.shift === true)
     && event.altKey === (modifiers.alt === true);
 };

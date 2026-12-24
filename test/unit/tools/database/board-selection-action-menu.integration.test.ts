@@ -7,6 +7,7 @@ import { DatabaseRowTool } from '../../../../src/tools/database-row';
 import { PopoverDesktop } from '../../../../src/components/utils/popover/popover-desktop';
 import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
 import type { OutputBlockData, OutputData } from '../../../../types';
+import { usePlatform } from '../../helpers/platform';
 
 /**
  * notion-motion.md Round 12 "Board selection": picked board cards show no bar;
@@ -170,6 +171,24 @@ describe('board and gallery selection: ⌘/ action menu (notion-motion.md Round 
       expect(q(`${rowSelector}[data-popover-open]`)).toBeNull();
     },
   );
+
+  it.each(VIEWS)('%s: on a Mac Control opens no menu, copies nothing and trashes nothing', async (_name, view, rowSelector) => {
+    usePlatform('mac');
+    await make(doc(view));
+    await pick(rowSelector, 'r1', 'r2');
+    const before = await savedRows();
+
+    await key({ key: '/', ctrlKey: true });
+    await key({ key: 'd', ctrlKey: true });
+    await key({ key: 'Backspace', ctrlKey: true });
+
+    expect(openMenu()).toBeNull();
+    expect(await savedRows()).toEqual(before);
+
+    await key({ key: '/', metaKey: true });
+
+    expect(openMenu()).not.toBeNull();
+  });
 
   it.each(VIEWS)('%s: the ⌘/ menu is its menu width table width, not its rows\' width', async (_name, view, rowSelector) => {
     vi.spyOn(PopoverDesktop.prototype, 'size', 'get').mockReturnValue({ width: 400, height: 200 });

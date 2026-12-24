@@ -1,9 +1,13 @@
+import { getUserOS } from './browser';
+import { isModKey } from './mod-key';
+
 /**
  * Supported modifier commands and their aliases
  */
 const SUPPORTED_COMMANDS = {
   SHIFT: ['SHIFT'],
-  CMD: ['CMD', 'CONTROL', 'COMMAND', 'WINDOWS', 'CTRL'],
+  CMD: ['CMD', 'COMMAND', 'WINDOWS'],
+  CTRL: ['CTRL', 'CONTROL'],
   ALT: ['ALT', 'OPTION'],
 } as const;
 
@@ -77,30 +81,43 @@ const findModifierKey = (alias: string): ModifierKey | undefined => {
 };
 
 /**
- * Options for creating a keyboard shortcut
+ * Whether Command and Control are held as a name asks.
+ * On a Mac CMD is Command alone, since Control belongs to the text. A name with
+ * CTRL asks for Control on purpose and still takes Command, the key its hint shows.
+ * Both names ask for both keys. On other systems all of these are Ctrl.
+ * @param event - the key press
+ * @param cmd - the name has CMD or one of its aliases
+ * @param ctrl - the name has CTRL or CONTROL
  */
+const holdsNamedCommand = (event: KeyboardEvent, cmd: boolean, ctrl: boolean): boolean => {
+  if (cmd && ctrl && getUserOS().mac) {
+    return event.metaKey && event.ctrlKey;
+  }
+
+  return ctrl ? event.metaKey || event.ctrlKey : isModKey(event);
+};
+
 /**
  * Whether a key press matches a shortcut name like 'CMD+E' or 'SHIFT+CMD+B',
- * by the same rules a registered Shortcut uses.
+ * by the same rules a registered Shortcut uses, except that a modifier the
+ * name does not have may be held.
  * @param name - the shortcut name
  * @param event - the key press
  * @returns true when it matches
  */
 export const matchesShortcut = (name: string, event: KeyboardEvent): boolean => {
-  const eventModifiers: Record<ModifierKey, boolean> = {
-    CMD: event.ctrlKey || event.metaKey,
-    SHIFT: event.shiftKey,
-    ALT: event.altKey,
-  };
+  const parts = name.toUpperCase().split('+');
+  const has = (modifier: ModifierKey): boolean => parts.some((part) => findModifierKey(part) === modifier);
 
-  return name.split('+').every((part) => {
-    const upper = part.toUpperCase();
-    const modifier = findModifierKey(upper);
-
-    return modifier !== undefined ? eventModifiers[modifier] : event.code === KEY_CODES[upper];
-  });
+  return parts.every((part) => findModifierKey(part) !== undefined || event.code === KEY_CODES[part])
+    && (!has('SHIFT') || event.shiftKey)
+    && (!has('ALT') || event.altKey)
+    && ((!has('CMD') && !has('CTRL')) || holdsNamedCommand(event, has('CMD'), has('CTRL')));
 };
 
+/**
+ * Options for creating a keyboard shortcut
+ */
 export interface ShortcutOptions {
   /**
    * Shortcut name (e.g., 'CMD+K', 'CMD+B')
@@ -163,6 +180,7 @@ export class Shortcut {
     this.commands = {
       SHIFT: false,
       CMD: false,
+      CTRL: false,
       ALT: false,
     };
     this.keys = {};
@@ -211,17 +229,11 @@ export class Shortcut {
    * @returns True if all modifiers match
    */
   private checkModifiers(event: KeyboardEvent): boolean {
-    const eventModifiers: Record<ModifierKey, boolean> = {
-      CMD: event.ctrlKey || event.metaKey,
-      SHIFT: event.shiftKey,
-      ALT: event.altKey,
-    };
+    const { SHIFT, ALT, CMD, CTRL } = this.commands;
 
-    const modifierKeys = Object.keys(this.commands) as ModifierKey[];
-
-    return modifierKeys.every(
-      (command) => this.commands[command] === eventModifiers[command]
-    );
+    return event.shiftKey === SHIFT
+      && event.altKey === ALT
+      && (CMD || CTRL ? holdsNamedCommand(event, CMD, CTRL) : !event.metaKey && !event.ctrlKey);
   }
 
   /**
@@ -244,10 +256,7 @@ export class Shortcut {
    * @param event - Keyboard event to check
    */
   private execute(event: KeyboardEvent): void {
-    const commandsMatch = this.checkModifiers(event);
-    const keysMatch = this.checkKeys(event);
-
-    if (commandsMatch && keysMatch) {
+    if (this.checkKeys(event) && this.checkModifiers(event)) {
       this.callback(event);
     }
   }

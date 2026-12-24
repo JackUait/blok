@@ -197,12 +197,14 @@ export class PageReferenceTrigger extends BlockEventComposer {
         void this.commit(pageId);
       }, {
         newPage: page === undefined ? undefined : this.newPageActions(page),
-        dates: {
-          label: this.Blok.I18n.t('tools.database.propertyTypeDate'),
-          ...(todo ? { hint: this.Blok.I18n.t(TODO_KEYS.setDueDate) } : {}),
-          rows: (typed) => this.dateRows(typed),
-          onPick: (key) => this.insertDate(key),
-        },
+        ...(this.Blok.DateMentions.enabled ? {
+          dates: {
+            label: this.Blok.I18n.t('tools.database.propertyTypeDate'),
+            ...(todo ? { hint: this.Blok.I18n.t(TODO_KEYS.setDueDate) } : {}),
+            rows: (typed: string) => this.dateRows(typed),
+            onPick: (key: string) => this.insertDate(key),
+          },
+        } : {}),
         ...(people.enabled ? {
           people: {
             label: this.Blok.I18n.t('tools.database.commentMentionPeople'),
@@ -356,6 +358,9 @@ export class PageReferenceTrigger extends BlockEventComposer {
 
   /** The day the query names: Today, Tomorrow or Yesterday. A bare "@" shows Today without its date, as Notion does. */
   private dateRows(query: string): PagePickerDate[] {
+    if (!this.Blok.DateMentions.enabled) {
+      return [];
+    }
     const now = new Date();
     const locale = this.Blok.I18n.getLocale();
     const format = new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long', day: 'numeric' });

@@ -12,6 +12,7 @@ import { applyMark, removeMark } from '../marks/mark-engine';
 import { SelectionUtils } from '../selection/index';
 import { lightAnnotationPhrase } from '../utils/annotation-highlight';
 import { PopoverItemType } from '../utils/popover';
+import { isModKey } from '../utils/mod-key';
 
 /** Any span carrying the attribute is the mark; its value is the hint text. */
 const ANNOTATION_MARK: MarkSpec<string> = {
@@ -322,7 +323,7 @@ export class AnnotationInlineTool implements InlineTool {
     text.addEventListener('input', () => this.fitText());
     text.addEventListener('keydown', (event: KeyboardEvent) => {
       // A plain Enter is a line break in the hint.
-      if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+      if (event.key === 'Enter' && isModKey(event)) {
         event.preventDefault();
         this.confirm();
       }

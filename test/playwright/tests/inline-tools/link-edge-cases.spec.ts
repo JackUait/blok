@@ -3,6 +3,7 @@ import type { OutputData } from '@/types';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
 import { BLOK_INTERFACE_SELECTOR, INLINE_TOOLBAR_INTERFACE_SELECTOR } from '../../../../src/components/constants';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
+import { modKey } from '../helpers/mod-key';
 
 const HOLDER_ID = 'blok';
 const PARAGRAPH_CONTENT_SELECTOR = `${BLOK_INTERFACE_SELECTOR} [data-blok-component="paragraph"] [contenteditable]`;
@@ -291,7 +292,7 @@ test.describe('inline tool link - edge cases', () => {
     // Create first link
     await selectText(paragraph, 'Link1');
     await expect(page.locator(INLINE_TOOLBAR_SELECTOR)).toBeVisible();
-    await page.keyboard.press('ControlOrMeta+k');
+    await page.keyboard.press(`${await modKey(page)}+k`);
     await expect(page.locator(LINK_INPUT_SELECTOR)).toBeVisible();
     await page.locator(LINK_INPUT_SELECTOR).fill('http://link1.com');
     await page.keyboard.press('Enter');
@@ -299,7 +300,7 @@ test.describe('inline tool link - edge cases', () => {
     // Create second link
     await selectText(paragraph, 'Link2');
     await expect(page.locator(INLINE_TOOLBAR_SELECTOR)).toBeVisible();
-    await page.keyboard.press('ControlOrMeta+k');
+    await page.keyboard.press(`${await modKey(page)}+k`);
     await expect(page.locator(LINK_INPUT_SELECTOR)).toBeVisible();
     await page.locator(LINK_INPUT_SELECTOR).fill('http://link2.com');
     await page.keyboard.press('Enter');
@@ -324,7 +325,7 @@ test.describe('inline tool link - edge cases', () => {
       sel?.collapseToStart();
     });
 
-    await page.keyboard.press('ControlOrMeta+k');
+    await page.keyboard.press(`${await modKey(page)}+k`);
 
     const linkInput = page.locator(LINK_INPUT_SELECTOR);
 
@@ -355,7 +356,7 @@ test.describe('inline tool link - edge cases', () => {
       sel?.addRange(range);
     });
 
-    await page.keyboard.press('ControlOrMeta+k');
+    await page.keyboard.press(`${await modKey(page)}+k`);
 
     // Based on logic: shortcut typically ignores collapsed selection, so nothing happens.
     // The anchor should remain, and input should not appear.

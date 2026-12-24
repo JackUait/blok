@@ -7,6 +7,7 @@ import {
   type SelectionAction,
   type SelectionKeyContext,
 } from '../../../../../../src/components/modules/blockEvents/composers/selection-actions';
+import { usePlatform } from '../../../../helpers/platform';
 
 const key = (init: KeyboardEventInit): KeyboardEvent => new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
 
@@ -32,6 +33,15 @@ describe('selection-actions', () => {
       expect(modEnter(key({ key: 'Enter', metaKey: true }))).toBe(true);
       expect(modEnter(key({ key: 'Enter', ctrlKey: true }))).toBe(true);
       expect(modEnter(key({ key: 'Enter', metaKey: true, shiftKey: true }))).toBe(false);
+    });
+
+    it('on a Mac, Command is the modifier and a held Control matches nothing', () => {
+      usePlatform('mac');
+
+      expect(shortcut('Enter', { mod: true })(key({ key: 'Enter', metaKey: true }))).toBe(true);
+      expect(shortcut('Enter', { mod: true })(key({ key: 'Enter', ctrlKey: true }))).toBe(false);
+      expect(shortcut('Enter', { mod: true })(key({ key: 'Enter', ctrlKey: true, metaKey: true }))).toBe(false);
+      expect(shortcut('Enter')(key({ key: 'Enter', ctrlKey: true }))).toBe(false);
     });
 
     it('takes a list of keys', () => {

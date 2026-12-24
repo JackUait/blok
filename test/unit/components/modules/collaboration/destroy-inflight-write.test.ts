@@ -495,3 +495,73 @@ describe('Collaboration teardown — a save still in flight', () => {
     }
   }, TEST_TIMEOUT_MS);
 });
+
+describe('saver.flush — the app may be stopped at any moment after it', () => {
+  beforeEach(() => {
+    globalThis.indexedDB = new IDBFactory();
+    pendingSave = null;
+    saveStarted = false;
+  });
+
+  afterEach(() => {
+    holders.splice(0).forEach((holder) => holder.remove());
+  });
+
+  it('answers only when the last keystroke is in the copy on this device', async () => {
+    const room = new Room();
+    const { core, input } = await bootTypingPeer(room);
+
+    await typeUntilObserved(input, 'abc', () => saveStarted);
+
+    const answered = vi.fn();
+    const flushed = core.moduleInstances.API.methods.saver.flush().then(answered);
+
+    await tick(50);
+    expect(answered).not.toHaveBeenCalled();
+
+    pendingSave?.();
+    pendingSave = null;
+    await flushed;
+
+    // The process ends here: the first editor is not destroyed, it is just
+    // never asked again. The next one has no server, only the copy.
+    const holder = document.createElement('div');
+
+    document.body.appendChild(holder);
+    holders.push(holder);
+
+    const next = new Core({
+      holder,
+      tools: { paragraph: { class: Paragraph }, bookmark: { class: Bookmark }, text: { class: SlowText } },
+      defaultBlock: 'text',
+      server: 'https://sync.test/api/',
+      collaboration: {
+        doc: 'doc-1',
+        offline: true,
+        offlineScope: 'scope-a',
+        socketFactory: (url, protocols) => new RoomSocket(url, protocols),
+      },
+    });
+
+    await next.isReady;
+    await tick(50);
+    expect(holder.textContent).toContain('abc');
+
+    destroyCore(next);
+    destroyCore(core);
+    room.doc.destroy();
+  }, TEST_TIMEOUT_MS);
+
+  it('answers at once without collaboration', async () => {
+    const holder = document.createElement('div');
+
+    document.body.appendChild(holder);
+    holders.push(holder);
+
+    const core = new Core({ holder, tools: { paragraph: { class: Paragraph } } });
+
+    await core.isReady;
+    await expect(core.moduleInstances.API.methods.saver.flush()).resolves.toBeUndefined();
+    destroyCore(core);
+  }, TEST_TIMEOUT_MS);
+});

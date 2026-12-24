@@ -288,6 +288,9 @@ export class FrameProxy {
   }
 
   private track(socket: Socket): void {
+    if (process.env.CLOSE_NODELAY === '1') {
+      socket.setNoDelay(true);
+    }
     this.sockets.add(socket);
     socket.once('close', () => this.sockets.delete(socket));
     socket.on('error', () => undefined);

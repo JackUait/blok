@@ -21,7 +21,7 @@ env:
 
 jobs:
   repeat:
-    name: Repeat (${{ matrix.src }}, ${{ matrix.line }})
+    name: No delay (${{ matrix.src }}, ${{ matrix.line }})
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -30,6 +30,7 @@ jobs:
         src: [old, new]
         line: [cut, wait]
     env:
+      CLOSE_NODELAY: '1'
       CLOSE_WAIT: ${{ matrix.line == 'wait' && '1' || '0' }}
     steps:
       - name: Checkout code
@@ -70,41 +71,3 @@ jobs:
           node scripts/test-mcp-conformance.mjs --target node --suite live --test-name-pattern 'SIGTERM with a live handle' > "$RUNNER_TEMP/busy.log" 2>&1 || echo "::warning::red, busy"
           grep -E '^ +(Tests|Test Files) ' "$RUNNER_TEMP/busy.log" || tail -60 "$RUNNER_TEMP/busy.log"
           node scripts/close-timing.mjs table "$CLOSE_TIMING"
-
-  whole:
-    name: Whole (${{ matrix.src }} ${{ matrix.go }})
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        src: [old, new]
-        go: [1, 2, 3]
-    env:
-      CLOSE_TIMING: ${{ github.workspace }}/../whole.txt
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-
-      - name: Setup Node.js and Dependencies
-        uses: ./.github/actions/setup-node-deps
-
-      - name: Setup Go
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: packages/server/go/go.mod
-          cache-dependency-path: packages/server/go/go.sum
-
-      - name: Take the source of the arm
-        run: |
-          git checkout ${{ matrix.src == 'old' && '118a11134006b68a05ddb5473d9f9ce8983438e7' || '856b2a84c2e6c5bda6eeb7354fb8d4f4ba02a069' }} -- src
-          git diff --stat HEAD -- src
-
-      - name: The job as it is
-        run: node scripts/test-mcp-conformance.mjs --target node
-
-      - name: Times
-        if: ${{ !cancelled() }}
-        run: node scripts/close-timing.mjs table "$CLOSE_TIMING"

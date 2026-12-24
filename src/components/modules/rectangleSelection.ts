@@ -15,6 +15,7 @@ import { Dom as $ } from '../dom';
 import { SelectionUtils } from '../selection/index';
 import { announce } from '../utils/announcer';
 import { editorClickLayer, isPlainPress, wrapsOwnInput } from '../utils/click-layer';
+import { structureStamp } from '../utils/block-structure';
 import { throttle } from '../utils';
 
 import { findScrollableAncestor } from './drag/utils/findScrollableAncestor';
@@ -165,6 +166,9 @@ export class RectangleSelection extends Module {
    * indexes, so a block inserted mid-drag does not shift them.
    */
   private stackOfSelected: Block[] = [];
+
+  /** The last answer of {@link blockIndexes}, and the block tree it is for. */
+  private knownIndexes: { stamp: number; indexes: Map<Block, number> } | null = null;
 
   /**
    * Stacked blocks a peer deleted mid-drag. They stay in the stack but are
@@ -358,6 +362,7 @@ export class RectangleSelection extends Module {
     this.inScrollZone = null;
     this.scroller = null;
     this.stackOfSelected = [];
+    this.knownIndexes = null;
     this.lassoTaker = null;
     if (this.overlayRectangle !== null) {
       this.overlayRectangle.style.display = 'none';
@@ -1079,12 +1084,19 @@ export class RectangleSelection extends Module {
   }
 
   /**
-   * Flat index of every block, for lookups within one pointer event.
+   * Flat index of every block, kept from one pointer event to the next until a block moves.
    */
   private blockIndexes(): Map<Block, number> {
-    const indexes = new Map<Block, number>();
+    const { blocks } = this.Blok.BlockManager;
+    const stamp = structureStamp(blocks);
 
-    this.Blok.BlockManager.blocks.forEach((block, index) => indexes.set(block, index));
+    if (this.knownIndexes !== null && this.knownIndexes.stamp === stamp && this.knownIndexes.indexes.size === blocks.length) {
+      return this.knownIndexes.indexes;
+    }
+
+    const indexes = new Map(blocks.map((block, index) => [block, index]));
+
+    this.knownIndexes = stamp === null ? null : { stamp, indexes };
 
     return indexes;
   }

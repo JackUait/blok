@@ -4,6 +4,7 @@ import type { BlokEventMap } from '../../../../src/components/events';
 import { RectangleSelection } from '../../../../src/components/modules/rectangleSelection';
 import { SelectionUtils } from '../../../../src/components/selection';
 import { EventsDispatcher } from '../../../../src/components/utils/events';
+import { noteStructureChange, registerBlockArray } from '../../../../src/components/utils/block-structure';
 import type { Block as BlockType } from '../../../../src/components/block';
 import type { BlokModules } from '../../../../src/types-internal/blok-modules';
 
@@ -1762,6 +1763,32 @@ describe('RectangleSelection — surviving mutants', () => {
       expect(h.blockSelection.selectBlockByIndex.mock.calls.map(([index]) => index)).toEqual([0, 1, 2]);
       expect(h.blockManager.isSelectionUnit.mock.calls.length).toBeLessThan(12);
       expect(measured).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('a block list that reports its changes', () => {
+    it('numbers the blocks once per gesture, and again after a change', () => {
+      const h = createHarness();
+      const { blocks } = h.blockManager;
+      const numbered = vi.spyOn(blocks, 'map');
+
+      registerBlockArray(blocks);
+      h.mouseDownAt(250, 170);
+      h.moveTo(700, 420);
+      h.releaseThrottle();
+      h.moveTo(720, 425);
+      h.releaseThrottle();
+
+      expect(numbered).toHaveBeenCalledTimes(1);
+
+      // A peer removes the first row: the others are now one place earlier.
+      blocks.shift();
+      noteStructureChange();
+      h.blockSelection.unSelectBlockByIndex.mockClear();
+      h.moveTo(720, 270);
+
+      expect(numbered).toHaveBeenCalledTimes(2);
+      expect(h.blockSelection.unSelectBlockByIndex.mock.calls).toEqual([ [ 1 ] ]);
     });
   });
 

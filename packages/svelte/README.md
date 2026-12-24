@@ -36,7 +36,7 @@ Change `recreateKey` to swap in a new editor, for example for another document:
 <BlokEditor bind:data={docs[id]} recreateKey={id} />
 ```
 
-If you use `{#key id}` with one variable for all documents, the last edit of the old document goes to `onSave` only. Your variable already holds the next document by then.
+Prefer this to `{#key id}`. With `{#key}`, the last edit of the old document goes to `onSave` only, because your variable already holds the next document by then. The same is true when you close an editor by clearing the object that holds its document.
 
 `bind:this` gives `instance()`, `focus()`, `save()`, `render()`, `clear()`, `setReadOnly()` and `confirmLeave()`.
 
@@ -70,7 +70,7 @@ export const CalloutTool = createSvelteBlock({
 ```
 
 - The component gets `data`, `commit`, `block`, `api`, `readOnly`, `config`, `BlockChildren` and `toolbarAnchor`.
-- `commit(patch)` is the only way to write data. To edit a list, copy it into your own `$state` and commit the copy.
+- `commit(patch)` is the only way to write data. To edit a list, commit a changed copy: `commit({ items: [...data.items, item] })`. Do not keep `data` in a `$state` of your own: undo would not reach it.
 - `config` holds the tool's options from your `tools` map. New options reach mounted blocks.
 - `<BlockChildren />` is the place for child blocks. Its `childAttributes` and `childContentAttributes` mark each child.
 - `{@attach toolbarAnchor}` names the element the block toolbar centers on.

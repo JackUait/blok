@@ -1682,6 +1682,91 @@ describe('DropTargetDetector', () => {
         expect(det.determineDropTarget(image.holder, 20, 100 + 128, outsider)).toMatchObject({ block: image, edge: 'left' });
         expect(det.determineDropTarget(image.holder, 20, 100 + 122, outsider)?.edge).toBe('bottom');
       });
+
+      /** A 40px block, a tall block 40..40+h, a 40px block, then the source far below. */
+      const band = (height: number, name = 'paragraph'): { block: Block; next: Block; source: Block; det: DropTargetDetector } => {
+        const above = createToggleTestBlock({ id: 'above' });
+        const block = createToggleTestBlock({ id: 'tall', name });
+        const next = createToggleTestBlock({ id: 'next' });
+        const source = createToggleTestBlock({ id: 'source' });
+        const det = new DropTargetDetector(createToggleUIAdapter(), createToggleBlockManager([above, block, next, source]));
+
+        det.setSourceBlocks([source]);
+        vi.spyOn(above.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 720, 40));
+        vi.spyOn(block.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 40, 720, height));
+        vi.spyOn(next.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 40 + height, 720, 40));
+        vi.spyOn(source.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 2000, 720, 40));
+        document.body.append(above.holder, block.holder, next.holder, source.holder);
+
+        return { block, next, source, det };
+      };
+
+      it.each([
+        // [holder height, first band px from the top (Notion r12)]
+        [136, 89],
+        [208, 125],
+        [108.4, 75],
+        [149.2, 95],
+      ])('starts the band past the middle + 20 on a %spx block: a side bar from +%s (Notion r12)', (height, first) => {
+        const { block, source, det } = band(height);
+
+        expect(det.determineDropTarget(block.holder, 20, 40 + first, source)).toMatchObject({ block, edge: 'left' });
+        expect(det.determineDropTarget(block.holder, 700, 40 + first, source)).toMatchObject({ block, edge: 'right' });
+        expect(det.determineDropTarget(block.holder, 20, 40 + first - 1, source)?.edge).not.toBe('left');
+      });
+
+      it('has no band on a block 90px or less: the line above holds to bottom - 25 (Notion r12, 88px)', () => {
+        const { block, source, det } = band(88);
+
+        expect(det.determineDropTarget(block.holder, 20, 40 + 62, source)?.edge).not.toBe('left');
+        expect(det.determineDropTarget(block.holder, 360, 40 + 62, source)).toMatchObject({ block: { id: 'above' }, edge: 'bottom' });
+        expect(det.determineDropTarget(block.holder, 360, 40 + 63, source)).toMatchObject({ block, edge: 'bottom' });
+      });
+
+      it('in the band, between the two 200px reaches, shows the line under the next block (Notion r12: P5 +89..+110)', () => {
+        const { block, next, source, det } = band(136);
+
+        expect(det.determineDropTarget(block.holder, 360, 40 + 88, source)).toMatchObject({ block: { id: 'above' }, edge: 'bottom' });
+        expect(det.determineDropTarget(block.holder, 360, 40 + 89, source)).toMatchObject({ block: next, edge: 'bottom', parentId: null });
+        expect(det.determineDropTarget(block.holder, 360, 40 + 110, source)).toMatchObject({ block: next, edge: 'bottom' });
+        expect(det.determineDropTarget(block.holder, 360, 40 + 111, source)).toMatchObject({ block, edge: 'bottom' });
+        // 200px in from each edge is still a bar; 201 is the middle.
+        expect(det.determineDropTarget(block.holder, 194, 40 + 100, source)).toMatchObject({ block, edge: 'left' });
+        expect(det.determineDropTarget(block.holder, 195, 40 + 100, source)).toMatchObject({ block: next, edge: 'bottom' });
+      });
+
+      it('shows the line under the next block on the band\'s sides too when no column can be made', () => {
+        const { block, next, source, det } = band(136);
+
+        det.setDragOriginX(20);
+
+        expect(det.determineDropTarget(block.holder, 25, 40 + 100, source)).toMatchObject({ block: next, edge: 'bottom' });
+      });
+
+      it('keeps the old split in the band when the next block is the dragged one: that drop would change nothing', () => {
+        const block = createToggleTestBlock({ id: 'tall' });
+        const source = createToggleTestBlock({ id: 'source' });
+        const det = new DropTargetDetector(createToggleUIAdapter(), createToggleBlockManager([block, source]));
+
+        det.setSourceBlocks([source]);
+        vi.spyOn(block.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 720, 136));
+        vi.spyOn(source.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 136, 720, 40));
+        document.body.append(block.holder, source.holder);
+
+        expect(det.determineDropTarget(block.holder, 360, 100, source)).toMatchObject({ block, edge: 'top' });
+      });
+
+      it('on a picture: bars from +126, nothing mid-width until bottom - 85, then the line under the next block (Notion r12)', () => {
+        const { block, next, source, det } = band(486, 'image');
+
+        expect(det.determineDropTarget(block.holder, 20, 40 + 126, source)).toMatchObject({ block, edge: 'left' });
+        expect(det.determineDropTarget(block.holder, 360, 40 + 125, source)).toMatchObject({ block: { id: 'above' }, edge: 'bottom' });
+        expect(det.determineDropTarget(block.holder, 360, 40 + 126, source)).toBeNull();
+        expect(det.determineDropTarget(block.holder, 360, 40 + 400, source)).toBeNull();
+        expect(det.determineDropTarget(block.holder, 360, 40 + 401, source)).toMatchObject({ block: next, edge: 'bottom' });
+        expect(det.determineDropTarget(block.holder, 360, 40 + 460, source)).toMatchObject({ block: next, edge: 'bottom' });
+        expect(det.determineDropTarget(block.holder, 360, 40 + 461, source)).toMatchObject({ block, edge: 'bottom' });
+      });
     });
 
     it('gives a flat nested child\'s side bar to its root parent, so the column takes the whole subtree (Notion r14)', () => {

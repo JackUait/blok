@@ -594,10 +594,10 @@ export class DropTargetDetector {
       return this.determineDropTarget(columnChild.holder, clientX, clientY, sourceBlock);
     }
 
-    const tallSide = this.tallBlockSideTarget(targetBlock, blockHolder, clientX, clientY);
+    const tallBand = this.tallBlockBandTarget(targetBlock, blockHolder, clientX, clientY, elementUnderCursor);
 
-    if (tallSide !== null) {
-      return tallSide;
+    if (tallBand !== undefined) {
+      return tallBand;
     }
 
     // A closed toggle takes Notion's onto drop from the middle of its block box.
@@ -1842,43 +1842,70 @@ export class DropTargetDetector {
   }
 
   /**
-   * Notion's side zone on a tall block (over 50px: an image, an embed, code).
-   * Its lines there are the one above (within 125px of the top) and its own
-   * bottom (the last 25px), so in between the side zone
-   * of the nearer edge shows while the pointer is on the block, within 200px of it.
+   * Notion's band on a tall block (r12): from its middle + 20 (a picture: 125px
+   * down) to its bottom line. Within 200px of an edge the side bar shows; in
+   * between, the line under the next block, and the drop lands after it. On a
+   * picture mid-width shows nothing until `pictureNextLineReach` from its bottom.
+   * Undefined off the band, so the top/bottom split decides.
    */
-  private tallBlockSideTarget(block: Block, holder: HTMLElement, clientX: number, clientY: number): DropTarget | null {
+  private tallBlockBandTarget(
+    block: Block,
+    holder: HTMLElement,
+    clientX: number,
+    clientY: number,
+    elementUnderCursor: Element
+  ): DropTarget | null | undefined {
     const parent = block.parentId === null ? undefined : this.blockManager.getBlockById(block.parentId);
     const takesSide = parent === undefined || isToggleBlock(parent);
 
-    if (!takesSide || block.name === 'table' || block.name === 'column_list' || block.name === 'database' || firstShownNestedChild(block) !== null || !this.sideDropsAllowed(clientX)) {
-      return null;
+    if (!takesSide || this.touchDrag || block.name === 'table' || block.name === 'column_list' || block.name === 'database' || firstShownNestedChild(block) !== null) {
+      return undefined;
     }
 
     const holderRect = holder.getBoundingClientRect();
+    const isPicture = block.name === 'image';
+    // A picture's band is counted from the holder's top: Notion's image bar starts 125.8 down it.
+    const top = holderRect.top + (isPicture ? DRAG_CONFIG.aboveFirstReach : holderRect.height / 2 + DRAG_CONFIG.tallBandPastMiddle);
+    const end = holderRect.bottom - DRAG_CONFIG.tallBlockEdgeBand;
 
-    if (holderRect.height <= DRAG_CONFIG.tallBlock) {
+    if (holderRect.height <= DRAG_CONFIG.tallBlock || clientY <= top || clientY >= end) {
+      return undefined;
+    }
+
+    if (this.sideDropsAllowed(clientX)) {
+      const content = holder.querySelector('[data-blok-element-content]');
+      const box = (content instanceof HTMLElement ? content : holder).getBoundingClientRect();
+      const fromLeft = Math.abs(clientX - (box.left - DRAG_CONFIG.blockBoxOutset));
+      const fromRight = Math.abs(clientX - (box.right + DRAG_CONFIG.blockBoxOutset));
+
+      // USER rule: columns only beside content.
+      if (Math.min(fromLeft, fromRight) <= DRAG_CONFIG.sideReach && blockHasContent(block, this.blockManager.blocks)) {
+        return { block, edge: fromLeft <= fromRight ? 'left' : 'right', depth: 0, parentId: this.findEnclosingColumnId(block) };
+      }
+    }
+
+    if (isPicture && clientY < holderRect.bottom - DRAG_CONFIG.pictureNextLineReach) {
       return null;
     }
 
-    const content = holder.querySelector('[data-blok-element-content]');
-    const box = (content instanceof HTMLElement ? content : holder).getBoundingClientRect();
-    // Notion's first block keeps its line above for 25px only; Blok keeps 125 for
-    // every block. Counted from the holder's top: Notion's image bar starts 125.8 down it.
-    const top = holderRect.top + DRAG_CONFIG.aboveFirstReach;
+    return this.lineUnderNextBlock(block, elementUnderCursor);
+  }
 
-    if (clientY <= top || clientY >= holderRect.bottom - DRAG_CONFIG.tallBlockEdgeBand) {
-      return null;
+  /**
+   * The slot after the block after `block`, drawn as the line under it.
+   * Undefined where Notion was not measured or the drop would change nothing:
+   * no next sibling, the next one is dragged, or it has flat children.
+   */
+  private lineUnderNextBlock(block: Block, elementUnderCursor: Element): DropTarget | undefined {
+    const next = this.siblingAfter(block);
+
+    if (next === null || this.sourceBlocks.includes(next) || this.lastDescendant(next) !== null) {
+      return undefined;
     }
 
-    const fromLeft = Math.abs(clientX - (box.left - DRAG_CONFIG.blockBoxOutset));
-    const fromRight = Math.abs(clientX - (box.right + DRAG_CONFIG.blockBoxOutset));
-
-    if (Math.min(fromLeft, fromRight) > DRAG_CONFIG.sideReach || !blockHasContent(block, this.blockManager.blocks)) {
-      return null;
-    }
-
-    return { block, edge: fromLeft <= fromRight ? 'left' : 'right', depth: 0, parentId: this.findEnclosingColumnId(block) };
+    return takesDropAsFirstChild(next)
+      ? { block: next, edge: 'bottom', depth: 0, parentId: next.parentId, after: true }
+      : this.resolveToggleNesting({ block: next, edge: 'bottom', depth: 0, parentId: null }, elementUnderCursor);
   }
 
   /**

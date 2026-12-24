@@ -1745,6 +1745,26 @@ describe('RectangleSelection — surviving mutants', () => {
     });
   });
 
+  describe('a long document', () => {
+    it('looks closely only at the rows the band reaches, and measures the rest once', () => {
+      const h = createHarness({
+        blocks: Array.from({ length: 60 }, (_, index): BlockSpec => ({
+          id: `row-${index}`,
+          holder: { left: 300, top: 120 + index * 100, right: 900, bottom: 180 + index * 100 },
+        })),
+      });
+      const far = h.blocks[59].holder;
+      const measured = vi.spyOn(far, 'getBoundingClientRect');
+
+      h.mouseDownAt(250, 170);
+      h.moveTo(700, 420);
+
+      expect(h.blockSelection.selectBlockByIndex.mock.calls.map(([index]) => index)).toEqual([0, 1, 2]);
+      expect(h.blockManager.isSelectionUnit.mock.calls.length).toBeLessThan(12);
+      expect(measured).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('rows joining and leaving the band', () => {
     it('deselects only the rows that left, in row order', () => {
       const h = createHarness();

@@ -936,6 +936,12 @@ export class RectangleSelection extends Module {
    */
   private bandCrossesEditor(band: LassoRect): boolean {
     const redactorRect = this.Blok.UI.nodes.redactor.getBoundingClientRect();
+
+    // Every move asks: measure the blocks only when the editor's own box does not settle it.
+    if (band.right >= redactorRect.left && band.left <= redactorRect.right) {
+      return true;
+    }
+
     // A display:none holder (a collapsed toggle's child) measures 0,0,0,0 and would stretch the span to x=0.
     const spans = this.Blok.BlockManager.blocks
       .map((block) => block.holder.getBoundingClientRect())
@@ -1142,6 +1148,13 @@ export class RectangleSelection extends Module {
     const crossedIndices = new Set<number>();
 
     blocks.forEach((block, i) => {
+      const blockRect = block.holder.getBoundingClientRect();
+
+      // First: this runs for every block on every move, and few are at the band's height.
+      if (blockRect.height <= 0 || blockRect.bottom <= minY || blockRect.top >= maxY) {
+        return;
+      }
+
       /**
        * Only SELECTION UNITS are lasso-selectable — the same blocks the ⠿
        * handle anchors to (see BlockRepository.isSelectionUnit, the model twin
@@ -1153,7 +1166,6 @@ export class RectangleSelection extends Module {
         return;
       }
 
-      const blockRect = block.holder.getBoundingClientRect();
       const blockContentEl = block.holder.querySelector<HTMLElement>('[data-blok-element-content]');
       const blockContentRect = (blockContentEl ?? block.holder).getBoundingClientRect();
       const rowBounds = this.rowHitBounds(block);
@@ -1166,8 +1178,7 @@ export class RectangleSelection extends Module {
         ? rowBounds === null || !this.inColumn(block) || (hitLeft <= rubberBandMinX && rubberBandMinX <= hitRight)
         : hitRight > rubberBandMinX && hitLeft < rubberBandMaxX;
 
-      // Include blocks that have visual height and overlap the selection range
-      if (blockRect.height > 0 && blockRect.bottom > minY && blockRect.top < maxY && xOverlaps) {
+      if (xOverlaps) {
         crossedIndices.add(i);
       }
     });

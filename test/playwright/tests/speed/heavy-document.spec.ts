@@ -177,6 +177,15 @@ const ONE_BLOCK: Scenario[] = [
     },
   },
   {
+    name: 'drawing a selection box',
+    before: nothing,
+    act: async (page) => {
+      const box = await boxOf(page.locator('[data-blok-id="b1"]'));
+
+      await dragDown(page, { x: Math.max(1, box.x - 60), y: box.y + 2 });
+    },
+  },
+  {
     name: 'dragging a block',
     before: (page) => page.locator('[data-blok-id="b1"]').getByText('Line').first().hover(),
     act: async (page) => {

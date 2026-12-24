@@ -4,6 +4,9 @@
  * read row counts from the rendered text instead of assuming one row per line.
  */
 
+/** Marks a group of lines, see `line-groups.ts`. */
+export const LINE_GROUP_ATTR = 'data-line-group';
+
 /** Height of one visual row, from the code area's computed line-height. */
 export function rowHeight(code: HTMLElement): number {
   const style = getComputedStyle(code);
@@ -59,6 +62,38 @@ export function positionIn(runs: TextRun[], target: number): { node: Text; offse
 
   return { node: run.node, offset: Math.min(target - run.start, run.node.data.length) };
 }
+
+/** How much text of `root` comes before a place in it. */
+export function textOffset(root: Node, container: Node, offset: number): number {
+  const range = (root.ownerDocument ?? document).createRange();
+
+  range.selectNodeContents(root);
+  range.setEnd(container, offset);
+
+  return range.toString().length;
+}
+
+/** The place of a text offset under `root`. A boundary offset resolves to the earlier node's end. */
+export function textPosition(root: Node, target: number): { node: Text; offset: number } | null {
+  const walker = (root.ownerDocument ?? document).createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const rest = { length: target };
+
+  // eslint-disable-next-line no-restricted-syntax -- TreeWalker requires iteration with nextNode()
+  for (let node = walker.nextNode() as Text | null; node !== null; node = walker.nextNode() as Text | null) {
+    if (node.length >= rest.length) {
+      const next = rest.length === node.length && node.data.endsWith('\n') ? walker.nextNode() as Text | null : null;
+      const isAtSeam = next !== null && groupOf(next) !== groupOf(node);
+
+      // The end of a group's last line break shows on that line, not on the next one.
+      return isAtSeam ? { node: next, offset: 0 } : { node, offset: rest.length };
+    }
+    rest.length -= node.length;
+  }
+
+  return null;
+}
+
+const groupOf = (text: Text): Element | null => text.parentElement?.closest(`[${LINE_GROUP_ATTR}]`) ?? null;
 
 /** Visual rows one non-empty line occupies, read from its text's client rects. */
 function rowsOf(code: HTMLElement, runs: TextRun[], start: number, end: number, row: number): number {

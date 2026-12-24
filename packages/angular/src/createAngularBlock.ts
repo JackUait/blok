@@ -454,6 +454,7 @@ export function createAngularBlock<Data = BlockToolData, Config = Record<string,
     private childHost: HTMLElement | null = null;
     /** The host before {@link childHost}; holders left inside it are claimed back. */
     private previousChildHost: HTMLElement | null = null;
+    private childOrder: MutationObserver | null = null;
     /** Element the component handed to ctx.setToolbarAnchor, if any. */
     private anchorEl: HTMLElement | null = null;
     /**
@@ -754,6 +755,8 @@ export function createAngularBlock<Data = BlockToolData, Config = Record<string,
      * this one never takes a holder out of another block's slot.
      */
     private releaseChildren(): void {
+      this.childOrder?.disconnect();
+      this.childOrder = null;
       if (this.childHost !== null && !this.childHost.isConnected) {
         this.childHost.replaceChildren();
       }
@@ -795,7 +798,21 @@ export function createAngularBlock<Data = BlockToolData, Config = Record<string,
       mountChildBlocks(this.childHost, withSlotlessDescendants(children, id => this.api.blocks.getChildren(id)), this.previousChildHost);
       this.decorateChildren(children);
       this.watchDecorators();
+      this.watchChildOrder(this.childHost);
       emitChildrenMounted(this.api, this.blockApi.id, children);
+    }
+
+    /** Core reorders the holders on its own, and Angular draws nothing then. */
+    private watchChildOrder(host: HTMLElement): void {
+      this.childOrder?.disconnect();
+      this.childOrder = null;
+
+      if (this.childAttributes === undefined && this.childContentAttributes === undefined) {
+        return;
+      }
+
+      this.childOrder = new MutationObserver(() => this.decorateChildren(this.blockApi.getChildren()));
+      this.childOrder.observe(host, { childList: true });
     }
 
     private decorateChildren(children: BlockAPI[]): void {

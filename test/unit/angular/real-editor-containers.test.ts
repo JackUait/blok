@@ -144,6 +144,26 @@ describe('children of an Angular container', () => {
     expect(seen).toEqual({ convert: ['Q', 'R'], undo: ['Q', 'R'], redo: ['Q', 'R'] });
   });
 
+  it('get their attributes again after a new order, its undo and its redo', async () => {
+    const { host, root } = await mountHost(Host);
+    const seen: Record<string, unknown> = {};
+    const order = (): unknown => ({ children: slotChildren(root), flags: activeFlags(root) });
+
+    host.editor?.blocks.moveTo('r', { parentId: 'b', position: 'start' });
+    await wait(500);
+    seen.move = order();
+    host.editor?.history.undo();
+    await wait(500);
+    seen.undo = order();
+    host.editor?.history.redo();
+    await wait(500);
+    seen.redo = order();
+
+    const moved = { children: ['R', 'Q'], flags: ['false', 'true'] };
+
+    expect(seen).toEqual({ move: moved, undo: { children: ['Q', 'R'], flags: ['true', 'false'] }, redo: moved });
+  });
+
   it('get their attributes again when a signal the callback reads changes', async () => {
     const { fixture, root } = await mountHost(Host);
 

@@ -20,12 +20,13 @@ import {
 
 import type { API } from '@/types';
 import type { BlockAPI } from '@/types/api';
-import type { NavigationStep } from '@/types/tools/block-tool';
+import type { BlockTool, NavigationStep } from '@/types/tools/block-tool';
 import type {
   BlockOrigin,
   BlockToolConstructable,
   BlockToolConstructorOptions,
   BlockToolData,
+  PasteEvent,
   ToolboxConfig,
 } from '@/types/tools';
 import {
@@ -119,13 +120,24 @@ const emitChildrenMounted = (api: API, blockId: string, children: BlockAPI[]): v
  * runs the pass, but Vue skips the slot when its props did not change, so the
  * block runs it then.
  */
-interface ChildPass {
+class ChildPass {
   /** The mounted slot's pass, or null without a slot. */
-  run: (() => void) | null;
+  public run: (() => void) | null = null;
   /** True once the pass ran in the block's current update. */
-  done: boolean;
+  public done = false;
   /** True while the slot is about to redraw and run the pass itself. */
-  queued: boolean;
+  public queued = false;
+
+  public startUpdate(): void {
+    this.done = false;
+  }
+
+  /** Runs the pass, unless the slot ran it or is about to. */
+  public finishUpdate(): void {
+    if (!this.done && !this.queued) {
+      this.run?.();
+    }
+  }
 }
 
 /** Context handed to a Vue block's `setup` (the only data write path is `commit`). */
@@ -227,6 +239,23 @@ export interface VueBlockMountedContext {
   api: API;
 }
 
+/**
+ * First argument of the tool hooks core calls outside Vue (`onPaste`). Built
+ * for each call, so `data` and `readOnly` are current then. Do not keep it.
+ */
+export interface VueBlockToolContext<Data> {
+  /** The block data now. Never mutate it, use `commit`. */
+  data: Readonly<Data>;
+  /** Merge a partial patch into the data. */
+  commit: (patch: Partial<Data>) => void;
+  /** This block's per-block API. */
+  block: BlockAPI;
+  /** The editor-level API. */
+  api: API;
+  /** True while the block takes no edits. */
+  readOnly: boolean;
+}
+
 /** Spec for {@link createVueBlock}. Authored as a `.ts` render function (no SFC). */
 export interface CreateVueBlockSpec<Data = BlockToolData> {
   /** Tool type name (registered key). */
@@ -313,6 +342,14 @@ export interface CreateVueBlockSpec<Data = BlockToolData> {
    * @param block - this block's per-block API
    */
   isDataReadOnly?: (block: BlockAPI) => boolean;
+  /**
+   * Core's `onPaste` hook: fill this block from pasted content that
+   * `statics.pasteConfig` claimed (a tag, a file or a pattern). Write the data
+   * with `context.commit`. Without this hook core ignores `pasteConfig`.
+   * @param context - this block, see {@link VueBlockToolContext}
+   * @param event - what was pasted
+   */
+  onPaste?: (context: VueBlockToolContext<Data>, event: PasteEvent) => void;
   /** Optional lifecycle callbacks mapped from Blok's block hooks. */
   onRendered?: (block: BlockAPI) => void;
   /**
@@ -404,7 +441,7 @@ export function createVueBlock<Data = BlockToolData>(
   moved(): void;
   removed(removal?: { deleted: boolean }): void;
   destroy(): void;
-}) & BlockToolStatics & {
+} & Pick<BlockTool, 'onPaste'>) & BlockToolStatics & {
   readonly __isBlokVueBlock: true;
   readonly toolbox: ToolboxConfig | undefined;
   readonly isReadOnlySupported: boolean;
@@ -441,14 +478,8 @@ export function createVueBlock<Data = BlockToolData>(
         // `rendered()` hook could not wait for.
         onMounted(() => props.notifyMounted?.());
 
-        onBeforeUpdate(() => {
-          childPass.done = false;
-        });
-        onUpdated(() => {
-          if (!childPass.done && !childPass.queued) {
-            childPass.run?.();
-          }
-        });
+        onBeforeUpdate(() => childPass.startUpdate());
+        onUpdated(() => childPass.finishUpdate());
 
         // props is shallow-reactive: `props.ctx` is the raw context object, so the
         // `data` ref inside it is NOT unwrapped (no reactive ref-unwrap gotcha).
@@ -464,6 +495,22 @@ export function createVueBlock<Data = BlockToolData>(
   const VueBlockTool = class VueBlockTool {
     /** Marker so `useBlok` can detect vue-block tools and inject the registry. */
     public static readonly __isBlokVueBlock = true as const;
+
+    // Only with a hook in the spec: core looks for `onPaste` on the prototype
+    // and gives a tool that has it the pasted tags.
+    static {
+      const { onPaste } = spec;
+
+      if (onPaste !== undefined) {
+        Object.defineProperty(this.prototype, 'onPaste', {
+          value(this: VueBlockTool, event: PasteEvent): void {
+            onPaste(this.toolContext(), event);
+          },
+          writable: true,
+          configurable: true,
+        });
+      }
+    }
 
     public static get toolbox(): ToolboxConfig | undefined {
       return spec.toolbox;
@@ -490,7 +537,7 @@ export function createVueBlock<Data = BlockToolData>(
     private readonly childrenComponent: Component;
     /** This instance's own wrapper type — see {@link defineWrappedComponent}. */
     private wrappedComponent: Component;
-    private readonly childPass: ChildPass = { run: null, done: false, queued: false };
+    private readonly childPass = new ChildPass();
     /** True when the authored setup threw: Vue never runs setup again, so new data needs a new mount. */
     private setupFailed = false;
     /** Why core built this instance — gates `onCreated`, handed to `onMounted`. */
@@ -541,7 +588,7 @@ export function createVueBlock<Data = BlockToolData>(
 
       this.pointerDrag = (): boolean => drag?.blocks?.isPointerDragActive === true;
 
-      this.mirror = Object.freeze(takeSnapshot(fillDefaults<Data>(spec.propSchema, toRaw(options.data ?? {}))));
+      this.mirror = Object.freeze(takeSnapshot(fillDefaults<Data>(spec.propSchema, toRaw(options.data ?? {}) as Record<string, unknown>)));
       this.lastRendered = this.mirror;
       this.dataRef = shallowRef(this.mirror);
       this.readOnlyRef = shallowRef(options.readOnly);
@@ -840,6 +887,17 @@ export function createVueBlock<Data = BlockToolData>(
       // Idempotent with removed(); unregister is safe when already absent.
       this.registry?.unregister(this.blockApi.id, this.hostEl ?? undefined);
       this.cancelPendingDispatch();
+    }
+
+    /** What the hooks core calls outside Vue get as their first argument. */
+    private toolContext(): VueBlockToolContext<Data> {
+      return {
+        data: this.mirror,
+        commit: this.commit,
+        block: this.blockApi,
+        api: this.api,
+        readOnly: this.readOnlyRef.value,
+      };
     }
 
     /**

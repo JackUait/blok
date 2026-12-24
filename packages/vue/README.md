@@ -75,7 +75,7 @@ const editorRef = ref<InstanceType<typeof BlokEditor> | null>(null);
 - `BlokContent` — the mount-point element, if you want to wire the composable yourself.
 - `BlokTitle` — places the page title in your own layout.
 - `useBlocks(editor)` — a reactive snapshot of the block tree plus a manipulation API.
-- `createVueBlock` — author block tools as Vue components.
+- `createVueBlock` — author block tools as Vue components. Add `onPaste` to the spec to fill the block from the tags, files or patterns in `statics.pasteConfig`.
 - `provideBlok` / `useBlokDefaults` — share default editor config through provide/inject.
 
 ## Docs

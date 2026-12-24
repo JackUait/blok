@@ -438,6 +438,21 @@ async fn converts_as_many_outline_levels_to_html_as_csharp() {
     assert!(got.contains("level 2379"));
 }
 
+#[tokio::test]
+async fn converts_four_thousand_outline_levels_to_html() {
+    let pool = Pool::new(Options {
+        pool_size: Some(1),
+        timeout: Some(Duration::from_secs(120)),
+        ..Options::default()
+    })
+    .expect("new");
+    let got = pool
+        .invoke("blocksToHtml", &nested_outline(4000), None)
+        .await
+        .expect("4000 levels to HTML");
+    assert!(got.contains("level 3999"));
+}
+
 #[test]
 fn reports_a_load_that_runs_past_the_timeout() {
     let err = startup_error(Pool::from_source(

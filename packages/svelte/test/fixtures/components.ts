@@ -9,6 +9,9 @@ import BlokEditorSource from '../../src/BlokEditor.svelte';
 import BlokTitleSource from '../../src/BlokTitle.svelte';
 import BlokViewSource from '../../src/BlokView.svelte';
 import BreadcrumbsSource from '../../src/Breadcrumbs.svelte';
+import BlockChildrenSource from '../../src/BlockChildren.svelte';
+import type { BlockChildrenProps, SvelteBlockRenderProps, SvelteBlockViewProps } from '../../src/block-types.js';
+import type { SvelteInlineToolRenderProps } from '../../src/inline-tool.js';
 import type { UseBlocksApi } from '@bloklabs/core/adapters';
 import type {
   BlokContentProps,
@@ -21,11 +24,19 @@ import type {
 } from '../../src/types.js';
 import BindHostSource from './BindHost.svelte';
 import BlocksProbeSource from './BlocksProbe.svelte';
+import ContainerBlockSource from './ContainerBlock.svelte';
+import CounterBlockSource from './CounterBlock.svelte';
+import InlineIconSource from './InlineIcon.svelte';
+import InlineNestedSource from './InlineNested.svelte';
 import InstanceProbeSource from './InstanceProbe.svelte';
 import LegacyHostSource from './LegacyHost.svelte';
+import ListBlockSource from './ListBlock.svelte';
 import ReadyProbeSource from './ReadyProbe.svelte';
 import RecreateHostSource from './RecreateHost.svelte';
+import ToolIconSource from './ToolIcon.svelte';
+import ToolTitleSource from './ToolTitle.svelte';
 import UseBlokHostSource from './UseBlokHost.svelte';
+import ViewBlockSource from './ViewBlock.svelte';
 
 type NoExports = Record<string, never>;
 
@@ -87,3 +98,17 @@ export const ReadyProbe = ReadyProbeSource as unknown as Component<ReadyProbePro
 export const RecreateHost = RecreateHostSource as unknown as Component<{ recreateKey: number }, { count(): number }>;
 export const LegacyHost = LegacyHostSource as unknown as Component<LegacyHostProps, NoExports>;
 export const InstanceProbe = InstanceProbeSource as unknown as Component<Record<string, unknown>, NoExports>;
+
+export type CounterData = { count: number; label: string };
+export type ContainerData = { open: boolean; mark: string };
+export type ListData = { rows: { name: string }[] };
+
+export const BlockChildren = BlockChildrenSource as unknown as Component<BlockChildrenProps, NoExports>;
+export const CounterBlock = CounterBlockSource as unknown as Component<SvelteBlockRenderProps<CounterData>>;
+export const ContainerBlock = ContainerBlockSource as unknown as Component<SvelteBlockRenderProps<ContainerData>>;
+export const ListBlock = ListBlockSource as unknown as Component<SvelteBlockRenderProps<ListData>>;
+export const ViewBlock = ViewBlockSource as unknown as Component<SvelteBlockViewProps<CounterData>>;
+export const ToolIcon = ToolIconSource as unknown as Component;
+export const ToolTitle = ToolTitleSource as unknown as Component;
+export const InlineIcon = InlineIconSource as unknown as Component<SvelteInlineToolRenderProps>;
+export const InlineNested = InlineNestedSource as unknown as Component;

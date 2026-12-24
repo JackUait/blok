@@ -40,6 +40,60 @@ If you use `{#key id}` with one variable for all documents, the last edit of the
 
 `bind:this` gives `instance()`, `focus()`, `save()`, `render()`, `clear()`, `setReadOnly()` and `confirmLeave()`.
 
+## Your own blocks
+
+`createSvelteBlock` turns a component into a block tool.
+
+```svelte
+<!-- Callout.svelte -->
+<script>
+  let { data, commit, readOnly } = $props();
+</script>
+
+<input value={data.text} {readOnly} oninput={(event) => commit({ text: event.currentTarget.value })} />
+```
+
+```js
+import { createSvelteBlock } from '@bloklabs/svelte';
+import Callout from './Callout.svelte';
+
+export const CalloutTool = createSvelteBlock({
+  type: 'callout',
+  toolbox: { title: 'Callout', icon: '<svg></svg>' },
+  propSchema: { text: { default: '' } },
+  component: Callout,
+});
+```
+
+- The component gets `data`, `commit`, `block`, `api`, `readOnly`, `config`, `BlockChildren` and `toolbarAnchor`.
+- `commit(patch)` is the only way to write data. To edit a list, copy it into your own `$state` and commit the copy.
+- `config` holds the tool's options from your `tools` map. New options reach mounted blocks.
+- `<BlockChildren />` is the place for child blocks. Its `childAttributes` and `childContentAttributes` mark each child.
+- `{@attach toolbarAnchor}` names the element the block toolbar centers on.
+- `viewComponent` draws the block while the editor is read-only.
+- The toolbox `icon` and `title` can be components. A title stays live, so it can follow your own i18n.
+- `statics` takes the static members of core's tools, such as `ownsChildren`, `conversionConfig` and `pasteConfig`.
+- `onCreated` runs once for a new block, after its children are in place. `onMounted` runs for every block.
+- `onPaste`, `merge`, `validate`, `renderSettings`, `getContentOffset`, `onNavigationEscape`, `pageHeaderActions`, `confirmDelete`, `contentBlockIds` and `isLocked` are core's hooks. Each gets `{ data, commit, block, api, readOnly, config }` first, then core's arguments.
+
+## Your own inline tools
+
+`createSvelteInlineTool` makes a tool for the inline toolbar. A `mark` gives it the action, the active state and the sanitizer rules.
+
+```js
+import { createSvelteInlineTool } from '@bloklabs/svelte';
+import HighlightIcon from './HighlightIcon.svelte';
+
+export const Highlight = createSvelteInlineTool({
+  type: 'highlight',
+  title: 'Highlight',
+  component: HighlightIcon,
+  mark: { tag: 'mark', className: 'highlight' },
+});
+```
+
+The icon gets `active` and `config` as props. `useInlineTool()` gives it, and any component inside it, `active`, `config`, `api` and the `mark` operations. Read them as `tool.active`; do not destructure the result.
+
 ## Also exported
 
 - `useBlok(() => config, () => recreateKey?)`: the editor without the component. `blok.current` is the editor or null. Show it with `<BlokContent editor={blok.current} />` or `<div {@attach blok.attach}></div>`.

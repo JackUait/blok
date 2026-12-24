@@ -16,6 +16,8 @@ describe('the package entry', () => {
       'BlokView',
       'Breadcrumbs',
       'USE_BLOK_CONFIG_KEYS',
+      'createSvelteBlock',
+      'createSvelteInlineTool',
       'getDirection',
       'normalizeLocale',
       'provideBlok',
@@ -24,6 +26,7 @@ describe('the package entry', () => {
       'useBlokDefaults',
       'useBlokInstance',
       'useBlokReady',
+      'useInlineTool',
     ]);
   });
 

@@ -1,5 +1,7 @@
 import { mount, unmount, untrack, type Component } from 'svelte';
+import type { ChildDecorationLedger } from '@bloklabs/core/adapters';
 import type { API, BlockAPI } from '@/types';
+import { createChildWatch, type ChildWatch } from './child-watch.js';
 import BlockRoot from './BlockRoot.svelte';
 
 /** Any component a tool renders. The tool factory checks its props. */
@@ -11,12 +13,17 @@ export interface BlockScope {
   api: API;
   /** The child slot of the last mount. A block replaced in place moves its children from it. */
   lastSlot: { current: HTMLElement | null };
+  /** What the last pass wrote on the children. It outlives a slot, so the next one can clean up. */
+  ledger: ChildDecorationLedger;
+  childWatch: ChildWatch;
 }
 
 export interface BlockEntryOptions {
   /** The element core owns; the component is mounted into it. */
   hostEl: HTMLElement;
   component: BlockComponent;
+  /** Shown instead of `component` while the `readOnly` prop is true. */
+  viewComponent?: BlockComponent;
   props: Record<string, unknown>;
   /** The name the tool is registered under, for live config. */
   toolName?: string;
@@ -33,6 +40,7 @@ export class BlockEntry {
   public handle: Record<string, unknown> | null = null;
   public readonly hostEl: HTMLElement;
   public readonly component: BlockComponent;
+  public readonly viewComponent: BlockComponent | null;
   public readonly toolName: string | undefined;
   public readonly scope: BlockScope | null;
   public readonly onMounted: (() => void) | undefined;
@@ -40,6 +48,7 @@ export class BlockEntry {
   constructor(options: BlockEntryOptions) {
     this.hostEl = options.hostEl;
     this.component = options.component;
+    this.viewComponent = options.viewComponent ?? null;
     this.toolName = options.toolName;
     this.scope = options.scope ?? null;
     this.onMounted = options.onMounted;
@@ -69,6 +78,7 @@ export interface BlockPortalRegistry {
   setProps(id: string, props: Record<string, unknown>): void;
   /** Set `config` on every entry of a tool, and on the ones registered later. */
   setToolConfig(toolName: string, config: Record<string, unknown>): void;
+  readonly childWatch: ChildWatch;
   readonly size: number;
 }
 
@@ -106,6 +116,7 @@ export const createBlockPortalRegistry = (): BlockPortalRegistry => {
   const unmountAll = (): void => entries.forEach(unmountEntry);
 
   return {
+    childWatch: createChildWatch(),
     attach(context): () => void {
       unmountAll();
       state.context = context;

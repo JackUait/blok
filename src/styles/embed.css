@@ -414,7 +414,7 @@
 }
 .blok-embed-empty__bar > :is(.blok-media-empty__embed-mirror, .blok-embed-empty__input) { grid-row: 1; grid-column: 2; }
 /* The mirror must use the input's own size, or the caret drifts off its glyph. */
-.blok-embed-empty__bar > .blok-media-empty__embed-mirror { font-size: inherit; line-height: inherit; }
+.blok-embed-empty__bar > .blok-media-empty__embed-mirror { font-size: max(1em, var(--blok-touch-text)); line-height: inherit; }
 /* A faint hairline a little below the host; padding moves it down without
    touching the text, so the caret stays on its glyph. */
 .blok-embed-empty__bar .blok-media-empty__url-host {

@@ -340,7 +340,7 @@
 
 /* The title edits in place at its own size, with no underline (research/36 §4, feel findings B22). */
 [data-blok-database-card-title-input] {
-  font-size: 15px;
+  font-size: max(15px, var(--blok-touch-text));
   font-weight: 500;
   line-height: 22.5px;
   background: none;
@@ -2552,7 +2552,7 @@ button[data-blok-database-board-lane-count]:hover {
 }
 
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-move-menu'] [data-blok-field] input {
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
   line-height: 20px;
 }
 
@@ -2920,7 +2920,7 @@ button[data-blok-database-board-lane-count]:hover {
 
 /* No glyph: the placeholder starts on the field's text spot. Only the menu's own field: a submenu is a popover of its own. */
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-card-menu'] > [data-blok-popover-container] > [data-blok-field='search'] {
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
 }
 
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-card-menu'] > [data-blok-popover-container] > [data-blok-field='search']::before {
@@ -3390,7 +3390,7 @@ button[data-blok-database-board-lane-count]:hover {
   border: 1px solid var(--blok-line);
   border-radius: var(--blok-radius-inner, var(--blok-radius-control));
   padding: var(--blok-space-0-5) var(--blok-space-1-5);
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
   font-family: inherit;
   background: var(--blok-popover-fill);
   color: var(--blok-text);
@@ -3680,7 +3680,7 @@ button[data-blok-database-board-lane-count]:hover {
   border: none;
   outline: none;
   background: none;
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
   line-height: 21px;
   font-weight: 500;
   color: var(--blok-text);
@@ -4896,7 +4896,7 @@ button[data-blok-database-layout-pin-name]:focus-visible {
   background: none;
   color: var(--blok-text);
   font: inherit;
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
   outline: none;
 }
 
@@ -6469,6 +6469,7 @@ button[data-blok-database-layout-pin-name]:focus-visible {
   background-color: var(--blok-fill-hover-overlay);
   color: var(--blok-text);
   font: inherit;
+  font-size: max(1em, var(--blok-touch-text));
   resize: vertical;
   outline: none;
 }
@@ -7503,7 +7504,7 @@ td[data-blok-database-csv-preview-cell] > [data-blok-database-csv-icon] {
    notion-motion.md Round 81 §1 (r81-n-hdrmenu.raw): the name is 14px. */
 [data-blok-database-property-menu-name] > [data-blok-database-property-menu-name-input] {
   width: 0;
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
   border-color: var(--blok-line-overlay);
   background-color: var(--blok-fill-soft-overlay);
 }
@@ -7530,7 +7531,7 @@ td[data-blok-database-csv-preview-cell] > [data-blok-database-csv-icon] {
   border-color: var(--blok-line-overlay);
   border-radius: var(--blok-radius-field);
   background-color: var(--blok-fill-soft-overlay);
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
   color: var(--blok-text);
 }
 
@@ -7600,7 +7601,7 @@ td[data-blok-database-csv-preview-cell] > [data-blok-database-csv-icon] {
 textarea[data-blok-database-property-description][data-blok-field] {
   min-height: 26px;
   padding: var(--blok-space-0-75) var(--blok-space-1-5);
-  font-size: 13px;
+  font-size: max(13px, var(--blok-touch-text));
   line-height: 20px;
   field-sizing: content;
   /* research/35 §5: three 20px lines, then it scrolls. */
@@ -7796,14 +7797,6 @@ textarea[data-blok-database-cell-input] {
   min-height: 38px;
 }
 
-/* iOS Safari zooms the page into a focused field under 16px. */
-@media (hover: none) and (pointer: coarse) {
-  [data-blok-database-cell-input],
-  [data-blok-database-select-search] {
-    font-size: var(--blok-touch-text);
-  }
-}
-
 [data-blok-database-cell-input][aria-invalid="true"] {
   color: var(--blok-red-text-destructive);
 }
@@ -7927,6 +7920,7 @@ textarea[data-blok-database-cell-input] {
   outline: none;
   background: transparent;
   font: inherit;
+  font-size: max(1em, var(--blok-touch-text));
   color: inherit;
 }
 
@@ -8078,7 +8072,7 @@ textarea[data-blok-database-cell-input] {
 
 /* notion-motion.md Round 83 §4: "Filter formats…" is 14px. */
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-format-list'] > [data-blok-popover-container] > [data-blok-field='search'] > input {
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
 }
 
 /* §17.10: the row holding the current value opens in the hover tint. Literals: the selected-state law rejects an alias of an alias. */
@@ -8882,7 +8876,7 @@ textarea[data-blok-database-cell-input] {
 /* The box is field.css's look; Notion's text is 14px/16.8px. */
 [data-blok-database-date-field][data-blok-field],
 [data-blok-database-chip-date-field][data-blok-field] {
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
   line-height: 16.8px;
 }
 
@@ -9352,7 +9346,7 @@ textarea[data-blok-database-cell-input] {
   margin: var(--blok-menu-plate-pad) var(--blok-menu-plate-pad) 0;
   width: calc(100% - 2 * var(--blok-menu-plate-pad));
   padding-inline: var(--blok-menu-field-pad);
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
   line-height: 20px;
 }
 
@@ -10381,6 +10375,7 @@ textarea[data-blok-database-cell-input] {
   background: transparent;
   color: inherit;
   font: inherit;
+  font-size: max(1em, var(--blok-touch-text));
   resize: none;
   field-sizing: content;
 }
@@ -11988,7 +11983,7 @@ button[data-blok-database-table-group-count]:hover {
   border: none;
   background: transparent;
   color: var(--blok-text);
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
   outline: none;
   transition: inline-size 0.2s ease, opacity 0.2s ease;
 }
@@ -12437,6 +12432,7 @@ button[data-blok-database-table-group-count]:hover {
   background-color: transparent;
   color: var(--blok-text);
   font: inherit;
+  font-size: max(1em, var(--blok-touch-text));
 }
 
 [data-blok-database-chip-select] {
@@ -12808,7 +12804,7 @@ button[data-blok-database-table-group-count]:hover {
   background: transparent;
   color: var(--blok-text);
   font: inherit;
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
   line-height: 20px;
   /* Two lines: the placeholder wraps, and the box stays 56 tall. */
   min-height: 40px;
@@ -13368,7 +13364,7 @@ button[data-blok-database-table-group-count]:hover {
   background-color: var(--blok-fill-raised);
   color: var(--blok-text);
   font: inherit;
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
   outline: none;
 }
 
@@ -13889,6 +13885,7 @@ button[data-blok-database-table-group-count]:hover {
   background-color: var(--blok-fill-soft-overlay);
   color: var(--blok-text);
   font: inherit;
+  font-size: max(1em, var(--blok-touch-text));
   outline: none;
   /* A long list below would squeeze the field under 28px. */
   flex-shrink: 0;
@@ -17491,7 +17488,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   background: transparent;
   color: inherit;
   font: inherit;
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
   line-height: 21px;
   font-weight: 500;
 }
@@ -17978,6 +17975,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   border: 0;
   background: transparent;
   font: inherit;
+  font-size: max(1em, var(--blok-touch-text));
   color: inherit;
   outline: none;
 }
@@ -19400,7 +19398,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   border: none;
   background: transparent;
   color: var(--blok-text);
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
   outline: none;
 }
 
@@ -20332,6 +20330,7 @@ button[data-blok-database-feed-reaction]:hover,
   background: transparent;
   color: inherit;
   font: inherit;
+  font-size: max(1em, var(--blok-touch-text));
 }
 
 [data-blok-database-template-cadence-row] input,
@@ -20904,6 +20903,7 @@ button[data-blok-database-feed-reaction]:hover,
   background: transparent;
   color: var(--blok-text);
   font: inherit;
+  font-size: max(1em, var(--blok-touch-text));
   outline: none;
 }
 
@@ -21366,6 +21366,7 @@ button[data-blok-database-feed-reaction]:hover,
   background-color: transparent;
   color: var(--blok-text);
   font: inherit;
+  font-size: max(1em, var(--blok-touch-text));
 }
 
 /* A picker answer is a button, not a field: its 38px height takes the large corner. */
@@ -21469,6 +21470,7 @@ button[data-blok-database-feed-reaction]:hover,
   background: transparent;
   color: var(--blok-text);
   font: inherit;
+  font-size: max(1em, var(--blok-touch-text));
   outline: none;
 }
 
@@ -22026,7 +22028,7 @@ button[data-blok-database-feed-reaction]:hover,
   margin: var(--blok-menu-plate-pad) var(--blok-menu-plate-pad) var(--blok-space-3);
   width: auto;
   padding-inline: var(--blok-menu-field-pad);
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
 }
 
 /* notion-motion.md Round 52 §2: rows 28 tall, pitch 29; a 20 icon box at +8, text at +36; hover 20ms ease-in. */

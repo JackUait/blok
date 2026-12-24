@@ -759,7 +759,7 @@ describe('map view chrome', () => {
     expect(field).toContain('margin: var(--blok-menu-plate-pad) var(--blok-menu-plate-pad) var(--blok-space-3)');
     expect(field).toContain('width: auto');
     expect(field).toContain('padding-inline: var(--blok-menu-field-pad)');
-    expect(field).toContain('font-size: 14px');
+    expect(field).toContain('font-size: max(14px, var(--blok-touch-text))');
   });
 
   // Round 53 §8a: Notion's "No place" list caps at 70vh (501.9 in a 717 window), not the editors' window height.

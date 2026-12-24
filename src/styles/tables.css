@@ -703,6 +703,7 @@
   background: transparent;
   color: inherit;
   font: inherit;
+  font-size: max(1em, var(--blok-touch-text));
   font-variant-numeric: tabular-nums;
   text-align: center;
 }

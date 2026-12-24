@@ -6,10 +6,14 @@
   --blok-phone-link-icon: 1.5rem;
   --blok-phone-link-label: 32px;
   --blok-touch-target: 44px;
-  --blok-touch-text: 16px;
+  --blok-touch-text: 0px;
   --blok-touch-rail: 24px;
   --blok-touch-thumb: 4px;
   --blok-touch-thumb-held: 6px;
+}
+
+[@media (hover: none) and (pointer: coarse)] :where([data-blok-interface]), :where([data-blok-popover]), :where([data-blok-top-layer]:not([data-blok-interface] *)) {
+  --blok-touch-text: 16px;
 }
 
 :where([data-blok-interface]), :where([data-blok-popover]), :where([data-blok-top-layer]:not([data-blok-interface] *)) {
@@ -908,7 +912,7 @@
   border: 0;
   border-bottom: 1px solid var(--blok-icon-soft);
   background: transparent;
-  font: 500 13px/1 var(--blok-font-family, system-ui, sans-serif);
+  font: 500 max(13px, var(--blok-touch-text))/1 var(--blok-font-family, system-ui, sans-serif);
   font-variant-numeric: tabular-nums;
   text-align: end;
   color: var(--blok-text);
@@ -1015,7 +1019,7 @@
 .blok-darkroom__dial-box--inline .blok-darkroom__dial-input {
   top: var(--blok-space-1-5);
   inset-inline-end: var(--blok-space-1);
-  font-size: 12px;
+  font-size: max(12px, var(--blok-touch-text));
 }
 
 .blok-darkroom__filter-panel {
@@ -2339,8 +2343,16 @@
   max-width: 100%;
 }
 
-[@layer base] :where([data-blok-interface], [data-blok-popover]) :is(button, input, select, optgroup, textarea, ::file-selector-button) {
+[@layer base] :where([data-blok-interface], [data-blok-popover]) :is(button, select, optgroup, ::file-selector-button) {
   font: inherit;
+}
+
+[@layer base] :where([data-blok-interface], [data-blok-popover]) :is(input, textarea) {
+  font: inherit;
+  font-size: max(1em, var(--blok-touch-text));
+}
+
+[@layer base] :where([data-blok-interface], [data-blok-popover]) :is(button, input, select, optgroup, textarea, ::file-selector-button) {
   font-feature-settings: inherit;
   font-variation-settings: inherit;
   letter-spacing: inherit;
@@ -11205,6 +11217,7 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   background: transparent;
   color: inherit;
   font: inherit;
+  font-size: max(1em, var(--blok-touch-text));
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
@@ -11456,9 +11469,17 @@ span[data-blok-slash-search] {
   background: transparent;
   border: none;
   color: inherit;
-  font: inherit;
   padding: 0;
   margin: 0;
+}
+
+:where([data-blok-emoji-picker]) :where(button) {
+  font: inherit;
+}
+
+:where([data-blok-emoji-picker]) :where(input) {
+  font: inherit;
+  font-size: max(1em, var(--blok-touch-text));
 }
 
 :where([data-blok-emoji-picker][hidden]), :where([data-blok-emoji-picker]) :where([hidden]) {
@@ -12438,7 +12459,7 @@ span[data-blok-slash-search] {
 }
 
 [data-blok-database-card-title-input] {
-  font-size: 15px;
+  font-size: max(15px, var(--blok-touch-text));
   font-weight: 500;
   line-height: 22.5px;
   background: none;
@@ -14253,7 +14274,7 @@ button[data-blok-database-board-lane-count]:hover {
 }
 
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-move-menu'] [data-blok-field] input {
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
   line-height: 20px;
 }
 
@@ -14547,7 +14568,7 @@ button[data-blok-database-board-lane-count]:hover {
 }
 
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-card-menu'] > [data-blok-popover-container] > [data-blok-field='search'] {
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
 }
 
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-card-menu'] > [data-blok-popover-container] > [data-blok-field='search']::before {
@@ -14959,7 +14980,7 @@ button[data-blok-database-board-lane-count]:hover {
   border: 1px solid var(--blok-line);
   border-radius: var(--blok-radius-inner, var(--blok-radius-control));
   padding: var(--blok-space-0-5) var(--blok-space-1-5);
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
   font-family: inherit;
   background: var(--blok-popover-fill);
   color: var(--blok-text);
@@ -15193,7 +15214,7 @@ button[data-blok-database-board-lane-count]:hover {
   border: none;
   outline: none;
   background: none;
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
   line-height: 21px;
   font-weight: 500;
   color: var(--blok-text);
@@ -16242,7 +16263,7 @@ button[data-blok-database-layout-group-name], button[data-blok-database-layout-p
   background: none;
   color: var(--blok-text);
   font: inherit;
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
   outline: none;
 }
 
@@ -17652,6 +17673,7 @@ button[data-blok-database-layout-group-name], button[data-blok-database-layout-p
   background-color: var(--blok-fill-hover-overlay);
   color: var(--blok-text);
   font: inherit;
+  font-size: max(1em, var(--blok-touch-text));
   resize: vertical;
   outline: none;
 }
@@ -18653,7 +18675,7 @@ th[data-blok-database-csv-preview-cell] > [data-blok-database-csv-icon], td[data
 
 [data-blok-database-property-menu-name] > [data-blok-database-property-menu-name-input] {
   width: 0;
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
   border-color: var(--blok-line-overlay);
   background-color: var(--blok-fill-soft-overlay);
 }
@@ -18678,7 +18700,7 @@ th[data-blok-database-csv-preview-cell] > [data-blok-database-csv-icon], td[data
   border-color: var(--blok-line-overlay);
   border-radius: var(--blok-radius-field);
   background-color: var(--blok-fill-soft-overlay);
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
   color: var(--blok-text);
 }
 
@@ -18742,7 +18764,7 @@ th[data-blok-database-csv-preview-cell] > [data-blok-database-csv-icon], td[data
 textarea[data-blok-database-property-description][data-blok-field] {
   min-height: 26px;
   padding: var(--blok-space-0-75) var(--blok-space-1-5);
-  font-size: 13px;
+  font-size: max(13px, var(--blok-touch-text));
   line-height: 20px;
   field-sizing: content;
   max-height: 68px;
@@ -18899,10 +18921,6 @@ textarea[data-blok-database-cell-input] {
   min-height: 38px;
 }
 
-[@media (hover: none) and (pointer: coarse)] [data-blok-database-cell-input], [data-blok-database-select-search] {
-  font-size: var(--blok-touch-text);
-}
-
 [data-blok-database-cell-input][aria-invalid="true"] {
   color: var(--blok-red-text-destructive);
 }
@@ -18996,6 +19014,7 @@ textarea[data-blok-database-cell-input] {
   outline: none;
   background: transparent;
   font: inherit;
+  font-size: max(1em, var(--blok-touch-text));
   color: inherit;
 }
 
@@ -19122,7 +19141,7 @@ textarea[data-blok-database-cell-input] {
 }
 
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-format-list'] > [data-blok-popover-container] > [data-blok-field='search'] > input {
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
 }
 
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-panel-list'] > [data-blok-popover-container] [data-blok-popover-item][data-blok-popover-item-active] {
@@ -19795,7 +19814,7 @@ textarea[data-blok-database-cell-input] {
 }
 
 [data-blok-database-date-field][data-blok-field], [data-blok-database-chip-date-field][data-blok-field] {
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
   line-height: 16.8px;
 }
 
@@ -20184,7 +20203,7 @@ textarea[data-blok-database-cell-input] {
   margin: var(--blok-menu-plate-pad) var(--blok-menu-plate-pad) 0;
   width: calc(100% - 2 * var(--blok-menu-plate-pad));
   padding-inline: var(--blok-menu-field-pad);
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
   line-height: 20px;
 }
 
@@ -21096,6 +21115,7 @@ textarea[data-blok-database-cell-input] {
   background: transparent;
   color: inherit;
   font: inherit;
+  font-size: max(1em, var(--blok-touch-text));
   resize: none;
   field-sizing: content;
 }
@@ -22422,7 +22442,7 @@ button[data-blok-database-table-group-count]:hover {
   border: none;
   background: transparent;
   color: var(--blok-text);
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
   outline: none;
   transition: inline-size 0.2s ease, opacity 0.2s ease;
 }
@@ -22804,6 +22824,7 @@ button[data-blok-database-table-group-count]:hover {
   background-color: transparent;
   color: var(--blok-text);
   font: inherit;
+  font-size: max(1em, var(--blok-touch-text));
 }
 
 [data-blok-database-chip-select] {
@@ -23143,7 +23164,7 @@ button[data-blok-database-table-group-count]:hover {
   background: transparent;
   color: var(--blok-text);
   font: inherit;
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
   line-height: 20px;
   min-height: 40px;
   resize: none;
@@ -23679,7 +23700,7 @@ button[data-blok-database-table-group-count]:hover {
   background-color: var(--blok-fill-raised);
   color: var(--blok-text);
   font: inherit;
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
   outline: none;
 }
 
@@ -24152,6 +24173,7 @@ button[data-blok-database-table-group-count]:hover {
   background-color: var(--blok-fill-soft-overlay);
   color: var(--blok-text);
   font: inherit;
+  font-size: max(1em, var(--blok-touch-text));
   outline: none;
   flex-shrink: 0;
 }
@@ -27349,7 +27371,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   background: transparent;
   color: inherit;
   font: inherit;
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
   line-height: 21px;
   font-weight: 500;
 }
@@ -27773,6 +27795,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   border: 0;
   background: transparent;
   font: inherit;
+  font-size: max(1em, var(--blok-touch-text));
   color: inherit;
   outline: none;
 }
@@ -29071,7 +29094,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   border: none;
   background: transparent;
   color: var(--blok-text);
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
   outline: none;
 }
 
@@ -29896,6 +29919,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   background: transparent;
   color: inherit;
   font: inherit;
+  font-size: max(1em, var(--blok-touch-text));
 }
 
 [data-blok-database-template-cadence-row] input, [data-blok-database-template-cadence-field] input {
@@ -30411,6 +30435,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   background: transparent;
   color: var(--blok-text);
   font: inherit;
+  font-size: max(1em, var(--blok-touch-text));
   outline: none;
 }
 
@@ -30813,6 +30838,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   background-color: transparent;
   color: var(--blok-text);
   font: inherit;
+  font-size: max(1em, var(--blok-touch-text));
 }
 
 [data-blok-database-form-question] button[data-blok-database-form-provider-answer]:not([data-blok-database-form-checkbox-label]) {
@@ -30907,6 +30933,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   background: transparent;
   color: var(--blok-text);
   font: inherit;
+  font-size: max(1em, var(--blok-touch-text));
   outline: none;
 }
 
@@ -31440,7 +31467,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   margin: var(--blok-menu-plate-pad) var(--blok-menu-plate-pad) var(--blok-space-3);
   width: auto;
   padding-inline: var(--blok-menu-field-pad);
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
 }
 
 [data-blok-database-map-no-place-rows] {
@@ -32576,7 +32603,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 .blok-media-empty__embed-mirror, .blok-media-empty__embed-bar .blok-media-empty__embed-input {
   grid-row: 1;
   grid-column: 2;
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
   line-height: 24px;
 }
 
@@ -32588,7 +32615,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   pointer-events: none;
   white-space: pre;
   font: inherit;
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
   line-height: 24px;
 }
 
@@ -36593,6 +36620,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   background: transparent;
   color: inherit;
   font: inherit;
+  font-size: max(1em, var(--blok-touch-text));
   letter-spacing: inherit;
   font-variant-numeric: inherit;
   outline: none;
@@ -37655,7 +37683,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 }
 
 .blok-embed-empty__bar > .blok-media-empty__embed-mirror {
-  font-size: inherit;
+  font-size: max(1em, var(--blok-touch-text));
   line-height: inherit;
 }
 
@@ -41519,6 +41547,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   background: transparent;
   color: inherit;
   font: inherit;
+  font-size: max(1em, var(--blok-touch-text));
   line-height: var(--blok-line-height-option);
   outline: none;
 }
@@ -45769,7 +45798,15 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   border: 0;
   background: transparent;
   color: inherit;
+}
+
+[data-blok-find-bar] :where(button) {
   font: inherit;
+}
+
+[data-blok-find-bar] :where(input) {
+  font: inherit;
+  font-size: max(1em, var(--blok-touch-text));
 }
 
 [data-blok-find-row] {
@@ -45802,7 +45839,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   min-width: 0;
   padding: 0;
   outline: none;
-  font-size: var(--blok-font-size-body);
+  font-size: max(var(--blok-font-size-body), var(--blok-touch-text));
   line-height: 22px;
 }
 
@@ -46267,7 +46304,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   background: transparent;
   field-sizing: content;
   resize: none;
-  font-size: inherit;
+  font-size: max(1em, var(--blok-touch-text));
   line-height: inherit;
   --_blok-field-ring: transparent;
 }
@@ -47156,7 +47193,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   box-shadow: none;
   color: var(--blok-text);
   font: inherit;
-  font-size: 13px;
+  font-size: max(13px, var(--blok-touch-text));
   line-height: 22px;
   border-color: var(--_blok-field-ring, var(--blok-blue-line-focus));
   box-shadow: inset 0 0 0 1px var(--_blok-field-ring, var(--blok-blue-line-focus));
@@ -47172,6 +47209,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   background: transparent;
   color: inherit;
   font: inherit;
+  font-size: max(1em, var(--blok-touch-text));
   min-height: var(--blok-phone-field);
 }
 

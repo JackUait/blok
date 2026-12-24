@@ -14,8 +14,16 @@
   --blok-phone-link-label: 32px; /* a section label in the link card */
 
   --blok-touch-target: 44px; /* the room a finger needs */
-  --blok-touch-text: 16px; /* text in a field: iOS zooms the page into anything smaller */
+  --blok-touch-text: 0px; /* the least size of text in a field. A finger sets it: iOS zooms the page into a focused field under 16px */
   --blok-touch-rail: 24px; /* the strip under a wide table that a finger can drag */
   --blok-touch-thumb: 4px; /* the scroll thumb in that strip */
   --blok-touch-thumb-held: 6px; /* the same thumb while it is dragged */
+}
+
+@media (hover: none) and (pointer: coarse) {
+  :where([data-blok-interface]),
+  :where([data-blok-popover]),
+  :where([data-blok-top-layer]:not([data-blok-interface] *)) {
+    --blok-touch-text: 16px;
+  }
 }

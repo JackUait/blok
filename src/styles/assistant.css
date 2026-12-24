@@ -214,7 +214,7 @@
   background: transparent;
   field-sizing: content;
   resize: none;
-  font-size: inherit;
+  font-size: max(1em, var(--blok-touch-text));
   line-height: inherit;
   /* The bar is the field's box: field.css draws its focus ring in this colour. */
   --_blok-field-ring: transparent;

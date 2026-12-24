@@ -7,6 +7,7 @@ import type { Page } from '@playwright/test';
 
 import type { Blok, OutputBlockData } from '@/types';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
+import { hintWait, LEAST_HINT_WAIT } from '../helpers/hint-wait';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
 
 declare global {
@@ -123,8 +124,9 @@ test('Add reaction opens the full picker with no Random or Remove; a pick adds a
 
 test('the hint names who reacted, only after a hover delay', async ({ page }) => {
   await mount(page);
-  await card(page).getByRole('button', { name: '👍' }).hover();
-  await expect(page.getByText('Ada reacted with 👍')).toBeHidden();
+  const reaction = card(page).getByRole('button', { name: '👍' });
+
+  expect(await hintWait(reaction, () => reaction.hover())).toBeGreaterThanOrEqual(LEAST_HINT_WAIT);
   await expect(page.getByText('Ada reacted with 👍')).toBeVisible();
 });
 

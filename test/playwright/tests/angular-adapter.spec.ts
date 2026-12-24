@@ -5,7 +5,7 @@ import { definePageTitleTests } from './helpers/adapter-page-title';
 
 declare global {
   interface Window {
-    /** Editors of the `?page=bindings` fixture, by name. */
+    /** Editors of the `?page=bindings` and `?page=features` fixtures, by name. */
     __blokEditors?: Record<string, Blok | undefined>;
   }
 }
@@ -123,7 +123,7 @@ test.describe('Angular adapter bindings', () => {
   };
 
   const slotChildren = (page: Page): Locator =>
-    page.locator('[data-blok-id="b"] [data-blok-nested-blocks] > [data-blok-id]');
+    page.locator('[data-blok-id="b"] [data-blok-nested-blocks] [data-blok-id]');
 
   test('[readOnly] locks an editor whose form control is enabled', async ({ page }) => {
     await open(page, '&locked=1');
@@ -216,5 +216,110 @@ test.describe('Angular adapter bindings', () => {
     await open(page, '#r');
 
     await expect(slotChildren(page).nth(1)).toBeInViewport();
+  });
+});
+
+test.describe('Angular adapter tools', () => {
+  test.beforeAll(() => {
+    ensureBlokBundleBuilt();
+  });
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto(`${ANGULAR_TEST_URL}?page=features`);
+    await expect(page.getByTestId('status')).toHaveText('ready');
+  });
+
+  const paragraph = (page: Page): Locator =>
+    page.getByTestId('editor').locator('[data-blok-id="p1"] [contenteditable]').first();
+
+  const markedText = (root: Locator): Promise<string | null | undefined> =>
+    root.evaluate((element) => element.querySelector('mark')?.textContent);
+
+  test('a changed tool config reaches a mounted block', async ({ page }) => {
+    await expect(page.getByTestId('note-edit')).toHaveText('note!');
+    await page.getByTestId('suffix').click();
+
+    await expect(page.getByTestId('note-edit')).toHaveText('note?');
+  });
+
+  test('viewComponent draws the block while the editor is read-only', async ({ page }) => {
+    await page.getByTestId('read-only').click();
+    await expect(page.getByTestId('note-view')).toHaveText('note');
+    await expect(page.getByTestId('note-edit')).toHaveCount(0);
+
+    await page.getByTestId('read-only').click();
+    await expect(page.getByTestId('note-edit')).toHaveText('note!');
+    await expect(page.getByTestId('note-view')).toHaveCount(0);
+  });
+
+  test('a block takes a pasted tag through onPaste', async ({ page }) => {
+    await paragraph(page).click();
+    await paragraph(page).evaluate((element) => {
+      const clipboard: Record<string, string> = { 'text/html': '<p>before</p><hr><p>after</p>', 'text/plain': 'before after' };
+
+      element.dispatchEvent(Object.assign(new Event('paste', { bubbles: true, cancelable: true }), {
+        clipboardData: { getData: (type: string): string => clipboard[type] ?? '', types: Object.keys(clipboard) },
+      }));
+    });
+
+    await expect(page.getByTestId('note-edit').filter({ hasText: 'pasted HR' })).toHaveCount(1);
+  });
+
+  test('Backspace joins the next block to a block with merge', async ({ page }) => {
+    await paragraph(page).click();
+    await page.keyboard.press('Home');
+    await page.keyboard.press('Backspace');
+
+    await expect(page.getByTestId('note-edit')).toHaveText('note+Mark this!');
+    await expect(paragraph(page)).toHaveCount(0);
+  });
+
+  test('an inline tool marks the selection, its icon follows, and <blok-view> shows it', async ({ page }) => {
+    const icon = page.getByTestId('highlight-icon');
+
+    await paragraph(page).click();
+    await page.keyboard.press('Home');
+    await page.keyboard.press('Shift+End');
+    await expect(icon).toHaveText('off');
+    await icon.click();
+
+    await expect.poll(() => markedText(paragraph(page))).toBe('Mark this');
+    await expect(icon).toHaveText('on');
+    await expect.poll(() => markedText(page.getByTestId('view'))).toBe('Mark this');
+  });
+
+  test('<blok-view> draws the saved document and follows its inputs', async ({ page }) => {
+    const view = page.getByTestId('view');
+    const plain = page.getByTestId('plain-view');
+
+    await expect(view).toHaveAttribute('data-blok-interface', 'view');
+    await expect(view).toHaveText('Mark this');
+    await expect(plain).toHaveAttribute('dir', 'rtl');
+    await expect(plain.locator('[data-blok-id="p1"]')).toHaveText('Mark this');
+    expect(await view.evaluate((element) => element.querySelectorAll('[class]').length)).toBeGreaterThan(0);
+    expect(await plain.evaluate((element) => element.querySelectorAll('[class]').length)).toBe(0);
+
+    await paragraph(page).click();
+    await page.keyboard.press('End');
+    await page.keyboard.type(' now');
+    await expect(view).toHaveText('Mark this now');
+  });
+
+  test('a component title in the toolbox follows its signal', async ({ page }) => {
+    await page.getByTestId('rename').click();
+    await paragraph(page).click();
+    await page.keyboard.press('End');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('/angular');
+
+    await expect(page.getByText('Renamed note', { exact: true })).toBeVisible();
+  });
+
+  test('[locale] sets the language of the editor, and clear() empties it', async ({ page }) => {
+    expect(await page.evaluate(() => window.__blokEditors?.features?.i18n.getLocale())).toBe('de');
+    await page.getByTestId('clear').click();
+
+    await expect(page.getByTestId('note-edit')).toHaveCount(0);
+    await expect(paragraph(page)).toHaveCount(0);
   });
 });

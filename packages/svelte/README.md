@@ -40,6 +40,10 @@ If you use `{#key id}` with one variable for all documents, the last edit of the
 
 `bind:this` gives `instance()`, `focus()`, `save()`, `render()`, `clear()`, `setReadOnly()` and `confirmLeave()`.
 
+With TypeScript, `BlokEditor` is a type too: `let ed = $state<BlokEditor>()`.
+
+On a server, `BlokEditor` renders an empty `<div>` and the editor starts in the browser. Use `BlokView` to have the content in the first HTML.
+
 ## Your own blocks
 
 `createSvelteBlock` turns a component into a block tool.
@@ -99,7 +103,7 @@ The icon gets `active` and `config` as props. `useInlineTool()` gives it, and an
 - `useBlok(() => config, () => recreateKey?)`: the editor without the component. `blok.current` is the editor or null. Show it with `<BlokContent editor={blok.current} />` or `<div {@attach blok.attach}></div>`.
 - `BlokTitle`: the page title in a place you choose.
 - `Breadcrumbs`: a breadcrumb bar.
-- `BlokView`: a saved document without an editor. Works in SSR.
+- `BlokView`: a saved document without an editor. Works in SSR. Its styles are in `@bloklabs/core/view.css`.
 - `provideBlok(defaults)`: defaults for every editor below a component.
 - `useBlocks(() => editor)`: a reactive view of the block tree.
 - `useBlokInstance()`: the editor a component is inside.

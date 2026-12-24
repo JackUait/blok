@@ -211,12 +211,12 @@ export function createSvelteBlock<Data = BlockToolData, Config = Record<string, 
     }
 
     public save(): BlockToolData {
-      return this.mirror as BlockToolData;
+      return this.mirror;
     }
 
     /** Returning true tells core that the block took the data, so it is not built again. */
     public async setData(newData: BlockToolData): Promise<boolean> {
-      const next = fillDefaults<Data>(spec.propSchema, (newData ?? {}) as Record<string, unknown>);
+      const next = fillDefaults<Data>(spec.propSchema, newData ?? {});
 
       if (deepEqual(next, this.mirror)) {
         return true;
@@ -258,7 +258,7 @@ export function createSvelteBlock<Data = BlockToolData, Config = Record<string, 
 
     public onNavigationActivate(event: KeyboardEvent): boolean {
       if (spec.onNavigationActivate !== undefined) {
-        return spec.onNavigationActivate(event, this.blockApi) === true;
+        return spec.onNavigationActivate(event, this.blockApi);
       }
 
       // Same rule as in core for a tool without this hook: `onNavigationEnter` opens an editor.

@@ -20,7 +20,7 @@ import {
 import { cleanup, renderComponent, settle } from './fixtures/harness.svelte.js';
 
 /** The tool factories against the real core, no mocks. */
-const onCreated = vi.fn((block: BlockAPI) => void block.id);
+const onCreated = vi.fn((block: BlockAPI): string => block.id);
 const Counter = createSvelteBlock<CounterData>({
   type: 'counter',
   toolbox: { title: ToolTitle, titleKey: 'counter', icon: ToolIcon },
@@ -127,7 +127,7 @@ describe('a Svelte block in the real core', () => {
   }, 30_000);
 
   it('gets a new tool config in place', async () => {
-    const withAccent = (accent: string): BlokEditorProps['tools'] => ({ ...tools, counter: { class: Counter, config: { accent } } });
+    const withAccent = (accent: string): BlokEditorProps['tools'] => ({ ...tools, counter: { class: Counter, accent } });
     const { view } = await start({
       tools: withAccent('red'), data: { blocks: [{ id: 'n', type: 'counter', data: {} }] },
     });

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { MoveEvent, PasteEvent } from '@/types';
+import type { MoveEvent } from '@/types';
 import { BlockToolAdapter } from '../../../src/components/tools/block';
 import type { CreateSvelteBlockSpec, SvelteBlockToolContext } from '../src/block-types.js';
 import { createSvelteBlock } from '../src/createSvelteBlock.js';
@@ -121,7 +121,7 @@ describe('tool hooks of createSvelteBlock', () => {
     const tool = new Tool(editor.options({ data: { label: 'a' } }));
     const host = tool.render();
 
-    void tool.merge?.({ label: 'b' });
+    tool.merge?.({ label: 'b' });
 
     expect(host.querySelector('.view')?.textContent).toBe('ab:0');
     expect(tool.save()).toMatchObject({ label: 'ab' });
@@ -136,7 +136,7 @@ describe('tool hooks of createSvelteBlock', () => {
     const data = document.createElement('aside');
 
     data.textContent = 'pasted';
-    tool.onPaste?.(new CustomEvent('tag', { detail: { data } }) as unknown as PasteEvent);
+    tool.onPaste?.(new CustomEvent('tag', { detail: { data } }));
 
     expect(tool.save()).toMatchObject({ label: 'pasted' });
     expect(adapterOf(Tool).hasOnPasteHandler).toBe(true);

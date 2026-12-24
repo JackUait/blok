@@ -6,6 +6,9 @@ import type { CreateSvelteInlineToolSpec, InlineToolMarkOps, InlineToolStatics }
 import InlineToolRoot from './InlineToolRoot.svelte';
 import { BLOK_PORTAL_REGISTRY_CONFIG_KEY, BLOK_TOOL_NAME_CONFIG_KEY, publicConfigOf } from './keys.js';
 
+// Unknown first: ESLint sees no type for a `.svelte` import, and svelte-check sees the real one.
+const inlineToolRoot: unknown = InlineToolRoot;
+
 const INLINE_STATICS = [
   'describe',
   'allowCaretShortcut',
@@ -26,7 +29,7 @@ const nextKey = (toolName: string): string => {
 
 const bindMark = <State>(api: API | undefined, mark: MarkSpec<State> | undefined): InlineToolMarkOps<State> | null => {
   // A unit test may pass an `api` without marks.
-  const marks = api?.marks as API['marks'] | undefined;
+  const marks = api?.marks;
 
   if (mark === undefined || marks === undefined) {
     return null;
@@ -107,7 +110,7 @@ export function createSvelteInlineTool<Config = Record<string, unknown>, State =
     private active = false;
 
     public constructor(options: InlineToolConstructorOptions) {
-      const config = (options?.config ?? {}) as Record<string, unknown>;
+      const config: Record<string, unknown> = options?.config ?? {};
       const toolName = config[BLOK_TOOL_NAME_CONFIG_KEY];
 
       this.api = options?.api;
@@ -126,7 +129,7 @@ export function createSvelteInlineTool<Config = Record<string, unknown>, State =
         this.key,
         new BlockEntry({
           hostEl: host,
-          component: InlineToolRoot as unknown as BlockComponent,
+          component: inlineToolRoot as BlockComponent,
           props: {
             component: spec.component,
             active: this.active,

@@ -249,7 +249,7 @@ test.describe('Svelte adapter', () => {
       await expect(icon).toHaveText('off');
       await icon.click();
 
-      await expect(paragraph.locator('mark')).toHaveText('Mark this');
+      await expect(paragraph.getByRole('mark')).toHaveText('Mark this');
       await expect(icon).toHaveText('on');
       await expect(page.getByTestId('bound')).toContainText('e2e-highlight');
     });

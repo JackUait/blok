@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { USE_BLOK_CONFIG_KEYS } from '../src/config-keys.js';
-import type { BlokEditorProps, UseBlokConfig } from '../src/types.js';
+import type { BlokEditorProps } from '../src/types.js';
 import { BlokEditor, UseBlokHost } from './fixtures/components.js';
 import { cleanup, renderComponent } from './fixtures/harness.svelte.js';
 import { bloks, lastBlok } from './fixtures/mock-blok.js';
@@ -34,8 +34,8 @@ afterEach(async () => {
 describe('every config key reaches core', () => {
   it.each([
     ['BlokEditor props', () => renderComponent(BlokEditor, config as BlokEditorProps)],
-    ['useBlok', () => renderComponent(UseBlokHost, { config: config as UseBlokConfig })],
-    ['provideBlok', () => renderComponent(UseBlokHost, { config: {}, defaults: config as UseBlokConfig })],
+    ['useBlok', () => renderComponent(UseBlokHost, { config })],
+    ['provideBlok', () => renderComponent(UseBlokHost, { config: {}, defaults: config })],
   ])('from %s', (_from, render) => {
     render();
     const built = lastBlok().config;

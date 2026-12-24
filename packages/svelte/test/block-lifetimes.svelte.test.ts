@@ -36,7 +36,7 @@ const Box = createSvelteBlock<ContainerData>({
   component: ContainerBlock,
   statics: { ownsChildren: true, conversionConfig: { export: 'mark', import: 'mark' } },
 });
-const tools: BlokEditorProps['tools'] = { paragraph: Paragraph, box: Box, counter: { class: Counter, config } };
+const tools: BlokEditorProps['tools'] = { paragraph: Paragraph, box: Box, counter: { class: Counter, ...config } };
 
 const under = (parent?: string): Partial<OutputBlockData> => (parent === undefined ? {} : { parent });
 const counter = (id: string, parent?: string): OutputBlockData => ({

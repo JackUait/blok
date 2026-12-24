@@ -586,7 +586,7 @@ describe('createSvelteBlock', () => {
 
     it('describes itself from the propSchema, unless the spec does', () => {
       const own = { summary: 'mine', data: { type: 'object' } };
-      const Own = createSvelteBlock<CounterData>({ ...counterSpec, statics: { describe: () => own as never } });
+      const Own = createSvelteBlock<CounterData>({ ...counterSpec, statics: { describe: () => own } });
       const Titled = createSvelteBlock<CounterData>({ ...counterSpec, toolbox: { title: 'Counter' } });
 
       expect(Titled.describe?.()).toMatchObject({ summary: 'Counter block', defaultData: { count: 0, label: 'n' } });

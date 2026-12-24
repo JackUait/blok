@@ -29,9 +29,9 @@ describe('createSvelteInlineTool', () => {
   const marks = { has: vi.fn(() => false), toggle: vi.fn(() => true), apply: vi.fn(() => []), remove: vi.fn(() => []), read: vi.fn(() => null) };
 
   const options = (config: Record<string, unknown> = {}, toolName = 'highlight'): InlineToolConstructorOptions => {
-    const { api, config: full } = editor.options({ config, toolName });
+    const full = editor.options({ config, toolName });
 
-    return { api: { ...api, marks } as unknown as API, config: full } as InlineToolConstructorOptions;
+    return { api: { ...full.api, marks } as unknown as API, config: full.config as Record<string, unknown> };
   };
   const itemOf = (tool: { render(): unknown }): Item => {
     const item = tool.render() as Item;
@@ -162,7 +162,7 @@ describe('createSvelteInlineTool', () => {
   });
 
   it('works without a registry, as in a unit test of the host', () => {
-    const tool = new (make({ mark }))({ api: { marks } as unknown as API, config: undefined } as unknown as InlineToolConstructorOptions);
+    const tool = new (make({ mark }))({ api: { marks } as unknown as API, config: undefined });
     const item = tool.render() as unknown as Item;
 
     expect(item.name).toBe('highlight');

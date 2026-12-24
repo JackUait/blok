@@ -16,3 +16,4 @@ paths:
 6. **A tap acts, a long press lifts, a finger that moves first scrolls, a second finger ends a drag.** `src/components/utils/touch-hold.ts` is the only long press.
 7. **The page never scrolls sideways, and zoom is never locked.**
 8. **Emulation does not prove a real phone.** Say which were tried.
+9. **Files, bookmarks and audio keep Blok's own drawings on a phone** (USER, 2026-12-24). Do not redraw them after another app.

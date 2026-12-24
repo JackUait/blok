@@ -64,6 +64,8 @@ test.describe('without hover', () => {
   test('right to left: the editor ends before the button on its own side', async ({ page }) => {
     await openBlok(page, garden('table'));
     await page.evaluate(async () => {
+      // The row's handles stand outside the table. Only a right-to-left page keeps them from widening it.
+      document.documentElement.dir = 'rtl';
       await window.blokInstance?.i18n.update({ direction: 'rtl' });
     });
     const cell = page.locator('[data-row-id="row-2"] [data-blok-database-table-cell][data-type="title"]');
@@ -80,6 +82,7 @@ test.describe('without hover', () => {
     await input.fill('Broad bean');
     const open = middleOf(await button.boundingBox());
 
+    expect(open.x).toBeGreaterThan(0);
     await page.touchscreen.tap(open.x, open.y);
     await expect(input).toHaveCount(0);
     await expect(page.locator('[data-blok-database-drawer-title]')).toHaveValue('Broad bean');

@@ -102,6 +102,7 @@ vi.mock('../../../../src/components/utils/caret', () => ({
 import type { CellMark, FillDirection, SelectionRange } from '../../../../src/tools/table/table-cell-selection';
 import { TableCellSelection } from '../../../../src/tools/table/table-cell-selection';
 import { setGridBusy } from '../../../../src/tools/table/table-grid-busy';
+import { usePlatform } from '../../helpers/platform';
 
 const mockI18n = {
   t: (key: string): string => key,
@@ -1222,6 +1223,23 @@ describe('TableCellSelection — mutation gaps', () => {
       pressKey({ key: 'q', ctrlKey: true });
 
       expect(onFillCells).not.toHaveBeenCalled();
+    });
+
+    it('on a Mac marks and fills with Command, not with Control', () => {
+      usePlatform('mac');
+      rectangle();
+
+      for (const letter of ['b', 'e', 'r', 'd']) {
+        expect(pressKey({ key: letter, ctrlKey: true }).defaultPrevented).toBe(false);
+      }
+      expect(onFormatCells).not.toHaveBeenCalled();
+      expect(onFillCells).not.toHaveBeenCalled();
+
+      pressKey({ key: 'e', metaKey: true });
+      pressKey({ key: 'd', metaKey: true });
+
+      expect(onFormatCells).toHaveBeenCalledTimes(1);
+      expect(onFillCells).toHaveBeenCalledTimes(1);
     });
 
     it('offers neither mark nor fill for a single selected cell', () => {

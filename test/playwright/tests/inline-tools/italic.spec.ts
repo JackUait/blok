@@ -3,8 +3,9 @@ import type { Blok } from '@/types';
 import type { OutputData } from '@/types';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
 import { selectAllInEditable } from '../helpers/selection';
-import { BLOK_INTERFACE_SELECTOR, MODIFIER_KEY } from '../../../../src/components/constants';
+import { BLOK_INTERFACE_SELECTOR } from '../../../../src/components/constants';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
+import { modKey } from '../helpers/mod-key';
 
 const HOLDER_ID = 'blok';
 const PARAGRAPH_SELECTOR = `${BLOK_INTERFACE_SELECTOR} [data-blok-component="paragraph"] [contenteditable]`;
@@ -376,7 +377,7 @@ test.describe('inline tool italic', () => {
     await selectText(paragraph, 'Keyboard');
 
     // Now use the keyboard shortcut
-    await page.keyboard.press(`${MODIFIER_KEY}+i`);
+    await page.keyboard.press(`${await modKey(page)}+i`);
 
     // Wait for the action to complete
     await page.waitForFunction(
@@ -396,7 +397,7 @@ test.describe('inline tool italic', () => {
     expect(html).toMatch(/<i>Keyboard<\/i> shortcut/);
 
     // Toggle off
-    await page.keyboard.press(`${MODIFIER_KEY}+i`);
+    await page.keyboard.press(`${await modKey(page)}+i`);
 
     await page.waitForFunction(
       ({ selector }) => {
@@ -439,9 +440,9 @@ test.describe('inline tool italic', () => {
     await page.keyboard.press('ArrowRight');
 
     // Type italic text using keyboard shortcut - the shortcut toggles italic mode for subsequent typing
-    await page.keyboard.press(`${MODIFIER_KEY}+i`);
+    await page.keyboard.press(`${await modKey(page)}+i`);
     await page.keyboard.type(' Italic', { delay: 30 });
-    await page.keyboard.press(`${MODIFIER_KEY}+i`);
+    await page.keyboard.press(`${await modKey(page)}+i`);
     await page.keyboard.type(' normal', { delay: 30 });
 
     const html = await paragraph.innerHTML();

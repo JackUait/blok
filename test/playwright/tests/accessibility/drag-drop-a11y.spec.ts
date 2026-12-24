@@ -10,10 +10,10 @@
 import type { Page } from '@playwright/test';
 import type { Blok } from '@/types';
 import type { OutputData } from '@/types';
-import { MODIFIER_KEY } from '../../../../src/components/constants';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
 import { BLOK_INTERFACE_SELECTOR } from '../../../../src/components/constants';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
+import { modKey } from '../helpers/mod-key';
 
 const HOLDER_ID = 'blok';
 const SETTINGS_BUTTON_SELECTOR = `${BLOK_INTERFACE_SELECTOR} [data-blok-testid="settings-toggler"]`;
@@ -133,7 +133,7 @@ test.describe('drag and drop accessibility', () => {
       await page.getByText('Second block').click();
 
       // Move the block up using keyboard shortcut
-      await page.keyboard.press(`${MODIFIER_KEY}+Shift+ArrowUp`);
+      await page.keyboard.press(`${await modKey(page)}+Shift+ArrowUp`);
 
       // Check that the polite status live region exists. The announcer builds
       // TWO regions — a polite role="status" and an assertive role="alert" — both
@@ -158,7 +158,7 @@ test.describe('drag and drop accessibility', () => {
 
       // Trigger an announcement
       await page.getByText('Second block').click();
-      await page.keyboard.press(`${MODIFIER_KEY}+Shift+ArrowUp`);
+      await page.keyboard.press(`${await modKey(page)}+Shift+ArrowUp`);
 
       // Check that the live region is visually hidden (scope to the polite
       // status region; both announcer regions are equivalently hidden).
@@ -187,7 +187,7 @@ test.describe('drag and drop accessibility', () => {
       await page.getByText('Second block').click();
 
       // Move up
-      await page.keyboard.press(`${MODIFIER_KEY}+Shift+ArrowUp`);
+      await page.keyboard.press(`${await modKey(page)}+Shift+ArrowUp`);
 
       // Check announcement contains position info
       // Narrow to whichever announcer region received the text (moves land in
@@ -214,7 +214,7 @@ test.describe('drag and drop accessibility', () => {
       await page.getByText('Second block').click();
 
       // Move down
-      await page.keyboard.press(`${MODIFIER_KEY}+Shift+ArrowDown`);
+      await page.keyboard.press(`${await modKey(page)}+Shift+ArrowDown`);
 
       // Check announcement
       const liveRegion = page.locator('[data-blok-announcer]', { hasText: /moved down|position/i });
@@ -236,7 +236,7 @@ test.describe('drag and drop accessibility', () => {
       await page.getByText('First block').click();
 
       // Try to move up (should fail and announce boundary)
-      await page.keyboard.press(`${MODIFIER_KEY}+Shift+ArrowUp`);
+      await page.keyboard.press(`${await modKey(page)}+Shift+ArrowUp`);
 
       // Check announcement
       const liveRegion = page.locator('[data-blok-announcer]', { hasText: /top|cannot/i });
@@ -258,7 +258,7 @@ test.describe('drag and drop accessibility', () => {
       await page.getByText('Last block').click();
 
       // Try to move down (should fail and announce boundary)
-      await page.keyboard.press(`${MODIFIER_KEY}+Shift+ArrowDown`);
+      await page.keyboard.press(`${await modKey(page)}+Shift+ArrowDown`);
 
       // Check announcement
       const liveRegion = page.locator('[data-blok-announcer]', { hasText: /bottom|cannot/i });

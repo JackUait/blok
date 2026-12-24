@@ -4,6 +4,7 @@ import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
 import { BLOK_INTERFACE_SELECTOR, INLINE_TOOLBAR_INTERFACE_SELECTOR } from '../../../../src/components/constants';
 import { expectNoA11yViolations } from '../helpers/a11y';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
+import { modKey } from '../helpers/mod-key';
 
 const HOLDER_ID = 'blok';
 const PARAGRAPH_SELECTOR = `${BLOK_INTERFACE_SELECTOR} [data-blok-component="paragraph"] [contenteditable]`;
@@ -256,7 +257,7 @@ test.describe('link field: recent links as a list', () => {
       document.getSelection()?.addRange(range);
       document.dispatchEvent(new Event('selectionchange'));
     });
-    await page.keyboard.press('ControlOrMeta+k');
+    await page.keyboard.press(`${await modKey(page)}+k`);
 
     const input = page.locator(LINK_INPUT_SELECTOR);
     const rows = page.locator(RECENT_ROW_SELECTOR);

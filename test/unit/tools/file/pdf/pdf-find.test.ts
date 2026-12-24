@@ -4,6 +4,7 @@ import {
   FakeHighlight, FakeObserver, PX_PER_PT, harness, highlights, manualIdle, pageObserver, painted, press, releaseAll, settle, textDoc, textLayerLib,
   type Harness,
 } from './pdf-fakes';
+import { usePlatform } from '../../../helpers/platform';
 
 const field = (h: Harness): HTMLInputElement | null => h.container.querySelector<HTMLInputElement>('[data-role="file-preview-find"]');
 const counter = (h: Harness): string => h.container.querySelector('[data-role="file-preview-find-count"]')?.textContent ?? '';
@@ -76,6 +77,16 @@ describe('find in a PDF', () => {
 
     expect(drawn).toHaveLength(8);
     expect(new Set(drawn)).toEqual(new Set(['0 0 16 16']));
+  });
+
+  it('on a Mac leaves Control+F alone', async () => {
+    usePlatform('mac');
+    const h = harness();
+    await mountPdfView(h.container, textDoc(3), {}, h.chrome);
+
+    expect(press(h.scroller(), { key: 'f', code: 'KeyF', ctrlKey: true }).defaultPrevented).toBe(false);
+    expect(field(h)).toBeNull();
+    expect(press(h.scroller(), { key: 'f', code: 'KeyF', metaKey: true }).defaultPrevented).toBe(true);
   });
 
   it('leaves Cmd+Shift+F and plain F alone', async () => {

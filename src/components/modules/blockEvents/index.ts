@@ -15,6 +15,7 @@ import { PageReferenceTrigger } from './composers/pageReferenceTrigger';
 import { horizontalArrowIntent, isPrintableKeyEvent, isFocusedControl, isInsideKeyboardOwner, keyCodeFromEvent } from './utils/keyboard';
 import { isTextLikeBlock } from './utils/text-like-block';
 import { restoreDeletedBoundarySpace } from '../../utils/delete-boundary-nbsp';
+import { isModKey } from '../../utils/mod-key';
 
 /**
  * The text of `fragment`'s last line. A <br> is a line break, which
@@ -297,16 +298,16 @@ export class BlockEvents extends Module {
     }
 
     /**
-     * If user pressed "Ctrl + /" or "Cmd + /" — open Block Settings
+     * If user pressed "Cmd + /" ("Ctrl + /" outside a Mac) — open Block Settings
      * We check for "code" here since on different keyboard layouts there can be different keys in place of Slash.
      */
-    if (event.code === 'Slash' && (event.ctrlKey || event.metaKey)) {
+    if (event.code === 'Slash' && isModKey(event)) {
       event.preventDefault();
       this.commandSlashPressed();
     }
 
     // Cmd+Shift+P opens "Move to" (RULES K41); with no page to move to, the browser keeps the key.
-    if (event.code === 'KeyP' && (event.ctrlKey || event.metaKey) && event.shiftKey && !event.altKey && this.Blok.BlockSettings.openMoveTo()) {
+    if (event.code === 'KeyP' && isModKey(event) && event.shiftKey && !event.altKey && this.Blok.BlockSettings.openMoveTo()) {
       event.preventDefault();
     }
 

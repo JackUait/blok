@@ -45,9 +45,9 @@ test.beforeEach(async ({ page }) => {
 test.describe('breadcrumb menus restyle', () => {
   test('opening the "…" list restyles a small part of the page', async ({ page }) => {
     await mountLongPage(page);
+    // The editor builds its menus in idle time, after it is ready.
+    await expect.poll(() => pageSize(page)).toBeGreaterThan(1500);
     const size = await pageSize(page);
-
-    expect(size).toBeGreaterThan(1500);
 
     const styled = await countStyled(page, async () => {
       await page.locator('[data-blok-crumb-more]').click();

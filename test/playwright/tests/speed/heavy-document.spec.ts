@@ -57,10 +57,12 @@ const settle = (page: Page): Promise<void> => page.evaluate(() => new Promise<vo
 }));
 
 const CHECKS_ON = '{return`test`}';
+const CHECKS_OFF = '{return`production`}';
 
 /**
  * A test build checks the whole tree after every change; a published build does
  * not. Turns that off in the served files, so only shipped work is counted.
+ * CI serves a published build, which has it off already.
  */
 const withoutDevChecks = async (page: Page): Promise<() => boolean> => {
   const found = { any: false };
@@ -69,8 +71,8 @@ const withoutDevChecks = async (page: Page): Promise<() => boolean> => {
     const response = await route.fetch();
     const code = await response.text();
 
-    found.any ||= code.includes(CHECKS_ON);
-    await route.fulfill({ response, body: code.replace(CHECKS_ON, '{return`production`}') });
+    found.any ||= code.includes(CHECKS_ON) || code.includes(CHECKS_OFF);
+    await route.fulfill({ response, body: code.replace(CHECKS_ON, CHECKS_OFF) });
   });
 
   return () => found.any;

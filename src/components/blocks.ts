@@ -666,6 +666,32 @@ export class Blocks {
     return later.length === 0 ? undefined : this.blocks[Math.min(...later)].holder;
   }
 
+  /**
+   * The top-level holder that follows the block before `index`. Asks the page
+   * first: a table's end can be thousands of cells away in the array.
+   * @param index - the place in the array
+   * @param from - the first block that may count as following
+   */
+  private nextAtRoot(index: number, from: number): Element | undefined {
+    const root = this.workingArea;
+    const step = { element: this.blocks[Math.min(index, this.blocks.length) - 1]?.holder as Element | null | undefined };
+
+    while (step.element && step.element.parentElement !== root) {
+      step.element = step.element.parentElement;
+    }
+
+    if (step.element) {
+      const next = step.element.nextElementSibling;
+      const block = next === null ? undefined : blockOfHolder(next);
+
+      if (next === null || (block !== undefined && this.indexOf(block) >= from)) {
+        return next ?? undefined;
+      }
+    }
+
+    return this.firstHolderIn(root, from, this.blocks.length);
+  }
+
   /** The first holder directly in `target` among the blocks from `from` up to `end`. */
   private firstHolderIn(target: Element, from: number, end: number): HTMLElement | undefined {
     // Read once: `this` is a proxy, and it would run for every block passed.
@@ -822,10 +848,7 @@ export class Blocks {
    * sibling follows. Keeps DOM parent aligned with `parentId === null`.
    */
   private insertAtRootLevel(block: Block, insertIndex: number): void {
-    const previous = this.blocks[insertIndex - 1]?.holder;
-    // Opening a shared document adds block after block at the end, with every later one not on the page yet.
-    const isLast = previous !== undefined && this.workingArea.lastElementChild?.contains(previous) === true;
-    const nextTopLevel = isLast ? undefined : this.firstHolderIn(this.workingArea, insertIndex + 1, this.blocks.length);
+    const nextTopLevel = this.nextAtRoot(insertIndex, insertIndex + 1);
 
     if (nextTopLevel !== undefined) {
       nextTopLevel.insertAdjacentElement('beforebegin', block.holder);
@@ -856,7 +879,7 @@ export class Blocks {
    * insertion index and insert before it, or append to workingArea if none.
    */
   private insertAfterNestedBlock(fragment: DocumentFragment, index: number): void {
-    const nextTopLevel = this.firstHolderIn(this.workingArea, index, this.blocks.length);
+    const nextTopLevel = this.nextAtRoot(index, index);
 
     if (nextTopLevel !== undefined) {
       nextTopLevel.before(fragment);

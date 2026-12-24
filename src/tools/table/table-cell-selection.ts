@@ -2389,7 +2389,7 @@ export class TableCellSelection {
       return null;
     }
 
-    const colIndex = rowCells(row).indexOf(cell);
+    const colIndex = rowCells(row).findIndex(own => own === cell);
 
     if (colIndex < 0) {
       return null;

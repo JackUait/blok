@@ -33,9 +33,8 @@ import type {
 
 /**
  * The `collaboration` block as this module reads it: the published shape plus
- * injection points that are deliberately NOT in `types/`. A test (and the node
- * conformance tier) has to hand the provider a transport and a deterministic
- * clock; the published config surface must not grow a WebSocket-shaped key.
+ * injection points that are deliberately NOT in `types/`: a test has to hand the
+ * provider a deterministic clock.
  */
 export interface CollaborationConfig {
   /** The document id shared with the sync service. One path segment. */
@@ -58,7 +57,7 @@ export interface CollaborationConfig {
    * person on the same browser.
    */
   offlineScope?: string;
-  /** @internal Opens the transport; defaults to the global `WebSocket`. */
+  /** Opens the transport; defaults to the global `WebSocket`. */
   socketFactory?: CollabSocketFactory;
   /** @internal How long to wait for the server's control frame. */
   handshakeTimeoutMs?: number;

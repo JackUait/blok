@@ -278,6 +278,8 @@ export class FrameProxy {
   }
 
   private track(socket: Socket): void {
+    // Else a second small frame waits for the other side's delayed ACK, about 40 ms.
+    socket.setNoDelay(true);
     this.sockets.add(socket);
     socket.once('close', () => this.sockets.delete(socket));
     socket.on('error', () => undefined);

@@ -399,6 +399,16 @@ const createElementFacade = (node: HtmlElement, texts: TextCache): Element => {
     hasAttribute(name: string): boolean {
       return getAttr(node, name) !== null;
     },
+    setAttribute(name: string, value: string): void {
+      setAttr(node, name.toLowerCase(), value);
+      // Both read the attributes once, when they are made.
+      lazy.style = undefined;
+      lazy.classList = undefined;
+    },
+    /** A copy without children, for a rule that must not change the element. */
+    cloneNode(): Element {
+      return createElementFacade({ ...node, attrs: node.attrs.map((attr) => ({ ...attr })), childNodes: [] }, texts);
+    },
     get attributes(): Array<{ name: string; value: string }> {
       return node.attrs.map(({ name, value }) => ({ name, value }));
     },

@@ -254,7 +254,8 @@ const NgNote = createAngularBlock({
   propSchema: { text: { default: '' } },
   component: NgNoteComponent,
   viewComponent: NgNoteViewComponent,
-  statics: { pasteConfig: { tags: ['HR'] } },
+  // merge takes another block type only when import says where its text goes.
+  statics: { pasteConfig: { tags: ['HR'] }, conversionConfig: { import: 'text' } },
   onPaste: ({ commit }, event) => commit({ text: 'pasted ' + event.detail.data.tagName }),
   merge: ({ data, commit }, incoming) => commit({ text: data.text + '+' + incoming.text }),
 });

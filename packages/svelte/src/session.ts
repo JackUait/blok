@@ -3,6 +3,7 @@ import type { Blok, LiveHandlers, LooseOutputData, OutputData } from '@/types';
 import type { BlockPortalRegistry } from './block-portal-registry.svelte.js';
 import { snapshot } from './plain.svelte.js';
 import type { UseBlokConfig } from './types.js';
+import type { ResolveToolbox } from './tool-bridge.js';
 
 type Document = OutputData | LooseOutputData | null;
 
@@ -31,7 +32,7 @@ export interface Session {
   destroy(): void;
   readonly registry: BlockPortalRegistry;
   readonly handlers: Required<LiveHandlers>;
-  readonly portalToolbox: (name: string, entry: unknown) => unknown;
+  readonly resolveToolbox: ResolveToolbox;
   readonly collaboration: UseBlokConfig['collaboration'];
   readonly content: ContentState;
   collaborationWarned: boolean;

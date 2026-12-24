@@ -37,7 +37,7 @@ const nestedConfigOf = (entry: unknown): Record<string, unknown> => {
 export const injectRegistry = (
   tools: Record<string, unknown>,
   registry: BlockPortalRegistry,
-  portalToolbox: (name: string, entry: unknown) => unknown
+  resolveToolbox: ResolveToolbox
 ): Record<string, unknown> => {
   const result: Record<string, unknown> = {};
 
@@ -49,7 +49,7 @@ export const injectRegistry = (
     }
 
     const base = typeof entry === 'function' ? { class: entry } : { ...(entry as Record<string, unknown>) };
-    const toolbox = toolboxOf(entry) ?? portalToolbox(name, entry);
+    const toolbox = resolveToolbox(name, entry, toolboxOf(entry));
 
     result[name] = {
       ...base,
@@ -65,15 +65,29 @@ export const injectRegistry = (
   return result;
 };
 
-/** Build each tool's component-title toolbox once per editor, when it is first needed. */
-export const createPortalToolboxes = (registry: BlockPortalRegistry): ((name: string, entry: unknown) => unknown) => {
-  const built = new Map<string, unknown>();
+/** The toolbox core gets for a tool, from the host's own setting. Core reads the class for the rest, which has no component title. */
+export type ResolveToolbox = (name: string, entry: unknown, setting: unknown) => unknown;
 
-  return (name, entry) => {
+/** Builds each tool's component-title toolbox once per editor, when it is first needed. */
+export const createPortalToolboxes = (registry: BlockPortalRegistry): ResolveToolbox => {
+  const built = new Map<string, unknown>();
+  const portalToolbox = (name: string, entry: unknown): unknown => {
     if (!built.has(name)) {
       built.set(name, toolClassOf(entry)?.__buildPortalToolbox?.(registry, name));
     }
 
     return built.get(name);
+  };
+
+  return (name, entry, setting) => {
+    if (setting === undefined) {
+      return portalToolbox(name, entry);
+    }
+    if (!isPlainObject(setting) || setting.title !== undefined || setting.titleEl !== undefined) {
+      return setting;
+    }
+    const portal = portalToolbox(name, entry);
+
+    return isPlainObject(portal) ? { ...portal, ...setting } : setting;
   };
 };

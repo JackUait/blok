@@ -950,9 +950,24 @@ export function createReactBlock<Data = BlockToolData, Config = Record<string, u
           // the mounted event stay per DIRECT child.
           mountChildBlocks(slotRef.current, withSlotlessDescendants(children, id => api.blocks.getChildren(id)), lastSlot.current);
           lastSlot.current = slotRef.current;
-          applyChildDecoration(ledgerRef.current, children, { childAttributes,
-            childContentAttributes });
+          const decorate = (kids: BlockAPI[]): void => applyChildDecoration(ledgerRef.current, kids, {
+            childAttributes,
+            childContentAttributes,
+          });
+
+          decorate(children);
           emitChildrenMounted(api, blockApi.id, children);
+
+          if (childAttributes === undefined && childContentAttributes === undefined) {
+            return;
+          }
+
+          // Core reorders the holders on its own, and React draws nothing then.
+          const order = new MutationObserver(() => decorate(blockApi.getChildren()));
+
+          order.observe(slotRef.current, { childList: true });
+
+          return () => order.disconnect();
         });
 
         return <div ref={slotRef} {...{ [DATA_ATTR.nestedBlocks]: '' }} />;

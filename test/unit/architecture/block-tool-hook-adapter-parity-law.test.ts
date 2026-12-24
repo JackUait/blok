@@ -41,9 +41,11 @@ const OPTIONAL_HOOKS = ['onPaste', 'merge', 'validate', 'renderSettings', 'getCo
 const INLINE_STATICS = ['describe', 'allowCaretShortcut', 'replacesToolbar', 'tetheredMenu', 'nativeCaretShortcut', 'hydrate'];
 
 /** One line per adapter that offers the optional hooks. Angular's published types are built from its source. */
-const OPTIONAL_HOOK_ADAPTERS = [
+/** `factoryTypes` and `inlineTypes`: where the spec types are, when they are not in the factory file. */
+const OPTIONAL_HOOK_ADAPTERS: Array<{ factory: string; factoryTypes?: string; inlineFactory: string; inlineTypes?: string; spec: string; inlineSpec: string }> = [
   { factory: 'packages/react/src/createReactBlock.tsx', inlineFactory: 'packages/react/src/createReactInlineTool.tsx', spec: 'packages/react/types/index.d.ts', inlineSpec: 'packages/react/types/index.d.ts' },
   { factory: 'packages/vue/src/createVueBlock.ts', inlineFactory: 'packages/vue/src/createVueInlineTool.ts', spec: 'packages/vue/types/index.d.ts', inlineSpec: 'packages/vue/types/index.d.ts' },
+  { factory: 'packages/svelte/src/createSvelteBlock.ts', factoryTypes: 'packages/svelte/src/block-types.ts', inlineFactory: 'packages/svelte/src/createSvelteInlineTool.ts', inlineTypes: 'packages/svelte/src/inline-tool.ts', spec: 'packages/svelte/types/index.d.ts', inlineSpec: 'packages/svelte/types/index.d.ts' },
   { factory: 'packages/angular/src/createAngularBlock.ts', inlineFactory: 'packages/angular/src/createAngularInlineTool.ts', spec: 'packages/angular/src/createAngularBlock.ts', inlineSpec: 'packages/angular/src/createAngularInlineTool.ts' },
 ];
 
@@ -86,9 +88,9 @@ describe('optional BlockTool hooks', () => {
     expect(read('types/tools/block-tool.d.ts')).toMatch(new RegExp(`\\n\\s+${hook}\\?\\(`));
   });
 
-  it.each(OPTIONAL_HOOK_ADAPTERS.flatMap(({ factory, spec }) => OPTIONAL_HOOKS.map((hook) => [factory, spec, hook])))('%s forwards and %s publishes %s', (factory, spec, hook) => {
+  it.each(OPTIONAL_HOOK_ADAPTERS.flatMap(({ factory, factoryTypes, spec }) => OPTIONAL_HOOKS.map((hook) => [factory, spec, hook, factoryTypes])))('%s forwards and %s publishes %s', (factory, spec, hook, factoryTypes) => {
     const inSpec = new RegExp(`\\n\\s+${hook}\\?: \\(\\s*context: `);
-    const source = read(factory);
+    const source = read(factory) + (factoryTypes === undefined ? '' : read(factoryTypes));
 
     expect(source, `${factory} has no ${hook}(context, ...) in its spec`).toMatch(inSpec);
     expect(source.replace(inSpec, ''), `${factory} never installs ${hook}`).toMatch(new RegExp(`\\b${hook}\\b`));
@@ -96,15 +98,15 @@ describe('optional BlockTool hooks', () => {
     expect(read(spec), `${spec} does not publish ${hook}`).toMatch(inSpec);
   });
 
-  it.each(OPTIONAL_HOOK_ADAPTERS)('$factory passes the move event and the replay source on', ({ factory, spec }) => {
+  it.each(OPTIONAL_HOOK_ADAPTERS)('$factory passes the move event and the replay source on', ({ factory, factoryTypes = factory, spec }) => {
     expect(read(factory)).toMatch(/spec\.onMoved\?\.\(this\.blockApi, event\)/);
-    [factory, spec].forEach((path) => {
+    [factoryTypes, spec].forEach((path) => {
       expect(read(path), path).toMatch(/\n\s+onMoved\?: \(block: BlockAPI, event: MoveEvent\) => void/);
       expect(read(path), path).toMatch(/\n\s+replaySource\?: /);
     });
   });
 
-  it.each(OPTIONAL_HOOK_ADAPTERS.flatMap(({ inlineFactory, inlineSpec }) => INLINE_STATICS.map((name) => [inlineFactory, inlineSpec, name])))('%s and %s offer the inline static %s', (inlineFactory, spec, name) => {
+  it.each(OPTIONAL_HOOK_ADAPTERS.flatMap(({ inlineFactory, inlineTypes = inlineFactory, inlineSpec }) => INLINE_STATICS.map((name) => [inlineTypes, inlineSpec, name])))('%s and %s offer the inline static %s', (inlineFactory, spec, name) => {
     expect(read('types/tools/inline-tool.d.ts')).toMatch(new RegExp(`\\n\\s+${name}\\?[:(]`));
     [inlineFactory, spec].forEach((path) => {
       expect(read(path), path).toMatch(new RegExp(`InlineToolStatics = [^;]*'${name}'`));

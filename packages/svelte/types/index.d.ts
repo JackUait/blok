@@ -38,6 +38,16 @@ import type { HTMLAttributes } from 'svelte/elements';
 
 export { getDirection, normalizeLocale } from '@bloklabs/core/locales';
 
+/** What a save is of. */
+export interface SaveInfo {
+  /**
+   * The `recreateKey` the saving editor was built with. The last save of a closed
+   * editor can arrive after your own variables moved to the next document, so take
+   * the document id from here.
+   */
+  readonly recreateKey: unknown;
+}
+
 /**
  * What `useBlok` and `BlokEditor` take: `BlokConfig` without `holder`, plus
  * `width`.
@@ -59,7 +69,9 @@ export { getDirection, normalizeLocale } from '@bloklabs/core/locales';
  *
  * Every other key is read once, when the editor is built.
  */
-export interface UseBlokConfig extends Omit<BlokConfig, 'holder'> {
+export interface UseBlokConfig extends Omit<BlokConfig, 'holder' | 'onSave'> {
+  /** Called with the document after an edit. */
+  onSave?(data: OutputData, api: API, info: SaveInfo): void;
   /** The content width. */
   width?: EditorWidth;
 }

@@ -1,7 +1,7 @@
 import { createRawSnippet, flushSync } from 'svelte';
 import { createAttachmentKey } from 'svelte/attachments';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BindHost, BlokEditor, LegacyHost, NoteHost } from './fixtures/components.js';
+import { BindHost, BlokEditor, LegacyHost, NoteHost, ProvidedEditor } from './fixtures/components.js';
 import { cleanup, renderComponent, settle } from './fixtures/harness.svelte.js';
 import { bloks, lastBlok, type MockBlok } from './fixtures/mock-blok.js';
 import type { OutputData } from '@/types';
@@ -113,6 +113,17 @@ describe('props', () => {
   it('folds locale into i18n, and it wins', async () => {
     const { view, blok } = await start({ locale: 'en', i18n: { locale: 'fr', messages: { a: 'b' } } });
 
+    expect(blok.config.i18n).toEqual({ locale: 'en', messages: { a: 'b' } });
+    view.set({ locale: 'ru' });
+    expect(blok.i18n.update).toHaveBeenLastCalledWith({ locale: 'ru', messages: { a: 'b' } });
+  });
+
+  it('keeps the messages of provideBlok under its own locale', async () => {
+    const view = renderComponent(ProvidedEditor, { defaults: { i18n: { locale: 'fr', messages: { a: 'b' } } }, locale: 'en' });
+    const blok = lastBlok();
+
+    blok.resolveReady();
+    await settle();
     expect(blok.config.i18n).toEqual({ locale: 'en', messages: { a: 'b' } });
     view.set({ locale: 'ru' });
     expect(blok.i18n.update).toHaveBeenLastCalledWith({ locale: 'ru', messages: { a: 'b' } });
@@ -312,7 +323,7 @@ describe('bind:data', () => {
     const { blok } = await start({ onSave });
 
     save(blok, doc('typed'));
-    expect(onSave).toHaveBeenCalledWith(doc('typed'), {});
+    expect(onSave).toHaveBeenCalledWith(doc('typed'), {}, { recreateKey: undefined });
   });
 });
 

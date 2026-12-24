@@ -1,8 +1,8 @@
 /**
  * A selected block whose tool says it is locked (BlockTool.isLocked), like a
- * locked database, ignores Backspace, Delete, Cmd+D and Cmd+Shift+D, and a
- * drag from its handle draws no drop line and does not move it
- * (notion-motion.md Round 68 §1). Cmd+Shift+Up/Down do not move it either
+ * locked database, ignores Backspace, Delete, Cmd+D and Cmd+Shift+D
+ * (notion-motion.md Round 68 §1). A drag from its handle still moves it, as
+ * Notion's live r14 capture shows. Cmd+Shift+Up/Down do not move it either
  * (Round 69 §1). A cut still removes it, as in Notion.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -307,15 +307,15 @@ describe('a selected locked block', () => {
     expect(ids(instance)).not.toContain('lk');
   });
 
-  it('a drag from its handle shows no drop line and does not move it', async () => {
+  it('a drag from its handle draws the line and moves it, still selected (Notion r14 live)', async () => {
     const instance = await boot();
 
     select(instance, 'lk');
     const lineShown = await dragOnto(instance, 'lk', 'p2');
 
-    expect(lineShown).toBe(false);
-    expect(ids(instance)).toEqual(['p1', 'lk', 'child', 'p2']);
-    expect(selectedIds(instance)).toEqual(['lk']);
+    expect(lineShown).toBe(true);
+    expect(ids(instance)).toEqual(['p1', 'p2', 'lk', 'child']);
+    expect(selectedIds(instance)).toContain('lk');
   });
 
   it('a drag of the same block once unlocked draws the line and moves it', async () => {

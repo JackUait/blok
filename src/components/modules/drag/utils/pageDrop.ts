@@ -1,5 +1,6 @@
 import type { OutputBlockData, OutputData } from '../../../../../types';
 import type { OutsideResult, OutsideStepEffects } from '../../yjs/types';
+import { logLabeled } from '../../../utils/logger';
 
 /** The page tool hooks a drop into another page's document needs. */
 export interface PageDropHost {
@@ -44,6 +45,25 @@ export const isShownPage = async (host: PageDropHost, pageId: string): Promise<b
   const trail: readonly { pageId: string }[] = (await host.trail?.()) ?? [];
 
   return trail.at(-1)?.pageId === pageId;
+};
+
+/**
+ * Whether a drop may go into `pageId`: `refused` when the host says no,
+ * `shown` when it is the page this editor shows, else `other`.
+ * @param host - the hooks
+ * @param pageId - the page a drop names
+ */
+export const pageVerdict = async (host: PageDropHost, pageId: string): Promise<'refused' | 'shown' | 'other'> => {
+  // `unknown`: a JS host may answer any value, and only `true` allows the move.
+  const allowed: unknown = host.canMoveInto === undefined ? true : await host.canMoveInto(pageId);
+
+  if (allowed !== true) {
+    logLabeled('Drop into a page: canMoveInto refused the page; nothing moved.', 'warn');
+
+    return 'refused';
+  }
+
+  return (await isShownPage(host, pageId)) ? 'shown' : 'other';
 };
 
 /**

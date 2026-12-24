@@ -2769,6 +2769,13 @@ export class UndoHistory {
     // The undo key was pressed with nothing live, or with blocks the redo removed: leave nothing live (Notion U047, U048).
     // A caret the undo itself gave stays live, and a replay moves it, so it goes to the step end.
     if (position === 'after' && !this.caretAtRedoPress && this.undoneByKeyPress.has(entry) && (atUndo === null || atUndo.blocks !== undefined)) {
+      // A block selection the undo gave goes too: the redo may hide it in a
+      // closed toggle (Notion r14: a redone drop onto one selects nothing).
+      const selection = this.blok?.BlockSelection;
+
+      if (selection?.anyBlockSelected) {
+        selection.clearSelection();
+      }
       this.caretJustRestored = false;
       this.restoredCaret = null;
 

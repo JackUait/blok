@@ -2,6 +2,8 @@ import { mount, type Component } from 'svelte';
 import type { Blok, BlokConfig, OutputData } from '@/types';
 import AppSource from './App.svelte';
 import DocumentsSource from './Documents.svelte';
+import FeaturesSource from './Features.svelte';
+import LeaveSource from './Leave.svelte';
 import UndoHostSource from './UndoHost.svelte';
 
 export { BoxTool, CountTool } from './undo-tools.js';
@@ -32,6 +34,8 @@ export interface UndoHostProps {
 // ESLint and the root tsc see a `.svelte` import as untyped.
 const App = AppSource as unknown as Component<AppProps>;
 const Documents = DocumentsSource as unknown as Component<StartProps>;
+const Features = FeaturesSource as unknown as Component<StartProps>;
+const Leave = LeaveSource as unknown as Component<StartProps>;
 const UndoHost = UndoHostSource as unknown as Component<UndoHostProps, { setReadOnly(state: boolean): void }>;
 
 export const start = (target: HTMLElement, props: AppProps): void => {
@@ -41,6 +45,16 @@ export const start = (target: HTMLElement, props: AppProps): void => {
 /** Two documents and one editor, which `recreateKey` replaces. */
 export const startDocuments = (target: HTMLElement, props: StartProps): void => {
   mount(Documents, { target, props });
+};
+
+/** A block with every hook a gesture reaches, and the props that change it live. */
+export const startFeatures = (target: HTMLElement, props: StartProps): void => {
+  mount(Features, { target, props });
+};
+
+/** An editor of `useBlok` in a div of the page's own. */
+export const startHooks = (target: HTMLElement, props: StartProps): void => {
+  mount(Leave, { target, props });
 };
 
 /** One editor for the undo specs in test/playwright/tests/undo-audit. */

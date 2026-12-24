@@ -25,7 +25,7 @@
   <div id="root"></div>
 
   <script type="module">
-    import { start, startDocuments } from '/test/playwright/fixtures/vendor/svelte-app.mjs?_v=1';
+    import { start, startDocuments, startFeatures, startHooks } from '/test/playwright/fixtures/vendor/svelte-app.mjs?_v=1';
 
     const { Paragraph, Header } = await import('/dist/tools.mjs?_v=1');
 
@@ -42,6 +42,12 @@
     // ?documents=1 shows two documents and switches between them.
     if (query.has('documents')) {
       startDocuments(root, shared);
+    } else if (query.has('features')) {
+      // ?features=1 shows a block that uses the tool hooks, and a BlokView.
+      startFeatures(root, shared);
+    } else if (query.has('hooks')) {
+      // ?hooks=1 shows a long document through useBlok, and a breadcrumb bar.
+      startHooks(root, shared);
     } else {
       start(root, {
         ...shared,

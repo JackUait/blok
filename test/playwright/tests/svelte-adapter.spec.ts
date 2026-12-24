@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import type { Locator } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import type { Blok } from '@/types';
 import { ensureBlokBundleBuilt } from './helpers/ensure-build';
 import { definePageTitleTests } from './helpers/adapter-page-title';
@@ -252,6 +252,171 @@ test.describe('Svelte adapter', () => {
       await expect(paragraph.locator('mark')).toHaveText('Mark this');
       await expect(icon).toHaveText('on');
       await expect(page.getByTestId('bound')).toContainText('e2e-highlight');
+    });
+  });
+
+  test.describe('tool hooks and live options', () => {
+    test.beforeEach(async ({ page }) => {
+      await page.goto(`${SVELTE_TEST_URL}?features=1`);
+      await expect(page.getByTestId('ready-count')).toHaveText('1');
+      await expect(page.getByTestId('note')).toHaveText('note one');
+    });
+
+    const bodyOf = (page: Page): Locator =>
+      page.getByTestId('editor-container').locator('[data-blok-id="text1"] [contenteditable]');
+
+    const openMenuOf = async (page: Page, block: Locator): Promise<Locator> => {
+      await block.hover();
+      await page.getByTestId('settings-toggler').click();
+
+      return page.getByTestId('block-tunes-popover');
+    };
+
+    const openToolbox = async (page: Page): Promise<Locator> => {
+      await placeCaretAtEnd(bodyOf(page));
+      await page.keyboard.press('Enter');
+      await page.keyboard.type('/');
+
+      return page.getByTestId('toolbox-popover');
+    };
+
+    test('a block takes a pasted tag through onPaste', async ({ page }) => {
+      await bodyOf(page).click();
+      await bodyOf(page).evaluate((element) => {
+        const clipboard: Record<string, string> = { 'text/html': '<p>before</p><hr><p>after</p>', 'text/plain': 'before after' };
+
+        element.dispatchEvent(Object.assign(new Event('paste', { bubbles: true, cancelable: true }), {
+          clipboardData: { getData: (type: string): string => clipboard[type] ?? '', types: Object.keys(clipboard) },
+        }));
+      });
+
+      await expect(page.getByTestId('note').filter({ hasText: 'pasted HR' })).toHaveCount(1);
+    });
+
+    test('Backspace joins the next block to a block with merge', async ({ page }) => {
+      await bodyOf(page).click();
+      await page.keyboard.press('Home');
+      await page.keyboard.press('Backspace');
+
+      await expect(page.getByTestId('note')).toHaveText('note one+body one');
+      await expect(bodyOf(page)).toHaveCount(0);
+    });
+
+    test('a block may refuse a delete, and adds its own menu item', async ({ page }) => {
+      const note = page.getByTestId('note');
+
+      await (await openMenuOf(page, note)).locator('[data-blok-item-name=delete]:visible').click();
+      await expect(page.getByTestId('asked')).toHaveText('note1');
+      await expect(note).toHaveText('note one');
+
+      await page.keyboard.press('Escape');
+      await page.mouse.move(0, 0);
+      await (await openMenuOf(page, note)).getByRole('menuitem', { name: 'Clear note one' }).click();
+      await expect(note).toHaveText('cleared');
+    });
+
+    test('new tool options reach a mounted block without a new editor', async ({ page }) => {
+      await expect(page.getByTestId('note-label')).toHaveText('label 1');
+      await page.getByTestId('next-step').click();
+      await expect(page.getByTestId('note-label')).toHaveText('label 2');
+      await page.getByTestId('note-pick').click();
+
+      await expect(page.getByTestId('note')).toHaveText('picked 2');
+      await expect(page.getByTestId('ready-count')).toHaveText('1');
+    });
+
+    test('the toolbox shows a live component title, and follows the toolbox setting', async ({ page }) => {
+      await page.getByTestId('toggle-note').click();
+      const popover = await openToolbox(page);
+
+      await expect(popover.locator('[data-blok-item-name="paragraph"]')).toBeVisible();
+      await expect(popover.locator('[data-blok-item-name="note"]')).toHaveCount(0);
+      await page.keyboard.press('Escape');
+
+      await page.getByTestId('toggle-note').click();
+      await page.getByTestId('rename').click();
+      await expect((await openToolbox(page)).locator('[data-blok-item-name="note"]')).toContainText('Svelte Notiz');
+    });
+
+    test('setReadOnly() draws viewComponent, and clear() empties the document', async ({ page }) => {
+      await page.getByTestId('switch-read-only').click();
+      await expect(page.getByTestId('note-view')).toHaveText('note one');
+      await expect(page.getByTestId('note')).toHaveCount(0);
+
+      await page.getByTestId('switch-read-only').click();
+      await expect(page.getByTestId('note')).toHaveText('note one');
+
+      await page.getByTestId('clear').click();
+      await expect(page.getByTestId('note')).toHaveCount(0);
+      await expect(bodyOf(page)).toHaveCount(0);
+    });
+
+    test('the locale prop relabels the running editor', async ({ page }) => {
+      await page.getByTestId('german').click();
+      const menu = await openMenuOf(page, page.getByTestId('note'));
+
+      await expect(menu.locator('[data-blok-item-name=delete]:visible')).toContainText('Löschen');
+      await expect(page.getByTestId('ready-count')).toHaveText('1');
+    });
+
+    test('BlokView draws the bound document and follows an edit', async ({ page }) => {
+      const view = page.getByTestId('view');
+
+      await expect(view).toHaveText('view of note onebody one');
+      await page.getByTestId('note-pick').click();
+
+      await expect(view).toHaveText('view of picked 1body one');
+    });
+  });
+
+  test.describe('useBlok in a div of the page', () => {
+    const lineOf = (page: Page, index: number): Locator => page.locator(`[data-blok-id="line${index}"]`);
+
+    test('scrolls to the block named in the URL', async ({ page }) => {
+      await page.goto(`${SVELTE_TEST_URL}?hooks=1#line70`);
+
+      await expect(lineOf(page, 70)).toBeInViewport();
+      await expect(lineOf(page, 0)).not.toBeInViewport();
+    });
+
+    test('useBlocks follows an insert, also while the editor is hidden', async ({ page }) => {
+      await page.goto(`${SVELTE_TEST_URL}?hooks=1`);
+      await expect(page.getByTestId('count')).toHaveText('80');
+      await expect(page.getByTestId('is-ready')).toHaveText('true');
+
+      await page.getByTestId('show').click();
+      await expect(lineOf(page, 0)).toHaveCount(0);
+      await page.getByTestId('add').click();
+      await expect(page.getByTestId('count')).toHaveText('81');
+
+      await page.getByTestId('show').click();
+      await expect(page.getByTestId('editor-container').getByText('Added')).toBeVisible();
+    });
+
+    test('a crumb calls pages.open', async ({ page }) => {
+      await page.goto(`${SVELTE_TEST_URL}?hooks=1`);
+      await page.getByTestId('crumbs').getByText('Home', { exact: true }).click();
+
+      await expect(page.getByTestId('opened')).toHaveText('home');
+    });
+
+    test('leaves the page without an error', async ({ page }) => {
+      const errors: string[] = [];
+
+      page.on('pageerror', (error) => errors.push(error.message));
+      page.on('console', (message) => {
+        if (message.type() === 'error') {
+          errors.push(message.text());
+        }
+      });
+      await page.goto(`${SVELTE_TEST_URL}?hooks=1`);
+      await expect(page.getByTestId('count')).toHaveText('80');
+      errors.length = 0;
+      await page.getByTestId('leave').click();
+
+      await expect(lineOf(page, 0)).toHaveCount(0);
+      await expect(page.getByTestId('count')).toHaveCount(0);
+      expect(errors).toEqual([]);
     });
   });
 });

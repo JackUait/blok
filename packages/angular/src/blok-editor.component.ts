@@ -18,10 +18,12 @@ import {
 } from '@angular/core';
 import { NG_VALUE_ACCESSOR, NgControl, NgModel, type ControlValueAccessor } from '@angular/forms';
 import { BLOK_CONFIG_OWNED, BlokContentDirective, getConstructedConfig } from './blok-content.directive';
+import { BlokConfigInputs } from './config-inputs';
 import { safeOff } from './editor-events';
 import { diffLiveHandlers, LiveOptionSync, readLiveOptions, type LiveOptionKey, type LiveOptions } from './live-options';
 import { BLOK_DEFAULT_CONFIG, mergeBlokDefaults } from './provide-blok';
 import { createEmittedEchoWindow } from '@bloklabs/core/adapters';
+import { EMPTY_OUTPUT_DATA } from '@bloklabs/core/adapters';
 import { deepEqual } from '@bloklabs/core/adapters';
 import { equalsOutputData } from '@bloklabs/core/adapters';
 import { toRenderableData } from '@bloklabs/core/adapters';
@@ -178,7 +180,7 @@ interface SaveTargets {
   ],
   viewProviders: [{ provide: BLOK_CONFIG_OWNED, useValue: true }],
 })
-export class BlokEditorComponent implements AfterViewInit, DoCheck, OnDestroy, ControlValueAccessor {
+export class BlokEditorComponent extends BlokConfigInputs implements AfterViewInit, DoCheck, OnDestroy, ControlValueAccessor {
   private readonly ngZone = inject(NgZone);
   private readonly injector = inject(Injector);
   /** App-wide defaults from `provideBlok()`; merged UNDER per-instance inputs. */
@@ -316,6 +318,12 @@ export class BlokEditorComponent implements AfterViewInit, DoCheck, OnDestroy, C
     this.i18n$.set(value);
   }
 
+  private readonly locale$ = signal<NonNullable<BlokConfig['i18n']>['locale']>(undefined);
+  /** The language. Wins over `i18n.locale`; the messages of `i18n` stay. */
+  @Input() set locale(value: NonNullable<BlokConfig['i18n']>['locale']) {
+    this.locale$.set(value);
+  }
+
   private readonly autofocus$ = signal<boolean | undefined>(false);
   @Input() set autofocus(value: boolean | undefined) {
     this.autofocus$.set(value);
@@ -327,16 +335,18 @@ export class BlokEditorComponent implements AfterViewInit, DoCheck, OnDestroy, C
     this.data$.set(value);
   }
 
-  // ---- Construction-only seed inputs (read once at construction) ----
+  /**
+   * The tools of the editor. The set of tools is read when the editor is built.
+   * A new object updates the config and the `toolbox` of those tools in place.
+   */
   @Input() tools?: BlokConfig['tools'];
   /** Host-supplied per-type block migrations applied at load (merged across layers). */
   @Input() migrations?: BlokConfig['migrations'];
 
   private readonly config$ = signal<Partial<BlokAngularConfig> | undefined>(undefined);
   /**
-   * Escape hatch: a full config object for keys without a dedicated input
-   * (sanitizer, minHeight, …). Layered between provideBlok
-   * defaults and the discrete inputs. A new object updates the options listed
+   * A full config object, for a host that builds its config in code. Layered
+   * between provideBlok defaults and the discrete inputs. A new object updates the options listed
    * on this class in place; the other keys, `data` included, are read when the
    * editor is built.
    */
@@ -494,9 +504,9 @@ export class BlokEditorComponent implements AfterViewInit, DoCheck, OnDestroy, C
     return now !== then && !equalsOutputData(now, then) && !session.emittedEcho.matches(now);
   }
 
-  /** provideBlok defaults merged under the `[config]` escape hatch. */
+  /** provideBlok defaults, then `[config]`, then the inputs of `BlokConfigInputs`. */
   private escapeHatchConfig(): Partial<BlokAngularConfig> {
-    return mergeBlokDefaults(this.defaults, this.config ?? {});
+    return mergeBlokDefaults(this.defaults, { ...this.config, ...this.configInputs() });
   }
 
   /** True when an output, a two-way binding or Angular forms consumes `onSave`. */
@@ -562,6 +572,14 @@ export class BlokEditorComponent implements AfterViewInit, DoCheck, OnDestroy, C
 
     // The object form is always read-only and carries hideControls.
     return typeof resolved === 'object' && resolved !== null ? resolved : true;
+  });
+
+  /** `i18n` as the inputs set it, else undefined. */
+  private readonly ownI18n = computed<BlokConfig['i18n'] | undefined>(() => {
+    const locale = this.locale$();
+    const own = this.i18n$();
+
+    return locale === undefined ? own : { ...(own ?? this.layeredOptions().i18n), locale };
   });
 
   /** Guards `ready` to one emission per editor instance. */
@@ -647,7 +665,7 @@ export class BlokEditorComponent implements AfterViewInit, DoCheck, OnDestroy, C
 
     // Seeded at construction (not applied by the i18n effect) so the locale is
     // resolved during boot instead of flashing the default language first.
-    const i18n = this.i18n$();
+    const i18n = this.ownI18n();
 
     if (i18n !== undefined) {
       cfg.i18n = i18n;
@@ -823,15 +841,38 @@ export class BlokEditorComponent implements AfterViewInit, DoCheck, OnDestroy, C
       return undefined;
     }
 
-    return editor.render(data).then(() => {
-      session.baseline = data;
-      // Out-of-band content: nothing the reactive effect queued describes the
-      // editor any more, and neither does anything it emitted earlier — a later
-      // `[data]` set back to one of those payloads must render, not be dismissed
-      // as an echo.
-      session.pending = null;
-      session.emittedEcho.clear();
-    });
+    return editor.render(data).then(() => this.recordOutOfBand(session, data));
+  }
+
+  /** Remove every block. Resolves undefined until the editor is ready. */
+  clear(): Promise<void> | undefined {
+    const { session } = this;
+
+    return this.instance()?.clear().then(() => this.recordOutOfBand(session, EMPTY_OUTPUT_DATA));
+  }
+
+  /**
+   * Turn read-only mode on or off, or switch it when called without an argument.
+   * A later change of the `readOnly` input wins. Returns undefined until the
+   * editor is ready.
+   * @param state - the mode to set
+   * @returns the mode the editor is in now
+   */
+  setReadOnly(state?: boolean): Promise<boolean> | undefined {
+    const readOnly = this.instance()?.readOnly;
+
+    return readOnly?.set(state ?? !readOnly.isEnabled);
+  }
+
+  /**
+   * Content the host set by a method: nothing the data effect queued describes
+   * the editor any more, and neither does anything it emitted earlier. A later
+   * `[data]` set back to one of those must render, not be dismissed as an echo.
+   */
+  private recordOutOfBand(session: EditorSession, data: EditorData): void {
+    session.baseline = data;
+    session.pending = null;
+    session.emittedEcho.clear();
   }
 
   private optionSync: { editor: Blok; sync: LiveOptionSync } | null = null;
@@ -877,6 +918,7 @@ export class BlokEditorComponent implements AfterViewInit, DoCheck, OnDestroy, C
   }
 
   constructor() {
+    super();
     this.syncOption('readOnly', this.ownReadOnly, 'always');
     this.syncOption('hideToolbar', this.hideToolbar$, 'input');
     this.syncOption('toolbarPosition', this.toolbarPosition$, 'input');
@@ -887,7 +929,7 @@ export class BlokEditorComponent implements AfterViewInit, DoCheck, OnDestroy, C
     this.syncOption('placeholder', this.placeholder$, 'input');
     this.syncOption('tokens', this.styleTokens$, 'never');
     // Sending the locale again would reload it and flash the default language.
-    this.syncOption('i18n', this.i18n$, 'never');
+    this.syncOption('i18n', this.ownI18n, 'never');
 
     effect(() => {
       const editor = this.liveEditor();

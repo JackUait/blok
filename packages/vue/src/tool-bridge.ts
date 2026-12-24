@@ -103,6 +103,23 @@ export const createLiveTools = (tools: unknown, registry: BlockPortalRegistry): 
     return portalToolboxes.get(name);
   };
 
+  /** The setting core gets. Core reads the class for the rest, which has no Vue title. */
+  const withPortalTitle = (setting: unknown, name: string, entry: unknown): ToolboxConfig | false | undefined => {
+    const own = setting as ToolboxConfig | false | undefined;
+
+    if (own === undefined) {
+      return portalToolbox(name, entry);
+    }
+
+    if (own === false || Array.isArray(own) || own.title !== undefined || own.titleEl !== undefined) {
+      return own;
+    }
+
+    const portal = portalToolbox(name, entry);
+
+    return portal === undefined || Array.isArray(portal) ? own : { ...portal, ...own };
+  };
+
   const connect = (name: string, entry: unknown): unknown => {
     const isVue = isVueTool(entry);
 
@@ -125,7 +142,7 @@ export const createLiveTools = (tools: unknown, registry: BlockPortalRegistry): 
       registry.toolConfigs.set(name, publicConfig);
     }
 
-    const toolbox = boundToolbox ?? portalToolbox(name, entry);
+    const toolbox = withPortalTitle(boundToolbox, name, entry);
 
     return {
       ...(isPlainObject(entry) ? entry : { class: entry }),
@@ -167,9 +184,7 @@ export const createLiveTools = (tools: unknown, registry: BlockPortalRegistry): 
 
         if (!Object.is(toolbox, tool.toolbox)) {
           tool.toolbox = toolbox;
-          editor.tools.update(name, {
-            toolbox: (toolbox as ToolboxConfig | false | undefined) ?? portalToolbox(name, entry),
-          });
+          editor.tools.update(name, { toolbox: withPortalTitle(toolbox, name, entry) });
         }
       }
     },

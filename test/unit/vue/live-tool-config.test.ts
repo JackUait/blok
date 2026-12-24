@@ -234,4 +234,21 @@ describe('live toolbox setting in Vue', () => {
 
     expect(update.toolbox.titleEl.textContent).toBe('Card');
   });
+
+  it('keeps the Vue title when the host sets only another icon, not when it sets a title', async () => {
+    const Card = createVueBlock({
+      type: 'card',
+      propSchema: {},
+      toolbox: { icon: '<svg></svg>', title: h('b', 'Card') },
+      setup: () => () => null,
+    });
+    const tools = await mountTools({ card: { class: Card, toolbox: { icon: '<i></i>' } } });
+    const { icon, titleEl } = coreTool('card').toolbox as { icon: string; titleEl?: HTMLElement };
+
+    expect([icon, titleEl?.textContent]).toEqual(['<i></i>', 'Card']);
+
+    tools.value = { card: { class: Card, toolbox: { title: 'Own' } } };
+    await nextTick();
+    expect(lastBlok().tools.update).toHaveBeenLastCalledWith('card', { toolbox: { title: 'Own' } });
+  });
 });

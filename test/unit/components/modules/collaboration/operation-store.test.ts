@@ -1667,4 +1667,57 @@ describe('collaboration — operation store', () => {
       expect((await factory.databases()).map((entry) => entry.name).sort()).toEqual([ DB_NAME, legacyName ].sort());
     });
   });
+
+  describe('unsent', () => {
+    const started = async (): Promise<OperationStore> => {
+      const store = storeWith();
+
+      await store.open();
+      await store.recordSession(tagWith(LINEAGE_A), false, 'v2');
+      await store.oldestPending();
+
+      return store;
+    };
+
+    it('has an edit from the moment it is made, under the id it is stored with', async () => {
+      const store = await started();
+      const appended = store.appendLocal(updateWith('a', 'one'));
+      const [before] = store.unsent();
+
+      expect(before.lineage).toBe(LINEAGE_A);
+
+      const row = await appended;
+
+      expect(before.operationId).toBe(row.operationId);
+      expect(store.unsent().map((one) => one.operationId)).toEqual([row.operationId]);
+      await store.acknowledge(row.operationId);
+      expect(store.unsent()).toEqual([]);
+    });
+
+    it('forgets what another tab has sent', async () => {
+      const store = await started();
+      const other = storeWith();
+
+      await other.open();
+      const row = await store.appendLocal(updateWith('a', 'one'));
+
+      await other.acknowledge(row.operationId);
+      await store.oldestPending();
+      expect(store.unsent()).toEqual([]);
+    });
+
+    it('has nothing while older work waits, because later edits may build on it', async () => {
+      const first = await started();
+      const old = await first.appendLocal(updateWith('a', 'one'));
+
+      await first.close();
+      const store = await started();
+
+      void store.appendLocal(updateWith('b', 'two'));
+      expect(store.unsent()).toEqual([]);
+      await store.acknowledge(old.operationId);
+      await store.oldestPending();
+      expect(store.unsent()).toHaveLength(1);
+    });
+  });
 });

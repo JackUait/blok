@@ -114,6 +114,7 @@ const connectHuman = (wsUrl: string): Human => {
     onAwarenessChange: (callback) => store.onAwarenessChange(callback),
     onAwarenessUpdate: (callback) => store.onAwarenessUpdate(callback),
     encodeAwarenessUpdate: (clients) => store.encodeAwarenessUpdate(clients),
+    encodeLocalAwarenessUpdate: () => store.encodeLocalAwarenessUpdate(),
     encodeLocalAwarenessDeparture: () => store.encodeLocalAwarenessDeparture(),
     applyAwarenessUpdate: (update, origin) => store.applyAwarenessUpdate(update, origin),
     clearRemoteAwarenessStates: () => store.clearRemoteAwarenessStates(),

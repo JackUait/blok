@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Blok, BlockAPI, OutputBlockData, OutputData } from '@/types';
+import type { UseBlocksApi } from '@bloklabs/core/adapters';
 import type { BlokEditorProps } from '../src/types.js';
 import { Paragraph } from '../../../src/tools/paragraph';
 import { Table } from '../../../src/tools/table/index';
@@ -9,6 +10,7 @@ import {
   BlokEditor,
   ContainerBlock,
   CounterBlock,
+  EffectHost,
   InlineIcon,
   ToolIcon,
   ToolTitle,
@@ -165,6 +167,30 @@ describe('a Svelte container in the real core', () => {
     await settle();
     expect(slotIds(view.target)).toHaveLength(1);
   }, 30_000);
+
+  it.each([
+    ['useBlocks', (blocks: UseBlocksApi) => void blocks.insert({ type: 'paragraph', parentId: 'box' })],
+    ['the editor', (_blocks: UseBlocksApi, editor: Blok) => void editor.blocks.insertInsideParent('box', 1)],
+  ] as const)('takes a child that a $effect adds through %s, once', async (_name, add) => {
+    const view = renderComponent(EffectHost, { tools, data: boxDoc(), write: null });
+    const editor = (): Blok | null => view.app.editor()?.instance() ?? null;
+
+    await vi.waitFor(() => expect(editor()).not.toBeNull(), { timeout: 10_000 });
+    await settle();
+    const write = vi.fn((blocks: UseBlocksApi) => {
+      const current = editor();
+
+      // The limit ends the loop of a broken build.
+      if (current !== null && write.mock.calls.length < 5) {
+        add(blocks, current);
+      }
+    });
+
+    view.set({ write });
+    await settle();
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(slotIds(view.target)).toHaveLength(3);
+  }, 20_000);
 
   it('has its children again after undo and redo of a removal', async () => {
     const { view, editor } = await start({ data: boxDoc() });

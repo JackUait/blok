@@ -31,8 +31,11 @@ import InlineNestedSource from './InlineNested.svelte';
 import InstanceProbeSource from './InstanceProbe.svelte';
 import LegacyHostSource from './LegacyHost.svelte';
 import ListBlockSource from './ListBlock.svelte';
+import EffectHostSource from './EffectHost.svelte';
+import NoteHostSource from './NoteHost.svelte';
 import ReadyProbeSource from './ReadyProbe.svelte';
 import RecreateHostSource from './RecreateHost.svelte';
+import ThrowOnDestroySource from './ThrowOnDestroy.svelte';
 import ToolIconSource from './ToolIcon.svelte';
 import ToolTitleSource from './ToolTitle.svelte';
 import UseBlokHostSource from './UseBlokHost.svelte';
@@ -75,6 +78,19 @@ export interface BlocksProbeProps {
   onEvaluate?: () => void;
 }
 
+export interface NoteHostProps {
+  first: { doc: OutputData };
+  onSave: (data: OutputData) => void;
+}
+
+export interface EffectHostProps extends BlokEditorProps {
+  write: ((blocks: UseBlocksApi) => void) | null;
+}
+
+export interface EffectHostExports {
+  editor(): BlokEditorExports | undefined;
+}
+
 export interface ReadyProbeProps {
   scoped: boolean;
   settleOn?: 'ready' | 'rendered';
@@ -97,6 +113,9 @@ export const BlocksProbe = BlocksProbeSource as unknown as Component<BlocksProbe
 export const ReadyProbe = ReadyProbeSource as unknown as Component<ReadyProbeProps, { isReady(): boolean }>;
 export const RecreateHost = RecreateHostSource as unknown as Component<{ recreateKey: number }, { count(): number }>;
 export const LegacyHost = LegacyHostSource as unknown as Component<LegacyHostProps, NoExports>;
+export const EffectHost = EffectHostSource as unknown as Component<EffectHostProps, EffectHostExports>;
+export const NoteHost = NoteHostSource as unknown as Component<NoteHostProps, { close(): void }>;
+export const ThrowOnDestroy = ThrowOnDestroySource as unknown as Component<Record<string, unknown>, NoExports>;
 export const InstanceProbe = InstanceProbeSource as unknown as Component<Record<string, unknown>, NoExports>;
 
 export type CounterData = { count: number; label: string };

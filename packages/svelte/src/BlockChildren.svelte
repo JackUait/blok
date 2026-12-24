@@ -24,9 +24,11 @@
 
   const watcher: ContainerWatcher = {
     id: block.id,
-    onChange: () => {
-      passes += 1;
-    },
+    // Untracked: a host's effect that adds a block would else run again forever.
+    onChange: () =>
+      untrack(() => {
+        passes += 1;
+      }),
   };
 
   $effect(() => childWatch.watch(api, watcher));

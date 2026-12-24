@@ -1,3 +1,4 @@
+import { untrack } from 'svelte';
 import { changeTouchesSubtree, createBlocksApiForEditor, EMPTY_API } from '@bloklabs/core/adapters';
 import type { UseBlocksApi } from '@bloklabs/core/adapters';
 import type { Blok } from '@/types';
@@ -44,7 +45,10 @@ export function useBlocks(editor: () => Blok | null, options: UseBlocksOptions =
       const within = options.within?.() ?? null;
 
       if (within === null || changeTouchesSubtree(ed, payload, within)) {
-        changes.count += 1;
+        // Untracked: an effect that writes blocks would else run again forever.
+        untrack(() => {
+          changes.count += 1;
+        });
       }
     };
 

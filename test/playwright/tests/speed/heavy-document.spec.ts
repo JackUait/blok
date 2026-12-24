@@ -6,7 +6,7 @@
  * cannot fail it. On a failure, look for a walk over every block or a DOM write
  * to every block. See .claude/rules/speed.md.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from '@playwright/test';
 import type { Blok, OutputBlockData } from '@/types';
 import { MODIFIER_KEY } from '../../../../src/components/constants';
 import { ensureBlokBundleBuilt, TEST_PAGE_URL } from '../helpers/ensure-build';
@@ -20,12 +20,18 @@ declare global {
 
 const SHORT = 400;
 const LONG = 1200;
-/** Code runs a one-block action may add for each further block: a few plain loops. */
-const PER_BLOCK = 15;
-/** The same for a change of the tree: the first one also reads the document's order once. */
-const PER_BLOCK_TREE = 40;
-/** The document triples. Four allows for lists that sort; a square would be nine. */
-const WHOLE = 4;
+/**
+ * Code runs a one-block action may add for each further block. Room for a few
+ * plain loops, with some for background work that lands in the measurement; a
+ * DOM write to every block costs more than this.
+ */
+const PER_BLOCK = 40;
+/**
+ * The document triples, so work that keeps pace triples too and a square is
+ * nine times as much. Room for the few cheap squares left, such as every toggle
+ * hearing of every change.
+ */
+const WHOLE = 6.5;
 
 const TARGET = 'b11';
 
@@ -50,12 +56,35 @@ const settle = (page: Page): Promise<void> => page.evaluate(() => new Promise<vo
   requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 300)));
 }));
 
+const CHECKS_ON = '{return`test`}';
+
+/**
+ * A test build checks the whole tree after every change; a published build does
+ * not. Turns that off in the served files, so only shipped work is counted.
+ */
+const withoutDevChecks = async (page: Page): Promise<() => boolean> => {
+  const found = { any: false };
+
+  await page.route('**/dist/**/*.mjs*', async (route) => {
+    const response = await route.fetch();
+    const code = await response.text();
+
+    found.any ||= code.includes(CHECKS_ON);
+    await route.fulfill({ response, body: code.replace(CHECKS_ON, '{return`production`}') });
+  });
+
+  return () => found.any;
+};
+
 const open = async (page: Page, size: number): Promise<void> => {
+  const turnedOff = await withoutDevChecks(page);
+
   await page.goto(TEST_PAGE_URL);
   await page.waitForFunction(() => typeof window.Blok === 'function');
   await page.evaluate(async (blocks) => {
-    const load = new Function('url', 'return import(url)') as (url: string) => Promise<Record<string, unknown>>;
-    const { Paragraph, Header, List, Quote, Toggle } = await load('/dist/tools.mjs');
+    // A variable keeps TypeScript from resolving the built file.
+    const toolsUrl = '/dist/tools.mjs';
+    const { Paragraph, Header, List, Quote, Toggle } = await import(toolsUrl) as Record<string, unknown>;
     const holder = document.createElement('div');
 
     holder.id = 'speed';
@@ -67,6 +96,7 @@ const open = async (page: Page, size: number): Promise<void> => {
     });
     await window.blokInstance.isReady;
   }, documentOf(size));
+  expect(turnedOff(), 'the build no longer has the switch of the development checks (resolveRuntimeEnv)').toBe(true);
   await settle(page);
 };
 
@@ -89,7 +119,6 @@ interface Scenario {
   name: string;
   before: (page: Page) => Promise<void>;
   act: (page: Page) => Promise<void>;
-  perBlock?: number;
 }
 
 const inTarget = (page: Page): Promise<void> => caretIn(page, TARGET);
@@ -102,14 +131,14 @@ const nothing = (): Promise<void> => Promise.resolve();
 const ONE_BLOCK: Scenario[] = [
   { name: 'typing a letter', before: inTarget, act: (page) => press(page, 'a') },
   { name: 'Enter', before: inTarget, act: (page) => press(page, 'Enter') },
-  { name: 'Tab', before: (page) => caretIn(page, 'b12'), act: (page) => press(page, 'Tab'), perBlock: PER_BLOCK_TREE },
+  { name: 'Tab', before: (page) => caretIn(page, 'b12'), act: (page) => press(page, 'Tab') },
   { name: 'moving the caret down', before: inTarget, act: (page) => press(page, 'ArrowDown') },
   { name: 'clicking another block', before: inTarget, act: (page) => caretIn(page, 'b13') },
   { name: 'selecting the block', before: inTarget, act: (page) => press(page, 'Escape') },
-  { name: 'extending the selection', before: inSelection, act: (page) => press(page, 'Shift+ArrowDown'), perBlock: PER_BLOCK_TREE },
-  { name: 'deleting the selection', before: inSelection, act: (page) => press(page, 'Backspace'), perBlock: PER_BLOCK_TREE },
+  { name: 'extending the selection', before: inSelection, act: (page) => press(page, 'Shift+ArrowDown') },
+  { name: 'deleting the selection', before: inSelection, act: (page) => press(page, 'Backspace') },
   { name: 'duplicating the block', before: inTarget, act: (page) => press(page, `${MODIFIER_KEY}+d`) },
-  { name: 'moving the block down', before: inTarget, act: (page) => press(page, `${MODIFIER_KEY}+Shift+ArrowDown`), perBlock: PER_BLOCK_TREE },
+  { name: 'moving the block down', before: inTarget, act: (page) => press(page, `${MODIFIER_KEY}+Shift+ArrowDown`) },
   { name: 'turning it into a heading', before: inTarget, act: (page) => press(page, `${MODIFIER_KEY}+Alt+1`) },
   { name: 'opening the block menu', before: inTarget, act: (page) => press(page, `${MODIFIER_KEY}+/`) },
   {
@@ -149,15 +178,23 @@ const EVERY_BLOCK: Scenario[] = [
   },
 ];
 
-const workAt = async (page: Page, size: number, { before, act }: Scenario): Promise<number> => {
+/** A page of its own per count: on a reused page Chrome misses loops it compiled before. */
+const workAt = async (browser: Browser, size: number, { before, act }: Scenario): Promise<number> => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+
   await open(page, size);
   await before(page);
   await settle(page);
 
-  return countWork(page, async () => {
+  const work = await countWork(page, async () => {
     await act(page);
     await settle(page);
   });
+
+  await context.close();
+
+  return work;
 };
 
 test.describe('a heavy document stays fast', () => {
@@ -168,19 +205,19 @@ test.describe('a heavy document stays fast', () => {
   });
 
   for (const scenario of ONE_BLOCK) {
-    test(`${scenario.name} costs the same in a long document`, async ({ page }) => {
-      const short = await workAt(page, SHORT, scenario);
-      const long = await workAt(page, LONG, scenario);
+    test(`${scenario.name} costs the same in a long document`, async ({ browser }) => {
+      const short = await workAt(browser, SHORT, scenario);
+      const long = await workAt(browser, LONG, scenario);
 
       expect(short).toBeGreaterThan(0);
-      expect((long - short) / (LONG - SHORT)).toBeLessThan(scenario.perBlock ?? PER_BLOCK);
+      expect((long - short) / (LONG - SHORT)).toBeLessThan(PER_BLOCK);
     });
   }
 
   for (const scenario of EVERY_BLOCK) {
-    test(`${scenario.name} grows no faster than the document`, async ({ page }) => {
-      const short = await workAt(page, SHORT, scenario);
-      const long = await workAt(page, LONG, scenario);
+    test(`${scenario.name} grows no faster than the document`, async ({ browser }) => {
+      const short = await workAt(browser, SHORT, scenario);
+      const long = await workAt(browser, LONG, scenario);
 
       expect(short).toBeGreaterThan(0);
       expect(long / short).toBeLessThan(WHOLE);

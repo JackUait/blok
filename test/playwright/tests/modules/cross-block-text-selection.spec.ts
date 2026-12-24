@@ -8,9 +8,9 @@ import { dragBetweenCharacters, pointAtCharacter, readTextSelectionState, seamBe
 import type { TextSelectionState } from '../helpers/text-drag';
 import { savedAsHtml } from '../helpers/saved-as-html';
 import { historyKeys } from '../helpers/history-keys';
+import { modKey } from '../helpers/mod-key';
 
 const HOLDER_ID = 'blok';
-const MODIFIER = process.platform === 'darwin' ? 'Meta' : 'Control';
 const BLOCK_WRAPPER_SELECTOR = `${BLOK_INTERFACE_SELECTOR} [data-blok-testid="block-wrapper"]`;
 
 type EnginePaintProbe = {
@@ -845,7 +845,7 @@ test.describe('cross-block text selection', () => {
         offset: 6 }
     );
 
-    await page.keyboard.press(`${MODIFIER}+b`);
+    await page.keyboard.press(`${await modKey(page)}+b`);
 
     const saved = await page.evaluate<OutputData>(async () => {
       const blok = window.blokInstance;

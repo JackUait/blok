@@ -53,6 +53,11 @@ export class DateMentions extends Module {
     return this.text(chip, { ...display, dateFormat: display.dateFormat === 'relative' ? 'full' : 'relative' });
   });
 
+  /** Whether the menus offer dates. Chips already in the document work either way. */
+  public get enabled(): boolean {
+    return this.config.dates !== false;
+  }
+
   public prepare(): void {
     const wrapper = this.Blok.UI.nodes.wrapper;
 

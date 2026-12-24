@@ -84,6 +84,7 @@ export const BlokEditor = defineComponent({
     user: { type: Object as PropType<BlokConfig['user']>, default: undefined },
     resolveUser: { type: Function as PropType<BlokConfig['resolveUser']>, default: undefined },
     people: { type: Object as PropType<BlokConfig['people']>, default: undefined },
+    dates: { type: Boolean as PropType<boolean | undefined>, default: undefined },
     notifierPosition: { type: String as PropType<BlokConfig['notifierPosition']>, default: undefined },
     notifier: { type: Function as PropType<BlokConfig['notifier']>, default: undefined },
     width: { type: String as PropType<EditorWidth>, default: undefined },

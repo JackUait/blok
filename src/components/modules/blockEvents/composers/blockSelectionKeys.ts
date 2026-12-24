@@ -26,6 +26,7 @@ import { PopoverRegistry } from '../../../utils/popover/popover-registry';
 import { runSelectionActions, shortcut, type SelectionAction, type SelectionKeyContext } from './selection-actions';
 import { SelectionKeyActions } from './selection-key-actions';
 import { SelectionFormat } from './selection-format';
+import { isModKey } from '../../../utils/mod-key';
 
 const EDITING_HOST_SELECTOR = '[contenteditable]:not([contenteditable="false"])';
 
@@ -57,7 +58,7 @@ const outsideTableCells = ({ roots }: SelectionKeyContext): boolean => roots.eve
 
 const isTab = (event: KeyboardEvent): boolean => event.key === 'Tab' && !event.metaKey && !event.ctrlKey && !event.altKey;
 
-const isSelectAll = (event: KeyboardEvent): boolean => (event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey && event.code === 'KeyA';
+const isSelectAll = (event: KeyboardEvent): boolean => isModKey(event) && !event.shiftKey && !event.altKey && event.code === 'KeyA';
 
 /** Keys that edit, so they do nothing where editing is off (RULES L2). */
 const EDIT_KEYS = new Set(['Enter', 'Backspace', 'Delete', 'Tab']);
@@ -135,7 +136,8 @@ export class BlockSelectionKeys extends BlockEventComposer {
       { id: 'indent', keys: isTab, checks: [ editable ], run: ({ event }) => this.handleIndent(event) },
       { id: 'select-all', keys: isSelectAll, run: ({ roots }) => BlockSelection.selectNextStage(roots[0]) },
       // Shift+Enter and an edit key where editing is off do nothing (K8, L2).
-      { id: 'no-edit', keys: (event) => EDIT_KEYS.has(event.key) && !event.metaKey && !event.ctrlKey, run: () => undefined },
+      // On a Mac that covers Control+Enter: left to the page, Enter would add a block. Control+Tab is the browser's.
+      { id: 'no-edit', keys: (event) => EDIT_KEYS.has(event.key) && !isModKey(event) && !(event.key === 'Tab' && event.ctrlKey), run: () => undefined },
     ];
 
     return this.actionTable;

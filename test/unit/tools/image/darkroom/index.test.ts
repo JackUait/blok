@@ -2414,6 +2414,28 @@ describe('openDarkroom photo editor keys', () => {
       expect(result(onApply).crop).toEqual({ x: 20, y: 60, w: 40, h: 30 });
     });
 
+    it('on a Mac turns and zooms with Command only, and names only that key', () => {
+      macOS.value = true;
+      try {
+        open({ initial: { x: 10, y: 20, w: 30, h: 40 } });
+        const press = (init: KeyboardEventInit): boolean => {
+          const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
+
+          stageEl()?.dispatchEvent(event);
+
+          return event.defaultPrevented;
+        };
+
+        expect(press({ key: '[', code: 'BracketLeft', ctrlKey: true })).toBe(false);
+        expect(press({ key: '0', code: 'Digit0', ctrlKey: true })).toBe(false);
+        expect(press({ key: ' ', code: 'Space', ctrlKey: true })).toBe(false);
+        expect(press({ key: '[', code: 'BracketLeft', metaKey: true })).toBe(true);
+        expect(document.querySelector('[aria-keyshortcuts*="["]')?.getAttribute('aria-keyshortcuts')).toBe('Meta+[');
+      } finally {
+        macOS.value = false;
+      }
+    });
+
     it('right then left is where it started, marks included', () => {
       const initial = { x: 10, y: 20, w: 30, h: 40 };
       const { onApply, advance } = open({ initial, initialMarkup: [MARK] });

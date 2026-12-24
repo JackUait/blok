@@ -6,7 +6,7 @@
  * cannot fail it. On a failure, look for a walk over every block or a DOM write
  * to every block. See .claude/rules/speed.md.
  */
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 import type { Blok, OutputBlockData } from '@/types';
 import { MODIFIER_KEY } from '../../../../src/components/constants';
 import { ensureBlokBundleBuilt, TEST_PAGE_URL } from '../helpers/ensure-build';
@@ -128,6 +128,25 @@ const inSelection = async (page: Page): Promise<void> => {
   await caretIn(page, TARGET);
   await press(page, 'Escape', 'Shift+ArrowDown');
 };
+const boxOf = async (locator: Locator): Promise<{ x: number; y: number; width: number; height: number }> => {
+  const box = await locator.boundingBox();
+
+  if (box === null) {
+    throw new Error('nothing to drag');
+  }
+
+  return box;
+};
+
+/** Presses at `from` and drags down 180px in a few moves: work per move is what grows with the document. */
+const dragDown = async (page: Page, from: { x: number; y: number }): Promise<void> => {
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  for (const step of [1, 2, 3, 4, 5, 6]) {
+    await page.mouse.move(from.x + step * 5, from.y + step * 30);
+  }
+  await page.mouse.up();
+};
 const nothing = (): Promise<void> => Promise.resolve();
 
 const ONE_BLOCK: Scenario[] = [
@@ -147,6 +166,24 @@ const ONE_BLOCK: Scenario[] = [
     name: 'folding a toggle',
     before: nothing,
     act: (page) => page.locator('[data-blok-id="b8"]').getByRole('button').first().click(),
+  },
+  {
+    name: 'selecting text over blocks with the mouse',
+    before: inTarget,
+    act: async (page) => {
+      const box = await boxOf(page.locator('[data-blok-id="b1"]').getByText('Line').first());
+
+      await dragDown(page, { x: box.x + 5, y: box.y + box.height / 2 });
+    },
+  },
+  {
+    name: 'dragging a block',
+    before: (page) => page.locator('[data-blok-id="b1"]').getByText('Line').first().hover(),
+    act: async (page) => {
+      const box = await boxOf(page.getByTestId('settings-toggler'));
+
+      await dragDown(page, { x: box.x + box.width / 2, y: box.y + box.height / 2 });
+    },
   },
   {
     name: 'undo of a letter',

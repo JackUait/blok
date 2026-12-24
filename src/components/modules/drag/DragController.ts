@@ -20,6 +20,7 @@ import { DragPreview } from './preview/DragPreview';
 import { DragStateMachine, isActuallyDragging, isDragActive } from './state/DragStateMachine';
 import { DropTargetDetector } from './target/DropTargetDetector';
 import { AutoScroll, notionEdgeScrollSpeed } from './utils/AutoScroll';
+import { DragCursor } from './utils/dragCursor';
 import { DropParentTint, HALO_INSET, nestedToggleHalo } from './utils/DropParentTint';
 import { fadeFrozen, freezePaint } from './utils/frozenPaint';
 import { ancestorLevel, boxLevel, containerLevel, NEST_END_STEP } from './utils/nestLevel';
@@ -109,6 +110,7 @@ export class DragController extends Module {
   private operations: DragOperations | null = null;
   private a11y: DragA11y | null = null;
   private autoScroll: AutoScroll | null = null;
+  private dragCursor: DragCursor | null = null;
   /** The named drop zone (a tab pill) that is the current drop target. */
   private dropZone: HTMLElement | null = null;
   /** Whether the current target takes the drop into itself (an empty toggle). */
@@ -612,6 +614,8 @@ export class DragController extends Module {
     // Set global dragging state
     const wrapper = this.Blok.UI.nodes.wrapper;
     wrapper.setAttribute(DATA_ATTR.dragging, 'true');
+    this.dragCursor = new DragCursor(wrapper, this.Blok.UI.nodes.redactor);
+    this.dragCursor.moveTo(this.stateMachine.getSourceBlock()?.holder ?? null);
 
     // Notion keeps `grabbing` over the whole page, outside the editor too. An
     // inline value on the root, not a mark: no stylesheet rule hangs off it.
@@ -691,6 +695,7 @@ export class DragController extends Module {
 
     const elementUnderCursor = this.elementUnderPointer(clientX, clientY);
 
+    this.dragCursor?.moveTo(elementUnderCursor, { x: clientX, y: clientY });
     if (!elementUnderCursor) {
       this.stateMachine.updateTarget(null, null);
       this.parentTint.show(null);
@@ -3144,6 +3149,8 @@ export class DragController extends Module {
       this.pageCursorBefore = null;
     }
     wrapper.removeAttribute(DATA_ATTR.dragging);
+    this.dragCursor?.clear();
+    this.dragCursor = null;
     wrapper.removeAttribute(DATA_ATTR.draggingMulti);
     wrapper.removeAttribute(DATA_ATTR.duplicating);
     this.stateMachine.getSourceBlocks()?.forEach(block => block.holder.removeAttribute(DATA_ATTR.dragSource));

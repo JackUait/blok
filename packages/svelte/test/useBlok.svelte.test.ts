@@ -705,6 +705,19 @@ describe('tools', () => {
     expect(blok.tools.update).toHaveBeenLastCalledWith('a', { toolbox: undefined });
   });
 
+  it('keeps a component toolbox title when the host sets only another icon, not when it sets a title', async () => {
+    const titleEl = document.createElement('span');
+    const Card = svelteTool({ __buildPortalToolbox: () => ({ icon: '<svg></svg>', titleEl }) });
+    const tools = (toolbox: unknown): UseBlokConfig => ({ tools: { card: { class: Card, toolbox: toolbox as never } } });
+    const { view, blok } = await start({ config: tools({ icon: '<i></i>' }) });
+
+    expect(toolsOf(blok).card.toolbox).toEqual({ icon: '<i></i>', titleEl });
+    view.set({ config: tools({ icon: '<b></b>' }) });
+    expect(blok.tools.update).toHaveBeenLastCalledWith('card', { toolbox: { icon: '<b></b>', titleEl } });
+    view.set({ config: tools({ title: 'Own' }) });
+    expect(blok.tools.update).toHaveBeenLastCalledWith('card', { toolbox: { title: 'Own' } });
+  });
+
   it('brings a component toolbox title back when `toolbox: false` is lifted', async () => {
     const built = { titleElement: 'made for this editor' };
     const build = vi.fn(() => built);

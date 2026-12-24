@@ -124,7 +124,7 @@ export function manageBlok(
     const built = readBuildConfig();
     const holder = document.createElement('div');
     const registry = createBlockPortalRegistry();
-    const portalToolbox = createPortalToolboxes(registry);
+    const resolveToolbox = createPortalToolboxes(registry);
     const content = createContentState(built.data);
     const toolConfigs = new Map<string, Record<string, unknown>>();
     // Set when the editor is on its way out.
@@ -163,7 +163,7 @@ export function manageBlok(
       ...createFixedCallbacks(readCallback, built),
       ...Object.fromEntries(LIVE_HANDLER_KEYS.map((key) => [key, presence.get(key) === true ? handlers[key] : undefined])),
       ...(isPlainObject(boundTools)
-        ? { tools: injectRegistry(boundTools, registry, portalToolbox) as UseBlokConfig['tools'] }
+        ? { tools: injectRegistry(boundTools, registry, resolveToolbox) as UseBlokConfig['tools'] }
         : {}),
       holder,
     });
@@ -190,7 +190,7 @@ export function manageBlok(
       destroy,
       registry,
       handlers,
-      portalToolbox,
+      resolveToolbox,
       collaboration: built.collaboration,
       content,
       collaborationWarned: false,
@@ -434,7 +434,7 @@ export function manageBlok(
       }
       session.toolboxes.set(name, latest);
       untrack(() => {
-        const toolbox = latest ?? session.portalToolbox(name, entry);
+        const toolbox = session.resolveToolbox(name, entry, latest);
 
         session.blok.tools.update(name, { toolbox: toolbox as never });
       });

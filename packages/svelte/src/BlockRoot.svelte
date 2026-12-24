@@ -50,7 +50,12 @@
       return;
     }
     failure.retry = null;
-    untrack(retry);
+    // After this flush: in Svelte's async mode a retry inside it fails again.
+    queueMicrotask(() => {
+      if (entry.handle !== null) {
+        retry();
+      }
+    });
   });
 </script>
 

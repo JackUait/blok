@@ -4,6 +4,8 @@ import { BlockEntry, createBlockPortalRegistry } from '../src/block-portal-regis
 import Probe from './fixtures/Probe.svelte';
 import Fragile from './fixtures/Fragile.svelte';
 import { asBlock } from './fixtures/component.js';
+import { ThrowOnDestroy } from './fixtures/components.js';
+import { settle } from './fixtures/harness.svelte.js';
 
 const probe = asBlock(Probe);
 const context = (theme = 'dark'): Map<unknown, unknown> => new Map<unknown, unknown>([['theme', theme]]);
@@ -166,7 +168,7 @@ describe('BlockPortalRegistry', () => {
     expect(seen).toEqual([true]);
   });
 
-  it('keeps one broken block from breaking register, and shows it again once its props are fixed', () => {
+  it('keeps one broken block from breaking register, and shows it again once its props are fixed', async () => {
     const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const registry = createBlockPortalRegistry();
     const host = makeHost();
@@ -185,11 +187,12 @@ describe('BlockPortalRegistry', () => {
 
     registry.setProps('a', { bad: false });
     flushSync();
+    await Promise.resolve();
 
     expect(host.querySelector('.fragile')?.textContent).toBe('fine');
   });
 
-  it('recovers when a mounted block breaks on an update', () => {
+  it('recovers when a mounted block breaks on an update', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const registry = createBlockPortalRegistry();
     const host = makeHost();
@@ -202,6 +205,23 @@ describe('BlockPortalRegistry', () => {
 
     registry.setProps('a', { bad: false });
     flushSync();
+    await Promise.resolve();
     expect(host.querySelector('.fragile')?.textContent).toBe('fine');
+  });
+
+  it('reports a component that throws in its cleanup, and still removes the others', async () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const registry = createBlockPortalRegistry();
+    const [host, healthy] = [makeHost(), makeHost()];
+    const detach = registry.attach(context());
+
+    registry.register('a', new BlockEntry({ hostEl: host, component: asBlock(ThrowOnDestroy), props: {} }));
+    registry.register('b', entry(healthy));
+    flushSync();
+    expect(detach).not.toThrow();
+    await settle();
+    expect(errors).toHaveBeenCalledTimes(1);
+    expect(host.textContent).toBe('');
+    expect(healthy.querySelector('.probe')).toBeNull();
   });
 });

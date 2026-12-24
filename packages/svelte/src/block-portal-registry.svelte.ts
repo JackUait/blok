@@ -109,7 +109,9 @@ export const createBlockPortalRegistry = (): BlockPortalRegistry => {
 
     entry.handle = null;
     if (handle !== null) {
-      void unmount(handle);
+      unmount(handle).catch((error: unknown) => {
+        console.error('[Blok] Unmounting a block component failed.', error);
+      });
     }
   };
 

@@ -175,7 +175,6 @@ const ownWaits = (scanned: FileScan, options: ts.ObjectLiteralExpression): strin
   });
 };
 
-/** Times that a file sets for its hints by itself. In a file with hints, an object with a time and no `duration` counts as options. */
 /** The waits in one options object that do not come from the tooltip module. */
 const ownWaits = (scanned: FileScan, options: ts.ObjectLiteralExpression): string[] => {
   const named = new Map(options.properties.map((property) => [property.name?.getText() ?? '', property]));
@@ -189,6 +188,7 @@ const ownWaits = (scanned: FileScan, options: ts.ObjectLiteralExpression): strin
   });
 };
 
+/** Times that a file sets for its hints by itself. In a file with hints, an object with a time and no `duration` counts as options. */
 const privateTimes = (scanned: FileScan): string[] => {
   const found: string[] = [];
   const nodes: ts.Node[] = [];

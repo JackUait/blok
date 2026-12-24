@@ -424,7 +424,20 @@ export function useBlok(
       });
   };
 
-  // Reactive prop sync. Each watcher also depends on `editor`, so it re-applies
+  /**
+   * The editor the props describe. Null from the moment `recreateKey` moves on:
+   * the watchers below run before the recreate, and giving the old editor the
+   * next document's props could drop its `onSave` before the last save.
+   */
+  const currentEditor = (): Blok | null => {
+    // Read both first: `session` is not reactive, so a skipped read leaves a watcher asleep.
+    const live = editor.value;
+    const key = readRecreateKey();
+
+    return state.session === null || Object.is(key, state.session.key) ? live : null;
+  };
+
+  // Reactive prop sync. Each watcher also depends on the editor, so it re-applies
   // once the instance appears (the Vue analog of React's `editor` effect-dep).
   // `theme`/`width`/`placeholder` guard on `=== undefined` (NOT falsiness) so a
   // real `placeholder: false` (clear) still propagates.
@@ -433,7 +446,7 @@ export function useBlok(
   // `readOnly.togglesInPlace` — so no recreation is ever needed).
   watch(
     [
-      editor,
+      currentEditor,
       () => normalizeReadOnlyConfig(mergedConfig().readOnly).enabled,
       () => normalizeReadOnlyConfig(mergedConfig().readOnly).hideControls,
       () => typeof mergedConfig().readOnly === 'object',
@@ -449,7 +462,7 @@ export function useBlok(
   // hideToolbar toggles the hover toolbar and its gutter in place. Coerces
   // undefined to false (like readOnly) so clearing the option propagates.
   watch(
-    [editor, () => mergedConfig().hideToolbar],
+    [currentEditor, () => mergedConfig().hideToolbar],
     ([ed, hideToolbar]) => {
       if (ed) {
         ed.toolbar.setHidden(Boolean(hideToolbar));
@@ -462,7 +475,7 @@ export function useBlok(
   // Unset stays unset (no call), so an app that never passes the prop keeps
   // core's own default rather than having it re-asserted on every boot.
   watch(
-    [editor, () => mergedConfig().toolbarPosition],
+    [currentEditor, () => mergedConfig().toolbarPosition],
     ([ed, toolbarPosition]) => {
       if (ed && toolbarPosition !== undefined) {
         ed.toolbar.setPosition(toolbarPosition);
@@ -472,7 +485,7 @@ export function useBlok(
   );
 
   watch(
-    [editor, () => mergedConfig().theme],
+    [currentEditor, () => mergedConfig().theme],
     ([ed, theme]) => {
       if (ed && theme !== undefined) {
         ed.theme.set(theme);
@@ -482,7 +495,7 @@ export function useBlok(
   );
 
   watch(
-    [editor, () => mergedConfig().contrast],
+    [currentEditor, () => mergedConfig().contrast],
     ([ed, contrast]) => {
       if (ed && contrast !== undefined) {
         ed.contrast.set(contrast);
@@ -492,7 +505,7 @@ export function useBlok(
   );
 
   watch(
-    [editor, () => mergedConfig().width],
+    [currentEditor, () => mergedConfig().width],
     ([ed, width]) => {
       if (ed && width !== undefined) {
         ed.width.set(width);
@@ -502,7 +515,7 @@ export function useBlok(
   );
 
   watch(
-    [editor, () => mergedConfig().placeholder],
+    [currentEditor, () => mergedConfig().placeholder],
     ([ed, placeholder]) => {
       if (ed && placeholder !== undefined) {
         ed.placeholder.set(placeholder);
@@ -516,7 +529,7 @@ export function useBlok(
   // already injects. Deep-equal-deduped because `tokens` is typically a fresh
   // object literal; `deep: true` so mutating the same object still propagates.
   watch(
-    [editor, () => mergedConfig().style?.tokens],
+    [currentEditor, () => mergedConfig().style?.tokens],
     ([ed, tokens]) => {
       if (!ed || tokens === undefined || deepEqual(tokens, appliedTokens.value)) {
         return;
@@ -537,7 +550,7 @@ export function useBlok(
   // `create` seeds the baseline: construction already applied that value, so
   // only genuine changes push.
   watch(
-    [editor, () => mergedConfig().i18n],
+    [currentEditor, () => mergedConfig().i18n],
     ([ed, i18n]) => {
       const previous = appliedI18n.value;
 
@@ -573,7 +586,7 @@ export function useBlok(
   };
 
   watch(
-    [editor, () => mergedConfig().inlineToolbar],
+    [currentEditor, () => mergedConfig().inlineToolbar],
     ([ed, inlineToolbar]) => {
       if (!ed || inlineToolbar === undefined) {
         return;
@@ -594,7 +607,7 @@ export function useBlok(
   );
 
   watch(
-    [editor, () => mergedConfig().autofocus],
+    [currentEditor, () => mergedConfig().autofocus],
     ([ed, autofocus]) => {
       if (ed && autofocus) {
         ed.focus();
@@ -631,7 +644,7 @@ export function useBlok(
   // reversible. Identity is never diffed: the wrappers forward to the latest
   // config already.
   watch(
-    [editor, () => JSON.stringify(readHandlerPresence(mergedConfig()))],
+    [currentEditor, () => JSON.stringify(readHandlerPresence(mergedConfig()))],
     ([ed]) => {
       const { session } = state;
 
@@ -685,7 +698,7 @@ export function useBlok(
   // against the baseline (so an unchanged reference, including the editor's own
   // echoed output, is a no-op) and serialized via `renderChain`.
   watch(
-    [editor, () => mergedConfig().data],
+    [currentEditor, () => mergedConfig().data],
     ([ed, data]) => {
       if (!ed) {
         return;

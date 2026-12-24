@@ -15,6 +15,7 @@ import { BlokContentDirective } from '../../../packages/angular/src/blok-content
 import {
   createAngularInlineTool,
   injectInlineTool,
+  type AngularInlineTool,
   type CreateAngularInlineToolSpec,
 } from '../../../packages/angular/src/createAngularInlineTool';
 import type { BlokAngularConfig } from '../../../packages/angular/src/types';
@@ -53,7 +54,7 @@ class Host {
 
 const mark: MarkSpec = { tag: 'mark', className: 'hl' };
 
-const createTool = (spec: Partial<CreateAngularInlineToolSpec> = {}): ReturnType<typeof createAngularInlineTool> =>
+const createTool = (spec: Partial<CreateAngularInlineToolSpec> = {}): AngularInlineTool =>
   createAngularInlineTool({ type: 'highlight', component: HighlightIcon, ...spec });
 
 const staticsOf = (Tool: WeakKey, names: string[]): Record<string, unknown> =>

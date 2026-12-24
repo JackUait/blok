@@ -1,4 +1,6 @@
 /** Every config key is an input or an output of `<blok-editor>`. */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { ChangeDetectionStrategy, Component, reflectComponentType } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -10,11 +12,15 @@ import { blokRegistry } from './_mock-blok';
 import { BlokEditorComponent } from '../../../packages/angular/src/blok-editor.component';
 import { CONFIG_INPUT_KEYS } from '../../../packages/angular/src/config-inputs';
 import { provideBlok } from '../../../packages/angular/src/provide-blok';
-import type { BlokAngularConfig } from '../../../packages/angular/src/types';
-import { USE_BLOK_CONFIG_KEYS } from '../../../packages/react/src/config-keys';
+
+/** The type system keeps this list of React's complete. Read as text: its types need React. */
+const CONFIG_KEYS = Array.from(
+  readFileSync(join(__dirname, '../../../packages/react/src/config-keys.ts'), 'utf-8').matchAll(/^ {2}'(\w+)',$/gm),
+  ([, key]) => key
+);
 
 /** Keys whose input or output has another name. */
-const OTHER_NAMES: Partial<Record<keyof BlokAngularConfig, string>> = {
+const OTHER_NAMES: Partial<Record<string, string>> = {
   style: 'styleTokens',
   onReady: 'ready',
   onSave: 'save',
@@ -56,7 +62,11 @@ afterEach(() => {
 });
 
 describe('config keys of <blok-editor>', () => {
-  it.each(USE_BLOK_CONFIG_KEYS)('%s has an input or an output', (key) => {
+  it('knows the config keys', () => {
+    expect(CONFIG_KEYS).toEqual(expect.arrayContaining([...CONFIG_INPUT_KEYS]));
+  });
+
+  it.each(CONFIG_KEYS)('%s has an input or an output', (key) => {
     const mirror = reflectComponentType(BlokEditorComponent);
     const names = [...(mirror?.inputs ?? []), ...(mirror?.outputs ?? [])].map(({ templateName }) => templateName);
 

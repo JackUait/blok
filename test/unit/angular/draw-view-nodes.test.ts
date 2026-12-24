@@ -10,7 +10,7 @@ const doc = (...blocks: Array<[type: string, data: Record<string, unknown>]>): O
   blocks: blocks.map(([type, data], index) => ({ id: `b${index}`, type, data })),
 });
 
-const draw = (data: OutputData | null, options?: BlocksToHtmlOptions, root = document.createElement('div')): HTMLElement => {
+const draw = (data: OutputData | null, options?: BlocksToHtmlOptions, root: HTMLElement = document.createElement('div')): HTMLElement => {
   drawViewNodes(TestBed.inject(RendererFactory2).createRenderer(null, null), root, blocksToViewNodes(data, options));
 
   return root;

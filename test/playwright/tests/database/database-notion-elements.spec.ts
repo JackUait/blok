@@ -530,7 +530,7 @@ test.describe('property header menu: Edit property opens one level at a time (re
     expect(short?.x).toBeCloseTo(headerBox?.x ?? -1, 1);
     // Sub-pixel: the tooltip places itself with the whole-pixel clientHeight.
     expect((short?.y ?? 0) + (short?.height ?? 0)).toBeCloseTo((headerBox?.y ?? 0) - 6, 0);
-    await expect(hint).toHaveCSS('border-radius', '10px');
+    await expect(hint).toHaveCSS('border-radius', '6px');
     expect(await hintLines()).toEqual([
       { text: 'Amount', size: '12px', weight: '400' },
       { text: 'Short one', size: '12px', weight: '400' },

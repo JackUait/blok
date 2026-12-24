@@ -702,15 +702,23 @@ export class BlokEditorComponent implements AfterViewInit, DoCheck, OnDestroy, C
       };
     }
 
-    if (this.themeChange.observed) {
-      cfg.onThemeChange = (resolved: ResolvedTheme): void =>
+    // Always wired: these only notify, and a listener can be added after mount.
+    cfg.onThemeChange = (resolved: ResolvedTheme): void => {
+      if (this.themeChange.observed) {
         this.ngZone.run(() => this.themeChange.emit(resolved));
-    }
 
-    if (this.contrastChange.observed) {
-      cfg.onContrastChange = (resolved: ResolvedContrast): void =>
+        return;
+      }
+      this.hostConfig(session).onThemeChange?.(resolved);
+    };
+    cfg.onContrastChange = (resolved: ResolvedContrast): void => {
+      if (this.contrastChange.observed) {
         this.ngZone.run(() => this.contrastChange.emit(resolved));
-    }
+
+        return;
+      }
+      this.hostConfig(session).onContrastChange?.(resolved);
+    };
 
     // The directive makes these three call the latest function. They return
     // values to core, so never wrap them in ngZone.run.

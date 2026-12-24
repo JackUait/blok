@@ -187,6 +187,20 @@ describe.each([['<blok-editor>', ComponentHost], ['[blokContent]', DirectiveHost
     expect(calls).toEqual(['new:paste', 'new:error', 'new:image', 'new:user', 'new:theme', 'new:contrast']);
   });
 
+  it('calls onThemeChange and onContrastChange gained after the editor is ready', async () => {
+    const fixture = await mountReady(type, {});
+    const onThemeChange = vi.fn();
+    const onContrastChange = vi.fn();
+
+    await setConfig(fixture, { onThemeChange, onContrastChange });
+    const built = blokRegistry.last.config as Record<string, ((value: string) => void) | undefined>;
+
+    built.onThemeChange?.('dark');
+    built.onContrastChange?.('high');
+    expect(onThemeChange.mock.calls).toEqual([['dark']]);
+    expect(onContrastChange.mock.calls).toEqual([['high']]);
+  });
+
   it('pastes the html as it is once onBeforePaste is dropped', async () => {
     const fixture = await mountReady(type, { onBeforePaste: () => null });
 
@@ -212,6 +226,22 @@ describe('a changed callback', () => {
 
     expect(old).not.toHaveBeenCalled();
     expect(next).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['themeChange', 'contrastChange'] as const)('%s reaches a listener added after mount', async (output) => {
+    const fixture = TestBed.createComponent(BlokEditorComponent);
+
+    await settle(fixture);
+    blokRegistry.last.resolveReady();
+    await settle(fixture);
+    const listener = vi.fn();
+
+    fixture.componentInstance[output].subscribe(listener);
+    const name = output === 'themeChange' ? 'onThemeChange' : 'onContrastChange';
+
+    (blokRegistry.last.config[name] as ((value: string) => void) | undefined)?.('dark');
+
+    expect(listener.mock.calls).toEqual([['dark']]);
   });
 
   it('of [blokContent] replaces the installed handler', async () => {

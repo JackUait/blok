@@ -41,7 +41,8 @@ import type { MarkdownImportConfig } from '@bloklabs/core/markdown';
  * - `readOnly` — calls `editor.readOnly.set(enabled, { hideControls })`; the
  *   object form's `hideControls` is live too (toggles in place — see
  *   `editor.readOnly.togglesInPlace`)
- * - `hideToolbar` — calls `editor.toolbar.setHidden(value)` (undefined → false)
+ * - `hideToolbar` — calls `editor.toolbar.setHidden(value)` (once set,
+ *   undefined shows the toolbar again)
  * - `toolbarPosition` — calls `editor.toolbar.setPosition(value)`
  * - `inlineToolbar` — calls `editor.tools.setInlineToolbar(value)`
  *   (content-compared, so a fresh array with the same names is a no-op)
@@ -57,7 +58,8 @@ import type { MarkdownImportConfig } from '@bloklabs/core/markdown';
  *   and undo history survive a language switch). `defaultLocale` is not
  *   forwarded — it only affects the initial locale resolution.
  * - `data` — re-renders via `editor.render(value)` when content changes
- *   (deep-equal–deduped and serialized; seeds the initial content at creation)
+ *   (deep-equal–deduped and serialized; seeds the initial content at creation).
+ *   A failed render goes to `app.config.errorHandler`, or to the console
  * - `onChange`, `onSave`, `onEnter`, `onSubmit`, `onBeforeRender`,
  *   `onAfterRender` — calls `editor.handlers.set({ ... })` when a callback
  *   APPEARS or DISAPPEARS. Callback presence is load-bearing in core (an
@@ -66,9 +68,10 @@ import type { MarkdownImportConfig } from '@bloklabs/core/markdown';
  *   leaving a stale one behind. Callback IDENTITY is always live — the adapter
  *   forwards to the latest render, so you never need to memoize them.
  *
- * `onBeforePaste`, `onThemeChange` and `onContrastChange` always call the newest
- * function. So do `onError`, `onImageFailure` and `resolveUser`, but only when one
- * was passed at creation: adding the first one later needs a new editor.
+ * `onBeforePaste`, `onError`, `onImageFailure`, `onThemeChange` and
+ * `onContrastChange` always call the newest function. So do `resolveUser` and
+ * `notifier`, but only when one was passed at creation: adding the first one later
+ * needs a new editor. Take `notifier` away and the one from creation is called.
  *
  * When `recreateKey` changes, the old editor's last callbacks go to the config
  * it had before the change. A handler that reads the document id from a ref when
@@ -133,7 +136,7 @@ export type BreadcrumbsProps = Omit<BreadcrumbsOptions, 'holder'>;
 
 /**
  * Notion's breadcrumb bar in a `<div>` of your own: the core `Breadcrumbs`,
- * kept in step with the props. A new `trail` array is drawn in place; a new
+ * kept in step with the props. A new or edited `trail` array is drawn in place; a new
  * `trail` function is read again. `pages` hooks are read live. A change to
  * `look`, `navigator`, `label`, `messages` or `nonce` rebuilds the bar.
  * Slot content is not rendered.
@@ -803,7 +806,7 @@ export type VueBlockViewProps<Data, Config = Record<string, unknown>> = Omit<
 >;
 
 /** Spec for {@link createVueBlock}. Authored as a `.ts` render function (no SFC). */
-export interface CreateVueBlockSpec<Data extends BlockToolData = BlockToolData, Config = Record<string, unknown>> {
+export interface CreateVueBlockSpec<Data = BlockToolData, Config = Record<string, unknown>> {
   type: string;
   /** Its entry, or entries, in the toolbox. `icon` and `title` may be drawn by Vue. */
   toolbox?: VueToolboxConfig;
@@ -847,7 +850,8 @@ export interface CreateVueBlockSpec<Data extends BlockToolData = BlockToolData, 
   /**
    * Cmd/Ctrl+Enter on this block while it is selected — core's
    * `onNavigationActivate` hook (open a page, start a viewer). Return true
-   * when it acted. Without it, Cmd+Enter goes to `onNavigationEnter`.
+   * when it acted. Without it, Cmd+Enter goes to `onNavigationEnter`, except in
+   * read-only.
    * @param event - the keydown
    * @param block - this block's per-block API
    */
@@ -1003,7 +1007,7 @@ export interface VueBlockMountedContext {
  * });
  * ```
  */
-export declare function createVueBlock<Data extends BlockToolData = BlockToolData, Config = Record<string, unknown>>(
+export declare function createVueBlock<Data = BlockToolData, Config = Record<string, unknown>>(
   spec: CreateVueBlockSpec<Data, Config>
 ): BlockToolConstructable;
 

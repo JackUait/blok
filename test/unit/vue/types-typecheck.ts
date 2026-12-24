@@ -89,3 +89,14 @@ type _InlineHandleMatches = Expect<Equal<Published.InlineToolHandle<{ color: str
 type _LocaleIsAProp = Expect<Equal<Published.BlokEditorProps['locale'], string | undefined>>;
 
 export type { _SpecKeysMatch, _HooksMatch, _InlineSpecMatches, _InlineHandleMatches, _LocaleIsAProp };
+
+// An interface has no index signature, so a published `Data extends BlockToolData` refuses it.
+interface NoteData {
+  text: string;
+}
+type _InterfaceData = Expect<Equal<Published.CreateVueBlockSpec<NoteData>['type'], string>>;
+type _FactoryTakesInterfaceData = Expect<
+  typeof Published.createVueBlock<NoteData> extends (spec: Published.CreateVueBlockSpec<NoteData>) => unknown ? true : false
+>;
+
+export type { _InterfaceData, _FactoryTakesInterfaceData };

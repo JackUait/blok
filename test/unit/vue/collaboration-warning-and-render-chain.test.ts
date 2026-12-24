@@ -31,8 +31,9 @@ const lastBlok = (): MockBlokInstance => {
 
 function mountHarness(
   initial: UseBlokConfig,
-  recreateKey?: Ref<unknown>
-): { config: UseBlokConfig } {
+  recreateKey?: Ref<unknown>,
+  errorHandler?: (error: unknown) => void
+): { config: UseBlokConfig; unmount: () => void } {
   const config = reactive({ ...initial });
 
   const Harness = defineComponent({
@@ -46,9 +47,9 @@ function mountHarness(
     },
   });
 
-  mount(Harness);
+  const wrapper = mount(Harness, { global: { config: { errorHandler } } });
 
-  return { config };
+  return { config, unmount: () => wrapper.unmount() };
 }
 
 /** Let Node's microtask queue drain far enough for an unhandled rejection to be reported. */
@@ -70,6 +71,8 @@ describe('useBlok collaboration warning and render chain', () => {
     vi.spyOn(console, 'warn').mockImplementation((...args: unknown[]) => {
       warnings.push(args.map(String).join(' '));
     });
+    // A failed render is reported there.
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
   });
 
   afterEach(() => {
@@ -146,6 +149,41 @@ describe('useBlok collaboration warning and render chain', () => {
       } finally {
         process.off('unhandledRejection', onUnhandled);
       }
+    });
+
+    it.each([true, false])('reports the error to the app (own errorHandler: %s)', async (hasHandler) => {
+      const errorHandler = vi.fn();
+      const { config } = mountHarness({ data: doc('a') }, undefined, hasHandler ? errorHandler : undefined);
+      const failure = new Error('render blew up');
+
+      lastBlok().resolveReady();
+      await flushPromises();
+      lastBlok().render.mockRejectedValueOnce(failure);
+      config.data = doc('b');
+      await flushPromises();
+
+      const reported: unknown[][] = hasHandler ? errorHandler.mock.calls : vi.mocked(console.error).mock.calls;
+
+      expect(reported.map(([error]) => error)).toEqual([failure]);
+    });
+
+    it('does not report a render that the unmount cut short', async () => {
+      const { config, unmount } = mountHarness({ data: doc('a') });
+
+      lastBlok().resolveReady();
+      await flushPromises();
+      const pending: { reject: (error: Error) => void } = { reject: () => undefined };
+
+      lastBlok().render.mockReturnValueOnce(new Promise<void>((_resolve, reject) => {
+        pending.reject = reject;
+      }));
+      config.data = doc('b');
+      await flushPromises();
+      unmount();
+      pending.reject(new Error('the editor is gone'));
+      await flushPromises();
+
+      expect(console.error).not.toHaveBeenCalled();
     });
 
     it('keeps rendering later data after a failed render', async () => {

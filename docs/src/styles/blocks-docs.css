@@ -38,7 +38,7 @@
 /* The framework switch above the groups. Same parts as the package manager tabs. */
 .d-fw-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12.5px; font-weight: 500; color: var(--ink2); }
 .d-fw-top b { font-weight: 600; color: var(--ink); }
-.d-fw { margin-top: 8px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; padding: 3px; border-radius: 12px; background: var(--fill); }
+.d-fw { margin-top: 8px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; padding: 3px; border-radius: 12px; background: var(--fill); }
 .d-fw button { display: grid; place-items: center; height: 32px; border-radius: 9px; color: var(--ink2); }
 .d-fw button:hover { color: var(--ink); }
 .d-fw button.on { background: var(--paper); color: var(--ink); }

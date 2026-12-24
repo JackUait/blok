@@ -32,6 +32,7 @@ describe("configuration section: mount options vs live state", () => {
     // Adapters follow the same contract.
     expect(description).toContain("React");
     expect(description).toContain("Vue");
+    expect(description).toContain("Svelte");
     expect(description).toContain("Angular");
   });
 

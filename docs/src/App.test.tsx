@@ -22,7 +22,7 @@ import NotFoundRoute from './routes/not-found';
 vi.mock('shiki/core', () => ({
   createHighlighterCore: vi.fn(() =>
     Promise.resolve({
-      getLoadedLanguages: () => ['bash', 'typescript', 'tsx', 'vue', 'html'],
+      getLoadedLanguages: () => ['bash', 'typescript', 'tsx', 'vue', 'svelte', 'html'],
       codeToHtml: (code: string) => `<pre class="shiki"><code>${code}</code></pre>`,
     })
   ),

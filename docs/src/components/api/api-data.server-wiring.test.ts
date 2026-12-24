@@ -103,7 +103,7 @@ describe("server wiring config keys", () => {
   // [config]; collaboration is in the second group, and a reader hunting for a
   // [collaboration] input finds nothing unless the escape hatch names it.
   it("routes collaboration through the frameworks the way each one takes it", () => {
-    expect(row("collaboration")?.description).toMatch(/React and Vue/);
+    expect(row("collaboration")?.description).toMatch(/React, Vue and Svelte/);
     expect(row("collaboration")?.description).toMatch(/\[config\]/);
     expect(section("blok-editor").description).toMatch(/collaboration/);
   });

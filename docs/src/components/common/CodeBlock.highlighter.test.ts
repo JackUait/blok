@@ -8,7 +8,7 @@ import { getHighlighter, SUPPORTED_LANGUAGES } from "./CodeBlock";
 const THEME = "blocks";
 const SCRIPT = 'const answer = "forty-two"; // note\nif (answer) { call(1); }';
 const MARKUP = '<div class="note"><b>hi</b></div>';
-const sampleFor = (lang: string): string => (lang === "html" || lang === "vue" ? MARKUP : SCRIPT);
+const sampleFor = (lang: string): string => (["html", "svelte", "vue"].includes(lang) ? MARKUP : SCRIPT);
 
 describe("CodeBlock with the real shiki highlighter", () => {
   // shiki 4.6 inflates its inlined wasm with Blob.stream(), which jsdom's Blob

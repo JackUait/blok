@@ -7,14 +7,15 @@ import type { Snippet } from './framework-snippets';
  *
  * Examples fall into three shapes, detected automatically:
  * - **setup**    — constructs the editor (`new Blok({...})`). Regenerated as the
- *   real per-framework mount: `useBlok` + `<BlokContent>` for react/vue, an
+ *   real per-framework mount: `useBlok` + `<BlokContent>` for react/vue/svelte, an
  *   `@Component` with `<blok-editor>` for angular.
  * - **api-call** — calls into an existing `editor` instance. The handle is
  *   nullable in the adapters (`useBlok` returns `Blok | null`), so the body is
  *   guarded once rather than optional-chaining every access — otherwise the
  *   call's result is `undefined` and downstream `data.blocks` no longer
  *   type-checks. React narrows with `if (editor) { … }`, vue captures
- *   `editor.value` into a local const first, and angular wraps the body in an
+ *   `editor.value` into a local const first, svelte does the same with
+ *   `blok.current`, and angular wraps the body in an
  *   `onReady(editor)` handler. Lifecycle-owned teardown (`destroy()`) is
  *   adapter-managed, so it is replaced with a note instead of a call.
  * - **agnostic** — no editor at all (JSON shapes, types, a tool class). Returned
@@ -92,6 +93,9 @@ const adaptApiCall = (code: string, framework: Framework): Snippet => {
       const body = indent(code.replace(/\beditor\./g, 'blok.'), 2);
       return { code: `const blok = editor.value;\nif (blok) {\n${body}\n}`, language: 'typescript' };
     }
+    case 'svelte':
+      // Read the reactive getter once, so narrowing holds across the calls.
+      return { code: `const editor = blok.current;\nif (editor) {\n${indent(code, 2)}\n}`, language: 'typescript' };
     case 'angular': {
       const isAsync = /\bawait\b/.test(code);
       const head = `${isAsync ? 'async ' : ''}onReady(editor: Blok) {`;
@@ -186,6 +190,26 @@ const buildVueSetup = (parsed: ParsedSetup): Snippet => {
   return { code, language: 'vue' };
 };
 
+const buildSvelteSetup = (parsed: ParsedSetup): Snippet => {
+  const script = [
+    ...parsed.leadingComment,
+    "import { useBlok, BlokContent } from '@bloklabs/svelte';",
+    ...parsed.toolImports,
+    '',
+    'const blok = useBlok(() => ({',
+    parsed.configWithoutHolder,
+    '}));',
+  ].join('\n');
+  const code = [
+    '<script lang="ts">',
+    indent(script, 2),
+    '</script>',
+    '',
+    '<BlokContent editor={blok.current} />',
+  ].join('\n');
+  return { code, language: 'svelte' };
+};
+
 const buildAngularSetup = (parsed: ParsedSetup): Snippet => {
   const hasTools = parsed.toolsLiteral !== null;
   const template = hasTools
@@ -222,6 +246,8 @@ const adaptSetup = (code: string, framework: Framework): Snippet => {
       return buildReactSetup(parsed);
     case 'vue':
       return buildVueSetup(parsed);
+    case 'svelte':
+      return buildSvelteSetup(parsed);
     case 'angular':
       return buildAngularSetup(parsed);
     default:
@@ -234,7 +260,7 @@ const adaptSetup = (code: string, framework: Framework): Snippet => {
 /**
  * Rewrites `code` for the active `framework`. `baseLanguage` is the language the
  * vanilla / agnostic variant is highlighted with (defaults to TypeScript); the
- * framework variants pick their own language where it differs (tsx, vue).
+ * framework variants pick their own language where it differs (tsx, vue, svelte).
  */
 export const adaptExample = (
   code: string,

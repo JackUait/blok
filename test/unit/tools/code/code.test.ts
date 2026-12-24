@@ -1889,7 +1889,7 @@ describe('CodeTool', () => {
       simulateInput(codeEl);
       simulateInput(codeEl);
       await vi.advanceTimersByTimeAsync(600);
-      expect(mockDetectLanguage.mock.calls).toEqual([['']]);
+      expect(mockDetectLanguage.mock.calls).toEqual([['', expect.any(Function)]]);
 
       // Observable: after the single detection resolves, settings includes detected language
       await vi.advanceTimersByTimeAsync(0);

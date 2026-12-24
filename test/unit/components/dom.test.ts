@@ -495,5 +495,20 @@ describe('Dom helper utilities', () => {
       expect(Dom.canSetCaret(el)).toBe(true);
     });
   });
-});
 
+  it('tells highlighted code from block content with one simple search', () => {
+    const code = document.createElement('code');
+
+    code.innerHTML = '<span class="token">a<span>b</span></span><br>'.repeat(20);
+    const search = vi.spyOn(code, 'querySelector');
+
+    expect(Dom.containsOnlyInlineElements(code)).toBe(true);
+    expect(search).toHaveBeenCalledTimes(1);
+
+    code.lastElementChild?.before(document.createElement('b'));
+    expect(Dom.containsOnlyInlineElements(code)).toBe(true);
+
+    code.querySelector('b')?.append(document.createElement('p'));
+    expect(Dom.containsOnlyInlineElements(code)).toBe(false);
+  });
+});

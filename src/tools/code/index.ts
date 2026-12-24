@@ -127,6 +127,7 @@ export class CodeTool implements BlockTool {
   private _highlightRafId: number | null = null;
   private _detectedLanguage: string | null = null;
   private _detectionTimeoutId: ReturnType<typeof setTimeout> | null = null;
+  private _detectionRun = 0;
   private _highlightCleanup: (() => void) | null = null;
   private _highlightedLang: string | null = null;
   private _lineRows: number[] = [];
@@ -1219,11 +1220,17 @@ export class CodeTool implements BlockTool {
       clearTimeout(this._detectionTimeoutId);
     }
 
+    this._detectionRun++;
+
+    const run = this._detectionRun;
+    // A newer edit has its own detection on the way.
+    const isStale = (): boolean => run !== this._detectionRun || this._dom === null;
+
     this._detectionTimeoutId = setTimeout(() => {
       this._detectionTimeoutId = null;
       const code = this._dom?.codeElement.textContent ?? '';
-      void detectLanguage(code).then((detected) => {
-        if (detected === this._detectedLanguage) {
+      void detectLanguage(code, isStale).then((detected) => {
+        if (isStale() || detected === this._detectedLanguage) {
           return;
         }
         this._detectedLanguage = detected;

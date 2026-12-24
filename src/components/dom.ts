@@ -513,7 +513,9 @@ export class Dom {
   public static containsOnlyInlineElements(data: string | HTMLElement): boolean {
     const wrapper = isString(data) ? parseUntrustedHtml(data) : data;
 
-    return wrapper.querySelector(Dom.blockElements.join(',')) === null;
+    // Highlighted code is tens of thousands of spans, and this runs after every letter.
+    return wrapper.querySelector(':not(span, br)') === null
+      || wrapper.querySelector(Dom.blockElements.join(',')) === null;
   }
 
   /**

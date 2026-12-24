@@ -7,7 +7,16 @@ import {
 } from './block-portal-registry';
 import type { API, SanitizerConfig } from '@/types';
 import type { MarkSnapshot, MarkSpec } from '@/types';
-import type { InlineTool, InlineToolConstructorOptions, MenuConfig } from '@/types/tools';
+import type { InlineTool, InlineToolConstructable, InlineToolConstructorOptions, MenuConfig } from '@/types/tools';
+
+const INLINE_STATICS = [
+  'describe',
+  'allowCaretShortcut',
+  'replacesToolbar',
+  'tetheredMenu',
+  'nativeCaretShortcut',
+  'hydrate',
+] as const;
 
 /** Adapter-internal config keys, stripped before the config reaches the component. */
 const INTERNAL_CONFIG_KEYS: readonly string[] = [
@@ -88,6 +97,15 @@ export function useInlineTool<Config = Record<string, unknown>, State = void>():
   return handle as InlineToolHandle<Config, State>;
 }
 
+/**
+ * Static members of core's inline tool contract that a React inline tool may
+ * declare. The rest have their own field in the spec.
+ */
+export type InlineToolStatics = Pick<
+  InlineToolConstructable,
+  'describe' | 'allowCaretShortcut' | 'replacesToolbar' | 'tetheredMenu' | 'nativeCaretShortcut' | 'hydrate'
+>;
+
 /** Spec for {@link createReactInlineTool}. */
 export interface CreateReactInlineToolSpec<Config = Record<string, unknown>, State = void> {
   /** Tool type name — the MenuConfig item name (fallback when the tools-map key is unavailable). */
@@ -132,6 +150,15 @@ export interface CreateReactInlineToolSpec<Config = Record<string, unknown>, Sta
   sanitize?: SanitizerConfig;
   /** Whether the tool stays available in read-only mode. */
   isReadOnlySupported?: boolean;
+  /**
+   * Statics core reads off the tool class: `describe`, `allowCaretShortcut`,
+   * `replacesToolbar`, `tetheredMenu`, `nativeCaretShortcut`, `hydrate`.
+   * @example
+   * ```ts
+   * statics: { allowCaretShortcut: true }
+   * ```
+   */
+  statics?: InlineToolStatics;
 }
 
 /**
@@ -155,7 +182,7 @@ export interface CreateReactInlineToolSpec<Config = Record<string, unknown>, Sta
  */
 export function createReactInlineTool<Config = Record<string, unknown>, State = void>(
   spec: CreateReactInlineToolSpec<Config, State>
-): (new (options: InlineToolConstructorOptions) => InlineTool) & {
+): (new (options: InlineToolConstructorOptions) => InlineTool) & InlineToolStatics & {
   readonly __isBlokReactInlineTool: true;
   readonly isInline: true;
   readonly type: string;
@@ -166,7 +193,7 @@ export function createReactInlineTool<Config = Record<string, unknown>, State = 
   readonly sanitize: SanitizerConfig | undefined;
   readonly isReadOnlySupported: boolean;
 } {
-  return class ReactInlineTool implements InlineTool {
+  const ReactInlineTool = class ReactInlineTool implements InlineTool {
     /** Marker so `useBlok` can detect react inline tools and inject the registry. */
     public static readonly __isBlokReactInlineTool = true as const;
     public static readonly isInline = true as const;
@@ -403,4 +430,14 @@ export function createReactInlineTool<Config = Record<string, unknown>, State = 
       return PortalComponent;
     }
   };
+
+  for (const name of INLINE_STATICS) {
+    const value = spec.statics?.[name];
+
+    if (value !== undefined) {
+      Object.defineProperty(ReactInlineTool, name, { value, writable: true, enumerable: true, configurable: true });
+    }
+  }
+
+  return ReactInlineTool;
 }

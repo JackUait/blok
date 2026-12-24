@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, forwardRef } from 'react';
 import { Breadcrumbs as BreadcrumbsRuntime } from '@bloklabs/core';
+import { useMergedRef } from './use-merged-ref';
 import type { BreadcrumbTrail, BreadcrumbsOptions } from '@/types';
 import type { BreadcrumbsProps } from './types';
 
@@ -52,16 +53,7 @@ export const Breadcrumbs = forwardRef<HTMLDivElement, BreadcrumbsProps>(
     const trailIsFunction = typeof trail === 'function';
     const pageHooks = hookNames(pages);
 
-    const setRefs = (node: HTMLDivElement | null): void => {
-      containerRef.current = node;
-      if (typeof ref === 'function') {
-        ref(node);
-      } else if (ref !== null && ref !== undefined) {
-        const mutableRef = ref;
-
-        mutableRef.current = node;
-      }
-    };
+    const setRefs = useMergedRef(containerRef, ref);
 
     // Declared first: the effects below read it.
     useIsomorphicLayoutEffect(() => {

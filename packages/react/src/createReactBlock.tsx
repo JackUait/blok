@@ -18,14 +18,17 @@ import {
   BLOK_TOOL_NAME_CONFIG_KEY,
   type BlockPortalRegistry,
 } from './block-portal-registry';
-import type { API } from '@/types';
+import { isInsideReactEffect } from './effect-scope';
+import type { API, MenuConfig, PageHeaderAction } from '@/types';
 import type { BlockAPI } from '@/types/api';
-import type { NavigationStep } from '@/types/tools/block-tool';
+import type { BlockTool, NavigationStep } from '@/types/tools/block-tool';
 import type {
   BlockOrigin,
   BlockToolConstructable,
   BlockToolConstructorOptions,
   BlockToolData,
+  MoveEvent,
+  PasteEvent,
   ToolboxConfig,
   ToolboxConfigEntry,
 } from '@/types/tools';
@@ -90,6 +93,26 @@ const CREATION_ORIGINS: ReadonlySet<BlockOrigin | undefined> = new Set<BlockOrig
   'api',
   'convert',
 ]);
+
+/**
+ * Hooks whose mere presence tells core something: a tool with `merge` is
+ * mergeable, one with `onPaste` gets the pasted tags. So each is put on the
+ * class only when the spec has it.
+ */
+const OPTIONAL_HOOKS = [
+  'onPaste',
+  'merge',
+  'validate',
+  'renderSettings',
+  'getContentOffset',
+  'onNavigationEscape',
+  'pageHeaderActions',
+  'confirmDelete',
+  'contentBlockIds',
+  'isLocked',
+] as const;
+
+type OptionalHook = typeof OPTIONAL_HOOKS[number];
 
 /** Statics the generated class owns; an authored `statics` bag can never take them over. */
 const RESERVED_STATICS: readonly string[] = [
@@ -273,9 +296,25 @@ export interface ReactBlockMountedContext {
    * all. Defaults to `'api'` when the constructor was handed no origin.
    */
   origin: BlockOrigin;
+  /**
+   * Set only with `origin: 'replay'`: `'history'` is this client's own undo or
+   * redo, `'remote'` is a peer's change. Work only the acting client should do
+   * belongs to `'history'`.
+   */
+  replaySource?: 'history' | 'remote';
   /** The editor-level API (`api.blocks`, `api.caret`, `api.events`…). */
   api: API;
 }
+
+/**
+ * First argument of the tool hooks core calls outside React (`onPaste`,
+ * `merge`, `renderSettings`…). Built for each call, so `data`, `config` and
+ * `readOnly` are current then. Do not keep it.
+ */
+export type ReactBlockToolContext<Data, Config = Record<string, unknown>> = Pick<
+  ReactBlockRenderProps<Data, Config>,
+  'data' | 'commit' | 'block' | 'api' | 'readOnly' | 'config'
+>;
 
 /** Spec for {@link createReactBlock}. */
 export interface CreateReactBlockSpec<Data = BlockToolData, Config = Record<string, unknown>> {
@@ -377,6 +416,74 @@ export interface CreateReactBlockSpec<Data = BlockToolData, Config = Record<stri
    * @param block - this block's per-block API
    */
   isDataReadOnly?: (block: BlockAPI) => boolean;
+  /**
+   * Core's `onPaste` hook: fill this block from pasted content that
+   * `statics.pasteConfig` claimed (a tag, a file or a pattern). Write the data
+   * with `context.commit`. Without this hook core ignores `pasteConfig`.
+   * @param context - this block, see {@link ReactBlockToolContext}
+   * @param event - what was pasted
+   */
+  onPaste?: (context: ReactBlockToolContext<Data, Config>, event: PasteEvent) => void;
+  /**
+   * Core's `merge` hook: Backspace at the start of the next block joins it to
+   * this one. Commit the joined data before returning. Without this hook the
+   * block cannot be merged into.
+   * @param context - this block, see {@link ReactBlockToolContext}
+   * @param data - the data of the block that goes away
+   */
+  merge?: (context: ReactBlockToolContext<Data, Config>, data: Partial<Data>) => void;
+  /**
+   * Core's `validate` hook, asked on save. Return false to leave this block
+   * out of the saved document.
+   * @param context - this block, see {@link ReactBlockToolContext}
+   * @param data - the data about to be saved
+   */
+  validate?: (context: ReactBlockToolContext<Data, Config>, data: Data) => boolean;
+  /**
+   * Core's `renderSettings` hook: this block's own items for the block menu.
+   * Called each time the menu opens.
+   * @param context - this block, see {@link ReactBlockToolContext}
+   */
+  renderSettings?: (context: ReactBlockToolContext<Data, Config>) => HTMLElement | MenuConfig;
+  /**
+   * Core's `getContentOffset` hook: how far the content under the pointer is
+   * inset from the block's edges, in px, so the toolbar can sit closer to it.
+   * @param context - this block, see {@link ReactBlockToolContext}
+   * @param hoveredElement - the element under the pointer
+   */
+  getContentOffset?: (context: ReactBlockToolContext<Data, Config>, hoveredElement: Element) => { left: number; right?: number } | undefined;
+  /**
+   * Core's `onNavigationEscape` hook: Escape with the caret in a block inside
+   * this one, nearest container first. Return true to take the key.
+   * @param context - this block, see {@link ReactBlockToolContext}
+   * @param event - the Escape keydown
+   */
+  onNavigationEscape?: (context: ReactBlockToolContext<Data, Config>, event: KeyboardEvent) => boolean;
+  /**
+   * Core's `pageHeaderActions` hook: buttons for the row over the page title.
+   * Asked only of the page's first block. Return [] for none.
+   * @param context - this block, see {@link ReactBlockToolContext}
+   */
+  pageHeaderActions?: (context: ReactBlockToolContext<Data, Config>) => PageHeaderAction[];
+  /**
+   * Core's `confirmDelete` hook, asked before the user's delete. Return false
+   * to keep the block. A throw or a rejection deletes it.
+   * @param context - this block, see {@link ReactBlockToolContext}
+   * @param blockIds - the top blocks the delete removes, this one among them
+   */
+  confirmDelete?: (context: ReactBlockToolContext<Data, Config>, blockIds: string[]) => boolean | Promise<boolean>;
+  /**
+   * Core's `contentBlockIds` hook: ids of the blocks under this one that are
+   * its content. The block menu then offers "Duplicate without content".
+   * @param context - this block, see {@link ReactBlockToolContext}
+   */
+  contentBlockIds?: (context: ReactBlockToolContext<Data, Config>) => string[];
+  /**
+   * Core's `isLocked` hook: true while the user has locked this block. Its
+   * menu then leaves out Duplicate, Move to and Delete. A throw counts as true.
+   * @param context - this block, see {@link ReactBlockToolContext}
+   */
+  isLocked?: (context: ReactBlockToolContext<Data, Config>) => boolean;
   /** Optional lifecycle callbacks mapped from Blok's block hooks. */
   onRendered?: (block: BlockAPI) => void;
   /**
@@ -429,7 +536,8 @@ export interface CreateReactBlockSpec<Data = BlockToolData, Config = Record<stri
    * ```
    */
   onCreated?: (block: BlockAPI, context: ReactBlockMountedContext) => void;
-  onMoved?: (block: BlockAPI) => void;
+  /** `event` tells where the block came from and whether it moved with a group. */
+  onMoved?: (block: BlockAPI, event: MoveEvent) => void;
   /** `removal.deleted` is true when a local edit deleted the block (see BlockTool.removed). */
   onRemoved?: (block: BlockAPI, removal?: { deleted: boolean }) => void;
 }
@@ -467,10 +575,10 @@ export function createReactBlock<Data = BlockToolData, Config = Record<string, u
   isReadOnly(): boolean;
   isDataReadOnly(): boolean;
   rendered(): void;
-  moved(): void;
+  moved(event: MoveEvent): void;
   removed(removal?: { deleted: boolean }): void;
   destroy(): void;
-}) & BlockToolStatics & {
+} & Pick<BlockTool, OptionalHook>) & BlockToolStatics & {
   readonly __isBlokReactBlock: true;
   readonly toolbox: ToolboxConfig | undefined;
   /**
@@ -695,6 +803,25 @@ export function createReactBlock<Data = BlockToolData, Config = Record<string, u
     /** Marker so `useBlok` can detect react-block tools and inject the registry. */
     public static readonly __isBlokReactBlock = true as const;
 
+    // On the prototype: core looks there for `onPaste` before it builds a block.
+    static {
+      for (const name of OPTIONAL_HOOKS) {
+        const hook = spec[name] as ((context: ReactBlockToolContext<Data, Config>, ...args: unknown[]) => unknown) | undefined;
+
+        if (hook === undefined) {
+          continue;
+        }
+
+        Object.defineProperty(this.prototype, name, {
+          value(this: ReactBlockTool, ...args: unknown[]): unknown {
+            return hook(this.toolContext(), ...args);
+          },
+          writable: true,
+          configurable: true,
+        });
+      }
+    }
+
     public static get toolbox(): ToolboxConfig | undefined {
       return resolveToolbox();
     }
@@ -732,6 +859,7 @@ export function createReactBlock<Data = BlockToolData, Config = Record<string, u
     private readonly childrenComponent: ComponentType<BlockChildrenProps>;
     /** Why core built this instance — gates `onCreated`, handed to `onMounted`. */
     private readonly origin: BlockOrigin;
+    private readonly replaySource: 'history' | 'remote' | undefined;
     /** The component registered with the portal (the post-mount gate, if any). */
     private readonly entryComponent: ComponentType<ReactBlockRenderProps<Data, Config>>;
     /** True once the post-mount hooks fired; keeps a StrictMode remount from re-firing them. */
@@ -791,6 +919,7 @@ export function createReactBlock<Data = BlockToolData, Config = Record<string, u
       // Absent origin means a caller that predates the signal; 'api' is core's
       // own default, so it is never mistaken for a user gesture.
       this.origin = options.origin ?? 'api';
+      this.replaySource = options.replaySource;
 
       const blockApi = this.blockApi;
       const api = this.api;
@@ -858,7 +987,11 @@ export function createReactBlock<Data = BlockToolData, Config = Record<string, u
 
         this.mountSignalled = true;
 
-        const context = { origin: this.origin, api: this.api };
+        const context: ReactBlockMountedContext = {
+          origin: this.origin,
+          ...(this.replaySource === undefined ? {} : { replaySource: this.replaySource }),
+          api: this.api,
+        };
 
         onMounted?.(this.blockApi, context);
 
@@ -1006,9 +1139,9 @@ export function createReactBlock<Data = BlockToolData, Config = Record<string, u
       return spec.isDataReadOnly?.(this.blockApi) === true;
     }
 
-    public moved(): void {
+    public moved(event: MoveEvent): void {
       // No remount: Blok relocates the host element; the portal follows it.
-      spec.onMoved?.(this.blockApi);
+      spec.onMoved?.(this.blockApi, event);
     }
 
     public removed(removal?: { deleted: boolean }): void {
@@ -1042,6 +1175,22 @@ export function createReactBlock<Data = BlockToolData, Config = Record<string, u
       return props as unknown as Record<string, unknown>;
     }
 
+    /** What the hooks core calls outside React get as their first argument. */
+    private toolContext(): ReactBlockToolContext<Data, Config> {
+      // The registry holds the config pushed last; `toolConfig` is the one at construction.
+      const liveConfig = this.registry?.getSnapshot().get(this.blockApi.id)?.props.config as Readonly<Partial<Config>> | undefined;
+
+      return {
+        data: this.mirror,
+        // Core reads the DOM right after `merge` and `onPaste`, so draw at once.
+        commit: (patch) => this.applyPatch(patch, (props) => this.pushProps(props)),
+        block: this.blockApi,
+        api: this.api,
+        readOnly: this.readOnly,
+        config: liveConfig ?? this.toolConfig,
+      };
+    }
+
     /** Push a prop patch to the mounted component and flush React's commit. */
     private pushProps(props: Record<string, unknown>): void {
       const registry = this.registry;
@@ -1050,7 +1199,15 @@ export function createReactBlock<Data = BlockToolData, Config = Record<string, u
         return;
       }
 
-      // setData/setReadOnly arrive from core outside React's render phase, so a
+      // The adapter's own readOnly effect reaches setReadOnly while React commits.
+      // React cannot flush there and draws the block right after.
+      if (isInsideReactEffect()) {
+        registry.setProps(this.blockApi.id, props);
+
+        return;
+      }
+
+      // Any other call from core is outside React's render phase, so a
       // synchronous flush is safe and makes the DOM update deterministic.
       flushSync(() => {
         registry.setProps(this.blockApi.id, props);
@@ -1064,6 +1221,13 @@ export function createReactBlock<Data = BlockToolData, Config = Record<string, u
      * otherwise silently drop it).
      */
     private readonly commit = (patch: Partial<Data>): void => {
+      // No flushSync here: commit is called from React event handlers (inside a
+      // render batch), where a sync flush is illegal — the normal async commit
+      // is fine because the change originates from the component itself.
+      this.applyPatch(patch, (props) => this.registry?.setProps(this.blockApi.id, props));
+    };
+
+    private applyPatch(patch: Partial<Data>, push: (props: Record<string, unknown>) => void): void {
       const next = fillDefaults<Data>(spec.propSchema, {
         ...(this.mirror as Record<string, unknown>),
         ...(patch as Record<string, unknown>),
@@ -1079,13 +1243,10 @@ export function createReactBlock<Data = BlockToolData, Config = Record<string, u
 
       this.mirror = next;
       this.lastRendered = next;
-      // No flushSync here: commit is called from React event handlers (inside a
-      // render batch), where a sync flush is illegal — the normal async commit
-      // is fine because the change originates from the component itself.
-      this.registry?.setProps(this.blockApi.id, { data: next });
+      push({ data: next });
 
       this.flushDispatch();
-    };
+    }
 
     /** Dispatch the change, or retry on the next frame if a drag is in progress. */
     private flushDispatch(): void {

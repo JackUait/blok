@@ -81,8 +81,8 @@ export function Page() {
 - `BlokContent` — the mount-point `<div>`, if you want to wire the hook yourself.
 - `BlokTitle` — places the page title in your own layout.
 - `useBlocks(editor)` — a reactive snapshot of the block tree plus a manipulation API.
-- `createReactBlock` / `createReactInlineTool` — author block and inline tools as React components.
-- `BlokProvider` / `useBlokDefaults` — share default editor config through context.
+- `createReactBlock` / `createReactInlineTool` — author block and inline tools as React components. A block spec may also set core's own tool hooks (`onPaste`, `merge`, `validate`, `renderSettings`, `confirmDelete`…). Each gets `{ data, commit, block, api, readOnly, config }` first, then core's arguments.
+- `BlokProvider` / `useBlokDefaults` — share default editor config through context. `tools` and `migrations` are merged with the editor's own.
 
 ## Docs
 

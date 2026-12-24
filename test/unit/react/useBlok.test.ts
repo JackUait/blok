@@ -597,7 +597,11 @@ describe('useBlok', () => {
       onError?: NonNullable<UseBlokConfig['onError']>;
     };
 
-    expect(passedConfig.onError).toBe(onError);
+    const error = new Error('save failed');
+
+    passedConfig.onError?.(error, { source: 'save' });
+
+    expect(onError).toHaveBeenCalledWith(error, { source: 'save' });
   });
 
   it('does not pass an onError callback to the editor config when the prop is omitted', async () => {

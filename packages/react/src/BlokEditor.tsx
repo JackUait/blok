@@ -9,6 +9,7 @@ import {
 import { useBlok } from './useBlok';
 import { BlokContent } from './BlokContent';
 import { USE_BLOK_CONFIG_KEYS } from './config-keys';
+import { removeEditorListener } from './editor-liveness';
 import type { Blok, BlockRenderedPayload, BlocksRenderedPayload } from '@/types';
 import type { UseBlokConfig } from './types';
 
@@ -191,7 +192,7 @@ export const BlokEditor = forwardRef<Blok | null, BlokEditorProps>(
 
       return (): void => {
         for (const [name, handler] of subscriptions) {
-          editor.off(name, handler);
+          removeEditorListener(editor, name, handler);
         }
       };
     }, [editor, hasBlocksRendered, hasBlockRendered]);

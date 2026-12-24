@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, forwardRef } from 'react';
+import { useMergedRef } from './use-merged-ref';
 import type { Blok } from '@/types';
 import type { BlokTitleProps } from './types';
 
@@ -14,16 +15,7 @@ export const BlokTitle = forwardRef<HTMLDivElement, BlokTitleProps>(
   function BlokTitle({ editor, ...divProps }, ref) {
     const containerRef = useRef<HTMLDivElement | null>(null);
 
-    const setRefs = (node: HTMLDivElement | null): void => {
-      containerRef.current = node;
-      if (typeof ref === 'function') {
-        ref(node);
-      } else if (ref !== null && ref !== undefined) {
-        const mutableRef = ref;
-
-        mutableRef.current = node;
-      }
-    };
+    const setRefs = useMergedRef(containerRef, ref);
 
     // Layout, not passive: its cleanup runs before React removes the div, so the header is never detached.
     useIsomorphicLayoutEffect(() => {

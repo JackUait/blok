@@ -3,6 +3,13 @@ import type { Locator, Page } from '@playwright/test';
 import type { OutputData } from '../../../../types';
 import { ensureBlokBundleBuilt, TEST_PAGE_URL } from '../helpers/ensure-build';
 
+declare global {
+  interface Window {
+    BlokDatabase: unknown;
+    BlokDatabaseRow: unknown;
+  }
+}
+
 test.use({ viewport: { width: 1280, height: 800 } });
 
 test.beforeAll(() => {
@@ -17,7 +24,11 @@ const openBlok = async (page: Page, blocks: OutputData['blocks']): Promise<void>
 
     holder.style.padding = '160px 120px';
     document.body.append(holder);
-    window.blokInstance = new window.Blok({ holder, data: { blocks: data }, tools: { table: { class: window.defaultBlockTools.table.class } } });
+    window.blokInstance = new window.Blok({ holder, data: { blocks: data }, tools: {
+      table: { class: window.defaultBlockTools.table.class },
+      database: { class: window.BlokDatabase },
+      'database-row': { class: window.BlokDatabaseRow },
+    } });
     await window.blokInstance.isReady;
   }, blocks);
 };
@@ -55,12 +66,15 @@ test('the block type and the dots of the selection toolbar show no hint', async 
   await expect(hint(page)).toHaveCount(0);
 });
 
-for (const [name, attribute] of [['row', 'data-blok-table-add-row'], ['column', 'data-blok-table-add-col']] as const) {
+// A bar shows only near its own edge; near both edges the row bar would hide the column bar.
+for (const [name, attribute, across, down] of [['row', 'data-blok-table-add-row', 0.5, 1], ['column', 'data-blok-table-add-col', 1, 0.5]] as const) {
   test(`the table's add ${name} bar shows its hint at once, 6 under the bar`, async ({ page }) => {
     await openBlok(page, [{ type: 'table', data: { withHeadings: false, content: [['a', 'b'], ['c', 'd']] } }]);
     const strip = page.locator(`[${attribute}]`);
 
-    await page.getByText('d', { exact: true }).hover();
+    const table = await box(page.locator('[data-blok-tool="table"]'));
+
+    await page.mouse.move(table.x + table.width * across - 10, table.y + table.height * down - 10);
     await strip.hover();
     await expect(hint(page)).toBeVisible();
     // The bar is the strip's one child; the strip around it is only room for the pointer.
@@ -81,11 +95,15 @@ test('a hint has a 6 corner, also with two lines', async ({ page }) => {
 
 test('Tab shows the hint of a control at once, Escape hides it and the focus stays, a press shows none', async ({ page }) => {
   await page.clock.install();
-  await openBlok(page, [{ type: 'image', data: { url: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="600" height="300"/>' } }]);
-  const buttons = page.locator('[data-blok-tool="image"] button[aria-label]:visible');
-
-  await page.locator('[data-blok-tool="image"]').first().hover();
-  const [first, second] = [buttons.nth(0), buttons.nth(1)];
+  await openBlok(page, [{
+    type: 'database',
+    data: {
+      schema: [{ id: 't', name: 'Name', type: 'title', position: 'a0' }],
+      views: [{ id: 'v1', name: 'Table', type: 'table', position: 'a0', sorts: [], filters: [], properties: [{ id: 't', visible: true }] }],
+      activeViewId: 'v1',
+    },
+  }]);
+  const [first, second] = [page.getByTestId('database-toolbar-filter'), page.getByTestId('database-toolbar-sort')];
 
   await first.focus();
   await page.keyboard.press('Tab');

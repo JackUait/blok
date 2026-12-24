@@ -6,7 +6,7 @@ import { BLOK_BLOCK_CONTEXT } from '../../../packages/angular/src/block-context'
 import { BlokEditorComponent } from '../../../packages/angular/src/blok-editor.component';
 import { createAngularBlock } from '../../../packages/angular/src/createAngularBlock';
 import { Paragraph } from '../../../src/tools/paragraph';
-import { destroyHosts, mountHost, wait } from './_real-editor';
+import { destroyHosts, mountHost, savedText, typeInto, wait } from './_real-editor';
 
 vi.setConfig({ testTimeout: 60000 });
 
@@ -33,6 +33,13 @@ const container = (type: string): ReturnType<typeof createAngularBlock> => creat
   statics: { conversionConfig: { export: 'title', import: 'title' } },
 });
 
+@Component({
+  changeDetection: ChangeDetectionStrategy.Default,
+  standalone: true,
+  template: `<i class="view"></i><div #slot></div>`,
+})
+class BoxViewComponent extends BoxComponent {}
+
 const SURFACE = new InjectionToken<string>('SURFACE');
 
 @Component({
@@ -42,6 +49,37 @@ const SURFACE = new InjectionToken<string>('SURFACE');
 })
 class SurfaceComponent {
   readonly surface = inject(SURFACE, { optional: true });
+}
+
+@Component({
+  changeDetection: ChangeDetectionStrategy.Default,
+  standalone: true,
+  imports: [BlokEditorComponent],
+  template: `@if (show) {
+    <blok-editor
+      [tools]="tools"
+      [data]="data"
+      [readOnly]="readOnly"
+      (save)="saves.push($event)"
+      (ready)="editor = $event"
+    ></blok-editor>
+  }`,
+})
+class SwitchHost {
+  show = true;
+  readOnly = false;
+  tools = {
+    paragraph: { class: Paragraph },
+    box: createAngularBlock({ type: 'box', propSchema: {}, component: BoxComponent, viewComponent: BoxViewComponent }),
+  };
+  data: OutputData = {
+    blocks: [
+      { id: 'b', type: 'box', data: {}, content: ['q'] },
+      { id: 'q', type: 'paragraph', parent: 'b', data: { text: 'Q' } },
+    ],
+  };
+  saves: OutputData[] = [];
+  editor: Blok | null = null;
 }
 
 @Component({
@@ -117,6 +155,37 @@ describe('children of an Angular container', () => {
     await wait(50);
 
     expect(activeFlags(root)).toEqual(['false', 'true']);
+  });
+});
+
+describe('a container with a viewComponent', () => {
+  it('stays in the page with its children through read-only and back, and saves nothing', async () => {
+    const { fixture, host, root } = await mountHost(SwitchHost);
+    const shown = (): unknown => ({ views: root.querySelectorAll('.view').length, children: slotChildren(root) });
+
+    host.readOnly = true;
+    fixture.detectChanges();
+    await wait(300);
+    expect(shown()).toEqual({ views: 1, children: ['Q'] });
+
+    host.readOnly = false;
+    fixture.detectChanges();
+    await wait(900);
+    expect(shown()).toEqual({ views: 0, children: ['Q'] });
+    expect(host.saves).toEqual([]);
+  });
+
+  it('saves the last edit of a child when an @if removes the editor', async () => {
+    const { fixture, host, root } = await mountHost(SwitchHost);
+
+    typeInto(root, 'edited', 'q');
+    await wait(50);
+    host.saves = [];
+    host.show = false;
+    fixture.detectChanges();
+    await wait(600);
+
+    expect(host.saves.map((data) => savedText(data, 1))).toEqual(['edited']);
   });
 });
 

@@ -91,6 +91,17 @@ class FragileParentProbe {
   readonly ctx = inject(BLOK_BLOCK_CONTEXT) as AngularBlockRenderContext<{ count: number }>;
 }
 
+@Component({
+  changeDetection: ChangeDetectionStrategy.Default,
+  standalone: true,
+  imports: [FragileChildProbe],
+  template: `<span class="view">{{ ctx.data().count }}</span>@if (shown) {<app-fragile-child />}`,
+})
+class FragileBranchProbe {
+  readonly ctx = inject(BLOK_BLOCK_CONTEXT) as AngularBlockRenderContext<{ count: number }>;
+  readonly shown = true;
+}
+
 const makeCtx = (
   count: WritableSignal<{ count: number }>
 ): AngularBlockRenderContext<{ count: number }> =>
@@ -198,15 +209,20 @@ describe('createBlockPortalRegistry', () => {
     ['the constructor', FragileConstructorProbe],
     ['the template', FragileTemplateProbe],
     ['a child component', FragileParentProbe],
+    ['a child component in an @if', FragileBranchProbe],
   ])('shows a block again once its data is fixed after %s threw', (_name, component) => {
     vi.spyOn(errorHandler, 'handleError').mockImplementation(() => undefined);
     const registry = createBlockPortalRegistry(envInjector, appRef, errorHandler);
+    const page = document.createElement('div');
     const host = document.createElement('div');
+    const after = document.createElement('div');
     const data = signal({ count: -1 });
 
+    page.append(host, after);
     registry.register('b1', { hostEl: host, component, context: makeCtx(data) });
     data.set({ count: 2 });
     registry.flush('b1');
+    expect(Array.from(page.children)).toEqual([host, after]);
     expect(Array.from(host.querySelectorAll('.view'), (el) => el.textContent)).toEqual(['2']);
 
     data.set({ count: 3 });

@@ -130,13 +130,26 @@ describe('viewComponent', () => {
   it('moves the child blocks into the slot of the component on screen', () => {
     const { host, registry, tool } = setup(false);
 
-    expect(childHolder.parentElement).toBe(host.querySelector('div'));
+    expect(childHolder.parentElement).toBe(host.querySelector('div[data-blok-nested-blocks]'));
     tool.setReadOnly(true);
     expect(childHolder.parentElement).toBe(host.querySelector('section'));
     expect(childHolder.getAttribute('data-mode')).toBe('view');
     tool.setReadOnly(false);
-    expect(childHolder.parentElement).toBe(host.querySelector('div'));
+    expect(childHolder.parentElement).toBe(host.querySelector('div[data-blok-nested-blocks]'));
     expect(childHolder.getAttribute('data-mode')).toBe('edit');
+    registry.destroyAll();
+  });
+
+  it('stays in the page through a switch', () => {
+    const { host, registry, tool } = setup(false);
+
+    tool.setReadOnly(true);
+    expect(host.isConnected).toBe(true);
+    tool.setReadOnly(false);
+    expect(host.isConnected).toBe(true);
+
+    tool.destroy();
+    expect(host.childNodes).toHaveLength(0);
     registry.destroyAll();
   });
 

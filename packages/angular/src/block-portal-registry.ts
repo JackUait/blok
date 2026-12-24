@@ -283,7 +283,14 @@ export const createBlockPortalRegistry = (
 
       if (entry.ref === null || entry.halfBuilt) {
         const watchers = entry.watchers.splice(0);
+        const { hostEl } = entry.entry;
+        const { parentNode, nextSibling } = hostEl;
 
+        teardown(id);
+        // Angular takes the host out of the page together with the component.
+        if (parentNode !== null && hostEl.parentNode === null) {
+          parentNode.insertBefore(hostEl, nextSibling);
+        }
         mount(id, entry.entry).watchers.push(...watchers);
 
         return;

@@ -30,4 +30,5 @@ export type {
   PropSchemaEntry,
   VueBlockMountedContext,
   VueBlockRenderProps,
+  VueBlockToolContext,
 } from './createVueBlock';

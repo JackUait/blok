@@ -15,6 +15,7 @@ import type {
   EditorWidth,
   OutputBlockData,
   OutputData,
+  PasteEvent,
   ResolvedContrast,
   ResolvedTheme,
   ToolboxConfig,
@@ -56,12 +57,13 @@ import type { MarkdownImportConfig } from '@bloklabs/core/markdown';
  *   leaving a stale one behind. Callback IDENTITY is always live — the adapter
  *   forwards to the latest render, so you never need to memoize them.
  *
- * `onBeforePaste`, `onError`, `onImageFailure`, `resolveUser`, `onThemeChange`
- * and `onContrastChange` always call the newest function, but only when one was
- * passed at creation: adding the first one later needs a new editor.
+ * `onBeforePaste`, `onThemeChange` and `onContrastChange` always call the newest
+ * function. So do `onError`, `onImageFailure` and `resolveUser`, but only when one
+ * was passed at creation: adding the first one later needs a new editor.
  *
  * When `recreateKey` changes, the old editor's last callbacks go to the config
- * it had before the change, so its final `onSave` never names the new document.
+ * it had before the change. A handler that reads the document id from a ref when
+ * it runs still sees the new id, so read the id when you build the config.
  *
  * All other config is consumed once at editor creation.
  */
@@ -154,7 +156,9 @@ export interface BlokEditorEmits {
   (event: 'change', payload: { api: API; event: BlockMutationEvent | BlockMutationEvent[] }): void;
   /**
    * Full serialized content on every change (notification half). An edit still
-   * unsaved when `recreateKey` changes goes to the listener of the old key.
+   * unsaved when `recreateKey` changes goes to the listener of the old key. An
+   * inline template handler reads refs when it runs, so `docId` in it is the new
+   * one by then. Bind a function made for one id instead: `:onSave="saveTo(docId)"`.
    */
   (event: 'save', data: OutputData): void;
   /**
@@ -734,6 +738,23 @@ export interface VueBlockRenderProps<Data> {
   toolbarAnchorRef: (element: Element | ComponentPublicInstance | null) => void;
 }
 
+/**
+ * First argument of the tool hooks core calls outside Vue (`onPaste`). Built
+ * for each call, so `data` and `readOnly` are current then. Do not keep it.
+ */
+export interface VueBlockToolContext<Data> {
+  /** The block data now. Never mutate it, use `commit`. */
+  data: Readonly<Data>;
+  /** Merge a partial patch into the data. */
+  commit: (patch: Partial<Data>) => void;
+  /** This block's per-block API. */
+  block: BlockAPI;
+  /** The editor-level API. */
+  api: API;
+  /** True while the block takes no edits. */
+  readOnly: boolean;
+}
+
 /** Spec for {@link createVueBlock}. Authored as a `.ts` render function (no SFC). */
 export interface CreateVueBlockSpec<Data extends BlockToolData = BlockToolData> {
   type: string;
@@ -804,6 +825,14 @@ export interface CreateVueBlockSpec<Data extends BlockToolData = BlockToolData> 
    * @param block - this block's per-block API
    */
   isDataReadOnly?: (block: BlockAPI) => boolean;
+  /**
+   * Core's `onPaste` hook: fill this block from pasted content that
+   * `statics.pasteConfig` claimed (a tag, a file or a pattern). Write the data
+   * with `context.commit`. Without this hook core ignores `pasteConfig`.
+   * @param context - this block, see {@link VueBlockToolContext}
+   * @param event - what was pasted
+   */
+  onPaste?: (context: VueBlockToolContext<Data>, event: PasteEvent) => void;
   onRendered?: (block: BlockAPI) => void;
   /**
    * Fired ONCE per block instance, after the teleport's FIRST commit — the

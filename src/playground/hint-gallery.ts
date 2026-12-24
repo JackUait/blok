@@ -25,7 +25,7 @@ export const renderHintGallery = (container: HTMLElement): void => {
     const row = element('section', 'mb-8', '');
     const button = element('button', 'mb-2 rounded-lg border border-line px-3 py-1.5 text-sm', `${label}: ${wait} ms`);
 
-    button.dataset.hintDemo = kind;
+    button.setAttribute('data-hint-demo', kind);
     onHover(button, label, options);
     row.append(button, element('p', 'm-0 text-sm text-text-soft', why));
 

@@ -69,13 +69,73 @@ const editorRef = ref<InstanceType<typeof BlokEditor> | null>(null);
 </template>
 ```
 
+## Editor handle
+
+A template ref on `BlokEditor` gives `instance`, `save()`, `confirmLeave()`, `focus()`, `render(data)`, `clear()` and `setReadOnly(state?)`. Call `setReadOnly()` without a state to switch it.
+
+## Language
+
+Set `locale` to change the language of the editor. It is short for `i18n.locale` and works on a running editor.
+
+```vue
+<BlokEditor locale="de" />
+```
+
+## Your own blocks
+
+`setup` gets the block and returns a render function. `config` holds the options from your `tools` map. A changed option reaches a mounted block, and a function in it is always the one you pass now.
+
+```ts
+import { h } from 'vue';
+import { createVueBlock } from '@bloklabs/vue';
+
+export const Rating = createVueBlock<{ stars: number }, { max: number }>({
+  type: 'rating',
+  propSchema: { stars: { default: 0 } },
+  toolbox: { title: 'Rating', icon: h(StarIcon) },
+  setup: ({ data, commit, config }) => () =>
+    h('input', {
+      type: 'range',
+      max: config.value.max ?? 5,
+      value: data.value.stars,
+      onChange: (event: Event) => commit({ stars: Number((event.target as HTMLInputElement).value) }),
+    }),
+  viewSetup: ({ data }) => () => h('span', `${data.value.stars} stars`),
+  confirmDelete: () => window.confirm('Delete this rating?'),
+});
+```
+
+- `viewSetup` draws the block while the editor is read-only. Without it, `setup` stays and `readOnly.value` changes.
+- `toolbox` takes a vnode or a component for `icon` and `title`. A component as the title stays live, so it can follow your own i18n. Set `titleKey` with it, for search.
+- These hooks of a block tool are part of the spec: `onPaste`, `merge`, `validate`, `renderSettings`, `getContentOffset`, `onNavigationEscape`, `pageHeaderActions`, `confirmDelete`, `contentBlockIds` and `isLocked`. Each gets `{ data, commit, block, api, readOnly, config }` first, then what the editor passes.
+- `onPaste` needs `statics.pasteConfig`, which names the tags, files or patterns to take.
+
+## Your own inline tools
+
+`mark` describes the format as data. It gives the action, the active state and the sanitizer rules.
+
+```ts
+import { h } from 'vue';
+import { createVueInlineTool } from '@bloklabs/vue';
+
+export const Highlight = createVueInlineTool({
+  type: 'highlight',
+  title: 'Highlight',
+  mark: { tag: 'span', className: 'highlight' },
+  setup: ({ active }) => () => h(HighlightIcon, { active: active.value }),
+});
+```
+
+Any component inside the icon can call `useInlineTool()` for the same `active`, `config`, `api` and `mark`. Use `surround` and `checkState` when a mark is not enough, and `statics` for `describe`, `allowCaretShortcut`, `replacesToolbar`, `tetheredMenu`, `nativeCaretShortcut` and `hydrate`.
+
 ## Also exported
 
 - `useBlok(config, recreateKey?)` — the composable behind the component. Returns a `Ref<Blok | null>`.
 - `BlokContent` — the mount-point element, if you want to wire the composable yourself.
 - `BlokTitle` — places the page title in your own layout.
 - `useBlocks(editor)` — a reactive snapshot of the block tree plus a manipulation API.
-- `createVueBlock` — author block tools as Vue components. Add `onPaste` to the spec to fill the block from the tags, files or patterns in `statics.pasteConfig`.
+- `createVueBlock` — author block tools as Vue components. See below.
+- `createVueInlineTool` / `useInlineTool` — author inline tools whose icon is drawn by Vue. See below.
 - `provideBlok` / `useBlokDefaults` — share default editor config through provide/inject.
 
 ## Docs

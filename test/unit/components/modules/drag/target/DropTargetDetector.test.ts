@@ -1684,6 +1684,46 @@ describe('DropTargetDetector', () => {
       });
     });
 
+    it('gives a flat nested child\'s side bar to its root parent, so the column takes the whole subtree (Notion r14)', () => {
+      const parent = createToggleTestBlock({ id: 'b1', name: 'list' });
+      const child = createToggleTestBlock({ id: 'b1c', name: 'list', parentId: 'b1' });
+      const grandchild = createToggleTestBlock({ id: 'b1cc', name: 'list', parentId: 'b1c' });
+      const outsider = createToggleTestBlock({ id: 'outsider' });
+      const det = new DropTargetDetector(createToggleUIAdapter(), createToggleBlockManager([parent, child, grandchild, outsider]));
+
+      det.setSourceBlocks([outsider]);
+      vi.spyOn(parent.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 720, 40));
+      vi.spyOn(child.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 40, 720, 40));
+      vi.spyOn(grandchild.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 80, 720, 40));
+      document.body.append(parent.holder, child.holder, grandchild.holder);
+
+      expect(det.determineDropTarget(child.holder, 760, 60, outsider)).toMatchObject({ block: parent, edge: 'right' });
+      expect(det.determineDropTarget(grandchild.holder, 760, 100, outsider)).toMatchObject({ block: parent, edge: 'right' });
+      expect(det.determineDropTarget(child.holder, -60, 60, outsider)).toMatchObject({ block: parent, edge: 'left' });
+
+      document.body.innerHTML = '';
+    });
+
+    it('never offers a side bar beside a database, on its rows or in the margins (Notion r14)', () => {
+      const above = createToggleTestBlock({ id: 'above' });
+      const db = createToggleTestBlock({ id: 'db', name: 'database' });
+      const outsider = createToggleTestBlock({ id: 'outsider' });
+      const det = new DropTargetDetector(createToggleUIAdapter(), createToggleBlockManager([above, db, outsider]));
+
+      det.setSourceBlocks([outsider]);
+      vi.spyOn(above.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 720, 100));
+      vi.spyOn(db.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 100, 720, 240));
+      document.body.append(above.holder, db.holder);
+
+      [20, 700, -60, 760].forEach((x) => {
+        [130, 240, 300].forEach((y) => {
+          expect(['left', 'right']).not.toContain(det.determineDropTarget(db.holder, x, y, outsider)?.edge);
+        });
+      });
+
+      document.body.innerHTML = '';
+    });
+
     describe('over a table\'s grid (Notion: only a side bar there)', () => {
       const table = (): { tableBlock: Block; outsider: Block; det: DropTargetDetector; gap: HTMLElement } => {
         const above = createToggleTestBlock({ id: 'above' });

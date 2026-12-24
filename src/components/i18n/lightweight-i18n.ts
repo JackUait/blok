@@ -47,12 +47,13 @@ export class LightweightI18n {
       return this.t(this.has(form) ? form : `${key}_other`, vars);
     }
 
-    // Check overrides first, then fall back to base dictionary
-    const value = this.overrides?.[key] ?? this.dictionary[key];
-
-    if (!(key in this.dictionary) && (!this.overrides || !(key in this.overrides))) {
+    if (!this.has(key)) {
       return key;
     }
+
+    // Check overrides first, then fall back to base dictionary
+    const override = this.overrides !== null && Object.hasOwn(this.overrides, key) ? this.overrides[key] : undefined;
+    const value = override ?? this.dictionary[key];
 
     if (vars === undefined) {
       return value;
@@ -60,7 +61,7 @@ export class LightweightI18n {
 
     // Simple interpolation: replace {varName} with value
     return value.replace(/\{(\w+)\}/g, (match, varName: string) => {
-      const replacement = vars[varName];
+      const replacement = Object.hasOwn(vars, varName) ? vars[varName] : undefined;
 
       return replacement !== undefined ? String(replacement) : match;
     });
@@ -70,7 +71,7 @@ export class LightweightI18n {
    * Check if a translation exists
    */
   public has(key: string): boolean {
-    return key in this.dictionary || (this.overrides !== null && key in this.overrides);
+    return Object.hasOwn(this.dictionary, key) || (this.overrides !== null && Object.hasOwn(this.overrides, key));
   }
 
   /**

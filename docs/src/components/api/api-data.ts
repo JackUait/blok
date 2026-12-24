@@ -1167,7 +1167,7 @@ const child = editor.blocks.insert('paragraph', { text: '' }, undefined, index, 
         name: "blocks.insertMany(blocks, index?)",
         returnType: "BlockAPI[]",
         description:
-          "Insert multiple blocks at once. When the index is omitted, the blocks are appended at the end of the document.",
+          "Insert multiple blocks at once. When the index is omitted, the blocks are appended at the end of the document. A block whose id is already in the document gets a new id, so read the ids from the returned blocks.",
         example: `const blocksToInsert = [
   { id: '1', type: 'paragraph', data: { text: 'First' } },
   { id: '2', type: 'paragraph', data: { text: 'Second' } }
@@ -4152,7 +4152,7 @@ interface OutputData {
         name: "equalsOutputData(a, b, options?)",
         returnType: "boolean",
         description:
-          "Structural equality for saved documents, exported from the main entry. It compares the page `title` and `icon` and the `blocks` arrays deeply. An absent, `null` or `''` title counts as no title, and an absent or `null` icon as no icon.\n\n- The volatile `time` and `version` envelope fields are ignored, so a document round-tripped through save() compares equal to its echo.\n- Block ids count only when both sides carry one.\n  - The editor mints fresh ids for id-less content, so a legacy document (or a backend that strips ids) still compares equal to its saved echo. You need no id-stripping wrapper on the consumer side.\n- Edit metadata (`lastEditedAt` / `lastEditedBy` / `lastEditedWith` / `createdAt` / `createdBy` / `createdWith`) never counts either.\n  - It records who touched a block and when, not what it says, so a document whose only delta is a stamp counts as unchanged.\n- Nullish documents and loose wire shapes are accepted: `null`/`undefined` compares equal to `{ blocks: [] }`, and a DTO's `parent: null` / `content: null` equals the saved shape that omits them.\n\nThe third argument is `EqualsOutputDataOptions`, also exported from the main entry. Its `ignoreEmptyDefaultBlocks` option (default `false`) drops empty blocks of the default block tool from both sides before comparing.\n\nA pristine editor holding one empty paragraph then equals a saved-empty baseline, which is the flag to use for dirty-vs-baseline checks. Empty non-default blocks (a content-less divider, an empty image) are kept.",
+          "Structural equality for saved documents, exported from the main entry. It compares the page `title`, `icon` and `cover` and the `blocks` arrays deeply. An absent, `null` or `''` title counts as no title, and an absent or `null` icon or cover as none.\n\n- The volatile `time` and `version` envelope fields are ignored, so a document round-tripped through save() compares equal to its echo.\n- Block ids count only when both sides carry one.\n  - The editor mints fresh ids for id-less content, so a legacy document (or a backend that strips ids) still compares equal to its saved echo. You need no id-stripping wrapper on the consumer side.\n- Edit metadata (`lastEditedAt` / `lastEditedBy` / `lastEditedWith` / `createdAt` / `createdBy` / `createdWith`) never counts either.\n  - It records who touched a block and when, not what it says, so a document whose only delta is a stamp counts as unchanged.\n- Nullish documents and loose wire shapes are accepted: `null`/`undefined` compares equal to `{ blocks: [] }`, and a DTO's `parent: null` / `content: null` equals the saved shape that omits them.\n\nThe third argument is `EqualsOutputDataOptions`, also exported from the main entry. Its `ignoreEmptyDefaultBlocks` option (default `false`) drops empty blocks of the default block tool from both sides before comparing.\n\nA pristine editor holding one empty paragraph then equals a saved-empty baseline, which is the flag to use for dirty-vs-baseline checks. Empty non-default blocks (a content-less divider, an empty image) are kept.",
         example: `import { equalsOutputData } from '@bloklabs/core';
 
 const saved = await editor.save();
@@ -4175,7 +4175,7 @@ submitButton.disabled = isEmptyOutputData(data);
         name: "normalizeOutputData(data)",
         returnType: "OutputData",
         description:
-          "Normalizes a whole loose backend DTO into the strict saved OutputData shape, exported from the main entry.\n\n- A nullish document becomes `{ blocks: [] }`.\n- `null` envelope fields (`time`/`version`) are dropped.\n- Each block is normalized too.\n  - A `null` or missing `data` becomes `{}`.\n  - A `null` or empty id is dropped, so a new one is generated.\n  - Nullish or empty hierarchy references (`parent: null`, `content: null`, `content: []`) are dropped as absent.\n\nUnlike a hand-written `blocks.map(...)` mapper, it keeps every passthrough field: `tunes`, real `parent`/`content` references, `indent`, and edit metadata. So hierarchy and tunes are never silently lost. It is idempotent: a strict document passes through unchanged.",
+          "Normalizes a whole loose backend DTO into the strict saved OutputData shape, exported from the main entry.\n\n- A nullish document becomes `{ blocks: [] }`.\n- `null` envelope fields (`time`/`version`/`title`/`icon`/`cover`) are dropped.\n- Each block is normalized too.\n  - A `null` or missing `data` becomes `{}`.\n  - A `null` or empty id is dropped, so a new one is generated.\n  - Nullish or empty hierarchy references (`parent: null`, `content: null`, `content: []`) are dropped as absent.\n\nUnlike a hand-written `blocks.map(...)` mapper, it keeps every passthrough field: `tunes`, real `parent`/`content` references, `indent`, and edit metadata. So hierarchy and tunes are never silently lost. It is idempotent: a strict document passes through unchanged.",
         example: `import { normalizeOutputData } from '@bloklabs/core';
 
 // A loose Editor.js-era DTO (data: null, id: null) from your backend
@@ -5037,7 +5037,7 @@ blocks.move(nodeId, { toIndex: 0 });`,
         name: "insertOutputData(blocks, options?)",
         returnType: "BlockNode[]",
         description:
-          "Insert a flat array of already-serialized OutputBlockData (the save() shape) directly, honoring parent/content links. One atomic undo step.",
+          "Insert a flat array of already-serialized OutputBlockData (the save() shape) directly, honoring parent/content links. One atomic undo step. A block whose id is already in the document gets a new id.",
         example: `const nodes = blocks.insertOutputData(savedFragment.blocks);`,
       },
       {

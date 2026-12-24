@@ -32,6 +32,7 @@ export type {
   CreateReactBlockSpec,
   ReactBlockMountedContext,
   ReactBlockRenderProps,
+  ReactBlockToolContext,
   ReactBlockViewProps,
   ReactToolboxConfig,
   ReactToolboxConfigEntry,
@@ -41,6 +42,7 @@ export type {
 export { createReactInlineTool, useInlineTool } from './createReactInlineTool';
 export type {
   CreateReactInlineToolSpec,
+  InlineToolStatics,
   ReactInlineToolRenderProps,
   InlineToolHandle,
   InlineToolMarkOps,

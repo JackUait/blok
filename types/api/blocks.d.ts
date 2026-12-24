@@ -346,7 +346,9 @@ export interface Blocks {
   moveTo(id: string, target: MoveToTarget): void;
 
   /**
-   * Inserts several Blocks to specified index
+   * Inserts several Blocks to specified index. A block whose id is already in
+   * the document gets a new id, and the batch's own references follow it. Read
+   * the real ids from the returned blocks.
    */
   insertMany(
     blocks: OutputBlockData[] | LooseOutputBlockData[],

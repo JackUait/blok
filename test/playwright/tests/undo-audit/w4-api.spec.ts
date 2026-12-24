@@ -430,23 +430,23 @@ test.describe('undo audit W4A: public API, events, history engine', () => {
     expect(await texts(page)).toEqual(['a0']);
   });
 
-  test('W4A-c21: Cmd+Z during a drag is ignored, and the drop is one undo step', async ({ page }) => {
+  test('W4A-c21: Cmd+Z during a drag undoes the step before it, and the drop is one undo step', async ({ page }) => {
     await mount(page, [P('a', 'alpha'), P('b', 'beta'), P('c', 'gamma')]);
     await typeAtEnd(page, 'alpha', 'X');
     await gap(page);
     await startDrag(page, 'c', 'a');
     await page.keyboard.press(UNDO);
-    expect(await texts(page)).toEqual(['alphaX', 'beta', 'gamma']);
+    expect(await texts(page)).toEqual(['alpha', 'beta', 'gamma']);
     await page.mouse.up();
     await gap(page);
-    expect(await texts(page)).toEqual(['gamma', 'alphaX', 'beta']);
+    expect(await texts(page)).toEqual(['gamma', 'alpha', 'beta']);
     await page.keyboard.press(UNDO);
     await gap(page);
-    expect(await texts(page)).toEqual(['alphaX', 'beta', 'gamma']);
-    expect(await screenTexts(page)).toEqual(['alphaX', 'beta', 'gamma']);
+    expect(await texts(page)).toEqual(['alpha', 'beta', 'gamma']);
+    expect(await screenTexts(page)).toEqual(['alpha', 'beta', 'gamma']);
     await page.keyboard.press(REDO);
     await gap(page);
-    expect(await screenTexts(page)).toEqual(['gamma', 'alphaX', 'beta']);
+    expect(await screenTexts(page)).toEqual(['gamma', 'alpha', 'beta']);
   });
 
   test('W4A-c22: history.undo() during a drag that removes the dragged block leaves a consistent document', async ({ page }) => {

@@ -22,6 +22,7 @@ import type { DocumentModel, ViewBlock } from './document-model';
 import { builtinEmitters, renderListRun } from './emitters';
 import type { EmitterEnv } from './emitters';
 import { htmlTextContent, proseTextContent } from './html-text';
+import { viewBlocksToHtml } from './rich-text-input';
 import { tableOfContents } from './outline';
 import type { TocEntry } from './outline';
 import { applyInlineRenderers } from './inline-renderers';
@@ -544,7 +545,7 @@ export const createHtmlRenderer = (model: DocumentModel, options: BlocksToHtmlOp
     plainText: (html) => htmlTextContent(typeof html === 'string' ? html : ''),
     renderBlocks: (blocks) => {
       const normalized = Array.isArray(blocks)
-        ? blocks.map(normalizeViewBlock).filter((candidate): candidate is ViewBlock => candidate !== null)
+        ? viewBlocksToHtml(blocks as OutputBlockData[]).map(normalizeViewBlock).filter((candidate): candidate is ViewBlock => candidate !== null)
         : [];
 
       return renderList(normalized);

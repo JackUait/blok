@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import { ensureBlokBundleBuilt } from './helpers/ensure-build';
 import { definePageTitleTests } from './helpers/adapter-page-title';
 import { blocksAsHtml } from './helpers/saved-as-html';
@@ -422,5 +422,160 @@ test.describe('BlokEditor component', () => {
 
     // Content survived (no recreation), proving an in-place update.
     await expect(paragraph).toContainText('Hello from BlokEditor');
+  });
+});
+
+test.describe('React editor lifecycle', () => {
+  const URL = 'http://localhost:4444/test/playwright/fixtures/react-lifecycle.html';
+
+  type Lifecycle = {
+    patch: (props: Record<string, unknown>) => void;
+    editor: { save: () => Promise<{ blocks: Array<{ id: string; data: { text: string } }> }>; blocks: { update: (id: string, data: Record<string, unknown>) => Promise<unknown> } } | null;
+    saves: Array<{ to: string; texts: string[] }>;
+    asked: string[][];
+    clicked: number;
+    confirm: boolean;
+  };
+
+  /** Changes several props of the page in one React commit. */
+  const patch = (page: Page, props: Record<string, unknown>): Promise<void> => page.evaluate((next) => {
+    (window as unknown as { lifecycle: Lifecycle }).lifecycle.patch(next);
+  }, props);
+
+  const setNote = (page: Page, text: string): Promise<void> => page.evaluate(async (value) => {
+    await (window as unknown as { lifecycle: Lifecycle }).lifecycle.editor?.blocks.update('note1', { text: value });
+  }, text);
+
+  const savesOf = (page: Page): Promise<Lifecycle['saves']> =>
+    page.evaluate(() => (window as unknown as { lifecycle: Lifecycle }).lifecycle.saves);
+
+  const bodyOf = (page: Page): Locator => page.getByTestId('editor').locator('[data-blok-id="text1"] [contenteditable]');
+
+  const openMenuOf = async (page: Page, block: Locator): Promise<Locator> => {
+    await block.hover();
+    await page.getByTestId('settings-toggler').click();
+
+    return page.getByTestId('block-tunes-popover');
+  };
+
+  test.beforeAll(() => {
+    ensureBlokBundleBuilt();
+  });
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto(URL);
+    await expect(bodyOf(page)).toHaveText('body one');
+    await expect(page.getByTestId('note')).toHaveText('note one');
+    await page.waitForFunction(() => (window as unknown as { lifecycle: Lifecycle }).lifecycle.editor !== null);
+  });
+
+  test('switching document, read-only and theme in one commit saves the last edit to its own document', async ({ page }) => {
+    await bodyOf(page).click();
+    await page.keyboard.press('End');
+    await page.keyboard.type(' typed');
+    await patch(page, { id: 'two', readOnly: true, theme: 'dark' });
+
+    await expect(bodyOf(page)).toHaveText('body two');
+    await expect(bodyOf(page)).toHaveAttribute('contenteditable', 'false');
+    await expect.poll(async () => (await savesOf(page)).map(({ to }) => to)).toContain('one');
+
+    const saves = await savesOf(page);
+
+    expect(saves.filter(({ to }) => to === 'one').at(-1)?.texts.join()).toContain('body one typed');
+    expect(saves.filter(({ to, texts }) => to === 'two' && texts.join().includes('body one'))).toEqual([]);
+  });
+
+  test('text typed before the editor is hidden in <Activity> is there when it is shown', async ({ page }) => {
+    await bodyOf(page).click();
+    await page.keyboard.press('End');
+    await page.keyboard.type(' typed');
+    await patch(page, { mode: 'hidden' });
+    await expect(page.getByTestId('editor')).toBeHidden();
+    await patch(page, { mode: 'visible' });
+
+    await expect(bodyOf(page)).toHaveText('body one typed');
+    await expect(page.getByTestId('note')).toHaveText('note one');
+  });
+
+  test('text typed before the editor is hidden survives a second hide right after it is shown', async ({ page }) => {
+    await bodyOf(page).click();
+    await page.keyboard.press('End');
+    await page.keyboard.type(' typed');
+    await patch(page, { mode: 'hidden' });
+    await expect(page.getByTestId('editor')).toBeHidden();
+    await patch(page, { mode: 'visible' });
+    await patch(page, { mode: 'hidden' });
+    await expect(page.getByTestId('editor')).toBeHidden();
+    await patch(page, { mode: 'visible' });
+
+    await expect(bodyOf(page)).toHaveText('body one typed');
+  });
+
+  test('a React block that threw is drawn again once its data is fixed', async ({ page }) => {
+    await setNote(page, 'broken');
+    await expect(page.getByTestId('note')).toHaveCount(0);
+    await setNote(page, 'fixed');
+
+    await expect(page.getByTestId('note')).toHaveText('fixed');
+  });
+
+  test('a React block takes a pasted tag through onPaste', async ({ page }) => {
+    await bodyOf(page).click();
+    await bodyOf(page).evaluate((element) => {
+      const clipboard: Record<string, string> = { 'text/html': '<p>before</p><hr><p>after</p>', 'text/plain': 'before after' };
+
+      element.dispatchEvent(Object.assign(new Event('paste', { bubbles: true, cancelable: true }), {
+        clipboardData: { getData: (type: string): string => clipboard[type] ?? '', types: Object.keys(clipboard) },
+      }));
+    });
+
+    await expect(page.getByTestId('note').filter({ hasText: 'pasted HR' })).toHaveCount(1);
+  });
+
+  test('Backspace joins the next block to a React block through merge', async ({ page }) => {
+    await bodyOf(page).click();
+    await page.keyboard.press('Home');
+    await page.keyboard.press('Backspace');
+
+    await expect(page.getByTestId('note')).toHaveText('note one+body one');
+    await expect(bodyOf(page)).toHaveCount(0);
+  });
+
+  test('a React block adds its own menu item and may refuse a delete', async ({ page }) => {
+    const note = page.getByTestId('note');
+    const menu = await openMenuOf(page, note);
+
+    await menu.getByRole('menuitem', { name: 'Settings of note one' }).click();
+    expect(await page.evaluate(() => (window as unknown as { lifecycle: Lifecycle }).lifecycle.clicked)).toBe(1);
+
+    await page.keyboard.press('Escape');
+    await page.mouse.move(0, 0);
+    await (await openMenuOf(page, note)).locator('[data-blok-item-name=delete]:visible').click();
+
+    await expect.poll(() => page.evaluate(() => (window as unknown as { lifecycle: Lifecycle }).lifecycle.asked)).toEqual([['note1']]);
+    await expect(note).toHaveText('note one');
+  });
+
+  test('BlokView keeps styles and values of a custom renderer and follows a tick', async ({ page }) => {
+    const viewOf = (checked: boolean): Record<string, unknown> => ({
+      view: {
+        blocks: [
+          { id: 'c', type: 'list', data: { text: 'todo', style: 'checklist', checked } },
+          { id: 'r', type: 'gauge', data: { html: '<progress value="3" max="10" style="color:rgb(1, 2, 3) !important;background-image:url(data:image/gif;base64,R0lGODlhAQABAAAAACw=)"></progress>' } },
+        ],
+      },
+    });
+    const view = page.getByTestId('view');
+
+    await patch(page, viewOf(false));
+    await expect(view.getByRole('checkbox')).not.toBeChecked();
+    await patch(page, viewOf(true));
+    await expect(view.getByRole('checkbox')).toBeChecked();
+
+    const bar = view.getByRole('progressbar');
+
+    await expect(bar).toHaveJSProperty('value', 3);
+    await expect(bar).toHaveCSS('color', 'rgb(1, 2, 3)');
+    await expect(bar).toHaveCSS('background-image', /base64,R0lGODlhAQABAAAAACw=/);
   });
 });

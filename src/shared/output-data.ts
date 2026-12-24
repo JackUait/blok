@@ -128,8 +128,8 @@ function comparableBlocks(
 }
 
 /**
- * Structural equality for saved documents. Compares the page `title` and
- * `icon` (absent, `''` and `null` all mean none) and the `blocks` arrays
+ * Structural equality for saved documents. Compares the page `title`, `icon`
+ * and `cover` (absent, `''` and `null` all mean none) and the `blocks` arrays
  * deeply; the volatile `time` and `version` envelope fields are ignored, so a
  * document round-tripped through `save()` compares equal to its echo. Block
  * ids are compared only when both sides carry one — the editor mints fresh
@@ -152,6 +152,7 @@ export function equalsOutputData(a: AnyOutputData, b: AnyOutputData, options?: E
 
   return (a?.title || undefined) === (b?.title || undefined) &&
     deepEqual(a?.icon ?? undefined, b?.icon ?? undefined) &&
+    deepEqual(a?.cover ?? undefined, b?.cover ?? undefined) &&
     blocksA.length === blocksB.length &&
     blocksA.every((block, index) => equalsOutputBlock(block, blocksB[index]));
 }
@@ -239,11 +240,22 @@ export function normalizeOutputBlocks(blocks: Array<OutputBlockData | LooseOutpu
 }
 
 /**
+ * The page fields of a document, without the ones that mean "none".
+ * @param data - a document in the strict or loose wire shape
+ */
+export function pageFieldsOf({ title, icon, cover }: OutputData | LooseOutputData): Pick<OutputData, 'title' | 'icon' | 'cover'> {
+  return {
+    ...(typeof title === 'string' && title !== '' ? { title } : {}),
+    ...(icon !== undefined && icon !== null ? { icon } : {}),
+    ...(cover !== undefined && cover !== null ? { cover } : {}),
+  };
+}
+
+/**
  * Normalizes a whole loose wire document into the strict saved
  * {@link OutputData} shape at an input boundary. A nullish document becomes
- * `{ blocks: [] }`; `null` envelope fields (`time`/`version`) are dropped and a
- * non-empty `id` is kept; each
- * block is passed through {@link normalizeOutputBlocks}, so `null`/missing
+ * `{ blocks: [] }`; `null` envelope fields (`time`/`version`/`title`/`icon`/`cover`)
+ * are dropped and a non-empty `id` is kept; each block is passed through {@link normalizeOutputBlocks}, so `null`/missing
  * `data` becomes `{}`, `null`/empty ids are dropped for regeneration and
  * nullish/empty `parent`/`content` references are dropped as absent.
  *
@@ -264,6 +276,7 @@ export function normalizeOutputData(data: AnyOutputData): OutputData {
     ...(typeof data.id === 'string' && data.id !== '' ? { id: data.id } : {}),
     ...(typeof data.version === 'string' ? { version: data.version } : {}),
     ...(typeof data.time === 'number' ? { time: data.time } : {}),
+    ...pageFieldsOf(data),
     blocks: normalizeOutputBlocks(data.blocks),
   };
 }

@@ -6,11 +6,16 @@ import {
   EnvironmentInjector,
   ErrorHandler,
   Injector,
+  signal,
+  TemplateRef,
   untracked,
-  type ComponentRef,
+  type ChangeDetectorRef,
   type EffectRef,
   type Signal,
+  type StaticProvider,
   type Type,
+  type ViewRef,
+  type WritableSignal,
 } from '@angular/core';
 
 import type { Blok } from '@/types';
@@ -27,11 +32,36 @@ import { BLOK_EDITOR_INSTANCE } from './blok-instance';
  */
 export const BLOK_PORTAL_REGISTRY_CONFIG_KEY = '__blokAngularPortalRegistry';
 
-/** One mounted Angular block: the Blok-owned host the component renders into. */
+/** Tool-config key with the name the tool is registered under, for its live config. */
+export const BLOK_TOOL_NAME_CONFIG_KEY = '__blokAngularToolName';
+
+/**
+ * The options of a tool, without the keys the adapter adds.
+ * @param config - the config core gave the tool
+ */
+export const publicToolConfig = (config: Record<string, unknown>): Record<string, unknown> => {
+  const { [BLOK_PORTAL_REGISTRY_CONFIG_KEY]: _registry, [BLOK_TOOL_NAME_CONFIG_KEY]: _name, ...own } = config;
+
+  return own;
+};
+
+/** What a host element can show: a component, or a template of another one. */
+export type PortalContent = Type<unknown> | TemplateRef<unknown>;
+
+/** One mounted view: the Blok-owned host it renders into. */
 export interface BlockPortalEntry {
   hostEl: HTMLElement;
-  component: Type<unknown>;
-  context: AngularBlockRenderContext<unknown>;
+  component: PortalContent;
+  /** The block's context. Only blocks have one. */
+  context?: AngularBlockRenderContext<unknown>;
+  /** What the view can inject, besides the block context and the editor. */
+  providers?: StaticProvider[];
+}
+
+interface MountedView {
+  viewRef: ViewRef;
+  changeDetectorRef: ChangeDetectorRef;
+  destroy(): void;
 }
 
 /**
@@ -62,6 +92,14 @@ export interface BlockPortalRegistry {
    * @returns false when the block is not mounted
    */
   watch(id: string, callback: () => void): boolean;
+  /** The options of a tool that changed since the editor was built, or undefined while they are the same. */
+  toolConfig(toolName: string): Signal<Record<string, unknown> | undefined>;
+  setToolConfig(toolName: string, config: Record<string, unknown>): void;
+  /**
+   * Draws `content` once.
+   * @returns its markup, or null when it throws
+   */
+  renderMarkup(content: PortalContent): string | null;
   /** Detach + destroy every mounted block (editor teardown / recreate). */
   destroyAll(): void;
 }
@@ -95,13 +133,22 @@ export const createBlockPortalRegistry = (
     entry: BlockPortalEntry;
     injector: Injector;
     /** Null when the component's constructor threw. */
-    ref: ComponentRef<unknown> | null;
+    ref: MountedView | null;
     /** True when the first render stopped halfway, so parts of the view are missing for good. */
     halfBuilt: boolean;
     watchers: EffectRef[];
   }
 
   const mounted = new Map<string, Mount>();
+  const toolConfigs = new Map<string, WritableSignal<Record<string, unknown> | undefined>>();
+
+  const toolConfigSignal = (toolName: string): WritableSignal<Record<string, unknown> | undefined> => {
+    const known = toolConfigs.get(toolName) ?? signal<Record<string, unknown> | undefined>(undefined);
+
+    toolConfigs.set(toolName, known);
+
+    return known;
+  };
 
   // Change detection runs outside NgZone here; a throwing author component must
   // degrade to a blank holder, not break core's block insertion.
@@ -135,7 +182,7 @@ export const createBlockPortalRegistry = (
     mounted.delete(id);
     watchers.forEach((watcher) => watcher.destroy());
     if (ref !== null) {
-      appRef.detachView(ref.hostView);
+      appRef.detachView(ref.viewRef);
       ref.destroy();
     }
     // `Injector.create({ parent })` returns an injector that is NOT torn down by
@@ -154,7 +201,7 @@ export const createBlockPortalRegistry = (
    * and heals by itself with good data. A child that failed to build does not
    * throw again: Angular leaves it out.
    */
-  const passesOnRetry = (ref: ComponentRef<unknown>): boolean => {
+  const passesOnRetry = (ref: MountedView): boolean => {
     try {
       ref.changeDetectorRef.detectChanges();
 
@@ -164,6 +211,24 @@ export const createBlockPortalRegistry = (
     }
   };
 
+  const createView = (content: PortalContent, injector: Injector, hostEl: HTMLElement): MountedView => {
+    if (content instanceof TemplateRef) {
+      const viewRef = content.createEmbeddedView({}, injector);
+
+      hostEl.append(...(viewRef.rootNodes as Node[]));
+
+      return { viewRef, changeDetectorRef: viewRef, destroy: () => viewRef.destroy() };
+    }
+
+    const ref = createComponent(content, {
+      environmentInjector: envInjector,
+      elementInjector: injector,
+      hostElement: hostEl,
+    });
+
+    return { viewRef: ref.hostView, changeDetectorRef: ref.changeDetectorRef, destroy: () => ref.destroy() };
+  };
+
   const mount = (id: string, entry: BlockPortalEntry): Mount => {
     // Idempotent: replace any prior mount for this id.
     teardown(id);
@@ -171,7 +236,8 @@ export const createBlockPortalRegistry = (
     // An element injector is destroyed with the block, so no EnvironmentInjector leaks.
     const injector = Injector.create({
       providers: [
-        { provide: BLOK_BLOCK_CONTEXT, useValue: entry.context },
+        ...(entry.context === undefined ? [] : [{ provide: BLOK_BLOCK_CONTEXT, useValue: entry.context }]),
+        ...(entry.providers ?? []),
         // Per-EDITOR, so two editors on one page each publish their own
         // instance to their own blocks.
         ...(editor === undefined
@@ -185,14 +251,10 @@ export const createBlockPortalRegistry = (
     mounted.set(id, record);
 
     const rendered = safe(() => {
-      const ref = createComponent(entry.component, {
-        environmentInjector: envInjector,
-        elementInjector: injector,
-        hostElement: entry.hostEl,
-      });
+      const ref = createView(entry.component, injector, entry.hostEl);
 
       record.ref = ref;
-      appRef.attachView(ref.hostView);
+      appRef.attachView(ref.viewRef);
       // createComponent does not auto-run CD; render synchronously into the
       // (still-detached) host before core inserts it into the document.
       ref.changeDetectorRef.detectChanges();
@@ -243,6 +305,26 @@ export const createBlockPortalRegistry = (
       entry.watchers.push(untracked(() => effect(callback, { injector: envInjector, manualCleanup: true })));
 
       return true;
+    },
+    toolConfig(toolName: string): Signal<Record<string, unknown> | undefined> {
+      return toolConfigSignal(toolName);
+    },
+    setToolConfig(toolName: string, config: Record<string, unknown>): void {
+      toolConfigSignal(toolName).set(config);
+    },
+    renderMarkup(content: PortalContent): string | null {
+      const hostEl = document.createElement('div');
+      const drawn: { view: MountedView | null } = { view: null };
+      const rendered = safe(() => {
+        drawn.view = createView(content, hostInjector, hostEl);
+        drawn.view.changeDetectorRef.detectChanges();
+      });
+      // Comments mark Angular's own places in a template.
+      const markup = hostEl.innerHTML.replace(/<!--[\s\S]*?-->/g, '').trim();
+
+      drawn.view?.destroy();
+
+      return rendered ? markup : null;
     },
     destroyAll(): void {
       for (const id of Array.from(mounted.keys())) {

@@ -201,6 +201,27 @@ describe.each([['<blok-editor>', ComponentHost], ['[blokContent]', DirectiveHost
     expect(onContrastChange.mock.calls).toEqual([['high']]);
   });
 
+  it('calls the latest page title callback and onReady', async () => {
+    const calls: string[] = [];
+    const config = (name: string): Config => ({
+      pageTitle: { onChange: () => calls.push(`${name}:title`) },
+      onReady: () => {
+        calls.push(`${name}:ready`);
+      },
+    });
+    const fixture = await mountReady(type, config('old'));
+
+    await setConfig(fixture, config('new'));
+    const { pageTitle, onReady } = blokRegistry.last.config as {
+      pageTitle: { onChange(title: string): void };
+      onReady(): void;
+    };
+
+    pageTitle.onChange('T');
+    onReady();
+    expect(calls).toEqual(['new:title', 'new:ready']);
+  });
+
   it('pastes the html as it is once onBeforePaste is dropped', async () => {
     const fixture = await mountReady(type, { onBeforePaste: () => null });
 

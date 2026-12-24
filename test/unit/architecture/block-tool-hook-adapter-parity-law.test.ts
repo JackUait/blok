@@ -40,6 +40,7 @@ const INLINE_STATICS = ['describe', 'allowCaretShortcut', 'replacesToolbar', 'te
 /** One line per adapter that offers the optional hooks. */
 const OPTIONAL_HOOK_ADAPTERS = [
   { factory: 'packages/react/src/createReactBlock.tsx', inlineFactory: 'packages/react/src/createReactInlineTool.tsx', spec: 'packages/react/types/index.d.ts' },
+  { factory: 'packages/angular/src/createAngularBlock.ts', inlineFactory: 'packages/angular/src/createAngularInlineTool.ts', spec: 'packages/angular/src/createAngularBlock.ts' },
 ];
 
 describe('core BlockTool hooks reach every framework adapter', () => {

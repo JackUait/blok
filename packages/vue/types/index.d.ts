@@ -1,4 +1,4 @@
-import type { Component, ComponentPublicInstance, DefineComponent, InjectionKey, MaybeRefOrGetter, Ref, ShallowRef } from 'vue';
+import type { Component, ComponentPublicInstance, DefineComponent, InjectionKey, MaybeRefOrGetter, Ref, ShallowRef, VNode, VNodeChild } from 'vue';
 import type {
   API,
   Blok,
@@ -13,12 +13,21 @@ import type {
   BlokConfig,
   BreadcrumbsOptions,
   EditorWidth,
+  InlineTool,
+  InlineToolConstructable,
+  InlineToolConstructorOptions,
+  MarkSnapshot,
+  MarkSpec,
+  MenuConfig,
+  MoveEvent,
   OutputBlockData,
   OutputData,
+  PageHeaderAction,
   PasteEvent,
   ResolvedContrast,
   ResolvedTheme,
-  ToolboxConfig,
+  SanitizerConfig,
+  ToolboxConfigEntry,
 } from '@bloklabs/core';
 import type { BlockTuneData } from '@bloklabs/core';
 import type { MarkdownImportConfig } from '@bloklabs/core/markdown';
@@ -146,6 +155,8 @@ export interface BlokEditorProps
   extends Partial<Omit<UseBlokConfig, 'onReady' | 'onChange' | 'onSave' | 'onAfterRender' | 'onThemeChange' | 'onContrastChange'>> {
   /** Changing this prop's identity destroys and recreates the editor. */
   recreateKey?: unknown;
+  /** Short for `i18n.locale`. It wins over the one in `i18n`, and changes the language in place. */
+  locale?: string;
 }
 
 /** Events emitted by `<BlokEditor>`. */
@@ -200,6 +211,10 @@ export interface BlokEditorExposed {
    * content.
    */
   render(data: OutputData): Promise<void> | undefined;
+  /** Removes all content. Like `render`, safe to mix with a controlled `data` prop. */
+  clear(): Promise<void>;
+  /** Sets read-only mode, or toggles it without `state`. Resolves to the new state, or false until ready. */
+  setReadOnly(state?: boolean): Promise<boolean>;
 }
 
 /**
@@ -676,7 +691,7 @@ export type ChildAttributesFn = (child: BlockAPI, index: number) => ChildAttribu
 export type BlockToolStatics = Omit<BlockToolConstructable, 'toolbox' | 'isReadOnlySupported'>;
 
 /** Context handed to a Vue block's `setup` (the only data write path is `commit`). */
-export interface VueBlockRenderProps<Data> {
+export interface VueBlockRenderProps<Data, Config = Record<string, unknown>> {
   /** Reactive, frozen snapshot of the block data. Read `data.value`; never mutate. */
   data: ShallowRef<Readonly<Data>>;
   /** The ONLY data write path: merge a partial patch and sync once. */
@@ -696,6 +711,12 @@ export interface VueBlockRenderProps<Data> {
    * editor is read-only.
    */
   readOnly: Readonly<ShallowRef<boolean>>;
+  /**
+   * The tool's options from your `tools` map. Read `config.value` in render: a
+   * changed option reaches a mounted block in place. A function in it always
+   * calls the one you pass now.
+   */
+  config: Readonly<ShallowRef<Readonly<Partial<Config>>>>;
   /**
    * Engine-owned child slot — render `h(BlockChildren)` for a container block.
    * Accepts one optional prop, `childAttributes: ChildAttributesFn`, applied to
@@ -739,10 +760,11 @@ export interface VueBlockRenderProps<Data> {
 }
 
 /**
- * First argument of the tool hooks core calls outside Vue (`onPaste`). Built
- * for each call, so `data` and `readOnly` are current then. Do not keep it.
+ * First argument of the tool hooks core calls outside Vue (`onPaste`, `merge`,
+ * `renderSettings` and so on). Built for each call, so its values are current
+ * then. Do not keep it.
  */
-export interface VueBlockToolContext<Data> {
+export interface VueBlockToolContext<Data, Config = Record<string, unknown>> {
   /** The block data now. Never mutate it, use `commit`. */
   data: Readonly<Data>;
   /** Merge a partial patch into the data. */
@@ -753,14 +775,46 @@ export interface VueBlockToolContext<Data> {
   api: API;
   /** True while the block takes no edits. */
   readOnly: boolean;
+  /** The tool's options from your `tools` map. */
+  config: Readonly<Partial<Config>>;
 }
 
+/** Something Vue draws: `h(Icon, { size: 16 })`, or a component without props. */
+export type VueToolboxContent = VNode | Component;
+
+/** A toolbox entry whose `icon` and `title` may be drawn by Vue. */
+export type VueToolboxConfigEntry = Omit<ToolboxConfigEntry, 'icon' | 'title'> & {
+  /** Markup, or something Vue draws. Vue draws it once, as markup. */
+  icon?: string | VueToolboxContent;
+  /**
+   * Text that core translates, or something Vue draws. A component stays live,
+   * so it can follow your own i18n. Set `titleKey` with it, for search. Needs
+   * `useBlok` or `<BlokEditor>`.
+   */
+  title?: string | VueToolboxContent;
+};
+
+export type VueToolboxConfig = VueToolboxConfigEntry | VueToolboxConfigEntry[];
+
+/** What {@link CreateVueBlockSpec.viewSetup} gets: no write path, and no flag that is always true. */
+export type VueBlockViewProps<Data, Config = Record<string, unknown>> = Omit<
+  VueBlockRenderProps<Data, Config>,
+  'commit' | 'readOnly'
+>;
+
 /** Spec for {@link createVueBlock}. Authored as a `.ts` render function (no SFC). */
-export interface CreateVueBlockSpec<Data extends BlockToolData = BlockToolData> {
+export interface CreateVueBlockSpec<Data extends BlockToolData = BlockToolData, Config = Record<string, unknown>> {
   type: string;
-  toolbox?: ToolboxConfig;
+  /** Its entry, or entries, in the toolbox. `icon` and `title` may be drawn by Vue. */
+  toolbox?: VueToolboxConfig;
   propSchema: PropSchema;
-  setup: (props: VueBlockRenderProps<Data>) => () => unknown;
+  setup: (props: VueBlockRenderProps<Data, Config>) => () => unknown;
+  /**
+   * Draws the block instead of `setup` while the editor is read-only. A switch
+   * replaces the component, so its local state is lost. Without it, `setup`
+   * stays and `readOnly` flips in place.
+   */
+  viewSetup?: (props: VueBlockViewProps<Data, Config>) => () => unknown;
   /**
    * Static members of core's tool contract, forwarded verbatim onto the
    * generated tool class (`ownsChildren`, `keepsChildrenOnEnter`,
@@ -832,7 +886,36 @@ export interface CreateVueBlockSpec<Data extends BlockToolData = BlockToolData> 
    * @param context - this block, see {@link VueBlockToolContext}
    * @param event - what was pasted
    */
-  onPaste?: (context: VueBlockToolContext<Data>, event: PasteEvent) => void;
+  onPaste?: (context: VueBlockToolContext<Data, Config>, event: PasteEvent) => void;
+  /**
+   * Core's `merge` hook: Backspace at the start of the next block joins it to
+   * this one. Commit the joined data before you return. Without this hook, or
+   * without an editable field to hold the caret, nothing can be joined.
+   */
+  merge?: (context: VueBlockToolContext<Data, Config>, data: Partial<Data>) => void;
+  /** Core's `validate` hook. Return false to leave the block out of the saved document. */
+  validate?: (context: VueBlockToolContext<Data, Config>, data: Data) => boolean;
+  /** Core's `renderSettings` hook: this block's own items in the block menu. Called each time it opens. */
+  renderSettings?: (context: VueBlockToolContext<Data, Config>) => HTMLElement | MenuConfig;
+  /** Core's `getContentOffset` hook: how far the content under the pointer is inset from the block's edges, in px. */
+  getContentOffset?: (
+    context: VueBlockToolContext<Data, Config>,
+    hoveredElement: Element
+  ) => { left: number; right?: number } | undefined;
+  /** Core's `onNavigationEscape` hook: Escape with the caret in a block inside this one. Return true to take the key. */
+  onNavigationEscape?: (context: VueBlockToolContext<Data, Config>, event: KeyboardEvent) => boolean;
+  /** Core's `pageHeaderActions` hook: buttons for the row over the page title. Asked only of a page's first block. */
+  pageHeaderActions?: (context: VueBlockToolContext<Data, Config>) => PageHeaderAction[];
+  /**
+   * Core's `confirmDelete` hook, asked before a user deletes the block. Return
+   * false to keep it. A throw or a rejection deletes it. `blockIds` are the top
+   * blocks the delete removes.
+   */
+  confirmDelete?: (context: VueBlockToolContext<Data, Config>, blockIds: string[]) => boolean | Promise<boolean>;
+  /** Core's `contentBlockIds` hook: the blocks under this one that "Duplicate without content" leaves out. */
+  contentBlockIds?: (context: VueBlockToolContext<Data, Config>) => string[];
+  /** Core's `isLocked` hook: true while the user has locked this block. A throw counts as true. */
+  isLocked?: (context: VueBlockToolContext<Data, Config>) => boolean;
   onRendered?: (block: BlockAPI) => void;
   /**
    * Fired ONCE per block instance, after the teleport's FIRST commit — the
@@ -872,7 +955,8 @@ export interface CreateVueBlockSpec<Data extends BlockToolData = BlockToolData> 
    * ```
    */
   onCreated?: (block: BlockAPI, context: VueBlockMountedContext) => void;
-  onMoved?: (block: BlockAPI) => void;
+  /** `event` tells where the block came from and whether it moved with a group. */
+  onMoved?: (block: BlockAPI, event: MoveEvent) => void;
   /** `removal.deleted` is true when a local edit deleted the block (see BlockTool.removed). */
   onRemoved?: (block: BlockAPI, removal?: { deleted: boolean }) => void;
 }
@@ -891,6 +975,12 @@ export interface VueBlockMountedContext {
    * Defaults to `'api'`.
    */
   origin: BlockOrigin;
+  /**
+   * Set only with `origin: 'replay'`: `'history'` is this client's own undo or
+   * redo, `'remote'` is a peer's change. Work only the acting client should do
+   * belongs to `'history'`.
+   */
+  replaySource?: 'history' | 'remote';
   /** The editor-level API (`api.blocks`, `api.caret`, `api.events`…). */
   api: API;
 }
@@ -913,6 +1003,100 @@ export interface VueBlockMountedContext {
  * });
  * ```
  */
-export declare function createVueBlock<Data extends BlockToolData = BlockToolData>(
-  spec: CreateVueBlockSpec<Data>
+export declare function createVueBlock<Data extends BlockToolData = BlockToolData, Config = Record<string, unknown>>(
+  spec: CreateVueBlockSpec<Data, Config>
 ): BlockToolConstructable;
+
+/** The spec's mark, bound to the live selection. */
+export interface InlineToolMarkOps<State = void> {
+  /** Whether the whole selection has the mark. */
+  has(): boolean;
+  /** Add or remove the mark. Returns true when the selection has it now. */
+  toggle(state?: State): boolean;
+  /** Add the mark, or update it in place. */
+  apply(state?: State): HTMLElement[];
+  /** Remove the mark. */
+  remove(): HTMLElement[];
+  /** The mark's values at the selection. */
+  read(): MarkSnapshot | null;
+}
+
+/** An inline tool as its Vue code sees it: the argument of `setup`, and what {@link useInlineTool} returns. */
+export interface InlineToolHandle<Config = Record<string, unknown>, State = void> {
+  /** Whether the selection has the format. Read `active.value`. */
+  active: Readonly<ShallowRef<boolean>>;
+  /** The tool's options from your `tools` map. A changed value reaches the tool. */
+  config: Readonly<ShallowRef<Readonly<Partial<Config>>>>;
+  /** The editor. Undefined when a test builds the tool without one. */
+  api: API | undefined;
+  /** Null when the spec has no `mark`. */
+  mark: InlineToolMarkOps<State> | null;
+}
+
+/** Static members of core's inline tool contract. The rest have a field of their own in the spec. */
+export type InlineToolStatics = Pick<
+  InlineToolConstructable,
+  'describe' | 'allowCaretShortcut' | 'replacesToolbar' | 'tetheredMenu' | 'nativeCaretShortcut' | 'hydrate'
+>;
+
+/** What {@link createVueInlineTool} takes. */
+export interface CreateVueInlineToolSpec<Config = Record<string, unknown>, State = void> {
+  /** The tool's name, used when the class runs outside `useBlok` and `<BlokEditor>`. */
+  type: string;
+  /** Its label in the toolbar. */
+  title?: string;
+  /** Its key in `toolNames` of your i18n messages. The default is `type`. */
+  titleKey?: string;
+  /** For example `CMD+SHIFT+H`. */
+  shortcut?: string;
+  /** Draws the icon. Returns a render function, as in `createVueBlock`. */
+  setup: (tool: InlineToolHandle<Config, State>) => () => VNodeChild;
+  /** The format, as data. It gives the action, the active state and the sanitizer rules. */
+  mark?: MarkSpec<State>;
+  /** Your own action on the selected range. It wins over `mark`. */
+  surround?: (range: Range, api: API | undefined) => void;
+  /** Your own active state. It wins over `mark`. */
+  checkState?: (selection: Selection | null, api: API | undefined) => boolean;
+  /** Your own sanitizer rules. They win over `mark`. */
+  sanitize?: SanitizerConfig;
+  /** Whether the tool also works in read-only mode. */
+  isReadOnlySupported?: boolean;
+  /**
+   * Static members core reads off the tool class.
+   * @example
+   * ```ts
+   * statics: { allowCaretShortcut: true }
+   * ```
+   */
+  statics?: InlineToolStatics;
+}
+
+/**
+ * The inline tool around this component. Call it in the `setup` of any
+ * component inside the icon that `createVueInlineTool` draws.
+ */
+export declare function useInlineTool<Config = Record<string, unknown>, State = void>(): InlineToolHandle<Config, State>;
+
+/** What {@link createVueInlineTool} returns: a class for the `tools` map. */
+export type VueInlineTool<State = void> = (new (options: InlineToolConstructorOptions) => InlineTool) &
+  InlineToolStatics & {
+    readonly __isBlokVueInlineTool: true;
+    readonly isInline: true;
+    readonly type: string;
+    readonly title: string | undefined;
+    readonly titleKey: string;
+    readonly shortcut: string | undefined;
+    readonly mark: MarkSpec<State> | undefined;
+    readonly sanitize: SanitizerConfig | undefined;
+    readonly isReadOnlySupported: boolean;
+  };
+
+/**
+ * Makes an inline tool whose toolbar icon is drawn by Vue. The icon lives in
+ * the tree of `BlokContent`, so provide/inject and plugins reach it. Core
+ * destroys the tool when the toolbar closes, and that unmounts the icon.
+ * @param spec - see {@link CreateVueInlineToolSpec}
+ */
+export declare function createVueInlineTool<Config = Record<string, unknown>, State = void>(
+  spec: CreateVueInlineToolSpec<Config, State>
+): VueInlineTool<State>;

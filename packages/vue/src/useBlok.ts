@@ -20,13 +20,10 @@ import {
   toRenderableData,
 } from '@bloklabs/core/adapters';
 import { BLOK_DEFAULT_CONFIG, mergeBlokDefaults } from './provide-blok';
-import {
-  createBlockPortalRegistry,
-  BLOK_PORTAL_REGISTRY_CONFIG_KEY,
-  type BlockPortalRegistry,
-} from './block-portal-registry';
+import { createBlockPortalRegistry } from './block-portal-registry';
 import { setRegistry, removeRegistry } from './registry-map';
 import { takeSnapshot } from './snapshot';
+import { createLiveTools, trackTools, type LiveTools } from './tool-bridge';
 import type { Blok, BlokConfig, LiveHandlers, LooseOutputData, OutputData, TitleConfig } from '@/types';
 import type { UseBlokConfig } from './types';
 
@@ -77,6 +74,8 @@ interface EditorSession {
   handlers: Required<LiveHandlers>;
   /** Which live callbacks the editor has now. */
   presence: HandlerPresence;
+  /** Its `tools`, kept in step with the host. */
+  tools: LiveTools | null;
 }
 
 /**
@@ -91,44 +90,6 @@ const collaborationDataIgnoredMessage = (doc?: string): string =>
   `To replace the whole document, call POST /sync/${doc ?? '{doc}'}/reset on your server — ` +
   'it reloads the document from your own document endpoint and every open editor picks it up. ' +
   'To change part of it, use the blocks API (insert/update/delete).';
-
-/**
- * Inject the editor's portal registry into every `createVueBlock` tool's config
- * (vanilla tools are left untouched), returning a NEW tools object so the
- * consumer's config is never mutated. A vue-block tool is constructed by CORE,
- * outside any Vue `setup`, so it cannot `inject()` — this config bridge is how
- * the tool reaches its editor-scoped registry.
- */
-const injectPortalRegistry = (tools: unknown, registry: BlockPortalRegistry): unknown => {
-  if (tools === null || typeof tools !== 'object') {
-    return tools;
-  }
-
-  const result: Record<string, unknown> = {};
-
-  for (const [name, entry] of Object.entries(tools as Record<string, unknown>)) {
-    const toolClass = typeof entry === 'function' ? entry : (entry as { class?: unknown })?.class;
-    const isVueBlock =
-      typeof toolClass === 'function' && (toolClass as { __isBlokVueBlock?: boolean }).__isBlokVueBlock === true;
-
-    if (!isVueBlock) {
-      result[name] = entry;
-
-      continue;
-    }
-
-    const base: Record<string, unknown> =
-      typeof entry === 'function' ? { class: entry } : { ...(entry as Record<string, unknown>) };
-
-    base.config = {
-      ...((base.config) ?? {}),
-      [BLOK_PORTAL_REGISTRY_CONFIG_KEY]: registry,
-    };
-    result[name] = base;
-  }
-
-  return result;
-};
 
 /**
  * Composable that manages a Blok editor instance lifecycle.
@@ -305,6 +266,7 @@ export function useBlok(
       },
       handlers: createHandlers(() => session),
       presence: readHandlerPresence(config),
+      tools: null,
     };
 
     return session;
@@ -356,13 +318,13 @@ export function useBlok(
 
     const snapshot = buildConfig();
 
-    // Per-editor portal registry for `createVueBlock` tools: inject it into each
-    // vue-block tool's config (so the core-constructed tool can reach it) and
-    // associate it with the editor below (so BlokContent can mount the host).
+    // Vue tools reach this registry through their config, and BlokContent finds
+    // it through the editor (setRegistry below).
     const registry = createBlockPortalRegistry();
+    const liveTools = createLiveTools(snapshot.tools, registry);
 
     if (snapshot.tools !== undefined) {
-      snapshot.tools = injectPortalRegistry(snapshot.tools, registry);
+      snapshot.tools = liveTools.forCore;
     }
 
     // Install the stable wrappers for the callbacks the consumer actually
@@ -370,6 +332,8 @@ export function useBlok(
     // core reads PRESENCE as intent. What was installed is recorded so the
     // watcher below can push later flips instead of recreating the editor.
     const session = createSession();
+
+    session.tools = liveTools;
     const { handlers, presence } = session;
 
     snapshot.onChange = presence.onChange ? handlers.onChange : undefined;
@@ -637,6 +601,24 @@ export function useBlok(
       }
     },
     { immediate: true }
+  );
+
+  // Tool options and the per-tool `toolbox` setting. Core reads both once, so
+  // the running editor gets the newest ones here.
+  watch(
+    () => {
+      const { tools } = mergedConfig();
+
+      trackTools(tools);
+
+      return { ed: editor.value, tools, key: readRecreateKey() };
+    },
+    ({ ed, tools, key }) => {
+      // A replaced editor keeps the tools of its own document.
+      if (state.session !== null && Object.is(key, state.session.key)) {
+        state.session.tools?.update(tools, ed);
+      }
+    }
   );
 
   // Live callback config. Callback presence was frozen at construction and IS

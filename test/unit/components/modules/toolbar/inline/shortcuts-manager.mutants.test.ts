@@ -60,6 +60,8 @@ interface BlokHost {
     currentBlock: unknown;
     getBlockByChildNode: (node: Node) => unknown;
   };
+  BlockSelection: { anyBlockSelected: boolean };
+  InlineToolbar: { opened: boolean };
 }
 
 const createAdapter = (options: {
@@ -91,6 +93,8 @@ const createHost = (options: {
     currentBlock: { tool: { enabledInlineTools: options.enabledInlineTools ?? true } },
     getBlockByChildNode: () => undefined,
   },
+  BlockSelection: { anyBlockSelected: false },
+  InlineToolbar: { opened: false },
 });
 
 const managers: InlineShortcutManager[] = [];
@@ -136,6 +140,7 @@ const press = (init: KeyboardEventInit): boolean => {
 const selectSomeText = (): void => {
   const host = document.createElement('div');
 
+  host.setAttribute('data-blok-editor', '');
   host.textContent = 'abcdef';
   document.body.appendChild(host);
 
@@ -527,6 +532,56 @@ describe('InlineShortcutManager — native caret shortcuts', () => {
     expect(windowErrors).toEqual([]);
     expect(onShortcutPressed).toHaveBeenCalledWith('bold');
     expect(prevented).toBe(true);
+  });
+});
+
+describe('InlineShortcutManager — no text to act on', () => {
+  const setup = (): BlokHost => {
+    const host = createHost({
+      inlineTools: new Map([['link', createAdapter({ name: 'link',
+        adapterShortcut: 'CMD+K' })]]),
+    });
+
+    createManager(host).tryRegisterShortcuts();
+
+    return host;
+  };
+  const pressLink = (): boolean => press({ code: 'KeyK',
+    ctrlKey: true });
+
+  it('leaves the key alone while whole blocks are selected', () => {
+    const host = setup();
+
+    selectSomeText();
+    host.BlockSelection.anyBlockSelected = true;
+
+    expect(pressLink()).toBe(false);
+    expect(onShortcutPressed).not.toHaveBeenCalled();
+  });
+
+  it('leaves the key alone with no selection, though a block is still current', () => {
+    setup();
+
+    expect(pressLink()).toBe(false);
+    expect(onShortcutPressed).not.toHaveBeenCalled();
+  });
+
+  it('leaves the key alone when the selected text is outside the editor', () => {
+    setup();
+    selectSomeText();
+    document.querySelector('[data-blok-editor]')?.removeAttribute('data-blok-editor');
+
+    expect(pressLink()).toBe(false);
+    expect(onShortcutPressed).not.toHaveBeenCalled();
+  });
+
+  it('keeps the key while its own menu is open, whose field holds the caret', () => {
+    const host = setup();
+
+    host.InlineToolbar.opened = true;
+
+    expect(pressLink()).toBe(true);
+    expect(onShortcutPressed).toHaveBeenCalledWith('link');
   });
 });
 

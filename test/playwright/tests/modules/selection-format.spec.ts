@@ -392,6 +392,91 @@ test.describe('modules/selection-format: format shortcuts act on every selected 
     });
   });
 
+  test.describe('a key with no text to act on stays free for the page', () => {
+    const LINK_INPUT = '[data-blok-link-tool-input-opened="true"]';
+    const TEXTS = [
+      { type: 'paragraph', data: { text: 'One' } },
+      { type: 'paragraph', data: { text: 'Two' } },
+    ];
+
+    /** Presses a key and tells whether Blok took it from the page. */
+    const isTaken = async (page: Page, key: string): Promise<boolean> => {
+      await page.evaluate(() => {
+        document.documentElement.removeAttribute('data-key-taken');
+        window.addEventListener('keydown', function onKey(event) {
+          if (['Meta', 'Control', 'Shift'].includes(event.key)) {
+            return;
+          }
+          window.removeEventListener('keydown', onKey);
+          document.documentElement.setAttribute('data-key-taken', String(event.defaultPrevented));
+        });
+      });
+      await page.keyboard.press(key);
+
+      return await page.locator('html').getAttribute('data-key-taken') === 'true';
+    };
+
+    for (const key of [`${MOD}+k`, `${MOD}+Shift+e`]) {
+      test(`${key} with whole blocks selected`, async ({ page }) => {
+        await createBlok(page, TEXTS);
+        const before = await shapes(page);
+
+        await selectFirst(page, 2);
+
+        expect(await isTaken(page, key)).toBe(false);
+        await settle(page);
+        await expect(page.locator(LINK_INPUT)).toHaveCount(0);
+        await expect(page.locator(SELECTED)).toHaveCount(2);
+        expect(await shapes(page)).toEqual(before);
+      });
+    }
+
+    test('a mark key when a selected block has no text', async ({ page }) => {
+      await createBlok(page, [TEXTS[0], { type: 'divider', data: {} }]);
+      const before = await shapes(page);
+
+      await selectFirst(page, 2);
+
+      expect(await isTaken(page, `${MOD}+e`)).toBe(false);
+      await settle(page);
+      expect(await shapes(page)).toEqual(before);
+    });
+
+    test('Cmd+K after the selected block was deleted', async ({ page }) => {
+      await createBlok(page, TEXTS);
+      await selectFirst(page, 1);
+      await page.keyboard.press('Backspace');
+      await expect(page.locator(SELECTED)).toHaveCount(0);
+      expect(await page.evaluate(() => window.getSelection()?.rangeCount)).toBe(0);
+
+      expect(await isTaken(page, `${MOD}+k`)).toBe(false);
+      await expect(page.locator(LINK_INPUT)).toHaveCount(0);
+    });
+
+    test('Cmd+K in a field of the page, after a click in the text', async ({ page }) => {
+      await createBlok(page, TEXTS);
+      await page.evaluate(() => {
+        const field = document.createElement('input');
+
+        field.setAttribute('aria-label', 'Outside');
+        document.getElementById('blok')?.after(field);
+      });
+      await page.locator(`${BLOK_INTERFACE_SELECTOR} [contenteditable="true"]`).first().click();
+      await page.getByLabel('Outside').click();
+
+      expect(await isTaken(page, `${MOD}+k`)).toBe(false);
+      await expect(page.locator(LINK_INPUT)).toHaveCount(0);
+    });
+
+    test('Cmd+K on selected text still opens the link menu', async ({ page }) => {
+      await createBlok(page, TEXTS);
+      await page.locator(`${BLOK_INTERFACE_SELECTOR} [contenteditable="true"]`).first().dblclick();
+
+      expect(await isTaken(page, `${MOD}+k`)).toBe(true);
+      await expect(page.locator(LINK_INPUT)).toBeVisible();
+    });
+  });
+
   test('Cmd+Alt+T opens every toggle while blocks are selected, and the selection stays', async ({ page }) => {
     await createBlok(page, [
       { type: 'paragraph', data: { text: 'One' } },

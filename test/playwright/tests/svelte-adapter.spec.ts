@@ -69,6 +69,12 @@ test.describe('Svelte adapter', () => {
     await page.getByTestId('toggle-readonly').click();
 
     await expect(paragraph).toHaveAttribute('contenteditable', 'false');
+
+    await page.getByTestId('toggle-readonly').click();
+    await expect(paragraph).toHaveAttribute('contenteditable', 'true');
+    await placeCaretAtEnd(paragraph);
+    await page.keyboard.type(' again');
+    await expect(page.getByTestId('bound')).toContainText('Hello from Svelte again');
   });
 
   test('survives theme + width toggles without losing content (no remount)', async ({ page }) => {
@@ -147,6 +153,33 @@ test.describe('Svelte adapter', () => {
     await expect(editorContainer.getByText('Hello from Svelte last')).toBeVisible();
   });
 
+  test('switching documents right after typing keeps the last words in the right document', async ({ page }) => {
+    await page.goto(`${SVELTE_TEST_URL}?documents=1`);
+    await expect(page.getByTestId('status')).toHaveText('ready a');
+
+    const editorContainer = page.getByTestId('editor-container');
+
+    await placeCaretAtEnd(editorContainer.locator('[contenteditable="true"]').filter({ hasText: 'Document A' }));
+    await page.keyboard.type(' last');
+    // A click from code: a real one would first wait, and give the save time to run.
+    await page.getByTestId('open-b').evaluate((button) => (button as HTMLElement).click());
+
+    await expect(page.getByTestId('status')).toHaveText('ready b');
+    await expect(editorContainer.getByText('Document B')).toBeVisible();
+    await expect(page.getByTestId('bound-a')).toContainText('Document A last');
+
+    // An edit of B stays out of A.
+    await placeCaretAtEnd(editorContainer.locator('[contenteditable="true"]').filter({ hasText: 'Document B' }));
+    await page.keyboard.type(' too');
+    await expect(page.getByTestId('bound-b')).toContainText('Document B too');
+    await expect(page.getByTestId('bound-a')).not.toContainText('Document B');
+
+    await page.getByTestId('open-a').click();
+    await expect(page.getByTestId('status')).toHaveText('ready a');
+    await expect(editorContainer.getByText('Document A last')).toBeVisible();
+    await expect(editorContainer.getByText('Document B')).toHaveCount(0);
+  });
+
   test.describe('custom tools', () => {
     test.beforeEach(async ({ page }) => {
       await page.goto(`${SVELTE_TEST_URL}?blocks=1`);
@@ -171,6 +204,19 @@ test.describe('Svelte adapter', () => {
 
       await expect(page.getByTestId('counter-value')).toHaveText('3');
       await expect(page.getByTestId('counter-clicks')).toHaveText('1');
+    });
+
+    test('the undo key takes back typing in a child block and tells the bound variable', async ({ page }) => {
+      const child = page.getByTestId('panel').locator('[contenteditable="true"]');
+
+      await placeCaretAtEnd(child);
+      await page.keyboard.type('Typed');
+      await expect(page.getByTestId('bound')).toContainText('First stepTyped');
+
+      await page.keyboard.press('ControlOrMeta+z');
+
+      await expect(child).toHaveText('First step');
+      await expect(page.getByTestId('bound')).not.toContainText('Typed');
     });
 
     test('read-only mode reaches a block in place', async ({ page }) => {

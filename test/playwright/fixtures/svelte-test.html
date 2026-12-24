@@ -25,22 +25,32 @@
   <div id="root"></div>
 
   <script type="module">
-    import { start } from '/test/playwright/fixtures/vendor/svelte-app.mjs?_v=1';
+    import { start, startDocuments } from '/test/playwright/fixtures/vendor/svelte-app.mjs?_v=1';
 
     const { Paragraph, Header } = await import('/dist/tools.mjs?_v=1');
 
     const query = new URLSearchParams(window.location.search);
 
-    start(document.getElementById('root'), {
+    const root = document.getElementById('root');
+    const shared = {
       tools: { paragraph: { class: Paragraph }, header: { class: Header } },
-      // ?title=1 turns the page title on and places it with BlokTitle.
-      withTitle: query.has('title'),
-      // ?blocks=1 starts with custom blocks in the document.
-      withBlocks: query.has('blocks'),
       onEditor: (editor) => {
         window.__blokEditor = editor;
       },
-    });
+    };
+
+    // ?documents=1 shows two documents and switches between them.
+    if (query.has('documents')) {
+      startDocuments(root, shared);
+    } else {
+      start(root, {
+        ...shared,
+        // ?title=1 turns the page title on and places it with BlokTitle.
+        withTitle: query.has('title'),
+        // ?blocks=1 starts with custom blocks in the document.
+        withBlocks: query.has('blocks'),
+      });
+    }
   </script>
 </body>
 </html>

@@ -38,6 +38,7 @@ import RecreateHostSource from './RecreateHost.svelte';
 import ThrowOnDestroySource from './ThrowOnDestroy.svelte';
 import ToolIconSource from './ToolIcon.svelte';
 import ToolTitleSource from './ToolTitle.svelte';
+import TwoEditorsSource from './TwoEditors.svelte';
 import UseBlokHostSource from './UseBlokHost.svelte';
 import ViewBlockSource from './ViewBlock.svelte';
 
@@ -83,6 +84,17 @@ export interface NoteHostProps {
   onSave: (data: OutputData) => void;
 }
 
+export interface TwoEditorsProps {
+  tools: BlokEditorProps['tools'];
+  first: OutputData;
+  second: OutputData;
+  showFirst?: boolean;
+}
+
+export interface TwoEditorsExports {
+  editors(): (BlokEditorExports | undefined)[];
+}
+
 export interface EffectHostProps extends BlokEditorProps {
   write: ((blocks: UseBlocksApi) => void) | null;
 }
@@ -115,6 +127,7 @@ export const RecreateHost = RecreateHostSource as unknown as Component<{ recreat
 export const LegacyHost = LegacyHostSource as unknown as Component<LegacyHostProps, NoExports>;
 export const EffectHost = EffectHostSource as unknown as Component<EffectHostProps, EffectHostExports>;
 export const NoteHost = NoteHostSource as unknown as Component<NoteHostProps, { close(): void }>;
+export const TwoEditors = TwoEditorsSource as unknown as Component<TwoEditorsProps, TwoEditorsExports>;
 export const ThrowOnDestroy = ThrowOnDestroySource as unknown as Component<Record<string, unknown>, NoExports>;
 export const InstanceProbe = InstanceProbeSource as unknown as Component<Record<string, unknown>, NoExports>;
 

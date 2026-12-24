@@ -24,6 +24,7 @@ const Counter = createSvelteBlock<CounterData>({
   toolbox: { title: ToolTitle, titleKey: 'counter', icon: ToolIcon },
   propSchema: { count: { default: 0 }, label: { default: 'n' } },
   component: CounterBlock,
+  statics: { conversionConfig: { export: 'label', import: 'label' } },
   onCreated,
 });
 const Box = createSvelteBlock<ContainerData>({
@@ -31,7 +32,7 @@ const Box = createSvelteBlock<ContainerData>({
   toolbox: { title: 'Box' },
   propSchema: { open: { default: true }, mark: { default: 'a' } },
   component: ContainerBlock,
-  statics: { ownsChildren: true },
+  statics: { ownsChildren: true, conversionConfig: { export: 'mark', import: 'mark' } },
 });
 const Marker = createSvelteInlineTool({
   type: 'marker', component: InlineIcon, mark: { tag: 'mark', className: 'hl' },
@@ -176,6 +177,19 @@ describe('a Svelte container in the real core', () => {
     await vi.waitFor(() => expect(step(view.target, 'b')).toBe('1'));
     editor.history.redo();
     await vi.waitFor(() => expect(slotIds(view.target)).toEqual(['b']));
+  }, 30_000);
+
+  it('has its children again after undo of a turn-into', async () => {
+    const { view, editor } = await start({ data: boxDoc() });
+
+    await editor.blocks.convert('box', 'counter');
+    await settle();
+    expect(view.target.querySelector('.fold')).toBeNull();
+    editor.history.undo();
+    await vi.waitFor(() => expect(slotIds(view.target)).toEqual(['a', 'b']));
+
+    expect([step(view.target, 'a'), step(view.target, 'b')]).toEqual(['0', '1']);
+    expect(await savedIds(editor)).toEqual(['box', 'a', 'b', 'c']);
   }, 30_000);
 
   it('shows a child table again after a fold and an unfold, and saves while folded', async () => {

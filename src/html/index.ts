@@ -2,6 +2,7 @@
  * Blok's HTML parser: parse5's results, without the DOM and without parse5.
  */
 import { Parser } from './parser';
+import { readPlainInline } from './plain-inline';
 import type { Document, DocumentFragment, Element } from './tree';
 
 /** Parses a whole document, as parse5's `parse` does with its default options. */
@@ -14,6 +15,12 @@ export const parse = (html: string): Document => Parser.parse(html);
 export function parseFragment(html: string): DocumentFragment;
 export function parseFragment(context: Element, html: string): DocumentFragment;
 export function parseFragment(contextOrHtml: Element | string, html?: string): DocumentFragment {
+  const plain = typeof contextOrHtml === 'string' ? readPlainInline(contextOrHtml) : null;
+
+  if (plain !== null) {
+    return plain;
+  }
+
   const context = typeof contextOrHtml === 'string' ? null : contextOrHtml;
   const parser = Parser.getFragmentParser(context);
 

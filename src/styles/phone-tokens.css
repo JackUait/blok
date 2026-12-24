@@ -1,26 +1,21 @@
 /* Sizes that differ on a phone or for a finger. Two questions, never one:
    --blok-phone-*  a small window: `mobile:` or @media (max-width: 650px).
    --blok-touch-*  a finger on any window: @media (hover: none). A tablet has a finger and a wide window.
-   phone-token-law.test.ts fails on a size written by hand. */
+   phone-token-law.test.ts fails on a size written by hand. The playground's Mobile page reads this
+   file: each token keeps its job in a comment on the same line. */
 :where([data-blok-interface]),
 :where([data-blok-popover]),
 :where([data-blok-top-layer]:not([data-blok-interface] *)) {
-  /* A row in a menu, a search field, a cell of the text tools. */
-  --blok-phone-menu-row: 44px;
-  --blok-phone-field: 36px;
-  --blok-phone-tool: 2.5rem;
+  --blok-phone-menu-row: 44px; /* a row in a menu, at least */
+  --blok-phone-field: 36px; /* a search field in a menu */
+  --blok-phone-tool: 2.5rem; /* a button in the text tools */
+  --blok-phone-link-row: 2rem; /* a result in the link card, at least */
+  --blok-phone-link-icon: 1.5rem; /* the icon box of a typed address in the link card */
+  --blok-phone-link-label: 32px; /* a section label in the link card */
 
-  /* The link card: a result, its icon box, a section label. */
-  --blok-phone-link-row: 2rem;
-  --blok-phone-link-icon: 1.5rem;
-  --blok-phone-link-label: 32px;
-
-  --blok-touch-target: 44px;
-  /* iOS zooms the page into a focused field under 16px. */
-  --blok-touch-text: 16px;
-
-  /* The scroll bar under a wide table: its touch area, the thumb, the thumb while held. */
-  --blok-touch-rail: 24px;
-  --blok-touch-thumb: 4px;
-  --blok-touch-thumb-held: 6px;
+  --blok-touch-target: 44px; /* the room a finger needs */
+  --blok-touch-text: 16px; /* text in a field: iOS zooms the page into anything smaller */
+  --blok-touch-rail: 24px; /* the strip under a wide table that a finger can drag */
+  --blok-touch-thumb: 4px; /* the scroll thumb in that strip */
+  --blok-touch-thumb-held: 6px; /* the same thumb while it is dragged */
 }

@@ -9,6 +9,7 @@ import type { Page } from '@playwright/test';
 
 import type { Blok, OutputBlockData } from '@/types';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
+import { hintWait, LEAST_HINT_WAIT } from '../helpers/hint-wait';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
 
 declare global {
@@ -138,9 +139,9 @@ test('the ↻ hint in the templates list names the unit only, after the hint del
   // Narrow: the submenu opens on the right here. The right-edge case is the next test.
   await mount(page, { frequency: 'weekly', interval: 2, start: '2026-10-05T07:30:00.000Z', timeZone: 'Europe/Berlin' }, 'width:900px');
   await page.getByTestId('database-toolbar-new-menu').click();
-  await page.getByRole('img', { name: 'Duplicate weekly' }).hover();
+  const repeats = page.getByRole('img', { name: 'Duplicate weekly' });
 
-  await expect(page.getByRole('tooltip')).toHaveCount(0);
+  expect(await hintWait(repeats, () => repeats.hover())).toBeGreaterThanOrEqual(LEAST_HINT_WAIT);
   await expect(page.getByRole('tooltip')).toHaveText('Duplicate weekly', { timeout: 2000 });
 });
 

@@ -5,6 +5,7 @@ import { getUnixTime } from './clock';
 import { GRID_ORDER_KEY, GRID_ROWS_KEY, isDiffableTextKey, isListSlotMapKey, isOrderedIdArrayKey, stripNul, toSerializableValue, type YBlockSerializer, type YjsOutputBlockData, stripNulIfString } from './serializer';
 import { OrderMirror } from './order-mirror';
 import { StructureWatch } from './structure-watch';
+import type { StructuralSnapshot, TreeOrder } from './structure-watch';
 import { writeRichText } from './rich-text-write';
 import { diffText } from './text-diff';
 import { readPageFields, writePageField, type PageFields } from './page-fields';
@@ -122,15 +123,6 @@ interface Rehoming {
   attach: boolean;
 }
 
-/**
- * The order arrays as they stood before a remote update: which ids were in
- * SOME array, and how many copies of each id each array held.
- */
-interface StructuralSnapshot {
-  placed: Set<string>;
-  counts: Map<Y.Array<string>, Map<string, number>>;
-}
-
 export class DocumentStore {
   /**
    * Yjs document instance.
@@ -167,7 +159,7 @@ export class DocumentStore {
    */
   private yPage: Y.Map<unknown> = this.ydoc.getMap('page');
 
-  private structure = new StructureWatch(this.ydoc, this.yBlocksMap);
+  private structure = new StructureWatch(this.ydoc, this.yBlocksMap, this.yRootOrder);
   private orders = new OrderMirror(this.ydoc, this.yBlocksMap, this.yRootOrder);
 
   /**
@@ -457,13 +449,19 @@ export class DocumentStore {
    * order. Silent about malformed blocks — `toJSON` owns the warning.
    */
   public orderedIds(): string[] {
-    return [...this.kept('orderedIds', () =>
-      this.deriveOrderedIds().filter((id) => this.serializer.isWellFormedBlock(this.yBlocksMap.get(id))))];
+    const read = (): TreeOrder => this.readTreeOrder();
+
+    return [...(this.structure.isOf(this.ydoc) ? this.structure.keepOrder(read) : read()).ids];
   }
 
-  /** `compute()`, remembered while the block tree stays the same. */
-  private kept<T>(name: string, compute: () => T): T {
-    return this.structure.isOf(this.ydoc) ? this.structure.keep(name, compute) : compute();
+  private readTreeOrder(): TreeOrder {
+    const hierarchy = this.hierarchyView();
+    const reachable = this.deriveReachableIds(hierarchy);
+    const isAllReached = reachable.length === hierarchy.size;
+    const ids = this.deriveOrderedIds(hierarchy, reachable).filter((id) => this.serializer.isWellFormedBlock(this.yBlocksMap.get(id)));
+    const entries = this.orders.arrays().reduce((total, order) => total + order.length, 0);
+
+    return { ids, plain: isAllReached && ids.length === hierarchy.size && entries === hierarchy.size };
   }
 
   /**
@@ -631,8 +629,10 @@ export class DocumentStore {
    *   descendant would emit it ahead of its own parent, and reloading that
    *   JSON would then produce a different order.
    */
-  private deriveOrderedIds(hierarchy: Map<string, string | null> = this.hierarchyView()): string[] {
-    const ordered = this.deriveReachableIds(hierarchy);
+  private deriveOrderedIds(
+    hierarchy: Map<string, string | null> = this.hierarchyView(),
+    ordered: string[] = this.deriveReachableIds(hierarchy)
+  ): string[] {
     const seen = new Set(ordered);
     const unreached = (): string[] => Array.from(this.yBlocksMap.keys())
       .filter((id) => !seen.has(id))
@@ -2553,7 +2553,8 @@ export class DocumentStore {
     // inside Y.applyUpdate, so a late add would echo the first message.
     this.rememberRemoteOrigin(effectiveOrigin);
 
-    const before = this.kept('snapshot', () => this.structuralSnapshot());
+    const read = (): StructuralSnapshot => this.structuralSnapshot();
+    const before = this.structure.isOf(this.ydoc) ? this.structure.keepSnapshot(read) : read();
 
     Y.applyUpdate(this.ydoc, update, effectiveOrigin);
 
@@ -2899,7 +2900,7 @@ export class DocumentStore {
     this.yRootOrder = this.ydoc.getArray('root');
     this.yValues = this.ydoc.getMap('values');
     this.yPage = this.ydoc.getMap('page');
-    this.structure = new StructureWatch(this.ydoc, this.yBlocksMap);
+    this.structure = new StructureWatch(this.ydoc, this.yBlocksMap, this.yRootOrder);
     this.orders = new OrderMirror(this.ydoc, this.yBlocksMap, this.yRootOrder);
 
     previous.destroy();

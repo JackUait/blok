@@ -1,14 +1,17 @@
 // packages/angular/src/createAngularBlock.ts
-import { signal, type Type, type WritableSignal } from '@angular/core';
+import { computed, signal, untracked, type Signal, type Type, type WritableSignal } from '@angular/core';
 
 import type { API } from '@/types';
 import type { BlockAPI } from '@/types/api';
-import type { NavigationStep } from '@/types/tools/block-tool';
+import type { NavigationStep, PageHeaderAction } from '@/types/tools/block-tool';
 import type {
   BlockOrigin,
   BlockToolConstructable,
   BlockToolConstructorOptions,
   BlockToolData,
+  MenuConfig,
+  MoveEvent,
+  PasteEvent,
   ToolboxConfig,
 } from '@/types/tools';
 import {
@@ -22,7 +25,16 @@ import { describeFromPropSchema, fillDefaults, type PropSchema } from '@bloklabs
 import { mountChildBlocks, withSlotlessDescendants } from '@bloklabs/core/adapters';
 
 import type { AngularBlockRenderContext, ChildAttributesFn } from './block-context';
-import { BLOK_PORTAL_REGISTRY_CONFIG_KEY, type BlockPortalRegistry } from './block-portal-registry';
+import {
+  BLOK_PORTAL_REGISTRY_CONFIG_KEY,
+  BLOK_TOOL_NAME_CONFIG_KEY,
+  publicToolConfig,
+  type BlockPortalRegistry,
+} from './block-portal-registry';
+import { clonePlain } from './clone-plain';
+import { ToolboxContent, type AngularToolboxConfig } from './toolbox-content';
+
+export type { AngularToolboxConfig, AngularToolboxConfigEntry } from './toolbox-content';
 
 /**
  * Every STATIC member of core's block-tool contract an Angular block may declare
@@ -39,7 +51,38 @@ import { BLOK_PORTAL_REGISTRY_CONFIG_KEY, type BlockPortalRegistry } from './blo
 export type BlockToolStatics = Omit<BlockToolConstructable, 'toolbox' | 'isReadOnlySupported'>;
 
 /** Statics the generated class owns; an authored `statics` bag can never take them over. */
-const RESERVED_STATICS: readonly string[] = ['toolbox', 'isReadOnlySupported', '__isBlokAngularBlock'];
+const RESERVED_STATICS: readonly string[] = ['toolbox', 'isReadOnlySupported', '__isBlokAngularBlock', '__prepareToolbox'];
+
+/**
+ * Hooks whose presence core reads: a tool with `merge` is mergeable, one with
+ * `onPaste` gets pasted tags. The class has one only when the spec has it.
+ */
+const OPTIONAL_HOOKS = [
+  'onPaste',
+  'merge',
+  'validate',
+  'renderSettings',
+  'getContentOffset',
+  'onNavigationEscape',
+  'pageHeaderActions',
+  'confirmDelete',
+  'contentBlockIds',
+  'isLocked',
+] as const;
+
+/** The hooks above as core calls them. */
+interface OptionalBlockHooks {
+  onPaste?(event: PasteEvent): void;
+  merge?(data: BlockToolData): void;
+  validate?(data: BlockToolData): boolean;
+  renderSettings?(): HTMLElement | MenuConfig;
+  getContentOffset?(hoveredElement: Element): { left: number; right?: number } | undefined;
+  onNavigationEscape?(event: KeyboardEvent): boolean;
+  pageHeaderActions?(): PageHeaderAction[];
+  confirmDelete?(blockIds: string[]): boolean | Promise<boolean>;
+  contentBlockIds?(): string[];
+  isLocked?(): boolean;
+}
 
 /**
  * Origins that mean "the author just made this block" — the only ones that fire
@@ -95,16 +138,41 @@ export interface AngularBlockMountedContext {
    * all. Defaults to `'api'` when the constructor was handed no origin.
    */
   origin: BlockOrigin;
+  /**
+   * Set only with `origin: 'replay'`: `'history'` is this client's own undo or
+   * redo, `'remote'` is a peer's change. Work only the acting client should do
+   * belongs to `'history'`.
+   */
+  replaySource?: 'history' | 'remote';
   /** The editor-level API (`api.blocks`, `api.caret`, `api.events`…). */
   api: API;
 }
 
+/**
+ * First argument of the hooks core calls outside the component (`onPaste`,
+ * `merge`, `renderSettings` and so on). Plain values, not signals. Made for each
+ * call, so do not keep it.
+ */
+export interface AngularBlockToolContext<Data, Config = Record<string, unknown>> {
+  /** The block's data, frozen. */
+  data: Readonly<Data>;
+  /** The only way to write data: merges the patch and records one change. */
+  commit: (patch: Partial<Data>) => void;
+  /** This block. */
+  block: BlockAPI;
+  /** The editor. */
+  api: API;
+  readOnly: boolean;
+  /** The tool's options from your `tools` map, as they are now. */
+  config: Readonly<Partial<Config>>;
+}
+
 /** Spec for {@link createAngularBlock}. Authored as a standalone component. */
-export interface CreateAngularBlockSpec<Data = BlockToolData> {
+export interface CreateAngularBlockSpec<Data = BlockToolData, Config = Record<string, unknown>> {
   /** Tool type name (registered key). */
   type: string;
-  /** Optional toolbox entry. */
-  toolbox?: ToolboxConfig;
+  /** Its entry, or entries, in the toolbox. `icon` and `title` may be components or templates. */
+  toolbox?: AngularToolboxConfig;
   /** Declarative defaults that also define the exact `save()` key set. */
   propSchema: PropSchema;
   /**
@@ -112,6 +180,12 @@ export interface CreateAngularBlockSpec<Data = BlockToolData> {
    * per-block context via `inject(BLOK_BLOCK_CONTEXT)`.
    */
   component: Type<unknown>;
+  /**
+   * Draws the block instead of `component` while the editor is read-only. It
+   * injects the same context. A switch replaces the component, so its local
+   * state is lost.
+   */
+  viewComponent?: Type<unknown>;
   /**
    * Static members of core's tool contract, forwarded verbatim onto the
    * generated tool class — the single channel for everything core reads off the
@@ -188,6 +262,35 @@ export interface CreateAngularBlockSpec<Data = BlockToolData> {
    * @param block - this block's per-block API
    */
   isDataReadOnly?: (block: BlockAPI) => boolean;
+  /**
+   * Fills the block from pasted content that `statics.pasteConfig` claimed. Write
+   * the data with `context.commit`. Without this hook core ignores `pasteConfig`.
+   */
+  onPaste?: (context: AngularBlockToolContext<Data, Config>, event: PasteEvent) => void;
+  /**
+   * Backspace at the start of the next block joins it to this one. Commit the
+   * joined data before you return. Without this hook nothing can be joined.
+   */
+  merge?: (context: AngularBlockToolContext<Data, Config>, data: Partial<Data>) => void;
+  /** Return false to leave the block out of the saved document. */
+  validate?: (context: AngularBlockToolContext<Data, Config>, data: Data) => boolean;
+  /** This block's own items in the block menu. Called each time the menu opens. */
+  renderSettings?: (context: AngularBlockToolContext<Data, Config>) => HTMLElement | MenuConfig;
+  /** How far the content under the pointer is inset from the block's edges, in px. */
+  getContentOffset?: (context: AngularBlockToolContext<Data, Config>, hoveredElement: Element) => { left: number; right?: number } | undefined;
+  /** Escape with the caret in a block inside this one. Return true to take the key. */
+  onNavigationEscape?: (context: AngularBlockToolContext<Data, Config>, event: KeyboardEvent) => boolean;
+  /** Buttons for the row over the page title. Asked only of the first block of a page. */
+  pageHeaderActions?: (context: AngularBlockToolContext<Data, Config>) => PageHeaderAction[];
+  /**
+   * Asked before a user deletes the block. Return false to keep it. A throw or a
+   * rejection deletes it. `blockIds` are the top blocks the delete removes.
+   */
+  confirmDelete?: (context: AngularBlockToolContext<Data, Config>, blockIds: string[]) => boolean | Promise<boolean>;
+  /** Ids of the blocks under this one that "Duplicate without content" leaves out. */
+  contentBlockIds?: (context: AngularBlockToolContext<Data, Config>) => string[];
+  /** True while the user has locked this block. A throw counts as true. */
+  isLocked?: (context: AngularBlockToolContext<Data, Config>) => boolean;
   /** Optional lifecycle callbacks mapped from Blok's block hooks. */
   onRendered?: (block: BlockAPI) => void;
   /**
@@ -240,7 +343,8 @@ export interface CreateAngularBlockSpec<Data = BlockToolData> {
    * ```
    */
   onCreated?: (block: BlockAPI, context: AngularBlockMountedContext) => void;
-  onMoved?: (block: BlockAPI) => void;
+  /** `event` tells where the block came from and whether it moved with a group. */
+  onMoved?: (block: BlockAPI, event: MoveEvent) => void;
   /** `removal.deleted` is true when a local edit deleted the block (see BlockTool.removed). */
   onRemoved?: (block: BlockAPI, removal?: { deleted: boolean }) => void;
 }
@@ -258,11 +362,12 @@ export interface CreateAngularBlockSpec<Data = BlockToolData> {
  * - `setData()` dedups, swaps the reactive snapshot, flushes CD, resolves true.
  * - `save()` returns the complete frozen mirror (never the DOM, never partial).
  * - `commit()` merges a patch and fires `dispatchChange` exactly once.
- * - `setReadOnly()` flips a reactive flag and flushes CD (in-place, no remount).
+ * - `setReadOnly()` flips a reactive flag and flushes CD (in-place, no remount
+ *   unless the spec has a `viewComponent`).
  * - `removed()`/`destroy()` unregister the portal (deterministic unmount).
  */
-export function createAngularBlock<Data = BlockToolData>(
-  spec: CreateAngularBlockSpec<Data>
+export function createAngularBlock<Data = BlockToolData, Config = Record<string, unknown>>(
+  spec: CreateAngularBlockSpec<Data, Config>
 ): (new (options: BlockToolConstructorOptions) => {
   render(): HTMLElement;
   save(): BlockToolData;
@@ -276,20 +381,46 @@ export function createAngularBlock<Data = BlockToolData>(
   isReadOnly(): boolean;
   isDataReadOnly(): boolean;
   rendered(): void;
-  moved(): void;
+  moved(event?: MoveEvent): void;
   removed(removal?: { deleted: boolean }): void;
   destroy(): void;
-}) & BlockToolStatics & {
+} & OptionalBlockHooks) & BlockToolStatics & {
   readonly __isBlokAngularBlock: true;
   readonly toolbox: ToolboxConfig | undefined;
   readonly isReadOnlySupported: boolean;
 } {
+  const toolbox = new ToolboxContent(spec.toolbox);
+
   const AngularBlockTool = class AngularBlockTool {
     /** Marker so the directive can detect Angular-block tools and inject the registry. */
     public static readonly __isBlokAngularBlock = true as const;
 
     public static get toolbox(): ToolboxConfig | undefined {
-      return spec.toolbox;
+      return toolbox.read();
+    }
+
+    /** Called by the directive for each editor, before core reads the toolbox. */
+    public static __prepareToolbox(registry: BlockPortalRegistry, toolName: string): ToolboxConfig | undefined {
+      return toolbox.prepare(registry, toolName);
+    }
+
+    static {
+      for (const name of OPTIONAL_HOOKS) {
+        const hook = spec[name] as ((context: AngularBlockToolContext<Data, Config>, ...args: unknown[]) => unknown) | undefined;
+
+        if (hook === undefined) {
+          continue;
+        }
+
+        // On the prototype: that is where core looks for onPaste.
+        Object.defineProperty(this.prototype, name, {
+          value(this: AngularBlockTool, ...args: unknown[]): unknown {
+            return hook(this.toolContext(), ...args);
+          },
+          writable: true,
+          configurable: true,
+        });
+      }
     }
 
     /**
@@ -309,11 +440,16 @@ export function createAngularBlock<Data = BlockToolData>(
     private readonly pointerDrag: () => boolean;
     private readonly dataSig: WritableSignal<Readonly<Data>>;
     private readonly readOnlySig: WritableSignal<boolean>;
-    private readonly ctx: AngularBlockRenderContext<Data>;
+    private readonly configSig: Signal<Readonly<Partial<Config>>>;
+    private readonly ctx: AngularBlockRenderContext<Data, Config>;
+    /**
+     * The saved data. A copy: the component may keep editing the array it
+     * committed, and must not change the baseline the next commit is compared with.
+     */
     private mirror: Readonly<Data>;
-    /** Dedup baseline: skip a redundant flush of identical data. */
-    private lastRendered: Readonly<Data>;
     private hostEl: HTMLElement | null = null;
+    /** Where the component sits: the host, or an element inside it when the component can be swapped. */
+    private mountEl: HTMLElement | null = null;
     /** Last host passed to ctx.mountChildren, re-mounted on each data change. */
     private childHost: HTMLElement | null = null;
     /** The host before {@link childHost}; holders left inside it are claimed back. */
@@ -327,10 +463,14 @@ export function createAngularBlock<Data = BlockToolData>(
      */
     private childAttributes: ChildAttributesFn | undefined;
     private childContentAttributes: ChildAttributesFn | undefined;
+    /** Bumped for new decorators, so the watcher tracks what the new ones read. */
+    private readonly decoratorsVersion = signal(0);
+    private watchesDecorators = false;
     /** What the last decoration pass wrote, so a dropped key is cleaned up. */
     private readonly childLedger = createChildDecorationLedger();
     /** Why core built this instance — gates `onCreated`, handed to `onMounted`. */
     private readonly origin: BlockOrigin;
+    private readonly replaySource: 'history' | 'remote' | undefined;
     /** True once the post-mount hooks fired; a repeated rendered() must not re-fire them. */
     private mountSignalled = false;
     /** True while a pointer drag suppresses dispatchChange. */
@@ -345,6 +485,12 @@ export function createAngularBlock<Data = BlockToolData>(
 
       this.registry = config[BLOK_PORTAL_REGISTRY_CONFIG_KEY] as BlockPortalRegistry | undefined;
 
+      const toolName = config[BLOK_TOOL_NAME_CONFIG_KEY];
+      const builtConfig = publicToolConfig(config);
+      const changedConfig = typeof toolName === 'string' ? this.registry?.toolConfig(toolName) : undefined;
+
+      this.configSig = computed(() => (changedConfig?.() ?? builtConfig) as Partial<Config>);
+
       this.api = options.api;
 
       // Read the LIVE pointer-drag flag so a mid-drag commit can be deferred
@@ -353,13 +499,15 @@ export function createAngularBlock<Data = BlockToolData>(
 
       this.pointerDrag = (): boolean => drag?.blocks?.isPointerDragActive === true;
 
-      this.mirror = fillDefaults<Data>(spec.propSchema, (options.data ?? {}) as Record<string, unknown>);
-      this.lastRendered = this.mirror;
-      this.dataSig = signal(this.mirror);
+      const initial = fillDefaults<Data>(spec.propSchema, (options.data ?? {}) as Record<string, unknown>);
+
+      this.mirror = Object.freeze(clonePlain(initial));
+      this.dataSig = signal(initial);
       this.readOnlySig = signal(options.readOnly);
       // Absent origin means a caller that predates the signal; 'api' is core's
       // own default, so it is never mistaken for a user gesture.
       this.origin = options.origin ?? 'api';
+      this.replaySource = options.replaySource;
 
       this.ctx = {
         data: this.dataSig.asReadonly(),
@@ -367,6 +515,7 @@ export function createAngularBlock<Data = BlockToolData>(
         block: this.blockApi,
         api: this.api,
         readOnly: this.readOnlySig.asReadonly(),
+        config: this.configSig,
         mountChildren: this.mountChildren,
         setToolbarAnchor: this.setToolbarAnchor,
       };
@@ -379,17 +528,47 @@ export function createAngularBlock<Data = BlockToolData>(
       // never register as a user edit.
       host.setAttribute('data-blok-mutation-free', 'true');
       this.hostEl = host;
-
-      this.registry?.register(this.blockApi.id, {
-        hostEl: host,
-        component: spec.component,
-        context: this.ctx as AngularBlockRenderContext<unknown>,
-      });
+      this.mountComponent(host);
 
       return host;
     }
 
+    private mountComponent(host: HTMLElement): void {
+      // Angular takes a component's own element out of the page when it destroys the component.
+      const mountEl = spec.viewComponent === undefined ? host : host.appendChild(document.createElement('div'));
+
+      const previousEl = this.mountEl;
+
+      this.mountEl = mountEl;
+      this.registry?.register(this.blockApi.id, {
+        hostEl: mountEl,
+        component: this.currentComponent(),
+        context: this.ctx as AngularBlockRenderContext<unknown>,
+      });
+      // Still there when the previous component never got built.
+      if (previousEl !== mountEl) {
+        previousEl?.remove();
+      }
+    }
+
+    private currentComponent(): Type<unknown> {
+      return untracked(this.readOnlySig) ? spec.viewComponent ?? spec.component : spec.component;
+    }
+
+    private toolContext(): AngularBlockToolContext<Data, Config> {
+      return {
+        data: untracked(this.dataSig),
+        commit: this.commit,
+        block: this.blockApi,
+        api: this.api,
+        readOnly: untracked(this.readOnlySig),
+        config: untracked(this.configSig),
+      };
+    }
+
     public rendered(): void {
+      // The component mounted inside render(), before core gave this block its children.
+      this.remountChildren();
       spec.onRendered?.(this.blockApi);
 
       // register() mounted the component and ran its first change detection
@@ -406,7 +585,11 @@ export function createAngularBlock<Data = BlockToolData>(
 
       this.mountSignalled = true;
 
-      const context = { origin: this.origin, api: this.api };
+      const context: AngularBlockMountedContext = {
+        origin: this.origin,
+        api: this.api,
+        ...(this.replaySource === undefined ? {} : { replaySource: this.replaySource }),
+      };
 
       spec.onMounted?.(this.blockApi, context);
 
@@ -426,12 +609,11 @@ export function createAngularBlock<Data = BlockToolData>(
 
       // Dedup: identical data → skip the flush, but still return true so core
       // keeps the block in place (no remount).
-      if (deepEqual(next, this.lastRendered)) {
+      if (deepEqual(next, this.mirror)) {
         return true;
       }
 
-      this.mirror = next;
-      this.lastRendered = next;
+      this.mirror = Object.freeze(clonePlain(next));
       this.dataSig.set(next);
       // Synchronous CD: core drives setData outside NgZone, so nothing else
       // schedules a render. Never throw (a throw would make core remount).
@@ -453,8 +635,22 @@ export function createAngularBlock<Data = BlockToolData>(
      * the in-place path.
      */
     public setReadOnly(state: boolean): void {
+      const shown = this.currentComponent();
+
       this.readOnlySig.set(state);
-      this.registry?.flush(this.blockApi.id);
+
+      if (this.hostEl === null || this.currentComponent() === shown) {
+        this.registry?.flush(this.blockApi.id);
+
+        return;
+      }
+
+      // The anchor, the decorators and their watcher belong to the component that leaves.
+      this.anchorEl = null;
+      this.childAttributes = undefined;
+      this.childContentAttributes = undefined;
+      this.watchesDecorators = false;
+      this.mountComponent(this.hostEl);
     }
 
     /**
@@ -530,25 +726,37 @@ export function createAngularBlock<Data = BlockToolData>(
       this.anchorEl = element;
     };
 
-    public moved(): void {
+    public moved(event: MoveEvent): void {
       // No remount: core relocates the host element; the mounted view rides along
       // as its DOM children.
-      spec.onMoved?.(this.blockApi);
+      spec.onMoved?.(this.blockApi, event);
     }
 
     public removed(removal?: { deleted: boolean }): void {
       // Ownership-scoped: core composes a REPLACEMENT block (which mounts under
       // the SAME id) before it tears this one down, so an unqualified unregister
       // here would destroy the live componentRef and blank the block.
-      this.registry?.unregister(this.blockApi.id, this.hostEl ?? undefined);
+      this.releaseChildren();
+      this.registry?.unregister(this.blockApi.id, this.mountEl ?? undefined);
       this.cancelPendingDispatch();
       spec.onRemoved?.(this.blockApi, removal);
     }
 
     public destroy(): void {
       // Idempotent with removed(); unregister is safe when already absent.
-      this.registry?.unregister(this.blockApi.id, this.hostEl ?? undefined);
+      this.releaseChildren();
+      this.registry?.unregister(this.blockApi.id, this.mountEl ?? undefined);
       this.cancelPendingDispatch();
+    }
+
+    /**
+     * Frees child holders from a slot that left the page. A block that replaces
+     * this one never takes a holder out of another block's slot.
+     */
+    private releaseChildren(): void {
+      if (this.childHost !== null && !this.childHost.isConnected) {
+        this.childHost.replaceChildren();
+      }
     }
 
     /**
@@ -566,8 +774,11 @@ export function createAngularBlock<Data = BlockToolData>(
         this.previousChildHost = this.childHost;
       }
       this.childHost = host;
-      this.childAttributes = childAttributes;
-      this.childContentAttributes = childContentAttributes;
+      if (this.childAttributes !== childAttributes || this.childContentAttributes !== childContentAttributes) {
+        this.childAttributes = childAttributes;
+        this.childContentAttributes = childContentAttributes;
+        this.decoratorsVersion.update((version) => version + 1);
+      }
       host.setAttribute(DATA_ATTR.nestedBlocks, '');
       this.remountChildren();
     };
@@ -582,11 +793,28 @@ export function createAngularBlock<Data = BlockToolData>(
       // A slotless child's own children live in this slot too. Decoration and
       // the mounted event stay per DIRECT child.
       mountChildBlocks(this.childHost, withSlotlessDescendants(children, id => this.api.blocks.getChildren(id)), this.previousChildHost);
+      this.decorateChildren(children);
+      this.watchDecorators();
+      emitChildrenMounted(this.api, this.blockApi.id, children);
+    }
+
+    private decorateChildren(children: BlockAPI[]): void {
       applyChildDecoration(this.childLedger, children, {
         childAttributes: this.childAttributes,
         childContentAttributes: this.childContentAttributes,
       });
-      emitChildrenMounted(this.api, this.blockApi.id, children);
+    }
+
+    /** Decorates again when a signal the decorators read changes. */
+    private watchDecorators(): void {
+      if (this.watchesDecorators || (this.childAttributes === undefined && this.childContentAttributes === undefined)) {
+        return;
+      }
+
+      this.watchesDecorators = this.registry?.watch(this.blockApi.id, () => {
+        this.decoratorsVersion();
+        this.decorateChildren(this.blockApi.getChildren());
+      }) ?? false;
     }
 
     /**
@@ -597,7 +825,7 @@ export function createAngularBlock<Data = BlockToolData>(
      */
     private readonly commit = (patch: Partial<Data>): void => {
       const next = fillDefaults<Data>(spec.propSchema, {
-        ...(this.mirror as Record<string, unknown>),
+        ...(untracked(this.dataSig) as Record<string, unknown>),
         ...(patch as Record<string, unknown>),
       });
 
@@ -608,8 +836,7 @@ export function createAngularBlock<Data = BlockToolData>(
         return;
       }
 
-      this.mirror = next;
-      this.lastRendered = next;
+      this.mirror = Object.freeze(clonePlain(next));
       this.dataSig.set(next);
       this.registry?.flush(this.blockApi.id);
       this.remountChildren();
@@ -678,7 +905,9 @@ export function createAngularBlock<Data = BlockToolData>(
     Object.defineProperty(AngularBlockTool, 'describe', {
       value: () => describeFromPropSchema({
         type: spec.type,
-        title: spec.toolbox !== undefined && !Array.isArray(spec.toolbox) ? spec.toolbox.title : undefined,
+        title: spec.toolbox !== undefined && !Array.isArray(spec.toolbox) && typeof spec.toolbox.title === 'string'
+          ? spec.toolbox.title
+          : undefined,
         propSchema: spec.propSchema,
         richTextFields: spec.statics?.richTextFields,
       }),

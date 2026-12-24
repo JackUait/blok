@@ -12,17 +12,9 @@
  * render → new closure → the wrapper calls it; the editor is never recreated.
  */
 
+import { isConfigRecord, isPlainObject } from './live-config-equal';
+
 type AnyFunction = (...args: unknown[]) => unknown;
-
-const isPlainObject = (value: unknown): value is Record<string, unknown> => {
-  if (typeof value !== 'object' || value === null) {
-    return false;
-  }
-
-  const proto: unknown = Object.getPrototypeOf(value);
-
-  return proto === Object.prototype || proto === null;
-};
 
 /** Walk `root` down `path`, returning undefined the moment the shape diverges. */
 const resolveAtPath = (root: unknown, path: readonly (string | number)[]): unknown =>
@@ -50,23 +42,30 @@ export const buildLiveBlockConfig = (
   wrappedConfig: unknown,
   latestConfig: unknown
 ): Record<string, unknown> => {
-  const merge = (latest: unknown, wrapped: unknown): unknown => {
+  // The nodes above the current one: a config that points at itself stops there.
+  const merge = (latest: unknown, wrapped: unknown, parents: readonly unknown[]): unknown => {
     if (typeof latest === 'function') {
       return typeof wrapped === 'function' ? wrapped : latest;
     }
 
+    if (parents.includes(latest)) {
+      return latest;
+    }
+
+    const path = [...parents, latest];
+
     if (Array.isArray(latest)) {
       const wrappedArray = Array.isArray(wrapped) ? wrapped : [];
 
-      return latest.map((item, index) => merge(item, wrappedArray[index]));
+      return latest.map((item, index) => merge(item, wrappedArray[index], path));
     }
 
-    if (isPlainObject(latest)) {
+    if (isConfigRecord(latest)) {
       const wrappedObject = isPlainObject(wrapped) ? wrapped : {};
       const result: Record<string, unknown> = {};
 
       for (const [key, value] of Object.entries(latest)) {
-        result[key] = merge(value, wrappedObject[key]);
+        result[key] = merge(value, wrappedObject[key], path);
       }
 
       return result;
@@ -75,9 +74,27 @@ export const buildLiveBlockConfig = (
     return latest;
   };
 
-  const merged = merge(latestConfig, wrappedConfig);
+  const merged = merge(latestConfig, wrappedConfig, []);
 
   return isPlainObject(merged) ? merged : {};
+};
+
+/**
+ * A stand-in for `original` that always runs what `getLatest` returns. A Proxy,
+ * so a class still works with `new`, `extends`, `instanceof` and its statics.
+ */
+const liveFunction = (original: AnyFunction, getLatest: () => AnyFunction): AnyFunction => {
+  const live: AnyFunction = new Proxy(original, {
+    // Keeps the call-site `this`: config functions may be methods of their config object.
+    apply: (_target, self: unknown, args: unknown[]): unknown => Reflect.apply(getLatest(), self, args),
+    construct: (_target, args: unknown[], newTarget): Record<string, unknown> => {
+      const latest = getLatest();
+
+      return Reflect.construct(latest, args, newTarget === live ? latest : newTarget) as Record<string, unknown>;
+    },
+  });
+
+  return live;
 };
 
 /**
@@ -101,44 +118,34 @@ export const bindLiveToolConfigFunctions = (tools: unknown, getLatestTools: () =
       continue;
     }
 
-    const seen = new WeakSet();
-
-    const wrapNode = (node: unknown, path: readonly (string | number)[]): unknown => {
+    const wrapNode = (node: unknown, path: readonly (string | number)[], parents: readonly unknown[]): unknown => {
       if (typeof node === 'function') {
         const original = node as AnyFunction;
 
-        return function liveConfigFunction(this: unknown, ...args: unknown[]): unknown {
+        return liveFunction(original, () => {
           const latestTools = getLatestTools();
           const latestEntry = isPlainObject(latestTools) ? latestTools[name] : undefined;
           const latestConfig = isPlainObject(latestEntry) ? latestEntry.config : undefined;
           const latest = resolveAtPath(latestConfig, path);
-          const target = typeof latest === 'function' ? (latest as AnyFunction) : original;
 
-          // Preserve the call-site `this` (config functions may be invoked as
-          // methods of their config object).
-          return Reflect.apply(target, this, args);
-        };
+          return typeof latest === 'function' ? (latest as AnyFunction) : original;
+        });
+      }
+
+      // Only a node above this one is a cycle. One object in two slots is wrapped twice.
+      if (parents.includes(node)) {
+        return node;
       }
 
       if (Array.isArray(node)) {
-        if (seen.has(node)) {
-          return node;
-        }
-        seen.add(node);
-
-        return node.map((item, index) => wrapNode(item, [...path, index]));
+        return node.map((item, index) => wrapNode(item, [...path, index], [...parents, node]));
       }
 
-      if (isPlainObject(node)) {
-        if (seen.has(node)) {
-          return node;
-        }
-        seen.add(node);
-
+      if (isConfigRecord(node)) {
         const wrapped: Record<string, unknown> = {};
 
         for (const [key, value] of Object.entries(node)) {
-          wrapped[key] = wrapNode(value, [...path, key]);
+          wrapped[key] = wrapNode(value, [...path, key], [...parents, node]);
         }
 
         return wrapped;
@@ -147,7 +154,7 @@ export const bindLiveToolConfigFunctions = (tools: unknown, getLatestTools: () =
       return node;
     };
 
-    result[name] = { ...entry, config: wrapNode(entry.config, []) };
+    result[name] = { ...entry, config: wrapNode(entry.config, [], []) };
   }
 
   return result;

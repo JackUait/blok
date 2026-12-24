@@ -36,9 +36,13 @@ mkdirSync(outDir, { recursive: true });
  * component and the adapter's partial-Ivy FESM at bootstrap.
  */
 const APP_SOURCE = `
-import { Component, inject } from '@angular/core';
+import { Component, InjectionToken, ViewChild, computed, inject, signal } from '@angular/core';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { bootstrapApplication } from '@angular/platform-browser';
-import { BlokEditorComponent, BlokTitleComponent, createAngularBlock, BLOK_BLOCK_CONTEXT } from '@bloklabs/angular';
+import {
+  BlokContentDirective, BlokEditorComponent, BlokTitleComponent, BlokViewComponent, BLOK_BLOCK_CONTEXT,
+  createAngularBlock, createAngularInlineTool, injectInlineTool,
+} from '@bloklabs/angular';
 import { Paragraph, Header } from '@bloklabs/core/tools';
 
 @Component({
@@ -117,7 +121,212 @@ class AppComponent {
   onData(d) { this.output = JSON.stringify(d); }
 }
 
-bootstrapApplication(AppComponent).catch((err) => {
+const SURFACE = new InjectionToken('SURFACE');
+const activeTab = signal(0);
+
+@Component({
+  selector: 'ng-box-block',
+  standalone: true,
+  template: \`
+    <span data-blok-testid="box-kind">{{ ctx.block.name }}</span>
+    <span data-blok-testid="box-surface">{{ surface }}</span>
+    <div #slot></div>
+  \`,
+})
+class NgBoxComponent {
+  ctx = inject(BLOK_BLOCK_CONTEXT);
+  surface = inject(SURFACE, { optional: true }) ?? 'none';
+  @ViewChild('slot') slot;
+
+  ngAfterViewInit() {
+    this.ctx.mountChildren(this.slot.nativeElement, (_child, index) => ({ 'data-active': index === activeTab() }));
+  }
+}
+
+const container = (type) => createAngularBlock({
+  type,
+  propSchema: { title: { default: '' } },
+  component: NgBoxComponent,
+  statics: { conversionConfig: { export: 'title', import: 'title' } },
+});
+
+const paragraphDoc = (text) => ({ blocks: [{ id: 'p1', type: 'paragraph', data: { text } }] });
+
+// ?page=bindings: a form control, [(data)] with [recreateKey], [config], [blokContent] and a container block.
+@Component({
+  selector: 'app-root',
+  standalone: true,
+  imports: [BlokEditorComponent, BlokContentDirective, ReactiveFormsModule],
+  providers: [{ provide: SURFACE, useValue: 'host' }],
+  template: \`
+    <div data-blok-testid="status">{{ readyCount() >= 4 ? 'ready' : 'loading' }}</div>
+    <button data-blok-testid="reset" (click)="control.reset()">Reset form</button>
+    <button data-blok-testid="recreate" (click)="key.set(key() + 1)">Recreate</button>
+    <button data-blok-testid="lock-config" (click)="lock()">Lock with config</button>
+    <button data-blok-testid="next-tab" (click)="activeTab.set(1)">Next tab</button>
+    <pre data-blok-testid="form-value">{{ formValue() }}</pre>
+    <pre data-blok-testid="model-value">{{ modelValue() }}</pre>
+    <div data-blok-testid="form-editor">
+      <blok-editor [tools]="tools" [formControl]="control" [readOnly]="locked" (ready)="onReady('form', $event)"></blok-editor>
+    </div>
+    <div data-blok-testid="model-editor">
+      <blok-editor
+        [tools]="tools"
+        [data]="data()"
+        (dataChange)="data.set($event)"
+        [recreateKey]="key()"
+        [config]="config()"
+        (blocksRendered)="batches = batches + 1"
+        (ready)="onReady('model', $event)"
+      ></blok-editor>
+    </div>
+    <div data-blok-testid="raw-editor">
+      <div blokContent [recreateKey]="key()" [config]="rawConfig()" (ready)="onReady('raw', $event)"></div>
+    </div>
+    <div style="height: 3000px"></div>
+    <div data-blok-testid="box-editor">
+      <blok-editor [tools]="tools" [data]="boxData" (ready)="onReady('box', $event)"></blok-editor>
+    </div>
+    <div style="height: 3000px"></div>
+  \`,
+})
+class BindingsComponent {
+  readyCount = signal(0);
+  activeTab = activeTab;
+  batches = 0;
+  locked = new URLSearchParams(window.location.search).has('locked');
+  key = signal(1);
+  tools = { paragraph: { class: Paragraph }, box: container('box'), card: container('card') };
+  control = new FormControl(paragraphDoc('Form start'), { nonNullable: true });
+  formValue = signal('');
+  data = signal(paragraphDoc('Model start'));
+  config = signal({ readOnly: false });
+  rawConfig = signal({ tools: { paragraph: { class: Paragraph } }, data: paragraphDoc('Raw start') });
+  boxData = { blocks: [
+    { id: 'b', type: 'box', data: { title: 'T' }, content: ['q', 'r'] },
+    { id: 'q', type: 'paragraph', parent: 'b', data: { text: 'First' } },
+    { id: 'r', type: 'paragraph', parent: 'b', data: { text: 'Second' } },
+  ] };
+
+  constructor() {
+    this.control.valueChanges.subscribe((value) => this.formValue.set(JSON.stringify(value)));
+  }
+  modelValue() { return JSON.stringify(this.data()); }
+  lock() {
+    this.config.set({ readOnly: true });
+    this.rawConfig.set({ ...this.rawConfig(), readOnly: true });
+  }
+  onReady(name, editor) {
+    this.readyCount.set(this.readyCount() + 1);
+    const target = globalThis as unknown as { __blokEditors?: Record<string, unknown> };
+    target.__blokEditors = { ...target.__blokEditors, [name]: editor };
+  }
+}
+
+const noteLabel = signal('Angular note');
+
+@Component({
+  selector: 'ng-note-block',
+  standalone: true,
+  template: '<p data-blok-testid="note-edit">{{ ctx.data().text }}{{ ctx.config().suffix }}</p>',
+})
+class NgNoteComponent {
+  ctx = inject(BLOK_BLOCK_CONTEXT);
+}
+
+@Component({
+  selector: 'ng-note-view',
+  standalone: true,
+  template: '<p data-blok-testid="note-view">{{ ctx.data().text }}</p>',
+})
+class NgNoteViewComponent {
+  ctx = inject(BLOK_BLOCK_CONTEXT);
+}
+
+@Component({ selector: 'ng-note-title', standalone: true, template: '{{ label() }}' })
+class NgNoteTitleComponent {
+  label = noteLabel;
+}
+
+const NgNote = createAngularBlock({
+  type: 'note',
+  toolbox: { title: NgNoteTitleComponent, titleKey: 'ngNote', icon: '<svg></svg>', searchTerms: ['angular'] },
+  propSchema: { text: { default: '' } },
+  component: NgNoteComponent,
+  viewComponent: NgNoteViewComponent,
+  statics: { pasteConfig: { tags: ['HR'] } },
+  onPaste: ({ commit }, event) => commit({ text: 'pasted ' + event.detail.data.tagName }),
+  merge: ({ data, commit }, incoming) => commit({ text: data.text + '+' + incoming.text }),
+});
+
+@Component({
+  selector: 'ng-highlight-icon',
+  standalone: true,
+  template: '<b data-blok-testid="highlight-icon">{{ tool.active() ? "on" : "off" }}</b>',
+})
+class NgHighlightIcon {
+  tool = injectInlineTool();
+}
+
+const NgHighlight = createAngularInlineTool({
+  type: 'highlight',
+  title: 'Highlight',
+  component: NgHighlightIcon,
+  mark: { tag: 'mark', className: 'e2e-highlight' },
+});
+
+// ?page=features: a block with hooks, a view component and a live title, an inline tool, and <blok-view>.
+@Component({
+  selector: 'app-root',
+  standalone: true,
+  imports: [BlokEditorComponent, BlokViewComponent],
+  template: \`
+    <div data-blok-testid="status">{{ status() }}</div>
+    <button data-blok-testid="read-only" (click)="readOnly.set(!readOnly())">Read only</button>
+    <button data-blok-testid="suffix" (click)="suffix.set('?')">Suffix</button>
+    <button data-blok-testid="rename" (click)="noteLabel.set('Renamed note')">Rename</button>
+    <button data-blok-testid="clear" (click)="ed.clear()">Clear</button>
+    <div data-blok-testid="editor">
+      <blok-editor
+        #ed="blok"
+        locale="de"
+        [tools]="tools()"
+        [data]="start"
+        [readOnly]="readOnly()"
+        (dataChange)="saved.set($event)"
+        (ready)="onReady($event)"
+      ></blok-editor>
+    </div>
+    <blok-view data-blok-testid="view" [data]="saved()"></blok-view>
+    <blok-view data-blok-testid="plain-view" direction="rtl" [data]="saved()" [classes]="false" [blockIds]="true"></blok-view>
+  \`,
+})
+class FeaturesComponent {
+  noteLabel = noteLabel;
+  status = signal('loading');
+  readOnly = signal(false);
+  suffix = signal('!');
+  tools = computed(() => ({
+    paragraph: { class: Paragraph, inlineToolbar: true },
+    note: { class: NgNote, config: { suffix: this.suffix() } },
+    highlight: { class: NgHighlight },
+  }));
+  start = { blocks: [
+    { id: 'n1', type: 'note', data: { text: 'note' } },
+    { id: 'p1', type: 'paragraph', data: { text: 'Mark this' } },
+  ] };
+  saved = signal(this.start);
+
+  onReady(editor) {
+    this.status.set('ready');
+    (globalThis as unknown as { __blokEditors?: Record<string, unknown> }).__blokEditors = { features: editor };
+  }
+}
+
+const page = new URLSearchParams(window.location.search).get('page');
+const pages = { bindings: BindingsComponent, features: FeaturesComponent };
+
+bootstrapApplication(pages[page] ?? AppComponent).catch((err) => {
   const el = document.querySelector('[data-blok-testid="status"]');
   if (el) el.textContent = 'error: ' + (err && err.message ? err.message : String(err));
   console.error(err);

@@ -23,13 +23,14 @@ export interface MockBlokInstance {
   save: ReturnType<typeof vi.fn>;
   confirmLeave: ReturnType<typeof vi.fn>;
   render: ReturnType<typeof vi.fn>;
-  readOnly: { set: ReturnType<typeof vi.fn>; togglesInPlace: true };
+  clear: ReturnType<typeof vi.fn>;
+  readOnly: { set: ReturnType<typeof vi.fn>; togglesInPlace: true; isEnabled: boolean };
   theme: { set: ReturnType<typeof vi.fn> };
   contrast: { set: ReturnType<typeof vi.fn> };
   width: { set: ReturnType<typeof vi.fn> };
   placeholder: { set: ReturnType<typeof vi.fn> };
   toolbar: { setHidden: ReturnType<typeof vi.fn>; setPosition: ReturnType<typeof vi.fn> };
-  tools: { setInlineToolbar: ReturnType<typeof vi.fn> };
+  tools: { setInlineToolbar: ReturnType<typeof vi.fn>; update: ReturnType<typeof vi.fn> };
   handlers: { set: ReturnType<typeof vi.fn> };
   tokens: { set: ReturnType<typeof vi.fn>; get: ReturnType<typeof vi.fn> };
   i18n: { update: ReturnType<typeof vi.fn> };
@@ -47,13 +48,14 @@ class MockBlok implements MockBlokInstance {
   public save = vi.fn().mockResolvedValue({ time: 0, blocks: [], version: '0' });
   public confirmLeave = vi.fn().mockResolvedValue(false);
   public render = vi.fn().mockResolvedValue(undefined);
-  public readOnly = { set: vi.fn().mockResolvedValue(false), togglesInPlace: true as const };
+  public clear = vi.fn().mockResolvedValue(undefined);
+  public readOnly = { set: vi.fn().mockResolvedValue(false), togglesInPlace: true as const, isEnabled: false };
   public theme = { set: vi.fn() };
   public contrast = { set: vi.fn() };
   public width = { set: vi.fn() };
   public placeholder = { set: vi.fn() };
   public toolbar = { setHidden: vi.fn(), setPosition: vi.fn() };
-  public tools = { setInlineToolbar: vi.fn() };
+  public tools = { setInlineToolbar: vi.fn(), update: vi.fn() };
   public handlers = { set: vi.fn() };
 
   public tokens = { set: vi.fn(), get: vi.fn().mockReturnValue({}) };
@@ -69,6 +71,11 @@ class MockBlok implements MockBlokInstance {
     });
     // Swallow unhandled rejections for tests that reject without awaiting.
     this.isReady.catch(() => undefined);
+    // Core's destroy deletes every field, so a late call on a dead editor throws.
+    this.destroy.mockImplementation(() => {
+      Reflect.deleteProperty(this, 'on');
+      Reflect.deleteProperty(this, 'off');
+    });
     blokRegistry.instances.push(this);
   }
 }
@@ -81,6 +88,17 @@ export const blokRegistry = {
   reset(): void {
     this.instances = [];
   },
+};
+
+/** The newest editor, or a clear failure when none was built. */
+export const lastBlok = (): MockBlok => {
+  const instance = blokRegistry.last;
+
+  if (instance === undefined) {
+    throw new Error('no editor was constructed');
+  }
+
+  return instance;
 };
 
 export { MockBlok as Blok };

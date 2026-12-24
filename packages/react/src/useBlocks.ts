@@ -1,10 +1,11 @@
 // packages/react/src/useBlocks.ts
-import { useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
+import { useCallback, useInsertionEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 
 import type { Blok } from '@/types';
 import { changeTouchesSubtree, createBlocksApiForEditor, EMPTY_API } from '@bloklabs/core/adapters';
 
 import type { UseBlocksApi } from './blocks-snapshot';
+import { aliveOrNull, removeEditorListener } from './editor-liveness';
 
 const BLOCK_CHANGED_EVENT = 'block changed';
 
@@ -61,11 +62,13 @@ export interface UseBlocksOptions {
  * render and re-read after a change — do NOT put a `getById`/`getChildren`
  * result (or the api handle) in a `useMemo`/`useEffect` dependency array
  * expecting it to change identity per mutation; depend on the node `id`s instead.
- * @param editor - the Blok instance from useBlok, or null before it is ready
+ * @param editorInput - the Blok instance from useBlok, or null before it is ready
  * @param options - reactivity options; see {@link UseBlocksOptions.within} to
  *   scope re-renders to one block's subtree
  */
-export function useBlocks(editor: Blok | null, options: UseBlocksOptions = {}): UseBlocksApi {
+export function useBlocks(editorInput: Blok | null, options: UseBlocksOptions = {}): UseBlocksApi {
+  // A host may still hold the editor that a `deps` change destroyed.
+  const editor = aliveOrNull(editorInput);
   const within = options.within ?? null;
 
   // Monotonic version bumped on every 'block changed'; drives useSyncExternalStore.
@@ -83,27 +86,37 @@ export function useBlocks(editor: Blok | null, options: UseBlocksOptions = {}): 
     versionRef.current = 0;
   }
 
-  const subscribe = useCallback(
-    (onStoreChange: () => void): (() => void) => {
-      if (editor === null) {
-        return () => undefined;
+  const notifyRef = useRef<(() => void) | null>(null);
+
+  // An insertion effect, because it runs before every other effect: a child that
+  // changes blocks in its mount effect does so before the store subscribes. React
+  // reads the version again after subscribing, so that change is drawn.
+  useInsertionEffect(() => {
+    if (editor === null) {
+      return undefined;
+    }
+
+    const handler = (payload?: unknown): void => {
+      if (within !== null && !changeTouchesSubtree(editor, payload, within)) {
+        return;
       }
 
-      const handler = (payload?: unknown): void => {
-        if (within !== null && !changeTouchesSubtree(editor, payload, within)) {
-          return;
-        }
+      versionRef.current += 1;
+      notifyRef.current?.();
+    };
 
-        versionRef.current += 1;
-        onStoreChange();
-      };
+    editor.on(BLOCK_CHANGED_EVENT, handler);
 
-      editor.on(BLOCK_CHANGED_EVENT, handler);
+    return () => removeEditorListener(editor, BLOCK_CHANGED_EVENT, handler);
+  }, [editor, within]);
 
-      return () => editor.off(BLOCK_CHANGED_EVENT, handler);
-    },
-    [editor, within]
-  );
+  const subscribe = useCallback((onStoreChange: () => void): (() => void) => {
+    notifyRef.current = onStoreChange;
+
+    return () => {
+      notifyRef.current = null;
+    };
+  }, []);
 
   const getSnapshot = useCallback((): number => versionRef.current, []);
 

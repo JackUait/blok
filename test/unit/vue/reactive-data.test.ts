@@ -61,6 +61,19 @@ describe('useBlok reactive data', () => {
     );
   });
 
+  it('renders when only the cover changes', async () => {
+    const page = (id: string): OutputData => ({ title: 'T', cover: { type: 'gallery', id }, blocks: [{ id: '1', type: 'paragraph', data: { text: 'a' } }] });
+    const { config } = await mountReady({ data: page('dusk') });
+
+    const instance = blokRegistry.last;
+
+    config.data = page('dawn');
+    await flushPromises();
+
+    expect(instance?.render).toHaveBeenCalledTimes(1);
+    expect(instance?.render).toHaveBeenCalledWith(expect.objectContaining({ cover: { type: 'gallery', id: 'dawn' } }));
+  });
+
   it('does not render when new data reference has identical content (deep-equal dedup)', async () => {
     const { config } = await mountReady({
       data: { blocks: [{ id: '1', type: 'paragraph', data: { text: 'x' } }] },

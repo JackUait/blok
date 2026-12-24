@@ -52,11 +52,11 @@
     "date": "2026-10-26"
   },
   "/docs/blocks-api": {
-    "hash": "6cb913f654ad1f55",
+    "hash": "e9056a322f2e8d0e",
     "date": "2026-12-24"
   },
   "/docs/blok-editor": {
-    "hash": "3c7ef96ca7ac4f69",
+    "hash": "16499aaac4597f6e",
     "date": "2026-12-24"
   },
   "/docs/bold": {
@@ -112,7 +112,7 @@
     "date": "2026-12-24"
   },
   "/docs/custom-block-tool": {
-    "hash": "3bf6ad04487bfb86",
+    "hash": "8d8ac59085842196",
     "date": "2026-12-24"
   },
   "/docs/database": {
@@ -212,7 +212,7 @@
     "date": "2026-09-08"
   },
   "/docs/output-data": {
-    "hash": "dad226bf7a65aff0",
+    "hash": "34304bb336705c03",
     "date": "2026-12-24"
   },
   "/docs/page": {
@@ -340,7 +340,7 @@
     "date": "2026-11-25"
   },
   "/docs/use-blocks": {
-    "hash": "5e89f291e454844b",
+    "hash": "5a42bf3450dc922c",
     "date": "2026-12-24"
   },
   "/docs/use-blok-ready": {

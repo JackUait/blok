@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Blok React lifecycle E2E Test</title>
+  <script type="importmap">
+  {
+    "imports": {
+      "react": "/test/playwright/fixtures/vendor/react.mjs",
+      "@bloklabs/core": "/dist/blok.mjs?_v=1",
+      "@bloklabs/core/adapters": "/dist/adapters.mjs?_v=1",
+      "@bloklabs/core/view": "/dist/view.mjs?_v=1",
+      "@bloklabs/core/locales": "/dist/locales.mjs?_v=1",
+      "react-dom": "/test/playwright/fixtures/vendor/react-dom.mjs",
+      "react-dom/client": "/test/playwright/fixtures/vendor/react-dom-client.mjs",
+      "react/jsx-runtime": "/test/playwright/fixtures/vendor/react-jsx-runtime.mjs"
+    }
+  }
+  </script>
+  <style>
+    body { font-family: sans-serif; padding: 20px 80px; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="module">
+    import React, { useEffect, useState } from 'react';
+    import { createRoot } from 'react-dom/client';
+    import { jsx, jsxs } from 'react/jsx-runtime';
+    import { BlokEditor, BlokView, createReactBlock } from '/packages/react/dist/index.mjs?_v=1';
+    const { Paragraph } = await import('/dist/tools.mjs?_v=1');
+
+    // The page is driven from the spec: `lifecycle.patch` changes several props in one commit.
+    window.lifecycle = { patch: null, editor: null, saves: [], asked: [], clicked: 0, confirm: false };
+
+    const Note = createReactBlock({
+      type: 'note',
+      propSchema: { text: { default: '' } },
+      statics: {
+        conversionConfig: { import: 'text', export: 'text' },
+        pasteConfig: { tags: ['HR'] },
+      },
+      component: ({ data, readOnly }) => {
+        if (data.text === 'broken') {
+          throw new Error('broken note');
+        }
+
+        return jsx('p', { 'data-blok-testid': 'note', contentEditable: !readOnly, suppressContentEditableWarning: true, children: data.text });
+      },
+      onPaste: ({ commit }, event) => commit({ text: `pasted ${event.detail.data.tagName}` }),
+      merge: ({ data, commit }, incoming) => commit({ text: `${data.text}+${incoming.text}` }),
+      renderSettings: ({ data }) => ({
+        title: `Settings of ${data.text}`,
+        onActivate: () => { window.lifecycle.clicked += 1; },
+      }),
+      confirmDelete: (context, blockIds) => {
+        window.lifecycle.asked.push(blockIds);
+
+        return window.lifecycle.confirm;
+      },
+    });
+
+    const documentOf = (id) => ({
+      blocks: [
+        { id: 'note1', type: 'note', data: { text: `note ${id}` } },
+        { id: 'text1', type: 'paragraph', data: { text: `body ${id}` } },
+      ],
+    });
+    const seeds = { one: documentOf('one'), two: documentOf('two') };
+
+    const viewRenderers = { gauge: (data) => data.html };
+
+    function App() {
+      const [props, setProps] = useState({ id: 'one', mode: 'visible', readOnly: false, theme: 'light', view: null });
+      const { id, mode, readOnly, theme, view } = props;
+
+      useEffect(() => {
+        window.lifecycle.patch = (next) => setProps((previous) => ({ ...previous, ...next }));
+      }, []);
+
+      return jsxs('div', {
+        children: [
+          jsx(React.Activity, {
+            mode,
+            children: jsx(BlokEditor, {
+              'data-blok-testid': 'editor',
+              deps: [id],
+              tools: { paragraph: { class: Paragraph }, note: { class: Note } },
+              data: seeds[id],
+              readOnly,
+              theme,
+              onSave: (output) => window.lifecycle.saves.push({ to: id, texts: output.blocks.map((block) => JSON.stringify(block.data)) }),
+              onReady: (editor) => { window.lifecycle.editor = editor; },
+            }),
+          }),
+          view === null ? null : jsx(BlokView, { 'data-blok-testid': 'view', data: view, renderers: viewRenderers }),
+        ],
+      });
+    }
+
+    createRoot(document.getElementById('root')).render(jsx(App, {}));
+  </script>
+</body>
+</html>

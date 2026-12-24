@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Block } from '../../../../../../src/components/block';
-import { ancestorLevel, containerLevel, NEST_END_STEP } from '../../../../../../src/components/modules/drag/utils/nestLevel';
+import { ancestorLevel, boxLevel, containerLevel, NEST_END_STEP } from '../../../../../../src/components/modules/drag/utils/nestLevel';
 
 interface Stub { id: string; parentId: string | null; holder: HTMLElement; tool: { isLayout: boolean } }
 
@@ -39,6 +39,16 @@ describe('nest levels (Notion steps a nested block box in 6px on the right per l
 
     expect(containerLevel(grandchild as unknown as Block, get)).toBe(0);
     expect(ancestorLevel(grandchild as unknown as Block, get)).toBe(2);
+  });
+
+  it('a box level counts the wrapping container and the flat levels it sits at', () => {
+    const bullet = make('b', null, null);
+    const toggle = make('t', 'b', null);
+    const child = make('c', 't', toggle.holder);
+    const get = lookup([bullet, toggle, child]);
+
+    expect(boxLevel(child as unknown as Block, get)).toBe(2);
+    expect(boxLevel(toggle as unknown as Block, get)).toBe(0);
   });
 
   it('stops on a parent cycle', () => {

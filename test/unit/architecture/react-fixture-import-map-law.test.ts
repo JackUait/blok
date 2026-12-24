@@ -45,6 +45,7 @@ const adapterBundle = resolve(root, 'packages/react/dist/index.mjs');
 const fixtures = [
   'test/playwright/fixtures/react-test.html',
   'test/playwright/fixtures/blok-editor.html',
+  'test/playwright/fixtures/react-lifecycle.html',
 ];
 
 const extractBareImports = (source: string): string[] => {

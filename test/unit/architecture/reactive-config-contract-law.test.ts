@@ -96,11 +96,12 @@ const REACTIVE_CONTRACT: Record<string, {
  * be called somewhere in it — a missing fingerprint means the adapter treats
  * a live field as mount-only (the drift this law exists to catch).
  */
-const ADAPTER_SYNC_SURFACES: Record<string, string> = {
+const ADAPTER_SYNC_SURFACES: Record<string, string | string[]> = {
   react: 'packages/react/src/useBlok.ts',
   vue: 'packages/vue/src/useBlok.ts',
   svelte: 'packages/svelte/src/useBlok.svelte.ts',
-  angular: 'packages/angular/src/blok-editor.component.ts',
+  // The setter calls live in live-options.ts; config-input.test.ts proves the component uses it.
+  angular: ['packages/angular/src/blok-editor.component.ts', 'packages/angular/src/live-options.ts'],
 };
 
 /**
@@ -218,8 +219,11 @@ describe('reactive config contract law', () => {
   });
 
   it('every framework adapter calls every BlokState setter (parity)', () => {
-    const missing = Object.entries(ADAPTER_SYNC_SURFACES).flatMap(([adapter, surfacePath]) => {
-      const source = stripComments(readFileSync(resolve(__dirname, '../../../', surfacePath), 'utf-8'));
+    const missing = Object.entries(ADAPTER_SYNC_SURFACES).flatMap(([adapter, surface]) => {
+      const surfacePath = [surface].flat().join(' + ');
+      const source = [surface].flat()
+        .map((path) => stripComments(readFileSync(resolve(__dirname, '../../../', path), 'utf-8')))
+        .join('\n');
 
       return Object.entries(REACTIVE_CONTRACT)
         .filter(([, { adapterCall }]) => !adapterCall.test(source))

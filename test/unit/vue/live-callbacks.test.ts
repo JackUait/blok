@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h } from 'vue';
-import { compile } from '@vue/compiler-dom';
+import { compileTemplate } from 'vue/compiler-sfc';
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 
 vi.mock('../../../src/blok', async () => await import('./mock-blok'));
@@ -124,7 +124,9 @@ describe('the .once modifier on BlokEditor', () => {
     ['theme-change', 'onThemeChange', 'onThemeChangeOnce'],
     ['contrast-change', 'onContrastChange', 'onContrastChangeOnce'],
   ])('delivers @%s.once one time', async (event, configKey, prop) => {
-    expect(compile(`<x @${event}.once="listener" />`).code).toContain(prop);
+    const template = compileTemplate({ source: `<x @${event}.once="listener" />`, filename: 'x.vue', id: 'x' });
+
+    expect(template.code).toContain(prop);
     const listener = vi.fn();
 
     mount(BlokEditor, { props: { [prop]: listener } });

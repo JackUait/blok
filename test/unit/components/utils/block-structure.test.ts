@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { childrenIn, noteStructureChange, registerBlockArray } from '../../../../src/components/utils/block-structure';
+import type { Block } from '../../../../src/components/block';
+import {
+  childrenIn, indexIn, knownChildren, noteBlockAdded, noteBlockRemoved, noteParentChange, noteStructureChange,
+  registerBlockArray, registerBlockHolder,
+} from '../../../../src/components/utils/block-structure';
 
 type Fake = { id: string; parentId: string | null };
 
@@ -61,5 +65,84 @@ describe('childrenIn', () => {
     blocks.forEach((block) => childrenIn(blocks, block.id));
 
     expect(reads.count).toBe(afterOne);
+  });
+});
+
+describe('indexIn', () => {
+  it('finds a block after others moved in front of it', () => {
+    const blocks = list(...Array.from({ length: 200 }, (_, index): [string, null] => [`b${index}`, null]));
+
+    expect(blocks.every((block, index) => indexIn(blocks, block) === index)).toBe(true);
+
+    blocks.unshift(...list(['x', null], ['y', null]));
+    expect(blocks.every((block, index) => indexIn(blocks, block) === index)).toBe(true);
+
+    const [moved] = blocks.splice(5, 1);
+
+    blocks.push(moved);
+    expect(blocks.every((block, index) => indexIn(blocks, block) === index)).toBe(true);
+  });
+
+  it('answers -1 for a block that left', () => {
+    const blocks = list(['a', null], ['b', null]);
+    const [gone] = [blocks[1]];
+
+    expect(indexIn(blocks, gone)).toBe(1);
+    blocks.pop();
+    expect(indexIn(blocks, gone)).toBe(-1);
+  });
+});
+
+describe('knownChildren', () => {
+  const live = (id: string, parentId: string | null): Fake => {
+    const block: Fake & { holder: HTMLElement } = { id, parentId, holder: document.createElement('div') };
+
+    registerBlockHolder(block.holder, block as unknown as Block);
+
+    return block;
+  };
+  const reparent = (block: Fake, parentId: string | null): void => {
+    const previous = block.parentId;
+
+    block.parentId = parentId;
+    noteParentChange(block, previous);
+  };
+
+  it('follows blocks as they join, change parents and leave', () => {
+    const blocks = [live('a', null), live('b', 'a')];
+
+    registerBlockArray(blocks);
+    blocks.forEach((block) => noteBlockAdded(blocks, block));
+    expect([...knownChildren(blocks, 'a') ?? []]).toEqual([blocks[1]]);
+
+    const late = live('c', null);
+
+    blocks.push(late);
+    noteBlockAdded(blocks, late);
+    reparent(late, 'a');
+    expect(knownChildren(blocks, 'a')?.size).toBe(2);
+
+    reparent(blocks[1], null);
+    expect([...knownChildren(blocks, 'a') ?? []]).toEqual([late]);
+
+    blocks.pop();
+    noteBlockRemoved(blocks, late);
+    expect(knownChildren(blocks, 'a')?.size).toBe(0);
+
+    reparent(late, 'b');
+    expect(knownChildren(blocks, 'b')?.size).toBe(0);
+  });
+
+  it('knows nothing once a block that does not report its parent joined', () => {
+    const blocks = [live('a', null)];
+
+    registerBlockArray(blocks);
+    noteBlockAdded(blocks, blocks[0]);
+
+    const [foreign] = list(['f', 'a']);
+
+    blocks.push(foreign);
+    noteBlockAdded(blocks, foreign);
+    expect(knownChildren(blocks, 'a')).toBeNull();
   });
 });

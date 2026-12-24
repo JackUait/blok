@@ -7,9 +7,10 @@ import type { Block } from '../../block';
 import { DATA_ATTR } from '../../constants/data-attributes';
 import { logLabeled } from '../../utils';
 import { CHILD_SLOT_SELECTOR, SELF_PLACING_PARENTS } from '../../../tools/nested-blocks';
+import { indexIn, knownChildren, noteStructureChange } from '../../utils/block-structure';
 import { homeSlotElement, resolveHomeSlot } from '../../utils/home-slot';
 import { findOwn } from '../../utils/own-element';
-import { childrenInTreeOrder, dfsOrder, flatIndexForPlacement, placementImpliedByFlat } from '../../utils/tree-order';
+import { childrenInTreeOrder, dfsOrder, flatIndexForPlacement, isRunInPlace, placementImpliedByFlat } from '../../utils/tree-order';
 import type { TreePlacement } from '../../utils/tree-order';
 import type { Blocks } from '../../blocks';
 
@@ -41,6 +42,13 @@ const DEPTH_MULTIPLIER_PROPERTY = '--_blok-block-depth';
  * captured on the editor root, outside every slot.
  */
 const SLOT_DEPTH_PROPERTY = '--_blok-slot-depth';
+
+/** Whether `ids` names `id` once, right after `afterId` (null = first). */
+const isListedAfter = (ids: readonly string[], id: string, afterId: string | null): boolean => {
+  const at = ids.indexOf(id);
+
+  return at !== -1 && (at === 0 ? afterId === null : ids[at - 1] === afterId) && ids.lastIndexOf(id) === at;
+};
 
 // A same-value setAttribute still queues a mutation record. A table fill
 // indents each of its 10k new holders twice.
@@ -199,6 +207,11 @@ export class BlockHierarchy {
     }
 
     const blocks = this.repository.blocks;
+    const known = this.knownSubtreeOf(block);
+
+    if (known !== null) {
+      return known;
+    }
 
     // A new table cell has no children; mapping every block for it made each
     // added cell cost the whole document three times over.
@@ -236,6 +249,51 @@ export class BlockHierarchy {
     (children.get(block.id) ?? []).forEach(visit);
 
     return blocks.filter(candidate => candidate === block || inside.has(candidate.id));
+  }
+
+  /**
+   * {@link subtreeOf} without a walk over the document. Null when the store
+   * cannot list a parent's children.
+   * @param block - the subtree root
+   */
+  private knownSubtreeOf(block: Block): Block[] | null {
+    const blocks = this.repository.blocks;
+
+    if (knownChildren(blocks, block.id) === null) {
+      return null;
+    }
+
+    const members = new Set([ block ]);
+
+    // A set visits what is added to it while it is walked.
+    for (const member of members) {
+      knownChildren(blocks, member.id)?.forEach(child => members.add(child));
+    }
+
+    return members.size === 1
+      ? [ block ]
+      : [...members].sort((a, b) => indexIn(blocks, a) - indexIn(blocks, b));
+  }
+
+  /**
+   * The last block in the array whose parent is `parentId`, leaving out `except`.
+   * @param parentId - the parent
+   * @param except - blocks to skip
+   */
+  private lastChildOf(parentId: string, except: ReadonlySet<Block>): Block | undefined {
+    const blocks = this.repository.blocks;
+
+    if (knownChildren(blocks, parentId)?.size === 0) {
+      return undefined;
+    }
+
+    const cursor = { index: blocks.length - 1 };
+
+    while (cursor.index >= 0 && (blocks[cursor.index].parentId !== parentId || except.has(blocks[cursor.index]))) {
+      cursor.index--;
+    }
+
+    return blocks[cursor.index];
   }
 
   /**
@@ -361,7 +419,7 @@ export class BlockHierarchy {
    */
   private placementForParent(block: Block, parentId: string | null): TreePlacement {
     const blocks = this.repository.blocks;
-    const index = blocks.indexOf(block);
+    const index = indexIn(blocks, block);
     const subtree = new Set(this.subtreeOf(block));
 
     if (parentId !== null && parentId !== block.parentId) {
@@ -370,9 +428,7 @@ export class BlockHierarchy {
         && (predecessor.id === parentId || this.isUnder(predecessor, parentId));
 
       if (!followsParentRun) {
-        const lastChild = blocks.filter(candidate => candidate.parentId === parentId && !subtree.has(candidate)).pop();
-
-        return { parentId, afterId: lastChild?.id ?? null };
+        return { parentId, afterId: this.lastChildOf(parentId, subtree)?.id ?? null };
       }
     }
 
@@ -867,7 +923,9 @@ export class BlockHierarchy {
     const blocks = this.repository.blocks;
     const { parentId, afterId } = placement;
 
-    if (!blocks.includes(block)) {
+    const index = indexIn(blocks, block);
+
+    if (index === -1) {
       throw new Error(`BlockHierarchy.placeBlock: block "${block.id}" is not in the store`);
     }
 
@@ -885,9 +943,12 @@ export class BlockHierarchy {
     // in flat order would put a child before its parent.
     const moving = dfsOrder({ blocks: this.subtreeOf(block), getById: getBlock });
     const movingSet = new Set(moving);
-    const rest = blocks.filter(candidate => !movingSet.has(candidate));
+    // Tab, a new table cell, a copied child: the array already has it there.
+    const inPlace = moving.every((member, at) => blocks[index + at] === member)
+      && isRunInPlace({ blocks, getById: getBlock }, index, moving.length, placement);
+    const rest = inPlace ? blocks : blocks.filter(candidate => !movingSet.has(candidate));
     const tree = { blocks: rest, getById: getBlock };
-    const target = flatIndexForPlacement(tree, placement);
+    const target = inPlace ? index : flatIndexForPlacement(tree, placement);
     const newHome = resolveHomeSlot(parentId, getBlock);
 
     // Corrupted DOM: mounting would throw mid-move, after the model writes.
@@ -897,29 +958,35 @@ export class BlockHierarchy {
 
     const oldParent = block.parentId === null ? undefined : this.repository.getBlockById(block.parentId);
 
-    if (oldParent !== undefined) {
+    const newParent = parentId === null ? undefined : this.repository.getBlockById(parentId);
+    const listedInPlace = newParent !== undefined && newParent === oldParent && isListedAfter(newParent.contentIds, block.id, afterId);
+
+    if (oldParent !== undefined && !listedInPlace) {
       oldParent.contentIds = oldParent.contentIds.filter(id => id !== block.id);
     }
 
-    const newParent = parentId === null ? undefined : this.repository.getBlockById(parentId);
-
-    if (newParent !== undefined) {
+    if (newParent !== undefined && !listedInPlace) {
       // A stale list that misses afterId is first completed in tree order,
       // or the block would land before afterId in tree order.
-      const listed = afterId === null || newParent.contentIds.includes(afterId)
+      const listed = afterId === null || newParent.contentIds.lastIndexOf(afterId) !== -1
         ? newParent.contentIds
         : childrenInTreeOrder(tree, newParent).map(child => child.id);
-      const siblings = listed.filter(id => id !== block.id);
-      const slot = afterId === null ? 0 : siblings.indexOf(afterId) + 1;
+      const siblings = listed.includes(block.id) ? listed.filter(id => id !== block.id) : listed;
+      const slot = afterId === null ? 0 : siblings.lastIndexOf(afterId) + 1;
 
       newParent.contentIds = [...siblings.slice(0, slot), block.id, ...siblings.slice(slot)];
     }
 
-    // eslint-disable-next-line no-param-reassign
-    block.parentId = parentId;
+    if (block.parentId !== parentId) {
+      // eslint-disable-next-line no-param-reassign
+      block.parentId = parentId;
+      noteStructureChange();
+    }
 
-    rest.splice(target, 0, ...moving);
-    this.repository.reorderBlocks(rest);
+    if (!inPlace) {
+      rest.splice(target, 0, ...moving);
+      this.repository.reorderBlocks(rest);
+    }
 
     if (!withDom || store === undefined) {
       return;

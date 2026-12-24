@@ -27,11 +27,22 @@ export const noteStructureChange = (): void => {
   structure.revision++;
 };
 
+/** Every parent's children in one store, kept up to date write by write. */
+interface Family {
+  /** False once the store held a block that does not report its parent changes. */
+  complete: boolean;
+  byParent: Map<string | null, Set<Placed>>;
+}
+
+const families = new WeakMap<readonly Placed[], Family>();
+const familyOf = new WeakMap<Placed, Family>();
+
 const indexes = new WeakMap<readonly Placed[], ChildIndex | null>();
 
-/** Lets {@link childrenIn} index this live array. */
+/** Lets {@link childrenIn} and {@link knownChildren} index this live array. */
 export const registerBlockArray = (blocks: readonly Placed[]): void => {
   indexes.set(blocks, null);
+  families.set(blocks, { complete: true, byParent: new Map() });
 };
 
 const buildIndex = (blocks: readonly Placed[]): ChildIndex => {
@@ -79,6 +90,131 @@ const holders = new WeakMap<Element, Block>();
 /** Called once per block, by its constructor: a holder never changes owner. */
 export const registerBlockHolder = (holder: Element, block: Block): void => {
   holders.set(holder, block);
+};
+
+const join = (family: Family, block: Placed): void => {
+  const children = family.byParent.get(block.parentId);
+
+  if (children === undefined) {
+    family.byParent.set(block.parentId, new Set([ block ]));
+  } else {
+    children.add(block);
+  }
+};
+
+const leave = (family: Family, block: Placed, parentId: string | null): void => {
+  const children = family.byParent.get(parentId);
+
+  children?.delete(block);
+  if (children?.size === 0) {
+    family.byParent.delete(parentId);
+  }
+};
+
+/** Must be called for every block a store adds to its registered array. */
+export const noteBlockAdded = (blocks: readonly Placed[], block: Placed): void => {
+  const family = families.get(blocks);
+
+  if (family === undefined) {
+    return;
+  }
+
+  // Only a real block registers its holder, and only a real block reports a new parent.
+  const holder: unknown = Reflect.get(block, 'holder');
+
+  if (!(holder instanceof Element) || holders.get(holder) !== block) {
+    family.complete = false;
+    family.byParent.clear();
+  }
+  if (family.complete) {
+    familyOf.set(block, family);
+    join(family, block);
+  }
+};
+
+/** Must be called for every block that left a registered array, after it left. */
+export const noteBlockRemoved = (blocks: readonly Placed[], block: Placed): void => {
+  const family = families.get(blocks);
+
+  // A store may hold one block twice.
+  if (family?.complete !== true || familyOf.get(block) !== family || blocks.includes(block)) {
+    return;
+  }
+
+  familyOf.delete(block);
+  leave(family, block, block.parentId);
+};
+
+/** Must be called when every block left a registered array at once. */
+export const noteBlocksCleared = (blocks: readonly Placed[]): void => {
+  const family = families.get(blocks);
+
+  family?.byParent.forEach((children) => children.forEach((block) => familyOf.delete(block)));
+  family?.byParent.clear();
+};
+
+/** Must be called after a block took a new parent. */
+export const noteParentChange = (block: Placed, previous: string | null): void => {
+  const family = familyOf.get(block);
+
+  noteStructureChange();
+  if (family?.complete === true) {
+    leave(family, block, previous);
+    join(family, block);
+  }
+};
+
+const NO_CHILDREN: ReadonlySet<Placed> = new Set();
+
+/**
+ * The children of `parentId` in no useful order, without a walk over the
+ * document even right after a change. Null when the store cannot tell: scan.
+ * The set is live: never change it, and copy it before you move blocks.
+ * @param blocks - a store's live array
+ * @param parentId - id of the parent block
+ */
+export const knownChildren = <T extends Placed>(blocks: readonly T[], parentId: string | null): ReadonlySet<T> | null => {
+  const family = families.get(blocks);
+
+  if (family?.complete !== true) {
+    return null;
+  }
+
+  return (family.byParent.get(parentId) ?? NO_CHILDREN) as ReadonlySet<T>;
+};
+
+/** Where each block was last seen. Only a hint: {@link indexIn} checks it. */
+const lastIndex = new WeakMap<object, number>();
+const NEAR = 32;
+
+const nearHint = (blocks: readonly object[], block: object, hint: number): number => {
+  for (let distance = 0; distance <= NEAR; distance++) { // eslint-disable-line no-restricted-syntax
+    if (blocks[hint + distance] === block) {
+      return hint + distance;
+    }
+    if (blocks[hint - distance] === block) {
+      return hint - distance;
+    }
+  }
+
+  return -1;
+};
+
+/**
+ * `blocks.indexOf(block)`, looking first around the place it had last time.
+ * @param blocks - the list
+ * @param block - the block to find
+ */
+export const indexIn = (blocks: readonly object[], block: object): number => {
+  const hint = lastIndex.get(block);
+  const near = hint === undefined ? -1 : nearHint(blocks, block, hint);
+  const index = near === -1 ? blocks.indexOf(block) : near;
+
+  if (index !== -1 && index !== hint) {
+    lastIndex.set(block, index);
+  }
+
+  return index;
 };
 
 /**

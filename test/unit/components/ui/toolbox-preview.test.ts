@@ -294,6 +294,7 @@ describe('ToolboxPreview', () => {
     surface.appendChild(next);
     vi.spyOn(next, 'getBoundingClientRect').mockReturnValue(rect(104, 200, 292, 32));
     openNow({ item, surface, config: config('first') });
+    document.dispatchEvent(new MouseEvent('mousemove', { clientX: 150, clientY: 210 }));
     preview.show({ item: next, surface, config: config('second') });
 
     expect(cardRoot()?.hidden).toBe(false);
@@ -372,15 +373,59 @@ describe('ToolboxPreview', () => {
     expect(cardRoot()?.hidden).toBe(true);
   });
 
-  it('stays open and follows the row when the menu list itself scrolls', () => {
+  it('stays open and holds still when the menu list scrolls under the pointer', () => {
     const { surface, item } = makeAnchors();
 
     openNow({ item, surface, config: config() });
     vi.spyOn(item, 'getBoundingClientRect').mockReturnValue(rect(104, 90, 292, 32));
     surface.dispatchEvent(new Event('scroll'));
 
+    expect(parseFloat(cardRoot()?.style.top ?? '')).toBe(120);
     expect(cardRoot()?.hidden).toBe(false);
-    expect(parseFloat(cardRoot()?.style.top ?? '')).toBe(90);
+  });
+
+  it('keeps its place for a row the list scrolls under a resting pointer', () => {
+    const { surface, item } = makeAnchors();
+    const next = document.createElement('div');
+
+    surface.appendChild(next);
+    vi.spyOn(next, 'getBoundingClientRect').mockReturnValue(rect(104, 100, 292, 32));
+    openNow({ item, surface, config: config('first') });
+    document.dispatchEvent(new MouseEvent('mousemove', { clientX: 150, clientY: 130 }));
+    surface.dispatchEvent(new Event('scroll'));
+    document.dispatchEvent(new MouseEvent('mousemove', { clientX: 150, clientY: 130 }));
+    preview.show({ item: next, surface, config: config('second') });
+
+    expect(parseFloat(cardRoot()?.style.top ?? '')).toBe(120);
+    expect(drawingText()).toBe('second');
+  });
+
+  it('keeps its place when the new row arrives before the list reports its scroll', () => {
+    const { surface, item } = makeAnchors();
+    const next = document.createElement('div');
+
+    surface.appendChild(next);
+    vi.spyOn(next, 'getBoundingClientRect').mockReturnValue(rect(104, 100, 292, 32));
+    document.dispatchEvent(new MouseEvent('mousemove', { clientX: 150, clientY: 130 }));
+    openNow({ item, surface, config: config('first') });
+    preview.show({ item: next, surface, config: config('second') });
+
+    expect(parseFloat(cardRoot()?.style.top ?? '')).toBe(120);
+  });
+
+  it('lines up with its row again once the pointer moves after a list scroll', () => {
+    const { surface, item } = makeAnchors();
+    const next = document.createElement('div');
+
+    surface.appendChild(next);
+    vi.spyOn(next, 'getBoundingClientRect').mockReturnValue(rect(104, 100, 292, 32));
+    openNow({ item, surface, config: config('first') });
+    document.dispatchEvent(new MouseEvent('mousemove', { clientX: 150, clientY: 130 }));
+    surface.dispatchEvent(new Event('scroll'));
+    preview.show({ item: next, surface, config: config('second') });
+    document.dispatchEvent(new MouseEvent('mousemove', { clientX: 150, clientY: 110 }));
+
+    expect(parseFloat(cardRoot()?.style.top ?? '')).toBe(100);
   });
 
   it('removes its root on destroy', () => {

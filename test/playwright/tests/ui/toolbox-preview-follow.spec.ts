@@ -11,6 +11,7 @@ declare global {
   interface Window {
     blokInstance?: Blok;
     previewHiddenFrames?: number;
+    previewTops?: number[];
   }
 }
 
@@ -123,5 +124,40 @@ test.describe('Toolbox hover preview follows the pointer', () => {
 
     await expect(page.getByTestId('toolbox-preview')).toContainText('Capture a code snippet');
     expect(await page.evaluate(() => window.previewHiddenFrames)).toBe(0);
+  });
+
+  test('holds still while the list scrolls under a resting pointer', async ({ page }) => {
+    await openCardOn(page, 'header-3');
+    const firstText = await page.getByTestId('toolbox-preview').textContent();
+
+    await page.evaluate(() => {
+      window.previewTops = [];
+
+      const tick = (): void => {
+        const card = document.querySelector<HTMLElement>('[data-blok-testid="toolbox-preview"]');
+
+        if (card !== null && !card.hidden) {
+          window.previewTops?.push(card.getBoundingClientRect().top);
+        }
+        requestAnimationFrame(tick);
+      };
+
+      requestAnimationFrame(tick);
+    });
+
+    for (const delta of [40, 40, 40, -30, -30]) {
+      const framesBefore = await page.evaluate(() => window.previewTops?.length ?? 0);
+
+      await page.mouse.wheel(0, delta);
+      await expect.poll(() => page.evaluate(() => window.previewTops?.length ?? 0)).toBeGreaterThan(framesBefore + 5);
+    }
+
+    // Rows changed under the pointer: the card swapped, so the frames cover real row changes.
+    await expect(page.getByTestId('toolbox-preview')).not.toHaveText(firstText ?? '');
+
+    const tops = await page.evaluate(() => window.previewTops ?? []);
+
+    expect(tops.length).toBeGreaterThan(0);
+    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(1);
   });
 });

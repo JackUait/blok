@@ -63,6 +63,11 @@ export class ToolboxPreview {
   private current: ToolboxPreviewShowParams | null = null;
   private pending: ToolboxPreviewShowParams | null = null;
   private scrolledAway: ToolboxPreviewShowParams | null = null;
+  /** Where the pointer was when the card last lined up with its row. */
+  private placedAt: { x: number; y: number } | null = null;
+  private pointer: { x: number; y: number } | null = null;
+  /** The card kept its top for a row that the list scrolled under the pointer. */
+  private pinned = false;
 
   constructor(private readonly options: ToolboxPreviewOptions) {}
 
@@ -134,10 +139,14 @@ export class ToolboxPreview {
 
     this.visible = false;
     this.current = null;
+    this.pinned = false;
+    this.pointer = null;
+    this.placedAt = null;
     this.root.hidden = true;
     this.root.removeAttribute('data-state');
     removeFromTopLayer(this.root);
     document.removeEventListener('scroll', this.onScroll, { capture: true });
+    document.removeEventListener('mousemove', this.onCardPointerMove, { capture: true });
   }
 
   public destroy(): void {
@@ -176,19 +185,33 @@ export class ToolboxPreview {
       // Promote after the menu so the card stacks above it in the top layer.
       promoteToTopLayer(root);
       document.addEventListener('scroll', this.onScroll, { capture: true, passive: true });
+      document.addEventListener('mousemove', this.onCardPointerMove, { capture: true, passive: true });
     }
 
     this.current = params;
-    root.style.top = this.resolveTop(root, params.item);
+    // A new row under a pointer that has not moved came there by scrolling the list.
+    // Lining up with it would jump the card by part of a row on every row.
+    this.pinned = wasVisible && this.pointer?.x === this.placedAt?.x && this.pointer?.y === this.placedAt?.y;
+
+    if (this.pinned) {
+      root.style.top = this.clampTop(root, parseFloat(root.style.top));
+    } else {
+      root.style.top = this.resolveTop(root, params.item);
+      this.placedAt = this.pointer;
+    }
     root.setAttribute('data-state', 'open');
     root.setAttribute('data-blok-preview-side', left < params.surface.getBoundingClientRect().left ? 'left' : 'right');
     this.visible = true;
   }
 
   private resolveTop(root: HTMLElement, item: HTMLElement): string {
+    return this.clampTop(root, item.getBoundingClientRect().top);
+  }
+
+  private clampTop(root: HTMLElement, top: number): string {
     const maxTop = window.innerHeight - VIEWPORT_MARGIN - root.getBoundingClientRect().height;
 
-    return `${Math.max(VIEWPORT_MARGIN, Math.min(item.getBoundingClientRect().top, maxTop))}px`;
+    return `${Math.max(VIEWPORT_MARGIN, Math.min(top, maxTop))}px`;
   }
 
   /**
@@ -272,11 +295,42 @@ export class ToolboxPreview {
     }
   };
 
-  private onScroll = (event: Event): void => {
-    // Arrow keys scroll the menu's own list to reveal the focused row: follow the row.
-    if (this.current !== null && this.root !== null && event.target instanceof Node && this.current.surface.contains(event.target)) {
-      this.root.style.top = this.resolveTop(this.root, this.current.item);
+  /**
+   * A browser may send a mousemove at the same spot after a scroll, so only a
+   * new position counts as the pointer moving.
+   */
+  private onCardPointerMove = (event: MouseEvent): void => {
+    const last = this.pointer;
+    const point = { x: event.clientX, y: event.clientY };
 
+    this.pointer = point;
+
+    if (this.current === null || this.root === null) {
+      return;
+    }
+
+    if (this.pinned) {
+      if (last?.x !== point.x || last.y !== point.y) {
+        this.pinned = false;
+        this.placedAt = point;
+        this.root.style.top = this.resolveTop(this.root, this.current.item);
+      }
+
+      return;
+    }
+
+    // Only a spot inside the card's own row: mouseover for the next row may come
+    // before or after this event, and a spot there must still count as a move.
+    const row = this.current.item.getBoundingClientRect();
+
+    if (point.x >= row.left && point.x <= row.right && point.y >= row.top && point.y <= row.bottom) {
+      this.placedAt = point;
+    }
+  };
+
+  private onScroll = (event: Event): void => {
+    // The menu's own list scrolled: the card stays where it is, see open().
+    if (this.current !== null && event.target instanceof Node && this.current.surface.contains(event.target)) {
       return;
     }
 

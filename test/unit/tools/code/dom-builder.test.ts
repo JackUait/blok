@@ -22,6 +22,16 @@ describe('buildCodeDOM', () => {
     expect(result.codeElement).toBeInstanceOf(HTMLElement);
   });
 
+  it.each([ false, true ])('the code body owns its clicks, so the gutter and the empty end of a line never select the block (read-only: %s)', async (readOnly) => {
+    const { buildCodeDOM } = await import('../../../../src/tools/code/dom-builder');
+    const { codeElement, gutterElement, copyButton } = buildCodeDOM({ code: 'a', languageName: 'Plain text', readOnly, copyLabel: 'Copy code' });
+    const body = codeElement.closest('[data-blok-own-click]');
+
+    expect(body).not.toBeNull();
+    expect(gutterElement.closest('[data-blok-own-click]')).toBe(body);
+    expect(copyButton.closest('[data-blok-own-click]')).toBeNull();
+  });
+
   it('wrapper holds the tab row above the card, and the card holds the code', async () => {
     const { buildCodeDOM } = await import('../../../../src/tools/code/dom-builder');
     const { wrapper, preElement, codeElement, gutterElement } = buildCodeDOM({

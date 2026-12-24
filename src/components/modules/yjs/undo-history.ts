@@ -4615,13 +4615,17 @@ export class UndoHistory {
     // The next edit and the toolbar follow the current block.
     BlockManager.currentBlock = found[0];
     const foundIds = new Set(found.map(block => block.id));
+    const hasAncestorIn = (block: Block): boolean => {
+      const parent = block.parentId === null ? undefined : BlockManager.getBlockById(block.parentId);
+
+      return parent !== undefined && (foundIds.has(parent.id) || hasAncestorIn(parent));
+    };
 
     found.forEach((block) => {
-      const hidden = hiddenAncestors(block, id => BlockManager.getBlockById(id));
-
       // Inside another found block it opens nothing: a collapsed toggle in the selection stays collapsed.
-      if (!hidden.some(parent => foundIds.has(parent.id))) {
-        hidden
+      // Every ancestor counts, not only the hidden ones: a selected database shows, its closed row does not.
+      if (!hasAncestorIn(block)) {
+        hiddenAncestors(block, id => BlockManager.getBlockById(id))
           .reverse()
           .forEach(parent => parent.call('expand'));
       }

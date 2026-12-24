@@ -84,8 +84,18 @@ const onTextLine = (input: HTMLElement, x: number, y: number): boolean => {
 };
 
 /**
- * Whether the press lies on text drawn right in the pressed element: a read-only
- * field (no longer an input) or a tool's plain text. It keeps the text selectable.
+ * The text field under a press in a read-only editor. It is no longer an input,
+ * but its line is the same, the empty end past the text included (RULES E1).
+ */
+const readOnlyField = (block: Block, target: Element): HTMLElement | null => {
+  const field = target.closest(`[${DATA_ATTR.readonly}] [contenteditable="false"]:not([${DATA_ATTR.mutationFree}])`);
+
+  return field instanceof HTMLElement && field.closest(`[${DATA_ATTR.id}]`) === block.holder ? field : null;
+};
+
+/**
+ * Whether the press lies on text drawn right in the pressed element: a tool's
+ * plain text. It keeps the text selectable.
  * Text that cannot be selected (a list marker) stays part of the box.
  */
 const onRenderedText = (target: Element, x: number, y: number): boolean => {
@@ -166,7 +176,8 @@ export const resolveClickLayer = (ctx: ClickLayerContext, pressed: Element, x: n
   if (block === undefined) {
     return { kind: 'outside' };
   }
-  const inputs = ownInputs(block);
+  const field = readOnlyField(block, target);
+  const inputs = field === null ? ownInputs(block) : [ field ];
   const editable = target.closest(EDITABLE);
 
   // A field the block does not list as an input (a widget's own editor) keeps its press.

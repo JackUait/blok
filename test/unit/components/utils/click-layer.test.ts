@@ -194,11 +194,25 @@ describe('resolveClickLayer', () => {
     expect(resolveClickLayer({ findBlock }, note, 350, 137).kind).toBe('text');
   });
 
-  it('still selects beside rendered text, and on text that cannot be selected (a list marker)', () => {
+  it('keeps the empty end of a read-only line text, as on an editable page (RULES E1)', () => {
+    const { block, holder, input } = mountBlock('p');
+
+    holder.setAttribute('data-blok-readonly', '');
+    input.setAttribute('contenteditable', 'false');
+    Object.assign(block, { inputs: [] });
+    blocks.push(block);
+    layText([ 200, 108, 260, 132 ]);
+
+    expect(resolveClickLayer({ findBlock }, input, 600, 120).kind).toBe('text');
+    // The field's padding is still the block box.
+    expect(resolveClickLayer({ findBlock }, input, 600, 104)).toEqual({ kind: 'box', block, selects: true });
+  });
+
+  it('still selects beside plain rendered text, and on text that cannot be selected (a list marker)', () => {
     const { block, holder, input } = mountBlock('p');
     const marker = holder.querySelector('i') as HTMLElement;
 
-    input.setAttribute('contenteditable', 'false');
+    input.removeAttribute('contenteditable');
     Object.assign(block, { inputs: [] });
     marker.style.userSelect = 'none';
     blocks.push(block);

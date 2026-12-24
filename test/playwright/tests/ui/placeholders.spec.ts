@@ -5,11 +5,11 @@ import type { BlokConfig } from '@/types';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
 import { BLOK_INTERFACE_SELECTOR } from '../../../../src/components/constants';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
-import { modKey } from '../helpers/mod-key';
 
 const HOLDER_ID = 'blok';
 const PARAGRAPH_SELECTOR = `${BLOK_INTERFACE_SELECTOR} [data-blok-testid="block-wrapper"][data-blok-component="paragraph"]`;
 const PLACEHOLDER_TEXT = 'Write something or press / to select a tool';
+const SELECT_ALL_SHORTCUT = process.platform === 'darwin' ? 'Meta+A' : 'Control+A';
 
 declare global {
   interface Window {
@@ -176,7 +176,7 @@ test.describe('placeholders', () => {
     await expect(paragraph).toBeVisible();
     await paragraph.click();
     await paragraph.type('aaa');
-    await page.keyboard.press(`${await modKey(page)}+A`);
+    await page.keyboard.press(SELECT_ALL_SHORTCUT);
     await page.keyboard.press('Backspace');
 
     await expectPlaceholderContent(paragraph, PLACEHOLDER_TEXT);

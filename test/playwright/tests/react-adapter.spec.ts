@@ -497,6 +497,20 @@ test.describe('React editor lifecycle', () => {
     await expect(page.getByTestId('note')).toHaveText('note one');
   });
 
+  test('text typed before the editor is hidden survives a second hide right after it is shown', async ({ page }) => {
+    await bodyOf(page).click();
+    await page.keyboard.press('End');
+    await page.keyboard.type(' typed');
+    await patch(page, { mode: 'hidden' });
+    await expect(page.getByTestId('editor')).toBeHidden();
+    await patch(page, { mode: 'visible' });
+    await patch(page, { mode: 'hidden' });
+    await expect(page.getByTestId('editor')).toBeHidden();
+    await patch(page, { mode: 'visible' });
+
+    await expect(bodyOf(page)).toHaveText('body one typed');
+  });
+
   test('a React block that threw is drawn again once its data is fixed', async ({ page }) => {
     await setNote(page, 'broken');
     await expect(page.getByTestId('note')).toHaveCount(0);

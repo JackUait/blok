@@ -52,6 +52,7 @@ describe('FrameworkToggle', () => {
     expect(screen.getByRole('button', { name: /React/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Vue/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Svelte/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Solid/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Angular/i })).toBeInTheDocument();
   });
 
@@ -103,6 +104,21 @@ describe('FrameworkToggle', () => {
 
     expect(screen.getByTestId('active-framework')).toHaveTextContent('svelte');
     expect(screen.getByText('Svelte')).toBeInTheDocument();
+  });
+
+  it('names Solid as the active framework once it is picked', async () => {
+    const user = userEvent.setup();
+    render(
+      <Providers>
+        <FrameworkToggle />
+        <ActiveProbe />
+      </Providers>,
+    );
+
+    await user.click(screen.getByRole('button', { name: /Solid/i }));
+
+    expect(screen.getByTestId('active-framework')).toHaveTextContent('solid');
+    expect(screen.getByText('Solid')).toBeInTheDocument();
   });
 
   describe('analytics', () => {

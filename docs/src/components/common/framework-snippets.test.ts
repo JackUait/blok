@@ -42,6 +42,9 @@ describe('framework-snippets', () => {
     // Svelte takes the config as a function and reads the editor from .current.
     expect(EDITOR_ACCESS_SNIPPETS.svelte.code).toContain('useBlok(() =>');
     expect(EDITOR_ACCESS_SNIPPETS.svelte.code).toContain('.current?.');
+    // Solid takes the config as a function and returns an accessor.
+    expect(EDITOR_ACCESS_SNIPPETS.solid.code).toContain('createBlok(() =>');
+    expect(EDITOR_ACCESS_SNIPPETS.solid.code).toContain('editor()?.');
     // Angular hands the instance over through its (ready) output.
     expect(EDITOR_ACCESS_SNIPPETS.angular.code).toContain('ready');
   });
@@ -50,6 +53,7 @@ describe('framework-snippets', () => {
     expect(QUICK_START_SNIPPETS.react.create.code).toContain('@bloklabs/react');
     expect(QUICK_START_SNIPPETS.vue.create.code).toContain('@bloklabs/vue');
     expect(QUICK_START_SNIPPETS.svelte.create.code).toContain('@bloklabs/svelte');
+    expect(QUICK_START_SNIPPETS.solid.create.code).toContain('@bloklabs/solid');
     expect(QUICK_START_SNIPPETS.angular.create.code).toContain('@bloklabs/angular');
     // Vanilla uses the core package, not a framework adapter sub-path.
     expect(QUICK_START_SNIPPETS.vanilla.create.code).not.toContain('/react');
@@ -63,6 +67,20 @@ describe('framework-snippets', () => {
     expect(code).toContain('$state.raw<OutputData>');
     expect(code).not.toMatch(/\$state[(<]/);
     expect(code).toContain('bind:data={doc}');
+  });
+
+  it('writes Solid examples as TSX for Solid 2, with a signal for the document', () => {
+    const { create, save } = QUICK_START_SNIPPETS.solid;
+
+    for (const { code, language } of [create, save, CONFIG_SNIPPETS.solid, TUTORIAL_MOUNT_SNIPPETS.solid]) {
+      expect(language).toBe('tsx');
+      expect(code).toContain('<BlokEditor');
+      expect(code).toContain("from '@bloklabs/solid'");
+      expect(code).not.toContain('className');
+    }
+    expect(save.code).toContain('createSignal<OutputData>()');
+    expect(save.code).toContain('onSave={setData}');
+    expect(save.code).toContain('data()?.blocks');
   });
 
   it('writes Svelte examples as .svelte files with Svelte 5 syntax', () => {

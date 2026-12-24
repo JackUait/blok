@@ -196,6 +196,47 @@ export const CalloutTool = createSvelteBlock<{ text: string }, { accent: string 
   component: Callout,
 });`,
   },
+  solid: {
+    language: 'tsx',
+    code: `import { createSolidBlock } from '@bloklabs/solid';
+import type { SolidBlockRenderProps, SolidBlockViewProps } from '@bloklabs/solid';
+
+interface CalloutData {
+  text: string;
+}
+
+interface CalloutConfig {
+  accent: string;
+}
+
+// Read values as \`props.data\`. Solid stops following a value that you take
+// out of \`props\`.
+function Callout(props: SolidBlockRenderProps<CalloutData, CalloutConfig>) {
+  return (
+    <input
+      class="callout"
+      // \`config\` is the tool's config from your \`tools\` map, and it stays live.
+      style={{ 'border-color': props.config.accent }}
+      value={props.data.text}
+      onInput={(event) => props.commit({ text: event.currentTarget.value })}
+    />
+  );
+}
+
+function CalloutView(props: SolidBlockViewProps<CalloutData, CalloutConfig>) {
+  return <aside class="callout">{props.data.text}</aside>;
+}
+
+export const CalloutTool = createSolidBlock<CalloutData, CalloutConfig>({
+  type: 'callout',
+  toolbox: { title: 'Callout', icon: '💡' },
+  // Declares the saved data shape and its defaults: this is your save() schema.
+  propSchema: { text: { default: '' } },
+  component: Callout,
+  // Optional. Shown instead of \`component\` while the editor is read-only.
+  viewComponent: CalloutView,
+});`,
+  },
   angular: {
     language: 'typescript',
     code: `import { Component, inject } from '@angular/core';
@@ -445,6 +486,76 @@ export const StepsTool = createSvelteBlock<{ title: string }>({
   },
 });`,
   },
+  solid: {
+    language: 'tsx',
+    code: `import { createSolidBlock, useBlocks, useBlokInstance } from '@bloklabs/solid';
+import type { SolidBlockRenderProps } from '@bloklabs/solid';
+
+interface StepsData {
+  title: string;
+}
+
+function Steps(props: SolidBlockRenderProps<StepsData>) {
+  // The block's own editor, straight from context.
+  // \`within\` follows only this block and what is inside it. Without it, the
+  // container reads again on every keystroke anywhere in the document.
+  const blocks = useBlocks(useBlokInstance(), { within: () => props.block.id });
+  const steps = () => blocks.getChildren(props.block.id);
+
+  return (
+    <section>
+      {/* Name the toolbar anchor from inside the component. Without one the
+          toolbar centers on the first [contenteditable] under the host, which
+          for a container is its first child block. */}
+      <header ref={props.toolbarAnchorRef}>
+        {props.data.title} — {steps().length} steps
+      </header>
+
+      {/* Named per-child hooks instead of positional :nth-child() CSS. They are
+          written on each child's holder, which stays a direct child of the slot.
+          childContentAttributes writes one level in, where the child's own text
+          box begins, so a numbered rail lines up with the text. */}
+      <props.BlockChildren
+        childAttributes={(child, index) => ({
+          'data-step-index': String(index + 1),
+          'data-step-last': String(index === steps().length - 1),
+        })}
+        childContentAttributes={(child, index) => ({
+          'data-step-body': String(index + 1),
+        })}
+      />
+
+      <button
+        onClick={() =>
+          props.api.blocks.insertAt('paragraph', { text: '' }, { parentId: props.block.id })
+        }
+      >
+        Add step
+      </button>
+    </section>
+  );
+}
+
+export const StepsTool = createSolidBlock<StepsData>({
+  type: 'steps',
+  propSchema: { title: { default: '' } },
+  component: Steps,
+  // Everything core reads off the tool class, under the vanilla names.
+  // keepsChildrenOnEnter keeps Enter on the empty last step inside the
+  // container; without it that line escapes to the container's parent.
+  statics: { ownsChildren: true, keepsChildrenOnEnter: true },
+  // The seeding hook. Fires once, when this block's DOM (and its adopted child
+  // holders) exists — and only for a genuine creation (a keystroke,
+  // \`api.blocks.insert\`, a turn-into), never on a load/undo/paste replay. Do
+  // not hand-roll it in \`onMounted\` by accepting only the keystroke origin:
+  // that gate drops the api and turn-into paths.
+  onCreated: (block, { api }) => {
+    if (block.getChildren().length === 0) {
+      api.blocks.insertAt('paragraph', { text: '' }, { parentId: block.id });
+    }
+  },
+});`,
+  },
   angular: {
     language: 'typescript',
     code: `import { Component, ElementRef, inject, viewChild, type AfterViewInit } from '@angular/core';
@@ -524,7 +635,7 @@ export const StepsTool = createAngularBlock<{ title: string }>({
 };
 
 // Inline (selection) tools authored as components. Vue and Angular ship no
-// inline-tool factory, so the section renders for these two only.
+// inline-tool factory, so the section does not render for them.
 const INLINE_TOOL_AUTHORING_CODE: Partial<Record<string, AuthoringSnippet>> = {
   react: {
     language: 'tsx',
@@ -643,6 +754,63 @@ export const TextColor = createSvelteInlineTool({
 
 // Register like any tool: tools: { highlight: Highlight, textColor: TextColor }`,
   },
+  solid: {
+    language: 'tsx',
+    code: `import { For } from 'solid-js';
+import { createSolidInlineTool, useInlineTool } from '@bloklabs/solid';
+import type { SolidInlineToolRenderProps } from '@bloklabs/solid';
+
+// A single-class toggle is just a mark spec. surround (toggle), checkState
+// (whole-range coverage) and sanitize are all derived from it, running
+// through the editor's range-aware mark engine (api.marks).
+export const Highlight = createSolidInlineTool({
+  type: 'highlight',
+  title: 'Highlight',
+  // i18n: the toolbar label resolves via toolNames.highlight in your
+  // i18n.messages.
+  titleKey: 'highlight',
+  shortcut: 'CMD+SHIFT+H',
+  // The toolbar icon is a Solid component. It gets \`active\` as a prop.
+  component: HighlightIcon,
+  mark: { tag: 'span', className: 'my-highlight' },
+});
+
+const PALETTE = ['#d97706', '#2563eb'];
+
+function ColorMenu(props: SolidInlineToolRenderProps) {
+  // Live active state, the tool config, the editor api, and the spec's mark
+  // operations bound to the live selection. Nested components can call it too.
+  const tool = useInlineTool<Record<string, unknown>, { color: string }>();
+
+  return (
+    <span data-active={String(props.active)}>
+      <For each={PALETTE}>
+        {(color) => (
+          <button
+            aria-label={color}
+            style={{ background: color }}
+            onClick={() => tool.mark?.apply({ color })}
+          />
+        )}
+      </For>
+    </span>
+  );
+}
+
+// Function-form values are excluded from the mark's identity, so a color
+// picker is one mark updating in place — not N mutually-cancelling marks.
+export const TextColor = createSolidInlineTool({
+  type: 'textColor',
+  titleKey: 'textColor',
+  component: ColorMenu,
+  mark: {
+    tag: 'mark',
+    style: { color: (state: { color: string }) => state.color },
+  },
+});
+
+// Register like any tool: tools: { highlight: Highlight, textColor: TextColor }`,
+  },
 };
 
 interface HowToStep {
@@ -734,7 +902,7 @@ export const HowToCustomToolContent: React.FC = () => {
         );
       })()}
 
-      {/* Inline tool authoring — react and svelte only */}
+      {/* Inline tool authoring — react, svelte and solid only */}
       {(() => {
         const snippet = INLINE_TOOL_AUTHORING_CODE[framework];
         if (snippet === undefined) {

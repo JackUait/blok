@@ -72,10 +72,10 @@ describe('/migration names only what the page guides', () => {
 });
 
 describe('/docs/blok-editor covers every adapter', () => {
-  it('title, h1 and description name React, Vue, Svelte and Angular', () => {
+  it('title, h1 and description name React, Vue, Svelte, Solid and Angular', () => {
     const meta = getRouteMetadata('/docs/blok-editor');
 
-    for (const framework of ['React', 'Vue', 'Svelte', 'Angular']) {
+    for (const framework of ['React', 'Vue', 'Svelte', 'Solid', 'Angular']) {
       expect(meta?.title).toContain(framework);
       expect(meta?.h1).toContain(framework);
       expect(meta?.description).toContain(framework);

@@ -93,6 +93,17 @@ describe('HowToCustomToolContent', () => {
       expect(code).toContain('propSchema');
     });
 
+    it('shows createSolidBlock for solid, with props kept whole', () => {
+      const { container } = renderHowTo('solid');
+      expect(screen.getByText('Or write it as a component')).toBeInTheDocument();
+      const code = container.textContent ?? '';
+      expect(code).toContain("import { createSolidBlock } from '@bloklabs/solid'");
+      expect(code).toContain('propSchema');
+      // Destructured props stop following the block.
+      expect(code).toContain('props.data.text');
+      expect(code).not.toMatch(/component: \(\{/);
+    });
+
     it('shows createAngularBlock for angular', () => {
       const { container } = renderHowTo('angular');
       expect(screen.getByText('Or write it as a component')).toBeInTheDocument();
@@ -112,6 +123,7 @@ describe('HowToCustomToolContent', () => {
       ['react', 'useBlokInstance', 'childAttributes'],
       ['vue', 'useBlokInstance', 'childAttributes'],
       ['svelte', 'useBlokInstance', 'childAttributes'],
+      ['solid', 'useBlokInstance', 'childAttributes'],
       ['angular', 'injectBlokInstance', 'mountChildren'],
     ])('documents the container surface for %s', (framework, instanceHook, childHook) => {
       const { container } = renderHowTo(framework);
@@ -136,6 +148,7 @@ describe('HowToCustomToolContent', () => {
       ['react', 'childContentAttributes'],
       ['vue', 'childContentAttributes'],
       ['svelte', 'childContentAttributes'],
+      ['solid', 'childContentAttributes'],
       ['angular', 'childContentAttributes'],
     ])('shows %s containers the content-wrapper decoration hook', (framework, hook) => {
       const { container } = renderHowTo(framework);
@@ -153,6 +166,7 @@ describe('HowToCustomToolContent', () => {
       ['react', 'toolbarAnchorRef'],
       ['vue', 'toolbarAnchorRef'],
       ['svelte', '{@attach toolbarAnchor}'],
+      ['solid', 'ref={props.toolbarAnchorRef}'],
       ['angular', 'setToolbarAnchor'],
     ])('shows %s containers how to name the toolbar anchor from inside', (framework, member) => {
       const { container } = renderHowTo(framework);
@@ -161,7 +175,7 @@ describe('HowToCustomToolContent', () => {
       expect(code).toContain(member);
     });
 
-    it.each(['react', 'vue', 'svelte', 'angular'])(
+    it.each(['react', 'vue', 'svelte', 'solid', 'angular'])(
       'shows %s containers how to keep Enter inside the container',
       (framework) => {
         const { container } = renderHowTo(framework);
@@ -170,7 +184,7 @@ describe('HowToCustomToolContent', () => {
       }
     );
 
-    it.each(['react', 'vue', 'svelte', 'angular'])(
+    it.each(['react', 'vue', 'svelte', 'solid', 'angular'])(
       'shows %s containers the post-mount seeding hook',
       (framework) => {
         const { container } = renderHowTo(framework);
@@ -183,7 +197,7 @@ describe('HowToCustomToolContent', () => {
       }
     );
 
-    it.each(['react', 'vue', 'svelte', 'angular'])(
+    it.each(['react', 'vue', 'svelte', 'solid', 'angular'])(
       'adds %s children by naming the parent, not by a flat document index',
       (framework) => {
         const { container } = renderHowTo(framework);
@@ -194,7 +208,7 @@ describe('HowToCustomToolContent', () => {
       }
     );
 
-    it.each(['react', 'vue', 'svelte', 'angular'])(
+    it.each(['react', 'vue', 'svelte', 'solid', 'angular'])(
       'never shows %s containers the origin === user seeding gate',
       (framework) => {
         const { container } = renderHowTo(framework);
@@ -219,7 +233,7 @@ describe('HowToCustomToolContent', () => {
     });
   });
 
-  describe('inline tool authoring section (react and svelte)', () => {
+  describe('inline tool authoring section (react, svelte and solid)', () => {
     it('is absent for vanilla — there is no inline-tool factory to show', () => {
       renderHowTo();
       expect(screen.queryByText('Inline tools as components')).toBeNull();
@@ -239,6 +253,16 @@ describe('HowToCustomToolContent', () => {
       expect(screen.getByText('Inline tools as components')).toBeInTheDocument();
       const code = container.textContent ?? '';
       expect(code).toContain('createSvelteInlineTool');
+      expect(code).toContain('useInlineTool');
+      expect(code).toContain("mark: { tag: 'span', className: 'my-highlight' }");
+      expect(code).not.toContain('createReactInlineTool');
+    });
+
+    it('shows createSolidInlineTool for solid, with nested UI through useInlineTool()', () => {
+      const { container } = renderHowTo('solid');
+      expect(screen.getByText('Inline tools as components')).toBeInTheDocument();
+      const code = container.textContent ?? '';
+      expect(code).toContain('createSolidInlineTool');
       expect(code).toContain('useInlineTool');
       expect(code).toContain("mark: { tag: 'span', className: 'my-highlight' }");
       expect(code).not.toContain('createReactInlineTool');

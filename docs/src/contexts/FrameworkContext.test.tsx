@@ -88,6 +88,12 @@ describe('FrameworkContext', () => {
     expect(result.current.framework).toBe('svelte');
   });
 
+  it('restores Solid from localStorage', () => {
+    localStorage.setItem('blok-docs-framework', 'solid');
+    const { result } = renderHook(() => useFramework(), { wrapper });
+    expect(result.current.framework).toBe('solid');
+  });
+
   it('ignores an unknown persisted value and falls back to vanilla', () => {
     localStorage.setItem('blok-docs-framework', 'ember');
     const { result } = renderHook(() => useFramework(), { wrapper });
@@ -115,6 +121,11 @@ describe('FrameworkContext', () => {
     it('reads Svelte from the URL', () => {
       renderHarness('/docs?framework=svelte');
       expect(screen.getByTestId('framework')).toHaveTextContent('svelte');
+    });
+
+    it('reads Solid from the URL', () => {
+      renderHarness('/docs?framework=solid');
+      expect(screen.getByTestId('framework')).toHaveTextContent('solid');
     });
 
     it('ignores an unknown URL param and falls back to the default', () => {

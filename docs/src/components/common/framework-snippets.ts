@@ -25,6 +25,7 @@ export interface QuickStartSnippet {
  * - react   — `<BlokEditor tools={…} />`, the recommended all-in-one component
  * - vue     — `<BlokEditor :tools="…" />`, the blessed all-in-one component
  * - svelte  — `<BlokEditor {tools} />`, the all-in-one component
+ * - solid   — `<BlokEditor tools={…} />`, the all-in-one component, for Solid 2
  * - angular — `<blok-editor [tools]="tools" />` standalone component
  *
  * Only instantiation and how you reach the live editor change between
@@ -177,6 +178,42 @@ const data = ref<OutputData>();
 <pre>{JSON.stringify(doc?.blocks, null, 2)}</pre>`,
     },
   },
+  solid: {
+    create: {
+      language: 'tsx',
+      code: `import { BlokEditor } from '@bloklabs/solid';
+import { Header, Paragraph, List } from '@bloklabs/core/tools';
+
+export const tools = {
+  paragraph: Paragraph,
+  header: { class: Header, placeholder: 'Enter a heading' },
+  list: List,
+};
+
+export function Editor() {
+  return <BlokEditor tools={tools} />;
+}`,
+    },
+    save: {
+      language: 'tsx',
+      code: `import { createSignal } from 'solid-js';
+import { BlokEditor } from '@bloklabs/solid';
+import type { OutputData } from '@bloklabs/core';
+
+export function Editor() {
+  // onSave fires with the latest content on every change. No manual save() needed.
+  const [data, setData] = createSignal<OutputData>();
+
+  return (
+    <>
+      {/* \`tools\` is the same map as above. The adapter adds no defaults. */}
+      <BlokEditor tools={tools} onSave={setData} />
+      <pre>{JSON.stringify(data()?.blocks, null, 2)}</pre>
+    </>
+  );
+}`,
+    },
+  },
   angular: {
     create: {
       language: 'typescript',
@@ -275,6 +312,21 @@ import { BlokEditor } from '@bloklabs/vue';
   readOnly={false}
 />`,
   },
+  solid: {
+    language: 'tsx',
+    code: `import { BlokEditor } from '@bloklabs/solid';
+
+export function Editor() {
+  return (
+    // Config options map straight to props; \`holder\` is managed for you.
+    <BlokEditor
+      placeholder="Start writing..."
+      autofocus
+      readOnly={false}
+    />
+  );
+}`,
+  },
   angular: {
     language: 'typescript',
     code: `import { Component } from '@angular/core';
@@ -364,6 +416,20 @@ const tools = { paragraph: Paragraph };
 <!-- <BlokEditor> mounts the editor for you — no holder id needed. -->
 <BlokEditor {tools} />`,
   },
+  solid: {
+    language: 'tsx',
+    code: `import { BlokEditor } from '@bloklabs/solid';
+import { Paragraph } from '@bloklabs/core/tools';
+
+// The adapter registers no tools of its own, so the default block still
+// needs \`paragraph\`.
+const tools = { paragraph: Paragraph };
+
+export function Editor() {
+  // <BlokEditor> mounts the editor for you, so you need no holder id.
+  return <BlokEditor tools={tools} />;
+}`,
+  },
   angular: {
     language: 'typescript',
     code: `import { Component } from '@angular/core';
@@ -392,6 +458,7 @@ export class EditorComponent {
  * - react   — `useBlok()` returns `Blok | null`, so guard with optional chaining
  * - vue     — `useBlok()` returns a `Ref<Blok | null>`, unwrapped via `.value`
  * - svelte  — `useBlok()` returns an object; its `current` is `Blok | null`
+ * - solid   — `createBlok()` returns an accessor of `Blok | null`
  * - angular — the component hands the instance over through its `(ready)` output
  */
 export const EDITOR_ACCESS_SNIPPETS: Record<Framework, Snippet> = {
@@ -427,6 +494,14 @@ const blok = useBlok(() => ({ /* config */ }));
 
 // Guard the value, then call any API method on it.
 blok.current?.caret.setToLastBlock('end');`,
+  },
+  solid: {
+    language: 'tsx',
+    code: `// createBlok returns an accessor. It gives null until the editor is ready.
+const editor = createBlok(() => ({ /* config */ }));
+
+// Guard the value, then call any API method on it.
+editor()?.caret.setToLastBlock('end');`,
   },
   angular: {
     language: 'typescript',

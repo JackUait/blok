@@ -77,15 +77,15 @@ const card = async () => {
     .logo{position:absolute;left:88px;top:92px;width:176px}
     h1{position:absolute;left:88px;top:250px;margin:0;font-size:64px;font-weight:800;line-height:1.08;letter-spacing:-.5px;color:#1f2328}
     h1 span{background:linear-gradient(90deg,#e94e7a,#e68019);-webkit-background-clip:text;color:transparent}
-    p{position:absolute;left:88px;top:412px;margin:0;font-size:26px;font-weight:500;color:#5c5c5c}
-    .site{top:533px;font-size:24px;font-weight:600;color:#333}
+    p{position:absolute;left:88px;top:408px;margin:0;font-size:26px;line-height:1.35;font-weight:500;color:#5c5c5c}
+    .site{top:533px;line-height:normal;font-size:24px;font-weight:600;color:#333}
     .mark{position:absolute;left:830px;top:170px;width:290px;height:290px}
     .bar{position:absolute;left:0;bottom:0;width:100%;height:10px;background:linear-gradient(90deg,#e94e7a,#e68019)}
   </style></head><body>
     <div class="glow"></div>
     ${logo.replace('<svg ', '<svg class="logo" ')}
     <h1>Build beautiful<br><span>block-based editors</span></h1>
-    <p>The headless block editor for React, Vue, Svelte and Angular.</p>
+    <p>The headless block editor for<br>React, Vue, Svelte, Solid and Angular.</p>
     <p class="site">blokeditor.com</p>
     ${markSvg(INK).replace('<svg ', '<svg class="mark" ')}
     <div class="bar"></div>

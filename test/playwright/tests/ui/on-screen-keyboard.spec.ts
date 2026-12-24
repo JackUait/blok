@@ -73,3 +73,21 @@ for (const trigger of ['@', '[[']) {
     await expect(page.locator('[contenteditable="true"]').first()).not.toContainText(`${trigger}har`);
   });
 }
+
+test('the ":" menu opens for a word the keyboard composes, and a pick replaces it', async ({ page }) => {
+  await openBlok(page, [{ id: 'a', type: 'paragraph', data: { text: '' } }]);
+  const line = page.locator('[contenteditable="true"]').first();
+
+  await line.tap();
+  await typeOnScreen(page, ':');
+  const cdp = await page.context().newCDPSession(page);
+
+  for (const text of ['f', 'fi', 'fir', 'fire']) {
+    await cdp.send('Input.imeSetComposition', { text, selectionStart: text.length, selectionEnd: text.length });
+  }
+  const fire = page.locator('[data-emoji-native="🔥"]').first();
+
+  await expect(fire).toBeVisible();
+  await fire.tap();
+  await expect(line).toHaveText(/^🔥\s?$/u);
+});

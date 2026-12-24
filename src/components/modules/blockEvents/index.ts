@@ -442,6 +442,9 @@ export class BlockEvents extends Module {
 
     Object.defineProperty(asTyped, 'target', { value: target });
     this.markdownShortcuts.handleInput(asTyped);
+    if (isInlineEmojiEnabled(this.config)) {
+      void this.emojiTrigger.handleInput(asTyped);
+    }
     void this.pageReferenceTrigger.handleInput(asTyped);
   }
 

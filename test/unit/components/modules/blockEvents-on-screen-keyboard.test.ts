@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BlockEvents } from '../../../../src/components/modules/blockEvents';
+import { EmojiTrigger } from '../../../../src/components/modules/blockEvents/composers/emojiTrigger';
 import { MarkdownShortcuts } from '../../../../src/components/modules/blockEvents/composers/markdownShortcuts';
 import { BlockEventBinder } from '../../../../src/components/modules/blockManager/event-binder';
 import { EventsDispatcher } from '../../../../src/components/utils/events';
@@ -20,7 +21,7 @@ const caretToEnd = (input: HTMLElement): void => {
 };
 
 /** A block wired as in the editor: events reach BlockEvents through its holder. */
-const setup = (text: string, tool = TEXT_TOOL): {
+const setup = (text: string, tool = TEXT_TOOL, inlineEmoji = false): {
   input: HTMLElement;
   toolboxOpen: ReturnType<typeof vi.fn>;
   startSubStep: ReturnType<typeof vi.fn>;
@@ -44,7 +45,7 @@ const setup = (text: string, tool = TEXT_TOOL): {
   const startSubStep = vi.fn();
   const insertContent = vi.fn();
   const eventsDispatcher = new EventsDispatcher<BlokEventMap>();
-  const blockEvents = new BlockEvents({ config: { emojiPicker: false } as never, eventsDispatcher });
+  const blockEvents = new BlockEvents({ config: { emojiPicker: false, inlineEmoji } as never, eventsDispatcher });
 
   toolbox.open.mockImplementation(() => {
     toolbox.openedBySlash = true;
@@ -220,5 +221,14 @@ describe('BlockEvents — text from an on-screen keyboard', () => {
 
     expect(handleInput).toHaveBeenCalledTimes(1);
     expect(handleInput.mock.calls[0][0]).toMatchObject({ inputType: 'insertText', data: '*' });
+  });
+
+  it.each([[true, 1], [false, 0]])('gives the end of a composition to the emoji menu when it is on: %s', (inlineEmoji, times) => {
+    const handleInput = vi.spyOn(EmojiTrigger.prototype, 'handleInput').mockResolvedValue(false);
+    const { input } = make(':fi', TEXT_TOOL, inlineEmoji);
+
+    input.dispatchEvent(new CompositionEvent('compositionend', { data: 'fi', bubbles: true }));
+
+    expect(handleInput).toHaveBeenCalledTimes(times);
   });
 });

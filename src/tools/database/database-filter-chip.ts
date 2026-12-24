@@ -643,6 +643,7 @@ class FilterChipPages {
         label: group.name,
         testId: `database-filter-status-group-${group.id}`,
         checked: all,
+        checkbox: true,
         onClick: () => this.update({ value: all
           ? ids.filter((id) => !members.some((option) => option.id === id))
           : [...ids, ...members.map((option) => option.id).filter((id) => !ids.includes(id))] }),
@@ -656,6 +657,7 @@ class FilterChipPages {
           label: option.label,
           testId: `database-filter-option-${option.id}`,
           checked: ids.includes(option.id),
+          checkbox: true,
           onClick: () => this.update({ value: toggled(ids, option.id) }),
         });
 

@@ -1696,6 +1696,19 @@ describe('DatabaseViewControls', () => {
         expect(valueOf(env)).toEqual(['s1']);
       });
 
+      it('shows a tick box before each group and option, filled when chosen, as a select filter does', () => {
+        openStatus(['s3']);
+        const box = (id: string): string | null | undefined =>
+          q(id)?.querySelector(':scope > [data-blok-database-checkbox]:first-child')?.getAttribute('data-state');
+
+        expect(box('database-filter-status-group-complete')).toBe('unchecked');
+        expect(box('database-filter-option-s3')).toBe('checked');
+        expect(box('database-filter-option-s4')).toBe('unchecked');
+        expect(q('database-filter-popover')?.querySelector('[data-blok-database-panel-check]')).toBeNull();
+        click('database-filter-option-s4');
+        expect(box('database-filter-status-group-complete')).toBe('checked');
+      });
+
       it('clears every pick from Clear selection', () => {
         const env = openStatus(['s1', 's3']);
 

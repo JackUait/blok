@@ -61,12 +61,12 @@ export const ALL_LOCALE_CODES: readonly SupportedLocale[] = [
  *   and old Android still emit them.
  * @internal
  */
-const LOCALE_ALIASES: Readonly<Record<string, SupportedLocale>> = {
-  ckb: 'ku',
-  nb: 'no',
-  iw: 'he',
-  ji: 'yi',
-};
+const LOCALE_ALIASES: ReadonlyMap<string, SupportedLocale> = new Map<string, SupportedLocale>([
+  ['ckb', 'ku'],
+  ['nb', 'no'],
+  ['iw', 'he'],
+  ['ji', 'yi'],
+]);
 
 const supportedSet: ReadonlySet<string> = new Set(ALL_LOCALE_CODES);
 
@@ -119,8 +119,10 @@ export const normalizeLocale = (tag: string): SupportedLocale | null => {
   }
 
   // Full-tag alias (e.g. an alias that only applies with a region subtag).
-  if (normalized in LOCALE_ALIASES) {
-    return LOCALE_ALIASES[normalized];
+  const alias = LOCALE_ALIASES.get(normalized);
+
+  if (alias !== undefined) {
+    return alias;
   }
 
   // Exact supported match (e.g. 'ru', 'en').
@@ -132,8 +134,10 @@ export const normalizeLocale = (tag: string): SupportedLocale | null => {
   const baseLang = normalized.split('-')[0];
 
   if (baseLang !== undefined) {
-    if (baseLang in LOCALE_ALIASES) {
-      return LOCALE_ALIASES[baseLang];
+    const baseAlias = LOCALE_ALIASES.get(baseLang);
+
+    if (baseAlias !== undefined) {
+      return baseAlias;
     }
 
     if (isSupported(baseLang)) {

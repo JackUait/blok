@@ -122,7 +122,7 @@ export class I18n extends Module {
    * @returns English translation string, or empty string if not found
    */
   public getEnglishTranslation(key: string): string {
-    return this.english[key] ?? '';
+    return Object.hasOwn(this.english, key) ? this.english[key] : '';
   }
 
   /**

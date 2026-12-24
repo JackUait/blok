@@ -440,6 +440,12 @@ export class UndoHistory {
    */
   private joiningDepth = 0;
 
+  /**
+   * One live write per step that proves undoing it changes something. A paste
+   * or a copy lands one derived write per block, and each asks again.
+   */
+  private readonly liveWriteOf = new WeakMap<StackItem, Y.ID>();
+
   /** The step {@link joinStepThatWrote} is adding a write to right now. */
   private stepBeingJoined: StackItem | undefined = undefined;
 
@@ -3144,11 +3150,21 @@ export class UndoHistory {
    *   upload putting back the link it was started from)
    */
   private changesNothing(step: StackItem): boolean {
+    const proof = this.liveWriteOf.get(step);
+
+    if (proof !== undefined && this.isLive(proof)) {
+      return false;
+    }
+
     const inserted = this.itemsIn(step.insertions);
     const live = inserted.filter((item) => !item.deleted && !isEditMetadata(item));
 
     // Text, list or block content: checked first, it keeps a large step cheap.
-    if (live.some((item) => item.parentSub === null)) {
+    const content = live.find((item) => item.parentSub === null);
+
+    if (content !== undefined) {
+      this.liveWriteOf.set(step, content.id);
+
       return false;
     }
 
@@ -3156,8 +3172,30 @@ export class UndoHistory {
     const replaced = this.itemsIn(step.deletions).filter((item) => !written.has(item) && !isEditMetadata(item));
     const sameEntry = (a: Y.Item, b: Y.Item): boolean => a.parent === b.parent && a.parentSub === b.parentSub;
 
-    return live.every((item) => replaced.some((old) => sameEntry(old, item) && sameValue(old, item)))
-      && replaced.every((old) => live.some((item) => sameEntry(old, item)));
+    const changed = live.find((item) => !replaced.some((old) => sameEntry(old, item) && sameValue(old, item)));
+
+    if (changed !== undefined) {
+      this.liveWriteOf.set(step, changed.id);
+
+      return false;
+    }
+
+    return replaced.every((old) => live.some((item) => sameEntry(old, item)));
+  }
+
+  /** Whether the write at `id` is still in the document. Looked up again: yjs merges items. */
+  private isLive(id: Y.ID): boolean {
+    const { store } = this.undoManager.doc;
+    const structs = store.clients.get(id.client) ?? [];
+    const last = structs.at(-1);
+
+    if (last === undefined || id.clock >= last.id.clock + last.length) {
+      return false;
+    }
+
+    const item = structs[Y.findIndexSS(structs, id.clock)];
+
+    return item instanceof Y.Item && !item.deleted;
   }
 
   /**

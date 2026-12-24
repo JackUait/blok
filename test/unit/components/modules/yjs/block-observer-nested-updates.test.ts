@@ -90,6 +90,17 @@ describe('BlockObserver — nested data map updates', () => {
     vi.restoreAllMocks();
   });
 
+  it('does not list every block to describe a change of one', () => {
+    const listAll = vi.spyOn(blocksMap, 'entries');
+
+    ydoc.transact(() => {
+      blocksMap.get('b1')?.set('parentId', 'b2');
+    }, 'local');
+
+    expect(getUpdateEvents()).toHaveLength(1);
+    expect(listAll).not.toHaveBeenCalled();
+  });
+
   it('emits one remote update when a grandchild data key changes', () => {
     ydoc.transact(() => {
       const ystyle = getData('b1').get('style') as Y.Map<unknown>;

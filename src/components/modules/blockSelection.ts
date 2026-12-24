@@ -44,6 +44,7 @@ import { getElementDirection } from '../utils/direction';
 import { isInAnnotation } from './blockManager/new-block-placement';
 import { cutBlockToRange, sliceHtmlByText, type BlockCut } from '../utils/range-cut';
 import { isInsideKeyboardOwner } from './blockEvents/utils/keyboard';
+import { isModKey } from '../utils/mod-key';
 
 /**
  * A run of consecutive selected blocks for clipboard serialization: either a
@@ -504,7 +505,7 @@ export class BlockSelection extends Module {
    * @param event - keydown on the document
    */
   private handleReadOnlyCommandA(event: KeyboardEvent): void {
-    const isCommandA = (event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey && event.code === 'KeyA';
+    const isCommandA = isModKey(event) && !event.shiftKey && !event.altKey && event.code === 'KeyA';
 
     if (!isCommandA || !this.Blok.ReadOnly.isEnabled) {
       return;

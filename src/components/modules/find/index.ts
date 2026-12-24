@@ -24,6 +24,7 @@ import { editableHostOf, replaceRangeText } from './replace-text';
 import { findRanges } from './text-index';
 import type { TextPoint } from './text-point';
 import { pointOf, startsAtOrAfter } from './text-point';
+import { isModKey } from '../../utils/mod-key';
 
 /** The bar code. Shared by every editor on the page; loaded on the first Cmd+F. */
 const kit: { loaded: typeof Kit | null; pending: Promise<typeof Kit> | null } = { loaded: null, pending: null };
@@ -207,8 +208,6 @@ interface MarkHost {
   rtl: boolean;
   clip: MarkRect | null;
 }
-
-const isModKey = (event: KeyboardEvent): boolean => event.metaKey || event.ctrlKey;
 
 const rectsOf = (range: Range): DOMRect[] =>
   typeof range.getClientRects === 'function' ? [...range.getClientRects()].filter((rect) => rect.width > 0 || rect.height > 0) : [];

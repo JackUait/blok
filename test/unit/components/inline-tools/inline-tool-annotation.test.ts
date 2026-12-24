@@ -5,6 +5,7 @@ import { AnnotationInlineTool } from '../../../../src/components/inline-tools/in
 import en from '../../../../src/components/i18n/locales/en.json';
 import { PopoverItemType } from '../../../../src/components/utils/popover';
 import type { PopoverItemHtmlParams } from '../../../../types/utils/popover';
+import { usePlatform } from '../../helpers/platform';
 
 const createMockApi = () => ({
   toolbar: {},
@@ -446,6 +447,22 @@ describe('AnnotationInlineTool', () => {
       const ui = openNew();
 
       part(ui, 'text').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, ...modifier }));
+
+      expect(container.querySelector('span[data-blok-annotation]')).not.toBeNull();
+    });
+
+    it('on a Mac saves on Cmd+Enter, not on Control+Enter', () => {
+      usePlatform('mac');
+      const ui = openNew();
+      const enter = (held: KeyboardEventInit): void => {
+        part(ui, 'text').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, ...held }));
+      };
+
+      enter({ ctrlKey: true });
+
+      expect(container.querySelector('span[data-blok-annotation]')).toBeNull();
+
+      enter({ metaKey: true });
 
       expect(container.querySelector('span[data-blok-annotation]')).not.toBeNull();
     });

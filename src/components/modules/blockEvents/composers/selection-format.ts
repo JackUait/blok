@@ -12,6 +12,9 @@ import { isInsideTableCell, isRestrictedInTableCell } from '../../../../tools/ta
 import { CODE_TOOL_NAME, HEADER_TOOL_NAME, LIST_TOOL_NAME, TOGGLE_TOOL_NAME } from '../constants';
 
 import { BlockEventComposer } from './__base';
+import { getUserOS } from '../../../utils/browser';
+import { isModKey } from '../../../utils/mod-key';
+import { matchesShortcut } from '../../../utils/shortcut';
 
 /** Where a turn-into key sends a block. */
 export interface TurnIntoTarget {
@@ -97,7 +100,9 @@ export const canTurnInto = (sources: TurnIntoSource[], targetName: string, targe
  * @param event - the key press
  */
 const isTurnIntoChord = (event: KeyboardEvent): boolean =>
-  (event.metaKey && event.altKey) || (event.ctrlKey && event.shiftKey);
+  getUserOS().mac
+    ? isModKey(event) && event.altKey
+    : (event.metaKey && event.altKey) || (event.ctrlKey && event.shiftKey);
 
 /**
  * The list toolbox's shortcuts: Cmd/Ctrl+Shift+5/6/7. On Win/Linux they share
@@ -117,7 +122,7 @@ const LIST_STYLE_BY_CODE: Record<string, string> = {
  * @param defaultBlock - the editor's default block tool, used for "Text"
  */
 export const turnIntoShortcut = (event: KeyboardEvent, defaultBlock: string): TurnIntoTarget | undefined => {
-  const style = (event.metaKey || event.ctrlKey) && event.shiftKey && !event.altKey ? LIST_STYLE_BY_CODE[event.code] : undefined;
+  const style = isModKey(event) && event.shiftKey && !event.altKey ? LIST_STYLE_BY_CODE[event.code] : undefined;
 
   if (style !== undefined) {
     return { tool: LIST_TOOL_NAME, data: { style } };
@@ -291,7 +296,7 @@ export class SelectionFormat extends BlockEventComposer {
   }
 
   private handleHighlight(event: KeyboardEvent, roots: Block[]): boolean {
-    const chord = (event.metaKey || event.ctrlKey) && event.shiftKey && !event.altKey && event.code === 'KeyH';
+    const chord = isModKey(event) && event.shiftKey && !event.altKey && event.code === 'KeyH';
 
     if (!chord || !roots.every((block) => this.takesBlockColor(block))) {
       return false;
@@ -366,10 +371,6 @@ export class SelectionFormat extends BlockEventComposer {
    * @param block - a selected block, whose inline tools are searched
    */
   private markToolFor(event: KeyboardEvent, block: Block): string | undefined {
-    if (!(event.metaKey || event.ctrlKey)) {
-      return undefined;
-    }
-
     for (const [name, tool] of block.tool.inlineTools) {
       const shortcut = tool.shortcut;
 
@@ -400,6 +401,7 @@ export class SelectionFormat extends BlockEventComposer {
 
     return key !== undefined
       && event.code === `Key${key}`
+      && matchesShortcut(shortcut, event)
       && event.shiftKey === parts.includes('SHIFT')
       && event.altKey === (parts.includes('ALT') || parts.includes('OPTION'));
   }

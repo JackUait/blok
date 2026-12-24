@@ -2234,7 +2234,6 @@ describe('KeyboardController — mutation coverage', () => {
       ['Ctrl+Z', { key: 'z', code: 'KeyZ', ctrlKey: true }],
       ['Ctrl+Shift+Z', { key: 'z', code: 'KeyZ', ctrlKey: true, shiftKey: true }],
       ['Ctrl+Cmd+Z', { key: 'z', code: 'KeyZ', ctrlKey: true, metaKey: true }],
-      ['Ctrl+Y', { key: 'y', code: 'KeyY', ctrlKey: true }],
     ] as const)('does not walk history on %s, and cancels its default', (_name, init) => {
       const harness = enabledHarness();
 
@@ -2244,6 +2243,39 @@ describe('KeyboardController — mutation coverage', () => {
       expect(harness.blok.YjsManager.redo).not.toHaveBeenCalled();
       expect(event.defaultPrevented).toBe(true);
       expect(reachedTarget).toBe(false);
+    });
+
+    // The system puts back what Control+K cut.
+    it('leaves Ctrl+Y to the text', () => {
+      const harness = enabledHarness();
+
+      const { event, reachedTarget } = harness.press(harness.inside, { key: 'y', code: 'KeyY', ctrlKey: true });
+
+      expect(harness.blok.YjsManager.redo).not.toHaveBeenCalled();
+      expect(event.defaultPrevented).toBe(false);
+      expect(reachedTarget).toBe(true);
+    });
+
+    // A browser may map Ctrl+Y to its own redo and fire this in the key's default action.
+    it('does not redo when Ctrl+Y makes the browser fire its own redo, but still redoes from the Edit menu later', async () => {
+      const harness = enabledHarness();
+      const nativeRedo = (): InputEvent => {
+        const event = new InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType: 'historyRedo' });
+
+        harness.inside.dispatchEvent(event);
+
+        return event;
+      };
+
+      harness.press(harness.inside, { key: 'y', code: 'KeyY', ctrlKey: true });
+
+      expect(nativeRedo().defaultPrevented).toBe(true);
+      expect(harness.blok.YjsManager.redo).not.toHaveBeenCalled();
+
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      nativeRedo();
+
+      expect(harness.blok.YjsManager.redo).toHaveBeenCalledTimes(1);
     });
 
     it('leaves Ctrl+Z on a host page editable outside the editor alone', () => {

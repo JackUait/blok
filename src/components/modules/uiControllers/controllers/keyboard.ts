@@ -1,6 +1,6 @@
 import type { Block } from '../../../block';
 import { createSelector, DATA_ATTR } from '../../../constants';
-import { isIosDevice } from '../../../utils/browser';
+import { getUserOS, isIosDevice } from '../../../utils/browser';
 import { deliverOnSubmit } from '../../../utils/on-submit';
 import { getCaretOffset } from '../../../utils/caret/selection';
 import { isEscapeConsumed, markEscapeConsumed } from '../../../utils/consumed-escape';
@@ -152,6 +152,9 @@ export class KeyboardController extends Controller {
   private readonly markActiveHandler = (): void => {
     KeyboardController.lastActive = this;
   };
+
+  /** Whether Control+Y on a Mac is still running its default action. */
+  private yanking = false;
 
   /** Whether the last input was a pointer press rather than a key. */
   private lastInputWasPointer = false;
@@ -335,6 +338,14 @@ export class KeyboardController extends Controller {
     const key = shortcutLetter(event);
     const history = historyKeyOf(event, key);
     const historyKey = history !== null;
+
+    // Control+Y is yank on a Mac. A browser that maps it to its own redo fires that in the key's default action.
+    if (event.ctrlKey && key.toLowerCase() === 'y' && getUserOS().mac) {
+      this.yanking = true;
+      window.setTimeout(() => {
+        this.yanking = false;
+      });
+    }
 
     /**
      * A Tool can claim the whole keyboard for a subtree it renders by marking it
@@ -905,7 +916,7 @@ export class KeyboardController extends Controller {
       return;
     }
 
-    if (this.Blok.DragManager.isDragging) {
+    if (this.Blok.DragManager.isDragging || this.yanking) {
       return;
     }
 

@@ -1,5 +1,6 @@
 // packages/vue/src/useBlokReady.ts
 import {
+  getCurrentInstance,
   onMounted,
   onScopeDispose,
   shallowRef,
@@ -65,11 +66,18 @@ export function useBlokReady(options: UseBlokReadyOptions = {}): Readonly<Shallo
 
   const subscription: { stop: (() => void) | null } = { stop: null };
 
-  // Not in setup: a server render never disposes the scope, so it would leak.
-  onMounted(() => {
+  const subscribe = (): void => {
     subscription.stop = BlokRuntime.subscribeReady(read);
     read();
-  });
+  };
+
+  // On mount, not in setup: a server render never disposes the scope, so it would leak.
+  // An effect scope outside a component never mounts.
+  if (getCurrentInstance() === null) {
+    subscribe();
+  } else {
+    onMounted(subscribe);
+  }
   onScopeDispose(() => subscription.stop?.());
 
   return ready;

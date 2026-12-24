@@ -299,7 +299,7 @@ test.describe('rubber band selection while the page scrolls', () => {
     expect(await selectedIndices(page)).toEqual(range(1, await lastRowAbove(page, viewport - 10)));
   });
 
-  test('auto-scroll speeds up while the band stays at the edge and starts slow again after leaving it', async ({ page }) => {
+  test('auto-scroll is faster the deeper the pointer is in the edge band, and stops outside it', async ({ page }) => {
     await mount(page, 'window', 400);
 
     const viewport = await page.evaluate(() => document.documentElement.clientHeight);
@@ -315,26 +315,25 @@ test.describe('rubber band selection while the page scrolls', () => {
 
     await page.mouse.move(BAND_X, await centreY(page, 1));
     await page.mouse.down();
-    await page.mouse.move(x, viewport - 10, { steps: 6 });
+    // The band ends 7.25% of the viewport in; 6% is near its end.
+    await page.mouse.move(x, viewport * 0.94, { steps: 6 });
 
-    const early = await distance();
+    const shallow = await distance();
 
-    await page.evaluate(() => new Promise((done) => setTimeout(done, 2000)));
+    await page.mouse.move(x, viewport - 5, { steps: 2 });
 
-    const late = await distance();
+    const deep = await distance();
 
-    // Out of the edge zone with the button still held, then back.
     await page.mouse.move(x, viewport / 2, { steps: 2 });
-    await page.evaluate(() => new Promise((done) => setTimeout(done, 200)));
-    await page.mouse.move(x, viewport - 10, { steps: 2 });
+    await page.evaluate(() => new Promise((done) => setTimeout(done, 100)));
 
-    const restarted = await distance();
+    const outside = await distance();
 
     await page.mouse.up();
 
-    expect(early).toBeGreaterThan(0);
-    expect(late).toBeGreaterThan(early * 2);
-    expect(restarted).toBeLessThan(late / 2);
+    expect(shallow).toBeGreaterThan(0);
+    expect(deep).toBeGreaterThan(shallow * 2);
+    expect(outside).toBe(0);
   });
 
   test('a band dragged past the bottom of a short page is still alive when it comes back', async ({ page }) => {

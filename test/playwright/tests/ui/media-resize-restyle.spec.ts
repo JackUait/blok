@@ -37,7 +37,10 @@ const mount = async (page: Page, block: OutputBlockData): Promise<void> => {
 
 const settled = (figure: Locator): Promise<void> =>
   figure.evaluate(async (el) => {
-    await Promise.all(el.getAnimations().map((a) => a.finished));
+    // The chrome inside fades in on hover too; left running, its frames count as the step's.
+    const ending = el.getAnimations({ subtree: true }).filter((a) => a.effect?.getComputedTiming().endTime !== Infinity);
+
+    await Promise.allSettled(ending.map((a) => a.finished));
     await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
   });
 

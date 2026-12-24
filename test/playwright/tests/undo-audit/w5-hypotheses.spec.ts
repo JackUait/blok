@@ -740,13 +740,13 @@ const selectionRoundTrip = async (
 const dragAtoP1 = (page: Page): Promise<void> =>
   dragBetweenCharacters(page, { editable: editable(page, 'a'), offset: 3 }, { editable: editable(page, 'p1'), offset: 4 });
 
-/** Select a block and extend the block selection downward by `steps` blocks (Shift+ArrowDown). */
-const selectBlockRange = async (page: Page, startId: string, steps: number): Promise<void> => {
-  await editable(page, startId).click();
+/** Select these blocks one by one (Cmd+Shift+click). A range over a column list selects the list, not its blocks. */
+const selectEach = async (page: Page, [first, ...rest]: [string, ...string[]]): Promise<void> => {
+  await editable(page, first).click();
   await page.keyboard.press(`${MOD}+a`);
   await page.keyboard.press(`${MOD}+a`);
-  for (let i = 0; i < steps; i++) {
-    await page.keyboard.press('Shift+ArrowDown');
+  for (const id of rest) {
+    await editable(page, id).click({ modifiers: ['ControlOrMeta', 'Shift'] });
   }
 };
 
@@ -775,20 +775,19 @@ const COLS_BEFORE = [
 ];
 
 /*
- * A mouse drag from a root paragraph into a column does not make a text selection: it becomes a
- * BLOCK selection of [a, p1, p2] (wave-4 note). Deleting it removes the last child of a column, so
+ * Deleting a block selection of [a, p1, p2] removes the last child of a column, so
  * removeBlock also removes the emptied column. That cascade must reach Yjs even though the caller
  * wrote the selected ids itself (block-removal.ts), or undo restores p1/p2 under columns the editor
  * no longer has and they land at the root.
  */
 test.describe('W5X block selection that empties a column', () => {
-  test('W5X-16: one undo of Backspace over a drag selection from a root paragraph into a column restores the columns', async ({ page }) => {
+  test('W5X-16: one undo of deleting a root paragraph and the only block of each column restores the columns', async ({ page }) => {
     await mount(page, COLS_DOC());
     // A column holder's first editable is its child's, so read the screen as loaded.
     const domBefore = await dom(page);
 
     await gap(page);
-    await selectBlockRange(page, 'a', 1);
+    await selectEach(page, ['a', 'p1', 'p2']);
     await expect(page.locator('[data-blok-selected="true"]')).toHaveCount(3);
     await page.keyboard.press('Backspace');
     await gap(page);
@@ -804,7 +803,7 @@ test.describe('W5X block selection that empties a column', () => {
   test('W5X-16b: after Backspace over a block selection that empties both columns, save() and the document agree', async ({ page }) => {
     await mount(page, COLS_DOC());
     await gap(page);
-    await selectBlockRange(page, 'a', 1);
+    await selectEach(page, ['a', 'p1', 'p2']);
     await expect(page.locator('[data-blok-selected="true"]')).toHaveCount(3);
     await page.keyboard.press('Backspace');
     await gap(page);
@@ -824,10 +823,10 @@ test.describe('W5X block selection that empties a column', () => {
     expect(await lines(page), 'save() after undoing everything').toEqual(COLS_BEFORE);
   });
 
-  test('W5X-19: one undo of Backspace over a drag selection from a column out to a root paragraph restores the columns', async ({ page }) => {
+  test('W5X-19: one undo of deleting the only block of each column and a root paragraph restores the columns', async ({ page }) => {
     await mount(page, COLS_DOC());
     await gap(page);
-    await selectBlockRange(page, 'p1', 2);
+    await selectEach(page, ['p1', 'p2', 'z']);
     await expect(page.locator('[data-blok-selected="true"]')).toHaveCount(3);
     await page.keyboard.press('Backspace');
     await gap(page);

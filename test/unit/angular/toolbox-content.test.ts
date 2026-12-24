@@ -2,8 +2,10 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   TemplateRef,
   ViewChild,
+  inject,
   signal,
 } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
@@ -29,6 +31,20 @@ class BlockComponent {}
   template: `@if (true) {<svg width="20"><path d="M0 0" /></svg>}`,
 })
 class IconComponent {}
+
+@Component({
+  standalone: true,
+  selector: 'test-comment-icon',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `<svg width="20"></svg>`,
+})
+class CommentIconComponent {
+  constructor() {
+    const host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+
+    host.append(document.createComment('one --> two'));
+  }
+}
 
 @Component({
   standalone: true,
@@ -106,6 +122,12 @@ describe('a toolbox icon', () => {
     const { Tool } = await open(() => ({ title: 'Note', icon: IconComponent }));
 
     expect(Tool.toolbox).toEqual({ title: 'Note', icon: '<svg width="20"><path d="M0 0"></path></svg>' });
+  });
+
+  it('keeps nothing of a comment that holds an end mark', async () => {
+    const { Tool } = await open(() => ({ title: 'Note', icon: CommentIconComponent }));
+
+    expect(Tool.toolbox).toEqual({ title: 'Note', icon: '<svg width="20"></svg>' });
   });
 
   it('from a template is plain markup on the class', async () => {

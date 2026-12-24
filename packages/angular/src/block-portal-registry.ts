@@ -104,6 +104,17 @@ export interface BlockPortalRegistry {
   destroyAll(): void;
 }
 
+/** Comments mark Angular's own places in a template. */
+const removeComments = (root: HTMLElement): void => {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_COMMENT);
+  const comments: Node[] = [];
+
+  while (walker.nextNode()) {
+    comments.push(walker.currentNode);
+  }
+  comments.forEach((comment) => comment.parentNode?.removeChild(comment));
+};
+
 /**
  * Create a fresh portal registry bound to a live Angular environment. One per
  * editor instance (associated via the registry map). The injectors/appRef are
@@ -326,12 +337,13 @@ export const createBlockPortalRegistry = (
         drawn.view = createView(content, hostInjector, hostEl);
         drawn.view.changeDetectorRef.detectChanges();
       });
-      // Comments mark Angular's own places in a template.
-      const markup = hostEl.innerHTML.replace(/<!--[\s\S]*?-->/g, '').trim();
+      // A copy: Angular still needs its comments to destroy the view.
+      const copy = document.importNode(hostEl, true);
 
       drawn.view?.destroy();
+      removeComments(copy);
 
-      return rendered ? markup : null;
+      return rendered ? copy.innerHTML.trim() : null;
     },
     destroyAll(): void {
       for (const id of Array.from(mounted.keys())) {

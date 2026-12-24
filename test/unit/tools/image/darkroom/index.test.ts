@@ -2421,7 +2421,7 @@ describe('openDarkroom photo editor keys', () => {
         const press = (init: KeyboardEventInit): boolean => {
           const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
 
-          stageEl().dispatchEvent(event);
+          stageEl()?.dispatchEvent(event);
 
           return event.defaultPrevented;
         };

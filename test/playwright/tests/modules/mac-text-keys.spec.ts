@@ -28,7 +28,7 @@ interface FieldState {
 const block = (page: Page, id: string): Locator => page.locator(`[data-blok-id="${id}"]`);
 const textOf = (page: Page, id: string): Locator => block(page, id).getByRole('textbox');
 const code = (page: Page): Locator => textOf(page, 'a').locator('code');
-const findBar = (page: Page): Locator => page.locator('[data-blok-find]:not([hidden])');
+const findBar = (page: Page): Locator => page.getByTestId('find-bar');
 
 /** Puts the caret inside the text, as a click between two letters does. */
 const caretInside = async (field: Locator): Promise<void> => {
@@ -88,19 +88,16 @@ const mount = async (page: Page): Promise<void> => {
   await caretInside(textOf(page, 'a'));
 };
 
-/** Two selected blocks through all three list styles. */
-const listStylesWith = async (page: Page, chord: string): Promise<void> => {
+const LIST_KEYS = [[5, 'unordered'], [6, 'ordered'], [7, 'checklist']] as const;
+
+const selectBothBlocks = async (page: Page): Promise<void> => {
   await page.keyboard.press('Escape');
   await page.keyboard.press('Shift+ArrowDown');
   await expect(page.locator('[data-blok-id][data-blok-selected="true"]')).toHaveCount(2);
-
-  for (const [digit, style] of [[5, 'unordered'], [6, 'ordered'], [7, 'checklist']] as const) {
-    await page.keyboard.press(`${chord}+Digit${digit}`);
-
-    await expect.poll(() => page.evaluate(async () => (await window.blokInstance?.save())?.blocks
-      .map(({ type, data }) => [type, (data as { style?: string }).style]))).toEqual([['list', style], ['list', style]]);
-  }
 };
+
+const savedStyles = (page: Page): Promise<unknown> => page.evaluate(async () => (await window.blokInstance?.save())?.blocks
+  .map(({ type, data }) => [type, (data as { style?: string }).style]));
 
 const savedTexts = async (page: Page): Promise<string[]> => {
   const blocks = blocksAsHtml(await page.evaluate(async () => {
@@ -178,7 +175,7 @@ test.describe('Control on a Mac belongs to the text', () => {
 
         expect(await stateOf(textOf(page, 'a'))).toEqual(expected);
         await expect(textOf(page, 'a')).toBeFocused();
-        await expect(findBar(page)).toHaveCount(0);
+        await expect(findBar(page)).toBeHidden();
         expect(await savedTexts(page)).toEqual([expected.text, 'next']);
       });
     }
@@ -192,7 +189,7 @@ test.describe('Control on a Mac belongs to the text', () => {
 
     await expect(page.locator('[data-blok-id]')).toHaveCount(2);
     await expect(code(page)).toHaveCount(0);
-    await expect(findBar(page)).toHaveCount(0);
+    await expect(findBar(page)).toBeHidden();
     expect(await page.evaluate(async () => (await window.blokInstance?.save())?.blocks.map(({ type }) => type))).toEqual(['paragraph', 'paragraph']);
     await expect(page.locator('[data-blok-popover-opened]')).toHaveCount(0);
   });
@@ -219,7 +216,12 @@ test.describe('Control on a Mac belongs to the text', () => {
 
   test('Command+Shift+5/6/7 make lists of the selected blocks', async ({ page }) => {
     await mount(page);
-    await listStylesWith(page, 'Meta+Shift');
+    await selectBothBlocks(page);
+    for (const [digit, style] of LIST_KEYS) {
+      await page.keyboard.press(`Meta+Shift+Digit${digit}`);
+
+      await expect.poll(() => savedStyles(page)).toEqual([['list', style], ['list', style]]);
+    }
   });
 
   test('Command+E starts inline code', async ({ page }) => {
@@ -252,7 +254,12 @@ test.describe('Windows and Linux keep Ctrl', () => {
 
   test('Ctrl+Shift+5/6/7 make lists of the selected blocks', async ({ page }) => {
     await mount(page);
-    await listStylesWith(page, 'Control+Shift');
+    await selectBothBlocks(page);
+    for (const [digit, style] of LIST_KEYS) {
+      await page.keyboard.press(`Control+Shift+Digit${digit}`);
+
+      await expect.poll(() => savedStyles(page)).toEqual([['list', style], ['list', style]]);
+    }
   });
 
   test('Ctrl+F opens the find bar', async ({ page }) => {

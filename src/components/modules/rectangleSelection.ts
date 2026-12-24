@@ -16,6 +16,7 @@ import { SelectionUtils } from '../selection/index';
 import { announce } from '../utils/announcer';
 import { editorClickLayer, isPlainPress, wrapsOwnInput } from '../utils/click-layer';
 import { structureStamp } from '../utils/block-structure';
+import { blocksBetween } from '../utils/blocks-between';
 import { throttle } from '../utils';
 
 import { findScrollableAncestor } from './drag/utils/findScrollableAncestor';
@@ -1187,10 +1188,11 @@ export class RectangleSelection extends Module {
 
     const crossedIndices = new Set<number>();
 
-    blocks.forEach((block, i) => {
+    const { from, to } = blocksBetween(blocks, minY, maxY);
+
+    blocks.slice(from, to).forEach((block, offset) => {
       const blockRect = block.holder.getBoundingClientRect();
 
-      // First: this runs for every block on every move, and few are at the band's height.
       if (blockRect.height <= 0 || blockRect.bottom <= minY || blockRect.top >= maxY) {
         return;
       }
@@ -1219,11 +1221,11 @@ export class RectangleSelection extends Module {
         : hitRight > rubberBandMinX && hitLeft < rubberBandMaxX;
 
       if (xOverlaps) {
-        crossedIndices.add(i);
+        crossedIndices.add(from + offset);
       }
     });
 
-    this.addColumnListsCrossedEmpty(crossedIndices, band);
+    this.addColumnListsCrossedEmpty(crossedIndices, band, blocks.slice(from, to));
 
     const expectedIndices = this.dropRepresentedUnits(crossedIndices, minY, maxY);
 
@@ -1278,8 +1280,9 @@ export class RectangleSelection extends Module {
    * column under it, the list itself is selected.
    * @param crossedIndices - indices of the units the band crosses; grown in place
    * @param band - the band, in client coordinates
+   * @param near - the blocks at the band's height
    */
-  private addColumnListsCrossedEmpty(crossedIndices: Set<number>, band: LassoRect): void {
+  private addColumnListsCrossedEmpty(crossedIndices: Set<number>, band: LassoRect, near: readonly Block[]): void {
     const { BlockManager } = this.Blok;
     const blocks = BlockManager.blocks;
     const under = (block: Block, ancestor: Block): boolean => {
@@ -1288,7 +1291,7 @@ export class RectangleSelection extends Module {
       return parent !== undefined && (parent === ancestor || under(parent, ancestor));
     };
 
-    blocks
+    near
       .filter(list => list.name === 'column_list' && this.bandReaches(list.holder, band))
       .forEach((list) => {
         const columns = blocks.filter(block => block.parentId === list.id && block.name === 'column');

@@ -158,7 +158,9 @@ export interface ExternalToolSettings<Config extends object = Record<string, unk
   tunes?: boolean | string[];
 
   /**
-   * Define shortcut that will render Tool
+   * Define shortcut that will render Tool, such as `CMD+SHIFT+H`.
+   * `CMD` is Command on a Mac, iPad and iPhone, and Ctrl elsewhere.
+   * `CTRL` also takes Control on a Mac, where the system uses Control to edit text.
    */
   shortcut?: string;
 
@@ -208,7 +210,9 @@ export interface FlatToolSettings<Config extends object = Record<string, unknown
   tunes?: boolean | string[];
 
   /**
-   * Define shortcut that will render Tool
+   * Define shortcut that will render Tool, such as `CMD+SHIFT+H`.
+   * `CMD` is Command on a Mac, iPad and iPhone, and Ctrl elsewhere.
+   * `CTRL` also takes Control on a Mac, where the system uses Control to edit text.
    */
   shortcut?: string;
 

@@ -63,8 +63,14 @@ export function useBlokReady(options: UseBlokReadyOptions = {}): Readonly<Shallo
       }).ready;
   };
 
-  onScopeDispose(BlokRuntime.subscribeReady(read));
-  onMounted(read);
+  const subscription: { stop: (() => void) | null } = { stop: null };
+
+  // Not in setup: a server render never disposes the scope, so it would leak.
+  onMounted(() => {
+    subscription.stop = BlokRuntime.subscribeReady(read);
+    read();
+  });
+  onScopeDispose(() => subscription.stop?.());
 
   return ready;
 }

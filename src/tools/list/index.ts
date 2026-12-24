@@ -45,7 +45,7 @@ import { getToolboxConfig } from './style-config';
 import type { ListItemStyle, ListItemConfig, ListItemData } from './types';
 import { overrideStatic } from '../../components/utils/override-static';
 import { readPasteFill } from '../../components/modules/paste/paste-fill';
-import { TODO_PEOPLE, todoMetaFields, type TodoAssignee } from '../../shared/todo-meta';
+import { TODO_DATES, TODO_PEOPLE, todoMetaFields, type TodoAssignee } from '../../shared/todo-meta';
 import { paintTodoBox } from './todo-box';
 import { editorLocale } from '../database/cells/date-format';
 
@@ -163,7 +163,7 @@ export class ListItem implements BlockTool {
   }
 
   /** What a to-do's box needs; a non-checklist item gets none and has no box. */
-  private get todoContext(): { t: API['i18n']['t']; locale: string; people: boolean } | undefined {
+  private get todoContext(): { t: API['i18n']['t']; locale: string; people: boolean; dates: boolean } | undefined {
     if (this._data.style !== 'checklist') {
       return undefined;
     }
@@ -172,6 +172,7 @@ export class ListItem implements BlockTool {
       t: (key, vars) => this.api.i18n.t(key, vars),
       locale: editorLocale(this.api.i18n),
       people: (this.api as unknown as Record<symbol, unknown>)[TODO_PEOPLE] === true,
+      dates: (this.api as unknown as Record<symbol, unknown>)[TODO_DATES] !== false,
     };
   }
 

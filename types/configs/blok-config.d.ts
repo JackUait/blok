@@ -1446,6 +1446,15 @@ export interface BlokMountOptions {
   people?: MentionPeople;
 
   /**
+   * Whether "@" offers dates and a to-do offers "Add due date". Set `false`
+   * when your app has its own dates. Dates already in the document still show,
+   * save and open their picker.
+   *
+   * @default true
+   */
+  dates?: boolean;
+
+  /**
    * Resolves a user ID to display information.
    * Called when Blok needs to show who edited a block (e.g., block settings footer).
    * Can return synchronously or asynchronously.

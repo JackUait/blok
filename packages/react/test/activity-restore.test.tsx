@@ -79,4 +79,41 @@ describe('hiding the editor in <Activity>', () => {
     expect(view.getByTestId('editor').textContent).toContain('other');
     expect(view.getByTestId('editor').textContent).not.toContain('typed');
   });
+
+  it('shows the new document when one commit hides the editor and changes data', async () => {
+    const { live, ui } = setup();
+    const view = render(ui('visible'));
+
+    await ready(() => live.editor);
+    typeInto(view.getByTestId('editor'), 'typed');
+    await settle(500);
+    view.rerender(ui('hidden', doc('other')));
+    await settle(100);
+    view.rerender(ui('visible', doc('other')));
+    await settle(500);
+
+    expect(view.getByTestId('editor').textContent).toContain('other');
+    expect(view.getByTestId('editor').textContent).not.toContain('typed');
+  });
+
+  it('keeps typed text when it is hidden again before the restored editor is ready', async () => {
+    const { live, ui } = setup();
+    const view = render(ui('visible'));
+
+    const first = await ready(() => live.editor);
+
+    typeInto(view.getByTestId('editor'), 'typed');
+    await settle(500);
+    view.rerender(ui('hidden'));
+    await settle(100);
+    view.rerender(ui('visible'));
+    view.rerender(ui('hidden'));
+    await settle(100);
+    // Still the first one: the second editor never became ready.
+    expect(live.editor === first).toBe(true);
+    view.rerender(ui('visible'));
+    await settle(500);
+
+    expect(view.getByTestId('editor').textContent).toContain('typed');
+  });
 });

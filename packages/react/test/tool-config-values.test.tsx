@@ -119,6 +119,38 @@ describe('tool config values', () => {
     expect(seen.at(-1)).toBe(before);
   });
 
+  it('keeps the config object when a new element or RegExp is the same', async () => {
+    const seen: unknown[] = [];
+    const Icon = ({ name }: { name: string }): ReactNode => name;
+    const Block = configBlock((config) => {
+      seen.push(config);
+
+      return 'x';
+    });
+    const Host = ({ step, onReady }: { step: number; onReady: (editor: Blok) => void }): ReactElement => (
+      <BlokEditor title={String(step)} tools={toolsWith({ c: { class: Block, config: { icon: <b><Icon name="pen" /></b>, allowed: /^a/i } } })} data={blockDoc('c')} onReady={onReady} />
+    );
+    const { show } = await mount((step, onReady) => <Host step={step} onReady={onReady} />);
+    const before = seen.at(-1);
+
+    await show(2);
+
+    expect(before).toBeDefined();
+    // Compared outside `expect`: a failure cannot print an element.
+    expect(seen.at(-1) === before).toBe(true);
+  });
+
+  it('pushes a changed RegExp', async () => {
+    const Block = configBlock<{ allowed: RegExp }>((config) => String(config.allowed));
+    const { view, show } = await mount((step, onReady) => (
+      <BlokEditor tools={toolsWith({ c: { class: Block, config: { allowed: step === 1 ? /a/ : /b/ } } })} data={blockDoc('c')} onReady={onReady} />
+    ));
+
+    await show(2);
+
+    expect(view.getByTestId('c').textContent).toBe('/b/');
+  });
+
   it('hands over a ref itself, not a copy', async () => {
     const ref = { current: 'old' };
     const seen: Array<string | undefined> = [];

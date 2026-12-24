@@ -230,4 +230,46 @@ describe('switching documents with deps', () => {
     expect(JSON.stringify(host.data)).toContain('docB edited');
     expect(view.getByTestId('editor').textContent).toContain('docB edited');
   });
+
+  it('draws the old document in the new editor when the host asks for it later', async () => {
+    const host: { set: (data: OutputData) => void; open: () => void; editor: Blok | null } = { set: () => undefined, open: () => undefined, editor: null };
+    const saves: OutputData[] = [];
+    const Page = (): ReactElement => {
+      const [data, setData] = useState(doc('docA'));
+      const [id, setId] = useState('A');
+
+      host.set = setData;
+      host.open = () => {
+        setId('B');
+        setData(doc('docB'));
+      };
+
+      return (
+        <BlokEditor
+          data-testid="editor"
+          tools={TOOLS}
+          data={data}
+          deps={[id]}
+          onSave={(output) => {
+            saves.push(output);
+            setData(output);
+          }}
+          onReady={(editor) => { host.editor = editor; }}
+        />
+      );
+    };
+    const view = render(<Page />);
+
+    await ready(() => host.editor);
+    typeInto(view.getByTestId('editor'), 'docA edited');
+    await settle(20);
+    act(() => host.open());
+    await settle(1200);
+    typeInto(view.getByTestId('editor'), 'docB edited');
+    await settle(900);
+    act(() => host.set(saves[0]));
+    await settle(500);
+
+    expect(view.getByTestId('editor').textContent).toContain('docA edited');
+  });
 });

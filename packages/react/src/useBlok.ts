@@ -36,7 +36,7 @@ interface ConfigBox {
 /** Content of an editor that React destroyed without `deps` changing. */
 interface ContentSnapshot {
   box: ConfigBox;
-  /** The `data` prop at that moment: a changed prop wins over the snapshot. */
+  /** The `data` prop it was typed over: a changed prop wins over the snapshot. */
   data: UseBlokConfig['data'];
   content: OutputData;
 }
@@ -50,6 +50,11 @@ interface EditorInstanceState {
   isEditorReady: boolean;
   /** The config box of the deps cycle that created this editor */
   box: ConfigBox | null;
+  /**
+   * The `data` prop this editor was last given. The box may already hold a
+   * newer one: a hidden tree renders new props and runs no effects.
+   */
+  data: UseBlokConfig['data'];
 }
 
 /**
@@ -234,6 +239,7 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
     isDestroyed: false,
     isEditorReady: false,
     box: null,
+    data: undefined,
   });
 
   // Tracks the data the editor currently reflects — set when content is seeded
@@ -285,8 +291,9 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
   const liveBoxRef = useRef(box);
   // The last save of an editor whose document was swapped for another one. A
   // host with one `setData` for every document hands it back as `data`, and
-  // drawing it would put the old document into the new one's editor.
-  const leftBehindRef = useRef<OutputData | null>(null);
+  // drawing it would put the old document into the new one's editor. Only the
+  // first time (`seen`): asked for again later, it is a real change.
+  const leftBehindRef = useRef<{ content: OutputData; seen: boolean } | null>(null);
   // The tokens and i18n the live editor has, from its constructor or a later push.
   const appliedTokensRef = useRef<Record<string, string> | undefined>(config.style?.tokens);
   const appliedI18nRef = useRef<UseBlokConfig['i18n']>(config.i18n);
@@ -382,7 +389,11 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
     const currentConfig = box.current;
     const restored = restorableContent(snapshotRef.current, box, echoWindowRef.current);
 
-    snapshotRef.current = null;
+    // Kept until the restored editor is ready: hidden before that, it has
+    // nothing to read and the next one is built from the same snapshot.
+    if (restored === undefined) {
+      snapshotRef.current = null;
+    }
 
     // The old editor's teardown may have saved into these, so reset them here.
     // A restored editor shows what they already describe.
@@ -441,7 +452,7 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
           echoWindowRef.current.record(args[0]);
         }
         if (swapsDocument(box, liveBoxRef.current)) {
-          leftBehindRef.current = args[0];
+          leftBehindRef.current = { content: args[0], seen: false };
         }
         box.current.onSave?.(...args);
       },
@@ -530,6 +541,7 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
     // Remember what this editor was seeded with so the reactive-`data` effect can
     // tell a genuine post-construction change from the construction value itself.
     constructedDataRef.current = currentConfig.data;
+    state.data = currentConfig.data;
     constructedCollaborationRef.current = currentConfig.collaboration;
     setHolder(blok, holder);
     setRegistry(blok, registry);
@@ -551,6 +563,7 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
       .then(() => {
         if (state.editor === blok && !state.isDestroyed) {
           state.isEditorReady = true;
+          snapshotRef.current = null;
           setEditor(blok);
         }
       })
@@ -944,13 +957,22 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
     const isFirstLook = seededEditorRef.current !== editor;
 
     seededEditorRef.current = editor;
+    stateRef.current.data = data;
 
     if (data === undefined || (isFirstLook && deepEqual(data, constructedDataRef.current))) {
       return;
     }
 
-    if (leftBehindRef.current !== null && equalsOutputData(data, leftBehindRef.current)) {
+    const leftBehind = leftBehindRef.current;
+
+    if (leftBehind !== null && equalsOutputData(data, leftBehind.content)) {
+      leftBehind.seen = true;
+
       return;
+    }
+
+    if (leftBehind?.seen === true) {
+      leftBehindRef.current = null;
     }
 
     // Skip when the editor already reflects this content (last SUCCESSFUL render)
@@ -1080,12 +1102,12 @@ const restorableContent = (
 };
 
 const takeSnapshot = (state: EditorInstanceState): ContentSnapshot | null => {
-  const { editor, box, isEditorReady } = state;
+  const { editor, box, data } = state;
 
   // A document kept elsewhere is loaded from there again, and a container that
   // left the page is a real unmount: reading a long document would be wasted.
   if (
-    editor === null || box === null || !isEditorReady ||
+    editor === null || box === null ||
     box.current.collaboration !== undefined || box.current.persistence !== undefined ||
     getContainer(editor)?.isConnected === false
   ) {
@@ -1094,7 +1116,7 @@ const takeSnapshot = (state: EditorInstanceState): ContentSnapshot | null => {
 
   const content = readBeforeDestroy(editor);
 
-  return content === undefined ? null : { box, data: box.current.data, content };
+  return content === undefined ? null : { box, data, content };
 };
 
 function deferDestroy(
@@ -1105,7 +1127,9 @@ function deferDestroy(
   /* eslint-disable no-param-reassign -- intentional mutation of shared state ref */
   state.destroyTimeout = setTimeout(() => {
     if (state.editor !== null) {
-      snapshotRef.current = takeSnapshot(state);
+      if (state.isEditorReady) {
+        snapshotRef.current = takeSnapshot(state);
+      }
       removeHolder(state.editor);
       removeRegistry(state.editor);
       removeContentBaseline(state.editor);

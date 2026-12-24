@@ -9,7 +9,7 @@ import {
 } from '../../../../src/components/tools/base';
 import type { API as ApiModule } from '../../../../src/components/modules/api';
 import { BlockToolAdapter } from '../../../../src/components/tools/block';
-import { TODO_PEOPLE } from '../../../../src/shared/todo-meta';
+import { TODO_DATES, TODO_PEOPLE } from '../../../../src/shared/todo-meta';
 
 type ToolAdapterOptions = {
   name: string;
@@ -329,6 +329,18 @@ describe('ToolsFactory', () => {
     factory.get('blockTool');
 
     expect((blockAdapterMockControl.instances[0].options.api as Record<symbol, unknown>)[TODO_PEOPLE]).toBe(expected);
+  });
+
+  it.each([
+    [{}, true],
+    [{ dates: true }, true],
+    [{ dates: false }, false],
+  ])('tells a tool whether the editor offers dates (%o)', (overrides, expected) => {
+    const { factory } = createFactory({ blockTool: createToolConfig() }, overrides);
+
+    factory.get('blockTool');
+
+    expect((blockAdapterMockControl.instances[0].options.api as Record<symbol, unknown>)[TODO_DATES]).toBe(expected);
   });
 
   describe('updateConfig', () => {

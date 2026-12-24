@@ -729,6 +729,10 @@ describe('CI critical-path law', () => {
         run: 'yarn workspace @bloklabs/react test',
       },
       {
+        name: 'Run @bloklabs/svelte Unit Tests',
+        run: 'yarn workspace @bloklabs/svelte test',
+      },
+      {
         name: 'Run @bloklabs/presets Unit Tests',
         run: 'yarn workspace @bloklabs/presets test',
       },

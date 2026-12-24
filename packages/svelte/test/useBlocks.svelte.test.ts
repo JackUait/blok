@@ -111,6 +111,20 @@ describe('useBlocks', () => {
     expect(fake.on).toHaveBeenCalledTimes(1);
   });
 
+  it('leaves nothing for a $effect that writes blocks to follow', () => {
+    const { editor, handlers } = makeEditor();
+    const view = renderComponent(BlocksProbe, { editor, within: 'card' });
+    const write = vi.fn(() => handlers.forEach((handler) => handler({ event: { detail: { target: { id: 'step' } } } })));
+    const stop = $effect.root(() => {
+      $effect(write);
+    });
+
+    flushSync();
+    view.set({ within: 'other' });
+    expect(write).toHaveBeenCalledTimes(1);
+    stop();
+  });
+
   it('unmounts after the editor was destroyed', async () => {
     const { editor, fake } = makeEditor();
     const view = renderComponent(BlocksProbe, { editor });

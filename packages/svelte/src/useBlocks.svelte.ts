@@ -41,16 +41,15 @@ export function useBlocks(editor: () => Blok | null, options: UseBlocksOptions =
       return undefined;
     }
 
-    const onChanged = (payload?: unknown): void => {
-      const within = options.within?.() ?? null;
+    // Untracked: an effect that writes blocks would else run again forever.
+    const onChanged = (payload?: unknown): void =>
+      untrack(() => {
+        const within = options.within?.() ?? null;
 
-      if (within === null || changeTouchesSubtree(ed, payload, within)) {
-        // Untracked: an effect that writes blocks would else run again forever.
-        untrack(() => {
+        if (within === null || changeTouchesSubtree(ed, payload, within)) {
           changes.count += 1;
-        });
-      }
-    };
+        }
+      });
 
     ed.on(BLOCK_CHANGED_EVENT, onChanged);
 

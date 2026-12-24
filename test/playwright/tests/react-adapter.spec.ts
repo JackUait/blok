@@ -561,7 +561,7 @@ test.describe('React editor lifecycle', () => {
       view: {
         blocks: [
           { id: 'c', type: 'list', data: { text: 'todo', style: 'checklist', checked } },
-          { id: 'r', type: 'raw', data: { html: '<progress value="3" max="10" style="color:rgb(1, 2, 3) !important;background-image:url(data:image/gif;base64,R0lGODlhAQABAAAAACw=)"></progress>' } },
+          { id: 'r', type: 'gauge', data: { html: '<progress value="3" max="10" style="color:rgb(1, 2, 3) !important;background-image:url(data:image/gif;base64,R0lGODlhAQABAAAAACw=)"></progress>' } },
         ],
       },
     });

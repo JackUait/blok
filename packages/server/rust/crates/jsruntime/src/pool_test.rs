@@ -588,3 +588,28 @@ async fn a_script_that_throws_null_is_unknown() {
     .expect("from_source");
     want_kind(pool.invoke("any", "", None).await, Kind::Unknown);
 }
+
+#[tokio::test]
+async fn depth_probe() {
+    let pool = Pool::new(Options {
+        pool_size: Some(1),
+        timeout: Some(Duration::from_secs(120)),
+        ..Options::default()
+    })
+    .expect("new");
+    for op in ["blocksToHtml", "blocksToMarkdown"] {
+        let (mut good, mut bad, mut why) = (200, 9000, "none up to 9000".to_owned());
+        while bad - good > 10 {
+            let middle = usize::midpoint(good, bad);
+            match pool.invoke(op, &nested_outline(middle), None).await {
+                Ok(_) => good = middle,
+                Err(err) => {
+                    bad = middle;
+                    why = format!("{err:?}");
+                }
+            }
+        }
+        why.truncate(160);
+        println!("PROBE rust {op}: {good} levels, then {why}");
+    }
+}

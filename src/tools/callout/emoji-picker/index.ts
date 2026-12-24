@@ -1790,7 +1790,7 @@ export class EmojiPicker {
       btn.innerHTML = catIcon;
 
       if (this._inline) {
-        onHover(btn, catLabel, { placement: 'top', delay: 300 });
+        onHover(btn, catLabel, { placement: 'top' });
       } else {
         const chip = document.createElement('span');
 

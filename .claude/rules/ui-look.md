@@ -46,12 +46,14 @@ A block never takes a hover fill, shadow or outline (Notion). Hovering a block s
 ### Hints show on hover only, after a delay
 A hint (tooltip) NEVER shows instantly. It shows only when the pointer hovers its trigger, and only after a delay. Focus never shows a hint, because a click focuses its target and the hint would pop up at once.
 
-- Use `onHover` or `show` from `src/components/utils/tooltip.ts`. They wait `HINT_DELAY` (500ms) by default. They raise any shorter `delay` to `MIN_HINT_DELAY` (300ms). There is no warm window, so moving to the next trigger waits again.
+- Use `onHover` or `show` from `src/components/utils/tooltip.ts`. They wait `HINT_DELAY`, 180ms, as Notion does (USER, 2026-12-24): long enough that a pointer passing by opens nothing, short enough to feel ready. A shorter `delay` from a host is raised to it. A hint leaves 60ms after the pointer. There is no warm window, so moving to the next trigger waits again.
+- The plus button and the block handle wait `PASSING_HINT_DELAY`, 330ms (USER, 2026-12-24): the pointer crosses them on its way to the text. Nothing else does.
+- These are the only hint times. A call site passes no number and no constant of its own, not for leaving either.
 - `showReadout` skips the wait. Use it only for live feedback during a gesture, like the table's `3×4` size readout while dragging. Never use it for a hover hint.
-- Do not add a `focus`/`focusin` listener that shows a hint, and do not pass a `delay` below the minimum.
+- Do not add a `focus`/`focusin` listener that shows a hint.
 - Hover cards with their own timer follow the same rule: the toolbox preview card (`src/components/ui/toolbox-preview.ts`) and the link hover card. No warm window. One exception (USER, 2026-10-07): an open toolbox preview card moves to the next row and swaps its drawing at once, and stays open over a section label; only its first open waits.
 - One exception (USER, 2026-12-14): the breadcrumb navigator (`src/components/breadcrumbs/navigator.ts`) is a menu, not a hint. As in Notion, a crumb's menu opens 115ms after hover, a row's children 110ms, and every card closes 200ms after the pointer leaves.
-- `test/unit/architecture/hint-delay-law.test.ts` enforces this. A new `showReadout` user goes in its `READOUT_USERS` with a reason.
+- `test/unit/architecture/hint-delay-law.test.ts` enforces this. A new `showReadout` user goes in its `READOUT_USERS` with a reason. The playground's Hints page (`/design-system/hints`) shows both waits live.
 
 ### Menu geometry mantra
 Every menu has the same bones: **4 · 12 · 40 · 28**. Measured from Notion's menus (USER, 2026-12-01). It holds for every menu, card, picker and panel that lists rows, now and in future. Desktop only: a phone keeps its taller touch rows.

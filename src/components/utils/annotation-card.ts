@@ -3,7 +3,7 @@ import { ANNOTATION_ATTR, ANNOTATION_SUBTITLE_ATTR } from '../../shared/annotati
 import { lightAnnotationPhrase } from './annotation-highlight';
 import { syncPortalDirection } from './portal-direction';
 import { createPositionTracker, type PositionTracker } from './popover/anchored-position';
-import { MIN_HINT_DELAY } from './tooltip';
+import { HINT_DELAY } from './tooltip';
 import { promoteToTopLayer, removeFromTopLayer } from './top-layer';
 import { twJoin } from './tw';
 
@@ -48,7 +48,7 @@ interface AnnotationCardOptions {
 
 /**
  * The card a reader gets for an annotated phrase: the hint text, and a quieter
- * subtitle under it. Hover shows it after the shortest hint delay; a click pins it.
+ * subtitle under it. Hover shows it after the hint delay; a click pins it.
  * Its text can be selected, so the shared tooltip cannot host it.
  */
 export class AnnotationCard {
@@ -90,7 +90,7 @@ export class AnnotationCard {
   }
 
   /**
-   * Hover: show after the shortest hint delay.
+   * Hover: show after the hint delay.
    * @param anchor - the annotated phrase
    */
   public show(anchor: HTMLElement): void {
@@ -104,7 +104,7 @@ export class AnnotationCard {
       this.showTimeout = null;
       this.pendingAnchor = null;
       this.showNow(anchor, false);
-    }, MIN_HINT_DELAY);
+    }, HINT_DELAY);
   }
 
   /**

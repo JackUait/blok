@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DATA_ATTR, TOOLTIP_INTERFACE_VALUE } from '../../../../src/components/constants';
 import { TOP_LAYER_MARKER_ATTR } from '../../../../src/components/utils/top-layer';
-import { destroy, hide, HINT_DELAY, MIN_HINT_DELAY, onHover, show, showReadout } from '../../../../src/components/utils/tooltip';
+import { destroy, hide, HINT_DELAY, MIN_HINT_DELAY, onHover, PASSING_HINT_DELAY, show, showReadout } from '../../../../src/components/utils/tooltip';
 
 /**
  * Placement math reads `window.innerWidth/innerHeight` directly, so every
@@ -550,17 +550,17 @@ describe('Tooltip utility — mutation coverage', () => {
         height: 40 });
 
       show(anchor, 'first', { delay: MIN_HINT_DELAY });
-      show(anchor, 'second', { delay: HINT_DELAY });
+      show(anchor, 'second', { delay: PASSING_HINT_DELAY });
 
       vi.advanceTimersByTime(MIN_HINT_DELAY);
 
-      // Asserted before the second timer can fire: the stale 100ms timer must
+      // Asserted before the second timer can fire: the first timer must
       // not reveal a bubble the user already moved away from.
       const wrapper = requireWrapper();
 
       expect(wrapper.getAttribute('aria-hidden')).toBe('true');
 
-      vi.advanceTimersByTime(HINT_DELAY - MIN_HINT_DELAY);
+      vi.advanceTimersByTime(PASSING_HINT_DELAY - MIN_HINT_DELAY);
 
       expect(wrapper.getAttribute('aria-hidden')).toBe('false');
       expect(wrapper.textContent).toBe('second');
@@ -583,9 +583,9 @@ describe('Tooltip utility — mutation coverage', () => {
       expect(wrapper.getAttribute('aria-hidden')).toBe('false');
 
       anchor.dispatchEvent(new MouseEvent('mouseleave', { bubbles: true }));
-      vi.advanceTimersByTime(50);
+      vi.advanceTimersByTime(40);
       anchor.dispatchEvent(new MouseEvent('mouseleave', { bubbles: true }));
-      vi.advanceTimersByTime(50);
+      vi.advanceTimersByTime(40);
 
       // The first exit's timer would fire right here if it had not been
       // cancelled, cutting the grace window in half.
@@ -693,7 +693,7 @@ describe('Tooltip utility — mutation coverage', () => {
         height: 40 });
 
       onHover(anchor, 'stale', { delay: MIN_HINT_DELAY });
-      onHover(anchor, 'fresh', { delay: HINT_DELAY });
+      onHover(anchor, 'fresh', { delay: PASSING_HINT_DELAY });
 
       dispatchHover(anchor, 'mouse');
       vi.advanceTimersByTime(MIN_HINT_DELAY);
@@ -703,7 +703,7 @@ describe('Tooltip utility — mutation coverage', () => {
       // The stale binding's shorter delay must not open the hint.
       expect(wrapper.getAttribute('aria-hidden')).toBe('true');
 
-      vi.advanceTimersByTime(HINT_DELAY - MIN_HINT_DELAY);
+      vi.advanceTimersByTime(PASSING_HINT_DELAY - MIN_HINT_DELAY);
 
       expect(wrapper.getAttribute('aria-hidden')).toBe('false');
       expect(wrapper.textContent).toBe('fresh');

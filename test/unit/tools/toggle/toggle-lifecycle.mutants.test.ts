@@ -79,7 +79,7 @@ describe('Toggle Lifecycle — mutant coverage', () => {
       expect(tooltip.hide).toBe(tooltipModule.hide);
     });
 
-    it('forwards element and content to the tooltip module with a 500ms delay', () => {
+    it('forwards element and content to the tooltip module with the shared delay', () => {
       const tooltip = createArrowTooltip();
       const arrow: HTMLElement = document.createElement('span');
 
@@ -89,7 +89,7 @@ describe('Toggle Lifecycle — mutant coverage', () => {
 
       expect(calls).toHaveLength(1);
       expect(calls[0]?.[0]).toBe(arrow);
-      expect(calls[0]?.slice(1)).toStrictEqual(['Collapse', { delay: 500 }]);
+      expect(calls[0]?.slice(1)).toStrictEqual(['Collapse']);
     });
 
     it('hides through the tooltip module with no arguments', () => {

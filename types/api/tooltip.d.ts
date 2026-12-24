@@ -37,13 +37,13 @@ export interface TooltipOptions {
   marginBottom?: number;
 
   /**
-   * Milliseconds to wait before the hint shows. Defaults to 500.
-   * Values below 300 are raised to 300: a hint never shows instantly.
+   * Milliseconds to wait before the hint shows. Defaults to 180.
+   * Values below 180 are raised to 180: a hint never shows instantly.
    */
   delay?: number;
 
   /**
-   * Milliseconds the hint stays after the pointer leaves its trigger. Defaults to 100.
+   * Milliseconds the hint stays after the pointer leaves its trigger. Defaults to 60.
    */
   hideDelay?: number;
 }

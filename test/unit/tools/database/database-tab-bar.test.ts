@@ -216,7 +216,7 @@ describe('DatabaseTabBar', () => {
     });
   };
 
-  // notion-motion.md Round 9: the "+" hints "Add a new view"; Blok keeps its 500ms hover delay.
+  // notion-motion.md Round 9: the "+" hints "Add a new view"; Blok keeps its hint delay.
   describe('the tab-bar "+" hint', () => {
     afterEach(() => {
       destroyTooltip();

@@ -6,6 +6,7 @@ import {
   HINT_DELAY,
   MIN_HINT_DELAY,
   onHover,
+  PASSING_HINT_DELAY,
   show,
   showReadout,
 } from '../../../../src/components/utils/tooltip';
@@ -45,6 +46,24 @@ describe('Tooltip hint delay law: hints show on hover only, after a delay', () =
     document.body.innerHTML = '';
     vi.restoreAllMocks();
     vi.useRealTimers();
+  });
+
+  it('waits 180ms, and 330ms on a control that people often only pass (USER, 2026-12-24)', () => {
+    expect([HINT_DELAY, PASSING_HINT_DELAY]).toEqual([180, 330]);
+    expect(MIN_HINT_DELAY).toBe(HINT_DELAY);
+  });
+
+  it('leaves 60ms after the pointer', () => {
+    const target = createTarget();
+
+    onHover(target, 'hint');
+    hoverIn(target);
+    vi.advanceTimersByTime(HINT_DELAY);
+    hoverOut(target);
+    vi.advanceTimersByTime(59);
+    expect(isShown()).toBe(true);
+    vi.advanceTimersByTime(1);
+    expect(isShown()).toBe(false);
   });
 
   it('waits for the default hint delay when no delay is given', () => {

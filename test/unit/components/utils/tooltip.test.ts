@@ -1388,7 +1388,7 @@ describe('Tooltip utility', () => {
 
   it.each([
     { hideDelay: 55, wait: 55 },
-    { hideDelay: undefined, wait: 100 },
+    { hideDelay: undefined, wait: 60 },
   ])('hides $wait ms after the pointer leaves when hideDelay is $hideDelay', ({ hideDelay, wait }) => {
     vi.useFakeTimers();
 

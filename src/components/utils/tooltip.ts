@@ -37,20 +37,21 @@ export interface HintOptions extends TooltipOptions {
 
 const DEFAULT_OFFSET = 10;
 /**
- * Hints never show instantly: a hover hint waits {@link HINT_DELAY} ms unless
- * the caller asks for longer, and never less than {@link MIN_HINT_DELAY} ms.
- * Only {@link showReadout} skips the wait. Pinned by
- * test/unit/architecture/hint-delay-law.test.ts.
+ * The only hint times in Blok (USER, 2026-12-24). A hint never shows instantly:
+ * a host can ask for longer, never for less. Only {@link showReadout} skips the
+ * wait. Pinned by test/unit/architecture/hint-delay-law.test.ts.
  */
-export const HINT_DELAY = 500;
-export const MIN_HINT_DELAY = 300;
+export const HINT_DELAY = 180;
+export const MIN_HINT_DELAY = HINT_DELAY;
+/** For the plus button and the block handle: the pointer crosses them on its way to the text. */
+export const PASSING_HINT_DELAY = 330;
 /**
  * Grace period (ms) between the pointer leaving the trigger and the tooltip
  * hiding. Smooths brief exits/re-entries of the trigger so the bubble does
  * not flicker; the bubble itself is click-transparent (`pointer-events-none`),
  * so this timer — not bubble hover — is the only thing keeping it open.
  */
-const GRACE_HIDE_DURATION = 100;
+const GRACE_HIDE_DURATION = 60;
 const TOOLTIP_ID = 'blok-tooltip';
 const ARIA_DESCRIBEDBY_ATTRIBUTE = 'aria-describedby';
 const TOOLTIP_ROLE = 'tooltip';

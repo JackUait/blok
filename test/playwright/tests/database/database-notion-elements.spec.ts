@@ -263,7 +263,7 @@ for (const path of paths) {
       await expect(close).toHaveCSS('color', look.closeGlyph);
       await close.hover();
       await expect(close).toHaveCSS('background-color', look.closeHover);
-      // Notion shows no hint here. Wait past the 500ms hint delay, then look.
+      // Notion shows no hint here. Wait past the hint delay, then look.
       await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 700)));
       await expect(page.getByTestId('tooltip-content').filter({ visible: true })).toHaveCount(0);
 

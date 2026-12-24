@@ -730,9 +730,9 @@ describe('DatabaseCardDrawer', () => {
       const { drawer, handle } = openSide();
 
       pointer(handle, 'pointerenter', 360);
-      vi.advanceTimersByTime(299);
+      vi.advanceTimersByTime(HINT_DELAY - 1);
       expect(shown()).toBe(false);
-      vi.advanceTimersByTime(300);
+      vi.advanceTimersByTime(1);
 
       expect(shown()).toBe(true);
       expect([...(tooltip()?.querySelector('[data-blok-testid="tooltip-content"] > div')?.children ?? [])].map((line) => line.textContent)).toEqual(['Close Click', 'Resize Drag']);
@@ -767,9 +767,9 @@ describe('DatabaseCardDrawer', () => {
       const { drawer, handle } = openSide();
 
       pointer(handle, 'pointerenter', 300);
-      vi.advanceTimersByTime(400);
+      vi.advanceTimersByTime(HINT_DELAY - 80);
       pointer(handle, 'pointermove', 320);
-      vi.advanceTimersByTime(200);
+      vi.advanceTimersByTime(80);
 
       expect(shown()).toBe(true);
       drawer.destroy();

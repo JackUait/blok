@@ -16,12 +16,9 @@ import { TOGGLE_ATTR } from './constants';
 import { buildToggleItem } from './dom-builder';
 import type { ArrowTooltip, ToggleDOMBuilderContext } from './dom-builder';
 
-/**
- * Tooltip callbacks for the disclosure arrow. delay 500 matches the editor's
- * other chrome controls (plus button, settings toggler).
- */
+/** Tooltip callbacks for the disclosure arrow. */
 export const createArrowTooltip = (): ArrowTooltip => ({
-  show: (element, content) => showTooltip(element, content, { delay: 500 }),
+  show: (element, content) => showTooltip(element, content),
   hide: hideTooltip,
 });
 

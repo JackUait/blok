@@ -4,8 +4,6 @@ import { dirname, join, relative, resolve } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
-import { MIN_HINT_DELAY } from '../../../src/components/utils/tooltip';
-
 /**
  * ARCHITECTURE LAW — a hint never shows instantly.
  *
@@ -16,8 +14,9 @@ import { MIN_HINT_DELAY } from '../../../src/components/utils/tooltip';
  * 1. `showReadout` (no delay) is for live feedback during a gesture, never for
  *    a hover hint. Only the files in READOUT_USERS may import it, each with a
  *    reason.
- * 2. No `show` / `onHover` call passes a literal `delay` below MIN_HINT_DELAY.
- *    The runtime raises it anyway, so such a value only misleads the reader.
+ * 2. Every time comes from the tooltip module (USER, 2026-12-24): 180ms, and
+ *    330ms for the controls in PASSED_CONTROLS. No number and no constant of
+ *    its own at a call site, for showing or for leaving.
  * 3. No `focus` / `focusin` listener shows a hint. A click focuses its target,
  *    so a focus-driven hint opens at once on click.
  */
@@ -31,6 +30,14 @@ const READOUT_USERS: Record<string, string> = {
   'tools/table/table-corner-drag.ts': 'Live "cols×rows" size readout while dragging the table corner.',
   'tools/table/table-row-col-controls.ts': 'Says why a drag of a merge-locked row/column was refused, at the moment it is refused.',
 };
+
+const PASSED_CONTROLS: Record<string, string> = {
+  'components/modules/toolbar/plus-button.ts': 'The pointer crosses it on the way to the text.',
+  'components/modules/toolbar/settings-toggler.ts': 'The pointer crosses it on the way to the text.',
+};
+
+/** The tooltip module, and the public API that hands a host's own options on. */
+const TIME_OWNERS = new Set(['components/utils/tooltip.ts', 'components/modules/api/tooltip.ts']);
 
 const HINT_EXPORTS = new Set(['show', 'onHover']);
 const FOCUS_EVENTS = new Set(['focus', 'focusin']);
@@ -59,8 +66,8 @@ interface FileScan {
   source: ts.SourceFile;
 }
 
-const scan = (file: string): FileScan => {
-  const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
+const scanText = (file: string, text: string): FileScan => {
+  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
   const bindings = new Map<string, string>();
 
   for (const statement of source.statements) {
@@ -86,7 +93,7 @@ const scan = (file: string): FileScan => {
   return { rel: relative(SRC_ROOT, file), bindings, source };
 };
 
-const files = collect(SRC_ROOT).map(scan);
+const files = collect(SRC_ROOT).map((file) => scanText(file, readFileSync(file, 'utf8')));
 
 const visit = (node: ts.Node, fn: (node: ts.Node) => void): void => {
   fn(node);
@@ -146,6 +153,47 @@ const listenerBody = (scanned: FileScan, handler: ts.Expression): ts.Node | null
 const lineOf = (scanned: FileScan, node: ts.Node): number =>
   scanned.source.getLineAndCharacterOfPosition(node.getStart()).line + 1;
 
+const isApiHint = (call: ts.CallExpression): boolean =>
+  ts.isPropertyAccessExpression(call.expression)
+  && HINT_EXPORTS.has(call.expression.name.text)
+  && ts.isPropertyAccessExpression(call.expression.expression)
+  && call.expression.expression.name.text === 'tooltip';
+
+/** Times that a file sets for its hints by itself. In a file with hints, an object with a time and no `duration` counts as options. */
+const privateTimes = (scanned: FileScan): string[] => {
+  const found: string[] = [];
+  const nodes: ts.Node[] = [];
+
+  if (TIME_OWNERS.has(scanned.rel) || scanned.rel.startsWith('stories/')) {
+    return found;
+  }
+  visit(scanned.source, (node) => nodes.push(node));
+  const hasHints = [...scanned.bindings.values()].some((name) => HINT_EXPORTS.has(name))
+    || nodes.some((node) => ts.isCallExpression(node) && isApiHint(node));
+
+  for (const node of nodes) {
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && /HINT_DELAY/.test(node.name.text)) {
+      found.push(`${scanned.rel}:${lineOf(scanned, node)} ${node.name.text}`);
+    }
+    if (!hasHints || !ts.isObjectLiteralExpression(node)) {
+      continue;
+    }
+    const named = new Map(node.properties.map((property) => [property.name?.getText() ?? '', property]));
+
+    for (const name of named.has('duration') ? [] : ['delay', 'hideDelay']) {
+      const property = named.get(name);
+      const shared = property !== undefined && ts.isPropertyAssignment(property) && ts.isIdentifier(property.initializer)
+        && scanned.bindings.get(property.initializer.text) === 'PASSING_HINT_DELAY';
+
+      if (property !== undefined && !shared) {
+        found.push(`${scanned.rel}:${lineOf(scanned, property)} ${property.getText()}`);
+      }
+    }
+  }
+
+  return found;
+};
+
 describe('hint delay law: hints show on hover only, after a delay', () => {
   it('scans the files that use the tooltip', () => {
     expect(files.filter((f) => f.bindings.size > 0).length).toBeGreaterThan(10);
@@ -160,36 +208,24 @@ describe('hint delay law: hints show on hover only, after a delay', () => {
     expect(importers).toStrictEqual(Object.keys(READOUT_USERS).sort());
   });
 
-  it('passes no literal delay below the minimum hint delay', () => {
-    const offenders: string[] = [];
+  it('takes every hint time from the tooltip module', () => {
+    expect(files.flatMap(privateTimes)).toStrictEqual([]);
+  });
 
-    for (const scanned of files) {
-      visit(scanned.source, (node) => {
-        if (!ts.isCallExpression(node) || hintCallee(scanned, node) === null) {
-          return;
-        }
+  it('gives the longer wait only to controls that people often pass', () => {
+    expect(files.filter((f) => [...f.bindings.values()].includes('PASSING_HINT_DELAY')).map((f) => f.rel).sort())
+      .toStrictEqual(Object.keys(PASSED_CONTROLS).sort());
+  });
 
-        const options = node.arguments[2];
-
-        if (options === undefined || !ts.isObjectLiteralExpression(options)) {
-          return;
-        }
-
-        for (const property of options.properties) {
-          if (
-            ts.isPropertyAssignment(property) &&
-            ts.isIdentifier(property.name) &&
-            property.name.text === 'delay' &&
-            ts.isNumericLiteral(property.initializer) &&
-            Number(property.initializer.text) < MIN_HINT_DELAY
-          ) {
-            offenders.push(`${scanned.rel}:${lineOf(scanned, property)} delay ${property.initializer.text}`);
-          }
-        }
-      });
-    }
-
-    expect(offenders).toStrictEqual([]);
+  it.each([
+    ['a number', "show(el, 'x', { delay: 400 });"],
+    ['a private constant', "const WAIT = 350; onHover(el, 'x', { delay: WAIT });"],
+    ['its own time to leave', "onHover(el, 'x', { hideDelay: 55 });"],
+    ['options from elsewhere', "const o = { delay: 400 }; onHover(el, 'x', o);"],
+    ['the public API', "api.tooltip.onHover(el, 'x', { delay: 400 });"],
+    ['a constant named like the shared one', 'const FILTER_HINT_DELAY_MS = 350;'],
+  ])('catches %s', (_, code) => {
+    expect(privateTimes(scanText(join(SRC_ROOT, 'tools/sample.ts'), `import { show, onHover } from '../components/utils/tooltip';\n${code}`))).toHaveLength(1);
   });
 
   it('shows no hint from a focus listener', () => {

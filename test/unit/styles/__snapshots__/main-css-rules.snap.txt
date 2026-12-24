@@ -1,6 +1,9 @@
 :where([data-blok-interface]), :where([data-blok-popover]), :where([data-blok-top-layer]:not([data-blok-interface] *)) {
   --blok-phone-menu-row: 44px;
   --blok-phone-field: 36px;
+  --blok-phone-card: 324px;
+  --blok-phone-card-height: 211px;
+  --blok-phone-mention-height: 253px;
   --blok-phone-tool: 2.5rem;
   --blok-phone-page-name: 120px;
   --blok-phone-page-title: 28px;
@@ -157,6 +160,11 @@
 }
 
 [@media (max-width: 650px)] :is([data-blok-testid='block-tunes-popover'] > [data-blok-popover-container], [data-blok-popover-container]:has(> [data-blok-popover-items] > [data-blok-convert-item]:not([data-blok-promoted-item]))) > [data-blok-popover-items] > [data-blok-popover-item]:not([data-blok-hidden]) {
+  min-height: var(--blok-phone-menu-row);
+}
+
+[@media (max-width: 650px)] [data-blok-phone-card] > [data-blok-popover-container] > [data-blok-popover-items] :is([data-blok-popover-item], [role='option']):not([data-blok-popover-item-html], [data-blok-hidden]) {
+  align-items: center;
   min-height: var(--blok-phone-menu-row);
 }
 

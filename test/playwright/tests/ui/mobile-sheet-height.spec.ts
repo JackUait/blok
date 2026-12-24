@@ -8,10 +8,10 @@ test.beforeAll(() => {
   ensureBlokBundleBuilt();
 });
 
-test('the slash menu stays in the visible space above the keyboard and scrolls inside', async ({ page }) => {
+test('the insert sheet stays in the visible space above the keyboard and scrolls inside', async ({ page }) => {
   await openBlok(page, [{ id: 'a', type: 'paragraph', data: { text: '' } }]);
   await page.locator('[contenteditable="true"]').first().tap();
-  await page.keyboard.press('/');
+  await page.getByTestId('plus-button').tap();
 
   const popover = page.locator('[data-blok-testid="toolbox-popover"]');
   const sheet = popover.locator('[data-blok-popover-container]').first();

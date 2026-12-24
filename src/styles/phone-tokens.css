@@ -8,6 +8,9 @@
 :where([data-blok-top-layer]:not([data-blok-interface] *)) {
   --blok-phone-menu-row: 44px; /* a row in a menu, at least */
   --blok-phone-field: 36px; /* a search field in a menu */
+  --blok-phone-card: 324px; /* a card at the caret, at most */
+  --blok-phone-card-height: 211px; /* the same card: rows of the menu show above a keyboard */
+  --blok-phone-mention-height: 253px; /* the card of pages, people and dates at the caret */
   --blok-phone-tool: 2.5rem; /* a button in the text tools */
   --blok-phone-page-name: 120px; /* the names of a row page's properties */
   --blok-phone-page-title: 28px; /* the title of a row page */

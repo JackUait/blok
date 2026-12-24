@@ -243,6 +243,14 @@
   }
 }
 
+/* A card at the caret on a phone (toolbox.ts, page-picker.ts). */
+@media (max-width: 650px) {
+  [data-blok-phone-card] > [data-blok-popover-container] > [data-blok-popover-items] :is([data-blok-popover-item], [role='option']):not([data-blok-popover-item-html], [data-blok-hidden]) {
+    align-items: center;
+    min-height: var(--blok-phone-menu-row);
+  }
+}
+
 /* ─── Inline link field: suggestion row & error reveal ──────────────────── */
 
 /* Keyed off the visibility toggle (Tailwind `hidden` class / `hidden`

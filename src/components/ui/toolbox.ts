@@ -544,6 +544,8 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
     }
 
     this.flushFilterReset();
+    // Before anything below touches the menu's rows.
+    this.syncPhoneForm(withSlash);
 
     const currentBlock = this.api.blocks.getBlockByIndex(this.api.blocks.getCurrentBlockIndex());
 
@@ -720,10 +722,25 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
   }
 
   /**
-   * Creates toolbox popover and appends it inside wrapper element
+   * A phone has two forms: a sheet for the plus button, and a card at the caret for a typed "/".
+   * The sheet takes the focus, so nothing could be typed after the slash.
    */
-  private initPopover(): void {
-    const PopoverClass = isMobileScreen() ? PopoverMobile : PopoverDesktop;
+  private syncPhoneForm(withSlash: boolean): void {
+    if (!isMobileScreen() || withSlash === this.popover instanceof PopoverDesktop) {
+      return;
+    }
+    this.destroyPopover();
+    this.initPopover(withSlash);
+  }
+
+  /**
+   * Creates toolbox popover and appends it inside wrapper element
+   * @param phoneCard - on a phone, the card of a typed slash instead of the sheet
+   */
+  private initPopover(phoneCard = false): void {
+    const onPhone = isMobileScreen();
+    const PopoverClass = onPhone && !phoneCard ? PopoverMobile : PopoverDesktop;
+    const width = onPhone ? 'min(var(--blok-phone-card), 100vw - 24px)' : menuWidthPx('toolbox', this.i18n.getLocale?.());
 
     this.popover = new PopoverClass({
       trigger: this.triggerElement || this.nodes.toolbox,
@@ -739,7 +756,7 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
       items: this.toolboxItemsToBeDisplayed,
       handleContentEditableNavigation: true,
       // A phone shows a full-width sheet.
-      ...(PopoverClass === PopoverDesktop ? { width: menuWidthPx('toolbox', this.i18n.getLocale?.()) } : {}),
+      ...(PopoverClass === PopoverDesktop ? { width } : {}),
       // The Toolbox is a searchable combobox surface: render the items as an
       // ARIA listbox (options), not a menu, and give it a stable id so the
       // block's combobox contentEditable can point aria-controls at it.
@@ -751,6 +768,10 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
     this.popover.getElement().setAttribute('data-blok-testid', 'toolbox-popover');
 
     if (this.popover instanceof PopoverDesktop) {
+      if (onPhone) {
+        this.popover.getElement().setAttribute('data-blok-phone-card', '');
+        this.popover.getElement().style.setProperty('--max-height', 'var(--blok-phone-card-height)');
+      }
       // Its live height matched the size clone on every filter keystroke tried.
       this.popover.readsLiveSizeWhileFiltering = true;
       this.initPreview(this.popover);

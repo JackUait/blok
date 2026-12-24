@@ -40,6 +40,7 @@ const INLINE_STATICS = ['describe', 'allowCaretShortcut', 'replacesToolbar', 'te
 /** One line per adapter that offers the optional hooks. Angular's published types are built from its source. */
 const OPTIONAL_HOOK_ADAPTERS = [
   { factory: 'packages/react/src/createReactBlock.tsx', inlineFactory: 'packages/react/src/createReactInlineTool.tsx', spec: 'packages/react/types/index.d.ts', inlineSpec: 'packages/react/types/index.d.ts' },
+  { factory: 'packages/vue/src/createVueBlock.ts', inlineFactory: 'packages/vue/src/createVueInlineTool.ts', spec: 'packages/vue/types/index.d.ts', inlineSpec: 'packages/vue/types/index.d.ts' },
   { factory: 'packages/angular/src/createAngularBlock.ts', inlineFactory: 'packages/angular/src/createAngularInlineTool.ts', spec: 'packages/angular/src/createAngularBlock.ts', inlineSpec: 'packages/angular/src/createAngularInlineTool.ts' },
 ];
 
@@ -83,7 +84,7 @@ describe('optional BlockTool hooks', () => {
   });
 
   it.each(OPTIONAL_HOOK_ADAPTERS.flatMap(({ factory, spec }) => OPTIONAL_HOOKS.map((hook) => [factory, spec, hook])))('%s forwards and %s publishes %s', (factory, spec, hook) => {
-    const inSpec = new RegExp(`\\n\\s+${hook}\\?: \\(context: `);
+    const inSpec = new RegExp(`\\n\\s+${hook}\\?: \\(\\s*context: `);
     const source = read(factory);
 
     expect(source, `${factory} has no ${hook}(context, ...) in its spec`).toMatch(inSpec);

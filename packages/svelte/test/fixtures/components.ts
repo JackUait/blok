@@ -33,6 +33,7 @@ import LegacyHostSource from './LegacyHost.svelte';
 import ListBlockSource from './ListBlock.svelte';
 import EffectHostSource from './EffectHost.svelte';
 import NoteHostSource from './NoteHost.svelte';
+import ProvidedEditorSource from './ProvidedEditor.svelte';
 import ReadyProbeSource from './ReadyProbe.svelte';
 import RecreateHostSource from './RecreateHost.svelte';
 import ThrowOnDestroySource from './ThrowOnDestroy.svelte';
@@ -77,6 +78,10 @@ export interface BlocksProbeProps {
   parent?: string | null;
   within?: string | null;
   onEvaluate?: () => void;
+}
+
+export interface ProvidedEditorProps extends BlokEditorProps {
+  defaults: Partial<UseBlokConfig>;
 }
 
 export interface NoteHostProps {
@@ -127,6 +132,7 @@ export const RecreateHost = RecreateHostSource as unknown as Component<{ recreat
 export const LegacyHost = LegacyHostSource as unknown as Component<LegacyHostProps, NoExports>;
 export const EffectHost = EffectHostSource as unknown as Component<EffectHostProps, EffectHostExports>;
 export const NoteHost = NoteHostSource as unknown as Component<NoteHostProps, { close(): void }>;
+export const ProvidedEditor = ProvidedEditorSource as unknown as Component<ProvidedEditorProps, NoExports>;
 export const TwoEditors = TwoEditorsSource as unknown as Component<TwoEditorsProps, TwoEditorsExports>;
 export const ThrowOnDestroy = ThrowOnDestroySource as unknown as Component<Record<string, unknown>, NoExports>;
 export const InstanceProbe = InstanceProbeSource as unknown as Component<Record<string, unknown>, NoExports>;

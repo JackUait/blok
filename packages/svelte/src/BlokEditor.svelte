@@ -4,6 +4,7 @@
   import { getContentBaseline } from './content-baseline-map.js';
   import { USE_BLOK_CONFIG_KEYS } from './config-keys.js';
   import { toPlain } from './plain.svelte.js';
+  import { useBlokDefaults } from './provide-blok.js';
   import { safeOff } from './safe-off.js';
   import type {
     Blok,
@@ -28,6 +29,7 @@
     ...rest
   }: BlokEditorProps & { children?: unknown } = $props();
 
+  const defaults = useBlokDefaults();
   const configKeys = new Set<PropertyKey>(USE_BLOK_CONFIG_KEYS);
   // Not named `props`: `$props` would then mean a store.
   const given = (): Record<PropertyKey, unknown> => rest;
@@ -43,7 +45,7 @@
 
   const overrides: { [K in keyof UseBlokConfig]?: () => UseBlokConfig[K] } = {
     data: () => data,
-    i18n: () => (locale === undefined ? rest.i18n : { ...rest.i18n, locale }),
+    i18n: () => (locale === undefined ? rest.i18n : { ...(rest.i18n ?? defaults.current.i18n), locale }),
     // The prop is called below, with the editor. Here it only hides a default one.
     onReady: () => (onReady === undefined ? undefined : () => undefined),
   };

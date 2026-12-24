@@ -4682,7 +4682,7 @@ bootstrapApplication(AppComponent, {
         type: "Record<string, ToolConstructable | ToolSettings>",
         default: "—",
         description:
-          "Block tools to register. In React and Angular, functions anywhere inside a tool's config (for example an uploader callback) are re-bound to the latest render automatically. So inline closures are safe, and only a changed tool class needs a `deps` entry (`recreateKey` in Angular).\n\nVue has no equivalent. There a closure in a tool config is captured when the editor is constructed, and then goes stale. Keep it in a stable ref/field, or force a rebuild by changing `recreateKey`.",
+          "Block tools to register. Functions anywhere inside a tool's config (for example an uploader callback) are re-bound to the latest render automatically. So inline closures are safe, and only a changed tool class needs a `deps` entry (`recreateKey` in Vue and Angular).",
       },
       {
         option: "data",
@@ -4717,7 +4717,7 @@ bootstrapApplication(AppComponent, {
         type: "DependencyList (React) | unknown (Vue, Angular)",
         default: "[] (React)",
         description:
-          "Values whose identity change destroys and recreates the editor. Use it for structural config like tool classes.\n- React takes an array, `deps`, and recreates when any entry's identity changes.\n- Vue (`:recreate-key`) and Angular ([recreateKey]) take a single value instead.\n  - They recreate when that value's identity changes, so pass a fresh object/array literal or a bumped counter.\n  - `deps` does not exist on Vue/Angular.\n\nKeep each value referentially stable. Functions inside tool configs do not belong here on React and Angular. They are re-bound to the latest render automatically.",
+          "Values whose identity change destroys and recreates the editor. Use it for structural config like tool classes.\n- React takes an array, `deps`, and recreates when any entry's identity changes.\n- Vue (`:recreate-key`) and Angular ([recreateKey]) take a single value instead.\n  - They recreate when that value's identity changes, so pass a fresh object/array literal or a bumped counter.\n  - `deps` does not exist on Vue/Angular.\n\nKeep each value referentially stable. Functions inside tool configs do not belong here. They are re-bound to the latest render automatically.",
       },
       {
         option: "readOnly",
@@ -4775,7 +4775,7 @@ bootstrapApplication(AppComponent, {
         type: "string",
         default: "—",
         description:
-          "React and Angular. A library-neutral BCP-47 shorthand for `i18n.locale`. It is folded into the i18n config and applied in place via editor.i18n.update({ locale }), so a language switch keeps caret, focus and undo history.\n\nWhen both are given, it wins over `i18n.locale`. Pair it with `getDirection` / `normalizeLocale`, re-exported from @bloklabs/react and @bloklabs/angular, to compute `dir` and validate tags yourself.\n\nVue has no such prop. There you pass the locale inside the `i18n` prop.",
+          "A library-neutral BCP-47 shorthand for `i18n.locale`. It is folded into the i18n config and applied in place via editor.i18n.update({ locale }), so a language switch keeps caret, focus and undo history.\n\nWhen both are given, it wins over `i18n.locale`. Pair it with `getDirection` / `normalizeLocale`, re-exported from @bloklabs/react and @bloklabs/angular, to compute `dir` and validate tags yourself.",
       },
       {
         option: "pageTitle",

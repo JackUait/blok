@@ -3,6 +3,8 @@ import type {
   API,
   Blok,
   BlockAPI,
+  BlockRenderedPayload,
+  BlocksRenderedPayload,
   NavigationStep,
   BlockMutationEvent,
   BlockOrigin,
@@ -53,6 +55,13 @@ import type { MarkdownImportConfig } from '@bloklabs/core/markdown';
  *   change pipeline), so dropping the prop UNSETS the handler rather than
  *   leaving a stale one behind. Callback IDENTITY is always live — the adapter
  *   forwards to the latest render, so you never need to memoize them.
+ *
+ * `onBeforePaste`, `onError`, `onImageFailure`, `resolveUser`, `onThemeChange`
+ * and `onContrastChange` always call the newest function, but only when one was
+ * passed at creation: adding the first one later needs a new editor.
+ *
+ * When `recreateKey` changes, the old editor's last callbacks go to the config
+ * it had before the change, so its final `onSave` never names the new document.
  *
  * All other config is consumed once at editor creation.
  */
@@ -143,9 +152,16 @@ export interface BlokEditorEmits {
   (event: 'ready', instance: Blok): void;
   /** Raw block mutation channel (core `onChange`). */
   (event: 'change', payload: { api: API; event: BlockMutationEvent | BlockMutationEvent[] }): void;
-  /** Full serialized content on every change (notification half). */
+  /**
+   * Full serialized content on every change (notification half). An edit still
+   * unsaved when `recreateKey` changes goes to the listener of the old key.
+   */
   (event: 'save', data: OutputData): void;
-  /** Two-way `v-model:data` update half. */
+  /**
+   * Two-way `v-model:data` update half. Not fired for the old editor's last edit
+   * when `data` changed together with `recreateKey`: the model holds the next
+   * document by then. Listen to `save` for that edit.
+   */
   (event: 'update:data', data: OutputData): void;
   /** Fires after the editor finishes (re-)rendering (core `onAfterRender`). */
   (event: 'after-render', api: API): void;
@@ -154,9 +170,9 @@ export interface BlokEditorEmits {
   /** Fires when the resolved contrast changes (core `onContrastChange`). */
   (event: 'contrast-change', resolvedContrast: ResolvedContrast): void;
   /** Fires after a batch render completes (core `blocks:rendered`). */
-  (event: 'blocks-rendered', payload: unknown): void;
+  (event: 'blocks-rendered', payload: BlocksRenderedPayload): void;
   /** Fires for each block rendered into the DOM (core `block:rendered`). */
-  (event: 'block-rendered', payload: unknown): void;
+  (event: 'block-rendered', payload: BlockRenderedPayload): void;
 }
 
 /** The instance surface exposed via a template ref on `<BlokEditor>`. */
@@ -209,6 +225,7 @@ export declare const BLOK_DEFAULT_CONFIG: InjectionKey<Partial<UseBlokConfig>>;
 /**
  * Registers app-wide Blok defaults in the current component's provide scope
  * (call inside a parent component's `setup`). Mirrors Angular's `provideBlok`.
+ * `tools` and `migrations` are merged by name with the instance's own.
  */
 export declare function provideBlok(defaults: Partial<UseBlokConfig>): void;
 

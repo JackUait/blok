@@ -26,6 +26,7 @@ import {
   type BlockPortalRegistry,
 } from './block-portal-registry';
 import { setRegistry, removeRegistry } from './registry-map';
+import { takeSnapshot } from './snapshot';
 import type { Blok, BlokConfig, LiveHandlers, LooseOutputData, OutputData, TitleConfig } from '@/types';
 import type { UseBlokConfig } from './types';
 
@@ -48,6 +49,33 @@ const readHandlerPresence = (config: UseBlokConfig): HandlerPresence => ({
   onBeforeRender: config.onBeforeRender !== undefined,
   onAfterRender: config.onAfterRender !== undefined,
 });
+
+/** Callbacks core reads from its config on each use, with no way to replace them later. */
+const FIXED_CALLBACKS = [
+  'onBeforePaste',
+  'onError',
+  'onImageFailure',
+  'resolveUser',
+  'onThemeChange',
+  'onContrastChange',
+] as const satisfies readonly (keyof UseBlokConfig)[];
+
+type FixedCallbacks = Required<Pick<UseBlokConfig, (typeof FIXED_CALLBACKS)[number]>>;
+
+/**
+ * One editor's link to the host. Destroying an editor delivers its last save
+ * after the props already describe the next document, so each editor keeps the
+ * config it belongs to.
+ */
+interface EditorSession {
+  /** The `recreateKey` this editor was built for. */
+  readonly key: unknown;
+  /** The last config read while `recreateKey` still had that value. */
+  config: UseBlokConfig;
+  handlers: Required<LiveHandlers>;
+  /** Which live callbacks the editor has now. */
+  presence: HandlerPresence;
+}
 
 /**
  * Warning text for a controlled `data` change the adapter refuses to render
@@ -132,6 +160,7 @@ export function useBlok(
   const mergedConfig = (): UseBlokConfig => mergeBlokDefaults(defaults, toValue(config));
 
   // Mutable adapter state (held in one object to avoid `let` reassignment):
+  // - `session` belongs to `current`, see EditorSession.
   // - `current` is the editor that should own the holder/ref; it guards async
   //   isReady resolution against a stale editor (e.g. after a recreate).
   // - `lastRenderedData` is the content the editor currently reflects, updated
@@ -139,8 +168,10 @@ export function useBlok(
   //   output via the `onSave` wrapper — so a controlled `update:data -> data`
   //   echo content-equals this baseline and is deduped to a no-op (no caret
   //   reset). `undefined` means "nothing recorded yet" — never an empty document.
+  //   All recorded documents are snapshots: the host can edit its own in place.
   const state: {
     current: Blok | null;
+    session: EditorSession | null;
     holder: HTMLDivElement | null;
     lastRenderedData: OutputData | LooseOutputData | null | undefined;
     // Content of the render currently queued/in-flight — distinct from
@@ -166,26 +197,25 @@ export function useBlok(
     // The `data` the live editor was built with. The seed check compares
     // against it, so data that changed before `isReady` still renders.
     constructedData: UseBlokConfig['data'];
-    appliedHandlerPresence: HandlerPresence;
+    // False until onMounted built the first editor.
+    started: boolean;
   } = {
     current: null,
+    session: null,
     holder: null,
-    lastRenderedData: mergedConfig().data,
+    lastRenderedData: undefined,
     pendingData: undefined,
     seededEditor: null,
     renderChain: Promise.resolve(),
     collaborationWarnedFor: null,
     constructedCollaboration: undefined,
     constructedData: undefined,
-    appliedHandlerPresence: {
-      onChange: false,
-      onSave: false,
-      onEnter: false,
-      onSubmit: false,
-      onBeforeRender: false,
-      onAfterRender: false,
-    },
+    started: false,
   };
+
+  // What the live editor has now, so that only real changes are pushed.
+  const appliedTokens: { value: Record<string, string> | undefined } = { value: undefined };
+  const appliedI18n: { value: BlokConfig['i18n'] | undefined } = { value: undefined };
 
   // Window of recently emitted `onSave` payloads. `state.lastRenderedData`
   // remembers only the LAST one, but a host that persists on save and refetches
@@ -196,36 +226,92 @@ export function useBlok(
   // next save, making the loss permanent in the host's store.
   const emittedEcho = createEmittedEchoWindow();
 
+  const readRecreateKey = (): unknown => toValue(recreateKey);
+
+  /**
+   * The config an editor's callbacks go to: the newest one, or the last one the
+   * editor had once `recreateKey` moved on.
+   * @param session - the editor's session
+   */
+  const configOf = (session: EditorSession): UseBlokConfig => {
+    if (Object.is(readRecreateKey(), session.key)) {
+      session.config = { ...mergedConfig() };
+    }
+
+    return session.config;
+  };
+
   /**
    * Stable wrappers for the live callback config. Each forwards to the LATEST
-   * config through `mergedConfig()`, so callback identity never goes stale and
+   * config through `configOf()`, so callback identity never goes stale and
    * only PRESENCE has to be synced after mount (the watcher below).
    */
-  const handlerWrappers: Required<LiveHandlers> = {
+  const createHandlers = (session: () => EditorSession): Required<LiveHandlers> => ({
     onChange: (...args: Parameters<NonNullable<UseBlokConfig['onChange']>>): void => {
-      mergedConfig().onChange?.(...args);
+      configOf(session()).onChange?.(...args);
     },
     onSave: (...args: Parameters<NonNullable<UseBlokConfig['onSave']>>): void => {
       // Record the editor's own serialized output as the dedup baseline BEFORE
       // notifying the consumer, so a controlled `update:data -> data` echo
-      // content-equals it and never re-renders.
-      state.lastRenderedData = args[0];
-      emittedEcho.record(args[0]);
-      mergedConfig().onSave?.(...args);
+      // content-equals it and never re-renders. A replaced editor's late save
+      // says nothing about what the current one shows.
+      if (state.session === session()) {
+        const emitted = takeSnapshot(args[0]);
+
+        state.lastRenderedData = emitted;
+        emittedEcho.record(emitted);
+      }
+      configOf(session()).onSave?.(...args);
     },
     // Forward the return value: it is the "handled" signal the core acts on.
     onEnter: (...args: Parameters<NonNullable<UseBlokConfig['onEnter']>>): boolean | void =>
-      mergedConfig().onEnter?.(...args),
+      configOf(session()).onEnter?.(...args),
     onSubmit: (...args: Parameters<NonNullable<UseBlokConfig['onSubmit']>>): void => {
-      mergedConfig().onSubmit?.(...args);
+      configOf(session()).onSubmit?.(...args);
     },
     onBeforeRender: (
       ...args: Parameters<NonNullable<UseBlokConfig['onBeforeRender']>>
     ): ReturnType<NonNullable<UseBlokConfig['onBeforeRender']>> =>
-      mergedConfig().onBeforeRender?.(...args) ?? args[0],
+      configOf(session()).onBeforeRender?.(...args) ?? args[0],
     onAfterRender: (...args: Parameters<NonNullable<UseBlokConfig['onAfterRender']>>): void => {
-      mergedConfig().onAfterRender?.(...args);
+      configOf(session()).onAfterRender?.(...args);
     },
+  });
+
+  /**
+   * Wrappers for the callbacks core cannot swap. A callback the host took away
+   * after mount answers as if it was never there.
+   * @param session - the editor's session
+   */
+  const createFixedCallbacks = (session: EditorSession): FixedCallbacks => ({
+    onBeforePaste: (html) => {
+      const { onBeforePaste } = configOf(session);
+
+      return onBeforePaste === undefined ? html : onBeforePaste(html);
+    },
+    onError: (...args) => {
+      configOf(session).onError?.(...args);
+    },
+    onImageFailure: (...args) => configOf(session).onImageFailure?.(...args),
+    resolveUser: (id) => configOf(session).resolveUser?.(id),
+    onThemeChange: (...args) => {
+      configOf(session).onThemeChange?.(...args);
+    },
+    onContrastChange: (...args) => {
+      configOf(session).onContrastChange?.(...args);
+    },
+  });
+
+  const createSession = (): EditorSession => {
+    const config = { ...mergedConfig() };
+    const session: EditorSession = {
+      key: readRecreateKey(),
+      config,
+      handlers: createHandlers(() => session),
+      presence: readHandlerPresence(config),
+    };
+
+    return session;
   };
 
   /**
@@ -262,6 +348,7 @@ export function useBlok(
     }
 
     state.current = null;
+    state.session = null;
     state.holder = null;
     editor.value = null;
   };
@@ -286,53 +373,63 @@ export function useBlok(
     // passed, and clear the rest: an absent handler must stay absent, because
     // core reads PRESENCE as intent. What was installed is recorded so the
     // watcher below can push later flips instead of recreating the editor.
-    const presence = readHandlerPresence(mergedConfig());
+    const session = createSession();
+    const { handlers, presence } = session;
 
-    snapshot.onChange = presence.onChange ? handlerWrappers.onChange : undefined;
-    snapshot.onSave = presence.onSave ? handlerWrappers.onSave : undefined;
-    snapshot.onEnter = presence.onEnter ? handlerWrappers.onEnter : undefined;
-    snapshot.onSubmit = presence.onSubmit ? handlerWrappers.onSubmit : undefined;
-    snapshot.onBeforeRender = presence.onBeforeRender ? handlerWrappers.onBeforeRender : undefined;
-    snapshot.onAfterRender = presence.onAfterRender ? handlerWrappers.onAfterRender : undefined;
+    snapshot.onChange = presence.onChange ? handlers.onChange : undefined;
+    snapshot.onSave = presence.onSave ? handlers.onSave : undefined;
+    snapshot.onEnter = presence.onEnter ? handlers.onEnter : undefined;
+    snapshot.onSubmit = presence.onSubmit ? handlers.onSubmit : undefined;
+    snapshot.onBeforeRender = presence.onBeforeRender ? handlers.onBeforeRender : undefined;
+    snapshot.onAfterRender = presence.onAfterRender ? handlers.onAfterRender : undefined;
 
-    state.appliedHandlerPresence = presence;
+    const fixedCallbacks = createFixedCallbacks(session);
+
+    for (const key of FIXED_CALLBACKS) {
+      if (session.config[key] !== undefined) {
+        snapshot[key] = fixedCallbacks[key];
+      }
+    }
 
     // Always every wrapper: core captures them once, and no channel pushes a later presence flip.
     // A falsy pageTitle stays as-is, since any object switches the title on.
     const pageTitle = snapshot.pageTitle as UseBlokConfig['pageTitle'];
 
     if (pageTitle) {
+      const latestTitle = (): TitleConfig => {
+        const latest = configOf(session).pageTitle;
+
+        return latest !== null && typeof latest === 'object' ? latest : {};
+      };
+
       snapshot.pageTitle = {
         ...(typeof pageTitle === 'object' ? toRaw(pageTitle) : {}),
         onChange: (...args: Parameters<NonNullable<TitleConfig['onChange']>>): void => {
-          const latest = mergedConfig().pageTitle;
-
-          if (latest !== null && typeof latest === 'object') {
-            latest.onChange?.(...args);
-          }
+          latestTitle().onChange?.(...args);
         },
         onIconChange: (...args: Parameters<NonNullable<TitleConfig['onIconChange']>>): void => {
-          const latest = mergedConfig().pageTitle;
-
-          if (latest !== null && typeof latest === 'object') {
-            latest.onIconChange?.(...args);
-          }
+          latestTitle().onIconChange?.(...args);
         },
         onCoverChange: (...args: Parameters<NonNullable<TitleConfig['onCoverChange']>>): void => {
-          const latest = mergedConfig().pageTitle;
-
-          if (latest !== null && typeof latest === 'object') {
-            latest.onCoverChange?.(...args);
-          }
+          latestTitle().onCoverChange?.(...args);
         },
       };
     }
 
+    state.constructedData = takeSnapshot(snapshot.data as UseBlokConfig['data']);
+    // The old editor's last save is already recorded here, and it says nothing
+    // about what this editor shows.
+    state.lastRenderedData = state.constructedData;
+    state.pendingData = undefined;
+    emittedEcho.clear();
+    appliedTokens.value = takeSnapshot(session.config.style?.tokens);
+    appliedI18n.value = takeSnapshot(session.config.i18n);
+
     const blok = new BlokRuntime({ ...snapshot, holder });
 
     state.current = blok;
+    state.session = session;
     state.constructedCollaboration = snapshot.collaboration as UseBlokConfig['collaboration'];
-    state.constructedData = snapshot.data as UseBlokConfig['data'];
     setHolder(blok, holder);
     setRegistry(blok, registry);
     // The out-of-band content channel: `<BlokEditor>`'s exposed `render()`
@@ -347,7 +444,7 @@ export function useBlok(
         // document it no longer shows, so a later `data` set back to one of
         // those payloads must render instead of being dismissed as an echo.
         emittedEcho.clear();
-        state.lastRenderedData = content;
+        state.lastRenderedData = takeSnapshot(content);
       },
     });
 
@@ -455,8 +552,6 @@ export function useBlok(
   // toggle had to recreate the editor or hand-write the global stylesheet Blok
   // already injects. Deep-equal-deduped because `tokens` is typically a fresh
   // object literal; `deep: true` so mutating the same object still propagates.
-  const appliedTokens: { value: Record<string, string> | undefined } = { value: undefined };
-
   watch(
     [editor, () => mergedConfig().style?.tokens],
     ([ed, tokens]) => {
@@ -476,12 +571,8 @@ export function useBlok(
   // Deep-equal-deduped and `deep: true` for the same reasons as tokens.
   // `defaultLocale` is not forwarded: it only affects the INITIAL locale
   // resolution, so it is inert after mount.
-  /*
-   * Seeded with the mount-time value: construction already applied it, so the
-   * immediate run is a no-op and only genuine changes push.
-   */
-  const appliedI18n: { value: BlokConfig['i18n'] | undefined } = { value: mergedConfig().i18n };
-
+  // `create` seeds the baseline: construction already applied that value, so
+  // only genuine changes push.
   watch(
     [editor, () => mergedConfig().i18n],
     ([ed, i18n]) => {
@@ -491,9 +582,11 @@ export function useBlok(
         return;
       }
 
-      appliedI18n.value = i18n === undefined ? undefined : { ...i18n };
+      const next = takeSnapshot(i18n);
 
-      const { locale, messages, direction } = i18n ?? {};
+      appliedI18n.value = next;
+
+      const { locale, messages, direction } = next ?? {};
       // A dropped direction must be cleared, or the editor keeps the old one.
       const nextDirection = direction ?? (previous?.direction === undefined ? undefined : null);
 
@@ -559,12 +652,14 @@ export function useBlok(
   watch(
     [editor, () => JSON.stringify(readHandlerPresence(mergedConfig()))],
     ([ed]) => {
-      if (!ed) {
+      const { session } = state;
+
+      if (!ed || session === null) {
         return;
       }
 
       const latest = readHandlerPresence(mergedConfig());
-      const applied = state.appliedHandlerPresence;
+      const applied = session.presence;
       const diff: LiveHandlers = {};
       const changed: { value: boolean } = { value: false };
 
@@ -575,7 +670,7 @@ export function useBlok(
 
         applied[key] = latest[key];
         changed.value = true;
-        write(latest[key] ? handlerWrappers[key] : undefined);
+        write(latest[key] ? session.handlers[key] : undefined);
       };
 
       sync('onChange', (value) => {
@@ -611,52 +706,47 @@ export function useBlok(
   watch(
     [editor, () => mergedConfig().data],
     ([ed, data]) => {
-      if (!ed || data === undefined) {
+      if (!ed) {
         return;
       }
 
-      // A freshly created editor was already seeded at construction. When
-      // `data` still matches that seed, record it as the baseline without
-      // re-rendering; when it changed before the editor was ready, render it.
-      if (state.seededEditor !== ed) {
-        state.seededEditor = ed;
-        // A render still pending on a PRIOR editor is moot for this fresh
-        // instance; clear it so its content can't dedupe a needed render here.
-        state.pendingData = undefined;
-        // Payloads emitted by a PRIOR editor are likewise moot for this one.
-        emittedEcho.clear();
+      const isFirstRun = state.seededEditor !== ed;
 
-        if (deepEqual(data, state.constructedData)) {
-          state.lastRenderedData = data;
+      state.seededEditor = ed;
 
-          return;
-        }
+      if (data === undefined) {
+        return;
       }
 
-      // Skipped when the editor already reflects this content (the last
-      // SUCCESSFUL render) OR a render of the same content is already
-      // queued/in-flight — re-rendering identical content would needlessly
-      // reset the caret.
+      const incoming = toRaw(data);
+
+      // A new editor already shows what it was built with. Data that changed
+      // before it was ready falls through and renders.
+      if (isFirstRun && deepEqual(incoming, state.constructedData)) {
+        return;
+      }
+
+      // Skipped when this content is what the editor shows or is about to show
+      // — re-rendering identical content would needlessly reset the caret. While
+      // a render is under way only its content counts: the baseline still names
+      // the document before it, and a host going back to that one needs a render.
       //
       // Structural comparison (`equalsOutputData`, not a raw deep-equal): a host
       // that persists the editor's own document and hands back a stripped copy —
       // fresh `time`, dropped ids, no `lastEditedAt` stamp — is still echoing
       // content the editor already shows. `undefined` means "nothing recorded
       // yet", which is NOT an empty document, so it must never match.
-      const baseline = state.lastRenderedData;
-      const inFlight = state.pendingData;
+      const isRendering = state.pendingData !== undefined;
+      const target = isRendering ? state.pendingData : state.lastRenderedData;
 
-      if (
-        (baseline !== undefined && equalsOutputData(data, baseline)) ||
-        (inFlight !== undefined && equalsOutputData(data, inFlight))
-      ) {
+      if (target !== undefined && equalsOutputData(incoming, target)) {
         return;
       }
 
       // Skip stale echoes: content the editor itself emitted via `onSave`
       // recently, arriving back reshaped (fresh envelope, stripped ids) and/or
       // late — after a newer save already replaced the baseline above.
-      if (emittedEcho.matches(data)) {
+      if (!isRendering && emittedEcho.matches(incoming)) {
         return;
       }
 
@@ -688,10 +778,11 @@ export function useBlok(
       // successful content, so the baseline must keep pointing there — otherwise
       // a run of failures would strand it on a never-rendered payload and
       // wrongly dedupe a later retry.
-      state.pendingData = data;
+      const queued = takeSnapshot(incoming);
+
+      state.pendingData = queued;
       // `data` may be null (a controlled "clear to empty"); render() throws on
-      // null, so normalize null → { blocks: [] } at the boundary. toRaw(null)
-      // stays null, so the helper still sees it.
+      // null, so normalize null → { blocks: [] } at the boundary.
       // The rejection handler OWNS a failed render: without it the rejection
       // sits in `renderChain` unhandled until the next `data` change attaches a
       // handler, which the runtime reports as an unhandled rejection. Because
@@ -704,14 +795,15 @@ export function useBlok(
           if (state.current !== ed) {
             return false;
           }
-          await ed.render(toRenderableData(toRaw(data)));
+          await ed.render(toRenderableData(incoming));
 
           return true;
         })
         .then(
           (rendered) => {
-            if (rendered) {
-              state.lastRenderedData = data;
+            // A replaced editor says nothing about what the current one shows.
+            if (rendered && state.current === ed) {
+              state.lastRenderedData = queued;
             }
           },
           () => undefined
@@ -719,7 +811,7 @@ export function useBlok(
         .then(() => {
           // Clear the in-flight marker once settled, unless a newer render has
           // since claimed it (then that newer render owns the clear).
-          if (state.pendingData === data) {
+          if (state.pendingData === queued) {
             state.pendingData = undefined;
           }
         });
@@ -731,16 +823,30 @@ export function useBlok(
   // Angular `recreateKey`). Tears the current editor down and rebuilds; the old
   // editor's late isReady is dropped by the identity guard in `create`.
   if (recreateKey !== undefined) {
+    // Keeps the config of the current key, for the callbacks a teardown fires.
     watch(
-      () => toValue(recreateKey),
-      () => {
+      () => ({ ...mergedConfig() }),
+      (latest) => {
+        if (state.session !== null && Object.is(readRecreateKey(), state.session.key)) {
+          state.session.config = latest;
+        }
+      }
+    );
+
+    watch(readRecreateKey, () => {
+      // Before mount (a pending Suspense) there is nothing to replace, and
+      // onMounted reads the newest config anyway.
+      if (state.started) {
         teardown();
         create();
       }
-    );
+    });
   }
 
-  onMounted(create);
+  onMounted(() => {
+    state.started = true;
+    create();
+  });
   onBeforeUnmount(teardown);
 
   return editor;

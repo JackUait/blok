@@ -69,6 +69,11 @@ class MockBlok implements MockBlokInstance {
     });
     // Swallow unhandled rejections for tests that reject without awaiting.
     this.isReady.catch(() => undefined);
+    // Core's destroy deletes every field, so a late call on a dead editor throws.
+    this.destroy.mockImplementation(() => {
+      Reflect.deleteProperty(this, 'on');
+      Reflect.deleteProperty(this, 'off');
+    });
     blokRegistry.instances.push(this);
   }
 }
@@ -81,6 +86,17 @@ export const blokRegistry = {
   reset(): void {
     this.instances = [];
   },
+};
+
+/** The newest editor, or a clear failure when none was built. */
+export const lastBlok = (): MockBlok => {
+  const instance = blokRegistry.last;
+
+  if (instance === undefined) {
+    throw new Error('no editor was constructed');
+  }
+
+  return instance;
 };
 
 export { MockBlok as Blok };

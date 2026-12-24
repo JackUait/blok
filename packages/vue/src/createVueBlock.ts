@@ -1,8 +1,11 @@
 // src/vue/createVueBlock.ts
 import {
   defineComponent,
+  effect,
   h,
   nextTick,
+  onBeforeUnmount,
+  onBeforeUpdate,
   onMounted,
   onUpdated,
   ref,
@@ -40,6 +43,8 @@ import {
   BLOK_PORTAL_REGISTRY_CONFIG_KEY,
   type BlockPortalRegistry,
 } from './block-portal-registry';
+
+import { takeSnapshot } from './snapshot';
 
 export type { PropSchema, PropSchemaEntry } from '@bloklabs/core/adapters';
 
@@ -108,6 +113,20 @@ const emitChildrenMounted = (api: API, blockId: string, children: BlockAPI[]): v
     childIds: children.map(child => child.id),
   });
 };
+
+/**
+ * How a block and its child slot agree on one child pass per update. The slot
+ * runs the pass, but Vue skips the slot when its props did not change, so the
+ * block runs it then.
+ */
+interface ChildPass {
+  /** The mounted slot's pass, or null without a slot. */
+  run: (() => void) | null;
+  /** True once the pass ran in the block's current update. */
+  done: boolean;
+  /** True while the slot is about to redraw and run the pass itself. */
+  queued: boolean;
+}
 
 /** Context handed to a Vue block's `setup` (the only data write path is `commit`). */
 export interface VueBlockRenderProps<Data> {
@@ -404,7 +423,7 @@ export function createVueBlock<Data = BlockToolData>(
    * Within one instance the type is stable, so in-place prop updates still never
    * remount.
    */
-  const defineWrappedComponent = (): Component =>
+  const defineWrappedComponent = (childPass: ChildPass): Component =>
     defineComponent({
       name: `VueBlock(${spec.type})`,
       props: {
@@ -414,15 +433,31 @@ export function createVueBlock<Data = BlockToolData>(
          * a prop (not part of `ctx`) so it never reaches the authored `setup`.
          */
         notifyMounted: { type: Function as PropType<() => void>, default: undefined },
+        /** Adapter-internal: the authored `setup` threw. */
+        notifySetupFailed: { type: Function as PropType<() => void>, default: undefined },
       },
       setup(props) {
         // The block's DOM exists from here on — this is the first commit core's
         // `rendered()` hook could not wait for.
         onMounted(() => props.notifyMounted?.());
 
+        onBeforeUpdate(() => {
+          childPass.done = false;
+        });
+        onUpdated(() => {
+          if (!childPass.done && !childPass.queued) {
+            childPass.run?.();
+          }
+        });
+
         // props is shallow-reactive: `props.ctx` is the raw context object, so the
         // `data` ref inside it is NOT unwrapped (no reactive ref-unwrap gotcha).
-        return spec.setup(props.ctx);
+        try {
+          return spec.setup(props.ctx);
+        } catch (error) {
+          props.notifySetupFailed?.();
+          throw error;
+        }
       },
     });
 
@@ -454,7 +489,10 @@ export function createVueBlock<Data = BlockToolData>(
     private readonly readOnlyRef: ShallowRef<boolean>;
     private readonly childrenComponent: Component;
     /** This instance's own wrapper type — see {@link defineWrappedComponent}. */
-    private readonly wrappedComponent: Component = defineWrappedComponent();
+    private wrappedComponent: Component;
+    private readonly childPass: ChildPass = { run: null, done: false, queued: false };
+    /** True when the authored setup threw: Vue never runs setup again, so new data needs a new mount. */
+    private setupFailed = false;
     /** Why core built this instance — gates `onCreated`, handed to `onMounted`. */
     private readonly origin: BlockOrigin;
     /** True once the post-mount hooks fired; a re-mounted teleport must not re-fire them. */
@@ -489,6 +527,7 @@ export function createVueBlock<Data = BlockToolData>(
 
     public constructor(options: BlockToolConstructorOptions) {
       this.blockApi = options.block;
+      this.wrappedComponent = defineWrappedComponent(this.childPass);
 
       const config = (options.config ?? {}) as Record<string, unknown>;
 
@@ -502,7 +541,7 @@ export function createVueBlock<Data = BlockToolData>(
 
       this.pointerDrag = (): boolean => drag?.blocks?.isPointerDragActive === true;
 
-      this.mirror = fillDefaults<Data>(spec.propSchema, toRaw(options.data ?? {}) as Record<string, unknown>);
+      this.mirror = Object.freeze(takeSnapshot(fillDefaults<Data>(spec.propSchema, toRaw(options.data ?? {}))));
       this.lastRendered = this.mirror;
       this.dataRef = shallowRef(this.mirror);
       this.readOnlyRef = shallowRef(options.readOnly);
@@ -512,6 +551,7 @@ export function createVueBlock<Data = BlockToolData>(
 
       const blockApi = this.blockApi;
       const api = this.api;
+      const childPass = this.childPass;
       // Outlives one BlockChildren mount: a host that unmounts the slot (collapse)
       // takes the child holders with it, and the next slot must claim them back.
       const lastSlot: { current: HTMLElement | null } = { current: null };
@@ -534,28 +574,72 @@ export function createVueBlock<Data = BlockToolData>(
           const slot = ref<HTMLElement | null>(null);
           // What the last decoration pass wrote, so a dropped key is cleaned up.
           const ledger = createChildDecorationLedger();
+          const redraw = shallowRef(0);
+          const decoration: {
+            children: BlockAPI[];
+            callbacks: { childAttributes?: ChildAttributesFn; childContentAttributes?: ChildAttributesFn };
+            run: (() => void) | null;
+          } = { children: [], callbacks: {}, run: null };
+          // An effect, so a ref the callbacks read stamps the children again
+          // when it changes. The redraw ends in `mountKids`. Read props outside
+          // it: tracked, a new callback would redraw twice.
+          const decorate = (): void => {
+            if (decoration.run !== null) {
+              decoration.run();
+
+              return;
+            }
+
+            decoration.run = effect(() => {
+              applyChildDecoration(ledger, decoration.children, decoration.callbacks);
+            }, {
+              scheduler: () => {
+                childPass.queued = true;
+                redraw.value += 1;
+              },
+            });
+          };
           const mountKids = (): void => {
+            childPass.done = true;
+            childPass.queued = false;
+
             if (slot.value === null) {
               return;
             }
 
             const children = blockApi.getChildren();
 
+            decoration.children = children;
+            decoration.callbacks = {
+              childAttributes: props.childAttributes,
+              childContentAttributes: props.childContentAttributes,
+            };
+
             // A slotless child's own children live in this slot too. Decoration
             // and the mounted event stay per DIRECT child.
             mountChildBlocks(slot.value, withSlotlessDescendants(children, id => api.blocks.getChildren(id)), lastSlot.current);
             lastSlot.current = slot.value;
-            applyChildDecoration(ledger, children, {
-              childAttributes: props.childAttributes,
-              childContentAttributes: props.childContentAttributes,
-            });
+            decorate();
             emitChildrenMounted(api, blockApi.id, children);
           };
 
-          onMounted(mountKids);
+          onMounted(() => {
+            childPass.run = mountKids;
+            mountKids();
+          });
           onUpdated(mountKids);
+          onBeforeUnmount(() => {
+            if (childPass.run === mountKids) {
+              childPass.run = null;
+              childPass.queued = false;
+            }
+          });
 
-          return () => h('div', { ref: slot, [DATA_ATTR.nestedBlocks]: '' });
+          return () => {
+            redraw.value;
+
+            return h('div', { ref: slot, [DATA_ATTR.nestedBlocks]: '' });
+          };
         },
       });
     }
@@ -568,7 +652,14 @@ export function createVueBlock<Data = BlockToolData>(
       // Vue's reconciliation never registers as a user edit.
       host.setAttribute('data-blok-mutation-free', 'true');
       this.hostEl = host;
+      this.mount(host);
 
+      // Returned synchronously; Vue flushes the teleport on the next tick.
+      return host;
+    }
+
+    /** Puts the component into the registry, which teleports it into the host. */
+    private mount(host: HTMLElement): void {
       const ctx: VueBlockRenderProps<Data> = {
         data: this.dataRef,
         commit: this.commit,
@@ -582,11 +673,25 @@ export function createVueBlock<Data = BlockToolData>(
       this.registry?.register(this.blockApi.id, {
         hostEl: host,
         component: this.wrappedComponent,
-        props: { ctx, notifyMounted: this.notifyMounted },
+        props: { ctx, notifyMounted: this.notifyMounted, notifySetupFailed: this.notifySetupFailed },
       });
+    }
 
-      // Returned synchronously; Vue flushes the teleport on the next tick.
-      return host;
+    private readonly notifySetupFailed = (): void => {
+      this.setupFailed = true;
+    };
+
+    /** Shows new data. A component whose setup threw is replaced by a new one. */
+    private show(next: Readonly<Data>): void {
+      this.mirror = next;
+      this.lastRendered = next;
+      this.dataRef.value = next;
+
+      if (this.setupFailed && this.hostEl !== null) {
+        this.setupFailed = false;
+        this.wrappedComponent = defineWrappedComponent(this.childPass);
+        this.mount(this.hostEl);
+      }
     }
 
     public rendered(): void {
@@ -631,9 +736,7 @@ export function createVueBlock<Data = BlockToolData>(
         return true;
       }
 
-      this.mirror = next;
-      this.lastRendered = next;
-      this.dataRef.value = next;
+      this.show(Object.freeze(takeSnapshot(next)));
 
       // Await Vue's commit. Core drives setData asynchronously inside its
       // RAF-extended Yjs-suppression window, so awaiting nextTick lands the
@@ -748,7 +851,8 @@ export function createVueBlock<Data = BlockToolData>(
     private readonly commit = (patch: Partial<Data>): void => {
       const next = fillDefaults<Data>(spec.propSchema, {
         ...(this.mirror as Record<string, unknown>),
-        ...(patch as Record<string, unknown>),
+        // A copy: the block may commit its own reactive array and edit it again.
+        ...(takeSnapshot(patch) as Record<string, unknown>),
       });
 
       // Idempotent: a patch that changes nothing is a full no-op — no reactive
@@ -758,9 +862,7 @@ export function createVueBlock<Data = BlockToolData>(
         return;
       }
 
-      this.mirror = next;
-      this.lastRendered = next;
-      this.dataRef.value = next;
+      this.show(next);
 
       this.flushDispatch();
     };

@@ -57,3 +57,16 @@ export type { _ConfigMatches, _ContentPropsMatch, _TitlePropsMatch, _Breadcrumbs
 
 // The exposed facade must carry confirmLeave, the ref-side route to Blok.confirmLeave.
 const _exposedConfirmLeave: ReturnType<Published.BlokEditorExposed['confirmLeave']> extends Promise<boolean> ? true : never = true;
+
+// The rendered events carry their real payload: a string must not be accepted.
+type Accepts<Name extends string, Payload> =
+  Published.BlokEditorEmits extends (event: Name, payload: Payload) => void ? true : false;
+
+type _RenderedPayloads = [
+  Expect<Accepts<'blocks-rendered', { count: number }>>,
+  Expect<Equal<Accepts<'blocks-rendered', string>, false>>,
+  Expect<Accepts<'block-rendered', { blockId: string }>>,
+  Expect<Equal<Accepts<'block-rendered', string>, false>>,
+];
+
+export type { _RenderedPayloads };

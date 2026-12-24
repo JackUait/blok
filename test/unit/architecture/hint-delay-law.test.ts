@@ -169,19 +169,6 @@ const ownWaits = (scanned: FileScan, options: ts.ObjectLiteralExpression): strin
   return (named.has('duration') ? [] : ['delay', 'hideDelay']).flatMap((name) => {
     const property = named.get(name);
     const shared = property !== undefined && ts.isPropertyAssignment(property) && ts.isIdentifier(property.initializer)
-      && scanned.bindings.get(property.initializer.text) === 'PASSING_HINT_DELAY';
-
-    return property === undefined || shared ? [] : [`${scanned.rel}:${lineOf(scanned, property)} ${property.getText()}`];
-  });
-};
-
-/** The waits in one options object that do not come from the tooltip module. */
-const ownWaits = (scanned: FileScan, options: ts.ObjectLiteralExpression): string[] => {
-  const named = new Map(options.properties.map((property) => [property.name?.getText() ?? '', property]));
-
-  return (named.has('duration') ? [] : ['delay', 'hideDelay']).flatMap((name) => {
-    const property = named.get(name);
-    const shared = property !== undefined && ts.isPropertyAssignment(property) && ts.isIdentifier(property.initializer)
       && SHARED_WAITS.has(scanned.bindings.get(property.initializer.text) ?? '');
 
     return property === undefined || shared ? [] : [`${scanned.rel}:${lineOf(scanned, property)} ${property.getText()}`];

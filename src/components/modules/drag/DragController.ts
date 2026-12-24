@@ -426,6 +426,10 @@ export class DragController extends Module {
     const isHidden = (block: Block): boolean => block.holder.classList.contains('hidden');
     const parentIds = new Set(BlockManager.blocks.filter(isHidden).map(block => block.parentId));
 
+    if (parentIds.size === 0) {
+      return [];
+    }
+
     return BlockManager.blocks
       .filter(block => block.parentId !== null && parentIds.has(block.parentId) && !isHidden(block))
       .map(block => block.id);

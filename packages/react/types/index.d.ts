@@ -1,6 +1,6 @@
 import type { BlokConfig, BlockToolData, OutputBlockData, OutputData, LooseOutputData } from '@bloklabs/core';
 import type { BlocksToHtmlOptions } from '@bloklabs/core/view';
-import type { BlockAPI, BlockOrigin, BlockToolConstructable, NavigationStep, ToolboxConfigEntry } from '@bloklabs/core';
+import type { BlockAPI, BlockOrigin, BlockToolConstructable, MenuConfig, MoveEvent, NavigationStep, PageHeaderAction, PasteEvent, ToolboxConfigEntry } from '@bloklabs/core';
 import type { InlineToolConstructable, SanitizerConfig } from '@bloklabs/core';
 import type { API, MarkSnapshot, MarkSpec } from '@bloklabs/core';
 import type { Blok, EditorWidth, BlockRenderedPayload, BlocksRenderedPayload } from '@bloklabs/core';
@@ -45,6 +45,10 @@ export { getDirection, normalizeLocale } from '@bloklabs/core/locales';
  *   change pipeline), so dropping the prop UNSETS the handler rather than
  *   leaving a stale one behind. Callback IDENTITY is always live — the adapter
  *   forwards to the latest render, so you never need to memoize them.
+ * - `onError`, `onBeforePaste`, `onImageFailure`, `resolveUser`,
+ *   `onThemeChange`, `onContrastChange` — a new function replaces the old one.
+ *   `onError`, `onImageFailure` and `resolveUser` must be set when the editor
+ *   is created; adding one later has no effect.
  *
  * All other config is consumed once at editor creation.
  */
@@ -165,7 +169,7 @@ export declare const Breadcrumbs: React.ForwardRefExoticComponent<BreadcrumbsPro
  */
 export interface BlokEditorProps
   extends Omit<UseBlokConfig, 'onReady'>,
-    Omit<React.HTMLAttributes<HTMLDivElement>, 'style' | 'onChange'> {
+    Omit<React.HTMLAttributes<HTMLDivElement>, 'style' | 'onChange' | 'onError' | 'onSubmit'> {
   /**
    * When any value changes, the editor is destroyed and recreated. Keep each
    * value referentially stable (primitives or useMemo-stable objects) — a dep
@@ -269,9 +273,9 @@ export declare function useBlokHandle(): BlokEditorHandle;
 
 /**
  * Registers app-wide Blok defaults for every `useBlok` / `<BlokEditor>` rendered
- * beneath it. Per-instance config overrides these, and the `tools` registry is
- * merged (shared registry composes with per-instance additions) rather than
- * replaced. Mirrors Vue's and Angular's `provideBlok`.
+ * beneath it. Per-instance config overrides these. The `tools` registry and the
+ * `migrations` map are merged by name (shared entries compose with per-instance
+ * additions) rather than replaced. Mirrors Vue's and Angular's `provideBlok`.
  *
  * @example
  * ```tsx
@@ -945,6 +949,16 @@ export type ReactToolboxConfigEntry = Omit<ToolboxConfigEntry, 'icon' | 'title'>
 /** Toolbox config for React blocks: single entry or several variants. */
 export type ReactToolboxConfig = ReactToolboxConfigEntry | ReactToolboxConfigEntry[];
 
+/**
+ * First argument of the tool hooks core calls outside React (`onPaste`,
+ * `merge`, `renderSettings`…). Built for each call, so `data`, `config` and
+ * `readOnly` are current then. Do not keep it.
+ */
+export type ReactBlockToolContext<Data, Config = Record<string, unknown>> = Pick<
+  ReactBlockRenderProps<Data, Config>,
+  'data' | 'commit' | 'block' | 'api' | 'readOnly' | 'config'
+>;
+
 /** Spec for {@link createReactBlock}. */
 export interface CreateReactBlockSpec<
   Data extends BlockToolData = BlockToolData,
@@ -1030,6 +1044,74 @@ export interface CreateReactBlockSpec<
    * @param block - this block's per-block API
    */
   isDataReadOnly?: (block: BlockAPI) => boolean;
+  /**
+   * Core's `onPaste` hook: fill this block from pasted content that
+   * `statics.pasteConfig` claimed (a tag, a file or a pattern). Write the data
+   * with `context.commit`. Without this hook core ignores `pasteConfig`.
+   * @param context - this block, see {@link ReactBlockToolContext}
+   * @param event - what was pasted
+   */
+  onPaste?: (context: ReactBlockToolContext<Data, Config>, event: PasteEvent) => void;
+  /**
+   * Core's `merge` hook: Backspace at the start of the next block joins it to
+   * this one. Commit the joined data before returning. Without this hook, or
+   * without an editable field to hold the caret, the block cannot be merged into.
+   * @param context - this block, see {@link ReactBlockToolContext}
+   * @param data - the data of the block that goes away
+   */
+  merge?: (context: ReactBlockToolContext<Data, Config>, data: Partial<Data>) => void;
+  /**
+   * Core's `validate` hook, asked on save. Return false to leave this block
+   * out of the saved document.
+   * @param context - this block, see {@link ReactBlockToolContext}
+   * @param data - the data about to be saved
+   */
+  validate?: (context: ReactBlockToolContext<Data, Config>, data: Data) => boolean;
+  /**
+   * Core's `renderSettings` hook: this block's own items for the block menu.
+   * Called each time the menu opens.
+   * @param context - this block, see {@link ReactBlockToolContext}
+   */
+  renderSettings?: (context: ReactBlockToolContext<Data, Config>) => HTMLElement | MenuConfig;
+  /**
+   * Core's `getContentOffset` hook: how far the content under the pointer is
+   * inset from the block's edges, in px, so the toolbar can sit closer to it.
+   * @param context - this block, see {@link ReactBlockToolContext}
+   * @param hoveredElement - the element under the pointer
+   */
+  getContentOffset?: (context: ReactBlockToolContext<Data, Config>, hoveredElement: Element) => { left: number; right?: number } | undefined;
+  /**
+   * Core's `onNavigationEscape` hook: Escape with the caret in a block inside
+   * this one, nearest container first. Return true to take the key.
+   * @param context - this block, see {@link ReactBlockToolContext}
+   * @param event - the Escape keydown
+   */
+  onNavigationEscape?: (context: ReactBlockToolContext<Data, Config>, event: KeyboardEvent) => boolean;
+  /**
+   * Core's `pageHeaderActions` hook: buttons for the row over the page title.
+   * Asked only of the page's first block. Return [] for none.
+   * @param context - this block, see {@link ReactBlockToolContext}
+   */
+  pageHeaderActions?: (context: ReactBlockToolContext<Data, Config>) => PageHeaderAction[];
+  /**
+   * Core's `confirmDelete` hook, asked before the user's delete. Return false
+   * to keep the block. A throw or a rejection deletes it.
+   * @param context - this block, see {@link ReactBlockToolContext}
+   * @param blockIds - the top blocks the delete removes, this one among them
+   */
+  confirmDelete?: (context: ReactBlockToolContext<Data, Config>, blockIds: string[]) => boolean | Promise<boolean>;
+  /**
+   * Core's `contentBlockIds` hook: ids of the blocks under this one that are
+   * its content. The block menu then offers "Duplicate without content".
+   * @param context - this block, see {@link ReactBlockToolContext}
+   */
+  contentBlockIds?: (context: ReactBlockToolContext<Data, Config>) => string[];
+  /**
+   * Core's `isLocked` hook: true while the user has locked this block. Its
+   * menu then leaves out Duplicate, Move to and Delete. A throw counts as true.
+   * @param context - this block, see {@link ReactBlockToolContext}
+   */
+  isLocked?: (context: ReactBlockToolContext<Data, Config>) => boolean;
   onRendered?: (block: BlockAPI) => void;
   /**
    * Fired ONCE per block instance, after the portal's FIRST commit — the first
@@ -1069,7 +1151,8 @@ export interface CreateReactBlockSpec<
    * ```
    */
   onCreated?: (block: BlockAPI, context: ReactBlockMountedContext) => void;
-  onMoved?: (block: BlockAPI) => void;
+  /** `event` tells where the block came from and whether it moved with a group. */
+  onMoved?: (block: BlockAPI, event: MoveEvent) => void;
   /** `removal.deleted` is true when a local edit deleted the block (see BlockTool.removed). */
   onRemoved?: (block: BlockAPI, removal?: { deleted: boolean }) => void;
 }
@@ -1088,6 +1171,12 @@ export interface ReactBlockMountedContext {
    * Defaults to `'api'`.
    */
   origin: BlockOrigin;
+  /**
+   * Set only with `origin: 'replay'`: `'history'` is this client's own undo or
+   * redo, `'remote'` is a peer's change. Work only the acting client should do
+   * belongs to `'history'`.
+   */
+  replaySource?: 'history' | 'remote';
   /** The editor-level API (`api.blocks`, `api.caret`, `api.events`…). */
   api: API;
 }
@@ -1174,6 +1263,15 @@ export interface InlineToolHandle<Config = Record<string, unknown>, State = void
  */
 export declare function useInlineTool<Config = Record<string, unknown>, State = void>(): InlineToolHandle<Config, State>;
 
+/**
+ * Static members of core's inline tool contract that a React inline tool may
+ * declare. The rest have their own field in the spec.
+ */
+export type InlineToolStatics = Pick<
+  InlineToolConstructable,
+  'describe' | 'allowCaretShortcut' | 'replacesToolbar' | 'tetheredMenu' | 'nativeCaretShortcut' | 'hydrate'
+>;
+
 /** Spec for {@link createReactInlineTool}. */
 export interface CreateReactInlineToolSpec<Config = Record<string, unknown>, State = void> {
   /** Tool type name — the MenuConfig item name (fallback when the tools-map key is unavailable). */
@@ -1218,6 +1316,15 @@ export interface CreateReactInlineToolSpec<Config = Record<string, unknown>, Sta
   sanitize?: SanitizerConfig;
   /** Whether the tool stays available in read-only mode. */
   isReadOnlySupported?: boolean;
+  /**
+   * Statics core reads off the tool class: `describe`, `allowCaretShortcut`,
+   * `replacesToolbar`, `tetheredMenu`, `nativeCaretShortcut`, `hydrate`.
+   * @example
+   * ```ts
+   * statics: { allowCaretShortcut: true }
+   * ```
+   */
+  statics?: InlineToolStatics;
 }
 
 /**
@@ -1355,6 +1462,8 @@ export interface BlokViewProps extends Omit<React.HTMLAttributes<HTMLDivElement>
   classes?: BlocksToHtmlOptions['classes'];
   /** Document direction: set as `dir` on the wrapper, and each block follows its own text. */
   direction?: BlocksToHtmlOptions['direction'];
+  /** Draw the document's own title first, as an `<h1>` with its icon (default `false`). `title` stays the wrapper's tooltip. */
+  documentTitle?: BlocksToHtmlOptions['title'];
 }
 
 /**

@@ -61,15 +61,47 @@ const svgPropName = (name: string): string => (
 );
 
 /**
+ * Split a `style` text into declarations. A `;` inside quotes or brackets
+ * belongs to its value, as in `url(data:image/png;base64,…)`.
+ * @param css - style attribute text
+ */
+const splitDeclarations = (css: string): string[] => {
+  const declarations: string[] = [];
+  const at = { start: 0, depth: 0, quote: '', escaped: false };
+
+  for (const [index, char] of css.split('').entries()) {
+    if (at.escaped) {
+      at.escaped = false;
+    } else if (char === '\\') {
+      at.escaped = true;
+    } else if (at.quote !== '') {
+      at.quote = char === at.quote ? '' : at.quote;
+    } else if (char === '"' || char === "'") {
+      at.quote = char;
+    } else if (char === '(') {
+      at.depth += 1;
+    } else if (char === ')') {
+      at.depth = Math.max(0, at.depth - 1);
+    } else if (char === ';' && at.depth === 0) {
+      declarations.push(css.slice(at.start, index));
+      at.start = index + 1;
+    }
+  }
+
+  return [...declarations, css.slice(at.start)];
+};
+
+/**
  * Convert a sanitized `style` attribute string to a React style object
  * (React only accepts object styles). Custom properties keep their raw name;
- * everything else is camelCased.
+ * everything else is camelCased. `!important` is dropped: React cannot set it,
+ * and the browser ignores a style object value that carries it.
  * @param css - style attribute text
  */
 const styleStringToObject = (css: string): CSSProperties => {
   const style: Record<string, string> = {};
 
-  for (const declaration of css.split(';')) {
+  for (const declaration of splitDeclarations(css)) {
     const separator = declaration.indexOf(':');
 
     if (separator === -1) {
@@ -77,7 +109,7 @@ const styleStringToObject = (css: string): CSSProperties => {
     }
 
     const property = declaration.slice(0, separator).trim();
-    const value = declaration.slice(separator + 1).trim();
+    const value = declaration.slice(separator + 1).replace(/!\s*important\s*$/i, '').trim();
 
     if (property === '' || value === '') {
       continue;
@@ -95,12 +127,14 @@ const styleStringToObject = (css: string): CSSProperties => {
 
 /**
  * Map one ViewNode attribute record to React props.
+ * @param tag - the element's tag name
  * @param attrs - sanitized attributes from the view tree
  * @param key - sibling index used as the React key
  * @param inSvg - whether the element sits in an `<svg>` subtree
  */
-const attrsToProps = (attrs: Record<string, string>, key: number, inSvg: boolean): Record<string, unknown> => {
-  const props: Record<string, unknown> = { key };
+const attrsToProps = (tag: string, attrs: Record<string, string>, key: number, inSvg: boolean): Record<string, unknown> => {
+  // `defaultChecked` counts only on mount, so a changed tick needs a new element.
+  const props: Record<string, unknown> = { key: tag === 'input' && 'checked' in attrs ? `${key}:checked` : key };
 
   for (const [name, value] of Object.entries(attrs)) {
     if (name === 'style') {
@@ -113,7 +147,12 @@ const attrsToProps = (attrs: Record<string, string>, key: number, inSvg: boolean
       continue;
     }
 
-    if (name === 'value') {
+    // HTML gives textarea and select no `value` attribute; React would act on one.
+    if (name === 'value' && (tag === 'textarea' || tag === 'select')) {
+      continue;
+    }
+
+    if (name === 'value' && tag === 'input') {
       props.defaultValue = value;
       continue;
     }
@@ -142,7 +181,7 @@ export const viewNodesToReact = (nodes: ViewNode[], inSvg = false): ReactNode[] 
     }
 
     const svg = inSvg || node.tag === 'svg';
-    const props = attrsToProps(node.attrs, index, svg);
+    const props = attrsToProps(node.tag, node.attrs, index, svg);
 
     if (VOID_ELEMENTS.has(node.tag) || node.children.length === 0) {
       return createElement(node.tag, props);

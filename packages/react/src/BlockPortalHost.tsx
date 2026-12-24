@@ -6,11 +6,18 @@ interface BoundaryState {
   failed: boolean;
 }
 
+interface BoundaryProps {
+  /** The block's props. The registry replaces the object on every change. */
+  resetKey: unknown;
+  children: ReactNode;
+}
+
 /**
  * Wraps a single block's render so a throw inside it can't tear down the whole
- * editor's render tree (only the broken block goes blank).
+ * editor's render tree (only the broken block goes blank). New props draw the
+ * block again: an undo or a data fix may have removed the cause.
  */
-class BlockErrorBoundary extends Component<{ children: ReactNode }, BoundaryState> {
+class BlockErrorBoundary extends Component<BoundaryProps, BoundaryState> {
   public state: BoundaryState = { failed: false };
 
   public static getDerivedStateFromError(): BoundaryState {
@@ -19,6 +26,13 @@ class BlockErrorBoundary extends Component<{ children: ReactNode }, BoundaryStat
 
   public componentDidCatch(): void {
     // Swallowed: one broken block must not unmount its siblings.
+  }
+
+  public componentDidUpdate(previousProps: BoundaryProps, previousState: BoundaryState): void {
+    // `previousState`: without it the update that caused the failure would draw, and throw, once more.
+    if (this.state.failed && previousState.failed && previousProps.resetKey !== this.props.resetKey) {
+      this.setState({ failed: false });
+    }
   }
 
   public render(): ReactNode {
@@ -46,7 +60,7 @@ export function BlockPortalHost({ registry }: BlockPortalHostProps): ReactElemen
         const BlockComponent = entry.component;
 
         return createPortal(
-          <BlockErrorBoundary>
+          <BlockErrorBoundary resetKey={entry.props}>
             <BlockComponent {...entry.props} />
           </BlockErrorBoundary>,
           entry.hostEl,

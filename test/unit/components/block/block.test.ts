@@ -538,6 +538,20 @@ describe('Block', () => {
       expect(block.isEmpty).toBe(false);
     });
 
+    // Highlighted code is tens of thousands of elements, and this is read after every letter.
+    it('does not look for media in a block that has text', () => {
+      const { block } = createBlock();
+
+      block.pluginsContent.textContent = 'filled';
+
+      const one = vi.spyOn(block.holder, 'querySelector');
+      const all = vi.spyOn(block.holder, 'querySelectorAll');
+
+      expect(block.isEmpty).toBe(false);
+      expect(one).not.toHaveBeenCalled();
+      expect(all).not.toHaveBeenCalled();
+    });
+
     it('treats a slash-only block as non-empty', () => {
       const { block } = createBlock();
 

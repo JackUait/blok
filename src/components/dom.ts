@@ -404,28 +404,21 @@ export class Dom {
   }
 
   /**
-   * breadth-first search (BFS)
-   * {@link https://en.wikipedia.org/wiki/Breadth-first_search}
-   * @description Pushes to stack all DOM leafs and checks for emptiness
+   * Checks every leaf of a tree for emptiness, up to the first one with content.
    * @param {Node} node - node to check
    * @param {string} [ignoreChars] - char or substring to treat as empty
    * @returns {boolean}
    */
   public static isEmpty(node: Node, ignoreChars?: string): boolean {
-    const treeWalker = [ node ];
+    if (this.isLeaf(node)) {
+      return this.isNodeEmpty(node, ignoreChars);
+    }
 
-    while (treeWalker.length > 0) {
-      const currentNode = treeWalker.shift();
-
-      if (!currentNode) {
-        continue;
-      }
-
-      if (this.isLeaf(currentNode) && !this.isNodeEmpty(currentNode, ignoreChars)) {
+    // Stops early: this runs after every letter, and highlighted code is tens of thousands of elements.
+    for (const child of node.childNodes) {
+      if (!this.isEmpty(child, ignoreChars)) {
         return false;
       }
-
-      treeWalker.push(...Array.from(currentNode.childNodes));
     }
 
     return true;

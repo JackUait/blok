@@ -466,6 +466,7 @@ test.describe('React editor lifecycle', () => {
     await page.goto(URL);
     await expect(bodyOf(page)).toHaveText('body one');
     await expect(page.getByTestId('note')).toHaveText('note one');
+    await page.waitForFunction(() => (window as unknown as { lifecycle: Lifecycle }).lifecycle.editor !== null);
   });
 
   test('switching document, read-only and theme in one commit saves the last edit to its own document', async ({ page }) => {

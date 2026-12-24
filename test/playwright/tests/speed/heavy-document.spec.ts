@@ -52,6 +52,16 @@ const documentOf = (size: number): OutputBlockData[] => Array.from({ length: Mat
   ];
 }).flat();
 
+const tableOf = (cells: number): OutputBlockData[] => {
+  const cellId = (row: number, column: number): string => `r${row}c${column}`;
+  const rows = Array.from({ length: cells / 10 }, (_, row) => Array.from({ length: 10 }, (_cell, column) => cellId(row, column)));
+
+  return [
+    { id: 'table', type: 'table', data: { withHeadings: false, content: rows.map((row) => row.map((id) => ({ blocks: [id] }))) }, content: rows.flat() },
+    ...rows.flat().map((id) => ({ id, type: 'paragraph', data: { text: 'Line' }, parent: 'table' })),
+  ];
+};
+
 const settle = (page: Page): Promise<void> => page.evaluate(() => new Promise<void>((resolve) => {
   requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 300)));
 }));
@@ -78,7 +88,7 @@ const withoutDevChecks = async (page: Page): Promise<() => boolean> => {
   return () => found.any;
 };
 
-const open = async (page: Page, size: number): Promise<void> => {
+const open = async (page: Page, documentBlocks: OutputBlockData[]): Promise<void> => {
   const turnedOff = await withoutDevChecks(page);
 
   await page.goto(TEST_PAGE_URL);
@@ -86,18 +96,18 @@ const open = async (page: Page, size: number): Promise<void> => {
   await page.evaluate(async (blocks) => {
     // A variable keeps TypeScript from resolving the built file.
     const toolsUrl = '/dist/tools.mjs';
-    const { Paragraph, Header, List, Quote, Toggle } = await import(toolsUrl) as Record<string, unknown>;
+    const { Paragraph, Header, List, Quote, Toggle, Table } = await import(toolsUrl) as Record<string, unknown>;
     const holder = document.createElement('div');
 
     holder.id = 'speed';
     document.body.appendChild(holder);
     window.blokInstance = new window.Blok({
       holder,
-      tools: { paragraph: Paragraph, header: Header, list: List, quote: Quote, toggle: Toggle } as never,
+      tools: { paragraph: Paragraph, header: Header, list: List, quote: Quote, toggle: Toggle, table: Table } as never,
       data: { blocks },
     });
     await window.blokInstance.isReady;
-  }, documentOf(size));
+  }, documentBlocks);
   expect(turnedOff(), 'the build no longer has the switch of the development checks (resolveRuntimeEnv)').toBe(true);
   await settle(page);
 };
@@ -119,6 +129,8 @@ const selectAll = async (page: Page): Promise<void> => {
 
 interface Scenario {
   name: string;
+  /** The document at a size; a mix of blocks when left out. */
+  document?: (size: number) => OutputBlockData[];
   before: (page: Page) => Promise<void>;
   act: (page: Page) => Promise<void>;
 }
@@ -205,6 +217,21 @@ const ONE_BLOCK: Scenario[] = [
   },
 ];
 
+const ONE_CELL: Scenario[] = [
+  { name: 'typing in a table cell', document: tableOf, before: (page) => caretIn(page, 'r2c1'), act: (page) => press(page, 'a') },
+  { name: 'Tab to the next cell', document: tableOf, before: (page) => caretIn(page, 'r2c1'), act: (page) => press(page, 'Tab') },
+  {
+    name: 'selecting table cells',
+    document: tableOf,
+    before: nothing,
+    act: async (page) => {
+      const box = await boxOf(page.locator('[data-blok-id="r2c1"]'));
+
+      await dragDown(page, { x: box.x + 5, y: box.y + box.height / 2 });
+    },
+  },
+];
+
 const EVERY_BLOCK: Scenario[] = [
   { name: 'selecting everything', before: inTarget, act: selectAll },
   { name: 'indenting everything', before: selectAll, act: (page) => press(page, 'Tab') },
@@ -228,11 +255,11 @@ const EVERY_BLOCK: Scenario[] = [
 ];
 
 /** A page of its own per count: on a reused page Chrome misses loops it compiled before. */
-const workAt = async (browser: Browser, size: number, { before, act }: Scenario): Promise<number> => {
+const workAt = async (browser: Browser, size: number, { document = documentOf, before, act }: Scenario): Promise<number> => {
   const context = await browser.newContext();
   const page = await context.newPage();
 
-  await open(page, size);
+  await open(page, document(size));
   await before(page);
   await settle(page);
 
@@ -276,7 +303,7 @@ test.describe('a heavy document stays fast', () => {
     ensureBlokBundleBuilt();
   });
 
-  for (const scenario of ONE_BLOCK) {
+  for (const scenario of [...ONE_BLOCK, ...ONE_CELL]) {
     test(`${scenario.name} costs the same in a long document`, async ({ browser }) => {
       const perBlock = (short: number, long: number): number => (long - short) / (LONG - SHORT);
 

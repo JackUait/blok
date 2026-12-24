@@ -1319,6 +1319,16 @@ describe('blocksToHtml', () => {
       expect(html).toBe('<section>Box<p>Inside</p></section>');
     });
 
+    it('keeps the text of saved blocks handed to renderBlocks', () => {
+      const saved = { type: 'paragraph', data: { text: [{ text: 'Hello ' }, { text: 'world', marks: { bold: true } }] } };
+      const top = blocksToHtml(doc([saved]));
+
+      expect(top).toContain('Hello ');
+      expect(blocksToHtml(doc([{ type: 'widget', data: {} }]), {
+        renderers: { widget: (_data, ctx) => ctx.renderBlocks([saved]) },
+      })).toBe(top);
+    });
+
     it('exposes renderBlocks for rendering arbitrary block arrays', () => {
       const html = blocksToHtml(
         doc([{ type: 'widget', data: {} }]),
@@ -2062,5 +2072,21 @@ describe('blocksToHtml — neighbour marks for the gap rules', () => {
 
     expect(holders.map((tag) => `${/data-blok-component="([a-z_]+)"/.exec(tag)?.[1]}:${/data-blok-follows="([a-z-]+)"/.exec(tag)?.[1] ?? '-'}`))
       .toEqual(['page:-', 'page:page', 'toggle:-', 'toggle:list', 'paragraph:-']);
+  });
+});
+
+describe('blocksToHtml: very long lists', () => {
+  const item = (id: number, style: string): OutputBlockData => ({ id: String(id), type: 'list', data: { text: 'a', style } });
+
+  it('renders 20,000 items of one list', () => {
+    const html = blocksToHtml(doc(Array.from({ length: 20_000 }, (_, i) => item(i, 'unordered'))));
+
+    expect(html).toBe(`<ul>${'<li>a</li>'.repeat(20_000)}</ul>`);
+  });
+
+  it('renders 20,000 lists of alternating styles', () => {
+    const html = blocksToHtml(doc(Array.from({ length: 20_000 }, (_, i) => item(i, i % 2 === 0 ? 'unordered' : 'ordered'))));
+
+    expect(html).toBe('<ul><li>a</li></ul><ol><li>a</li></ol>'.repeat(10_000));
   });
 });

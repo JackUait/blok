@@ -707,6 +707,9 @@ describe('BlocksAPI — mutation coverage', () => {
         lastEditedAt: undefined,
         lastEditedBy: undefined,
         lastEditedWith: undefined,
+        createdAt: undefined,
+        createdBy: undefined,
+        createdWith: undefined,
         origin: 'api',
       });
     });

@@ -130,6 +130,15 @@ describe('equalsOutputData', () => {
       expect(equalsOutputData({ icon: null, blocks: [] }, { blocks: [] })).toBe(true);
     });
 
+    it('detects a cover change and treats absent and null covers as none', () => {
+      const cover = { type: 'gallery' as const, id: 'dusk' };
+
+      expect(equalsOutputData({ cover, blocks: [] }, { cover: { id: 'dusk', type: 'gallery' }, blocks: [] })).toBe(true);
+      expect(equalsOutputData({ cover, blocks: [] }, { cover: { type: 'gallery', id: 'dawn' }, blocks: [] })).toBe(false);
+      expect(equalsOutputData({ cover, blocks: [] }, { blocks: [] })).toBe(false);
+      expect(equalsOutputData({ cover: null, blocks: [] }, { blocks: [] })).toBe(true);
+    });
+
     it('compares icons by structure, not key order', () => {
       expect(equalsOutputData(
         { icon: { type: 'emoji', value: '🚀' }, blocks: [] },
@@ -260,6 +269,22 @@ describe('normalizeOutputBlocks', () => {
 });
 
 describe('normalizeOutputData', () => {
+  it('keeps the page title, icon and cover', () => {
+    const page: OutputData = {
+      title: 'T',
+      icon: { type: 'emoji', value: '🚀' },
+      cover: { type: 'gallery', id: 'dusk' },
+      blocks: [],
+    };
+
+    expect(normalizeOutputData(page)).toEqual(page);
+  });
+
+  it('drops an empty title and null page fields', () => {
+    expect(normalizeOutputData({ title: '', icon: null, cover: null, blocks: [] })).toEqual({ blocks: [] });
+    expect(normalizeOutputData({ title: null, blocks: [] })).toEqual({ blocks: [] });
+  });
+
   it('normalizes a whole loose document into the strict saved shape', () => {
     const normalized = normalizeOutputData({
       time: 123,

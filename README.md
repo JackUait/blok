@@ -206,7 +206,7 @@ Blok keeps a 56px gutter beside the text for its + and ⋮⋮ buttons. It drops 
 
 - `@bloklabs/core/markdown`: `markdownToBlocks(md)` turns Markdown into Blok data.
 - `@bloklabs/core/migrate`: upgrades saved data, and converts saved Editor.js documents.
-- `@bloklabs/core/locales`: the language files, if you want to load them yourself.
+- `@bloklabs/core/locales`: the language files, if you want to load them yourself. `loadEmojiNames(code)` gives emoji names and search words.
 - `@bloklabs/core/icons`: the editor's icons as SVG strings.
 
 </details>

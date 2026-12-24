@@ -36,6 +36,7 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 const root = resolve(__dirname, '../../..');
@@ -135,7 +136,14 @@ describe('Svelte fixture import-map law', () => {
   const fixture = 'test/playwright/fixtures/svelte-test.html';
 
   it('every bare import of the compiled fixture app is mapped', () => {
-    const bareImports = extractBareImports(readFileSync(svelteBundle, 'utf8'));
+    // Parsed: the bundle keeps Svelte's `@import` comments, which a text search takes for imports.
+    const bareImports = ts
+      .createSourceFile('svelte-app.mjs', readFileSync(svelteBundle, 'utf8'), ts.ScriptTarget.Latest)
+      .statements.filter((statement) => ts.isImportDeclaration(statement) || ts.isExportDeclaration(statement))
+      .flatMap(({ moduleSpecifier }) =>
+        moduleSpecifier !== undefined && ts.isStringLiteral(moduleSpecifier) ? [moduleSpecifier.text] : []
+      )
+      .filter((specifier) => !specifier.startsWith('.') && !specifier.startsWith('/'));
     const imports = extractImportMap(readFileSync(resolve(root, fixture), 'utf8'));
 
     expect(bareImports).toContain('@bloklabs/core');

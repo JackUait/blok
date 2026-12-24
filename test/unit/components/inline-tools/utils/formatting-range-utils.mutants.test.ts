@@ -120,7 +120,7 @@ describe('formatting range utils mutants', () => {
       for (let node: Node | null = nodes.currentNode; node !== null; node = nodes.nextNode()) {
         const size = node.nodeType === Node.ELEMENT_NODE ? node.childNodes.length : (node.textContent ?? '').length;
 
-        points.push(...Array.from({ length: size + 1 }, (_, offset): [Node, number] => [node as Node, offset]));
+        points.push(...Array.from({ length: size + 1 }, (_, offset): [Node, number] => [node, offset]));
         if (node.nodeType === Node.TEXT_NODE) {
           texts.push(node as Text);
         }

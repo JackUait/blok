@@ -1784,17 +1784,18 @@ export class BlockYjsSync {
    * @param docParentId - its doc parent (null = root)
    * @param order - the doc order known to memory, including `blockId`; a
    *   batch computes it once
+   * @param slot - where `blockId` is in `order`
    */
   private docPlacementInMemory(
     blockId: string,
     docParentId: string | null,
-    order: string[] = this.docOrderKnownToMemory(new Set([blockId]))
+    order: string[] = this.docOrderKnownToMemory(new Set([blockId])),
+    slot: number = order.indexOf(blockId)
   ): TreePlacement | undefined {
     const getBlock = (id: string): Block | undefined => this.repository.getBlockById(id);
     const parent = docParentId === null ? undefined : getBlock(docParentId);
     const block = getBlock(blockId);
     const oldParent = block === undefined || block.parentId === null ? undefined : getBlock(block.parentId);
-    const slot = order.indexOf(blockId);
 
     if (
       slot === -1
@@ -1824,11 +1825,15 @@ export class BlockYjsSync {
         && (typeof raw === 'string' ? raw : null) === docParentId
         && !isUnderBlock(sibling);
     };
-    const earlier = order.slice(0, slot).reverse();
-    const parentAt = docParentId === null ? -1 : earlier.indexOf(docParentId);
-    const afterId = (parentAt === -1 ? earlier : earlier.slice(0, parentAt)).find(isDocSibling);
+    const cursor = { at: slot - 1 };
 
-    return { parentId: docParentId, afterId: afterId ?? null };
+    while (cursor.at >= 0 && order[cursor.at] !== docParentId && !isDocSibling(order[cursor.at])) {
+      cursor.at--;
+    }
+
+    const afterId = order[cursor.at];
+
+    return { parentId: docParentId, afterId: afterId === undefined || afterId === docParentId ? null : afterId };
   }
 
   /**
@@ -2340,8 +2345,9 @@ export class BlockYjsSync {
     // inserts into the memory array as it goes, so a per-block recompute would
     // shift the indices of the blocks still to come.
     const order = this.docOrderKnownToMemory(new Set(candidates.map((entry) => entry.blockId)));
+    const places = new Map(order.map((id, index) => [id, index]));
     const toCreate = candidates
-      .map((entry) => ({ ...entry, docIndex: order.indexOf(entry.blockId) }))
+      .map((entry) => ({ ...entry, docIndex: places.get(entry.blockId) ?? -1 }))
       .filter((entry) => entry.docIndex !== -1);
 
     if (toCreate.length === 0) {
@@ -2367,7 +2373,7 @@ export class BlockYjsSync {
       for (const entry of toCreate) {
         // Against the live array: earlier entries of this batch are in it and
         // may be this entry's doc neighbour.
-        const placement = this.docPlacementInMemory(entry.blockId, entry.parentId ?? null, order);
+        const placement = this.docPlacementInMemory(entry.blockId, entry.parentId ?? null, order, entry.docIndex);
         const targetIndex = placement !== undefined
           ? this.flatIndexFor(placement)
           : this.memoryIndexFromDocNeighbour(entry.blockId, entry.parentId, order);

@@ -2063,6 +2063,38 @@ describe('Blocks', () => {
   });
 
   describe('activateBlock', () => {
+    it('does not look through the blocks still to come when the block goes last', () => {
+      const blocks = createBlocks();
+      const batch = Array.from({ length: 60 }, (_, index) => createMockBlock(`b${index}`));
+      const child = createMockBlock('child', 'paragraph', 'b0');
+
+      batch.forEach((block, index) => blocks.addToArray(index, block));
+      blocks.activateBlock(batch[0]);
+      // The block before may sit inside another one.
+      blocks.addToArray(1, child);
+      batch[0].holder.appendChild(child.holder);
+
+      const late = batch[50].holder;
+      const looked = vi.spyOn(late, 'parentElement', 'get');
+
+      batch.slice(1, 40).forEach((block) => blocks.activateBlock(block));
+
+      expect(looked).not.toHaveBeenCalled();
+      expect(Array.from(workingArea.children)).toEqual(batch.slice(0, 40).map((block) => block.holder));
+    });
+
+    it('still goes before a later block that is already on the page', () => {
+      const blocks = createBlocks();
+      const [first, middle, last] = ['first', 'middle', 'last'].map((id) => createMockBlock(id));
+
+      blocks.push(first);
+      blocks.push(last);
+      blocks.addToArray(1, middle);
+      blocks.activateBlock(middle);
+
+      expect(Array.from(workingArea.children)).toEqual([first.holder, middle.holder, last.holder]);
+    });
+
     it('inserts block into DOM and calls RENDERED when holder is not connected', () => {
       const blocks = createBlocks();
       const block1 = createMockBlock('block-1');

@@ -668,13 +668,15 @@ export class Blocks {
 
   /** The first holder directly in `target` among the blocks from `from` up to `end`. */
   private firstHolderIn(target: Element, from: number, end: number): HTMLElement | undefined {
+    // Read once: `this` is a proxy, and it would run for every block passed.
+    const { blocks } = this;
     const cursor = { index: from };
 
-    while (cursor.index < end && this.blocks[cursor.index].holder.parentElement !== target) {
+    while (cursor.index < end && blocks[cursor.index].holder.parentElement !== target) {
       cursor.index++;
     }
 
-    return cursor.index < end ? this.blocks[cursor.index].holder : undefined;
+    return cursor.index < end ? blocks[cursor.index].holder : undefined;
   }
 
   /**
@@ -820,7 +822,10 @@ export class Blocks {
    * sibling follows. Keeps DOM parent aligned with `parentId === null`.
    */
   private insertAtRootLevel(block: Block, insertIndex: number): void {
-    const nextTopLevel = this.firstHolderIn(this.workingArea, insertIndex + 1, this.blocks.length);
+    const previous = this.blocks[insertIndex - 1]?.holder;
+    // Opening a shared document adds block after block at the end, with every later one not on the page yet.
+    const isLast = previous !== undefined && this.workingArea.lastElementChild?.contains(previous) === true;
+    const nextTopLevel = isLast ? undefined : this.firstHolderIn(this.workingArea, insertIndex + 1, this.blocks.length);
 
     if (nextTopLevel !== undefined) {
       nextTopLevel.insertAdjacentElement('beforebegin', block.holder);

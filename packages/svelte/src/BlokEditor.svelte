@@ -86,8 +86,12 @@
       retire: () => {
         const old = data;
         const writeIfUnchanged = (saved: OutputData): void => {
-          if (untrack(() => data) === old) {
-            data = saved;
+          try {
+            if (untrack(() => data) === old) {
+              data = saved;
+            }
+          } catch {
+            // With `bind:data={note.doc}` and `note = null` there is nothing to write to.
           }
         };
 
@@ -114,6 +118,8 @@
         if (latest !== old && latest !== own && data !== latest) {
           data = latest;
         }
+        // Kept, it would hide a switch back to this very document.
+        seen.own = undefined;
       },
     }
   );

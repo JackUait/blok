@@ -1,7 +1,7 @@
 import { createRawSnippet, flushSync } from 'svelte';
 import { createAttachmentKey } from 'svelte/attachments';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BindHost, BlokEditor, LegacyHost } from './fixtures/components.js';
+import { BindHost, BlokEditor, LegacyHost, NoteHost } from './fixtures/components.js';
 import { cleanup, renderComponent, settle } from './fixtures/harness.svelte.js';
 import { bloks, lastBlok, type MockBlok } from './fixtures/mock-blok.js';
 import type { OutputData } from '@/types';
@@ -406,6 +406,46 @@ describe('the final save', () => {
     late(doc('A last'), {});
     flushSync();
     expect(textOf(view.app.read().doc)).toBe('B');
+  });
+
+  it('never puts the last edit of one document into another on a quick way back', async () => {
+    const { view, blok } = await startBind({ variant: 'one', swap: 'recreate' });
+    const kept = doc('A typed');
+
+    save(blok, kept);
+    view.app.switchTo('B');
+    flushSync();
+    const second = lastBlok();
+
+    second.resolveReady();
+    await settle();
+    second.beforeDestroy = () => emitSave(second, doc('B last'));
+    view.app.switchTo('A');
+    view.app.setDoc(kept);
+    flushSync();
+    expect(textOf(lastBlok().config.data as OutputData)).toBe('A typed');
+    expect(textOf(view.app.read().doc)).toBe('A typed');
+  });
+
+  it('goes to onSave alone, without an error, when the bound object is gone', async () => {
+    const uncaught = vi.fn();
+    const onSave = vi.fn();
+    const view = renderComponent(NoteHost, { first: { doc: doc('A') }, onSave });
+    const blok = lastBlok();
+    const late = blok.config.onSave as (data: OutputData, api: unknown) => void;
+
+    blok.resolveReady();
+    await settle();
+    blok.beforeDestroy = () => emitSave(blok, doc('last'));
+    process.on('uncaughtException', uncaught);
+    view.app.close();
+    flushSync();
+    await settle();
+    process.off('uncaughtException', uncaught);
+    expect(uncaught).not.toHaveBeenCalled();
+
+    expect(() => late(doc('later'), {})).not.toThrow();
+    expect(onSave.mock.calls.map(([data]) => textOf(data as OutputData))).toEqual(['last', 'later']);
   });
 });
 

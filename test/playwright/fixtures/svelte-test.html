@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blok Svelte Adapter E2E Test</title>
+  <script type="importmap">
+  {
+    "imports": {
+      "@bloklabs/core": "/dist/blok.mjs?_v=1",
+      "@bloklabs/core/adapters": "/dist/adapters.mjs?_v=1",
+      "@bloklabs/core/locales": "/dist/locales.mjs?_v=1",
+      "@bloklabs/core/view": "/dist/view.mjs?_v=1"
+    }
+  }
+  </script>
+  <style>
+    body { font-family: sans-serif; padding: 20px; }
+    #editor-container { border: 1px solid #ccc; min-height: 200px; padding: 10px; margin: 10px 0; }
+    button { margin-right: 8px; padding: 4px 12px; }
+    pre { white-space: pre-wrap; background: #f5f5f5; padding: 10px; margin-top: 10px; font-family: monospace; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="module">
+    import { start } from '/test/playwright/fixtures/vendor/svelte-app.mjs?_v=1';
+
+    const { Paragraph, Header } = await import('/dist/tools.mjs?_v=1');
+
+    start(document.getElementById('root'), {
+      tools: { paragraph: { class: Paragraph }, header: { class: Header } },
+      // ?title=1 turns the page title on and places it with BlokTitle.
+      withTitle: new URLSearchParams(window.location.search).has('title'),
+      onEditor: (editor) => {
+        window.__blokEditor = editor;
+      },
+    });
+  </script>
+</body>
+</html>

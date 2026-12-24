@@ -128,3 +128,17 @@ describe('React fixture import-map law', () => {
     ).toEqual([]);
   });
 });
+
+describe('Svelte fixture import-map law', () => {
+  // scripts/build-svelte-vendor.mjs leaves only the core specifiers external.
+  const svelteBundle = resolve(root, 'test/playwright/fixtures/vendor/svelte-app.mjs');
+  const fixture = 'test/playwright/fixtures/svelte-test.html';
+
+  it('every bare import of the compiled fixture app is mapped', () => {
+    const bareImports = extractBareImports(readFileSync(svelteBundle, 'utf8'));
+    const imports = extractImportMap(readFileSync(resolve(root, fixture), 'utf8'));
+
+    expect(bareImports).toContain('@bloklabs/core');
+    expect(bareImports.filter((specifier) => imports[specifier] === undefined)).toEqual([]);
+  });
+});

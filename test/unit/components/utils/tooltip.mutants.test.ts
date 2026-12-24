@@ -14,7 +14,7 @@ const VIEWPORT_WIDTH = 1024;
 const VIEWPORT_HEIGHT = 768;
 
 /** Mirrors DEFAULT_OFFSET in the module: every space calculation subtracts it. */
-const ANCHOR_OFFSET = 10;
+const ANCHOR_OFFSET = 6;
 
 const TOOLTIP_SELECTOR = `[${DATA_ATTR.interface}="${TOOLTIP_INTERFACE_VALUE}"]`;
 
@@ -164,7 +164,7 @@ describe('Tooltip utility — mutation coverage', () => {
         'py-[5px]',
         'text-text-on-accent',
         'text-xs',
-        'text-center',
+        'text-start',
         'leading-[16.8px]',
         'box-border',
         'w-max',
@@ -864,7 +864,7 @@ describe('Tooltip utility — mutation coverage', () => {
       showReadout(anchor, 'bottom clamp', { placement: 'right' });
 
       // Unclamped this lands at 745px and the bubble hangs off-screen.
-      expect(wrapper.style.top).toBe(`${VIEWPORT_HEIGHT - 30}px`);
+      expect(wrapper.style.top).toBe(`${VIEWPORT_HEIGHT - 30 - 4}px`);
     });
 
     it('defaults to bottom, including when placement is passed as undefined', () => {

@@ -9,6 +9,7 @@ import {
   PASSING_HINT_DELAY,
   show,
   showReadout,
+  TAB_HINT_DELAY,
 } from '../../../../src/components/utils/tooltip';
 
 const getWrapper = (): HTMLElement | null =>
@@ -51,6 +52,29 @@ describe('Tooltip hint delay law: hints show on hover only, after a delay', () =
   it('waits 180ms, and 330ms on a control that people often only pass (USER, 2026-12-24)', () => {
     expect([HINT_DELAY, PASSING_HINT_DELAY]).toEqual([180, 330]);
     expect(MIN_HINT_DELAY).toBe(HINT_DELAY);
+  });
+
+  it('waits 510ms on a view tab, whose name already shows', () => {
+    expect(TAB_HINT_DELAY).toBe(510);
+  });
+
+  it('shows at once on a control that says so, but not under an open menu', () => {
+    const target = createTarget();
+
+    onHover(target, 'hint', { atOnce: true });
+    hoverIn(target);
+    vi.advanceTimersByTime(0);
+    expect(isShown()).toBe(true);
+
+    hoverOut(target);
+    vi.advanceTimersByTime(60);
+    const menu = document.createElement('div');
+
+    menu.setAttribute('data-blok-popover-opened', 'true');
+    document.body.append(menu);
+    hoverIn(target);
+    vi.advanceTimersByTime(HINT_DELAY);
+    expect(isShown()).toBe(false);
   });
 
   it('leaves 60ms after the pointer', () => {

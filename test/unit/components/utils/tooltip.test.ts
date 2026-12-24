@@ -455,12 +455,12 @@ describe('Tooltip utility', () => {
     /**
      * Wrapper is `position: fixed` and `getBoundingClientRect()` is already
      * viewport-relative, so `scrollY` must NOT be added here. Before the
-     * switch to `fixed`, this test expected `98px` (= 75 + 5 + 10 + 8); the
+     * switch to `fixed`, this test expected the `5` on top too; the
      * `5` was the scroll offset that now lives implicitly in the fixed
-     * layout. Expected value today = 75 + 10 + 8 = 93.
+     * layout. Expected value today = 75 + 6 + 8 = 89.
      */
     expect(wrapper?.style.left).toBe('35px');
-    expect(wrapper?.style.top).toBe('93px');
+    expect(wrapper?.style.top).toBe('89px');
     expect(wrapper?.getAttribute('data-blok-placement')).toBe('bottom');
   });
 
@@ -488,7 +488,7 @@ describe('Tooltip utility', () => {
     showReadout(target, 'left', { placement: 'left',
       marginLeft: 15 });
 
-    expect(wrapper?.style.left).toBe('145px');
+    expect(wrapper?.style.left).toBe('149px');
     expect(wrapper?.style.top).toBe('110px');
     expect(wrapper?.getAttribute('data-blok-placement')).toBe('left');
   });
@@ -517,7 +517,7 @@ describe('Tooltip utility', () => {
     showReadout(target, 'right', { placement: 'right',
       marginRight: 6 });
 
-    expect(wrapper?.style.left).toBe('276px');
+    expect(wrapper?.style.left).toBe('272px');
     expect(wrapper?.style.top).toBe('45px');
     expect(wrapper?.getAttribute('data-blok-placement')).toBe('right');
   });
@@ -549,10 +549,10 @@ describe('Tooltip utility', () => {
     /**
      * Fixed positioning means the `scrollTop` fallback branch is a no-op:
      * `getBoundingClientRect()` already gives viewport-Y, and a fixed
-     * wrapper anchors to the viewport. Expected top = 120 − 24 − 10 = 86.
+     * wrapper anchors to the viewport. Expected top = 120 − 24 − 6 = 90.
      */
     expect(wrapper?.style.left).toBe('50px');
-    expect(wrapper?.style.top).toBe('86px');
+    expect(wrapper?.style.top).toBe('90px');
     expect(wrapper?.getAttribute('data-blok-placement')).toBe('top');
   });
 
@@ -958,7 +958,7 @@ describe('Tooltip utility', () => {
     // When tooltip is promoted to Top Layer, its containing block is the
     // viewport. `getBoundingClientRect()` is already viewport-relative, so
     // adding scrollY would shift the tooltip off-screen. Expect raw rect coords.
-    expect(wrapper.style.top).toBe('93px');
+    expect(wrapper.style.top).toBe('89px');
   });
 
   it('promotes tooltip wrapper to CSS Top Layer on show so it renders above open popovers', () => {
@@ -1059,9 +1059,9 @@ describe('Tooltip utility', () => {
     showReadout(target, 'top', { placement: 'top' });
 
     // left = elementLeft + clientWidth/2 - wrapperWidth/2 = 200 + 20 - 40 = 180
-    // top  = elementTop  + 0 (Top Layer)  - wrapperHeight - offsetTop = 300 - 24 - 10 = 266
+    // top  = elementTop  + 0 (Top Layer)  - wrapperHeight - offsetTop = 300 - 24 - 6 = 270
     expect(wrapper.style.left).toBe('180px');
-    expect(wrapper.style.top).toBe('266px');
+    expect(wrapper.style.top).toBe('270px');
     expect(wrapper.getAttribute('data-blok-placement')).toBe('top');
   });
 
@@ -1133,10 +1133,10 @@ describe('Tooltip utility', () => {
       const { target, wrapper } = setUp();
 
       showReadout(target, 'x', { placement: 'left', align: 'start' });
-      expect(placed(wrapper)).toEqual({ left: '110px', top: '300px' });
+      expect(placed(wrapper)).toEqual({ left: '114px', top: '300px' });
 
       showReadout(target, 'x', { placement: 'right', align: 'start' });
-      expect(placed(wrapper)).toEqual({ left: '370px', top: '300px' });
+      expect(placed(wrapper)).toEqual({ left: '366px', top: '300px' });
     });
 
     it('drops the content padding, centring and line height for bare content', () => {
@@ -1145,7 +1145,7 @@ describe('Tooltip utility', () => {
 
       showReadout(target, 'x', { placement: 'top', bare: true });
 
-      expect(content?.className).not.toMatch(/px-|py-|text-center|leading-|w-max|max-w-/);
+      expect(content?.className).not.toMatch(/px-|py-|text-start|leading-|w-max|max-w-/);
       expect(content?.className).toMatch(/text-text-on-accent/);
     });
 
@@ -1190,17 +1190,17 @@ describe('Tooltip utility', () => {
       expect(content?.className).toMatch(/text-text-on-accent/);
     });
 
-    it('the next plain hint is centred, 10px off, with the default padding again', () => {
+    it('the next plain hint stands centred, 6px off, with the default padding again', () => {
       const { target, wrapper } = setUp();
       const content = document.querySelector<HTMLElement>('[data-blok-testid="tooltip-content"]');
 
       showReadout(target, 'x', { placement: 'top', align: 'start', gap: 6, bare: true });
       showReadout(target, 'x', { placement: 'top' });
 
-      // left = 200 + 80 - 40; top = 300 - 24 - 10
-      expect(placed(wrapper)).toEqual({ left: '240px', top: '266px' });
+      // left = 200 + 80 - 40; top = 300 - 24 - 6
+      expect(placed(wrapper)).toEqual({ left: '240px', top: '270px' });
       expect(content?.className).toMatch(/px-\[8px\]/);
-      expect(content?.className).toMatch(/text-center/);
+      expect(content?.className).toMatch(/text-start/);
     });
   });
 
@@ -1267,8 +1267,8 @@ describe('Tooltip utility', () => {
 
     expect(wrapper.getAttribute('data-blok-placement')).toBe('top');
     expect(wrapper.getAttribute('data-side')).toBe('top');
-    // top = triggerTop(730) − offset(10) − wrapperHeight(100) = 620
-    expect(wrapper.style.top).toBe('620px');
+    // top = triggerTop(730) − offset(6) − wrapperHeight(100) = 624
+    expect(wrapper.style.top).toBe('624px');
   });
 
   it('clamps a bottom-placed tooltip horizontally so it stays within the viewport', () => {
@@ -1294,8 +1294,8 @@ describe('Tooltip utility', () => {
     showReadout(target, 'clamp', { placement: 'bottom' });
 
     // Raw left = triggerLeft(1000) + clientWidth/2(50) − wrapperWidth/2(100) = 950;
-    // right edge 950 + 200 = 1150 > viewport width 1024 → clamp to 1024 − 200 = 824.
-    expect(wrapper.style.left).toBe('824px');
+    // right edge 950 + 200 = 1150 > viewport width 1024 → it stops 4 from the edge: 1024 − 200 − 4 = 820.
+    expect(wrapper.style.left).toBe('820px');
     // Placement is unchanged (fits vertically) so data-side mirrors the request.
     expect(wrapper.getAttribute('data-side')).toBe('bottom');
   });

@@ -48,12 +48,26 @@ A hint (tooltip) NEVER shows instantly. It shows only when the pointer hovers it
 
 - Use `onHover` or `show` from `src/components/utils/tooltip.ts`. They wait `HINT_DELAY`, 180ms, as Notion does (USER, 2026-12-24): long enough that a pointer passing by opens nothing, short enough to feel ready. A shorter `delay` from a host is raised to it. A hint leaves 60ms after the pointer. There is no warm window, so moving to the next trigger waits again.
 - The plus button and the block handle wait `PASSING_HINT_DELAY`, 330ms (USER, 2026-12-24): the pointer crosses them on its way to the text. Nothing else does.
+- A view tab waits `TAB_HINT_DELAY`, 510ms: its name already shows. The table's add bars and its corner pass `atOnce` and wait for nothing: they show only near the pointer, so reaching one is on purpose (USER, 2026-12-24).
 - These are the only hint times. A call site passes no number and no constant of its own, not for leaving either.
 - `showReadout` skips the wait. Use it only for live feedback during a gesture, like the table's `3×4` size readout while dragging. Never use it for a hover hint.
 - Do not add a `focus`/`focusin` listener that shows a hint.
 - Hover cards with their own timer follow the same rule: the toolbox preview card (`src/components/ui/toolbox-preview.ts`) and the link hover card. No warm window. One exception (USER, 2026-10-07): an open toolbox preview card moves to the next row and swaps its drawing at once, and stays open over a section label; only its first open waits.
 - One exception (USER, 2026-12-14): the breadcrumb navigator (`src/components/breadcrumbs/navigator.ts`) is a menu, not a hint. As in Notion, a crumb's menu opens 115ms after hover, a row's children 110ms, and every card closes 200ms after the pointer leaves.
 - `test/unit/architecture/hint-delay-law.test.ts` enforces this. A new `showReadout` user goes in its `READOUT_USERS` with a reason. The playground's Hints page (`/design-system/hints`) shows both waits live.
+
+### Where a hint stands
+As in Notion (USER, 2026-12-24: the same places and cases).
+
+- **Distance:** 6px from its control, everywhere. It is the default, so a call passes no `gap`. It keeps 4px clear of the window's edges, and goes to the other side when there is no room.
+- **Above:** tools on a block, the selection toolbar, comments, and everything in a database: its tools, cells, cards, counts and group buttons.
+- **Below:** bars at the top of a page or window, the plus button and the block handle, the table's add bars, view tabs and pickers.
+- **Beside:** rows of a menu or picker, and the name of a property. On the start side for a property.
+- **Lined up:** centred on the control. View tabs, column heads and the emoji picker's groups line up at the start edge.
+- **Text:** starts at the start edge, also when it has two lines. The first line says what the control does, the second its key. Wraps at 300px, never cut.
+- **Who gets one:** every button that is only an icon, a control that does two things (press and drag), an option in a table cell, and a value on a card.
+- **Who never does:** menu rows and controls that show their word, unless the hint adds something. The toggle arrow, a to-do's checkbox, a callout's icon, and the selection toolbar's block type and "⋯". They still have a name for screen readers.
+- `test/unit/architecture/hint-place-law.test.ts` holds the side of every file that shows hints, and the few distances that differ, each with its reason.
 
 ### Menu geometry mantra
 Every menu has the same bones: **4 · 12 · 40 · 28**. Measured from Notion's menus (USER, 2026-12-01). It holds for every menu, card, picker and panel that lists rows, now and in future. Desktop only: a phone keeps its taller touch rows.

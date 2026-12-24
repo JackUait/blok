@@ -19,7 +19,7 @@ export type { TooltipContent, TooltipOptions };
 export interface HintOptions extends TooltipOptions {
   /** `start`: the bubble's start edge lines up with the trigger's; on the left or right, their tops line up. */
   align?: 'center' | 'start';
-  /** Px between trigger and bubble. Defaults to 10. */
+  /** Px between trigger and bubble. Defaults to 6; test/unit/architecture/hint-place-law.test.ts lists who may differ. */
   gap?: number;
   /** Px a centred top or bottom bubble moves along the inline axis; negative is toward the start. */
   shift?: number;
@@ -27,6 +27,8 @@ export interface HintOptions extends TooltipOptions {
   bare?: boolean;
   /** The content paints its own surface: the bubble drops its fill, shadow, padding and ink. */
   surface?: boolean;
+  /** Shows with no wait: for a control that is itself only shown near the pointer. */
+  atOnce?: boolean;
   /** The element the bubble is placed against, read on each show. Defaults to the trigger. */
   anchor?: (trigger: HTMLElement) => HTMLElement;
   /** A press on the trigger keeps an already shown bubble open. It still cancels one that has not shown yet. */
@@ -35,16 +37,20 @@ export interface HintOptions extends TooltipOptions {
   keepPendingOnPress?: boolean;
 }
 
-const DEFAULT_OFFSET = 10;
+const DEFAULT_OFFSET = 6;
+/** Px a bubble keeps clear of the window's edges. */
+const WINDOW_EDGE = 4;
 /**
  * The only hint times in Blok (USER, 2026-12-24). A hint never shows instantly:
- * a host can ask for longer, never for less. Only {@link showReadout} skips the
- * wait. Pinned by test/unit/architecture/hint-delay-law.test.ts.
+ * a host can ask for longer, never for less. Only {@link showReadout} and
+ * {@link HintOptions.atOnce} skip the wait. Pinned by test/unit/architecture/hint-delay-law.test.ts.
  */
 export const HINT_DELAY = 180;
 export const MIN_HINT_DELAY = HINT_DELAY;
 /** For the plus button and the block handle: the pointer crosses them on its way to the text. */
 export const PASSING_HINT_DELAY = 330;
+/** For a view tab: its name already shows, so the hint is only for a pointer that rests. */
+export const TAB_HINT_DELAY = 510;
 /**
  * Grace period (ms) between the pointer leaving the trigger and the tooltip
  * hiding. Smooths brief exits/re-entries of the trigger so the bubble does
@@ -110,7 +116,7 @@ class Tooltip {
       ).split(' '),
       tooltipContent: twJoin(
         'px-[8px] py-[5px]',
-        'text-text-on-accent text-xs text-center',
+        'text-text-on-accent text-xs text-start',
         'leading-[16.8px]',
         /**
          * The width cap lives here, not on the wrapper: the top-layer reset sets
@@ -320,7 +326,7 @@ class Tooltip {
       this.hide();
     }
 
-    const delay = Math.max(showingOptions.delay ?? HINT_DELAY, MIN_HINT_DELAY);
+    const delay = showingOptions.atOnce === true ? 0 : Math.max(showingOptions.delay ?? HINT_DELAY, MIN_HINT_DELAY);
 
     this.pendingTarget = element;
     this.showingTimeout = setTimeout(() => {
@@ -1029,13 +1035,12 @@ class Tooltip {
     }
 
     /**
-     * Clamp both axes to the viewport so the bubble never spills off-screen
-     * near an edge. Uses the same viewport-edge clamp philosophy as the
+     * Clamp both axes so the bubble stays clear of the window's edges. Uses the same viewport-edge clamp philosophy as the
      * popover positioner; `fixed` positioning keeps these coords
      * viewport-relative.
      */
-    const clampedLeft = Math.max(0, Math.min(left, window.innerWidth - this.nodes.wrapper.offsetWidth));
-    const clampedTop = Math.max(0, Math.min(top, window.innerHeight - this.nodes.wrapper.offsetHeight));
+    const clampedLeft = Math.max(WINDOW_EDGE, Math.min(left, window.innerWidth - this.nodes.wrapper.offsetWidth - WINDOW_EDGE));
+    const clampedTop = Math.max(WINDOW_EDGE, Math.min(top, window.innerHeight - this.nodes.wrapper.offsetHeight - WINDOW_EDGE));
 
     if (this.nodes.wrapper.style.left !== `${clampedLeft}px`) {
       this.nodes.wrapper.style.left = `${clampedLeft}px`;

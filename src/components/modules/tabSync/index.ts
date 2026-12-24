@@ -526,13 +526,15 @@ export class TabSync extends Module {
   }
 
   /**
-   * A minted id joins only once it is saved, so another tab can load it.
-   * Stays subscribed until a save opens a session: an empty document stays
-   * unshared.
+   * A minted id joins only once it is saved, so another tab can load it. A
+   * persisted page that was empty at boot joins the same way. Stays subscribed
+   * until a save opens a session: an empty document stays unshared.
    * @param context - how the document reached this tab
    */
   private waitForFirstSave(context: StartContext): void {
-    if (this.unsubscribeFirstSave !== null || this.idSource(context) !== 'minted') {
+    const source = this.idSource(context);
+
+    if (this.unsubscribeFirstSave !== null || (source !== 'minted' && source !== 'persistence')) {
       return;
     }
 
@@ -541,7 +543,7 @@ export class TabSync extends Module {
       // This tab wrote what it saved; it must lead or stay solo, never adopt.
       this.editedSinceStart = true;
       void this.start({
-        loadedFromPersistence: false,
+        loadedFromPersistence: context.loadedFromPersistence,
         isEmpty: this.isDocumentEmpty(),
       });
     }) ?? null;

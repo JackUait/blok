@@ -186,6 +186,20 @@ describe('TabSync — page lifecycle and restart', () => {
       t.sync.destroy();
     });
 
+    it('a persisted page that was empty at boot joins once it has content and saved', async () => {
+      const t = makeTab(platform, { minted: false });
+
+      await t.sync.start({ loadedFromPersistence: true, isEmpty: true });
+      await flush();
+      expect(platform.holders.size).toBe(0);
+
+      await t.config.onSave?.({ blocks: [] }, apiStub);
+      await flush();
+
+      expect(t.sync.role).toBe('leader');
+      t.sync.destroy();
+    });
+
     it('a raw data document never joins, even after a save', async () => {
       const t = makeTab(platform, { minted: false });
 

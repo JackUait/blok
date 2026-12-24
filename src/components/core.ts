@@ -552,9 +552,10 @@ export class Core {
 
       // Before the blocks check: a title-only page saves with no blocks.
       if (loaded !== null) {
-        // The Saver reads the document id from here.
+        // The Saver reads the document id from here. Tab sync trusts only a persisted id.
         if (typeof loaded.id === 'string' && loaded.id !== '') {
           this.config.data = { ...data, id: loaded.id };
+          this.loadedFromPersistence = true;
         }
         this.moduleInstances.YjsManager.loadPage({ title: loaded.title ?? undefined, icon: loaded.icon ?? undefined, cover: loaded.cover ?? undefined });
         this.moduleInstances.PageTitle?.refresh();

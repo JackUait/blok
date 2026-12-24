@@ -96,6 +96,18 @@ describe('re-inserting saved blocks', () => {
     expect(byId(blocks, child.id)?.parent).toBe(parent.id);
   });
 
+  it('undo takes the copy away and leaves the original as it was', async () => {
+    const fragment = [toggle('p', ['c']), paragraph('c', 'p')];
+    const editor = await boot(fragment);
+    const before = await savedBlocks(editor);
+
+    createBlocksApiForEditor(editor).insertOutputData(fragment);
+    expect(await savedBlocks(editor)).toHaveLength(4);
+    editor.history.undo();
+
+    await vi.waitFor(async () => expect(await savedBlocks(editor)).toEqual(before));
+  });
+
   it('keeps both copies apart when one batch holds a fragment twice', async () => {
     const fragment = [toggle('p', ['c']), paragraph('c', 'p')];
     const editor = await boot([paragraph('z')]);

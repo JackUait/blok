@@ -87,6 +87,14 @@ describe('Core — tab sync wiring', () => {
       expect(start).toHaveBeenCalledWith({ loadedFromPersistence: false, isEmpty: true });
     });
 
+    it('flags an empty persisted page that has an id as persisted', async () => {
+      const start = vi.spyOn(TabSync.prototype, 'start').mockResolvedValue();
+
+      await createCore({ persistence: { load: async () => ({ id: 'doc-1', blocks: [] }), save: async () => {} } }).isReady;
+
+      expect(start).toHaveBeenCalledWith({ loadedFromPersistence: true, isEmpty: true });
+    });
+
     it('flags a missing persisted document as not persisted', async () => {
       const start = vi.spyOn(TabSync.prototype, 'start').mockResolvedValue();
 

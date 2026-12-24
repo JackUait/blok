@@ -94,7 +94,7 @@ describe('EmojiPicker category tooltips (inline picker)', () => {
     expect(nav(id).innerHTML.trim()).toBe(expected.innerHTML.trim());
   });
 
-  it.each(CATEGORIES)('shows the translated $id label above its button after the hint delay', ({ id, key }) => {
+  it.each(CATEGORIES)('shows the translated $id label below its button, start edges in line, after the hint delay', ({ id, key }) => {
     const button = nav(id);
 
     expect(picker.getElement().querySelectorAll('[data-emoji-nav]')).toHaveLength(9);
@@ -105,7 +105,8 @@ describe('EmojiPicker category tooltips (inline picker)', () => {
     vi.advanceTimersByTime(1);
     expect(tooltip).toHaveAttribute('aria-hidden', 'false');
     expect(tooltip.textContent).toBe(`[translated:${key}]`);
-    expect(tooltip).toHaveAttribute('data-blok-placement', 'top');
+    expect(tooltip).toHaveAttribute('data-blok-placement', 'bottom');
+    expect(tooltip.style.left).toBe('100px');
     expect(button).toHaveAttribute('aria-label', `[translated:${key}]`);
     expect(button).not.toHaveAttribute('title');
   });

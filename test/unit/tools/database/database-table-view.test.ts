@@ -1821,6 +1821,48 @@ describe('DatabaseTableView', () => {
       expect(open?.lastElementChild?.textContent).toBe('tools.database.tableOpen');
     });
 
+    describe('hints on a row', () => {
+      beforeEach(() => {
+        destroyTooltip();
+        vi.useFakeTimers();
+      });
+
+      afterEach(() => {
+        destroyTooltip();
+        vi.useRealTimers();
+      });
+
+      const hintOf = (el: Element | null): ReturnType<typeof shownHint> => {
+        hover(el);
+        vi.advanceTimersByTime(HINT_DELAY);
+
+        return shownHint();
+      };
+
+      it.each([
+        ['side', 'tools.page.openInSidePeek'],
+        ['center', 'tools.database.openInCenterPeek'],
+        ['full', 'tools.database.openAsPage'],
+      ] as const)('OPEN says above itself how the page opens: %s', (openPagesIn, text) => {
+        const { root } = mount({ view: tableView({ openPagesIn }) });
+
+        expect(hintOf(root.querySelector('[data-row-id="r1"] [data-blok-database-table-open]'))).toEqual({ text, placement: 'top' });
+      });
+
+      it('an option shows its whole name above it', () => {
+        const { root } = mount();
+
+        expect(hintOf(cell(root, 'r1', 'p-stage').querySelector('[data-blok-database-option-pill]'))).toEqual({ text: 'Idea', placement: 'top' });
+      });
+
+      it('a cell\'s buttons hint above themselves', () => {
+        const { root } = mount();
+        const copy = cell(root, 'r1', 'p-notes').querySelector('[data-blok-database-table-cell-action="copy"]');
+
+        expect(hintOf(copy)).toEqual({ text: 'tools.database.cellCopy', placement: 'top' });
+      });
+    });
+
     // notion-motion.md Round 28 §1 (r28-narrowpill-threshold.raw): the title column shows the icon pill at 100 and OPEN
     // from 102, whatever the label's width (Notion's 102 OPEN overlaps the title). 101 is unread; Blok counts it as narrow.
     describe('narrow title column', () => {

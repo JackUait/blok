@@ -31,6 +31,7 @@ import {
 import type { CodeViewMode } from './constants';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { IconCopy20, IconCode20, IconPreview20, IconSplitView20, IconChevronDown20 } from '../../components/icons';
+import { onHover } from '../../components/utils/tooltip';
 
 export interface CodeDOMRefs {
   wrapper: HTMLElement;
@@ -274,6 +275,7 @@ export function buildCodeDOM(options: BuildCodeDOMOptions): CodeDOMRefs {
   copyButton.className = previewable ? HEADER_BUTTON_MATCHED_STYLES : HEADER_BUTTON_STYLES;
   copyButton.innerHTML = IconCopy20;
   copyButton.setAttribute('aria-label', copyLabel);
+  onHover(copyButton, copyLabel, { placement: 'top' });
   copyButton.setAttribute('data-blok-testid', 'code-copy-btn');
 
   // Code area

@@ -191,7 +191,7 @@ export const drawMapLibreMap = (
         ctx.open(item.rowId);
       });
       // Notion's white card opens above the pin, 6px over the pin's box (r8-notion.md §6).
-      onHover(pin, pinCard(item, options.breadcrumb), { placement: 'top', gap: 6, surface: true });
+      onHover(pin, pinCard(item, options.breadcrumb), { placement: 'top', surface: true });
       new maplibre.Marker({ element: pin, anchor: 'bottom' }).setLngLat(point).addTo(map);
     });
 

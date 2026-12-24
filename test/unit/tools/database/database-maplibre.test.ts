@@ -260,7 +260,7 @@ describe('Blok\'s own map (MapLibre)', () => {
     draw();
     await settle();
 
-    expect(hover.mock.calls[0]?.[2]).toStrictEqual({ placement: 'top', gap: 6, surface: true });
+    expect(hover.mock.calls[0]?.[2]).toStrictEqual({ placement: 'top', surface: true });
   });
 
   it('fits every pin once, at the first real size, not while hidden', async () => {

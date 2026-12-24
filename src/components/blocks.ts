@@ -1,13 +1,19 @@
 import type { Block } from './block';
 import { BlockToolAPI } from './block';
+import { DATA_ATTR } from './constants/data-attributes';
 import { BlockRendered } from './events';
 import type { BlokEventMap } from './events';
-import { noteStructureChange, registerBlockArray } from './utils/block-structure';
+import {
+  blockOfHolder, indexIn, noteBlockAdded, noteBlockRemoved, noteBlocksCleared, noteStructureChange, registerBlockArray,
+} from './utils/block-structure';
 import type { EventsDispatcher } from './utils/events';
 import { moveElementBefore, moveElementToEnd } from './utils/html';
 import { pageSelection } from './utils/page-selection';
 import { isDeletedLocally } from './utils/local-delete';
 
+
+/** How many following blocks to look at before asking the slot itself. */
+const NEXT_BLOCKS = 8;
 
 /**
  * @class Blocks
@@ -526,6 +532,7 @@ export class Blocks {
     });
 
     this.workingArea.innerHTML = '';
+    noteBlocksCleared(this.blocks);
     this.blocks.length = 0;
     noteStructureChange();
     this.byId.clear();
@@ -546,7 +553,7 @@ export class Blocks {
    * @returns {number}
    */
   public indexOf(block: Block): number {
-    return this.blocks.indexOf(block);
+    return indexIn(this.blocks, block);
   }
 
   /**
@@ -619,13 +626,55 @@ export class Blocks {
     }
 
     const target = slot ?? this.workingArea;
-    const next = this.blocks.slice(index + 1).find((later) => later.holder.parentElement === target);
+    const next = this.nextHolderIn(target, index);
 
     if (next !== undefined) {
-      moveElementBefore(block.holder, next.holder);
+      moveElementBefore(block.holder, next);
     } else {
       moveElementToEnd(target, block.holder);
     }
+  }
+
+  /**
+   * The holder in `target` of the first block after `index` that has one there.
+   * Looks at the next blocks first, then at the slot: a table cell holds one
+   * block of thousands, and the root holds thousands of which the next is near.
+   */
+  private nextHolderIn(target: Element, index: number): HTMLElement | undefined {
+    // The slot's size is asked last: counting children walks them all.
+    const reach = Math.min(index + 1 + NEXT_BLOCKS, this.blocks.length);
+    const near = this.firstHolderIn(target, index + 1, reach);
+
+    if (near !== undefined || reach === this.blocks.length) {
+      return near;
+    }
+
+    const children = Array.from(target.children);
+    const places = children.map((child) => {
+      const block = blockOfHolder(child);
+
+      return block === undefined ? -1 : this.indexOf(block);
+    });
+
+    // A holder whose block is unknown here: only the array can tell.
+    if (children.some((child, at) => places[at] === -1 && child.hasAttribute(DATA_ATTR.element))) {
+      return this.firstHolderIn(target, reach, this.blocks.length);
+    }
+
+    const later = places.filter((place) => place > index);
+
+    return later.length === 0 ? undefined : this.blocks[Math.min(...later)].holder;
+  }
+
+  /** The first holder directly in `target` among the blocks from `from` up to `end`. */
+  private firstHolderIn(target: Element, from: number, end: number): HTMLElement | undefined {
+    const cursor = { index: from };
+
+    while (cursor.index < end && this.blocks[cursor.index].holder.parentElement !== target) {
+      cursor.index++;
+    }
+
+    return cursor.index < end ? this.blocks[cursor.index].holder : undefined;
   }
 
   /**
@@ -665,6 +714,7 @@ export class Blocks {
   }
 
   private track(block: Block): void {
+    noteBlockAdded(this.blocks, block);
     const matches = this.byId.get(block.id);
 
     if (matches === undefined) {
@@ -675,6 +725,7 @@ export class Blocks {
   }
 
   private untrack(block: Block): void {
+    noteBlockRemoved(this.blocks, block);
     const matches = this.byId.get(block.id);
     const at = matches?.indexOf(block) ?? -1;
 
@@ -769,12 +820,10 @@ export class Blocks {
    * sibling follows. Keeps DOM parent aligned with `parentId === null`.
    */
   private insertAtRootLevel(block: Block, insertIndex: number): void {
-    const nextTopLevel = this.blocks.slice(insertIndex + 1).find(
-      (b) => b.holder.parentElement === this.workingArea
-    );
+    const nextTopLevel = this.firstHolderIn(this.workingArea, insertIndex + 1, this.blocks.length);
 
     if (nextTopLevel !== undefined) {
-      nextTopLevel.holder.insertAdjacentElement('beforebegin', block.holder);
+      nextTopLevel.insertAdjacentElement('beforebegin', block.holder);
     } else {
       this.workingArea.appendChild(block.holder);
     }
@@ -802,12 +851,10 @@ export class Blocks {
    * insertion index and insert before it, or append to workingArea if none.
    */
   private insertAfterNestedBlock(fragment: DocumentFragment, index: number): void {
-    const nextTopLevel = this.blocks.slice(index).find(
-      (b) => b.holder.parentElement === this.workingArea
-    );
+    const nextTopLevel = this.firstHolderIn(this.workingArea, index, this.blocks.length);
 
     if (nextTopLevel !== undefined) {
-      nextTopLevel.holder.before(fragment);
+      nextTopLevel.before(fragment);
 
       return;
     }

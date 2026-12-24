@@ -144,12 +144,19 @@ export class SelectionKeyActions extends BlockEventComposer {
     if (first === undefined || last === undefined) {
       return;
     }
-    const siblings = this.Blok.BlockManager.blocks.filter((block) => block.parentId === first.parentId && !block.selected);
     const order = this.Blok.BlockManager.blocks;
-    const before = siblings.filter((block) => order.indexOf(block) < order.indexOf(first)).at(-1);
-    const after = siblings.find((block) => order.indexOf(block) > order.indexOf(last));
+    const nearest = (from: number, step: number): Block | undefined => {
+      const cursor = { index: from + step };
+      const fits = (block: Block): boolean => block.parentId === first.parentId && !block.selected;
 
-    this.pivotAfterClear = before ?? after ?? null;
+      while (order[cursor.index] !== undefined && !fits(order[cursor.index])) {
+        cursor.index += step;
+      }
+
+      return order[cursor.index];
+    };
+
+    this.pivotAfterClear = nearest(order.indexOf(first), -1) ?? nearest(order.indexOf(last), 1) ?? null;
   }
 
   /**

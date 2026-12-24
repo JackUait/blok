@@ -9,7 +9,7 @@ describe('text runs', () => {
   });
 
   it.each([
-    ['a body', ''],
+    ['a paragraph', '<p>'],
     ['a table cell', '<table><tbody><tr><td>'],
     ['a caption', '<table><caption>'],
   ])('reach the tree in one step in %s, however many words they hold', (_place, open) => {

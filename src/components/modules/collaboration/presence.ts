@@ -78,7 +78,7 @@ export interface Presence {
   /** This editor's awareness client id, or null before the first publish. */
   readonly localClientId: number | null;
   /**
-   * Redraw from the current awareness states, once per microtask burst. For
+   * Redraw from the current awareness states, once per frame. For
    * a block that arrives after the awareness that names it.
    */
   redraw(): void;
@@ -633,7 +633,8 @@ export const createPresence = (options: PresenceOptions): Presence => {
       }
 
       state.redrawQueued = true;
-      queueMicrotask(() => {
+      // Drawing measures the page. Peers' blocks arrive one task each, many per frame.
+      requestAnimationFrame(() => {
         state.redrawQueued = false;
 
         if (state.running) {

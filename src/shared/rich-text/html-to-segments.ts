@@ -116,6 +116,12 @@ const markValue = (key: string, value: unknown): unknown => {
   return value;
 };
 
+const inMarkOrder = (names: string[]): string[] => {
+  const unknownKeys = names.filter(name => !MARK_ORDER.includes(name as keyof RichTextMarks)).sort();
+
+  return unknownKeys.length === 0 ? MARK_ORDER : [...MARK_ORDER, ...unknownKeys];
+};
+
 const orderMarks = (marks: RichTextMarks): RichTextMarks | undefined => {
   const record = marks as Record<string, unknown>;
   const names = Object.keys(record);
@@ -124,10 +130,10 @@ const orderMarks = (marks: RichTextMarks): RichTextMarks | undefined => {
     return undefined;
   }
 
-  const unknownKeys = names.filter(name => !MARK_ORDER.includes(name as keyof RichTextMarks)).sort();
   const ordered: Record<string, unknown> = {};
 
-  for (const key of unknownKeys.length === 0 ? MARK_ORDER : [...MARK_ORDER, ...unknownKeys]) {
+  // One mark is in order already.
+  for (const key of names.length === 1 ? names : inMarkOrder(names)) {
     const value = record[key] === undefined ? undefined : markValue(key, record[key]);
 
     if (value !== undefined) {

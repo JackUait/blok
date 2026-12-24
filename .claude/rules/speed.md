@@ -1,0 +1,34 @@
+---
+paths:
+  - 'src/**'
+  - 'packages/server/**'
+  - 'test/playwright/tests/speed/**'
+---
+
+### Speed rules
+Every action must be fast in a heavy document, not only on a demo page (USER, 2026-12-24). Measure at 4,000 blocks.
+
+**The law:** `test/playwright/tests/speed/heavy-document.spec.ts`. It counts how often Blok's code runs, at 400 and at 1,200 blocks.
+
+- An action on one block costs the same in a long document.
+- An action on every block grows no faster than the document.
+- A new action a user can do gets a row there. Never raise a budget to get green: find the walk first.
+
+**In the editor**
+
+- Never write to the DOM of a block that does not change. Chrome reports an equal attribute or class write as a change, and Blok then routes it. Compare first. Select through `selectOnly`.
+- Never read layout between writes. Read every size first, then write. `getSelection()` also forces layout while nothing is selected: use `pageSelection()`.
+- Never call `indexOf`, `filter` or `find` over all blocks once per block. Use `indexIn`, `childrenIn`, `knownChildren` and `nearestChildBefore` from `src/components/utils/block-structure.ts`, or build one `Map` before the loop.
+- Never read a block's `contentIds` or the root order straight from the shared document on a write path. Use `OrderMirror`, and write order arrays only through it.
+- Never add a listener per block that does work for every change. Check cheaply, then do the work once per task (`oncePerTask`).
+- One plain pass over the blocks per action is fine. A DOM read or a second loop inside that pass is not.
+
+**On the server** (Go, C# and Rust alike)
+
+- Work per request must not grow with the square of the input. Cap nesting and size before parsing.
+- A speed fix ships in all three, with the same limits.
+
+**How to measure**
+
+- Count work, do not time it, on a shared machine: `countWork` in `test/playwright/tests/helpers/work-count.ts`. It does not see time inside the browser (layout, `indexOf`), so take a CPU profile too.
+- Measure before and after, with the same document. A speed change must not change the look, the saved data or the undo steps.

@@ -2,6 +2,7 @@ import type { BlockPosition, MoveToTarget } from '../../../../types/api';
 import { checkMove, type PlacementTree } from '../../../shared/agent/placement-rules';
 import { isInsideTableCell, isRestrictedInTableCell } from '../../../tools/table/table-restrictions';
 import type { Block } from '../../block';
+import { nearestChildBefore } from '../../utils/block-structure';
 import { acceptsChildren, getChildToolRestrictions } from '../../utils/child-tools';
 import { subtreeEnd } from '../../utils/tree-order';
 
@@ -88,7 +89,7 @@ const subtreeEndOf = (tree: BlockTree, block: Block): number =>
  * @param end - where to stop looking (exclusive)
  */
 export const lastChildBefore = (tree: BlockTree, parentId: string | null, end: number): string | null =>
-  tree.blocks.slice(0, end).filter(candidate => candidate.parentId === parentId).pop()?.id ?? null;
+  nearestChildBefore(tree.blocks, parentId, end)?.id ?? null;
 
 /**
  * Turns a parent + sibling-relative position into a parent, the sibling the

@@ -6,7 +6,7 @@ import { DATA_ATTR } from '../../../../src/components/constants';
 
 // main.css draws the selection layer over the content wrapper with `border-radius: inherit`.
 const SELECTED_RADIUS = 'rounded-(--blok-radius-selection)';
-const SELECTED_NO_TEXT_SELECT = '**:[[contenteditable]]:select-none';
+const SELECTED_NO_TEXT_SELECT = '[&_[contenteditable]]:select-none';
 
 describe('StyleManager', () => {
   let holder: HTMLDivElement;

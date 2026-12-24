@@ -641,32 +641,38 @@ describe('KeyboardController', () => {
       expect(event.defaultPrevented).toBe(true);
     });
 
-    it('does NOT call undo while a drag is active (regression: wrong-block-dropped)', () => {
+    it('runs undo while a drag is held, and the drag finds its target again', () => {
       const { controller, blok } = createKeyboardController();
 
       (controller as unknown as { enable: () => void }).enable();
 
-      Object.assign(blok.DragManager, { isDragging: true });
+      const retarget = vi.fn();
+
+      Object.assign(blok.DragManager, { isDragging: true, retarget });
 
       const event = new KeyboardEvent('keydown', { key: 'z', ctrlKey: true });
 
       document.dispatchEvent(event);
 
-      expect(blok.YjsManager.undo).not.toHaveBeenCalled();
+      expect(blok.YjsManager.undo).toHaveBeenCalledTimes(1);
+      expect(retarget).toHaveBeenCalledTimes(1);
     });
 
-    it('does NOT call redo while a drag is active (regression: wrong-block-dropped)', () => {
+    it('runs redo while a drag is held, and the drag finds its target again', () => {
       const { controller, blok } = createKeyboardController();
 
       (controller as unknown as { enable: () => void }).enable();
 
-      Object.assign(blok.DragManager, { isDragging: true });
+      const retarget = vi.fn();
+
+      Object.assign(blok.DragManager, { isDragging: true, retarget });
 
       const event = new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, shiftKey: true });
 
       document.dispatchEvent(event);
 
-      expect(blok.YjsManager.redo).not.toHaveBeenCalled();
+      expect(blok.YjsManager.redo).toHaveBeenCalledTimes(1);
+      expect(retarget).toHaveBeenCalledTimes(1);
     });
 
     it('still fires redo when Cmd+Shift+Z follows Cmd+Z within 50ms (regression: redo-after-undo swallowed)', () => {
@@ -1123,17 +1129,20 @@ describe('KeyboardController', () => {
       expect(blok.YjsManager.redo).not.toHaveBeenCalled();
     });
 
-    it('does NOT redo via Ctrl+Y while a drag is active', () => {
+    it('redoes via Ctrl+Y while a drag is held, and the drag finds its target again', () => {
       const { controller, blok } = createKeyboardController();
 
       (controller as unknown as { enable: () => void }).enable();
 
-      Object.assign(blok.DragManager, { isDragging: true });
+      const retarget = vi.fn();
+
+      Object.assign(blok.DragManager, { isDragging: true, retarget });
 
       const event = new KeyboardEvent('keydown', { key: 'y', ctrlKey: true });
       document.dispatchEvent(event);
 
-      expect(blok.YjsManager.redo).not.toHaveBeenCalled();
+      expect(blok.YjsManager.redo).toHaveBeenCalledTimes(1);
+      expect(retarget).toHaveBeenCalledTimes(1);
     });
   });
 

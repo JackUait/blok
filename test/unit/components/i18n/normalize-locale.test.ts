@@ -47,6 +47,10 @@ describe('normalizeLocale (public BCP-47 normalizer)', () => {
     expect(normalizeLocale('zh')).toBe('zh');
   });
 
+  it.each(['constructor', 'toString', '__proto__', 'constructor-x', '__proto__-x'])('returns null for %s, a name every object has', (tag) => {
+    expect(normalizeLocale(tag)).toBeNull();
+  });
+
   it('returns null for unsupported locales (the observable signal)', () => {
     expect(normalizeLocale('xx')).toBeNull();
     expect(normalizeLocale('klingon')).toBeNull();

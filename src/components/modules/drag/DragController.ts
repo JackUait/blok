@@ -22,7 +22,7 @@ import { DropTargetDetector } from './target/DropTargetDetector';
 import { AutoScroll, notionEdgeScrollSpeed } from './utils/AutoScroll';
 import { DropParentTint, HALO_INSET, nestedToggleHalo } from './utils/DropParentTint';
 import { fadeFrozen, freezePaint } from './utils/frozenPaint';
-import { ancestorLevel, containerLevel, NEST_END_STEP } from './utils/nestLevel';
+import { ancestorLevel, boxLevel, containerLevel, NEST_END_STEP } from './utils/nestLevel';
 import { tableGridRect } from './utils/tableGrid';
 import { finishColumnDropAnimations } from './utils/ColumnDropAnimation';
 import { DRAG_CONFIG, hasPassedThreshold } from './utils/drag.constants';
@@ -50,7 +50,7 @@ import {
   resolveMoveDestination,
 } from './utils/moveDestination';
 import { dropCaretOnBodyPress, surfaceOwnsPress } from './utils/dragSurface';
-import { blocksForPage, isShownPage, pageDropHost, pageMoveEffects, type PageDropHost } from './utils/pageDrop';
+import { blocksForPage, pageDropHost, pageMoveEffects, pageVerdict, type PageDropHost } from './utils/pageDrop';
 import type { OutputBlockData, OutputData } from '../../../../types';
 import { movedDatabases } from '../../../tools/page/database-page-move';
 import { logLabeled } from '../../utils/logger';
@@ -88,6 +88,20 @@ const dropCaret = (container: HTMLElement): void => {
   }
 };
 
+/** Whether a block sits in a table cell. */
+const inTableCell = (block: Block): boolean =>
+  (block.holder.parentElement?.closest('[data-blok-table-cell-blocks]') ?? null) !== null;
+
+/**
+ * The dragged blocks whose parent is not dragged too.
+ * @param sourceBlocks - the dragged blocks, descendants included
+ */
+const dragRoots = (sourceBlocks: Block[]): Block[] => {
+  const ids = new Set(sourceBlocks.map(block => block.id));
+
+  return sourceBlocks.filter(block => block.parentId === null || !ids.has(block.parentId));
+};
+
 export class DragController extends Module {
   private stateMachine: DragStateMachine = new DragStateMachine();
   private preview: DragPreview = new DragPreview();
@@ -105,9 +119,9 @@ export class DragController extends Module {
   private dropPage: { pageId: string; part: HTMLElement | null } | null = null;
   /** The current target drops after its container, not into its first-child slot. Kept past mouseup for the async duplicate. */
   private dropAfter = false;
+  /** Where the last pointer move found its target, for retarget. */
+  private lastPointer: { x: number; y: number; alt: boolean } | null = null;
   private readonly parentTint = new DropParentTint();
-  /** The dragged blocks hold a locked one: no target is offered. */
-  private carriesLock = false;
   /** Px per nesting level of a non-list block, read once per drag. */
   private blockIndentStep = DEFAULT_BLOCK_INDENT_STEP;
   /** Px per nesting level of the dragged block: a list item's own, else the block step. */
@@ -143,6 +157,21 @@ export class DragController extends Module {
 
   public get isDragging(): boolean {
     return isActuallyDragging(this.stateMachine.getState());
+  }
+
+  /**
+   * Finds the drop target again at the last pointer, as a move there would.
+   * Undo and redo run under a held drag (Notion), and their step may move or
+   * remove the block the target names.
+   */
+  public retarget(): void {
+    const pointer = this.lastPointer;
+
+    if (pointer === null || !this.isDragging) {
+      return;
+    }
+
+    this.updateDropTarget(pointer.x, pointer.y, pointer.alt);
   }
 
   public async prepare(): Promise<void> {
@@ -437,9 +466,6 @@ export class DragController extends Module {
       ? [block, ...descendants]
       : initialBlocks;
 
-    // Notion still lifts a locked database but offers no drop (notion-motion.md Round 68 §1).
-    this.carriesLock = blocksToMove.some((member) => member.toolLocked);
-
     // Notion's ghost: one clone per dragged block at its own spot. A block whose
     // holder sits inside another dragged block's holder (a toggle's or callout's
     // child, a table cell block) is already in that clone, so it is left out.
@@ -643,6 +669,7 @@ export class DragController extends Module {
   }
 
   private updateDropTarget(pointerX: number, clientY: number, isDuplicate = false): void {
+    this.lastPointer = { x: pointerX, y: clientY, alt: isDuplicate };
     // Notion's phone picks the drop by y alone: the finger's x never reaches the detector.
     const clientX = this.touchDrag ? (this.Blok.UI.contentRect.left + this.Blok.UI.contentRect.right) / 2 : pointerX;
     const state = this.stateMachine.getState();
@@ -719,7 +746,7 @@ export class DragController extends Module {
         : isMoveTargetValid(blocks, sourceBlocks, dropTarget.block)
     );
 
-    if (this.carriesLock || !hasValidMoveDestination || this.dropTouchesReadOnly(dropTarget, verticalEdge, sourceBlocks, appendInto)) {
+    if (!hasValidMoveDestination || this.dropTouchesReadOnly(dropTarget, verticalEdge, sourceBlocks, appendInto)) {
       this.stateMachine.updateTarget(null, null);
       this.parentTint.show(null);
       return;
@@ -927,7 +954,7 @@ export class DragController extends Module {
   }
 
   /**
-   * How deep a vertical drop slot is nested: the containers wrapping the target,
+   * How deep a vertical drop slot is nested: the target's box level,
    * its flat depth, and one more for a first-child slot drawn on the container itself.
    */
   private slotLevel(block: Block, depth: number, parentId: string | null, dropsInto: boolean): number {
@@ -938,7 +965,7 @@ export class DragController extends Module {
 
     const intoItself = parentId === block.id ? 1 : 0;
 
-    return containerLevel(block, id => this.Blok.BlockManager.getBlockById(id)) + depth + intoItself;
+    return boxLevel(block, id => this.Blok.BlockManager.getBlockById(id)) + depth + intoItself;
   }
 
   /**
@@ -1155,7 +1182,7 @@ export class DragController extends Module {
   private showPageDrop(owner: Block, page: { pageId: string; part: HTMLElement | null }, sourceBlocks: Block[], isDuplicate: boolean): void {
     this.parentTint.show(null);
     // A copy into another page is not measured in Notion: Alt offers no page.
-    if (this.carriesLock || isDuplicate) {
+    if (isDuplicate) {
       this.stateMachine.updateTarget(null, null);
 
       return;
@@ -1180,19 +1207,6 @@ export class DragController extends Module {
    * @returns the page as it was, and the blocks it now holds
    */
   private async copyIntoPage(host: PageDropHost, pageId: string, ids: ReadonlySet<string>): Promise<{ original: OutputData; moved: OutputBlockData[] } | null> {
-    // `unknown`: a JS host may answer any value, and only `true` allows the move.
-    const allowed: unknown = host.canMoveInto === undefined ? true : await host.canMoveInto(pageId);
-
-    if (allowed !== true) {
-      logLabeled('Drop into a page: canMoveInto refused the page; nothing moved.', 'warn');
-
-      return null;
-    }
-    if (await isShownPage(host, pageId)) {
-      logLabeled('Drop into a page: that page is this one; nothing moved.', 'warn');
-
-      return null;
-    }
     const original = await host.loadDocument(pageId);
 
     if (original === null || original === undefined) {
@@ -1246,6 +1260,64 @@ export class DragController extends Module {
   }
 
   /**
+   * Moves the dragged blocks to the end of this page, after its last top-level
+   * block, as one undo step, and selects them.
+   * @param sourceBlocks - the dragged blocks, descendants included
+   */
+  private moveToPageEnd(sourceBlocks: Block[]): void {
+    const { BlockManager, YjsManager } = this.Blok;
+    const ids = new Set(sourceBlocks.map(block => block.id));
+    const roots = dragRoots(sourceBlocks);
+    const last = [...BlockManager.blocks].reverse().find(block => block.parentId === null && !ids.has(block.id));
+    const rootIds = roots.map(block => block.id);
+    const tail = BlockManager.blocks.filter(block => block.parentId === null).map(block => block.id).slice(-rootIds.length);
+    const alreadyLast = tail.length === rootIds.length && tail.every((id, index) => id === rootIds[index]);
+
+    if (last !== undefined && !alreadyLast) {
+      const oldParentIds = new Set(roots.flatMap(root => (root.parentId === null ? [] : [root.parentId])));
+      const run = (): void => YjsManager.transactMoves(() => {
+        roots.reduce((afterId, root) => {
+          BlockManager.moveTo(root, { parentId: null, afterId });
+
+          return root.id;
+        }, last.id);
+        // A column left empty deletes itself on rendered(), as after any drop.
+        oldParentIds.forEach(id => BlockManager.getBlockById(id)?.call('rendered'));
+      }, true);
+
+      YjsManager.markBlocksBefore?.(rootIds, this.shownAtPickup);
+      if (this.cleansUpLater(sourceBlocks, roots.some(inTableCell))) {
+        // The cleanup lands a few microtasks later; it must join this step.
+        YjsManager.beginApiCall();
+        YjsManager.joinMovesToStep(() => BlockManager.transactForTool(run));
+      } else {
+        run();
+      }
+    }
+    this.selectDropped(rootIds);
+  }
+
+  /**
+   * Whether a move of these blocks leaves work that lands a few microtasks
+   * later and must join the move's undo step: a table cell's data write, an
+   * emptied column deleting itself (and maybe unwrapping its list), or a list
+   * item's depth write.
+   * @param sourceBlocks - the dragged blocks, descendants included
+   * @param touchesCell - whether the move leaves or enters a table cell
+   */
+  private cleansUpLater(sourceBlocks: Block[], touchesCell: boolean): boolean {
+    const sourceIds = new Set(sourceBlocks.map(block => block.id));
+    const roots = dragRoots(sourceBlocks);
+    const emptiesColumn = roots.some(block => {
+      const parent = block.parentId === null ? undefined : this.Blok.BlockManager.getBlockById(block.parentId);
+
+      return parent?.name === 'column' && parent.contentIds.every(id => sourceIds.has(id));
+    });
+
+    return touchesCell || emptiesColumn || roots.some(block => block.name === 'list');
+  }
+
+  /**
    * Moves the dragged blocks to the end of another page's document, through
    * the host's loadDocument and saveDocument, then removes them here as one
    * undo step. Nothing leaves this page unless the page's save resolved.
@@ -1259,6 +1331,22 @@ export class DragController extends Module {
     const host = pageDropHost(owner.tool?.settings);
 
     if (host === null) {
+      return;
+    }
+    const verdict = await pageVerdict(host, pageId).catch((error: unknown) => {
+      logLabeled(`Drop into a page failed; nothing moved. ${String(error)}`, 'warn');
+
+      return 'refused' as const;
+    });
+
+    if (verdict === 'refused') {
+      return;
+    }
+    // Notion moves the block to the end of the page it is on. This editor holds
+    // that page, so its stored document is never written: the next save would lose the block.
+    if (verdict === 'shown') {
+      this.moveToPageEnd(sourceBlocks);
+
       return;
     }
     const written = await this.copyIntoPage(host, pageId, new Set(sourceBlocks.map(block => block.id))).catch((error: unknown) => {
@@ -1637,6 +1725,13 @@ export class DragController extends Module {
     const columns = block.holder.closest('[data-blok-columns]');
 
     if (!(columns instanceof HTMLElement)) {
+      // Notion's bar beside a block with flat children spans its whole subtree.
+      const subtree = this.flatSubtree(block);
+
+      if (subtree !== null) {
+        block.holder.style.setProperty('--drop-indicator-side-bottom', `${-subtree.extent}px`);
+      }
+
       return;
     }
 
@@ -2099,24 +2194,9 @@ export class DragController extends Module {
     // Undo gives the moved blocks back selected (Notion U111), not the caret from before the drag.
     yjsManager?.markBlocksBefore?.(sourceBlocks.map(block => block.id), this.shownAtPickup);
 
-    const inCell = (block: Block): boolean =>
-      (block.holder.parentElement?.closest('[data-blok-table-cell-blocks]') ?? null) !== null;
-    const sourceIds = new Set(sourceBlocks.map(block => block.id));
-    const sourceRoots = sourceBlocks.filter(block => block.parentId === null || !sourceIds.has(block.parentId));
-    const touchesCell = inCell(targetBlock) || sourceRoots.some(inCell);
-    // A column the drop empties deletes itself, and may unwrap its list, a few
-    // microtasks later. That cleanup must land in the drag's own undo step.
-    const emptiesColumn = sourceRoots.some(block => {
-      const parent = block.parentId === null ? undefined : this.Blok.BlockManager.getBlockById(block.parentId);
+    const touchesCell = inTableCell(targetBlock) || dragRoots(sourceBlocks).some(inTableCell);
 
-      return parent?.name === 'column' && parent.contentIds.every(id => sourceIds.has(id));
-    });
-
-    // A dropped list item re-runs moved(), and the depth it writes is saved a
-    // few microtasks later too.
-    const movesList = sourceRoots.some(block => block.name === 'list');
-
-    if ((touchesCell || emptiesColumn || movesList) && yjsManager !== undefined && typeof yjsManager.transactMoves === 'function') {
+    if (this.cleansUpLater(sourceBlocks, touchesCell) && yjsManager !== undefined && typeof yjsManager.transactMoves === 'function') {
       // The table's deferred data write must share the drag's tracked placement step.
       yjsManager.beginApiCall();
       yjsManager.joinMovesToStep(() => this.Blok.BlockManager.transactForTool(() => {
@@ -3082,7 +3162,7 @@ export class DragController extends Module {
 
     const sourceBlock = this.stateMachine.getSourceBlock();
     this.stateMachine.reset();
-    this.carriesLock = false;
+    this.lastPointer = null;
 
     this.touchDrag = false;
 

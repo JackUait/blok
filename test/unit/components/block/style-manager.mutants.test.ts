@@ -60,7 +60,7 @@ describe('StyleManager — mutation hardening', () => {
     const stretchedOnly = styleManager.getContentClasses(false, true);
 
     expect(stretchedOnly).not.toContain('rounded-(--blok-radius-selection)');
-    expect(stretchedOnly).not.toContain('**:[[contenteditable]]:select-none');
+    expect(stretchedOnly).not.toContain('[&_[contenteditable]]:select-none');
     expect(stretchedOnly).toContain('max-w-none');
   });
 });

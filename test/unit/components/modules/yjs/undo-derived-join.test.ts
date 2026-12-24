@@ -43,6 +43,34 @@ describe('UndoHistory.addToStepThatWrote', () => {
     vi.restoreAllMocks();
   });
 
+  it('asks once whether a big step changes something, not once per joined write', () => {
+    const readsToLand = (blocks: number): number => {
+      edit(() => {
+        yblocks.push(Array.from({ length: blocks }, () => {
+          const block = new Y.Map<unknown>();
+
+          block.set('data', new Y.Map<unknown>([['level', 1]]));
+
+          return block;
+        }));
+        data.set('url', `a${blocks}`);
+      });
+      land('width', blocks, ['url']);
+
+      const reads = vi.spyOn(Y.Item.prototype, 'deleted', 'get');
+
+      land('width', blocks + 1, ['url']);
+
+      const { length } = reads.mock.calls;
+
+      reads.mockRestore();
+
+      return length;
+    };
+
+    expect(readsToLand(400)).toBeLessThanOrEqual(readsToLand(10) + 40);
+  });
+
   it('joins the step that wrote the named key, not a later edit of the block', () => {
     edit(() => data.set('fileName', 'a.png'));
     edit(() => data.set('width', 300));

@@ -19,7 +19,7 @@ export class StyleManager {
      */
     wrapper: BLOCK_WRAPPER_CLASSES.join(' '),
     content: BLOCK_CONTENT_CLASSES.join(' '),
-        contentSelected: 'rounded-(--blok-radius-selection) **:[[contenteditable]]:select-none',
+        contentSelected: 'rounded-(--blok-radius-selection) [&_[contenteditable]]:select-none',
     contentStretched: 'max-w-none',
   };
 

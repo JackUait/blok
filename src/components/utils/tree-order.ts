@@ -3,6 +3,8 @@
  * sibling order, and the flat array is expected to be a depth-first walk.
  */
 
+import { indexIn, knownChildren } from './block-structure';
+
 /** What these functions read from a block. */
 export interface TreeBlock {
   id: string;
@@ -68,14 +70,19 @@ export const subtreeEnd = (tree: BlockTreeView, index: number): number => {
   }
 
   const root = blocks[index];
-  const firstOutside = blocks.slice(index + 1).findIndex(candidate => !isUnder(tree, candidate, root.id));
+  const cursor = { index: index + 1 };
 
-  return firstOutside === -1 ? blocks.length : index + 1 + firstOutside;
+  // No copy of the rest of the document: callers ask once per block.
+  while (cursor.index < blocks.length && isUnder(tree, blocks[cursor.index], root.id)) {
+    cursor.index++;
+  }
+
+  return cursor.index;
 };
 
 const indexInArray = (tree: BlockTreeView, id: string, what: string): number => {
   const block = tree.getById(id);
-  const index = block === undefined ? -1 : tree.blocks.indexOf(block);
+  const index = block === undefined ? -1 : indexIn(tree.blocks, block);
 
   if (index === -1) {
     throw new Error(`${what} "${id}" is not in the block array`);
@@ -107,6 +114,45 @@ export const flatIndexForPlacement = (tree: BlockTreeView, placement: TreePlacem
   }
 
   return subtreeEnd(tree, afterIndex);
+};
+
+/**
+ * Whether the run of `size` blocks at `index` already sits where `placement`
+ * puts it, so the flat order stays as it is. Reads only the run's neighbors.
+ * False when `placement` names something the tree does not hold.
+ * @param tree - the blocks, with the run among them
+ * @param index - where the run starts
+ * @param size - how many blocks it has
+ * @param placement - parent + previous sibling
+ */
+export const isRunInPlace = (tree: BlockTreeView, index: number, size: number, placement: TreePlacement): boolean => {
+  const { parentId, afterId } = placement;
+  const parent = parentId === null ? undefined : tree.getById(parentId);
+
+  if (parentId !== null && parent === undefined) {
+    return false;
+  }
+
+  if (afterId === null) {
+    return index === (parent === undefined ? 0 : indexIn(tree.blocks, parent) + 1);
+  }
+
+  const after = tree.getById(afterId);
+  const afterIndex = after === undefined ? -1 : indexIn(tree.blocks, after);
+
+  if (after === undefined || afterIndex === -1 || afterIndex >= index || effectiveParentId(tree, after) !== parentId) {
+    return false;
+  }
+
+  const cursor = { index: afterIndex + 1 };
+
+  while (cursor.index < index && isUnder(tree, tree.blocks[cursor.index], afterId)) {
+    cursor.index++;
+  }
+
+  const next = tree.blocks[index + size] as TreeBlock | undefined;
+
+  return cursor.index === index && (next === undefined || !isUnder(tree, next, afterId));
 };
 
 /**
@@ -196,10 +242,17 @@ export const placementImpliedByFlat = (
   block: TreeBlock,
   parentId: string | null = effectiveParentId(tree, block)
 ): TreePlacement => {
-  const index = tree.blocks.indexOf(block);
+  const index = indexIn(tree.blocks, block);
 
   if (index === -1) {
     throw new Error(`block "${block.id}" is not in the block array`);
+  }
+
+  const siblings = parentId === null ? null : knownChildren(tree.blocks, parentId);
+
+  // A first child has no sibling to find: the walk below would reach the start.
+  if (siblings !== null && (siblings.size === 0 || (siblings.size === 1 && siblings.has(block)))) {
+    return { parentId, afterId: null };
   }
 
   // Back from the block to the nearest sibling: a filter over every earlier

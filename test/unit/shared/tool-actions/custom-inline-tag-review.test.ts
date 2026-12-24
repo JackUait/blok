@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { markSanitizerConfig } from '../../../../src/components/marks/mark-engine';
 import { sanitizeBlocks } from '../../../../src/components/utils/sanitizer';
 import { composeToolSanitize } from '../../../../src/shared/tool-actions/runtime';
 import { BUILT_IN_BLOCK_SANITIZE } from '../../../../src/shared/tool-descriptions/sanitize/blocks';
@@ -78,6 +79,34 @@ describe('custom inline tool rules on a tag the block rules: what must not chang
 
   it('never lets a span: true tool revive data-blok-* attributes on a span the block unwraps', () => {
     expect(sanitizeHtmlFragment('<span data-blok-x="1" class="k">a</span>', fieldRules('paragraph', 'text', { span: true })))
+      .toBe('<span class="k">a</span>');
+  });
+
+  it('keeps a color of the block next to a class of a function rule', () => {
+    const custom = markSanitizerConfig({ tag: 'mark', className: 'hint' });
+
+    expect(editorClean('<mark class="hint other" style="color: red; font-size: 9px">x</mark>', fieldRules('paragraph', 'text', custom)))
+      .toBe('<mark class="hint" style="color: red;">x</mark>');
+    expect(editorClean('<mark class="other" style="color: red;">x</mark>', fieldRules('paragraph', 'text', custom)))
+      .toBe('<mark style="color: red;">x</mark>');
+  });
+
+  it('keeps the styles of a function rule next to the styles of the block', () => {
+    const custom = markSanitizerConfig({ tag: 'mark', style: { 'font-weight': '700' } });
+
+    expect(editorClean('<mark style="color: red; font-weight: 700; font-size: 9px">x</mark>', fieldRules('paragraph', 'text', custom)))
+      .toBe('<mark style="color: red; font-weight: 700;">x</mark>');
+  });
+
+  it.each([['editor', editorClean], ['headless', sanitizeHtmlFragment]] as const)('writes the styles of the built-in marker once (%s)', (_, clean) => {
+    expect(clean('<mark style="color: red; background-color: blue;">x</mark>', fieldRules('paragraph', 'text')))
+      .toBe('<mark style="color: red; background-color: blue;">x</mark>');
+  });
+
+  it('never lets a function rule revive data-blok-* attributes', () => {
+    const custom: SanitizerConfig = { span: () => ({ 'data-blok-x': true, class: true }) };
+
+    expect(editorClean('<span data-blok-x="1" class="k">a</span>', fieldRules('paragraph', 'text', custom)))
       .toBe('<span class="k">a</span>');
   });
 

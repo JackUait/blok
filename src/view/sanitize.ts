@@ -399,6 +399,10 @@ const createElementFacade = (node: HtmlElement, texts: TextCache): Element => {
     hasAttribute(name: string): boolean {
       return getAttr(node, name) !== null;
     },
+    /** A copy without children, for a rule that must not change the element. */
+    cloneNode(): Element {
+      return createElementFacade({ ...node, attrs: node.attrs.map((attr) => ({ ...attr })), childNodes: [] }, texts);
+    },
     get attributes(): Array<{ name: string; value: string }> {
       return node.attrs.map(({ name, value }) => ({ name, value }));
     },

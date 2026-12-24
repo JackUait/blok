@@ -1,6 +1,6 @@
 import { getUserOS } from '../../../components/utils/browser';
 import type { PropertyDefinition, PropertyValue } from '../types';
-import { CellPopover, coverMinHeight, coverMinWidth } from './cell-popover';
+import { CellPopover, coverMinHeight, coverTitleWidth } from './cell-popover';
 import { resolveLocale } from './date-format';
 import { formatNumberValue, parseNumberText } from './number-format';
 import type { CellEditorContext, CellEditorHandle } from './types';
@@ -93,7 +93,7 @@ export const openTextEditor = (
     anchor,
     cover: ctx.coverCell,
     content,
-    minWidth: coverMinWidth(anchor, ctx.coverCell, 240),
+    minWidth: coverTitleWidth(anchor, ctx.coverCell, 240),
     // notion-motion.md Round 67 §3: the top on the point; above it, its bottom there, when the window's 12px margin would cut it.
     point: ctx.atPoint === true,
     onEscape: () => finish(!escapeCancels && escapeCommits(property.type) ? resolve() ?? { kind: 'cancel' } : { kind: 'cancel' }),

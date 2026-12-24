@@ -87,7 +87,7 @@ const installFocusSwitch = (): void => {
   };
 };
 
-const openTab = async (context: BrowserContext, options: { droppableChannel?: boolean; source?: OutputData } = {}): Promise<Page> => {
+const openTab = async (context: BrowserContext, options: { droppableChannel?: boolean; source?: OutputData; autoId?: boolean } = {}): Promise<Page> => {
   const page = await context.newPage();
 
   await page.addInitScript(installFocusSwitch);
@@ -97,7 +97,7 @@ const openTab = async (context: BrowserContext, options: { droppableChannel?: bo
   }
   await page.goto(TEST_PAGE_URL);
   await page.waitForFunction(() => typeof window.Blok === 'function');
-  await page.evaluate(async ({ source, holderId, storeKey }) => {
+  await page.evaluate(async ({ source, holderId, storeKey, autoId }) => {
     const holder = document.createElement('div');
 
     holder.id = holderId;
@@ -111,7 +111,7 @@ const openTab = async (context: BrowserContext, options: { droppableChannel?: bo
 
     const editor = new window.Blok({
       holder: holderId,
-      documentId: 'e2e-doc',
+      ...(autoId ? {} : { documentId: 'e2e-doc' }),
       persistence: {
         load: async () => JSON.parse(localStorage.getItem(storeKey) ?? 'null') as unknown,
         save: async (data: unknown) => {
@@ -127,7 +127,7 @@ const openTab = async (context: BrowserContext, options: { droppableChannel?: bo
 
     await editor.isReady;
     window.blokInstance = editor;
-  }, { source: options.source ?? SOURCE, holderId: HOLDER_ID, storeKey: STORE_KEY });
+  }, { source: options.source ?? SOURCE, holderId: HOLDER_ID, storeKey: STORE_KEY, autoId: options.autoId === true });
 
   return page;
 };
@@ -221,6 +221,23 @@ test.describe('tab sync', () => {
     await expect(editorIn(d).getByText('first typed in A')).toBeVisible();
     await appendToFirst(d, ' and D');
     await expect(editorIn(a).getByText('first typed in A and D')).toBeVisible();
+    await context.close();
+  });
+
+  test('a page that was stored empty syncs under its own id after the first save', async ({ browser }) => {
+    const context = await browser.newContext();
+    const page = { autoId: true, source: { id: 'empty-doc', title: 'Plan', blocks: [] } };
+    const a = await openTab(context, page);
+
+    await editorIn(a).locator('[data-blok-component="paragraph"] [contenteditable="true"]').click();
+    await a.keyboard.type('first');
+    await expect.poll(() => storedDocument(a)).toContain('first');
+    expect(JSON.parse(await storedDocument(a))).toMatchObject({ data: { id: 'empty-doc', title: 'Plan' } });
+
+    const b = await openTab(context, page);
+
+    await appendToFirst(b, ' from B');
+    await expect(editorIn(a).getByText('first from B')).toBeVisible();
     await context.close();
   });
 

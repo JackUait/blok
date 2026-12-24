@@ -103,7 +103,7 @@ The icon gets `active` and `config` as props. `useInlineTool()` gives it, and an
 - `useBlok(() => config, () => recreateKey?)`: the editor without the component. `blok.current` is the editor or null. Show it with `<BlokContent editor={blok.current} />` or `<div {@attach blok.attach}></div>`.
 - `BlokTitle`: the page title in a place you choose.
 - `Breadcrumbs`: a breadcrumb bar.
-- `BlokView`: a saved document without an editor. Works in SSR. Its styles are in `@bloklabs/core/view.css`.
+- `BlokView`: a saved document without an editor. Works in SSR. Its styles are in `@bloklabs/core/view.css`. For the blocks without its `<div>`, use `{@html blocksToHtml(doc)}` with `blocksToHtml` from `@bloklabs/core/view`.
 - `provideBlok(defaults)`: defaults for every editor below a component.
 - `useBlocks(() => editor)`: a reactive view of the block tree.
 - `useBlokInstance()`: the editor a component is inside.

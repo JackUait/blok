@@ -55,6 +55,36 @@ describe('BlokView', () => {
     expect(root?.hasAttribute('blockids')).toBe(false);
   });
 
+  it('forwards schema, inline renderers, page links and the policy for unknown blocks', () => {
+    const { target } = show({
+      data: {
+        blocks: [
+          { id: 'p1', type: 'paragraph', data: { text: '<kbd>K</kbd> <a href="/a">x</a>' } },
+          { id: 'c1', type: 'page', data: { pageId: 'plan' } },
+          { id: 'u1', type: 'nobody', data: {} },
+        ],
+      },
+      schema: { baseSanitize: { kbd: {} }, tools: {} },
+      inlineRenderers: { a: ({ text }) => `<i>${text}!</i>` },
+      onUnknownBlock: 'comment',
+      pageInfo: (id) => ({ title: `Page ${id}` }),
+      pageHref: (id) => `/pages/${id}`,
+    });
+
+    expect(target.querySelector('kbd')?.textContent).toBe('K');
+    expect(target.querySelector('i')?.textContent).toBe('x!');
+    expect(target.querySelector('a[href="/pages/plan"]')?.textContent).toContain('Page plan');
+    expect(target.innerHTML).toMatch(/<!--[^>]*nobody/);
+  });
+
+  it('draws the page title first with title={true}', () => {
+    const { target } = show({ data: { title: 'Plan', ...doc('body') }, title: true });
+
+    expect(target.querySelector('h1')?.textContent).toBe('Plan');
+    expect(target.textContent).toBe('Planbody');
+    expect(show({ data: { title: 'Plan', ...doc('body') } }).target.querySelector('h1')).toBeNull();
+  });
+
   it('follows the checkbox of a to-do', () => {
     const todo = (checked: boolean): BlokViewProps['data'] => ({
       blocks: [{ type: 'list', data: { style: 'checklist', text: 'Do it', checked } }],

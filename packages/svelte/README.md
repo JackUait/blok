@@ -36,6 +36,12 @@ Change `recreateKey` to swap in a new editor, for example for another document:
 <BlokEditor bind:data={docs[id]} recreateKey={id} />
 ```
 
+If you save in `onSave`, take the id from its third argument. The last save of a closed editor can arrive after `id` changed:
+
+```svelte
+<BlokEditor data={docs[id]} recreateKey={id} onSave={(data, api, { recreateKey }) => put(recreateKey, data)} />
+```
+
 Prefer this to `{#key id}`. With `{#key}`, the last edit of the old document goes to `onSave` only, because your variable already holds the next document by then. The same is true when you close an editor by clearing the object that holds its document.
 
 `bind:this` gives `instance()`, `focus()`, `save()`, `render()`, `clear()`, `setReadOnly()` and `confirmLeave()`.

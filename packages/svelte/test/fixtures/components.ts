@@ -46,6 +46,7 @@ import ViewBlockSource from './ViewBlock.svelte';
 type NoExports = Record<string, never>;
 
 export interface BindHostProps {
+  idFromSave?: boolean;
   docs: Record<string, OutputData>;
   variant: 'one' | 'deep' | 'map' | 'one-way';
   swap?: 'recreate' | 'key' | 'none';

@@ -138,7 +138,7 @@ export function manageBlok(
     const readCallback = <K extends keyof UseBlokConfig>(key: K): UseBlokConfig[K] =>
       retired.callbacks === null ? untrack(() => read(key)) : retired.callbacks[key];
 
-    const handlers = createHandlers(readCallback);
+    const handlers = createHandlers(readCallback, { recreateKey: untrack(() => recreateKey?.()) });
     const deliverSave = handlers.onSave;
 
     handlers.onSave = (data, api): void => {

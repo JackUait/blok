@@ -32,6 +32,7 @@ import type {
   BlokTitleProps,
   BlokViewProps,
   BreadcrumbsProps,
+  SaveInfo,
   UseBlokConfig,
 } from '../src/types.js';
 import type { UseBlocksOptions } from '../src/useBlocks.svelte.js';
@@ -60,6 +61,7 @@ export const checks: {
   names: Equal<keyof typeof published, keyof typeof source>;
   functions: { [K in Functions]: Same<(typeof published)[K], (typeof source)[K]> };
   config: Equal<published.UseBlokConfig, UseBlokConfig>;
+  saveInfo: Equal<published.SaveInfo, SaveInfo>;
   editorProps: Equal<published.BlokEditorProps, BlokEditorProps>;
   editorExports: Equal<published.BlokEditorExports, BlokEditorExports>;
   contentProps: Equal<published.BlokContentProps, BlokContentProps>;
@@ -103,6 +105,7 @@ export const checks: {
     normalizeLocale: true,
   },
   config: true,
+  saveInfo: true,
   editorProps: true,
   editorExports: true,
   contentProps: true,

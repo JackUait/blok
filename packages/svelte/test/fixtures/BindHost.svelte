@@ -1,7 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import BlokEditor from '../../src/BlokEditor.svelte';
-  import type { BlokEditorExports, BlokEditorProps } from '../../src/types.js';
+  import type { BlokEditorExports, BlokEditorProps, SaveInfo } from '../../src/types.js';
   import type { OutputData } from '@/types';
 
   interface Props {
@@ -9,10 +9,12 @@
     variant: 'one' | 'deep' | 'map' | 'one-way';
     tools?: BlokEditorProps['tools'];
     swap?: 'recreate' | 'key' | 'none';
+    /** Takes the document id from the save, not from the current `id`. */
+    idFromSave?: boolean;
     onSave?: (id: string, data: OutputData) => void;
     onReady?: (sameAsRef: boolean) => void;
   }
-  let { docs: initial, variant, tools, swap = 'none', onSave, onReady }: Props = $props();
+  let { docs: initial, variant, tools, swap = 'none', idFromSave = false, onSave, onReady }: Props = $props();
 
   let docs = $state<Record<string, OutputData>>(untrack(() => initial));
   let id = $state('A');
@@ -25,7 +27,8 @@
   const shared = $derived({
     tools,
     recreateKey: swap === 'recreate' ? `${id}:${bumps}` : undefined,
-    onSave: (data: OutputData) => onSave?.(id, data),
+    onSave: (data: OutputData, _api: unknown, info: SaveInfo) =>
+      onSave?.(idFromSave ? String(info.recreateKey).split(':')[0] : id, data),
     onReady: (blok: unknown) => onReady?.(ed?.instance() === blok),
   });
 

@@ -1,5 +1,5 @@
 import type { LiveHandlers, TitleConfig } from '@/types';
-import type { UseBlokConfig } from './types.js';
+import type { SaveInfo, UseBlokConfig } from './types.js';
 
 type ReadConfig = <K extends keyof UseBlokConfig>(key: K) => UseBlokConfig[K];
 type Args<K extends keyof UseBlokConfig> = Parameters<Extract<NonNullable<UseBlokConfig[K]>, (...args: never[]) => unknown>>;
@@ -29,9 +29,9 @@ export const CALLBACK_KEYS = [
 ] as const satisfies readonly (keyof UseBlokConfig)[];
 
 /** The six callbacks `editor.handlers.set` can swap. Each calls the host's current one. */
-export const createHandlers = (read: ReadConfig): Required<LiveHandlers> => ({
+export const createHandlers = (read: ReadConfig, saveInfo: SaveInfo): Required<LiveHandlers> => ({
   onChange: (...args: Args<'onChange'>) => read('onChange')?.(...args),
-  onSave: (...args: Args<'onSave'>) => read('onSave')?.(...args),
+  onSave: (data, api) => read('onSave')?.(data, api, saveInfo),
   // The return value tells core that the host handled the key.
   onEnter: (...args: Args<'onEnter'>) => read('onEnter')?.(...args),
   onSubmit: (...args: Args<'onSubmit'>) => read('onSubmit')?.(...args),

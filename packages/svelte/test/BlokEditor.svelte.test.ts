@@ -323,7 +323,7 @@ describe('bind:data', () => {
     const { blok } = await start({ onSave });
 
     save(blok, doc('typed'));
-    expect(onSave).toHaveBeenCalledWith(doc('typed'), {});
+    expect(onSave).toHaveBeenCalledWith(doc('typed'), {}, { recreateKey: undefined });
   });
 });
 

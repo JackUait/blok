@@ -124,6 +124,34 @@ describe('BlokEditor with the real core', () => {
     expect(view.app.read().docs.B).toEqual(doc('B'));
   }, 30_000);
 
+  it('tells onSave which document a slow last save is of', async () => {
+    class SlowParagraph extends Paragraph {
+      public override save(element: HTMLDivElement): ReturnType<Paragraph['save']> {
+        const saved = super.save(element);
+
+        return new Promise((resolve) => setTimeout(() => resolve(saved), 60)) as unknown as ReturnType<Paragraph['save']>;
+      }
+    }
+    const saves: Array<[string, unknown]> = [];
+    const view = renderComponent(BindHost, {
+      tools: { paragraph: SlowParagraph }, docs: { A: doc('A'), B: doc('B') },
+      variant: 'map',
+      swap: 'recreate',
+      idFromSave: true,
+      onSave: (id: string, data: OutputData) => saves.push([id, textOf(data)]),
+    });
+
+    await vi.waitFor(() => expect(view.app.editor()?.instance()).not.toBeNull(), { timeout: 10_000 });
+    await view.app.editor()?.instance()?.blocks.update('aaaaaaaaaa', { text: 'A typed' });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    view.app.switchTo('B');
+    flushSync();
+    await vi.waitFor(() => expect(saves.map(([, text]) => text)).toContain('A typed'), { timeout: 10_000 });
+
+    expect(saves.filter(([, text]) => text === 'A typed').map(([id]) => id)).toEqual(['A']);
+    expect(view.app.read().docs.B).toEqual(doc('B'));
+  }, 30_000);
+
   it('unmounts cleanly in the middle of the boot', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const view = renderComponent(BlokEditor, { tools, data: doc('one') });

@@ -426,8 +426,8 @@ export interface CreateReactBlockSpec<Data = BlockToolData, Config = Record<stri
   onPaste?: (context: ReactBlockToolContext<Data, Config>, event: PasteEvent) => void;
   /**
    * Core's `merge` hook: Backspace at the start of the next block joins it to
-   * this one. Commit the joined data before returning. Without this hook the
-   * block cannot be merged into.
+   * this one. Commit the joined data before returning. Without this hook, or
+   * without an editable field to hold the caret, the block cannot be merged into.
    * @param context - this block, see {@link ReactBlockToolContext}
    * @param data - the data of the block that goes away
    */

@@ -39,6 +39,8 @@ export interface BlokViewProps extends Omit<HTMLAttributes<HTMLDivElement>, 'chi
   classes?: BlocksToHtmlOptions['classes'];
   /** Document direction: set as `dir` on the wrapper, and each block follows its own text. */
   direction?: BlocksToHtmlOptions['direction'];
+  /** Draw the document's own title first, as an `<h1>` with its icon (default `false`). `title` stays the wrapper's tooltip. */
+  documentTitle?: BlocksToHtmlOptions['title'];
 }
 
 /**
@@ -69,6 +71,7 @@ export const BlokView = ({
   pageInfo,
   classes,
   direction,
+  documentTitle,
   ...divProps
 }: BlokViewProps): ReactNode => {
   /**
@@ -90,6 +93,7 @@ export const BlokView = ({
     pageInfo,
     classes: classes ?? true,
     direction,
+    title: documentTitle,
   });
 
   /**

@@ -103,6 +103,21 @@ describe('custom inline tool rules on a tag the block rules: what must not chang
       .toBe('<mark style="color: red; background-color: blue;">x</mark>');
   });
 
+  it.each([['editor', editorClean], ['headless', sanitizeHtmlFragment]] as const)('writes the values a function rule cleaned, not the raw ones (%s)', (_, clean) => {
+    const custom: SanitizerConfig = {
+      span: (element) => {
+        element.setAttribute('title', 'clean');
+        element.setAttribute('class', 'hint');
+        (element as HTMLElement).style.setProperty('width', '1px');
+
+        return { title: true, class: true, style: true };
+      },
+    };
+
+    expect(clean('<span title="raw" class="other" style="width: 9999px;">x</span>', fieldRules('paragraph', 'text', custom)))
+      .toBe('<span title="clean" class="hint" style="width: 1px;">x</span>');
+  });
+
   it('never lets a function rule revive data-blok-* attributes', () => {
     const custom: SanitizerConfig = { span: () => ({ 'data-blok-x': true, class: true }) };
 

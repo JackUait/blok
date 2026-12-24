@@ -87,6 +87,8 @@ Change `recreateKey` to swap in a new editor. Take the id from the third argumen
 />
 ```
 
+The key must be a stable value, such as an id, a string or a counter. Do not write an object or array inline: Solid builds it again on each read, so any config or data change would recreate the editor.
+
 `info.recreateKey` is the key of the editor that made the save. Do not use `id()` in this handler. The old editor saves its last edit after `id` changed, so `id()` is already the next document.
 
 ## The editor instance
@@ -132,7 +134,7 @@ function Callout(props: SolidBlockRenderProps<CalloutData>) {
   return (
     <input
       value={props.data.text}
-      readOnly={props.readOnly}
+      readonly={props.readOnly}
       onInput={(event) => props.commit({ text: event.currentTarget.value })}
     />
   );

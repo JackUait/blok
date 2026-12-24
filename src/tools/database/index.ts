@@ -178,6 +178,7 @@ import {
   localizeDatabaseSelectOptions,
   localizeDatabaseViews,
 } from './database-localization';
+import { isModKey } from '../../components/utils/mod-key';
 import {
   renderBoardPreview,
   renderCalendarViewPreview,
@@ -13308,7 +13309,7 @@ export class DatabaseTool implements BlockTool {
     if (this.rowSelection.size === 0 || (target !== null && (target.isContentEditable || target.matches('input, textarea, select')))) {
       return;
     }
-    const mod = event.metaKey || event.ctrlKey;
+    const mod = isModKey(event);
     const key = event.key.toLowerCase();
     const act = (run: () => void): void => {
       event.preventDefault();
@@ -13324,7 +13325,7 @@ export class DatabaseTool implements BlockTool {
       this.rowShortcut([...this.rowSelection][0], key === 'm' ? 'comment' : 'moveTo', act);
     } else if (mod && key === 'd') {
       act(() => this.duplicateSelection());
-    } else if (!mod && (key === 'backspace' || key === 'delete')) {
+    } else if (!event.metaKey && !event.ctrlKey && (key === 'backspace' || key === 'delete')) {
       act(() => this.trashSelectionFromKeys());
     } else if (mod && key === '/' && (this.shownView()?.type === 'board' || this.shownView()?.type === 'gallery')) {
       act(() => this.openSelectionMenu());

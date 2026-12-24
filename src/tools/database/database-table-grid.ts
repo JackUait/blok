@@ -8,6 +8,7 @@ import { isReadOnlyType, readPropertyValue } from './property-values';
 import { isPlaceValue, placeText } from './tier3-values';
 import { prefersReducedMotion } from '../../components/utils/reduced-motion';
 import { isEscapeConsumed } from '../../components/utils/consumed-escape';
+import { isModKey, modAriaKeys } from '../../components/utils/mod-key';
 
 /** One cell write of a paste or fill. */
 export interface CellChange {
@@ -147,9 +148,6 @@ export const emptyValueOf = (property: PropertyDefinition): PropertyValue | unde
 
 /** A cell's own button: the title's OPEN or an AI Autofill. Hover-only, so Mod+Enter presses it. */
 const CELL_BUTTON = '[data-blok-database-table-open], [data-blok-database-table-autofill]';
-
-/** Mod+Enter, the way the checklist uses it. Grid keys treat Meta and Control alike. */
-const CELL_BUTTON_KEYS = 'Meta+Enter Control+Enter';
 
 /** How far a press moves before it is a drag, not a click that opens the editor. Notion's is 7px. */
 const DRAG_SLOP = 7;
@@ -701,7 +699,7 @@ export class DatabaseTableGrid {
       return;
     }
     cellEl.setAttribute('aria-describedby', button.id);
-    cellEl.setAttribute('aria-keyshortcuts', CELL_BUTTON_KEYS);
+    cellEl.setAttribute('aria-keyshortcuts', modAriaKeys('Enter'));
   }
 
   private repaintCell(ref: CellRef): void {
@@ -1131,7 +1129,7 @@ export class DatabaseTableGrid {
 
       return;
     }
-    const mod = event.metaKey || event.ctrlKey;
+    const mod = isModKey(event);
 
     if (mod && event.key === '/' && selection !== null && !this.readOnly && this.callbacks.bulkEdit !== undefined) {
       event.preventDefault();
@@ -1158,7 +1156,7 @@ export class DatabaseTableGrid {
 
       return;
     }
-    if (selection?.kind === 'rows' && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'd' && !this.readOnly) {
+    if (selection?.kind === 'rows' && mod && event.key.toLowerCase() === 'd' && !this.readOnly) {
       event.preventDefault();
       this.callbacks.duplicateRows(selection.rowIds);
 
@@ -1253,7 +1251,7 @@ export class DatabaseTableGrid {
     if (step !== undefined) {
       event.preventDefault();
       // notion-motion.md Round 72 §3: every Cmd arrow, with or without Shift, runs to the edge; offset() clamps.
-      const reach = event.metaKey || event.ctrlKey ? Math.max(this.rowIds().length, this.columnIds().length) : 1;
+      const reach = isModKey(event) ? Math.max(this.rowIds().length, this.columnIds().length) : 1;
       const dr = step[0] * reach;
       const dc = (rtl ? -step[1] : step[1]) * reach;
 
@@ -1338,7 +1336,7 @@ export class DatabaseTableGrid {
   private pressCellButton(event: KeyboardEvent, selection: Extract<TableSelection, { kind: 'cell' }>): boolean {
     const single = selection.anchor.rowId === selection.focus.rowId && selection.anchor.propertyId === selection.focus.propertyId;
 
-    if (!(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey || !single) {
+    if (!isModKey(event) || event.shiftKey || event.altKey || !single) {
       return false;
     }
     const button = this.cellEl(selection.anchor)?.querySelector<HTMLElement>(CELL_BUTTON) ?? null;

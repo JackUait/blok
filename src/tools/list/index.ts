@@ -48,6 +48,7 @@ import { readPasteFill } from '../../components/modules/paste/paste-fill';
 import { TODO_PEOPLE, todoMetaFields, type TodoAssignee } from '../../shared/todo-meta';
 import { paintTodoBox } from './todo-box';
 import { editorLocale } from '../database/cells/date-format';
+import { isModKey } from '../../components/utils/mod-key';
 
 /** A moved() event that may carry the neighbours of an index move core no longer makes. */
 type IndexMoveEvent = MoveEvent & { [INDEX_MOVE_NEIGHBOURS]?: IndexMoveNeighbours; [REPARENT_IN_PLACE]?: true; [REPLAYED_ORDER]?: true };
@@ -549,7 +550,7 @@ export class ListItem implements BlockTool {
   private handleKeyDown(event: KeyboardEvent): void {
     // Notion parity (m-11): Cmd/Ctrl+Enter toggles a to-do's checkbox IN PLACE,
     // it does not split or create a new item.
-    if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && this._data.style === 'checklist') {
+    if (event.key === 'Enter' && isModKey(event) && this._data.style === 'checklist') {
       event.preventDefault();
       void this.toggleChecked();
 

@@ -11,6 +11,7 @@ import { PopoverRegistry } from '../../../../src/components/utils/popover/popove
 import { hover, shownHint } from './hint-harness';
 import type { CalculationFn, DatabaseRow, DatabaseViewConfig, PropertyDefinition, PropertyType, PropertyValue } from '../../../../src/tools/database/types';
 import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
+import { usePlatform } from '../../helpers/platform';
 
 const schema: PropertyDefinition[] = [
   { id: 'p-title', name: 'Name', type: 'title', position: 'a0' },
@@ -1657,6 +1658,19 @@ describe('DatabaseTableView', () => {
       expect(handlers.openRow).not.toHaveBeenCalled();
     });
 
+    it('on a Mac Control+Enter does not press the button, and only Command is named', () => {
+      usePlatform('mac');
+      const { root, handlers } = mount();
+
+      selectCell(root, 'r1', 'p-title');
+
+      expect(cell(root, 'r1', 'p-title').getAttribute('aria-keyshortcuts')).toBe('Meta+Enter');
+
+      press(grid(root), 'Enter', { ctrlKey: true });
+
+      expect(handlers.openRow).not.toHaveBeenCalled();
+    });
+
     it('the selected cell names its button and shortcut for a screen reader', () => {
       const { root } = mount();
 
@@ -1709,6 +1723,22 @@ describe('DatabaseTableView', () => {
 
       expect(handlers.duplicateRow).toHaveBeenCalledTimes(2);
       expect(handlers.duplicateRow).toHaveBeenCalledWith('r2');
+    });
+
+    it('on a Mac Control+D duplicates no row and Control+A keeps the rows picked', () => {
+      usePlatform('mac');
+      const { root, handlers } = mount();
+
+      root.querySelector<HTMLElement>('[data-row-id="r2"] [data-blok-database-table-row-checkbox]')?.click();
+      press(grid(root), 'd', { ctrlKey: true });
+      press(grid(root), 'a', { ctrlKey: true });
+
+      expect(handlers.duplicateRow).not.toHaveBeenCalled();
+      expect(root.querySelectorAll('[data-blok-database-table-row][aria-selected="true"]')).toHaveLength(1);
+
+      press(grid(root), 'd', { metaKey: true });
+
+      expect(handlers.duplicateRow).toHaveBeenCalledTimes(1);
     });
 
     it('bulk person editing uses the configured directory for every selected row', () => {

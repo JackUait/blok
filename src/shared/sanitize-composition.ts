@@ -82,27 +82,12 @@ const claimOf = (rule: unknown): AttributeMap | true | undefined => {
   return isAttributeMap(rule) && Object.values(rule).some(value => value !== false) ? rule : undefined;
 };
 
-/** Makes `class` on the element the one the tool kept on its copy. */
-const takeClasses = (element: Element, copy: Element): void => {
-  for (const name of Array.from(element.classList)) {
-    if (!copy.classList.contains(name)) {
-      element.classList.remove(name);
-    }
-  }
-};
-
-/** Adds the styles the tool kept on its copy. The block's own styles stay only when its rule kept any. */
-const takeStyles = (element: HTMLElement, copy: HTMLElement, blockKeepsStyle: boolean): void => {
+/** Adds the styles the tool kept on its copy to the ones the block's rule kept. */
+const addStyles = (element: HTMLElement, copy: HTMLElement): void => {
   const namesOf = ({ style }: HTMLElement): string[] => Array.from({ length: style.length }, (_, index) => style.item(index));
-  const kept = namesOf(copy);
   const present = namesOf(element);
 
-  for (const name of present) {
-    if (!blockKeepsStyle && !kept.includes(name)) {
-      element.style.removeProperty(name);
-    }
-  }
-  for (const name of kept) {
+  for (const name of namesOf(copy)) {
     if (!present.includes(name)) {
       element.style.setProperty(name, copy.style.getPropertyValue(name));
     }
@@ -126,11 +111,16 @@ const combinedFunctionRule = (own: (el: Element) => TagConfig, tool: (el: Elemen
 
   const verdict: AttributeMap = ownVerdict === false ? {} : ownVerdict;
 
-  if (claimed.class === true && verdict.class === undefined) {
-    takeClasses(element, copy);
+  // The tool may have cleaned a value on its copy, so the copy's value is the one it approved.
+  for (const name of Object.keys(claimed)) {
+    const approved = copy.getAttribute(name);
+
+    if (verdict[name] === undefined && approved !== null && approved !== element.getAttribute(name)) {
+      element.setAttribute(name, approved);
+    }
   }
-  if (claimed.style === true && typeof verdict.style !== 'string') {
-    takeStyles(element as HTMLElement, copy, verdict.style === true);
+  if (claimed.style === true && verdict.style === true) {
+    addStyles(element as HTMLElement, copy);
   }
 
   return { ...claimed, ...verdict };

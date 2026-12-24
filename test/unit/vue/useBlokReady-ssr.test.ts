@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createSSRApp, defineComponent, h } from 'vue';
+import { createSSRApp, defineComponent, effectScope, h } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import { mount } from '@vue/test-utils';
 import { Blok } from '../../../src/blok';
@@ -45,6 +45,16 @@ describe('useBlokReady subscriptions', () => {
 
     expect(live.count).toBe(1);
     wrapper.unmount();
+    expect(live.count).toBe(0);
+  });
+
+  it('subscribes in an effect scope outside any component, and drops it with the scope', () => {
+    const scope = effectScope();
+
+    scope.run(() => useBlokReady());
+
+    expect(live.count).toBe(1);
+    scope.stop();
     expect(live.count).toBe(0);
   });
 });

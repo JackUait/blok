@@ -37,9 +37,9 @@ const OPTIONAL_HOOKS = ['onPaste', 'merge', 'validate', 'renderSettings', 'getCo
 
 const INLINE_STATICS = ['describe', 'allowCaretShortcut', 'replacesToolbar', 'tetheredMenu', 'nativeCaretShortcut', 'hydrate'];
 
-/** One line per adapter that offers the optional hooks. */
+/** One line per adapter that offers the optional hooks. Angular's published types are built from its source. */
 const OPTIONAL_HOOK_ADAPTERS = [
-  { factory: 'packages/angular/src/createAngularBlock.ts', inlineFactory: 'packages/angular/src/createAngularInlineTool.ts', spec: 'packages/angular/src/createAngularBlock.ts' },
+  { factory: 'packages/angular/src/createAngularBlock.ts', inlineFactory: 'packages/angular/src/createAngularInlineTool.ts', spec: 'packages/angular/src/createAngularBlock.ts', inlineSpec: 'packages/angular/src/createAngularInlineTool.ts' },
 ];
 
 describe('core BlockTool hooks reach every framework adapter', () => {
@@ -99,7 +99,7 @@ describe('optional BlockTool hooks', () => {
     });
   });
 
-  it.each(OPTIONAL_HOOK_ADAPTERS.flatMap(({ inlineFactory, spec }) => INLINE_STATICS.map((name) => [inlineFactory, spec, name])))('%s and %s offer the inline static %s', (inlineFactory, spec, name) => {
+  it.each(OPTIONAL_HOOK_ADAPTERS.flatMap(({ inlineFactory, inlineSpec }) => INLINE_STATICS.map((name) => [inlineFactory, inlineSpec, name])))('%s and %s offer the inline static %s', (inlineFactory, spec, name) => {
     expect(read('types/tools/inline-tool.d.ts')).toMatch(new RegExp(`\\n\\s+${name}\\?[:(]`));
     [inlineFactory, spec].forEach((path) => {
       expect(read(path), path).toMatch(new RegExp(`InlineToolStatics = [^;]*'${name}'`));

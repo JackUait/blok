@@ -167,7 +167,9 @@ export const insideOf = (grammar: Grammar | null | undefined, name: string, inde
   return inside;
 };
 
-const encode = (text: string): string => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/ /g, ' ');
+const encode = (text: string): string => /[&<\u00a0]/.test(text)
+  ? text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/ /g, ' ')
+  : text;
 
 /** Deep copy that keeps shared and circular references shared, like Prism's `util.clone`. */
 const deepClone = <T>(o: T, visited: Map<unknown, unknown> = new Map()): T => {
@@ -674,9 +676,10 @@ export const createHighlighter = (): Highlighter => {
 
     runHooks('wrap', env);
 
-    const attributes = Object.keys(env.attributes)
-      .map((name) => ` ${name}="${(env.attributes[name] || '').replace(/"/g, '&quot;')}"`)
-      .join('');
+    const names = Object.keys(env.attributes);
+    const attributes = names.length === 0
+      ? ''
+      : names.map((name) => ` ${name}="${(env.attributes[name] || '').replace(/"/g, '&quot;')}"`).join('');
 
     return `<${env.tag} class="${env.classes.join(' ')}"${attributes}>${env.content}</${env.tag}>`;
   };

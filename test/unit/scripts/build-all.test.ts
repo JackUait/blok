@@ -82,11 +82,12 @@ describe('buildTasks', () => {
     expect(cmds).toContain('yarn workspace @bloklabs/react build');
     expect(cmds).toContain('yarn workspace @bloklabs/vue build');
     expect(cmds).toContain('yarn workspace @bloklabs/svelte build');
+    expect(cmds).toContain('yarn workspace @bloklabs/solid build');
     expect(cmds).toContain('yarn workspace @bloklabs/presets build');
     expect(cmds).toContain('yarn workspace @bloklabs/server build');
     expect(cmds).toContain('node scripts/build-server-runtime.mjs');
     expect(cmds).toContain('node scripts/override/generate-override-entries.mjs');
-    expect(cmds).toHaveLength(13);
+    expect(cmds).toHaveLength(14);
   });
 
   it('orders dist/ writers after the main build (which empties dist/) and everything after fonts', () => {
@@ -99,12 +100,13 @@ describe('buildTasks', () => {
     }
   });
 
-  it('lets react, vue and svelte build independently of the core dist (core is external)', () => {
+  it('lets react, vue, svelte and solid build independently of the core dist (core is external)', () => {
     const tasks = byName(buildTasks({ mode: 'production' }));
 
     expect(tasks.get('react')?.deps ?? []).not.toContain('main');
     expect(tasks.get('vue')?.deps ?? []).not.toContain('main');
     expect(tasks.get('svelte')?.deps ?? []).not.toContain('main');
+    expect(tasks.get('solid')?.deps ?? []).not.toContain('main');
   });
 
   it('includes the CLI build when requested, independent of the core dist', () => {
@@ -143,7 +145,7 @@ describe('buildTasks', () => {
     expect(tasks.get('presets')?.cmd).toBe('yarn workspace @bloklabs/presets build');
     expect(tasks.get('server')?.cmd).toBe('yarn workspace @bloklabs/server build');
     expect(tasks.get('server-runtime')?.cmd).toBe('node scripts/build-server-runtime.mjs');
-    expect(buildTasks({ mode: 'test' })).toHaveLength(18);
+    expect(buildTasks({ mode: 'test' })).toHaveLength(19);
   });
 
   it('test mode stages the override payload only after every dist writer', () => {

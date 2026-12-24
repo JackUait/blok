@@ -6,7 +6,7 @@
  *   fonts ─→ main ─→ iife / umd / locales / angular   (dist/ writers: main
  *                                                       empties dist/, so they
  *                                                       must follow it)
- *   react, vue, svelte, cli, server-runtime            (own out dirs, core is
+ *   react, vue, svelte, solid, cli, server-runtime     (own out dirs, core is
  *                                                       external — fully
  *                                                       independent)
  *   react-vendor ─→ vue-vendor / svelte-vendor /      (test mode only:
@@ -46,6 +46,7 @@ export function buildTasks({ mode = 'production', withCli = false } = {}) {
     { name: 'react', cmd: 'yarn workspace @bloklabs/react build', deps: ['fonts'] },
     { name: 'vue', cmd: 'yarn workspace @bloklabs/vue build', deps: ['fonts'] },
     { name: 'svelte', cmd: 'yarn workspace @bloklabs/svelte build', deps: ['fonts'] },
+    { name: 'solid', cmd: 'yarn workspace @bloklabs/solid build', deps: ['fonts'] },
     { name: 'presets', cmd: 'yarn workspace @bloklabs/presets build', deps: [] },
     { name: 'server', cmd: 'yarn workspace @bloklabs/server build', deps: [] },
     { name: 'server-runtime', cmd: 'node scripts/build-server-runtime.mjs', deps: [] },

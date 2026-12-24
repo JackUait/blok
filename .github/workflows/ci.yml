@@ -103,6 +103,11 @@ jobs:
         if: success() || steps.eslint.conclusion == 'failure'
         run: yarn lint:svelte
 
+      # The Solid 1 half needs `solid-js` to mean Solid 1, which root tsc cannot do.
+      - name: Solid types
+        if: success() || steps.eslint.conclusion == 'failure'
+        run: yarn lint:solid
+
       # The Rust conformance runs live here, not in a job of their own: a new
       # job takes a slot of the 20-job cap, and Lint has the most room under
       # the 7-minute budget. They come after TypeScript, whose include globs
@@ -705,6 +710,9 @@ jobs:
       - name: Run @bloklabs/svelte Unit Tests
         run: yarn workspace @bloklabs/svelte test
 
+      - name: Run @bloklabs/solid Unit Tests
+        run: yarn workspace @bloklabs/solid test
+
       - name: Run @bloklabs/presets Unit Tests
         run: yarn workspace @bloklabs/presets test
 
@@ -820,6 +828,7 @@ jobs:
           node scripts/build-react-vendor.mjs
           node scripts/build-vue-vendor.mjs
           node scripts/build-svelte-vendor.mjs
+          if [ -f scripts/build-solid-vendor.mjs ]; then node scripts/build-solid-vendor.mjs; fi
           node scripts/build-angular-vendor.mjs
           node scripts/override/sync.mjs
 
@@ -838,6 +847,7 @@ jobs:
             packages/react/dist/
             packages/vue/dist/
             packages/svelte/dist/
+            packages/solid/dist/
             packages/angular/dist/
             test/playwright/fixtures/vendor/
             override-extension/payload/

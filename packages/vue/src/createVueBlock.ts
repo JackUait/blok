@@ -545,20 +545,31 @@ export function createVueBlock<Data = BlockToolData, Config = Record<string, unk
    * Within one instance the type is stable, so in-place prop updates still never
    * remount.
    */
-  const setupBlock = (ctx: VueBlockRenderProps<Data, Config>): (() => VNodeChild) => {
+  const setupBlock = (
+    ctx: VueBlockRenderProps<Data, Config>,
+    onSetupFailed: (() => void) | undefined
+  ): (() => VNodeChild) => {
     const { viewSetup } = spec;
+    const guard = (setup: () => () => VNodeChild): (() => VNodeChild) => {
+      try {
+        return setup();
+      } catch (error) {
+        onSetupFailed?.();
+        throw error;
+      }
+    };
 
     if (viewSetup === undefined) {
-      return spec.setup(ctx);
+      return guard(() => spec.setup(ctx));
     }
 
-    const Edit = defineComponent({ name: `VueBlockEdit(${spec.type})`, setup: () => spec.setup(ctx) });
+    const Edit = defineComponent({ name: `VueBlockEdit(${spec.type})`, setup: () => guard(() => spec.setup(ctx)) });
     const View = defineComponent({
       name: `VueBlockView(${spec.type})`,
       setup: () => {
         const { commit: _commit, readOnly: _readOnly, ...viewProps } = ctx;
 
-        return viewSetup(viewProps);
+        return guard(() => viewSetup(viewProps));
       },
     });
 
@@ -588,12 +599,7 @@ export function createVueBlock<Data = BlockToolData, Config = Record<string, unk
 
         // props is shallow-reactive: `props.ctx` is the raw context object, so the
         // `data` ref inside it is NOT unwrapped (no reactive ref-unwrap gotcha).
-        try {
-          return setupBlock(props.ctx);
-        } catch (error) {
-          props.notifySetupFailed?.();
-          throw error;
-        }
+        return setupBlock(props.ctx, props.notifySetupFailed);
       },
     });
 

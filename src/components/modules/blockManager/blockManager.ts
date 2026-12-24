@@ -297,6 +297,11 @@ export class BlockManager extends Module {
 
     this.Blok.Tools.blockTools.get(defaultToolName)?.setDefaultPlaceholder(value);
 
+    // Called before prepare(): there are no blocks yet, and new ones read the config.
+    if (this._blocks === null) {
+      return;
+    }
+
     for (const block of this.blocks) {
       block.setPlaceholder(value);
     }

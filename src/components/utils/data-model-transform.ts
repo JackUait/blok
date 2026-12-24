@@ -1122,6 +1122,31 @@ export const normalizeTableChildParents = (blocks: OutputBlockData[]): OutputBlo
 };
 
 /**
+ * `data` with the block ids in its table cells re-pointed through `ids`. A
+ * copy when it is a table, else the same object.
+ * @param type - the block's tool name
+ * @param data - the block's data
+ * @param ids - old block id to new block id
+ */
+export const remapTableCellRefs = (
+  type: string,
+  data: OutputBlockData['data'],
+  ids: ReadonlyMap<string, string>
+): OutputBlockData['data'] => {
+  const rows = type === 'table' ? getTableContentRows(data) : null;
+
+  if (rows === null) {
+    return data;
+  }
+
+  const remapCell = (cell: unknown): unknown => isCellWithBlockRefs(cell)
+    ? { ...cell, blocks: cell.blocks.map((id) => ids.get(id) ?? id) }
+    : cell;
+
+  return { ...data, content: rows.map((row: unknown) => Array.isArray(row) ? row.map(remapCell) : row) };
+};
+
+/**
  * Positional cell-child id minted by the HTML→blok migration: `cell-<row>-<col>`
  * with 1-based row/col (e.g. `cell-2-1` = row 2, column 1). See the migration
  * system prompt (EditorJsHtmlConversionSystemPrompt) which instructs the model

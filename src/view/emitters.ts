@@ -307,54 +307,61 @@ export const renderListRun = (items: ViewBlock[], env: EmitterEnv): string => {
 
   /**
    * Consecutive `<li>`s of one list (same depth, same style), each pulling in
-   * its deeper descendants as a nested list.
+   * its deeper descendants as a nested list. Loops over siblings and recurses
+   * only for depth: a frame per sibling overflows the stack on a long list.
    */
   const buildItems = (from: number, depth: number, style: string): Step => {
-    if (from >= items.length || eff[from] !== depth || listStyleOf(items[from]) !== style) {
-      return { html: '', next: from };
+    const parts: string[] = [];
+    const cursor = { at: from };
+
+    while (cursor.at < items.length && eff[cursor.at] === depth && listStyleOf(items[cursor.at]) === style) {
+      const { at } = cursor;
+      const nested = at + 1 < items.length && eff[at + 1] === depth + 1
+        ? buildLevel(at + 1, depth + 1)
+        : { html: '', next: at + 1 };
+
+      /**
+       * Each list ITEM is its own block, so the block's root attributes belong on
+       * the `<li>` — not on the grouping `<ul>`/`<ol>`, which has no editor
+       * counterpart (the editor renders a flat item sequence). Keeping them here
+       * is also what lets the parity harness pair view `<li>`s against the
+       * editor's item blocks one-to-one.
+       */
+      parts.push(`<li${env.classesEnabled ? env.rootAttrs(items[at]) : env.idAttr(items[at])}${env.dirAttr(items[at])}>${itemContent(items[at])}${nested.html}</li>`);
+      cursor.at = nested.next;
     }
 
-    const nested = from + 1 < items.length && eff[from + 1] === depth + 1
-      ? buildLevel(from + 1, depth + 1)
-      : { html: '', next: from + 1 };
-
-    /**
-     * Each list ITEM is its own block, so the block's root attributes belong on
-     * the `<li>` — not on the grouping `<ul>`/`<ol>`, which has no editor
-     * counterpart (the editor renders a flat item sequence). Keeping them here
-     * is also what lets the parity harness pair view `<li>`s against the
-     * editor's item blocks one-to-one.
-     */
-    const li = `<li${env.classesEnabled ? env.rootAttrs(items[from]) : env.idAttr(items[from])}${env.dirAttr(items[from])}>${itemContent(items[from])}${nested.html}</li>`;
-    const rest = buildItems(nested.next, depth, style);
-
-    return { html: li + rest.html, next: rest.next };
+    return { html: parts.join(''), next: cursor.at };
   };
 
   /** One or more sibling lists at this depth (a style switch opens a new list). */
   const buildLevel = (from: number, depth: number): Step => {
-    if (from >= items.length || eff[from] !== depth) {
-      return { html: '', next: from };
+    const parts: string[] = [];
+    const cursor = { at: from };
+
+    while (cursor.at < items.length && eff[cursor.at] === depth) {
+      const first = items[cursor.at];
+      const style = listStyleOf(first);
+      const start = style === 'ordered' ? Number(first.data.start) : Number.NaN;
+      const startAttr = Number.isInteger(start) && start > 1 ? ` start="${start}"` : '';
+      const tag = style === 'ordered' ? 'ol' : 'ul';
+      const run = buildItems(cursor.at, depth, style);
+      /**
+       * Under parity the grouping element carries `data-list-style` the way the
+       * editor's list container does. Two stylesheets key on it and would
+       * otherwise never match in a view: `checklist.css` (the whole custom
+       * checkbox appearance — without this the view falls back to the native
+       * browser control) and main.css's `--_blok-list-pad` indirection, which
+       * resolves the public `--blok-list-padding-start` token the `<li>`'s
+       * `ps-[var(--_blok-list-pad,0px)]` reads.
+       */
+      const styleAttr = env.classesEnabled ? ` data-list-style="${env.escape(style)}"` : '';
+
+      parts.push(`<${tag}${startAttr}${styleAttr}>${run.html}</${tag}>`);
+      cursor.at = run.next;
     }
 
-    const style = listStyleOf(items[from]);
-    const start = style === 'ordered' ? Number(items[from].data.start) : Number.NaN;
-    const startAttr = Number.isInteger(start) && start > 1 ? ` start="${start}"` : '';
-    const tag = style === 'ordered' ? 'ol' : 'ul';
-    const run = buildItems(from, depth, style);
-    const rest = buildLevel(run.next, depth);
-    /**
-     * Under parity the grouping element carries `data-list-style` the way the
-     * editor's list container does. Two stylesheets key on it and would
-     * otherwise never match in a view: `checklist.css` (the whole custom
-     * checkbox appearance — without this the view falls back to the native
-     * browser control) and main.css's `--_blok-list-pad` indirection, which
-     * resolves the public `--blok-list-padding-start` token the `<li>`'s
-     * `ps-[var(--_blok-list-pad,0px)]` reads.
-     */
-    const styleAttr = env.classesEnabled ? ` data-list-style="${env.escape(style)}"` : '';
-
-    return { html: `<${tag}${startAttr}${styleAttr}>${run.html}</${tag}>` + rest.html, next: rest.next };
+    return { html: parts.join(''), next: cursor.at };
   };
 
   return buildLevel(0, 0).html;

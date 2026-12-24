@@ -72,6 +72,19 @@ describe('BlokEditorComponent reactive data', () => {
     expect(editor.render).toHaveBeenCalledWith(next);
   });
 
+  it('renders when only the cover changes', async () => {
+    const page = (id: string): OutputData => ({ ...doc('hello'), title: 'T', cover: { type: 'gallery', id } });
+    const fixture = await mountWithData(page('dusk'));
+    const editor = blokRegistry.last;
+
+    fixture.componentRef.setInput('data', page('dawn'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(editor.render).toHaveBeenCalledTimes(1);
+    expect(editor.render).toHaveBeenCalledWith(page('dawn'));
+  });
+
   it('renders successive distinct changes in order', async () => {
     const fixture = await mountWithData(doc('a'));
     const editor = blokRegistry.last;

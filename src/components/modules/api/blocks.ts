@@ -21,6 +21,7 @@ import { prefersReducedMotion } from '../../utils/reduced-motion';
 import { childrenIn } from '../../utils/block-structure';
 import { cloneOutputBlocks } from '../../utils/clone-output-blocks';
 import { normalizeTableChildParents } from '../../utils/data-model-transform';
+import { withUniqueBlockIds } from '../../utils/unique-block-ids';
 import { equalsOutputData, normalizeOutputBlocks } from '../../../shared/output-data';
 import { isNestedDocument, outputBlocksToCanonicalSegments, outputBlocksToSegments } from '../../../shared/rich-text/block-data';
 import { LEGACY_BODY_TYPES, LEGACY_ITEM_TYPES } from '../../../shared/rich-text/fields';
@@ -848,7 +849,10 @@ export class BlocksAPI extends Module {
     // flat-array article shapes lose their cell→child relationship and
     // children render as detached top-level blocks. The loose wire shape
     // (null data/ids) is normalized first.
-    const normalizedBlocks = normalizeTableChildParents(normalizeOutputBlocks(blocks));
+    const normalizedBlocks = normalizeTableChildParents(withUniqueBlockIds(
+      normalizeOutputBlocks(blocks),
+      (id) => this.Blok.BlockManager.getBlockById(id) !== undefined
+    ));
     // A root block spliced inside a container's flat subtree (between table
     // cell blocks) breaks the flat order, and the document puts it after that
     // container anyway. So a batch with a root block starts after that subtree.
@@ -857,7 +861,7 @@ export class BlocksAPI extends Module {
       : null;
     const at = rootBefore === null ? index : resolvePlacement(this.tree, null, { after: rootBefore }).index;
 
-    const blocksToInsert = normalizedBlocks.map(({ id, type, data, tunes, parent, content, lastEditedAt, lastEditedBy, lastEditedWith }) => {
+    const blocksToInsert = normalizedBlocks.map(({ id, type, data, tunes, parent, content, lastEditedAt, lastEditedBy, lastEditedWith, createdAt, createdBy, createdWith }) => {
       const tool = type || (this.config.defaultBlock as string);
 
       return this.Blok.BlockManager.composeBlock({
@@ -870,6 +874,9 @@ export class BlocksAPI extends Module {
         lastEditedAt,
         lastEditedBy,
         lastEditedWith,
+        createdAt,
+        createdBy,
+        createdWith,
         origin: 'api',
       });
     });

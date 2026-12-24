@@ -467,7 +467,7 @@ describe('Header Tool - Custom Configurations', () => {
 
         arrow.dispatchEvent(new MouseEvent('mouseenter'));
 
-        expect(tooltipShow).toHaveBeenCalledWith(arrow, arrow.getAttribute('aria-label'), expect.anything());
+        expect(tooltipShow).toHaveBeenCalledWith(arrow, arrow.getAttribute('aria-label'));
       });
 
       it('re-adds its OWN missing arrow even when a nested toggle child has one', () => {

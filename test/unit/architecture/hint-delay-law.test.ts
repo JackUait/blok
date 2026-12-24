@@ -34,6 +34,7 @@ const READOUT_USERS: Record<string, string> = {
 const PASSED_CONTROLS: Record<string, string> = {
   'components/modules/toolbar/plus-button.ts': 'The pointer crosses it on the way to the text.',
   'components/modules/toolbar/settings-toggler.ts': 'The pointer crosses it on the way to the text.',
+  'playground/hint-gallery.ts': 'The page that shows both waits.',
 };
 
 /** The tooltip module, and the public API that hands a host's own options on. */
@@ -159,6 +160,19 @@ const isApiHint = (call: ts.CallExpression): boolean =>
   && ts.isPropertyAccessExpression(call.expression.expression)
   && call.expression.expression.name.text === 'tooltip';
 
+/** The waits in one options object that do not come from the tooltip module. */
+const ownWaits = (scanned: FileScan, options: ts.ObjectLiteralExpression): string[] => {
+  const named = new Map(options.properties.map((property) => [property.name?.getText() ?? '', property]));
+
+  return (named.has('duration') ? [] : ['delay', 'hideDelay']).flatMap((name) => {
+    const property = named.get(name);
+    const shared = property !== undefined && ts.isPropertyAssignment(property) && ts.isIdentifier(property.initializer)
+      && scanned.bindings.get(property.initializer.text) === 'PASSING_HINT_DELAY';
+
+    return property === undefined || shared ? [] : [`${scanned.rel}:${lineOf(scanned, property)} ${property.getText()}`];
+  });
+};
+
 /** Times that a file sets for its hints by itself. In a file with hints, an object with a time and no `duration` counts as options. */
 const privateTimes = (scanned: FileScan): string[] => {
   const found: string[] = [];
@@ -175,19 +189,8 @@ const privateTimes = (scanned: FileScan): string[] => {
     if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && /HINT_DELAY/.test(node.name.text)) {
       found.push(`${scanned.rel}:${lineOf(scanned, node)} ${node.name.text}`);
     }
-    if (!hasHints || !ts.isObjectLiteralExpression(node)) {
-      continue;
-    }
-    const named = new Map(node.properties.map((property) => [property.name?.getText() ?? '', property]));
-
-    for (const name of named.has('duration') ? [] : ['delay', 'hideDelay']) {
-      const property = named.get(name);
-      const shared = property !== undefined && ts.isPropertyAssignment(property) && ts.isIdentifier(property.initializer)
-        && scanned.bindings.get(property.initializer.text) === 'PASSING_HINT_DELAY';
-
-      if (property !== undefined && !shared) {
-        found.push(`${scanned.rel}:${lineOf(scanned, property)} ${property.getText()}`);
-      }
+    if (hasHints && ts.isObjectLiteralExpression(node)) {
+      found.push(...ownWaits(scanned, node));
     }
   }
 

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Blocks } from '../../../src/components/blocks';
+import { registerBlockHolder } from '../../../src/components/utils/block-structure';
 import type { Block } from '../../../src/components/block';
 import { BlockToolAPI } from '../../../src/components/block';
 import { BlockRendered } from '../../../src/components/events';
@@ -2059,6 +2060,58 @@ describe('Blocks', () => {
         expect(blocks.blocks[0]).toBe(block1);
         expect(blocks.blocks[1]).toBe(block2);
       });
+    });
+  });
+
+  describe('insertMany after a nested block', () => {
+    /** A table with `cells` cells and one block after it. */
+    const tableThen = (cells: number): { blocks: Blocks; nested: Block[]; after: Block } => {
+      const blocks = createBlocks();
+      const table = createMockBlock('table');
+      const nested = Array.from({ length: cells }, (_, index) => createMockBlock(`cell${index}`, 'paragraph', 'table'));
+      const after = createMockBlock('after');
+
+      [table, ...nested, after].forEach((block) => {
+        // A real block does this in its constructor.
+        registerBlockHolder(block.holder, block);
+        blocks.push(block);
+      });
+      nested.forEach((block) => table.holder.appendChild(block.holder));
+
+      return { blocks, nested, after };
+    };
+
+    it('finds the end of the table without looking through its other cells', () => {
+      const { blocks, nested, after } = tableThen(60);
+      const looked = vi.spyOn(nested[40].holder, 'parentElement', 'get');
+      const added = createMockBlock('added', 'paragraph', 'table');
+
+      blocks.insertMany([added], 5);
+
+      expect(looked).not.toHaveBeenCalled();
+      expect(added.holder.nextElementSibling).toBe(after.holder);
+    });
+
+    it('goes last when nothing follows the table', () => {
+      const { blocks, after } = tableThen(3);
+      const added = createMockBlock('added', 'paragraph', 'table');
+
+      blocks.remove(blocks.indexOf(after));
+      blocks.insertMany([added], 2);
+
+      expect(workingArea.lastElementChild).toBe(added.holder);
+    });
+
+    it('goes by the array when the element after the table is not a later block', () => {
+      const { blocks, nested, after } = tableThen(3);
+      const stranger = document.createElement('div');
+      const added = createMockBlock('added', 'paragraph', 'table');
+
+      nested[0].holder.parentElement?.after(stranger);
+      blocks.insertMany([added], 2);
+
+      expect(added.holder.previousElementSibling).toBe(stranger);
+      expect(added.holder.nextElementSibling).toBe(after.holder);
     });
   });
 

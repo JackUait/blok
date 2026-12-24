@@ -85,6 +85,36 @@ export const childrenIn = <T extends Placed>(blocks: readonly T[], parentId: str
   return (index.byParent.get(parentId) ?? []) as T[];
 };
 
+const maps = new WeakMap<readonly Placed[], { stamp: number; length: number; byId: ReadonlyMap<string, Placed> }>();
+
+/**
+ * A number that changes with every write to `blocks`, for remembering an answer
+ * about them. Null for a list no store registered: nothing reports its writes.
+ */
+export const structureStamp = (blocks: readonly Placed[]): number | null =>
+  indexes.has(blocks) ? structure.revision : null;
+
+/**
+ * The blocks by id. The result is shared: never change it.
+ * @param blocks - the store's live array, or any list of blocks
+ */
+export const byIdIn = <T extends Placed & { id: string }>(blocks: readonly T[]): ReadonlyMap<string, T> => {
+  const stamp = structureStamp(blocks);
+  const known = maps.get(blocks);
+
+  if (known !== undefined && known.stamp === stamp && known.length === blocks.length) {
+    return known.byId as ReadonlyMap<string, T>;
+  }
+
+  const byId = new Map(blocks.map((block) => [block.id, block]));
+
+  if (stamp !== null) {
+    maps.set(blocks, { stamp, length: blocks.length, byId });
+  }
+
+  return byId;
+};
+
 const holders = new WeakMap<Element, Block>();
 
 /** Called once per block, by its constructor: a holder never changes owner. */

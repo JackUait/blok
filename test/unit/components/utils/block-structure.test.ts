@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Block } from '../../../../src/components/block';
 import {
-  childrenIn, indexIn, knownChildren, nearestChildBefore, noteBlockAdded, noteBlockRemoved, noteParentChange, noteStructureChange,
-  registerBlockArray, registerBlockHolder,
+  byIdIn, childrenIn, indexIn, knownChildren, nearestChildBefore, noteBlockAdded, noteBlockRemoved, noteParentChange, noteStructureChange,
+  registerBlockArray, registerBlockHolder, structureStamp,
 } from '../../../../src/components/utils/block-structure';
 
 type Fake = { id: string; parentId: string | null };
@@ -157,5 +157,32 @@ describe('nearestChildBefore', () => {
     expect(nearestChildBefore(blocks, null, 99)).toBe(blocks[3]);
     expect(nearestChildBefore(blocks, 'a', 1)).toBeUndefined();
     expect(nearestChildBefore(blocks, 'b', 4)).toBeUndefined();
+  });
+});
+
+describe('byIdIn', () => {
+  it('answers from one map until the array is written to', () => {
+    const blocks = list(['a', null], ['b', 'a']);
+
+    registerBlockArray(blocks);
+
+    const first = byIdIn(blocks);
+
+    expect(first.get('b')).toBe(blocks[1]);
+    expect(byIdIn(blocks)).toBe(first);
+
+    blocks.splice(1, 1, { id: 'c', parentId: null });
+    noteStructureChange();
+    expect(byIdIn(blocks).get('b')).toBeUndefined();
+    expect(byIdIn(blocks).get('c')).toBe(blocks[1]);
+  });
+
+  it('remembers nothing about a list no store registered', () => {
+    const blocks = list(['a', null]);
+
+    expect(structureStamp(blocks)).toBeNull();
+    expect(byIdIn(blocks).get('a')).toBe(blocks[0]);
+    blocks[0] = { id: 'b', parentId: null };
+    expect(byIdIn(blocks).get('a')).toBeUndefined();
   });
 });

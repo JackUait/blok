@@ -1,4 +1,5 @@
 import type { Block } from '../../../block';
+import { byIdIn, indexIn, structureStamp } from '../../../utils/block-structure';
 
 export type VerticalDropEdge = 'top' | 'bottom';
 
@@ -62,20 +63,26 @@ export const hasLogicalSourceAncestor = (
   hasSourceIdAncestor(
     block,
     new Set(sourceBlocks.map(source => source.id)),
-    new Map(blocks.map(candidate => [candidate.id, candidate]))
+    byIdIn(blocks)
   );
 
-const resolveMoveParticipants = (
-  blocks: readonly Block[],
-  sourceBlocks: readonly Block[],
-  targetBlock: Block
-): MoveParticipants | null => {
+/** What a drag carries, whatever it is dropped on. Null when a source is gone. */
+interface Carried {
+  footprint: readonly Block[];
+  sourceRoots: readonly Block[];
+  sourceIds: ReadonlySet<string>;
+}
+
+const carriedBySources = new WeakMap<
+  readonly Block[],
+  { blocks: readonly Block[]; stamp: number; carried: Carried | null }
+>();
+
+const resolveCarried = (blocks: readonly Block[], sourceBlocks: readonly Block[]): Carried | null => {
   const deduplicatedSources = uniqueBlocks(sourceBlocks);
-  const blockById = new Map(blocks.map(block => [block.id, block]));
-  const targetIndex = blocks.indexOf(targetBlock);
   const hasStaleSource = deduplicatedSources.some(block => !blocks.includes(block));
 
-  if (targetIndex === -1 || deduplicatedSources.length === 0 || hasStaleSource) {
+  if (deduplicatedSources.length === 0 || hasStaleSource) {
     return null;
   }
 
@@ -87,23 +94,55 @@ const resolveMoveParticipants = (
       )
     )
     .sort((left, right) => blocks.indexOf(left) - blocks.indexOf(right));
-  const footprint = blocks.filter(block =>
-    sourceRoots.some(root => isCarriedByRoot(block, root))
-  );
-  const sourceIds = new Set(deduplicatedSources.map(block => block.id));
+
+  return {
+    sourceRoots,
+    footprint: blocks.filter(block =>
+      sourceRoots.some(root => isCarriedByRoot(block, root))
+    ),
+    sourceIds: new Set(deduplicatedSources.map(block => block.id)),
+  };
+};
+
+/** Every pointer move asks with the same sources, so the answer is kept until a block moves. */
+const carriedIn = (blocks: readonly Block[], sourceBlocks: readonly Block[]): Carried | null => {
+  const stamp = structureStamp(blocks);
+  const known = carriedBySources.get(sourceBlocks);
+
+  if (known !== undefined && known.blocks === blocks && known.stamp === stamp) {
+    return known.carried;
+  }
+
+  const carried = resolveCarried(blocks, sourceBlocks);
+
+  if (stamp !== null) {
+    carriedBySources.set(sourceBlocks, { blocks, stamp, carried });
+  }
+
+  return carried;
+};
+
+const resolveMoveParticipants = (
+  blocks: readonly Block[],
+  sourceBlocks: readonly Block[],
+  targetBlock: Block
+): MoveParticipants | null => {
+  const targetIndex = indexIn(blocks, targetBlock);
+  const carried = targetIndex === -1 ? null : carriedIn(blocks, sourceBlocks);
 
   if (
-    sourceRoots.length === 0
-    || footprint.includes(targetBlock)
-    || hasSourceIdAncestor(targetBlock, sourceIds, blockById)
+    carried === null
+    || carried.sourceRoots.length === 0
+    || carried.footprint.includes(targetBlock)
+    || hasSourceIdAncestor(targetBlock, carried.sourceIds, byIdIn(blocks))
   ) {
     return null;
   }
 
   return {
     targetIndex,
-    footprint,
-    sourceRoots,
+    footprint: carried.footprint,
+    sourceRoots: carried.sourceRoots,
   };
 };
 
@@ -142,7 +181,7 @@ export const resolveMoveDestination = (
   const rawInsertionIndex =
     participants.targetIndex + (edge === 'bottom' ? 1 : 0);
   const removedBeforeInsertion = participants.footprint.filter(
-    block => blocks.indexOf(block) < rawInsertionIndex
+    block => indexIn(blocks, block) < rawInsertionIndex
   ).length;
   const finalFirstIndex = rawInsertionIndex - removedBeforeInsertion;
 

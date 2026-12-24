@@ -444,6 +444,20 @@ describe('Dom helper utilities', () => {
       toggleEmptyMark(element);
       expect(element).toHaveAttribute('data-blok-empty', 'false');
     });
+
+    it('leaves a mark that is already right alone (a table marks every cell on each change)', () => {
+      const element = document.createElement('div');
+
+      toggleEmptyMark(element);
+      const write = vi.spyOn(element, 'setAttribute');
+
+      toggleEmptyMark(element);
+      expect(write).not.toHaveBeenCalled();
+
+      element.textContent = 'filled';
+      toggleEmptyMark(element);
+      expect(write).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('contenteditable="plaintext-only" support', () => {

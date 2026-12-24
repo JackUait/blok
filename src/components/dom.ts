@@ -754,5 +754,10 @@ export const calculateBaseline = (element: Element): number => {
  * @param element - The element to toggle the [data-blok-empty] attribute on
  */
 export const toggleEmptyMark = (element: HTMLElement): void => {
-  element.setAttribute('data-blok-empty', Dom.isEmpty(element) ? 'true' : 'false');
+  const mark = Dom.isEmpty(element) ? 'true' : 'false';
+
+  // A table marks every cell on each change, and each write is a record the editor's observer walks.
+  if (element.getAttribute('data-blok-empty') !== mark) {
+    element.setAttribute('data-blok-empty', mark);
+  }
 };

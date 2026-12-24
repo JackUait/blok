@@ -130,8 +130,8 @@ export const createLiveTools = (tools: unknown, registry: BlockPortalRegistry): 
     }
 
     const readOptions = (): unknown => optionsOf(latestEntry(name));
-    const config = bindFunctions(configOf(entry), readOptions) as ToolOptions;
-    const flat = bindFunctions(flatOptionsOf(entry), readOptions) as ToolOptions;
+    const config = bindFunctions(configOf(entry), readOptions, !isVue) as ToolOptions;
+    const flat = bindFunctions(flatOptionsOf(entry), readOptions, !isVue) as ToolOptions;
     const boundOptions = { ...config, ...flat };
     const boundToolbox = bindFunctions(toolboxOf(entry), () => toolboxOf(latestEntry(name)));
     const publicConfig = isVue ? shallowRef(boundOptions) : undefined;

@@ -20,6 +20,7 @@ import type { CrossBlockTextSelection, DragGranularity } from '../selection/cros
 import { SelectionUtils } from '../selection/index';
 import { SELF_PLACING_PARENTS } from '../../tools/nested-blocks';
 import { announce } from '../utils/announcer';
+import { selectOnly } from '../utils/selected-blocks';
 import { mouseButtons } from '../utils';
 import { horizontalArrowIntent } from './blockEvents/utils/keyboard';
 import { extendSelection, rangeSelection } from './blockEvents/composers/selection-extend';
@@ -515,9 +516,7 @@ export class CrossBlockSelection extends Module {
 
     SelectionUtils.get()?.removeAllRanges();
 
-    for (const block of BlockManager.blocks) {
-      block.selected = marked.has(block);
-    }
+    selectOnly(BlockManager.blocks, marked);
 
     BlockSelection.clearCache();
 
@@ -556,11 +555,7 @@ export class CrossBlockSelection extends Module {
 
     SelectionUtils.get()?.removeAllRanges();
 
-    const selectedIds = new Set(range.map((block) => block.id));
-
-    for (const block of BlockManager.blocks) {
-      block.selected = selectedIds.has(block.id);
-    }
+    selectOnly(BlockManager.blocks, new Set(range));
 
     BlockSelection.clearCache();
 
@@ -634,9 +629,7 @@ export class CrossBlockSelection extends Module {
 
     SelectionUtils.get()?.removeAllRanges();
 
-    for (const block of BlockManager.blocks) {
-      block.selected = marked.has(block);
-    }
+    selectOnly(BlockManager.blocks, marked);
 
     BlockSelection.clearCache();
 

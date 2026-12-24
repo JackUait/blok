@@ -54,6 +54,7 @@ import { captureDataKeySnapshot, type DataKeySnapshot } from '../yjs/document-st
 import { agentAttribution, type Attribution } from '../../../shared/agent/attribution';
 import { REPARENT_IN_PLACE } from '../../utils/index-move-neighbours';
 import { announce } from '../../utils/announcer';
+import { indexIn } from '../../utils/block-structure';
 import { SelectionTree } from '../../utils/selection-tree';
 import { planSelectionMove } from '../blockEvents/composers/selection-move';
 
@@ -1176,17 +1177,20 @@ export class BlockManager extends Module {
     const included = new Set<Block>();
 
     const followersOf = (block: Block): Block[] => {
-      const startIndex = all.indexOf(block);
+      const startIndex = indexIn(all, block);
 
       if (startIndex < 0) {
         return [];
       }
 
       const parentDepth = getBlockNestingDepth(block) ?? 0;
-      const rest = all.slice(startIndex + 1);
-      const boundary = rest.findIndex((follower) => (getBlockNestingDepth(follower) ?? 0) <= parentDepth);
+      const cursor = { end: startIndex + 1 };
 
-      return boundary === -1 ? rest : rest.slice(0, boundary);
+      while (cursor.end < all.length && (getBlockNestingDepth(all[cursor.end]) ?? 0) > parentDepth) {
+        cursor.end++;
+      }
+
+      return all.slice(startIndex + 1, cursor.end);
     };
 
     // DOM depth is 0 for every block in a table cell, so a toggle there has no
@@ -1270,7 +1274,7 @@ export class BlockManager extends Module {
     const expandedBlocks = this.withFlatIndentFollowers(this.withCoveredLayouts(writableSelected))
       .filter(isWritable);
     const selectedBlockEntries = expandedBlocks
-      .map((block) => ({ block, index: this.blocks.indexOf(block) }))
+      .map((block) => ({ block, index: indexIn(this.blocks, block) }))
       .sort((a, b) => b.index - a.index);
 
     if (selectedBlockEntries.length === 0) {

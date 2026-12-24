@@ -43,6 +43,9 @@ const DEPTH_MULTIPLIER_PROPERTY = '--_blok-block-depth';
  */
 const SLOT_DEPTH_PROPERTY = '--_blok-slot-depth';
 
+/** Up to this many children are looked up one by one. */
+const FEW_CHILDREN = 64;
+
 /** Whether `ids` names `id` once, right after `afterId` (null = first). */
 const isListedAfter = (ids: readonly string[], id: string, afterId: string | null): boolean => {
   const at = ids.indexOf(id);
@@ -283,8 +286,11 @@ export class BlockHierarchy {
   private lastChildOf(parentId: string, except: ReadonlySet<Block>): Block | undefined {
     const blocks = this.repository.blocks;
 
-    if (knownChildren(blocks, parentId)?.size === 0) {
-      return undefined;
+    const children = knownChildren(blocks, parentId);
+
+    // A few children far from the end: look at them, not at all that follows.
+    if (children !== null && children.size <= FEW_CHILDREN) {
+      return blocks[Math.max(-1, ...[...children].filter((child) => !except.has(child)).map((child) => indexIn(blocks, child)))];
     }
 
     const cursor = { index: blocks.length - 1 };

@@ -18,6 +18,7 @@ import { SelectionUtils } from '../selection/index';
 import { clean, composeSanitizerConfig } from '../utils/sanitizer';
 import { prefersReducedMotion } from '../utils/reduced-motion';
 import { announce } from '../utils/announcer';
+import { selectOnly } from '../utils/selected-blocks';
 import { Shortcuts } from '../utils/shortcuts';
 import { translateToolName, translateToolTitle } from '../utils/tools';
 import { ownClone } from '../utils/own-element';
@@ -282,9 +283,11 @@ export class BlockSelection extends Module {
   public set allBlocksSelected(state: boolean) {
     const { BlockManager } = this.Blok;
 
-    for (const block of BlockManager.blocks) {
-      block.selected = state && !isInAnnotation(block, (id) => BlockManager.getBlockById(id));
-    }
+    const marked = state
+      ? BlockManager.blocks.filter((block) => !isInAnnotation(block, (id) => BlockManager.getBlockById(id)))
+      : [];
+
+    selectOnly(BlockManager.blocks, new Set(marked));
 
     this.clearCache();
   }

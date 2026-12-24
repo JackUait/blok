@@ -11,6 +11,7 @@ import { BlockToolAPI, type Block } from '../../block';
 import type { BlockToolAdapter } from '../../tools/block';
 import { isEmpty, isObject, isString, log } from '../../utils';
 import { announce } from '../../utils/announcer';
+import { indexIn } from '../../utils/block-structure';
 import { convertStringToBlockData, isBlockConvertable } from '../../utils/blocks';
 import { isToolConvertable } from '../../utils/tools';
 import { isChildToolAllowed } from '../../utils/child-tools';
@@ -1504,13 +1505,17 @@ export class BlockMutation {
    * @param parentId - the parent the slot implies
    */
   private placementForIndex(block: Block, toIndex: number, parentId: string | null): TreePlacement {
-    const before = this.repository.blocks
-      .filter(candidate => candidate !== block)
-      .slice(0, toIndex)
-      .filter(candidate => !this.isSelfOrDescendant(candidate.id, block.id));
-    const afterId = before.filter(candidate => candidate.parentId === parentId).pop()?.id ?? null;
+    const blocks = this.repository.blocks;
+    const from = indexIn(blocks, block);
+    const cursor = { index: Math.min(from !== -1 && from <= toIndex ? toIndex + 1 : toIndex, blocks.length) - 1 };
+    const isPrevious = (candidate: Block): boolean =>
+      candidate !== block && candidate.parentId === parentId && !this.isSelfOrDescendant(candidate.id, block.id);
 
-    return { parentId, afterId };
+    while (cursor.index >= 0 && !isPrevious(blocks[cursor.index])) {
+      cursor.index--;
+    }
+
+    return { parentId, afterId: cursor.index < 0 ? null : blocks[cursor.index].id };
   }
 
   /**
@@ -2086,32 +2091,25 @@ export class BlockMutation {
 
     const rootDepth = getBlockNestingDepth(start) ?? 0;
     const subtreeIds = new Set<string>([start.id]);
-    const followers = Array.from(
-      { length: this.repository.length - startIndex - 1 },
-      (_, offset) => this.repository.getBlockByIndex(startIndex + 1 + offset)
-    );
+    // The first block that is neither a container child nor a deeper
+    // flat-indent follower ends the run.
+    const take = (block: Block | undefined): boolean => {
+      const belongs = block !== undefined && block !== null
+        && ((block.parentId !== null && subtreeIds.has(block.parentId)) || (getBlockNestingDepth(block) ?? 0) > rootDepth);
 
-    // Walk the contiguous followers, growing the subtree id set as each block is
-    // accepted; the first block that is neither a container child nor a deeper
-    // flat-indent follower stops the run.
-    const accepted = followers.reduce<{ count: number; stopped: boolean }>((acc, block) => {
-      if (acc.stopped || block === undefined || block === null) {
-        return { count: acc.count, stopped: true };
+      if (belongs) {
+        subtreeIds.add(block.id);
       }
 
-      const isContainerChild = block.parentId !== null && subtreeIds.has(block.parentId);
-      const isDepthFollower = (getBlockNestingDepth(block) ?? 0) > rootDepth;
+      return belongs;
+    };
+    const cursor = { end: startIndex };
 
-      if (!isContainerChild && !isDepthFollower) {
-        return { count: acc.count, stopped: true };
-      }
+    while (take(this.repository.getBlockByIndex(cursor.end + 1))) {
+      cursor.end++;
+    }
 
-      subtreeIds.add(block.id);
-
-      return { count: acc.count + 1, stopped: false };
-    }, { count: 0, stopped: false });
-
-    return startIndex + accepted.count;
+    return cursor.end;
   }
 
   /**

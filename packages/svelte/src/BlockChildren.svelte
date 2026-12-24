@@ -24,7 +24,6 @@
 
   const watcher: ContainerWatcher = {
     id: block.id,
-    hosted: new Set(),
     onChange: () => {
       passes += 1;
     },
@@ -42,7 +41,10 @@
 
       mountChildBlocks(slot, hosted, lastSlot.current);
       lastSlot.current = slot;
-      watcher.hosted = new Set(hosted.map((child) => child.id));
+      childWatch.setHosted(
+        watcher,
+        hosted.map((child) => child.id)
+      );
 
       return list;
     });

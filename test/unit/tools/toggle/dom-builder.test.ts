@@ -1,5 +1,4 @@
 import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
-import type { Mock } from 'vitest';
 
 import { DATA_ATTR } from '../../../../src/components/constants';
 import { IconDisclosure16 } from '../../../../src/components/icons';
@@ -9,7 +8,6 @@ import {
 } from '../../../../src/tools/toggle/constants';
 import { buildToggleItem, buildArrow } from '../../../../src/tools/toggle/dom-builder';
 import type { ToggleDOMBuilderContext } from '../../../../src/tools/toggle/dom-builder';
-import { updateArrowState } from '../../../../src/tools/toggle/toggle-lifecycle';
 
 const createDefaultContext = (overrides: Partial<ToggleDOMBuilderContext> = {}): ToggleDOMBuilderContext => ({
   data: { text: 'Hello toggle' },

@@ -232,7 +232,7 @@ describe('Tooltip hint delay law: hints show on hover after a delay', () => {
     pressKey('Escape');
     vi.advanceTimersByTime(HINT_DELAY * 2);
     expect(isShown()).toBe(false);
-    expect(document.activeElement).toBe(target);
+    expect(target).toHaveFocus();
   });
 
   it('hides when the focus leaves, and when a key presses the control', () => {

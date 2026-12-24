@@ -162,6 +162,19 @@ const isApiHint = (call: ts.CallExpression): boolean =>
   && call.expression.expression.name.text === 'tooltip';
 
 /** Times that a file sets for its hints by itself. In a file with hints, an object with a time and no `duration` counts as options. */
+/** The waits in one options object that do not come from the tooltip module. */
+const ownWaits = (scanned: FileScan, options: ts.ObjectLiteralExpression): string[] => {
+  const named = new Map(options.properties.map((property) => [property.name?.getText() ?? '', property]));
+
+  return (named.has('duration') ? [] : ['delay', 'hideDelay']).flatMap((name) => {
+    const property = named.get(name);
+    const shared = property !== undefined && ts.isPropertyAssignment(property) && ts.isIdentifier(property.initializer)
+      && SHARED_WAITS.has(scanned.bindings.get(property.initializer.text) ?? '');
+
+    return property === undefined || shared ? [] : [`${scanned.rel}:${lineOf(scanned, property)} ${property.getText()}`];
+  });
+};
+
 const privateTimes = (scanned: FileScan): string[] => {
   const found: string[] = [];
   const nodes: ts.Node[] = [];
@@ -177,19 +190,8 @@ const privateTimes = (scanned: FileScan): string[] => {
     if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && /HINT_DELAY/.test(node.name.text)) {
       found.push(`${scanned.rel}:${lineOf(scanned, node)} ${node.name.text}`);
     }
-    if (!hasHints || !ts.isObjectLiteralExpression(node)) {
-      continue;
-    }
-    const named = new Map(node.properties.map((property) => [property.name?.getText() ?? '', property]));
-
-    for (const name of named.has('duration') ? [] : ['delay', 'hideDelay']) {
-      const property = named.get(name);
-      const shared = property !== undefined && ts.isPropertyAssignment(property) && ts.isIdentifier(property.initializer)
-        && SHARED_WAITS.has(scanned.bindings.get(property.initializer.text) ?? '');
-
-      if (property !== undefined && !shared) {
-        found.push(`${scanned.rel}:${lineOf(scanned, property)} ${property.getText()}`);
-      }
+    if (hasHints && ts.isObjectLiteralExpression(node)) {
+      found.push(...ownWaits(scanned, node));
     }
   }
 

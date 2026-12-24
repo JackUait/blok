@@ -448,7 +448,7 @@ describe('PopoverItemDefault — hint hover wiring', () => {
       { hint: { position: 'top' } }
     );
 
-    expect((tooltipMocks.onHover.mock.calls[0] as unknown as [HTMLElement, HTMLElement, object])[2]).toEqual({ placement: 'left' });
+    expect(tooltipMocks.onHover).toHaveBeenCalledWith(expect.any(HTMLElement), expect.any(HTMLElement), { placement: 'left' });
   });
 
   it('names an icon-only item that has no hint', () => {

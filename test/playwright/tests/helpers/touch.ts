@@ -132,7 +132,7 @@ export const middleOf = (box: { x: number; y: number; width: number; height: num
 const option = (id: string, label: string, color: string, position: string): Record<string, string> => ({ id, label, color, position });
 
 /** A database of plants, open on one view. */
-export const garden = (type: 'board' | 'table'): OutputData['blocks'] => {
+export const garden = (type: 'board' | 'table' | 'list' | 'gallery'): OutputData['blocks'] => {
   const rows: Array<[string, string]> = [
     ['Sunflower', 'o-seed'], ['Plum tomato', 'o-bed'], ['Runner bean', 'o-bed'], ['Sweet basil', 'o-pick'],
   ];

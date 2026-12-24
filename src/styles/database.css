@@ -836,6 +836,14 @@
   color: inherit;
 }
 
+/* A phone shows every row page over the whole window (database-card-drawer.ts opens it as a side peek). */
+@media (max-width: 650px) {
+  [data-blok-database-drawer][data-peek-mode="side"],
+  [data-blok-database-drawer][data-peek-mode="side"][data-blok-top-layer][popover] {
+    width: 100%;
+  }
+}
+
 [data-blok-database-drawer][data-peek-mode="center"][data-blok-top-layer][popover] {
   top: 72px;
   inset-inline: 0;
@@ -1313,6 +1321,17 @@
 /* Round 33 §3: Notion's first label is 133.4 with up to 4 properties, 141.4 with 5 or more (title at 80). */
 [data-blok-database-drawer][data-peek-mode="side"] [data-blok-database-drawer-title] {
   margin-bottom: 9px;
+}
+
+/* The 8px gutters count toward both sides: text starts 26 from the window and ends 26 before it. */
+@media (max-width: 650px) {
+  [data-blok-database-drawer][data-peek-mode="side"] [data-blok-database-drawer-content] {
+    padding-inline: var(--blok-space-3) var(--blok-space-4-5);
+  }
+
+  [data-blok-database-drawer][data-peek-mode="side"] [data-blok-database-drawer-title] {
+    font-size: max(var(--blok-phone-page-title), var(--blok-touch-text));
+  }
 }
 
 /* Round 84b §9: a full page's first property row starts 8 under the title (Notion: h1 156 + 48, row 212). */
@@ -1844,6 +1863,12 @@
   padding-inline: var(--blok-space-1-5);
   border-radius: var(--blok-radius-control);
   transition: background-color 20ms ease-in;
+}
+
+@media (max-width: 650px) {
+  [data-blok-database-drawer-prop-row]:not([data-blok-database-drawer-pin]) > [data-blok-database-drawer-prop-head] {
+    min-inline-size: var(--blok-phone-page-name);
+  }
 }
 
 [data-blok-database-drawer-prop-row]:not([data-blok-database-drawer-pin]) > [data-blok-database-drawer-prop-head] > [data-blok-database-drawer-prop-icon] {

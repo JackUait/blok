@@ -9,11 +9,12 @@
   --blok-phone-menu-row: 44px; /* a row in a menu, at least */
   --blok-phone-field: 36px; /* a search field in a menu */
   --blok-phone-tool: 2.5rem; /* a button in the text tools */
+  --blok-phone-page-name: 120px; /* the names of a row page's properties */
+  --blok-phone-page-title: 28px; /* the title of a row page */
   --blok-phone-link-row: 2rem; /* a result in the link card, at least */
   --blok-phone-link-icon: 1.5rem; /* the icon box of a typed address in the link card */
   --blok-phone-link-label: 32px; /* a section label in the link card */
 
-  --blok-touch-target: 44px; /* the room a finger needs */
   --blok-touch-text: 0px; /* the least size of text in a field. A finger sets it: iOS zooms the page into a focused field under 16px */
   --blok-touch-rail: 24px; /* the strip under a wide table that a finger can drag */
   --blok-touch-thumb: 4px; /* the scroll thumb in that strip */

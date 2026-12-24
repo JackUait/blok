@@ -237,6 +237,8 @@ export class FrameProxy {
   private readonly holdUsers = new Set<string>();
   /** Connections an injection closed; their client socket waits for the agent's answering close. */
   private readonly closing = new Set<Connection>();
+  /** Connections whose close frame is at the host: its answer can come after the client is gone. */
+  private readonly leaving = new Set<Connection>();
 
   public constructor(private readonly target: { host: string; port: number }) {}
 
@@ -379,7 +381,11 @@ export class FrameProxy {
     this.connections.push(connection);
     upstream.write(Buffer.concat([head, rest]));
     this.pipeResponse(connection);
-    client.once('close', () => upstream.destroy());
+    client.once('close', () => {
+      if (!this.leaving.has(connection)) {
+        upstream.destroy();
+      }
+    });
     upstream.once('close', () => {
       if (!this.closing.has(connection)) {
         client.destroy();
@@ -475,6 +481,9 @@ export class FrameProxy {
           connection.held.push(frame.raw);
         } else {
           upstream.write(frame.raw);
+          if (frame.opcode === 8) {
+            this.leaving.add(connection);
+          }
         }
       }
     };

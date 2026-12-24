@@ -207,7 +207,7 @@ const ONE_BLOCK: Scenario[] = [
       for (const step of [1, 2, 3, 4, 5, 6]) {
         await page.mouse.move(Math.max(1, box.x - 30), box.y + step * 30);
         // Hover listens at most once per 20ms.
-        await page.waitForTimeout(40);
+        await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 40)));
       }
     },
   },

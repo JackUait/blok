@@ -415,6 +415,21 @@ func TestConvertsAsManyOutlineLevelsToHTMLAsCSharp(t *testing.T) {
 	}
 }
 
+// Lists in lists take no frames a level, so the frame cap does not bound them.
+func TestConvertsFourThousandOutlineLevelsToHTML(t *testing.T) {
+	if testing.Short() || raceEnabled {
+		t.Skip("slow")
+	}
+	p, err := NewPool(Options{PoolSize: new(1), Timeout: new(2 * time.Minute)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := p.Invoke(context.Background(), "blocksToHtml", nestedOutline(4000), nil)
+	if err != nil || !strings.Contains(got, "level 3999") {
+		t.Fatalf("err = %v, has level 3999 = %v", err, strings.Contains(got, "level 3999"))
+	}
+}
+
 // C# converts 1454 levels to Markdown and, once its process is warm, 11049
 // to plain text at its default budget (6750 on a cold first call; measured). The readers spend different frames a level, so
 // Go sets its frame cap per reader.
@@ -451,7 +466,8 @@ func TestResetsTheFrameCapForEachCall(t *testing.T) {
 	if _, err := p.Invoke(context.Background(), "blocksToPlainText", nestedOutline(100), nil); err != nil {
 		t.Fatal(err)
 	}
-	_, err = p.Invoke(context.Background(), "blocksToHtml", nestedOutline(4000), nil)
+	toggles := strings.ReplaceAll(nestedOutline(9000), `"type":"list"`, `"type":"toggle"`)
+	_, err = p.Invoke(context.Background(), "blocksToHtml", toggles, nil)
 	var overflow *goja.StackOverflowError
 	if !errors.As(err, &overflow) {
 		t.Fatalf("err = %v, want the HTML frame cap", err)

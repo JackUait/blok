@@ -251,7 +251,7 @@ test.describe('Svelte adapter', () => {
 
       await expect.poll(() => paragraph.innerHTML()).toMatch(/<mark[^>]*>Mark this<\/mark>/);
       await expect(icon).toHaveText('on');
-      await expect(page.getByTestId('bound')).toContainText('e2e-highlight');
+      await expect(page.getByTestId('bound')).toContainText('"marks":{"highlight":true}');
     });
   });
 

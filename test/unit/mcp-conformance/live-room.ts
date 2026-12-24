@@ -1,4 +1,5 @@
 import { createHmac } from 'node:crypto';
+import { appendFileSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { createConnection, createServer, type Server, type Socket } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -226,6 +227,8 @@ interface Connection {
 export interface ProxiedHttpRequest { method: string; path: string; ifMatch: string | null; idempotencyKey: boolean; answered: number | null }
 
 export class FrameProxy {
+  private readonly marks: Array<{ conn: number; at: number; what: string }> = [];
+  private readonly leaving = new Set<Connection>();
   public readonly log: Logged[] = [];
   public readonly httpRequests: ProxiedHttpRequest[] = [];
   public readonly upgrades: Array<{ label: string; status: number }> = [];
@@ -266,7 +269,16 @@ export class FrameProxy {
     }
   }
 
+  private mark(connection: Connection, what: string): void {
+    if (connection.label === 'agent') {
+      this.marks.push({ conn: connection.id, at: performance.now(), what });
+    }
+  }
+
   public async close(): Promise<void> {
+    if (process.env.CLOSE_TIMING !== undefined && this.marks.length > 0) {
+      appendFileSync(process.env.CLOSE_TIMING, `${JSON.stringify(this.marks)}\n`);
+    }
     this.sockets.forEach((socket) => socket.destroy());
     await new Promise<void>((done) => (this.server === undefined ? done() : this.server.close(() => done())));
   }
@@ -379,8 +391,16 @@ export class FrameProxy {
     this.connections.push(connection);
     upstream.write(Buffer.concat([head, rest]));
     this.pipeResponse(connection);
-    client.once('close', () => upstream.destroy());
+    client.once('end', () => this.mark(connection, 'agent end'));
+    client.once('error', (error) => this.mark(connection, `agent error ${error.message}`));
+    client.once('close', () => {
+      this.mark(connection, 'agent gone');
+      if (process.env.CLOSE_WAIT !== '1' || !this.leaving.has(connection)) {
+        upstream.destroy();
+      }
+    });
     upstream.once('close', () => {
+      this.mark(connection, 'host gone');
       if (!this.closing.has(connection)) {
         client.destroy();
       }
@@ -432,6 +452,7 @@ export class FrameProxy {
     const message = { in: [] as Buffer[], out: [] as Buffer[] };
 
     const record = (dir: 'in' | 'out', frame: WsFrame): void => {
+      this.mark(connection, `${dir} op${frame.opcode} type${frame.opcode === 8 ? '' : frame.payload[0]} ${frame.payload.length}b`);
       if (frame.opcode === 8) {
         this.log.push({ conn: connection.id, dir, close: frame.payload.length >= 2 ? frame.payload.readUInt16BE(0) : null });
 
@@ -475,6 +496,9 @@ export class FrameProxy {
           connection.held.push(frame.raw);
         } else {
           upstream.write(frame.raw);
+          if (frame.opcode === 8) {
+            this.leaving.add(connection);
+          }
         }
       }
     };

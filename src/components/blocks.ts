@@ -13,7 +13,7 @@ import { isDeletedLocally } from './utils/local-delete';
 
 
 /** How many following blocks to look at before asking the slot itself. */
-const NEXT_BLOCKS = 64;
+const NEXT_BLOCKS = 8;
 
 /**
  * @class Blocks

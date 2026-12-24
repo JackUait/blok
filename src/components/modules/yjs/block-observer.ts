@@ -116,8 +116,8 @@ const isFormatCleanup = (transaction: Y.Transaction): boolean => {
  * The key `value` sits under in `map`, or undefined when a newer value took
  * its place. Read from the value itself: `map` can be the map of all blocks.
  */
-const keyOf = (map: Y.Map<unknown>, value: Y.AbstractType<unknown>): string | undefined => {
-  const key = value._item?.parentSub ?? undefined;
+const keyOf = (map: Y.Map<unknown>, value: unknown): string | undefined => {
+  const key = value instanceof Y.AbstractType ? value._item?.parentSub ?? undefined : undefined;
 
   return key !== undefined && map.get(key) === value ? key : undefined;
 };

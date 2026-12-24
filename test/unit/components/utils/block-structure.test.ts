@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Block } from '../../../../src/components/block';
 import {
-  childrenIn, indexIn, knownChildren, noteBlockAdded, noteBlockRemoved, noteParentChange, noteStructureChange,
+  childrenIn, indexIn, knownChildren, nearestChildBefore, noteBlockAdded, noteBlockRemoved, noteParentChange, noteStructureChange,
   registerBlockArray, registerBlockHolder,
 } from '../../../../src/components/utils/block-structure';
 
@@ -104,7 +104,7 @@ describe('knownChildren', () => {
   const reparent = (block: Fake, parentId: string | null): void => {
     const previous = block.parentId;
 
-    block.parentId = parentId;
+    Object.assign(block, { parentId });
     noteParentChange(block, previous);
   };
 
@@ -144,5 +144,18 @@ describe('knownChildren', () => {
     blocks.push(foreign);
     noteBlockAdded(blocks, foreign);
     expect(knownChildren(blocks, 'a')).toBeNull();
+  });
+});
+
+describe('nearestChildBefore', () => {
+  it('finds the nearest earlier block with that parent', () => {
+    const blocks = list(['a', null], ['a1', 'a'], ['a2', 'a'], ['b', null]);
+
+    expect(nearestChildBefore(blocks, 'a', 4)).toBe(blocks[2]);
+    expect(nearestChildBefore(blocks, 'a', 2)).toBe(blocks[1]);
+    expect(nearestChildBefore(blocks, null, 3)).toBe(blocks[0]);
+    expect(nearestChildBefore(blocks, null, 99)).toBe(blocks[3]);
+    expect(nearestChildBefore(blocks, 'a', 1)).toBeUndefined();
+    expect(nearestChildBefore(blocks, 'b', 4)).toBeUndefined();
   });
 });

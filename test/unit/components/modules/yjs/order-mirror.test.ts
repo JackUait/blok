@@ -67,6 +67,9 @@ describe('block placement in a shared document', () => {
         (step) => {
           store.addBlock(paragraph(`f${step}`), Math.floor(random() * 6));
         },
+        () => {
+          store.addBlockAt(paragraph(pick()), { parentId: null, afterId: pick() });
+        },
         () => store.removeBlock(pick()),
         () => store.removeBlocks([pick(), pick()]),
         () => {

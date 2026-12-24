@@ -184,10 +184,10 @@ export const knownChildren = <T extends Placed>(blocks: readonly T[], parentId: 
 };
 
 /** Where each block was last seen. Only a hint: {@link indexIn} checks it. */
-const lastIndex = new WeakMap<object, number>();
+const lastIndex = new WeakMap<Placed, number>();
 const NEAR = 32;
 
-const nearHint = (blocks: readonly object[], block: object, hint: number): number => {
+const nearHint = (blocks: readonly Placed[], block: Placed, hint: number): number => {
   for (let distance = 0; distance <= NEAR; distance++) { // eslint-disable-line no-restricted-syntax
     if (blocks[hint + distance] === block) {
       return hint + distance;
@@ -205,7 +205,7 @@ const nearHint = (blocks: readonly object[], block: object, hint: number): numbe
  * @param blocks - the list
  * @param block - the block to find
  */
-export const indexIn = (blocks: readonly object[], block: object): number => {
+export const indexIn = (blocks: readonly Placed[], block: Placed): number => {
   const hint = lastIndex.get(block);
   const near = hint === undefined ? -1 : nearHint(blocks, block, hint);
   const index = near === -1 ? blocks.indexOf(block) : near;
@@ -215,6 +215,27 @@ export const indexIn = (blocks: readonly object[], block: object): number => {
   }
 
   return index;
+};
+
+/**
+ * The last block before index `end` whose parent is `parentId` (null = the
+ * root). Walks back from `end`, so the usual near sibling is found at once.
+ * @param blocks - a store's live array, or any list of blocks
+ * @param parentId - id of the parent block
+ * @param end - where to start; the block there is not looked at
+ */
+export const nearestChildBefore = <T extends Placed>(blocks: readonly T[], parentId: string | null, end: number): T | undefined => {
+  if (knownChildren(blocks, parentId)?.size === 0) {
+    return undefined;
+  }
+
+  const cursor = { index: Math.min(end, blocks.length) - 1 };
+
+  while (cursor.index >= 0 && blocks[cursor.index].parentId !== parentId) {
+    cursor.index--;
+  }
+
+  return cursor.index < 0 ? undefined : blocks[cursor.index];
 };
 
 /**

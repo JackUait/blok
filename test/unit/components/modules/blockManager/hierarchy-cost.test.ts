@@ -25,7 +25,7 @@ const harness = (): Harness => {
   const store = new Blocks(workingArea);
   const repository = new BlockRepository();
 
-  repository.initialize(store as unknown as BlocksStore);
+  repository.initialize(store as BlocksStore);
 
   const hierarchy = new BlockHierarchy(repository, undefined, undefined, store);
 
@@ -56,7 +56,7 @@ const harness = (): Harness => {
         const previous = state.parentId;
 
         state.parentId = next;
-        noteParentChange(block as unknown as Block, previous);
+        noteParentChange(block, previous);
       },
     } as unknown as Block;
 

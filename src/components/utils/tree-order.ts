@@ -3,7 +3,7 @@
  * sibling order, and the flat array is expected to be a depth-first walk.
  */
 
-import { indexIn } from './block-structure';
+import { indexIn, knownChildren } from './block-structure';
 
 /** What these functions read from a block. */
 export interface TreeBlock {
@@ -246,6 +246,13 @@ export const placementImpliedByFlat = (
 
   if (index === -1) {
     throw new Error(`block "${block.id}" is not in the block array`);
+  }
+
+  const siblings = parentId === null ? null : knownChildren(tree.blocks, parentId);
+
+  // A first child has no sibling to find: the walk below would reach the start.
+  if (siblings !== null && (siblings.size === 0 || (siblings.size === 1 && siblings.has(block)))) {
+    return { parentId, afterId: null };
   }
 
   // Back from the block to the nearest sibling: a filter over every earlier

@@ -739,8 +739,7 @@ export class DocumentStore {
       const flatIds = this.deriveReachableIds();
       const desired = Math.max(0, Math.min(index ?? flatIds.length, flatIds.length));
 
-      this.yBlocksMap.set(id, yblock);
-      this.orders.blockSet(id);
+      this.orders.setBlock(id, yblock);
 
       // Stripped like the map key and the yblock's parentId field, or a NUL in the
       // parent id misses the parent and orphans the child.
@@ -783,8 +782,7 @@ export class DocumentStore {
     const wouldCycle = parentId !== null && this.wouldFormCycle(id, parentId);
 
     this.transact(() => {
-      this.yBlocksMap.set(id, yblock);
-      this.orders.blockSet(id);
+      this.orders.setBlock(id, yblock);
 
       if (wouldCycle) {
         return;
@@ -826,8 +824,7 @@ export class DocumentStore {
 
     this.transact(() => {
       entries.forEach(({ id, yblock }) => {
-        this.yBlocksMap.set(id, yblock);
-        this.orders.blockSet(id);
+        this.orders.setBlock(id, yblock);
       });
 
       if (parentId !== null) {

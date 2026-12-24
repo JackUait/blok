@@ -51,14 +51,16 @@ const toDepthFirstOrder = (blocks: OutputBlockData[]): OutputBlockData[] => {
   for (const block of blocks) {
     const parentId = parentIdOf(block);
 
-    if (parentId !== null) {
-      const siblings = childrenOf.get(parentId);
+    if (parentId === null) {
+      continue;
+    }
 
-      if (siblings === undefined) {
-        childrenOf.set(parentId, [ block ]);
-      } else {
-        siblings.push(block);
-      }
+    const siblings = childrenOf.get(parentId);
+
+    if (siblings === undefined) {
+      childrenOf.set(parentId, [ block ]);
+    } else {
+      siblings.push(block);
     }
   }
 

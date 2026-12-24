@@ -8,6 +8,7 @@ import { mintDatabaseRefIds, mintDatabaseViewIds, numberedCopyOf, remapDatabaseR
 import { PAGE_REFERENCE_ATTR, preservePageReferenceAnchor } from '../../../../shared/page-reference';
 import { BlockToolAPI } from '../../../block';
 import type { Block } from '../../../block';
+import { nearestChildBefore } from '../../../utils/block-structure';
 import { generateBlockId } from '../../../utils/id-generator';
 import { parseUntrustedHtml } from '../../../utils/inert-html';
 import type { TreePlacement } from '../../../utils/tree-order';
@@ -414,7 +415,7 @@ export class DragOperations {
     }
 
     // The last sibling before the slot: the copy lands after its subtree, which is the slot.
-    const afterId = this.blockManager.blocks.slice(0, slot).filter(block => block.parentId === parentId).pop()?.id ?? null;
+    const afterId = nearestChildBefore(this.blockManager.blocks, parentId, slot)?.id ?? null;
 
     return { placement: { parentId, afterId } };
   }

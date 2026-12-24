@@ -12,6 +12,7 @@ import {
   BLOK_PORTAL_REGISTRY_CONFIG_KEY,
   createBlockPortalRegistry,
 } from '../../../packages/vue/src/block-portal-registry';
+import type { InlineToolDescription } from '@/types/tools/tool-description';
 import type { InlineTool, InlineToolConstructorOptions } from '@/types/tools';
 
 interface Item {
@@ -142,7 +143,7 @@ describe('createVueInlineTool', () => {
   });
 
   it('puts only the given statics on the class', () => {
-    const describeTool = (): object => ({});
+    const describeTool = (): InlineToolDescription => ({ summary: 'Marks text', effect: { clears: 'marks' } });
     const hydrate = (): void => undefined;
     const Tool = define({ statics: { describe: describeTool, allowCaretShortcut: true, hydrate } });
 

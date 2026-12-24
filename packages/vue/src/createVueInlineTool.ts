@@ -109,7 +109,7 @@ export function useInlineTool<Config = Record<string, unknown>, State = void>():
 
 const bindMark = <State>(api: API | undefined, mark: MarkSpec<State> | undefined): InlineToolMarkOps<State> | null => {
   // A unit test may pass an `api` without marks.
-  const marks = api?.marks as API['marks'] | undefined;
+  const marks = api?.marks;
 
   if (mark === undefined || marks === undefined) {
     return null;

@@ -5,7 +5,7 @@ import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 vi.mock('../../../src/blok', async () => await import('./mock-blok'));
 
 import { lastBlok, blokRegistry } from './mock-blok';
-import { BlokContent, createVueBlock, createVueInlineTool, useBlok } from '../../../packages/vue/src';
+import { BlokContent, createVueBlock, createVueInlineTool, useBlok, type UseBlokConfig } from '../../../packages/vue/src';
 import type { InlineTool, InlineToolConstructorOptions } from '@/types/tools';
 
 type Tools = Record<string, unknown>;
@@ -16,7 +16,7 @@ class Vanilla {
     return document.createElement('div');
   }
 
-  public save(): object {
+  public save(): Record<string, unknown> {
     return {};
   }
 }
@@ -36,7 +36,7 @@ const mountTools = async (initial: Tools): Promise<ShallowRef<Tools>> => {
 
   mount(defineComponent({
     setup() {
-      const editor = useBlok(() => ({ tools: tools.value }));
+      const editor = useBlok(() => ({ tools: tools.value as UseBlokConfig['tools'] }));
 
       return () => h(BlokContent, { editor: editor.value });
     },

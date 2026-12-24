@@ -61,7 +61,7 @@ const build = (
   return { tool, host };
 };
 
-const call = (tool: object, name: string, ...args: unknown[]): unknown => {
+const call = (tool: InstanceType<ReturnType<typeof defineNote>>, name: string, ...args: unknown[]): unknown => {
   const method: unknown = Reflect.get(tool, name);
 
   if (typeof method !== 'function') {
@@ -131,7 +131,7 @@ describe('block tool hooks of createVueBlock', () => {
     call(build(Note, { origin: 'user' }).tool, 'rendered');
     await vi.waitFor(() => expect(onMounted).toHaveBeenCalledTimes(2));
 
-    const contexts = onMounted.mock.calls.map(([, context]) => context as object);
+    const contexts = onMounted.mock.calls.map(([, context]) => context as Record<string, unknown>);
 
     expect(contexts[0]).toMatchObject({ origin: 'replay', replaySource: 'remote' });
     expect('replaySource' in contexts[1]).toBe(false);

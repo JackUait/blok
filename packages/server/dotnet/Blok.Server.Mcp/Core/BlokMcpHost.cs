@@ -23,7 +23,7 @@ internal sealed class BlokMcpHost(McpBundle bundle, McpHttpCaller http)
 
   internal static BlokMcpHost CreateRuntime(int poolSize = 2)
   {
-    return new BlokMcpHost(new McpBundle(Runtime(poolSize)), new McpHttpCaller());
+    return new BlokMcpHost(new McpBundle(Runtime(poolSize), AllocationBudgetBytes), new McpHttpCaller());
   }
 
   /// <summary>The runtime MCP calls run on, with its own allocation budget.</summary>

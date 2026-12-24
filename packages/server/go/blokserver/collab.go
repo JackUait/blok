@@ -281,6 +281,11 @@ func (s *Server) warnOpenSyncRoutes(prefix string) {
 		slog.String("History", strings.Join(history, ", ")))
 }
 
+// Runtime is the server's shared JS engine pool, so blokmcp (via
+// blokmcp.Options.Runtime) can run on the same pool as DocumentConverter,
+// AgentExecutor and the rooms without loading a second set of engines.
+func (s *Server) Runtime() blokdocs.Runtime { return s.runtime }
+
 // DocumentConverter is the server's IBlokDocumentConverter: one converter
 // over the engine pool AgentExecutor and the rooms use, as C# AddBlokServer
 // registers it. Nothing is built until the first conversion.

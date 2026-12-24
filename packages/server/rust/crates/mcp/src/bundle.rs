@@ -2,6 +2,7 @@
 //! bundle (docs/plans/2026-11-06-csharp-mcp-research/08-bundle-contract.md);
 //! this crate only does IO.
 
+use std::sync::Arc;
 use std::time::Duration;
 
 use blok_jsruntime::{Options, Pool};
@@ -22,7 +23,8 @@ impl std::fmt::Display for BundleError {
 impl std::error::Error for BundleError {}
 
 pub struct Bundle {
-    pool: Pool,
+    pool: Arc<Pool>,
+    budget: i64,
     /// Tests only: a call to this op whose input holds this text fails.
     #[cfg(test)]
     pub(crate) fail: std::sync::Mutex<Option<(&'static str, &'static str)>>,
@@ -65,8 +67,22 @@ impl Bundle {
         })
         .map_err(|e| BundleError(e.to_string()))?
         .charging_held();
-        Ok(Bundle {
+        Ok(Bundle::on_pool_with_budget(Arc::new(pool), budget))
+    }
+
+    /// Runs MCP operations on a host-supplied shared engine pool (for example
+    /// `blok_blokserver::Server::pool().await?`) instead of loading a second
+    /// set of QuickJS engines. Each call uses MCP's 60 s timeout and held-byte
+    /// memory budget without changing the pool's defaults for other callers.
+    pub fn on_pool(pool: Arc<Pool>) -> Bundle {
+        Bundle::on_pool_with_budget(pool, MEMORY_BUDGET)
+    }
+
+    /// Like [`Bundle::on_pool`], with an explicit held-memory budget per call.
+    pub fn on_pool_with_budget(pool: Arc<Pool>, budget: i64) -> Bundle {
+        Bundle {
             pool,
+            budget,
             #[cfg(test)]
             fail: std::sync::Mutex::default(),
             #[cfg(test)]
@@ -77,12 +93,17 @@ impl Bundle {
             fail_room_read: std::sync::atomic::AtomicBool::new(false),
             #[cfg(test)]
             drop_member: std::sync::Mutex::default(),
-        })
+        }
     }
 
     /// The engines, for the collab converter's HTML reads.
     pub fn pool(&self) -> &Pool {
         &self.pool
+    }
+
+    /// Shared handle to the underlying engine pool.
+    pub fn shared_pool(&self) -> Arc<Pool> {
+        Arc::clone(&self.pool)
     }
 
     pub async fn call_text(&self, op: &str, input: &str) -> Result<String, BundleError> {
@@ -101,7 +122,7 @@ impl Bundle {
             return Err(BundleError(format!("{op}: failed for a test")));
         }
         self.pool
-            .invoke(op, input, None)
+            .invoke_with(op, input, Some(CALL_TIMEOUT), Some(self.budget), Some(true))
             .await
             .map_err(|e| BundleError(format!("{op}: {e}")))
     }
@@ -286,5 +307,26 @@ impl blok_collab_convert::Invoker for BundleInvoker {
             }
             bundle.pool.invoke(&op, &input, timeout).await
         }
+    }
+}
+
+#[cfg(test)]
+mod shared_pool_tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn bundle_on_pool_reuses_shared_pool_with_mcp_limits() {
+        let shared = Arc::new(
+            Pool::new(Options {
+                pool_size: Some(1),
+                ..Options::default()
+            })
+            .unwrap(),
+        );
+        let bundle = Bundle::on_pool(Arc::clone(&shared));
+        assert!(Arc::ptr_eq(&shared, &bundle.shared_pool()));
+
+        let version = bundle.call_text("version", "{}").await.unwrap();
+        assert!(!version.is_empty());
     }
 }

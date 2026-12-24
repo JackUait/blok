@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 
 	"github.com/JackUait/blok/packages/server/go/v3/blokagent"
+	"github.com/JackUait/blok/packages/server/go/v3/blokdocs"
 )
 
 // Options configure a Server. Their JSON form is what the bundle's
@@ -82,6 +83,12 @@ type Options struct {
 	// pass blokserver.Server.AgentExecutor() of a server with collaboration
 	// on. Live handles then need no Sync, ticket or socket.
 	Rooms *blokagent.Executor `json:"-"`
+
+	// Runtime, when set, runs the MCP bundle on the host's own engine pool
+	// (such as blokserver.Server.Runtime() or blokdocs.Converter.Runtime())
+	// instead of building a second pool. When nil and Rooms is set, Rooms'
+	// own runtime is reused automatically.
+	Runtime blokdocs.Runtime `json:"-"`
 }
 
 // Actor is an agent actor (kind "agent").

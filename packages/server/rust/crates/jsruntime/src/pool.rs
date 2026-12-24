@@ -395,6 +395,21 @@ impl Pool {
         input: &str,
         timeout: Option<Duration>,
     ) -> Result<String, InvokeError> {
+        self.invoke_with(op, input, timeout, None, None).await
+    }
+
+    /// Like [`Pool::invoke`], with optional per-call overrides for memory budget
+    /// and charging mode (`charging_held`: `Some(true)` charges live held bytes
+    /// rather than cumulative allocations). Allows one pool to serve callers
+    /// with different per-call limits (e.g. document conversions and MCP batches).
+    pub async fn invoke_with(
+        &self,
+        op: &str,
+        input: &str,
+        timeout: Option<Duration>,
+        memory_budget: Option<i64>,
+        charging_held: Option<bool>,
+    ) -> Result<String, InvokeError> {
         let timeout = match timeout {
             None => self.timeout,
             Some(t) if t < MINIMUM_TIMEOUT => {
@@ -404,6 +419,19 @@ impl Pool {
             }
             Some(t) => t,
         };
+        let budget = match memory_budget {
+            None => self.budget,
+            Some(b) if b < MINIMUM_MEMORY_BUDGET => {
+                return Err(InvokeError::Constraint(ConstraintError::new(
+                    "MemoryBudget",
+                    "allocationBudgetBytes",
+                    b.to_string(),
+                    MINIMUM_MEMORY_BUDGET.to_string(),
+                )));
+            }
+            Some(b) => b,
+        };
+        let held = charging_held.unwrap_or(self.held);
         let worker = {
             let mut free = self.free.lock().await;
             free.recv()
@@ -422,8 +450,7 @@ impl Pool {
         let mut on_drop = CancelOnDrop(Some((cancel.clone(), woken.clone())));
         let (reply, answer) = oneshot::channel();
         let (op, input) = (op.to_owned(), input.to_owned());
-        let (budget, held, shared, slot) =
-            (self.budget, self.held, self.shared.clone(), worker.clone());
+        let (shared, slot) = (self.shared.clone(), worker.clone());
         worker.send(Box::new(move |engine| {
             let deadline = Instant::now() + timeout;
             let limits = Limits {

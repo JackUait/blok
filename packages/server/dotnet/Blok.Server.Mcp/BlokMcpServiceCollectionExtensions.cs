@@ -71,8 +71,11 @@ public static class BlokMcpServiceCollectionExtensions
       services.TryAddSingleton(parsed);
     }
     services.TryAddSingleton(_ => new McpHttpCaller());
-    // Its own runtime, not the app's IBlokRuntime: MCP batches need a larger allocation budget.
-    services.TryAddSingleton(provider => new BlokMcpHost(new McpBundle(BlokMcpHost.Runtime()), provider.GetRequiredService<McpHttpCaller>()));
+    // Share the app's IBlokRuntime when registered (AddBlokDocuments / AddBlokServer) so one
+    // engine pool serves both; McpBundle passes MCP's per-call timeout and allocation budget.
+    services.TryAddSingleton(provider => new BlokMcpHost(
+        new McpBundle(provider.GetService<IBlokRuntime>() ?? BlokMcpHost.Runtime(), BlokMcpHost.AllocationBudgetBytes),
+        provider.GetRequiredService<McpHttpCaller>()));
     services.TryAddSingleton(provider => ConfigOf(options, provider, embedded));
     // The CLI stops the core on ApplicationStopping itself.
     services.AddHostedService<McpDrain>();

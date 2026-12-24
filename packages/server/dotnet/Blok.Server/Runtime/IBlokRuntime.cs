@@ -14,4 +14,16 @@ internal interface IBlokRuntime
       string inputJson,
       TimeSpan? timeout = null,
       CancellationToken cancellationToken = default);
+
+  /// <summary>
+  /// Runs one operation with optional per-call <paramref name="timeout"/> and
+  /// <paramref name="allocationBudgetBytes"/> overrides in place of the runtime's defaults.
+  /// </summary>
+  ValueTask<string> InvokeAsync(
+      string operation,
+      string inputJson,
+      TimeSpan? timeout,
+      long? allocationBudgetBytes,
+      CancellationToken cancellationToken = default) =>
+      InvokeAsync(operation, inputJson, timeout, cancellationToken);
 }

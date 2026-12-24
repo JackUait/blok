@@ -5,6 +5,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/JackUait/blok/packages/server/go/v3/blokdocs"
 	"github.com/JackUait/blok/packages/server/go/v3/internal/jsjson"
 	"github.com/JackUait/blok/packages/server/go/v3/internal/jsruntime"
 )
@@ -34,6 +35,10 @@ type FactoryOptions struct {
 	// Rooms, when set, runs ExecuteInRoom on these live rooms.
 	Rooms *Rooms
 }
+
+// Runtime returns the engine pool backing this executor so blokmcp can reuse
+// it automatically when Options.Rooms is set.
+func (e *Executor) Runtime() blokdocs.Runtime { return e.runtime }
 
 // New builds an executor over a fresh engine pool, as C#
 // BlokDocuments.CreateAgentExecutor does. Building one is expensive, so hold

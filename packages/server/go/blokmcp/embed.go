@@ -66,11 +66,11 @@ type Attached struct {
 // and Auth "oauth" and Principal are refused. Authorize is required,
 // except for live rooms only with a ticket URL and no source.
 func Embed(options Options, embed EmbedOptions) (*Attached, error) {
-	pool, err := newPool(1)
+	runtime, err := resolveRuntime(options)
 	if err != nil {
 		return nil, err
 	}
-	return embedWith(options, embed, pool)
+	return embedWith(options, embed, runtime)
 }
 
 func embedWith(options Options, embed EmbedOptions, runtime invoker) (*Attached, error) {

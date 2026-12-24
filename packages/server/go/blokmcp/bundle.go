@@ -29,6 +29,21 @@ func newPool(size int) (*jsruntime.Pool, error) {
 	return jsruntime.NewPool(jsruntime.Options{PoolSize: &size, Timeout: &timeout})
 }
 
+// resolveRuntime reuses a host-supplied engine pool when present (Options.Runtime,
+// or Options.Rooms.Runtime() for live rooms) so a host embedding Blok never loads
+// a second set of JS engines; standalone callers get a fresh pool as before.
+func resolveRuntime(options Options) (invoker, error) {
+	if options.Runtime != nil {
+		return options.Runtime, nil
+	}
+	if options.Rooms != nil {
+		if runtime := options.Rooms.Runtime(); runtime != nil {
+			return runtime, nil
+		}
+	}
+	return newPool(1)
+}
+
 // marshal writes JSON without HTML escaping; the bundle reads either form.
 func marshal(value any) ([]byte, error) {
 	var buffer bytes.Buffer
@@ -85,7 +100,8 @@ func (b bundle) call(ctx context.Context, op string, input any, out any) (json.R
 	if err != nil {
 		return nil, err
 	}
-	answer, err := b.runtime.Invoke(ctx, op, string(engineJSON(op, written)), nil)
+	timeout := callTimeout
+	answer, err := b.runtime.Invoke(ctx, op, string(engineJSON(op, written)), &timeout)
 	if err != nil {
 		// The engine's stack means nothing to a caller: a limit is named.
 		var failure *jsruntime.Failure

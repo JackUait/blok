@@ -64,13 +64,14 @@ type Server struct {
 	localFiles *localReader
 }
 
-// New builds a Server. The bundle loads into its own engine pool.
+// New builds a Server. When Options.Runtime (or Options.Rooms) is set, the
+// bundle runs on that shared engine pool; otherwise it loads its own.
 func New(options Options) (*Server, error) {
-	pool, err := newPool(1)
+	runtime, err := resolveRuntime(options)
 	if err != nil {
 		return nil, err
 	}
-	return newServer(options, pool)
+	return newServer(options, runtime)
 }
 
 func newServer(options Options, runtime invoker) (*Server, error) {
@@ -129,7 +130,8 @@ func buildServer(options, checked Options, runtime invoker) (*Server, error) {
 	s.version = Version
 	if s.version == "" {
 		// The version op answers a bare string.
-		version, err := runtime.Invoke(ctx, "version", "{}", nil)
+		timeout := callTimeout
+		version, err := runtime.Invoke(ctx, "version", "{}", &timeout)
 		if err != nil {
 			return nil, err
 		}

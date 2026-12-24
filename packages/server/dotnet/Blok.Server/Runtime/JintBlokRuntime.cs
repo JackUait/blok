@@ -107,6 +107,15 @@ internal sealed class JintBlokRuntime : IBlokRuntime
 
   internal static readonly TimeSpan MinimumTimeout = TimeSpan.FromMilliseconds(100);
 
+  /*
+   * Ceiling for Jint's built-in MemoryLimitConstraint, which catches deferred
+   * string concatenations (like `s += s`) that build a rope without allocating
+   * on the managed heap until flattened. Actual per-call allocation budgets are
+   * enforced by OperationMemoryConstraint, so one pool can serve both ordinary
+   * conversions and larger MCP batches.
+   */
+  private const long DeferredConcatCeilingBytes = 16L * 1024 * 1024 * 1024;
+
   private readonly string script;
 
   // For every engine but the first: parsing is most of a load. The first runs the text itself, so
@@ -219,23 +228,30 @@ internal sealed class JintBlokRuntime : IBlokRuntime
     return new JintBlokRuntime(reader.ReadToEnd(), resolvedPoolSize, timeout, allocationBudgetBytes);
   }
 
-  public async ValueTask<string> InvokeAsync(
+  public ValueTask<string> InvokeAsync(
       string operation,
       string inputJson,
       TimeSpan? timeout = null,
+      CancellationToken cancellationToken = default) =>
+      InvokeAsync(operation, inputJson, timeout, allocationBudgetBytes: null, cancellationToken);
+
+  public async ValueTask<string> InvokeAsync(
+      string operation,
+      string inputJson,
+      TimeSpan? timeout,
+      long? allocationBudgetBytes,
       CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(operation);
     ArgumentNullException.ThrowIfNull(inputJson);
 
-    if (timeout is TimeSpan budget)
-    {
-      ArgumentOutOfRangeException.ThrowIfLessThan(budget, MinimumTimeout, nameof(timeout));
-    }
+    ValidateConstraints(timeout, allocationBudgetBytes);
 
     var engine = await TakeAsync(cancellationToken);
     var deadline = Deadline(engine);
+    var memory = Memory(engine);
     var callTimeout = timeout ?? this.timeout;
+    var callBudget = allocationBudgetBytes ?? this.allocationBudgetBytes;
 
     /*
      * Jint's deadline stops running code, not the wait on a promise that
@@ -253,7 +269,7 @@ internal sealed class JintBlokRuntime : IBlokRuntime
 
       // Every op's input passes here, so Go and C# read it alike. It runs
       // under the call's deadline, budget and cancellation, before the engine.
-      inputJson = JsonInputNormalizer.Normalize(inputJson, allocationBudgetBytes, () =>
+      inputJson = JsonInputNormalizer.Normalize(inputJson, callBudget, () =>
       {
         cancellationToken.ThrowIfCancellationRequested();
         deadline.Check();
@@ -264,8 +280,17 @@ internal sealed class JintBlokRuntime : IBlokRuntime
       result = (await OnEngineStack(
           () =>
           {
-            waitLimit.CancelAfter(callTimeout);
-            return engine.InvokeAsync(entry, waitLimit.Token, operation, inputJson).GetAwaiter().GetResult();
+            memory.Begin(callBudget);
+
+            try
+            {
+              waitLimit.CancelAfter(callTimeout);
+              return engine.InvokeAsync(entry, waitLimit.Token, operation, inputJson).GetAwaiter().GetResult();
+            }
+            finally
+            {
+              memory.End();
+            }
           })).AsString();
     }
     /*
@@ -424,14 +449,17 @@ internal sealed class JintBlokRuntime : IBlokRuntime
   {
     var ready = first ? default : parsed.Value;
     var deadline = new OperationDeadlineConstraint();
+    var memory = new OperationMemoryConstraint();
     var engine = new Engine(options =>
     {
       options.Constraint(deadline);
-      options.LimitMemory(allocationBudgetBytes);
+      options.Constraint(memory);
+      options.LimitMemory(Math.Max(allocationBudgetBytes, DeferredConcatCeilingBytes));
       options.Constraints.StackOverflowGuard = true;
     });
 
     deadline.Begin(timeout, CancellationToken.None);
+    memory.Begin(allocationBudgetBytes);
 
     try
     {
@@ -441,6 +469,7 @@ internal sealed class JintBlokRuntime : IBlokRuntime
     }
     finally
     {
+      memory.End();
       deadline.End();
     }
   }
@@ -488,5 +517,11 @@ internal sealed class JintBlokRuntime : IBlokRuntime
   {
     return engine.Constraints.Find<OperationDeadlineConstraint>()
         ?? throw new InvalidOperationException("A Blok runtime engine has no deadline constraint.");
+  }
+
+  private static OperationMemoryConstraint Memory(Engine engine)
+  {
+    return engine.Constraints.Find<OperationMemoryConstraint>()
+        ?? throw new InvalidOperationException("A Blok runtime engine has no memory constraint.");
   }
 }

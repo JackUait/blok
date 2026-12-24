@@ -591,6 +591,46 @@ public sealed class JintBlokRuntimeTests
     Assert.Equal(parameter, failure.ParamName);
   }
 
+  [Fact]
+  public async Task HonorsAPerCallAllocationBudgetOverrideWithoutAffectingDefaultCalls()
+  {
+    const string script = """
+      globalThis.blokServerInvoke = function () {
+        const chunks = [];
+        for (let i = 0; i < 20000; i++) {
+          chunks.push({ index: i, text: 'payload-' + i + '-' + 'x'.repeat(256) });
+        }
+        return String(chunks.length);
+      };
+      """;
+    var runtime = new JintBlokRuntime(script, poolSize: 1, allocationBudgetBytes: 8L * 1024 * 1024);
+
+    // Default budget (8 MiB) rejects the call.
+    var failure = await Assert.ThrowsAsync<BlokDocumentConversionException>(
+        async () => await runtime.InvokeAsync("work", "{}"));
+    Assert.Equal(BlokConversionFailure.DocumentTooLarge, failure.Reason);
+
+    // Per-call override (256 MiB) lets the same call finish on the same engine pool.
+    var output = await runtime.InvokeAsync("work", "{}", timeout: null, allocationBudgetBytes: 256L * 1024 * 1024);
+    Assert.Equal("20000", output);
+
+    // Subsequent default calls still enforce the pool's 8 MiB budget.
+    var after = await Assert.ThrowsAsync<BlokDocumentConversionException>(
+        async () => await runtime.InvokeAsync("work", "{}"));
+    Assert.Equal(BlokConversionFailure.DocumentTooLarge, after.Reason);
+  }
+
+  [Fact]
+  public async Task RefusesAPerCallAllocationBudgetBelowTheFloor()
+  {
+    var runtime = new JintBlokRuntime(EchoScript, poolSize: 1);
+
+    var failure = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(
+        async () => await runtime.InvokeAsync("x", "{}", timeout: null, allocationBudgetBytes: 1024));
+
+    Assert.Equal("allocationBudgetBytes", failure.ParamName);
+  }
+
   /// <summary>
   /// A long article shaped like a real one: a third of its paragraphs carry
   /// bold, a link and an entity, which is the markup density measured on the

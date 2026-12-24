@@ -412,6 +412,13 @@ impl Server {
             .map_err(CollabError::Room)
     }
 
+    /// The server's shared JS engine pool, built on first use. Pass it to
+    /// `blok_mcp::bundle::Bundle::on_pool` so MCP shares the same engines as
+    /// `document_converter`, `agent_executor` and the collab rooms.
+    pub async fn pool(&self) -> Result<Arc<Pool>, InvokeError> {
+        self.inner.runtime.pool().await
+    }
+
     /// The server's document converter: one converter over the engine pool
     /// the rooms use, as C# AddBlokServer registers it. Nothing is built
     /// until the first conversion.

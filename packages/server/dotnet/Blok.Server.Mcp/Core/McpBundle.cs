@@ -6,7 +6,7 @@ using Blok.Server.Runtime;
 namespace Blok.Server.Mcp.Core;
 
 /// <summary>The runtime bundle's mcp* operations: all pure MCP logic runs there.</summary>
-internal sealed class McpBundle(IBlokRuntime runtime)
+internal sealed class McpBundle(IBlokRuntime runtime, long? allocationBudgetBytes = null)
 {
   // Agent batches on a cold JIT can pass the runtime's 10 s default.
   private static readonly TimeSpan CallTimeout = TimeSpan.FromSeconds(60);
@@ -15,7 +15,7 @@ internal sealed class McpBundle(IBlokRuntime runtime)
 
   internal async Task<JsonObject> CallAsync(string operation, JsonObject input, CancellationToken cancellationToken = default)
   {
-    var text = await runtime.InvokeAsync(operation, EngineNumbers(operation, McpJson.Write(input)), CallTimeout, cancellationToken);
+    var text = await runtime.InvokeAsync(operation, EngineNumbers(operation, McpJson.Write(input)), CallTimeout, allocationBudgetBytes, cancellationToken);
 
     return McpJson.Parse(text) as JsonObject
         ?? throw new InvalidOperationException($"The runtime answered {operation} with a value that is not an object.");
@@ -23,7 +23,7 @@ internal sealed class McpBundle(IBlokRuntime runtime)
 
   internal async Task<string> CallTextAsync(string operation, string inputJson, CancellationToken cancellationToken = default)
   {
-    return await runtime.InvokeAsync(operation, EngineNumbers(operation, inputJson), CallTimeout, cancellationToken);
+    return await runtime.InvokeAsync(operation, EngineNumbers(operation, inputJson), CallTimeout, allocationBudgetBytes, cancellationToken);
   }
 
   // What a number past double crosses to mcpCheckCall as, as in Rust (lenient.rs): Jint reads

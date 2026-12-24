@@ -32,6 +32,10 @@ type Converter struct {
 	warmed <-chan struct{}
 }
 
+// Runtime returns the engine pool backing this converter so other packages
+// (such as blokmcp) can share the same pool instead of loading a second one.
+func (c *Converter) Runtime() Runtime { return c.runtime }
+
 func (c *Converter) invoke(ctx context.Context, op, input string) (string, error) {
 	output, err := c.runtime.Invoke(ctx, op, input, nil)
 	if err != nil {

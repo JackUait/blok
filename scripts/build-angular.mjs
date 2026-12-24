@@ -232,7 +232,10 @@ copyAndRewrite('src/tools/child-decoration.ts',               'tools/child-decor
 // file calls. Dropping one is only safe when the symbols it contributes are
 // enumerable — hence the two guards below, which refuse a star re-export and
 // refuse any adapter file that actually imports a dropped symbol.
-const CONTRACT_EXCLUDED_MODULES = new Set(['./components/marks/mark-engine']);
+const CONTRACT_EXCLUDED_MODULES = new Set([
+  './components/marks/mark-engine',
+  './components/block/content-direction',
+]);
 
 const adaptersEntry = readFileSync(path.resolve(root, 'src/adapters.ts'), 'utf8');
 const contractStatements = [...adaptersEntry.matchAll(/^export\s+(?:\*|\{[^}]*\})\s*from\s*'(\.[^']+)';$/gm)];

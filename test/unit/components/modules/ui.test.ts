@@ -1015,6 +1015,15 @@ describe("UI module", () => {
       );
     });
 
+    it("takes a window exactly at the breakpoint for a phone, as the stylesheets do", () => {
+      const { ui } = createUI();
+
+      window.innerWidth = mobileScreenBreakpoint;
+      (ui as unknown as { setIsMobile: () => void }).setIsMobile();
+
+      expect(ui.isMobile).toBe(true);
+    });
+
     it("closes all toolbars at once", () => {
       const { ui, blok } = createUI();
 

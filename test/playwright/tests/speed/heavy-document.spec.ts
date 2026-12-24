@@ -139,10 +139,10 @@ const boxOf = async (locator: Locator): Promise<{ x: number; y: number; width: n
 };
 
 /** Presses at `from` and drags down 180px in a few moves: work per move is what grows with the document. */
-const dragDown = async (page: Page, from: { x: number; y: number }): Promise<void> => {
+const dragDown = async (page: Page, from: { x: number; y: number }, steps = [1, 2, 3, 4, 5, 6]): Promise<void> => {
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
-  for (const step of [1, 2, 3, 4, 5, 6]) {
+  for (const step of steps) {
     await page.mouse.move(from.x + step * 5, from.y + step * 30);
   }
   await page.mouse.up();
@@ -182,7 +182,8 @@ const ONE_BLOCK: Scenario[] = [
     act: async (page) => {
       const box = await boxOf(page.locator('[data-blok-id="b1"]'));
 
-      await dragDown(page, { x: Math.max(1, box.x - 60), y: box.y + 2 });
+      // Each move measures every block once, so two moves are enough to tell that from more.
+      await dragDown(page, { x: Math.max(1, box.x - 60), y: box.y + 2 }, [3, 6]);
     },
   },
   {

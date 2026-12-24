@@ -199,6 +199,19 @@ const ONE_BLOCK: Scenario[] = [
     },
   },
   {
+    name: 'moving the mouse beside the text',
+    before: inTarget,
+    act: async (page) => {
+      const box = await boxOf(page.locator('[data-blok-id="b1"]').getByText('Line').first());
+
+      for (const step of [1, 2, 3, 4, 5, 6]) {
+        await page.mouse.move(Math.max(1, box.x - 30), box.y + step * 30);
+        // Hover listens at most once per 20ms.
+        await page.waitForTimeout(40);
+      }
+    },
+  },
+  {
     name: 'dragging a block',
     before: (page) => page.locator('[data-blok-id="b1"]').getByText('Line').first().hover(),
     act: async (page) => {

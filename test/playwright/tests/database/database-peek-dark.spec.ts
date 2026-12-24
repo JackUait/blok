@@ -7,6 +7,7 @@ import type { Locator, Page } from '@playwright/test';
 
 import type { Blok, OutputBlockData } from '@/types';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
+import { hintWait, LEAST_HINT_WAIT } from '../helpers/hint-wait';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
 
 declare global {
@@ -199,15 +200,11 @@ test('side peek handle: no hover look, and a "Close Click / Resize Drag" hint to
 
   if (box === null) throw new Error('no handle');
   await page.mouse.move(box.x - 60, box.y + 300);
-  await page.mouse.move(box.x + 6, box.y + 300);
+  // Never instant.
+  expect(await hintWait(handle, () => page.mouse.move(box.x + 6, box.y + 300))).toBeGreaterThanOrEqual(LEAST_HINT_WAIT);
   // By test id: the open peek hides the rest of the page from the accessibility tree.
   const tooltip = page.getByTestId('tooltip');
 
-  // Never instant: still hidden well inside the 300ms floor.
-  await page.evaluate(() => new Promise<void>((resolve) => {
-    setTimeout(resolve, 150);
-  }));
-  await expect(tooltip).toBeHidden();
   await expect(tooltip).toBeVisible();
   await expect(tooltip).toHaveText('Close ClickResize Drag');
   expect(await tooltip.getByTestId('tooltip-content').evaluate((el) => [...(el.firstElementChild?.children ?? [])].map((line) => line.textContent))).toEqual(['Close Click', 'Resize Drag']);

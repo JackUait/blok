@@ -156,8 +156,9 @@ export const diffLiveHandlers = (next: LiveHandlers, installed: LiveHandlers): L
 };
 
 /**
- * Hooks core reads once, wrapped to call the latest one. Only hooks present now
- * are wrapped: core has no call that installs one later.
+ * Hooks core reads once, wrapped to call the latest one. The theme and contrast
+ * hooks are always installed, so the host can add one later. The others are
+ * wrapped only when present now, because core acts on the presence of some.
  * @param initial - the config the editor is built from
  * @param latest - reads the host's current config
  */
@@ -181,10 +182,6 @@ export const bindLatestHooks = (
   ...(initial.resolveUser === undefined ? {} : {
     resolveUser: (id) => latest().resolveUser?.(id) ?? null,
   }),
-  ...(initial.onThemeChange === undefined ? {} : {
-    onThemeChange: (...args): void => latest().onThemeChange?.(...args),
-  }),
-  ...(initial.onContrastChange === undefined ? {} : {
-    onContrastChange: (...args): void => latest().onContrastChange?.(...args),
-  }),
+  onThemeChange: (...args): void => latest().onThemeChange?.(...args),
+  onContrastChange: (...args): void => latest().onContrastChange?.(...args),
 });

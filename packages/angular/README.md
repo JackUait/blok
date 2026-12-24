@@ -53,6 +53,8 @@ onSave(data: OutputData) {
 }
 ```
 
+When `[recreateKey]` changes, the old editor saves its last edit once more. `(save)` fires for it after your component already moved on to the next document. To save each document under its own id, use `onSave` in `[config]` and create the config per document. The old editor keeps the function it was opened with. This works when `(save)`, `(dataChange)` and form bindings are not used.
+
 The component also implements `ControlValueAccessor`, so it works with `[(ngModel)]` and reactive forms.
 
 ## Page title

@@ -7942,6 +7942,21 @@ describe('DatabaseTool — row metadata and unique IDs', () => {
     expect(model.getRow('r1')?.meta).toEqual({ createdAt: 100, createdBy: 'u1', lastEditedAt: 101, lastEditedBy: 'u2' });
   });
 
+  // Each read asks the shared document, and every cell edit re-reads every row.
+  it('asks a row for each piece of metadata once per read', () => {
+    const row = stampedRow('r1', 'a0', 100);
+    const asked = vi.fn(() => 'u1');
+
+    Object.defineProperty(row, 'createdBy', { get: asked });
+    const tool = new DatabaseTool(createDatabaseOptions({}, {}, { childBlocks: [row] }));
+
+    tool.render();
+    const reads = vi.mocked(row.call).mock.calls.filter(([method]) => method === 'readData').length;
+
+    expect(reads).toBeGreaterThan(0);
+    expect(asked).toHaveBeenCalledTimes(reads);
+  });
+
   it('numbers rows in creation order and stores each number as a derived write', () => {
     const first = stampedRow('r1', 'a1', 100);
     const second = stampedRow('r2', 'a0', 200);

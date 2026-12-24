@@ -182,6 +182,13 @@ jobs:
             -p:PackageVersion="$BLOK_SERVER_VERSION" \
             -p:ContinuousIntegrationBuild=true \
             --output .server-release-dist/nuget
+          # After the plain pack: both write to the same obj folder.
+          dotnet pack packages/server/dotnet/Blok.Mcp/Blok.Mcp.csproj \
+            --configuration Release \
+            -p:BlokMcpPrecompiled=true \
+            -p:PackageVersion="$BLOK_SERVER_VERSION" \
+            -p:ContinuousIntegrationBuild=true \
+            --output .server-release-dist/nuget
           node scripts/test-server-packages.mjs --package-dir .server-release-dist/nuget --version "$BLOK_SERVER_VERSION"
           node scripts/publish-server.mjs --version "$BLOK_SERVER_VERSION" --output .server-release-dist
 
@@ -265,6 +272,16 @@ jobs:
             --api-key "$NUGET_API_KEY" \
             --source https://api.nuget.org/v3/index.json \
             --skip-duplicate
+          for platform in osx-x64 osx-arm64 linux-x64 linux-arm64 linux-musl-x64 linux-musl-arm64 win-x64 win-arm64; do
+            dotnet nuget push .server-release-dist/nuget/Blok.Mcp.Precompiled."$platform"."$BLOK_SERVER_VERSION".nupkg \
+              --api-key "$NUGET_API_KEY" \
+              --source https://api.nuget.org/v3/index.json \
+              --skip-duplicate
+          done
+          dotnet nuget push .server-release-dist/nuget/Blok.Mcp.Precompiled."$BLOK_SERVER_VERSION".nupkg \
+            --api-key "$NUGET_API_KEY" \
+            --source https://api.nuget.org/v3/index.json \
+            --skip-duplicate
 
       # The same .nupkg files nuget.org just took, so a version can never mean
       # different bytes in the two feeds. GitHub Packages accepts them as they
@@ -286,6 +303,16 @@ jobs:
             --source https://nuget.pkg.github.com/dodopizza/index.json \
             --skip-duplicate
           dotnet nuget push .server-release-dist/nuget/Blok.Mcp."$BLOK_SERVER_VERSION".nupkg \
+            --api-key "$DODO_PACKAGES_TOKEN" \
+            --source https://nuget.pkg.github.com/dodopizza/index.json \
+            --skip-duplicate
+          for platform in osx-x64 osx-arm64 linux-x64 linux-arm64 linux-musl-x64 linux-musl-arm64 win-x64 win-arm64; do
+            dotnet nuget push .server-release-dist/nuget/Blok.Mcp.Precompiled."$platform"."$BLOK_SERVER_VERSION".nupkg \
+              --api-key "$DODO_PACKAGES_TOKEN" \
+              --source https://nuget.pkg.github.com/dodopizza/index.json \
+              --skip-duplicate
+          done
+          dotnet nuget push .server-release-dist/nuget/Blok.Mcp.Precompiled."$BLOK_SERVER_VERSION".nupkg \
             --api-key "$DODO_PACKAGES_TOKEN" \
             --source https://nuget.pkg.github.com/dodopizza/index.json \
             --skip-duplicate
@@ -474,7 +501,7 @@ jobs:
 
           for _ in $(seq 1 60); do
             ready=true
-            for package in blok.server blok.server.aspnetcore blok.server.mcp blok.mcp; do
+            for package in blok.server blok.server.aspnetcore blok.server.mcp blok.mcp blok.mcp.precompiled; do
               curl --fail --silent \
                 "https://api.nuget.org/v3-flatcontainer/$package/$version_path/$package.$version_path.nupkg" \
                 >/dev/null || ready=false

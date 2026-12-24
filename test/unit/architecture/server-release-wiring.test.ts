@@ -730,7 +730,31 @@ describe('server release wiring', () => {
       expect(run('Upload release assets')).toContain(`.server-release-dist/nuget/${id}."$BLOK_SERVER_VERSION".nupkg`);
       expect(verify).toContain(`"${id}.$BLOK_SERVER_VERSION.nupkg"`);
     }
-    expect(verify).toContain('for package in blok.server blok.server.aspnetcore blok.server.mcp blok.mcp; do');
+    expect(verify).toContain('for package in blok.server blok.server.aspnetcore blok.server.mcp blok.mcp blok.mcp.precompiled; do');
+  });
+
+  // The package without a platform only points to the others, so a feed that
+  // lists it first would fail every install until they arrive.
+  it('packs, pushes and mirrors the precompiled MCP tool, its platforms first', () => {
+    const steps = (parse(read(RELEASE_WORKFLOW)) as Workflow).jobs['release-server']?.steps ?? [];
+    const run = (name: string): string => steps.find((step) => step.name === name)?.run ?? '';
+    const build = run('Build NuGet and host artifacts');
+    const project = read('packages/server/dotnet/Blok.Mcp/Blok.Mcp.csproj');
+    const platforms = project.match(/<RuntimeIdentifiers>([^<]+)</)?.[1].split(';') ?? [];
+    const pack = build.indexOf('-p:BlokMcpPrecompiled=true');
+
+    expect(platforms.length).toBeGreaterThan(0);
+    expect(pack).toBeGreaterThan(-1);
+    expect(build.indexOf('node scripts/test-server-packages.mjs')).toBeGreaterThan(pack);
+    for (const name of [PUBLIC_PUBLISH_STEP, MIRROR_STEP]) {
+      const text = run(name);
+      const loop = text.match(/for platform in ([^;]+); do/);
+      const pointer = text.indexOf('.server-release-dist/nuget/Blok.Mcp.Precompiled."$BLOK_SERVER_VERSION".nupkg');
+
+      expect(loop?.[1].trim().split(/\s+/).sort()).toEqual([...platforms].sort());
+      expect(text).toContain('.server-release-dist/nuget/Blok.Mcp.Precompiled."$platform"."$BLOK_SERVER_VERSION".nupkg');
+      expect(pointer).toBeGreaterThan(text.indexOf('for platform in'));
+    }
   });
 
   // The fixture pins Blok.Server's direct NuGet dependencies by hand, so a

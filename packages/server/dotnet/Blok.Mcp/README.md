@@ -19,6 +19,14 @@ Or run it once without installing:
 dnx Blok.Mcp --yes -- --source files:./docs
 ```
 
+### Faster start
+
+`Blok.Mcp.Precompiled` is the same tool with its code compiled ahead for your platform. It starts in about 60% of the time and takes more disk space, about 75 MB instead of 30 MB. The command is still `blok-mcp`, so install one or the other:
+
+```sh
+dotnet tool install -g Blok.Mcp.Precompiled
+```
+
 ## In an MCP client
 
 Most clients start a server from a command line. For example:

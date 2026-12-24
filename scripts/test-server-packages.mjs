@@ -107,6 +107,10 @@ const mcpProjects = {
   },
 };
 const mcpIds = Object.keys(mcpProjects);
+// The same tool compiled ahead: a package that points to one per platform.
+const precompiledId = 'Blok.Mcp.Precompiled';
+const precompiledPlatforms = readFileSync(mcpProjects['Blok.Mcp'].path, 'utf8')
+  .match(/<RuntimeIdentifiers>([^<]+)</)[1].split(';');
 
 // Read from the project files, so a framework change never needs an edit here.
 function frameworksOf(projectPath) {
@@ -338,6 +342,29 @@ function assertMcpPackages(feed) {
   );
 }
 
+function precompiledIds(platforms) {
+  return [precompiledId, ...platforms.map((platform) => `${precompiledId}.${platform}`)];
+}
+
+function assertPrecompiledPackages(feed, platforms) {
+  const plain = openPackedPackage(feed, 'Blok.Mcp');
+
+  for (const platform of platforms) {
+    const { read } = openPackedPackage(feed, `${precompiledId}.${platform}`);
+
+    for (const framework of frameworksOf(mcpProjects['Blok.Mcp'].path)) {
+      const dll = read(`tools/${framework}/${platform}/Blok.Server.dll`);
+
+      assert.notEqual(dll, undefined, `${platform} package is missing its ${framework} build`);
+      // Compiled code sits beside the original, so the file is far larger.
+      assert(
+        dll.length > plain.read(`tools/${framework}/any/Blok.Server.dll`).length * 1.3,
+        `${platform} ${framework} is not compiled ahead`,
+      );
+    }
+  }
+}
+
 function assertPackageMetadata(packageId, nuspec) {
   assertCommonMetadata(packageId, nuspec, packageProjects[packageId].description);
 
@@ -472,6 +499,8 @@ function feedConfig(feed) {
       <package pattern="Blok.Server" />
       <package pattern="Blok.Server.AspNetCore" />
       <package pattern="Blok.Mcp" />
+      <package pattern="Blok.Mcp.Precompiled" />
+      <package pattern="Blok.Mcp.Precompiled.*" />
     </packageSource>
     <packageSource key="nuget.org">
       <package pattern="Jint" />
@@ -495,7 +524,7 @@ async function expectPackedFiles(feed, ids) {
   }
   if (packageDirectory !== undefined) {
     // A release feed holds exactly the packages it ships.
-    assert.deepEqual(feedFiles.sort(), [...packageIds, ...mcpIds]
+    assert.deepEqual(feedFiles.sort(), [...packageIds, ...mcpIds, ...precompiledIds(precompiledPlatforms)]
       .map((packageId) => `${packageId}.${packageVersion}.nupkg`)
       .sort());
   }
@@ -534,21 +563,44 @@ async function testMcpPackages(temporaryRoot) {
     }
   }
 
-  await expectPackedFiles(feed, mcpIds);
+  // A test needs the build for this machine only; a release has them all.
+  const platforms = packageDirectory === undefined ? [currentRuntimeIdentifier()] : precompiledPlatforms;
+
+  if (packageDirectory === undefined) {
+    await run('dotnet', [
+      'pack',
+      mcpProjects['Blok.Mcp'].path,
+      '--configuration',
+      'Release',
+      '-p:BlokMcpPrecompiled=true',
+      `-p:RuntimeIdentifiers=${platforms.join(';')}`,
+      `-p:PackageVersion=${packageVersion}`,
+      '-p:ContinuousIntegrationBuild=true',
+      '--output',
+      feed,
+    ]);
+  }
+
+  await expectPackedFiles(feed, [...mcpIds, ...precompiledIds(platforms)]);
   assertMcpPackages(feed);
+  assertPrecompiledPackages(feed, platforms);
   await writeFile(nugetConfig, feedConfig(feed));
-  await run('dotnet', [
-    'tool',
-    'install',
-    'Blok.Mcp',
-    '--tool-path',
-    toolPath,
-    '--version',
-    packageVersion,
-    '--configfile',
-    nugetConfig,
-  ]);
-  await expectStdioExit(join(toolPath, `blok-mcp${executableSuffix}`));
+  for (const packageId of ['Blok.Mcp', precompiledId]) {
+    const installPath = join(toolPath, packageId);
+
+    await run('dotnet', [
+      'tool',
+      'install',
+      packageId,
+      '--tool-path',
+      installPath,
+      '--version',
+      packageVersion,
+      '--configfile',
+      nugetConfig,
+    ]);
+    await expectStdioExit(join(installPath, `blok-mcp${executableSuffix}`));
+  }
 }
 
 async function main() {

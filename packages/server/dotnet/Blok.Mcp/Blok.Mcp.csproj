@@ -23,6 +23,21 @@
     <RepositoryUrl>https://github.com/JackUait/blok.git</RepositoryUrl>
   </PropertyGroup>
 
+  <!-- Packed a second time with -p:BlokMcpPrecompiled=true: the same tool with
+       its code compiled ahead for each platform, so it starts faster. The SDK
+       makes one package per platform and one that points to them. -->
+  <PropertyGroup Condition="'$(BlokMcpPrecompiled)' == 'true'">
+    <PackageId>Blok.Mcp.Precompiled</PackageId>
+    <!-- Blok.Mcp is the one MCP clients list. -->
+    <PackageType />
+    <Description>The Blok MCP server as a .NET tool, compiled ahead for each platform so it starts faster.</Description>
+    <RuntimeIdentifiers>osx-x64;osx-arm64;linux-x64;linux-arm64;linux-musl-x64;linux-musl-arm64;win-x64;win-arm64</RuntimeIdentifiers>
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <SelfContained>false</SelfContained>
+    <!-- The pointing package gets the same settings file from each framework. -->
+    <NoWarn>$(NoWarn);NU5118</NoWarn>
+  </PropertyGroup>
+
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
@@ -37,7 +52,7 @@
 
   <!-- .mcp/server.json keeps 0.0.0 in git. The packed copy carries the package
        version in both of its version fields, so nuget.org lists the right one. -->
-  <Target Name="BlokStampMcpServerJson" BeforeTargets="_GetPackageFiles">
+  <Target Name="BlokStampMcpServerJson" BeforeTargets="_GetPackageFiles" Condition="'$(BlokMcpPrecompiled)' != 'true'">
     <PropertyGroup>
       <BlokMcpServerJson>$(IntermediateOutputPath)mcp/server.json</BlokMcpServerJson>
       <BlokMcpServerJsonText>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/.mcp/server.json').Replace('"version": "0.0.0"', '"version": "$(PackageVersion)"'))</BlokMcpServerJsonText>

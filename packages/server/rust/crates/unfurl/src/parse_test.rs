@@ -58,3 +58,36 @@ fn text_and_tags_moved_out_of_a_table_cost_the_same_each() {
         "{small:?} for 10000, {large:?} for 80000"
     );
 }
+
+#[test]
+fn a_page_nested_too_deep_costs_its_length() {
+    // Each paragraph reopens every tag before it.
+    let page: String = (0..40_000).map(|i| format!("<p><b id={i}></p>")).collect();
+    let start = std::time::Instant::now();
+    parse(page.as_bytes(), "https://example.com/");
+    let elapsed = start.elapsed();
+    assert!(elapsed.as_secs() < 5, "{elapsed:?}");
+}
+
+#[test]
+fn a_tag_with_countless_attributes_costs_its_length() {
+    let names: String = (0..200_000).map(|i| format!(" a{i}=\"<b>\"")).collect();
+    // The comment and the script end in what would be an open tag.
+    let page = format!(
+        "<!-- <i x=\" --><script>\"<i x='\"</script><svg><![CDATA[ <i x=\" ]]></svg><meta{names} PROPERTY='og:title' content=Last/><title>Tag</title>"
+    );
+    let start = std::time::Instant::now();
+    let metadata = parse(page.as_bytes(), "https://example.com/");
+    let elapsed = start.elapsed();
+    assert_eq!(metadata.title, "Last/");
+    assert!(elapsed.as_secs() < 5, "{elapsed:?}");
+}
+
+#[test]
+fn text_after_a_tag_may_start_with_any_character() {
+    let html = "<title>\u{e9}t\u{e9}</title><p>\u{1f600}<b>";
+    assert_eq!(
+        parse(html.as_bytes(), "https://example.com/").title,
+        "\u{e9}t\u{e9}"
+    );
+}

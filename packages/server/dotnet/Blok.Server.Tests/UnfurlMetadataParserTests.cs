@@ -178,6 +178,15 @@ public sealed class UnfurlMetadataParserTests
     Assert.Equal("https://example.com/favicon.ico", metadata.Favicon);
   }
 
+  [Fact(Timeout = 10_000)]
+  public async Task APageNestedTooDeepCostsItsLength()
+  {
+    // Each paragraph reopens every tag before it.
+    var page = string.Concat(Enumerable.Range(0, 40_000).Select(index => $"<p><b id={index}></p>"));
+
+    await Task.Run(() => UnfurlMetadataParser.Parse(Encoding.UTF8.GetBytes(page), "https://example.com/"));
+  }
+
   [Fact]
   public void KeepsMetadataWhenTextFollowsTheDeepestAllowedOpenElement()
   {

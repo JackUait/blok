@@ -3,6 +3,7 @@
 //! Open Graph first, then Twitter, then the plain tags.
 
 mod dom;
+mod feed;
 mod parse;
 
 pub use parse::{Metadata, parse};

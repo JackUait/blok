@@ -24,7 +24,13 @@ pub struct Node {
     pub kind: Kind,
     pub parent: Option<usize>,
     pub children: Vec<usize>,
+    /// Elements from the root down to this one when it was put in the tree,
+    /// through any template that holds it.
+    depth: usize,
 }
+
+/// A page with an element deeper than this has no preview.
+pub const MAX_ELEMENT_DEPTH: usize = 512;
 
 #[derive(Default)]
 pub struct Sink {
@@ -36,6 +42,8 @@ pub struct Sink {
     pub probing: Cell<bool>,
     probe: Cell<Option<usize>>,
     pub probe_parent: Cell<Option<usize>>,
+    /// Set once an element lands below `MAX_ELEMENT_DEPTH`.
+    pub too_deep: Cell<bool>,
 }
 
 pub const DOCUMENT: usize = 0;
@@ -56,6 +64,7 @@ impl Sink {
             kind,
             parent: None,
             children: Vec::new(),
+            depth: 0,
         });
         nodes.len() - 1
     }
@@ -86,6 +95,7 @@ impl Sink {
                     kind: Kind::Text(text.to_string()),
                     parent: None,
                     children: Vec::new(),
+                    depth: 0,
                 });
                 nodes.len() - 1
             }
@@ -101,6 +111,16 @@ impl Sink {
         let index = index.min(nodes[parent].children.len());
         nodes[parent].children.insert(index, child);
         nodes[child].parent = Some(parent);
+        if let Kind::Element { contents, .. } = nodes[child].kind {
+            let depth = nodes[parent].depth + 1;
+            nodes[child].depth = depth;
+            if let Some(contents) = contents {
+                nodes[contents].depth = depth;
+            }
+            if depth > MAX_ELEMENT_DEPTH {
+                self.too_deep.set(true);
+            }
+        }
     }
 }
 

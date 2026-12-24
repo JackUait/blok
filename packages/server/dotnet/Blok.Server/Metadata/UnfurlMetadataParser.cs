@@ -1,5 +1,6 @@
 using System.Text;
 using AngleSharp.Dom;
+using AngleSharp.Html.Dom;
 using AngleSharp.Html.Parser;
 using Blok.Server.Outbound;
 
@@ -31,7 +32,12 @@ internal static class UnfurlMetadataParser
 
     try
     {
-      var document = new HtmlParser(new HtmlParserOptions { MaximumDepth = MaximumOpenElementDepth + 1 }).ParseDocument(
+      var guard = new DepthGuard();
+      var document = new HtmlParser(new HtmlParserOptions
+      {
+        MaximumDepth = MaximumOpenElementDepth + 1,
+        OnCreated = (element, _) => guard.Created(element),
+      }).ParseDocument(
           Encoding.UTF8.GetString(body));
       var nodes = new Stack<(INode Node, int Depth)>();
       nodes.Push((document, 0));
@@ -251,5 +257,48 @@ internal static class UnfurlMetadataParser
          resolved.Scheme == Uri.UriSchemeHttps)
       ? resolved.AbsoluteUri
       : "";
+  }
+
+  /// <summary>
+  /// Stops the parser at the first element that is too deep. Each tag looks
+  /// through the open elements, so a page nested without end would take minutes.
+  /// </summary>
+  private sealed class DepthGuard
+  {
+    private readonly Dictionary<INode, int> _depths = new(ReferenceEqualityComparer.Instance);
+    private readonly Stack<INode> _unknown = new();
+    private IElement? _last;
+
+    internal void Created(IElement element)
+    {
+      // The parser reports an element before it puts it in the tree.
+      if (_last is { } last && DepthOf(last) > MaximumOpenElementDepth)
+      {
+        throw new InvalidOperationException("The page is nested too deep.");
+      }
+
+      _last = element;
+    }
+
+    private int DepthOf(INode node)
+    {
+      var depth = 0;
+      for (INode? at = node; at is not null && !_depths.TryGetValue(at, out depth); at = at.Parent)
+      {
+        _unknown.Push(at);
+      }
+
+      while (_unknown.TryPop(out var at))
+      {
+        depth += at is IElement ? 1 : 0;
+        _depths[at] = depth;
+        if (at is IHtmlTemplateElement template)
+        {
+          _depths[template.Content] = depth;
+        }
+      }
+
+      return depth;
+    }
   }
 }

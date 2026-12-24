@@ -2,7 +2,7 @@ use blok_dotnet::{Uri, parse_absolute_uri, resolve_uri};
 use blok_jsjson::Str;
 use html5ever::interface::TreeSink;
 use html5ever::tendril::StrTendril;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 
 use html5ever::tokenizer::{
     BufferQueue, CharacterTokens, EOFToken, EndTag, NullCharacterToken, StartTag, TagToken, Token,
@@ -11,9 +11,8 @@ use html5ever::tokenizer::{
 use html5ever::tree_builder::{TreeBuilder, TreeBuilderOpts};
 use html5ever::{QualName, TokenizerResult, ns};
 
-use crate::dom::{DOCUMENT, Kind, Node, Sink};
-
-const MAX_OPEN_ELEMENT_DEPTH: usize = 512;
+use crate::dom::{DOCUMENT, Kind, MAX_ELEMENT_DEPTH, Node, Sink};
+use crate::feed::{Place, feed_by_tag};
 
 /// UnfurlMetadata. Empty fields are absent.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -48,13 +47,15 @@ pub fn parse(body: &[u8], final_url: &str) -> Metadata {
     let base = base.as_ref();
     // .NET decodes invalid UTF-8 to U+FFFD, one per maximal bad sequence.
     let text = Str::from_utf8(body).to_string();
-    let nodes = build_tree(text);
+    let Some(nodes) = build_tree(text) else {
+        return build(base, Found::default());
+    };
     let mut found = Found::default();
     let mut stack = vec![(DOCUMENT, 0usize)];
     while let Some((index, depth)) = stack.pop() {
         let node = &nodes[index];
         if let Kind::Element { name, attrs, .. } = &node.kind {
-            if depth > MAX_OPEN_ELEMENT_DEPTH {
+            if depth > MAX_ELEMENT_DEPTH {
                 return build(base, Found::default());
             }
             let attribute = |key: &str| {
@@ -146,6 +147,11 @@ struct Rescue {
     buttons: RefCell<Vec<usize>>,
     /// A rescued title and the elements open inside it, innermost last.
     title: RefCell<Vec<usize>>,
+    /// Inside a script, a title or the like, whose text holds no tags.
+    raw: Cell<bool>,
+    /// Whether a token came since `feed_by_tag` last asked. None comes while
+    /// the tokenizer is inside a comment or a tag.
+    answered: Cell<bool>,
 }
 
 /// Elements with no end tag.
@@ -221,7 +227,38 @@ impl TokenSink for Rescue {
     type Handle = usize;
 
     fn process_token(&self, token: Token, line_number: u64) -> TokenSinkResult<usize> {
-        if self.inside_title(&token) {
+        if matches!(token, Token::ParseError(_)) {
+            return TokenSinkResult::Continue;
+        }
+        self.answered.set(true);
+        if matches!(&token, TagToken(tag) if tag.kind == EndTag) {
+            self.raw.set(false);
+        }
+        let result = self.build(token, line_number);
+        if matches!(
+            result,
+            TokenSinkResult::RawData(_) | TokenSinkResult::Plaintext
+        ) {
+            self.raw.set(true);
+        }
+        result
+    }
+
+    fn end(&self) {
+        self.builder.end();
+    }
+
+    fn adjusted_current_node_present_but_not_in_html_namespace(&self) -> bool {
+        self.builder
+            .adjusted_current_node_present_but_not_in_html_namespace()
+    }
+}
+
+impl Rescue {
+    fn build(&self, token: Token, line_number: u64) -> TokenSinkResult<usize> {
+        // Each tag looks through the open elements, so a page nested without end
+        // would take minutes.
+        if self.builder.sink.too_deep.get() || self.inside_title(&token) {
             return TokenSinkResult::Continue;
         }
         let sink = &self.builder.sink;
@@ -264,18 +301,10 @@ impl TokenSink for Rescue {
         }
         result
     }
-
-    fn end(&self) {
-        self.builder.end();
-    }
-
-    fn adjusted_current_node_present_but_not_in_html_namespace(&self) -> bool {
-        self.builder
-            .adjusted_current_node_present_but_not_in_html_namespace()
-    }
 }
 
-fn build_tree(text: String) -> Vec<Node> {
+/// None for a page nested too deep.
+fn build_tree(text: String) -> Option<Vec<Node>> {
     // AngleSharp parses with scripting off, so <noscript> holds markup.
     let options = TreeBuilderOpts {
         scripting_enabled: false,
@@ -286,14 +315,28 @@ fn build_tree(text: String) -> Vec<Node> {
             builder: TreeBuilder::new(Sink::new(), options),
             buttons: RefCell::new(Vec::new()),
             title: RefCell::new(Vec::new()),
+            raw: Cell::new(false),
+            answered: Cell::new(false),
         },
         TokenizerOpts::default(),
     );
     let input = BufferQueue::default();
-    input.push_back(StrTendril::from(text));
-    while let TokenizerResult::Script(_) = tokenizer.feed(&input) {}
+    feed_by_tag(&text, |piece| {
+        tokenizer.sink.answered.set(false);
+        input.push_back(piece);
+        while let TokenizerResult::Script(_) = tokenizer.feed(&input) {}
+        let sink = &tokenizer.sink;
+        if !sink.answered.get() || sink.raw.get() {
+            Place::Other
+        } else if sink.adjusted_current_node_present_but_not_in_html_namespace() {
+            Place::Foreign
+        } else {
+            Place::Markup
+        }
+    });
     tokenizer.end();
-    tokenizer.sink.builder.sink.finish()
+    let sink = tokenizer.sink.builder.sink;
+    (!sink.too_deep.get()).then(|| sink.finish())
 }
 
 /// Keeps the first image and favicon a browser may load

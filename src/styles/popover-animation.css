@@ -212,10 +212,13 @@
 /* The width comes from the menu's width param. Search moves convert items into
    the block menu; the promoted mark keeps that menu from taking this layout. */
 [data-blok-popover-container]:has(> [data-blok-popover-items] > [data-blok-convert-item]:not([data-blok-promoted-item])) {
-  max-width: calc(100vw - 16px);
-  min-width: 0;
-  /* Grows to fit every option; the window is the only cap. */
-  max-height: calc(100dvh - 16px);
+  /* A phone's sheet keeps its own width and height. */
+  @media (min-width: 651px) {
+    max-width: calc(100vw - 16px);
+    min-width: 0;
+    /* Grows to fit every option; the window is the only cap. */
+    max-height: calc(100dvh - 16px);
+  }
 }
 
 /* A small menu says "Nothing found" in one quiet line, without the illustration.

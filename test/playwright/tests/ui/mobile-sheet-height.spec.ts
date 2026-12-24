@@ -40,3 +40,20 @@ test('the insert sheet stays in the visible space above the keyboard and scrolls
   await page.touchscreen.tap(195, 20);
   await expect(popover).not.toHaveAttribute('data-blok-popover-opened', 'true');
 });
+
+test('"Turn into" keeps the width of the block menu and leaves the strip above it', async ({ page }) => {
+  await openBlok(page, [{ id: 'a', type: 'paragraph', data: { text: 'A line' } }]);
+  await page.locator('[contenteditable="true"]').first().tap();
+  await page.getByTestId('settings-toggler').tap();
+  const sheet = page.getByTestId('block-tunes-popover').locator('[data-blok-popover-container]').first();
+
+  await expect(sheet).toBeVisible();
+  const menu = await sheet.boundingBox();
+
+  await sheet.locator('[data-blok-item-name="convert-to"]').tap();
+  await expect(sheet.locator('[data-blok-convert-item]').first()).toBeVisible();
+  const list = await sheet.boundingBox();
+
+  expect(list?.width).toBeCloseTo(menu?.width ?? 0, 0);
+  expect(list?.y ?? 0).toBeGreaterThanOrEqual(44);
+});

@@ -99,6 +99,7 @@ const REACTIVE_CONTRACT: Record<string, {
 const ADAPTER_SYNC_SURFACES: Record<string, string> = {
   react: 'packages/react/src/useBlok.ts',
   vue: 'packages/vue/src/useBlok.ts',
+  svelte: 'packages/svelte/src/useBlok.svelte.ts',
   angular: 'packages/angular/src/blok-editor.component.ts',
 };
 

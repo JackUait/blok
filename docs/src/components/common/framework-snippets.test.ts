@@ -45,6 +45,9 @@ describe('framework-snippets', () => {
     // Solid takes the config as a function and returns an accessor.
     expect(EDITOR_ACCESS_SNIPPETS.solid.code).toContain('createBlok(() =>');
     expect(EDITOR_ACCESS_SNIPPETS.solid.code).toContain('editor()?.');
+    // A Solid component body runs once, before the editor exists.
+    expect(EDITOR_ACCESS_SNIPPETS.solid.code).toMatch(/= \(\) => editor\(\)\?\./);
+    expect(EDITOR_ACCESS_SNIPPETS.solid.code).not.toMatch(/^editor\(\)/m);
     // Angular hands the instance over through its (ready) output.
     expect(EDITOR_ACCESS_SNIPPETS.angular.code).toContain('ready');
   });

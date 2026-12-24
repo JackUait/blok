@@ -92,6 +92,14 @@ describe('what the reference says about Solid', () => {
     expect(textOf('en.api.blokEditor.table.data.description')).toMatch(/In Solid, hold a large document in a signal/);
   });
 
+  it('warns against an inline recreateKey', () => {
+    expect(textOf('en.api.blokEditor.table.deps / recreateKey.description')).toMatch(/In Solid[^\n]*never an inline object or array/);
+  });
+
+  it('tells the reader where to read the editor accessor', () => {
+    expect(textOf('en.frameworkToggle.editorAccess.solid')).toMatch(/event handler or an effect/);
+  });
+
   it('names the entry for Solid 1.9', () => {
     expect(textOf('en.api.blokEditor.description')).toContain('@bloklabs/solid/solid1');
   });

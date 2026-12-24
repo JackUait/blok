@@ -4728,7 +4728,7 @@ bootstrapApplication(AppComponent, {
         type: "DependencyList (React) | unknown (Vue, Svelte, Solid, Angular)",
         default: "[] (React)",
         description:
-          "Values whose identity change destroys and recreates the editor. Use it for structural config like tool classes.\n- React takes an array, `deps`, and recreates when any entry's identity changes.\n- Vue (`:recreate-key`), Svelte and Solid (`recreateKey`) and Angular ([recreateKey]) take a single value instead.\n  - They recreate when that value's identity changes, so pass a fresh object/array literal or a bumped counter.\n  - `deps` does not exist on Vue, Svelte, Solid or Angular.\n\nKeep each value referentially stable. Functions inside tool configs do not belong here. They are re-bound to your latest ones automatically.",
+          "Values whose identity change destroys and recreates the editor. Use it for structural config like tool classes.\n- React takes an array, `deps`, and recreates when any entry's identity changes.\n- Vue (`:recreate-key`), Svelte and Solid (`recreateKey`) and Angular ([recreateKey]) take a single value instead.\n  - They recreate when that value's identity changes. Pass a bumped counter or, except in Solid, a fresh object/array literal.\n  - In Solid, pass a stable value, such as an id, a string or a counter signal, and never an inline object or array. Solid builds an inline one again on each read, so any config or data change would recreate the editor.\n  - `deps` does not exist on Vue, Svelte, Solid or Angular.\n\nKeep each value referentially stable. Functions inside tool configs do not belong here. They are re-bound to your latest ones automatically.",
       },
       {
         option: "readOnly",

@@ -500,8 +500,9 @@ blok.current?.caret.setToLastBlock('end');`,
     code: `// createBlok returns an accessor. It gives null until the editor is ready.
 const editor = createBlok(() => ({ /* config */ }));
 
-// Guard the value, then call any API method on it.
-editor()?.caret.setToLastBlock('end');`,
+// A component body runs once, before the editor is ready.
+// So call API methods from an event handler, and guard the value.
+const focusEnd = () => editor()?.caret.setToLastBlock('end');`,
   },
   angular: {
     language: 'typescript',

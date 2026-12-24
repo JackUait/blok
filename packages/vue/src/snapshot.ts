@@ -1,6 +1,10 @@
 import { isRef, toRaw } from 'vue';
 
-const isPlainObject = (value: object): value is Record<string, unknown> => {
+const isPlainObject = (value: unknown): value is Record<string, unknown> => {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+
   const prototype: unknown = Object.getPrototypeOf(value);
 
   return prototype === null || prototype === Object.prototype;
@@ -17,7 +21,7 @@ const copy = (value: unknown): unknown => {
     return raw.map(copy);
   }
 
-  if (typeof raw !== 'object' || raw === null || !isPlainObject(raw)) {
+  if (!isPlainObject(raw)) {
     return raw;
   }
 

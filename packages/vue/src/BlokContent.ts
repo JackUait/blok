@@ -17,7 +17,7 @@ import { BLOK_EDITOR_INSTANCE } from './blok-instance';
 import type { Blok } from '@/types';
 
 /** Editors that already did their deep-link scroll, so a move does not scroll the reader again. */
-const deepLinked = new WeakSet<WeakKey>();
+const deepLinked = new WeakSet();
 
 const decodeHash = (raw: string): string => {
   try {

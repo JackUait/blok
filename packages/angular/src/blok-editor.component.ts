@@ -147,7 +147,7 @@ interface SaveTargets {
  *
  * Reactive inputs (`readOnly`, `hideToolbar`, `toolbarPosition`,
  * `inlineToolbar`, `theme`, `contrast`, `width`, `placeholder`, `autofocus`, `styleTokens`,
- * `i18n`, `data`) are synced in place after mount via effects — `hideToolbar`
+ * `locale`, `i18n`, `data`) are synced in place after mount via effects — `hideToolbar`
  * through `editor.toolbar.setHidden()`, `toolbarPosition` through
  * `editor.toolbar.setPosition()`, `inlineToolbar` through
  * `editor.tools.setInlineToolbar()` (content-compared),

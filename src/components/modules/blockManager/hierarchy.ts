@@ -949,10 +949,13 @@ export class BlockHierarchy {
     // in flat order would put a child before its parent.
     const moving = dfsOrder({ blocks: this.subtreeOf(block), getById: getBlock });
     const movingSet = new Set(moving);
+    const isRun = moving.every((member, at) => blocks[index + at] === member);
     // Tab, a new table cell, a copied child: the array already has it there.
-    const inPlace = moving.every((member, at) => blocks[index + at] === member)
-      && isRunInPlace({ blocks, getById: getBlock }, index, moving.length, placement);
-    const rest = inPlace ? blocks : blocks.filter(candidate => !movingSet.has(candidate));
+    const inPlace = isRun && isRunInPlace({ blocks, getById: getBlock }, index, moving.length, placement);
+    const without = (): Block[] => (isRun
+      ? blocks.slice(0, index).concat(blocks.slice(index + moving.length))
+      : blocks.filter(candidate => !movingSet.has(candidate)));
+    const rest = inPlace ? blocks : without();
     const tree = { blocks: rest, getById: getBlock };
     const target = inPlace ? index : flatIndexForPlacement(tree, placement);
     const newHome = resolveHomeSlot(parentId, getBlock);

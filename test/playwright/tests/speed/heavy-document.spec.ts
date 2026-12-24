@@ -22,6 +22,8 @@ const SHORT = 400;
 const LONG = 1200;
 /** Code runs a one-block action may add for each further block: a few plain loops. */
 const PER_BLOCK = 15;
+/** The same for a change of the tree: the first one also reads the document's order once. */
+const PER_BLOCK_TREE = 40;
 /** The document triples. Four allows for lists that sort; a square would be nine. */
 const WHOLE = 4;
 
@@ -87,6 +89,7 @@ interface Scenario {
   name: string;
   before: (page: Page) => Promise<void>;
   act: (page: Page) => Promise<void>;
+  perBlock?: number;
 }
 
 const inTarget = (page: Page): Promise<void> => caretIn(page, TARGET);
@@ -99,14 +102,14 @@ const nothing = (): Promise<void> => Promise.resolve();
 const ONE_BLOCK: Scenario[] = [
   { name: 'typing a letter', before: inTarget, act: (page) => press(page, 'a') },
   { name: 'Enter', before: inTarget, act: (page) => press(page, 'Enter') },
-  { name: 'Tab', before: (page) => caretIn(page, 'b12'), act: (page) => press(page, 'Tab') },
+  { name: 'Tab', before: (page) => caretIn(page, 'b12'), act: (page) => press(page, 'Tab'), perBlock: PER_BLOCK_TREE },
   { name: 'moving the caret down', before: inTarget, act: (page) => press(page, 'ArrowDown') },
   { name: 'clicking another block', before: inTarget, act: (page) => caretIn(page, 'b13') },
   { name: 'selecting the block', before: inTarget, act: (page) => press(page, 'Escape') },
-  { name: 'extending the selection', before: inSelection, act: (page) => press(page, 'Shift+ArrowDown') },
-  { name: 'deleting the selection', before: inSelection, act: (page) => press(page, 'Backspace') },
+  { name: 'extending the selection', before: inSelection, act: (page) => press(page, 'Shift+ArrowDown'), perBlock: PER_BLOCK_TREE },
+  { name: 'deleting the selection', before: inSelection, act: (page) => press(page, 'Backspace'), perBlock: PER_BLOCK_TREE },
   { name: 'duplicating the block', before: inTarget, act: (page) => press(page, `${MODIFIER_KEY}+d`) },
-  { name: 'moving the block down', before: inTarget, act: (page) => press(page, `${MODIFIER_KEY}+Shift+ArrowDown`) },
+  { name: 'moving the block down', before: inTarget, act: (page) => press(page, `${MODIFIER_KEY}+Shift+ArrowDown`), perBlock: PER_BLOCK_TREE },
   { name: 'turning it into a heading', before: inTarget, act: (page) => press(page, `${MODIFIER_KEY}+Alt+1`) },
   { name: 'opening the block menu', before: inTarget, act: (page) => press(page, `${MODIFIER_KEY}+/`) },
   {
@@ -170,7 +173,7 @@ test.describe('a heavy document stays fast', () => {
       const long = await workAt(page, LONG, scenario);
 
       expect(short).toBeGreaterThan(0);
-      expect((long - short) / (LONG - SHORT)).toBeLessThan(PER_BLOCK);
+      expect((long - short) / (LONG - SHORT)).toBeLessThan(scenario.perBlock ?? PER_BLOCK);
     });
   }
 

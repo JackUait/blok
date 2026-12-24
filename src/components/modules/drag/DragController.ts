@@ -89,6 +89,20 @@ const dropCaret = (container: HTMLElement): void => {
   }
 };
 
+/** Whether a block sits in a table cell. */
+const inTableCell = (block: Block): boolean =>
+  (block.holder.parentElement?.closest('[data-blok-table-cell-blocks]') ?? null) !== null;
+
+/**
+ * The dragged blocks whose parent is not dragged too.
+ * @param sourceBlocks - the dragged blocks, descendants included
+ */
+const dragRoots = (sourceBlocks: Block[]): Block[] => {
+  const ids = new Set(sourceBlocks.map(block => block.id));
+
+  return sourceBlocks.filter(block => block.parentId === null || !ids.has(block.parentId));
+};
+
 export class DragController extends Module {
   private stateMachine: DragStateMachine = new DragStateMachine();
   private preview: DragPreview = new DragPreview();
@@ -1339,23 +1353,54 @@ export class DragController extends Module {
   private moveToPageEnd(sourceBlocks: Block[]): void {
     const { BlockManager, YjsManager } = this.Blok;
     const ids = new Set(sourceBlocks.map(block => block.id));
-    const roots = sourceBlocks.filter(block => block.parentId === null || !ids.has(block.parentId));
+    const roots = dragRoots(sourceBlocks);
     const last = [...BlockManager.blocks].reverse().find(block => block.parentId === null && !ids.has(block.id));
     const rootIds = roots.map(block => block.id);
     const tail = BlockManager.blocks.filter(block => block.parentId === null).map(block => block.id).slice(-rootIds.length);
     const alreadyLast = tail.length === rootIds.length && tail.every((id, index) => id === rootIds[index]);
 
     if (last !== undefined && !alreadyLast) {
-      YjsManager.markBlocksBefore?.(rootIds, this.shownAtPickup);
-      YjsManager.transactMoves(() => {
+      const oldParentIds = new Set(roots.flatMap(root => (root.parentId === null ? [] : [root.parentId])));
+      const run = (): void => YjsManager.transactMoves(() => {
         roots.reduce((afterId, root) => {
           BlockManager.moveTo(root, { parentId: null, afterId });
 
           return root.id;
         }, last.id);
+        // A column left empty deletes itself on rendered(), as after any drop.
+        oldParentIds.forEach(id => BlockManager.getBlockById(id)?.call('rendered'));
       }, true);
+
+      YjsManager.markBlocksBefore?.(rootIds, this.shownAtPickup);
+      if (this.cleansUpLater(sourceBlocks, roots.some(inTableCell))) {
+        // The cleanup lands a few microtasks later; it must join this step.
+        YjsManager.beginApiCall();
+        YjsManager.joinMovesToStep(() => BlockManager.transactForTool(run));
+      } else {
+        run();
+      }
     }
     this.selectDropped(rootIds);
+  }
+
+  /**
+   * Whether a move of these blocks leaves work that lands a few microtasks
+   * later and must join the move's undo step: a table cell's data write, an
+   * emptied column deleting itself (and maybe unwrapping its list), or a list
+   * item's depth write.
+   * @param sourceBlocks - the dragged blocks, descendants included
+   * @param touchesCell - whether the move leaves or enters a table cell
+   */
+  private cleansUpLater(sourceBlocks: Block[], touchesCell: boolean): boolean {
+    const sourceIds = new Set(sourceBlocks.map(block => block.id));
+    const roots = dragRoots(sourceBlocks);
+    const emptiesColumn = roots.some(block => {
+      const parent = block.parentId === null ? undefined : this.Blok.BlockManager.getBlockById(block.parentId);
+
+      return parent?.name === 'column' && parent.contentIds.every(id => sourceIds.has(id));
+    });
+
+    return touchesCell || emptiesColumn || roots.some(block => block.name === 'list');
   }
 
   /**
@@ -2235,24 +2280,9 @@ export class DragController extends Module {
     // Undo gives the moved blocks back selected (Notion U111), not the caret from before the drag.
     yjsManager?.markBlocksBefore?.(sourceBlocks.map(block => block.id), this.shownAtPickup);
 
-    const inCell = (block: Block): boolean =>
-      (block.holder.parentElement?.closest('[data-blok-table-cell-blocks]') ?? null) !== null;
-    const sourceIds = new Set(sourceBlocks.map(block => block.id));
-    const sourceRoots = sourceBlocks.filter(block => block.parentId === null || !sourceIds.has(block.parentId));
-    const touchesCell = inCell(targetBlock) || sourceRoots.some(inCell);
-    // A column the drop empties deletes itself, and may unwrap its list, a few
-    // microtasks later. That cleanup must land in the drag's own undo step.
-    const emptiesColumn = sourceRoots.some(block => {
-      const parent = block.parentId === null ? undefined : this.Blok.BlockManager.getBlockById(block.parentId);
+    const touchesCell = inTableCell(targetBlock) || dragRoots(sourceBlocks).some(inTableCell);
 
-      return parent?.name === 'column' && parent.contentIds.every(id => sourceIds.has(id));
-    });
-
-    // A dropped list item re-runs moved(), and the depth it writes is saved a
-    // few microtasks later too.
-    const movesList = sourceRoots.some(block => block.name === 'list');
-
-    if ((touchesCell || emptiesColumn || movesList) && yjsManager !== undefined && typeof yjsManager.transactMoves === 'function') {
+    if (this.cleansUpLater(sourceBlocks, touchesCell) && yjsManager !== undefined && typeof yjsManager.transactMoves === 'function') {
       // The table's deferred data write must share the drag's tracked placement step.
       yjsManager.beginApiCall();
       yjsManager.joinMovesToStep(() => this.Blok.BlockManager.transactForTool(() => {

@@ -68,7 +68,7 @@
     });
     const seeds = { one: documentOf('one'), two: documentOf('two') };
 
-    const viewRenderers = { raw: (data) => data.html };
+    const viewRenderers = { gauge: (data) => data.html };
 
     function App() {
       const [props, setProps] = useState({ id: 'one', mode: 'visible', readOnly: false, theme: 'light', view: null });

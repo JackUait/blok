@@ -783,6 +783,8 @@ test.describe('inline toolbar', () => {
     const toolbar = page.locator(INLINE_TOOLBAR_CONTAINER_SELECTOR);
 
     await expect(toolbar).toBeVisible();
+    // The entrance moves the card, so its place counts only after that.
+    await toolbar.evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished.catch(() => undefined))));
 
     const selectionRect = await page.evaluate(() => {
       const selection = window.getSelection();

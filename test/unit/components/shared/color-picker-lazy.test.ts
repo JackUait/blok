@@ -8,6 +8,7 @@ import * as colorPicker from '../../../../src/components/shared/color-picker';
 import { buildBlockColorTunes } from '../../../../src/components/shared/block-color';
 import { MarkerInlineTool } from '../../../../src/components/inline-tools/inline-tool-marker';
 import type { MenuConfigItem } from '../../../../types/tools/menu-config';
+import '../../helpers/editor-color-picker';
 
 vi.mock('../../../../src/components/shared/color-picker', async (importOriginal) => {
   const actual = await importOriginal<typeof colorPicker>();

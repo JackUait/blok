@@ -231,8 +231,9 @@ export const createHeadlessAgentSetup = (options: HeadlessManifestInput & {
     ...(options.comments === false && { comments: false }),
   });
   const tools = runtimesWithCustomTools(BUILT_IN_TOOL_RUNTIMES, options.customTools);
-  const richTextFieldsFor = (type: string): string[] =>
-    manifest.blocks.find(entry => entry.name === type)?.richTextFields ?? [];
+  // The first entry of a name counts, as in `find`.
+  const richTextFields = new Map([...manifest.blocks].reverse().map(entry => [entry.name, entry.richTextFields]));
+  const richTextFieldsFor = (type: string): string[] => richTextFields.get(type) ?? [];
   const ports = createHeadlessPorts({
     sanitizeFor: type => tools.get(type)?.sanitize,
     richTextFieldsFor,

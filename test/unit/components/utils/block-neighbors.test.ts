@@ -360,4 +360,69 @@ describe('watchBlockNeighbors: plate marks', () => {
 
     expect(attr('data-blok-plate-indent')).toEqual([null, '1', '1', '1']);
   });
+
+  /** A callout with an empty child slot. */
+  const container = (): { block: HTMLElement; slot: HTMLElement } => {
+    const block = holder('callout', 'box');
+    const slot = document.createElement('div');
+
+    slot.setAttribute('data-blok-nested-blocks', '');
+    block.append(slot);
+
+    return { block, slot };
+  };
+  const places = (list: Element): Array<string | null> => [...list.children].map((el) => el.getAttribute('data-blok-place'));
+
+  it('says which child of a container is first, second and last, and nothing on the page', () => {
+    const { block, slot } = container();
+
+    slot.append(holder('paragraph', 'a'), holder('paragraph', 'b'), holder('paragraph', 'c'), holder('paragraph', 'd'));
+    root.append(block, holder('paragraph', 'p'));
+    stop = watchBlockNeighbors(root);
+
+    expect(places(slot)).toEqual(['first', 'second', null, 'last']);
+    expect(places(root)).toEqual([null, null]);
+  });
+
+  it('keeps the places right as children come, go and leave for the page', async () => {
+    const { block, slot } = container();
+
+    slot.append(holder('paragraph', 'a'), holder('paragraph', 'b'));
+    root.append(block);
+    stop = watchBlockNeighbors(root);
+    expect(places(slot)).toEqual(['first', 'second last']);
+
+    slot.append(holder('paragraph', 'c'));
+    await settle();
+    expect(places(slot)).toEqual(['first', 'second', 'last']);
+
+    root.append(slot.children[0]);
+    await settle();
+    expect(places(slot)).toEqual(['first', 'second last']);
+    expect(places(root)).toEqual([null, null]);
+
+    slot.children[1].remove();
+    await settle();
+    expect(places(slot)).toEqual(['first last']);
+
+    slot.prepend(document.createElement('span'));
+    await settle();
+    expect(places(slot)).toEqual([null, 'second last']);
+  });
+
+  it('tells which holders got another space, and not when only a plate changed', async () => {
+    const changed = vi.fn();
+
+    root.append(holder('list', 'a'), holder('paragraph', 'b'), holder('list', 'c'), holder('paragraph', 'd'));
+    stop = watchBlockNeighbors(root, changed);
+    expect(changed).not.toHaveBeenCalled();
+
+    select(root.children[3]);
+    await settle();
+    expect(changed).not.toHaveBeenCalled();
+
+    root.children[1].remove();
+    await settle();
+    expect(changed.mock.calls).toEqual([[ root.children[1] ]]);
+  });
 });

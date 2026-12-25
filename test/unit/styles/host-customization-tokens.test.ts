@@ -353,12 +353,12 @@ describe('Host customization tokens (public --blok-* contract)', () => {
   });
 
   it('keeps callout emoji centering tied to the small space a heading keeps on the callout\'s first line', () => {
-    const emoji = findRuleBody(css, '[data-blok-component="callout"] button:has(+ [data-blok-toggle-children] > :first-child :is(h1, h2, h3))');
+    const emoji = findRuleBody(css, '[data-blok-component="callout"] button:has(+ [data-blok-toggle-children] > [data-blok-place~="first"] :is(h1, h2, h3))');
     const gaps = readFileSync(resolve(__dirname, '../../../src/styles/block-gaps.css'), 'utf8');
 
     expect(emoji).toMatch(/margin-top:\s*calc\([^;]*\+\s*1px\)\s*;/);
     // The heading on the callout's first line drops its big space above, so the emoji's +1px still centres it.
-    expect(gaps).toMatch(/\[data-blok-component="callout"\] \[data-blok-nested-blocks\] > :is\(\[data-blok-component="header"\]:first-child/);
+    expect(gaps).toMatch(/\[data-blok-component="callout"\] \[data-blok-nested-blocks\] > :is\(\[data-blok-component="header"\]\[data-blok-place~="first"\]/);
   });
 
   describe('embed spacing token', () => {

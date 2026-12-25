@@ -2216,6 +2216,8 @@ describe('main.css split — cascade-preserving equivalence', () => {
     const NOTION_DERIVED_CONTRAST_BYTES = 110_566;
     // Find bar primary button hovers and presses by Notion's hover function (find.css), measured +353.
     const HOVER_FUNCTION_BYTES = 353;
+    // Place marks instead of position selectors in containers (block-gaps.css, main.css), measured +592.
+    const PLACE_MARK_BYTES = 592;
     // breadcrumb.css + its gap, separator token and tab corner: the Breadcrumb block and its page menus (2026-12-14, measured growth).
     const BREADCRUMB_BYTES = 8_977;
     // main.css + colors.css: the selection plate's Notion box, joins and fade, less the database's own fade (2026-12-15, measured growth).
@@ -2952,7 +2954,8 @@ describe('main.css split — cascade-preserving equivalence', () => {
       + BLOCK_FLASH_BYTES
       + NOTION_COLOR_TOKENS_BYTES
       + NOTION_DERIVED_CONTRAST_BYTES
-      + HOVER_FUNCTION_BYTES;
+      + HOVER_FUNCTION_BYTES
+      + PLACE_MARK_BYTES;
     const counted = new Set<string>();
     // A lazy entry holds no rules of its own, only the import of the sheet it loads.
     const actual = lazyEntries().reduce(

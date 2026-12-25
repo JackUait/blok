@@ -15,6 +15,8 @@ import NOTION from '../../fixtures/block-gaps/notion-gaps.json';
 import SEQUENCE from '../../fixtures/block-gaps/sequence.json';
 import { BLOCK_SPACES } from '../../fixtures/block-gaps/spaces';
 import { LEAF_FIXTURES } from '../../fixtures/selection-paint-fixtures';
+import type { MarkBlock } from '../../../../src/shared/neighbor-marks';
+import { levelsOf, neighborMarks, placeMark, rowsOfList } from '../../../../src/shared/neighbor-marks';
 import { ensureBlokBundleBuilt, TEST_PAGE_URL } from '../helpers/ensure-build';
 import { openFixtureToggles } from '../helpers/toggle-open';
 
@@ -44,6 +46,46 @@ const oracle = (context: GapContext): Record<string, number> => {
   return Object.fromEntries(Object.entries(callout).map(([pair, gap]) => [pair, pair.split('>').includes('TOC') ? toggle[pair] : gap]));
 };
 
+/** What each built-in container does with its children. A block that is not here draws them after itself, in its own list. */
+const CHILD_SLOTS: Record<string, MarkBlock['children']> = {
+  toggle: 'body', callout: 'body', quote: 'slot', column_list: 'slot', column: 'slot', tabs: 'slot', tab: 'slot', table: 'cells',
+};
+const LAYOUTS = new Set(['column_list', 'column', 'tab']);
+
+/** The marks worked out from the saved blocks alone must be the ones on the page, and a place mark the real position. */
+const expectMarksFromData = async (page: Page): Promise<void> => {
+  const saved = await page.evaluate(async () => (await window.blokInstance?.save())?.blocks ?? []);
+  const blocks = saved.map((block): MarkBlock => ({
+    id: block.id ?? '',
+    tool: block.type,
+    parent: block.parent ?? null,
+    children: block.data.isToggleable === true ? 'body' : CHILD_SLOTS[block.type] ?? 'none',
+    isLayout: LAYOUTS.has(block.type),
+  }));
+  const owners = [null, ...blocks.filter(({ children }) => children === 'body' || children === 'slot').map(({ id }) => id)];
+  const fromData = Object.fromEntries(owners.flatMap((owner) => {
+    const rows = rowsOfList(blocks, owner);
+    const tool = blocks.find(({ id }) => id === owner)?.tool ?? null;
+
+    return neighborMarks(rows, levelsOf(rows).levels, tool, [0, rows.length]).map((marks, index) => [
+      rows[index].id,
+      { ...marks, 'data-blok-place': owner === null ? null : placeMark(index === 0, index === 1, index === rows.length - 1), 'data-blok-depth': String(rows[index].depth) },
+    ]);
+  }));
+  const onPage = await page.evaluate(({ ids, names }) => Object.fromEntries(ids.map((id) => {
+    const holder = document.querySelector(`[data-blok-element][data-blok-id="${id}"]`);
+
+    return [id, Object.fromEntries(names.map((name) => [name, holder?.getAttribute(name) ?? null]))];
+  })), { ids: Object.keys(fromData), names: Object.keys(Object.values(fromData)[0] ?? {}) });
+  const misplaced = await page.evaluate(() => [...document.querySelectorAll('[data-blok-nested-blocks]:not([data-blok-table-cell-blocks]) > [data-blok-element]')]
+    .filter((el) => ([['first', ':first-child'], ['second', ':nth-child(2)'], ['last', ':last-child']] as const)
+      .some(([word, position]) => el.matches(`[data-blok-place~="${word}"]`) !== el.matches(position)))
+    .map((el) => el.getAttribute('data-blok-id')));
+
+  expect(onPage).toEqual(fromData);
+  expect(misplaced).toEqual([]);
+};
+
 const mount = async (page: Page, blocks: OutputData['blocks']): Promise<void> => {
   await page.evaluate(async (data) => {
     const host = document.createElement('div');
@@ -67,6 +109,7 @@ const mount = async (page: Page, blocks: OutputData['blocks']): Promise<void> =>
       requestAnimationFrame(() => requestAnimationFrame(resolve));
     });
   });
+  await expectMarksFromData(page);
 };
 
 test.use({ viewport: { width: 1400, height: 1000 } });

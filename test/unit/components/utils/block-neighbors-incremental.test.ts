@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { watchBlockNeighbors } from '../../../../src/components/utils/block-neighbors';
 
 const TOOLS = ['paragraph', 'list', 'toggle', 'page', 'page-link', 'header'];
-const MARKS = /^data-blok-(follows|nest-out|plate-|precedes)/;
+const MARKS = /^data-blok-(follows|nest-out|plate-|precedes|place)/;
 
 const randomFrom = (seed: number): (() => number) => {
   const state = { value: seed };

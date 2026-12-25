@@ -1,3 +1,4 @@
+import { PLACE } from '../../shared/neighbor-marks';
 import { DATA_ATTR } from '../constants/data-attributes';
 
 /**
@@ -30,7 +31,8 @@ const isToolboxComboboxWrite = ({ type, attributeName, target }: MutationRecord)
  * (utils/placeholder.ts; set on the editable host, which tools save by its
  * innerHTML), the joined-fill sides of a mark (utils/mark-joins.ts; the mark
  * sanitizer drops them on save), the focus mark (utils/input-modality.ts;
- * follows focus into every block) and the toolbox's combobox attributes.
+ * follows focus into every block), a block's place in its container
+ * (utils/block-neighbors.ts) and the toolbox's combobox attributes.
  */
 const isTechnicalMutation = (mutationRecord: MutationRecord): boolean => {
   if (mutationRecord.type === 'attributes' && (
@@ -40,6 +42,7 @@ const isTechnicalMutation = (mutationRecord: MutationRecord): boolean => {
     || mutationRecord.attributeName === DATA_ATTR.placeholderActive
     || mutationRecord.attributeName === DATA_ATTR.markJoined
     || mutationRecord.attributeName === DATA_ATTR.focusMark
+    || mutationRecord.attributeName === PLACE
     || mutationRecord.attributeName === 'data-blok-placeholder-visible'
   )) {
     return true;

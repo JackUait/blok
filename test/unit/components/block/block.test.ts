@@ -1,3 +1,4 @@
+import { Dom } from '../../../../src/components/dom';
 import { describe, it, expect, vi, beforeAll, afterAll, afterEach, type Mock } from 'vitest';
 
 import { Block } from '../../../../src/components/block';
@@ -347,6 +348,22 @@ describe('Block', () => {
   });
 
   describe('dispatchChange', () => {
+    // A table sends one for each cell block taken from it, and holds thousands of inputs.
+    it('does not read the inputs again when the change is said to leave the text alone', () => {
+      const { block } = createBlock();
+      const search = vi.spyOn(Dom, 'findAllInputs');
+      const onChange = vi.fn();
+
+      block.on('didMutated', onChange);
+      block.dispatchChange({ textUnchanged: true });
+
+      expect(search).not.toHaveBeenCalled();
+      expect(onChange).toHaveBeenCalledTimes(1);
+
+      block.dispatchChange();
+      expect(search).toHaveBeenCalled();
+    });
+
     it('reports a derived change as derived only while its listeners run', () => {
       const { block } = createBlock();
       const seen: boolean[] = [];

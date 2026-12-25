@@ -882,6 +882,9 @@ export class Block extends EventsDispatcher<BlockEvents> {
   /** True while a change from `dispatchChange` (not a DOM mutation) is being reported. */
   public isDispatchedChange = false;
 
+  /** True while `dispatchChange` reports a change that touched no text. */
+  private isTextUnchanged = false;
+
   /**
    * Allows to say Blok that Block was changed. Used to manually trigger Blok's 'onChange' callback
    * Can be useful for block changes invisible for blok core.
@@ -889,17 +892,20 @@ export class Block extends EventsDispatcher<BlockEvents> {
    * @param options.derived - the tool worked the data out itself; it is not an undo step
    * @param options.from - with `derived`: the data keys it was worked out from
    * @param options.edit - false: an undo step, but not an edit (no lastEditedAt/By stamp)
+   * @param options.textUnchanged - no input gained or lost text, so none is read again
    */
-  public dispatchChange(options?: { derived?: boolean; from?: readonly string[]; edit?: boolean }): void {
+  public dispatchChange(options?: { derived?: boolean; from?: readonly string[]; edit?: boolean; textUnchanged?: boolean }): void {
     this.isDerivedChange = options?.derived === true;
     this.derivedFrom = this.isDerivedChange ? options?.from ?? [] : [];
     this.isNonEditChange = options?.edit === false;
     this.isDispatchedChange = true;
+    this.isTextUnchanged = options?.textUnchanged === true;
 
     try {
       this.didMutated();
     } finally {
       this.isDispatchedChange = false;
+      this.isTextUnchanged = false;
       this.isDerivedChange = false;
       this.derivedFrom = [];
       this.isNonEditChange = false;
@@ -1334,7 +1340,9 @@ export class Block extends EventsDispatcher<BlockEvents> {
     }
 
     this.inputManager.updateCurrentInput();
-    this.toggleInputsEmptyMark();
+    if (!this.isTextUnchanged) {
+      this.toggleInputsEmptyMark();
+    }
     this.joinTouchingMarks();
     this.syncContentDirection();
     this.call(BlockToolAPI.UPDATED);

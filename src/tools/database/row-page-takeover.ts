@@ -65,7 +65,7 @@ class PageTakeover {
     return this.marked.length > 0;
   }
 
-  /** @param resized - only the window's width changed the form: the page is named in the entry that is there */
+  /** `resized`: only the window's width changed the form, so the page is named in the entry that is there. */
   public enter(id: string, { resized = false } = {}): void {
     this.unmark();
     const editor = this.wrapper.closest<HTMLElement>('[data-blok-editor]');

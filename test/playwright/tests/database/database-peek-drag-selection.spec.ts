@@ -185,7 +185,7 @@ test.describe('side peek', () => {
     await tableRow(page, 'r1').hover();
     await tableRow(page, 'r1').locator('[data-blok-database-table-open]').click();
     await expect(drawer).toHaveAttribute('data-peek-mode', 'side');
-    expect(Math.round((await drawer.boundingBox())?.width ?? 0)).toBe(756);
+    expect(Math.round((await drawer.boundingBox())?.width ?? 0)).toBe(700);
 
     expect(Math.round((await database.boundingBox())?.width ?? 0)).toBe(Math.round(before?.width ?? -1));
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(1400);

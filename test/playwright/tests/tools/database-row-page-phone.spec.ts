@@ -69,7 +69,6 @@ test.describe('in the place of the blocks', () => {
     await page.evaluate(() => {
       const bar = document.createElement('button');
 
-      bar.id = 'host-bar';
       bar.textContent = 'Host bar';
       bar.style.cssText = 'position:fixed;inset:auto 0 0;z-index:1;height:56px';
       bar.addEventListener('click', () => bar.setAttribute('data-pressed', ''));
@@ -86,7 +85,7 @@ test.describe('in the place of the blocks', () => {
   for (const mode of ['side', 'center', 'full'] as const) {
     test(`a row opened as ${mode} leaves the host's bar in use`, async ({ page }) => {
       const row = await openInPage(page, mode);
-      const editor = page.locator('#blok [data-blok-editor]').first();
+      const editor = page.locator('[data-blok-editor]').first();
       const outer = await editor.boundingBox();
       const inner = await row.boundingBox();
 
@@ -96,8 +95,8 @@ test.describe('in the place of the blocks', () => {
       await expect(page.getByText('Before the garden')).toBeHidden();
       await expect(row.locator('[data-blok-database-drawer-title]')).toHaveCSS('font-size', '28px');
       await expect(row.locator('[data-blok-database-peek-crumbs]')).toBeHidden();
-      await page.locator('#host-bar').tap();
-      await expect(page.locator('#host-bar')).toHaveAttribute('data-pressed', '');
+      await page.getByRole('button', { name: 'Host bar' }).tap();
+      await expect(page.getByRole('button', { name: 'Host bar' })).toHaveAttribute('data-pressed', '');
       await expect(row).toBeVisible();
     });
 

@@ -7,7 +7,7 @@ import { describe, it, expect } from 'vitest';
  * Framework-weight isolation guard.
  *
  * Each framework adapter ships from its own package entry (`@bloklabs/core`,
- * `/react`, `/vue`, `/svelte`, `/angular`, `/tools`, `/full`, `/markdown`). A consumer who
+ * `/react`, `/vue`, `/svelte`, `/solid`, `/angular`, `/tools`, `/full`, `/markdown`). A consumer who
  * imports one entry must never pull in another framework's code. We prove this
  * at the source level by walking each entry's static + dynamic import graph and
  * asserting it never crosses into a sibling framework's directory and never
@@ -28,6 +28,7 @@ const FRAMEWORK_DIRS = {
   react: path.join(REPO, 'packages', 'react', 'src'),
   vue: path.join(REPO, 'packages', 'vue', 'src'),
   svelte: path.join(REPO, 'packages', 'svelte', 'src'),
+  solid: path.join(REPO, 'packages', 'solid', 'src'),
   angular: path.join(REPO, 'packages', 'angular', 'src'),
 } as const;
 
@@ -39,6 +40,8 @@ const RUNTIME_MATCHERS: Record<Framework, (spec: string) => boolean> = {
   react: (s) => s === 'react' || s.startsWith('react/') || s === 'react-dom' || s.startsWith('react-dom/'),
   vue: (s) => s === 'vue' || s.startsWith('vue/'),
   svelte: (s) => s === 'svelte' || s.startsWith('svelte/'),
+  // In the repo Solid 1 is installed as `solid-js-1`.
+  solid: (s) => /^solid-js(-1)?(\/|$)/.test(s) || s.startsWith('@solidjs/'),
   angular: (s) => s === '@angular/core' || s.startsWith('@angular/'),
 };
 
@@ -157,6 +160,9 @@ const ENTRIES: EntrySpec[] = [
   { name: 'react (@bloklabs/react)', file: path.join(REPO, 'packages', 'react', 'src', 'index.ts'), owns: 'react' },
   { name: 'vue (@bloklabs/vue)', file: path.join(REPO, 'packages', 'vue', 'src', 'index.ts'), owns: 'vue' },
   { name: 'svelte (@bloklabs/svelte)', file: path.join(REPO, 'packages', 'svelte', 'src', 'index.ts'), owns: 'svelte' },
+  { name: 'solid (@bloklabs/solid)', file: path.join(REPO, 'packages', 'solid', 'src', 'index.ts'), owns: 'solid' },
+  // The build of /solid1 swaps this file in, so the index does not reach it.
+  { name: 'solid1 (@bloklabs/solid/solid1)', file: path.join(REPO, 'packages', 'solid', 'src', 'solid-runtime.solid1.ts'), owns: 'solid' },
   { name: 'angular (@bloklabs/angular)', file: path.join(REPO, 'packages', 'angular', 'src', 'index.ts'), owns: 'angular' },
 ];
 
@@ -187,6 +193,10 @@ describe('framework-weight isolation', () => {
     expect(files).toEqual(expect.arrayContaining(['useBlok.svelte.ts', 'BlokEditor.svelte', 'BlokContent.svelte', 'keys.ts']));
   });
 
+  it.each(['solid-js', 'solid-js/store', 'solid-js-1', 'solid-js-1/web', '@solidjs/web'])('knows %s as Solid', (spec) => {
+    expect(frameworkRuntimesImported({ srcFiles: new Set(), bareImports: new Set([spec]) })).toEqual(['solid']);
+  });
+
   it('detectors flag leakage rather than rubber-stamping (guard has teeth)', () => {
     // A synthetic graph that reaches every adapter's source + runtimes — the
     // exact shape a real leak would produce. If the detectors returned [] here,
@@ -196,13 +206,14 @@ describe('framework-weight isolation', () => {
         path.join(FRAMEWORK_DIRS.react, 'index.ts'),
         path.join(FRAMEWORK_DIRS.vue, 'index.ts'),
         path.join(FRAMEWORK_DIRS.svelte, 'index.ts'),
+        path.join(FRAMEWORK_DIRS.solid, 'index.ts'),
         path.join(FRAMEWORK_DIRS.angular, 'index.ts'),
       ]),
-      bareImports: new Set(['react', 'react/jsx-runtime', 'vue', 'svelte/attachments', '@angular/core']),
+      bareImports: new Set(['react', 'react/jsx-runtime', 'vue', 'svelte/attachments', '@solidjs/web', '@angular/core']),
     };
 
-    expect(frameworkDirsTouched(leaky).sort()).toEqual(['angular', 'react', 'svelte', 'vue']);
-    expect(frameworkRuntimesImported(leaky).sort()).toEqual(['angular', 'react', 'svelte', 'vue']);
+    expect(frameworkDirsTouched(leaky).sort()).toEqual(['angular', 'react', 'solid', 'svelte', 'vue']);
+    expect(frameworkRuntimesImported(leaky).sort()).toEqual(['angular', 'react', 'solid', 'svelte', 'vue']);
 
     // And a clean graph trips nothing.
     const clean: Graph = {

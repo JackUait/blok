@@ -51,6 +51,7 @@ describe('FrameworkToggle', () => {
     expect(screen.getByRole('button', { name: /JavaScript/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /React/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Vue/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Svelte/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Angular/i })).toBeInTheDocument();
   });
 
@@ -87,6 +88,21 @@ describe('FrameworkToggle', () => {
       'aria-pressed',
       'true',
     );
+  });
+
+  it('names Svelte as the active framework once it is picked', async () => {
+    const user = userEvent.setup();
+    render(
+      <Providers>
+        <FrameworkToggle />
+        <ActiveProbe />
+      </Providers>,
+    );
+
+    await user.click(screen.getByRole('button', { name: /Svelte/i }));
+
+    expect(screen.getByTestId('active-framework')).toHaveTextContent('svelte');
+    expect(screen.getByText('Svelte')).toBeInTheDocument();
   });
 
   describe('analytics', () => {

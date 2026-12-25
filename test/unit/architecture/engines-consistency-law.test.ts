@@ -122,7 +122,7 @@ const readInstalledDependency = (packageDir: string, name: string): Record<strin
   return null;
 };
 
-const publishedPackages = [ 'cli', 'react', 'vue', 'angular' ].map((name) => ({
+const publishedPackages = [ 'cli', 'react', 'vue', 'svelte', 'angular' ].map((name) => ({
   name,
   dir: join(repoRoot, 'packages', name),
 }));
@@ -189,7 +189,7 @@ describe('engines consistency law', () => {
   });
 
   // Non-vacuity guard. The test above returns early for a package with no runtime
-  // dependencies — legitimate today (the three adapters ship peerDependencies
+  // dependencies — legitimate today (the adapters ship peerDependencies
   // only), but it also means the law asserts NOTHING for those cases. If every
   // published package lost its `dependencies` block, all four cases would pass
   // green while checking nothing at all. Require at least one real exercise.

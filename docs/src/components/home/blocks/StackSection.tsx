@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { siAngular, siHtml5, siJavascript, siReact, siVuedotjs } from 'simple-icons';
+import { siAngular, siHtml5, siJavascript, siReact, siSvelte, siVuedotjs } from 'simple-icons';
 import { CopyKey } from '../../common/CopyKey';
 import { useI18n } from '../../../contexts/I18nContext';
 import { BLOK_VERSION } from '../../../utils/constants';
@@ -7,7 +7,7 @@ import { trackEvent, ANALYTICS_EVENTS } from '@/lib/analytics';
 
 interface Stack {
   /** Also the i18n key prefix under home.frameworks. */
-  id: 'vanilla' | 'react' | 'vue' | 'angular' | 'cdn';
+  id: 'vanilla' | 'react' | 'vue' | 'svelte' | 'angular' | 'cdn';
   file: string;
   /** The brand color that fills the selected block. */
   color: string;
@@ -64,6 +64,19 @@ const editor = useBlok({ tools: defaultTools });
 <template>
   <BlokContent :editor="editor" />
 </template>`,
+  },
+  {
+    id: 'svelte',
+    file: 'Editor.svelte',
+    color: '#FF3E00',
+    ink: DARK_INK,
+    mark: siSvelte.path,
+    code: `<script>
+  import { BlokEditor } from '@bloklabs/svelte';
+  import { defaultTools } from '@bloklabs/core/full';
+</script>
+
+<BlokEditor tools={defaultTools} />`,
   },
   {
     id: 'angular',
@@ -139,7 +152,7 @@ const brand = (stack: Stack, withInk: boolean): React.CSSProperties => {
   return vars;
 };
 
-/** The "Drop Blok into your stack" heading, the five framework blocks and the code window. */
+/** The "Drop Blok into your stack" heading, the six framework blocks and the code window. */
 export const StackSection: React.FC = () => {
   const { t } = useI18n();
   const [selected, setSelected] = useState(0);

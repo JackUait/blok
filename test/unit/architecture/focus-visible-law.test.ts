@@ -48,7 +48,7 @@ const SCAN_FILES = [ 'index.html', 'view.css' ];
  * holds `.mjs` (`components/migration/legacy-grammar.mjs`) and every package
  * has a `vite.config.mjs`.
  */
-const SCAN_EXTENSIONS = [ '.css', '.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs', '.vue', '.html' ];
+const SCAN_EXTENSIONS = [ '.css', '.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs', '.vue', '.svelte', '.html' ];
 const SKIP_DIRECTORIES = new Set([ 'node_modules', 'dist', 'build' ]);
 /**
  * Repo-relative directories holding BUILT output of code this guard already

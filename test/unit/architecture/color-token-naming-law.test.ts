@@ -37,7 +37,7 @@ const NOT_COLOR = /^--blok-(gap|radius|menu|panel|space|size|z|font|line-height|
 const COLOR_LITERAL = /#[0-9a-f]{3,8}\b|\b(rgba?|hsla?|oklch|color-mix|light-dark)\(|\b(black|white|currentcolor)\b/i;
 
 const CSS_FILES = tracked('src/**/*.css');
-const CODE_FILES = tracked('src/**/*.ts', 'src/**/*.tsx', 'packages/*/src/**/*.ts', 'packages/*/src/**/*.vue');
+const CODE_FILES = tracked('src/**/*.ts', 'src/**/*.tsx', 'packages/*/src/**/*.ts', 'packages/*/src/**/*.vue', 'packages/*/src/**/*.svelte');
 
 const declarations = (): Map<string, string[]> => {
   const found = new Map<string, string[]>();

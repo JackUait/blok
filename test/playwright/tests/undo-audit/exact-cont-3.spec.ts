@@ -4,6 +4,7 @@ import { test as isolatedTest } from '@playwright/test';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
 import { expect, test } from '../helpers/shared-page';
 import { expectExactUndoE2E, mountExact, pause, snapshotExact } from '../helpers/undo-exactness';
+import { SVELTE_BOX_APP } from '../helpers/svelte-undo-app';
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
 const OPEN_DEFECTS = new Set<string>([
@@ -379,26 +380,28 @@ isolatedTest.describe('undo exactness: CONT part 3 (adapter)', () => {
     ensureBlokBundleBuilt();
   });
 
-  isolatedTest('CONT-100 Vue childAttributes stamps follow a child moved by moveTo, and its undo [top]', async ({ page }) => {
-    const url = 'http://localhost:4444/test/playwright/fixtures/__cont3-vue.html';
+  for (const [name, app] of [['Vue', VUE_APP], ['Svelte', SVELTE_BOX_APP]]) {
+    isolatedTest(`CONT-100 ${name} childAttributes stamps follow a child moved by moveTo, and its undo [top]`, async ({ page }) => {
+      const url = `http://localhost:4444/test/playwright/fixtures/__cont3-${name}.html`;
 
-    await page.route(`${url}*`, route => route.fulfill({
-      contentType: 'text/html',
-      body: `<!DOCTYPE html><html><head><meta charset="utf-8"><script type="importmap">${IMPORT_MAP}</script></head><body><div id="root"></div><script type="module">${VUE_APP}</script></body></html>`,
-    }));
-    await page.goto(url);
-    await page.waitForFunction(() => (window as unknown as { __c3ready?: boolean }).__c3ready === true);
-    await pause(page);
-    // Guards: the snapshot sees the holders, and the stamps are there to compare.
-    await expect(page.locator('[data-blok-id="k1"]')).toHaveCount(1);
-    await expect(page.locator('[data-blok-id="k3"]')).toHaveAttribute('data-blok-step', '2');
+      await page.route(`${url}*`, route => route.fulfill({
+        contentType: 'text/html',
+        body: `<!DOCTYPE html><html><head><meta charset="utf-8"><script type="importmap">${IMPORT_MAP}</script></head><body><div id="root"></div><script type="module">${app}</script></body></html>`,
+      }));
+      await page.goto(url);
+      await page.waitForFunction(() => (window as unknown as { __c3ready?: boolean }).__c3ready === true);
+      await pause(page);
+      // Guards: the snapshot sees the holders, and the stamps are there to compare.
+      await expect(page.locator('[data-blok-id="k1"]')).toHaveCount(1);
+      await expect(page.locator('[data-blok-id="k3"]')).toHaveAttribute('data-blok-step', '2');
 
-    const { after } = await expectExactUndoE2E(page, async () => {
-      await page.evaluate(() => {
-        window.blokInstance?.blocks.moveTo('k3', { parentId: 'vb', position: 'start' });
-      });
-    }, { via: 'api' });
+      const { after } = await expectExactUndoE2E(page, async () => {
+        await page.evaluate(() => {
+          window.blokInstance?.blocks.moveTo('k3', { parentId: 'vb', position: 'start' });
+        });
+      }, { via: 'api' });
 
-    expect(byId(after, 'vb')?.content).toEqual(['k3', 'k1', 'k2']);
-  });
+      expect(byId(after, 'vb')?.content).toEqual(['k3', 'k1', 'k2']);
+    });
+  }
 });

@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
  * extractable into its own workspace package with `@bloklabs/core` externalized.
  */
 describe('adapter import law', () => {
-  it.each(['packages/react/src', 'packages/vue/src', 'packages/angular/src'])(
+  it.each(['packages/react/src', 'packages/vue/src', 'packages/svelte/src', 'packages/angular/src'])(
     '%s has no relative imports into core source',
     (dir) => {
       // git grep exits 1 when there are no matches — that's the passing case

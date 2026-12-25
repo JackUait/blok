@@ -24,6 +24,7 @@ export interface QuickStartSnippet {
  * - vanilla — `new Blok({ holder, tools })` from the core package
  * - react   — `<BlokEditor tools={…} />`, the recommended all-in-one component
  * - vue     — `<BlokEditor :tools="…" />`, the blessed all-in-one component
+ * - svelte  — `<BlokEditor {tools} />`, the all-in-one component
  * - angular — `<blok-editor [tools]="tools" />` standalone component
  *
  * Only instantiation and how you reach the live editor change between
@@ -144,6 +145,38 @@ const data = ref<OutputData>();
 </template>`,
     },
   },
+  svelte: {
+    create: {
+      language: 'svelte',
+      code: `<script lang="ts">
+  import { BlokEditor } from '@bloklabs/svelte';
+  import { Header, Paragraph, List } from '@bloklabs/core/tools';
+
+  const tools = {
+    paragraph: Paragraph,
+    header: { class: Header, placeholder: 'Enter a heading' },
+    list: List,
+  };
+</script>
+
+<BlokEditor {tools} />`,
+    },
+    save: {
+      language: 'svelte',
+      code: `<script lang="ts">
+  import { BlokEditor } from '@bloklabs/svelte';
+  import type { OutputData } from '@bloklabs/core';
+
+  // Use $state.raw: a deep state proxy makes each save of a big document slower.
+  let doc = $state.raw<OutputData>();
+</script>
+
+<!-- bind:data writes the latest content to doc. No manual save() call needed.
+     \`tools\` is the same map as above; the adapter adds no defaults. -->
+<BlokEditor {tools} bind:data={doc} />
+<pre>{JSON.stringify(doc?.blocks, null, 2)}</pre>`,
+    },
+  },
   angular: {
     create: {
       language: 'typescript',
@@ -229,6 +262,19 @@ import { BlokEditor } from '@bloklabs/vue';
   />
 </template>`,
   },
+  svelte: {
+    language: 'svelte',
+    code: `<script lang="ts">
+  import { BlokEditor } from '@bloklabs/svelte';
+</script>
+
+<!-- Config options map straight to props; \`holder\` is managed for you. -->
+<BlokEditor
+  placeholder="Start writing..."
+  autofocus
+  readOnly={false}
+/>`,
+  },
   angular: {
     language: 'typescript',
     code: `import { Component } from '@angular/core';
@@ -304,6 +350,20 @@ const tools = { paragraph: Paragraph };
   <BlokEditor :tools="tools" />
 </template>`,
   },
+  svelte: {
+    language: 'svelte',
+    code: `<script lang="ts">
+  import { BlokEditor } from '@bloklabs/svelte';
+  import { Paragraph } from '@bloklabs/core/tools';
+
+  // The adapter registers no tools of its own, so the default block still
+  // needs \`paragraph\`.
+  const tools = { paragraph: Paragraph };
+</script>
+
+<!-- <BlokEditor> mounts the editor for you — no holder id needed. -->
+<BlokEditor {tools} />`,
+  },
   angular: {
     language: 'typescript',
     code: `import { Component } from '@angular/core';
@@ -331,6 +391,7 @@ export class EditorComponent {
  * - vanilla — the instance you constructed with `new Blok(...)`
  * - react   — `useBlok()` returns `Blok | null`, so guard with optional chaining
  * - vue     — `useBlok()` returns a `Ref<Blok | null>`, unwrapped via `.value`
+ * - svelte  — `useBlok()` returns an object; its `current` is `Blok | null`
  * - angular — the component hands the instance over through its `(ready)` output
  */
 export const EDITOR_ACCESS_SNIPPETS: Record<Framework, Snippet> = {
@@ -358,6 +419,14 @@ const editor = useBlok({ /* config */ });
 
 // Unwrap with .value, then call any API method on it.
 editor.value?.caret.setToLastBlock('end');`,
+  },
+  svelte: {
+    language: 'typescript',
+    code: `// The editor is in \`current\` — null until it is ready.
+const blok = useBlok(() => ({ /* config */ }));
+
+// Guard the value, then call any API method on it.
+blok.current?.caret.setToLastBlock('end');`,
   },
   angular: {
     language: 'typescript',

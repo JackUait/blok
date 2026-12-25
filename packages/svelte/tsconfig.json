@@ -1,0 +1,22 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    // svelte-package reads these. The root target moves class fields into the
+    // constructor, and Svelte before 5.31 rejects `$state` there.
+    "target": "es2022",
+    "useDefineForClassFields": true,
+    "types": ["svelte", "vite/client", "vitest/globals", "node"],
+    "paths": {
+      "@/types": ["../../types/index.d.ts"],
+      "@/types/*": ["../../types/*"],
+      "@bloklabs/core": ["../../types/index.d.ts"],
+      "@bloklabs/core/view": ["../../types/view.d.ts"],
+      "@bloklabs/core/locales": ["../../types/locales.d.ts"],
+      "@bloklabs/core/markdown": ["../../types/markdown.d.ts"],
+      "@bloklabs/core/adapters": ["../../src/adapters.ts"],
+      "@bloklabs/svelte": ["./types/index.d.ts"]
+    }
+  },
+  "include": ["src", "test", "types"],
+  "exclude": []
+}

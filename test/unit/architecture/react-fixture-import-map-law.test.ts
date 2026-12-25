@@ -36,6 +36,7 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 const root = resolve(__dirname, '../../..');
@@ -127,5 +128,26 @@ describe('React fixture import-map law', () => {
       '`types` condition and pull a .d.ts into the runtime graph — the docs build then fails with ' +
       'UNRESOLVED_IMPORT and nothing deploys.',
     ).toEqual([]);
+  });
+});
+
+describe('Svelte fixture import-map law', () => {
+  // scripts/build-svelte-vendor.mjs leaves only the core specifiers external.
+  const svelteBundle = resolve(root, 'test/playwright/fixtures/vendor/svelte-app.mjs');
+  const fixture = 'test/playwright/fixtures/svelte-test.html';
+
+  it('every bare import of the compiled fixture app is mapped', () => {
+    // Parsed: the bundle keeps Svelte's `@import` comments, which a text search takes for imports.
+    const bareImports = ts
+      .createSourceFile('svelte-app.mjs', readFileSync(svelteBundle, 'utf8'), ts.ScriptTarget.Latest)
+      .statements.filter((statement) => ts.isImportDeclaration(statement) || ts.isExportDeclaration(statement))
+      .flatMap(({ moduleSpecifier }) =>
+        moduleSpecifier !== undefined && ts.isStringLiteral(moduleSpecifier) ? [moduleSpecifier.text] : []
+      )
+      .filter((specifier) => !specifier.startsWith('.') && !specifier.startsWith('/'));
+    const imports = extractImportMap(readFileSync(resolve(root, fixture), 'utf8'));
+
+    expect(bareImports).toContain('@bloklabs/core');
+    expect(bareImports.filter((specifier) => imports[specifier] === undefined)).toEqual([]);
   });
 });

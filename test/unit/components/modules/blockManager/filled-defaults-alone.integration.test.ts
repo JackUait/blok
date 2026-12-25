@@ -40,9 +40,9 @@ interface Callable {
 }
 
 const yjsOf = (b: Booted): Shared['module']['yjsManager'] => (b.editor as unknown as Shared).module.yjsManager;
-const blockOf = (b: Booted, id: string): Callable => b.editor.blocks.getById(id) as unknown as Callable;
+const blockOf = (b: Booted, id: string): Callable => b.editor.blocks.getById(id) as Callable;
 const storedOf = (b: Booted, id: string): OutputBlockData | undefined =>
-  b.editor.module.yjsManager.toJSON().find(block => block.id === id) as OutputBlockData | undefined;
+  b.editor.module.yjsManager.toJSON().find(block => block.id === id);
 const stateOf = (b: Booted): number[] => [...yjsOf(b).encodeStateAsUpdate()];
 
 /** A custom tool whose save() makes up an id the document lacks. */

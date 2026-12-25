@@ -38,6 +38,7 @@ One press with one result (Enter, other menus, clicks, hints, hovering, undo) ke
 - `page-selection.ts`: read or hold the browser selection without a layout.
 - `selected-blocks.ts`: change which blocks are selected.
 - `slices.ts`: work that can wait. `whenIdle` runs it in parts of 5 ms while the page is idle, and of 2 ms when a busy page kept it waiting for 2 seconds; `setupSlicesOf(editor)` holds what one editor must have done when its `isReady` resolves, and `finishInParts` waits for it without a long task. `requestIdleCallback` itself is banned by `idle-work-law.test.ts`. The sliced load, save and find must use it too.
+- `drag/utils/AutoScroll.ts`: scroll while the pointer is held near an edge, one step a frame. For every drag and selection.
 - `near-viewport.ts`: start something when it comes near the screen. For every picture, player and preview.
 - `src/shared/large-arrays.ts`: append, insert, replace, smallest, largest. For any list that grows with the document: `push(...items)` throws past about 100,000 items.
 - `events/ChangeBatch.ts`: redraw once for many changes. `asChangeBatch` around the writes, the event in what redraws.
@@ -50,6 +51,7 @@ One press with one result (Enter, other menus, clicks, hints, hovering, undo) ke
 - Never read a block's `contentIds` or the root order straight from the shared document on a write path. Use `OrderMirror`, and write order arrays only through it.
 - Never add a listener per block that does work for every change. Check cheaply, then do the work once per task (`oncePerTask`).
 - Work done per mouse move must only look near the pointer or between the two ends of a selection. Remember what does not change during the gesture; `structureStamp` says when a block moved. To find blocks at a height, use `blocksBetween`: never measure every holder.
+- In a move handler, ask the browser what is under the pointer and measure first, then write. A mark, line or ghost moved before that makes the next read lay the page out again.
 - Never hang a `*` rule, or an inherited property such as `cursor`, off a mark on the editor root: setting the mark restyles every element. Mark the parts near the pointer, as `DragCursor` does.
 - A `[mark] + [mark] > X` rule rechecks every `X` in later blocks when a marked block moves. Name something only marked blocks have.
 - The browser lays out a whole text again on every letter. Long code is drawn in groups of lines (`src/tools/code/line-groups.ts`). Change a group's content, never add or remove a group for one edit: every group after it is styled again.

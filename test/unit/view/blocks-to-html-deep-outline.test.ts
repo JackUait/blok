@@ -39,4 +39,20 @@ describe('blocksToHtml with a deep outline', () => {
     expect(html.match(/data-blok-id="n\d+"/g)).toHaveLength(LEVELS);
     expect(html.match(/<ul data-blok-tool="list">/g)).toHaveLength(LEVELS);
   });
+
+  it('ends when two blocks with one id put a list inside itself', () => {
+    const list = (id: string, text: string, parent?: string): Record<string, unknown> => ({ id, parent, type: 'list', data: { style: 'unordered', text } });
+    const document = { blocks: [list('a', 'one'), list('b', 'two', 'a'), list('a', 'three', 'b')] as never[] };
+
+    expect(blocksToHtml(document)).toBe('<ul><li>one<ul><li>two<ul><li>three</li></ul></li></ul></li></ul>');
+  });
+
+  it('closes and opens lists as the depth and the style change', () => {
+    const list = (text: string, depth: number, style = 'unordered'): Record<string, unknown> => ({ type: 'list', data: { style, text, depth } });
+    const document = { blocks: [list('a', 1), list('b', 2), list('c', 9), list('d', 2, 'ordered'), list('e', 0), list('f', 0, 'ordered')] as never[] };
+
+    expect(blocksToHtml(document)).toBe(
+      '<ul><li>a<ul><li>b<ul><li>c</li></ul></li></ul><ol><li>d</li></ol></li><li>e</li></ul><ol><li>f</li></ol>',
+    );
+  });
 });

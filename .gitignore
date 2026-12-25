@@ -130,3 +130,6 @@ research_notes/
 
 # Local reports
 reports/
+
+# svelte-package working files
+packages/svelte/.svelte-kit/

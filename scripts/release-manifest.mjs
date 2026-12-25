@@ -32,6 +32,12 @@ export const FAMILY = [
     packDir: 'packages/vue',
   },
   {
+    npmName: '@bloklabs/svelte',
+    gprName: '@dodopizza/blok-svelte',
+    manifestPath: 'packages/svelte/package.json',
+    packDir: 'packages/svelte',
+  },
+  {
     // The publishable Angular artifact is the ng-packagr APF output — its
     // generated manifest (version-stamped peers) is the one that ships.
     npmName: '@bloklabs/angular',

@@ -174,7 +174,7 @@ export const Highlight = createAngularInlineTool({
 `<blok-view>` draws a saved document. It is much lighter than a read-only editor and works on the server.
 
 ```typescript
-import { BlokViewComponent } from '@bloklabs/angular';
+import { BlokViewComponent } from '@bloklabs/angular/view';
 import '@bloklabs/core/view.css';
 
 // template: <blok-view [data]="article" />
@@ -199,7 +199,7 @@ Set `[classes]="false"` for plain markup without the CSS file.
 - `BlokTitleComponent` (`<blok-title>`) — places the page title in your own layout.
 - `injectBlocks()` — a reactive snapshot of the block tree plus a manipulation API.
 - `injectBlokInstance()` and `injectBlokReady()` — the editor around a component, and when it is ready.
-- `getDirection(locale)` and `normalizeLocale(tag)` — for `dir` on your page, and for a tag such as `ru-RU`.
+- `getDirection(locale)` and `normalizeLocale(tag)`, from `@bloklabs/angular/view` — for `dir` on your page, and for a tag such as `ru-RU`.
 - `provideBlok` / `BLOK_DEFAULT_CONFIG` — share default editor config through DI.
 
 ## Docs

@@ -118,6 +118,38 @@ describe('docs release verification', () => {
     ]);
   });
 
+  it('does not require Svelte from 3.0.2, which shipped before the package existed', async () => {
+    const { verifyPublishedPackageVersions } = await loadVerifier();
+    const checkedNames: string[] = [];
+
+    await verifyPublishedPackageVersions('3.0.2', {
+      attempts: 1,
+      lookupVersion: async (name: string, version: string) => {
+        checkedNames.push(name);
+
+        return version;
+      },
+    });
+
+    expect(checkedNames).toEqual(FAMILY.map(({ npmName }) => npmName).filter((name) => name !== '@bloklabs/svelte'));
+  });
+
+  it('requires every family package, Svelte included, after 3.0.2', async () => {
+    const { verifyPublishedPackageVersions } = await loadVerifier();
+    const checkedNames: string[] = [];
+
+    await verifyPublishedPackageVersions('3.0.3', {
+      attempts: 1,
+      lookupVersion: async (name: string, version: string) => {
+        checkedNames.push(name);
+
+        return version;
+      },
+    });
+
+    expect(checkedNames).toEqual(FAMILY.map(({ npmName }) => npmName));
+  });
+
   it('requires MCP in the default publication gate after 1.16.1', async () => {
     const { verifyPublishedPackageVersions } = await loadVerifier();
     const checkedNames: string[] = [];
@@ -133,7 +165,6 @@ describe('docs release verification', () => {
     });
 
     expect(checkedNames).toContain('@bloklabs/mcp');
-    expect(checkedNames).toEqual(FAMILY.map(({ npmName }) => npmName));
   });
 
   it('rejects a later release when default MCP lookup returns 404', async () => {

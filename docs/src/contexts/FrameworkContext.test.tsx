@@ -82,8 +82,14 @@ describe('FrameworkContext', () => {
     expect(result.current.framework).toBe('angular');
   });
 
-  it('ignores an unknown persisted value and falls back to vanilla', () => {
+  it('restores Svelte from localStorage', () => {
     localStorage.setItem('blok-docs-framework', 'svelte');
+    const { result } = renderHook(() => useFramework(), { wrapper });
+    expect(result.current.framework).toBe('svelte');
+  });
+
+  it('ignores an unknown persisted value and falls back to vanilla', () => {
+    localStorage.setItem('blok-docs-framework', 'ember');
     const { result } = renderHook(() => useFramework(), { wrapper });
     expect(result.current.framework).toBe('vanilla');
   });
@@ -106,8 +112,13 @@ describe('FrameworkContext', () => {
       expect(screen.getByTestId('framework')).toHaveTextContent('react');
     });
 
-    it('ignores an unknown URL param and falls back to the default', () => {
+    it('reads Svelte from the URL', () => {
       renderHarness('/docs?framework=svelte');
+      expect(screen.getByTestId('framework')).toHaveTextContent('svelte');
+    });
+
+    it('ignores an unknown URL param and falls back to the default', () => {
+      renderHarness('/docs?framework=ember');
       expect(screen.getByTestId('framework')).toHaveTextContent('vanilla');
     });
 

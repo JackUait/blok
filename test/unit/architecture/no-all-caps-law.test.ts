@@ -25,7 +25,7 @@ const tracked = (...globs: string[]): string[] => execFileSync('git', ['ls-files
   .filter((file) => file.length > 0);
 
 const UI_FILES = tracked('src', 'docs/src', 'packages/*/src', 'index.html', 'override-extension')
-  .filter((file) => /\.(css|ts|tsx|vue|html|mjs|js)$/.test(file))
+  .filter((file) => /\.(css|ts|tsx|vue|svelte|html|mjs|js)$/.test(file))
   .filter((file) => !/\.(test|spec|mutants)\.|\/__snapshots__\/|\.d\.ts$/.test(file));
 
 /** `file` → why capitals are right there. A key `file::selector` exempts one CSS rule. */

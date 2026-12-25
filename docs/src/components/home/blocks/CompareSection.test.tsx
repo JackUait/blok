@@ -75,7 +75,7 @@ describe('CompareSection', () => {
     expect(cellsOf('Everything is a block')).toEqual(['Yes', 'Flat', 'Nodes', 'Nodes']);
     expect(cellsOf('Markdown support')).toEqual(['Built-in', 'Plugin', 'Add-on', 'Add-on']);
     expect(cellsOf('TypeScript-first')).toEqual(['Yes', 'Yes', 'Yes', 'Yes']);
-    expect(cellsOf('Framework adapters')).toEqual(['React / Vue / Angular', 'Community', 'React / Vue / Svelte', 'React']);
+    expect(cellsOf('Framework adapters')).toEqual(['React / Vue / Svelte / Angular', 'Community', 'React / Vue / Svelte', 'React']);
     expect(cellsOf('Accessibility')).toEqual(['Built-in', 'Limited', 'DIY', 'First-class']);
   });
 

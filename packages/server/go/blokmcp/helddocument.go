@@ -190,8 +190,9 @@ func (d *heldDocument) keptAs(key string, document json.RawMessage) {
 	}
 }
 
-// sameDocument compares two documents as JSON values. Most members are the
-// same text, so only the others are read.
+// sameDocument compares two documents as JSON values, but for time: a room
+// stamps it on every export, and no call reads it. Most members are the same
+// text, so only the others are read.
 func sameDocument(left, right json.RawMessage) bool {
 	if bytes.Equal(left, right) {
 		return true
@@ -202,8 +203,10 @@ func sameDocument(left, right json.RawMessage) bool {
 		json.Unmarshal(one["blocks"], &oneBlocks) != nil || json.Unmarshal(two["blocks"], &twoBlocks) != nil {
 		return false
 	}
-	delete(one, "blocks")
-	delete(two, "blocks")
+	for _, document := range []map[string]json.RawMessage{one, two} {
+		delete(document, "blocks")
+		delete(document, "time")
+	}
 	return sameMembers(one, two) && slices.EqualFunc(oneBlocks, twoBlocks, sameMembers)
 }
 

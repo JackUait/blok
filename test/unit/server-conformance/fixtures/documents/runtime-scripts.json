@@ -641,6 +641,42 @@
     ]
   },
   {
+    "name": "hashes a text as the manifest does",
+    "script": "const hash = globalThis.blokHashManifest;\nglobalThis.blokServerInvoke = (operation) => {\n  const texts = { empty: '', 'leading zero': 'k120', wide: '\\u041f\\u0440\\u0438\\u0432\\u0435\\u0442 \\u{1f44b} \\u00e9', long: 'x'.repeat(5000) };\n  if (operation === 'lone surrogate') return String([undefined, '0095b3d2'].includes(hash('a\\ud800b')));\n  return hash(texts[operation]);\n};\n",
+    "steps": [
+      {
+        "op": "empty",
+        "expect": {
+          "result": "811c9dc5"
+        }
+      },
+      {
+        "op": "leading zero",
+        "expect": {
+          "result": "0493fd3b"
+        }
+      },
+      {
+        "op": "wide",
+        "expect": {
+          "result": "68bba4da"
+        }
+      },
+      {
+        "op": "long",
+        "expect": {
+          "result": "616035e5"
+        }
+      },
+      {
+        "op": "lone surrogate",
+        "expect": {
+          "result": "true"
+        }
+      }
+    ]
+  },
+  {
     "name": "hashes a text as cyrb53 does",
     "script": "const hash = globalThis.blokHashText;\nglobalThis.blokServerInvoke = (operation) => {\n  const texts = { empty: '', plain: 'plain text', wide: '\\u041f\\u0440\\u0438\\u0432\\u0435\\u0442 \\u{1f44b} \\u00e9', ends: '\\u0000\\uffff', long: 'x'.repeat(5000) };\n  if (operation === 'lone surrogate') return String([undefined, '655daa1029340'].includes(hash('a\\ud800b')));\n  return hash(texts[operation]);\n};\n",
     "steps": [

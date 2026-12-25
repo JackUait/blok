@@ -172,12 +172,13 @@ public sealed class HeldDocumentTests : IClassFixture<BundleFixture>, IDisposabl
     var session = new LiveSession(
         room, new McpBundle(runtime), new McpConfig { Sync = new McpSync("ws://127.0.0.1:1/sync", null) }.SurfaceFlags(), Caller, true, "", null,
         new LiveVersionHistory(new McpHttpCaller(), "ws://127.0.0.1:1/sync/doc", null, null), TimeSpan.FromMilliseconds(50));
-    var paragraph = new JsonObject { ["type"] = "paragraph", ["data"] = new JsonObject { ["text"] = "one" } };
+    static JsonObject Paragraph(string text) =>
+        new() { ["type"] = "paragraph", ["data"] = new JsonObject { ["text"] = new JsonArray(new JsonObject { ["text"] = text }) } };
 
     await room.Loop.RunAsync(() =>
     {
       session.Start();
-      room.WriteLocal(new object(), _ => YDocConverter.ApplyOps(room.Doc, [new CollabEditOp.Insert("a", paragraph, null, null)]));
+      room.WriteLocal(new object(), _ => YDocConverter.ApplyOps(room.Doc, [new CollabEditOp.Insert("a", Paragraph("one"), null, null)]));
     });
     var first = await ReadAsync(session);
 
@@ -191,9 +192,7 @@ public sealed class HeldDocumentTests : IClassFixture<BundleFixture>, IDisposabl
     Assert.Equal(["mcpRead"], runtime.Whole);
     Assert.Equal(["mcpRead", "agentExecute", "mcpRead"], runtime.Named);
 
-    var second = new JsonObject { ["type"] = "paragraph", ["data"] = new JsonObject { ["text"] = "from a person" } };
-
-    await room.Loop.RunAsync(() => room.WriteLocal(new object(), _ => YDocConverter.ApplyOps(room.Doc, [new CollabEditOp.Insert("p", second, null, null)])));
+    await room.Loop.RunAsync(() => room.WriteLocal(new object(), _ => YDocConverter.ApplyOps(room.Doc, [new CollabEditOp.Insert("p", Paragraph("from a person"), null, null)])));
     Assert.Contains("from a person", await ReadAsync(session), StringComparison.Ordinal);
     Assert.Equal(["mcpRead", "mcpRead"], runtime.Whole);
     await room.CloseAsync();

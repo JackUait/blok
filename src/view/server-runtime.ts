@@ -8,7 +8,7 @@ import { markdownToBlocksWithReport } from '../markdown';
 import { pagesInsert } from '../agent/guidance';
 import { approvalKey } from '../shared/agent/approval';
 import { COMMANDS } from '../shared/agent/commands';
-import { createDocumentAgentSession } from '../shared/agent/document-session';
+import { createDocumentAgentSession, revisionOf } from '../shared/agent/document-session';
 import { carriedHistory } from '../shared/agent/carried-history';
 import { AgentFailure, failure } from '../shared/agent/errors';
 import { readOnlyPreview } from '../shared/agent/version-history';
@@ -22,7 +22,7 @@ import { useHostHash } from '../shared/agent/revision';
 import { DocSnapshot } from '../shared/agent/snapshot';
 import { savedFileText } from '../shared/mcp/files';
 import { tooDeepToSave, useHostDepthScan } from '../shared/mcp/wire-json';
-import { buildAgentContract, buildToolManifest } from '../shared/tool-manifest';
+import { buildAgentContract, buildToolManifest, useHostManifestHash } from '../shared/tool-manifest';
 import { UPLOAD_FAILED } from '../shared/tool-actions/upload';
 import { createHeadlessAgentSetup, createHeadlessPorts, loadStoredDocument } from './agent-runtime';
 import { mediaOriginsPort } from './media-port';
@@ -957,7 +957,7 @@ const agentKeepDocumentResult = (inputJson: string): string => {
   if (state === undefined) {
     return DOCUMENT_NOT_KEPT;
   }
-  state.document.revision();
+  revisionOf(state.document);
   state.document.nesting();
   state.hostHasText = state.document.outputText() === JSON.stringify(input.document);
 
@@ -1106,7 +1106,7 @@ const agentExecuteResult = async (inputJson: string): Promise<string> => {
     }
     // As src/mcp/stored-session.ts: a failed, reading or unchanged batch saves nothing.
     const save = writes === true && result.ok && session.contentRevision() !== before;
-    const text = save ? documentTextOf(input.documentText, session.output()) : undefined;
+    const text = save && input.documentText !== undefined ? documentTextOf(input.documentText, session.output()) : undefined;
 
     const left = leftOver(input, state, session);
     const rest = JSON.stringify({
@@ -1173,7 +1173,7 @@ const mcpSessionAnswer = async (inputJson: string, tool: 'blok_read' | 'blok_des
  */
 const agentPagesNeededResult = async (inputJson: string): Promise<string> => {
   const input = parseRecord(inputJson);
-  const { document, actor, batch } = input;
+  const { actor, batch } = input;
 
   if (!isAgentActor(actor)) {
     throw new TypeError('agentPagesNeeded input requires an `actor` with string `id`, string `name` and kind `agent`.');
@@ -1214,7 +1214,7 @@ const agentPagesNeededResult = async (inputJson: string): Promise<string> => {
 
 const agentPlanHostResult = async (inputJson: string): Promise<string> => {
   const input = parseRecord(inputJson);
-  const { document, actor, batch } = input;
+  const { actor, batch } = input;
 
   if (!isAgentActor(actor)) {
     throw new TypeError('agentPlanHost input requires an `actor` with string `id`, string `name` and kind `agent`.');
@@ -1426,15 +1426,26 @@ const hostFunction = (name: string): ((...args: unknown[]) => unknown) | undefin
   return (...args) => Reflect.apply(native, undefined, args) as unknown;
 };
 
-const hostHash = hostFunction('blokHashText');
-const hostDepthScan = hostFunction('blokNestsDeeperThan');
+/** A host's hash of a text. It answers undefined for a text it cannot read. */
+const hostTextHash = (name: string): ((text: string) => string | undefined) | undefined => {
+  const native = hostFunction(name);
 
-if (hostHash !== undefined) {
-  useHostHash((text) => {
-    const hash = hostHash(text);
+  return native && ((text) => {
+    const hash = native(text);
 
     return typeof hash === 'string' ? hash : undefined;
   });
+};
+
+const hostHash = hostTextHash('blokHashText');
+const hostManifestHash = hostTextHash('blokHashManifest');
+const hostDepthScan = hostFunction('blokNestsDeeperThan');
+
+if (hostHash !== undefined) {
+  useHostHash(hostHash);
+}
+if (hostManifestHash !== undefined) {
+  useHostManifestHash(hostManifestHash);
 }
 if (hostDepthScan !== undefined) {
   useHostDepthScan((text, limit) => hostDepthScan(text, limit) === true);

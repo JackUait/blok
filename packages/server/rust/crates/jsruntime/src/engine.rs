@@ -357,18 +357,25 @@ const JSON_PARSE_WRAPPER: &str = r#"(parse, tooDeepAt, SyntaxErrorType, wellForm
   Object.defineProperty(JSON, 'parse', { value: wrapped, writable: true, enumerable: false, configurable: true });
 }"#;
 
-/// Gives the bundle two of its own loops as native code: cyrb53
-/// (src/shared/agent/revision.ts) and textNestsDeeperThan
-/// (src/shared/mcp/wire-json.ts). A text with a lone surrogate is no `str`,
+/// Gives the bundle three of its own loops as native code: cyrb53
+/// (src/shared/agent/revision.ts), fnv1a (src/shared/tool-manifest.ts) and
+/// textNestsDeeperThan (src/shared/mcp/wire-json.ts). A text with a lone surrogate is no `str`,
 /// so the bundle hashes that one itself.
 fn install_text_helpers(ctx: &Ctx<'_>) -> rquickjs::Result<()> {
     let hash = Function::new(ctx.clone(), |text: rquickjs::String<'_>| {
         text.to_string().ok().map(|text| hash_text(&text))
     })?;
+    let manifest = Function::new(ctx.clone(), |text: rquickjs::String<'_>| {
+        text.to_string().ok().map(|text| fnv1a(&text))
+    })?;
     let deeper = Function::new(ctx.clone(), |text: Coerced<String>, limit: i64| {
         nests_deeper_than(&text.0, limit)
     })?;
-    for (name, helper) in [("blokHashText", hash), ("blokNestsDeeperThan", deeper)] {
+    for (name, helper) in [
+        ("blokHashText", hash),
+        ("blokHashManifest", manifest),
+        ("blokNestsDeeperThan", deeper),
+    ] {
         ctx.globals().prop(
             name,
             rquickjs::object::Property::from(helper)
@@ -414,6 +421,13 @@ fn hash_text(text: &str) -> String {
     h2 = (h2 ^ (h2 >> 16)).wrapping_mul(2_246_822_507)
         ^ (h1 ^ (h1 >> 13)).wrapping_mul(3_266_489_909);
     format!("{:x}", (u64::from(h2 & 0x1f_ffff) << 32) | u64::from(h1))
+}
+
+fn fnv1a(text: &str) -> String {
+    let hash = text.encode_utf16().fold(0x811c_9dc5_u32, |hash, unit| {
+        (hash ^ u32::from(unit)).wrapping_mul(0x0100_0193)
+    });
+    format!("{hash:08x}")
 }
 
 fn install_json_parse_depth<'js>(

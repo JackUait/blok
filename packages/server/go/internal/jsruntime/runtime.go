@@ -81,17 +81,19 @@ func newVM() *goja.Runtime {
 	return vm
 }
 
-// installTextHelpers gives the bundle two of its own loops as native code:
-// cyrb53 (src/shared/agent/revision.ts) and textNestsDeeperThan
-// (src/shared/mcp/wire-json.ts). They read UTF-16 units, so a lone surrogate
+// installTextHelpers gives the bundle three of its own loops as native code:
+// cyrb53 (src/shared/agent/revision.ts), fnv1a (src/shared/tool-manifest.ts)
+// and textNestsDeeperThan (src/shared/mcp/wire-json.ts). They read UTF-16 units, so a lone surrogate
 // counts as itself.
 func installTextHelpers(vm *goja.Runtime) {
-	hash := func(call goja.FunctionCall) goja.Value {
-		text, ok := call.Argument(0).(goja.String)
-		if !ok {
-			return goja.Undefined()
+	hashWith := func(hash func(int, func(int) uint16) string) func(goja.FunctionCall) goja.Value {
+		return func(call goja.FunctionCall) goja.Value {
+			text, ok := call.Argument(0).(goja.String)
+			if !ok {
+				return goja.Undefined()
+			}
+			return vm.ToValue(hash(text.Length(), text.CharAt))
 		}
-		return vm.ToValue(hashUnits(text.Length(), text.CharAt))
 	}
 	deeper := func(call goja.FunctionCall) goja.Value {
 		text, ok := call.Argument(0).(goja.String)
@@ -100,7 +102,9 @@ func installTextHelpers(vm *goja.Runtime) {
 		}
 		return vm.ToValue(nestsDeeperThan(text.Length(), text.CharAt, call.Argument(1).ToInteger()))
 	}
-	for name, helper := range map[string]func(goja.FunctionCall) goja.Value{"blokHashText": hash, "blokNestsDeeperThan": deeper} {
+	for name, helper := range map[string]func(goja.FunctionCall) goja.Value{
+		"blokHashText": hashWith(hashUnits), "blokHashManifest": hashWith(fnv1a), "blokNestsDeeperThan": deeper,
+	} {
 		if err := vm.GlobalObject().DefineDataProperty(name, vm.ToValue(helper), goja.FLAG_TRUE, goja.FLAG_TRUE, goja.FLAG_FALSE); err != nil {
 			panic(err)
 		}
@@ -145,6 +149,14 @@ func hashUnits(length int, at func(int) uint16) string {
 	h1 = (h1^h1>>16)*2246822507 ^ (h2^h2>>13)*3266489909
 	h2 = (h2^h2>>16)*2246822507 ^ (h1^h1>>13)*3266489909
 	return strconv.FormatUint(uint64(h2&0x1fffff)<<32|uint64(h1), 16)
+}
+
+func fnv1a(length int, at func(int) uint16) string {
+	hash := uint32(0x811c9dc5)
+	for i := range length {
+		hash = (hash ^ uint32(at(i))) * 0x01000193
+	}
+	return fmt.Sprintf("%08x", hash)
 }
 
 // maxJSONDepth is Jint's Options.Json.MaxParseDepth default, which C# keeps:

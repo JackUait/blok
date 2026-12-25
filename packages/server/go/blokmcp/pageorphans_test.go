@@ -509,6 +509,8 @@ func TestLivePagesAreNotReportedWhenTheRoomCannotBeRead(t *testing.T) {
 	live.clashBeforeTheRun(t)
 	// Reads of SEEDED: the export before the batch, then the one after the refusal.
 	live.live.room.mu.Lock()
+	// The export made right after the open may have come before this reader.
+	live.live.room.held = nil
 	live.live.room.converter.HTML = &failsSeededRead{inner: live.live.room.converter.HTML, nth: 2}
 	live.live.room.mu.Unlock()
 	answer := live.execute(t, pageInsert, clashingInsert)

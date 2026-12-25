@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { invoke } from '../../../src/view/server-runtime';
 
@@ -16,6 +16,15 @@ const insert = (text: string): Record<string, unknown> => ({ commands: [{ name: 
 const history = (name: string): Record<string, unknown> => ({ commands: [{ name, args: {} }] });
 
 describe('a document the engine keeps', () => {
+  // A write stamps its time, and two answers are compared.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('asks for a document it does not hold', async () => {
     await expect(call('mcpRead', { documentKey: 'never-sent', view: {} })).resolves.toEqual({ documentNotKept: true });
     await expect(call('agentExecute', { documentKey: 'never-sent', batch: insert('x') })).resolves.toEqual({ documentNotKept: true });

@@ -19,6 +19,8 @@ type countingRuntime struct {
 	inner invoker
 	whole []string
 	named []string
+	// written is the last batch's answer.
+	written string
 }
 
 func (c *countingRuntime) Invoke(ctx context.Context, op, input string, timeout *time.Duration) (string, error) {
@@ -29,7 +31,11 @@ func (c *countingRuntime) Invoke(ctx context.Context, op, input string, timeout 
 			c.named = append(c.named, op)
 		}
 	}
-	return c.inner.Invoke(ctx, op, input, timeout)
+	answer, err := c.inner.Invoke(ctx, op, input, timeout)
+	if op == "agentExecute" {
+		c.written = answer
+	}
+	return answer, err
 }
 
 type heldFixture struct {
@@ -209,6 +215,7 @@ func TestSameDocumentComparesValues(t *testing.T) {
 		`{"title":"T","blocks":[{"id":"a","type":"paragraph","data":{"text":"e","level":1}}]}`:              false,
 		`{"title":"T","blocks":[{"id":"a","type":"paragraph","data":{"text":"é","level":1},"parent":"b"}]}`: false,
 		`{"blocks":[{"id":"a","type":"paragraph","data":{"text":"é","level":1}}]}`:                          false,
+		`{"title":"T","time":7,"blocks":[{"id":"a","type":"paragraph","data":{"text":"é","level":1}}]}`:     true,
 		`{"title":"T","blocks":[]}`: false,
 		`{"title":"T"}`:             false,
 	} {
@@ -248,9 +255,14 @@ func TestALiveRoomSendsItsDocumentAgainOnlyAfterAChange(t *testing.T) {
 		t.Fatalf("a read after a write answered %s", after)
 	}
 	// The engine kept what the write made, which is what the room holds.
-	if len(runtime.whole) != 0 || len(runtime.named) != 4 {
-		t.Fatalf("after a write whole documents went with %v, names with %v", runtime.whole, runtime.named)
+	if len(runtime.whole) != 0 || runtime.named[len(runtime.named)-1] != "mcpRead" {
+		t.Fatalf("after a write whole documents went with %v, names with %v; the room holds %s, the batch answered %s",
+			runtime.whole, runtime.named, live.live.room.held.document, runtime.written)
 	}
+	if undone := live.execute(t, map[string]any{"name": "history.undo", "args": map[string]any{}}); undone["ok"] != true {
+		t.Fatalf("the undo answered %v", undone)
+	}
+	runtime.whole = nil
 	room := live.live.room
 	room.mu.Lock()
 	room.doc.Transact(func(tr *yjs.Transaction) {

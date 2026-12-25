@@ -215,12 +215,15 @@ impl HeldDocument {
     }
 }
 
+/// Compares two documents as JSON values, but for `time`: a room stamps it on
+/// every export, and no call reads it.
 fn same_document(left: &str, right: &str) -> bool {
-    left == right
-        || matches!(
-            (serde_json::from_str::<Value>(left), serde_json::from_str::<Value>(right)),
-            (Ok(left), Ok(right)) if left == right
-        )
+    let read = |text: &str| {
+        let mut document = serde_json::from_str::<serde_json::Map<String, Value>>(text).ok()?;
+        document.remove("time");
+        Some(document)
+    };
+    left == right || matches!((read(left), read(right)), (Some(left), Some(right)) if left == right)
 }
 
 pub(crate) fn new_key() -> String {

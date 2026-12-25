@@ -468,6 +468,7 @@ internal sealed class JintBlokRuntime : IBlokRuntime
     {
       engine.Execute(Prelude);
       AddTextHelper(engine, "blokHashText", HashText);
+      AddTextHelper(engine, "blokHashManifest", HashManifest);
       AddTextHelper(engine, "blokNestsDeeperThan", NestsDeeperThan);
 
       return first ? engine.Execute(script) : engine.Execute(ready);
@@ -479,8 +480,8 @@ internal sealed class JintBlokRuntime : IBlokRuntime
     }
   }
 
-  // The bundle's own loops as native code, over UTF-16 units: cyrb53 (src/shared/agent/revision.ts)
-  // and textNestsDeeperThan (src/shared/mcp/wire-json.ts).
+  // The bundle's own loops as native code, over UTF-16 units: cyrb53 (src/shared/agent/revision.ts),
+  // fnv1a (src/shared/tool-manifest.ts) and textNestsDeeperThan (src/shared/mcp/wire-json.ts).
   private static void AddTextHelper(Engine engine, string name, Func<JsValue, JsValue[], JsValue> helper)
   {
     engine.Global.FastSetProperty(name, new PropertyDescriptor(new ClrFunction(engine, name, helper), writable: true, enumerable: false, configurable: true));
@@ -516,6 +517,22 @@ internal sealed class JintBlokRuntime : IBlokRuntime
     }
 
     return JsBoolean.False;
+  }
+
+  private static JsValue HashManifest(JsValue self, JsValue[] arguments)
+  {
+    if (arguments.Length == 0 || !arguments[0].IsString())
+    {
+      return JsValue.Undefined;
+    }
+    var hash = 0x811c9dc5u;
+
+    foreach (var unit in arguments[0].AsString())
+    {
+      hash = unchecked((hash ^ unit) * 0x01000193u);
+    }
+
+    return hash.ToString("x8", CultureInfo.InvariantCulture);
   }
 
   private static JsValue HashText(JsValue self, JsValue[] arguments)

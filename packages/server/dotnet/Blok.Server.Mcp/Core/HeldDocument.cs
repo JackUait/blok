@@ -87,7 +87,17 @@ internal sealed class HeldDocument
   /// </summary>
   internal static HeldDocument KeptAs(string key, JsonNode document, JsonNode exported)
   {
-    return JsonNode.DeepEquals(document, exported) ? Known(key, McpJson.Write(exported), "{}") : Of(exported);
+    return SameDocument(document, exported) ? Known(key, McpJson.Write(exported), "{}") : Of(exported);
+  }
+
+  /// <summary>Equal but for time: a room stamps it on every export, and no call reads it.</summary>
+  private static bool SameDocument(JsonNode left, JsonNode right)
+  {
+    static IEnumerable<KeyValuePair<string, JsonNode?>> Members(JsonNode document) =>
+        document.AsObject().Where(member => member.Key != "time");
+
+    return Members(left).Count() == Members(right).Count()
+        && Members(left).All(member => right.AsObject().TryGetPropertyValue(member.Key, out var other) && JsonNode.DeepEquals(member.Value, other));
   }
 
   /// <summary>

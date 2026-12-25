@@ -369,8 +369,9 @@ func (l *liveSession) approveReplay(ctx context.Context, call *callContext, name
 	if err != nil {
 		return nil, nil, err
 	}
+	// The revision counts the export's time, which an engine's own state may not share.
 	read, err := l.server.answerOf(ctx, "mcpRead", map[string]any{
-		"mcp": l.server.mcpFlags("live", l.write), "document": document, "actor": call.actor, "view": map[string]any{},
+		"mcp": l.server.mcpFlags("live", l.write), "document": document.document, "actor": call.actor, "view": map[string]any{},
 	})
 	if err != nil {
 		return nil, nil, err

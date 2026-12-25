@@ -148,3 +148,30 @@ func TestARefusedPlanAnswersAsAPlanInTheLaneDoes(t *testing.T) {
 		}
 	}
 }
+
+// A plan of a big document can outlast the linger of a room nobody has
+// joined. A room that unloads meanwhile comes back as another doc, and every
+// plan is then thrown away.
+func TestARoomStaysLoadedWhileACommandIsPlanned(t *testing.T) {
+	b := histNewBench(t)
+	manager := b.manager(t, OptionsWith(func(o *Options) { o.EvictionLinger = 20 * time.Millisecond }))
+	histBlocks(t, manager)
+	plans := 0
+	result, err := runCommand(context.Background(), manager, func(context.Context) ([]convert.EditOp, error) {
+		plans++
+		time.Sleep(200 * time.Millisecond)
+		return []convert.EditOp{histUpdate(t, "a", "bot")}, nil
+	})
+	if err != nil || result.Status != EditApplied {
+		t.Fatalf("%v %v after %d plans", result.Status, err, plans)
+	}
+	if plans != 1 {
+		t.Fatalf("%d plans for one command", plans)
+	}
+	for deadline := time.Now().Add(20 * time.Second); manager.LiveRoomCount() != 0; {
+		if time.Now().After(deadline) {
+			t.Fatal("the room never unloads after the command")
+		}
+		time.Sleep(time.Millisecond)
+	}
+}

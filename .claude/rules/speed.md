@@ -19,7 +19,7 @@ Every action must be fast in a heavy document, not only on a demo page (USER, 20
 
 One press with one result (Enter, other menus, clicks, hints, hovering, undo) keeps the 80 ms limit.
 
-**Any size (USER, 2026-12-26):** scrolling runs at 120 FPS however many blocks the page has, even a million. A picture that is not on the screen must not slow down the first load. Any technique is fine, but no libraries: it is built inside Blok.
+**Any size (USER, 2026-12-26):** scrolling runs at 120 FPS however many blocks the page has, even a million. A page of a million blocks opens as fast as a page of 100: nothing before the first screen may depend on the number of blocks. A picture that is not on the screen must not slow down the first load. Any technique is fine, but no libraries: it is built inside Blok.
 
 **MCP (USER, 2026-12-25):** every MCP call answers in under 70 ms, whatever the call and the size of the document, in Go, C# and Rust.
 

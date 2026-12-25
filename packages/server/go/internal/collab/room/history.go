@@ -308,11 +308,20 @@ type HistoryChanges struct {
 	Status    HistoryStatus
 	Changes   []RecordChanges
 	Truncated bool
+	// done, when not nil, is to be called after the last use of Changes.
+	done func()
 }
 
 // Changes is the edits of each record in (since, sequence] of one lineage,
 // read without the room. The replay always starts at the baseline.
 func (m *Manager) Changes(ctx context.Context, docID, lineage string, sequence, since uint64, maxRecords int, maxBytes int64) (HistoryChanges, error) {
+	return m.changesKeeping(ctx, docID, lineage, sequence, since, maxRecords, maxBytes, nil)
+}
+
+// changesKeeping is Changes, which goes on from a replay in keep when keep is
+// not nil. Only for a caller that uses the answer before it asks again.
+func (m *Manager) changesKeeping(ctx context.Context, docID, lineage string, sequence, since uint64, maxRecords int, maxBytes int64,
+	keep *replays) (HistoryChanges, error) {
 	history, ok := m.history()
 	if !ok {
 		return HistoryChanges{Status: HistoryNone}, nil
@@ -326,7 +335,7 @@ func (m *Manager) Changes(ctx context.Context, docID, lineage string, sequence, 
 		}
 		return HistoryChanges{Status: HistoryNotFound}, nil
 	}
-	changes, truncated, found, err := m.collectChanges(ctx, history, docID, lineage, sequence, since, maxRecords, maxBytes)
+	changes, done, truncated, found, err := m.collectChanges(ctx, history, docID, lineage, sequence, since, maxRecords, maxBytes, keep)
 	if err != nil {
 		var export *ChangesExportError
 		switch {
@@ -347,14 +356,14 @@ func (m *Manager) Changes(ctx context.Context, docID, lineage string, sequence, 
 	if purged, err := m.isPurged(ctx, history, docID); err != nil || purged {
 		return HistoryChanges{Status: HistoryPurged}, err
 	}
-	return HistoryChanges{Status: HistoryReady, Changes: changes, Truncated: truncated}, nil
+	return HistoryChanges{Status: HistoryReady, Changes: changes, Truncated: truncated, done: done}, nil
 }
 
 func (m *Manager) collectChanges(ctx context.Context, history HistoryStore, docID, lineage string, sequence, since uint64,
-	maxRecords int, maxBytes int64) ([]RecordChanges, bool, bool, error) {
+	maxRecords int, maxBytes int64, keep *replays) (_ []RecordChanges, done func(), truncated, found bool, _ error) {
 	lineages, err := history.ListLineages(ctx, docID)
 	if err != nil {
-		return nil, false, false, err
+		return nil, nil, false, false, err
 	}
 	known := false
 	for _, entry := range lineages {
@@ -363,13 +372,13 @@ func (m *Manager) collectChanges(ctx context.Context, history HistoryStore, docI
 			break
 		}
 	}
-	found := known && sequence == 0
+	found = known && sequence == 0
 	var firstBefore uint64
 	var window []uint64
 	if known && sequence > 0 {
 		for header, readErr := range history.ReadHeaders(ctx, docID, lineage) {
 			if readErr != nil {
-				return nil, false, false, readErr
+				return nil, nil, false, false, readErr
 			}
 			if header.Sequence > sequence {
 				break
@@ -386,9 +395,8 @@ func (m *Manager) collectChanges(ctx context.Context, history HistoryStore, docI
 		}
 	}
 	if !found {
-		return nil, false, false, nil
+		return nil, nil, false, false, nil
 	}
-	truncated := false
 	if len(window) > maxRecords {
 		firstBefore = window[len(window)-maxRecords-1]
 		window = window[len(window)-maxRecords:]
@@ -398,28 +406,33 @@ func (m *Manager) collectChanges(ctx context.Context, history HistoryStore, docI
 	if len(window) > 0 {
 		baseline, ok, err := history.ReadBaseline(ctx, docID, lineage)
 		if err != nil {
-			return nil, false, false, err
+			return nil, nil, false, false, err
 		}
 		if !ok {
-			return nil, false, false, nil
+			return nil, nil, false, false, nil
 		}
 		converter, ok := m.converter.(HistoryConverter)
 		if !ok {
-			return nil, false, false, errors.New("collab: the converter cannot replay changes")
+			return nil, nil, false, false, errors.New("collab: the converter cannot replay changes")
 		}
-		changes, err = ReplayChanges(ctx, baseline, history.ReadRecords(ctx, docID, lineage, sequence), firstBefore, converter, maxBytes)
+		records := history.ReadRecords(ctx, docID, lineage, sequence)
+		if keep == nil {
+			changes, err = ReplayChanges(ctx, baseline, records, firstBefore, converter, maxBytes)
+		} else {
+			changes, done, err = keep.changes(ctx, docID, lineage, baseline, records, firstBefore, converter, maxBytes)
+		}
 		if err != nil {
-			return nil, false, false, err
+			return nil, nil, false, false, err
 		}
 		// The replay drops the oldest records past the byte budget; what is
 		// left is the window's tail.
 		tail := window[len(window)-min(len(changes), len(window)):]
 		if len(changes) == 0 || len(changes) > len(window) || !sameSequences(changes, tail) {
-			return nil, false, false, &corruptError{errors.New("collab: the records do not match their headers.")}
+			return nil, nil, false, false, &corruptError{errors.New("collab: the records do not match their headers.")}
 		}
 		truncated = truncated || len(changes) < len(window)
 	}
-	return changes, truncated, true, nil
+	return changes, done, truncated, true, nil
 }
 
 func sameSequences(changes []RecordChanges, window []uint64) bool {

@@ -121,23 +121,35 @@ func (s *stepExport) keep(value any, kept []convert.RichTextHTMLSlot) []convert.
 // HTML is read; the newest always stays.
 func ReplayChanges(ctx context.Context, baseline [][]byte, records iter.Seq2[operation.Record, error],
 	firstBefore uint64, converter HistoryConverter, maxBytes int64) ([]RecordChanges, error) {
+	changes, _, err := replayChanges(ctx, &keptReplay{cache: &convert.ExportCache{}}, baseline, records, firstBefore, converter, maxBytes)
+	return changes, err
+}
+
+// replayChanges goes on from r, or starts at the baseline when r has no doc.
+// It also answers the slots it resolved.
+func replayChanges(ctx context.Context, r *keptReplay, baseline [][]byte, records iter.Seq2[operation.Record, error],
+	firstBefore uint64, converter HistoryConverter, maxBytes int64) ([]RecordChanges, []convert.RichTextHTMLSlot, error) {
 	var changes []RecordChanges
 	var slotsByRecord [][]convert.RichTextHTMLSlot
 	var sizes []int64
 	var total int64
 	warned := map[string]bool{}
-	var previous *stepExport
-	cache := &convert.ExportCache{}
+	previous := r.last
 
-	err := convert.StepReplay(ctx, baseline, records, func(record *operation.Record, doc *yjs.Doc) error {
+	visit := func(record *operation.Record, doc *yjs.Doc) error {
 		var sequence uint64
 		if record != nil {
 			sequence = record.Sequence
+			r.applied++
+			r.bytes += int64(len(record.Update))
+		} else {
+			r.applied += len(baseline)
 		}
+		r.doc, r.at = doc, sequence
 		if sequence < firstBefore {
 			return nil
 		}
-		current, err := exportStep(converter, doc, warned, cache, previous)
+		current, err := exportStep(converter, doc, warned, r.cache, previous)
 		if err != nil {
 			return err
 		}
@@ -165,11 +177,17 @@ func ReplayChanges(ctx context.Context, baseline [][]byte, records iter.Seq2[ope
 				changes, slotsByRecord, sizes = changes[1:], slotsByRecord[1:], sizes[1:]
 			}
 		}
-		previous = current
+		previous, r.last = current, current
 		return nil
-	})
+	}
+	var err error
+	if r.doc == nil {
+		err = convert.StepReplay(ctx, baseline, records, visit)
+	} else {
+		err = convert.StepRecords(ctx, r.doc, records, visit)
+	}
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	// Only the slots of records still kept: a dropped record's HTML is never read.
 	seen := map[*jsjson.Object]map[string]bool{}
@@ -189,11 +207,11 @@ func ReplayChanges(ctx context.Context, baseline [][]byte, records iter.Seq2[ope
 	}
 	if err := converter.Resolve(ctx, kept); err != nil {
 		if isTransient(err) || isCancellation(err) {
-			return nil, err
+			return nil, nil, err
 		}
-		return nil, &ChangesExportError{err}
+		return nil, nil, &ChangesExportError{err}
 	}
-	return changes, nil
+	return changes, kept, nil
 }
 
 func jsonBytes(block *jsjson.Object) int64 {

@@ -132,6 +132,18 @@ type Options struct {
 	// uses 60 s too. More than one day is refused.
 	CollabChangeSignalWindow *time.Duration
 
+	// CollabReplayMemoryBytes is only in the Go server: about how much memory
+	// the documents kept between change signals may take together. With a
+	// document kept, its next signal replays only the new edits, not its
+	// whole journal. This memory comes on top of the open rooms.
+	//
+	// A document counts as 28 times the size of its journal, a careful
+	// estimate: 19 to 28 was measured. One that is over the limit by itself is
+	// not kept, and its signals replay in full. At most 4 are kept, each until
+	// 5 minutes without a signal. Nil is 64 MiB, enough for a journal of about
+	// 2.4 MB. Zero keeps none. Used only with a ChangeObserver.
+	CollabReplayMemoryBytes *int64
+
 	// CollabRecordNotes is UseCollabRecordNotes<T>: a note of who wrote each
 	// journal record, kept beside the journal. The history routes then carry
 	// actor kinds. Nil keeps none.
@@ -171,6 +183,7 @@ func DefaultOptions() Options {
 		CollabMaxMessageBytes:                &d.CollabMaxMessageBytes,
 		CollabKeepAliveInterval:              &d.CollabKeepAliveInterval,
 		CollabChangeSignalWindow:             &d.CollabChangeSignalWindow,
+		CollabReplayMemoryBytes:              &d.CollabReplayMemoryBytes,
 		CollabInboundFramesPerSecond:         &d.CollabInboundFramesPerSecond,
 		CollabInboundBurstFrames:             &d.CollabInboundBurstFrames,
 		CollabInboundResyncsPerMinute:        &d.CollabInboundResyncsPerMinute,
@@ -191,6 +204,7 @@ type settings struct {
 	CollabMaxMessageBytes                int
 	CollabKeepAliveInterval              time.Duration
 	CollabChangeSignalWindow             time.Duration
+	CollabReplayMemoryBytes              int64
 	CollabInboundFramesPerSecond         int
 	CollabInboundBurstFrames             int
 	CollabInboundResyncsPerMinute        int
@@ -209,6 +223,7 @@ func defaults() settings {
 		CollabMaxMessageBytes:                1 << 20,
 		CollabKeepAliveInterval:              15 * time.Second,
 		CollabChangeSignalWindow:             60 * time.Second,
+		CollabReplayMemoryBytes:              64 << 20,
 		CollabInboundFramesPerSecond:         50,
 		CollabInboundBurstFrames:             100,
 		CollabInboundResyncsPerMinute:        60,
@@ -237,6 +252,7 @@ func (o *Options) resolve() settings {
 		CollabMaxMessageBytes:                pick(o.CollabMaxMessageBytes, d.CollabMaxMessageBytes),
 		CollabKeepAliveInterval:              pick(o.CollabKeepAliveInterval, d.CollabKeepAliveInterval),
 		CollabChangeSignalWindow:             pick(o.CollabChangeSignalWindow, d.CollabChangeSignalWindow),
+		CollabReplayMemoryBytes:              pick(o.CollabReplayMemoryBytes, d.CollabReplayMemoryBytes),
 		CollabInboundFramesPerSecond:         pick(o.CollabInboundFramesPerSecond, d.CollabInboundFramesPerSecond),
 		CollabInboundBurstFrames:             pick(o.CollabInboundBurstFrames, d.CollabInboundBurstFrames),
 		CollabInboundResyncsPerMinute:        pick(o.CollabInboundResyncsPerMinute, d.CollabInboundResyncsPerMinute),
@@ -353,6 +369,8 @@ func (o *settings) validateCollab() error {
 		return fail("CollabMaxMessageBytes must be a positive number of bytes (got %d): a zero cap closes every sync connection on its first frame", o.CollabMaxMessageBytes)
 	case o.CollabChangeSignalWindow > 24*time.Hour:
 		return fail("CollabChangeSignalWindow must be at most one day (got %s)", formatTimeSpan(o.CollabChangeSignalWindow))
+	case o.CollabReplayMemoryBytes < 0:
+		return fail("CollabReplayMemoryBytes must be zero (off) or greater (got %d)", o.CollabReplayMemoryBytes)
 	case o.CollabKeepAliveInterval < 0:
 		return fail("CollabKeepAliveInterval must be zero (off) or greater (got %s)", formatTimeSpan(o.CollabKeepAliveInterval))
 	case o.CollabInboundFramesPerSecond < 0:

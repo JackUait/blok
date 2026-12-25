@@ -9612,8 +9612,8 @@ export class DatabaseTool implements BlockTool {
     });
 
     this.model.updateProperty(forward.id, { relation: { ...(forward.relation ?? { targetDatabaseId: this.dataId }), syncedPropertyId: backward.id } });
+    this.writeEmptyLists(forward.id, backward.id);
     [forward.id, backward.id].forEach((id) => {
-      this.writeEmptyLists(id);
       const prop = this.model.getProperty(id);
 
       if (prop !== undefined) {
@@ -14779,17 +14779,22 @@ export class DatabaseTool implements BlockTool {
    * the property first and adds to a row creates the key itself, and that
    * add races this birth last-writer-wins.
    */
-  private writeEmptyLists(propertyId: string): void {
-    const property = this.model.getProperty(propertyId);
+  private writeEmptyLists(...propertyIds: string[]): void {
+    const lists = propertyIds.filter((id) => {
+      const type = this.model.getProperty(id)?.type;
 
-    if (property === undefined || !isListValueType(property.type)) return;
-    const missing = new Set(this.model.getOrderedRows()
-      .filter((row) => row.properties[propertyId] === undefined || row.properties[propertyId] === null)
-      .map((row) => row.id));
+      return type !== undefined && isListValueType(type);
+    });
+
+    if (lists.length === 0) return;
+    const rows = new Map(this.model.getOrderedRows().map((row) => [row.id, row.properties]));
 
     for (const child of this.api.blocks.getChildren(this.dataId)) {
-      if (!missing.has(child.id)) continue;
-      child.call('updateProperties', { [propertyId]: [] });
+      const properties = rows.get(child.id);
+      const missing = properties === undefined ? [] : lists.filter((id) => properties[id] === undefined || properties[id] === null);
+
+      if (missing.length === 0) continue;
+      child.call('updateProperties', Object.fromEntries(missing.map((id) => [id, []])));
       child.dispatchChange();
     }
     this.syncRowsFromBlocks();

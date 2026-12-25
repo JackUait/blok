@@ -67,6 +67,8 @@ One press with one result (Enter, other menus, clicks, hints, hovering, undo) ke
 - `editing-parts.ts`: a tool's code that only editing needs, downloaded while an editable page is idle. The first click waits for it if it comes sooner, and is not lost. Such code must not import from the tool's own chunk (bundle-outputs.test.ts): export what both use from an `editor-shared.ts`, like the image tool.
 - `modules/editing/kit.ts`: code only editing needs. A page that is only read never downloads it. A module moves there as an `EditingModule`: the shell keeps its name, the kit holds its code.
 - `events/ChangeBatch.ts`: redraw once for many changes. `asChangeBatch` around the writes, the event in what redraws. A tool that would count its neighbors after each write waits with `atBatchEnd`.
+- `src/tools/database/place-children.ts`: put children in order and move as few as possible. For any list that updates in place. `popover-desktop.ts` still has its own copy of this and must move to it.
+- `DatabaseModel.expireRows`: rows are read again only when something asks for them. Never read every row after each write of many.
 
 **In the editor**
 

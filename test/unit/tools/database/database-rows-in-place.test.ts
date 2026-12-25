@@ -204,4 +204,22 @@ describe('one action on many rows of a table', () => {
     expect(rows(six.holder).slice(4).map((el) => /New \d/.exec(el.textContent ?? '')?.[0])).toEqual(['New 0', 'New 1', 'New 2', 'New 3', 'New 4', 'New 5']);
     expect(six.reads / 10).toBeLessThanOrEqual(one.reads / 5);
   }, 30_000);
+
+  it('turns sub-items on with one write in each row, not one for each side of the pair', async () => {
+    const { Blok } = await boot(seed(5));
+
+    await settled();
+    const write = vi.spyOn(DatabaseRow.prototype, 'updateProperties');
+
+    const block = Blok.BlockManager.getBlockById('db');
+
+    if (block === undefined) throw new Error('no database block');
+    Reflect.apply(block.call, block, ['setSubItemsEnabled', true]);
+    await settled();
+    const saved = await Blok.Saver.save();
+    const row = saved?.blocks.find((block) => block.id === 'r2')?.data as { properties: Record<string, unknown> } | undefined;
+
+    expect(Object.values(row?.properties ?? {}).filter((value) => Array.isArray(value) && value.length === 0)).toHaveLength(2);
+    expect(write).toHaveBeenCalledTimes(5);
+  }, 30_000);
 });

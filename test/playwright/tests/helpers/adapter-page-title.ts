@@ -5,12 +5,15 @@ import { test, expect, type Page } from '@playwright/test';
  * - turns `pageTitle` on with an `onChange` that writes the title into `title-log`;
  * - renders the title component as `title-host`, followed by a sibling `title-meta`, above the editor;
  * - has a `toggle-title` button that unmounts the title component.
- * @param url - the fixture page, without the query
+ * @param fixture - the fixture page
  * @param editorTestId - the test id of the element holding the editor
  */
-export const definePageTitleTests = (url: string, editorTestId: string): void => {
+export const definePageTitleTests = (fixture: string, editorTestId: string): void => {
   const open = async (page: Page): Promise<void> => {
-    await page.goto(`${url}?title=1`);
+    const url = new URL(fixture);
+
+    url.searchParams.set('title', '1');
+    await page.goto(url.href);
     await expect(page.getByTestId('status')).toHaveText('ready');
   };
 

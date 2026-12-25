@@ -939,7 +939,7 @@ export class PageTool implements BlockTool {
     if (this.state === 'no-access') {
       slot.innerHTML = IconLock20;
     } else {
-      slot.replaceChildren(pageIconNode(this.isNavigable ? readIcon(this.info?.icon) : undefined, this.data.kind === 'database' ? IconTable20 : pageGlyph(this.isNavigable ? this.info?.empty : undefined)));
+      slot.replaceChildren(pageIconNode(this.isNavigable ? readIcon(this.info?.icon) : undefined, this.data.kind === 'database' ? IconTable20 : pageGlyph(this.isNavigable ? this.info?.empty : undefined), { lazy: true }));
     }
 
     return slot;

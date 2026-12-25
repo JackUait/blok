@@ -73,7 +73,7 @@ const paintIcon = (slot: HTMLElement, icon: PageIcon | undefined, empty: boolean
   }
 
   slot.removeAttribute(EMOJI_ATTR);
-  slot.replaceChildren(pageIconNode(icon, pageGlyph(empty)), buildArrow());
+  slot.replaceChildren(pageIconNode(icon, pageGlyph(empty), { lazy: true }), buildArrow());
   dropBlankText(slot);
 };
 

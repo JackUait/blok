@@ -112,3 +112,18 @@ export const holdEarlyMedia = (): (() => void) => {
     if (shared.holds === 0) observeAll();
   };
 };
+
+/**
+ * A picture without a text, which the browser loads only near the screen.
+ * `loading` comes before `src`: an address set first starts the download at once.
+ * @param src - a checked address
+ */
+export const createLazyImage = (src: string): HTMLImageElement => {
+  const image = document.createElement('img');
+
+  image.setAttribute('loading', 'lazy');
+  image.src = src;
+  image.alt = '';
+
+  return image;
+};

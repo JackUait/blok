@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { holdEarlyMedia, whenNearViewport } from '../../../../src/components/utils/near-viewport';
+import { createLazyImage, holdEarlyMedia, whenNearViewport } from '../../../../src/components/utils/near-viewport';
 import { FakeObserver } from '../../helpers/fake-intersection-observer';
+import { watchImageSources } from '../../helpers/watch-sources';
 
 const EARLY = '1000px 0px';
 const ON_SCREEN = '0px';
@@ -206,5 +207,13 @@ describe('near-viewport', () => {
       expect(current().options.rootMargin).toBe(ON_SCREEN);
       expect(current().targets).toHaveLength(1);
     });
+  });
+
+  it('createLazyImage marks the picture lazy before it gives the address', () => {
+    const sources = watchImageSources();
+    const image = createLazyImage('https://example.com/a.png');
+
+    expect(sources).toEqual([{ src: 'https://example.com/a.png', loading: 'lazy' }]);
+    expect(image.getAttribute('alt')).toBe('');
   });
 });

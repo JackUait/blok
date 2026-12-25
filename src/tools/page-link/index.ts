@@ -406,7 +406,7 @@ export class PageLink implements BlockTool {
       icon.innerHTML = IconLock20;
     } else {
       icon.className = PAGE_LINK_ICON_CLASSES;
-      icon.append(...iconWithArrow(pageIconNode(this.isNavigable ? this.info?.icon : undefined, pageGlyph(this.isNavigable ? this.info?.empty : undefined))));
+      icon.append(...iconWithArrow(pageIconNode(this.isNavigable ? this.info?.icon : undefined, pageGlyph(this.isNavigable ? this.info?.empty : undefined), { lazy: true })));
     }
 
     const title = document.createElement('span');

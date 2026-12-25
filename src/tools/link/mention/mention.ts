@@ -1,4 +1,5 @@
 import type { SanitizerConfig } from '../../../../types';
+import { createLazyImage } from '../../../components/utils/near-viewport';
 import { setSafeLinkHref } from '../registry';
 
 /**
@@ -60,11 +61,9 @@ export function buildMentionElement(input: MentionInput): HTMLAnchorElement {
   anchor.setAttribute('rel', 'noreferrer nofollow');
 
   if (typeof input.favicon === 'string' && input.favicon.length > 0) {
-    const favicon = document.createElement('img');
+    const favicon = createLazyImage(input.favicon);
 
     favicon.className = MENTION_FAVICON_CLASS;
-    favicon.src = input.favicon;
-    favicon.alt = '';
     anchor.appendChild(favicon);
   }
 

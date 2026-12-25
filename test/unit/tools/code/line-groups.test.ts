@@ -155,6 +155,15 @@ describe('LineGroups', () => {
     expect(new Set(records.map(({ target }) => target)).size).toBe(1);
   });
 
+  it('takes a line that is only ">" for text, not for the end of a tag', () => {
+    const { code, groups } = setUp(makeLines());
+
+    groups.write('>\n'.repeat(LINES));
+
+    expect(groupsOf(code).length).toBeGreaterThan(5);
+    expect(code.textContent).toBe('>\n'.repeat(LINES));
+  });
+
   it('draws a group again after an edit in the page, even when its text came back', () => {
     const { code, groups } = setUp(makeLines());
     const first = groupsOf(code)[0];

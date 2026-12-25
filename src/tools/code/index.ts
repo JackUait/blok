@@ -73,6 +73,9 @@ import { menuWidthPx } from '../../components/utils/popover/menu-width';
 
 const COPIED_FEEDBACK_DURATION = 1500;
 
+/** What `key` says for a key that begins a composed word or an accent. */
+const COMPOSING_KEYS = new Set(['Process', 'Dead', 'Unidentified']);
+
 export class CodeTool implements BlockTool {
   public static get 'blok.runtimePartsOwner'(): string {
     return 'code';
@@ -230,9 +233,11 @@ export class CodeTool implements BlockTool {
       dom.codeElement.addEventListener('beforeinput', (event) => this.lineGroups?.beforeInput(event));
 
       dom.codeElement.addEventListener('keydown', (event: KeyboardEvent) => {
-        // 229: a composed word is about to replace the selection.
-        if (event.key === 'Enter' || event.key === 'Tab' || event.keyCode === 229) {
-          this.lineGroups?.joinAtSelection(event.keyCode === 229);
+        const isText = event.key.length === 1 || COMPOSING_KEYS.has(event.key);
+
+        // A composed word replaces the selection, and nothing may move once it has begun.
+        if (event.key === 'Enter' || event.key === 'Tab' || (isText && !event.metaKey && !event.ctrlKey)) {
+          this.lineGroups?.joinAtSelection(isText);
         }
 
         const handled = handleCodeKeydown(event, dom.codeElement, () => this.exitBlock());

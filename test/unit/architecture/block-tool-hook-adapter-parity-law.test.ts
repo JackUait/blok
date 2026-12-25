@@ -88,7 +88,7 @@ describe('optional BlockTool hooks', () => {
     expect(read('types/tools/block-tool.d.ts')).toMatch(new RegExp(`\\n\\s+${hook}\\?\\(`));
   });
 
-  it.each(OPTIONAL_HOOK_ADAPTERS.flatMap(({ factory, factoryTypes, spec }) => OPTIONAL_HOOKS.map((hook) => [factory, spec, hook, factoryTypes])))('%s forwards and %s publishes %s', (factory, spec, hook, factoryTypes) => {
+  it.each(OPTIONAL_HOOK_ADAPTERS.flatMap(({ factory, factoryTypes, spec }) => OPTIONAL_HOOKS.map((hook) => ({ factory, factoryTypes, spec, hook }))))('$factory forwards and $spec publishes $hook', ({ factory, factoryTypes, spec, hook }) => {
     const inSpec = new RegExp(`\\n\\s+${hook}\\?: \\(\\s*context: `);
     const source = read(factory) + (factoryTypes === undefined ? '' : read(factoryTypes));
 

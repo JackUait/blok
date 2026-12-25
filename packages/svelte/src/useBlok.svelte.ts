@@ -162,6 +162,8 @@ export function manageBlok(
       ...built,
       ...createFixedCallbacks(readCallback, built),
       ...Object.fromEntries(LIVE_HANDLER_KEYS.map((key) => [key, presence.get(key) === true ? handlers[key] : undefined])),
+      // Named on its own: the host's `onSave` takes one more argument than the one of core.
+      onSave: presence.get('onSave') === true ? handlers.onSave : undefined,
       ...(isPlainObject(boundTools)
         ? { tools: injectRegistry(boundTools, registry, resolveToolbox) as UseBlokConfig['tools'] }
         : {}),

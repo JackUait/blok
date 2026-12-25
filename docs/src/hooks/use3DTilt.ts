@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 interface TiltState {
   rotateX: number;
@@ -43,6 +43,18 @@ export const use3DTilt = (options: Use3DTiltOptions = {}): Use3DTiltReturn => {
   });
   const frameId = useRef<number | null>(null);
   const settleTimeoutId = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (frameId.current !== null) {
+        cancelAnimationFrame(frameId.current);
+      }
+      if (settleTimeoutId.current !== null) {
+        clearTimeout(settleTimeoutId.current);
+      }
+    },
+    []
+  );
 
   const ref = useCallback((node: HTMLElement | null) => {
     elementRef.current = node;

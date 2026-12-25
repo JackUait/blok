@@ -133,22 +133,27 @@ const applyHandlers = (session: Session, next: LiveValues): void => {
 
 type SimpleKey = 'toolbarPosition' | 'theme' | 'contrast' | 'width' | 'placeholder';
 
-/** Push a value that changed. Undefined has no setter: the editor keeps what it has. */
+/**
+ * Push a value that changed. A value that was taken away goes back to `coreDefault`.
+ * Without one the editor keeps what it has.
+ */
 const applyValue = <K extends SimpleKey>(
   session: Session,
   next: LiveValues,
   key: K,
-  set: (value: NonNullable<LiveValues[K]>) => unknown
+  set: (value: NonNullable<LiveValues[K]>) => unknown,
+  coreDefault?: NonNullable<LiveValues[K]>
 ): unknown => {
   const { applied } = session;
   const value = next[key];
+  const toSend = value ?? coreDefault;
 
-  if (Object.is(value, applied[key])) {
+  if (Object.is(value ?? undefined, applied[key] ?? undefined)) {
     return undefined;
   }
   applied[key] = value;
 
-  return value === undefined || value === null ? undefined : set(value);
+  return toSend === undefined || toSend === null ? undefined : set(toSend);
 };
 
 const STEPS: Record<string, (session: Session, next: LiveValues) => unknown> = {
@@ -164,11 +169,11 @@ const STEPS: Record<string, (session: Session, next: LiveValues) => unknown> = {
     blok.toolbar.setHidden(hideToolbar ?? false);
   },
   toolbarPosition: (session, next) =>
-    applyValue(session, next, 'toolbarPosition', (value) => session.blok.toolbar.setPosition(value)),
-  theme: (session, next) => applyValue(session, next, 'theme', (value) => session.blok.theme.set(value)),
-  contrast: (session, next) => applyValue(session, next, 'contrast', (value) => session.blok.contrast.set(value)),
-  width: (session, next) => applyValue(session, next, 'width', (value) => session.blok.width.set(value)),
-  // `false` is a value here: it clears the placeholder.
+    applyValue(session, next, 'toolbarPosition', (value) => session.blok.toolbar.setPosition(value), 'left'),
+  theme: (session, next) => applyValue(session, next, 'theme', (value) => session.blok.theme.set(value), 'auto'),
+  contrast: (session, next) => applyValue(session, next, 'contrast', (value) => session.blok.contrast.set(value), 'auto'),
+  width: (session, next) => applyValue(session, next, 'width', (value) => session.blok.width.set(value), 'narrow'),
+  // `false` is a value here: it clears the placeholder. No default: core cannot bring its own hint back.
   placeholder: (session, next) => applyValue(session, next, 'placeholder', (value) => session.blok.placeholder.set(value)),
   autofocus: (session, { autofocus }) => {
     const { blok, applied } = session;
@@ -182,7 +187,7 @@ const STEPS: Record<string, (session: Session, next: LiveValues) => unknown> = {
   style: (session, { tokens }) => {
     const { blok, applied } = session;
 
-    if (tokens !== undefined && !sameConfig(tokens, applied.tokens)) {
+    if (!sameConfig(tokens, applied.tokens)) {
       applied.tokens = tokens;
       blok.tokens.set({ ...tokens });
     }
@@ -191,9 +196,9 @@ const STEPS: Record<string, (session: Session, next: LiveValues) => unknown> = {
   inlineToolbar: (session, { inlineToolbar }) => {
     const { blok, applied } = session;
 
-    if (inlineToolbar !== undefined && !sameConfig(inlineToolbar, applied.inlineToolbar)) {
+    if (!sameConfig(inlineToolbar, applied.inlineToolbar)) {
       applied.inlineToolbar = inlineToolbar;
-      blok.tools.setInlineToolbar(inlineToolbar);
+      blok.tools.setInlineToolbar(inlineToolbar ?? true);
     }
   },
   tools: (session, next) => {

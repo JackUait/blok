@@ -91,6 +91,12 @@ The key must be a stable value, such as an id, a string or a counter. Do not wri
 
 `info.recreateKey` is the key of the editor that made the save. Do not use `id()` in this handler. The old editor saves its last edit after `id` changed, so `id()` is already the next document.
 
+## Change settings
+
+Most settings reach the open editor when they change: `readOnly`, `theme`, `contrast`, `width`, `placeholder`, `hideToolbar`, `toolbarPosition`, `inlineToolbar`, `i18n`, `style.tokens`, the callbacks and the config of your tools.
+
+Set `theme`, `contrast`, `width`, `hideToolbar`, `toolbarPosition`, `inlineToolbar` or `style.tokens` to `undefined` and it goes back to the value of `BlokProvider`, or to the default. `placeholder` keeps its last text; pass `false` to clear it.
+
 ## The editor instance
 
 `ref` gives `instance()`, `focus()`, `save()`, `render()`, `clear()`, `setReadOnly()` and `confirmLeave()`. You can call them before the editor is ready.

@@ -745,6 +745,10 @@ describe('CI critical-path law', () => {
         run: 'yarn workspace @bloklabs/react test',
       },
       {
+        name: 'Run @bloklabs/vue View Tests',
+        run: 'yarn vitest run --config packages/vue/vitest.config.ts',
+      },
+      {
         name: 'Run @bloklabs/svelte Unit Tests',
         run: 'yarn workspace @bloklabs/svelte test',
       },

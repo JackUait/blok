@@ -16,33 +16,43 @@ import { segmentsToHtml } from '../shared/rich-text/segments-to-html';
 import { BUILT_IN_TOOL_RUNTIMES } from '../shared/tool-actions';
 import type { ToolRuntimeRegistry } from '../shared/tool-actions/runtime';
 import { buildAgentContract, buildToolManifest } from '../shared/tool-manifest';
-import { getEffectiveRuleForString, isPlaintextRule, walkSanitize, type StringCleaner } from '../shared/sanitize-walk';
+import { getEffectiveRuleForString, isPlaintextRule, walkSanitize, type DeepSanitizerRule, type StringCleaner } from '../shared/sanitize-walk';
 import { blocksToMarkdownWithReport } from './blocks-to-markdown';
 import { htmlToSegmentsNode } from './rich-text-node';
-import { sanitizeHtmlFragment, stripUnsafeUrlsFragment } from './sanitize';
+import { needsSanitizing, sanitizeHtmlFragment, stripUnsafeUrlsFragment } from './sanitize';
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 const isArray = (value: unknown): value is unknown[] => Array.isArray(value);
 
-const cleanHeadless: StringCleaner = (value, rule, globalRules) => {
-  if (isPlaintextRule(rule)) {
-    return value;
-  }
-
+const effectiveRuleFor = (rule: DeepSanitizerRule, globalRules: SanitizerConfig): SanitizerConfig | null => {
   const effective = getEffectiveRuleForString(rule, globalRules);
+  const anchorRule = effective?.a;
 
-  if (effective === null) {
-    return stripUnsafeUrlsFragment(value);
-  }
-
-  const anchorRule = effective.a;
-
-  return sanitizeHtmlFragment(value,
-    anchorRule !== undefined && anchorRule !== false && typeof anchorRule !== 'string'
-      ? { ...effective, a: protectPageReferenceAnchor(anchorRule) }
-      : effective);
+  return anchorRule !== undefined && anchorRule !== false && typeof anchorRule !== 'string'
+    ? { ...effective, a: protectPageReferenceAnchor(anchorRule) }
+    : effective;
 };
+
+/** One per set of ports: the rules of a tool are merged with the global ones once, not for every field. */
+const createHeadlessCleaner = (): StringCleaner => {
+  const merged = new Map<DeepSanitizerRule, SanitizerConfig | null>();
+
+  return (value, rule, globalRules) => {
+    if (isPlaintextRule(rule) || !needsSanitizing(value)) {
+      return value;
+    }
+
+    const effective = merged.has(rule) ? merged.get(rule) ?? null : effectiveRuleFor(rule, globalRules);
+
+    merged.set(rule, effective);
+
+    return effective === null ? stripUnsafeUrlsFragment(value) : sanitizeHtmlFragment(value, effective);
+  };
+};
+
+// One object: the cleaner remembers rules by identity.
+const NO_RULES: ToolSanitizerConfig = {};
 
 const urlsOnly = (value: unknown): unknown => {
   if (typeof value === 'string') {
@@ -68,6 +78,7 @@ export const createHeadlessPorts = (input: {
   media?: AgentPorts['media'];
 }): AgentPorts => {
   const global = input.globalSanitizer ?? {};
+  const cleanHeadless = createHeadlessCleaner();
 
   return {
     htmlToSegments: htmlToSegmentsNode,
@@ -75,7 +86,7 @@ export const createHeadlessPorts = (input: {
       const rich = input.richTextFieldsFor(type);
       const html = Object.fromEntries(Object.entries(data).map(([key, value]): [string, unknown] =>
         [key, rich.includes(key) && isRichText(value) ? segmentsToHtml(value) : value]));
-      const rules = input.sanitizeFor(type) ?? {};
+      const rules = input.sanitizeFor(type) ?? NO_RULES;
       const cleaned = Object.keys(rules).length === 0 && Object.keys(global).length === 0
         ? urlsOnly(html)
         : walkSanitize(html, rules, global, cleanHeadless);

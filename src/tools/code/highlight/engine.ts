@@ -658,7 +658,8 @@ export const createHighlighter = (): Highlighter => {
     }
 
     if (Array.isArray(o)) {
-      return o.map((item) => stringify(item, language)).join('');
+      // Adding strings, not joining an array: a long file has an array per token, made again on every letter.
+      return o.reduce<string>((html, item) => html + stringify(item, language), '');
     }
 
     const env: WrapEnv = {

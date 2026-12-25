@@ -169,7 +169,7 @@ test('a timeline bar cut by the screen keeps its icon, name and value after the 
     const start = (await boxOf(scroller)).x;
 
     await scroller.evaluate((el, by) => {
-      el.scrollLeft += by;
+      el.scrollBy(by, 0);
     }, end - start - inside);
   };
 
@@ -200,7 +200,7 @@ test('a timeline name that reaches the end of the screen is not under the end ch
     const screen = await boxOf(scroller);
 
     await scroller.evaluate((el, by) => {
-      el.scrollLeft += by;
+      el.scrollBy(by, 0);
     }, start - (screen.x + screen.width - room));
   };
 

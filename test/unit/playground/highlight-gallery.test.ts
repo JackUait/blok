@@ -154,7 +154,7 @@ describe('Highlights page', () => {
     renderHighlightGallery({ container, mount: () => Promise.resolve(editor) });
     const table = container.querySelector<HTMLTableElement>('table[aria-label="Text column"]');
     const stage = table?.closest('section')?.querySelector<HTMLElement>('.gg-stage');
-    const handleRow = (): string | undefined => [...table?.rows ?? []].find((row) => row.cells[0]?.textContent?.startsWith('⋮⋮') === true)?.cells[1]?.textContent ?? undefined;
+    const handleRow = (): string | undefined => [...table?.rows ?? []].find((row) => row.cells[0]?.textContent?.startsWith('⋮⋮'))?.cells[1]?.textContent ?? undefined;
     const holder = document.createElement('div');
 
     holder.setAttribute('data-blok-id', 'tc1');

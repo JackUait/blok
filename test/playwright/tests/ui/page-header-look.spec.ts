@@ -1,7 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
-import type { BlokConfig } from '@/types';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
 import { gotoTestPage } from '../helpers/shared-page';
 
@@ -20,7 +19,7 @@ const open = async (page: Page, data: Record<string, unknown>, width = 1400): Pr
     document.body.replaceChildren(holder);
     const config = { holder, pageTitle: { cover: true }, data: { title: 'Plans', ...pageData, blocks: [{ type: 'paragraph', data: { text: 'Body' } }] } };
 
-    await new window.Blok(config as unknown as BlokConfig).isReady;
+    await new window.Blok(config).isReady;
   }, data);
 };
 

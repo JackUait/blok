@@ -86,10 +86,11 @@ const blockOf = (instance: Runtime, id: string): Block => {
 };
 
 const turnRows = async (instance: Runtime, id: string): Promise<Row[]> => {
+  const { blockManager, blockSettings } = instance.module;
   const block = blockOf(instance, id);
 
-  instance.module.blockManager.currentBlock = block;
-  const items = await instance.module.blockSettings.getTunesItems(block, []);
+  blockManager.currentBlock = block;
+  const items = await blockSettings.getTunesItems(block, []);
 
   return items.find((item) => item.name === 'convert-to')?.children?.items ?? [];
 };

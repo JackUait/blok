@@ -237,7 +237,7 @@ describe('PopoverMobile', () => {
     popover.show();
     const { items } = getNodes(popover);
 
-    expect(document.activeElement).toBe(items);
+    expect(items).toHaveFocus();
     expect(items).toHaveClass('outline-hidden');
   });
 

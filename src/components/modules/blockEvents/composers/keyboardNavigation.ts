@@ -1805,8 +1805,7 @@ export class KeyboardNavigation extends BlockEventComposer {
        * the handles, matching Notion where they appear on hover only. Positioning
        * still happens so a later hover/click lands at the right place.
        */
-      this.Blok.Toolbar.moveAndOpen(this.Blok.BlockManager.currentBlock);
-      this.Blok.Toolbar.hideBlockActions();
+      this.Blok.Toolbar.moveAndOpen(this.Blok.BlockManager.currentBlock, undefined, { buttons: false });
 
       return;
     }
@@ -2209,8 +2208,7 @@ export class KeyboardNavigation extends BlockEventComposer {
        * the handles, matching Notion where they appear on hover only. Positioning
        * still happens so a later hover/click lands at the right place.
        */
-      this.Blok.Toolbar.moveAndOpen(this.Blok.BlockManager.currentBlock);
-      this.Blok.Toolbar.hideBlockActions();
+      this.Blok.Toolbar.moveAndOpen(this.Blok.BlockManager.currentBlock, undefined, { buttons: false });
 
       return;
     }

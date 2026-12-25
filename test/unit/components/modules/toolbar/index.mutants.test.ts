@@ -1068,6 +1068,53 @@ describe('Toolbar.moveAndOpen', () => {
     expect((blockA as unknown as BlockStubInstance).setupDraggableCalls.length).toBe(1);
   });
 
+  it('moves with the buttons hidden and starts no fade nobody can see', () => {
+    const h = createToolbar();
+    const { actions, content } = h.intern.nodes;
+
+    h.toolbar.moveAndOpen(makeBlock({ id: 'a' }), undefined, { buttons: false });
+
+    expect(h.toolbar.opened).toBe(true);
+    expect(actions?.hasAttribute('data-blok-opened')).toBe(false);
+    expect(actions?.style.pointerEvents).toBe('none');
+    expect(content?.hasAttribute('data-blok-gutter-fade')).toBe(false);
+
+    h.toolbar.moveAndOpen(makeBlock({ id: 'b' }));
+
+    expect(actions?.hasAttribute('data-blok-opened')).toBe(true);
+    expect(content?.hasAttribute('data-blok-gutter-fade')).toBe(true);
+  });
+
+  it('measures the buttons over a left-edge control before it changes any of them', () => {
+    const h = createToolbar();
+    const block = makeBlock({ id: 'h', name: 'toggle' });
+    const arrow = document.createElement('span');
+    const actions = h.intern.nodes.actions;
+
+    if (actions === undefined) {
+      throw new Error('actions missing');
+    }
+    arrow.setAttribute('data-blok-toggle-arrow', '');
+    block.holder.appendChild(arrow);
+    actions.append(document.createElement('button'), document.createElement('button'));
+
+    const parts = [actions, ...Array.from(actions.querySelectorAll<HTMLElement>('*'))];
+    const stylesWhenMeasured = new Set<string>();
+
+    expect(parts.length).toBeGreaterThan(2);
+    parts.forEach((part) => vi.spyOn(part, 'getBoundingClientRect').mockImplementation(() => {
+      stylesWhenMeasured.add(parts.map(({ style }) => style.pointerEvents).join());
+
+      return new DOMRect(0, 0, 10, 10);
+    }));
+    rectOf(arrow, 0, 0, 10, 10);
+
+    h.toolbar.moveAndOpen(block);
+
+    expect(actions.style.pointerEvents).toBe('none');
+    expect(stylesWhenMeasured.size).toBe(1);
+  });
+
   it('promotes the hovered block on toolbox.open after a hover with a plain target', () => {
     const h = createToolbar();
     const blockA = makeBlock({ id: 'a' });

@@ -635,8 +635,10 @@ export class Toolbar extends Module<ToolbarNodes> {
    * Move Toolbar to the passed (or current) Block
    * @param block - block to move Toolbar near it
    * @param target - optional target element that was hovered (for content offset calculation)
+   * @param options - options of this move
+   * @param options.buttons - false keeps the + and ⋮⋮ hidden, for a move by the arrow keys
    */
-  public moveAndOpen(block?: Block | null, target?: Element | null): void {
+  public moveAndOpen(block?: Block | null, target?: Element | null, { buttons = true }: { buttons?: boolean } = {}): void {
     /**
      * Some UI elements are created when the page is idle, so they can be not ready yet
      */
@@ -809,6 +811,10 @@ export class Toolbar extends Module<ToolbarNodes> {
       return;
     }
 
+    // Read before the move: after it, the read styles the whole toolbar once more.
+    // A toolbar that is off the page has no direction to read yet.
+    const dockedRightBefore = wrapper.isConnected ? this.isDockedPhysicallyRight : null;
+
     /**
      * Move Toolbar to the Top coordinate of Block
      */
@@ -839,10 +845,12 @@ export class Toolbar extends Module<ToolbarNodes> {
       this.toolboxInstance.updateLeftAlignElement(blockContentElement);
     }
 
+    const dockedRight = dockedRightBefore ?? this.isDockedPhysicallyRight;
+
     /**
      * Apply content offset for nested elements (e.g., nested list items)
      */
-    this.positioner.applyContentOffset(this.nodes, targetBlock, this.isPositionedRight, this.isDockedPhysicallyRight);
+    this.positioner.applyContentOffset(this.nodes, targetBlock, this.isPositionedRight, dockedRight);
     this.rideScroller(targetBlockHolder);
 
     /**
@@ -867,7 +875,7 @@ export class Toolbar extends Module<ToolbarNodes> {
 
     this.open();
 
-    if (movedBlock) {
+    if (movedBlock && buttons) {
       this.fadeGutterIn();
     }
 
@@ -888,8 +896,13 @@ export class Toolbar extends Module<ToolbarNodes> {
       this.shieldLeftEdgeControl(targetBlock);
     }
 
+    // Before the measuring below, so that one layout covers both.
+    if (!buttons) {
+      this.hideBlockActions();
+    }
+
     if (blockContentElement) {
-      this.syncContentToBlock(targetBlockHolder, blockContentElement);
+      this.syncContentToBlock(targetBlockHolder, blockContentElement, dockedRight);
     }
   }
 
@@ -901,8 +914,13 @@ export class Toolbar extends Module<ToolbarNodes> {
    * whichever side it docks to — see the two clamp helpers below.
    * @param targetBlockHolder - Block holder element
    * @param blockContentElement - `[data-blok-element-content]` element inside the holder
+   * @param dockedRight - {@link isDockedPhysicallyRight}, when the caller has read it
    */
-  private syncContentToBlock(targetBlockHolder: HTMLElement, blockContentElement: HTMLElement): void {
+  private syncContentToBlock(
+    targetBlockHolder: HTMLElement,
+    blockContentElement: HTMLElement,
+    dockedRight = this.isDockedPhysicallyRight
+  ): void {
     if (this.nodes.content === undefined) {
       return;
     }
@@ -912,7 +930,7 @@ export class Toolbar extends Module<ToolbarNodes> {
     const visualOffset = computeVisualContentOffset(targetBlockHolder, contentRect, wrapperRect);
     const actionsWidth = this.nodes.actions?.offsetWidth ?? 0;
     const contentWidth = resolveVisualContentWidth(targetBlockHolder, contentRect, wrapperRect);
-    const clampedOffset = this.isDockedPhysicallyRight
+    const clampedOffset = dockedRight
       ? this.clampOffsetForRightDock(visualOffset, contentWidth, actionsWidth, wrapperRect)
       : this.clampOffsetForLeftDock(visualOffset, actionsWidth, wrapperRect);
     const effectiveOffset = this.positioner.isInsideColumn ? visualOffset : clampedOffset;
@@ -1480,9 +1498,12 @@ export class Toolbar extends Module<ToolbarNodes> {
         && rect.top < controlRect.bottom && controlRect.top < rect.bottom;
     };
 
+    // Measure all, then write: a write before a measurement costs a style pass each time.
+    const parts = Array.from(actions.querySelectorAll<HTMLElement>('*'), (element) => ({ element, covered: covers(element) }));
+
     actions.style.pointerEvents = covers(actions) ? 'none' : 'auto';
-    for (const descendant of Array.from(actions.querySelectorAll<HTMLElement>('*'))) {
-      descendant.style.pointerEvents = covers(descendant) ? 'none' : '';
+    for (const { element, covered } of parts) {
+      element.style.pointerEvents = covered ? 'none' : '';
     }
     this.restoreSettingsTogglerForLeftEdgeBlock(targetBlock);
   }

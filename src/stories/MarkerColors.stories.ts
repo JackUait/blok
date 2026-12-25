@@ -102,6 +102,7 @@ const INLINE_TOOLBAR_TESTID = '[data-blok-testid="inline-toolbar"]';
 const CONTENTEDITABLE_SELECTOR = '[contenteditable="true"]';
 const MARKER_TOOL_SELECTOR = '[data-blok-item-name="marker"]';
 const MARKER_PICKER_SELECTOR = '[data-blok-testid="marker-picker"]';
+const MARKER_TILE_SELECTOR = '[data-blok-testid="marker-tile"]';
 const MARKER_COLOR_SWATCH_SELECTOR = '[data-blok-testid^="marker-swatch-color-"]';
 const MARKER_BG_SWATCH_SELECTOR = '[data-blok-testid^="marker-swatch-background-color-"]';
 const TIMEOUT_INIT = { timeout: 5000 };
@@ -530,7 +531,7 @@ export const PickerNoActiveSwatch: Story = {
 
 /**
  * Selects pre-colored red text, opens the marker picker, and verifies the
- * red row is marked as picked: aria-pressed and a visible checkmark.
+ * red row is marked as picked: aria-pressed and a line around its tile.
  */
 export const PickerActiveTextSwatch: Story = {
   args: {
@@ -594,7 +595,9 @@ export const PickerActiveTextSwatch: Story = {
           const redSwatch = document.querySelector('[data-blok-testid="marker-swatch-color-red"]');
 
           expect(redSwatch).toHaveAttribute('aria-pressed', 'true');
-          expect(redSwatch?.querySelector('[data-blok-testid="marker-check"]')).toBeVisible();
+          expect(redSwatch?.querySelector(MARKER_TILE_SELECTOR)).toBeVisible();
+          expect(redSwatch?.querySelector(MARKER_TILE_SELECTOR)).toHaveStyle({ outlineStyle: 'solid' });
+          expect(document.querySelector(`[data-blok-testid="marker-swatch-color-default"] ${MARKER_TILE_SELECTOR}`)).toHaveStyle({ outlineStyle: 'none' });
         },
         TIMEOUT_ACTION
       );
@@ -605,7 +608,7 @@ export const PickerActiveTextSwatch: Story = {
 /**
  * Selects pre-colored orange background text, opens the marker picker,
  * and verifies the orange background row is marked as picked: aria-pressed
- * and a visible checkmark.
+ * and a line around its tile.
  */
 export const PickerActiveBackgroundSwatch: Story = {
   args: {
@@ -669,7 +672,9 @@ export const PickerActiveBackgroundSwatch: Story = {
           const orangeSwatch = document.querySelector('[data-blok-testid="marker-swatch-background-color-orange"]');
 
           expect(orangeSwatch).toHaveAttribute('aria-pressed', 'true');
-          expect(orangeSwatch?.querySelector('[data-blok-testid="marker-check"]')).toBeVisible();
+          expect(orangeSwatch?.querySelector(MARKER_TILE_SELECTOR)).toBeVisible();
+          expect(orangeSwatch?.querySelector(MARKER_TILE_SELECTOR)).toHaveStyle({ outlineStyle: 'solid' });
+          expect(document.querySelector(`[data-blok-testid="marker-swatch-background-color-default"] ${MARKER_TILE_SELECTOR}`)).toHaveStyle({ outlineStyle: 'none' });
         },
         TIMEOUT_ACTION
       );

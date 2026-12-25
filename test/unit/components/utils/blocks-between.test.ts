@@ -106,7 +106,89 @@ describe('blocksBetween', () => {
 
     blocksBetween(blocks, 40_000, 40_000);
 
-    expect(measured.count).toBeLessThan(40);
+    expect(measured.count).toBeLessThan(10);
+  });
+
+  it('then measures only the blocks at the height: the pointer moves, the page scrolls, a block comes', () => {
+    const rows = Array.from({ length: 4000 }, (_, index) => ({ height: index % 7 === 0 ? 0 : 20 + (index * 37) % 90 }));
+    const blocks = page(rows);
+    const readsAt = (y: number): number => {
+      measured.count = 0;
+      blocksBetween(blocks, y, y);
+
+      return measured.count;
+    };
+
+    readsAt(100_000);
+
+    // Two above, one below, and a hidden one between them.
+    expect(readsAt(100_000)).toBeLessThanOrEqual(5);
+    expect(readsAt(100_100)).toBeLessThanOrEqual(7);
+    blocks.splice(10, 1)[0].holder.remove();
+    noteStructureChange();
+    expect(readsAt(100_100)).toBeLessThanOrEqual(8);
+  });
+
+  it('answers as a look at every block does while heights change, blocks come and go, and the page scrolls', () => {
+    const seed = { value: 41 };
+    const random = (below: number): number => {
+      seed.value = (seed.value * 16807) % 2147483647;
+
+      return seed.value % below;
+    };
+    const rows = new Map<Block, number>();
+    const scroll = { y: 0 };
+    const make = (id: number): Block => {
+      const holder = document.createElement('div');
+      const made = { id: `b${id}`, parentId: null, holder } as unknown as Block;
+
+      rows.set(made, random(4) === 0 ? 0 : 5 + random(60));
+      vi.spyOn(holder, 'getBoundingClientRect').mockImplementation(() => {
+        const above = blocks.slice(0, blocks.indexOf(made)).reduce((total, one) => total + (rows.get(one) ?? 0), 0);
+
+        return rectOf(above - scroll.y, rows.get(made) ?? 0);
+      });
+
+      return made;
+    };
+    const blocks: Block[] = [];
+
+    blocks.push(...Array.from({ length: 120 }, (_, id) => make(id)));
+    document.body.replaceChildren(...blocks.map(({ holder }) => holder));
+    registerBlockArray(blocks);
+
+    /** The same answer from every rect. */
+    const plain = (top: number, bottom: number): { from: number; to: number } => {
+      const shown = blocks.map(({ holder }, at) => ({ at, rect: holder.getBoundingClientRect() })).filter(({ rect }) => rect.height > 0);
+      const above = shown.filter(({ rect }) => rect.top <= top);
+      const below = shown.find(({ rect }) => rect.top > bottom);
+
+      return { from: above.at(-2)?.at ?? 0, to: below === undefined ? blocks.length : Math.min(below.at + 1, blocks.length) };
+    };
+
+    Array.from({ length: 400 }).forEach((_, round) => {
+      const kind = random(6);
+      const at = random(blocks.length);
+
+      if (kind === 0) {
+        rows.set(blocks[at], random(3) === 0 ? 0 : 5 + random(200));
+      } else if (kind === 1) {
+        const added = make(1000 + round);
+
+        blocks[at].holder.before(added.holder);
+        blocks.splice(at, 0, added);
+        noteStructureChange();
+      } else if (kind === 2) {
+        blocks.splice(at, 1)[0].holder.remove();
+        noteStructureChange();
+      } else if (kind === 3) {
+        scroll.y = random(4000);
+      }
+      const top = random(4000) - 200;
+      const bottom = top + (round % 2 === 0 ? 0 : random(500));
+
+      expect(blocksBetween(blocks, top, bottom)).toEqual(plain(top, bottom));
+    });
   });
 
   it('never leaves out a block that the heights touch', () => {

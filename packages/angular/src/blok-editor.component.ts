@@ -1017,8 +1017,13 @@ export class BlokEditorComponent extends BlokConfigInputs implements AfterViewIn
           await editor.render(toRenderableData(data));
           session.baseline = data;
         })
-        // Swallowed so the next queued render still runs. The baseline did not move.
-        .catch(() => undefined)
+        // Not rethrown, so the next queued render still runs. The baseline did not move.
+        .catch((error: unknown) => {
+          // A render cut short by destroying its editor is not a failure.
+          if (this.instance() === editor) {
+            console.error('[Blok] Rendering `data` failed.', error);
+          }
+        })
         .then(() => {
           // A newer render clears its own marker.
           if (session.pending === pending) {

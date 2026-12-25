@@ -108,7 +108,7 @@ export const Note = createAngularBlock<NoteData, NoteConfig>({
 ```
 
 - `viewComponent` draws the block instead of `component` while the editor is read-only.
-- `toolbox.icon` and `toolbox.title` can be a component or a `TemplateRef`. An icon is drawn once. A title stays live, so it can follow your own translations. Set `titleKey` with it.
+- `toolbox.icon` and `toolbox.title` can be a component or a `TemplateRef`. An icon is drawn once. A title stays live, so it can follow your own translations. Set `titleKey` with it. A `toolbox` setting in `tools` keeps it, unless that setting has its own `title` or `titleKey`.
 - `onPaste`, `merge`, `validate`, `renderSettings`, `getContentOffset`, `onNavigationEscape`, `pageHeaderActions`, `confirmDelete`, `contentBlockIds` and `isLocked` are the hooks of a core tool. Each gets `{ data, commit, block, api, readOnly, config }` first, as plain values, and then what core passes. Leave out a hook you do not need: core checks whether it is there.
 - `statics` holds what core reads off the class, such as `pasteConfig` and `conversionConfig`.
 

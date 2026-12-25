@@ -1,7 +1,7 @@
 import { untracked } from '@angular/core';
 import type { Blok } from '@bloklabs/core';
 
-import type { ToolboxConfig } from '@/types/tools';
+import type { ToolboxConfig, ToolboxConfigEntry } from '@/types/tools';
 
 import {
   BLOK_PORTAL_REGISTRY_CONFIG_KEY,
@@ -29,6 +29,35 @@ const toolClassOf = (entry: unknown): AngularToolClass | undefined => {
 
 const toolboxOf = (entry: unknown): ToolboxConfig | false | undefined =>
   isPlainObject(entry) ? (entry.toolbox as ToolboxConfig | false | undefined) : undefined;
+
+const keepTitle = (own: ToolboxConfigEntry, portal: ToolboxConfigEntry | undefined): ToolboxConfigEntry =>
+  // Core draws titleEl over titleKey, so a host's titleKey would be lost.
+  own.title !== undefined || own.titleKey !== undefined || own.titleEl !== undefined || portal?.titleEl === undefined
+    ? own
+    : { ...own, titleEl: portal.titleEl };
+
+/**
+ * The toolbox setting for core. Core adds what the host left out from the class,
+ * which has no component title, so that one is added here. Entries are matched as in core.
+ * @param own - the host's setting
+ * @param portal - the toolbox with component titles, if the tool has one
+ */
+const withPortalTitle = (
+  own: ToolboxConfig | false | undefined,
+  portal: ToolboxConfig | undefined
+): ToolboxConfig | false | undefined => {
+  const setting = own ?? portal;
+
+  if (setting === undefined || setting === false || portal === undefined) {
+    return setting;
+  }
+
+  if (Array.isArray(setting)) {
+    return Array.isArray(portal) ? setting.map((entry, index) => keepTitle(entry, portal[index])) : setting;
+  }
+
+  return Array.isArray(portal) ? setting : keepTitle(setting, portal);
+};
 
 /** The `tools` of one editor: what it is built from, and what changed since. */
 export class LiveTools {
@@ -82,7 +111,7 @@ export class LiveTools {
         continue;
       }
       applied.toolbox = toolbox;
-      editor.tools.update(name, { toolbox: toolbox ?? this.portalToolboxes.get(name) });
+      editor.tools.update(name, { toolbox: withPortalTitle(toolbox, this.portalToolboxes.get(name)) });
     }
   }
 
@@ -103,6 +132,7 @@ export class LiveTools {
 
     const portalToolbox = toolClass.__prepareToolbox?.(this.registry, name);
     const settings = isPlainObject(bound) ? bound : { class: entry };
+    const shownToolbox = withPortalTitle(toolbox, portalToolbox);
 
     if (portalToolbox !== undefined) {
       this.portalToolboxes.set(name, portalToolbox);
@@ -110,7 +140,7 @@ export class LiveTools {
 
     return {
       ...settings,
-      ...(toolbox === undefined && portalToolbox !== undefined ? { toolbox: portalToolbox } : {}),
+      ...(shownToolbox === undefined ? {} : { toolbox: shownToolbox }),
       config: {
         ...(isPlainObject(settings.config) ? settings.config : {}),
         [BLOK_PORTAL_REGISTRY_CONFIG_KEY]: this.registry,

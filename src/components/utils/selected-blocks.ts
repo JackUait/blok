@@ -1,5 +1,7 @@
 import { SelectionFakeCursor } from '../selection/fake-cursor';
 
+import { keepNoSelection } from './page-selection';
+
 interface Selectable {
   selected: boolean;
 }
@@ -14,11 +16,13 @@ export const selectOnly = <B extends Selectable>(blocks: readonly B[], marked: R
   // Deselecting is also what removes a fake cursor, even from an unselected block.
   const writeAll = SelectionFakeCursor.isPlaced();
 
-  for (const block of blocks) {
-    const selected = marked.has(block);
+  keepNoSelection(() => {
+    for (const block of blocks) {
+      const selected = marked.has(block);
 
-    if (selected || writeAll || block.selected) {
-      block.selected = selected;
+      if (selected || writeAll || block.selected) {
+        block.selected = selected;
+      }
     }
-  }
+  });
 };

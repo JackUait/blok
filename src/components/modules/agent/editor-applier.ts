@@ -10,6 +10,7 @@ import type { HostEffect, Plan } from '../../../shared/agent/types';
 import { textLivesInFirstChild } from '../../../shared/turn-into';
 import type { BlokModules } from '../../../types-internal/blok-modules';
 import type { Block } from '../../block';
+import { asChangeBatch } from '../../events/ChangeBatch';
 import { ConvertConflictError } from '../../errors/convert-conflict';
 import { assertCanMoveUnder, resolvePlacement, type BlockTree } from '../api/block-placement';
 import type { ComposeBlockOptions } from '../blockManager/types';
@@ -557,11 +558,13 @@ export class EditorApplier implements AgentApplier {
       const filled = new Set(plan.edits.flatMap(edit =>
         (edit.op === 'insert' || edit.op === 'move') && edit.parentId !== null ? [edit.parentId] : []));
 
-      for (const edit of plan.edits) {
-        // Checked live, edit by edit: an earlier edit can move a block into or out of a read-only subtree.
-        this.refuseReadOnlyTarget(edit);
-        await this.applyOne(edit, filled);
-      }
+      await asChangeBatch(this.Blok.API.methods.events, async () => {
+        for (const edit of plan.edits) {
+          // Checked live, edit by edit: an earlier edit can move a block into or out of a read-only subtree.
+          this.refuseReadOnlyTarget(edit);
+          await this.applyOne(edit, filled);
+        }
+      });
 
       this.Blok.YjsManager.transact(() => {
         const at = Date.now();

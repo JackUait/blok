@@ -2,6 +2,8 @@ import type { BlockReplayCapture } from '../modules/yjs/types';
 
 import type { BlockChangedPayload } from './BlockChanged';
 import { BlockChanged } from './BlockChanged';
+import type { ChangeBatchPayload } from './ChangeBatch';
+import { ChangeBatch } from './ChangeBatch';
 import type { BlockChildrenMountedPayload } from './BlockChildrenMounted';
 import { BlockChildrenMounted } from './BlockChildrenMounted';
 import type { BlockHovered, BlockHoveredPayload } from './BlockHovered';
@@ -41,6 +43,7 @@ import type { SettingChangedPayload } from './SettingChanged';
 export {
   RedactorDomChanged,
   BlockChanged,
+  ChangeBatch,
   BlockChildrenMounted,
   BlockRendered,
   BlockReplayed,
@@ -65,6 +68,7 @@ export interface BlokEventMap {
   [BlockHovered]: BlockHoveredPayload;
   [RedactorDomChanged]: RedactorDomChangedPayload;
   [BlockChanged]: BlockChangedPayload;
+  [ChangeBatch]: ChangeBatchPayload;
   [BlockChildrenMounted]: BlockChildrenMountedPayload;
   [BlockRendered]: BlockRenderedPayload;
   [BlockReplayed]: BlockReplayCapture;

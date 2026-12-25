@@ -1,0 +1,62 @@
+import { expect, test } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
+import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
+import { openBlok } from '../helpers/touch';
+
+test.use({ viewport: { width: 390, height: 844 } });
+
+test.beforeAll(() => {
+  ensureBlokBundleBuilt();
+});
+
+/** Whether a press on the middle of a control lands on it. */
+const isOnTop = (control: Locator): Promise<boolean> => control.evaluate((node) => {
+  const box = node.getBoundingClientRect();
+
+  return node.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
+});
+
+const openTable = async (page: Page, last: string): Promise<Locator> => {
+  await openBlok(page, [
+    { id: 'above', type: 'paragraph', data: { text: 'Bread' } },
+    { id: 'table', type: 'table', data: { withHeadings: false, content: [['Rye', last]] } },
+  ]);
+  const table = page.locator('[data-blok-tool="table"]');
+  const cell = table.locator('[data-blok-table-cell]').last();
+
+  await cell.click();
+  const box = await cell.boundingBox();
+
+  await page.mouse.move((box?.x ?? 0) + (box?.width ?? 0) - 4, (box?.y ?? 0) + (box?.height ?? 0) / 2);
+  await expect(table.locator('[data-blok-table-add-col]')).toHaveCSS('opacity', '1');
+
+  return table;
+};
+
+for (const [name, last] of [['a short', 'Oat'], ['a full', 'Oat and spelt with a spoon of honey']] as const) {
+  test(`beside ${name} last cell every button of the table and of the block is free to press`, async ({ page }) => {
+    const table = await openTable(page, last);
+    const plus = page.getByTestId('plus-button');
+    const handle = page.getByTestId('settings-toggler');
+    const fullScreen = table.locator('[data-blok-table-fullscreen-toggle]');
+
+    await expect(handle).toBeVisible();
+    await expect(fullScreen).toHaveCSS('opacity', '1');
+    for (const control of [plus, handle, fullScreen, table.locator('[data-blok-table-add-col]')]) {
+      expect(await isOnTop(control), await control.evaluate((node) => node.outerHTML.slice(0, 90))).toBe(true);
+    }
+    const cell = await table.locator('[data-blok-table-cell]').last().boundingBox();
+    const buttons = await handle.boundingBox();
+
+    expect((buttons?.y ?? Infinity) + (buttons?.height ?? 0)).toBeLessThanOrEqual(cell?.y ?? 0);
+    await table.locator('[data-blok-table-add-col]').click();
+    await expect(table.locator('[data-blok-table-cell]')).toHaveCount(3);
+  });
+}
+
+test('the block handle above a table opens the menu of the table', async ({ page }) => {
+  await openTable(page, 'Oat');
+  await page.getByTestId('settings-toggler').click();
+  await expect(page.getByTestId('block-tunes-popover')).toHaveAttribute('data-blok-popover-opened', 'true');
+  await expect(page.locator('[data-blok-testid="block-wrapper"][data-blok-selected="true"]')).toHaveAttribute('data-blok-id', 'table');
+});

@@ -593,7 +593,7 @@ describe('collaboration — sync-first load', () => {
           strict: { class: NoReadOnlyTool as unknown as BlockToolConstructable },
         },
         server: 'https://sync.test/api/',
-        collaboration: { doc: 'doc-1', socketFactory: () => new MockSocket('', []) } as CollaborationConfig,
+        collaboration: { doc: 'doc-1', socketFactory: () => new MockSocket('', []) },
       });
 
       await expect(core.isReady).rejects.toThrow(/strict/);

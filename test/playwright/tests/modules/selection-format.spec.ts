@@ -470,7 +470,8 @@ test.describe('modules/selection-format: format shortcuts act on every selected 
 
     test('Cmd+K on selected text still opens the link menu', async ({ page }) => {
       await createBlok(page, TEXTS);
-      await page.locator(`${BLOK_INTERFACE_SELECTOR} [contenteditable="true"]`).first().dblclick();
+      await page.locator(`${BLOK_INTERFACE_SELECTOR} [contenteditable="true"]`).first().click();
+      await page.keyboard.press('Shift+Home');
       await expect(page.getByTestId('inline-toolbar')).toBeVisible();
 
       expect(await isTaken(page, `${MOD}+k`)).toBe(true);

@@ -407,7 +407,7 @@ const MODULE_COPY: Record<string, Copy> = {
   'view-api': {
     title: 'Blok View Renderer — Saved JSON to HTML, No Editor',
     description:
-      'Render OutputData to sanitized HTML or plain text with blocksToHtml — DOM-free, SSR-safe, no editor instance — plus BlokView for React and Svelte.',
+      'Render OutputData to sanitized HTML or plain text with blocksToHtml — DOM-free, SSR-safe, no editor instance — plus BlokView for React, Vue and Svelte.',
     h1: 'View renderer: display documents without an editor',
   },
 };

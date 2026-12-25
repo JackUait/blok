@@ -176,6 +176,15 @@ describe("view renderer section", () => {
     ]);
   });
 
+  it("names the import of every adapter that has the view", () => {
+    const view = section!.methods!.find((m) => m.name === "BlokView");
+    for (const entry of ["@bloklabs/react", "@bloklabs/vue/view", "@bloklabs/svelte", "@bloklabs/angular/view"]) {
+      expect(view!.description).toContain(entry);
+    }
+    const hook = section!.methods!.find((m) => m.name.startsWith("useBlokView"));
+    expect(hook!.description).toContain("@bloklabs/vue/view");
+  });
+
   it("presents BlokView as the stable, obvious read-only path", () => {
     const view = section!.methods!.find((m) => m.name === "BlokView");
     // The props API is stable; only the raw ViewNode tree stays experimental.

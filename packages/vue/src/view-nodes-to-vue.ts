@@ -24,5 +24,6 @@ export const viewNodesToVue = (nodes: ViewNode[]): (VNode | string)[] =>
     // A changed `sandbox` does not reach a loaded page, so a changed iframe is a new one.
     const key = node.tag === 'iframe' ? { key: `${index}:${JSON.stringify(attrs)}` } : {};
 
-    return h(node.tag, { ...attrs, ...key }, viewNodesToVue(node.children));
+    // Not a spread: its helper would move into a chunk shared with the main entry.
+    return h(node.tag, Object.assign({}, attrs, key), viewNodesToVue(node.children));
   });

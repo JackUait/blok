@@ -7817,7 +7817,8 @@ textarea[data-blok-database-property-description][data-blok-field] {
   outline: none;
   background: transparent;
   font: inherit;
-  /* After `font`, which resets it. */
+  /* After `font`, which resets them. */
+  font-size: max(1em, var(--blok-touch-text));
   line-height: 21px;
   color: inherit;
   resize: none;

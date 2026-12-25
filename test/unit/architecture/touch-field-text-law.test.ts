@@ -48,6 +48,7 @@ const FIELDS: Record<string, string[]> = {
   'tools/database/cells/person-editor.ts': ['data-blok-database-person-search'],
   'tools/database/cells/relation-editor.ts': ['data-blok-database-relation-search'],
   'tools/database/cells/select-editor.ts': ['data-blok-database-select-search'],
+  'tools/database/cells/text-editor.ts': ['data-blok-database-cell-input'],
   'tools/database/database-autofill-setup.ts': ['data-blok-database-autofill-instructions'],
   'tools/database/database-button-menu.ts': [PLAIN],
   'tools/database/database-card-drawer.ts': ['data-blok-database-drawer-title'],
@@ -86,7 +87,7 @@ const FIELDS: Record<string, string[]> = {
 const paths = readdirSync(SRC, { recursive: true, encoding: 'utf8' }).filter((file) => !/^(playground|stories)\//.test(file));
 const read = (file: string): string => readFileSync(join(SRC, file), 'utf8');
 
-const MADE = /(?:createElement|\.make|\bel|\bbuild)(?:<[^>]*>)?\(\s*'(?:input|textarea)'|'<input role="spinbutton"/g;
+const MADE = /(?:createElement|\.make|\bel|\bbuild)(?:<[^>]*>)?\(\s*(?:\w+ \? '\w+' : |\w+ \? (?='(?:input|textarea)'))?'(?:input|textarea)'|'<input role="spinbutton"/g;
 
 /** The last part of a selector, without what :not() rules out. */
 const subject = (selector: string): string => {

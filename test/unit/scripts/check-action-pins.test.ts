@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   collectUses,
+  fetchActionYaml,
   findUnpinnedPins,
   parseActionRef,
 } from '../../../scripts/check-action-pins.mjs';
@@ -171,5 +172,23 @@ describe('check-action-pins', () => {
       subpath: 'analyze',
       ref: 'abc123',
     });
+  });
+
+  it('waits out a short GitHub outage', async () => {
+    vi.useFakeTimers();
+    const start = Date.now();
+
+    vi.stubGlobal('fetch', vi.fn(async () => (
+      Date.now() - start < 20_000 ? new Response('', { status: 503 }) : new Response(V5_ACTION_YML)
+    )));
+
+    try {
+      const read = fetchActionYaml({ owner: 'actions', repo: 'upload-artifact', subpath: '', ref: 'main' });
+
+      await Promise.all([expect(read).resolves.toBe(V5_ACTION_YML), vi.runAllTimersAsync()]);
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
   });
 });

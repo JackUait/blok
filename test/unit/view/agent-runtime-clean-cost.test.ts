@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import type { ToolSanitizerConfig } from '../../../types';
 import { createHeadlessPorts } from '../../../src/view/agent-runtime';
 
 /** Ports for one tool, counting how often its allowlist is read. */
@@ -13,7 +12,7 @@ const countedPorts = (): { reads: () => number; clean: (text: unknown) => unknow
     },
   };
   const ports = createHeadlessPorts({
-    sanitizeFor: () => ({ text: allowed }) as ToolSanitizerConfig,
+    sanitizeFor: () => ({ text: allowed }),
     richTextFieldsFor: () => ['text'],
     globalSanitizer: { i: {} },
   });

@@ -710,3 +710,13 @@ describe('database row page layout css', () => {
     expect(rules).not.toMatch(/:focus(?![-\w])/);
   });
 });
+
+// The page's text starts under its title: the title's inset less the 2px a text block has of its own.
+describe('the text of a row page starts where its title does', () => {
+  const EDITOR = '[data-blok-database-drawer-editor]:has(> [data-blok-element])';
+
+  it('is 4 in at both sides, and 6 in the center peek, whose title is 8 in', () => {
+    expect(ruleBody(EDITOR)).toContain('margin-inline: var(--blok-space-1)');
+    expect(ruleBody(`[data-blok-database-drawer][data-peek-mode="center"] ${EDITOR}`)).toContain('margin-inline: var(--blok-space-1-5)');
+  });
+});

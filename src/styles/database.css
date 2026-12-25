@@ -1995,7 +1995,12 @@
 
 /* The row holder is the page body here, not the nested editor: no toolbar gutter to make room for. */
 [data-blok-database-drawer-editor]:has(> [data-blok-element]) {
-  margin-inline-start: 0;
+  /* The title's inset less the 2px a text block has of its own, so both start on one line. */
+  margin-inline: var(--blok-space-1);
+}
+
+[data-blok-database-drawer][data-peek-mode="center"] [data-blok-database-drawer-editor]:has(> [data-blok-element]) {
+  margin-inline: var(--blok-space-1-5);
 }
 
 /* An empty page body: a click starts its first paragraph. A comment thread is not body. */

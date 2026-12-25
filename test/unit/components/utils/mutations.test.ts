@@ -52,6 +52,23 @@ describe('isMutationBelongsToElement', () => {
     expect(isMutationBelongsToElement(createMutation({ type: 'attributes', attributeName: 'data-blok-focus-mark', target: editable }), element)).toBe(false);
   });
 
+  it('ignores the toolbar in a block inside a column, and its text', () => {
+    const column = document.createElement('div');
+    const block = document.createElement('div');
+    const toolbar = document.createElement('div');
+    const text = document.createTextNode('+');
+
+    toolbar.setAttribute('data-blok-toolbar', '');
+    toolbar.appendChild(text);
+    column.appendChild(block);
+    block.appendChild(toolbar);
+
+    expect(isMutationBelongsToElement(createMutation({ target: block, addedNodes: toNodeList([toolbar]) }), column)).toBe(false);
+    expect(isMutationBelongsToElement(createMutation({ type: 'attributes', attributeName: 'class', target: toolbar }), column)).toBe(false);
+    expect(isMutationBelongsToElement(createMutation({ type: 'characterData', target: text }), column)).toBe(false);
+    expect(isMutationBelongsToElement(createMutation({ type: 'attributes', attributeName: 'class', target: block }), column)).toBe(true);
+  });
+
   describe('a selection of table cells', () => {
     const grid = document.createElement('table');
     const paint = (name: string): HTMLElement => {

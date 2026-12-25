@@ -24,8 +24,12 @@ const isToolboxComboboxWrite = ({ type, attributeName, target }: MutationRecord)
     && target.closest('[contenteditable="true"]') !== null;
 };
 
-/** What a table paints over a cell selection, all children of its grid. Keep in sync with TableCellSelection. */
-const CELL_SELECTION_PAINT = '[data-blok-table-selection-overlay], [data-blok-table-selection-pill]';
+/**
+ * What Blok draws inside a block, never saved: the toolbar, which moves into the
+ * hovered block, also one inside a column or a tab, and what a table paints over a
+ * cell selection (keep in sync with TableCellSelection).
+ */
+const CHROME = `[${DATA_ATTR.toolbar}], [data-blok-table-selection-overlay], [data-blok-table-selection-pill]`;
 
 /** What a tool writes on its own elements while cells are selected. */
 const TOOL_SELECTION_ATTRIBUTES = new Set<string>([
@@ -34,16 +38,20 @@ const TOOL_SELECTION_ATTRIBUTES = new Set<string>([
   DATA_ATTR.toolSelection,
 ]);
 
-const isInSelectionPaint = (node: Node): boolean => node instanceof Element && node.closest(CELL_SELECTION_PAINT) !== null;
+const isInChrome = (node: Node): boolean => {
+  const element = node instanceof Element ? node : node.parentElement;
 
-/** Selecting cells is not an edit: none of it is saved. */
-const isToolSelectionWrite = ({ type, attributeName, target, addedNodes, removedNodes }: MutationRecord): boolean => {
-  if (isInSelectionPaint(target) || (type === 'attributes' && attributeName !== null && TOOL_SELECTION_ATTRIBUTES.has(attributeName))) {
+  return element !== null && element.closest(CHROME) !== null;
+};
+
+/** Hovering a block or selecting cells is not an edit. */
+const isChromeWrite = ({ type, attributeName, target, addedNodes, removedNodes }: MutationRecord): boolean => {
+  if (isInChrome(target) || (type === 'attributes' && attributeName !== null && TOOL_SELECTION_ATTRIBUTES.has(attributeName))) {
     return true;
   }
   const moved = type === 'childList' ? [...addedNodes, ...removedNodes] : [];
 
-  return moved.length > 0 && moved.every(isInSelectionPaint);
+  return moved.length > 0 && moved.every(isInChrome);
 };
 
 /**
@@ -52,8 +60,8 @@ const isToolSelectionWrite = ({ type, attributeName, target, addedNodes, removed
  * (utils/placeholder.ts; set on the editable host, which tools save by its
  * innerHTML), the joined-fill sides of a mark (utils/mark-joins.ts; the mark
  * sanitizer drops them on save), the focus mark (utils/input-modality.ts;
- * follows focus into every block), the toolbox's combobox attributes and the
- * selection of table cells.
+ * follows focus into every block), the toolbox's combobox attributes, the
+ * toolbar and the selection of table cells.
  */
 const isTechnicalMutation = (mutationRecord: MutationRecord): boolean => {
   if (mutationRecord.type === 'attributes' && (
@@ -68,7 +76,7 @@ const isTechnicalMutation = (mutationRecord: MutationRecord): boolean => {
     return true;
   }
 
-  return isToolboxComboboxWrite(mutationRecord) || isToolSelectionWrite(mutationRecord);
+  return isToolboxComboboxWrite(mutationRecord) || isChromeWrite(mutationRecord);
 };
 
 /**

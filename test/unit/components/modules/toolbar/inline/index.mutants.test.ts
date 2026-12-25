@@ -79,6 +79,7 @@ interface ToolAdapterStub {
   shortcut?: string;
   isReadOnlySupported?: boolean;
   allowCaretShortcut?: boolean;
+  needsSelection?: boolean;
   create: () => ToolInstanceStub;
 }
 
@@ -402,6 +403,53 @@ describe('InlineToolbar (mutation coverage)', () => {
       toolbar.close();
       window.getSelection()?.removeAllRanges();
       expect(pressBold()).toBe(false);
+    });
+  });
+
+  describe('format keys at a plain caret', () => {
+    /** Presses the key of one tool and tells whether the toolbar took it. */
+    const isTaken = (tool: Partial<ToolAdapterStub>, atCaret = true): boolean => {
+      toolbar.destroy();
+      registeredInlineTools.set('probe', asAdapter({
+        name: 'probe',
+        shortcut: 'CMD+K',
+        create: () => ({ render: () => ({ name: 'probe', children: { items: [] } }) }),
+        ...tool,
+      }));
+      toolbar = new InlineToolbar({
+        config: {},
+        eventsDispatcher: { on: vi.fn(), off: vi.fn() } as unknown as InlineToolbar['eventsDispatcher'],
+      });
+      toolbar.state = blok;
+      if (atCaret) {
+        window.getSelection()?.collapseToStart();
+      }
+      const event = new KeyboardEvent('keydown', { code: 'KeyK', metaKey: true, bubbles: true, cancelable: true });
+
+      document.dispatchEvent(event);
+
+      return event.defaultPrevented;
+    };
+    const plain = (): ToolInstanceStub => ({ render: () => ({ name: 'probe', onActivate: vi.fn() }) });
+
+    it('leaves the key of a menu that needs selected text', () => {
+      expect(isTaken({})).toBe(false);
+    });
+
+    it('takes that key when text is selected', () => {
+      expect(isTaken({}, false)).toBe(true);
+    });
+
+    it('takes the key of a menu that opens at a caret', () => {
+      expect(isTaken({ allowCaretShortcut: true })).toBe(true);
+    });
+
+    it('takes the key of a tool that marks the next letters', () => {
+      expect(isTaken({ create: plain })).toBe(true);
+    });
+
+    it('leaves the key of a tool that says it needs selected text', () => {
+      expect(isTaken({ create: plain, needsSelection: true })).toBe(false);
     });
   });
 

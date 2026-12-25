@@ -8,6 +8,7 @@
   "toolbox.ctrlAddAbove": "Ctrl+napsauta lisätäksesi yläpuolelle",
   "toolbox.typeToSearch": "Kirjoita hakeaksesi",
   "toolbox.closeMenu": "Sulje valikko",
+  "toolbox.sectionSuggested": "Ehdotetut",
   "toolbox.sectionBasic": "Peruslohkot",
   "toolbox.sectionMedia": "Media",
   "toolbox.sectionDatabase": "Tietokanta",

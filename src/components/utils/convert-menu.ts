@@ -35,6 +35,8 @@ export interface ConvertMenuEntry {
   data?: BlockToolData;
   group?: 'heading' | 'toggle-heading';
   isCurrent?: boolean;
+  /** Only the search of the menu above shows it. */
+  searchOnly?: boolean;
 }
 
 // Same order as the slash menu's sections; entries without a section go last.
@@ -47,7 +49,7 @@ const sectionRank = (section: string | undefined): number => {
 };
 
 // Notion's Turn into order (RULES M13). A tool not named here follows them, by section.
-const NOTION_ORDER = ['paragraph', 'heading', 'page', 'list', 'toggle', 'code', 'quote', 'callout', 'toggle-heading'];
+const NOTION_ORDER = ['paragraph', 'heading', 'page', 'list', 'toggle', 'code', 'quote', 'callout', 'math', 'toggle-heading'];
 
 const notionRank = (toolName: string, group: ConvertMenuEntry['group']): number => {
   const rank = NOTION_ORDER.indexOf(group ?? toolName);
@@ -81,6 +83,8 @@ export const buildConvertMenuEntries = (
         return;
       }
 
+      const isCurrent = CURRENT_CONVERT_VARIANT in toolboxItem && toolboxItem[CURRENT_CONVERT_VARIANT] === true;
+
       const titleKey = toolboxItem.titleKey;
       const resolvedTitleKey = titleKey?.includes('.') ? titleKey : `toolNames.${titleKey}`;
       const englishTitleKey = titleKey ? resolvedTitleKey : undefined;
@@ -92,8 +96,6 @@ export const buildConvertMenuEntries = (
       const regularHeadingGroup = headingKind === 'heading' ? 'heading' : undefined;
       const group = headingKind === 'toggleHeading' ? 'toggle-heading' : regularHeadingGroup;
 
-      const isCurrent = CURRENT_CONVERT_VARIANT in toolboxItem && toolboxItem[CURRENT_CONVERT_VARIANT] === true;
-
       entries.push({ rank: notionRank(tool.name, group), section: sectionRank(toolboxItem.section), entry: {
         icon: toolboxItem.icon,
         title: translateToolTitle(i18n, toolboxItem, tool.name),
@@ -104,6 +106,7 @@ export const buildConvertMenuEntries = (
         data: toolboxItem.data,
         group,
         ...(isCurrent ? { isCurrent: true } : {}),
+        ...(toolboxItem.searchOnly === true && !isCurrent ? { searchOnly: true } : {}),
       } });
     });
   });
@@ -127,6 +130,7 @@ export const buildConvertMenuItems = (
     name: entry.name,
     englishTitle: entry.englishTitle,
     searchTerms: entry.searchTerms,
+    ...(entry.searchOnly === true ? { searchOnly: true } : {}),
     ...(entry.isCurrent ? { isActive: true, trailingIcon: IconCheck20 } : {}),
     dataset: { 'blok-convert-item': 'true' },
     closeOnActivate: true,

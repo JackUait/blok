@@ -8,6 +8,7 @@
   "toolbox.ctrlAddAbove": "Ctrl+kattintással új blokkot szúrhat be fölé",
   "toolbox.typeToSearch": "Kezdjen el gépelni a kereséshez",
   "toolbox.closeMenu": "Menü bezárása",
+  "toolbox.sectionSuggested": "Javasolt",
   "toolbox.sectionBasic": "Alap blokkok",
   "toolbox.sectionMedia": "Média",
   "toolbox.sectionDatabase": "Adatbázis",

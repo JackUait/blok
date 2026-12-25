@@ -967,12 +967,11 @@ test.describe('inline tool marker', () => {
   test.describe('tooltip does not block swatch clicks', () => {
     /**
      * A hint once took pointer events, so a click aimed at a color under it
-     * did nothing. Only the recent tiles have hints now (a row carries its
-     * name). Hover each one and hit-test every color in the panel: the color
+     * did nothing. Hover each recent tile and hit-test every color in the panel: the color
      * must win, whatever floats over it.
      */
     test('no color is click-shielded while a recent tile hint is open', async ({ page }) => {
-      // 8 hovers, each waiting out the hint delay.
+      // 5 hovers, each waiting out the hint delay.
       test.setTimeout(45_000);
       await createBlokWithBlocks(page, [
         {
@@ -997,7 +996,8 @@ test.describe('inline tool marker', () => {
       await openMarkerPicker(page);
 
       const colorNames = ['default', 'gray', 'brown', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink', 'red'];
-      const recentIds = ['text', 'bg'].flatMap((field) => ['gray', 'brown', 'orange', 'yellow'].map((name) => `marker-swatch-recent-${field}-${name}`));
+      // The card shows the first five of the eight stored.
+      const recentIds = ['text-gray', 'text-brown', 'text-orange', 'text-yellow', 'bg-gray'].map((id) => `marker-swatch-recent-${id}`);
       const allIds = [
         ...recentIds,
         ...['color', 'background-color'].flatMap((key) => colorNames.map((name) => `marker-swatch-${key}-${name}`)),

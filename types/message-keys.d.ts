@@ -392,6 +392,7 @@ export type BlokMessageKey =
   | 'toolbox.sectionColor'
   | 'toolbox.sectionDatabase'
   | 'toolbox.sectionMedia'
+  | 'toolbox.sectionSuggested'
   | 'toolbox.typeToSearch'
   | 'tools.annotation.done'
   | 'tools.annotation.placeholder'

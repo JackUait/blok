@@ -231,6 +231,16 @@ describe('PopoverMobile', () => {
     });
   });
 
+  it('draws no ring on the list that takes the focus: its rows show where the keyboard is', () => {
+    const { popover } = createPopover();
+
+    popover.show();
+    const { items } = getNodes(popover);
+
+    expect(document.activeElement).toBe(items);
+    expect(items).toHaveClass('outline-hidden');
+  });
+
   describe('flippableElements', () => {
     it('includes inner controls of HTML items so they stay keyboard-reachable', () => {
       const htmlElement = document.createElement('div');
@@ -605,6 +615,21 @@ describe('PopoverMobile', () => {
       const firstItem = nodes.items.children[0] as HTMLElement;
 
       expect(firstItem.getAttribute('data-blok-focused')).toBe('true');
+    });
+
+    it('rings the row once an arrow key moved, and forgets it on hide', () => {
+      const { popover } = createPopover();
+      const { popover: root, items } = getNodes(popover);
+
+      Element.prototype.scrollIntoView = vi.fn();
+      popover.show();
+      expect(root).not.toHaveAttribute(DATA_ATTR.keyboardNavigated);
+
+      items.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+      expect(root).toHaveAttribute(DATA_ATTR.keyboardNavigated);
+
+      popover.hide();
+      expect(root).not.toHaveAttribute(DATA_ATTR.keyboardNavigated);
     });
 
     it('deactivates keyboard navigation on hide', () => {

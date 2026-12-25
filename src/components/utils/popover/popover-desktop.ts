@@ -1920,7 +1920,7 @@ export class PopoverDesktop extends PopoverAbstract {
 
     this.nestedPopover = new PopoverDesktop({
       searchable: item.isChildrenSearchable,
-      items: item.children,
+      items: item.children.filter((child) => !('searchOnly' in child && child.searchOnly === true)),
       nestingLevel: this.nestingLevel + 1,
       flippable: item.isChildrenFlippable,
       messages: item.childrenSearchPlaceholder === undefined ? this.messages : { ...this.messages, search: item.childrenSearchPlaceholder },

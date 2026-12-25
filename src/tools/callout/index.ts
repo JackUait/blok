@@ -448,6 +448,7 @@ export class CalloutTool implements BlockTool {
     const picker = createColorPicker({
       i18n: this.api.i18n,
       testIdPrefix: 'callout-color',
+      layout: 'list',
       modes: [
         { key: 'color', labelKey: 'tools.marker.textColor', presetField: 'text' },
         { key: 'background-color', labelKey: 'tools.marker.background', presetField: 'bg' },

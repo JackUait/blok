@@ -1107,6 +1107,13 @@ describe('Header Tool - Custom Configurations', () => {
       }
     });
 
+    it('offers levels 5 and 6 only to a search', () => {
+      const entries = [Header.toolbox].flat();
+
+      expect(entries.filter((entry) => entry.searchOnly === true).map((entry) => entry.name))
+        .toEqual(['header-5', 'header-6', 'toggle-header-5', 'toggle-header-6']);
+    });
+
     it('includes search terms for toggle heading entries', () => {
       const toolbox = Header.toolbox;
       const entries = toolbox as Array<{ name: string; searchTerms?: string[] }>;

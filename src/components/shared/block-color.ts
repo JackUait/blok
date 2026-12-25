@@ -214,6 +214,7 @@ export const buildBlockColorTunes = (options: BlockColorTuneOptions): MenuConfig
   const handle = lazyColorPicker(() => createColorPicker({
     i18n,
     testIdPrefix: 'block-color',
+    layout: 'list',
     modes: [
       { key: 'textColor', labelKey: 'tools.marker.textColor', presetField: 'text' },
       { key: 'backgroundColor', labelKey: 'tools.marker.background', presetField: 'bg' },

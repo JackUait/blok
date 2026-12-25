@@ -322,7 +322,7 @@ export const CORE_REST: MenuSurface[] = [
 
       return page.getByTestId('block-tunes-popover').locator('[data-blok-nested="true"]').getByTestId('popover-container');
     },
-    parts: colorPicker('callout-color'),
+    parts: { ...colorPicker('callout-color'), columns: false },
   },
   {
     id: 'cell-color-picker',

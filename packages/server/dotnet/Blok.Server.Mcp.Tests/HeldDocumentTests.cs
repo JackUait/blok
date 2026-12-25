@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Blok.Server.Collab;
 using Blok.Server.Mcp.Core;
 using Blok.Server.Mcp.Live;
@@ -71,6 +72,9 @@ public sealed class HeldDocumentTests : IClassFixture<BundleFixture>, IDisposabl
 
   private static JsonObject Insert(string id, string text) => Command("text.insert", new JsonObject { ["id"] = id, ["at"] = 0, ["text"] = text });
 
+  /// <summary>Without what differs between two runs of one batch: its time, and the hashes over it.</summary>
+  private static string Timeless(string text) => Regex.Replace(text, "\"([0-9]{4}-[0-9]{2}-[0-9]{2}T[^\"]+|h?[0-9a-f]{8,64})\"|\\b[0-9]{13}\\b", "\"-\"");
+
   private static JsonObject History(string name) => Command($"history.{name}", []);
 
   private static async Task<string> RunAsync(IHandleSession session, JsonObject command)
@@ -103,6 +107,19 @@ public sealed class HeldDocumentTests : IClassFixture<BundleFixture>, IDisposabl
   }
 
   [Fact]
+  public async Task AnOpenedDocumentIsReadBeforeTheFirstCall()
+  {
+    var (session, runtime, _) = await StoredAsync();
+
+    session.Prepare(CancellationToken.None);
+
+    Assert.Contains("one", await ReadAsync(session), StringComparison.Ordinal);
+    Assert.Contains("\"ok\":true", await RunAsync(session, Insert("a", "more ")), StringComparison.Ordinal);
+    Assert.Equal(["agentKeepDocument"], runtime.Whole);
+    Assert.Equal(["mcpRead", "agentExecute"], runtime.Named);
+  }
+
+  [Fact]
   public async Task AKeptHandleSavesAndUndoesAsOneThatSendsEverything()
   {
     var (kept, _, keptFile) = await StoredAsync();
@@ -114,9 +131,9 @@ public sealed class HeldDocumentTests : IClassFixture<BundleFixture>, IDisposabl
       var answer = await RunAsync(kept, step);
 
       Assert.Equal(McpJson.String(step["args"]?["id"]) != "gone", answer.Contains("\"ok\":true", StringComparison.Ordinal));
-      Assert.Equal(await RunAsync(sent, step), answer);
-      Assert.Equal(await File.ReadAllTextAsync(sentFile), await File.ReadAllTextAsync(keptFile));
-      Assert.Equal(await ReadAsync(sent), await ReadAsync(kept));
+      Assert.Equal(Timeless(await RunAsync(sent, step)), Timeless(answer));
+      Assert.Equal(Timeless(await File.ReadAllTextAsync(sentFile)), Timeless(await File.ReadAllTextAsync(keptFile)));
+      Assert.Equal(Timeless(await ReadAsync(sent)), Timeless(await ReadAsync(kept)));
     }
   }
 
@@ -170,6 +187,15 @@ public sealed class HeldDocumentTests : IClassFixture<BundleFixture>, IDisposabl
 
     Assert.Contains("\"ok\":true", await RunAsync(session, Insert("a", "more ")), StringComparison.Ordinal);
     Assert.Contains("more one", await ReadAsync(session), StringComparison.Ordinal);
+    // The engine kept what the write made, which is what the room holds.
+    Assert.Equal(["mcpRead"], runtime.Whole);
+    Assert.Equal(["mcpRead", "agentExecute", "mcpRead"], runtime.Named);
+
+    var second = new JsonObject { ["type"] = "paragraph", ["data"] = new JsonObject { ["text"] = "from a person" } };
+
+    await room.Loop.RunAsync(() => room.WriteLocal(new object(), _ => YDocConverter.ApplyOps(room.Doc, [new CollabEditOp.Insert("p", second, null, null)])));
+    Assert.Contains("from a person", await ReadAsync(session), StringComparison.Ordinal);
+    Assert.Equal(["mcpRead", "mcpRead"], runtime.Whole);
     await room.CloseAsync();
   }
 }

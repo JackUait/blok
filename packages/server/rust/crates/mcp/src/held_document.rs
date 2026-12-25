@@ -8,8 +8,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
 use serde::Deserialize;
+use serde_json::Value;
 use serde_json::value::RawValue;
 use sha2::{Digest, Sha256};
+use tokio::sync::Mutex as AsyncMutex;
 
 use crate::bundle::{Bundle, BundleError, Obj, RawObject};
 
@@ -17,6 +19,8 @@ pub(crate) struct HeldDocument {
     key: String,
     /// Set once an engine got the document. Before that no engine can hold it.
     sent: AtomicBool,
+    /// Held while an engine reads the document ahead of the first call.
+    preparing: Arc<AsyncMutex<()>>,
     document: Arc<str>,
     /// None in a live room, whose steps are its doc's.
     history: Option<HeldHistory>,
@@ -75,6 +79,16 @@ impl HeldDocument {
         HeldDocument::with_key(new_key(), false, document.into(), None)
     }
 
+    /// A room's fresh export, named by the key an engine keeps `document`
+    /// under when both are the same document. Otherwise the next call sends it.
+    pub(crate) fn of_room_kept_as(key: &str, document: &str, exported: &str) -> HeldDocument {
+        if same_document(document, exported) {
+            HeldDocument::with_key(key.to_owned(), true, exported.into(), None)
+        } else {
+            HeldDocument::of_room(exported)
+        }
+    }
+
     fn with_key(
         key: String,
         sent: bool,
@@ -84,6 +98,7 @@ impl HeldDocument {
         HeldDocument {
             key,
             sent: AtomicBool::new(sent),
+            preparing: Arc::default(),
             document,
             history,
         }
@@ -97,6 +112,28 @@ impl HeldDocument {
         self.history.as_ref().map_or("{}", HeldHistory::text)
     }
 
+    /// Lets an engine read the document before the first call on it, which then
+    /// waits for no more than what is left. A failure is that call's to report.
+    pub(crate) fn prepare(self: Arc<Self>, bundle: Arc<Bundle>, flags: Value) {
+        let Ok(turn) = self.preparing.clone().try_lock_owned() else {
+            return;
+        };
+        if self.sent.load(Ordering::Relaxed) {
+            return;
+        }
+        tokio::spawn(async move {
+            let input = Obj::new()
+                .val("mcp", &flags)
+                .str("documentKey", &self.key)
+                .raw("document", &self.document)
+                .finish();
+            if bundle.call_text("agentKeepDocument", &input).await.is_ok() {
+                self.sent.store(true, Ordering::Relaxed);
+            }
+            drop(turn);
+        });
+    }
+
     /// Runs `op` on this document. `members` is the rest of the input.
     pub(crate) async fn call(
         &self,
@@ -104,6 +141,8 @@ impl HeldDocument {
         op: &str,
         members: Obj,
     ) -> Result<RawObject, BundleError> {
+        // Until then the engine reads the document.
+        drop(self.preparing.lock().await);
         let rest = members.finish();
         let rest = &rest[1..];
         let key = &self.key;
@@ -174,6 +213,14 @@ impl HeldDocument {
             self.document.to_string()
         }
     }
+}
+
+fn same_document(left: &str, right: &str) -> bool {
+    left == right
+        || matches!(
+            (serde_json::from_str::<Value>(left), serde_json::from_str::<Value>(right)),
+            (Ok(left), Ok(right)) if left == right
+        )
 }
 
 pub(crate) fn new_key() -> String {

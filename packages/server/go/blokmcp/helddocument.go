@@ -7,6 +7,9 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"maps"
+	"reflect"
+	"slices"
 	"sync"
 )
 
@@ -21,7 +24,9 @@ type heldDocument struct {
 	from string
 	// sent is set once an engine got the document. Before that no engine
 	// can hold it, unless it has from.
-	sent     bool
+	sent bool
+	// ready closes when prepare ends; nil when it never ran.
+	ready    chan struct{}
 	document json.RawMessage
 	// history is nil in a live room, whose steps are its Y doc's.
 	history *documentHistory
@@ -175,6 +180,41 @@ func (d *heldDocument) after(out *executeOutput, nextKey string) (*heldDocument,
 	}
 	next.history = &documentHistory{past: past, future: future, rest: rest}
 	return next, nil
+}
+
+// keptAs names a room's fresh export by the key an engine keeps document
+// under, when both are the same document. Otherwise the next call sends it.
+func (d *heldDocument) keptAs(key string, document json.RawMessage) {
+	if sameDocument(d.document, document) {
+		d.key, d.sent = key, true
+	}
+}
+
+// sameDocument compares two documents as JSON values. Most members are the
+// same text, so only the others are read.
+func sameDocument(left, right json.RawMessage) bool {
+	if bytes.Equal(left, right) {
+		return true
+	}
+	var one, two map[string]json.RawMessage
+	var oneBlocks, twoBlocks []map[string]json.RawMessage
+	if json.Unmarshal(left, &one) != nil || json.Unmarshal(right, &two) != nil ||
+		json.Unmarshal(one["blocks"], &oneBlocks) != nil || json.Unmarshal(two["blocks"], &twoBlocks) != nil {
+		return false
+	}
+	delete(one, "blocks")
+	delete(two, "blocks")
+	return sameMembers(one, two) && slices.EqualFunc(oneBlocks, twoBlocks, sameMembers)
+}
+
+func sameMembers(left, right map[string]json.RawMessage) bool {
+	return maps.EqualFunc(left, right, func(one, two json.RawMessage) bool {
+		if bytes.Equal(one, two) {
+			return true
+		}
+		var a, b any
+		return json.Unmarshal(one, &a) == nil && json.Unmarshal(two, &b) == nil && reflect.DeepEqual(a, b)
+	})
 }
 
 // textFor is the text a save writes: the bundle's documentTextOf

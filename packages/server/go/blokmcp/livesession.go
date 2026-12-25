@@ -243,6 +243,19 @@ func (l *liveSession) exportLocked(ctx context.Context) (*heldDocument, map[stri
 	return l.room.held, revision, nil
 }
 
+func (l *liveSession) prepare() {
+	go func() {
+		l.room.mu.Lock()
+		defer l.room.mu.Unlock()
+		if l.room.end != nil {
+			return
+		}
+		if held, _, err := l.exportLocked(context.Background()); err == nil {
+			l.server.bundle.prepare(l.server.stopped, held, l.server.mcpFlags("live", l.write))
+		}
+	}()
+}
+
 func (l *liveSession) sessionInput(call *callContext, document *heldDocument, revision map[string]string) map[string]any {
 	return map[string]any{
 		"mcp":      l.server.mcpFlags("live", l.write && !l.readOnly),
@@ -408,6 +421,8 @@ func (l *liveSession) execute(ctx context.Context, call *callContext, batch json
 	}
 	input := l.sessionInput(call, document, revision)
 	input["batch"] = batch
+	nextKey := newDocumentKey()
+	input["nextDocumentKey"] = nextKey
 	if call.approval != nil {
 		input["approval"] = call.approval
 	}
@@ -510,6 +525,7 @@ func (l *liveSession) execute(ctx context.Context, call *callContext, batch json
 			room.flushAppendsLocked()
 			return nil, err
 		}
+		after.keptAs(nextKey, out.Document)
 		// A comment is no undo step, so it leaves the history marks alone,
 		// as Node's executor does.
 		if !comments {

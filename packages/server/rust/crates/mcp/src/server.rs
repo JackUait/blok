@@ -78,7 +78,7 @@ pub struct Surface {
 /// A stored handle's document, kept between calls as Node keeps its agent.
 pub struct Stored {
     write: bool,
-    held: HeldDocument,
+    held: Arc<HeldDocument>,
     version: Option<String>,
     /// A save failed and the reload did too: reload before the next call.
     stale: bool,
@@ -101,7 +101,7 @@ impl Stored {
         };
         Stored {
             write: record.write,
-            held: keys.restore(record.document.get(), record.history.get()),
+            held: Arc::new(keys.restore(record.document.get(), record.history.get())),
             version: record.version.clone(),
             stale: record.stale,
             opener: Arc::new(DocumentCaller {
@@ -1316,7 +1316,7 @@ impl Mcp {
             let loaded = source.load(page_id, Some(opener)).await?;
             let mut stored = Stored {
                 write: true,
-                held: HeldDocument::new(&loaded.document, "{}"),
+                held: Arc::new(HeldDocument::new(&loaded.document, "{}")),
                 version: loaded.version,
                 stale: false,
                 opener: Arc::new(opener.clone()),
@@ -1837,7 +1837,7 @@ impl Mcp {
         let loaded = source.load(document_id, Some(&opener)).await?;
         let stored = Stored {
             write,
-            held: HeldDocument::new(&loaded.document, "{}"),
+            held: Arc::new(HeldDocument::new(&loaded.document, "{}")),
             version: loaded.version,
             stale: false,
             opener: Arc::new(opener),
@@ -1869,6 +1869,7 @@ impl Mcp {
             "contractRevision": self.surface.stored_revision,
             "exists": !loaded.missing,
         });
+        let held = stored.held.clone();
         let handle = self
             .add_stored(&caller.principal, document_id, stored)
             .await?;
@@ -1886,6 +1887,13 @@ impl Mcp {
             .bundle
             .call_raw("mcpOpenAnswer", &input.finish())
             .await?;
+        // Not for a shared handle: another process may serve it.
+        if self.store.is_none() {
+            let mut mcp = self.flags.clone();
+            mcp["mode"] = json!("stored");
+            mcp["write"] = json!(write);
+            held.prepare(self.bundle.clone(), mcp);
+        }
         answer_of(&raw)
     }
 
@@ -1949,6 +1957,7 @@ impl Mcp {
         {
             session["unavailableCommands"] = self.surface.live_unavailable.clone();
         }
+        let preparing = room.preparing();
         let handle = self
             .add_live(&caller.principal, document_id, Session::Remote(room))
             .await?;
@@ -1962,12 +1971,12 @@ impl Mcp {
         if let Some(view) = &view {
             input = input.raw("view", view);
         }
-        answer_of(
-            &self
-                .bundle
-                .call_raw("mcpOpenAnswer", &input.finish())
-                .await?,
-        )
+        let raw = self
+            .bundle
+            .call_raw("mcpOpenAnswer", &input.finish())
+            .await?;
+        preparing.start();
+        answer_of(&raw)
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -2304,7 +2313,7 @@ impl Mcp {
             .as_ref()
             .ok_or_else(|| Fault::Internal("a stored handle without a source".to_owned()))?;
         let loaded = source.load(document_id, Some(&*stored.opener)).await?;
-        stored.held = HeldDocument::new(&loaded.document, "{}");
+        stored.held = Arc::new(HeldDocument::new(&loaded.document, "{}"));
         stored.version = loaded.version;
         // A reload starts a fresh agent in Node: its undo steps are gone.
         stored.stale = false;
@@ -2579,7 +2588,7 @@ impl Mcp {
                 .await
             {
                 Ok(version) => {
-                    stored.held = next;
+                    stored.held = Arc::new(next);
                     let saved =
                         serde_json::to_string(&version).unwrap_or_else(|_| "null".to_owned());
                     stored.version = version;
@@ -2605,7 +2614,7 @@ impl Mcp {
                 }
             }
         } else if let Some(next) = next {
-            stored.held = next;
+            stored.held = Arc::new(next);
         }
         if let Some(delivery) = unconfirmed_delivery(work.unconfirmed, &result, None) {
             answer = answer.val("delivery", &delivery);

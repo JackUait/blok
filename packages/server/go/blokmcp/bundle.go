@@ -103,6 +103,14 @@ func (b bundle) call(ctx context.Context, op string, input any, out any) (json.R
 	if !ok {
 		return b.invoke(ctx, op, input, out)
 	}
+	if held.ready != nil {
+		// Until then the engine reads the document. A cancelled call fails in invoke.
+		select {
+		case <-held.ready:
+		case <-ctx.Done():
+			return b.invoke(ctx, op, map[string]any{}, nil)
+		}
+	}
 	wire := maps.Clone(members)
 	delete(wire, "document")
 	wire["documentKey"] = held.key
@@ -128,6 +136,31 @@ func (b bundle) call(ctx context.Context, op string, input any, out any) (json.R
 		held.sent = true
 	}
 	return answer, err
+}
+
+// prepare lets an engine read the document before the first call on it, which
+// then waits for no more than what is left. A failure is that call's to report.
+func (b bundle) prepare(stopped <-chan struct{}, held *heldDocument, flags map[string]any) {
+	if held.sent {
+		return
+	}
+	ready := make(chan struct{})
+	held.ready = ready
+	ctx, cancel := context.WithCancel(context.Background())
+	go func() {
+		select {
+		case <-stopped:
+		case <-ready:
+		}
+		cancel()
+	}()
+	go func() {
+		defer close(ready)
+		input := map[string]any{"mcp": flags, "documentKey": held.key, "document": held.document}
+		if _, err := b.invoke(ctx, "agentKeepDocument", input, nil); err == nil {
+			held.sent = true
+		}
+	}()
 }
 
 // documentNotKept is the bundle's answer from an engine that does not hold

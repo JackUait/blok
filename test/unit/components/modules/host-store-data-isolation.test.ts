@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Blok } from '../../../../src/blok';
 import type { OutputData } from '../../../../types';
 import type { Blocks, History, Saver } from '../../../../types/api';
+import type { ToolConstructable } from '../../../../types/tools';
 
 type Data = Record<string, unknown>;
 
@@ -105,7 +106,7 @@ describe('host-owned data stays apart from the editor', () => {
   const boot = (data: OutputData): Blok => {
     editor = new Blok({
       holder,
-      tools: { plain: { class: PlainTool, tunes: [ 'mark' ] }, mark: MarkTune },
+      tools: { plain: { class: PlainTool, tunes: [ 'mark' ] }, mark: MarkTune as unknown as ToolConstructable },
       data,
     });
 

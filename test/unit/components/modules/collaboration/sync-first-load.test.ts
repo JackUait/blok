@@ -25,9 +25,11 @@ import { YBlockSerializer } from '../../../../../src/components/modules/yjs/seri
 import { YjsManager } from '../../../../../src/components/modules/yjs';
 import { Bookmark } from '../../../../../src/tools/link/bookmark';
 import { Paragraph } from '../../../../../src/tools/paragraph';
+import { VideoTool } from '../../../../../src/tools/video';
 import type { API, BlokConfig, OutputBlockData } from '../../../../../types';
 import type { BlockToolConstructable } from '../../../../../types/tools';
 import type { CollaborationStatusChangedPayload } from '../../../../../types/events/editor-events';
+import { FakeObserver } from '../../../helpers/fake-intersection-observer';
 
 const LINEAGE = '0123456789abcdef0123456789abcdef';
 
@@ -643,6 +645,28 @@ describe('collaboration — sync-first load', () => {
       expect(blockTexts(harness.core)).toEqual(['from the server', 'and another']);
       expect(harness.core.moduleInstances.ReadOnly.isEnabled).toBe(false);
       expect(collabAttr(harness.core)).toBe('connected');
+    });
+
+    it('starts only on-screen media until the synced blocks are on the screen', async () => {
+      const margins = (): unknown[] => FakeObserver.live().map((observer) => observer.options.rootMargin);
+      const idle: IdleRequestCallback[] = [];
+
+      FakeObserver.all = [];
+      vi.stubGlobal('IntersectionObserver', FakeObserver);
+      const harness = await boot({ tools: { video: { class: VideoTool } } });
+
+      // A page that is never idle: only work with a longest wait runs.
+      vi.stubGlobal('requestIdleCallback', (run: IdleRequestCallback, options?: IdleRequestOptions) =>
+        options?.timeout === undefined ? 0 : idle.push(run));
+      firstSync(harness, [{ type: 'video', data: { url: 'https://example.com/a.mp4' } }]);
+      expect(margins()).toEqual(['0px']);
+
+      // Lifting read-only renders again, which holds once more.
+      await waitFor(() => {
+        idle.splice(0).forEach((run) => run({ didTimeout: true, timeRemaining: () => 0 }));
+
+        return margins().length === 1 && margins()[0] === '1000px 0px';
+      }, 'the early start');
     });
 
     it('keeps the editor read-only when the host asked for read-only', async () => {

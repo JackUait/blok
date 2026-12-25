@@ -1,6 +1,8 @@
 import type { InlineTool as IInlineTool } from '../../../../../types';
 import type { BlokModules } from '../../../../types-internal/blok-modules';
 import { CommonInternalSettings } from '../../../tools/base';
+import { DATA_ATTR, createSelector } from '../../../constants';
+import { Dom } from '../../../dom';
 import { Shortcuts } from '../../../utils/shortcuts';
 import { isInsidePlainTextField } from '../../../inline-tools/services/inline-tool-event-manager';
 import { isInsideKeyboardOwner } from '../../blockEvents/utils/keyboard';
@@ -180,13 +182,26 @@ export class InlineShortcutManager {
         if (isInsideKeyboardOwner(event.target) || isInsideKeyboardOwner(anchorElement)) {
           return;
         }
+        const { BlockManager, BlockSelection, InlineToolbar, Tools } = this.getBlok();
+
+        // Whole blocks have no text range to format: selection-format handles their mark keys.
+        if (BlockSelection.anyBlockSelected) {
+          return;
+        }
         // Block the browser's own bold/italic too: the field would drop it on save.
         if (isInsidePlainTextField(anchorElement)) {
           event.preventDefault();
 
           return;
         }
-        const { BlockManager, Tools } = this.getBlok();
+        // The current block outlives the caret, so it does not prove there is text to act on.
+        // An open menu holds the caret in its own field. Firefox keeps the old
+        // selection when a field outside takes the focus, so the field comes first.
+        const textPlace = Dom.isNativeInput(event.target) ? event.target : anchorElement;
+
+        if (!InlineToolbar.opened && !textPlace?.closest(createSelector(DATA_ATTR.editor))) {
+          return;
+        }
         const block = BlockManager.currentBlock
           ?? BlockManager.getBlockByChildNode(window.getSelection()?.anchorNode as Node);
 

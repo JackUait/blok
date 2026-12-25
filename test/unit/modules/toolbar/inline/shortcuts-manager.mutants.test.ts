@@ -89,6 +89,8 @@ describe('InlineShortcutManager (mutants)', () => {
         currentBlock: options.currentBlock,
         getBlockByChildNode: vi.fn(() => undefined),
       },
+      BlockSelection: { anyBlockSelected: false },
+      InlineToolbar: { opened: false },
     } as unknown as BlokModules;
   };
 
@@ -385,6 +387,7 @@ describe('InlineShortcutManager (mutants)', () => {
     const selectionOver = (collapsed: boolean): Selection => {
       const host = document.createElement('div');
 
+      host.setAttribute('data-blok-editor', '');
       host.textContent = 'hello';
       document.body.append(host);
 
@@ -398,6 +401,7 @@ describe('InlineShortcutManager (mutants)', () => {
 
       return {
         rangeCount: 1,
+        anchorNode: range.startContainer,
         getRangeAt: () => range,
       } as unknown as Selection;
     };
@@ -438,7 +442,7 @@ describe('InlineShortcutManager (mutants)', () => {
       expect(event.defaultPrevented).toBe(false);
     });
 
-    it('still fires when the tool has left the registry and there is no selection', () => {
+    it('still fires at a caret when the tool has left the registry', () => {
       const tools = new Map<string, InlineToolAdapter>([
         ['bold', adapter('bold', { shortcut: 'CMD+B' })],
       ]);
@@ -447,7 +451,7 @@ describe('InlineShortcutManager (mutants)', () => {
       manager.tryRegisterShortcuts();
 
       tools.delete('bold');
-      vi.spyOn(window, 'getSelection').mockReturnValue(null);
+      vi.spyOn(window, 'getSelection').mockReturnValue(selectionOver(true));
 
       const event = new KeyboardEvent('keydown', { cancelable: true });
       let error: unknown;

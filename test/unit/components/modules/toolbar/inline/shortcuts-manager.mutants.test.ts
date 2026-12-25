@@ -164,12 +164,18 @@ const selectSomeText = (): void => {
   selection.addRange(range);
 };
 
+/** Puts a collapsed caret in a text of the editor. */
+const placeCaret = (): void => {
+  selectSomeText();
+  window.getSelection()?.collapseToStart();
+};
+
 beforeEach(() => {
   vi.clearAllMocks();
   windowErrors = [];
   onShortcutPressed = vi.fn(() => Promise.resolve());
   window.addEventListener('error', recordError);
-  window.getSelection()?.removeAllRanges();
+  placeCaret();
 });
 
 afterEach(() => {
@@ -561,6 +567,7 @@ describe('InlineShortcutManager — no text to act on', () => {
 
   it('leaves the key alone with no selection, though a block is still current', () => {
     setup();
+    window.getSelection()?.removeAllRanges();
 
     expect(pressLink()).toBe(false);
     expect(onShortcutPressed).not.toHaveBeenCalled();
@@ -569,15 +576,27 @@ describe('InlineShortcutManager — no text to act on', () => {
   it('leaves the key alone when the selected text is outside the editor', () => {
     setup();
     selectSomeText();
-    document.querySelector('[data-blok-editor]')?.removeAttribute('data-blok-editor');
+    document.querySelectorAll('[data-blok-editor]').forEach((editor) => editor.removeAttribute('data-blok-editor'));
 
     expect(pressLink()).toBe(false);
+    expect(onShortcutPressed).not.toHaveBeenCalled();
+  });
+
+  it('leaves the key alone in an outside field, though the editor kept its selection', () => {
+    setup();
+    const field = document.body.appendChild(document.createElement('input'));
+    const event = new KeyboardEvent('keydown', { code: 'KeyK', ctrlKey: true, bubbles: true, cancelable: true });
+
+    field.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(false);
     expect(onShortcutPressed).not.toHaveBeenCalled();
   });
 
   it('keeps the key while its own menu is open, whose field holds the caret', () => {
     const host = setup();
 
+    window.getSelection()?.removeAllRanges();
     host.InlineToolbar.opened = true;
 
     expect(pressLink()).toBe(true);

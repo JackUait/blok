@@ -173,9 +173,10 @@ export interface PageConfig {
    * title. A link takes the block's place as one undo step here; undo leaves
    * the new page as it is.
    *
-   * When `create` throws, nothing changes. When the block was changed before
-   * `create` answered, it stays, and the user sees that the block was not
-   * converted. The new page then has no link here.
+   * When `create` throws, nothing changes. When only the text changed before
+   * `create` answered, `rename` gets the newer text and the link goes in.
+   * After any other change, or without `rename`, the block stays, the user
+   * sees that it was not converted, and `discard` gets the page.
    */
   turnIntoPage?: boolean;
   /**
@@ -275,6 +276,14 @@ export interface PageConfig {
    * host's title.
    */
   rename?(pageId: string, title: string): void | Promise<void>;
+  /**
+   * Gets a page that `create` made from a block here (`turnIntoPage`) or a
+   * database ("Turn into page" with `databasePages`), when no link to it could
+   * be put in: the block was changed or deleted meanwhile. Nothing here points
+   * at the page, and its content is still in this document, so delete it.
+   * Not called when `create` throws, or on undo.
+   */
+  discard?(pageId: string): void | Promise<void>;
   /**
    * Saves a new icon picked in the block menu's Edit icon. `null` removes it.
    * Without it, Edit icon is not offered. Settles like `rename`.

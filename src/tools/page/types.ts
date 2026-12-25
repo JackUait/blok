@@ -120,6 +120,8 @@ export interface PageConfig {
   subscribe?(pageId: string, onChange: () => void): (() => void) | void;
   /** Saves a new title from the block menu's Rename. */
   rename?(pageId: string, title: string): void | Promise<void>;
+  /** Gets a page `create` made from content here when no link to it could be put in. Throw it away. */
+  discard?(pageId: string): void | Promise<void>;
   /** Saves a new icon from the block menu's Edit icon; `null` removes it. */
   setIcon?(pageId: string, icon: PageIcon | null): void | Promise<void>;
   /** Opens the page in a side panel, from the menu or Alt+click. */

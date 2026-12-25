@@ -1,6 +1,7 @@
 import type { API, BlockAPI, OutputBlockData, OutputData } from '../../../types';
 import type { BlockToolAdapter } from '../../components/tools/block';
 import { generateBlockId } from '../../components/utils/id-generator';
+import { logLabeled } from '../../components/utils/logger';
 import { htmlToPlainText } from '../../components/utils/plain-text';
 import { isToolConvertable } from '../../components/utils/tools';
 import { isRichText } from '../../shared/rich-text/guards';
@@ -79,26 +80,50 @@ const readSource = async (api: API, blockId: string): Promise<PageSource> => {
 };
 
 /**
+ * Waits until the page holds what the block holds. Newer words go to the page
+ * through `rename`; anything else that changed cannot, so it rejects.
+ */
+const catchUp = async (api: API, config: PageConfig, pageId: string, blockId: string, known: PageSource): Promise<void> => {
+  const now = await readSource(api, blockId);
+
+  if (JSON.stringify(now) === JSON.stringify(known)) return;
+  if (config.rename === undefined || JSON.stringify({ ...now, title: known.title }) !== JSON.stringify(known)) {
+    throw new Error(`Block ${blockId} changed while its page was made`);
+  }
+  await config.rename(pageId, now.title);
+  // More may have been typed while the host renamed the page.
+  await catchUp(api, config, pageId, blockId, now);
+};
+
+/** Tells the host that nothing here links to a page it just made. */
+export const discardPage = async (config: PageConfig, pageId: string): Promise<void> => {
+  try {
+    await config.discard?.(pageId);
+  } catch (error) {
+    logLabeled('The host could not discard an unused page', 'warn', error);
+  }
+};
+
+/**
  * Makes a page of a block: its words are the title, what is inside is the
  * content, and a page link takes its place as one undo step.
- * Resolves to false when the host made no page. Rejects when the block
- * changed meanwhile, because the page would hold old text.
+ * Resolves to false when the host made no page. When the link cannot take the
+ * place, the block stays, the host gets the page back and this rejects.
  */
 export const turnIntoPage = async (api: API, tool: BlockToolAdapter, blockId: string): Promise<boolean> => {
+  const config = tool.settings as PageConfig;
   const source = await readSource(api, blockId);
   const { title, blocks, ids } = source;
   const minted = generateBlockId();
   const document: OutputData = { title, blocks };
   const pageId = await Promise.resolve()
-    .then(() => (tool.settings as PageConfig).create?.({ pageId: minted, title, document }))
+    .then(() => config.create?.({ pageId: minted, title, document }))
     .then((answer) => createdId(answer) ?? minted, () => null);
 
   if (pageId === null) return false;
-  if (JSON.stringify(await readSource(api, blockId)) !== JSON.stringify(source)) {
-    throw new Error(`Block ${blockId} changed while its page was made`);
-  }
+  const linkId = generateBlockId();
   const replace = (): void => {
-    api.blocks.insertAt(tool.name, { pageId }, { position: { before: blockId }, select: true });
+    api.blocks.insertAt(tool.name, { pageId }, { id: linkId, position: { before: blockId }, select: true });
     // Only once the link is in: a failed insert keeps the backend deletes of the databases inside.
     ids.forEach((id) => movedDatabases.add(id));
     // From the last one up: a removed parent would hand its children to its own parent.
@@ -109,10 +134,16 @@ export const turnIntoPage = async (api: API, tool: BlockToolAdapter, blockId: st
     });
   };
 
-  if (api.blocks.transact === undefined) {
-    replace();
-  } else {
-    api.blocks.transact(replace);
+  try {
+    await catchUp(api, config, pageId, blockId, source);
+    if (api.blocks.transact === undefined) {
+      replace();
+    } else {
+      api.blocks.transact(replace);
+    }
+  } catch (error) {
+    if (api.blocks.getById(linkId) === null) await discardPage(config, pageId);
+    throw error;
   }
 
   return true;

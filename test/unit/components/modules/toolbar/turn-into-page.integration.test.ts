@@ -17,11 +17,12 @@ interface Runtime {
   destroy: () => void;
   save: () => Promise<OutputData>;
   history: { undo: () => void; redo: () => void };
-  blocks: { update: (id: string, data: object) => Promise<unknown> };
+  blocks: Pick<API['blocks'], 'update' | 'delete'>;
   module: {
     blockManager: { blocks: Block[]; currentBlock?: Block };
     blockSelection: { selectBlock: (block: Block) => void };
     api: { methods: API };
+    blocksAPI: Pick<API['blocks'], 'insertAt'>;
     blockSettings: { getTunesItems: (block: Block, common: Row[], tool?: Row[]) => Promise<Row[]> };
     yjsManager: { stopCapturing: () => void };
   };
@@ -184,25 +185,94 @@ describe('Page in Turn into', () => {
     expect(await saved(instance)).toBe(before);
   }, 30_000);
 
-  it('keeps the block when it was changed while the page was made', async () => {
+  /** Turns `t` into a page and changes the document before the host answers. */
+  const changeMeanwhile = async (page: PageConfig, change: (instance: Runtime) => unknown): Promise<Runtime> => {
     const answer: { give?: () => void } = {};
-    const create = vi.fn(() => new Promise<void>((resolve) => {
-      answer.give = resolve;
+    const create = vi.fn(() => new Promise<{ pageId: string }>((resolve) => {
+      answer.give = () => resolve({ pageId: 'made' });
     }));
-    const instance = await boot({ turnIntoPage: true, create });
+    const instance = await boot({ turnIntoPage: true, create, ...page });
     const row = (await turnRows(instance, 't')).find((item) => item.name === 'page');
     const done = row?.onActivate?.();
 
     await vi.waitFor(() => expect(create).toHaveBeenCalled());
-    await instance.blocks.update('c2', { text: 'typed meanwhile' });
+    await change(instance);
     answer.give?.();
     await done;
     await settle(50);
 
+    return instance;
+  };
+
+  it('keeps a block whose content changed meanwhile, and gives the host the page to clean up', async () => {
+    const discard = vi.fn();
+    const rename = vi.fn();
+    const instance = await changeMeanwhile({ discard, rename }, ({ blocks }) => blocks.update('c2', { text: 'typed meanwhile' }));
     const after = await instance.save();
 
     expect(after.blocks.map((block) => block.type)).not.toContain('page');
     expect(JSON.stringify(after.blocks.find((block) => block.id === 'c2')?.data)).toContain('typed meanwhile');
+    expect(rename).not.toHaveBeenCalled();
+    expect(discard.mock.calls).toEqual([['made']]);
+  }, 30_000);
+
+  it('gives the page newer words when only they changed, then puts the link in', async () => {
+    const discard = vi.fn();
+    const rename = vi.fn().mockResolvedValue(undefined);
+    const instance = await changeMeanwhile({ discard, rename }, ({ blocks }) => blocks.update('t', { text: 'Newer <i>words</i>' }));
+
+    expect(rename.mock.calls).toEqual([['made', 'Newer words']]);
+    expect((await instance.save()).blocks.map((block) => block.type)).toEqual(['paragraph', 'page', 'paragraph']);
+    expect(discard).not.toHaveBeenCalled();
+  }, 30_000);
+
+  it('gives the page words typed while it was renamed', async () => {
+    const running: { instance?: Runtime } = {};
+    const rename = vi.fn(async (_pageId: string, title: string) => {
+      if (title === 'one') await running.instance?.blocks.update('t', { text: 'two' });
+    });
+    const instance = await changeMeanwhile({ rename }, (current) => {
+      running.instance = current;
+
+      return current.blocks.update('t', { text: 'one' });
+    });
+
+    expect(rename.mock.calls.map(([, title]) => title)).toEqual(['one', 'two']);
+    expect((await instance.save()).blocks.map((block) => block.type)).toEqual(['paragraph', 'page', 'paragraph']);
+  }, 30_000);
+
+  it.each([
+    ['has no rename', undefined],
+    ['cannot rename', vi.fn().mockRejectedValue(new Error('no'))],
+  ])('keeps a block with newer words when the host %s', async (_case, rename) => {
+    const discard = vi.fn();
+    const instance = await changeMeanwhile({ discard, rename }, ({ blocks }) => blocks.update('t', { text: 'newer' }));
+    const after = await instance.save();
+
+    expect(after.blocks.map((block) => block.type)).not.toContain('page');
+    expect(JSON.stringify(after.blocks.find((block) => block.id === 't')?.data)).toContain('newer');
+    expect(discard.mock.calls).toEqual([['made']]);
+  }, 30_000);
+
+  it('gives the host the page when the block is gone', async () => {
+    const discard = vi.fn().mockRejectedValue(new Error('no'));
+    const instance = await changeMeanwhile({ discard }, (current) => current.blocks.delete(1, false));
+
+    expect((await instance.save()).blocks.map((block) => block.type)).not.toContain('page');
+    expect(discard.mock.calls).toEqual([['made']]);
+  }, 30_000);
+
+  it('gives the host the page when the link cannot be put in', async () => {
+    const discard = vi.fn();
+    const instance = await boot({ turnIntoPage: true, create: vi.fn().mockResolvedValue({ pageId: 'made' }), discard });
+
+    vi.spyOn(instance.module.blocksAPI, 'insertAt').mockImplementation(() => {
+      throw new Error('no');
+    });
+    await turnIntoPage(instance, 't');
+
+    expect((await instance.save()).blocks.map((block) => block.id)).toEqual(BLOCKS.map((block) => block.id));
+    expect(discard.mock.calls).toEqual([['made']]);
   }, 30_000);
 
   it('is not offered for several blocks at once', async () => {

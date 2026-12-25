@@ -41,13 +41,13 @@ describe('page header look', () => {
     expect(valueOf(ROW_ICON, 'margin-inline-end')).toBe('calc(100% - var(--blok-page-icon-box) + var(--_blok-page-icon-overhang))');
   });
 
-  it('puts 12px between the picture and the tools', () => {
+  it('puts 8px between the picture and the tools, and 4px between the row and the title', () => {
     expect(valueOf(ROW, '--_blok-page-icon-overhang')).toBe('calc((var(--blok-page-icon-box) - var(--blok-page-icon-glyph)) / 2)');
-    expect(valueOf(ROW_ICON, 'margin-block-end')).toBe('calc(var(--blok-space-3) - var(--_blok-page-icon-overhang))');
+    expect(valueOf(ROW_ICON, 'margin-block-end')).toBe('calc(var(--blok-space-2) - var(--_blok-page-icon-overhang))');
   });
 
   it('starts the picture 16px into the header', () => {
-    expect(valueOf(`${ROW}[data-has-icon]`, 'margin-block')).toBe('calc(var(--blok-space-4) - var(--_blok-page-icon-overhang)) 0');
+    expect(valueOf(`${ROW}[data-has-icon]`, 'margin-block')).toBe('calc(var(--blok-space-4) - var(--_blok-page-icon-overhang)) var(--blok-space-1)');
   });
 
   it('lays the icon 42px over the lower edge of a cover, above it', () => {

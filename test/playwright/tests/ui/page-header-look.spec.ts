@@ -86,8 +86,8 @@ for (const width of [1400, 390]) {
 
     expect(at.pictureSize).toBe(78);
     expect(at.pictureTop - at.headerTop).toBeCloseTo(16, 0);
-    expect(at.toolTop - at.pictureEnd).toBeCloseTo(12, 0);
-    expect(at.titleTop - at.toolEnd).toBeCloseTo(0, 0);
+    expect(at.toolTop - at.pictureEnd).toBeCloseTo(8, 0);
+    expect(at.titleTop - at.toolEnd).toBeCloseTo(4, 0);
     expect(at.pictureStart - at.titleStart).toBeCloseTo(0, 0);
     expect(at.toolStart - at.titleStart).toBeCloseTo(0, 0);
   });
@@ -112,6 +112,15 @@ test('the cover can be reached beside the icon', async ({ page }) => {
 
   expect(cover).toBe(true);
 });
+
+for (const [height, cover] of [[530, 159], [900, 270], [1200, 280]] as const) {
+  test(`in a window ${height} tall the cover is ${cover} tall`, async ({ page }) => {
+    await open(page, { icon: ICON, cover: COVER });
+    await page.setViewportSize({ width: 1400, height });
+
+    await expect.poll(async () => (await page.getByTestId('page-cover').boundingBox())?.height).toBeCloseTo(cover, 0);
+  });
+}
 
 test('the page never scrolls sideways at 320', async ({ page }) => {
   await open(page, { icon: ICON }, 320);

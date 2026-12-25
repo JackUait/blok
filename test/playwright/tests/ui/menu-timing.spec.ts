@@ -2,13 +2,18 @@ import type { Page } from '@playwright/test';
 
 import type { Blok } from '@/types';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
-import { selectAllInEditable } from '../helpers/selection';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
+
+interface ToolbarFrame {
+  at: number;
+  opacity: number;
+}
 
 declare global {
   interface Window {
     blokInstance?: Blok;
-    toolbarOpacities?: number[];
+    toolbarFrames?: ToolbarFrame[];
+    releasedAt?: number;
     cardFades?: number;
   }
 }
@@ -38,17 +43,20 @@ const mount = async (page: Page, text: string): Promise<void> => {
 test.describe('Menu timing', () => {
   test.beforeAll(ensureBlokBundleBuilt);
 
-  test('the selection toolbar fades in from its first value and never shows at full strength first', async ({ page }) => {
-    await mount(page, 'Select these words');
+  test('the selection toolbar waits 250 ms after the release, then fades in, and closes with no copy left', async ({ page }) => {
+    await mount(page, 'Select these words with the pointer');
     await page.evaluate((card) => {
-      const seen: number[] = [];
+      const frames: ToolbarFrame[] = [];
 
-      window.toolbarOpacities = seen;
+      window.toolbarFrames = frames;
+      document.addEventListener('pointerup', (event) => {
+        window.releasedAt = event.timeStamp;
+      }, true);
       const sample = (): void => {
         const element = document.querySelector(card);
 
         if (element !== null) {
-          seen.push(Number(getComputedStyle(element).opacity));
+          frames.push({ at: performance.now(), opacity: Number(getComputedStyle(element).opacity) });
         }
         requestAnimationFrame(sample);
       };
@@ -56,13 +64,31 @@ test.describe('Menu timing', () => {
       requestAnimationFrame(sample);
     }, TOOLBAR_CARD);
 
-    await selectAllInEditable(page.locator('[data-blok-id] [contenteditable="true"]'));
-    await expect.poll(() => page.evaluate(() => window.toolbarOpacities?.at(-1))).toBe(1);
+    const text = await page.locator('[data-blok-id] [contenteditable="true"]').boundingBox();
 
-    const opacities = await page.evaluate(() => window.toolbarOpacities ?? []);
+    if (text === null) {
+      throw new Error('The text has no box');
+    }
 
+    const line = text.y + text.height / 2;
+
+    await page.mouse.move(text.x + 4, line);
+    await page.mouse.down();
+    await page.mouse.move(text.x + 120, line, { steps: 8 });
+    await page.mouse.up();
+    await expect.poll(() => page.evaluate(() => window.toolbarFrames?.at(-1)?.opacity)).toBe(1);
+
+    const { frames, releasedAt } = await page.evaluate(() => ({ frames: window.toolbarFrames ?? [], releasedAt: window.releasedAt ?? Infinity }));
+    const opacities = frames.map(({ opacity }) => opacity);
+
+    // 5 ms for the clocks, which browsers round.
+    expect(frames[0].at - releasedAt).toBeGreaterThanOrEqual(245);
     expect(opacities[0]).toBeLessThan(0.5);
     expect(opacities).toEqual([...opacities].sort((a, b) => a - b));
+
+    await page.keyboard.press('Escape');
+    await expect(page.locator(TOOLBAR_CARD)).toHaveCount(0);
+    expect(await page.evaluate(() => document.querySelectorAll('[data-blok-inline-toolbar-ghost]').length)).toBe(0);
   });
 
   test('the insert menu goes at once on Escape, with no fade', async ({ page }) => {

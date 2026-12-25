@@ -10,6 +10,7 @@ const TOUCHED = [
   'ui/menus-pictures', 'accessibility/semantic-contracts', 'accessibility/editor-chrome-axe', 'accessibility/pointer-focus-ring', 'tools/header-notion-parity',
 ];
 
+/** Both arms run all of it: most of these specs never run in WebKit otherwise, so their old state there must be known. */
 export default defineConfig({
   ...base,
   retries: 0,
@@ -18,6 +19,6 @@ export default defineConfig({
   projects: (['chromium', 'webkit'] as const).map((browserName) => ({
     name: browserName,
     use: { browserName },
-    testMatch: (process.env.ARM === 'before' ? CHANGED : [...CHANGED, ...TOUCHED]).map((name) => `**/${name}.spec.ts`),
+    testMatch: [...CHANGED, ...TOUCHED].map((name) => `**/${name}.spec.ts`),
   })),
 });

@@ -215,6 +215,57 @@ describe('a toolbox title', () => {
     expect(update.toolbox.titleEl?.textContent).toBe('Note');
   });
 
+  it('stays when the toolbox setting of the host has none', async () => {
+    const { fixture, Tool, setting } = await open(
+      () => ({ title: TitleComponent, icon: '<svg></svg>' }),
+      { toolbox: { icon: '<b></b>' } }
+    );
+
+    expect(single(setting).icon).toBe('<b></b>');
+    expect(single(setting).titleEl?.textContent).toBe('Note');
+
+    fixture.componentInstance.config = {
+      tools: { note: { class: Tool, toolbox: { icon: '<i></i>' } } },
+    } as Partial<BlokAngularConfig>;
+    await settle(fixture);
+    const [, update] = blokRegistry.last.tools.update.mock.calls[0] as [string, { toolbox: ToolboxConfigEntry }];
+
+    expect(update.toolbox.icon).toBe('<i></i>');
+    expect(update.toolbox.titleEl?.textContent).toBe('Note');
+  });
+
+  it('stays per entry when both toolboxes are lists', async () => {
+    const { setting } = await open(
+      () => [{ title: TitleComponent, icon: '<svg></svg>' }, { title: TitleComponent, icon: '<svg></svg>' }],
+      { toolbox: [{ icon: '<b></b>' }, { title: 'Own' }, { icon: '<i></i>' }] }
+    );
+    const entries = setting as ToolboxConfigEntry[];
+
+    expect(entries.map(({ title, titleEl }) => title ?? titleEl?.textContent)).toEqual(['Note', 'Own', undefined]);
+  });
+
+  it('gives way to a title in the toolbox setting of the host', async () => {
+    const { setting } = await open(() => ({ title: TitleComponent, icon: '<svg></svg>' }), { toolbox: { title: 'Own' } });
+
+    expect(setting).toEqual({ title: 'Own' });
+  });
+
+  it('gives way to a titleKey in the toolbox setting of the host', async () => {
+    const { fixture, Tool, setting } = await open(
+      () => ({ title: TitleComponent, icon: '<svg></svg>' }),
+      { toolbox: { titleKey: 'myNote' } }
+    );
+
+    expect(setting).toEqual({ titleKey: 'myNote' });
+
+    fixture.componentInstance.config = {
+      tools: { note: { class: Tool, toolbox: { titleKey: 'otherNote' } } },
+    } as Partial<BlokAngularConfig>;
+    await settle(fixture);
+
+    expect(blokRegistry.last.tools.update).toHaveBeenCalledWith('note', { toolbox: { titleKey: 'otherNote' } });
+  });
+
   it('is destroyed with the editor', async () => {
     const { fixture, setting } = await open(() => ({ title: TitleComponent, icon: '<svg></svg>' }));
 

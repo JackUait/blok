@@ -77,6 +77,41 @@ describe('StructureWatch', () => {
     expect(order.slice(-5)).toEqual(['box', 'in', 'third', 'fourth', 'end']);
   });
 
+  // Undo replays every changed block while a transaction is open.
+  it('reads the tree once for many questions inside one open write', () => {
+    const mine = store(1);
+
+    mine.fromJSON(Array.from({ length: 300 }, (_, index) => paragraph(`b${index}`)));
+
+    mine.transact(() => {
+      mine.removeBlock('b3');
+      const order = mine.orderedIds();
+      const read = vi.spyOn(Y.Map.prototype, 'get');
+
+      expect(Array.from({ length: 20 }, () => mine.orderedIds())).toEqual(Array.from({ length: 20 }, () => order));
+      expect(read).not.toHaveBeenCalled();
+      read.mockRestore();
+    }, 'local');
+  });
+
+  it('sees every write made inside one open write', () => {
+    const mine = store(1);
+
+    mine.fromJSON([paragraph('a'), paragraph('b'), paragraph('c')]);
+
+    mine.transact(() => {
+      expect(mine.orderedIds()).toEqual(['a', 'b', 'c']);
+      mine.moveBlockTo('c', { parentId: null, afterId: null });
+      expect(mine.orderedIds()).toEqual(['c', 'a', 'b']);
+      mine.removeBlock('a');
+      expect(mine.orderedIds()).toEqual(['c', 'b']);
+      mine.blocksMap.delete('c');
+      expect(mine.orderedIds()).toEqual(['b']);
+      mine.transact(() => mine.addBlock(paragraph('d')), 'local');
+      expect(mine.orderedIds()).toContain('d');
+    }, 'local');
+  });
+
   it('does not answer from before a write that is still being made', () => {
     const mine = store(1);
 

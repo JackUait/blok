@@ -92,12 +92,13 @@ export function expandServerConfig(config: BlokConfig): BlokConfig {
     };
   }
 
+  // Only bookmark and file tools the consumer registered: an entry without a class fails validation.
   const bookmark = config.tools?.bookmark;
   const bookmarkConfig = readToolConfig(bookmark);
   const missingEndpoint = bookmarkConfig?.endpoint === undefined;
   const missingHeaders = headers !== undefined && bookmarkConfig?.headers === undefined;
 
-  if (missingEndpoint || missingHeaders) {
+  if (bookmark !== undefined && (missingEndpoint || missingHeaders)) {
     expanded.tools = {
       ...config.tools,
       bookmark: withConfig(bookmark, {
@@ -107,7 +108,6 @@ export function expandServerConfig(config: BlokConfig): BlokConfig {
     };
   }
 
-  // Only a file tool the consumer registered: an entry without a class fails validation.
   const file = config.tools?.file;
 
   if (file !== undefined && readToolConfig(file)?.previewEndpoint === undefined) {

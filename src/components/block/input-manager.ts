@@ -116,6 +116,11 @@ export class InputManager {
     const anchorNode = SelectionUtils.anchorNode;
     const activeElement = document.activeElement;
 
+    // Every input is in the holder. Finding them all is slow in a block that holds many.
+    if (!this.holder.contains(anchorNode) && !this.holder.contains(activeElement)) {
+      return;
+    }
+
     const resolveInput = (node: Node | null): HTMLElement | undefined => {
       if (!node) {
         return undefined;

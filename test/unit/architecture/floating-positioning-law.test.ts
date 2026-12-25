@@ -248,6 +248,7 @@ const SHARED_POSITION_CALL_CLASSIFICATIONS: Record<string, string> = {
 const CAPTURE_SCROLL_CLASSIFICATIONS: Record<string, string> = {
   'tools/database/peek-page-pan.ts': 'Capture-phase listener reads only its own pan bar scroll and moves the page by a relative offset; it places no floating surface.',
   'components/utils/touch-hold.ts': 'Capture-phase scroll listener cancels a pending touch long-press drag when any scroller moves; it places no floating surface.',
+  'components/modules/drag/utils/dragCursor.ts': 'Capture-phase scroll listener moves the grabbing cursor to the block that scrolled under a still pointer; it places no floating surface.',
   'components/ui/toolbox-preview.ts': 'Capture-phase scroll listener re-places the toolbox hover card when the menu list scrolls and closes it on any other scroll.',
   'components/utils/tooltip.ts': 'Capture-phase scroll listener intentionally dismisses the snapshot tooltip.',
   'components/utils/scroll-thumb.ts': 'Capture-phase listener catches its own scroll area (scroll does not bubble, and a part inside it may be the one scrolling) and moves the thumb inside its host card; it places no floating surface.',

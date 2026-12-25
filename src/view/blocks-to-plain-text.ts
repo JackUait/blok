@@ -7,10 +7,11 @@
  * PURITY CONTRACT: only pure imports (src/shared/*, src/view/*).
  */
 import { databaseRowTitle, inRowOrder, isTemplateRow, titlePropertyIdOf } from '../shared/database-rows';
-import { buildDocumentModel } from './document-model';
+import { walkBlocks } from './block-walk';
+import { buildDocumentModel, isRenamedType } from './document-model';
 import type { DocumentModel, ViewBlock } from './document-model';
 import { createHtmlRenderer } from './blocks-to-html';
-import type { BlocksToHtmlOptions } from './blocks-to-html';
+import type { BlocksToHtmlOptions, ViewBlockRenderer } from './blocks-to-html';
 import { blokDocumentSchema } from './document-schema';
 import { htmlTextContent } from './html-text';
 import { claimedCellTexts, isSyntheticCell, leadingCellText, repairedTableRows } from './table-grid';
@@ -159,7 +160,7 @@ const readPlainText = (
   options: BlocksToPlainTextOptions,
   onBlock?: (visit: IndexBlockVisit) => void
 ): PlainTextResult => {
-  const model: DocumentModel = buildDocumentModel(data, { content: true });
+  const model: DocumentModel = buildDocumentModel(data, { content: true, renderers: options.renderers });
   const sourceBlockId = (block: ViewBlock): string | null =>
     block.id !== undefined && !model.syntheticIds.has(block.id) ? block.id : null;
   const renderers = options.renderers ?? {};
@@ -283,26 +284,55 @@ const readPlainText = (
     }
   };
 
+  /** Blocks whose custom renderer asked for the children. */
+  const drawsChildren = new Set<ViewBlock>();
+
   /**
-   * Deep text of one block and its descendants, joined with single newlines —
-   * used for table cell content.
+   * A custom renderer's output for the block as text. The walk reads the
+   * children itself, so here they are only a comment: it has no text, and the
+   * renderer still sees that there are children.
+   */
+  const customText = (block: ViewBlock, custom: ViewBlockRenderer): string =>
+    htmlTextContent(custom(block.data, {
+      ...htmlRenderer.ctxFor(block),
+      renderChildren: () => {
+        drawsChildren.add(block);
+
+        return model.childrenOf(block.id).length === 0 ? '' : '<!---->';
+      },
+    }));
+
+  /**
+   * One table-cell block's own text. Custom renderers for current types are
+   * not used in cells. A legacy type is only left here for its custom
+   * renderer, and `ownText` cannot read it.
    * @param block - block to read
+   * @param tableOrder - order of the table that holds the cell
+   */
+  const cellBlockText = (block: ViewBlock, tableOrder: number): string => {
+    const custom = ownEntry(renderers, block.type);
+
+    if (custom !== undefined && isRenamedType(block)) {
+      return customText(block, custom);
+    }
+
+    return block.type === 'table' ? tableText(block, tableOrder) : ownText(block);
+  };
+
+  /**
+   * Deep text of blocks and their descendants, joined with single newlines —
+   * used for table cell content.
+   * @param blocks - blocks to read
    */
   const indexedTablePointers = new Set<string>();
-  const deepText = (block: ViewBlock, tableOrder: number): string => {
-    if (block.id !== undefined && active.has(block.id)) {
-      return '';
-    }
+  const deepText = (blocks: ViewBlock[], tableOrder: number): string => {
+    const parts: string[] = [];
 
-    if (block.id !== undefined) {
-      active.add(block.id);
-    }
-
-    try {
+    walkBlocks(blocks, null, (block, context) => {
       noteUnreadable(block);
 
       const pointer = isPagePointer(block.type, block.data) || block.type === 'page-link';
-      const text = block.type === 'table' ? tableText(block, tableOrder) : ownText(block);
+      const text = cellBlockText(block, tableOrder);
       const displayedText = pointer && onBlock !== undefined ? '' : text;
 
       if (pointer && onBlock !== undefined && block.id !== undefined && !indexedTablePointers.has(block.id)) {
@@ -311,16 +341,17 @@ const readPlainText = (
       }
 
       const referenced = block.type === 'table' ? referencedCellIds(block) : undefined;
-      const children = pointer ? [] : model.childrenOf(block.id)
-        .filter((child) => referenced === undefined || child.id === undefined || !referenced.has(child.id));
-      const parts = [displayedText, ...children.map((child) => deepText(child, tableOrder))];
 
-      return parts.filter((part) => part !== '').join('\n');
-    } finally {
-      if (block.id !== undefined) {
-        active.delete(block.id);
-      }
-    }
+      parts.push(displayedText);
+
+      return {
+        children: pointer ? [] : model.childrenOf(block.id)
+          .filter((child) => referenced === undefined || child.id === undefined || !referenced.has(child.id)),
+        context,
+      };
+    }, active);
+
+    return parts.filter((part) => part !== '').join('\n');
   };
 
   /**
@@ -353,7 +384,7 @@ const readPlainText = (
 
       const leading = leadingCellText(cell);
       const own = kids.length > 0
-        ? [...(leading === undefined ? [] : [inlineText(leading)]), ...kids.map((kid) => deepText(kid, order))]
+        ? [...(leading === undefined ? [] : [inlineText(leading)]), deepText(kids, order)]
         : [inlineText(cell.text)];
 
       return [...own, ...claimedCellTexts(cell).map(inlineText)].filter((part) => part !== '').join('\n');
@@ -382,7 +413,7 @@ const readPlainText = (
     const custom = ownEntry(renderers, block.type);
 
     if (custom !== undefined) {
-      const text = htmlTextContent(custom(block.data, htmlRenderer.ctxFor(block)));
+      const text = customText(block, custom);
 
       return text === '' ? [] : [{ text, isList: false }];
     }
@@ -394,11 +425,6 @@ const readPlainText = (
     return text === '' ? [] : [{ text, isList: block.type === 'list' }];
   };
 
-  /**
-   * Walk one block into segments (its own text, then its children's).
-   * @param block - block to walk
-   * @param segments - accumulator
-   */
   const order = { value: 0 };
   /** A database reads its rows in their manual order, each titled from the database's title property. */
   const childrenInReadingOrder = (block: ViewBlock): ViewBlock[] => {
@@ -416,53 +442,42 @@ const readPlainText = (
       }
     });
 
+    // A custom renderer draws every child, in saved order.
+    if (drawsChildren.has(block)) {
+      return children;
+    }
+
     // A `tabs` child is the row page's layout (its view tabs), not database content.
     return [...rows, ...children.filter((child) => child.type !== 'database-row' && child.type !== 'tabs')];
   };
-  const visit = (block: ViewBlock, segments: Segment[]): void => {
-    if (block.id !== undefined && active.has(block.id)) {
-      return;
-    }
-
-    if (block.id !== undefined) {
-      active.add(block.id);
-    }
-
-    try {
-      const blockOrder = order.value++;
-      const own = ownSegments(block, blockOrder);
-
-      segments.push(...own);
-      onBlock?.({ block, sourceBlockId: sourceBlockId(block), ownText: own[0]?.text ?? '', order: blockOrder, inTable: false });
-
-      /**
-       * A table's cells already emitted the children they name, so those are
-       * not re-emitted. A child no cell names is emitted here instead of being
-       * dropped — silently indexing as nothing makes content unfindable.
-       */
-      const referenced = block.type === 'table' && ownEntry(renderers, block.type) === undefined
-        ? referencedCellIds(block)
-        : undefined;
-
-      if ((isPagePointer(block.type, block.data) || block.type === 'page-link') && ownEntry(renderers, block.type) === undefined) {
-        return;
-      }
-
-      childrenInReadingOrder(block)
-        .filter((child) => referenced === undefined || child.id === undefined || !referenced.has(child.id))
-        .forEach((child) => visit(child, segments));
-    } finally {
-      if (block.id !== undefined) {
-        active.delete(block.id);
-      }
-    }
-  };
-
   const segments: Segment[] = [];
 
-  for (const block of model.topLevel) {
-    visit(block, segments);
-  }
+  walkBlocks(model.topLevel, null, (block, context) => {
+    const blockOrder = order.value++;
+    const own = ownSegments(block, blockOrder);
+
+    segments.push(...own);
+    onBlock?.({ block, sourceBlockId: sourceBlockId(block), ownText: own[0]?.text ?? '', order: blockOrder, inTable: false });
+
+    /**
+     * A table's cells already emitted the children they name, so those are
+     * not re-emitted. A child no cell names is emitted here instead of being
+     * dropped — silently indexing as nothing makes content unfindable.
+     */
+    const referenced = block.type === 'table' && ownEntry(renderers, block.type) === undefined
+      ? referencedCellIds(block)
+      : undefined;
+
+    if ((isPagePointer(block.type, block.data) || block.type === 'page-link') && ownEntry(renderers, block.type) === undefined) {
+      return { children: [], context };
+    }
+
+    return {
+      children: childrenInReadingOrder(block)
+        .filter((child) => referenced === undefined || child.id === undefined || !referenced.has(child.id)),
+      context,
+    };
+  }, active);
 
   /**
    * Collected then joined once. Concatenating onto an accumulator instead

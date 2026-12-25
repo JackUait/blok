@@ -81,6 +81,18 @@ describe('HowToCustomToolContent', () => {
       expect(code).toContain('propSchema');
     });
 
+    it('shows the component file and createSvelteBlock for svelte', () => {
+      const { container } = renderHowTo('svelte');
+      expect(screen.getByText('Or write it as a component')).toBeInTheDocument();
+      const code = container.textContent ?? '';
+      // A Svelte component is a file of its own, so there are two snippets.
+      expect(code).toContain('<!-- Callout.svelte -->');
+      expect(code).toContain('$props()');
+      expect(code).toContain("import Callout from './Callout.svelte'");
+      expect(code).toContain('createSvelteBlock');
+      expect(code).toContain('propSchema');
+    });
+
     it('shows createAngularBlock for angular', () => {
       const { container } = renderHowTo('angular');
       expect(screen.getByText('Or write it as a component')).toBeInTheDocument();
@@ -99,6 +111,7 @@ describe('HowToCustomToolContent', () => {
     it.each([
       ['react', 'useBlokInstance', 'childAttributes'],
       ['vue', 'useBlokInstance', 'childAttributes'],
+      ['svelte', 'useBlokInstance', 'childAttributes'],
       ['angular', 'injectBlokInstance', 'mountChildren'],
     ])('documents the container surface for %s', (framework, instanceHook, childHook) => {
       const { container } = renderHowTo(framework);
@@ -122,6 +135,7 @@ describe('HowToCustomToolContent', () => {
     it.each([
       ['react', 'childContentAttributes'],
       ['vue', 'childContentAttributes'],
+      ['svelte', 'childContentAttributes'],
       ['angular', 'childContentAttributes'],
     ])('shows %s containers the content-wrapper decoration hook', (framework, hook) => {
       const { container } = renderHowTo(framework);
@@ -138,6 +152,7 @@ describe('HowToCustomToolContent', () => {
     it.each([
       ['react', 'toolbarAnchorRef'],
       ['vue', 'toolbarAnchorRef'],
+      ['svelte', '{@attach toolbarAnchor}'],
       ['angular', 'setToolbarAnchor'],
     ])('shows %s containers how to name the toolbar anchor from inside', (framework, member) => {
       const { container } = renderHowTo(framework);
@@ -146,7 +161,7 @@ describe('HowToCustomToolContent', () => {
       expect(code).toContain(member);
     });
 
-    it.each(['react', 'vue', 'angular'])(
+    it.each(['react', 'vue', 'svelte', 'angular'])(
       'shows %s containers how to keep Enter inside the container',
       (framework) => {
         const { container } = renderHowTo(framework);
@@ -155,7 +170,7 @@ describe('HowToCustomToolContent', () => {
       }
     );
 
-    it.each(['react', 'vue', 'angular'])(
+    it.each(['react', 'vue', 'svelte', 'angular'])(
       'shows %s containers the post-mount seeding hook',
       (framework) => {
         const { container } = renderHowTo(framework);
@@ -168,7 +183,18 @@ describe('HowToCustomToolContent', () => {
       }
     );
 
-    it.each(['react', 'vue', 'angular'])(
+    it.each(['react', 'vue', 'svelte', 'angular'])(
+      'adds %s children by naming the parent, not by a flat document index',
+      (framework) => {
+        const { container } = renderHowTo(framework);
+        const code = container.textContent ?? '';
+        // insertInsideParent takes a flat index, so a child count puts the step in the wrong place.
+        expect(code).not.toContain('insertInsideParent');
+        expect(code).toContain('blocks.insertAt(');
+      }
+    );
+
+    it.each(['react', 'vue', 'svelte', 'angular'])(
       'never shows %s containers the origin === user seeding gate',
       (framework) => {
         const { container } = renderHowTo(framework);
@@ -193,7 +219,7 @@ describe('HowToCustomToolContent', () => {
     });
   });
 
-  describe('inline tool authoring section (react only)', () => {
+  describe('inline tool authoring section', () => {
     it('is absent for vanilla — there is no inline-tool factory to show', () => {
       renderHowTo();
       expect(screen.queryByText('Inline tools as components')).toBeNull();
@@ -206,6 +232,27 @@ describe('HowToCustomToolContent', () => {
       expect(code).toContain('createReactInlineTool');
       expect(code).toContain('surround');
       expect(code).toContain('checkState');
+    });
+
+    it.each([
+      ['vue', 'createVueInlineTool', 'useInlineTool'],
+      ['svelte', 'createSvelteInlineTool', 'useInlineTool'],
+      ['angular', 'createAngularInlineTool', 'injectInlineTool'],
+    ])('shows the inline tool factory for %s, with nested UI', (framework, factory, access) => {
+      const { container } = renderHowTo(framework);
+      expect(screen.getByText('Inline tools as components')).toBeInTheDocument();
+      const code = container.textContent ?? '';
+      expect(code).toContain(factory);
+      expect(code).toContain(access);
+      expect(code).toContain("mark: { tag: 'span', className: 'my-highlight' }");
+      expect(code).not.toContain('createReactInlineTool');
+    });
+
+    it.each(['react', 'vue', 'svelte', 'angular'])('keeps the color a swatch sets in the %s example', (framework) => {
+      const { container } = renderHowTo(framework);
+      const code = container.textContent ?? '';
+
+      expect(code.slice(code.indexOf('export const TextColor'))).toContain('surround: () => undefined');
     });
 
     it('documents the declarative mark spec with derived surround/checkState/sanitize', () => {

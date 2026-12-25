@@ -33,14 +33,25 @@ const livePages = (read: () => PageHooks | undefined): PageHooks | undefined => 
 const readTrail = (source: TrailSource): BreadcrumbTrail | Promise<BreadcrumbTrail> =>
   typeof source === 'function' ? source() : source;
 
+/**
+ * What the pages of a trail say now, so one edited in place differs. Only the
+ * fields of a page: a host may hang its whole page tree on it.
+ */
+const trailContent = (source: TrailSource): string =>
+  typeof source === 'function'
+    ? ''
+    : JSON.stringify(source.map(({ pageId, title, icon, access, path, status, hasChildren, views }) =>
+      [pageId, title, icon, access, path, status, hasChildren, views]));
+
 const hookNames = (pages: PageHooks | undefined): string =>
   (['children', 'href', 'open', 'subscribe'] as const).filter((name) => pages?.[name] !== undefined).join(',');
 
 /**
  * Notion's breadcrumb bar in a div of your own: the vanilla `Breadcrumbs`
  * from `@bloklabs/core`, kept in step with the props.
- * A new `trail` array is drawn in place. A new `trail` function is read again,
- * so keep its identity stable (`useCallback`) unless the trail really changed.
+ * A changed `trail` array is drawn in place, also one edited in place. A new
+ * `trail` function is read again, so keep its identity stable (`useCallback`)
+ * unless the trail really changed.
  * A change to `look`, `navigator`, `label`, `messages` or `nonce` rebuilds the bar.
  */
 export const Breadcrumbs = forwardRef<HTMLDivElement, BreadcrumbsProps>(
@@ -48,8 +59,8 @@ export const Breadcrumbs = forwardRef<HTMLDivElement, BreadcrumbsProps>(
     const containerRef = useRef<HTMLDivElement | null>(null);
     const instanceRef = useRef<BreadcrumbsRuntime | null>(null);
     const latest = useRef<{ trail: TrailSource; pages: PageHooks | undefined }>({ trail, pages });
-    // The trail the bar shows now: an unchanged trail is not drawn again.
-    const drawnTrail = useRef<TrailSource | null>(null);
+    // The trail on screen: an unchanged one is not drawn again.
+    const drawnTrail = useRef<{ source: TrailSource; content: string } | null>(null);
     const trailIsFunction = typeof trail === 'function';
     const pageHooks = hookNames(pages);
 
@@ -80,7 +91,7 @@ export const Breadcrumbs = forwardRef<HTMLDivElement, BreadcrumbsProps>(
       });
 
       instanceRef.current = instance;
-      drawnTrail.current = source;
+      drawnTrail.current = { source, content: trailContent(source) };
 
       return (): void => {
         instance.destroy();
@@ -91,16 +102,21 @@ export const Breadcrumbs = forwardRef<HTMLDivElement, BreadcrumbsProps>(
     useIsomorphicLayoutEffect(() => {
       const instance = instanceRef.current;
 
-      if (instance === null || drawnTrail.current === trail) {
+      if (instance === null) {
         return;
       }
-      drawnTrail.current = trail;
+      const content = trailContent(trail);
+
+      if (drawnTrail.current?.source === trail && drawnTrail.current.content === content) {
+        return;
+      }
+      drawnTrail.current = { source: trail, content };
       if (typeof trail === 'function') {
         void instance.refresh();
       } else {
         instance.setTrail(trail);
       }
-    }, [trail]);
+    });
 
     // Children are dropped: the div belongs to Blok.
     const { children: _children, ...rest } = divProps as typeof divProps & { children?: unknown };

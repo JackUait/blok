@@ -178,6 +178,41 @@ describe('createAngularBlock onCreated', () => {
     expect(onCreated).toHaveBeenCalledTimes(expected ? 1 : 0);
   });
 
+  it('mounts no component for a probe, which is never shown', () => {
+    const built = vi.fn();
+    const onMounted = vi.fn();
+    const register = vi.spyOn(registry, 'register');
+
+    @Component({ changeDetection: ChangeDetectionStrategy.Default, standalone: true, template: '' })
+    class CountedComponent {
+      public constructor() {
+        built();
+      }
+    }
+    const Tool = createAngularBlock({
+      type: 'ng-card',
+      propSchema: { title: { default: 'Untitled' } },
+      component: CountedComponent,
+      onMounted,
+    });
+    const tool = new Tool({
+      data: {} as BlockToolData,
+      block: makeContainerApi([]),
+      api: makeApi(),
+      readOnly: true,
+      origin: 'probe',
+      config: { [REGISTRY_CONFIG_KEY]: registry },
+    } as BlockToolConstructorOptions);
+
+    expect(tool.render()).toBeInstanceOf(HTMLElement);
+    tool.rendered();
+
+    expect(built).not.toHaveBeenCalled();
+    expect(register).not.toHaveBeenCalled();
+    expect(onMounted).not.toHaveBeenCalled();
+    expect(tool.save()).toEqual({ title: 'Untitled' });
+  });
+
   it('stays silent when no portal registry ever mounted the component', () => {
     const onCreated = vi.fn();
     const Tool = createAngularBlock({

@@ -7,13 +7,13 @@ import { describe, it, expect } from 'vitest';
  * Framework-weight isolation guard.
  *
  * Each framework adapter ships from its own package entry (`@bloklabs/core`,
- * `/react`, `/vue`, `/angular`, `/tools`, `/full`, `/markdown`). A consumer who
+ * `/react`, `/vue`, `/svelte`, `/angular`, `/tools`, `/full`, `/markdown`). A consumer who
  * imports one entry must never pull in another framework's code. We prove this
  * at the source level by walking each entry's static + dynamic import graph and
  * asserting it never crosses into a sibling framework's directory and never
  * imports a foreign framework runtime.
  *
- * Source-level is the right altitude: React/Vue/Angular adapter code is inert
+ * Source-level is the right altitude: adapter code is inert
  * without importing its runtime, so a source graph that never reaches another
  * adapter dir (and never imports a foreign runtime) cannot produce a bundle that
  * carries that framework's weight. This runs without a build, so it catches
@@ -27,14 +27,18 @@ const SRC = path.join(REPO, 'src');
 const FRAMEWORK_DIRS = {
   react: path.join(REPO, 'packages', 'react', 'src'),
   vue: path.join(REPO, 'packages', 'vue', 'src'),
+  svelte: path.join(REPO, 'packages', 'svelte', 'src'),
   angular: path.join(REPO, 'packages', 'angular', 'src'),
 } as const;
+
+const SOURCE_DIRS = [SRC, ...Object.values(FRAMEWORK_DIRS)];
 
 type Framework = keyof typeof FRAMEWORK_DIRS;
 
 const RUNTIME_MATCHERS: Record<Framework, (spec: string) => boolean> = {
   react: (s) => s === 'react' || s.startsWith('react/') || s === 'react-dom' || s.startsWith('react-dom/'),
   vue: (s) => s === 'vue' || s.startsWith('vue/'),
+  svelte: (s) => s === 'svelte' || s.startsWith('svelte/'),
   angular: (s) => s === '@angular/core' || s.startsWith('@angular/'),
 };
 
@@ -57,6 +61,8 @@ function extractSpecifiers(code: string): string[] {
 function resolveRelative(fromFile: string, spec: string): string | null {
   const base = path.resolve(path.dirname(fromFile), spec);
   const candidates = [
+    // The Svelte package writes `./x.js` for `x.ts`.
+    ...(base.endsWith('.js') ? [`${base.slice(0, -3)}.ts`] : []),
     `${base}.ts`,
     `${base}.tsx`,
     path.join(base, 'index.ts'),
@@ -72,13 +78,13 @@ function resolveRelative(fromFile: string, spec: string): string | null {
 }
 
 interface Graph {
-  /** Files reached under src/. */
+  /** Files reached under src/ and the adapters. */
   srcFiles: Set<string>;
   /** Bare (non-relative) import specifiers reached. */
   bareImports: Set<string>;
 }
 
-/** Split one file's imports into in-src dependencies and bare specifiers. */
+/** Split one file's imports into source dependencies and bare specifiers. */
 function fileDeps(file: string): { srcDeps: string[]; bare: string[] } {
   let code: string;
   try {
@@ -93,17 +99,16 @@ function fileDeps(file: string): { srcDeps: string[]; bare: string[] } {
       bare.push(spec);
       continue;
     }
-    // Only recurse into real source files under src/. Type-only `../types` /
-    // `@/types` and the external core resolve outside src/ and are skipped.
+    // Type-only `../types` / `@/types` and the external core resolve outside these and are skipped.
     const resolved = resolveRelative(file, spec);
-    if (resolved !== null && resolved.startsWith(SRC + path.sep)) {
+    if (resolved !== null && SOURCE_DIRS.some((dir) => resolved.startsWith(dir + path.sep))) {
       srcDeps.push(resolved);
     }
   }
   return { srcDeps, bare };
 }
 
-/** Walk the static + dynamic import graph from an entry, staying inside src/. */
+/** Walk the static + dynamic import graph from an entry, staying inside src/ and the adapters. */
 function collectGraph(entry: string): Graph {
   const srcFiles = new Set<string>();
   const bareImports = new Set<string>();
@@ -151,6 +156,7 @@ const ENTRIES: EntrySpec[] = [
   { name: 'markdown (./markdown)', file: path.join(SRC, 'markdown', 'index.ts'), owns: null },
   { name: 'react (@bloklabs/react)', file: path.join(REPO, 'packages', 'react', 'src', 'index.ts'), owns: 'react' },
   { name: 'vue (@bloklabs/vue)', file: path.join(REPO, 'packages', 'vue', 'src', 'index.ts'), owns: 'vue' },
+  { name: 'svelte (@bloklabs/svelte)', file: path.join(REPO, 'packages', 'svelte', 'src', 'index.ts'), owns: 'svelte' },
   { name: 'angular (@bloklabs/angular)', file: path.join(REPO, 'packages', 'angular', 'src', 'index.ts'), owns: 'angular' },
 ];
 
@@ -175,21 +181,28 @@ describe('framework-weight isolation', () => {
     });
   }
 
+  it('follows the Svelte package past its index, into .ts and .svelte files', () => {
+    const files = [...collectGraph(path.join(FRAMEWORK_DIRS.svelte, 'index.ts')).srcFiles].map((file) => path.basename(file));
+
+    expect(files).toEqual(expect.arrayContaining(['useBlok.svelte.ts', 'BlokEditor.svelte', 'BlokContent.svelte', 'keys.ts']));
+  });
+
   it('detectors flag leakage rather than rubber-stamping (guard has teeth)', () => {
-    // A synthetic graph that reaches BOTH react and vue source + runtimes — the
+    // A synthetic graph that reaches every adapter's source + runtimes — the
     // exact shape a real leak would produce. If the detectors returned [] here,
     // the per-entry assertions above would be meaningless.
     const leaky: Graph = {
       srcFiles: new Set([
         path.join(FRAMEWORK_DIRS.react, 'index.ts'),
         path.join(FRAMEWORK_DIRS.vue, 'index.ts'),
+        path.join(FRAMEWORK_DIRS.svelte, 'index.ts'),
         path.join(FRAMEWORK_DIRS.angular, 'index.ts'),
       ]),
-      bareImports: new Set(['react', 'react/jsx-runtime', 'vue', '@angular/core']),
+      bareImports: new Set(['react', 'react/jsx-runtime', 'vue', 'svelte/attachments', '@angular/core']),
     };
 
-    expect(frameworkDirsTouched(leaky).sort()).toEqual(['angular', 'react', 'vue']);
-    expect(frameworkRuntimesImported(leaky).sort()).toEqual(['angular', 'react', 'vue']);
+    expect(frameworkDirsTouched(leaky).sort()).toEqual(['angular', 'react', 'svelte', 'vue']);
+    expect(frameworkRuntimesImported(leaky).sort()).toEqual(['angular', 'react', 'svelte', 'vue']);
 
     // And a clean graph trips nothing.
     const clean: Graph = {

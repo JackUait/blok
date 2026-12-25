@@ -1,5 +1,5 @@
 /**
- * Adapter law (03 §6 item 12, 06 05-Q5): React, Vue and Angular hand the host
+ * Adapter law (03 §6 item 12, 06 05-Q5): React, Vue, Svelte and Angular hand the host
  * the CORE `Blok` type for the live instance. That is why `editor.agent`, and
  * every later API namespace, reaches adapter users with no adapter code. An
  * adapter that narrowed the instance to a type of its own would drop it.
@@ -38,6 +38,15 @@ describe('adapter Blok instance law', () => {
     expect(importsCoreBlok(types)).toBe(true);
     expect(types).toContain('instance: Blok | null');
     expect(types).toContain('Ref<Blok | null>');
+  });
+
+  it('Svelte publishes the core Blok for instance(), onReady and useBlok', () => {
+    const types = read('packages/svelte/types/index.d.ts');
+
+    expect(importsCoreBlok(types)).toBe(true);
+    expect(types).toContain('instance(): Blok | null');
+    expect(types).toContain('onReady?: (editor: Blok) => void');
+    expect(types).toContain('readonly current: Blok | null');
   });
 
   it('Angular exposes the core Blok on instance() and (ready)', () => {

@@ -72,7 +72,7 @@ const publishedPackages: PublishedPackage[] = [
     dir: '.',
     packDir: '.',
     name: '@bloklabs/core',
-    requiredKeywords: [ ...EDITOR_KEYWORDS, 'react', 'vue', 'angular' ],
+    requiredKeywords: [ ...EDITOR_KEYWORDS, 'react', 'vue', 'svelte', 'angular' ],
     requiresReadme: false,
   },
   {
@@ -87,6 +87,13 @@ const publishedPackages: PublishedPackage[] = [
     packDir: 'packages/vue',
     name: '@bloklabs/vue',
     requiredKeywords: [ ...EDITOR_KEYWORDS, 'vue', 'vue3' ],
+    requiresReadme: true,
+  },
+  {
+    dir: 'packages/svelte',
+    packDir: 'packages/svelte',
+    name: '@bloklabs/svelte',
+    requiredKeywords: [ ...EDITOR_KEYWORDS, 'svelte', 'svelte5' ],
     requiresReadme: true,
   },
   {

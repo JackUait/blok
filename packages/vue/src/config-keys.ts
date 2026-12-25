@@ -3,6 +3,7 @@
  * seed/reactive options plus the two return-valued transform hooks). The
  * emit-mapped callbacks — `onReady`/`onChange`/`onSave`/`onAfterRender` — are NOT
  * here: they are derived from Vue emits, gated on listener presence.
+ * `onSaveWithKey` is a declared prop, yet stays out too: core does not know it.
  *
  * Any prop on `<BlokEditor>` whose key is NOT a declared prop falls through to
  * the container div via `$attrs` (Vue removes declared props from `$attrs`
@@ -74,9 +75,9 @@ export type BlokEditorConfigKey = (typeof BLOK_EDITOR_CONFIG_KEYS)[number];
 
 /**
  * Config callbacks that `<BlokEditor>` surfaces as Vue emits (gated on listener
- * presence) instead of declared props.
+ * presence) instead of config props.
  */
-export type EmitMappedConfigKey = 'onReady' | 'onChange' | 'onSave' | 'onAfterRender' | 'onThemeChange' | 'onContrastChange';
+export type EmitMappedConfigKey = 'onReady' | 'onChange' | 'onSave' | 'onSaveWithKey' | 'onAfterRender' | 'onThemeChange' | 'onContrastChange';
 
 /**
  * Compile-time exhaustiveness guard: every `UseBlokConfig` key must be either a

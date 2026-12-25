@@ -10,7 +10,7 @@ export { provideBlok, useBlokDefaults, BLOK_DEFAULT_CONFIG } from './provide-blo
 export { useBlokInstance, BLOK_EDITOR_INSTANCE } from './blok-instance';
 export { createVueBlock } from './createVueBlock';
 export { createVueInlineTool, useInlineTool } from './createVueInlineTool';
-export type { UseBlokConfig, BlokContentProps, BlokTitleProps, BreadcrumbsProps } from './types';
+export type { SavedWithKey, UseBlokConfig, BlokContentProps, BlokTitleProps, BreadcrumbsProps } from './types';
 export type { UseBlokReadyOptions } from './useBlokReady';
 export type {
   UseBlocksApi,

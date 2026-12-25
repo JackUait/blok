@@ -52,6 +52,30 @@ export function Editor() {
 }
 ```
 
+### Switching documents
+
+An edit still unsaved at a document switch is saved after the switch. A handler that looks up the current document id when it runs (in a ref, a store or a mutable variable) then writes the old document under the new id. A `key` on `<BlokEditor>` alone does not help. Use one of these instead.
+
+Give each document its own editor and a handler made for its id. `id` must be a prop or state value, not `idRef.current`:
+
+```tsx
+<BlokEditor key={id} data={docs[id]} onSave={(data) => put(id, data)} />
+```
+
+Or put the document id in `deps` and save with `onSaveWithKey`. It gets the `deps` of the editor that saved:
+
+```tsx
+<BlokEditor
+  deps={[id]}
+  data={docs[id]}
+  onSaveWithKey={({ data, recreateKey }) => put(String(recreateKey?.[0]), data)}
+/>
+```
+
+`onSaveWithKey` fires on every save, like `onSave`. You need only one of them. If you pass both, `onSave` runs first.
+
+`recreateKey` is `undefined` when the editor has no `deps`. React does not show a component its own `key`, so set `deps` too if you use `key` and need `recreateKey`. `useBlok` has the same option. The payload type is `SavedWithKey`.
+
 ## Page title
 
 `BlokTitle` puts the page title in a place you choose, such as above your own page metadata. The editor needs `pageTitle` set: `BlokTitle` only moves the title. When `BlokTitle` unmounts, the title goes back above the first block.

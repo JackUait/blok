@@ -144,6 +144,9 @@ export class TableCellBlocks {
   /** Set by destroy so a frame queued before it cannot repair a table that is gone. */
   private isDestroyed = false;
 
+  /** Set while {@link signalOnce} runs. */
+  private heldSignal: { isDue: boolean } | null = null;
+
   /**
    * Cells that need an empty-check after a block-removed event.
    * A pending microtask will call ensureCellHasBlock for each cell still in this Set.
@@ -2449,7 +2452,31 @@ export class TableCellBlocks {
    * `block.dispatchChange()`, which is exempt from that scoring by design.
    */
   private signalCellReferenceDropped(): void {
+    if (this.heldSignal !== null) {
+      this.heldSignal.isDue = true;
+
+      return;
+    }
     this.onCellReferenceDropped?.();
+  }
+
+  /** Runs `fn` and signals once after it, however many references it drops: each signal reads every cell. */
+  private signalOnce<T>(fn: () => T): T {
+    if (this.heldSignal !== null) {
+      return fn();
+    }
+
+    const held = { isDue: false };
+
+    this.heldSignal = held;
+    try {
+      return fn();
+    } finally {
+      this.heldSignal = null;
+      if (held.isDue) {
+        this.signalCellReferenceDropped();
+      }
+    }
   }
 
   /**
@@ -2774,9 +2801,7 @@ export class TableCellBlocks {
 
     const savedScrollY = window.scrollY;
 
-    const deletePromises = blockIndices.map(index => {
-      return this.api.blocks.delete(index, setCaret);
-    });
+    const deletePromises = this.signalOnce(() => blockIndices.map(index => this.api.blocks.delete(index, setCaret)));
 
     void Promise.all(deletePromises).then(() => {
       if (window.scrollY !== savedScrollY) {

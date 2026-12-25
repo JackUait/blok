@@ -1,11 +1,28 @@
-import type { BlokConfig, Blok, BreadcrumbsOptions, EditorWidth } from '@/types';
+import type { DependencyList } from 'react';
+import type { BlokConfig, Blok, BreadcrumbsOptions, EditorWidth, OutputData } from '@/types';
+
+/** What `onSaveWithKey` gets. */
+export interface SavedWithKey {
+  /** The whole document, as `onSave` gets it. */
+  data: OutputData;
+  /**
+   * The `deps` array the saving editor was built with, or undefined when it had
+   * none. After a document switch it still names the old document, while your
+   * own ref or store names the new one.
+   */
+  recreateKey: DependencyList | undefined;
+}
 
 /**
  * Configuration for useBlok hook.
  * Same as BlokConfig but without `holder` (managed by BlokContent), plus a
  * React-only reactive `width` prop.
  *
- * Reactive props (sync after mount without recreation):
+ * Reactive props (sync after mount without recreation). `hideToolbar`,
+ * `toolbarPosition`, `inlineToolbar`, `theme`, `contrast`, `width` and
+ * `style.tokens` go back to the default of core when they are taken away.
+ * `placeholder` keeps its last text; pass `false` to clear it. With several
+ * editors open, the page then shows the last theme another editor asked for:
  * - `readOnly` — calls `editor.readOnly.set(value)`; the object form also
  *   syncs `hideControls` via `editor.readOnly.set(enabled, { hideControls })`
  * - `hideToolbar` — calls `editor.toolbar.setHidden(value)`
@@ -25,6 +42,11 @@ import type { BlokConfig, Blok, BreadcrumbsOptions, EditorWidth } from '@/types'
  * so `data` + `onSave` form a controlled component without manual `save()` calls.
  */
 export interface UseBlokConfig extends Omit<BlokConfig, 'holder'> {
+  /**
+   * Called on every save, with the `deps` of the editor that saved. Turns saving
+   * on by itself. When `onSave` is given too, `onSave` runs first.
+   */
+  onSaveWithKey?(saved: SavedWithKey): void;
   /** Editor content width mode. Synced reactively after mount via `editor.width.set()`. */
   width?: EditorWidth;
 }

@@ -141,6 +141,7 @@
     "extensible editor",
     "react",
     "vue",
+    "svelte",
     "angular"
   ],
   "sideEffects": [
@@ -163,6 +164,7 @@
     "lint:tests": "eslint test/",
     "lint:types": "tsc --noEmit",
     "lint:angular": "ngc -p tsconfig.spec.json --noEmit",
+    "lint:svelte": "svelte-check --tsconfig packages/svelte/tsconfig.json",
     "i18n:audit": "node scripts/i18n-audit.js",
     "i18n:check": "node scripts/i18n/check-translations.mjs",
     "i18n:check:docs": "node scripts/i18n/check-docs-translations.mjs",
@@ -244,6 +246,7 @@
     "@storybook/html-vite": "10.6.9",
     "@stryker-mutator/core": "10.1.1",
     "@stryker-mutator/vitest-runner": "10.1.1",
+    "@sveltejs/vite-plugin-svelte": "7.4.0",
     "@tailwindcss/node": "4.3.5",
     "@tailwindcss/vite": "4.3.5",
     "@testing-library/dom": "^10.4.2",
@@ -298,6 +301,8 @@
     "rxjs": "7.8.2",
     "serve": "14.2.8",
     "storybook": "10.6.9",
+    "svelte": "^5.63.0",
+    "svelte-check": "4.8.2",
     "tailwindcss": "4.3.5",
     "tslib": "2.9.1",
     "typescript": "6.0.3",

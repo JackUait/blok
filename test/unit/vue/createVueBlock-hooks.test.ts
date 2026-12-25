@@ -113,6 +113,37 @@ describe('block tool hooks of createVueBlock', () => {
     expect(host.textContent).toBe('one two');
   });
 
+  it('opens the block editor on Cmd+Enter through onNavigationEnter, but never in read-only', () => {
+    const onNavigationEnter = vi.fn(() => true);
+    const { tool } = build(defineNote({ onNavigationEnter }));
+    const event = new KeyboardEvent('keydown', { key: 'Enter', metaKey: true });
+
+    expect(call(tool, 'onNavigationActivate', event)).toBe(true);
+    call(tool, 'setReadOnly', true);
+    expect(call(tool, 'onNavigationActivate', event)).toBe(false);
+    expect(onNavigationEnter).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps an own onNavigationActivate working in read-only', () => {
+    const { tool } = build(defineNote({ onNavigationActivate: () => true }), { readOnly: true });
+
+    expect(call(tool, 'onNavigationActivate', new KeyboardEvent('keydown'))).toBe(true);
+  });
+
+  // Core never destroys a probe, so a component in it would live forever.
+  it('mounts no component for a probe, and still answers with its data', async () => {
+    const setup = vi.fn(() => () => h('p'));
+    const onMounted = vi.fn();
+    const { tool, host } = build(defineNote({ setup, onMounted }), { origin: 'probe' });
+
+    await nextTick();
+
+    expect(setup).not.toHaveBeenCalled();
+    expect(onMounted).not.toHaveBeenCalled();
+    expect(host).toBeInstanceOf(HTMLElement);
+    expect(tool.save()).toEqual({ text: 'one' });
+  });
+
   it('gives onMoved the move event', () => {
     const onMoved = vi.fn();
     const { tool } = build(defineNote({ onMoved }));

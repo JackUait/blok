@@ -14,6 +14,7 @@ COPY packages/mcp/package.json packages/mcp/package.json
 COPY packages/presets/package.json packages/presets/package.json
 COPY packages/react/package.json packages/react/package.json
 COPY packages/server/package.json packages/server/package.json
+COPY packages/svelte/package.json packages/svelte/package.json
 COPY packages/vue/package.json packages/vue/package.json
 # node:26 ships neither Corepack (Node stopped distributing it in 25,
 # nodejs/node#57617) nor Yarn Classic (the node:24 image installed that

@@ -4,7 +4,7 @@
  * Each adapter ships a title component that moves the header with
  * `editor.title.mount(host)` and hands it back with `editor.title.mount(null)`.
  * Without the second call the header stays inside a removed element: a dead
- * title the user cannot reach. React and Vue declare their types by hand, so
+ * title the user cannot reach. React, Vue and Svelte declare their types by hand, so
  * the published `.d.ts` must name the component too.
  */
 import { readFileSync } from 'node:fs';
@@ -17,12 +17,13 @@ const read = (relative: string): string => readFileSync(join(REPO_ROOT, relative
 const ADAPTERS = [
   ['packages/react/src/index.ts', 'BlokTitle', 'packages/react/src/BlokTitle.tsx'],
   ['packages/vue/src/index.ts', 'BlokTitle', 'packages/vue/src/BlokTitle.ts'],
+  ['packages/svelte/src/index.ts', 'BlokTitle', 'packages/svelte/src/BlokTitle.svelte'],
   ['packages/angular/src/index.ts', 'BlokTitleComponent', 'packages/angular/src/blok-title.component.ts'],
 ] as const;
 
 describe('page title component — adapter parity', () => {
   it.each(ADAPTERS)('%s exports %s', (index, name) => {
-    expect(read(index), `${index} does not export ${name}`).toMatch(new RegExp(`export \\{ ${name} \\}`));
+    expect(read(index), `${index} does not export ${name}`).toMatch(new RegExp(`export \\{[^}]*\\b${name}\\b[^}]*\\}`));
   });
 
   it.each(ADAPTERS)('%s: %s places the title with title.mount(host)', (_index, _name, source) => {
@@ -34,7 +35,7 @@ describe('page title component — adapter parity', () => {
     expect(read(source), `${source} never calls title.mount(null)`).toMatch(/^\s*(?:[\w$]+\??\.)*title\??\.mount\(null\);/m);
   });
 
-  it.each([['packages/react/types/index.d.ts'], ['packages/vue/types/index.d.ts']])(
+  it.each([['packages/react/types/index.d.ts'], ['packages/vue/types/index.d.ts'], ['packages/svelte/types/index.d.ts']])(
     '%s publishes BlokTitle',
     (path) => {
       expect(read(path), `${path} does not declare BlokTitle`).toContain('export declare const BlokTitle');

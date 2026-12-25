@@ -26,9 +26,9 @@ const REPO_ROOT = path.resolve(__dirname, '../../..');
 /** Directories whose imports are first-party and must be declared. */
 const SCANNED_DIRS = ['src', 'scripts', 'test', 'packages'];
 
-const SCANNED_EXTENSIONS = new Set(['.ts', '.tsx', '.mjs', '.js', '.cjs']);
+const SCANNED_EXTENSIONS = new Set(['.ts', '.tsx', '.mjs', '.js', '.cjs', '.svelte']);
 
-const IGNORED_DIRS = new Set(['node_modules', 'dist', '.git', 'coverage', 'storybook-static']);
+const IGNORED_DIRS = new Set(['node_modules', 'dist', '.svelte-kit', '.git', 'coverage', 'storybook-static']);
 
 /**
  * Bare specifiers that are not npm packages and must not be treated as such:

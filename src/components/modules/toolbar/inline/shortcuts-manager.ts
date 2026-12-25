@@ -53,6 +53,12 @@ export class InlineShortcutManager {
    */
   private shortcutRegistrationScheduled = false;
 
+  /** The pending retry, so destroy() can stop it */
+  private retryTimer: number | null = null;
+
+  /** Set when the start failed: the tools never load after that, so waiting is over. */
+  private retriesStopped = false;
+
   constructor(
     getBlok: () => BlokModules,
     onShortcutPressed: (toolName: string) => Promise<void>,
@@ -112,9 +118,22 @@ export class InlineShortcutManager {
   }
 
   /**
+   * Let a try that is already queued run, and queue no more
+   */
+  public stopRetries(): void {
+    this.retriesStopped = true;
+  }
+
+  /**
    * Clean up shortcuts
    */
   public destroy(): void {
+    if (this.retryTimer !== null) {
+      window.clearTimeout(this.retryTimer);
+      this.retryTimer = null;
+      this.shortcutRegistrationScheduled = false;
+    }
+
     for (const [, shortcut] of this.registeredShortcuts.entries()) {
       Shortcuts.remove(document, shortcut);
     }
@@ -270,21 +289,22 @@ export class InlineShortcutManager {
    * Schedules a retry for shortcut registration
    */
   private scheduleShortcutRegistration(): void {
-    if (this.shortcutsRegistered || this.shortcutRegistrationScheduled) {
+    if (this.retriesStopped || this.shortcutsRegistered || this.shortcutRegistrationScheduled) {
       return;
     }
 
     this.shortcutRegistrationScheduled = true;
 
-    const callback = (): void => {
-      this.shortcutRegistrationScheduled = false;
-      this.tryRegisterShortcuts();
-    };
-
     if (typeof window !== 'undefined' && typeof window.setTimeout === 'function') {
-      window.setTimeout(callback, 0);
+      this.retryTimer = window.setTimeout(() => {
+        this.retryTimer = null;
+        this.shortcutRegistrationScheduled = false;
+        this.tryRegisterShortcuts();
+      }, 0);
     } else {
-      callback();
+      // The flag stays set during this one try, so it cannot call itself forever.
+      this.tryRegisterShortcuts();
+      this.shortcutRegistrationScheduled = false;
     }
   }
 

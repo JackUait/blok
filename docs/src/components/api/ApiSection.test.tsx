@@ -354,6 +354,7 @@ describe('ApiSection', () => {
     it.each([
       ['react', '@bloklabs/react'],
       ['vue', '@bloklabs/vue'],
+      ['svelte', '@bloklabs/svelte'],
       ['angular', '@bloklabs/angular'],
     ])('install command includes the %s adapter package', (framework, adapterPackage) => {
       localStorage.setItem('blok-docs-framework', framework);
@@ -372,6 +373,12 @@ describe('ApiSection', () => {
       localStorage.setItem('blok-docs-framework', 'vue');
       render(<Providers><ApiSection section={mockQuickStartSection} /></Providers>);
       expect(codes().join('\n')).toContain('@bloklabs/vue');
+    });
+
+    it('shows the Svelte adapter setup when Svelte is selected', () => {
+      localStorage.setItem('blok-docs-framework', 'svelte');
+      render(<Providers><ApiSection section={mockQuickStartSection} /></Providers>);
+      expect(codes().join('\n')).toContain('@bloklabs/svelte');
     });
 
     it('switches the configuration example to the selected framework', () => {
@@ -424,6 +431,12 @@ describe('ApiSection', () => {
 
     it('does not show the #editor container markup for the Vue adapter', () => {
       localStorage.setItem('blok-docs-framework', 'vue');
+      render(<Providers><ApiSection section={mockQuickStartSection} /></Providers>);
+      expect(codes().join('\n')).not.toContain('<div id="editor"></div>');
+    });
+
+    it('does not show the #editor container markup for the Svelte adapter', () => {
+      localStorage.setItem('blok-docs-framework', 'svelte');
       render(<Providers><ApiSection section={mockQuickStartSection} /></Providers>);
       expect(codes().join('\n')).not.toContain('<div id="editor"></div>');
     });

@@ -120,7 +120,7 @@ export class TabsTool implements BlockTool, TabsHandle {
     this.noSeed = (data as SeedData | undefined)?.noSeed === true;
     this.draft = layoutDraftOf(data);
     this.layout = layoutOf(data);
-    // A probe instance only reads data and is never destroyed: it must not listen.
+    // A probe is never inserted, only read for its data: it must not listen.
     this.isProbe = origin === 'probe';
 
     if (!this.isProbe) {

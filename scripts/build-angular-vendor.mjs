@@ -40,9 +40,10 @@ import { Component, InjectionToken, ViewChild, computed, inject, signal } from '
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { bootstrapApplication } from '@angular/platform-browser';
 import {
-  BlokContentDirective, BlokEditorComponent, BlokTitleComponent, BlokViewComponent, BLOK_BLOCK_CONTEXT,
+  BlokContentDirective, BlokEditorComponent, BlokTitleComponent, BLOK_BLOCK_CONTEXT,
   createAngularBlock, createAngularInlineTool, injectInlineTool,
 } from '@bloklabs/angular';
+import { BlokViewComponent } from '@bloklabs/angular/view';
 import { Paragraph, Header } from '@bloklabs/core/tools';
 
 @Component({
@@ -405,6 +406,7 @@ await Promise.all([
       '@bloklabs/core',
       '@bloklabs/core/tools',
       '@bloklabs/angular',
+      '@bloklabs/angular/view',
       ...SHARED,
     ],
     tsconfigRaw: { compilerOptions: { experimentalDecorators: true, useDefineForClassFields: false } },

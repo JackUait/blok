@@ -654,6 +654,22 @@ describe('InlineShortcutManager — environments without a timer', () => {
     expect(manager.hasShortcut('bold')).toBe(true);
   });
 
+  it('retries once and stops when there is no window and the tools never come', () => {
+    const manager = createManager(createHost({ inlineTools: new Map<string, InlineToolAdapter>() }));
+    let failure: unknown;
+
+    vi.stubGlobal('window', undefined);
+    try {
+      manager.tryRegisterShortcuts();
+    } catch (error) {
+      failure = error;
+    } finally {
+      vi.unstubAllGlobals();
+    }
+
+    expect(failure).toBeUndefined();
+  });
+
   it('retries synchronously when there is no window at all', () => {
     const tools = new Map<string, InlineToolAdapter>();
     const host = createHost({ inlineTools: tools });

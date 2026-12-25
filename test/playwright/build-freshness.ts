@@ -15,9 +15,11 @@ export const REQUIRED_TEST_ARTIFACTS: string[] = [
   'dist/blok.umd.js',
   'packages/react/dist/index.mjs',
   'packages/vue/dist/index.mjs',
+  'packages/svelte/dist/index.js',
   'packages/angular/dist/package.json',
   'test/playwright/fixtures/vendor/react.mjs',
   'test/playwright/fixtures/vendor/vue.mjs',
+  'test/playwright/fixtures/vendor/svelte-app.mjs',
   'test/playwright/fixtures/vendor/angular/app.mjs',
   'override-extension/payload/current.json',
 ];
@@ -47,9 +49,10 @@ export const BUILD_INPUTS: string[] = [
 
 /**
  * Directory names that never hold build inputs — `dist` is build output
- * (skipping it is what lets `packages` be watched as one tree).
+ * (skipping it is what lets `packages` be watched as one tree), and
+ * `.svelte-kit` holds the working files of svelte-package.
  */
-const IGNORED_DIRS = new Set(['node_modules', '.git', 'dist']);
+const IGNORED_DIRS = new Set(['node_modules', '.git', 'dist', '.svelte-kit']);
 
 /**
  * Most recent modification time of any FILE in a file or directory tree.

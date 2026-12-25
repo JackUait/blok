@@ -383,6 +383,22 @@ describe('InputManager', () => {
   });
 
   describe('updateCurrentInput', () => {
+    // Runs on every change of every block, and a table holds thousands of inputs.
+    it('does not look for inputs while the caret and the focus are in another block', () => {
+      const elsewhere = createNativeInput();
+
+      holder.appendChild(createContentEditable());
+      document.body.appendChild(elsewhere);
+      createInputManager();
+      elsewhere.focus();
+
+      const search = vi.spyOn($, 'findAllInputs');
+
+      inputManager.updateCurrentInput();
+
+      expect(search).not.toHaveBeenCalled();
+    });
+
     it('updates index from native input activeElement', () => {
       const input1 = createContentEditable();
       const nativeInput = createNativeInput();

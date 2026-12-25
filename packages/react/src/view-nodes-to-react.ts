@@ -23,6 +23,9 @@ const BOOLEAN_ATTRIBUTES = new Set([
   'allowfullscreen', 'itemscope',
 ]);
 
+/** React keeps these for itself: as props they would throw, move an element or fill it. */
+const RESERVED_NAMES = new Set(['key', 'ref', 'children']);
+
 /** HTML attribute name → React prop name (beyond the identity mapping). */
 const ATTRIBUTE_NAME_MAP: Record<string, string> = {
   class: 'className',
@@ -126,6 +129,22 @@ const styleStringToObject = (css: string): CSSProperties => {
 };
 
 /**
+ * The React key of an element. Some attributes count only at the start, so a
+ * change of them needs a new element: `defaultChecked`, and the `sandbox` of a
+ * loaded iframe.
+ * @param tag - the element's tag name
+ * @param attrs - sanitized attributes from the view tree
+ * @param index - sibling index
+ */
+const elementKey = (tag: string, attrs: Record<string, string>, index: number): string | number => {
+  if (tag === 'iframe') {
+    return `${index}:${JSON.stringify(attrs)}`;
+  }
+
+  return tag === 'input' && 'checked' in attrs ? `${index}:checked` : index;
+};
+
+/**
  * Map one ViewNode attribute record to React props.
  * @param tag - the element's tag name
  * @param attrs - sanitized attributes from the view tree
@@ -133,10 +152,13 @@ const styleStringToObject = (css: string): CSSProperties => {
  * @param inSvg - whether the element sits in an `<svg>` subtree
  */
 const attrsToProps = (tag: string, attrs: Record<string, string>, key: number, inSvg: boolean): Record<string, unknown> => {
-  // `defaultChecked` counts only on mount, so a changed tick needs a new element.
-  const props: Record<string, unknown> = { key: tag === 'input' && 'checked' in attrs ? `${key}:checked` : key };
+  const props: Record<string, unknown> = { key: elementKey(tag, attrs, key) };
 
   for (const [name, value] of Object.entries(attrs)) {
+    if (RESERVED_NAMES.has(name)) {
+      continue;
+    }
+
     if (name === 'style') {
       props.style = styleStringToObject(value);
       continue;

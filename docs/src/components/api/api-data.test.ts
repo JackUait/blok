@@ -787,6 +787,16 @@ describe("API_SECTIONS", () => {
       expect(depsRow!.description).toContain("recreateKey");
     });
 
+    it("names the keyed save callback of each adapter", () => {
+      const section = API_SECTIONS.find((s) => s.id === "blok-editor");
+      const row = section!.table!.find((entry) => entry.option === "onSaveWithKey");
+
+      expect(row?.type).toBe("(saved: SavedWithKey) => void");
+      expect(row?.description).toContain("`@save-with-key`");
+      expect(row?.description).toContain("`(saveWithKey)`");
+      expect(row?.description).toContain("`{ data, recreateKey }`");
+    });
+
     it("has a usage example showing the controlled data + onSave pair", () => {
       const section = API_SECTIONS.find((s) => s.id === "blok-editor");
       expect(section!.example).toContain("<BlokEditor");

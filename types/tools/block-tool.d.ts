@@ -338,7 +338,8 @@ export type AssetKind = 'image' | 'video' | 'audio' | 'file';
  * - `probe`  — an OFF-TREE instance built only to read a Tool's default data
  *              (`blocks.composeBlockData`). It is never inserted into the
  *              document, yet it still runs `render()` and `rendered()`, so it
- *              must not touch the block tree at all.
+ *              must not touch the block tree at all. `destroy()` follows, and
+ *              `removed()` does not.
  */
 export type BlockOrigin = 'user' | 'api' | 'convert' | 'load' | 'replay' | 'paste' | 'probe';
 

@@ -45,6 +45,7 @@ const EXEMPTIONS: Record<string, string> = {
   'twitter-tweet': 'X/Twitter widgets.js hook — the blockquote is styled by the third-party embed script',
   'text-post-media': 'Threads embed hook — the blockquote is styled by the third-party embed script',
   'is-focused': 'behaviour marker read by Flipper/DomIterator; the visual state comes from [data-blok-focused]',
+  'e2e-highlight': 'the mark class of a custom inline tool in the E2E app of packages/svelte',
   className:
     'not a class at all — it is the VALUE of the `class` key in the HTML-attribute→React-prop map in packages/react/src/view-nodes-to-react.ts, which the harvest cannot tell apart from a class list',
   scss: 'not a class — a search alias under the `css` language key in src/tools/code/language-picker.ts; the key name reads as a class context',

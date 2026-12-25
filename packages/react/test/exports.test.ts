@@ -68,5 +68,6 @@ describe('@bloklabs/react exports', () => {
     expect(ReactApi.USE_BLOK_CONFIG_KEYS).toBe(USE_BLOK_CONFIG_KEYS);
     expect(ReactApi.USE_BLOK_CONFIG_KEYS).toContain('tools');
     expect(ReactApi.USE_BLOK_CONFIG_KEYS).toContain('collaboration');
+    expect(ReactApi.USE_BLOK_CONFIG_KEYS).toContain('onSaveWithKey');
   });
 });

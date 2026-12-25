@@ -1,7 +1,7 @@
 {
   "/": {
-    "hash": "3dd6a11c0e93c496",
-    "date": "2026-12-19"
+    "hash": "3c7833d4892ba0f2",
+    "date": "2026-12-25"
   },
   "/404": {
     "hash": "9fd0cfe88182a0d1",
@@ -20,12 +20,12 @@
     "date": "2026-12-13"
   },
   "/demo": {
-    "hash": "8fc4242ad720670b",
-    "date": "2026-12-13"
+    "hash": "f51312441361c68d",
+    "date": "2026-12-25"
   },
   "/docs": {
-    "hash": "c9b112c90b063f22",
-    "date": "2026-12-19"
+    "hash": "50c4e641ec074111",
+    "date": "2026-12-25"
   },
   "/docs/accessibility": {
     "hash": "468e2c1ac08cfa58",
@@ -52,12 +52,12 @@
     "date": "2026-10-26"
   },
   "/docs/blocks-api": {
-    "hash": "61a8733f5eb03dab",
-    "date": "2026-12-24"
+    "hash": "e9056a322f2e8d0e",
+    "date": "2026-12-25"
   },
   "/docs/blok-editor": {
-    "hash": "dde20f298513ce5f",
-    "date": "2026-12-24"
+    "hash": "8af12ca567865734",
+    "date": "2026-12-25"
   },
   "/docs/bold": {
     "hash": "1cd15e772c819125",
@@ -68,8 +68,8 @@
     "date": "2026-09-08"
   },
   "/docs/breadcrumb": {
-    "hash": "99797ab7a0a00263",
-    "date": "2026-12-14"
+    "hash": "55c7e6fcd23258f0",
+    "date": "2026-12-25"
   },
   "/docs/callout": {
     "hash": "1af22bd9e34104f5",
@@ -100,7 +100,7 @@
     "date": "2026-12-13"
   },
   "/docs/config": {
-    "hash": "d77598f0a1a27b6d",
+    "hash": "10b38eb963ca1aab",
     "date": "2026-12-25"
   },
   "/docs/contrast-api": {
@@ -108,12 +108,12 @@
     "date": "2026-12-15"
   },
   "/docs/core": {
-    "hash": "65a488f21448319b",
-    "date": "2026-12-02"
+    "hash": "613b4cc68fb3269b",
+    "date": "2026-12-25"
   },
   "/docs/custom-block-tool": {
-    "hash": "95f86c2761ccd1be",
-    "date": "2026-12-24"
+    "hash": "39082f142d4fd7c7",
+    "date": "2026-12-25"
   },
   "/docs/database": {
     "hash": "7587896c3f50bd89",
@@ -148,8 +148,8 @@
     "date": "2026-10-07"
   },
   "/docs/events-api": {
-    "hash": "889e8ab1cbe28bb5",
-    "date": "2026-11-25"
+    "hash": "fa931d8bbc34b0fb",
+    "date": "2026-12-25"
   },
   "/docs/file": {
     "hash": "0c556edb11382417",
@@ -164,8 +164,8 @@
     "date": "2026-11-10"
   },
   "/docs/i18n-api": {
-    "hash": "9dcb92165d5164ec",
-    "date": "2026-12-24"
+    "hash": "ac8ef58372f9b7e5",
+    "date": "2026-12-25"
   },
   "/docs/image": {
     "hash": "89d8515d5ee5556f",
@@ -200,8 +200,8 @@
     "date": "2026-12-19"
   },
   "/docs/marks-api": {
-    "hash": "914869e7b8511051",
-    "date": "2026-11-25"
+    "hash": "43b481f121192369",
+    "date": "2026-12-25"
   },
   "/docs/math": {
     "hash": "ce1ef596a40c8203",
@@ -212,8 +212,8 @@
     "date": "2026-09-08"
   },
   "/docs/output-data": {
-    "hash": "6134f11dffce9144",
-    "date": "2026-12-24"
+    "hash": "34304bb336705c03",
+    "date": "2026-12-25"
   },
   "/docs/page": {
     "hash": "a1c1458fb20b9631",
@@ -236,16 +236,16 @@
     "date": "2026-12-13"
   },
   "/docs/quick-start": {
-    "hash": "b9b8250bf0814ead",
-    "date": "2026-09-08"
+    "hash": "ce644dbe5813f1f0",
+    "date": "2026-12-25"
   },
   "/docs/quote": {
     "hash": "6a72049874c5c351",
     "date": "2026-10-07"
   },
   "/docs/readonly-api": {
-    "hash": "0775ddcdc4675c05",
-    "date": "2026-11-25"
+    "hash": "44ac983552dd5a8c",
+    "date": "2026-12-25"
   },
   "/docs/sanitizer-api": {
     "hash": "8c93c4d20e5da2fc",
@@ -272,8 +272,8 @@
     "date": "2026-10-07"
   },
   "/docs/styles-api": {
-    "hash": "e75c4b5ce1f956ce",
-    "date": "2026-12-19"
+    "hash": "3bd059a96e07398d",
+    "date": "2026-12-25"
   },
   "/docs/supSub": {
     "hash": "f4182c1d77d1a87b",
@@ -284,8 +284,8 @@
     "date": "2026-10-06"
   },
   "/docs/tab-sync": {
-    "hash": "8f171b982c903f7f",
-    "date": "2026-12-15"
+    "hash": "88a5014e19d7b681",
+    "date": "2026-12-25"
   },
   "/docs/table": {
     "hash": "7ae14fead3460363",
@@ -316,16 +316,16 @@
     "date": "2026-11-25"
   },
   "/docs/tools-api": {
-    "hash": "94a188e3415d856b",
-    "date": "2026-12-02"
+    "hash": "ed670267ed866f9b",
+    "date": "2026-12-25"
   },
   "/docs/tooltip-api": {
     "hash": "ae6cf1cd5cfcf272",
     "date": "2026-10-22"
   },
   "/docs/tutorial": {
-    "hash": "bdc4eebef4b243ae",
-    "date": "2026-12-13"
+    "hash": "dc74c122adba9a3a",
+    "date": "2026-12-25"
   },
   "/docs/ui-api": {
     "hash": "ca032a6baf9e75fe",
@@ -340,36 +340,36 @@
     "date": "2026-11-25"
   },
   "/docs/use-blocks": {
-    "hash": "4cff5afa835c9fdd",
-    "date": "2026-12-24"
+    "hash": "5a42bf3450dc922c",
+    "date": "2026-12-25"
   },
   "/docs/use-blok-ready": {
-    "hash": "2125c2e919278567",
-    "date": "2026-11-25"
+    "hash": "a18d614e0ca49fd5",
+    "date": "2026-12-25"
   },
   "/docs/video": {
     "hash": "1e7d8f8149901d28",
     "date": "2026-12-02"
   },
   "/docs/view-api": {
-    "hash": "78f4dfa4fc072826",
-    "date": "2026-11-25"
+    "hash": "749eae254f9dce70",
+    "date": "2026-12-25"
   },
   "/docs/view-state-api": {
     "hash": "1981c1ecf65077dc",
     "date": "2026-10-06"
   },
   "/docs/width-api": {
-    "hash": "0fc301eed821cffe",
-    "date": "2026-09-08"
+    "hash": "46e3ccbbaf93caba",
+    "date": "2026-12-25"
   },
   "/migration": {
-    "hash": "3ebcf3664b3a5ee4",
-    "date": "2026-12-13"
+    "hash": "afe8a20ec2956527",
+    "date": "2026-12-25"
   },
   "/migration/reference": {
-    "hash": "dd08362ad076f78f",
-    "date": "2026-12-13"
+    "hash": "8e0fb4119d92b57b",
+    "date": "2026-12-25"
   },
   "/presets": {
     "hash": "6b40043f0332a06e",

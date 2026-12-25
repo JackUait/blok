@@ -406,6 +406,7 @@ if (isDirectRun) {
   const WORKSPACE_MANIFESTS = [
     'packages/react/package.json',
     'packages/vue/package.json',
+    'packages/svelte/package.json',
     'packages/angular/package.json',
     'packages/cli/package.json',
     'packages/presets/package.json',

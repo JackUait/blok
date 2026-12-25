@@ -90,6 +90,92 @@ describe('BreadcrumbsComponent', () => {
     expect(host().querySelector('nav')).toBe(nav);
   });
 
+  it('draws a trail array edited in place', () => {
+    const trail = [page('Home'), page('Plans')];
+    const fixture = mountHost((h) => {
+      h.trail = trail;
+    });
+
+    trail.push(page('Ideas'));
+    fixture.detectChanges();
+    expect(crumbTexts()).toEqual(['Home', 'Plans', 'Ideas']);
+
+    trail[0].title = 'Start';
+    fixture.detectChanges();
+    expect(crumbTexts()).toEqual(['Start', 'Plans', 'Ideas']);
+  });
+
+  it('does not draw an unchanged trail again', () => {
+    const fixture = mountHost();
+    const crumb = host().querySelector('[data-blok-crumb]');
+
+    fixture.componentInstance.pages = undefined;
+    fixture.detectChanges();
+
+    expect(host().querySelector('[data-blok-crumb]')).toBe(crumb);
+  });
+
+  it('draws a new array with the same pages, so changed links show', () => {
+    const base = { path: '/a' };
+    const fixture = mountHost((h) => {
+      h.pages = { href: (id) => `${base.path}/${id}` };
+    });
+
+    base.path = '/b';
+    fixture.componentInstance.trail = [page('Home'), page('Plans')];
+    fixture.detectChanges();
+
+    expect(host().querySelector('[data-blok-crumb-page="Home"]')?.getAttribute('href')).toBe('/b/Home');
+  });
+
+  it('takes pages that point back at each other', () => {
+    interface TreePage extends PageSearchResult {
+      parent?: TreePage;
+      children: TreePage[];
+    }
+    const home: TreePage = { ...page('Home'), children: [] };
+    const plans: TreePage = { ...page('Plans'), parent: home, children: [] };
+
+    home.children.push(plans);
+    const fixture = mountHost((h) => {
+      h.trail = [home, plans];
+    });
+
+    expect(crumbTexts()).toEqual(['Home', 'Plans']);
+    plans.title = 'Ideas';
+    fixture.detectChanges();
+    expect(crumbTexts()).toEqual(['Home', 'Ideas']);
+  });
+
+  it('draws a class instance and its icon edited in place', () => {
+    class PageModel implements PageSearchResult {
+      public icon = { type: 'emoji' as const, value: 'A' };
+      readonly #name = { value: 'Home' };
+
+      public constructor(public readonly pageId: string) {}
+
+      public get title(): string {
+        return this.#name.value;
+      }
+
+      public rename(value: string): void {
+        this.#name.value = value;
+      }
+    }
+    const home = new PageModel('Home');
+    const fixture = mountHost((h) => {
+      h.trail = [home];
+    });
+
+    home.rename('Start');
+    fixture.detectChanges();
+    expect(crumbTexts()).toEqual(['AStart']);
+
+    home.icon.value = 'B';
+    fixture.detectChanges();
+    expect(crumbTexts()).toEqual(['BStart']);
+  });
+
   it('reads a function trail once on mount', async () => {
     const trail = vi.fn(() => [page('Home')]);
 

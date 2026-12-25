@@ -3532,6 +3532,55 @@ describe('Toolbox', () => {
       expect(calls).not.toContainEqual(['toolbox-section-basic', true]);
     });
 
+    it('shows a search-only entry while a query is typed, not in the plain list', () => {
+      const tools = createToolsCollection([
+        ['header', makeTool('header', [
+          { title: 'Heading 1', icon: svg, name: 'header-1', section: 'basic' },
+          { title: 'Heading 5', icon: svg, name: 'header-5', section: 'basic', searchOnly: true },
+        ])],
+      ]);
+      const toolbox = new Toolbox({ api: mocks.api, tools, i18nLabels, i18n: mockI18n });
+      const editable = mocks.blockAPI.holder.querySelector('[contenteditable="true"]');
+      const lastToggle = (): unknown => mockPopoverInstance.toggleItemHiddenByName.mock.calls.filter(([name]) => name === 'header-5').at(-1);
+      const type = (text: string): void => {
+        if (editable === null) {
+          throw new Error('The block has no editable');
+        }
+        editable.textContent = text;
+        editable.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+
+      toolbox.open(false);
+      expect(lastToggle()).toEqual(['header-5', true]);
+      type('head');
+      expect(lastToggle()).toEqual(['header-5', false]);
+      type('');
+      expect(lastToggle()).toEqual(['header-5', true]);
+      expect(mockPopoverInstance.toggleItemHiddenByName.mock.calls.map(([name]) => name)).not.toContain('header-1');
+    });
+
+    it('keeps a search-only entry hidden while typing where its tool is not allowed', () => {
+      const tools = createToolsCollection([
+        ['paragraph', makeTool('paragraph', { title: 'Text', icon: svg, section: 'basic' })],
+        ['table', makeTool('table', { title: 'Table', icon: svg, name: 'table', section: 'basic', searchOnly: true })],
+      ]);
+      const cell = document.createElement('div');
+
+      cell.setAttribute('data-blok-table-cell-blocks', '');
+      cell.appendChild(mocks.blockAPI.holder);
+      const toolbox = new Toolbox({ api: mocks.api, tools, i18nLabels, i18n: mockI18n });
+      const editable = mocks.blockAPI.holder.querySelector('[contenteditable="true"]');
+
+      toolbox.open(false);
+      if (editable !== null) {
+        editable.textContent = 'tab';
+        editable.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+
+      expect(mockPopoverInstance.filterItems).toHaveBeenCalledWith('tab');
+      expect(mockPopoverInstance.toggleItemHiddenByName.mock.calls.filter(([name]) => name === 'table').at(-1)).toEqual(['table', true]);
+    });
+
     it('restores the hidden section header when the toolbox closes', () => {
       const tools = createToolsCollection([
         ['paragraph', makeTool('paragraph', { title: 'Text', icon: svg, section: 'basic' })],

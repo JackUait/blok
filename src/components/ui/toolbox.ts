@@ -385,6 +385,9 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
   /** Popover names of the "· Turn into" rows. */
   private turnIntoEntryNames: string[] = [];
 
+  /** Entries that only a typed query shows (`searchOnly`). */
+  private searchOnlyEntries: Array<{ name: string; toolName: string }> = [];
+
   /** Whether the block the menu opened in can be turned into another type. */
   private canTurnIntoHere = false;
 
@@ -569,7 +572,7 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
      * can become another type (a text block, not an image or a table).
      */
     this.canTurnIntoHere = this.blockTurnsIntoOthers(currentBlock);
-    this.syncTurnIntoRows('');
+    this.syncSearchOnlyRows('');
 
     /**
      * Always anchor the popover to a rect derived from the current context,
@@ -763,7 +766,7 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
       // A rebuilt or destroyed menu drops this one.
       whenIdle(() => {
         if (this.popover === popover && !this.opened) {
-          this.syncTurnIntoRows('');
+          this.syncSearchOnlyRows('');
           popover.prewarmSize();
           // Its own idle task: each of the two styles the whole menu.
           whenIdle(() => {
@@ -1107,6 +1110,7 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
     };
 
     const turnIntoNames: string[] = [];
+    const searchOnlyEntries: Array<{ name: string; toolName: string }> = [];
     const entriesWithSections = this.toolsToBeDisplayed
       .reduce<SectionedToolboxEntry[]>((acc, tool) => {
         const { toolbox } = tool;
@@ -1130,6 +1134,10 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
             name: item.name ?? tool.name,
             section,
           });
+
+          if (item.searchOnly === true) {
+            searchOnlyEntries.push({ name: item.name ?? tool.name, toolName: tool.name });
+          }
 
           if (index === 0 && Toolbox.TURN_INTO_ROW_TOOLS.has(tool.name)) {
             const name = `${tool.name}-turn-into`;
@@ -1158,6 +1166,7 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
     this.hiddenEntryNames = new Set();
     this.hiddenSectionHeaders = new Set();
     this.turnIntoEntryNames = turnIntoNames;
+    this.searchOnlyEntries = searchOnlyEntries;
 
     /**
      * Sectioning is opt-in per entry: with no declared sections the toolbox
@@ -2043,19 +2052,26 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
       );
     }
 
-    this.syncTurnIntoRows(query);
+    this.syncSearchOnlyRows(query);
     this.popover?.filterItems(query);
   };
 
   /**
-   * Shows the "· Turn into" rows only while a query is typed, as in Notion,
-   * and never for a tool the menu hides here.
+   * Shows the "· Turn into" rows and the search-only entries only while a
+   * query is typed, and never for a tool the menu hides here.
    * @param query - the text typed after "/"
    */
-  private syncTurnIntoRows(query: string): void {
+  private syncSearchOnlyRows(query: string): void {
     for (const name of this.turnIntoEntryNames) {
       const toolName = name.slice(0, -'-turn-into'.length);
       const hidden = query.trim() === '' || !this.canTurnIntoHere || this.restrictedToolNames.includes(toolName);
+
+      if (hidden !== this.hiddenEntryNames.has(name)) {
+        this.toggleEntryHidden(name, hidden);
+      }
+    }
+    for (const { name, toolName } of this.searchOnlyEntries) {
+      const hidden = query.trim() === '' || this.restrictedToolNames.includes(toolName);
 
       if (hidden !== this.hiddenEntryNames.has(name)) {
         this.toggleEntryHidden(name, hidden);

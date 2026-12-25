@@ -129,6 +129,29 @@ describe('buildConvertMenuEntries', () => {
     expect(entries.map((e) => e.name)).toEqual(['paragraph', 'header-1', 'bulleted-list', 'toggle', 'code', 'quote', 'callout', 'toggle-header-1']);
   });
 
+  it('puts the equation between the callout and the toggle headings', () => {
+    const tools = [
+      createToolStub('header', [{ icon: '<svg>t1</svg>', titleKey: 'tools.header.toggleHeading1', name: 'toggle-header-1', section: 'advanced' }]),
+      createToolStub('math', [{ icon: '<svg>m</svg>', titleKey: 'math', section: 'advanced' }]),
+      createToolStub('callout', [{ icon: '<svg>c</svg>', titleKey: 'callout', section: 'basic' }]),
+    ];
+
+    expect(buildConvertMenuEntries(tools, createI18n()).map((e) => e.name)).toEqual(['callout', 'math', 'toggle-header-1']);
+  });
+
+  it('leaves out a search-only entry, unless the block already is one', () => {
+    const levels = (current: number): BlockToolAdapter => createToolStub('header', [4, 5, 6].map((level) => ({
+      icon: '<svg>h</svg>',
+      titleKey: `tools.header.heading${level}`,
+      name: `header-${level}`,
+      ...(level > 4 ? { searchOnly: true } : {}),
+      ...(level === current ? { [CURRENT_CONVERT_VARIANT]: true } : {}),
+    })));
+
+    expect(buildConvertMenuEntries([levels(4)], createI18n()).map((e) => e.name)).toEqual(['header-4']);
+    expect(buildConvertMenuEntries([levels(5)], createI18n())).toMatchObject([{ name: 'header-4' }, { name: 'header-5', isCurrent: true }]);
+  });
+
   it('keeps the current entry of any kind, so search finds the block\'s own type', () => {
     const paragraph = createToolStub('paragraph', [
       { icon: '<svg>p</svg>', titleKey: 'text', [CURRENT_CONVERT_VARIANT]: true } as NonNullable<BlockToolAdapter['toolbox']>[number],

@@ -68,10 +68,10 @@ test.beforeEach(async ({ page }) => {
 });
 
 const LIST_ORDER = [
-  'Text', 'Heading 1', 'Heading 2', 'Heading 3', 'Heading 4', 'Heading 5', 'Heading 6',
+  'Text', 'Heading 1', 'Heading 2', 'Heading 3', 'Heading 4',
   // Notion's Turn into order (selection lab RULES M13).
   'Bulleted list', 'Numbered list', 'To-do list', 'Toggle list', 'Code', 'Quote', 'Callout',
-  'Toggle heading 1', 'Toggle heading 2', 'Toggle heading 3', 'Toggle heading 4', 'Toggle heading 5', 'Toggle heading 6',
+  'Toggle heading 1', 'Toggle heading 2', 'Toggle heading 3', 'Toggle heading 4',
 ];
 
 const conversionMenu = (page: Page): Locator =>

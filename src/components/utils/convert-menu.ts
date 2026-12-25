@@ -47,7 +47,7 @@ const sectionRank = (section: string | undefined): number => {
 };
 
 // Notion's Turn into order (RULES M13). A tool not named here follows them, by section.
-const NOTION_ORDER = ['paragraph', 'heading', 'page', 'list', 'toggle', 'code', 'quote', 'callout', 'toggle-heading'];
+const NOTION_ORDER = ['paragraph', 'heading', 'page', 'list', 'toggle', 'code', 'quote', 'callout', 'math', 'toggle-heading'];
 
 const notionRank = (toolName: string, group: ConvertMenuEntry['group']): number => {
   const rank = NOTION_ORDER.indexOf(group ?? toolName);
@@ -81,6 +81,12 @@ export const buildConvertMenuEntries = (
         return;
       }
 
+      const isCurrent = CURRENT_CONVERT_VARIANT in toolboxItem && toolboxItem[CURRENT_CONVERT_VARIANT] === true;
+
+      if (toolboxItem.searchOnly === true && !isCurrent) {
+        return;
+      }
+
       const titleKey = toolboxItem.titleKey;
       const resolvedTitleKey = titleKey?.includes('.') ? titleKey : `toolNames.${titleKey}`;
       const englishTitleKey = titleKey ? resolvedTitleKey : undefined;
@@ -91,8 +97,6 @@ export const buildConvertMenuEntries = (
       const headingKind = titleKey?.match(/^tools\.header\.(heading|toggleHeading)[1-6]$/)?.[1];
       const regularHeadingGroup = headingKind === 'heading' ? 'heading' : undefined;
       const group = headingKind === 'toggleHeading' ? 'toggle-heading' : regularHeadingGroup;
-
-      const isCurrent = CURRENT_CONVERT_VARIANT in toolboxItem && toolboxItem[CURRENT_CONVERT_VARIANT] === true;
 
       entries.push({ rank: notionRank(tool.name, group), section: sectionRank(toolboxItem.section), entry: {
         icon: toolboxItem.icon,

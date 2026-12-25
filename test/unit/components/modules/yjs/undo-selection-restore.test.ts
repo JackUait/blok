@@ -365,6 +365,53 @@ describe('UndoHistory: the selection at the undo press', () => {
     expect(caret.setToInput).not.toHaveBeenCalled();
   });
 
+  /** Undoes a step made with these blocks selected, then rebuilds block b as a new, unselected block. */
+  const undoAndRebuild = (selected: string[]): FakeBlock => {
+    window.getSelection()?.removeAllRanges();
+    blocks.forEach((block) => Object.assign(block, { selected: selected.includes(block.id) }));
+    history.beginGesture('discrete');
+    write('indented');
+    history.undo();
+
+    const rebuilt = makeBlock('b', 'Beta');
+
+    blocks[1].holder.remove();
+    blocks[1] = rebuilt;
+    selectBlock.mockClear();
+    vi.mocked(blok.BlockSelection.clearSelection).mockClear();
+
+    return rebuilt;
+  };
+
+  it('selects only the rebuilt block again when the rest of the selection still stands', () => {
+    const rebuilt = undoAndRebuild(['a', 'b', 'c']);
+
+    history.reapplyCaretAfterRebuild('b');
+
+    expect(blocks.map((block) => block.selected)).toEqual([true, true, true]);
+    expect(selectBlock.mock.calls).toEqual([[rebuilt]]);
+    expect(blok.BlockSelection.clearSelection).not.toHaveBeenCalled();
+    expect(blok.BlockManager.currentBlock).toBe(blocks[0]);
+  });
+
+  it('restores the whole selection after a rebuild when another block got selected', () => {
+    undoAndRebuild(['a', 'b']);
+    blocks[2].selected = true;
+
+    history.reapplyCaretAfterRebuild('b');
+
+    expect(blocks.map((block) => block.selected)).toEqual([true, true, false]);
+  });
+
+  it('selects the other blocks again too when a rebuild finds them unselected', () => {
+    undoAndRebuild(['a', 'b', 'c']);
+    blocks[2].selected = false;
+
+    history.reapplyCaretAfterRebuild('b');
+
+    expect(blocks.map((block) => block.selected)).toEqual([true, true, true]);
+  });
+
   it('leaves the caret alone after a rebuild when the user has moved it', () => {
     putCaret(blocks[0], 5);
     history.beginGesture('typing');

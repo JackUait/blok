@@ -2924,9 +2924,44 @@ export class UndoHistory {
 
     const restored = snapshot.blocks ?? [snapshot.blockId];
 
+    if (snapshot.blocks !== undefined && this.reselectRebuilt(snapshot.blocks, snapshot.shown ?? [], blockId)) {
+      return;
+    }
+
     if (restored.some((id) => this.isSelfOrInside(id, blockId))) {
       this.restoreCaretSnapshot(snapshot);
     }
+  }
+
+  /**
+   * Selects a rebuilt block again and leaves the rest of the restored selection as it is.
+   * One replay can rebuild many blocks, and selecting all of them each time is quadratic.
+   * @param ids - the restored selection
+   * @param shown - see {@link CaretSnapshot.shown}
+   * @param blockId - the rebuilt block
+   * @returns false when the whole selection has to be restored instead
+   */
+  private reselectRebuilt(ids: readonly string[], shown: readonly string[], blockId: string): boolean {
+    const { BlockManager, BlockSelection } = this.blok;
+    const wanted = new Set(ids);
+
+    // A single block also takes navigation mode, which only the whole restore sets.
+    if (wanted.size < 2 || !wanted.has(blockId) || BlockSelection.selectedBlocks.some(block => !wanted.has(block.id))) {
+      return false;
+    }
+
+    const found = ids.flatMap((id) => BlockManager.getBlockById(id) ?? []);
+
+    if (found.length < 2) {
+      return false;
+    }
+
+    this.reopenShown(shown);
+    BlockManager.currentBlock = found[0];
+    found.filter(block => block.id === blockId || !block.selected).forEach(block => BlockSelection.selectBlock(block));
+    this.blurFocusedBlock();
+
+    return true;
   }
 
   /**
@@ -4697,14 +4732,19 @@ export class UndoHistory {
     // A focused input gets its caret back after the replay's DOM writes.
     // Focus goes to the body, as after Escape: that is Blok's block-selection
     // focus model. "Never drop focus to the body" (FR4) is for caret steps.
-    const active = document.activeElement;
-
-    if (active instanceof HTMLElement && BlockManager.getBlockByChildNode(active) !== undefined) {
-      active.blur();
-    }
+    this.blurFocusedBlock();
     BlockSelection.adoptSelectionIntoNavigationMode();
 
     return true;
+  }
+
+  /** Takes the focus out of a block, so a block selection holds the keys. */
+  private blurFocusedBlock(): void {
+    const active = document.activeElement;
+
+    if (active instanceof HTMLElement && this.blok.BlockManager.getBlockByChildNode(active) !== undefined) {
+      active.blur();
+    }
   }
 
   /**

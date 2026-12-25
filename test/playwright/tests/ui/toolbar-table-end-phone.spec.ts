@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
-import { openBlok } from '../helpers/touch';
+import { openBlok, PHONE } from '../helpers/touch';
 
 test.use({ viewport: { width: 390, height: 844 } });
 
@@ -59,4 +59,37 @@ test('the block handle above a table opens the menu of the table', async ({ page
   await page.getByTestId('settings-toggler').click();
   await expect(page.getByTestId('block-tunes-popover')).toHaveAttribute('data-blok-popover-opened', 'true');
   await expect(page.locator('[data-blok-testid="block-wrapper"][data-blok-selected="true"]')).toHaveAttribute('data-blok-id', 'table');
+});
+
+test.describe('by finger', () => {
+  test.use(PHONE);
+
+  const LINE = 'A line that is long enough to fill the whole width of the phone and to go on over the next one, right up to its very end';
+  const buttonsShown = (page: Page): Promise<boolean> => page.getByTestId('settings-toggler').evaluate((node) => node.checkVisibility({ opacityProperty: true, visibilityProperty: true }));
+  const caretBlock = (page: Page): Promise<string | null | undefined> => page.evaluate(() => {
+    const node = document.getSelection()?.anchorNode;
+
+    return (node instanceof Element ? node : node?.parentElement)?.closest('[data-blok-id]')?.getAttribute('data-blok-id');
+  });
+
+  test('a tap on the line above a table sets the caret there, also where the buttons stood', async ({ page }) => {
+    await openBlok(page, [
+      { id: 'above', type: 'paragraph', data: { text: LINE } },
+      { id: 'table', type: 'table', data: { withHeadings: false, content: [['Rye', 'Oat']] } },
+    ]);
+    await page.locator('[data-blok-table-cell]').last().tap();
+    await expect.poll(() => buttonsShown(page)).toBe(true);
+    const stood = await page.getByTestId('settings-toggler').boundingBox();
+    const line = await page.locator('[data-blok-id="above"] [contenteditable="true"]').boundingBox();
+    const y = (line?.y ?? 0) + (line?.height ?? 0) - 14;
+
+    await page.touchscreen.tap((line?.x ?? 0) + 30, y);
+    await expect.poll(() => caretBlock(page)).toBe('above');
+    await expect.poll(async () => (await page.getByTestId('settings-toggler').boundingBox())?.y).not.toBe(stood?.y);
+
+    await page.keyboard.type('x');
+    await page.touchscreen.tap((stood?.x ?? 0) + 6, y);
+    await expect.poll(() => caretBlock(page)).toBe('above');
+    await expect(page.getByTestId('block-tunes-popover')).toHaveCount(0);
+  });
 });

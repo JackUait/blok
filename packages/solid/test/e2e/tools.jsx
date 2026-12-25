@@ -1,5 +1,5 @@
-import { createSolidBlock, createSolidInlineTool } from '@bloklabs/solid';
-import { createContext, createSignal, Show, useContext } from 'solid-js';
+import { createSolidBlock, createSolidInlineTool, useInlineTool } from '@bloklabs/solid';
+import { createContext, createSignal, For, Show, useContext } from 'solid-js';
 
 export const TeamContext = createContext('no team');
 
@@ -81,4 +81,36 @@ export const UnderlineTool = createSolidInlineTool({
   title: 'Underline',
   component: UnderlineIcon,
   mark: { tag: 'u' },
+});
+
+const PALETTE = ['#d97706', '#2563eb'];
+
+const ColorMenu = (props) => {
+  const tool = useInlineTool();
+
+  return (
+    <span data-blok-testid="color-menu" data-active={String(props.active)} style={{ display: 'flex' }}>
+      <For each={PALETTE}>
+        {(color) => (
+          <button
+            type="button"
+            aria-label={color}
+            data-blok-testid={`swatch-${color}`}
+            style={{ background: color, width: '8px', height: '16px', padding: 0, border: 0 }}
+            onClick={() => tool.mark?.apply({ color })}
+          />
+        )}
+      </For>
+    </span>
+  );
+};
+
+/** The color example of the docs site (HowToCustomToolContent.tsx). Keep the two the same. */
+export const TextColorTool = createSolidInlineTool({
+  type: 'textColor',
+  title: 'Text color',
+  component: ColorMenu,
+  // The swatches set the mark. Without this, the click also toggles the mark off.
+  surround: () => undefined,
+  mark: { tag: 'mark', style: { color: (state) => state.color } },
 });

@@ -1,7 +1,7 @@
 import { BlokEditor, BlokTitle } from '@bloklabs/solid';
 import { createMemo, createSignal, Show } from 'solid-js';
 import { providerOf } from './major';
-import { CounterTool, FieldTool, HighlightTool, PanelTool, TeamContext, UnderlineTool } from './tools';
+import { CounterTool, FieldTool, HighlightTool, PanelTool, TeamContext, TextColorTool, UnderlineTool } from './tools';
 
 const page = (id, text) => ({ blocks: [{ id, type: 'paragraph', data: { text } }] });
 
@@ -36,6 +36,7 @@ export const App = (props) => {
     field: FieldTool,
     highlight: HighlightTool,
     e2eUnderline: UnderlineTool,
+    textColor: TextColorTool,
   }));
 
   const save = async () => {

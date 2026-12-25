@@ -803,6 +803,8 @@ export const TextColor = createSolidInlineTool({
   type: 'textColor',
   titleKey: 'textColor',
   component: ColorMenu,
+  // The swatches set the mark. Without this, the click also toggles the mark off.
+  surround: () => undefined,
   mark: {
     tag: 'mark',
     style: { color: (state: { color: string }) => state.color },

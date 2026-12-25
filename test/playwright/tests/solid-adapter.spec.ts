@@ -352,6 +352,34 @@ for (const { name, url } of MAJORS) {
           await expect(page.getByTestId('bound')).toContainText(saved);
         });
       }
+
+      test('a swatch in an inline tool colors the selection, and the next swatch changes the color', async ({ page }) => {
+        const errors: string[] = [];
+
+        page.on('pageerror', (error) => errors.push(error.message));
+        page.on('console', (message) => {
+          if (message.type() === 'error' || message.type() === 'warning') {
+            errors.push(message.text());
+          }
+        });
+
+        const container = page.getByTestId('editor-container');
+        const paragraph = container.locator('[contenteditable="true"]').filter({ hasText: 'Mark this' });
+
+        await selectAllInEditable(paragraph);
+        await page.getByTestId('swatch-#d97706').click();
+
+        // The saved text comes later than the click, so it also shows a mark that was lost again.
+        await expect(page.getByTestId('bound')).toContainText('217, 119, 6');
+        await expect.poll(() => paragraph.innerHTML()).toMatch(/^<mark style="color: rgb\(217, 119, 6\);?">Mark this<\/mark>$/);
+        await expect(page.getByTestId('color-menu')).toHaveAttribute('data-active', 'true');
+
+        await page.getByTestId('swatch-#2563eb').click();
+
+        await expect(page.getByTestId('bound')).toContainText('37, 99, 235');
+        await expect.poll(() => paragraph.innerHTML()).toMatch(/^<mark style="color: rgb\(37, 99, 235\);?">Mark this<\/mark>$/);
+        expect(errors).toEqual([]);
+      });
     });
 
     test.describe('tool hooks and live options', () => {

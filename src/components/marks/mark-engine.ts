@@ -1,6 +1,6 @@
 import type { SanitizerConfig } from '../../../types';
 import type { MarkSnapshot, MarkSpec, MarkValue } from '../../../types/api';
-import { applyDirectedSpanningSelection, reportOffPageEdits, splitRangeByEditingHost } from '../selection/cross-block-range';
+import { applyDirectedSpanningSelection, getEditingHost, reportOffPageEdits, splitRangeByEditingHost } from '../selection/cross-block-range';
 import {
   collectFormattingAncestors,
   extendRangeToTrailingWhitespace,
@@ -729,7 +729,11 @@ const hostSlicesOf = (range: Range): Range[] | null => {
     .map((slice) => slice.range)
     .filter((slice) => slice.toString().length > 0);
 
-  return slices.length > 1 ? slices : null;
+  const [first, last] = [getEditingHost(range.startContainer), getEditingHost(range.endContainer)];
+  // One share with text still needs clamping when the range starts at the very end of the block before.
+  const isAcross = first !== null && last !== null && first !== last;
+
+  return slices.length > 1 || isAcross ? slices : null;
 };
 
 /**
@@ -864,6 +868,30 @@ export const removeMark = <State>(spec: MarkSpec<State>, range: Range): HTMLElem
   reselectAcrossHosts(slices, backward);
 
   return removed;
+};
+
+/**
+ * Runs an edit that is only safe inside one editing host on each block's share
+ * of a selection over blocks, and selects the result again.
+ * @param range - the selection
+ * @param edit - edits one share and gives back the range of what it made
+ * @returns false when the range is in one host: the caller edits it itself
+ */
+export const editEachHost = (range: Range, edit: (slice: Range) => Range | undefined): boolean => {
+  const slices = hostSlicesOf(range);
+
+  if (slices === null) {
+    return false;
+  }
+
+  const backward = isSelectionBackwardOver(range);
+  const hosts = slices.map((slice) => slice.commonAncestorContainer);
+  const edited = slices.map(edit).filter((slice): slice is Range => slice !== undefined);
+
+  reportOffPageEdits(hosts);
+  reselectAcrossHosts(edited, backward);
+
+  return true;
 };
 
 export const toggleMark = <State>(spec: MarkSpec<State>, state: State | undefined, range: Range): boolean => {

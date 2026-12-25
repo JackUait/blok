@@ -5,6 +5,8 @@ import type { Block } from '../../../../src/components/block';
 import type { BlockEvents } from '../../../../src/components/modules/blockEvents';
 import type { BlockSelection } from '../../../../src/components/modules/blockSelection';
 import type { CrossBlockSelection } from '../../../../src/components/modules/crossBlockSelection';
+import { ClearFormatInlineTool } from '../../../../src/components/inline-tools/inline-tool-clear-format';
+import { CodeInlineTool } from '../../../../src/components/inline-tools/inline-tool-code';
 import { BoldInlineTool } from '../../../../src/components/inline-tools/inline-tool-bold';
 import { applyMark } from '../../../../src/components/marks/mark-engine';
 import { applyDirectedSpanningSelection, splitRangeByEditingHost } from '../../../../src/components/selection/cross-block-range';
@@ -224,6 +226,41 @@ describe('a text selection over a block that is not on the page', () => {
     applyMark({ tag: 'strong' }, undefined, range);
 
     expect(reports.map((report) => report.mock.calls.length)).toEqual([0, 1, 1]);
+  });
+
+  it('takes inline code, and gives it up again', async () => {
+    const editor = await createEditor(FOUR);
+    const tool = new CodeInlineTool();
+
+    selectFour(editor, ['b']);
+    tool['toggleCode']();
+    expect(await textsOf(editor)).toEqual(['Al<code>pha</code>', '<code>Beta</code>', '<code>Gamma</code>', '<code>De</code>lta']);
+
+    tool['toggleCode']();
+    expect(await textsOf(editor)).toEqual(['Alpha', 'Beta', 'Gamma', 'Delta']);
+  });
+
+  it('loses its marks with the rest', async () => {
+    const editor = await createEditor([paragraph('a', '<b>Alpha</b>'), paragraph('b', 'Be<i>ta</i>'), paragraph('c', '<b>Gamma</b>'), paragraph('d', 'Delta')]);
+
+    selectFour(editor, ['b']);
+    new ClearFormatInlineTool()['clearFormatting']();
+
+    expect(await textsOf(editor)).toEqual(['<strong>Al</strong>pha', 'Beta', 'Gamma', 'Delta']);
+  });
+
+  it('keeps every block when a mark starts at the very end of the first one', async () => {
+    const editor = await createEditor(FOUR);
+
+    applyDirectedSpanningSelection(pointIn(editor, 'a', 'Alpha', 5), pointIn(editor, 'b', 'Beta', 2));
+    const range = window.getSelection()?.getRangeAt(0);
+
+    if (range === undefined) {
+      throw new Error('No range');
+    }
+    applyMark({ tag: 'strong' }, undefined, range);
+
+    expect(await textsOf(editor)).toEqual(['Alpha', '<strong>Be</strong>ta', 'Gamma', 'Delta']);
   });
 
   it('carries a closed toggle with its children', async () => {

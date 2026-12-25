@@ -3,6 +3,7 @@ import { clearFormatSanitize } from '../../shared/tool-descriptions/sanitize/inl
 import type { InlineTool, SanitizerConfig } from '../../../types';
 import type { MenuConfig } from '../../../types/tools';
 import { unwrapElement } from '../utils/unwrap-element';
+import { editEachHost } from '../marks/mark-engine';
 import { IconClearFormat20 } from '../icons';
 
 import {
@@ -92,6 +93,24 @@ export class ClearFormatInlineTool implements InlineTool {
       return;
     }
 
+    if (editEachHost(range, (slice) => this.clearRange(slice))) {
+      return;
+    }
+
+    const cleared = this.clearRange(range);
+
+    selection.removeAllRanges();
+    if (cleared) {
+      selection.addRange(cleared);
+    }
+  }
+
+  /**
+   * Strip formatting tags from a range inside one editing host
+   * @param range - The range to clear
+   * @returns the range of the cleared content
+   */
+  private clearRange(range: Range): Range | undefined {
     const ancestors = collectFormattingAncestors(range, isFormattingTag);
     const marker = document.createElement('span');
     const fragment = range.extractContents();
@@ -116,15 +135,11 @@ export class ClearFormatInlineTool implements InlineTool {
 
     unwrapElement(marker);
 
-    if (firstChild && lastChild) {
-      const newRange = document.createRange();
+    const cleared = firstChild && lastChild ? document.createRange() : undefined;
 
-      newRange.setStartBefore(firstChild);
-      newRange.setEndAfter(lastChild);
-      selection.removeAllRanges();
-      selection.addRange(newRange);
-    } else {
-      selection.removeAllRanges();
+    if (firstChild && lastChild) {
+      cleared?.setStartBefore(firstChild);
+      cleared?.setEndAfter(lastChild);
     }
 
     ancestors.forEach((element) => {
@@ -132,6 +147,8 @@ export class ClearFormatInlineTool implements InlineTool {
         element.remove();
       }
     });
+
+    return cleared;
   }
 
   /**

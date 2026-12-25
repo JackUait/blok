@@ -3556,7 +3556,7 @@ describe('Toolbox', () => {
       expect(lastToggle()).toEqual(['header-5', false]);
       type('');
       expect(lastToggle()).toEqual(['header-5', true]);
-      expect(mockPopoverInstance.toggleItemHiddenByName.mock.calls.map(([name]) => name)).not.toContain('header-1');
+      expect(mockPopoverInstance.toggleItemHiddenByName).not.toHaveBeenCalledWith('header-1', expect.anything());
     });
 
     it('keeps a search-only entry hidden while typing where its tool is not allowed', () => {

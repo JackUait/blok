@@ -74,7 +74,7 @@ describe('server config expansion mutants', () => {
   });
 
   it('builds an uploader on the trimmed base and points bookmark at unfurl', () => {
-    const expanded = expandServerConfig(config({ server: 'https://api.example.com//' }));
+    const expanded = expandServerConfig(config({ server: 'https://api.example.com//', tools: { bookmark: Bookmark } }));
 
     expect(expanded.uploader).toBeDefined();
     expect(spies.uploaderCalls).toStrictEqual([{ baseUrl: 'https://api.example.com', headers: undefined }]);
@@ -84,7 +84,7 @@ describe('server config expansion mutants', () => {
   // With no ticket there is no pass to hand out, so the bookmark config must
   // not gain a headers key at all.
   it('mints no pass source without a ticket', () => {
-    const expanded = expandServerConfig(config({ server: 'https://api.example.com' }));
+    const expanded = expandServerConfig(config({ server: 'https://api.example.com', tools: { bookmark: Bookmark } }));
 
     expect(spies.passCalls).toStrictEqual([]);
     expect('headers' in bookmarkConfigOf(expanded)).toBe(false);
@@ -94,6 +94,7 @@ describe('server config expansion mutants', () => {
     const expanded = expandServerConfig(config({
       server: 'https://api.example.com',
       ticket: 'https://api.example.com/ticket',
+      tools: { bookmark: Bookmark },
     }));
 
     expect(spies.passCalls).toStrictEqual([{ endpoint: 'https://api.example.com/ticket' }]);

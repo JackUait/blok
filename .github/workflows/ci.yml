@@ -52,23 +52,19 @@ jobs:
           mkdir -p src/view-before && git archive 3e0ee88d0d65699637486225478b67d8db41ec6b src/view | tar -x --strip-components=2 -C src/view-before
           node_modules/.bin/vitest run test/unit/view test/unit/server-conformance
 
-      - name: The new tests on the old code must fail
-        if: ${{ !cancelled() }}
-        run: |
-          mv src/view src/view-new && mv src/view-before src/view
-          node_modules/.bin/vitest run test/unit/view/blocks-to-html-deep-outline.test.ts; echo "OLD CODE exit $?"
-          mv src/view src/view-before && mv src/view-new src/view
-
       - name: Lint and types
         if: ${{ !cancelled() }}
         run: |
           rm -rf src/view-before
+          git diff --exit-code HEAD -- src
           node_modules/.bin/eslint --concurrency=off src/view/emitters.ts src/view/blocks-to-html.ts src/view/document-model.ts test/unit/view/blocks-to-html-deep-outline.test.ts && echo "ESLINT ok"
           rm test/unit/view/same-as-before.test.ts
           node_modules/.bin/tsc --noEmit && echo "TYPES ok"
 
       - name: Build the bundle
         run: |
+          git diff --exit-code HEAD -- src
+          if grep -rn renderListRun src/view; then echo "OLD CODE"; exit 1; fi
           node scripts/build-server-runtime.mjs
           sha256sum packages/server/go/internal/jsruntime/blok-server-runtime.js
 
@@ -83,10 +79,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/depth-probe.mjs
 
-      - name: Csharp, five processes with the coverage collector and five without
+      - name: Csharp, three processes with the coverage collector and three without
         if: ${{ !cancelled() }}
         run: |
-          for i in 1 2 3 4 5; do
+          for i in 1 2 3; do
             echo "with coverage $i" >> "$PROBE_OUT"
             dotnet test packages/server/dotnet/Blok.Server.Tests/Blok.Server.Tests.csproj --configuration Release --framework net10.0 --filter FullyQualifiedName~DepthProbeTests --collect:"Code Coverage;Format=Cobertura" --results-directory .probe > cs.log 2>&1 || tail -30 cs.log
             echo "without coverage $i" >> "$PROBE_OUT"

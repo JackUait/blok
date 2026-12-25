@@ -55,4 +55,11 @@ describe('blocksToHtml with a deep outline', () => {
       '<ul><li>a<ul><li>b<ul><li>c</li></ul></li></ul><ol><li>d</li></ol></li><li>e</li></ul><ol><li>f</li></ol>',
     );
   });
+
+  it('keeps the items whose saved depth is not a whole number', () => {
+    const list = (text: string, depth: number): Record<string, unknown> => ({ type: 'list', data: { style: 'unordered', text, depth } });
+    const document = { blocks: [list('a', 0), list('b', 1.5), list('c', 0.5)] as never[] };
+
+    expect(blocksToHtml(document)).toBe('<ul><li>a<ul><li>b</li></ul></li><li>c</li></ul>');
+  });
 });

@@ -413,11 +413,9 @@ export class DatabaseTabBar {
       add,
       more,
       toolbar: { full: full + idleMinimize, noIcons: noIcons + idleMinimize },
+      searching: toolbar?.hasAttribute('data-blok-database-searching') === true,
     });
-
-    // notion-motion.md Round 99 §1 #8: an open search folds two or more tabs into the pill, room or not.
-    const searching = tabs.length >= 2 && toolbar?.hasAttribute('data-blok-database-searching') === true;
-    const fit = searching ? 'compact' : fold.tabs;
+    const fit = fold.tabs;
 
     viewBar?.toggleAttribute('data-blok-database-fold-icons', !fold.icons);
     viewBar?.toggleAttribute('data-blok-database-fold-new', !fold.newButton);

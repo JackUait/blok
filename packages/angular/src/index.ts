@@ -19,7 +19,7 @@ export type { InjectBlocksOptions } from './useBlocks';
 export { injectBlokReady } from './useBlokReady';
 export { BLOK_BLOCK_CONTEXT } from './block-context';
 export { injectBlokInstance, BLOK_EDITOR_INSTANCE } from './blok-instance';
-export type { BlokAngularConfig } from './types';
+export type { BlokAngularConfig, SavedWithKey } from './types';
 export type { InjectBlokReadyOptions, BlokReadyScope } from './useBlokReady';
 export type {
   AngularBlockRenderContext,

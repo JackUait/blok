@@ -12,11 +12,12 @@ Every action must be fast in a heavy document, not only on a demo page (USER, 20
 
 **120 FPS (USER, 2026-12-26):** only where something on screen has to keep up with a moving hand or a held key. In a heavy document each frame has 8.3 ms for script, style and layout together. This covers:
 - typing, held Backspace and held arrow keys in text;
+- the slash menu: opening it, closing it, filtering, moving through it, and picking a color in it. No frame between the key and the finished menu goes over 8.3 ms;
 - scrolling: the page, tables, boards, timelines;
 - dragging: blocks, text, rows, cards, columns, bars, resize handles, sliders;
 - selecting with the mouse: text, cells, the selection box.
 
-One press with one result (Enter, menus, clicks, hints, hovering, undo) keeps the 80 ms limit.
+One press with one result (Enter, other menus, clicks, hints, hovering, undo) keeps the 80 ms limit.
 
 **MCP (USER, 2026-12-25):** every MCP call answers in under 70 ms, whatever the call and the size of the document, in Go, C# and Rust.
 

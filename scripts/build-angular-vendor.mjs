@@ -228,7 +228,7 @@ const noteLabel = signal('Angular note');
 @Component({
   selector: 'ng-note-block',
   standalone: true,
-  template: '<p data-blok-testid="note-edit">{{ ctx.data().text }}{{ ctx.config().suffix }}</p>',
+  template: '<p contenteditable="true" data-blok-testid="note-edit">{{ ctx.data().text }}{{ ctx.config().suffix }}</p>',
 })
 class NgNoteComponent {
   ctx = inject(BLOK_BLOCK_CONTEXT);
@@ -254,7 +254,7 @@ const NgNote = createAngularBlock({
   propSchema: { text: { default: '' } },
   component: NgNoteComponent,
   viewComponent: NgNoteViewComponent,
-  // merge takes another block type only when import says where its text goes.
+  // merge takes another block type only when import says where its text goes, and only into an editable field.
   statics: { pasteConfig: { tags: ['HR'] }, conversionConfig: { import: 'text' } },
   onPaste: ({ commit }, event) => commit({ text: 'pasted ' + event.detail.data.tagName }),
   merge: ({ data, commit }, incoming) => commit({ text: data.text + '+' + incoming.text }),

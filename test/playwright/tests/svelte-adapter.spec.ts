@@ -353,6 +353,8 @@ test.describe('Svelte adapter', () => {
 
     test('the locale prop relabels the running editor', async ({ page }) => {
       await page.getByTestId('german').click();
+      // The blocks are drawn again for the new language. A menu button found before that is gone.
+      await expect(page.getByTestId('shown-locale')).toHaveText('de');
       const menu = await openMenuOf(page, page.getByTestId('note'));
 
       await expect(menu.locator('[data-blok-item-name=delete]:visible')).toContainText('Löschen');

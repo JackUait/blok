@@ -18,6 +18,7 @@
   let hideNote = $state(false);
   let locale = $state('en');
   let readyCount = $state(0);
+  let shownLocale = $state('en');
 
   const allTools = $derived.by(() => {
     const now = step;
@@ -40,6 +41,7 @@
 <button data-blok-testid="switch-read-only" onclick={() => ed?.setReadOnly()}>Switch read-only</button>
 <button data-blok-testid="clear" onclick={() => ed?.clear()}>Clear</button>
 <output data-blok-testid="ready-count">{readyCount}</output>
+<output data-blok-testid="shown-locale">{shownLocale}</output>
 <output data-blok-testid="asked">{noteState.asked.join(' ')}</output>
 <BlokEditor
   bind:this={ed}
@@ -49,6 +51,7 @@
   data-blok-testid="editor-container"
   onReady={(editor) => {
     readyCount += 1;
+    editor.events.on('i18n:changed', (change) => (shownLocale = change.locale));
     onEditor(editor);
   }}
 />

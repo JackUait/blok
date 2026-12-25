@@ -39,6 +39,30 @@ export declare const buildRegistry: (codes: readonly SupportedLocale[]) => Promi
 export declare const getLocaleSync: (code: SupportedLocale) => LocaleConfig | undefined;
 
 // ============================================================================
+// Emoji names
+// ============================================================================
+
+/** What one emoji is called in one language, and the words that find it. */
+export interface EmojiName {
+  readonly name: string;
+  readonly keywords: readonly string[];
+}
+
+/** Names by emoji character, without a skin tone: `names['👍']`. */
+export type EmojiNames = Readonly<Record<string, EmojiName>>;
+
+/**
+ * Load the emoji names and search words of one language on demand.
+ *
+ * - Dhivehi (`dv`), Sorani Kurdish (`ku`) and Yiddish (`yi`) have no data. They get English.
+ * - Other languages lack some emojis, mostly country flags.
+ *   Read these from `loadEmojiNames('en')`, which has every emoji of the editor's picker.
+ *
+ * Rejects for an unsupported code, and when the file does not load. A later call tries again.
+ */
+export declare const loadEmojiNames: (code: SupportedLocale) => Promise<EmojiNames>;
+
+// ============================================================================
 // Utility functions
 // ============================================================================
 

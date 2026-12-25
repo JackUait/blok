@@ -15,6 +15,12 @@ export { TEST_ID } from './constants/test-ids';
 export const selectionChangeDebounceTimeout = 180;
 
 /**
+ * Wait before the selection toolbar shows, in ms: from the pointer's release,
+ * or from the first key step of a selection.
+ */
+export const inlineToolbarShowDelay = 250;
+
+/**
  * Timeout for batching of DOM changes used by the ModificationObserver
  * {@link modules/modificationsObserver.ts}
  */

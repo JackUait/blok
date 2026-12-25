@@ -5,6 +5,7 @@ import {
   INLINE_TOOLBAR_VERTICAL_MARGIN_MOBILE,
 } from './constants';
 import type { InlinePositioningOptions } from './types';
+import { visibleArea } from '../../../utils/visible-area';
 
 /** Gap between the selected text and a tethered menu. MUST match the stem height in popover-animation.css. */
 const TETHER_GAP = 11;
@@ -71,14 +72,14 @@ export class InlinePositioner {
 
     const bottomTop = newCoords.y + wrapperOffset.top;
     // Beside the column the card never covers the range, so it only slides up to fit.
-    const side = at === undefined && anchor.beside !== true && popoverHeight > 0 && bottomTop + popoverHeight > window.innerHeight - 8 ? 'above' : 'below';
+    const side = at === undefined && anchor.beside !== true && popoverHeight > 0 && bottomTop + popoverHeight > visibleArea().bottom - 8 ? 'above' : 'below';
 
     if (popoverHeight > 0) {
       const top = side === 'above'
         ? selectionRect.top - popoverHeight - this.toolbarVerticalMargin
         : bottomTop;
 
-      newCoords.y = Math.max(8, Math.min(top, window.innerHeight - popoverHeight - 8)) - wrapperOffset.top;
+      newCoords.y = Math.max(8, Math.min(top, visibleArea().bottom - popoverHeight - 8)) - wrapperOffset.top;
     }
 
     wrapper.style.left = Math.floor(newCoords.x) + 'px';
@@ -124,7 +125,7 @@ export class InlinePositioner {
   public tether(options: TetherOptions): void {
     const { wrapper, root, selectionRect, wrapperRect, menuHeight } = options;
     const centre = selectionRect.left + selectionRect.width / 2;
-    const fitsBelow = selectionRect.bottom + TETHER_GAP + menuHeight <= window.innerHeight - TETHER_VIEWPORT_MARGIN;
+    const fitsBelow = selectionRect.bottom + TETHER_GAP + menuHeight <= visibleArea().bottom - TETHER_VIEWPORT_MARGIN;
     const fitsAbove = selectionRect.top - TETHER_GAP - menuHeight >= TETHER_VIEWPORT_MARGIN;
     const isBelow = fitsBelow || !fitsAbove;
     const top = isBelow ? selectionRect.bottom + TETHER_GAP : selectionRect.top - TETHER_GAP;

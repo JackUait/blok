@@ -2,6 +2,8 @@
  * Browser and environment detection utilities
  */
 
+import { MOBILE_SCREEN_BREAKPOINT } from './constants';
+
 type UniversalScope = {
   window?: Window;
   document?: Document;
@@ -84,10 +86,7 @@ export const getUserOS = (): {[key: string]: boolean} => {
   return OS;
 };
 
-/**
- * All screens below this width will be treated as mobile
- */
-export const MOBILE_SCREEN_BREAKPOINT = 650;
+export { MOBILE_SCREEN_BREAKPOINT };
 
 /**
  * True if screen has mobile size

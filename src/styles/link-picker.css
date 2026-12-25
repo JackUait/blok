@@ -69,7 +69,7 @@
   }
 
   @media (max-width: 650px) {
-    height: 36px;
+    height: var(--blok-phone-field);
     padding-inline-start: var(--blok-space-0-75);
   }
 
@@ -183,7 +183,7 @@
   @media (max-width: 650px) {
     --_blok-link-heading-pad: var(--blok-space-1);
 
-    height: 32px;
+    height: var(--blok-phone-link-label);
   }
 }
 

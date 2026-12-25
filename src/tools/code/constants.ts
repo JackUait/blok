@@ -142,15 +142,17 @@ export const LANGUAGE_BUTTON_STYLES = 'inline-flex min-w-0 items-center gap-1.5 
 export const LANGUAGE_LABEL_STYLES = 'inline-flex min-w-0 items-center gap-1.5 px-1.5 py-0.5 bg-transparent border-0 text-xs text-text-soft font-medium';
 export const LANGUAGE_DOT_STYLES = 'size-2 shrink-0 rounded-full shadow-[inset_0_0_0_1px_rgba(0,0,0,0.12)]';
 /** The label and its edit field share one box and font, so clicking in only adds a caret. */
-const FILENAME_TEXT_STYLES = 'min-w-0 max-w-64 truncate px-1.5 py-0.5 font-mono text-xs text-text';
+const FILENAME_TEXT_STYLES = 'min-w-0 max-w-64 truncate px-1.5 py-0.5 font-mono text-text';
 export const FILENAME_BUTTON_STYLES = [
   FILENAME_TEXT_STYLES,
+  'text-xs',
   'text-start select-none rounded-(--blok-radius-control-sm) cursor-text bg-transparent border-0 transition-colors can-hover:hover:bg-fill-row-hover-overlay',
   'data-[empty=true]:text-text-soft',
 ].join(' ');
-export const FILENAME_LABEL_STYLES = FILENAME_TEXT_STYLES;
+export const FILENAME_LABEL_STYLES = `${FILENAME_TEXT_STYLES} text-xs`;
 export const FILENAME_INPUT_STYLES = [
   FILENAME_TEXT_STYLES,
+  'text-[length:max(0.75rem,var(--blok-touch-text))] leading-(--text-xs--line-height)',
   '[field-sizing:content] rounded-(--blok-radius-inner,var(--blok-radius-control)) bg-fill-soft-overlay border-0 outline-hidden placeholder:text-text-off-overlay',
 ].join(' ');
 /** Same reveal as the filename slot, including while the language picker is open. */

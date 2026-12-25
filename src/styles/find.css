@@ -203,7 +203,15 @@
   border: 0;
   background: transparent;
   color: inherit;
+}
+
+[data-blok-find-bar] :where(button) {
   font: inherit;
+}
+
+[data-blok-find-bar] :where(input) {
+  font: inherit;
+  font-size: max(1em, var(--blok-touch-text));
 }
 
 [data-blok-find-row] {
@@ -234,7 +242,7 @@
 
   /* Phones: tall enough to tap. */
   @media (max-width: 650px) {
-    height: 36px;
+    height: var(--blok-phone-field);
   }
 }
 
@@ -243,7 +251,7 @@
   min-width: 0;
   padding: 0;
   outline: none;
-  font-size: var(--blok-font-size-body);
+  font-size: max(var(--blok-font-size-body), var(--blok-touch-text));
   line-height: 22px;
 }
 
@@ -468,7 +476,7 @@
   margin-inline-end: 0;
 
   @media (max-width: 650px) {
-    height: calc(36px + var(--blok-space-2));
+    height: calc(var(--blok-phone-field) + var(--blok-space-2));
   }
 }
 

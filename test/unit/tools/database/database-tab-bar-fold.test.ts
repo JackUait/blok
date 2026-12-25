@@ -344,7 +344,7 @@ describe('DatabaseTabBar — the view bar folds like Notion (notion-spec-2 §26.
       const mounted = mount(twoViews(), 'v2');
 
       mounted.toolbar.setAttribute('data-blok-database-searching', '');
-      layOut(mounted, 1000);
+      layOut(mounted, 510);
       fire();
 
       expect(shownTabs(mounted.el)).toEqual([]);
@@ -365,11 +365,25 @@ describe('DatabaseTabBar — the view bar folds like Notion (notion-spec-2 §26.
       mounted.tabBar.destroy();
     });
 
+    // With room beside the open field the tabs stay, and fold only as they do without a search.
+    it('keeps the tabs that fit when the bar is wide', () => {
+      const mounted = mount([...threeViews(), view('v4', 'Gallery', 'a3'), view('v5', 'Calendar', 'a4'), view('v6', 'Timeline', 'a5')]);
+
+      mounted.toolbar.setAttribute('data-blok-database-searching', '');
+      layOut(mounted, 800);
+      fire();
+
+      expect(shownTabs(mounted.el)).toEqual(['v1', 'v2', 'v3', 'v4']);
+      expect(mounted.el.querySelector('[data-blok-database-tab-more]')?.textContent).toContain('2');
+      expect(mounted.el.querySelector('[data-blok-database-tab-compact]')).toBeNull();
+      mounted.tabBar.destroy();
+    });
+
     it('gives the tabs back once the search closes', () => {
       const mounted = mount(twoViews());
 
       mounted.toolbar.setAttribute('data-blok-database-searching', '');
-      layOut(mounted, 1000);
+      layOut(mounted, 510);
       fire();
       mounted.toolbar.removeAttribute('data-blok-database-searching');
       fire();
@@ -383,7 +397,7 @@ describe('DatabaseTabBar — the view bar folds like Notion (notion-spec-2 §26.
     it('folds when the mark lands, with no resize', async () => {
       const mounted = mount(twoViews(), 'v2');
 
-      layOut(mounted, 1000);
+      layOut(mounted, 510);
       fire();
       mounted.toolbar.setAttribute('data-blok-database-searching', '');
       await Promise.resolve();
@@ -404,7 +418,7 @@ describe('DatabaseTabBar — the view bar folds like Notion (notion-spec-2 §26.
       search.setAttribute('data-blok-database-search-input', '');
       mounted.toolbar.append(search);
       mounted.toolbar.setAttribute('data-blok-database-searching', '');
-      layOut(mounted, 1000);
+      layOut(mounted, 510);
       fire();
       mounted.el.querySelector<HTMLElement>('[data-blok-database-tab-compact]')?.click();
       const input = document.querySelector<HTMLInputElement>('[data-blok-database-tab-overflow-dropdown] input');

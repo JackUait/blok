@@ -14,6 +14,7 @@ import { css } from './popover.const';
 import { PopoverStatesHistory } from './utils/popover-states-history';
 
 import type { PopoverMobileNodes, PopoverParams } from '@/types/utils/popover/popover';
+import { visibleArea, watchVisibleArea } from '../visible-area';
 
 
 
@@ -197,8 +198,8 @@ export class PopoverMobile extends PopoverAbstract<PopoverMobileNodes> {
     super.show();
 
     this.fitVisibleSpace();
-    window.visualViewport?.addEventListener('resize', this.fitVisibleSpace);
-    window.visualViewport?.addEventListener('scroll', this.fitVisibleSpace);
+    this.stopFittingVisibleSpace?.();
+    this.stopFittingVisibleSpace = watchVisibleArea(this.fitVisibleSpace);
 
     // Apply mobile opened state classes AFTER super.show() to override base class styles
     // The sheet fits its content up to the visible space, less a strip of the
@@ -226,27 +227,16 @@ export class PopoverMobile extends PopoverAbstract<PopoverMobileNodes> {
     this.nodes.items.focus();
   }
 
-  /**
-   * Hands the visible part of the window to the stylesheet: a keyboard laid
-   * over the page changes only the visual viewport, not the window.
-   */
+  /** Hands the visible part of the window to the stylesheet. */
   private readonly fitVisibleSpace = (): void => {
-    const view = window.visualViewport;
-    // A pinch zoom makes the visible part smaller too, with no keyboard to clear.
-    const visible = view === null || view === undefined || view.scale > 1.01
-      ? { height: window.innerHeight, offsetTop: 0 }
-      : view;
-    const covered = Math.max(0, window.innerHeight - visible.offsetTop - visible.height);
+    const { height, covered } = visibleArea();
     const { style } = this.nodes.popoverContainer;
 
-    style.setProperty('--_blok-sheet-space', `${visible.height}px`);
+    style.setProperty('--_blok-sheet-space', `${height}px`);
     style.setProperty('--_blok-sheet-covered', `${covered}px`);
   };
 
-  private stopFittingVisibleSpace(): void {
-    window.visualViewport?.removeEventListener('resize', this.fitVisibleSpace);
-    window.visualViewport?.removeEventListener('scroll', this.fitVisibleSpace);
-  }
+  private stopFittingVisibleSpace: (() => void) | null = null;
 
   /**
    * Places the focus cursor on the first item, unless the sheet was reached by
@@ -290,7 +280,7 @@ export class PopoverMobile extends PopoverAbstract<PopoverMobileNodes> {
 
     super.hide();
 
-    this.stopFittingVisibleSpace();
+    this.stopFittingVisibleSpace?.();
     this.flipper.deactivate();
     this.setSheetInert(true);
 
@@ -314,7 +304,7 @@ export class PopoverMobile extends PopoverAbstract<PopoverMobileNodes> {
    * Clears memory
    */
   public destroy(): void {
-    this.stopFittingVisibleSpace();
+    this.stopFittingVisibleSpace?.();
     this.flipper.deactivate();
 
     this.restorePreviousFocus();

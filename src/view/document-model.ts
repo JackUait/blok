@@ -345,10 +345,17 @@ const hoistTabsStrays = (topLevel: ViewBlock[], children: Map<string, ViewBlock[
   const tabsBlocks: ViewBlock[] = [];
   const seen = new Set<ViewBlock>();
 
-  const walk = (block: ViewBlock, parent: ViewBlock | null): void => {
-    if (seen.has(block)) {
-      return;
+  /** A loop, not a call per level: a deep outline overflows the stack of a server engine. */
+  const waiting: Array<{ block: ViewBlock; parent: ViewBlock | null }> = topLevel.map((block) => ({ block, parent: null })).reverse();
+
+  while (waiting.length > 0) {
+    const next = waiting.pop();
+
+    if (next === undefined || seen.has(next.block)) {
+      continue;
     }
+
+    const { block, parent } = next;
 
     seen.add(block);
     parentOf.set(block, parent);
@@ -357,10 +364,10 @@ const hoistTabsStrays = (topLevel: ViewBlock[], children: Map<string, ViewBlock[
       tabsBlocks.push(block);
     }
 
-    (block.id === undefined ? [] : children.get(block.id) ?? []).forEach((child) => walk(child, block));
-  };
+    const below = block.id === undefined ? [] : children.get(block.id) ?? [];
 
-  topLevel.forEach((block) => walk(block, null));
+    [...below].reverse().forEach((child) => waiting.push({ block: child, parent: block }));
+  }
 
   for (const tabs of tabsBlocks) {
     const own = tabs.id === undefined ? [] : children.get(tabs.id) ?? [];

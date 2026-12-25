@@ -98,6 +98,9 @@ const importers: Record<string, () => Promise<{ default: EmojiLocaleData }>> = {
   'zh-TW': () => import('./locales/zh-TW.json'),
 };
 
+/** Whether a language has names of its own. The others show English. */
+export const hasEmojiLocale = (locale: string): boolean => Object.hasOwn(importers, locale);
+
 /**
  * Lazy-load and cache locale data.
  * Returns null for 'en' (no translation needed) or unsupported locales.

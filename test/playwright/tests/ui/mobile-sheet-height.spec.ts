@@ -8,10 +8,10 @@ test.beforeAll(() => {
   ensureBlokBundleBuilt();
 });
 
-test('the slash menu stays in the visible space above the keyboard and scrolls inside', async ({ page }) => {
+test('the insert sheet stays in the visible space above the keyboard and scrolls inside', async ({ page }) => {
   await openBlok(page, [{ id: 'a', type: 'paragraph', data: { text: '' } }]);
   await page.locator('[contenteditable="true"]').first().tap();
-  await page.keyboard.press('/');
+  await page.getByTestId('plus-button').tap();
 
   const popover = page.locator('[data-blok-testid="toolbox-popover"]');
   const sheet = popover.locator('[data-blok-popover-container]').first();
@@ -39,4 +39,23 @@ test('the slash menu stays in the visible space above the keyboard and scrolls i
   // The page above the sheet still closes it.
   await page.touchscreen.tap(195, 20);
   await expect(popover).not.toHaveAttribute('data-blok-popover-opened', 'true');
+});
+
+test('"Turn into" keeps the width of the block menu and leaves the strip above it', async ({ page }) => {
+  await openBlok(page, [{ id: 'a', type: 'paragraph', data: { text: 'A line' } }]);
+  await page.locator('[contenteditable="true"]').first().tap();
+  await page.getByTestId('settings-toggler').tap();
+  const sheet = page.getByTestId('block-tunes-popover').locator('[data-blok-popover-container]').first();
+
+  await expect(sheet).toBeVisible();
+  // The sheet opens from a smaller scale, so a box read too early is too narrow.
+  await sheet.evaluate((node) => Promise.allSettled(node.getAnimations().map((animation) => animation.finished)));
+  const menu = await sheet.boundingBox();
+
+  await sheet.locator('[data-blok-item-name="convert-to"]').tap();
+  await expect(sheet.locator('[data-blok-convert-item]').first()).toBeVisible();
+  const list = await sheet.boundingBox();
+
+  expect(list?.width).toBeCloseTo(menu?.width ?? 0, 0);
+  expect(list?.y ?? 0).toBeGreaterThanOrEqual(44);
 });

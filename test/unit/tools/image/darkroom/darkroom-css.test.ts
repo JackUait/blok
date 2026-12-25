@@ -207,7 +207,7 @@ describe('darkroom.css', () => {
     expect(box).toMatch(/padding:\s*var\(--blok-space-1-5\) var\(--blok-menu-edge\) /);
     expect(field).toMatch(/top:\s*var\(--blok-space-1-5\);/);
     expect(field).toMatch(/inset-inline-end:\s*var\(--blok-menu-edge\);/);
-    expect(field).toMatch(/font:\s*500 13px\//);
+    expect(field).toMatch(/font:\s*500 max\(13px, var\(--blok-touch-text\)\)\//);
     expect(field).toMatch(/font-variant-numeric:\s*tabular-nums/);
     expect(rule('.blok-darkroom__dial-head')).toMatch(/font-size:\s*13px/);
     expect(rule('.blok-darkroom__dial-value')).toMatch(/font-weight:\s*500/);

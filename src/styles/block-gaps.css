@@ -130,6 +130,13 @@
   --_blok-gap-bottom: calc(var(--blok-gap-heading-3-below) - 8.75px);
 }
 
+/* A phone keeps 4 less above level 4. */
+@media (max-width: 650px) {
+  [data-blok-component="header"]:has(> [data-blok-element-content] > [data-blok-heading-level="4"], > [data-blok-element-content] > * > * > [data-blok-heading-level="4"]) {
+    --_blok-gap-top: calc(var(--blok-gap-heading-3-above) - 11.75px);
+  }
+}
+
 [data-blok-component="list"],
 [data-blok-component="toggle"] {
   --_blok-gap-top: calc(var(--blok-gap-list-above) - 9.5px);

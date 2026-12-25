@@ -40,7 +40,7 @@ export const CSS = {
   input: twJoin(
     // px, not the rem-based `max-w-35`: the toast must not resize with the host's root font-size.
     'max-w-[140px] py-[5px] px-3 bg-white/10 border border-white/10 rounded-(--blok-radius-field)',
-    'text-[13px] text-[#e4e4e7] outline-hidden',
+    'text-[length:max(13px,var(--blok-touch-text))] text-[#e4e4e7] outline-hidden',
     'placeholder:text-white/30 focus:border-blue-line-focus focus:shadow-[inset_0_0_0_1px_var(--blok-blue-line-focus)]'
   ),
   dismissBtn: twJoin(

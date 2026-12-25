@@ -812,7 +812,7 @@ export class UI extends Module<UINodes> {
    * Check for mobile mode and save the result
    */
   private setIsMobile(): void {
-    const isMobile = window.innerWidth < mobileScreenBreakpoint;
+    const isMobile = window.innerWidth <= mobileScreenBreakpoint;
 
     if (isMobile !== this.isMobile) {
       /**

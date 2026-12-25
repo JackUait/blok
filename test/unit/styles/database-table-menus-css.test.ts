@@ -764,7 +764,7 @@ describe('card menu search field (Round 81)', () => {
 
   it('draws a 14px placeholder with no search glyph', () => {
     expect(declared(`${FIELD}::before`, 'display')).toEqual(['none']);
-    expect(declared(FIELD, 'font-size')).toEqual(['14px']);
+    expect(declared(FIELD, 'font-size')).toEqual(['max(14px, var(--blok-touch-text))']);
   });
 
   it('draws the input 20 tall, so its text sits 16 under the menu top', () => {
@@ -776,7 +776,7 @@ describe('card menu search field (Round 81)', () => {
 // notion-motion.md Round 81 §1 "Header menu name field at rest" (r81-n-hdrmenu.raw): the input text is 14px.
 describe('header menu name field text (Round 81)', () => {
   it('sets the name 14px, not the shared field\'s 13', () => {
-    expect(declared('[data-blok-database-property-menu-name] > [data-blok-database-property-menu-name-input]', 'font-size')).toEqual(['14px']);
+    expect(declared('[data-blok-database-property-menu-name] > [data-blok-database-property-menu-name-input]', 'font-size')).toEqual(['max(14px, var(--blok-touch-text))']);
   });
 });
 

@@ -856,13 +856,17 @@ describe('UI module — mutants', () => {
   });
 
   describe('setIsMobile()', () => {
-    it('treats the breakpoint width itself as desktop', () => {
+    it('treats the breakpoint width itself as a phone, like the stylesheets, and one more as desktop', () => {
       const { ui } = createBareUI();
+      const check = (width: number): boolean => {
+        window.innerWidth = width;
+        (ui as unknown as { setIsMobile: () => void }).setIsMobile();
 
-      window.innerWidth = 650;
-      (ui as unknown as { setIsMobile: () => void }).setIsMobile();
+        return ui.isMobile;
+      };
 
-      expect(ui.isMobile).toBe(false);
+      expect(check(650)).toBe(true);
+      expect(check(651)).toBe(false);
     });
 
     it('emits the layout toggle only when the mode actually changes', () => {

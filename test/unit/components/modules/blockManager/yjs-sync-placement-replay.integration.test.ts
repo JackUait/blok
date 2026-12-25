@@ -144,7 +144,8 @@ const pair = async (blocks: OutputBlockData[]): Promise<{ author: Runtime; peer:
   return { author, peer };
 };
 
-const KNOWN = /^[a-z]+\d*$/;
+/** Names are short: a random id has ten characters and can be all letters. */
+const KNOWN = /^[a-z]{1,3}\d?$/;
 
 /**
  * Everything a replay must agree on, for the blocks the test named (the
@@ -197,6 +198,11 @@ const byId = (editor: Runtime, id: string): Block => {
 
   return block;
 };
+
+it('takes no random block id for a block the test named', () => {
+  expect(KNOWN.test('vubtueelpb')).toBe(false);
+  expect(['a', 'n1', 'two'].every(id => KNOWN.test(id))).toBe(true);
+});
 
 describe('a peer replays a structural change by the document tree', () => {
   beforeEach(() => {

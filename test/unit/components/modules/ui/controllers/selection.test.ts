@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SelectionController } from '../../../../../../src/components/modules/uiControllers/controllers/selection';
+import { inlineToolbarShowDelay } from '../../../../../../src/components/constants';
 import { SelectionUtils as Selection } from '../../../../../../src/components/selection';
 import type { BlokModules } from '../../../../../../src/types-internal/blok-modules';
 import type { BlokConfig } from '../../../../../../types';
@@ -28,6 +29,12 @@ const createBlokStub = (): BlokModules => {
       isRestoredRange: vi.fn(() => false),
     },
   } as unknown as BlokModules;
+};
+
+/** Runs the release frame and the whole wait before the toolbar shows. */
+const passToolbarWait = (): void => {
+  vi.advanceTimersToNextFrame();
+  vi.advanceTimersByTime(inlineToolbarShowDelay);
 };
 
 describe('SelectionController', () => {
@@ -161,7 +168,7 @@ describe('SelectionController', () => {
     });
   });
 
-  describe('instant show on pointer release', () => {
+  describe('showing after a pointer release', () => {
     const setupValidSelection = (
       controller: SelectionController,
       blok: BlokModules,
@@ -193,7 +200,7 @@ describe('SelectionController', () => {
       return blockContent;
     };
 
-    it('shows inline toolbar on the next frame without waiting for debounce', () => {
+    it('shows the toolbar 250 ms after the release, not sooner', () => {
       const { controller, blok, wrapper } = createSelectionController();
 
       const blockContent = setupValidSelection(controller, blok, wrapper);
@@ -201,11 +208,67 @@ describe('SelectionController', () => {
 
       markedText.textContent = 'selected text';
       blockContent.appendChild(markedText);
+      markedText.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      document.dispatchEvent(new Event('selectionchange'));
+      // The pointer rests before the release: that time does not count.
+      vi.advanceTimersByTime(1000);
       markedText.dispatchEvent(new Event('pointerup', { bubbles: true }));
 
+      vi.advanceTimersByTime(249);
       expect(blok.InlineToolbar.tryToShow).not.toHaveBeenCalled();
-      vi.advanceTimersToNextFrame();
+      vi.advanceTimersByTime(1);
+      expect(blok.InlineToolbar.tryToShow).toHaveBeenCalledTimes(1);
       expect(blok.InlineToolbar.tryToShow).toHaveBeenCalledWith(true);
+    });
+
+    it('counts from the first key step of a selection, and more steps do not start the wait again', () => {
+      const { controller, blok, wrapper } = createSelectionController();
+
+      setupValidSelection(controller, blok, wrapper);
+      document.dispatchEvent(new Event('selectionchange'));
+      vi.advanceTimersByTime(100);
+      document.dispatchEvent(new Event('selectionchange'));
+      vi.advanceTimersByTime(100);
+      document.dispatchEvent(new Event('selectionchange'));
+
+      vi.advanceTimersByTime(49);
+      expect(blok.InlineToolbar.tryToShow).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1);
+      expect(blok.InlineToolbar.tryToShow).toHaveBeenCalledTimes(1);
+    });
+
+    it('starts the wait again when the selection was empty in between', () => {
+      const { controller, blok, wrapper } = createSelectionController();
+
+      setupValidSelection(controller, blok, wrapper);
+      const selected = Selection.get();
+
+      document.dispatchEvent(new Event('selectionchange'));
+      vi.advanceTimersByTime(100);
+      vi.mocked(Selection.get).mockReturnValue({ isCollapsed: true } as unknown as ReturnType<typeof Selection.get>);
+      document.dispatchEvent(new Event('selectionchange'));
+      vi.advanceTimersByTime(50);
+      vi.mocked(Selection.get).mockReturnValue(selected);
+      document.dispatchEvent(new Event('selectionchange'));
+
+      vi.advanceTimersByTime(249);
+      expect(blok.InlineToolbar.tryToShow).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1);
+      expect(blok.InlineToolbar.tryToShow).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves a toolbar alone that something else opened during the wait', () => {
+      const { controller, blok, wrapper } = createSelectionController();
+
+      const blockContent = setupValidSelection(controller, blok, wrapper);
+
+      blockContent.dispatchEvent(new Event('pointerup', { bubbles: true }));
+      vi.advanceTimersByTime(100);
+      Object.assign(blok.InlineToolbar, { opened: true, hasNestedPopoverOpen: true });
+      vi.runAllTimers();
+
+      expect(blok.InlineToolbar.tryToShow).not.toHaveBeenCalled();
+      expect(blok.InlineToolbar.close).not.toHaveBeenCalled();
     });
 
     it('does not show inline toolbar on selectionchange while the pointer is held down', () => {
@@ -234,7 +297,7 @@ describe('SelectionController', () => {
       expect(blok.InlineToolbar.tryToShow).not.toHaveBeenCalled();
 
       blockContent.dispatchEvent(new Event('pointerup', { bubbles: true }));
-      vi.advanceTimersToNextFrame();
+      passToolbarWait();
 
       expect(blok.InlineToolbar.tryToShow).toHaveBeenCalledWith(true);
     });
@@ -247,14 +310,14 @@ describe('SelectionController', () => {
       blockContent.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 2 }));
       document.dispatchEvent(new Event('selectionchange'));
       blockContent.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, button: 2 }));
-      vi.advanceTimersToNextFrame();
+      passToolbarWait();
       vi.runAllTimers();
 
       expect(blok.InlineToolbar.tryToShow).not.toHaveBeenCalled();
 
       blockContent.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
       blockContent.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, button: 0 }));
-      vi.advanceTimersToNextFrame();
+      passToolbarWait();
 
       expect(blok.InlineToolbar.tryToShow).toHaveBeenCalledWith(true);
     });
@@ -266,7 +329,7 @@ describe('SelectionController', () => {
 
       blockContent.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 2 }));
       blockContent.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, button: 2 }));
-      vi.advanceTimersToNextFrame();
+      passToolbarWait();
       blockContent.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowRight', shiftKey: true }));
       document.dispatchEvent(new Event('selectionchange'));
       vi.runAllTimers();
@@ -336,7 +399,7 @@ describe('SelectionController', () => {
       blockContent.dispatchEvent(new Event('pointerdown', { bubbles: true }));
       blockContent.dispatchEvent(new Event('pointerup', { bubbles: true }));
       selection.collapse(blockContent, 0);
-      vi.advanceTimersToNextFrame();
+      passToolbarWait();
 
       expect(selectionsAtShow).not.toContain('Fully selected paragraph');
     });
@@ -374,7 +437,7 @@ describe('SelectionController', () => {
       }
 
       blockContent.dispatchEvent(new Event(phase === 'cancel' ? 'pointercancel' : 'pointerup', { bubbles: true }));
-      vi.advanceTimersToNextFrame();
+      passToolbarWait();
 
       expect(blok.InlineToolbar.opened).toBe(false);
       expect(blok.InlineToolbar.tryToShow).toHaveBeenCalledWith(true);
@@ -436,7 +499,7 @@ describe('SelectionController', () => {
       blockContent.dispatchEvent(new Event('pointerup', { bubbles: true }));
       blockContent.dispatchEvent(new Event('pointerdown', { bubbles: true }));
       blockContent.dispatchEvent(new Event('pointerup', { bubbles: true }));
-      vi.advanceTimersToNextFrame();
+      passToolbarWait();
 
       expect(blok.InlineToolbar.tryToShow).toHaveBeenCalledWith(true);
       expect(blok.InlineToolbar.tryToShow).toHaveBeenCalledTimes(1);
@@ -452,7 +515,7 @@ describe('SelectionController', () => {
       blockContent.dispatchEvent(new Event('pointerup', { bubbles: true }));
       controller.disable();
       controller.enable();
-      vi.advanceTimersToNextFrame();
+      passToolbarWait();
 
       expect(blok.InlineToolbar.tryToShow).not.toHaveBeenCalled();
     });
@@ -463,7 +526,7 @@ describe('SelectionController', () => {
       const blockContent = setupValidSelection(controller, blok, wrapper);
       blockContent.dispatchEvent(new Event('pointerup', { bubbles: true }));
       blockContent.dispatchEvent(new Event('pointerdown', { bubbles: true }));
-      vi.advanceTimersToNextFrame();
+      passToolbarWait();
 
       expect(blok.InlineToolbar.tryToShow).not.toHaveBeenCalled();
     });

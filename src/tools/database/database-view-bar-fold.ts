@@ -16,6 +16,12 @@ export const ICON_FOLD_TAB_ROOM = 220;
  */
 export const NEW_FOLD_WIDTH = 304;
 
+/**
+ * With the toolbar's search open, the tabs become one pill once less than this is left for them,
+ * though two would fit. Seen folded at 271 and with every tab kept at 568; the point between is Blok's choice.
+ */
+export const SEARCH_FOLD_TAB_ROOM = 300;
+
 /** Widths the fold is planned from, in px. Each tab's width includes the 1px gap before it. */
 export interface ViewBarParts {
   /** The bar from the first tab to the end of the toolbar: Notion's bar less its 8px insets. */
@@ -31,6 +37,8 @@ export interface ViewBarParts {
   more: number;
   /** The toolbar with everything, and without the icon group. */
   toolbar: { full: number; noIcons: number };
+  /** The toolbar's search field is open. */
+  searching?: boolean;
 }
 
 export interface ViewBarFold {
@@ -53,6 +61,9 @@ export const planViewBarFold = (parts: ViewBarParts): ViewBarFold => {
   const room = parts.width - parts.gap - (icons ? parts.toolbar.full : parts.toolbar.noIcons);
   const all = parts.tabs.reduce((sum, width) => sum + width, 0) + parts.add;
 
+  if (parts.searching === true && parts.tabs.length >= 2 && room < SEARCH_FOLD_TAB_ROOM) {
+    return { tabs: 'compact', icons, newButton };
+  }
   if (all <= room) {
     return { tabs: 'all', icons, newButton };
   }

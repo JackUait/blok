@@ -4717,6 +4717,13 @@ bootstrapApplication(AppComponent, {
           "The output half of the controlled component. It fires (debounced) with the full serialized document on every content change, so there is no manual save() polling. Wiring onSave={setData} is safe and recursion-free.\n- The `(data, api)` arity is that of React, Svelte and Solid, where the prop is passed straight through to the core config.\n  - Solid adds a third argument, `{ recreateKey }`: the key of the editor that made the save.\n- Vue maps it to the `save` emit and Angular to the `save` output.\n  - Both carry `OutputData` only: `@save=\"(data) => …\"` / `(save)=\"…\"`.\n\nYou can also use `v-model:data` / `[(data)]`, backed by Vue's `update:data` emit and Angular's `dataChange` output.\n\nIn Svelte use `bind:data`. The Svelte `BlokEditor` cannot tell whether `data` is bound, so it always arms saving. It serializes the document after edits even when nothing listens. The Svelte `useBlok` does that only when you pass `onSave`.\n\nIn Solid, a handler reads its signals when it is called. The last save of the old document comes after your id has changed. So give each document its own editor with `<Show when={id()} keyed>`, or take the id from the third argument. The Solid `BlokEditor` serializes the document only when you pass `onSave`.",
       },
       {
+        option: "onSaveWithKey",
+        type: "(saved: SavedWithKey) => void",
+        default: "—",
+        description:
+          "Tells you which document a save belongs to. Use it when one editor component switches between documents: the last save of the old document can arrive after the switch.\n\nIt fires with every save and gets `{ data, recreateKey }`. The key is that of the editor that saved.\n- React: `onSaveWithKey`. `recreateKey` is the `deps` array, or `undefined` without `deps`.\n- Vue: `@save-with-key`. `useBlok` takes it as `onSaveWithKey`.\n- Angular: `(saveWithKey)`, on `<blok-editor>` and `[blokContent]`.\n\n`onSave` does not change. You need only one of the two.",
+      },
+      {
         option: "onChange",
         type: "(api: API, event: BlockMutationEvent | BlockMutationEvent[]) => void",
         default: "—",

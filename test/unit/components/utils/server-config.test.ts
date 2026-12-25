@@ -19,6 +19,7 @@ const toolConfig = (config: BlokConfig, toolName: string): Record<string, unknow
 };
 
 const FileStub = class {} as unknown as ToolConstructable;
+const BookmarkStub = class {} as unknown as ToolConstructable;
 
 describe('expandServerConfig', () => {
   beforeEach(() => {
@@ -32,14 +33,14 @@ describe('expandServerConfig', () => {
   });
 
   it('fills in an uploader and the bookmark endpoint from one key', () => {
-    const result = expandServerConfig({ server: 'https://blok.example.com' });
+    const result = expandServerConfig({ server: 'https://blok.example.com', tools: { bookmark: BookmarkStub } });
 
     expect(result.uploader?.uploadByFile).toBeTypeOf('function');
     expect(toolConfig(result, 'bookmark')?.endpoint).toBe('https://blok.example.com/unfurl');
   });
 
   it('strips a trailing slash so the endpoint has no double slash', () => {
-    const result = expandServerConfig({ server: 'https://blok.example.com/' });
+    const result = expandServerConfig({ server: 'https://blok.example.com/', tools: { bookmark: BookmarkStub } });
 
     expect(toolConfig(result, 'bookmark')?.endpoint).toBe('https://blok.example.com/unfurl');
   });
@@ -48,7 +49,7 @@ describe('expandServerConfig', () => {
     const server = `https://blok.example.com/${'/'.repeat(16_000)}x`;
     const startedAt = performance.now();
 
-    const result = expandServerConfig({ server });
+    const result = expandServerConfig({ server, tools: { bookmark: BookmarkStub } });
     const elapsed = performance.now() - startedAt;
 
     expect(elapsed).toBeLessThan(1_000);
@@ -60,7 +61,7 @@ describe('expandServerConfig', () => {
   it('keeps an explicit uploader and still fills the bookmark endpoint', () => {
     const uploader = { uploadByFile: vi.fn() };
 
-    const result = expandServerConfig({ server: 'https://blok.example.com', uploader });
+    const result = expandServerConfig({ server: 'https://blok.example.com', uploader, tools: { bookmark: BookmarkStub } });
 
     expect(result.uploader).toBe(uploader);
     expect(toolConfig(result, 'bookmark')?.endpoint).toBe('https://blok.example.com/unfurl');
@@ -79,7 +80,7 @@ describe('expandServerConfig', () => {
   it('preserves unrelated tool config while filling the bookmark endpoint', () => {
     const result = expandServerConfig({
       server: 'https://blok.example.com',
-      tools: { image: { config: { types: 'image/png' } } },
+      tools: { bookmark: BookmarkStub, image: { config: { types: 'image/png' } } },
     });
 
     expect(toolConfig(result, 'image')?.types).toBe('image/png');
@@ -100,6 +101,14 @@ describe('expandServerConfig', () => {
 
     expect(typeof settings === 'object' && settings !== null && settings.class).toBe(CustomBookmark);
     expect(toolConfig(result, 'bookmark')?.endpoint).toBe('https://blok.example.com/unfurl');
+  });
+
+  // A settings entry without a class fails tool validation, so the editor would never start.
+  it('registers no bookmark tool the consumer did not', () => {
+    const tools = { image: FileStub };
+
+    expect(expandServerConfig({ server: 'https://blok.example.com', ticket: '/api/blok-ticket' }).tools).toBeUndefined();
+    expect(expandServerConfig({ server: 'https://blok.example.com', tools }).tools).toBe(tools);
   });
 
   it('points the link field\'s title lookup at the service', () => {
@@ -134,6 +143,7 @@ describe('expandServerConfig', () => {
       const result = expandServerConfig({
         server: 'https://blok.example.com',
         ticket: '/api/blok-ticket',
+        tools: { bookmark: BookmarkStub },
       });
       const headers = toolConfig(result, 'bookmark')?.headers;
 
@@ -148,6 +158,7 @@ describe('expandServerConfig', () => {
       const result = expandServerConfig({
         server: 'https://blok.example.com',
         ticket: '/api/blok-ticket',
+        tools: { bookmark: BookmarkStub },
       });
       const headers = toolConfig(result, 'bookmark')?.headers as () => Promise<Record<string, string>>;
 
@@ -162,6 +173,7 @@ describe('expandServerConfig', () => {
       const result = expandServerConfig({
         server: 'https://blok.example.com',
         ticket: '/api/blok-ticket',
+        tools: { bookmark: BookmarkStub },
       });
       const headers = result.link?.unfurl?.headers;
 
@@ -182,7 +194,7 @@ describe('expandServerConfig', () => {
       const result = expandServerConfig({
         server: 'https://blok.example.com',
         ticket: '/api/blok-ticket',
-        tools: { file: FileStub },
+        tools: { bookmark: BookmarkStub, file: FileStub },
       });
 
       expect(toolConfig(result, 'file')?.previewEndpoint).toEqual({

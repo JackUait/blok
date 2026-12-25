@@ -229,6 +229,60 @@ describe.each([['<blok-editor>', ComponentHost], ['[blokContent]', DirectiveHost
 
     expect((blokRegistry.last.config.onBeforePaste as (html: string) => string | null)('x')).toBe('x');
   });
+
+  it('shows the controls again when readOnly drops hideControls', async () => {
+    const fixture = await mountReady(type, { readOnly: { hideControls: true } });
+
+    await setConfig(fixture, { readOnly: true });
+    expect(blokRegistry.last.readOnly.set).toHaveBeenLastCalledWith(true, { hideControls: false });
+
+    await setConfig(fixture, { readOnly: false });
+    expect(blokRegistry.last.readOnly.set).toHaveBeenLastCalledWith(false);
+  });
+
+  it('shows the toolbar again when hideToolbar is dropped', async () => {
+    const fixture = await mountReady(type, { hideToolbar: true });
+
+    await setConfig(fixture, {});
+    expect(blokRegistry.last.toolbar.setHidden.mock.calls).toEqual([[false]]);
+
+    await setConfig(fixture, { hideToolbar: true });
+    expect(blokRegistry.last.toolbar.setHidden.mock.calls).toEqual([[false], [true]]);
+  });
+
+  it('calls the latest notifier, and the one it was built with once it is dropped', async () => {
+    const first = vi.fn();
+    const next = vi.fn();
+    const fixture = await mountReady(type, { notifier: first });
+    const built = blokRegistry.last.config.notifier as (options: { message: string }) => void;
+
+    await setConfig(fixture, { notifier: next });
+    built({ message: 'one' });
+    await setConfig(fixture, {});
+    built({ message: 'two' });
+
+    expect(next.mock.calls).toEqual([[{ message: 'one' }]]);
+    expect(first.mock.calls).toEqual([[{ message: 'two' }]]);
+  });
+
+  it('keeps the built-in notifier when the host passes none', async () => {
+    await mountReady(type, {});
+
+    expect(blokRegistry.last.config.notifier).toBeUndefined();
+  });
+
+  it('calls onBeforePaste, onError and onImageFailure gained after the editor is ready', async () => {
+    const fixture = await mountReady(type, {});
+    const onError = vi.fn();
+
+    await setConfig(fixture, { onBeforePaste: (html) => html.toUpperCase(), onError, onImageFailure: () => false });
+    const built = blokRegistry.last.config as Record<string, ((...args: unknown[]) => unknown) | undefined>;
+
+    expect(built.onBeforePaste?.('x')).toBe('X');
+    expect(built.onImageFailure?.({ reason: 'fail', failures: [] })).toBe(false);
+    built.onError?.('boom', { source: 'save' });
+    expect(onError.mock.calls).toEqual([['boom', { source: 'save' }]]);
+  });
 });
 
 describe('a changed callback', () => {

@@ -1,4 +1,14 @@
-import type { BlokConfig, EditorWidth } from '@bloklabs/core';
+import type { BlokConfig, EditorWidth, OutputData } from '@bloklabs/core';
+
+/** Payload of the `(saveWithKey)` output. */
+export interface SavedWithKey {
+  data: OutputData;
+  /**
+   * The `recreateKey` the saving editor was built with. After a document switch
+   * it still names the old document, while your own id already names the new one.
+   */
+  recreateKey: unknown;
+}
 
 /**
  * Configuration for the Angular adapter. Same as `BlokConfig` but without

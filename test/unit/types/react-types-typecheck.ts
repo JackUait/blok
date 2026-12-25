@@ -7,6 +7,7 @@
  */
 import type {
   UseBlokConfig as PublishedUseBlokConfig,
+  SavedWithKey as PublishedSavedWithKey,
   BlokContentProps as PublishedBlokContentProps,
   BlokTitleProps as PublishedBlokTitleProps,
   BreadcrumbsProps as PublishedBreadcrumbsProps,
@@ -47,7 +48,8 @@ import type {
   BlockPortalRegistry as SourceBlockPortalRegistry,
 } from '../../../packages/react/src/block-portal-registry';
 import type { BlockPortalHostProps as SourceBlockPortalHostProps } from '../../../packages/react/src/BlockPortalHost';
-import type { UseBlokConfig as SourceUseBlokConfig } from '../../../packages/react/src/types';
+import type { SavedWithKey as SourceSavedWithKey, UseBlokConfig as SourceUseBlokConfig } from '../../../packages/react/src/types';
+import type { BlokConfig } from '../../../types';
 import type { BlokEditorProps as SourceBlokEditorProps } from '../../../packages/react/src/BlokEditor';
 import type { BlokContentProps as SourceBlokContentProps } from '../../../packages/react/src/types';
 import type { BlokTitleProps as SourceBlokTitleProps } from '../../../packages/react/src/types';
@@ -83,6 +85,11 @@ type AssertIdentical<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : never;
 
 const _useBlokConfig: AssertEqual<PublishedUseBlokConfig, SourceUseBlokConfig> = true;
+const _useBlokConfigKeys: AssertEqual<keyof PublishedUseBlokConfig, keyof SourceUseBlokConfig> = true;
+const _savedWithKey: AssertIdentical<PublishedSavedWithKey, SourceSavedWithKey> = true;
+// onSave stays the core one: a third argument breaks host code that spreads its parameters.
+const _onSave: AssertIdentical<PublishedUseBlokConfig['onSave'], BlokConfig['onSave']> = true;
+const _sourceOnSave: AssertIdentical<SourceUseBlokConfig['onSave'], BlokConfig['onSave']> = true;
 const _editorHandle: AssertEqual<keyof PublishedBlokEditorHandle, keyof SourceBlokEditorHandle> = true;
 const _contentProps: AssertEqual<PublishedBlokContentProps, SourceBlokContentProps> = true;
 const _titleProps: AssertExact<PublishedBlokTitleProps, SourceBlokTitleProps> = true;

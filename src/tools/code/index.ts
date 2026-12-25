@@ -98,6 +98,9 @@ function findTextPosition(root: Node, targetOffset: number): { node: Node; offse
   return step(0);
 }
 
+/** Users of the token colors, one stylesheet for the whole page. */
+const highlightedTools = new Set<CodeTool>();
+
 export class CodeTool implements BlockTool {
   public static get 'blok.runtimePartsOwner'(): string {
     return 'code';
@@ -1258,6 +1261,7 @@ export class CodeTool implements BlockTool {
       this._highlightCleanup = null;
     }
 
+    highlightedTools.add(this);
     this._highlightCleanup = applyPrismHighlight(this._dom.codeElement, html, lang);
     this._highlightedLang = lang;
 
@@ -1382,7 +1386,10 @@ export class CodeTool implements BlockTool {
     }
     this._highlightedLang = null;
 
-    disposePrismStyles();
+    // An instance that never highlighted must not take the colors from the rest.
+    if (highlightedTools.delete(this) && highlightedTools.size === 0) {
+      disposePrismStyles();
+    }
 
     if (this._highlightRafId !== null) {
       cancelAnimationFrame(this._highlightRafId);

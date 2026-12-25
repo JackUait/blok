@@ -1,5 +1,7 @@
 import { defineComponent, h, onBeforeUnmount, onMounted, ref, toRaw, watch, type PropType } from 'vue';
 import { Breadcrumbs as BreadcrumbsRuntime } from '@bloklabs/core';
+import { deepEqual } from '@bloklabs/core/adapters';
+import { takeSnapshot } from './snapshot';
 import type { BreadcrumbTrail, BreadcrumbsOptions } from '@/types';
 import type { I18nDictionary } from '@/types/configs/i18n-dictionary';
 
@@ -34,7 +36,7 @@ const hookNames = (pages: PageHooks | undefined): string =>
 
 /**
  * Notion's breadcrumb bar in a `<div>` of your own: the core `Breadcrumbs`,
- * kept in step with the props. A new `trail` array is drawn in place; a new
+ * kept in step with the props. A new or edited `trail` array is drawn in place; a new
  * `trail` function is read again. `pages` hooks are read live. A change to
  * `look`, `navigator`, `label`, `messages` or `nonce` rebuilds the bar.
  * Slot content is not rendered.
@@ -75,7 +77,7 @@ export const Breadcrumbs = defineComponent({
   setup(props) {
     const container = ref<HTMLDivElement | null>(null);
     const rawPages = (): PageHooks | undefined => (props.pages === undefined ? undefined : toRaw(props.pages));
-    // `drawn` is the trail the bar shows now: an unchanged trail is not drawn again.
+    // `drawn` is a copy of the trail on screen, so an array edited in place still differs.
     const state: { instance: BreadcrumbsRuntime | null; drawn: TrailSource | null } = { instance: null, drawn: null };
 
     const destroy = (): void => {
@@ -90,7 +92,7 @@ export const Breadcrumbs = defineComponent({
       if (holder === null) {
         return;
       }
-      const source = toRaw(props.trail);
+      const source = takeSnapshot(props.trail);
 
       state.instance = new BreadcrumbsRuntime({
         holder,
@@ -124,9 +126,9 @@ export const Breadcrumbs = defineComponent({
     watch(
       () => props.trail,
       (next) => {
-        const trail = toRaw(next);
+        const trail = takeSnapshot(next);
 
-        if (state.instance === null || state.drawn === trail) {
+        if (state.instance === null || deepEqual(trail, state.drawn)) {
           return;
         }
         state.drawn = trail;
@@ -135,7 +137,8 @@ export const Breadcrumbs = defineComponent({
         } else {
           state.instance.setTrail(trail);
         }
-      }
+      },
+      { deep: true }
     );
 
     onBeforeUnmount(destroy);

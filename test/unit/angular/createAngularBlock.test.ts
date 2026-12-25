@@ -526,6 +526,48 @@ describe('createAngularBlock — core tool-contract passthrough', () => {
     expect(tool.onNavigationEnter(new KeyboardEvent('keydown', { key: 'Enter' }))).toBe(false);
   });
 
+  it('sends Cmd+Enter to the Enter hook, but never in read-only', () => {
+    const onNavigationEnter = vi.fn(() => true);
+    const Tool = createAngularBlock<CounterData>({
+      type: 'ng-counter',
+      propSchema: { count: { default: 0 }, label: { default: 'n' } },
+      component: CounterComponent,
+      onNavigationEnter,
+    });
+    const tool = new Tool({
+      data: {} as BlockToolData,
+      block: makeBlockApi(),
+      api: makeApi(),
+      readOnly: false,
+      config: { [REGISTRY_CONFIG_KEY]: makeRegistry() },
+    } as BlockToolConstructorOptions);
+    const event = new KeyboardEvent('keydown', { key: 'Enter', metaKey: true });
+
+    expect(tool.onNavigationActivate(event)).toBe(true);
+    tool.setReadOnly(true);
+
+    expect(tool.onNavigationActivate(event)).toBe(false);
+    expect(onNavigationEnter).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the own Cmd+Enter hook in read-only', () => {
+    const Tool = createAngularBlock<CounterData>({
+      type: 'ng-counter',
+      propSchema: { count: { default: 0 }, label: { default: 'n' } },
+      component: CounterComponent,
+      onNavigationActivate: () => true,
+    });
+    const tool = new Tool({
+      data: {} as BlockToolData,
+      block: makeBlockApi(),
+      api: makeApi(),
+      readOnly: true,
+      config: { [REGISTRY_CONFIG_KEY]: makeRegistry() },
+    } as BlockToolConstructorOptions);
+
+    expect(tool.onNavigationActivate(new KeyboardEvent('keydown', { key: 'Enter', metaKey: true }))).toBe(true);
+  });
+
   it('forwards the read-only answers to the spec, with the block', () => {
     const blockApi = makeBlockApi();
     const isReadOnly = vi.fn(() => true);

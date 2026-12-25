@@ -1,4 +1,15 @@
-import type { BlokConfig, Blok, BreadcrumbsOptions, EditorWidth } from '@/types';
+import type { BlokConfig, Blok, BreadcrumbsOptions, EditorWidth, OutputData } from '@/types';
+
+/** What `onSaveWithKey` and the `save-with-key` event get. */
+export interface SavedWithKey {
+  /** The whole document, as `onSave` gets it. */
+  data: OutputData;
+  /**
+   * The `recreateKey` the saving editor was built with. After a document switch
+   * it still names the old document, while your own id ref names the new one.
+   */
+  recreateKey: unknown;
+}
 
 /**
  * Configuration for the `useBlok` composable and the `<BlokEditor>` component.
@@ -9,7 +20,8 @@ import type { BlokConfig, Blok, BreadcrumbsOptions, EditorWidth } from '@/types'
  * - `readOnly` — calls `editor.readOnly.set(enabled, { hideControls })`; the
  *   object form's `hideControls` is live too (toggles in place — see
  *   `editor.readOnly.togglesInPlace`)
- * - `hideToolbar` — calls `editor.toolbar.setHidden(value)` (undefined → false)
+ * - `hideToolbar` — calls `editor.toolbar.setHidden(value)` (once set,
+ *   undefined shows the toolbar again)
  * - `toolbarPosition` — calls `editor.toolbar.setPosition(value)`
  * - `inlineToolbar` — calls `editor.tools.setInlineToolbar(value)`
  *   (content-compared, so a fresh array with the same names is a no-op)
@@ -26,6 +38,11 @@ import type { BlokConfig, Blok, BreadcrumbsOptions, EditorWidth } from '@/types'
  * so `data` + `onSave` (or `v-model:data`) form a controlled component.
  */
 export interface UseBlokConfig extends Omit<BlokConfig, 'holder'> {
+  /**
+   * Called on every save, with the `recreateKey` of the editor that saved. Turns
+   * saving on by itself. When `onSave` is given too, `onSave` runs first.
+   */
+  onSaveWithKey?(saved: SavedWithKey): void;
   /** Editor content width mode. Synced reactively after mount via `editor.width.set()`. */
   width?: EditorWidth;
 }

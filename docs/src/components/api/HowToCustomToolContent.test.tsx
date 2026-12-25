@@ -233,7 +233,7 @@ describe('HowToCustomToolContent', () => {
     });
   });
 
-  describe('inline tool authoring section (react, svelte and solid)', () => {
+  describe('inline tool authoring section', () => {
     it('is absent for vanilla — there is no inline-tool factory to show', () => {
       renderHowTo();
       expect(screen.queryByText('Inline tools as components')).toBeNull();
@@ -268,9 +268,24 @@ describe('HowToCustomToolContent', () => {
       expect(code).not.toContain('createReactInlineTool');
     });
 
-    it.each(['vue', 'angular'])('is absent for %s, which has no inline-tool factory', (framework) => {
-      renderHowTo(framework);
-      expect(screen.queryByText('Inline tools as components')).toBeNull();
+    it.each([
+      ['vue', 'createVueInlineTool', 'useInlineTool'],
+      ['angular', 'createAngularInlineTool', 'injectInlineTool'],
+    ])('shows the inline tool factory for %s, with nested UI', (framework, factory, access) => {
+      const { container } = renderHowTo(framework);
+      expect(screen.getByText('Inline tools as components')).toBeInTheDocument();
+      const code = container.textContent ?? '';
+      expect(code).toContain(factory);
+      expect(code).toContain(access);
+      expect(code).toContain("mark: { tag: 'span', className: 'my-highlight' }");
+      expect(code).not.toContain('createReactInlineTool');
+    });
+
+    it.each(['react', 'vue', 'svelte', 'solid', 'angular'])('keeps the color a swatch sets in the %s example', (framework) => {
+      const { container } = renderHowTo(framework);
+      const code = container.textContent ?? '';
+
+      expect(code.slice(code.indexOf('export const TextColor'))).toContain('surround: () => undefined');
     });
 
     it('documents the declarative mark spec with derived surround/checkState/sanitize', () => {

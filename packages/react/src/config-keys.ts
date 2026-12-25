@@ -33,6 +33,7 @@ export const USE_BLOK_CONFIG_KEYS = [
   'onReady',
   'onChange',
   'onSave',
+  'onSaveWithKey',
   'onError',
   'onImageFailure',
   'onEnter',

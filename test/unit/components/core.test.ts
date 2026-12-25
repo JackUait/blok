@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import type { BlokConfig, OutputBlockData, OutputData } from '../../../types';
+import type { BlokConfig, OutputBlockData, OutputData, ToolConstructable } from '../../../types';
 import type { BlokModules } from '../../../src/types-internal/blok-modules';
 import { CriticalError } from '../../../src/components/errors/critical';
 import { BOOT_SHEET_WAIT_MS, TOOL_SHEETS } from '../../../src/components/utils/lazy-styles';
@@ -323,7 +323,11 @@ describe('Core', () => {
     // `server` must be gone by the time anything downstream reads the config —
     // no module is allowed to learn the key exists.
     it('expands the server shorthand into the options that already exist', async () => {
-      const core = await createReadyCore({ holder: 'holder', server: 'https://blok.example.com/' });
+      const core = await createReadyCore({
+        holder: 'holder',
+        server: 'https://blok.example.com/',
+        tools: { bookmark: class {} as unknown as ToolConstructable },
+      });
       const bookmark = core.configuration.tools?.bookmark;
       const bookmarkConfig = typeof bookmark === 'object' && bookmark !== null && 'config' in bookmark
         ? bookmark.config

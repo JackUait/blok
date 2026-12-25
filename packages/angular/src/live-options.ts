@@ -65,11 +65,11 @@ const whenDefined = <Value>(send: (editor: Blok, value: NonNullable<Value>) => v
   };
 
 const PUSH: { readonly [Key in LiveOptionKey]: Push<LiveOptions[Key]> } = {
-  readOnly: (editor, value) => {
+  readOnly: (editor, value, previous) => {
     const { enabled, hideControls } = normalizeReadOnlyConfig(value);
 
-    // The boolean form takes one argument, so it never clears a hideControls set earlier.
-    if (typeof value === 'object' && value !== null) {
+    // Core keeps the last hideControls it got, so a plain boolean must reset it.
+    if ((typeof value === 'object' && value !== null) || normalizeReadOnlyConfig(previous).hideControls) {
       void editor.readOnly.set(enabled, { hideControls });
     } else {
       void editor.readOnly.set(enabled);
@@ -77,7 +77,15 @@ const PUSH: { readonly [Key in LiveOptionKey]: Push<LiveOptions[Key]> } = {
 
     return true;
   },
-  hideToolbar: whenDefined((editor, value) => editor.toolbar.setHidden(value)),
+  hideToolbar: (editor, value, previous) => {
+    // A dropped option matters only while the toolbar is hidden.
+    if ((value ?? undefined) === undefined && previous !== true) {
+      return false;
+    }
+    editor.toolbar.setHidden(value ?? false);
+
+    return true;
+  },
   toolbarPosition: whenDefined((editor, value) => editor.toolbar.setPosition(value)),
   inlineToolbar: whenDefined((editor, value) => editor.tools.setInlineToolbar(value)),
   theme: whenDefined((editor, value) => editor.theme.set(value)),
@@ -159,9 +167,9 @@ const titleHooks = ({ pageTitle }: Partial<BlokAngularConfig>): TitleConfig =>
   typeof pageTitle === 'object' && pageTitle !== null ? pageTitle : {};
 
 /**
- * Hooks core reads once, wrapped to call the latest one. The theme and contrast
- * hooks are always installed, so the host can add one later. The others are
- * wrapped only when present now, because core acts on the presence of some.
+ * Hooks core reads once, wrapped to call the latest one. Most are always
+ * installed, so the host can add one later. `resolveUser`, `notifier` and
+ * `pageTitle` are wrapped only when present now, because core acts on their presence.
  * @param initial - the config the editor is built from
  * @param latest - reads the host's current config
  */
@@ -169,21 +177,19 @@ export const bindLatestHooks = (
   initial: Partial<BlokAngularConfig>,
   latest: () => Partial<BlokAngularConfig>
 ): Partial<BlokAngularConfig> => ({
-  ...(initial.onBeforePaste === undefined ? {} : {
-    onBeforePaste: (html): string | null => {
-      const hook = latest().onBeforePaste;
+  onBeforePaste: (html): string | null => {
+    const hook = latest().onBeforePaste;
 
-      return hook === undefined ? html : hook(html);
-    },
-  }),
-  ...(initial.onError === undefined ? {} : {
-    onError: (...args): void => latest().onError?.(...args),
-  }),
-  ...(initial.onImageFailure === undefined ? {} : {
-    onImageFailure: (...args): boolean | void => latest().onImageFailure?.(...args),
-  }),
+    return hook === undefined ? html : hook(html);
+  },
+  onError: (...args): void => latest().onError?.(...args),
+  onImageFailure: (...args): boolean | void => latest().onImageFailure?.(...args),
   ...(initial.resolveUser === undefined ? {} : {
     resolveUser: (id) => latest().resolveUser?.(id) ?? null,
+  }),
+  ...(initial.notifier === undefined ? {} : {
+    // Falls back to the first one: core cannot return to its own notifier.
+    notifier: (options): void => (latest().notifier ?? initial.notifier)?.(options),
   }),
   ...(initial.onReady === undefined ? {} : {
     onReady: (...args): void => latest().onReady?.(...args),

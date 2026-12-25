@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { mount, type VueWrapper } from '@vue/test-utils';
-import { createSSRApp, h, nextTick } from 'vue';
+import { createSSRApp, h, nextTick, reactive } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 
 import { Breadcrumbs } from '../../../packages/vue/src/Breadcrumbs';
@@ -61,6 +61,22 @@ describe('Vue Breadcrumbs', () => {
     await wrapper.setProps({ trail: [page('Home'), page('Ideas')] });
 
     expect(crumbTexts()).toEqual(['Home', 'Ideas']);
+    expect(host().querySelector('nav')).toBe(nav);
+  });
+
+  it('draws a trail edited in place, without recreating the nav', async () => {
+    const trail = reactive([page('Home')]);
+
+    mountCrumbs({ trail });
+    const nav = host().querySelector('nav');
+
+    trail.push(page('Ideas'));
+    await nextTick();
+    expect(crumbTexts()).toEqual(['Home', 'Ideas']);
+
+    trail[1].title = 'Plans';
+    await nextTick();
+    expect(crumbTexts()).toEqual(['Home', 'Plans']);
     expect(host().querySelector('nav')).toBe(nav);
   });
 

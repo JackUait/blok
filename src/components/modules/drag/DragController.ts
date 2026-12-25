@@ -3137,15 +3137,16 @@ export class DragController extends Module {
     this.dropOnto = false;
     this.preview.destroy();
 
-    const wrapper = this.Blok.UI.nodes.wrapper;
+    // Undefined when the editor's start failed before the UI was made.
+    const wrapper: HTMLElement | undefined = this.Blok.UI?.nodes.wrapper;
 
     if (this.pageCursorBefore !== null) {
       document.documentElement.style.cursor = this.pageCursorBefore;
       this.pageCursorBefore = null;
     }
-    wrapper.removeAttribute(DATA_ATTR.dragging);
-    wrapper.removeAttribute(DATA_ATTR.draggingMulti);
-    wrapper.removeAttribute(DATA_ATTR.duplicating);
+    wrapper?.removeAttribute(DATA_ATTR.dragging);
+    wrapper?.removeAttribute(DATA_ATTR.draggingMulti);
+    wrapper?.removeAttribute(DATA_ATTR.duplicating);
     this.stateMachine.getSourceBlocks()?.forEach(block => block.holder.removeAttribute(DATA_ATTR.dragSource));
 
     if (this.boundHandlers) {

@@ -57,9 +57,36 @@ onSave(data: OutputData) {
 }
 ```
 
-When `[recreateKey]` changes, the old editor saves its last edit once more. `(save)` fires for it after your component already moved on to the next document. To save each document under its own id, use `onSave` in `[config]` and create the config per document. The old editor keeps the function it was opened with. This works when `(save)`, `(dataChange)` and form bindings are not used.
-
 The component also implements `ControlValueAccessor`, so it works with `[(ngModel)]` and reactive forms.
+
+### Switching documents
+
+An edit still unsaved at a document switch is saved after your component has moved on. A `(save)` handler that reads the current document id then writes the old document under the new id. This also happens when `@for` or `@if` replaces the whole editor.
+
+Set `[recreateKey]` to the document id and listen to `(saveWithKey)`. It fires with every save and names the editor that saved:
+
+```typescript
+import type { SavedWithKey } from '@bloklabs/angular';
+
+// template: <blok-editor [data]="docs[docId]" [recreateKey]="docId" (saveWithKey)="onSave($event)" />
+onSave({ data, recreateKey }: SavedWithKey) {
+  this.put(String(recreateKey), data);
+}
+```
+
+`[blokContent]` has the same `[recreateKey]` and `(saveWithKey)`.
+
+`onSave` in `[config]` or `provideBlok()` gets `(data, api)` and no key. To use it here, give each document its own config, with a handler made for its id. Change it together with `[recreateKey]`: the old editor keeps the handler it had.
+
+```typescript
+// template: <div blokContent [config]="config" [recreateKey]="docId"></div>
+open(id: string) {
+  this.docId = id;
+  this.config = { data: this.docs[id], onSave: (data: OutputData) => this.put(id, data) };
+}
+```
+
+`<blok-editor>` calls `onSave` from the config only when `(save)`, `(saveWithKey)`, `(dataChange)` and form bindings are not used. `[blokContent]` calls both: `onSave` first, then `(saveWithKey)`.
 
 ## Methods
 
@@ -108,7 +135,7 @@ export const Note = createAngularBlock<NoteData, NoteConfig>({
 ```
 
 - `viewComponent` draws the block instead of `component` while the editor is read-only.
-- `toolbox.icon` and `toolbox.title` can be a component or a `TemplateRef`. An icon is drawn once. A title stays live, so it can follow your own translations. Set `titleKey` with it.
+- `toolbox.icon` and `toolbox.title` can be a component or a `TemplateRef`. An icon is drawn once. A title stays live, so it can follow your own translations. Set `titleKey` with it. A `toolbox` setting in `tools` keeps it, unless that setting has its own `title` or `titleKey`.
 - `onPaste`, `merge`, `validate`, `renderSettings`, `getContentOffset`, `onNavigationEscape`, `pageHeaderActions`, `confirmDelete`, `contentBlockIds` and `isLocked` are the hooks of a core tool. Each gets `{ data, commit, block, api, readOnly, config }` first, as plain values, and then what core passes. Leave out a hook you do not need: core checks whether it is there.
 - `statics` holds what core reads off the class, such as `pasteConfig` and `conversionConfig`.
 

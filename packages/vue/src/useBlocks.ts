@@ -1,9 +1,12 @@
 // src/vue/useBlocks.ts
 import {
+  effect,
+  effectScope,
   shallowRef,
   watch,
   toValue,
   toRaw,
+  triggerRef,
   onScopeDispose,
   type MaybeRefOrGetter,
 } from 'vue';
@@ -15,6 +18,24 @@ import { safeOff } from './safe-off';
 import type { UseBlocksApi } from './blocks-snapshot';
 
 const BLOCK_CHANGED_EVENT = 'block changed';
+
+/**
+ * Reads a value without the running effect depending on it.
+ * Vue has no public untracked read: a throwaway effect takes the dependency.
+ * Its scope is detached, or the caller's scope would keep every dead effect.
+ * @param read - the read to run
+ */
+const readUntracked = <T>(read: () => T): T => {
+  const result: { value?: T } = {};
+  const scope = effectScope(true);
+
+  scope.run(() => effect(() => {
+    result.value = read();
+  }));
+  scope.stop();
+
+  return result.value as T;
+};
 
 /** Options for {@link useBlocks}. */
 export interface UseBlocksOptions {
@@ -115,7 +136,7 @@ export function useBlocks(
     (ed) => {
       unsubscribe();
       // A changed editor identity is itself a reason to re-read.
-      version.value += 1;
+      triggerRef(version);
 
       if (ed === null) {
         bound.value = EMPTY_API;
@@ -123,15 +144,18 @@ export function useBlocks(
         return;
       }
 
+      // Core calls this inside `insert()` and the like, so inside the caller's effect.
+      // A tracked read here would make an effect that only writes run again on
+      // every change, and two of them wake each other forever.
       const handler = (payload?: unknown): void => {
         // Resolved per emission, so a reactive `within` needs no re-subscription.
-        const within = toValue(options.within) ?? null;
+        const within = readUntracked(() => toValue(options.within) ?? null);
 
         if (within !== null && !changeTouchesSubtree(ed, payload, within)) {
           return;
         }
 
-        version.value += 1;
+        triggerRef(version);
       };
 
       ed.on(BLOCK_CHANGED_EVENT, handler);

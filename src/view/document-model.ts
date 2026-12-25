@@ -10,6 +10,7 @@
  */
 import type { LooseOutputData, OutputBlockData, OutputData } from '../../types';
 import { orderByContent } from '../shared/content-order';
+import { ownEntry } from '../shared/own-entry';
 import { isAnnotationType } from '../shared/annotation-blocks';
 import { viewBlocksToHtml } from './rich-text-input';
 import {
@@ -413,13 +414,19 @@ const dropAnnotations = (topLevel: ViewBlock[], children: Map<string, ViewBlock[
   }
 };
 
+/** Legacy types the view reads as another type. The rest keep their name and get their current shape. */
+export const isRenamedType = (block: ViewBlock): boolean =>
+  block.type === 'checklist' || withCurrentShape(block).type !== block.type;
+
 /**
  * Build the document model for one render run.
  * @param input - saved document, tolerant of the loose wire shape and nullish input
+ * @param options - `renderers`: the host's own block renderers. A legacy block
+ * whose saved type has one keeps its type and data, or that renderer is never found.
  */
 export const buildDocumentModel = (
   input: OutputData | LooseOutputData | null | undefined,
-  options: { content?: boolean } = {}
+  options: { content?: boolean; renderers?: Record<string, unknown> } = {}
 ): DocumentModel => {
   const rawBlocks: unknown[] = Array.isArray(input?.blocks) ? viewBlocksToHtml(input.blocks as OutputBlockData[]) : [];
 
@@ -472,7 +479,8 @@ export const buildDocumentModel = (
     }
 
     const parentId = nestedParentId ?? parentIdOf(raw);
-    const group = legacyItemGroup(normalized);
+    const keepsSavedShape = ownEntry(options.renderers ?? {}, normalized.type) !== undefined && isRenamedType(normalized);
+    const group = keepsSavedShape ? null : legacyItemGroup(normalized);
 
     /** A list block that is only a wrapper for its items IS those items. */
     if (group !== null) {
@@ -487,8 +495,9 @@ export const buildDocumentModel = (
       return;
     }
 
-    const children = legacyChildren(normalized);
-    const block = withCurrentShape(withLegacyEmbedSource(normalized));
+    // A kept block still holds its title and items as data. Only a body is made of blocks.
+    const children = keepsSavedShape && !LEGACY_BODY_TYPES.has(normalized.type) ? [] : legacyChildren(normalized);
+    const block = keepsSavedShape ? normalized : withCurrentShape(withLegacyEmbedSource(normalized));
 
     /**
      * Anything that came out of a legacy container needs an id even when it has

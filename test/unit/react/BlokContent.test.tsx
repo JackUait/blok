@@ -218,6 +218,32 @@ describe('BlokContent', () => {
     });
   });
 
+  it('scrolls to the URL hash once per editor, not again when the content is shown again', () => {
+    vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, hash: '#blockXYZ' });
+    const scrollToBlock = vi.fn();
+    const editor = { blocks: { scrollToBlock } } as unknown as Parameters<typeof BlokContent>[0]['editor'];
+
+    if (editor === null) {
+      throw new Error('no editor');
+    }
+    setHolder(editor, mockHolder);
+    render(<BlokContent editor={editor} />).unmount();
+    render(<BlokContent editor={editor} />);
+
+    expect(scrollToBlock).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the holder where another BlokContent has put it', () => {
+    setHolder(mockEditor, mockHolder);
+    const editor = mockEditor as unknown as Parameters<typeof BlokContent>[0]['editor'];
+    const first = render(<BlokContent editor={editor} />);
+
+    render(<BlokContent editor={editor} data-testid="second" />);
+    first.unmount();
+
+    expect(screen.getByTestId('second')).toContainElement(mockHolder);
+  });
+
   it('should remove the holder from the container when editor changes to null', () => {
     setHolder(mockEditor, mockHolder);
 

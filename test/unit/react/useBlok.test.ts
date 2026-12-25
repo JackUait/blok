@@ -604,14 +604,20 @@ describe('useBlok', () => {
     expect(onError).toHaveBeenCalledWith(error, { source: 'save' });
   });
 
-  it('does not pass an onError callback to the editor config when the prop is omitted', async () => {
-    renderHook(() => useBlok({}));
+  it('calls an onError added after mount', async () => {
+    const onError = vi.fn();
+    const props: { onError?: NonNullable<UseBlokConfig['onError']> } = {};
+    const { rerender } = renderHook((config: typeof props) => useBlok(config), { initialProps: props });
 
     await flushAll();
+    rerender({ onError });
 
-    const passedConfig = MockBlokConstructor.mock.calls[0][0] as { onError?: unknown };
+    const passedConfig = MockBlokConstructor.mock.calls[0][0] as typeof props;
+    const error = new Error('save failed');
 
-    expect(passedConfig.onError).toBeUndefined();
+    passedConfig.onError?.(error, { source: 'save' });
+
+    expect(onError).toHaveBeenCalledWith(error, { source: 'save' });
   });
 
   it('should use latest onBeforeRender callback ref without recreating editor', async () => {

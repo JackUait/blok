@@ -39,8 +39,7 @@ internal sealed class StoredSession : IHandleSession
   private readonly JsonObject actor;
   private readonly string contractRevision;
   private readonly bool exists;
-  private JsonNode document;
-  private JsonNode history = new JsonObject();
+  private HeldDocument held;
   private string? version;
   private bool stale;
 
@@ -48,13 +47,13 @@ internal sealed class StoredSession : IHandleSession
   internal bool Dirty { get; private set; }
 
   private StoredSession(McpBundle bundle, IDocumentSource source, string documentId, bool write, JsonObject flags, JsonObject actor, string contractRevision, LoadedDocument first)
-      : this(bundle, source, documentId, write, flags, actor, contractRevision, first.Raw, first.Version, !first.Missing)
+      : this(bundle, source, documentId, write, flags, actor, contractRevision, HeldDocument.Of(first.Text), first.Version, !first.Missing)
   {
   }
 
   private StoredSession(
       McpBundle bundle, IDocumentSource source, string documentId, bool write, JsonObject flags, JsonObject actor, string contractRevision,
-      JsonNode document, string? version, bool exists)
+      HeldDocument held, string? version, bool exists)
   {
     // Node creates a page's document mid-batch; Jint cannot wait on the host, so pages are made first.
     this.bundle = bundle;
@@ -66,7 +65,7 @@ internal sealed class StoredSession : IHandleSession
     mcp = (JsonObject)flags.DeepClone();
     mcp["mode"] = "stored";
     mcp["write"] = write;
-    this.document = document;
+    this.held = held;
     this.version = version;
     this.exists = exists;
   }
@@ -97,12 +96,11 @@ internal sealed class StoredSession : IHandleSession
       McpBundle bundle, IDocumentSource source, BlokMcpHandleRecord record, JsonObject flags, string contractRevision,
       PagePorts? pages, UploadPorts? uploads, McpCaller opener)
   {
-    return new StoredSession(bundle, source, record.DocumentId, record.Write, flags, (JsonObject)opener.Actor.DeepClone(), contractRevision, record.Document.DeepClone(), record.Version, true)
+    return new StoredSession(bundle, source, record.DocumentId, record.Write, flags, (JsonObject)opener.Actor.DeepClone(), contractRevision, bundle.HeldKeys.Restore(record.Document, record.History), record.Version, true)
     {
       Pages = pages,
       Uploads = uploads,
       Opener = opener,
-      history = record.History.DeepClone(),
       stale = record.Stale,
     };
   }
@@ -111,6 +109,8 @@ internal sealed class StoredSession : IHandleSession
   internal BlokMcpHandleRecord Snapshot()
   {
     var opener = Opener ?? throw new InvalidOperationException("A stored session without its opener cannot go into a handle store.");
+
+    bundle.HeldKeys.Remember(held);
 
     return new BlokMcpHandleRecord
     {
@@ -123,8 +123,8 @@ internal sealed class StoredSession : IHandleSession
       Write = write,
       Version = version,
       Stale = stale,
-      Document = document.DeepClone() as JsonObject ?? new JsonObject { ["blocks"] = new JsonArray() },
-      History = history.DeepClone() as JsonObject ?? [],
+      Document = held.Node.DeepClone() as JsonObject ?? new JsonObject { ["blocks"] = new JsonArray() },
+      History = McpJson.Parse(held.History.Text) as JsonObject ?? [],
     };
   }
 
@@ -147,7 +147,7 @@ internal sealed class StoredSession : IHandleSession
 
     input["view"] = view?.DeepClone() ?? new JsonObject();
 
-    return (JsonObject)(await bundle.CallAsync("mcpRead", input, cancellationToken))["answer"]!;
+    return (JsonObject)(await bundle.Holding(held).CallAsync("mcpRead", input, cancellationToken))["answer"]!;
   }
 
   public async Task<JsonObject> DescribeAsync(JsonNode? query, CancellationToken cancellationToken)
@@ -156,7 +156,7 @@ internal sealed class StoredSession : IHandleSession
 
     input["query"] = query?.DeepClone() ?? new JsonObject();
 
-    return (JsonObject)(await bundle.CallAsync("mcpDescribe", input, cancellationToken))["answer"]!;
+    return (JsonObject)(await bundle.Holding(held).CallAsync("mcpDescribe", input, cancellationToken))["answer"]!;
   }
 
   public async Task<McpExecuteOutcome> ExecuteAsync(JsonNode? batch, McpCaller caller, McpApproval? approval, CancellationToken cancellationToken)
@@ -164,9 +164,7 @@ internal sealed class StoredSession : IHandleSession
     await ReloadIfStaleAsync(cancellationToken);
     var input = SessionInput();
 
-    input["history"] = history.DeepClone();
     input["batch"] = batch?.DeepClone();
-    input["documentText"] = source.DocumentTextForm;
     if (approval is not null)
     {
       var approvalInput = new JsonObject
@@ -191,7 +189,7 @@ internal sealed class StoredSession : IHandleSession
     catch (Exception error) when (created.Count > 0)
     {
       // Memory is the parent as saved (or as reloaded after a broken save): a page it links is no orphan.
-      var linked = OrphanedPages.Linked(document);
+      var linked = OrphanedPages.Linked(held.Node);
       var unlinked = new JsonArray([.. created.Where(pageId => !linked.Contains(McpJson.String(pageId) ?? string.Empty)).Select(pageId => pageId?.DeepClone())]);
 
       if (unlinked.Count == 0)
@@ -208,23 +206,26 @@ internal sealed class StoredSession : IHandleSession
   private async Task<McpExecuteOutcome> RunAsync(JsonNode? batch, McpCaller caller, JsonObject input, JsonArray created, CancellationToken cancellationToken)
   {
     JsonObject ran;
+    var holding = bundle.Holding(held);
+    var nextKey = HeldDocument.NewKey();
 
+    input["nextDocumentKey"] = nextKey;
     if (write && Pages is not null && IsBatchEnvelope(batch) && PagePorts.HasPageAction(batch))
     {
-      ran = await Pages.RunActionAsync(bundle, input, Opener ?? caller, IsOpenDocumentAsync, cancellationToken);
+      ran = await Pages.RunActionAsync(holding, input, Opener ?? caller, IsOpenDocumentAsync, cancellationToken);
     }
     else
     {
       if (write && Pages?.Create is not null && IsBatchEnvelope(batch))
       {
-        await Pages.AddCreatedPagesAsync(bundle, input, Opener ?? caller, documentId, created, cancellationToken);
+        await Pages.AddCreatedPagesAsync(holding, input, Opener ?? caller, documentId, created, cancellationToken);
         // The batch fails on it and saves nothing; a cancel must not stop its answer.
         if (input.ContainsKey("createPageFailure"))
         {
           cancellationToken = CancellationToken.None;
         }
       }
-      ran = Uploads is null ? await bundle.CallAsync("agentExecute", input, cancellationToken) : await Uploads.ExecuteAsync(bundle, input, cancellationToken);
+      ran = Uploads is null ? await holding.CallAsync("agentExecute", input, cancellationToken) : await Uploads.ExecuteAsync(holding, input, cancellationToken);
     }
 
     if (ran["ask"] is JsonObject ask)
@@ -240,12 +241,9 @@ internal sealed class StoredSession : IHandleSession
       {
         OrphanedPages.WrapCancelled(outcome, created);
       }
-      OrphanedPages.Filter(outcome, document);
+      OrphanedPages.Filter(outcome, () => held.Node);
     }
-    var nextDocument = ran.Remove("document", out var docNode) && docNode is not null
-        ? docNode
-        : throw new InvalidOperationException("agentExecute did not return document.");
-    var nextHistory = ran.Remove("history", out var carried) && carried is not null ? carried : history;
+    var next = PagePorts.WroteOther(ran) ? held.WithOtherStep(McpJson.Write(result["revision"])) : held.After(holding.HeldAnswer, nextKey);
 
     if (McpJson.Bool(ran["save"]) != true)
     {
@@ -254,17 +252,20 @@ internal sealed class StoredSession : IHandleSession
       PagePorts.MarkUnconfirmed(ran, answerInput);
       var unsaved = await AnswerAsync(answerInput, cancellationToken);
 
-      document = nextDocument;
-      history = nextHistory;
-      Dirty = true;
+      Dirty |= !ReferenceEquals(held, next);
+      held = next;
 
       return new McpExecuteOutcome(unsaved, null);
+    }
+    if (ReferenceEquals(held, next))
+    {
+      throw new InvalidOperationException("agentExecute gave no document to save.");
     }
     // As Node: the answer is built before the save, so nothing that can fail follows it,
     // and a failed answer saved nothing a retry would repeat.
     JsonObject answer;
     string? saved;
-    var text = McpJson.String(ran["documentText"]) ?? throw new InvalidOperationException("agentExecute did not return documentText.");
+    var text = next.TextFor(source.DocumentTextForm);
 
     // Drop the large agentExecute response envelope before awaiting host I/O.
     ran.Remove("result");
@@ -312,7 +313,7 @@ internal sealed class StoredSession : IHandleSession
       // name are orphans. With no parent to read, none are reported, so the host never deletes a used page.
       stale = true;
       Dirty = true;
-      var linked = await TryReloadAsync(cancellationToken) ? OrphanedPages.Linked(document) : null;
+      var linked = await TryReloadAsync(cancellationToken) ? OrphanedPages.Linked(held.Node) : null;
       var unused = linked is null ? [] : created.Where(pageId => !linked.Contains(McpJson.String(pageId) ?? string.Empty)).Select(pageId => pageId!.DeepClone()).ToList();
 
       created.Clear();
@@ -327,8 +328,7 @@ internal sealed class StoredSession : IHandleSession
       throw;
     }
     version = saved;
-    document = nextDocument;
-    history = nextHistory;
+    held = next;
     Dirty = true;
     if (answer["structuredContent"]?["delivery"] is JsonObject delivery)
     {
@@ -365,7 +365,6 @@ internal sealed class StoredSession : IHandleSession
     return new JsonObject
     {
       ["mcp"] = mcp.DeepClone(),
-      ["document"] = document.DeepClone(),
       ["actor"] = actor.DeepClone(),
     };
   }
@@ -398,9 +397,8 @@ internal sealed class StoredSession : IHandleSession
   {
     var loaded = await source.LoadAsync(documentId, cancellationToken);
 
-    document = loaded.Raw;
+    held = HeldDocument.Of(loaded.Text);
     version = loaded.Version;
-    history = new JsonObject();
     stale = false;
     Dirty = true;
   }

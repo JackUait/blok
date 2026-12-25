@@ -64,11 +64,11 @@ public sealed class StoredSaveFailureTests : IClassFixture<BundleFixture>, IDisp
   [Fact]
   public async Task AMissingDocumentTextLeavesTheSourcesDocumentInMemory()
   {
-    var runtime = new FaultyRuntime(fixture.Host.Bundle.Runtime) { DropDocumentText = true };
+    var runtime = new FaultyRuntime(fixture.Host.Bundle.Runtime) { DropDocument = true };
     var session = await OpenAsync(new McpBundle(runtime), source);
 
     await Assert.ThrowsAsync<InvalidOperationException>(() => session.ExecuteAsync(Batch(SetTitle("Unsaved")), Caller, null, CancellationToken.None));
-    runtime.DropDocumentText = false;
+    runtime.DropDocument = false;
 
     Assert.Null(await TitleAsync(session));
   }

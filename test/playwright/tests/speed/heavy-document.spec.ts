@@ -215,6 +215,11 @@ const grip = async (page: Page): Promise<{ x: number; y: number }> => {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 };
 const nothing = (): Promise<void> => Promise.resolve();
+const dragOverText = async (page: Page): Promise<void> => {
+  const box = await boxOf(page.locator('[data-blok-id="b1"]').getByText('Line').first());
+
+  await dragDown(page, { x: box.x + 5, y: box.y + box.height / 2 });
+};
 
 const ONE_BLOCK: Scenario[] = [
   { name: 'typing a letter', before: inTarget, act: (page) => press(page, 'a') },
@@ -234,15 +239,10 @@ const ONE_BLOCK: Scenario[] = [
     before: nothing,
     act: (page) => page.locator('[data-blok-id="b8"]').getByRole('button').first().click(),
   },
-  {
-    name: 'selecting text over blocks with the mouse',
-    before: inTarget,
-    act: async (page) => {
-      const box = await boxOf(page.locator('[data-blok-id="b1"]').getByText('Line').first());
-
-      await dragDown(page, { x: box.x + 5, y: box.y + box.height / 2 });
-    },
-  },
+  { name: 'selecting text over blocks with the mouse', before: inTarget, act: dragOverText },
+  { name: 'copying text selected over blocks', before: dragOverText, act: (page) => press(page, `${MODIFIER_KEY}+c`) },
+  { name: 'cutting text selected over blocks', before: dragOverText, act: (page) => press(page, `${MODIFIER_KEY}+x`) },
+  { name: 'making text selected over blocks bold', before: dragOverText, act: (page) => press(page, `${MODIFIER_KEY}+b`) },
   {
     name: 'drawing a selection box',
     before: nothing,

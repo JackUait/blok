@@ -7,7 +7,7 @@ import type { Block } from '../../block';
 import { DATA_ATTR, createSelector } from '../../constants';
 import { Dom as $ } from '../../dom';
 
-import { blockAtHolder, childrenIn } from '../../utils/block-structure';
+import { blockAtHolder, childrenIn, indexIn } from '../../utils/block-structure';
 
 import type { BlocksStore } from './types';
 
@@ -361,17 +361,17 @@ export class BlockRepository {
 
     const fromSibling = BlockRepository.siblingUnder(fromChain, commonAncestor);
     const toSibling = BlockRepository.siblingUnder(toChain, commonAncestor);
-    const siblings = this.blocks.filter((block) => block.parentId === (commonAncestor?.id ?? null));
+    const isSibling = (block: Block): boolean => block.parentId === (commonAncestor?.id ?? null);
+    const fromIndex = indexIn(this.blocks, fromSibling);
+    const toIndex = indexIn(this.blocks, toSibling);
 
-    const fromIndex = siblings.indexOf(fromSibling);
-    const toIndex = siblings.indexOf(toSibling);
-
-    if (fromIndex === -1 || toIndex === -1) {
+    if (fromIndex === -1 || toIndex === -1 || !isSibling(fromSibling) || !isSibling(toSibling)) {
       return [...this.expandToSelectionUnits(from), ...this.expandToSelectionUnits(to)];
     }
 
-    return siblings
+    return this.blocks
       .slice(Math.min(fromIndex, toIndex), Math.max(fromIndex, toIndex) + 1)
+      .filter(isSibling)
       .flatMap((block) => this.expandToSelectionUnits(block));
   }
 
@@ -395,19 +395,27 @@ export class BlockRepository {
       .filter((child): child is Block => child !== undefined)
       .flatMap((child) => this.isSelectionUnit(child) ? [child] : unitsOf(child));
 
+    const known = new Map<Block, boolean>();
+
+    // Asked once per layout, not once per selected block in it.
+    const isCovered = (layout: Block): boolean => {
+      const units = known.has(layout) ? [] : unitsOf(layout);
+      const covered = known.get(layout) ?? (layout.tool.ownsChildren
+        && parentOf(layout)?.tool.ownsChildren !== true
+        && units.length > 0
+        && units.every((unit) => selected.has(unit)));
+
+      known.set(layout, covered);
+
+      return covered;
+    };
+
     const coveredLayout = (block: Block): Block | undefined => {
       const ancestors = this.ancestorChain(block).slice(1);
       const firstNonLayout = ancestors.findIndex((ancestor) => !BlockRepository.isLayoutBlock(ancestor));
       const layouts = firstNonLayout === -1 ? ancestors : ancestors.slice(0, firstNonLayout);
 
-      return layouts.reverse().find((layout) => {
-        const units = unitsOf(layout);
-
-        return layout.tool.ownsChildren
-          && parentOf(layout)?.tool.ownsChildren !== true
-          && units.length > 0
-          && units.every((unit) => selected.has(unit));
-      });
+      return layouts.reverse().find(isCovered);
     };
 
     return [...new Set(blocks.map((block) => coveredLayout(block) ?? block))];

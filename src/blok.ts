@@ -740,7 +740,7 @@ class Blok {
       }
 
       // Hand the fully-exported instance to onReady so callers can drive the
-      // editor's API the moment it's ready (parity with the React/Vue/Svelte/Angular
+      // editor's API the moment it's ready (parity with the React/Vue/Svelte/Solid/Angular
       // adapters, whose `ready` events all emit the live instance). The argument
       // is optional, so existing zero-arg `onReady` handlers are unaffected.
       onReady(this);

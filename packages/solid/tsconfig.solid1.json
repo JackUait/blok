@@ -1,0 +1,20 @@
+{
+  // What an app on Solid 1 sees: `solid-js` is Solid 1 here.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@/types": ["../../types/index.d.ts"],
+      "@/types/*": ["../../types/*"],
+      "@bloklabs/core": ["../../types/index.d.ts"],
+      "@bloklabs/core/view": ["../../types/view.d.ts"],
+      "@bloklabs/core/locales": ["../../types/locales.d.ts"],
+      "@bloklabs/core/markdown": ["../../types/markdown.d.ts"],
+      "@bloklabs/core/adapters": ["../../src/adapters.ts"],
+      "@bloklabs/solid/solid1": ["./types/solid1.d.ts"],
+      "solid-js": ["../../node_modules/solid-js-1/types/index.d.ts"],
+      "solid-js/web": ["../../node_modules/solid-js-1/web/types/index.d.ts"]
+    }
+  },
+  "include": ["src/solid-runtime.solid1.ts", "types/solid1.d.ts"],
+  "exclude": []
+}

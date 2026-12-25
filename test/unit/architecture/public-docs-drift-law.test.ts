@@ -46,11 +46,12 @@ describe('adapter reactive-props docblock drift law', () => {
   });
 
   it.each([
-    ['packages/react/types/index.d.ts'],
-    ['packages/vue/types/index.d.ts'],
-    ['packages/svelte/types/index.d.ts'],
-  ])('%s docblock names every reactive prop', (typesPath) => {
-    const docblock = docblockBefore(read(typesPath), 'export interface UseBlokConfig');
+    ['packages/react/types/index.d.ts', 'UseBlokConfig'],
+    ['packages/vue/types/index.d.ts', 'UseBlokConfig'],
+    ['packages/svelte/types/index.d.ts', 'UseBlokConfig'],
+    ['packages/solid/types/common.d.ts', 'CreateBlokConfig'],
+  ])('%s docblock of %s names every reactive prop', (typesPath, config) => {
+    const docblock = docblockBefore(read(typesPath), `export interface ${config}`);
     const missing = reactiveProps.filter((prop) => !docblock.includes(`\`${prop}\``));
 
     expect(missing, `${typesPath} "Reactive props" docblock omits: ${missing.join(', ')}`).toEqual([]);

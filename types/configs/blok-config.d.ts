@@ -1184,7 +1184,7 @@ export interface BlokMountOptions {
    * Fires when Blok is ready to work.
    *
    * Receives the fully-initialized {@link Blok} instance, so you can drive the
-   * editor's API straight from the handler (mirrors the React/Vue/Svelte/Angular
+   * editor's API straight from the handler (mirrors the React/Vue/Svelte/Solid/Angular
    * adapters, whose `ready` events emit the live instance). The argument is
    * optional — existing zero-argument handlers keep working unchanged.
    *
@@ -1518,7 +1518,7 @@ export interface BlokConfig extends BlokMountOptions, BlokState {}
 /**
  * Named aliases for the config's callback and nested-object members.
  *
- * A wrapper component (React/Vue/Svelte/Angular props, a controlled-editor facade)
+ * A wrapper component (React/Vue/Svelte/Solid/Angular props, a controlled-editor facade)
  * that needs to type one of these handlers otherwise reaches in with
  * `NonNullable<BlokConfig['onSave']>` / `BlokConfig['style']` index-access —
  * which silently breaks the day a field is renamed or its shape is refactored.

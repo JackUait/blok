@@ -26,7 +26,7 @@ describe('README package cards', () => {
     expect(new Set(ids).size).toBe(ids.length);
     expect(cards.map((card) => card.name)).toEqual([
       '@bloklabs/core',
-      '@bloklabs/react', '@bloklabs/vue', '@bloklabs/svelte', '@bloklabs/angular',
+      '@bloklabs/react', '@bloklabs/vue', '@bloklabs/svelte', '@bloklabs/solid', '@bloklabs/angular',
       '@bloklabs/server', 'blok-server',
       'blokserver', 'blok-server',
       'Blok.Server.AspNetCore', 'Blok.Server',
@@ -54,10 +54,10 @@ describe('README package cards', () => {
     expect(row?.[1]).toMatchObject({ name: 'blok-server', icon: 'rust', url: 'https://crates.io/crates/blok-server' });
   });
 
-  it('sets the four framework cards two to a row', () => {
+  it('sets the framework cards in a row of two and a row of three', () => {
     const framework = GROUPS.find((group) => group.label === 'Frontend framework');
 
-    expect(framework?.rows.map((row) => row.map((card) => card.id))).toEqual([['react', 'vue'], ['svelte', 'angular']]);
+    expect(framework?.rows.map((row) => row.map((card) => card.id))).toEqual([['react', 'vue'], ['svelte', 'solid', 'angular']]);
   });
 
   it('draws the Svelte card in its brand color, linked to npm', () => {
@@ -70,6 +70,18 @@ describe('README package cards', () => {
     expect(svelte.url).toBe('https://www.npmjs.com/package/@bloklabs/svelte');
     expect(cardSvg(svelte, 'light', VERSION)).toContain('fill="#ff3e00"');
     expect(cardSvg(svelte, 'dark', VERSION)).toContain('fill="#ff3e00"');
+  });
+
+  it('draws the Solid card in its brand color, linked to npm', () => {
+    const solid = cards.find((card) => card.id === 'solid');
+
+    if (solid === undefined) {
+      throw new Error('no solid card');
+    }
+
+    expect(solid.url).toBe('https://www.npmjs.com/package/@bloklabs/solid');
+    expect(cardSvg(solid, 'light', VERSION)).toContain('fill="#2c4f7c"');
+    expect(cardSvg(solid, 'dark', VERSION)).toContain('fill="#76b3e1"');
   });
 
   it('orders the MCP server row like the Server row: Node, Go, Rust, ASP.NET, plain .NET', () => {
@@ -138,7 +150,8 @@ describe('README package cards', () => {
     expect(box('mcp')).toBe('0 0 280 73');
     expect(box('rust-mcp')).toBe('0 0 272 73');
     expect(box('react')).toBe('0 0 420 73');
-    expect(box('angular')).toBe('0 0 412 70');
+    expect(box('solid')).toBe('0 0 280 70');
+    expect(box('angular')).toBe('0 0 272 70');
     expect(box('aspnetcore')).toBe('0 0 420 70');
     expect(box('dotnet-server')).toBe('0 0 412 70');
     expect(box('core')).toBe('0 0 832 92');

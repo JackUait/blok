@@ -360,6 +360,7 @@ describe('production readiness gates', () => {
       'node scripts/build-react-vendor.mjs',
       'node scripts/build-vue-vendor.mjs',
       'node scripts/build-svelte-vendor.mjs',
+      'node scripts/build-solid-vendor.mjs',
       'node scripts/build-angular-vendor.mjs',
       'node scripts/override/sync.mjs',
     ]) {

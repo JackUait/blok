@@ -12,6 +12,8 @@ const FIXTURES = [
   { name: 'react', url: 'http://localhost:4444/test/playwright/fixtures/react-test.html', container: 'editor-container' },
   { name: 'vue', url: 'http://localhost:4444/test/playwright/fixtures/vue-test.html', container: 'editor-container' },
   { name: 'svelte', url: 'http://localhost:4444/test/playwright/fixtures/svelte-test.html', container: 'editor-container' },
+  { name: 'solid', url: 'http://localhost:4444/test/playwright/fixtures/solid-test.html', container: 'editor-container' },
+  { name: 'solid1', url: 'http://localhost:4444/test/playwright/fixtures/solid-test.html?solid1=1', container: 'editor-container' },
   { name: 'angular', url: 'http://localhost:4444/test/playwright/fixtures/angular-test.html', container: 'editor-host' },
 ] as const;
 

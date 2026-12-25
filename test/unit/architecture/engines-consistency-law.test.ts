@@ -122,7 +122,7 @@ const readInstalledDependency = (packageDir: string, name: string): Record<strin
   return null;
 };
 
-const publishedPackages = [ 'cli', 'react', 'vue', 'svelte', 'angular' ].map((name) => ({
+const publishedPackages = [ 'cli', 'react', 'vue', 'svelte', 'solid', 'angular' ].map((name) => ({
   name,
   dir: join(repoRoot, 'packages', name),
 }));

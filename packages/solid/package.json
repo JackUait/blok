@@ -1,0 +1,67 @@
+{
+  "name": "@bloklabs/solid",
+  "version": "3.0.2",
+  "description": "Solid block editor — official SolidJS bindings for Blok, the headless Notion-like rich text editor. Components and primitives for Solid 2 and Solid 1.9 that render blocks and save to JSON.",
+  "license": "Apache-2.0",
+  "author": "JackUait",
+  "homepage": "https://blokeditor.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JackUait/blok.git",
+    "directory": "packages/solid"
+  },
+  "bugs": {
+    "url": "https://github.com/JackUait/blok/issues"
+  },
+  "keywords": [
+    "blok",
+    "solid",
+    "solidjs",
+    "solid-component",
+    "block-editor",
+    "rich-text-editor",
+    "wysiwyg",
+    "editor",
+    "notion",
+    "notion-like",
+    "headless",
+    "block-based",
+    "contenteditable",
+    "json",
+    "typescript"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "types": "./types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "default": "./dist/index.mjs"
+    },
+    "./solid1": {
+      "types": "./types/solid1.d.ts",
+      "default": "./dist/solid1.mjs"
+    }
+  },
+  "files": [
+    "dist",
+    "types"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "yarn run -T vite build --mode production && yarn run -T vite build --mode solid1",
+    "test": "yarn run -T vitest run"
+  },
+  "peerDependencies": {
+    "@bloklabs/core": "^3.0.2",
+    "@solidjs/web": "^2.0.0",
+    "solid-js": "^1.9.0 || ^2.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@solidjs/web": {
+      "optional": true
+    }
+  }
+}

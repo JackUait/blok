@@ -131,15 +131,19 @@ describe('React fixture import-map law', () => {
   });
 });
 
-describe('Svelte fixture import-map law', () => {
-  // scripts/build-svelte-vendor.mjs leaves only the core specifiers external.
-  const svelteBundle = resolve(root, 'test/playwright/fixtures/vendor/svelte-app.mjs');
-  const fixture = 'test/playwright/fixtures/svelte-test.html';
+// scripts/build-svelte-vendor.mjs and build-solid-vendor.mjs leave only the core specifiers external.
+describe.each([
+  ['svelte-app.mjs', 'svelte-test.html'],
+  ['solid-app.mjs', 'solid-test.html'],
+  ['solid1-app.mjs', 'solid-test.html'],
+])('compiled fixture import-map law: %s in %s', (bundle, page) => {
+  const appBundle = resolve(root, 'test/playwright/fixtures/vendor', bundle);
+  const fixture = `test/playwright/fixtures/${page}`;
 
   it('every bare import of the compiled fixture app is mapped', () => {
     // Parsed: the bundle keeps Svelte's `@import` comments, which a text search takes for imports.
     const bareImports = ts
-      .createSourceFile('svelte-app.mjs', readFileSync(svelteBundle, 'utf8'), ts.ScriptTarget.Latest)
+      .createSourceFile(bundle, readFileSync(appBundle, 'utf8'), ts.ScriptTarget.Latest)
       .statements.filter((statement) => ts.isImportDeclaration(statement) || ts.isExportDeclaration(statement))
       .flatMap(({ moduleSpecifier }) =>
         moduleSpecifier !== undefined && ts.isStringLiteral(moduleSpecifier) ? [moduleSpecifier.text] : []

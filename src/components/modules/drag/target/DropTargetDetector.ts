@@ -594,7 +594,8 @@ export class DropTargetDetector {
       return this.determineDropTarget(columnChild.holder, clientX, clientY, sourceBlock);
     }
 
-    const tallBand = this.tallBlockBandTarget(targetBlock, blockHolder, clientX, clientY, elementUnderCursor);
+    const holderRect = blockHolder.getBoundingClientRect();
+    const tallBand = this.tallBlockBandTarget(targetBlock, blockHolder, holderRect, clientX, clientY, elementUnderCursor);
 
     if (tallBand !== undefined) {
       return tallBand;
@@ -603,8 +604,6 @@ export class DropTargetDetector {
     // A closed toggle takes Notion's onto drop from the middle of its block box.
     // The box is the holder less the selection plate's pulls: by a list sibling
     // it stops at the seam (main.css "Block selection").
-    const holderRect = blockHolder.getBoundingClientRect();
-
     // An empty toggle is the empty-toggle rule's (USER): its title's top still drops above it.
     const hasChildren = (): boolean => targetBlock.contentIds.length > 0 || this.blockManager.blocks.some(block => block.parentId === targetBlock.id);
 
@@ -1851,6 +1850,7 @@ export class DropTargetDetector {
   private tallBlockBandTarget(
     block: Block,
     holder: HTMLElement,
+    holderRect: DOMRect,
     clientX: number,
     clientY: number,
     elementUnderCursor: Element
@@ -1862,7 +1862,6 @@ export class DropTargetDetector {
       return undefined;
     }
 
-    const holderRect = holder.getBoundingClientRect();
     const isPicture = block.name === 'image';
     // A picture's band is counted from the holder's top: Notion's image bar starts 125.8 down it.
     const top = holderRect.top + (isPicture ? DRAG_CONFIG.aboveFirstReach : holderRect.height / 2 + DRAG_CONFIG.tallBandPastMiddle);

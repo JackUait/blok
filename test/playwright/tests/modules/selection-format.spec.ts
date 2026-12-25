@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import type { Blok, OutputData } from '../../../../types';
 import { BLOK_INTERFACE_SELECTOR } from '../../../../src/components/constants';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
+import { modKey } from '../helpers/mod-key';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
 import { blocksAsHtml } from '../helpers/saved-as-html';
 
@@ -399,7 +400,7 @@ test.describe('modules/selection-format: format shortcuts act on every selected 
       { type: 'paragraph', data: { text: 'Two' } },
     ];
 
-    /** Presses a key and tells whether Blok took it from the page. */
+    /** Presses Cmd or Ctrl with a key and tells whether Blok took it from the page. */
     const isTaken = async (page: Page, key: string): Promise<boolean> => {
       await page.evaluate(() => {
         document.documentElement.removeAttribute('data-key-taken');
@@ -411,13 +412,13 @@ test.describe('modules/selection-format: format shortcuts act on every selected 
           document.documentElement.setAttribute('data-key-taken', String(event.defaultPrevented));
         });
       });
-      await page.keyboard.press(key);
+      await page.keyboard.press(`${await modKey(page)}+${key}`);
 
       return await page.evaluate(() => document.documentElement.getAttribute('data-key-taken')) === 'true';
     };
 
-    for (const key of [`${MOD}+k`, `${MOD}+Shift+e`]) {
-      test(`${key} with whole blocks selected`, async ({ page }) => {
+    for (const key of ['k', 'Shift+e']) {
+      test(`Cmd+${key} with whole blocks selected`, async ({ page }) => {
         await createBlok(page, TEXTS);
         const before = await shapes(page);
 
@@ -437,7 +438,7 @@ test.describe('modules/selection-format: format shortcuts act on every selected 
 
       await selectFirst(page, 2);
 
-      expect(await isTaken(page, `${MOD}+e`)).toBe(false);
+      expect(await isTaken(page, 'e')).toBe(false);
       await settle(page);
       expect(await shapes(page)).toEqual(before);
     });
@@ -449,7 +450,7 @@ test.describe('modules/selection-format: format shortcuts act on every selected 
       await expect(page.locator(SELECTED)).toHaveCount(0);
       expect(await page.evaluate(() => window.getSelection()?.rangeCount)).toBe(0);
 
-      expect(await isTaken(page, `${MOD}+k`)).toBe(false);
+      expect(await isTaken(page, 'k')).toBe(false);
       await expect(page.locator(LINK_INPUT)).toHaveCount(0);
     });
 
@@ -464,12 +465,12 @@ test.describe('modules/selection-format: format shortcuts act on every selected 
       await page.locator(`${BLOK_INTERFACE_SELECTOR} [contenteditable="true"]`).first().click();
       await page.getByLabel('Outside').click();
 
-      expect(await isTaken(page, `${MOD}+k`)).toBe(false);
+      expect(await isTaken(page, 'k')).toBe(false);
       await expect(page.locator(LINK_INPUT)).toHaveCount(0);
     });
 
-    for (const key of [`${MOD}+k`, `${MOD}+Shift+h`, `${MOD}+Backslash`]) {
-      test(`${key} at a plain caret, where its tool cannot act`, async ({ page }) => {
+    for (const key of ['k', 'Shift+h', 'Backslash']) {
+      test(`Cmd+${key} at a plain caret, where its tool cannot act`, async ({ page }) => {
         await createBlok(page, TEXTS);
         const before = await shapes(page);
 
@@ -488,12 +489,12 @@ test.describe('modules/selection-format: format shortcuts act on every selected 
       await page.keyboard.press('Home');
       await page.keyboard.press('ArrowRight');
 
-      expect(await isTaken(page, `${MOD}+k`)).toBe(false);
+      expect(await isTaken(page, 'k')).toBe(false);
       await expect(page.locator(LINK_INPUT)).toHaveCount(0);
     });
 
-    for (const [key, tag] of [[`${MOD}+u`, 'u'], [`${MOD}+e`, 'code']]) {
-      test(`${key} at a plain caret still marks the next letters`, async ({ page }) => {
+    for (const [key, tag] of [['u', 'u'], ['e', 'code']]) {
+      test(`Cmd+${key} at a plain caret still marks the next letters`, async ({ page }) => {
         await createBlok(page, TEXTS);
         const text = page.locator(`${BLOK_INTERFACE_SELECTOR} [contenteditable="true"]`).first();
 
@@ -512,7 +513,7 @@ test.describe('modules/selection-format: format shortcuts act on every selected 
       await page.keyboard.press('Shift+Home');
       await expect(page.getByTestId('inline-toolbar')).toBeVisible();
 
-      expect(await isTaken(page, `${MOD}+k`)).toBe(true);
+      expect(await isTaken(page, 'k')).toBe(true);
       await expect(page.locator(LINK_INPUT)).toBeVisible();
     });
   });

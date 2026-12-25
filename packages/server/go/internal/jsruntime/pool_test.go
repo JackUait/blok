@@ -399,8 +399,7 @@ func TestConvertsTheSameDepthWhateverTheCallerHasSpentOfItsStack(t *testing.T) {
 	}
 }
 
-// C# converts 2380 outline levels to HTML and stops at 2400 on its
-// allocation budget (measured); Go's frame cap should reach as far.
+// The shared fixture big.default.outline.2300.html is nearly this deep.
 func TestConvertsAsManyOutlineLevelsToHTMLAsCSharp(t *testing.T) {
 	if testing.Short() || raceEnabled {
 		t.Skip("slow")
@@ -453,7 +452,8 @@ func TestConvertsAsManyOutlineLevelsAsCSharpForEachReader(t *testing.T) {
 	}
 }
 
-// A toggle still takes frames a level. One more call a level lands here first.
+// A toggle takes frames a level, so one more call a level fails here first.
+// 2165 levels is what the frame cap allowed before lists became a loop.
 func TestConvertsDeepTogglesInTogglesToHTML(t *testing.T) {
 	if testing.Short() || raceEnabled {
 		t.Skip("slow")
@@ -462,10 +462,10 @@ func TestConvertsDeepTogglesInTogglesToHTML(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	toggles := strings.ReplaceAll(nestedOutline(2100), `"type":"list"`, `"type":"toggle"`)
+	toggles := strings.ReplaceAll(nestedOutline(2165), `"type":"list"`, `"type":"toggle"`)
 	got, err := p.Invoke(context.Background(), "blocksToHtml", toggles, nil)
-	if err != nil || !strings.Contains(got, "level 2099") {
-		t.Fatalf("err = %v, has level 2099 = %v", err, strings.Contains(got, "level 2099"))
+	if err != nil || !strings.Contains(got, "level 2164") {
+		t.Fatalf("err = %v, has level 2164 = %v", err, strings.Contains(got, "level 2164"))
 	}
 }
 

@@ -247,6 +247,14 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
       }
     }, true);
 
+    // A turned device or a split screen: the card must follow its text into the new window.
+    this.listeners.on(window, 'resize', () => {
+      this.positioner = new InlinePositioner(isMobileScreen());
+      if (!this.hasDirectMenuOpen) {
+        this.placeCard();
+      }
+    });
+
     InlineToolEventManager.acquire(this);
 
     // Schedule initialization
@@ -369,10 +377,14 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
    * Move the open card under the selection without rebuilding it.
    */
   private placeCard(): void {
-    const rect = this.opened ? this.popover?.getElement?.()?.getBoundingClientRect() : undefined;
+    const element = this.opened ? this.popover?.getElement?.() : undefined;
+    const rect = element?.getBoundingClientRect();
 
     if (rect !== undefined && rect.width > 0) {
-      this.applyPosition(rect.width, rect.height);
+      // The popover's root keeps the height of the old layout after a turn; its card does not.
+      const card = element?.querySelector<HTMLElement>(`[${DATA_ATTR.popoverContainer}]`);
+
+      this.applyPosition(rect.width, card?.offsetHeight ?? rect.height);
     }
   }
 

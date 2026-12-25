@@ -1,0 +1,66 @@
+name: macOS Text Keys
+
+# Control+D, Control+E and Control+K edit text on a Mac only, so the Linux
+# E2E jobs skip those tests.
+on:
+  pull_request:
+    branches: ["**"]
+    paths:
+      - ".github/workflows/mac-keys.yml"
+      - "src/components/utils/browser.ts"
+      - "src/components/utils/history-keys.ts"
+      - "src/components/utils/mod-key.ts"
+      - "src/components/utils/shortcut.ts"
+      - "src/components/utils/shortcuts.ts"
+      - "src/components/modules/blockEvents/**"
+      - "src/components/modules/blockManager/shortcuts.ts"
+      - "src/components/modules/blockSelection.ts"
+      - "src/components/modules/find/index.ts"
+      - "src/components/modules/pageTitle/title-keyboard.ts"
+      - "src/components/modules/toolbar/inline/shortcuts-manager.ts"
+      - "src/components/modules/uiControllers/controllers/gesture.ts"
+      - "src/components/modules/uiControllers/controllers/keyboard.ts"
+      - "test/playwright/tests/modules/mac-text-keys.spec.ts"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  mac-text-keys:
+    name: macOS Text Keys
+    # Standard macOS runners are free in public repositories only. The mirror is private.
+    if: github.repository == 'JackUait/blok'
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js and Dependencies
+        uses: ./.github/actions/setup-node-deps
+
+      - name: Build
+        run: yarn build
+
+      # Not the shared browser action: its cache folder is the Linux one.
+      - name: Install Chromium
+        run: yarn playwright install chromium
+
+      - name: Run the key spec
+        env:
+          BLOK_BUILT: "true"
+        run: yarn playwright test --project=chromium-default modules/mac-text-keys
+
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-results-mac-text-keys
+          path: test-results/
+          retention-days: 3

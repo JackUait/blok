@@ -73,7 +73,7 @@ const mergedObjectRule = (own: AttributeMap, claim: AttributeMap): AttributeMap 
   ...own,
 });
 
-/** What an inline tool's rule claims on a shared tag: nothing for a function or an attribute-less rule. */
+/** What an inline tool's rule claims on a shared tag: nothing for an attribute-less rule. */
 const claimOf = (rule: unknown): AttributeMap | true | undefined => {
   if (rule === true) {
     return true;
@@ -82,9 +82,64 @@ const claimOf = (rule: unknown): AttributeMap | true | undefined => {
   return isAttributeMap(rule) && Object.values(rule).some(value => value !== false) ? rule : undefined;
 };
 
+const styleNamesOf = (element: Element): string[] => {
+  const { style } = element as HTMLElement;
+
+  return Array.from({ length: style.length }, (_, index) => style.item(index));
+};
+
+/**
+ * Adds the styles the tool kept on its copy to the ones the block's rule kept.
+ * @param original - names of the styles the element came with. A style the tool made up is not added:
+ * the marker rule writes a see-through background, which must not reach the saved text.
+ */
+const addStyles = (element: HTMLElement, copy: HTMLElement, original: string[]): void => {
+  const present = styleNamesOf(element);
+
+  for (const name of original) {
+    if (!present.includes(name) && copy.style.getPropertyValue(name) !== '') {
+      element.style.setProperty(name, copy.style.getPropertyValue(name));
+    }
+  }
+};
+
+/**
+ * A block function rule with an inline tool's function rule added. A function rule may prune the element
+ * it gets, so the tool's rule runs on a copy. The copy has no children: copying them for every element of
+ * a deep nest would be quadratic.
+ */
+const combinedFunctionRule = (own: (el: Element) => TagConfig, tool: (el: Element) => TagConfig) => (element: Element): TagConfig => {
+  const copy = element.cloneNode(false) as HTMLElement;
+  const claim = claimOf(tool(copy));
+  const claimed = claim === undefined ? {} : claimedBy(claim, copy);
+  const originalStyles = claimed.style === true ? styleNamesOf(element) : [];
+  const ownVerdict: TagConfig = own(element) ?? {};
+
+  if ((claim !== true && Object.keys(claimed).length === 0) || ownVerdict === true) {
+    return ownVerdict;
+  }
+
+  const verdict: AttributeMap = ownVerdict === false ? {} : ownVerdict;
+
+  // The tool may have cleaned a value on its copy, so the copy's value is the one it approved.
+  for (const name of Object.keys(claimed)) {
+    const approved = copy.getAttribute(name);
+
+    if (verdict[name] === undefined && approved !== null && approved !== element.getAttribute(name)) {
+      element.setAttribute(name, approved);
+    }
+  }
+  if (claimed.style === true && verdict.style === true) {
+    addStyles(element as HTMLElement, copy, originalStyles);
+  }
+
+  return { ...claimed, ...verdict };
+};
+
 /**
  * A block field's object rule with the inline tools' and tunes' rules added.
- * An own `true`/`false`, a base function or attribute-less rule, and a base `true` on an own object keep the block's rule.
+ * An own `true`/`false`, a base attribute-less rule, a base function on an own object, and a base `true` on an own
+ * object keep the block's rule.
  * @param base - the composed inline-tool and tune rules
  * @param own - the block tool's rule for one field
  */
@@ -92,7 +147,14 @@ export function composeFieldSanitize<Rule extends Record<string, unknown>>(base:
   const composed: SanitizerConfig & Rule = Object.assign({}, base, own);
 
   for (const [tag, ownRule] of Object.entries(own)) {
-    const claim = claimOf(Object.hasOwn(base, tag) ? base[tag] : undefined);
+    const baseRule: unknown = Object.hasOwn(base, tag) ? base[tag] : undefined;
+
+    if (isTagFunction(baseRule) && isTagFunction(ownRule)) {
+      Object.assign(composed, { [tag]: combinedFunctionRule(ownRule, baseRule) });
+      continue;
+    }
+
+    const claim = claimOf(baseRule);
 
     if (claim !== undefined && isTagFunction(ownRule)) {
       Object.assign(composed, { [tag]: combinedTagRule(ownRule, claim) });

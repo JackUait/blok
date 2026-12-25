@@ -228,7 +228,7 @@ export class CodeTool implements BlockTool {
       for (const btn of modeButtons) {
         const label = btn.getAttribute('aria-label') ?? '';
 
-        tooltipOnHover(btn, label, { placement: 'bottom' });
+        tooltipOnHover(btn, label, { placement: 'top' });
 
         btn.addEventListener('click', () => {
           const mode = btn.getAttribute('data-mode') as CodeViewMode;

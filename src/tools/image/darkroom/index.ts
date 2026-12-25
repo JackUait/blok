@@ -33,6 +33,7 @@ import { freeCornersPath, shapeGlyph } from './shape-glyph';
 import { openShortcutSheet } from './shortcuts';
 import { clampView, FIT, panView, toView, zoomViewAt, type View } from './view-zoom';
 import { cameraPlane, createDissolve, createVeil, fitCameraPlane, flyOut, isOnScreen } from './motion';
+import { isModKey, modAriaKeys } from '../../../components/utils/mod-key';
 
 export interface DarkroomResult {
   /** Null only when the rect is the full image and nothing is straightened. */
@@ -221,7 +222,7 @@ export function openDarkroom(opts: OpenDarkroomOptions): () => void {
   const rotateBtn = makeIconBtn('rotate-left', 'tools.image.rotateLeft', IconRotateLeft20);
 
   rotateBtn.title = `${tr(opts.i18n, 'tools.image.rotateLeft')} (${beautifyShortcut('CMD+[')})`;
-  rotateBtn.setAttribute('aria-keyshortcuts', 'Meta+[ Control+[');
+  rotateBtn.setAttribute('aria-keyshortcuts', modAriaKeys('['));
   const flipBtn = makeIconBtn('flip', 'tools.image.flip', IconFlipHorizontal20);
 
   flipBtn.title = `${tr(opts.i18n, 'tools.image.flip')} (${beautifyShortcut('SHIFT+H')})`;
@@ -1284,9 +1285,10 @@ export function openDarkroom(opts: OpenDarkroomOptions): () => void {
   });
 
   surface.addEventListener('keydown', (e) => {
-    const mod = e.metaKey || e.ctrlKey;
+    const held = e.metaKey || e.ctrlKey;
+    const mod = isModKey(e);
 
-    if (e.key === '?' && !mod && !e.altKey && !isTyping(e.target)) {
+    if (e.key === '?' && !held && !e.altKey && !isTyping(e.target)) {
       e.preventDefault();
       toggleSheet();
 
@@ -1330,7 +1332,7 @@ export function openDarkroom(opts: OpenDarkroomOptions): () => void {
       return;
     }
     // Photoshop's hand: only from the stage, so Space still presses a focused button.
-    if (!mod && e.target === stage && (e.code === 'Space' || e.key === ' ')) {
+    if (!held && e.target === stage && (e.code === 'Space' || e.key === ' ')) {
       e.preventDefault();
       st.space = true;
       surface.setAttribute('data-space', '');

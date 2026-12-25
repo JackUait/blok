@@ -294,7 +294,9 @@ describe('tabs block: strip parts', () => {
       setTimeout(resolve, 650);
     });
 
-    return add.getAttribute('aria-describedby');
+    const shown = document.querySelector('[data-blok-testid="tooltip"][data-blok-shown="true"]');
+
+    return shown?.textContent ?? null;
   };
 
   it('shows no hint on the add row on the side, where the row says its name', async () => {
@@ -318,7 +320,7 @@ describe('tabs block: strip parts', () => {
   it('keeps the hint on the bare add button on top', async () => {
     await boot(doc());
 
-    expect(await hintAfterHover()).not.toBeNull();
+    expect(await hintAfterHover()).toBe(part('add').getAttribute('aria-label'));
   });
 });
 

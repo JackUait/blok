@@ -645,7 +645,7 @@ export class EmojiPicker {
     skinToggle.setAttribute('data-emoji-picker-skin-toggle', '');
     skinToggle.setAttribute('aria-label', this.i18n.t(SKIN_TONE_KEY));
     skinToggle.setAttribute('aria-expanded', 'false');
-    skinToggle.title = this.i18n.t(SKIN_TONE_KEY);
+    onHover(skinToggle, this.i18n.t(SKIN_TONE_KEY), { placement: 'bottom' });
     skinToggle.className = [
       'w-[28px] h-[28px] flex items-center justify-center',
       'text-[14px] leading-none cursor-pointer select-none',
@@ -1790,7 +1790,7 @@ export class EmojiPicker {
       btn.innerHTML = catIcon;
 
       if (this._inline) {
-        onHover(btn, catLabel, { placement: 'top', delay: 300 });
+        onHover(btn, catLabel, { placement: 'bottom', align: 'start' });
       } else {
         const chip = document.createElement('span');
 

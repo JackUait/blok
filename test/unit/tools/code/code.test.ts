@@ -16,6 +16,7 @@ vi.mock('../../../../src/tools/code/language-detector', () => ({
   detectLanguage: vi.fn(),
 }));
 import { detectLanguage } from '../../../../src/tools/code/language-detector';
+import { hover, shownHint } from '../database/hint-harness';
 const mockDetectLanguage = vi.mocked(detectLanguage);
 
 const mockTokenizePrism = vi.fn().mockResolvedValue(null);
@@ -489,6 +490,25 @@ describe('CodeTool', () => {
       copyBtn.click();
 
       expect(writeText).toHaveBeenCalledWith('copied text');
+    });
+
+    it('says what it does above itself on hover', async () => {
+      const { destroy, HINT_DELAY } = await import('../../../../src/components/utils/tooltip');
+      const { CodeTool } = await import('../../../../src/tools/code');
+      const el = new CodeTool(createOptions({ code: 'x' })).render();
+      const copyBtn = el.querySelector<HTMLElement>('[data-blok-testid="code-copy-btn"]');
+
+      document.body.append(el);
+      vi.useFakeTimers();
+      try {
+        hover(copyBtn);
+        vi.advanceTimersByTime(HINT_DELAY);
+        expect(shownHint()).toEqual({ text: copyBtn?.getAttribute('aria-label'), placement: 'top' });
+      } finally {
+        destroy();
+        vi.useRealTimers();
+        el.remove();
+      }
     });
   });
 

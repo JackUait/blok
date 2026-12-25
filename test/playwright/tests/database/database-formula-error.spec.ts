@@ -7,13 +7,13 @@ import type { Page } from '@playwright/test';
 
 import type { Blok, OutputBlockData } from '@/types';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
+import { hintWait, LEAST_HINT_WAIT } from '../helpers/hint-wait';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
 
 declare global {
   interface Window {
     Blok: new (...args: unknown[]) => Blok;
     blokInstance?: Blok;
-    hintTimes?: { enter?: number; shown?: number };
   }
 }
 
@@ -69,23 +69,6 @@ test('hovering a broken formula cell shows the reason after the hint delay', asy
   await expect(mark).toBeVisible();
   await expect(page.getByRole('tooltip')).toBeHidden();
 
-  // Times are taken in the page, so a slow runner cannot make the hint look instant.
-  await page.evaluate((reason) => {
-    const times: { enter?: number; shown?: number } = {};
-
-    window.hintTimes = times;
-    document.addEventListener('pointerover', (event) => {
-      if (event.target instanceof Element && event.target.closest(`[role="img"][aria-label='${reason}']`) !== null) times.enter ??= performance.now();
-    }, { capture: true });
-    new MutationObserver(() => {
-      if (times.shown === undefined && document.querySelector('[role="tooltip"][aria-hidden="false"]') !== null) times.shown = performance.now();
-    }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-hidden'] });
-  }, REASON);
-  await mark.hover();
-
+  expect(await hintWait(mark, () => mark.hover())).toBeGreaterThanOrEqual(LEAST_HINT_WAIT);
   await expect(page.getByRole('tooltip')).toHaveText(REASON);
-  const waited = await page.evaluate(() => (window.hintTimes?.shown ?? 0) - (window.hintTimes?.enter ?? 0));
-
-  expect(waited).toBeGreaterThanOrEqual(450);
-  expect(await page.evaluate(() => window.hintTimes?.enter)).toBeDefined();
 });

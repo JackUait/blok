@@ -395,7 +395,7 @@ describe('PopoverItemDefault — hint hover wiring', () => {
     vi.restoreAllMocks();
   });
 
-  it('hovers a hint with right placement and centered alignment by default', () => {
+  it('hovers a hint on the right, its text at the start edge, by default', () => {
     const item = makeItem({ title: 'Hinted', hint: { title: 'Hint title', description: '⌥ + G' }, onActivate: () => {} });
     const root = getElement(item);
 
@@ -410,7 +410,7 @@ describe('PopoverItemDefault — hint hover wiring', () => {
     expect(target).toBe(root);
     expect(content.textContent).toContain('Hint title');
     expect(content.textContent).toContain('G');
-    expect(content.getAttribute('data-alignment')).toBe('center');
+    expect(content.getAttribute('data-alignment')).toBe('start');
     expect(options).toEqual({ placement: 'right' });
   });
 
@@ -440,6 +440,22 @@ describe('PopoverItemDefault — hint hover wiring', () => {
 
     expect(target).toBe(root);
     expect(options).toEqual({ placement: 'right' });
+  });
+
+  it('lets one item put its hint on another side than its menu does', () => {
+    makeItem(
+      { icon: ALPHA_ICON, hint: { title: 'Comment', position: 'left' }, onActivate: () => {} },
+      { hint: { position: 'top' } }
+    );
+
+    expect(tooltipMocks.onHover).toHaveBeenCalledWith(expect.any(HTMLElement), expect.any(HTMLElement), { placement: 'left' });
+  });
+
+  it('names an icon-only item that has no hint', () => {
+    const item = makeItem({ icon: ALPHA_ICON, ariaLabel: 'More options', onActivate: () => {} });
+
+    expect(getElement(item).getAttribute('aria-label')).toBe('More options');
+    expect(tooltipMocks.onHover).not.toHaveBeenCalled();
   });
 
   it('honours hint position and alignment overrides', () => {

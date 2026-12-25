@@ -12,6 +12,7 @@ import { createMarkupLayer, HIGHLIGHTER_PASSES, updateMarkupLayer } from '../mar
 import type { Box, Point, Size } from './camera';
 import type { MarkupPanelState, MarkupSelectionKind, MarkupSizeIndex, MarkupTool } from './markup-panel';
 import { DATA_ATTR } from '../../../components/constants/data-attributes';
+import { isModKey } from '../../../components/utils/mod-key';
 
 export interface MarkupEditorOptions {
   /** The darkroom stage; the interaction layer mounts here, above the frame. */
@@ -712,7 +713,7 @@ export function createMarkupEditor(opts: MarkupEditorOptions): MarkupEditor {
     el.addEventListener('keydown', (e) => {
       // The darkroom's Enter-applies and Cmd+Z live on ancestors; typing must never reach them.
       if (e.key !== 'Tab') e.stopPropagation();
-      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+      if (e.key === 'Enter' && isModKey(e)) {
         e.preventDefault();
         closeEditor(true);
       }
@@ -1199,7 +1200,7 @@ export function createMarkupEditor(opts: MarkupEditorOptions): MarkupEditor {
 
   const onKey = (e: KeyboardEvent): void => {
     if (!st.active || edit.current || e.target !== opts.stage) return;
-    const mod = e.metaKey || e.ctrlKey;
+    const held = e.metaKey || e.ctrlKey;
     const marks = selectedMarks();
     const item = single();
 
@@ -1209,7 +1210,7 @@ export function createMarkupEditor(opts: MarkupEditorOptions): MarkupEditor {
 
       return;
     }
-    if (e.key === 'Enter' && item && isText(item) && !mod) {
+    if (e.key === 'Enter' && item && isText(item) && !held) {
       // The darkroom's Enter applies; on a selected text it means "edit".
       e.preventDefault();
       e.stopPropagation();
@@ -1217,7 +1218,7 @@ export function createMarkupEditor(opts: MarkupEditorOptions): MarkupEditor {
 
       return;
     }
-    if (mod && !e.altKey && e.key.toLowerCase() === 'd' && marks.length > 0) {
+    if (isModKey(e) && !e.altKey && e.key.toLowerCase() === 'd' && marks.length > 0) {
       e.preventDefault();
       const shift = 12 / measure().scale;
       const copies = marks.map((m) => commitMarkupItem({ ...moveMarkup(m, shift / o().w, shift / o().h), id: newMarkupId() }));
@@ -1236,7 +1237,7 @@ export function createMarkupEditor(opts: MarkupEditorOptions): MarkupEditor {
     // A non-Latin layout picks by physical key, as the darkroom's own letter keys do.
     const letter = /^[\x20-\x7e]$/.test(e.key) ? e.key.toLowerCase() : /^Key([A-Z])$/.exec(e.code)?.[1].toLowerCase();
     // Shift+letter belongs to the darkroom (Shift+H flips).
-    const tool = mod || e.altKey || e.shiftKey || e.key.length !== 1 || letter === undefined ? undefined : TOOL_KEYS[letter];
+    const tool = held || e.altKey || e.shiftKey || e.key.length !== 1 || letter === undefined ? undefined : TOOL_KEYS[letter];
 
     if (tool && tool !== st.state.tool) {
       e.preventDefault();

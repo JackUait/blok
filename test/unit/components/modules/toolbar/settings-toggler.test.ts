@@ -23,6 +23,7 @@ type MockBlockSettings = Partial<Pick<BlockSettings, 'open' | 'close' | 'closeKe
 };
 
 vi.mock('../../../../../src/components/utils/tooltip', () => ({
+  PASSING_HINT_DELAY: 330,
   hide: vi.fn(),
   onHover: vi.fn(),
 }));
@@ -205,7 +206,7 @@ describe('SettingsTogglerHandler', () => {
       expect(createTooltipContent).toHaveBeenCalledWith([
         'blockSettings.clickToOpenMenu',
       ]);
-      expect(onHover).toHaveBeenCalledWith(settingsToggler, 'tooltip content', { delay: 500 });
+      expect(onHover).toHaveBeenCalledWith(settingsToggler, 'tooltip content', { delay: 330 });
     });
   });
 

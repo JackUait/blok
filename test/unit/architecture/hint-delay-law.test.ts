@@ -4,22 +4,22 @@ import { dirname, join, relative, resolve } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
-import { MIN_HINT_DELAY } from '../../../src/components/utils/tooltip';
-
 /**
- * ARCHITECTURE LAW — a hint never shows instantly.
+ * ARCHITECTURE LAW — a pointer never gets a hint instantly.
  *
- * A hint (tooltip) appears only on hover, and only after a delay. The tooltip
- * module enforces it at runtime; this law keeps call sites from working around
- * it:
+ * A hint (tooltip) shows on hover after a wait, and on keyboard focus at once.
+ * A focus that a press caused shows none. The tooltip module enforces it at
+ * runtime; this law keeps call sites from working around it:
  *
  * 1. `showReadout` (no delay) is for live feedback during a gesture, never for
  *    a hover hint. Only the files in READOUT_USERS may import it, each with a
  *    reason.
- * 2. No `show` / `onHover` call passes a literal `delay` below MIN_HINT_DELAY.
- *    The runtime raises it anyway, so such a value only misleads the reader.
- * 3. No `focus` / `focusin` listener shows a hint. A click focuses its target,
- *    so a focus-driven hint opens at once on click.
+ * 2. Every time comes from the tooltip module (USER, 2026-12-24): 180ms, and
+ *    330ms for the controls in PASSED_CONTROLS. A view tab waits longer and the
+ *    table's add bars not at all: hint-place-law.test.ts holds those. No number and no constant of
+ *    its own at a call site, for showing or for leaving.
+ * 3. No `focus` / `focusin` listener of a call site shows a hint. A click focuses
+ *    its target too, and only the module's one listener tells the two apart.
  */
 
 const SRC_ROOT = join(__dirname, '../../../src');
@@ -32,7 +32,17 @@ const READOUT_USERS: Record<string, string> = {
   'tools/table/table-row-col-controls.ts': 'Says why a drag of a merge-locked row/column was refused, at the moment it is refused.',
 };
 
+const PASSED_CONTROLS: Record<string, string> = {
+  'components/modules/toolbar/plus-button.ts': 'The pointer crosses it on the way to the text.',
+  'components/modules/toolbar/settings-toggler.ts': 'The pointer crosses it on the way to the text.',
+  'playground/hint-gallery.ts': 'The page that shows both waits.',
+};
+
+/** The tooltip module, and the public API that hands a host's own options on. */
+const TIME_OWNERS = new Set(['components/utils/tooltip.ts', 'components/modules/api/tooltip.ts']);
+
 const HINT_EXPORTS = new Set(['show', 'onHover']);
+const SHARED_WAITS = new Set(['PASSING_HINT_DELAY', 'TAB_HINT_DELAY']);
 const FOCUS_EVENTS = new Set(['focus', 'focusin']);
 
 const collect = (dir: string, out: string[] = []): string[] => {
@@ -59,8 +69,8 @@ interface FileScan {
   source: ts.SourceFile;
 }
 
-const scan = (file: string): FileScan => {
-  const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
+const scanText = (file: string, text: string): FileScan => {
+  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
   const bindings = new Map<string, string>();
 
   for (const statement of source.statements) {
@@ -86,7 +96,7 @@ const scan = (file: string): FileScan => {
   return { rel: relative(SRC_ROOT, file), bindings, source };
 };
 
-const files = collect(SRC_ROOT).map(scan);
+const files = collect(SRC_ROOT).map((file) => scanText(file, readFileSync(file, 'utf8')));
 
 const visit = (node: ts.Node, fn: (node: ts.Node) => void): void => {
   fn(node);
@@ -146,7 +156,50 @@ const listenerBody = (scanned: FileScan, handler: ts.Expression): ts.Node | null
 const lineOf = (scanned: FileScan, node: ts.Node): number =>
   scanned.source.getLineAndCharacterOfPosition(node.getStart()).line + 1;
 
-describe('hint delay law: hints show on hover only, after a delay', () => {
+const isApiHint = (call: ts.CallExpression): boolean =>
+  ts.isPropertyAccessExpression(call.expression)
+  && HINT_EXPORTS.has(call.expression.name.text)
+  && ts.isPropertyAccessExpression(call.expression.expression)
+  && call.expression.expression.name.text === 'tooltip';
+
+/** The waits in one options object that do not come from the tooltip module. */
+const ownWaits = (scanned: FileScan, options: ts.ObjectLiteralExpression): string[] => {
+  const named = new Map(options.properties.map((property) => [property.name?.getText() ?? '', property]));
+
+  return (named.has('duration') ? [] : ['delay', 'hideDelay']).flatMap((name) => {
+    const property = named.get(name);
+    const shared = property !== undefined && ts.isPropertyAssignment(property) && ts.isIdentifier(property.initializer)
+      && SHARED_WAITS.has(scanned.bindings.get(property.initializer.text) ?? '');
+
+    return property === undefined || shared ? [] : [`${scanned.rel}:${lineOf(scanned, property)} ${property.getText()}`];
+  });
+};
+
+/** Times that a file sets for its hints by itself. In a file with hints, an object with a time and no `duration` counts as options. */
+const privateTimes = (scanned: FileScan): string[] => {
+  const found: string[] = [];
+  const nodes: ts.Node[] = [];
+
+  if (TIME_OWNERS.has(scanned.rel) || scanned.rel.startsWith('stories/')) {
+    return found;
+  }
+  visit(scanned.source, (node) => nodes.push(node));
+  const hasHints = [...scanned.bindings.values()].some((name) => HINT_EXPORTS.has(name))
+    || nodes.some((node) => ts.isCallExpression(node) && isApiHint(node));
+
+  for (const node of nodes) {
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && /HINT_DELAY/.test(node.name.text)) {
+      found.push(`${scanned.rel}:${lineOf(scanned, node)} ${node.name.text}`);
+    }
+    if (hasHints && ts.isObjectLiteralExpression(node)) {
+      found.push(...ownWaits(scanned, node));
+    }
+  }
+
+  return found;
+};
+
+describe('hint delay law: hints wait for a pointer, and come at once for a key', () => {
   it('scans the files that use the tooltip', () => {
     expect(files.filter((f) => f.bindings.size > 0).length).toBeGreaterThan(10);
   });
@@ -160,40 +213,29 @@ describe('hint delay law: hints show on hover only, after a delay', () => {
     expect(importers).toStrictEqual(Object.keys(READOUT_USERS).sort());
   });
 
-  it('passes no literal delay below the minimum hint delay', () => {
-    const offenders: string[] = [];
-
-    for (const scanned of files) {
-      visit(scanned.source, (node) => {
-        if (!ts.isCallExpression(node) || hintCallee(scanned, node) === null) {
-          return;
-        }
-
-        const options = node.arguments[2];
-
-        if (options === undefined || !ts.isObjectLiteralExpression(options)) {
-          return;
-        }
-
-        for (const property of options.properties) {
-          if (
-            ts.isPropertyAssignment(property) &&
-            ts.isIdentifier(property.name) &&
-            property.name.text === 'delay' &&
-            ts.isNumericLiteral(property.initializer) &&
-            Number(property.initializer.text) < MIN_HINT_DELAY
-          ) {
-            offenders.push(`${scanned.rel}:${lineOf(scanned, property)} delay ${property.initializer.text}`);
-          }
-        }
-      });
-    }
-
-    expect(offenders).toStrictEqual([]);
+  it('takes every hint time from the tooltip module', () => {
+    expect(files.flatMap(privateTimes)).toStrictEqual([]);
   });
 
-  it('shows no hint from a focus listener', () => {
+  it('gives the longer wait only to controls that people often pass', () => {
+    expect(files.filter((f) => [...f.bindings.values()].includes('PASSING_HINT_DELAY')).map((f) => f.rel).sort())
+      .toStrictEqual(Object.keys(PASSED_CONTROLS).sort());
+  });
+
+  it.each([
+    ['a number', "show(el, 'x', { delay: 400 });"],
+    ['a private constant', "const WAIT = 350; onHover(el, 'x', { delay: WAIT });"],
+    ['its own time to leave', "onHover(el, 'x', { hideDelay: 55 });"],
+    ['options from elsewhere', "const o = { delay: 400 }; onHover(el, 'x', o);"],
+    ['the public API', "api.tooltip.onHover(el, 'x', { delay: 400 });"],
+    ['a constant named like the shared one', 'const FILTER_HINT_DELAY_MS = 350;'],
+  ])('catches %s', (_, code) => {
+    expect(privateTimes(scanText(join(SRC_ROOT, 'tools/sample.ts'), `import { show, onHover } from '../components/utils/tooltip';\n${code}`))).toHaveLength(1);
+  });
+
+  it('shows a hint on focus from one place only, which asks for a key first', () => {
     const offenders: string[] = [];
+    const inModule: string[] = [];
 
     for (const scanned of files) {
       const isTooltipModule = scanned.rel === relative(SRC_ROOT, TOOLTIP_MODULE);
@@ -215,13 +257,15 @@ describe('hint delay law: hints show on hover only, after a delay', () => {
 
         const body = listenerBody(scanned, handler);
 
-        // Inside the tooltip module every listener belongs to a hint trigger.
-        if (isTooltipModule || (body !== null && callsHint(scanned, body))) {
+        if (isTooltipModule) {
+          inModule.push(body?.getText() ?? '');
+        } else if (body !== null && callsHint(scanned, body)) {
           offenders.push(`${scanned.rel}:${lineOf(scanned, node)} '${event.text}' listener`);
         }
       });
     }
 
     expect(offenders).toStrictEqual([]);
+    expect(inModule).toStrictEqual([expect.stringContaining('isKeyboardModality()')]);
   });
 });

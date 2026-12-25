@@ -4,6 +4,7 @@ import type { InlinePositioningOptions } from '../../../../../../src/components/
 import type { BlokModules } from '../../../../../../src/types-internal/blok-modules';
 import { SelectionUtils } from '../../../../../../src/components/selection/index';
 import { DATA_ATTR } from '../../../../../../src/components/constants';
+import { isMobileScreen } from '../../../../../../src/components/utils';
 import { IconDotsHorizontal20 } from '../../../../../../src/components/icons';
 
 /**
@@ -265,7 +266,7 @@ describe('InlineToolbar.tryToShow error recovery', () => {
     expect(wrapper.style.getPropertyValue('--_blok-inline-toolbar-origin')).toBe('left top');
   });
 
-  it('moves Equation into a ⋯ button with its own icon and hint', async () => {
+  it('moves Equation into a ⋯ button with its own icon and name', async () => {
     const builder = (inlineToolbar as unknown as { popoverBuilder: { build: ReturnType<typeof vi.fn> } }).popoverBuilder;
 
     builder.build.mockResolvedValue([
@@ -275,11 +276,54 @@ describe('InlineToolbar.tryToShow error recovery', () => {
 
     await inlineToolbar.tryToShow();
 
-    const items = (popoverHolder.params as { items: Array<{ name?: string; icon?: string; hint?: { title?: string } }> }).items;
+    const items = (popoverHolder.params as { items: Array<{ name?: string; icon?: string; ariaLabel?: string }> }).items;
 
     expect(items.map((item) => item.name)).toEqual(['bold', 'more']);
     expect(items[1].icon).toBe(IconDotsHorizontal20);
-    expect(items[1].hint?.title).toBe('a11y.moreOptions');
+    expect(items[1].ariaLabel).toBe('a11y.moreOptions');
+  });
+
+  describe('when the window changes size', () => {
+    const card = document.createElement('div');
+    const placed = (): Array<Partial<InlinePositioningOptions>> =>
+      (inlineToolbar as unknown as { positioner: { apply: ReturnType<typeof vi.fn> } }).positioner.apply.mock.calls.map(([options]) => options as Partial<InlinePositioningOptions>);
+
+    beforeEach(() => {
+      vi.spyOn(card, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 220, 90));
+      popoverHolder.factory = () => ({ hide: vi.fn(), destroy: vi.fn(), show: vi.fn(), getElement: () => card, getMountElement: () => card, size: { width: 200 } });
+    });
+
+    it('places the open card again, for the layout of the new size', async () => {
+      await inlineToolbar.tryToShow();
+      const before = (inlineToolbar as unknown as { positioner: unknown }).positioner;
+
+      vi.mocked(isMobileScreen).mockReturnValue(true);
+      window.dispatchEvent(new Event('resize'));
+      vi.mocked(isMobileScreen).mockReturnValue(false);
+
+      expect((inlineToolbar as unknown as { positioner: unknown }).positioner).not.toBe(before);
+      expect(placed()).toHaveLength(1);
+      expect(placed()[0]).toMatchObject({ popoverWidth: 220, popoverHeight: 90 });
+    });
+
+    it('measures the card, as the popover around it keeps its old height', async () => {
+      const container = document.createElement('div');
+
+      container.setAttribute(DATA_ATTR.popoverContainer, '');
+      Object.defineProperty(container, 'offsetHeight', { value: 60 });
+      card.replaceChildren(container);
+      await inlineToolbar.tryToShow();
+      window.dispatchEvent(new Event('resize'));
+      card.replaceChildren();
+
+      expect(placed()[0]).toMatchObject({ popoverWidth: 220, popoverHeight: 60 });
+    });
+
+    it('places nothing while closed', () => {
+      window.dispatchEvent(new Event('resize'));
+
+      expect(placed()).toHaveLength(0);
+    });
   });
 
   // USER 2026-12-22: the card is placed as Notion's, from the range's last line and, across blocks, the column.

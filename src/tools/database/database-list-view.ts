@@ -63,7 +63,7 @@ interface DatabaseListViewOptions {
 }
 
 /** notion-motion.md Round 26 §4: the open button's label and icon per Open pages in. */
-const OPEN_BUTTON: Record<OpenPagesIn, { key: string; icon: string }> = {
+export const OPEN_BUTTON: Record<OpenPagesIn, { key: string; icon: string }> = {
   side: { key: 'tools.page.openInSidePeek', icon: IconPeekSide16 },
   center: { key: 'tools.database.openInCenterPeek', icon: IconPeekCenter16 },
   full: { key: 'tools.database.openAsPage', icon: IconExpandDiagonal16 },

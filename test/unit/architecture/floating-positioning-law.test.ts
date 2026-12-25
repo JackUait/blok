@@ -227,6 +227,7 @@ const DYNAMIC_STYLE_ACCESS_CLASSIFICATIONS: Record<string, string> = {
   'tools/tabs/motion.ts': 'Writes the open tab backdrop\'s start and size inside its strip, as inset-inline-start and width or inset-block-start and height, picked by the way the strip runs; values are the pill\'s own offsets, never viewport coordinates.',
   'tools/table/table-selection-tint.ts': 'Writes four named custom properties, the selection tint\'s insets inside its own block\'s content box; main.css reads them on the selection layer, which is not a floating element.',
   'tools/list/dom-builder.ts': 'Writes the item\'s text colour into --_blok-checklist-ink on the to-do box; checklist.css paints the box line and checked fill with it, never a coordinate.',
+  'shared/sanitize-composition.ts': 'Copies the styles a custom inline tool keeps from the detached copy of a text mark to the mark; nothing floats.',
   'tools/database/copy-ghost-radius.ts': 'Copies the board and column custom properties a drag ghost names (preview height, group tint/ring/accent) from its source onto the ghost; none set coordinates.',
 };
 
@@ -246,7 +247,7 @@ const SHARED_POSITION_CALL_CLASSIFICATIONS: Record<string, string> = {
 
 const CAPTURE_SCROLL_CLASSIFICATIONS: Record<string, string> = {
   'tools/database/peek-page-pan.ts': 'Capture-phase listener reads only its own pan bar scroll and moves the page by a relative offset; it places no floating surface.',
-  'components/modules/drag/DragController.ts': 'Capture-phase scroll listener cancels a pending touch long-press drag when any scroller moves; it places no floating surface.',
+  'components/utils/touch-hold.ts': 'Capture-phase scroll listener cancels a pending touch long-press drag when any scroller moves; it places no floating surface.',
   'components/ui/toolbox-preview.ts': 'Capture-phase scroll listener re-places the toolbox hover card when the menu list scrolls and closes it on any other scroll.',
   'components/utils/tooltip.ts': 'Capture-phase scroll listener intentionally dismisses the snapshot tooltip.',
   'components/utils/scroll-thumb.ts': 'Capture-phase listener catches its own scroll area (scroll does not bubble, and a part inside it may be the one scrolling) and moves the thumb inside its host card; it places no floating surface.',

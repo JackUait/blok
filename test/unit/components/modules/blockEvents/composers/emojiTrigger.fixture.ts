@@ -49,6 +49,7 @@ export const createBlokModules = (block: Block): BlokModules => ({
     t: (key: string): string => key,
     getLocale: (): string => 'en',
   } as unknown as BlokModules['I18n'],
+  DateMentions: { enabled: true },
   PersonMentions: {
     enabled: false,
     known: null,

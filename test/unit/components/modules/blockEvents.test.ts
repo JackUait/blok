@@ -8,6 +8,7 @@ import type { BlokEventMap } from '../../../../src/components/events';
 import type { Block } from '../../../../src/components/block';
 import { keyCodes } from '../../../../src/components/utils';
 import { DATA_ATTR } from '../../../../src/components/constants';
+import { usePlatform } from '../../helpers/platform';
 
 const KEY_CODE_TO_KEY_MAP: Record<number, string> = {
   [keyCodes.BACKSPACE]: 'Backspace',
@@ -503,6 +504,31 @@ describe('BlockEvents', () => {
       expect(moveAndOpen).toHaveBeenCalledTimes(1);
       expect(blockSettingsOpen).toHaveBeenCalledTimes(1);
       expect(blockSettingsOpened).toBe(true);
+    });
+
+    it('on a Mac, Control+Slash and Control+Shift+P open nothing; Command+Shift+P opens Move to', () => {
+      usePlatform('mac');
+      const open = vi.fn();
+      const openMoveTo = vi.fn(() => true);
+      const blockEvents = createBlockEvents({
+        BlockSelection: { selectedBlocks: [] } as unknown as BlokModules['BlockSelection'],
+        BlockSettings: { opened: false, open, openMoveTo } as unknown as BlokModules['BlockSettings'],
+        Toolbar: { opened: false, moveAndOpen: vi.fn() } as unknown as BlokModules['Toolbar'],
+      });
+      const slash = createKeyboardEvent({ code: 'Slash', ctrlKey: true });
+      const upLine = createKeyboardEvent({ code: 'KeyP', ctrlKey: true, shiftKey: true });
+
+      blockEvents.keydown(slash);
+      blockEvents.keydown(upLine);
+
+      expect(slash.preventDefault).not.toHaveBeenCalled();
+      expect(upLine.preventDefault).not.toHaveBeenCalled();
+      expect(open).not.toHaveBeenCalled();
+      expect(openMoveTo).not.toHaveBeenCalled();
+
+      blockEvents.keydown(createKeyboardEvent({ code: 'KeyP', metaKey: true, shiftKey: true }));
+
+      expect(openMoveTo).toHaveBeenCalledTimes(1);
     });
 
     it('opens BlockSettings for Ctrl+Slash when multiple blocks are selected', () => {

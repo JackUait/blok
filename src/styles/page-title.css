@@ -52,6 +52,8 @@
 [data-blok-page-icon-row] {
   /* The room the icon's hover plate has around the picture. */
   --_blok-page-icon-overhang: calc((var(--blok-page-icon-box) - var(--blok-page-icon-glyph)) / 2);
+  /* How far the icon lies over the lower edge of a cover. */
+  --_blok-cover-icon-overlap: 42px;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
@@ -63,7 +65,7 @@
   margin-block: calc(var(--blok-space-4) - var(--_blok-page-icon-overhang)) 0;
 }
 [data-blok-page-header]:has(> [data-blok-page-cover]) > [data-blok-page-icon-row][data-has-icon] {
-  margin-block-start: calc((var(--blok-space-2) + 42px + var(--_blok-page-icon-overhang)) * -1);
+  margin-block-start: calc((var(--blok-space-2) + var(--_blok-cover-icon-overlap) + var(--_blok-page-icon-overhang)) * -1);
 }
 /* Fills its line, so the tools wrap under it. The cover is positioned: without position the icon paints under it. */
 [data-blok-page-icon-row] > [data-blok-page-icon] {

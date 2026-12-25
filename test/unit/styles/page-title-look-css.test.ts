@@ -52,7 +52,8 @@ describe('page header look', () => {
 
   it('lays the icon 42px over the lower edge of a cover, above it', () => {
     expect(valueOf('[data-blok-page-header]:has(> [data-blok-page-cover]) > [data-blok-page-icon-row][data-has-icon]', 'margin-block-start'))
-      .toBe('calc((var(--blok-space-2) + 42px + var(--_blok-page-icon-overhang)) * -1)');
+      .toBe('calc((var(--blok-space-2) + var(--_blok-cover-icon-overlap) + var(--_blok-page-icon-overhang)) * -1)');
+    expect(valueOf('[data-blok-page-icon-row]', '--_blok-cover-icon-overlap')).toBe('42px');
     expect(valueOf(ROW_ICON, 'position')).toBe('relative');
   });
 

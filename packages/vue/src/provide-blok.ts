@@ -34,8 +34,9 @@ export function useBlokDefaults(): Partial<UseBlokConfig> {
 
 /**
  * Merge app-wide `defaults` UNDER a per-instance `config`: a defined config value
- * overrides the default, and the `tools` registry is merged across both layers
- * (a shared registry composes with per-instance additions) rather than replaced.
+ * overrides the default, and `tools` and `migrations` are merged by name across
+ * both layers (a shared registry composes with per-instance additions) rather
+ * than replaced.
  * Returns the original `config` reference when there are no defaults, so the
  * no-provider path stays identity-stable. Mirrors React's `mergeBlokDefaults`.
  */
@@ -59,6 +60,10 @@ export function mergeBlokDefaults(
 
   if (defaults.tools !== undefined || config.tools !== undefined) {
     merged.tools = { ...defaults.tools, ...config.tools };
+  }
+
+  if (defaults.migrations !== undefined || config.migrations !== undefined) {
+    merged.migrations = { ...defaults.migrations, ...config.migrations };
   }
 
   return merged;

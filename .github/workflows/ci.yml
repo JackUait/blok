@@ -37,7 +37,10 @@ jobs:
   lint:
     name: Lint
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    # A dependency change lints without a cache: ESLint ~570s, tsc ~140s, then
+    # the steps below. The cache is saved only after both pass, so a limit that
+    # stops them makes every later run start without a cache too.
+    timeout-minutes: 20
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

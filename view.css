@@ -24,6 +24,8 @@
   --blok-phone-card-height: 211px;
   --blok-phone-mention-height: 253px;
   --blok-phone-tool: 2.5rem;
+  --blok-phone-gutter: 24px;
+  --blok-phone-face: 20px;
   --blok-phone-page-name: 120px;
   --blok-phone-page-title: 28px;
   --blok-phone-link-row: 2rem;
@@ -1409,6 +1411,12 @@
 :where([data-blok-toolbar-position="right"]) {
   --blok-editor-gutter-start: 0px;
   --blok-editor-gutter-end: 56px;
+}
+@media (max-width: 650px) {
+  :where([data-blok-interface]) {
+    --blok-editor-gutter-start: var(--blok-phone-gutter);
+    --blok-editor-gutter-end: var(--blok-phone-gutter);
+  }
 }
 :where([data-blok-controls-hidden]) {
   --blok-editor-gutter-start: 0px;

@@ -5,6 +5,8 @@
   --blok-phone-card-height: 211px;
   --blok-phone-mention-height: 253px;
   --blok-phone-tool: 2.5rem;
+  --blok-phone-gutter: 24px;
+  --blok-phone-face: 20px;
   --blok-phone-page-name: 120px;
   --blok-phone-page-title: 28px;
   --blok-phone-link-row: 2rem;
@@ -10293,6 +10295,11 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 :where([data-blok-toolbar-position="right"]) {
   --blok-editor-gutter-start: 0px;
   --blok-editor-gutter-end: 56px;
+}
+
+[@media (max-width: 650px)] :where([data-blok-interface]) {
+  --blok-editor-gutter-start: var(--blok-phone-gutter);
+  --blok-editor-gutter-end: var(--blok-phone-gutter);
 }
 
 [data-blok-toolbar-target] > [data-blok-element-content] > * > [data-blok-toolbar-scroller] {
@@ -45459,6 +45466,11 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   --blok-presence-face-gap: 2px;
   --blok-presence-slide: 180ms;
   --blok-presence-face-line: 1.5rem;
+}
+
+[@media (max-width: 650px)] [data-blok-interface] {
+  --blok-presence-face-size: var(--blok-phone-face);
+  --blok-presence-gap: var(--blok-space-0-5);
 }
 
 [data-blok-presence-caret] {

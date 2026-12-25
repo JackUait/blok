@@ -35,6 +35,8 @@ export interface ConvertMenuEntry {
   data?: BlockToolData;
   group?: 'heading' | 'toggle-heading';
   isCurrent?: boolean;
+  /** Only the search of the menu above shows it. */
+  searchOnly?: boolean;
 }
 
 // Same order as the slash menu's sections; entries without a section go last.
@@ -83,10 +85,6 @@ export const buildConvertMenuEntries = (
 
       const isCurrent = CURRENT_CONVERT_VARIANT in toolboxItem && toolboxItem[CURRENT_CONVERT_VARIANT] === true;
 
-      if (toolboxItem.searchOnly === true && !isCurrent) {
-        return;
-      }
-
       const titleKey = toolboxItem.titleKey;
       const resolvedTitleKey = titleKey?.includes('.') ? titleKey : `toolNames.${titleKey}`;
       const englishTitleKey = titleKey ? resolvedTitleKey : undefined;
@@ -108,6 +106,7 @@ export const buildConvertMenuEntries = (
         data: toolboxItem.data,
         group,
         ...(isCurrent ? { isCurrent: true } : {}),
+        ...(toolboxItem.searchOnly === true && !isCurrent ? { searchOnly: true } : {}),
       } });
     });
   });
@@ -131,6 +130,7 @@ export const buildConvertMenuItems = (
     name: entry.name,
     englishTitle: entry.englishTitle,
     searchTerms: entry.searchTerms,
+    ...(entry.searchOnly === true ? { searchOnly: true } : {}),
     ...(entry.isCurrent ? { isActive: true, trailingIcon: IconCheck20 } : {}),
     dataset: { 'blok-convert-item': 'true' },
     closeOnActivate: true,

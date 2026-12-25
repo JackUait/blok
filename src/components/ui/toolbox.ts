@@ -17,7 +17,7 @@ import { Shortcuts } from '../utils/shortcuts';
 import { translateToolTitle, type I18nInstance } from '../utils/tools';
 import { menuWidthPx } from '../utils/popover/menu-width';
 import { ToolboxPreview } from './toolbox-preview';
-import { recentEntryNames, recordRecentEntry } from './toolbox-recents';
+import { recentEntryNames, recentsKeyOf, recordRecentEntry } from './toolbox-recents';
 import { getBlockColorToolboxEntries, type BlockColorData } from '../shared/block-color';
 
 import type { API, BlockToolData, ToolboxConfigEntry, ToolboxPreviewConfig, PopoverItemParams, BlockAPI } from '@/types';
@@ -393,6 +393,9 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
   /** Rows of the suggested group. A query hides them: their entries are found in the list. */
   private suggestedEntries: Array<{ name: string; toolName: string }> = [];
 
+  /** Where the last picks are kept; null turns the suggested group off. */
+  private readonly recentsKey: string | null;
+
   /** A pick changed the suggested group since the menu was built. */
   private suggestionsOutdated = false;
 
@@ -408,7 +411,7 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
    * @param options.triggerElement - Element relative to which the popover should be positioned
    * @param options.leftAlignElement - Element whose left edge is used for horizontal popover alignment
    */
-  constructor({ api, tools, i18nLabels, i18n, triggerElement, leftAlignElement, listboxId, selectBlock, holdStep }: {
+  constructor({ api, tools, i18nLabels, i18n, triggerElement, leftAlignElement, listboxId, selectBlock, holdStep, recentsKey = recentsKeyOf(undefined) }: {
     api: API;
     tools: ToolsCollection<BlockToolAdapter>;
     i18nLabels: Record<ToolboxTextLabelsKeys, string>;
@@ -418,6 +421,7 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
     listboxId?: string;
     selectBlock?: (block: BlockAPI) => void;
     holdStep?: () => () => void;
+    recentsKey?: string | null;
   }) {
     super();
 
@@ -431,6 +435,7 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
     this.triggerElement = triggerElement;
     this.leftAlignElement = leftAlignElement;
     this.listboxId = listboxId;
+    this.recentsKey = recentsKey;
 
     this.enableShortcuts();
 
@@ -1111,8 +1116,10 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
         titleEl: toolboxItem.titleEl,
         name,
         onActivate: (): void => {
-          recordRecentEntry(name);
-          this.suggestionsOutdated = true;
+          if (this.recentsKey !== null) {
+            recordRecentEntry(this.recentsKey, name);
+            this.suggestionsOutdated = true;
+          }
           void this.toolButtonActivated(tool.name, toolboxItem.data);
         },
         secondaryLabel: shortcut ? beautifyShortcut(shortcut) : '',
@@ -1304,7 +1311,7 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
    * @param entries - flat toolbox entries
    */
   private buildSuggestedItems(entries: SectionedToolboxEntry[]): PopoverItemParams[] {
-    const picked = recentEntryNames()
+    const picked = (this.recentsKey === null ? [] : recentEntryNames(this.recentsKey))
       .flatMap((recent) => entries.find(({ name }) => name === recent) ?? [])
       .slice(0, Toolbox.SUGGESTED_LIMIT);
 

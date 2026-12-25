@@ -85,19 +85,19 @@ describe('color picker shapes', () => {
   });
 
   describe('list', () => {
-    it('is one column: three last used, then ten text colors, then ten backgrounds', () => {
+    it('is one column: the last used, then ten text colors, then ten backgrounds', () => {
       const { element } = mountPicker({ layout: 'list' });
       const names = ['default', ...COLOR_PRESETS.map(({ name }) => name)];
 
       expect(columnsOf(element)).toBe(false);
       expect(ids(element)).toEqual([
-        'recent-text-blue', 'recent-text-yellow', 'recent-text-orange',
+        'recent-text-blue',
         ...names.map((name) => `color-${name}`),
         ...names.map((name) => `background-color-${name}`),
       ]);
     });
 
-    it('names a last used row with its axis, since the group mixes both', () => {
+    it('names a last used row with its axis, since the group can hold both', () => {
       localStorage.setItem('blok-recent-colors', JSON.stringify([{ name: 'pink', field: 'bg' }]));
       const { element } = mountPicker({ layout: 'list' });
       const row = byTestId(element, 'list-swatch-recent-bg-pink');
@@ -109,9 +109,9 @@ describe('color picker shapes', () => {
     it('walks every row with up and down', () => {
       const { element } = mountPicker({ layout: 'list' });
 
-      byTestId(element, 'list-swatch-recent-text-orange').focus();
+      byTestId(element, 'list-swatch-recent-text-blue').focus();
       expect(press('ArrowDown')).toBe('color-default');
-      expect(press('ArrowUp')).toBe('recent-text-orange');
+      expect(press('ArrowUp')).toBe('recent-text-blue');
       byTestId(element, 'list-swatch-color-red').focus();
       expect(press('ArrowDown')).toBe('background-color-default');
       expect(press('ArrowRight')).toBe('background-color-default');

@@ -41,6 +41,7 @@ export const USE_BLOK_CONFIG_KEYS = [
   'onAfterRender',
   'inlineToolbar',
   'inlineEmoji',
+  'recentBlocks',
   'find',
   'tunes',
   'style',

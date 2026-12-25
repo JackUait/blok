@@ -46,7 +46,11 @@ const expectCaretAt = async (page: Page, id: string, offset: number): Promise<vo
   await expect.poll(async () => {
     const miss = await missOf(page, id, offset);
 
-    return miss === null ? 'no caret' : miss.x < 1.5 && miss.y < 1.5 ? 'in place' : JSON.stringify(miss);
+    if (miss === null) {
+      return 'no caret';
+    }
+
+    return miss.x < 1.5 && miss.y < 1.5 ? 'in place' : JSON.stringify(miss);
   }, { message: `the caret in ${id}` }).toBe('in place');
 };
 

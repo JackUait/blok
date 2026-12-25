@@ -82,28 +82,18 @@ test.describe('speed with a room full of people', () => {
     await sendToRoom(page, doc, people(PEOPLE).map((person) => caretMessage(person, target, 2)));
     expect(await carets(page)).toEqual([]);
 
-    const seen = await page.evaluate((id) => new Promise<{ frame: number; carets: number; faces: number }>((resolve) => {
+    const seen = await page.evaluate((id) => new Promise<{ carets: number; faces: number }>((resolve) => {
       const holder = document.querySelector(`[data-blok-id="${id}"]`);
-      const count = { frame: 0 };
-      const channel = new MessageChannel();
-      const tick = (): void => {
-        count.frame += 1;
-        if (count.frame === 1) {
-          channel.port2.postMessage(0);
-        }
-        requestAnimationFrame(tick);
-      };
 
-      // Runs after the first frame is painted and before the next one starts.
-      channel.port1.onmessage = () => resolve({
-        frame: count.frame,
+      holder?.scrollIntoView({ block: 'center', behavior: 'instant' });
+      // Asked for before any draw of the second frame, so it runs first there
+      // and sees the page as the first frame painted it.
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve({
         carets: holder?.querySelectorAll('[data-blok-presence-caret]').length ?? 0,
         faces: holder?.querySelectorAll('[data-blok-presence-face]').length ?? 0,
-      });
-      holder?.scrollIntoView({ block: 'center', behavior: 'instant' });
-      requestAnimationFrame(tick);
+      })));
     }), target);
 
-    expect(seen).toEqual({ frame: 1, carets: PEOPLE, faces: 3 });
+    expect(seen).toEqual({ carets: PEOPLE, faces: 3 });
   });
 });

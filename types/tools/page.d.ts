@@ -157,6 +157,11 @@ export interface PageConfig {
    * the reverse. Both undo as one step here. The page's document is left as
    * it is, so undo can bring the link back.
    *
+   * A board card dragged out of a database on the page, onto the page around
+   * it, becomes a page there the same way: `create` gets the row's title and
+   * body as `document`, a link takes the drop slot, and the row leaves the
+   * database in one undo step.
+   *
    * With `createFromMention` and `search` too, a database row menu's "Move to"
    * also lists the pages `search` finds. Picking one sends the row's body to
    * `create` (with `title`, `document` and `parentId`: the picked page) as a

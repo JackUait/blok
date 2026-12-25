@@ -1,5 +1,5 @@
 import { DATA_ATTR } from '../components/constants/data-attributes';
-import { pageSelection } from '../components/utils/page-selection';
+import { keepNoSelection, pageSelection } from '../components/utils/page-selection';
 import { moveElementBefore, moveElementToEnd } from '../components/utils/html';
 
 /**
@@ -223,9 +223,9 @@ export const mountChildBlocks = (
     restoreCaret(caret);
   };
 
-  for (const [index, child] of children.entries()) {
+  const mountChild = (child: { holder: HTMLElement }, index: number): void => {
     if (child.holder.parentElement === container) {
-      continue;
+      return;
     }
 
     const nested = child.holder.closest(`[${DATA_ATTR.nestedBlocks}]`);
@@ -245,15 +245,25 @@ export const mountChildBlocks = (
     // its children reach this list too and must stay hidden.
     if (nested !== null && nested !== container && (nested.contains(container) || nested === previousSlot)) {
       mountAtModelPosition(child.holder, index);
-      continue;
+
+      return;
     }
 
     // Otherwise leave holders that already live inside another nested container
     // (a sibling, or a deeper nesting within this one) where they are.
     if (nested !== null) {
-      continue;
+      return;
     }
 
     mountAtModelPosition(child.holder, index);
+  };
+  const mountAll = (): void => children.forEach(mountChild);
+  const focused = container.ownerDocument.activeElement;
+
+  // A child that holds the focus gets its caret put back, which must be seen.
+  if (focused !== null && focused !== container.ownerDocument.body && children.some(({ holder }) => holder.contains(focused))) {
+    mountAll();
+  } else {
+    keepNoSelection(mountAll);
   }
 };

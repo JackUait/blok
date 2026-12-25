@@ -1,4 +1,5 @@
 import type { Block } from '../block';
+import { DATA_ATTR } from '../constants/data-attributes';
 import { ChildList, seek } from './child-list';
 
 /**
@@ -82,6 +83,10 @@ const buildIndex = (blocks: readonly Placed[]): ChildIndex => {
 /** Up to this many children, a search for each costs less than a walk over the document. */
 const FEW_CHILDREN = 16;
 
+/** False in the middle of a write, when the array and the reports differ, and for a block held twice: it counts twice. */
+const isExact = (family: Family | undefined, blocks: readonly Placed[]): family is Family =>
+  family?.complete === true && family.held === blocks.length && family.copies.size === 0;
+
 const inOrder = (blocks: readonly Placed[], children: ReadonlySet<Placed>): Placed[] =>
   [ ...children ].map((block) => ({ block, index: indexIn(blocks, block) })).sort((a, b) => a.index - b.index).map(({ block }) => block);
 
@@ -108,8 +113,7 @@ const addLongLists = (blocks: readonly Placed[], { byParent, lists }: Family): v
 export const childListIn = <T extends Placed>(blocks: readonly T[], parentId: string | null): ChildList<T> | null => {
   const family = families.get(blocks);
 
-  // In the middle of a write the array and the reports differ. A block held twice counts twice.
-  if (family?.complete !== true || family.held !== blocks.length || family.copies.size > 0) {
+  if (!isExact(family, blocks)) {
     return null;
   }
 
@@ -312,9 +316,14 @@ export const noteBlocksCleared = (blocks: readonly Placed[]): void => {
  * @param blocks - the store's array
  * @param moved - the blocks that moved, null when that is not known
  * @param isRun - whether they kept their order among themselves
+ * @param start - the index of the first one, when they are next to each other now
  */
-export const noteBlocksMoved = (blocks: readonly Placed[], moved: readonly Placed[] | null, isRun = true): void => {
+export const noteBlocksMoved = (blocks: readonly Placed[], moved: readonly Placed[] | null, isRun = true, start?: number): void => {
   const family = families.get(blocks);
+
+  if (start !== undefined) {
+    moved?.forEach((block, at) => lastIndex.set(block, start + at));
+  }
 
   if (family === undefined || moved === null) {
     family?.lists.clear();
@@ -419,4 +428,36 @@ export const blockAtHolder = <T extends Placed & { holder: Element }>(blocks: re
   }
 
   return familyOf.get(owner) === family ? owner as T : undefined;
+};
+
+/**
+ * The blocks of this store whose holders sit inside `holder`, in array order.
+ * Costs what the holder contains, not what the document contains.
+ * @param blocks - a store's live array, or any list of blocks
+ * @param holder - a block's holder element
+ */
+export const blocksInside = <T extends Placed & { holder: Element }>(blocks: readonly T[], holder: Element): T[] => {
+  const nested = holder.querySelectorAll(`[${DATA_ATTR.element}]`);
+
+  if (nested.length === 0) {
+    return [];
+  }
+
+  const family = families.get(blocks);
+
+  if (!isExact(family, blocks)) {
+    return [ ...new Set(blocks.filter((block) => block.holder !== holder && holder.contains(block.holder))) ];
+  }
+
+  const members = new Set<Placed>();
+
+  nested.forEach((element) => {
+    const owner: Placed | undefined = holders.get(element);
+
+    if (owner !== undefined && familyOf.get(owner) === family) {
+      members.add(owner);
+    }
+  });
+
+  return inOrder(blocks, members) as T[];
 };

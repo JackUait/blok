@@ -18,7 +18,6 @@ import type { Blocks } from '../../blocks';
 import { hideUnderCollapsedParent, isHiddenByCollapsedParent, slotlessRun } from './new-block-placement';
 import type { BlockRepository } from './repository';
 import { REPARENT_IN_PLACE } from '../../utils/index-move-neighbours';
-import { insertAll } from '../../../shared/large-arrays';
 
 /**
  * Inline channel for a block's indentation multiplier. main.css renders the
@@ -755,7 +754,7 @@ export class BlockHierarchy {
     const { parentId, afterId } = placement;
     const parent = parentId === null ? undefined : this.repository.getBlockById(parentId);
     const blocks = this.repository.blocks;
-    const start = run.length > 0 ? blocks.indexOf(run[0]) : -1;
+    const start = run.length > 0 ? indexIn(blocks, run[0]) : -1;
 
     if (parent === undefined || !SELF_PLACING_PARENTS.has(parent.name) || start === -1) {
       return false;
@@ -764,11 +763,10 @@ export class BlockHierarchy {
     const contiguousLeaves = run.every((block, i) =>
       blocks[start + i] === block && block.contentIds.length === 0 && block.parentId === parentId);
     const runIds = new Set(run.map(block => block.id));
-    const rest = [...blocks.slice(0, start), ...blocks.slice(start + run.length)];
     const getById = (id: string): Block | undefined => runIds.has(id) ? undefined : this.repository.getBlockById(id);
-    const tree = { blocks: rest, getById };
+    const tree = { blocks, getById };
 
-    if (!contiguousLeaves || (afterId !== null && runIds.has(afterId)) || flatIndexForPlacement(tree, placement) !== start) {
+    if (!contiguousLeaves || (afterId !== null && runIds.has(afterId)) || flatIndexForPlacement(tree, placement, new Set(run)) !== start) {
       return false;
     }
 
@@ -937,16 +935,11 @@ export class BlockHierarchy {
     // its own children (a drag of a selected list item), and splicing the run
     // in flat order would put a child before its parent.
     const moving = dfsOrder({ blocks: this.subtreeOf(block), getById: getBlock });
-    const movingSet = new Set(moving);
     const isRun = moving.every((member, at) => blocks[index + at] === member);
+    const tree = { blocks, getById: getBlock };
     // Tab, a new table cell, a copied child: the array already has it there.
-    const inPlace = isRun && isRunInPlace({ blocks, getById: getBlock }, index, moving.length, placement);
-    const without = (): Block[] => (isRun
-      ? blocks.slice(0, index).concat(blocks.slice(index + moving.length))
-      : blocks.filter(candidate => !movingSet.has(candidate)));
-    const rest = inPlace ? blocks : without();
-    const tree = { blocks: rest, getById: getBlock };
-    const target = inPlace ? index : flatIndexForPlacement(tree, placement);
+    const inPlace = isRun && isRunInPlace(tree, index, moving.length, placement);
+    const target = inPlace ? index : flatIndexForPlacement(tree, placement, new Set(moving));
     const newHome = resolveHomeSlot(parentId, getBlock);
 
     // Corrupted DOM: mounting would throw mid-move, after the model writes.
@@ -982,21 +975,30 @@ export class BlockHierarchy {
     }
 
     if (!inPlace) {
-      insertAll(rest, target, moving);
-      this.repository.reorderBlocks(rest);
+      this.repository.relocateBlocks(moving, target);
     }
 
     if (!withDom || store === undefined) {
       return;
     }
 
+    const holders = new Set<Element | null>(moving.map(member => member.holder));
+    const isInMoved = (holder: Element): boolean => {
+      const cursor = { element: holder.parentElement };
+
+      while (cursor.element !== null && !holders.has(cursor.element)) {
+        cursor.element = cursor.element.parentElement;
+      }
+
+      return cursor.element !== null;
+    };
+
     // Last block first: each mount anchors on holders after it, which must
     // already be in place.
     [...moving].reverse().forEach(member => {
       const home = resolveHomeSlot(member.parentId, getBlock);
-      const ridesAlong = moving.some(other => other !== member && other.holder.contains(member.holder));
 
-      if (ridesAlong) {
+      if (isInMoved(member.holder)) {
         return;
       }
 

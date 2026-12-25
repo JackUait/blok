@@ -128,4 +128,30 @@ describe('the children of every block', () => {
     expect(childListIn(BlockManager.blocks, null)).not.toBeNull();
     expect(new Set(done).size).toBe(7);
   });
+
+  it.each([
+    [ 'the page', null ],
+    [ 'a toggle', 't0' ],
+  ])('hands out a copy: a caller that moves blocks on its way sees every child of %s once', async (_, parentId) => {
+    const core = await boot();
+    const { BlockManager, API } = core.moduleInstances;
+    const api = API.methods.blocks;
+    const ask = (): string[] => (parentId === null ? BlockManager.topLevelBlocks : api.getChildren(parentId)).map(({ id }) => id);
+    const before = ask();
+    const seen: string[] = [];
+    const children = parentId === null ? BlockManager.topLevelBlocks : api.getChildren(parentId);
+
+    for (const child of children) {
+      seen.push(child.id);
+      if (child.id !== 't0') {
+        api.setBlockParent(child.id, parentId === null ? 't0' : null);
+      }
+      api.move(BlockManager.blocks.length - 1, api.getBlockIndex(child.id) ?? 0);
+      // Asking again puts the changes in place in the kept list.
+      ask();
+    }
+
+    expect(seen).toEqual(before);
+    expect(ask()).not.toEqual(before);
+  });
 });

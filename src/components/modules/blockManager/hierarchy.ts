@@ -7,7 +7,7 @@ import type { Block } from '../../block';
 import { DATA_ATTR } from '../../constants/data-attributes';
 import { logLabeled } from '../../utils';
 import { CHILD_SLOT_SELECTOR, SELF_PLACING_PARENTS } from '../../../tools/nested-blocks';
-import { indexIn, knownChildren, noteStructureChange } from '../../utils/block-structure';
+import { indexIn, knownChildren, noteParentWrite } from '../../utils/block-structure';
 import { homeSlotElement, resolveHomeSlot } from '../../utils/home-slot';
 import { findOwn } from '../../utils/own-element';
 import { childrenInTreeOrder, dfsOrder, flatIndexForPlacement, isRunInPlace, placementImpliedByFlat } from '../../utils/tree-order';
@@ -990,7 +990,7 @@ export class BlockHierarchy {
     if (block.parentId !== parentId) {
       // eslint-disable-next-line no-param-reassign
       block.parentId = parentId;
-      noteStructureChange();
+      noteParentWrite();
     }
 
     if (!inPlace) {

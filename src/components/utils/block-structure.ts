@@ -20,12 +20,21 @@ interface ChildIndex {
  * Bumped when any block changes its parent or any store changes its array.
  * One counter for all editors: another editor's change only costs a rebuild.
  */
-const structure = { revision: 0 };
+const structure = { revision: 0, order: 0 };
 
 /** Must be called on every write to a registered array and to a block's parent. */
 export const noteStructureChange = (): void => {
   structure.revision++;
+  structure.order++;
 };
+
+/** Enough for a write to a block's parent: no block changed its index. */
+export const noteParentWrite = (): void => {
+  structure.revision++;
+};
+
+/** Changes with every write to a registered array, and not when only a parent changes. */
+export const orderStamp = (): number => structure.order;
 
 /** Every parent's children in one store, kept up to date write by write. */
 interface Family {
@@ -187,7 +196,7 @@ export const noteBlocksCleared = (blocks: readonly Placed[]): void => {
 export const noteParentChange = (block: Placed, previous: string | null): void => {
   const family = familyOf.get(block);
 
-  noteStructureChange();
+  noteParentWrite();
   if (family?.complete === true) {
     leave(family, block, previous);
     join(family, block);

@@ -46,7 +46,7 @@ export class TabTool implements BlockTool, TabHandle {
   private wrapper: HTMLElement | null = null;
   private childSlot: HTMLElement | null = null;
   private placeholder: HTMLElement | null = null;
-  // A probe instance only reads data and is never destroyed: it must not listen.
+  // A probe is never inserted, only read for its data: it must not listen.
   private readonly isProbe: boolean;
 
   constructor({ data, api, block, readOnly, origin }: BlockToolConstructorOptions<TabData>) {

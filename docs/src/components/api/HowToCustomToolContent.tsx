@@ -468,6 +468,8 @@ export const TextColor = createReactInlineTool({
       {PALETTE.map((color) => <Swatch key={color} color={color} />)}
     </ColorMenu>
   ),
+  // The swatches set the mark. Without this, the click also toggles the mark off.
+  surround: () => undefined,
   mark: colorMark,
 });
 

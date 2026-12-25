@@ -21,7 +21,7 @@ import {
   useContext,
 } from 'solid-js-1';
 import type { JSX, Owner } from 'solid-js-1';
-import { Dynamic, insert, isServer } from 'solid-js-1/web';
+import { Dynamic, getNextElement, insert, isServer, spread } from 'solid-js-1/web';
 import type { MountedRoot, Scope, SolidRuntime } from './runtime-contract';
 
 type Props = Record<PropertyKey, unknown>;
@@ -70,7 +70,27 @@ const guardCleanups = (owner: Owner, onError: (error: unknown) => void): void =>
   owner.owned?.forEach((child) => guardCleanups(child, onError));
 };
 
-const tagged = (component: string, props: WeakKey): JSX.Element =>
+/** Solid 1 knows the tags of SVG and not of MathML, and would make plain unknown elements. */
+const MATH_TAGS: ReadonlySet<string> = new Set(
+  (
+    'annotation annotation-xml maction math menclose merror mfenced mfrac mi mmultiscripts mn mo mover mpadded ' +
+    'mphantom mprescripts mroot mrow ms mspace msqrt mstyle msub msubsup msup mtable mtd mtext mtr munder munderover semantics'
+  ).split(' ')
+);
+
+const mathTag =
+  (tag: string): AnyComponent =>
+  (props) => {
+    const element = getNextElement(
+      (() => document.createElementNS('http://www.w3.org/1998/Math/MathML', tag)) as unknown as HTMLTemplateElement
+    );
+
+    spread(element, props, true);
+
+    return element;
+  };
+
+const tagged = (component: string | AnyComponent, props: WeakKey): JSX.Element =>
   createComponent(dynamicTag, mergeProps(props as Props, { component }));
 
 export const solid: SolidRuntime = {
@@ -106,6 +126,24 @@ export const solid: SolidRuntime = {
   },
   div: (attributes, ref) => tagged('div', ref === undefined ? attributes : mergeProps(attributes as Props, { ref })),
   element: tagged,
+  markup: (tag, attributes, children) => {
+    // `attr:` keeps the text as it is. Without it Solid writes many as properties.
+    // Not with a colon: Solid itself puts `xlink:href` in its namespace.
+    const props: Props = Object.fromEntries(
+      Object.entries(attributes).map(([name, value]) => [name.includes(':') ? name : `attr:${name}`, value])
+    );
+
+    // As an attribute it counts only while the parser makes the element.
+    if (attributes.muted !== undefined) {
+      props.muted = true;
+    }
+
+    return tagged(
+      !isServer && MATH_TAGS.has(tag) ? mathTag(tag) : tag,
+      children === undefined ? props : Object.defineProperty(props, 'children', { enumerable: true, get: children })
+    );
+  },
+  merge: (...sources) => mergeProps(...(sources as Props[])),
   omit: (props, keys) => splitProps(props as Props, keys)[1],
   giveRef: (ref, value) => untrack(() => callRef(ref, value)),
   // `$PROXY in value` is also true for the object behind a store. Only the proxy answers with itself.

@@ -1,8 +1,10 @@
 import { BlokContent } from './BlokContent';
 import { BlokEditor } from './BlokEditor';
 import { BlokTitle } from './BlokTitle';
+import { BlokView, BlokViewContent } from './BlokView';
+import { Breadcrumbs } from './Breadcrumbs';
 
-export { BlokContent, BlokEditor, BlokTitle };
+export { BlokContent, BlokEditor, BlokTitle, BlokView, BlokViewContent, Breadcrumbs };
 export { useBlokInstance } from './blok-instance';
 export { BLOK_CONFIG_KEYS } from './config-keys';
 export { createBlok } from './createBlok';

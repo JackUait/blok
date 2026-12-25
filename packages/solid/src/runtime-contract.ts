@@ -53,6 +53,10 @@ export interface SolidRuntime {
   context<T>(name: string): SolidContext<T>;
   div(attributes: WeakKey, ref?: (element: HTMLDivElement) => void): unknown;
   element(tag: string, props: WeakKey): unknown;
+  /** An element with the attributes as HTML text has them: `checked=""` is a tick. */
+  markup(tag: string, attributes: Readonly<Record<string, string>>, children?: () => unknown): unknown;
+  /** One props object that stays live. A later source wins. */
+  merge(...sources: WeakKey[]): WeakKey;
   omit(props: WeakKey, keys: readonly PropertyKey[]): WeakKey;
   /** Hand a value to a host's `ref`: a function, a list of them, or nothing. */
   giveRef(ref: unknown, value: unknown): void;

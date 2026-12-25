@@ -218,6 +218,8 @@ export const DATA_ATTR = {
   draggingMulti: 'data-blok-dragging-multi',
   /** On each dragged block's holder while a drag runs */
   dragSource: 'data-blok-drag-source',
+  /** On the parts of the editor near the pointer while a drag runs: they show `grabbing` */
+  dragCursor: 'data-blok-drag-cursor',
   /** Block is being duplicated (Alt+drag) */
   duplicating: 'data-blok-duplicating',
   /** Drag handle element */

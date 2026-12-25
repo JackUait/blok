@@ -3,6 +3,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
+import { noteStructureChange } from '../../../../src/components/utils/block-structure';
 import { ListMarkerCalculator } from '../../../../src/tools/list/marker-calculator';
 import type { ListItemStyle } from '../../../../src/tools/list/types';
 
@@ -410,6 +411,36 @@ describe('ListMarkerCalculator', () => {
       expect(calc.getGroupBaseDepth(0)).toBe(1);
       expect(calc.getGroupBaseDepth(1)).toBe(1);
       expect(calc.getGroupBaseDepth(2)).toBe(1);
+    });
+
+    it('walks a long list once when each of its items asks', () => {
+      const blocks = Array.from({ length: 500 }, (_, index) => createMockBlock({ depth: index === 0 ? 1 : 2 }));
+      const read = { count: 0 };
+      const mock = createMockBlocksAPI(blocks);
+      const blocksAPI = { ...mock, getBlockByIndex: (index: number) => {
+        read.count++;
+
+        return mock.getBlockByIndex(index);
+      } };
+
+      const depths = blocks.map((_, index) => new ListMarkerCalculator(blocksAPI).getGroupBaseDepth(index));
+
+      expect(new Set(depths)).toEqual(new Set([1]));
+      expect(read.count).toBeLessThan(2500);
+    });
+
+    it('looks again after a block was added, and reads the first depth fresh', () => {
+      const blocks = [createMockBlock({ depth: 1 }), createMockBlock({ depth: 2 }), createMockBlock({ depth: 2 })];
+      const calc = new ListMarkerCalculator(createMockBlocksAPI(blocks));
+
+      expect(calc.getGroupBaseDepth(2)).toBe(1);
+
+      blocks.splice(1, 0, createMockBlock({ name: 'paragraph' }));
+      noteStructureChange();
+      expect(calc.getGroupBaseDepth(3)).toBe(2);
+
+      blocks[2].holder.querySelector('[data-list-depth]')?.setAttribute('data-list-depth', '0');
+      expect(calc.getGroupBaseDepth(3)).toBe(0);
     });
 
     it('returns 0 for a normal list starting at depth 0', () => {

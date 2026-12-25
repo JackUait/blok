@@ -327,10 +327,18 @@
 }
 
 /* Notion shows `grabbing` over everything while a block is dragged; it beats
- * the text, col-resize and pointer cursors of the parts under it. */
+ * the text, col-resize and pointer cursors of the parts under it. DragCursor
+ * marks the parts near the pointer: `[data-blok-dragging] *` would restyle the
+ * whole document as a drag starts and ends. */
 [data-blok-interface][data-blok-dragging="true"],
-[data-blok-interface][data-blok-dragging="true"] * {
+[data-blok-drag-cursor],
+[data-blok-drag-cursor] * {
   cursor: grabbing !important;
+}
+
+/* Keeps the editor's own `grabbing` from passing down into every other block. */
+[data-blok-interface][data-blok-dragging="true"] [data-blok-element]:not([data-blok-drag-cursor]) {
+  cursor: auto;
 }
 
 /* Notion shows no table or image controls while a block is dragged. The table

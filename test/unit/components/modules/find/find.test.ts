@@ -4,6 +4,8 @@ import { EventsDispatcher } from '../../../../../src/components/utils/events';
 import type { BlokEventMap } from '../../../../../src/components/events';
 import type { BlokConfig } from '../../../../../types';
 import type { BlokModules } from '../../../../../src/types-internal/blok-modules';
+import type { Block } from '../../../../../src/components/block';
+import type * as BlockStructure from '../../../../../src/components/utils/block-structure';
 import { usePlatform } from '../../../helpers/platform';
 
 class FakeHighlight extends Set<Range> {
@@ -20,6 +22,8 @@ const KIT_PATH = '../../../../../src/components/modules/find/find-kit';
 
 /** A fresh module per test, so each test meets the bar code not loaded yet, as a new page does. */
 let Find: typeof FindModule;
+/** The copy that this Find reads. */
+let structure: typeof BlockStructure;
 
 /** Let the bar code finish loading. */
 const settle = (): Promise<void> => vi.dynamicImportSettled();
@@ -38,6 +42,7 @@ interface Harness {
   blocks: FakeBlock[];
   readOnly: { isEnabled: boolean };
   blockManager: {
+    blocks: FakeBlock[];
     beginToolTransaction: ReturnType<typeof vi.fn>;
     endToolTransaction: ReturnType<typeof vi.fn>;
   };
@@ -89,7 +94,11 @@ const createEditor = (
   });
 
   const readOnly = { isEnabled: false };
+  structure.registerBlockArray(blocks);
+  blocks.forEach((block) => structure.registerBlockHolder(block.holder, block as unknown as Block));
+
   const blockManager = {
+    blocks,
     beginToolTransaction: vi.fn(),
     endToolTransaction: vi.fn(),
     getBlockById: (id: string) => blocks.find((block) => block.id === id),
@@ -220,6 +229,7 @@ describe('Find module', () => {
     vi.clearAllMocks();
     vi.resetModules();
     ({ Find } = await import(FIND_PATH));
+    structure = await import('../../../../../src/components/utils/block-structure');
     vi.useFakeTimers();
     highlights.clear();
     vi.stubGlobal('Highlight', FakeHighlight);
@@ -1495,6 +1505,22 @@ describe('Find module', () => {
       expect(sweepCaps()).toHaveLength(0);
       expect(painted('blok-find-match-active')).toEqual(['pie']);
       expect(solidCaps()).toHaveLength(2);
+    });
+
+    it('asks only the blocks near the window where they are when the page scrolls', async () => {
+      const { find, wrapper, redactor, blocks } = editor(Array.from({ length: 80 }, (_, index) => ({ id: `b${index}`, text: 'dolor' })));
+      const asked = blocks.map((block, index) => vi.spyOn(block.holder, 'getBoundingClientRect')
+        .mockReturnValue(new DOMRect(0, index * 400, 500, 390)));
+
+      await find.open();
+      await settle();
+      typeQuery(wrapper, 'dolor');
+      asked.forEach((spy) => spy.mockClear());
+
+      redactor.dispatchEvent(new Event('scroll'));
+
+      expect(asked.filter((spy) => spy.mock.calls.length > 0).length).toBeLessThan(30);
+      expect(asked[0]).toHaveBeenCalled();
     });
 
     it('ends a pass when a scroller moves the text under it', async () => {

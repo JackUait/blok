@@ -192,8 +192,12 @@ export interface BlockAPI {
    * Pass `{ typing: true }` for a key the user typed into the tool's own
    * field. Keys typed close together then undo as one step, as in a text
    * block.
+   *
+   * Pass `{ textUnchanged: true }` when no text in the block changed, only its
+   * data. Blok then does not read the block's inputs again, which is slow in a
+   * block that holds many.
    */
-  dispatchChange(options?: { derived?: boolean; from?: readonly string[]; edit?: boolean; typing?: boolean }): void;
+  dispatchChange(options?: { derived?: boolean; from?: readonly string[]; edit?: boolean; typing?: boolean; textUnchanged?: boolean }): void;
 
   /**
    * Select this block alone, as Escape does from its text: the arrow keys move

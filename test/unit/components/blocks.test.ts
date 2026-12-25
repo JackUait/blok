@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Blocks } from '../../../src/components/blocks';
+import { registerBlockHolder } from '../../../src/components/utils/block-structure';
 import type { Block } from '../../../src/components/block';
 import { BlockToolAPI } from '../../../src/components/block';
 import { BlockRendered } from '../../../src/components/events';
@@ -25,6 +26,7 @@ describe('Blocks', () => {
   const createMockBlock = (id: string, name: string = 'paragraph', parentId: string | null = null): Block => {
     const holder = document.createElement('div');
 
+    holder.setAttribute('data-blok-element', '');
     holder.setAttribute('data-blok-testid', 'block-wrapper');
     holder.setAttribute('data-blok-id', id);
 
@@ -310,6 +312,21 @@ describe('Blocks', () => {
       expect(blocks.blocks[0]).toBe(block3);
       expect(blocks.blocks[1]).toBe(block1);
       expect(blocks.blocks[2]).toBe(block2);
+    });
+
+    // Dragging many blocks moves them one by one.
+    it('does not ask every block whether it is inside a moved block that holds none', () => {
+      const blocks = createBlocks();
+      const all = Array.from({ length: 50 }, (_, index) => createMockBlock(`block-${index}`));
+
+      all.forEach((block) => blocks.push(block));
+
+      const contains = vi.spyOn(all[40].holder, 'contains');
+
+      blocks.move(3, 40);
+
+      expect(blocks.blocks[3]).toBe(all[40]);
+      expect(contains.mock.calls.length).toBeLessThan(5);
     });
 
     it('should move block to beginning (index 0)', () => {
@@ -2062,7 +2079,91 @@ describe('Blocks', () => {
     });
   });
 
+  describe('insertMany after a nested block', () => {
+    /** A table with `cells` cells and one block after it. */
+    const tableThen = (cells: number): { blocks: Blocks; nested: Block[]; after: Block } => {
+      const blocks = createBlocks();
+      const table = createMockBlock('table');
+      const nested = Array.from({ length: cells }, (_, index) => createMockBlock(`cell${index}`, 'paragraph', 'table'));
+      const after = createMockBlock('after');
+
+      [table, ...nested, after].forEach((block) => {
+        // A real block does this in its constructor.
+        registerBlockHolder(block.holder, block);
+        blocks.push(block);
+      });
+      nested.forEach((block) => table.holder.appendChild(block.holder));
+
+      return { blocks, nested, after };
+    };
+
+    it('finds the end of the table without looking through its other cells', () => {
+      const { blocks, nested, after } = tableThen(60);
+      const looked = vi.spyOn(nested[40].holder, 'parentElement', 'get');
+      const added = createMockBlock('added', 'paragraph', 'table');
+
+      blocks.insertMany([added], 5);
+
+      expect(looked).not.toHaveBeenCalled();
+      expect(added.holder.nextElementSibling).toBe(after.holder);
+    });
+
+    it('goes last when nothing follows the table', () => {
+      const { blocks, after } = tableThen(3);
+      const added = createMockBlock('added', 'paragraph', 'table');
+
+      blocks.remove(blocks.indexOf(after));
+      blocks.insertMany([added], 2);
+
+      expect(workingArea.lastElementChild).toBe(added.holder);
+    });
+
+    it('goes by the array when the element after the table is not a later block', () => {
+      const { blocks, nested, after } = tableThen(3);
+      const stranger = document.createElement('div');
+      const added = createMockBlock('added', 'paragraph', 'table');
+
+      nested[0].holder.parentElement?.after(stranger);
+      blocks.insertMany([added], 2);
+
+      expect(added.holder.previousElementSibling).toBe(stranger);
+      expect(added.holder.nextElementSibling).toBe(after.holder);
+    });
+  });
+
   describe('activateBlock', () => {
+    it('does not look through the blocks still to come when the block goes last', () => {
+      const blocks = createBlocks();
+      const batch = Array.from({ length: 60 }, (_, index) => createMockBlock(`b${index}`));
+      const child = createMockBlock('child', 'paragraph', 'b0');
+
+      batch.forEach((block, index) => blocks.addToArray(index, block));
+      blocks.activateBlock(batch[0]);
+      // The block before may sit inside another one.
+      blocks.addToArray(1, child);
+      batch[0].holder.appendChild(child.holder);
+
+      const late = batch[50].holder;
+      const looked = vi.spyOn(late, 'parentElement', 'get');
+
+      batch.slice(1, 40).forEach((block) => blocks.activateBlock(block));
+
+      expect(looked).not.toHaveBeenCalled();
+      expect(Array.from(workingArea.children)).toEqual(batch.slice(0, 40).map((block) => block.holder));
+    });
+
+    it('still goes before a later block that is already on the page', () => {
+      const blocks = createBlocks();
+      const [first, middle, last] = ['first', 'middle', 'last'].map((id) => createMockBlock(id));
+
+      blocks.push(first);
+      blocks.push(last);
+      blocks.addToArray(1, middle);
+      blocks.activateBlock(middle);
+
+      expect(Array.from(workingArea.children)).toEqual([first.holder, middle.holder, last.holder]);
+    });
+
     it('inserts block into DOM and calls RENDERED when holder is not connected', () => {
       const blocks = createBlocks();
       const block1 = createMockBlock('block-1');

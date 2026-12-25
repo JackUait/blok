@@ -7,7 +7,7 @@ import type { Block } from '../../block';
 import { DATA_ATTR } from '../../constants/data-attributes';
 import { logLabeled } from '../../utils';
 import { CHILD_SLOT_SELECTOR, SELF_PLACING_PARENTS } from '../../../tools/nested-blocks';
-import { indexIn, knownChildren, noteStructureChange } from '../../utils/block-structure';
+import { indexIn, knownChildren, noteParentWrite } from '../../utils/block-structure';
 import { homeSlotElement, resolveHomeSlot } from '../../utils/home-slot';
 import { findOwn } from '../../utils/own-element';
 import { childrenInTreeOrder, dfsOrder, flatIndexForPlacement, isRunInPlace, placementImpliedByFlat } from '../../utils/tree-order';
@@ -788,7 +788,8 @@ export class BlockHierarchy {
     const listed = afterId === null || parent.contentIds.includes(afterId)
       ? parent.contentIds
       : childrenInTreeOrder(tree, parent).map(child => child.id);
-    const siblings = listed.filter(id => !runIds.has(id));
+    // Adding a column places one block per row, and new blocks are not listed yet.
+    const siblings = run.some(block => listed.includes(block.id)) ? listed.filter(id => !runIds.has(id)) : listed;
     const slot = afterId === null ? 0 : siblings.indexOf(afterId) + 1;
 
     parent.contentIds = [...siblings.slice(0, slot), ...run.map(block => block.id), ...siblings.slice(slot)];
@@ -989,7 +990,7 @@ export class BlockHierarchy {
     if (block.parentId !== parentId) {
       // eslint-disable-next-line no-param-reassign
       block.parentId = parentId;
-      noteStructureChange();
+      noteParentWrite();
     }
 
     if (!inPlace) {

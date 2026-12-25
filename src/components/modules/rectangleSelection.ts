@@ -15,6 +15,8 @@ import { Dom as $ } from '../dom';
 import { SelectionUtils } from '../selection/index';
 import { announce } from '../utils/announcer';
 import { editorClickLayer, isPlainPress, wrapsOwnInput } from '../utils/click-layer';
+import { structureStamp } from '../utils/block-structure';
+import { blocksBetween } from '../utils/blocks-between';
 import { throttle } from '../utils';
 
 import { findScrollableAncestor } from './drag/utils/findScrollableAncestor';
@@ -168,6 +170,9 @@ export class RectangleSelection extends Module {
    * indexes, so a block inserted mid-drag does not shift them.
    */
   private stackOfSelected: Block[] = [];
+
+  /** The last answer of {@link blockIndexes}, and the block tree it is for. */
+  private knownIndexes: { stamp: number; indexes: Map<Block, number> } | null = null;
 
   /**
    * Stacked blocks a peer deleted mid-drag. They stay in the stack but are
@@ -386,6 +391,7 @@ export class RectangleSelection extends Module {
     this.inScrollZone = null;
     this.scroller = null;
     this.stackOfSelected = [];
+    this.knownIndexes = null;
     this.lassoTaker = null;
     if (this.overlayRectangle !== null) {
       this.overlayRectangle.style.display = 'none';
@@ -964,6 +970,12 @@ export class RectangleSelection extends Module {
    */
   private bandCrossesEditor(band: LassoRect): boolean {
     const redactorRect = this.Blok.UI.nodes.redactor.getBoundingClientRect();
+
+    // Every move asks: measure the blocks only when the editor's own box does not settle it.
+    if (band.right >= redactorRect.left && band.left <= redactorRect.right) {
+      return true;
+    }
+
     // A display:none holder (a collapsed toggle's child) measures 0,0,0,0 and would stretch the span to x=0.
     const spans = this.Blok.BlockManager.blocks
       .map((block) => block.holder.getBoundingClientRect())
@@ -1101,12 +1113,19 @@ export class RectangleSelection extends Module {
   }
 
   /**
-   * Flat index of every block, for lookups within one pointer event.
+   * Flat index of every block, kept from one pointer event to the next until a block moves.
    */
   private blockIndexes(): Map<Block, number> {
-    const indexes = new Map<Block, number>();
+    const { blocks } = this.Blok.BlockManager;
+    const stamp = structureStamp(blocks);
 
-    this.Blok.BlockManager.blocks.forEach((block, index) => indexes.set(block, index));
+    if (this.knownIndexes !== null && this.knownIndexes.stamp === stamp && this.knownIndexes.indexes.size === blocks.length) {
+      return this.knownIndexes.indexes;
+    }
+
+    const indexes = new Map(blocks.map((block, index) => [block, index]));
+
+    this.knownIndexes = stamp === null ? null : { stamp, indexes };
 
     return indexes;
   }
@@ -1169,7 +1188,15 @@ export class RectangleSelection extends Module {
 
     const crossedIndices = new Set<number>();
 
-    blocks.forEach((block, i) => {
+    const { from, to } = blocksBetween(blocks, minY, maxY);
+
+    blocks.slice(from, to).forEach((block, offset) => {
+      const blockRect = block.holder.getBoundingClientRect();
+
+      if (blockRect.height <= 0 || blockRect.bottom <= minY || blockRect.top >= maxY) {
+        return;
+      }
+
       /**
        * Only SELECTION UNITS are lasso-selectable — the same blocks the ⠿
        * handle anchors to (see BlockRepository.isSelectionUnit, the model twin
@@ -1181,7 +1208,6 @@ export class RectangleSelection extends Module {
         return;
       }
 
-      const blockRect = block.holder.getBoundingClientRect();
       const blockContentEl = block.holder.querySelector<HTMLElement>('[data-blok-element-content]');
       const blockContentRect = (blockContentEl ?? block.holder).getBoundingClientRect();
       const rowBounds = this.rowHitBounds(block);
@@ -1194,13 +1220,12 @@ export class RectangleSelection extends Module {
         ? rowBounds === null || !this.inColumn(block) || (hitLeft <= rubberBandMinX && rubberBandMinX <= hitRight)
         : hitRight > rubberBandMinX && hitLeft < rubberBandMaxX;
 
-      // Include blocks that have visual height and overlap the selection range
-      if (blockRect.height > 0 && blockRect.bottom > minY && blockRect.top < maxY && xOverlaps) {
-        crossedIndices.add(i);
+      if (xOverlaps) {
+        crossedIndices.add(from + offset);
       }
     });
 
-    this.addColumnListsCrossedEmpty(crossedIndices, band);
+    this.addColumnListsCrossedEmpty(crossedIndices, band, blocks.slice(from, to));
 
     const expectedIndices = this.dropRepresentedUnits(crossedIndices, minY, maxY);
 
@@ -1255,8 +1280,9 @@ export class RectangleSelection extends Module {
    * column under it, the list itself is selected.
    * @param crossedIndices - indices of the units the band crosses; grown in place
    * @param band - the band, in client coordinates
+   * @param near - the blocks at the band's height
    */
-  private addColumnListsCrossedEmpty(crossedIndices: Set<number>, band: LassoRect): void {
+  private addColumnListsCrossedEmpty(crossedIndices: Set<number>, band: LassoRect, near: readonly Block[]): void {
     const { BlockManager } = this.Blok;
     const blocks = BlockManager.blocks;
     const under = (block: Block, ancestor: Block): boolean => {
@@ -1265,7 +1291,7 @@ export class RectangleSelection extends Module {
       return parent !== undefined && (parent === ancestor || under(parent, ancestor));
     };
 
-    blocks
+    near
       .filter(list => list.name === 'column_list' && this.bandReaches(list.holder, band))
       .forEach((list) => {
         const columns = blocks.filter(block => block.parentId === list.id && block.name === 'column');

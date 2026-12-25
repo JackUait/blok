@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Block } from '../../../../src/components/block';
 import {
@@ -493,5 +493,42 @@ describe('snapDragPoints', () => {
     const backward = snapDragPoints({ node: b.node, offset: 3 }, { node: a.node, offset: 5 }, 'block');
 
     expect(text(backward.focus, backward.anchor)).toBe('First paragraph.Second paragraph here.');
+  });
+});
+
+describe('splitRangeByEditingHost in a long document', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    document.body.innerHTML = '';
+  });
+
+  it('looks only at the hosts between the two ends', () => {
+    const { root, hosts } = buildHosts(Array.from({ length: 80 }, (_, index) => `line ${index}`));
+    const range = rangeAcross(hosts[30], 2, hosts[33], 3);
+    const asked = vi.spyOn(range, 'intersectsNode');
+
+    expect(splitRangeByEditingHost(range, root).map(({ input }) => input)).toEqual(hosts.slice(30, 34));
+    expect(asked.mock.calls.length).toBeLessThan(8);
+  });
+
+  it('keeps hosts that hold another host, on either end', () => {
+    const { root, hosts } = buildHosts(['before', 'outer ', 'middle', 'last ', 'after']);
+    const nest = (host: HTMLElement): HTMLElement => {
+      const inner = document.createElement('div');
+
+      inner.setAttribute('contenteditable', 'true');
+      inner.textContent = 'inner';
+      host.appendChild(inner);
+
+      return inner;
+    };
+    const [startInner, endInner] = [nest(hosts[1]), nest(hosts[3])];
+    const range = document.createRange();
+
+    range.setStart(textNodeOf(startInner), 1);
+    range.setEnd(hosts[3], hosts[3].childNodes.length);
+
+    expect(splitRangeByEditingHost(range, root).map(({ input }) => input))
+      .toEqual([hosts[1], startInner, hosts[2], hosts[3], endInner]);
   });
 });

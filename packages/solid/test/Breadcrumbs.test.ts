@@ -41,7 +41,7 @@ describe('Breadcrumbs', () => {
       trail: trail('Home', 'Page'),
       class: 'crumbs',
       ref: seen,
-      ...({ children: 'not this' } as object),
+      ...({ children: 'not this' } as Record<string, unknown>),
     });
 
     expect(target.children).toHaveLength(1);
@@ -71,7 +71,7 @@ describe('Breadcrumbs', () => {
     await settle();
     expect(view.crumbs()).toEqual(['Home', 'Deeper']);
     live.edit((draft) => {
-      draft.trail[1].title = 'Renamed';
+      Object.assign(draft.trail[1], { title: 'Renamed' });
     });
     await settle();
     expect(view.crumbs()).toEqual(['Home', 'Renamed']);

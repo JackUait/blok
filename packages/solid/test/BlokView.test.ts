@@ -106,7 +106,7 @@ describe.each(both)('%s', (_name, draw) => {
     const view = draw({ data: live.store });
 
     live.edit((draft) => {
-      (draft.blocks[0].data as { text: string }).text = 'two';
+      Object.assign(draft.blocks[0], { data: { text: 'two' } });
     });
     solid.settle();
     expect(view.target.textContent).toBe('two');
@@ -192,7 +192,7 @@ describe('BlokView', () => {
       blockIds: true,
       toolAttributes: true,
       documentTitle: true,
-      ...({ children: 'not this', innerHTML: '<i>nor this</i>' } as object),
+      ...({ children: 'not this', innerHTML: '<i>nor this</i>' } as Record<string, unknown>),
     });
 
     expect(root?.getAttributeNames().sort()).toEqual(['data-blok-interface']);
@@ -217,7 +217,7 @@ describe('BlokView', () => {
   it('sets the direction, and lets the host win over its own attributes', () => {
     expect(show({ data: doc('x'), direction: 'rtl' }).root?.getAttribute('dir')).toBe('rtl');
 
-    const { root } = show({ data: doc('x'), direction: 'rtl', dir: 'ltr', ...({ 'data-blok-interface': 'mine' } as object) });
+    const { root } = show({ data: doc('x'), direction: 'rtl', dir: 'ltr', ...({ 'data-blok-interface': 'mine' } as Record<string, unknown>) });
 
     expect([root?.getAttribute('dir'), root?.getAttribute('data-blok-interface')]).toEqual(['ltr', 'mine']);
   });

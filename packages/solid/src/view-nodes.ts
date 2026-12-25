@@ -17,11 +17,13 @@ export const parseNodes = (html: string): Node[] => {
   const holder = document.createElement('template').content.ownerDocument.createElement('div');
 
   holder.innerHTML = html;
-  const comments = holder.ownerDocument.createNodeIterator(holder, NodeFilter.SHOW_COMMENT);
+  const comments = holder.ownerDocument.createTreeWalker(holder, NodeFilter.SHOW_COMMENT);
+  const found: Node[] = [];
 
-  for (let comment = comments.nextNode(); comment !== null; comment = comments.nextNode()) {
-    holder.ownerDocument.adoptNode(comment);
+  while (comments.nextNode() !== null) {
+    found.push(comments.currentNode);
   }
+  found.forEach((comment) => holder.ownerDocument.adoptNode(comment));
 
   return [...holder.childNodes];
 };
@@ -40,12 +42,12 @@ export const writeNodes = (nodes: readonly ViewNode[]): string => {
   const out: string[] = [];
   const stack: Level[] = [{ nodes, next: 0, tag: '', isForeign: false }];
 
-  for (let level = stack.at(-1); level !== undefined; level = stack.at(-1)) {
+  while (stack.length > 0) {
+    const level = stack[stack.length - 1];
+
     if (level.next === level.nodes.length) {
       stack.pop();
-      if (level.tag !== '') {
-        out.push(`</${level.tag}>`);
-      }
+      out.push(level.tag === '' ? '' : `</${level.tag}>`);
       continue;
     }
     const node = level.nodes[level.next];

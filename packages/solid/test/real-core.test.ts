@@ -188,7 +188,7 @@ describe('collaboration', () => {
     });
     const view = await startEditor({
       // Core sets up a bookmark tool of its own with `server`, and needs its class.
-      tools: { paragraph: Paragraph, bookmark: Bookmark } as BlokEditorProps['tools'],
+      tools: { paragraph: Paragraph, bookmark: Bookmark },
       server: 'https://blok.test',
       collaboration: inline('first'),
       theme: 'light',

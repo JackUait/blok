@@ -25,7 +25,7 @@ import { el } from './fixtures/element';
 const render = (view: () => unknown): string => renderToString(() => view() as string);
 
 /** Markup as a reader sees it: without the hydration keys and comments, and with one space. */
-const html = (component: unknown, props: object = {}): string =>
+const html = (component: unknown, props: BlokViewContentProps | Record<string, unknown> = {}): string =>
   render(() => solid.component(component, props))
     .replace(/ (?:_hk|data-hk)=(?:"[^"]*"|[^\s>]+)/g, '')
     .split('<!--')

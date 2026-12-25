@@ -80,7 +80,7 @@ describe('useBlocks writes with store values', () => {
       blocks.insertTree({ id: 'tree', type: 'rows', data: live.store });
     });
     live.edit((draft) => {
-      draft.rows[0].name = 'changed later';
+      Object.assign(draft.rows[0], { name: 'changed later' });
     });
     await settle();
 

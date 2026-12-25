@@ -31,7 +31,7 @@ internal static class OrphanedPages
   /// The bundle's ORPHANED_SIDE_EFFECT without the pages the parent names, as Node's
   /// reportOrphanedPages: with none left, the cause is the answer.
   /// </summary>
-  internal static void Filter(JsonObject result, JsonNode? parent)
+  internal static void Filter(JsonObject result, Func<JsonNode?> parent)
   {
     if (McpJson.Bool(result["ok"]) == true || result["error"] is not JsonObject error || McpJson.String(error["code"]) != "ORPHANED_SIDE_EFFECT"
         || error["details"] is not JsonObject details || details["cause"] is not JsonObject cause || McpJson.String(cause["message"]) is not { } causeMessage)
@@ -39,7 +39,7 @@ internal static class OrphanedPages
       return;
     }
     var listed = details["orphaned"] as JsonArray ?? [];
-    var linked = Linked(parent);
+    var linked = Linked(parent());
     var orphaned = listed.Where(receipt => McpJson.String(receipt?["prepared"]?["pageId"]) is not { } pageId || !linked.Contains(pageId)).ToList();
 
     if (orphaned.Count == listed.Count)

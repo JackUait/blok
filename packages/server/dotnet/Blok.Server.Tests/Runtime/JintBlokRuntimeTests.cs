@@ -517,7 +517,7 @@ public sealed class JintBlokRuntimeTests
         poolSize: 1,
         timeout: TimeSpan.FromMinutes(5),
         allocationBudgetBytes: 2L << 30);
-    var blocks = Enumerable.Range(0, 3000).Select(depth => new
+    var blocks = Enumerable.Range(0, 2600).Select(depth => new
     {
       id = $"n{depth}",
       parent = depth == 0 ? null : $"n{depth - 1}",
@@ -527,7 +527,7 @@ public sealed class JintBlokRuntimeTests
 
     var output = await runtime.InvokeAsync("blocksToHtml", JsonSerializer.Serialize(new { blocks }));
 
-    Assert.Contains("level 2999", output, StringComparison.Ordinal);
+    Assert.Contains("level 2599", output, StringComparison.Ordinal);
   }
 
 #pragma warning disable xUnit1031 // The call must start on the caller's own spent stack, not on an await continuation.

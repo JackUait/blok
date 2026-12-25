@@ -4708,7 +4708,7 @@ export class UndoHistory {
     // One focusable block takes navigation mode back below, so leaving it is
     // not announced. Same condition as adoptSelectionIntoNavigationMode.
     BlockSelection.disableNavigationMode(false, !(found.length === 1 && found[0].focusable));
-    BlockSelection.clearSelection();
+    BlockSelection.clearSelectionExcept(new Set(found));
     // The next edit and the toolbar follow the current block.
     BlockManager.currentBlock = found[0];
     const foundIds = new Set(found.map(block => block.id));
@@ -4726,7 +4726,10 @@ export class UndoHistory {
           .reverse()
           .forEach(parent => parent.call('expand'));
       }
-      BlockSelection.selectBlock(block);
+      // The first one is selected in any case: it also drops the caret and tells the module a selection stands.
+      if (block === found[0] || !block.selected) {
+        BlockSelection.selectBlock(block);
+      }
     });
 
     // A focused input gets its caret back after the replay's DOM writes.

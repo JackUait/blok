@@ -98,6 +98,9 @@ describe('UndoHistory: the selection at the undo press', () => {
           return blocks.some((block) => block.selected);
         },
         clearSelection: vi.fn(() => blocks.forEach((block) => Object.assign(block, { selected: false }))),
+        clearSelectionExcept: vi.fn((kept: ReadonlySet<FakeBlock>) => {
+          blocks.filter((block) => !kept.has(block)).forEach((block) => Object.assign(block, { selected: false }));
+        }),
         selectBlock,
         adoptSelectionIntoNavigationMode: vi.fn(() => false),
         disableNavigationMode: vi.fn(),
@@ -245,6 +248,23 @@ describe('UndoHistory: the selection at the undo press', () => {
 
     expect(blocks.filter((block) => block.selected).map((block) => block.id)).toEqual(['b']);
     expect(caret.setToInput).not.toHaveBeenCalled();
+  });
+
+  it('undo leaves the blocks that are still selected as they are', () => {
+    window.getSelection()?.removeAllRanges();
+    blocks.forEach((block) => Object.assign(block, { selected: true }));
+    history.beginGesture('discrete');
+    write('checked');
+    // A block selected or cleared since then is still put right.
+    blocks[1].selected = false;
+    selectBlock.mockClear();
+
+    history.undo();
+
+    expect(blocks.map((block) => block.selected)).toEqual([true, true, true]);
+    // The first one tells the module that a selection stands; the second one was missing.
+    expect(selectBlock.mock.calls.map(([block]) => (block as FakeBlock).id)).toEqual(['a', 'b']);
+    expect(blok.BlockSelection.clearSelection).not.toHaveBeenCalled();
   });
 
   it('undo of a step marked as made on picked-up blocks (a drag) selects them, not the caret the gesture began with', () => {

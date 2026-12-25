@@ -18,6 +18,7 @@ import { SelectionUtils } from '../selection/index';
 import { clean, composeSanitizerConfig } from '../utils/sanitizer';
 import { prefersReducedMotion } from '../utils/reduced-motion';
 import { announce } from '../utils/announcer';
+import { SelectionFakeCursor } from '../selection/fake-cursor';
 import { selectOnly } from '../utils/selected-blocks';
 import { Shortcuts } from '../utils/shortcuts';
 import { translateToolName, translateToolTitle } from '../utils/tools';
@@ -573,6 +574,39 @@ export class BlockSelection extends Module {
    * @param {boolean} restoreSelection - if true, restore saved selection
    */
   public clearSelection(reason?: Event, restoreSelection = false): void {
+    this.endSelectionState(reason, restoreSelection);
+
+    if (!this.anyBlockSelected) {
+      return;
+    }
+
+    /** Now all blocks cleared */
+    this.allBlocksSelected = false;
+  }
+
+  /**
+   * As clearSelection, but blocks in `kept` stay as they are: clearing a block
+   * and selecting it again styles the page twice.
+   * @param kept - the blocks the next selection holds too
+   */
+  public clearSelectionExcept(kept: ReadonlySet<Block>): void {
+    // A fake cursor is removed only by deselecting its block.
+    if (SelectionFakeCursor.isPlaced()) {
+      this.clearSelection();
+
+      return;
+    }
+    this.endSelectionState();
+    selectOnly(this.selectedBlocks.filter((block) => !kept.has(block)), new Set());
+    this.clearCache();
+  }
+
+  /**
+   * Everything clearSelection does besides deselecting the blocks.
+   * @param reason - event caused clear of selection
+   * @param restoreSelection - if true, restore saved selection
+   */
+  private endSelectionState(reason?: Event, restoreSelection = false): void {
     const { RectangleSelection } = this.Blok;
 
     this.needToSelectAll = false;
@@ -604,13 +638,6 @@ export class BlockSelection extends Module {
     if (RectangleSelection.isRectActivated()) {
       this.Blok.RectangleSelection.clearSelection();
     }
-
-    if (!this.anyBlockSelected) {
-      return;
-    }
-
-    /** Now all blocks cleared */
-    this.allBlocksSelected = false;
   }
 
   /**

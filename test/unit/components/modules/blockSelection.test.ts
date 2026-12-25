@@ -358,6 +358,21 @@ describe('BlockSelection', () => {
       expect(rectangleSelection.clearSelection).not.toHaveBeenCalled();
     });
 
+    it('clears all but the kept blocks, and does not touch those', () => {
+      const { blockSelection, blocks, modules } = createBlockSelection();
+
+      blocks[0].selected = true;
+      blocks[1].selected = true;
+      const written = vi.spyOn(blocks[0], 'selected', 'set');
+
+      blockSelection.clearSelectionExcept(new Set([blocks[0], blocks[2]]));
+
+      expect(blocks.map((block) => block.selected)).toEqual([true, false, false]);
+      expect(written).not.toHaveBeenCalled();
+      expect((modules.CrossBlockSelection as unknown as { clear: () => void }).clear).toHaveBeenCalled();
+      expect(blockSelection.anyBlockSelected).toBe(true);
+    });
+
     it('restores previous selection when requested', () => {
       const { blockSelection, selectionSpy } = createBlockSelection();
       const selectionAccessor = blockSelection as unknown as {

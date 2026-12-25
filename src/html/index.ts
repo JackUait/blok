@@ -32,6 +32,8 @@ export function parseFragment(contextOrHtml: Element | string, html?: string): D
   return parser.getFragment();
 }
 
+export { buildPlainInline } from './plain-inline';
+export type { InlineBuilder } from './plain-inline';
 export * from './tree';
 export { NS, DOCUMENT_MODE, TAG_ID, getTagID } from './tags';
 export type { Attribute } from './token';

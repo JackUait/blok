@@ -50,6 +50,8 @@ With TypeScript, `BlokEditor` is a type too: `let ed = $state<BlokEditor>()`.
 
 On a server, `BlokEditor` renders an empty `<div>` and the editor starts in the browser. Use `BlokView` to have the content in the first HTML.
 
+An option that you take away goes back to its default. `placeholder` is the exception: it keeps its last text, and `false` clears it.
+
 ## Your own blocks
 
 `createSvelteBlock` turns a component into a block tool.

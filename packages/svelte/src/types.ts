@@ -22,7 +22,13 @@ export interface SaveInfo {
   readonly recreateKey: unknown;
 }
 
-/** `BlokConfig` without `holder`, which `BlokContent` owns, plus `width`. */
+/**
+ * `BlokConfig` without `holder`, which `BlokContent` owns, plus `width`.
+ *
+ * `hideToolbar`, `toolbarPosition`, `inlineToolbar`, `theme`, `contrast`, `width`
+ * and `style.tokens` go back to the default when they are taken away.
+ * `placeholder` keeps its last text; pass `false` to clear it.
+ */
 export interface UseBlokConfig extends Omit<BlokConfig, 'holder' | 'onSave'> {
   /** Called with the document after an edit. */
   onSave?(data: OutputData, api: API, info: SaveInfo): void;

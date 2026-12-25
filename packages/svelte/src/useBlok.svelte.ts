@@ -17,10 +17,13 @@ import { readBlokConfig, useBlokDefaults } from './provide-blok.js';
 import { removeRegistry, setRegistry } from './registry-map.js';
 import {
   alreadyShown,
+  CORE_DEFAULTS,
   createContentState,
   queueRender,
   recordSave,
+  RESETTABLE_OPTIONS,
   takeOver,
+  type ResettableOption,
   type Session,
 } from './session.js';
 import { createPortalToolboxes, injectRegistry, isSvelteTool, toolboxOf } from './tool-bridge.js';
@@ -201,7 +204,7 @@ export function manageBlok(
       i18n: snapshot(built.i18n),
       inlineToolbar: snapshot(built.inlineToolbar),
       hidesControls: normalizeReadOnlyConfig(built.readOnly).hideControls,
-      hideToolbarSet: built.hideToolbar !== undefined,
+      sentOptions: new Set(RESETTABLE_OPTIONS.filter((name) => built[name] !== undefined)),
       toolboxes: new Map(Object.entries(tools ?? {}).map(([name, entry]) => [name, toolboxOf(entry)])),
       toolConfigs,
     };
@@ -279,63 +282,37 @@ export function manageBlok(
     untrack(() => void (options === undefined ? ed.readOnly.set(enabled) : ed.readOnly.set(enabled, options)));
   });
 
-  const hideToolbar = $derived(read('hideToolbar'));
+  /**
+   * Follows an option that has a default in core. Taken away, it goes back to that.
+   * Never set, it sends nothing, so it cannot undo what the host set by hand.
+   */
+  const followOption = <K extends ResettableOption>(
+    name: K,
+    send: (editor: Blok, value: NonNullable<UseBlokConfig[K]>) => void
+  ): void => {
+    const option = $derived(read(name));
 
-  $effect(() => {
-    const session = readySession();
-    const hidden = hideToolbar;
+    $effect(() => {
+      const session = readySession();
+      const value = option;
 
-    // Unset is a value only after it was set: then the toolbar comes back.
-    if (session === null || (hidden === undefined && !session.hideToolbarSet)) {
-      return;
-    }
-    session.hideToolbarSet = hidden !== undefined;
-    untrack(() => session.blok.toolbar.setHidden(hidden ?? false));
-  });
+      if (session === null || (value === undefined && !session.sentOptions.has(name))) {
+        return;
+      }
+      if (value === undefined) {
+        session.sentOptions.delete(name);
+      } else {
+        session.sentOptions.add(name);
+      }
+      untrack(() => send(session.blok, value ?? CORE_DEFAULTS[name]));
+    });
+  };
 
-  const toolbarPosition = $derived(read('toolbarPosition'));
-
-  $effect(() => {
-    const ed = readySession()?.blok;
-    const position = toolbarPosition;
-
-    if (ed !== undefined && position !== undefined) {
-      untrack(() => ed.toolbar.setPosition(position));
-    }
-  });
-
-  const theme = $derived(read('theme'));
-
-  $effect(() => {
-    const ed = readySession()?.blok;
-    const mode = theme;
-
-    if (ed !== undefined && mode !== undefined) {
-      untrack(() => ed.theme.set(mode));
-    }
-  });
-
-  const contrast = $derived(read('contrast'));
-
-  $effect(() => {
-    const ed = readySession()?.blok;
-    const mode = contrast;
-
-    if (ed !== undefined && mode !== undefined) {
-      untrack(() => ed.contrast.set(mode));
-    }
-  });
-
-  const width = $derived(read('width'));
-
-  $effect(() => {
-    const ed = readySession()?.blok;
-    const mode = width;
-
-    if (ed !== undefined && mode !== undefined) {
-      untrack(() => ed.width.set(mode));
-    }
-  });
+  followOption('hideToolbar', (ed, hidden) => ed.toolbar.setHidden(hidden));
+  followOption('toolbarPosition', (ed, position) => ed.toolbar.setPosition(position));
+  followOption('theme', (ed, mode) => ed.theme.set(mode));
+  followOption('contrast', (ed, mode) => ed.contrast.set(mode));
+  followOption('width', (ed, mode) => ed.width.set(mode));
 
   const placeholder = $derived(read('placeholder'));
 
@@ -343,7 +320,8 @@ export function manageBlok(
     const ed = readySession()?.blok;
     const text = placeholder;
 
-    // `false` clears the placeholder, so only undefined is skipped.
+    // `false` clears the placeholder. Core cannot bring its default hint back,
+    // so a placeholder that is taken away keeps its last text.
     if (ed !== undefined && text !== undefined) {
       untrack(() => ed.placeholder.set(text));
     }
@@ -367,7 +345,7 @@ export function manageBlok(
     const session = readySession();
     const next = snapshot(tokens);
 
-    if (session === null || next === undefined || sameConfig(next, session.tokens)) {
+    if (session === null || (next === undefined && session.tokens === undefined) || sameConfig(next, session.tokens)) {
       return;
     }
     session.tokens = next;
@@ -410,11 +388,15 @@ export function manageBlok(
     const session = readySession();
     const next = snapshot(inlineToolbar);
 
-    if (session === null || next === undefined || sameConfig(next, session.inlineToolbar)) {
+    if (
+      session === null ||
+      (next === undefined && session.inlineToolbar === undefined) ||
+      sameConfig(next, session.inlineToolbar)
+    ) {
       return;
     }
     session.inlineToolbar = next;
-    untrack(() => session.blok.tools.setInlineToolbar(next));
+    untrack(() => session.blok.tools.setInlineToolbar(next ?? true));
   });
 
   // Reads through getters and proxies in `tools`, so a config edited in place is pushed too.

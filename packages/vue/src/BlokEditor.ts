@@ -31,11 +31,15 @@ import type {
   ResolvedTheme,
   ThemeMode,
 } from '@/types';
-import type { UseBlokConfig } from './types';
+import type { SavedWithKey, UseBlokConfig } from './types';
+
+/** One `save-with-key` listener, or several, as Vue stores them. */
+type SaveWithKeyListener = ((saved: SavedWithKey) => void) | Array<(saved: SavedWithKey) => void>;
 
 /** What the component was given when a config was read. */
 interface HostBinding {
   listeners: Record<string, unknown> | null;
+  saveWithKeyListeners: Record<string, unknown>;
   recreateKey: unknown;
   data: OutputData | undefined;
 }
@@ -191,6 +195,11 @@ export const BlokEditor = defineComponent({
     agent: { type: Object as PropType<BlokConfig['agent']>, default: undefined },
     /** Changing this prop's identity destroys and recreates the editor. */
     recreateKey: { type: null as unknown as PropType<unknown> },
+    // The `save-with-key` event. It must stay a prop and out of `emits`: Vue skips
+    // the update when a declared emit's listener turns from undefined into a function.
+    // Props also accept the `onSave-with-key` spelling of `v-on="{ … }"`.
+    onSaveWithKey: { type: [Function, Array] as PropType<SaveWithKeyListener>, default: undefined },
+    onSaveWithKeyOnce: { type: [Function, Array] as PropType<SaveWithKeyListener>, default: undefined },
   },
   emits: {
     ready: (_instance: unknown): boolean => true,
@@ -263,6 +272,16 @@ export const BlokEditor = defineComponent({
       return keys.includes(handlerKey) || keys.includes(`${handlerKey}Once`);
     };
 
+    const saveWithKeyListeners = (from: typeof props): Record<string, unknown> => {
+      const { onSaveWithKey, onSaveWithKeyOnce } = from;
+
+      return { onSaveWithKey, onSaveWithKeyOnce };
+    };
+
+    // Computed, so a new function for the same event does not re-read the config.
+    const wantsSaveWithKey = computed(() =>
+      Object.values(saveWithKeyListeners(props)).flat().some((listener) => typeof listener === 'function'));
+
     /** True for a config the editor of an earlier `recreateKey` still uses. */
     const isReplaced = (binding: HostBinding): boolean => !Object.is(props.recreateKey, binding.recreateKey);
 
@@ -276,6 +295,7 @@ export const BlokEditor = defineComponent({
       const config: Record<string, unknown> = {};
       const binding: HostBinding = {
         listeners: instance?.vnode.props ?? null,
+        saveWithKeyListeners: saveWithKeyListeners(toRaw(props)),
         recreateKey: props.recreateKey,
         data: toRaw(props.data),
       };
@@ -328,6 +348,20 @@ export const BlokEditor = defineComponent({
 
           events.live('onUpdate:data', data, () => emit('update:data', data));
           events.live('onSave', data, () => emit('save', data));
+        };
+      }
+
+      if (wantsSaveWithKey.value) {
+        config.onSaveWithKey = (saved: SavedWithKey): void => {
+          // As for onSave: `emit` cannot deliver the last save of a gone editor.
+          if (isReplaced(binding) || instance?.isUnmounted === true) {
+            events.directly(binding.saveWithKeyListeners, 'onSaveWithKey', saved);
+
+            return;
+          }
+
+          // The typed `emit` knows only the events in `emits`.
+          events.live('onSaveWithKey', saved, () => instance?.emit('save-with-key', saved));
         };
       }
 

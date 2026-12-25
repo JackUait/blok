@@ -42,7 +42,7 @@ type HandlerPresence = Record<keyof LiveHandlers, boolean>;
  */
 const readHandlerPresence = (config: UseBlokConfig): HandlerPresence => ({
   onChange: config.onChange !== undefined,
-  onSave: config.onSave !== undefined,
+  onSave: config.onSave !== undefined || config.onSaveWithKey !== undefined,
   onEnter: config.onEnter !== undefined,
   onSubmit: config.onSubmit !== undefined,
   onBeforeRender: config.onBeforeRender !== undefined,
@@ -208,17 +208,27 @@ export function useBlok(
       session().latestConfig().onChange?.(...args);
     },
     onSave: (...args: Parameters<NonNullable<UseBlokConfig['onSave']>>): void => {
+      const [data] = args;
+
       // Record the editor's own serialized output as the dedup baseline BEFORE
       // notifying the consumer, so a controlled `update:data -> data` echo
       // content-equals it and never re-renders. A replaced editor's late save
       // says nothing about what the current one shows.
       if (state.session === session()) {
-        const emitted = takeSnapshot(args[0]);
+        const emitted = takeSnapshot(data);
 
         state.lastRenderedData = emitted;
         emittedEcho.record(emitted);
       }
-      session().latestConfig().onSave?.(...args);
+
+      const latest = session().latestConfig();
+
+      // A throwing onSave must not cost the other handler its save.
+      try {
+        latest.onSave?.(...args);
+      } finally {
+        latest.onSaveWithKey?.({ data, recreateKey: session().key });
+      }
     },
     // Forward the return value: it is the "handled" signal the core acts on.
     onEnter: (...args: Parameters<NonNullable<UseBlokConfig['onEnter']>>): boolean | void =>
@@ -299,6 +309,8 @@ export function useBlok(
     const snapshot = { ...mergeBlokDefaults(toRaw(defaults), toRaw(toValue(config))) } as Record<string, unknown>;
 
     delete snapshot.holder;
+    // Core does not know this key: its save comes through onSave.
+    delete snapshot.onSaveWithKey;
 
     if (snapshot.data !== undefined) {
       snapshot.data = toRaw(snapshot.data);

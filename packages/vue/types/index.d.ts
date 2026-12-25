@@ -32,10 +32,21 @@ import type {
 import type { BlockTuneData } from '@bloklabs/core';
 import type { MarkdownImportConfig } from '@bloklabs/core/markdown';
 
+/** What `onSaveWithKey` and the `save-with-key` event get. */
+export interface SavedWithKey {
+  /** The whole document, as `onSave` gets it. */
+  data: OutputData;
+  /**
+   * The `recreateKey` the saving editor was built with. After a document switch
+   * it still names the old document, while your own id ref names the new one.
+   */
+  recreateKey: unknown;
+}
+
 /**
  * Configuration for the `useBlok` composable and `<BlokEditor>`.
  * Accepts all `BlokConfig` properties except `holder` (managed by the adapter),
- * plus a reactive `width` prop.
+ * plus the Vue-only `width` and `onSaveWithKey`.
  *
  * Reactive props (sync after mount without recreation):
  * - `readOnly` — calls `editor.readOnly.set(enabled, { hideControls })`; the
@@ -67,6 +78,7 @@ import type { MarkdownImportConfig } from '@bloklabs/core/markdown';
  *   change pipeline), so dropping the prop UNSETS the handler rather than
  *   leaving a stale one behind. Callback IDENTITY is always live — the adapter
  *   forwards to the latest render, so you never need to memoize them.
+ * - `onSaveWithKey` — live like `onSave`: adding or removing it turns saving on or off
  *
  * `onBeforePaste`, `onError`, `onImageFailure`, `onThemeChange` and
  * `onContrastChange` always call the newest function. So do `resolveUser` and
@@ -75,11 +87,17 @@ import type { MarkdownImportConfig } from '@bloklabs/core/markdown';
  *
  * When `recreateKey` changes, the old editor's last callbacks go to the config
  * it had before the change. A handler that reads the document id from a ref when
- * it runs still sees the new id, so read the id when you build the config.
+ * it runs still sees the new id. Read the id when you build the config, or use
+ * `onSaveWithKey`.
  *
  * All other config is consumed once at editor creation.
  */
 export interface UseBlokConfig extends Omit<BlokConfig, 'holder'> {
+  /**
+   * Called on every save, with the `recreateKey` of the editor that saved. Turns
+   * saving on by itself. When `onSave` is given too, `onSave` runs first.
+   */
+  onSaveWithKey?(saved: SavedWithKey): void;
   /** Editor content width mode. Synced reactively after mount via `editor.width.set()`. */
   width?: EditorWidth;
 }
@@ -150,12 +168,12 @@ export declare const Breadcrumbs: DefineComponent<BreadcrumbsProps>;
 
 /**
  * Props for `<BlokEditor>` — every `UseBlokConfig` option except the callbacks
- * surfaced as emits (`onReady`/`onChange`/`onSave`/`onAfterRender`/`onThemeChange`/`onContrastChange`),
+ * surfaced as emits (`onReady`/`onChange`/`onSave`/`onSaveWithKey`/`onAfterRender`/`onThemeChange`/`onContrastChange`),
  * plus `recreateKey`. The return-valued transform hooks (`onBeforeRender`,
  * `onBeforePaste`) stay props. Any extra attribute falls through to the container.
  */
 export interface BlokEditorProps
-  extends Partial<Omit<UseBlokConfig, 'onReady' | 'onChange' | 'onSave' | 'onAfterRender' | 'onThemeChange' | 'onContrastChange'>> {
+  extends Partial<Omit<UseBlokConfig, 'onReady' | 'onChange' | 'onSave' | 'onSaveWithKey' | 'onAfterRender' | 'onThemeChange' | 'onContrastChange'>> {
   /** Changing this prop's identity destroys and recreates the editor. */
   recreateKey?: unknown;
   /** Short for `i18n.locale`. It wins over the one in `i18n`, and changes the language in place. */
@@ -172,9 +190,12 @@ export interface BlokEditorEmits {
    * Full serialized content on every change (notification half). An edit still
    * unsaved when `recreateKey` changes goes to the listener of the old key. An
    * inline template handler reads refs when it runs, so `docId` in it is the new
-   * one by then. Bind a function made for one id instead: `:onSave="saveTo(docId)"`.
+   * one by then. Listen to `save-with-key`, or bind a function made for one id:
+   * `:onSave="saveTo(docId)"`.
    */
   (event: 'save', data: OutputData): void;
+  /** Every save, after `save`, with the `recreateKey` of the editor that saved. */
+  (event: 'save-with-key', saved: SavedWithKey): void;
   /**
    * Two-way `v-model:data` update half. Not fired for the old editor's last edit
    * when `data` changed together with `recreateKey`: the model holds the next

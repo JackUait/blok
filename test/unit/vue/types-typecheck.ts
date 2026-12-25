@@ -13,6 +13,7 @@ import type { BlokTitleProps as PublishedTitleProps } from '../../../packages/vu
 import type { BlokTitleProps as InternalTitleProps } from '../../../packages/vue/src/types';
 import type { BreadcrumbsProps as PublishedBreadcrumbsProps } from '../../../packages/vue/types/index';
 import type { BreadcrumbsProps as InternalBreadcrumbsProps } from '../../../packages/vue/src/types';
+import type { BlokConfig, OutputData } from '@/types';
 import type { UseBlocksApi as PublishedBlocksApi } from '../../../packages/vue/types/index';
 import type { UseBlocksApi as InternalBlocksApi } from '../../../packages/vue/src/blocks-snapshot';
 
@@ -70,6 +71,19 @@ type _RenderedPayloads = [
 ];
 
 export type { _RenderedPayloads };
+
+// onSave stays the core one. The key comes in its own callback, with one payload.
+type _SaveTypes = [
+  Expect<Equal<PublishedConfig['onSave'], BlokConfig['onSave']>>,
+  Expect<Equal<Published.SavedWithKey, Source.SavedWithKey>>,
+  Expect<Equal<Parameters<NonNullable<PublishedConfig['onSaveWithKey']>>, [saved: Published.SavedWithKey]>>,
+  Expect<Accepts<'save', OutputData>>,
+  Expect<Accepts<'save-with-key', Published.SavedWithKey>>,
+  Expect<Equal<Accepts<'save-with-key', OutputData>, false>>,
+  Expect<Equal<Extract<keyof Published.BlokEditorProps, 'onSave' | 'onSaveWithKey'>, never>>,
+];
+
+export type { _SaveTypes };
 
 // The spec a host writes must be one the source accepts, hook by hook.
 type PublishedSpec = Published.CreateVueBlockSpec<{ text: string }, { size: number }>;

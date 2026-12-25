@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { computed, defineComponent, h, nextTick, ref } from 'vue';
+import { computed, defineComponent, effectScope, h, nextTick, ref } from 'vue';
 import { mount } from '@vue/test-utils';
 
 import { useBlocks } from '../../../packages/vue/src/useBlocks';
@@ -152,5 +152,23 @@ describe('Vue useBlocks — within: subtree-scoped reactivity', () => {
     await nextTick();
 
     expect(evaluations).toBeGreaterThan(before);
+  });
+
+  it.each([undefined, 'card'])('leaves nothing behind in the scope for a change inside it (within: %s)', (within) => {
+    const { editor, emit } = makeFakeEditor();
+    const scope = effectScope();
+    const held = (): unknown => Reflect.get(scope, 'effects');
+
+    scope.run(() => {
+      useBlocks(editor, { within });
+      expect(held()).toHaveLength(1);
+
+      for (const target of ['step', 'elsewhere', 'step']) {
+        emit(target);
+      }
+    });
+
+    expect(held()).toHaveLength(1);
+    scope.stop();
   });
 });

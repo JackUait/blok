@@ -1767,10 +1767,8 @@ export class BlockYjsSync {
    * @param materializing - ids being created right now, so not yet in memory
    */
   private docOrderKnownToMemory(materializing?: ReadonlySet<string>): string[] {
-    const inMemory = new Set(this.repository.blocks.map((block) => block.id));
-
     return this.dependencies.YjsManager.orderedIds()
-      .filter((id) => inMemory.has(id) || materializing?.has(id) === true);
+      .filter((id) => this.repository.getBlockById(id) !== undefined || materializing?.has(id) === true);
   }
 
   /**

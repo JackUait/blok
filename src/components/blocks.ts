@@ -131,9 +131,10 @@ export class Blocks {
    */
   public static get(instance: Blocks, property: PropertyKey): unknown {
     /**
-     * If property is not a number, get it via Reflect object
+     * If property is not a number, get it via Reflect object.
+     * `in` first: turning a name into a number costs more than the lookup, and every lookup by id asks.
      */
-    if (isNaN(Number(property))) {
+    if (property in instance || isNaN(Number(property))) {
       return Reflect.get(instance, property);
     }
 

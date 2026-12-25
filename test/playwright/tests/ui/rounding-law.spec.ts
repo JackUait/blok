@@ -38,7 +38,7 @@ const SKIP: { selector: string; reason: string }[] = [
   },
 ];
 
-/** What the returned root is: a block state, a dialog, the inline toolbar's own card, or a card. */
+/** What the returned root is: a block state, a dialog, a hint, the inline toolbar's own card, or a card. */
 const cardKind = async (surface: RoundSurface, card: Locator): Promise<RoundOptions['card']> => {
   if (surface.block === true) {
     return 'block';
@@ -48,6 +48,9 @@ const cardKind = async (surface: RoundSurface, card: Locator): Promise<RoundOpti
   }
   if (surface.toolbar === true) {
     return 'toolbar';
+  }
+  if (surface.id === 'tooltip') {
+    return 'hint';
   }
 
   return card.evaluate((el) => (el.matches('[data-blok-testid="inline-toolbar"] > [data-blok-popover-inline] > [data-blok-popover-container]') ? 'inline-card' : 'card'));

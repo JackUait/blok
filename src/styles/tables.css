@@ -88,6 +88,13 @@
   font-size: var(--blok-table-comfortable-font-size, 1rem);
 }
 
+/* iOS Safari zooms the page into focused text under 16px. */
+@media (hover: none) and (pointer: coarse) {
+  [data-blok-table-cell]:has([contenteditable="true"]:focus-visible) {
+    font-size: max(16px, var(--blok-table-comfortable-font-size, 1rem));
+  }
+}
+
 /*
  * No placeholder ever paints inside a cell. Cells strip the attributes on the
  * paths they know about; this covers every other one. Specificity (0,4,0) must

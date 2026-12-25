@@ -133,6 +133,17 @@ export class BlockEventBinder {
       }
     });
 
+    listeners.on(block.holder, 'compositionend', (event: Event) => {
+      if (event instanceof CompositionEvent) {
+        if (shouldHandleEvent && !shouldHandleEvent(event)) {
+          return;
+        }
+        if (this.claimDispatch(event)) {
+          blockEvents.compositionend(event);
+        }
+      }
+    });
+
     this.bindBlockChanges(block);
   }
 

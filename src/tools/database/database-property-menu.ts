@@ -547,7 +547,6 @@ export class DatabasePropertyMenu {
 
     if (row === null || row === undefined) return;
     onHover(row, this.t(key), {
-      gap: 6,
       // A getter: the row is read for its direction on hover.
       get placement(): string {
         return (getElementDirection(row) === 'rtl') === (side === 'start') ? 'right' : 'left';
@@ -1207,7 +1206,7 @@ export class DatabasePropertyMenu {
     const title = host?.databases().find((database) => database.id === settings.targetDatabaseId)?.title ?? '';
     const named = title === '' ? this.t('tools.database.relationUntitledDatabase') : title;
 
-    this.rowHints.push(() => this.hintOnRow('relatedTo', this.t('tools.database.relationRelatedToHint'), { placement: 'top', gap: 6 }));
+    this.rowHints.push(() => this.hintOnRow('relatedTo', this.t('tools.database.relationRelatedToHint'), { placement: 'top' }));
 
     return {
       name: 'relatedTo',
@@ -1235,7 +1234,7 @@ export class DatabasePropertyMenu {
     text.style.display = 'block';
     text.style.maxWidth = '184px';
     text.textContent = this.t('tools.database.relationTwoWayHint');
-    onHover(label, text, { placement: 'bottom', gap: 6 });
+    onHover(label, text, { placement: 'bottom' });
 
     return label;
   }
@@ -1251,7 +1250,7 @@ export class DatabasePropertyMenu {
     text.style.display = 'block';
     text.style.maxWidth = '140px';
     text.textContent = this.t('tools.database.rollupShowUniqueHint');
-    onHover(row, text, { placement: getElementDirection(row) === 'rtl' ? 'left' : 'right', gap: 6 });
+    onHover(row, text, { placement: getElementDirection(row) === 'rtl' ? 'left' : 'right' });
   }
 
   /**

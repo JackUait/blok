@@ -1,9 +1,10 @@
 import { getUserOS } from './browser';
 
 /**
- * What a keydown does to the editor history. `blocked` is a Control chord that
- * is undo or redo on Windows and Linux but nothing on macOS (Notion keys); its
- * default must still be cancelled so the browser's own undo never runs.
+ * What a keydown does to the editor history. `blocked` is Control+Z on macOS,
+ * which does nothing there (Notion keys); its default must still be cancelled so
+ * the browser's own undo never runs. Control+Y is the system's yank: it puts back
+ * what Control+K cut.
  */
 export type HistoryKey = 'undo' | 'redo' | 'blocked' | null;
 
@@ -23,7 +24,7 @@ export const historyKeyOf = (event: KeyboardEvent, letter: string): HistoryKey =
   // Read per press: the platform is mocked in tests.
   if (getUserOS().mac) {
     if (event.ctrlKey) {
-      return isZ || !event.shiftKey ? 'blocked' : null;
+      return isZ ? 'blocked' : null;
     }
     if (!event.metaKey) {
       return null;

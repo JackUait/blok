@@ -33,8 +33,9 @@ describe('live date mentions', () => {
     vi.restoreAllMocks();
   });
 
-  const open = async (text: string): Promise<Runtime> => {
+  const open = async (text: string, config: { dates?: boolean } = {}): Promise<Runtime> => {
     const editor = new Blok({
+      ...config,
       holder: state.holder,
       tools: { paragraph: Paragraph },
       data: { blocks: [{ id: 'p', type: 'paragraph', data: { text } }] },
@@ -48,6 +49,15 @@ describe('live date mentions', () => {
   };
 
   const chips = (): HTMLElement[] => Array.from(state.holder?.querySelectorAll<HTMLElement>('time[data-blok-date]') ?? []);
+
+  it('keeps painting and saving a date that is there, with dates off', async () => {
+    const html = dateMentionHtml('2026-12-13');
+    const editor = await open(`Due ${html}`, { dates: false });
+
+    expect(chips()).toHaveLength(1);
+    expect(chips()[0]?.textContent).toBe('Tomorrow');
+    expect((await editor.save()).blocks[0].data.text).toEqual([{ text: 'Due ' }, { embed: { html } }]);
+  });
 
   it('shows Today and saves the date, not the label', async () => {
     const editor = await open(`Due ${dateMentionHtml('2026-12-12')} and ${dateMentionHtml('2026-12-25')}`);

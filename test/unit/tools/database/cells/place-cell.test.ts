@@ -67,7 +67,7 @@ describe('place cell (research/20 §1d)', () => {
     tableCell.appendChild(cell);
     const options = vi.mocked(onHover).mock.calls.find(([element]) => element === cell)?.[2];
 
-    expect(options).toMatchObject({ placement: 'bottom', align: 'start', gap: 6, surface: true });
+    expect(options).toMatchObject({ placement: 'bottom', align: 'start', surface: true });
     expect(options?.delay).toBeUndefined();
     expect(options?.anchor?.(cell)).toBe(tableCell);
     // Off a table (a card, the row page) the value itself is the anchor.

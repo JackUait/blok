@@ -11,6 +11,7 @@ import { PopoverRegistry } from '../../../../src/components/utils/popover/popove
 import { hover, shownHint } from './hint-harness';
 import type { CalculationFn, DatabaseRow, DatabaseViewConfig, PropertyDefinition, PropertyType, PropertyValue } from '../../../../src/tools/database/types';
 import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
+import { usePlatform } from '../../helpers/platform';
 
 const schema: PropertyDefinition[] = [
   { id: 'p-title', name: 'Name', type: 'title', position: 'a0' },
@@ -268,6 +269,7 @@ describe('DatabaseTableView', () => {
 
         // jsdom lays out nothing; room above the header keeps the hint on top.
         vi.spyOn(cellEl, 'getBoundingClientRect').mockReturnValue(DOMRect.fromRect({ x: 100, y: 300, width: 200, height: 33 }));
+        cellEl.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
         cellEl.dispatchEvent(new FocusEvent('focus'));
         vi.advanceTimersByTime(HINT_DELAY);
         expect(shownHint()).toBeNull();
@@ -1657,6 +1659,19 @@ describe('DatabaseTableView', () => {
       expect(handlers.openRow).not.toHaveBeenCalled();
     });
 
+    it('on a Mac Control+Enter does not press the button, and only Command is named', () => {
+      usePlatform('mac');
+      const { root, handlers } = mount();
+
+      selectCell(root, 'r1', 'p-title');
+
+      expect(cell(root, 'r1', 'p-title').getAttribute('aria-keyshortcuts')).toBe('Meta+Enter');
+
+      press(grid(root), 'Enter', { ctrlKey: true });
+
+      expect(handlers.openRow).not.toHaveBeenCalled();
+    });
+
     it('the selected cell names its button and shortcut for a screen reader', () => {
       const { root } = mount();
 
@@ -1709,6 +1724,22 @@ describe('DatabaseTableView', () => {
 
       expect(handlers.duplicateRow).toHaveBeenCalledTimes(2);
       expect(handlers.duplicateRow).toHaveBeenCalledWith('r2');
+    });
+
+    it('on a Mac Control+D duplicates no row and Control+A keeps the rows picked', () => {
+      usePlatform('mac');
+      const { root, handlers } = mount();
+
+      root.querySelector<HTMLElement>('[data-row-id="r2"] [data-blok-database-table-row-checkbox]')?.click();
+      press(grid(root), 'd', { ctrlKey: true });
+      press(grid(root), 'a', { ctrlKey: true });
+
+      expect(handlers.duplicateRow).not.toHaveBeenCalled();
+      expect(root.querySelectorAll('[data-blok-database-table-row][aria-selected="true"]')).toHaveLength(1);
+
+      press(grid(root), 'd', { metaKey: true });
+
+      expect(handlers.duplicateRow).toHaveBeenCalledTimes(1);
     });
 
     it('bulk person editing uses the configured directory for every selected row', () => {
@@ -1818,6 +1849,48 @@ describe('DatabaseTableView', () => {
       expected.innerHTML = IconPeekSide20;
       expect(open?.firstElementChild?.innerHTML).toBe(expected.innerHTML);
       expect(open?.lastElementChild?.textContent).toBe('tools.database.tableOpen');
+    });
+
+    describe('hints on a row', () => {
+      beforeEach(() => {
+        destroyTooltip();
+        vi.useFakeTimers();
+      });
+
+      afterEach(() => {
+        destroyTooltip();
+        vi.useRealTimers();
+      });
+
+      const hintOf = (el: Element | null): ReturnType<typeof shownHint> => {
+        hover(el);
+        vi.advanceTimersByTime(HINT_DELAY);
+
+        return shownHint();
+      };
+
+      it.each([
+        ['side', 'tools.page.openInSidePeek'],
+        ['center', 'tools.database.openInCenterPeek'],
+        ['full', 'tools.database.openAsPage'],
+      ] as const)('OPEN says above itself how the page opens: %s', (openPagesIn, text) => {
+        const { root } = mount({ view: tableView({ openPagesIn }) });
+
+        expect(hintOf(root.querySelector('[data-row-id="r1"] [data-blok-database-table-open]'))).toEqual({ text, placement: 'top' });
+      });
+
+      it('an option shows its whole name above it', () => {
+        const { root } = mount();
+
+        expect(hintOf(cell(root, 'r1', 'p-stage').querySelector('[data-blok-database-option-pill]'))).toEqual({ text: 'Idea', placement: 'top' });
+      });
+
+      it('a cell\'s buttons hint above themselves', () => {
+        const { root } = mount();
+        const copy = cell(root, 'r1', 'p-notes').querySelector('[data-blok-database-table-cell-action="copy"]');
+
+        expect(hintOf(copy)).toEqual({ text: 'tools.database.cellCopy', placement: 'top' });
+      });
     });
 
     // notion-motion.md Round 28 §1 (r28-narrowpill-threshold.raw): the title column shows the icon pill at 100 and OPEN

@@ -6,6 +6,7 @@ import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
 import { BLOK_INTERFACE_SELECTOR } from '../../../../src/components/constants';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
 import { savedAsHtml } from '../helpers/saved-as-html';
+import { modKey } from '../helpers/mod-key';
 
 const HOLDER_ID = 'blok';
 const BLOCK_WRAPPER_SELECTOR = `${BLOK_INTERFACE_SELECTOR} [data-blok-testid="block-wrapper"]`;
@@ -16,7 +17,6 @@ const POPOVER_CONTAINER_SELECTOR = '[data-blok-testid="block-tunes-popover"] [da
 const NESTED_POPOVER_SELECTOR = '[data-blok-nested="true"] [data-blok-testid="popover-container"]';
 const CONVERT_TO_OPTION_SELECTOR = '[data-blok-testid="popover-item"][data-blok-item-name="convert-to"]';
 const DELETE_OPTION_SELECTOR = '[data-blok-testid="popover-item"][data-blok-item-name="delete"]';
-const SELECT_ALL_SHORTCUT = process.platform === 'darwin' ? 'Meta+A' : 'Control+A';
 
 declare global {
   interface Window {
@@ -136,9 +136,9 @@ const selectAllBlocksViaKeyboard = async (page: Page): Promise<void> => {
 
   await firstParagraph.click();
   // 3-stage Cmd+A on a non-empty block: text selection, then this block, then all blocks.
-  await page.keyboard.press(SELECT_ALL_SHORTCUT);
-  await page.keyboard.press(SELECT_ALL_SHORTCUT);
-  await page.keyboard.press(SELECT_ALL_SHORTCUT);
+  await page.keyboard.press(`${await modKey(page)}+A`);
+  await page.keyboard.press(`${await modKey(page)}+A`);
+  await page.keyboard.press(`${await modKey(page)}+A`);
 };
 
 const placeCaretAtEnd = async (locator: Locator): Promise<void> => {

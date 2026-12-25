@@ -3,6 +3,7 @@ import type { API, BlockAPI, BlockToolConstructorOptions } from '../../../../typ
 import type { DatabaseConfig, DatabaseData, DatabaseRowData, DatabaseViewConfig, PropertyDefinition } from '../../../../src/tools/database/types';
 import { DatabaseTool } from '../../../../src/tools/database';
 import { PopoverRegistry } from '../../../../src/components/utils/popover/popover-registry';
+import { usePlatform } from '../../helpers/platform';
 
 const schema: PropertyDefinition[] = [
   { id: 'p-title', name: 'Name', type: 'title', position: 'a0' },
@@ -694,6 +695,20 @@ describe('DatabaseTool — view settings', () => {
     const keys = [...root.querySelectorAll('[data-blok-database-table-group]')].map((el) => el.getAttribute('data-group-key'));
 
     expect(keys).toEqual(['__blok-no-value-group__', '35', '1200']);
+  });
+
+  it('on a Mac toggles the groups with Command+Option+T, not with Control+Option+T', () => {
+    usePlatform('mac');
+    const { tool, root } = mount({ groupBy: 'p-stage' });
+    const collapsed = (): unknown[] => [...(tool.save(root).views[0].collapsedGroups ?? [])];
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyT', key: '†', altKey: true, ctrlKey: true, bubbles: true }));
+
+    expect(collapsed()).toEqual([]);
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyT', key: '†', altKey: true, metaKey: true, bubbles: true }));
+
+    expect(collapsed()).not.toEqual([]);
   });
 
   it('toggles every group on the page with Cmd/Ctrl+Alt+T', () => {

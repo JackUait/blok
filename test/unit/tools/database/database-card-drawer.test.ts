@@ -730,9 +730,9 @@ describe('DatabaseCardDrawer', () => {
       const { drawer, handle } = openSide();
 
       pointer(handle, 'pointerenter', 360);
-      vi.advanceTimersByTime(299);
+      vi.advanceTimersByTime(HINT_DELAY - 1);
       expect(shown()).toBe(false);
-      vi.advanceTimersByTime(300);
+      vi.advanceTimersByTime(1);
 
       expect(shown()).toBe(true);
       expect([...(tooltip()?.querySelector('[data-blok-testid="tooltip-content"] > div')?.children ?? [])].map((line) => line.textContent)).toEqual(['Close Click', 'Resize Drag']);
@@ -767,9 +767,9 @@ describe('DatabaseCardDrawer', () => {
       const { drawer, handle } = openSide();
 
       pointer(handle, 'pointerenter', 300);
-      vi.advanceTimersByTime(400);
+      vi.advanceTimersByTime(HINT_DELAY - 80);
       pointer(handle, 'pointermove', 320);
-      vi.advanceTimersByTime(200);
+      vi.advanceTimersByTime(80);
 
       expect(shown()).toBe(true);
       drawer.destroy();
@@ -1033,7 +1033,9 @@ describe('DatabaseCardDrawer', () => {
 
         // jsdom gives the bubble no width: its right edge is its left, 6px before the cell at x=600.
         expect(document.querySelector<HTMLElement>('[data-blok-testid="tooltip"]')?.style.left).toBe('594px');
-        expect(head?.getAttribute('aria-describedby')).not.toBeNull();
+        expect(document.querySelector('[data-blok-testid="tooltip"]')?.getAttribute('data-blok-shown')).toBe('true');
+        // It only repeats the name, so a screen reader is not told twice.
+        expect(head?.hasAttribute('aria-describedby')).toBe(false);
       } finally {
         vi.useRealTimers();
         document.body.innerHTML = '';

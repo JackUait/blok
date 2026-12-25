@@ -81,11 +81,12 @@ describe('groupIntoMoreMenu', () => {
     expect(rowsOf(items)[0].hint).toBeUndefined();
   });
 
-  it('shows the ⋯ button with its own icon and hint, and no chevron', () => {
+  it('shows the ⋯ button with its own icon and name, no hint and no chevron', () => {
     const more = moreOf(groupIntoMoreMenu([button('equation')], OPTIONS));
 
     expect(more.icon).toBe(OPTIONS.icon);
-    expect(more.hint?.title).toBe('More options');
+    expect(more.ariaLabel).toBe('More options');
+    expect(more.hint).toBeUndefined();
     expect(more.children.hideChevron).toBe(true);
   });
 

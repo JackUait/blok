@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Block } from '../../../src/components/block';
 import type { OutputBlockData } from '../../../types';
 import { bootExact, expectExactUndo, P, settle, type Booted } from './helpers/exactness';
+import { usePlatform } from '../helpers/platform';
 
 /**
  * Cmd/Ctrl+Enter on a to-do flips `checked` only. A root item must not gain
@@ -12,7 +13,7 @@ import { bootExact, expectExactUndo, P, settle, type Booted } from './helpers/ex
 
 const todo: OutputBlockData = { id: 'l', type: 'list', data: { text: 'Task', style: 'checklist' } };
 
-const pressCheckShortcut = async (b: Booted, id: string): Promise<void> => {
+const pressCheckShortcut = async (b: Booted, id: string, held: KeyboardEventInit = { metaKey: true, ctrlKey: true }): Promise<void> => {
   const block: Block | undefined = b.editor.module.blockManager.getBlockById(id);
   const editable = b.root.querySelector<HTMLElement>(`[data-blok-id="${id}"] [contenteditable="true"]`);
 
@@ -29,7 +30,7 @@ const pressCheckShortcut = async (b: Booted, id: string): Promise<void> => {
   range.collapse(true);
   window.getSelection()?.removeAllRanges();
   window.getSelection()?.addRange(range);
-  editable.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, metaKey: true, ctrlKey: true, bubbles: true, cancelable: true }));
+  editable.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, ...held, bubbles: true, cancelable: true }));
   await settle();
   await settle();
 };
@@ -56,5 +57,20 @@ describe('Cmd/Ctrl+Enter on a root to-do', { timeout: 30_000 }, () => {
 
     expect(depthKeys(after.model)).toBe(0);
     expect(JSON.stringify(after.model)).toContain('"checked":true');
+  });
+
+  it('on a Mac checks with Cmd+Enter, not with Control+Enter', async () => {
+    usePlatform('mac');
+    booted = await bootExact([todo, P('out', 'outside')]);
+    const b = booted;
+    const isChecked = (): boolean | undefined => b.root.querySelector<HTMLInputElement>('[data-blok-id="l"] input[type="checkbox"]')?.checked;
+
+    await pressCheckShortcut(b, 'l', { ctrlKey: true });
+
+    expect(isChecked()).toBe(false);
+
+    await pressCheckShortcut(b, 'l', { metaKey: true });
+
+    expect(isChecked()).toBe(true);
   });
 });

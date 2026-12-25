@@ -1,7 +1,7 @@
 import type { I18n } from '../../../types';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { IconPageEmpty20 } from '../../components/icons';
-import { MIN_HINT_DELAY, onHover } from '../../components/utils/tooltip';
+import { onHover } from '../../components/utils/tooltip';
 import { loadMapLibre, supportsWebGL } from './maplibre-loader';
 import type { MapLibreModule } from './maplibre-loader';
 import type { DatabaseMapContext, DatabaseMapItem, PlaceValue } from './types';
@@ -190,9 +190,8 @@ export const drawMapLibreMap = (
         event.stopPropagation();
         ctx.open(item.rowId);
       });
-      // Notion shows after ≈160ms and hides ≈55ms after leaving (research/23 §5a); the hint-delay law makes 300ms the show floor.
-      // Its white card opens above the pin, 6px over the pin's box (r8-notion.md §6).
-      onHover(pin, pinCard(item, options.breadcrumb), { delay: MIN_HINT_DELAY, hideDelay: 55, placement: 'top', gap: 6, surface: true });
+      // Notion's white card opens above the pin, 6px over the pin's box (r8-notion.md §6).
+      onHover(pin, pinCard(item, options.breadcrumb), { placement: 'top', surface: true });
       new maplibre.Marker({ element: pin, anchor: 'bottom' }).setLngLat(point).addTo(map);
     });
 

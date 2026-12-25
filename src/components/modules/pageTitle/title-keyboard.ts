@@ -2,6 +2,7 @@ import { getCaretXPosition, isCaretAtLastLine } from '../../utils/caret';
 import { historyKeyOf } from '../../utils/history-keys';
 import { BLOK_MIME_TYPE } from '../paste/constants';
 import { blokClipboardText } from '../paste/blok-clipboard-text';
+import { isModKey } from '../../utils/mod-key';
 
 export interface TitleKeyboardHost {
   isReadOnly(): boolean;
@@ -21,7 +22,7 @@ const FORMAT_KEYS = new Set(['b', 'i', 'u']);
 export const bindTitleKeyboard = (title: HTMLElement, host: TitleKeyboardHost): (() => void) => {
   const onKeydown = (event: KeyboardEvent): void => {
     const letter = event.key.toLowerCase();
-    const mod = event.metaKey || event.ctrlKey;
+    const mod = isModKey(event);
     const history = historyKeyOf(event, letter);
 
     if (history !== null) {

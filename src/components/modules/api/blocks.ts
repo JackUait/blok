@@ -17,7 +17,7 @@ import { richTextInputToHtml } from '../../utils/rich-text-input';
 import { sanitizeBlocks, stripUnsafeUrlsDeep } from '../../utils/sanitizer';
 import { applyBlockMigration } from '../../migration/block-migrations';
 import { announce } from '../../utils/announcer';
-import { prefersReducedMotion } from '../../utils/reduced-motion';
+import { jumpToTop } from '../../utils/reveal-block';
 import { childrenIn } from '../../utils/block-structure';
 import { cloneOutputBlocks, copyHostData } from '../../utils/clone-output-blocks';
 import { normalizeTableChildParents } from '../../utils/data-model-transform';
@@ -1275,14 +1275,7 @@ export class BlocksAPI extends Module {
       this.Blok.Renderer.pendingHashScroll = null;
     }
 
-    const topOffset = this.config.scrollToBlock?.topOffset ?? 0;
-    const y = el.getBoundingClientRect().top + window.scrollY - topOffset;
-
-    /**
-     * A reader who asked for reduced motion gets the jump, not the glide. Every
-     * other animated affordance in the editor already honours this.
-     */
-    window.scrollTo({ top: y, behavior: prefersReducedMotion() ? 'instant' : 'smooth' });
+    jumpToTop(el, this.config.scrollToBlock?.topOffset);
 
     const block = target.blockId === null
       ? undefined

@@ -2,6 +2,7 @@ import { Module } from '../__module';
 import { CriticalError } from '../errors/critical';
 import { log } from '../utils';
 import { normalizeReadOnlyConfig } from '../utils/readonly-config';
+import { restoreScroll } from '../utils/reveal-block';
 
 import type { CaretSnapshot } from './yjs/types';
 
@@ -299,9 +300,7 @@ export class ReadOnly extends Module {
        * follows focus as the old DOM goes away. Nothing here restores a caret,
        * so this is the last thing that can move the reader.
        */
-      if (window.scrollY !== savedScrollY) {
-        window.scrollTo(0, savedScrollY);
-      }
+      restoreScroll(savedScrollY);
 
       if (!state) {
         this.restoreCaretAfterReadOnly();

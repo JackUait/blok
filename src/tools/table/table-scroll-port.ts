@@ -1,3 +1,5 @@
+import { findScrollableAncestor } from '../../components/modules/drag/utils/findScrollableAncestor';
+
 /**
  * Where a table grows into when it outgrows the screen: the box that scrolls
  * it vertically. A click on the add-row bar scrolls the new row into view.
@@ -15,29 +17,10 @@ export interface VerticalPort {
   scrollBy: (dy: number) => void;
 }
 
-/**
- * A box that scrolls on the y axis: overflowing now, or a fixed box like the
- * full-screen modal, which scrolls the moment the table outgrows it. The
- * table's own scroll container hides overflow-y, so it is never picked.
- */
-const isVerticalScroller = (el: HTMLElement): boolean => {
-  const style = getComputedStyle(el);
-
-  return (style.overflowY === 'auto' || style.overflowY === 'scroll')
-    && (el.scrollHeight > el.clientHeight || style.position === 'fixed');
-};
-
-const findVerticalScroller = (el: HTMLElement | null): HTMLElement | null => {
-  if (el === null || el === document.body || el === document.documentElement) {
-    return null;
-  }
-
-  return isVerticalScroller(el) ? el : findVerticalScroller(el.parentElement);
-};
-
 /** The box that scrolls `from` vertically: the nearest scrolling ancestor, else the window. */
 export const verticalPort = (from: HTMLElement): VerticalPort => {
-  const scroller = findVerticalScroller(from.parentElement);
+  // The table's own scroll container hides overflow-y, so it is never picked.
+  const scroller = findScrollableAncestor(from, 'y', { fixed: true });
 
   if (scroller === null) {
     return { top: 0, bottom: window.innerHeight, left: 0, right: window.innerWidth, scrollBy: (dy) => window.scrollBy(0, dy) };

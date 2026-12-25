@@ -72,4 +72,32 @@ describe('findScrollableAncestor — mutation hardening', () => {
 
     expect(findScrollableAncestor(child)).toBe(scrollable);
   });
+
+  it('takes body and then the root element when the page may count', () => {
+    const child = document.createElement('div');
+
+    document.body.appendChild(child);
+    document.documentElement.style.overflowY = 'auto';
+    Object.defineProperty(document.documentElement, 'scrollHeight', { value: 1000, configurable: true });
+    Object.defineProperty(document.documentElement, 'clientHeight', { value: 100, configurable: true });
+    expect(findScrollableAncestor(child, 'y', { page: true })).toBe(document.documentElement);
+
+    document.body.style.overflowY = 'auto';
+    Object.defineProperty(document.body, 'scrollHeight', { value: 1000, configurable: true });
+    Object.defineProperty(document.body, 'clientHeight', { value: 100, configurable: true });
+    expect(findScrollableAncestor(child, 'y', { page: true })).toBe(document.body);
+  });
+
+  it('takes a fixed box that does not overflow yet only when asked', () => {
+    const dialog = document.createElement('div');
+    const child = document.createElement('div');
+
+    dialog.style.position = 'fixed';
+    dialog.style.overflowY = 'auto';
+    dialog.appendChild(child);
+    document.body.appendChild(dialog);
+
+    expect(findScrollableAncestor(child)).toBeNull();
+    expect(findScrollableAncestor(child, 'y', { fixed: true })).toBe(dialog);
+  });
 });

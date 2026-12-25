@@ -5,6 +5,7 @@ import { resolveCaretRange } from '../collaboration/caret-position';
 import { applyDirectedSpanningSelection } from '../../selection/cross-block-range';
 import { DATA_ATTR } from '../../constants/data-attributes';
 import { pageSelection } from '../../utils/page-selection';
+import { restoreScroll, showCaret } from '../../utils/reveal-block';
 import { AttributeWatch } from '../../utils/attribute-watch';
 import { hiddenAncestors, isCollapsedContainer } from '../blockManager/new-block-placement';
 import { carriesReadOnly, isBlockReadOnly } from '../../utils/read-only-blocks';
@@ -4554,9 +4555,7 @@ export class UndoHistory {
    * set focus to the first block at the top of the article).
    */
   private restoreScrollIfJumped(savedScrollY: number): void {
-    if (Math.abs(window.scrollY - savedScrollY) > window.innerHeight) {
-      window.scrollTo(0, savedScrollY);
-    }
+    restoreScroll(savedScrollY, window.innerHeight);
 
     if (this.caretJustRestored) {
       this.caretJustRestored = false;
@@ -4884,25 +4883,14 @@ export class UndoHistory {
   /**
    * Scroll just enough to show a restored caret. Runs after
    * {@link restoreScrollIfJumped}, which can throw the page back past it.
-   * Same arithmetic as `Caret.set`.
    */
   private static revealCaret(): void {
     const selection = window.getSelection();
 
-    if (selection === null || selection.rangeCount === 0) {
-      return;
-    }
-
-    const margin = 30;
-    const { top, bottom } = selection.getRangeAt(0).getBoundingClientRect();
-
-    if (top < 0) {
-      window.scrollBy(0, top - margin);
-    } else if (bottom > window.innerHeight) {
-      window.scrollBy(0, bottom - window.innerHeight + margin);
+    if (selection !== null && selection.rangeCount > 0) {
+      showCaret(selection.getRangeAt(0).getBoundingClientRect());
     }
   }
-
 
   /**
    * Clear all history stacks (move, caret, and Yjs UndoManager) and pending state.

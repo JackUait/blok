@@ -17,7 +17,7 @@ import type { BlokModules } from '../../../types-internal/blok-modules';
 import type { ModuleConfig } from '../../../types-internal/module-config';
 import { Module } from '../../__module';
 import { announce } from '../../utils/announcer';
-import { prefersReducedMotion } from '../../utils/reduced-motion';
+import { jumpToTop } from '../../utils/reveal-block';
 import { createEditorAgentSession, liveContractSource, type ContractSource } from '../agent/editor-session';
 import { snapshotFromTools } from '../../tools/registry-snapshot';
 import { getBlokVersion } from '../../utils/version';
@@ -260,13 +260,9 @@ export class AgentCore extends Module {
       scrollTo: (id) => {
         const holder = this.Blok.BlockManager.getBlockById(id)?.holder;
 
-        if (holder === undefined) {
-          return;
+        if (holder !== undefined) {
+          jumpToTop(holder, this.config.scrollToBlock?.topOffset);
         }
-
-        const top = holder.getBoundingClientRect().top + window.scrollY - (this.config.scrollToBlock?.topOffset ?? 0);
-
-        window.scrollTo({ top, behavior: prefersReducedMotion() ? 'instant' : 'smooth' });
       },
     });
 

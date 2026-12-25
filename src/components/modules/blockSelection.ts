@@ -16,7 +16,7 @@ import type { PageConfig } from '../../tools/page/types';
 import { textRangeDeletePlan, type CrossBlockTextSelection } from '../selection/cross-block-range';
 import { SelectionUtils } from '../selection/index';
 import { clean, composeSanitizerConfig } from '../utils/sanitizer';
-import { prefersReducedMotion } from '../utils/reduced-motion';
+import { showNearest } from '../utils/reveal-block';
 import { announce } from '../utils/announcer';
 import { SelectionFakeCursor } from '../selection/fake-cursor';
 import { selectOnly } from '../utils/selected-blocks';
@@ -1869,10 +1869,7 @@ export class BlockSelection extends Module {
     /**
      * Scroll block into view if needed
      */
-    block.holder.scrollIntoView({
-      behavior: prefersReducedMotion() ? 'instant' : 'smooth',
-      block: 'nearest',
-    });
+    showNearest(block.holder);
   }
 
   /**

@@ -94,7 +94,7 @@ const createEditor = (
   });
 
   const readOnly = { isEnabled: false };
-  structure.registerBlockArray(blocks as unknown as Block[]);
+  structure.registerBlockArray(blocks);
   blocks.forEach((block) => structure.registerBlockHolder(block.holder, block as unknown as Block));
 
   const blockManager = {
@@ -1512,7 +1512,7 @@ describe('Find module', () => {
       const asked = blocks.map((block, index) => vi.spyOn(block.holder, 'getBoundingClientRect')
         .mockReturnValue(new DOMRect(0, index * 400, 500, 390)));
 
-      find.open();
+      await find.open();
       await settle();
       typeQuery(wrapper, 'dolor');
       asked.forEach((spy) => spy.mockClear());
